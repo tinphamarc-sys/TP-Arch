@@ -40,6 +40,7 @@ namespace TPArch.Core.Settings
                 settings.PaperTextHeightMm = defaults.PaperTextHeightMm;
                 settings.Levels = defaults.Levels ?? new LevelSettings();
                 settings.WallHeight = defaults.WallHeight ?? new WallHeightSettings();
+                settings.Grid = defaults.Grid ?? new Grids.GridTolerances();
             }
 
             settings.Materials = TryRead<MaterialsFileDto>(readFile, MaterialsFile)?.Materials ?? new List<MaterialDefinition>();
@@ -92,6 +93,9 @@ namespace TPArch.Core.Settings
 
             [DataMember(Name = "wallHeight")]
             public WallHeightSettings? WallHeight { get; set; }
+
+            [DataMember(Name = "grid")]
+            public Grids.GridTolerances? Grid { get; set; }
 
             [OnDeserializing]
             private void OnDeserializing(StreamingContext context)

@@ -47,6 +47,10 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "naming", Order = 8)]
         public NamingSettings Naming { get; set; } = null!;
 
+        /// <summary>Sai số / ngưỡng lưới trục v2 (standards/project-defaults.json mục "grid").</summary>
+        [DataMember(Name = "grid", Order = 9)]
+        public Grids.GridTolerances Grid { get; set; } = null!;
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -76,6 +80,7 @@ namespace TPArch.Core.Settings
             DoorTypes ??= new List<DoorTypeDefinition>();
             Layers ??= new List<LayerDefinition>();
             Naming ??= new NamingSettings();
+            Grid ??= new Grids.GridTolerances();
             Materials.RemoveAll(m => m is null);
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
@@ -91,6 +96,7 @@ namespace TPArch.Core.Settings
             DoorTypes = new List<DoorTypeDefinition>();
             Layers = new List<LayerDefinition>();
             Naming = new NamingSettings();
+            Grid = new Grids.GridTolerances();
         }
     }
 

@@ -1,6 +1,6 @@
 # Lưới trục v2 — trục xiên, cung tròn, mặt bằng tự do (G1–G7)
 
-Trạng thái: **đã duyệt 24/10 (bản 3), chưa code**. Bản gốc: tài liệu "TP-Arch — Kế hoạch nâng cấp lưới trục" (21/10, tài khoản cũ);
+Trạng thái: **đã duyệt 24/10 (bản 3); G1a (Core) đã code 24/10** — chi tiết chốt khi code ở mục "Ghi chú G1a" cuối file. Bản gốc: tài liệu "TP-Arch — Kế hoạch nâng cấp lưới trục" (21/10, tài khoản cũ);
 chỉnh theo nhận xét 23/10; bản 3 (24/10) đổi cách tổ chức lưới — lý do ở ADR-0009.
 
 ## Quyết định đã chốt
@@ -58,7 +58,7 @@ Toạ độ lưới (gốc + góc vẫn ở từng block lưới như hiện nay
 
 | `kind` | Thông số | Trục sinh ra |
 | --- | --- | --- |
-| `parallel` | `anchor`, `angle` (phương trục), `spacings` (mm, theo pháp tuyến; trục đầu qua điểm gắn) | đường thẳng song song |
+| `parallel` | `anchor`, `angle` (phương trục), `side` (`left` mặc định / `right`: trục xếp về bên trái / phải theo phương trục), `spacings` (mm; trục đầu qua điểm gắn) | đường thẳng song song |
 | `radial` | `anchor` (tâm), `startAngle`, `steps` (radian) | đường thẳng qua tâm |
 | `concentric` | `center` (mã nhóm `radial` hoặc `anchor`), `radii`, `a0`, `a1` (mặc định = góc quét của nhóm quạt) | cung đồng tâm |
 
@@ -73,9 +73,9 @@ Toạ độ lưới (gốc + góc vẫn ở từng block lưới như hiện nay
 
 ```json
 { "groups": [
-    { "id": "g1", "kind": "parallel", "anchor": { "point": [0, 0] }, "angle": 1.5708, "spacings": [3600, 3600, 4500] },
+    { "id": "g1", "kind": "parallel", "anchor": { "point": [0, 0] }, "angle": 1.5708, "side": "right", "spacings": [3600, 3600, 4500] },
     { "id": "g2", "kind": "parallel", "anchor": { "point": [0, 0] }, "angle": 0, "spacings": [3000, 4500] },
-    { "id": "g3", "kind": "parallel", "anchor": { "node": ["<mã D>", "<mã 5>"] }, "angle": 2.0944, "spacings": [4200, 4200] },
+    { "id": "g3", "kind": "parallel", "anchor": { "node": ["<mã D>", "<mã 5>"] }, "angle": 2.0944, "side": "right", "spacings": [4200, 4200] },
     { "id": "g4", "kind": "radial", "anchor": { "node": ["<mã D>", "<mã 5>"] }, "startAngle": 0, "steps": [0.2618, 0.2618, 0.2618] },
     { "id": "g5", "kind": "concentric", "center": "g4", "radii": [6000, 8000] } ],
   "axes": [
@@ -111,7 +111,9 @@ nếu là sai số hình học thuần): song song ≤ 0,01°, gộp nút ≤ 1 
    chia dây cung, khung bao.
 2. Giao điểm thẳng × thẳng, thẳng × cung, cung × cung (0–2 điểm).
 3. **Giải điểm gắn**: theo thứ tự phụ thuộc → hình từng nhóm / trục; báo vòng lặp, nút không tồn tại (hai trục không cắt nhau).
-4. Đầu `auto`: kéo tới giao điểm ngoài cùng với các trục **thật sự cắt trong phạm vi vẽ** (cánh A không xuyên cánh B), + đoạn thò.
+4. Đầu `auto`: kéo tới giao điểm ngoài cùng với các trục **cùng khối** + đoạn thò (cánh A không xuyên cánh B). Cùng khối = nhóm
+   cùng điểm gắn, cặp quạt ↔ cung đồng tâm của nó, hoặc khai báo `crosses` (mã nhóm). Trục lẻ tương đối: như trục gốc; trục lẻ xoay
+   quanh nút / tuyệt đối đặt `auto`: tới mọi trục thuộc nhóm. Không cắt trục nào → chiều dài trục lẻ 6000 (như v1).
 5. Nút = giao điểm nằm trong độ dài cả hai trục, gộp nút trùng; khóa = `GridNodeRef`; tên "B-3" + hướng hai trục (xoay cột).
 6. Nhịp = đoạn trục giữa hai nút liền kề (thẳng hoặc cung).
 7. Bóng tên lùi theo tiếp tuyến tại đầu trục; chồng nhau → đẩy ra (đường gãy ngắn) hoặc báo.
@@ -172,8 +174,8 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | Bước | Nội dung | Lượt (ước) | Nghiệm thu |
 | --- | --- | --- | --- |
 | G0 | Build + thử R6b (điều kiện trước G1) | 1 | Mục F của R6b đạt |
-| G1a | Core: `Curve2`, giao điểm, `GridSystem` v2 (**nhóm + điểm gắn + trục tương đối**), giải phụ thuộc, 2 migration, `GridLayout` (độ dài auto, nút = `GridNodeRef`, nhịp, bóng tên, khung bao), `GridSuggest`, `GridLint` | 2–3 | Bộ test hình mẫu xanh; so hình v1 ↔ v2 |
-| G1b | Chuyển 26 file / 95 chỗ sang `GridLayout`; giao diện chưa đổi | 1–2 | Làm lại mục F cũ liên quan trục: kết quả y hệt |
+| G1a | Core: `Curve2`, giao điểm, `GridSystem` v2 (**nhóm + điểm gắn + trục tương đối**), giải phụ thuộc, migration `tpa.grid` v1 → v2, `GridLayout` (độ dài auto, nút = `GridNodeRef`, nhịp, bóng tên, khung bao), `GridSuggest`, `GridLint`, `GridEditor.RemoveAxis` — **xong 24/10 (371 test)** | 2–3 | Bộ test hình mẫu xanh; so hình v1 ↔ v2 |
+| G1b | Chuyển 26 file / 95 chỗ sang `GridLayout`; migration `ProjectModel` (`Grid` → `GridSystem`, tăng `schemaVersion`); ô cos sàn từ `GridLayout`; gộp `Components.GridNode` / `GridSpan` cũ vào `LaidOutNode` / `LaidOutSpan`; bỏ `GridStorage` v1 (chỉ giữ đọc qua migration); giao diện chưa đổi | 1–2 | Làm lại mục F cũ liên quan trục: kết quả y hệt |
 | G2 | Bảng lưới v2 nhập theo dòng + gắn nút, mẫu nhanh, **Nét CAD → trục**, **Kiểm tra lưới**, trục lẻ thẳng tương đối, cột xoay theo trục, dim xiên; cột / dầm / tường bắt đầu lưu `host` (+ migration) | 2–3 | Bình hành 75°, chữ L 30°, nhập từ nét CAD < 2 phút; sửa khối chính → cánh đi theo; cột / dầm / dim đúng |
 | G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối | 1–2 | Sửa lưới không mở bảng |
 | G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
@@ -201,3 +203,25 @@ Tổng ước 15–20 lượt. Sau G7 mới quay lại R6c, R7.
 - Tường cong là việc lớn nhất → G5 riêng, sau khi lưới xiên đã ổn.
 - Bóng tên chồng nhau → tự đẩy + tắt bóng từng đầu.
 - R6c / R7 lùi ~15–20 lượt (đã chấp nhận ở quyết định 3).
+
+## Ghi chú G1a (chốt khi code, 24/10)
+
+Code: `src/Core/TPArch.Core/Geometry/Curve2.cs` (`Curve2`, `Angles`, `CurveIntersect`), `src/Core/TPArch.Core/Grids/`
+`GridSystem.cs` (dữ liệu + `GridSystemStorage` v2), `GridMigration.cs`, `GridLayout.cs`, `GridSuggest.cs`, `GridLint.cs`, `GridEditor.cs`,
+`GridTolerances.cs` (đọc từ `standards/project-defaults.json` mục `grid`, lưu trong `ProjectSettings.Grid`). Test: `tests/TPArch.Core.Tests/Grids/Grid*Tests.cs`,
+`Geometry/Curve2Tests.cs`.
+
+- **Chưa ai gọi code mới**: `AxisGrid`, `GridGeometry`, `GridStorage` (v1) vẫn chạy như cũ đến G1b → bản cài hiện tại không đổi hành vi.
+- `tpa.grid` v1 → v2: trục dọc = nhóm `angle` = góc v1 + 90°, `side` = `right`; trục ngang = `angle` = góc v1, `side` = `left`; mã tất định
+  `v1-vertical` / `v1-horizontal`, trục `v1-v0…`, `v1-h0…` (đọc lại bản vẽ chưa lưu v2 vẫn cùng mã). Test so hình v1 ↔ v2 ≤ 0,01 mm (5 lưới).
+- Kiểu nút / nhịp mới tên `LaidOutNode` / `LaidOutSpan` (tránh trùng `Components.GridNode` / `GridSpan` đang dùng; G1b gộp).
+- Trục lẻ tuyệt đối (nét CAD): mặc định giữ đúng hai đầu đã vẽ (không thò); đặt `startMode` / `endMode` = `auto` để kéo dài.
+- Cung đồng tâm có `a1 − a0` = 360° → cả đường tròn (lưới tròn khép kín).
+- Bóng tên chồng nhau: G1a chỉ cảnh báo (`GridLayoutResult.Warnings`); tự đẩy bóng làm ở G2 / G4.
+- `GridEditor.RemoveAxis`: nhóm / trục gắn vào trục bị xóa → gắn điểm tại chỗ; đổi điểm gắn thì nhóm cùng khối cũ được thêm vào `crosses`
+  (giữ kéo dài tự động). Trục trong nhóm: gộp hai khoảng hai bên; xóa trục đầu → điểm gắn sang trục kế tiếp.
+- `GridSuggest`: phương / bước góc gần bội số 0,5° (trong `suggestDegrees`) → lấy đúng bội số; khoảng / bán kính làm tròn `suggestRound`
+  (5 mm); nhóm dọc (đánh số) xếp trước. `ToSystem` cho các nhóm dựng từ nét CAD `crosses` lẫn nhau (không chung điểm gắn).
+- `GridLint`: lỗi chặn lưu = cấu trúc, điểm gắn hỏng, trùng tên; còn lại cảnh báo (gần song song 0,1°–1°, gần trùng < 50 mm — kể cả cung
+  đồng tâm, nút quá sát < 100 mm, trục chưa tên).
+
