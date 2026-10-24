@@ -43,9 +43,30 @@ Không cần đợi GitHub build: máy bạn tự build (lần đầu tải .NET
 3. File tải về là **zip trong zip** → giải nén 2 lần → ra thư mục có `CAI-DAT.bat`.
 4. **Đóng AutoCAD** → bấm đúp `CAI-DAT.bat` → mở AutoCAD → thử chức năng mới.
 
-## ③ Thử ổn → phát hành bản nâng cấp
+## ③ Thử ổn → merge → phát hành bản nâng cấp
 
-1. Trang PR → **Merge pull request** → **Confirm merge**.
+### Merge pull request (đưa thay đổi vào bản chính `main`) — từng bước
+
+1. Mở repo https://github.com/tinphamarc-sys/TP-Arch → bấm tab **Pull requests** (hàng tab trên cùng, cạnh **Code**).
+   Hoặc bấm thẳng link PR AI gửi (vd. `.../pull/5`).
+2. Bấm vào PR cần merge (dòng có chấm xanh **Open**).
+3. Kéo xuống cuối trang, xem khung kiểm tra:
+   - ✅ **All checks have passed** (có dòng `release`, `ci` xanh) → làm tiếp bước 4.
+   - 🟡 đang chạy → đợi vài phút, tải lại trang.
+   - ❌ đỏ → **không merge**; bảo AI: "PR bị lỗi build, sửa giúp".
+   - **This branch has conflicts** → **không merge**; bảo AI: "PR bị xung đột với main, sửa giúp".
+4. Bấm nút xanh **Merge pull request** → bấm **Confirm merge**. (Nút có mũi tên ▾ thì để mặc định *Create a merge commit*.)
+5. Hiện chữ tím **Merged** là xong. Nút **Delete branch** hiện ra → bấm cũng được (an toàn, khôi phục lại được), không bấm cũng không sao.
+6. Trên PC: đóng AutoCAD → `THU-NHANH.bat` → chọn **`main`** để máy dùng bản chính mới.
+
+Lưu ý:
+- AI nói "các nhánh xếp chồng, chỉ cần merge PR cuối" → chỉ merge đúng PR đó, nó đã chứa cả việc của các nhánh trước.
+- Nhiều PR riêng lẻ → merge theo thứ tự AI ghi (cũ trước, mới sau); merge xong một cái thì đợi PR sau chạy kiểm tra lại ✅ rồi mới merge tiếp.
+- Merge nhầm → mục ⑤ (Revert) đưa code về như cũ. Merge **chưa** phát hành bản cài cho các máy khác — phải làm tiếp bước phát hành bên dưới.
+
+### Phát hành bản cài mới (sau khi merge)
+
+1. (Đã merge theo hướng dẫn trên.)
 2. **Actions** → **release** (bên trái) → **Run workflow** → nhập số phiên bản **lớn hơn bản trước** → **Run workflow**:
    thêm chức năng tăng số giữa (`0.1.0` → `0.2.0`); chỉ sửa lỗi tăng số cuối (`0.2.0` → `0.2.1`).
 3. Đợi ✅ (~3 phút) → bản mới ở trang **Releases** (https://github.com/tinphamarc-sys/TP-Arch/releases).
