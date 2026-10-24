@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Module Shop Tường. Đọc CLAUDE.md trong thư mục này trước khi sửa.
+    Quy ước: Domain/ → Services/ → Commands/ (mỏng) → ViewModels/ + Views/
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Module.Walls</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" />
+    <ProjectReference Include="..\..\UI\TPArch.UI\TPArch.UI.csproj" />
+  </ItemGroup>
+</Project>

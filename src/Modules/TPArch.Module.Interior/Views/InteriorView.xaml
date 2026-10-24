@@ -1,0 +1,50 @@
+<UserControl x:Class="TPArch.Module.Interior.Views.InteriorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             Background="{DynamicResource Tpa.Background}">
+  <!-- Tab "Nội thất" (R4, ADR-0007; spec docs/specs/interior/rooms.md). DataContext = InteriorViewModel. Nút chỉ gửi lệnh TPA_*. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="12,4,12,12">
+      <Expander Style="{StaticResource Tpa.Section}" Header="Phòng" b:ExpanderMemory.Key="interior.rooms" IsExpanded="True">
+        <StackPanel>
+          <Button Content="Đặt phòng (bấm trong phòng)" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding PlaceRoomCommand}" Margin="0,0,0,6"
+                  ToolTip="Bảng nhỏ: tên + hoàn thiện cho phòng mới → bấm vào trong từng phòng (tag đặt tại điểm bấm, số P1, P2… tự đánh), Enter xong" />
+          <UniformGrid Columns="2" Margin="0,0,0,6">
+            <Button Content="Bảng thống kê phòng" Style="{StaticResource Tpa.Button}" Command="{Binding ScheduleCommand}"
+                    ToolTip="Bảng CAD: STT, số, tên, diện tích, chu vi, sàn / tường / trần, cos + tổng — T = chỉ tầng đang vẽ. Tự cập nhật" />
+            <Button Content="Cập nhật theo tường" Style="{StaticResource Tpa.Button}" Command="{Binding UpdateRoomsCommand}"
+                    ToolTip="Tính lại biên / diện tích mọi phòng theo tường hiện tại (tự chạy sau lệnh tường và khi bấm ⟳)" />
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0" LineHeight="17"
+                     Text="Diện tích thông thủy theo MẶT TRONG tường (cửa không làm hở phòng). Bấm tag phòng → bảng nhỏ: tên, số, sàn / tường / trần, hạ cos (WC −20), cao trần; viền phòng sáng xanh. MOVE tag sang phòng khác + ⟳ = phòng nhảy theo." />
+        </StackPanel>
+      </Expander>
+
+      <Expander Style="{StaticResource Tpa.Section}" Header="Đồ nội thất" b:ExpanderMemory.Key="interior.furniture" IsExpanded="True">
+        <StackPanel>
+          <Button Content="Đặt đồ (áp tường)" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding PlaceFurnitureCommand}" Margin="0,0,0,6"
+                  ToolTip="Chọn đồ trên bảng nhỏ (giường, tủ, sofa, bàn ăn, WC, lavabo, bồn tắm, bếp…) → rê gần tường: tự áp sát mặt tường, quay vào phòng → bấm đặt. X xoay, L lật, Enter xong" />
+          <UniformGrid Columns="2" Margin="0,0,0,6">
+            <Button Content="Bảng thống kê đồ" Style="{StaticResource Tpa.Button}" Command="{Binding FurnitureScheduleCommand}"
+                    ToolTip="Bảng CAD: nhóm, tên, kích thước, SL, phòng — tự cập nhật" />
+            <Button Content="Thư mục thư viện" Style="{StaticResource Tpa.Button}" Command="{Binding OpenLibraryCommand}"
+                    ToolTip="Mở thư mục block cá nhân — mỗi file .dwg là một món (điểm gốc = giữa cạnh sát tường, mặt trước hướng +Y)" />
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0" LineHeight="17">
+            <Run Text="Thư viện cá nhân: " /><Run Text="{Binding LibraryFolder, Mode=OneWay}" />
+            <Run Text=" — chép file .dwg vào đây là hiện trên bảng nhỏ. Block có sẵn trong bản vẽ cũng chọn được. Bấm chọn đồ → bảng nhỏ (đổi đồ, B × S, xoay, lật, xóa)." />
+          </TextBlock>
+        </StackPanel>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

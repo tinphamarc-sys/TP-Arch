@@ -1,0 +1,527 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Module.Project.Services;
+
+namespace TPArch.Module.Project.Commands
+{
+    /// <summary>
+    /// Khung nhìn P2c-3 (spec docs/specs/project/README.md "Khung mặt bằng"): mặt bằng tầng (lưới chung + tên bản vẽ + cos sàn),
+    /// ghi cos gắn tầng, cập nhật, tạo ký hiệu cos tự vẽ vào thư viện cá nhân.
+    /// </summary>
+    public sealed partial class ProjectCommands
+    {
+        /// <summary>
+        /// Mặt bằng tầng: chọn điểm gốc (giao trục đầu) → block lưới chung + tên "MẶT BẰNG TẦNG n" + tỷ lệ dưới lưới + ký hiệu cos sàn
+        /// ở ô lưới đầu. [Tang] chọn tầng khác; [Moi] đặt mặt bằng MỌI tầng cạnh nhau. Tầng vừa tạo thành tầng đang vẽ.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.PlanView)]
+        public void PlanViewCommand()
+        {
+            Run("tạo mặt bằng tầng", (doc, ed, service) =>
+            {
+                ProjectModel project = service.GetCurrent();
+                if (project.Levels.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: chưa có tầng — bấm \"Thiết lập tầng & cao độ\" ở tab Công trình trước.");
+                    return;
+                }
+
+                BuildingLevel level = project.CurrentLevel ?? ProjectRules.Sorted(project.Levels)[0];
+                bool all = false;
+                Point3d? picked = null;
+                while (picked is null)
+                {
+                    var options = new PromptPointOptions(
+                        all
+                            ? "\nĐiểm gốc mặt bằng tầng thấp nhất (các tầng khác xếp sang phải)"
+                            : $"\nĐiểm gốc mặt bằng \"{level.Name}\" (giao trục đầu)")
+                    {
+                        AllowNone = false,
+                        AppendKeywordsToMessage = true,
+                    };
+                    options.Keywords.Add("Level", "Tang", "chọn Tầng");
+                    options.Keywords.Add("All", "Moi", "Mọi tầng");
+                    PromptPointResult result = ed.GetPoint(options);
+                    if (result.Status == PromptStatus.Keyword)
+                    {
+                        if (result.StringResult == "All")
+                        {
+                            all = true;
+                        }
+                        else if (ChooseLevel(ed, project, "\nTầng cần vẽ mặt bằng") is BuildingLevel chosen)
+                        {
+                            level = chosen;
+                            all = false;
+                        }
+
+                        continue;
+                    }
+
+                    if (result.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    picked = result.Value;
+                }
+
+                Matrix3d ucs = ed.CurrentUserCoordinateSystem;
+                Point3d o = picked.Value.TransformBy(ucs);
+                Vector3d x = Vector3d.XAxis.TransformBy(ucs);
+                double angle = Math.Atan2(x.Y, x.X);
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                double step = ViewRules.PlanStep(project.Grid, GridRenderer.BubbleRadius(settings));
+                List<BuildingLevel> levels = all ? ProjectRules.Sorted(project.Levels) : new List<BuildingLevel> { level };
+
+                var warnings = new List<string>();
+                ViewUpdater.Prepare(doc.Database, project, warnings);
+                Database db = doc.Database;
+                db.Run(tr =>
+                {
+                    var grids = new GridRenderer(tr, db, settings);
+                    var views = new ViewRenderer(tr, db, settings, project);
+                    for (int i = 0; i < levels.Count; i++)
+                    {
+                        var origin = new Vector2(o.X + (Math.Cos(angle) * step * i), o.Y + (Math.Sin(angle) * step * i));
+                        AxisGrid grid = project.Grid.Clone();
+                        grid.OriginX = origin.X;
+                        grid.OriginY = origin.Y;
+                        grid.Angle = angle;
+                        ObjectId gridId = grids.Create(grid);
+
+                        var view = new PlanView
+                        {
+                            LevelId = levels[i].Id,
+                            OriginX = origin.X,
+                            OriginY = origin.Y,
+                            Angle = angle,
+                            GridHandle = gridId.Handle.Value,
+                        };
+                        views.CreatePlanView(view);
+
+                        Vector2 local = ViewRules.DefaultMarkPosition(project.Grid);
+                        Vector2 at = origin + new Vector2(
+                            (local.X * Math.Cos(angle)) - (local.Y * Math.Sin(angle)),
+                            (local.X * Math.Sin(angle)) + (local.Y * Math.Cos(angle)));
+                        views.CreateMark(new LevelMark { LevelId = levels[i].Id }, at.ToPoint3d(), 0);
+                    }
+
+                    warnings.AddRange(views.Warnings);
+                });
+
+                ed.WriteMessage(all
+                    ? $"\nTP-Arch: đã vẽ {levels.Count} mặt bằng tầng (lưới + tên + cos sàn), xếp cách nhau {step:0}."
+                    : $"\nTP-Arch: đã vẽ mặt bằng \"{level.Name}\" — tầng đang vẽ = {level.Name}.");
+                ed.WriteMessage("\n  Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo; ký hiệu cos dời / copy tùy ý.");
+                PrintWarnings(ed, warnings);
+                service.SetWorkingLevel(levels[0].Id);
+            });
+        }
+
+        /// <summary>
+        /// Ghi cos: bấm điểm → ký hiệu ▽ + cos của tầng chứa điểm (trong khung mặt bằng nào) hoặc tầng đang vẽ.
+        /// [Lech] độ lệch so với cos tầng (vd. −50 sàn WC); [Tang] chọn tầng. Đổi cos tầng → Cập nhật là chữ đổi theo.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.LevelMark)]
+        public void LevelMarkCommand()
+        {
+            Run("ghi cos", (doc, ed, service) =>
+            {
+                ProjectModel project = service.GetCurrent();
+                if (project.Levels.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: chưa có tầng — bấm \"Thiết lập tầng & cao độ\" ở tab Công trình trước.");
+                    return;
+                }
+
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var warnings = new List<string>();
+                ViewUpdater.Prepare(db, project, warnings);
+                double offset = 0;
+                BuildingLevel? fixedLevel = null;
+                int placed = 0;
+                while (true)
+                {
+                    string where = fixedLevel != null ? $"tầng \"{fixedLevel.Name}\"" : "tầng theo khung mặt bằng / tầng đang vẽ";
+                    string lech = Math.Abs(offset) > 1e-9 ? $", lệch {offset.ToString("+0;-0", CultureInfo.InvariantCulture)}" : string.Empty;
+                    var options = new PromptPointOptions($"\nĐiểm đặt cos ({where}{lech})")
+                    {
+                        AllowNone = true,
+                        AppendKeywordsToMessage = true,
+                    };
+                    options.Keywords.Add("Offset", "Lech", "Lệch");
+                    options.Keywords.Add("Level", "Tang", "Tầng");
+                    PromptPointResult result = ed.GetPoint(options);
+                    if (result.Status == PromptStatus.Keyword)
+                    {
+                        if (result.StringResult == "Offset")
+                        {
+                            PromptDoubleResult value = ed.GetDouble(new PromptDoubleOptions("\nLệch so với cos tầng (mm, vd. -50 sàn WC; 0 = đúng cos tầng): ")
+                            {
+                                DefaultValue = offset,
+                                UseDefaultValue = true,
+                            });
+                            if (value.Status == PromptStatus.OK)
+                            {
+                                offset = value.Value;
+                            }
+                        }
+                        else
+                        {
+                            fixedLevel = ChooseLevel(ed, project, "\nTầng cho ký hiệu cos (0 = theo khung mặt bằng)", allowAuto: true);
+                        }
+
+                        continue;
+                    }
+
+                    if (result.Status != PromptStatus.OK)
+                    {
+                        break;
+                    }
+
+                    Point3d point = result.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                    string levelId = fixedLevel?.Id
+                        ?? db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, new Vector2(point.X, point.Y)))
+                        ?? project.CurrentLevel?.Id
+                        ?? project.Levels[0].Id;
+                    var mark = new LevelMark { LevelId = levelId, Offset = offset };
+                    db.Run(tr =>
+                    {
+                        var views = new ViewRenderer(tr, db, settings, project);
+                        views.CreateMark(mark, point, 0);
+                        warnings.AddRange(views.Warnings);
+                    });
+                    placed++;
+                    ed.WriteMessage($"\n  {ViewRules.MarkText(project, mark)} ({project.Levels.First(l => l.Id == levelId).Name})");
+                }
+
+                if (placed > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: đã ghi {placed} cos.");
+                }
+
+                PrintWarnings(ed, warnings);
+            });
+        }
+
+        /// <summary>
+        /// Trích đoạn: kéo khung vùng trên mặt bằng (2 góc, theo UCS) → tỷ lệ 1:n → ký hiệu → điểm đặt bản phóng to.
+        /// Vẽ khung vùng nét + bóng "TĐn" trên mặt bằng và khung trích đoạn: nét trong vùng phóng (planScale / n), cắt theo vùng,
+        /// lưới cắt + dim trục số thật, tên "TRÍCH ĐOẠN TĐn" + "TL 1:n". Cập nhật = chép lại từ mặt bằng.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.Callout)]
+        public void CalloutCommand()
+        {
+            Run("tạo trích đoạn", (doc, ed, service) =>
+            {
+                PromptPointResult first = ed.GetPoint("\nGóc thứ nhất vùng trích trên mặt bằng (vd. quanh phòng WC): ");
+                if (first.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                PromptPointResult second = ed.GetCorner("\nGóc đối diện: ", first.Value);
+                if (second.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                // Toạ độ UCS → vùng thẳng theo UCS (góc vùng = góc trục X của UCS).
+                double width = Math.Abs(second.Value.X - first.Value.X);
+                double height = Math.Abs(second.Value.Y - first.Value.Y);
+                if (width < 1 || height < 1)
+                {
+                    ed.WriteMessage("\nTP-Arch: vùng trích quá nhỏ.");
+                    return;
+                }
+
+                Matrix3d ucs = ed.CurrentUserCoordinateSystem;
+                Point3d c = new Point3d((first.Value.X + second.Value.X) / 2, (first.Value.Y + second.Value.Y) / 2, 0).TransformBy(ucs);
+                Vector3d xAxis = Vector3d.XAxis.TransformBy(ucs);
+                double angle = Math.Atan2(xAxis.Y, xAxis.X);
+                var center = new Vector2(c.X, c.Y);
+
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                double planScale = settings.DrawingScale > 0 ? settings.DrawingScale : 100;
+                PromptIntegerResult scale = ed.GetInteger(new PromptIntegerOptions($"\nTỷ lệ trích đoạn 1: (mặt bằng 1:{planScale:0}) ")
+                {
+                    DefaultValue = (int)Math.Max(1, Math.Round(planScale / 4)),
+                    UseDefaultValue = true,
+                    LowerLimit = 1,
+                    UpperLimit = 10000,
+                });
+                if (scale.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                Database db = doc.Database;
+                ProjectModel project = service.GetCurrent();
+                ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
+                string suggested = DetailRules.NextName(existing.Details.Select(d => d.View.Name).Concat(existing.Callouts.Select(x => x.Callout.Name)));
+                PromptResult name = ed.GetString(new PromptStringOptions($"\nKý hiệu trích đoạn <{suggested}>: ") { AllowSpaces = false });
+                if (name.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                string label = string.IsNullOrWhiteSpace(name.StringResult) ? suggested : name.StringResult.Trim();
+                PromptPointResult place = ed.GetPoint("\nĐiểm đặt trích đoạn (tâm bản phóng to — chỗ trống ngoài mặt bằng): ");
+                if (place.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                Point3d position = place.Value.TransformBy(ucs);
+                string? levelId = db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, center)) ?? project.CurrentLevel?.Id;
+                var view = new DetailView
+                {
+                    Name = label,
+                    LevelId = levelId ?? string.Empty,
+                    CenterX = center.X,
+                    CenterY = center.Y,
+                    Width = width,
+                    Height = height,
+                    Angle = angle,
+                    DetailScale = scale.Value,
+                    PlanScale = planScale,
+                };
+
+                var warnings = new List<string>();
+                db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    ObjectId boundary = renderer.CreateCallout(new CalloutBoundary { DetailId = view.Id, Name = label, Width = width, Height = height }, center, angle);
+                    view.BoundaryHandle = boundary.Handle.Value;
+                    renderer.CreateDetail(view, position);
+                    warnings.AddRange(renderer.Warnings);
+                });
+
+                ed.WriteMessage(
+                    $"\nTP-Arch: đã tạo trích đoạn {label} tỷ lệ 1:{scale.Value} (phóng {view.Magnification:0.##} lần)."
+                    + " Sửa mặt bằng / dời khung vùng trích → \"⟳ Cập nhật tất cả\" để vẽ lại trích đoạn.");
+                PrintWarnings(ed, warnings);
+            });
+        }
+
+        /// <summary>
+        /// Mặt cắt: điểm đầu / cuối đường cắt trên mặt bằng → bấm phía nhìn → ký hiệu (A, B…) → điểm đặt khung (điểm cos ±0.000 ở
+        /// đầu trái). Vẽ đường cắt (nét đậm hai đầu + mũi tên phía nhìn + ký hiệu) và khung mặt cắt: vạch cos mọi tầng + ký hiệu cos +
+        /// tên tầng, trục bị cắt + bóng tên + dim số thật, dim cao tầng, "MẶT CẮT A-A" + tỷ lệ. Tường / sàn bị cắt: P5.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.SectionView)]
+        public void SectionViewCommand() => CreateVerticalView(elevation: false);
+
+        /// <summary>
+        /// Mặt đứng (R5b): như mặt cắt nhưng đường nhìn đặt NGOÀI công trình, không cắt gì — mọi tường / cột / dầm / sàn phía nhìn là
+        /// hình chiếu đã che khuất, có đường mặt đất đậm; tên "MẶT ĐỨNG TRỤC 1-5" theo trục đầu → cuối (trục kéo dài vô hạn).
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.ElevationView)]
+        public void ElevationViewCommand() => CreateVerticalView(elevation: true);
+
+        private static void CreateVerticalView(bool elevation)
+        {
+            string what = elevation ? "mặt đứng" : "mặt cắt";
+            Run("tạo " + what, (doc, ed, service) =>
+            {
+                ProjectModel project = service.GetCurrent();
+                if (project.Levels.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: chưa có tầng — bấm \"Thiết lập tầng & cao độ\" ở tab Công trình trước.");
+                    return;
+                }
+
+                PromptPointResult first = ed.GetPoint(elevation
+                    ? "\nĐiểm đầu đường nhìn mặt đứng (đặt NGOÀI công trình, song song mặt nhà, trên mặt bằng tầng bất kỳ): "
+                    : "\nĐiểm đầu đường cắt trên mặt bằng: ");
+                if (first.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                PromptPointResult second = ed.GetPoint(new PromptPointOptions(elevation ? "\nĐiểm cuối đường nhìn: " : "\nĐiểm cuối đường cắt: ") { BasePoint = first.Value, UseBasePoint = true });
+                if (second.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                PromptPointResult side = ed.GetPoint(new PromptPointOptions(elevation ? "\nBấm về phía CÔNG TRÌNH (phía nhìn): " : "\nBấm về PHÍA NHÌN (phía mũi tên): ") { BasePoint = second.Value, UseBasePoint = true });
+                if (side.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                Matrix3d ucs = ed.CurrentUserCoordinateSystem;
+                Point3d p0 = first.Value.TransformBy(ucs);
+                Point3d p1 = second.Value.TransformBy(ucs);
+                Point3d ps = side.Value.TransformBy(ucs);
+                var start = new Vector2(p0.X, p0.Y);
+                var end = new Vector2(p1.X, p1.Y);
+                if (start.DistanceTo(end) < 1)
+                {
+                    ed.WriteMessage("\nTP-Arch: đường cắt quá ngắn.");
+                    return;
+                }
+
+                bool lookLeft = (end - start).Cross(new Vector2(ps.X, ps.Y) - start) >= 0;
+                Database db = doc.Database;
+                ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
+                IEnumerable<string> usedNames = existing.Sections.Where(v => v.View.IsElevation == elevation).Select(v => v.View.Name)
+                    .Concat(existing.Cuts.Where(c => SectionKinds.IsElevation(c.Cut.Kind) == elevation).Select(c => c.Cut.Name));
+                string suggested = elevation ? SectionRules.NextElevationName(usedNames) : SectionRules.NextName(usedNames);
+                PromptResult name = ed.GetString(new PromptStringOptions($"\nKý hiệu {what} <{suggested}>: ") { AllowSpaces = false });
+                if (name.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                string label = string.IsNullOrWhiteSpace(name.StringResult) ? suggested : name.StringResult.Trim().ToUpperInvariant();
+                PromptPointResult place = ed.GetPoint($"\nĐiểm đặt {what} (điểm cos ±0.000 ở đầu trái, chỗ trống ngoài mặt bằng): ");
+                if (place.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                Point3d position = place.Value.TransformBy(ucs);
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var view = new SectionView
+                {
+                    Name = label,
+                    StartX = start.X,
+                    StartY = start.Y,
+                    EndX = end.X,
+                    EndY = end.Y,
+                    LookLeft = lookLeft,
+                    Kind = elevation ? SectionKinds.Elevation : SectionKinds.Section,
+                };
+
+                var warnings = new List<string>();
+                ViewUpdater.Prepare(db, project, warnings);
+                db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    var cut = new SectionCut { SectionId = view.Id, Name = label, Length = view.Length, LookLeft = lookLeft, Kind = view.Kind };
+                    ObjectId cutId = renderer.CreateCut(cut, start, (end - start).Angle);
+                    view.CutHandle = cutId.Handle.Value;
+                    renderer.CreateSection(view, position);
+                    warnings.AddRange(renderer.Warnings);
+                });
+
+                ed.WriteMessage(
+                    $"\nTP-Arch: đã tạo {what} {label} — {project.Levels.Count} vạch cos tầng, tường / cột / dầm / sàn của mọi tầng"
+                    + (elevation ? " (hình chiếu, đã che khuất)." : " (phần bị cắt tô đặc, phía sau nét mảnh).")
+                    + " Sửa mô hình, dời / xoay đường cắt hoặc đổi cos tầng → \"⟳ Cập nhật tất cả\".");
+                PrintWarnings(ed, warnings);
+            });
+        }
+
+        /// <summary>Cập nhật mọi khung mặt bằng (bám lưới, tên theo tầng) + ký hiệu cos (chữ theo cos tầng, kiểu ký hiệu).</summary>
+        [CommandMethod(ProjectCommandNames.ViewUpdate)]
+        public void ViewUpdateCommand()
+        {
+            Run("cập nhật khung nhìn", (doc, ed, service) =>
+            {
+                ProjectModel project = service.GetCurrent();
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var warnings = new List<string>();
+                ViewUpdater.Prepare(db, project, warnings);
+                (int plans, int marks) = db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
+                ed.WriteMessage($"\nTP-Arch: đã cập nhật {plans} khung nhìn (mặt bằng / trích đoạn), {marks} ký hiệu cos theo khung công trình.");
+                PrintWarnings(ed, warnings);
+            });
+        }
+
+        /// <summary>
+        /// Tạo ký hiệu cos từ nét vẽ: chọn nét (có thể kèm ATTDEF tag COS / TEN) → điểm đo cos (mũi ký hiệu) → tên →
+        /// lưu vào thư viện cá nhân và dùng làm ký hiệu cos của công trình; mọi cos trong bản vẽ đổi theo.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.LevelMarkNew)]
+        public void LevelMarkNewCommand()
+        {
+            Run("tạo ký hiệu cos", (doc, ed, service) =>
+            {
+                PromptSelectionResult selection = ed.GetSelection(new PromptSelectionOptions
+                {
+                    MessageForAdding = "\nChọn nét vẽ ký hiệu cos (tam giác, nét, hatch; chữ cos = ATTDEF tag COS, tên tầng = tag TEN)",
+                });
+                if (selection.Status != PromptStatus.OK || selection.Value.Count == 0)
+                {
+                    return;
+                }
+
+                PromptPointResult basePoint = ed.GetPoint("\nĐiểm đo cos (mũi ký hiệu — điểm đặt khi chèn): ");
+                if (basePoint.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                PromptResult name = ed.GetString(new PromptStringOptions("\nTên ký hiệu: ") { AllowSpaces = true, DefaultValue = "Cos của tôi", UseDefaultValue = true });
+                if (name.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                string title = string.IsNullOrWhiteSpace(name.StringResult) ? "Cos của tôi" : name.StringResult.Trim();
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                Point3d origin = basePoint.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                string block = SymbolBlocks.NewMarkBlockName(title);
+                LevelMarkLibrary library = ProjectRuntime.MarkLibrary;
+                SymbolBlocks.CreateDefinition(doc.Database, block, selection.Value.GetObjectIds(),
+                    Matrix3d.Displacement(Point3d.Origin - origin), library.BlockFile(block));
+                library.Add(new LevelMarkSymbol { Name = title, Block = block, DrawnScale = settings.DrawingScale });
+
+                // Dùng ngay cho công trình (khung đã lưu + bản nháp trên tab nếu có).
+                ProjectModel stored = service.GetCurrent();
+                stored.LevelMarkerBlock = block;
+                stored.LevelMarkerScale = settings.DrawingScale;
+                if (service.Pending != null)
+                {
+                    service.Pending.LevelMarkerBlock = block;
+                    service.Pending.LevelMarkerScale = settings.DrawingScale;
+                }
+
+                WriteAndRefresh(doc, ed, stored);
+                ed.WriteMessage($"\nTP-Arch: đã lưu ký hiệu \"{title}\" vào thư viện cá nhân ({library.Folder}) và dùng cho công trình này.");
+                service.RaiseChanged();
+            });
+        }
+
+        /// <summary>Liệt kê tầng (dưới → trên) và hỏi số thứ tự. <paramref name="allowAuto"/>: 0 = tự động (trả null).</summary>
+        private static BuildingLevel? ChooseLevel(Editor ed, ProjectModel project, string message, bool allowAuto = false)
+        {
+            List<BuildingLevel> sorted = ProjectRules.Sorted(project.Levels);
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                ed.WriteMessage($"\n  {i + 1}. {sorted[i].Name}  {ProjectRules.FormatCos(sorted[i].Elevation)}");
+            }
+
+            var options = new PromptIntegerOptions($"{message} [{(allowAuto ? 0 : 1)}–{sorted.Count}]: ")
+            {
+                LowerLimit = allowAuto ? 0 : 1,
+                UpperLimit = sorted.Count,
+            };
+            PromptIntegerResult result = ed.GetInteger(options);
+            if (result.Status != PromptStatus.OK || result.Value == 0)
+            {
+                return null;
+            }
+
+            return sorted[result.Value - 1];
+        }
+    }
+}

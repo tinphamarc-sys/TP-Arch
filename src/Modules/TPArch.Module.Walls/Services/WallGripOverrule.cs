@@ -1,0 +1,388 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Geometry;
+using TPArch.Core.Walls;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace TPArch.Module.Walls.Services
+{
+    /// <summary>
+    /// Grip kiểu Revit cho tường (R2e, spec docs/specs/walls/wall-grips.md): mỗi đỉnh đường vẽ (đầu / góc tường) và tâm mỗi cửa có một
+    /// grip. Kéo grip → hình xem trước hai mép tường; thả → lệnh TPA_WALL_GRIPAPPLY sửa dữ liệu tường + vẽ lại + tự trim (một bước UNDO).
+    /// Overrule KHÔNG tự sửa BlockReference (block ẩn danh dùng chung với bản sao lúc rê) — chỉ ghi lại thay đổi chờ lệnh.
+    /// Không phải tường → để AutoCAD xử lý như thường.
+    /// </summary>
+    internal sealed class WallGripOverrule : GripOverrule
+    {
+        private const short PreviewColor = 4; // cyan
+
+        private static readonly Dictionary<string, PendingGrip> Pending = new Dictionary<string, PendingGrip>(StringComparer.Ordinal);
+        private static readonly TransientPreview Preview = new TransientPreview();
+
+        private readonly HashSet<Document> _attached = new HashSet<Document>();
+        private bool _registered;
+
+        /// <summary>Lần kéo grip vừa xong (lệnh TPA_WALL_GRIPAPPLY lấy ra và xóa).</summary>
+        public static List<PendingGrip> TakePending()
+        {
+            List<PendingGrip> list = Pending.Values.ToList();
+            Pending.Clear();
+            return list;
+        }
+
+        public void Register()
+        {
+            if (_registered)
+            {
+                return;
+            }
+
+            AddOverrule(RXObject.GetClass(typeof(BlockReference)), this, false);
+            Overruling = true;
+            _registered = true;
+            DocumentCollection documents = AcApp.DocumentManager;
+            foreach (Document doc in documents)
+            {
+                Attach(doc);
+            }
+
+            documents.DocumentCreated += OnDocumentCreated;
+            documents.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
+        }
+
+        public void Unregister()
+        {
+            if (!_registered)
+            {
+                return;
+            }
+
+            _registered = false;
+            try
+            {
+                RemoveOverrule(RXObject.GetClass(typeof(BlockReference)), this);
+                AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
+                AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
+                foreach (Document doc in _attached.ToList())
+                {
+                    Detach(doc);
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng.
+            }
+        }
+
+        public override void GetGripPoints(Entity entity, GripDataCollection grips, double curViewUnitSize, int gripSize, Vector3d curViewDir, GetGripPointsFlags bitFlags)
+        {
+            Wall? wall = ReadWall(entity);
+            if (wall is null)
+            {
+                base.GetGripPoints(entity, grips, curViewUnitSize, gripSize, curViewDir, bitFlags);
+                return;
+            }
+
+            long handle = entity.ObjectId.IsNull ? 0 : entity.Handle.Value;
+            int last = wall.Closed && wall.Path.Count > 1 && SameXY(wall.Path[0], wall.Path[wall.Path.Count - 1]) ? wall.Path.Count - 1 : wall.Path.Count;
+            for (int i = 0; i < last; i++)
+            {
+                grips.Add(new WallGrip(handle, wall, i, null, new Point3d(wall.Path[i].X, wall.Path[i].Y, 0)));
+            }
+
+            WallPathFrame frame = WallGripRules.FrameOf(wall);
+            foreach (WallOpening opening in wall.Openings)
+            {
+                Vector2? center = WallGripRules.PointAtStation(frame, opening.Station, wall.CenterOffset);
+                if (center.HasValue)
+                {
+                    grips.Add(new WallGrip(handle, wall, -1, opening.Id, center.Value.ToPoint3d()) { OriginStation = opening.Station });
+                }
+            }
+
+            // R2f: tường thẳng → grip DỜI ở giữa tim (kéo = dời song song theo bước nhảy, dim tạm chạy theo).
+            if (TempDimRules.TryAxis(wall, out Segment2 axis))
+            {
+                Vector2 mid = axis.PointAt(0.5) + (axis.Direction * Math.Min(axis.Length * 0.15, wall.Thickness * 2));
+                grips.Add(new WallGrip(handle, wall, MoveGrip, null, mid.ToPoint3d())
+                {
+                    Others = ReadOthers(entity, handle),
+                    TextHeight = TextHeight(),
+                });
+            }
+        }
+
+        /// <summary>Chỉ số "đỉnh" của grip dời cả tường.</summary>
+        public const int MoveGrip = -2;
+
+        private static double TextHeight()
+        {
+            try
+            {
+                double h = TPArch.Core.Settings.SettingsRules.TextHeight(WallsRuntime.Settings.GetCurrent());
+                return h > 0 ? h : 250;
+            }
+            catch (System.Exception)
+            {
+                return 250;
+            }
+        }
+
+        /// <summary>Các tường khác trong không gian hiện tại (để vẽ dim tạm khi kéo).</summary>
+        private static List<Wall> ReadOthers(Entity entity, long handle)
+        {
+            try
+            {
+                using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    var warnings = new List<string>();
+                    List<Wall> result = WallCandidate.Collect(tr, entity.Database, warnings)
+                        .Where(c => c.Id.Handle.Value != handle).Select(c => c.Wall).ToList();
+                    tr.Commit();
+                    return result;
+                }
+            }
+            catch (System.Exception)
+            {
+                return new List<Wall>();
+            }
+        }
+
+        public override void MoveGripPointsAt(Entity entity, GripDataCollection grips, Vector3d offset, MoveGripPointsFlags bitFlags)
+        {
+            List<WallGrip> ours = grips.OfType<WallGrip>().ToList();
+            if (ours.Count == 0)
+            {
+                base.MoveGripPointsAt(entity, grips, offset, bitFlags);
+                return;
+            }
+
+            double step = WallsRuntime.SnapStep;
+            foreach (WallGrip grip in ours.Where(g => g.Handle != 0))
+            {
+                Point3d to = grip.Origin + offset;
+                var target = new Vector2(to.X, to.Y);
+                Vector2 delta = Vector2.Zero;
+                if (grip.VertexIndex == MoveGrip && TempDimRules.TryAxis(grip.Wall, out Segment2 axis))
+                {
+                    // Dời vuông góc tường, làm tròn theo bước nhảy.
+                    Vector2 normal = axis.LeftNormal;
+                    double d = TempDimRules.Snap(new Vector2(offset.X, offset.Y).Dot(normal), step);
+                    delta = normal * d;
+                    target = new Vector2(grip.Origin.X, grip.Origin.Y) + delta;
+                }
+                else if (grip.OpeningId != null)
+                {
+                    // Cửa trượt dọc tường từng bước nhảy (khoảng cách tới nách giữ số tròn).
+                    WallPathFrame frame = WallGripRules.FrameOf(grip.Wall);
+                    double station = frame.Project(target, out _);
+                    double snapped = grip.OriginStation + TempDimRules.Snap(station - grip.OriginStation, step);
+                    target = WallGripRules.PointAtStation(frame, snapped) ?? target;
+                }
+
+                Pending[grip.Key] = new PendingGrip(grip.Handle, grip.VertexIndex, grip.OpeningId, target) { Delta = delta };
+            }
+
+            DrawPreview(ours);
+        }
+
+        private static void DrawPreview(List<WallGrip> grips)
+        {
+            Preview.Clear();
+            foreach (IGrouping<long, WallGrip> group in grips.GroupBy(g => g.Handle))
+            {
+                Wall wall = WallStorage.Clone(group.First().Wall);
+                foreach (PendingGrip move in Pending.Values.Where(p => p.Handle == group.Key))
+                {
+                    move.ApplyTo(wall);
+                }
+
+                try
+                {
+                    WallShape shape = WallGeometry.Compute(wall);
+                    Preview.Add(EntityFactory.CreatePolyline(shape.LeftEdge, shape.Closed), PreviewColor);
+                    Preview.Add(EntityFactory.CreatePolyline(shape.RightEdge, shape.Closed), PreviewColor);
+                    WallGrip? mover = group.FirstOrDefault(g => g.VertexIndex == MoveGrip && g.Others != null);
+                    if (mover != null)
+                    {
+                        TempDimDisplay.Draw(Preview, TempDimRules.WallDims(wall, mover.Others!), mover.TextHeight);
+                    }
+                    WallPathFrame frame = WallGripRules.FrameOf(wall);
+                    foreach (WallOpening opening in wall.Openings)
+                    {
+                        Vector2? a = WallGripRules.PointAtStation(frame, opening.Start, wall.LeftFaceOffset);
+                        Vector2? b = WallGripRules.PointAtStation(frame, opening.End, wall.LeftFaceOffset - wall.Thickness);
+                        if (a.HasValue && b.HasValue)
+                        {
+                            Preview.Add(new Line(a.Value.ToPoint3d(), b.Value.ToPoint3d()), PreviewColor);
+                        }
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    // Hình học chưa hợp lệ (vd. hai đỉnh trùng): chỉ không có hình xem trước.
+                }
+            }
+        }
+
+        private static Wall? ReadWall(Entity entity)
+        {
+            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null)
+            {
+                return null;
+            }
+
+            try
+            {
+                using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    bool ok = WallReader.TryRead(tr, reference, out Wall wall);
+                    tr.Commit();
+                    return ok ? wall : null;
+                }
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        private static bool SameXY(WallVertex a, WallVertex b) => Math.Abs(a.X - b.X) < 1e-6 && Math.Abs(a.Y - b.Y) < 1e-6;
+
+        private void Attach(Document? doc)
+        {
+            if (doc != null && _attached.Add(doc))
+            {
+                doc.CommandEnded += OnCommandEnded;
+                doc.CommandCancelled += OnCommandCancelled;
+                doc.CommandFailed += OnCommandCancelled;
+            }
+        }
+
+        private void Detach(Document doc)
+        {
+            if (_attached.Remove(doc))
+            {
+                doc.CommandEnded -= OnCommandEnded;
+                doc.CommandCancelled -= OnCommandCancelled;
+                doc.CommandFailed -= OnCommandCancelled;
+            }
+        }
+
+        private void OnDocumentCreated(object sender, DocumentCollectionEventArgs e) => Attach(e.Document);
+
+        private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
+        {
+            if (e.Document != null)
+            {
+                Detach(e.Document);
+            }
+        }
+
+        private static bool IsGripCommand(CommandEventArgs e) =>
+            (e.GlobalCommandName ?? string.Empty).StartsWith("GRIP_", StringComparison.OrdinalIgnoreCase);
+
+        private void OnCommandEnded(object sender, CommandEventArgs e)
+        {
+            if (!IsGripCommand(e))
+            {
+                return;
+            }
+
+            Preview.Clear();
+            if (Pending.Count > 0 && sender is Document doc)
+            {
+                // Lệnh grip của AutoCAD xong → áp thay đổi bằng lệnh của TP-Arch (một bước UNDO, vẽ lại + trim).
+                doc.SendStringToExecute("_" + WallCommandNames.GripApply + " ", true, false, false);
+            }
+        }
+
+        private void OnCommandCancelled(object sender, CommandEventArgs e)
+        {
+            if (IsGripCommand(e))
+            {
+                Preview.Clear();
+                Pending.Clear();
+            }
+        }
+
+        /// <summary>Grip của tường: đỉnh đường vẽ (<see cref="VertexIndex"/> ≥ 0) hoặc tâm cửa (<see cref="OpeningId"/>).</summary>
+        private sealed class WallGrip : GripData
+        {
+            public WallGrip(long handle, Wall wall, int vertexIndex, string? openingId, Point3d point)
+            {
+                Handle = handle;
+                Wall = wall;
+                VertexIndex = vertexIndex;
+                OpeningId = openingId;
+                Origin = point;
+                GripPoint = point;
+            }
+
+            public long Handle { get; }
+
+            public Wall Wall { get; }
+
+            public int VertexIndex { get; }
+
+            public string? OpeningId { get; }
+
+            public Point3d Origin { get; }
+
+            /// <summary>Grip cửa: station lúc bắt đầu kéo (để trượt theo bước nhảy).</summary>
+            public double OriginStation { get; set; }
+
+            /// <summary>Grip dời: các tường khác (vẽ dim tạm lúc kéo).</summary>
+            public List<Wall>? Others { get; set; }
+
+            public double TextHeight { get; set; } = 250;
+
+            public string Key => Handle + (OpeningId is null ? "|v" + VertexIndex : "|o" + OpeningId);
+        }
+    }
+
+    /// <summary>Một grip vừa kéo: tường (handle) + đỉnh hoặc cửa + điểm mới (WCS).</summary>
+    internal sealed class PendingGrip
+    {
+        public PendingGrip(long handle, int vertexIndex, string? openingId, Vector2 to)
+        {
+            Handle = handle;
+            VertexIndex = vertexIndex;
+            OpeningId = openingId;
+            To = to;
+        }
+
+        public long Handle { get; }
+
+        public int VertexIndex { get; }
+
+        public string? OpeningId { get; }
+
+        public Vector2 To { get; }
+
+        /// <summary>Grip dời cả tường: vector dời (đã làm tròn theo bước).</summary>
+        public Vector2 Delta { get; set; }
+
+        public bool IsMove => VertexIndex == WallGripOverrule.MoveGrip;
+
+        /// <summary>Áp lên một tường (hình xem trước / tường không có tường nối). Dời cả tường trong lệnh dùng TempDimRules.MoveWall.</summary>
+        public bool ApplyTo(Wall wall)
+        {
+            if (IsMove)
+            {
+                TempDimRules.Translate(wall, Delta);
+                return true;
+            }
+
+            return OpeningId is null
+                ? WallGripRules.MoveVertex(wall, VertexIndex, To)
+                : WallGripRules.MoveOpening(wall, OpeningId, To);
+        }
+    }
+}

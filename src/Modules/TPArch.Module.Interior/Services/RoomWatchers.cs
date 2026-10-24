@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Interior;
+using TPArch.Core.Persistence;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace TPArch.Module.Interior.Services
+{
+    /// <summary>
+    /// Hai việc theo dõi bản vẽ của module Nội thất:
+    ///  - Bấm chọn tag phòng / đồ nội thất (chỉ một loại trong lựa chọn TP-Arch) khi không có lệnh → mini panel phòng (+ biên sáng) / đồ.
+    ///  - Sau lệnh tường (TPA_WALL_*) mà bản vẽ có phòng → gửi TPA_ROOM_UPDATE (không hiện lệnh) để biên / diện tích / bảng khớp tường.
+    /// </summary>
+    internal sealed class RoomWatchers : IDisposable
+    {
+        private const int MaxObjects = 300;
+
+        private readonly HashSet<Document> _attached = new HashSet<Document>();
+        private bool _disposed;
+
+        public RoomWatchers()
+        {
+            foreach (Document doc in AcApp.DocumentManager)
+            {
+                Attach(doc);
+            }
+
+            AcApp.DocumentManager.DocumentCreated += OnDocumentCreated;
+            AcApp.DocumentManager.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
+            AcApp.DocumentManager.DocumentActivated += OnDocumentActivated;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            try
+            {
+                AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
+                AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
+                AcApp.DocumentManager.DocumentActivated -= OnDocumentActivated;
+                foreach (Document doc in _attached.ToList())
+                {
+                    Detach(doc);
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng.
+            }
+
+            _attached.Clear();
+        }
+
+        private void Attach(Document? doc)
+        {
+            if (doc != null && _attached.Add(doc))
+            {
+                doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
+                doc.CommandEnded += OnCommandEnded;
+                doc.CommandCancelled += OnCommandCancelled;
+                doc.CommandWillStart += OnCommandWillStart;
+            }
+        }
+
+        private void Detach(Document doc)
+        {
+            doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
+            doc.CommandEnded -= OnCommandEnded;
+            doc.CommandCancelled -= OnCommandCancelled;
+            doc.CommandWillStart -= OnCommandWillStart;
+        }
+
+        private void OnDocumentCreated(object sender, DocumentCollectionEventArgs e) => Attach(e.Document);
+
+        private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
+        {
+            if (e.Document != null && _attached.Remove(e.Document))
+            {
+                Detach(e.Document);
+            }
+        }
+
+        private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
+        {
+            RoomQuickPanelHost? panel = InteriorRuntime.Panel;
+            if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
+            {
+                panel.Hide();
+            }
+
+            FurnitureQuickPanelHost? furniture = InteriorRuntime.FurniturePanel;
+            if (furniture?.IsEditing == true && !ReferenceEquals(furniture.Owner, e.Document))
+            {
+                furniture.Hide();
+            }
+        }
+
+        private void OnImpliedSelectionChanged(object sender, EventArgs e)
+        {
+            if (sender is Document doc && string.IsNullOrEmpty(doc.CommandInProgress))
+            {
+                Evaluate(doc);
+            }
+        }
+
+        /// <summary>Lệnh bắt đầu → biên sáng tạm không còn đúng (vẽ lại khi lệnh xong nếu còn chọn).</summary>
+        private void OnCommandWillStart(object sender, CommandEventArgs e) => RoomHighlight.Clear();
+
+        private void OnCommandCancelled(object sender, CommandEventArgs e)
+        {
+            if (sender is Document doc)
+            {
+                Evaluate(doc);
+            }
+        }
+
+        private void OnCommandEnded(object sender, CommandEventArgs e)
+        {
+            if (!(sender is Document doc))
+            {
+                return;
+            }
+
+            Evaluate(doc);
+            string name = e.GlobalCommandName ?? string.Empty;
+            if (name.StartsWith("TPA_WALL", StringComparison.OrdinalIgnoreCase) && !name.EndsWith("SCHEDULE", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    bool any;
+                    using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+                    {
+                        any = RoomReader.All(tr, doc.Database).Count > 0;
+                        tr.Commit();
+                    }
+
+                    if (any)
+                    {
+                        doc.SendStringToExecute(InteriorCommandNames.RoomUpdate + "\n", false, false, false);
+                    }
+                }
+                catch (System.Exception ex)
+                {
+                    InteriorRuntime.Logger?.Error("Không cập nhật được phòng sau lệnh tường.", ex);
+                }
+            }
+        }
+
+        private static void Evaluate(Document doc)
+        {
+            RoomQuickPanelHost? panel = InteriorRuntime.Panel;
+            FurnitureQuickPanelHost? furniturePanel = InteriorRuntime.FurniturePanel;
+            if (!ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument))
+            {
+                return;
+            }
+
+            try
+            {
+                List<(long Handle, Room Room)> rooms = Selected(doc, out List<(long Handle, Furniture Item)> furniture, out bool others);
+                bool roomsOnly = rooms.Count > 0 && furniture.Count == 0 && !others;
+                bool furnitureOnly = furniture.Count > 0 && rooms.Count == 0 && !others;
+                if (!roomsOnly && panel?.IsEditing == true)
+                {
+                    panel.Hide();
+                }
+
+                if (!furnitureOnly && furniturePanel?.IsEditing == true)
+                {
+                    furniturePanel.Hide();
+                }
+
+                if (roomsOnly)
+                {
+                    panel?.ShowEdit(doc, rooms);
+                }
+                else if (furnitureOnly)
+                {
+                    furniturePanel?.ShowEdit(doc, furniture, FurnitureLibrary.Choices(doc.Database));
+                }
+            }
+            catch (System.Exception ex)
+            {
+                InteriorRuntime.Logger?.Error("Lỗi khi nạp thông số phòng / đồ đang chọn.", ex);
+            }
+        }
+
+        /// <summary>Phòng đang chọn; <paramref name="others"/> = có đối tượng TP-Arch khác (tường, cột…) → nhường bảng của chúng.</summary>
+        private static List<(long Handle, Room Room)> Selected(Document doc, out List<(long Handle, Furniture Item)> furniture, out bool others)
+        {
+            others = false;
+            furniture = new List<(long Handle, Furniture Item)>();
+            var result = new List<(long, Room)>();
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > MaxObjects)
+            {
+                return result;
+            }
+
+            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (ObjectId id in selection.Value.GetObjectIds())
+                {
+                    if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                    {
+                        continue;
+                    }
+
+                    DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                    if (RoomReader.TryRead(tr, obj) is Room room)
+                    {
+                        result.Add((id.Handle.Value, room));
+                        continue;
+                    }
+
+                    if (FurnitureStore.TryRead(tr, obj) is Furniture item)
+                    {
+                        furniture.Add((id.Handle.Value, item));
+                        continue;
+                    }
+
+                    DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+                    if (envelope != null && envelope.Type.StartsWith("tpa.", StringComparison.Ordinal)
+                        && !envelope.Type.EndsWith("schedule", StringComparison.Ordinal))
+                    {
+                        others = true;
+                    }
+                }
+
+                tr.Commit();
+            }
+
+            return result;
+        }
+    }
+}

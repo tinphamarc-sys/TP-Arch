@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "note": "code = tiền tố khi đánh số cửa trong ghi chú: D-1, W-1, VK-1... symbol = kiểu vẽ: door1 | door2 | sliding | window | glass | hole (spec docs/specs/walls/opening.md)",
+  "doorTypes": [
+    { "id": "door", "name": "Cửa đi", "code": "D", "symbol": "door1" },
+    { "id": "window", "name": "Cửa sổ", "code": "W", "symbol": "window" },
+    { "id": "glass-wall", "name": "Vách kính", "code": "VK", "symbol": "glass" },
+    { "id": "opening", "name": "Ô thủng", "code": "OT", "symbol": "hole" },
+    { "id": "steel-door", "name": "Cửa thép", "code": "CT", "symbol": "door1" },
+    { "id": "wood-door", "name": "Cửa gỗ", "code": "CG", "symbol": "door1" }
+  ]
+}

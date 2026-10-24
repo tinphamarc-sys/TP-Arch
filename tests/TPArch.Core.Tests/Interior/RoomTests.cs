@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
+using TPArch.Core.Walls;
+using Xunit;
+
+namespace TPArch.Core.Tests.Interior
+{
+    public class RoomTests
+    {
+        private static Wall WallAlong(double x1, double y1, double x2, double y2, double thickness)
+        {
+            var template = new WallTemplate
+            {
+                Thickness = thickness,
+                Justification = WallJustification.Center,
+                ManualHeight = true,
+                ManualHeightValue = 3300,
+                Finishes = new WallFinishes(),
+            };
+            return template.CreateWall(new[] { new Vector2(x1, y1), new Vector2(x2, y2) }, false, new TPArch.Core.Settings.ProjectSettings());
+        }
+
+        /// <summary>Nhà 7000 × 4000 (tim tường 220) có tường ngăn 110 tại x = 4000.</summary>
+        private static List<Segment2> House() =>
+            new[]
+            {
+                WallAlong(0, 0, 7000, 0, 220), WallAlong(7000, 0, 7000, 4000, 220), WallAlong(7000, 4000, 0, 4000, 220),
+                WallAlong(0, 4000, 0, 0, 220), WallAlong(4000, 0, 4000, 4000, 110),
+            }.SelectMany(RoomRules.FaceLines).ToList();
+
+        [Fact]
+        public void Boundary_Follows_Inner_Faces()
+        {
+            List<Vector2>? left = RoomRules.FindBoundary(House(), 220, new Vector2(2000, 2000));
+            List<Vector2>? right = RoomRules.FindBoundary(House(), 220, new Vector2(5500, 2000));
+
+            Assert.NotNull(left);
+            // (4000 − 110 − 55) × (4000 − 220) = 3835 × 3780
+            Assert.Equal(3835.0 * 3780, Polyline2.SignedArea(left!), 0);
+            Assert.Equal(4, left!.Count);
+            Assert.Equal((7000 - 110 - 4000 - 55) * 3780.0, Polyline2.SignedArea(right!), 0);
+        }
+
+        [Fact]
+        public void Seed_Inside_Wall_Body_Gives_Thin_Region_Or_Outside_Null()
+        {
+            Assert.Null(RoomRules.FindBoundary(House(), 220, new Vector2(-1000, 2000)));
+        }
+
+        [Fact]
+        public void Create_Quantities_And_Tag()
+        {
+            var square = new[] { new Vector2(0, 0), new Vector2(0, 3000), new Vector2(4000, 3000), new Vector2(4000, 0) };
+            Room room = RoomRules.Create(square, new Vector2(2000, 1500), "P1", "Phòng ngủ");
+            room.LevelElevation = 3600;
+            room.FloorOffset = -20;
+            room.CeilingHeight = 2800;
+
+            Assert.True(Polyline2.SignedArea(room.Points) > 0);
+            Assert.Equal(12, RoomRules.Area(room), 9);
+            Assert.Equal(14, RoomRules.Perimeter(room), 9);
+            Assert.Equal(14 * 2.8, RoomRules.WallArea(room), 9);
+            Assert.Equal(12 * 2.8, RoomRules.Volume(room), 9);
+            IReadOnlyList<string> tag = RoomRules.TagLines(room);
+            Assert.Equal("PHÒNG NGỦ", tag[0]);
+            Assert.Equal("P1 · 12.00 m²", tag[1]);
+            Assert.Equal("+3.580", tag[2]);
+        }
+
+        [Fact]
+        public void NextNumber_DefaultCeiling_And_Schedule()
+        {
+            Assert.Equal("P1", RoomRules.NextNumber(new string[0]));
+            Assert.Equal("P10", RoomRules.NextNumber(new[] { "P9", "P2", "X" }));
+            Assert.Equal(3200, RoomRules.DefaultCeiling(3600));
+            Assert.Equal(2200, RoomRules.DefaultCeiling(2000));
+
+            var square = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
+            Room a = RoomRules.Create(square, new Vector2(500, 500), "P10", "Kho");
+            Room b = RoomRules.Create(square, new Vector2(500, 500), "P2", "WC");
+            b.LevelId = "L2";
+            List<Room> ordered = RoomScheduleRules.Ordered(new[] { a, b }, null);
+            Assert.Equal("P2", ordered[0].Number);
+            Assert.Single(RoomScheduleRules.Ordered(new[] { a, b }, "L2"));
+            Assert.NotNull(RoomScheduleRules.Table(ordered, new RoomSchedule()));
+        }
+
+        [Fact]
+        public void Room_Round_Trips()
+        {
+            var square = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
+            Room room = RoomRules.Create(square, new Vector2(500, 500), "P1", "Bếp");
+            room.FloorFinish = "Gạch 600×600";
+
+            Room back = RoomStorage.Serializer.Unwrap(RoomStorage.Serializer.Wrap(room));
+
+            Assert.Equal("Bếp", back.Name);
+            Assert.Equal("Gạch 600×600", back.FloorFinish);
+            Assert.Equal(4, back.Boundary.Count);
+        }
+    }
+}

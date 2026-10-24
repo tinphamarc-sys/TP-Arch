@@ -1,0 +1,62 @@
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Settings;
+using TPArch.Module.Settings.Services;
+using TPArch.Module.Settings.ViewModels;
+using TPArch.Module.Settings.Views;
+using TPArch.Standards;
+using TPArch.UI.Hatching;
+
+namespace TPArch.Module.Settings
+{
+    /// <summary>
+    /// Module Cài đặt (tab "Tiêu chuẩn" ở đáy thanh icon, ADR-0007). Order = 1 để nạp TRƯỚC mọi module dùng cài đặt.
+    /// </summary>
+    public sealed class SettingsModule : ITpaModule
+    {
+        private SettingsService? _service;
+
+        public string Id => "settings";
+
+        public string DisplayName => "Tiêu chuẩn";
+
+        public int Order => 1;
+
+        public void Initialize(ITpaHost host)
+        {
+            ProjectSettings defaults = StandardsFiles.LoadDefaults(host.PluginDirectory, host.Logger);
+
+            // Ảnh xem trước hatch (tab Cài đặt, bảng chọn hatch): đọc acadiso.pat / acad.pat khi cần lần đầu.
+            HatchPreviewCache.Provider = () => HatchPatternCatalog.GetPatterns(HostApplicationServices.WorkingDatabase);
+            var service = new SettingsService(defaults, host.Logger);
+            service.StartListening();
+            _service = service;
+
+            SettingsRuntime.Service = service;
+            SettingsRuntime.Logger = host.Logger;
+            host.RegisterService<ISettingsService>(service);
+
+            host.AddPaletteTab(new PaletteTabRegistration(
+                PaletteTabIds.Standards,
+                "Tiêu chuẩn",
+                "Layer, màu, vật liệu + hatch, đặt tên, tỷ lệ chữ — tiêu chuẩn bản vẽ.",
+                PaletteStage.Footer,
+                200,
+                () => new SettingsView(new SettingsViewModel(
+                    service,
+                    host.Commands,
+                    new AcadColorPicker(),
+                    new AcadHatchPicker(),
+                    pending => service.Pending = pending))));
+
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Cài đặt", "Lưu cài đặt", SettingsCommandNames.Save, "Lưu cài đặt đang sửa trên tab Cài đặt vào bản vẽ"));
+        }
+
+        public void Terminate()
+        {
+            _service?.Dispose();
+        }
+    }
+}

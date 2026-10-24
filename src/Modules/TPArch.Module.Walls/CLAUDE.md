@@ -1,0 +1,119 @@
+# Module Tường (TPArch.Module.Walls) — tab "Tường" + tab "Cửa" (ADR-0007)
+
+Clone đủ chức năng 2 tab Shop Tường và MB Tường của palette sxCAD + cải tiến, gộp thành MỘT tab theo thứ tự quy trình
+(bố cục chốt 19/10 ở docs/specs/walls/README.md — KHÔNG tách lại tab MB Tường).
+Ảnh mẫu: `docs/reference/sxcad-ui/01-shop-tuong.png`, `02-mb-tuong.png`. Specs: `docs/specs/walls/`.
+Tên lệnh: `WallCommandNames.cs` (nguồn duy nhất).
+
+## Trạng thái
+
+- P0 (xong): module nạp được.
+- P1 (đã viết code, CHƯA build thử trên AutoCAD): tab Shop Tường nhóm 1–3 chạy thật; lệnh `TPA_WALL_DRAW`,
+  `_FROMCURVE`, `_EDIT`, `_UPDATE`, `_DELETE`, `_REGEN`. Nhóm 4, 5, Mặt cắt / 3D hiện nút mờ (P2–P5).
+- P2a (đã viết code, chờ build): lỗ mở / cửa — `TPA_OPENING_ADD` / `_EDIT` / `_UPDATE` / `_DELETE`, nhóm 4 trên tab,
+  cửa nằm trong `Wall.Openings` (station dọc đường vẽ), tường tự cắt + trừ khối lượng. Spec opening.md.
+- P2a+ (đã viết code, chờ build): bảng nhỏ giữa màn hình (`OpeningDialog`) + đặt cửa kiểu Revit: `OpeningPlacementJig`
+  (bóng cửa bám tường, dim tạm tới nách, hút giữa EQ, làm tròn 10 mm), `JigKeyHook` (Space / ←→ lật bản lề, ↑↓ mở vào/ra),
+  từ khóa K (nhập khoảng cách) / T (thông số) / G (hút giữa); lệnh `TPA_OPENING_FLIP`. Logic tính vị trí ở Core
+  `OpeningPlacementSolver` (có test) — jig chỉ vẽ.
+- Sửa cửa = cùng jig (`EditMode`): cửa nhấc khỏi `Wall.Openings` rồi rê; Enter giữ vị trí; đổi bề rộng giữ khoảng cách nách gần
+  (`ResizeCenter`). Mọi thay đổi bề rộng cửa đã đặt PHẢI qua quy tắc này, không đổi Width mà giữ tâm.
+- Thư viện model cửa (spec door-library.md): `DoorLibraryStore` (%AppData%\TPArch\DoorLibrary, JSON + block .dwg),
+  `DoorBlocks` (tạo / nạp / chèn block — gọi `Ensure` NGOÀI transaction trước khi rê / vẽ lại), cửa sổ `DoorLibraryWindow`,
+  lệnh `TPA_DOORLIB` / `TPA_DOORLIB_BLOCK` / `TPA_OPENING_REPLACE`. Chi tiết vẽ nằm trong `WallOpening.Style` (bản vẽ tự đủ).
+- Tab nhóm 4 KHÔNG còn ô nhập cửa; mặc định bảng cửa = lần đặt trước (`WallsRuntime.CurrentOpening`). Bảng cửa không có ô
+  bản lề / hướng mở (chỉnh bằng phím / chuột).
+- P2b-1 (đã viết code, chờ build): trim giao L / T / X / nối thẳng — spec wall-joins.md. Core `WallJoiner` (thuần, tính lại
+  toàn bộ mỗi lần), dữ liệu `Wall.Joins` / `Wall.NoJoin`, `WallLayout` (đầu / cuối từng nét sau khi nối), `WallGeometry`
+  áp joins; lệnh `TPA_WALL_TRIM` + tự trim sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại (`WallsRuntime.AutoJoin`).
+  MIRROR gộp qua Core `WallTransform` (đảo đường vẽ, cửa + chỗ nối đổi theo). COPY trùng Id tường → Rejoin cấp Id mới.
+- P2b-2 (đã viết code, chờ build): click tường tự nạp thông số (`Services/WallSelectionWatcher`, `WallEditSession.FromSelection`);
+  joiner xử lý nút 3–4 đầu tường (3 lượt nối thẳng → L → T); lưới trục Core `TPArch.Core.Grids` (AxisGrid, GridSpacing, GridNames, GridGeometry, AxisSplitter)
+  ; lệnh `TPA_WALL_ASSIGN` (Commands/WallCommands.Plan.cs). Lưới trục là của CÔNG TRÌNH (P2c, ADR-0006): form `TPArch.UI.Grids.GridDialog`,
+  `TPArch.Cad.AutoCAD.Grids.GridRenderer` / `GridReader`, lệnh `TPA_GRID_FORM` ở module Project — Walls chỉ ĐỌC lưới (GridReader) khi áp tường.
+- P2c: cao độ tường theo **tầng đang vẽ** của tab Công trình — `Services/LevelAwareSettings` bọc ISettingsService, thay `Levels`
+  bằng cos tầng / tầng trên / dầm (`ProjectRules.ToLevelSettings`). Mọi công thức cũ giữ nguyên.
+- P2c-3: tường gắn tầng `Wall.LevelId` (ghi lúc tạo). Cập nhật tường / Vẽ lại tính cao độ theo tầng CỦA tường:
+  `WallsRuntime.SettingsFor(wall, settings, cache)` → `LevelAwareSettings.GetForLevel`. Không dùng tầng đang vẽ cho tường đã có tầng.
+- R2a (đã viết code, chờ build): KIỂU TƯỜNG có tên — Core `Walls/WallTypes.cs` (WallType, WallTypeSet, WallTypeRules, WallTypeStorage
+  NOD `TPA_WALLTYPES`), `Wall.TypeId`, `WallTemplate.TypeId`; `Services/WallTypeStore` (bộ kiểu của bản vẽ đang mở, mặc định Id cố định),
+  lệnh `TPA_WALLTYPES` (`Commands/WallCommands.Types.cs`, bảng `Views/WallTypesDialog` + `WallTypePreview`). Tab Tường: danh sách kiểu
+  thay nhóm Thông số + Trát (VM vẫn giữ các trường đó làm "bộ thông số vẽ" — chọn kiểu = nạp kiểu vào đó). Spec wall-types.md.
+  Vật liệu / dày / hatch / trát là của KIỂU; Vẽ từ / lệch tim / cao / tầng là của TỪNG tường.
+- R2b (đã viết code, chờ build): MINI PANEL — `Services/WallQuickPanelHost` (một bảng, hai chế độ) + `ViewModels/WallQuickViewModel`
+  + `Views/WallQuickPanel`, khung chung `TPArch.UI.QuickPanel.QuickPanelWindow`. Vẽ: thông số vẽ = kiểu đang chọn + `WallsRuntime.Draw`
+  (`WallDrawState`: Vẽ từ, lệch, cao) — `WallsRuntime.CurrentTemplate` KHÔNG còn đọc tab; phím Tab / Space qua `Services/KeyHook`.
+  Sửa: `WallSelectionWatcher` (chọn tường / sau mỗi lệnh) → `Panel.ShowEdit`; mỗi thay đổi = `WallQuickPatch` → lệnh
+  `TPA_WALL_QUICKEDIT` (UsePickSet | Redraw — giữ lựa chọn), áp cho `Session.EditingHandles`, rồi tự trim + nạp lại bảng.
+  `TPA_WALL_UPDATE` chỉ còn in hướng dẫn. Tab Tường: nút dựng + tự trim + danh sách kiểu (không còn Đặt tường / Sửa tường).
+  ShopWallViewModel vẫn còn các trường tường cũ (Name, Thickness…) — không dùng cho lệnh nữa, dọn ở R2c.
+- R2c (đã viết code, chờ build): KIỂU CỬA — Core `Walls/DoorTypes.cs` (DoorType, DoorTypeRules, DoorTypeStorage NOD `TPA_DOORTYPES`),
+  `WallOpening.TypeId`, `OpeningTemplate.TypeId`; `Services/DoorTypeStore` (khuôn như WallTypeStore), lệnh `TPA_DOORTYPES`
+  (`Commands/WallCommands.DoorTypes.cs`, `Views/DoorTypesDialog` — "Thông số cửa…" dùng lại OpeningDialog). Mini panel cửa
+  `Services/DoorQuickPanelHost` + `DoorQuickViewModel` + `Views/DoorQuickPanel`: Chèn cửa không mở bảng lúc đầu nữa (kiểu đang chọn,
+  đổi trên panel → `jig.SetTemplate`); bấm chọn cửa → `WallSelectionWatcher` (PointMonitor nhớ con trỏ, `OpeningAt`) → panel cửa,
+  lệnh `TPA_OPENING_QUICKEDIT`; nút Dời → `WallsRuntime.PendingDoorMove` + TPA_OPENING_EDIT không hỏi bấm. Một lúc chỉ hiện MỘT panel
+  (panel tường / cửa ẩn nhau). Spec door-types.md.
+- R2d (đã viết code, chờ build): THỐNG KÊ TƯỜNG theo kiểu — Core `Walls/WallSchedule.cs` (WallSchedule "tpa.wallschedule",
+  WallScheduleRules.Rows / Table), `Core/Sheets/TableDrawing` (bảng CAD dùng chung); `Services/WallScheduleRenderer` (Create / UpdateAll / Any);
+  lệnh `TPA_WALL_SCHEDULE`, `TPA_WALL_SCHEDULE_UPDATE` (`Commands/WallCommands.Schedule.cs`). `AutoJoin` luôn gọi `UpdateSchedules` ở cuối
+  (mọi lệnh sửa tường đã gọi AutoJoin). Module đăng ký tab Thống kê (`Views/SchedulesView`). Spec wall-schedule.md.
+- R2e (đã viết code, chờ build): GRIP — Core `Walls/WallGripRules.cs` (MoveVertex giữ cửa đúng chỗ, MoveOpening kẹp trong tường);
+  `Services/WallGripOverrule` (GripOverrule BlockReference: grip đỉnh + tâm cửa, MoveGripPointsAt chỉ ghi chờ + xem trước, KHÔNG sửa
+  block); lệnh `TPA_WALL_GRIPAPPLY` gửi khi GRIP_* xong. Đăng ký / gỡ trong WallsModule. Spec wall-grips.md.
+- R2f (đã viết code, chờ build): DIM TẠM — Core `Walls/TempDims.cs` (TempDim, TempDimRules: WallDims / DoorDims / WallMoveFor /
+  DoorStationFor / MoveWall + AttachedEnds / Snap); `Services/TempDimDisplay` (nét đứt mờ, dim đang gõ tô cam, dò trúng số),
+  `TempDimService` (tính cho tường / cửa đang chọn), `TempDimInput` (bấm số / Tab) + `DimInputBox` (ô gõ số đè lên số dim — KHÔNG đặt
+  ô khoảng cách trên mini panel, góp ý 20/10); watcher vẽ dim sau ShowEdit, xóa khi lệnh bắt đầu, đọc lại sau MỌI lệnh.
+  Patch `DimIndex/DimValue` (tường: `MoveByDim`; cửa: station). `WallsRuntime.SnapStep` (ô Bước trên panel) dùng cho grip + jig cửa.
+  Grip dời tường (`WallGripOverrule.MoveGrip`). Spec temp-dims.md.
+
+## Phụ thuộc
+
+- Cài đặt dự án lấy qua `ISettingsService` (`host.GetService`, module Settings đăng ký — ADR-0005), bọc bởi `LevelAwareSettings`
+  khi có `IProjectService` (module Project, ADR-0006). KHÔNG đọc NOD `TPA_PROJECT` trực tiếp.
+  KHÔNG đọc `standards/*.json` / NOD trực tiếp, KHÔNG viết cứng layer / màu / hatch (dùng `LayerIds`).
+
+## Cấu trúc
+
+```
+src/Core/TPArch.Core/Walls/   Wall, WallFinish, WallGeometry, WallQuantities, WallTemplate, WallValidator (thuần, có test)
+WallsRuntime.cs               dịch vụ dùng chung cho lệnh (Settings, Logger, Session)
+Services/WallEditSession      trạng thái "đang sửa" + thông số trên tab — KHÔNG dùng AutoCAD (handle = long)
+Services/WallRenderer         Wall → block ẩn danh *U + BlockReference tại gốc; dữ liệu trên BlockReference (TPA_DATA)
+Services/WallReader           đọc Wall từ BlockReference, gộp MOVE / ROTATE / MIRROR vào đường vẽ
+Services/WallSelection        chọn tường (lọc INSERT), duyệt mọi tường trong Model + Layout
+Commands/WallCommands.cs      các lệnh TPA_WALL_* (mỏng: hỏi input → Core → WallRenderer, một transaction / lệnh)
+Commands/WallCommands.Openings.cs  lệnh cửa TPA_OPENING_* (partial cùng lớp)
+Core Walls/WallOpening, WallPathFrame (station ↔ điểm), OpeningSymbolGeometry, OpeningTemplate — có test
+ViewModels/                   ShopWallViewModel, FinishRowViewModel, OptionItem
+Views/                        WallsPaletteView.xaml (tab Tường), DoorsView.xaml (tab Cửa) — chung ShopWallViewModel; OpeningDialog, DoorLibraryWindow
+```
+
+Quy tắc: lệnh đọc thông số tab qua `WallsRuntime.CurrentTemplate(settings)`; tab chưa mở → mặc định theo cài đặt.
+
+## Dữ liệu tường (docs/specs/walls/wall-data.md)
+
+`Wall { id, name, nameLocked, materialId, hatch, thickness, justification(left|center|right), heightMode(auto|manual), height,
+baseElevation, closed, path[{x,y,bulge}], finishes{left,right,top,bottom:{type,thickness,fullHeight,height}}, openings[...] }`
+Lưu bằng `EnvelopeSerializer<Wall>("tpa.wall", 1)` + `EnvelopeStore`.
+
+## Quy tắc đã chốt
+
+- Trát 4 mặt: Trái / Phải = hai mặt đứng (diện tích = dài × cao trát, trừ lỗ mở); Trên / Dưới = đỉnh / đáy tường
+  (diện tích = dài × dày). "Hết" = trát hết chiều cao tường.
+- Chiều cao tường mặc định = cos tầng trên − cos tầng đang vẽ − cao dầm (tab Công trình), trừ khi nhập tay.
+- Click thân / mép / tag tường → thông số tự nạp lên tab; ESC thoát trạng thái sửa.
+
+- Dựng từ lưới (gốc là tab MB Tường của sxCAD): đầu vào là NÉT TIM, áp tường LUÔN giữa tim; lệch bằng `Wall.AxisOffset`
+  (nút Lệch trái / Tim / Lệch phải). Chỉ đổi bề dày → giữ tim (WallTemplate.MergeChanges). Thông số dùng chung nhóm 1–2; form lưới trục nhập số trục / khoảng cách / tên trục; đánh số theo quy tắc người dùng thiết lập
+  (tab Cài đặt, `standards/naming.json`); "Đặt cấu kiện khác" gọi Thư viện cấu kiện của module Components — spec docs/specs/walls/plan-walls.md
+- Excel khối lượng: đúng mẫu video 2 — spec docs/specs/walls/qto-excel.md.
+- Dùng nội bộ: không có mã bản quyền / kích hoạt.
+
+## R6a (đã viết code, chờ build)
+
+Thống kê cửa `TPA_DOOR_SCHEDULE` (Core `Walls/DoorSchedule.cs`), `WallScheduleRenderer` vẽ cả bảng tường + cửa (`UpdateAll` đọc
+lanh tô NOD TPA_LINTELS → XÂY trừ lanh tô), `WallScheduleWatcher` gửi TPA_WALL_SCHEDULE_UPDATE sau TPA_OPENING_* / TPA_DOOR* /
+TPA_LINTEL*. Spec `docs/specs/walls/door-schedule.md`. Hằng TPA_SECTION / TPA_3D_* / TPA_TAG / TPA_DIM_* / TPA_QTO_* trong
+`WallCommandNames` chỉ là tên đặt chỗ cũ (không có lệnh) — TPA_3D_BUILD thật nằm ở module Công trình (R5c).

@@ -1,0 +1,360 @@
+# Hướng dẫn test TP-Arch trên AutoCAD 2021 (P1)
+
+Làm lần lượt từ A đến G. Bước nào ra kết quả khác với "Kết quả đúng" → dừng lại, gửi Claude kết quả / lỗi (mục G).
+
+## A. Chuẩn bị (một lần)
+
+1. Cài phần mềm (PowerShell):
+   ```powershell
+   winget install Microsoft.DotNet.SDK.8
+   winget install Git.Git
+   ```
+   Đóng PowerShell, mở lại, kiểm tra: `dotnet --list-sdks` (có dòng `8.0.xxx`) và `git --version`.
+2. Kiểm tra AutoCAD 2021 nằm ở `C:\Program Files\Autodesk\AutoCAD 2021\` (có `acad.exe`, `accoremgd.dll`).
+3. Mở PowerShell trong thư mục dự án và cho phép chạy script trong cửa sổ này:
+   ```powershell
+   cd "D:\Vide code\TP-Arch"
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   ```
+   (Mỗi lần mở PowerShell mới phải chạy lại dòng `Set-ExecutionPolicy` này.)
+4. Cài cấu hình Claude Code + tạo git:
+   ```powershell
+   .\setup\install-claude-config.ps1
+   git init
+   git add .
+   git commit -m "P0 + P1: khung TP-Arch, tab Cài đặt, Shop Tường"
+   ```
+5. Chọn bản build mặc định là 2021: tạo file `AcadVersion.local.props` ở thư mục gốc dự án (Notepad → Save As, chọn
+   "All files"), nội dung:
+   ```xml
+   <Project>
+     <PropertyGroup>
+       <AcadVersion>2021</AcadVersion>
+       <!-- Chỉ thêm dòng dưới nếu AutoCAD 2021 KHÔNG cài ở C:\Program Files\Autodesk\AutoCAD 2021\ -->
+       <!-- <AcadInstallDir>D:\Autodesk\AutoCAD 2021\</AcadInstallDir> -->
+     </PropertyGroup>
+   </Project>
+   ```
+
+## B. Test phần tính toán (không cần AutoCAD)
+
+```powershell
+dotnet test tests\TPArch.Core.Tests
+```
+
+Lần đầu mất 1–3 phút để tải thư viện (cần mạng). **Kết quả đúng:** dòng cuối `Passed! - Failed: 0, Passed: …`.
+
+## C. Build bản cho AutoCAD 2021
+
+AutoCAD phải ĐÓNG khi build (AutoCAD khóa file DLL đã nạp).
+
+```powershell
+.\tools\build.ps1 -AcadVersion 2021
+```
+
+**Kết quả đúng:** `Build succeeded` / `0 Error(s)`, và thư mục `artifacts\bin\Debug\acad2021\` có:
+`TPArch.Plugin.dll`, `TPArch.Module.Settings.dll`, `TPArch.Module.Project.dll`, `TPArch.Module.Walls.dll`, `TPArch.Module.Components.dll`,
+`TPArch.Module.Interior.dll`, `TPArch.Module.Sheets.dll`, `TPArch.Standards.dll`,
+`TPArch.Core.dll`, `TPArch.Cad.AutoCAD.dll`, `TPArch.UI.dll`, thư mục `standards\`, file `load.scr`.
+
+Có lỗi → lưu toàn bộ thông báo ra file rồi gửi file đó:
+```powershell
+.\tools\build.ps1 -AcadVersion 2021 *> build-log.txt
+```
+
+## D. Cho AutoCAD tin thư mục plugin (một lần)
+
+1. Mở AutoCAD 2021 bình thường → gõ `OPTIONS` → tab **Files** → **Trusted Locations** → **Add…**
+2. Chọn thư mục `D:\Vide code\TP-Arch\artifacts\bin`, rồi sửa đường dẫn thêm `\...` ở cuối:
+   `D:\Vide code\TP-Arch\artifacts\bin\...` (gồm cả thư mục con) → OK → đóng AutoCAD.
+
+Bỏ qua bước này thì mỗi lần nạp AutoCAD sẽ hỏi "Load / Do not load" — chọn **Load**.
+
+## E. Mở AutoCAD và nạp TP-Arch
+
+```powershell
+.\tools\start-acad.ps1 -AcadVersion 2021
+```
+
+AutoCAD mở và tự chạy NETLOAD. Cách tay (nếu script không chạy): trong AutoCAD gõ `NETLOAD` → chọn
+`artifacts\bin\Debug\acad2021\TPArch.Plugin.dll`.
+
+**Kết quả đúng:** dòng lệnh hiện `TP-Arch 0.1.0 đã nạp 2 module. Gõ TPA_PALETTE để mở bảng công cụ.`
+
+## F. Danh sách kiểm tra
+
+Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
+
+| # | Làm gì | Kết quả đúng |
+| --- | --- | --- |
+| 1 | Gõ `TPA_DIAG` | Có dòng "Build cho: AutoCAD 2021–2024 (net48)", danh sách module có "Cài đặt" và "Shop Tường" |
+| 2 | Gõ `TPA_PALETTE` | Bảng có các tab Shop Tường, Cài đặt, Tổng quan; ribbon có tab "TP-Arch" (panel Tường, Cài đặt) |
+| 3 | Tab Cài đặt: đổi Tỷ lệ 1:50 → 100 | "Cao chữ" đổi 125 → 250; dòng trạng thái báo "Có thay đổi chưa lưu" |
+| 4 | Bảng vật liệu: bấm đúp ô Hatch của "Gạch đất sét nung" → chọn mẫu khác; bảng Layer: bấm ô màu → chọn màu | Ô đổi đúng; hộp màu là hộp màu AutoCAD |
+| 5 | Bấm **Lưu vào bản vẽ** | Dòng lệnh "đã lưu cài đặt vào bản vẽ"; gõ `LAYER` → có các layer TPA_* đúng màu |
+| 6 | Tab Shop Tường: Bề dày 200, Vẽ từ **Tim**, bỏ chọn "Nhập trực tiếp chiều cao" | Dòng ghi chú "cao 3200 theo Cài đặt" (3600 − 0 − 400) |
+| 7 | Bấm **Vẽ tường** → bấm 3–4 điểm | Khi bấm có hai mép tường màu xanh hiện trước; gõ `L` + Enter bỏ điểm cuối; Enter kết thúc |
+| 8 | Xem tường vừa vẽ | Có 2 mép, nét tim ở giữa, nắp 2 đầu, hatch theo vật liệu, nét trát trái (hết) / phải; dòng lệnh "đã vẽ tường T dày 200, cao 3200, dài … m" |
+| 9 | Vẽ tường lần nữa, bấm 4 điểm rồi gõ `D` + Enter | Tường kín, hatch chỉ nằm trong thân tường |
+| 10 | Vẽ `RECTANG` 4000×3000 và một `LINE` → bấm **Line/pline → Tường** → chọn cả hai | "đã tạo 2 tường"; line / hình chữ nhật gốc vẫn còn |
+| 11 | Bấm **Chọn tường Sửa** → chọn 2 tường | Tab hiện "Đang sửa 2 tường" (chữ vàng), thông số tường đầu nạp lên tab |
+| 12 | Đổi Bề dày 110 → bấm **Cập nhật tường (lưu)** | Cả 2 tường dày 110; tên mỗi tường giữ nguyên; dòng "Đang sửa…" biến mất |
+| 13 | Bấm **Ctrl+Z** một lần | Hai tường trở lại dày 200 (một bước UNDO) |
+| 14 | `MOVE` / `ROTATE` / `MIRROR` một tường → Chọn tường Sửa → chọn nó → Cập nhật | Tường vẫn đúng chỗ mới, mép trái / phải không bị đảo |
+| 15 | `COPY` một tường → sửa bản copy (dày khác) → Cập nhật | Chỉ bản copy đổi, tường gốc giữ nguyên |
+| 16 | Tab Cài đặt: Cao độ sàn trên 3900 → Lưu → **Áp dụng lại cho tường** | "đã vẽ lại N tường"; Chọn tường Sửa một tường → ô cạnh "Nhập trực tiếp chiều cao" hiện 3500 |
+| 17 | Bấm **Xóa tường** → chọn 1 tường | "đã xóa 1 tường" |
+| 18 | Lưu bản vẽ, đóng AutoCAD, chạy lại bước E, mở lại bản vẽ | Tab Cài đặt báo "Đang dùng: cài đặt của bản vẽ" với tỷ lệ 100; Chọn tường Sửa vẫn nạp được thông số |
+| 19 | Gõ `TPA_WALL_DRAW` rồi bấm ESC ngay | Không tạo gì, không báo lỗi |
+| 20 | Trim giao (spec wall-joins.md): vẽ 2 tường dày 200 tim gặp nhau thành góc L | Góc liền: mép ngoài chạy thẳng tới góc, không có nét ngang ở chỗ nối, hatch không chồng |
+| 21 | Vẽ tường dày 100 từ giữa một tường dày 200 đi ra (chữ T) | Mép tường dày 200 hở đúng 100 mm chỗ chân chữ T; tường 100 bắt đầu ở mặt tường 200 |
+| 22 | Vẽ tường cắt ngang qua giữa một tường khác (chữ X) | Mép hai tường hở ở chỗ cắt; tường mỏng hơn không có hatch ở chỗ chồng |
+| 23 | `MOVE` tường chữ T ra xa → bấm **Trim giao tường** → Enter (Tất cả) | Tường lớn liền mép lại; tường nhỏ có lại nắp đầu |
+| 24 | **Trim giao tường** → `B` (Bỏ trim) → chọn một tường | Tường đó về đầu vuông, nét liền; tường bên cạnh liền mép |
+| 25 | Bỏ tick "Tự trim giao khi vẽ / sửa / xóa tường" → vẽ chữ T | Không tự nối; bấm Trim giao tường thì nối |
+| 26 | `MIRROR` một tường có cửa → Chọn tường Sửa → Cập nhật | Cửa nằm đúng chỗ ảnh đối xứng, bản lề lật theo |
+| 27 | Không có lệnh nào, bấm chọn một tường | Tab Shop Tường hiện thông số tường đó + "Đang sửa 1 tường đang chọn (ESC = thôi)"; đổi Bề dày → Cập nhật tường → tường đổi |
+| 28 | Chọn tường rồi bấm ESC | Dòng "Đang sửa…" mất, tab trở lại thông số trước khi chọn |
+| 29 | Hàng nút nhanh → **Lưới trục** → trục dọc gõ `2x7000` Enter, trục ngang `2x4500` Enter → OK → bấm điểm gốc | Lưới 3 × 3 trục, bóng tên 1 2 3 / A B C hai đầu; ảnh xem trước giống bản vẽ |
+| 30 | Bấm lại **Lưới trục** → đổi nhịp → Cập nhật lưới (không phải chọn lưới — lưới chung của công trình) | Lưới vẽ lại tại chỗ cũ |
+| 31 | Bề dày chọn 200 → **Áp tường** → quét chọn lưới | "đã áp 12 tường dày 200 lên mặt bằng (giữa tim)"; nút chữ T / chữ thập liền mép, không chồng hatch |
+| 32 | Áp tường lần nữa trên cùng lưới | "bỏ qua 12 đoạn đã có tường", không tạo trùng |
+| 33 | Bấm chọn một tường áp từ lưới → nhóm 4: Khoảng lệch 100 → **◀ Lệch trái** → Cập nhật | Thân tường dời sang trái 100 so với trục; dòng chữ báo "lệch trái 100 mm" |
+| 34 | Chọn tường vẽ từ mép trái dày 110 → Bề dày 200 → Cập nhật | Tim tường giữ nguyên, tường dày ra đều hai bên |
+| 35 | Mở tab: chỉ còn MỘT tab Shop Tường (không còn MB Tường); hàng nút nhanh ở đầu; nhóm 2, 4, 6, 7 thu gọn lần đầu | Đúng như mô tả |
+| 36 | Form lưới trục: bấm vào dòng trục 3 ở bảng trục dọc → gõ khoảng cách mới | Ảnh xem trước có dim từng nhịp + dim tổng; nhịp 2–3 và trục 3 sáng vàng; số trên dim đổi ngay khi gõ. Bấm bảng trục ngang → bảng dọc bỏ chọn |
+| 37 | Mở palette | Tab **Công trình** đứng đầu, gọn: ô "Tầng đang vẽ", 1 Thông tin chung, 2 Tầng & cao độ (tóm tắt + nút ⚙), 3 Lưới trục chung (tóm tắt + nút ⚙) |
+| 38 | Nhóm 2 → **⚙ Thiết lập tầng & cao độ…** | Bảng mở GIỮA màn hình: trái = gõ nhanh + bảng tầng, phải = hình mặt đứng lớn. Gõ nhanh cos 0, Nền −450, `3600 3x3300` Enter → Mái +13.500, Tầng 4…1, Nền −0.450; cột Cao tầng / Cao tường (Tầng 1: 3600 / 3200) |
+| 39 | Trong bảng: bấm một dòng; đổi "Tầng 4" → "Tum"; chọn Tầng đang vẽ = Tầng 2 → **Lưu cao độ** | Dòng chọn sáng vàng trên hình; bảng đóng, dòng lệnh "đã lưu 6 tầng, đang vẽ Tầng 2"; tab hiện danh sách mới; đóng / mở bản vẽ vẫn còn |
+| 40 | Tầng đang vẽ = Tầng 2 → tab Shop Tường → Vẽ tường | Dòng chiều cao báo "theo tầng đang vẽ Tầng 2"; tường mới chân +3.600, cao 3300 − 400 = 2900 |
+| 41 | Nhóm 3 → **⚙ Thiết lập lưới trục…** khi đã có 2 lưới (COPY block lưới) → đổi nhịp → Cập nhật | Form mở giữa màn hình; cả 2 lưới vẽ lại, mỗi lưới giữ vị trí / góc riêng; ảnh lưới trên tab đổi theo |
+| 42 | Tab Cài đặt → nhóm 3 | Không còn ô cao độ sàn / dầm, chỉ còn ghi chú "nằm ở tab Công trình" + chiều cao nhập tay |
+| 43 | Gõ tên công trình (chưa lưu) rồi mở bảng tầng, OK | Tầng cập nhật; tên đang gõ KHÔNG mất (vẫn báo "Thông tin chung chưa lưu") → Lưu thông tin |
+| 44 | Tab Công trình nhóm 4 → **▦ Mặt bằng tầng** → gõ `M` → bấm điểm gốc | Mỗi tầng một lưới + "MẶT BẰNG TẦNG n" gạch chân + "TL 1:50" dưới lưới + ▽ cos sàn ở ô đầu, xếp sang phải |
+| 45 | Bấm chọn khung tên "MẶT BẰNG TẦNG 2" (không trong lệnh) | Dòng lệnh "tầng đang vẽ = Tầng 2"; ô Tầng đang vẽ trên tab đổi; Vẽ tường → tường chân +3.600 |
+| 46 | **▽ Ghi cos** → bấm trong mặt bằng tầng 2 → gõ `L` −50 → bấm chỗ WC | Cos +3.600 rồi +3.550 (chữ trên nét ngang của ▽) |
+| 47 | Thiết lập tầng: Tầng 2 cos 3900, đổi tên "Lửng" → Lưu cao độ | Tự cập nhật: tên "MẶT BẰNG LỬNG", cos +3.900 / +3.850; dòng lệnh "đã cập nhật … khung mặt bằng, … ký hiệu cos" |
+| 48 | **⟳ Cập nhật tất cả** | Tường vẽ ở tầng 2 lên chân +3.900, cao 2600; tường tầng 1 không đổi (dù tầng đang vẽ là tầng khác) |
+| 49 | MOVE lưới tầng 3 sang chỗ khác → Cập nhật tất cả | Khung tên tầng 3 dời theo lưới |
+| 50 | Vẽ ký hiệu cos riêng (tam giác + ATTDEF tag COS) → **+ Tạo từ nét vẽ…** → chọn nét → điểm mũi → tên | Mọi cos trong bản vẽ đổi sang ký hiệu mới, chữ cos đúng; ô Ký hiệu cos hiện tên vừa tạo; file .dwg nằm trong %AppData%\TPArch\Symbols |
+| 51 | Ô Ký hiệu cos chọn "Mẫu của tool" → Lưu | Mọi cos trở lại ▽ mẫu |
+| 52 | Trên mặt bằng tầng 1 đã có tường + cửa: **⬚ Trích đoạn** → kéo khung quanh một phòng → tỷ lệ 25 → Enter (TĐ1) → bấm chỗ trống | Mặt bằng: khung chữ nhật + bóng "TĐ1". Bản phóng 4 lần: tường / cửa trong khung, bị CẮT gọn theo khung; trục đi qua phòng có bóng tên + dim số THẬT (vd. 3600, không phải 14400); "TRÍCH ĐOẠN TĐ1" + "TL 1:25" |
+| 53 | Sửa tường trong phòng (dày 200 → 110) hoặc thêm cửa → **⟳ Cập nhật tất cả** | Trích đoạn vẽ lại đúng như mặt bằng mới |
+| 54 | MOVE khung vùng TĐ1 sang phòng khác → Cập nhật tất cả | Trích đoạn hiện phòng mới |
+| 55 | Sửa nhịp lưới trục (form lưới) → OK | Trích đoạn tự cập nhật: trục + dim theo nhịp mới |
+| 56 | **⊟ Mặt cắt** → bấm 2 điểm cắt ngang qua mặt bằng (qua các trục 1–3) → bấm phía trên → Enter (A) → bấm chỗ trống | Mặt bằng: đường cắt, hai đầu đậm, mũi tên chỉ phía trên + chữ "A". Khung mặt cắt: vạch cos mọi tầng + ký hiệu cos + tên tầng bên phải; trục 1, 2, 3 bị cắt có bóng tên + dim số thật; dim cao tầng bên trái; "MẶT CẮT A-A" |
+| 57 | Làm lại bước 56 nhưng bấm phía DƯỚI | Thứ tự trục trong khung lật lại (3, 2, 1 từ trái sang phải) |
+| 58 | Thiết lập tầng: đổi cos Tầng 2 → Lưu cao độ | Khung mặt cắt tự cập nhật: vạch cos + dim cao tầng đúng số mới |
+| 59 | ROTATE đường cắt 90° quanh tâm mặt bằng → ⟳ Cập nhật tất cả | Khung mặt cắt hiện các trục A, B (trục ngang) bị cắt |
+| 60 | Mở palette (TPA_PALETTE) | MỘT khung: đầu khung (logo dầm–cột, TP-Arch, ⟳, ☾, nút gạt) + thanh icon dọc trái + trang tab có tên + mô tả. Icon từ trên xuống: Dự án, Trục & Cos │ Tường, Cửa, Cấu kiện, Nội thất │ Khung nhìn, Chú thích, Thống kê │ Xuất bản; đáy: Tiêu chuẩn, Trợ giúp |
+| 61 | Rê chuột lên từng icon | Hiện tên; không còn ô mờ trong chặng DỰNG HÌNH, mở ra trang "SẮP CÓ" + danh sách việc sẽ làm |
+| 62 | Bấm nút gạt (góc trên phải) | Thanh tên trượt ra ĐÈ lên nội dung, có tên chặng THIẾT LẬP / DỰNG HÌNH / BẢN VẼ / XUẤT BẢN; bấm một tên → mở tab + thanh thu lại; bấm ra ngoài / ESC → thu lại |
+| 63 | Tab Trục & Cos: đổi tầng đang vẽ; sang tab Tường rồi quay lại | Giá trị giữ nguyên (trang không tạo lại) |
+| 64 | Bấm ☾ | Cả palette chuyển sáng (nền trắng xám, nhấn cam đậm); bảng tầng / lưới / cửa mở sau đó cũng sáng; bấm lại → tối. Đóng / mở AutoCAD: nhớ chế độ + tab đang mở |
+| 65 | Tab Tường / Cửa / Tiêu chuẩn / Trợ giúp | Tường: hàng nút Vẽ, Áp lên lưới, Line → Tường, Trim giao, Chọn sửa, ✔ Cập nhật + Thông số / Trát / Sửa tường. Cửa: Chèn / Sửa / Lật / Xóa + Thư viện cửa. Tiêu chuẩn = tab Cài đặt cũ. Trợ giúp = Tổng quan cũ |
+| 66 | Bấm ⟳ ở đầu khung | Dòng lệnh chạy TPA_VIEW_UPDATE, TPA_WALL_REGEN, TPA_COMPONENT_REGEN, TPA_ROOM_UPDATE rồi TPA_SHEET_UPDATE |
+| 67 | Tab Dự án: điền Tên công trình, Chủ đầu tư, Địa điểm, Đơn vị thiết kế, Người vẽ → Lưu thông tin | Lưu được; đóng / mở bản vẽ vẫn còn |
+| 68 | Tab **Xuất bản** khi chưa có khung | Nút + Khung bản vẽ, Danh mục, Đánh số lại, In / PDF (mờ, "R7"); dòng hướng dẫn "Chưa có khung bản vẽ…" |
+| 69 | **+ Khung bản vẽ** → tên "MẶT BẰNG TẦNG 1", Kiến trúc, A1 Ngang, 100 → Đặt khung → rê, bấm bao quanh mặt bằng tầng 1 | Bảng mở giữa màn hình, dòng "Khung trên Model: 84100 × 59400"; khi rê có bóng chữ nhật theo chuột (chuột ở tâm). Sau khi bấm: viền giấy + khung trong đậm + khung tên góc phải dưới có đủ chữ từ tab Dự án, SỐ HIỆU KT-01, TỶ LỆ 1:100, NGÀY hôm nay |
+| 70 | Tạo thêm 2 khung (Mặt bằng tầng 2 — Kiến trúc; Bố trí nội thất T1 — Nội thất) | Tab chia nhóm KIẾN TRÚC (KT-01, KT-02) và NỘI THẤT (NT-01); mỗi dòng có khổ · tỷ lệ |
+| 71 | Thu nhỏ màn hình / sang layout → bấm dòng KT-02 trên tab | Về Model, màn hình zoom vừa đúng khung KT-02 (có lề nhỏ); số KT-02 tô cam + vạch nhấn bên trái |
+| 72 | Trên bản vẽ bấm chọn khung KT-01 | Dòng KT-01 trên tab sáng lên |
+| 73 | Rê chuột lên dòng KT-02 → ↑ | KT-02 thành KT-01 và ngược lại (cả trên tab và trong khung tên) |
+| 74 | Nhấp đúp dòng NT-01 (hoặc ✎) → đổi khổ A2, nhóm Kiến trúc → Lưu | Khung nhỏ lại (giữ góc trái dưới), chuyển sang nhóm KIẾN TRÚC thành KT-03; nhóm NỘI THẤT biến mất |
+| 75 | **▤ Danh mục** → bấm một điểm trong khung KT-01 | Bảng STT / SỐ HIỆU / TÊN BẢN VẼ / KHỔ / TỶ LỆ đủ 3 bản vẽ, cỡ chữ theo tỷ lệ 1:100 |
+| 76 | ERASE khung KT-02 → **# Đánh số lại** | Tab còn 2 dòng KT-01, KT-02; bảng danh mục còn 2 dòng |
+| 77 | Tab Dự án: đổi Người vẽ → Lưu → bấm ⟳ ở đầu palette | Mọi khung tên đổi Người vẽ; dòng lệnh có TPA_SHEET_UPDATE |
+| 78 | UNDO sau bước 73 | Thứ tự + số hiệu về như trước; tab cập nhật theo |
+| 79 | Bản vẽ mới → tab **Tường** | Nhóm "Kiểu tường" có T100, T110, T200, T220 (mã + "dày … · mô tả"); kiểu chọn sẵn có vạch cam; KHÔNG còn nhóm Thông số / Trát / Đặt tường / Sửa tường (từ R2b) |
+| 80 | Chọn T220 → **Vẽ tường** 2 đoạn | Tường dày 220, trát trong bên trái, ngoài bên phải (Thống kê / dòng lệnh "dày 220") |
+| 81 | Nhấp đúp T110 | Bảng "Kiểu tường" giữa màn hình, T110 đang chọn; bên phải mã, bề dày, mô tả, vật liệu, hatch, bảng trát, hình xem trước lõi + 2 lớp trát có ghi 15 / 110 / 15 |
+| 82 | Trong bảng: đổi trát Phải → Không trát | Hình xem trước mất lớp dưới, dòng "dày 110 · tổng 125" |
+| 83 | **+ Kiểu mới** → đổi mã "T150", bề dày 150 → Lưu & cập nhật tường | Lúc bấm: thêm "T110-2" (chép T110) đang chọn. Sau Lưu: đóng bảng; tab có T150; dòng lệnh "đã lưu 5 kiểu tường" |
+| 84 | Vẽ vài tường T110 → mở bảng → T110 đổi bề dày 200 → Lưu | Mọi tường T110 dày 200, TIM giữ nguyên (dày đều 2 bên), chỗ giao trim lại; dòng lệnh "vẽ lại N tường"; tab ghi T110 "dày 200" |
+| 85 | UNDO | Tường về dày 110; mở lại bảng: T110 dày 110 |
+| 86 | Bảng kiểu: chọn T110 (đang có tường) → − Xóa | Nút mờ + dòng "Kiểu này đang dùng cho N tường…". Đặt mã trùng "T220" → Lưu: báo "Mã T220 bị trùng", bảng không đóng |
+| 87 | Bấm chọn một tường T220 (không lệnh) → trên bảng nhỏ chọn T110 | Tường đó thành T110 ngay (dày, trát theo T110), giữ tim |
+| 88 | Mở bản vẽ cũ (tường vẽ trước R2a) → bấm chọn tường | Bảng nhỏ ghi "Tường (chưa có kiểu)", ô kiểu trống; trên bảng nhỏ chọn T110 → tường có kiểu |
+| 89 | **Vẽ tường** | Bảng nhỏ hiện cạnh con trỏ: "Vẽ tường" + tên tầng, ô kiểu, "Đường vẽ là [Tab]" Mép trái / Tim / Mép phải, Cao theo tầng + ô số, Lệch tim; dòng phím Tab · Space · gõ số = dài · Enter · Esc |
+| 90 | Bấm 1 điểm, rê, bấm điểm 2 → nhấn **Tab** vài lần | Ô đường vẽ chuyển Trái → Tim → Phải; hình xem trước 2 mép tường đổi phía ngay |
+| 91 | Nhấn **Space** | Thân tường lật sang phía kia đường vẽ (Trái ↔ Phải); lệnh KHÔNG kết thúc |
+| 92 | Trên bảng chọn kiểu T220 → bấm tiếp điểm 3 → Enter | Phím quay lại bản vẽ ngay sau khi chọn; tường cả 3 điểm dày 220; bảng ẩn khi lệnh xong. Tab Tường chọn T220 theo |
+| 93 | Rê con trỏ hướng ngang, gõ `3000` Enter khi đang vẽ | Đoạn dài đúng 3000 (gõ chiều dài của AutoCAD vẫn chạy) |
+| 94 | Kéo đầu bảng sang góc màn hình → Esc → Vẽ tường lại | Bảng hiện ở chỗ vừa kéo tới |
+| 95 | Bấm chọn 2 tường (không lệnh) | Bảng nhỏ "Tường T…" · "2 tường", có thêm Không trim, ⇄ Lật phía, Xóa tường, nút ⚙ |
+| 96 | Bảng: chọn Tim; gõ Lệch tim 50 Enter; bỏ "Cao theo tầng", gõ 2700 Enter | Mỗi lần đổi tường cập nhật ngay, 2 tường vẫn đang chọn; UNDO 3 lần về như cũ từng bước |
+| 97 | Bảng: ⇄ Lật phía; tick Không trim | Thân tường lật; chỗ giao của tường đó không trim nữa |
+| 98 | Bảng: Xóa tường | 2 tường biến mất, bảng ẩn, tường còn lại liền chỗ giao |
+| 99 | Chọn tường → Esc trên bản vẽ; chọn tường → bấm × trên bảng | Cả 2 cách: bảng ẩn |
+| 100 | Chọn tường → MOVE nó đi | Sau MOVE bảng ẩn (lựa chọn đã mất) hoặc vẫn đúng tường nếu còn chọn |
+| 101 | Bấm ☾ khi bảng đang hiện | Bảng đổi sáng / tối theo palette |
+| 102 | Tab **Cửa** | Nhóm "Kiểu cửa": D1, D2, DT, S1, L1 (mã + "900×2200 · mô tả"); một kiểu có vạch cam |
+| 103 | Chọn S1 → **Chèn cửa / lỗ mở** | KHÔNG mở bảng Thông tin cửa; bảng nhỏ "Đặt cửa" cạnh con trỏ: ô kiểu S1, dòng "1200×1400, đáy 900", phím Space · ↑↓ · K · G · T · Enter. Rê lên tường thấy cửa sổ + dim tới nách |
+| 104 | Đang rê: trên bảng nhỏ đổi sang D2 | Cửa đang rê đổi ngay thành cửa 2 cánh 1400 (rê chuột lại vào bản vẽ); bấm đặt → cửa D2, tên "D2" |
+| 105 | Gõ T khi đang rê → đổi B = 1000 → OK | Bảng nhỏ ghi "1000×2200 — thông số riêng (không theo kiểu)"; ô kiểu trống |
+| 106 | Nhấp đúp D1 trên tab | Bảng "Kiểu cửa": D1 chọn sẵn, "đang dùng N cửa"; ô Mã, Mô tả; ô lớn "900×2200" + tóm tắt; nút "Thông số cửa…" |
+| 107 | Bảng kiểu: Thông số cửa… → B = 800 → Áp dụng → Lưu & cập nhật cửa | Mọi cửa D1 hẹp lại 800, giữ khoảng cách tới nách gần; dòng lệnh "cập nhật N cửa". UNDO → về 900 |
+| 108 | Bảng kiểu: + Kiểu mới (khi chọn D1) → mã D3 → Lưu | Tab có D3; không xóa được D1 (đang dùng) — nút mờ + dòng giải thích |
+| 109 | Bấm chọn MỘT cửa trên bản vẽ (không lệnh) — bấm lên ô cửa / cánh | Bảng nhỏ "Cửa D1 · 900×2200": ô kiểu, ⇆ Lật bản lề, ⇅ Mở vào / ra, ✥ Dời cửa, Xóa cửa, ⚙. Bấm chỗ thân tường xa cửa → bảng tường như cũ |
+| 110 | Bảng cửa: đổi kiểu sang D2; ⇆; ⇅ | Mỗi lần cửa đổi ngay, vẫn đang chọn; UNDO từng bước |
+| 111 | Bảng cửa: ✥ Dời cửa | Vào chế độ rê đúng cửa đó (không hỏi bấm), vị trí cũ màu xám; bấm chỗ mới → cửa dời |
+| 112 | Bảng cửa: Xóa cửa | Cửa mất, tường liền lại, bảng ẩn |
+| 113 | Bấm icon **Thống kê** (không còn trang "sắp có") | Nhóm Tường: ▤ Bảng thống kê tường, ⟳ Cập nhật bảng + dòng giải thích |
+| 114 | Vẽ vài tường T110 + T220 (có cửa) → ▤ Bảng thống kê tường → bấm chỗ trống | Bảng "THỐNG KÊ TƯỜNG": dòng T110, T220 (mô tả, số tường, dài m, xây m³, trát m²) + hàng TỔNG; chữ cỡ theo tỷ lệ |
+| 115 | Vẽ thêm 1 tường T110 | Bảng tự cập nhật: T110 tăng 1 tường, dài tăng |
+| 116 | Bấm chọn 1 tường T220 → bảng nhỏ đổi sang T110 | Bảng: T220 giảm, T110 tăng ngay |
+| 117 | Bảng kiểu tường: đổi mã T110 → "TG110", mô tả khác → Lưu | Bảng thống kê đổi mã + mô tả ngay |
+| 118 | ▤ Bảng thống kê tường → gõ T → bấm chỗ khác | Bảng thứ 2 tiêu đề "THỐNG KÊ TƯỜNG — TẦNG …", chỉ tường của tầng đang vẽ |
+| 119 | Mở bản vẽ cũ có tường chưa kiểu → đặt bảng | Có dòng "T110?" (chưa có kiểu) |
+| 120 | Bấm chọn một tường có 1 cửa | Grip vuông ở 2 đầu tường (và mỗi góc nếu tường gấp khúc) + 1 grip ở tâm cửa; KHÔNG còn grip chèn block |
+| 121 | Bấm grip đầu tường → rê | Hai mép tường màu cyan chạy theo con trỏ (cửa vẫn hiện đúng chỗ) |
+| 122 | Bấm điểm mới (có thể bật F8 / bắt điểm / gõ 1500 Enter) | Đầu tường dời tới đó, tường vẽ lại đủ hatch / trát; cửa KHÔNG trượt theo; chỗ giao trim lại; bảng thống kê đổi dài |
+| 123 | Bấm grip tâm cửa → rê dọc tường → bấm | Cửa trượt tới chỗ mới; rê quá đầu tường thì dừng ở sát đầu |
+| 124 | Kéo cửa chồng lên cửa khác → bấm | Dòng lệnh "chưa kéo được — …", cửa giữ nguyên |
+| 125 | Kéo grip rồi ESC | Không đổi gì, hình cyan mất |
+| 126 | UNDO sau bước 122 | Đầu tường về chỗ cũ |
+| 127 | Tường gấp khúc (3 đoạn): kéo grip góc giữa | Hai đoạn kề đổi theo góc mới |
+| 128 | Vẽ 3 tường ngang song song cách nhau 3000 và 4000 + 1 tường dọc chữ T nối vào tường giữa → bấm chọn tường giữa | Dim tạm NÉT ĐỨT CAM, số cam sáng, các số cùng nằm phía trên nét: khoảng THÔNG THỦY mặt lõi → mặt lõi (tường 200: 3800 và 2800); bảng nhỏ thẳng hàng 2 cột (Kiểu, Đường vẽ, Cao, Lệch tim, Bước kéo), KHÔNG có ô khoảng cách |
+| 129 | Bấm trúng số 3000 trên bản vẽ | Tường KHÔNG bị bỏ chọn; dim đó thành nét liền vàng, ô gõ số viền cam hiện ĐÚNG đè lên chỗ số, số bôi sẵn |
+| 130 | Gõ 3100 vào dim 2800 Enter | Tường giữa dời 300, dim mới 3100 / 3500; tường dọc chữ T kéo dài theo (không hở); UNDO một lần về như cũ |
+| 131 | Chọn lại tường giữa → nhấn Tab (con trỏ ở vùng vẽ) | Ô số mở ở dim đầu; trong ô nhấn Tab → sang dim sau; Esc / bấm ra ngoài → ô đóng, dim về nét đứt |
+| 132 | Ô Bước = 50 → kéo grip DỜI (grip gần giữa tường) lên xuống | Tường + dim tạm chạy theo, nhảy từng 50 mm; bấm → tường ở đó, tường nối vào kéo theo |
+| 133 | Bấm chọn một cửa | 2 dim nét đứt dọc tường: nách đầu → mép cửa, mép cửa → nách cuối; bảng cửa có ô Bước |
+| 134 | Bấm số dim nách đầu → gõ 600 Enter | Cửa dời, mép cửa cách nách đúng 600 |
+| 135 | Bước = 10 → kéo grip cửa | Cửa trượt từng 10 mm |
+| 136 | Chèn cửa mới với Bước = 50 | Dim tạm tới nách khi rê làm tròn 50 |
+| 137 | Chọn tường gấp khúc / chọn 2 tường | Không có dim tạm |
+| 138 | Ô chọn kiểu trên bảng nhỏ (tường / cửa) | Thấy rõ mã kiểu (T200, D1) + mô tả — không bị mất chữ mã |
+| 139 | Tab **Cấu kiện** (icon không còn mờ) | Mục Cột: nút Đặt cột, Cột theo lưới trục; danh sách Kiểu cột C220, C220x300, C300, D300; nút ⚙ Kiểu cột… |
+| 140 | Có lưới trục 1–4 × A–C → Đặt cột → rê gần giao 2-B | Cột C220 tô cyan nhảy đúng tâm giao trục + chữ "2-B"; rê xa giao trục → viền vàng theo con trỏ; bảng nhỏ "Đặt cột" cạnh con trỏ (Kiểu, Góc, ⟲ 90°) |
+| 141 | Bấm đặt 2-B, 3-B → Enter | 2 cột tô đặc trên layer cột; dòng lệnh "đã đặt 2 cột"; UNDO một lần → mất cả 2 |
+| 142 | Đặt cột → trên bảng nhỏ đổi kiểu C220x300 → gõ X → bấm 1-A | Cột 220×300 xoay 90° (cạnh 300 nằm ngang) |
+| 143 | Đặt cột lại đúng 2-B | Dòng lệnh "đã có cột tại 2-B — bỏ qua" |
+| 144 | Nút **Cột theo lưới trục** → quét khung bao cả lưới | Cột tại mọi giao trục còn trống; báo "bỏ qua … giao trục đã có cột" |
+| 145 | Xoay lưới 30° (ROTATE) → Đặt cột gần một giao trục | Cột hút vào giao trục và xoay 30° theo lưới |
+| 146 | Bấm chọn 1 cột | Bảng nhỏ "Cột 2-B", phụ đề 220×220; dòng "220×220 · 2-B · BT … m³"; Góc 0; Cao = cao tầng, ô "theo tầng" tích. KHÔNG hiện bảng tường |
+| 147 | Đổi kiểu sang D300 trên bảng | Cột thành tròn D300 ngay; UNDO một lần → về vuông |
+| 148 | Gõ Góc 45 Enter; bấm ⟲ 90° | Cột xoay 45° rồi 135° |
+| 149 | Gõ Cao 3000 Enter | Ô "theo tầng" bỏ tích; thông tin BT đổi; tích lại → cao về theo tầng |
+| 150 | Chọn 3 cột → Xóa cột | Cả 3 mất, bảng nhỏ ẩn; chọn cột + tường cùng lúc → chỉ hiện bảng tường |
+| 151 | ⚙ Kiểu cột… → sửa C220 thành B 250 × H 250 → Lưu | Mọi cột C220 vẽ lại 250×250, giữ tâm + góc; kiểu đang dùng không xóa được (nút − Xóa mờ + dòng giải thích) |
+| 152 | MOVE / COPY / ROTATE một cột bằng lệnh AutoCAD → bấm chọn cột | Bảng nhỏ đúng góc mới; ⟳ đầu khung vẽ lại mọi cột không lỗi; đổi cos tầng ở Trục & Cos → ⟳ → cao cột theo tầng đổi theo |
+| 153 | Tab Cấu kiện | Có mục **Dầm**: Vẽ dầm, Dầm theo lưới trục, danh sách DM220x300 / DM220x400 / DM220x500 / DM300x600, ⚙ Kiểu dầm… |
+| 154 | Lưới 1–4 × A–C có cột tại giao trục → Vẽ dầm → bấm gần 1-A, rê gần 2-A | Bảng nhỏ "Vẽ dầm" (Kiểu, Lệch tim, ⇄, ⊏); thân dầm theo con trỏ, gần 2-A thì nhảy vào giao trục (cyan) + chữ "2-A" |
+| 155 | Bấm 2-A, 3-A, 4-A → Enter | 3 dầm NÉT ĐỨT trên layer dầm, dài nét ~3 mm khi in 1:100; KHÔNG có nét ngang ở chỗ nối hai nhịp; mép dầm dừng ở mặt cột (không vẽ trong cột) |
+| 156 | Bấm chọn dầm thứ nhất | Bảng nhỏ "Dầm A/1-2", phụ đề 220×400; dòng "thông thủy … · đỉnh <cos sàn trên>, đáy … · BT … m³"; KHÔNG hiện bảng cột / tường |
+| 157 | Nút **Dầm theo lưới trục** → quét cả lưới | Dầm trên mọi nhịp còn trống; chỗ giao chữ T / chữ X sạch nét (mép dầm này hở đúng bề rộng dầm kia), báo "bỏ qua … đoạn đã có dầm" |
+| 158 | Vẽ lại đúng đoạn 1-A → 2-A | Dòng lệnh "đã có dầm trên đoạn A/1-2 — bỏ qua" |
+| 159 | Chọn dầm biên trục A → ⊏ | Thân dầm nằm hẳn một phía trục (mép dầm trùng trục); ⇄ → sang phía kia; gõ Lệch tim 50 Enter → dời 50 |
+| 160 | Đổi kiểu sang DM300x600 trên bảng | Dầm rộng ra ngay, các dầm giao với nó trim lại theo bề rộng mới; UNDO một lần → về như cũ |
+| 161 | Gõ Dài 2000 Enter | Dầm ngắn lại từ điểm đầu, nét các dầm khác đổi theo |
+| 162 | Chọn 2 dầm → Xóa dầm | 2 dầm mất; dầm còn lại liền nét lại chỗ trước đây bị dầm đã xóa che |
+| 163 | Xóa một cột (bảng cột → Xóa cột) | Dầm đi qua chỗ cột đó vẽ liền qua (nét đứt không còn hở) |
+| 164 | Vẽ dầm với L → 110 | Dầm lệch sang trái chiều vẽ 110 mm (bằng mặt khi b = 220) |
+| 165 | ⚙ Kiểu dầm… → sửa DM220x400 thành h 450 → Lưu | Thông tin đáy dầm đổi theo; kiểu đang dùng không xóa được |
+| 166 | MOVE một dầm bằng lệnh AutoCAD → ⟳ đầu khung | Sau ⟳: dầm trim lại đúng chỗ mới; dòng lệnh "đã vẽ lại … cột, … dầm" |
+| 167 | Tab Cấu kiện | Có mục **Sàn**: nút "Tạo sàn (bấm trong vùng tường)", danh sách S100 / S120 / S150, ⚙ Kiểu sàn… |
+| 168 | Vẽ 2 phòng bằng tường (khép kín, có 1 tường ngăn) → Tạo sàn → bấm trong phòng trái | Bảng nhỏ "Tạo sàn"; sàn S1 = đúng ô phòng trái theo TIM tường, layer TPA_SAN, nhãn giữa "S1 · S120 · +<cos sàn trên>"; dòng lệnh "sàn S1 — … m²" |
+| 169 | Bấm tiếp phòng phải → Enter | Sàn S2 đúng phòng phải; hai sàn chung cạnh ở tim tường ngăn |
+| 170 | Tạo sàn → bấm lại trong phòng trái | "chỗ này đã có sàn S1" — không tạo trùng |
+| 171 | Tường vẽ theo MÉP (tường ngăn chạm mặt trong tường bao) → bấm trong phòng | Vẫn ra đúng ô (tim tường ngăn kéo tới tim tường bao) |
+| 172 | Phòng có một tường thò cụt vào giữa → bấm trong phòng | Sàn là cả phòng (tường cụt không chia ô) |
+| 173 | Bấm ngoài nhà / trong vùng tường hở | "không thấy vùng kín quanh điểm này…" |
+| 174 | Dầm khép kín một ô (không có tường) → bấm trong ô | Sàn theo trục dầm |
+| 175 | Vẽ polyline kín → Tạo sàn → P → chọn polyline | Sàn theo polyline, nhãn ở trọng tâm |
+| 176 | Bấm chọn sàn S1 | Bảng nhỏ "Sàn S1", phụ đề "dày 120"; dòng "… m² · BT … m³"; Cos mặt = cos tầng, ô "theo tầng" tích |
+| 177 | Đổi kiểu S150; gõ Cos mặt 3550 Enter | Nhãn đổi "S1 · S150 · +3.550", BT đổi; "theo tầng" bỏ tích; UNDO từng bước về như cũ |
+| 178 | MOVE sàn bằng lệnh AutoCAD → bấm chọn → Xóa sàn | Bảng nhỏ đúng diện tích; xóa được; ⟳ đầu khung báo "… cột, … dầm, … sàn" |
+| 179 | Tab Cấu kiện | Có mục **Lanh tô & thống kê**: Bảng thống kê, Lanh tô… |
+| 180 | Có cột C220 × 4, dầm DM220x400 trên lưới, sàn S120, tường 220 có cửa D1 900×2200 (tường cao 3300) → Bảng thống kê → bấm chỗ trống | Bảng "THỐNG KÊ CẤU KIỆN": dòng Cột C220 (SL 4, dài = 4 × cao cột), Dầm DM220x400 (dài thông thủy, đã trừ cột), Sàn S120 (m²), Lanh tô LT220 (220×150, dài 1,30 m mỗi cửa); hàng TỔNG BT / VK |
+| 181 | Kiểm tay một dầm: b × (h − 0,12) × thông thủy | BT trên bảng khớp (dầm có sàn đè trừ dày sàn) |
+| 182 | Đặt thêm 1 cột → Enter | Bảng tự cập nhật SL cột ngay sau lệnh (UNDO một lần → bảng về như cũ cùng lúc mất cột) |
+| 183 | Chèn thêm một cửa vào tường (lệnh Cửa) | Ngay sau lệnh: dòng Lanh tô tăng 1 (dòng lệnh không hiện gì thêm) |
+| 184 | Cửa cao 3200 trong tường 3300 | Không có lanh tô cho cửa đó |
+| 185 | Lanh tô… → cao 200, gối 250 → Lưu | Dòng lệnh "lanh tô 200 cao, gối 250 — hiện có … lanh tô"; bảng đổi kích thước 220×200, dài = rộng + 500 |
+| 186 | Lanh tô… → bỏ tích "Tính lanh tô" | Dòng Lanh tô biến mất khỏi bảng |
+| 187 | Bảng thống kê → gõ T → đặt bảng thứ 2 | Tiêu đề "THỐNG KÊ CẤU KIỆN — TẦNG …", chỉ cấu kiện tầng đang vẽ |
+| 188 | ⟳ đầu khung | Bảng cập nhật, dòng lệnh "đã vẽ lại … cột, … dầm, … sàn" |
+| 189 | Mở palette | Icon **Nội thất** không còn mờ; tab có mục Phòng: Đặt phòng, Bảng thống kê phòng, Cập nhật theo tường |
+| 190 | Nhà 2 phòng (tường 220 bao, tường ngăn 110, có cửa) → Đặt phòng → bấm giữa phòng trái | Bảng nhỏ "Đặt phòng" (Tên, Sàn, Tường, Trần); tag 3 dòng tại điểm bấm: "PHÒNG NGỦ" / "P1 · … m²" / "+0.000"; diện tích = thông thủy mặt trong tường (cửa không làm hở) |
+| 191 | Trên bảng nhỏ đổi Tên = "WC" → bấm phòng phải → Enter | Phòng P2 tên WC |
+| 192 | Bấm lại trong P1 khi đang đặt | "chỗ này đã có phòng P1 …" |
+| 193 | Bấm tag P2 (không có lệnh) | Bảng nhỏ "P2 · WC": Tên + ô số, dòng "S = … · chu vi … · tường … m²"; viền phòng P2 sáng xanh; bấm ra ngoài → viền mất, bảng ẩn |
+| 194 | Hạ cos −20 Enter; Sàn chọn "Gạch chống trơn 300×300" | Tag dòng 3 thành "−0.020"; UNDO từng bước về như cũ |
+| 195 | Chọn tag P1 + một tường | Chỉ hiện bảng tường (không hiện bảng phòng) |
+| 196 | Bảng thống kê phòng → bấm chỗ trống | Bảng "THỐNG KÊ PHÒNG": P1, P2 với DT, chu vi, sàn / tường / trần, cos; hàng TỔNG (2 phòng) |
+| 197 | Dời tường ngăn 500 (grip / dim tạm) | Ngay sau lệnh: diện tích 2 phòng trên tag + bảng đổi theo (dòng lệnh không hiện gì thêm) |
+| 198 | Xóa tường ngăn | Hai tag cùng ra diện tích cả nhà (hai phòng chồng nhau — xóa bớt một tag) |
+| 199 | Bấm chỗ không khép kín (ngoài nhà) khi đặt phòng | "không thấy vùng kín quanh điểm này…" |
+| 200 | ⟳ đầu khung | Dòng lệnh chạy cả TPA_ROOM_UPDATE; tag / bảng đúng |
+| 201 | Tab Nội thất | Mục **Đồ nội thất**: Đặt đồ (áp tường), Bảng thống kê đồ, Thư mục thư viện + đường dẫn thư viện |
+| 202 | Đặt đồ → bảng nhỏ chọn "Giường đôi" → rê trong phòng ngủ gần tường | Giường (1600×2000) áp sát mặt trong tường, đầu giường quay vào tường, thân vào phòng; rê dọc tường giường chạy theo; sang tường khác tự xoay |
+| 203 | Rê ra giữa phòng (xa tường) → gõ X | Giường theo con trỏ, X xoay 90° |
+| 204 | Gõ L khi đang áp tường | Giường quay 180° nhưng vẫn chiếm đúng chỗ (mặt trước áp tường) |
+| 205 | Bấm đặt 2 giường → đổi đồ "Tủ áo" trên bảng → đặt → Enter | 3 đồ trên layer TPA_NOITHAT; tủ áo 1800×600 áp tường |
+| 206 | Đặt đồ → chọn "Bồn cầu" trong WC; đổi B × S 380 × 650 Enter | Hình bồn cầu đổi kích thước ngay khi rê |
+| 207 | Bỏ tích "Áp tường" | Đồ theo con trỏ cả khi gần tường |
+| 208 | Bấm chọn một giường (không có lệnh) | Bảng nhỏ "Giường đôi", phụ đề 1600×2000; ⟲ Xoay 90° / ⇅ Lật / Xóa; đổi B × S 1800 × 2000 Enter → giường rộng ra, giữ chỗ; đổi đồ sang "Giường đơn" → thay tại chỗ |
+| 209 | Chép một file .dwg (vd. SofaGoc.dwg, gốc ở giữa cạnh sau) vào thư mục thư viện (nút Thư mục thư viện) → Đặt đồ | Bảng nhỏ có "SofaGoc · Thư viện cá nhân"; đặt được, áp tường theo gốc block |
+| 210 | Bảng thống kê đồ → bấm chỗ trống | Bảng "THỐNG KÊ ĐỒ NỘI THẤT": Giường đôi SL 2, phòng "P1, P2"…; hàng TỔNG |
+| 211 | MOVE một giường sang phòng khác → bấm ⟳ | Cột PHÒNG của bảng đổi theo |
+| 212 | Chọn giường + tag phòng cùng lúc | Không hiện bảng nhỏ nào (lẫn hai loại) |
+| 213 | (Chuẩn bị) Bản vẽ có mặt bằng Tầng 1 + Tầng 2 (tab Trục & Cos → Mặt bằng tầng), tường, cột, dầm, 2 phòng (sàn "Gạch 600x600" / "Sàn gỗ", trần "Trần thả 600x600" / "Thạch cao"), vài đồ nội thất, vài dim | — |
+| 214 | Tab Khung nhìn | Mục **Bản vẽ theo kịch bản**: 6 kịch bản có ô tích (chỉ "Mặt bằng kiến trúc" được tích), ô Tầng "Mọi tầng đã có mặt bằng", ô "Đặt sẵn vào khung bản vẽ" bật, nút ▦ Tạo bản vẽ + ⚙ Kịch bản… |
+| 215 | Bỏ tích hết | Nút ▦ Tạo bản vẽ mờ |
+| 216 | Tích Kiến trúc + Bố trí nội thất → Tạo bản vẽ → bấm 1 điểm trống bên phải các mặt bằng | 4 khung giấy (2 kịch bản × 2 tầng: tầng sang phải, kịch bản xuống dưới), khổ vừa đủ (vd. A3 / A2) ở tỷ lệ Cài đặt; mỗi khung có bản vẽ ở giữa vùng vẽ, tên "MẶT BẰNG KIẾN TRÚC TẦNG 1" + "TL 1:100" |
+| 217 | Nhìn bản kiến trúc | Có lưới, tường + cửa, cột, tag phòng, dim; KHÔNG có đồ nội thất, KHÔNG có khung tên "MẶT BẰNG TẦNG 1" của mặt bằng gốc, không có bảng thống kê |
+| 218 | Nhìn bản nội thất | Có đồ nội thất + tag phòng; không có dim |
+| 219 | Tab Xuất bản | 4 khung mới: nhóm Kiến trúc "Mặt bằng kiến trúc tầng 1 / 2" (KT-…), nhóm Nội thất (NT-…); bấm tên → zoom đúng khung |
+| 220 | Tích Lát sàn + Trần, Tầng = Tầng 1, bỏ "Đặt sẵn vào khung" → Tạo bản vẽ → bấm điểm | 2 bản vẽ không khung xếp dọc; lát sàn: phòng gạch có lưới ô 600, phòng gỗ có nét song song, ghi chú "P1. …" / vật liệu / cos sàn; trần: phòng trần thả có lưới ô, phòng thạch cao không hatch, ghi chú "TRẦN +…" |
+| 221 | Trên MẶT BẰNG TẦNG 1 gốc: dời một tường 500, thêm một giường → bấm ⟳ | Mọi bản vẽ kịch bản Tầng 1 chép lại: tường dời; giường mới chỉ có ở bản nội thất |
+| 222 | MOVE cả mặt bằng Tầng 1 (lưới + khung tên + mô hình) sang chỗ khác → ⟳ | Bản vẽ kịch bản vẫn đúng nội dung, không dịch chỗ |
+| 223 | Bấm thử chọn một tường trên bản chép | Chọn cả block bản vẽ (không hiện bảng nhỏ tường) — bản chép không sửa được |
+| 224 | ⚙ Kịch bản… → chọn "Mặt bằng kiến trúc" → bỏ tích "Kích thước" → Lưu & cập nhật | Bảng đóng; dòng lệnh "đã lưu 6 kịch bản, vẽ lại …"; các bản kiến trúc mất dim |
+| 225 | ⚙ Kịch bản… → + Chép thành mới → đổi tên "Mặt bằng điện", tên bản vẽ "MẶT BẰNG ĐIỆN", nhóm Điện nước → Lưu | Tab Khung nhìn có thêm "Mặt bằng điện"; nút − Xóa mờ với kịch bản đang có bản vẽ ("n bản vẽ"), bấm được với kịch bản "chưa dùng" |
+| 226 | ⚙ Kịch bản… → xóa tên một kịch bản → Lưu | Chữ đỏ "Có kịch bản chưa có tên." — bảng không đóng |
+| 227 | (Chuẩn bị) Bản vẽ 2 tầng có mặt bằng Tầng 1 + Tầng 2, mỗi tầng có tường bao + tường ngăn, cửa đi + cửa sổ, cột, dầm, sàn (như mục F 139–188) | — |
+| 228 | Tab Khung nhìn | Có nút ▭ Mặt đứng cạnh ⊟ Mặt cắt; chữ ghi chú nói "một đường cắt trên mặt bằng tầng 1 cắt qua mọi tầng" |
+| 229 | ⊟ Mặt cắt: cắt ngang qua một cửa sổ và một tường ngăn trên MẶT BẰNG TẦNG 1 → phía nhìn → A → điểm đặt | Khung MẶT CẮT A-A: tường bị cắt tô đặc + viền đậm cho CẢ Tầng 1 và Tầng 2 (đúng cos); chỗ cửa sổ còn phần dưới bậu + trên đầu cửa; sàn + dầm bị cắt tô đặc ở cos sàn; tường / cột phía sau nét mảnh, cửa phía sau có viền ô |
+| 230 | Nhìn kỹ chỗ tường phía sau bị tường cắt che | Nét phía sau đứt đúng mép vùng tô, không vẽ xuyên qua; hai đoạn tường thẳng hàng không có vạch nối |
+| 231 | Dời một tường ngăn 500 trên mặt bằng tầng 1 → ⟳ | Mặt cắt A-A vẽ lại: tường bị cắt dời theo |
+| 232 | ROTATE đường cắt A-A trên mặt bằng 90° → ⟳ | Mặt cắt vẽ lại theo hướng mới (trục, cấu kiện đổi theo) |
+| 233 | ▭ Mặt đứng: bấm 2 điểm song song mặt trước nhà, cách nhà ~3 m (ngoài lưới) → bấm về phía nhà → Enter (MĐ1) → điểm đặt | Khung "MẶT ĐỨNG TRỤC 1-…" (trục đầu → cuối theo chiều nhìn); không có vùng tô; tường mặt tiền 2 tầng + viền cửa đi / cửa sổ; tường bên trong bị mặt tiền che; đường mặt đất đậm; trên mặt bằng: đường nhìn mảnh + mũi tên + MĐ1 (không có nét đậm hai đầu) |
+| 234 | Mặt đứng thứ hai ở mặt bên | Gợi ý ký hiệu MĐ2; tên theo trục chữ (vd. MẶT ĐỨNG TRỤC A-D) |
+| 235 | Bật lineweight (LWDISPLAY = 1) | Viền cắt đậm (0,50), nét phía sau mảnh (0,18), mặt đất đậm nhất (0,70) |
+| 236 | Mặt cắt có đường cắt ngoài mọi lưới (bản vẽ không có lưới) | Vẫn vẽ cấu kiện theo toạ độ thật; cảnh báo "không đi qua lưới trục nào" |
+| 237 | (Bản vẽ 2 tầng như F 227) Tab Khung nhìn | Mục **Mô hình 3D**: nút ◈ Dựng 3D + ⟲ Xem 3D / mặt bằng |
+| 238 | ◈ Dựng 3D → bấm điểm trống bên phải các mặt bằng | Dòng lệnh "đã dựng mô hình 3D — tường n khối, cột n khối, dầm n khối, sàn n khối"; hỏi "Xem 3D ngay?" |
+| 239 | Enter (Có) | Màn hình nhìn ISO Tây Nam, kiểu Conceptual: Tầng 2 nằm đúng trên Tầng 1 (ghép theo lưới); tường có lỗ cửa đi / cửa sổ đúng bậu + cao; cột, dầm dưới sàn, sàn đúng cos |
+| 240 | Giữ Shift + con lăn chuột xoay mô hình; chọn mô hình | Cả mô hình là MỘT block (chọn một lần là cả khối) |
+| 241 | ⟲ Xem 3D / mặt bằng | Về đúng mặt bằng đang xem trước đó, kiểu 2D Wireframe |
+| 242 | Dời một tường / thêm một cửa sổ trên mặt bằng tầng 1 → ⟳ → ⟲ Xem 3D | Mô hình 3D dựng lại đúng thay đổi |
+| 243 | ◈ Dựng 3D lần nữa | Không hỏi điểm — dựng lại mô hình đã có tại chỗ |
+| 244 | Tạo bản vẽ kịch bản / trích đoạn có vùng chứa mô hình 3D | Bản chép không có khối 3D |
+| 245 | Tab Thống kê | Mục **Cửa**: ▤ Bảng thống kê cửa + ⟳ Cập nhật bảng; ghi chú mục Tường nói "xây đã trừ lỗ cửa và lanh tô" |
+| 246 | (Bản vẽ có cửa D1, S1… và vài cửa sửa tay kích thước) ▤ Bảng thống kê cửa → bấm chỗ trống | Bảng "THỐNG KÊ CỬA": D1, D2…, S1… theo thứ tự; cột LOẠI đúng Cài đặt; cửa sửa tay kích thước có dòng riêng; hàng TỔNG = tổng số cửa |
+| 247 | Đặt thêm 1 cửa D1 (không bấm ⟳) | Ngay sau lệnh: bảng cửa SL D1 + 1; bảng tường cột XÂY giảm (lỗ mới) |
+| 248 | Bấm cửa → mini panel đổi sang kiểu S1 | Bảng cửa chuyển 1 từ D1 sang S1 |
+| 249 | Xóa một cửa | Bảng cửa + bảng tường đổi theo |
+| 250 | Tab Cấu kiện → Thiết lập lanh tô → tắt lanh tô → OK | Bảng tường cột XÂY tăng đúng bằng BT lanh tô cũ ở bảng cấu kiện |
+| 251 | Bảng thống kê cửa → gõ T → bấm điểm | Tên bảng "THỐNG KÊ CỬA — TẦNG …", chỉ cửa của tầng đang vẽ |
+| 252 | Bấm tag phòng có 1 cửa đi 900×2100 (cao trần 2700) | Dòng "tường … m²" nhỏ hơn trước R6a đúng 1,89 m² |
+| 253 | Tab Chú thích | Mục **Dim + tag tự động**: ⊢ Dim tự động + ⌗ Tag tường + cửa |
+| 254 | ⊢ Dim tự động → bấm vào trong MẶT BẰNG TẦNG 1 | 4 phía, mỗi phía 3 lớp dim ngoài bóng tên trục: lớp trong = mép ngoài tường + mép cửa trên tường mặt ngoài, lớp giữa = trục, lớp ngoài = tổng mép ngoài → mép ngoài; số nguyên mm, gạch chéo, chữ cao như chữ bản vẽ |
+| 255 | Chọn một dim, xem Properties | Kiểu dim "TPA_DIM_100" (theo tỷ lệ); layer dim. Cả bộ là một block (chọn một lần cả bộ) |
+| 256 | ⊢ Dim tự động lại trên cùng mặt bằng → gõ P → bấm | Chỉ còn dim phía dưới + trái (bộ cũ cập nhật, không thêm bộ mới) |
+| 257 | ⊢ Dim tự động → gõ M | Mọi mặt bằng có dim; dòng lệnh "tạo n, cập nhật m mặt bằng" |
+| 258 | ⌗ Tag tường + cửa → bấm vào mặt bằng | Mã kiểu tường (vd. T220) trong khung giữa đoạn tường dài nhất, chữ theo phương tường (không lộn ngược); mã cửa (D1, S1…) cạnh mỗi cửa phía không có cánh mở |
+| 259 | Thêm một cửa sổ ở tường mặt tiền, dời một tường → ⟳ | Dim lớp chi tiết có thêm mép cửa sổ mới; tag cửa mới xuất hiện; dim / tag theo tường dời |
+| 260 | MOVE cả mặt bằng (lưới + tường) → ⟳ | Dim + tag đi theo mặt bằng |
+| 261 | Tạo bản vẽ kịch bản "Mặt bằng kích thước" + "Bố trí nội thất" | Bản kích thước có dim; bản nội thất có tag, không có dim |
+| 262 | Xóa lưới của một mặt bằng → ⟳ | Cảnh báo "lưới trục của mặt bằng đã bị xóa" cho bộ dim / tag đó |
+
+## G. Gửi kết quả cho Claude
+
+- Ghi số thứ tự các dòng sai ở mục F + mô tả ngắn / ảnh chụp màn hình.
+- Lỗi build: file `build-log.txt` (mục C).
+- Lỗi khi chạy trong AutoCAD: file log mới nhất trong `%LocalAppData%\TP-Arch\logs\` (dán đường dẫn này vào thanh địa chỉ
+  File Explorer) + chữ trên dòng lệnh (F2 để mở cửa sổ dòng lệnh lớn, copy).
+
+Sau mỗi lần Claude sửa code: **đóng AutoCAD** → làm lại C → E → các dòng F bị sai.

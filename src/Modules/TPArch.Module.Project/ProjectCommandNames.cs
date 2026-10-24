@@ -1,0 +1,25 @@
+using TPArch.Core.Abstractions;
+
+namespace TPArch.Module.Project
+{
+    /// <summary>Tên lệnh của module Công trình — nguồn duy nhất cho [CommandMethod], nút tab, nút ribbon.</summary>
+    public static class ProjectCommandNames
+    {
+        public const string Save = "TPA_PROJECT_SAVE";          // Lưu khung công trình đang sửa trên tab vào bản vẽ (P2c)
+        public const string LevelsForm = "TPA_LEVELS_FORM";     // Bảng thiết lập tầng & cao độ giữa màn hình (P2c)
+        public const string PlanView = "TPA_PLAN_VIEW";          // Mặt bằng tầng: lưới + tên bản vẽ + cos sàn (P2c-3)
+        public const string LevelMark = "TPA_LEVELMARK";        // Ghi ký hiệu cos gắn tầng (P2c-3)
+        public const string LevelMarkNew = "TPA_LEVELMARK_NEW"; // Tạo ký hiệu cos từ nét vẽ → thư viện cá nhân (P2c-3)
+        public const string Callout = "TPA_CALLOUT";            // Trích đoạn: khung vùng trên mặt bằng → bản phóng to (P2c-4)
+        public const string SectionView = "TPA_SECTION_VIEW";   // Mặt cắt: đường cắt A-A → khung cos tầng + trục + cấu kiện bị cắt / phía sau (P2c-5, R5b)
+        public const string ElevationView = "TPA_ELEVATION_VIEW"; // Mặt đứng: đường nhìn ngoài công trình → hình chiếu tường / cột / dầm / sàn (R5b)
+        public const string Model3dBuild = "TPA_3D_BUILD";      // Dựng / dựng lại mô hình 3D: tường, cột, dầm, sàn mọi tầng (R5c)
+        public const string Model3dView = "TPA_3D_VIEW";        // Đổi góc nhìn: mặt bằng ↔ 3D ISO quanh mô hình (R5c)
+        public const string DimAuto = "TPA_DIM_AUTO";           // Dim tự động mặt bằng: 3 lớp mỗi phía (chi tiết / trục / tổng), tự vẽ lại (R6b)
+        public const string TagAuto = "TPA_TAG_AUTO";           // Tag tự động: mã kiểu tường (khung) + mã kiểu cửa, tự vẽ lại (R6b)
+        public const string ScenarioView = "TPA_SCENARIO_VIEW"; // Bản vẽ theo kịch bản: chép mặt bằng tầng theo hạng mục, đặt vào khung (R5a)
+        public const string ViewTemplates = "TPA_VIEW_TEMPLATES"; // Bảng kịch bản bản vẽ giữa màn hình (R5a)
+        public const string ViewUpdate = TpaCommandNames.ViewUpdate;     // Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (P2c-3)
+        public const string GridForm = TpaCommandNames.GridForm; // Form lưới trục chung → cập nhật mọi block lưới (P2c)
+    }
+}

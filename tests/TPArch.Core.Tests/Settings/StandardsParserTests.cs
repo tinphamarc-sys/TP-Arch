@@ -1,0 +1,91 @@
+using System.Linq;
+using TPArch.Core.Settings;
+using Xunit;
+
+namespace TPArch.Core.Tests.Settings
+{
+    public class StandardsParserTests
+    {
+        [Fact]
+        public void Parse_Repo_Standards_Reads_All_Sections()
+        {
+            ProjectSettings settings = TestStandards.Load();
+
+            Assert.Equal(50, settings.DrawingScale);
+            Assert.Equal(2.5, settings.PaperTextHeightMm);
+            Assert.Equal(3600, settings.Levels.UpperSlabElevation);
+            Assert.Equal(400, settings.Levels.BeamDepth);
+            Assert.Equal(5, settings.Materials.Count);
+            Assert.Equal(6, settings.DoorTypes.Count);
+            Assert.Equal(LayerIds.All.Count + 3, settings.Layers.Count); // + "slab" (R3c), "room" (R4a), "furniture" (R4b) — không bắt buộc
+            Assert.NotNull(settings.FindLayer(LayerIds.Slab));
+            Assert.NotNull(settings.FindLayer(LayerIds.Room));
+            Assert.NotNull(settings.FindLayer(LayerIds.Furniture));
+            Assert.Equal(2, settings.Naming.Rules.Count);
+        }
+
+        [Fact]
+        public void Parse_Repo_Standards_Is_Valid()
+        {
+            Assert.Empty(SettingsValidator.Validate(TestStandards.Load()));
+        }
+
+        [Fact]
+        public void Parse_Reads_Material_Fields()
+        {
+            MaterialDefinition? aac = TestStandards.Load().FindMaterial("aac");
+
+            Assert.NotNull(aac);
+            Assert.Equal("AAC", aac!.Code);
+            Assert.Equal("NET3", aac.Hatch);
+            Assert.Equal(200, aac.HatchScale);
+        }
+
+        [Fact]
+        public void Parse_Empty_Hatch_Means_No_Hatch()
+        {
+            Assert.False(TestStandards.Load().FindMaterial("panel")!.HasHatch);
+        }
+
+        [Fact]
+        public void Parse_Wall_Naming_Rule_Matches_Video_Default()
+        {
+            NamingRule? rule = TestStandards.Load().FindNamingRule(NamingObjectTypes.Wall);
+
+            Assert.NotNull(rule);
+            Assert.Equal("T", rule!.Prefix);
+            Assert.Equal(NamingGrouping.SameSize, rule.Grouping);
+            Assert.Equal("{name}.{n}", rule.InstanceFormat);
+        }
+
+        [Fact]
+        public void Parse_Missing_Files_Uses_Code_Defaults()
+        {
+            ProjectSettings settings = StandardsParser.Parse(_ => null);
+
+            Assert.Equal(50, settings.DrawingScale);
+            Assert.Equal(3200, SettingsRules.WallHeight(settings));
+            Assert.Empty(settings.Materials);
+        }
+
+        [Fact]
+        public void Parse_Missing_Member_Keeps_Default()
+        {
+            ProjectSettings settings = StandardsParser.Parse(name =>
+                name == StandardsParser.MaterialsFile ? "{\"materials\":[{\"id\":\"x\",\"name\":\"X\"}]}" : null);
+
+            MaterialDefinition material = settings.Materials.Single();
+            Assert.Equal(200, material.HatchScale);
+            Assert.Equal(string.Empty, material.Hatch);
+        }
+
+        [Fact]
+        public void Parse_Bad_Json_Throws_With_File_Name()
+        {
+            var ex = Assert.Throws<System.IO.InvalidDataException>(() =>
+                StandardsParser.Parse(name => name == StandardsParser.LayersFile ? "{ not json" : null));
+
+            Assert.Contains(StandardsParser.LayersFile, ex.Message);
+        }
+    }
+}

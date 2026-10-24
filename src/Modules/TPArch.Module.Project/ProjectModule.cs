@@ -1,0 +1,104 @@
+using TPArch.Core.Abstractions;
+using TPArch.Module.Project.Services;
+using TPArch.Module.Project.ViewModels;
+using TPArch.Module.Project.Views;
+
+namespace TPArch.Module.Project
+{
+    /// <summary>
+    /// Module Công trình (ADR-0006): khung xương của cả công trình — tầng / cao độ, lưới trục chung, (sắp có) khung nhìn.
+    /// Order = 2: sau Cài đặt (cần ISettingsService để tạo khung tạm cho bản vẽ cũ), trước mọi module vẽ (Tường dùng IProjectService).
+    /// Đăng ký 4 tab trên thanh icon (ADR-0007): Dự án, Trục &amp; Cos, Khung nhìn, Chú thích.
+    /// </summary>
+    public sealed class ProjectModule : ITpaModule
+    {
+        private ProjectService? _service;
+        private PlanSelectionWatcher? _planWatcher;
+
+        public string Id => "project";
+
+        public string DisplayName => "Công trình";
+
+        public int Order => 2;
+
+        public void Initialize(ITpaHost host)
+        {
+            ISettingsService? settings = host.GetService<ISettingsService>();
+            if (settings is null)
+            {
+                host.Logger.Warn("Không có module Cài đặt — tab Công trình không nạp.");
+                return;
+            }
+
+            var service = new ProjectService(settings, host.Logger);
+            service.StartListening();
+            _service = service;
+
+            ProjectRuntime.Service = service;
+            ProjectRuntime.Settings = settings;
+            ProjectRuntime.Logger = host.Logger;
+            ProjectRuntime.Host = host;
+            host.RegisterService<IProjectService>(service);
+
+            // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
+            _planWatcher = new PlanSelectionWatcher(service);
+
+            // Một ViewModel dùng chung cho 4 tab của module (ADR-0007): Dự án, Trục & Cos, Khung nhìn, Chú thích.
+            ProjectViewModel? shared = null;
+            ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary);
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin công trình — dùng cho khung tên, ghi chú.",
+                PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Tầng, cao độ, lưới trục chung, mặt bằng các tầng.",
+                PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Views, "Khung nhìn", "Bản vẽ theo kịch bản (kiến trúc, nội thất, lát sàn, trần…), trích đoạn, mặt cắt, mặt đứng, 3D.",
+                PaletteStage.Drawings, 70, () => new ViewsView(Shared())));
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Annotate, "Chú thích", "Ghi cos, ký hiệu cos; tag, dim (sắp có).",
+                PaletteStage.Drawings, 80, () => new AnnotateView(Shared())));
+
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Tầng & cao độ", ProjectCommandNames.LevelsForm,
+                "Bảng thiết lập cos các tầng + hình xem trước giữa màn hình"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Mặt bằng tầng", ProjectCommandNames.PlanView,
+                "Lưới chung + tên bản vẽ + cos sàn của một tầng (hoặc mọi tầng xếp cạnh nhau)"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Ghi cos", ProjectCommandNames.LevelMark, "Ký hiệu cos gắn tầng — đổi cos tầng là chữ đổi theo"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Trích đoạn", ProjectCommandNames.Callout,
+                "Kéo khung vùng trên mặt bằng → bản phóng to tỷ lệ lớn: nét cắt theo khung, lưới + dim trục, tên"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Mặt cắt", ProjectCommandNames.SectionView,
+                "Đường cắt A-A trên mặt bằng → khung mặt cắt: tường / cột / dầm / sàn mọi tầng bị cắt + phía sau, vạch cos, trục, dim"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Mặt đứng", ProjectCommandNames.ElevationView,
+                "Đường nhìn ngoài công trình → mặt đứng: hình chiếu tường, cửa, cột, dầm, sàn đã che khuất, đường mặt đất"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Dim tự động", ProjectCommandNames.DimAuto,
+                "Bấm vào mặt bằng → 3 lớp dim mỗi phía (chi tiết / trục / tổng), tự vẽ lại khi ⟳"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Tag tự động", ProjectCommandNames.TagAuto,
+                "Bấm vào mặt bằng → mã kiểu tường + mã kiểu cửa, tự vẽ lại khi ⟳"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Dựng 3D", ProjectCommandNames.Model3dBuild,
+                "Dựng / dựng lại mô hình 3D: tường (có lỗ cửa), cột, dầm, sàn của mọi tầng ghép theo lưới + cos"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Xem 3D", ProjectCommandNames.Model3dView,
+                "Đổi góc nhìn: mặt bằng ↔ 3D ISO Tây Nam quanh mô hình"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Bản vẽ kịch bản", ProjectCommandNames.ScenarioView,
+                "Chép mặt bằng tầng theo kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu), đặt sẵn vào khung bản vẽ"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Cập nhật khung", ProjectCommandNames.ViewUpdate, "Vẽ lại tên mặt bằng + ký hiệu cos theo khung công trình"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Lưới trục", ProjectCommandNames.GridForm,
+                "Form lưới trục chung của công trình — sửa một lần, mọi lưới trong bản vẽ cập nhật"));
+        }
+
+        public void Terminate()
+        {
+            _planWatcher?.Dispose();
+            _planWatcher = null;
+            _service?.Dispose();
+        }
+    }
+}

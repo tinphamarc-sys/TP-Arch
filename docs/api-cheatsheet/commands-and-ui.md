@@ -1,0 +1,59 @@
+# Lệnh, nhập liệu, palette, ribbon
+
+## Lệnh
+
+```csharp
+[assembly: CommandClass(typeof(TPArch.Module.Walls.Commands.DrawWallCommand))]   // BẮT BUỘC, mỗi lớp lệnh một dòng
+
+namespace TPArch.Module.Walls.Commands
+{
+    public sealed class DrawWallCommand
+    {
+        [CommandMethod(WallCommandNames.Draw, CommandFlags.Modal)]
+        public void Execute() { /* hỏi input → gọi service → db.Run(...) */ }
+    }
+}
+```
+
+- Lệnh sửa đối tượng đã chọn sẵn: thêm `CommandFlags.UsePickSet`, đọc bằng `ed.SelectImplied()`.
+- Tên lệnh: `TPA_` + chữ HOA, khai báo trong `<Module>CommandNames.cs`. Không trùng lệnh có sẵn (LINE, MOVE...).
+- Bọc thân lệnh trong `try/catch`: ghi log + `ed.WriteMessage` thông báo tiếng Việt; không để exception thoát ra AutoCAD.
+- Đổi biến hệ thống (OSMODE, CMDECHO...) → lưu giá trị cũ và trả lại trong `finally`.
+
+## Nhập liệu — luôn kiểm tra Status
+
+```csharp
+var opts = new PromptPointOptions("\nĐiểm tiếp theo [Enter = kết thúc / C = khép kín]: ") { AllowNone = true };
+opts.Keywords.Add("C");
+PromptPointResult r = ed.GetPoint(opts);
+switch (r.Status)
+{
+    case PromptStatus.OK: /* r.Value */ break;
+    case PromptStatus.Keyword: /* r.StringResult == "C" */ break;
+    case PromptStatus.None: /* Enter */ break;
+    default: return;   // Cancel (ESC) hoặc Error
+}
+```
+
+`GetDistance`, `GetInteger`, `GetKeywords`, `GetEntity` (+ `AddAllowedClass`), `GetSelection` theo cùng mẫu.
+
+## Palette (TP-Arch đã dựng sẵn trong Host)
+
+- Module chỉ cần `host.AddPaletteTab(new PaletteTabRegistration("Tên tab", () => new MyView(), order))`.
+- View là WPF `UserControl`, merge theme: `pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml`.
+- **Nút trên palette chỉ gọi lệnh**: ViewModel nhận `ICommandSender` (module truyền `host.Commands` khi tạo view),
+  nút làm `_commands.Send(WallCommandNames.Draw)`. Không mở transaction trong ViewModel.
+  Lý do: lệnh có UNDO đúng nhóm, hỏi điểm được, Enter để lặp lại; ViewModel test được bằng ICommandSender giả.
+- Palette cần hiển thị dữ liệu bản vẽ (vd. tường đang chọn): đọc trong sự kiện bằng `doc.RunLocked(...)` chỉ ĐỌC, cập nhật ViewModel.
+- PaletteSet có GUID cố định (`PaletteHost`) để AutoCAD nhớ vị trí dock — không đổi GUID.
+- Lỗi binding WPF bị AutoCAD nuốt im lặng: khi debug xem cửa sổ Output của Visual Studio.
+
+## Ribbon (Host dựng sẵn tab "TP-Arch")
+
+- Module: `host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "tooltip"))`.
+- Host dựng ở `Application.Idle` đầu tiên và dựng lại khi đổi workspace (WSCURRENT).
+
+## Gọi lệnh khác từ code
+
+`CommandInvoker.Send("TPA_...")` = `SendStringToExecute` (bất đồng bộ: lệnh chạy SAU khi hàm hiện tại kết thúc).
+Không dùng `SendStringToExecute` để vẽ hình — vẽ bằng API (nhanh, không phụ thuộc OSNAP / Dynamic Input).

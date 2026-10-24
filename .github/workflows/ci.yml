@@ -1,0 +1,19 @@
+name: ci
+
+# CI không có AutoCAD → chỉ build + test Core (phần quan trọng nhất về logic).
+# Phần chạy trong AutoCAD được build và test tay trên máy dev (docs/getting-started.md).
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test Core
+        run: dotnet test tests/TPArch.Core.Tests/TPArch.Core.Tests.csproj --nologo

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Hạ tầng cài đặt dự án (ADR-0005):
+      - đọc mặc định từ thư mục standards/ nằm cạnh DLL (được copy từ standards/ ở gốc repo khi build);
+      - đọc / ghi cài đặt trong bản vẽ (NOD "TPA_SETTINGS");
+      - SettingsService : ISettingsService — module Settings tạo và đăng ký cho module khác dùng.
+    Kiểu dữ liệu + quy tắc tính nằm trong TPArch.Core.Settings (thuần, có test).
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Standards</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" />
+  </ItemGroup>
+
+  <!-- standards/*.json → <output>/standards/ (= Contents/standards/ trong .bundle) -->
+  <ItemGroup>
+    <None Include="$(RepoRoot)standards\*.json"
+          Link="standards\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,48 @@
+# Module Cấu kiện (TPArch.Module.Components) — tab Cấu kiện (ADR-0007, R3)
+
+Cột, dầm, sàn, lanh tô có KIỂU tên (như Revit). Spec `docs/specs/components/columns.md` (R3a), `beams.md` (R3b), `slabs.md` (R3c), `lintels.md` (R3d). Order = 12.
+
+## Trạng thái
+
+- R3a (build OK 20/10): kiểu cột `TPA_COLUMNTYPES`, cột `tpa.column`, lệnh TPA_COLUMN_PLACE / GRID / TYPES / QUICKEDIT,
+  TPA_COMPONENT_REGEN (nút ⟳), mini panel cột, tab Cấu kiện.
+- R3b (build OK 20/10): kiểu dầm `TPA_BEAMTYPES`, dầm `tpa.beam`, lệnh TPA_BEAM_DRAW / GRID / TYPES / QUICKEDIT, trim giao
+  tự động, mini panel dầm; ⟳ vẽ lại cả dầm.
+- R3c (build OK 20/10): kiểu sàn `TPA_SLABTYPES`, sàn `tpa.slab`, TPA_SLAB_PICK / TYPES / QUICKEDIT, mini panel sàn.
+- R3d (đã viết code, chờ build): lanh tô tính theo cửa (`TPA_LINTELS`, TPA_LINTEL_SETTINGS), bảng thống kê cấu kiện
+  `tpa.componentschedule` (TPA_COMPONENT_SCHEDULE / _UPDATE).
+
+## Cấu trúc
+
+- Core `TPArch.Core.Components` (`Columns.cs`, test `tests/TPArch.Core.Tests/Components`): ColumnType / ColumnTypeSet / Column,
+  ColumnShape ("rect" / "round"), ColumnRules (Defaults, NextCode, Validate, ApplyTo, ApplyLevel, Corners, khối lượng, GridNodes,
+  Nearest, InWindow, Occupied), ColumnStorage, ColumnTypeStorage.
+- `Services/ColumnRenderer`: BlockReference ĐẶT TẠI TÂM cột, xoay theo góc; block `*U` vẽ tiết diện ở toạ độ CỤC BỘ (+ hatch, layer
+  `column`). `ColumnReader` lấy tâm + góc từ BlockReference → MOVE / ROTATE / COPY của AutoCAD dùng được.
+- `Services/ColumnTypeStore`: bộ kiểu của bản vẽ (NOD), đọc lại khi đổi bản vẽ / UNDO / sau TPA_COLUMN_TYPES.
+- `Services/ColumnJig`: rê cột, hút giao trục trong bán kính max(600, 1,5 × cạnh lớn), từ khóa Xoay / Truc.
+- `Services/ColumnQuickPanelHost` + `ComponentSelectionWatcher` (file ColumnSelectionWatcher.cs): bấm chọn cột khi không có lệnh → mini panel; đổi ô = TPA_COLUMN_QUICKEDIT.
+- Core `Beams.cs` (test `BeamTests.cs`): BeamType / Beam / BeamRules (Defaults, Corners, Edges, VisibleEdges + VisibleParts + TryClip
+  = trim theo đa giác lồi, ClearLength, khối lượng, GridSpans "B/1-2", MarkBetween, Exists, ColumnOutline).
+- `Services/BeamRenderer`: BlockReference TẠI ĐIỂM ĐẦU, xoay theo hướng dầm; block `*U` = cạnh nét đứt ĐÃ TRIM (toạ độ cục bộ).
+  `RetrimAll(changed)` vẽ lại MỌI dầm với vật che = dầm khác + cột cùng tầng — gọi sau mọi thay đổi dầm / cột (cùng transaction).
+  `BeamReader`, `BeamTypeStore`, `BeamJig`, `BeamQuickPanelHost` + `BeamQuickPatch`.
+- Core `Slabs.cs` + `RegionFinder.cs` (test `SlabTests.cs`): SlabType / Slab / SlabRules; RegionFinder.Find = vùng kín nhỏ nhất quanh
+  điểm từ tim tường + trục dầm. `Services/SlabRenderer` (BlockReference ở gốc, biên + nhãn, `BoundaryLines` đọc tường từ envelope
+  tpa.wall + BlockTransform), `SlabReader`, `SlabTypeStore`, `SlabQuickPanelHost` + `SlabQuickPatch`. Layer `LayerIds.Slab` (không bắt buộc).
+- Core `Lintels.cs`, `ComponentSchedule.cs` (test `ComponentScheduleTests.cs`). `Services/ComponentScheduleRenderer` (Collect = số liệu
+  Model, UpdateAll, Create, đọc / ghi thiết lập lanh tô), `ComponentScheduleWatcher` (sau lệnh TPA_WALL_* / TPA_OPENING_* / TPA_DOOR* →
+  gửi TPA_COMPONENT_SCHEDULE_UPDATE nếu có bảng). `Run(..., updateSchedules = true)` vẽ lại bảng cuối mọi lệnh cấu kiện.
+- Lệnh nằm trong lớp partial `Commands/ComponentCommands` (file ColumnCommands*.cs, BeamCommands.cs, SlabCommands.cs, ScheduleCommands.cs).
+- `ComponentsRuntime`: Settings, Project, tầng đang vẽ (`CurrentLevel`), tầng theo id (`LevelById`).
+
+## Quy tắc
+
+- Tên lớp `Column` / `ColumnType` trùng `Autodesk.AutoCAD.DatabaseServices.Column` / `.ColumnType` → file nào có `using Autodesk.AutoCAD.DatabaseServices` thêm
+  `using Column = TPArch.Core.Components.Column;` và `using ColumnType = TPArch.Core.Components.ColumnType;`.
+- KHÔNG đổi tên / xóa file đã có trên máy người dùng (xóa cần quyền) — đổi tên lớp thì giữ tên file.
+- Chỉ MỘT bảng nhỏ trên màn hình: `QuickPanelWindow.AnyShown` — bảng cột ẩn khi bảng tường / cửa hiện và ngược lại. Lựa chọn có tường
+  TP-Arch → nhường bảng tường.
+- Kiểu = tiết diện, hatch, bê tông. Vị trí, góc, tầng, cao là của từng cột. Cột chép tiết diện từ kiểu (vẫn vẽ được khi kiểu bị xóa).
+- Cao "theo tầng" = cos tầng → cos sàn tầng trên (khung công trình); TPA_COMPONENT_REGEN cập nhật theo tầng đã lưu trên cột.
+- Tab chỉ gửi lệnh (rule wpf-mvvm); ghi NOD chỉ trong lệnh.

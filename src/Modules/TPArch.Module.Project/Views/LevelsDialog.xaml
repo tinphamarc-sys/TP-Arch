@@ -1,0 +1,106 @@
+<Window x:Class="TPArch.Module.Project.Views.LevelsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+        Title="Thiết lập tầng &amp; cao độ công trình"
+        Width="900" Height="600" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource Tpa.Background}">
+  <!-- Bảng thiết lập tầng & cao độ (spec docs/specs/project/README.md). Mở giữa màn hình bằng TPA_LEVELS_FORM. -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Grid Margin="10">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="1.15*" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Trái: gõ nhanh + bảng tầng -->
+    <DockPanel Grid.Column="0" Margin="0,0,8,0">
+      <Border DockPanel.Dock="Top" Style="{StaticResource Tpa.Card}">
+        <StackPanel>
+          <TextBlock Text="Gõ nhanh" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Cos tầng 1:" Style="{StaticResource Tpa.Label}" />
+            <TextBox Width="64" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickFirst}" />
+            <CheckBox Content="Có Nền, cos:" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding QuickHasBase}" Margin="12,0,4,0" />
+            <TextBox Width="64" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickBase}" IsEnabled="{Binding QuickHasBase}" />
+          </StackPanel>
+          <DockPanel Margin="0,2,0,0">
+            <TextBlock DockPanel.Dock="Left" Text="Cao các tầng:" Style="{StaticResource Tpa.Label}" />
+            <Button DockPanel.Dock="Right" Content="Tạo tầng" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ApplyQuickCommand}" Margin="4,0,0,0" />
+            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickHeights, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Từ dưới lên, cách nhau bằng dấu cách. Vd. &quot;3600 3x3300&quot; = tầng 1 cao 3600, 3 tầng tiếp cao 3300; tầng trên cùng là Mái. Enter = Tạo tầng">
+              <TextBox.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding ApplyQuickCommand}" />
+              </TextBox.InputBindings>
+            </TextBox>
+          </DockPanel>
+          <TextBlock Text="{Binding QuickError}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" />
+          <TextBlock Text="Vd. 3600 3x3300 → Tầng 1…4 + Mái. Tên tầng đã đổi được giữ lại." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+        <StackPanel Orientation="Horizontal">
+          <Button Content="+ Thêm tầng trên" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddLevelCommand}" />
+          <Button Content="− Xóa tầng chọn" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveLevelCommand}" />
+          <TextBlock Text="Cao dầm mặc định:" Style="{StaticResource Tpa.Label}" Margin="12,0,4,0" />
+          <TextBox Width="56" Style="{StaticResource Tpa.TextBox}" Text="{Binding DefaultBeamDepth}"
+                   ToolTip="Ô Dầm của tầng để trống = dùng số này" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <TextBlock Text="Tầng đang vẽ:" Style="{StaticResource Tpa.Label}" FontWeight="Bold" />
+          <ComboBox Width="200" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Levels}"
+                    SelectedItem="{Binding WorkingLevel}" DisplayMemberPath="Display" />
+        </StackPanel>
+        <TextBlock Text="{Binding WorkingText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding Levels}" SelectedItem="{Binding SelectedLevel, Mode=TwoWay}"
+                b:DataGridBehaviors.SingleClickEdit="True" MinHeight="140">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Tầng" Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+          <DataGridTextColumn Header="Cos (mm)" Width="72" Binding="{Binding Elevation, UpdateSourceTrigger=PropertyChanged}" />
+          <DataGridTextColumn Header="Cos" Width="62" IsReadOnly="True" Binding="{Binding CosText}" />
+          <DataGridTextColumn Header="Cao tầng" Width="62" IsReadOnly="True" Binding="{Binding StoreyText}" />
+          <DataGridTextColumn Header="Dầm" Width="50" Binding="{Binding BeamText, UpdateSourceTrigger=PropertyChanged}" />
+          <DataGridTextColumn Header="Cao tường" Width="66" IsReadOnly="True" Binding="{Binding WallText}" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </DockPanel>
+
+    <!-- Phải: xem trước -->
+    <DockPanel Grid.Column="1">
+      <TextBlock DockPanel.Dock="Top" Text="Xem trước" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,2" />
+      <TextBlock DockPanel.Dock="Top" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,4"
+                 Text="Bấm một dòng trong bảng → tầng đó sáng vàng; tầng đang vẽ màu xanh (●). Số đổi ngay khi gõ." />
+      <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+      <Border Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1">
+        <Image Source="{Binding Preview}" Stretch="Uniform" Margin="12" />
+      </Border>
+    </DockPanel>
+
+    <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" />
+      <DockPanel Margin="0,4,0,0">
+        <TextBlock DockPanel.Dock="Left" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center"
+                   Text="Cao tường = cos tầng trên − cos tầng − cao dầm. Tường đã vẽ không đổi cho tới khi Áp dụng lại." />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Lưu cao độ" Style="{StaticResource Tpa.Button.Good}" IsDefault="True" Click="OnOk" MinWidth="120" />
+          <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="80" />
+        </StackPanel>
+      </DockPanel>
+    </StackPanel>
+  </Grid>
+</Window>

@@ -1,0 +1,83 @@
+<UserControl x:Class="TPArch.Module.Project.Views.ViewsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:views="clr-namespace:TPArch.Module.Project.Views"
+             Background="{DynamicResource Tpa.Background}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <!-- Tab "Khung nhìn" (ADR-0007): trích đoạn, mặt cắt, mặt đứng (R5b), mô hình 3D (R5c), bản vẽ theo kịch bản (R5a). DataContext = ProjectViewModel. -->
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="12,4,12,12">
+      <Expander Style="{StaticResource Tpa.Section}" Header="Tạo khung nhìn" b:ExpanderMemory.Key="views.create" IsExpanded="True">
+        <StackPanel>
+          <UniformGrid Columns="2">
+            <Button Content="⬚ Trích đoạn" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding CalloutCommand}"
+                    ToolTip="Kéo khung quanh một phòng (WC, phòng ngủ…) → tỷ lệ (vd. 1:25) → điểm đặt: bản phóng to có nét cắt theo khung, lưới + dim trục số thật, cos, tên TĐn" />
+            <Button Content="⊟ Mặt cắt" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding SectionCommand}"
+                    ToolTip="Bấm 2 điểm đường cắt trên mặt bằng → phía nhìn → điểm đặt: tường / cột / dầm / sàn của mọi tầng bị cắt tô đặc, phía sau nét mảnh; vạch cos, trục + dim, MẶT CẮT A-A" />
+            <Button Content="▭ Mặt đứng" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ElevationCommand}" Margin="0,4,0,0"
+                    ToolTip="Bấm 2 điểm đường nhìn NGOÀI công trình (song song mặt nhà) → bấm về phía công trình → điểm đặt: hình chiếu tường, cửa, cột, dầm, sàn đã che khuất + đường mặt đất, MẶT ĐỨNG TRỤC 1-5" />
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
+                     Text="Sửa mặt bằng / cos tầng / lưới rồi bấm ⟳ ở đầu khung → trích đoạn, mặt cắt, mặt đứng vẽ lại theo. Một đường cắt trên mặt bằng tầng 1 cắt qua mọi tầng (theo lưới trục)." />
+        </StackPanel>
+      </Expander>
+      <Expander Style="{StaticResource Tpa.Section}" Header="Mô hình 3D" b:ExpanderMemory.Key="views.model3d" IsExpanded="True">
+        <StackPanel>
+          <UniformGrid Columns="2">
+            <Button Content="◈ Dựng 3D" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding Model3dBuildCommand}"
+                    ToolTip="Dựng khối đặc tường (có lỗ cửa), cột, dầm, sàn của MỌI tầng thành một mô hình 3D trên Model — lần đầu bấm điểm đặt (= giao trục đầu), lần sau dựng lại tại chỗ" />
+            <Button Content="⟲ Xem 3D / mặt bằng" Style="{StaticResource Tpa.Button}" Command="{Binding Model3dViewCommand}"
+                    ToolTip="Đang ở mặt bằng → nhìn ISO Tây Nam quanh mô hình 3D (Conceptual); đang ở 3D → về đúng mặt bằng trước đó (2D Wireframe)" />
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
+                     Text="Các tầng ghép theo lưới trục + cos thật. Sửa mô hình trên mặt bằng rồi bấm ⟳ là 3D dựng lại." />
+        </StackPanel>
+      </Expander>
+      <Expander Style="{StaticResource Tpa.Section}" Header="Bản vẽ theo kịch bản" b:ExpanderMemory.Key="views.scenarios" IsExpanded="True">
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding Scenarios}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <CheckBox Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding IsChecked}" Margin="2,3"
+                          ToolTip="Bật để tạo bản vẽ theo kịch bản này (sửa hạng mục ở nút ⚙ Kịch bản…)">
+                  <TextBlock>
+                    <Run Text="{Binding Name, Mode=OneWay}" Foreground="{DynamicResource Tpa.Text}" />
+                    <Run Text="{Binding Group, Mode=OneWay}" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11" />
+                  </TextBlock>
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid Margin="0,6,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Tầng" Style="{StaticResource Tpa.Label}" Margin="2,0,8,0" />
+            <ComboBox Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding ScenarioLevels}"
+                      SelectedItem="{Binding ScenarioLevel}" DisplayMemberPath="Name"
+                      ToolTip="Tầng cần bản vẽ — tầng phải có mặt bằng tầng (tab Trục &amp; Cos)" />
+          </Grid>
+          <CheckBox Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding ScenarioWithSheet}" Margin="2,6,2,0"
+                    Content="Đặt sẵn vào khung bản vẽ (khổ vừa đủ A3 → A0)"
+                    ToolTip="Mỗi bản vẽ một khung giấy + khung tên, đặt tên + nhóm theo kịch bản, số hiệu tự đánh (tab Xuất bản)" />
+          <UniformGrid Columns="2" Margin="0,8,0,0">
+            <Button Content="▦ Tạo bản vẽ" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding CreateScenarioCommand}"
+                    ToolTip="Bấm 1 điểm trên Model: các bản vẽ xếp thành bảng (tầng sang phải, kịch bản xuống dưới)" />
+            <Button Content="⚙ Kịch bản…" Style="{StaticResource Tpa.Button}" Command="{Binding EditTemplatesCommand}"
+                    ToolTip="Bảng kịch bản: tên bản vẽ, nhóm khung, hạng mục chép (tường, cột, dầm, đồ nội thất, dim…), lát sàn / trần" />
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,6,2,0"
+                     Text="Bản vẽ kịch bản là bản chép của mặt bằng tầng — chỉ sửa mô hình trên mặt bằng tầng, bấm ⟳ là mọi bản vẽ chép lại." />
+        </StackPanel>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

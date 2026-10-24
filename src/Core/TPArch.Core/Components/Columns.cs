@@ -1,0 +1,584 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Components
+{
+    /// <summary>Tiết diện cột (chuỗi lưu trong JSON).</summary>
+    public static class ColumnShape
+    {
+        /// <summary>Chữ nhật B × H (B theo trục X cục bộ của cột, H theo trục Y).</summary>
+        public const string Rectangle = "rect";
+
+        /// <summary>Tròn đường kính D (= B).</summary>
+        public const string Round = "round";
+
+        public static readonly IReadOnlyList<string> All = new[] { Rectangle, Round };
+
+        /// <summary>Giá trị lạ / trống → chữ nhật.</summary>
+        public static string Normalize(string? shape) => string.Equals(shape, Round, StringComparison.Ordinal) ? Round : Rectangle;
+    }
+
+    /// <summary>
+    /// Kiểu cột có tên (R3a, ADR-0007 — kiểu Revit): mã (C220x300), mô tả, tiết diện, hatch, mác bê tông.
+    /// Cột mang <see cref="Column.TypeId"/>; sửa kiểu → mọi cột cùng kiểu đổi theo. Vị trí, góc xoay, tầng, cao là của TỪNG cột.
+    /// Spec docs/specs/components/columns.md.
+    /// </summary>
+    [DataContract]
+    public sealed class ColumnType
+    {
+        public ColumnType()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary>Mã ngắn hiện trên tag / thống kê, vd. "C220x300".</summary>
+        [DataMember(Name = "code", Order = 2)]
+        public string Code { get; set; } = null!;
+
+        [DataMember(Name = "description", Order = 3)]
+        public string Description { get; set; } = null!;
+
+        [DataMember(Name = "shape", Order = 4)]
+        public string Shape { get; set; } = null!;
+
+        /// <summary>Cạnh B (mm) theo trục X của cột; cột tròn = đường kính.</summary>
+        [DataMember(Name = "width", Order = 5)]
+        public double Width { get; set; }
+
+        /// <summary>Cạnh H (mm) theo trục Y của cột; cột tròn bỏ qua.</summary>
+        [DataMember(Name = "depth", Order = 6)]
+        public double Depth { get; set; }
+
+        [DataMember(Name = "hatch", Order = 7)]
+        public bool Hatch { get; set; }
+
+        /// <summary>Mẫu hatch mặt cắt (mặc định SOLID — tô đặc như bản vẽ kiến trúc).</summary>
+        [DataMember(Name = "hatchPattern", Order = 8)]
+        public string HatchPattern { get; set; } = null!;
+
+        /// <summary>Mác bê tông, vd. "B20" — cho thống kê khối lượng.</summary>
+        [DataMember(Name = "concrete", Order = 9)]
+        public string Concrete { get; set; } = null!;
+
+        /// <summary>"220×300" hoặc "D300".</summary>
+        public string SizeText => ColumnRules.SizeText(Shape, Width, Depth);
+
+        /// <summary>"C220x300 · Cột 220×300".</summary>
+        public string Label => Description.Length == 0 ? Code : Code + " · " + Description;
+
+        public ColumnType Clone() => JsonCodec.Deserialize<ColumnType>(JsonCodec.Serialize(this));
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Id ??= string.Empty;
+            Code ??= string.Empty;
+            Description ??= string.Empty;
+            Shape = ColumnShape.Normalize(Shape);
+            HatchPattern ??= "SOLID";
+            Concrete ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Id = string.Empty;
+            Code = "C220";
+            Description = string.Empty;
+            Shape = ColumnShape.Rectangle;
+            Width = 220;
+            Depth = 220;
+            Hatch = true;
+            HatchPattern = "SOLID";
+            Concrete = "B20";
+        }
+    }
+
+    /// <summary>Bộ kiểu cột của một bản vẽ (NOD <see cref="ColumnTypeStorage.Key"/>).</summary>
+    [DataContract]
+    public sealed class ColumnTypeSet
+    {
+        public ColumnTypeSet()
+        {
+            Types = new List<ColumnType>();
+        }
+
+        [DataMember(Name = "types", Order = 1)]
+        public List<ColumnType> Types { get; set; }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => Types = new List<ColumnType>();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Types ??= new List<ColumnType>();
+            Types.RemoveAll(t => t is null);
+        }
+    }
+
+    /// <summary>
+    /// Một cột trên mặt bằng (BlockReference đặt TẠI TÂM cột, xoay theo <see cref="Rotation"/>; MOVE / ROTATE / COPY của AutoCAD
+    /// dùng được, khi đọc lấy lại tâm + góc từ BlockReference). Tiết diện chép từ kiểu để cột vẫn vẽ được khi kiểu bị xóa.
+    /// </summary>
+    [DataContract]
+    public sealed class Column
+    {
+        public Column()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary>Tên vị trí, vd. "1-A" (giao trục) — rỗng nếu đặt tự do.</summary>
+        [DataMember(Name = "mark", Order = 2)]
+        public string Mark { get; set; } = null!;
+
+        [DataMember(Name = "typeId", Order = 3)]
+        public string TypeId { get; set; } = null!;
+
+        [DataMember(Name = "x", Order = 4)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 5)]
+        public double Y { get; set; }
+
+        /// <summary>Góc xoay (radian, ngược chiều kim đồng hồ).</summary>
+        [DataMember(Name = "rotation", Order = 6)]
+        public double Rotation { get; set; }
+
+        [DataMember(Name = "shape", Order = 7)]
+        public string Shape { get; set; } = null!;
+
+        [DataMember(Name = "width", Order = 8)]
+        public double Width { get; set; }
+
+        [DataMember(Name = "depth", Order = 9)]
+        public double Depth { get; set; }
+
+        [DataMember(Name = "hatch", Order = 10)]
+        public bool Hatch { get; set; }
+
+        [DataMember(Name = "hatchPattern", Order = 11)]
+        public string HatchPattern { get; set; } = null!;
+
+        [DataMember(Name = "concrete", Order = 12)]
+        public string Concrete { get; set; } = null!;
+
+        /// <summary>Tầng (khung công trình, ADR-0006) — chân cột = cos tầng.</summary>
+        [DataMember(Name = "levelId", Order = 13)]
+        public string LevelId { get; set; } = null!;
+
+        /// <summary>Cao độ chân cột (mm).</summary>
+        [DataMember(Name = "baseElevation", Order = 14)]
+        public double BaseElevation { get; set; }
+
+        /// <summary>Chiều cao cột (mm).</summary>
+        [DataMember(Name = "height", Order = 15)]
+        public double Height { get; set; }
+
+        /// <summary>true = cao theo tầng (cos tầng → cos sàn tầng trên), cập nhật khi khung công trình đổi.</summary>
+        [DataMember(Name = "heightByLevel", Order = 16)]
+        public bool HeightByLevel { get; set; }
+
+        public Vector2 Center
+        {
+            get => new Vector2(X, Y);
+            set
+            {
+                X = value.X;
+                Y = value.Y;
+            }
+        }
+
+        public string SizeText => ColumnRules.SizeText(Shape, Width, Depth);
+
+        public Column Clone() => JsonCodec.Deserialize<Column>(JsonCodec.Serialize(this));
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Id ??= string.Empty;
+            Mark ??= string.Empty;
+            TypeId ??= string.Empty;
+            Shape = ColumnShape.Normalize(Shape);
+            HatchPattern ??= "SOLID";
+            Concrete ??= string.Empty;
+            LevelId ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Id = string.Empty;
+            Mark = string.Empty;
+            TypeId = string.Empty;
+            Shape = ColumnShape.Rectangle;
+            Width = 220;
+            Depth = 220;
+            Hatch = true;
+            HatchPattern = "SOLID";
+            Concrete = "B20";
+            LevelId = string.Empty;
+            Height = 3300;
+            HeightByLevel = true;
+        }
+    }
+
+    /// <summary>Một giao điểm lưới trục: toạ độ + tên "1-A" + góc lưới (cột đặt tại đây xoay theo lưới).</summary>
+    public readonly struct GridNode
+    {
+        public GridNode(Vector2 point, string name, double angle)
+        {
+            Point = point;
+            Name = name ?? string.Empty;
+            Angle = angle;
+        }
+
+        public Vector2 Point { get; }
+
+        public string Name { get; }
+
+        public double Angle { get; }
+    }
+
+    public static class ColumnRules
+    {
+        /// <summary>Id cố định của bộ kiểu mặc định — bản vẽ chưa lưu kiểu vẫn gắn cột vào đúng kiểu sau khi lưu.</summary>
+        public const string DefaultIdPrefix = "ct-default-";
+
+        /// <summary>Hai cột coi là trùng chỗ khi tâm cách nhau không quá (mm).</summary>
+        public const double SamePlace = 1;
+
+        /// <summary>Bộ kiểu mặc định: C220, C220x300, C300, D300 (tròn).</summary>
+        public static List<ColumnType> Defaults() => new List<ColumnType>
+        {
+            Make(ColumnShape.Rectangle, 220, 220, "Cột 220×220"),
+            Make(ColumnShape.Rectangle, 220, 300, "Cột 220×300"),
+            Make(ColumnShape.Rectangle, 300, 300, "Cột 300×300"),
+            Make(ColumnShape.Round, 300, 300, "Cột tròn D300"),
+        };
+
+        public static ColumnType? Find(IEnumerable<ColumnType>? types, string? id) =>
+            string.IsNullOrEmpty(id) ? null : types?.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
+
+        public static string SizeText(string shape, double width, double depth) =>
+            shape == ColumnShape.Round
+                ? "D" + Mm(width)
+                : Mm(width) + "×" + Mm(depth);
+
+        /// <summary>Mã gốc theo tiết diện: "C220" (vuông), "C220x300", "D300" (tròn).</summary>
+        public static string BaseCode(string shape, double width, double depth)
+        {
+            if (shape == ColumnShape.Round)
+            {
+                return "D" + Mm(width);
+            }
+
+            return Math.Abs(width - depth) <= Tolerance.Length ? "C" + Mm(width) : "C" + Mm(width) + "x" + Mm(depth);
+        }
+
+        /// <summary>Mã mới chưa trùng: mã gốc theo tiết diện, rồi "-2", "-3"…</summary>
+        public static string NextCode(IEnumerable<ColumnType> types, string shape, double width, double depth)
+        {
+            var used = new HashSet<string>((types ?? Enumerable.Empty<ColumnType>()).Select(t => t.Code), StringComparer.OrdinalIgnoreCase);
+            string baseCode = BaseCode(shape, width, depth);
+            if (!used.Contains(baseCode))
+            {
+                return baseCode;
+            }
+
+            for (int i = 2; ; i++)
+            {
+                string code = baseCode + "-" + i.ToString(CultureInfo.InvariantCulture);
+                if (!used.Contains(code))
+                {
+                    return code;
+                }
+            }
+        }
+
+        /// <summary>Kiểu mới (Id mới) chép từ <paramref name="source"/> với mã chưa trùng.</summary>
+        public static ColumnType Duplicate(IEnumerable<ColumnType> types, ColumnType source)
+        {
+            ColumnType copy = (source ?? throw new ArgumentNullException(nameof(source))).Clone();
+            copy.Id = Guid.NewGuid().ToString("D");
+            copy.Code = NextCode(types, copy.Shape, copy.Width, copy.Depth);
+            return copy;
+        }
+
+        /// <summary>Lỗi của bộ kiểu (rỗng = hợp lệ): thiếu kiểu, mã trống / trùng, cạnh ≤ 0.</summary>
+        public static IReadOnlyList<string> Validate(IEnumerable<ColumnType> types)
+        {
+            var errors = new List<string>();
+            List<ColumnType> list = (types ?? Enumerable.Empty<ColumnType>()).ToList();
+            if (list.Count == 0)
+            {
+                errors.Add("Cần ít nhất một kiểu cột.");
+            }
+
+            foreach (ColumnType type in list)
+            {
+                string name = type.Code.Trim().Length == 0 ? "(chưa có mã)" : type.Code.Trim();
+                if (type.Code.Trim().Length == 0)
+                {
+                    errors.Add("Có kiểu cột chưa có mã (vd. C220).");
+                }
+
+                if (!(type.Width > 0) || (type.Shape == ColumnShape.Rectangle && !(type.Depth > 0)))
+                {
+                    errors.Add($"Kiểu {name}: kích thước tiết diện phải > 0.");
+                }
+            }
+
+            foreach (IGrouping<string, ColumnType> duplicate in list.Where(t => t.Code.Trim().Length > 0)
+                .GroupBy(t => t.Code.Trim(), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+            {
+                errors.Add($"Mã \"{duplicate.Key}\" bị trùng.");
+            }
+
+            return errors.Distinct().ToList();
+        }
+
+        /// <summary>Kiểu → cột (tiết diện, hatch, bê tông). Giữ vị trí, góc, tầng, cao. Trả về true nếu cột thay đổi.</summary>
+        public static bool ApplyTo(ColumnType type, Column column)
+        {
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            if (column is null)
+            {
+                throw new ArgumentNullException(nameof(column));
+            }
+
+            string before = JsonCodec.Serialize(column);
+            column.TypeId = type.Id;
+            column.Shape = type.Shape;
+            column.Width = type.Width;
+            column.Depth = type.Shape == ColumnShape.Round ? type.Width : type.Depth;
+            column.Hatch = type.Hatch;
+            column.HatchPattern = type.HatchPattern;
+            column.Concrete = type.Concrete;
+            return !string.Equals(before, JsonCodec.Serialize(column), StringComparison.Ordinal);
+        }
+
+        /// <summary>Cột mới từ kiểu tại điểm <paramref name="center"/>, góc <paramref name="rotation"/> (radian).</summary>
+        public static Column Create(ColumnType type, Vector2 center, double rotation, string mark)
+        {
+            var column = new Column
+            {
+                Id = Guid.NewGuid().ToString("D"),
+                Mark = mark ?? string.Empty,
+                Rotation = NormalizeAngle(rotation),
+            };
+            column.Center = center;
+            ApplyTo(type, column);
+            return column;
+        }
+
+        /// <summary>Cao theo tầng: chân = cos tầng, cao = cos sàn trên − cos tầng (≥ 1 mm).</summary>
+        public static void ApplyLevel(Column column, string levelId, double baseElevation, double upperSlabElevation)
+        {
+            if (column is null)
+            {
+                throw new ArgumentNullException(nameof(column));
+            }
+
+            column.LevelId = levelId ?? string.Empty;
+            column.BaseElevation = baseElevation;
+            if (column.HeightByLevel)
+            {
+                column.Height = Math.Max(1, upperSlabElevation - baseElevation);
+            }
+        }
+
+        /// <summary>Góc về khoảng [0, 2π).</summary>
+        public static double NormalizeAngle(double angle)
+        {
+            double twoPi = 2 * Math.PI;
+            double a = angle % twoPi;
+            if (a < 0)
+            {
+                a += twoPi;
+            }
+
+            return Math.Abs(a - twoPi) < 1e-9 ? 0 : a;
+        }
+
+        /// <summary>Góc (độ, 0–359,9) để hiện trên bảng.</summary>
+        public static double Degrees(double radians) => Math.Round(NormalizeAngle(radians) * 180 / Math.PI, 1) % 360;
+
+        /// <summary>Bốn góc tiết diện chữ nhật trong toạ độ CỤC BỘ của cột (tâm = gốc, chưa xoay), ngược chiều kim đồng hồ.</summary>
+        public static List<Vector2> LocalCorners(Column column)
+        {
+            double hx = column.Width / 2;
+            double hy = (column.Shape == ColumnShape.Round ? column.Width : column.Depth) / 2;
+            return new List<Vector2>
+            {
+                new Vector2(-hx, -hy), new Vector2(hx, -hy), new Vector2(hx, hy), new Vector2(-hx, hy),
+            };
+        }
+
+        /// <summary>Bốn góc tiết diện chữ nhật trong toạ độ bản vẽ (đã xoay + dời tới tâm).</summary>
+        public static List<Vector2> Corners(Column column) =>
+            LocalCorners(column).Select(p => Rotate(p, column.Rotation) + column.Center).ToList();
+
+        /// <summary>Diện tích tiết diện (mm²).</summary>
+        public static double Area(Column column) =>
+            column.Shape == ColumnShape.Round
+                ? Math.PI * column.Width * column.Width / 4
+                : column.Width * column.Depth;
+
+        /// <summary>Chu vi tiết diện (mm).</summary>
+        public static double Perimeter(Column column) =>
+            column.Shape == ColumnShape.Round
+                ? Math.PI * column.Width
+                : 2 * (column.Width + column.Depth);
+
+        /// <summary>Thể tích bê tông (m³) = tiết diện × cao.</summary>
+        public static double ConcreteVolume(Column column) => Area(column) * Math.Max(0, column.Height) / 1e9;
+
+        /// <summary>Ván khuôn (m²) = chu vi × cao.</summary>
+        public static double FormworkArea(Column column) => Perimeter(column) * Math.Max(0, column.Height) / 1e6;
+
+        /// <summary>
+        /// Mọi giao điểm của lưới (trục dọc × trục ngang), tên "1-A" = tên trục dọc + "-" + tên trục ngang; đã xoay theo lưới.
+        /// Lưới chỉ có một phương → không có giao điểm.
+        /// </summary>
+        public static List<GridNode> GridNodes(AxisGrid grid)
+        {
+            if (grid is null)
+            {
+                throw new ArgumentNullException(nameof(grid));
+            }
+
+            var nodes = new List<GridNode>();
+            IReadOnlyList<double> xs = grid.VerticalPositions;
+            IReadOnlyList<double> ys = grid.HorizontalPositions;
+            for (int i = 0; i < xs.Count; i++)
+            {
+                for (int j = 0; j < ys.Count; j++)
+                {
+                    Vector2 local = new Vector2(xs[i], ys[j]) - grid.Origin;
+                    Vector2 point = grid.Origin + Rotate(local, grid.Angle);
+                    string name = (grid.Vertical[i].Name ?? string.Empty).Trim() + "-" + (grid.Horizontal[j].Name ?? string.Empty).Trim();
+                    nodes.Add(new GridNode(point, name.Trim('-'), grid.Angle));
+                }
+            }
+
+            return nodes;
+        }
+
+        /// <summary>Giao điểm gần <paramref name="point"/> nhất trong bán kính <paramref name="radius"/>; không có → null.</summary>
+        public static GridNode? Nearest(IEnumerable<GridNode> nodes, Vector2 point, double radius)
+        {
+            GridNode? best = null;
+            double bestDistance = double.MaxValue;
+            foreach (GridNode node in nodes ?? Enumerable.Empty<GridNode>())
+            {
+                double d = node.Point.DistanceTo(point);
+                if (d <= radius && d < bestDistance)
+                {
+                    best = node;
+                    bestDistance = d;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Giao điểm nằm trong khung chữ nhật (hai góc bất kỳ, theo trục X / Y bản vẽ), bỏ điểm trùng nhau.</summary>
+        public static List<GridNode> InWindow(IEnumerable<GridNode> nodes, Vector2 corner1, Vector2 corner2)
+        {
+            double minX = Math.Min(corner1.X, corner2.X) - Tolerance.Length;
+            double maxX = Math.Max(corner1.X, corner2.X) + Tolerance.Length;
+            double minY = Math.Min(corner1.Y, corner2.Y) - Tolerance.Length;
+            double maxY = Math.Max(corner1.Y, corner2.Y) + Tolerance.Length;
+            var result = new List<GridNode>();
+            foreach (GridNode node in nodes ?? Enumerable.Empty<GridNode>())
+            {
+                Vector2 p = node.Point;
+                if (p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY && result.All(r => r.Point.DistanceTo(p) > SamePlace))
+                {
+                    result.Add(node);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Đã có cột tại điểm này chưa (tâm cách ≤ <see cref="SamePlace"/>).</summary>
+        public static bool Occupied(IEnumerable<Vector2> centers, Vector2 point) =>
+            (centers ?? Enumerable.Empty<Vector2>()).Any(c => c.DistanceTo(point) <= SamePlace);
+
+        /// <summary>Kiểu khớp tiết diện của một cột chưa có kiểu; không có → null.</summary>
+        public static ColumnType? Match(IEnumerable<ColumnType> types, Column column) =>
+            types?.FirstOrDefault(t => t.Shape == column.Shape
+                && Math.Abs(t.Width - column.Width) <= Tolerance.Length
+                && (t.Shape == ColumnShape.Round || Math.Abs(t.Depth - column.Depth) <= Tolerance.Length));
+
+        public static Vector2 Rotate(Vector2 v, double angle)
+        {
+            if (Math.Abs(angle) < 1e-12)
+            {
+                return v;
+            }
+
+            double c = Math.Cos(angle);
+            double s = Math.Sin(angle);
+            return new Vector2((v.X * c) - (v.Y * s), (v.X * s) + (v.Y * c));
+        }
+
+        private static ColumnType Make(string shape, double width, double depth, string description) => new ColumnType
+        {
+            Id = DefaultIdPrefix + BaseCode(shape, width, depth).ToLowerInvariant(),
+            Code = BaseCode(shape, width, depth),
+            Description = description,
+            Shape = shape,
+            Width = width,
+            Depth = depth,
+            Hatch = true,
+            HatchPattern = "SOLID",
+            Concrete = "B20",
+        };
+
+        private static string Mm(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Lưu cột / bộ kiểu cột (rule data-schema: khai báo một chỗ).</summary>
+    public static class ColumnStorage
+    {
+        public const string DataType = "tpa.column";
+
+        public static readonly EnvelopeSerializer<Column> Serializer = new EnvelopeSerializer<Column>(DataType, 1);
+
+        public static bool IsColumn(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+
+    public static class ColumnTypeStorage
+    {
+        public const string DataType = "tpa.columntypes";
+
+        public const string Key = "TPA_COLUMNTYPES";
+
+        public static readonly EnvelopeSerializer<ColumnTypeSet> Serializer = new EnvelopeSerializer<ColumnTypeSet>(DataType, 1);
+    }
+}

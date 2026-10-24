@@ -1,0 +1,33 @@
+<UserControl x:Class="TPArch.Module.Project.Views.ProjectSaveBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Thanh lưu thông tin dự án / ký hiệu cos (DataContext = ProjectViewModel, kế thừa từ trang). -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Border Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,1,0,0" Padding="12,6">
+    <StackPanel>
+      <TextBlock Text="{Binding Message}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="0,0,0,4">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Style.Triggers>
+              <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+      <TextBlock Text="{Binding StatusText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+        <Button Content="Lưu" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding SaveCommand}" MinWidth="70" />
+        <Button Content="Bỏ thay đổi" Style="{StaticResource Tpa.Button}" Command="{Binding ReloadCommand}"
+                ToolTip="Bỏ phần thông tin dự án / ký hiệu cos đang sửa, nạp lại từ bản vẽ" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

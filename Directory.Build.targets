@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    Import tự động SAU file .csproj (MSBuild tìm file này ở thư mục cha).
+    Loại mọi file .cs nằm trong obj/ và bin/ của project: obj/ chứa file sinh tự động cho TỪNG phiên bản AutoCAD
+    (obj/acad2021, obj/acad2025...). Nếu không loại, build bản này sẽ biên dịch cả file của bản kia
+    → lỗi CS0579 "Duplicate attribute".
+    KHÔNG áp cho project tạm *_wpftmp của WPF: project đó tự liệt kê file .g.cs sinh trong obj/ (InitializeComponent).
+  -->
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('_wpftmp'))">
+    <Compile Remove="obj/**;bin/**" />
+  </ItemGroup>
+</Project>

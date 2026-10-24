@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Module Công trình (tab "Công trình"): khung công trình — tầng / cao độ, lưới trục chung, khung nhìn (ADR-0006).
+    Đọc CLAUDE.md trong thư mục này trước khi sửa. Cung cấp IProjectService cho module khác (Order = 2, sau Cài đặt).
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Module.Project</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" />
+    <ProjectReference Include="..\..\UI\TPArch.UI\TPArch.UI.csproj" />
+  </ItemGroup>
+</Project>

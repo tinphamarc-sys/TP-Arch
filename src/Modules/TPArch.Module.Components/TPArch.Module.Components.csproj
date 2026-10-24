@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Module Cấu kiện (tab "Cấu kiện", R3): cột (R3a), dầm, sàn, lanh tô (R3b–R3d).
+    Đọc CLAUDE.md trong thư mục này trước khi sửa. Order = 12 (sau Cài đặt, Công trình, Tường).
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Module.Components</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" />
+    <ProjectReference Include="..\..\UI\TPArch.UI\TPArch.UI.csproj" />
+  </ItemGroup>
+</Project>

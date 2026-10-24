@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Core.Sheets;
+using TPArch.Module.Project.Services;
+using TPArch.Module.Project.ViewModels;
+using TPArch.Module.Project.Views;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace TPArch.Module.Project.Commands
+{
+    /// <summary>
+    /// Bản vẽ theo kịch bản (R5a, spec docs/specs/project/scenarios.md): chép mặt bằng tầng theo hạng mục của kịch bản, xếp thành
+    /// bảng (cột = tầng, hàng = kịch bản), tùy chọn đặt sẵn vào khung bản vẽ khổ vừa đủ. Bảng kịch bản giữa màn hình.
+    /// </summary>
+    public sealed partial class ProjectCommands
+    {
+        [CommandMethod(ProjectCommandNames.ScenarioView)]
+        public void ScenarioViewCommand()
+        {
+            Run("tạo bản vẽ theo kịch bản", (doc, ed, service) =>
+            {
+                ProjectModel project = service.GetCurrent();
+                Database db = doc.Database;
+                List<ViewTemplate> templates = db.Run(tr => ViewTemplateStore.Read(tr, db, out _));
+                ScenarioRequest? request = service.PendingScenario;
+                service.PendingScenario = null;
+
+                List<ViewTemplate> chosen;
+                List<string> levelIds;
+                bool withSheet;
+                if (request != null)
+                {
+                    chosen = request.TemplateIds.Select(id => ScenarioRules.Find(templates, id)).Where(t => t != null).Select(t => t!).ToList();
+                    levelIds = request.LevelIds.ToList();
+                    withSheet = request.WithSheet;
+                }
+                else
+                {
+                    List<ViewTemplate>? picked = AskTemplates(ed, templates);
+                    if (picked is null)
+                    {
+                        return;
+                    }
+
+                    chosen = picked;
+                    BuildingLevel? level = ChooseLevel(ed, project, "\nTầng (0 = mọi tầng đã có mặt bằng)", allowAuto: true);
+                    levelIds = level is null ? new List<string>() : new List<string> { level.Id };
+                    bool? sheet = AskYesNo(ed, "\nĐặt sẵn vào khung bản vẽ?");
+                    if (sheet is null)
+                    {
+                        return;
+                    }
+
+                    withSheet = sheet.Value;
+                }
+
+                if (chosen.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: chưa chọn kịch bản nào.");
+                    return;
+                }
+
+                // Mặt bằng tầng nguồn (mỗi tầng lấy khung mặt bằng đầu tiên).
+                List<(ObjectId Id, PlanView View)> plans = db.Run(tr => ViewReader.All(tr, db).Plans);
+                var sources = new List<(BuildingLevel Level, long PlanHandle)>();
+                var warnings = new List<string>();
+                foreach (BuildingLevel level in ProjectRules.Sorted(project.Levels))
+                {
+                    if (levelIds.Count > 0 && !levelIds.Contains(level.Id))
+                    {
+                        continue;
+                    }
+
+                    var plan = plans.FirstOrDefault(p => p.View.LevelId == level.Id);
+                    if (plan.View is null)
+                    {
+                        if (levelIds.Count > 0)
+                        {
+                            warnings.Add($"Tầng \"{level.Name}\" chưa có mặt bằng tầng — bấm \"Mặt bằng tầng\" (tab Trục & Cos) trước.");
+                        }
+
+                        continue;
+                    }
+
+                    sources.Add((level, plan.Id.Handle.Value));
+                }
+
+                if (sources.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: chưa có mặt bằng tầng nào để chép — bấm \"Mặt bằng tầng\" (tab Trục & Cos) trước.");
+                    PrintWarnings(ed, warnings);
+                    return;
+                }
+
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                double textHeight = SettingsRules.TextHeight(settings);
+                double radius = GridRenderer.BubbleRadius(settings);
+                double scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100;
+                (Vector2 min, Vector2 max) = ScenarioRules.ContentBounds(project.Grid, radius, textHeight, textHeight * 2);
+                double width = max.X - min.X;
+                double height = max.Y - min.Y;
+
+                SheetFitResult? fit = null;
+                double cellWidth;
+                double cellHeight;
+                if (withSheet)
+                {
+                    fit = SheetFit.Choose(width, height, scale);
+                    cellWidth = fit.Width + (30 * scale);
+                    cellHeight = fit.Height + (30 * scale);
+                    if (!fit.Fits)
+                    {
+                        warnings.Add($"Bản vẽ lớn hơn vùng vẽ khổ A0 ở 1:{scale:0} — khung A0 đặt giữa bản vẽ, nên đổi tỷ lệ ở Cài đặt.");
+                    }
+                }
+                else
+                {
+                    cellWidth = width + Math.Max(5000, width * 0.3);
+                    cellHeight = height + Math.Max(5000, height * 0.3);
+                }
+
+                string where = withSheet ? $"khung {fit!.Paper} đầu tiên" : "bản vẽ đầu tiên";
+                var pointOptions = new PromptPointOptions(
+                    $"\nGóc trái dưới {where} ({chosen.Count} kịch bản × {sources.Count} tầng: tầng xếp sang phải, kịch bản xếp xuống dưới)");
+                PromptPointResult pointResult = ed.GetPoint(pointOptions);
+                if (pointResult.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                Point3d p = pointResult.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                var start = new Vector2(p.X, p.Y);
+                Vector2 contentCenter = (min + max) / 2;
+                var created = new List<(ObjectId Id, ScenarioView View, ViewTemplate Template, string LevelName, Vector2 FrameOrigin)>();
+
+                ViewUpdater.Prepare(db, project, warnings);
+                db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    for (int row = 0; row < chosen.Count; row++)
+                    {
+                        for (int column = 0; column < sources.Count; column++)
+                        {
+                            Vector2 cell = start + ScenarioRules.CellOffset(row, column, cellWidth, cellHeight);
+                            Vector2 gridAt = fit is null ? cell - min : cell + fit.AreaCenter - contentCenter;
+                            var view = new ScenarioView
+                            {
+                                TemplateId = chosen[row].Id,
+                                LevelId = sources[column].Level.Id,
+                                PlanHandle = sources[column].PlanHandle,
+                            };
+                            ObjectId id = renderer.CreateScenario(view, chosen[row], gridAt.ToPoint3d());
+                            created.Add((id, view, chosen[row], sources[column].Level.Name, cell));
+                        }
+                    }
+
+                    warnings.AddRange(renderer.Warnings);
+                });
+
+                int sheets = 0;
+                if (fit != null)
+                {
+                    ISheetPlacer? placer = ProjectRuntime.Host?.GetService<ISheetPlacer>();
+                    if (placer is null)
+                    {
+                        warnings.Add("Không có module Bộ bản vẽ — chưa đặt khung (bản vẽ vẫn tạo).");
+                    }
+                    else
+                    {
+                        var handles = new List<(ObjectId Id, ScenarioView View, long Sheet)>();
+                        foreach (var item in created)
+                        {
+                            long sheet = placer.CreateSheet(ScenarioRules.SheetName(item.Template, item.LevelName), item.Template.Group,
+                                fit.Paper, fit.Landscape, scale, item.FrameOrigin.X, item.FrameOrigin.Y);
+                            if (sheet != 0)
+                            {
+                                handles.Add((item.Id, item.View, sheet));
+                                sheets++;
+                            }
+                        }
+
+                        db.Run(tr =>
+                        {
+                            foreach ((ObjectId id, ScenarioView view, long sheet) in handles)
+                            {
+                                view.SheetHandle = sheet;
+                                EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), ScenarioStorage.Views.Wrap(view));
+                            }
+                        });
+                    }
+                }
+
+                ed.WriteMessage($"\nTP-Arch: đã tạo {created.Count} bản vẽ theo kịch bản"
+                    + (sheets > 0 ? $", đặt vào {sheets} khung {fit!.Paper} 1:{scale:0} (xem tab Xuất bản)." : ".")
+                    + " Sửa mô hình trên mặt bằng tầng rồi bấm ⟳ là các bản vẽ chép lại.");
+                PrintWarnings(ed, warnings);
+            });
+        }
+
+        /// <summary>Bảng kịch bản giữa màn hình → lưu vào bản vẽ + vẽ lại mọi bản vẽ theo kịch bản.</summary>
+        [CommandMethod(ProjectCommandNames.ViewTemplates)]
+        public void ViewTemplatesCommand()
+        {
+            Run("sửa kịch bản bản vẽ", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                List<ViewTemplate> templates = db.Run(tr => ViewTemplateStore.Read(tr, db, out _));
+                Dictionary<string, int> usage = db.Run(tr => ViewReader.All(tr, db).Scenarios
+                    .GroupBy(s => s.View.TemplateId).ToDictionary(g => g.Key, g => g.Count()));
+                string select = service.PendingTemplate;
+                service.PendingTemplate = string.Empty;
+
+                var dialog = new ViewTemplatesDialog(new ViewTemplatesDialogViewModel(templates, usage, select));
+                if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
+                {
+                    return;
+                }
+
+                List<ViewTemplate> result = dialog.Result;
+                ProjectModel project = service.GetCurrent();
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var warnings = new List<string>();
+                ViewUpdater.Prepare(db, project, warnings);
+                int views = db.Run(tr =>
+                {
+                    ViewTemplateStore.Write(tr, db, result);
+                    return ViewUpdater.UpdateAll(tr, db, project, settings, warnings).Plans;
+                });
+
+                ed.WriteMessage($"\nTP-Arch: đã lưu {result.Count} kịch bản, vẽ lại {views} khung nhìn.");
+                PrintWarnings(ed, warnings);
+                service.RaiseChanged();
+            });
+        }
+
+        /// <summary>Liệt kê kịch bản, hỏi số (vd. "1,3" hoặc "*"). Hủy → null.</summary>
+        private static List<ViewTemplate>? AskTemplates(Editor ed, IReadOnlyList<ViewTemplate> templates)
+        {
+            for (int i = 0; i < templates.Count; i++)
+            {
+                ed.WriteMessage($"\n  {i + 1}. {templates[i].Name}");
+            }
+
+            while (true)
+            {
+                PromptResult answer = ed.GetString(new PromptStringOptions("\nKịch bản (số, cách nhau dấu phẩy; * = tất cả)")
+                {
+                    AllowSpaces = true,
+                    DefaultValue = "1",
+                    UseDefaultValue = true,
+                });
+                if (answer.Status != PromptStatus.OK)
+                {
+                    return null;
+                }
+
+                string text = (answer.StringResult ?? string.Empty).Trim();
+                if (text == "*")
+                {
+                    return templates.ToList();
+                }
+
+                var result = new List<ViewTemplate>();
+                bool ok = true;
+                foreach (string part in text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n >= 1 && n <= templates.Count)
+                    {
+                        if (!result.Contains(templates[n - 1]))
+                        {
+                            result.Add(templates[n - 1]);
+                        }
+                    }
+                    else
+                    {
+                        ok = false;
+                    }
+                }
+
+                if (ok && result.Count > 0)
+                {
+                    return result;
+                }
+
+                ed.WriteMessage($"\nGõ số từ 1 đến {templates.Count}, vd. 1,3 — hoặc * cho tất cả.");
+            }
+        }
+
+        private static bool? AskYesNo(Editor ed, string message)
+        {
+            var options = new PromptKeywordOptions(message) { AllowNone = true, AppendKeywordsToMessage = true };
+            options.Keywords.Add("Yes", "Co", "Có");
+            options.Keywords.Add("No", "Khong", "Không");
+            options.Keywords.Default = "Yes";
+            PromptResult result = ed.GetKeywords(options);
+            if (result.Status == PromptStatus.None)
+            {
+                return true;
+            }
+
+            return result.Status == PromptStatus.OK ? result.StringResult == "Yes" : (bool?)null;
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "drawingScale": 50,
+  "paperTextHeightMm": 2.5,
+  "levels": {
+    "wallBaseElevation": 0,
+    "upperSlabElevation": 3600,
+    "beamDepth": 400
+  },
+  "wallHeight": {
+    "manual": false,
+    "manualValue": 3200
+  },
+  "rules": {
+    "textHeight": "paperTextHeightMm × drawingScale (1:50 → 125)",
+    "wallHeight": "upperSlabElevation − wallBaseElevation − beamDepth (3600 − 0 − 400 = 3200), trừ khi manual = true",
+    "beamBottom": "upperSlabElevation − beamDepth"
+  }
+}

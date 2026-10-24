@@ -1,0 +1,17 @@
+<UserControl x:Class="TPArch.Module.Sample.Views.SamplePaletteView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource Tpa.Background}">
+  <UserControl.Resources>
+    <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="10">
+      <TextBlock Text="TPA_DISPLAY_NAME" Style="{StaticResource Tpa.Text.Title}" Margin="0,0,0,6" />
+      <Border Style="{StaticResource Tpa.Card}">
+        <TextBlock Text="Module mới — thêm chức năng bằng skill new-command, theo spec trong docs/specs." Style="{StaticResource Tpa.Text.Muted}" />
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

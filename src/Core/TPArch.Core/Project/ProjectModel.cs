@@ -1,0 +1,375 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// Khung công trình (ADR-0006, spec docs/specs/project/README.md): thông tin chung, tầng / cao độ, lưới trục chung.
+    /// Xương sống cho mặt bằng các tầng, mặt cắt, trích đoạn. Lưu trong bản vẽ (NOD <see cref="ProjectStorage.Key"/>).
+    /// </summary>
+    [DataContract]
+    public sealed class ProjectModel
+    {
+        public ProjectModel()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "info", Order = 1)]
+        public ProjectInfo Info { get; set; } = null!;
+
+        [DataMember(Name = "levels", Order = 2)]
+        public List<BuildingLevel> Levels { get; set; } = null!;
+
+        /// <summary>Cao dầm mặc định (mm) cho tầng không đặt riêng.</summary>
+        [DataMember(Name = "defaultBeamDepth", Order = 3)]
+        public double DefaultBeamDepth { get; set; }
+
+        /// <summary>Tầng đang vẽ: tường mới lấy chân / cao theo tầng này.</summary>
+        [DataMember(Name = "currentLevelId", Order = 4)]
+        public string CurrentLevelId { get; set; } = null!;
+
+        /// <summary>Lưới trục chung (điểm gốc / góc của từng block lưới nằm trên block).</summary>
+        [DataMember(Name = "grid", Order = 5)]
+        public AxisGrid Grid { get; set; } = null!;
+
+        /// <summary>Block ký hiệu cos trong thư viện cá nhân; rỗng = mẫu của tool.</summary>
+        [DataMember(Name = "levelMarkerBlock", Order = 6)]
+        public string LevelMarkerBlock { get; set; } = null!;
+
+        /// <summary>Tỷ lệ bản vẽ lúc người dùng vẽ block ký hiệu (để chèn đúng cỡ ở tỷ lệ khác); 0 = coi như tỷ lệ hiện tại.</summary>
+        [DataMember(Name = "levelMarkerScale", Order = 7)]
+        public double LevelMarkerScale { get; set; }
+
+        /// <summary>Tầng đang vẽ (hoặc tầng thấp nhất có cos ≥ 0, hoặc tầng đầu tiên).</summary>
+        public BuildingLevel? CurrentLevel =>
+            Levels.FirstOrDefault(l => l.Id == CurrentLevelId)
+            ?? ProjectRules.Sorted(Levels).FirstOrDefault(l => l.Elevation >= -Tolerance.Length)
+            ?? ProjectRules.Sorted(Levels).FirstOrDefault();
+
+        public ProjectModel Clone() => JsonCodec.Deserialize<ProjectModel>(JsonCodec.Serialize(this));
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Info ??= new ProjectInfo();
+            Levels = (Levels ?? new List<BuildingLevel>()).Where(l => l != null).ToList();
+            CurrentLevelId ??= string.Empty;
+            Grid ??= AxisGrid.Default();
+            LevelMarkerBlock ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Info = new ProjectInfo();
+            Levels = new List<BuildingLevel>();
+            DefaultBeamDepth = 400;
+            CurrentLevelId = string.Empty;
+            Grid = AxisGrid.Default();
+            LevelMarkerBlock = string.Empty;
+        }
+    }
+
+    [DataContract]
+    public sealed class ProjectInfo
+    {
+        public ProjectInfo()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "name", Order = 1)]
+        public string Name { get; set; } = null!;
+
+        [DataMember(Name = "address", Order = 2)]
+        public string Address { get; set; } = null!;
+
+        /// <summary>Cao độ tuyệt đối (m) ứng với cos ±0.000 — chỉ để ghi chú trên bản vẽ.</summary>
+        [DataMember(Name = "zeroElevation", Order = 3)]
+        public string ZeroElevation { get; set; } = null!;
+
+        /// <summary>Chủ đầu tư (khung tên).</summary>
+        [DataMember(Name = "owner", Order = 4)]
+        public string Owner { get; set; } = null!;
+
+        /// <summary>Đơn vị thiết kế (khung tên).</summary>
+        [DataMember(Name = "company", Order = 5)]
+        public string Company { get; set; } = null!;
+
+        /// <summary>Người vẽ / chủ trì (khung tên).</summary>
+        [DataMember(Name = "author", Order = 6)]
+        public string Author { get; set; } = null!;
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Name ??= string.Empty;
+            Address ??= string.Empty;
+            ZeroElevation ??= string.Empty;
+            Owner ??= string.Empty;
+            Company ??= string.Empty;
+            Author ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Name = string.Empty;
+            Address = string.Empty;
+            ZeroElevation = string.Empty;
+            Owner = string.Empty;
+            Company = string.Empty;
+            Author = string.Empty;
+        }
+    }
+
+    /// <summary>Một tầng / mốc cao độ.</summary>
+    [DataContract]
+    public sealed class BuildingLevel
+    {
+        public BuildingLevel()
+        {
+            Id = string.Empty;
+            Name = string.Empty;
+            BeamDepth = -1;
+        }
+
+        public BuildingLevel(string name, double elevation, double beamDepth = -1)
+        {
+            Id = Guid.NewGuid().ToString("D");
+            Name = name ?? string.Empty;
+            Elevation = elevation;
+            BeamDepth = beamDepth;
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; }
+
+        [DataMember(Name = "name", Order = 2)]
+        public string Name { get; set; }
+
+        /// <summary>Cos sàn (mm) so với ±0.000.</summary>
+        [DataMember(Name = "elevation", Order = 3)]
+        public double Elevation { get; set; }
+
+        /// <summary>Cao dầm riêng của tầng (mm); &lt; 0 = theo cao dầm mặc định của công trình.</summary>
+        [DataMember(Name = "beamDepth", Order = 4)]
+        public double BeamDepth { get; set; }
+
+        public BuildingLevel Clone() => (BuildingLevel)MemberwiseClone();
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context)
+        {
+            Id = string.Empty;
+            Name = string.Empty;
+            BeamDepth = -1;
+        }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Name ??= string.Empty;
+            if (string.IsNullOrEmpty(Id))
+            {
+                Id = Guid.NewGuid().ToString("D");
+            }
+        }
+    }
+
+    /// <summary>Quy tắc tính của khung công trình (spec project/README.md mục "Quy tắc"). Thuần, có test.</summary>
+    public static class ProjectRules
+    {
+        public const string RoofName = "Mái";
+
+        public const string BaseName = "Nền";
+
+        /// <summary>Tiền tố Id tầng của khung tạm tạo từ cao độ ở Cài đặt.</summary>
+        public const string LegacyLevelId = "legacy-level-";
+
+        public static List<BuildingLevel> Sorted(IEnumerable<BuildingLevel> levels) =>
+            (levels ?? Enumerable.Empty<BuildingLevel>()).OrderBy(l => l.Elevation).ToList();
+
+        /// <summary>Tầng ngay trên (null nếu là tầng trên cùng).</summary>
+        public static BuildingLevel? Above(ProjectModel project, BuildingLevel level) =>
+            Sorted(project.Levels).FirstOrDefault(l => l.Elevation > level.Elevation + Tolerance.Length);
+
+        /// <summary>Cao tầng = cos tầng trên − cos tầng; null nếu là tầng trên cùng.</summary>
+        public static double? StoreyHeight(ProjectModel project, BuildingLevel level)
+        {
+            BuildingLevel? above = Above(project, level);
+            return above is null ? (double?)null : above.Elevation - level.Elevation;
+        }
+
+        public static double BeamDepth(ProjectModel project, BuildingLevel level) =>
+            level.BeamDepth >= 0 ? level.BeamDepth : project.DefaultBeamDepth;
+
+        /// <summary>Cao tường mặc định của tầng = cao tầng − cao dầm; tầng trên cùng → null.</summary>
+        public static double? WallHeight(ProjectModel project, BuildingLevel level)
+        {
+            double? storey = StoreyHeight(project, level);
+            return storey.HasValue ? storey.Value - BeamDepth(project, level) : (double?)null;
+        }
+
+        /// <summary>
+        /// Cao độ cho công thức tường cũ (SettingsRules): chân = cos tầng đang vẽ, sàn trên = cos tầng trên, dầm = cao dầm tầng.
+        /// Tầng trên cùng: giữ sàn trên = chân + cao tầng dưới nó (hoặc 3600) để không ra chiều cao âm.
+        /// </summary>
+        public static LevelSettings ToLevelSettings(ProjectModel project, BuildingLevel level)
+        {
+            BuildingLevel? above = Above(project, level);
+            double fallback = Sorted(project.Levels)
+                .Where(l => l.Elevation < level.Elevation - Tolerance.Length)
+                .Select(l => level.Elevation - l.Elevation)
+                .DefaultIfEmpty(3600)
+                .Min();
+            return new LevelSettings
+            {
+                WallBaseElevation = level.Elevation,
+                UpperSlabElevation = above?.Elevation ?? level.Elevation + fallback,
+                BeamDepth = BeamDepth(project, level),
+                LevelId = level.Id,
+            };
+        }
+
+        /// <summary>Chữ cos (m, 3 số lẻ): ±0.000, +3.600, -0.450.</summary>
+        public static string FormatCos(double elevationMm)
+        {
+            double m = Math.Round(elevationMm / 1000.0, 3);
+            if (Math.Abs(m) < 0.0005)
+            {
+                return "±0.000";
+            }
+
+            return (m > 0 ? "+" : "-") + Math.Abs(m).ToString("0.000", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Gõ nhanh: cos tầng 1 + chiều cao các tầng (+ cos nền tùy chọn) → Nền, Tầng 1…n, Mái (tầng trên cùng).
+        /// <paramref name="keepNames"/>: tên đã sửa của các tầng cũ (theo thứ tự từ dưới lên, không kể Nền) được giữ.
+        /// </summary>
+        public static List<BuildingLevel> Generate(double firstElevation, IReadOnlyList<double> storeyHeights, double? baseElevation,
+            IReadOnlyList<string>? keepNames = null)
+        {
+            var levels = new List<BuildingLevel>();
+            if (baseElevation.HasValue && baseElevation.Value < firstElevation - Tolerance.Length)
+            {
+                levels.Add(new BuildingLevel(BaseName, baseElevation.Value));
+            }
+
+            double elevation = firstElevation;
+            int count = storeyHeights.Count + 1;
+            for (int i = 0; i < count; i++)
+            {
+                string suggested = i == count - 1 && count > 1 ? RoofName : $"Tầng {i + 1}";
+                string name = keepNames != null && i < keepNames.Count && !string.IsNullOrWhiteSpace(keepNames[i]) ? keepNames[i] : suggested;
+                levels.Add(new BuildingLevel(name, elevation));
+                if (i < storeyHeights.Count)
+                {
+                    elevation += storeyHeights[i];
+                }
+            }
+
+            return levels;
+        }
+
+        /// <summary>Bản vẽ chưa có khung công trình → tạo từ cao độ cũ ở tab Cài đặt.</summary>
+        public static ProjectModel FromLegacy(LevelSettings legacy)
+        {
+            if (legacy is null)
+            {
+                throw new ArgumentNullException(nameof(legacy));
+            }
+
+            var project = new ProjectModel { DefaultBeamDepth = legacy.BeamDepth };
+            // Id cố định: khung tạm tạo lại mỗi lần đọc vẫn nhận ra "tầng đang vẽ" đã chọn.
+            project.Levels.Add(new BuildingLevel("Tầng 1", legacy.WallBaseElevation) { Id = LegacyLevelId + "1" });
+            if (legacy.UpperSlabElevation > legacy.WallBaseElevation + Tolerance.Length)
+            {
+                project.Levels.Add(new BuildingLevel("Tầng 2", legacy.UpperSlabElevation) { Id = LegacyLevelId + "2" });
+            }
+
+            project.CurrentLevelId = project.Levels[0].Id;
+            return project;
+        }
+
+        public static IReadOnlyList<string> Validate(ProjectModel project)
+        {
+            if (project is null)
+            {
+                throw new ArgumentNullException(nameof(project));
+            }
+
+            var errors = new List<string>();
+            if (project.Levels.Count == 0)
+            {
+                errors.Add("Công trình cần ít nhất một tầng.");
+            }
+
+            if (project.Levels.Any(l => string.IsNullOrWhiteSpace(l.Name)))
+            {
+                errors.Add("Tên tầng không được để trống.");
+            }
+
+            foreach (string name in project.Levels.GroupBy(l => l.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Key.Length > 0 && g.Count() > 1).Select(g => g.Key))
+            {
+                errors.Add($"Trùng tên tầng \"{name}\".");
+            }
+
+            List<BuildingLevel> sorted = Sorted(project.Levels);
+            for (int i = 1; i < sorted.Count; i++)
+            {
+                if (sorted[i].Elevation - sorted[i - 1].Elevation < Tolerance.Length)
+                {
+                    errors.Add($"Tầng \"{sorted[i - 1].Name}\" và \"{sorted[i].Name}\" trùng cos {FormatCos(sorted[i].Elevation)}.");
+                }
+            }
+
+            if (project.DefaultBeamDepth < 0)
+            {
+                errors.Add("Cao dầm mặc định không được âm.");
+            }
+
+            foreach (BuildingLevel level in sorted)
+            {
+                double? storey = StoreyHeight(project, level);
+                if (storey.HasValue && BeamDepth(project, level) >= storey.Value)
+                {
+                    errors.Add($"Tầng \"{level.Name}\": cao dầm {BeamDepth(project, level):0} ≥ cao tầng {storey.Value:0}.");
+                }
+            }
+
+            errors.AddRange(project.Grid.Validate());
+            return errors;
+        }
+    }
+
+    /// <summary>Serializer + khóa lưu khung công trình — khai báo ở MỘT chỗ (rule data-schema).</summary>
+    public static class ProjectStorage
+    {
+        public const string DataType = "tpa.project";
+
+        public const int CurrentVersion = 1;
+
+        /// <summary>Khóa trong Named Objects Dictionary của bản vẽ.</summary>
+        public const string Key = "TPA_PROJECT";
+
+        public static readonly EnvelopeSerializer<ProjectModel> Serializer = new EnvelopeSerializer<ProjectModel>(DataType, CurrentVersion);
+
+        public static bool IsProject(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+}

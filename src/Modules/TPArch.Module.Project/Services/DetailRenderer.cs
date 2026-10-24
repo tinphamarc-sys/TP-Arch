@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.DatabaseServices.Filters;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+
+namespace TPArch.Module.Project.Services
+{
+    /// <summary>
+    /// Trích đoạn (P2c-4): khung vùng trích trên mặt bằng + khung trích đoạn phóng to. Nội dung trích = bản chép (DeepClone) mọi
+    /// nét giao vùng, gói trong block ẩn danh lồng bên trong khung, phóng k lần và cắt (XCLIP) theo vùng; lưới trục cắt theo vùng,
+    /// dim trục số thật, tên + tỷ lệ vẽ riêng. Cập nhật = chép lại từ mặt bằng (bám khung vùng nếu người dùng dời).
+    /// </summary>
+    internal sealed partial class ViewRenderer
+    {
+        // ---------- Khung vùng trích trên mặt bằng ----------
+
+        public ObjectId CreateCallout(CalloutBoundary callout, Vector2 center, double angle)
+        {
+            BlockTableRecord block = NewBlock();
+            FillCallout(block, callout);
+            var reference = new BlockReference(center.ToPoint3d(), block.ObjectId) { Rotation = angle };
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = Layer(LayerIds.Text);
+            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            reference.SetByLayer();
+            EnvelopeStore.Write(_tr, reference, DetailStorage.Callouts.Wrap(callout));
+            return id;
+        }
+
+        public void UpdateCallout(BlockReference reference, CalloutBoundary callout)
+        {
+            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
+            Clear(block);
+            FillCallout(block, callout);
+            reference.RecordGraphicsModified(true);
+        }
+
+        private void FillCallout(BlockTableRecord block, CalloutBoundary callout)
+        {
+            ObjectId layer = Layer(LayerIds.Text);
+            double w = callout.Width / 2;
+            double h = callout.Height / 2;
+            var rect = EntityFactory.CreatePolyline(
+                new[] { new Vector2(-w, -h), new Vector2(w, -h), new Vector2(w, h), new Vector2(-w, h) }, true);
+            Add(block, rect, layer);
+            double r = GridRenderer.BubbleRadius(_settings);
+            Vector2 label = DetailRules.LabelCenter(callout.Width, callout.Height, r);
+            Add(block, new Circle(label.ToPoint3d(), Vector3d.ZAxis, r), layer);
+            AddText(block, callout.Name, label, TextHeight, layer, centered: true);
+        }
+
+        // ---------- Khung trích đoạn ----------
+
+        public ObjectId CreateDetail(DetailView view, Point3d position)
+        {
+            BlockTableRecord block = NewBlock();
+            var reference = new BlockReference(position, block.ObjectId);
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = Layer(LayerIds.Text);
+            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            reference.SetByLayer();
+            FillDetail(block, view, id);
+            EnvelopeStore.Write(_tr, reference, DetailStorage.Details.Wrap(view));
+            return id;
+        }
+
+        /// <summary>Bám khung vùng trích (nếu còn) rồi vẽ lại toàn bộ: nét chép, lưới, dim, tên.</summary>
+        public void UpdateDetail(BlockReference reference, DetailView view)
+        {
+            if (view.BoundaryHandle != 0 && _db.TryGetObjectId(new Handle(view.BoundaryHandle), out ObjectId boundaryId) && !boundaryId.IsErased
+                && _tr.GetObject(boundaryId, OpenMode.ForRead) is BlockReference boundary
+                && EnvelopeStore.Read(_tr, boundary) is DataEnvelope envelope && DetailStorage.IsCallout(envelope))
+            {
+                CalloutBoundary callout = DetailStorage.Callouts.Unwrap(envelope);
+                view.CenterX = boundary.Position.X;
+                view.CenterY = boundary.Position.Y;
+                view.Angle = boundary.Rotation;
+                view.Width = callout.Width * Math.Abs(boundary.ScaleFactors.X);
+                view.Height = callout.Height * Math.Abs(boundary.ScaleFactors.Y);
+                view.Name = callout.Name.Length > 0 ? callout.Name : view.Name;
+            }
+
+            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
+            ClearDetail(block);
+            FillDetail(block, view, reference.ObjectId);
+            reference.Rotation = 0;
+            reference.ScaleFactors = new Scale3d(1);
+            EnvelopeStore.Write(_tr, reference, DetailStorage.Details.Wrap(view));
+            reference.RecordGraphicsModified(true);
+        }
+
+        private void FillDetail(BlockTableRecord block, DetailView view, ObjectId self)
+        {
+            double k = view.Magnification;
+            Vector2 center = view.Center;
+
+            // 1. Nét chép từ mặt bằng: block ẩn danh chứa bản chép (toạ độ thật) → lồng vào khung, phóng k, cắt theo vùng.
+            ObjectIdCollection sources = CollectSources(view, self);
+            if (sources.Count > 0)
+            {
+                BlockTableRecord content = NewBlock();
+                using (var mapping = new IdMapping())
+                {
+                    _db.DeepCloneObjects(sources, content.ObjectId, mapping, false);
+                }
+
+                var nested = new BlockReference(Point3d.Origin, content.ObjectId);
+                nested.SetDatabaseDefaults(_db);
+                Matrix3d toFrame = Matrix3d.Scaling(k, Point3d.Origin)
+                    * Matrix3d.Rotation(-view.Angle, Vector3d.ZAxis, Point3d.Origin)
+                    * Matrix3d.Displacement(Point3d.Origin - center.ToPoint3d());
+                nested.TransformBy(toFrame);
+                _tr.AppendTo(block, nested);
+                Clip(nested, DetailRules.Corners(center, view.Angle, view.Width, view.Height));
+            }
+
+            // 2. Lưới cắt theo vùng, dim trục, viền, tên.
+            AxisGrid? placed = PlacedGridAt(center);
+            IReadOnlyList<ClippedAxis> axes = placed is null
+                ? new List<ClippedAxis>()
+                : DetailRules.ClipAxes(placed, center, view.Angle, view.Width, view.Height);
+            if (placed is null)
+            {
+                Warnings.Add($"Trích đoạn {view.Name}: vùng trích không nằm trên lưới trục nào — không vẽ trục / dim.");
+            }
+
+            double radius = GridRenderer.BubbleRadius(_settings);
+            DetailLayout layout = DetailRules.Layout(view, axes, TextHeight, radius, ViewRules.ScaleText(view.DetailScale));
+            ObjectId text = Layer(LayerIds.Text);
+            ObjectId axisLayer = Layer(LayerIds.WallAxis);
+            ObjectId dimLayer = Layer(LayerIds.Dim);
+
+            foreach (Segment2 edge in layout.Border)
+            {
+                Add(block, EntityFactory.CreateLine(edge), text);
+            }
+
+            foreach (Segment2 axis in layout.Axes)
+            {
+                Add(block, EntityFactory.CreateLine(axis), axisLayer);
+            }
+
+            foreach ((Vector2 bubble, string name) in layout.Bubbles)
+            {
+                Add(block, new Circle(bubble.ToPoint3d(), Vector3d.ZAxis, layout.BubbleRadius), text);
+                AddText(block, name, bubble, TextHeight, text, centered: true);
+            }
+
+            foreach (DimLine dim in layout.Dims)
+            {
+                AddDim(block, dim, dimLayer);
+            }
+
+            PlanTitleLayout title = layout.Title;
+            AddText(block, title.Title, title.TitleCenter, title.TitleHeight, text, centered: true);
+            Add(block, EntityFactory.CreateLine(title.Underline), text);
+            Add(block, EntityFactory.CreateLine(new Segment2(
+                title.Underline.Start - new Vector2(0, title.TitleHeight * 0.12), title.Underline.End - new Vector2(0, title.TitleHeight * 0.12))), text);
+            if (title.ScaleText.Length > 0)
+            {
+                AddText(block, title.ScaleText, title.ScaleCenter, title.ScaleHeight, text, centered: true);
+            }
+        }
+
+        /// <summary>Mọi đối tượng Model giao vùng trích (theo khung bao), trừ lưới / khung tên / trích đoạn / khung vùng trích.</summary>
+        private ObjectIdCollection CollectSources(DetailView view, ObjectId self)
+        {
+            List<Vector2> corners = DetailRules.Corners(view.Center, view.Angle, view.Width, view.Height);
+            double minX = corners.Min(p => p.X);
+            double minY = corners.Min(p => p.Y);
+            double maxX = corners.Max(p => p.X);
+            double maxY = corners.Max(p => p.Y);
+            var ids = new ObjectIdCollection();
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            foreach (ObjectId id in model)
+            {
+                if (id == self || !(_tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !entity.Visible)
+                {
+                    continue;
+                }
+
+                if (entity is BlockReference reference && ViewReader.IsFrameObject(EnvelopeStore.Read(_tr, reference)))
+                {
+                    continue;
+                }
+
+                Extents3d? bounds = entity.Bounds;
+                if (!bounds.HasValue)
+                {
+                    continue;
+                }
+
+                Extents3d e = bounds.Value;
+                if (e.MaxPoint.X < minX || e.MinPoint.X > maxX || e.MaxPoint.Y < minY || e.MinPoint.Y > maxY)
+                {
+                    continue;
+                }
+
+                ids.Add(id);
+            }
+
+            return ids;
+        }
+
+        /// <summary>Lưới trục (block lưới trong Model) có khung bao chứa tâm vùng trích.</summary>
+        private AxisGrid? PlacedGridAt(Vector2 point)
+        {
+            double radius = GridRenderer.BubbleRadius(_settings);
+            foreach (var entry in AllGrids())
+            {
+                AxisGrid grid = entry.Grid;
+                if (ViewRules.Contains(grid, radius, grid.Origin, grid.Angle, point))
+                {
+                    return grid;
+                }
+            }
+
+            return null;
+        }
+
+        private IEnumerable<(ObjectId Id, AxisGrid Grid)> AllGrids()
+        {
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in model)
+            {
+                if (id.ObjectClass.IsDerivedFrom(referenceClass) && GridReader.TryRead(_tr, _tr.GetObject(id, OpenMode.ForRead)) is AxisGrid grid)
+                {
+                    yield return (id, grid);
+                }
+            }
+        }
+
+        /// <summary>XCLIP block lồng theo đa giác (toạ độ định nghĩa block = toạ độ thật của mặt bằng).</summary>
+        private void Clip(BlockReference nested, IReadOnlyList<Vector2> polygon)
+        {
+            var points = new Point2dCollection();
+            foreach (Vector2 p in polygon)
+            {
+                points.Add(new Point2d(p.X, p.Y));
+            }
+
+            var definition = new SpatialFilterDefinition(points, Vector3d.ZAxis, 0.0, 0.0, 0.0, true);
+            var filter = new SpatialFilter { Definition = definition };
+            if (nested.ExtensionDictionary.IsNull)
+            {
+                nested.CreateExtensionDictionary();
+            }
+
+            var extension = (DBDictionary)_tr.GetObject(nested.ExtensionDictionary, OpenMode.ForWrite);
+            DBDictionary filters;
+            if (extension.Contains("ACAD_FILTER"))
+            {
+                filters = (DBDictionary)_tr.GetObject(extension.GetAt("ACAD_FILTER"), OpenMode.ForWrite);
+            }
+            else
+            {
+                filters = new DBDictionary();
+                extension.SetAt("ACAD_FILTER", filters);
+                _tr.AddNewlyCreatedDBObject(filters, true);
+            }
+
+            filters.SetAt("SPATIAL", filter);
+            _tr.AddNewlyCreatedDBObject(filter, true);
+        }
+
+        /// <summary>Xóa nội dung khung trích đoạn, kể cả block ẩn danh chứa nét chép cũ.</summary>
+        private void ClearDetail(BlockTableRecord block)
+        {
+            var contents = new List<ObjectId>();
+            foreach (ObjectId id in block)
+            {
+                DBObject obj = _tr.GetObject(id, OpenMode.ForWrite);
+                if (obj is BlockReference nested)
+                {
+                    contents.Add(nested.BlockTableRecord);
+                }
+
+                obj.Erase();
+            }
+
+            foreach (ObjectId content in contents.Distinct())
+            {
+                var record = (BlockTableRecord)_tr.GetObject(content, OpenMode.ForWrite);
+                if (record.IsAnonymous && !record.IsErased)
+                {
+                    foreach (ObjectId inner in record)
+                    {
+                        _tr.GetObject(inner, OpenMode.ForWrite).Erase();
+                    }
+
+                    record.Erase();
+                }
+            }
+        }
+
+        private void AddDim(BlockTableRecord block, DimLine dim, ObjectId layer)
+        {
+            Vector2 u = (dim.B - dim.A).Normalized();
+            Vector2 n = u.PerpendicularLeft();
+            double tick = TextHeight * 0.35;
+            Add(block, EntityFactory.CreateLine(new Segment2(dim.A - (u * tick), dim.B + (u * tick))), layer);
+            foreach (Vector2 p in new[] { dim.A, dim.B })
+            {
+                Add(block, EntityFactory.CreateLine(new Segment2(p - ((u + n) * tick), p + ((u + n) * tick))), layer);
+                Add(block, EntityFactory.CreateLine(new Segment2(p - (n * tick * 1.6), p + (n * tick * 1.6))), layer);
+            }
+
+            var text = new DBText
+            {
+                TextString = dim.Text,
+                Height = TextHeight,
+                HorizontalMode = TextHorizontalMode.TextCenter,
+                VerticalMode = TextVerticalMode.TextVerticalMid,
+                Rotation = dim.Vertical ? Math.PI / 2 : 0,
+            };
+            Add(block, text, layer);
+            text.AlignmentPoint = dim.TextAt.ToPoint3d();
+            text.AdjustAlignment(_db);
+        }
+    }
+}

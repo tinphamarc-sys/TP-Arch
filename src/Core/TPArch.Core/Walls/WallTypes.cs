@@ -1,0 +1,282 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
+
+namespace TPArch.Core.Walls
+{
+    /// <summary>
+    /// Kiểu tường có tên (R2a, ADR-0007 — kiểu Revit): mã (T110), mô tả, vật liệu, bề dày, hatch, trát 4 mặt.
+    /// Tường mang <see cref="Wall.TypeId"/>; sửa kiểu → mọi tường cùng kiểu đổi theo. Vị trí (Vẽ từ, lệch tim), cao, tầng
+    /// là của TỪNG tường, không thuộc kiểu. Spec docs/specs/walls/wall-types.md.
+    /// </summary>
+    [DataContract]
+    public sealed class WallType
+    {
+        public WallType()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary>Mã ngắn hiện trên tag / thống kê, vd. "T110".</summary>
+        [DataMember(Name = "code", Order = 2)]
+        public string Code { get; set; } = null!;
+
+        /// <summary>Mô tả, vd. "Tường gạch 110 trát 2 mặt".</summary>
+        [DataMember(Name = "description", Order = 3)]
+        public string Description { get; set; } = null!;
+
+        [DataMember(Name = "materialId", Order = 4)]
+        public string MaterialId { get; set; } = null!;
+
+        [DataMember(Name = "thickness", Order = 5)]
+        public double Thickness { get; set; }
+
+        [DataMember(Name = "hatch", Order = 6)]
+        public bool Hatch { get; set; }
+
+        [DataMember(Name = "finishes", Order = 7)]
+        public WallFinishes Finishes { get; set; } = null!;
+
+        /// <summary>"T110 · Tường gạch 110".</summary>
+        public string Label => Description.Length == 0 ? Code : Code + " · " + Description;
+
+        public WallType Clone() => JsonCodec.Deserialize<WallType>(JsonCodec.Serialize(this));
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Id ??= string.Empty;
+            Code ??= string.Empty;
+            Description ??= string.Empty;
+            MaterialId ??= string.Empty;
+            Finishes ??= new WallFinishes();
+        }
+
+        private void SetDefaults()
+        {
+            Id = string.Empty;
+            Code = "T110";
+            Description = string.Empty;
+            MaterialId = string.Empty;
+            Thickness = 110;
+            Hatch = true;
+            Finishes = new WallFinishes();
+        }
+    }
+
+    /// <summary>Bộ kiểu tường của một bản vẽ (NOD <see cref="WallTypeStorage.Key"/>).</summary>
+    [DataContract]
+    public sealed class WallTypeSet
+    {
+        public WallTypeSet()
+        {
+            Types = new List<WallType>();
+        }
+
+        [DataMember(Name = "types", Order = 1)]
+        public List<WallType> Types { get; set; }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => Types = new List<WallType>();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Types ??= new List<WallType>();
+            Types.RemoveAll(t => t is null);
+        }
+    }
+
+    public static class WallTypeRules
+    {
+        /// <summary>Id cố định của bộ kiểu mặc định — bản vẽ chưa lưu kiểu vẫn gắn tường vào đúng kiểu sau khi lưu.</summary>
+        public const string DefaultIdPrefix = "wt-default-";
+
+        /// <summary>
+        /// Bộ kiểu mặc định khi bản vẽ chưa có: T100, T110 (tường ngăn, trát trong 2 mặt), T200, T220 (tường bao: trong trái, ngoài phải).
+        /// Vật liệu = vật liệu đầu tiên trong Cài đặt.
+        /// </summary>
+        public static List<WallType> Defaults(ProjectSettings? settings)
+        {
+            string material = settings?.Materials.FirstOrDefault()?.Id ?? string.Empty;
+            return new List<WallType>
+            {
+                Make(100, "Tường 100 trát 2 mặt", material, false),
+                Make(110, "Tường gạch 110 trát 2 mặt", material, false),
+                Make(200, "Tường 200 trong / ngoài", material, true),
+                Make(220, "Tường gạch 220 trong / ngoài", material, true),
+            };
+        }
+
+        public static WallType? Find(IEnumerable<WallType>? types, string? id) =>
+            string.IsNullOrEmpty(id) ? null : types?.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
+
+        /// <summary>Mã mới chưa trùng: "T{dày}", rồi "T{dày}-2", "-3"…</summary>
+        public static string NextCode(IEnumerable<WallType> types, double thickness)
+        {
+            var used = new HashSet<string>((types ?? Enumerable.Empty<WallType>()).Select(t => t.Code), StringComparer.OrdinalIgnoreCase);
+            string baseCode = "T" + thickness.ToString("0.#", CultureInfo.InvariantCulture);
+            if (!used.Contains(baseCode))
+            {
+                return baseCode;
+            }
+
+            for (int i = 2; ; i++)
+            {
+                string code = baseCode + "-" + i.ToString(CultureInfo.InvariantCulture);
+                if (!used.Contains(code))
+                {
+                    return code;
+                }
+            }
+        }
+
+        /// <summary>Kiểu mới (Id mới) chép từ <paramref name="source"/> với mã chưa trùng.</summary>
+        public static WallType Duplicate(IEnumerable<WallType> types, WallType source)
+        {
+            WallType copy = (source ?? throw new ArgumentNullException(nameof(source))).Clone();
+            copy.Id = Guid.NewGuid().ToString("D");
+            copy.Code = NextCode(types, copy.Thickness);
+            return copy;
+        }
+
+        /// <summary>Lỗi của bộ kiểu (rỗng = hợp lệ): mã trống / trùng, bề dày ≤ 0, trát âm.</summary>
+        public static IReadOnlyList<string> Validate(IEnumerable<WallType> types)
+        {
+            var errors = new List<string>();
+            List<WallType> list = (types ?? Enumerable.Empty<WallType>()).ToList();
+            if (list.Count == 0)
+            {
+                errors.Add("Cần ít nhất một kiểu tường.");
+            }
+
+            foreach (WallType type in list)
+            {
+                string name = type.Code.Length == 0 ? "(chưa có mã)" : type.Code;
+                if (type.Code.Trim().Length == 0)
+                {
+                    errors.Add("Có kiểu tường chưa có mã (vd. T110).");
+                }
+
+                if (!(type.Thickness > 0))
+                {
+                    errors.Add($"Kiểu {name}: bề dày phải > 0.");
+                }
+
+                foreach (WallFinish finish in new[] { type.Finishes.Left, type.Finishes.Right, type.Finishes.Top, type.Finishes.Bottom })
+                {
+                    if (finish.IsApplied && finish.Thickness < 0)
+                    {
+                        errors.Add($"Kiểu {name}: lớp trát không được dày âm.");
+                    }
+                }
+            }
+
+            foreach (IGrouping<string, WallType> duplicate in list.Where(t => t.Code.Trim().Length > 0)
+                .GroupBy(t => t.Code.Trim(), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+            {
+                errors.Add($"Mã \"{duplicate.Key}\" bị trùng.");
+            }
+
+            return errors.Distinct().ToList();
+        }
+
+        /// <summary>Đưa thông số của kiểu vào bộ thông số vẽ (giữ Vẽ từ, lệch tim, cao — là của từng tường).</summary>
+        public static void ApplyTo(WallType type, WallTemplate template)
+        {
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            if (template is null)
+            {
+                throw new ArgumentNullException(nameof(template));
+            }
+
+            template.TypeId = type.Id;
+            template.MaterialId = type.MaterialId;
+            template.Thickness = type.Thickness;
+            template.Hatch = type.Hatch;
+            template.Finishes = CloneFinishes(type.Finishes);
+        }
+
+        /// <summary>
+        /// Kiểu vừa sửa → áp vào một tường cùng kiểu. Đổi bề dày → GIỮ TIM thân tường (dày ra đều hai bên, như sửa tay).
+        /// Trả về true nếu tường thay đổi.
+        /// </summary>
+        public static bool ApplyTo(WallType type, Wall wall)
+        {
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            string before = JsonCodec.Serialize(wall);
+            if (Math.Abs(wall.Thickness - type.Thickness) > Tolerance.Length)
+            {
+                double center = wall.CenterOffset;
+                wall.Justification = WallJustification.Center;
+                wall.AxisOffset = center;
+                wall.Thickness = type.Thickness;
+            }
+
+            wall.TypeId = type.Id;
+            wall.MaterialId = type.MaterialId;
+            wall.Hatch = type.Hatch;
+            wall.Finishes = CloneFinishes(type.Finishes);
+            return !string.Equals(before, JsonCodec.Serialize(wall), StringComparison.Ordinal);
+        }
+
+        /// <summary>Kiểu khớp với thông số một tường cũ (chưa có kiểu): cùng vật liệu + bề dày; không có → null.</summary>
+        public static WallType? Match(IEnumerable<WallType> types, Wall wall) =>
+            types?.FirstOrDefault(t => Math.Abs(t.Thickness - wall.Thickness) <= Tolerance.Length
+                && string.Equals(t.MaterialId, wall.MaterialId, StringComparison.Ordinal));
+
+        private static WallType Make(double thickness, string description, string material, bool exterior) => new WallType
+        {
+            Id = DefaultIdPrefix + thickness.ToString("0", CultureInfo.InvariantCulture),
+            Code = "T" + thickness.ToString("0", CultureInfo.InvariantCulture),
+            Description = description,
+            MaterialId = material,
+            Thickness = thickness,
+            Hatch = true,
+            Finishes = new WallFinishes
+            {
+                Left = new WallFinish(FinishType.Inner, 15, true, 0),
+                Right = exterior ? new WallFinish(FinishType.Outer, 15, true, 0) : new WallFinish(FinishType.Inner, 15, true, 0),
+                Top = WallFinish.None(),
+                Bottom = WallFinish.None(),
+            },
+        };
+
+        private static WallFinishes CloneFinishes(WallFinishes finishes) =>
+            JsonCodec.Deserialize<WallFinishes>(JsonCodec.Serialize(finishes ?? new WallFinishes()));
+    }
+
+    /// <summary>Lưu bộ kiểu tường trong NOD bản vẽ (rule data-schema: khai báo một chỗ).</summary>
+    public static class WallTypeStorage
+    {
+        public const string DataType = "tpa.walltypes";
+
+        public const string Key = "TPA_WALLTYPES";
+
+        public static readonly EnvelopeSerializer<WallTypeSet> Serializer = new EnvelopeSerializer<WallTypeSet>(DataType, 1);
+    }
+}

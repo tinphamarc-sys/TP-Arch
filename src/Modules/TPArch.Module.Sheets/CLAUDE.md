@@ -1,0 +1,25 @@
+# Module Bộ bản vẽ (TPArch.Module.Sheets) — tab Xuất bản (ADR-0007, R1b)
+
+Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên bản vẽ → màn hình zoom vừa khung. Spec `docs/specs/ui/README.md` mục 4.
+
+## Trạng thái
+
+- R1b (đã viết code, chờ build): khung bản vẽ `tpa.sheet` + khung tên mẫu, danh mục `tpa.sheetindex`, lệnh TPA_SHEET_*, tab Xuất bản.
+- R7: in / PDF hàng loạt theo khung, chọn nhiều, kéo thả; khung tên block thuộc tính lấy từ Tiêu chuẩn.
+
+## Cấu trúc
+
+- Core `TPArch.Core.Sheets` (`SheetModels.cs`, test `tests/TPArch.Core.Tests/Sheets`): SheetFrame, SheetRules (khổ × tỷ lệ, nhóm + tiền tố,
+  Ordered / Renumber / Move, hình khung + khung tên, bảng danh mục), SheetStorage.
+- `Services/SheetService` (ISheetBoard): quét Model → `SheetItem` (handle, khung, khung bao). Quét lại khi đổi bản vẽ và sau lệnh có thể
+  thêm / xóa / dời khung (ERASE, COPY, MOVE, UNDO… và mọi TPA_SHEET_*). Bấm chọn khung trên bản vẽ → `Highlighted`.
+- `Services/SheetRenderer`: vẽ khung / danh mục vào block `*U`, cập nhật = xóa nội dung block vẽ lại, giữ vị trí.
+- `Commands/SheetsCommands`: mọi lệnh sửa gọi `Rewrite` — đọc mọi khung + danh mục, sửa danh sách, vẽ lại TẤT CẢ trong 1 transaction.
+
+## Quy tắc
+
+- Tab chỉ gửi lệnh: đặt `PendingGoto / PendingEdit / PendingMove` trên service rồi `ICommandSender.Send` (rule wpf-mvvm).
+  Gõ lệnh tay: chọn sẵn khung (pickset) hoặc bấm chọn.
+- Số hiệu KHÔNG gõ tay: tiền tố nhóm + 2 chữ số theo thứ tự trong nhóm (`SheetRules.Renumber`).
+- Khung tên lấy thông tin qua `IProjectService.GetCurrent()` (Tên, Chủ đầu tư, Địa điểm, Đơn vị thiết kế, Người vẽ — tab Dự án).
+- Không mở layout / viewport (layout làm sau bản 1, ADR-0007). `TPA_SHEET_GOTO` đưa về Model (TILEMODE = 1) trước khi zoom.

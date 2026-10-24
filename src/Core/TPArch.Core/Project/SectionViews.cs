@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// Khung mặt cắt (P2c-5, spec project/README.md "Khung mặt cắt"): đường cắt A-A trên mặt bằng → khung đứng gồm vạch cos các tầng
+    /// (ký hiệu cos + tên tầng), trục bị cắt (bóng tên + dim số thật), dim cao tầng, tên "MẶT CẮT A-A" + tỷ lệ.
+    /// Tường / sàn / dầm bị cắt vẽ ở P5. Toạ độ khung: X = dọc đường cắt (trái → phải theo hướng nhìn), Y = cos (mm, 0 = ±0.000).
+    /// </summary>
+    [DataContract]
+    public sealed class SectionView
+    {
+        public SectionView()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary>Ký hiệu mặt cắt: "A" → "MẶT CẮT A-A".</summary>
+        [DataMember(Name = "name", Order = 2)]
+        public string Name { get; set; } = null!;
+
+        /// <summary>Tên tự đặt; rỗng = "MẶT CẮT A-A".</summary>
+        [DataMember(Name = "title", Order = 3)]
+        public string Title { get; set; } = null!;
+
+        [DataMember(Name = "startX", Order = 4)]
+        public double StartX { get; set; }
+
+        [DataMember(Name = "startY", Order = 5)]
+        public double StartY { get; set; }
+
+        [DataMember(Name = "endX", Order = 6)]
+        public double EndX { get; set; }
+
+        [DataMember(Name = "endY", Order = 7)]
+        public double EndY { get; set; }
+
+        /// <summary>Nhìn về phía TRÁI của chiều đầu → cuối đường cắt (mũi tên trên mặt bằng chỉ phía này).</summary>
+        [DataMember(Name = "lookLeft", Order = 8)]
+        public bool LookLeft { get; set; }
+
+        /// <summary>Tỷ lệ ghi dưới tên (1:n); 0 = theo Cài đặt.</summary>
+        [DataMember(Name = "scale", Order = 9)]
+        public double Scale { get; set; }
+
+        /// <summary>Handle đường cắt trên mặt bằng; Cập nhật đọc lại vị trí / góc / chiều dài của đường cắt.</summary>
+        [DataMember(Name = "cutHandle", Order = 10)]
+        public long CutHandle { get; set; }
+
+        /// <summary><see cref="SectionKinds"/> (R5b): mặt cắt (cắt cấu kiện) / mặt đứng (chỉ hình chiếu). Bản cũ = mặt cắt.</summary>
+        [DataMember(Name = "kind", Order = 11, EmitDefaultValue = false)]
+        public string Kind { get; set; } = null!;
+
+        /// <summary>Vẽ cấu kiện (tường / cột / dầm / sàn) bị cắt + nhìn thấy phía sau (R5b). Tắt = chỉ khung cos + trục như P2c-5.</summary>
+        [DataMember(Name = "solids", Order = 12)]
+        public bool ShowSolids { get; set; }
+
+        public bool IsElevation => SectionKinds.IsElevation(Kind);
+
+        public Vector2 Start => new Vector2(StartX, StartY);
+
+        public Vector2 End => new Vector2(EndX, EndY);
+
+        public double Length => Start.DistanceTo(End);
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Kind ??= SectionKinds.Section;
+
+        private void SetDefaults()
+        {
+            Id = Guid.NewGuid().ToString("D");
+            Name = string.Empty;
+            Title = string.Empty;
+            LookLeft = true;
+            Kind = SectionKinds.Section;
+            ShowSolids = true;
+        }
+    }
+
+    /// <summary>Đường cắt vẽ trên mặt bằng (BlockReference: gốc = điểm đầu, góc = phương đường cắt), trỏ tới khung mặt cắt.</summary>
+    [DataContract]
+    public sealed class SectionCut
+    {
+        public SectionCut()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "sectionId", Order = 1)]
+        public string SectionId { get; set; } = null!;
+
+        [DataMember(Name = "name", Order = 2)]
+        public string Name { get; set; } = null!;
+
+        [DataMember(Name = "length", Order = 3)]
+        public double Length { get; set; }
+
+        [DataMember(Name = "lookLeft", Order = 4)]
+        public bool LookLeft { get; set; }
+
+        /// <summary><see cref="SectionKinds"/>: mặt đứng vẽ ký hiệu nhìn (không có nét cắt đậm).</summary>
+        [DataMember(Name = "kind", Order = 5, EmitDefaultValue = false)]
+        public string Kind { get; set; } = null!;
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Kind ??= SectionKinds.Section;
+
+        private void SetDefaults()
+        {
+            SectionId = string.Empty;
+            Name = string.Empty;
+            LookLeft = true;
+            Kind = SectionKinds.Section;
+        }
+    }
+
+    /// <summary>Trục lưới cắt qua đường cắt.</summary>
+    public sealed class AxisCrossing
+    {
+        public AxisCrossing(double station, string name)
+        {
+            Station = station;
+            Name = name ?? string.Empty;
+        }
+
+        /// <summary>Khoảng cách từ điểm đầu đường cắt (mm).</summary>
+        public double Station { get; }
+
+        public string Name { get; }
+    }
+
+    /// <summary>Một vạch cos trong khung mặt cắt.</summary>
+    public sealed class SectionLevelLine
+    {
+        public Segment2 Line { get; set; }
+
+        /// <summary>Mũi ký hiệu cos (chạm vạch).</summary>
+        public Vector2 MarkAt { get; set; }
+
+        public string Cos { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>Chân trái chữ tên tầng (dưới vạch, cạnh ký hiệu cos).</summary>
+        public Vector2 NameAt { get; set; }
+
+        public bool IsZero { get; set; }
+    }
+
+    /// <summary>Hình khung mặt cắt (toạ độ khung).</summary>
+    public sealed class SectionLayout
+    {
+        public List<SectionLevelLine> Levels { get; } = new List<SectionLevelLine>();
+
+        public List<Segment2> Axes { get; } = new List<Segment2>();
+
+        public List<(Vector2 Center, string Name)> Bubbles { get; } = new List<(Vector2 Center, string Name)>();
+
+        public List<DimLine> Dims { get; } = new List<DimLine>();
+
+        public double BubbleRadius { get; set; }
+
+        public PlanTitleLayout Title { get; set; } = new PlanTitleLayout();
+    }
+
+    /// <summary>Quy tắc mặt cắt (thuần, có test <c>SectionViewTests</c>).</summary>
+    public static class SectionRules
+    {
+        public const string TitlePrefix = "MẶT CẮT ";
+
+        public const string ElevationPrefix = "MẶT ĐỨNG ";
+
+        /// <summary>
+        /// Tên khung: tên tự đặt; mặt cắt "MẶT CẮT A-A"; mặt đứng "MẶT ĐỨNG TRỤC 1-5" (trục đầu → cuối theo chiều nhìn, khi cắt ≥ 2
+        /// trục) hoặc "MẶT ĐỨNG MĐ1".
+        /// </summary>
+        public static string Title(SectionView view, IReadOnlyList<string>? axesLeftToRight = null)
+        {
+            if (!string.IsNullOrWhiteSpace(view.Title))
+            {
+                return view.Title.Trim();
+            }
+
+            if (!view.IsElevation)
+            {
+                return TitlePrefix + view.Name + "-" + view.Name;
+            }
+
+            return axesLeftToRight != null && axesLeftToRight.Count >= 2
+                ? ElevationPrefix + "TRỤC " + axesLeftToRight[0] + "-" + axesLeftToRight[axesLeftToRight.Count - 1]
+                : ElevationPrefix + view.Name;
+        }
+
+        /// <summary>Ký hiệu mặt đứng tiếp theo: MĐ1, MĐ2…</summary>
+        public static string NextElevationName(IEnumerable<string> existing)
+        {
+            var used = new HashSet<string>(existing ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            for (int i = 1; ; i++)
+            {
+                string name = "MĐ" + i.ToString(CultureInfo.InvariantCulture);
+                if (!used.Contains(name))
+                {
+                    return name;
+                }
+            }
+        }
+
+        /// <summary>Ký hiệu tiếp theo: A, B, … Z, A1, B1…</summary>
+        public static string NextName(IEnumerable<string> existing)
+        {
+            var used = new HashSet<string>(existing ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            for (int round = 0; ; round++)
+            {
+                for (char c = 'A'; c <= 'Z'; c++)
+                {
+                    string name = round == 0 ? c.ToString() : c + round.ToString(CultureInfo.InvariantCulture);
+                    if (!used.Contains(name))
+                    {
+                        return name;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Trục của lưới đã đặt (gốc + góc thật) cắt qua đoạn đường cắt, theo khoảng cách từ điểm đầu (tăng dần).
+        /// <paramref name="extendAxes"/>: kéo dài trục vô hạn (mặt đứng — đường nhìn đặt ngoài lưới).
+        /// </summary>
+        public static List<AxisCrossing> AxisCrossings(AxisGrid placed, Vector2 start, Vector2 end, bool extendAxes = false)
+        {
+            var result = new List<AxisCrossing>();
+            if (placed is null)
+            {
+                return result;
+            }
+
+            GridShape shape = GridGeometry.Compute(placed, 0);
+            int nv = placed.Vertical.Count;
+            Vector2 d = end - start;
+            for (int i = 0; i < shape.Lines.Count; i++)
+            {
+                Segment2 axis = shape.Lines[i];
+                Vector2 e = axis.Vector;
+                double denom = d.Cross(e);
+                if (Math.Abs(denom) < 1e-9 * d.Length * e.Length)
+                {
+                    continue; // song song đường cắt
+                }
+
+                Vector2 w = axis.Start - start;
+                double t = w.Cross(e) / denom;
+                double u = w.Cross(d) / denom;
+                if (t < -1e-9 || t > 1 + 1e-9 || (!extendAxes && (u < -1e-9 || u > 1 + 1e-9)))
+                {
+                    continue;
+                }
+
+                string name = i < nv ? placed.Vertical[i].Name : placed.Horizontal[i - nv].Name;
+                result.Add(new AxisCrossing(t * d.Length, name));
+            }
+
+            return result.OrderBy(c => c.Station).ToList();
+        }
+
+        /// <summary>Toạ độ X trong khung: nhìn trái → giữ chiều đường cắt; nhìn phải → lật (người nhìn thấy đầu cuối ở bên trái).</summary>
+        public static double DrawingX(double station, double length, bool lookLeft) => lookLeft ? station : length - station;
+
+        /// <summary>
+        /// Bố cục: vạch cos kéo ra 4 × chữ hai bên; ký hiệu cos + tên tầng ở đầu phải; trục cắt từ dưới tầng thấp nhất 6 × chữ tới trên
+        /// tầng cao nhất 4 × chữ, bóng tên ở dưới; dim chuỗi trục dưới bóng tên (+ tổng khi ≥ 3); dim cao tầng bên trái (+ tổng);
+        /// tên + tỷ lệ căn giữa dưới cùng.
+        /// </summary>
+        public static SectionLayout Layout(SectionView view, IReadOnlyList<AxisCrossing> crossings, IReadOnlyList<BuildingLevel> levels,
+            double textHeight, double bubbleRadius, string scaleText)
+        {
+            double length = view.Length;
+            double t = textHeight;
+            double ext = t * 4;
+            var layout = new SectionLayout { BubbleRadius = bubbleRadius };
+            List<BuildingLevel> sorted = ProjectRules.Sorted(levels ?? Array.Empty<BuildingLevel>());
+            double low = sorted.Count > 0 ? sorted[0].Elevation : 0;
+            double high = sorted.Count > 0 ? sorted[sorted.Count - 1].Elevation : 3000;
+
+            foreach (BuildingLevel level in sorted)
+            {
+                double y = level.Elevation;
+                var markAt = new Vector2(length + ext + (t * 2), y);
+                layout.Levels.Add(new SectionLevelLine
+                {
+                    Line = new Segment2(new Vector2(-ext, y), new Vector2(length + ext + (t * 2), y)),
+                    MarkAt = markAt,
+                    Cos = ProjectRules.FormatCos(y),
+                    Name = level.Name,
+                    NameAt = new Vector2(markAt.X - (t * 0.6), y - (t * 1.4)),
+                    IsZero = Math.Abs(y) < Tolerance.Length,
+                });
+            }
+
+            // Trục bị cắt.
+            double axisBottom = low - (t * 6);
+            double axisTop = high + ext;
+            var xs = new List<double>();
+            foreach (AxisCrossing crossing in crossings ?? Array.Empty<AxisCrossing>())
+            {
+                double x = DrawingX(crossing.Station, length, view.LookLeft);
+                xs.Add(x);
+                layout.Axes.Add(new Segment2(new Vector2(x, axisBottom), new Vector2(x, axisTop)));
+                layout.Bubbles.Add((new Vector2(x, axisBottom - bubbleRadius), crossing.Name));
+            }
+
+            xs.Sort();
+            double lowest = crossings != null && crossings.Count > 0 ? axisBottom - (bubbleRadius * 2) : low - (t * 2);
+            if (xs.Count >= 2)
+            {
+                double row = lowest - (t * 1.5);
+                for (int i = 1; i < xs.Count; i++)
+                {
+                    AddDim(layout, new Vector2(xs[i - 1], row), new Vector2(xs[i], row), xs[i] - xs[i - 1], t, vertical: false);
+                }
+
+                lowest = row;
+                if (xs.Count >= 3)
+                {
+                    lowest = row - (t * 2);
+                    AddDim(layout, new Vector2(xs[0], lowest), new Vector2(xs[xs.Count - 1], lowest), xs[xs.Count - 1] - xs[0], t, vertical: false);
+                }
+            }
+
+            // Dim cao tầng bên trái.
+            if (sorted.Count >= 2)
+            {
+                double col = -ext - (t * 1.5);
+                for (int i = 1; i < sorted.Count; i++)
+                {
+                    AddDim(layout, new Vector2(col, sorted[i - 1].Elevation), new Vector2(col, sorted[i].Elevation),
+                        sorted[i].Elevation - sorted[i - 1].Elevation, t, vertical: true);
+                }
+
+                if (sorted.Count >= 3)
+                {
+                    double total = col - (t * 2);
+                    AddDim(layout, new Vector2(total, low), new Vector2(total, high), high - low, t, vertical: true);
+                }
+            }
+
+            List<string> axesLeftToRight = (crossings ?? Array.Empty<AxisCrossing>())
+                .OrderBy(c => DrawingX(c.Station, length, view.LookLeft)).Select(c => c.Name).ToList();
+            string title = Title(view, axesLeftToRight);
+            double titleHeight = t * 2;
+            double titleY = lowest - (t * 3) - (titleHeight / 2);
+            double cx = length / 2;
+            double half = ViewRules.EstimateWidth(title, titleHeight) / 2;
+            double underlineY = titleY - (titleHeight * 0.75);
+            layout.Title = new PlanTitleLayout
+            {
+                Title = title,
+                ScaleText = scaleText ?? string.Empty,
+                TitleHeight = titleHeight,
+                TitleCenter = new Vector2(cx, titleY),
+                Underline = new Segment2(new Vector2(cx - half, underlineY), new Vector2(cx + half, underlineY)),
+                ScaleHeight = t,
+                ScaleCenter = new Vector2(cx, underlineY - (t * 1.3)),
+            };
+            return layout;
+        }
+
+        private static void AddDim(SectionLayout layout, Vector2 a, Vector2 b, double real, double textHeight, bool vertical)
+        {
+            Vector2 mid = (a + b) * 0.5;
+            layout.Dims.Add(new DimLine
+            {
+                A = a,
+                B = b,
+                Text = Math.Abs(real).ToString("0.##", CultureInfo.InvariantCulture),
+                TextAt = vertical ? mid + new Vector2(-textHeight * 0.75, 0) : mid + new Vector2(0, textHeight * 0.75),
+                Vertical = vertical,
+            });
+        }
+    }
+
+    /// <summary>Serializer mặt cắt — khai báo ở MỘT chỗ (rule data-schema).</summary>
+    public static class SectionStorage
+    {
+        public const string SectionType = "tpa.sectionview";
+
+        public const string CutType = "tpa.sectioncut";
+
+        public static readonly EnvelopeSerializer<SectionView> Sections = new EnvelopeSerializer<SectionView>(SectionType, 1);
+
+        public static readonly EnvelopeSerializer<SectionCut> Cuts = new EnvelopeSerializer<SectionCut>(CutType, 1);
+
+        public static bool IsSection(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, SectionType, StringComparison.Ordinal);
+
+        public static bool IsCut(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, CutType, StringComparison.Ordinal);
+    }
+}

@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using TPArch.Core.Abstractions;
+
+namespace TPArch.Plugin.Infrastructure
+{
+    /// <summary>
+    /// Cài đặt <see cref="ITpaHost"/>: gom các tab palette, nút ribbon mà module đăng ký.
+    /// Đây cũng là "composition root" — nơi duy nhất nối các thành phần với nhau (không dùng DI container, ADR-0004).
+    /// </summary>
+    internal sealed class TpaHost : ITpaHost
+    {
+        private readonly List<ITpaModule> _modules = new List<ITpaModule>();
+        private readonly List<PaletteTabRegistration> _paletteTabs = new List<PaletteTabRegistration>();
+        private readonly List<RibbonButtonRegistration> _ribbonButtons = new List<RibbonButtonRegistration>();
+        private readonly List<string> _moduleFailures = new List<string>();
+        private readonly Dictionary<Type, object> _services = new Dictionary<Type, object>();
+
+        public TpaHost(string pluginDirectory, ITpaLogger logger)
+        {
+            PluginDirectory = pluginDirectory;
+            Logger = logger;
+            Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+        }
+
+        public string Version { get; }
+
+        public string PluginDirectory { get; }
+
+        public ITpaLogger Logger { get; }
+
+        public ICommandSender Commands { get; } = new AcadCommandSender();
+
+        public IReadOnlyList<ITpaModule> Modules => _modules;
+
+        public IReadOnlyList<PaletteTabRegistration> PaletteTabs => _paletteTabs.OrderBy(t => t.Order).ToList();
+
+        public IReadOnlyList<RibbonButtonRegistration> RibbonButtons => _ribbonButtons;
+
+        public IReadOnlyList<string> ModuleFailures => _moduleFailures;
+
+        public void AddPaletteTab(PaletteTabRegistration tab) =>
+            _paletteTabs.Add(tab ?? throw new ArgumentNullException(nameof(tab)));
+
+        public void AddRibbonButton(RibbonButtonRegistration button) =>
+            _ribbonButtons.Add(button ?? throw new ArgumentNullException(nameof(button)));
+
+        public void RegisterService<T>(T service)
+            where T : class
+        {
+            if (service is null)
+            {
+                throw new ArgumentNullException(nameof(service));
+            }
+
+            if (_services.ContainsKey(typeof(T)))
+            {
+                Logger.Warn($"Dịch vụ {typeof(T).Name} được đăng ký lại — dùng bản mới.");
+            }
+
+            _services[typeof(T)] = service;
+        }
+
+        public T? GetService<T>()
+            where T : class =>
+            _services.TryGetValue(typeof(T), out object? service) ? (T)service : null;
+
+        internal void RegisterModule(ITpaModule module) => _modules.Add(module);
+
+        internal void RecordFailure(string message) => _moduleFailures.Add(message);
+
+        internal IEnumerable<string> DescribeModules() =>
+            _modules.Select(m => $"{m.DisplayName} ({m.Id}) — {m.GetType().Assembly.GetName().Version}");
+
+        internal void TerminateModules()
+        {
+            foreach (ITpaModule module in _modules)
+            {
+                try
+                {
+                    module.Terminate();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"Lỗi khi dừng module {module.Id}.", ex);
+                }
+            }
+        }
+    }
+}

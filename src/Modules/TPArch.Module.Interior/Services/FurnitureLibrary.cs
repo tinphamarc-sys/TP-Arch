@@ -1,0 +1,318 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
+using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
+
+namespace TPArch.Module.Interior.Services
+{
+    /// <summary>Một lựa chọn trên bảng nhỏ đặt đồ: nguồn + khóa + tên + nhóm + kích thước (đồ dựng sẵn đổi được kích thước).</summary>
+    public sealed class FurnitureChoice
+    {
+        public FurnitureChoice(string source, string key, string name, string category, double width, double depth)
+        {
+            Source = source;
+            Key = key;
+            Name = name;
+            Category = category;
+            Width = width;
+            Depth = depth;
+        }
+
+        public string Source { get; }
+
+        public string Key { get; }
+
+        public string Name { get; }
+
+        public string Category { get; }
+
+        public double Width { get; set; }
+
+        public double Depth { get; set; }
+
+        public bool IsBuiltin => Source == FurnitureSource.Builtin;
+
+        public string Id => Source + ":" + Key;
+
+        /// <summary>"Phòng ngủ · Giường đôi".</summary>
+        public string Label => Category + " · " + Name;
+
+        public string SizeText => IsBuiltin ? Width.ToString("0") + "×" + Depth.ToString("0") : "block";
+
+        public override string ToString() => Label;
+    }
+
+    /// <summary>
+    /// Thư viện đồ nội thất (R4b): đồ dựng sẵn (<see cref="FurnitureRules.Catalog"/>), file .dwg trong
+    /// <c>%AppData%\TPArch\Furniture</c> (mỗi file = một món; điểm gốc = GIỮA CẠNH SÁT TƯỜNG, mặt trước hướng +Y), block có sẵn trong bản vẽ.
+    /// </summary>
+    internal static class FurnitureLibrary
+    {
+        public static string Folder =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "Furniture");
+
+        public static List<FurnitureChoice> Choices(Database? db)
+        {
+            var result = FurnitureRules.Catalog
+                .Select(d => new FurnitureChoice(FurnitureSource.Builtin, d.Kind, d.Name, d.Category, d.Width, d.Depth)).ToList();
+            try
+            {
+                if (Directory.Exists(Folder))
+                {
+                    foreach (string file in Directory.GetFiles(Folder, "*.dwg").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                    {
+                        result.Add(new FurnitureChoice(FurnitureSource.File, Path.GetFileName(file), Path.GetFileNameWithoutExtension(file),
+                            "Thư viện cá nhân", 0, 0));
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Không đọc được thư mục: bỏ qua.
+            }
+
+            if (db != null)
+            {
+                try
+                {
+                    db.Run(tr =>
+                    {
+                        var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                        foreach (ObjectId id in table)
+                        {
+                            var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                            if (block.IsLayout || block.IsAnonymous || block.IsFromExternalReference || block.IsDependent
+                                || block.Name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) || block.Name.StartsWith("A$", StringComparison.Ordinal)
+                                || block.Name.StartsWith("_", StringComparison.Ordinal))
+                            {
+                                continue;
+                            }
+
+                            result.Add(new FurnitureChoice(FurnitureSource.Drawing, block.Name, block.Name, "Block trong bản vẽ", 0, 0));
+                        }
+                    });
+                }
+                catch (Exception)
+                {
+                    // Bản vẽ đang bận: chỉ hiện thư viện.
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Nạp file thư viện vào bản vẽ thành block "TPA_NTF_&lt;tên file&gt;" (chỉ lần đầu). Gọi NGOÀI transaction. Trả về tên block; lỗi → null.
+        /// </summary>
+        public static string? ImportFile(Database db, string fileName, List<string> warnings)
+        {
+            string blockName = "TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(fileName));
+            bool exists = db.Run(tr => ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Has(blockName));
+            if (exists)
+            {
+                return blockName;
+            }
+
+            string path = Path.Combine(Folder, fileName);
+            if (!File.Exists(path))
+            {
+                warnings.Add($"Không thấy file {path}.");
+                return null;
+            }
+
+            try
+            {
+                using (var source = new Database(false, true))
+                {
+                    source.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, string.Empty);
+                    db.Insert(blockName, source, true);
+                }
+
+                return blockName;
+            }
+            catch (Exception ex)
+            {
+                warnings.Add($"Không nạp được {fileName}: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>Block định nghĩa của đồ (đồ dựng sẵn: tạo nếu chưa có). Gọi trong transaction. Không có → ObjectId.Null.</summary>
+        public static ObjectId EnsureBlock(Transaction tr, Database db, Furniture item, string? blockName)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            if (item.Source != FurnitureSource.Builtin)
+            {
+                return blockName != null && table.Has(blockName) ? table[blockName] : ObjectId.Null;
+            }
+
+            string name = FurnitureRules.BlockName(item.Key, item.Width, item.Depth);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            table.UpgradeOpen();
+            var block = new BlockTableRecord { Name = name, Origin = Point3d.Origin };
+            ObjectId blockId = table.Add(block);
+            tr.AddNewlyCreatedDBObject(block, true);
+            FurnitureShape shape = FurnitureRules.Shape(item.Key, item.Width, item.Depth);
+            foreach (Segment2 line in shape.Lines)
+            {
+                AddByBlock(tr, db, block, EntityFactory.CreateLine(line));
+            }
+
+            foreach ((Vector2 center, double radius) in shape.Circles)
+            {
+                AddByBlock(tr, db, block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius));
+            }
+
+            return blockId;
+        }
+
+        /// <summary>Kích thước khung bao của block (mm): bề ngang theo X, sâu theo Y. Block rỗng → (0, 0).</summary>
+        public static (double Width, double Depth) Size(Transaction tr, ObjectId blockId)
+        {
+            var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+            Extents3d? box = null;
+            foreach (ObjectId id in block)
+            {
+                if (tr.GetObject(id, OpenMode.ForRead) is Entity entity)
+                {
+                    try
+                    {
+                        Extents3d e = entity.GeometricExtents;
+                        if (box is null)
+                        {
+                            box = e;
+                        }
+                        else
+                        {
+                            Extents3d b = box.Value;
+                            b.AddExtents(e);
+                            box = b;
+                        }
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        // Entity không có khung bao (vd. thuộc tính rỗng).
+                    }
+                }
+            }
+
+            return box is null ? (0, 0) : (box.Value.MaxPoint.X - box.Value.MinPoint.X, box.Value.MaxPoint.Y - box.Value.MinPoint.Y);
+        }
+
+        private static void AddByBlock(Transaction tr, Database db, BlockTableRecord block, Entity entity)
+        {
+            entity.SetDatabaseDefaults(db);
+            entity.Layer = "0";
+            tr.AppendTo(block, entity);
+            entity.ColorIndex = 0; // ByBlock: theo layer / màu của BlockReference
+            entity.Linetype = "ByBlock";
+            entity.LineWeight = LineWeight.ByBlock;
+        }
+
+        private static string Clean(string name)
+        {
+            char[] bad = { '<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', ',', '=', '`' };
+            return new string((name ?? string.Empty).Select(c => bad.Contains(c) ? '_' : c).ToArray());
+        }
+    }
+
+    internal sealed class FurnitureItem
+    {
+        public FurnitureItem(ObjectId id, Furniture furniture, Point3d position, double rotation)
+        {
+            Id = id;
+            Furniture = furniture;
+            Position = position;
+            Rotation = rotation;
+        }
+
+        public ObjectId Id { get; }
+
+        public long Handle => Id.Handle.Value;
+
+        public Furniture Furniture { get; }
+
+        public Point3d Position { get; }
+
+        public double Rotation { get; }
+    }
+
+    /// <summary>Đặt / đọc đồ nội thất (BlockReference + dữ liệu tpa.furniture, layer TPA_NOITHAT).</summary>
+    internal static class FurnitureStore
+    {
+        public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, Furniture item, ObjectId blockId, Point3d position,
+            double rotation)
+        {
+            var reference = new BlockReference(position, blockId);
+            reference.SetDatabaseDefaults(db);
+            reference.Rotation = rotation;
+            reference.LayerId = Layer(tr, db, settings);
+            ObjectId id = tr.AppendToCurrentSpace(db, reference);
+            reference.SetByLayer();
+            EnvelopeStore.Write(tr, reference, FurnitureStorage.Serializer.Wrap(item));
+            return id;
+        }
+
+        public static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings)
+        {
+            LayerDefinition definition = settings.FindLayer(LayerIds.Furniture) ?? LayerIds.FurnitureFallback;
+            return SymbolTables.EnsureLayer(tr, db, definition.Layer, definition.Color);
+        }
+
+        public static Furniture? TryRead(Transaction tr, DBObject obj)
+        {
+            if (!(obj is BlockReference reference))
+            {
+                return null;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+            if (!FurnitureStorage.IsFurniture(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return FurnitureStorage.Serializer.Unwrap(envelope!);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        public static List<FurnitureItem> All(Transaction tr, Database db)
+        {
+            var result = new List<FurnitureItem>();
+            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in space)
+            {
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                if (TryRead(tr, reference) is Furniture item)
+                {
+                    result.Add(new FurnitureItem(id, item, reference.Position, reference.Rotation));
+                }
+            }
+
+            return result;
+        }
+    }
+}

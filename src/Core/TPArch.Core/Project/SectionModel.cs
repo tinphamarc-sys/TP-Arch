@@ -1,0 +1,538 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Components;
+using TPArch.Core.Geometry;
+using TPArch.Core.Walls;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>Loại khung đứng: mặt cắt (cắt qua công trình) hoặc mặt đứng (nhìn từ ngoài, không cắt) — R5b.</summary>
+    public static class SectionKinds
+    {
+        public const string Section = "section";
+
+        public const string Elevation = "elevation";
+
+        public static bool IsElevation(string? kind) => string.Equals(kind, Elevation, StringComparison.Ordinal);
+    }
+
+    /// <summary>Loại cấu kiện trong mặt cắt (chọn layer / thứ tự vẽ).</summary>
+    public static class SolidKinds
+    {
+        public const string Wall = "wall";
+
+        public const string Column = "column";
+
+        public const string Beam = "beam";
+
+        public const string Slab = "slab";
+    }
+
+    /// <summary>Lỗ mở của một đoạn tường: A → B trên tim đoạn (mặt bằng), cao độ đáy / đỉnh tuyệt đối (mm).</summary>
+    public sealed class SolidOpening
+    {
+        public SolidOpening(Vector2 a, Vector2 b, double bottom, double top)
+        {
+            A = a;
+            B = b;
+            Bottom = bottom;
+            Top = top;
+        }
+
+        public Vector2 A { get; }
+
+        public Vector2 B { get; }
+
+        public double Bottom { get; }
+
+        public double Top { get; }
+
+        public SolidOpening Map(Func<Vector2, Vector2> map) => new SolidOpening(map(A), map(B), Bottom, Top);
+    }
+
+    /// <summary>
+    /// Khối đứng của một cấu kiện: đường bao mặt bằng (đa giác) × cao độ đáy → đỉnh. Tường tách theo đoạn (mỗi đoạn một khối có lỗ mở),
+    /// cột / dầm / sàn mỗi cái một khối. Mọi hình chiếu lên mặt phẳng cắt là hình chữ nhật thẳng góc → che khuất tính bằng khoảng 1D.
+    /// </summary>
+    public sealed class SectionSolid
+    {
+        public SectionSolid(string kind, IReadOnlyList<Vector2> footprint, double bottom, double top, IEnumerable<SolidOpening>? openings = null)
+        {
+            Kind = kind;
+            Footprint = footprint?.ToList() ?? new List<Vector2>();
+            Bottom = Math.Min(bottom, top);
+            Top = Math.Max(bottom, top);
+            Openings = openings?.ToList() ?? new List<SolidOpening>();
+        }
+
+        public string Kind { get; }
+
+        public List<Vector2> Footprint { get; }
+
+        public double Bottom { get; }
+
+        public double Top { get; }
+
+        public List<SolidOpening> Openings { get; }
+
+        public Vector2 Centroid => Footprint.Count == 0
+            ? Vector2.Zero
+            : new Vector2(Footprint.Average(p => p.X), Footprint.Average(p => p.Y));
+
+        /// <summary>Đổi toạ độ mặt bằng (vd. toàn cục → cục bộ lưới của tầng).</summary>
+        public SectionSolid Map(Func<Vector2, Vector2> map) =>
+            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)));
+    }
+
+    /// <summary>Hình chữ nhật trên khung đứng (toạ độ khung: X dọc đường cắt, Y = cos mm).</summary>
+    public sealed class SectionRect
+    {
+        public SectionRect(double x0, double x1, double y0, double y1, string kind = "")
+        {
+            X0 = Math.Min(x0, x1);
+            X1 = Math.Max(x0, x1);
+            Y0 = Math.Min(y0, y1);
+            Y1 = Math.Max(y0, y1);
+            Kind = kind ?? string.Empty;
+        }
+
+        public double X0 { get; }
+
+        public double X1 { get; }
+
+        public double Y0 { get; }
+
+        public double Y1 { get; }
+
+        public string Kind { get; }
+
+        public double Width => X1 - X0;
+
+        public double Height => Y1 - Y0;
+
+        public IReadOnlyList<Vector2> Corners => new[]
+        {
+            new Vector2(X0, Y0), new Vector2(X1, Y0), new Vector2(X1, Y1), new Vector2(X0, Y1),
+        };
+
+        public IEnumerable<Segment2> Edges()
+        {
+            yield return new Segment2(new Vector2(X0, Y0), new Vector2(X1, Y0));
+            yield return new Segment2(new Vector2(X1, Y0), new Vector2(X1, Y1));
+            yield return new Segment2(new Vector2(X0, Y1), new Vector2(X1, Y1));
+            yield return new Segment2(new Vector2(X0, Y0), new Vector2(X0, Y1));
+        }
+    }
+
+    /// <summary>Kết quả: phần bị cắt (tô đặc + nét đậm) và nét nhìn thấy phía sau (nét mảnh, đã bỏ phần bị che).</summary>
+    public sealed class SectionDrawing
+    {
+        public List<SectionRect> Cuts { get; } = new List<SectionRect>();
+
+        /// <summary>Viền vùng cắt (đã bỏ phần nằm trong vùng cắt khác).</summary>
+        public List<Segment2> CutOutline { get; } = new List<Segment2>();
+
+        public List<Segment2> Beyond { get; } = new List<Segment2>();
+    }
+
+    /// <summary>
+    /// Dựng mặt cắt / mặt đứng từ khối cấu kiện (thuần, test <c>SectionModelTests</c>, spec docs/specs/project/sections.md).
+    /// Hệ quy chiếu: đường cắt start → end (cùng toạ độ với đường bao), station s = (p − start)·u, độ sâu d = (p − start)·n với n chỉ về
+    /// PHÍA NHÌN. Khung: X = DrawingX(s) (lật khi nhìn phải), Y = cos.
+    /// </summary>
+    public static class SectionCutter
+    {
+        /// <summary>Dung sai che khuất / nối nét (mm).</summary>
+        public const double Tol = 0.5;
+
+        /// <summary>Lỗ mở chiếu lên mặt cắt hẹp hơn tỷ lệ này so với bề rộng thật → bỏ (tường gần vuông góc mặt cắt).</summary>
+        public const double MinOpeningRatio = 0.3;
+
+        private sealed class Item
+        {
+            public SectionRect Rect = null!;
+
+            public double Depth;
+
+            public List<SectionRect> Holes = new List<SectionRect>();
+        }
+
+        /// <summary>
+        /// <paramref name="cut"/> = false (mặt đứng): không cắt gì, mọi khối phía nhìn là hình chiếu. Khối nằm hẳn sau lưng người nhìn
+        /// (độ sâu lớn nhất ≤ 0) bị bỏ. Nét chỉ lấy trong đoạn 0 … chiều dài đường cắt.
+        /// </summary>
+        public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut = true)
+        {
+            var drawing = new SectionDrawing();
+            double length = start.DistanceTo(end);
+            if (length < 1 || solids is null)
+            {
+                return drawing;
+            }
+
+            Vector2 u = (end - start) / length;
+            Vector2 n = lookLeft ? u.PerpendicularLeft() : -u.PerpendicularLeft();
+            double X(double s) => SectionRules.DrawingX(s, length, lookLeft);
+            double Station(Vector2 p) => (p - start).Dot(u);
+            double Depth(Vector2 p) => (p - start).Dot(n);
+
+            var items = new List<Item>();
+            foreach (SectionSolid solid in solids)
+            {
+                if (solid.Footprint.Count < 3 || solid.Top - solid.Bottom < Tol)
+                {
+                    continue;
+                }
+
+                double[] depths = solid.Footprint.Select(Depth).ToArray();
+                double maxDepth = depths.Max();
+                if (maxDepth <= Tol)
+                {
+                    continue; // sau lưng người nhìn
+                }
+
+                bool isCut = false;
+                if (cut)
+                {
+                    foreach ((double s0, double s1) in CutIntervals(solid.Footprint, depths, solid.Footprint.Select(Station).ToArray()))
+                    {
+                        double a = Math.Max(0, s0);
+                        double b = Math.Min(length, s1);
+                        if (b - a < Tol)
+                        {
+                            continue;
+                        }
+
+                        isCut = true;
+                        Vector2 mid = start + (u * ((a + b) / 2));
+                        foreach ((double y0, double y1) in Subtract(solid.Bottom, solid.Top, OpeningsAt(solid, mid)))
+                        {
+                            drawing.Cuts.Add(new SectionRect(X(a), X(b), y0, y1, solid.Kind));
+                        }
+                    }
+                }
+
+                // Khối bị cắt: phần phía sau trùng chỗ phần cắt (tường, cột, dầm) — chỉ sàn còn dải phía sau đáng vẽ.
+                if (isCut && solid.Kind != SolidKinds.Slab)
+                {
+                    continue;
+                }
+
+                double[] stations = solid.Footprint.Select(Station).ToArray();
+                double lo = Math.Max(0, stations.Min());
+                double hi = Math.Min(length, stations.Max());
+                if (hi - lo < Tol)
+                {
+                    continue;
+                }
+
+                var item = new Item
+                {
+                    Rect = new SectionRect(X(lo), X(hi), solid.Bottom, solid.Top, solid.Kind),
+                    Depth = Math.Max(0, depths.Min()),
+                };
+                foreach (SolidOpening opening in solid.Openings)
+                {
+                    double sa = Station(opening.A);
+                    double sb = Station(opening.B);
+                    if (Math.Abs(sa - sb) < MinOpeningRatio * opening.A.DistanceTo(opening.B))
+                    {
+                        continue;
+                    }
+
+                    double ha = Math.Max(lo, Math.Min(sa, sb));
+                    double hb = Math.Min(hi, Math.Max(sa, sb));
+                    double y0 = Math.Max(solid.Bottom, opening.Bottom);
+                    double y1 = Math.Min(solid.Top, opening.Top);
+                    if (hb - ha >= Tol && y1 - y0 >= Tol)
+                    {
+                        item.Holes.Add(new SectionRect(X(ha), X(hb), y0, y1));
+                    }
+                }
+
+                items.Add(item);
+            }
+
+            // Viền vùng cắt: bỏ phần nằm TRONG (lòng) vùng cắt khác.
+            for (int i = 0; i < drawing.Cuts.Count; i++)
+            {
+                SectionRect rect = drawing.Cuts[i];
+                var others = drawing.Cuts.Where((r, j) => j != i).Select(r => Shrink(r, Tol)).ToList();
+                foreach (Segment2 edge in rect.Edges())
+                {
+                    drawing.CutOutline.AddRange(Visible(edge, others));
+                }
+            }
+
+            // Nét phía sau: bỏ phần bị vùng cắt hoặc khối gần hơn (kể cả cùng độ sâu — nối liền mạch hai đoạn tường thẳng hàng) che.
+            List<SectionRect> cutCover = drawing.Cuts.Select(r => Grow(r, Tol)).ToList();
+            var beyond = new List<Segment2>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                Item item = items[i];
+                var cover = new List<SectionRect>(cutCover);
+                for (int j = 0; j < items.Count; j++)
+                {
+                    if (j != i && items[j].Depth <= item.Depth + Tol)
+                    {
+                        cover.Add(Grow(items[j].Rect, Tol));
+                    }
+                }
+
+                foreach (Segment2 edge in item.Rect.Edges().Concat(item.Holes.SelectMany(h => h.Edges())))
+                {
+                    beyond.AddRange(Visible(edge, cover));
+                }
+            }
+
+            drawing.Beyond.AddRange(Merge(beyond));
+            List<Segment2> outline = Merge(drawing.CutOutline);
+            drawing.CutOutline.Clear();
+            drawing.CutOutline.AddRange(outline);
+            return drawing;
+        }
+
+        /// <summary>Đoạn station mà đường cắt (độ sâu 0) nằm TRONG đa giác: giao các cạnh đổi dấu độ sâu, sắp xếp, ghép cặp.</summary>
+        public static List<(double S0, double S1)> CutIntervals(IReadOnlyList<Vector2> polygon, IReadOnlyList<double> depths, IReadOnlyList<double> stations)
+        {
+            var hits = new List<double>();
+            int count = polygon.Count;
+            for (int i = 0; i < count; i++)
+            {
+                int j = (i + 1) % count;
+                double d1 = depths[i];
+                double d2 = depths[j];
+                if ((d1 < 0 && d2 >= 0) || (d2 < 0 && d1 >= 0))
+                {
+                    double t = d1 / (d1 - d2);
+                    hits.Add(stations[i] + ((stations[j] - stations[i]) * t));
+                }
+            }
+
+            hits.Sort();
+            var result = new List<(double, double)>();
+            for (int k = 0; k + 1 < hits.Count; k += 2)
+            {
+                result.Add((hits[k], hits[k + 1]));
+            }
+
+            return result;
+        }
+
+        /// <summary>Khoảng cao độ của các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng.</summary>
+        private static IEnumerable<(double Lo, double Hi)> OpeningsAt(SectionSolid solid, Vector2 point)
+        {
+            foreach (SolidOpening opening in solid.Openings)
+            {
+                Vector2 ab = opening.B - opening.A;
+                double len2 = ab.LengthSquared;
+                if (len2 < 1e-6)
+                {
+                    continue;
+                }
+
+                double t = (point - opening.A).Dot(ab) / len2;
+                if (t > 0 && t < 1)
+                {
+                    yield return (opening.Bottom, opening.Top);
+                }
+            }
+        }
+
+        /// <summary>[lo, hi] trừ các khoảng.</summary>
+        public static List<(double Lo, double Hi)> Subtract(double lo, double hi, IEnumerable<(double Lo, double Hi)> holes)
+        {
+            var parts = new List<(double Lo, double Hi)> { (lo, hi) };
+            foreach ((double a, double b) in holes.OrderBy(h => h.Lo))
+            {
+                var next = new List<(double, double)>();
+                foreach ((double p, double q) in parts)
+                {
+                    if (b <= p || a >= q)
+                    {
+                        next.Add((p, q));
+                        continue;
+                    }
+
+                    if (a - p >= Tol)
+                    {
+                        next.Add((p, a));
+                    }
+
+                    if (q - b >= Tol)
+                    {
+                        next.Add((b, q));
+                    }
+                }
+
+                parts = next;
+            }
+
+            return parts;
+        }
+
+        /// <summary>Phần của cạnh (ngang / đứng) KHÔNG nằm trong các hình chữ nhật che (đóng, biên tính là che).</summary>
+        public static List<Segment2> Visible(Segment2 edge, IReadOnlyList<SectionRect> covers)
+        {
+            bool horizontal = Math.Abs(edge.Start.Y - edge.End.Y) <= Math.Abs(edge.Start.X - edge.End.X);
+            double fixedValue = horizontal ? edge.Start.Y : edge.Start.X;
+            double a = horizontal ? Math.Min(edge.Start.X, edge.End.X) : Math.Min(edge.Start.Y, edge.End.Y);
+            double b = horizontal ? Math.Max(edge.Start.X, edge.End.X) : Math.Max(edge.Start.Y, edge.End.Y);
+            var hidden = new List<(double, double)>();
+            foreach (SectionRect r in covers)
+            {
+                if (horizontal && fixedValue >= r.Y0 && fixedValue <= r.Y1)
+                {
+                    hidden.Add((r.X0, r.X1));
+                }
+                else if (!horizontal && fixedValue >= r.X0 && fixedValue <= r.X1)
+                {
+                    hidden.Add((r.Y0, r.Y1));
+                }
+            }
+
+            return Subtract(a, b, hidden)
+                .Select(p => horizontal
+                    ? new Segment2(new Vector2(p.Lo, fixedValue), new Vector2(p.Hi, fixedValue))
+                    : new Segment2(new Vector2(fixedValue, p.Lo), new Vector2(fixedValue, p.Hi)))
+                .ToList();
+        }
+
+        /// <summary>Gộp các đoạn ngang / đứng cùng hàng chồng hoặc nối nhau (hở ≤ 2 × dung sai).</summary>
+        public static List<Segment2> Merge(IEnumerable<Segment2> segments)
+        {
+            var result = new List<Segment2>();
+            var groups = segments
+                .Where(s => s.Length >= Tol)
+                .Select(s =>
+                {
+                    bool horizontal = Math.Abs(s.Start.Y - s.End.Y) <= Math.Abs(s.Start.X - s.End.X);
+                    double key = horizontal ? s.Start.Y : s.Start.X;
+                    double lo = horizontal ? Math.Min(s.Start.X, s.End.X) : Math.Min(s.Start.Y, s.End.Y);
+                    double hi = horizontal ? Math.Max(s.Start.X, s.End.X) : Math.Max(s.Start.Y, s.End.Y);
+                    return (Horizontal: horizontal, Key: Math.Round(key / Tol) * Tol, Lo: lo, Hi: hi);
+                })
+                .GroupBy(s => (s.Horizontal, s.Key));
+            foreach (var group in groups)
+            {
+                double? lo = null;
+                double hi = 0;
+                foreach (var part in group.OrderBy(x => x.Lo))
+                {
+                    if (lo is null)
+                    {
+                        lo = part.Lo;
+                        hi = part.Hi;
+                    }
+                    else if (part.Lo <= hi + (2 * Tol))
+                    {
+                        hi = Math.Max(hi, part.Hi);
+                    }
+                    else
+                    {
+                        result.Add(Make(group.Key.Horizontal, group.Key.Key, lo.Value, hi));
+                        lo = part.Lo;
+                        hi = part.Hi;
+                    }
+                }
+
+                if (lo != null)
+                {
+                    result.Add(Make(group.Key.Horizontal, group.Key.Key, lo.Value, hi));
+                }
+            }
+
+            return result;
+        }
+
+        private static Segment2 Make(bool horizontal, double key, double lo, double hi) => horizontal
+            ? new Segment2(new Vector2(lo, key), new Vector2(hi, key))
+            : new Segment2(new Vector2(key, lo), new Vector2(key, hi));
+
+        private static SectionRect Grow(SectionRect r, double by) => new SectionRect(r.X0 - by, r.X1 + by, r.Y0 - by, r.Y1 + by, r.Kind);
+
+        private static SectionRect Shrink(SectionRect r, double by) => new SectionRect(r.X0 + by, r.X1 - by, r.Y0 + by, r.Y1 - by, r.Kind);
+    }
+
+    /// <summary>Khối đứng từ dữ liệu cấu kiện TP-Arch (toạ độ mặt bằng như trong bản vẽ).</summary>
+    public static class SectionSolids
+    {
+        /// <summary>Tường: mỗi đoạn thẳng một khối (bốn góc mặt lõi trái / phải, đã vát góc nối), lỗ mở theo station dọc đường vẽ.</summary>
+        public static List<SectionSolid> FromWall(Wall wall)
+        {
+            var result = new List<SectionSolid>();
+            if (wall is null || wall.Thickness <= 0 || wall.Height <= 0)
+            {
+                return result;
+            }
+
+            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            if (path.Count < 2)
+            {
+                return result;
+            }
+
+            double t = wall.Thickness;
+            double left = wall.LeftFaceOffset;
+            double right = t - left;
+            double miter = 4 * t;
+            List<Vector2> leftEdge = Polyline2.Offset(path, wall.Closed, left, miter);
+            List<Vector2> rightEdge = Polyline2.Offset(path, wall.Closed, -right, miter);
+            var frame = new WallPathFrame(path, wall.Closed);
+            double bottom = wall.BaseElevation;
+            double top = wall.BaseElevation + wall.Height;
+            int n = path.Count;
+            for (int k = 0; k < frame.Segments.Count; k++)
+            {
+                int k1 = (k + 1) % n;
+                if (k1 >= leftEdge.Count || k1 >= rightEdge.Count)
+                {
+                    break;
+                }
+
+                Segment2 segment = frame.Segments[k];
+                if (segment.IsDegenerate)
+                {
+                    continue;
+                }
+
+                double s0 = frame.SegmentStart(k);
+                double s1 = s0 + segment.Length;
+                Vector2 dir = segment.Direction;
+                Vector2 axisShift = dir.PerpendicularLeft() * wall.CenterOffset;
+                var openings = new List<SolidOpening>();
+                foreach (WallOpening opening in wall.Openings ?? new List<WallOpening>())
+                {
+                    double a = Math.Max(s0, opening.Start);
+                    double b = Math.Min(s1, opening.End);
+                    if (b - a < SectionCutter.Tol || opening.Height <= 0)
+                    {
+                        continue;
+                    }
+
+                    double ob = bottom + Math.Max(0, opening.SillHeight);
+                    openings.Add(new SolidOpening(
+                        segment.Start + (dir * (a - s0)) + axisShift,
+                        segment.Start + (dir * (b - s0)) + axisShift,
+                        ob,
+                        Math.Min(top, ob + opening.Height)));
+                }
+
+                var footprint = new List<Vector2> { rightEdge[k], rightEdge[k1], leftEdge[k1], leftEdge[k] };
+                result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings));
+            }
+
+            return result;
+        }
+
+        public static SectionSolid FromColumn(Column column) =>
+            new SectionSolid(SolidKinds.Column, BeamRules.ColumnOutline(column), column.BaseElevation, column.BaseElevation + Math.Max(0, column.Height));
+
+        public static SectionSolid FromBeam(Beam beam) =>
+            new SectionSolid(SolidKinds.Beam, BeamRules.Corners(beam), beam.TopElevation - Math.Max(0, beam.Depth), beam.TopElevation);
+
+        public static SectionSolid FromSlab(Slab slab) =>
+            new SectionSolid(SolidKinds.Slab, slab.Points.ToList(), slab.TopElevation - Math.Max(0, slab.Thickness), slab.TopElevation);
+    }
+}

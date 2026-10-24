@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+using TPArch.Module.Walls.Services;
+
+namespace TPArch.Module.Walls.Commands
+{
+    /// <summary>
+    /// Trim giao tường L / T / X (spec docs/specs/walls/wall-joins.md). Chỗ giao tính trên toàn bộ tường của từng không gian
+    /// (Model / mỗi Layout) bằng Core <see cref="WallJoiner"/>, lưu vào dữ liệu tường; chỉ tường có thay đổi được vẽ lại.
+    /// </summary>
+    public sealed partial class WallCommands
+    {
+        private const string TrimSelect = "Select";
+        private const string TrimAll = "All";
+        private const string TrimOff = "Off";
+        private const string TrimAuto = "Auto";
+
+        [CommandMethod(WallCommandNames.Trim)]
+        public void TrimJoins()
+        {
+            Run("trim giao tường", (doc, ed, settings) =>
+            {
+                var options = new PromptKeywordOptions(
+                    $"\nTrim giao tường (tự động khi vẽ / sửa: {(WallsRuntime.AutoJoin ? "BẬT" : "TẮT")})")
+                {
+                    AllowNone = true,
+                    AppendKeywordsToMessage = true,
+                };
+                options.Keywords.Add(TrimAll, "Tatca", "Tất cả");
+                options.Keywords.Add(TrimSelect, "Chon", "Chọn tường");
+                options.Keywords.Add(TrimOff, "Botrim", "Bỏ trim");
+                options.Keywords.Add(TrimAuto, "Tudong", "Tự động bật / tắt");
+                options.Keywords.Default = TrimAll;
+
+                PromptResult choice = ed.GetKeywords(options);
+                if (choice.Status != PromptStatus.OK && choice.Status != PromptStatus.None)
+                {
+                    return;
+                }
+
+                string keyword = choice.Status == PromptStatus.None || string.IsNullOrEmpty(choice.StringResult) ? TrimAll : choice.StringResult;
+                Database db = doc.Database;
+                switch (keyword)
+                {
+                    case TrimAuto:
+                        WallsRuntime.AutoJoin = !WallsRuntime.AutoJoin;
+                        ed.WriteMessage($"\nTP-Arch: tự trim giao khi vẽ / sửa tường: {(WallsRuntime.AutoJoin ? "BẬT" : "TẮT")}.");
+                        return;
+
+                    case TrimSelect:
+                    case TrimOff:
+                        var warnings = new List<string>();
+                        List<WallItem> picked = db.Run(tr => WallSelection.Prompt(
+                            ed, tr, keyword == TrimOff ? "\nChọn tường cần BỎ trim (về đầu vuông, nét liền): " : "\nChọn tường cần trim giao: ", warnings));
+                        PrintWarnings(ed, warnings);
+                        if (picked.Count == 0)
+                        {
+                            return;
+                        }
+
+                        var ids = new HashSet<string>(picked.Select(p => p.Wall.Id), StringComparer.Ordinal);
+                        bool noJoin = keyword == TrimOff;
+                        Rejoin(ed, db, settings, wall =>
+                        {
+                            if (ids.Contains(wall.Id) && wall.NoJoin != noJoin)
+                            {
+                                wall.NoJoin = noJoin;
+                                return true;
+                            }
+
+                            return false;
+                        }, report: true);
+                        return;
+
+                    default:
+                        Rejoin(ed, db, settings, wall =>
+                        {
+                            if (!wall.NoJoin)
+                            {
+                                return false;
+                            }
+
+                            wall.NoJoin = false; // "Tất cả" = trim cả những tường đã bỏ trim trước đó
+                            return true;
+                        }, report: true);
+                        return;
+                }
+            });
+        }
+
+        /// <summary>Sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại: tự tính lại chỗ giao nếu đang BẬT.</summary>
+        private static void AutoJoin(Editor ed, Database db, ProjectSettings settings)
+        {
+            if (WallsRuntime.AutoJoin)
+            {
+                Rejoin(ed, db, settings, null, report: false);
+            }
+
+            UpdateSchedules(db, settings); // R2d: bảng thống kê tường luôn khớp tường
+        }
+
+        /// <summary>
+        /// Tính lại chỗ giao cho mọi tường (theo từng không gian), vẽ lại tường có thay đổi trong MỘT transaction.
+        /// <paramref name="modify"/> (tùy chọn) sửa dữ liệu tường trước khi tính (vd. đánh dấu "Không trim"); trả về true nếu đã sửa.
+        /// </summary>
+        private static void Rejoin(Editor ed, Database db, ProjectSettings settings, Func<Wall, bool>? modify, bool report)
+        {
+            var warnings = new List<string>();
+            var walls = new List<(WallItem Item, ObjectId Owner)>();
+            db.Run(tr =>
+            {
+                foreach (WallItem item in WallSelection.All(tr, db, warnings))
+                {
+                    walls.Add((item, tr.GetObject(item.Id, OpenMode.ForRead).OwnerId));
+                }
+            });
+
+            // COPY của AutoCAD chép cả Id tường → cấp Id mới cho bản sao (giữ bản có handle nhỏ nhất) để chỗ nối không lẫn.
+            var renamed = new HashSet<WallItem>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in walls.OrderBy(w => w.Item.Id.Handle.Value))
+            {
+                WallItem item = entry.Item;
+                if (string.IsNullOrEmpty(item.Wall.Id) || !seen.Add(item.Wall.Id))
+                {
+                    item.Wall.Id = Guid.NewGuid().ToString("D");
+                    seen.Add(item.Wall.Id);
+                    renamed.Add(item);
+                }
+            }
+
+            var changed = new List<WallItem>();
+            int corners = 0, tees = 0, crosses = 0, butts = 0;
+            foreach (IGrouping<ObjectId, (WallItem Item, ObjectId Owner)> space in walls.GroupBy(w => w.Owner))
+            {
+                List<WallItem> items = space.Select(w => w.Item).ToList();
+                var modified = new HashSet<WallItem>(renamed.Intersect(items));
+                if (modify != null)
+                {
+                    foreach (WallItem item in items.Where(i => modify(i.Wall)))
+                    {
+                        modified.Add(item);
+                    }
+                }
+
+                WallJoinResult result = WallJoiner.Compute(items.Select(i => i.Wall).ToList());
+                corners += result.Corners;
+                tees += result.Tees;
+                crosses += result.Crosses;
+                butts += result.Butts;
+
+                foreach (WallItem item in items)
+                {
+                    if (!result.Joins.TryGetValue(item.Wall.Id, out WallJoins? joins))
+                    {
+                        continue;
+                    }
+
+                    WallJoins old = item.Wall.Joins ?? new WallJoins();
+                    if (old.SameAs(joins) && !modified.Contains(item))
+                    {
+                        continue;
+                    }
+
+                    item.Wall.Joins = FitOpenings(item.Wall, joins, warnings);
+                    changed.Add(item);
+                }
+            }
+
+            if (changed.Count > 0)
+            {
+                WallRenderer renderer = Render(db, settings, r =>
+                {
+                    Transaction tr = db.TransactionManager.TopTransaction;
+                    foreach (WallItem item in changed)
+                    {
+                        r.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                    }
+                });
+                warnings.AddRange(renderer.Warnings);
+            }
+
+            if (report)
+            {
+                ed.WriteMessage(
+                    $"\nTP-Arch: trim giao — {corners} góc L, {tees} chữ T, {crosses} chữ X, {butts} nối thẳng; vẽ lại {changed.Count} tường.");
+            }
+
+            PrintWarnings(ed, warnings.Distinct());
+        }
+
+        /// <summary>
+        /// Chỗ giao mới làm cửa có sẵn không hợp lệ (cửa đè lên chỗ tường khác chạm vào, hoặc đầu tường cắt vào cửa) →
+        /// bỏ phần hở chạm cửa; vẫn lỗi thì bỏ hết chỗ nối của tường đó. Cửa luôn được giữ.
+        /// </summary>
+        private static WallJoins FitOpenings(Wall wall, WallJoins joins, List<string> warnings)
+        {
+            WallJoins original = wall.Joins;
+            wall.Joins = joins;
+            try
+            {
+                if (WallValidator.Validate(wall).Count == 0)
+                {
+                    return joins;
+                }
+
+                WallJoins trimmed = joins.Clone();
+                trimmed.Gaps.RemoveAll(g => wall.Openings.Any(o => o.Start < g.To && o.End > g.From));
+                trimmed.HatchGaps.RemoveAll(g => wall.Openings.Any(o =>
+                    o.Start < Math.Max(g.LeftTo, g.RightTo) && o.End > Math.Min(g.LeftFrom, g.RightFrom)));
+                wall.Joins = trimmed;
+                if (WallValidator.Validate(wall).Count == 0)
+                {
+                    warnings.Add($"Tường {wall.Name}: có cửa đè lên chỗ giao — giữ cửa, không mở nét tại đó.");
+                    return trimmed;
+                }
+
+                warnings.Add($"Tường {wall.Name}: chỗ giao cắt vào cửa — giữ cửa, không trim tường này.");
+                return new WallJoins();
+            }
+            finally
+            {
+                wall.Joins = original;
+            }
+        }
+    }
+}

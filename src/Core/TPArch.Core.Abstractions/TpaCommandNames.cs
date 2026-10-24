@@ -1,0 +1,27 @@
+namespace TPArch.Core.Abstractions
+{
+    /// <summary>
+    /// Tên lệnh được gọi từ module KHÁC module khai báo nó (vd. tab Cài đặt gọi lệnh vẽ lại tường).
+    /// Lệnh nội bộ của module vẫn khai báo trong &lt;Module&gt;CommandNames của module đó.
+    /// </summary>
+    public static class TpaCommandNames
+    {
+        /// <summary>Vẽ lại mọi tường theo cài đặt hiện tại (module Walls; nút "Áp dụng lại cho tường" ở tab Cài đặt).</summary>
+        public const string WallRegen = "TPA_WALL_REGEN";
+
+        /// <summary>Form lưới trục chung của công trình (module Công trình; nút "Lưới trục" ở tab Shop Tường).</summary>
+        public const string GridForm = "TPA_GRID_FORM";
+
+        /// <summary>Cập nhật mọi khung nhìn (mặt bằng, trích đoạn, mặt cắt, cos) theo khung công trình (module Công trình; nút ⟳ đầu khung).</summary>
+        public const string ViewUpdate = "TPA_VIEW_UPDATE";
+
+        /// <summary>Vẽ lại mọi khung bản vẽ + danh mục theo thông tin dự án (module Bộ bản vẽ; nút ⟳ đầu khung).</summary>
+        public const string SheetUpdate = "TPA_SHEET_UPDATE";
+
+        /// <summary>Vẽ lại mọi cấu kiện (cột…) theo kiểu + cao độ tầng (module Cấu kiện; nút ⟳ đầu khung).</summary>
+        public const string ComponentRegen = "TPA_COMPONENT_REGEN";
+
+        /// <summary>Tính lại biên mọi phòng theo tường + bảng thống kê phòng (module Nội thất; nút ⟳ đầu khung).</summary>
+        public const string RoomUpdate = "TPA_ROOM_UPDATE";
+    }
+}

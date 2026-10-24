@@ -1,0 +1,254 @@
+using System;
+using System.Collections.Generic;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Walls;
+using TPArch.Module.Walls.ViewModels;
+using TPArch.Module.Walls.Views;
+using TPArch.UI.QuickPanel;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace TPArch.Module.Walls.Services
+{
+    /// <summary>
+    /// Mini panel cửa (R2c) — hai chế độ:
+    ///  - Đặt (<see cref="ShowPlace"/>, trong TPA_OPENING_ADD): chọn kiểu → cửa đang rê đổi theo ngay.
+    ///  - Sửa (<see cref="ShowEdit"/>, bấm lên cửa khi không có lệnh): đổi kiểu / lật / xóa = lệnh TPA_OPENING_QUICKEDIT (một bước UNDO);
+    ///    Dời = TPA_OPENING_EDIT cho đúng cửa đó.
+    /// </summary>
+    internal sealed class DoorQuickPanelHost : IDisposable
+    {
+        private const string DoorIcon = "M3,16 H7 M13,16 H17 M7,16 V6 M7,6 A10,10 0 0 1 17,16";
+
+        private readonly ICommandSender _commands;
+        private readonly DoorQuickViewModel _viewModel = new DoorQuickViewModel();
+        private QuickPanelWindow? _window;
+        private DoorQuickPanel? _body;
+        private Mode _mode;
+        private Action<DoorType>? _typePicked;
+
+        public DoorQuickPanelHost(ICommandSender commands)
+        {
+            _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+            _viewModel.Changed += OnChanged;
+            QuickPanelWindow.AnyShown += OnAnyShown; // bảng nhỏ khác (vd. cột) hiện → ẩn bảng này
+            _viewModel.TypesRequested += (sender, args) => _commands.Send(WallCommandNames.DoorTypes);
+            _viewModel.MoveRequested += (sender, args) =>
+            {
+                WallEditSession session = WallsRuntime.Session;
+                if (session.IsEditingOpening && session.OpeningId != null)
+                {
+                    WallsRuntime.PendingDoorMove = (session.OpeningWallHandle, session.OpeningId);
+                    _commands.Send(WallCommandNames.OpeningEdit);
+                }
+            };
+        }
+
+        private enum Mode
+        {
+            None,
+            Place,
+            Edit,
+        }
+
+        public bool IsEditing => _mode == Mode.Edit;
+
+        private static IReadOnlyList<DoorType> Types => WallsRuntime.DoorTypes?.Types ?? (IReadOnlyList<DoorType>)Array.Empty<DoorType>();
+
+        /// <summary>Bảng khi đặt cửa; <paramref name="typePicked"/> chạy khi người dùng chọn kiểu khác. Dispose = ẩn.</summary>
+        public IDisposable ShowPlace(OpeningTemplate current, Action<DoorType> typePicked)
+        {
+            WallsRuntime.Panel?.Hide();
+            _mode = Mode.Place;
+            _typePicked = typePicked;
+            QuickPanelWindow window = Window();
+            window.PositionKey = "door.place";
+            window.SetHeader("Đặt cửa", string.Empty, DoorIcon);
+            window.SetHints(new[]
+            {
+                ("Space", "lật bản lề"), ("↑↓", "mở vào / ra"), ("K", "khoảng cách"), ("G", "hút giữa"), ("T", "thông số riêng"), ("Enter", "xong"),
+            });
+            RefreshPlace(current);
+            Show(window);
+            return new Closer(this, Mode.Place);
+        }
+
+        /// <summary>Cập nhật ô kiểu + dòng thông tin theo thông số đang rê (sau khi đổi kiểu / gõ T).</summary>
+        public void RefreshPlace(OpeningTemplate current)
+        {
+            if (_mode != Mode.Place || current is null)
+            {
+                return;
+            }
+
+            _viewModel.Load(false, Types, current.TypeId, Describe(current));
+        }
+
+        public void ShowEdit(WallOpening opening)
+        {
+            if (opening is null)
+            {
+                Hide();
+                return;
+            }
+
+            WallsRuntime.Panel?.Hide();
+            bool wasEditing = _mode == Mode.Edit && _window != null && _window.IsVisible;
+            _mode = Mode.Edit;
+            QuickPanelWindow window = Window();
+            window.PositionKey = "door.edit";
+            window.SetHeader(opening.Name.Length > 0 ? "Cửa " + opening.Name : "Cửa", $"{opening.Width:0}×{opening.Height:0}", DoorIcon);
+            window.SetHints(new[] { ("Tab", "gõ số dim"), ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)));
+            if (!wasEditing)
+            {
+                Show(window);
+            }
+        }
+
+        /// <summary>Gõ số vào dim tạm trên bản vẽ (R2f) → dời đối tượng đang chọn (lệnh sửa nhanh, một bước UNDO).</summary>
+        public void CommitDim(int index, double value)
+        {
+            if (_mode != Mode.Edit)
+            {
+                return;
+            }
+
+            WallsRuntime.PendingDoorPatch = new DoorQuickPatch { DimIndex = index, DimValue = value };
+            _commands.Send(WallCommandNames.OpeningQuickEdit);
+        }
+
+        public void Hide()
+        {
+            TempDimDisplay.Clear();
+            _mode = Mode.None;
+            _typePicked = null;
+            _window?.Hide();
+        }
+
+        public void Dispose()
+        {
+            QuickPanelWindow.AnyShown -= OnAnyShown;
+            _mode = Mode.None;
+            try
+            {
+                _window?.Close();
+            }
+            catch (InvalidOperationException)
+            {
+                // Đang đóng.
+            }
+
+            _window = null;
+        }
+
+        private static string Describe(OpeningTemplate t)
+        {
+            string size = $"{t.Width:0}×{t.Height:0}" + (t.SillHeight > 0 ? $", đáy {t.SillHeight:0}" : string.Empty);
+            return t.TypeId.Length > 0 && DoorTypeRules.Find(Types, t.TypeId) != null
+                ? size
+                : size + " — thông số riêng (không theo kiểu)";
+        }
+
+        private static void Show(QuickPanelWindow window)
+        {
+            (int x, int y) = QuickPanelWindow.CursorPosition();
+            IntPtr owner = IntPtr.Zero;
+            try
+            {
+                owner = AcApp.MainWindow.Handle;
+            }
+            catch (System.Exception)
+            {
+                // Không lấy được cửa sổ chính.
+            }
+
+            window.ShowNear(owner, x, y);
+        }
+
+        private void OnAnyShown(object? sender, EventArgs e)
+        {
+            if (_window != null && !ReferenceEquals(sender, _window) && _mode != Mode.None)
+            {
+                Hide();
+            }
+        }
+
+        private QuickPanelWindow Window()
+        {
+            if (_window != null)
+            {
+                return _window;
+            }
+
+            var window = new QuickPanelWindow { PanelWidth = 268 };
+            _body = new DoorQuickPanel(_viewModel);
+            window.SetBody(_body);
+            window.CloseRequested += (sender, args) =>
+            {
+                if (_mode == Mode.Edit)
+                {
+                    WallsRuntime.Session.EndOpeningEdit();
+                    try
+                    {
+                        AcApp.DocumentManager.MdiActiveDocument?.Editor.SetImpliedSelection(Array.Empty<Autodesk.AutoCAD.DatabaseServices.ObjectId>());
+                    }
+                    catch (System.Exception)
+                    {
+                        // Không bỏ chọn được.
+                    }
+                }
+
+                Hide();
+                QuickPanelWindow.FocusDrawing();
+            };
+            _window = window;
+            return window;
+        }
+
+        private void OnChanged(object? sender, DoorQuickPatch patch)
+        {
+            if (_mode == Mode.Place)
+            {
+                DoorType? type = DoorTypeRules.Find(Types, patch.TypeId);
+                if (type != null)
+                {
+                    if (WallsRuntime.DoorTypes != null)
+                    {
+                        WallsRuntime.DoorTypes.CurrentId = type.Id;
+                    }
+
+                    _typePicked?.Invoke(type);
+                }
+
+                return;
+            }
+
+            if (_mode == Mode.Edit)
+            {
+                WallsRuntime.PendingDoorPatch = patch;
+                _commands.Send(WallCommandNames.OpeningQuickEdit);
+                QuickPanelWindow.FocusDrawing(); // gõ xong một ô → phím trở lại bản vẽ
+            }
+        }
+
+        private sealed class Closer : IDisposable
+        {
+            private readonly DoorQuickPanelHost _host;
+            private readonly Mode _mode;
+
+            public Closer(DoorQuickPanelHost host, Mode mode)
+            {
+                _host = host;
+                _mode = mode;
+            }
+
+            public void Dispose()
+            {
+                if (_host._mode == _mode)
+                {
+                    _host.Hide();
+                }
+            }
+        }
+    }
+}

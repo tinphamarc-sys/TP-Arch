@@ -1,0 +1,108 @@
+<UserControl x:Class="TPArch.Module.Walls.Views.DoorsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             Background="{DynamicResource Tpa.Background}">
+  <!--
+    Tab "Cửa" (ADR-0007; spec opening.md, door-library.md). Thông số cửa nhập ở bảng nhỏ giữa màn hình khi đặt; tab chỉ giữ
+    lệnh + thư viện. DataContext = ShopWallViewModel (dùng chung với tab Tường). Mọi nút chỉ gửi lệnh TPA_* (rule wpf-mvvm).
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <Style x:Key="TypeItem" TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+              <Grid>
+                <Border x:Name="Bg" Background="Transparent" CornerRadius="5" Margin="0,1" />
+                <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" CornerRadius="2"
+                        Background="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+                <ContentPresenter Margin="9,4,6,4" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
+                  <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="12,4,12,12">
+      <UniformGrid Columns="2" Margin="0,0,0,6">
+        <Button Content="Chèn cửa / lỗ mở" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding AddOpeningCommand}"
+                ToolTip="Đặt theo kiểu đang chọn (đổi kiểu trên bảng nhỏ cạnh con trỏ) → rê lên tường (kích thước tạm tới nách) → bấm để đặt, Enter / ESC dừng" />
+        <Button Content="Sửa cửa" Style="{StaticResource Tpa.Button}" Command="{Binding EditOpeningCommand}"
+                ToolTip="Bấm lên cửa → rê để dời, Space / mũi tên lật, T thông số riêng, Enter giữ vị trí. (Bấm chọn cửa khi không có lệnh → bảng nhỏ)" />
+        <Button Content="Lật cửa" Style="{StaticResource Tpa.Button}" Command="{Binding FlipOpeningCommand}"
+                ToolTip="Bấm lên cửa để lật bản lề (gõ H để chuyển sang đổi mở vào / ra)" />
+        <Button Content="Xóa cửa" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding DeleteOpeningCommand}"
+                ToolTip="Bấm lên cửa cần xóa — tường liền lại" />
+      </UniformGrid>
+
+      <!-- Kiểu cửa (R2c): bấm = kiểu để đặt, nhấp đúp = sửa kiểu (TPA_DOORTYPES) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Kiểu cửa" b:ExpanderMemory.Key="doors.types" IsExpanded="True">
+        <StackPanel>
+          <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
+            <ListBox ItemsSource="{Binding DoorTypeItems}" SelectedItem="{Binding SelectedDoorType}" ItemContainerStyle="{StaticResource TypeItem}"
+                     Background="Transparent" BorderThickness="0" MaxHeight="240" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid Background="Transparent" ToolTip="Bấm: đặt theo kiểu này · Nhấp đúp: sửa kiểu">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="44" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.InputBindings>
+                      <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.EditDoorTypeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                    </Grid.InputBindings>
+                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+          <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="⚙ Kiểu cửa…" Style="{StaticResource Tpa.Button}" Command="{Binding DoorTypesCommand}"
+                    ToolTip="Bảng kiểu cửa: mã D1 / S1, mô tả, thông số cửa (loại, B × H, đáy, model)" />
+            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,6,0"
+                       Text="Sửa kiểu → mọi cửa cùng kiểu đổi theo. Bấm chọn cửa trên bản vẽ → bảng nhỏ (đổi kiểu, lật, dời, xóa)." />
+          </DockPanel>
+        </StackPanel>
+      </Expander>
+
+      <Expander Style="{StaticResource Tpa.Section}" Header="Thư viện cửa" b:ExpanderMemory.Key="doors.library" IsExpanded="True">
+        <StackPanel>
+          <UniformGrid Columns="2">
+            <Button Content="Mở thư viện cửa" Style="{StaticResource Tpa.Button.Good}" Command="{Binding DoorLibraryCommand}"
+                    ToolTip="Model cửa của riêng bạn: tạo / sửa / lưu / nhập / xuất, tạo model từ nét vẽ (block), cập nhật cửa trong bản vẽ" />
+            <Button Content="Thay / Đồng bộ cửa" Style="{StaticResource Tpa.Button}" Command="{Binding ReplaceOpeningCommand}"
+                    ToolTip="Chọn model → bấm lên các cửa cần thay; gõ C thay mọi cửa cùng loại, K giữ / theo kích thước model" />
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
+                     Text="Thư viện theo người dùng (%AppData%\TPArch\DoorLibrary): cửa tham số + block tự vẽ." />
+        </StackPanel>
+      </Expander>
+
+      <Expander Style="{StaticResource Tpa.Section}" Header="Thao tác khi đặt / sửa cửa" b:ExpanderMemory.Key="doors.keys" IsExpanded="True">
+        <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" LineHeight="18"
+                   Text="Space / ← → lật bản lề · ↑ ↓ mở vào / ra · phía con trỏ = phía mở&#10;K nhập khoảng cách tới nách · G hút giữa · T thông số riêng (không theo kiểu)&#10;Đổi bề rộng: giữ khoảng cách tới nách gần nhất." />
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

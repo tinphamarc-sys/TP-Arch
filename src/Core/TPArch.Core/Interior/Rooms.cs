@@ -1,0 +1,419 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Components;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Sheets;
+using TPArch.Core.Walls;
+
+namespace TPArch.Core.Interior
+{
+    /// <summary>Một đỉnh biên phòng (toạ độ bản vẽ).</summary>
+    [DataContract]
+    public sealed class RoomVertex
+    {
+        public RoomVertex()
+        {
+        }
+
+        public RoomVertex(double x, double y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        [DataMember(Name = "x", Order = 1)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 2)]
+        public double Y { get; set; }
+    }
+
+    /// <summary>
+    /// Một phòng (R4a, kiểu Revit Room): biên = vùng kín theo MẶT TRONG tường quanh điểm đặt tag (<see cref="LabelX"/>, <see cref="LabelY"/>),
+    /// tính lại khi tường đổi. Tên, số, hoàn thiện sàn / tường / trần, cos sàn, cao trần là của phòng. Spec docs/specs/interior/rooms.md.
+    /// </summary>
+    [DataContract]
+    public sealed class Room
+    {
+        public Room()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary>Số phòng, vd. "P1".</summary>
+        [DataMember(Name = "number", Order = 2)]
+        public string Number { get; set; } = null!;
+
+        /// <summary>Tên, vd. "Phòng ngủ".</summary>
+        [DataMember(Name = "name", Order = 3)]
+        public string Name { get; set; } = null!;
+
+        [DataMember(Name = "boundary", Order = 4)]
+        public List<RoomVertex> Boundary { get; set; } = null!;
+
+        /// <summary>Điểm đặt tag = điểm "hạt giống" để tìm lại biên khi tường đổi.</summary>
+        [DataMember(Name = "labelX", Order = 5)]
+        public double LabelX { get; set; }
+
+        [DataMember(Name = "labelY", Order = 6)]
+        public double LabelY { get; set; }
+
+        [DataMember(Name = "levelId", Order = 7)]
+        public string LevelId { get; set; } = null!;
+
+        /// <summary>Cos sàn tầng (mm, chưa gồm hạ cos).</summary>
+        [DataMember(Name = "levelElevation", Order = 8)]
+        public double LevelElevation { get; set; }
+
+        /// <summary>Hạ / nâng cos sàn hoàn thiện so với cos tầng (mm, vd. −20 cho WC).</summary>
+        [DataMember(Name = "floorOffset", Order = 9)]
+        public double FloorOffset { get; set; }
+
+        /// <summary>Cao thông thủy tới trần (mm).</summary>
+        [DataMember(Name = "ceilingHeight", Order = 10)]
+        public double CeilingHeight { get; set; }
+
+        [DataMember(Name = "floorFinish", Order = 11)]
+        public string FloorFinish { get; set; } = null!;
+
+        [DataMember(Name = "wallFinish", Order = 12)]
+        public string WallFinish { get; set; } = null!;
+
+        [DataMember(Name = "ceilingFinish", Order = 13)]
+        public string CeilingFinish { get; set; } = null!;
+
+        public IReadOnlyList<Vector2> Points => Boundary.Select(v => new Vector2(v.X, v.Y)).ToList();
+
+        public Vector2 Label
+        {
+            get => new Vector2(LabelX, LabelY);
+            set
+            {
+                LabelX = value.X;
+                LabelY = value.Y;
+            }
+        }
+
+        /// <summary>Cos sàn hoàn thiện (mm).</summary>
+        public double FloorElevation => LevelElevation + FloorOffset;
+
+        public Room Clone() => JsonCodec.Deserialize<Room>(JsonCodec.Serialize(this));
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Id ??= string.Empty;
+            Number ??= string.Empty;
+            Name ??= string.Empty;
+            Boundary ??= new List<RoomVertex>();
+            Boundary.RemoveAll(v => v is null);
+            LevelId ??= string.Empty;
+            FloorFinish ??= string.Empty;
+            WallFinish ??= string.Empty;
+            CeilingFinish ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Id = string.Empty;
+            Number = string.Empty;
+            Name = "Phòng";
+            Boundary = new List<RoomVertex>();
+            LevelId = string.Empty;
+            CeilingHeight = 3000;
+            FloorFinish = string.Empty;
+            WallFinish = string.Empty;
+            CeilingFinish = string.Empty;
+        }
+    }
+
+    public static class RoomRules
+    {
+        /// <summary>Tên phòng gợi ý.</summary>
+        public static readonly IReadOnlyList<string> Names = new[]
+        {
+            "Phòng khách", "Phòng ngủ", "Phòng ngủ master", "Bếp", "Phòng ăn", "Bếp + ăn", "WC", "Phòng tắm", "Hành lang", "Sảnh",
+            "Cầu thang", "Ban công", "Lô gia", "Kho", "Giặt phơi", "Phòng làm việc", "Phòng thờ", "Gara", "Sân",
+        };
+
+        public static readonly IReadOnlyList<string> FloorFinishes = new[]
+        {
+            "Gạch 600×600", "Gạch 800×800", "Gạch chống trơn 300×300", "Sàn gỗ", "Đá granite", "Láng vữa XM", "Sơn epoxy",
+        };
+
+        public static readonly IReadOnlyList<string> WallFinishes = new[]
+        {
+            "Sơn nước", "Ốp gạch cao 2,7 m", "Ốp gỗ", "Giấy dán tường", "Sơn ngoại thất", "Trát vữa",
+        };
+
+        public static readonly IReadOnlyList<string> CeilingFinishes = new[]
+        {
+            "Trần thạch cao", "Trần thạch cao chống ẩm", "Sơn trần", "Trần nhôm", "Trần gỗ", "Không trần",
+        };
+
+        /// <summary>
+        /// Nét biên phòng = HAI MẶT lõi của mọi tường (đã gồm khép kín / gấp khúc). Đoạn trong thân tường thành vùng mỏng, không ai bấm vào.
+        /// </summary>
+        public static List<Segment2> FaceLines(Wall wall)
+        {
+            var result = new List<Segment2>();
+            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            if (path.Count < 2)
+            {
+                return result;
+            }
+
+            double maxMiter = 4 * Math.Max(wall.Thickness, 1);
+            double left = wall.LeftFaceOffset;
+            foreach (double offset in new[] { left, left - wall.Thickness })
+            {
+                result.AddRange(Polyline2.Segments(Polyline2.Offset(path, wall.Closed, offset, maxMiter), wall.Closed));
+            }
+
+            return result;
+        }
+
+        /// <summary>Biên phòng quanh <paramref name="seed"/> từ nét mặt tường (kéo dài = bề dày lớn nhất); không có vùng kín → null.</summary>
+        public static List<Vector2>? FindBoundary(IReadOnlyList<Segment2> faceLines, double extend, Vector2 seed) =>
+            RegionFinder.Find(faceLines, seed, RegionFinder.DefaultGap, extend);
+
+        public static Room Create(IReadOnlyList<Vector2> boundary, Vector2 seed, string number, string name)
+        {
+            var room = new Room
+            {
+                Id = Guid.NewGuid().ToString("D"),
+                Number = number ?? string.Empty,
+                Name = string.IsNullOrWhiteSpace(name) ? "Phòng" : name.Trim(),
+            };
+            SetBoundary(room, boundary);
+            room.Label = seed;
+            return room;
+        }
+
+        /// <summary>Đặt biên (tự xếp ngược chiều kim đồng hồ, bỏ đỉnh thẳng hàng).</summary>
+        public static void SetBoundary(Room room, IReadOnlyList<Vector2> boundary)
+        {
+            List<Vector2> points = RegionFinder.Simplify(boundary ?? throw new ArgumentNullException(nameof(boundary)));
+            if (points.Count < 3 || Math.Abs(Polyline2.SignedArea(points)) < 1)
+            {
+                throw new ArgumentException("Biên phòng phải là vùng kín có diện tích.");
+            }
+
+            if (Polyline2.SignedArea(points) < 0)
+            {
+                points.Reverse();
+            }
+
+            room.Boundary = points.Select(p => new RoomVertex(p.X, p.Y)).ToList();
+        }
+
+        /// <summary>Cao trần mặc định: cao tầng − 400 (chừa dầm / trần), tối thiểu 2200.</summary>
+        public static double DefaultCeiling(double levelHeight) => Math.Max(2200, Math.Round((levelHeight - 400) / 50) * 50);
+
+        /// <summary>Diện tích sàn thông thủy (m²).</summary>
+        public static double Area(Room room) => Math.Abs(Polyline2.SignedArea(room.Points)) / 1e6;
+
+        /// <summary>Chu vi (m).</summary>
+        public static double Perimeter(Room room) => Polyline2.Length(room.Points, true) / 1000;
+
+        /// <summary>Diện tích hoàn thiện tường (m²) = chu vi × cao trần (chưa trừ cửa).</summary>
+        public static double WallArea(Room room) => Perimeter(room) * room.CeilingHeight / 1000;
+
+        /// <summary>Diện tích hoàn thiện tường (m²) đã trừ phần cửa trên biên phòng dưới cao trần (R6a).</summary>
+        public static double WallArea(Room room, IEnumerable<Wall> walls) => Math.Max(0, WallArea(room) - OpeningArea(room, walls));
+
+        /// <summary>
+        /// Diện tích cửa (m²) mở ra phòng: cửa có tâm (trên tim tường) cách biên phòng ≤ nửa bề dày tường + 30 mm; phần tính = B × (phần
+        /// chiều cao nằm dưới cao trần). Tường khác tầng với phòng (khi cả hai có tầng) bị bỏ qua.
+        /// </summary>
+        public static double OpeningArea(Room room, IEnumerable<Wall> walls)
+        {
+            List<Segment2> edges = Polyline2.Segments(room.Points, true);
+            if (edges.Count == 0)
+            {
+                return 0;
+            }
+
+            double total = 0;
+            foreach (Wall wall in walls ?? Enumerable.Empty<Wall>())
+            {
+                if (wall.Openings is null || wall.Openings.Count == 0
+                    || (!string.IsNullOrEmpty(room.LevelId) && !string.IsNullOrEmpty(wall.LevelId) && wall.LevelId != room.LevelId))
+                {
+                    continue;
+                }
+
+                List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+                if (path.Count < 2)
+                {
+                    continue;
+                }
+
+                var frame = new WallPathFrame(path, wall.Closed);
+                foreach (WallOpening opening in wall.Openings)
+                {
+                    if (opening.Width <= 0 || !frame.Locate(opening.Station, out int segment, out double t))
+                    {
+                        continue;
+                    }
+
+                    Vector2 center = frame.PointAt(segment, t, wall.CenterOffset);
+                    if (edges.Min(e => e.DistanceTo(center)) > (wall.Thickness / 2) + 30)
+                    {
+                        continue;
+                    }
+
+                    double visible = Math.Min(opening.SillHeight + opening.Height, room.CeilingHeight) - Math.Max(0, opening.SillHeight);
+                    if (visible > 0)
+                    {
+                        total += opening.Width * visible;
+                    }
+                }
+            }
+
+            return total / 1e6;
+        }
+
+        /// <summary>Thể tích (m³).</summary>
+        public static double Volume(Room room) => Area(room) * room.CeilingHeight / 1000;
+
+        /// <summary>Số phòng kế tiếp: "P" + số lớn nhất + 1.</summary>
+        public static string NextNumber(IEnumerable<string> numbers)
+        {
+            int max = 0;
+            foreach (string number in numbers ?? Enumerable.Empty<string>())
+            {
+                if (number != null && number.Length > 1 && (number[0] == 'P' || number[0] == 'p')
+                    && int.TryParse(number.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n > max)
+                {
+                    max = n;
+                }
+            }
+
+            return "P" + (max + 1).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Ba dòng tag: "PHÒNG NGỦ", "P2 · 12.50 m²", "+0.000".</summary>
+        public static IReadOnlyList<string> TagLines(Room room)
+        {
+            string cos = (room.FloorElevation >= 0 ? "+" : "−") + (Math.Abs(room.FloorElevation) / 1000).ToString("0.000", CultureInfo.InvariantCulture);
+            string area = Area(room).ToString("0.00", CultureInfo.InvariantCulture) + " m²";
+            return new[]
+            {
+                room.Name.ToUpperInvariant(),
+                (room.Number.Length > 0 ? room.Number + " · " : string.Empty) + area,
+                cos,
+            };
+        }
+
+        public static bool Covers(Room room, Vector2 point) => RegionFinder.Contains(room.Points, point);
+    }
+
+    /// <summary>Bảng thống kê phòng (R4a) — BlockReference mang "tpa.roomschedule".</summary>
+    [DataContract]
+    public sealed class RoomSchedule
+    {
+        public RoomSchedule()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "scale", Order = 1)]
+        public double Scale { get; set; }
+
+        [DataMember(Name = "levelId", Order = 2)]
+        public string LevelId { get; set; } = null!;
+
+        [DataMember(Name = "levelName", Order = 3)]
+        public string LevelName { get; set; } = null!;
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            LevelId ??= string.Empty;
+            LevelName ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Scale = 100;
+            LevelId = string.Empty;
+            LevelName = string.Empty;
+        }
+    }
+
+    public static class RoomScheduleRules
+    {
+        public static readonly IReadOnlyList<string> Heads = new[] { "STT", "SỐ", "TÊN PHÒNG", "DT (m²)", "CHU VI (m)", "SÀN", "TƯỜNG", "TRẦN", "COS" };
+
+        public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 12, 34, 16, 18, 30, 30, 30, 16 };
+
+        /// <summary>Phòng theo số (P1, P2…, rồi theo tên); <paramref name="levelId"/> rỗng = mọi tầng.</summary>
+        public static List<Room> Ordered(IEnumerable<Room> rooms, string? levelId) =>
+            (rooms ?? Enumerable.Empty<Room>())
+                .Where(r => string.IsNullOrEmpty(levelId) || string.Equals(r.LevelId, levelId, StringComparison.Ordinal))
+                .OrderBy(r => NumberKey(r.Number)).ThenBy(r => r.Number, StringComparer.Ordinal).ThenBy(r => r.Name, StringComparer.Ordinal)
+                .ToList();
+
+        public static SheetDrawing Table(IReadOnlyList<Room> rooms, RoomSchedule schedule)
+        {
+            string title = "THỐNG KÊ PHÒNG" + (string.IsNullOrEmpty(schedule.LevelName) ? string.Empty : " — " + schedule.LevelName.ToUpperInvariant());
+            var body = rooms.Select((r, i) => (IReadOnlyList<string>)new[]
+            {
+                (i + 1).ToString(CultureInfo.InvariantCulture), r.Number, r.Name, N2(RoomRules.Area(r)), N2(RoomRules.Perimeter(r)),
+                r.FloorFinish, r.WallFinish, r.CeilingFinish, RoomRules.TagLines(r)[2],
+            }).ToList();
+            string[] totals =
+            {
+                string.Empty, string.Empty, "TỔNG (" + rooms.Count.ToString(CultureInfo.InvariantCulture) + " phòng)",
+                N2(rooms.Sum(r => RoomRules.Area(r))), N2(rooms.Sum(r => RoomRules.Perimeter(r))), string.Empty, string.Empty, string.Empty, string.Empty,
+            };
+            return TableDrawing.Build(title, Heads, Widths, body, schedule.Scale, new[] { 2, 5, 6, 7 }, totals);
+        }
+
+        private static int NumberKey(string number)
+        {
+            if (number != null && number.Length > 1 && int.TryParse(number.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
+            {
+                return n;
+            }
+
+            return int.MaxValue;
+        }
+
+        private static string N2(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
+    }
+
+    public static class RoomStorage
+    {
+        public const string DataType = "tpa.room";
+
+        public static readonly EnvelopeSerializer<Room> Serializer = new EnvelopeSerializer<Room>(DataType, 1);
+
+        public static bool IsRoom(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+
+    public static class RoomScheduleStorage
+    {
+        public const string DataType = "tpa.roomschedule";
+
+        public static readonly EnvelopeSerializer<RoomSchedule> Serializer = new EnvelopeSerializer<RoomSchedule>(DataType, 1);
+
+        public static bool IsSchedule(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+}

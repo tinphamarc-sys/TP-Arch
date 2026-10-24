@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "note": "Người dùng sửa / thêm ở tab Cài đặt: bấm ô Ký hiệu để gõ, bấm ô Hatch để mở hộp chọn mẫu hatch của AutoCAD. code / hatch rỗng = chưa chọn (tường vẽ không hatch).",
+  "materials": [
+    { "id": "brick-fired", "name": "Gạch đất sét nung", "code": "GDN", "hatch": "ANSI31", "hatchScale": 200 },
+    { "id": "brick-unfired", "name": "Gạch không nung", "code": "GKN", "hatch": "CROSS", "hatchScale": 200 },
+    { "id": "aac", "name": "Gạch bê tông khí chưng áp", "code": "AAC", "hatch": "NET3", "hatchScale": 200 },
+    { "id": "wall-panel", "name": "Tấm tường", "code": "", "hatch": "", "hatchScale": 200 },
+    { "id": "panel", "name": "Panel", "code": "", "hatch": "", "hatchScale": 200 }
+  ]
+}

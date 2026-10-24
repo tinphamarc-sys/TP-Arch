@@ -1,0 +1,41 @@
+# Phòng (R4a)
+
+Module `TPArch.Module.Interior`, tab **Nội thất** (chặng DỰNG HÌNH, ADR-0007). Core `TPArch.Core.Interior/Rooms.cs`.
+
+## Dữ liệu phòng (`tpa.room` v1)
+
+Id, Number (P1, P2… — `RoomRules.NextNumber`), Name, Boundary (đa giác ngược chiều kim đồng hồ), LabelX / LabelY (điểm tag = điểm "hạt
+giống" để tìm lại biên), LevelId, LevelElevation (cos tầng), FloorOffset (hạ / nâng cos, vd. −20 WC), CeilingHeight (cao thông thủy tới trần,
+mặc định cao tầng − 400, tối thiểu 2200), FloorFinish / WallFinish / CeilingFinish (chữ tự do, có gợi ý).
+
+- BlockReference ở GỐC, block `*U` CHỈ chứa tag 3 dòng tại điểm đặt: "PHÒNG NGỦ" / "P2 · 12.50 m²" / "+3.580" (cao chữ theo Cài đặt,
+  dòng tên lớn hơn). Layer `room` (TPA_PHONG màu 3, ngoài `LayerIds.All`). Biên KHÔNG vẽ — bấm mép tường không chọn nhầm phòng.
+- MOVE / ROTATE tag gộp vào điểm tag + biên khi đọc; TPA_ROOM_UPDATE tìm lại biên từ điểm tag mới.
+
+## Biên phòng
+
+- Nét = HAI MẶT lõi của mọi tường cùng tầng (tường chưa có tầng cũng tính; gấp khúc / khép kín). Cửa không làm hở phòng (tính theo đường
+  tường, không theo nét đã cắt cửa). Lớp trát chưa trừ (thông thủy theo lõi).
+- `RegionFinder` (dùng chung với sàn R3c): kéo dài nét = bề dày tường lớn nhất, tách tại giao điểm, bỏ nhánh cụt, vùng kín nhỏ nhất chứa
+  điểm tag.
+
+## Lệnh
+
+- `TPA_ROOM_PLACE`: bảng nhỏ "Đặt phòng" (Tên, Sàn, Tường, Trần — nhớ trong phiên). Bấm trong phòng → phòng mới, số tự đánh; chỗ đã có phòng
+  cùng tầng → báo; không có vùng kín → báo. Enter xong.
+- Bấm tag (chỉ phòng) → bảng nhỏ "P2 · Phòng ngủ": Tên (+ ô số), dòng S / chu vi / DT tường, Sàn / Tường / Trần, Hạ cos, Cao trần, Xóa;
+  biên các phòng đang chọn sáng xanh (transient). Đổi ô = `TPA_ROOM_QUICKEDIT` (nhiều phòng: không đổi số).
+- `TPA_ROOM_UPDATE`: tính lại biên + cos tầng mọi phòng, vẽ lại tag + bảng. Tự chạy sau mọi lệnh TPA_WALL_* (khi bản vẽ có phòng, không
+  hiện lệnh — bước UNDO riêng) và khi bấm ⟳.
+- `TPA_ROOM_SCHEDULE`: bảng CAD STT | SỐ | TÊN PHÒNG | DT (m²) | CHU VI (m) | SÀN | TƯỜNG | TRẦN | COS + TỔNG (số phòng, DT, chu vi);
+  T = chỉ tầng đang vẽ. Tự vẽ lại sau mọi lệnh phòng.
+
+## Khối lượng
+
+Diện tích = diện tích biên; chu vi; DT hoàn thiện tường = chu vi × cao trần (chưa trừ cửa); thể tích = DT × cao trần.
+
+## Kiểm thử
+
+Core `tests/TPArch.Core.Tests/Interior/RoomTests.cs`; AutoCAD: test guide F dòng 189–200.
+
+- R6a: diện tích tường trên bảng nhỏ phòng đã trừ cửa (`RoomRules.WallArea(room, walls)`, spec walls/door-schedule.md).

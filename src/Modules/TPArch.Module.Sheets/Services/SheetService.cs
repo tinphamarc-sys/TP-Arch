@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Sheets;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace TPArch.Module.Sheets.Services
+{
+    /// <summary>
+    /// Danh sách khung bản vẽ của bản vẽ đang mở (quét Model). Quét lại khi đổi bản vẽ và sau các lệnh có thể thêm / xóa / dời
+    /// khung (ERASE, COPY, MOVE, UNDO, TPA_SHEET_*…). Bấm chọn khung trên bản vẽ → <see cref="Highlighted"/>.
+    /// Tab gửi yêu cầu qua Pending* rồi gửi lệnh (nút chỉ gửi lệnh — rule wpf-mvvm).
+    /// </summary>
+    internal sealed class SheetService : ISheetBoard, IDisposable
+    {
+        private static readonly HashSet<string> RescanCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ERASE", "COPY", "MOVE", "UNDO", "U", "REDO", "MREDO", "OOPS", "PASTECLIP", "PASTEORIG", "MIRROR", "ROTATE",
+            "SCALE", "STRETCH", "CUTCLIP", "EXPLODE", "INSERT", "PURGE", "AUDIT", "-INSERT", "GRIP_STRETCH", "GRIP_MOVE",
+        };
+
+        private readonly ITpaLogger _logger;
+        private readonly HashSet<Document> _attached = new HashSet<Document>();
+        private List<SheetItem> _items = new List<SheetItem>();
+        private bool _disposed;
+
+        public SheetService(ITpaLogger logger)
+        {
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        }
+
+        /// <summary>Danh sách vừa quét lại.</summary>
+        public event EventHandler? Changed;
+
+        /// <summary>Người dùng bấm chọn một khung trên bản vẽ (handle).</summary>
+        public event EventHandler<long>? Highlighted;
+
+        public IReadOnlyList<SheetItem> Items => _items;
+
+        /// <summary>Khung đang xem (vừa zoom tới).</summary>
+        public long CurrentHandle { get; set; }
+
+        public long PendingGoto { get; set; }
+
+        public long PendingEdit { get; set; }
+
+        public (long Handle, int Direction) PendingMove { get; set; }
+
+        public void StartListening()
+        {
+            DocumentCollection documents = AcApp.DocumentManager;
+            foreach (Document doc in documents)
+            {
+                Attach(doc);
+            }
+
+            documents.DocumentCreated += OnDocumentCreated;
+            documents.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
+            documents.DocumentActivated += OnDocumentActivated;
+            Refresh();
+        }
+
+        /// <summary>Quét lại Model của bản vẽ đang mở (chỉ đọc).</summary>
+        public void Refresh()
+        {
+            try
+            {
+                Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+                _items = doc is null ? new List<SheetItem>() : Scan(doc.Database);
+            }
+            catch (System.Exception ex)
+            {
+                _logger.Error("Không đọc được danh sách khung bản vẽ.", ex);
+                _items = new List<SheetItem>();
+            }
+
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Mọi khung bản vẽ trong Model (đọc bằng transaction mở-đóng, không cần khóa).</summary>
+        public static List<SheetItem> Scan(Database db)
+        {
+            var result = new List<SheetItem>();
+            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+                foreach (ObjectId id in model)
+                {
+                    if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                    {
+                        continue;
+                    }
+
+                    var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                    if (reference.ExtensionDictionary.IsNull)
+                    {
+                        continue;
+                    }
+
+                    DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+                    if (!SheetStorage.IsSheet(envelope))
+                    {
+                        continue;
+                    }
+
+                    SheetFrame frame = SheetStorage.Sheets.Unwrap(envelope!);
+                    (double w, double h) = SheetRules.Size(frame);
+                    var origin = new Vector2(reference.Position.X, reference.Position.Y);
+                    Vector2 min = origin;
+                    Vector2 max = origin + new Vector2(w, h);
+                    try
+                    {
+                        Extents3d? bounds = reference.Bounds;
+                        if (bounds.HasValue)
+                        {
+                            min = new Vector2(bounds.Value.MinPoint.X, bounds.Value.MinPoint.Y);
+                            max = new Vector2(bounds.Value.MaxPoint.X, bounds.Value.MaxPoint.Y);
+                        }
+                    }
+                    catch (System.Exception)
+                    {
+                        // Không lấy được khung bao: dùng khổ giấy.
+                    }
+
+                    result.Add(new SheetItem(id.Handle.Value, frame, min, max));
+                }
+
+                tr.Commit();
+            }
+
+            return result;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            try
+            {
+                AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
+                AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
+                AcApp.DocumentManager.DocumentActivated -= OnDocumentActivated;
+                foreach (Document doc in _attached.ToList())
+                {
+                    Detach(doc);
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng.
+            }
+        }
+
+        private void Attach(Document? doc)
+        {
+            if (doc != null && _attached.Add(doc))
+            {
+                doc.CommandEnded += OnCommandEnded;
+                doc.CommandCancelled += OnCommandEnded;
+                doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
+            }
+        }
+
+        private void Detach(Document doc)
+        {
+            if (_attached.Remove(doc))
+            {
+                doc.CommandEnded -= OnCommandEnded;
+                doc.CommandCancelled -= OnCommandEnded;
+                doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
+            }
+        }
+
+        private void OnDocumentCreated(object sender, DocumentCollectionEventArgs e) => Attach(e.Document);
+
+        private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
+        {
+            if (e.Document != null)
+            {
+                Detach(e.Document);
+            }
+        }
+
+        private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
+        {
+            CurrentHandle = 0;
+            Refresh();
+        }
+
+        private void OnCommandEnded(object sender, CommandEventArgs e)
+        {
+            if (!(sender is Document doc) || !ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument))
+            {
+                return;
+            }
+
+            string name = e.GlobalCommandName ?? string.Empty;
+            if (RescanCommands.Contains(name) || name.StartsWith("TPA_SHEET", StringComparison.OrdinalIgnoreCase))
+            {
+                Refresh();
+            }
+        }
+
+        private void OnImpliedSelectionChanged(object sender, EventArgs e)
+        {
+            if (!(sender is Document doc) || !ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument)
+                || !string.IsNullOrEmpty(doc.CommandInProgress) || _items.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                PromptSelectionResult selection = doc.Editor.SelectImplied();
+                if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > 50)
+                {
+                    return;
+                }
+
+                foreach (ObjectId id in selection.Value.GetObjectIds())
+                {
+                    long handle = id.Handle.Value;
+                    if (_items.Any(i => i.Handle == handle))
+                    {
+                        Highlighted?.Invoke(this, handle);
+                        return;
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                _logger.Error("Lỗi khi đọc khung bản vẽ đang chọn.", ex);
+            }
+        }
+    }
+}

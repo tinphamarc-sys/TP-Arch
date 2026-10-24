@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Thiết lập chung cho MỌI project trong repo.
+    Phiên bản AutoCAD để build: đặt AcadVersion = 2021 | 2025 | 2026
+      - dòng lệnh:  dotnet build TPArch.sln -p:AcadVersion=2021
+      - hoặc tạo file AcadVersion.local.props (không commit) — xem docs/getting-started.md
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)AcadVersion.local.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)AcadVersion.local.props')" />
+
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <AcadVersion Condition="'$(AcadVersion)' == ''">2025</AcadVersion>
+
+    <!-- obj tách theo phiên bản AutoCAD để đổi qua lại net48 / net8 không xung đột restore -->
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/obj/acad$(AcadVersion)/</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+
+    <Product>TP-Arch</Product>
+    <Company>TP-Arch</Company>
+    <Copyright>© TP-Arch</Copyright>
+    <Version>0.1.0</Version>
+    <NeutralLanguage>vi-VN</NeutralLanguage>
+  </PropertyGroup>
+</Project>

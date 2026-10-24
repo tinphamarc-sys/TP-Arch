@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using TPArch.Core.Geometry;
+using TPArch.Core.Settings;
+
+namespace TPArch.Core.Walls
+{
+    /// <summary>Cung tròn (radian, đi ngược chiều kim đồng hồ từ StartAngle tới EndAngle).</summary>
+    public sealed class ArcData
+    {
+        public ArcData(Vector2 center, double radius, double startAngle, double endAngle)
+        {
+            Center = center;
+            Radius = radius;
+            StartAngle = startAngle;
+            EndAngle = endAngle;
+        }
+
+        public Vector2 Center { get; }
+
+        public double Radius { get; }
+
+        public double StartAngle { get; }
+
+        public double EndAngle { get; }
+    }
+
+    /// <summary>
+    /// Vị trí chèn block tự vẽ của cửa (quy ước block: gốc = mép ô cửa phía bản lề trên mặt tường phía cửa mở;
+    /// trục X dọc tường về phía mép kia; trục Y vuông góc ra phía cửa mở). Spec door-library.md.
+    /// </summary>
+    public sealed class BlockPlacement
+    {
+        public BlockPlacement(string name, Vector2 origin, double rotation, double scale, bool mirror)
+        {
+            Name = name;
+            Origin = origin;
+            Rotation = rotation;
+            Scale = scale;
+            Mirror = mirror;
+        }
+
+        public string Name { get; }
+
+        public Vector2 Origin { get; }
+
+        /// <summary>Góc trục X của block (radian).</summary>
+        public double Rotation { get; }
+
+        /// <summary>Hệ số co giãn đều = B / bề rộng gốc của block.</summary>
+        public double Scale { get; }
+
+        /// <summary>Lật trục Y (cửa mở về phía tay phải của trục X).</summary>
+        public bool Mirror { get; }
+    }
+
+    /// <summary>Nét ký hiệu của một ô cửa.</summary>
+    public sealed class OpeningSymbol
+    {
+        public OpeningSymbol(string openingId, string symbol)
+        {
+            OpeningId = openingId;
+            Symbol = symbol;
+        }
+
+        public string OpeningId { get; }
+
+        public string Symbol { get; }
+
+        public List<Segment2> Lines { get; } = new List<Segment2>();
+
+        public List<ArcData> Arcs { get; } = new List<ArcData>();
+
+        /// <summary>Khác null khi cửa dùng block tự vẽ: lớp vẽ chèn block thay cho Lines / Arcs (Lines / Arcs = hình dự phòng).</summary>
+        public BlockPlacement? Block { get; set; }
+    }
+
+    /// <summary>Vẽ ký hiệu cửa trên mặt bằng theo kiểu + chi tiết (spec opening.md mục "Vẽ", door-library.md).</summary>
+    public static class OpeningSymbolGeometry
+    {
+        /// <param name="t0">Vị trí mép ô cửa phía điểm đầu, tính trong đoạn <paramref name="segment"/>.</param>
+        /// <param name="leftFace">Khoảng dời tới mặt trái tường (dương).</param>
+        /// <param name="rightFace">Khoảng dời tới mặt phải tường (âm).</param>
+        public static OpeningSymbol Build(
+            WallPathFrame frame, int segment, double t0, double t1, double leftFace, double rightFace, WallOpening opening, string symbol)
+        {
+            if (frame is null)
+            {
+                throw new ArgumentNullException(nameof(frame));
+            }
+
+            if (opening is null)
+            {
+                throw new ArgumentNullException(nameof(opening));
+            }
+
+            OpeningStyle style = (opening.Style ?? new OpeningStyle()).Clone().Normalize();
+            var result = new OpeningSymbol(opening.Id, symbol);
+            double mid = (leftFace + rightFace) / 2;
+            double thickness = leftFace - rightFace;
+            Vector2 P(double t, double offset) => frame.PointAt(segment, t, offset);
+            void Line(double ta, double oa, double tb, double ob) => result.Lines.Add(new Segment2(P(ta, oa), P(tb, ob)));
+
+            // Khuôn cửa ở hai má (bỏ qua nếu khuôn chiếm quá 40% ô cửa hoặc là lỗ thủng).
+            double fw = symbol == DoorSymbol.Hole || style.FrameWidth * 2 > (t1 - t0) * 0.8 ? 0 : style.FrameWidth;
+            if (fw > 0)
+            {
+                Line(t0, leftFace, t0 + fw, leftFace);
+                Line(t0 + fw, leftFace, t0 + fw, rightFace);
+                Line(t0, rightFace, t0 + fw, rightFace);
+                Line(t1, leftFace, t1 - fw, leftFace);
+                Line(t1 - fw, leftFace, t1 - fw, rightFace);
+                Line(t1, rightFace, t1 - fw, rightFace);
+            }
+
+            double a0 = t0 + fw;
+            double a1 = t1 - fw;
+            double width = a1 - a0;
+            bool hingeAtStart = opening.Hinge != OpeningHinge.End;
+            var leaf = new LeafStyle(style.SwingAngle, style.LeafThickness);
+
+            switch (symbol)
+            {
+                case DoorSymbol.Window:
+                    Line(a0, leftFace, a1, leftFace);
+                    Line(a0, mid, a1, mid);
+                    Line(a0, rightFace, a1, rightFace);
+                    break;
+
+                case DoorSymbol.Glass:
+                    double gap = Math.Min(thickness * 0.15, 20);
+                    Line(a0, mid + gap, a1, mid + gap);
+                    Line(a0, mid - gap, a1, mid - gap);
+                    break;
+
+                case DoorSymbol.Hole:
+                    Line(t0, leftFace, t1, rightFace);
+                    Line(t0, rightFace, t1, leftFace);
+                    break;
+
+                case DoorSymbol.Sliding:
+                    double offset = thickness * 0.2;
+                    double panel = width * 0.55;
+                    Line(a0, mid + offset, a0 + panel, mid + offset);
+                    Line(a1 - panel, mid - offset, a1, mid - offset);
+                    break;
+
+                case DoorSymbol.Door4:
+                    // Hai bộ cửa xếp: mỗi bên 2 cánh rộng B/4.
+                    AddLeaf(result, frame, segment, a0, +1, width / 4, opening.Swing, leftFace, rightFace, leaf);
+                    AddLeaf(result, frame, segment, a0 + (width / 4), +1, width / 4, opening.Swing, leftFace, rightFace, leaf);
+                    AddLeaf(result, frame, segment, a1, -1, width / 4, opening.Swing, leftFace, rightFace, leaf);
+                    AddLeaf(result, frame, segment, a1 - (width / 4), -1, width / 4, opening.Swing, leftFace, rightFace, leaf);
+                    break;
+
+                case DoorSymbol.Door2:
+                    // Cánh phía bản lề rộng LeafRatio × B (cửa lệch cánh: mẹ / con).
+                    double startLeaf = width * (hingeAtStart ? style.LeafRatio : 1 - style.LeafRatio);
+                    AddLeaf(result, frame, segment, a0, +1, startLeaf, opening.Swing, leftFace, rightFace, leaf);
+                    AddLeaf(result, frame, segment, a1, -1, width - startLeaf, opening.Swing, leftFace, rightFace, leaf);
+                    break;
+
+                default: // door1
+                    AddLeaf(result, frame, segment, hingeAtStart ? a0 : a1, hingeAtStart ? +1 : -1, width, opening.Swing, leftFace, rightFace, leaf);
+                    break;
+            }
+
+            if (style.HasBlock)
+            {
+                result.Block = PlaceBlock(frame, segment, t0, t1, leftFace, rightFace, opening, style);
+            }
+
+            return result;
+        }
+
+        /// <summary>Vị trí chèn block theo quy ước (xem <see cref="BlockPlacement"/>).</summary>
+        public static BlockPlacement PlaceBlock(
+            WallPathFrame frame, int segment, double t0, double t1, double leftFace, double rightFace, WallOpening opening, OpeningStyle style)
+        {
+            if (frame is null)
+            {
+                throw new ArgumentNullException(nameof(frame));
+            }
+
+            bool hingeAtStart = opening.Hinge != OpeningHinge.End;
+            bool toLeft = opening.Swing != OpeningSwing.Right;
+            Vector2 origin = frame.PointAt(segment, hingeAtStart ? t0 : t1, toLeft ? leftFace : rightFace);
+            Vector2 xAxis = frame.Direction(segment) * (hingeAtStart ? 1 : -1);
+            Vector2 yAxis = frame.Normal(segment) * (toLeft ? 1 : -1);
+            bool mirror = xAxis.Cross(yAxis) < 0;
+            double scale = style.BlockBaseWidth > 0 ? (t1 - t0) / style.BlockBaseWidth : 1;
+            return new BlockPlacement(style.BlockName, origin, Math.Atan2(xAxis.Y, xAxis.X), scale, mirror);
+        }
+
+        private readonly struct LeafStyle
+        {
+            public LeafStyle(double angleDegrees, double thickness)
+            {
+                Angle = angleDegrees * Math.PI / 180;
+                Thickness = thickness;
+            }
+
+            public double Angle { get; }
+
+            public double Thickness { get; }
+        }
+
+        /// <summary>Một cánh cửa: nét cánh (hoặc hình chữ nhật nếu có bề dày) ở góc mở + cung quét.</summary>
+        /// <param name="along">+1: cánh đóng nằm về phía điểm cuối tường; -1: về phía điểm đầu.</param>
+        private static void AddLeaf(
+            OpeningSymbol result, WallPathFrame frame, int segment, double hingeT, int along, double leafLength, string swing,
+            double leftFace, double rightFace, LeafStyle style)
+        {
+            if (leafLength <= 1e-9)
+            {
+                return;
+            }
+
+            bool toLeft = swing != OpeningSwing.Right;
+            double face = toLeft ? leftFace : rightFace;
+            Vector2 hinge = frame.PointAt(segment, hingeT, face);
+            Vector2 closedDir = frame.Direction(segment) * along;
+            Vector2 openDir = frame.Normal(segment) * (toLeft ? 1 : -1);
+            double sign = closedDir.Cross(openDir) > 0 ? 1 : -1;
+
+            double a = Math.Atan2(closedDir.Y, closedDir.X);
+            double leafAngle = a + (sign * style.Angle);
+            var leafDir = new Vector2(Math.Cos(leafAngle), Math.Sin(leafAngle));
+            Vector2 tip = hinge + (leafDir * leafLength);
+
+            if (style.Thickness > 0)
+            {
+                // Bề dày cánh nằm phía trong cung (về phía vị trí đóng).
+                Vector2 side = Rotate(leafDir, -sign * Math.PI / 2) * style.Thickness;
+                result.Lines.Add(new Segment2(hinge, tip));
+                result.Lines.Add(new Segment2(tip, tip + side));
+                result.Lines.Add(new Segment2(tip + side, hinge + side));
+                result.Lines.Add(new Segment2(hinge + side, hinge));
+            }
+            else
+            {
+                result.Lines.Add(new Segment2(hinge, tip));
+            }
+
+            result.Arcs.Add(sign > 0 ? new ArcData(hinge, leafLength, a, leafAngle) : new ArcData(hinge, leafLength, leafAngle, a));
+        }
+
+        private static Vector2 Rotate(Vector2 v, double angle) =>
+            new Vector2((v.X * Math.Cos(angle)) - (v.Y * Math.Sin(angle)), (v.X * Math.Sin(angle)) + (v.Y * Math.Cos(angle)));
+    }
+}

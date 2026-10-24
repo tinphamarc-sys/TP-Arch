@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+
+namespace TPArch.Core.Walls
+{
+    /// <summary>
+    /// Một bức tường = một đường đa đoạn (vẽ liên tục hoặc từ một polyline). Spec: docs/specs/walls/wall-data.md
+    /// Lưu trong bản vẽ dạng DataEnvelope "tpa.wall" (<see cref="WallStorage"/>); mọi nét vẽ sinh lại từ object này.
+    /// Trái / phải tính theo chiều vẽ (điểm đầu → điểm cuối).
+    /// </summary>
+    [DataContract]
+    public sealed class Wall
+    {
+        public Wall()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        [DataMember(Name = "name", Order = 2)]
+        public string Name { get; set; } = null!;
+
+        /// <summary>Người dùng đã đặt tên tay → đánh số tự động không đổi tên này.</summary>
+        [DataMember(Name = "nameLocked", Order = 3)]
+        public bool NameLocked { get; set; }
+
+        /// <summary>Id vật liệu trong cài đặt (không lưu tên vật liệu).</summary>
+        [DataMember(Name = "materialId", Order = 4)]
+        public string MaterialId { get; set; } = null!;
+
+        /// <summary>Có hatch theo vật liệu.</summary>
+        [DataMember(Name = "hatch", Order = 5)]
+        public bool Hatch { get; set; }
+
+        [DataMember(Name = "thickness", Order = 6)]
+        public double Thickness { get; set; }
+
+        /// <summary><see cref="WallJustification"/>: đường người dùng vẽ là mép trái / tim / mép phải.</summary>
+        [DataMember(Name = "justification", Order = 7)]
+        public string Justification { get; set; } = null!;
+
+        /// <summary><see cref="WallHeightMode"/>.</summary>
+        [DataMember(Name = "heightMode", Order = 8)]
+        public string HeightMode { get; set; } = null!;
+
+        /// <summary>Chiều cao đã tính khi vẽ / áp dụng lại (mm).</summary>
+        [DataMember(Name = "height", Order = 9)]
+        public double Height { get; set; }
+
+        [DataMember(Name = "baseElevation", Order = 10)]
+        public double BaseElevation { get; set; }
+
+        [DataMember(Name = "closed", Order = 11)]
+        public bool Closed { get; set; }
+
+        [DataMember(Name = "path", Order = 12)]
+        public List<WallVertex> Path { get; set; } = null!;
+
+        [DataMember(Name = "finishes", Order = 13)]
+        public WallFinishes Finishes { get; set; } = null!;
+
+        /// <summary>Lỗ mở / cửa nằm trong tường (spec opening.md).</summary>
+        [DataMember(Name = "openings", Order = 14)]
+        public List<WallOpening> Openings { get; set; } = null!;
+
+        /// <summary>Chỗ giao với tường khác (spec wall-joins.md) — do WallJoiner tính.</summary>
+        [DataMember(Name = "joins", Order = 15)]
+        public WallJoins Joins { get; set; } = null!;
+
+        /// <summary>"Không trim": bộ tính giao bỏ qua tường này (cả hai chiều).</summary>
+        [DataMember(Name = "noJoin", Order = 16)]
+        public bool NoJoin { get; set; }
+
+        /// <summary>
+        /// Lệch tim (mm, dương = sang trái đường vẽ): dời thân tường song song so với đường vẽ (tim trục) — spec wall-edit.md
+        /// "Điều chỉnh lệch tim". Vd. tường dày 100 vẽ từ Tim, lệch +50 → mép phải trùng đường vẽ.
+        /// </summary>
+        [DataMember(Name = "axisOffset", Order = 17)]
+        public double AxisOffset { get; set; }
+
+        /// <summary>Tầng của tường (khung công trình, P2c-3); rỗng = tường cũ / không gắn tầng. "Áp dụng lại" tính cao độ theo tầng này.</summary>
+        [DataMember(Name = "levelId", Order = 18, EmitDefaultValue = false)]
+        public string LevelId { get; set; } = null!;
+
+        /// <summary>Kiểu tường (R2a, <see cref="WallType"/>); rỗng = tường cũ chưa gán kiểu. Sửa kiểu → tường đổi theo.</summary>
+        [DataMember(Name = "typeId", Order = 19, EmitDefaultValue = false)]
+        public string TypeId { get; set; } = null!;
+
+        /// <summary>Khoảng dời mặt trái so với đường vẽ (theo "Vẽ từ" + lệch tim).</summary>
+        public double LeftFaceOffset => WallJustification.LeftOffset(Justification, Thickness) + AxisOffset;
+
+        /// <summary>Khoảng dời tim thân tường (giữa hai mặt) so với đường vẽ.</summary>
+        public double CenterOffset => LeftFaceOffset - (Thickness / 2);
+
+        public IReadOnlyList<Vector2> Points => Path.Select(v => new Vector2(v.X, v.Y)).ToList();
+
+        public bool IsManualHeight => string.Equals(HeightMode, WallHeightMode.Manual, StringComparison.Ordinal);
+
+        public static Wall CreateNew() => new Wall { Id = Guid.NewGuid().ToString("D") };
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Id ??= string.Empty;
+            Name ??= string.Empty;
+            MaterialId ??= string.Empty;
+            LevelId ??= string.Empty;
+            TypeId ??= string.Empty;
+            Justification ??= WallJustification.Left;
+            HeightMode ??= WallHeightMode.Auto;
+            Path ??= new List<WallVertex>();
+            Finishes ??= new WallFinishes();
+            Openings ??= new List<WallOpening>();
+            Joins ??= new WallJoins();
+            Path.RemoveAll(v => v is null);
+            Openings.RemoveAll(o => o is null);
+        }
+
+        private void SetDefaults()
+        {
+            Id = string.Empty;
+            LevelId = string.Empty;
+            TypeId = string.Empty;
+            Name = "T";
+            NameLocked = false;
+            MaterialId = string.Empty;
+            Hatch = true;
+            Thickness = 110;
+            Justification = WallJustification.Left;
+            HeightMode = WallHeightMode.Auto;
+            Height = 3200;
+            BaseElevation = 0;
+            Closed = false;
+            Path = new List<WallVertex>();
+            Finishes = new WallFinishes();
+            Openings = new List<WallOpening>();
+            Joins = new WallJoins();
+            NoJoin = false;
+            AxisOffset = 0;
+        }
+    }
+
+    /// <summary>Một đỉnh của đường vẽ tường (mm). Bulge = 0 ở P1 (chỉ đoạn thẳng).</summary>
+    [DataContract]
+    public sealed class WallVertex
+    {
+        public WallVertex()
+        {
+        }
+
+        public WallVertex(double x, double y, double bulge = 0)
+        {
+            X = x;
+            Y = y;
+            Bulge = bulge;
+        }
+
+        [DataMember(Name = "x", Order = 1)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 2)]
+        public double Y { get; set; }
+
+        [DataMember(Name = "bulge", Order = 3)]
+        public double Bulge { get; set; }
+    }
+
+    /// <summary>Đường người dùng vẽ nằm ở đâu so với thân tường.</summary>
+    public static class WallJustification
+    {
+        public const string Left = "left";
+        public const string Center = "center";
+        public const string Right = "right";
+
+        public static readonly IReadOnlyList<string> All = new[] { Left, Center, Right };
+
+        /// <summary>Khoảng dời từ đường vẽ tới MÉP TRÁI (về phía trái, mm).</summary>
+        public static double LeftOffset(string justification, double thickness)
+        {
+            switch (justification)
+            {
+                case Center:
+                    return thickness / 2;
+                case Right:
+                    return thickness;
+                default:
+                    return 0;
+            }
+        }
+    }
+
+    public static class WallHeightMode
+    {
+        /// <summary>Theo cài đặt dự án (tự tính lại khi "Áp dụng lại").</summary>
+        public const string Auto = "auto";
+
+        /// <summary>Người dùng nhập tay trên tab Shop Tường.</summary>
+        public const string Manual = "manual";
+    }
+}

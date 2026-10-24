@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Walls;
+
+namespace TPArch.Module.Walls.Services
+{
+    /// <summary>
+    /// Trạng thái dùng chung giữa tab Shop Tường và các lệnh tường (spec wall-edit.md). KHÔNG dùng AutoCAD API:
+    /// tường đang sửa lưu bằng handle (số), lệnh tự đổi handle → ObjectId.
+    /// </summary>
+    public sealed class WallEditSession
+    {
+        private IReadOnlyList<long> _handles = Array.Empty<long>();
+
+        /// <summary>Tab Shop Tường gán hàm này để lệnh lấy thông số đang hiện trên tab.</summary>
+        public Func<WallTemplate>? TemplateProvider { get; set; }
+
+        /// <summary>Có tường đang chờ "Cập nhật tường (lưu)".</summary>
+        public bool IsEditing => _handles.Count > 0;
+
+        public int EditingCount => _handles.Count;
+
+        public IReadOnlyList<long> EditingHandles => _handles;
+
+        /// <summary>Thông số của tường đầu tiên lúc bấm "Chọn tường Sửa" — để biết người dùng đã đổi những gì.</summary>
+        public WallTemplate? LoadedTemplate { get; private set; }
+
+        /// <summary>Bản vẽ chứa các tường đang sửa (đối tượng Document, để kiểu object cho lớp này không phụ thuộc AutoCAD).</summary>
+        public object? Owner { get; private set; }
+
+        /// <summary>Bắt đầu sửa: tab nạp <see cref="LoadedTemplate"/> lên giao diện.</summary>
+        public event EventHandler? EditStarted;
+
+        /// <summary>Bắt đầu / kết thúc sửa.</summary>
+        public event EventHandler? StateChanged;
+
+        /// <summary>Đang sửa vì người dùng bấm chọn tường khi không có lệnh (ESC / bỏ chọn → thoát, tab trở lại như trước).</summary>
+        public bool FromSelection { get; private set; }
+
+        public void BeginEdit(object owner, IEnumerable<long> handles, WallTemplate loaded, bool fromSelection = false)
+        {
+            Owner = owner ?? throw new ArgumentNullException(nameof(owner));
+            FromSelection = fromSelection;
+            _handles = (handles ?? throw new ArgumentNullException(nameof(handles))).Distinct().ToList();
+            LoadedTemplate = (loaded ?? throw new ArgumentNullException(nameof(loaded))).Clone();
+            EditStarted?.Invoke(this, EventArgs.Empty);
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        // ------------------------------------------------------------------ Cửa (spec opening.md)
+
+        /// <summary>Tab gán: thông số cửa đang hiện ở nhóm 4.</summary>
+        public Func<OpeningTemplate>? OpeningTemplateProvider { get; set; }
+
+        /// <summary>Chế độ đặt cửa trên tab (OpeningPlacement.Center / Start / End).</summary>
+        public Func<string>? PlacementProvider { get; set; }
+
+        public bool IsEditingOpening => OpeningWallHandle != 0 && OpeningId != null;
+
+        /// <summary>Tường chứa cửa đang sửa.</summary>
+        public long OpeningWallHandle { get; private set; }
+
+        public string? OpeningId { get; private set; }
+
+        public object? OpeningOwner { get; private set; }
+
+        /// <summary>Thông số cửa đang sửa (để tab nạp lên).</summary>
+        public OpeningTemplate? LoadedOpening { get; private set; }
+
+        /// <summary>Mô tả cửa đang sửa, vd. "Cửa đi 900×2200".</summary>
+        public string OpeningCaption { get; private set; } = string.Empty;
+
+        /// <summary>Thông số chọn lần cuối ở bảng "Thông tin cửa" (để lần sau mở bảng thấy lại).</summary>
+        public OpeningTemplate? LastOpening { get; private set; }
+
+        /// <summary>Người dùng vừa bấm OK ở bảng "Thông tin cửa" → tab cập nhật nhóm 4 theo.</summary>
+        public event EventHandler? OpeningTemplatePublished;
+
+        public void PublishOpeningTemplate(OpeningTemplate template)
+        {
+            LastOpening = (template ?? throw new ArgumentNullException(nameof(template))).Clone();
+            OpeningTemplatePublished?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Bắt đầu sửa cửa: tab nạp <see cref="LoadedOpening"/>.</summary>
+        public event EventHandler? OpeningEditStarted;
+
+        public void BeginOpeningEdit(object owner, long wallHandle, string openingId, OpeningTemplate loaded, string caption)
+        {
+            OpeningOwner = owner ?? throw new ArgumentNullException(nameof(owner));
+            OpeningWallHandle = wallHandle;
+            OpeningId = openingId ?? throw new ArgumentNullException(nameof(openingId));
+            LoadedOpening = (loaded ?? throw new ArgumentNullException(nameof(loaded))).Clone();
+            OpeningCaption = caption ?? string.Empty;
+            OpeningEditStarted?.Invoke(this, EventArgs.Empty);
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void EndOpeningEdit()
+        {
+            if (!IsEditingOpening)
+            {
+                return;
+            }
+
+            OpeningOwner = null;
+            OpeningWallHandle = 0;
+            OpeningId = null;
+            LoadedOpening = null;
+            OpeningCaption = string.Empty;
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void EndEdit()
+        {
+            if (!IsEditing && Owner is null)
+            {
+                return;
+            }
+
+            _handles = Array.Empty<long>();
+            LoadedTemplate = null;
+            Owner = null;
+            FromSelection = false;
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}

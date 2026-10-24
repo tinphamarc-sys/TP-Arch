@@ -1,0 +1,36 @@
+namespace TPArch.Core.Abstractions
+{
+    /// <summary>
+    /// Những gì Host cung cấp cho module lúc khởi tạo.
+    /// </summary>
+    public interface ITpaHost
+    {
+        /// <summary>Phiên bản TP-Arch đang chạy, vd. "0.1.0".</summary>
+        string Version { get; }
+
+        /// <summary>Thư mục chứa TPArch.Plugin.dll và các module.</summary>
+        string PluginDirectory { get; }
+
+        ITpaLogger Logger { get; }
+
+        /// <summary>Gửi lệnh TPA_* — dùng cho nút trên palette (truyền vào ViewModel).</summary>
+        ICommandSender Commands { get; }
+
+        /// <summary>Thêm một tab vào palette TP-Arch.</summary>
+        void AddPaletteTab(PaletteTabRegistration tab);
+
+        /// <summary>Thêm một nút vào tab ribbon "TP-Arch".</summary>
+        void AddRibbonButton(RibbonButtonRegistration button);
+
+        /// <summary>
+        /// Đăng ký dịch vụ dùng chung cho module khác (vd. module Settings đăng ký <see cref="ISettingsService"/>).
+        /// Gọi trong <see cref="ITpaModule.Initialize"/>; module cung cấp dịch vụ phải có Order nhỏ hơn module dùng.
+        /// </summary>
+        void RegisterService<T>(T service)
+            where T : class;
+
+        /// <summary>Lấy dịch vụ đã đăng ký; null nếu chưa có (module cung cấp không được nạp).</summary>
+        T? GetService<T>()
+            where T : class;
+    }
+}

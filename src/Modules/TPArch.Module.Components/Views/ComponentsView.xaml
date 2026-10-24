@@ -1,0 +1,181 @@
+<UserControl x:Class="TPArch.Module.Components.Views.ComponentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             Background="{DynamicResource Tpa.Background}">
+  <!--
+    Tab "Cấu kiện" (R3, ADR-0007; spec docs/specs/components/columns.md). Cột: đặt hút giao trục, quét cả lưới, kiểu cột. Dầm (R3b): vẽ / theo lưới, trim giao, kiểu dầm.
+    DataContext = ComponentsViewModel. Mọi nút chỉ gửi lệnh TPA_* (rule wpf-mvvm).
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <Style x:Key="TypeItem" TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+              <Grid>
+                <Border x:Name="Bg" Background="Transparent" CornerRadius="5" Margin="0,1" />
+                <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" CornerRadius="2"
+                        Background="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+                <ContentPresenter Margin="9,4,6,4" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
+                  <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="12,4,12,12">
+      <!-- Cột (R3a) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Cột" b:ExpanderMemory.Key="components.columns" IsExpanded="True">
+        <StackPanel>
+          <UniformGrid Columns="2" Margin="0,0,0,6">
+            <Button Content="Đặt cột" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding PlaceColumnCommand}"
+                    ToolTip="Rê cột — gần giao trục thì hút vào, xoay theo lưới, hiện tên 1-A → bấm để đặt, lặp tới Enter. X xoay 90°, T quét khung" />
+            <Button Content="Cột theo lưới trục" Style="{StaticResource Tpa.Button}" Command="{Binding GridColumnsCommand}"
+                    ToolTip="Quét khung → cột (kiểu đang chọn) tại MỌI giao trục trong khung; giao trục đã có cột thì bỏ qua" />
+          </UniformGrid>
+
+          <TextBlock Text="Kiểu cột" Style="{StaticResource Tpa.Text.Section}" Margin="2,4,0,4" />
+          <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
+            <ListBox ItemsSource="{Binding ColumnTypeItems}" SelectedItem="{Binding SelectedColumnType}" ItemContainerStyle="{StaticResource TypeItem}"
+                     Background="Transparent" BorderThickness="0" MaxHeight="220" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid Background="Transparent" ToolTip="Bấm: đặt theo kiểu này · Nhấp đúp: sửa kiểu">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="72" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.InputBindings>
+                      <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.EditColumnTypeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                    </Grid.InputBindings>
+                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+          <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="⚙ Kiểu cột…" Style="{StaticResource Tpa.Button}" Command="{Binding ColumnTypesCommand}"
+                    ToolTip="Bảng kiểu cột: mã, tiết diện chữ nhật / tròn, hatch, mác bê tông" />
+            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,6,0"
+                       Text="Sửa kiểu → mọi cột cùng kiểu đổi theo. Bấm chọn cột trên bản vẽ → bảng nhỏ (kiểu, góc, cao, xóa)." />
+          </DockPanel>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,6,2,0"
+                     Text="Cao cột = theo tầng đang vẽ (cos tầng → cos sàn tầng trên). MOVE / ROTATE / COPY của AutoCAD dùng được; ⟳ đầu khung vẽ lại theo kiểu + tầng." />
+        </StackPanel>
+      </Expander>
+
+      <!-- Dầm (R3b) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Dầm" b:ExpanderMemory.Key="components.beams" IsExpanded="True">
+        <StackPanel>
+          <UniformGrid Columns="2" Margin="0,0,0,6">
+            <Button Content="Vẽ dầm" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding DrawBeamCommand}"
+                    ToolTip="Bấm điểm đầu → các điểm kế (hút giao trục / tâm cột, bắt điểm vẫn dùng được), mỗi đoạn một dầm; L lệch tim, T mọi nhịp trong khung, Enter xong" />
+            <Button Content="Dầm theo lưới trục" Style="{StaticResource Tpa.Button}" Command="{Binding GridBeamsCommand}"
+                    ToolTip="Quét khung → dầm (kiểu đang chọn) trên MỌI nhịp trục trong khung (tên B/1-2…); nhịp đã có dầm thì bỏ qua" />
+          </UniformGrid>
+
+          <TextBlock Text="Kiểu dầm" Style="{StaticResource Tpa.Text.Section}" Margin="2,4,0,4" />
+          <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
+            <ListBox ItemsSource="{Binding BeamTypeItems}" SelectedItem="{Binding SelectedBeamType}" ItemContainerStyle="{StaticResource TypeItem}"
+                     Background="Transparent" BorderThickness="0" MaxHeight="220" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid Background="Transparent" ToolTip="Bấm: vẽ theo kiểu này · Nhấp đúp: sửa kiểu">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="88" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.InputBindings>
+                      <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.EditBeamTypeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                    </Grid.InputBindings>
+                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+          <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="⚙ Kiểu dầm…" Style="{StaticResource Tpa.Button}" Command="{Binding BeamTypesCommand}"
+                    ToolTip="Bảng kiểu dầm: mã, b × h, mác bê tông" />
+            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,6,0"
+                       Text="Dầm vẽ nét đứt (dưới sàn), đỉnh = cos sàn tầng trên. Chỗ giao dầm–dầm, dầm–cột tự trim. Bấm chọn dầm → bảng nhỏ (kiểu, lệch, dài, xóa)." />
+          </DockPanel>
+        </StackPanel>
+      </Expander>
+
+      <!-- Sàn (R3c) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Sàn" b:ExpanderMemory.Key="components.slabs" IsExpanded="True">
+        <StackPanel>
+          <Button Content="Tạo sàn (bấm trong vùng tường)" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding PickSlabCommand}" Margin="0,0,0,6"
+                  ToolTip="Bấm vào trong từng ô tường kín → sàn theo tim tường / trục dầm cùng tầng, đánh số S1, S2…; gõ P để chọn polyline kín; Enter xong" />
+
+          <TextBlock Text="Kiểu sàn" Style="{StaticResource Tpa.Text.Section}" Margin="2,4,0,4" />
+          <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
+            <ListBox ItemsSource="{Binding SlabTypeItems}" SelectedItem="{Binding SelectedSlabType}" ItemContainerStyle="{StaticResource TypeItem}"
+                     Background="Transparent" BorderThickness="0" MaxHeight="220" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid Background="Transparent" ToolTip="Bấm: tạo theo kiểu này · Nhấp đúp: sửa kiểu">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="64" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.InputBindings>
+                      <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.EditSlabTypeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                    </Grid.InputBindings>
+                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+          <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="⚙ Kiểu sàn…" Style="{StaticResource Tpa.Button}" Command="{Binding SlabTypesCommand}"
+                    ToolTip="Bảng kiểu sàn: mã, bề dày, mác bê tông" />
+            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,6,0"
+                       Text="Biên = tim tường / trục dầm cùng tầng; nhãn S1 · S120 · cos. Bấm chọn sàn → bảng nhỏ (kiểu, cos mặt, xóa)." />
+          </DockPanel>
+        </StackPanel>
+      </Expander>
+
+      <!-- Lanh tô + thống kê (R3d) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Lanh tô &amp; thống kê" b:ExpanderMemory.Key="components.schedule" IsExpanded="True">
+        <StackPanel>
+          <UniformGrid Columns="2" Margin="0,0,0,6">
+            <Button Content="Bảng thống kê" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ScheduleCommand}"
+                    ToolTip="Đặt bảng CAD: cột / dầm / sàn / lanh tô theo kiểu — SL, kích thước, dài–DT, bê tông, ván khuôn; T = chỉ tầng đang vẽ. Tự cập nhật" />
+            <Button Content="Lanh tô…" Style="{StaticResource Tpa.Button}" Command="{Binding LintelSettingsCommand}"
+                    ToolTip="Lanh tô tự theo cửa: cao tiết diện, gối mỗi bên, bê tông, bỏ lỗ hẹp" />
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0"
+                     Text="Lanh tô tính lại từ cửa mỗi lần thống kê. Dầm trừ phần trong cột, trong dầm chính (cao hơn) và phần sàn đè lên; sàn tính theo tim tường." />
+        </StackPanel>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

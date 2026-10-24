@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Geometry;
+
+namespace TPArch.Core.Walls
+{
+    /// <summary>
+    /// Kéo điểm (grip) kiểu Revit (R2e, spec docs/specs/walls/wall-grips.md): dời một đỉnh đường vẽ (đầu / góc tường) hoặc trượt cửa dọc
+    /// tường. Thuần — lớp AutoCAD chỉ đưa điểm vào và vẽ lại.
+    /// </summary>
+    public static class WallGripRules
+    {
+        /// <summary>Điểm trên đường vẽ tại khoảng cách <paramref name="station"/> (lệch <paramref name="offset"/>, dương = trái).</summary>
+        public static Vector2? PointAtStation(WallPathFrame frame, double station, double offset = 0)
+        {
+            if (frame is null || !frame.Locate(station, out int k, out _))
+            {
+                return null;
+            }
+
+            return frame.PointAt(k, station - frame.SegmentStart(k), offset);
+        }
+
+        public static WallPathFrame FrameOf(Wall wall) =>
+            new WallPathFrame(Polyline2.RemoveDuplicates(wall.Points, wall.Closed), wall.Closed);
+
+        /// <summary>
+        /// Dời đỉnh <paramref name="index"/> của đường vẽ tới <paramref name="to"/>. Cửa GIỮ VỊ TRÍ thật trên bản vẽ (tính lại station),
+        /// nên kéo đầu tường không làm cửa trượt theo. Trả về false nếu chỉ số sai.
+        /// </summary>
+        public static bool MoveVertex(Wall wall, int index, Vector2 to)
+        {
+            if (wall is null || index < 0 || index >= wall.Path.Count)
+            {
+                return false;
+            }
+
+            WallPathFrame before = FrameOf(wall);
+            var centers = new List<(WallOpening Opening, Vector2? Point)>();
+            foreach (WallOpening opening in wall.Openings)
+            {
+                centers.Add((opening, PointAtStation(before, opening.Station)));
+            }
+
+            WallVertex old = wall.Path[index];
+            wall.Path[index] = new WallVertex(to.X, to.Y, old.Bulge);
+
+            // Tường kín: đỉnh đầu và đỉnh cuối có thể là một điểm lặp lại.
+            if (wall.Closed && wall.Path.Count > 1)
+            {
+                int last = wall.Path.Count - 1;
+                if (index == 0 && SamePoint(wall.Path[last], old))
+                {
+                    wall.Path[last] = new WallVertex(to.X, to.Y, wall.Path[last].Bulge);
+                }
+                else if (index == last && SamePoint(wall.Path[0], old))
+                {
+                    wall.Path[0] = new WallVertex(to.X, to.Y, wall.Path[0].Bulge);
+                }
+            }
+
+            WallPathFrame after = FrameOf(wall);
+            foreach (var entry in centers.Where(c => c.Point.HasValue))
+            {
+                entry.Opening.Station = after.Project(entry.Point!.Value, out _);
+            }
+
+            return true;
+        }
+
+        /// <summary>Trượt cửa tới điểm chiếu của <paramref name="to"/> lên tường (kẹp trong chiều dài tường). False nếu không thấy cửa.</summary>
+        public static bool MoveOpening(Wall wall, string openingId, Vector2 to)
+        {
+            WallOpening? opening = wall?.Openings.FirstOrDefault(o => o.Id == openingId);
+            if (wall is null || opening is null)
+            {
+                return false;
+            }
+
+            WallPathFrame frame = FrameOf(wall);
+            double station = frame.Project(to, out _);
+            double half = opening.Width / 2;
+            opening.Station = frame.Total <= opening.Width ? frame.Total / 2 : Math.Max(half, Math.Min(frame.Total - half, station));
+            return true;
+        }
+
+        private static bool SamePoint(WallVertex a, WallVertex b) =>
+            Math.Abs(a.X - b.X) <= Tolerance.Length && Math.Abs(a.Y - b.Y) <= Tolerance.Length;
+    }
+}

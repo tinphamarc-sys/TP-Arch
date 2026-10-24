@@ -1,0 +1,12 @@
+# Architecture Decision Records
+
+Mỗi quyết định kỹ thuật quan trọng là một file `NNNN-ten-ngan.md`: Bối cảnh → Quyết định → Hệ quả.
+Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay thế ADR-xxxx", không sửa ADR cũ.
+
+| ADR | Quyết định |
+| --- | --- |
+| [0001](0001-autocad-dotnet-plugin.md) | Plugin AutoCAD .NET (C#) dạng module, kiến trúc 5 lớp |
+| [0002](0002-data-json-xrecord.md) | Dữ liệu JSON có schemaVersion trong XRecord, serializer có sẵn của .NET |
+| [0003](0003-build-per-acad-version.md) | Build theo thuộc tính AcadVersion; net48 tham chiếu DLL AutoCAD 2021 |
+| [0004](0004-minimal-dependencies.md) | Tối thiểu thư viện ngoài; không DI container; MVVM tự viết |
+| [0005](0005-settings-in-drawing.md) | Cài đặt dự án lưu trong bản vẽ (NOD), mặc định từ standards/ |

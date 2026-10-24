@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+
+namespace TPArch.Core.Geometry
+{
+    /// <summary>Phép tính trên đường gấp khúc 2D (danh sách điểm, có thể kín). Chỉ đoạn thẳng.</summary>
+    public static class Polyline2
+    {
+        /// <summary>
+        /// Bỏ điểm trùng liên tiếp (sai số <see cref="Tolerance.Length"/>); tường kín bỏ thêm điểm cuối nếu trùng điểm đầu.
+        /// </summary>
+        public static List<Vector2> RemoveDuplicates(IEnumerable<Vector2> points, bool closed)
+        {
+            if (points is null)
+            {
+                throw new ArgumentNullException(nameof(points));
+            }
+
+            var result = new List<Vector2>();
+            foreach (Vector2 p in points)
+            {
+                if (result.Count == 0 || !result[result.Count - 1].IsEqualTo(p))
+                {
+                    result.Add(p);
+                }
+            }
+
+            if (closed)
+            {
+                while (result.Count > 1 && result[result.Count - 1].IsEqualTo(result[0]))
+                {
+                    result.RemoveAt(result.Count - 1);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Các đoạn thẳng của đường (kín thì thêm đoạn từ điểm cuối về điểm đầu).</summary>
+        public static List<Segment2> Segments(IReadOnlyList<Vector2> points, bool closed)
+        {
+            var segments = new List<Segment2>();
+            int n = points.Count;
+            int count = closed ? n : n - 1;
+            for (int i = 0; i < count; i++)
+            {
+                segments.Add(new Segment2(points[i], points[(i + 1) % n]));
+            }
+
+            return segments;
+        }
+
+        public static double Length(IReadOnlyList<Vector2> points, bool closed)
+        {
+            double total = 0;
+            foreach (Segment2 s in Segments(points, closed))
+            {
+                total += s.Length;
+            }
+
+            return total;
+        }
+
+        /// <summary>Diện tích có dấu (công thức shoelace): &gt; 0 nếu các điểm đi ngược chiều kim đồng hồ.</summary>
+        public static double SignedArea(IReadOnlyList<Vector2> points)
+        {
+            double sum = 0;
+            int n = points.Count;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = points[i];
+                Vector2 b = points[(i + 1) % n];
+                sum += a.Cross(b);
+            }
+
+            return sum / 2;
+        }
+
+        /// <summary>
+        /// Dời song song cả đường một khoảng <paramref name="distance"/> (&gt; 0 sang TRÁI theo chiều đi).
+        /// Đỉnh nối bằng giao điểm hai đoạn dời (miter). Hai đoạn thẳng hàng, hoặc điểm giao xa đỉnh quá
+        /// <paramref name="maxMiter"/> (góc quá nhọn) → dùng điểm đầu của đoạn dời phía sau.
+        /// </summary>
+        public static List<Vector2> Offset(IReadOnlyList<Vector2> points, bool closed, double distance, double maxMiter)
+        {
+            if (points is null)
+            {
+                throw new ArgumentNullException(nameof(points));
+            }
+
+            if (points.Count < 2)
+            {
+                throw new ArgumentException("Cần ít nhất 2 điểm.", nameof(points));
+            }
+
+            List<Segment2> offsets = Segments(points, closed).ConvertAll(s => s.Offset(distance));
+            int n = points.Count;
+            int m = offsets.Count;
+            var result = new List<Vector2>(n);
+
+            for (int i = 0; i < n; i++)
+            {
+                if (!closed && i == 0)
+                {
+                    result.Add(offsets[0].Start);
+                }
+                else if (!closed && i == n - 1)
+                {
+                    result.Add(offsets[m - 1].End);
+                }
+                else
+                {
+                    Segment2 before = offsets[(i - 1 + m) % m];
+                    Segment2 after = offsets[i % m];
+                    result.Add(Join(before, after, points[i], maxMiter));
+                }
+            }
+
+            return result;
+        }
+
+        private static Vector2 Join(Segment2 before, Segment2 after, Vector2 vertex, double maxMiter)
+        {
+            if (before.TryIntersectLines(after, out Vector2 point, out _, out _) && point.DistanceTo(vertex) <= maxMiter)
+            {
+                return point;
+            }
+
+            return after.Start;
+        }
+    }
+}

@@ -1,0 +1,65 @@
+# Module Công trình (TPArch.Module.Project) — tab Dự án, Trục & Cos, Khung nhìn, Chú thích (ADR-0007)
+
+Khung xương của MỘT công trình trong MỘT file DWG (ADR-0006, spec `docs/specs/project/README.md`):
+thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nhìn mặt bằng / mặt cắt / trích đoạn có nút Cập nhật.
+
+## Trạng thái
+
+- P2c-1 + P2c-2 (đã viết code, chờ build): dữ liệu `ProjectModel` (Core `TPArch.Core.Project`, NOD `TPA_PROJECT`, "tpa.project" v1),
+  `IProjectService` (Abstractions), tab tầng / cao độ + gõ nhanh + hình mặt đứng, "tầng đang vẽ", lưới trục chung (`TPA_GRID_FORM`).
+- P2c-3 (đã viết code, chờ build): khung mặt bằng tầng `TPA_PLAN_VIEW`, ghi cos `TPA_LEVELMARK`, cập nhật `TPA_VIEW_UPDATE`
+  (tự chạy sau mọi lệnh ghi khung — `ProjectCommands.WriteAndRefresh`), ký hiệu cos tự vẽ `TPA_LEVELMARK_NEW` → thư viện cá nhân
+  `%AppData%\TPArch\Symbols` (`Services/LevelMarkLibrary`, `SymbolBlocks`). Bấm khung tên → tầng đang vẽ (`PlanSelectionWatcher`).
+  Spec mục "Khung mặt bằng + ký hiệu cos".
+- P2c-4 (đã viết code, chờ build): trích đoạn `TPA_CALLOUT` — `Services/DetailRenderer.cs` (partial ViewRenderer): khung vùng
+  trên mặt bằng + khung trích đoạn (DeepClone nét giao vùng vào block ẩn danh lồng, phóng, XCLIP; lưới cắt, dim số thật, tên).
+  `ViewReader.All` trả `ViewSet` (Plans, Marks, Details, Callouts); `ViewUpdater.UpdateAll` cập nhật cả trích đoạn (sau cùng).
+- P2c-5 (đã viết code, chờ build): mặt cắt `TPA_SECTION_VIEW` — `Services/SectionRenderer.cs` (partial ViewRenderer): đường cắt
+  + khung mặt cắt (vạch cos tầng + ký hiệu, trục bị cắt, dim). Ký hiệu cos dùng chung `AddMarkSymbol(block, at, cos, tên)`.
+  Tường / sàn / dầm bị cắt vẽ ở P5 (module Walls / Components cung cấp hình cắt qua interface — chốt ở P5).
+
+- R5a (đã viết code, chờ build): bản vẽ theo kịch bản — spec `docs/specs/project/scenarios.md`. Core `ScenarioViews.cs`
+  (ViewTemplate NOD `TPA_VIEWTEMPLATES`, ScenarioView `tpa.scenarioview`), `Sheets/SheetFit.cs`; `Services/ScenarioRenderer.cs`
+  (partial ViewRenderer: chép theo hạng mục + hatch lát sàn / trần), `Services/ViewTemplateStore.cs`, `Commands/ProjectCommands.Scenarios.cs`
+  (`TPA_SCENARIO_VIEW`, `TPA_VIEW_TEMPLATES`), `ViewModels/ProjectViewModel.Scenarios.cs`, `Views/ViewTemplatesDialog`. Khung bản vẽ tạo qua
+  `ISheetPlacer` (module Bộ bản vẽ nạp SAU → lấy lúc chạy lệnh bằng `ProjectRuntime.Host.GetService`, gọi NGOÀI transaction).
+- R5b (đã viết code, chờ build): mặt cắt / mặt đứng có cấu kiện — spec `docs/specs/project/sections.md`. Core `SectionModel.cs`
+  (thuần, test `SectionModelTests`); `SectionRenderer.DrawSolids` đọc tpa.wall / column / beam / slab trực tiếp từ dữ liệu Core (không
+  tham chiếu module Tường / Cấu kiện), gán cấu kiện cho lưới chứa tâm, quy về toạ độ lưới. `TPA_ELEVATION_VIEW` dùng chung
+  `CreateVerticalView` với `TPA_SECTION_VIEW`. Trong file có `using Autodesk...DatabaseServices` → gọi kiểu Components bằng tên đầy đủ
+  (`Column` trùng tên).
+- R5c (đã viết code, chờ build): mô hình 3D — spec `docs/specs/project/model-3d.md`. Core `Model3D.cs` (Prism, Model3dRules — cắt
+  tường thành khúc quanh lỗ mở, không Boolean). `Services/Model3dRenderer.cs` (Extrude = Region từ polyline kín → Solid3d.Extrude;
+  `LocalSolids` dùng chung với mặt cắt), `Commands/ProjectCommands.Model3d.cs` (`TPA_3D_BUILD`, `TPA_3D_VIEW`: lưu góc nhìn 2D theo
+  Document, đổi kiểu hiển thị bằng `VSCURRENT` qua SendStringToExecute). `ViewSet.Models`; ⟳ dựng lại sau cùng.
+- R6b (đã viết code, chờ build): dim + tag tự động — spec `docs/specs/project/annotations.md`. Core `Annotations.cs`;
+  `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim TPA_DIM_<tỷ lệ>; gán DimensionStyle SAU Add vì SetDatabaseDefaults
+  đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_AUTO`). `ViewSet.DimSets / TagSets`; ⟳ vẽ
+  lại trước trích đoạn + bản vẽ kịch bản.
+
+## Quy tắc
+
+- Module khác chỉ ĐỌC qua `IProjectService` (GetCurrent trả bản sao). Ghi vào bản vẽ CHỈ qua lệnh `TPA_PROJECT_SAVE` / `TPA_GRID_FORM`.
+- Bản vẽ chưa lưu khung → khung tạm từ cao độ ở tab Cài đặt (`ProjectRules.FromLegacy`, Id tầng cố định) + lưới `TPA_GRID_LAST` cũ.
+- "Tầng đang vẽ": đổi trên tab có hiệu lực ngay cho bản vẽ đang mở (`SetWorkingLevel`, nhớ theo Document), ghi vào bản vẽ ở lần Lưu sau.
+- Tab GỌN (chốt 19/10): tầng & cao độ và lưới trục thiết lập bằng BẢNG GIỮA MÀN HÌNH (`Views/LevelsDialog` — lệnh `TPA_LEVELS_FORM`;
+  `TPArch.UI.Grids.GridDialog` — `TPA_GRID_FORM`), OK là ghi thẳng vào bản vẽ. Tab chỉ hiện tóm tắt + ảnh nhỏ + nút ⚙.
+- Thông tin chung sửa trên tab, bản nháp `ProjectService.Pending` (đẩy sang mỗi lần gõ), nút "Lưu thông tin" = `TPA_PROJECT_SAVE`.
+  Bảng tầng / form lưới ghi vào khung ĐÃ LƯU và vào Pending (nếu có) → phần đang gõ không mất. Changed khi Pending ≠ null → tab
+  nạp lại tầng / lưới, giữ thông tin đang gõ; Pending = null → nạp lại toàn bộ.
+- Lưới chung lưu KHÔNG kèm vị trí; mỗi block lưới trong bản vẽ giữ gốc + góc riêng. TPA_GRID_FORM cập nhật MỌI block lưới
+  trong không gian hiện tại; chưa có block → hỏi điểm gốc (theo UCS).
+- Tính toán (cos chữ, cao tầng, cao tường, gõ nhanh, kiểm tra) ở Core `ProjectRules` — có test `ProjectRulesTests`.
+
+## Cấu trúc
+
+```
+ProjectModule.cs            Order 2 (sau Cài đặt), tab order 5, đăng ký IProjectService, nút ribbon panel "Công trình"
+ProjectRuntime.cs           dịch vụ cho lệnh
+Services/ProjectService     đọc / ghi NOD, khung tạm, tầng đang vẽ theo Document, Pending, Changed
+Services/IProjectDraft      phần dịch vụ tab dùng (không kiểu AutoCAD)
+Commands/ProjectCommands    TPA_PROJECT_SAVE, TPA_LEVELS_FORM, TPA_GRID_FORM; ProjectCommands.Views.cs: TPA_PLAN_VIEW / _LEVELMARK(_NEW) / _VIEW_UPDATE
+Services/ViewRenderer       ViewRenderer (khung tên, ký hiệu cos), ViewReader (đọc / LevelAt), ViewUpdater (cập nhật tất cả) (form TPArch.UI.Grids.GridDialog + TPArch.Cad.AutoCAD.Grids.GridRenderer)
+ViewModels/                 ProjectViewModel (tab), LevelsDialogViewModel (bảng tầng), LevelRowViewModel
+Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục & Cos), ViewsView (Khung nhìn), AnnotateView (Chú thích) — chung ProjectViewModel; ProjectSaveBar; LevelsDialog; ElevationPreview
+```

@@ -1,0 +1,57 @@
+<UserControl x:Class="TPArch.Module.Project.Views.ProjectInfoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:views="clr-namespace:TPArch.Module.Project.Views"
+             Background="{DynamicResource Tpa.Background}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <!-- Tab "Dự án" (ADR-0007): thông tin công trình — dùng cho khung tên (R1b) và ghi chú. DataContext = ProjectViewModel. -->
+  <DockPanel>
+    <views:ProjectSaveBar DockPanel.Dock="Bottom" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="12,4,12,12">
+        <Expander Style="{StaticResource Tpa.Section}" Header="Thông tin công trình (tự điền vào khung tên)" b:ExpanderMemory.Key="project.info2" IsExpanded="True">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Tên công trình:" Style="{StaticResource Tpa.Label}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Grid.Row="1" Text="Chủ đầu tư:" Style="{StaticResource Tpa.Label}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Owner, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Grid.Row="2" Text="Địa điểm:" Style="{StaticResource Tpa.Label}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Address, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Grid.Row="3" Text="Đơn vị thiết kế:" Style="{StaticResource Tpa.Label}" />
+            <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Company, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Grid.Row="4" Text="Người vẽ:" Style="{StaticResource Tpa.Label}" />
+            <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Author, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Grid.Row="5" Text="Cos ±0.000 =" Style="{StaticResource Tpa.Label}" />
+            <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding ZeroElevation, UpdateSourceTrigger=LostFocus}" ToolTip="Ghi chú, vd. &quot;cos sân hoàn thiện, cao hơn vỉa hè 450&quot;" />
+          </Grid>
+        </Expander>
+        <Border Style="{StaticResource Tpa.Card}">
+          <StackPanel>
+            <TextBlock Text="Các bước tiếp theo" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
+            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap"
+                       Text="1. Trục &amp; Cos: tầng, cao độ, lưới trục, đặt mặt bằng các tầng.&#10;2. Tường, Cửa: dựng hình theo tầng đang vẽ.&#10;3. Khung nhìn, Chú thích: trích đoạn, mặt cắt, ghi cos.&#10;4. Xuất bản: bộ bản vẽ trên Model, in (sắp có)." />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,21 @@
+# Build
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+.vs/
+.vscode/
+TestResults/
+
+# Cấu hình riêng từng máy
+AcadVersion.local.props
+CLAUDE.local.md
+.claude/settings.local.json
+
+# AutoCAD
+*.bak
+*.dwl
+*.dwl2
+*.sv$
+plot.log

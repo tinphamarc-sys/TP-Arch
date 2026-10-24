@@ -1,0 +1,61 @@
+# Cột (R3a)
+
+Module `TPArch.Module.Components`, tab **Cấu kiện** (chặng DỰNG HÌNH, ADR-0007). Core `TPArch.Core.Components/Columns.cs`.
+Phạm vi: cột kiến trúc trên mặt bằng + khối lượng bê tông / ván khuôn. KHÔNG bố trí thép, KHÔNG tính kết cấu.
+
+## Kiểu cột (như kiểu tường R2a)
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| Mã | C220, C220x300, D300… — tự đề xuất theo tiết diện (`ColumnRules.NextCode`), trùng thì thêm -2, -3 |
+| Mô tả | Tự do |
+| Tiết diện | `rect` (B × H) hoặc `round` (D) |
+| B / H | mm; B theo trục X CỦA CỘT, H theo trục Y. Cột tròn: D = B |
+| Hatch + mẫu | Mặc định SOLID (tô đặc như bản vẽ kiến trúc); mẫu không có trong AutoCAD → vẽ không hatch + cảnh báo |
+| Bê tông | Mác (B20…) — cho thống kê |
+
+- Lưu NOD `TPA_COLUMNTYPES` (`tpa.columntypes` v1). Bản vẽ chưa lưu → bộ mặc định C220, C220x300, C300, D300 (Id cố định
+  `ct-default-…`).
+- Bảng kiểu `TPA_COLUMN_TYPES`: trái danh sách (số cột đang dùng), phải thông số + hình tiết diện. Kiểu đang dùng không xóa được.
+  Lưu → mọi cột thuộc kiểu vừa sửa vẽ lại (giữ tâm, góc, cao) — một bước UNDO.
+
+## Dữ liệu cột (`tpa.column` v1, trên BlockReference)
+
+Id, Mark (tên giao trục "1-A", rỗng nếu đặt tự do), TypeId, X, Y (tâm), Rotation (radian), tiết diện + hatch + bê tông (chép từ kiểu),
+LevelId, BaseElevation, Height, HeightByLevel.
+
+- BlockReference ĐẶT TẠI TÂM, xoay theo góc cột; block `*U` vẽ tiết diện ở toạ độ cục bộ (polyline / circle + hatch, layer `column`).
+- MOVE / ROTATE / COPY của AutoCAD dùng được: khi đọc, tâm = Position, góc = Rotation của BlockReference. COPY dùng chung block →
+  lần vẽ lại đầu tiên tách block riêng.
+- Cao theo tầng (mặc định): chân = cos tầng đang vẽ, cao = cos sàn tầng trên − cos tầng (khung công trình ADR-0006; không có module
+  Công trình → cao độ ở Cài đặt). Nhập tay cao → bỏ "theo tầng".
+
+## Đặt cột
+
+- `TPA_COLUMN_PLACE` (nút Đặt cột): bảng nhỏ "Đặt cột" (kiểu, góc, ⟲ 90°) + rê cột theo con trỏ.
+  - Con trỏ trong bán kính hút max(600, 1,5 × cạnh lớn) quanh một giao trục → cột nhảy vào giao trục (tô đặc cyan), xoay theo góc
+    lưới, hiện tên "1-A". Ngoài vùng hút → cột theo con trỏ (viền vàng).
+  - Bấm = đặt, lặp tới Enter / ESC. Giao trục đã có cột (tâm cách ≤ 1 mm) → bỏ qua, báo dòng lệnh.
+  - Từ khóa: **X**oay (+90°), **T**ruc (hỏi khung 2 góc → cột tại mọi giao trục trong khung).
+- `TPA_COLUMN_GRID` (nút Cột theo lưới trục): hỏi khung → cột kiểu đang chọn tại mọi giao trục trong khung, bỏ chỗ đã có cột.
+- Giao trục = mọi cặp trục dọc × trục ngang của MỌI lưới trong không gian hiện tại (`ColumnRules.GridNodes`, đã xoay theo lưới;
+  hai lưới chồng nhau → bỏ điểm trùng).
+
+## Sửa cột
+
+- Bấm chọn một / nhiều cột khi không có lệnh → bảng nhỏ "Cột 1-A" / "3 cột": Kiểu (⚙ mở bảng kiểu), dòng thông tin (tiết diện,
+  vị trí, bê tông m³), Góc (gõ + Enter, ⟲ 90°), Cao (theo tầng / nhập tay), Xóa cột. Đổi ô = `TPA_COLUMN_QUICKEDIT` cho MỌI cột
+  đang chọn, một bước UNDO.
+- Lựa chọn có cả tường TP-Arch → bảng tường (không hiện bảng cột). Mọi lúc chỉ một bảng nhỏ (`QuickPanelWindow.AnyShown`).
+- ⟳ đầu khung → `TPA_COMPONENT_REGEN`: vẽ lại mọi cột theo kiểu hiện tại + cao độ tầng đã lưu trên cột.
+
+## Khối lượng (chuẩn bị cho R3d / R6)
+
+- Bê tông (m³) = diện tích tiết diện × cao; ván khuôn (m²) = chu vi × cao (`ColumnRules.ConcreteVolume / FormworkArea`).
+  Chưa trừ giao dầm / sàn (làm cùng dầm R3b).
+
+## Kiểm thử
+
+- Core: `tests/TPArch.Core.Tests/Components/ColumnTests.cs` (kiểu mặc định, mã, validate, áp kiểu, góc, khối lượng, cao theo tầng,
+  giao trục + tên + xoay, hút, khung, trùng chỗ, JSON).
+- AutoCAD: `docs/user-guide/test-autocad-2021.md` mục F dòng 139–152.

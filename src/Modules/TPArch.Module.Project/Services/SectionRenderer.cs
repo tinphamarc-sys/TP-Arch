@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+
+namespace TPArch.Module.Project.Services
+{
+    /// <summary>
+    /// Mặt cắt (P2c-5) / mặt đứng (R5b): đường cắt / đường nhìn trên mặt bằng + khung đứng (vạch cos tầng, trục, dim, tên). Cập nhật
+    /// đọc lại đường cắt (người dùng MOVE / ROTATE / kéo dài bằng SCALE) và tầng / lưới hiện tại. R5b: tường / cột / dầm / sàn của MỌI
+    /// tầng (đường cắt quy về toạ độ lưới, áp lên mặt bằng từng tầng) — phần bị cắt tô đặc + nét đậm, phần phía sau nét mảnh đã che
+    /// khuất (Core <see cref="SectionCutter"/>, spec docs/specs/project/sections.md).
+    /// </summary>
+    internal sealed partial class ViewRenderer
+    {
+        // ---------- Đường cắt trên mặt bằng ----------
+
+        /// <summary>Đường cắt: gốc = điểm đầu, góc = phương đầu → cuối.</summary>
+        public ObjectId CreateCut(SectionCut cut, Vector2 start, double angle)
+        {
+            BlockTableRecord block = NewBlock();
+            FillCut(block, cut);
+            var reference = new BlockReference(start.ToPoint3d(), block.ObjectId) { Rotation = angle };
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = Layer(LayerIds.Text);
+            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            reference.SetByLayer();
+            EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
+            return id;
+        }
+
+        public void UpdateCut(BlockReference reference, SectionCut cut)
+        {
+            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
+            Clear(block);
+            FillCut(block, cut);
+            reference.RecordGraphicsModified(true);
+        }
+
+        /// <summary>Nét mảnh suốt chiều dài + 2 đoạn đậm ở đầu + mũi tên chỉ phía nhìn + ký hiệu ở hai đầu.</summary>
+        private void FillCut(BlockTableRecord block, SectionCut cut)
+        {
+            ObjectId layer = Layer(LayerIds.Text);
+            double t = TextHeight;
+            double length = cut.Length;
+            double side = cut.LookLeft ? 1 : -1;
+            Add(block, EntityFactory.CreateLine(new Segment2(Vector2.Zero, new Vector2(length, 0))), layer);
+
+            // Mặt đứng: chỉ đường nhìn mảnh + mũi tên (không có nét cắt đậm).
+            var ends = SectionKinds.IsElevation(cut.Kind) ? Array.Empty<(Vector2, Vector2)>() : new[]
+            {
+                (Vector2.Zero, new Vector2(Math.Min(t * 3, length / 3), 0)),
+                (new Vector2(length - Math.Min(t * 3, length / 3), 0), new Vector2(length, 0)),
+            };
+            foreach ((Vector2 a, Vector2 b) in ends)
+            {
+                var thick = EntityFactory.CreatePolyline(new[] { a, b }, false);
+                thick.ConstantWidth = t * 0.5;
+                Add(block, thick, layer);
+            }
+
+            foreach (double x in new[] { 0.0, length })
+            {
+                var tip = new Vector2(x, side * t * 3);
+                Add(block, EntityFactory.CreateLine(new Segment2(new Vector2(x, 0), tip)), layer);
+                var head1 = tip - new Vector2(t * 0.35, side * t * 0.9);
+                var head2 = tip + new Vector2(t * 0.35, -side * t * 0.9);
+                Add(block, new Solid(tip.ToPoint3d(), head1.ToPoint3d(), head2.ToPoint3d(), head2.ToPoint3d()), layer);
+                AddText(block, cut.Name, new Vector2(x, side * t * 4.6), t * 1.5, layer, centered: true);
+            }
+        }
+
+        // ---------- Khung mặt cắt ----------
+
+        public ObjectId CreateSection(SectionView view, Point3d position)
+        {
+            BlockTableRecord block = NewBlock();
+            FillSection(block, view);
+            var reference = new BlockReference(position, block.ObjectId);
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = Layer(LayerIds.Text);
+            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            reference.SetByLayer();
+            EnvelopeStore.Write(_tr, reference, SectionStorage.Sections.Wrap(view));
+            return id;
+        }
+
+        public void UpdateSection(BlockReference reference, SectionView view)
+        {
+            if (view.CutHandle != 0 && _db.TryGetObjectId(new Handle(view.CutHandle), out ObjectId cutId) && !cutId.IsErased
+                && _tr.GetObject(cutId, OpenMode.ForRead) is BlockReference cutRef
+                && EnvelopeStore.Read(_tr, cutRef) is DataEnvelope envelope && SectionStorage.IsCut(envelope))
+            {
+                SectionCut cut = SectionStorage.Cuts.Unwrap(envelope);
+                double length = cut.Length * Math.Abs(cutRef.ScaleFactors.X);
+                bool mirrored = cutRef.ScaleFactors.X * cutRef.ScaleFactors.Y < 0;
+                var start = new Vector2(cutRef.Position.X, cutRef.Position.Y);
+                Vector3d dir = Vector3d.XAxis.TransformBy(cutRef.BlockTransform).GetNormal();
+                view.StartX = start.X;
+                view.StartY = start.Y;
+                view.EndX = start.X + (dir.X * length);
+                view.EndY = start.Y + (dir.Y * length);
+                view.LookLeft = mirrored ? !cut.LookLeft : cut.LookLeft;
+                view.Name = cut.Name.Length > 0 ? cut.Name : view.Name;
+            }
+
+            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
+            Clear(block);
+            FillSection(block, view);
+            reference.Rotation = 0;
+            reference.ScaleFactors = new Scale3d(1);
+            EnvelopeStore.Write(_tr, reference, SectionStorage.Sections.Wrap(view));
+            reference.RecordGraphicsModified(true);
+        }
+
+        private void FillSection(BlockTableRecord block, SectionView view)
+        {
+            Vector2 middle = (view.Start + view.End) * 0.5;
+            AxisGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
+                ?? (view.IsElevation ? NearestGrid(middle) : null);
+            IReadOnlyList<AxisCrossing> crossings = placed is null
+                ? new List<AxisCrossing>()
+                : SectionRules.AxisCrossings(placed, view.Start, view.End, extendAxes: view.IsElevation);
+            if (placed is null)
+            {
+                Warnings.Add($"{SectionRules.Title(view)}: đường cắt không đi qua lưới trục nào — không vẽ trục / dim trục.");
+            }
+
+            if (view.ShowSolids)
+            {
+                DrawSolids(block, view, placed);
+            }
+
+            double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
+            SectionLayout layout = SectionRules.Layout(view, crossings, _project.Levels, TextHeight,
+                GridRenderer.BubbleRadius(_settings), ViewRules.ScaleText(scale));
+            ObjectId text = Layer(LayerIds.Text);
+            ObjectId axisLayer = Layer(LayerIds.WallAxis);
+            ObjectId dimLayer = Layer(LayerIds.Dim);
+
+            foreach (SectionLevelLine level in layout.Levels)
+            {
+                Line line = EntityFactory.CreateLine(level.Line);
+                Add(block, line, level.IsZero ? text : axisLayer);
+                AddMarkSymbol(block, level.MarkAt, level.Cos, level.Name, text);
+                AddText(block, level.Name, level.NameAt, TextHeight, text, centered: false);
+            }
+
+            foreach (Segment2 axis in layout.Axes)
+            {
+                Add(block, EntityFactory.CreateLine(axis), axisLayer);
+            }
+
+            foreach ((Vector2 bubble, string name) in layout.Bubbles)
+            {
+                Add(block, new Circle(bubble.ToPoint3d(), Vector3d.ZAxis, layout.BubbleRadius), text);
+                AddText(block, name, bubble, TextHeight, text, centered: true);
+            }
+
+            foreach (DimLine dim in layout.Dims)
+            {
+                AddDim(block, dim, dimLayer);
+            }
+
+            PlanTitleLayout title = layout.Title;
+            AddText(block, title.Title, title.TitleCenter, title.TitleHeight, text, centered: true);
+            Add(block, EntityFactory.CreateLine(title.Underline), text);
+            Add(block, EntityFactory.CreateLine(new Segment2(
+                title.Underline.Start - new Vector2(0, title.TitleHeight * 0.12), title.Underline.End - new Vector2(0, title.TitleHeight * 0.12))), text);
+            if (title.ScaleText.Length > 0)
+            {
+                AddText(block, title.ScaleText, title.ScaleCenter, title.ScaleHeight, text, centered: true);
+            }
+        }
+
+        // ---------- Cấu kiện bị cắt / nhìn thấy (R5b) ----------
+
+        /// <summary>
+        /// Gom khối tường / cột / dầm / sàn của mọi mặt bằng tầng (mỗi cấu kiện thuộc lưới có khung bao chứa tâm của nó), quy về toạ độ
+        /// lưới; đường cắt cũng quy về toạ độ lưới nguồn → một đường cắt trên mặt bằng tầng 1 cắt qua mọi tầng. Không có lưới → toạ độ thật.
+        /// </summary>
+        private void DrawSolids(BlockTableRecord block, SectionView view, AxisGrid? source)
+        {
+            Vector2 start = view.Start;
+            Vector2 end = view.End;
+            List<SectionSolid> solids;
+            int skipped;
+            if (source != null)
+            {
+                start = ToLocal(start, source.Origin, source.Angle);
+                end = ToLocal(end, source.Origin, source.Angle);
+                solids = LocalSolids(useGrids: true, out skipped);
+            }
+            else
+            {
+                solids = LocalSolids(useGrids: false, out skipped);
+            }
+
+            if (skipped > 0)
+            {
+                Warnings.Add($"{SectionRules.Title(view)}: {skipped} cấu kiện nằm ngoài mọi lưới trục — không đưa vào mặt cắt.");
+            }
+
+            SectionDrawing drawing = SectionCutter.Build(start, end, view.LookLeft, solids, cut: !view.IsElevation);
+            ObjectId edge = Layer(LayerIds.WallEdge);
+            ObjectId fill = Layer(LayerIds.WallHatch);
+            foreach (Segment2 line in drawing.Beyond)
+            {
+                AddWeighted(block, EntityFactory.CreateLine(line), edge, LineWeight.LineWeight018);
+            }
+
+            foreach (SectionRect rect in drawing.Cuts)
+            {
+                try
+                {
+                    _tr.AppendHatch(block, new[] { rect.Corners }, "SOLID", 1, fill);
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Vùng quá nhỏ: bỏ tô, vẫn có viền.
+                }
+            }
+
+            foreach (Segment2 line in drawing.CutOutline)
+            {
+                AddWeighted(block, EntityFactory.CreateLine(line), edge, LineWeight.LineWeight050);
+            }
+
+            // Mặt đứng: đường mặt đất đậm dưới chân công trình.
+            if (view.IsElevation && drawing.Beyond.Count > 0)
+            {
+                double ground = drawing.Beyond.Min(l => Math.Min(l.Start.Y, l.End.Y));
+                double x0 = drawing.Beyond.Min(l => Math.Min(l.Start.X, l.End.X)) - (TextHeight * 4);
+                double x1 = drawing.Beyond.Max(l => Math.Max(l.Start.X, l.End.X)) + (TextHeight * 4);
+                AddWeighted(block, EntityFactory.CreateLine(new Segment2(new Vector2(x0, ground), new Vector2(x1, ground))), edge,
+                    LineWeight.LineWeight070);
+            }
+        }
+
+        /// <summary>Khối đứng của mọi tường / cột / dầm / sàn cấp ngoài cùng trong Model (mỗi cấu kiện một nhóm, toạ độ thật).</summary>
+        private IEnumerable<List<SectionSolid>> ReadSolids()
+        {
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            var result = new List<List<SectionSolid>>();
+            foreach (ObjectId id in model)
+            {
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)_tr.GetObject(id, OpenMode.ForRead);
+                if (reference.ExtensionDictionary.IsNull || !reference.Visible)
+                {
+                    continue;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
+                if (envelope is null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (TPArch.Core.Walls.WallStorage.IsWall(envelope))
+                    {
+                        result.Add(SectionSolids.FromWall(TPArch.Core.Walls.WallStorage.Serializer.Unwrap(envelope)));
+                    }
+                    else if (TPArch.Core.Components.ColumnStorage.IsColumn(envelope))
+                    {
+                        result.Add(new List<SectionSolid> { SectionSolids.FromColumn(TPArch.Core.Components.ColumnStorage.Serializer.Unwrap(envelope)) });
+                    }
+                    else if (TPArch.Core.Components.BeamStorage.IsBeam(envelope))
+                    {
+                        result.Add(new List<SectionSolid> { SectionSolids.FromBeam(TPArch.Core.Components.BeamStorage.Serializer.Unwrap(envelope)) });
+                    }
+                    else if (TPArch.Core.Components.SlabStorage.IsSlab(envelope))
+                    {
+                        result.Add(new List<SectionSolid> { SectionSolids.FromSlab(TPArch.Core.Components.SlabStorage.Serializer.Unwrap(envelope)) });
+                    }
+                }
+                catch (System.Exception)
+                {
+                    // Dữ liệu hỏng / bản mới hơn: bỏ qua cấu kiện đó.
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Lưới có tâm khung bao gần điểm nhất (mặt đứng đặt ngoài lưới).</summary>
+        private AxisGrid? NearestGrid(Vector2 point)
+        {
+            double radius = GridRenderer.BubbleRadius(_settings);
+            AxisGrid? best = null;
+            double bestDistance = double.MaxValue;
+            foreach (var entry in AllGrids())
+            {
+                AxisGrid grid = entry.Grid;
+                (Vector2 min, Vector2 max) = ViewRules.GridBounds(grid, radius);
+                double distance = ToWorld((min + max) / 2, grid.Origin, grid.Angle).DistanceTo(point);
+                if (distance < bestDistance)
+                {
+                    best = grid;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private void AddWeighted(BlockTableRecord block, Entity entity, ObjectId layer, LineWeight weight)
+        {
+            Add(block, entity, layer);
+            entity.LineWeight = weight;
+        }
+    }
+}

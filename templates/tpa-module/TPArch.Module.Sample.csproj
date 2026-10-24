@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module TPA_DISPLAY_NAME. Đọc CLAUDE.md trong thư mục này trước khi sửa. -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Module.Sample</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" />
+    <ProjectReference Include="..\..\UI\TPArch.UI\TPArch.UI.csproj" />
+  </ItemGroup>
+</Project>

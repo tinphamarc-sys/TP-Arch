@@ -1,0 +1,53 @@
+<Window x:Class="TPArch.Module.Components.Views.LintelSettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lanh tô"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Tpa.Background}">
+  <!-- Thiết lập lanh tô (R3d, spec docs/specs/components/lintels.md). Mở bằng TPA_LINTEL_SETTINGS. -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <StackPanel Margin="14">
+    <CheckBox Content="Tính lanh tô cho mọi cửa / lỗ mở" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Enabled}" Margin="0,0,0,10" />
+    <Grid IsEnabled="{Binding Enabled}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="150" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Grid.Row="0" Text="Cao tiết diện (mm)" Style="{StaticResource Tpa.Label}" />
+      <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" IsEditable="True" ItemsSource="{Binding HeightOptions}"
+                Text="{Binding Height, UpdateSourceTrigger=LostFocus}" ToolTip="Bề rộng lanh tô = bề dày lõi tường" />
+      <TextBlock Grid.Row="1" Text="Gối mỗi bên (mm)" Style="{StaticResource Tpa.Label}" />
+      <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" IsEditable="True" ItemsSource="{Binding BearingOptions}"
+                Text="{Binding Bearing, UpdateSourceTrigger=LostFocus}" ToolTip="Dài lanh tô = rộng lỗ + 2 × gối (cắt bớt ở đầu tường)" />
+      <TextBlock Grid.Row="2" Text="Bê tông" Style="{StaticResource Tpa.Label}" />
+      <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" IsEditable="True" ItemsSource="{Binding Concretes}"
+                Text="{Binding Concrete, UpdateSourceTrigger=LostFocus}" />
+      <TextBlock Grid.Row="3" Text="Bỏ lỗ hẹp hơn (mm)" Style="{StaticResource Tpa.Label}" />
+      <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding MinOpeningWidth}"
+               ToolTip="0 = mọi lỗ có lanh tô; vd. 400 = bỏ ô thoáng nhỏ" />
+    </Grid>
+    <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,10,0,0"
+               Text="Lanh tô không vẽ riêng: tính lại từ cửa mỗi lần thống kê (thêm / dời / đổi rộng / xóa cửa là lanh tô tự đúng). Cửa có đỉnh cách đỉnh tường ít hơn chiều cao lanh tô thì bỏ (dầm / sàn làm lanh tô)." />
+    <DockPanel Margin="0,12,0,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Content="Lưu &amp; cập nhật bảng" Style="{StaticResource Tpa.Button.Accent}" IsDefault="True" Click="OnOk" MinWidth="140" />
+        <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="70" />
+      </StackPanel>
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </DockPanel>
+  </StackPanel>
+</Window>

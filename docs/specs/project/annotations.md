@@ -1,0 +1,59 @@
+# Dim + tag tự động (R6b)
+
+Code: Core `TPArch.Core.Project/Annotations.cs` (AnnotationSet, DimSides, DimChain, TagPlacement, AnnotationRules, AnnotationStorage) — test
+`AnnotationTests`; module `TPArch.Module.Project` `Services/AnnotationRenderer.cs` (partial ViewRenderer), `Commands/ProjectCommands.Annotations.cs`
+(`TPA_DIM_AUTO`, `TPA_TAG_AUTO`), tab **Chú thích** → mục "Dim + tag tự động".
+
+## Dữ liệu
+
+- Bộ dim `tpa.dimset` v1 / bộ tag `tpa.tagset` v1 = `AnnotationSet` { id, gridHandle (block lưới của mặt bằng), sides ("BTLR" / "BL") }.
+- BlockReference tại gốc + góc của lưới (layer dim / chữ), nội dung toạ độ lưới. Mỗi lưới tối đa một bộ dim + một bộ tag; tạo lại trên
+  lưới đã có bộ → cập nhật bộ đó (đổi phía).
+- Hạng mục kịch bản (R5a): bộ dim → "Kích thước", bộ tag → "Chữ, cos, ghi chú".
+- ⟳ (`TPA_VIEW_UPDATE`): vẽ lại sau mặt bằng / mặt cắt, TRƯỚC trích đoạn + bản vẽ kịch bản (để bản chép có dim / tag mới); bám vị trí /
+  góc lưới. Lưới đã xóa → giữ nguyên + cảnh báo.
+
+## Tường của mặt bằng
+
+Tường (`tpa.wall`, cấp ngoài cùng Model) có tâm đoạn đầu nằm trong khung bao lưới (lưới + bóng tên) → đổi đường vẽ sang toạ độ lưới.
+
+## Dim (`AnnotationRules.DimChains`)
+
+Mỗi phía (B dưới, T trên, L trái, R phải) 3 chuỗi, NGOÀI khung bao lưới: lớp 1 cách khung 2 × chữ, lớp sau cách 3 × chữ.
+
+1. **Chi tiết**: hai đầu mặt ngoài (khung bao các khối tường) + đỉnh mặt ngoài và mép lỗ mở của các đoạn tường mặt ngoài phía đó (đoạn
+   nằm dọc phía đó — dài theo phía > dày — và chạm mép khung bao nhà ≤ 1 mm). Điểm cách nhau ≤ 1 mm gộp.
+2. **Trục**: các trục vuông góc phía đó (≥ 2 trục).
+3. **Tổng**: mặt ngoài → mặt ngoài; không có tường → trục đầu → trục cuối.
+
+Dim AutoCAD thật (`RotatedDimension`), chân đường gióng 2,5 mm giấy về phía công trình (đường gióng ngắn, không chạy qua bóng trục).
+Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE = tỷ lệ bản vẽ, chữ 2,5, gạch chéo 1 (DIMTSZ), DIMDLE 1, DIMEXO 0,6, DIMEXE 1,2,
+DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hành.
+
+## Tag
+
+- **Tường** (`WallTag`): mã kiểu tường (kiểu đã xóa / chưa có kiểu → "T" + dày) trong khung chữ nhật; trên đoạn dài nhất, giữa khoảng tường
+  liền dài nhất (không có lỗ mở), lệch sang TRÁI đường vẽ ½ dày + 1,4 × chữ; chữ xoay theo tường, góc đọc được (−90°, 90°]. Layer tag tường.
+- **Cửa** (`DoorTags`): mã kiểu cửa (không kiểu → tên cửa; không tên → bỏ) tại tâm ô cửa, lệch ra phía KHÔNG mở cánh (mở trái → phải)
+  ½ dày + 1,4 × chữ. Layer tag cửa.
+- Kiểu tường / cửa đọc từ NOD (`TPA_WALLTYPES` / `TPA_DOORTYPES`), thiếu → bộ mặc định.
+
+## Lệnh
+
+`TPA_DIM_AUTO` (⊢ Dim tự động): bấm vào trong một mặt bằng; M = mọi mặt bằng; P = đổi 4 phía ↔ dưới + trái. `TPA_TAG_AUTO` (⌗ Tag tường
++ cửa): bấm vào mặt bằng; M = mọi mặt bằng. Dòng lệnh: "tạo n, cập nhật m mặt bằng".
+
+## Ca kiểm thử (Core, `AnnotationTests`) — lưới 1–2 (0 / 6000) × A–B (0 / 4000), tường kín theo tim dày 200, cửa 900 giữa cạnh dưới
+
+| Ca | Kết quả |
+| --- | --- |
+| Phía dưới | chi tiết −100, 2550, 3450, 6100; trục 0, 6000; tổng −100 → 6100; đường dim = đáy khung − 500 / − 1250 / − 2000 (chữ 250) |
+| Phía trái | dim đứng; chi tiết −100, 4100; trục 0, 4000; 4 phía = 12 chuỗi |
+| Không tường | chỉ lớp trục + tổng trục |
+| Tag | tường (0,0)→(6000,0), cửa 900 ở 1000: tag tường (3725, 450) có khung; tag cửa mở phải (1000, 450), mở trái (1000, −450) |
+| Góc chữ | 0 / 180 → 0; 90 / 270 → 90; −45 → −45 |
+
+## Chưa làm
+
+- Đặt tên từng tường T1..Tn theo quy tắc đặt tên ở Cài đặt (tag hiện là mã KIỂU).
+- Dim trong nhà (chuỗi qua phòng), dim cột, tag cột / dầm / sàn, ghi chú vật liệu bằng leader.

@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using Xunit;
+
+namespace TPArch.Core.Tests.Project
+{
+    /// <summary>Khung công trình (spec docs/specs/project/README.md, mục "Ca kiểm thử").</summary>
+    public class ProjectRulesTests
+    {
+        private static ProjectModel Townhouse()
+        {
+            var project = new ProjectModel { DefaultBeamDepth = 400 };
+            project.Levels.AddRange(ProjectRules.Generate(0, new[] { 3600.0, 3600, 3600, 3300 }, -450));
+            return project;
+        }
+
+        [Fact]
+        public void Generate_Builds_Base_Storeys_And_Roof()
+        {
+            List<BuildingLevel> levels = ProjectRules.Generate(0, new[] { 3600.0, 3600, 3600, 3300 }, -450);
+
+            Assert.Equal(new[] { "Nền", "Tầng 1", "Tầng 2", "Tầng 3", "Tầng 4", "Mái" }, levels.Select(l => l.Name));
+            Assert.Equal(new[] { -450.0, 0, 3600, 7200, 10800, 14100 }, levels.Select(l => l.Elevation));
+            Assert.Equal(levels.Count, levels.Select(l => l.Id).Distinct().Count());
+        }
+
+        [Fact]
+        public void Generate_Keeps_Edited_Names()
+        {
+            List<BuildingLevel> levels = ProjectRules.Generate(0, new[] { 3600.0, 3300 }, null, new[] { "Trệt", "Lầu 1" });
+
+            Assert.Equal(new[] { "Trệt", "Lầu 1", "Mái" }, levels.Select(l => l.Name));
+        }
+
+        [Fact]
+        public void Storey_And_Wall_Height_Follow_Levels()
+        {
+            ProjectModel project = Townhouse();
+            BuildingLevel second = project.Levels.Single(l => l.Name == "Tầng 2");
+            BuildingLevel roof = project.Levels.Single(l => l.Name == "Mái");
+
+            Assert.Equal(3600.0, ProjectRules.StoreyHeight(project, second));
+            Assert.Equal(3200.0, ProjectRules.WallHeight(project, second));
+            Assert.Null(ProjectRules.StoreyHeight(project, roof));
+
+            second.BeamDepth = 500;
+            Assert.Equal(3100.0, ProjectRules.WallHeight(project, second));
+        }
+
+        [Fact]
+        public void Level_Settings_Feed_Legacy_Wall_Formula()
+        {
+            ProjectModel project = Townhouse();
+            BuildingLevel second = project.Levels.Single(l => l.Name == "Tầng 2");
+
+            LevelSettings levels = ProjectRules.ToLevelSettings(project, second);
+
+            Assert.Equal(3600, levels.WallBaseElevation, 6);
+            Assert.Equal(7200, levels.UpperSlabElevation, 6);
+            Assert.Equal(3200, SettingsRules.ComputedWallHeight(levels), 6);
+            LevelSettings roof = ProjectRules.ToLevelSettings(project, project.Levels.Single(l => l.Name == "Mái"));
+            Assert.True(SettingsRules.ComputedWallHeight(roof) > 0);
+        }
+
+        [Theory]
+        [InlineData(0, "±0.000")]
+        [InlineData(3600, "+3.600")]
+        [InlineData(-450, "-0.450")]
+        [InlineData(14100.4, "+14.100")]
+        public void Cos_Text_Uses_Meters_With_Sign(double elevation, string expected)
+        {
+            Assert.Equal(expected, ProjectRules.FormatCos(elevation));
+        }
+
+        [Fact]
+        public void Legacy_Settings_Become_Two_Levels()
+        {
+            ProjectModel project = ProjectRules.FromLegacy(new LevelSettings { WallBaseElevation = 0, UpperSlabElevation = 3600, BeamDepth = 400 });
+
+            Assert.Equal(new[] { "Tầng 1", "Tầng 2" }, project.Levels.Select(l => l.Name));
+            Assert.Equal(400, project.DefaultBeamDepth, 6);
+            Assert.Equal("Tầng 1", project.CurrentLevel!.Name);
+
+            // Đọc lại lần nữa vẫn cùng Id → "tầng đang vẽ" chọn trên tab không bị mất.
+            ProjectModel again = ProjectRules.FromLegacy(new LevelSettings { WallBaseElevation = 0, UpperSlabElevation = 3600, BeamDepth = 400 });
+            Assert.Equal(project.Levels.Select(l => l.Id), again.Levels.Select(l => l.Id));
+        }
+
+        [Fact]
+        public void Validate_Rejects_Duplicates_And_Deep_Beams()
+        {
+            ProjectModel project = Townhouse();
+            Assert.Empty(ProjectRules.Validate(project));
+
+            project.Levels[2].Elevation = project.Levels[1].Elevation;   // Tầng 2 trùng cos Tầng 1
+            project.Levels[3].Name = "Tầng 1";
+            project.Levels[4].BeamDepth = 5000;
+
+            IReadOnlyList<string> errors = ProjectRules.Validate(project);
+            Assert.Contains(errors, e => e.Contains("trùng cos"));
+            Assert.Contains(errors, e => e.Contains("Trùng tên tầng"));
+            Assert.Contains(errors, e => e.Contains("cao dầm"));
+        }
+
+        [Fact]
+        public void Project_Roundtrips_Json_And_Current_Level_Defaults_To_Ground()
+        {
+            ProjectModel project = Townhouse();
+            project.Info.Name = "Nhà phố 4 tầng";
+
+            ProjectModel back = ProjectStorage.Serializer.Unwrap(ProjectStorage.Serializer.Wrap(project));
+
+            Assert.Equal("Nhà phố 4 tầng", back.Info.Name);
+            Assert.Equal(6, back.Levels.Count);
+            Assert.Equal("Tầng 1", back.CurrentLevel!.Name);           // chưa chọn → tầng thấp nhất có cos ≥ 0
+            Assert.Equal(4, back.Grid.Vertical.Count);                    // lưới mặc định
+            ProjectModel legacy = JsonCodec.Deserialize<ProjectModel>("{\"levels\":[]}");
+            Assert.NotNull(legacy.Info);
+            Assert.NotNull(legacy.Grid);
+        }
+    }
+}

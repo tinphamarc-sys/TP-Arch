@@ -1,0 +1,21 @@
+using TPArch.Core.Abstractions;
+using TPArch.Module.Project.Services;
+
+namespace TPArch.Module.Project
+{
+    /// <summary>Dịch vụ dùng chung cho lệnh (AutoCAD tự tạo instance lớp lệnh). Gán trong <see cref="ProjectModule.Initialize"/>.</summary>
+    internal static class ProjectRuntime
+    {
+        public static ProjectService? Service { get; set; }
+
+        public static ISettingsService? Settings { get; set; }
+
+        public static ITpaLogger? Logger { get; set; }
+
+        /// <summary>Host — lấy dịch vụ của module nạp SAU (vd. <see cref="ISheetPlacer"/> của Bộ bản vẽ) lúc chạy lệnh.</summary>
+        public static ITpaHost? Host { get; set; }
+
+        /// <summary>Thư viện ký hiệu cos cá nhân (%AppData%\TPArch\Symbols).</summary>
+        public static LevelMarkLibrary MarkLibrary { get; } = new LevelMarkLibrary();
+    }
+}

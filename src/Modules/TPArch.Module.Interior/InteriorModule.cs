@@ -1,0 +1,68 @@
+using TPArch.Core.Abstractions;
+using TPArch.Module.Interior.Services;
+using TPArch.Module.Interior.ViewModels;
+using TPArch.Module.Interior.Views;
+
+namespace TPArch.Module.Interior
+{
+    /// <summary>
+    /// Module Nội thất (R4, ADR-0007): phòng (R4a) — bấm trong vùng tường, tag tên / số / diện tích / cos, hoàn thiện, cập nhật theo tường,
+    /// bảng thống kê phòng. Đồ nội thất (R4b): thư viện dựng sẵn + block cá nhân, đặt áp tường, bảng thống kê đồ. Order = 14: sau Cài đặt, Công trình, Tường, Cấu kiện.
+    /// </summary>
+    public sealed class InteriorModule : ITpaModule
+    {
+        private RoomQuickPanelHost? _panel;
+        private FurnitureQuickPanelHost? _furniturePanel;
+        private RoomWatchers? _watchers;
+
+        public string Id => "interior";
+
+        public string DisplayName => "Nội thất";
+
+        public int Order => 14;
+
+        public void Initialize(ITpaHost host)
+        {
+            InteriorRuntime.Logger = host.Logger;
+            InteriorRuntime.Settings = host.GetService<ISettingsService>();
+            InteriorRuntime.Project = host.GetService<IProjectService>();
+            if (TPArch.UI.QuickPanel.QuickPanelWindow.ReturnFocus is null)
+            {
+                TPArch.UI.QuickPanel.QuickPanelWindow.ReturnFocus = Autodesk.AutoCAD.Internal.Utils.SetFocusToDwgView;
+            }
+
+            _panel = new RoomQuickPanelHost(host.Commands);
+            InteriorRuntime.Panel = _panel;
+            _furniturePanel = new FurnitureQuickPanelHost(host.Commands);
+            InteriorRuntime.FurniturePanel = _furniturePanel;
+            _watchers = new RoomWatchers();
+
+            InteriorViewModel? shared = null;
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Interior, "Nội thất", "Phòng: tên, diện tích, hoàn thiện; đồ nội thất áp tường.",
+                PaletteStage.Model, 60, () => new InteriorView(shared ??= new InteriorViewModel(host.Commands))));
+
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Nội thất", "Đặt phòng", InteriorCommandNames.RoomPlace, "Bấm vào trong phòng → tag tên / số / diện tích (thông thủy theo mặt trong tường)"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Nội thất", "Thống kê phòng", InteriorCommandNames.RoomSchedule, "Bảng CAD phòng: số, tên, DT, chu vi, hoàn thiện, cos — tự cập nhật"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Nội thất", "Cập nhật phòng", InteriorCommandNames.RoomUpdate, "Tính lại biên / diện tích mọi phòng theo tường hiện tại"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Nội thất", "Đặt đồ", InteriorCommandNames.FurniturePlace, "Chọn đồ trên bảng nhỏ → rê gần tường (tự áp sát, quay vào phòng) → bấm đặt; X xoay, L lật"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Nội thất", "Thống kê đồ", InteriorCommandNames.FurnitureSchedule, "Bảng CAD đồ nội thất: tên, kích thước, SL, phòng — tự cập nhật"));
+        }
+
+        public void Terminate()
+        {
+            _watchers?.Dispose();
+            _watchers = null;
+            _panel?.Dispose();
+            _panel = null;
+            InteriorRuntime.Panel = null;
+            _furniturePanel?.Dispose();
+            _furniturePanel = null;
+            InteriorRuntime.FurniturePanel = null;
+        }
+    }
+}

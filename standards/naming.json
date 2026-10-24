@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "note": "Quy tắc đặt tên mặc định — người dùng sửa ở tab Cài đặt > Quy tắc đặt tên. Spec: docs/specs/settings/naming-rules.md",
+  "rules": [
+    {
+      "objectType": "wall",
+      "prefix": "T",
+      "startNumber": 1,
+      "grouping": "same-size",
+      "order": "position-left-right-top-bottom",
+      "instanceFormat": "{name}.{n}",
+      "keepLockedNames": true
+    },
+    {
+      "objectType": "opening",
+      "prefix": "{doorTypeCode}-",
+      "startNumber": 1,
+      "grouping": "same-size",
+      "order": "position-left-right-top-bottom",
+      "instanceFormat": "{name}",
+      "keepLockedNames": true
+    }
+  ],
+  "options": {
+    "grouping": ["same-size", "each-unique"],
+    "order": ["position-left-right-top-bottom", "position-top-bottom-left-right", "size", "selection-order"]
+  }
+}

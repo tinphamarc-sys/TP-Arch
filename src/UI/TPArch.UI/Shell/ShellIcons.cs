@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+using System.Windows.Media;
+
+namespace TPArch.UI.Shell
+{
+    /// <summary>
+    /// Bộ icon TP-Arch (ADR-0007): nét 1,5 px trên lưới 20 × 20, vẽ bằng Path (Stroke = màu chữ / màu nhấn, tự đổi theo theme).
+    /// Mã icon = mã tab (<c>PaletteTabIds</c>) + vài icon của đầu khung.
+    /// </summary>
+    public static class ShellIcons
+    {
+        private static readonly Dictionary<string, string> Data = new Dictionary<string, string>
+        {
+            ["project"] = "M3,9.5 L10,4 L17,9.5 V16 A1,1 0 0 1 16,17 H4 A1,1 0 0 1 3,16 Z M8,17 V13 H12 V17",
+            ["levels"] = "M7.6,3.6 A1.6,1.6 0 1 1 4.4,3.6 A1.6,1.6 0 1 1 7.6,3.6 Z M15.6,3.6 A1.6,1.6 0 1 1 12.4,3.6 A1.6,1.6 0 1 1 15.6,3.6 Z M6,5.2 V17 M14,5.2 V17 M3,9 H17 M3,14 H17",
+            ["walls"] = "M3,5 H17 V15 H3 Z M3,10 H17 M10,5 V10 M6.5,10 V15 M13.5,10 V15",
+            ["doors"] = "M3,16 H7 M13,16 H17 M7,16 V6 M7,6 A10,10 0 0 1 17,16",
+            ["components"] = "M3,4 H17 V7 H3 Z M5.5,7 V17 M8,7 V17 M12,7 V17 M14.5,7 V17",
+            ["interior"] = "M5,10 V8 A2,2 0 0 1 7,6 H13 A2,2 0 0 1 15,8 V10 M3,11 A1.5,1.5 0 0 1 6,11 V12 H14 V11 A1.5,1.5 0 0 1 17,11 V14 H3 Z M5,14 V16 M15,14 V16",
+            ["views"] = "M7,3 H16 A1,1 0 0 1 17,4 V11 A1,1 0 0 1 16,12 H7 A1,1 0 0 1 6,11 V4 A1,1 0 0 1 7,3 Z M3,6 V15 A1,1 0 0 0 4,16 H13 M8.5,9.5 L10.5,7.5 L12,9 L14,6.5",
+            ["annotate"] = "M10.5,3 H16 A1,1 0 0 1 17,4 V9.5 L10,16.5 L3.5,10 Z M14.5,6.5 A1,1 0 1 1 12.5,6.5 A1,1 0 1 1 14.5,6.5 Z",
+            ["schedules"] = "M4,4 H16 A1,1 0 0 1 17,5 V15 A1,1 0 0 1 16,16 H4 A1,1 0 0 1 3,15 V5 A1,1 0 0 1 4,4 Z M3,8 H17 M3,12 H17 M8,4 V16",
+            ["publish"] = "M6,8 V3 H14 V8 M4,8 H16 A1,1 0 0 1 17,9 V13 A1,1 0 0 1 16,14 H4 A1,1 0 0 1 3,13 V9 A1,1 0 0 1 4,8 Z M6,12 H14 V17 H6 Z",
+            ["standards"] = "M12.5,10 A2.5,2.5 0 1 1 7.5,10 A2.5,2.5 0 1 1 12.5,10 Z M15.2,10 A5.2,5.2 0 1 1 4.8,10 A5.2,5.2 0 1 1 15.2,10 Z M10,2.5 V4.5 M10,15.5 V17.5 M2.5,10 H4.5 M15.5,10 H17.5 M4.7,4.7 L6.1,6.1 M13.9,13.9 L15.3,15.3 M4.7,15.3 L6.1,13.9 M13.9,6.1 L15.3,4.7",
+            ["help"] = "M17,10 A7,7 0 1 1 3,10 A7,7 0 1 1 17,10 Z M8,8 A2,2 0 1 1 11,9.7 C10.3,10.1 10,10.6 10,11.3 M10,14 V14.1",
+            ["default"] = "M4,4 H16 V16 H4 Z M4,9 H16",
+            ["refresh"] = "M16,10 A6,6 0 1 1 14.2,5.7 M16,3.5 V6.5 H13",
+            ["moon"] = "M15.5,12.5 A6.5,6.5 0 0 1 7.5,4.5 A6.5,6.5 0 1 0 15.5,12.5 Z",
+            ["sun"] = "M13,10 A3,3 0 1 1 7,10 A3,3 0 1 1 13,10 Z M10,2.5 V4 M10,16 V17.5 M2.5,10 H4 M16,10 H17.5 M4.7,4.7 L5.7,5.7 M14.3,14.3 L15.3,15.3 M4.7,15.3 L5.7,14.3 M14.3,5.7 L15.3,4.7",
+            ["rail"] = "M4.5,4 H15.5 A1.5,1.5 0 0 1 17,5.5 V14.5 A1.5,1.5 0 0 1 15.5,16 H4.5 A1.5,1.5 0 0 1 3,14.5 V5.5 A1.5,1.5 0 0 1 4.5,4 Z M8,4 V16",
+            ["rail-close"] = "M4.5,4 H15.5 A1.5,1.5 0 0 1 17,5.5 V14.5 A1.5,1.5 0 0 1 15.5,16 H4.5 A1.5,1.5 0 0 1 3,14.5 V5.5 A1.5,1.5 0 0 1 4.5,4 Z M8,4 V16 M13,8.5 L11.5,10 L13,11.5",
+        };
+
+        private static readonly Dictionary<string, Geometry> Cache = new Dictionary<string, Geometry>();
+
+        /// <summary>Geometry của icon (đã freeze); mã lạ → icon chung.</summary>
+        public static Geometry Get(string? id)
+        {
+            string key = id != null && Data.ContainsKey(id) ? id : "default";
+            if (!Cache.TryGetValue(key, out Geometry? geometry))
+            {
+                geometry = Geometry.Parse(Data[key]);
+                geometry.Freeze();
+                Cache[key] = geometry;
+            }
+
+            return geometry;
+        }
+    }
+}

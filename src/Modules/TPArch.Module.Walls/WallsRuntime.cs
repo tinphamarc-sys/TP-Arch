@@ -1,0 +1,161 @@
+using System.Linq;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+using TPArch.Module.Walls.Services;
+
+namespace TPArch.Module.Walls
+{
+    /// <summary>
+    /// Đối tượng dùng chung giữa module, tab và lệnh (AutoCAD tự tạo instance lớp lệnh nên lệnh lấy dịch vụ ở đây).
+    /// Gán trong <see cref="WallsModule.Initialize"/>.
+    /// </summary>
+    internal static class WallsRuntime
+    {
+        public static ISettingsService Settings { get; set; } = new FallbackSettingsService();
+
+        public static ITpaLogger? Logger { get; set; }
+
+        public static WallEditSession Session { get; } = new WallEditSession();
+
+        /// <summary>Tự trim giao sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại tường (spec wall-joins.md). Nhớ trong phiên.</summary>
+        public static bool AutoJoin { get; set; } = true;
+
+        /// <summary>
+        /// Cài đặt cho một tường đã vẽ: tường gắn tầng (khung công trình) → cao độ của TẦNG ĐÓ (không phải tầng đang vẽ);
+        /// tường cũ / tầng đã xóa → <paramref name="current"/>. <paramref name="cache"/> (tùy chọn) tránh đọc lại khi duyệt nhiều tường.
+        /// </summary>
+        public static ProjectSettings SettingsFor(Wall wall, ProjectSettings current, System.Collections.Generic.IDictionary<string, ProjectSettings?>? cache = null)
+        {
+            if (wall is null || string.IsNullOrEmpty(wall.LevelId) || !(Settings is LevelAwareSettings levels))
+            {
+                return current;
+            }
+
+            if (cache != null && cache.TryGetValue(wall.LevelId, out ProjectSettings? hit))
+            {
+                return hit ?? current;
+            }
+
+            ProjectSettings? found = levels.GetForLevel(wall.LevelId);
+            if (cache != null)
+            {
+                cache[wall.LevelId] = found;
+            }
+
+            return found ?? current;
+        }
+
+        /// <summary>Bộ kiểu tường của bản vẽ đang mở (R2a). Gán trong <see cref="WallsModule.Initialize"/>.</summary>
+        public static WallTypeStore? Types { get; set; }
+
+        /// <summary>Thông số đặt tường khi vẽ: Vẽ từ, lệch, cao (R2b — mini panel, nhớ trong phiên).</summary>
+        public static WallDrawState Draw { get; } = new WallDrawState();
+
+        /// <summary>Mini panel tường (vẽ / sửa). Gán trong <see cref="WallsModule.Initialize"/>.</summary>
+        public static WallQuickPanelHost? Panel { get; set; }
+
+        /// <summary>Thay đổi vừa làm trên mini panel sửa tường, chờ lệnh TPA_WALL_QUICKEDIT.</summary>
+        public static WallQuickPatch? PendingPatch { get; set; }
+
+        private static double _snapStep = 10;
+
+        /// <summary>Bước nhảy khi kéo tường / cửa (mm, 0 = tắt) — chọn trên mini panel, nhớ trong phiên (R2f).</summary>
+        public static double SnapStep
+        {
+            get => _snapStep;
+            set
+            {
+                double step = value < 0 ? 0 : value;
+                if (System.Math.Abs(step - _snapStep) > 1e-9)
+                {
+                    _snapStep = step;
+                    SnapStepChanged?.Invoke(null, System.EventArgs.Empty);
+                }
+            }
+        }
+
+        public static event System.EventHandler? SnapStepChanged;
+
+        /// <summary>Bộ kiểu cửa của bản vẽ đang mở (R2c).</summary>
+        public static DoorTypeStore? DoorTypes { get; set; }
+
+        /// <summary>Mini panel cửa (đặt / sửa).</summary>
+        public static DoorQuickPanelHost? DoorPanel { get; set; }
+
+        /// <summary>Thay đổi trên mini panel cửa, chờ lệnh TPA_OPENING_QUICKEDIT.</summary>
+        public static DoorQuickPatch? PendingDoorPatch { get; set; }
+
+        /// <summary>Nút "Dời cửa" trên mini panel: cửa cần dời (handle tường, id cửa) — TPA_OPENING_EDIT không hỏi bấm chọn nữa.</summary>
+        public static (long WallHandle, string OpeningId)? PendingDoorMove { get; set; }
+
+        /// <summary>Bộ thông số vẽ: kiểu tường đang chọn (vật liệu, dày, hatch, trát) + Vẽ từ / lệch / cao của mini panel.</summary>
+        public static WallTemplate CurrentTemplate(ProjectSettings settings)
+        {
+            WallTemplate template = WallTemplate.FromSettings(settings);
+            WallType? type = Types?.Current;
+            if (type != null)
+            {
+                WallTypeRules.ApplyTo(type, template);
+            }
+
+            Draw.ApplyTo(template);
+            return template;
+        }
+
+        /// <summary>
+        /// Thông số cửa mặc định: lần đặt / sửa trước (bảng "Thông tin cửa"); chưa có → loại cửa đầu tiên trong Cài đặt,
+        /// kích thước mặc định theo kiểu. (Tab không còn ô nhập cửa — mọi thông số nhập ở bảng nhỏ.)
+        /// </summary>
+        public static OpeningTemplate CurrentOpening(ProjectSettings settings)
+        {
+            OpeningTemplate? last = Session.LastOpening;
+            if (last != null)
+            {
+                return last.Clone();
+            }
+
+            DoorTypeDefinition? first = settings.DoorTypes.FirstOrDefault();
+            return OpeningTemplate.DefaultFor(first?.Id ?? string.Empty, first?.Symbol ?? DoorSymbol.Door1);
+        }
+
+        /// <summary>Thư viện model cửa của người dùng (%AppData%\TPArch\DoorLibrary).</summary>
+        public static DoorLibraryStore Library { get; } = new DoorLibraryStore();
+
+        /// <summary>
+        /// Giá trị ban đầu của bảng "Thông tin cửa": loại / B / H / đáy từ tab, kiểu / tên / bản lề / hướng mở nhớ từ lần trước.
+        /// </summary>
+        public static OpeningTemplate DialogInitial(ProjectSettings settings)
+        {
+            OpeningTemplate result = CurrentOpening(settings).Clone();
+            OpeningTemplate? last = Session.LastOpening;
+            if (last != null)
+            {
+                result.HingeOnViewerLeft = last.HingeOnViewerLeft;
+                result.OpenTowardCursor = last.OpenTowardCursor;
+                if (last.DoorTypeId == result.DoorTypeId)
+                {
+                    result.Symbol = last.Symbol;
+                    result.Name = last.Name;
+                }
+            }
+
+            if (result.Name.Length == 0)
+            {
+                result.Name = settings.FindDoorType(result.DoorTypeId)?.Code ?? string.Empty;
+            }
+
+            return result;
+        }
+
+        /// <summary>Kiểu ký hiệu hiệu lực của thông số cửa (kiểu riêng, hoặc theo loại).</summary>
+        public static string SymbolOf(ProjectSettings settings, OpeningTemplate template) =>
+            DoorSymbol.IsValid(template.Symbol) ? template.Symbol : SymbolOf(settings, template.DoorTypeId);
+
+        public static string CurrentPlacement() => Session.PlacementProvider?.Invoke() ?? OpeningPlacement.Center;
+
+        /// <summary>Kiểu ký hiệu của một loại cửa (loại không còn trong Cài đặt → đoán theo id).</summary>
+        public static string SymbolOf(ProjectSettings settings, string doorTypeId) =>
+            settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId);
+    }
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "note": "color = AutoCAD Color Index (1-255). Người dùng đổi trong tab Cài đặt.",
+  "layers": [
+    { "id": "wall-axis", "name": "Tim tường", "layer": "TPA_TIMTUONG", "color": 8 },
+    { "id": "wall-edge", "name": "Mép tường", "layer": "TPA_TUONG", "color": 32 },
+    { "id": "finish-inner", "name": "Trát trong", "layer": "TPA_TRAT_TRONG", "color": 4 },
+    { "id": "finish-outer", "name": "Trát ngoài", "layer": "TPA_TRAT_NGOAI", "color": 6 },
+    { "id": "wall-hatch", "name": "Hatch nền", "layer": "TPA_TUONG_HATCH", "color": 8 },
+    { "id": "wall-tag", "name": "Ghi chú", "layer": "TPA_GHICHUTUONG", "color": 3 },
+    { "id": "door", "name": "Cửa", "layer": "TPA_CUA", "color": 2 },
+    { "id": "door-tag", "name": "Ghi chú cửa", "layer": "TPA_GHICHUCUA", "color": 2 },
+    { "id": "column", "name": "Cột", "layer": "TPA_COT", "color": 1 },
+    { "id": "text", "name": "Text", "layer": "TPA_TEXT", "color": 7 },
+    { "id": "dim", "name": "Dim", "layer": "TPA_DIM", "color": 8 },
+    { "id": "beam", "name": "Dầm", "layer": "TPA_DAM", "color": 90 },
+    { "id": "slab", "name": "Sàn", "layer": "TPA_SAN", "color": 140 },
+    { "id": "room", "name": "Phòng", "layer": "TPA_PHONG", "color": 3 },
+    { "id": "furniture", "name": "Đồ nội thất", "layer": "TPA_NOITHAT", "color": 8 }
+  ]
+}

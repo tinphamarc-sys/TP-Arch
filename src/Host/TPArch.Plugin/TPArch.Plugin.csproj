@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Điểm vào của TP-Arch trong AutoCAD (file được NETLOAD / .bundle nạp).
+    Nhiệm vụ: ghi log, nạp module TPArch.Module.*.dll, dựng palette + ribbon, lệnh chung (TPA_PALETTE, TPA_DIAG).
+    Host KHÔNG tham chiếu module nào — module được tìm lúc chạy trong cùng thư mục output.
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Plugin</RootNamespace>
+    <AssemblyName>TPArch.Plugin</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" />
+    <ProjectReference Include="..\..\UI\TPArch.UI\TPArch.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <!-- Sau khi build: tạo load.scr cạnh DLL để mở AutoCAD và tự NETLOAD (tools/start-acad.ps1 dùng file này) -->
+  <Target Name="TpaWriteLoadScript" AfterTargets="Build">
+    <PropertyGroup>
+      <_TpaPluginPathWin>$([System.IO.Path]::GetFullPath('$(OutDir)$(TargetFileName)'))</_TpaPluginPathWin>
+      <_TpaPluginPath>$(_TpaPluginPathWin.Replace('\', '/'))</_TpaPluginPath>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(OutDir)load.scr"
+                      Lines="(command &quot;_.NETLOAD&quot; &quot;$(_TpaPluginPath)&quot;)"
+                      Overwrite="true" />
+  </Target>
+</Project>

@@ -1,0 +1,526 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Geometry;
+using TPArch.Core.Settings;
+
+namespace TPArch.Core.Walls
+{
+    /// <summary>
+    /// Tính các đường của tường trên mặt bằng từ dữ liệu <see cref="Wall"/>. Specs: docs/specs/walls/wall-draw.md, opening.md
+    /// Lớp vẽ (WallRenderer) chỉ việc chuyển các danh sách điểm này thành polyline / hatch / cung.
+    /// </summary>
+    public static class WallGeometry
+    {
+        /// <summary>Góc quá nhọn: điểm giao mép xa đỉnh hơn (hệ số × dày) thì không nối vát.</summary>
+        public const double MiterLimitFactor = 10;
+
+        public static WallShape Compute(Wall wall) => Compute(wall, null);
+
+        /// <param name="symbolOf">Kiểu ký hiệu (DoorSymbol) theo id loại cửa; null → không vẽ ký hiệu cửa.</param>
+        public static WallShape Compute(Wall wall, Func<string, string>? symbolOf)
+        {
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            IReadOnlyList<string> errors = WallValidator.Validate(wall);
+            if (errors.Count > 0)
+            {
+                throw new ArgumentException(string.Join(" ", errors), nameof(wall));
+            }
+
+            var layout = new WallLayout(wall);
+            WallPathFrame frame = layout.Frame;
+            double leftOffset = layout.LeftFace;
+            double rightOffset = -layout.RightFace;
+            double t = wall.Thickness;
+
+            List<Vector2>? leftFinish = layout.HasLeftFinish ? layout.Polyline(layout.LeftFinish, finish: true) : null;
+            List<Vector2>? rightFinish = layout.HasRightFinish ? layout.Polyline(layout.RightFinish, finish: true) : null;
+
+            var shape = new WallShape(
+                wall.Closed,
+                layout.Path,
+                layout.Polyline(layout.LeftFace, finish: false),
+                layout.Polyline(layout.RightFace, finish: false),
+                Polyline2.Offset(layout.Path, wall.Closed, leftOffset - (t / 2), layout.MaxMiter),
+                leftFinish,
+                rightFinish);
+
+            WallJoins joins = wall.NoJoin || wall.Joins is null ? new WallJoins() : wall.Joins;
+            List<WallOpening> openings = wall.Openings.OrderBy(o => o.Start).ToList();
+            var openingCuts = openings.Select(o => (o.Start, o.End)).ToList();
+
+            // Nét mép / trát: mỗi nét có đầu / cuối riêng (theo chỗ nối), trừ ô cửa + khoảng hở của chính nét đó.
+            void AddPieces(List<WallPiece> target, IReadOnlyList<Vector2> vertices, string line, double offset, bool finish)
+            {
+                var cuts = new List<(double, double)>(openingCuts);
+                cuts.AddRange(joins.Gaps.Where(g => g.Line == line).Select(g => (g.From, g.To)));
+                if (wall.Closed && cuts.Count == 0)
+                {
+                    target.Add(new WallPiece(vertices, true));
+                    return;
+                }
+
+                double from = layout.StartStation(offset, finish);
+                double to = layout.EndStation(offset, finish);
+                foreach ((double a, double b) in LineIntervals(frame, from, to, cuts))
+                {
+                    List<Vector2> points = frame.Extract(vertices, offset, a, b);
+                    if (points.Count >= 2)
+                    {
+                        target.Add(new WallPiece(points, false));
+                    }
+                }
+            }
+
+            AddPieces(shape.LeftEdgePieces, shape.LeftEdge, LineKind.Left, leftOffset, false);
+            AddPieces(shape.RightEdgePieces, shape.RightEdge, LineKind.Right, -rightOffset, false);
+            if (leftFinish != null)
+            {
+                AddPieces(shape.LeftFinishPieces, leftFinish, LineKind.LeftFinish, layout.LeftFinish, true);
+            }
+
+            if (rightFinish != null)
+            {
+                AddPieces(shape.RightFinishPieces, rightFinish, LineKind.RightFinish, layout.RightFinish, true);
+            }
+
+            AddHatch(shape, layout, openings, joins);
+            AddCaps(shape, layout);
+
+            foreach (WallOpening opening in openings)
+            {
+                frame.Locate(opening.Station, out int segment, out double center);
+                double t0 = center - (opening.Width / 2);
+                double t1 = center + (opening.Width / 2);
+                shape.Jambs.Add(new Segment2(frame.PointAt(segment, t0, leftOffset), frame.PointAt(segment, t0, -rightOffset)));
+                shape.Jambs.Add(new Segment2(frame.PointAt(segment, t1, leftOffset), frame.PointAt(segment, t1, -rightOffset)));
+
+                if (symbolOf != null)
+                {
+                    string symbol = DoorSymbol.IsValid(opening.Symbol) ? opening.Symbol : symbolOf(opening.DoorTypeId);
+                    shape.Symbols.Add(OpeningSymbolGeometry.Build(frame, segment, t0, t1, leftOffset, -rightOffset, opening, symbol));
+                }
+            }
+
+            return shape;
+        }
+
+        /// <summary>
+        /// Các khoảng còn vẽ của một nét: tường hở = [from, to] trừ các khoảng cắt; tường kín = vòng tròn trừ khoảng cắt
+        /// (khoảng cuối có thể vượt Total — vòng qua điểm đầu). Khoảng cắt chồng nhau được gộp.
+        /// </summary>
+        internal static List<(double From, double To)> LineIntervals(WallPathFrame frame, double from, double to, IEnumerable<(double A, double B)> cuts)
+        {
+            var result = new List<(double, double)>();
+            void Add(double a, double b)
+            {
+                if (b - a > Tolerance.Length)
+                {
+                    result.Add((a, b));
+                }
+            }
+
+            double total = frame.Total;
+            List<(double A, double B)> sorted;
+            if (frame.Closed)
+            {
+                sorted = cuts
+                    .Where(c => c.B - c.A > Tolerance.Length)
+                    .Select(c =>
+                    {
+                        double shift = Math.Floor(c.A / total) * total;
+                        return (A: c.A - shift, B: c.B - shift);
+                    })
+                    .OrderBy(c => c.A)
+                    .ToList();
+            }
+            else
+            {
+                sorted = cuts.Where(c => c.B - c.A > Tolerance.Length).OrderBy(c => c.A).ToList();
+            }
+
+            var merged = new List<(double A, double B)>();
+            foreach ((double a, double b) in sorted)
+            {
+                if (merged.Count > 0 && a <= merged[merged.Count - 1].B + Tolerance.Length)
+                {
+                    (double pa, double pb) = merged[merged.Count - 1];
+                    merged[merged.Count - 1] = (pa, Math.Max(pb, b));
+                }
+                else
+                {
+                    merged.Add((a, b));
+                }
+            }
+
+            if (!frame.Closed)
+            {
+                double current = from;
+                foreach ((double a, double b) in merged)
+                {
+                    if (b <= current)
+                    {
+                        continue;
+                    }
+
+                    if (a >= to)
+                    {
+                        break;
+                    }
+
+                    Add(current, Math.Min(a, to));
+                    current = Math.Max(current, b);
+                }
+
+                Add(current, to);
+                return result;
+            }
+
+            if (merged.Count == 0)
+            {
+                Add(0, total);
+                return result;
+            }
+
+            // Khoảng cắt cuối vượt qua điểm đầu vòng sau → gộp vào khoảng đầu.
+            while (merged.Count > 1 && merged[merged.Count - 1].B - total >= merged[0].A - Tolerance.Length)
+            {
+                (double la, double lb) = merged[merged.Count - 1];
+                merged[0] = (la - total, Math.Max(merged[0].B, lb - total));
+                merged.RemoveAt(merged.Count - 1);
+            }
+
+            for (int i = 0; i + 1 < merged.Count; i++)
+            {
+                Add(merged[i].B, merged[i + 1].A);
+            }
+
+            Add(merged[merged.Count - 1].B, merged[0].A + total);
+            return result;
+        }
+
+        /// <summary>
+        /// Vùng hatch: thân tường trừ ô cửa (cắt vuông góc) và vùng bỏ hatch ở chỗ giao X (biên riêng hai mặt).
+        /// Mỗi vùng = đoạn mép trái + đoạn mép phải đi ngược.
+        /// </summary>
+        private static void AddHatch(WallShape shape, WallLayout layout, List<WallOpening> openings, WallJoins joins)
+        {
+            WallPathFrame frame = layout.Frame;
+            double total = frame.Total;
+            var cuts = openings.Select(o => (LF: o.Start, LT: o.End, RF: o.Start, RT: o.End))
+                .Concat(joins.HatchGaps.Select(g => (LF: g.LeftFrom, LT: g.LeftTo, RF: g.RightFrom, RT: g.RightTo)))
+                .Where(c => c.LT - c.LF > Tolerance.Length || c.RT - c.RF > Tolerance.Length)
+                .ToList();
+
+            if (layout.Closed && cuts.Count == 0)
+            {
+                shape.HatchRegions.Add(shape.HatchLoops);
+                return;
+            }
+
+            void AddRegion(double lf, double lt, double rf, double rt)
+            {
+                if (lt - lf <= Tolerance.Length && rt - rf <= Tolerance.Length)
+                {
+                    return;
+                }
+
+                List<Vector2> left = lt - lf > Tolerance.Length
+                    ? frame.Extract(shape.LeftEdge, layout.LeftFace, lf, lt)
+                    : new List<Vector2> { layout.PointAtStation(lf, layout.LeftFace) };
+                List<Vector2> right = rt - rf > Tolerance.Length
+                    ? frame.Extract(shape.RightEdge, layout.RightFace, rf, rt)
+                    : new List<Vector2> { layout.PointAtStation(rf, layout.RightFace) };
+                var loop = new List<Vector2>(left);
+                for (int i = right.Count - 1; i >= 0; i--)
+                {
+                    loop.Add(right[i]);
+                }
+
+                loop = Polyline2.RemoveDuplicates(loop, true);
+                if (loop.Count >= 3 && Math.Abs(Polyline2.SignedArea(loop)) > 1)
+                {
+                    shape.HatchRegions.Add(new IReadOnlyList<Vector2>[] { loop });
+                }
+            }
+
+            if (!layout.Closed)
+            {
+                double curL = layout.StartStation(layout.LeftFace, false);
+                double curR = layout.StartStation(layout.RightFace, false);
+                double endL = layout.EndStation(layout.LeftFace, false);
+                double endR = layout.EndStation(layout.RightFace, false);
+                foreach (var c in cuts.OrderBy(x => x.LF + x.RF))
+                {
+                    if (c.LT <= curL && c.RT <= curR)
+                    {
+                        continue;
+                    }
+
+                    AddRegion(curL, Math.Min(c.LF, endL), curR, Math.Min(c.RF, endR));
+                    curL = Math.Max(curL, c.LT);
+                    curR = Math.Max(curR, c.RT);
+                }
+
+                AddRegion(curL, endL, curR, endR);
+                return;
+            }
+
+            var ring = cuts
+                .Select(c =>
+                {
+                    double shift = Math.Floor(((c.LF + c.RF) / 2) / total) * total;
+                    return (LF: c.LF - shift, LT: c.LT - shift, RF: c.RF - shift, RT: c.RT - shift);
+                })
+                .OrderBy(c => c.LF + c.RF)
+                .ToList();
+            for (int i = 0; i < ring.Count; i++)
+            {
+                var a = ring[i];
+                var b = i + 1 < ring.Count ? ring[i + 1] : (LF: ring[0].LF + total, LT: ring[0].LT + total, RF: ring[0].RF + total, RT: ring[0].RT + total);
+                AddRegion(a.LT, b.LF, a.RT, b.RF);
+            }
+        }
+
+        /// <summary>Nắp đầu tường hở: đầu không nối hoặc "extend" (+ nắp trát nếu có trát); "stem" / "butt" không vẽ nắp.</summary>
+        private static void AddCaps(WallShape shape, WallLayout layout)
+        {
+            if (layout.Closed)
+            {
+                return;
+            }
+
+            foreach (bool atStart in new[] { true, false })
+            {
+                EndJoin? join = atStart ? layout.JoinAtStart : layout.JoinAtEnd;
+                if (join != null && !EndJoinKind.HasCap(join.Kind))
+                {
+                    continue;
+                }
+
+                double Station(double offset, bool finish) =>
+                    atStart ? layout.StartStation(offset, finish) : layout.EndStation(offset, finish);
+
+                Vector2 left = layout.PointAtStation(Station(layout.LeftFace, false), layout.LeftFace);
+                Vector2 right = layout.PointAtStation(Station(layout.RightFace, false), layout.RightFace);
+                shape.EndCaps.Add(new Segment2(left, right));
+
+                if (join != null && (layout.HasLeftFinish || layout.HasRightFinish))
+                {
+                    // Nắp trát nằm trên finishCut: từ nét trát (hoặc mép, nếu mặt đó không trát) bên trái tới bên phải.
+                    int segment = atStart ? 0 : layout.LastSegment;
+                    double? tl = layout.CutStation(segment, layout.LeftFinish, join.FinishCut);
+                    double? tr = layout.CutStation(segment, layout.RightFinish, join.FinishCut);
+                    if (tl.HasValue && tr.HasValue)
+                    {
+                        Vector2 a = layout.Frame.PointAt(segment, tl.Value, layout.LeftFinish);
+                        Vector2 b = layout.Frame.PointAt(segment, tr.Value, layout.RightFinish);
+                        shape.FinishCaps.Add((new Segment2(a, b), layout.HasLeftFinish));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Giới hạn đặt cửa trên từng đoạn (tính trong đoạn, từ 0 tới chiều dài đoạn): ô cửa không được vượt qua
+        /// "nách" tường — tức điểm nối vát của mép tường / nét trát ở hai đầu đoạn (góc tường, đầu tường hở = mép nắp).
+        /// Dùng chung cho kiểm tra hợp lệ và cho bộ giải vị trí khi đặt cửa.
+        /// </summary>
+        public static IReadOnlyList<(double Lo, double Hi)> SegmentLimits(Wall wall)
+        {
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            var frame = new WallPathFrame(path, wall.Closed);
+            double t = wall.Thickness;
+            double leftOffset = wall.LeftFaceOffset;
+            double rightOffset = t - leftOffset;
+            double maxMiter = MiterLimitFactor * Math.Max(t, wall.Finishes.Left.Thickness + wall.Finishes.Right.Thickness + t);
+
+            var edges = new List<List<Vector2>>
+            {
+                Polyline2.Offset(path, wall.Closed, leftOffset, maxMiter),
+                Polyline2.Offset(path, wall.Closed, -rightOffset, maxMiter),
+            };
+            if (wall.Finishes.Left.IsApplied && wall.Finishes.Left.Thickness > 0)
+            {
+                edges.Add(Polyline2.Offset(path, wall.Closed, leftOffset + wall.Finishes.Left.Thickness, maxMiter));
+            }
+
+            if (wall.Finishes.Right.IsApplied && wall.Finishes.Right.Thickness > 0)
+            {
+                edges.Add(Polyline2.Offset(path, wall.Closed, -(rightOffset + wall.Finishes.Right.Thickness), maxMiter));
+            }
+
+            int n = path.Count;
+            var limits = new (double Lo, double Hi)[frame.Segments.Count];
+            for (int k = 0; k < frame.Segments.Count; k++)
+            {
+                Segment2 segment = frame.Segments[k];
+                Vector2 u = segment.Direction;
+                double lo = 0;
+                double hi = segment.Length;
+                foreach (List<Vector2> edge in edges)
+                {
+                    lo = Math.Max(lo, (edge[k] - segment.Start).Dot(u));
+                    hi = Math.Min(hi, (edge[(k + 1) % n] - segment.Start).Dot(u));
+                }
+
+                limits[k] = (lo, hi);
+            }
+
+            // Đầu tường đã nối (spec wall-joins.md): nách = nơi các nét bắt đầu / kết thúc sau khi cắt.
+            var layout = new WallLayout(wall);
+            if (!wall.Closed && limits.Length > 0)
+            {
+                var lines = new[]
+                {
+                    (layout.LeftFace, false), (layout.RightFace, false), (layout.LeftFinish, true), (layout.RightFinish, true),
+                };
+                int last = limits.Length - 1;
+                double lastStart = frame.SegmentStart(last);
+                foreach ((double offset, bool finish) in lines)
+                {
+                    if (layout.JoinAtStart != null)
+                    {
+                        limits[0] = (Math.Max(limits[0].Lo, layout.StartStation(offset, finish)), limits[0].Hi);
+                    }
+
+                    if (layout.JoinAtEnd != null)
+                    {
+                        limits[last] = (limits[last].Lo, Math.Min(limits[last].Hi, layout.EndStation(offset, finish) - lastStart));
+                    }
+                }
+            }
+
+            return limits;
+        }
+    }
+
+    /// <summary>Một đoạn nét (polyline) của tường.</summary>
+    public sealed class WallPiece
+    {
+        public WallPiece(IReadOnlyList<Vector2> points, bool closed)
+        {
+            Points = points;
+            Closed = closed;
+        }
+
+        public IReadOnlyList<Vector2> Points { get; }
+
+        public bool Closed { get; }
+    }
+
+    /// <summary>Kết quả hình học của một tường (mm, toạ độ bản vẽ WCS).</summary>
+    public sealed class WallShape
+    {
+        public WallShape(
+            bool closed,
+            IReadOnlyList<Vector2> path,
+            IReadOnlyList<Vector2> leftEdge,
+            IReadOnlyList<Vector2> rightEdge,
+            IReadOnlyList<Vector2> axis,
+            IReadOnlyList<Vector2>? leftFinish,
+            IReadOnlyList<Vector2>? rightFinish)
+        {
+            Closed = closed;
+            Path = path;
+            LeftEdge = leftEdge;
+            RightEdge = rightEdge;
+            Axis = axis;
+            LeftFinish = leftFinish;
+            RightFinish = rightFinish;
+        }
+
+        public bool Closed { get; }
+
+        /// <summary>Đường người dùng vẽ (đã bỏ điểm trùng).</summary>
+        public IReadOnlyList<Vector2> Path { get; }
+
+        /// <summary>Mép trái LIỀN (chưa cắt cửa) — dùng cho tính toán; vẽ dùng <see cref="LeftEdgePieces"/>.</summary>
+        public IReadOnlyList<Vector2> LeftEdge { get; }
+
+        public IReadOnlyList<Vector2> RightEdge { get; }
+
+        /// <summary>Nét tim (giữa hai mép) — luôn liền, không cắt tại cửa.</summary>
+        public IReadOnlyList<Vector2> Axis { get; }
+
+        /// <summary>Nét trát mặt trái LIỀN; null nếu không trát.</summary>
+        public IReadOnlyList<Vector2>? LeftFinish { get; }
+
+        public IReadOnlyList<Vector2>? RightFinish { get; }
+
+        /// <summary>Mép trái đã cắt tại ô cửa (các đoạn để vẽ).</summary>
+        public List<WallPiece> LeftEdgePieces { get; } = new List<WallPiece>();
+
+        public List<WallPiece> RightEdgePieces { get; } = new List<WallPiece>();
+
+        public List<WallPiece> LeftFinishPieces { get; } = new List<WallPiece>();
+
+        public List<WallPiece> RightFinishPieces { get; } = new List<WallPiece>();
+
+        /// <summary>Má cửa: nét ngang qua thân tường ở hai đầu mỗi ô cửa.</summary>
+        public List<Segment2> Jambs { get; } = new List<Segment2>();
+
+        /// <summary>Các vùng hatch; mỗi vùng là danh sách vòng (vòng đầu là biên ngoài).</summary>
+        public List<IReadOnlyList<IReadOnlyList<Vector2>>> HatchRegions { get; } = new List<IReadOnlyList<IReadOnlyList<Vector2>>>();
+
+        /// <summary>Ký hiệu cửa (cánh, cung, nét cửa sổ...).</summary>
+        public List<OpeningSymbol> Symbols { get; } = new List<OpeningSymbol>();
+
+        /// <summary>
+        /// Biên vùng hatch khi KHÔNG có cửa. Tường hở: một vòng = mép trái + mép phải đi ngược. Tường kín: hai vòng
+        /// (vòng ngoài trước, vòng trong sau), vùng hatch là phần giữa hai vòng.
+        /// </summary>
+        public IReadOnlyList<IReadOnlyList<Vector2>> HatchLoops
+        {
+            get
+            {
+                if (Closed)
+                {
+                    // Vòng ngoài (diện tích lớn hơn) đứng trước — lớp vẽ đánh dấu vòng đầu là biên ngoài.
+                    bool leftIsOuter = Math.Abs(Polyline2.SignedArea(LeftEdge)) >= Math.Abs(Polyline2.SignedArea(RightEdge));
+                    return leftIsOuter ? new[] { LeftEdge, RightEdge } : new[] { RightEdge, LeftEdge };
+                }
+
+                var loop = new List<Vector2>(LeftEdge);
+                for (int i = RightEdge.Count - 1; i >= 0; i--)
+                {
+                    loop.Add(RightEdge[i]);
+                }
+
+                return new IReadOnlyList<Vector2>[] { loop };
+            }
+        }
+
+        /// <summary>Diện tích mặt bằng của thân tường (mm²), đã trừ ô cửa — để kiểm tra, không dùng cho khối lượng.</summary>
+        public double PlanArea
+        {
+            get
+            {
+                double total = 0;
+                foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in HatchRegions.Count > 0 ? HatchRegions : new List<IReadOnlyList<IReadOnlyList<Vector2>>> { HatchLoops })
+                {
+                    double outer = Math.Abs(Polyline2.SignedArea(region[0]));
+                    double holes = region.Skip(1).Sum(l => Math.Abs(Polyline2.SignedArea(l)));
+                    total += outer - holes;
+                }
+
+                return total;
+            }
+        }
+
+        /// <summary>Nắp đầu tường hở (mép trái ↔ mép phải) ở đầu không nối hoặc nối "extend". Rỗng nếu tường kín.</summary>
+        public List<Segment2> EndCaps { get; } = new List<Segment2>();
+
+        /// <summary>Nắp trát ở đầu nối "extend" (Left = vẽ theo layer trát mặt trái, ngược lại mặt phải).</summary>
+        public List<(Segment2 Segment, bool Left)> FinishCaps { get; } = new List<(Segment2 Segment, bool Left)>();
+    }
+}

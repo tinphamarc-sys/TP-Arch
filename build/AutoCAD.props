@@ -1,0 +1,53 @@
+<Project>
+  <!--
+    Import vào MỌI project chạy bên trong AutoCAD (Cad adapter, UI, Host, Modules):
+        <Import Project="$(RepoRoot)build\AutoCAD.props" />
+    Project chỉ cần WPF mà không gọi AutoCAD API (vd. TPArch.UI) đặt trước khi import:
+        <TpaReferenceAcad>false</TpaReferenceAcad>
+
+    Phiên bản → runtime (ADR-0003):
+      AcadVersion 2021  → net48           (chạy trên AutoCAD 2021–2024, build theo DLL của 2021)
+      AcadVersion 2025  → net8.0-windows  (AutoCAD 2025)
+      AcadVersion 2026  → net8.0-windows  (AutoCAD 2026)
+  -->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(AcadVersion)' == '2021'">net48</TargetFramework>
+    <TargetFramework Condition="'$(AcadVersion)' != '2021'">net8.0-windows</TargetFramework>
+
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <DefineConstants>$(DefineConstants);ACAD$(AcadVersion)</DefineConstants>
+    <TpaReferenceAcad Condition="'$(TpaReferenceAcad)' == ''">true</TpaReferenceAcad>
+
+    <!-- Thư mục cài AutoCAD để lấy DLL tham chiếu. Ghi đè trong AcadVersion.local.props nếu cài chỗ khác,
+         hoặc trỏ tới thư mục inc của ObjectARX SDK cùng phiên bản. -->
+    <AcadInstallDir Condition="'$(AcadInstallDir)' == ''">C:\Program Files\Autodesk\AutoCAD $(AcadVersion)\</AcadInstallDir>
+    <!-- AcadInstallDir có thể truyền từ dòng lệnh (thuộc tính toàn cục, không sửa được) → chuẩn hóa sang biến riêng. -->
+    <TpaAcadDir>$([MSBuild]::EnsureTrailingSlash('$(AcadInstallDir)'))</TpaAcadDir>
+
+    <!-- Mọi project chạy trong AutoCAD build ra CÙNG một thư mục = nội dung của .bundle -->
+    <OutDir>$(RepoRoot)artifacts\bin\$(Configuration)\acad$(AcadVersion)\</OutDir>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- DLL của AutoCAD: chỉ tham chiếu, KHÔNG copy ra output (Private=false) -->
+  <ItemGroup Condition="'$(TpaReferenceAcad)' == 'true'">
+    <Reference Include="accoremgd"><HintPath>$(TpaAcadDir)accoremgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="acdbmgd"><HintPath>$(TpaAcadDir)acdbmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="acmgd"><HintPath>$(TpaAcadDir)acmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AcWindows"><HintPath>$(TpaAcadDir)AcWindows.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AdWindows"><HintPath>$(TpaAcadDir)AdWindows.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="TpaCheckAcadInstall" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(TpaReferenceAcad)' == 'true' AND !Exists('$(TpaAcadDir)acdbmgd.dll')">
+    <Error Text="TP-Arch: không tìm thấy AutoCAD $(AcadVersion) tại '$(AcadInstallDir)'. Cài AutoCAD $(AcadVersion), hoặc đặt AcadInstallDir trong AcadVersion.local.props (xem docs/getting-started.md)." />
+  </Target>
+</Project>

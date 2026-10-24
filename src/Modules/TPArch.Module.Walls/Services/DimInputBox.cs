@@ -1,0 +1,155 @@
+using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using TPArch.UI.QuickPanel;
+using TPArch.UI.Themes;
+
+namespace TPArch.Module.Walls.Services
+{
+    /// <summary>
+    /// Ô gõ số đặt ĐÈ lên số của dim tạm trên bản vẽ (R2f, như Revit): Enter = áp, Tab = sang dim kế, Esc / bấm ra ngoài = thôi.
+    /// Cửa sổ WPF không viền, chủ = cửa sổ AutoCAD; chỉ một ô mở cùng lúc.
+    /// </summary>
+    internal static class DimInputBox
+    {
+        private static Window? _window;
+        private static TextBox? _box;
+        private static Action<double>? _commit;
+        private static Action? _next;
+        private static Action? _closed;
+        private static bool _closing;
+
+        public static bool IsOpen => _window != null;
+
+        /// <param name="screenX">Tâm ô (pixel màn hình).</param>
+        public static void Show(IntPtr owner, double screenX, double screenY, string value, Action<double> commit, Action next, Action closed)
+        {
+            Close();
+            _commit = commit;
+            _next = next;
+            _closed = closed;
+
+            var box = new TextBox
+            {
+                Text = value ?? string.Empty,
+                MinWidth = 64,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 13,
+                Background = Brushes.Transparent,
+                Foreground = TpaPalette.Text,
+                CaretBrush = TpaPalette.Accent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(6, 3, 6, 3),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+            };
+            box.PreviewKeyDown += OnKeyDown;
+            var frame = new Border
+            {
+                Background = TpaPalette.Background,
+                BorderBrush = TpaPalette.Accent,
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(4),
+                Child = box,
+            };
+            var window = new Window
+            {
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                Left = -10000,
+                Top = -10000,
+                Content = frame,
+                Title = "TP-Arch",
+            };
+            if (owner != IntPtr.Zero)
+            {
+                new WindowInteropHelper(window).Owner = owner;
+            }
+
+            window.Deactivated += (sender, args) => Close();
+            _window = window;
+            _box = box;
+            window.Show();
+            window.UpdateLayout();
+            Matrix fromDevice = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+            Point at = fromDevice.Transform(new Point(screenX, screenY));
+            window.Left = at.X - (window.ActualWidth / 2);
+            window.Top = at.Y - (window.ActualHeight / 2);
+            window.Activate();
+            box.Focus();
+            Keyboard.Focus(box);
+            box.SelectAll();
+        }
+
+        public static void Close()
+        {
+            if (_window is null || _closing)
+            {
+                return;
+            }
+
+            _closing = true;
+            Window window = _window;
+            Action? closed = _closed;
+            _window = null;
+            _box = null;
+            _commit = null;
+            _next = null;
+            _closed = null;
+            try
+            {
+                window.Close();
+            }
+            catch (InvalidOperationException)
+            {
+                // Đang đóng.
+            }
+
+            _closing = false;
+            closed?.Invoke();
+        }
+
+        private static void OnKeyDown(object sender, KeyEventArgs e)
+        {
+            switch (e.Key)
+            {
+                case Key.Enter:
+                    e.Handled = true;
+                    string text = (_box?.Text ?? string.Empty).Trim().Replace(',', '.');
+                    Action<double>? commit = _commit;
+                    if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value >= 0)
+                    {
+                        Close();
+                        QuickPanelWindow.FocusDrawing();
+                        commit?.Invoke(value);
+                    }
+                    else
+                    {
+                        _box?.SelectAll();
+                    }
+
+                    break;
+
+                case Key.Tab:
+                    e.Handled = true;
+                    Action? next = _next;
+                    Close();
+                    next?.Invoke();
+                    break;
+
+                case Key.Escape:
+                    e.Handled = true;
+                    Close();
+                    QuickPanelWindow.FocusDrawing();
+                    break;
+            }
+        }
+    }
+}

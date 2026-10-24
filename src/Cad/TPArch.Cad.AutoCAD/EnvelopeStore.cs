@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Cad.AutoCAD
+{
+    /// <summary>
+    /// Đọc / ghi <see cref="DataEnvelope"/> vào XRecord:
+    ///  - của MỘT đối tượng: trong Extension Dictionary, khóa <see cref="Key"/> (tường, cửa...);
+    ///  - của CẢ BẢN VẼ: trong Named Objects Dictionary, khóa tùy chọn (vd. "TPA_SETTINGS", ADR-0005).
+    /// Cấu trúc XRecord:  [1]=type, [90]=schemaVersion, [300]×N = các đoạn JSON (PayloadChunker).
+    /// </summary>
+    public static class EnvelopeStore
+    {
+        /// <summary>Khóa trong Extension Dictionary.</summary>
+        public const string Key = "TPA_DATA";
+
+        private const int TypeDxf = (int)DxfCode.Text;               // 1
+        private const int VersionDxf = (int)DxfCode.Int32;           // 90
+        private const int ChunkDxf = (int)DxfCode.XTextString;       // 300
+
+        public static void Write(Transaction tr, DBObject owner, DataEnvelope envelope)
+        {
+            if (!owner.IsWriteEnabled)
+            {
+                owner.UpgradeOpen();
+            }
+
+            if (owner.ExtensionDictionary.IsNull)
+            {
+                owner.CreateExtensionDictionary();
+            }
+
+            var dictionary = (DBDictionary)tr.GetObject(owner.ExtensionDictionary, OpenMode.ForWrite);
+            WriteRecord(tr, dictionary, Key, envelope);
+        }
+
+        /// <summary>Trả về null nếu đối tượng không mang dữ liệu TP-Arch.</summary>
+        public static DataEnvelope? Read(Transaction tr, DBObject owner)
+        {
+            if (owner.ExtensionDictionary.IsNull)
+            {
+                return null;
+            }
+
+            var dictionary = (DBDictionary)tr.GetObject(owner.ExtensionDictionary, OpenMode.ForRead);
+            return ReadRecord(tr, dictionary, Key);
+        }
+
+        /// <summary>Ghi dữ liệu cấp bản vẽ vào Named Objects Dictionary.</summary>
+        public static void WriteNamed(Transaction tr, Database db, string key, DataEnvelope envelope)
+        {
+            var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForWrite);
+            WriteRecord(tr, nod, key, envelope);
+        }
+
+        /// <summary>Đọc dữ liệu cấp bản vẽ; null nếu chưa có.</summary>
+        public static DataEnvelope? ReadNamed(Transaction tr, Database db, string key)
+        {
+            var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+            return ReadRecord(tr, nod, key);
+        }
+
+        /// <summary>Xóa dữ liệu cấp bản vẽ. Trả về false nếu không có gì để xóa.</summary>
+        public static bool RemoveNamed(Transaction tr, Database db, string key)
+        {
+            var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+            if (!nod.Contains(key))
+            {
+                return false;
+            }
+
+            ObjectId recordId = nod.GetAt(key);
+            nod.UpgradeOpen();
+            nod.Remove(key);
+            DBObject record = tr.GetObject(recordId, OpenMode.ForWrite);
+            record.Erase();
+            return true;
+        }
+
+        private static void WriteRecord(Transaction tr, DBDictionary dictionary, string key, DataEnvelope envelope)
+        {
+            var values = new List<TypedValue>
+            {
+                new TypedValue(TypeDxf, envelope.Type),
+                new TypedValue(VersionDxf, envelope.SchemaVersion),
+            };
+            foreach (string chunk in PayloadChunker.Split(envelope.Payload))
+            {
+                values.Add(new TypedValue(ChunkDxf, chunk));
+            }
+
+            using (var buffer = new ResultBuffer(values.ToArray()))
+            {
+                if (dictionary.Contains(key))
+                {
+                    var existing = (Xrecord)tr.GetObject(dictionary.GetAt(key), OpenMode.ForWrite);
+                    existing.Data = buffer;
+                }
+                else
+                {
+                    if (!dictionary.IsWriteEnabled)
+                    {
+                        dictionary.UpgradeOpen();
+                    }
+
+                    var record = new Xrecord { Data = buffer };
+                    dictionary.SetAt(key, record);
+                    tr.AddNewlyCreatedDBObject(record, true);
+                }
+            }
+        }
+
+        private static DataEnvelope? ReadRecord(Transaction tr, DBDictionary dictionary, string key)
+        {
+            if (!dictionary.Contains(key))
+            {
+                return null;
+            }
+
+            if (!(tr.GetObject(dictionary.GetAt(key), OpenMode.ForRead) is Xrecord record))
+            {
+                return null;
+            }
+
+            string? type = null;
+            int version = 0;
+            var chunks = new List<string>();
+
+            using (ResultBuffer? data = record.Data)
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                foreach (TypedValue value in data)
+                {
+                    switch (value.TypeCode)
+                    {
+                        case TypeDxf:
+                            type = (string)value.Value;
+                            break;
+                        case VersionDxf:
+                            version = (int)value.Value;
+                            break;
+                        case ChunkDxf:
+                            chunks.Add((string)value.Value);
+                            break;
+                    }
+                }
+            }
+
+            return type is null || version < 1
+                ? null
+                : new DataEnvelope(type, version, PayloadChunker.Join(chunks));
+        }
+    }
+}

@@ -1,0 +1,32 @@
+# Lỗi hay gặp — tra theo triệu chứng
+
+| Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
+| --- | --- | --- |
+| Lệnh chạy không lỗi nhưng bản vẽ không đổi | Thiếu `tr.Commit()` | Dùng `db.Run(...)` |
+| Entity "biến mất" / lỗi khó hiểu sau khi thêm | Thiếu `AddNewlyCreatedDBObject` | Dùng `tr.AppendToCurrentSpace` |
+| Entity đã thêm nhưng không thấy | Layer đang Off/Freeze, hoặc nằm ngoài khung nhìn | Kiểm tra layer; `ZOOM E` |
+| `eLockViolation` | Ghi bản vẽ ngoài command context | `doc.RunLocked(...)` hoặc chuyển thành lệnh |
+| `eNotOpenForWrite` | Mở ForRead rồi sửa | `UpgradeOpen()` hoặc mở ForWrite |
+| `eWasOpenForWrite` | Mở cùng đối tượng ở transaction lồng nhau | Truyền `Transaction` xuống hàm con |
+| `eWrongDatabase` | Dùng entity / id của bản vẽ khác | Copy giữa bản vẽ bằng `WblockCloneObjects` |
+| NETLOAD im lặng, không có lệnh | Sai phiên bản (net8 vào 2024 hoặc net48 vào 2025) | Build đúng `AcadVersion`, xem `TPA_DIAG` |
+| NETLOAD lỗi xung đột phiên bản | DLL AutoCAD bị copy ra output | Xóa `artifacts/`, kiểm tra `Private=false` |
+| Lệnh module không có sau khi nạp | DLL module không nằm cạnh TPArch.Plugin.dll, hoặc thiếu `[assembly: CommandClass]` | Xem tab Tổng quan / `TPA_DIAG` |
+| Build lỗi "file is in use" | AutoCAD đang giữ DLL | Đóng AutoCAD rồi build lại |
+| `MissingMethodException` trên AutoCAD 2021–2023 | Build net48 theo DLL bản mới hơn | Bản net48 phải build theo AutoCAD 2021 (ADR-0003) |
+| Binding WPF không hiện dữ liệu | Lỗi binding bị nuốt | Xem Output của Visual Studio khi attach debug |
+| Tab ribbon mất sau khi đổi workspace | AutoCAD dựng lại ribbon | Host đã xử lý WSCURRENT; nếu vẫn mất, gõ lệnh bất kỳ để Idle chạy |
+| Dữ liệu XRecord mất sau khi lưu | Dictionary mồ côi | Gắn vào Extension Dictionary của entity hoặc NOD |
+| Plugin chạy trên 2024 nhưng lỗi trên 2025 | API .NET Framework không còn (vd. `Marshal.GetActiveObject`) | `#if NET8_0_OR_GREATER`, xem versions.md |
+| Bundle không tự nạp | XML sai, sai SeriesMin/Max, sai đường dẫn, `APPAUTOLOAD` = 0 | Kiểm tra `deploy/TPArch.bundle/PackageContents.xml`; đặt `APPAUTOLOAD` = 14 |
+
+## Không dùng (dễ gây lỗi)
+
+- Ghi bản vẽ trực tiếp trong click handler của palette.
+- Gọi AutoCAD từ luồng nền / `Task.Run` / Dispatcher.
+- Mẹo nạp lại DLL khi AutoCAD đang chạy (`Assembly.Load(bytes)`, AppDomain riêng).
+- API trong namespace `Autodesk.AutoCAD.Internal` (đổi không báo trước giữa các phiên bản).
+
+## Bài học (Claude ghi thêm khi gặp lỗi mới)
+
+<!-- Định dạng: ngày — triệu chứng — nguyên nhân — cách sửa -->

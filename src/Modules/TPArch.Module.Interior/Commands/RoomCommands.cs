@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Module.Interior.Services;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+[assembly: CommandClass(typeof(TPArch.Module.Interior.Commands.RoomCommands))]
+
+namespace TPArch.Module.Interior.Commands
+{
+    /// <summary>
+    /// Phòng (R4a, spec docs/specs/interior/rooms.md): đặt phòng bằng cách bấm trong vùng tường, sửa nhanh, cập nhật theo tường, bảng thống kê
+    /// phòng. Mọi lệnh vẽ lại bảng thống kê phòng (nếu có) trong cùng bước UNDO.
+    /// </summary>
+    public sealed class RoomCommands
+    {
+        [CommandMethod(InteriorCommandNames.RoomPlace)]
+        public void PlaceRooms()
+        {
+            Run("đặt phòng", (doc, ed, settings) =>
+            {
+                Database db = doc.Database;
+                (string Id, string Name, double Bottom, double Top) level = InteriorRuntime.CurrentLevel();
+                (List<Segment2> lines, double extend) = db.Run(tr => RoomRenderer.FaceLines(tr, db, level.Id));
+                List<Room> existing = db.Run(tr => RoomReader.All(tr, db).Select(r => r.Room).ToList());
+                if (lines.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: tầng đang vẽ chưa có tường — vẽ tường khép kín trước khi đặt phòng.");
+                    return;
+                }
+
+                RoomQuickPanelHost? panel = InteriorRuntime.Panel;
+                int created = 0;
+                IDisposable? closer = panel?.ShowPlace((level.Name.Length > 0 ? level.Name + ": " : string.Empty) + $"cos {level.Bottom:0}");
+                try
+                {
+                    while (true)
+                    {
+                        var options = new PromptPointOptions("\nBấm vào trong phòng để đặt tag (Enter xong)") { AllowNone = true };
+                        PromptPointResult picked = ed.GetPoint(options);
+                        if (picked.Status != PromptStatus.OK)
+                        {
+                            break;
+                        }
+
+                        Point3d wcs = picked.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                        var point = new Vector2(wcs.X, wcs.Y);
+                        Room? covering = existing.FirstOrDefault(r => r.LevelId == level.Id && RoomRules.Covers(r, point));
+                        if (covering != null)
+                        {
+                            ed.WriteMessage($"\nTP-Arch: chỗ này đã có phòng {covering.Number} {covering.Name} — bấm tag để sửa.");
+                            continue;
+                        }
+
+                        List<Vector2>? boundary = RoomRules.FindBoundary(lines, extend, point);
+                        if (boundary is null)
+                        {
+                            ed.WriteMessage("\nTP-Arch: không thấy vùng kín quanh điểm này — tường cùng tầng chưa khép kín.");
+                            continue;
+                        }
+
+                        RoomDefaults d = InteriorRuntime.Defaults;
+                        Room room = RoomRules.Create(boundary, point, RoomRules.NextNumber(existing.Select(r => r.Number)), d.Name);
+                        room.FloorFinish = d.FloorFinish;
+                        room.WallFinish = d.WallFinish;
+                        room.CeilingFinish = d.CeilingFinish;
+                        room.LevelId = level.Id;
+                        room.LevelElevation = level.Bottom;
+                        room.CeilingHeight = RoomRules.DefaultCeiling(level.Top - level.Bottom);
+                        db.Run(tr =>
+                        {
+                            new RoomRenderer(tr, db, settings).Create(room);
+                            RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                            FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                        });
+                        existing.Add(room);
+                        created++;
+                        ed.WriteMessage($"\nTP-Arch: {room.Number} {room.Name} — {RoomRules.Area(room):0.00} m².");
+                    }
+                }
+                finally
+                {
+                    closer?.Dispose();
+                }
+
+                if (created > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: đã đặt {created} phòng. Bấm tag phòng → bảng nhỏ để đổi tên / hoàn thiện / cos.");
+                }
+            });
+        }
+
+        [CommandMethod(InteriorCommandNames.RoomQuickEdit, CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void QuickEdit()
+        {
+            Run("sửa phòng", (doc, ed, settings) =>
+            {
+                RoomQuickPatch? patch = InteriorRuntime.PendingPatch;
+                InteriorRuntime.PendingPatch = null;
+                RoomQuickPanelHost? panel = InteriorRuntime.Panel;
+                if (patch is null || panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))
+                {
+                    return;
+                }
+
+                Database db = doc.Database;
+                bool single = panel.EditingHandles.Count == 1;
+                int count = 0;
+                db.Run(tr =>
+                {
+                    var renderer = new RoomRenderer(tr, db, settings);
+                    foreach (long handle in panel.EditingHandles)
+                    {
+                        if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !(RoomReader.TryRead(tr, id) is RoomItem item))
+                        {
+                            continue;
+                        }
+
+                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        if (patch.Delete)
+                        {
+                            renderer.Erase(reference);
+                        }
+                        else
+                        {
+                            patch.ApplyTo(item.Room, single);
+                            renderer.Update(reference, item.Room);
+                        }
+
+                        count++;
+                    }
+
+                    RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                    FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                });
+
+                if (patch.Delete)
+                {
+                    panel.Hide();
+                    ed.WriteMessage($"\nTP-Arch: đã xóa {count} phòng.");
+                }
+            });
+        }
+
+        /// <summary>Tính lại biên + cos mọi phòng theo tường / khung công trình hiện tại, vẽ lại bảng (sau lệnh tường, nút ⟳).</summary>
+        [CommandMethod(InteriorCommandNames.RoomUpdate)]
+        public void UpdateRooms()
+        {
+            Run("cập nhật phòng", (doc, ed, settings) =>
+            {
+                Database db = doc.Database;
+                var lost = new List<string>();
+                int count = 0;
+                db.Run(tr =>
+                {
+                    List<RoomItem> rooms = RoomReader.All(tr, db);
+                    if (rooms.Count == 0)
+                    {
+                        RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                        FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                        return;
+                    }
+
+                    var faces = new Dictionary<string, (List<Segment2> Lines, double Extend)>(StringComparer.Ordinal);
+                    var renderer = new RoomRenderer(tr, db, settings);
+                    foreach (RoomItem item in rooms)
+                    {
+                        Room room = item.Room;
+                        if (!faces.TryGetValue(room.LevelId, out var source))
+                        {
+                            source = RoomRenderer.FaceLines(tr, db, room.LevelId);
+                            faces[room.LevelId] = source;
+                        }
+
+                        List<Vector2>? boundary = RoomRules.FindBoundary(source.Lines, source.Extend, room.Label);
+                        if (boundary is null)
+                        {
+                            lost.Add((room.Number + " " + room.Name).Trim());
+                        }
+                        else
+                        {
+                            RoomRules.SetBoundary(room, boundary);
+                        }
+
+                        if (LevelElevation(room.LevelId) is double elevation)
+                        {
+                            room.LevelElevation = elevation;
+                        }
+
+                        renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), room);
+                        count++;
+                    }
+
+                    RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                    FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
+                });
+
+                if (lost.Count > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: {lost.Count} phòng không còn vùng kín (giữ biên cũ): {string.Join(", ", lost.Take(8))}. "
+                        + "Kiểm tra tường hở hoặc tag nằm ngoài phòng (MOVE tag vào trong).");
+                }
+            }, updateSchedules: false);
+        }
+
+        [CommandMethod(InteriorCommandNames.RoomSchedule)]
+        public void PlaceSchedule()
+        {
+            Run("đặt bảng thống kê phòng", (doc, ed, settings) =>
+            {
+                (string Id, string Name, double Bottom, double Top) level = InteriorRuntime.CurrentLevel();
+                bool byLevel = false;
+                Point3d? picked = null;
+                while (picked is null)
+                {
+                    var options = new PromptPointOptions(byLevel
+                        ? $"\nGóc trái trên bảng thống kê phòng — chỉ \"{(level.Name.Length > 0 ? level.Name : "tầng đang vẽ")}\""
+                        : "\nGóc trái trên bảng thống kê phòng — mọi tầng")
+                    {
+                        AppendKeywordsToMessage = true,
+                    };
+                    options.Keywords.Add("Level", "Tang", "chỉ Tầng đang vẽ");
+                    options.Keywords.Add("All", "Moi", "Mọi tầng");
+                    PromptPointResult result = ed.GetPoint(options);
+                    if (result.Status == PromptStatus.Keyword)
+                    {
+                        byLevel = result.StringResult == "Level" && level.Id.Length > 0;
+                        continue;
+                    }
+
+                    if (result.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    picked = result.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                }
+
+                Database db = doc.Database;
+                var schedule = new RoomSchedule
+                {
+                    Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100,
+                    LevelId = byLevel ? level.Id : string.Empty,
+                    LevelName = byLevel ? level.Name : string.Empty,
+                };
+                int rows = 0;
+                db.Run(tr => RoomScheduleRenderer.Create(tr, db, settings, schedule, picked.Value, out rows));
+                ed.WriteMessage($"\nTP-Arch: đã đặt bảng thống kê phòng ({rows} phòng) — sửa phòng / tường là bảng tự cập nhật.");
+            }, updateSchedules: false);
+        }
+
+        /// <summary>Cos tầng hiện tại theo id (khung công trình); không có → null (giữ cos cũ).</summary>
+        private static double? LevelElevation(string levelId)
+        {
+            if (levelId.Length == 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                ProjectModel? project = InteriorRuntime.Project?.GetCurrent();
+                BuildingLevel? level = project?.Levels.Find(l => l.Id == levelId);
+                return project != null && level != null ? ProjectRules.ToLevelSettings(project, level).WallBaseElevation : (double?)null;
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Dùng chung cho lệnh đồ nội thất (cùng cách bắt lỗi + vẽ lại bảng phòng / đồ).</summary>
+        internal static void RunShared(string action, Action<Document, Editor, ProjectSettings> body, bool updateSchedules = true) =>
+            Run(action, body, updateSchedules);
+
+        private static void Run(string action, Action<Document, Editor, ProjectSettings> body, bool updateSchedules = true)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null)
+            {
+                return;
+            }
+
+            Editor ed = doc.Editor;
+            try
+            {
+                ProjectSettings settings = InteriorRuntime.CurrentSettings();
+                body(doc, ed, settings);
+                if (updateSchedules)
+                {
+                    Database db = doc.Database;
+                    db.Run(tr =>
+                    {
+                        RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                        FurnitureScheduleRenderer.UpdateAll(tr, db, settings); // cột Phòng đổi khi phòng đổi số / biên
+                    });
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                ed.WriteMessage($"\nTP-Arch: chưa {action} được — {ex.Message}");
+            }
+            catch (System.Exception ex)
+            {
+                InteriorRuntime.Logger?.Error($"Lỗi khi {action}.", ex);
+                ed.WriteMessage($"\nTP-Arch: lỗi khi {action} — {ex.Message} (chi tiết trong file log).");
+            }
+        }
+    }
+}

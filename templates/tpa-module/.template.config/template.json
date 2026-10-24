@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "TP-Arch",
+  "classifications": [ "AutoCAD", "TP-Arch", "Module" ],
+  "identity": "TPArch.Templates.Module",
+  "name": "TP-Arch module",
+  "shortName": "tpa-module",
+  "sourceName": "Sample",
+  "preferNameDirectory": false,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "display": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "Tên hiển thị tiếng Việt của module (tên tab palette), vd. \"Cửa & vách kính\"",
+      "defaultValue": "Module mới",
+      "replaces": "TPA_DISPLAY_NAME"
+    },
+    "moduleid": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "Mã module chữ thường, vd. doors",
+      "defaultValue": "newmodule",
+      "replaces": "tpa_module_id"
+    },
+    "cmd": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "Phần giữa tên lệnh, chữ HOA, vd. DOOR → TPA_DOOR_...",
+      "defaultValue": "NEW",
+      "replaces": "TPACMD"
+    },
+    "order": {
+      "type": "parameter",
+      "datatype": "integer",
+      "description": "Thứ tự tab trên palette (Walls = 10)",
+      "defaultValue": "100",
+      "replaces": "TPA_ORDER_VALUE"
+    }
+  }
+}

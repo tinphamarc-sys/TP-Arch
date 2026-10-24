@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Giao diện dùng chung: theme tối giống AutoCAD, style, MVVM tự viết (không thư viện ngoài, ADR-0004).
+    Không gọi AutoCAD API → không tham chiếu DLL AutoCAD, nhưng vẫn build theo cùng phiên bản (net48 / net8).
+  -->
+  <PropertyGroup>
+    <TpaReferenceAcad>false</TpaReferenceAcad>
+  </PropertyGroup>
+
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.UI</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Core (thuần, netstandard) — dùng kiểu dữ liệu chung, vd. mẫu hatch để vẽ ảnh xem trước. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <!-- Abstractions: khung palette (Shell) dùng ICommandSender, PaletteStage, PaletteTabRegistration (ADR-0007). -->
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

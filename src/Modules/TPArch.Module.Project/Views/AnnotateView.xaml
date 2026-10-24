@@ -1,0 +1,51 @@
+<UserControl x:Class="TPArch.Module.Project.Views.AnnotateView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:views="clr-namespace:TPArch.Module.Project.Views"
+             Background="{DynamicResource Tpa.Background}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <!-- Tab "Chú thích" (ADR-0007): ghi cos + ký hiệu cos; dim + tag tự động (R6b). DataContext = ProjectViewModel. -->
+  <DockPanel>
+    <views:ProjectSaveBar DockPanel.Dock="Bottom" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="12,4,12,12">
+        <Expander Style="{StaticResource Tpa.Section}" Header="Cao độ (cos)" b:ExpanderMemory.Key="annotate.cos" IsExpanded="True">
+          <StackPanel>
+            <Button Content="▽ Ghi cos" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding LevelMarkCommand}" HorizontalAlignment="Left"
+                    ToolTip="Bấm điểm → ký hiệu cos của tầng chứa điểm (theo khung mặt bằng). Gõ L = lệch (vd. -50 sàn WC)" />
+            <TextBlock Text="Ký hiệu cos" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" Margin="2,10,0,4" />
+            <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Markers}"
+                      SelectedItem="{Binding SelectedMarker}" DisplayMemberPath="Name"
+                      ToolTip="Mẫu của tool hoặc ký hiệu tự vẽ trong thư viện cá nhân. Đổi rồi bấm Lưu → mọi cos trong bản vẽ đổi theo" />
+            <WrapPanel Margin="0,4,0,0">
+              <Button Content="+ Tạo từ nét vẽ…" Style="{StaticResource Tpa.Button.Good}" Command="{Binding NewMarkerCommand}"
+                      ToolTip="Chọn nét vẽ ký hiệu (chữ cos = ATTDEF tag COS, tên tầng = tag TEN) → điểm đo cos → tên → lưu vào thư viện cá nhân" />
+              <Button Content="− Xóa khỏi thư viện" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveMarkerCommand}" />
+              <Button Content="Thư mục" Style="{StaticResource Tpa.Button}" Command="{Binding OpenLibraryCommand}"
+                      ToolTip="%AppData%\TPArch\Symbols — chép thư mục này sang máy khác để dùng chung ký hiệu" />
+            </WrapPanel>
+          </StackPanel>
+        </Expander>
+        <Expander Style="{StaticResource Tpa.Section}" Header="Dim + tag tự động" b:ExpanderMemory.Key="annotate.tags" IsExpanded="True">
+          <StackPanel>
+            <UniformGrid Columns="2">
+              <Button Content="⊢ Dim tự động" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding DimAutoCommand}"
+                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng, P = đổi 4 phía / dưới + trái) → 3 lớp dim mỗi phía ngoài bóng trục: chi tiết mặt ngoài + cửa, trục, tổng" />
+              <Button Content="⌗ Tag tường + cửa" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagAutoCommand}"
+                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng) → mã kiểu tường (T220 trong khung) giữa đoạn tường dài nhất + mã kiểu cửa (D1, S1) phía không mở cánh" />
+            </UniformGrid>
+            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
+                       Text="Dim là dim AutoCAD thật (kiểu dim TPA_DIM_tỷ lệ). Sửa tường / cửa rồi bấm ⟳ là dim, tag vẽ lại; tạo lại trên cùng mặt bằng = cập nhật bộ cũ. Bản vẽ kịch bản: dim thuộc hạng mục Kích thước, tag thuộc Chữ, cos, ghi chú." />
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

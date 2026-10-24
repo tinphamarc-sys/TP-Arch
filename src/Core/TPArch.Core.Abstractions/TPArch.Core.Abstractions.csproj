@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Hợp đồng (interface) giữa Host và các module. Không tham chiếu AutoCAD, không tham chiếu WPF.
+    Module mới chỉ cần biết các interface này để cắm vào TP-Arch.
+    Được tham chiếu TPArch.Core (cũng thuần) để interface dùng được kiểu dữ liệu chung như ProjectSettings.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>TPArch.Core.Abstractions</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TPArch.Core\TPArch.Core.csproj" />
+  </ItemGroup>
+</Project>

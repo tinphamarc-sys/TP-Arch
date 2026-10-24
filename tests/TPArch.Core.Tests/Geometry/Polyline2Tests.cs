@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using TPArch.Core.Geometry;
+using Xunit;
+
+namespace TPArch.Core.Tests.Geometry
+{
+    public class Polyline2Tests
+    {
+        private static Vector2 P(double x, double y) => new Vector2(x, y);
+
+        [Fact]
+        public void RemoveDuplicates_Drops_Repeated_Points()
+        {
+            List<Vector2> result = Polyline2.RemoveDuplicates(new[] { P(0, 0), P(0, 0), P(3000, 0) }, false);
+            Assert.Equal(2, result.Count);
+        }
+
+        [Fact]
+        public void RemoveDuplicates_Closed_Drops_Last_Equal_To_First()
+        {
+            List<Vector2> result = Polyline2.RemoveDuplicates(new[] { P(0, 0), P(10, 0), P(10, 10), P(0, 0) }, true);
+            Assert.Equal(3, result.Count);
+        }
+
+        [Fact]
+        public void Length_Closed_Includes_Closing_Segment()
+        {
+            var square = new[] { P(0, 0), P(1000, 0), P(1000, 1000), P(0, 1000) };
+            Assert.Equal(3000, Polyline2.Length(square, false), 6);
+            Assert.Equal(4000, Polyline2.Length(square, true), 6);
+        }
+
+        [Fact]
+        public void SignedArea_Ccw_Is_Positive()
+        {
+            var square = new[] { P(0, 0), P(1000, 0), P(1000, 1000), P(0, 1000) };
+            Assert.Equal(1e6, Polyline2.SignedArea(square), 6);
+        }
+
+        [Fact]
+        public void Offset_L_Shape_Mitres_Corner()
+        {
+            var l = new[] { P(0, 0), P(4000, 0), P(4000, 3000) };
+
+            List<Vector2> left = Polyline2.Offset(l, false, 100, 1e9);
+            List<Vector2> right = Polyline2.Offset(l, false, -100, 1e9);
+
+            Assert.True(left[1].IsEqualTo(P(3900, 100)));
+            Assert.True(right[1].IsEqualTo(P(4100, -100)));
+            Assert.True(left[0].IsEqualTo(P(0, 100)));
+            Assert.True(left[2].IsEqualTo(P(3900, 3000)));
+        }
+
+        [Fact]
+        public void Offset_Collinear_Points_Uses_Offset_Point()
+        {
+            var straight = new[] { P(0, 0), P(2000, 0), P(5000, 0) };
+            List<Vector2> left = Polyline2.Offset(straight, false, 50, 1e9);
+            Assert.True(left[1].IsEqualTo(P(2000, 50)));
+        }
+
+        [Fact]
+        public void Offset_Sharp_Angle_Falls_Back_When_Miter_Too_Long()
+        {
+            // Góc rất nhọn: điểm giao của hai mép xa đỉnh → không nối vát.
+            var spike = new[] { P(0, 0), P(5000, 0), P(0, 100) };
+            List<Vector2> left = Polyline2.Offset(spike, false, 100, 1000);
+            Assert.True(left[1].DistanceTo(P(5000, 0)) <= 1000 + 1e-6);
+        }
+
+        [Fact]
+        public void Offset_Closed_Square_Inwards()
+        {
+            var square = new[] { P(0, 0), P(4000, 0), P(4000, 3000), P(0, 3000) };
+            List<Vector2> inner = Polyline2.Offset(square, true, 100, 1e9);
+
+            Assert.True(inner[0].IsEqualTo(P(100, 100)));
+            Assert.Equal(3800.0 * 2800.0, Polyline2.SignedArea(inner), 3);
+        }
+    }
+}

@@ -1,0 +1,52 @@
+<UserControl x:Class="TPArch.Plugin.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             Background="{DynamicResource Tpa.Background}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="12,4,12,12">
+      <TextBlock Text="{Binding Version}" Style="{StaticResource Tpa.Text.Muted}" Margin="0,0,0,10" />
+
+      <Expander Style="{StaticResource Tpa.Section}" Header="Module đã nạp" b:ExpanderMemory.Key="home.modules">
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding Modules}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" Style="{StaticResource Tpa.Text.Base}" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Expander>
+
+      <Border Style="{StaticResource Tpa.Card}"
+              Visibility="{Binding HasFailures, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel>
+          <TextBlock Text="Module lỗi khi nạp" Style="{StaticResource Tpa.Text.Section}"
+                     Foreground="{DynamicResource Tpa.Danger}" Margin="0,0,0,4" />
+          <ItemsControl ItemsSource="{Binding Failures}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" Style="{StaticResource Tpa.Text.Base}" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Style="{StaticResource Tpa.Text.Muted}" Margin="0,6,0,0">
+        <Run Text="Gặp lỗi: gõ TPA_DIAG và gửi kèm file log trong" />
+        <Run Text="{Binding LogDirectory, Mode=OneWay}" />
+      </TextBlock>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

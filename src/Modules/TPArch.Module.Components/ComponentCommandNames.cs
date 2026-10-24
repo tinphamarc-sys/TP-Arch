@@ -1,0 +1,24 @@
+using TPArch.Core.Abstractions;
+
+namespace TPArch.Module.Components
+{
+    /// <summary>Tên lệnh của module Cấu kiện — nguồn duy nhất cho [CommandMethod], nút tab, nút ribbon.</summary>
+    public static class ComponentCommandNames
+    {
+        public const string ColumnPlace = "TPA_COLUMN_PLACE";         // Rê cột (hút giao trục) → bấm đặt; Xoay / Trục
+        public const string ColumnGrid = "TPA_COLUMN_GRID";           // Quét khung → cột tại mọi giao trục trong khung
+        public const string ColumnTypes = "TPA_COLUMN_TYPES";         // Bảng kiểu cột
+        public const string ColumnQuickEdit = "TPA_COLUMN_QUICKEDIT"; // Mini panel sửa cột (một bước UNDO)
+        public const string BeamDraw = "TPA_BEAM_DRAW";               // Vẽ dầm theo điểm (hút giao trục / tâm cột), nối tiếp tới Enter
+        public const string BeamGrid = "TPA_BEAM_GRID";               // Quét khung → dầm trên mọi nhịp trục trong khung
+        public const string BeamTypes = "TPA_BEAM_TYPES";             // Bảng kiểu dầm
+        public const string BeamQuickEdit = "TPA_BEAM_QUICKEDIT";     // Mini panel sửa dầm (một bước UNDO)
+        public const string SlabPick = "TPA_SLAB_PICK";               // Bấm trong vùng tường kín → sàn (P: chọn polyline kín)
+        public const string SlabTypes = "TPA_SLAB_TYPES";             // Bảng kiểu sàn
+        public const string SlabQuickEdit = "TPA_SLAB_QUICKEDIT";     // Mini panel sửa sàn (một bước UNDO)
+        public const string Schedule = "TPA_COMPONENT_SCHEDULE";              // Đặt bảng thống kê cấu kiện
+        public const string ScheduleUpdate = "TPA_COMPONENT_SCHEDULE_UPDATE"; // Vẽ lại mọi bảng thống kê cấu kiện
+        public const string LintelSettings = "TPA_LINTEL_SETTINGS";           // Bảng thiết lập lanh tô
+        public const string Regen = TpaCommandNames.ComponentRegen;   // Vẽ lại mọi cấu kiện theo kiểu + tầng
+    }
+}

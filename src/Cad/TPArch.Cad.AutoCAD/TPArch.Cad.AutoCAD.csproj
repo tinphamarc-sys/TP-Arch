@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Lớp DUY NHẤT gọi AutoCAD .NET API. Chứa các mẫu an toàn đã kiểm chứng
+    (Transaction, DocumentLock, gọi lệnh, XRecord...). Module dùng lại, không tự viết lại.
+    Rule: .claude/rules/cad-api.md · Cheatsheet: docs/api-cheatsheet/
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Cad.AutoCAD</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

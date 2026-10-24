@@ -1,0 +1,420 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// Trích đoạn (P2c-4, spec project/README.md "Trích đoạn"): vùng chữ nhật trên mặt bằng (khung nguồn, toạ độ thật) được vẽ
+    /// phóng to ở chỗ khác — nét trong vùng (chép + cắt theo khung), lưới trục cắt theo khung, dim trục ghi số THẬT, tên + tỷ lệ.
+    /// Lưu trên BlockReference của khung trích đoạn; vị trí khung = vị trí BlockReference.
+    /// </summary>
+    [DataContract]
+    public sealed class DetailView
+    {
+        public DetailView()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "id", Order = 1)]
+        public string Id { get; set; } = null!;
+
+        /// <summary>Ký hiệu trích đoạn: "TĐ1".</summary>
+        [DataMember(Name = "name", Order = 2)]
+        public string Name { get; set; } = null!;
+
+        /// <summary>Tên tự đặt; rỗng = "TRÍCH ĐOẠN " + ký hiệu.</summary>
+        [DataMember(Name = "title", Order = 3)]
+        public string Title { get; set; } = null!;
+
+        /// <summary>Tầng của mặt bằng chứa vùng trích (để biết cos); rỗng = không rõ.</summary>
+        [DataMember(Name = "levelId", Order = 4)]
+        public string LevelId { get; set; } = null!;
+
+        /// <summary>Tâm vùng trích trên mặt bằng (toạ độ thật).</summary>
+        [DataMember(Name = "centerX", Order = 5)]
+        public double CenterX { get; set; }
+
+        [DataMember(Name = "centerY", Order = 6)]
+        public double CenterY { get; set; }
+
+        [DataMember(Name = "width", Order = 7)]
+        public double Width { get; set; }
+
+        [DataMember(Name = "height", Order = 8)]
+        public double Height { get; set; }
+
+        /// <summary>Góc vùng trích (theo UCS lúc tạo / góc khung vùng trích trên mặt bằng).</summary>
+        [DataMember(Name = "angle", Order = 9)]
+        public double Angle { get; set; }
+
+        /// <summary>Tỷ lệ trích đoạn 1:n (vd. 25).</summary>
+        [DataMember(Name = "detailScale", Order = 10)]
+        public double DetailScale { get; set; }
+
+        /// <summary>Tỷ lệ mặt bằng lúc tạo (1:n) — hệ số phóng = PlanScale / DetailScale.</summary>
+        [DataMember(Name = "planScale", Order = 11)]
+        public double PlanScale { get; set; }
+
+        /// <summary>Handle khung vùng trích trên mặt bằng; Cập nhật đọc lại vị trí / góc của khung đó (người dùng MOVE).</summary>
+        [DataMember(Name = "boundaryHandle", Order = 12)]
+        public long BoundaryHandle { get; set; }
+
+        public Vector2 Center => new Vector2(CenterX, CenterY);
+
+        public double Magnification => DetailRules.Magnification(PlanScale, DetailScale);
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        private void SetDefaults()
+        {
+            Id = Guid.NewGuid().ToString("D");
+            Name = string.Empty;
+            Title = string.Empty;
+            LevelId = string.Empty;
+            DetailScale = 25;
+            PlanScale = 100;
+        }
+    }
+
+    /// <summary>Khung vùng trích vẽ trên mặt bằng (chữ nhật nét đứt + bóng ký hiệu "TĐ1"), trỏ tới trích đoạn.</summary>
+    [DataContract]
+    public sealed class CalloutBoundary
+    {
+        public CalloutBoundary()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "detailId", Order = 1)]
+        public string DetailId { get; set; } = null!;
+
+        [DataMember(Name = "name", Order = 2)]
+        public string Name { get; set; } = null!;
+
+        [DataMember(Name = "width", Order = 3)]
+        public double Width { get; set; }
+
+        [DataMember(Name = "height", Order = 4)]
+        public double Height { get; set; }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        private void SetDefaults()
+        {
+            DetailId = string.Empty;
+            Name = string.Empty;
+        }
+    }
+
+    /// <summary>Một trục bị cắt theo vùng trích (toạ độ cục bộ của vùng: tâm = 0, chưa phóng).</summary>
+    public sealed class ClippedAxis
+    {
+        public ClippedAxis(Segment2 line, string name, bool vertical)
+        {
+            Line = line;
+            Name = name ?? string.Empty;
+            Vertical = vertical;
+        }
+
+        public Segment2 Line { get; }
+
+        public string Name { get; }
+
+        /// <summary>Thuộc họ trục dọc (1, 2, 3…) của lưới.</summary>
+        public bool Vertical { get; }
+    }
+
+    /// <summary>Một đường dim (toạ độ khung trích đoạn, đã phóng) + số đo thật.</summary>
+    public sealed class DimLine
+    {
+        public Vector2 A { get; set; }
+
+        public Vector2 B { get; set; }
+
+        public string Text { get; set; } = string.Empty;
+
+        public Vector2 TextAt { get; set; }
+
+        /// <summary>Dim theo phương đứng (chữ xoay 90°).</summary>
+        public bool Vertical { get; set; }
+    }
+
+    /// <summary>Hình khung trích đoạn (toạ độ cục bộ khung: tâm vùng = 0, đã phóng).</summary>
+    public sealed class DetailLayout
+    {
+        public List<Segment2> Border { get; } = new List<Segment2>();
+
+        public List<Segment2> Axes { get; } = new List<Segment2>();
+
+        public List<(Vector2 Center, string Name)> Bubbles { get; } = new List<(Vector2 Center, string Name)>();
+
+        public List<DimLine> Dims { get; } = new List<DimLine>();
+
+        public double BubbleRadius { get; set; }
+
+        public PlanTitleLayout Title { get; set; } = new PlanTitleLayout();
+    }
+
+    /// <summary>Quy tắc trích đoạn (thuần, có test <c>DetailViewTests</c>).</summary>
+    public static class DetailRules
+    {
+        public const string NamePrefix = "TĐ";
+
+        public const string TitlePrefix = "TRÍCH ĐOẠN ";
+
+        /// <summary>Hệ số phóng = tỷ lệ mặt bằng / tỷ lệ trích đoạn (1:100 → 1:25 = 4).</summary>
+        public static double Magnification(double planScale, double detailScale) =>
+            planScale > 0 && detailScale > 0 ? planScale / detailScale : 1;
+
+        public static string Title(DetailView view) =>
+            string.IsNullOrWhiteSpace(view.Title) ? TitlePrefix + view.Name : view.Title.Trim();
+
+        /// <summary>Ký hiệu tiếp theo: TĐ1, TĐ2… (lớn nhất + 1).</summary>
+        public static string NextName(IEnumerable<string> existing)
+        {
+            int max = 0;
+            foreach (string name in existing ?? Enumerable.Empty<string>())
+            {
+                if (name != null && name.StartsWith(NamePrefix, StringComparison.Ordinal)
+                    && int.TryParse(name.Substring(NamePrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
+                {
+                    max = Math.Max(max, n);
+                }
+            }
+
+            return NamePrefix + (max + 1).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Điểm toàn cục → cục bộ vùng trích (tâm 0, trục X theo góc vùng).</summary>
+        public static Vector2 ToLocal(Vector2 point, Vector2 center, double angle)
+        {
+            Vector2 d = point - center;
+            double c = Math.Cos(-angle);
+            double s = Math.Sin(-angle);
+            return new Vector2((d.X * c) - (d.Y * s), (d.X * s) + (d.Y * c));
+        }
+
+        /// <summary>Cục bộ vùng trích → toàn cục.</summary>
+        public static Vector2 ToWorld(Vector2 local, Vector2 center, double angle)
+        {
+            double c = Math.Cos(angle);
+            double s = Math.Sin(angle);
+            return center + new Vector2((local.X * c) - (local.Y * s), (local.X * s) + (local.Y * c));
+        }
+
+        /// <summary>4 góc vùng trích (toàn cục, ngược chiều kim đồng hồ từ góc trái dưới).</summary>
+        public static List<Vector2> Corners(Vector2 center, double angle, double width, double height)
+        {
+            double w = width / 2;
+            double h = height / 2;
+            return new[] { new Vector2(-w, -h), new Vector2(w, -h), new Vector2(w, h), new Vector2(-w, h) }
+                .Select(p => ToWorld(p, center, angle)).ToList();
+        }
+
+        /// <summary>
+        /// Trục của lưới đã đặt (<paramref name="placed"/>: gốc + góc thật) bị cắt theo vùng trích → toạ độ cục bộ vùng.
+        /// Trục không đi qua vùng bị bỏ.
+        /// </summary>
+        public static List<ClippedAxis> ClipAxes(AxisGrid placed, Vector2 center, double angle, double width, double height)
+        {
+            var result = new List<ClippedAxis>();
+            if (placed is null)
+            {
+                return result;
+            }
+
+            GridShape shape = GridGeometry.Compute(placed, 0);
+            int nv = placed.Vertical.Count;
+            for (int i = 0; i < shape.Lines.Count; i++)
+            {
+                Segment2 line = shape.Lines[i];
+                bool vertical = i < nv;
+                string name = vertical ? placed.Vertical[i].Name : placed.Horizontal[i - nv].Name;
+                var a = ToLocal(line.Start, center, angle);
+                var b = ToLocal(line.End, center, angle);
+                if (Clip(a, b, width / 2, height / 2, out Segment2 clipped) && clipped.Vector.Length > 1)
+                {
+                    result.Add(new ClippedAxis(clipped, name, vertical));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Bố cục khung trích đoạn: viền vùng (phóng k), trục cắt + kéo ra ngoài viền 2 × chữ + bóng tên ở đầu dưới / trái,
+        /// dim chuỗi trục (số thật) dưới / trái ngoài bóng tên (+ dim tổng khi ≥ 3 trục), tên + tỷ lệ căn giữa phía dưới.
+        /// </summary>
+        public static DetailLayout Layout(DetailView view, IReadOnlyList<ClippedAxis> axes, double textHeight, double bubbleRadius, string scaleText)
+        {
+            double k = view.Magnification;
+            double halfW = view.Width * k / 2;
+            double halfH = view.Height * k / 2;
+            double ext = textHeight * 2;
+            var layout = new DetailLayout { BubbleRadius = bubbleRadius };
+            var c = new[] { new Vector2(-halfW, -halfH), new Vector2(halfW, -halfH), new Vector2(halfW, halfH), new Vector2(-halfW, halfH) };
+            for (int i = 0; i < 4; i++)
+            {
+                layout.Border.Add(new Segment2(c[i], c[(i + 1) % 4]));
+            }
+
+            double lowest = -halfH;
+            double leftmost = -halfW;
+            foreach (ClippedAxis axis in axes ?? Array.Empty<ClippedAxis>())
+            {
+                Vector2 a = axis.Line.Start * k;
+                Vector2 b = axis.Line.End * k;
+                Vector2 dir = (b - a).Normalized();
+
+                // Đầu "bóng tên": đầu dưới cho trục dọc, đầu trái cho trục ngang.
+                bool startIsBubble = axis.Vertical ? a.Y <= b.Y : a.X <= b.X;
+                Vector2 bubbleEnd = startIsBubble ? a - (dir * ext) : b + (dir * ext);
+                Vector2 otherEnd = startIsBubble ? b + (dir * ext) : a - (dir * ext);
+                Vector2 outward = startIsBubble ? -dir : dir;
+                layout.Axes.Add(new Segment2(bubbleEnd, otherEnd));
+                Vector2 bubble = bubbleEnd + (outward * bubbleRadius);
+                layout.Bubbles.Add((bubble, axis.Name));
+                lowest = Math.Min(lowest, bubble.Y - bubbleRadius);
+                leftmost = Math.Min(leftmost, bubble.X - bubbleRadius);
+            }
+
+            // Dim chuỗi trục dọc (phía dưới) và trục ngang (bên trái) — chỉ trục song song với cạnh vùng.
+            List<double> xs = (axes ?? Array.Empty<ClippedAxis>())
+                .Where(x => x.Vertical && Math.Abs(x.Line.Vector.X) < 1e-6).Select(x => x.Line.Start.X).OrderBy(x => x).ToList();
+            List<double> ys = (axes ?? Array.Empty<ClippedAxis>())
+                .Where(x => !x.Vertical && Math.Abs(x.Line.Vector.Y) < 1e-6).Select(x => x.Line.Start.Y).OrderBy(y => y).ToList();
+            double dimRow = lowest - (textHeight * 1.5);
+            double dimCol = leftmost - (textHeight * 1.5);
+            AddChain(layout, xs, k, dimRow, textHeight, vertical: false);
+            AddChain(layout, ys, k, dimCol, textHeight, vertical: true);
+            if (xs.Count >= 2)
+            {
+                lowest = dimRow - (xs.Count >= 3 ? textHeight * 2 : 0);
+            }
+
+            string title = DetailRules.Title(view);
+            double titleHeight = textHeight * 2;
+            double titleY = lowest - (textHeight * 3) - (titleHeight / 2);
+            double half = ViewRules.EstimateWidth(title, titleHeight) / 2;
+            double underlineY = titleY - (titleHeight * 0.75);
+            layout.Title = new PlanTitleLayout
+            {
+                Title = title,
+                ScaleText = scaleText ?? string.Empty,
+                TitleHeight = titleHeight,
+                TitleCenter = new Vector2(0, titleY),
+                Underline = new Segment2(new Vector2(-half, underlineY), new Vector2(half, underlineY)),
+                ScaleHeight = textHeight,
+                ScaleCenter = new Vector2(0, underlineY - (textHeight * 1.3)),
+            };
+            return layout;
+        }
+
+        /// <summary>Chỗ đặt bóng ký hiệu trên khung vùng trích (cục bộ khung, ngoài góc phải trên).</summary>
+        public static Vector2 LabelCenter(double width, double height, double bubbleRadius) =>
+            new Vector2((width / 2) + bubbleRadius, (height / 2) + bubbleRadius);
+
+        private static void AddChain(DetailLayout layout, List<double> positions, double k, double row, double textHeight, bool vertical)
+        {
+            if (positions.Count < 2)
+            {
+                return;
+            }
+
+            Vector2 P(double along, double across) => vertical ? new Vector2(across, along) : new Vector2(along, across);
+            for (int i = 1; i < positions.Count; i++)
+            {
+                AddDim(layout, P(positions[i - 1] * k, row), P(positions[i] * k, row), positions[i] - positions[i - 1], textHeight, vertical);
+            }
+
+            if (positions.Count >= 3)
+            {
+                double total = row - (textHeight * 2);
+                AddDim(layout, P(positions[0] * k, total), P(positions[positions.Count - 1] * k, total),
+                    positions[positions.Count - 1] - positions[0], textHeight, vertical);
+            }
+        }
+
+        private static void AddDim(DetailLayout layout, Vector2 a, Vector2 b, double real, double textHeight, bool vertical)
+        {
+            Vector2 mid = (a + b) * 0.5;
+            layout.Dims.Add(new DimLine
+            {
+                A = a,
+                B = b,
+                Text = real.ToString("0.##", CultureInfo.InvariantCulture),
+                TextAt = vertical ? mid + new Vector2(-textHeight * 0.75, 0) : mid + new Vector2(0, textHeight * 0.75),
+                Vertical = vertical,
+            });
+        }
+
+        /// <summary>Cắt đoạn ab theo hình chữ nhật [−hw, hw] × [−hh, hh] (Liang–Barsky).</summary>
+        public static bool Clip(Vector2 a, Vector2 b, double hw, double hh, out Segment2 clipped)
+        {
+            double t0 = 0;
+            double t1 = 1;
+            Vector2 d = b - a;
+            double[] p = { -d.X, d.X, -d.Y, d.Y };
+            double[] q = { a.X + hw, hw - a.X, a.Y + hh, hh - a.Y };
+            for (int i = 0; i < 4; i++)
+            {
+                if (Math.Abs(p[i]) < 1e-12)
+                {
+                    if (q[i] < 0)
+                    {
+                        clipped = default;
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                double r = q[i] / p[i];
+                if (p[i] < 0)
+                {
+                    t0 = Math.Max(t0, r);
+                }
+                else
+                {
+                    t1 = Math.Min(t1, r);
+                }
+            }
+
+            if (t0 > t1)
+            {
+                clipped = default;
+                return false;
+            }
+
+            clipped = new Segment2(a + (d * t0), a + (d * t1));
+            return true;
+        }
+    }
+
+    /// <summary>Serializer trích đoạn — khai báo ở MỘT chỗ (rule data-schema).</summary>
+    public static class DetailStorage
+    {
+        public const string DetailType = "tpa.detailview";
+
+        public const string CalloutType = "tpa.callout";
+
+        public static readonly EnvelopeSerializer<DetailView> Details = new EnvelopeSerializer<DetailView>(DetailType, 1);
+
+        public static readonly EnvelopeSerializer<CalloutBoundary> Callouts = new EnvelopeSerializer<CalloutBoundary>(CalloutType, 1);
+
+        public static bool IsDetail(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DetailType, StringComparison.Ordinal);
+
+        public static bool IsCallout(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, CalloutType, StringComparison.Ordinal);
+    }
+}

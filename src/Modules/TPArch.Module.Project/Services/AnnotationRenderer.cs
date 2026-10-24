@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+
+namespace TPArch.Module.Project.Services
+{
+    /// <summary>
+    /// Chú thích tự động của một mặt bằng (R6b, spec docs/specs/project/annotations.md): bộ dim (3 lớp mỗi phía, dim AutoCAD thật theo
+    /// kiểu dim TPA_DIM_&lt;tỷ lệ&gt;) và bộ tag (mã kiểu tường có khung, mã kiểu cửa). Block đặt tại gốc + góc của lưới, nội dung toạ độ lưới,
+    /// đọc tường thuộc lưới đó (tâm nằm trong khung bao lưới). ⟳ = vẽ lại, bám lưới nếu người dùng dời mặt bằng.
+    /// </summary>
+    internal sealed partial class ViewRenderer
+    {
+        /// <summary>Lưới có khung bao chứa điểm (toàn cục), kèm id block lưới.</summary>
+        public (ObjectId Id, AxisGrid Grid)? GridAt(Vector2 point)
+        {
+            double radius = GridRenderer.BubbleRadius(_settings);
+            foreach (var entry in AllGrids())
+            {
+                if (ViewRules.Contains(entry.Grid, radius, entry.Grid.Origin, entry.Grid.Angle, point))
+                {
+                    return entry;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Mọi block lưới cấp ngoài cùng của Model.</summary>
+        public List<(ObjectId Id, AxisGrid Grid)> PlanGrids() => AllGrids().ToList();
+
+        public ObjectId CreateAnnotation(AnnotationSet set, bool dims, AxisGrid placed)
+        {
+            BlockTableRecord block = NewBlock();
+            var reference = new BlockReference(placed.Origin.ToPoint3d(), block.ObjectId) { Rotation = placed.Angle };
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = Layer(dims ? LayerIds.Dim : LayerIds.Text);
+            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            reference.SetByLayer();
+            FillAnnotation(block, set, dims, placed);
+            EnvelopeStore.Write(_tr, reference, (dims ? AnnotationStorage.DimSets : AnnotationStorage.TagSets).Wrap(set));
+            return id;
+        }
+
+        /// <summary>Vẽ lại theo mô hình + bám vị trí / góc lưới. Lưới đã xóa → giữ nguyên + cảnh báo.</summary>
+        public void UpdateAnnotation(BlockReference reference, AnnotationSet set, bool dims)
+        {
+            AxisGrid? placed = GridByHandle(set.GridHandle);
+            if (placed is null)
+            {
+                Warnings.Add((dims ? "Bộ dim" : "Bộ tag") + " tự động: lưới trục của mặt bằng đã bị xóa — xóa bộ này hoặc tạo lại.");
+                return;
+            }
+
+            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
+            int users = block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(i => !i.IsErased);
+            if (users > 1)
+            {
+                block = NewBlock();
+                reference.BlockTableRecord = block.ObjectId;
+            }
+            else
+            {
+                Clear(block);
+            }
+
+            reference.Position = placed.Origin.ToPoint3d();
+            reference.Rotation = placed.Angle;
+            reference.ScaleFactors = new Scale3d(1);
+            FillAnnotation(block, set, dims, placed);
+            EnvelopeStore.Write(_tr, reference, (dims ? AnnotationStorage.DimSets : AnnotationStorage.TagSets).Wrap(set));
+            reference.RecordGraphicsModified(true);
+        }
+
+        private void FillAnnotation(BlockTableRecord block, AnnotationSet set, bool dims, AxisGrid placed)
+        {
+            AxisGrid local = placed.Clone();
+            local.OriginX = 0;
+            local.OriginY = 0;
+            local.Angle = 0;
+            List<Wall> walls = PlanWalls(placed);
+            if (dims)
+            {
+                FillDims(block, set, local, walls);
+            }
+            else
+            {
+                FillTags(block, walls);
+            }
+        }
+
+        private void FillDims(BlockTableRecord block, AnnotationSet set, AxisGrid local, List<Wall> walls)
+        {
+            double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
+            List<SectionSolid> solids = walls.SelectMany(SectionSolids.FromWall).ToList();
+            List<DimChain> chains = AnnotationRules.DimChains(local, solids, GridRenderer.BubbleRadius(_settings), TextHeight, set.Sides);
+            ObjectId style = EnsureDimStyle(scale);
+            ObjectId layer = Layer(LayerIds.Dim);
+            double foot = 2.5 * scale; // chân đường gióng: 2,5 mm giấy về phía công trình
+            foreach (DimChain chain in chains)
+            {
+                for (int i = 0; i + 1 < chain.Stations.Count; i++)
+                {
+                    double a = chain.Stations[i];
+                    double b = chain.Stations[i + 1];
+                    double mid = (a + b) / 2;
+                    double footAt = chain.Line + (chain.Toward * foot);
+                    RotatedDimension dimension = chain.Horizontal
+                        ? new RotatedDimension(0, new Point3d(a, footAt, 0), new Point3d(b, footAt, 0), new Point3d(mid, chain.Line, 0), string.Empty, style)
+                        : new RotatedDimension(Math.PI / 2, new Point3d(footAt, a, 0), new Point3d(footAt, b, 0), new Point3d(chain.Line, mid, 0), string.Empty, style);
+                    Add(block, dimension, layer);
+                    dimension.DimensionStyle = style; // SetDatabaseDefaults (trong Add) đã đặt về kiểu dim hiện hành
+                }
+            }
+        }
+
+        private void FillTags(BlockTableRecord block, List<Wall> walls)
+        {
+            List<WallType> wallTypes = ReadWallTypes();
+            List<DoorType> doorTypes = ReadDoorTypes();
+            ObjectId wallLayer = Layer(LayerIds.WallTag);
+            ObjectId doorLayer = Layer(LayerIds.DoorTag);
+            double t = TextHeight;
+            foreach (Wall wall in walls)
+            {
+                string code = WallTypeRules.Find(wallTypes, wall.TypeId)?.Code
+                    ?? "T" + wall.Thickness.ToString("0.#", CultureInfo.InvariantCulture);
+                if (AnnotationRules.WallTag(wall, code, t) is TagPlacement tag)
+                {
+                    AddTag(block, tag, wallLayer);
+                }
+
+                foreach (TagPlacement door in AnnotationRules.DoorTags(wall, o =>
+                    DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name), t))
+                {
+                    AddTag(block, door, doorLayer);
+                }
+            }
+        }
+
+        private void AddTag(BlockTableRecord block, TagPlacement tag, ObjectId layer)
+        {
+            double t = TextHeight;
+            var text = new DBText
+            {
+                TextString = tag.Text,
+                Height = t,
+                Rotation = tag.Rotation,
+                HorizontalMode = TextHorizontalMode.TextCenter,
+                VerticalMode = TextVerticalMode.TextVerticalMid,
+            };
+            Add(block, text, layer);
+            text.AlignmentPoint = tag.At.ToPoint3d();
+            text.AdjustAlignment(_db);
+            if (!tag.Boxed)
+            {
+                return;
+            }
+
+            double halfW = (ViewRules.EstimateWidth(tag.Text, t) / 2) + (t * 0.4);
+            double halfH = t * 0.8;
+            var u = new Vector2(Math.Cos(tag.Rotation), Math.Sin(tag.Rotation));
+            Vector2 n = u.PerpendicularLeft();
+            var corners = new[]
+            {
+                tag.At - (u * halfW) - (n * halfH), tag.At + (u * halfW) - (n * halfH),
+                tag.At + (u * halfW) + (n * halfH), tag.At - (u * halfW) + (n * halfH),
+            };
+            Add(block, EntityFactory.CreatePolyline(corners, true), layer);
+        }
+
+        /// <summary>Kiểu dim của tool theo tỷ lệ: chữ 2,5 mm trên đường dim, gạch chéo 1 mm, số nguyên mm, chữ theo kiểu chữ hiện hành.</summary>
+        private ObjectId EnsureDimStyle(double scale)
+        {
+            string name = "TPA_DIM_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
+            var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            var style = new DimStyleTableRecord
+            {
+                Name = name,
+                Dimscale = scale,
+                Dimtxt = 2.5,
+                Dimtsz = 1.0,
+                Dimasz = 1.0,
+                Dimdle = 1.0,
+                Dimexo = 0.6,
+                Dimexe = 1.2,
+                Dimgap = 0.8,
+                Dimdec = 0,
+                Dimtad = 1,
+                Dimtih = false,
+                Dimtoh = false,
+                Dimlunit = 2,
+                Dimzin = 8,
+                Dimtxsty = _db.Textstyle,
+            };
+            table.UpgradeOpen();
+            ObjectId id = table.Add(style);
+            _tr.AddNewlyCreatedDBObject(style, true);
+            return id;
+        }
+
+        /// <summary>Tường có tâm (đoạn đầu) nằm trong khung bao của lưới — đổi sang toạ độ lưới.</summary>
+        private List<Wall> PlanWalls(AxisGrid placed)
+        {
+            var result = new List<Wall>();
+            double radius = GridRenderer.BubbleRadius(_settings);
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in model)
+            {
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)_tr.GetObject(id, OpenMode.ForRead);
+                if (reference.ExtensionDictionary.IsNull)
+                {
+                    continue;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
+                if (!WallStorage.IsWall(envelope))
+                {
+                    continue;
+                }
+
+                Wall wall;
+                try
+                {
+                    wall = WallStorage.Serializer.Unwrap(envelope!);
+                }
+                catch (System.Exception)
+                {
+                    continue;
+                }
+
+                List<SectionSolid> solids = SectionSolids.FromWall(wall);
+                if (solids.Count == 0 || !ViewRules.Contains(placed, radius, placed.Origin, placed.Angle, solids[0].Centroid))
+                {
+                    continue;
+                }
+
+                Wall local = WallStorage.Clone(wall);
+                local.Path = wall.Path.Select(v =>
+                {
+                    Vector2 p = ToLocal(new Vector2(v.X, v.Y), placed.Origin, placed.Angle);
+                    return new WallVertex(p.X, p.Y, v.Bulge);
+                }).ToList();
+                result.Add(local);
+            }
+
+            return result;
+        }
+
+        private AxisGrid? GridByHandle(long handle)
+        {
+            if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
+            {
+                return null;
+            }
+
+            return GridReader.TryRead(_tr, _tr.GetObject(id, OpenMode.ForRead));
+        }
+
+        private List<WallType> ReadWallTypes()
+        {
+            DataEnvelope? envelope = EnvelopeStore.ReadNamed(_tr, _db, WallTypeStorage.Key);
+            if (envelope != null && string.Equals(envelope.Type, WallTypeStorage.DataType, StringComparison.Ordinal))
+            {
+                try
+                {
+                    List<WallType> types = WallTypeStorage.Serializer.Unwrap(envelope).Types;
+                    if (types.Count > 0)
+                    {
+                        return types;
+                    }
+                }
+                catch (System.Exception)
+                {
+                    // Hỏng / bản mới hơn: mặc định.
+                }
+            }
+
+            return WallTypeRules.Defaults(_settings);
+        }
+
+        private List<DoorType> ReadDoorTypes()
+        {
+            DataEnvelope? envelope = EnvelopeStore.ReadNamed(_tr, _db, DoorTypeStorage.Key);
+            if (envelope != null && string.Equals(envelope.Type, DoorTypeStorage.DataType, StringComparison.Ordinal))
+            {
+                try
+                {
+                    List<DoorType> types = DoorTypeStorage.Serializer.Unwrap(envelope).Types;
+                    if (types.Count > 0)
+                    {
+                        return types;
+                    }
+                }
+                catch (System.Exception)
+                {
+                    // Hỏng / bản mới hơn: mặc định.
+                }
+            }
+
+            return DoorTypeRules.Defaults(_settings);
+        }
+    }
+}

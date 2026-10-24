@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
+using System.Windows.Input;
+using TPArch.Core.Walls;
+using TPArch.Module.Walls.Services;
+using TPArch.UI.Mvvm;
+
+namespace TPArch.Module.Walls.ViewModels
+{
+    /// <summary>
+    /// Nội dung mini panel tường (R2b, mẫu QuickPanel trong canvas thiết kế): kiểu tường, thân tường so với đường vẽ (Trái / Tim /
+    /// Phải), lệch tim, cao (theo tầng / tay); khi SỬA thêm Không trim, Lật, Xóa. Mỗi lần người dùng đổi một ô →
+    /// <see cref="Changed"/> mang MỘT <see cref="WallQuickPatch"/> (host quyết định: khi vẽ thì đổi thông số vẽ, khi sửa thì gửi lệnh).
+    /// </summary>
+    public sealed class WallQuickViewModel : ObservableObject
+    {
+        private bool _loading;
+        private bool _isEdit;
+        private WallTypeItem? _selectedType;
+        private string _justification = WallJustification.Left;
+        private string _axisOffset = "0";
+        private bool _heightByLevel = true;
+        private string _heightValue = "3200";
+        private string _levelHeightText = string.Empty;
+        private bool _noJoin;
+        private string _offsetCommitted = "0";
+        private string _heightCommitted = "3200";
+
+        public WallQuickViewModel()
+        {
+            FlipCommand = new RelayCommand(() => Raise(new WallQuickPatch { Flip = true }));
+            DeleteCommand = new RelayCommand(() => Raise(new WallQuickPatch { Delete = true }), () => _isEdit);
+            CommitOffsetCommand = new RelayCommand(CommitOffset);
+            CommitHeightCommand = new RelayCommand(CommitHeight);
+            TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            WallsRuntime.SnapStepChanged += (sender, args) => OnPropertyChanged(nameof(Step));
+        }
+
+        /// <summary>Một thay đổi của người dùng (không phát khi nạp giá trị).</summary>
+        public event EventHandler<WallQuickPatch>? Changed;
+
+        /// <summary>Người dùng bấm "⚙" cạnh kiểu tường (mở bảng kiểu).</summary>
+        public event EventHandler? TypesRequested;
+
+        public ObservableCollection<WallTypeItem> Types { get; } = new ObservableCollection<WallTypeItem>();
+
+        // ---------- Bước nhảy (R2f) ----------
+
+        /// <summary>Ô Bước chỉ khi sửa tường (khi vẽ dùng gõ chiều dài của AutoCAD).</summary>
+        public bool ShowStep => _isEdit;
+
+        /// <summary>Đang vẽ (phím Tab = đổi đường vẽ); khi sửa, Tab dành cho gõ số dim tạm.</summary>
+        public bool IsDraw => !_isEdit;
+
+        public IReadOnlyList<StepOption> Steps => StepOption.All;
+
+        /// <summary>Bước nhảy khi kéo grip (dùng chung tường + cửa).</summary>
+        public double Step
+        {
+            get => WallsRuntime.SnapStep;
+            set => WallsRuntime.SnapStep = value;
+        }
+
+        /// <summary>Sửa tường đã vẽ (true) hay đang vẽ (false).</summary>
+        public bool IsEdit
+        {
+            get => _isEdit;
+            private set
+            {
+                if (SetProperty(ref _isEdit, value))
+                {
+                    OnPropertyChanged(nameof(ShowStep));
+                    OnPropertyChanged(nameof(IsDraw));
+                    RelayCommand.RaiseCanExecuteChanged();
+                }
+            }
+        }
+
+        public WallTypeItem? SelectedType
+        {
+            get => _selectedType;
+            set
+            {
+                if (SetProperty(ref _selectedType, value) && !_loading && value != null)
+                {
+                    Raise(new WallQuickPatch { TypeId = value.Id });
+                }
+            }
+        }
+
+        public bool IsLeft
+        {
+            get => _justification == WallJustification.Left;
+            set => SetJustification(value, WallJustification.Left);
+        }
+
+        public bool IsCenter
+        {
+            get => _justification == WallJustification.Center;
+            set => SetJustification(value, WallJustification.Center);
+        }
+
+        public bool IsRight
+        {
+            get => _justification == WallJustification.Right;
+            set => SetJustification(value, WallJustification.Right);
+        }
+
+        /// <summary>Lệch tim (mm, dương = trái). Áp khi Enter / rời ô.</summary>
+        public string AxisOffset
+        {
+            get => _axisOffset;
+            set => SetProperty(ref _axisOffset, value ?? string.Empty);
+        }
+
+        /// <summary>Cao theo tầng (bỏ chọn = nhập tay).</summary>
+        public bool HeightByLevel
+        {
+            get => _heightByLevel;
+            set
+            {
+                if (!SetProperty(ref _heightByLevel, value) || _loading)
+                {
+                    return;
+                }
+
+                OnPropertyChanged(nameof(IsHeightManual));
+                Raise(new WallQuickPatch { ManualHeight = !value, HeightValue = ParseHeight() });
+            }
+        }
+
+        public bool IsHeightManual => !_heightByLevel;
+
+        public string HeightValue
+        {
+            get => _heightValue;
+            set => SetProperty(ref _heightValue, value ?? string.Empty);
+        }
+
+        /// <summary>"3200 theo Tầng 2" — hiện bên cạnh ô Theo tầng.</summary>
+        public string LevelHeightText
+        {
+            get => _levelHeightText;
+            private set => SetProperty(ref _levelHeightText, value);
+        }
+
+        public bool NoJoin
+        {
+            get => _noJoin;
+            set
+            {
+                if (SetProperty(ref _noJoin, value) && !_loading)
+                {
+                    Raise(new WallQuickPatch { NoJoin = value });
+                }
+            }
+        }
+
+        public ICommand FlipCommand { get; }
+
+        public ICommand DeleteCommand { get; }
+
+        public ICommand CommitOffsetCommand { get; }
+
+        public ICommand CommitHeightCommand { get; }
+
+        public ICommand TypesCommand { get; }
+
+        /// <summary>Nạp giá trị (không phát <see cref="Changed"/>).</summary>
+        internal void Load(bool isEdit, IEnumerable<WallType> types, string typeId, string justification, double axisOffset,
+            bool manualHeight, double height, string levelHeightText, bool noJoin)
+        {
+            _loading = true;
+            try
+            {
+                IsEdit = isEdit;
+                string keep = typeId ?? string.Empty;
+                if (!Types.Select(t => t.Id).SequenceEqual(types.Select(t => t.Id)))
+                {
+                    Types.Clear();
+                    foreach (WallType type in types)
+                    {
+                        Types.Add(new WallTypeItem(type));
+                    }
+                }
+
+                SelectedType = Types.FirstOrDefault(t => t.Id == keep);
+                _justification = justification ?? WallJustification.Left;
+                OnPropertyChanged(nameof(IsLeft));
+                OnPropertyChanged(nameof(IsCenter));
+                OnPropertyChanged(nameof(IsRight));
+                AxisOffset = N(axisOffset);
+                _offsetCommitted = AxisOffset;
+                HeightByLevel = !manualHeight;
+                OnPropertyChanged(nameof(IsHeightManual));
+                HeightValue = N(height);
+                _heightCommitted = HeightValue;
+                LevelHeightText = levelHeightText ?? string.Empty;
+                NoJoin = noJoin;
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        private void SetJustification(bool value, string justification)
+        {
+            if (!value || _justification == justification)
+            {
+                return;
+            }
+
+            _justification = justification;
+            OnPropertyChanged(nameof(IsLeft));
+            OnPropertyChanged(nameof(IsCenter));
+            OnPropertyChanged(nameof(IsRight));
+            if (!_loading)
+            {
+                Raise(new WallQuickPatch { Justification = justification });
+            }
+        }
+
+        private void CommitOffset()
+        {
+            if (_axisOffset == _offsetCommitted)
+            {
+                return;
+            }
+
+            _offsetCommitted = _axisOffset;
+            if (TryParse(_axisOffset, out double value))
+            {
+                Raise(new WallQuickPatch { AxisOffset = value });
+            }
+        }
+
+        private void CommitHeight()
+        {
+            if (_heightValue == _heightCommitted && !_heightByLevel)
+            {
+                return;
+            }
+
+            _heightCommitted = _heightValue;
+            double? value = ParseHeight();
+            if (value.HasValue)
+            {
+                _heightByLevel = false;
+                OnPropertyChanged(nameof(HeightByLevel));
+                OnPropertyChanged(nameof(IsHeightManual));
+                Raise(new WallQuickPatch { ManualHeight = true, HeightValue = value });
+            }
+        }
+
+        private double? ParseHeight() => TryParse(_heightValue, out double value) && value > 0 ? value : (double?)null;
+
+        private void Raise(WallQuickPatch patch)
+        {
+            if (!_loading)
+            {
+                Changed?.Invoke(this, patch);
+            }
+        }
+
+        private static bool TryParse(string text, out double value) =>
+            double.TryParse((text ?? string.Empty).Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+        private static string N(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+}
