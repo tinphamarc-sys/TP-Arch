@@ -16,6 +16,8 @@ Nhánh / PR: `claude/release-packaging` (PR #1, đã merge), `claude/agents-hand
 
 ## Người dùng đã chốt (trong chat)
 - Repo Private; hỗ trợ AutoCAD 2021 trở lên; phát hành qua GitHub Releases (ghi ở ADR-0008, `docs/HUONG-DAN-QUY-TRINH.md`).
+- Tạm thời chỉ vibe code trên web; thử trên PC bằng `THU-NHANH.bat` (PR #3, `claude/thu-nhanh`) — ghi ở `docs/HANDOFF.md`,
+  `AGENTS.md`.
 
 ## Kiểm tra
 - Test Core: 308 xanh. PR #1: `ci` + `release` xanh (build đủ 2021 / 2025 / 2026 trên windows-latest).

@@ -18,7 +18,9 @@ Các AI không đọc được cuộc trò chuyện của nhau — **repo là tr
 2. Viết `docs/sessions/<YYYY-MM-DD>-<công-cụ>-<việc>.md` theo `docs/sessions/README.md`.
 3. Quyết định kỹ thuật mới → ADR trong `docs/adr/`; người dùng chốt điều gì trong chat → ghi vào spec / plan / ADR
    (không ghi = AI sau không biết).
-4. Commit, push nhánh, tạo **pull request** vào `main`; báo người dùng link PR + checklist thử trong AutoCAD.
+4. Commit, push nhánh, tạo **pull request** vào `main`; báo người dùng **tên nhánh** (để chạy `THU-NHANH.bat` trên PC:
+   lấy nhánh → build → cài vào AutoCAD), link PR + checklist thử trong AutoCAD. Người dùng hiện vibe code trên web
+   (claude.ai), không có AI trên PC — mọi thay đổi phải nằm trên GitHub.
    Kiểm tra `release` của PR build đủ 3 bản AutoCAD và tạo gói thử (Artifacts) — xanh mới được merge.
 5. Không tự phát hành: người dùng tự bấm Actions → release → Run workflow (`docs/HUONG-DAN-QUY-TRINH.md`).
 
@@ -112,4 +114,5 @@ Host tự tìm `TPArch.Module.*.dll` trong thư mục output → module mới KH
 - Ngữ cảnh riêng module (đọc trước khi sửa module đó): `src/Modules/<Module>/CLAUDE.md`
 - Quy trình tạo module / thêm lệnh (làm đúng các bước): `.claude/skills/new-module/SKILL.md`,
   `.claude/skills/new-command/SKILL.md`
-- Phát hành, cài đặt: ADR-0008, `tools/pack-release.ps1`, `.github/workflows/release.yml`, `deploy/installer/`
+- Phát hành, cài đặt: ADR-0008, `tools/pack-release.ps1`, `.github/workflows/release.yml`, `deploy/installer/`;
+  thử nhánh trên PC: `THU-NHANH.bat` → `tools/thu-nhanh.ps1` → `tools/dev-install.ps1` của nhánh đó
