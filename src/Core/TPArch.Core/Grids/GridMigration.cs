@@ -28,8 +28,10 @@ namespace TPArch.Core.Grids
 
             // v1: trục dọc hướng lên (+Y cục bộ), xếp sang PHẢI (+X); trục ngang hướng sang phải (+X), xếp sang TRÁI (+Y).
             // Bóng tên một đầu của v1 = đầu dưới / đầu trái = đầu "start" theo chiều trục ở đây.
-            AddGroup(system, grid, VerticalGroupId, "v1-v", grid.Angle + (Math.PI / 2), GridGroup.RightSide, grid.Vertical.Select(a => (a.Name, a.Spacing)).ToList());
-            AddGroup(system, grid, HorizontalGroupId, "v1-h", grid.Angle, GridGroup.LeftSide, grid.Horizontal.Select(a => (a.Name, a.Spacing)).ToList());
+            AddGroup(system, grid, VerticalGroupId, "v1-v", grid.Angle + (Math.PI / 2), GridGroup.RightSide, grid.Vertical.Select(a => (a.Name, a.Spacing)).ToList(),
+                grid.OverhangBottom, grid.OverhangTop);
+            AddGroup(system, grid, HorizontalGroupId, "v1-h", grid.Angle, GridGroup.LeftSide, grid.Horizontal.Select(a => (a.Name, a.Spacing)).ToList(),
+                grid.OverhangLeft, grid.OverhangRight);
             return system;
         }
 
@@ -40,7 +42,9 @@ namespace TPArch.Core.Grids
             string axisPrefix,
             double angle,
             string side,
-            System.Collections.Generic.List<(string Name, double Spacing)> axes)
+            System.Collections.Generic.List<(string Name, double Spacing)> axes,
+            double? startOverhang,
+            double? endOverhang)
         {
             if (axes.Count == 0)
             {
@@ -59,7 +63,14 @@ namespace TPArch.Core.Grids
 
             for (int i = 0; i < axes.Count; i++)
             {
-                system.Axes.Add(new GridAxisDef { Id = axisPrefix + i, Name = axes[i].Name ?? string.Empty, Group = groupId });
+                system.Axes.Add(new GridAxisDef
+                {
+                    Id = axisPrefix + i,
+                    Name = axes[i].Name ?? string.Empty,
+                    Group = groupId,
+                    StartOverhang = startOverhang, // trục dọc: đầu dưới; trục ngang: đầu trái
+                    EndOverhang = endOverhang,
+                });
             }
         }
     }

@@ -722,12 +722,14 @@ namespace TPArch.Core.Grids
                         }
                     }
 
-                    double extend = carrier.IsCircle ? over / carrier.R : over;
+                    double overLo = axis.StartOverhang ?? over, overHi = axis.EndOverhang ?? over;
+                    double extendLo = carrier.IsCircle ? overLo / carrier.R : overLo;
+                    double extendHi = carrier.IsCircle ? overHi / carrier.R : overHi;
                     bool defaultManual = axis.Group is null && axis.Ref is null && axis.Pivot is null; // nét tuyệt đối: giữ đúng hai đầu đã vẽ
                     bool startManual = axis.StartManual || (axis.StartMode is null && defaultManual);
                     bool endManual = axis.EndManual || (axis.EndMode is null && defaultManual);
-                    double drawLo = startManual ? (axis.StartManual ? axis.Start : carrier.LoneLo ?? lo) : lo - extend;
-                    double drawHi = endManual ? (axis.EndManual ? axis.End : carrier.LoneHi ?? hi) : hi + extend;
+                    double drawLo = startManual ? (axis.StartManual ? axis.Start : carrier.LoneLo ?? lo) : lo - extendLo;
+                    double drawHi = endManual ? (axis.EndManual ? axis.End : carrier.LoneHi ?? hi) : hi + extendHi;
                     drawLo = Math.Max(drawLo, carrier.Lo);
                     drawHi = Math.Min(drawHi, carrier.Hi);
                     if (carrier.IsCircle && !double.IsInfinity(carrier.Hi - carrier.Lo) && carrier.Hi - carrier.Lo >= (2 * Math.PI) - Tolerance.Unit)

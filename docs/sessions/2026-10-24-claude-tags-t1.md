@@ -63,3 +63,14 @@ Khung tên zoom gần: đọc được (mục F 272 đạt).
 Đã làm: tổng = trục đầu → cuối (2 trục → 2 lớp); bỏ điểm mặt ngoài lùi nằm trong bề dày tường vuông góc; `RequiredOverhang` 1,8 × chữ +
 `TPA_DIM_AUTO` tự chỉnh đoạn thò lưới chung (`SetGridOverhang`, tách `UpdateGridBlocks` khỏi `TPA_GRID_FORM`); số ra ngoài đoạn cách đường
 gióng 0,6 × chữ, đoạn đầu / cuối vào trong; `HideClipFrame` (XCLIPFRAME = 0). Test Core 388 xanh. Ghi ở annotations.md, CLAUDE.md module.
+
+## Lần 4 — người dùng đặt thông số dim của công ty
+
+Yêu cầu (ảnh có ghi chú "số lệch", "sát tường quá", "không đều"): dimspace 700 cho 1:100 (tỷ lệ khác theo thiết lập dim); khoảng giữa
+các lớp = dimspace; lớp trong cách tường 1,5 × dimspace; lớp ngoài cách bóng trục 0,5 × dimspace; số dim nằm giữa, chỉ dời lên xuống /
+trái phải khi hai số chồng nhau.
+
+Đã làm: `DimSettings` (standards mục `dim`, `ProjectSettings.Dim`); `DimChains(…, dimSpace, …)`; `RequiredOverhangs` từng phía +
+`AxisGrid.OverhangBottom/Top/Left/Right` (GridGeometry, bảng lưới giữ khi sao chép, bỏ khi người dùng đổi đoạn thò) + v2
+`startOverhang/endOverhang` (migration, test so hình); `TPA_DIM_AUTO` đặt đoạn thò từng phía (`SetGridOverhangs`); `DimTextPositions`
+giữa đoạn + dãn / nhích khi chồng. Test Core 391 xanh. Ghi ở annotations.md, grid-v2.md (Ghi chú G1a).

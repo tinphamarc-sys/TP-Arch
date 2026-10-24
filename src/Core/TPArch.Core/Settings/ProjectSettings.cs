@@ -51,6 +51,10 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "grid", Order = 9)]
         public Grids.GridTolerances Grid { get; set; } = null!;
 
+        /// <summary>Dim tự động: dimspace theo tỷ lệ (standards/project-defaults.json mục "dim").</summary>
+        [DataMember(Name = "dim", Order = 10)]
+        public DimSettings Dim { get; set; } = null!;
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -81,6 +85,7 @@ namespace TPArch.Core.Settings
             Layers ??= new List<LayerDefinition>();
             Naming ??= new NamingSettings();
             Grid ??= new Grids.GridTolerances();
+            Dim ??= new DimSettings();
             Materials.RemoveAll(m => m is null);
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
@@ -97,6 +102,7 @@ namespace TPArch.Core.Settings
             Layers = new List<LayerDefinition>();
             Naming = new NamingSettings();
             Grid = new Grids.GridTolerances();
+            Dim = new DimSettings();
         }
     }
 

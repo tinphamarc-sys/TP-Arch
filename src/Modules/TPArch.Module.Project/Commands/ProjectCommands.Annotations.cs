@@ -96,7 +96,7 @@ namespace TPArch.Module.Project.Commands
                 var warnings = new List<string>();
                 int created = 0;
                 int updated = 0;
-                double overhangNeed = 0;
+                var overhangNeed = new DimSideValues();
                 bool found = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
@@ -181,7 +181,7 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
-                    overhangNeed = renderer.DimOverhangNeed;
+                    overhangNeed = renderer.DimOverhangNeeds;
                     warnings.AddRange(renderer.Warnings);
                     return true;
                 });
@@ -194,15 +194,28 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                // Bóng trục sát chuỗi dim ngoài cùng như bản vẽ mẫu (người dùng 24/10: "xa quá xấu"): chỉnh đoạn thò lưới chung
-                // về vừa khít dim (làm tròn lên 50 mm) — áp cho mọi mặt bằng dùng lưới chung.
-                double fit = Math.Ceiling(overhangNeed / 50) * 50;
-                double current = service.GetCurrent().Grid.Overhang;
-                if (dims && fit > 0 && Math.Abs(fit - current) >= 50)
+                // Bóng trục cách chuỗi dim ngoài cùng 0,5 × dimspace, ĐỀU mọi phía (người dùng 24/10: "xa quá xấu", "không đều"): đặt đoạn
+                // thò riêng từng phía của lưới chung (làm tròn lên 50 mm); phía không có dim → theo đoạn thò chung.
+                if (dims && overhangNeed.Any)
                 {
-                    SetGridOverhang(doc, ed, service, fit);
-                    warnings.RemoveAll(w => w.StartsWith("Dim tự động: đoạn thò trục", System.StringComparison.Ordinal));
-                    ed.WriteMessage($"\nTP-Arch: đã chỉnh đoạn thò trục {current:0} → {fit:0} mm để bóng trục nằm sát dim (U để trả lại).");
+                    static double? Fit(double? need) => need.HasValue ? Math.Ceiling(need.Value / 50) * 50 : (double?)null;
+                    double? bottom = Fit(overhangNeed.Bottom), top = Fit(overhangNeed.Top), left = Fit(overhangNeed.Left), right = Fit(overhangNeed.Right);
+                    AxisGrid now = service.GetCurrent().Grid;
+                    static bool Differs(double? a, double? b) => a.HasValue != b.HasValue || (a.HasValue && Math.Abs(a.Value - b!.Value) >= 50);
+                    if (Differs(bottom, now.OverhangBottom) || Differs(top, now.OverhangTop) || Differs(left, now.OverhangLeft) || Differs(right, now.OverhangRight))
+                    {
+                        SetGridOverhangs(doc, ed, service, g =>
+                        {
+                            g.OverhangBottom = bottom;
+                            g.OverhangTop = top;
+                            g.OverhangLeft = left;
+                            g.OverhangRight = right;
+                        });
+                        warnings.RemoveAll(w => w.StartsWith("Dim tự động: đoạn thò trục", StringComparison.Ordinal));
+                        string Text(string name, double? v) => v.HasValue ? $"{name} {v.Value:0}" : $"{name} theo chung ({now.Overhang:0})";
+                        ed.WriteMessage("\nTP-Arch: đã chỉnh đoạn thò trục để bóng trục cách dim đều 0,5 × dimspace — "
+                            + $"{Text("dưới", bottom)}, {Text("trên", top)}, {Text("trái", left)}, {Text("phải", right)} mm (U để trả lại).");
+                    }
                 }
 
                 ed.WriteMessage($"\nTP-Arch: {what}: tạo {created}, cập nhật {updated} bộ."

@@ -218,6 +218,8 @@ Code: `src/Core/TPArch.Core/Geometry/Curve2.cs` (`Curve2`, `Angles`, `CurveInter
 - Trục lẻ tuyệt đối (nét CAD): mặc định giữ đúng hai đầu đã vẽ (không thò); đặt `startMode` / `endMode` = `auto` để kéo dài.
 - Cung đồng tâm có `a1 − a0` = 360° → cả đường tròn (lưới tròn khép kín).
 - Bóng tên chồng nhau: G1a chỉ cảnh báo (`GridLayoutResult.Warnings`); tự đẩy bóng làm ở G2 / G4.
+- (24/10, theo dim tự động) Trục có `startOverhang` / `endOverhang` (null = `overhang` chung); migration v1 lấy từ `overhangBottom / Top`
+  (trục dọc) và `overhangLeft / Right` (trục ngang) — test so hình v1 ↔ v2 có ca đoạn thò từng phía.
 - `GridEditor.RemoveAxis`: nhóm / trục gắn vào trục bị xóa → gắn điểm tại chỗ; đổi điểm gắn thì nhóm cùng khối cũ được thêm vào `crosses`
   (giữ kéo dài tự động). Trục trong nhóm: gộp hai khoảng hai bên; xóa trục đầu → điểm gắn sang trục kế tiếp.
 - `GridSuggest`: phương / bước góc gần bội số 0,5° (trong `suggestDegrees`) → lấy đúng bội số; khoảng / bán kính làm tròn `suggestRound`

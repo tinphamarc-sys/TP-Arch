@@ -41,6 +41,7 @@ namespace TPArch.Core.Settings
                 settings.Levels = defaults.Levels ?? new LevelSettings();
                 settings.WallHeight = defaults.WallHeight ?? new WallHeightSettings();
                 settings.Grid = defaults.Grid ?? new Grids.GridTolerances();
+                settings.Dim = defaults.Dim ?? new DimSettings();
             }
 
             settings.Materials = TryRead<MaterialsFileDto>(readFile, MaterialsFile)?.Materials ?? new List<MaterialDefinition>();
@@ -96,6 +97,9 @@ namespace TPArch.Core.Settings
 
             [DataMember(Name = "grid")]
             public Grids.GridTolerances? Grid { get; set; }
+
+            [DataMember(Name = "dim")]
+            public DimSettings? Dim { get; set; }
 
             [OnDeserializing]
             private void OnDeserializing(StreamingContext context)

@@ -104,17 +104,19 @@ namespace TPArch.Module.Project.Services
         {
             double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
             List<SectionSolid> solids = walls.SelectMany(SectionSolids.FromWall).ToList();
-            List<DimChain> chains = AnnotationRules.DimChains(local, solids, TextHeight, set.Sides);
+            double space = _settings.Dim.Spacing(scale);
+            List<DimChain> chains = AnnotationRules.DimChains(local, solids, space, set.Sides);
             ObjectId style = EnsureDimStyle(scale);
             ObjectId layer = Layer(LayerIds.Dim);
             double foot = 2.5 * scale; // chân đường gióng: 2,5 mm giấy về phía công trình
             double t = TextHeight;
-            double need = AnnotationRules.RequiredOverhang(local, chains, t);
-            DimOverhangNeed = Math.Max(DimOverhangNeed, need);
-            if (need > local.Overhang + AnnotationRules.Merge)
+            DimSideValues need = AnnotationRules.RequiredOverhangs(local, chains, space);
+            DimOverhangNeeds.Raise(need);
+            bool shortSide = (need.Bottom ?? 0) > local.BottomOverhang + AnnotationRules.Merge || (need.Top ?? 0) > local.TopOverhang + AnnotationRules.Merge
+                || (need.Left ?? 0) > local.LeftOverhang + AnnotationRules.Merge || (need.Right ?? 0) > local.RightOverhang + AnnotationRules.Merge;
+            if (shortSide)
             {
-                Warnings.Add($"Dim tự động: đoạn thò trục {local.Overhang:0} mm chưa đủ để dim nằm trong bóng trục — cần ≥ "
-                    + $"{Math.Ceiling(need / 50) * 50:0} mm (chạy lại ⊢ Dim tự động để tool tự chỉnh, hoặc bảng Lưới trục → Đoạn thò ra).");
+                Warnings.Add("Dim tự động: đoạn thò trục chưa đủ để dim nằm trong bóng trục — chạy lại ⊢ Dim tự động để tool tự chỉnh đoạn thò.");
             }
 
             foreach (DimChain chain in chains)
@@ -321,8 +323,8 @@ namespace TPArch.Module.Project.Services
         private static string WallCode(Wall wall, List<WallType> wallTypes) =>
             WallTypeRules.Find(wallTypes, wall.TypeId)?.Code ?? "T" + wall.Thickness.ToString("0.#", CultureInfo.InvariantCulture);
 
-        /// <summary>Đoạn thò trục vừa khít dim lớn nhất trong các bộ dim đã vẽ bằng renderer này (mm; 0 = chưa vẽ bộ dim nào).</summary>
-        internal double DimOverhangNeed { get; private set; }
+        /// <summary>Đoạn thò trục vừa khít dim từng phía, lớn nhất trong các bộ dim đã vẽ bằng renderer này (mm; null = phía không có dim).</summary>
+        internal DimSideValues DimOverhangNeeds { get; } = new DimSideValues();
 
         internal double BottomDimReserve(long gridHandle)
         {
@@ -341,7 +343,8 @@ namespace TPArch.Module.Project.Services
             local.Angle = 0;
             double radius = GridRenderer.BubbleRadius(_settings);
             List<SectionSolid> solids = PlanWalls(placed).SelectMany(SectionSolids.FromWall).ToList();
-            List<DimChain> chains = AnnotationRules.DimChains(local, solids, TextHeight, set.Sides);
+            double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
+            List<DimChain> chains = AnnotationRules.DimChains(local, solids, _settings.Dim.Spacing(scale), set.Sides);
             (Vector2 gmin, _) = ViewRules.GridBounds(local, radius);
             return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
         }

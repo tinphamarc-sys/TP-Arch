@@ -418,6 +418,13 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "end", Order = 13, EmitDefaultValue = false)]
         public double End { get; set; }
 
+        /// <summary>Đoạn thò riêng ở đầu đầu / đầu cuối (mm; null = theo <see cref="GridSystem.Overhang"/>) — từ v1 <c>overhangBottom</c>…</summary>
+        [DataMember(Name = "startOverhang", Order = 15, EmitDefaultValue = false)]
+        public double? StartOverhang { get; set; }
+
+        [DataMember(Name = "endOverhang", Order = 16, EmitDefaultValue = false)]
+        public double? EndOverhang { get; set; }
+
         /// <summary>Bóng tên: both | start | end | none; trống = theo <see cref="GridSystem.BubbleBothEnds"/>.</summary>
         [DataMember(Name = "bubble", Order = 14, EmitDefaultValue = false)]
         public string? Bubble { get; set; }

@@ -34,7 +34,6 @@ namespace TPArch.Core.Grids
             var shape = new GridShape();
             IReadOnlyList<double> xs = grid.VerticalPositions;
             IReadOnlyList<double> ys = grid.HorizontalPositions;
-            double over = grid.Overhang;
 
             // Phạm vi phương kia: từ trục biên đầu tới trục biên cuối; không có trục → độ dài mặc định từ gốc.
             (double lo, double hi) yRange = ys.Count > 0 ? (ys.Min(), ys.Max()) : (grid.OriginY, grid.OriginY + LoneAxisLength);
@@ -42,8 +41,8 @@ namespace TPArch.Core.Grids
 
             for (int i = 0; i < xs.Count; i++)
             {
-                var a = new Vector2(xs[i], yRange.lo - over);
-                var b = new Vector2(xs[i], yRange.hi + over);
+                var a = new Vector2(xs[i], yRange.lo - grid.BottomOverhang);
+                var b = new Vector2(xs[i], yRange.hi + grid.TopOverhang);
                 AddAxis(shape, a, b, grid.Vertical[i].Name, bubbleRadius, grid.BubbleBothEnds);
                 if (yRange.hi - yRange.lo > Tolerance.Length)
                 {
@@ -53,8 +52,8 @@ namespace TPArch.Core.Grids
 
             for (int j = 0; j < ys.Count; j++)
             {
-                var a = new Vector2(xRange.lo - over, ys[j]);
-                var b = new Vector2(xRange.hi + over, ys[j]);
+                var a = new Vector2(xRange.lo - grid.LeftOverhang, ys[j]);
+                var b = new Vector2(xRange.hi + grid.RightOverhang, ys[j]);
                 AddAxis(shape, a, b, grid.Horizontal[j].Name, bubbleRadius, grid.BubbleBothEnds);
                 if (xRange.hi - xRange.lo > Tolerance.Length)
                 {

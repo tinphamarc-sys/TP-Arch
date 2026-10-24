@@ -101,6 +101,41 @@ namespace TPArch.Core.Project
         public string Note => DominantCode is null ? string.Empty : "Tường không ghi ký hiệu là " + DominantCode;
     }
 
+    /// <summary>Giá trị theo từng phía dim (null = phía đó không có dim).</summary>
+    public sealed class DimSideValues
+    {
+        public double? Bottom { get; set; }
+
+        public double? Top { get; set; }
+
+        public double? Left { get; set; }
+
+        public double? Right { get; set; }
+
+        public bool Any => Bottom.HasValue || Top.HasValue || Left.HasValue || Right.HasValue;
+
+        /// <summary>Nâng giá trị của phía <paramref name="side"/> lên ít nhất <paramref name="value"/>.</summary>
+        public void Raise(string side, double value)
+        {
+            switch (side)
+            {
+                case DimSides.Bottom: Bottom = Math.Max(Bottom ?? double.MinValue, value); break;
+                case DimSides.Top: Top = Math.Max(Top ?? double.MinValue, value); break;
+                case DimSides.Left: Left = Math.Max(Left ?? double.MinValue, value); break;
+                case DimSides.Right: Right = Math.Max(Right ?? double.MinValue, value); break;
+            }
+        }
+
+        /// <summary>Gộp lấy lớn nhất từng phía.</summary>
+        public void Raise(DimSideValues other)
+        {
+            if (other.Bottom.HasValue) Raise(DimSides.Bottom, other.Bottom.Value);
+            if (other.Top.HasValue) Raise(DimSides.Top, other.Top.Value);
+            if (other.Left.HasValue) Raise(DimSides.Left, other.Left.Value);
+            if (other.Right.HasValue) Raise(DimSides.Right, other.Right.Value);
+        }
+    }
+
     public static class DimSides
     {
         public const string Bottom = "B";
@@ -154,23 +189,29 @@ namespace TPArch.Core.Project
         /// <summary>Hai điểm dim gần hơn mức này coi là một (mm).</summary>
         public const double Merge = 1;
 
-        /// <summary>Chuỗi dim đầu cách mặt ngoài nhà (không có tường: trục biên) bao nhiêu × chữ.</summary>
-        public const double FirstChainOffset = 2.5;
+        /// <summary>Chuỗi dim trong cùng cách mặt ngoài nhà (không có tường: trục biên) bao nhiêu × dimspace (người dùng chốt 24/10).</summary>
+        public const double FirstChainOffset = 1.5;
 
-        /// <summary>Khoảng giữa hai chuỗi dim liên tiếp (× chữ).</summary>
-        public const double ChainSpacing = 2.5;
+        /// <summary>Chuỗi dim ngoài cùng cách bóng trục bao nhiêu × dimspace (người dùng chốt 24/10).</summary>
+        public const double BubbleGap = 0.5;
 
         /// <summary>
         /// Dim tự động kiểu bản vẽ kiến trúc Việt Nam (người dùng chốt 24/10 theo bản vẽ mẫu): tối đa 3 chuỗi mỗi phía, nằm GIỮA nhà và bóng tên
-        /// trục — chuỗi đầu cách mặt ngoài nhà <see cref="FirstChainOffset"/> × chữ, chuỗi sau cách <see cref="ChainSpacing"/> × chữ; từ trong
+        /// trục — chuỗi trong cùng cách mặt ngoài nhà <see cref="FirstChainOffset"/> × dimspace, các chuỗi cách nhau 1 × dimspace
+        /// (<paramref name="dimSpace"/>, mm bản vẽ — <c>DimSettings.Spacing(tỷ lệ)</c>); từ trong
         /// ra: chi tiết, trục, tổng. Chi tiết = hai đầu nhà + đầu mỗi đoạn mặt ngoài liền + mép lỗ mở trên tường mặt ngoài + HAI MẶT của mọi
         /// tường vuông góc chạm vào mặt ngoài phía đó (tường trong, tường đầu hồi ở góc) — bỏ nếu trùng chuỗi trục / tổng. Trục = các trục
         /// vuông góc phía đó (≥ 2). Tổng = trục đầu → trục cuối (chưa đủ 2 trục: mặt ngoài → mặt ngoài); bỏ nếu trùng chuỗi trục (2 trục).
         /// <paramref name="walls"/>: khối đứng của tường (toạ độ lưới); <paramref name="grid"/>: lưới gốc 0, góc 0.
-        /// Bóng trục phải nằm ngoài chuỗi ngoài cùng: kiểm bằng <see cref="RequiredOverhang"/>.
+        /// Bóng trục phải nằm ngoài chuỗi ngoài cùng: kiểm bằng <see cref="RequiredOverhangs"/>.
         /// </summary>
-        public static List<DimChain> DimChains(AxisGrid grid, IReadOnlyList<SectionSolid> walls, double textHeight, string sides)
+        public static List<DimChain> DimChains(AxisGrid grid, IReadOnlyList<SectionSolid> walls, double dimSpace, string sides)
         {
+            if (!(dimSpace > 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(dimSpace), "dimspace phải lớn hơn 0.");
+            }
+
             var result = new List<DimChain>();
             List<SectionSolid> list = (walls ?? Array.Empty<SectionSolid>()).Where(w => w.Footprint.Count >= 3).ToList();
             bool hasWalls = list.Count > 0;
@@ -180,7 +221,6 @@ namespace TPArch.Core.Project
             double maxY = hasWalls ? list.Max(w => w.Footprint.Max(p => p.Y)) : 0;
             IReadOnlyList<double> xs = grid.VerticalPositions;
             IReadOnlyList<double> ys = grid.HorizontalPositions;
-            double t = textHeight;
 
             foreach (char side in (sides ?? DimSides.All).ToUpperInvariant().Distinct())
             {
@@ -247,7 +287,7 @@ namespace TPArch.Core.Project
                 // Xếp từ trong ra, chuỗi bị bỏ không chừa chỗ.
                 for (int k = 0; k < candidates.Count; k++)
                 {
-                    candidates[k].Line = face + (outward * t * (FirstChainOffset + (k * ChainSpacing)));
+                    candidates[k].Line = face + (outward * dimSpace * (FirstChainOffset + k));
                 }
 
                 result.AddRange(candidates);
@@ -325,10 +365,11 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Đoạn thò trục vừa khít dim (mm, tính từ trục biên): tới chuỗi ngoài cùng + chữ trên đường dim + khe (1,8 × chữ) — bóng trục nằm
-        /// ngay ngoài chuỗi ngoài cùng như bản vẽ mẫu. <c>TPA_DIM_AUTO</c> chỉnh đoạn thò của lưới về giá trị này (làm tròn lên 50 mm).
+        /// Đoạn thò trục vừa khít dim TỪNG PHÍA (mm, tính từ trục biên): tới chuỗi ngoài cùng + <see cref="BubbleGap"/> × dimspace — bóng trục
+        /// cách chuỗi ngoài cùng đều nhau mọi phía (người dùng 24/10: "không đều"). Phía không có dim: null.
+        /// <c>TPA_DIM_AUTO</c> đặt vào <see cref="AxisGrid.OverhangBottom"/>… (làm tròn lên 50 mm).
         /// </summary>
-        public static double RequiredOverhang(AxisGrid grid, IEnumerable<DimChain> chains, double textHeight)
+        public static DimSideValues RequiredOverhangs(AxisGrid grid, IEnumerable<DimChain> chains, double dimSpace)
         {
             IReadOnlyList<double> xs = grid.VerticalPositions;
             IReadOnlyList<double> ys = grid.HorizontalPositions;
@@ -336,76 +377,93 @@ namespace TPArch.Core.Project
             double yHi = ys.Count > 0 ? ys.Max() : grid.OriginY;
             double xLo = xs.Count > 0 ? xs.Min() : grid.OriginX;
             double xHi = xs.Count > 0 ? xs.Max() : grid.OriginX;
-            double need = 0;
+            var result = new DimSideValues();
             foreach (DimChain chain in chains ?? Array.Empty<DimChain>())
             {
-                double reach = chain.Side switch
+                double need = chain.Side switch
                 {
                     DimSides.Bottom => yLo - chain.Line,
                     DimSides.Top => chain.Line - yHi,
                     DimSides.Left => xLo - chain.Line,
                     _ => chain.Line - xHi,
-                };
-                need = Math.Max(need, reach + (textHeight * 1.8));
+                } + (BubbleGap * dimSpace);
+                result.Raise(chain.Side, need);
             }
 
-            return need;
+            return result;
         }
 
         /// <summary>
-        /// Chỗ đặt số dim dọc một chuỗi (toạ độ dọc chuỗi + hàng: 0 = sát đường dim, 1 = hàng thứ hai). Số vừa đoạn → giữa đoạn; không vừa
-        /// (đoạn ngắn: bề dày tường 100…) → ra ngoài đoạn về phía còn chỗ; vẫn chồng số bên cạnh → hàng thứ hai giữa đoạn.
-        /// Trước 24/10: AutoCAD tự đẩy số ra, số các đoạn ngắn liền nhau dính nhau ("501183").
+        /// Chỗ đặt số dim dọc một chuỗi (toạ độ dọc chuỗi + hàng: 0 = sát đường dim, 1 = nhích lên một hàng). Người dùng chốt 24/10: số
+        /// LUÔN ở giữa đoạn (kể cả đoạn ngắn hơn số); chỉ khi hai số liền nhau chồng lên nhau mới dời — trước hết dãn hai số sang trái / phải
+        /// một chút (mỗi số tối đa nửa bề rộng của nó, không đè số bên kia); không đủ thì số sau nhích lên một hàng.
         /// </summary>
         public static List<(double At, int Row)> DimTextPositions(IReadOnlyList<double> stations, double textHeight)
         {
             double t = textHeight;
-            double gap = t * 0.3; // khe giữa hai số
-            double clear = t * 0.6; // số đặt ra ngoài đoạn: cách đường gióng (gạch chéo 1 mm giấy ≈ 0,4 × chữ)
+            double gap = t * 0.3; // khe tối thiểu giữa hai số
             int count = Math.Max((stations?.Count ?? 0) - 1, 0);
-            var result = new (double At, int Row)[count];
-            var width = new double[count];
-            var placed = new List<(double Lo, double Hi)>();
-            var pending = new List<int>();
+            var at = new double[count];
+            var row = new int[count];
+            var half = new double[count];
             for (int i = 0; i < count; i++)
             {
                 double a = stations![i], b = stations[i + 1];
-                width[i] = ViewRules.EstimateWidth(Math.Round(b - a).ToString("0", CultureInfo.InvariantCulture), t);
-                if (b - a >= width[i] + (2 * gap))
-                {
-                    result[i] = ((a + b) / 2, 0);
-                    placed.Add((((a + b) / 2) - (width[i] / 2), ((a + b) / 2) + (width[i] / 2)));
-                }
-                else
-                {
-                    pending.Add(i);
-                }
+                at[i] = (a + b) / 2;
+                half[i] = ViewRules.EstimateWidth(Math.Round(b - a).ToString("0", CultureInfo.InvariantCulture), t) / 2;
             }
 
-            bool Free(double at, double w) => placed.All(p => at + (w / 2) + gap <= p.Lo || at - (w / 2) - gap >= p.Hi);
-
-            foreach (int i in pending)
+            // Số gần nhất phía trước cùng hàng (để kiểm chồng).
+            int Previous(int i, int r)
             {
-                double a = stations![i], b = stations[i + 1], w = width[i];
-                double left = a - clear - (w / 2), right = b + clear + (w / 2);
-
-                // Đoạn đầu / cuối: đẩy VÀO trong (ra ngoài là góc nhà, đè dim phía bên kia — ảnh thử 24/10); đoạn giữa: phía còn chỗ.
-                double[] tries = i == 0 && count > 1 ? new[] { right }
-                    : i == count - 1 && count > 1 ? new[] { left }
-                    : (i > 0 ? stations[i] - stations[i - 1] : 0) >= (i + 1 < count ? stations[i + 2] - stations[i + 1] : 0) ? new[] { left, right } : new[] { right, left };
-                double? at = tries.Cast<double?>().FirstOrDefault(x => Free(x!.Value, w));
-                if (at.HasValue)
+                for (int k = i - 1; k >= 0; k--)
                 {
-                    result[i] = (at.Value, 0);
-                    placed.Add((at.Value - (w / 2), at.Value + (w / 2)));
+                    if (row[k] == r)
+                    {
+                        return k;
+                    }
                 }
-                else
+
+                return -1;
+            }
+
+            double Overlap(int left, int right) => (at[left] + half[left] + gap) - (at[right] - half[right]);
+
+            for (int i = 1; i < count; i++)
+            {
+                int p = Previous(i, 0);
+                if (p < 0 || Overlap(p, i) <= 0)
                 {
-                    result[i] = ((a + b) / 2, 1);
+                    continue;
+                }
+
+                // Dãn sang hai bên, mỗi số tối đa nửa bề rộng của nó; số trước không được đè số trước nữa của nó.
+                double need = Overlap(p, i);
+                double movePrev = Math.Min(need / 2, half[p]);
+                int pp = Previous(p, 0);
+                if (pp >= 0)
+                {
+                    movePrev = Math.Min(movePrev, Math.Max(0, -Overlap(pp, p)));
+                }
+
+                double moveCur = need - movePrev;
+                if (moveCur <= half[i] + 1e-9)
+                {
+                    at[p] -= movePrev;
+                    at[i] += moveCur;
+                    continue;
+                }
+
+                row[i] = 1; // vẫn chồng: số này nhích lên một hàng, giữa đoạn
+                int q = Previous(i, 1);
+                if (q >= 0 && Overlap(q, i) > 0)
+                {
+                    row[i] = 0; // hàng trên cũng chồng: về hàng 0, dãn hết sang phải
+                    at[i] += need;
                 }
             }
 
-            return result.ToList();
+            return Enumerable.Range(0, count).Select(i => (at[i], row[i])).ToList();
         }
 
         /// <summary>

@@ -47,6 +47,36 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "angle", Order = 7)]
         public double Angle { get; set; }
 
+        /// <summary>
+        /// Đoạn thò riêng từng phía (mm, hệ lưới chưa xoay): đầu dưới / trên của trục dọc, đầu trái / phải của trục ngang; null = theo
+        /// <see cref="Overhang"/>. Dim tự động đặt để bóng trục cách dim ngoài cùng đều 0,5 × dimspace mọi phía (người dùng 24/10).
+        /// </summary>
+        [DataMember(Name = "overhangBottom", Order = 8, EmitDefaultValue = false)]
+        public double? OverhangBottom { get; set; }
+
+        [DataMember(Name = "overhangTop", Order = 9, EmitDefaultValue = false)]
+        public double? OverhangTop { get; set; }
+
+        [DataMember(Name = "overhangLeft", Order = 10, EmitDefaultValue = false)]
+        public double? OverhangLeft { get; set; }
+
+        [DataMember(Name = "overhangRight", Order = 11, EmitDefaultValue = false)]
+        public double? OverhangRight { get; set; }
+
+        public double BottomOverhang => OverhangBottom ?? Overhang;
+
+        public double TopOverhang => OverhangTop ?? Overhang;
+
+        public double LeftOverhang => OverhangLeft ?? Overhang;
+
+        public double RightOverhang => OverhangRight ?? Overhang;
+
+        /// <summary>Bỏ đoạn thò riêng từng phía (mọi phía theo <see cref="Overhang"/>).</summary>
+        public void ClearSideOverhangs()
+        {
+            OverhangBottom = OverhangTop = OverhangLeft = OverhangRight = null;
+        }
+
         public Vector2 Origin => new Vector2(OriginX, OriginY);
 
         /// <summary>Toạ độ X của các trục dọc (tuyệt đối).</summary>
@@ -70,6 +100,10 @@ namespace TPArch.Core.Grids
             Overhang = Overhang,
             BubbleBothEnds = BubbleBothEnds,
             Angle = Angle,
+            OverhangBottom = OverhangBottom,
+            OverhangTop = OverhangTop,
+            OverhangLeft = OverhangLeft,
+            OverhangRight = OverhangRight,
         };
 
         public IReadOnlyList<string> Validate()
@@ -100,7 +134,7 @@ namespace TPArch.Core.Grids
                 }
             }
 
-            if (Overhang < 0)
+            if (Overhang < 0 || new[] { OverhangBottom, OverhangTop, OverhangLeft, OverhangRight }.Any(o => o < 0))
             {
                 errors.Add("Đoạn thò ra không được âm.");
             }

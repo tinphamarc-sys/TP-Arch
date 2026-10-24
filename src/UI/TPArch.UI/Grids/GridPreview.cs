@@ -36,6 +36,7 @@ namespace TPArch.UI.Grids
             double radius = size / 28;
             double over = Math.Max(local.Overhang, radius * 4); // đủ chỗ cho 2 hàng dim giữa lưới và bóng tên
             local.Overhang = over;
+            local.ClearSideOverhangs(); // ảnh xem trước: thò đều đủ chỗ cho dim minh hoạ
             GridShape shape = GridGeometry.Compute(local, radius);
 
             IReadOnlyList<double> xs = local.VerticalPositions;

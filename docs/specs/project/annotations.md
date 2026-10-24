@@ -19,9 +19,13 @@ Tường (`tpa.wall`, cấp ngoài cùng Model) có tâm đoạn đầu nằm tr
 
 ## Dim (`AnnotationRules.DimChains`)
 
-**Kiểu bản vẽ kiến trúc Việt Nam** (người dùng chốt 24/10 theo bản vẽ mẫu — thay cách R6b đặt dim ngoài bóng trục): mỗi phía (B dưới,
-T trên, L trái, R phải) tối đa 3 chuỗi nằm **giữa nhà và bóng tên trục**; chuỗi đầu cách mặt ngoài nhà 2,5 × chữ, chuỗi sau cách 2,5 × chữ;
-từ trong ra: chi tiết, trục, tổng. Không có tường: tính từ trục biên. Chuỗi bị bỏ (dưới) không chừa chỗ.
+**Kiểu bản vẽ kiến trúc Việt Nam** (người dùng chốt 24/10 theo bản vẽ mẫu): mỗi phía (B dưới, T trên, L trái, R phải) tối đa 3 chuỗi
+nằm **giữa nhà và bóng tên trục**; từ trong ra: chi tiết, trục, tổng. Không có tường: tính từ trục biên. Chuỗi bị bỏ (dưới) không chừa chỗ.
+
+**dimspace** (chốt 24/10 lần 4) = khoảng giữa hai lớp dim, mm bản vẽ, thuộc hồ sơ công ty: `standards/project-defaults.json` mục `dim`
+(`DimSettings`, lưu trong `ProjectSettings.Dim`) — `spacingByScale` { "100": 700 } (công ty người dùng), tỷ lệ khác = `spacingPaper`
+(7 mm giấy) × tỷ lệ (1:50 → 350). Lớp trong cùng cách mặt ngoài tường **1,5 × dimspace**; các lớp cách nhau **1 × dimspace**; lớp ngoài
+cùng cách bóng trục **0,5 × dimspace**.
 
 1. **Chi tiết**: hai đầu nhà + đầu mỗi đoạn mặt ngoài liền (chỗ mặt ngoài lùi / thụt; chỗ nối các đoạn tường KHÔNG thành điểm; đầu đoạn
    cách đầu nhà ≤ một bề dày = góc nhà do tường đầu hồi chiếm → bỏ) + mép lỗ mở của tường mặt ngoài + **hai mặt của mọi tường vuông góc
@@ -32,17 +36,17 @@ từ trong ra: chi tiết, trục, tổng. Không có tường: tính từ trụ
 3. **Tổng** = **trục đầu → trục cuối** (người dùng 24/10 lần 3: "dim ngoài cùng là dim bắt vào trục"); chưa đủ 2 trục → mặt ngoài → mặt
    ngoài. Phía chỉ có **2 trục** → tổng trùng chuỗi trục → bỏ → **2 lớp**.
 
-**Bóng trục sát dim** (ảnh thử 24/10 lần 3: "xa quá xấu, không giống ảnh mẫu"): `AnnotationRules.RequiredOverhang` = từ trục biên tới
-chuỗi ngoài cùng + 1,8 × chữ (chữ trên đường dim + khe). `TPA_DIM_AUTO` chỉnh **đoạn thò của lưới chung** về giá trị lớn nhất cần (làm
-tròn lên 50 mm) khi lệch ≥ 50 mm — mọi block lưới + khung mặt bằng vẽ lại, cùng lệnh nên một lần U trả lại; dòng lệnh báo "đã chỉnh đoạn
-thò trục a → b mm". ⟳ không tự chỉnh, chỉ cảnh báo nếu dim lòi ra ngoài bóng trục. Đoạn thò là một số chung cho cả lưới (v1) → phía ít
-chuỗi (2 lớp) vẫn hở hơn phía 3 lớp; thò riêng từng trục làm khi có lưới v2 (G3, đầu trục đặt tay). Ví dụ tường 100, 3 chuỗi: 1:50
-(chữ 125) → 50 + 7,5 × 125 + 1,8 × 125 ≈ 1212 → 1250 mm; 1:100 → 2400 mm.
+**Bóng trục cách dim đều mọi phía** (ảnh thử 24/10: "xa quá xấu", "không đều"): `AnnotationRules.RequiredOverhangs` = đoạn thò TỪNG
+PHÍA (từ trục biên tới chuỗi ngoài cùng + 0,5 × dimspace). Lưới v1 có đoạn thò riêng từng phía `overhangBottom / Top / Left / Right`
+(`AxisGrid`, null = theo `overhang`; thêm trường → không tăng version; v2: `startOverhang` / `endOverhang` của trục, migration giữ).
+`TPA_DIM_AUTO` đặt đoạn thò từng phía của lưới chung (làm tròn lên 50 mm; phía không có dim → null = theo đoạn thò chung) khi lệch ≥ 50 mm
+— mọi block lưới + khung mặt bằng vẽ lại, cùng lệnh → một lần U trả lại; dòng lệnh báo từng phía. ⟳ không tự chỉnh, chỉ cảnh báo nếu dim
+lòi ra ngoài bóng trục. Bảng lưới: người dùng đổi "Đoạn thò ra" → bỏ đoạn thò riêng từng phía (chạy lại Dim tự động để đặt lại).
+Ví dụ 1:100, tường 100, 3 lớp: 50 + 1,5 × 700 + 2 × 700 + 0,5 × 700 = 2850 → 2850 mm; phía 2 lớp: 2150.
 
-**Số dim đoạn ngắn** (`AnnotationRules.DimTextPositions`): số không vừa đoạn (bề dày tường 100…) → ra ngoài đoạn, cách đường gióng 0,6 ×
-chữ (không đè gạch chéo); đoạn đầu / cuối chuỗi đẩy VÀO trong (ra ngoài là góc nhà, đè dim phía bên kia); đoạn giữa về phía còn chỗ; vẫn
-chồng số bên cạnh → hàng thứ hai (cao thêm 1,2 × chữ). Module đặt `Dimtmove = 2` + `TextPosition` cho dim đó (không leader). Trước: AutoCAD tự đẩy
-số → "501183" dính nhau.
+**Vị trí số dim** (`AnnotationRules.DimTextPositions`, chốt 24/10 lần 4): số **luôn ở giữa đoạn**, kể cả đoạn hẹp hơn số. Chỉ khi hai số
+liền nhau chồng lên nhau mới dời: dãn hai số sang trái / phải một chút (mỗi số tối đa nửa bề rộng của nó, không đè số bên kia); không đủ →
+số sau nhích lên một hàng (1,2 × chữ). Module đặt `Dimtmove = 2` + `TextPosition` chỉ cho số bị dời (không leader).
 
 Dim AutoCAD thật (`RotatedDimension`), chân đường gióng 2,5 mm giấy về phía công trình. Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE =
 tỷ lệ bản vẽ, chữ 2,5, gạch chéo 1 (DIMTSZ), DIMDLE 1, DIMEXO 0,6, DIMEXE 1,2, DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hành.
@@ -69,14 +73,16 @@ bộ dim / tag vẽ lại khung mặt bằng của lưới; ⟳ tính lại theo
 
 | Ca | Kết quả |
 | --- | --- |
-| Phía dưới (2 trục) | chi tiết −100, 100, 2550, 3450, 5900, 6100 (200 / 2450 / 900 / 2450 / 200); trục 0, 6000; không có tổng (trùng trục); đường dim = mặt ngoài − 625 / − 1250 (chữ 250) |
-| Phía trái | chi tiết −100, 100, 3900, 4100; trục 0, 4000; 4 phía = 8 chuỗi; đoạn thò vừa khít 100 + 1250 + 450 = 1800 |
+| Phía dưới (2 trục) | chi tiết −100, 100, 2550, 3450, 5900, 6100 (200 / 2450 / 900 / 2450 / 200); trục 0, 6000; không có tổng (trùng trục); đường dim = mặt ngoài − 1050 / − 1750 (dimspace 700) |
+| Phía trái | chi tiết −100, 100, 3900, 4100; trục 0, 4000; 4 phía = 8 chuỗi |
+| Đoạn thò từng phía (3 trục ngang, 2 trục dọc) | dưới / trên 100 + 1050 + 1400 + 350 = 2900; trái / phải 2200 |
+| dimspace | 1:100 → 700 (standards), 1:50 → 350, 1:200 → 1400 |
+| Số dim | −50 · 50 · 1500 · 3500 · 3700 · 7150 → mọi số giữa đoạn; "1117 · 200" chữ 250 chồng → dãn nhẹ; 3 đoạn 100 liền nhau → dãn + một số lên hàng 2 |
 | 3 trục | tổng = 0 → 6000 (trục → trục), 3 chuỗi |
 | Mặt ngoài lùi trong tường trong (ảnh 24/10 lần 3) | trên: −50, 3500, 3700, 7150, 7250, 10850 (không có 3600 / 7200) |
 | Không tường | 2 trục: chỉ chuỗi trục; 3 trục: trục + tổng trục |
 | Ca người dùng 24/10 | 3 nhịp 3600 × 4500, tường 80 kín + 2 tường trong chữ T → chi tiết trên −40, 40, 3560, 3640, 7160, 7240, 10760, 10840 (80 / 3520 / 80 …) |
 | Góc không nối | tường dưới từ x = 0, tường đầu hồi −50…50 → chi tiết −50, 50, 5950, 6050 (không có đoạn 50 lẻ) |
-| Số dim đoạn ngắn | −50, 50, 3550, 3650, 7200: số "100" ra ngoài đoạn, không chồng; 3 đoạn ngắn liền nhau → một số lên hàng 2 |
 | Mặt ngoài 2 đoạn | đoạn 0–3600 + đoạn 3600–10800 có cửa 900 → chi tiết 0, 6750, 7650, 10800 (không có 3600) |
 | Tên bản vẽ | đoạn thò 1500, bóng ngoài dim → không chừa; đoạn thò 500 → chừa tới dim ngoài cùng + ½ chữ, tên dưới dim ≥ 3 × chữ |
 | Tag | tường (0,0)→(6000,0), cửa 900 ở 1000: tag tường (3725, 450) có khung; tag cửa mở phải (1000, 450), mở trái (1000, −450) |

@@ -177,19 +177,19 @@ namespace TPArch.Module.Project.Commands
 
         /// <summary>
         /// Đổi đoạn thò của lưới chung (mọi block lưới + khung mặt bằng vẽ lại) — dùng khi dim tự động cần bóng trục sát dim.
-        /// Cùng lệnh với dim → một lần U trả lại cả hai.
+        /// <paramref name="change"/> sửa đoạn thò trên lưới chung (gọi cho cả bản nháp nếu có). Cùng lệnh với dim → một lần U trả lại cả hai.
         /// </summary>
-        private static void SetGridOverhang(Document doc, Editor ed, ProjectService service, double overhang)
+        private static void SetGridOverhangs(Document doc, Editor ed, ProjectService service, Action<AxisGrid> change)
         {
             Database db = doc.Database;
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel stored = service.GetCurrent();
             AxisGrid shared = stored.Grid.Clone();
-            shared.Overhang = overhang;
+            change(shared);
             stored.Grid = shared.Clone();
             if (service.Pending != null)
             {
-                service.Pending.Grid.Overhang = overhang;
+                change(service.Pending.Grid);
             }
 
             db.Run(tr =>
