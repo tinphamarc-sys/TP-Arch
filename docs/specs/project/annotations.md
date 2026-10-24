@@ -26,16 +26,22 @@ từ trong ra: chi tiết, trục, tổng. Không có tường: tính từ trụ
 1. **Chi tiết**: hai đầu nhà + đầu mỗi đoạn mặt ngoài liền (chỗ mặt ngoài lùi / thụt; chỗ nối các đoạn tường KHÔNG thành điểm; đầu đoạn
    cách đầu nhà ≤ một bề dày = góc nhà do tường đầu hồi chiếm → bỏ) + mép lỗ mở của tường mặt ngoài + **hai mặt của mọi tường vuông góc
    chạm vào mặt ngoài từ phía trong** (tường trong, tường đầu hồi ở góc — như mẫu "100 3040 100 5480 100 …"). Điểm cách nhau ≤ 1 mm gộp.
-   Bỏ nếu trùng số chuỗi tổng / trục.
+   Chỗ mặt ngoài lùi / thụt nằm trong bề dày một tường vuông góc (bị tường đó che) → không thành điểm (ảnh thử 24/10 lần 3: "50 | 50",
+   "100 | 100" ở trục 2, 3). Bỏ nếu trùng số chuỗi tổng / trục.
 2. **Trục**: các trục vuông góc phía đó (≥ 2 trục).
-3. **Tổng**: mặt ngoài → mặt ngoài; không có tường → trục đầu → trục cuối (bỏ nếu trùng chuỗi trục — chỉ 2 trục).
+3. **Tổng** = **trục đầu → trục cuối** (người dùng 24/10 lần 3: "dim ngoài cùng là dim bắt vào trục"); chưa đủ 2 trục → mặt ngoài → mặt
+   ngoài. Phía chỉ có **2 trục** → tổng trùng chuỗi trục → bỏ → **2 lớp**.
 
-**Bóng trục ngoài dim**: `AnnotationRules.RequiredOverhang` = từ trục biên tới chuỗi ngoài cùng + 2,5 × chữ; đoạn thò của lưới nhỏ hơn →
-dòng lệnh cảnh báo "cần ≥ … mm (bảng Lưới trục → Đoạn thò ra)" (lưới dùng chung mọi tầng → tool không tự đổi). Ví dụ tường 100, 3 chuỗi:
-1:50 (chữ 125) cần 50 + 7,5 × 125 + 2,5 × 125 = 1300 mm (đoạn thò mặc định 1500 đủ); 1:100 (chữ 250) cần 2550 mm.
+**Bóng trục sát dim** (ảnh thử 24/10 lần 3: "xa quá xấu, không giống ảnh mẫu"): `AnnotationRules.RequiredOverhang` = từ trục biên tới
+chuỗi ngoài cùng + 1,8 × chữ (chữ trên đường dim + khe). `TPA_DIM_AUTO` chỉnh **đoạn thò của lưới chung** về giá trị lớn nhất cần (làm
+tròn lên 50 mm) khi lệch ≥ 50 mm — mọi block lưới + khung mặt bằng vẽ lại, cùng lệnh nên một lần U trả lại; dòng lệnh báo "đã chỉnh đoạn
+thò trục a → b mm". ⟳ không tự chỉnh, chỉ cảnh báo nếu dim lòi ra ngoài bóng trục. Đoạn thò là một số chung cho cả lưới (v1) → phía ít
+chuỗi (2 lớp) vẫn hở hơn phía 3 lớp; thò riêng từng trục làm khi có lưới v2 (G3, đầu trục đặt tay). Ví dụ tường 100, 3 chuỗi: 1:50
+(chữ 125) → 50 + 7,5 × 125 + 1,8 × 125 ≈ 1212 → 1250 mm; 1:100 → 2400 mm.
 
-**Số dim đoạn ngắn** (`AnnotationRules.DimTextPositions`): số không vừa đoạn (bề dày tường 100…) → ra ngoài đoạn về phía còn chỗ; vẫn chồng
-số bên cạnh → hàng thứ hai (cao thêm 1,2 × chữ). Module đặt `Dimtmove = 2` + `TextPosition` cho dim đó (không leader). Trước: AutoCAD tự đẩy
+**Số dim đoạn ngắn** (`AnnotationRules.DimTextPositions`): số không vừa đoạn (bề dày tường 100…) → ra ngoài đoạn, cách đường gióng 0,6 ×
+chữ (không đè gạch chéo); đoạn đầu / cuối chuỗi đẩy VÀO trong (ra ngoài là góc nhà, đè dim phía bên kia); đoạn giữa về phía còn chỗ; vẫn
+chồng số bên cạnh → hàng thứ hai (cao thêm 1,2 × chữ). Module đặt `Dimtmove = 2` + `TextPosition` cho dim đó (không leader). Trước: AutoCAD tự đẩy
 số → "501183" dính nhau.
 
 Dim AutoCAD thật (`RotatedDimension`), chân đường gióng 2,5 mm giấy về phía công trình. Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE =
@@ -63,8 +69,10 @@ bộ dim / tag vẽ lại khung mặt bằng của lưới; ⟳ tính lại theo
 
 | Ca | Kết quả |
 | --- | --- |
-| Phía dưới | chi tiết −100, 100, 2550, 3450, 5900, 6100 (200 / 2450 / 900 / 2450 / 200); trục 0, 6000; tổng −100 → 6100; đường dim = mặt ngoài − 625 / − 1250 / − 1875 (chữ 250) |
-| Phía trái | chi tiết −100, 100, 3900, 4100; trục 0, 4000; 4 phía = 12 chuỗi; cần đoạn thò 100 + 1875 + 625 = 2600 |
+| Phía dưới (2 trục) | chi tiết −100, 100, 2550, 3450, 5900, 6100 (200 / 2450 / 900 / 2450 / 200); trục 0, 6000; không có tổng (trùng trục); đường dim = mặt ngoài − 625 / − 1250 (chữ 250) |
+| Phía trái | chi tiết −100, 100, 3900, 4100; trục 0, 4000; 4 phía = 8 chuỗi; đoạn thò vừa khít 100 + 1250 + 450 = 1800 |
+| 3 trục | tổng = 0 → 6000 (trục → trục), 3 chuỗi |
+| Mặt ngoài lùi trong tường trong (ảnh 24/10 lần 3) | trên: −50, 3500, 3700, 7150, 7250, 10850 (không có 3600 / 7200) |
 | Không tường | 2 trục: chỉ chuỗi trục; 3 trục: trục + tổng trục |
 | Ca người dùng 24/10 | 3 nhịp 3600 × 4500, tường 80 kín + 2 tường trong chữ T → chi tiết trên −40, 40, 3560, 3640, 7160, 7240, 10760, 10840 (80 / 3520 / 80 …) |
 | Góc không nối | tường dưới từ x = 0, tường đầu hồi −50…50 → chi tiết −50, 50, 5950, 6050 (không có đoạn 50 lẻ) |

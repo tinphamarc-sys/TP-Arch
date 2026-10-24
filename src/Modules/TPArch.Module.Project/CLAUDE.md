@@ -40,7 +40,9 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
 
 ## Quy tắc
 
-- Module khác chỉ ĐỌC qua `IProjectService` (GetCurrent trả bản sao). Ghi vào bản vẽ CHỈ qua lệnh `TPA_PROJECT_SAVE` / `TPA_GRID_FORM`.
+- Module khác chỉ ĐỌC qua `IProjectService` (GetCurrent trả bản sao). Ghi vào bản vẽ CHỈ qua lệnh `TPA_PROJECT_SAVE` / `TPA_GRID_FORM`
+  — ngoại lệ (24/10): `TPA_DIM_AUTO` đổi đoạn thò lưới chung cho bóng trục sát dim (`SetGridOverhang`, dùng chung `UpdateGridBlocks`).
+- Bản chép XCLIP (trích đoạn, kịch bản): `DetailRenderer.HideClipFrame` đặt XCLIPFRAME = 0 (người dùng chốt, cố ý không trả lại).
 - Bản vẽ chưa lưu khung → khung tạm từ cao độ ở tab Cài đặt (`ProjectRules.FromLegacy`, Id tầng cố định) + lưới `TPA_GRID_LAST` cũ.
 - "Tầng đang vẽ": đổi trên tab có hiệu lực ngay cho bản vẽ đang mở (`SetWorkingLevel`, nhớ theo Document), ghi vào bản vẽ ở lần Lưu sau.
 - Tab GỌN (chốt 19/10): tầng & cao độ và lưới trục thiết lập bằng BẢNG GIỮA MÀN HÌNH (`Views/LevelsDialog` — lệnh `TPA_LEVELS_FORM`;

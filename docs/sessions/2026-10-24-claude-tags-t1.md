@@ -53,3 +53,13 @@ Kiểm tra: test Core 386 xanh. Module chưa build trên cloud (thiếu WPF) —
 `Dimension.TextPosition` (chưa kiểm trong AutoCAD → mục F 264).
 
 Còn chờ người dùng: thử mục F 263–272; chọn XCLIPFRAME 0 / 2; T2–T4.
+
+## Lần 3 — ảnh thử dim có ghi chú đỏ + khung tên
+
+Người dùng: XCLIPFRAME = 0; "bóng trục xa quá xấu, không giống ảnh mẫu"; "dim ngoài cùng là dim bắt vào trục, nếu chỉ có 2 trục thì dim
+2 lớp thôi"; khoanh "50 | 50" (trục 3, trên), "100 | 100" (trục 2), số "200" / "100" sát gạch chéo, số "100" ở góc phải dưới đè dim đứng.
+Khung tên zoom gần: đọc được (mục F 272 đạt).
+
+Đã làm: tổng = trục đầu → cuối (2 trục → 2 lớp); bỏ điểm mặt ngoài lùi nằm trong bề dày tường vuông góc; `RequiredOverhang` 1,8 × chữ +
+`TPA_DIM_AUTO` tự chỉnh đoạn thò lưới chung (`SetGridOverhang`, tách `UpdateGridBlocks` khỏi `TPA_GRID_FORM`); số ra ngoài đoạn cách đường
+gióng 0,6 × chữ, đoạn đầu / cuối vào trong; `HideClipFrame` (XCLIPFRAME = 0). Test Core 388 xanh. Ghi ở annotations.md, CLAUDE.md module.

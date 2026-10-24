@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -95,6 +96,7 @@ namespace TPArch.Module.Project.Commands
                 var warnings = new List<string>();
                 int created = 0;
                 int updated = 0;
+                double overhangNeed = 0;
                 bool found = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
@@ -179,6 +181,7 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
+                    overhangNeed = renderer.DimOverhangNeed;
                     warnings.AddRange(renderer.Warnings);
                     return true;
                 });
@@ -189,6 +192,17 @@ namespace TPArch.Module.Project.Commands
                         ? "\nTP-Arch: chưa có lưới trục / mặt bằng nào."
                         : "\nTP-Arch: điểm bấm không nằm trong lưới trục nào — bấm vào trong một mặt bằng tầng.");
                     return;
+                }
+
+                // Bóng trục sát chuỗi dim ngoài cùng như bản vẽ mẫu (người dùng 24/10: "xa quá xấu"): chỉnh đoạn thò lưới chung
+                // về vừa khít dim (làm tròn lên 50 mm) — áp cho mọi mặt bằng dùng lưới chung.
+                double fit = Math.Ceiling(overhangNeed / 50) * 50;
+                double current = service.GetCurrent().Grid.Overhang;
+                if (dims && fit > 0 && Math.Abs(fit - current) >= 50)
+                {
+                    SetGridOverhang(doc, ed, service, fit);
+                    warnings.RemoveAll(w => w.StartsWith("Dim tự động: đoạn thò trục", System.StringComparison.Ordinal));
+                    ed.WriteMessage($"\nTP-Arch: đã chỉnh đoạn thò trục {current:0} → {fit:0} mm để bóng trục nằm sát dim (U để trả lại).");
                 }
 
                 ed.WriteMessage($"\nTP-Arch: {what}: tạo {created}, cập nhật {updated} bộ."

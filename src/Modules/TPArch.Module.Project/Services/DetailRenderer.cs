@@ -243,8 +243,22 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>XCLIP block lồng theo đa giác (toạ độ định nghĩa block = toạ độ thật của mặt bằng).</summary>
+        /// <summary>
+        /// Khung XCLIP của bản chép (trích đoạn, bản vẽ kịch bản) ẩn hẳn — không hiện, không in (người dùng chốt 24/10: XCLIPFRAME = 0).
+        /// Cố ý KHÔNG trả lại giá trị cũ: XCLIPFRAME lưu theo bản vẽ, là thiết lập hiển thị người dùng chọn; chỉ đặt khi khác 0.
+        /// </summary>
+        private static void HideClipFrame()
+        {
+            object? value = Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("XCLIPFRAME");
+            if (value != null && System.Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture) != 0)
+            {
+                Autodesk.AutoCAD.ApplicationServices.Application.SetSystemVariable("XCLIPFRAME", 0);
+            }
+        }
+
         private void Clip(BlockReference nested, IReadOnlyList<Vector2> polygon)
         {
+            HideClipFrame();
             var points = new Point2dCollection();
             foreach (Vector2 p in polygon)
             {

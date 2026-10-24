@@ -110,10 +110,11 @@ namespace TPArch.Module.Project.Services
             double foot = 2.5 * scale; // chân đường gióng: 2,5 mm giấy về phía công trình
             double t = TextHeight;
             double need = AnnotationRules.RequiredOverhang(local, chains, t);
+            DimOverhangNeed = Math.Max(DimOverhangNeed, need);
             if (need > local.Overhang + AnnotationRules.Merge)
             {
                 Warnings.Add($"Dim tự động: đoạn thò trục {local.Overhang:0} mm chưa đủ để dim nằm trong bóng trục — cần ≥ "
-                    + $"{Math.Ceiling(need / 100) * 100:0} mm (bảng Lưới trục → Đoạn thò ra).");
+                    + $"{Math.Ceiling(need / 50) * 50:0} mm (chạy lại ⊢ Dim tự động để tool tự chỉnh, hoặc bảng Lưới trục → Đoạn thò ra).");
             }
 
             foreach (DimChain chain in chains)
@@ -319,6 +320,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Mã tag của tường: mã kiểu; kiểu đã xóa / chưa có kiểu → "T" + dày.</summary>
         private static string WallCode(Wall wall, List<WallType> wallTypes) =>
             WallTypeRules.Find(wallTypes, wall.TypeId)?.Code ?? "T" + wall.Thickness.ToString("0.#", CultureInfo.InvariantCulture);
+
+        /// <summary>Đoạn thò trục vừa khít dim lớn nhất trong các bộ dim đã vẽ bằng renderer này (mm; 0 = chưa vẽ bộ dim nào).</summary>
+        internal double DimOverhangNeed { get; private set; }
 
         internal double BottomDimReserve(long gridHandle)
         {

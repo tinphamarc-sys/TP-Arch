@@ -165,7 +165,7 @@ namespace TPArch.Core.Project
         /// trục — chuỗi đầu cách mặt ngoài nhà <see cref="FirstChainOffset"/> × chữ, chuỗi sau cách <see cref="ChainSpacing"/> × chữ; từ trong
         /// ra: chi tiết, trục, tổng. Chi tiết = hai đầu nhà + đầu mỗi đoạn mặt ngoài liền + mép lỗ mở trên tường mặt ngoài + HAI MẶT của mọi
         /// tường vuông góc chạm vào mặt ngoài phía đó (tường trong, tường đầu hồi ở góc) — bỏ nếu trùng chuỗi trục / tổng. Trục = các trục
-        /// vuông góc phía đó (≥ 2). Tổng = mặt ngoài → mặt ngoài (không tường: trục đầu → cuối; bỏ nếu trùng chuỗi trục).
+        /// vuông góc phía đó (≥ 2). Tổng = trục đầu → trục cuối (chưa đủ 2 trục: mặt ngoài → mặt ngoài); bỏ nếu trùng chuỗi trục (2 trục).
         /// <paramref name="walls"/>: khối đứng của tường (toạ độ lưới); <paramref name="grid"/>: lưới gốc 0, góc 0.
         /// Bóng trục phải nằm ngoài chuỗi ngoài cùng: kiểm bằng <see cref="RequiredOverhang"/>.
         /// </summary>
@@ -220,17 +220,17 @@ namespace TPArch.Core.Project
                     AddChain(candidates, side, 2, horizontal, 0, -outward, axes);
                 }
 
-                // Lớp 3: tổng.
-                if (hasWalls)
-                {
-                    AddChain(candidates, side, 3, horizontal, 0, -outward, horizontal ? new[] { minX, maxX } : new[] { minY, maxY });
-                }
-                else if (axes.Count >= 2)
+                // Lớp 3: tổng = trục đầu → trục cuối (người dùng 24/10: "dim ngoài cùng là dim bắt vào trục"); chưa đủ 2 trục: mặt ngoài.
+                if (axes.Count >= 2)
                 {
                     AddChain(candidates, side, 3, horizontal, 0, -outward, new[] { axes.Min(), axes.Max() });
                 }
+                else if (hasWalls)
+                {
+                    AddChain(candidates, side, 3, horizontal, 0, -outward, horizontal ? new[] { minX, maxX } : new[] { minY, maxY });
+                }
 
-                // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục, tổng trùng trục (chỉ 2 trục, không tường).
+                // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục; tổng trùng trục (chỉ 2 trục → "dim 2 lớp thôi").
                 DimChain? detail = candidates.FirstOrDefault(c => c.Layer == 1);
                 DimChain? axis = candidates.FirstOrDefault(c => c.Layer == 2);
                 DimChain? total = candidates.FirstOrDefault(c => c.Layer == 3);
@@ -293,27 +293,31 @@ namespace TPArch.Core.Project
                 thickness = walls.Max(w => Math.Min(w.Footprint.Max(Along) - w.Footprint.Min(Along), w.Footprint.Max(Across) - w.Footprint.Min(Across)));
             }
 
-            // Đầu mỗi đoạn mặt ngoài liền (chỗ mặt ngoài lùi / thụt). Chỗ nối các đoạn liền không thành điểm; đầu đoạn cách đầu nhà không
-            // quá một bề dày tường = góc nhà do tường đầu hồi chiếm (đã có điểm của tường đầu hồi) → bỏ.
-            foreach ((double a, double b) in Union(facade))
-            {
-                foreach (double v in new[] { a, b })
-                {
-                    if (Math.Abs(v - lo) > thickness + Merge && Math.Abs(v - hi) > thickness + Merge)
-                    {
-                        points.Add(v);
-                    }
-                }
-            }
-
             // Hai mặt của tường vuông góc chạm mặt ngoài từ phía trong (tường trong, tường đầu hồi) — như bản vẽ mẫu: "100 3040 100 5480 …".
+            var spans = new List<(double Lo, double Hi)>();
             foreach (SectionSolid wall in perpendicular)
             {
                 double near = outward < 0 ? wall.Footprint.Min(Across) : wall.Footprint.Max(Across);
                 if (Math.Abs(near - face) <= thickness + Merge)
                 {
+                    spans.Add((wall.Footprint.Min(Along), wall.Footprint.Max(Along)));
                     points.Add(wall.Footprint.Min(Along));
                     points.Add(wall.Footprint.Max(Along));
+                }
+            }
+
+            // Đầu mỗi đoạn mặt ngoài liền (chỗ mặt ngoài lùi / thụt). Chỗ nối các đoạn liền không thành điểm; đầu đoạn cách đầu nhà không
+            // quá một bề dày tường = góc nhà do tường đầu hồi chiếm → bỏ; chỗ lùi nằm trong bề dày một tường vuông góc (bị tường đó che,
+            // ảnh thử 24/10: "50 | 50" ở trục 3) → bỏ.
+            foreach ((double a, double b) in Union(facade))
+            {
+                foreach (double v in new[] { a, b })
+                {
+                    if (Math.Abs(v - lo) > thickness + Merge && Math.Abs(v - hi) > thickness + Merge
+                        && !spans.Any(sp => v > sp.Lo - Merge && v < sp.Hi + Merge))
+                    {
+                        points.Add(v);
+                    }
                 }
             }
 
@@ -321,8 +325,8 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Đoạn thò trục tối thiểu (mm, tính từ trục biên) để mọi chuỗi dim nằm TRONG bóng trục: tới chuỗi ngoài cùng + chữ trên đường dim
-        /// + khe (2,5 × chữ). Lưới có đoạn thò nhỏ hơn → dim chạm / đè bóng trục: cảnh báo người dùng tăng đoạn thò ở bảng lưới.
+        /// Đoạn thò trục vừa khít dim (mm, tính từ trục biên): tới chuỗi ngoài cùng + chữ trên đường dim + khe (1,8 × chữ) — bóng trục nằm
+        /// ngay ngoài chuỗi ngoài cùng như bản vẽ mẫu. <c>TPA_DIM_AUTO</c> chỉnh đoạn thò của lưới về giá trị này (làm tròn lên 50 mm).
         /// </summary>
         public static double RequiredOverhang(AxisGrid grid, IEnumerable<DimChain> chains, double textHeight)
         {
@@ -342,7 +346,7 @@ namespace TPArch.Core.Project
                     DimSides.Left => xLo - chain.Line,
                     _ => chain.Line - xHi,
                 };
-                need = Math.Max(need, reach + (textHeight * 2.5));
+                need = Math.Max(need, reach + (textHeight * 1.8));
             }
 
             return need;
@@ -356,7 +360,8 @@ namespace TPArch.Core.Project
         public static List<(double At, int Row)> DimTextPositions(IReadOnlyList<double> stations, double textHeight)
         {
             double t = textHeight;
-            double gap = t * 0.3;
+            double gap = t * 0.3; // khe giữa hai số
+            double clear = t * 0.6; // số đặt ra ngoài đoạn: cách đường gióng (gạch chéo 1 mm giấy ≈ 0,4 × chữ)
             int count = Math.Max((stations?.Count ?? 0) - 1, 0);
             var result = new (double At, int Row)[count];
             var width = new double[count];
@@ -382,10 +387,12 @@ namespace TPArch.Core.Project
             foreach (int i in pending)
             {
                 double a = stations![i], b = stations[i + 1], w = width[i];
-                double left = a - gap - (w / 2), right = b + gap + (w / 2);
-                double roomLeft = i > 0 ? stations[i] - stations[i - 1] : double.MaxValue;
-                double roomRight = i + 1 < count ? stations[i + 2] - stations[i + 1] : double.MaxValue;
-                double[] tries = roomLeft >= roomRight ? new[] { left, right } : new[] { right, left };
+                double left = a - clear - (w / 2), right = b + clear + (w / 2);
+
+                // Đoạn đầu / cuối: đẩy VÀO trong (ra ngoài là góc nhà, đè dim phía bên kia — ảnh thử 24/10); đoạn giữa: phía còn chỗ.
+                double[] tries = i == 0 && count > 1 ? new[] { right }
+                    : i == count - 1 && count > 1 ? new[] { left }
+                    : (i > 0 ? stations[i] - stations[i - 1] : 0) >= (i + 1 < count ? stations[i + 2] - stations[i + 1] : 0) ? new[] { left, right } : new[] { right, left };
                 double? at = tries.Cast<double?>().FirstOrDefault(x => Free(x!.Value, w));
                 if (at.HasValue)
                 {

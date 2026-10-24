@@ -27,7 +27,9 @@ Cập nhật: 2026-10-24 — Claude Code (web)
   hai nút ⌗ Tag tường (`TPA_TAG_WALL`, K đổi kiểu) / ⌗ Tag cửa (`TPA_TAG_DOOR`); tag tường ngoài vào trong nhà.
 - **Dim kiểu VN** (ảnh thử 24/10 lần 2 + bản vẽ mẫu của người dùng), cùng nhánh `claude/r6b-tags-t1`: dim GIỮA nhà và bóng trục (cảnh báo
   khi đoạn thò trục ngắn), lớp chi tiết có hai mặt tường trong chạm tường ngoài + bề dày tường góc, bỏ đoạn lẻ ở góc không nối, số đoạn
-  ngắn không chồng. Hết lỗi dim bị cắt trong bản vẽ kịch bản. Chờ thử mục F 263–272.
+  ngắn không chồng. Hết lỗi dim bị cắt trong bản vẽ kịch bản. Lần 3 (ảnh có ghi chú đỏ): tổng = trục → trục, 2 trục → 2 lớp,
+  `TPA_DIM_AUTO` chỉnh đoạn thò lưới cho bóng trục sát dim, bỏ "50 | 50" (mặt ngoài lùi trong tường trong), số đoạn ở góc vào trong;
+  XCLIPFRAME = 0 khi tool XCLIP. Chờ thử mục F 263–271 (272 đạt).
 - Đã chốt, chưa làm: T2 giữ mặt ngoài khi đổi kiểu tường ngoài; T3 ký hiệu theo công ty (⚙ Tiêu chuẩn, block có thuộc tính);
   T4 tự thiết kế ký hiệu có xem trước, lưu thư viện cá nhân.
 
@@ -48,8 +50,7 @@ Cập nhật: 2026-10-24 — Claude Code (web)
 ## Chờ người dùng thử trong AutoCAD
 
 - R6b: dim kiểu VN + tag T1 (`claude/r6b-tags-t1`) — mục F 263–272.
-- Ảnh 24/10 lần 2 (bản vẽ kịch bản): khung XCLIP hiện thành viền quanh bản chép — nếu không muốn thấy: `XCLIPFRAME` = 0 (ẩn) hoặc 2 (hiện,
-  không in); chưa làm gì, chờ người dùng chọn.
+- Đoạn thò lưới v1 là một số chung → phía 2 lớp dim hở hơn phía 3 lớp; thò riêng từng trục chờ lưới v2 (G3).
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.
 

@@ -147,16 +147,7 @@ namespace TPArch.Module.Project.Commands
                         renderer.Create(fresh);
                     }
 
-                    foreach ((ObjectId id, AxisGrid placed) in blocks)
-                    {
-                        AxisGrid grid = shared.Clone();
-                        grid.OriginX = placed.OriginX;
-                        grid.OriginY = placed.OriginY;
-                        grid.Angle = placed.Angle;
-                        renderer.Update((BlockReference)tr.GetObject(id, OpenMode.ForWrite), grid);
-                    }
-
-                    EnvelopeStore.WriteNamed(tr, db, GridStorage.LastGridKey, GridStorage.Serializer.Wrap(shared));
+                    UpdateGridBlocks(tr, db, renderer, blocks, shared);
                 });
 
                 WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
@@ -167,6 +158,48 @@ namespace TPArch.Module.Project.Commands
                     + " Bấm \"Áp tường\" (tab Shop Tường) rồi chọn lưới để dựng tường.");
                 service.RaiseChanged();
             });
+        }
+
+        /// <summary>Vẽ lại mọi block lưới theo lưới chung (giữ gốc + góc riêng của từng block) + nhớ lưới dùng lần cuối.</summary>
+        private static void UpdateGridBlocks(Transaction tr, Database db, GridRenderer renderer, List<(ObjectId Id, AxisGrid Grid)> blocks, AxisGrid shared)
+        {
+            foreach ((ObjectId id, AxisGrid placed) in blocks)
+            {
+                AxisGrid grid = shared.Clone();
+                grid.OriginX = placed.OriginX;
+                grid.OriginY = placed.OriginY;
+                grid.Angle = placed.Angle;
+                renderer.Update((BlockReference)tr.GetObject(id, OpenMode.ForWrite), grid);
+            }
+
+            EnvelopeStore.WriteNamed(tr, db, GridStorage.LastGridKey, GridStorage.Serializer.Wrap(shared));
+        }
+
+        /// <summary>
+        /// Đổi đoạn thò của lưới chung (mọi block lưới + khung mặt bằng vẽ lại) — dùng khi dim tự động cần bóng trục sát dim.
+        /// Cùng lệnh với dim → một lần U trả lại cả hai.
+        /// </summary>
+        private static void SetGridOverhang(Document doc, Editor ed, ProjectService service, double overhang)
+        {
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel stored = service.GetCurrent();
+            AxisGrid shared = stored.Grid.Clone();
+            shared.Overhang = overhang;
+            stored.Grid = shared.Clone();
+            if (service.Pending != null)
+            {
+                service.Pending.Grid.Overhang = overhang;
+            }
+
+            db.Run(tr =>
+            {
+                var renderer = new GridRenderer(tr, db, settings);
+                UpdateGridBlocks(tr, db, renderer, GridReader.All(tr, db), shared);
+            });
+
+            WriteAndRefresh(doc, ed, stored);
+            service.RaiseChanged();
         }
 
         /// <summary>Ghi khung công trình + vẽ lại mọi khung mặt bằng / ký hiệu cos trong MỘT transaction.</summary>
