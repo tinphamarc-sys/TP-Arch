@@ -34,6 +34,7 @@ dotnet build TPArch.sln -p:AcadVersion=2025              # build cho AutoCAD 202
 dotnet build TPArch.sln -p:AcadVersion=2021              # build cho AutoCAD 2021–2024 (net48)
 ./tools/build.ps1 -AcadVersion all                       # build mọi phiên bản
 ./tools/start-acad.ps1 -AcadVersion 2025                 # mở AutoCAD và tự NETLOAD bản vừa build
+./tools/pack-release.ps1 -Version 0.2.0                  # gói cài cho người dùng (GitHub tự làm khi đẩy tag v*, ADR-0008)
 ```
 
 Output của mọi project chạy trong AutoCAD: `artifacts/bin/<Debug|Release>/acad<năm>/`.

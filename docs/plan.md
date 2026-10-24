@@ -39,7 +39,7 @@ XUẤT BẢN: Xuất bản — đáy: ⚙ Tiêu chuẩn · Trợ giúp. Nút ⟳
 | G | **Lưới trục v2** (spec `docs/specs/project/grid-v2.md`, chốt 23/10): trục tự do + dãy suy ra + nhập nhanh "3x3600"; trục xiên, nhiều khối, quạt / cung; cấu kiện cong; cấu kiện đi theo lưới (bật mặc định). G0 build R6b → G1a/G1b lõi → G2 xiên → G3 sửa trên bản vẽ → G4 cung → G5 cấu kiện cong → G6 đi theo lưới → G7 hoàn thiện. **Làm hết G trước R6c, R7** | Mọi dạng lưới dựng < 2 phút, bản vẽ cũ mở y hệt — chưa code |
 | R6c | Khối lượng → Excel / dự toán (tường, cửa, cấu kiện, phòng, đồ) | |
 | R7 | Xuất bản: in hàng loạt từ khung trên Model (PDF / máy in, cửa sổ = khung), xuất DWG sạch; (sau bản 1) layout + viewport | In cả bộ một lần bấm |
-| R8 | Đóng gói nội bộ (P6 cũ), test AutoCAD 2021 / 2024 / 2025 / 2026 | Cài trên máy sạch |
+| R8 | Đóng gói nội bộ (P6 cũ), test AutoCAD 2021 / 2024 / 2025 / 2026 — **đóng gói xong sớm 24/10 (ADR-0008)**: DLL tham chiếu từ NuGet, GitHub Actions đẩy tag `v*` → `TPArch-<phiên bản>.zip` ở Releases, `CAI-DAT.bat` | Cài trên máy sạch |
 
 Đã làm trước hướng mới (giữ nguyên, chuyển chỗ ở R1): P0–P2 tường / cửa / trim / lưới; P2c tab Công trình (tầng, lưới chung,
 mặt bằng tầng, cos, trích đoạn, mặt cắt).

@@ -12,6 +12,19 @@
     <!-- Cho phép build net48 mà không cần cài .NET Framework Developer Pack -->
     <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
 
+    <!-- DLL tham chiếu AutoCAD (ADR-0008) — chỉ để biên dịch, không copy ra output. Đúng phiên bản thấp nhất mỗi nhóm:
+         24.0 = AutoCAD 2021 (net48, chạy 2021–2024), 25.0 = 2025, 25.1 = 2026.
+         AutoCAD.NET 25.0.0 phụ thuộc Core "25.0.0-V058" (bản nội bộ, không có trên nuget.org) → dùng 25.0.1. -->
+    <PackageVersion Include="AutoCAD.NET" Version="24.0.0" Condition="'$(AcadVersion)' == '2021'" />
+    <PackageVersion Include="AutoCAD.NET.Core" Version="24.0.0" Condition="'$(AcadVersion)' == '2021'" />
+    <PackageVersion Include="AutoCAD.NET.Model" Version="24.0.0" Condition="'$(AcadVersion)' == '2021'" />
+    <PackageVersion Include="AutoCAD.NET" Version="25.0.1" Condition="'$(AcadVersion)' == '2025'" />
+    <PackageVersion Include="AutoCAD.NET.Core" Version="25.0.0" Condition="'$(AcadVersion)' == '2025'" />
+    <PackageVersion Include="AutoCAD.NET.Model" Version="25.0.0" Condition="'$(AcadVersion)' == '2025'" />
+    <PackageVersion Include="AutoCAD.NET" Version="25.1.0" Condition="'$(AcadVersion)' == '2026'" />
+    <PackageVersion Include="AutoCAD.NET.Core" Version="25.1.0" Condition="'$(AcadVersion)' == '2026'" />
+    <PackageVersion Include="AutoCAD.NET.Model" Version="25.1.0" Condition="'$(AcadVersion)' == '2026'" />
+
     <!-- Test (chỉ dùng trong tests/) -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageVersion Include="xunit" Version="2.9.2" />
