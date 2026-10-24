@@ -243,6 +243,10 @@ namespace TPArch.Module.Walls.Commands
                         return;
                     }
 
+                    // T2: đổi kiểu → cần mọi tường (trước khi sửa) để biết tường nào là tường ngoài.
+                    List<Wall> allWalls = patch.TypeId != null && !patch.Delete
+                        ? WallSelection.All(tr, db, new List<string>()).Select(w => w.Wall).ToList()
+                        : new List<Wall>();
                     foreach (long handle in session.EditingHandles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id))
@@ -263,7 +267,8 @@ namespace TPArch.Module.Walls.Commands
                         }
                         else
                         {
-                            patch.ApplyTo(item.Wall, types, WallsRuntime.SettingsFor(item.Wall, settings, levelCache));
+                            int exterior = allWalls.Count > 0 ? WallExterior.ExteriorSideOnLevel(item.Wall, allWalls) : 0;
+                            patch.ApplyTo(item.Wall, types, WallsRuntime.SettingsFor(item.Wall, settings, levelCache), exterior);
                             r.Update(reference, item.Wall);
                         }
 

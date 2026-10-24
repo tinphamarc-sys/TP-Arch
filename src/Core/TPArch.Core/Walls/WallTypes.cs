@@ -213,10 +213,11 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
-        /// Kiểu vừa sửa → áp vào một tường cùng kiểu. Đổi bề dày → GIỮ TIM thân tường (dày ra đều hai bên, như sửa tay).
-        /// Trả về true nếu tường thay đổi.
+        /// Kiểu vừa sửa / kiểu mới → áp vào một tường. Đổi bề dày: tường TRONG giữ tim thân tường (dày ra đều hai bên); tường NGOÀI
+        /// (<paramref name="exteriorSide"/> = <see cref="WallExterior.ExteriorSide"/>: +1 mặt trái, −1 mặt phải) giữ MẶT NGOÀI, dày thêm
+        /// vào trong (như Revit — spec tags-v2 T2, người dùng chốt 24/10). Trả về true nếu tường thay đổi.
         /// </summary>
-        public static bool ApplyTo(WallType type, Wall wall)
+        public static bool ApplyTo(WallType type, Wall wall, int exteriorSide = 0)
         {
             if (type is null)
             {
@@ -231,7 +232,11 @@ namespace TPArch.Core.Walls
             string before = JsonCodec.Serialize(wall);
             if (Math.Abs(wall.Thickness - type.Thickness) > Tolerance.Length)
             {
-                double center = wall.CenterOffset;
+                double center = exteriorSide > 0
+                    ? wall.LeftFaceOffset - (type.Thickness / 2) // mặt trái (ngoài) đứng yên
+                    : exteriorSide < 0
+                        ? wall.CenterOffset - (wall.Thickness / 2) + (type.Thickness / 2) // mặt phải (ngoài) đứng yên
+                        : wall.CenterOffset;
                 wall.Justification = WallJustification.Center;
                 wall.AxisOffset = center;
                 wall.Thickness = type.Thickness;
