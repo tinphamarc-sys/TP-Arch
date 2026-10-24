@@ -1,33 +1,49 @@
 # Lưới trục v2 — trục xiên, cung tròn, mặt bằng tự do (G1–G7)
 
-Trạng thái: **đã duyệt hướng 23/10, chưa code**. Bản gốc: tài liệu "TP-Arch — Kế hoạch nâng cấp lưới trục" (21/10, tài khoản cũ);
-file này là bản đã chỉnh theo nhận xét 23/10.
+Trạng thái: **đã duyệt 24/10 (bản 3), chưa code**. Bản gốc: tài liệu "TP-Arch — Kế hoạch nâng cấp lưới trục" (21/10, tài khoản cũ);
+chỉnh theo nhận xét 23/10; bản 3 (24/10) đổi cách tổ chức lưới — lý do ở ADR-0009.
 
-## Quyết định đã chốt (23/10)
+## Quyết định đã chốt
 
 | # | Câu hỏi | Chốt |
 | --- | --- | --- |
-| 1 | Cách tổ chức | **Trục tự do** như Revit, dãy trục do tool suy ra (không lưu "khối"); **giữ cách nhập nhanh** "3x3600 4500", "6x15°" — đó là lệnh sinh nhiều trục một lần |
+| 1 | Cách tổ chức (24/10, thay bản 23/10 "dãy suy ra, không lưu") | **Nhóm trục LƯU tường minh** (song song / quạt / cung đồng tâm), sinh ra khi gõ nhanh "4x3600", "3x15°"; tool vẫn tự nhận dãy nhưng **chỉ để gợi ý gộp**, người dùng bấm Có mới lưu. Trục ngoài nhóm = trục lẻ |
 | 2 | Tên trục lưới quạt | Hướng tâm **1, 2, 3**; cung **A, B, C** (như lưới thường). Trục phụ: **"2a"** (mặc định, chưa hỏi — đổi được trong `naming.json`) |
 | 3 | Thứ tự với kế hoạch chính | **Làm hết G1–G7** rồi mới R6c, R7. Điều kiện trước G1: build + thử xong R6b (G1 sửa lại `Annotations`) |
 | 4 | Cấu kiện đi theo lưới (G6) | **Bật mặc định** — có bảo vệ ở mục G6 |
+| 5 | Gắn khối (24/10) | **Mọi nhóm / trục lẻ gắn vào nút hoặc trục có sẵn** (chỉ nhóm đầu tiên gắn vào điểm gốc). Sửa khối chính → cánh xoay, quạt, trục phụ đi theo. Trục lẻ mặc định **tương đối** ("cách trục 2 một khoảng", "xoay quanh nút D-5 một góc") |
+| 6 | Thứ tự làm (24/10) | **Nét CAD → trục** và **Kiểm tra lưới** đưa lên G2 (trước ở G7 / chưa có) |
+| 7 | Gắn cấu kiện (24/10) | Nút = **cặp mã trục** (không theo toạ độ); cột lưu **độ lệch tâm** so với hai trục, dầm / tường lưu trục + đoạn nút–nút + độ lệch — bắt đầu lưu từ G2, đi theo lưới ở G6 |
 
 ## Mục tiêu
 
-Vẽ trục tự do, tool tự hiểu lưới: tự nhóm trục song song / cùng tâm / hướng tâm thành dãy để sửa số bằng bảng, đặt tên nối tiếp;
-cột / dầm / tường / dim / mặt cắt đọc theo. Mọi phần đọc lưới qua **một** bộ tính chung `GridLayout` ở Core.
+Lưới phức tạp = **ghép nhiều lưới đơn giản gắn vào nhau**. Người dùng chỉ gõ từng dòng đơn giản ("Dọc 1..: 4x3600",
+"Song song 30° tại D-5: 2x4200"); tool lưu quan hệ giữa các khối như Revit nên sửa một chỗ là mọi khối, cấu kiện, dim, mặt cắt đúng
+theo. Mọi phần đọc lưới qua **một** bộ tính chung `GridLayout` ở Core.
 
 Dạng mặt bằng phải vẽ được: chữ nhật, lưới xoay cả khối (đã có); trục xiên lẻ, bình hành (75°, 60°), nhiều khối lệch góc (chữ L cánh
 30°, chữ V, nhà góc phố), quạt / tròn, trục cung lẻ (mới).
 
+| Mặt bằng | Người dùng gõ (bảng lưới v2, mỗi dòng một nhóm) |
+| --- | --- |
+| Nhà phố | `Dọc 1..: 4x3600` · `Ngang A..: 3000 4500` |
+| Chữ L, cánh xoay 30° | thêm `Song song 30° tại D-5, 6..: 2x4200` + `Ngang tại D-5, E..: 3600` |
+| Bình hành 75° | `Dọc 1..: 3x6000` · `Ngang A.. góc 75°: 2x7200` |
+| Sảnh quạt | `Quạt tại D-5, 9..: 3x15°` · `Cung tâm quạt, E..: R6000 R8000` |
+| Mặt tiền cong một đoạn | `Cung nối A-1 → A-4, võng 1200` hoặc `Cung qua 3 điểm` |
+| Trục phụ | `2a = trục 2 + 1200` |
+| Đã có nét trong file kiến trúc / quy hoạch | **Nét CAD → trục**: quét chọn → tool đề xuất nhóm + tên → OK |
+
 Nghiệm thu chung:
 - Dựng mọi dạng trên trong 2 phút; sửa bằng bảng hoặc kéo trên bản vẽ.
+- Sửa khối chính (khoảng, góc, gốc) → mọi nhóm / trục gắn vào nó đi theo đúng.
 - Cột hút đúng mọi giao điểm, dầm đúng mọi nhịp; mặt cắt / dim / trích đoạn đúng với trục xiên và cong.
 - Bản vẽ cũ mở ra y hệt, sửa được bằng giao diện mới.
 
 ## Hiện trạng (đo 23/10)
 
-- `AxisGrid` (`src/Core/TPArch.Core/Grids/AxisGrid.cs`, `tpa.grid` v1): trục dọc + trục ngang theo khoảng cách, một góc chung, đoạn thò chung.
+- `AxisGrid` (`src/Core/TPArch.Core/Grids/AxisGrid.cs`, `tpa.grid` v1): trục dọc + trục ngang theo khoảng cách, một góc chung
+  (`angle`, radian), đoạn thò chung.
 - **95 chỗ dùng `AxisGrid` / `GridGeometry` trong 26 file** (Core: Columns, Beams, ProjectViews, DetailViews, SectionViews, Annotations,
   ScenarioViews, ProjectModel; Cad: GridRenderer; module Project: 10 file service / lệnh; Walls: `WallCommands.Plan`; UI: GridDialog, GridPreview).
 - Lưới chung lưu trong `ProjectModel.Grid` → đổi kiểu lưới = đổi cấu trúc dữ liệu **dự án**, không chỉ `tpa.grid`.
@@ -35,63 +51,102 @@ Nghiệm thu chung:
 
 ## Dữ liệu (`GridSystem`, `tpa.grid` v2)
 
-- Lưới = danh sách trục. Trục = `id` (GUID, đổi tên không mất liên kết), `name`, `kind` `line` (x1, y1, x2, y2) | `arc` (cx, cy, r, a0, a1),
-  toạ độ lưới (gốc + góc vẫn ở từng block lưới như hiện nay).
+Toạ độ lưới (gốc + góc vẫn ở từng block lưới như hiện nay). Góc lưu **radian** (như v1), hiển thị độ. Mọi tham chiếu dùng **mã**
+(GUID), không dùng tên — đổi tên không mất liên kết.
+
+**Nhóm** (`groups`) — nguồn chuẩn cho vị trí các trục trong nhóm; trục trong nhóm KHÔNG lưu toạ độ riêng:
+
+| `kind` | Thông số | Trục sinh ra |
+| --- | --- | --- |
+| `parallel` | `anchor`, `angle` (phương trục), `spacings` (mm, theo pháp tuyến; trục đầu qua điểm gắn) | đường thẳng song song |
+| `radial` | `anchor` (tâm), `startAngle`, `steps` (radian) | đường thẳng qua tâm |
+| `concentric` | `center` (mã nhóm `radial` hoặc `anchor`), `radii`, `a0`, `a1` (mặc định = góc quét của nhóm quạt) | cung đồng tâm |
+
+**Điểm gắn** (`anchor`): `{ "point": [x, y] }` (chỉ nhóm đầu tiên / trục lẻ không gắn được) | `{ "node": [mãTrục1, mãTrục2] }`
+(giao của hai trục) | `{ "axis": mã, "offset": mm }` (cách một trục thẳng).
+
+**Trục** (`axes`): `id`, `name`, `group` (mã nhóm, hoặc trống = trục lẻ); trục lẻ có hình:
+- tương đối (mặc định): `{ "ref": mãTrục, "offset": 1200 }` (song song cách / đồng tâm cách), `{ "pivot": anchor, "angle": … }` (xoay
+  quanh nút);
+- tuyệt đối: `line` (x1, y1, x2, y2) | `arc` (cx, cy, r, a0, a1) — chỉ khi không gắn được (vd. nét CAD lẻ).
 - Mỗi đầu trục: `auto` (tới giao điểm ngoài cùng + đoạn thò) | `manual` (grip). Bóng tên: hai đầu / đầu / cuối / không.
-- Dãy trục **không lưu**, tính lại mỗi lần đọc (mục Hình học, bước 4).
 
 ```json
-{ "axes": [
-    { "id": "7c1e…", "name": "1", "kind": "line", "x1": 0, "y1": -1500, "x2": 0, "y2": 10500 },
-    { "id": "a90b…", "name": "A", "kind": "line", "x1": -1500, "y1": 0, "x2": 12300, "y2": 0,
-      "startMode": "auto", "endMode": "manual", "bubble": "start" },
-    { "id": "3f52…", "name": "C1", "kind": "arc", "cx": 10800, "cy": 9000, "r": 6000, "a0": 0, "a1": 90 } ],
+{ "groups": [
+    { "id": "g1", "kind": "parallel", "anchor": { "point": [0, 0] }, "angle": 1.5708, "spacings": [3600, 3600, 4500] },
+    { "id": "g2", "kind": "parallel", "anchor": { "point": [0, 0] }, "angle": 0, "spacings": [3000, 4500] },
+    { "id": "g3", "kind": "parallel", "anchor": { "node": ["<mã D>", "<mã 5>"] }, "angle": 2.0944, "spacings": [4200, 4200] },
+    { "id": "g4", "kind": "radial", "anchor": { "node": ["<mã D>", "<mã 5>"] }, "startAngle": 0, "steps": [0.2618, 0.2618, 0.2618] },
+    { "id": "g5", "kind": "concentric", "center": "g4", "radii": [6000, 8000] } ],
+  "axes": [
+    { "id": "7c1e…", "name": "1", "group": "g1" },
+    { "id": "b2d0…", "name": "2a", "ref": "<mã 2>", "offset": 1200, "startMode": "auto", "endMode": "manual", "bubble": "start" } ],
   "overhang": 1500, "bubbleBothEnds": true }
 ```
 
+**Thứ tự tính**: điểm gắn tạo thành đồ thị phụ thuộc → tính theo thứ tự; vòng lặp (A gắn B, B gắn A) = lỗi, bảng lưới không cho lưu.
+Xóa trục đang là điểm gắn → nhóm / trục phụ thuộc chuyển sang `point` tại vị trí hiện tại (đứng yên) + cảnh báo.
+
 **Migration (quy tắc 6)** — hai chỗ, mỗi chỗ có test:
-1. `tpa.grid` v1 → v2: mỗi trục dọc / ngang thành trục thẳng, đầu `auto`.
+1. `tpa.grid` v1 → v2: trục dọc → một nhóm `parallel` (phương = `angle` + 90°), trục ngang → một nhóm `parallel` (phương = `angle`),
+   cùng gắn `point` = gốc v1; tên, đầu `auto` giữ nguyên. Lưới v1 = đúng hai nhóm → sửa bằng bảng như cũ.
 2. `ProjectModel` tăng `schemaVersion`: `Grid` (`AxisGrid`) → `GridSystem`.
 
 Test so hình: đường trục, bóng tên, giao điểm của v1 và v2 trùng nhau (≤ 0,01 mm). Chỉ ghi v2 khi người dùng lưu lưới.
 
-Sai số dùng chung, KHÔNG viết số trong code: song song ≤ 0,01°, gộp nút ≤ 1 mm, chia dây cung ≤ 2 mm → `standards/project-defaults.json`
-mục `grid` (hoặc hằng mới trong `Tolerance` nếu là sai số hình học thuần).
+Sai số / ngưỡng dùng chung, KHÔNG viết số trong code → `standards/project-defaults.json` mục `grid` (hoặc hằng mới trong `Tolerance`
+nếu là sai số hình học thuần): song song ≤ 0,01°, gộp nút ≤ 1 mm, chia dây cung ≤ 2 mm; ngưỡng Kiểm tra lưới (mục Giao diện 6).
+
+**Gắn cấu kiện** (quyết định 7; kiểu dữ liệu ở G1a, cột / dầm / tường bắt đầu lưu ở G2, đi theo ở G6):
+- `GridNodeRef` = cặp mã trục (không thứ tự) → nút vẫn đúng khi sửa lưới; tên hiển thị "B-3" tính từ tên trục.
+- Cột: `host = { node, du, dv }` — độ lệch tâm theo phương hai trục (cột biên sát mép tường, không đặt tâm trục) + góc lệch.
+- Dầm / tường: `host = { axis, from: node, to: node, offset }`.
+- Domain cột / dầm / tường thêm trường tùy chọn → tăng `schemaVersion` + migration (trống = chưa gắn).
 
 ## Hình học lõi (Core, mỗi mục có test)
 
-`GridLayout.Compute(GridSystem)` → trục đã cắt độ dài, nút, nhịp, bóng tên, khung bao. Mọi nơi khác chỉ đọc kết quả này.
+`GridLayout.Compute(GridSystem)` → trục đã có hình + cắt độ dài, nút, nhịp, bóng tên, khung bao. Mọi nơi khác chỉ đọc kết quả này.
 
 1. `Curve2` (dùng chung cho trục, tường cong, dầm cong): thẳng | cung; điểm theo tham số, tiếp tuyến, độ dài, điểm gần nhất, offset,
    chia dây cung, khung bao.
 2. Giao điểm thẳng × thẳng, thẳng × cung, cung × cung (0–2 điểm).
-3. Đầu `auto`: kéo tới giao điểm ngoài cùng với các trục **thật sự cắt trong phạm vi vẽ** (cánh A không xuyên cánh B), + đoạn thò.
-4. **Tự nhóm dãy**: thẳng song song → theo khoảng cách vuông góc; cung cùng tâm → theo bán kính; thẳng qua một điểm → theo góc.
-   **Tách dãy**: hai trục song song mà đoạn chiếu lên phương trục KHÔNG chồng nhau → hai dãy khác nhau (hai cánh nhà cùng phương
-   không bị gộp; sửa khoảng ở cánh này không dịch cánh kia). Mỗi dãy: khoảng giữa trục, quy tắc tên (1, 2, 3 / A, B, C) để gợi ý tên.
-5. Nút = giao điểm nằm trong độ dài cả hai trục, gộp nút trùng; tên "B-3" + mã + hướng hai trục (xoay cột).
+3. **Giải điểm gắn**: theo thứ tự phụ thuộc → hình từng nhóm / trục; báo vòng lặp, nút không tồn tại (hai trục không cắt nhau).
+4. Đầu `auto`: kéo tới giao điểm ngoài cùng với các trục **thật sự cắt trong phạm vi vẽ** (cánh A không xuyên cánh B), + đoạn thò.
+5. Nút = giao điểm nằm trong độ dài cả hai trục, gộp nút trùng; khóa = `GridNodeRef`; tên "B-3" + hướng hai trục (xoay cột).
 6. Nhịp = đoạn trục giữa hai nút liền kề (thẳng hoặc cung).
 7. Bóng tên lùi theo tiếp tuyến tại đầu trục; chồng nhau → đẩy ra (đường gãy ngắn) hoặc báo.
-8. Khung bao xoay theo dãy dài nhất; ô đầu = chỗ đặt cos sàn.
+8. Khung bao xoay theo nhóm dài nhất; ô đầu = chỗ đặt cos sàn.
+9. **Gợi ý gộp nhóm** (`GridSuggest`, KHÔNG tự đổi dữ liệu): trục lẻ / nét CAD thẳng song song → đề xuất `parallel` (khoảng đo được,
+   làm tròn theo bước cài đặt); thẳng qua một điểm → `radial`; cung cùng tâm → `concentric`; hai cụm song song không chồng nhau theo
+   phương trục → hai nhóm riêng. Dùng cho bảng lưới (nút "Gộp?") và Nét CAD → trục.
+10. **Kiểm tra lưới** (`GridLint`): danh sách lỗi + vị trí (mục Giao diện 6).
 
-Bộ test hình mẫu: chữ nhật cũ (so v1), bình hành 75°, chữ L cánh 30°, **hai cánh cùng phương lệch nhau (tách dãy)**, quạt 90° × 3 cung,
-tròn 360°, trục lẻ cắt chéo, cung cắt cung.
+Bộ test hình mẫu: chữ nhật cũ (so v1), bình hành 75°, chữ L cánh 30° gắn nút (sửa khối chính → cánh đi theo), hai cánh cùng phương
+lệch nhau, quạt 90° × 3 cung gắn nút, tròn 360°, trục phụ tương đối (dịch trục gốc → 2a đi theo), xóa trục gắn (nhóm đứng yên),
+vòng lặp gắn (báo lỗi), trục lẻ cắt chéo, cung cắt cung, gợi ý gộp từ nét CAD có sai số nhỏ.
 
 ## Giao diện
 
 Giữ nguyên nguyên tắc: bảng giữa màn hình cho nhiều số, mini panel + grip cho sửa nhanh.
 
-1. **Bảng lưới v2** (`TPA_GRID_FORM`): trái = **danh sách dãy suy ra** + trục lẻ ("Dãy 1–5 · song song", "Dãy A–D · xiên 75°",
-   "Cung A–C · tâm …", "Trục X1"); nút **+ Dãy song song / + Dãy quạt / + Trục lẻ** = sinh trục bằng cách gõ nhanh ("3x3600 4500",
-   "6x15°", góc, gốc / tâm). Giữa = thông số mục đang chọn; sửa một khoảng = dịch mọi trục phía sau **trong dãy đó**. Phải = xem trước
-   có nút; bấm trục trên hình = chọn dòng.
+1. **Bảng lưới v2** (`TPA_GRID_FORM`): trái = **danh sách nhóm + trục lẻ** ("Dọc 1–5 · song song", "Cánh 6–8 · 30° tại D-5",
+   "Quạt 9–12 tại D-5", "Cung E–F", "Trục 2a"); nút **+ Song song / + Quạt / + Cung / + Trục lẻ** — mỗi dòng gõ nhanh: điểm gắn
+   (chọn nút / trục trên hình xem trước hoặc gõ "D-5"), góc, "3x3600 4500" / "6x15°" / "R6000 R8000", tên bắt đầu. Giữa = thông số
+   mục đang chọn; sửa một khoảng = dịch mọi trục phía sau trong nhóm **và mọi thứ gắn vào chúng**. Phải = xem trước có nút; bấm trục
+   trên hình = chọn dòng. Có trục lẻ gộp được → dòng gợi ý "3 trục song song cách đều 3600 — gộp thành nhóm?" [Gộp] [Bỏ qua].
 2. **Mẫu nhanh**: chữ nhật · bình hành · chữ L cánh xoay · chữ V · quạt 90° · tròn · chữ nhật + góc bo cung; lưu mẫu cá nhân
    `%AppData%\TPArch\Grids`.
-3. **Vẽ trục trên bản vẽ** (`TPA_GRID_AXIS`): mini panel Đường / Cung / Song song cách / Vuông góc; hút trục và nút; dim tạm gõ khoảng
-   cách; tên tự gợi ý (trục phụ giữa 2 và 3 → "2a").
+3. **Vẽ trục trên bản vẽ** (`TPA_GRID_AXIS`): mini panel Đường / Cung / Song song cách / Vuông góc / Xoay quanh nút; hút trục và nút
+   → tự lưu **tương đối** với trục / nút đã hút; dim tạm gõ khoảng cách; tên tự gợi ý (trục phụ giữa 2 và 3 → "2a").
 4. **Bấm một trục**: mini panel tên, khoảng tới trục trước (hoặc bước góc / bán kính), bóng tên, độ dài auto / tay, xóa. Grip: kéo thân =
-   đổi khoảng (trục sau trong dãy dịch theo), kéo đầu = độ dài tay.
-5. **Nét CAD → trục** (`TPA_GRID_FROM_CURVES`): line / arc / pline → trục lẻ; tool tự nhận dãy.
+   đổi khoảng (trục sau trong nhóm + thứ gắn vào dịch theo), kéo đầu = độ dài tay.
+5. **Nét CAD → trục** (`TPA_GRID_FROM_CURVES`, G2): chọn line / arc / pline → `GridSuggest` → bảng lưới mở sẵn các nhóm đề xuất +
+   tên gợi ý → người dùng sửa / bỏ từng nhóm → OK. Nét không gộp được → trục lẻ tuyệt đối.
+6. **Kiểm tra lưới** (`TPA_GRID_CHECK`, G2; nút trong bảng lưới, tự chạy trước khi lưu): trùng tên; hai trục gần song song
+   (lệch 0,1°–1° — thường vẽ nhầm); hai trục gần trùng (< 50 mm); nút quá sát (< 100 mm); trục chưa tên; điểm gắn hỏng.
+   Bấm một lỗi → zoom tới chỗ đó. Ngưỡng ở `standards/project-defaults.json`.
+7. **Đặt tên**: mỗi nhóm có quy tắc + chiều đánh (trái → phải, dưới → trên, quạt theo chiều kim đồng hồ); nhóm mới mặc định **đánh
+   tiếp** tên cùng loại (6, 7, 8… / E, F…), đổi được sang tiền tố. Đổi tên một trục → kiểm tra trùng + hỏi đánh lại các trục sau.
 
 Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi block lưới của mọi tầng như hiện nay.
 
@@ -100,37 +155,38 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | Phần | Thay đổi | Bước |
 | --- | --- | --- |
 | Block lưới + xem trước | line + arc, bóng tên theo tiếp tuyến | G1, G4 |
-| Cột | nút từ `GridLayout`; xoay theo trục tại nút (hướng tâm ở lưới quạt) | G1, G2, G4 |
-| Dầm | nhịp mọi trục thẳng; nhịp cung → dầm cong | G1, G5 |
-| Tường áp lên trục / tường cong | từ nhịp `GridLayout`; offset cung, nối, cửa trên cung, khối lượng, grip, dim tạm | G1, G5 |
+| Cột | nút từ `GridLayout`; xoay theo trục tại nút (hướng tâm ở lưới quạt); lưu `host` nút + độ lệch tâm | G1, G2, G4 |
+| Dầm | nhịp mọi trục thẳng; lưu `host` trục + nút–nút; nhịp cung → dầm cong | G1, G2, G5 |
+| Tường áp lên trục / tường cong | từ nhịp `GridLayout`; lưu `host`; offset cung, nối, cửa trên cung, khối lượng, grip, dim tạm | G1, G2, G5 |
 | Sàn / phòng | chia dây cung trước `RegionFinder`; diện tích theo công thức cung thật | G5 |
 | Mặt cắt / mặt đứng | giao đường cắt × mọi trục; "cắt dọc trục B" | G1, G4, G7 |
-| Trích đoạn | cắt mọi trục theo khung; dim trục theo từng họ | G1, G4 |
-| Dim tự động (R6b) | mỗi dãy song song một chuỗi dim vuông góc (dim xiên); quạt: dim góc + bán kính | G2, G4 |
+| Trích đoạn | cắt mọi trục theo khung; dim trục theo từng nhóm | G1, G4 |
+| Dim tự động (R6b) | mỗi nhóm song song một chuỗi dim vuông góc (dim xiên); quạt: dim góc + bán kính | G2, G4 |
 | Khung mặt bằng, kịch bản, ô cos | khung bao từ `GridLayout` | G1 |
 | 3D | cung chia dây cung khi kéo khối | G5 |
 | Lưới chung các tầng | `ProjectModel.Grid` → `GridSystem` (+ migration) | G1 |
-| Cấu kiện gắn trục | cột / dầm / tường lưu mã trục | G6 |
+| Cấu kiện đi theo lưới | đọc `host` → dịch theo khi sửa lưới | G6 |
 
 ## Lộ trình
 
 | Bước | Nội dung | Lượt (ước) | Nghiệm thu |
 | --- | --- | --- | --- |
 | G0 | Build + thử R6b (điều kiện trước G1) | 1 | Mục F của R6b đạt |
-| G1a | Core: `Curve2`, giao điểm, `GridSystem` v2, 2 migration, `GridLayout` (độ dài auto, tách dãy, nút, nhịp, bóng tên, khung bao) | 2 | Bộ test hình mẫu xanh; so hình v1 ↔ v2 |
+| G1a | Core: `Curve2`, giao điểm, `GridSystem` v2 (**nhóm + điểm gắn + trục tương đối**), giải phụ thuộc, 2 migration, `GridLayout` (độ dài auto, nút = `GridNodeRef`, nhịp, bóng tên, khung bao), `GridSuggest`, `GridLint` | 2–3 | Bộ test hình mẫu xanh; so hình v1 ↔ v2 |
 | G1b | Chuyển 26 file / 95 chỗ sang `GridLayout`; giao diện chưa đổi | 1–2 | Làm lại mục F cũ liên quan trục: kết quả y hệt |
-| G2 | Trục xiên + nhiều khối: bảng lưới v2 + mẫu nhanh, trục lẻ thẳng, cột xoay theo trục, dim xiên | 2 | Bình hành 75° + chữ L 30° dựng < 2 phút, cột / dầm / dim đúng |
-| G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" | 1–2 | Sửa lưới không mở bảng |
+| G2 | Bảng lưới v2 nhập theo dòng + gắn nút, mẫu nhanh, **Nét CAD → trục**, **Kiểm tra lưới**, trục lẻ thẳng tương đối, cột xoay theo trục, dim xiên; cột / dầm / tường bắt đầu lưu `host` (+ migration) | 2–3 | Bình hành 75°, chữ L 30°, nhập từ nét CAD < 2 phút; sửa khối chính → cánh đi theo; cột / dầm / dim đúng |
+| G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối | 1–2 | Sửa lưới không mở bảng |
 | G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
 | G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
-| G6 | Cấu kiện đi theo lưới (bật mặc định) | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, một UNDO trả lại |
-| G7 | Mặt cắt "dọc trục B", nét CAD → trục, mẫu cá nhân, tài liệu + mục F | 2 | Hướng dẫn thử đủ |
+| G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
+| G7 | Mặt cắt "dọc trục B", mẫu cá nhân, tài liệu + mục F | 1–2 | Hướng dẫn thử đủ |
 
-Tổng ước 15–19 lượt. Sau G7 mới quay lại R6c, R7.
+Tổng ước 15–20 lượt. Sau G7 mới quay lại R6c, R7.
 
 ## G6 — đi theo lưới, bật mặc định: bảo vệ
 
-- Chỉ cấu kiện **đã gắn mã trục** mới dịch (gắn tự động khi đặt bằng hút nút / nhịp; đặt tự do → không gắn).
+- Chỉ cấu kiện **đã có `host`** mới dịch (gắn tự động khi đặt bằng hút nút / nhịp từ G2; đặt tự do → không gắn).
+- Dịch giữ nguyên độ lệch tâm (`du`, `dv`, `offset`) theo phương MỚI của trục.
 - Trước khi dịch: hiện số cấu kiện sẽ dịch ("12 cột, 8 dầm, 6 tường") + nút Bỏ qua lần này; tắt hẳn ở thiết lập lưới.
 - Một lệnh = một bước UNDO cho cả lưới + cấu kiện.
 - Cấu kiện mất trục (trục bị xóa) → giữ nguyên chỗ, bỏ gắn, cảnh báo danh sách.
@@ -139,8 +195,9 @@ Tổng ước 15–19 lượt. Sau G7 mới quay lại R6c, R7.
 
 - Hỏng bản vẽ cũ → giữ đọc v1, test so hình, chỉ ghi v2 khi lưu lưới.
 - G1 đụng 26 file → tách G1a (Core + test) / G1b (chuyển chỗ gọi, không đổi giao diện).
-- Suy dãy sai (gộp nhầm hai cánh) → quy tắc tách dãy + test; bảng v2 cho xem dãy đã suy ra.
+- Điểm gắn phức tạp (chuỗi phụ thuộc, xóa trục gắn) → giải theo đồ thị + báo vòng lặp; xóa trục gắn = đóng băng tại chỗ; test riêng.
+- Gợi ý gộp sai → chỉ gợi ý, người dùng xác nhận; dữ liệu không đổi khi chưa bấm Gộp.
 - Cung làm sai khối lượng → diện tích / chu vi / thể tích theo công thức cung thật; dây cung chỉ để tìm vùng và vẽ 3D.
 - Tường cong là việc lớn nhất → G5 riêng, sau khi lưới xiên đã ổn.
 - Bóng tên chồng nhau → tự đẩy + tắt bóng từng đầu.
-- R6c / R7 lùi ~15–19 lượt (đã chấp nhận ở quyết định 3).
+- R6c / R7 lùi ~15–20 lượt (đã chấp nhận ở quyết định 3).

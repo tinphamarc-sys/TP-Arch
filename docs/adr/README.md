@@ -11,3 +11,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0004](0004-minimal-dependencies.md) | Tối thiểu thư viện ngoài; không DI container; MVVM tự viết |
 | [0005](0005-settings-in-drawing.md) | Cài đặt dự án lưu trong bản vẽ (NOD), mặc định từ standards/ |
 | [0008](0008-acad-refs-nuget-release.md) | DLL tham chiếu AutoCAD từ NuGet; GitHub Actions phát hành TPArch-<phiên bản>.zip |
+| [0009](0009-grid-groups-anchors.md) | Lưới trục v2: nhóm trục lưu tường minh, gắn vào nút / trục; cấu kiện gắn theo cặp mã trục + độ lệch tâm |
