@@ -30,3 +30,26 @@ Nhánh / PR: `claude/r6b-tags-t1` (đặt trên `claude/r6b-dim-fixes`)
 ## Còn dở / việc tiếp theo
 - Người dùng thử mục F 263–269 (269: dim trong bản vẽ kịch bản có bị XCLIP cắt không).
 - T2, T3, T4 (spec tags-v2); G1b.
+
+## Lần 2 (cùng ngày) — ảnh thử dim / tag mới + bản vẽ mẫu của người dùng
+
+Người dùng yêu cầu:
+1. Dim theo chuẩn bản vẽ kiến trúc VN: nằm BÊN TRONG bóng trục (như bản vẽ mẫu), dim qua cửa còn lỗi, lớp trong cùng phải dim được tường
+   bên trong.
+2. Tag Đầy đủ làm mặc định. 3. Tách tag cửa và tag tường thành 2 nút. 4. Review ảnh bản vẽ kịch bản (kích thước, nội thất).
+
+Rà ảnh: dim vẫn ngoài bóng trục; đoạn "50" lẻ ở góc (tường góc không nối: tường dưới bắt đầu x = 0, tường đầu hồi chiếm −50…50); số
+"50" và "1183" dính nhau; lớp chi tiết thiếu tường trong; bản vẽ kịch bản kích thước: dim bị XCLIP cắt gần hết (xác nhận nghi ngờ); khung
+XCLIP hiện viền; nhãn khung tên thành vạch trắng khi zoom xa (nghi hiển thị chữ nhỏ); bản kịch bản kiểu Gọn thiếu ghi chú.
+
+Đã làm (người dùng chốt 1–3 trong chat — ghi ở annotations.md, tags-v2.md):
+- `AnnotationRules.DimChains` (bỏ tham số bubbleRadius): dim từ mặt ngoài 2,5 × chữ, cách 2,5 × chữ; chi tiết có hai mặt tường vuông góc
+  chạm mặt ngoài, bỏ đầu đoạn sát góc; `RequiredOverhang` (cảnh báo đoạn thò ngắn); `DimTextPositions` + module `Dimtmove` / `TextPosition`.
+- Tag: `TagModes.IsFull` (thiếu = Đầy đủ), `AnnotationSet.Content` + `TagsWalls` / `TagsDoors`; lệnh `TPA_TAG_WALL`, `TPA_TAG_DOOR` (bộ
+  tag cũ tách), 3 nút trên tab Chú thích + ribbon; ghi chú trên bản vẽ kịch bản, `ScenarioRules.ContentBounds` chừa thêm một dòng.
+- Checklist mục F 263–272 viết lại.
+
+Kiểm tra: test Core 386 xanh. Module chưa build trên cloud (thiếu WPF) — dựa vào `release` của PR; API mới dùng: `Dimension.Dimtmove`,
+`Dimension.TextPosition` (chưa kiểm trong AutoCAD → mục F 264).
+
+Còn chờ người dùng: thử mục F 263–272; chọn XCLIPFRAME 0 / 2; T2–T4.

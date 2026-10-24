@@ -41,48 +41,41 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Bottom_Side_Has_Detail_Axis_And_Overall_Chains_Outside_The_Grid()
+        public void Bottom_Side_Has_Detail_Axis_And_Overall_Chains_Inside_The_Bubbles()
         {
-            List<DimChain> chains = AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), 300, Text, DimSides.Bottom);
+            List<DimChain> chains = AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), Text, DimSides.Bottom);
 
             Assert.Equal(3, chains.Count);
             DimChain detail = chains.Single(c => c.Layer == 1);
-            Assert.Equal(new[] { -100.0, 2550, 3450, 6100 }, detail.Stations.Select(v => Math.Round(v, 6)).ToArray());
+            // Kiểu VN (ảnh mẫu 24/10): 200 | 2450 | 900 | 2450 | 200 — có bề dày tường đầu hồi ở hai góc.
+            Assert.Equal(new[] { -100.0, 100, 2550, 3450, 5900, 6100 }, detail.Stations.Select(v => Math.Round(v, 6)).ToArray());
             Assert.Equal(new[] { 0.0, 6000 }, chains.Single(c => c.Layer == 2).Stations.ToArray());
             Assert.Equal(new[] { -100.0, 6100 }, chains.Single(c => c.Layer == 3).Stations.Select(v => Math.Round(v, 6)).ToArray());
 
-            (Vector2 gmin, _) = ViewRules.GridBounds(Grid(), 300);
+            // Từ mặt ngoài (−100) ra: 2,5 / 5 / 7,5 × chữ — giữa nhà và bóng trục.
             Assert.True(detail.Horizontal);
-            Assert.Equal(gmin.Y - 500, detail.Line, 6);
-            Assert.Equal(gmin.Y - 1250, chains.Single(c => c.Layer == 2).Line, 6);
-            Assert.Equal(gmin.Y - 2000, chains.Single(c => c.Layer == 3).Line, 6);
+            Assert.Equal(-100 - 625, detail.Line, 6);
+            Assert.Equal(-100 - 1250, chains.Single(c => c.Layer == 2).Line, 6);
+            Assert.Equal(-100 - 1875, chains.Single(c => c.Layer == 3).Line, 6);
             Assert.Equal(1, detail.Toward);
         }
 
         [Fact]
-        public void Left_Side_Without_Openings_Skips_Detail_Chain_Same_As_Overall()
+        public void Left_Side_Is_Vertical_With_End_Wall_Thickness()
         {
-            List<DimChain> chains = AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), 300, Text, DimSides.Left);
+            List<DimChain> chains = AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), Text, DimSides.Left);
 
-            Assert.Equal(new[] { 2, 3 }, chains.Select(c => c.Layer).ToArray());
-            DimChain axes = chains[0];
-            Assert.False(axes.Horizontal);
-            Assert.Equal(new[] { 0.0, 4000 }, axes.Stations.ToArray());
-            Assert.Equal(new[] { -100.0, 4100 }, chains[1].Stations.Select(v => Math.Round(v, 6)).ToArray());
-
-            // Chuỗi còn lại xếp sát vào: trục ở vị trí lớp 1, tổng ở vị trí lớp 2.
-            (Vector2 gmin, _) = ViewRules.GridBounds(Grid(), 300);
-            Assert.Equal(gmin.X - 500, axes.Line, 6);
-            Assert.Equal(gmin.X - 1250, chains[1].Line, 6);
-
-            // Dưới có cửa: 3 chuỗi; trên, trái, phải không có lỗ mở: 2 chuỗi.
-            Assert.Equal(3 + 2 + 2 + 2, AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), 300, Text, DimSides.All).Count);
+            DimChain detail = chains.Single(c => c.Layer == 1);
+            Assert.False(detail.Horizontal);
+            Assert.Equal(new[] { -100.0, 100, 3900, 4100 }, detail.Stations.Select(v => Math.Round(v, 6)).ToArray());
+            Assert.Equal(new[] { 0.0, 4000 }, chains.Single(c => c.Layer == 2).Stations.ToArray());
+            Assert.Equal(12, AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), Text, DimSides.All).Count);
         }
 
         [Fact]
         public void Without_Walls_Two_Axes_Give_Only_Axis_Chain()
         {
-            List<DimChain> chains = AnnotationRules.DimChains(Grid(), new List<SectionSolid>(), 300, Text, DimSides.Bottom);
+            List<DimChain> chains = AnnotationRules.DimChains(Grid(), new List<SectionSolid>(), Text, DimSides.Bottom);
 
             DimChain axes = Assert.Single(chains); // tổng trục đầu → cuối trùng chuỗi trục
             Assert.Equal(2, axes.Layer);
@@ -93,18 +86,18 @@ namespace TPArch.Core.Tests.Project
         {
             AxisGrid grid = Grid();
             grid.Vertical = GridSpacing.ToAxes(new[] { 3000.0, 3000 }, GridNames.Numbers(3));
-            List<DimChain> chains = AnnotationRules.DimChains(grid, new List<SectionSolid>(), 300, Text, DimSides.Bottom);
+            List<DimChain> chains = AnnotationRules.DimChains(grid, new List<SectionSolid>(), Text, DimSides.Bottom);
 
             Assert.Equal(new[] { 2, 3 }, chains.Select(c => c.Layer).ToArray());
             Assert.Equal(new[] { 0.0, 6000 }, chains[1].Stations.ToArray());
         }
 
         /// <summary>
-        /// Ca thử của người dùng 24/10: nhà 3 nhịp 3600 × 4500, tường 80 kín theo tim + 2 tường trong đâm vào (chữ T), cửa chỉ ở tường trong.
-        /// Trước: lớp chi tiết "40 3600 3600 3600 40" lặp lại lớp trục. Sau: mỗi phía chỉ trục + tổng.
+        /// Ca thử của người dùng 24/10: nhà 3 nhịp 3600 × 4500, tường 80 kín theo tim + 2 tường trong đâm vào (chữ T). Lớp chi tiết như bản vẽ
+        /// mẫu: 80 | 3520 | 80 | 3520 | 80 | 3520 | 80 (trước: "40 3600 3600 3600 40", không có tường trong).
         /// </summary>
         [Fact]
-        public void User_Case_Three_Bays_No_Facade_Openings_Has_Axis_And_Overall_Only()
+        public void User_Case_Detail_Chain_Shows_Interior_Wall_Faces()
         {
             AxisGrid grid = Grid();
             grid.Vertical = GridSpacing.ToAxes(new[] { 3600.0, 3600, 3600 }, GridNames.Numbers(4));
@@ -114,13 +107,26 @@ namespace TPArch.Core.Tests.Project
             solids.AddRange(SectionSolids.FromWall(OpenWall(80, false, (3600, 0), (3600, 4500))));
             solids.AddRange(SectionSolids.FromWall(OpenWall(80, false, (7200, 0), (7200, 4500))));
 
-            List<DimChain> chains = AnnotationRules.DimChains(grid, solids, 300, Text, DimSides.All);
+            List<DimChain> chains = AnnotationRules.DimChains(grid, solids, Text, DimSides.All);
 
-            Assert.Equal(8, chains.Count);
-            DimChain[] top = chains.Where(c => c.Side == DimSides.Top).ToArray();
-            Assert.Equal(new[] { 0.0, 3600, 7200, 10800 }, top[0].Stations.ToArray());
-            Assert.Equal(new[] { -40.0, 10840 }, top[1].Stations.Select(v => Math.Round(v, 6)).ToArray());
-            Assert.Equal(new[] { -40.0, 4540 }, chains.Where(c => c.Side == DimSides.Right).Last().Stations.Select(v => Math.Round(v, 6)).ToArray());
+            Assert.Equal(12, chains.Count);
+            DimChain top = chains.Single(c => c.Side == DimSides.Top && c.Layer == 1);
+            Assert.Equal(new[] { -40.0, 40, 3560, 3640, 7160, 7240, 10760, 10840 }, top.Stations.Select(v => Math.Round(v, 6)).ToArray());
+            Assert.Equal(new[] { -40.0, 40, 4460, 4540 }, chains.Single(c => c.Side == DimSides.Right && c.Layer == 1).Stations.Select(v => Math.Round(v, 6)).ToArray());
+        }
+
+        [Fact]
+        public void Untrimmed_Corner_Does_Not_Add_Tiny_Segment()
+        {
+            // Tường ngoài vẽ rời, không nối góc (ảnh thử 24/10: "50 1183 …"): tường dưới từ x = 0, tường đầu hồi chiếm góc −50…50.
+            var solids = new List<SectionSolid>();
+            solids.AddRange(SectionSolids.FromWall(OpenWall(100, false, (0, 0), (6000, 0))));
+            solids.AddRange(SectionSolids.FromWall(OpenWall(100, false, (0, 0), (0, 4000))));
+            solids.AddRange(SectionSolids.FromWall(OpenWall(100, false, (6000, 0), (6000, 4000))));
+
+            DimChain detail = AnnotationRules.DimChains(Grid(), solids, Text, DimSides.Bottom).Single(c => c.Layer == 1);
+
+            Assert.Equal(new[] { -50.0, 50, 5950, 6050 }, detail.Stations.Select(v => Math.Round(v, 6)).ToArray());
         }
 
         [Fact]
@@ -134,23 +140,56 @@ namespace TPArch.Core.Tests.Project
             second.Openings.Add(door);
             var solids = SectionSolids.FromWall(OpenWall(80, false, (0, 0), (3600, 0))).Concat(SectionSolids.FromWall(second)).ToList();
 
-            DimChain detail = AnnotationRules.DimChains(Grid(), solids, 300, Text, DimSides.Bottom).Single(c => c.Layer == 1);
+            DimChain detail = AnnotationRules.DimChains(Grid(), solids, Text, DimSides.Bottom).Single(c => c.Layer == 1);
 
             Assert.Equal(new[] { 0.0, 6750, 7650, 10800 }, detail.Stations.Select(v => Math.Round(v, 6)).ToArray());
         }
 
         [Fact]
-        public void Title_Goes_Below_Bottom_Dims()
+        public void Dims_Inside_Bubbles_Need_Enough_Overhang()
         {
-            List<DimChain> chains = AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), 300, Text, DimSides.All);
-            (Vector2 gmin, _) = ViewRules.GridBounds(Grid(), 300);
-            double reserve = AnnotationRules.BottomReserve(chains, gmin.Y, Text);
+            List<DimChain> chains = AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), Text, DimSides.All);
 
-            Assert.Equal(2000 + 125, reserve, 6); // đường dim ngoài cùng (lớp 3, 8 × chữ) + đầu đường gióng
-            PlanTitleLayout title = ViewRules.PlanTitleLayout(Grid(), 300, Text, "MẶT BẰNG TẦNG 1", "TL 1:50", reserve);
+            // Chuỗi ngoài cùng cách trục biên 100 + 7,5 × chữ, + 2,5 × chữ chữ / khe.
+            Assert.Equal(100 + 1875 + 625, AnnotationRules.RequiredOverhang(Grid(), chains, Text), 6);
+        }
+
+        [Fact]
+        public void Title_Stays_Under_Bubbles_When_Dims_Fit_And_Moves_Down_When_Not()
+        {
+            List<DimChain> chains = AnnotationRules.DimChains(Grid(), SectionSolids.FromWall(Box()), Text, DimSides.All);
+            (Vector2 gmin, _) = ViewRules.GridBounds(Grid(), 300); // đoạn thò 1500: bóng trục ngoài chuỗi dim
+
+            Assert.Equal(0, AnnotationRules.BottomReserve(chains, gmin.Y, Text));
+
+            AxisGrid shortGrid = Grid();
+            shortGrid.Overhang = 500; // dim lòi ra ngoài bóng trục → tên bản vẽ xuống dưới dim
+            (Vector2 smin, _) = ViewRules.GridBounds(shortGrid, 300);
+            double reserve = AnnotationRules.BottomReserve(chains, smin.Y, Text);
+            Assert.Equal(1975 - 1100 + 125, reserve, 6);
+            PlanTitleLayout title = ViewRules.PlanTitleLayout(shortGrid, 300, Text, "MẶT BẰNG TẦNG 1", "TL 1:50", reserve);
             double lowestDim = chains.Where(c => c.Side == DimSides.Bottom).Min(c => c.Line);
             Assert.True(title.TitleCenter.Y + (title.TitleHeight / 2) <= lowestDim - (3 * Text) + 1e-6);
-            Assert.Equal(0, AnnotationRules.BottomReserve(chains.Where(c => c.Side != DimSides.Bottom), gmin.Y, Text));
+        }
+
+        [Fact]
+        public void Short_Segment_Text_Moves_Out_And_Does_Not_Overlap()
+        {
+            List<(double At, int Row)> texts = AnnotationRules.DimTextPositions(new[] { -50.0, 50, 3550, 3650, 7200 }, Text);
+
+            Assert.Equal(4, texts.Count);
+            Assert.Equal((1800.0, 0), texts[1]); // vừa đoạn: giữa đoạn
+            Assert.True(texts[0].At < -50 && texts[0].Row == 0); // đoạn đầu ngắn: ra ngoài bên trái
+            Assert.True(texts[2].At > 3650 && texts[2].Row == 0); // đoạn ngắn giữa: sang bên còn chỗ
+
+            List<(double At, int Row)> crowded = AnnotationRules.DimTextPositions(new[] { 0.0, 100, 200, 300, 5000 }, Text);
+            Assert.Contains(crowded, x => x.Row == 1); // ba đoạn ngắn liền nhau: một số lên hàng 2
+            double w = ViewRules.EstimateWidth("100", Text);
+            var row0 = crowded.Take(3).Where(x => x.Row == 0).Select(x => x.At).OrderBy(x => x).ToList();
+            for (int i = 1; i < row0.Count; i++)
+            {
+                Assert.True(row0[i] - row0[i - 1] >= w, "số dim hàng 1 chồng nhau");
+            }
         }
 
         // ---------------------------------------------------------------- tag tường v2 (spec tags-v2 T1)
@@ -203,7 +242,7 @@ namespace TPArch.Core.Tests.Project
                 Typed(OpenWall(200, false, (3600, 0), (3600, 4500)), "T200"),
                 Typed(OpenWall(100, false, (7200, 0), (7200, 4500)), "T100"),
             };
-            WallTagResult result = AnnotationRules.WallTags(walls, Code, Text, null); // thiếu kiểu ghi = Gọn
+            WallTagResult result = AnnotationRules.WallTags(walls, Code, Text, TagModes.Compact);
 
             Assert.Equal(new[] { "T200", "T200" }, result.Tags.Select(t => t.Text).ToArray());
             Assert.Equal("T100", result.DominantCode);
@@ -251,12 +290,15 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Old_Tag_Set_Without_Mode_Reads_As_Compact()
+        public void Old_Tag_Set_Reads_As_Full_With_Walls_And_Doors()
         {
             AnnotationSet set = AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1,
                 "{\"id\":\"x\",\"gridHandle\":12,\"sides\":\"BTLR\"}"));
 
-            Assert.Equal(TagModes.Compact, set.TagMode);
+            Assert.True(TagModes.IsFull(set.TagMode)); // mặc định Đầy đủ (chốt 24/10)
+            Assert.True(set.TagsWalls && set.TagsDoors); // bộ tag cũ = cả tường + cửa
+            Assert.True(TagModes.IsFull(null));
+            Assert.False(new AnnotationSet { Content = TagContents.Doors }.TagsWalls);
         }
 
         private static Wall OpenWall(double thickness, bool closed, params (double X, double Y)[] points)

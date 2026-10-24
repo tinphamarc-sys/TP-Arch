@@ -96,7 +96,7 @@ namespace TPArch.Module.Project.Services
             }
             else
             {
-                FillTags(block, walls, set.TagMode);
+                FillTags(block, walls, set);
             }
         }
 
@@ -104,12 +104,23 @@ namespace TPArch.Module.Project.Services
         {
             double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
             List<SectionSolid> solids = walls.SelectMany(SectionSolids.FromWall).ToList();
-            List<DimChain> chains = AnnotationRules.DimChains(local, solids, GridRenderer.BubbleRadius(_settings), TextHeight, set.Sides);
+            List<DimChain> chains = AnnotationRules.DimChains(local, solids, TextHeight, set.Sides);
             ObjectId style = EnsureDimStyle(scale);
             ObjectId layer = Layer(LayerIds.Dim);
             double foot = 2.5 * scale; // chân đường gióng: 2,5 mm giấy về phía công trình
+            double t = TextHeight;
+            double need = AnnotationRules.RequiredOverhang(local, chains, t);
+            if (need > local.Overhang + AnnotationRules.Merge)
+            {
+                Warnings.Add($"Dim tự động: đoạn thò trục {local.Overhang:0} mm chưa đủ để dim nằm trong bóng trục — cần ≥ "
+                    + $"{Math.Ceiling(need / 100) * 100:0} mm (bảng Lưới trục → Đoạn thò ra).");
+            }
+
             foreach (DimChain chain in chains)
             {
+                // Chữ "trên" đường dim theo DIMTAD: dim ngang → +Y, dim đứng (xoay 90°) → −X.
+                Vector2 up = chain.Horizontal ? new Vector2(0, 1) : new Vector2(-1, 0);
+                List<(double At, int Row)> texts = AnnotationRules.DimTextPositions(chain.Stations, t);
                 for (int i = 0; i + 1 < chain.Stations.Count; i++)
                 {
                     double a = chain.Stations[i];
@@ -121,11 +132,20 @@ namespace TPArch.Module.Project.Services
                         : new RotatedDimension(Math.PI / 2, new Point3d(footAt, a, 0), new Point3d(footAt, b, 0), new Point3d(chain.Line, mid, 0), string.Empty, style);
                     Add(block, dimension, layer);
                     dimension.DimensionStyle = style; // SetDatabaseDefaults (trong Add) đã đặt về kiểu dim hiện hành
+                    (double at, int row) = texts[i];
+                    if (row > 0 || Math.Abs(at - mid) > AnnotationRules.Merge)
+                    {
+                        // Đoạn ngắn: số đặt ra ngoài / lên hàng 2 (AnnotationRules.DimTextPositions), không kèm leader, không dời đường dim.
+                        Vector2 onLine = chain.Horizontal ? new Vector2(at, chain.Line) : new Vector2(chain.Line, at);
+                        Vector2 position = onLine + (up * ((0.8 * scale) + (t / 2) + (row * t * 1.2)));
+                        dimension.Dimtmove = 2;
+                        dimension.TextPosition = position.ToPoint3d();
+                    }
                 }
             }
         }
 
-        private void FillTags(BlockTableRecord block, List<Wall> walls, string? mode)
+        private void FillTags(BlockTableRecord block, List<Wall> walls, AnnotationSet set)
         {
             List<WallType> wallTypes = ReadWallTypes();
             List<DoorType> doorTypes = ReadDoorTypes();
@@ -133,13 +153,16 @@ namespace TPArch.Module.Project.Services
             ObjectId doorLayer = Layer(LayerIds.DoorTag);
             double t = TextHeight;
 
-            // Tag tường theo mặt tường liền (Gọn / Đầy đủ, spec tags-v2 T1); ghi chú của kiểu Gọn nằm ở khung mặt bằng (TagNote).
-            foreach (TagPlacement tag in AnnotationRules.WallTags(walls, w => WallCode(w, wallTypes), t, mode).Tags)
+            // Tag tường theo mặt tường liền (Đầy đủ / Gọn, spec tags-v2 T1); ghi chú của kiểu Gọn nằm ở khung mặt bằng (TagNote).
+            if (set.TagsWalls)
             {
-                AddTag(block, tag, wallLayer);
+                foreach (TagPlacement tag in AnnotationRules.WallTags(walls, w => WallCode(w, wallTypes), t, set.TagMode).Tags)
+                {
+                    AddTag(block, tag, wallLayer);
+                }
             }
 
-            foreach (Wall wall in walls)
+            foreach (Wall wall in set.TagsDoors ? walls : new List<Wall>())
             {
                 foreach (TagPlacement door in AnnotationRules.DoorTags(wall, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name), t))
@@ -283,7 +306,7 @@ namespace TPArch.Module.Project.Services
             AxisGrid? placed = GridByHandle(gridHandle);
             AnnotationSet? set = placed is null
                 ? null
-                : ViewReader.All(_tr, _db).TagSets.Select(s => s.Set).FirstOrDefault(s => s.GridHandle == gridHandle);
+                : ViewReader.All(_tr, _db).TagSets.Select(s => s.Set).FirstOrDefault(s => s.GridHandle == gridHandle && s.TagsWalls);
             if (set is null || TagModes.IsFull(set.TagMode))
             {
                 return string.Empty;
@@ -314,7 +337,7 @@ namespace TPArch.Module.Project.Services
             local.Angle = 0;
             double radius = GridRenderer.BubbleRadius(_settings);
             List<SectionSolid> solids = PlanWalls(placed).SelectMany(SectionSolids.FromWall).ToList();
-            List<DimChain> chains = AnnotationRules.DimChains(local, solids, radius, TextHeight, set.Sides);
+            List<DimChain> chains = AnnotationRules.DimChains(local, solids, TextHeight, set.Sides);
             (Vector2 gmin, _) = ViewRules.GridBounds(local, radius);
             return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
         }

@@ -60,7 +60,7 @@ namespace TPArch.Module.Project.Services
             string levelName = _project.Levels.FirstOrDefault(l => l.Id == view.LevelId)?.Name ?? string.Empty;
             string title = ScenarioRules.Title(view, template, levelName);
             double radius = GridRenderer.BubbleRadius(_settings);
-            AxisGrid? source = ScenarioSource(view);
+            AxisGrid? source = ScenarioSource(view, out long gridHandle);
             AxisGrid grid = source ?? _project.Grid;
 
             if (levelName.Length == 0)
@@ -108,7 +108,9 @@ namespace TPArch.Module.Project.Services
             }
 
             double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
-            PlanTitleLayout layout = ViewRules.PlanTitleLayout(grid, radius, TextHeight, title, ViewRules.ScaleText(scale));
+            // Kịch bản có hạng mục Chữ, cos, ghi chú (chép bộ tag) + tag tường kiểu Gọn → ghi chú "Tường không ghi ký hiệu là …" như mặt bằng.
+            string note = source != null && template?.Includes(ViewCategories.Annotations) == true ? TagNote(gridHandle) : string.Empty;
+            PlanTitleLayout layout = ViewRules.PlanTitleLayout(grid, radius, TextHeight, title, ViewRules.ScaleText(scale), 0, note);
             ObjectId text = Layer(LayerIds.Text);
             AddText(block, layout.Title, layout.TitleCenter, layout.TitleHeight, text, centered: true);
             Add(block, EntityFactory.CreateLine(layout.Underline), text);
@@ -118,6 +120,11 @@ namespace TPArch.Module.Project.Services
             {
                 AddText(block, layout.ScaleText, layout.ScaleCenter, layout.ScaleHeight, text, centered: true);
             }
+
+            if (layout.Note.Length > 0)
+            {
+                AddText(block, layout.Note, layout.NoteCenter, layout.NoteHeight, text, centered: true);
+            }
         }
 
         /// <summary>Nới vùng chép ra ngoài bóng tên trục (đơn vị bản vẽ).</summary>
@@ -125,10 +132,12 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>
         /// Lưới của mặt bằng tầng nguồn (vị trí / góc thật): theo handle khung mặt bằng, mất thì tìm khung mặt bằng cùng tầng
-        /// (ghi lại handle vào <paramref name="view"/>); null = tầng chưa có mặt bằng.
+        /// (ghi lại handle vào <paramref name="view"/>); null = tầng chưa có mặt bằng. <paramref name="gridHandle"/>: block lưới của mặt bằng
+        /// đó (0 = không có — lưới dựng lại từ khung công trình).
         /// </summary>
-        private AxisGrid? ScenarioSource(ScenarioView view)
+        private AxisGrid? ScenarioSource(ScenarioView view, out long gridHandle)
         {
+            gridHandle = 0;
             PlanView? plan = null;
             if (view.PlanHandle != 0 && _db.TryGetObjectId(new Handle(view.PlanHandle), out ObjectId planId) && !planId.IsErased)
             {
@@ -160,6 +169,7 @@ namespace TPArch.Module.Project.Services
             if (plan.GridHandle != 0 && _db.TryGetObjectId(new Handle(plan.GridHandle), out ObjectId gridId) && !gridId.IsErased
                 && GridReader.TryRead(_tr, _tr.GetObject(gridId, OpenMode.ForRead)) is AxisGrid placed)
             {
+                gridHandle = plan.GridHandle;
                 return placed;
             }
 

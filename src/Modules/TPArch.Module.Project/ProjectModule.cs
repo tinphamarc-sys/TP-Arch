@@ -76,8 +76,11 @@ namespace TPArch.Module.Project
                 "Công trình", "Dim tự động", ProjectCommandNames.DimAuto,
                 "Bấm vào mặt bằng → 3 lớp dim mỗi phía (chi tiết / trục / tổng), tự vẽ lại khi ⟳"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Tag tự động", ProjectCommandNames.TagAuto,
-                "Bấm vào mặt bằng → mã kiểu tường + mã kiểu cửa, tự vẽ lại khi ⟳"));
+                "Công trình", "Tag tường", ProjectCommandNames.TagWall,
+                "Bấm vào mặt bằng → mã kiểu tường (đầy đủ / gọn, phía trong nhà), tự vẽ lại khi ⟳"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Tag cửa", ProjectCommandNames.TagDoor,
+                "Bấm vào mặt bằng → mã kiểu cửa phía không mở cánh, tự vẽ lại khi ⟳"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Dựng 3D", ProjectCommandNames.Model3dBuild,
                 "Dựng / dựng lại mô hình 3D: tường (có lỗ cửa), cột, dầm, sàn của mọi tầng ghép theo lưới + cos"));

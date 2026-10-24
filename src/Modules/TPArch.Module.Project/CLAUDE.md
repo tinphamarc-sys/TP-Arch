@@ -34,8 +34,9 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   Document, đổi kiểu hiển thị bằng `VSCURRENT` qua SendStringToExecute). `ViewSet.Models`; ⟳ dựng lại sau cùng.
 - R6b (đã viết code, chờ build): dim + tag tự động — spec `docs/specs/project/annotations.md`. Core `Annotations.cs`;
   `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim TPA_DIM_<tỷ lệ>; gán DimensionStyle SAU Add vì SetDatabaseDefaults
-  đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_AUTO`). `ViewSet.DimSets / TagSets`; ⟳ vẽ
-  lại trước trích đoạn + bản vẽ kịch bản.
+  đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_WALL`, `TPA_TAG_DOOR`; `TPA_TAG_AUTO` cũ =
+  cả hai). `ViewSet.DimSets / TagSets`; ⟳ vẽ lại trước trích đoạn + bản vẽ kịch bản. 24/10: dim kiểu VN trong bóng trục, tag v2 T1
+  (spec `tags-v2.md`); khung mặt bằng / bản vẽ kịch bản đọc bộ dim / tag của lưới (`BottomDimReserve`, `TagNote`).
 
 ## Quy tắc
 

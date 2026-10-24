@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.Serialization;
 using TPArch.Core.Geometry;
@@ -32,9 +33,17 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sides", Order = 3)]
         public string Sides { get; set; } = null!;
 
-        /// <summary>Bộ tag: kiểu ghi tag tường (<see cref="TagModes"/>; thiếu = gọn). Bộ dim: bỏ qua.</summary>
+        /// <summary>Bộ tag: kiểu ghi tag tường (<see cref="TagModes"/>; thiếu = đầy đủ). Bộ dim: bỏ qua.</summary>
         [DataMember(Name = "tagMode", Order = 4, EmitDefaultValue = false)]
         public string TagMode { get; set; } = null!;
+
+        /// <summary>Bộ tag: tag gì (<see cref="TagContents"/>; thiếu = cả tường + cửa — bộ tag tạo trước 24/10). Bộ dim: bỏ qua.</summary>
+        [DataMember(Name = "content", Order = 5, EmitDefaultValue = false)]
+        public string Content { get; set; } = null!;
+
+        public bool TagsWalls => Content != TagContents.Doors;
+
+        public bool TagsDoors => Content != TagContents.Walls;
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -44,27 +53,41 @@ namespace TPArch.Core.Project
         {
             Id ??= Guid.NewGuid().ToString("D");
             Sides ??= DimSides.All;
-            TagMode ??= TagModes.Compact;
+            TagMode ??= TagModes.Full;
+            Content ??= TagContents.All;
         }
 
         private void SetDefaults()
         {
             Id = Guid.NewGuid().ToString("D");
             Sides = DimSides.All;
-            TagMode = TagModes.Compact;
+            TagMode = TagModes.Full;
+            Content = TagContents.All;
         }
+    }
+
+    /// <summary>Nội dung bộ tag: tag tường và tag cửa là hai nút / hai bộ riêng (người dùng chốt 24/10).</summary>
+    public static class TagContents
+    {
+        /// <summary>Cả tường + cửa (bộ tag cũ, lệnh TPA_TAG_AUTO).</summary>
+        public const string All = "";
+
+        public const string Walls = "walls";
+
+        public const string Doors = "doors";
     }
 
     /// <summary>Kiểu ghi tag tường (spec docs/specs/project/tags-v2.md T1).</summary>
     public static class TagModes
     {
-        /// <summary>Gọn (mặc định): chỉ tag kiểu khác kiểu phổ biến nhất + ghi chú "Tường không ghi ký hiệu là …".</summary>
+        /// <summary>Gọn: chỉ tag kiểu khác kiểu phổ biến nhất + ghi chú "Tường không ghi ký hiệu là …".</summary>
         public const string Compact = "compact";
 
-        /// <summary>Đầy đủ: một tag cho mỗi mặt tường liền cùng kiểu.</summary>
+        /// <summary>Đầy đủ (mặc định, người dùng chốt 24/10): một tag cho mỗi mặt tường liền cùng kiểu.</summary>
         public const string Full = "full";
 
-        public static bool IsFull(string? mode) => string.Equals(mode, Full, StringComparison.Ordinal);
+        /// <summary>Mọi giá trị khác <see cref="Compact"/> (kể cả thiếu) = đầy đủ.</summary>
+        public static bool IsFull(string? mode) => !string.Equals(mode, Compact, StringComparison.Ordinal);
     }
 
     /// <summary>Kết quả tag tường của một mặt bằng: các tag + mã chủ đạo (kiểu Gọn) để ghi chú dưới tên bản vẽ.</summary>
@@ -131,22 +154,32 @@ namespace TPArch.Core.Project
         /// <summary>Hai điểm dim gần hơn mức này coi là một (mm).</summary>
         public const double Merge = 1;
 
+        /// <summary>Chuỗi dim đầu cách mặt ngoài nhà (không có tường: trục biên) bao nhiêu × chữ.</summary>
+        public const double FirstChainOffset = 2.5;
+
+        /// <summary>Khoảng giữa hai chuỗi dim liên tiếp (× chữ).</summary>
+        public const double ChainSpacing = 2.5;
+
         /// <summary>
-        /// Tối đa ba lớp dim mỗi phía, NGOÀI khung bao lưới (gồm bóng tên trục): chuỗi đầu cách khung 2 × chữ, các chuỗi sau cách nhau 3 × chữ.
-        /// Lớp 1 (chi tiết) = hai đầu mặt ngoài + hai đầu mỗi mặt ngoài liền + mép mọi lỗ mở trên các đoạn tường mặt ngoài phía đó (đoạn chạm
-        /// mép khung bao nhà, nằm dọc theo phía) — bỏ nếu trùng số lớp trục / tổng; lớp 2 (trục) = các trục vuông góc phía đó (≥ 2 trục); lớp 3 (tổng) = mặt ngoài → mặt ngoài (không có tường:
-        /// trục đầu → trục cuối). <paramref name="walls"/>: khối đứng của tường (toạ độ lưới); <paramref name="grid"/>: lưới gốc 0, góc 0.
+        /// Dim tự động kiểu bản vẽ kiến trúc Việt Nam (người dùng chốt 24/10 theo bản vẽ mẫu): tối đa 3 chuỗi mỗi phía, nằm GIỮA nhà và bóng tên
+        /// trục — chuỗi đầu cách mặt ngoài nhà <see cref="FirstChainOffset"/> × chữ, chuỗi sau cách <see cref="ChainSpacing"/> × chữ; từ trong
+        /// ra: chi tiết, trục, tổng. Chi tiết = hai đầu nhà + đầu mỗi đoạn mặt ngoài liền + mép lỗ mở trên tường mặt ngoài + HAI MẶT của mọi
+        /// tường vuông góc chạm vào mặt ngoài phía đó (tường trong, tường đầu hồi ở góc) — bỏ nếu trùng chuỗi trục / tổng. Trục = các trục
+        /// vuông góc phía đó (≥ 2). Tổng = mặt ngoài → mặt ngoài (không tường: trục đầu → cuối; bỏ nếu trùng chuỗi trục).
+        /// <paramref name="walls"/>: khối đứng của tường (toạ độ lưới); <paramref name="grid"/>: lưới gốc 0, góc 0.
+        /// Bóng trục phải nằm ngoài chuỗi ngoài cùng: kiểm bằng <see cref="RequiredOverhang"/>.
         /// </summary>
-        public static List<DimChain> DimChains(AxisGrid grid, IReadOnlyList<SectionSolid> walls, double bubbleRadius, double textHeight, string sides)
+        public static List<DimChain> DimChains(AxisGrid grid, IReadOnlyList<SectionSolid> walls, double textHeight, string sides)
         {
             var result = new List<DimChain>();
-            (Vector2 gmin, Vector2 gmax) = ViewRules.GridBounds(grid, bubbleRadius);
             List<SectionSolid> list = (walls ?? Array.Empty<SectionSolid>()).Where(w => w.Footprint.Count >= 3).ToList();
             bool hasWalls = list.Count > 0;
             double minX = hasWalls ? list.Min(w => w.Footprint.Min(p => p.X)) : 0;
             double maxX = hasWalls ? list.Max(w => w.Footprint.Max(p => p.X)) : 0;
             double minY = hasWalls ? list.Min(w => w.Footprint.Min(p => p.Y)) : 0;
             double maxY = hasWalls ? list.Max(w => w.Footprint.Max(p => p.Y)) : 0;
+            IReadOnlyList<double> xs = grid.VerticalPositions;
+            IReadOnlyList<double> ys = grid.HorizontalPositions;
             double t = textHeight;
 
             foreach (char side in (sides ?? DimSides.All).ToUpperInvariant().Distinct())
@@ -159,68 +192,29 @@ namespace TPArch.Core.Project
 
                 // Hướng ra ngoài: dưới / trái = −1, trên / phải = +1.
                 double outward = side == 'B' || side == 'L' ? -1 : 1;
-                double frame = side switch
-                {
-                    'B' => gmin.Y,
-                    'T' => gmax.Y,
-                    'L' => gmin.X,
-                    _ => gmax.X,
-                };
+
+                // Mép tham chiếu: mặt ngoài nhà; không có tường: trục biên phía đó (không có trục: gốc lưới).
+                double face = hasWalls
+                    ? side switch { 'B' => minY, 'T' => maxY, 'L' => minX, _ => maxX }
+                    : side switch
+                    {
+                        'B' => ys.Count > 0 ? ys.Min() : grid.OriginY,
+                        'T' => ys.Count > 0 ? ys.Max() : grid.OriginY,
+                        'L' => xs.Count > 0 ? xs.Min() : grid.OriginX,
+                        _ => xs.Count > 0 ? xs.Max() : grid.OriginX,
+                    };
                 var candidates = new List<DimChain>();
 
-                // Lớp 1: chi tiết mặt ngoài.
+                // Lớp 1: chi tiết.
                 if (hasWalls)
                 {
-                    double face = side switch
-                    {
-                        'B' => minY,
-                        'T' => maxY,
-                        'L' => minX,
-                        _ => maxX,
-                    };
                     double lo = horizontal ? minX : minY;
                     double hi = horizontal ? maxX : maxY;
-                    var points = new List<double> { lo, hi };
-                    var facade = new List<(double Lo, double Hi)>();
-                    foreach (SectionSolid wall in list)
-                    {
-                        // Phần chân tường nằm trên mặt ngoài — kể cả tường vuông góc (góc nhà thuộc tường đầu hồi): mặt ngoài liền.
-                        List<double> onFace = wall.Footprint
-                            .Where(p => Math.Abs((horizontal ? p.Y : p.X) - face) <= Merge)
-                            .Select(p => horizontal ? p.X : p.Y)
-                            .ToList();
-                        if (onFace.Count >= 2)
-                        {
-                            facade.Add((onFace.Min(), onFace.Max()));
-                        }
-
-                        double along = horizontal ? wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X) : wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y);
-                        double across = horizontal ? wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y) : wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X);
-                        if (along <= across || onFace.Count < 2)
-                        {
-                            continue; // lỗ mở: chỉ của đoạn tường nằm dọc mặt ngoài phía này
-                        }
-
-                        foreach (SolidOpening opening in wall.Openings)
-                        {
-                            points.Add(horizontal ? opening.A.X : opening.A.Y);
-                            points.Add(horizontal ? opening.B.X : opening.B.Y);
-                        }
-                    }
-
-                    // Đoạn tường nối tiếp trên cùng mặt ngoài (tách ở chỗ tường trong đâm vào) = một mặt liền: chỉ lấy hai đầu mỗi
-                    // mặt liền, không lấy chỗ nối (người dùng 24/10: chỗ nối sinh đoạn 40 / 3600 lặp lại lớp trục).
-                    foreach ((double a, double b) in Union(facade))
-                    {
-                        points.Add(a);
-                        points.Add(b);
-                    }
-
-                    AddChain(candidates, side, 1, horizontal, 0, -outward, points.Where(v => v >= lo - Merge && v <= hi + Merge));
+                    AddChain(candidates, side, 1, horizontal, 0, -outward, DetailStations(list, horizontal, face, outward, lo, hi));
                 }
 
                 // Lớp 2: trục vuông góc phía đó.
-                IReadOnlyList<double> axes = horizontal ? grid.VerticalPositions : grid.HorizontalPositions;
+                IReadOnlyList<double> axes = horizontal ? xs : ys;
                 if (axes.Count >= 2)
                 {
                     AddChain(candidates, side, 2, horizontal, 0, -outward, axes);
@@ -236,7 +230,7 @@ namespace TPArch.Core.Project
                     AddChain(candidates, side, 3, horizontal, 0, -outward, new[] { axes.Min(), axes.Max() });
                 }
 
-                // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục (mặt ngoài không có lỗ mở), tổng trùng trục (chỉ 2 trục, không tường).
+                // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục, tổng trùng trục (chỉ 2 trục, không tường).
                 DimChain? detail = candidates.FirstOrDefault(c => c.Layer == 1);
                 DimChain? axis = candidates.FirstOrDefault(c => c.Layer == 2);
                 DimChain? total = candidates.FirstOrDefault(c => c.Layer == 3);
@@ -250,16 +244,161 @@ namespace TPArch.Core.Project
                     candidates.Remove(total);
                 }
 
-                // Xếp từ trong ra: chuỗi đầu cách khung 2 × chữ, chuỗi sau cách nhau 3 × chữ (không chừa chỗ cho chuỗi đã bỏ).
+                // Xếp từ trong ra, chuỗi bị bỏ không chừa chỗ.
                 for (int k = 0; k < candidates.Count; k++)
                 {
-                    candidates[k].Line = frame + (outward * ((2 * t) + (k * 3 * t)));
+                    candidates[k].Line = face + (outward * t * (FirstChainOffset + (k * ChainSpacing)));
                 }
 
                 result.AddRange(candidates);
             }
 
             return result;
+        }
+
+        /// <summary>Điểm dim lớp chi tiết của một phía (xem <see cref="DimChains"/>).</summary>
+        private static List<double> DetailStations(List<SectionSolid> walls, bool horizontal, double face, double outward, double lo, double hi)
+        {
+            double Along(Vector2 p) => horizontal ? p.X : p.Y;
+            double Across(Vector2 p) => horizontal ? p.Y : p.X;
+
+            var points = new List<double> { lo, hi };
+            var facade = new List<(double Lo, double Hi)>();
+            double thickness = 0;
+            var perpendicular = new List<SectionSolid>();
+            foreach (SectionSolid wall in walls)
+            {
+                List<double> onFace = wall.Footprint.Where(p => Math.Abs(Across(p) - face) <= Merge).Select(Along).ToList();
+                double along = wall.Footprint.Max(Along) - wall.Footprint.Min(Along);
+                double across = wall.Footprint.Max(Across) - wall.Footprint.Min(Across);
+                if (along > across && onFace.Count >= 2)
+                {
+                    // Tường mặt ngoài phía này: đoạn mặt ngoài + mép lỗ mở.
+                    facade.Add((onFace.Min(), onFace.Max()));
+                    thickness = Math.Max(thickness, across);
+                    foreach (SolidOpening opening in wall.Openings)
+                    {
+                        points.Add(Along(opening.A));
+                        points.Add(Along(opening.B));
+                    }
+                }
+                else if (along < across)
+                {
+                    perpendicular.Add(wall);
+                }
+            }
+
+            if (thickness <= 0)
+            {
+                thickness = walls.Max(w => Math.Min(w.Footprint.Max(Along) - w.Footprint.Min(Along), w.Footprint.Max(Across) - w.Footprint.Min(Across)));
+            }
+
+            // Đầu mỗi đoạn mặt ngoài liền (chỗ mặt ngoài lùi / thụt). Chỗ nối các đoạn liền không thành điểm; đầu đoạn cách đầu nhà không
+            // quá một bề dày tường = góc nhà do tường đầu hồi chiếm (đã có điểm của tường đầu hồi) → bỏ.
+            foreach ((double a, double b) in Union(facade))
+            {
+                foreach (double v in new[] { a, b })
+                {
+                    if (Math.Abs(v - lo) > thickness + Merge && Math.Abs(v - hi) > thickness + Merge)
+                    {
+                        points.Add(v);
+                    }
+                }
+            }
+
+            // Hai mặt của tường vuông góc chạm mặt ngoài từ phía trong (tường trong, tường đầu hồi) — như bản vẽ mẫu: "100 3040 100 5480 …".
+            foreach (SectionSolid wall in perpendicular)
+            {
+                double near = outward < 0 ? wall.Footprint.Min(Across) : wall.Footprint.Max(Across);
+                if (Math.Abs(near - face) <= thickness + Merge)
+                {
+                    points.Add(wall.Footprint.Min(Along));
+                    points.Add(wall.Footprint.Max(Along));
+                }
+            }
+
+            return points.Where(v => v >= lo - Merge && v <= hi + Merge).ToList();
+        }
+
+        /// <summary>
+        /// Đoạn thò trục tối thiểu (mm, tính từ trục biên) để mọi chuỗi dim nằm TRONG bóng trục: tới chuỗi ngoài cùng + chữ trên đường dim
+        /// + khe (2,5 × chữ). Lưới có đoạn thò nhỏ hơn → dim chạm / đè bóng trục: cảnh báo người dùng tăng đoạn thò ở bảng lưới.
+        /// </summary>
+        public static double RequiredOverhang(AxisGrid grid, IEnumerable<DimChain> chains, double textHeight)
+        {
+            IReadOnlyList<double> xs = grid.VerticalPositions;
+            IReadOnlyList<double> ys = grid.HorizontalPositions;
+            double yLo = ys.Count > 0 ? ys.Min() : grid.OriginY;
+            double yHi = ys.Count > 0 ? ys.Max() : grid.OriginY;
+            double xLo = xs.Count > 0 ? xs.Min() : grid.OriginX;
+            double xHi = xs.Count > 0 ? xs.Max() : grid.OriginX;
+            double need = 0;
+            foreach (DimChain chain in chains ?? Array.Empty<DimChain>())
+            {
+                double reach = chain.Side switch
+                {
+                    DimSides.Bottom => yLo - chain.Line,
+                    DimSides.Top => chain.Line - yHi,
+                    DimSides.Left => xLo - chain.Line,
+                    _ => chain.Line - xHi,
+                };
+                need = Math.Max(need, reach + (textHeight * 2.5));
+            }
+
+            return need;
+        }
+
+        /// <summary>
+        /// Chỗ đặt số dim dọc một chuỗi (toạ độ dọc chuỗi + hàng: 0 = sát đường dim, 1 = hàng thứ hai). Số vừa đoạn → giữa đoạn; không vừa
+        /// (đoạn ngắn: bề dày tường 100…) → ra ngoài đoạn về phía còn chỗ; vẫn chồng số bên cạnh → hàng thứ hai giữa đoạn.
+        /// Trước 24/10: AutoCAD tự đẩy số ra, số các đoạn ngắn liền nhau dính nhau ("501183").
+        /// </summary>
+        public static List<(double At, int Row)> DimTextPositions(IReadOnlyList<double> stations, double textHeight)
+        {
+            double t = textHeight;
+            double gap = t * 0.3;
+            int count = Math.Max((stations?.Count ?? 0) - 1, 0);
+            var result = new (double At, int Row)[count];
+            var width = new double[count];
+            var placed = new List<(double Lo, double Hi)>();
+            var pending = new List<int>();
+            for (int i = 0; i < count; i++)
+            {
+                double a = stations![i], b = stations[i + 1];
+                width[i] = ViewRules.EstimateWidth(Math.Round(b - a).ToString("0", CultureInfo.InvariantCulture), t);
+                if (b - a >= width[i] + (2 * gap))
+                {
+                    result[i] = ((a + b) / 2, 0);
+                    placed.Add((((a + b) / 2) - (width[i] / 2), ((a + b) / 2) + (width[i] / 2)));
+                }
+                else
+                {
+                    pending.Add(i);
+                }
+            }
+
+            bool Free(double at, double w) => placed.All(p => at + (w / 2) + gap <= p.Lo || at - (w / 2) - gap >= p.Hi);
+
+            foreach (int i in pending)
+            {
+                double a = stations![i], b = stations[i + 1], w = width[i];
+                double left = a - gap - (w / 2), right = b + gap + (w / 2);
+                double roomLeft = i > 0 ? stations[i] - stations[i - 1] : double.MaxValue;
+                double roomRight = i + 1 < count ? stations[i + 2] - stations[i + 1] : double.MaxValue;
+                double[] tries = roomLeft >= roomRight ? new[] { left, right } : new[] { right, left };
+                double? at = tries.Cast<double?>().FirstOrDefault(x => Free(x!.Value, w));
+                if (at.HasValue)
+                {
+                    result[i] = (at.Value, 0);
+                    placed.Add((at.Value - (w / 2), at.Value + (w / 2)));
+                }
+                else
+                {
+                    result[i] = ((a + b) / 2, 1);
+                }
+            }
+
+            return result.ToList();
         }
 
         /// <summary>
@@ -269,7 +408,7 @@ namespace TPArch.Core.Project
         public static double BottomReserve(IEnumerable<DimChain> chains, double gridMinY, double textHeight)
         {
             List<DimChain> bottom = (chains ?? Array.Empty<DimChain>()).Where(c => c.Side == DimSides.Bottom).ToList();
-            return bottom.Count == 0 ? 0 : (gridMinY - bottom.Min(c => c.Line)) + (textHeight * 0.5);
+            return bottom.Count == 0 ? 0 : Math.Max(0, (gridMinY - bottom.Min(c => c.Line)) + (textHeight * 0.5));
         }
 
         private static bool SameStations(DimChain a, DimChain? b) =>

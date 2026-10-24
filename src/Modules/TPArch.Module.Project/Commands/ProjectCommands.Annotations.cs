@@ -13,27 +13,36 @@ using TPArch.Module.Project.Services;
 namespace TPArch.Module.Project.Commands
 {
     /// <summary>
-    /// Dim + tag tự động cho mặt bằng (R6b, spec docs/specs/project/annotations.md). Mỗi lưới (mặt bằng) có tối đa một bộ dim và một bộ
-    /// tag; tạo lại trên lưới đã có bộ → cập nhật bộ đó. ⟳ vẽ lại theo tường hiện tại.
+    /// Dim + tag tự động cho mặt bằng (R6b, spec docs/specs/project/annotations.md, tags-v2.md). Mỗi lưới (mặt bằng) có tối đa một bộ dim,
+    /// một bộ tag tường và một bộ tag cửa (tách hai nút 24/10; bộ tag cũ "tường + cửa" tự tách khi tag lại một phần); tạo lại trên lưới đã
+    /// có bộ → cập nhật bộ đó. ⟳ vẽ lại theo tường hiện tại.
     /// </summary>
     public sealed partial class ProjectCommands
     {
         [CommandMethod(ProjectCommandNames.DimAuto)]
-        public void DimAutoCommand() => CreateAnnotations(dims: true);
+        public void DimAutoCommand() => CreateAnnotations(dims: true, TagContents.All);
 
+        [CommandMethod(ProjectCommandNames.TagWall)]
+        public void TagWallCommand() => CreateAnnotations(dims: false, TagContents.Walls);
+
+        [CommandMethod(ProjectCommandNames.TagDoor)]
+        public void TagDoorCommand() => CreateAnnotations(dims: false, TagContents.Doors);
+
+        /// <summary>Lệnh cũ: tag tường + cửa một lần (giữ cho bản vẽ / thói quen cũ; giao diện dùng hai nút riêng).</summary>
         [CommandMethod(ProjectCommandNames.TagAuto)]
-        public void TagAutoCommand() => CreateAnnotations(dims: false);
+        public void TagAutoCommand() => CreateAnnotations(dims: false, TagContents.All);
 
-        private static void CreateAnnotations(bool dims)
+        private static void CreateAnnotations(bool dims, string content)
         {
-            string what = dims ? "dim tự động" : "tag tường + cửa";
+            bool walls = !dims && content != TagContents.Doors;
+            string what = dims ? "dim tự động" : content == TagContents.Walls ? "tag tường" : content == TagContents.Doors ? "tag cửa" : "tag tường + cửa";
             Run("tạo " + what, (doc, ed, service) =>
             {
                 ProjectModel project = service.GetCurrent();
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 string sides = DimSides.All;
-                string mode = TagModes.Compact;
+                string mode = TagModes.Full;
                 bool all = false;
                 Point3d? picked = null;
                 while (picked is null && !all)
@@ -42,7 +51,7 @@ namespace TPArch.Module.Project.Commands
                     string modeText = TagModes.IsFull(mode) ? "đầy đủ" : "gọn: chỉ kiểu khác kiểu chính + ghi chú";
                     var options = new PromptPointOptions(dims
                         ? $"\nBấm vào mặt bằng cần dim ({sideText})"
-                        : $"\nBấm vào mặt bằng cần tag tường + cửa (tag tường {modeText})")
+                        : walls ? $"\nBấm vào mặt bằng cần {what} (tag tường {modeText})" : $"\nBấm vào mặt bằng cần {what}")
                     {
                         AppendKeywordsToMessage = true,
                     };
@@ -51,9 +60,9 @@ namespace TPArch.Module.Project.Commands
                     {
                         options.Keywords.Add("Sides", "Phia", "đổi Phía (4 phía / dưới + trái)");
                     }
-                    else
+                    else if (walls)
                     {
-                        options.Keywords.Add("Mode", "Kieu", "đổi Kiểu ghi (gọn / đầy đủ)");
+                        options.Keywords.Add("Mode", "Kieu", "đổi Kiểu ghi (đầy đủ / gọn)");
                     }
 
                     PromptPointResult result = ed.GetPoint(options);
@@ -107,32 +116,63 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     ViewSet existing = ViewReader.All(tr, db);
-                    List<(ObjectId Id, AnnotationSet Set)> sets = dims ? existing.DimSets : existing.TagSets;
                     foreach (var target in targets)
                     {
                         long handle = target.Id.Handle.Value;
-                        var old = sets.FirstOrDefault(s => s.Set.GridHandle == handle);
-                        if (old.Set != null)
+                        if (dims)
                         {
-                            if (dims)
+                            var old = existing.DimSets.FirstOrDefault(s => s.Set.GridHandle == handle);
+                            if (old.Set != null)
                             {
                                 old.Set.Sides = sides;
+                                renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, true);
+                                updated++;
                             }
                             else
                             {
-                                old.Set.TagMode = mode;
+                                renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Sides = sides }, true, target.Grid);
+                                created++;
                             }
-
-                            renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, dims);
-                            updated++;
                         }
                         else
                         {
-                            renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Sides = sides, TagMode = mode }, dims, target.Grid);
-                            created++;
+                            foreach (string part in content == TagContents.All ? new[] { TagContents.Walls, TagContents.Doors } : new[] { content })
+                            {
+                                var old = existing.TagSets.FirstOrDefault(s => s.Set.GridHandle == handle && s.Set.Content == part);
+                                var legacy = existing.TagSets.FirstOrDefault(s => s.Set.GridHandle == handle && s.Set.Content == TagContents.All);
+                                if (old.Set is null && legacy.Set != null)
+                                {
+                                    // Bộ tag cũ (tường + cửa): phần này dùng lại bộ cũ, phần kia tách sang bộ mới (giữ nguyên tag đang có).
+                                    legacy.Set.Content = part;
+                                    old = legacy;
+                                    string other = part == TagContents.Walls ? TagContents.Doors : TagContents.Walls;
+                                    if (content != TagContents.All // tag cả hai: lượt sau của vòng lặp tự tạo phần kia
+                                        && !existing.TagSets.Any(s => s.Set.GridHandle == handle && s.Set.Content == other))
+                                    {
+                                        renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Content = other, TagMode = legacy.Set.TagMode }, false, target.Grid);
+                                        created++;
+                                    }
+                                }
+
+                                if (old.Set != null)
+                                {
+                                    if (part == TagContents.Walls)
+                                    {
+                                        old.Set.TagMode = mode;
+                                    }
+
+                                    renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, false);
+                                    updated++;
+                                }
+                                else
+                                {
+                                    renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Content = part, TagMode = mode }, false, target.Grid);
+                                    created++;
+                                }
+                            }
                         }
 
-                        // Khung mặt bằng của lưới này: tên chừa chỗ cho dim phía dưới; ghi chú tag tường kiểu Gọn.
+                        // Khung mặt bằng của lưới này: tên chừa chỗ cho dim phía dưới (nếu dim lòi khỏi bóng trục); ghi chú tag tường kiểu Gọn.
                         foreach (var plan in existing.Plans.Where(p => p.View.GridHandle == handle))
                         {
                             renderer.UpdatePlanView((BlockReference)tr.GetObject(plan.Id, OpenMode.ForWrite), plan.View);
@@ -151,7 +191,7 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                ed.WriteMessage($"\nTP-Arch: {what}: tạo {created}, cập nhật {updated} mặt bằng."
+                ed.WriteMessage($"\nTP-Arch: {what}: tạo {created}, cập nhật {updated} bộ."
                     + " Sửa tường / cửa rồi bấm ⟳ là " + (dims ? "dim" : "tag") + " vẽ lại theo.");
                 PrintWarnings(ed, warnings);
             });

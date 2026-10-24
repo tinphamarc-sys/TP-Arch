@@ -349,13 +349,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 260 | MOVE cả mặt bằng (lưới + tường) → ⟳ | Dim + tag đi theo mặt bằng |
 | 261 | Tạo bản vẽ kịch bản "Mặt bằng kích thước" + "Bố trí nội thất" | Bản kích thước có dim; bản nội thất có tag, không có dim |
 | 262 | Xóa lưới của một mặt bằng → ⟳ | Cảnh báo "lưới trục của mặt bằng đã bị xóa" cho bộ dim / tag đó |
-| 263 | (sửa 24/10) ⊢ Dim tự động trên nhà KHÔNG có cửa ở tường ngoài | Mỗi phía chỉ 2 lớp: trục + tổng (không còn "40 3600 3600 3600 40"); tên bản vẽ + tỷ lệ nằm DƯỚI dim phía dưới, không đè |
-| 264 | Thêm 1 cửa sổ vào tường ngoài phía dưới → ⟳ | Phía dưới có lại 3 lớp: lớp trong = mép ngoài + mép cửa sổ; tên bản vẽ lùi xuống theo |
-| 265 | ⊢ Dim tự động lại → gõ P → bấm (chỉ dưới + trái) → rồi P lần nữa | Tên bản vẽ dịch đúng theo dim phía dưới mỗi lần |
-| 266 | (T1) ⌗ Tag tường + cửa trên nhà tường T100 + vài đoạn T200 | Kiểu Gọn: chỉ tag T200; dưới tên bản vẽ có dòng "Tường không ghi ký hiệu là T100" |
-| 267 | ⌗ Tag lại → gõ K (Đầy đủ) → bấm | Mỗi mặt tường liền một tag (mặt ngoài 3 nhịp T100 = 1 tag); tag tường ngoài nằm TRONG nhà; dòng ghi chú biến mất |
-| 268 | Đổi kiểu một đoạn T200 thành T100 → ⟳ | Kiểu Gọn: tag đó biến mất (thành kiểu chính); nếu hết T200 thì chỉ còn ghi chú |
-| 269 | Bản vẽ kịch bản "Mặt bằng kích thước" (có hạng mục Kích thước) | Chụp ảnh: dim có hiện đủ 3 lớp không, hay bị cắt mất phần ngoài vùng lưới? (nghi bị cắt — xem mục "Còn dở" của tags-v2) |
+| 263 | (sửa 24/10 lần 2) ⊢ Dim tự động trên MẶT BẰNG TẦNG 1 | 3 lớp mỗi phía nằm GIỮA tường và bóng trục (bóng trục ở ngoài cùng); lớp trong có bề dày tường ngoài ở góc + hai mặt mỗi tường trong chạm tường ngoài + mép cửa (vd. 100 · 3500 · 100 …); không còn đoạn "50" lẻ ở góc |
+| 264 | Nhìn các đoạn ngắn (100, 50…) | Số không chồng nhau: ra ngoài đoạn hoặc lên hàng thứ hai; không có leader |
+| 265 | Lưới có đoạn thò ngắn (vd. 800) → ⊢ Dim tự động | Dòng lệnh cảnh báo "đoạn thò trục … chưa đủ … cần ≥ … mm"; tăng đoạn thò ở bảng lưới → ⟳ → dim nằm trong bóng trục, tên bản vẽ ở dưới bóng trục |
+| 266 | (T1) Bảng Chú thích có 3 nút: ⊢ Dim tự động · ⌗ Tag tường · ⌗ Tag cửa | ⌗ Tag tường → chỉ tag tường (mặc định Đầy đủ: mỗi mặt tường liền một tag, tag tường ngoài nằm TRONG nhà); ⌗ Tag cửa → chỉ tag cửa |
+| 267 | ⌗ Tag tường → gõ K (Gọn) → bấm | Chỉ tag kiểu khác kiểu chính (vd. T200); dưới tên bản vẽ có dòng "Tường không ghi ký hiệu là T100" |
+| 268 | Bản vẽ cũ đã có tag (tường + cửa) → ⌗ Tag tường → bấm | Tag cửa vẫn còn (tách sang bộ riêng); tag tường vẽ lại; ⌗ Tag cửa lại → cập nhật, không nhân đôi |
+| 269 | Đổi kiểu một đoạn T200 thành T100 → ⟳ | Tag đổi theo; kiểu Gọn: tag đó biến mất (thành kiểu chính) |
+| 270 | ⟳ → xem bản vẽ kịch bản "Mặt bằng kích thước" | Dim hiện đủ (trước bị XCLIP cắt mất); có tag tường / cửa |
+| 271 | Bản vẽ kịch bản khi tag tường kiểu Gọn | Dưới tên bản vẽ kịch bản có dòng "Tường không ghi ký hiệu là …", nằm trong khung bản vẽ |
+| 272 | Zoom sát vào khung tên của bản vẽ kịch bản | Nhãn ô (Công trình, Chủ đầu tư…) đọc được — ảnh 24/10 thấy vạch trắng đặc khi zoom xa (nghi chỉ là AutoCAD vẽ chữ nhỏ thành hình chữ nhật) |
 
 ## G. Gửi kết quả cho Claude
 
