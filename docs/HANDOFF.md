@@ -13,7 +13,13 @@ Cập nhật: 2026-10-24 — Claude Code (web)
 
 - Đóng gói + phát hành tự động (ADR-0008) — xong, đã merge (PR #1).
 - Bộ nhớ chung cho nhiều AI: `AGENTS.md` (gốc), `CLAUDE.md` / `GEMINI.md` trỏ về, file này, `docs/sessions/`,
-  hướng dẫn cho người dùng `docs/HUONG-DAN-QUY-TRINH.md` — PR #2.
+  hướng dẫn cho người dùng `docs/HUONG-DAN-QUY-TRINH.md` — xong, đã merge (PR #2).
+- `THU-NHANH.bat` (người dùng chỉ vibe code trên web): chọn nhánh GitHub → build → cài vào AutoCAD trên PC — PR #3.
+
+## Cách người dùng làm việc (chốt 24/10)
+
+- Vibe code **chỉ trên web** (claude.ai…). PC `D:\Vide code\TP-Arch` = bản sao để thử, không sửa tay.
+- Cuối phiên AI báo **tên nhánh** → người dùng chạy `THU-NHANH.bat` → thử trong AutoCAD → merge PR → tự phát hành.
 
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 

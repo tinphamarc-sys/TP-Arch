@@ -13,13 +13,35 @@ Mọi việc làm trên trình duyệt, không cần gõ lệnh. Repo: https://g
 Mỗi lúc chỉ cho **một** AI làm trên một PR. Chat thường không kết nối GitHub (ChatGPT / Gemini trên web): dán nội dung
 `docs/HANDOFF.md` vào đầu cuộc trò chuyện — code nó viết phải tự chép vào, dễ lệch, nên hạn chế.
 
-## ② Thử nhanh trên AutoCAD ở máy bạn (không cần build)
+## ② Thử trên AutoCAD ở máy bạn
+
+### Cách A — `THU-NHANH.bat` (nhanh, khuyên dùng, ~2 phút)
+
+**Chuẩn bị một lần** trên PC (PowerShell):
+```powershell
+cd "D:\Vide code\TP-Arch"
+git checkout main
+git pull
+```
+Thư mục `D:\Vide code\TP-Arch` từ giờ chỉ là **bản sao để thử** — không sửa tay trong đó; code thật nằm trên GitHub.
+
+**Mỗi lần thử:**
+1. AI trên web làm xong → báo **tên nhánh** (vd. `claude/g1a-grid-core`).
+2. **Đóng AutoCAD** → mở thư mục `D:\Vide code\TP-Arch` → bấm đúp **`THU-NHANH.bat`**.
+3. Hiện danh sách nhánh mới cập nhật → **Enter** = nhánh mới nhất (thường là nhánh AI vừa làm), hoặc gõ số / tên nhánh.
+4. Đợi chữ xanh **XONG** → mở AutoCAD → thử.
+5. Lỗi: chụp màn hình + `TPA_DIAG` (lỗi lúc build: gửi file `artifacts\setup-log.txt`) → gửi AI **trong cùng phiên** → AI sửa,
+   đẩy lên cùng nhánh → bấm `THU-NHANH.bat` lần nữa.
+
+Quay về bản chính (đã merge): `THU-NHANH.bat` → chọn `main`.
+Không cần đợi GitHub build: máy bạn tự build (lần đầu tải .NET SDK + gói NuGet, chậm hơn).
+
+### Cách B — tải gói thử của pull request (máy không có thư mục dự án)
 
 1. Mở trang PR → đợi dòng kiểm tra **release** chuyển ✅ (~3 phút). ❌ đỏ → bảo AI "PR bị lỗi build, sửa giúp".
 2. Bấm tab **Checks** của PR → **release** (bên trái) → **Summary** → kéo xuống **Artifacts** → bấm **TPArch-0.0.0** để tải.
 3. File tải về là **zip trong zip** → giải nén 2 lần → ra thư mục có `CAI-DAT.bat`.
 4. **Đóng AutoCAD** → bấm đúp `CAI-DAT.bat` → mở AutoCAD → thử chức năng mới.
-5. Có lỗi: chụp màn hình + gõ `TPA_DIAG`, gửi AI **trong cùng phiên đó** → AI sửa trên cùng PR → làm lại từ bước 1.
 
 ## ③ Thử ổn → phát hành bản nâng cấp
 
@@ -38,7 +60,7 @@ Mỗi lúc chỉ cho **một** AI làm trên một PR. Chat thường không k�
 | Mã nguồn + toàn bộ lịch sử mọi lần sửa | Repo GitHub `tinphamarc-sys/TP-Arch` — Private, chỉ bạn và người được mời thấy |
 | Mọi bản cài đã phát hành | Trang **Releases** — bản cũ không mất |
 | Trí nhớ chung của các AI | `AGENTS.md`, `docs/HANDOFF.md`, `docs/plan.md`, `docs/sessions/`, `docs/adr/`, `docs/specs/` |
-| Bản sao trên máy | `D:\Vide code\TP-Arch` — thỉnh thoảng chạy `git pull` để cập nhật |
+| Bản sao để thử trên máy | `D:\Vide code\TP-Arch` — `THU-NHANH.bat` tự cập nhật từ GitHub; không sửa tay |
 
 Làm một lần:
 1. **Bật xác thực 2 lớp GitHub**: https://github.com/settings/security → Two-factor authentication → Enable.
