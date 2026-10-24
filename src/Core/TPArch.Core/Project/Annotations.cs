@@ -157,6 +157,12 @@ namespace TPArch.Core.Project
         public string Text { get; set; } = string.Empty;
 
         public bool Boxed { get; set; }
+
+        /// <summary>Tường được tag (tag tường) — để điền ký hiệu công ty (bề dày, tên kiểu…).</summary>
+        public Wall? Wall { get; set; }
+
+        /// <summary>Lỗ mở được tag (tag cửa) — để điền rộng / cao / cao độ.</summary>
+        public WallOpening? Opening { get; set; }
     }
 
     /// <summary>Quy tắc dim tự động + tag (thuần, test <c>AnnotationTests</c>).</summary>
@@ -481,7 +487,7 @@ namespace TPArch.Core.Project
         /// vẽ, trừ khi bên trái là phía ngoài nhà (đi ra xa tường không gặp tường nào, phía phải thì gặp) → bên phải. Giới hạn: góc trong của
         /// nhà chữ L (đi ra vẫn gặp cánh kia) coi như tường trong.
         /// </summary>
-        public static List<TagPlacement> WallTags(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight)
+        public static List<TagPlacement> WallTags(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight, double halfDepth = 0)
         {
             if (codeOf is null)
             {
@@ -494,7 +500,7 @@ namespace TPArch.Core.Project
             {
                 WallSegmentInfo best = run.OrderByDescending(x => x.FreeHi - x.FreeLo).First();
                 double mid = (best.FreeLo + best.FreeHi) / 2;
-                double reach = (best.Wall.Thickness / 2) + (textHeight * 1.4);
+                double reach = (best.Wall.Thickness / 2) + Reach(textHeight, halfDepth);
                 Vector2 normal = best.Frame.Normal(best.Segment);
                 Vector2 left = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset + reach);
                 Vector2 right = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset - reach);
@@ -504,6 +510,7 @@ namespace TPArch.Core.Project
                     Rotation = Readable(best.Frame.Direction(best.Segment).Angle),
                     Text = best.Code,
                     Boxed = true,
+                    Wall = best.Wall,
                 });
             }
 
@@ -514,7 +521,7 @@ namespace TPArch.Core.Project
         /// Tag cửa / cửa sổ của cả mặt bằng: mã kiểu cửa tại tâm ô cửa, lệch ra phía KHÔNG mở cánh (mở trái → phải và ngược lại) nửa bề dày
         /// + 1,4 × chữ — nhưng nếu phía đó là ngoài nhà (tường ngoài) thì đặt vào TRONG nhà (người dùng 24/10: tag S1 ngoài nhà đè số dim).
         /// </summary>
-        public static List<TagPlacement> OpeningTags(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight)
+        public static List<TagPlacement> OpeningTags(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight, double halfDepth = 0)
         {
             var result = new List<TagPlacement>();
             List<Wall> list = (walls ?? Array.Empty<Wall>()).Where(w => w != null).ToList();
@@ -537,7 +544,7 @@ namespace TPArch.Core.Project
                     }
 
                     double side = string.Equals(opening.Swing, OpeningSwing.Left, StringComparison.Ordinal) ? -1 : 1;
-                    double reach = (wall.Thickness / 2) + (textHeight * 1.4);
+                    double reach = (wall.Thickness / 2) + Reach(textHeight, halfDepth);
                     Vector2 chosen = frame.PointAt(segment, t, wall.CenterOffset + (side * reach));
                     Vector2 other = frame.PointAt(segment, t, wall.CenterOffset - (side * reach));
                     Vector2 outward = frame.Normal(segment) * side;
@@ -547,12 +554,20 @@ namespace TPArch.Core.Project
                         At = self != null && IsOutside(chosen, outward, other, segments, self) ? other : chosen,
                         Rotation = Readable(frame.Direction(segment).Angle),
                         Text = code.Trim(),
+                        Wall = wall,
+                        Opening = opening,
                     });
                 }
             }
 
             return result;
         }
+
+        /// <summary>
+        /// Tâm tag cách mặt tường: 1,4 × chữ (tag 1 dòng như R6b); ký hiệu to hơn (T3, vd. tròn 3 dòng) có nửa bề sâu vuông góc tường
+        /// <paramref name="halfDepth"/> → cách thêm để mép ký hiệu hở mặt tường 0,5 × chữ.
+        /// </summary>
+        public static double Reach(double textHeight, double halfDepth) => Math.Max(textHeight * 1.4, halfDepth + (textHeight * 0.5));
 
         /// <summary>Điểm <paramref name="candidate"/> (đi tiếp theo <paramref name="outward"/>) ở ngoài nhà còn <paramref name="other"/> (đi ngược lại) ở trong?</summary>
         private static bool IsOutside(Vector2 candidate, Vector2 outward, Vector2 other, List<WallSegmentInfo> segments, WallSegmentInfo self) =>

@@ -59,6 +59,7 @@ namespace TPArch.Module.Settings.ViewModels
             ResetCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.Reset));
             ReloadCommand = new RelayCommand(Reload);
             ReapplyWallsCommand = new RelayCommand(() => _commands.Send(TpaCommandNames.WallRegen));
+            TagSymbolsCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.TagSymbols));
 
             _service.Changed += (sender, args) => Reload();
             Reload();
@@ -71,6 +72,9 @@ namespace TPArch.Module.Settings.ViewModels
         public ObservableCollection<LayerRowViewModel> Layers { get; } = new ObservableCollection<LayerRowViewModel>();
 
         public ObservableCollection<NamingRuleRowViewModel> NamingRules { get; } = new ObservableCollection<NamingRuleRowViewModel>();
+
+        /// <summary>Ký hiệu tag đang dùng (chỉ xem; sửa ở bảng TPA_TAG_SYMBOLS).</summary>
+        public ObservableCollection<TagKindRow> TagSymbolRows { get; } = new ObservableCollection<TagKindRow>();
 
         public double DrawingScale
         {
@@ -213,6 +217,8 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand ReapplyWallsCommand { get; }
 
+        public ICommand TagSymbolsCommand { get; }
+
         /// <summary>Nạp lại từ bản vẽ đang mở (bỏ bản nháp).</summary>
         public void Reload()
         {
@@ -254,6 +260,12 @@ namespace TPArch.Module.Settings.ViewModels
                 foreach (NamingRule r in _loaded.Naming.Rules)
                 {
                     NamingRules.Add(new NamingRuleRowViewModel(r, MarkDirty));
+                }
+
+                TagSymbolRows.Clear();
+                foreach (string kind in TagKinds.All)
+                {
+                    TagSymbolRows.Add(new TagKindRow(kind, _loaded.TagSymbols.For(kind)));
                 }
 
                 Message = string.Empty;

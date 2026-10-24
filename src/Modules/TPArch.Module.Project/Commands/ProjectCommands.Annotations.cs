@@ -81,6 +81,11 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 var warnings = new List<string>();
+                if (!dims)
+                {
+                    ViewUpdater.Prepare(db, project, warnings); // block ký hiệu tag công ty (T3) — nạp NGOÀI transaction
+                }
+
                 int created = 0;
                 int updated = 0;
                 var overhangNeed = new DimSideValues();

@@ -55,6 +55,10 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "dim", Order = 10)]
         public DimSettings Dim { get; set; } = null!;
 
+        /// <summary>Ký hiệu tag tường / cửa / cửa sổ của hồ sơ công ty (standards/symbols.json; spec tags-v2 T3).</summary>
+        [DataMember(Name = "tagSymbols", Order = 11)]
+        public TagSymbolSettings TagSymbols { get; set; } = null!;
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -86,6 +90,7 @@ namespace TPArch.Core.Settings
             Naming ??= new NamingSettings();
             Grid ??= new Grids.GridTolerances();
             Dim ??= new DimSettings();
+            TagSymbols ??= new TagSymbolSettings();
             Materials.RemoveAll(m => m is null);
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
@@ -103,6 +108,7 @@ namespace TPArch.Core.Settings
             Naming = new NamingSettings();
             Grid = new Grids.GridTolerances();
             Dim = new DimSettings();
+            TagSymbols = new TagSymbolSettings();
         }
     }
 

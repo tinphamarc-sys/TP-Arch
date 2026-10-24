@@ -389,6 +389,25 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Big_Symbol_Moves_Tag_Clear_Of_Wall_Face()
+        {
+            Wall wall = OpenWall(200, false, (0, 0), (6000, 0));
+            WallOpening door = WallOpening.CreateNew();
+            door.Station = 1000;
+            door.Width = 900;
+            door.Height = 2100;
+            door.Swing = OpeningSwing.Right;
+            wall.Openings.Add(door);
+
+            TagPlacement small = Assert.Single(AnnotationRules.OpeningTags(new List<Wall> { wall }, o => "D1", Text, halfDepth: Text * 0.5));
+            TagPlacement big = Assert.Single(AnnotationRules.OpeningTags(new List<Wall> { wall }, o => "D1", Text, halfDepth: 900));
+
+            Assert.Equal(100 + (Text * 1.4), small.At.Y, 6); // ký hiệu 1 dòng: như cũ
+            Assert.Equal(100 + 900 + (Text * 0.5), big.At.Y, 6); // mép ký hiệu hở mặt tường 0,5 × chữ
+            Assert.Same(door, big.Opening);
+        }
+
+        [Fact]
         public void Old_Tag_Set_Reads_With_Walls_And_Doors()
         {
             AnnotationSet set = AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1,
