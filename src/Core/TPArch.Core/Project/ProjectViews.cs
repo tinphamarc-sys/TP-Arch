@@ -123,6 +123,13 @@ namespace TPArch.Core.Project
         public string Title { get; set; } = string.Empty;
 
         public string ScaleText { get; set; } = string.Empty;
+
+        /// <summary>Ghi chú dưới tỷ lệ (vd. "Tường không ghi ký hiệu là T100"); rỗng = không có.</summary>
+        public string Note { get; set; } = string.Empty;
+
+        public Vector2 NoteCenter { get; set; }
+
+        public double NoteHeight { get; set; }
     }
 
     /// <summary>Quy tắc khung nhìn (thuần, có test <c>ProjectViewTests</c>).</summary>
@@ -202,7 +209,8 @@ namespace TPArch.Core.Project
         /// Tên bản vẽ (cao 2 × chữ, gạch chân) + tỷ lệ (cao 1 × chữ) căn giữa dưới lưới, cách bóng tên trục 3 × chữ — hoặc cách dim phía
         /// dưới 3 × chữ: <paramref name="bottomReserve"/> = <see cref="AnnotationRules.BottomReserve"/> của bộ dim tự động (0 = không có).
         /// </summary>
-        public static PlanTitleLayout PlanTitleLayout(AxisGrid grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0)
+        /// <param name="note">Ghi chú dưới tỷ lệ (cao 1 × chữ) — vd. <see cref="WallTagResult.Note"/> của bộ tag kiểu Gọn.</param>
+        public static PlanTitleLayout PlanTitleLayout(AxisGrid grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0, string? note = null)
         {
             (Vector2 min, Vector2 max) = GridBounds(grid, bubbleRadius);
             double cx = (min.X + max.X) / 2;
@@ -219,6 +227,9 @@ namespace TPArch.Core.Project
                 Underline = new Segment2(new Vector2(cx - half, underlineY), new Vector2(cx + half, underlineY)),
                 ScaleHeight = textHeight,
                 ScaleCenter = new Vector2(cx, underlineY - (textHeight * 1.3)),
+                Note = (note ?? string.Empty).Trim(),
+                NoteHeight = textHeight,
+                NoteCenter = new Vector2(cx, underlineY - (textHeight * (scaleText.Length > 0 ? 2.9 : 1.3))),
             };
         }
 

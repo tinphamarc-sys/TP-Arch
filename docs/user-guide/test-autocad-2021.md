@@ -349,6 +349,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 260 | MOVE cả mặt bằng (lưới + tường) → ⟳ | Dim + tag đi theo mặt bằng |
 | 261 | Tạo bản vẽ kịch bản "Mặt bằng kích thước" + "Bố trí nội thất" | Bản kích thước có dim; bản nội thất có tag, không có dim |
 | 262 | Xóa lưới của một mặt bằng → ⟳ | Cảnh báo "lưới trục của mặt bằng đã bị xóa" cho bộ dim / tag đó |
+| 263 | (sửa 24/10) ⊢ Dim tự động trên nhà KHÔNG có cửa ở tường ngoài | Mỗi phía chỉ 2 lớp: trục + tổng (không còn "40 3600 3600 3600 40"); tên bản vẽ + tỷ lệ nằm DƯỚI dim phía dưới, không đè |
+| 264 | Thêm 1 cửa sổ vào tường ngoài phía dưới → ⟳ | Phía dưới có lại 3 lớp: lớp trong = mép ngoài + mép cửa sổ; tên bản vẽ lùi xuống theo |
+| 265 | ⊢ Dim tự động lại → gõ P → bấm (chỉ dưới + trái) → rồi P lần nữa | Tên bản vẽ dịch đúng theo dim phía dưới mỗi lần |
+| 266 | (T1) ⌗ Tag tường + cửa trên nhà tường T100 + vài đoạn T200 | Kiểu Gọn: chỉ tag T200; dưới tên bản vẽ có dòng "Tường không ghi ký hiệu là T100" |
+| 267 | ⌗ Tag lại → gõ K (Đầy đủ) → bấm | Mỗi mặt tường liền một tag (mặt ngoài 3 nhịp T100 = 1 tag); tag tường ngoài nằm TRONG nhà; dòng ghi chú biến mất |
+| 268 | Đổi kiểu một đoạn T200 thành T100 → ⟳ | Kiểu Gọn: tag đó biến mất (thành kiểu chính); nếu hết T200 thì chỉ còn ghi chú |
+| 269 | Bản vẽ kịch bản "Mặt bằng kích thước" (có hạng mục Kích thước) | Chụp ảnh: dim có hiện đủ 3 lớp không, hay bị cắt mất phần ngoài vùng lưới? (nghi bị cắt — xem mục "Còn dở" của tags-v2) |
 
 ## G. Gửi kết quả cho Claude
 

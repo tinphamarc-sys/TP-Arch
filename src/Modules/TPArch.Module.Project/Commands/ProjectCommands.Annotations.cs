@@ -33,14 +33,16 @@ namespace TPArch.Module.Project.Commands
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 string sides = DimSides.All;
+                string mode = TagModes.Compact;
                 bool all = false;
                 Point3d? picked = null;
                 while (picked is null && !all)
                 {
                     string sideText = sides == DimSides.All ? "4 phía" : "dưới + trái";
+                    string modeText = TagModes.IsFull(mode) ? "đầy đủ" : "gọn: chỉ kiểu khác kiểu chính + ghi chú";
                     var options = new PromptPointOptions(dims
                         ? $"\nBấm vào mặt bằng cần dim ({sideText})"
-                        : "\nBấm vào mặt bằng cần tag tường + cửa")
+                        : $"\nBấm vào mặt bằng cần tag tường + cửa (tag tường {modeText})")
                     {
                         AppendKeywordsToMessage = true,
                     };
@@ -49,6 +51,10 @@ namespace TPArch.Module.Project.Commands
                     {
                         options.Keywords.Add("Sides", "Phia", "đổi Phía (4 phía / dưới + trái)");
                     }
+                    else
+                    {
+                        options.Keywords.Add("Mode", "Kieu", "đổi Kiểu ghi (gọn / đầy đủ)");
+                    }
 
                     PromptPointResult result = ed.GetPoint(options);
                     if (result.Status == PromptStatus.Keyword)
@@ -56,6 +62,10 @@ namespace TPArch.Module.Project.Commands
                         if (result.StringResult == "All")
                         {
                             all = true;
+                        }
+                        else if (result.StringResult == "Mode")
+                        {
+                            mode = TagModes.IsFull(mode) ? TagModes.Compact : TagModes.Full;
                         }
                         else
                         {
@@ -104,23 +114,28 @@ namespace TPArch.Module.Project.Commands
                         var old = sets.FirstOrDefault(s => s.Set.GridHandle == handle);
                         if (old.Set != null)
                         {
-                            old.Set.Sides = sides;
+                            if (dims)
+                            {
+                                old.Set.Sides = sides;
+                            }
+                            else
+                            {
+                                old.Set.TagMode = mode;
+                            }
+
                             renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, dims);
                             updated++;
                         }
                         else
                         {
-                            renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Sides = sides }, dims, target.Grid);
+                            renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Sides = sides, TagMode = mode }, dims, target.Grid);
                             created++;
                         }
 
-                        if (dims)
+                        // Khung mặt bằng của lưới này: tên chừa chỗ cho dim phía dưới; ghi chú tag tường kiểu Gọn.
+                        foreach (var plan in existing.Plans.Where(p => p.View.GridHandle == handle))
                         {
-                            // Tên bản vẽ của mặt bằng này chừa chỗ cho dim phía dưới (hoặc trả lại chỗ khi đổi sang không có phía dưới).
-                            foreach (var plan in existing.Plans.Where(p => p.View.GridHandle == handle))
-                            {
-                                renderer.UpdatePlanView((BlockReference)tr.GetObject(plan.Id, OpenMode.ForWrite), plan.View);
-                            }
+                            renderer.UpdatePlanView((BlockReference)tr.GetObject(plan.Id, OpenMode.ForWrite), plan.View);
                         }
                     }
 

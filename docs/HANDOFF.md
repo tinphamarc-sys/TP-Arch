@@ -22,6 +22,11 @@ Cập nhật: 2026-10-24 — Claude Code (web)
 - **Sửa R6b theo ảnh thử G0 (24/10)**, nhánh `claude/r6b-dim-fixes` (đặt trên nhánh G1a): tên bản vẽ đè dim phía dưới → tên xuống dưới
   dim; lớp chi tiết lặp lại lớp trục ("40 3600 3600 3600 40") khi mặt ngoài không có cửa → bỏ, chỗ nối các đoạn tường không thành điểm
   dim; chuỗi còn lại xếp sát vào. Spec `docs/specs/project/annotations.md`. Chờ người dùng thử lại bằng THU-NHANH.bat.
+- **Tag v2 T1** (spec `docs/specs/project/tags-v2.md`, người dùng chốt 24/10), nhánh `claude/r6b-tags-t1` (đặt trên `claude/r6b-dim-fixes`):
+  kiểu ghi Gọn (mặc định: chỉ tag kiểu khác kiểu chính + ghi chú "Tường không ghi ký hiệu là …" dưới tên bản vẽ) / Đầy đủ (một tag mỗi
+  mặt tường liền), `TPA_TAG_AUTO` gõ K đổi kiểu; tag tường ngoài đặt vào trong nhà. Chờ thử mục F 263–269.
+- Đã chốt, chưa làm: T2 giữ mặt ngoài khi đổi kiểu tường ngoài; T3 ký hiệu theo công ty (⚙ Tiêu chuẩn, block có thuộc tính);
+  T4 tự thiết kế ký hiệu có xem trước, lưu thư viện cá nhân.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -30,15 +35,16 @@ Cập nhật: 2026-10-24 — Claude Code (web)
 
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
-1. **G0**: người dùng thử R6b 24/10 (ảnh: dim 4 phía, tên đè dim dưới, lớp chi tiết thừa) → đã sửa, chờ thử lại nhánh
-   `claude/r6b-dim-fixes`; tag tường + cửa (mục F 253–262) chưa báo. Đạt → G1b.
-2. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
+1. **G0**: người dùng thử R6b 24/10 (ảnh dim + 2 ảnh tag) → đã sửa dim (`claude/r6b-dim-fixes`) + tag T1 (`claude/r6b-tags-t1`), chờ thử
+   lại mục F 263–269. Đạt → G1b. Thứ tự merge: g1a-grid-core → r6b-dim-fixes → r6b-tags-t1.
+2. Sau G1b (hoặc xen nếu người dùng muốn): tag v2 T2 → T3 → T4 (spec tags-v2).
+3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
-3. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
+4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
 
 ## Chờ người dùng thử trong AutoCAD
 
-- R6b: bản sửa dim 24/10 (`claude/r6b-dim-fixes`) + tag tường / cửa — mục F 253–262.
+- R6b: bản sửa dim 24/10 (`claude/r6b-dim-fixes`) + tag T1 (`claude/r6b-tags-t1`) — mục F 263–269 (269: dim trong bản vẽ kịch bản có bị cắt?).
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.
 

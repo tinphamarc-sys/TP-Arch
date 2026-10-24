@@ -96,7 +96,7 @@ namespace TPArch.Module.Project.Services
             }
             else
             {
-                FillTags(block, walls);
+                FillTags(block, walls, set.TagMode);
             }
         }
 
@@ -125,22 +125,22 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        private void FillTags(BlockTableRecord block, List<Wall> walls)
+        private void FillTags(BlockTableRecord block, List<Wall> walls, string? mode)
         {
             List<WallType> wallTypes = ReadWallTypes();
             List<DoorType> doorTypes = ReadDoorTypes();
             ObjectId wallLayer = Layer(LayerIds.WallTag);
             ObjectId doorLayer = Layer(LayerIds.DoorTag);
             double t = TextHeight;
+
+            // Tag tường theo mặt tường liền (Gọn / Đầy đủ, spec tags-v2 T1); ghi chú của kiểu Gọn nằm ở khung mặt bằng (TagNote).
+            foreach (TagPlacement tag in AnnotationRules.WallTags(walls, w => WallCode(w, wallTypes), t, mode).Tags)
+            {
+                AddTag(block, tag, wallLayer);
+            }
+
             foreach (Wall wall in walls)
             {
-                string code = WallTypeRules.Find(wallTypes, wall.TypeId)?.Code
-                    ?? "T" + wall.Thickness.ToString("0.#", CultureInfo.InvariantCulture);
-                if (AnnotationRules.WallTag(wall, code, t) is TagPlacement tag)
-                {
-                    AddTag(block, tag, wallLayer);
-                }
-
                 foreach (TagPlacement door in AnnotationRules.DoorTags(wall, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name), t))
                 {
@@ -274,6 +274,29 @@ namespace TPArch.Module.Project.Services
         /// Khoảng chừa dưới lưới cho dim tự động phía dưới của mặt bằng có lưới <paramref name="gridHandle"/> (toạ độ lưới, mm) — để tên
         /// bản vẽ không đè lên dim. 0 nếu lưới chưa có bộ dim hoặc bộ dim không có phía dưới.
         /// </summary>
+        /// <summary>
+        /// Ghi chú dưới tên bản vẽ của mặt bằng có lưới <paramref name="gridHandle"/>: bộ tag kiểu Gọn → "Tường không ghi ký hiệu là …";
+        /// không có bộ tag / kiểu Đầy đủ / không có tường → rỗng.
+        /// </summary>
+        internal string TagNote(long gridHandle)
+        {
+            AxisGrid? placed = GridByHandle(gridHandle);
+            AnnotationSet? set = placed is null
+                ? null
+                : ViewReader.All(_tr, _db).TagSets.Select(s => s.Set).FirstOrDefault(s => s.GridHandle == gridHandle);
+            if (set is null || TagModes.IsFull(set.TagMode))
+            {
+                return string.Empty;
+            }
+
+            List<WallType> wallTypes = ReadWallTypes();
+            return AnnotationRules.WallTags(PlanWalls(placed!), w => WallCode(w, wallTypes), TextHeight, set.TagMode).Note;
+        }
+
+        /// <summary>Mã tag của tường: mã kiểu; kiểu đã xóa / chưa có kiểu → "T" + dày.</summary>
+        private static string WallCode(Wall wall, List<WallType> wallTypes) =>
+            WallTypeRules.Find(wallTypes, wall.TypeId)?.Code ?? "T" + wall.Thickness.ToString("0.#", CultureInfo.InvariantCulture);
+
         internal double BottomDimReserve(long gridHandle)
         {
             AxisGrid? placed = GridByHandle(gridHandle);

@@ -153,6 +153,112 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(0, AnnotationRules.BottomReserve(chains.Where(c => c.Side != DimSides.Bottom), gmin.Y, Text));
         }
 
+        // ---------------------------------------------------------------- tag tường v2 (spec tags-v2 T1)
+
+        /// <summary>Nhà ảnh thử 24/10: 3 nhịp 3600 × 4500, tường ngoài kín T100 + 2 tường trong T100 (trục 2, 3).</summary>
+        private static List<Wall> ThreeBays()
+        {
+            return new List<Wall>
+            {
+                Typed(OpenWall(100, true, (0, 0), (10800, 0), (10800, 4500), (0, 4500)), "T100"),
+                Typed(OpenWall(100, false, (3600, 0), (3600, 4500)), "T100"),
+                Typed(OpenWall(100, false, (7200, 0), (7200, 4500)), "T100"),
+            };
+        }
+
+        private static Wall Typed(Wall wall, string code)
+        {
+            wall.TypeId = code;
+            return wall;
+        }
+
+        private static string Code(Wall wall) => wall.TypeId ?? string.Empty;
+
+        [Fact]
+        public void Compact_Mode_With_One_Type_Gives_Only_Note()
+        {
+            WallTagResult result = AnnotationRules.WallTags(ThreeBays(), Code, Text, TagModes.Compact);
+
+            Assert.Empty(result.Tags);
+            Assert.Equal("Tường không ghi ký hiệu là T100", result.Note);
+        }
+
+        [Fact]
+        public void Full_Mode_Tags_Each_Continuous_Face_Once()
+        {
+            WallTagResult result = AnnotationRules.WallTags(ThreeBays(), Code, Text, TagModes.Full);
+
+            Assert.Equal(4 + 2, result.Tags.Count); // 4 mặt ngoài + 2 tường trong (trước: 1 tag mỗi tường)
+            Assert.Equal(string.Empty, result.Note);
+        }
+
+        [Fact]
+        public void User_Photo_Mixed_Types_Compact_Tags_Only_T200()
+        {
+            // Ảnh thử 24/10: phía trên trục 2–3 là T200 (mặt ngoài nằm trên trục), tường trong trục 2 là T200.
+            var walls = new List<Wall>
+            {
+                Typed(OpenWall(100, false, (3600, 4500), (0, 4500), (0, 0), (10800, 0), (10800, 4500), (7200, 4500)), "T100"),
+                Typed(OpenWall(200, false, (3600, 4400), (7200, 4400)), "T200"),
+                Typed(OpenWall(200, false, (3600, 0), (3600, 4500)), "T200"),
+                Typed(OpenWall(100, false, (7200, 0), (7200, 4500)), "T100"),
+            };
+            WallTagResult result = AnnotationRules.WallTags(walls, Code, Text, null); // thiếu kiểu ghi = Gọn
+
+            Assert.Equal(new[] { "T200", "T200" }, result.Tags.Select(t => t.Text).ToArray());
+            Assert.Equal("T100", result.DominantCode);
+        }
+
+        [Fact]
+        public void Face_Made_Of_Two_Walls_Gets_One_Tag()
+        {
+            var walls = new List<Wall>
+            {
+                Typed(OpenWall(100, false, (0, 0), (3600, 0)), "T100"),
+                Typed(OpenWall(100, false, (3600, 0), (10800, 0)), "T100"),
+            };
+
+            Assert.Single(AnnotationRules.WallTags(walls, Code, Text, TagModes.Full).Tags);
+        }
+
+        [Fact]
+        public void Exterior_Wall_Tags_Go_Inside_The_Building()
+        {
+            WallTagResult result = AnnotationRules.WallTags(ThreeBays(), Code, Text, TagModes.Full);
+
+            // Mọi tag nằm trong khung nhà 0..10800 × 0..4500 (trước: tag phía trên / trái nằm ngoài).
+            Assert.All(result.Tags, t => Assert.True(t.At.X > 0 && t.At.X < 10800 && t.At.Y > 0 && t.At.Y < 4500, t.At.ToString()));
+            TagPlacement top = result.Tags.Single(t => Math.Abs(t.Rotation) < 1e-9 && t.At.Y > 4000);
+            Assert.Equal(4500 - 50 - (Text * 1.4), top.At.Y, 6);
+        }
+
+        [Fact]
+        public void Free_Standing_Wall_Tag_Stays_Left()
+        {
+            WallTagResult result = AnnotationRules.WallTags(new List<Wall> { Typed(OpenWall(100, false, (0, 0), (5000, 0)), "T100") }, Code, Text, TagModes.Full);
+
+            Assert.Equal(50 + (Text * 1.4), Assert.Single(result.Tags).At.Y, 6);
+        }
+
+        [Fact]
+        public void Note_Sits_Under_Scale_Text()
+        {
+            PlanTitleLayout title = ViewRules.PlanTitleLayout(Grid(), 300, Text, "MẶT BẰNG TẦNG 1", "TL 1:50", 0, "Tường không ghi ký hiệu là T100");
+
+            Assert.Equal("Tường không ghi ký hiệu là T100", title.Note);
+            Assert.True(title.NoteCenter.Y < title.ScaleCenter.Y - Text);
+            Assert.Equal(title.ScaleCenter.X, title.NoteCenter.X, 6);
+        }
+
+        [Fact]
+        public void Old_Tag_Set_Without_Mode_Reads_As_Compact()
+        {
+            AnnotationSet set = AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1,
+                "{\"id\":\"x\",\"gridHandle\":12,\"sides\":\"BTLR\"}"));
+
+            Assert.Equal(TagModes.Compact, set.TagMode);
+        }
+
         private static Wall OpenWall(double thickness, bool closed, params (double X, double Y)[] points)
         {
             Wall wall = Wall.CreateNew();
