@@ -19,7 +19,9 @@ Xem [docs/getting-started.md](docs/getting-started.md): cài công cụ, build, 
 | [docs/adr/](docs/adr/) | Các quyết định kỹ thuật và lý do |
 | [docs/api-cheatsheet/](docs/api-cheatsheet/) | Mẫu code AutoCAD API đã kiểm chứng |
 | [docs/specs/](docs/specs/) | Đặc tả từng tính năng |
-| [CLAUDE.md](CLAUDE.md) | Hướng dẫn cho Claude Code khi phát triển |
+| [docs/HUONG-DAN-QUY-TRINH.md](docs/HUONG-DAN-QUY-TRINH.md) | **Quy trình: phát triển → thử → phát hành → quay lại bản cũ** |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Trạng thái hiện tại, việc tiếp theo (bàn giao giữa các AI) |
+| [AGENTS.md](AGENTS.md) | Hướng dẫn cho mọi AI lập trình (CLAUDE.md, GEMINI.md trỏ về đây) |
 
 ## Lệnh trong AutoCAD (P0)
 
