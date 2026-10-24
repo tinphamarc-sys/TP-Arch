@@ -349,6 +349,26 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 260 | MOVE cả mặt bằng (lưới + tường) → ⟳ | Dim + tag đi theo mặt bằng |
 | 261 | Tạo bản vẽ kịch bản "Mặt bằng kích thước" + "Bố trí nội thất" | Bản kích thước có dim; bản nội thất có tag, không có dim |
 | 262 | Xóa lưới của một mặt bằng → ⟳ | Cảnh báo "lưới trục của mặt bằng đã bị xóa" cho bộ dim / tag đó |
+| 263 | (sửa 24/10 lần 4) ⊢ Dim tự động trên MẶT BẰNG TẦNG 1 (TL 1:50 → dimspace 350; 1:100 → 700) | Lớp trong cách tường 1,5 × dimspace; các lớp cách nhau 1 × dimspace; trên / dưới (4 trục) 3 lớp, tổng TRỤC → TRỤC 10800; trái / phải (2 trục) 2 lớp |
+| 264 | Dòng lệnh + nhìn 4 phía | "đã chỉnh đoạn thò trục … dưới …, trên …, trái …, phải … mm"; bóng trục cách lớp dim ngoài cùng ĐỀU 0,5 × dimspace ở cả 4 phía; U một lần → trả lại |
+| 265 | Nhìn số dim, nhất là "1118 · 200" phía dưới trục 2 và các đoạn 100 | Số nằm GIỮA đoạn (kể cả đoạn 100 / 200); chỉ khi hai số chạm nhau mới dãn nhẹ hoặc một số nhích lên; không còn "50 · 50" ở trục 3 |
+| 266 | (T1) Bảng Chú thích có 3 nút: ⊢ Dim tự động · ⌗ Tag tường · ⌗ Tag cửa | ⌗ Tag tường → mỗi mặt tường liền một tag, tag tường ngoài nằm TRONG nhà; ⌗ Tag cửa → chỉ tag cửa; không còn lựa chọn K / kiểu gọn |
+| 267 | Cửa sổ S1 ở tường ngoài phía dưới | Tag S1 nằm TRONG nhà, không đè số dim (ảnh 24/10 lần 5) |
+| 268 | Bản vẽ cũ đã có tag (tường + cửa) → ⌗ Tag tường → bấm | Tag cửa vẫn còn (tách sang bộ riêng); tag tường vẽ lại; ⌗ Tag cửa lại → cập nhật, không nhân đôi |
+| 269 | Đổi kiểu một đoạn T200 thành T100 → ⟳ | Tag đổi theo |
+| 270 | MOVE bản vẽ kịch bản "Mặt bằng kích thước" → ⟳ (vài lần) | Dim vẫn còn đủ (ảnh 24/10 lần 5: mất dim); có tag; KHÔNG có viền chữ nhật quanh bản chép (XCLIPFRAME = 0) |
+| 271 | Chân dim (đường gióng) + số dim | Đường gióng mỗi lớp dài 1 × dimspace (1:100 → 700); số đoạn 100 / 200 nằm giữa đoạn, không bị AutoCAD đẩy ra |
+| 272 | Zoom sát vào khung tên của bản vẽ kịch bản | Nhãn ô (Công trình, Chủ đầu tư…) đọc được — ĐẠT 24/10 (vạch trắng khi zoom xa chỉ là AutoCAD vẽ chữ nhỏ thành hình chữ nhật) |
+| 273 | (T2) Nhà 4 tường ngoài T110 + 1 tường trong T110 → bấm tường ngoài phía dưới → mini panel đổi kiểu T220 → ✔ | Mặt NGOÀI tường đứng yên (cạnh ngoài vẫn trùng chỗ cũ), tường dày thêm vào TRONG nhà; góc nối tự tính lại; U một lần → trả lại |
+| 274 | Bấm tường TRONG → đổi kiểu T220 | Giữ TIM tường như cũ (dày đều hai bên) |
+| 275 | Tab Tường → bảng Kiểu tường → sửa bề dày T110 → 150 → Lưu | Mọi tường ngoài T110 giữ mặt ngoài, tường trong T110 giữ tim |
+| 276 | (T3) Tab ⚙ Tiêu chuẩn → mục "6. Ký hiệu tag" | 3 dòng Tường / Cửa đi / Cửa sổ ghi ký hiệu đang dùng (mặc định: tường khung chữ nhật, cửa chỉ mã); nút ✎ Thiết kế ký hiệu tag… |
+| 277 | ✎ Thiết kế ký hiệu tag… → Cửa đi → Chọn mẫu "tròn 3 dòng mã / kích thước / cao độ" → Dùng mẫu | Ô xem trước (nền tối) hiện vòng tròn 3 tầng D1 / 1200x1500 / 900 có 2 vạch ngang, giống ký hiệu công ty |
+| 278 | Lưu & vẽ lại tag | Dòng lệnh "đã lưu ký hiệu tag…", tự ⟳; mọi tag cửa trên mặt bằng thành vòng tròn 3 dòng: mã / rộng x cao / cao độ đáy cửa (cửa sổ vẫn chỉ mã vì loại Cửa sổ chưa đổi); tag không đè lên tường |
+| 279 | (block công ty) Chèn block "Ky hieu cua" (thuộc tính Kyhieucua / Kich thuoc / Cao do) vào bản vẽ → ✎ Thiết kế… → Cửa đi → Lấy block trong bản vẽ… → bấm block → gõ tỷ lệ lúc vẽ (vd. 100) | Bảng mở lại, ghi "Block công ty: Ky hieu cua"; Lưu → tag cửa là block đó, thuộc tính tự điền D1 / 1200x1500 / 900 theo từng cửa; chữ căn giữa đúng |
+| 280 | Mở bản vẽ KHÁC (chưa có block) → Tiêu chuẩn của bản vẽ đó gán cùng block (Lấy block…) hoặc chép cài đặt → ⌗ Tag cửa | Tool tự nạp block từ thư viện `%AppData%\TPArch\Symbols\Ky_hieu_cua.dwg`; thiếu file → cảnh báo, vẽ theo hình dự phòng |
+| 281 | (T4) Bảng ký hiệu → Cửa sổ → Hình Lục giác, Dòng 1 `{ma}`, Dòng 2 `{rong}x{cao}`, tick Kẻ ngang, Tên "Cửa sổ công ty" → ★ Lưu vào thư viện | Xem trước đổi NGAY khi gõ; ô Chọn mẫu có thêm "★ Cửa sổ công ty"; bản vẽ khác mở bảng cũng thấy mẫu ★ này |
+| 282 | Chọn mẫu ★ → − Xóa khỏi thư viện; Hủy bảng | Mẫu biến khỏi danh sách; Hủy → tag trong bản vẽ không đổi |
 
 ## G. Gửi kết quả cho Claude
 

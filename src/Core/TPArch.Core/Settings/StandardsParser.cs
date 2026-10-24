@@ -17,10 +17,11 @@ namespace TPArch.Core.Settings
         public const string DoorTypesFile = "door-types.json";
         public const string LayersFile = "layers.json";
         public const string NamingFile = "naming.json";
+        public const string SymbolsFile = "symbols.json";
 
         public static readonly IReadOnlyList<string> FileNames = new[]
         {
-            ProjectDefaultsFile, MaterialsFile, DoorTypesFile, LayersFile, NamingFile,
+            ProjectDefaultsFile, MaterialsFile, DoorTypesFile, LayersFile, NamingFile, SymbolsFile,
         };
 
         /// <param name="readFile">Hàm trả về nội dung file theo tên (null nếu không có).</param>
@@ -40,6 +41,8 @@ namespace TPArch.Core.Settings
                 settings.PaperTextHeightMm = defaults.PaperTextHeightMm;
                 settings.Levels = defaults.Levels ?? new LevelSettings();
                 settings.WallHeight = defaults.WallHeight ?? new WallHeightSettings();
+                settings.Grid = defaults.Grid ?? new Grids.GridTolerances();
+                settings.Dim = defaults.Dim ?? new DimSettings();
             }
 
             settings.Materials = TryRead<MaterialsFileDto>(readFile, MaterialsFile)?.Materials ?? new List<MaterialDefinition>();
@@ -49,6 +52,8 @@ namespace TPArch.Core.Settings
             {
                 Rules = TryRead<NamingFileDto>(readFile, NamingFile)?.Rules ?? new List<NamingRule>(),
             };
+
+            settings.TagSymbols = TryRead<SymbolsFileDto>(readFile, SymbolsFile)?.TagSymbols ?? new TagSymbolSettings();
 
             settings.Materials.RemoveAll(x => x is null);
             settings.DoorTypes.RemoveAll(x => x is null);
@@ -93,6 +98,12 @@ namespace TPArch.Core.Settings
             [DataMember(Name = "wallHeight")]
             public WallHeightSettings? WallHeight { get; set; }
 
+            [DataMember(Name = "grid")]
+            public Grids.GridTolerances? Grid { get; set; }
+
+            [DataMember(Name = "dim")]
+            public DimSettings? Dim { get; set; }
+
             [OnDeserializing]
             private void OnDeserializing(StreamingContext context)
             {
@@ -127,6 +138,13 @@ namespace TPArch.Core.Settings
         {
             [DataMember(Name = "rules")]
             public List<NamingRule>? Rules { get; set; }
+        }
+
+        [DataContract]
+        private sealed class SymbolsFileDto
+        {
+            [DataMember(Name = "tagSymbols")]
+            public TagSymbolSettings? TagSymbols { get; set; }
         }
     }
 }

@@ -53,7 +53,8 @@ namespace TPArch.Module.Project.ViewModels
             Model3dBuildCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dBuild));
             Model3dViewCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dView));
             DimAutoCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.DimAuto));
-            TagAutoCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.TagAuto));
+            TagWallCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.TagWall));
+            TagDoorCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.TagDoor));
             UpdateAllCommand = new RelayCommand(() =>
             {
                 _commands.Send(TpaCommandNames.WallRegen);
@@ -238,7 +239,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand DimAutoCommand { get; }
 
-        public ICommand TagAutoCommand { get; }
+        public ICommand TagWallCommand { get; }
+
+        public ICommand TagDoorCommand { get; }
 
         public ICommand UpdateAllCommand { get; }
 

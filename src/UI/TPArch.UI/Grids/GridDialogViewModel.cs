@@ -112,6 +112,11 @@ namespace TPArch.UI.Grids
             grid.Vertical = Vertical.ToAxes();
             grid.Horizontal = Horizontal.ToAxes();
             grid.Overhang = Overhang;
+            if (Math.Abs(Overhang - _source.Overhang) > 1e-9)
+            {
+                grid.ClearSideOverhangs(); // người dùng tự đặt đoạn thò → bỏ đoạn thò riêng từng phía do dim tự động chỉnh
+            }
+
             grid.BubbleBothEnds = BubbleBothEnds;
             return grid;
         }

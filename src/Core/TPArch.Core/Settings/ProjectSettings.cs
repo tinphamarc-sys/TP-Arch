@@ -47,6 +47,18 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "naming", Order = 8)]
         public NamingSettings Naming { get; set; } = null!;
 
+        /// <summary>Sai số / ngưỡng lưới trục v2 (standards/project-defaults.json mục "grid").</summary>
+        [DataMember(Name = "grid", Order = 9)]
+        public Grids.GridTolerances Grid { get; set; } = null!;
+
+        /// <summary>Dim tự động: dimspace theo tỷ lệ (standards/project-defaults.json mục "dim").</summary>
+        [DataMember(Name = "dim", Order = 10)]
+        public DimSettings Dim { get; set; } = null!;
+
+        /// <summary>Ký hiệu tag tường / cửa / cửa sổ của hồ sơ công ty (standards/symbols.json; spec tags-v2 T3).</summary>
+        [DataMember(Name = "tagSymbols", Order = 11)]
+        public TagSymbolSettings TagSymbols { get; set; } = null!;
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -76,6 +88,9 @@ namespace TPArch.Core.Settings
             DoorTypes ??= new List<DoorTypeDefinition>();
             Layers ??= new List<LayerDefinition>();
             Naming ??= new NamingSettings();
+            Grid ??= new Grids.GridTolerances();
+            Dim ??= new DimSettings();
+            TagSymbols ??= new TagSymbolSettings();
             Materials.RemoveAll(m => m is null);
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
@@ -91,6 +106,9 @@ namespace TPArch.Core.Settings
             DoorTypes = new List<DoorTypeDefinition>();
             Layers = new List<LayerDefinition>();
             Naming = new NamingSettings();
+            Grid = new Grids.GridTolerances();
+            Dim = new DimSettings();
+            TagSymbols = new TagSymbolSettings();
         }
     }
 

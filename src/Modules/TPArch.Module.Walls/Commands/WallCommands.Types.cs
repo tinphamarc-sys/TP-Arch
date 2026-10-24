@@ -76,10 +76,14 @@ namespace TPArch.Module.Walls.Commands
                         return;
                     }
 
-                    foreach (WallItem item in WallSelection.All(tr, db, warnings))
+                    // T2: phía ngoài tính trên bản vẽ TRƯỚC khi sửa (tường ngoài giữ mặt ngoài, dày thêm vào trong).
+                    List<WallItem> items = WallSelection.All(tr, db, warnings);
+                    List<Wall> snapshot = items.Select(i => JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(i.Wall))).ToList();
+                    foreach (WallItem item in items)
                     {
                         WallType? type = WallTypeRules.Find(result, item.Wall.TypeId);
-                        if (type is null || !changed.Contains(type.Id) || !WallTypeRules.ApplyTo(type, item.Wall))
+                        if (type is null || !changed.Contains(type.Id)
+                            || !WallTypeRules.ApplyTo(type, item.Wall, WallExterior.ExteriorSideOnLevel(item.Wall, snapshot)))
                         {
                             continue;
                         }

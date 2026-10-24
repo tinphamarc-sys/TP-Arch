@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.Serialization;
 using TPArch.Core.Geometry;
@@ -32,6 +33,20 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sides", Order = 3)]
         public string Sides { get; set; } = null!;
 
+        /// <summary>
+        /// Không còn dùng (kiểu ghi "gọn" bỏ 24/10 — tag tường luôn đầy đủ); giữ trường để đọc / ghi lại bộ tag đã lưu không mất dữ liệu.
+        /// </summary>
+        [DataMember(Name = "tagMode", Order = 4, EmitDefaultValue = false)]
+        public string? TagMode { get; set; }
+
+        /// <summary>Bộ tag: tag gì (<see cref="TagContents"/>; thiếu = cả tường + cửa — bộ tag tạo trước 24/10). Bộ dim: bỏ qua.</summary>
+        [DataMember(Name = "content", Order = 5, EmitDefaultValue = false)]
+        public string Content { get; set; } = null!;
+
+        public bool TagsWalls => Content != TagContents.Doors;
+
+        public bool TagsDoors => Content != TagContents.Walls;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -40,12 +55,60 @@ namespace TPArch.Core.Project
         {
             Id ??= Guid.NewGuid().ToString("D");
             Sides ??= DimSides.All;
+            Content ??= TagContents.All;
         }
 
         private void SetDefaults()
         {
             Id = Guid.NewGuid().ToString("D");
             Sides = DimSides.All;
+            Content = TagContents.All;
+        }
+    }
+
+    /// <summary>Nội dung bộ tag: tag tường và tag cửa là hai nút / hai bộ riêng (người dùng chốt 24/10).</summary>
+    public static class TagContents
+    {
+        /// <summary>Cả tường + cửa (bộ tag cũ, lệnh TPA_TAG_AUTO).</summary>
+        public const string All = "";
+
+        public const string Walls = "walls";
+
+        public const string Doors = "doors";
+    }
+
+    /// <summary>Giá trị theo từng phía dim (null = phía đó không có dim).</summary>
+    public sealed class DimSideValues
+    {
+        public double? Bottom { get; set; }
+
+        public double? Top { get; set; }
+
+        public double? Left { get; set; }
+
+        public double? Right { get; set; }
+
+        public bool Any => Bottom.HasValue || Top.HasValue || Left.HasValue || Right.HasValue;
+
+        /// <summary>Nâng giá trị của phía <paramref name="side"/> lên ít nhất <paramref name="value"/>.</summary>
+        public void Raise(string side, double value)
+        {
+            switch (side)
+            {
+                case DimSides.Bottom: Bottom = Math.Max(Bottom ?? double.MinValue, value); break;
+                case DimSides.Top: Top = Math.Max(Top ?? double.MinValue, value); break;
+                case DimSides.Left: Left = Math.Max(Left ?? double.MinValue, value); break;
+                case DimSides.Right: Right = Math.Max(Right ?? double.MinValue, value); break;
+            }
+        }
+
+        /// <summary>Gộp lấy lớn nhất từng phía.</summary>
+        public void Raise(DimSideValues other)
+        {
+            if (other.Bottom.HasValue) Raise(DimSides.Bottom, other.Bottom.Value);
+            if (other.Top.HasValue) Raise(DimSides.Top, other.Top.Value);
+            if (other.Left.HasValue) Raise(DimSides.Left, other.Left.Value);
+            if (other.Right.HasValue) Raise(DimSides.Right, other.Right.Value);
         }
     }
 
@@ -94,6 +157,12 @@ namespace TPArch.Core.Project
         public string Text { get; set; } = string.Empty;
 
         public bool Boxed { get; set; }
+
+        /// <summary>Tường được tag (tag tường) — để điền ký hiệu công ty (bề dày, tên kiểu…).</summary>
+        public Wall? Wall { get; set; }
+
+        /// <summary>Lỗ mở được tag (tag cửa) — để điền rộng / cao / cao độ.</summary>
+        public WallOpening? Opening { get; set; }
     }
 
     /// <summary>Quy tắc dim tự động + tag (thuần, test <c>AnnotationTests</c>).</summary>
@@ -102,23 +171,38 @@ namespace TPArch.Core.Project
         /// <summary>Hai điểm dim gần hơn mức này coi là một (mm).</summary>
         public const double Merge = 1;
 
+        /// <summary>Chuỗi dim trong cùng cách mặt ngoài nhà (không có tường: trục biên) bao nhiêu × dimspace (người dùng chốt 24/10).</summary>
+        public const double FirstChainOffset = 1.5;
+
+        /// <summary>Chuỗi dim ngoài cùng cách bóng trục bao nhiêu × dimspace (người dùng chốt 24/10).</summary>
+        public const double BubbleGap = 0.5;
+
         /// <summary>
-        /// Ba lớp dim mỗi phía, NGOÀI khung bao lưới (gồm bóng tên trục): lớp 1 cách khung 2 × chữ, các lớp sau cách nhau 3 × chữ.
-        /// Lớp 1 (chi tiết) = hai đầu mặt ngoài + mép mọi lỗ mở trên các đoạn tường mặt ngoài phía đó (đoạn chạm mép khung bao nhà, nằm
-        /// dọc theo phía); lớp 2 (trục) = các trục vuông góc phía đó (≥ 2 trục); lớp 3 (tổng) = mặt ngoài → mặt ngoài (không có tường:
-        /// trục đầu → trục cuối). <paramref name="walls"/>: khối đứng của tường (toạ độ lưới); <paramref name="grid"/>: lưới gốc 0, góc 0.
+        /// Dim tự động kiểu bản vẽ kiến trúc Việt Nam (người dùng chốt 24/10 theo bản vẽ mẫu): tối đa 3 chuỗi mỗi phía, nằm GIỮA nhà và bóng tên
+        /// trục — chuỗi trong cùng cách mặt ngoài nhà <see cref="FirstChainOffset"/> × dimspace, các chuỗi cách nhau 1 × dimspace
+        /// (<paramref name="dimSpace"/>, mm bản vẽ — <c>DimSettings.Spacing(tỷ lệ)</c>); từ trong
+        /// ra: chi tiết, trục, tổng. Chi tiết = hai đầu nhà + đầu mỗi đoạn mặt ngoài liền + mép lỗ mở trên tường mặt ngoài + HAI MẶT của mọi
+        /// tường vuông góc chạm vào mặt ngoài phía đó (tường trong, tường đầu hồi ở góc) — bỏ nếu trùng chuỗi trục / tổng. Trục = các trục
+        /// vuông góc phía đó (≥ 2). Tổng = trục đầu → trục cuối (chưa đủ 2 trục: mặt ngoài → mặt ngoài); bỏ nếu trùng chuỗi trục (2 trục).
+        /// <paramref name="walls"/>: khối đứng của tường (toạ độ lưới); <paramref name="grid"/>: lưới gốc 0, góc 0.
+        /// Bóng trục phải nằm ngoài chuỗi ngoài cùng: kiểm bằng <see cref="RequiredOverhangs"/>.
         /// </summary>
-        public static List<DimChain> DimChains(AxisGrid grid, IReadOnlyList<SectionSolid> walls, double bubbleRadius, double textHeight, string sides)
+        public static List<DimChain> DimChains(AxisGrid grid, IReadOnlyList<SectionSolid> walls, double dimSpace, string sides)
         {
+            if (!(dimSpace > 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(dimSpace), "dimspace phải lớn hơn 0.");
+            }
+
             var result = new List<DimChain>();
-            (Vector2 gmin, Vector2 gmax) = ViewRules.GridBounds(grid, bubbleRadius);
             List<SectionSolid> list = (walls ?? Array.Empty<SectionSolid>()).Where(w => w.Footprint.Count >= 3).ToList();
             bool hasWalls = list.Count > 0;
             double minX = hasWalls ? list.Min(w => w.Footprint.Min(p => p.X)) : 0;
             double maxX = hasWalls ? list.Max(w => w.Footprint.Max(p => p.X)) : 0;
             double minY = hasWalls ? list.Min(w => w.Footprint.Min(p => p.Y)) : 0;
             double maxY = hasWalls ? list.Max(w => w.Footprint.Max(p => p.Y)) : 0;
-            double t = textHeight;
+            IReadOnlyList<double> xs = grid.VerticalPositions;
+            IReadOnlyList<double> ys = grid.HorizontalPositions;
 
             foreach (char side in (sides ?? DimSides.All).ToUpperInvariant().Distinct())
             {
@@ -130,156 +214,473 @@ namespace TPArch.Core.Project
 
                 // Hướng ra ngoài: dưới / trái = −1, trên / phải = +1.
                 double outward = side == 'B' || side == 'L' ? -1 : 1;
-                double frame = side switch
-                {
-                    'B' => gmin.Y,
-                    'T' => gmax.Y,
-                    'L' => gmin.X,
-                    _ => gmax.X,
-                };
-                double Line(int layer) => frame + (outward * ((2 * t) + ((layer - 1) * 3 * t)));
 
-                // Lớp 1: chi tiết mặt ngoài.
+                // Mép tham chiếu: mặt ngoài nhà; không có tường: trục biên phía đó (không có trục: gốc lưới).
+                double face = hasWalls
+                    ? side switch { 'B' => minY, 'T' => maxY, 'L' => minX, _ => maxX }
+                    : side switch
+                    {
+                        'B' => ys.Count > 0 ? ys.Min() : grid.OriginY,
+                        'T' => ys.Count > 0 ? ys.Max() : grid.OriginY,
+                        'L' => xs.Count > 0 ? xs.Min() : grid.OriginX,
+                        _ => xs.Count > 0 ? xs.Max() : grid.OriginX,
+                    };
+                var candidates = new List<DimChain>();
+
+                // Lớp 1: chi tiết.
                 if (hasWalls)
                 {
-                    double face = side switch
-                    {
-                        'B' => minY,
-                        'T' => maxY,
-                        'L' => minX,
-                        _ => maxX,
-                    };
                     double lo = horizontal ? minX : minY;
                     double hi = horizontal ? maxX : maxY;
-                    var points = new List<double> { lo, hi };
-                    foreach (SectionSolid wall in list)
-                    {
-                        double along = horizontal ? wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X) : wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y);
-                        double across = horizontal ? wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y) : wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X);
-                        double nearest = side switch
-                        {
-                            'B' => wall.Footprint.Min(p => p.Y),
-                            'T' => wall.Footprint.Max(p => p.Y),
-                            'L' => wall.Footprint.Min(p => p.X),
-                            _ => wall.Footprint.Max(p => p.X),
-                        };
-                        if (along <= across || Math.Abs(nearest - face) > Merge)
-                        {
-                            continue; // không phải đoạn mặt ngoài phía này
-                        }
-
-                        foreach (Vector2 p in wall.Footprint)
-                        {
-                            double across0 = horizontal ? p.Y : p.X;
-                            if (Math.Abs(across0 - face) <= Merge)
-                            {
-                                points.Add(horizontal ? p.X : p.Y); // chỉ đỉnh nằm trên mặt ngoài
-                            }
-                        }
-
-                        foreach (SolidOpening opening in wall.Openings)
-                        {
-                            points.Add(horizontal ? opening.A.X : opening.A.Y);
-                            points.Add(horizontal ? opening.B.X : opening.B.Y);
-                        }
-                    }
-
-                    AddChain(result, side, 1, horizontal, Line(1), -outward, points.Where(v => v >= lo - Merge && v <= hi + Merge));
+                    AddChain(candidates, side, 1, horizontal, 0, -outward, DetailStations(list, horizontal, face, outward, lo, hi));
                 }
 
                 // Lớp 2: trục vuông góc phía đó.
-                IReadOnlyList<double> axes = horizontal ? grid.VerticalPositions : grid.HorizontalPositions;
+                IReadOnlyList<double> axes = horizontal ? xs : ys;
                 if (axes.Count >= 2)
                 {
-                    AddChain(result, side, 2, horizontal, Line(2), -outward, axes);
+                    AddChain(candidates, side, 2, horizontal, 0, -outward, axes);
                 }
 
-                // Lớp 3: tổng.
-                if (hasWalls)
+                // Lớp 3: tổng = trục đầu → trục cuối (người dùng 24/10: "dim ngoài cùng là dim bắt vào trục"); chưa đủ 2 trục: mặt ngoài.
+                if (axes.Count >= 2)
                 {
-                    AddChain(result, side, 3, horizontal, Line(3), -outward, horizontal ? new[] { minX, maxX } : new[] { minY, maxY });
+                    AddChain(candidates, side, 3, horizontal, 0, -outward, new[] { axes.Min(), axes.Max() });
                 }
-                else if (axes.Count >= 2)
+                else if (hasWalls)
                 {
-                    AddChain(result, side, 3, horizontal, Line(3), -outward, new[] { axes.Min(), axes.Max() });
+                    AddChain(candidates, side, 3, horizontal, 0, -outward, horizontal ? new[] { minX, maxX } : new[] { minY, maxY });
                 }
+
+                // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục; tổng trùng trục (chỉ 2 trục → "dim 2 lớp thôi").
+                DimChain? detail = candidates.FirstOrDefault(c => c.Layer == 1);
+                DimChain? axis = candidates.FirstOrDefault(c => c.Layer == 2);
+                DimChain? total = candidates.FirstOrDefault(c => c.Layer == 3);
+                if (detail != null && (SameStations(detail, total) || SameStations(detail, axis)))
+                {
+                    candidates.Remove(detail);
+                }
+
+                if (total != null && SameStations(total, axis))
+                {
+                    candidates.Remove(total);
+                }
+
+                // Xếp từ trong ra, chuỗi bị bỏ không chừa chỗ.
+                for (int k = 0; k < candidates.Count; k++)
+                {
+                    candidates[k].Line = face + (outward * dimSpace * (FirstChainOffset + k));
+                }
+
+                result.AddRange(candidates);
+            }
+
+            return result;
+        }
+
+        /// <summary>Điểm dim lớp chi tiết của một phía (xem <see cref="DimChains"/>).</summary>
+        private static List<double> DetailStations(List<SectionSolid> walls, bool horizontal, double face, double outward, double lo, double hi)
+        {
+            double Along(Vector2 p) => horizontal ? p.X : p.Y;
+            double Across(Vector2 p) => horizontal ? p.Y : p.X;
+
+            var points = new List<double> { lo, hi };
+            var facade = new List<(double Lo, double Hi)>();
+            double thickness = 0;
+            var perpendicular = new List<SectionSolid>();
+            foreach (SectionSolid wall in walls)
+            {
+                List<double> onFace = wall.Footprint.Where(p => Math.Abs(Across(p) - face) <= Merge).Select(Along).ToList();
+                double along = wall.Footprint.Max(Along) - wall.Footprint.Min(Along);
+                double across = wall.Footprint.Max(Across) - wall.Footprint.Min(Across);
+                if (along > across && onFace.Count >= 2)
+                {
+                    // Tường mặt ngoài phía này: đoạn mặt ngoài + mép lỗ mở.
+                    facade.Add((onFace.Min(), onFace.Max()));
+                    thickness = Math.Max(thickness, across);
+                    foreach (SolidOpening opening in wall.Openings)
+                    {
+                        points.Add(Along(opening.A));
+                        points.Add(Along(opening.B));
+                    }
+                }
+                else if (along < across)
+                {
+                    perpendicular.Add(wall);
+                }
+            }
+
+            if (thickness <= 0)
+            {
+                thickness = walls.Max(w => Math.Min(w.Footprint.Max(Along) - w.Footprint.Min(Along), w.Footprint.Max(Across) - w.Footprint.Min(Across)));
+            }
+
+            // Hai mặt của tường vuông góc chạm mặt ngoài từ phía trong (tường trong, tường đầu hồi) — như bản vẽ mẫu: "100 3040 100 5480 …".
+            var spans = new List<(double Lo, double Hi)>();
+            foreach (SectionSolid wall in perpendicular)
+            {
+                double near = outward < 0 ? wall.Footprint.Min(Across) : wall.Footprint.Max(Across);
+                if (Math.Abs(near - face) <= thickness + Merge)
+                {
+                    spans.Add((wall.Footprint.Min(Along), wall.Footprint.Max(Along)));
+                    points.Add(wall.Footprint.Min(Along));
+                    points.Add(wall.Footprint.Max(Along));
+                }
+            }
+
+            // Đầu mỗi đoạn mặt ngoài liền (chỗ mặt ngoài lùi / thụt). Chỗ nối các đoạn liền không thành điểm; đầu đoạn cách đầu nhà không
+            // quá một bề dày tường = góc nhà do tường đầu hồi chiếm → bỏ; chỗ lùi nằm trong bề dày một tường vuông góc (bị tường đó che,
+            // ảnh thử 24/10: "50 | 50" ở trục 3) → bỏ.
+            foreach ((double a, double b) in Union(facade))
+            {
+                foreach (double v in new[] { a, b })
+                {
+                    if (Math.Abs(v - lo) > thickness + Merge && Math.Abs(v - hi) > thickness + Merge
+                        && !spans.Any(sp => v > sp.Lo - Merge && v < sp.Hi + Merge))
+                    {
+                        points.Add(v);
+                    }
+                }
+            }
+
+            return points.Where(v => v >= lo - Merge && v <= hi + Merge).ToList();
+        }
+
+        /// <summary>
+        /// Đoạn thò trục vừa khít dim TỪNG PHÍA (mm, tính từ trục biên): tới chuỗi ngoài cùng + <see cref="BubbleGap"/> × dimspace — bóng trục
+        /// cách chuỗi ngoài cùng đều nhau mọi phía (người dùng 24/10: "không đều"). Phía không có dim: null.
+        /// <c>TPA_DIM_AUTO</c> đặt vào <see cref="AxisGrid.OverhangBottom"/>… (làm tròn lên 50 mm).
+        /// </summary>
+        public static DimSideValues RequiredOverhangs(AxisGrid grid, IEnumerable<DimChain> chains, double dimSpace)
+        {
+            IReadOnlyList<double> xs = grid.VerticalPositions;
+            IReadOnlyList<double> ys = grid.HorizontalPositions;
+            double yLo = ys.Count > 0 ? ys.Min() : grid.OriginY;
+            double yHi = ys.Count > 0 ? ys.Max() : grid.OriginY;
+            double xLo = xs.Count > 0 ? xs.Min() : grid.OriginX;
+            double xHi = xs.Count > 0 ? xs.Max() : grid.OriginX;
+            var result = new DimSideValues();
+            foreach (DimChain chain in chains ?? Array.Empty<DimChain>())
+            {
+                double need = chain.Side switch
+                {
+                    DimSides.Bottom => yLo - chain.Line,
+                    DimSides.Top => chain.Line - yHi,
+                    DimSides.Left => xLo - chain.Line,
+                    _ => chain.Line - xHi,
+                } + (BubbleGap * dimSpace);
+                result.Raise(chain.Side, need);
             }
 
             return result;
         }
 
         /// <summary>
-        /// Tag kiểu tường (có khung): trên đoạn dài nhất, giữa khoảng tường liền dài nhất (không có lỗ mở), lệch sang TRÁI đường vẽ
-        /// nửa bề dày + 1,4 × chữ, chữ xoay theo tường (đọc được).
+        /// Chỗ đặt số dim dọc một chuỗi (toạ độ dọc chuỗi + hàng: 0 = sát đường dim, 1 = nhích lên một hàng). Người dùng chốt 24/10: số
+        /// LUÔN ở giữa đoạn (kể cả đoạn ngắn hơn số); chỉ khi hai số liền nhau chồng lên nhau mới dời — trước hết dãn hai số sang trái / phải
+        /// một chút (mỗi số tối đa nửa bề rộng của nó, không đè số bên kia); không đủ thì số sau nhích lên một hàng.
         /// </summary>
-        public static TagPlacement? WallTag(Wall wall, string code, double textHeight)
+        public static List<(double At, int Row)> DimTextPositions(IReadOnlyList<double> stations, double textHeight)
         {
-            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
-            if (path.Count < 2 || string.IsNullOrWhiteSpace(code))
+            double t = textHeight;
+            double gap = t * 0.3; // khe tối thiểu giữa hai số
+            int count = Math.Max((stations?.Count ?? 0) - 1, 0);
+            var at = new double[count];
+            var row = new int[count];
+            var half = new double[count];
+            for (int i = 0; i < count; i++)
             {
-                return null;
+                double a = stations![i], b = stations[i + 1];
+                at[i] = (a + b) / 2;
+                half[i] = ViewRules.EstimateWidth(Math.Round(b - a).ToString("0", CultureInfo.InvariantCulture), t) / 2;
             }
 
-            var frame = new WallPathFrame(path, wall.Closed);
-            int best = 0;
-            for (int k = 1; k < frame.Segments.Count; k++)
+            // Số gần nhất phía trước cùng hàng (để kiểm chồng).
+            int Previous(int i, int r)
             {
-                if (frame.Segments[k].Length > frame.Segments[best].Length)
+                for (int k = i - 1; k >= 0; k--)
                 {
-                    best = k;
+                    if (row[k] == r)
+                    {
+                        return k;
+                    }
                 }
+
+                return -1;
             }
 
-            double s0 = frame.SegmentStart(best);
-            double length = frame.Segments[best].Length;
-            IEnumerable<(double Lo, double Hi)> holes = (wall.Openings ?? new List<WallOpening>())
-                .Select(o => (o.Start - s0, o.End - s0))
-                .Where(h => h.Item2 > 0 && h.Item1 < length);
-            List<(double Lo, double Hi)> free = SectionCutter.Subtract(0, length, holes);
-            (double lo, double hi) = free.Count == 0 ? (0.0, length) : free.OrderByDescending(f => f.Hi - f.Lo).First();
-            double offset = wall.CenterOffset + (wall.Thickness / 2) + (textHeight * 1.4);
-            return new TagPlacement
-            {
-                At = frame.PointAt(best, (lo + hi) / 2, offset),
-                Rotation = Readable(frame.Direction(best).Angle),
-                Text = code.Trim(),
-                Boxed = true,
-            };
-        }
+            double Overlap(int left, int right) => (at[left] + half[left] + gap) - (at[right] - half[right]);
 
-        /// <summary>
-        /// Tag kiểu cửa: tại tâm ô cửa, lệch ra phía KHÔNG mở cánh (cánh mở trái → tag bên phải đường vẽ và ngược lại) nửa bề dày +
-        /// 1,4 × chữ, chữ theo tường. <paramref name="codeOf"/> trả mã (D1, S1…) của cửa.
-        /// </summary>
-        public static List<TagPlacement> DoorTags(Wall wall, Func<WallOpening, string> codeOf, double textHeight)
-        {
-            var result = new List<TagPlacement>();
-            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
-            if (path.Count < 2 || wall.Openings is null)
+            for (int i = 1; i < count; i++)
             {
-                return result;
-            }
-
-            var frame = new WallPathFrame(path, wall.Closed);
-            foreach (WallOpening opening in wall.Openings)
-            {
-                string code = codeOf?.Invoke(opening) ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(code) || !frame.Locate(opening.Station, out int segment, out double t))
+                int p = Previous(i, 0);
+                if (p < 0 || Overlap(p, i) <= 0)
                 {
                     continue;
                 }
 
-                double side = string.Equals(opening.Swing, OpeningSwing.Left, StringComparison.Ordinal) ? -1 : 1;
-                double offset = wall.CenterOffset + (side * ((wall.Thickness / 2) + (textHeight * 1.4)));
+                // Dãn sang hai bên, mỗi số tối đa nửa bề rộng của nó; số trước không được đè số trước nữa của nó.
+                double need = Overlap(p, i);
+                double movePrev = Math.Min(need / 2, half[p]);
+                int pp = Previous(p, 0);
+                if (pp >= 0)
+                {
+                    movePrev = Math.Min(movePrev, Math.Max(0, -Overlap(pp, p)));
+                }
+
+                double moveCur = need - movePrev;
+                if (moveCur <= half[i] + 1e-9)
+                {
+                    at[p] -= movePrev;
+                    at[i] += moveCur;
+                    continue;
+                }
+
+                row[i] = 1; // vẫn chồng: số này nhích lên một hàng, giữa đoạn
+                int q = Previous(i, 1);
+                if (q >= 0 && Overlap(q, i) > 0)
+                {
+                    row[i] = 0; // hàng trên cũng chồng: về hàng 0, dãn hết sang phải
+                    at[i] += need;
+                }
+            }
+
+            return Enumerable.Range(0, count).Select(i => (at[i], row[i])).ToList();
+        }
+
+        /// <summary>
+        /// Khoảng cần chừa DƯỚI khung bao lưới cho các chuỗi dim phía dưới (mm, ≥ 0): tới đường dim ngoài cùng + đầu đường gióng thò ra
+        /// (DIMEXE 1,2 mm giấy ≈ 0,5 × chữ). Tên bản vẽ đặt dưới khoảng này để không đè lên dim.
+        /// </summary>
+        public static double BottomReserve(IEnumerable<DimChain> chains, double gridMinY, double textHeight)
+        {
+            List<DimChain> bottom = (chains ?? Array.Empty<DimChain>()).Where(c => c.Side == DimSides.Bottom).ToList();
+            return bottom.Count == 0 ? 0 : Math.Max(0, (gridMinY - bottom.Min(c => c.Line)) + (textHeight * 0.5));
+        }
+
+        private static bool SameStations(DimChain a, DimChain? b) =>
+            b != null && a.Stations.Count == b.Stations.Count && a.Stations.Zip(b.Stations, (x, y) => Math.Abs(x - y) <= Merge).All(ok => ok);
+
+        /// <summary>Hợp các khoảng chồng / chạm nhau (hở ≤ <see cref="Merge"/>).</summary>
+        private static List<(double Lo, double Hi)> Union(List<(double Lo, double Hi)> intervals)
+        {
+            var result = new List<(double Lo, double Hi)>();
+            foreach ((double lo, double hi) in intervals.OrderBy(i => i.Lo))
+            {
+                if (result.Count > 0 && lo <= result[result.Count - 1].Hi + Merge)
+                {
+                    (double plo, double phi) = result[result.Count - 1];
+                    result[result.Count - 1] = (plo, Math.Max(phi, hi));
+                }
+                else
+                {
+                    result.Add((lo, hi));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Tag tường của cả mặt bằng (spec tags-v2 T1): gộp đoạn cùng mã, song song, cùng đường giữa bề dày, nối nhau thành "mặt tường liền";
+        /// một tag mỗi mặt liền (kiểu "đầy đủ" — kiểu "gọn" bỏ 24/10), đặt trên đoạn có khoảng tường liền dài nhất của mặt liền; bên trái đường
+        /// vẽ, trừ khi bên trái là phía ngoài nhà (đi ra xa tường không gặp tường nào, phía phải thì gặp) → bên phải. Giới hạn: góc trong của
+        /// nhà chữ L (đi ra vẫn gặp cánh kia) coi như tường trong.
+        /// </summary>
+        public static List<TagPlacement> WallTags(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight, double halfDepth = 0)
+        {
+            if (codeOf is null)
+            {
+                throw new ArgumentNullException(nameof(codeOf));
+            }
+
+            var result = new List<TagPlacement>();
+            List<WallSegmentInfo> segments = WallSegments(walls ?? Array.Empty<Wall>(), codeOf);
+            foreach (List<WallSegmentInfo> run in Runs(segments))
+            {
+                WallSegmentInfo best = run.OrderByDescending(x => x.FreeHi - x.FreeLo).First();
+                double mid = (best.FreeLo + best.FreeHi) / 2;
+                double reach = (best.Wall.Thickness / 2) + Reach(textHeight, halfDepth);
+                Vector2 normal = best.Frame.Normal(best.Segment);
+                Vector2 left = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset + reach);
+                Vector2 right = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset - reach);
                 result.Add(new TagPlacement
                 {
-                    At = frame.PointAt(segment, t, offset),
-                    Rotation = Readable(frame.Direction(segment).Angle),
-                    Text = code.Trim(),
+                    At = IsOutside(left, normal, right, segments, best) ? right : left,
+                    Rotation = Readable(best.Frame.Direction(best.Segment).Angle),
+                    Text = best.Code,
+                    Boxed = true,
+                    Wall = best.Wall,
                 });
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Tag cửa / cửa sổ của cả mặt bằng: mã kiểu cửa tại tâm ô cửa, lệch ra phía KHÔNG mở cánh (mở trái → phải và ngược lại) nửa bề dày
+        /// + 1,4 × chữ — nhưng nếu phía đó là ngoài nhà (tường ngoài) thì đặt vào TRONG nhà (người dùng 24/10: tag S1 ngoài nhà đè số dim).
+        /// </summary>
+        public static List<TagPlacement> OpeningTags(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight, double halfDepth = 0)
+        {
+            var result = new List<TagPlacement>();
+            List<Wall> list = (walls ?? Array.Empty<Wall>()).Where(w => w != null).ToList();
+            List<WallSegmentInfo> segments = WallSegments(list, _ => "x");
+            foreach (Wall wall in list)
+            {
+                List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+                if (path.Count < 2 || wall.Openings is null)
+                {
+                    continue;
+                }
+
+                var frame = new WallPathFrame(path, wall.Closed);
+                foreach (WallOpening opening in wall.Openings)
+                {
+                    string code = codeOf?.Invoke(opening) ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(code) || !frame.Locate(opening.Station, out int segment, out double t))
+                    {
+                        continue;
+                    }
+
+                    double side = string.Equals(opening.Swing, OpeningSwing.Left, StringComparison.Ordinal) ? -1 : 1;
+                    double reach = (wall.Thickness / 2) + Reach(textHeight, halfDepth);
+                    Vector2 chosen = frame.PointAt(segment, t, wall.CenterOffset + (side * reach));
+                    Vector2 other = frame.PointAt(segment, t, wall.CenterOffset - (side * reach));
+                    Vector2 outward = frame.Normal(segment) * side;
+                    WallSegmentInfo? self = segments.FirstOrDefault(x => ReferenceEquals(x.Wall, wall) && x.Segment == segment);
+                    result.Add(new TagPlacement
+                    {
+                        At = self != null && IsOutside(chosen, outward, other, segments, self) ? other : chosen,
+                        Rotation = Readable(frame.Direction(segment).Angle),
+                        Text = code.Trim(),
+                        Wall = wall,
+                        Opening = opening,
+                    });
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Tâm tag cách mặt tường: 1,4 × chữ (tag 1 dòng như R6b); ký hiệu to hơn (T3, vd. tròn 3 dòng) có nửa bề sâu vuông góc tường
+        /// <paramref name="halfDepth"/> → cách thêm để mép ký hiệu hở mặt tường 0,5 × chữ.
+        /// </summary>
+        public static double Reach(double textHeight, double halfDepth) => Math.Max(textHeight * 1.4, halfDepth + (textHeight * 0.5));
+
+        /// <summary>Điểm <paramref name="candidate"/> (đi tiếp theo <paramref name="outward"/>) ở ngoài nhà còn <paramref name="other"/> (đi ngược lại) ở trong?</summary>
+        private static bool IsOutside(Vector2 candidate, Vector2 outward, Vector2 other, List<WallSegmentInfo> segments, WallSegmentInfo self) =>
+            !HitsWall(candidate, outward, segments, self) && HitsWall(other, -outward, segments, self);
+
+        private sealed class WallSegmentInfo
+        {
+            public Wall Wall = null!;
+            public WallPathFrame Frame = null!;
+            public int Segment;
+            public string Code = string.Empty;
+
+            /// <summary>Đường giữa bề dày (đường vẽ dời <see cref="Wall.CenterOffset"/>).</summary>
+            public Segment2 Line;
+
+            /// <summary>Khoảng tường liền dài nhất (không lỗ mở), tính từ đầu đoạn.</summary>
+            public double FreeLo;
+            public double FreeHi;
+        }
+
+        private static List<WallSegmentInfo> WallSegments(IEnumerable<Wall> walls, Func<Wall, string> codeOf)
+        {
+            var result = new List<WallSegmentInfo>();
+            foreach (Wall wall in walls.Where(w => w != null))
+            {
+                string code = (codeOf(wall) ?? string.Empty).Trim();
+                List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+                if (code.Length == 0 || path.Count < 2)
+                {
+                    continue;
+                }
+
+                var frame = new WallPathFrame(path, wall.Closed);
+                for (int k = 0; k < frame.Segments.Count; k++)
+                {
+                    Segment2 segment = frame.Segments[k];
+                    if (segment.Length <= Merge)
+                    {
+                        continue;
+                    }
+
+                    double s0 = frame.SegmentStart(k);
+                    double length = segment.Length;
+                    IEnumerable<(double Lo, double Hi)> holes = (wall.Openings ?? new List<WallOpening>())
+                        .Select(o => (o.Start - s0, o.End - s0))
+                        .Where(h => h.Item2 > 0 && h.Item1 < length);
+                    List<(double Lo, double Hi)> free = SectionCutter.Subtract(0, length, holes);
+                    (double lo, double hi) = free.Count == 0 ? (0.0, length) : free.OrderByDescending(f => f.Hi - f.Lo).First();
+                    result.Add(new WallSegmentInfo
+                    {
+                        Wall = wall,
+                        Frame = frame,
+                        Segment = k,
+                        Code = code,
+                        Line = segment.Offset(wall.CenterOffset),
+                        FreeLo = lo,
+                        FreeHi = hi,
+                    });
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Gộp đoạn thành mặt tường liền: cùng mã, song song, cùng đường giữa bề dày (≤ 1 mm), nối / chồng nhau (khe ≤ 1 mm).</summary>
+        private static List<List<WallSegmentInfo>> Runs(List<WallSegmentInfo> segments)
+        {
+            int[] parent = Enumerable.Range(0, segments.Count).ToArray();
+            int Find(int i) => parent[i] == i ? i : (parent[i] = Find(parent[i]));
+            double parallel = Math.Sin(0.01 * Math.PI / 180);
+            for (int i = 0; i < segments.Count; i++)
+            {
+                for (int j = i + 1; j < segments.Count; j++)
+                {
+                    Segment2 a = segments[i].Line, b = segments[j].Line;
+                    if (segments[i].Code != segments[j].Code || Math.Abs(a.Direction.Cross(b.Direction)) > parallel
+                        || Math.Abs(a.Direction.Cross(b.Start - a.Start)) > Merge || Math.Abs(a.Direction.Cross(b.End - a.Start)) > Merge)
+                    {
+                        continue;
+                    }
+
+                    Vector2 u = a.Direction;
+                    double a0 = Math.Min(a.Start.Dot(u), a.End.Dot(u)), a1 = Math.Max(a.Start.Dot(u), a.End.Dot(u));
+                    double b0 = Math.Min(b.Start.Dot(u), b.End.Dot(u)), b1 = Math.Max(b.Start.Dot(u), b.End.Dot(u));
+                    if (b0 <= a1 + Merge && a0 <= b1 + Merge)
+                    {
+                        parent[Find(i)] = Find(j);
+                    }
+                }
+            }
+
+            return Enumerable.Range(0, segments.Count).GroupBy(Find).Select(g => g.Select(i => segments[i]).ToList()).ToList();
+        }
+
+        /// <summary>Đi từ <paramref name="from"/> theo <paramref name="direction"/> có gặp đường giữa của tường nào (trừ đoạn đang tag)?</summary>
+        private static bool HitsWall(Vector2 from, Vector2 direction, List<WallSegmentInfo> segments, WallSegmentInfo self)
+        {
+            var ray = new Segment2(from, from + direction);
+            foreach (WallSegmentInfo other in segments)
+            {
+                if (ReferenceEquals(other, self))
+                {
+                    continue;
+                }
+
+                if (ray.TryIntersectLines(other.Line, out _, out double along, out double t)
+                    && along > 0 && t >= -Merge / other.Line.Length && t <= 1 + (Merge / other.Line.Length))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Góc chữ đọc được: đưa về (−90°, 90°].</summary>

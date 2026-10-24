@@ -9,7 +9,8 @@ Code: Core `TPArch.Core.Project/Annotations.cs` (AnnotationSet, DimSides, DimCha
 - Bộ dim `tpa.dimset` v1 / bộ tag `tpa.tagset` v1 = `AnnotationSet` { id, gridHandle (block lưới của mặt bằng), sides ("BTLR" / "BL") }.
 - BlockReference tại gốc + góc của lưới (layer dim / chữ), nội dung toạ độ lưới. Mỗi lưới tối đa một bộ dim + một bộ tag; tạo lại trên
   lưới đã có bộ → cập nhật bộ đó (đổi phía).
-- Hạng mục kịch bản (R5a): bộ dim → "Kích thước", bộ tag → "Chữ, cos, ghi chú".
+- Hạng mục kịch bản (R5a): bộ dim → "Kích thước", bộ tag → "Chữ, cos, ghi chú". Bản vẽ kịch bản chép bộ dim / tag của ĐÚNG mặt bằng
+  nguồn theo `gridHandle` (không theo khung bao — sửa 24/10: dời bản vẽ kịch bản rồi ⟳ thì mất dim).
 - ⟳ (`TPA_VIEW_UPDATE`): vẽ lại sau mặt bằng / mặt cắt, TRƯỚC trích đoạn + bản vẽ kịch bản (để bản chép có dim / tag mới); bám vị trí /
   góc lưới. Lưới đã xóa → giữ nguyên + cảnh báo.
 
@@ -19,16 +20,43 @@ Tường (`tpa.wall`, cấp ngoài cùng Model) có tâm đoạn đầu nằm tr
 
 ## Dim (`AnnotationRules.DimChains`)
 
-Mỗi phía (B dưới, T trên, L trái, R phải) 3 chuỗi, NGOÀI khung bao lưới: lớp 1 cách khung 2 × chữ, lớp sau cách 3 × chữ.
+**Kiểu bản vẽ kiến trúc Việt Nam** (người dùng chốt 24/10 theo bản vẽ mẫu): mỗi phía (B dưới, T trên, L trái, R phải) tối đa 3 chuỗi
+nằm **giữa nhà và bóng tên trục**; từ trong ra: chi tiết, trục, tổng. Không có tường: tính từ trục biên. Chuỗi bị bỏ (dưới) không chừa chỗ.
 
-1. **Chi tiết**: hai đầu mặt ngoài (khung bao các khối tường) + đỉnh mặt ngoài và mép lỗ mở của các đoạn tường mặt ngoài phía đó (đoạn
-   nằm dọc phía đó — dài theo phía > dày — và chạm mép khung bao nhà ≤ 1 mm). Điểm cách nhau ≤ 1 mm gộp.
+**dimspace** (chốt 24/10 lần 4) = khoảng giữa hai lớp dim, mm bản vẽ, thuộc hồ sơ công ty: `standards/project-defaults.json` mục `dim`
+(`DimSettings`, lưu trong `ProjectSettings.Dim`) — `spacingByScale` { "100": 700 } (công ty người dùng), tỷ lệ khác = `spacingPaper`
+(7 mm giấy) × tỷ lệ (1:50 → 350). Lớp trong cùng cách mặt ngoài tường **1,5 × dimspace**; các lớp cách nhau **1 × dimspace**; lớp ngoài
+cùng cách bóng trục **0,5 × dimspace**.
+
+1. **Chi tiết**: hai đầu nhà + đầu mỗi đoạn mặt ngoài liền (chỗ mặt ngoài lùi / thụt; chỗ nối các đoạn tường KHÔNG thành điểm; đầu đoạn
+   cách đầu nhà ≤ một bề dày = góc nhà do tường đầu hồi chiếm → bỏ) + mép lỗ mở của tường mặt ngoài + **hai mặt của mọi tường vuông góc
+   chạm vào mặt ngoài từ phía trong** (tường trong, tường đầu hồi ở góc — như mẫu "100 3040 100 5480 100 …"). Điểm cách nhau ≤ 1 mm gộp.
+   Chỗ mặt ngoài lùi / thụt nằm trong bề dày một tường vuông góc (bị tường đó che) → không thành điểm (ảnh thử 24/10 lần 3: "50 | 50",
+   "100 | 100" ở trục 2, 3). Bỏ nếu trùng số chuỗi tổng / trục.
 2. **Trục**: các trục vuông góc phía đó (≥ 2 trục).
-3. **Tổng**: mặt ngoài → mặt ngoài; không có tường → trục đầu → trục cuối.
+3. **Tổng** = **trục đầu → trục cuối** (người dùng 24/10 lần 3: "dim ngoài cùng là dim bắt vào trục"); chưa đủ 2 trục → mặt ngoài → mặt
+   ngoài. Phía chỉ có **2 trục** → tổng trùng chuỗi trục → bỏ → **2 lớp**.
 
-Dim AutoCAD thật (`RotatedDimension`), chân đường gióng 2,5 mm giấy về phía công trình (đường gióng ngắn, không chạy qua bóng trục).
-Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE = tỷ lệ bản vẽ, chữ 2,5, gạch chéo 1 (DIMTSZ), DIMDLE 1, DIMEXO 0,6, DIMEXE 1,2,
-DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hành.
+**Bóng trục cách dim đều mọi phía** (ảnh thử 24/10: "xa quá xấu", "không đều"): `AnnotationRules.RequiredOverhangs` = đoạn thò TỪNG
+PHÍA (từ trục biên tới chuỗi ngoài cùng + 0,5 × dimspace). Lưới v1 có đoạn thò riêng từng phía `overhangBottom / Top / Left / Right`
+(`AxisGrid`, null = theo `overhang`; thêm trường → không tăng version; v2: `startOverhang` / `endOverhang` của trục, migration giữ).
+`TPA_DIM_AUTO` đặt đoạn thò từng phía của lưới chung (làm tròn lên 50 mm; phía không có dim → null = theo đoạn thò chung) khi lệch ≥ 50 mm
+— mọi block lưới + khung mặt bằng vẽ lại, cùng lệnh → một lần U trả lại; dòng lệnh báo từng phía. ⟳ không tự chỉnh, chỉ cảnh báo nếu dim
+lòi ra ngoài bóng trục. Bảng lưới: người dùng đổi "Đoạn thò ra" → bỏ đoạn thò riêng từng phía (chạy lại Dim tự động để đặt lại).
+Ví dụ 1:100, tường 100, 3 lớp: 50 + 1,5 × 700 + 2 × 700 + 0,5 × 700 = 2850 → 2850 mm; phía 2 lớp: 2150.
+
+**Vị trí số dim** (`AnnotationRules.DimTextPositions`, chốt 24/10 lần 4): số **luôn ở giữa đoạn**, kể cả đoạn hẹp hơn số. Chỉ khi hai số
+liền nhau chồng lên nhau mới dời: dãn hai số sang trái / phải một chút (mỗi số tối đa nửa bề rộng của nó, không đè số bên kia); không đủ →
+số sau nhích lên một hàng (1,2 × chữ). Module đặt `Dimtmove = 2` + `TextPosition` chỉ cho số bị dời (không leader).
+
+Dim AutoCAD thật (`RotatedDimension`), **chân đường gióng dài 1 × dimspace** về phía công trình (người dùng 24/10 lần 5), `Dimtix = true`
+(số luôn giữa hai đường gióng — trước đó AutoCAD tự đẩy số đoạn hẹp ra ngoài), `RecomputeDimensionBlock(true)` sau khi đặt (bản vẽ kịch bản
+chép bộ dim trong cùng lượt ⟳). Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE =
+tỷ lệ bản vẽ, chữ 2,5, gạch chéo 1 (DIMTSZ), DIMDLE 1, DIMEXO 0,6, DIMEXE 1,2, DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hành.
+
+**Tên bản vẽ** (khung mặt bằng): dim lòi khỏi bóng trục (đoạn thò ngắn) → tên + tỷ lệ đặt dưới đường dim ngoài cùng 3 × chữ
+(`AnnotationRules.BottomReserve`, `ViewRules.PlanTitleLayout(…, bottomReserve)`); dim nằm gọn trong bóng trục → tên ở chỗ cũ. Tạo / cập nhật
+bộ dim / tag vẽ lại khung mặt bằng của lưới; ⟳ tính lại theo tường hiện tại.
 
 ## Tag
 
@@ -40,16 +68,26 @@ DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hàn
 
 ## Lệnh
 
-`TPA_DIM_AUTO` (⊢ Dim tự động): bấm vào trong một mặt bằng; M = mọi mặt bằng; P = đổi 4 phía ↔ dưới + trái. `TPA_TAG_AUTO` (⌗ Tag tường
-+ cửa): bấm vào mặt bằng; M = mọi mặt bằng. Dòng lệnh: "tạo n, cập nhật m mặt bằng".
+`TPA_DIM_AUTO` (⊢ Dim tự động): bấm vào trong một mặt bằng; M = mọi mặt bằng; P = đổi 4 phía ↔ dưới + trái. Tag: hai nút riêng
+`TPA_TAG_WALL` (⌗ Tag tường; K = đổi kiểu ghi) và `TPA_TAG_DOOR` (⌗ Tag cửa) — spec `tags-v2.md`; `TPA_TAG_AUTO` cũ = cả hai. Dòng lệnh:
+"tạo n, cập nhật m bộ".
 
 ## Ca kiểm thử (Core, `AnnotationTests`) — lưới 1–2 (0 / 6000) × A–B (0 / 4000), tường kín theo tim dày 200, cửa 900 giữa cạnh dưới
 
 | Ca | Kết quả |
 | --- | --- |
-| Phía dưới | chi tiết −100, 2550, 3450, 6100; trục 0, 6000; tổng −100 → 6100; đường dim = đáy khung − 500 / − 1250 / − 2000 (chữ 250) |
-| Phía trái | dim đứng; chi tiết −100, 4100; trục 0, 4000; 4 phía = 12 chuỗi |
-| Không tường | chỉ lớp trục + tổng trục |
+| Phía dưới (2 trục) | chi tiết −100, 100, 2550, 3450, 5900, 6100 (200 / 2450 / 900 / 2450 / 200); trục 0, 6000; không có tổng (trùng trục); đường dim = mặt ngoài − 1050 / − 1750 (dimspace 700) |
+| Phía trái | chi tiết −100, 100, 3900, 4100; trục 0, 4000; 4 phía = 8 chuỗi |
+| Đoạn thò từng phía (3 trục ngang, 2 trục dọc) | dưới / trên 100 + 1050 + 1400 + 350 = 2900; trái / phải 2200 |
+| dimspace | 1:100 → 700 (standards), 1:50 → 350, 1:200 → 1400 |
+| Số dim | −50 · 50 · 1500 · 3500 · 3700 · 7150 → mọi số giữa đoạn; "1117 · 200" chữ 250 chồng → dãn nhẹ; 3 đoạn 100 liền nhau → dãn + một số lên hàng 2 |
+| 3 trục | tổng = 0 → 6000 (trục → trục), 3 chuỗi |
+| Mặt ngoài lùi trong tường trong (ảnh 24/10 lần 3) | trên: −50, 3500, 3700, 7150, 7250, 10850 (không có 3600 / 7200) |
+| Không tường | 2 trục: chỉ chuỗi trục; 3 trục: trục + tổng trục |
+| Ca người dùng 24/10 | 3 nhịp 3600 × 4500, tường 80 kín + 2 tường trong chữ T → chi tiết trên −40, 40, 3560, 3640, 7160, 7240, 10760, 10840 (80 / 3520 / 80 …) |
+| Góc không nối | tường dưới từ x = 0, tường đầu hồi −50…50 → chi tiết −50, 50, 5950, 6050 (không có đoạn 50 lẻ) |
+| Mặt ngoài 2 đoạn | đoạn 0–3600 + đoạn 3600–10800 có cửa 900 → chi tiết 0, 6750, 7650, 10800 (không có 3600) |
+| Tên bản vẽ | đoạn thò 1500, bóng ngoài dim → không chừa; đoạn thò 500 → chừa tới dim ngoài cùng + ½ chữ, tên dưới dim ≥ 3 × chữ |
 | Tag | tường (0,0)→(6000,0), cửa 900 ở 1000: tag tường (3725, 450) có khung; tag cửa mở phải (1000, 450), mở trái (1000, −450) |
 | Góc chữ | 0 / 180 → 0; 90 / 270 → 90; −45 → −45 |
 

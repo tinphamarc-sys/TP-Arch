@@ -11,6 +11,24 @@
     "manual": false,
     "manualValue": 3200
   },
+  "grid": {
+    "note": "Lưới trục v2 (spec docs/specs/project/grid-v2.md): góc theo ĐỘ, khoảng cách mm",
+    "parallelDegrees": 0.01,
+    "nodeMerge": 1,
+    "chordSagitta": 2,
+    "suggestDegrees": 0.1,
+    "suggestDistance": 5,
+    "suggestRound": 5,
+    "lintNearParallelMinDegrees": 0.1,
+    "lintNearParallelMaxDegrees": 1,
+    "lintNearCoincident": 50,
+    "lintNodeTooClose": 100
+  },
+  "dim": {
+    "note": "Dim tự động: dimspace = khoảng giữa hai lớp dim (mm bản vẽ); lớp trong cách tường 1,5 × dimspace, lớp ngoài cách bóng trục 0,5 × dimspace. Tỷ lệ không có trong spacingByScale: spacingPaper (mm giấy) × tỷ lệ",
+    "spacingPaper": 7,
+    "spacingByScale": { "100": 700 }
+  },
   "rules": {
     "textHeight": "paperTextHeightMm × drawingScale (1:50 → 125)",
     "wallHeight": "upperSlabElevation − wallBaseElevation − beamDepth (3600 − 0 − 400 = 3200), trừ khi manual = true",

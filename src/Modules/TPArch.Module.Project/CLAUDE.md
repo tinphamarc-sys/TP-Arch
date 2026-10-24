@@ -34,12 +34,17 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   Document, đổi kiểu hiển thị bằng `VSCURRENT` qua SendStringToExecute). `ViewSet.Models`; ⟳ dựng lại sau cùng.
 - R6b (đã viết code, chờ build): dim + tag tự động — spec `docs/specs/project/annotations.md`. Core `Annotations.cs`;
   `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim TPA_DIM_<tỷ lệ>; gán DimensionStyle SAU Add vì SetDatabaseDefaults
-  đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_AUTO`). `ViewSet.DimSets / TagSets`; ⟳ vẽ
-  lại trước trích đoạn + bản vẽ kịch bản.
+  đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_WALL`, `TPA_TAG_DOOR`; `TPA_TAG_AUTO` cũ =
+  cả hai). `ViewSet.DimSets / TagSets`; ⟳ vẽ lại trước trích đoạn + bản vẽ kịch bản. 24/10: dim kiểu VN trong bóng trục, tag v2 T1
+  (spec `tags-v2.md`); khung mặt bằng đọc bộ dim của lưới (`BottomDimReserve`); bản vẽ kịch bản chép bộ dim / tag theo gridHandle. Tag v2 T3: tag vẽ theo
+  `settings.TagSymbols` (hình + dòng hoặc block công ty có thuộc tính — `AnnotationRenderer.AddTag / TryAddTagBlock`); block nạp từ
+  thư viện trong `ViewUpdater.Prepare` (NGOÀI transaction) — sửa ký hiệu ở module Settings (`TPA_TAG_SYMBOLS`).
 
 ## Quy tắc
 
-- Module khác chỉ ĐỌC qua `IProjectService` (GetCurrent trả bản sao). Ghi vào bản vẽ CHỈ qua lệnh `TPA_PROJECT_SAVE` / `TPA_GRID_FORM`.
+- Module khác chỉ ĐỌC qua `IProjectService` (GetCurrent trả bản sao). Ghi vào bản vẽ CHỈ qua lệnh `TPA_PROJECT_SAVE` / `TPA_GRID_FORM`
+  — ngoại lệ (24/10): `TPA_DIM_AUTO` đổi đoạn thò lưới chung cho bóng trục sát dim (`SetGridOverhang`, dùng chung `UpdateGridBlocks`).
+- Bản chép XCLIP (trích đoạn, kịch bản): `DetailRenderer.HideClipFrame` đặt XCLIPFRAME = 0 (người dùng chốt, cố ý không trả lại).
 - Bản vẽ chưa lưu khung → khung tạm từ cao độ ở tab Cài đặt (`ProjectRules.FromLegacy`, Id tầng cố định) + lưới `TPA_GRID_LAST` cũ.
 - "Tầng đang vẽ": đổi trên tab có hiệu lực ngay cho bản vẽ đang mở (`SetWorkingLevel`, nhớ theo Document), ghi vào bản vẽ ở lần Lưu sau.
 - Tab GỌN (chốt 19/10): tầng & cao độ và lưới trục thiết lập bằng BẢNG GIỮA MÀN HÌNH (`Views/LevelsDialog` — lệnh `TPA_LEVELS_FORM`;

@@ -60,7 +60,7 @@ namespace TPArch.Module.Project.Services
             string levelName = _project.Levels.FirstOrDefault(l => l.Id == view.LevelId)?.Name ?? string.Empty;
             string title = ScenarioRules.Title(view, template, levelName);
             double radius = GridRenderer.BubbleRadius(_settings);
-            AxisGrid? source = ScenarioSource(view);
+            AxisGrid? source = ScenarioSource(view, out long gridHandle);
             AxisGrid grid = source ?? _project.Grid;
 
             if (levelName.Length == 0)
@@ -89,7 +89,7 @@ namespace TPArch.Module.Project.Services
                     AddRoomOverlay(content, view, template.Overlay, origin, angle, min, max);
                 }
 
-                ObjectIdCollection ids = CollectScenarioSources(template, origin, angle, min, max, self);
+                ObjectIdCollection ids = CollectScenarioSources(template, origin, angle, min, max, self, gridHandle);
                 if (ids.Count > 0)
                 {
                     using (var mapping = new IdMapping())
@@ -125,10 +125,12 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>
         /// Lưới của mặt bằng tầng nguồn (vị trí / góc thật): theo handle khung mặt bằng, mất thì tìm khung mặt bằng cùng tầng
-        /// (ghi lại handle vào <paramref name="view"/>); null = tầng chưa có mặt bằng.
+        /// (ghi lại handle vào <paramref name="view"/>); null = tầng chưa có mặt bằng. <paramref name="gridHandle"/>: block lưới của mặt bằng
+        /// đó (0 = không có — lưới dựng lại từ khung công trình).
         /// </summary>
-        private AxisGrid? ScenarioSource(ScenarioView view)
+        private AxisGrid? ScenarioSource(ScenarioView view, out long gridHandle)
         {
+            gridHandle = 0;
             PlanView? plan = null;
             if (view.PlanHandle != 0 && _db.TryGetObjectId(new Handle(view.PlanHandle), out ObjectId planId) && !planId.IsErased)
             {
@@ -160,6 +162,7 @@ namespace TPArch.Module.Project.Services
             if (plan.GridHandle != 0 && _db.TryGetObjectId(new Handle(plan.GridHandle), out ObjectId gridId) && !gridId.IsErased
                 && GridReader.TryRead(_tr, _tr.GetObject(gridId, OpenMode.ForRead)) is AxisGrid placed)
             {
+                gridHandle = plan.GridHandle;
                 return placed;
             }
 
@@ -171,7 +174,8 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Đối tượng Model (cấp ngoài cùng) thuộc hạng mục kịch bản chọn, khung bao giao vùng chép.</summary>
-        private ObjectIdCollection CollectScenarioSources(ViewTemplate template, Vector2 origin, double angle, Vector2 min, Vector2 max, ObjectId self)
+        /// <param name="gridHandle">Block lưới của mặt bằng nguồn (0 = không có): bộ dim / tag tự động chọn theo lưới, không theo khung bao.</param>
+        private ObjectIdCollection CollectScenarioSources(ViewTemplate template, Vector2 origin, double angle, Vector2 min, Vector2 max, ObjectId self, long gridHandle)
         {
             var ids = new ObjectIdCollection();
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
@@ -192,6 +196,18 @@ namespace TPArch.Module.Project.Services
 
                 if (category.Length == 0 || !template.Includes(category))
                 {
+                    continue;
+                }
+
+                // Bộ dim / tag tự động của ĐÚNG mặt bằng nguồn: lấy theo lưới — khung bao của bộ vừa vẽ lại trong cùng lượt ⟳ có thể chưa có
+                // (người dùng 24/10: dời bản vẽ kịch bản rồi ⟳ → mất dim). Bộ của mặt bằng khác: bỏ.
+                if (gridHandle != 0 && (AnnotationStorage.IsDimSet(envelope) || AnnotationStorage.IsTagSet(envelope)))
+                {
+                    if (SetGrid(envelope!) == gridHandle)
+                    {
+                        ids.Add(id);
+                    }
+
                     continue;
                 }
 
@@ -227,6 +243,18 @@ namespace TPArch.Module.Project.Services
             }
 
             return ids;
+        }
+
+        private static long SetGrid(DataEnvelope envelope)
+        {
+            try
+            {
+                return (AnnotationStorage.IsDimSet(envelope) ? AnnotationStorage.DimSets : AnnotationStorage.TagSets).Unwrap(envelope).GridHandle;
+            }
+            catch (System.Exception)
+            {
+                return 0; // hỏng / bản mới hơn: không chép
+            }
         }
 
         private static string EntityCategory(Entity entity)

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Settings;
 
 namespace TPArch.Module.Project.Services
 {
@@ -80,12 +81,7 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        public static string SafeFileName(string name)
-        {
-            char[] invalid = Path.GetInvalidFileNameChars();
-            string safe = new string((name ?? string.Empty).Select(c => invalid.Contains(c) || " ;,=`'".IndexOf(c) >= 0 ? '_' : c).ToArray());
-            return safe.Length == 0 ? "KYHIEU" : safe;
-        }
+        public static string SafeFileName(string name) => SymbolFiles.SafeFileName(name);
 
         private void Save(LevelMarkLibraryData data)
         {

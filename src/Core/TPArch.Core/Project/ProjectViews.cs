@@ -198,13 +198,16 @@ namespace TPArch.Core.Project
             return (new Vector2(list.Min(p => p.X), list.Min(p => p.Y)), new Vector2(list.Max(p => p.X), list.Max(p => p.Y)));
         }
 
-        /// <summary>Tên bản vẽ (cao 2 × chữ, gạch chân) + tỷ lệ (cao 1 × chữ) căn giữa dưới lưới, cách bóng tên trục 3 × chữ.</summary>
-        public static PlanTitleLayout PlanTitleLayout(AxisGrid grid, double bubbleRadius, double textHeight, string title, string scaleText)
+        /// <summary>
+        /// Tên bản vẽ (cao 2 × chữ, gạch chân) + tỷ lệ (cao 1 × chữ) căn giữa dưới lưới, cách bóng tên trục 3 × chữ — hoặc cách dim phía
+        /// dưới 3 × chữ: <paramref name="bottomReserve"/> = <see cref="AnnotationRules.BottomReserve"/> của bộ dim tự động (0 = không có).
+        /// </summary>
+        public static PlanTitleLayout PlanTitleLayout(AxisGrid grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0)
         {
             (Vector2 min, Vector2 max) = GridBounds(grid, bubbleRadius);
             double cx = (min.X + max.X) / 2;
             double titleHeight = textHeight * 2;
-            double titleY = min.Y - (textHeight * 3) - (titleHeight / 2);
+            double titleY = min.Y - Math.Max(bottomReserve, 0) - (textHeight * 3) - (titleHeight / 2);
             double half = EstimateWidth(title, titleHeight) / 2;
             double underlineY = titleY - (titleHeight * 0.75);
             return new PlanTitleLayout

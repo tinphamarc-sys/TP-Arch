@@ -35,14 +35,16 @@
         </Expander>
         <Expander Style="{StaticResource Tpa.Section}" Header="Dim + tag tự động" b:ExpanderMemory.Key="annotate.tags" IsExpanded="True">
           <StackPanel>
-            <UniformGrid Columns="2">
+            <UniformGrid Columns="3">
               <Button Content="⊢ Dim tự động" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding DimAutoCommand}"
-                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng, P = đổi 4 phía / dưới + trái) → 3 lớp dim mỗi phía ngoài bóng trục: chi tiết mặt ngoài + cửa, trục, tổng" />
-              <Button Content="⌗ Tag tường + cửa" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagAutoCommand}"
-                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng) → mã kiểu tường (T220 trong khung) giữa đoạn tường dài nhất + mã kiểu cửa (D1, S1) phía không mở cánh" />
+                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng, P = đổi 4 phía / dưới + trái) → 3 lớp dim mỗi phía giữa nhà và bóng trục: chi tiết (tường ngoài, tường trong, cửa), trục, tổng" />
+              <Button Content="⌗ Tag tường" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagWallCommand}"
+                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng) → mã kiểu tường trong khung, mỗi mặt tường liền một tag, phía trong nhà" />
+              <Button Content="⌗ Tag cửa" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagDoorCommand}"
+                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng) → mã kiểu cửa (D1, S1…) cạnh mỗi cửa, phía không mở cánh; cửa ở tường ngoài → phía trong nhà" />
             </UniformGrid>
             <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
-                       Text="Dim là dim AutoCAD thật (kiểu dim TPA_DIM_tỷ lệ). Sửa tường / cửa rồi bấm ⟳ là dim, tag vẽ lại; tạo lại trên cùng mặt bằng = cập nhật bộ cũ. Bản vẽ kịch bản: dim thuộc hạng mục Kích thước, tag thuộc Chữ, cos, ghi chú." />
+                       Text="Dim là dim AutoCAD thật (kiểu dim TPA_DIM_tỷ lệ), nằm trong bóng trục — đoạn thò trục ngắn quá thì tool báo. Sửa tường / cửa rồi bấm ⟳ là dim, tag vẽ lại; tạo lại trên cùng mặt bằng = cập nhật bộ cũ. Bản vẽ kịch bản: dim thuộc hạng mục Kích thước, tag thuộc Chữ, cos, ghi chú." />
           </StackPanel>
         </Expander>
       </StackPanel>

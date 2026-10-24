@@ -40,9 +40,11 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>
         /// Áp vào một tường (không gồm Xóa). <paramref name="types"/> = bộ kiểu của bản vẽ; <paramref name="levelSettings"/> = cài đặt
-        /// theo tầng của tường (để tính lại cao khi về "theo tầng"). Ném <see cref="ArgumentException"/> nếu tường thành không hợp lệ.
+        /// theo tầng của tường (để tính lại cao khi về "theo tầng"); <paramref name="exteriorSide"/> = phía ngoài nhà
+        /// (<see cref="WallExterior.ExteriorSide"/>) — đổi kiểu tường ngoài giữ mặt ngoài (tags-v2 T2). Ném <see cref="ArgumentException"/>
+        /// nếu tường thành không hợp lệ.
         /// </summary>
-        public void ApplyTo(Wall wall, IEnumerable<WallType> types, ProjectSettings levelSettings)
+        public void ApplyTo(Wall wall, IEnumerable<WallType> types, ProjectSettings levelSettings, int exteriorSide = 0)
         {
             if (wall is null)
             {
@@ -52,7 +54,7 @@ namespace TPArch.Module.Walls.Services
             if (TypeId != null)
             {
                 WallType type = WallTypeRules.Find(types, TypeId) ?? throw new ArgumentException("Kiểu tường không còn trong bản vẽ.");
-                WallTypeRules.ApplyTo(type, wall);
+                WallTypeRules.ApplyTo(type, wall, exteriorSide);
             }
 
             if (Justification != null)

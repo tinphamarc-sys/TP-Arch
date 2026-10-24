@@ -77,7 +77,8 @@ namespace TPArch.Module.Project.Services
         {
             double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
             PlanTitleLayout layout = ViewRules.PlanTitleLayout(
-                _project.Grid, GridRenderer.BubbleRadius(_settings), TextHeight, ViewRules.PlanTitle(_project, view), ViewRules.ScaleText(scale));
+                _project.Grid, GridRenderer.BubbleRadius(_settings), TextHeight, ViewRules.PlanTitle(_project, view), ViewRules.ScaleText(scale),
+                BottomDimReserve(view.GridHandle)); // dim tự động lòi khỏi bóng trục phía dưới → tên bản vẽ xuống dưới dim
             ObjectId text = Layer(LayerIds.Text);
             AddText(block, layout.Title, layout.TitleCenter, layout.TitleHeight, text, centered: true);
             Add(block, EntityFactory.CreateLine(layout.Underline), text);
@@ -401,12 +402,22 @@ namespace TPArch.Module.Project.Services
     /// <summary>Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (sau Lưu tầng / lưới / ký hiệu, nút Cập nhật).</summary>
     internal static class ViewUpdater
     {
-        /// <summary>Nạp block ký hiệu cos tự vẽ vào bản vẽ nếu cần. Gọi NGOÀI transaction.</summary>
+        /// <summary>Nạp block ký hiệu cos tự vẽ + block ký hiệu tag công ty (tags-v2 T3) vào bản vẽ nếu cần. Gọi NGOÀI transaction.</summary>
         public static void Prepare(Database db, ProjectModel project, ICollection<string> warnings)
         {
             if (!string.IsNullOrEmpty(project.LevelMarkerBlock))
             {
                 SymbolBlocks.Ensure(db, project.LevelMarkerBlock, ProjectRuntime.MarkLibrary.BlockFile(project.LevelMarkerBlock), warnings);
+            }
+
+            TagSymbolSettings? tags = ProjectRuntime.Settings?.GetCurrent()?.TagSymbols;
+            foreach (string kind in TagKinds.All)
+            {
+                TagSymbol? symbol = tags?.For(kind);
+                if (symbol != null && symbol.UsesBlock)
+                {
+                    SymbolBlocks.Ensure(db, symbol.Block, ProjectRuntime.MarkLibrary.BlockFile(symbol.Block), warnings);
+                }
             }
         }
 

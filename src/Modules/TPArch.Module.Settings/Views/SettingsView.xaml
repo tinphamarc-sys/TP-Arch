@@ -198,6 +198,26 @@
         </StackPanel>
       </Expander>
 
+      <!-- 6. Ký hiệu tag (tags-v2 T3 / T4) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="6. Ký hiệu tag" b:ExpanderMemory.Key="settings.tagsymbols">
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding TagSymbolRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="2,2,2,4">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+                  <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Content="✎ Thiết kế ký hiệu tag…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagSymbolsCommand}"
+                  ToolTip="Bảng giữa màn hình: chọn mẫu / tự thiết kế hình + nội dung, xem trước, lưu thư viện cá nhân, hoặc dùng block công ty có thuộc tính. Lưu → vẽ lại mọi tag" />
+          <TextBlock Text="(Lưu ngay vào bản vẽ khi bấm Lưu trong bảng — mục này không cần nút Lưu bên dưới.)" Style="{StaticResource Tpa.Text.Muted}"
+                     TextWrapping="Wrap" Margin="2,4,2,0" />
+        </StackPanel>
+      </Expander>
+
       <!-- Lưu / về mặc định -->
       <Border Style="{StaticResource Tpa.Card}">
         <StackPanel>

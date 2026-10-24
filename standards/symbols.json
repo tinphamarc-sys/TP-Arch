@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "note": "Ký hiệu tag của hồ sơ công ty (spec docs/specs/project/tags-v2.md T3). shape: none | rect | circle | ellipse | hexagon | capsule. lines: 1–3 dòng, mẫu {ma} {rong} {cao} {caodo} {ten} {day}. textScale: × chữ chuẩn; padding: × cỡ chữ; dividers: kẻ ngang giữa các dòng. block: tên block công ty có thuộc tính (Kyhieucua / Kich thuoc / Cao do…, file %AppData%\\TPArch\\Symbols\\<block>.dwg) — có block thì bỏ qua hình; drawnScale: tỷ lệ lúc vẽ block.",
+  "tagSymbols": {
+    "wall": { "name": "Mẫu tool: mã trong khung chữ nhật", "shape": "rect", "lines": [ "{ma}" ], "textScale": 1, "padding": 0.4, "dividers": false, "block": "", "drawnScale": 0 },
+    "door": { "name": "Mẫu tool: chỉ mã", "shape": "none", "lines": [ "{ma}" ], "textScale": 1, "padding": 0.4, "dividers": false, "block": "", "drawnScale": 0 },
+    "window": { "name": "Mẫu tool: chỉ mã", "shape": "none", "lines": [ "{ma}" ], "textScale": 1, "padding": 0.4, "dividers": false, "block": "", "drawnScale": 0 }
+  }
+}
