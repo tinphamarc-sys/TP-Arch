@@ -35,7 +35,6 @@ namespace TPArch.Module.Project.Commands
 
         private static void CreateAnnotations(bool dims, string content)
         {
-            bool walls = !dims && content != TagContents.Doors;
             string what = dims ? "dim tự động" : content == TagContents.Walls ? "tag tường" : content == TagContents.Doors ? "tag cửa" : "tag tường + cửa";
             Run("tạo " + what, (doc, ed, service) =>
             {
@@ -43,16 +42,12 @@ namespace TPArch.Module.Project.Commands
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 string sides = DimSides.All;
-                string mode = TagModes.Full;
                 bool all = false;
                 Point3d? picked = null;
                 while (picked is null && !all)
                 {
                     string sideText = sides == DimSides.All ? "4 phía" : "dưới + trái";
-                    string modeText = TagModes.IsFull(mode) ? "đầy đủ" : "gọn: chỉ kiểu khác kiểu chính + ghi chú";
-                    var options = new PromptPointOptions(dims
-                        ? $"\nBấm vào mặt bằng cần dim ({sideText})"
-                        : walls ? $"\nBấm vào mặt bằng cần {what} (tag tường {modeText})" : $"\nBấm vào mặt bằng cần {what}")
+                    var options = new PromptPointOptions(dims ? $"\nBấm vào mặt bằng cần dim ({sideText})" : $"\nBấm vào mặt bằng cần {what}")
                     {
                         AppendKeywordsToMessage = true,
                     };
@@ -61,10 +56,6 @@ namespace TPArch.Module.Project.Commands
                     {
                         options.Keywords.Add("Sides", "Phia", "đổi Phía (4 phía / dưới + trái)");
                     }
-                    else if (walls)
-                    {
-                        options.Keywords.Add("Mode", "Kieu", "đổi Kiểu ghi (đầy đủ / gọn)");
-                    }
 
                     PromptPointResult result = ed.GetPoint(options);
                     if (result.Status == PromptStatus.Keyword)
@@ -72,10 +63,6 @@ namespace TPArch.Module.Project.Commands
                         if (result.StringResult == "All")
                         {
                             all = true;
-                        }
-                        else if (result.StringResult == "Mode")
-                        {
-                            mode = TagModes.IsFull(mode) ? TagModes.Compact : TagModes.Full;
                         }
                         else
                         {
@@ -151,30 +138,25 @@ namespace TPArch.Module.Project.Commands
                                     if (content != TagContents.All // tag cả hai: lượt sau của vòng lặp tự tạo phần kia
                                         && !existing.TagSets.Any(s => s.Set.GridHandle == handle && s.Set.Content == other))
                                     {
-                                        renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Content = other, TagMode = legacy.Set.TagMode }, false, target.Grid);
+                                        renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Content = other }, false, target.Grid);
                                         created++;
                                     }
                                 }
 
                                 if (old.Set != null)
                                 {
-                                    if (part == TagContents.Walls)
-                                    {
-                                        old.Set.TagMode = mode;
-                                    }
-
                                     renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, false);
                                     updated++;
                                 }
                                 else
                                 {
-                                    renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Content = part, TagMode = mode }, false, target.Grid);
+                                    renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Content = part }, false, target.Grid);
                                     created++;
                                 }
                             }
                         }
 
-                        // Khung mặt bằng của lưới này: tên chừa chỗ cho dim phía dưới (nếu dim lòi khỏi bóng trục); ghi chú tag tường kiểu Gọn.
+                        // Khung mặt bằng của lưới này: tên chừa chỗ cho dim phía dưới (nếu dim lòi khỏi bóng trục).
                         foreach (var plan in existing.Plans.Where(p => p.View.GridHandle == handle))
                         {
                             renderer.UpdatePlanView((BlockReference)tr.GetObject(plan.Id, OpenMode.ForWrite), plan.View);

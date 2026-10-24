@@ -39,9 +39,9 @@
               <Button Content="⊢ Dim tự động" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding DimAutoCommand}"
                       ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng, P = đổi 4 phía / dưới + trái) → 3 lớp dim mỗi phía giữa nhà và bóng trục: chi tiết (tường ngoài, tường trong, cửa), trục, tổng" />
               <Button Content="⌗ Tag tường" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagWallCommand}"
-                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng, K = đổi kiểu ghi) → mã kiểu tường trong khung, phía trong nhà. Đầy đủ: mỗi mặt tường liền một tag; Gọn: chỉ kiểu khác kiểu chính + ghi chú dưới tên bản vẽ" />
+                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng) → mã kiểu tường trong khung, mỗi mặt tường liền một tag, phía trong nhà" />
               <Button Content="⌗ Tag cửa" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagDoorCommand}"
-                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng) → mã kiểu cửa (D1, S1…) cạnh mỗi cửa, phía không mở cánh" />
+                      ToolTip="Bấm vào một mặt bằng (M = mọi mặt bằng) → mã kiểu cửa (D1, S1…) cạnh mỗi cửa, phía không mở cánh; cửa ở tường ngoài → phía trong nhà" />
             </UniformGrid>
             <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
                        Text="Dim là dim AutoCAD thật (kiểu dim TPA_DIM_tỷ lệ), nằm trong bóng trục — đoạn thò trục ngắn quá thì tool báo. Sửa tường / cửa rồi bấm ⟳ là dim, tag vẽ lại; tạo lại trên cùng mặt bằng = cập nhật bộ cũ. Bản vẽ kịch bản: dim thuộc hạng mục Kích thước, tag thuộc Chữ, cos, ghi chú." />

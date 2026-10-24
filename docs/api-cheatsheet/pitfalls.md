@@ -30,3 +30,11 @@
 ## Bài học (Claude ghi thêm khi gặp lỗi mới)
 
 <!-- Định dạng: ngày — triệu chứng — nguyên nhân — cách sửa -->
+
+- 2026-10-24 — Dim (RotatedDimension) mới tạo trong một block, rồi trong CÙNG transaction đọc `Bounds` của BlockReference chứa block đó
+  (để chép sang bản vẽ kịch bản) → bộ dim bị bỏ qua, bản chép mất dim — nghi do khối hình của dim (*D) chưa dựng → gọi
+  `dimension.RecomputeDimensionBlock(true)` sau khi đặt xong thuộc tính; ngoài ra chọn bộ dim theo dữ liệu (gridHandle) thay vì khung bao.
+  (Chờ người dùng xác nhận trong AutoCAD — mục F 270.)
+- 2026-10-24 — Số dim tự bị đẩy ra ngoài đoạn hẹp (dính số bên cạnh: "100 1083", "200" lệch) — AutoCAD tự đặt số khi số không vừa giữa
+  hai đường gióng → `Dimtix = true` (đặt trên từng dim, và trong kiểu dim mới) để số luôn ở giữa; số cần dời → `Dimtmove = 2` + `TextPosition`.
+

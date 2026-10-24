@@ -89,7 +89,7 @@ namespace TPArch.Module.Project.Services
                     AddRoomOverlay(content, view, template.Overlay, origin, angle, min, max);
                 }
 
-                ObjectIdCollection ids = CollectScenarioSources(template, origin, angle, min, max, self);
+                ObjectIdCollection ids = CollectScenarioSources(template, origin, angle, min, max, self, gridHandle);
                 if (ids.Count > 0)
                 {
                     using (var mapping = new IdMapping())
@@ -108,9 +108,7 @@ namespace TPArch.Module.Project.Services
             }
 
             double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
-            // Kịch bản có hạng mục Chữ, cos, ghi chú (chép bộ tag) + tag tường kiểu Gọn → ghi chú "Tường không ghi ký hiệu là …" như mặt bằng.
-            string note = source != null && template?.Includes(ViewCategories.Annotations) == true ? TagNote(gridHandle) : string.Empty;
-            PlanTitleLayout layout = ViewRules.PlanTitleLayout(grid, radius, TextHeight, title, ViewRules.ScaleText(scale), 0, note);
+            PlanTitleLayout layout = ViewRules.PlanTitleLayout(grid, radius, TextHeight, title, ViewRules.ScaleText(scale));
             ObjectId text = Layer(LayerIds.Text);
             AddText(block, layout.Title, layout.TitleCenter, layout.TitleHeight, text, centered: true);
             Add(block, EntityFactory.CreateLine(layout.Underline), text);
@@ -119,11 +117,6 @@ namespace TPArch.Module.Project.Services
             if (layout.ScaleText.Length > 0)
             {
                 AddText(block, layout.ScaleText, layout.ScaleCenter, layout.ScaleHeight, text, centered: true);
-            }
-
-            if (layout.Note.Length > 0)
-            {
-                AddText(block, layout.Note, layout.NoteCenter, layout.NoteHeight, text, centered: true);
             }
         }
 
@@ -181,7 +174,8 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Đối tượng Model (cấp ngoài cùng) thuộc hạng mục kịch bản chọn, khung bao giao vùng chép.</summary>
-        private ObjectIdCollection CollectScenarioSources(ViewTemplate template, Vector2 origin, double angle, Vector2 min, Vector2 max, ObjectId self)
+        /// <param name="gridHandle">Block lưới của mặt bằng nguồn (0 = không có): bộ dim / tag tự động chọn theo lưới, không theo khung bao.</param>
+        private ObjectIdCollection CollectScenarioSources(ViewTemplate template, Vector2 origin, double angle, Vector2 min, Vector2 max, ObjectId self, long gridHandle)
         {
             var ids = new ObjectIdCollection();
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
@@ -202,6 +196,18 @@ namespace TPArch.Module.Project.Services
 
                 if (category.Length == 0 || !template.Includes(category))
                 {
+                    continue;
+                }
+
+                // Bộ dim / tag tự động của ĐÚNG mặt bằng nguồn: lấy theo lưới — khung bao của bộ vừa vẽ lại trong cùng lượt ⟳ có thể chưa có
+                // (người dùng 24/10: dời bản vẽ kịch bản rồi ⟳ → mất dim). Bộ của mặt bằng khác: bỏ.
+                if (gridHandle != 0 && (AnnotationStorage.IsDimSet(envelope) || AnnotationStorage.IsTagSet(envelope)))
+                {
+                    if (SetGrid(envelope!) == gridHandle)
+                    {
+                        ids.Add(id);
+                    }
+
                     continue;
                 }
 
@@ -237,6 +243,18 @@ namespace TPArch.Module.Project.Services
             }
 
             return ids;
+        }
+
+        private static long SetGrid(DataEnvelope envelope)
+        {
+            try
+            {
+                return (AnnotationStorage.IsDimSet(envelope) ? AnnotationStorage.DimSets : AnnotationStorage.TagSets).Unwrap(envelope).GridHandle;
+            }
+            catch (System.Exception)
+            {
+                return 0; // hỏng / bản mới hơn: không chép
+            }
         }
 
         private static string EntityCategory(Entity entity)

@@ -77,7 +77,7 @@ namespace TPArch.Module.Project
                 "Bấm vào mặt bằng → 3 lớp dim mỗi phía (chi tiết / trục / tổng), tự vẽ lại khi ⟳"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Tag tường", ProjectCommandNames.TagWall,
-                "Bấm vào mặt bằng → mã kiểu tường (đầy đủ / gọn, phía trong nhà), tự vẽ lại khi ⟳"));
+                "Bấm vào mặt bằng → mã kiểu tường, mỗi mặt tường liền một tag phía trong nhà, tự vẽ lại khi ⟳"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Tag cửa", ProjectCommandNames.TagDoor,
                 "Bấm vào mặt bằng → mã kiểu cửa phía không mở cánh, tự vẽ lại khi ⟳"));

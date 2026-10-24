@@ -376,15 +376,12 @@ namespace TPArch.Core.Project
             return (min - m, max + m);
         }
 
-        /// <summary>
-        /// Khung bao cả bản vẽ (cục bộ): vùng chép + tên bản vẽ / tỷ lệ / dòng ghi chú tag (nếu có) phía dưới (theo
-        /// <see cref="ViewRules.PlanTitleLayout"/>).
-        /// </summary>
+        /// <summary>Khung bao cả bản vẽ (cục bộ): vùng chép + tên bản vẽ / tỷ lệ phía dưới (theo <see cref="ViewRules.PlanTitleLayout"/>).</summary>
         public static (Vector2 Min, Vector2 Max) ContentBounds(AxisGrid grid, double bubbleRadius, double textHeight, double margin)
         {
             (Vector2 min, Vector2 max) = SourceRegion(grid, bubbleRadius, margin);
             (Vector2 gridMin, _) = ViewRules.GridBounds(grid, bubbleRadius);
-            double bottom = gridMin.Y - (textHeight * 3) - (textHeight * 2 * 1.25) - (textHeight * 3.5); // tỷ lệ + ghi chú
+            double bottom = gridMin.Y - (textHeight * 3) - (textHeight * 2 * 1.25) - (textHeight * 1.8);
             return (new Vector2(min.X, Math.Min(min.Y, bottom)), max);
         }
 

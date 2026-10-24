@@ -33,9 +33,11 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sides", Order = 3)]
         public string Sides { get; set; } = null!;
 
-        /// <summary>Bộ tag: kiểu ghi tag tường (<see cref="TagModes"/>; thiếu = đầy đủ). Bộ dim: bỏ qua.</summary>
+        /// <summary>
+        /// Không còn dùng (kiểu ghi "gọn" bỏ 24/10 — tag tường luôn đầy đủ); giữ trường để đọc / ghi lại bộ tag đã lưu không mất dữ liệu.
+        /// </summary>
         [DataMember(Name = "tagMode", Order = 4, EmitDefaultValue = false)]
-        public string TagMode { get; set; } = null!;
+        public string? TagMode { get; set; }
 
         /// <summary>Bộ tag: tag gì (<see cref="TagContents"/>; thiếu = cả tường + cửa — bộ tag tạo trước 24/10). Bộ dim: bỏ qua.</summary>
         [DataMember(Name = "content", Order = 5, EmitDefaultValue = false)]
@@ -53,7 +55,6 @@ namespace TPArch.Core.Project
         {
             Id ??= Guid.NewGuid().ToString("D");
             Sides ??= DimSides.All;
-            TagMode ??= TagModes.Full;
             Content ??= TagContents.All;
         }
 
@@ -61,7 +62,6 @@ namespace TPArch.Core.Project
         {
             Id = Guid.NewGuid().ToString("D");
             Sides = DimSides.All;
-            TagMode = TagModes.Full;
             Content = TagContents.All;
         }
     }
@@ -75,30 +75,6 @@ namespace TPArch.Core.Project
         public const string Walls = "walls";
 
         public const string Doors = "doors";
-    }
-
-    /// <summary>Kiểu ghi tag tường (spec docs/specs/project/tags-v2.md T1).</summary>
-    public static class TagModes
-    {
-        /// <summary>Gọn: chỉ tag kiểu khác kiểu phổ biến nhất + ghi chú "Tường không ghi ký hiệu là …".</summary>
-        public const string Compact = "compact";
-
-        /// <summary>Đầy đủ (mặc định, người dùng chốt 24/10): một tag cho mỗi mặt tường liền cùng kiểu.</summary>
-        public const string Full = "full";
-
-        /// <summary>Mọi giá trị khác <see cref="Compact"/> (kể cả thiếu) = đầy đủ.</summary>
-        public static bool IsFull(string? mode) => !string.Equals(mode, Compact, StringComparison.Ordinal);
-    }
-
-    /// <summary>Kết quả tag tường của một mặt bằng: các tag + mã chủ đạo (kiểu Gọn) để ghi chú dưới tên bản vẽ.</summary>
-    public sealed class WallTagResult
-    {
-        public List<TagPlacement> Tags { get; } = new List<TagPlacement>();
-
-        /// <summary>Kiểu Gọn: mã kiểu tường không ghi tag; null = không có ghi chú.</summary>
-        public string? DominantCode { get; set; }
-
-        public string Note => DominantCode is null ? string.Empty : "Tường không ghi ký hiệu là " + DominantCode;
     }
 
     /// <summary>Giá trị theo từng phía dim (null = phía đó không có dim).</summary>
@@ -501,49 +477,30 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Tag tường của cả mặt bằng (spec tags-v2 T1): gộp đoạn cùng mã, song song, cùng đường giữa bề dày, nối nhau thành "mặt tường liền";
-        /// Đầy đủ = một tag mỗi mặt liền, Gọn = chỉ mặt liền khác mã chủ đạo (tổng chiều dài lớn nhất) + ghi chú. Tag đặt trên đoạn có khoảng
-        /// tường liền dài nhất của mặt liền; bên trái đường vẽ, trừ khi bên trái là phía ngoài nhà (đi ra xa tường không gặp tường nào, phía
-        /// phải thì gặp) → bên phải. Giới hạn: góc trong của nhà chữ L (đi ra vẫn gặp cánh kia) coi như tường trong.
+        /// một tag mỗi mặt liền (kiểu "đầy đủ" — kiểu "gọn" bỏ 24/10), đặt trên đoạn có khoảng tường liền dài nhất của mặt liền; bên trái đường
+        /// vẽ, trừ khi bên trái là phía ngoài nhà (đi ra xa tường không gặp tường nào, phía phải thì gặp) → bên phải. Giới hạn: góc trong của
+        /// nhà chữ L (đi ra vẫn gặp cánh kia) coi như tường trong.
         /// </summary>
-        public static WallTagResult WallTags(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight, string? mode)
+        public static List<TagPlacement> WallTags(IReadOnlyList<Wall> walls, Func<Wall, string> codeOf, double textHeight)
         {
             if (codeOf is null)
             {
                 throw new ArgumentNullException(nameof(codeOf));
             }
 
-            var result = new WallTagResult();
+            var result = new List<TagPlacement>();
             List<WallSegmentInfo> segments = WallSegments(walls ?? Array.Empty<Wall>(), codeOf);
-            if (segments.Count == 0)
+            foreach (List<WallSegmentInfo> run in Runs(segments))
             {
-                return result;
-            }
-
-            List<List<WallSegmentInfo>> runs = Runs(segments);
-            string dominant = segments.GroupBy(s => s.Code, StringComparer.Ordinal)
-                .Select((g, order) => (Code: g.Key, Length: g.Sum(s => s.Line.Length), Order: order))
-                .OrderByDescending(x => x.Length).ThenBy(x => x.Order)
-                .First().Code;
-            bool full = TagModes.IsFull(mode);
-            if (!full)
-            {
-                result.DominantCode = dominant;
-            }
-
-            foreach (List<WallSegmentInfo> run in runs.Where(r => full || r[0].Code != dominant))
-            {
-                WallSegmentInfo best = run.OrderByDescending(s => s.FreeHi - s.FreeLo).First();
+                WallSegmentInfo best = run.OrderByDescending(x => x.FreeHi - x.FreeLo).First();
                 double mid = (best.FreeLo + best.FreeHi) / 2;
                 double reach = (best.Wall.Thickness / 2) + (textHeight * 1.4);
+                Vector2 normal = best.Frame.Normal(best.Segment);
                 Vector2 left = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset + reach);
                 Vector2 right = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset - reach);
-                Vector2 normal = best.Frame.Normal(best.Segment);
-
-                // Bên trái là phía ngoài nhà khi đi ra xa không gặp tường nào mà phía bên phải thì gặp (tường đứng riêng: giữ bên trái).
-                bool useRight = !HitsWall(left, normal, segments, best) && HitsWall(right, -normal, segments, best);
-                result.Tags.Add(new TagPlacement
+                result.Add(new TagPlacement
                 {
-                    At = useRight ? right : left,
+                    At = IsOutside(left, normal, right, segments, best) ? right : left,
                     Rotation = Readable(best.Frame.Direction(best.Segment).Angle),
                     Text = best.Code,
                     Boxed = true,
@@ -552,6 +509,54 @@ namespace TPArch.Core.Project
 
             return result;
         }
+
+        /// <summary>
+        /// Tag cửa / cửa sổ của cả mặt bằng: mã kiểu cửa tại tâm ô cửa, lệch ra phía KHÔNG mở cánh (mở trái → phải và ngược lại) nửa bề dày
+        /// + 1,4 × chữ — nhưng nếu phía đó là ngoài nhà (tường ngoài) thì đặt vào TRONG nhà (người dùng 24/10: tag S1 ngoài nhà đè số dim).
+        /// </summary>
+        public static List<TagPlacement> OpeningTags(IReadOnlyList<Wall> walls, Func<WallOpening, string> codeOf, double textHeight)
+        {
+            var result = new List<TagPlacement>();
+            List<Wall> list = (walls ?? Array.Empty<Wall>()).Where(w => w != null).ToList();
+            List<WallSegmentInfo> segments = WallSegments(list, _ => "x");
+            foreach (Wall wall in list)
+            {
+                List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+                if (path.Count < 2 || wall.Openings is null)
+                {
+                    continue;
+                }
+
+                var frame = new WallPathFrame(path, wall.Closed);
+                foreach (WallOpening opening in wall.Openings)
+                {
+                    string code = codeOf?.Invoke(opening) ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(code) || !frame.Locate(opening.Station, out int segment, out double t))
+                    {
+                        continue;
+                    }
+
+                    double side = string.Equals(opening.Swing, OpeningSwing.Left, StringComparison.Ordinal) ? -1 : 1;
+                    double reach = (wall.Thickness / 2) + (textHeight * 1.4);
+                    Vector2 chosen = frame.PointAt(segment, t, wall.CenterOffset + (side * reach));
+                    Vector2 other = frame.PointAt(segment, t, wall.CenterOffset - (side * reach));
+                    Vector2 outward = frame.Normal(segment) * side;
+                    WallSegmentInfo? self = segments.FirstOrDefault(x => ReferenceEquals(x.Wall, wall) && x.Segment == segment);
+                    result.Add(new TagPlacement
+                    {
+                        At = self != null && IsOutside(chosen, outward, other, segments, self) ? other : chosen,
+                        Rotation = Readable(frame.Direction(segment).Angle),
+                        Text = code.Trim(),
+                    });
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Điểm <paramref name="candidate"/> (đi tiếp theo <paramref name="outward"/>) ở ngoài nhà còn <paramref name="other"/> (đi ngược lại) ở trong?</summary>
+        private static bool IsOutside(Vector2 candidate, Vector2 outward, Vector2 other, List<WallSegmentInfo> segments, WallSegmentInfo self) =>
+            !HitsWall(candidate, outward, segments, self) && HitsWall(other, -outward, segments, self);
 
         private sealed class WallSegmentInfo
         {
@@ -661,80 +666,6 @@ namespace TPArch.Core.Project
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// Tag kiểu tường (có khung): trên đoạn dài nhất, giữa khoảng tường liền dài nhất (không có lỗ mở), lệch sang TRÁI đường vẽ
-        /// nửa bề dày + 1,4 × chữ, chữ xoay theo tường (đọc được).
-        /// </summary>
-        public static TagPlacement? WallTag(Wall wall, string code, double textHeight)
-        {
-            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
-            if (path.Count < 2 || string.IsNullOrWhiteSpace(code))
-            {
-                return null;
-            }
-
-            var frame = new WallPathFrame(path, wall.Closed);
-            int best = 0;
-            for (int k = 1; k < frame.Segments.Count; k++)
-            {
-                if (frame.Segments[k].Length > frame.Segments[best].Length)
-                {
-                    best = k;
-                }
-            }
-
-            double s0 = frame.SegmentStart(best);
-            double length = frame.Segments[best].Length;
-            IEnumerable<(double Lo, double Hi)> holes = (wall.Openings ?? new List<WallOpening>())
-                .Select(o => (o.Start - s0, o.End - s0))
-                .Where(h => h.Item2 > 0 && h.Item1 < length);
-            List<(double Lo, double Hi)> free = SectionCutter.Subtract(0, length, holes);
-            (double lo, double hi) = free.Count == 0 ? (0.0, length) : free.OrderByDescending(f => f.Hi - f.Lo).First();
-            double offset = wall.CenterOffset + (wall.Thickness / 2) + (textHeight * 1.4);
-            return new TagPlacement
-            {
-                At = frame.PointAt(best, (lo + hi) / 2, offset),
-                Rotation = Readable(frame.Direction(best).Angle),
-                Text = code.Trim(),
-                Boxed = true,
-            };
-        }
-
-        /// <summary>
-        /// Tag kiểu cửa: tại tâm ô cửa, lệch ra phía KHÔNG mở cánh (cánh mở trái → tag bên phải đường vẽ và ngược lại) nửa bề dày +
-        /// 1,4 × chữ, chữ theo tường. <paramref name="codeOf"/> trả mã (D1, S1…) của cửa.
-        /// </summary>
-        public static List<TagPlacement> DoorTags(Wall wall, Func<WallOpening, string> codeOf, double textHeight)
-        {
-            var result = new List<TagPlacement>();
-            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
-            if (path.Count < 2 || wall.Openings is null)
-            {
-                return result;
-            }
-
-            var frame = new WallPathFrame(path, wall.Closed);
-            foreach (WallOpening opening in wall.Openings)
-            {
-                string code = codeOf?.Invoke(opening) ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(code) || !frame.Locate(opening.Station, out int segment, out double t))
-                {
-                    continue;
-                }
-
-                double side = string.Equals(opening.Swing, OpeningSwing.Left, StringComparison.Ordinal) ? -1 : 1;
-                double offset = wall.CenterOffset + (side * ((wall.Thickness / 2) + (textHeight * 1.4)));
-                result.Add(new TagPlacement
-                {
-                    At = frame.PointAt(segment, t, offset),
-                    Rotation = Readable(frame.Direction(segment).Angle),
-                    Text = code.Trim(),
-                });
-            }
-
-            return result;
         }
 
         /// <summary>Góc chữ đọc được: đưa về (−90°, 90°].</summary>

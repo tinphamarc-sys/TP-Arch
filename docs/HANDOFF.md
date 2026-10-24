@@ -23,15 +23,17 @@ Cập nhật: 2026-10-24 — Claude Code (web)
   dim; lớp chi tiết lặp lại lớp trục ("40 3600 3600 3600 40") khi mặt ngoài không có cửa → bỏ, chỗ nối các đoạn tường không thành điểm
   dim; chuỗi còn lại xếp sát vào. Spec `docs/specs/project/annotations.md`. Chờ người dùng thử lại bằng THU-NHANH.bat.
 - **Tag v2 T1** (spec `docs/specs/project/tags-v2.md`, người dùng chốt 24/10), nhánh `claude/r6b-tags-t1` (đặt trên `claude/r6b-dim-fixes`):
-  kiểu ghi Đầy đủ (mặc định, một tag mỗi mặt tường liền) / Gọn (chỉ kiểu khác kiểu chính + ghi chú dưới tên bản vẽ / bản vẽ kịch bản);
-  hai nút ⌗ Tag tường (`TPA_TAG_WALL`, K đổi kiểu) / ⌗ Tag cửa (`TPA_TAG_DOOR`); tag tường ngoài vào trong nhà.
+  một tag mỗi mặt tường liền (kiểu "gọn" bỏ 24/10 lần 5); hai nút ⌗ Tag tường (`TPA_TAG_WALL`) / ⌗ Tag cửa (`TPA_TAG_DOOR`); tag
+  tường + tag cửa ở tường ngoài vào trong nhà.
 - **Dim kiểu VN** (ảnh thử 24/10 lần 2 + bản vẽ mẫu của người dùng), cùng nhánh `claude/r6b-tags-t1`: dim GIỮA nhà và bóng trục (cảnh báo
   khi đoạn thò trục ngắn), lớp chi tiết có hai mặt tường trong chạm tường ngoài + bề dày tường góc, bỏ đoạn lẻ ở góc không nối, số đoạn
   ngắn không chồng. Hết lỗi dim bị cắt trong bản vẽ kịch bản. Lần 3 (ảnh có ghi chú đỏ): tổng = trục → trục, 2 trục → 2 lớp,
   `TPA_DIM_AUTO` chỉnh đoạn thò lưới cho bóng trục sát dim, bỏ "50 | 50" (mặt ngoài lùi trong tường trong), số đoạn ở góc vào trong;
   XCLIPFRAME = 0 khi tool XCLIP. Lần 4: dimspace theo công ty (`standards/project-defaults.json` mục `dim`: 700 ở 1:100, khác = 7 mm
   giấy × tỷ lệ), lớp trong 1,5 × dimspace, lớp cách 1 × dimspace, bóng trục cách 0,5 × dimspace đều 4 phía (đoạn thò riêng từng phía
-  `AxisGrid.OverhangBottom…`, v2 `startOverhang` / `endOverhang`), số dim luôn giữa đoạn, chỉ dời khi chồng. Chờ thử mục F 263–271.
+  `AxisGrid.OverhangBottom…`, v2 `startOverhang` / `endOverhang`), số dim luôn giữa đoạn, chỉ dời khi chồng. Lần 5: bỏ kiểu tag gọn
+  (chỉ còn một tag mỗi mặt tường liền), tag cửa ở tường ngoài vào trong, chân dim = 1 × dimspace, `Dimtix` (AutoCAD không tự đẩy số),
+  sửa mất dim ở bản vẽ kịch bản sau ⟳ (chép bộ dim theo gridHandle + RecomputeDimensionBlock). Chờ thử mục F 263–271.
 - Đã chốt, chưa làm: T2 giữ mặt ngoài khi đổi kiểu tường ngoài; T3 ký hiệu theo công ty (⚙ Tiêu chuẩn, block có thuộc tính);
   T4 tự thiết kế ký hiệu có xem trước, lưu thư viện cá nhân.
 

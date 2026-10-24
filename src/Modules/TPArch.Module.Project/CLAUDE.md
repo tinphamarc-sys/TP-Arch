@@ -36,7 +36,7 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim TPA_DIM_<tỷ lệ>; gán DimensionStyle SAU Add vì SetDatabaseDefaults
   đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_WALL`, `TPA_TAG_DOOR`; `TPA_TAG_AUTO` cũ =
   cả hai). `ViewSet.DimSets / TagSets`; ⟳ vẽ lại trước trích đoạn + bản vẽ kịch bản. 24/10: dim kiểu VN trong bóng trục, tag v2 T1
-  (spec `tags-v2.md`); khung mặt bằng / bản vẽ kịch bản đọc bộ dim / tag của lưới (`BottomDimReserve`, `TagNote`).
+  (spec `tags-v2.md`); khung mặt bằng đọc bộ dim của lưới (`BottomDimReserve`); bản vẽ kịch bản chép bộ dim / tag theo gridHandle.
 
 ## Quy tắc
 

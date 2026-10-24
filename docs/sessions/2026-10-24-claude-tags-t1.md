@@ -74,3 +74,16 @@ trái phải khi hai số chồng nhau.
 `AxisGrid.OverhangBottom/Top/Left/Right` (GridGeometry, bảng lưới giữ khi sao chép, bỏ khi người dùng đổi đoạn thò) + v2
 `startOverhang/endOverhang` (migration, test so hình); `TPA_DIM_AUTO` đặt đoạn thò từng phía (`SetGridOverhangs`); `DimTextPositions`
 giữa đoạn + dãn / nhích khi chồng. Test Core 391 xanh. Ghi ở annotations.md, grid-v2.md (Ghi chú G1a).
+
+## Lần 5 — mất dim ở bản vẽ kịch bản, tag S1 đè dim, chân dim, bỏ tag gọn
+
+Người dùng: (1) tạo bản vẽ kịch bản, MOVE rồi ⟳ → mất dim; (2) tag cửa S1 ngoài nhà trùng số dim; (3) chân dim dài 700 theo tỷ lệ như
+dimspace; (4) tham khảo bố cục dim Revit (ảnh mẫu: 3 lớp trên / dưới, 2 lớp hai bên, bóng trục sát, số nhỏ giữa đoạn — đã khớp các quy tắc
+lần 3–4); (5) bỏ tag tường gọn.
+
+Nguyên nhân (1) (nghi, chờ xác nhận): ⟳ vẽ lại bộ dim rồi chép sang bản vẽ kịch bản trong CÙNG transaction; khung bao của bộ dim mới chưa
+có (khối hình *D của dim chưa dựng) → `CollectScenarioSources` bỏ qua. Sửa: chọn bộ dim / tag theo `gridHandle` của mặt bằng nguồn +
+`RecomputeDimensionBlock(true)`. Thấy thêm trong ảnh: số "200" lệch và "100 1083" dính là AutoCAD tự đẩy số đoạn hẹp → `Dimtix = true`.
+
+Đã làm: `OpeningTags` (thay `DoorTags`), `WallTags` không còn kiểu ghi (xóa `TagModes`, `WallTagResult`, `WallTag`, ghi chú tên bản vẽ),
+chân dim = dimspace, `Dimtix`, scenario chép theo lưới; pitfalls.md 2 bài học. Test Core 390 xanh.

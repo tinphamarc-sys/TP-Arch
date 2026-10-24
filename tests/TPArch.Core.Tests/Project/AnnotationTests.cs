@@ -290,25 +290,15 @@ namespace TPArch.Core.Tests.Project
         private static string Code(Wall wall) => wall.TypeId ?? string.Empty;
 
         [Fact]
-        public void Compact_Mode_With_One_Type_Gives_Only_Note()
+        public void Wall_Tags_One_Per_Continuous_Face()
         {
-            WallTagResult result = AnnotationRules.WallTags(ThreeBays(), Code, Text, TagModes.Compact);
+            List<TagPlacement> tags = AnnotationRules.WallTags(ThreeBays(), Code, Text);
 
-            Assert.Empty(result.Tags);
-            Assert.Equal("Tường không ghi ký hiệu là T100", result.Note);
+            Assert.Equal(4 + 2, tags.Count); // 4 mặt ngoài + 2 tường trong (trước: 1 tag mỗi đoạn tường)
         }
 
         [Fact]
-        public void Full_Mode_Tags_Each_Continuous_Face_Once()
-        {
-            WallTagResult result = AnnotationRules.WallTags(ThreeBays(), Code, Text, TagModes.Full);
-
-            Assert.Equal(4 + 2, result.Tags.Count); // 4 mặt ngoài + 2 tường trong (trước: 1 tag mỗi tường)
-            Assert.Equal(string.Empty, result.Note);
-        }
-
-        [Fact]
-        public void User_Photo_Mixed_Types_Compact_Tags_Only_T200()
+        public void User_Photo_Mixed_Types_Tags_Each_Face_With_Its_Code()
         {
             // Ảnh thử 24/10: phía trên trục 2–3 là T200 (mặt ngoài nằm trên trục), tường trong trục 2 là T200.
             var walls = new List<Wall>
@@ -318,10 +308,10 @@ namespace TPArch.Core.Tests.Project
                 Typed(OpenWall(200, false, (3600, 0), (3600, 4500)), "T200"),
                 Typed(OpenWall(100, false, (7200, 0), (7200, 4500)), "T100"),
             };
-            WallTagResult result = AnnotationRules.WallTags(walls, Code, Text, TagModes.Compact);
+            List<TagPlacement> tags = AnnotationRules.WallTags(walls, Code, Text);
 
-            Assert.Equal(new[] { "T200", "T200" }, result.Tags.Select(t => t.Text).ToArray());
-            Assert.Equal("T100", result.DominantCode);
+            Assert.Equal(2, tags.Count(t => t.Text == "T200"));
+            Assert.All(tags, t => Assert.True(t.Boxed));
         }
 
         [Fact]
@@ -333,47 +323,79 @@ namespace TPArch.Core.Tests.Project
                 Typed(OpenWall(100, false, (3600, 0), (10800, 0)), "T100"),
             };
 
-            Assert.Single(AnnotationRules.WallTags(walls, Code, Text, TagModes.Full).Tags);
+            Assert.Single(AnnotationRules.WallTags(walls, Code, Text));
         }
 
         [Fact]
         public void Exterior_Wall_Tags_Go_Inside_The_Building()
         {
-            WallTagResult result = AnnotationRules.WallTags(ThreeBays(), Code, Text, TagModes.Full);
+            List<TagPlacement> tags = AnnotationRules.WallTags(ThreeBays(), Code, Text);
 
             // Mọi tag nằm trong khung nhà 0..10800 × 0..4500 (trước: tag phía trên / trái nằm ngoài).
-            Assert.All(result.Tags, t => Assert.True(t.At.X > 0 && t.At.X < 10800 && t.At.Y > 0 && t.At.Y < 4500, t.At.ToString()));
-            TagPlacement top = result.Tags.Single(t => Math.Abs(t.Rotation) < 1e-9 && t.At.Y > 4000);
+            Assert.All(tags, t => Assert.True(t.At.X > 0 && t.At.X < 10800 && t.At.Y > 0 && t.At.Y < 4500, t.At.ToString()));
+            TagPlacement top = tags.Single(t => Math.Abs(t.Rotation) < 1e-9 && t.At.Y > 4000);
             Assert.Equal(4500 - 50 - (Text * 1.4), top.At.Y, 6);
         }
 
         [Fact]
-        public void Free_Standing_Wall_Tag_Stays_Left()
+        public void Free_Standing_Wall_Tag_Stays_Left_In_Longest_Free_Stretch()
         {
-            WallTagResult result = AnnotationRules.WallTags(new List<Wall> { Typed(OpenWall(100, false, (0, 0), (5000, 0)), "T100") }, Code, Text, TagModes.Full);
+            Wall wall = Typed(OpenWall(200, false, (0, 0), (6000, 0)), "T220");
+            WallOpening door = WallOpening.CreateNew();
+            door.Station = 1000;
+            door.Width = 900;
+            door.Height = 2100;
+            wall.Openings.Add(door);
 
-            Assert.Equal(50 + (Text * 1.4), Assert.Single(result.Tags).At.Y, 6);
+            TagPlacement tag = Assert.Single(AnnotationRules.WallTags(new List<Wall> { wall }, Code, Text));
+            Assert.Equal(3725, tag.At.X, 6); // giữa khoảng tường liền dài nhất 1450 → 6000
+            Assert.Equal(100 + (Text * 1.4), tag.At.Y, 6);
         }
 
         [Fact]
-        public void Note_Sits_Under_Scale_Text()
+        public void Door_Tag_Opposite_Swing_In_Interior_Wall()
         {
-            PlanTitleLayout title = ViewRules.PlanTitleLayout(Grid(), 300, Text, "MẶT BẰNG TẦNG 1", "TL 1:50", 0, "Tường không ghi ký hiệu là T100");
+            Wall wall = OpenWall(200, false, (0, 0), (6000, 0));
+            WallOpening door = WallOpening.CreateNew();
+            door.Station = 1000;
+            door.Width = 900;
+            door.Height = 2100;
+            door.Swing = OpeningSwing.Right;
+            wall.Openings.Add(door);
 
-            Assert.Equal("Tường không ghi ký hiệu là T100", title.Note);
-            Assert.True(title.NoteCenter.Y < title.ScaleCenter.Y - Text);
-            Assert.Equal(title.ScaleCenter.X, title.NoteCenter.X, 6);
+            TagPlacement tag = Assert.Single(AnnotationRules.OpeningTags(new List<Wall> { wall }, o => "D1", Text));
+            Assert.Equal(1000, tag.At.X, 6);
+            Assert.Equal(450, tag.At.Y, 6);
+
+            door.Swing = OpeningSwing.Left;
+            Assert.Equal(-450, AnnotationRules.OpeningTags(new List<Wall> { wall }, o => "D1", Text)[0].At.Y, 6);
         }
 
         [Fact]
-        public void Old_Tag_Set_Reads_As_Full_With_Walls_And_Doors()
+        public void Window_Tag_In_Exterior_Wall_Goes_Inside()
+        {
+            // Ảnh thử 24/10: S1 ở tường ngoài phía dưới, tag nằm ngoài nhà đè số dim. Tường dưới vẽ phải → trái: bên "không mở cánh" là ngoài.
+            Wall bottom = OpenWall(100, false, (6000, 0), (0, 0));
+            WallOpening window = WallOpening.CreateNew();
+            window.Station = 3000;
+            window.Width = 1200;
+            window.Height = 1400;
+            window.Swing = OpeningSwing.Right;
+            bottom.Openings.Add(window);
+            var walls = new List<Wall> { bottom, OpenWall(100, false, (0, 4000), (6000, 4000)) };
+
+            TagPlacement tag = Assert.Single(AnnotationRules.OpeningTags(walls, o => "S1", Text));
+            Assert.Equal(50 + (Text * 1.4), tag.At.Y, 6); // vào trong nhà (y > 0)
+        }
+
+        [Fact]
+        public void Old_Tag_Set_Reads_With_Walls_And_Doors()
         {
             AnnotationSet set = AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1,
-                "{\"id\":\"x\",\"gridHandle\":12,\"sides\":\"BTLR\"}"));
+                "{\"id\":\"x\",\"gridHandle\":12,\"sides\":\"BTLR\",\"tagMode\":\"compact\"}"));
 
-            Assert.True(TagModes.IsFull(set.TagMode)); // mặc định Đầy đủ (chốt 24/10)
             Assert.True(set.TagsWalls && set.TagsDoors); // bộ tag cũ = cả tường + cửa
-            Assert.True(TagModes.IsFull(null));
+            Assert.Equal("compact", set.TagMode); // giữ nguyên dữ liệu cũ (không còn dùng)
             Assert.False(new AnnotationSet { Content = TagContents.Doors }.TagsWalls);
         }
 
@@ -386,33 +408,6 @@ namespace TPArch.Core.Tests.Project
             wall.Justification = WallJustification.Center;
             wall.Height = 3000;
             return wall;
-        }
-
-        [Fact]
-        public void Wall_Tag_Sits_In_Longest_Free_Stretch_And_Door_Tag_Opposite_Swing()
-        {
-            Wall wall = Wall.CreateNew();
-            wall.Path = new List<WallVertex> { new WallVertex(0, 0), new WallVertex(6000, 0) };
-            wall.Thickness = 200;
-            wall.Justification = WallJustification.Center;
-            WallOpening door = WallOpening.CreateNew();
-            door.Station = 1000;
-            door.Width = 900;
-            door.Height = 2100;
-            door.Swing = OpeningSwing.Right;
-            wall.Openings.Add(door);
-
-            TagPlacement tag = AnnotationRules.WallTag(wall, "T220", Text)!;
-            Assert.Equal(3725, tag.At.X, 6);
-            Assert.Equal(450, tag.At.Y, 6);
-            Assert.True(tag.Boxed);
-
-            TagPlacement doorTag = Assert.Single(AnnotationRules.DoorTags(wall, o => "D1", Text));
-            Assert.Equal(1000, doorTag.At.X, 6);
-            Assert.Equal(450, doorTag.At.Y, 6);
-
-            door.Swing = OpeningSwing.Left;
-            Assert.Equal(-450, AnnotationRules.DoorTags(wall, o => "D1", Text)[0].At.Y, 6);
         }
 
         [Theory]

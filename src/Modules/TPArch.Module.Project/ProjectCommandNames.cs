@@ -17,7 +17,7 @@ namespace TPArch.Module.Project
         public const string Model3dView = "TPA_3D_VIEW";        // Đổi góc nhìn: mặt bằng ↔ 3D ISO quanh mô hình (R5c)
         public const string DimAuto = "TPA_DIM_AUTO";           // Dim tự động mặt bằng: 3 lớp mỗi phía (chi tiết / trục / tổng), tự vẽ lại (R6b)
         public const string TagAuto = "TPA_TAG_AUTO";           // Tag tự động tường + cửa một lần (R6b; giao diện dùng TagWall / TagDoor)
-        public const string TagWall = "TPA_TAG_WALL";           // Tag tường: mã kiểu tường trong khung, đầy đủ / gọn (tags-v2 T1)
+        public const string TagWall = "TPA_TAG_WALL";           // Tag tường: mã kiểu tường trong khung, mỗi mặt tường liền một tag (tags-v2 T1)
         public const string TagDoor = "TPA_TAG_DOOR";           // Tag cửa: mã kiểu cửa phía không mở cánh (tags-v2 T1)
         public const string ScenarioView = "TPA_SCENARIO_VIEW"; // Bản vẽ theo kịch bản: chép mặt bằng tầng theo hạng mục, đặt vào khung (R5a)
         public const string ViewTemplates = "TPA_VIEW_TEMPLATES"; // Bảng kịch bản bản vẽ giữa màn hình (R5a)

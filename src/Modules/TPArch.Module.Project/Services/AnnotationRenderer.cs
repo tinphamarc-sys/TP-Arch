@@ -108,7 +108,7 @@ namespace TPArch.Module.Project.Services
             List<DimChain> chains = AnnotationRules.DimChains(local, solids, space, set.Sides);
             ObjectId style = EnsureDimStyle(scale);
             ObjectId layer = Layer(LayerIds.Dim);
-            double foot = 2.5 * scale; // chân đường gióng: 2,5 mm giấy về phía công trình
+            double foot = space; // chân đường gióng dài 1 × dimspace về phía công trình (người dùng 24/10)
             double t = TextHeight;
             DimSideValues need = AnnotationRules.RequiredOverhangs(local, chains, space);
             DimOverhangNeeds.Raise(need);
@@ -135,6 +135,7 @@ namespace TPArch.Module.Project.Services
                         : new RotatedDimension(Math.PI / 2, new Point3d(footAt, a, 0), new Point3d(footAt, b, 0), new Point3d(chain.Line, mid, 0), string.Empty, style);
                     Add(block, dimension, layer);
                     dimension.DimensionStyle = style; // SetDatabaseDefaults (trong Add) đã đặt về kiểu dim hiện hành
+                    dimension.Dimtix = true; // số luôn giữa hai đường gióng — AutoCAD không tự đẩy số ra ngoài đoạn hẹp (ảnh thử 24/10)
                     (double at, int row) = texts[i];
                     if (row > 0 || Math.Abs(at - mid) > AnnotationRules.Merge)
                     {
@@ -144,6 +145,9 @@ namespace TPArch.Module.Project.Services
                         dimension.Dimtmove = 2;
                         dimension.TextPosition = position.ToPoint3d();
                     }
+
+                    // Dựng ngay khối hình của dim: bản vẽ kịch bản chép bộ dim trong CÙNG lượt ⟳ cần khung bao của nó.
+                    dimension.RecomputeDimensionBlock(true);
                 }
             }
         }
@@ -156,18 +160,19 @@ namespace TPArch.Module.Project.Services
             ObjectId doorLayer = Layer(LayerIds.DoorTag);
             double t = TextHeight;
 
-            // Tag tường theo mặt tường liền (Đầy đủ / Gọn, spec tags-v2 T1); ghi chú của kiểu Gọn nằm ở khung mặt bằng (TagNote).
+            // Tag tường: một tag mỗi mặt tường liền, phía trong nhà (spec tags-v2 T1).
             if (set.TagsWalls)
             {
-                foreach (TagPlacement tag in AnnotationRules.WallTags(walls, w => WallCode(w, wallTypes), t, set.TagMode).Tags)
+                foreach (TagPlacement tag in AnnotationRules.WallTags(walls, w => WallCode(w, wallTypes), t))
                 {
                     AddTag(block, tag, wallLayer);
                 }
             }
 
-            foreach (Wall wall in set.TagsDoors ? walls : new List<Wall>())
+            // Tag cửa: phía không mở cánh; tường ngoài → phía trong nhà (không đè số dim).
+            if (set.TagsDoors)
             {
-                foreach (TagPlacement door in AnnotationRules.DoorTags(wall, o =>
+                foreach (TagPlacement door in AnnotationRules.OpeningTags(walls, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name), t))
                 {
                     AddTag(block, door, doorLayer);
@@ -229,6 +234,7 @@ namespace TPArch.Module.Project.Services
                 Dimgap = 0.8,
                 Dimdec = 0,
                 Dimtad = 1,
+                Dimtix = true,
                 Dimtih = false,
                 Dimtoh = false,
                 Dimlunit = 2,
@@ -300,25 +306,6 @@ namespace TPArch.Module.Project.Services
         /// Khoảng chừa dưới lưới cho dim tự động phía dưới của mặt bằng có lưới <paramref name="gridHandle"/> (toạ độ lưới, mm) — để tên
         /// bản vẽ không đè lên dim. 0 nếu lưới chưa có bộ dim hoặc bộ dim không có phía dưới.
         /// </summary>
-        /// <summary>
-        /// Ghi chú dưới tên bản vẽ của mặt bằng có lưới <paramref name="gridHandle"/>: bộ tag kiểu Gọn → "Tường không ghi ký hiệu là …";
-        /// không có bộ tag / kiểu Đầy đủ / không có tường → rỗng.
-        /// </summary>
-        internal string TagNote(long gridHandle)
-        {
-            AxisGrid? placed = GridByHandle(gridHandle);
-            AnnotationSet? set = placed is null
-                ? null
-                : ViewReader.All(_tr, _db).TagSets.Select(s => s.Set).FirstOrDefault(s => s.GridHandle == gridHandle && s.TagsWalls);
-            if (set is null || TagModes.IsFull(set.TagMode))
-            {
-                return string.Empty;
-            }
-
-            List<WallType> wallTypes = ReadWallTypes();
-            return AnnotationRules.WallTags(PlanWalls(placed!), w => WallCode(w, wallTypes), TextHeight, set.TagMode).Note;
-        }
-
         /// <summary>Mã tag của tường: mã kiểu; kiểu đã xóa / chưa có kiểu → "T" + dày.</summary>
         private static string WallCode(Wall wall, List<WallType> wallTypes) =>
             WallTypeRules.Find(wallTypes, wall.TypeId)?.Code ?? "T" + wall.Thickness.ToString("0.#", CultureInfo.InvariantCulture);

@@ -9,7 +9,8 @@ Code: Core `TPArch.Core.Project/Annotations.cs` (AnnotationSet, DimSides, DimCha
 - Bộ dim `tpa.dimset` v1 / bộ tag `tpa.tagset` v1 = `AnnotationSet` { id, gridHandle (block lưới của mặt bằng), sides ("BTLR" / "BL") }.
 - BlockReference tại gốc + góc của lưới (layer dim / chữ), nội dung toạ độ lưới. Mỗi lưới tối đa một bộ dim + một bộ tag; tạo lại trên
   lưới đã có bộ → cập nhật bộ đó (đổi phía).
-- Hạng mục kịch bản (R5a): bộ dim → "Kích thước", bộ tag → "Chữ, cos, ghi chú".
+- Hạng mục kịch bản (R5a): bộ dim → "Kích thước", bộ tag → "Chữ, cos, ghi chú". Bản vẽ kịch bản chép bộ dim / tag của ĐÚNG mặt bằng
+  nguồn theo `gridHandle` (không theo khung bao — sửa 24/10: dời bản vẽ kịch bản rồi ⟳ thì mất dim).
 - ⟳ (`TPA_VIEW_UPDATE`): vẽ lại sau mặt bằng / mặt cắt, TRƯỚC trích đoạn + bản vẽ kịch bản (để bản chép có dim / tag mới); bám vị trí /
   góc lưới. Lưới đã xóa → giữ nguyên + cảnh báo.
 
@@ -48,7 +49,9 @@ Ví dụ 1:100, tường 100, 3 lớp: 50 + 1,5 × 700 + 2 × 700 + 0,5 × 700 =
 liền nhau chồng lên nhau mới dời: dãn hai số sang trái / phải một chút (mỗi số tối đa nửa bề rộng của nó, không đè số bên kia); không đủ →
 số sau nhích lên một hàng (1,2 × chữ). Module đặt `Dimtmove = 2` + `TextPosition` chỉ cho số bị dời (không leader).
 
-Dim AutoCAD thật (`RotatedDimension`), chân đường gióng 2,5 mm giấy về phía công trình. Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE =
+Dim AutoCAD thật (`RotatedDimension`), **chân đường gióng dài 1 × dimspace** về phía công trình (người dùng 24/10 lần 5), `Dimtix = true`
+(số luôn giữa hai đường gióng — trước đó AutoCAD tự đẩy số đoạn hẹp ra ngoài), `RecomputeDimensionBlock(true)` sau khi đặt (bản vẽ kịch bản
+chép bộ dim trong cùng lượt ⟳). Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE =
 tỷ lệ bản vẽ, chữ 2,5, gạch chéo 1 (DIMTSZ), DIMDLE 1, DIMEXO 0,6, DIMEXE 1,2, DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hành.
 
 **Tên bản vẽ** (khung mặt bằng): dim lòi khỏi bóng trục (đoạn thò ngắn) → tên + tỷ lệ đặt dưới đường dim ngoài cùng 3 × chữ
