@@ -103,9 +103,9 @@ namespace TPArch.Core.Project
         public const double Merge = 1;
 
         /// <summary>
-        /// Ba lớp dim mỗi phía, NGOÀI khung bao lưới (gồm bóng tên trục): lớp 1 cách khung 2 × chữ, các lớp sau cách nhau 3 × chữ.
-        /// Lớp 1 (chi tiết) = hai đầu mặt ngoài + mép mọi lỗ mở trên các đoạn tường mặt ngoài phía đó (đoạn chạm mép khung bao nhà, nằm
-        /// dọc theo phía); lớp 2 (trục) = các trục vuông góc phía đó (≥ 2 trục); lớp 3 (tổng) = mặt ngoài → mặt ngoài (không có tường:
+        /// Tối đa ba lớp dim mỗi phía, NGOÀI khung bao lưới (gồm bóng tên trục): chuỗi đầu cách khung 2 × chữ, các chuỗi sau cách nhau 3 × chữ.
+        /// Lớp 1 (chi tiết) = hai đầu mặt ngoài + hai đầu mỗi mặt ngoài liền + mép mọi lỗ mở trên các đoạn tường mặt ngoài phía đó (đoạn chạm
+        /// mép khung bao nhà, nằm dọc theo phía) — bỏ nếu trùng số lớp trục / tổng; lớp 2 (trục) = các trục vuông góc phía đó (≥ 2 trục); lớp 3 (tổng) = mặt ngoài → mặt ngoài (không có tường:
         /// trục đầu → trục cuối). <paramref name="walls"/>: khối đứng của tường (toạ độ lưới); <paramref name="grid"/>: lưới gốc 0, góc 0.
         /// </summary>
         public static List<DimChain> DimChains(AxisGrid grid, IReadOnlyList<SectionSolid> walls, double bubbleRadius, double textHeight, string sides)
@@ -137,7 +137,7 @@ namespace TPArch.Core.Project
                     'L' => gmin.X,
                     _ => gmax.X,
                 };
-                double Line(int layer) => frame + (outward * ((2 * t) + ((layer - 1) * 3 * t)));
+                var candidates = new List<DimChain>();
 
                 // Lớp 1: chi tiết mặt ngoài.
                 if (hasWalls)
@@ -152,29 +152,24 @@ namespace TPArch.Core.Project
                     double lo = horizontal ? minX : minY;
                     double hi = horizontal ? maxX : maxY;
                     var points = new List<double> { lo, hi };
+                    var facade = new List<(double Lo, double Hi)>();
                     foreach (SectionSolid wall in list)
                     {
-                        double along = horizontal ? wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X) : wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y);
-                        double across = horizontal ? wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y) : wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X);
-                        double nearest = side switch
+                        // Phần chân tường nằm trên mặt ngoài — kể cả tường vuông góc (góc nhà thuộc tường đầu hồi): mặt ngoài liền.
+                        List<double> onFace = wall.Footprint
+                            .Where(p => Math.Abs((horizontal ? p.Y : p.X) - face) <= Merge)
+                            .Select(p => horizontal ? p.X : p.Y)
+                            .ToList();
+                        if (onFace.Count >= 2)
                         {
-                            'B' => wall.Footprint.Min(p => p.Y),
-                            'T' => wall.Footprint.Max(p => p.Y),
-                            'L' => wall.Footprint.Min(p => p.X),
-                            _ => wall.Footprint.Max(p => p.X),
-                        };
-                        if (along <= across || Math.Abs(nearest - face) > Merge)
-                        {
-                            continue; // không phải đoạn mặt ngoài phía này
+                            facade.Add((onFace.Min(), onFace.Max()));
                         }
 
-                        foreach (Vector2 p in wall.Footprint)
+                        double along = horizontal ? wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X) : wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y);
+                        double across = horizontal ? wall.Footprint.Max(p => p.Y) - wall.Footprint.Min(p => p.Y) : wall.Footprint.Max(p => p.X) - wall.Footprint.Min(p => p.X);
+                        if (along <= across || onFace.Count < 2)
                         {
-                            double across0 = horizontal ? p.Y : p.X;
-                            if (Math.Abs(across0 - face) <= Merge)
-                            {
-                                points.Add(horizontal ? p.X : p.Y); // chỉ đỉnh nằm trên mặt ngoài
-                            }
+                            continue; // lỗ mở: chỉ của đoạn tường nằm dọc mặt ngoài phía này
                         }
 
                         foreach (SolidOpening opening in wall.Openings)
@@ -184,24 +179,87 @@ namespace TPArch.Core.Project
                         }
                     }
 
-                    AddChain(result, side, 1, horizontal, Line(1), -outward, points.Where(v => v >= lo - Merge && v <= hi + Merge));
+                    // Đoạn tường nối tiếp trên cùng mặt ngoài (tách ở chỗ tường trong đâm vào) = một mặt liền: chỉ lấy hai đầu mỗi
+                    // mặt liền, không lấy chỗ nối (người dùng 24/10: chỗ nối sinh đoạn 40 / 3600 lặp lại lớp trục).
+                    foreach ((double a, double b) in Union(facade))
+                    {
+                        points.Add(a);
+                        points.Add(b);
+                    }
+
+                    AddChain(candidates, side, 1, horizontal, 0, -outward, points.Where(v => v >= lo - Merge && v <= hi + Merge));
                 }
 
                 // Lớp 2: trục vuông góc phía đó.
                 IReadOnlyList<double> axes = horizontal ? grid.VerticalPositions : grid.HorizontalPositions;
                 if (axes.Count >= 2)
                 {
-                    AddChain(result, side, 2, horizontal, Line(2), -outward, axes);
+                    AddChain(candidates, side, 2, horizontal, 0, -outward, axes);
                 }
 
                 // Lớp 3: tổng.
                 if (hasWalls)
                 {
-                    AddChain(result, side, 3, horizontal, Line(3), -outward, horizontal ? new[] { minX, maxX } : new[] { minY, maxY });
+                    AddChain(candidates, side, 3, horizontal, 0, -outward, horizontal ? new[] { minX, maxX } : new[] { minY, maxY });
                 }
                 else if (axes.Count >= 2)
                 {
-                    AddChain(result, side, 3, horizontal, Line(3), -outward, new[] { axes.Min(), axes.Max() });
+                    AddChain(candidates, side, 3, horizontal, 0, -outward, new[] { axes.Min(), axes.Max() });
+                }
+
+                // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục (mặt ngoài không có lỗ mở), tổng trùng trục (chỉ 2 trục, không tường).
+                DimChain? detail = candidates.FirstOrDefault(c => c.Layer == 1);
+                DimChain? axis = candidates.FirstOrDefault(c => c.Layer == 2);
+                DimChain? total = candidates.FirstOrDefault(c => c.Layer == 3);
+                if (detail != null && (SameStations(detail, total) || SameStations(detail, axis)))
+                {
+                    candidates.Remove(detail);
+                }
+
+                if (total != null && SameStations(total, axis))
+                {
+                    candidates.Remove(total);
+                }
+
+                // Xếp từ trong ra: chuỗi đầu cách khung 2 × chữ, chuỗi sau cách nhau 3 × chữ (không chừa chỗ cho chuỗi đã bỏ).
+                for (int k = 0; k < candidates.Count; k++)
+                {
+                    candidates[k].Line = frame + (outward * ((2 * t) + (k * 3 * t)));
+                }
+
+                result.AddRange(candidates);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Khoảng cần chừa DƯỚI khung bao lưới cho các chuỗi dim phía dưới (mm, ≥ 0): tới đường dim ngoài cùng + đầu đường gióng thò ra
+        /// (DIMEXE 1,2 mm giấy ≈ 0,5 × chữ). Tên bản vẽ đặt dưới khoảng này để không đè lên dim.
+        /// </summary>
+        public static double BottomReserve(IEnumerable<DimChain> chains, double gridMinY, double textHeight)
+        {
+            List<DimChain> bottom = (chains ?? Array.Empty<DimChain>()).Where(c => c.Side == DimSides.Bottom).ToList();
+            return bottom.Count == 0 ? 0 : (gridMinY - bottom.Min(c => c.Line)) + (textHeight * 0.5);
+        }
+
+        private static bool SameStations(DimChain a, DimChain? b) =>
+            b != null && a.Stations.Count == b.Stations.Count && a.Stations.Zip(b.Stations, (x, y) => Math.Abs(x - y) <= Merge).All(ok => ok);
+
+        /// <summary>Hợp các khoảng chồng / chạm nhau (hở ≤ <see cref="Merge"/>).</summary>
+        private static List<(double Lo, double Hi)> Union(List<(double Lo, double Hi)> intervals)
+        {
+            var result = new List<(double Lo, double Hi)>();
+            foreach ((double lo, double hi) in intervals.OrderBy(i => i.Lo))
+            {
+                if (result.Count > 0 && lo <= result[result.Count - 1].Hi + Merge)
+                {
+                    (double plo, double phi) = result[result.Count - 1];
+                    result[result.Count - 1] = (plo, Math.Max(phi, hi));
+                }
+                else
+                {
+                    result.Add((lo, hi));
                 }
             }
 

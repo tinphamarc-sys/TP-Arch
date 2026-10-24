@@ -270,6 +270,32 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
+        /// <summary>
+        /// Khoảng chừa dưới lưới cho dim tự động phía dưới của mặt bằng có lưới <paramref name="gridHandle"/> (toạ độ lưới, mm) — để tên
+        /// bản vẽ không đè lên dim. 0 nếu lưới chưa có bộ dim hoặc bộ dim không có phía dưới.
+        /// </summary>
+        internal double BottomDimReserve(long gridHandle)
+        {
+            AxisGrid? placed = GridByHandle(gridHandle);
+            AnnotationSet? set = placed is null
+                ? null
+                : ViewReader.All(_tr, _db).DimSets.Select(s => s.Set).FirstOrDefault(s => s.GridHandle == gridHandle);
+            if (set is null || (set.Sides ?? DimSides.All).IndexOf(DimSides.Bottom, StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return 0;
+            }
+
+            AxisGrid local = placed!.Clone();
+            local.OriginX = 0;
+            local.OriginY = 0;
+            local.Angle = 0;
+            double radius = GridRenderer.BubbleRadius(_settings);
+            List<SectionSolid> solids = PlanWalls(placed).SelectMany(SectionSolids.FromWall).ToList();
+            List<DimChain> chains = AnnotationRules.DimChains(local, solids, radius, TextHeight, set.Sides);
+            (Vector2 gmin, _) = ViewRules.GridBounds(local, radius);
+            return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
+        }
+
         private AxisGrid? GridByHandle(long handle)
         {
             if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)

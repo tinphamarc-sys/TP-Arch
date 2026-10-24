@@ -19,12 +19,19 @@ Tường (`tpa.wall`, cấp ngoài cùng Model) có tâm đoạn đầu nằm tr
 
 ## Dim (`AnnotationRules.DimChains`)
 
-Mỗi phía (B dưới, T trên, L trái, R phải) 3 chuỗi, NGOÀI khung bao lưới: lớp 1 cách khung 2 × chữ, lớp sau cách 3 × chữ.
+Mỗi phía (B dưới, T trên, L trái, R phải) tối đa 3 chuỗi, NGOÀI khung bao lưới: chuỗi đầu cách khung 2 × chữ, chuỗi sau cách 3 × chữ;
+chuỗi bị bỏ (dưới) không chừa chỗ — chuỗi còn lại xếp sát vào (sửa 24/10 theo ảnh thử của người dùng).
 
-1. **Chi tiết**: hai đầu mặt ngoài (khung bao các khối tường) + đỉnh mặt ngoài và mép lỗ mở của các đoạn tường mặt ngoài phía đó (đoạn
-   nằm dọc phía đó — dài theo phía > dày — và chạm mép khung bao nhà ≤ 1 mm). Điểm cách nhau ≤ 1 mm gộp.
+1. **Chi tiết**: hai đầu mặt ngoài (khung bao các khối tường) + hai đầu mỗi **mặt ngoài liền** (hợp phần chân tường nằm trên mép khung
+   bao nhà ≤ 1 mm, kể cả đầu tường vuông góc ở góc nhà — chỗ nối các đoạn tường KHÔNG thành điểm dim) + mép lỗ mở của các đoạn tường
+   nằm dọc phía đó (dài theo phía > dày). Điểm cách nhau ≤ 1 mm gộp. **Bỏ** nếu trùng số chuỗi tổng hoặc chuỗi trục (mặt ngoài không
+   có lỗ mở) — trước đây ra "40 3600 3600 3600 40" lặp lại chuỗi trục.
 2. **Trục**: các trục vuông góc phía đó (≥ 2 trục).
-3. **Tổng**: mặt ngoài → mặt ngoài; không có tường → trục đầu → trục cuối.
+3. **Tổng**: mặt ngoài → mặt ngoài; không có tường → trục đầu → trục cuối (bỏ nếu trùng chuỗi trục — chỉ 2 trục).
+
+**Tên bản vẽ** (khung mặt bằng): mặt bằng có bộ dim phía dưới → tên + tỷ lệ đặt dưới đường dim ngoài cùng 3 × chữ
+(`AnnotationRules.BottomReserve` = tới đường dim ngoài cùng + ½ chữ cho đầu đường gióng; `ViewRules.PlanTitleLayout(…, bottomReserve)`).
+`TPA_DIM_AUTO` vẽ lại khung mặt bằng của lưới vừa dim; ⟳ tính lại theo tường hiện tại. Trước đây tên đè lên dim phía dưới.
 
 Dim AutoCAD thật (`RotatedDimension`), chân đường gióng 2,5 mm giấy về phía công trình (đường gióng ngắn, không chạy qua bóng trục).
 Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE = tỷ lệ bản vẽ, chữ 2,5, gạch chéo 1 (DIMTSZ), DIMDLE 1, DIMEXO 0,6, DIMEXE 1,2,
@@ -48,8 +55,11 @@ DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hàn
 | Ca | Kết quả |
 | --- | --- |
 | Phía dưới | chi tiết −100, 2550, 3450, 6100; trục 0, 6000; tổng −100 → 6100; đường dim = đáy khung − 500 / − 1250 / − 2000 (chữ 250) |
-| Phía trái | dim đứng; chi tiết −100, 4100; trục 0, 4000; 4 phía = 12 chuỗi |
-| Không tường | chỉ lớp trục + tổng trục |
+| Phía trái | không lỗ mở → bỏ chi tiết; trục 0, 4000 tại khung − 500; tổng −100, 4100 tại khung − 1250; 4 phía = 3 + 2 + 2 + 2 chuỗi |
+| Không tường | 2 trục: chỉ chuỗi trục; 3 trục: trục + tổng trục |
+| Ca người dùng 24/10 | 3 nhịp 3600 × 4500, tường 80 kín + 2 tường trong chữ T, không lỗ mở mặt ngoài → mỗi phía trục + tổng (8 chuỗi) |
+| Mặt ngoài 2 đoạn | đoạn 0–3600 + đoạn 3600–10800 có cửa 900 → chi tiết 0, 6750, 7650, 10800 (không có 3600) |
+| Tên bản vẽ | có dim dưới 3 chuỗi → chừa 8 × chữ + ½ chữ; tên nằm dưới dim ngoài cùng ≥ 3 × chữ |
 | Tag | tường (0,0)→(6000,0), cửa 900 ở 1000: tag tường (3725, 450) có khung; tag cửa mở phải (1000, 450), mở trái (1000, −450) |
 | Góc chữ | 0 / 180 → 0; 90 / 270 → 90; −45 → −45 |
 

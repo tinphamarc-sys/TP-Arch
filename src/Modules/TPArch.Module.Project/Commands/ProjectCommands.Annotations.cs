@@ -113,6 +113,15 @@ namespace TPArch.Module.Project.Commands
                             renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Sides = sides }, dims, target.Grid);
                             created++;
                         }
+
+                        if (dims)
+                        {
+                            // Tên bản vẽ của mặt bằng này chừa chỗ cho dim phía dưới (hoặc trả lại chỗ khi đổi sang không có phía dưới).
+                            foreach (var plan in existing.Plans.Where(p => p.View.GridHandle == handle))
+                            {
+                                renderer.UpdatePlanView((BlockReference)tr.GetObject(plan.Id, OpenMode.ForWrite), plan.View);
+                            }
+                        }
                     }
 
                     warnings.AddRange(renderer.Warnings);

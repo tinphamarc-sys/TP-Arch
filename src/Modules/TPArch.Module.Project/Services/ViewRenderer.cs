@@ -77,7 +77,8 @@ namespace TPArch.Module.Project.Services
         {
             double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
             PlanTitleLayout layout = ViewRules.PlanTitleLayout(
-                _project.Grid, GridRenderer.BubbleRadius(_settings), TextHeight, ViewRules.PlanTitle(_project, view), ViewRules.ScaleText(scale));
+                _project.Grid, GridRenderer.BubbleRadius(_settings), TextHeight, ViewRules.PlanTitle(_project, view), ViewRules.ScaleText(scale),
+                BottomDimReserve(view.GridHandle)); // có dim tự động phía dưới → tên bản vẽ xuống dưới dim
             ObjectId text = Layer(LayerIds.Text);
             AddText(block, layout.Title, layout.TitleCenter, layout.TitleHeight, text, centered: true);
             Add(block, EntityFactory.CreateLine(layout.Underline), text);

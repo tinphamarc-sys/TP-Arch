@@ -19,6 +19,9 @@ Cập nhật: 2026-10-24 — Claude Code (web)
   mã trục + độ lệch tâm, Nét CAD → trục + Kiểm tra lưới lên G2 — người dùng đồng ý cả 4 ý 24/10; chỉ sửa tài liệu — xong, đã merge (PR #4).
 - **G1a** (Core lưới v2: `Curve2`, `GridSystem`, `GridLayout`, `GridSuggest`, `GridLint`, `GridEditor`, migration v1 → v2) — xong code + 63 test
   (tổng 371 xanh), nhánh `claude/g1a-grid-core`. Chưa nối vào AutoCAD → không cần thử trong AutoCAD. Chi tiết: spec grid-v2 "Ghi chú G1a".
+- **Sửa R6b theo ảnh thử G0 (24/10)**, nhánh `claude/r6b-dim-fixes` (đặt trên nhánh G1a): tên bản vẽ đè dim phía dưới → tên xuống dưới
+  dim; lớp chi tiết lặp lại lớp trục ("40 3600 3600 3600 40") khi mặt ngoài không có cửa → bỏ, chỗ nối các đoạn tường không thành điểm
+  dim; chuỗi còn lại xếp sát vào. Spec `docs/specs/project/annotations.md`. Chờ người dùng thử lại bằng THU-NHANH.bat.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -27,14 +30,15 @@ Cập nhật: 2026-10-24 — Claude Code (web)
 
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
-1. **G0**: người dùng thử R6b (dim + tag tự động) — mục F 253–262 trong `docs/user-guide/test-autocad-2021.md`. Điều kiện trước G1b.
+1. **G0**: người dùng thử R6b 24/10 (ảnh: dim 4 phía, tên đè dim dưới, lớp chi tiết thừa) → đã sửa, chờ thử lại nhánh
+   `claude/r6b-dim-fixes`; tag tường + cửa (mục F 253–262) chưa báo. Đạt → G1b.
 2. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
 3. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
 
 ## Chờ người dùng thử trong AutoCAD
 
-- R6b: mục F 253–262.
+- R6b: bản sửa dim 24/10 (`claude/r6b-dim-fixes`) + tag tường / cửa — mục F 253–262.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.
 
