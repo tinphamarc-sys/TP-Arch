@@ -20,8 +20,12 @@
     <DefineConstants>$(DefineConstants);ACAD$(AcadVersion)</DefineConstants>
     <TpaReferenceAcad Condition="'$(TpaReferenceAcad)' == ''">true</TpaReferenceAcad>
 
-    <!-- Thư mục cài AutoCAD để lấy DLL tham chiếu. Ghi đè trong AcadVersion.local.props nếu cài chỗ khác,
-         hoặc trỏ tới thư mục inc của ObjectARX SDK cùng phiên bản. -->
+    <!-- Nguồn DLL tham chiếu AutoCAD (ADR-0008):
+           NuGet   (mặc định) — gói AutoCAD.NET của Autodesk, đúng phiên bản (Directory.Packages.props); build được trên
+                                máy KHÔNG cài AutoCAD (GitHub Actions) và build đủ 2021 / 2025 / 2026 trên một máy.
+           Install — DLL trong thư mục cài AutoCAD: -p:TpaAcadRefs=Install (khi không có mạng tới nuget.org).
+         Thư mục cài AutoCAD: ghi đè trong AcadVersion.local.props nếu cài chỗ khác. -->
+    <TpaAcadRefs Condition="'$(TpaAcadRefs)' == ''">NuGet</TpaAcadRefs>
     <AcadInstallDir Condition="'$(AcadInstallDir)' == ''">C:\Program Files\Autodesk\AutoCAD $(AcadVersion)\</AcadInstallDir>
     <!-- AcadInstallDir có thể truyền từ dòng lệnh (thuộc tính toàn cục, không sửa được) → chuẩn hóa sang biến riêng. -->
     <TpaAcadDir>$([MSBuild]::EnsureTrailingSlash('$(AcadInstallDir)'))</TpaAcadDir>
@@ -37,8 +41,15 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- DLL của AutoCAD: chỉ tham chiếu, KHÔNG copy ra output (Private=false) -->
-  <ItemGroup Condition="'$(TpaReferenceAcad)' == 'true'">
+  <!-- DLL của AutoCAD từ NuGet: chỉ dùng lúc biên dịch (ExcludeAssets=runtime → KHÔNG copy ra output) -->
+  <ItemGroup Condition="'$(TpaReferenceAcad)' == 'true' AND '$(TpaAcadRefs)' == 'NuGet'">
+    <PackageReference Include="AutoCAD.NET" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="AutoCAD.NET.Core" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="AutoCAD.NET.Model" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- DLL của AutoCAD từ thư mục cài: chỉ tham chiếu, KHÔNG copy ra output (Private=false) -->
+  <ItemGroup Condition="'$(TpaReferenceAcad)' == 'true' AND '$(TpaAcadRefs)' == 'Install'">
     <Reference Include="accoremgd"><HintPath>$(TpaAcadDir)accoremgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="acdbmgd"><HintPath>$(TpaAcadDir)acdbmgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="acmgd"><HintPath>$(TpaAcadDir)acmgd.dll</HintPath><Private>false</Private></Reference>
@@ -47,7 +58,7 @@
   </ItemGroup>
 
   <Target Name="TpaCheckAcadInstall" BeforeTargets="ResolveAssemblyReferences"
-          Condition="'$(TpaReferenceAcad)' == 'true' AND !Exists('$(TpaAcadDir)acdbmgd.dll')">
-    <Error Text="TP-Arch: không tìm thấy AutoCAD $(AcadVersion) tại '$(AcadInstallDir)'. Cài AutoCAD $(AcadVersion), hoặc đặt AcadInstallDir trong AcadVersion.local.props (xem docs/getting-started.md)." />
+          Condition="'$(TpaReferenceAcad)' == 'true' AND '$(TpaAcadRefs)' == 'Install' AND !Exists('$(TpaAcadDir)acdbmgd.dll')">
+    <Error Text="TP-Arch: không tìm thấy AutoCAD $(AcadVersion) tại '$(AcadInstallDir)'. Cài AutoCAD $(AcadVersion), hoặc đặt AcadInstallDir trong AcadVersion.local.props, hoặc bỏ -p:TpaAcadRefs=Install để dùng gói NuGet (xem docs/getting-started.md)." />
   </Target>
 </Project>

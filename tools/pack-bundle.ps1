@@ -7,7 +7,10 @@
 #>
 param(
     [ValidateSet('Debug', 'Release')]
-    [string]$Configuration = 'Release'
+    [string]$Configuration = 'Release',
+
+    # Phiên bản ghi vào AppVersion của PackageContents.xml (vd. 0.2.0). Bỏ trống = giữ nguyên trong file mẫu.
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +21,11 @@ if (Test-Path $bundle) {
     Remove-Item $bundle -Recurse -Force
 }
 New-Item -ItemType Directory -Path (Join-Path $bundle 'Contents') -Force | Out-Null
-Copy-Item (Join-Path $root 'deploy\TPArch.bundle\PackageContents.xml') $bundle
+$manifest = Get-Content (Join-Path $root 'deploy\TPArch.bundle\PackageContents.xml') -Raw -Encoding UTF8
+if ($Version) {
+    $manifest = $manifest -replace 'AppVersion="[^"]*"', "AppVersion=`"$Version`""
+}
+[IO.File]::WriteAllText((Join-Path $bundle 'PackageContents.xml'), $manifest, (New-Object Text.UTF8Encoding($false)))
 
 $found = 0
 foreach ($version in @('2021', '2025', '2026')) {

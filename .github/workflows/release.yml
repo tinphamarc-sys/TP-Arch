@@ -1,0 +1,77 @@
+name: release
+
+# Phát hành bản cài cho người dùng (ADR-0008): build Release cho AutoCAD 2021–2024 / 2025 / 2026 trên máy Windows của
+# GitHub (DLL tham chiếu AutoCAD lấy từ NuGet) → TPArch-<phiên bản>.zip → đăng lên trang Releases.
+# Hai cách chạy:
+#   - đẩy tag:   git tag v0.2.0 ; git push origin v0.2.0
+#   - bấm tay:   tab Actions → release → Run workflow → nhập phiên bản (tự tạo tag v<phiên bản>)
+# Pull request: chỉ build thử cả 3 bản (không đăng release) — biết trước khi merge là plugin còn build được.
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Phiên bản, dạng 0.2.0 (sẽ tạo tag v0.2.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Phiên bản
+        id: ver
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $v = if ($env:GITHUB_EVENT_NAME -eq 'pull_request') { '0.0.0' }
+               elseif ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') }
+               else { $env:INPUT_VERSION.Trim().TrimStart('v') }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Phiên bản '$v' không hợp lệ — cần dạng 0.2.0" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Test Core
+        run: dotnet test tests/TPArch.Core.Tests/TPArch.Core.Tests.csproj --nologo
+
+      - name: Build + đóng gói
+        shell: pwsh
+        run: ./tools/pack-release.ps1 -Version ${{ steps.ver.outputs.version }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TPArch-${{ steps.ver.outputs.version }}
+          path: artifacts/release/TPArch-${{ steps.ver.outputs.version }}.zip
+
+      - name: Đăng lên Releases
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $tag = "v$env:VERSION"
+          $zip = "artifacts/release/TPArch-$env:VERSION.zip"
+          $notes = "Cài đặt: tải TPArch-$env:VERSION.zip, giải nén, đóng AutoCAD, bấm đúp CAI-DAT.bat. Dùng cho AutoCAD 2021–2026."
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --title "TP-Arch $env:VERSION" --notes $notes --target $env:GITHUB_SHA
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Đăng release thất bại.' }

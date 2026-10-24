@@ -90,12 +90,12 @@ try {
         throw 'Không thấy AutoCAD 2021–2026 trong C:\Program Files\Autodesk\. Nếu cài chỗ khác, báo Claude đường dẫn.'
     }
 
-    # Bản build "2021" (net48) chạy cho AutoCAD 2021–2024: tham chiếu DLL của bản cũ nhất có trên máy.
+    # Bản build "2021" (net48) chạy cho AutoCAD 2021–2024. DLL tham chiếu AutoCAD lấy từ gói NuGet đúng phiên bản (ADR-0008),
+    # nên chỉ cần biết máy có những nhóm phiên bản nào để build.
     $targets = [ordered]@{}
-    $net48Year = (2021..2024 | Where-Object { $installed.ContainsKey($_) } | Select-Object -First 1)
-    if ($net48Year) { $targets['2021'] = $installed[$net48Year] }
+    if (2021..2024 | Where-Object { $installed.ContainsKey($_) }) { $targets['2021'] = $true }
     foreach ($year in 2025, 2026) {
-        if ($installed.ContainsKey($year)) { $targets["$year"] = $installed[$year] }
+        if ($installed.ContainsKey($year)) { $targets["$year"] = $true }
     }
 
     # ------------------------------------------------------------------ 4. Test phần tính toán
@@ -114,8 +114,8 @@ try {
     Step '5/6 Build'
     $solution = Join-Path $root 'TPArch.sln'
     foreach ($entry in $targets.GetEnumerator()) {
-        Write-Host "`n-- Build cho AutoCAD $($entry.Key) (DLL tham chiếu: $($entry.Value))" -ForegroundColor Yellow
-        & dotnet build $solution -c $Configuration "-p:AcadVersion=$($entry.Key)" "-p:AcadInstallDir=$($entry.Value.TrimEnd('\'))" --nologo -v minimal
+        Write-Host "`n-- Build cho AutoCAD $($entry.Key)" -ForegroundColor Yellow
+        & dotnet build $solution -c $Configuration "-p:AcadVersion=$($entry.Key)" --nologo -v minimal
         if ($LASTEXITCODE -ne 0) { throw "Build cho AutoCAD $($entry.Key) bị lỗi — gửi artifacts\setup-log.txt cho Claude." }
     }
 

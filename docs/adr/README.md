@@ -10,3 +10,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0003](0003-build-per-acad-version.md) | Build theo thuộc tính AcadVersion; net48 tham chiếu DLL AutoCAD 2021 |
 | [0004](0004-minimal-dependencies.md) | Tối thiểu thư viện ngoài; không DI container; MVVM tự viết |
 | [0005](0005-settings-in-drawing.md) | Cài đặt dự án lưu trong bản vẽ (NOD), mặc định từ standards/ |
+| [0008](0008-acad-refs-nuget-release.md) | DLL tham chiếu AutoCAD từ NuGet; GitHub Actions phát hành TPArch-<phiên bản>.zip |

@@ -1,0 +1,21 @@
+﻿TP-Arch — bộ công cụ AutoCAD cho kiến trúc
+============================================
+
+Dùng cho AutoCAD bản đầy đủ 2021, 2022, 2023, 2024, 2025, 2026 (không chạy trên AutoCAD LT).
+
+CÀI ĐẶT
+1. Giải nén TOÀN BỘ file zip ra một thư mục (chuột phải → Extract All). Không chạy thẳng trong file zip.
+2. Đóng AutoCAD.
+3. Bấm đúp CAI-DAT.bat. Nếu Windows hỏi "Windows protected your PC" → bấm "More info" → "Run anyway".
+4. Mở AutoCAD. Lần đầu nếu AutoCAD hỏi "Security - Unsigned Executable File" → chọn "Always Load".
+5. Gõ lệnh TPA_PALETTE để mở bảng công cụ TP-Arch.
+
+CẬP NHẬT BẢN MỚI
+Tải file zip bản mới, giải nén, đóng AutoCAD, bấm đúp CAI-DAT.bat (bản cũ tự được thay).
+
+GỠ CÀI ĐẶT
+Đóng AutoCAD, bấm đúp GO-CAI-DAT.bat.
+
+KHI CÓ LỖI
+Trong AutoCAD gõ TPA_DIAG, chụp lại nội dung hiện ra và gửi kèm khi báo lỗi.
+TP-Arch được cài tại: %AppData%\Autodesk\ApplicationPlugins\TPArch.bundle

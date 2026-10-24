@@ -14,10 +14,12 @@ Script chép rules / skills / agents / hooks vào `.claude/` và CI vào `.githu
 
 - Visual Studio 2022 (17.8+) với workload ".NET desktop development" — hoặc chỉ cần .NET 8 SDK nếu dùng dòng lệnh.
 - Git.
-- AutoCAD 2021 (để build bản cho 2021–2024) và ít nhất một bản 2025 hoặc 2026.
+- AutoCAD 2021–2026 (để chạy thử). Build KHÔNG cần AutoCAD: DLL tham chiếu lấy từ gói NuGet `AutoCAD.NET` đúng
+  phiên bản (ADR-0008) → một máy build được cả 2021 / 2025 / 2026. Không có mạng: thêm `-p:TpaAcadRefs=Install`
+  để lấy DLL từ thư mục cài AutoCAD.
 - Claude Code chạy trên chính máy này.
 
-Không cần cài ObjectARX SDK: TP-Arch lấy DLL tham chiếu từ thư mục cài AutoCAD.
+Không cần cài ObjectARX SDK.
 Không cần .NET Framework 4.8 Developer Pack: gói `Microsoft.NETFramework.ReferenceAssemblies` đã lo phần này.
 
 ## 2. Chọn phiên bản AutoCAD để build
