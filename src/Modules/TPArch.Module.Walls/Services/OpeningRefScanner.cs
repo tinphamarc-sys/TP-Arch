@@ -120,19 +120,26 @@ namespace TPArch.Module.Walls.Services
 
             foreach (WallItem item in walls.Values)
             {
-                if (item.Wall.OpeningRefs.Count == 0)
-                {
-                    continue; // tường vẽ theo kiểu cũ (cửa trong block tường) hoặc không có cửa
-                }
-
                 if (DeletedOpenings(db, item.Wall, scope).Count > 0)
                 {
                     return true; // block cửa bị xóa
                 }
 
-                if (InScope(scope, item.Id.Handle.Value) && (IsMoved(tr, item) || ForeignWalls(item, doors).Count > 0))
+                if (!InScope(scope, item.Id.Handle.Value))
                 {
-                    return true; // tường bị dời / xoay / lật / copy → cửa phải theo
+                    continue;
+                }
+
+                if (IsMoved(tr, item) || ForeignWalls(item, doors).Count > 0)
+                {
+                    return true; // tường bị dời / xoay / lật / copy → vẽ lại, cửa theo
+                }
+
+                (BimFingerprint Stored, BimFingerprint Actual)? state = WallState(tr, item);
+                if (state.HasValue && (state.Value.Stored.Handle != state.Value.Actual.Handle
+                    || WallAttributeChanges(state.Value.Stored, state.Value.Actual).Count > 0))
+                {
+                    return true; // bản sao tường / sửa thuộc tính tường (I4)
                 }
             }
 
@@ -140,6 +147,23 @@ namespace TPArch.Module.Walls.Services
         }
 
         public static bool InScope(ICollection<long>? scope, long handle) => scope is null || scope.Contains(handle);
+
+        /// <summary>Vân tay đã lưu + hiện trạng của block tường (null nếu tường chưa có vân tay — vẽ trước I4).</summary>
+        public static (BimFingerprint Stored, BimFingerprint Actual)? WallState(Transaction tr, WallItem item)
+        {
+            if (!(tr.GetObject(item.Id, OpenMode.ForRead) is BlockReference reference) || !(Fingerprints.Read(tr, reference) is BimFingerprint stored))
+            {
+                return null;
+            }
+
+            return (stored, Fingerprints.Capture(tr, reference, stored.BimId, BimKinds.Wall));
+        }
+
+        /// <summary>Thuộc tính tường bị sửa tay (dời / xoay / lật đã gộp vào dữ liệu khi đọc tường — không tính ở đây).</summary>
+        public static List<FieldChange> WallAttributeChanges(BimFingerprint stored, BimFingerprint actual) =>
+            ChangeScanner.Diff(stored, actual)
+                .Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
         /// <summary>Block tường còn biến đổi (MOVE / ROTATE / MIRROR / COPY chưa vẽ lại).</summary>
         public static bool IsMoved(Transaction tr, WallItem item) =>

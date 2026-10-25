@@ -15,8 +15,9 @@ namespace TPArch.Module.Walls.Commands
     public sealed partial class WallCommands
     {
         /// <summary>
-        /// TPA_OPENING_SYNC — đưa dữ liệu tường theo các block cửa người dùng vừa sửa bằng lệnh AutoCAD (ADR-0011 I3): dời / xoay / lật / sửa
-        /// thuộc tính MA_KIEU · RONG · CAO · CAO_DO, COPY (thêm cửa), ERASE (bỏ cửa), dời / copy tường (cửa đi theo), block cửa mồ côi (xóa). Sửa
+        /// TPA_OPENING_SYNC — đưa dữ liệu tường theo các block cửa / tường người dùng vừa sửa bằng lệnh AutoCAD (ADR-0011 I3, I4): cửa — dời /
+        /// xoay / lật / sửa thuộc tính MA_KIEU · RONG · CAO · CAO_DO, COPY (thêm cửa), ERASE (bỏ cửa), block cửa mồ côi (xóa); tường — dời / copy
+        /// (vẽ lại, cửa đi theo, bản sao thành tường mới), sửa thuộc tính MA_KIEU · DAY · CAO · CAO_DO_CHAN. Sửa
         /// không hợp lệ → cửa về như cũ + báo. <see cref="OpeningSyncWatcher"/> tự gửi bản _AUTO lúc rảnh (chỉ đồng bộ đối tượng vừa sửa trong
         /// phiên); gõ tay = đồng bộ cả bản vẽ (kể cả sửa sẵn trong file đối tác — muốn xem trước thì dùng tab Đối tác → "Quét file đang mở").
         /// </summary>
@@ -111,10 +112,44 @@ namespace TPArch.Module.Walls.Commands
                     dirty.Add(item.Id.Handle.Value);
                 }
 
-                if (item.Wall.OpeningRefs.Count > 0 && movedWalls.Contains(item.Id.Handle.Value))
+                if (movedWalls.Contains(item.Id.Handle.Value))
                 {
-                    dirty.Add(item.Id.Handle.Value); // tường dời / xoay / lật → cửa đi theo
+                    dirty.Add(item.Id.Handle.Value); // tường dời / xoay / lật → vẽ lại về gốc (cửa đi theo, vân tay mới)
                 }
+            }
+
+            // 1b. Block tường vừa sửa (I4): bản COPY → tường mới; sửa thuộc tính MA_KIEU / DAY / CAO / CAO_DO_CHAN → dữ liệu tường.
+            List<WallType>? wallTypes = null;
+            foreach (WallItem item in walls.Where(w => OpeningRefScanner.InScope(scope, w.Id.Handle.Value)))
+            {
+                (BimFingerprint Stored, BimFingerprint Actual)? state = OpeningRefScanner.WallState(tr, item);
+                if (!state.HasValue)
+                {
+                    continue;
+                }
+
+                BimFingerprint stored = state.Value.Stored;
+                BimFingerprint actual = state.Value.Actual;
+
+                if (stored.Handle != actual.Handle)
+                {
+                    dirty.Add(item.Id.Handle.Value); // WallRenderer.Update cấp mã mới cho bản sao
+                    continue;
+                }
+
+                List<FieldChange> edits = OpeningRefScanner.WallAttributeChanges(stored, actual);
+                if (edits.Count == 0)
+                {
+                    continue;
+                }
+
+                wallTypes ??= WallTypeStore.Read(tr, db, WallsRuntime.Settings.GetCurrent(), out _);
+                int exterior = WallExterior.ExteriorSideOnLevel(item.Wall, walls.Select(w => w.Wall));
+                WallSyncResult result = WallSync.ApplyAttributes(item.Wall, edits, wallTypes, exterior);
+                dirty.Add(item.Id.Handle.Value); // lỗi → vẽ lại đưa thuộc tính về như cũ
+                messages.AddRange(result.Ok
+                    ? new[] { $"cập nhật tường {item.Wall.Name}" }.Concat(result.Notes)
+                    : result.Errors.Select(e => $"tường {item.Wall.Name}: {e} — trả về như cũ"));
             }
 
             // 2. Từng block cửa vừa sửa.

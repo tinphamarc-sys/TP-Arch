@@ -194,7 +194,12 @@ namespace TPArch.Core.Interop
         /// <param name="theirs">Mọi đối tượng cấp ngoài cùng đáng quan tâm trong file đối tác (có vân tay, hoặc block nhận ra được).</param>
         /// <param name="baseIndex">Mục lục trong file đối tác (danh sách lúc gửi); rỗng = không phát hiện được đối tượng bị xóa.</param>
         /// <param name="mine">Các đối tượng có vân tay trong file đang mở.</param>
-        public static List<PartnerChange> Compare(IEnumerable<ScannedObject> theirs, IEnumerable<BimFingerprint> baseIndex, IEnumerable<ScannedObject> mine)
+        /// <param name="detectPartnerTool">
+        /// Nhận ra đối tác cũng dùng TP-Arch (so thẳng với file của bạn). Tắt khi "quét file đang mở" (hai phía là cùng một file — vân tay mới
+        /// hơn mục lục chỉ là bạn sửa trong phiên).
+        /// </param>
+        public static List<PartnerChange> Compare(IEnumerable<ScannedObject> theirs, IEnumerable<BimFingerprint> baseIndex, IEnumerable<ScannedObject> mine,
+            bool detectPartnerTool = true)
         {
             List<ScannedObject> theirList = (theirs ?? Array.Empty<ScannedObject>()).Where(o => o != null).ToList();
             Dictionary<string, ScannedObject> myObjects = Originals(mine);
@@ -211,7 +216,7 @@ namespace TPArch.Core.Interop
             // Đối tác cũng có TP-Arch: tool bên đó vẽ lại → đóng vân tay MỚI (gốc lúc gửi mất, mục lục ghi lại khi lưu). Nhận ra khi một đối
             // tượng chung có vân tay bên đối tác MỚI hơn bên bạn (không có TP-Arch thì đối tác không tạo được vân tay mới).
             var shared = theirList.Where(o => o.IsOriginal && myObjects.ContainsKey(o.BimId)).ToList();
-            bool partnerUsedTool = shared.Any(o => IsLater(o.Stored!.WrittenAt, myObjects[o.BimId].Stored!.WrittenAt));
+            bool partnerUsedTool = detectPartnerTool && shared.Any(o => IsLater(o.Stored!.WrittenAt, myObjects[o.BimId].Stored!.WrittenAt));
 
             // Mốc "lúc gửi": vân tay mới nhất mà HAI bên còn giống hệt (chưa ai ghi lại sau khi gửi).
             string sentMark = shared
@@ -257,7 +262,7 @@ namespace TPArch.Core.Interop
                 // GỐC = vân tay CŨ hơn trong hai bên. Bên đối tác mới hơn = tool bên đó đã vẽ lại → gốc là vân tay bên bạn (đối tượng sinh từ
                 // mô hình như tag thì bỏ qua: tool vẽ lại theo mô hình, không phải đối tác sửa tay).
                 BimFingerprint baseline = their.Stored;
-                bool viaTool = my?.Stored != null && !BimKinds.IsDerived(their.Stored.Kind)
+                bool viaTool = partnerUsedTool && my?.Stored != null && !BimKinds.IsDerived(their.Stored.Kind)
                     && IsLater(their.Stored.WrittenAt, my.Stored.WrittenAt);
                 if (viaTool)
                 {
@@ -393,8 +398,66 @@ namespace TPArch.Core.Interop
                 }
             }
 
+            FollowParents(result);
             return result;
         }
+
+        /// <summary>
+        /// Đối tác dời / xoay / lật / copy cả tường KÈM cửa, tag: cửa / tag đi đúng theo phép biến đổi của một tường đổi cùng lúc → bỏ phần dời của
+        /// chúng (áp tường là cửa đi theo, tag vẽ lại theo mô hình); không còn gì → bỏ dòng đó. Tránh dời hai lần.
+        /// </summary>
+        public static void FollowParents(List<PartnerChange> changes)
+        {
+            if (changes is null)
+            {
+                return;
+            }
+
+            var parents = changes
+                .Where(c => c.Kind == BimKinds.Wall && c.Base != null && c.Theirs != null && !c.Conflict
+                    && (c.ChangeType == ChangeTypes.Copied || c.Fields.Any(IsPose)))
+                .Select(c => (c.ChangeType, Map: BimPose.Map(c.Base!, c.Theirs!), Mirrored: BimPose.MirrorChanged(c.Base!, c.Theirs!)))
+                .ToList();
+            if (parents.Count == 0)
+            {
+                return;
+            }
+
+            foreach (PartnerChange child in changes.Where(c => (c.Kind == BimKinds.Door || c.Kind == BimKinds.Tag) && c.Base != null && c.Theirs != null).ToList())
+            {
+                bool follows = parents.Any(p => (p.ChangeType == ChangeTypes.Copied) == (child.ChangeType == ChangeTypes.Copied)
+                    && BimPose.FollowsMap(p.Map, p.Mirrored, child.Base!, child.Theirs!, 1.0));
+                if (!follows)
+                {
+                    continue;
+                }
+
+                if (child.ChangeType == ChangeTypes.Copied)
+                {
+                    changes.Remove(child); // bản sao tường tự sinh cửa / tag
+                    continue;
+                }
+
+                child.Fields.RemoveAll(IsPose);
+                if (child.Fields.Count == 0)
+                {
+                    changes.Remove(child);
+                }
+                else
+                {
+                    if (child.Conflict && child.MyHandle != 0 && !child.Fields.Any(f => f.Conflict))
+                    {
+                        child.Conflict = false; // xung đột chỉ ở phần dời (đã bỏ)
+                        child.ConflictReason = string.Empty;
+                    }
+
+                    child.Note = "Dời theo tường — chỉ áp phần sửa còn lại.";
+                }
+            }
+        }
+
+        private static bool IsPose(FieldChange field) =>
+            field.Field == ChangeFields.Position || field.Field == ChangeFields.Rotation || field.Field == ChangeFields.Mirror;
 
         /// <summary>Thời điểm ghi <paramref name="a"/> sau <paramref name="b"/> (chuỗi ISO cùng định dạng; rỗng = không biết → false).</summary>
         private static bool IsLater(string? a, string? b) =>

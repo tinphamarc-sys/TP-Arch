@@ -102,7 +102,7 @@ namespace TPArch.Module.Partner.Services
 
             result.HasIndex = index != null;
             result.IndexSavedAt = index?.SavedAt ?? string.Empty;
-            result.Changes.AddRange(ChangeScanner.Compare(actual, baseline, mine.Values));
+            result.Changes.AddRange(ChangeScanner.Compare(actual, baseline, mine.Values, detectPartnerTool: false));
             foreach (PartnerChange change in result.Changes)
             {
                 change.SourceFile = name;
@@ -124,6 +124,11 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(OpeningObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Door;
+            }
+
+            if (name.StartsWith(WallObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Wall;
             }
 
             return name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) ? BimKinds.Symbol : null;

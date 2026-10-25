@@ -400,6 +400,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 311 | Làm 302 → U (một lần) → U (lần nữa) | Lần 1: lùi bước đồng bộ (cửa ở chỗ mới, tường chưa khoét lại), KHÔNG tự đồng bộ lại; lần 2: cửa về chỗ cũ |
 | 312 | (đối tác) Lưu → mở trên máy không có TP-Arch: dời 1 cửa dọc tường, bấm đúp 1 cửa đổi RONG, xóa 1 cửa → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác. Rồi mở THẲNG file đối tác → tab Đối tác › **Quét file đang mở** | Cả hai cách: bảng có 3 dòng Cửa (vị trí / RONG / đã xóa) "Áp được" → Áp hết → tường khoét đúng như đối tác sửa; mở thẳng file đối tác thì KHÔNG tự áp trước khi bấm quét |
 | 313 | (đối tác CÓ TP-Arch — như ảnh thử 25/10) File gốc → Lưu → Save As thành file đối tác → trong file đối tác dùng tool xóa 1 cửa, dời 1 cửa dọc tường → Lưu → mở lại file gốc → Quét file đối tác → chọn file đó | Bảng có: Cửa — đã xóa (áp được), Cửa — Vị trí (áp được), ghi chú "File đối tác đã được TP-Arch ghi lại…"; tag KHÔNG hiện thành dòng thay đổi. Áp hết → file gốc giống file đối tác (phần cửa). Dời tường: chưa hiện (chờ I4) |
+| 314 | (I4 tường là block có tên) Bản vẽ cũ → `TPA_WALL_REGEN` → bấm vào 1 tường | Properties: Block Reference tên `TPA_TUONG_T220_…` (mã kiểu tường); tường vẽ đúng như cũ, cửa đúng chỗ |
+| 315 | Bấm đúp vào tường | Bảng thuộc tính có MA_KIEU / DAY / CAO / CAO_DO_CHAN (lời nhắc tiếng Việt), số đúng như tab Tường |
+| 316 | Đổi DAY 220 → 300 (tường trong) rồi một tường NGOÀI 220 → 300 | Tường trong dày ra đều hai bên; tường ngoài giữ mặt ngoài, dày vào trong; dòng lệnh "cập nhật tường …" (+ "không khớp kiểu…" nếu không có kiểu 300) |
+| 317 | Đổi MA_KIEU sang mã có trong bảng Kiểu tường; gõ mã không có; gõ DAY = "abc" | Mã có: tường đổi kiểu. Mã không có / chữ: tường về như cũ + báo lỗi |
+| 318 | Đổi CAO 3000 → 3300, CAO_DO_CHAN 0 → -150 | Tab Tường hiện cao 3300 (nhập tay), cao độ chân -150; bảng thống kê tường cập nhật |
+| 319 | MOVE / ROTATE 90° / MIRROR một tường | Tường vẽ lại đúng chỗ mới, cửa đi theo, chỗ nối với tường khác tự nối lại; bấm vào tường → Position = 0,0 (đã về gốc) |
+| 320 | COPY một tường (kèm cửa) sang chỗ khác | Tường bản sao có cửa riêng, sửa tường bản sao KHÔNG đổi tường gốc |
+| 321 | (đối tác, máy KHÔNG có TP-Arch) Lưu → mở bằng AutoCAD thường: MOVE 1 tường (chọn cả cửa của nó), bấm đúp 1 tường đổi DAY, COPY 1 tường, xóa 1 tường → Lưu → máy có TP-Arch mở file GỐC → Quét file đối tác | Bảng có: Tường — Vị trí; Tường — DAY; Tường — bản sao; Tường — đã xóa; KHÔNG có dòng "Cửa — Vị trí" cho cửa đi theo tường. Áp hết → file gốc giống file đối tác; cửa đúng chỗ trên tường đã dời |
+| 322 | Mở THẲNG file đối tác ở 321 → Quét file đang mở → Áp hết | Như 321; xong không còn block cửa thừa / tường thừa |
 
 ## G. Gửi kết quả cho Claude
 

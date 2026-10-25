@@ -131,3 +131,13 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   gửi lệnh một lần; bỏ qua sau U / REDO). Logic thuần ở Core `OpeningSync`. Tường bản copy nhận ra qua `OpeningRefs` trỏ cửa tường khác.
 - `Services/DoorPartnerApplier` (đăng ký `PartnerAppliers` ở `WallsModule`).
 
+## I4 — tường là block có tên + thuộc tính (ADR-0011, đã viết code 25/10, chờ build)
+
+- `WallRenderer`: block `TPA_TUONG_<mã>_<băm>` (Core `WallObjects.BlockName`) thay `*U`; ATTDEF ẩn MA_KIEU / DAY / CAO / CAO_DO_CHAN ở điểm
+  đầu tường + AttributeReference trên block ref (`SetAttributes` xóa cũ thêm mới mỗi lần vẽ); `Fingerprints.Stamp` kind `wall`. Block dùng
+  chung (COPY / khung nhìn chép) → block mới (`FreeName` thêm hậu tố nếu trùng tên block còn dùng); block cũ hết người dùng → xóa
+  (`PurgeUnused`, `PurgeOrphans`). Vân tay ghi handle khác (COPY của AutoCAD) → `WallObjects.MakeCopy` (mã tường + mã cửa mới).
+- Đồng bộ trong phiên: `WallCommands.Sync.cs` bước 1b (thuộc tính, bản sao) + mọi tường dời trong phạm vi được vẽ lại; `OpeningRefScanner.
+  WallState / WallAttributeChanges`.
+- `Services/WallPartnerApplier` (đăng ký ở `WallsModule`).
+

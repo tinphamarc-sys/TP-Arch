@@ -125,6 +125,7 @@ namespace TPArch.Module.Walls
             // ADR-0011 I3: cửa là block riêng → sửa bằng lệnh AutoCAD thì đồng bộ vào tường; bộ áp file đối tác cho cửa.
             _syncWatcher = new OpeningSyncWatcher();
             PartnerAppliers.Register(new DoorPartnerApplier());
+            PartnerAppliers.Register(new WallPartnerApplier()); // I4: tường là block có tên + thuộc tính
         }
 
         public void Terminate()

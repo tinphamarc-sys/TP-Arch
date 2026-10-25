@@ -261,6 +261,64 @@ namespace TPArch.Core.Tests.Interop
             Assert.Empty(ChangeScanner.Compare(new[] { Fresh(untouched) }, new[] { untouched }, new[] { Fresh(untouched), Fresh(addedByMe) }));
         }
 
+        private static BimFingerprint WallAt(double x, double y, double rotation = 0) => new BimFingerprint
+        {
+            BimId = "w",
+            Kind = BimKinds.Wall,
+            Handle = 10,
+            Block = "TPA_TUONG_T200_00000000",
+            X = x,
+            Y = y,
+            Rotation = rotation,
+        };
+
+        [Fact]
+        public void Door_Moved_Together_With_Wall_Keeps_Only_Wall_Move()
+        {
+            // Đối tác chọn tường + cửa rồi ROTATE 90° quanh gốc: cửa đi theo tường → không áp dời cửa lần nữa.
+            BimFingerprint wall = WallAt(0, 0);
+            BimFingerprint door = Door("d", 100, x: 2000);
+            ScannedObject wallTheirs = Scanned(wall, a => a.Rotation = Math.PI / 2);
+            ScannedObject doorTheirs = Scanned(door, a => { a.X = 0; a.Y = 2000; a.Rotation = Math.PI / 2; a.Attributes["MA"] = "D9"; });
+
+            List<PartnerChange> changes = ChangeScanner.Compare(new[] { wallTheirs, doorTheirs }, new[] { wall, door }, new[] { Scanned(wall), Scanned(door) });
+
+            Assert.Equal(2, changes.Count);
+            PartnerChange doorChange = Assert.Single(changes, c => c.Kind == BimKinds.Door);
+            Assert.Null(doorChange.Field(ChangeFields.Position));
+            Assert.Null(doorChange.Field(ChangeFields.Rotation));
+            Assert.NotNull(doorChange.Field(ChangeFields.AttributePrefix + "MA"));
+        }
+
+        [Fact]
+        public void Door_Moved_Alone_Keeps_Its_Move()
+        {
+            BimFingerprint wall = WallAt(0, 0);
+            BimFingerprint door = Door("d", 100, x: 2000);
+            ScannedObject wallTheirs = Scanned(wall, a => a.X = 500);
+            ScannedObject doorTheirs = Scanned(door, a => a.X = 3000);
+
+            List<PartnerChange> changes = ChangeScanner.Compare(new[] { wallTheirs, doorTheirs }, new[] { wall, door }, new[] { Scanned(wall), Scanned(door) });
+
+            Assert.NotNull(Assert.Single(changes, c => c.Kind == BimKinds.Door).Field(ChangeFields.Position));
+        }
+
+        [Fact]
+        public void Door_Copied_With_Wall_Copy_Is_Dropped()
+        {
+            BimFingerprint wall = WallAt(0, 0);
+            BimFingerprint door = Door("d", 100, x: 2000);
+            ScannedObject wallCopy = Scanned(wall, a => a.Y = 4000, handle: 900);
+            ScannedObject doorCopy = Scanned(door, a => a.Y = 4000, handle: 901);
+
+            List<PartnerChange> changes = ChangeScanner.Compare(
+                new[] { Scanned(wall), Scanned(door), wallCopy, doorCopy }, new[] { wall, door }, new[] { Scanned(wall), Scanned(door) });
+
+            PartnerChange change = Assert.Single(changes);
+            Assert.Equal(BimKinds.Wall, change.Kind);
+            Assert.Equal(ChangeTypes.Copied, change.ChangeType);
+        }
+
         [Fact]
         public void Missing_From_Partner_File_Is_Deleted_Unless_Gone_Here_Too()
         {

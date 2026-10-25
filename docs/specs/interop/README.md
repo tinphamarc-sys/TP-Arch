@@ -125,7 +125,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | --- | --- | --- |
 | Tag tường / cửa | chữ (EATTEDIT), dời | chữ khác mô hình → hỏi đổi mã kiểu / giữ chữ tay; dời → giữ vị trí tay |
 | Cửa / cửa sổ | **I3 ✔**: block `TPA_CUA_…` riêng, thuộc tính ẩn MA_KIEU, RONG, CAO, CAO_DO; dời dọc tường, lật, xoay 180°, copy, xóa. Sau (I8): block động rộng / hướng mở | đổi thông số + vị trí trên tường, tường khoét lại |
-| Tường | dời / xoay / lật / copy / xóa; thuộc tính MA_KIEU, DAY, CAO, CAO_DO_CHAN; hình (Q3) | như nay + thuộc tính |
+| Tường | **I4 ✔**: block `TPA_TUONG_…`, dời / xoay / lật / copy / xóa; thuộc tính MA_KIEU, DAY, CAO, CAO_DO_CHAN; hình (Q3 → I8) | dời / copy / xóa + thuộc tính |
 | Cột, dầm, sàn | thuộc tính kích thước / vật liệu; dời / copy / xóa | cập nhật |
 | Nội thất | block thư viện (động nếu có); thuộc tính MA, TEN, KICH_THUOC | cập nhật / nhận nuôi |
 | Phòng | thuộc tính TEN_PHONG, VAT_LIEU_SAN, VAT_LIEU_TRAN (DIEN_TICH chỉ đọc) | tên, vật liệu |
@@ -144,7 +144,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I1 | Nền:<br>• Core `Interop`: `BimFingerprint`, `BimIndex`, `ChangeScanner` so 3 chiều + xung đột, `AttributeValues` đọc số liệu thuộc tính<br>• lớp Cad `Fingerprints` (đọc / đóng vân tay, tên block động, tham số động)<br>• module **Đối tác** (`TPArch.Module.Partner`): ghi mục lục khi lưu; lệnh `TPA_PARTNER_SCAN` chọn file đối tác → in tóm tắt<br>• tag đóng vân tay | đối tác sửa chữ / dời / copy / xóa tag → quét liệt kê đúng, xung đột đúng |
 | I2 | Tab **Đối tác**: bảng thay đổi, zoom, áp từng mục / áp hết, khung áp an toàn, nhật ký; bộ áp cho tag | áp hết không hỏng file; mục lỗi có cảnh báo |
 | I3 ✔ code | **Cửa / cửa sổ** thành block reference riêng (tách khỏi block tường, tường khoét theo cửa) + thuộc tính MA_KIEU, RONG, CAO, CAO_DO… + bộ áp | đối tác đổi kích thước / dời cửa → áp được, tường khoét lại |
-| I4 | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
+| I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
 | I5 | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
 | I7 | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
@@ -226,6 +226,27 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   - tag (sinh từ mô hình) không so kiểu này — tool vẽ lại tag không phải đối tác sửa tay. Dòng loại này có ghi chú "File đối tác đã được
     TP-Arch ghi lại". Test `ChangeScannerTests.Partner_With_Tool_*`.
 - Tường chưa có vân tay → dời / sửa tường chưa hiện trong bảng tới I4.
+
+## Ghi chú I4 (đã code 25/10, nhánh `claude/interop-i4-walls`)
+
+- Mỗi tường = block reference tại gốc toạ độ trỏ tới block CÓ TÊN `TPA_TUONG_<mã kiểu>_<8 hex băm dữ liệu tường>` (trước: `*U`); trong block:
+  hatch, mép, tim, trát + 4 thuộc tính ẩn **MA_KIEU, DAY, CAO, CAO_DO_CHAN** (ở điểm đầu tường). Vân tay kind `wall`, BimId = mã tường.
+  Tường vẽ trước I4 chuyển sang block có tên ở lần vẽ lại đầu (sửa tường, `TPA_WALL_REGEN`, MOVE…). Block tường không còn ai dùng
+  (khung nhìn chép tường cũ đã vẽ lại) được dọn để danh sách block của đối tác gọn.
+- Core `Walls/WallObjects.cs`: `WallAttributeTags`, `WallObjects` (tên block, giá trị thuộc tính, `MakeCopy` — bản sao = tường mới, cửa
+  mã mới), `WallSync.ApplyAttributes` (MA_KIEU → áp kiểu; DAY → đổi dày giữ tim / giữ mặt ngoài nếu là tường ngoài, không khớp kiểu nào
+  thì thành thông số riêng; CAO → cao nhập tay; CAO_DO_CHAN) và `WallSync.ApplyPose` (dời / xoay / lật cả block; SCALE → lỗi). `Interop/
+  BimPose` (phép biến đổi giữa hai tư thế). Test `WallObjectsTests`.
+- Trong phiên (`TPA_OPENING_SYNC_AUTO`): MOVE / ROTATE / MIRROR tường → vẽ lại về gốc (cửa đi theo, vân tay mới); COPY tường → bản sao
+  thành tường mới (nhận ra qua vân tay ghi handle khác); EATTEDIT / Properties sửa MA_KIEU / DAY / CAO / CAO_DO_CHAN → dữ liệu tường, sai →
+  về như cũ + báo.
+- Bộ áp `WallPartnerApplier`: dời / xoay / lật (phép biến đổi gốc → đối tác áp vào tường của bạn), sửa thuộc tính, xóa (xóa cả block cửa),
+  bản sao (tường mới); block tường đối tác chèn thêm / sửa nét trong block → chưa hỗ trợ (I8). Chỗ nối với tường khác cập nhật ở lần vẽ
+  lại sau (⟳ / `TPA_WALL_REGEN`).
+- `ChangeScanner.FollowParents`: đối tác dời / xoay / copy cả tường KÈM cửa, tag → cửa / tag đi đúng theo phép biến đổi của tường thì bỏ
+  phần dời của chúng (áp tường là đủ, tránh dời hai lần); bản sao cửa đi kèm bản sao tường → bỏ dòng.
+- Chưa: block tường đặt tại gốc toạ độ (điểm chèn ở 0,0 — MOVE vẫn bình thường); sửa HÌNH tường (kéo nét trong block) → I8 nhận nuôi.
+- Thử tay: F 314–322.
 
 ## Quyết định đã chốt (25/10)
 
