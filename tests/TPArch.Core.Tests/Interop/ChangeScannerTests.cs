@@ -156,6 +156,111 @@ namespace TPArch.Core.Tests.Interop
             Assert.Single(changes, c => c.ChangeType == ChangeTypes.Deleted);
         }
 
+        private const string Sent = "2026-10-25T08:00:00Z";
+        private const string Later = "2026-10-25T09:30:00Z";
+
+        private static BimFingerprint Stamped(string id, long handle, string at, double x = 0, string kind = BimKinds.Door)
+        {
+            BimFingerprint fingerprint = Door(id, handle, x);
+            fingerprint.WrittenAt = at;
+            fingerprint.Kind = kind;
+            return fingerprint;
+        }
+
+        /// <summary>Đối tượng tool vừa ghi: hiện trạng = vân tay.</summary>
+        private static ScannedObject Fresh(BimFingerprint fingerprint) => new ScannedObject(fingerprint.Clone(), fingerprint);
+
+        [Fact]
+        public void Partner_With_Tool_Moved_Door_Is_Compared_With_My_File()
+        {
+            // Đối tác có TP-Arch dời cửa → tool bên đó vẽ lại, đóng vân tay mới (gốc lúc gửi mất) → so với vân tay bên bạn.
+            BimFingerprint untouched = Stamped("u", 50, Sent);
+            BimFingerprint mine = Stamped("d", 100, Sent, x: 0);
+            BimFingerprint theirs = Stamped("d", 300, Later, x: 600);
+
+            List<PartnerChange> changes = ChangeScanner.Compare(
+                new[] { Fresh(untouched), Fresh(theirs) }, new[] { untouched, theirs }, new[] { Fresh(untouched), Fresh(mine) });
+
+            PartnerChange change = Assert.Single(changes);
+            Assert.Equal(ChangeTypes.Modified, change.ChangeType);
+            Assert.Equal(100, change.MyHandle);
+            Assert.Same(mine, change.Base);
+            Assert.NotNull(change.Field(ChangeFields.Position));
+            Assert.True(change.CanApply);
+            Assert.Contains("TP-Arch", change.Note);
+        }
+
+        [Fact]
+        public void Partner_With_Tool_Deleted_Door_Is_Found_Without_Their_Index()
+        {
+            BimFingerprint untouched = Stamped("u", 50, Sent);
+            BimFingerprint restamped = Stamped("r", 60, Sent);
+            BimFingerprint deleted = Stamped("d", 100, Sent);
+            BimFingerprint theirR = Stamped("r", 61, Later);
+
+            // Mục lục bên đối tác đã ghi lại khi lưu → không còn "d".
+            List<PartnerChange> changes = ChangeScanner.Compare(
+                new[] { Fresh(untouched), Fresh(theirR) }, new[] { untouched, theirR }, new[] { Fresh(untouched), Fresh(restamped), Fresh(deleted) });
+
+            PartnerChange change = Assert.Single(changes, c => c.ChangeType == ChangeTypes.Deleted);
+            Assert.Equal("d", change.BimId);
+            Assert.True(change.CanApply);
+        }
+
+        [Fact]
+        public void Partner_With_Tool_Missing_Object_Written_After_Send_Is_Conflict()
+        {
+            BimFingerprint untouched = Stamped("u", 50, Sent);
+            BimFingerprint mineR = Stamped("r", 60, Sent);
+            BimFingerprint theirR = Stamped("r", 61, Later);
+            BimFingerprint addedByMe = Stamped("n", 100, "2026-10-25T08:30:00Z");
+
+            List<PartnerChange> changes = ChangeScanner.Compare(
+                new[] { Fresh(untouched), Fresh(theirR) }, new[] { untouched, theirR }, new[] { Fresh(untouched), Fresh(mineR), Fresh(addedByMe) });
+
+            PartnerChange change = Assert.Single(changes, c => c.ChangeType == ChangeTypes.Deleted);
+            Assert.True(change.Conflict);
+        }
+
+        [Fact]
+        public void Partner_With_Tool_New_Door_Is_Added()
+        {
+            BimFingerprint untouched = Stamped("u", 50, Sent);
+            BimFingerprint mineR = Stamped("r", 60, Sent);
+            BimFingerprint theirR = Stamped("r", 61, Later);
+            BimFingerprint added = Stamped("new", 70, Later);
+
+            List<PartnerChange> changes = ChangeScanner.Compare(
+                new[] { Fresh(untouched), Fresh(theirR), Fresh(added) }, new[] { untouched, theirR, added }, new[] { Fresh(untouched), Fresh(mineR) });
+
+            PartnerChange change = Assert.Single(changes, c => c.ChangeType == ChangeTypes.Added);
+            Assert.Equal("new", change.BimId);
+        }
+
+        [Fact]
+        public void Tag_Redrawn_By_Partner_Tool_Is_Not_A_Change()
+        {
+            // Tag sinh từ mô hình: tool bên đối tác vẽ lại chỗ khác ≠ đối tác sửa tay.
+            BimFingerprint untouched = Stamped("u", 50, Sent);
+            BimFingerprint mineTag = Stamped("t", 100, Sent, kind: BimKinds.Tag);
+            BimFingerprint theirTag = Stamped("t", 200, Later, x: 900, kind: BimKinds.Tag);
+
+            List<PartnerChange> changes = ChangeScanner.Compare(
+                new[] { Fresh(untouched), Fresh(theirTag) }, new[] { untouched, theirTag }, new[] { Fresh(untouched), Fresh(mineTag) });
+
+            Assert.Empty(changes);
+        }
+
+        [Fact]
+        public void Without_Partner_Tool_My_New_Object_Is_Not_Reported()
+        {
+            // Đối tác không có TP-Arch: thứ bạn thêm sau khi gửi không có trong file đối tác — không phải "đã xóa".
+            BimFingerprint untouched = Stamped("u", 50, Sent);
+            BimFingerprint addedByMe = Stamped("n", 100, Later);
+
+            Assert.Empty(ChangeScanner.Compare(new[] { Fresh(untouched) }, new[] { untouched }, new[] { Fresh(untouched), Fresh(addedByMe) }));
+        }
+
         [Fact]
         public void Missing_From_Partner_File_Is_Deleted_Unless_Gone_Here_Too()
         {

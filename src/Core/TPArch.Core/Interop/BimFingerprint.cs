@@ -124,6 +124,12 @@ namespace TPArch.Core.Interop
         public const string Furniture = "furniture";
         public const string Symbol = "symbol";
 
+        /// <summary>
+        /// Loại sinh ra từ mô hình (tag): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối tác sửa tay — chỉ so chỗ
+        /// sửa tay (vân tay ↔ hiện trạng).
+        /// </summary>
+        public static bool IsDerived(string? kind) => string.Equals(kind, Tag, StringComparison.Ordinal);
+
         public static string DisplayName(string? kind)
         {
             switch (kind)

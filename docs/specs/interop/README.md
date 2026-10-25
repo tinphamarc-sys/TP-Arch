@@ -216,6 +216,16 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   thành block riêng.
 - Chưa: tham số động (rộng / lật bằng grip động — I8); đối tác xoay tường cả cụm → cửa báo "phải song song tường" tới I4.
 - Thử tay: F 299–312.
+- **Đối tác cũng có TP-Arch** (người dùng thử 25/10: sửa file đối tác trên máy có tool → quét ra 0 thay đổi): tool bên đó vẽ lại → đóng
+  vân tay MỚI, lưu → ghi lại mục lục ⇒ mất "gốc lúc gửi". `ChangeScanner` nhận ra khi một đối tượng chung có vân tay bên đối tác mới hơn
+  bên bạn (không có TP-Arch thì đối tác không tạo được vân tay mới), rồi:
+  - gốc của đối tượng = vân tay CŨ hơn trong hai bên (bên đối tác mới hơn → gốc = bên bạn) → thấy dời / sửa;
+  - mốc lúc gửi = vân tay mới nhất hai bên còn giống hệt; có bên bạn, không còn bên đối tác: ghi trước mốc → "đã xóa" (áp được), ghi sau
+    mốc → xung đột "đối tác xóa hoặc bạn thêm / vẽ lại sau khi gửi";
+  - chỉ có bên đối tác, ghi sau mốc → "thêm mới" (đối tác thêm bằng TP-Arch; cửa: chưa áp được — I8);
+  - tag (sinh từ mô hình) không so kiểu này — tool vẽ lại tag không phải đối tác sửa tay. Dòng loại này có ghi chú "File đối tác đã được
+    TP-Arch ghi lại". Test `ChangeScannerTests.Partner_With_Tool_*`.
+- Tường chưa có vân tay → dời / sửa tường chưa hiện trong bảng tới I4.
 
 ## Quyết định đã chốt (25/10)
 

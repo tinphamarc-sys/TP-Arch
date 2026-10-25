@@ -123,6 +123,9 @@ namespace TPArch.Core.Interop
         /// <summary>Handle trong file đang mở (0 = không có).</summary>
         public long MyHandle { get; set; }
 
+        /// <summary>Lưu ý cho người dùng (không chặn áp) — vd. file đối tác đã được TP-Arch ghi lại nên so thẳng với file của bạn.</summary>
+        public string Note { get; set; } = string.Empty;
+
         /// <summary>
         /// "Quét file đang mở": <see cref="TheirHandle"/> nằm NGAY trong bản vẽ đang mở (bản sao của đối tác ở đó) — áp xong bộ chạy xóa bản sao
         /// đó (bộ áp đã vẽ lại đối tượng chuẩn).
@@ -205,6 +208,20 @@ namespace TPArch.Core.Interop
                 .Where(g => g.Count() == 1)
                 .Select(g => g.First()));
 
+            // Đối tác cũng có TP-Arch: tool bên đó vẽ lại → đóng vân tay MỚI (gốc lúc gửi mất, mục lục ghi lại khi lưu). Nhận ra khi một đối
+            // tượng chung có vân tay bên đối tác MỚI hơn bên bạn (không có TP-Arch thì đối tác không tạo được vân tay mới).
+            var shared = theirList.Where(o => o.IsOriginal && myObjects.ContainsKey(o.BimId)).ToList();
+            bool partnerUsedTool = shared.Any(o => IsLater(o.Stored!.WrittenAt, myObjects[o.BimId].Stored!.WrittenAt));
+
+            // Mốc "lúc gửi": vân tay mới nhất mà HAI bên còn giống hệt (chưa ai ghi lại sau khi gửi).
+            string sentMark = shared
+                .Where(o => string.Equals(o.Stored!.WrittenAt, myObjects[o.BimId].Stored!.WrittenAt, StringComparison.Ordinal))
+                .Select(o => o.Stored!.WrittenAt)
+                .Where(w => w.Length > 0)
+                .OrderByDescending(w => w, StringComparer.Ordinal)
+                .FirstOrDefault() ?? string.Empty;
+            const string toolNote = "File đối tác đã được TP-Arch ghi lại — so thẳng với file của bạn.";
+
             foreach (ScannedObject their in theirList)
             {
                 if (their.Stored is null)
@@ -237,7 +254,33 @@ namespace TPArch.Core.Interop
                     continue;
                 }
 
-                List<FieldChange> fields = Diff(their.Stored, their.Actual);
+                // GỐC = vân tay CŨ hơn trong hai bên. Bên đối tác mới hơn = tool bên đó đã vẽ lại → gốc là vân tay bên bạn (đối tượng sinh từ
+                // mô hình như tag thì bỏ qua: tool vẽ lại theo mô hình, không phải đối tác sửa tay).
+                BimFingerprint baseline = their.Stored;
+                bool viaTool = my?.Stored != null && !BimKinds.IsDerived(their.Stored.Kind)
+                    && IsLater(their.Stored.WrittenAt, my.Stored.WrittenAt);
+                if (viaTool)
+                {
+                    baseline = my!.Stored!;
+                }
+
+                if (my is null && partnerUsedTool && !BimKinds.IsDerived(their.Stored.Kind) && IsLater(their.Stored.WrittenAt, sentMark))
+                {
+                    // Không có bên bạn + ghi sau lúc gửi → đối tác thêm bằng TP-Arch.
+                    result.Add(new PartnerChange
+                    {
+                        BimId = their.BimId,
+                        Kind = their.Stored.Kind,
+                        ChangeType = ChangeTypes.Added,
+                        Block = their.Actual.Block,
+                        TheirHandle = their.Actual.Handle,
+                        Theirs = their.Actual,
+                        Note = "Đối tác thêm bằng TP-Arch.",
+                    });
+                    continue;
+                }
+
+                List<FieldChange> fields = Diff(baseline, their.Actual);
                 if (fields.Count == 0)
                 {
                     continue;
@@ -251,7 +294,8 @@ namespace TPArch.Core.Interop
                     TheirHandle = their.Actual.Handle,
                     MyHandle = my?.Actual.Handle ?? 0,
                     Theirs = their.Actual,
-                    Base = their.Stored,
+                    Base = baseline,
+                    Note = viaTool ? toolNote : string.Empty,
                 };
                 change.Fields.AddRange(fields);
                 if (my is null)
@@ -262,7 +306,7 @@ namespace TPArch.Core.Interop
                 else
                 {
                     // Trường file của tôi cũng đã đổi so với GỐC → hai bên cùng sửa.
-                    Dictionary<string, FieldChange> mineChanged = Diff(their.Stored, my.Actual).ToDictionary(f => f.Field, StringComparer.OrdinalIgnoreCase);
+                    Dictionary<string, FieldChange> mineChanged = Diff(baseline, my.Actual).ToDictionary(f => f.Field, StringComparer.OrdinalIgnoreCase);
                     foreach (FieldChange field in change.Fields)
                     {
                         if (mineChanged.TryGetValue(field.Field, out FieldChange? mineField))
@@ -315,8 +359,46 @@ namespace TPArch.Core.Interop
                 result.Add(change);
             }
 
+            // Đối tác có TP-Arch: mục lục bên đó đã ghi lại khi lưu (mất thứ bị xóa) → so thẳng: có bên bạn, không còn bên đối tác.
+            if (partnerUsedTool)
+            {
+                var listed = new HashSet<string>(result.Where(c => c.ChangeType == ChangeTypes.Deleted).Select(c => c.BimId), StringComparer.Ordinal);
+                foreach (ScannedObject my in myObjects.Values)
+                {
+                    BimFingerprint stored = my.Stored!;
+                    if (present.Contains(stored.BimId) || listed.Contains(stored.BimId) || BimKinds.IsDerived(stored.Kind))
+                    {
+                        continue;
+                    }
+
+                    var change = new PartnerChange
+                    {
+                        BimId = stored.BimId,
+                        Kind = stored.Kind,
+                        ChangeType = ChangeTypes.Deleted,
+                        Block = stored.Block,
+                        MyHandle = my.Actual.Handle,
+                        Base = stored,
+                        Note = toolNote,
+                    };
+
+                    // Ghi trước mốc lúc gửi → chắc chắn có trong file đã gửi → đối tác xóa. Ghi sau → có thể bạn thêm / vẽ lại sau khi gửi.
+                    if (sentMark.Length == 0 || IsLater(stored.WrittenAt, sentMark))
+                    {
+                        change.Conflict = true;
+                        change.ConflictReason = "Không có trong file đối tác — đối tác đã xóa, hoặc bạn thêm / vẽ lại sau khi gửi. Kiểm tra rồi tự xóa bằng tool nếu cần.";
+                    }
+
+                    result.Add(change);
+                }
+            }
+
             return result;
         }
+
+        /// <summary>Thời điểm ghi <paramref name="a"/> sau <paramref name="b"/> (chuỗi ISO cùng định dạng; rỗng = không biết → false).</summary>
+        private static bool IsLater(string? a, string? b) =>
+            !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) && string.CompareOrdinal(a, b) > 0;
 
         /// <summary>Các trường khác nhau giữa hai trạng thái (trước → sau).</summary>
         public static List<FieldChange> Diff(BimFingerprint before, BimFingerprint after)

@@ -80,7 +80,7 @@ namespace TPArch.Module.Partner.ViewModels
         }
 
         /// <summary>Lý do xung đột / thông báo khi áp.</summary>
-        public string Note => Change.ApplyMessage.Length > 0 ? Change.ApplyMessage : Change.Conflict ? Change.ConflictReason : string.Empty;
+        public string Note => Change.ApplyMessage.Length > 0 ? Change.ApplyMessage : Change.Conflict ? Change.ConflictReason : Change.Note;
 
         public bool CanSelect => Change.CanApply && !ApplyStatuses.IsDone(Change.ApplyStatus);
 

@@ -51,10 +51,10 @@ Cập nhật: 2026-10-25 — Claude Code (web)
   - **I2 đã code** (nhánh `claude/interop-i2`, đặt trên `claude/interop-plan`, 472 test xanh): tab **Đối tác** + bảng thay đổi giữa màn
     hình (chọn, lọc, áp mục đã chọn / áp hết, zoom), áp an toàn (giao dịch con, hoàn tác mục lỗi), nhật ký `TPA_CHANGELOG`, khung bộ áp
     `IPartnerApplier` / `PartnerAppliers`, bộ áp cho tag (dời / xoay / sửa chữ / xóa giữ qua ⟳ bằng `TagOverride`). Chờ thử F 292–298.
-  - **I3 đã code** (nhánh `claude/interop-i3-doors`, đặt trên `claude/interop-i2`, 488 test xanh): mỗi cửa / cửa sổ = block riêng
+  - **I3 đã code** (nhánh `claude/interop-i3-doors`, đặt trên `claude/interop-i2`, 494 test xanh): mỗi cửa / cửa sổ = block riêng
     `TPA_CUA_<mã>_<băm>` cạnh tường, thuộc tính ẩn MA_KIEU / RONG / CAO / CAO_DO; sửa cửa bằng lệnh AutoCAD trong phiên (MOVE, COPY, ERASE,
     MIRROR, bấm đúp sửa thuộc tính) → tự đồng bộ vào tường (`TPA_OPENING_SYNC`); bộ áp cửa cho tab Đối tác; nút **Quét file đang mở**
-    (mở thẳng file đối tác). Chờ thử F 299–312.
+    (mở thẳng file đối tác); đối tác CÓ TP-Arch → so thẳng với file của bạn (người dùng thử 25/10 ra 0 thay đổi). Chờ thử F 299–313.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -75,7 +75,7 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 - R6b: dim kiểu VN + tag T1 — mục F 263–272; tag v2 T2–T4 — mục F 273–275; ký hiệu tag 25/10 (`claude/tags-v3-block-attr`) — F 276–286.
 - I1 quét file đối tác (`claude/interop-plan`) — F 287–291 (cần máy thứ 2 không có TP-Arch, hoặc AutoCAD chưa NETLOAD).
 - I2 tab Đối tác + bảng thay đổi + áp (`claude/interop-i2`) — F 292–298.
-- I3 cửa là block riêng + tự đồng bộ + bộ áp cửa (`claude/interop-i3-doors`) — F 299–312. Thứ tự merge: PR #6 → #7 → #8 → PR I3 (hoặc chỉ
+- I3 cửa là block riêng + tự đồng bộ + bộ áp cửa (`claude/interop-i3-doors`) — F 299–313. Thứ tự merge: PR #6 → #7 → #8 → PR I3 (hoặc chỉ
   PR I3: chứa cả ba).
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.

@@ -29,12 +29,17 @@ Nhánh / PR: `claude/interop-i3-doors` (đặt trên `claude/interop-i2`), PR v�
 - MIRROR có xóa bản gốc / cắt + dán: đồng bộ trong phiên và bộ so 3 chiều (`ChangeScanner`: bản gốc mất + đúng một bản sao → "sửa") coi là
   dời / lật bản gốc (test mới).
 
+- Người dùng thử (ảnh 25/10): sửa file đối tác TRÊN MÁY CÓ TP-Arch (xóa cửa, dời tường) → quét ra 0 thay đổi. Nguyên nhân: tool bên đối
+  tác đóng vân tay mới + lưu ghi lại mục lục → mất gốc lúc gửi; tường chưa có vân tay (I4). Sửa: `ChangeScanner` nhận ra đối tác dùng
+  TP-Arch (vân tay bên đó mới hơn) → so thẳng với file của bạn (gốc = vân tay cũ hơn; mốc lúc gửi cho xóa / thêm mới; bỏ qua tag vẽ lại),
+  `PartnerChange.Note` hiện ở cột Ghi chú. Thử F 313.
+
 ## Người dùng đã chốt (trong chat)
 - Không có quyết định mới. Áp dụng Q4: mở thẳng file đối tác KHÔNG tự áp (tự đồng bộ chỉ cho sửa trong phiên; file đối tác → nút
   "Quét file đang mở").
 
 ## Kiểm tra
-- Test Core: xanh (488). Build PR: xem check `release`. Người dùng thử AutoCAD: chưa (F 299–312).
+- Test Core: xanh (494). Build PR: xem check `release`. Người dùng thử AutoCAD: chưa (F 299–312).
 
 ## Còn dở / việc tiếp theo
 - Đối tác xoay cả tường kèm cửa → bộ áp cửa báo "phải song song tường" (tường chưa có bộ áp tới I4).

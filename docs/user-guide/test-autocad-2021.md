@@ -399,6 +399,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 310 | MOVE / ROTATE cả tường (chỉ chọn tường); COPY tường kèm cửa | Cửa đi theo tường đúng chỗ; tường copy có cửa riêng, không thừa cửa |
 | 311 | Làm 302 → U (một lần) → U (lần nữa) | Lần 1: lùi bước đồng bộ (cửa ở chỗ mới, tường chưa khoét lại), KHÔNG tự đồng bộ lại; lần 2: cửa về chỗ cũ |
 | 312 | (đối tác) Lưu → mở trên máy không có TP-Arch: dời 1 cửa dọc tường, bấm đúp 1 cửa đổi RONG, xóa 1 cửa → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác. Rồi mở THẲNG file đối tác → tab Đối tác › **Quét file đang mở** | Cả hai cách: bảng có 3 dòng Cửa (vị trí / RONG / đã xóa) "Áp được" → Áp hết → tường khoét đúng như đối tác sửa; mở thẳng file đối tác thì KHÔNG tự áp trước khi bấm quét |
+| 313 | (đối tác CÓ TP-Arch — như ảnh thử 25/10) File gốc → Lưu → Save As thành file đối tác → trong file đối tác dùng tool xóa 1 cửa, dời 1 cửa dọc tường → Lưu → mở lại file gốc → Quét file đối tác → chọn file đó | Bảng có: Cửa — đã xóa (áp được), Cửa — Vị trí (áp được), ghi chú "File đối tác đã được TP-Arch ghi lại…"; tag KHÔNG hiện thành dòng thay đổi. Áp hết → file gốc giống file đối tác (phần cửa). Dời tường: chưa hiện (chờ I4) |
 
 ## G. Gửi kết quả cho Claude
 
