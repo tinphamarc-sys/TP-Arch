@@ -5,6 +5,7 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Components;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
@@ -129,6 +130,21 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(WallObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Wall;
+            }
+
+            if (name.StartsWith(ComponentObjects.ColumnPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Column;
+            }
+
+            if (name.StartsWith(ComponentObjects.BeamPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Beam;
+            }
+
+            if (name.StartsWith(ComponentObjects.SlabPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Slab;
             }
 
             return name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) ? BimKinds.Symbol : null;

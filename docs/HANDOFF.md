@@ -58,6 +58,9 @@ Cập nhật: 2026-10-25 — Claude Code (web)
   - **I4 đã code** (nhánh `claude/interop-i4-walls`, đặt trên `claude/interop-i3-doors`, 511 test xanh): tường = block có tên
     `TPA_TUONG_<mã>_<băm>` + thuộc tính ẩn MA_KIEU / DAY / CAO / CAO_DO_CHAN + vân tay; sửa trong phiên (MOVE, COPY, EATTEDIT) tự đồng bộ;
     bộ áp tường cho tab Đối tác; cửa / tag dời theo tường không bị dời hai lần. Chờ thử F 314–322.
+  - **I5 đã code** (nhánh `claude/interop-i5-components`, đặt trên `claude/interop-i4-walls`, 524 test xanh): cột / dầm / sàn = block có tên
+    `TPA_COT_ / TPA_DAM_ / TPA_SAN_…` + thuộc tính ẩn + vân tay; bộ theo dõi sửa bằng lệnh AutoCAD gom về `Cad/Interop/EditSync` (dùng chung);
+    đồng bộ trong phiên + bộ áp đối tác cho cấu kiện. Chờ thử F 323–330.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -67,7 +70,7 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
-2. **I5**: cột / dầm / sàn (module Cấu kiện) → block có tên + thuộc tính + bộ áp (I3 cửa, I4 tường đã code) → I6 phòng / nội thất → I7
+2. **I6**: phòng / nội thất / thư viện (module Nội thất) → block có tên + thuộc tính + bộ áp (I3 cửa, I4 tường, I5 cấu kiện đã code) → I7
    ký hiệu → I8 block động + nhận nuôi → rồi G1b.
 3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
@@ -79,8 +82,8 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 - I1 quét file đối tác (`claude/interop-plan`) — F 287–291 (cần máy thứ 2 không có TP-Arch, hoặc AutoCAD chưa NETLOAD).
 - I2 tab Đối tác + bảng thay đổi + áp (`claude/interop-i2`) — F 292–298.
 - I3 cửa là block riêng + tự đồng bộ + bộ áp cửa (`claude/interop-i3-doors`, PR #9) — F 299–313.
-- I4 tường là block có tên + thuộc tính + bộ áp (`claude/interop-i4-walls`) — F 314–322. Thứ tự merge: PR #6 → #7 → #8 → #9 → PR I4 (hoặc
-  chỉ PR I4: chứa cả bốn).
+- I4 tường là block có tên + thuộc tính + bộ áp (`claude/interop-i4-walls`, PR #10) — F 314–322.
+- I5 cột / dầm / sàn (`claude/interop-i5-components`) — F 323–330. Thứ tự merge: PR #6 → … → #10 → PR I5 (hoặc chỉ PR I5: chứa cả năm).
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

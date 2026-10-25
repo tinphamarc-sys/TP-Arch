@@ -4,8 +4,10 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using Column = TPArch.Core.Components.Column;
@@ -13,8 +15,8 @@ using Column = TPArch.Core.Components.Column;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Vẽ dầm (R3b, spec docs/specs/components/beams.md). Một dầm = BlockReference ĐẶT TẠI ĐIỂM ĐẦU trục, xoay theo hướng dầm; block
-    /// <c>*U</c> chứa các cạnh thân dầm NÉT ĐỨT (dầm nằm dưới sàn) ở toạ độ cục bộ, ĐÃ TRIM theo dầm khác + cột cùng tầng
+    /// Vẽ dầm (R3b, spec docs/specs/components/beams.md). Một dầm = BlockReference ĐẶT TẠI ĐIỂM ĐẦU trục, xoay theo hướng dầm; block có tên
+    /// <c>TPA_DAM_…</c> (ADR-0011 I5, + thuộc tính ẩn) chứa các cạnh thân dầm NÉT ĐỨT (dầm nằm dưới sàn) ở toạ độ cục bộ, ĐÃ TRIM theo dầm khác + cột cùng tầng
     /// (<see cref="BeamRules.VisibleEdges"/>). Gọi trong transaction của lệnh; sau mọi thay đổi dầm / cột gọi <see cref="RetrimAll"/>.
     /// </summary>
     internal sealed class BeamRenderer
@@ -28,6 +30,7 @@ namespace TPArch.Module.Components.Services
         private readonly ProjectSettings _settings;
         private ObjectId _layer;
         private bool? _hasDashed;
+        private List<BeamType>? _types;
 
         public BeamRenderer(Transaction tr, Database db, ProjectSettings settings)
         {
@@ -37,45 +40,54 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Tạo dầm mới (chưa trim — gọi <see cref="RetrimAll"/> sau khi thêm xong).</summary>
-        public ObjectId Create(Beam beam)
+        public ObjectId Create(Beam beam) => Create(beam, ObjectId.Null);
+
+        /// <summary>Tạo dầm mới trong <paramref name="spaceId"/> (Null = không gian hiện tại).</summary>
+        public ObjectId Create(Beam beam, ObjectId spaceId)
         {
-            ObjectId blockId = CreateBlock();
+            string code = TypeCode(beam);
+            ObjectId blockId = ComponentBlocks.Create(_tr, _db, ComponentObjects.BlockName(ComponentObjects.BeamPrefix, code, beam.Id), BlockComment);
             Fill(blockId, beam, BeamRules.Edges(beam));
+            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Beam, Point3d.Origin);
 
             var reference = new BlockReference(new Point3d(beam.X, beam.Y, 0), blockId);
             reference.SetDatabaseDefaults(_db);
             reference.Rotation = beam.Angle;
             reference.LayerId = Layer();
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = spaceId.IsNull
+                ? _tr.AppendToCurrentSpace(_db, reference)
+                : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
+            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.BeamValues(beam, code));
             EnvelopeStore.Write(_tr, reference, BeamStorage.Serializer.Wrap(beam));
+            Fingerprints.Stamp(_tr, reference, beam.Id, BimKinds.Beam);
             return id;
         }
 
-        /// <summary>Ghi dữ liệu + vẽ lại một dầm với các cạnh nhìn thấy <paramref name="visible"/> (toạ độ bản vẽ).</summary>
+        /// <summary>
+        /// Ghi dữ liệu + vẽ lại một dầm với các cạnh nhìn thấy <paramref name="visible"/> (toạ độ bản vẽ). Block riêng có tên
+        /// <c>TPA_DAM_&lt;mã&gt;_&lt;băm mã dầm&gt;</c>; bản COPY của AutoCAD → dầm mới (mã mới). ADR-0011 I5.
+        /// </summary>
         public void Update(BlockReference reference, Beam beam, IReadOnlyList<Segment2> visible)
         {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased) > 1)
+            if (ComponentBlocks.IsCopy(_tr, _db, reference, o => BeamReader.TryRead(_tr, o) != null))
             {
-                reference.BlockTableRecord = CreateBlock(); // COPY dùng chung block → tách
-            }
-            else
-            {
-                block.UpgradeOpen();
-                foreach (ObjectId id in block)
-                {
-                    _tr.GetObject(id, OpenMode.ForWrite).Erase();
-                }
+                beam.Id = ComponentObjects.NewId();
             }
 
-            Fill(reference.BlockTableRecord, beam, visible);
+            string code = TypeCode(beam);
+            ObjectId blockId = ComponentBlocks.Prepare(_tr, _db, reference, ComponentObjects.BlockName(ComponentObjects.BeamPrefix, code, beam.Id),
+                ComponentObjects.BeamPrefix, BlockComment);
+            Fill(blockId, beam, visible);
+            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Beam, Point3d.Origin);
             reference.Normal = Vector3d.ZAxis;
             reference.Position = new Point3d(beam.X, beam.Y, 0);
             reference.Rotation = beam.Angle;
             reference.ScaleFactors = new Scale3d(1);
             reference.LayerId = Layer();
+            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.BeamValues(beam, code));
             EnvelopeStore.Write(_tr, reference, BeamStorage.Serializer.Wrap(beam));
+            Fingerprints.Stamp(_tr, reference, beam.Id, BimKinds.Beam);
             reference.RecordGraphicsModified(true);
         }
 
@@ -83,12 +95,7 @@ namespace TPArch.Module.Components.Services
         {
             ObjectId blockId = reference.BlockTableRecord;
             reference.Erase();
-            var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-            if (block.IsAnonymous && block.GetBlockReferenceIds(true, false).Cast<ObjectId>().All(id => id.IsErased))
-            {
-                block.UpgradeOpen();
-                block.Erase();
-            }
+            ComponentBlocks.PurgeUnused(_tr, blockId, ComponentObjects.BeamPrefix);
         }
 
         /// <summary>
@@ -152,14 +159,9 @@ namespace TPArch.Module.Components.Services
         private static bool Overlaps((double MinX, double MinY, double MaxX, double MaxY) a, (double MinX, double MinY, double MaxX, double MaxY) b) =>
             a.MinX <= b.MaxX + 1 && b.MinX <= a.MaxX + 1 && a.MinY <= b.MaxY + 1 && b.MinY <= a.MaxY + 1;
 
-        private ObjectId CreateBlock()
-        {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            ObjectId id = table.Add(block);
-            _tr.AddNewlyCreatedDBObject(block, true);
-            return id;
-        }
+        private const string BlockComment = "TP-Arch: dầm (block có thuộc tính — dữ liệu BIM trên block reference)";
+
+        private string TypeCode(Beam beam) => BeamRules.Find(_types ??= BeamTypeStore.Read(_tr, _db, out _), beam.TypeId)?.Code ?? string.Empty;
 
         /// <summary>Thêm các cạnh (toạ độ bản vẽ) vào block, đổi sang toạ độ cục bộ của dầm (gốc = điểm đầu, trục X = hướng dầm).</summary>
         private void Fill(ObjectId blockId, Beam beam, IEnumerable<Segment2> segments)

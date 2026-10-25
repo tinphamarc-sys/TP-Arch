@@ -127,8 +127,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - Chọn / grip: `WallSelection.TryReadPicked` (tường hoặc block cửa → tường), `TryReadOpening`; `WallSelectionWatcher` bấm 1 cửa → panel cửa;
   `WallGripOverrule` grip trên block cửa = grip lỗ mở của tường.
 - `TPA_OPENING_SYNC` (gõ tay, cả bản vẽ) / `TPA_OPENING_SYNC_AUTO` (bộ theo dõi gửi, chỉ phạm vi đã nhớ) — `Commands/WallCommands.Sync.cs`
-  + `Services/OpeningRefScanner` + `Services/OpeningSyncWatcher` (nhớ handle block có ExtensionDictionary sửa ngoài lệnh TPA_, lúc rảnh
-  gửi lệnh một lần; bỏ qua sau U / REDO). Logic thuần ở Core `OpeningSync`. Tường bản copy nhận ra qua `OpeningRefs` trỏ cửa tường khác.
+  + `Services/OpeningRefScanner` + `Services/OpeningSyncWatcher` (từ I5: chỉ đăng ký với bộ theo dõi dùng chung `TPArch.Cad.AutoCAD.
+  Interop.EditSync` — nhớ handle block có dữ liệu sửa ngoài lệnh TPA_, lúc rảnh gửi lệnh một lần; bỏ qua sau U / REDO). Logic thuần ở Core `OpeningSync`. Tường bản copy nhận ra qua `OpeningRefs` trỏ cửa tường khác.
 - `Services/DoorPartnerApplier` (đăng ký `PartnerAppliers` ở `WallsModule`).
 
 ## I4 — tường là block có tên + thuộc tính (ADR-0011, đã viết code 25/10, chờ build)

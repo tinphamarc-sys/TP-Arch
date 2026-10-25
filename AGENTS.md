@@ -71,7 +71,8 @@ tool đọc lại thay đổi, chuẩn hóa về BIM, liệt kê ở tab Thay đ
 7. Mọi đối tượng đang có được nâng cấp theo chuẩn này ngay (chặng I1 → I8, trước G1b). Mỗi đối tượng tool vẽ phải được **đóng vân tay**
    (`TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp`).
 
-Đang chuyển (chặng I trong `docs/plan.md`). Tag tường / cửa, cửa / cửa sổ (I3), tường (I4) đã theo chuẩn; loại khác chuyển ở I5–I8. Khi sửa một loại đối tượng, đọc
+Đang chuyển (chặng I trong `docs/plan.md`). Tag tường / cửa, cửa / cửa sổ (I3), tường (I4), cột / dầm / sàn (I5) đã theo chuẩn; loại khác chuyển ở I6–I8. Đồng bộ sau khi sửa bằng lệnh
+AutoCAD: đăng ký với `TPArch.Cad.AutoCAD.Interop.EditSync`; bộ áp file đối tác: `PartnerAppliers.Register`. Khi sửa một loại đối tượng, đọc
 spec interop trước.
 
 Phạm vi: tường, cửa, cột, dầm, sàn, móng, cọc, cầu thang, mái, 3D — ở mức **đối tượng kiến trúc**

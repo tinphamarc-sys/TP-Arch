@@ -409,6 +409,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 320 | COPY một tường (kèm cửa) sang chỗ khác | Tường bản sao có cửa riêng, sửa tường bản sao KHÔNG đổi tường gốc |
 | 321 | (đối tác, máy KHÔNG có TP-Arch) Lưu → mở bằng AutoCAD thường: MOVE 1 tường (chọn cả cửa của nó), bấm đúp 1 tường đổi DAY, COPY 1 tường, xóa 1 tường → Lưu → máy có TP-Arch mở file GỐC → Quét file đối tác | Bảng có: Tường — Vị trí; Tường — DAY; Tường — bản sao; Tường — đã xóa; KHÔNG có dòng "Cửa — Vị trí" cho cửa đi theo tường. Áp hết → file gốc giống file đối tác; cửa đúng chỗ trên tường đã dời |
 | 322 | Mở THẲNG file đối tác ở 321 → Quét file đang mở → Áp hết | Như 321; xong không còn block cửa thừa / tường thừa |
+| 323 | (I5 cấu kiện) Bản vẽ cũ có cột / dầm / sàn → ⟳ Vẽ lại cấu kiện (`TPA_COMPONENT_REGEN`) → bấm 1 cột, 1 dầm, 1 sàn | Properties: Block Reference tên `TPA_COT_C220_…`, `TPA_DAM_DM220X400_…`, `TPA_SAN_S120_…`; vẽ y như cũ; các cột cùng tiết diện dùng CHUNG một block |
+| 324 | Bấm đúp 1 cột, 1 dầm, 1 sàn | Cột: MA_KIEU / KY_HIEU / RONG / SAU / CAO / CAO_DO_CHAN; dầm: MA_KIEU / KY_HIEU / RONG / CAO / CAO_DO_DINH; sàn: MA_KIEU / KY_HIEU / DAY / CAO_DO_DINH (lời nhắc tiếng Việt) |
+| 325 | Cột 220×220: SAU 220 → 300 | Cột thành 220×300, MA_KIEU tự đổi theo kiểu 220×300 (nếu có); dầm chạm cột trim lại theo tiết diện mới; bảng thống kê cấu kiện cập nhật |
+| 326 | Dầm: CAO 400 → 600, CAO_DO_DINH sửa; sàn: DAY 120 → 150; gõ chữ vào RONG | Dầm / sàn đổi theo (tab hiện số mới, cao độ nhập tay); gõ chữ → về như cũ + báo |
+| 327 | MOVE / ROTATE 1 cột; MIRROR 1 dầm có lệch tim | Cột đúng chỗ, dầm trim lại; dầm lật đúng bên lệch tim |
+| 328 | COPY 1 cột, 1 dầm, 1 sàn; sửa bản sao | Bản sao là đối tượng mới (sửa bản sao không đổi bản gốc); cột sao vẫn dùng chung block tiết diện |
+| 329 | (đối tác, máy KHÔNG có TP-Arch) Dời 1 cột, đổi SAU 1 cột, xóa 1 dầm, COPY 1 sàn → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 4 dòng Cột / Dầm / Sàn "Áp được"; áp xong file gốc giống file đối tác, dầm trim đúng |
+| 330 | Mở THẲNG file đối tác ở 329 → Quét file đang mở → Áp hết | Như 329; không còn bản sao thừa |
 
 ## G. Gửi kết quả cho Claude
 

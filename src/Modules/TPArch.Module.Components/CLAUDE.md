@@ -46,3 +46,14 @@ Cột, dầm, sàn, lanh tô có KIỂU tên (như Revit). Spec `docs/specs/comp
 - Kiểu = tiết diện, hatch, bê tông. Vị trí, góc, tầng, cao là của từng cột. Cột chép tiết diện từ kiểu (vẫn vẽ được khi kiểu bị xóa).
 - Cao "theo tầng" = cos tầng → cos sàn tầng trên (khung công trình); TPA_COMPONENT_REGEN cập nhật theo tầng đã lưu trên cột.
 - Tab chỉ gửi lệnh (rule wpf-mvvm); ghi NOD chỉ trong lệnh.
+
+## I5 — cột / dầm / sàn là block có tên + thuộc tính (ADR-0011, đã viết code 25/10, chờ build)
+
+Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
+- `Services/ComponentBlocks`: tạo / đặt tên / dọn block (`FreeName`, `Prepare`, `PurgeUnused`), ATTDEF, AttributeReference, `IsCopy` (vân tay
+  ghi handle khác + bản gốc còn sống).
+- `ColumnRenderer`: block `TPA_COT_…` dùng chung theo tiết diện (`EnsureBlock`); `BeamRenderer` / `SlabRenderer`: block riêng `TPA_DAM_…` /
+  `TPA_SAN_…` (`ComponentBlocks.Prepare`). Mọi Create / Update đặt thuộc tính + `Fingerprints.Stamp`; Create có bản nhận `spaceId`.
+- `Services/ComponentEditSync` + `Commands/SyncCommands.cs` (`TPA_COMPONENT_SYNC`, `TPA_COMPONENT_SYNC_AUTO`, đăng ký `EditSync` ở module).
+- `Services/ComponentPartnerApplier` (đăng ký 3 lần: column / beam / slab).
+

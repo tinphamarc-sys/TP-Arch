@@ -126,7 +126,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Tag tường / cửa | chữ (EATTEDIT), dời | chữ khác mô hình → hỏi đổi mã kiểu / giữ chữ tay; dời → giữ vị trí tay |
 | Cửa / cửa sổ | **I3 ✔**: block `TPA_CUA_…` riêng, thuộc tính ẩn MA_KIEU, RONG, CAO, CAO_DO; dời dọc tường, lật, xoay 180°, copy, xóa. Sau (I8): block động rộng / hướng mở | đổi thông số + vị trí trên tường, tường khoét lại |
 | Tường | **I4 ✔**: block `TPA_TUONG_…`, dời / xoay / lật / copy / xóa; thuộc tính MA_KIEU, DAY, CAO, CAO_DO_CHAN; hình (Q3 → I8) | dời / copy / xóa + thuộc tính |
-| Cột, dầm, sàn | thuộc tính kích thước / vật liệu; dời / copy / xóa | cập nhật |
+| Cột, dầm, sàn | **I5 ✔**: block `TPA_COT_ / TPA_DAM_ / TPA_SAN_…`; thuộc tính mã kiểu, ký hiệu, kích thước, cao / cao độ; dời / xoay / lật / copy / xóa | cập nhật |
 | Nội thất | block thư viện (động nếu có); thuộc tính MA, TEN, KICH_THUOC | cập nhật / nhận nuôi |
 | Phòng | thuộc tính TEN_PHONG, VAT_LIEU_SAN, VAT_LIEU_TRAN (DIEN_TICH chỉ đọc) | tên, vật liệu |
 | Ký hiệu cos | block động kiểu `level_elev`; COTCAODO, TENSAN | cos sửa tay → hỏi |
@@ -145,7 +145,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I2 | Tab **Đối tác**: bảng thay đổi, zoom, áp từng mục / áp hết, khung áp an toàn, nhật ký; bộ áp cho tag | áp hết không hỏng file; mục lỗi có cảnh báo |
 | I3 ✔ code | **Cửa / cửa sổ** thành block reference riêng (tách khỏi block tường, tường khoét theo cửa) + thuộc tính MA_KIEU, RONG, CAO, CAO_DO… + bộ áp | đối tác đổi kích thước / dời cửa → áp được, tường khoét lại |
 | I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
-| I5 | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
+| I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
 | I7 | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
 | I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
@@ -247,6 +247,24 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   phần dời của chúng (áp tường là đủ, tránh dời hai lần); bản sao cửa đi kèm bản sao tường → bỏ dòng.
 - Chưa: block tường đặt tại gốc toạ độ (điểm chèn ở 0,0 — MOVE vẫn bình thường); sửa HÌNH tường (kéo nét trong block) → I8 nhận nuôi.
 - Thử tay: F 314–322.
+
+## Ghi chú I5 (đã code 25/10, nhánh `claude/interop-i5-components`)
+
+- Cột: block `TPA_COT_<mã>_<băm tiết diện>` DÙNG CHUNG cho các cột cùng tiết diện + hatch + layer (đặt tại tâm, xoay theo cột); dầm:
+  `TPA_DAM_<mã>_<băm mã dầm>` (riêng từng dầm — nét đã trim); sàn: `TPA_SAN_<mã>_<băm mã sàn>` (tại gốc). Trước: `*U`. Vân tay kind
+  `column / beam / slab`, BimId = mã đối tượng. Đồ vẽ trước I5 chuyển ở lần vẽ lại đầu (⟳ `TPA_COMPONENT_REGEN`).
+- Thuộc tính ẩn: cột MA_KIEU, KY_HIEU, RONG, SAU, CAO, CAO_DO_CHAN (tại tâm); dầm MA_KIEU, KY_HIEU, RONG, CAO (cao tiết diện),
+  CAO_DO_DINH (tại điểm đầu); sàn MA_KIEU, KY_HIEU, DAY, CAO_DO_DINH (mặt sàn, tại nhãn).
+- Core `Components/ComponentObjects.cs`: `ComponentAttributeTags`, `ComponentObjects` (tên block, giá trị thuộc tính), `ComponentSync`
+  (ApplyColumn / ApplyBeam / ApplySlab — sửa kích thước khớp kiểu thì gán kiểu, không thì thành thông số riêng; cao / cao độ nhập tay bỏ
+  "theo tầng"; MoveColumn / MoveBeam / MoveSlab — phép biến đổi tư thế, lật dầm đổi bên lệch tim, sàn giữ biên ngược kim đồng hồ). Test
+  `ComponentObjectsTests`.
+- Bộ theo dõi sửa bằng lệnh AutoCAD gom về lớp Cad `Interop/EditSync` (dùng chung: module Tường đăng ký `TPA_OPENING_SYNC_AUTO`, module
+  Cấu kiện đăng ký `TPA_COMPONENT_SYNC_AUTO`). Trong phiên: MOVE / ROTATE / MIRROR (đọc lại từ block đã gộp tư thế) → vẽ lại + vân tay mới;
+  COPY → đối tượng mới (mã mới — chỉ khi bản gốc còn; MIRROR xóa gốc / cắt + dán giữ mã); sửa thuộc tính → dữ liệu; cột / dầm đổi → trim lại
+  dầm. Gõ tay `TPA_COMPONENT_SYNC` = cả không gian hiện tại.
+- Bộ áp `ComponentPartnerApplier` (một lớp, đăng ký 3 loại): dời / xoay / lật, thuộc tính, xóa, bản sao; block chèn thêm → chưa hỗ trợ (I8).
+- Thử tay: F 323–330.
 
 ## Quyết định đã chốt (25/10)
 
