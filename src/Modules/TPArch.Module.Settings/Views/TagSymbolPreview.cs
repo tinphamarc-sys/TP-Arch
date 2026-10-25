@@ -20,19 +20,20 @@ namespace TPArch.Module.Settings.Views
         public static ImageSource Render(TagSymbol symbol, IReadOnlyDictionary<string, string> values)
         {
             const double textHeight = 10;
-            List<string> rows = TagSymbolRules.FillLines(symbol, values);
+            List<TagRowContent> rows = TagSymbolRules.Rows(symbol, values);
             if (rows.Count == 0)
             {
-                rows.Add("?");
+                rows.Add(new TagRowContent("?", 1, "MA", "Mã"));
             }
 
             TagSymbolLayout layout = TagSymbolRules.Layout(symbol, rows, textHeight);
             double pen = textHeight / 12;
+            double pad = textHeight * 0.8;
             var lines = new GeometryGroup();
             var texts = new GeometryGroup();
 
             // Khung vô hình rộng hơn hình một chút → ảnh không bị cắt sát mép, tỷ lệ ổn định.
-            double margin = textHeight * 0.8;
+            double margin = pad;
             var frame = new RectangleGeometry(new Rect(
                 -layout.HalfWidth - margin, -layout.HalfHeight - margin, (layout.HalfWidth + margin) * 2, (layout.HalfHeight + margin) * 2));
 
@@ -56,11 +57,11 @@ namespace TPArch.Module.Settings.Views
                 lines.Children.Add(new LineGeometry(P(divider.Start), P(divider.End)));
             }
 
-            foreach ((Vector2 center, string text) in layout.Rows)
+            foreach (TagRowLayout row in layout.Rows)
             {
-                if (!string.IsNullOrWhiteSpace(text))
+                if (!string.IsNullOrWhiteSpace(row.Text))
                 {
-                    texts.Children.Add(Text(text, P(center), layout.TextHeight));
+                    texts.Children.Add(Text(row.Text, P(row.Center), row.Height));
                 }
             }
 
@@ -73,7 +74,11 @@ namespace TPArch.Module.Settings.Views
             return image;
         }
 
-        /// <summary>Đa tuyến kín có bulge (viên thuốc) → PathGeometry; bulge dương = cung ngược chiều kim đồng hồ (CAD) = thuận chiều sau khi lật Y.</summary>
+        /// <summary>
+        /// Đa tuyến kín có bulge (viên thuốc) → PathGeometry. Bulge dương = cung ngược chiều kim đồng hồ trong toạ độ CAD (Y lên); sau khi lật Y
+        /// sang toạ độ màn hình (Y xuống) vẫn là ngược chiều kim → <see cref="SweepDirection.Counterclockwise"/> (ảnh thử 25/10: để Clockwise
+        /// làm hai đầu viên thuốc lõm vào trong).
+        /// </summary>
         private static Geometry Outline(TagSymbolLayout layout)
         {
             var figure = new PathFigure { StartPoint = P(layout.Outline[0]), IsClosed = true, IsFilled = false };
@@ -93,7 +98,7 @@ namespace TPArch.Module.Settings.Views
                 double chord = (b - a).Length;
                 double radius = chord / (2 * Math.Sin(angle / 2));
                 figure.Segments.Add(new ArcSegment(
-                    P(b), new Size(radius, radius), 0, angle > Math.PI, bulge > 0 ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, true));
+                    P(b), new Size(radius, radius), 0, angle > Math.PI, bulge > 0 ? SweepDirection.Counterclockwise : SweepDirection.Clockwise, true));
             }
 
             var path = new PathGeometry();

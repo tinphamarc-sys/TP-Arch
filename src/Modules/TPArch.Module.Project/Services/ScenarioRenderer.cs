@@ -201,7 +201,7 @@ namespace TPArch.Module.Project.Services
 
                 // Bộ dim / tag tự động của ĐÚNG mặt bằng nguồn: lấy theo lưới — khung bao của bộ vừa vẽ lại trong cùng lượt ⟳ có thể chưa có
                 // (người dùng 24/10: dời bản vẽ kịch bản rồi ⟳ → mất dim). Bộ của mặt bằng khác: bỏ.
-                if (gridHandle != 0 && (AnnotationStorage.IsDimSet(envelope) || AnnotationStorage.IsTagSet(envelope)))
+                if (gridHandle != 0 && (AnnotationStorage.IsDimSet(envelope) || AnnotationStorage.IsTagSet(envelope) || AnnotationStorage.IsTagItem(envelope)))
                 {
                     if (SetGrid(envelope!) == gridHandle)
                     {
@@ -249,6 +249,11 @@ namespace TPArch.Module.Project.Services
         {
             try
             {
+                if (AnnotationStorage.IsTagItem(envelope))
+                {
+                    return AnnotationStorage.TagItems.Unwrap(envelope).GridHandle; // tag đặt riêng ngoài Model (ADR-0010)
+                }
+
                 return (AnnotationStorage.IsDimSet(envelope) ? AnnotationStorage.DimSets : AnnotationStorage.TagSets).Unwrap(envelope).GridHandle;
             }
             catch (System.Exception)

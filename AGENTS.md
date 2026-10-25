@@ -47,6 +47,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    WPF freeze brush dùng chung → đổi theme lỗi). Không viết cứng màu trừ ô xem trước bản vẽ (#1E1E1E).
 9. Tab mới: `new PaletteTabRegistration(PaletteTabIds.X, "Tên ngắn", "mô tả 1 dòng", PaletteStage.Y, order, () => view)`;
    ô thanh icon + icon theo mã (`TPArch.UI.Shell.ShellIcons`). Trang tab KHÔNG tự vẽ tiêu đề (khung đã có tên + mô tả).
+10. **Ký hiệu tool chèn vào bản vẽ = BLOCK CÓ THUỘC TÍNH, đặt riêng ngoài Model** (người dùng chốt 25/10, ADR-0010): đối tác không có
+   TP-Arch bấm đúp vẫn sửa được chữ. Tag tường / cửa đã làm; ký hiệu cos, bóng trục, tag phòng, khung tên chuyển khi sửa tới.
 
 Phạm vi: tường, cửa, cột, dầm, sàn, móng, cọc, cầu thang, mái, 3D — ở mức **đối tượng kiến trúc**
 (đủ cho mặt bằng, mặt cắt, khối lượng). **Không làm**: thép/cốt thép, bố trí thép, tính toán kết cấu.

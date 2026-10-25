@@ -72,19 +72,21 @@
     <!-- Giữa: sửa ký hiệu -->
     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="0,0,12,0">
-        <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Section}" Margin="2,0,0,4" />
+        <TextBlock Text="1. Tạo từ mẫu" Style="{StaticResource Tpa.Text.Section}" Margin="2,0,0,4" />
         <DockPanel>
-          <Button DockPanel.Dock="Right" Content="Dùng mẫu" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ApplyTemplateCommand}"
-                  ToolTip="Thay ký hiệu của loại đang chọn bằng mẫu này (sửa tiếp bên dưới được)" />
+          <Button DockPanel.Dock="Right" Content="Dùng mẫu này" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ApplyTemplateCommand}"
+                  ToolTip="Chép mẫu đang chọn cho loại tag bên trái — rồi sửa tiếp ở mục 2, lưu thành ký hiệu riêng ở ★ Lưu vào thư viện" />
           <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
-                    DisplayMemberPath="DisplayName" ToolTip="Mẫu của tool + ★ ký hiệu trong thư viện cá nhân" />
+                    DisplayMemberPath="DisplayName" ToolTip="Mẫu của tool + ★ ký hiệu bạn đã lưu trong thư viện cá nhân" />
         </DockPanel>
 
-        <TextBlock Text="Hình + nội dung" Style="{StaticResource Tpa.Text.Section}" Margin="2,12,0,4" />
+        <TextBlock Text="2. Chỉnh hình + nội dung" Style="{StaticResource Tpa.Text.Section}" Margin="2,12,0,4" />
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="92" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="60" />
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -94,47 +96,44 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <TextBlock Grid.Row="0" Text="Tên" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+          <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                    ToolTip="Tên để lưu vào thư viện cá nhân, vd. Cửa công ty TP" />
           <TextBlock Grid.Row="1" Text="Hình" Style="{StaticResource Tpa.Label}" />
-          <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Shapes}"
+          <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Shapes}"
                     SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding Shape}" />
           <TextBlock Grid.Row="2" Text="Dòng 1" Style="{StaticResource Tpa.Label}" />
           <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" FontFamily="Consolas"
                    Text="{Binding Line1, UpdateSourceTrigger=PropertyChanged}" ToolTip="Vd. {ma}" />
+          <TextBlock Grid.Row="2" Grid.Column="2" Text="cỡ ×" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
+          <TextBox Grid.Row="2" Grid.Column="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding Line1Scale, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Cỡ chữ dòng 1 = hệ số × chữ chuẩn của bản vẽ (0,1 – 5)" />
           <TextBlock Grid.Row="3" Text="Dòng 2" Style="{StaticResource Tpa.Label}" />
           <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" FontFamily="Consolas"
                    Text="{Binding Line2, UpdateSourceTrigger=PropertyChanged}" ToolTip="Vd. {rong}x{cao} — để trống nếu chỉ 1 dòng" />
+          <TextBlock Grid.Row="3" Grid.Column="2" Text="cỡ ×" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
+          <TextBox Grid.Row="3" Grid.Column="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding Line2Scale, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Cỡ chữ dòng 2 = hệ số × chữ chuẩn của bản vẽ (0,1 – 5)" />
           <TextBlock Grid.Row="4" Text="Dòng 3" Style="{StaticResource Tpa.Label}" />
           <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" FontFamily="Consolas"
                    Text="{Binding Line3, UpdateSourceTrigger=PropertyChanged}" ToolTip="Vd. {caodo}" />
-          <TextBlock Grid.Row="5" Text="Cỡ chữ ×" Style="{StaticResource Tpa.Label}" />
+          <TextBlock Grid.Row="4" Grid.Column="2" Text="cỡ ×" Style="{StaticResource Tpa.Label}" Margin="8,0,4,0" />
+          <TextBox Grid.Row="4" Grid.Column="3" Style="{StaticResource Tpa.TextBox}" Text="{Binding Line3Scale, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Cỡ chữ dòng 3 = hệ số × chữ chuẩn của bản vẽ (0,1 – 5)" />
+          <TextBlock Grid.Row="5" Text="Khoảng đệm ×" Style="{StaticResource Tpa.Label}" />
           <TextBox Grid.Row="5" Grid.Column="1" Width="70" HorizontalAlignment="Left" Style="{StaticResource Tpa.TextBox}"
-                   Text="{Binding TextScaleText, UpdateSourceTrigger=LostFocus}" ToolTip="× chữ chuẩn của bản vẽ (2,5 mm giấy × tỷ lệ); 0,1 – 5" />
-          <TextBlock Grid.Row="6" Text="Khoảng đệm ×" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Row="6" Grid.Column="1" Width="70" HorizontalAlignment="Left" Style="{StaticResource Tpa.TextBox}"
-                   Text="{Binding PaddingText, UpdateSourceTrigger=LostFocus}" ToolTip="Chữ cách khung = hệ số × cỡ chữ; 0 – 3" />
-          <CheckBox Grid.Row="7" Grid.Column="1" Style="{StaticResource Tpa.CheckBox}" Content="Kẻ ngang giữa các dòng" Margin="0,6,0,0"
+                   Text="{Binding PaddingText, UpdateSourceTrigger=LostFocus}" ToolTip="Chữ cách khung = hệ số × cỡ chữ lớn nhất; 0 – 3" />
+          <CheckBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Tpa.CheckBox}" Content="Kẻ ngang giữa các dòng" Margin="0,6,0,0"
                     IsChecked="{Binding Dividers}" />
         </Grid>
         <TextBlock Text="{Binding Hint, Mode=OneTime}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11" Margin="2,6,0,0" />
-
-        <TextBlock Text="Block công ty (có thuộc tính)" Style="{StaticResource Tpa.Text.Section}" Margin="2,12,0,4" />
-        <TextBlock Text="{Binding BlockText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11" Margin="2,0,0,6" />
-        <WrapPanel>
-          <Button Content="Lấy block trong bản vẽ…" Style="{StaticResource Tpa.Button.Good}" Command="{Binding PickBlockCommand}"
-                  ToolTip="Bảng tạm đóng → bấm vào một block ký hiệu đã chèn trong bản vẽ (vd. Ky hieu cua) → gõ tỷ lệ lúc vẽ → bảng mở lại. Block được chép vào thư viện cá nhân" />
-          <Button Content="Bỏ block" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding ClearBlockCommand}" />
-        </WrapPanel>
       </StackPanel>
     </ScrollViewer>
 
     <!-- Phải: xem trước + thư viện -->
     <DockPanel Grid.Column="2">
-      <TextBlock DockPanel.Dock="Top" Text="Xem trước" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
+      <TextBlock DockPanel.Dock="Top" Text="Xem trước · 3. Lưu" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
       <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
         <UniformGrid Columns="2">
           <Button Content="★ Lưu vào thư viện" Style="{StaticResource Tpa.Button.Good}" Command="{Binding SaveToLibraryCommand}"

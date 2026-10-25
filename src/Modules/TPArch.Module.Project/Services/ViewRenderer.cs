@@ -402,22 +402,12 @@ namespace TPArch.Module.Project.Services
     /// <summary>Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (sau Lưu tầng / lưới / ký hiệu, nút Cập nhật).</summary>
     internal static class ViewUpdater
     {
-        /// <summary>Nạp block ký hiệu cos tự vẽ + block ký hiệu tag công ty (tags-v2 T3) vào bản vẽ nếu cần. Gọi NGOÀI transaction.</summary>
+        /// <summary>Nạp block ký hiệu cos tự vẽ vào bản vẽ nếu cần. Gọi NGOÀI transaction.</summary>
         public static void Prepare(Database db, ProjectModel project, ICollection<string> warnings)
         {
             if (!string.IsNullOrEmpty(project.LevelMarkerBlock))
             {
                 SymbolBlocks.Ensure(db, project.LevelMarkerBlock, ProjectRuntime.MarkLibrary.BlockFile(project.LevelMarkerBlock), warnings);
-            }
-
-            TagSymbolSettings? tags = ProjectRuntime.Settings?.GetCurrent()?.TagSymbols;
-            foreach (string kind in TagKinds.All)
-            {
-                TagSymbol? symbol = tags?.For(kind);
-                if (symbol != null && symbol.UsesBlock)
-                {
-                    SymbolBlocks.Ensure(db, symbol.Block, ProjectRuntime.MarkLibrary.BlockFile(symbol.Block), warnings);
-                }
             }
         }
 

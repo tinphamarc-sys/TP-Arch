@@ -17,8 +17,9 @@ namespace TPArch.Core.Settings
         public const string Ellipse = "ellipse";
         public const string Hexagon = "hexagon";
         public const string Capsule = "capsule";
+        public const string Triangle = "triangle";
 
-        public static readonly IReadOnlyList<string> All = new[] { None, Rect, Circle, Ellipse, Hexagon, Capsule };
+        public static readonly IReadOnlyList<string> All = new[] { None, Rect, Circle, Ellipse, Hexagon, Capsule, Triangle };
 
         public static string DisplayName(string? shape)
         {
@@ -34,6 +35,8 @@ namespace TPArch.Core.Settings
                     return "Lục giác";
                 case Capsule:
                     return "Viên thuốc";
+                case Triangle:
+                    return "Tam giác";
                 default:
                     return "Không khung";
             }
@@ -56,8 +59,8 @@ namespace TPArch.Core.Settings
 
     /// <summary>
     /// Một ký hiệu tag: <b>hình</b> (<see cref="TagShapes"/>) + 1–3 <b>dòng nội dung</b> theo mẫu (<c>{ma}</c>, <c>{rong}x{cao}</c>, <c>{caodo}</c>,
-    /// <c>{ten}</c>, <c>{day}</c>) — HOẶC một <b>block công ty</b> có thuộc tính (<see cref="Block"/>, tool điền theo tên thuộc tính,
-    /// <see cref="TagSymbolRules.AttributeTemplate"/>). Spec docs/specs/project/tags-v2.md T3 / T4.
+    /// <c>{ten}</c>, <c>{day}</c>), mỗi dòng một cỡ chữ. Chèn vào bản vẽ thành BLOCK CÓ THUỘC TÍNH (mỗi dòng một thuộc tính) — người không có
+    /// TP-Arch vẫn sửa được chữ bằng lệnh AutoCAD (ADR-0010). Spec docs/specs/project/tags-v2.md T3 / T4.
     /// </summary>
     [DataContract]
     public sealed class TagSymbol
@@ -77,11 +80,11 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "lines", Order = 3)]
         public List<string> Lines { get; set; } = null!;
 
-        /// <summary>Cỡ chữ = hệ số × chữ chuẩn của bản vẽ.</summary>
+        /// <summary>Cũ (bản 24/10): cỡ chữ chung — khi đọc được nhân vào <see cref="LineScales"/> rồi về 1.</summary>
         [DataMember(Name = "textScale", Order = 4)]
         public double TextScale { get; set; }
 
-        /// <summary>Khoảng đệm chữ → khung = hệ số × cỡ chữ.</summary>
+        /// <summary>Khoảng đệm chữ → khung = hệ số × cỡ chữ lớn nhất.</summary>
         [DataMember(Name = "padding", Order = 5)]
         public double Padding { get; set; }
 
@@ -89,24 +92,21 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "dividers", Order = 6)]
         public bool Dividers { get; set; }
 
-        /// <summary>Tên block công ty (có thuộc tính); rỗng = vẽ theo hình + dòng. File <c>%AppData%\TPArch\Symbols\&lt;block&gt;.dwg</c>.</summary>
-        [DataMember(Name = "block", Order = 7)]
-        public string Block { get; set; } = null!;
+        /// <summary>Cỡ chữ từng dòng = hệ số × chữ chuẩn của bản vẽ (cùng thứ tự <see cref="Lines"/>; thiếu = 1).</summary>
+        [DataMember(Name = "lineScales", Order = 9)]
+        public List<double> LineScales { get; set; } = null!;
 
-        /// <summary>Tỷ lệ bản vẽ lúc vẽ block: chèn ở tỷ lệ S thì phóng S / DrawnScale (như ký hiệu cos).</summary>
-        [DataMember(Name = "drawnScale", Order = 8)]
-        public double DrawnScale { get; set; }
-
-        public bool UsesBlock => !string.IsNullOrWhiteSpace(Block);
+        public double ScaleOf(int line) => LineScales != null && line >= 0 && line < LineScales.Count ? LineScales[line] : 1;
 
         public TagSymbol Clone()
         {
             var copy = (TagSymbol)MemberwiseClone();
             copy.Lines = new List<string>(Lines ?? new List<string>());
+            copy.LineScales = new List<double>(LineScales ?? new List<double>());
             return copy;
         }
 
-        /// <summary>Giá trị hợp lệ (thiếu → mặc định, hình lạ → không khung, tối đa 3 dòng).</summary>
+        /// <summary>Giá trị hợp lệ (thiếu → mặc định, hình lạ → không khung, tối đa 3 dòng, mỗi dòng một cỡ chữ 0,1 – 5).</summary>
         public TagSymbol Normalize()
         {
             Name ??= string.Empty;
@@ -117,10 +117,17 @@ namespace TPArch.Core.Settings
                 Lines.Add("{ma}");
             }
 
-            TextScale = TextScale > 0 && TextScale <= 5 ? TextScale : 1;
+            double legacy = TextScale > 0 && TextScale <= 5 ? TextScale : 1;
+            var scales = new List<double>();
+            for (int i = 0; i < Lines.Count; i++)
+            {
+                double v = (LineScales != null && i < LineScales.Count ? LineScales[i] : 1) * legacy;
+                scales.Add(v >= 0.1 && v <= 5 ? v : 1);
+            }
+
+            LineScales = scales;
+            TextScale = 1;
             Padding = Padding >= 0 && Padding <= 3 ? Padding : 0.4;
-            Block = (Block ?? string.Empty).Trim();
-            DrawnScale = DrawnScale > 0 ? DrawnScale : 0;
             return this;
         }
 
@@ -138,8 +145,7 @@ namespace TPArch.Core.Settings
             TextScale = 1;
             Padding = 0.4;
             Dividers = false;
-            Block = string.Empty;
-            DrawnScale = 0;
+            LineScales = new List<double> { 1 };
         }
     }
 
@@ -237,10 +243,46 @@ namespace TPArch.Core.Settings
         }
     }
 
+    /// <summary>Một dòng đã điền của tag: chữ, cỡ chữ (× chữ chuẩn), tên + lời nhắc thuộc tính block.</summary>
+    public sealed class TagRowContent
+    {
+        public TagRowContent(string text, double scale, string tag, string prompt)
+        {
+            Text = text ?? string.Empty;
+            Scale = scale > 0 ? scale : 1;
+            Tag = tag ?? string.Empty;
+            Prompt = prompt ?? string.Empty;
+        }
+
+        public string Text { get; }
+
+        public double Scale { get; }
+
+        /// <summary>Tên thuộc tính (ATTDEF tag) — chữ HOA, không dấu, vd. MA, KICHTHUOC, CAODO.</summary>
+        public string Tag { get; }
+
+        /// <summary>Lời nhắc khi sửa thuộc tính (tiếng Việt), vd. "Kích thước".</summary>
+        public string Prompt { get; }
+    }
+
+    /// <summary>Một dòng chữ đã dựng: tâm (căn giữa), cao chữ, nội dung, thuộc tính.</summary>
+    public sealed class TagRowLayout
+    {
+        public Vector2 Center { get; set; }
+
+        public double Height { get; set; }
+
+        public string Text { get; set; } = string.Empty;
+
+        public string Tag { get; set; } = string.Empty;
+
+        public string Prompt { get; set; } = string.Empty;
+    }
+
     /// <summary>Hình dựng sẵn của một tag, toạ độ CỤC BỘ: tâm tag tại gốc, trục X theo hướng chữ.</summary>
     public sealed class TagSymbolLayout
     {
-        /// <summary>Khung là đường đa tuyến kín (chữ nhật, lục giác, viên thuốc): đỉnh + độ phình (bulge) của cạnh đi từ đỉnh đó.</summary>
+        /// <summary>Khung là đường đa tuyến kín (chữ nhật, lục giác, viên thuốc, tam giác): đỉnh + độ phình (bulge) của cạnh đi từ đỉnh đó.</summary>
         public List<Vector2> Outline { get; } = new List<Vector2>();
 
         public List<double> Bulges { get; } = new List<double>();
@@ -255,21 +297,21 @@ namespace TPArch.Core.Settings
 
         public List<Segment2> Dividers { get; } = new List<Segment2>();
 
-        /// <summary>Dòng chữ: tâm (căn giữa) + nội dung.</summary>
-        public List<(Vector2 Center, string Text)> Rows { get; } = new List<(Vector2, string)>();
+        public List<TagRowLayout> Rows { get; } = new List<TagRowLayout>();
 
-        public double TextHeight { get; set; }
-
-        /// <summary>Nửa bề rộng / nửa chiều cao khung bao (để tránh đè, xem trước).</summary>
+        /// <summary>Nửa bề rộng / nửa bề sâu của khung bao quanh tâm tag (để tag đứng hở mặt tường, xem trước).</summary>
         public double HalfWidth { get; set; }
 
         public double HalfHeight { get; set; }
     }
 
-    /// <summary>Điền nội dung + dựng hình ký hiệu tag (thuần, test <c>TagSymbolTests</c>).</summary>
+    /// <summary>Điền nội dung + dựng hình + đặt tên block / thuộc tính cho ký hiệu tag (thuần, test <c>TagSymbolTests</c>).</summary>
     public static class TagSymbolRules
     {
         public const int MaxLines = 3;
+
+        /// <summary>Tiền tố tên block ký hiệu tag do tool tạo trong bản vẽ.</summary>
+        public const string BlockPrefix = "TPA_TAG_";
 
         public const string PresetRectCode = "rect-code";
         public const string PresetPlainCode = "plain-code";
@@ -277,12 +319,16 @@ namespace TPArch.Core.Settings
         public const string PresetEllipseCode = "ellipse-code";
         public const string PresetHexagonCode = "hexagon-code";
         public const string PresetCapsuleCodeSize = "capsule-code-size";
+        public const string PresetTriangleCode = "triangle-code";
 
         /// <summary>Mã mẫu của tool (tên hiển thị = <see cref="TagSymbol.Name"/>).</summary>
         public static readonly IReadOnlyList<string> PresetIds = new[]
         {
-            PresetRectCode, PresetPlainCode, PresetCircleDoor3, PresetEllipseCode, PresetHexagonCode, PresetCapsuleCodeSize,
+            PresetRectCode, PresetPlainCode, PresetCircleDoor3, PresetEllipseCode, PresetHexagonCode, PresetCapsuleCodeSize, PresetTriangleCode,
         };
+
+        /// <summary>Tên mẫu của tool bắt đầu bằng chuỗi này (không cho lưu vào thư viện cá nhân với tên đó).</summary>
+        public const string PresetNamePrefix = "Mẫu tool: ";
 
         /// <summary>Giá trị mẫu cho ô xem trước (T4).</summary>
         public static readonly IReadOnlyDictionary<string, string> SampleValues = new Dictionary<string, string>
@@ -301,22 +347,26 @@ namespace TPArch.Core.Settings
             switch (id)
             {
                 case PresetPlainCode:
-                    return Make("Mẫu tool: chỉ mã", TagShapes.None, false, "{ma}");
+                    return Make("chỉ mã", TagShapes.None, false, "{ma}");
                 case PresetCircleDoor3:
                     // Mẫu ký hiệu cửa của công ty người dùng (24/10): tròn 3 tầng D1 / 1200x1500 / 900.
-                    return Make("Mẫu tool: tròn 3 dòng mã / kích thước / cao độ", TagShapes.Circle, true, "{ma}", "{rong}x{cao}", "{caodo}");
+                    return Make("tròn 3 dòng mã / kích thước / cao độ", TagShapes.Circle, true, "{ma}", "{rong}x{cao}", "{caodo}");
                 case PresetEllipseCode:
-                    return Make("Mẫu tool: elip mã", TagShapes.Ellipse, false, "{ma}");
+                    return Make("elip mã", TagShapes.Ellipse, false, "{ma}");
                 case PresetHexagonCode:
-                    return Make("Mẫu tool: lục giác mã", TagShapes.Hexagon, false, "{ma}");
+                    return Make("lục giác mã", TagShapes.Hexagon, false, "{ma}");
                 case PresetCapsuleCodeSize:
-                    return Make("Mẫu tool: viên thuốc mã + kích thước", TagShapes.Capsule, true, "{ma}", "{rong}x{cao}");
+                    return Make("viên thuốc mã + kích thước", TagShapes.Capsule, true, "{ma}", "{rong}x{cao}");
+                case PresetTriangleCode:
+                    return Make("tam giác mã", TagShapes.Triangle, false, "{ma}");
                 default:
-                    return Make("Mẫu tool: mã trong khung chữ nhật", TagShapes.Rect, false, "{ma}");
+                    return Make("mã trong khung chữ nhật", TagShapes.Rect, false, "{ma}");
             }
         }
 
         public static List<TagSymbol> Presets() => PresetIds.Select(Preset).ToList();
+
+        public static bool IsPresetName(string? name) => (name ?? string.Empty).StartsWith(PresetNamePrefix, StringComparison.Ordinal);
 
         /// <summary>Thay <c>{khoá}</c> (không phân biệt hoa thường) bằng giá trị; khoá không có giá trị → rỗng.</summary>
         public static string Fill(string? template, IReadOnlyDictionary<string, string>? values)
@@ -343,13 +393,96 @@ namespace TPArch.Core.Settings
             return result.ToString();
         }
 
-        /// <summary>Các dòng đã điền của ký hiệu; dòng rỗng / chỉ còn dấu "x" (thiếu kích thước) bị bỏ.</summary>
+        /// <summary>Các khoá <c>{…}</c> trong một dòng mẫu, theo thứ tự (chữ thường).</summary>
+        public static List<string> Tokens(string? template)
+        {
+            var result = new List<string>();
+            string text = template ?? string.Empty;
+            int i = 0;
+            while (true)
+            {
+                int open = text.IndexOf('{', i);
+                int close = open < 0 ? -1 : text.IndexOf('}', open + 1);
+                if (open < 0 || close < 0)
+                {
+                    return result;
+                }
+
+                result.Add(text.Substring(open + 1, close - open - 1).Trim().ToLowerInvariant());
+                i = close + 1;
+            }
+        }
+
+        /// <summary>
+        /// Tên + lời nhắc thuộc tính cho dòng mẫu thứ <paramref name="index"/>: một khoá → tên khoá (MA, CAODO, DAY, TEN, RONG, CAO);
+        /// <c>{rong}x{cao}</c> → KICHTHUOC; khác → DONG1 / DONG2 / DONG3.
+        /// </summary>
+        public static (string Tag, string Prompt) AttributeFor(string? template, int index)
+        {
+            List<string> tokens = Tokens(template);
+            string tag = tokens.Count == 1 ? tokens[0].ToUpperInvariant()
+                : tokens.Count == 2 && tokens[0] == "rong" && tokens[1] == "cao" ? "KICHTHUOC"
+                : "DONG" + (index + 1).ToString(CultureInfo.InvariantCulture);
+            tag = new string(tag.Where(c => (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_').ToArray());
+            if (tag.Length == 0)
+            {
+                tag = "DONG" + (index + 1).ToString(CultureInfo.InvariantCulture);
+            }
+
+            switch (tag)
+            {
+                case "MA":
+                    return (tag, "Mã");
+                case "KICHTHUOC":
+                    return (tag, "Kích thước");
+                case "CAODO":
+                    return (tag, "Cao độ");
+                case "DAY":
+                    return (tag, "Dày");
+                case "TEN":
+                    return (tag, "Tên");
+                case "RONG":
+                    return (tag, "Rộng");
+                case "CAO":
+                    return (tag, "Cao");
+                default:
+                    return (tag, "Dòng " + (index + 1).ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        /// <summary>
+        /// Các dòng đã điền của ký hiệu (kèm cỡ chữ + thuộc tính); dòng rỗng / chỉ còn dấu "x" (thiếu kích thước) bị bỏ. Hai dòng trùng tên
+        /// thuộc tính → thêm số thứ tự dòng.
+        /// </summary>
+        public static List<TagRowContent> Rows(TagSymbol symbol, IReadOnlyDictionary<string, string>? values)
+        {
+            var result = new List<TagRowContent>();
+            List<string> lines = symbol?.Lines ?? new List<string>();
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < lines.Count && i < MaxLines; i++)
+            {
+                string text = Fill(lines[i], values).Trim();
+                if (text.Trim('x', 'X', '×', ' ').Length == 0)
+                {
+                    continue;
+                }
+
+                (string tag, string prompt) = AttributeFor(lines[i], i);
+                if (!used.Add(tag))
+                {
+                    tag += (i + 1).ToString(CultureInfo.InvariantCulture);
+                    used.Add(tag);
+                }
+
+                result.Add(new TagRowContent(text, symbol!.ScaleOf(i), tag, prompt));
+            }
+
+            return result;
+        }
+
+        /// <summary>Chỉ chữ của các dòng đã điền.</summary>
         public static List<string> FillLines(TagSymbol symbol, IReadOnlyDictionary<string, string>? values) =>
-            (symbol?.Lines ?? new List<string>())
-                .Select(l => Fill(l, values).Trim())
-                .Where(l => l.Trim('x', 'X', '×', ' ').Length > 0)
-                .Take(MaxLines)
-                .ToList();
+            Rows(symbol, values).Select(r => r.Text).ToList();
 
         /// <summary>Giá trị cho tag tường: mã kiểu, bề dày, mô tả kiểu.</summary>
         public static Dictionary<string, string> WallValues(string code, double thickness, string? name) => new Dictionary<string, string>
@@ -375,62 +508,11 @@ namespace TPArch.Core.Settings
             symbol == DoorSymbol.Window || symbol == DoorSymbol.Glass ? TagKinds.Window : TagKinds.Door;
 
         /// <summary>
-        /// Mẫu nội dung cho một thuộc tính của block công ty theo TÊN thuộc tính (bỏ dấu, khoảng trắng, không phân biệt hoa thường):
-        /// "Kich thuoc" / SIZE → <c>{rong}x{cao}</c>; "Cao do" / COS / SILL → <c>{caodo}</c>; RONG / WIDTH; CAO / HEIGHT; DAY; TEN / NAME;
-        /// "Ky hieu cua" / KYHIEU / MA / CODE → <c>{ma}</c>. Không nhận ra → null (giữ giá trị mặc định của block).
+        /// Dựng hình tag (cục bộ, tâm chữ tại gốc) cho các dòng <paramref name="rows"/> với chữ chuẩn <paramref name="baseTextHeight"/>.
+        /// Mỗi dòng cao = hệ số dòng × chữ chuẩn; khe giữa hai dòng 0,4 × (0,7 × khi kẻ ngang) dòng cao hơn. Khung ôm chữ: chữ nhật / lục giác /
+        /// viên thuốc theo dòng dài nhất; tròn / elip / tam giác đủ chứa góc mọi dòng; vạch ngang cắt đúng mép khung.
         /// </summary>
-        public static string? AttributeTemplate(string? tag)
-        {
-            string key = Simplify(tag);
-            if (key.Length == 0)
-            {
-                return null;
-            }
-
-            if (key.Contains("KICHTHUOC") || key == "KT" || key.Contains("SIZE"))
-            {
-                return "{rong}x{cao}";
-            }
-
-            if (key.Contains("CAODO") || key.Contains("COS") || key.Contains("SILL") || key.Contains("BAU"))
-            {
-                return "{caodo}";
-            }
-
-            if (key.Contains("RONG") || key.Contains("WIDTH"))
-            {
-                return "{rong}";
-            }
-
-            if (key == "CAO" || key.Contains("HEIGHT"))
-            {
-                return "{cao}";
-            }
-
-            if (key == "DAY" || key.Contains("THICK"))
-            {
-                return "{day}";
-            }
-
-            if (key == "TEN" || key.Contains("NAME") || key.Contains("MOTA"))
-            {
-                return "{ten}";
-            }
-
-            if (key.Contains("KYHIEU") || key == "MA" || key.StartsWith("MA", StringComparison.Ordinal) || key.Contains("CODE")
-                || key.Contains("SOHIEU") || key == "KH" || key == "TAG")
-            {
-                return "{ma}";
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// Dựng hình tag (cục bộ, tâm tại gốc) cho các dòng <paramref name="rows"/> với chữ chuẩn <paramref name="baseTextHeight"/>.
-        /// Khung ôm chữ: chữ nhật / lục giác / viên thuốc theo bề rộng dòng dài nhất; tròn / elip đủ chứa góc mọi dòng.
-        /// </summary>
-        public static TagSymbolLayout Layout(TagSymbol symbol, IReadOnlyList<string> rows, double baseTextHeight)
+        public static TagSymbolLayout Layout(TagSymbol symbol, IReadOnlyList<TagRowContent> rows, double baseTextHeight)
         {
             if (symbol is null)
             {
@@ -443,29 +525,41 @@ namespace TPArch.Core.Settings
             }
 
             TagSymbol s = symbol.Clone().Normalize();
-            List<string> lines = (rows ?? Array.Empty<string>()).Where(r => r != null).Take(MaxLines).ToList();
-            if (lines.Count == 0)
+            List<TagRowContent> list = (rows ?? Array.Empty<TagRowContent>()).Where(r => r != null).Take(MaxLines).ToList();
+            if (list.Count == 0)
             {
-                lines.Add(string.Empty);
+                list.Add(new TagRowContent(string.Empty, 1, "MA", "Mã"));
             }
 
-            double h = baseTextHeight * s.TextScale;
-            double pad = s.Padding * h;
-            double pitch = h * (s.Dividers ? 1.7 : 1.4);
-            int n = lines.Count;
-            var layout = new TagSymbolLayout { TextHeight = h };
-            var halfWidths = new List<double>();
+            int n = list.Count;
+            var heights = list.Select(r => baseTextHeight * r.Scale).ToList();
+            var halfWidths = list.Select((r, i) => EstimateWidth(r.Text, heights[i]) / 2).ToList();
+            double hMax = heights.Max();
+            double pad = s.Padding * hMax;
+            double gapFactor = s.Dividers ? 0.7 : 0.4;
+            var gaps = new List<double>();
+            for (int i = 0; i + 1 < n; i++)
+            {
+                gaps.Add(gapFactor * Math.Max(heights[i], heights[i + 1]));
+            }
+
+            double total = heights.Sum() + gaps.Sum();
+            var layout = new TagSymbolLayout();
             var ys = new List<double>();
+            double top = total / 2;
             for (int i = 0; i < n; i++)
             {
-                double y = (((n - 1) / 2.0) - i) * pitch;
+                double y = top - (heights[i] / 2);
                 ys.Add(y);
-                halfWidths.Add(EstimateWidth(lines[i], h) / 2);
-                layout.Rows.Add((new Vector2(0, y), lines[i]));
+                layout.Rows.Add(new TagRowLayout { Center = new Vector2(0, y), Height = heights[i], Text = list[i].Text, Tag = list[i].Tag, Prompt = list[i].Prompt });
+                top -= heights[i] + (i < gaps.Count ? gaps[i] : 0);
             }
 
             double textHalfW = halfWidths.Max();
-            double textHalfH = (((n - 1) * pitch) + h) / 2;
+            double textHalfH = total / 2;
+
+            // Góc xa nhất của mỗi dòng (theo X: nửa rộng + đệm × k; theo Y: |tâm| + nửa cao).
+            double CornerY(int i) => Math.Abs(ys[i]) + (heights[i] / 2);
             Func<double, double> halfChord; // nửa bề rộng khung tại cao độ y (để kẻ ngang)
             switch (s.Shape)
             {
@@ -486,7 +580,7 @@ namespace TPArch.Core.Settings
                     for (int i = 0; i < n; i++)
                     {
                         double x = halfWidths[i] + pad;
-                        double y = Math.Abs(ys[i]) + (h / 2);
+                        double y = CornerY(i);
                         r = Math.Max(r, Math.Sqrt((x * x) + (y * y)));
                     }
 
@@ -498,12 +592,12 @@ namespace TPArch.Core.Settings
 
                 case TagShapes.Ellipse:
                 {
-                    double b = textHalfH + pad + (h * 0.3);
+                    double b = textHalfH + pad + (hMax * 0.3);
                     double a = b;
                     for (int i = 0; i < n; i++)
                     {
                         double x = halfWidths[i] + (pad * 0.6);
-                        double y = Math.Abs(ys[i]) + (h / 2);
+                        double y = CornerY(i);
                         a = Math.Max(a, x / Math.Sqrt(Math.Max(1 - ((y * y) / (b * b)), 0.05)));
                     }
 
@@ -536,10 +630,31 @@ namespace TPArch.Core.Settings
                     double hh = textHalfH + pad;
                     double hw = Math.Max(textHalfW + pad - (hh * 0.5), 0);
                     layout.Outline.AddRange(new[] { new Vector2(-hw, -hh), new Vector2(hw, -hh), new Vector2(hw, hh), new Vector2(-hw, hh) });
-                    layout.Bulges.AddRange(new[] { 0.0, 1.0, 0.0, 1.0 }); // hai đầu nửa tròn
+                    layout.Bulges.AddRange(new[] { 0.0, 1.0, 0.0, 1.0 }); // hai đầu nửa tròn lồi ra ngoài (bulge dương = ngược chiều kim)
                     layout.HalfWidth = hw + hh;
                     layout.HalfHeight = hh;
                     halfChord = y => hw + Math.Sqrt(Math.Max((hh * hh) - (y * y), 0));
+                    break;
+                }
+
+                case TagShapes.Triangle:
+                {
+                    // Tam giác đều đỉnh lên: đáy dưới chữ một khoảng đệm; đỉnh đủ cao để hai cạnh xiên không chạm góc trên của dòng nào.
+                    double slope = Math.Sqrt(3); // cạnh xiên 60°: nửa rộng tại cao độ y = (đỉnh − y) / √3
+                    double baseY = -(textHalfH + pad);
+                    double apex = textHalfH + pad;
+                    for (int i = 0; i < n; i++)
+                    {
+                        double x = halfWidths[i] + (pad * 0.5);
+                        apex = Math.Max(apex, ys[i] + (heights[i] / 2) + (slope * x));
+                        apex = Math.Max(apex, ys[i] - (heights[i] / 2) + (slope * x)); // góc dưới cũng phải trong (dòng dưới rộng)
+                    }
+
+                    double halfBase = (apex - baseY) / slope;
+                    AddPolygon(layout, new[] { new Vector2(-halfBase, baseY), new Vector2(halfBase, baseY), new Vector2(0, apex) });
+                    layout.HalfWidth = halfBase;
+                    layout.HalfHeight = Math.Max(apex, -baseY);
+                    halfChord = y => Math.Max((apex - y) / slope, 0);
                     break;
                 }
 
@@ -552,35 +667,70 @@ namespace TPArch.Core.Settings
 
             if (s.Dividers)
             {
+                double y = total / 2;
                 for (int i = 0; i + 1 < n; i++)
                 {
-                    double y = (ys[i] + ys[i + 1]) / 2;
-                    double x = halfChord(y);
-                    layout.Dividers.Add(new Segment2(new Vector2(-x, y), new Vector2(x, y)));
+                    y -= heights[i];
+                    double at = y - (gaps[i] / 2);
+                    y -= gaps[i];
+                    double x = halfChord(at);
+                    layout.Dividers.Add(new Segment2(new Vector2(-x, at), new Vector2(x, at)));
                 }
             }
 
             return layout;
         }
 
-        /// <summary>Bề rộng ước tính của chữ (~0,75 × cao mỗi ký tự, như <c>ViewRules.EstimateWidth</c>).</summary>
-        public static double EstimateWidth(string text, double height) => (text ?? string.Empty).Length * height * 0.75;
-
-        /// <summary>Bỏ dấu tiếng Việt, khoảng trắng, gạch; chữ HOA ("Kích thước" → "KICHTHUOC").</summary>
-        public static string Simplify(string? value)
+        /// <summary>
+        /// Tên block có thuộc tính cho một hình tag đã dựng: <see cref="BlockPrefix"/> + 8 số hex băm từ hình học (làm tròn 0,01 mm) + tên / vị trí
+        /// / cỡ thuộc tính — KHÔNG gồm chữ (giá trị thuộc tính). Cùng hình → cùng block, dùng lại; khác bề rộng chữ → block khác.
+        /// </summary>
+        public static string BlockName(TagSymbolLayout layout)
         {
-            string text = (value ?? string.Empty).Replace('đ', 'd').Replace('Đ', 'D').Normalize(NormalizationForm.FormD);
-            var result = new StringBuilder();
-            foreach (char c in text)
+            if (layout is null)
             {
-                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark && char.IsLetterOrDigit(c))
-                {
-                    result.Append(char.ToUpperInvariant(c));
-                }
+                throw new ArgumentNullException(nameof(layout));
             }
 
-            return result.ToString();
+            var key = new StringBuilder();
+            void Num(double v) => key.Append(Math.Round(v, 2).ToString("0.##", CultureInfo.InvariantCulture)).Append(';');
+            for (int i = 0; i < layout.Outline.Count; i++)
+            {
+                Num(layout.Outline[i].X);
+                Num(layout.Outline[i].Y);
+                Num(i < layout.Bulges.Count ? layout.Bulges[i] : 0);
+            }
+
+            key.Append('|');
+            Num(layout.CircleRadius);
+            Num(layout.EllipseA);
+            Num(layout.EllipseB);
+            foreach (Segment2 d in layout.Dividers)
+            {
+                Num(d.Start.X);
+                Num(d.Start.Y);
+                Num(d.End.X);
+            }
+
+            foreach (TagRowLayout row in layout.Rows)
+            {
+                key.Append(row.Tag).Append(':');
+                Num(row.Center.Y);
+                Num(row.Height);
+            }
+
+            uint hash = 2166136261; // FNV-1a 32 bit
+            foreach (char c in key.ToString())
+            {
+                hash ^= c;
+                hash *= 16777619;
+            }
+
+            return BlockPrefix + hash.ToString("X8", CultureInfo.InvariantCulture);
         }
+
+        /// <summary>Bề rộng ước tính của chữ (~0,8 × cao mỗi ký tự — chữ số Arial / romans rộng ~0,77 × cao; dư một chút cho khung).</summary>
+        public static double EstimateWidth(string text, double height) => (text ?? string.Empty).Length * height * 0.8;
 
         private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
@@ -603,7 +753,7 @@ namespace TPArch.Core.Settings
         }
 
         private static TagSymbol Make(string name, string shape, bool dividers, params string[] lines) =>
-            new TagSymbol { Name = name, Shape = shape, Dividers = dividers, Lines = lines.ToList() }.Normalize();
+            new TagSymbol { Name = PresetNamePrefix + name, Shape = shape, Dividers = dividers, Lines = lines.ToList() }.Normalize();
 
         private static void AddPolygon(TagSymbolLayout layout, IEnumerable<Vector2> points)
         {

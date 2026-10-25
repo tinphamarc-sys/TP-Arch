@@ -408,6 +408,33 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Tag_To_World_Follows_Grid_And_Stays_Readable()
+        {
+            var tag = new TagPlacement { At = new TPArch.Core.Geometry.Vector2(1000, 0), Rotation = 0 };
+
+            (TPArch.Core.Geometry.Vector2 at, double rotation) = AnnotationRules.ToWorld(tag, new TPArch.Core.Geometry.Vector2(500, 500), System.Math.PI);
+
+            Assert.Equal(-500, at.X, 6);
+            Assert.Equal(500, at.Y, 6);
+            Assert.Equal(0, rotation, 6); // lưới xoay 180° → chữ không lộn ngược
+        }
+
+        [Fact]
+        public void Tag_Set_Keeps_Tag_Handles_And_Tag_Item_Round_Trips()
+        {
+            var set = new AnnotationSet { GridHandle = 12, Content = TagContents.Doors };
+            set.TagHandles.AddRange(new long[] { 100, 101 });
+
+            AnnotationSet back = AnnotationStorage.TagSets.Unwrap(AnnotationStorage.TagSets.Wrap(set));
+            TagItem item = AnnotationStorage.TagItems.Unwrap(AnnotationStorage.TagItems.Wrap(new TagItem { SetId = set.Id, GridHandle = 12 }));
+
+            Assert.Equal(new long[] { 100, 101 }, back.TagHandles);
+            Assert.Equal(set.Id, item.SetId);
+            Assert.True(AnnotationStorage.IsTagItem(AnnotationStorage.TagItems.Wrap(item)));
+            Assert.Empty(AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1, "{\"id\":\"x\"}")).TagHandles);
+        }
+
+        [Fact]
         public void Old_Tag_Set_Reads_With_Walls_And_Doors()
         {
             AnnotationSet set = AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1,

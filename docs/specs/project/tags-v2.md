@@ -1,7 +1,8 @@
 # Tag tường / cửa v2 + ký hiệu theo công ty (T1–T4)
 
 Trạng thái: **duyệt hướng 24/10** (người dùng chốt sau ảnh thử tag R6b); T1 đã code (sửa lần 2 cùng ngày theo ảnh thử); T2–T4 đã code 24/10
-(nhánh `claude/tags-t2-t4`), chờ thử mục F 273–282.
+(PR #5, đã merge). **Sửa 25/10 theo ảnh thử bảng Ký hiệu tag** (nhánh `claude/tags-v3-block-attr`): viên thuốc xem trước bị lõm, thêm tam giác,
+cỡ chữ riêng từng dòng, bỏ "block công ty", tag thành block có thuộc tính đặt riêng (ADR-0010). Chờ thử mục F 276–286.
 Nền: R6b (`docs/specs/project/annotations.md`). Code chính: Core `TPArch.Core.Project/Annotations.cs` (`AnnotationRules`), module
 `TPArch.Module.Project` `Services/AnnotationRenderer.cs`, `Commands/ProjectCommands.Annotations.cs`.
 
@@ -63,39 +64,71 @@ trong bóng trục (annotations.md); đoạn thò ngắn → tool cảnh báo.
 Test Core: `WallExteriorTests` (hộp kín vẽ ngược chiều kim → mặt phải ngoài; tường vẽ thuận → mặt trái; tường trong / đứng riêng → 0; khác
 tầng bỏ qua; bản đọc lại cùng Id; T100 → T200 giữ mặt ngoài cả hai phía; tường trong giữ tim). Thử tay: F 273–275.
 
-## T3 — Ký hiệu theo công ty (đã code 24/10)
+## T3 — Ký hiệu theo công ty (code 24/10, sửa 25/10)
 
-- Dữ liệu: `ProjectSettings.TagSymbols` (`tagSymbols`, Order 11 — thêm trường có mặc định, không tăng version) = một `TagSymbol` cho mỗi
-  loại `wall` / `door` / `window` (cửa sổ + vách kính dùng `window`, `TagSymbolRules.OpeningKind`). Mặc định trong file mới
-  `standards/symbols.json` (hồ sơ công ty): tường = mã trong khung chữ nhật, cửa / cửa sổ = chỉ mã (như trước T3).
-- `TagSymbol`: `shape` (`none` / `rect` / `circle` / `ellipse` / `hexagon` / `capsule`), `lines` 1–3 dòng mẫu `{ma}` `{rong}` `{cao}`
-  `{caodo}` `{ten}` `{day}` (dòng điền xong rỗng hoặc chỉ còn "x" thì bỏ), `textScale` (× chữ chuẩn), `padding` (× cỡ chữ), `dividers`
-  (kẻ ngang giữa dòng), `block` + `drawnScale` (block công ty có thuộc tính).
-- Giá trị: tường `{ma}` mã kiểu, `{day}` dày, `{ten}` mô tả kiểu; cửa `{ma}` mã kiểu cửa, `{rong}` `{cao}` kích thước ô cửa, `{caodo}` cao
-  đáy cửa so sàn (vd. 900), `{ten}` mô tả kiểu cửa.
-- Dựng hình (`TagSymbolRules.Layout`, cục bộ tâm tag, X theo hướng chữ): chữ nhật / lục giác / viên thuốc ôm dòng dài nhất + đệm; tròn /
-  elip đủ chứa góc mọi dòng; vạch ngang cắt đúng mép khung. Tag đặt cách mặt tường `max(1,4 × chữ, nửa bề sâu ký hiệu + 0,5 × chữ)`
-  (`AnnotationRules.Reach`) → ký hiệu to không đè tường.
-- **Mẫu ký hiệu cửa của người dùng (24/10)**: block "Ky hieu cua", tròn 3 tầng D1 / 1200x1500 / 900, thuộc tính `Kyhieucua`, `Kich thuoc`,
-  `Cao do`. Có sẵn mẫu tool tương đương "tròn 3 dòng mã / kích thước / cao độ"; hoặc dùng chính block đó.
-- **Block công ty**: thuộc tính điền theo TÊN (bỏ dấu, khoảng trắng, không phân biệt hoa thường — `TagSymbolRules.AttributeTemplate`):
-  KICHTHUOC / SIZE / KT → `{rong}x{cao}`; CAODO / COS / SILL / BAU → `{caodo}`; RONG / WIDTH; CAO / HEIGHT; DAY / THICK; TEN / NAME /
-  MOTA; KYHIEU… / MA… / CODE / SOHIEU / KH / TAG → `{ma}`; tên lạ → giữ giá trị mặc định của block. Điểm chèn block = tâm ký hiệu, xoay
-  theo tag, phóng `tỷ lệ bản vẽ / drawnScale`. Lấy block: bảng Ký hiệu tag → *Lấy block trong bản vẽ…* → bấm block đã chèn → gõ tỷ lệ
-  lúc vẽ → định nghĩa block ghi ra `%AppData%\TPArch\Symbols\<tên>.dwg` (chung thư mục ký hiệu cos); bản vẽ khác thiếu block → tool tự nạp
-  từ thư viện trước khi vẽ tag (`ViewUpdater.Prepare`), không có file → cảnh báo + vẽ theo hình dự phòng.
-- Đổi ký hiệu (Lưu ở bảng) → ghi cài đặt bản vẽ + tự chạy ⟳ `TPA_VIEW_UPDATE` → vẽ lại mọi bộ tag (cả bản vẽ kịch bản).
+- Dữ liệu: `ProjectSettings.TagSymbols` (`tagSymbols`, Order 11; thêm trường có mặc định nên không tăng version) = một `TagSymbol` cho mỗi
+  loại `wall` / `door` / `window`. Cửa sổ và vách kính dùng `window` (`TagSymbolRules.OpeningKind`).
+- Mặc định nằm trong `standards/symbols.json` (hồ sơ công ty): tường là mã trong khung chữ nhật, cửa / cửa sổ chỉ ghi mã.
+- `TagSymbol` gồm:
+  - `shape`: `none` / `rect` / `circle` / `ellipse` / `hexagon` / `capsule` / `triangle` (25/10).
+  - `lines`: 1–3 dòng mẫu `{ma}` `{rong}` `{cao}` `{caodo}` `{ten}` `{day}`. Dòng điền xong mà rỗng hoặc chỉ còn "x" thì bỏ.
+  - `lineScales`: **cỡ chữ từng dòng** × chữ chuẩn, 0,1 – 5 (25/10).
+  - `padding`: × cỡ chữ lớn nhất.
+  - `dividers`: kẻ ngang giữa các dòng.
+- Trường cũ `textScale` (cỡ chung, bản 24/10) khi đọc được nhân vào `lineScales` rồi đặt về 1. Trường `block` / `drawnScale` (block công
+  ty) bỏ 25/10; JSON cũ có trường này vẫn đọc được (bỏ qua).
+- Giá trị điền vào:
+  - Tường: `{ma}` mã kiểu, `{day}` bề dày, `{ten}` mô tả kiểu.
+  - Cửa: `{ma}` mã kiểu cửa, `{rong}` `{cao}` kích thước ô cửa, `{caodo}` cao đáy cửa so với sàn (vd. 900), `{ten}` mô tả kiểu cửa.
+- Dựng hình (`TagSymbolRules.Layout`, toạ độ cục bộ, tâm chữ tại gốc, trục X theo hướng chữ):
+  - Mỗi dòng cao = hệ số × chữ chuẩn. Khe giữa hai dòng = 0,4 × (0,7 × khi kẻ ngang) dòng cao hơn.
+  - Chữ nhật / lục giác / viên thuốc ôm dòng dài nhất + khoảng đệm. Tròn / elip / tam giác đều (đỉnh lên) đủ chứa góc của mọi dòng.
+  - Vạch ngang cắt đúng mép khung.
+  - Bề rộng chữ ước 0,8 × cao mỗi ký tự (25/10: 0,75 làm số "1200x1500" sát vòng tròn).
+  - Viên thuốc: bulge dương nên hai đầu nửa tròn lồi ra ngoài. Ảnh xem trước 24/10 bị lõm do chiều cung WPF sai, đã sửa.
+- Tag đặt cách mặt tường `max(1,4 × chữ, nửa bề sâu ký hiệu + 0,5 × chữ)` (`AnnotationRules.Reach`), nên ký hiệu to không đè tường.
+- **Mẫu ký hiệu cửa của người dùng (24/10)**: tròn 3 tầng D1 / 1200x1500 / 900 = mẫu tool "tròn 3 dòng mã / kích thước / cao độ".
+- **Block có thuộc tính đặt riêng (ADR-0010, 25/10)**:
+  - Mỗi tag là một block reference cấp ngoài cùng ở Model, tại vị trí thật theo lưới, xoay theo tường (chữ không lộn ngược).
+  - Block `TPA_TAG_<hex>` = khung + vạch trên layer 0, mỗi dòng một ATTDEF căn giữa. Tên thuộc tính theo mẫu dòng: một khoá → MA / CAODO /
+    DAY / TEN / RONG / CAO; `{rong}x{cao}` → KICHTHUOC; khác → DONG1–3. Lời nhắc tiếng Việt. Trùng tên thì thêm số dòng.
+  - Người không có TP-Arch bấm đúp vào tag là sửa được chữ.
+  - Mỗi tag mang envelope `tpa.tag` (`setId`, `gridHandle`); bộ tag lưu `tagHandles`. ⟳ xóa tag cũ của bộ rồi chèn lại.
+  - Bản vẽ kịch bản chép các tag theo `gridHandle`.
+  - Block neo của bộ tag (`tpa.tagset`) để trống. Bộ cũ (tag lồng trong block) tự chuyển ở lần ⟳ đầu.
+- Đổi ký hiệu (bấm Lưu ở bảng) → ghi vào cài đặt bản vẽ, rồi tự chạy ⟳ `TPA_VIEW_UPDATE`.
 
-Test Core: `TagSymbolTests` (điền mẫu, bỏ dòng thiếu, tròn chứa mọi dòng + vạch ngang trên đường tròn, chữ nhật ôm chữ, viên thuốc / lục
-giác / elip, ánh xạ tên thuộc tính gồm đúng 3 thuộc tính của người dùng, cửa sổ / kính, mặc định như trước T3, JSON cũ thiếu trường, giá trị
-lạ chuẩn hoá, file standards thật), `AnnotationTests.Big_Symbol_Moves_Tag_Clear_Of_Wall_Face`. Thử tay: F 276–280.
+Test Core:
+- `TagSymbolTests`:
+  - điền mẫu, bỏ dòng thiếu;
+  - tròn chứa mọi dòng, vạch ngang nằm trên đường tròn;
+  - chữ nhật ôm chữ; viên thuốc lồi; lục giác; elip; tam giác chứa góc mọi dòng;
+  - cỡ chữ từng dòng + khe; `textScale` cũ → `lineScales`;
+  - tên / lời nhắc thuộc tính, trùng tên;
+  - tên block theo hình (không theo chữ);
+  - mặc định như trước T3; JSON cũ; file standards thật.
+- `AnnotationTests`: `Big_Symbol_Moves_Tag_Clear_Of_Wall_Face`, `Tag_To_World_Follows_Grid_And_Stays_Readable`,
+  `Tag_Set_Keeps_Tag_Handles_And_Tag_Item_Round_Trips`.
 
-## T4 — Tự thiết kế ký hiệu trên tool (đã code 24/10)
+Thử tay: F 276–284.
 
-Lệnh `TPA_TAG_SYMBOLS` (nút ✎ *Thiết kế ký hiệu tag…* ở mục "6. Ký hiệu tag" của tab ⚙ Tiêu chuẩn) mở **bảng giữa màn hình**
-(`TPArch.Module.Settings/Views/TagSymbolsDialog`): trái = 3 loại tag; giữa = *Chọn mẫu* (mẫu tool + ★ thư viện cá nhân) → *Dùng mẫu*, Tên,
-Hình, Dòng 1–3, Cỡ chữ ×, Khoảng đệm ×, Kẻ ngang, Block công ty (Lấy block… / Bỏ block); phải = **ô xem trước #1E1E1E** vẽ bằng chính
-`TagSymbolRules.Layout` với giá trị mẫu D1 / 1200 / 1500 / 900, đổi ngay khi gõ; ★ *Lưu vào thư viện* (theo Tên, không lưu tên "Mẫu tool…")
-→ `%AppData%\TPArch\Symbols\tag-symbols.json` (dùng cho mọi dự án trên máy, chép thư mục sang máy khác để dùng chung); − *Xóa khỏi thư
-viện*. *Lưu & vẽ lại tag* = ghi vào bản vẽ (một bước UNDO) + ⟳; Hủy = không đổi gì.
-Thử tay: F 281–282.
+## T4 — Tự thiết kế ký hiệu trên tool (code 24/10, sửa 25/10)
+
+- Lệnh `TPA_TAG_SYMBOLS` (nút ✎ *Thiết kế ký hiệu tag…*, mục "6. Ký hiệu tag" của tab ⚙ Tiêu chuẩn) mở **bảng giữa màn hình**
+  (`TPArch.Module.Settings/Views/TagSymbolsDialog`). Người dùng chốt 25/10: "một chỗ tự tạo, điều chỉnh, lưu vào thư viện cá nhân từ ký
+  hiệu mẫu".
+- Bố cục bảng:
+  - Trái: 3 loại tag.
+  - Giữa:
+    - **1. Tạo từ mẫu**: mẫu tool + ★ thư viện cá nhân → *Dùng mẫu này*.
+    - **2. Chỉnh hình + nội dung**: Tên, Hình, Dòng 1–3 mỗi dòng có ô **cỡ ×**, Khoảng đệm ×, Kẻ ngang.
+  - Phải: **Xem trước · 3. Lưu**.
+    - Ô xem trước nền #1E1E1E, vẽ bằng chính `TagSymbolRules.Layout` với giá trị mẫu D1 / 1200 / 1500 / 900, đổi ngay khi gõ.
+    - ★ *Lưu vào thư viện* (theo Tên) ghi vào `%AppData%\TPArch\Symbols\tag-symbols.json`. Dùng cho mọi dự án trên máy; chép thư mục
+      sang máy khác để dùng chung.
+    - − *Xóa khỏi thư viện*.
+- Sửa bất cứ gì trên một mẫu tool thì tên tự đổi thành "Ký hiệu <loại> của tôi", để lưu được và không nhầm với mẫu gốc.
+- *Lưu & vẽ lại tag* = ghi vào bản vẽ (một bước UNDO) + ⟳. Hủy = không đổi gì.
+- Mục "Block công ty / Lấy block trong bản vẽ" (bản 24/10) **bỏ** 25/10.
+
+Thử tay: F 285–286.

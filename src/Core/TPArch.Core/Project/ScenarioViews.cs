@@ -82,6 +82,7 @@ namespace TPArch.Core.Project
                 case AnnotationStorage.DimSetType:
                     return Dims;
                 case AnnotationStorage.TagSetType:
+                case AnnotationStorage.TagItemType:
                 case "tpa.levelmark":
                 case "tpa.callout":
                 case "tpa.sectioncut":

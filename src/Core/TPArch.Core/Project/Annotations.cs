@@ -43,6 +43,12 @@ namespace TPArch.Core.Project
         [DataMember(Name = "content", Order = 5, EmitDefaultValue = false)]
         public string Content { get; set; } = null!;
 
+        /// <summary>
+        /// Bộ tag: handle các tag (block có thuộc tính, đặt RIÊNG ngoài Model — ADR-0010) do bộ này vẽ lần trước; ⟳ xóa rồi vẽ lại. Bộ dim: rỗng.
+        /// </summary>
+        [DataMember(Name = "tagHandles", Order = 6, EmitDefaultValue = false)]
+        public List<long> TagHandles { get; set; } = null!;
+
         public bool TagsWalls => Content != TagContents.Doors;
 
         public bool TagsDoors => Content != TagContents.Walls;
@@ -56,6 +62,7 @@ namespace TPArch.Core.Project
             Id ??= Guid.NewGuid().ToString("D");
             Sides ??= DimSides.All;
             Content ??= TagContents.All;
+            TagHandles ??= new List<long>();
         }
 
         private void SetDefaults()
@@ -63,7 +70,22 @@ namespace TPArch.Core.Project
             Id = Guid.NewGuid().ToString("D");
             Sides = DimSides.All;
             Content = TagContents.All;
+            TagHandles = new List<long>();
         }
+    }
+
+    /// <summary>
+    /// Một tag đã vẽ (block có thuộc tính đặt riêng ngoài Model, ADR-0010): thuộc bộ tag nào, của lưới nào — để ⟳ tìm lại, bản vẽ kịch bản
+    /// chép theo lưới. Không giữ nội dung: chữ nằm ở thuộc tính block (người không có TP-Arch sửa được; ⟳ vẽ lại theo mô hình).
+    /// </summary>
+    [DataContract]
+    public sealed class TagItem
+    {
+        [DataMember(Name = "setId", Order = 1)]
+        public string SetId { get; set; } = string.Empty;
+
+        [DataMember(Name = "gridHandle", Order = 2)]
+        public long GridHandle { get; set; }
     }
 
     /// <summary>Nội dung bộ tag: tag tường và tag cửa là hai nút / hai bộ riêng (người dùng chốt 24/10).</summary>
@@ -683,6 +705,23 @@ namespace TPArch.Core.Project
             return false;
         }
 
+        /// <summary>
+        /// Tag (toạ độ lưới) → toạ độ thật khi lưới đặt tại <paramref name="origin"/>, xoay <paramref name="angle"/>: điểm + góc chữ (luôn đọc
+        /// được, không lộn ngược).
+        /// </summary>
+        public static (Vector2 At, double Rotation) ToWorld(TagPlacement tag, Vector2 origin, double angle)
+        {
+            if (tag is null)
+            {
+                throw new ArgumentNullException(nameof(tag));
+            }
+
+            double c = Math.Cos(angle);
+            double s = Math.Sin(angle);
+            var at = new Vector2(origin.X + (tag.At.X * c) - (tag.At.Y * s), origin.Y + (tag.At.X * s) + (tag.At.Y * c));
+            return (at, Readable(tag.Rotation + angle));
+        }
+
         /// <summary>Góc chữ đọc được: đưa về (−90°, 90°].</summary>
         public static double Readable(double angle)
         {
@@ -732,5 +771,12 @@ namespace TPArch.Core.Project
 
         public static bool IsTagSet(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, TagSetType, StringComparison.Ordinal);
+
+        public const string TagItemType = "tpa.tag";
+
+        public static readonly EnvelopeSerializer<TagItem> TagItems = new EnvelopeSerializer<TagItem>(TagItemType, 1);
+
+        public static bool IsTagItem(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, TagItemType, StringComparison.Ordinal);
     }
 }
