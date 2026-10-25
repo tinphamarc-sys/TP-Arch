@@ -47,6 +47,45 @@ namespace TPArch.Core.Interop
         public const string DynamicPrefix = "dyn:";
     }
 
+    /// <summary>Kết quả áp một thay đổi (bảng thay đổi, nhật ký).</summary>
+    public static class ApplyStatuses
+    {
+        /// <summary>Chưa áp.</summary>
+        public const string Pending = "";
+        public const string Applied = "applied";
+
+        /// <summary>Đã áp phần hỗ trợ, bỏ qua vài trường (xem thông báo).</summary>
+        public const string Partial = "partial";
+
+        /// <summary>Không áp vì xung đột.</summary>
+        public const string Skipped = "skipped";
+        public const string Error = "error";
+
+        /// <summary>Chưa có bộ áp cho loại / kiểu thay đổi này.</summary>
+        public const string Unsupported = "unsupported";
+
+        public static string DisplayName(string? status)
+        {
+            switch (status)
+            {
+                case Applied:
+                    return "Đã áp";
+                case Partial:
+                    return "Đã áp một phần";
+                case Skipped:
+                    return "Không áp (xung đột)";
+                case Error:
+                    return "Lỗi — đã hoàn tác";
+                case Unsupported:
+                    return "Chưa hỗ trợ";
+                default:
+                    return string.Empty;
+            }
+        }
+
+        public static bool IsDone(string? status) => status == Applied || status == Partial;
+    }
+
     /// <summary>Một trường đổi: trước (gốc lúc gửi) → sau (đối tác); <see cref="Mine"/> = giá trị trong file đang mở.</summary>
     public sealed class FieldChange
     {
@@ -91,6 +130,20 @@ namespace TPArch.Core.Interop
         public string ConflictReason { get; set; } = string.Empty;
 
         public bool CanApply => !Conflict;
+
+        /// <summary>Hiện trạng trong file đối tác (null = đã xóa).</summary>
+        public BimFingerprint? Theirs { get; set; }
+
+        /// <summary>File đối tác chứa thay đổi này.</summary>
+        public string SourceFile { get; set; } = string.Empty;
+
+        /// <summary>Kết quả áp (<see cref="ApplyStatuses"/>).</summary>
+        public string ApplyStatus { get; set; } = ApplyStatuses.Pending;
+
+        public string ApplyMessage { get; set; } = string.Empty;
+
+        /// <summary>Trường có tên <paramref name="field"/> (null nếu không đổi).</summary>
+        public FieldChange? Field(string field) => Fields.FirstOrDefault(f => string.Equals(f.Field, field, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Mô tả ngắn tiếng Việt, vd. "Cửa D1 — Dời 350 mm; Chữ KICHTHUOC: 900x2200 → 1000x2200".</summary>
         public string Summary
@@ -145,6 +198,7 @@ namespace TPArch.Core.Interop
                         ChangeType = ChangeTypes.Added,
                         Block = their.Actual.Block,
                         TheirHandle = their.Actual.Handle,
+                        Theirs = their.Actual,
                     });
                     continue;
                 }
@@ -160,6 +214,7 @@ namespace TPArch.Core.Interop
                         Block = their.Actual.Block,
                         TheirHandle = their.Actual.Handle,
                         MyHandle = my?.Actual.Handle ?? 0,
+                        Theirs = their.Actual,
                     });
                     continue;
                 }
@@ -177,6 +232,7 @@ namespace TPArch.Core.Interop
                     Block = their.Actual.Block,
                     TheirHandle = their.Actual.Handle,
                     MyHandle = my?.Actual.Handle ?? 0,
+                    Theirs = their.Actual,
                 };
                 change.Fields.AddRange(fields);
                 if (my is null)

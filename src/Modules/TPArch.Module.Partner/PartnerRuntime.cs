@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TPArch.Core.Abstractions;
 using TPArch.Module.Partner.Services;
 
@@ -9,7 +8,7 @@ namespace TPArch.Module.Partner
     {
         public static ITpaLogger? Logger { get; set; }
 
-        /// <summary>Kết quả lần quét gần nhất (I2: tab bảng thay đổi đọc từ đây).</summary>
-        public static List<PartnerScanResult> LastScan { get; } = new List<PartnerScanResult>();
+        /// <summary>Kết quả lần quét gần nhất + nhật ký cho tab (null trước khi module nạp xong).</summary>
+        public static PartnerState? State { get; set; }
     }
 }

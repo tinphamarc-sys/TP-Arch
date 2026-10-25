@@ -7,12 +7,16 @@ Spec: `docs/specs/interop/README.md`. Quyết định: ADR-0011 (+ ADR-0010). Ng
 
 - `Services/IndexWriter`: trước mỗi lần LƯU (`Database.BeginSave`) ghi mục lục `TPA_INDEX` (NOD) = vân tay mọi đối tượng gốc. Lỗi chỉ ghi log.
 - `TPA_PARTNER_SCAN` (`Commands/PartnerCommands`): chọn file đối tác (hoặc cả thư mục) → `Services/PartnerScanner` đọc ngầm
-  (ReadDwgFile, không sửa file đó) → `ChangeScanner.Compare` (Core, so 3 chiều) → I1 in ra dòng lệnh, lưu `PartnerRuntime.LastScan`.
-- I2 (sắp làm): tab bảng thay đổi, áp từng mục / áp hết trong giao dịch riêng, cảnh báo xung đột, nhật ký `TPA_CHANGELOG`; các module đăng
-  ký bộ áp cho loại đối tượng của mình.
+  (ReadDwgFile, không sửa file đó) → `ChangeScanner.Compare` (Core, so 3 chiều) → `PartnerState.Results` → mở bảng thay đổi.
+  `TPA_PARTNER_CHANGES` mở lại bảng.
+- Bảng `Views/PartnerChangesDialog` (+ `ViewModels/PartnerChangesViewModel`): đóng với hành động Áp / Zoom → lệnh làm rồi mở lại.
+- `Services/PartnerApplyRunner`: mỗi mục một giao dịch con; bộ áp lấy từ `PartnerAppliers` (lớp Cad) theo loại; ghi nhật ký `TPA_CHANGELOG`.
+- Tab `Views/PartnerView` (+ `PartnerViewModel`, `IPartnerState`): nút chỉ gửi lệnh; tóm tắt + nhật ký.
 
 ## Quy tắc
 
 - Module này CHỈ đọc vân tay (`TPArch.Cad.AutoCAD.Interop.Fingerprints`) — không tham chiếu module khác.
 - Đóng vân tay là việc của module vẽ đối tượng (`Fingerprints.Stamp` ngay sau khi vẽ / vẽ lại).
+- Bộ áp của từng loại nằm ở module vẽ loại đó (vd. `TPArch.Module.Project/Services/TagPartnerApplier`), đăng ký bằng
+  `PartnerAppliers.Register` trong `Initialize`; tự kiểm tra trước / sau, trả lỗi để bộ chạy hoàn tác.
 - Logic so sánh / đọc số liệu ở Core `TPArch.Core.Interop` (có test) — không viết ở đây.

@@ -378,6 +378,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 289 | Máy có TP-Arch, mở file GỐC (bản chưa sửa) → ribbon Đối tác › Quét file đối tác (hoặc gõ `TPA_PARTNER_SCAN`) → chọn file đối tác vừa sửa → File | Dòng lệnh: "4 thay đổi (4 áp được, 0 xung đột)": Tag — Chữ MA: D1 → D9; Tag — Vị trí … (dời … mm); Tag — bản sao mới; Tag — đã xóa (hoặc EXPLODE); "(Mục lục lúc gửi: …)" |
 | 290 | Ở file gốc, đổi kiểu chính cửa đó sang D2 → ⟳ → quét lại cùng file đối tác | Dòng tag D1 → D9 thành ⚠ xung đột: "Bạn cũng đã sửa sau khi gửi: Chữ MA" |
 | 291 | Chọn một file trong thư mục có nhiều DWG → trả lời Thumuc | Quét từng file; bỏ qua file đang mở; file không có dữ liệu TP-Arch → "không thấy thay đổi nào" |
+| 292 | (I2) Thanh icon có ô **Đối tác** (cuối chặng Xuất bản) | Tab có hai nút "Quét file đối tác…", "Mở bảng thay đổi"; tóm tắt "Chưa quét…"; "Nhật ký áp thay đổi" trống |
+| 293 | Làm lại F 288 (đối tác sửa chữ, dời, copy, xóa tag) → Quét file đối tác → chọn file | Sau khi quét, **bảng thay đổi** mở giữa màn hình: 4 dòng, dòng "Áp được" màu xanh có sẵn dấu chọn; rê chuột lên cột Thay đổi → chi tiết cũ → mới |
+| 294 | Chọn dòng dời tag → Zoom tới | Bảng đóng, màn hình zoom tới tag đó trong file của bạn; Enter → bảng mở lại |
+| 295 | Áp hết | Tag sửa chữ hiện chữ mới (D9); tag dời nằm đúng chỗ đối tác dời; tag bị xóa biến mất; dòng bản sao → "Chưa hỗ trợ" (ghi chú: thêm tag bằng ⌗ Tag); dòng lệnh "đã áp 3 thay đổi, 1 không áp được" |
+| 296 | Bấm ⟳ (cập nhật tất cả) | Ba tag ở mục 295 GIỮ nguyên như đã áp (không quay về chỗ cũ / chữ cũ) |
+| 297 | U (UNDO) một lần | Mọi thay đổi vừa áp trong lần mở bảng đó trở lại như trước |
+| 298 | Làm F 290 (xung đột) → quét → bảng | Dòng xung đột màu cam "⚠ Xung đột", không chọn được; Áp hết bỏ qua dòng đó; tab Đối tác › Nhật ký có các mục vừa áp (thời gian, file, kết quả) |
 
 ## G. Gửi kết quả cho Claude
 

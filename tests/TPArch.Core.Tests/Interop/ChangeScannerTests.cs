@@ -217,5 +217,38 @@ namespace TPArch.Core.Tests.Interop
             Assert.Empty(bare.Attributes);
             Assert.True(InteropStorage.IsFingerprint(InteropStorage.Fingerprints.Wrap(bare)));
         }
+
+        [Fact]
+        public void Change_Carries_Partner_State_And_Log_Entry()
+        {
+            BimFingerprint door = Door();
+            ScannedObject theirs = Scanned(door, a => a.X = 350);
+
+            PartnerChange change = ChangeScanner.Compare(new[] { theirs }, new[] { door }, new[] { Scanned(door) }).Single();
+            change.SourceFile = @"C:\doitac\mb.dwg";
+            change.ApplyStatus = ApplyStatuses.Applied;
+            var log = new ChangeLog();
+            log.Append(new[] { ChangeLog.EntryFor(change, new DateTime(2026, 10, 25, 9, 0, 0, DateTimeKind.Utc)) });
+            ChangeLog back = ChangeLogStorage.Serializer.Unwrap(ChangeLogStorage.Serializer.Wrap(log));
+
+            Assert.Equal(350, change.Theirs!.X);
+            Assert.NotNull(change.Field(ChangeFields.Position));
+            Assert.Null(change.Field(ChangeFields.Layer));
+            ChangeLogEntry entry = Assert.Single(back.Entries);
+            Assert.Equal("mb.dwg", entry.File);
+            Assert.Equal(ApplyStatuses.Applied, entry.Result);
+            Assert.Equal("Đã áp", ApplyStatuses.DisplayName(entry.Result));
+            Assert.True(ApplyStatuses.IsDone(ApplyStatuses.Partial));
+        }
+
+        [Fact]
+        public void Change_Log_Keeps_Newest_Entries()
+        {
+            var log = new ChangeLog();
+            log.Append(Enumerable.Range(0, ChangeLog.MaxEntries + 20).Select(i => new ChangeLogEntry { BimId = i.ToString() }));
+
+            Assert.Equal(ChangeLog.MaxEntries, log.Entries.Count);
+            Assert.Equal("20", log.Entries[0].BimId);
+        }
     }
 }

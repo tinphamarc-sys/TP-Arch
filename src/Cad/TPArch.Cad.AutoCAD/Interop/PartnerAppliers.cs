@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Core.Interop;
+
+namespace TPArch.Cad.AutoCAD.Interop
+{
+    /// <summary>Kết quả một bộ áp trả về cho bộ chạy (module Đối tác).</summary>
+    public sealed class PartnerApplyResult
+    {
+        /// <summary>Bộ áp có hỗ trợ thay đổi này không (false → bộ chạy hoàn tác, ghi "Chưa hỗ trợ").</summary>
+        public bool Supported { get; set; } = true;
+
+        /// <summary>Lỗi kiểm tra trước / sau (khác rỗng → bộ chạy hoàn tác mục này).</summary>
+        public string Error { get; set; } = string.Empty;
+
+        /// <summary>Trường bỏ qua / lưu ý (vẫn áp phần còn lại → "Đã áp một phần").</summary>
+        public List<string> Warnings { get; } = new List<string>();
+
+        public static PartnerApplyResult NotSupported(string message)
+        {
+            var result = new PartnerApplyResult { Supported = false };
+            result.Warnings.Add(message);
+            return result;
+        }
+
+        public static PartnerApplyResult Failed(string error) => new PartnerApplyResult { Error = error ?? "Lỗi không rõ." };
+    }
+
+    /// <summary>
+    /// Bộ áp thay đổi của đối tác cho MỘT loại đối tượng (<see cref="BimKinds"/>) — spec interop "Tab Đối tác", ADR-0011. Module vẽ loại đối
+    /// tượng đó cài và đăng ký ở <c>Initialize</c> (<see cref="PartnerAppliers.Register"/>). Bộ chạy mở giao dịch con riêng cho mỗi mục:
+    /// <see cref="Apply"/> ném lỗi hoặc trả <see cref="PartnerApplyResult.Error"/> → mọi thứ đã sửa trong mục đó bị hoàn tác. Bộ áp phải tự kiểm
+    /// tra trước (số liệu đọc được, đối tượng còn) và sau (đối tượng vẽ lại còn đọc được dữ liệu BIM).
+    /// </summary>
+    public interface IPartnerApplier
+    {
+        string Kind { get; }
+
+        /// <summary>Áp <paramref name="change"/> vào bản vẽ đang mở <paramref name="db"/> trong giao dịch <paramref name="tr"/>.</summary>
+        PartnerApplyResult Apply(Transaction tr, Database db, PartnerChange change);
+    }
+
+    /// <summary>Danh bạ bộ áp theo loại (tĩnh — module nạp trong cùng tiến trình AutoCAD; module Đối tác chỉ tra cứu).</summary>
+    public static class PartnerAppliers
+    {
+        private static readonly List<IPartnerApplier> Registered = new List<IPartnerApplier>();
+
+        public static void Register(IPartnerApplier applier)
+        {
+            if (applier is null)
+            {
+                throw new ArgumentNullException(nameof(applier));
+            }
+
+            lock (Registered)
+            {
+                Registered.RemoveAll(a => string.Equals(a.Kind, applier.Kind, StringComparison.Ordinal));
+                Registered.Add(applier);
+            }
+        }
+
+        public static IPartnerApplier? Find(string? kind)
+        {
+            lock (Registered)
+            {
+                return Registered.FirstOrDefault(a => string.Equals(a.Kind, kind, StringComparison.Ordinal));
+            }
+        }
+    }
+}

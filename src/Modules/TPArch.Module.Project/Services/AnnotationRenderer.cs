@@ -173,6 +173,11 @@ namespace TPArch.Module.Project.Services
             {
                 foreach (TagPlacement tag in AnnotationRules.WallTags(walls, w => WallCode(w, wallTypes), t, HalfDepth(symbols.Wall)))
                 {
+                    if (!AnnotationRules.ApplyOverride(tag, set.OverrideFor(tag.SourceId)))
+                    {
+                        continue; // đối tác xóa tag này, người dùng đã chấp nhận (ADR-0011)
+                    }
+
                     WallType? type = tag.Wall is null ? null : WallTypeRules.Find(wallTypes, tag.Wall.TypeId);
                     var values = TagSymbolRules.WallValues(tag.Text, tag.Wall?.Thickness ?? 0, type?.Description);
                     InsertTag(set, placed, tag, wallLayer, symbols.Wall, values);
@@ -186,6 +191,11 @@ namespace TPArch.Module.Project.Services
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name), t,
                     Math.Max(HalfDepth(symbols.Door), HalfDepth(symbols.Window))))
                 {
+                    if (!AnnotationRules.ApplyOverride(door, set.OverrideFor(door.SourceId)))
+                    {
+                        continue;
+                    }
+
                     WallOpening? opening = door.Opening;
                     DoorType? type = opening is null ? null : DoorTypeRules.Find(doorTypes, opening.TypeId);
                     string kind = TagSymbolRules.OpeningKind(OpeningSymbol(opening, type));
@@ -271,6 +281,13 @@ namespace TPArch.Module.Project.Services
                 rows.Add(new TagRowContent(tag.Text, 1, "MA", "Mã"));
             }
 
+            // Chữ đối tác sửa tay mà người dùng đã chấp nhận (TagOverride) thay chữ tính từ mô hình.
+            TagOverride? manual = set.OverrideFor(tag.SourceId);
+            if (manual != null && manual.Texts.Count > 0)
+            {
+                rows = rows.Select(r => manual.TextFor(r.Tag) is string text ? new TagRowContent(text, r.Scale, r.Tag, r.Prompt) : r).ToList();
+            }
+
             TagSymbolLayout shape = TagSymbolRules.Layout(symbol, rows, TextHeight);
             ObjectId definitionId = EnsureTagBlock(shape);
             (Vector2 at, double rotation) = AnnotationRules.ToWorld(tag, placed.Origin, placed.Angle);
@@ -301,7 +318,7 @@ namespace TPArch.Module.Project.Services
             }
 
             EnvelopeStore.Write(_tr, reference, AnnotationStorage.TagItems.Wrap(new TagItem { SetId = set.Id, GridHandle = set.GridHandle }));
-            Fingerprints.Stamp(_tr, reference, "tag:" + set.Id + ":" + tag.SourceId, BimKinds.Tag); // vân tay để quét file đối tác (ADR-0011)
+            Fingerprints.Stamp(_tr, reference, TagIds.Make(set.Id, tag.SourceId), BimKinds.Tag); // vân tay để quét file đối tác (ADR-0011)
             set.TagHandles.Add(id.Handle.Value);
         }
 
@@ -504,7 +521,7 @@ namespace TPArch.Module.Project.Services
             return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
         }
 
-        private AxisGrid? GridByHandle(long handle)
+        internal AxisGrid? GridByHandle(long handle)
         {
             if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
             {

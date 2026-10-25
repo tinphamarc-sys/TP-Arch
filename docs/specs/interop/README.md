@@ -114,7 +114,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
      cảnh báo, không áp.
   3. Sau khi áp, đọc lại đối tượng và kiểm tra dữ liệu BIM đọc được. Không đọc được → hoàn tác mục đó.
   4. Dòng xung đột / lỗi giữ trong bảng kèm lý do + nút zoom, để người dùng tự sửa bằng tool trên file của mình.
-  5. Một lần "Áp" = một bước UNDO của AutoCAD.
+  5. Một lần mở bảng (một lệnh, có thể áp nhiều lượt) = một bước UNDO của AutoCAD.
 - **Nhật ký** lưu trong bản vẽ (NOD `TPA_CHANGELOG`): file đối tác, ngày quét, từng mục, kết quả (đã áp / bỏ qua / xung đột / lỗi).
 - Mỗi loại đối tượng có một **bộ áp** riêng (module của loại đó đăng ký với module Đối tác), cùng khung an toàn ở trên.
 - Sau: xuất danh sách thay đổi (Excel / PDF) gửi lại đối tác.
@@ -169,6 +169,26 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   - nút ribbon "Đối tác › Quét file đối tác".
 - Tag tường / cửa đóng vân tay (mã BIM `tag:<bộ>:<tường:đoạn | lỗ mở>`, `TagPlacement.SourceId`).
 - Thử tay: mục F 287–291.
+
+## Ghi chú I2 (đã code 25/10, nhánh `claude/interop-i2`)
+
+- Core:
+  - `PartnerChange.Theirs` / `SourceFile` / `ApplyStatus` / `ApplyMessage`, `ApplyStatuses`;
+  - `ChangeLog` (NOD `TPA_CHANGELOG`, tối đa 500 mục);
+  - `TagOverride` trong bộ tag (`tagOverrides`: vị trí / góc theo toạ độ lưới, chữ thuộc tính, ẩn — giữ qua ⟳);
+  - `AnnotationRules.ToLocal` / `ApplyOverride`, `TagIds`.
+- Cad: `IPartnerApplier` + `PartnerAppliers` (danh bạ, mỗi module đăng ký bộ áp cho loại của mình), `PartnerApplyResult`.
+- Project: `TagPartnerApplier`, đăng ký ở `ProjectModule`.
+  - Áp dời / xoay / sửa chữ / xóa của tag qua `TagOverride`, rồi vẽ lại bộ tag và kiểm tra tag còn đọc được.
+  - Bản sao / thêm mới → "chưa hỗ trợ"; layer / tỷ lệ → bỏ qua kèm ghi chú.
+- Module Partner:
+  - tab **Đối tác** (thanh icon, chặng Xuất bản): nút quét, mở bảng, tóm tắt, nhật ký 15 mục mới nhất;
+  - bảng giữa màn hình `PartnerChangesDialog`: chọn, lọc, Áp mục đã chọn, Áp hết, Zoom tới;
+  - `PartnerApplyRunner`: mỗi mục một giao dịch con, lỗi → hoàn tác mục đó, ghi nhật ký;
+  - lệnh `TPA_PARTNER_CHANGES`.
+- Một lần mở bảng (một lệnh) = một bước UNDO cho mọi lần áp trong lệnh đó.
+- Loại chưa có bộ áp (tường, cửa…) hiện "Chưa hỗ trợ" tới I3–I8.
+- Thử tay: F 292–298.
 
 ## Quyết định đã chốt (25/10)
 

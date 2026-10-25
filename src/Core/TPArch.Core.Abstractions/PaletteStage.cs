@@ -35,6 +35,9 @@ namespace TPArch.Core.Abstractions
         public const string Annotate = "annotate";
         public const string Schedules = "schedules";
         public const string Publish = "publish";
+
+        /// <summary>Đối tác: quét file đối tác gửi lại, bảng thay đổi, nhật ký (ADR-0011).</summary>
+        public const string Partner = "partner";
         public const string Standards = "standards";
         public const string Help = "help";
     }

@@ -33,7 +33,7 @@ namespace TPArch.Module.Partner.Services
 
     /// <summary>
     /// Quét file đối tác (spec interop, Q4): đọc ngầm bằng ReadDwgFile (không mở lên màn hình, không sửa file đó), lấy hiện trạng + vân tay +
-    /// mục lục, so 3 chiều với bản vẽ đang mở bằng <see cref="ChangeScanner"/>. Chỉ đọc — áp thay đổi là việc của I2.
+    /// mục lục, so 3 chiều với bản vẽ đang mở bằng <see cref="ChangeScanner"/>. Chỉ đọc — áp thay đổi: <see cref="PartnerApplyRunner"/>.
     /// </summary>
     internal static class PartnerScanner
     {
@@ -60,6 +60,10 @@ namespace TPArch.Module.Partner.Services
                 result.HasIndex = index != null;
                 result.IndexSavedAt = index?.SavedAt ?? string.Empty;
                 result.Changes.AddRange(ChangeScanner.Compare(theirs, index?.Items ?? new List<BimFingerprint>(), ours));
+                foreach (PartnerChange change in result.Changes)
+                {
+                    change.SourceFile = file;
+                }
             }
             catch (System.Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Autodesk.AutoCAD.Runtime.Exception)
             {
