@@ -289,7 +289,11 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Ghi dữ liệu + thuộc tính (nếu block có ATTDEF) + vân tay lên block đồ (gọi sau mọi lần sửa đồ bằng tool).</summary>
         public static void Save(Transaction tr, BlockReference reference, Furniture item)
         {
-            ToolBlocks.SetAttributes(tr, reference, InteriorObjects.FurnitureValues(item));
+            if (item.Source == FurnitureSource.Builtin)
+            {
+                ToolBlocks.SetAttributes(tr, reference, InteriorObjects.FurnitureValues(item)); // block thư viện / của bạn: giữ nguyên thuộc tính
+            }
+
             EnvelopeStore.Write(tr, reference, FurnitureStorage.Serializer.Wrap(item));
             Fingerprints.Stamp(tr, reference, item.Id, BimKinds.Furniture);
         }

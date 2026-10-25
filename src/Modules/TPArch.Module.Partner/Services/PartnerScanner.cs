@@ -117,6 +117,11 @@ namespace TPArch.Module.Partner.Services
         /// <summary>Block không có vân tay nhưng do tool đặt tên (TPA_…) — đối tác chèn thêm / dán từ file khác → "thêm mới".</summary>
         private static string? KindOfUnstamped(Transaction tr, BlockReference reference)
         {
+            if (!reference.ExtensionDictionary.IsNull && EnvelopeStore.Read(tr, reference) != null)
+            {
+                return null; // đối tượng tool vẽ trước khi có vân tay (bản cũ) — không phải đối tác chèn thêm
+            }
+
             string name = Fingerprints.EffectiveName(tr, reference);
             if (name.StartsWith(TagSymbolRules.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {

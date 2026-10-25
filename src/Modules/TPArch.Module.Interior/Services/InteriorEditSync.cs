@@ -53,8 +53,8 @@ namespace TPArch.Module.Interior.Services
                 }
 
                 List<FieldChange> edits = fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
-                reference.UpgradeOpen();
-                if (RoomReader.TryRead(tr, reference) is Room room)
+                var writable = (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
+                if (RoomReader.TryRead(tr, writable) is Room room)
                 {
                     InteriorSyncResult result = InteriorSync.ApplyRoom(room, edits);
                     Report(messages, result, "phòng " + room.Name, edits.Count > 0);
@@ -63,27 +63,27 @@ namespace TPArch.Module.Interior.Services
                         RefreshBoundary(tr, db, room, messages);
                     }
 
-                    rooms.Update(reference, room);
+                    rooms.Update(writable, room);
                 }
-                else if (FurnitureStore.TryRead(tr, reference) is Furniture item)
+                else if (FurnitureStore.TryRead(tr, writable) is Furniture item)
                 {
-                    if (copy && ToolBlocks.IsCopy(tr, db, reference, o => FurnitureStore.TryRead(tr, o) != null))
-                    {
-                        item.Id = Guid.NewGuid().ToString("D");
-                    }
-
+                    string id = copy && ToolBlocks.IsCopy(tr, db, writable, o => FurnitureStore.TryRead(tr, o) != null)
+                        ? Guid.NewGuid().ToString("D")
+                        : item.Id;
+                    item.Id = id;
                     InteriorSyncResult result = InteriorSync.ApplyFurniture(item, edits);
                     Report(messages, result, "đồ " + item.Name, edits.Count > 0);
                     if (result.Ok && result.Resized)
                     {
-                        reference.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
+                        writable.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
                     }
                     else if (!result.Ok)
                     {
-                        item = FurnitureStore.TryRead(tr, reference) ?? item; // về như cũ
+                        item = FurnitureStore.TryRead(tr, writable) ?? item; // về như cũ
+                        item.Id = id; // bản sao vẫn giữ mã mới
                     }
 
-                    FurnitureStore.Save(tr, reference, item);
+                    FurnitureStore.Save(tr, writable, item);
                 }
             }
 

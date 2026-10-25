@@ -167,11 +167,15 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>AttributeReference trên block reference: xóa cái cũ, thêm theo ATTDEF của block, giá trị từ <paramref name="values"/>.</summary>
         public static void SetAttributes(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
         {
+            // Thuộc tính không do tool quản lý (không có trong values) giữ chữ cũ.
+            var old = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (ObjectId id in reference.AttributeCollection.Cast<ObjectId>().ToList())
             {
                 if (!id.IsErased)
                 {
-                    tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+                    var existing = (AttributeReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                    old[existing.Tag] = existing.TextString;
+                    existing.Erase();
                 }
             }
 
@@ -185,7 +189,8 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                 var attribute = new AttributeReference();
                 attribute.SetAttributeFromBlock(definition, reference.BlockTransform);
-                attribute.TextString = values.TryGetValue(definition.Tag, out string? value) ? value : string.Empty;
+                attribute.TextString = values.TryGetValue(definition.Tag, out string? value) ? value
+                    : old.TryGetValue(definition.Tag, out string? kept) ? kept : definition.TextString;
                 reference.AttributeCollection.AppendAttribute(attribute);
                 tr.AddNewlyCreatedDBObject(attribute, true);
                 if (attribute.Justify != AttachmentPoint.BaseLeft)

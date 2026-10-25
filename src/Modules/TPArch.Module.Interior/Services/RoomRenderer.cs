@@ -221,6 +221,7 @@ namespace TPArch.Module.Interior.Services
                 attribute.AlignmentPoint = at;
                 block.AppendEntity(attribute);
                 _tr.AddNewlyCreatedDBObject(attribute, true);
+                attribute.AdjustAlignment(_db);
             }
 
             ToolBlocks.AddAttributeDefinitions(_tr, _db, blockId, RoomAttributeTags.Hidden, Point3d.Origin);

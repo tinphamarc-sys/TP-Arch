@@ -193,7 +193,8 @@ namespace TPArch.Module.Interior.Services
                 Furniture copy = JsonCodec.Deserialize<Furniture>(JsonCodec.Serialize(item));
                 copy.Id = Guid.NewGuid().ToString("D");
                 (Vector2 at, double rotation, double scaleY) = NewPose(reference, change);
-                target = FurnitureStore.Create(tr, db, settings, copy, reference.BlockTableRecord, at.ToPoint3d(), rotation, reference.OwnerId);
+                ObjectId definition = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord; // block động: giữ tính động
+                target = FurnitureStore.Create(tr, db, settings, copy, definition, at.ToPoint3d(), rotation, reference.OwnerId);
                 ((BlockReference)tr.GetObject(target, OpenMode.ForWrite)).ScaleFactors = new Scale3d(1, scaleY, 1);
                 FurnitureStore.Save(tr, (BlockReference)tr.GetObject(target, OpenMode.ForWrite), copy); // vân tay sau khi lật
                 return null;
