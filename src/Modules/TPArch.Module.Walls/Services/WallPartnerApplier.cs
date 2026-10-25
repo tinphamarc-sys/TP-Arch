@@ -42,6 +42,11 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 myId = Live(db, change.TheirHandle); // quét file đang mở: bản gốc đã bị thay bằng bản mới
+                if (!myId.IsNull && WallSelection.TryRead(tr, myId, warnings) is WallItem standIn)
+                {
+                    // Cửa của bản gốc (đi theo bản mới) còn trỏ tới tường đã mất → xóa; vẽ lại sinh cửa mới.
+                    EraseDoors(tr, db, d => d.Link.WallId == standIn.Wall.Id && Live(db, d.Link.WallHandle).IsNull);
+                }
             }
 
             if (myId.IsNull)
@@ -149,6 +154,17 @@ namespace TPArch.Module.Walls.Services
                     return PartnerApplyResult.Failed("Bản sao tường không đọc được dữ liệu BIM.");
                 }
 
+                // Cửa đi kèm bản sao (bảng đã bỏ dòng của chúng) → xóa; vẽ lại sinh cửa riêng cho tường bản sao.
+                BimFingerprint? copyStored = Fingerprints.Read(tr, tr.GetObject(newId, OpenMode.ForRead));
+                BimFingerprint copyActual = Fingerprints.Capture(tr, (BlockReference)tr.GetObject(newId, OpenMode.ForRead));
+                if (copyStored != null)
+                {
+                    Func<TPArch.Core.Geometry.Vector2, TPArch.Core.Geometry.Vector2> map = BimPose.Map(copyStored, copyActual);
+                    bool mirrored = BimPose.MirrorChanged(copyStored, copyActual);
+                    EraseDoors(tr, db, d => d.IsCopy && d.Stored != null && d.Link.WallId == copyItem.Wall.Id
+                        && BimPose.FollowsMap(map, mirrored, d.Stored, d.Actual, 1.0));
+                }
+
                 renderer.Update((BlockReference)tr.GetObject(newId, OpenMode.ForWrite, false, true), copyItem.Wall);
             }
             else
@@ -166,12 +182,20 @@ namespace TPArch.Module.Walls.Services
                     return PartnerApplyResult.Failed(string.Join(" ", placed.Errors));
                 }
 
-                newId = renderer.Create(copy);
+                newId = renderer.Create(copy, tr.GetObject(item.Id, OpenMode.ForRead).OwnerId);
             }
 
             var result = new PartnerApplyResult();
             result.Warnings.AddRange(renderer.Warnings);
             return Verify(tr, newId) ?? result;
+        }
+
+        private static void EraseDoors(Transaction tr, Database db, Func<DoorRefState, bool> match)
+        {
+            foreach (DoorRefState door in OpeningRefScanner.All(tr, db).Where(match))
+            {
+                tr.GetObject(door.Id, OpenMode.ForWrite, false, true).Erase();
+            }
         }
 
         /// <summary>Quét file đang mở, tường bị xóa ngay trong file: dọn block cửa còn trỏ tới tường đó.</summary>

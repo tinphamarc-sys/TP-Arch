@@ -45,7 +45,10 @@ namespace TPArch.Module.Walls.Services
         public List<string> Warnings { get; } = new List<string>();
 
         /// <summary>Tạo tường mới trong không gian hiện tại. Trả về ObjectId của BlockReference.</summary>
-        public ObjectId Create(Wall wall)
+        public ObjectId Create(Wall wall) => Create(wall, ObjectId.Null);
+
+        /// <summary>Tạo tường mới trong <paramref name="spaceId"/> (Null = không gian hiện tại).</summary>
+        public ObjectId Create(Wall wall, ObjectId spaceId)
         {
             WallShape shape = Compute(wall);
             string code = TypeCode(wall);
@@ -56,7 +59,9 @@ namespace TPArch.Module.Walls.Services
             var reference = new BlockReference(Point3d.Origin, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.WallEdge);
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = spaceId.IsNull
+                ? _tr.AppendToCurrentSpace(_db, reference)
+                : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
             SetAttributes(reference, wall, code);
             wall.OpeningRefs.Clear();
@@ -77,7 +82,8 @@ namespace TPArch.Module.Walls.Services
                 throw new ArgumentNullException(nameof(reference));
             }
 
-            if (Fingerprints.Read(_tr, reference) is BimFingerprint stamped && stamped.Handle != reference.Handle.Value)
+            // Vân tay ghi handle khác: tường gốc còn → bản COPY (tường mới); gốc không còn (MIRROR xóa gốc / cắt + dán) → vẫn là tường đó.
+            if (Fingerprints.Read(_tr, reference) is BimFingerprint stamped && stamped.Handle != reference.Handle.Value && IsLiveWall(stamped.Handle))
             {
                 WallObjects.MakeCopy(wall);
             }
@@ -94,7 +100,7 @@ namespace TPArch.Module.Walls.Services
                 ObjectId oldId = block.ObjectId;
                 reference.BlockTableRecord = CreateBlock(name);
                 PurgeUnused(oldId);
-                PurgeOrphans();
+                PurgeOrphans(reference.BlockTableRecord);
             }
             else
             {
@@ -173,7 +179,7 @@ namespace TPArch.Module.Walls.Services
             for (int i = 2; table.Has(candidate); i++)
             {
                 ObjectId existing = table[candidate];
-                if (existing == self)
+                if (existing == self || existing.IsErased)
                 {
                     return candidate;
                 }
@@ -209,7 +215,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Dọn block tường có tên không còn ai dùng (khung nhìn chép tường cũ đã vẽ lại) — đối tác không thấy rác trong danh sách block.</summary>
-        private void PurgeOrphans()
+        private void PurgeOrphans(ObjectId keep)
         {
             if (_purged)
             {
@@ -220,6 +226,11 @@ namespace TPArch.Module.Walls.Services
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             foreach (ObjectId id in table)
             {
+                if (id == keep || id.IsErased)
+                {
+                    continue;
+                }
+
                 var block = (BlockTableRecord)_tr.GetObject(id, OpenMode.ForRead);
                 if (block.Name.StartsWith(WallObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase) && CountLiveReferences(block) == 0)
                 {
@@ -280,6 +291,10 @@ namespace TPArch.Module.Walls.Services
                 _tr.AddNewlyCreatedDBObject(attribute, true);
             }
         }
+
+        /// <summary>Handle trỏ tới block tường còn sống (tường gốc của một bản COPY).</summary>
+        private bool IsLiveWall(long handle) =>
+            _db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && WallReader.IsWall(_tr, _tr.GetObject(id, OpenMode.ForRead));
 
         private string TypeCode(Wall wall) => WallTypeRules.Find(WallTypes(), wall.TypeId)?.Code ?? string.Empty;
 
