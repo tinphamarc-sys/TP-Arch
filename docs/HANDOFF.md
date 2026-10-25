@@ -42,6 +42,11 @@ Cập nhật: 2026-10-25 — Claude Code (web)
   - **tag = block có thuộc tính `TPA_TAG_<hex>` đặt riêng ngoài Model** (ADR-0010, AGENTS.md nguyên tắc 10): đối tác không có TP-Arch bấm
     đúp sửa được chữ. Chờ thử F 276–286.
 
+- **Kế hoạch "Tương thích đối tác" (25/10)**, nhánh `claude/interop-plan` (đặt trên `claude/tags-v3-block-attr`). Người dùng chốt
+  nguyên tắc cốt lõi: đối tác không có TP-Arch sửa được mọi thứ bằng AutoCAD thường; tool đọc lại thay đổi + tab Thay đổi. Đã ghi
+  AGENTS.md (mục "Nguyên tắc cốt lõi"), ADR-0011, spec `docs/specs/interop/README.md`, chặng I trong plan. **Chờ người dùng duyệt Q1–Q5**
+  (cuối spec) trước khi code I1.
+
 ## Cách người dùng làm việc (chốt 24/10)
 
 - Vibe code **chỉ trên web** (claude.ai…). PC `D:\Vide code\TP-Arch` = bản sao để thử, không sửa tay.
@@ -49,8 +54,8 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
-1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286. Đạt → G1b.
-2. Ký hiệu khác thành block có thuộc tính (ADR-0010) khi sửa tới: cos, bóng trục, tag phòng, khung tên.
+1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
+2. Người dùng duyệt Q1–Q5 của spec interop → (đề xuất) **I1** nền quét thay đổi + mẫu trên tag → **I2** tab Thay đổi → rồi G1b.
 3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
 4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).

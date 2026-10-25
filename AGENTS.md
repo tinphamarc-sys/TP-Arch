@@ -47,8 +47,28 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    WPF freeze brush dùng chung → đổi theme lỗi). Không viết cứng màu trừ ô xem trước bản vẽ (#1E1E1E).
 9. Tab mới: `new PaletteTabRegistration(PaletteTabIds.X, "Tên ngắn", "mô tả 1 dòng", PaletteStage.Y, order, () => view)`;
    ô thanh icon + icon theo mã (`TPArch.UI.Shell.ShellIcons`). Trang tab KHÔNG tự vẽ tiêu đề (khung đã có tên + mô tả).
-10. **Ký hiệu tool chèn vào bản vẽ = BLOCK CÓ THUỘC TÍNH, đặt riêng ngoài Model** (người dùng chốt 25/10, ADR-0010): đối tác không có
-   TP-Arch bấm đúp vẫn sửa được chữ. Tag tường / cửa đã làm; ký hiệu cos, bóng trục, tag phòng, khung tên chuyển khi sửa tới.
+10. **Ký hiệu tool chèn vào bản vẽ = BLOCK CÓ THUỘC TÍNH, đặt riêng ngoài Model** (ADR-0010) — là một phần của nguyên tắc cốt lõi
+   "Tương thích đối tác" ngay dưới.
+
+## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
+
+Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì
+tool đọc lại thay đổi, chuẩn hóa về BIM, liệt kê ở tab Thay đổi, rồi vẽ tiếp. Mọi tính năng mới / sửa phải theo:
+
+1. Chỉ dùng đối tượng AutoCAD chuẩn (block, thuộc tính, block động, polyline, hatch, dim, MText, Table) — không custom object / proxy.
+2. Mỗi đối tượng BIM = MỘT block reference cấp ngoài cùng trong Model, block CÓ TÊN dễ đọc (không `*U` cho thứ đối tác cần sửa).
+   Thông tin chia 4 lớp:
+   - thuộc tính hiện (chữ trên bản vẽ);
+   - thuộc tính ẩn (thông số BIM đối tác hay sửa: MA_KIEU, RONG, CAO…);
+   - tham số động (đồ thư viện: rộng cửa, hướng mở, lật…);
+   - JSON trong XRecord (id, quan hệ, lịch sử) + dấu vân tay lúc tool ghi.
+3. Mỗi thông số BIM khai báo một chỗ trên bản vẽ (bảng ánh xạ `ParamMap`); đọc / ghi hai chiều qua bảng đó.
+4. KHÔNG ghi đè im lặng sửa của đối tác: quét trước ⟳ và khi mở file → tab Thay đổi (chấp nhận = chuẩn hóa / trả lại).
+5. Tên block, layer, thuộc tính: chữ không dấu theo ⚙ Tiêu chuẩn; lời nhắc thuộc tính tiếng Việt có dấu.
+6. Thư viện = DWG block (block động vẽ bằng Block Editor — .NET API không tạo được tham số động) + file ánh xạ thông số.
+
+Đang chuyển dần (chặng I trong `docs/plan.md`). Tag tường / cửa đã theo chuẩn; loại khác chuyển ở I3–I7. Khi sửa một loại đối tượng, đọc
+spec interop trước.
 
 Phạm vi: tường, cửa, cột, dầm, sàn, móng, cọc, cầu thang, mái, 3D — ở mức **đối tượng kiến trúc**
 (đủ cho mặt bằng, mặt cắt, khối lượng). **Không làm**: thép/cốt thép, bố trí thép, tính toán kết cấu.
@@ -87,7 +107,8 @@ Host tự tìm `TPArch.Module.*.dll` trong thư mục output → module mới KH
 2. Ghi bản vẽ: dùng `db.Run(tr => ...)` / `doc.RunLocked(tr => ...)` (TPArch.Cad.AutoCAD) — luôn có Commit; entity mới qua `tr.AppendToCurrentSpace(db, entity)`.
 3. Ngoài command context (palette, sự kiện) phải khóa document; nút palette/ribbon **chỉ gọi lệnh** `TPA_*` qua `ICommandSender` (`host.Commands`).
 4. Không luồng nền nào đụng AutoCAD; không dùng `Autodesk.AutoCAD.Internal`.
-5. Chỉ lưu `ObjectId`/handle, không giữ Entity qua transaction. Dữ liệu JSON (DataEnvelope trong XRecord) là nguồn chuẩn; hình vẽ sinh lại từ dữ liệu.
+5. Chỉ lưu `ObjectId`/handle, không giữ Entity qua transaction. Dữ liệu JSON (DataEnvelope trong XRecord) là nguồn chuẩn; hình vẽ sinh lại từ dữ liệu
+   — nhưng phải QUÉT thay đổi của đối tác trước khi sinh lại (ADR-0011; tới khi có bộ quét I1 thì giữ cách cũ).
 6. Đổi cấu trúc dữ liệu → tăng `schemaVersion` + viết migration + test migration.
 7. ViewModel không gọi AutoCAD API; gọi service qua interface.
 8. `try/finally` khôi phục biến hệ thống đã đổi; luôn giải phóng đối tượng COM (Excel).
