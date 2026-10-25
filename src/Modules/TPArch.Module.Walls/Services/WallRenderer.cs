@@ -107,7 +107,7 @@ namespace TPArch.Module.Walls.Services
                 block.UpgradeOpen();
                 foreach (ObjectId id in block)
                 {
-                    _tr.GetObject(id, OpenMode.ForWrite).Erase();
+                    _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
                 }
 
                 if (!string.Equals(block.Name, name, StringComparison.OrdinalIgnoreCase))

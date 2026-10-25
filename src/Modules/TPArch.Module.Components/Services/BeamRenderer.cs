@@ -142,8 +142,16 @@ namespace TPArch.Module.Components.Services
                 }
 
                 var reference = (BlockReference)_tr.GetObject(current.Item.Id, OpenMode.ForWrite, false, true);
+                bool pending = (changed is null || !changed.ContainsKey(current.Item.Handle)) && ComponentBlocks.HasPendingEdits(_tr, reference);
+                if (pending)
+                {
+                    continue; // sửa của đối tác chưa quét / chưa đồng bộ → không ghi đè (ADR-0011 nguyên tắc 4)
+                }
+
                 Update(reference, current.Item.Beam, BeamRules.VisibleEdges(current.Item.Beam, obstacles));
             }
+
+            ComponentBlocks.PurgeOrphans(_tr, _db, ComponentObjects.BeamPrefix, ComponentObjects.ColumnPrefix, ComponentObjects.SlabPrefix);
 
             return beams.Count;
         }

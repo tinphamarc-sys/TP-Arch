@@ -264,6 +264,9 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   COPY → đối tượng mới (mã mới — chỉ khi bản gốc còn; MIRROR xóa gốc / cắt + dán giữ mã); sửa thuộc tính → dữ liệu; cột / dầm đổi → trim lại
   dầm. Gõ tay `TPA_COMPONENT_SYNC` = cả không gian hiện tại.
 - Bộ áp `ComponentPartnerApplier` (một lớp, đăng ký 3 loại): dời / xoay / lật, thuộc tính, xóa, bản sao; block chèn thêm → chưa hỗ trợ (I8).
+- Trim lại dầm hàng loạt (sau mọi lệnh cột / dầm) BỎ QUA dầm có sửa chưa đồng bộ (vân tay ≠ hiện trạng, vd. file đối tác mở thẳng chưa
+  quét) — không ghi đè im lặng. Lưu ý: ⟳ vẽ lại toàn bộ (`TPA_WALL_REGEN`, `TPA_COMPONENT_REGEN`) vẫn vẽ theo dữ liệu tool — mở file đối tác
+  thì "Quét file đang mở" TRƯỚC. Block cấu kiện không còn ai dùng được dọn sau mỗi lần trim / đồng bộ.
 - Thử tay: F 323–330.
 
 ## Quyết định đã chốt (25/10)

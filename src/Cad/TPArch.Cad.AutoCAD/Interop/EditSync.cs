@@ -154,9 +154,22 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        private static void OnObjectChanged(object sender, ObjectEventArgs e) => Mark(sender as Database, e.DBObject);
+        private static void OnObjectChanged(object sender, ObjectEventArgs e) => SafeMark(sender as Database, e.DBObject);
 
-        private static void OnObjectErased(object sender, ObjectErasedEventArgs e) => Mark(sender as Database, e.DBObject);
+        private static void OnObjectErased(object sender, ObjectErasedEventArgs e) => SafeMark(sender as Database, e.DBObject);
+
+        /// <summary>Sự kiện của AutoCAD: không bao giờ để lỗi thoát ra (đọc đối tượng lúc COPY / UNDO có thể ném lỗi).</summary>
+        private static void SafeMark(Database? db, DBObject? obj)
+        {
+            try
+            {
+                Mark(db, obj);
+            }
+            catch (System.Exception)
+            {
+                // Bỏ qua — lần sửa sau / gõ lệnh đồng bộ tay vẫn bắt được.
+            }
+        }
 
         /// <summary>Chỉ ghi handle (rẻ) — kiểm tra thật lúc rảnh. Bỏ qua thay đổi do lệnh TP-Arch và block không có dữ liệu.</summary>
         private static void Mark(Database? db, DBObject? obj)
@@ -202,13 +215,32 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         private static void OnCommandEnded(object sender, CommandEventArgs e)
         {
-            if (sender is Document doc && UndoCommands.Contains((e.GlobalCommandName ?? string.Empty).ToUpperInvariant()))
+            try
             {
-                Pending.Remove(doc.Database);
+                if (sender is Document doc && UndoCommands.Contains((e.GlobalCommandName ?? string.Empty).ToUpperInvariant()))
+                {
+                    Pending.Remove(doc.Database);
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
             }
         }
 
         private static void OnIdle(object sender, EventArgs e)
+        {
+            try
+            {
+                CheckPending();
+            }
+            catch (System.Exception)
+            {
+                // Không để lỗi thoát ra AutoCAD (lỗi của từng đăng ký đã ghi log ở trong).
+            }
+        }
+
+        private static void CheckPending()
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc is null || !Pending.TryGetValue(doc.Database, out HashSet<long>? scope) || scope.Count == 0
@@ -240,7 +272,15 @@ namespace TPArch.Cad.AutoCAD.Interop
 
                 try
                 {
-                    if (doc.RunLocked(tr => registration.NeedsSync(tr, db, mine)))
+                    bool needed;
+                    using (doc.LockDocument())
+                    using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+                    {
+                        needed = registration.NeedsSync(tr, db, mine); // chỉ đọc
+                        tr.Commit();
+                    }
+
+                    if (needed)
                     {
                         registration.Queued[db] = (mine, DateTime.UtcNow);
                         doc.SendStringToExecute("_" + registration.Command + " ", true, false, false);

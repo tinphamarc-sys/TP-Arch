@@ -73,7 +73,7 @@ namespace TPArch.Module.Components.Services
             block.UpgradeOpen();
             foreach (ObjectId id in block)
             {
-                tr.GetObject(id, OpenMode.ForWrite).Erase();
+                tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
             }
 
             if (!string.Equals(block.Name, name, StringComparison.OrdinalIgnoreCase))
@@ -98,6 +98,41 @@ namespace TPArch.Module.Components.Services
                 block.UpgradeOpen();
                 block.Erase();
             }
+        }
+
+        /// <summary>Dọn mọi block có các tiền tố này không còn ai dùng (bản chép trong khung nhìn đã vẽ lại, ERASE của AutoCAD).</summary>
+        public static void PurgeOrphans(Transaction tr, Database db, params string[] prefixes)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId id in table)
+            {
+                if (id.IsErased)
+                {
+                    continue;
+                }
+
+                var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (prefixes.Any(p => block.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
+                {
+                    block.UpgradeOpen();
+                    block.Erase();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Có sửa chưa đồng bộ (dời / xoay / lật / thuộc tính khác vân tay) — vd. file đối tác mở thẳng chưa quét. Lệnh vẽ lại hàng loạt không
+        /// được ghi đè im lặng những sửa này (ADR-0011 nguyên tắc 4).
+        /// </summary>
+        public static bool HasPendingEdits(Transaction tr, BlockReference reference)
+        {
+            if (!(Fingerprints.Read(tr, reference) is BimFingerprint stored))
+            {
+                return false;
+            }
+
+            return stored.Handle == reference.Handle.Value
+                && ComponentEditSync.Relevant(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0;
         }
 
         /// <summary>Thuộc tính ẩn (layer 0, khóa vị trí) tại <paramref name="at"/> (toạ độ của block).</summary>

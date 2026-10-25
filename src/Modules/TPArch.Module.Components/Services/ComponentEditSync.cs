@@ -77,10 +77,7 @@ namespace TPArch.Module.Components.Services
                 {
                     ComponentSyncResult result = ComponentSync.ApplyBeam(beam.Beam, edits, beamTypes ??= BeamTypeStore.Read(tr, db, out _));
                     Report(messages, result, "dầm", beam.Beam.Mark, edits.Count > 0);
-                    if (result.Ok)
-                    {
-                        changedBeams[beam.Handle] = beam.Beam;
-                    }
+                    changedBeams[beam.Handle] = beam.Beam; // lỗi → dữ liệu không đổi, vẽ lại đưa thuộc tính về như cũ
 
                     retrim = true;
                 }
@@ -96,7 +93,11 @@ namespace TPArch.Module.Components.Services
 
             if (retrim)
             {
-                new BeamRenderer(tr, db, settings).RetrimAll(changedBeams);
+                new BeamRenderer(tr, db, settings).RetrimAll(changedBeams); // + dọn block cấu kiện không còn ai dùng
+            }
+            else
+            {
+                ComponentBlocks.PurgeOrphans(tr, db, ComponentObjects.ColumnPrefix, ComponentObjects.BeamPrefix, ComponentObjects.SlabPrefix);
             }
 
             messages.AddRange(columns.Warnings);
