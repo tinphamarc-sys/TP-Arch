@@ -1,3 +1,4 @@
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
 using TPArch.Module.Sheets.Services;
 using TPArch.Module.Sheets.ViewModels;
@@ -31,6 +32,11 @@ namespace TPArch.Module.Sheets
             SheetsRuntime.Logger = host.Logger;
             host.RegisterService<ISheetPlacer>(new SheetPlacer(service));
 
+            // ADR-0011 I7: khung tên là block có thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
+            EditSync.Register(SheetsCommandNames.SyncAuto, (tr, db, scope) => SheetEditSync.NeedsSync(tr, db, scope),
+                (message, ex) => SheetsRuntime.Logger?.Error(message, ex));
+            PartnerAppliers.Register(new SheetPartnerApplier());
+
             SheetsViewModel? shared = null;
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Publish, "Xuất bản", "Bộ bản vẽ trên Model — bấm để zoom tới khung.",
                 PaletteStage.Publish, 100, () => new SheetsView(shared ??= new SheetsViewModel(service, host.Commands))));
@@ -45,6 +51,7 @@ namespace TPArch.Module.Sheets
 
         public void Terminate()
         {
+            EditSync.Unregister(SheetsCommandNames.SyncAuto);
             _service?.Dispose();
             _service = null;
         }

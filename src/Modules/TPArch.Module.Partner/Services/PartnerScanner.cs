@@ -10,6 +10,8 @@ using TPArch.Core.Interior;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
+using TPArch.Core.Sheets;
+using TPArch.Core.Project;
 using TPArch.Core.Walls;
 
 namespace TPArch.Module.Partner.Services
@@ -151,6 +153,21 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(ComponentObjects.SlabPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Slab;
+            }
+
+            if (name.StartsWith(SymbolObjects.LevelMarkPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.LevelMark;
+            }
+
+            if (name.StartsWith(SymbolObjects.PlanTitlePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.PlanTitle;
+            }
+
+            if (name.StartsWith(SheetObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Sheet;
             }
 
             if (name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.OrdinalIgnoreCase))

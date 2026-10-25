@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Interop;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+
+namespace TPArch.Module.Project.Services
+{
+    /// <summary>
+    /// Đồng bộ ký hiệu cos / tên bản vẽ sửa bằng lệnh AutoCAD trong phiên (ADR-0011 I7): EATTEDIT / Properties sửa COS → gắn tầng / lệch cos;
+    /// sửa TEN_BAN_VE / TY_LE → tên riêng / tỷ lệ của khung mặt bằng (sai → về như cũ + báo); dời / xoay / COPY ký hiệu cos → vân tay mới (bản
+    /// sao = ký hiệu mới). Bộ theo dõi dùng chung: <see cref="EditSync"/> → <c>TPA_SYMBOL_SYNC_AUTO</c>.
+    /// </summary>
+    internal static class SymbolEditSync
+    {
+        public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            foreach (BlockReference reference in Items(tr, db, scope))
+            {
+                if (Fingerprints.Read(tr, reference) is BimFingerprint stored
+                    && (stored.Handle != reference.Handle.Value
+                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope)
+        {
+            var messages = new List<string>();
+            var renderer = new ViewRenderer(tr, db, settings, project);
+            foreach (BlockReference item in Items(tr, db, scope).ToList())
+            {
+                if (!(Fingerprints.Read(tr, item) is BimFingerprint stored))
+                {
+                    continue;
+                }
+
+                BimFingerprint actual = Fingerprints.Capture(tr, item, stored.BimId, stored.Kind);
+                List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
+                if (stored.Handle == item.Handle.Value && fields.Count == 0)
+                {
+                    continue;
+                }
+
+                List<FieldChange> edits = fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+                var reference = (BlockReference)tr.GetObject(item.ObjectId, OpenMode.ForWrite, false, true);
+                if (ViewReader.TryReadMark(tr, reference) is LevelMark mark)
+                {
+                    SymbolSyncResult result = SymbolObjects.ApplyLevelMark(mark, edits, project);
+                    Report(messages, result, "ký hiệu cos", edits.Count > 0);
+                    if (!result.Ok)
+                    {
+                        mark = ViewReader.TryReadMark(tr, reference) ?? mark; // về như cũ
+                    }
+
+                    renderer.UpdateMark(reference, mark);
+                }
+                else if (ViewReader.TryReadPlan(tr, reference) is PlanView view)
+                {
+                    SymbolSyncResult result = SymbolObjects.ApplyPlanTitle(view, edits, project);
+                    Report(messages, result, "tên bản vẽ", edits.Count > 0);
+                    if (!result.Ok)
+                    {
+                        view = ViewReader.TryReadPlan(tr, reference) ?? view;
+                    }
+
+                    if (edits.Count > 0)
+                    {
+                        renderer.UpdatePlanView(reference, view);
+                    }
+                    else
+                    {
+                        Fingerprints.Stamp(tr, reference, view.Id, BimKinds.PlanTitle); // chỉ dời: giữ chỗ đặt, vân tay mới
+                    }
+                }
+            }
+
+            messages.AddRange(renderer.Warnings);
+            return messages;
+        }
+
+        private static void Report(List<string> messages, SymbolSyncResult result, string label, bool edited)
+        {
+            if (!result.Ok)
+            {
+                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
+            }
+            else if (edited)
+            {
+                messages.Add($"cập nhật {label}");
+                messages.AddRange(result.Notes);
+            }
+        }
+
+        private static IEnumerable<BlockReference> Items(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in model)
+            {
+                if (id.IsErased || !id.ObjectClass.IsDerivedFrom(referenceClass) || (scope != null && !scope.Contains(id.Handle.Value)))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                if (!reference.ExtensionDictionary.IsNull && (ViewReader.TryReadMark(tr, reference) != null || ViewReader.TryReadPlan(tr, reference) != null))
+                {
+                    yield return reference;
+                }
+            }
+        }
+    }
+}

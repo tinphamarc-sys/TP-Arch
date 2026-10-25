@@ -123,6 +123,9 @@ namespace TPArch.Core.Interop
         public const string Room = "room";
         public const string Furniture = "furniture";
         public const string Symbol = "symbol";
+        public const string LevelMark = "levelmark";
+        public const string PlanTitle = "plantitle";
+        public const string Sheet = "sheet";
 
         /// <summary>
         /// Loại sinh ra từ mô hình (tag): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối tác sửa tay — chỉ so chỗ
@@ -152,6 +155,12 @@ namespace TPArch.Core.Interop
                     return "Nội thất";
                 case Symbol:
                     return "Ký hiệu";
+                case LevelMark:
+                    return "Ký hiệu cos";
+                case PlanTitle:
+                    return "Tên bản vẽ";
+                case Sheet:
+                    return "Khung tên";
                 default:
                     return "Đối tượng";
             }

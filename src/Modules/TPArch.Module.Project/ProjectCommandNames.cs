@@ -22,6 +22,8 @@ namespace TPArch.Module.Project
         public const string ScenarioView = "TPA_SCENARIO_VIEW"; // Bản vẽ theo kịch bản: chép mặt bằng tầng theo hạng mục, đặt vào khung (R5a)
         public const string ViewTemplates = "TPA_VIEW_TEMPLATES"; // Bảng kịch bản bản vẽ giữa màn hình (R5a)
         public const string ViewUpdate = TpaCommandNames.ViewUpdate;     // Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (P2c-3)
+        public const string SymbolSync = "TPA_SYMBOL_SYNC";         // Đồng bộ ký hiệu cos / tên bản vẽ sửa bằng lệnh AutoCAD — cả Model (ADR-0011 I7)
+        public const string SymbolSyncAuto = "TPA_SYMBOL_SYNC_AUTO"; // Như trên, chỉ đối tượng vừa sửa trong phiên (EditSync tự gửi)
         public const string GridForm = TpaCommandNames.GridForm; // Form lưới trục chung → cập nhật mọi block lưới (P2c)
     }
 }

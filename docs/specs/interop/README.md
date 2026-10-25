@@ -129,11 +129,11 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Cột, dầm, sàn | **I5 ✔**: block `TPA_COT_ / TPA_DAM_ / TPA_SAN_…`; thuộc tính mã kiểu, ký hiệu, kích thước, cao / cao độ; dời / xoay / lật / copy / xóa | cập nhật |
 | Nội thất | **I6 ✔**: block thư viện có tên + vân tay; đồ dựng sẵn thuộc tính TEN, RONG, SAU; dời / xoay / lật / copy / xóa. Block động: I8 | cập nhật / nhận nuôi (I8) |
 | Phòng | **I6 ✔**: tag `TPA_PHONG_…` — TEN_PHONG (hiện), SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (DIEN_TICH, COS chỉ đọc) | tên, số, vật liệu, cao trần, dời tag |
-| Ký hiệu cos | block động kiểu `level_elev`; COTCAODO, TENSAN | cos sửa tay → hỏi |
+| Ký hiệu cos | **I7a ✔**: block `TPA_COS_…` (COS hiện, TEN_TANG ẩn) hoặc block tự vẽ của công trình ở cấp ngoài cùng | cos sửa tay → gắn tầng / lệch |
 | Mặt cắt / trích đoạn | block động kiểu `NT_Ky hieu cat doi` (lật, độ dài); KY_HIEU, BANVE | vị trí đường cắt, tên |
 | Lưới trục | bóng trục = block thuộc tính TEN_TRUC; trục = line | sửa tên trục → đổi tên |
 | Dim | dim thường | không đọc (sinh lại) |
-| Khung tên, bảng thống kê | thuộc tính khung tên; bảng = Table | thông tin dự án từ khung tên |
+| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7b | tên bản vẽ, ngày; thông tin dự án → ghi chú |
 | Mô hình 3D | solid thường | không đọc (dựng lại) |
 
 ## Lộ trình — chặng I (Q5: làm ngay, nâng cấp MỌI đối tượng đã có, sau đó mọi phát triển đi theo hướng này)
@@ -147,7 +147,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
-| I7 | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
+| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
 | I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
@@ -286,6 +286,26 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   sửa thuộc tính → dữ liệu; dời / xoay đồ → vân tay mới. `TPA_ROOM_UPDATE` (tự chạy sau lệnh tường) BỎ QUA phòng có sửa chưa quét + báo.
 - Bộ áp `InteriorPartnerApplier` (phòng + đồ): sửa / dời / xóa / bản sao; đổi block khác / chèn thêm → chưa hỗ trợ (I8).
 - Thử tay: F 331–337.
+
+## Ghi chú I7a (đã code 25/10, nhánh `claude/interop-i7-symbols`)
+
+I7 chia 2 phần: **I7a** (làm) = ký hiệu cos, tên bản vẽ dưới khung mặt bằng, khung tên; **I7b** (sau) = đường cắt / khung mặt cắt,
+trích đoạn, bóng trục, bảng thống kê / danh mục.
+
+- Ký hiệu cos `TPA_LEVELMARK`: mẫu tool → block `TPA_COS_<băm mã>` (▽ + nét + thuộc tính **COS** hiện, **TEN_TANG** ẩn); ký hiệu tự vẽ của
+  công trình → block reference CHÍNH LÀ block đó ở cấp ngoài cùng (trước: lồng trong `*U`), thuộc tính COS / TEN… điền chữ (block chưa có
+  thuộc tính COS → dùng mẫu tool + cảnh báo). `LevelMark.Id` mới (rỗng ở bản vẽ cũ → cấp khi vẽ lại). Sửa COS: đúng cos một tầng → gắn tầng
+  đó; không → lệch so với tầng đang gắn; chữ sai → về như cũ.
+- Tên bản vẽ (khung mặt bằng): block `TPA_TEN_BV_<băm mã>` — **TEN_BAN_VE**, **TY_LE** là thuộc tính hiện (căn giữa như cũ). Sửa tên → tên
+  riêng (gõ lại đúng tên tự đặt → bỏ tên riêng); sửa "TL 1:50" → tỷ lệ. Dời → bỏ qua (tên luôn bám lưới).
+- Khung bản vẽ: block DÙNG CHUNG `TPA_KHUNG_<khổ><N/D>_<tỷ lệ>` (nét + nhãn ô); giá trị ô là thuộc tính hiện **SO_HIEU, TY_LE, NGAY,
+  THIET_KE, NGUOI_VE, TEN_BAN_VE, CHU_DAU_TU, DIA_DIEM, CONG_TRINH**. Áp được: TEN_BAN_VE, NGAY; số hiệu (tool tự đánh), tỷ lệ (theo khổ) và
+  thông tin dự án (chung mọi khung — sửa ở tab Dự án) → ghi chú. Bảng danh mục vẫn `*U` (I7b).
+- Core `Project/SymbolObjects.cs`, `Sheets/SheetObjects.cs` (+ `SheetText.Key`), `BimKinds.LevelMark / PlanTitle / Sheet`; test `SymbolObjectsTests`.
+- Đồng bộ trong phiên: `TPA_SYMBOL_SYNC_AUTO` (module Công trình), `TPA_SHEET_SYNC_AUTO` (module Bộ bản vẽ) qua `EditSync`. ⟳ (`TPA_VIEW_UPDATE`,
+  `TPA_SHEET_UPDATE`, đánh số lại) bỏ qua ký hiệu / khung có sửa chưa quét + báo.
+- Bộ áp: `SymbolPartnerApplier` (cos, tên bản vẽ), `SheetPartnerApplier` (khung).
+- Thử tay: F 338–344.
 
 ## Quyết định đã chốt (25/10)
 

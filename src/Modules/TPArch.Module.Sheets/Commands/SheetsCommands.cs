@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
@@ -25,7 +26,7 @@ namespace TPArch.Module.Sheets.Commands
     /// Bộ bản vẽ trên Model (R1b, spec docs/specs/ui/README.md mục 4): khung bản vẽ (giấy + khung tên), zoom tới khung, đánh số,
     /// bảng danh mục. Mọi khung / danh mục vẽ lại trong cùng transaction của lệnh — UNDO một lần là về như cũ.
     /// </summary>
-    public sealed class SheetsCommands
+    public sealed partial class SheetsCommands
     {
         /// <summary>Bảng khung bản vẽ giữa màn hình → rê khung giấy trên Model (con trỏ ở tâm) → bấm đặt. Cả bộ đánh số lại.</summary>
         [CommandMethod(SheetsCommandNames.New)]
@@ -296,7 +297,9 @@ namespace TPArch.Module.Sheets.Commands
         /// Đọc mọi khung + danh mục trong Model, cho <paramref name="mutate"/> sửa danh sách khung (trả về &lt; 0 = không đổi gì,
         /// bỏ vẽ lại), rồi vẽ lại mọi khung và mọi bảng danh mục. Trả về số khung.
         /// </summary>
-        private static int Rewrite(Transaction tr, Database db, Func<List<SheetFrame>, int>? mutate)
+        /// <param name="applied">Khung (handle) vừa áp sửa thuộc tính — khung KHÁC còn sửa chưa quét (file đối tác mở thẳng) thì không vẽ lại
+        /// (không ghi đè im lặng, ADR-0011 nguyên tắc 4).</param>
+        internal static int Rewrite(Transaction tr, Database db, Func<List<SheetFrame>, int>? mutate, ICollection<long>? applied = null)
         {
             var sheets = new List<(BlockReference Reference, SheetFrame Frame)>();
             var indexes = new List<(BlockReference Reference, SheetIndex Index)>();
@@ -336,12 +339,13 @@ namespace TPArch.Module.Sheets.Commands
             SheetRenderer renderer = Renderer(tr, db);
             foreach ((BlockReference reference, SheetFrame frame) in sheets)
             {
-                if (!reference.IsWriteEnabled)
+                if (ToolBlocks.HasPendingEdits(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
                 {
-                    reference.UpgradeOpen();
+                    continue; // sửa khung tên của đối tác chưa quét
                 }
 
-                renderer.UpdateSheet(reference, frame);
+                BlockReference writable = reference.IsWriteEnabled ? reference : (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
+                renderer.UpdateSheet(writable, frame);
             }
 
             List<SheetFrame> ordered = SheetRules.Ordered(frames);
