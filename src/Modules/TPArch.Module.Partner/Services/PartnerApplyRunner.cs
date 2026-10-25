@@ -71,7 +71,7 @@ namespace TPArch.Module.Partner.Services
             IPartnerApplier? applier = PartnerAppliers.Find(change.Kind);
             if (applier is null)
             {
-                Set(change, ApplyStatuses.Unsupported, $"Chưa có bộ áp cho loại \"{BimKinds.DisplayName(change.Kind)}\" (sẽ có ở các bước I6–I8).");
+                Set(change, ApplyStatuses.Unsupported, $"Chưa có bộ áp cho loại \"{BimKinds.DisplayName(change.Kind)}\" (sẽ có ở các bước I7–I8).");
                 return;
             }
 

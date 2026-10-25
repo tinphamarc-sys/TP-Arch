@@ -6,6 +6,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
+using TPArch.Core.Interior;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
@@ -145,6 +146,16 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(ComponentObjects.SlabPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Slab;
+            }
+
+            if (name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Room;
+            }
+
+            if (name.StartsWith(InteriorObjects.FurniturePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Furniture;
             }
 
             return name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) ? BimKinds.Symbol : null;

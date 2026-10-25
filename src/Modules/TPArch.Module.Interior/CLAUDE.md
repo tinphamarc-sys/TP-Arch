@@ -29,3 +29,13 @@ Spec `docs/specs/interior/rooms.md` (R4a), `furniture.md` (R4b). Order = 14.
 - Layer `LayerIds.Room` (TPA_PHONG) ngoài `LayerIds.All`, fallback `RoomFallback`.
 - Ô chữ trên mini panel dùng UpdateSourceTrigger=Explicit + code-behind (SelectionChanged / Enter / LostKeyboardFocus) — bảng nhỏ không lấy
   focus nên LostFocus của WPF không đáng tin.
+
+## I6 — tag phòng / đồ nội thất có thuộc tính + vân tay (ADR-0011, đã viết code 25/10, chờ build)
+
+Spec `docs/specs/interop/README.md` mục "Ghi chú I6".
+- `RoomRenderer`: block tag dùng chung `TPA_PHONG_…` (`EnsureBlock`: 3 ATTDEF hiện căn giữa + ẩn) đặt TẠI ĐIỂM TAG; `RoomReader` tính biến đổi
+  từ tư thế lúc vẽ cho tag mới. Create / Update đặt thuộc tính + vân tay; bản COPY → phòng mới.
+- `FurnitureStore.Save` (dữ liệu + thuộc tính + vân tay) — gọi sau mọi lần sửa đồ; đồ dựng sẵn có ATTDEF TEN / RONG / SAU.
+- `Services/InteriorEditSync` + `Commands/InteriorSyncCommands` (`TPA_INTERIOR_SYNC(_AUTO)`, đăng ký `EditSync`); `Services/InteriorPartnerApplier`.
+- `TPA_ROOM_UPDATE` bỏ qua phòng có sửa chưa quét (`ToolBlocks.HasPendingEdits`).
+

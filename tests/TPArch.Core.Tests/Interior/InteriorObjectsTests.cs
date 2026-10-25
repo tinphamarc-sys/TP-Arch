@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
+using TPArch.Core.Interop;
+using Xunit;
+
+namespace TPArch.Core.Tests.Interior
+{
+    /// <summary>Tag phòng / đồ nội thất là block có thuộc tính, áp sửa trên block (ADR-0011, spec interop I6).</summary>
+    public class InteriorObjectsTests
+    {
+        private static Room MakeRoom()
+        {
+            Room room = RoomRules.Create(new[] { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(0, 3000) },
+                new Vector2(2000, 1500), "P1", "Phòng ngủ");
+            room.CeilingHeight = 3000;
+            return room;
+        }
+
+        private static FieldChange Attr(string tag, string after) =>
+            new FieldChange { Field = ChangeFields.AttributePrefix + tag, Label = tag, Before = string.Empty, After = after };
+
+        private static BimFingerprint Pose(double x, double y, double rotation = 0, double sx = 1, double sy = 1) =>
+            new BimFingerprint { X = x, Y = y, Rotation = rotation, ScaleX = sx, ScaleY = sy };
+
+        [Fact]
+        public void Room_Block_Is_Shared_By_Text_Height_And_Layer()
+        {
+            string name = InteriorObjects.RoomBlockName(250, "TPA_PHONG");
+
+            Assert.StartsWith("TPA_PHONG_250_", name);
+            Assert.Equal(name, InteriorObjects.RoomBlockName(250, "TPA_PHONG"));
+            Assert.NotEqual(name, InteriorObjects.RoomBlockName(300, "TPA_PHONG"));
+        }
+
+        [Fact]
+        public void Tag_Layout_Centres_Three_Lines_On_Label()
+        {
+            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(100);
+
+            Assert.Equal(3, layout.Count);
+            Assert.Equal(120, layout[0].Height, 6);
+            double top = layout[0].OffsetY + (layout[0].Height / 2);
+            double bottom = layout[2].OffsetY - (layout[2].Height / 2);
+            Assert.Equal(top, -bottom, 6);
+        }
+
+        [Fact]
+        public void Room_Values_Show_Tag_Lines_And_Hidden_Data()
+        {
+            Dictionary<string, string> values = InteriorObjects.RoomValues(MakeRoom());
+
+            Assert.Equal("PHÒNG NGỦ", values[RoomAttributeTags.Name]);
+            Assert.Contains("12.00 m²", values[RoomAttributeTags.AreaLine]);
+            Assert.Equal("P1", values[RoomAttributeTags.Number]);
+            Assert.Equal("3000", values[RoomAttributeTags.CeilingHeight]);
+        }
+
+        [Fact]
+        public void Room_Edit_Name_Number_Finishes_Ceiling()
+        {
+            Room room = MakeRoom();
+
+            InteriorSyncResult result = InteriorSync.ApplyRoom(room, new[]
+            {
+                Attr(RoomAttributeTags.Name, "Phòng khách"),
+                Attr(RoomAttributeTags.Number, "P9"),
+                Attr(RoomAttributeTags.FloorFinish, "Gỗ"),
+                Attr(RoomAttributeTags.CeilingHeight, "2800"),
+                Attr(RoomAttributeTags.AreaLine, "P9 · 99 m²"),
+            });
+
+            Assert.True(result.Ok);
+            Assert.True(result.Changed);
+            Assert.Equal("Phòng khách", room.Name);
+            Assert.Equal("P9", room.Number);
+            Assert.Equal("Gỗ", room.FloorFinish);
+            Assert.Equal(2800, room.CeilingHeight, 6);
+            Assert.NotEmpty(result.Notes); // dòng diện tích bỏ qua
+        }
+
+        [Fact]
+        public void Room_Bad_Values_Change_Nothing()
+        {
+            Room room = MakeRoom();
+
+            InteriorSyncResult result = InteriorSync.ApplyRoom(room, new[] { Attr(RoomAttributeTags.Name, " "), Attr(RoomAttributeTags.CeilingHeight, "cao") });
+
+            Assert.Equal(2, result.Errors.Count);
+            Assert.Equal("Phòng ngủ", room.Name);
+            Assert.Equal(3000, room.CeilingHeight, 6);
+        }
+
+        [Fact]
+        public void Room_Move_Shifts_Label_And_Boundary()
+        {
+            Room room = MakeRoom();
+
+            InteriorSyncResult result = InteriorSync.MoveRoom(room, Pose(2000, 1500), Pose(2500, 1500));
+
+            Assert.True(result.Changed);
+            Assert.Equal(2500, room.LabelX, 6);
+            Assert.Equal(12, RoomRules.Area(room), 6);
+        }
+
+        [Fact]
+        public void Furniture_Builtin_Resize_And_Library_Cannot()
+        {
+            var builtin = new Furniture { Source = FurnitureSource.Builtin, Name = "Giường", Width = 1600, Depth = 2000 };
+            InteriorSyncResult resized = InteriorSync.ApplyFurniture(builtin, new[] { Attr(FurnitureAttributeTags.Width, "1800") });
+            Assert.True(resized.Resized);
+            Assert.Equal(1800, builtin.Width, 6);
+
+            var library = new Furniture { Source = FurnitureSource.File, Name = "Sofa", Width = 2000, Depth = 900 };
+            Assert.False(InteriorSync.ApplyFurniture(library, new[] { Attr(FurnitureAttributeTags.Width, "2200") }).Ok);
+            Assert.True(InteriorSync.ApplyFurniture(library, new[] { Attr(FurnitureAttributeTags.Name, "Sofa góc") }).Changed);
+        }
+
+        [Fact]
+        public void Pose_Apply_Mirror_Gives_Negative_Y_Scale()
+        {
+            // Lật qua trục X: block tại (1000, 0) góc 0 → (1000, 0), trục Y cục bộ ngược → tỷ lệ Y âm.
+            Func<Vector2, Vector2> map = BimPose.Map(Pose(0, 0), Pose(0, 0, 0, 1, -1));
+
+            (Vector2 position, double rotation, double scaleY) = BimPose.Apply(map, new Vector2(1000, 500), 0, 1, 1);
+
+            Assert.Equal(1000, position.X, 6);
+            Assert.Equal(-500, position.Y, 6);
+            Assert.Equal(0, rotation, 6);
+            Assert.Equal(-1, scaleY, 6);
+        }
+
+        [Fact]
+        public void Pose_Apply_Rotation()
+        {
+            Func<Vector2, Vector2> map = BimPose.Map(Pose(0, 0), Pose(0, 0, Math.PI / 2));
+
+            (Vector2 position, double rotation, double scaleY) = BimPose.Apply(map, new Vector2(1000, 0), 0, 1, 1);
+
+            Assert.Equal(0, position.X, 6);
+            Assert.Equal(1000, position.Y, 6);
+            Assert.Equal(Math.PI / 2, rotation, 6);
+            Assert.Equal(1, scaleY, 6);
+        }
+    }
+}

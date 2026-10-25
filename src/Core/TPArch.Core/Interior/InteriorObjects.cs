@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Interior
+{
+    /// <summary>Thuộc tính trên block tag phòng (ADR-0011, I6): 3 dòng HIỆN (tên / số + diện tích / cos) + thông số ẩn.</summary>
+    public static class RoomAttributeTags
+    {
+        public const string Name = "TEN_PHONG";
+        public const string AreaLine = "DIEN_TICH";
+        public const string Level = "COS";
+        public const string Number = "SO_PHONG";
+        public const string FloorFinish = "VAT_LIEU_SAN";
+        public const string WallFinish = "VAT_LIEU_TUONG";
+        public const string CeilingFinish = "VAT_LIEU_TRAN";
+        public const string CeilingHeight = "CAO_TRAN";
+
+        /// <summary>Dòng hiện theo thứ tự <see cref="RoomRules.TagLines"/>.</summary>
+        public static readonly IReadOnlyList<(string Tag, string Prompt)> Visible = new[]
+        {
+            (Name, "Tên phòng"),
+            (AreaLine, "Số phòng · diện tích (tool tự tính)"),
+            (Level, "Cos sàn (tool tự tính)"),
+        };
+
+        public static readonly IReadOnlyList<(string Tag, string Prompt)> Hidden = new[]
+        {
+            (Number, "Số phòng"),
+            (FloorFinish, "Vật liệu sàn"),
+            (WallFinish, "Vật liệu tường"),
+            (CeilingFinish, "Vật liệu trần"),
+            (CeilingHeight, "Cao trần (mm)"),
+        };
+    }
+
+    /// <summary>Thuộc tính ẩn trên block đồ nội thất DỰNG SẴN (block thư viện / của bạn giữ nguyên, không thêm thuộc tính).</summary>
+    public static class FurnitureAttributeTags
+    {
+        public const string Name = "TEN";
+        public const string Width = "RONG";
+        public const string Depth = "SAU";
+
+        public static readonly IReadOnlyList<(string Tag, string Prompt)> All = new[]
+        {
+            (Name, "Tên đồ"),
+            (Width, "Rộng (mm)"),
+            (Depth, "Sâu (mm)"),
+        };
+    }
+
+    /// <summary>
+    /// Phòng / đồ nội thất là block reference có TÊN + thuộc tính (ADR-0011, spec interop I6). Thuần — test <c>InteriorObjectsTests</c>.
+    /// Dữ liệu (<c>tpa.room / tpa.furniture</c>) vẫn là nguồn chuẩn.
+    /// </summary>
+    public static class InteriorObjects
+    {
+        public const string RoomPrefix = "TPA_PHONG_";
+
+        /// <summary>Tiền tố block đồ dựng sẵn / nạp từ file thư viện (<see cref="FurnitureRules.BlockName"/>, <c>TPA_NTF_</c>).</summary>
+        public const string FurniturePrefix = "TPA_NT";
+
+        /// <summary>Block tag phòng DÙNG CHUNG (chỉ có thuộc tính, toạ độ cục bộ quanh điểm tag): theo cỡ chữ + layer.</summary>
+        public static string RoomBlockName(double textHeight, string? layer)
+        {
+            string key = Number(textHeight) + "|" + (layer ?? string.Empty);
+            uint hash = 2166136261; // FNV-1a 32 bit
+            foreach (char c in key)
+            {
+                hash ^= c;
+                hash *= 16777619;
+            }
+
+            return RoomPrefix + Number(textHeight) + "_" + hash.ToString("X8", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Vị trí (so với điểm tag) + cỡ chữ của 3 dòng tag, như cách vẽ cũ: dòng 1 = 1,2h, dòng 2 = h, dòng 3 = 0,85h, cách 0,45h, cụm chữ
+        /// giữa điểm tag.
+        /// </summary>
+        public static List<(double OffsetY, double Height)> TagLayout(double textHeight, int lines = 3)
+        {
+            double h = textHeight > 0 ? textHeight : 250;
+            double[] heights = { h * 1.2, h, h * 0.85 };
+            double gap = h * 0.45;
+            int count = Math.Max(1, Math.Min(lines, heights.Length));
+            double total = heights.Take(count).Sum() + (gap * (count - 1));
+            double y = total / 2;
+            var result = new List<(double, double)>();
+            for (int i = 0; i < count; i++)
+            {
+                y -= heights[i] / 2;
+                result.Add((y, heights[i]));
+                y -= (heights[i] / 2) + gap;
+            }
+
+            return result;
+        }
+
+        public static Dictionary<string, string> RoomValues(Room room)
+        {
+            if (room is null)
+            {
+                throw new ArgumentNullException(nameof(room));
+            }
+
+            IReadOnlyList<string> lines = RoomRules.TagLines(room);
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [RoomAttributeTags.Name] = lines[0],
+                [RoomAttributeTags.AreaLine] = lines[1],
+                [RoomAttributeTags.Level] = lines[2],
+                [RoomAttributeTags.Number] = room.Number ?? string.Empty,
+                [RoomAttributeTags.FloorFinish] = room.FloorFinish ?? string.Empty,
+                [RoomAttributeTags.WallFinish] = room.WallFinish ?? string.Empty,
+                [RoomAttributeTags.CeilingFinish] = room.CeilingFinish ?? string.Empty,
+                [RoomAttributeTags.CeilingHeight] = Number(room.CeilingHeight),
+            };
+        }
+
+        public static Dictionary<string, string> FurnitureValues(Furniture item) =>
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [FurnitureAttributeTags.Name] = item?.Name ?? string.Empty,
+                [FurnitureAttributeTags.Width] = Number(item?.Width ?? 0),
+                [FurnitureAttributeTags.Depth] = Number(item?.Depth ?? 0),
+            };
+
+        internal static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Kết quả áp thay đổi trên block phòng / đồ.</summary>
+    public sealed class InteriorSyncResult
+    {
+        public bool Changed { get; set; }
+
+        /// <summary>Đồ dựng sẵn đổi kích thước → cần block mới.</summary>
+        public bool Resized { get; set; }
+
+        public List<string> Errors { get; } = new List<string>();
+
+        public List<string> Notes { get; } = new List<string>();
+
+        public bool Ok => Errors.Count == 0;
+    }
+
+    /// <summary>Áp sửa trên block phòng / đồ nội thất vào dữ liệu (ADR-0011, I6). Kiểm tra hết trước khi đổi. Thuần.</summary>
+    public static class InteriorSync
+    {
+        public static InteriorSyncResult ApplyRoom(Room room, IReadOnlyList<FieldChange> fields)
+        {
+            if (room is null)
+            {
+                throw new ArgumentNullException(nameof(room));
+            }
+
+            var result = new InteriorSyncResult();
+            List<FieldChange> list = (fields ?? Array.Empty<FieldChange>()).ToList();
+            double? ceiling = null;
+            if (Find(list, RoomAttributeTags.CeilingHeight) is FieldChange height)
+            {
+                if (AttributeValues.TryParseNumber(height.After, out double h) && h > 0)
+                {
+                    ceiling = h;
+                }
+                else
+                {
+                    result.Errors.Add($"Cao trần \"{height.After}\" không phải số dương.");
+                }
+            }
+
+            if (Find(list, RoomAttributeTags.Name) is FieldChange name && name.After.Trim().Length == 0)
+            {
+                result.Errors.Add("Tên phòng không được để trống.");
+            }
+
+            if (!result.Ok)
+            {
+                return result;
+            }
+
+            string before = JsonCodec.Serialize(room);
+            if (Find(list, RoomAttributeTags.Name) is FieldChange newName)
+            {
+                room.Name = newName.After.Trim();
+            }
+
+            if (Find(list, RoomAttributeTags.Number) is FieldChange number)
+            {
+                room.Number = number.After.Trim();
+            }
+
+            if (Find(list, RoomAttributeTags.FloorFinish) is FieldChange floor)
+            {
+                room.FloorFinish = floor.After.Trim();
+            }
+
+            if (Find(list, RoomAttributeTags.WallFinish) is FieldChange wall)
+            {
+                room.WallFinish = wall.After.Trim();
+            }
+
+            if (Find(list, RoomAttributeTags.CeilingFinish) is FieldChange top)
+            {
+                room.CeilingFinish = top.After.Trim();
+            }
+
+            if (ceiling.HasValue)
+            {
+                room.CeilingHeight = ceiling.Value;
+            }
+
+            if (Find(list, RoomAttributeTags.AreaLine) != null || Find(list, RoomAttributeTags.Level) != null)
+            {
+                result.Notes.Add("Bỏ qua dòng diện tích / cos (tool tự tính theo tường và tầng).");
+            }
+
+            result.Changed = !string.Equals(before, JsonCodec.Serialize(room), StringComparison.Ordinal);
+            return result;
+        }
+
+        /// <summary>Dời / xoay / lật cả tag phòng: điểm tag + biên theo phép biến đổi (biên được tính lại theo tường ở lần cập nhật phòng sau).</summary>
+        public static InteriorSyncResult MoveRoom(Room room, BimFingerprint before, BimFingerprint after)
+        {
+            if (room is null)
+            {
+                throw new ArgumentNullException(nameof(room));
+            }
+
+            Func<Vector2, Vector2> map = BimPose.Map(before, after);
+            var result = new InteriorSyncResult();
+            Vector2 label = map(room.Label);
+            result.Changed = label.DistanceTo(room.Label) > Tolerance.Length || room.Points.Any(p => map(p).DistanceTo(p) > Tolerance.Length);
+            List<Vector2> points = room.Points.Select(map).ToList();
+            room.Label = label;
+            if (points.Count >= 3)
+            {
+                RoomRules.SetBoundary(room, points);
+            }
+
+            return result;
+        }
+
+        /// <summary>Sửa TEN / RONG / SAU của đồ dựng sẵn (đồ từ thư viện / bản vẽ: chỉ đổi tên được).</summary>
+        public static InteriorSyncResult ApplyFurniture(Furniture item, IReadOnlyList<FieldChange> fields)
+        {
+            if (item is null)
+            {
+                throw new ArgumentNullException(nameof(item));
+            }
+
+            var result = new InteriorSyncResult();
+            List<FieldChange> list = (fields ?? Array.Empty<FieldChange>()).ToList();
+            double? width = Positive(list, FurnitureAttributeTags.Width, "Rộng", result);
+            double? depth = Positive(list, FurnitureAttributeTags.Depth, "Sâu", result);
+            if ((width.HasValue || depth.HasValue) && item.Source != FurnitureSource.Builtin)
+            {
+                result.Errors.Add("Đồ từ thư viện / bản vẽ không đổi kích thước được — đổi bằng tool (chọn mẫu khác).");
+            }
+
+            if (!result.Ok)
+            {
+                return result;
+            }
+
+            string before = JsonCodec.Serialize(item);
+            if (Find(list, FurnitureAttributeTags.Name) is FieldChange name && name.After.Trim().Length > 0)
+            {
+                item.Name = name.After.Trim();
+            }
+
+            if (width.HasValue || depth.HasValue)
+            {
+                result.Resized = Math.Abs((width ?? item.Width) - item.Width) > Tolerance.Length || Math.Abs((depth ?? item.Depth) - item.Depth) > Tolerance.Length;
+                item.Width = width ?? item.Width;
+                item.Depth = depth ?? item.Depth;
+            }
+
+            result.Changed = !string.Equals(before, JsonCodec.Serialize(item), StringComparison.Ordinal);
+            return result;
+        }
+
+        private static double? Positive(List<FieldChange> list, string tag, string label, InteriorSyncResult result)
+        {
+            if (!(Find(list, tag) is FieldChange field))
+            {
+                return null;
+            }
+
+            if (AttributeValues.TryParseNumber(field.After, out double value) && value > 0)
+            {
+                return value;
+            }
+
+            result.Errors.Add($"{label} \"{field.After}\" không phải số dương.");
+            return null;
+        }
+
+        private static FieldChange? Find(List<FieldChange> fields, string tag) =>
+            fields.FirstOrDefault(f => string.Equals(f.Field, ChangeFields.AttributePrefix + tag, StringComparison.OrdinalIgnoreCase));
+    }
+}

@@ -127,8 +127,8 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Cửa / cửa sổ | **I3 ✔**: block `TPA_CUA_…` riêng, thuộc tính ẩn MA_KIEU, RONG, CAO, CAO_DO; dời dọc tường, lật, xoay 180°, copy, xóa. Sau (I8): block động rộng / hướng mở | đổi thông số + vị trí trên tường, tường khoét lại |
 | Tường | **I4 ✔**: block `TPA_TUONG_…`, dời / xoay / lật / copy / xóa; thuộc tính MA_KIEU, DAY, CAO, CAO_DO_CHAN; hình (Q3 → I8) | dời / copy / xóa + thuộc tính |
 | Cột, dầm, sàn | **I5 ✔**: block `TPA_COT_ / TPA_DAM_ / TPA_SAN_…`; thuộc tính mã kiểu, ký hiệu, kích thước, cao / cao độ; dời / xoay / lật / copy / xóa | cập nhật |
-| Nội thất | block thư viện (động nếu có); thuộc tính MA, TEN, KICH_THUOC | cập nhật / nhận nuôi |
-| Phòng | thuộc tính TEN_PHONG, VAT_LIEU_SAN, VAT_LIEU_TRAN (DIEN_TICH chỉ đọc) | tên, vật liệu |
+| Nội thất | **I6 ✔**: block thư viện có tên + vân tay; đồ dựng sẵn thuộc tính TEN, RONG, SAU; dời / xoay / lật / copy / xóa. Block động: I8 | cập nhật / nhận nuôi (I8) |
+| Phòng | **I6 ✔**: tag `TPA_PHONG_…` — TEN_PHONG (hiện), SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (DIEN_TICH, COS chỉ đọc) | tên, số, vật liệu, cao trần, dời tag |
 | Ký hiệu cos | block động kiểu `level_elev`; COTCAODO, TENSAN | cos sửa tay → hỏi |
 | Mặt cắt / trích đoạn | block động kiểu `NT_Ky hieu cat doi` (lật, độ dài); KY_HIEU, BANVE | vị trí đường cắt, tên |
 | Lưới trục | bóng trục = block thuộc tính TEN_TRUC; trục = line | sửa tên trục → đổi tên |
@@ -146,7 +146,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I3 ✔ code | **Cửa / cửa sổ** thành block reference riêng (tách khỏi block tường, tường khoét theo cửa) + thuộc tính MA_KIEU, RONG, CAO, CAO_DO… + bộ áp | đối tác đổi kích thước / dời cửa → áp được, tường khoét lại |
 | I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
-| I6 | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
+| I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
 | I7 | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
 | I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
@@ -268,6 +268,24 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
   quét) — không ghi đè im lặng. Lưu ý: ⟳ vẽ lại toàn bộ (`TPA_WALL_REGEN`, `TPA_COMPONENT_REGEN`) vẫn vẽ theo dữ liệu tool — mở file đối tác
   thì "Quét file đang mở" TRƯỚC. Block cấu kiện không còn ai dùng được dọn sau mỗi lần trim / đồng bộ.
 - Thử tay: F 323–330.
+
+## Ghi chú I6 (đã code 25/10, nhánh `claude/interop-i6-interior`)
+
+- Phòng: tag = block DÙNG CHUNG `TPA_PHONG_<cỡ chữ>_<băm>` đặt TẠI ĐIỂM TAG (trước: `*U` tại gốc chứa DBText). Trong block chỉ có thuộc tính:
+  3 dòng HIỆN như cũ — **TEN_PHONG** (sửa được), **DIEN_TICH** ("P2 · 12.50 m²", tool tự tính), **COS** (tool tự tính) — và ẩn **SO_PHONG,
+  VAT_LIEU_SAN, VAT_LIEU_TUONG, VAT_LIEU_TRAN, CAO_TRAN**. Đối tác bấm đúp sửa tên / số / vật liệu / cao trần. `RoomReader`: tag mới tính
+  biến đổi từ tư thế lúc vẽ (dời tới điểm tag); tag cũ như trước. Vân tay kind `room`.
+- Đồ nội thất: block vốn có tên (`TPA_NT_…` dựng sẵn, `TPA_NTF_…` từ file, block của bạn) → thêm vân tay kind `furniture`; đồ DỰNG SẴN có thuộc
+  tính ẩn **TEN, RONG, SAU** (block cũ được thêm ở lần dùng sau); block thư viện / của bạn giữ nguyên (không thêm thuộc tính).
+- Core `Interior/InteriorObjects.cs` (`RoomAttributeTags`, `FurnitureAttributeTags`, `InteriorObjects` — tên block, bố cục 3 dòng, giá trị;
+  `InteriorSync.ApplyRoom / MoveRoom / ApplyFurniture`), `BimPose.Apply` (tư thế block sau phép biến đổi, lật → tỷ lệ Y âm). Test
+  `InteriorObjectsTests`.
+- Lớp Cad `Interop/ToolBlocks`: phần chung block có tên + thuộc tính (tạo / đặt tên / dọn, ATTDEF, AttributeReference căn giữa, bản COPY,
+  `HasPendingEdits`) — module Cấu kiện dùng lại.
+- Trong phiên (`TPA_INTERIOR_SYNC_AUTO` qua `EditSync`): MOVE tag phòng → biên tính lại theo tường tại điểm mới; COPY → phòng / đồ mới;
+  sửa thuộc tính → dữ liệu; dời / xoay đồ → vân tay mới. `TPA_ROOM_UPDATE` (tự chạy sau lệnh tường) BỎ QUA phòng có sửa chưa quét + báo.
+- Bộ áp `InteriorPartnerApplier` (phòng + đồ): sửa / dời / xóa / bản sao; đổi block khác / chèn thêm → chưa hỗ trợ (I8).
+- Thử tay: F 331–337.
 
 ## Quyết định đã chốt (25/10)
 

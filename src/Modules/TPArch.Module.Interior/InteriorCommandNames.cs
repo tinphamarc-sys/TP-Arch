@@ -10,5 +10,7 @@ namespace TPArch.Module.Interior
         public const string FurniturePlace = "TPA_FURNITURE_PLACE";    // Chọn đồ trên bảng nhỏ → rê (áp tường) → bấm đặt
         public const string FurnitureQuickEdit = "TPA_FURNITURE_QUICKEDIT"; // Mini panel sửa đồ (một bước UNDO)
         public const string FurnitureSchedule = "TPA_FURNITURE_SCHEDULE";   // Đặt bảng thống kê đồ nội thất
+        public const string Sync = "TPA_INTERIOR_SYNC";                // Đồng bộ phòng / đồ sửa bằng lệnh AutoCAD — cả không gian (ADR-0011 I6)
+        public const string SyncAuto = "TPA_INTERIOR_SYNC_AUTO";       // Như trên, chỉ đối tượng vừa sửa trong phiên (EditSync tự gửi)
     }
 }

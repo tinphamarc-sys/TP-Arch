@@ -59,6 +59,31 @@ namespace TPArch.Core.Interop
             return mapped.DistanceTo(axisAfter) <= Math.Max(tolerance, 1);
         }
 
+        /// <summary>
+        /// Tư thế mới của một block reference (vị trí, góc, dấu tỷ lệ) sau phép biến đổi <paramref name="map"/>: trục X cục bộ theo ảnh của nó,
+        /// lật (ảnh trục Y ngược chiều) → tỷ lệ Y âm. Trả về tỷ lệ X luôn +1.
+        /// </summary>
+        public static (Vector2 Position, double Rotation, double ScaleY) Apply(Func<Vector2, Vector2> map, Vector2 position, double rotation,
+            double scaleX, double scaleY)
+        {
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            Vector2 origin = map(position);
+            Vector2 xAxis = map(position + Rotate(new Vector2(Sign(scaleX) * 1000, 0), rotation)) - origin;
+            Vector2 yAxis = map(position + Rotate(new Vector2(0, Sign(scaleY) * 1000), rotation)) - origin;
+            double angle = Math.Atan2(xAxis.Y, xAxis.X);
+            if (angle < 0)
+            {
+                angle += 2 * Math.PI;
+            }
+
+            double cross = (xAxis.X * yAxis.Y) - (xAxis.Y * yAxis.X);
+            return (origin, angle, cross < 0 ? -1 : 1);
+        }
+
         public static Vector2 Rotate(Vector2 v, double angle)
         {
             double c = Math.Cos(angle);

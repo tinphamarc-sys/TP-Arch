@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Project;
@@ -161,6 +162,7 @@ namespace TPArch.Module.Interior.Commands
                 Database db = doc.Database;
                 var lost = new List<string>();
                 int count = 0;
+                int pending = 0;
                 db.Run(tr =>
                 {
                     List<RoomItem> rooms = RoomReader.All(tr, db);
@@ -176,6 +178,12 @@ namespace TPArch.Module.Interior.Commands
                     foreach (RoomItem item in rooms)
                     {
                         Room room = item.Room;
+                        if (ToolBlocks.HasPendingEdits(tr, (BlockReference)tr.GetObject(item.Id, OpenMode.ForRead)))
+                        {
+                            pending++; // sửa của đối tác chưa quét → không ghi đè (ADR-0011 nguyên tắc 4)
+                            continue;
+                        }
+
                         if (!faces.TryGetValue(room.LevelId, out var source))
                         {
                             source = RoomRenderer.FaceLines(tr, db, room.LevelId);
@@ -204,6 +212,11 @@ namespace TPArch.Module.Interior.Commands
                     RoomScheduleRenderer.UpdateAll(tr, db, settings);
                     FurnitureScheduleRenderer.UpdateAll(tr, db, settings);
                 });
+
+                if (pending > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: {pending} phòng có sửa chưa quét (file đối tác?) — giữ nguyên; tab Đối tác › Quét file đang mở rồi áp.");
+                }
 
                 if (lost.Count > 0)
                 {

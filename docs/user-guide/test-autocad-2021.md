@@ -417,6 +417,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 328 | COPY 1 cột, 1 dầm, 1 sàn; sửa bản sao | Bản sao là đối tượng mới (sửa bản sao không đổi bản gốc); cột sao vẫn dùng chung block tiết diện |
 | 329 | (đối tác, máy KHÔNG có TP-Arch) Dời 1 cột, đổi SAU 1 cột, xóa 1 dầm, COPY 1 sàn → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 4 dòng Cột / Dầm / Sàn "Áp được"; áp xong file gốc giống file đối tác, dầm trim đúng |
 | 330 | Mở THẲNG file đối tác ở 329 → Quét file đang mở → Áp hết | Như 329; không còn bản sao thừa |
+| 331 | (I6 phòng) Bản vẽ cũ có phòng → nút cập nhật phòng (`TPA_ROOM_UPDATE`) → bấm 1 tag phòng | Properties: Block Reference `TPA_PHONG_250_…` (cỡ chữ); tag 3 dòng y như cũ, nằm đúng chỗ |
+| 332 | Bấm đúp tag phòng | Bảng thuộc tính: TEN_PHONG, DIEN_TICH, COS (hiện) + SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (ẩn); đổi TEN_PHONG → tag đổi chữ, tab Nội thất / bảng thống kê phòng đổi theo |
+| 333 | Sửa DIEN_TICH thành số khác; CAO_TRAN = "abc" | DIEN_TICH về như cũ (tool tự tính); CAO_TRAN sai → về như cũ + báo |
+| 334 | MOVE tag phòng sang phòng bên cạnh; COPY tag vào 1 phòng chưa có tag | Phòng dời: biên + diện tích theo phòng mới; bản sao thành phòng mới (diện tích đúng phòng đó) |
+| 335 | (đồ) Đặt 1 giường dựng sẵn → bấm đúp → RONG 1600 → 1800; MOVE / ROTATE / MIRROR 1 đồ thư viện | Giường rộng ra; đồ thư viện dời / xoay / lật bình thường; bảng thống kê đồ đúng |
+| 336 | (đối tác, máy KHÔNG có TP-Arch) Đổi TEN_PHONG 1 phòng, dời 1 đồ, xóa 1 đồ, COPY 1 đồ → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 4 dòng Phòng / Đồ "Áp được"; áp xong file gốc giống file đối tác |
+| 337 | Mở THẲNG file đối tác ở 336 → bấm 1 lệnh tường bất kỳ (phòng tự cập nhật) | Dòng lệnh báo "phòng có sửa chưa quét — giữ nguyên"; tên phòng đối tác sửa KHÔNG bị mất; Quét file đang mở → Áp hết → đúng |
 
 ## G. Gửi kết quả cho Claude
 
