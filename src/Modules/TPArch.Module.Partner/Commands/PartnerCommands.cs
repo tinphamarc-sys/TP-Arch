@@ -45,7 +45,7 @@ namespace TPArch.Module.Partner.Commands
                 {
                     if (string.Equals(Path.GetFullPath(file), Path.GetFullPath(doc.Name), StringComparison.OrdinalIgnoreCase))
                     {
-                        ed.WriteMessage($"\nTP-Arch: bỏ qua {Path.GetFileName(file)} — đây là file đang mở (muốn xem thay đổi trong chính file này: bấm "Quét file đang mở").");
+                        ed.WriteMessage($"\nTP-Arch: bỏ qua {Path.GetFileName(file)} — đây là file đang mở (muốn xem thay đổi trong chính file này: bấm \"Quét file đang mở\").");
                         continue;
                     }
 
