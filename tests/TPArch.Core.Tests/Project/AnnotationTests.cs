@@ -405,6 +405,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(100 + (Text * 1.4), small.At.Y, 6); // ký hiệu 1 dòng: như cũ
             Assert.Equal(100 + 900 + (Text * 0.5), big.At.Y, 6); // mép ký hiệu hở mặt tường 0,5 × chữ
             Assert.Same(door, big.Opening);
+            Assert.Equal(door.Id, big.SourceId);
+            Assert.Equal(wall.Id + ":0", AnnotationRules.WallTags(new List<Wall> { wall }, w => "T200", Text).Single().SourceId);
         }
 
         [Fact]

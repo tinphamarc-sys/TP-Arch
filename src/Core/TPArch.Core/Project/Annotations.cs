@@ -185,6 +185,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Lỗ mở được tag (tag cửa) — để điền rộng / cao / cao độ.</summary>
         public WallOpening? Opening { get; set; }
+
+        /// <summary>Mã ổn định của thứ được tag (tường + đoạn, hoặc lỗ mở) — ghép thành mã BIM của tag (vân tay, ADR-0011).</summary>
+        public string SourceId { get; set; } = string.Empty;
     }
 
     /// <summary>Quy tắc dim tự động + tag (thuần, test <c>AnnotationTests</c>).</summary>
@@ -533,6 +536,7 @@ namespace TPArch.Core.Project
                     Text = best.Code,
                     Boxed = true,
                     Wall = best.Wall,
+                    SourceId = best.Wall.Id + ":" + best.Segment.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 });
             }
 
@@ -578,6 +582,7 @@ namespace TPArch.Core.Project
                         Text = code.Trim(),
                         Wall = wall,
                         Opening = opening,
+                        SourceId = opening.Id,
                     });
                 }
             }

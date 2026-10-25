@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
+using Xunit;
+
+namespace TPArch.Core.Tests.Interop
+{
+    /// <summary>So 3 chiều gốc / đối tác / của tôi (spec docs/specs/interop/README.md, ADR-0011).</summary>
+    public class ChangeScannerTests
+    {
+        private static BimFingerprint Door(string id = "d1", long handle = 100, double x = 0, string size = "900x2200") => new BimFingerprint
+        {
+            BimId = id,
+            Kind = BimKinds.Door,
+            Handle = handle,
+            Block = "TPA_CUA_D1",
+            X = x,
+            Layer = "A-DOOR",
+            Attributes = new Dictionary<string, string> { ["MA"] = "D1", ["KICHTHUOC"] = size },
+            Dynamic = new Dictionary<string, string> { ["RCUA"] = "900" },
+        };
+
+        /// <summary>Đối tượng trong file: hiện trạng sửa từ gốc bằng <paramref name="edit"/>, vân tay = gốc.</summary>
+        private static ScannedObject Scanned(BimFingerprint stored, Action<BimFingerprint>? edit = null, long? handle = null)
+        {
+            BimFingerprint actual = stored.Clone();
+            edit?.Invoke(actual);
+            if (handle.HasValue)
+            {
+                actual.Handle = handle.Value;
+            }
+
+            return new ScannedObject(actual, stored);
+        }
+
+        [Fact]
+        public void Untouched_File_Has_No_Changes()
+        {
+            BimFingerprint door = Door();
+
+            List<PartnerChange> changes = ChangeScanner.Compare(new[] { Scanned(door) }, new[] { door }, new[] { Scanned(door) });
+
+            Assert.Empty(changes);
+        }
+
+        [Fact]
+        public void Partner_Edits_Attribute_And_Moves_Door_Can_Apply()
+        {
+            BimFingerprint door = Door();
+            ScannedObject theirs = Scanned(door, a => { a.Attributes["KICHTHUOC"] = "1000x2200"; a.X = 350; a.Dynamic["RCUA"] = "1000"; });
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(new[] { theirs }, new[] { door }, new[] { Scanned(door) }));
+
+            Assert.Equal(ChangeTypes.Modified, change.ChangeType);
+            Assert.True(change.CanApply);
+            Assert.Contains(change.Fields, f => f.Field == ChangeFields.Position && f.After.Contains("dời 350"));
+            FieldChange size = Assert.Single(change.Fields, f => f.Field == "attr:KICHTHUOC");
+            Assert.Equal("900x2200", size.Before);
+            Assert.Equal("1000x2200", size.After);
+            Assert.Equal("900x2200", size.Mine);
+            Assert.Contains(change.Fields, f => f.Field == "dyn:RCUA" && f.After == "1000");
+            Assert.Contains("Cửa", change.Summary);
+        }
+
+        [Fact]
+        public void Both_Sides_Edit_Same_Field_Is_Conflict()
+        {
+            BimFingerprint door = Door();
+            ScannedObject theirs = Scanned(door, a => a.Attributes["KICHTHUOC"] = "1000x2200");
+            ScannedObject mine = Scanned(door, a => a.Attributes["KICHTHUOC"] = "800x2200");
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(new[] { theirs }, new[] { door }, new[] { mine }));
+
+            Assert.True(change.Conflict);
+            Assert.False(change.CanApply);
+            Assert.Contains("KICHTHUOC", change.ConflictReason);
+            Assert.Equal("800x2200", change.Fields[0].Mine);
+        }
+
+        [Fact]
+        public void Different_Fields_On_Each_Side_Do_Not_Conflict()
+        {
+            BimFingerprint door = Door();
+            ScannedObject theirs = Scanned(door, a => a.Attributes["KICHTHUOC"] = "1000x2200");
+            ScannedObject mine = Scanned(door, a => a.X = 500); // tôi dời, đối tác đổi kích thước
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(new[] { theirs }, new[] { door }, new[] { mine }));
+
+            Assert.False(change.Conflict);
+        }
+
+        [Fact]
+        public void Same_Edit_On_Both_Sides_Is_Not_Conflict()
+        {
+            BimFingerprint door = Door();
+            ScannedObject theirs = Scanned(door, a => a.Attributes["KICHTHUOC"] = "1000x2200");
+            ScannedObject mine = Scanned(door, a => a.Attributes["KICHTHUOC"] = "1000x2200");
+
+            Assert.False(ChangeScanner.Compare(new[] { theirs }, new[] { door }, new[] { mine }).Single().Conflict);
+        }
+
+        [Fact]
+        public void Partner_Edit_On_Object_I_Deleted_Is_Conflict()
+        {
+            BimFingerprint door = Door();
+            ScannedObject theirs = Scanned(door, a => a.X = 200);
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(new[] { theirs }, new[] { door }, Array.Empty<ScannedObject>()));
+
+            Assert.True(change.Conflict);
+            Assert.Equal(0, change.MyHandle);
+        }
+
+        [Fact]
+        public void Copy_In_Partner_File_Is_New_Object_And_Original_Stays()
+        {
+            BimFingerprint door = Door();
+            ScannedObject original = Scanned(door);
+            ScannedObject copy = Scanned(door, a => a.X = 3000, handle: 555);
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(new[] { original, copy }, new[] { door }, new[] { Scanned(door) }));
+
+            Assert.Equal(ChangeTypes.Copied, change.ChangeType);
+            Assert.Equal(555, change.TheirHandle);
+            Assert.Equal(100, change.MyHandle);
+        }
+
+        [Fact]
+        public void Missing_From_Partner_File_Is_Deleted_Unless_Gone_Here_Too()
+        {
+            BimFingerprint a = Door("a", 100);
+            BimFingerprint b = Door("b", 101);
+
+            List<PartnerChange> changes = ChangeScanner.Compare(Array.Empty<ScannedObject>(), new[] { a, b }, new[] { Scanned(a) });
+
+            PartnerChange deleted = Assert.Single(changes);
+            Assert.Equal(ChangeTypes.Deleted, deleted.ChangeType);
+            Assert.Equal("a", deleted.BimId);
+            Assert.True(deleted.CanApply);
+        }
+
+        [Fact]
+        public void Deleted_By_Partner_But_Edited_By_Me_Is_Conflict()
+        {
+            BimFingerprint a = Door("a", 100);
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(Array.Empty<ScannedObject>(), new[] { a }, new[] { Scanned(a, x => x.X = 900) }));
+
+            Assert.True(change.Conflict);
+            Assert.Contains("Vị trí", change.ConflictReason);
+        }
+
+        [Fact]
+        public void Block_Without_Fingerprint_Is_Added()
+        {
+            var plain = new BimFingerprint { Kind = BimKinds.Door, Handle = 900, Block = "TPA_CUA_D2" };
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(new[] { new ScannedObject(plain, null) }, Array.Empty<BimFingerprint>(), Array.Empty<ScannedObject>()));
+
+            Assert.Equal(ChangeTypes.Added, change.ChangeType);
+            Assert.Contains("chưa có dữ liệu BIM", change.Summary);
+        }
+
+        [Fact]
+        public void Diff_Detects_Rotation_Mirror_Scale_Layer_And_Ignores_Tiny_Moves()
+        {
+            BimFingerprint before = Door();
+            BimFingerprint after = before.Clone();
+            after.X = 0.2; // dưới 0,5 mm
+            after.Rotation = Math.PI / 2;
+            after.ScaleX = -1;
+            after.Layer = "0";
+
+            List<string> fields = ChangeScanner.Diff(before, after).Select(f => f.Field).ToList();
+
+            Assert.Equal(new[] { ChangeFields.Rotation, ChangeFields.Mirror, ChangeFields.Layer }, fields);
+            Assert.Empty(ChangeScanner.Diff(before, before.Clone()));
+            after.Rotation = before.Rotation + (2 * Math.PI); // xoay đủ vòng = không đổi
+            Assert.DoesNotContain(ChangeScanner.Diff(before, after), f => f.Field == ChangeFields.Rotation);
+        }
+
+        [Fact]
+        public void Attribute_Names_Compare_Ignoring_Case()
+        {
+            BimFingerprint before = Door();
+            BimFingerprint after = before.Clone();
+            after.Attributes = new Dictionary<string, string> { ["ma"] = "D1", ["kichthuoc"] = "900x2200" };
+
+            Assert.Empty(ChangeScanner.Diff(before, after));
+        }
+
+        [Fact]
+        public void Index_Keeps_Originals_Only_And_Round_Trips()
+        {
+            BimFingerprint door = Door();
+            var objects = new[] { Scanned(door), Scanned(door, handle: 555) };
+
+            BimIndex index = InteropStorage.BuildIndex(objects, new DateTime(2026, 10, 25, 8, 0, 0, DateTimeKind.Utc));
+            BimIndex back = InteropStorage.Index.Unwrap(InteropStorage.Index.Wrap(index));
+
+            BimFingerprint item = Assert.Single(back.Items);
+            Assert.Equal(100, item.Handle);
+            Assert.Equal("2026-10-25T08:00:00Z", back.SavedAt);
+            Assert.Equal("900x2200", item.Attributes["kichthuoc"]);
+        }
+
+        [Fact]
+        public void Fingerprint_Json_Uses_Simple_Maps_And_Old_Json_Gets_Defaults()
+        {
+            string json = JsonCodec.Serialize(Door());
+            BimFingerprint bare = JsonCodec.Deserialize<BimFingerprint>("{\"id\":\"x\"}");
+
+            Assert.Contains("\"KICHTHUOC\":\"900x2200\"", json);
+            Assert.Equal(1, bare.ScaleX);
+            Assert.Empty(bare.Attributes);
+            Assert.True(InteropStorage.IsFingerprint(InteropStorage.Fingerprints.Wrap(bare)));
+        }
+    }
+}

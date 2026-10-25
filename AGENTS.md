@@ -63,11 +63,15 @@ tool đọc lại thay đổi, chuẩn hóa về BIM, liệt kê ở tab Thay đ
    - tham số động (đồ thư viện: rộng cửa, hướng mở, lật…);
    - JSON trong XRecord (id, quan hệ, lịch sử) + dấu vân tay lúc tool ghi.
 3. Mỗi thông số BIM khai báo một chỗ trên bản vẽ (bảng ánh xạ `ParamMap`); đọc / ghi hai chiều qua bảng đó.
-4. KHÔNG ghi đè im lặng sửa của đối tác: quét trước ⟳ và khi mở file → tab Thay đổi (chấp nhận = chuẩn hóa / trả lại).
+4. KHÔNG ghi đè im lặng sửa của đối tác. Người dùng chọn file đối tác gửi lại → tool so 3 chiều (gốc / đối tác / file đang mở) →
+   bảng thay đổi: áp từng mục / áp hết. Xung đột → cảnh báo, không áp. Mỗi mục một giao dịch, lỗi thì hoàn tác; không bao giờ để file
+   hoặc đối tượng mất thông tin BIM.
 5. Tên block, layer, thuộc tính: chữ không dấu theo ⚙ Tiêu chuẩn; lời nhắc thuộc tính tiếng Việt có dấu.
 6. Thư viện = DWG block (block động vẽ bằng Block Editor — .NET API không tạo được tham số động) + file ánh xạ thông số.
+7. Mọi đối tượng đang có được nâng cấp theo chuẩn này ngay (chặng I1 → I8, trước G1b). Mỗi đối tượng tool vẽ phải được **đóng vân tay**
+   (`TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp`).
 
-Đang chuyển dần (chặng I trong `docs/plan.md`). Tag tường / cửa đã theo chuẩn; loại khác chuyển ở I3–I7. Khi sửa một loại đối tượng, đọc
+Đang chuyển (chặng I trong `docs/plan.md`). Tag tường / cửa đã theo chuẩn; loại khác chuyển ở I3–I8. Khi sửa một loại đối tượng, đọc
 spec interop trước.
 
 Phạm vi: tường, cửa, cột, dầm, sàn, móng, cọc, cầu thang, mái, 3D — ở mức **đối tượng kiến trúc**

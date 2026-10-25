@@ -373,6 +373,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 284 | Có TP-Arch: ⟳ sau khi sửa tay ở mục 282; tạo bản vẽ kịch bản "Bố trí nội thất" → ⟳ | Tag về đúng theo mô hình (chữ sửa tay bị ghi đè — như Revit); bản vẽ kịch bản có tag; mở bản vẽ cũ có tag 24/10 → ⟳ → tag cũ thành block riêng, không nhân đôi |
 | 285 | (T4) Cửa sổ → Hình Lục giác, Dòng 1 `{ma}`, Dòng 2 `{rong}x{cao}`, tick Kẻ ngang, Tên "Cửa sổ công ty" → ★ Lưu vào thư viện | Xem trước đổi NGAY khi gõ; ô mẫu có thêm "★ Cửa sổ công ty"; bản vẽ khác mở bảng cũng thấy mẫu ★ này |
 | 286 | Chọn mẫu ★ → − Xóa khỏi thư viện; Hủy bảng | Mẫu biến khỏi danh sách; Hủy → tag trong bản vẽ không đổi. Bảng KHÔNG còn mục "Block công ty" |
+| 287 | (I1 đối tác) File có mặt bằng + tag tường / cửa → ⟳ → **Lưu** (Ctrl+S) | Lưu bình thường, không báo lỗi (tool ghi mục lục ngầm) |
+| 288 | Chép file vừa lưu sang máy KHÔNG có TP-Arch (hoặc mở bằng AutoCAD chưa NETLOAD) → bấm đúp 1 tag cửa đổi D1 → D9; MOVE 1 tag tường; COPY 1 tag; xóa 1 tag → Lưu | Sửa được bình thường bằng AutoCAD thường |
+| 289 | Máy có TP-Arch, mở file GỐC (bản chưa sửa) → ribbon Đối tác › Quét file đối tác (hoặc gõ `TPA_PARTNER_SCAN`) → chọn file đối tác vừa sửa → File | Dòng lệnh: "4 thay đổi (4 áp được, 0 xung đột)": Tag — Chữ MA: D1 → D9; Tag — Vị trí … (dời … mm); Tag — bản sao mới; Tag — đã xóa (hoặc EXPLODE); "(Mục lục lúc gửi: …)" |
+| 290 | Ở file gốc, đổi kiểu chính cửa đó sang D2 → ⟳ → quét lại cùng file đối tác | Dòng tag D1 → D9 thành ⚠ xung đột: "Bạn cũng đã sửa sau khi gửi: Chữ MA" |
+| 291 | Chọn một file trong thư mục có nhiều DWG → trả lời Thumuc | Quét từng file; bỏ qua file đang mở; file không có dữ liệu TP-Arch → "không thấy thay đổi nào" |
 
 ## G. Gửi kết quả cho Claude
 

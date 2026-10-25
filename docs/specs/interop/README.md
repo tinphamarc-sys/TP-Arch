@@ -1,7 +1,7 @@
 # Tương thích đối tác — file mở bằng AutoCAD thường, tool đọc lại thay đổi (chặng I)
 
-Trạng thái: **đề xuất 25/10, chờ người dùng duyệt Q1–Q5** (cuối file). Mục tiêu và nguyên tắc dưới đây người dùng đã chốt 25/10
-(đã ghi `AGENTS.md`, ADR-0011). Chi tiết kỹ thuật và thứ tự làm chờ duyệt.
+Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cuối file). Đã ghi `AGENTS.md`, ADR-0011. Đang làm I1 (nhánh
+`claude/interop-plan`).
 
 ## Mục tiêu (người dùng chốt 25/10)
 
@@ -52,6 +52,13 @@ Trạng thái: **đề xuất 25/10, chờ người dùng duyệt Q1–Q5** (cu�
 
 ## Ràng buộc kỹ thuật phải biết
 
+- **Block có thuộc tính thì tool tự tạo được, block động thì không** (người dùng hỏi 25/10).
+  - Block thuộc tính chỉ là block thường có thêm ô chữ ATTDEF. API có đủ hàm để tạo, nên tag hiện nay tool tự sinh được.
+  - Block động có thêm tham số (Linear, Flip, Visibility…) và hành động (Stretch, Move, Flip…) nối thành "đồ thị" bên trong block.
+    Autodesk chỉ cho tạo đồ thị đó bằng Block Editor; .NET / ObjectARX không có hàm công khai để tạo.
+  - Hướng khả thi: (a) vẽ tay một lần bằng Block Editor rồi để trong thư viện DWG, tool chèn + đặt giá trị (chắc chắn, đã chọn);
+    (b) tool gõ thay người dùng các lệnh của Block Editor (BEDIT, BPARAMETER, BACTION…) — dễ gãy theo phiên bản AutoCAD, chỉ thử
+    nghiệm sau.
 - **AutoCAD .NET API không tạo được tham số / hành động của block động.** API chỉ đọc và đặt giá trị trên block động đã có sẵn
   (`DynamicBlockReferencePropertyCollection`). ⇒ Block động phải vẽ tay bằng Block Editor (người dùng / công ty, AI hướng dẫn từng bước)
   rồi để trong thư viện DWG. Tool chèn, đặt giá trị (RCUA = 900…), rồi đọc lại.
@@ -69,7 +76,17 @@ Trạng thái: **đề xuất 25/10, chờ người dùng duyệt Q1–Q5** (cu�
 - **Dấu vân tay** của mỗi đối tượng, tool ghi mỗi lần vẽ: handle, tên block, điểm chèn, góc, tỷ lệ (âm = lật), layer, giá trị thuộc tính,
   giá trị tham số động, băm hình.
 - **Mục lục** (NOD `TPA_INDEX`): id → handle + vân tay. Dùng để biết thứ đã bị xóa / nổ.
-- Quét khi: mở file (chỉ báo, Q4), trước ⟳, bấm nút "Quét thay đổi". Phân loại:
+- **Quét khi người dùng chọn file (hoặc nhiều file trong thư mục) đối tác gửi lại** (Q4). Tool đọc file đó ngầm (không cần mở lên màn
+  hình) và **so 3 chiều**:
+  - **Gốc** = dấu vân tay nằm trong file đối tác. Đó là trạng thái lúc tool ghi lần cuối, trước khi gửi.
+  - **Đối tác** = hiện trạng các đối tượng trong file đối tác.
+  - **Của tôi** = file đang mở trên máy người có tool. Người dùng có thể đã vẽ tiếp sau khi gửi.
+  - Đối tác đổi một thông số mà người dùng KHÔNG đổi → áp được. Cả hai cùng đổi một thông số, hoặc đối tượng đã bị xóa ở file của tôi →
+    **xung đột**: cảnh báo, không tự áp.
+  - Thay đổi được áp vào **file đang mở** (file gốc của người dùng). File đối tác chỉ đọc, không bị sửa.
+- Mục lục (`TPA_INDEX`) được tool ghi lại mỗi lần LƯU file. File đối tác lưu bằng AutoCAD thường không cập nhật mục lục, nên mục lục
+  trong file đối tác = danh sách lúc gửi → biết đối tác đã xóa gì.
+- Phân loại:
 
 | Loại thay đổi | Nhận biết | Tool đề xuất (chấp nhận = chuẩn hóa) |
 | --- | --- | --- |
@@ -83,14 +100,24 @@ Trạng thái: **đề xuất 25/10, chờ người dùng duyệt Q1–Q5** (cu�
 | Đổi layer / màu | khác vân tay | ghi nhận, mặc định bỏ qua |
 | Nét CAD thường mới | line / polyline trên layer tường… | gợi ý chuyển thành tường (giống "Nét CAD → trục" của G2) — làm sau |
 
-## Tab "Thay đổi"
+## Tab "Đối tác" — bảng thay đổi (Q2)
 
-- Đầu tab: "Đối tác đã sửa 12 thứ: 3 cửa đổi kích thước, 1 tường dời, 2 tag sửa chữ, 1 cửa bị xóa…", kèm ngày quét và tên file.
-- Danh sách nhóm theo loại. Bấm một dòng → zoom tới + tô sáng (cũ / mới). Mỗi dòng có nút: **Chấp nhận** (chuẩn hóa: cập nhật dữ liệu →
-  vẽ lại đúng chuẩn layer / kiểu / mã → chỗ nối, dim, tag, thống kê cập nhật theo), **Trả lại** (vẽ lại theo dữ liệu cũ), **Bỏ qua**.
-  Có nút **Chấp nhận tất cả**.
-- **Nhật ký** lưu trong bản vẽ (NOD `TPA_CHANGELOG`): lần quét, từng mục, quyết định, thời gian — xem lại được lịch sử.
-- Sau: xuất danh sách thay đổi (Excel / PDF) gửi lại đối tác; so sánh hai file.
+- Nút **Chọn file đối tác…** (chọn một hoặc nhiều file DWG) → quét → đầu bảng tóm tắt: "File X: đối tác sửa 12 thứ — 3 cửa đổi kích thước,
+  1 tường dời, 2 tag sửa chữ, 1 cửa bị xóa; 1 xung đột".
+- Bảng mỗi dòng một đối tượng: loại, mã, thay đổi (cũ → mới), trạng thái (**Áp được** / **Xung đột: lý do** / **Chưa hiểu**). Bấm dòng
+  → zoom tới đối tượng trong file đang mở.
+- Mỗi dòng một ô chọn. Nút **Áp các mục đã chọn**, **Áp hết** (bỏ qua các dòng xung đột), **Bỏ qua**.
+- **An toàn khi áp** (người dùng chốt: tránh làm hỏng file / đối tượng khiến tool mất thông tin BIM):
+  1. Mỗi mục áp trong **một giao dịch riêng**. Lỗi giữa chừng → hủy riêng mục đó (file không đổi), dòng chuyển "Lỗi: …". Các mục khác vẫn
+     áp tiếp.
+  2. Trước khi áp, kiểm tra hợp lệ bằng Core: thông số đọc được (vd. "900x2200"), kiểu tồn tại, tường còn đủ dài cho cửa… Không hợp lệ →
+     cảnh báo, không áp.
+  3. Sau khi áp, đọc lại đối tượng và kiểm tra dữ liệu BIM đọc được. Không đọc được → hoàn tác mục đó.
+  4. Dòng xung đột / lỗi giữ trong bảng kèm lý do + nút zoom, để người dùng tự sửa bằng tool trên file của mình.
+  5. Một lần "Áp" = một bước UNDO của AutoCAD.
+- **Nhật ký** lưu trong bản vẽ (NOD `TPA_CHANGELOG`): file đối tác, ngày quét, từng mục, kết quả (đã áp / bỏ qua / xung đột / lỗi).
+- Mỗi loại đối tượng có một **bộ áp** riêng (module của loại đó đăng ký với module Đối tác), cùng khung an toàn ở trên.
+- Sau: xuất danh sách thay đổi (Excel / PDF) gửi lại đối tác.
 
 ## Mức hỗ trợ theo loại đối tượng (đề xuất)
 
@@ -109,28 +136,46 @@ Trạng thái: **đề xuất 25/10, chờ người dùng duyệt Q1–Q5** (cu�
 | Khung tên, bảng thống kê | thuộc tính khung tên; bảng = Table | thông tin dự án từ khung tên |
 | Mô hình 3D | solid thường | không đọc (dựng lại) |
 
-## Lộ trình — chặng I
+## Lộ trình — chặng I (Q5: làm ngay, nâng cấp MỌI đối tượng đã có, sau đó mọi phát triển đi theo hướng này)
 
 | Bước | Nội dung | Nghiệm thu |
 | --- | --- | --- |
-| I0 | Spec này + quy tắc AGENTS.md + ADR-0011 (25/10) | người dùng duyệt Q1–Q5 |
-| I1 | Nền (Core + lớp Cad): `BimSignature` (vân tay), `ObjectIndex` (mục lục NOD), `ChangeScanner` thuần có test, `ParamMap` (thuộc tính / tham số động / hình ↔ trường BIM), đọc / ghi tham số động (cheatsheet). Làm mẫu trên **tag** (đã là block thuộc tính) | sửa chữ tag bằng EATTEDIT → tool liệt kê đúng |
-| I2 | Tab **Thay đổi**: danh sách, zoom, chấp nhận / trả lại / bỏ qua, chấp nhận tất cả, nhật ký | mục I1 xử lý được trên tab |
-| I3 | **Cửa / cửa sổ** thành block reference riêng (tách khỏi block tường, tường khoét theo cửa), thư viện block động + ánh xạ (RCUA → rộng…) | đối tác đổi RCUA / Swing / dời cửa → tool nhận, tường khoét lại |
-| I4 | Tường, cột, dầm, sàn, phòng → block có tên + thuộc tính ẩn / hiện | đối tác sửa MA_KIEU / CAO → tool chuẩn hóa |
-| I5 | Ký hiệu: cos, mặt cắt, trích đoạn, bóng trục, tag phòng, khung tên → block thuộc tính / block động | sửa ký hiệu không cần tool |
-| I6 | Nội thất + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
-| I7 | Nhận nuôi: block thư viện đối tác chèn thêm, nét CAD → tường | đối tác vẽ thêm cửa / tường → tool nhận |
+| I0 | Spec + quy tắc AGENTS.md + ADR-0011 (25/10) | ✔ người dùng chốt Q1–Q5 |
+| I1 | Nền:<br>• Core `Interop`: `BimFingerprint`, `BimIndex`, `ChangeScanner` so 3 chiều + xung đột, `AttributeValues` đọc số liệu thuộc tính<br>• lớp Cad `Fingerprints` (đọc / đóng vân tay, tên block động, tham số động)<br>• module **Đối tác** (`TPArch.Module.Partner`): ghi mục lục khi lưu; lệnh `TPA_PARTNER_SCAN` chọn file đối tác → in tóm tắt<br>• tag đóng vân tay | đối tác sửa chữ / dời / copy / xóa tag → quét liệt kê đúng, xung đột đúng |
+| I2 | Tab **Đối tác**: bảng thay đổi, zoom, áp từng mục / áp hết, khung áp an toàn, nhật ký; bộ áp cho tag | áp hết không hỏng file; mục lỗi có cảnh báo |
+| I3 | **Cửa / cửa sổ** thành block reference riêng (tách khỏi block tường, tường khoét theo cửa) + thuộc tính MA_KIEU, RONG, CAO, CAO_DO… + bộ áp | đối tác đổi kích thước / dời cửa → áp được, tường khoét lại |
+| I4 | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
+| I5 | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
+| I6 | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
+| I7 | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
+| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
+
+Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
 
 Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của người dùng) → sửa thử ~10 loại thay đổi ở bảng trên → mở lại bằng tool
 → tab Thay đổi liệt kê đủ → chấp nhận → bản vẽ đúng chuẩn, vẽ tiếp bình thường.
 
-## Quyết định cần người dùng chốt
+## Ghi chú I1 (đã code 25/10, nhánh `claude/interop-plan`)
 
-| # | Câu hỏi | Đề xuất |
+- Core `TPArch.Core/Interop`:
+  - `BimFingerprint` (+ `BimKinds`, `BimIndex`, `InteropStorage`: khóa `TPA_FP` / `tpa.fp`, NOD `TPA_INDEX` / `tpa.index`);
+  - `ChangeScanner` (`ScannedObject`, `PartnerChange`, `FieldChange`; so 3 chiều, bản sao, xóa, thêm mới, xung đột từng trường);
+  - `AttributeValues` (số, kích thước, cao độ).
+  - Test `ChangeScannerTests`, `AttributeValuesTests`.
+- Cad `TPArch.Cad.AutoCAD/Interop/Fingerprints` (Capture / Stamp / Read / ScanModel / EffectiveName); `EnvelopeStore.WriteKey / ReadKey`.
+- Module `TPArch.Module.Partner` (Order 30, chưa có tab):
+  - `IndexWriter` ghi mục lục khi lưu;
+  - `TPA_PARTNER_SCAN` + `PartnerScanner` (ReadDwgFile, chỉ đọc), in kết quả ra dòng lệnh;
+  - nút ribbon "Đối tác › Quét file đối tác".
+- Tag tường / cửa đóng vân tay (mã BIM `tag:<bộ>:<tường:đoạn | lỗ mở>`, `TagPlacement.SourceId`).
+- Thử tay: mục F 287–291.
+
+## Quyết định đã chốt (25/10)
+
+| # | Câu hỏi | Chốt |
 | --- | --- | --- |
-| Q1 | Thư viện block động lấy từ đâu (API không tạo được block động) | **Cả hai**: tool có bộ mẫu cơ bản (người dùng vẽ bằng Block Editor theo hướng dẫn từng bước của AI, gửi lên repo) **và** cho đăng ký block động của công ty kèm bảng ánh xạ tên thông số (vd. RCUA → rộng cửa, Swing → hướng mở) |
-| Q2 | Thay đổi của đối tác áp vào mô hình thế nào | Chỉ áp khi người có tool bấm **Chấp nhận** trên tab Thay đổi. Riêng dời / xoay / lật có tùy chọn "tự chấp nhận" (bật sẵn, vì an toàn — như tường hiện nay) |
-| Q3 | Đối tác muốn sửa HÌNH tường / sàn (kéo dài, thêm đoạn) | **(a)** bản 1: tường là block, đối tác dời / copy / xóa / sửa thuộc tính; hình thì vẽ nét mới → tool nhận nét CAD → tường (I7). (b) thêm đường tim là polyline thật kéo grip được → nhân đôi đối tượng, dễ lệch — để sau |
-| Q4 | Khi nào quét | Tự quét khi mở file có TP-Arch nhưng **chỉ báo** ("có 12 thay đổi — mở tab"), không tự sửa gì; quét lại trước ⟳ |
-| Q5 | Làm khi nào so với lưới v2 (G1b…) | Làm **I1 + I2 trước G1b** (nền chung cho mọi loại đối tượng). Sau đó chặng nào đụng loại đối tượng nào thì chuyển loại đó sang chuẩn mới (I3–I7 xen vào G / R) |
+| Q1 | Thư viện block động lấy từ đâu | Theo đề xuất: **cả hai** — bộ mẫu cơ bản (người dùng vẽ bằng Block Editor theo hướng dẫn của AI) + đăng ký block động của công ty kèm bảng ánh xạ tên thông số (RCUA → rộng cửa…). Block thuộc tính thường: tool tự tạo |
+| Q2 | Thay đổi của đối tác áp thế nào | **Bảng** liệt kê mọi thay đổi; người dùng chọn mục để áp + nút **Áp hết**. Mục áp được mà có thể lỗi do xung đột → **cảnh báo**, không áp, để người dùng tự sửa bằng tool trên file của mình. Áp an toàn: mỗi mục một giao dịch, kiểm tra trước / sau, lỗi thì hoàn tác mục đó — không bao giờ làm hỏng file hay để đối tượng mất thông tin BIM |
+| Q3 | Đối tác sửa HÌNH tường / sàn | Theo đề xuất (a): dời / copy / xóa / sửa thuộc tính; đoạn tường mới vẽ bằng nét → tool nhận nét CAD → tường (I8) |
+| Q4 | Khi nào quét | **Người dùng chọn file / thư mục đối tác gửi lại rồi quét** (không tự quét khi mở file). So 3 chiều gốc / đối tác / của tôi, áp vào file đang mở |
+| Q5 | Làm khi nào | **Làm ngay**, nâng cấp **mọi đối tượng đã có** trong tool (I1 → I8 trước G1b); mọi phát triển sau luôn theo hướng này |

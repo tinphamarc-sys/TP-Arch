@@ -6,8 +6,10 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -299,6 +301,7 @@ namespace TPArch.Module.Project.Services
             }
 
             EnvelopeStore.Write(_tr, reference, AnnotationStorage.TagItems.Wrap(new TagItem { SetId = set.Id, GridHandle = set.GridHandle }));
+            Fingerprints.Stamp(_tr, reference, "tag:" + set.Id + ":" + tag.SourceId, BimKinds.Tag); // vân tay để quét file đối tác (ADR-0011)
             set.TagHandles.Add(id.Handle.Value);
         }
 

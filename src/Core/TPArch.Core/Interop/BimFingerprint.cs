@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Interop
+{
+    /// <summary>
+    /// Dấu vân tay của MỘT đối tượng tool vẽ (block reference cấp ngoài cùng) — trạng thái lúc tool ghi lần cuối (ADR-0011, spec
+    /// docs/specs/interop/README.md). Cũng dùng làm "hiện trạng" khi quét: cùng các trường, đọc từ bản vẽ. So hai bản → biết đối tác sửa gì.
+    /// </summary>
+    [DataContract]
+    public sealed class BimFingerprint
+    {
+        public BimFingerprint()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>Mã BIM ổn định của đối tượng (không đổi khi tool vẽ lại; COPY của AutoCAD làm trùng mã → bản sao).</summary>
+        [DataMember(Name = "id", Order = 1)]
+        public string BimId { get; set; } = null!;
+
+        /// <summary>Loại (<see cref="BimKinds"/>).</summary>
+        [DataMember(Name = "kind", Order = 2)]
+        public string Kind { get; set; } = null!;
+
+        /// <summary>Handle lúc ghi — COPY giữ nguyên vân tay nhưng handle mới → nhận ra bản sao.</summary>
+        [DataMember(Name = "handle", Order = 3)]
+        public long Handle { get; set; }
+
+        /// <summary>Tên block thật (block động: tên block gốc, không phải *U).</summary>
+        [DataMember(Name = "block", Order = 4)]
+        public string Block { get; set; } = null!;
+
+        [DataMember(Name = "x", Order = 5)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 6)]
+        public double Y { get; set; }
+
+        /// <summary>Góc xoay (radian).</summary>
+        [DataMember(Name = "rotation", Order = 7)]
+        public double Rotation { get; set; }
+
+        [DataMember(Name = "scaleX", Order = 8)]
+        public double ScaleX { get; set; }
+
+        [DataMember(Name = "scaleY", Order = 9)]
+        public double ScaleY { get; set; }
+
+        [DataMember(Name = "layer", Order = 10)]
+        public string Layer { get; set; } = null!;
+
+        /// <summary>Thuộc tính: tên (chữ HOA) → chữ.</summary>
+        [DataMember(Name = "attributes", Order = 11)]
+        public Dictionary<string, string> Attributes { get; set; } = null!;
+
+        /// <summary>Tham số động: tên → giá trị (chuỗi, số theo InvariantCulture).</summary>
+        [DataMember(Name = "dynamic", Order = 12)]
+        public Dictionary<string, string> Dynamic { get; set; } = null!;
+
+        /// <summary>Băm hình bên trong block (rỗng = không so).</summary>
+        [DataMember(Name = "geometry", Order = 13, EmitDefaultValue = false)]
+        public string Geometry { get; set; } = null!;
+
+        /// <summary>Lúc tool ghi (UTC, ISO 8601).</summary>
+        [DataMember(Name = "writtenAt", Order = 14, EmitDefaultValue = false)]
+        public string WrittenAt { get; set; } = null!;
+
+        public bool Mirrored => (ScaleX * ScaleY) < 0;
+
+        public BimFingerprint Clone()
+        {
+            var copy = (BimFingerprint)MemberwiseClone();
+            copy.Attributes = new Dictionary<string, string>(Attributes ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            copy.Dynamic = new Dictionary<string, string>(Dynamic ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            return copy;
+        }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            BimId ??= string.Empty;
+            Kind ??= string.Empty;
+            Block ??= string.Empty;
+            Layer ??= string.Empty;
+            Geometry ??= string.Empty;
+            WrittenAt ??= string.Empty;
+            Attributes = new Dictionary<string, string>(Attributes ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            Dynamic = new Dictionary<string, string>(Dynamic ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        }
+
+        private void SetDefaults()
+        {
+            BimId = string.Empty;
+            Kind = string.Empty;
+            Block = string.Empty;
+            Layer = string.Empty;
+            Geometry = string.Empty;
+            WrittenAt = string.Empty;
+            ScaleX = 1;
+            ScaleY = 1;
+            Attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Dynamic = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Loại đối tượng BIM (khóa <see cref="BimFingerprint.Kind"/>) + tên hiển thị.</summary>
+    public static class BimKinds
+    {
+        public const string Tag = "tag";
+        public const string Wall = "wall";
+        public const string Door = "door";
+        public const string Column = "column";
+        public const string Beam = "beam";
+        public const string Slab = "slab";
+        public const string Room = "room";
+        public const string Furniture = "furniture";
+        public const string Symbol = "symbol";
+
+        public static string DisplayName(string? kind)
+        {
+            switch (kind)
+            {
+                case Tag:
+                    return "Tag";
+                case Wall:
+                    return "Tường";
+                case Door:
+                    return "Cửa";
+                case Column:
+                    return "Cột";
+                case Beam:
+                    return "Dầm";
+                case Slab:
+                    return "Sàn";
+                case Room:
+                    return "Phòng";
+                case Furniture:
+                    return "Nội thất";
+                case Symbol:
+                    return "Ký hiệu";
+                default:
+                    return "Đối tượng";
+            }
+        }
+    }
+
+    /// <summary>
+    /// Mục lục các đối tượng tool vẽ, kèm vân tay — tool ghi vào NOD mỗi lần LƯU file. File đối tác lưu bằng AutoCAD thường không cập nhật
+    /// mục lục → trong file đối tác, mục lục = danh sách lúc gửi → biết đối tác đã xóa gì.
+    /// </summary>
+    [DataContract]
+    public sealed class BimIndex
+    {
+        public BimIndex()
+        {
+            Items = new List<BimFingerprint>();
+            SavedAt = string.Empty;
+        }
+
+        [DataMember(Name = "savedAt", Order = 1)]
+        public string SavedAt { get; set; }
+
+        [DataMember(Name = "items", Order = 2)]
+        public List<BimFingerprint> Items { get; set; }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            SavedAt ??= string.Empty;
+            Items ??= new List<BimFingerprint>();
+            Items.RemoveAll(i => i is null);
+        }
+    }
+
+    /// <summary>Khóa lưu + serializer của dữ liệu tương thích đối tác — khai báo ở MỘT chỗ (rule data-schema).</summary>
+    public static class InteropStorage
+    {
+        /// <summary>Khóa trong Extension Dictionary của đối tượng (bên cạnh TPA_DATA).</summary>
+        public const string FingerprintKey = "TPA_FP";
+
+        public const string FingerprintType = "tpa.fp";
+
+        /// <summary>Khóa NOD của mục lục.</summary>
+        public const string IndexKey = "TPA_INDEX";
+
+        public const string IndexType = "tpa.index";
+
+        public static readonly EnvelopeSerializer<BimFingerprint> Fingerprints = new EnvelopeSerializer<BimFingerprint>(FingerprintType, 1);
+
+        public static readonly EnvelopeSerializer<BimIndex> Index = new EnvelopeSerializer<BimIndex>(IndexType, 1);
+
+        public static bool IsFingerprint(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, FingerprintType, StringComparison.Ordinal);
+
+        public static bool IsIndex(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, IndexType, StringComparison.Ordinal);
+
+        /// <summary>Thời điểm cho <see cref="BimFingerprint.WrittenAt"/> / <see cref="BimIndex.SavedAt"/>.</summary>
+        public static string Stamp(DateTime utc) => utc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Mục lục mới từ các đối tượng có vân tay trong bản vẽ: chỉ bản GỐC (handle khớp vân tay — bỏ bản do COPY tạo), mỗi mã một mục.
+        /// </summary>
+        public static BimIndex BuildIndex(IEnumerable<ScannedObject> objects, DateTime utc)
+        {
+            var index = new BimIndex { SavedAt = Stamp(utc) };
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ScannedObject o in (objects ?? Array.Empty<ScannedObject>()).Where(o => o != null && o.IsOriginal && o.BimId.Length > 0))
+            {
+                if (seen.Add(o.BimId))
+                {
+                    index.Items.Add(o.Stored!.Clone());
+                }
+            }
+
+            return index;
+        }
+    }
+}

@@ -42,10 +42,12 @@ Cập nhật: 2026-10-25 — Claude Code (web)
   - **tag = block có thuộc tính `TPA_TAG_<hex>` đặt riêng ngoài Model** (ADR-0010, AGENTS.md nguyên tắc 10): đối tác không có TP-Arch bấm
     đúp sửa được chữ. Chờ thử F 276–286.
 
-- **Kế hoạch "Tương thích đối tác" (25/10)**, nhánh `claude/interop-plan` (đặt trên `claude/tags-v3-block-attr`). Người dùng chốt
-  nguyên tắc cốt lõi: đối tác không có TP-Arch sửa được mọi thứ bằng AutoCAD thường; tool đọc lại thay đổi + tab Thay đổi. Đã ghi
-  AGENTS.md (mục "Nguyên tắc cốt lõi"), ADR-0011, spec `docs/specs/interop/README.md`, chặng I trong plan. **Chờ người dùng duyệt Q1–Q5**
-  (cuối spec) trước khi code I1.
+- **Tương thích đối tác — chặng I** (người dùng chốt 25/10 cả Q1–Q5; ADR-0011, spec `docs/specs/interop/README.md`, AGENTS.md "Nguyên tắc cốt
+  lõi"), nhánh `claude/interop-plan` (đặt trên `claude/tags-v3-block-attr`), PR #7.
+  - Chốt: bảng thay đổi áp từng mục / áp hết, xung đột cảnh báo, áp an toàn (giao dịch riêng, kiểm tra trước / sau); quét khi người dùng
+    chọn file / thư mục đối tác (so 3 chiều); làm ngay, nâng cấp MỌI đối tượng đã có (I1 → I8 trước G1b).
+  - **I1 đã code**: Core `Interop` (vân tay, mục lục, so 3 chiều, đọc số liệu — 462 test xanh); lớp Cad `Fingerprints`; module mới
+    `TPArch.Module.Partner` (mục lục khi lưu, `TPA_PARTNER_SCAN` in kết quả); tag đóng vân tay. Chờ thử F 287–291.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -55,7 +57,8 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
-2. Người dùng duyệt Q1–Q5 của spec interop → (đề xuất) **I1** nền quét thay đổi + mẫu trên tag → **I2** tab Thay đổi → rồi G1b.
+2. **I2**: tab Đối tác (bảng thay đổi, áp từng mục / áp hết, khung áp an toàn, nhật ký, bộ áp cho tag) → I3 cửa thành block riêng → I4
+   tường → I5 cột / dầm / sàn → I6 phòng / nội thất → I7 ký hiệu → I8 block động + nhận nuôi → rồi G1b.
 3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
 4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
@@ -63,6 +66,7 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 ## Chờ người dùng thử trong AutoCAD
 
 - R6b: dim kiểu VN + tag T1 — mục F 263–272; tag v2 T2–T4 — mục F 273–275; ký hiệu tag 25/10 (`claude/tags-v3-block-attr`) — F 276–286.
+- I1 quét file đối tác (`claude/interop-plan`) — F 287–291 (cần máy thứ 2 không có TP-Arch, hoặc AutoCAD chưa NETLOAD).
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

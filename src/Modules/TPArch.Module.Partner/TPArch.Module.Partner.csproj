@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Module Đối tác (chặng I, ADR-0011, spec docs/specs/interop/README.md): mục lục khi lưu, quét file đối tác gửi lại (so 3 chiều),
+    (I2) tab bảng thay đổi + áp an toàn. Đọc CLAUDE.md trong thư mục này trước khi sửa. Order = 30 (sau mọi module vẽ).
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Module.Partner</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\TPArch.Core\TPArch.Core.csproj" />
+    <ProjectReference Include="..\..\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad\TPArch.Cad.AutoCAD\TPArch.Cad.AutoCAD.csproj" />
+  </ItemGroup>
+</Project>

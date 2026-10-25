@@ -19,7 +19,13 @@ namespace TPArch.Cad.AutoCAD
         private const int VersionDxf = (int)DxfCode.Int32;           // 90
         private const int ChunkDxf = (int)DxfCode.XTextString;       // 300
 
-        public static void Write(Transaction tr, DBObject owner, DataEnvelope envelope)
+        public static void Write(Transaction tr, DBObject owner, DataEnvelope envelope) => WriteKey(tr, owner, Key, envelope);
+
+        /// <summary>Trả về null nếu đối tượng không mang dữ liệu TP-Arch.</summary>
+        public static DataEnvelope? Read(Transaction tr, DBObject owner) => ReadKey(tr, owner, Key);
+
+        /// <summary>Ghi vào Extension Dictionary của đối tượng dưới khóa <paramref name="key"/> (vd. vân tay "TPA_FP", ADR-0011).</summary>
+        public static void WriteKey(Transaction tr, DBObject owner, string key, DataEnvelope envelope)
         {
             if (!owner.IsWriteEnabled)
             {
@@ -32,11 +38,11 @@ namespace TPArch.Cad.AutoCAD
             }
 
             var dictionary = (DBDictionary)tr.GetObject(owner.ExtensionDictionary, OpenMode.ForWrite);
-            WriteRecord(tr, dictionary, Key, envelope);
+            WriteRecord(tr, dictionary, key, envelope);
         }
 
-        /// <summary>Trả về null nếu đối tượng không mang dữ liệu TP-Arch.</summary>
-        public static DataEnvelope? Read(Transaction tr, DBObject owner)
+        /// <summary>Đọc từ Extension Dictionary dưới khóa <paramref name="key"/>; null nếu không có.</summary>
+        public static DataEnvelope? ReadKey(Transaction tr, DBObject owner, string key)
         {
             if (owner.ExtensionDictionary.IsNull)
             {
@@ -44,7 +50,7 @@ namespace TPArch.Cad.AutoCAD
             }
 
             var dictionary = (DBDictionary)tr.GetObject(owner.ExtensionDictionary, OpenMode.ForRead);
-            return ReadRecord(tr, dictionary, Key);
+            return ReadRecord(tr, dictionary, key);
         }
 
         /// <summary>Ghi dữ liệu cấp bản vẽ vào Named Objects Dictionary.</summary>

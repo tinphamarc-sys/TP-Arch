@@ -1,6 +1,6 @@
 # ADR-0011: Tương thích đối tác — mọi thứ tool vẽ sửa được bằng AutoCAD thường, tool đọc lại thay đổi
 
-Trạng thái: **Hướng đã chốt (2026-10-25)**. Chi tiết và thứ tự chờ duyệt Q1–Q5 trong `docs/specs/interop/README.md`.
+Trạng thái: **Đã chốt (2026-10-25)** — kể cả Q1–Q5 trong `docs/specs/interop/README.md`.
 Mở rộng ADR-0010 (ký hiệu = block thuộc tính) ra mọi đối tượng. Thay hệ quả "⟳ ghi đè chữ sửa tay" của ADR-0010.
 
 ## Bối cảnh
@@ -20,13 +20,16 @@ Bấm ⟳ thì mọi sửa tay bị ghi đè. Người dùng chốt 25/10 hai y�
   - tham số động (kích thước kéo được — chỉ với đồ thư viện);
   - JSON trong XRecord (id, quan hệ, lịch sử) + dấu vân tay lúc tool ghi lần cuối.
 - Mỗi thông số BIM khai báo một chỗ trên bản vẽ (bảng ánh xạ `ParamMap`), đọc / ghi hai chiều.
-- Không ghi đè im lặng sửa của đối tác. Quét (vân tay + mục lục NOD `TPA_INDEX`) trước ⟳ và khi mở file. Thay đổi đưa lên tab
-  **Thay đổi**: chấp nhận = chuẩn hóa, trả lại = vẽ lại theo dữ liệu. Nhật ký `TPA_CHANGELOG`.
+- Không ghi đè im lặng sửa của đối tác. Người dùng chọn file đối tác gửi lại → tool đọc ngầm, **so 3 chiều**: gốc = vân tay trong file
+  đối tác, đối tác = hiện trạng file đó, của tôi = file đang mở. Mục lục NOD `TPA_INDEX` được ghi mỗi lần lưu, dùng để biết thứ bị xóa.
+- Bảng thay đổi (tab **Đối tác**): áp từng mục / áp hết. Xung đột (cả hai cùng sửa, đã xóa bên tôi) → cảnh báo, không áp. Mỗi mục áp
+  trong một giao dịch riêng, kiểm tra trước / sau, lỗi thì hoàn tác mục đó. Nhật ký `TPA_CHANGELOG`.
 - Thư viện = DWG chứa block (có thể là block động; vẽ bằng Block Editor vì .NET API không tạo được tham số động) + file ánh xạ.
 
 ## Hệ quả
 
 - Quy tắc bất biến 5 ("hình vẽ sinh lại từ dữ liệu") thêm điều kiện: **quét thay đổi của đối tác trước khi sinh lại**.
+- Module mới `TPArch.Module.Partner` (quét, bảng thay đổi, nhật ký). Mỗi module đăng ký bộ áp cho loại đối tượng của mình.
 - Cửa phải tách khỏi block tường thành block reference riêng (I3), đây là thay đổi cấu trúc lớn của module Tường.
 - Mỗi loại đối tượng chuyển dần (I3–I7). Mỗi lần chuyển một loại: tăng `schemaVersion` nếu đổi dữ liệu, có migration + test. Bản vẽ cũ
   được chuyển ở lần ⟳ đầu.
