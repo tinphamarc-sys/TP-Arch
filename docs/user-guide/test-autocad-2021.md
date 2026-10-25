@@ -385,6 +385,20 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 296 | Bấm ⟳ (cập nhật tất cả) | Ba tag ở mục 295 GIỮ nguyên như đã áp (không quay về chỗ cũ / chữ cũ) |
 | 297 | U (UNDO) một lần | Mọi thay đổi vừa áp trong lần mở bảng đó trở lại như trước |
 | 298 | Làm F 290 (xung đột) → quét → bảng | Dòng xung đột màu cam "⚠ Xung đột", không chọn được; Áp hết bỏ qua dòng đó; tab Đối tác › Nhật ký có các mục vừa áp (thời gian, file, kết quả) |
+| 299 | (I3 cửa là block riêng) Bản vẽ cũ có tường + cửa → `TPA_WALL_REGEN` (hoặc sửa tường đó) | Cửa vẫn đúng chỗ, tường khoét như cũ; bấm vào cửa → Properties ghi Block Reference tên `TPA_CUA_D1_…` (mã kiểu cửa) |
+| 300 | Đặt cửa mới bằng tool | Cửa hiện ngay, là block riêng; bấm đúp cửa → bảng thuộc tính có MA_KIEU / RONG / CAO / CAO_DO (lời nhắc tiếng Việt) |
+| 301 | Bấm 1 lần vào cửa | Panel cửa giữa màn hình hiện như trước (sửa nhanh được); grip trên cửa kéo dọc tường được |
+| 302 | MOVE cửa dọc tường 500 mm | Lúc buông chuột, tường khoét lại theo chỗ mới (tự đồng bộ, dòng lệnh "cập nhật … trên tường …") |
+| 303 | MOVE cửa ra xa khỏi tường | Cửa nhảy về chỗ cũ + báo "Cửa bị dời ra khỏi tường…" |
+| 304 | MIRROR cửa qua trục tim tường (xóa bản gốc: Yes); ROTATE cửa 180° | Hướng mở / bản lề đổi đúng; tường giữ nguyên lỗ |
+| 305 | ROTATE cửa 30° | Cửa về như cũ + báo "Cửa phải song song tường…" |
+| 306 | Bấm đúp cửa → RONG 900 → 1200; CAO_DO 0 → 900 | Lỗ tường rộng ra 1200 (giữ khoảng cách tới nách gần); bảng thống kê cửa cập nhật |
+| 307 | Bấm đúp → MA_KIEU gõ mã có trong bảng Kiểu cửa; rồi gõ mã KHÔNG có | Mã có: cửa đổi kiểu + kích thước theo kiểu. Mã không có: cửa về như cũ + báo tạo kiểu đó trước |
+| 308 | COPY cửa sang chỗ trống trên cùng tường; COPY sang chỗ chồng cửa khác | Chỗ trống: thêm cửa mới, tường khoét thêm lỗ. Chồng: bản sao bị bỏ + báo "không đủ chỗ" |
+| 309 | ERASE cửa | Lỗ tường được lấp lại (tường liền) |
+| 310 | MOVE / ROTATE cả tường (chỉ chọn tường); COPY tường kèm cửa | Cửa đi theo tường đúng chỗ; tường copy có cửa riêng, không thừa cửa |
+| 311 | Làm 302 → U (một lần) → U (lần nữa) | Lần 1: lùi bước đồng bộ (cửa ở chỗ mới, tường chưa khoét lại), KHÔNG tự đồng bộ lại; lần 2: cửa về chỗ cũ |
+| 312 | (đối tác) Lưu → mở trên máy không có TP-Arch: dời 1 cửa dọc tường, bấm đúp 1 cửa đổi RONG, xóa 1 cửa → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác. Rồi mở THẲNG file đối tác → tab Đối tác › **Quét file đang mở** | Cả hai cách: bảng có 3 dòng Cửa (vị trí / RONG / đã xóa) "Áp được" → Áp hết → tường khoét đúng như đối tác sửa; mở thẳng file đối tác thì KHÔNG tự áp trước khi bấm quét |
 
 ## G. Gửi kết quả cho Claude
 

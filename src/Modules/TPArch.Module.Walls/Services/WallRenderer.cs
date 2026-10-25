@@ -4,7 +4,10 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 
@@ -13,7 +16,9 @@ namespace TPArch.Module.Walls.Services
     /// <summary>
     /// Vẽ tường ra bản vẽ (spec wall-draw.md mục "Vẽ ra bản vẽ"). Một tường = một BlockReference tại gốc toạ độ, trỏ tới
     /// một block ẩn danh (*U) chứa hatch, mép, nắp đầu, tim, nét trát; dữ liệu JSON nằm trên BlockReference.
-    /// Mọi nét sinh lại HOÀN TOÀN từ <see cref="Wall"/> (kể cả cửa) — sửa tường / cửa = đổi dữ liệu rồi gọi <see cref="Update"/>.
+    /// Mỗi CỬA là một block reference RIÊNG (block có tên <c>TPA_CUA_…</c> + thuộc tính ẩn MA_KIEU / RONG / CAO / CAO_DO, ADR-0011 I3) cùng
+    /// không gian với tường — đối tác không có TP-Arch chọn / sửa được; dữ liệu cửa vẫn nằm trong <see cref="Wall.Openings"/>.
+    /// Mọi nét sinh lại HOÀN TOÀN từ <see cref="Wall"/> — sửa tường / cửa = đổi dữ liệu rồi gọi <see cref="Update"/>.
     /// Gọi bên trong transaction của lệnh.
     /// </summary>
     internal sealed class WallRenderer
@@ -23,6 +28,7 @@ namespace TPArch.Module.Walls.Services
         private readonly ProjectSettings _settings;
         private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
         private readonly HashSet<string> _hatchPatterns;
+        private List<DoorType>? _doorTypes;
 
         public WallRenderer(Transaction tr, Database db, ProjectSettings settings)
         {
@@ -47,6 +53,8 @@ namespace TPArch.Module.Walls.Services
             reference.LayerId = Layer(LayerIds.WallEdge);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
+            wall.OpeningRefs.Clear();
+            RenderOpenings(reference, wall, shape);
             EnvelopeStore.Write(_tr, reference, WallStorage.Serializer.Wrap(wall));
             return id;
         }
@@ -84,6 +92,8 @@ namespace TPArch.Module.Walls.Services
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             reference.LayerId = Layer(LayerIds.WallEdge);
+            EraseOpenings(reference, wall);
+            RenderOpenings(reference, wall, shape);
             EnvelopeStore.Write(_tr, reference, WallStorage.Serializer.Wrap(wall));
             reference.RecordGraphicsModified(true);
         }
@@ -91,6 +101,18 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Xóa tường (BlockReference mở ForWrite) và block ẩn danh nếu không còn ai dùng.</summary>
         public void Erase(BlockReference reference)
         {
+            try
+            {
+                if (WallReader.TryRead(_tr, reference, out Wall wall))
+                {
+                    EraseOpenings(reference, wall);
+                }
+            }
+            catch (System.IO.InvalidDataException)
+            {
+                // Dữ liệu hỏng: chỉ xóa tường; block cửa (nếu có) thành block thường.
+            }
+
             ObjectId blockId = reference.BlockTableRecord;
             reference.Erase();
             var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
@@ -150,33 +172,171 @@ namespace TPArch.Module.Walls.Services
             {
                 Add(block, EntityFactory.CreateLine(cap), FinishLayer(left ? wall.Finishes.Left : wall.Finishes.Right));
             }
+        }
 
+        /// <summary>
+        /// Xóa các block cửa lần vẽ trước của tường này: chỉ đối tượng còn mang dữ liệu cửa ghi đúng handle block tường này (bản COPY của tường
+        /// có handle khác → không đụng cửa của tường gốc).
+        /// </summary>
+        private void EraseOpenings(BlockReference wallReference, Wall wall)
+        {
+            long owner = wallReference.Handle.Value;
+            foreach (long handle in wall.OpeningRefs.Values)
+            {
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
+                    || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference door) || door.ExtensionDictionary.IsNull)
+                {
+                    continue;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.Read(_tr, door);
+                if (!OpeningRefStorage.IsOpeningRef(envelope))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (OpeningRefStorage.Serializer.Unwrap(envelope!).WallHandle != owner)
+                    {
+                        continue;
+                    }
+                }
+                catch (System.Exception)
+                {
+                    continue;
+                }
+
+                door.UpgradeOpen();
+                door.Erase();
+            }
+
+            wall.OpeningRefs.Clear();
+        }
+
+        /// <summary>
+        /// Mỗi cửa = một block reference riêng trong cùng không gian với tường: block <c>TPA_CUA_&lt;mã&gt;_&lt;băm&gt;</c> (hình cục bộ, nét trên
+        /// layer 0 + thuộc tính ẩn), chèn tại điểm neo, xoay theo tường, layer cửa; mang dữ liệu <see cref="OpeningRef"/> + vân tay.
+        /// </summary>
+        private void RenderOpenings(BlockReference wallReference, Wall wall, WallShape shape)
+        {
+            var space = (BlockTableRecord)_tr.GetObject(wallReference.OwnerId, OpenMode.ForWrite);
             foreach (OpeningSymbol symbol in shape.Symbols)
             {
-                if (symbol.Block != null)
+                WallOpening? opening = wall.Openings.FirstOrDefault(o => o.Id == symbol.OpeningId);
+                (Vector2 Point, double Angle)? anchor = opening is null ? null : OpeningObjects.Anchor(wall, opening);
+                if (opening is null || !anchor.HasValue)
                 {
-                    // Block tự vẽ của model (đã nạp vào bản vẽ bởi DoorBlocks.Ensure); thiếu → vẽ hình tham số.
-                    ObjectId blockDefinition = DoorBlocks.Find(_tr, _db, symbol.Block.Name);
-                    if (!blockDefinition.IsNull)
+                    continue;
+                }
+
+                string code = DoorTypeRules.Find(DoorTypes(), opening.TypeId)?.Code ?? opening.Name;
+                OpeningLocalSymbol local = OpeningObjects.ToLocal(symbol, anchor.Value.Point, anchor.Value.Angle);
+                ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, wall);
+
+                var door = new BlockReference(anchor.Value.Point.ToPoint3d(), definitionId) { Rotation = anchor.Value.Angle };
+                door.SetDatabaseDefaults(_db);
+                door.LayerId = Layer(LayerIds.Door);
+                ObjectId doorId = _tr.AppendTo(space, door);
+                door.SetByLayer();
+
+                Dictionary<string, string> values = OpeningObjects.AttributeValues(opening, code);
+                var definition = (BlockTableRecord)_tr.GetObject(definitionId, OpenMode.ForRead);
+                foreach (ObjectId entityId in definition)
+                {
+                    if (!(_tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition attributeDefinition) || attributeDefinition.Constant)
                     {
-                        Add(block, DoorBlocks.CreateReference(blockDefinition, symbol.Block), LayerIds.Door);
                         continue;
                     }
 
-                    Warnings.Add($"Tường {wall.Name}: thiếu block cửa {symbol.Block.Name} — vẽ theo tham số.");
+                    var attribute = new AttributeReference();
+                    attribute.SetAttributeFromBlock(attributeDefinition, door.BlockTransform);
+                    attribute.TextString = values.TryGetValue(attributeDefinition.Tag, out string? value) ? value : string.Empty;
+                    door.AttributeCollection.AppendAttribute(attribute);
+                    _tr.AddNewlyCreatedDBObject(attribute, true);
                 }
 
-                foreach (Segment2 line in symbol.Lines)
+                EnvelopeStore.Write(_tr, door, OpeningRefStorage.Serializer.Wrap(new OpeningRef
                 {
-                    Add(block, EntityFactory.CreateLine(line), LayerIds.Door);
-                }
-
-                foreach (ArcData arc in symbol.Arcs)
-                {
-                    Add(block, new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle), LayerIds.Door);
-                }
+                    WallId = wall.Id,
+                    WallHandle = wallReference.Handle.Value,
+                    OpeningId = opening.Id,
+                }));
+                Fingerprints.Stamp(_tr, door, OpeningObjects.BimId(opening), BimKinds.Door);
+                wall.OpeningRefs[opening.Id] = doorId.Handle.Value;
             }
         }
+
+        /// <summary>Định nghĩa block cửa theo hình cục bộ (cùng tên = cùng hình → dùng lại). Nét trên layer 0 (theo layer của block cửa).</summary>
+        private ObjectId EnsureOpeningBlock(string name, OpeningLocalSymbol local, Wall wall)
+        {
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            table.UpgradeOpen();
+            var block = new BlockTableRecord { Name = name, Origin = Point3d.Origin, Comments = "TP-Arch: cửa / cửa sổ (block có thuộc tính)" };
+            ObjectId blockId = table.Add(block);
+            _tr.AddNewlyCreatedDBObject(block, true);
+
+            void AddToBlock(Entity entity)
+            {
+                entity.SetDatabaseDefaults(_db);
+                entity.LayerId = _db.LayerZero;
+                block.AppendEntity(entity);
+                _tr.AddNewlyCreatedDBObject(entity, true);
+            }
+
+            bool drewBlock = false;
+            if (local.Block != null)
+            {
+                // Block tự vẽ của model (đã nạp vào bản vẽ bởi DoorBlocks.Ensure); thiếu → vẽ hình tham số.
+                ObjectId model = DoorBlocks.Find(_tr, _db, local.Block.Name);
+                if (!model.IsNull)
+                {
+                    AddToBlock(DoorBlocks.CreateReference(model, local.Block));
+                    drewBlock = true;
+                }
+                else
+                {
+                    Warnings.Add($"Tường {wall.Name}: thiếu block cửa {local.Block.Name} — vẽ theo tham số.");
+                }
+            }
+
+            if (!drewBlock)
+            {
+                foreach (Segment2 line in local.Lines)
+                {
+                    AddToBlock(EntityFactory.CreateLine(line));
+                }
+
+                foreach (ArcData arc in local.Arcs)
+                {
+                    AddToBlock(new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle));
+                }
+            }
+
+            foreach ((string tag, string prompt) in OpeningAttributeTags.All)
+            {
+                var attribute = new AttributeDefinition
+                {
+                    Tag = tag,
+                    Prompt = prompt,
+                    TextString = string.Empty,
+                    Height = 50,
+                    Invisible = true,
+                    LockPositionInBlock = true,
+                    Position = Point3d.Origin,
+                };
+                AddToBlock(attribute);
+            }
+
+            return blockId;
+        }
+
+        private List<DoorType> DoorTypes() => _doorTypes ??= DoorTypeStore.Read(_tr, _db, _settings, out _);
 
         private void AddHatch(BlockTableRecord block, Wall wall, WallShape shape)
         {

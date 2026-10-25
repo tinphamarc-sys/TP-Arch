@@ -42,6 +42,15 @@ namespace TPArch.Cad.AutoCAD.Interop
         PartnerApplyResult Apply(Transaction tr, Database db, PartnerChange change);
     }
 
+    /// <summary>
+    /// Bộ áp cần chuẩn bị NGOÀI giao dịch trước khi áp (vd. nạp block thư viện cửa từ file — việc không làm được trong giao dịch con). Bộ chạy
+    /// gọi <see cref="Prepare"/> một lần cho các mục cùng loại, trước khi mở giao dịch.
+    /// </summary>
+    public interface IPartnerApplierPreparation
+    {
+        void Prepare(Database db, IReadOnlyList<PartnerChange> changes, ICollection<string> warnings);
+    }
+
     /// <summary>Danh bạ bộ áp theo loại (tĩnh — module nạp trong cùng tiến trình AutoCAD; module Đối tác chỉ tra cứu).</summary>
     public static class PartnerAppliers
     {

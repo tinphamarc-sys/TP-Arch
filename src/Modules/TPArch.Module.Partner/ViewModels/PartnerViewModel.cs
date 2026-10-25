@@ -39,6 +39,7 @@ namespace TPArch.Module.Partner.ViewModels
             _state = state ?? throw new ArgumentNullException(nameof(state));
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             ScanCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Scan));
+            ScanSelfCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.ScanSelf));
             OpenChangesCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Changes), () => HasScan);
             RefreshCommand = new RelayCommand(Reload);
             _state.Changed += (sender, args) => Reload();
@@ -46,6 +47,8 @@ namespace TPArch.Module.Partner.ViewModels
         }
 
         public ICommand ScanCommand { get; }
+
+        public ICommand ScanSelfCommand { get; }
 
         public ICommand OpenChangesCommand { get; }
 
@@ -70,7 +73,8 @@ namespace TPArch.Module.Partner.ViewModels
         public bool NoLog => Log.Count == 0;
 
         public string Hint => "Gửi file cho đối tác (không cần TP-Arch) → họ sửa bằng AutoCAD thường → nhận lại file → bấm Quét, chọn file đó. "
-            + "Tool so với lúc gửi và với file bạn đang mở, liệt kê từng thay đổi để áp từng mục hoặc áp hết. Chỗ hai bên cùng sửa → cảnh báo, không áp.";
+            + "Tool so với lúc gửi và với file bạn đang mở, liệt kê từng thay đổi để áp từng mục hoặc áp hết. Chỗ hai bên cùng sửa → cảnh báo, không áp. "
+            + "Đã mở thẳng file đối tác gửi lại → bấm \"Quét file đang mở\" TRƯỚC khi lưu.";
 
         public void Reload()
         {

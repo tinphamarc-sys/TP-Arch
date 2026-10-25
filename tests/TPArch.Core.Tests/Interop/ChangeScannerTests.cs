@@ -128,6 +128,35 @@ namespace TPArch.Core.Tests.Interop
         }
 
         [Fact]
+        public void Lone_Copy_Of_Missing_Original_Is_Modified_Original()
+        {
+            // MIRROR (xóa bản gốc) / cắt + dán: bản mới thay chỗ bản gốc → "sửa", không phải "bản sao + đã xóa".
+            BimFingerprint door = Door();
+            ScannedObject mirrored = Scanned(door, a => { a.X = 40; a.ScaleY = -1; }, handle: 777);
+
+            PartnerChange change = Assert.Single(ChangeScanner.Compare(new[] { mirrored }, new[] { door }, new[] { Scanned(door) }));
+
+            Assert.Equal(ChangeTypes.Modified, change.ChangeType);
+            Assert.Equal(777, change.TheirHandle);
+            Assert.Equal(100, change.MyHandle);
+            Assert.NotNull(change.Field(ChangeFields.Position));
+            Assert.NotNull(change.Field(ChangeFields.Mirror));
+        }
+
+        [Fact]
+        public void Two_Copies_Of_Missing_Original_Stay_Copies_And_Original_Is_Deleted()
+        {
+            BimFingerprint door = Door();
+            ScannedObject first = Scanned(door, a => a.X = 3000, handle: 555);
+            ScannedObject second = Scanned(door, a => a.X = 6000, handle: 556);
+
+            List<PartnerChange> changes = ChangeScanner.Compare(new[] { first, second }, new[] { door }, new[] { Scanned(door) });
+
+            Assert.Equal(2, changes.Count(c => c.ChangeType == ChangeTypes.Copied));
+            Assert.Single(changes, c => c.ChangeType == ChangeTypes.Deleted);
+        }
+
+        [Fact]
         public void Missing_From_Partner_File_Is_Deleted_Unless_Gone_Here_Too()
         {
             BimFingerprint a = Door("a", 100);
@@ -138,6 +167,7 @@ namespace TPArch.Core.Tests.Interop
             PartnerChange deleted = Assert.Single(changes);
             Assert.Equal(ChangeTypes.Deleted, deleted.ChangeType);
             Assert.Equal("a", deleted.BimId);
+            Assert.Same(a, deleted.Base);
             Assert.True(deleted.CanApply);
         }
 
@@ -232,6 +262,7 @@ namespace TPArch.Core.Tests.Interop
             ChangeLog back = ChangeLogStorage.Serializer.Unwrap(ChangeLogStorage.Serializer.Wrap(log));
 
             Assert.Equal(350, change.Theirs!.X);
+            Assert.Equal(0, change.Base!.X);
             Assert.NotNull(change.Field(ChangeFields.Position));
             Assert.Null(change.Field(ChangeFields.Layer));
             ChangeLogEntry entry = Assert.Single(back.Entries);

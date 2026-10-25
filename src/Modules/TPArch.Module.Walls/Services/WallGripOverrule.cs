@@ -85,7 +85,19 @@ namespace TPArch.Module.Walls.Services
             Wall? wall = ReadWall(entity);
             if (wall is null)
             {
-                base.GetGripPoints(entity, grips, curViewUnitSize, gripSize, curViewDir, bitFlags);
+                // Block cửa riêng (ADR-0011 I3): một grip ở tâm cửa, kéo = trượt dọc tường (áp vào tường chứa cửa như grip cửa của tường).
+                (long Handle, Wall Wall, string OpeningId)? door = ReadDoor(entity);
+                WallOpening? opening = door?.Wall.Openings.FirstOrDefault(o => o.Id == door.Value.OpeningId);
+                Vector2? doorCenter = door.HasValue && opening != null
+                    ? WallGripRules.PointAtStation(WallGripRules.FrameOf(door.Value.Wall), opening.Station, door.Value.Wall.CenterOffset)
+                    : null;
+                if (!door.HasValue || opening is null || !doorCenter.HasValue)
+                {
+                    base.GetGripPoints(entity, grips, curViewUnitSize, gripSize, curViewDir, bitFlags);
+                    return;
+                }
+
+                grips.Add(new WallGrip(door.Value.Handle, door.Value.Wall, -1, opening.Id, doorCenter.Value.ToPoint3d()) { OriginStation = opening.Station });
                 return;
             }
 
@@ -245,6 +257,29 @@ namespace TPArch.Module.Walls.Services
                     bool ok = WallReader.TryRead(tr, reference, out Wall wall);
                     tr.Commit();
                     return ok ? wall : null;
+                }
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Block cửa → (handle tường, tường, mã cửa); null nếu không phải block cửa / đang là bản rê tạm.</summary>
+        private static (long Handle, Wall Wall, string OpeningId)? ReadDoor(Entity entity)
+        {
+            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null || entity.ObjectId.IsNull)
+            {
+                return null;
+            }
+
+            try
+            {
+                using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    (WallItem Item, string OpeningId)? hit = WallSelection.TryReadOpening(tr, entity.ObjectId, new List<string>());
+                    tr.Commit();
+                    return hit.HasValue ? (hit.Value.Item.Id.Handle.Value, hit.Value.Item.Wall, hit.Value.OpeningId) : ((long, Wall, string)?)null;
                 }
             }
             catch (System.Exception)

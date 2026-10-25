@@ -68,6 +68,7 @@ namespace TPArch.Core.Project
                 case "tpa.grid":
                     return Grid;
                 case "tpa.wall":
+                case "tpa.opening": // block cửa riêng (ADR-0011 I3)
                     return Walls;
                 case "tpa.column":
                     return Columns;

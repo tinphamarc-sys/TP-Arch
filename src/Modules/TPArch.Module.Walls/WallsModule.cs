@@ -1,4 +1,5 @@
 using Autodesk.AutoCAD.ApplicationServices;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
 using TPArch.Module.Walls.Services;
 using TPArch.Module.Walls.ViewModels;
@@ -22,6 +23,7 @@ namespace TPArch.Module.Walls
         private WallGripOverrule? _grips;
         private TempDimInput? _dimInput;
         private WallScheduleWatcher? _scheduleWatcher;
+        private OpeningSyncWatcher? _syncWatcher;
 
         public string Id => "walls";
 
@@ -119,6 +121,10 @@ namespace TPArch.Module.Walls
 
             // R6a: lệnh cửa / kiểu cửa / lanh tô → bảng thống kê tường + cửa khớp.
             _scheduleWatcher = new WallScheduleWatcher();
+
+            // ADR-0011 I3: cửa là block riêng → sửa bằng lệnh AutoCAD thì đồng bộ vào tường; bộ áp file đối tác cho cửa.
+            _syncWatcher = new OpeningSyncWatcher();
+            PartnerAppliers.Register(new DoorPartnerApplier());
         }
 
         public void Terminate()
@@ -127,6 +133,8 @@ namespace TPArch.Module.Walls
             _selectionWatcher = null;
             _scheduleWatcher?.Dispose();
             _scheduleWatcher = null;
+            _syncWatcher?.Dispose();
+            _syncWatcher = null;
             _grips?.Unregister();
             _grips = null;
             _dimInput?.Dispose();

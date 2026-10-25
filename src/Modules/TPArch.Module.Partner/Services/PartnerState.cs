@@ -51,7 +51,7 @@ namespace TPArch.Module.Partner.Services
 
                 return string.Join("\n", Results.Select(r =>
                 {
-                    string name = Path.GetFileName(r.File);
+                    string name = Path.GetFileName(r.File) + (r.IsSelf ? " (file đang mở)" : string.Empty);
                     if (r.Error.Length > 0)
                     {
                         return $"{name}: không đọc được — {r.Error}";

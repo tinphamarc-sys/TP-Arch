@@ -45,4 +45,8 @@
   `br.DynamicBlockReferencePropertyCollection` (bỏ "Origin"). .NET không tạo được tham số / hành động block động (chỉ Block Editor).
 - 2026-10-25 — Đọc file khác không mở lên màn hình: `new Database(false, true)` + `ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare,
   true, "")` + `CloseInput(true)`, transaction của chính database đó (không cần khóa document) — `PartnerScanner`.
-
+- 2026-10-25 — (chưa kiểm chứng trên máy) Đồng bộ sau lệnh AutoCAD thường: `Database.ObjectModified / ObjectAppended / ObjectErased` chỉ ghi
+  handle (không mở đối tượng khác trong sự kiện), kiểm tra lúc `Application.Idle` khi `doc.CommandInProgress` rỗng (khóa document +
+  OpenCloseTransaction), rồi `SendStringToExecute("_TPA_…_AUTO ")` — lệnh tự gửi tách tên riêng + giữ phạm vi đến khi lệnh chạy (Idle có thể chạy lại trước
+  khi lệnh bắt đầu → gửi trùng). Bỏ qua khi lệnh đang chạy là `TPA_*`; `CommandEnded` của U / UNDO / REDO →
+  xóa danh sách (không thì U lùi xong lại bị đồng bộ lại). EATTEDIT sửa `AttributeReference` → lấy `OwnerId` (`OpeningSyncWatcher`).

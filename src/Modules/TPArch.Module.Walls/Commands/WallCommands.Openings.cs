@@ -227,7 +227,7 @@ namespace TPArch.Module.Walls.Commands
                     }
 
                     var warnings = new List<string>();
-                    WallItem? item = doc.Database.Run(tr => WallSelection.TryRead(tr, result.ObjectId, warnings));
+                    WallItem? item = doc.Database.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings));
                     if (item is null)
                     {
                         continue;
@@ -901,7 +901,7 @@ namespace TPArch.Module.Walls.Commands
 
                 var warnings = new List<string>();
                 Database db = ed.Document.Database;
-                WallItem? item = db.Run(tr => WallSelection.TryRead(tr, result.ObjectId, warnings));
+                WallItem? item = db.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings));
                 PrintWarnings(ed, warnings);
                 if (item is null)
                 {

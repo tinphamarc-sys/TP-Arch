@@ -117,3 +117,17 @@ Thống kê cửa `TPA_DOOR_SCHEDULE` (Core `Walls/DoorSchedule.cs`), `WallSched
 lanh tô NOD TPA_LINTELS → XÂY trừ lanh tô), `WallScheduleWatcher` gửi TPA_WALL_SCHEDULE_UPDATE sau TPA_OPENING_* / TPA_DOOR* /
 TPA_LINTEL*. Spec `docs/specs/walls/door-schedule.md`. Hằng TPA_SECTION / TPA_3D_* / TPA_TAG / TPA_DIM_* / TPA_QTO_* trong
 `WallCommandNames` chỉ là tên đặt chỗ cũ (không có lệnh) — TPA_3D_BUILD thật nằm ở module Công trình (R5c).
+
+## I3 — cửa là block riêng (ADR-0011, đã viết code 25/10, chờ build)
+
+Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
+- `WallRenderer.RenderOpenings / EraseOpenings / EnsureOpeningBlock`: mỗi lỗ mở = block ref `TPA_CUA_<mã>_<băm>` cạnh tường (thuộc tính
+  ẩn MA_KIEU / RONG / CAO / CAO_DO, envelope `tpa.opening`, vân tay `door`); `Wall.OpeningRefs` = mã lỗ mở → handle. Block tường KHÔNG vẽ
+  ký hiệu cửa nữa. Chỉ xóa block cửa có `wallHandle` = tường đang vẽ (COPY tường → hai tường cùng `OpeningRefs` cũ).
+- Chọn / grip: `WallSelection.TryReadPicked` (tường hoặc block cửa → tường), `TryReadOpening`; `WallSelectionWatcher` bấm 1 cửa → panel cửa;
+  `WallGripOverrule` grip trên block cửa = grip lỗ mở của tường.
+- `TPA_OPENING_SYNC` (gõ tay, cả bản vẽ) / `TPA_OPENING_SYNC_AUTO` (bộ theo dõi gửi, chỉ phạm vi đã nhớ) — `Commands/WallCommands.Sync.cs`
+  + `Services/OpeningRefScanner` + `Services/OpeningSyncWatcher` (nhớ handle block có ExtensionDictionary sửa ngoài lệnh TPA_, lúc rảnh
+  gửi lệnh một lần; bỏ qua sau U / REDO). Logic thuần ở Core `OpeningSync`. Tường bản copy nhận ra qua `OpeningRefs` trỏ cửa tường khác.
+- `Services/DoorPartnerApplier` (đăng ký `PartnerAppliers` ở `WallsModule`).
+

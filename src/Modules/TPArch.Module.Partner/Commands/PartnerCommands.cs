@@ -17,7 +17,7 @@ namespace TPArch.Module.Partner.Commands
 {
     /// <summary>
     /// TPA_PARTNER_SCAN — chọn file / thư mục đối tác gửi lại, quét (so 3 chiều) rồi mở bảng thay đổi; TPA_PARTNER_CHANGES — mở lại bảng của lần
-    /// quét gần nhất. Bảng đóng với hành động Áp / Zoom → lệnh làm rồi mở lại bảng (một lệnh = một bước UNDO). Spec docs/specs/interop/README.md.
+    /// quét gần nhất; TPA_PARTNER_SCAN_SELF — quét chính file đang mở (file đối tác mở thẳng). Bảng đóng với hành động Áp / Zoom → lệnh làm rồi mở lại bảng (một lệnh = một bước UNDO). Spec docs/specs/interop/README.md.
     /// </summary>
     public sealed class PartnerCommands
     {
@@ -45,7 +45,7 @@ namespace TPArch.Module.Partner.Commands
                 {
                     if (string.Equals(Path.GetFullPath(file), Path.GetFullPath(doc.Name), StringComparison.OrdinalIgnoreCase))
                     {
-                        ed.WriteMessage($"\nTP-Arch: bỏ qua {Path.GetFileName(file)} — đây là file đang mở (chọn file đối tác gửi lại).");
+                        ed.WriteMessage($"\nTP-Arch: bỏ qua {Path.GetFileName(file)} — đây là file đang mở (muốn xem thay đổi trong chính file này: bấm "Quét file đang mở").");
                         continue;
                     }
 
@@ -64,6 +64,41 @@ namespace TPArch.Module.Partner.Commands
             {
                 PartnerRuntime.Logger?.Error("Lỗi khi quét file đối tác.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi quét file đối tác — {ex.Message}");
+            }
+        }
+
+        [CommandMethod(PartnerCommandNames.ScanSelf)]
+        public void ScanSelf()
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            PartnerState? state = PartnerRuntime.State;
+            if (doc is null || state is null)
+            {
+                return;
+            }
+
+            Editor ed = doc.Editor;
+            try
+            {
+                state.Results.Clear();
+                PartnerScanResult result = PartnerScanner.ScanSelf(doc.Database, doc.Name);
+                state.Results.Add(result);
+                ed.WriteMessage("\nTP-Arch: " + state.ScanSummary.Replace("\n", "\nTP-Arch: "));
+                if (!result.HasIndex)
+                {
+                    ed.WriteMessage("\nTP-Arch: file chưa có mục lục (chưa lưu bằng TP-Arch bản mới) — chỉ thấy thứ bị dời / sửa / chép, chưa thấy thứ bị xóa.");
+                }
+
+                state.RaiseChanged();
+                if (result.Changes.Count > 0)
+                {
+                    ShowChanges(doc, state);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                PartnerRuntime.Logger?.Error("Lỗi khi quét file đang mở.", ex);
+                ed.WriteMessage($"\nTP-Arch: lỗi khi quét file đang mở — {ex.Message}");
             }
         }
 

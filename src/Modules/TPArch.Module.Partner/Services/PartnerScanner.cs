@@ -8,6 +8,7 @@ using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
+using TPArch.Core.Walls;
 
 namespace TPArch.Module.Partner.Services
 {
@@ -25,6 +26,9 @@ namespace TPArch.Module.Partner.Services
         public string IndexSavedAt { get; set; } = string.Empty;
 
         public string Error { get; set; } = string.Empty;
+
+        /// <summary>Quét chính file đang mở (đối tác sửa rồi bạn mở thẳng file đó) — gốc = vân tay / mục lục trong file.</summary>
+        public bool IsSelf { get; set; }
 
         public int Applicable => Changes.Count(c => c.CanApply);
 
@@ -73,6 +77,41 @@ namespace TPArch.Module.Partner.Services
             return result;
         }
 
+        /// <summary>
+        /// "Quét file đang mở": file đối tác gửi lại được mở thẳng (không có bản của bạn để so) → so hiện trạng với vân tay + mục lục lưu trong
+        /// chính file (lúc tool ghi / lưu lần cuối). Phía "của bạn" = trạng thái gốc → không có xung đột. Phải quét TRƯỚC khi lưu file bằng
+        /// TP-Arch (lưu là ghi mục lục mới → mất dấu thứ đối tác xóa).
+        /// </summary>
+        public static PartnerScanResult ScanSelf(Database db, string name)
+        {
+            var result = new PartnerScanResult { File = name, IsSelf = true };
+            (List<ScannedObject> actual, BimIndex? index) = db.Run(tr => (Fingerprints.ScanModel(tr, db, KindOfUnstamped), ReadIndex(tr, db)));
+            List<BimFingerprint> baseline = index?.Items ?? new List<BimFingerprint>();
+
+            // Gốc của từng đối tượng: mục lục (kể cả thứ đã bị xóa) + vân tay trên đối tượng đóng sau lần lưu cuối.
+            var mine = new Dictionary<string, ScannedObject>(StringComparer.Ordinal);
+            foreach (BimFingerprint item in baseline.Where(i => i != null && !string.IsNullOrEmpty(i.BimId)))
+            {
+                mine[item.BimId] = new ScannedObject(item, item);
+            }
+
+            foreach (ScannedObject o in actual.Where(o => o.IsOriginal && !mine.ContainsKey(o.BimId)))
+            {
+                mine[o.BimId] = new ScannedObject(o.Stored!, o.Stored);
+            }
+
+            result.HasIndex = index != null;
+            result.IndexSavedAt = index?.SavedAt ?? string.Empty;
+            result.Changes.AddRange(ChangeScanner.Compare(actual, baseline, mine.Values));
+            foreach (PartnerChange change in result.Changes)
+            {
+                change.SourceFile = name;
+                change.InOpenFile = true;
+            }
+
+            return result;
+        }
+
         /// <summary>Block không có vân tay nhưng do tool đặt tên (TPA_…) — đối tác chèn thêm / dán từ file khác → "thêm mới".</summary>
         private static string? KindOfUnstamped(Transaction tr, BlockReference reference)
         {
@@ -80,6 +119,11 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(TagSymbolRules.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Tag;
+            }
+
+            if (name.StartsWith(OpeningObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Door;
             }
 
             return name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) ? BimKinds.Symbol : null;

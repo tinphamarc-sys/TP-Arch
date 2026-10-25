@@ -123,6 +123,12 @@ namespace TPArch.Core.Interop
         /// <summary>Handle trong file đang mở (0 = không có).</summary>
         public long MyHandle { get; set; }
 
+        /// <summary>
+        /// "Quét file đang mở": <see cref="TheirHandle"/> nằm NGAY trong bản vẽ đang mở (bản sao của đối tác ở đó) — áp xong bộ chạy xóa bản sao
+        /// đó (bộ áp đã vẽ lại đối tượng chuẩn).
+        /// </summary>
+        public bool InOpenFile { get; set; }
+
         public List<FieldChange> Fields { get; } = new List<FieldChange>();
 
         public bool Conflict { get; set; }
@@ -133,6 +139,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Hiện trạng trong file đối tác (null = đã xóa).</summary>
         public BimFingerprint? Theirs { get; set; }
+
+        /// <summary>Vân tay GỐC (lúc tool ghi, trước khi gửi) — bộ áp cần để biết xoay / lật so với lúc vẽ.</summary>
+        public BimFingerprint? Base { get; set; }
 
         /// <summary>File đối tác chứa thay đổi này.</summary>
         public string SourceFile { get; set; } = string.Empty;
@@ -188,6 +197,14 @@ namespace TPArch.Core.Interop
             Dictionary<string, ScannedObject> myObjects = Originals(mine);
             var result = new List<PartnerChange>();
 
+            // Bản gốc mất mà còn ĐÚNG MỘT bản sao (MIRROR có xóa bản gốc, cắt + dán) → coi bản sao là bản gốc bị dời / lật.
+            var originals = new HashSet<string>(theirList.Where(o => o.IsOriginal).Select(o => o.BimId), StringComparer.Ordinal);
+            var standIns = new HashSet<ScannedObject>(theirList
+                .Where(o => o.Stored != null && !o.IsOriginal && !originals.Contains(o.BimId))
+                .GroupBy(o => o.BimId, StringComparer.Ordinal)
+                .Where(g => g.Count() == 1)
+                .Select(g => g.First()));
+
             foreach (ScannedObject their in theirList)
             {
                 if (their.Stored is null)
@@ -204,7 +221,7 @@ namespace TPArch.Core.Interop
                 }
 
                 myObjects.TryGetValue(their.BimId, out ScannedObject? my);
-                if (!their.IsOriginal)
+                if (!their.IsOriginal && !standIns.Contains(their))
                 {
                     result.Add(new PartnerChange
                     {
@@ -215,6 +232,7 @@ namespace TPArch.Core.Interop
                         TheirHandle = their.Actual.Handle,
                         MyHandle = my?.Actual.Handle ?? 0,
                         Theirs = their.Actual,
+                        Base = their.Stored,
                     });
                     continue;
                 }
@@ -233,6 +251,7 @@ namespace TPArch.Core.Interop
                     TheirHandle = their.Actual.Handle,
                     MyHandle = my?.Actual.Handle ?? 0,
                     Theirs = their.Actual,
+                    Base = their.Stored,
                 };
                 change.Fields.AddRange(fields);
                 if (my is null)
@@ -269,7 +288,7 @@ namespace TPArch.Core.Interop
             }
 
             // Bị xóa: có trong mục lục lúc gửi mà file đối tác không còn bản gốc.
-            var present = new HashSet<string>(theirList.Where(o => o.IsOriginal).Select(o => o.BimId), StringComparer.Ordinal);
+            var present = new HashSet<string>(theirList.Where(o => o.IsOriginal || standIns.Contains(o)).Select(o => o.BimId), StringComparer.Ordinal);
             foreach (BimFingerprint item in (baseIndex ?? Array.Empty<BimFingerprint>()).Where(i => i != null && !string.IsNullOrEmpty(i.BimId)))
             {
                 if (present.Contains(item.BimId) || !myObjects.TryGetValue(item.BimId, out ScannedObject? my))
@@ -284,6 +303,7 @@ namespace TPArch.Core.Interop
                     ChangeType = ChangeTypes.Deleted,
                     Block = item.Block,
                     MyHandle = my.Actual.Handle,
+                    Base = item,
                 };
                 List<FieldChange> mineChanged = Diff(item, my.Actual);
                 if (mineChanged.Count > 0)
