@@ -29,7 +29,9 @@ namespace TPArch.Core.Project
     /// </summary>
     public static class SymbolObjects
     {
-        public const string LevelMarkPrefix = "TPA_COS_";
+        /// <summary>Block cos MẪU của tool. Khác hẳn <c>TPA_COS_&lt;tên&gt;</c> (ký hiệu cos tự vẽ trong thư viện cá nhân) — tool chỉ xóa / đổi tên
+        /// block có tiền tố này.</summary>
+        public const string LevelMarkPrefix = "TPA_KHCOS_";
         public const string PlanTitlePrefix = "TPA_TEN_BV_";
 
         public static string BlockName(string prefix, string id)

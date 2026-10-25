@@ -33,7 +33,7 @@ namespace TPArch.Module.Sheets.Services
             {
                 if (change.ChangeType == ChangeTypes.Deleted)
                 {
-                    SheetsCommands.Rewrite(tr, db, SheetRules.Renumber);
+                    SheetsCommands.Rewrite(tr, db, SheetRules.Renumber, new HashSet<long>()); // khung khác đang chờ quét: bỏ qua, không dừng
                     return new PartnerApplyResult();
                 }
 
@@ -55,7 +55,7 @@ namespace TPArch.Module.Sheets.Services
             if (change.ChangeType == ChangeTypes.Deleted)
             {
                 reference.Erase();
-                SheetsCommands.Rewrite(tr, db, SheetRules.Renumber);
+                SheetsCommands.Rewrite(tr, db, SheetRules.Renumber, new HashSet<long>()); // khung khác đang chờ quét: bỏ qua, không dừng
                 return result;
             }
 

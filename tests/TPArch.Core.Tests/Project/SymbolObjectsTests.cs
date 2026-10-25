@@ -24,7 +24,7 @@ namespace TPArch.Core.Tests.Project
         [Fact]
         public void Block_Names_Have_Prefix_And_Differ_By_Id()
         {
-            Assert.StartsWith("TPA_COS_", SymbolObjects.BlockName(SymbolObjects.LevelMarkPrefix, "a"));
+            Assert.StartsWith("TPA_KHCOS_", SymbolObjects.BlockName(SymbolObjects.LevelMarkPrefix, "a"));
             Assert.NotEqual(SymbolObjects.BlockName(SymbolObjects.PlanTitlePrefix, "a"), SymbolObjects.BlockName(SymbolObjects.PlanTitlePrefix, "b"));
             Assert.Equal("TPA_KHUNG_A1N_100", SheetObjects.BlockName(new SheetFrame { Paper = "A1", Landscape = true, Scale = 100 }));
         }

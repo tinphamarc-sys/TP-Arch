@@ -64,6 +64,13 @@ namespace TPArch.Module.Project.Services
                 }
                 else if (ViewReader.TryReadPlan(tr, reference) is PlanView view)
                 {
+                    if (stored.Handle != reference.Handle.Value && ToolBlocks.IsCopy(tr, db, reference, o => ViewReader.TryReadPlan(tr, o) != null))
+                    {
+                        reference.Erase(); // hai khung cùng mã sẽ chồng nhau ở ⟳
+                        messages.Add("bỏ bản sao tên bản vẽ — khung mặt bằng mới tạo bằng tool (Khung nhìn › Mặt bằng tầng)");
+                        continue;
+                    }
+
                     SymbolSyncResult result = SymbolObjects.ApplyPlanTitle(view, edits, project);
                     Report(messages, result, "tên bản vẽ", edits.Count > 0);
                     if (!result.Ok)

@@ -159,7 +159,11 @@ namespace TPArch.Module.Project.Commands
                         // Khung mặt bằng của lưới này: tên chừa chỗ cho dim phía dưới (nếu dim lòi khỏi bóng trục).
                         foreach (var plan in existing.Plans.Where(p => p.View.GridHandle == handle))
                         {
-                            renderer.UpdatePlanView((BlockReference)tr.GetObject(plan.Id, OpenMode.ForWrite), plan.View);
+                            var planReference = (BlockReference)tr.GetObject(plan.Id, OpenMode.ForWrite, false, true);
+                            if (!ViewUpdater.HasPendingText(tr, planReference)) // tên đối tác sửa chưa quét → giữ (ADR-0011)
+                            {
+                                renderer.UpdatePlanView(planReference, plan.View);
+                            }
                         }
                     }
 

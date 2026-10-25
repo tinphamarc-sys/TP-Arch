@@ -561,6 +561,12 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Tên bản vẽ / ký hiệu có chữ (thuộc tính) đối tác sửa mà chưa quét — vẽ lại sẽ ghi đè (ADR-0011 nguyên tắc 4).</summary>
+        public static bool HasPendingText(Transaction tr, BlockReference reference) =>
+            Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
+            && ToolBlocks.RelevantChanges(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind))
+                .Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase));
+
         public static (int Plans, int Marks) UpdateAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ICollection<string> warnings)
         {
             var renderer = new ViewRenderer(tr, db, settings, project);
@@ -569,9 +575,7 @@ namespace TPArch.Module.Project.Services
             foreach ((ObjectId id, PlanView view) in set.Plans)
             {
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                if (Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
-                    && ToolBlocks.RelevantChanges(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind))
-                        .Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)))
+                if (HasPendingText(tr, reference))
                 {
                     pending++; // đối tác sửa tên / tỷ lệ chưa quét → không ghi đè (ADR-0011 nguyên tắc 4)
                     continue;
@@ -592,6 +596,8 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdateMark(reference, mark);
             }
 
+            // Bản chép ký hiệu / tên bản vẽ trong khung nhìn đã vẽ lại → block mẫu không còn ai dùng.
+            ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix);
             if (pending > 0)
             {
                 warnings.Add($"{pending} ký hiệu / tên bản vẽ có sửa chưa quét (file đối tác?) — giữ nguyên; tab Đối tác › Quét file đang mở rồi áp.");

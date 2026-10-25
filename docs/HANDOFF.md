@@ -64,7 +64,7 @@ Cập nhật: 2026-10-25 — Claude Code (web)
   - **I6 đã code** (nhánh `claude/interop-i6-interior`, đặt trên `claude/interop-i5-components`, 533 test xanh): tag phòng = block dùng chung
     `TPA_PHONG_…` có thuộc tính (TEN_PHONG hiện; số, vật liệu, cao trần ẩn); đồ nội thất có vân tay (đồ dựng sẵn thêm TEN / RONG / SAU);
     phần chung block có tên lên lớp Cad `ToolBlocks`; đồng bộ trong phiên + bộ áp đối tác. Chờ thử F 331–337.
-  - **I7a đã code** (nhánh `claude/interop-i7-symbols`, đặt trên `claude/interop-i6-interior`, 544 test xanh): ký hiệu cos `TPA_COS_…` (hoặc
+  - **I7a đã code** (nhánh `claude/interop-i7-symbols`, đặt trên `claude/interop-i6-interior`, 544 test xanh): ký hiệu cos `TPA_KHCOS_…` (hoặc
     block cos tự vẽ ở cấp ngoài cùng), tên bản vẽ `TPA_TEN_BV_…`, khung tên `TPA_KHUNG_…` có thuộc tính hiện; đồng bộ trong phiên + bộ áp.
     Chờ thử F 338–344. I7b (đường cắt, trích đoạn, bóng trục, bảng thống kê) làm sau.
 

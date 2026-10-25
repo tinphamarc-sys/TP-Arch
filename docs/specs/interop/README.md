@@ -129,7 +129,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Cột, dầm, sàn | **I5 ✔**: block `TPA_COT_ / TPA_DAM_ / TPA_SAN_…`; thuộc tính mã kiểu, ký hiệu, kích thước, cao / cao độ; dời / xoay / lật / copy / xóa | cập nhật |
 | Nội thất | **I6 ✔**: block thư viện có tên + vân tay; đồ dựng sẵn thuộc tính TEN, RONG, SAU; dời / xoay / lật / copy / xóa. Block động: I8 | cập nhật / nhận nuôi (I8) |
 | Phòng | **I6 ✔**: tag `TPA_PHONG_…` — TEN_PHONG (hiện), SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (DIEN_TICH, COS chỉ đọc) | tên, số, vật liệu, cao trần, dời tag |
-| Ký hiệu cos | **I7a ✔**: block `TPA_COS_…` (COS hiện, TEN_TANG ẩn) hoặc block tự vẽ của công trình ở cấp ngoài cùng | cos sửa tay → gắn tầng / lệch |
+| Ký hiệu cos | **I7a ✔**: block `TPA_KHCOS_…` (COS hiện, TEN_TANG ẩn) hoặc block tự vẽ của công trình ở cấp ngoài cùng | cos sửa tay → gắn tầng / lệch |
 | Mặt cắt / trích đoạn | block động kiểu `NT_Ky hieu cat doi` (lật, độ dài); KY_HIEU, BANVE | vị trí đường cắt, tên |
 | Lưới trục | bóng trục = block thuộc tính TEN_TRUC; trục = line | sửa tên trục → đổi tên |
 | Dim | dim thường | không đọc (sinh lại) |
@@ -292,7 +292,7 @@ Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của 
 I7 chia 2 phần: **I7a** (làm) = ký hiệu cos, tên bản vẽ dưới khung mặt bằng, khung tên; **I7b** (sau) = đường cắt / khung mặt cắt,
 trích đoạn, bóng trục, bảng thống kê / danh mục.
 
-- Ký hiệu cos `TPA_LEVELMARK`: mẫu tool → block `TPA_COS_<băm mã>` (▽ + nét + thuộc tính **COS** hiện, **TEN_TANG** ẩn); ký hiệu tự vẽ của
+- Ký hiệu cos `TPA_LEVELMARK`: mẫu tool → block `TPA_KHCOS_<băm mã>` (▽ + nét + thuộc tính **COS** hiện, **TEN_TANG** ẩn); ký hiệu tự vẽ của
   công trình → block reference CHÍNH LÀ block đó ở cấp ngoài cùng (trước: lồng trong `*U`), thuộc tính COS / TEN… điền chữ (block chưa có
   thuộc tính COS → dùng mẫu tool + cảnh báo). `LevelMark.Id` mới (rỗng ở bản vẽ cũ → cấp khi vẽ lại). Sửa COS: đúng cos một tầng → gắn tầng
   đó; không → lệch so với tầng đang gắn; chữ sai → về như cũ.
@@ -305,6 +305,10 @@ trích đoạn, bóng trục, bảng thống kê / danh mục.
 - Đồng bộ trong phiên: `TPA_SYMBOL_SYNC_AUTO` (module Công trình), `TPA_SHEET_SYNC_AUTO` (module Bộ bản vẽ) qua `EditSync`. ⟳ (`TPA_VIEW_UPDATE`,
   `TPA_SHEET_UPDATE`, đánh số lại) bỏ qua ký hiệu / khung có sửa chưa quét + báo.
 - Bộ áp: `SymbolPartnerApplier` (cos, tên bản vẽ), `SheetPartnerApplier` (khung).
+- Tiền tố block cos MẪU của tool là `TPA_KHCOS_` (khác `TPA_COS_<tên>` của ký hiệu cos tự vẽ trong thư viện cá nhân — tool không bao giờ xóa / đổi
+  tên block thư viện). `LevelMark.id` thêm mới là trường tùy chọn (bản cũ đọc được, cấp khi vẽ lại) — không đổi `schemaVersion`.
+- Lệnh bộ bản vẽ (đánh số, sửa, thêm khung…) DỪNG + báo khi có khung tên đối tác sửa chưa quét (đánh số bỏ sót khung đó sẽ lệch danh mục);
+  `TPA_DIM_AUTO` không vẽ lại tên bản vẽ đối tác sửa chưa quét; COPY tên bản vẽ trong phiên → bỏ bản sao + báo.
 - Thử tay: F 338–344.
 
 ## Quyết định đã chốt (25/10)

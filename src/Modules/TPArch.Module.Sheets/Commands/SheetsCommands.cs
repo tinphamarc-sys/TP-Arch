@@ -330,6 +330,14 @@ namespace TPArch.Module.Sheets.Commands
                 }
             }
 
+            // Khung tên đối tác sửa chưa quét: lệnh thường (applied = null) DỪNG + báo — đánh số / sửa mà bỏ sót khung đó sẽ lệch số hiệu, danh mục;
+            // đồng bộ / bộ áp (applied có giá trị) thì bỏ qua khung khác đang chờ.
+            int pending = sheets.Count(s => ToolBlocks.HasPendingEdits(tr, s.Reference) && (applied is null || !applied.Contains(s.Reference.Handle.Value)));
+            if (pending > 0 && applied is null)
+            {
+                throw new ArgumentException($"có {pending} khung tên đối tác sửa chưa quét — tab Đối tác › Quét file đang mở rồi áp, sau đó làm lại.");
+            }
+
             List<SheetFrame> frames = sheets.Select(s => s.Frame).ToList();
             if (mutate != null && mutate(frames) < 0)
             {
