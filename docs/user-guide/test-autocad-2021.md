@@ -438,6 +438,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 349 | MOVE / ROTATE / MIRROR đường cắt → ⟳; COPY khung mặt cắt | Khung mặt cắt cắt theo chỗ mới (MIRROR = nhìn phía ngược lại); bản COPY bị bỏ + dòng lệnh báo |
 | 350 | (đối tác, máy KHÔNG có TP-Arch) Sửa TEN_MAT_CAT, TY_LE khung trích đoạn, dời đường cắt, xóa 1 khung vùng trích → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có các dòng Đường cắt / Khung trích đoạn / Khung vùng trích "Áp được"; áp xong tên, tỷ lệ, vị trí đúng; khung vùng trích bị xóa |
 | 351 | Mở THẲNG file đối tác ở 350 → bấm ⟳ trước khi quét | Dòng lệnh báo "có sửa chưa quét — giữ nguyên"; chữ đối tác sửa KHÔNG mất; Quét file đang mở → Áp hết → đúng |
+| 352 | (sửa review I7b) Khóa layer tường / chữ → ⟳; MIRROR đường cắt có XÓA gốc (Erase source = Yes) → ⟳; MIRROR khung vùng trích → ⟳; ROTATE khung mặt cắt | ⟳ chạy bình thường (không báo lỗi layer khóa); khung mặt cắt nhìn phía ngược lại; nét trong trích đoạn KHÔNG bị lộn ngược; khung mặt cắt tự xoay thẳng lại + dòng lệnh báo "luôn thẳng" |
+| 353 | Sau ⟳ ở 345–352: gõ AUDIT; nhìn chữ ký hiệu ở đường cắt đã MIRROR | AUDIT báo 0 lỗi; chữ A / B đọc xuôi (nếu chữ bị ngược → chụp ảnh gửi Claude) |
 
 ## G. Gửi kết quả cho Claude
 

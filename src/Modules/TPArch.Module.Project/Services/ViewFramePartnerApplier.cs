@@ -75,8 +75,14 @@ namespace TPArch.Module.Project.Services
             ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
             var renderer = new ViewRenderer(tr, db, settings, project);
             List<FieldChange> edits = change.Fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
-            bool moved = change.Fields.Any(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror);
-            if (change.Fields.Any(f => f.Field == ChangeFields.Scale) && !change.InOpenFile)
+            bool moved = change.Fields.Any(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror
+                || ((Kind == BimKinds.Section || Kind == BimKinds.Detail) && f.Field == ChangeFields.Scale && change.InOpenFile));
+            bool frame = Kind == BimKinds.Section || Kind == BimKinds.Detail;
+            if (frame && change.Fields.Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror || f.Field == ChangeFields.Scale))
+            {
+                result.Warnings.Add("Khung mặt cắt / trích đoạn luôn thẳng, tỷ lệ 1 — bỏ xoay / lật / co giãn (đổi tỷ lệ: sửa TY_LE).");
+            }
+            else if (change.Fields.Any(f => f.Field == ChangeFields.Scale) && !change.InOpenFile)
             {
                 result.Warnings.Add("Bỏ qua co giãn (SCALE) — đổi cỡ vùng trích / chiều dài đường cắt bằng tool.");
             }
@@ -126,10 +132,14 @@ namespace TPArch.Module.Project.Services
 
                     if (moved && !change.InOpenFile)
                     {
-                        Move(reference, change, keepMirror: false);
-                        if (change.Field(ChangeFields.Mirror) != null)
+                        if (BimPose.MirrorChanged(change.Base!, change.Theirs!))
                         {
-                            result.Warnings.Add("Bỏ qua lật khung vùng trích (chữ luôn đọc xuôi).");
+                            MoveFrame(reference, change); // lật: chỉ dời tâm, giữ góc (góc ảnh trục X lật ngược → nét chép xoay ngược 180°)
+                            result.Warnings.Add("Bỏ qua lật khung vùng trích (chữ luôn đọc xuôi) — chỉ dời theo.");
+                        }
+                        else
+                        {
+                            Move(reference, change, keepMirror: false);
                         }
                     }
 
@@ -146,7 +156,7 @@ namespace TPArch.Module.Project.Services
                 case BimKinds.Section:
                 {
                     SectionView view = SectionStorage.Sections.Unwrap(envelope);
-                    edited = SymbolObjects.ApplySectionTitle(view, edits);
+                    edited = SymbolObjects.ApplySectionTitle(view, edits, renderer.SectionAutoTitle(view));
                     if (!edited.Ok)
                     {
                         return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
@@ -215,7 +225,7 @@ namespace TPArch.Module.Project.Services
             reference.ScaleFactors = new Scale3d(Math.Abs(scale.X), y, scale.Z);
         }
 
-        /// <summary>Khung mặt cắt / trích đoạn luôn thẳng (góc 0): chỉ dời điểm chèn.</summary>
+        /// <summary>Chỉ dời điểm chèn theo phép biến đổi (khung mặt cắt / trích đoạn luôn thẳng, góc 0; vùng trích bị lật).</summary>
         private static void MoveFrame(BlockReference reference, PartnerChange change)
         {
             Vector2 at = BimPose.Map(change.Base!, change.Theirs!)(new Vector2(reference.Position.X, reference.Position.Y));

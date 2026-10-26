@@ -329,7 +329,12 @@ I7b làm mặt cắt / mặt đứng và trích đoạn; **I7c** (sau) = bóng t
   báo). Co giãn (đổi chiều dài đường cắt / cỡ vùng trích) từ file đối tác → bỏ qua + báo; quét file đang mở thì đã nằm sẵn trong file → giữ.
   Bản sao / chèn thêm → chưa hỗ trợ.
 - ⟳ (`TPA_VIEW_UPDATE`) bỏ qua đường cắt / khung có chữ sửa chưa quét + báo. Bản vẽ cũ (`*U`): ⟳ chuyển sang block có tên, nhìn y như cũ.
-- Thử tay: F 345–351.
+- Sửa sau review (26/10, nhánh `claude/interop-i7b-fixes`): khung mặt cắt / trích đoạn tìm lại đường cắt / vùng trích theo mã khi handle đổi
+  (MIRROR xóa gốc, cắt + dán); vùng trích bị lật → nét chép không xoay ngược; khung mặt cắt / trích đoạn bị xoay / lật / co giãn → dựng thẳng
+  lại + báo (trong phiên), ⟳ giữ nguyên + báo khi chưa quét; ⟳ không vẽ lại bản COPY chưa đồng bộ (trùng mã) + báo; layer khóa không làm hỏng
+  ⟳; bản chép lồng trong khung nhìn không làm block ký hiệu tách tên mới mỗi lần ⟳ (`ToolBlocks.Prepare(ignoreNestedCopies)`); dọn block thừa
+  sau khi vẽ lại cả bản vẽ kịch bản; gõ lại đúng tên mặt đứng tự đặt theo trục ("MẶT ĐỨNG TRỤC 1-5") → bỏ tên riêng.
+- Thử tay: F 345–353.
 
 ## Quyết định đã chốt (25/10)
 

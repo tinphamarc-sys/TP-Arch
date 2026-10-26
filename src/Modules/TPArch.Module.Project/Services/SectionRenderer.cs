@@ -48,7 +48,7 @@ namespace TPArch.Module.Project.Services
         public void UpdateCut(BlockReference reference, SectionCut cut)
         {
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId),
-                SymbolObjects.SectionCutPrefix, CutComment);
+                SymbolObjects.SectionCutPrefix, CutComment, ignoreNestedCopies: true);
             Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
             ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
@@ -115,11 +115,10 @@ namespace TPArch.Module.Project.Services
 
         public void UpdateSection(BlockReference reference, SectionView view)
         {
-            if (view.CutHandle != 0 && _db.TryGetObjectId(new Handle(view.CutHandle), out ObjectId cutId) && !cutId.IsErased
-                && _tr.GetObject(cutId, OpenMode.ForRead) is BlockReference cutRef
-                && EnvelopeStore.Read(_tr, cutRef) is DataEnvelope envelope && SectionStorage.IsCut(envelope))
+            if (FindCut(view) is BlockReference cutRef)
             {
-                SectionCut cut = SectionStorage.Cuts.Unwrap(envelope);
+                SectionCut cut = SectionStorage.Cuts.Unwrap(EnvelopeStore.Read(_tr, cutRef)!);
+                view.CutHandle = cutRef.Handle.Value; // MIRROR xóa gốc / cắt + dán → handle mới
                 double length = cut.Length * Math.Abs(cutRef.ScaleFactors.X);
                 bool mirrored = cutRef.ScaleFactors.X * cutRef.ScaleFactors.Y < 0;
                 var start = new Vector2(cutRef.Position.X, cutRef.Position.Y);
@@ -129,11 +128,11 @@ namespace TPArch.Module.Project.Services
                 view.EndX = start.X + (dir.X * length);
                 view.EndY = start.Y + (dir.Y * length);
                 view.LookLeft = mirrored ? !cut.LookLeft : cut.LookLeft;
-                view.Name = cut.Name.Length > 0 ? cut.Name : view.Name;
+                view.Name = !string.IsNullOrEmpty(cut.Name) ? cut.Name : view.Name;
             }
 
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionPrefix, view.Id),
-                SymbolObjects.SectionPrefix, SectionComment);
+                SymbolObjects.SectionPrefix, SectionComment, ignoreNestedCopies: true);
             Dictionary<string, string> values = FillSection((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
@@ -141,6 +140,31 @@ namespace TPArch.Module.Project.Services
             EnvelopeStore.Write(_tr, reference, SectionStorage.Sections.Wrap(view));
             Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Section);
             reference.RecordGraphicsModified(true);
+        }
+
+        /// <summary>Tên tự đặt đang vẽ dưới khung (mặt đứng: theo trục bị cắt) — để nhận ra "gõ lại đúng tên tự đặt".</summary>
+        public string SectionAutoTitle(SectionView view)
+        {
+            Vector2 middle = (view.Start + view.End) * 0.5;
+            AxisGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
+                ?? (view.IsElevation ? NearestGrid(middle) : null);
+            IReadOnlyList<AxisCrossing>? crossings = placed is null
+                ? null
+                : SectionRules.AxisCrossings(placed, view.Start, view.End, extendAxes: view.IsElevation);
+            return SectionRules.AutomaticTitle(view, crossings);
+        }
+
+        /// <summary>Đường cắt của khung: theo handle đã lưu, không còn → tìm lại theo mã mặt cắt.</summary>
+        private BlockReference? FindCut(SectionView view)
+        {
+            if (view.CutHandle != 0 && _db.TryGetObjectId(new Handle(view.CutHandle), out ObjectId cutId) && !cutId.IsErased
+                && _tr.GetObject(cutId, OpenMode.ForRead) is BlockReference cutRef && SectionStorage.IsCut(EnvelopeStore.Read(_tr, cutRef)))
+            {
+                return cutRef;
+            }
+
+            ObjectId found = ViewReader.All(_tr, _db).Cuts.Where(c => c.Cut.SectionId == view.Id).Select(c => c.Id).FirstOrDefault();
+            return found.IsNull ? null : (BlockReference)_tr.GetObject(found, OpenMode.ForRead);
         }
 
         /// <summary>Vẽ nội dung khung; tên bản vẽ / tỷ lệ là thuộc tính HIỆN TEN_BAN_VE / TY_LE (đối tác bấm đúp sửa được) — trả về giá trị.</summary>

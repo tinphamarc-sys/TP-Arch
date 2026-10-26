@@ -75,9 +75,10 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Sửa tên bản vẽ / tỷ lệ dưới khung mặt cắt / mặt đứng. Tên gõ đúng tên tự đặt ("MẶT CẮT A-A", "MẶT ĐỨNG MĐ1") → bỏ tên riêng. Tên
-        /// mặt cắt (ký hiệu) đổi ở đường cắt.
+        /// mặt cắt (ký hiệu) đổi ở đường cắt. <paramref name="automatic"/>: tên tự đặt đang vẽ (mặt đứng theo trục bị cắt —
+        /// <see cref="SectionRules.AutomaticTitle"/>); null = không tính trục.
         /// </summary>
-        public static SymbolSyncResult ApplySectionTitle(SectionView view, IReadOnlyList<FieldChange> fields)
+        public static SymbolSyncResult ApplySectionTitle(SectionView view, IReadOnlyList<FieldChange> fields, string? automatic = null)
         {
             if (view is null)
             {
@@ -85,9 +86,7 @@ namespace TPArch.Core.Project
             }
 
             string current = view.Title ?? string.Empty;
-            view.Title = string.Empty;
-            string automatic = SectionRules.Title(view);
-            view.Title = current;
+            automatic = automatic ?? SectionRules.AutomaticTitle(view, null);
             SymbolSyncResult result = ApplyTitle(fields, current, automatic, view.Scale, out string title, out double scale);
             view.Title = title;
             view.Scale = scale;
