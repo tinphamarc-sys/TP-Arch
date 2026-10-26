@@ -141,3 +141,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   WallState / WallAttributeChanges`.
 - `Services/WallPartnerApplier` (đăng ký ở `WallsModule`).
 
+## I7d — bảng thống kê là AutoCAD Table (ADR-0011, đã viết code 26/10, chờ build)
+
+- `WallScheduleRenderer` vẽ bảng tường / cửa qua `ToolTables` (Create / Render, bỏ qua bảng có ô sửa tay chưa quét); `WallTableSource` (đăng ký
+  `ToolTables.Register` ở `WallsModule`) — mọi ô số liệu → ghi chú. Spec interop "Ghi chú I7d".

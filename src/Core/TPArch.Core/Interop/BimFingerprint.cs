@@ -131,12 +131,16 @@ namespace TPArch.Core.Interop
         public const string Callout = "callout";
         public const string Detail = "detail";
         public const string Grid = "grid";
+        public const string Schedule = "schedule";
+        public const string SheetIndex = "sheetindex";
 
         /// <summary>
-        /// Loại sinh ra từ mô hình (tag): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối tác sửa tay — chỉ so chỗ
-        /// sửa tay (vân tay ↔ hiện trạng).
+        /// Loại sinh ra từ mô hình (tag, bảng thống kê / danh mục): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối
+        /// tác sửa tay — chỉ so chỗ sửa tay (vân tay ↔ hiện trạng).
         /// </summary>
-        public static bool IsDerived(string? kind) => string.Equals(kind, Tag, StringComparison.Ordinal);
+        public static bool IsDerived(string? kind) =>
+            string.Equals(kind, Tag, StringComparison.Ordinal) || string.Equals(kind, Schedule, StringComparison.Ordinal)
+            || string.Equals(kind, SheetIndex, StringComparison.Ordinal);
 
         public static string DisplayName(string? kind)
         {
@@ -176,6 +180,10 @@ namespace TPArch.Core.Interop
                     return "Khung trích đoạn";
                 case Grid:
                     return "Lưới trục";
+                case Schedule:
+                    return "Bảng thống kê";
+                case SheetIndex:
+                    return "Danh mục bản vẽ";
                 default:
                     return "Đối tượng";
             }

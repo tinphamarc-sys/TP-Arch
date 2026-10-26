@@ -13,7 +13,8 @@ Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên 
   Ordered / Renumber / Move, hình khung + khung tên, bảng danh mục), SheetStorage.
 - `Services/SheetService` (ISheetBoard): quét Model → `SheetItem` (handle, khung, khung bao). Quét lại khi đổi bản vẽ và sau lệnh có thể
   thêm / xóa / dời khung (ERASE, COPY, MOVE, UNDO… và mọi TPA_SHEET_*). Bấm chọn khung trên bản vẽ → `Highlighted`.
-- `Services/SheetRenderer`: vẽ khung / danh mục vào block `*U`, cập nhật = xóa nội dung block vẽ lại, giữ vị trí.
+- `Services/SheetRenderer`: vẽ khung (block có tên `TPA_KHUNG_…` + thuộc tính, I7a) / danh mục (AutoCAD Table qua `ToolTables`, I7d), cập nhật
+  giữ vị trí. `Services/SheetIndexTableSource`: sửa ô TÊN BẢN VẼ trong danh mục → đổi tên khung (qua `Rewrite`, `applied` = handle bảng).
 - `Commands/SheetsCommands`: mọi lệnh sửa gọi `Rewrite` — đọc mọi khung + danh mục, sửa danh sách, vẽ lại TẤT CẢ trong 1 transaction.
 
 ## Quy tắc

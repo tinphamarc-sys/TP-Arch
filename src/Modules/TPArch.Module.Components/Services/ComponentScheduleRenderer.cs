@@ -5,8 +5,9 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
-using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Core.Sheets;
@@ -17,8 +18,9 @@ using ColumnType = TPArch.Core.Components.ColumnType;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Bảng thống kê cấu kiện (R3d): BlockReference + block *U trong không gian đang vẽ, dữ liệu "tpa.componentschedule". Cập nhật = vẽ lại
-    /// nội dung block (giữ chỗ người dùng đặt). Số liệu: <see cref="Collect"/> đọc cột / dầm / sàn / tường (lanh tô) của Model.
+    /// Bảng thống kê cấu kiện (R3d): đối tượng AutoCAD Table trong không gian đang vẽ (ADR-0011 I7d), dữ liệu "tpa.componentschedule" + vân tay.
+    /// Cập nhật = đổ lại nội dung bảng (giữ chỗ người dùng đặt, tiêu đề riêng; bảng *U cũ chuyển sang Table). Số liệu: <see cref="Collect"/> đọc
+    /// cột / dầm / sàn / tường (lanh tô) của Model.
     /// </summary>
     internal static class ComponentScheduleRenderer
     {
@@ -26,46 +28,42 @@ namespace TPArch.Module.Components.Services
         {
             List<ComponentScheduleRow> data = Collect(tr, db).Rows(schedule.LevelId);
             rows = data.Count;
-            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            table.Add(block);
-            tr.AddNewlyCreatedDBObject(block, true);
-            Fill(tr, db, settings, block, ComponentScheduleRules.Table(data, schedule));
-
-            var reference = new BlockReference(topLeft, block.ObjectId);
-            reference.SetDatabaseDefaults(db);
-            reference.LayerId = Layer(tr, db, settings);
-            ObjectId id = tr.AppendToCurrentSpace(db, reference);
-            EnvelopeStore.Write(tr, reference, ComponentScheduleStorage.Serializer.Wrap(schedule));
-            return id;
+            return ToolTables.Create(tr, db, ComponentScheduleRules.Table(data, schedule), topLeft, Layer(tr, db, settings),
+                ComponentScheduleStorage.Serializer.Wrap(schedule), BimKinds.Schedule);
         }
 
-        /// <summary>Vẽ lại mọi bảng thống kê cấu kiện. Không có bảng → không tính gì, trả về 0.</summary>
+        /// <summary>Vẽ lại mọi bảng thống kê cấu kiện (bỏ qua bảng có ô sửa tay chưa quét + báo). Không có bảng → không tính gì, trả về 0.</summary>
         public static int UpdateAll(Transaction tr, Database db, ProjectSettings settings)
         {
-            List<BlockReference> schedules = Schedules(tr, db).ToList();
+            List<BlockReference> schedules = Schedules(tr, db);
             if (schedules.Count == 0)
             {
                 return 0;
             }
 
             ComponentData data = Collect(tr, db);
+            int skipped = 0;
             foreach (BlockReference reference in schedules)
             {
-                ComponentSchedule schedule = ComponentScheduleStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!);
-                SheetDrawing drawing = ComponentScheduleRules.Table(data.Rows(schedule.LevelId), schedule);
-                var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-                foreach (ObjectId child in block)
+                if (ToolTables.HasPendingEdits(tr, reference))
                 {
-                    tr.GetObject(child, OpenMode.ForWrite).Erase();
+                    skipped++;
+                    continue;
                 }
 
-                Fill(tr, db, settings, block, drawing);
-                reference.UpgradeOpen();
-                reference.RecordGraphicsModified(true);
+                Redraw(tr, db, settings, reference, data);
             }
 
-            return schedules.Count;
+            ToolTables.ReportSkipped(db, skipped);
+            return schedules.Count - skipped;
+        }
+
+        /// <summary>Vẽ lại một bảng (đồng bộ / bộ áp — <see cref="ComponentTableSource"/>).</summary>
+        public static void Redraw(Transaction tr, Database db, ProjectSettings settings, BlockReference reference, ComponentData data)
+        {
+            ComponentSchedule schedule = ComponentScheduleStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!);
+            ToolTables.Render(tr, db, reference, ComponentScheduleRules.Table(data.Rows(schedule.LevelId), schedule), Layer(tr, db, settings),
+                BimKinds.Schedule);
         }
 
         public static bool Any(Transaction tr, Database db) => Schedules(tr, db).Any();
@@ -136,8 +134,10 @@ namespace TPArch.Module.Components.Services
         public static void WriteLintelSettings(Transaction tr, Database db, LintelSettings settings) =>
             EnvelopeStore.WriteNamed(tr, db, LintelStorage.Key, LintelStorage.Serializer.Wrap(settings));
 
-        private static IEnumerable<BlockReference> Schedules(Transaction tr, Database db)
+        /// <summary>Bảng cấu kiện (Table, hoặc block *U của bản vẽ trước I7d) trong mọi không gian — gom trước rồi mới vẽ lại.</summary>
+        private static List<BlockReference> Schedules(Transaction tr, Database db)
         {
+            var result = new List<BlockReference>();
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
             var blocks = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
             foreach (ObjectId spaceId in blocks)
@@ -150,68 +150,49 @@ namespace TPArch.Module.Components.Services
 
                 foreach (ObjectId id in space)
                 {
-                    if (id.ObjectClass.IsDerivedFrom(referenceClass)
+                    if (!id.IsErased && id.ObjectClass.IsDerivedFrom(referenceClass)
                         && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
                         && !reference.ExtensionDictionary.IsNull
                         && ComponentScheduleStorage.IsSchedule(EnvelopeStore.Read(tr, reference)))
                     {
-                        yield return reference;
+                        result.Add(reference);
                     }
                 }
             }
-        }
 
-        private static void Fill(Transaction tr, Database db, ProjectSettings settings, BlockTableRecord block, SheetDrawing drawing)
-        {
-            ObjectId layer = Layer(tr, db, settings);
-            foreach (Segment2 line in drawing.Thin)
-            {
-                Add(tr, db, block, EntityFactory.CreateLine(line), layer, LineWeight.LineWeight018);
-            }
-
-            foreach (Segment2 line in drawing.Thick)
-            {
-                Add(tr, db, block, EntityFactory.CreateLine(line), layer, LineWeight.LineWeight050);
-            }
-
-            foreach (SheetText item in drawing.Texts.Where(t => t.Text.Length > 0))
-            {
-                var text = new DBText { TextString = item.Text, Height = item.Height };
-                if (item.Centered)
-                {
-                    text.HorizontalMode = TextHorizontalMode.TextCenter;
-                    text.VerticalMode = TextVerticalMode.TextVerticalMid;
-                }
-                else
-                {
-                    text.Position = item.Position.ToPoint3d();
-                }
-
-                Add(tr, db, block, text, layer, LineWeight.ByLayer);
-                if (item.Centered)
-                {
-                    text.AlignmentPoint = item.Position.ToPoint3d();
-                    text.AdjustAlignment(db);
-                }
-            }
-        }
-
-        private static void Add(Transaction tr, Database db, BlockTableRecord block, Entity entity, ObjectId layer, LineWeight weight)
-        {
-            entity.SetDatabaseDefaults(db);
-            entity.LayerId = layer;
-            tr.AppendTo(block, entity);
-            entity.SetByLayer();
-            if (weight != LineWeight.ByLayer)
-            {
-                entity.LineWeight = weight;
-            }
+            return result;
         }
 
         private static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings)
         {
             LayerDefinition definition = settings.GetLayer(LayerIds.Text);
             return SymbolTables.EnsureLayer(tr, db, definition.Layer, definition.Color);
+        }
+    }
+
+    /// <summary>Nguồn bảng thống kê cấu kiện cho đồng bộ trong phiên + bộ áp đối tác dùng chung (<see cref="ToolTables"/>).</summary>
+    internal sealed class ComponentTableSource : IToolTableSource
+    {
+        public string Kind => BimKinds.Schedule;
+
+        public bool Handles(DataEnvelope? envelope) => ComponentScheduleStorage.IsSchedule(envelope);
+
+        public void Redraw(Transaction tr, Database db, BlockReference table)
+        {
+            if (Handles(EnvelopeStore.Read(tr, table)))
+            {
+                ComponentScheduleRenderer.Redraw(tr, db, ComponentsRuntime.CurrentSettings(), table, ComponentScheduleRenderer.Collect(tr, db));
+            }
+        }
+
+        public int ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
+        {
+            foreach (TableCellEdit cell in cells)
+            {
+                notes.Add(TableObjects.ComputedNote(cell));
+            }
+
+            return 0;
         }
     }
 

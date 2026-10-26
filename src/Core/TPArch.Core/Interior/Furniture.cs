@@ -387,7 +387,7 @@ namespace TPArch.Core.Interior
 
         public static readonly IReadOnlyList<double> Widths = new[] { 10.0, 26, 40, 24, 10, 40 };
 
-        public static SheetDrawing Table(IReadOnlyList<FurnitureScheduleRow> rows, FurnitureSchedule schedule)
+        public static TableSpec Table(IReadOnlyList<FurnitureScheduleRow> rows, FurnitureSchedule schedule)
         {
             string title = "THỐNG KÊ ĐỒ NỘI THẤT" + (string.IsNullOrEmpty(schedule.LevelName) ? string.Empty : " — " + schedule.LevelName.ToUpperInvariant());
             var body = rows.Select((r, i) => (IReadOnlyList<string>)new[]
@@ -396,7 +396,7 @@ namespace TPArch.Core.Interior
                 string.Join(", ", r.Rooms),
             }).ToList();
             string[] totals = { string.Empty, string.Empty, "TỔNG", string.Empty, rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture), string.Empty };
-            return TableDrawing.Build(title, Heads, Widths, body, schedule.Scale, new[] { 1, 2, 5 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 2, 5 }, totals);
         }
 
         internal static string Mm(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);

@@ -12,6 +12,9 @@ Spec: `docs/specs/interop/README.md`. Quyết định: ADR-0011 (+ ADR-0010). Ng
 - Bảng `Views/PartnerChangesDialog` (+ `ViewModels/PartnerChangesViewModel`): đóng với hành động Áp / Zoom → lệnh làm rồi mở lại.
 - `Services/PartnerApplyRunner`: mỗi mục một giao dịch con; bộ áp lấy từ `PartnerAppliers` (lớp Cad) theo loại; ghi nhật ký `TPA_CHANGELOG`.
 - Tab `Views/PartnerView` (+ `PartnerViewModel`, `IPartnerState`): nút chỉ gửi lệnh; tóm tắt + nhật ký.
+- Bảng thống kê / danh mục (I7d, AutoCAD Table) — ngoại lệ vì bảng do 4 module vẽ: module này đăng ký bộ áp DÙNG CHUNG `TablePartnerApplier`
+  (lớp Cad, loại `schedule` + `sheetindex`) và lệnh `TPA_TABLE_SYNC(_AUTO)` (`Commands/TableSyncCommands`, đăng ký `EditSync`). Phần riêng của từng
+  loại bảng nằm ở module vẽ bảng đó (`IToolTableSource`, `ToolTables.Register`) — module này vẫn không tham chiếu module khác.
 
 ## Quy tắc
 

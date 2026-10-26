@@ -65,6 +65,30 @@ var reference = new BlockReference(Point3d.Origin, definitionId);
 tr.AppendToCurrentSpace(db, reference);
 ```
 
+## Table (bảng thống kê / danh mục — ADR-0011 I7d, chưa kiểm chứng trên máy: F 360–369)
+
+Dùng chung qua `TPArch.Cad.AutoCAD.Interop.ToolTables` (Create / Render) — không tự viết lại. Biên dịch được với AutoCAD.NET 25.0.
+
+```csharp
+var table = new Table();
+table.SetDatabaseDefaults(db);
+table.TableStyle = db.Tablestyle;
+table.Position = topLeft;                       // góc trái TRÊN (bảng chảy xuống)
+tr.AppendToCurrentSpace(db, table);             // append TRƯỚC khi ghi XRecord / đổ ô
+table.SetSize(rows, columns);
+table.Columns[c].Width = w; table.Rows[r].Height = h;
+Cell cell = table.Cells[r, c];
+cell.TextStyleId = db.Textstyle; cell.TextHeight = 250; cell.Alignment = CellAlignment.MiddleCenter;
+cell.TextString = "…";
+table.MergeCells(CellRange.Create(table, 0, 0, 0, columns - 1));   // hàng tiêu đề (gộp SAU khi đổ chữ)
+CellRange.Create(table, 1, 0, rows - 1, columns - 1).Borders.Horizontal.LineWeight = LineWeight.LineWeight018;
+table.GenerateLayout();
+string text = table.Cells[r, c].GetTextString(FormatOption.IgnoreMtextFormat);   // đọc bỏ định dạng người dùng gõ thêm
+```
+
+`Table` KẾ THỪA `BlockReference` → mọi vòng lặp `is BlockReference` / `IsDerivedFrom(BlockReference)` cũng gặp bảng (lọc theo dữ liệu TPA_DATA);
+`BlockTableRecord` của Table là block ẩn danh `*T…` (không so tên block trong vân tay — `TableObjects.BlockName`).
+
 ## Dimension
 
 ```csharp

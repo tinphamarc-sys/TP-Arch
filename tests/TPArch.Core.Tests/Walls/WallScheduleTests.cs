@@ -53,7 +53,7 @@ namespace TPArch.Core.Tests.Walls
         {
             var rows = new List<WallScheduleRow> { new WallScheduleRow { Code = "T110", Count = 2, Length = 5 } };
 
-            SheetDrawing d = WallScheduleRules.Table(rows, new WallSchedule { Scale = 100, LevelName = "Tầng 1" });
+            SheetDrawing d = TableDrawing.Build(WallScheduleRules.Table(rows, new WallSchedule { Scale = 100, LevelName = "Tầng 1" }));
 
             Assert.Contains(d.Texts, t => t.Text == "THỐNG KÊ TƯỜNG — TẦNG 1");
             Assert.Contains(d.Texts, t => t.Text == "TỔNG");

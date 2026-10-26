@@ -133,7 +133,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Mặt cắt / trích đoạn | **I7b ✔**: đường cắt `TPA_DUONG_CAT_…` (TEN_MAT_CAT / TEN_MAT_CAT_2 hiện), khung mặt cắt `TPA_MAT_CAT_…`, vùng trích `TPA_VUNG_TD_…` (TEN_TRICH_DOAN), khung trích đoạn `TPA_TRICH_DOAN_…` (TEN_BAN_VE / TY_LE). Block động (lật, độ dài): I8 | tên, tên bản vẽ, tỷ lệ, vị trí / phía nhìn đường cắt |
 | Lưới trục | **I7c ✔**: block `TPA_LUOI_…`; mỗi bóng là thuộc tính hiện `TRUC_D1… / TRUC_N1…` (bóng đầu kia `_2`); trục = line trong block | sửa tên trục → đổi tên trong lưới chung; dời / xoay / copy / xóa |
 | Dim | dim thường | không đọc (sinh lại) |
-| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7d (AutoCAD Table) | tên bản vẽ, ngày; thông tin dự án → ghi chú |
+| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; **I7d ✔** bảng thống kê / danh mục = AutoCAD Table (bấm đúp sửa ô) | tên bản vẽ, ngày; thông tin dự án → ghi chú; bảng: tiêu đề, tên bản vẽ / tên + vật liệu phòng, dời, xóa; ô số liệu → ghi chú |
 | Mô hình 3D | solid thường | không đọc (dựng lại) |
 
 ## Lộ trình — chặng I (Q5: làm ngay, nâng cấp MỌI đối tượng đã có, sau đó mọi phát triển đi theo hướng này)
@@ -147,7 +147,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
-| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
+| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d ✔ code (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
 | I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
@@ -338,7 +338,8 @@ I7b làm mặt cắt / mặt đứng và trích đoạn; **I7c** (sau) = bóng t
 
 ## Ghi chú I7c (đã code 26/10, nhánh `claude/interop-i7c-grids-tables`)
 
-I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** (đổi sang đối tượng AutoCAD Table — đụng 5 bộ vẽ bảng, làm riêng).
+I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** (đổi sang đối tượng AutoCAD Table — đụng 5 bộ vẽ bảng, làm riêng — xem
+"Ghi chú I7d").
 
 - Block lưới: `TPA_LUOI_<băm mã>`, đặt tại gốc toạ độ như cũ (nét trục + vòng bóng trong block). Tên trục là thuộc tính HIỆN căn giữa vòng:
   `TRUC_D<n>` = trục dọc thứ n, `TRUC_N<n>` = trục ngang thứ n, bóng đầu kia thêm `_2` (lưới hai đầu bóng). Lời nhắc "Tên trục dọc thứ 1"….
@@ -352,6 +353,32 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
 - Bộ áp `GridPartnerApplier`: sửa tên, dời / xoay, xóa (tường / khung mặt bằng giữ), bản sao → chỗ đặt mới; chèn thêm → chưa hỗ trợ.
 - Bản vẽ cũ (`*U`): lần sửa lưới / ⟳ lưới tiếp theo (`TPA_GRID_FORM`) chuyển sang block có tên.
 - Thử tay: F 354–359.
+
+## Ghi chú I7d (đã code 26/10, nhánh `claude/jolly-feynman-2xr104`)
+
+- Mọi bảng của tool là **đối tượng AutoCAD Table** (trước: BlockReference + block `*U` chứa nét + chữ): thống kê tường, cửa, cấu kiện, phòng, nội
+  thất, danh mục bản vẽ. Đối tác bấm đúp sửa ô bằng AutoCAD thường. Nhìn như bảng cũ: hàng tiêu đề gộp ô (chữ 3,5 mm giấy, không viền), đầu cột +
+  dòng (2,5 mm, căn giữa / căn trái theo cột), cao hàng 7 mm, viền mảnh 0,18 + khung ngoài / dưới đầu cột / trên dòng TỔNG đậm 0,50, kiểu chữ =
+  kiểu chữ hiện hành của bản vẽ.
+- Core `Sheets/TableDrawing.cs`: `TableSpec` (nội dung bảng — các `…Rules.Table` / `SheetRules.IndexTable` trả về TableSpec; `TableDrawing.Build`
+  vẫn ra nét + chữ cho xem trước / test). `Sheets/TableObjects.cs`: khóa ô cho vân tay — tiêu đề `TIEU_DE`, đầu cột `DAU_COT_<n>`, ô
+  `<KHÓA CỘT>_<dòng>` (khóa cột = tên cột không dấu: `TEN_BAN_VE_3`, `SO_HIEU_3`, `DT_M2_2`; dòng TỔNG là dòng cuối); `Classify` (tiêu đề / đầu cột /
+  ô + các ô cùng dòng lúc tool ghi); `TableOverride` (tiêu đề riêng, khóa `TPA_TBL`, `tpa.tableoverride` v1); `BimKinds.Schedule / SheetIndex`
+  (loại sinh từ mô hình — như tag). Test `TableObjectsTests`.
+- Lớp Cad `Interop/ToolTables` (dùng chung): `Create` / `Render` (đổ lại nội dung, giữ chỗ + layer người dùng đặt, tiêu đề riêng, vân tay; bảng
+  `*U` cũ → Table cùng chỗ, chép dữ liệu, xóa bản cũ; bản COPY → mã mới), `HasPendingEdits` (chỉ ô — dời / xoay không tính), `ApplyEdits`,
+  `ReportSkipped`; `Fingerprints.Capture` đọc ô của Table làm "thuộc tính". Mỗi module vẽ bảng đăng ký **nguồn bảng** `IToolTableSource`
+  (`WallTableSource`, `ComponentTableSource`, `RoomTableSource`, `FurnitureTableSource`, `SheetIndexTableSource`): vẽ lại một bảng + áp ô sửa.
+- Sửa ô áp được: **tiêu đề** (mọi bảng → tiêu đề riêng; gõ lại đúng tiêu đề tự đặt hoặc để trống → bỏ); **TÊN BẢN VẼ** trong danh mục → đổi tên
+  khung có số hiệu cùng dòng (khung tên + mọi danh mục vẽ lại); **TÊN PHÒNG / SÀN / TƯỜNG / TRẦN** trong bảng phòng → đổi phòng có số + tên cùng
+  dòng (như sửa ở tag). Ô số liệu (SL, dài, diện tích, khối lượng, số hiệu, khổ, tỷ lệ…) và đầu cột → bảng vẽ lại theo mô hình + ghi chú.
+- Đồng bộ trong phiên: `TPA_TABLE_SYNC_AUTO` (module Đối tác, đăng ký `EditSync`) — mỗi bảng một giao dịch, lỗi (tên để trống) → bảng về như cũ
+  + báo; gõ tay `TPA_TABLE_SYNC` = mọi bảng. Bộ áp đối tác dùng chung `TablePartnerApplier` (lớp Cad, module Đối tác đăng ký cho 2 loại): sửa ô,
+  dời / xoay, xóa; bản sao / chèn thêm → chưa hỗ trợ; chỉ ô số liệu → "Chưa hỗ trợ" + ghi chú (quét file đang mở: bảng vẽ lại theo mô hình).
+- Lệnh cập nhật bảng (sau lệnh tường / cửa / cấu kiện / phòng, đánh số bản vẽ, ⟳) BỎ QUA bảng có ô sửa tay chưa quét + báo dòng lệnh — không
+  ghi đè im lặng (file đối tác mở thẳng: quét trước).
+- Bảng ở layout (không phải Model) vẫn cập nhật, nhưng bộ quét đối tác chỉ quét Model (như mọi loại khác).
+- Thử tay: F 360–369.
 
 ## Quyết định đã chốt (25/10)
 

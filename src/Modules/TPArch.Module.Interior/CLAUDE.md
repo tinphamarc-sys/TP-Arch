@@ -39,3 +39,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I6".
 - `Services/InteriorEditSync` + `Commands/InteriorSyncCommands` (`TPA_INTERIOR_SYNC(_AUTO)`, đăng ký `EditSync`); `Services/InteriorPartnerApplier`.
 - `TPA_ROOM_UPDATE` bỏ qua phòng có sửa chưa quét (`ToolBlocks.HasPendingEdits`).
 
+## I7d — bảng thống kê là AutoCAD Table (ADR-0011, đã viết code 26/10, chờ build)
+
+- `RoomScheduleRenderer` / `FurnitureScheduleRenderer` vẽ qua `ToolTables`; `RoomTableSource` (ô TÊN PHÒNG / SÀN / TƯỜNG / TRẦN → phòng có số + tên
+  cùng dòng, `InteriorSync.ApplyRoom`), `FurnitureTableSource` (mọi ô → ghi chú). Đăng ký ở `InteriorModule`. Spec interop "Ghi chú I7d".

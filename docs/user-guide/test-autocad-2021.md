@@ -446,6 +446,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 357 | Đổi TRUC_D1 thành tên trục đã có (vd. "3"); để trống TRUC_N1; hai bóng của 1 trục gõ khác nhau | Về như cũ + dòng lệnh báo lỗi (trùng tên / để trống / hai bóng khác nhau) |
 | 358 | MOVE + ROTATE lưới; MIRROR lưới; COPY lưới sang chỗ khác | Dời / xoay: lưới ở chỗ mới, ⟳ tên bản vẽ bám theo; MIRROR → dòng lệnh báo "chỉ giữ dời / xoay"; bản COPY thành lưới thứ 2 dùng chung tên trục |
 | 359 | (đối tác, máy KHÔNG có TP-Arch) Bấm đúp lưới đổi tên 1 trục, MOVE lưới → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có dòng "Lưới trục" áp được; áp xong tên trục mới + lưới ở chỗ mới; khung mặt bằng / mặt cắt cập nhật |
+| 360 | (I7d) Bản vẽ cũ có bảng thống kê tường / cửa / cấu kiện / phòng / nội thất + danh mục bản vẽ → bấm ⟳ (hoặc sửa 1 tường, đánh số bản vẽ) → bấm vào từng bảng | Bảng ở đúng chỗ cũ, nhìn như cũ (tiêu đề, cột, viền ngoài + dưới đầu cột + trên dòng TỔNG đậm); Properties ghi **Table** |
+| 361 | Đặt bảng mới: Thống kê tường, cửa, cấu kiện, phòng, nội thất, Danh mục bản vẽ | Bảng là Table; chữ tiếng Việt có dấu hiện đúng; tiêu đề gộp ô; sửa tường / cửa / phòng → bảng tự cập nhật như trước |
+| 362 | Bấm đúp ô tiêu đề bảng thống kê tường → gõ "THỐNG KÊ TƯỜNG TẦNG TRỆT" → Enter; sửa 1 tường; rồi gõ lại "THỐNG KÊ TƯỜNG" | Tiêu đề mới giữ qua các lần cập nhật; gõ lại đúng tiêu đề tool tự đặt → về tiêu đề tự đặt |
+| 363 | Bấm đúp ô số liệu (SL, DÀI, XÂY…) gõ số khác → Enter; sửa ô đầu cột | Bảng tự về số đúng theo mô hình + dòng lệnh báo "ô … do tool tự tính — sửa ở mô hình" / "đầu cột … cố định" |
+| 364 | Danh mục bản vẽ: sửa ô TÊN BẢN VẼ dòng KT-02 → "MẶT CẮT B-B"; rồi xóa trắng ô đó | Khung tên KT-02 + tab Xuất bản đổi tên; để trống → về như cũ + dòng lệnh báo "không được để trống" |
+| 365 | Bảng phòng: sửa ô TÊN PHÒNG, ô SÀN của 1 dòng | Tag phòng đổi tên / vật liệu sàn; bảng phòng khác (nếu có) cũng đổi; sửa ô DT → về số đúng + báo |
+| 366 | MOVE / ROTATE một bảng; COPY bảng sang chỗ khác; sửa tường | Bảng giữ chỗ mới, vẫn tự cập nhật; bản COPY là bảng thứ 2 cũng tự cập nhật |
+| 367 | (đối tác, máy KHÔNG có TP-Arch) Sửa tiêu đề bảng cửa, tên bản vẽ trong danh mục, 1 ô số của bảng tường, MOVE bảng phòng, xóa bảng nội thất → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Dòng "Bảng thống kê" / "Danh mục bản vẽ": tiêu đề, tên bản vẽ, dời, xóa áp được; ô số → "Chưa hỗ trợ" kèm ghi chú "tool tự tính" |
+| 368 | Mở THẲNG file đối tác ở 367 → sửa 1 tường (bảng tự cập nhật) TRƯỚC khi quét | Dòng lệnh báo "giữ nguyên … bảng có ô sửa tay chưa quét"; chữ đối tác không mất; Đối tác › Quét file đang mở → Áp hết → bảng đúng, tiêu đề / tên bản vẽ giữ |
+| 369 | Sau 360–368: gõ AUDIT; lưu, đóng, mở lại file | AUDIT báo 0 lỗi; bảng vẫn là Table, tiêu đề riêng còn |
 
 ## G. Gửi kết quả cho Claude
 

@@ -36,6 +36,7 @@ namespace TPArch.Module.Sheets
             EditSync.Register(SheetsCommandNames.SyncAuto, (tr, db, scope) => SheetEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => SheetsRuntime.Logger?.Error(message, ex));
             PartnerAppliers.Register(new SheetPartnerApplier());
+            ToolTables.Register(new SheetIndexTableSource()); // I7d: danh mục bản vẽ là AutoCAD Table (sửa ô tên → đổi tên khung)
 
             SheetsViewModel? shared = null;
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Publish, "Xuất bản", "Bộ bản vẽ trên Model — bấm để zoom tới khung.",

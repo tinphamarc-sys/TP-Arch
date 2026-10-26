@@ -50,3 +50,7 @@
   OpenCloseTransaction), rồi `SendStringToExecute("_TPA_…_AUTO ")` — lệnh tự gửi tách tên riêng + giữ phạm vi đến khi lệnh chạy (Idle có thể chạy lại trước
   khi lệnh bắt đầu → gửi trùng). Bỏ qua khi lệnh đang chạy là `TPA_*`; `CommandEnded` của U / UNDO / REDO →
   xóa danh sách (không thì U lùi xong lại bị đồng bộ lại). EATTEDIT sửa `AttributeReference` → lấy `OwnerId` (`OpeningSyncWatcher`).
+- 2026-10-26 — (chưa kiểm chứng trên máy — F 360–369) `Table` kế thừa `BlockReference`: vòng lặp tìm block reference cũng gặp bảng, vân tay /
+  `EditSync` / `ToolBlocks.IsCopy` dùng chung được; không gom kiểu "duyệt không gian rồi vẽ lại ngay" khi bước vẽ lại có thể THÊM đối tượng vào
+  chính không gian đó (bảng *U cũ → Table mới) — gom danh sách trước (`WallScheduleRenderer.Tables`). Đổ lại bảng: gỡ gộp ô → `SetSize` → đổ chữ
+  → gộp lại hàng tiêu đề (`ToolTables.Fill`).

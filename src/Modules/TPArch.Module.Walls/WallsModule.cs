@@ -126,6 +126,7 @@ namespace TPArch.Module.Walls
             _syncWatcher = new OpeningSyncWatcher();
             PartnerAppliers.Register(new DoorPartnerApplier());
             PartnerAppliers.Register(new WallPartnerApplier()); // I4: tường là block có tên + thuộc tính
+            ToolTables.Register(new WallTableSource()); // I7d: bảng thống kê tường / cửa là AutoCAD Table
         }
 
         public void Terminate()
