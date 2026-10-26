@@ -70,6 +70,27 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Elevation_Title_Typed_Back_To_Axis_Title_Clears_Override()
+        {
+            var view = new SectionView { Id = "e1", Name = "MĐ1", Title = "MẶT ĐỨNG CHÍNH", Kind = SectionKinds.Elevation };
+
+            SymbolSyncResult result = SymbolObjects.ApplySectionTitle(view, new[] { Attr(SymbolAttributeTags.Title, "Mặt đứng trục 1-5") },
+                "MẶT ĐỨNG TRỤC 1-5");
+
+            Assert.True(result.Changed);
+            Assert.Equal(string.Empty, view.Title);
+        }
+
+        [Fact]
+        public void Automatic_Title_Ignores_Override()
+        {
+            var view = new SectionView { Id = "s1", Name = "A", Title = "RIÊNG" };
+
+            Assert.Equal("MẶT CẮT A-A", SectionRules.AutomaticTitle(view, null));
+            Assert.Equal("RIÊNG", view.Title);
+        }
+
+        [Fact]
         public void Detail_Bad_Scale_Changes_Nothing()
         {
             var view = new DetailView { Id = "d1", Name = "TĐ1", Title = string.Empty, DetailScale = 20 };

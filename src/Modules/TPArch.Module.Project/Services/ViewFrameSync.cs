@@ -34,6 +34,13 @@ namespace TPArch.Module.Project.Services
                 : null;
         }
 
+        /// <summary>Khung mặt cắt / trích đoạn bị xoay / lật / co giãn (khung luôn thẳng, tỷ lệ 1 — vẽ lại sẽ dựng thẳng lại).</summary>
+        public static bool IsTilted(Transaction tr, BlockReference reference)
+        {
+            string? kind = KindOf(tr, reference);
+            return (kind == BimKinds.Section || kind == BimKinds.Detail) && ViewUpdater.HasPendingTilt(tr, reference);
+        }
+
         public static void Sync(Transaction tr, Database db, ViewRenderer renderer, BlockReference reference, BimFingerprint stored,
             List<FieldChange> edits, List<string> messages)
         {
@@ -51,6 +58,12 @@ namespace TPArch.Module.Project.Services
                 return;
             }
 
+            bool tilted = IsTilted(tr, reference);
+            if (tilted)
+            {
+                messages.Add($"{label} luôn thẳng, tỷ lệ 1 — bỏ xoay / lật / co giãn (đổi tỷ lệ: sửa TY_LE)");
+            }
+
             DataEnvelope envelope = EnvelopeStore.Read(tr, reference)!;
             SymbolSyncResult result;
             switch (kind)
@@ -59,7 +72,7 @@ namespace TPArch.Module.Project.Services
                 {
                     SectionCut cut = SectionStorage.Cuts.Unwrap(envelope);
                     result = SymbolObjects.ApplyCutName(cut, edits);
-                    if (!Stamp(tr, reference, stored, edits, result, label, messages))
+                    if (!Stamp(tr, reference, stored, edits, result, label, messages, tilted))
                     {
                         renderer.UpdateCut(reference, result.Ok ? cut : SectionStorage.Cuts.Unwrap(envelope));
                         if (result.Ok && result.Changed)
@@ -74,8 +87,8 @@ namespace TPArch.Module.Project.Services
                 case BimKinds.Section:
                 {
                     SectionView view = SectionStorage.Sections.Unwrap(envelope);
-                    result = SymbolObjects.ApplySectionTitle(view, edits);
-                    if (!Stamp(tr, reference, stored, edits, result, label, messages))
+                    result = SymbolObjects.ApplySectionTitle(view, edits, renderer.SectionAutoTitle(view));
+                    if (!Stamp(tr, reference, stored, edits, result, label, messages, tilted))
                     {
                         renderer.UpdateSection(reference, result.Ok ? view : SectionStorage.Sections.Unwrap(envelope));
                     }
@@ -87,7 +100,7 @@ namespace TPArch.Module.Project.Services
                 {
                     CalloutBoundary callout = DetailStorage.Callouts.Unwrap(envelope);
                     result = SymbolObjects.ApplyCalloutName(callout, edits);
-                    if (!Stamp(tr, reference, stored, edits, result, label, messages))
+                    if (!Stamp(tr, reference, stored, edits, result, label, messages, tilted))
                     {
                         renderer.UpdateCallout(reference, result.Ok ? callout : DetailStorage.Callouts.Unwrap(envelope));
                         if (result.Ok && result.Changed)
@@ -103,7 +116,7 @@ namespace TPArch.Module.Project.Services
                 {
                     DetailView view = DetailStorage.Details.Unwrap(envelope);
                     result = SymbolObjects.ApplyDetailTitle(view, edits);
-                    if (!Stamp(tr, reference, stored, edits, result, label, messages))
+                    if (!Stamp(tr, reference, stored, edits, result, label, messages, tilted))
                     {
                         renderer.UpdateDetail(reference, result.Ok ? view : DetailStorage.Details.Unwrap(envelope));
                     }
@@ -151,8 +164,13 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Chỉ dời / xoay (không sửa chữ) → vân tay mới, giữ hình (true). Có sửa → báo kết quả, trả false để vẽ lại.</summary>
         private static bool Stamp(Transaction tr, BlockReference reference, BimFingerprint stored, List<FieldChange> edits, SymbolSyncResult result,
-            string label, List<string> messages)
+            string label, List<string> messages, bool tilted)
         {
+            if (edits.Count == 0 && tilted)
+            {
+                return false; // khung bị xoay / lật / co giãn → vẽ lại thẳng
+            }
+
             if (edits.Count == 0)
             {
                 Fingerprints.Stamp(tr, reference, stored.BimId, stored.Kind);

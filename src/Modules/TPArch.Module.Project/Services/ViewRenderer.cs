@@ -74,7 +74,7 @@ namespace TPArch.Module.Project.Services
             }
 
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.PlanTitlePrefix, view.Id),
-                SymbolObjects.PlanTitlePrefix, PlanComment);
+                SymbolObjects.PlanTitlePrefix, PlanComment, ignoreNestedCopies: true);
             Dictionary<string, string> values = FillPlan((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
             reference.Position = new Point3d(view.OriginX, view.OriginY, 0);
             reference.Rotation = view.Angle;
@@ -206,7 +206,7 @@ namespace TPArch.Module.Project.Services
             string name = SymbolObjects.BlockName(SymbolObjects.LevelMarkPrefix, mark.Id);
             ObjectId blockId = reference is null
                 ? ToolBlocks.Create(_tr, _db, name, MarkComment)
-                : ToolBlocks.Prepare(_tr, _db, reference, name, SymbolObjects.LevelMarkPrefix, MarkComment);
+                : ToolBlocks.Prepare(_tr, _db, reference, name, SymbolObjects.LevelMarkPrefix, MarkComment, ignoreNestedCopies: true);
             FillMark((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cos);
             return (blockId, 1, values);
         }
@@ -366,7 +366,7 @@ namespace TPArch.Module.Project.Services
         {
             foreach (ObjectId id in block)
             {
-                _tr.GetObject(id, OpenMode.ForWrite).Erase();
+                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
             }
         }
 
@@ -572,6 +572,34 @@ namespace TPArch.Module.Project.Services
             && ToolBlocks.RelevantChanges(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind))
                 .Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>
+        /// Khung khung nhìn (I7b) vẽ lại được không: bản COPY chưa đồng bộ → không (trùng mã); chữ sửa chưa quét → không; khung mặt cắt / trích
+        /// đoạn bị xoay / lật / co giãn chưa quét → không (⟳ dựng thẳng lại sẽ ghi đè im lặng). Trả block reference mở để ghi, hoặc null.
+        /// </summary>
+        private static BlockReference? Writable(Transaction tr, Database db, ObjectId id, string kind, ref int pending, ref int copies)
+        {
+            var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+            if (ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind))
+            {
+                copies++;
+                return null;
+            }
+
+            if (HasPendingText(tr, reference) || ((kind == BimKinds.Section || kind == BimKinds.Detail) && HasPendingTilt(tr, reference)))
+            {
+                pending++;
+                return null;
+            }
+
+            return reference;
+        }
+
+        /// <summary>Khung bị xoay / lật / co giãn khác lúc tool ghi (khung mặt cắt / trích đoạn luôn thẳng, tỷ lệ 1).</summary>
+        public static bool HasPendingTilt(Transaction tr, BlockReference reference) =>
+            Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
+            && ChangeScanner.Diff(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind))
+                .Any(f => f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror || f.Field == ChangeFields.Scale);
+
         public static (int Plans, int Marks) UpdateAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ICollection<string> warnings)
         {
             var renderer = new ViewRenderer(tr, db, settings, project);
@@ -601,29 +629,22 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdateMark(reference, mark);
             }
 
-            // Đường cắt / khung mặt cắt / khung vùng trích / trích đoạn có chữ đối tác sửa chưa quét → giữ nguyên (I7b).
+            // Đường cắt / khung mặt cắt / khung vùng trích / trích đoạn có sửa chưa quét, hoặc bản COPY chưa đồng bộ → giữ nguyên (I7b).
+            int copies = 0;
             foreach ((ObjectId id, SectionCut cut) in set.Cuts)
             {
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                if (HasPendingText(tr, reference))
+                if (Writable(tr, db, id, BimKinds.SectionCut, ref pending, ref copies) is BlockReference reference)
                 {
-                    pending++;
-                    continue;
+                    renderer.UpdateCut(reference, cut);
                 }
-
-                renderer.UpdateCut(reference, cut);
             }
 
             foreach ((ObjectId id, SectionView view) in set.Sections)
             {
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                if (HasPendingText(tr, reference))
+                if (Writable(tr, db, id, BimKinds.Section, ref pending, ref copies) is BlockReference reference)
                 {
-                    pending++;
-                    continue;
+                    renderer.UpdateSection(reference, view);
                 }
-
-                renderer.UpdateSection(reference, view);
             }
 
             // Dim + tag tự động (R6b): theo tường hiện tại, bám lưới.
@@ -640,34 +661,28 @@ namespace TPArch.Module.Project.Services
             // Trích đoạn sau cùng: nét chép lại từ mặt bằng (đã cập nhật ở trên).
             foreach ((ObjectId id, CalloutBoundary callout) in set.Callouts)
             {
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                if (HasPendingText(tr, reference))
+                if (Writable(tr, db, id, BimKinds.Callout, ref pending, ref copies) is BlockReference reference)
                 {
-                    pending++;
-                    continue;
+                    renderer.UpdateCallout(reference, callout);
                 }
-
-                renderer.UpdateCallout(reference, callout);
             }
 
             foreach ((ObjectId id, DetailView view) in set.Details)
             {
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                if (HasPendingText(tr, reference))
+                if (Writable(tr, db, id, BimKinds.Detail, ref pending, ref copies) is BlockReference reference)
                 {
-                    pending++;
-                    continue;
+                    renderer.UpdateDetail(reference, view);
                 }
-
-                renderer.UpdateDetail(reference, view);
             }
 
-            // Bản chép ký hiệu / tên bản vẽ trong khung nhìn đã vẽ lại → block mẫu không còn ai dùng.
-            ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix, SymbolObjects.SectionCutPrefix,
-                SymbolObjects.SectionPrefix, SymbolObjects.CalloutPrefix, SymbolObjects.DetailPrefix);
             if (pending > 0)
             {
                 warnings.Add($"{pending} ký hiệu / tên bản vẽ / khung có sửa chưa quét (file đối tác?) — giữ nguyên; tab Đối tác › Quét file đang mở rồi áp.");
+            }
+
+            if (copies > 0)
+            {
+                warnings.Add($"{copies} bản COPY đường cắt / khung mặt cắt / trích đoạn chưa đồng bộ — giữ nguyên, không vẽ lại (xóa bản sao; mặt cắt / trích đoạn mới tạo bằng tool).");
             }
 
             // Bản vẽ theo kịch bản (R5a): chép lại từ mặt bằng tầng theo bộ kịch bản hiện tại.
@@ -686,6 +701,9 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdateModel3d((BlockReference)tr.GetObject(id, OpenMode.ForWrite), view);
             }
 
+            // Sau cùng (kể cả bản chép trong khung nhìn đã vẽ lại): block ký hiệu / khung không còn ai dùng → dọn.
+            ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix, SymbolObjects.SectionCutPrefix,
+                SymbolObjects.SectionPrefix, SymbolObjects.CalloutPrefix, SymbolObjects.DetailPrefix);
             foreach (string warning in renderer.Warnings.Distinct())
             {
                 warnings.Add(warning);

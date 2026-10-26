@@ -17,6 +17,15 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static int CountLiveReferences(BlockTableRecord block) =>
             block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
 
+        /// <summary>
+        /// Số tham chiếu còn sống đặt THẲNG trong Model / layout (bỏ qua bản chép lồng trong khung trích đoạn / bản vẽ kịch bản — chúng được chép
+        /// lại khi vẽ lại khung đó).
+        /// </summary>
+        public static int CountTopLevelReferences(Transaction tr, BlockTableRecord block) =>
+            block.GetBlockReferenceIds(true, false).Cast<ObjectId>()
+                .Count(id => !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && !reference.OwnerId.IsNull
+                    && tr.GetObject(reference.OwnerId, OpenMode.ForRead) is BlockTableRecord owner && owner.IsLayout);
+
         /// <summary>Block mới có tên (trùng tên block đang dùng → thêm hậu tố).</summary>
         public static ObjectId Create(Transaction tr, Database db, string name, string comment)
         {
@@ -56,12 +65,15 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>
         /// Block riêng của một đối tượng (dầm, sàn): dùng chung với bản khác / ẩn danh cũ / không đúng tiền tố → block mới; còn lại xóa nội dung,
-        /// đổi tên nếu cần. Trả về id block để vẽ vào.
+        /// đổi tên nếu cần. Trả về id block để vẽ vào. <paramref name="ignoreNestedCopies"/>: bản chép lồng trong khung nhìn không tính là "dùng
+        /// chung" (ký hiệu: bản chép đổi theo cũng được, khung nhìn chép lại ở ⟳) — tránh mỗi lần vẽ lại lại tách block mới.
         /// </summary>
-        public static ObjectId Prepare(Transaction tr, Database db, BlockReference reference, string name, string prefix, string comment)
+        public static ObjectId Prepare(Transaction tr, Database db, BlockReference reference, string name, string prefix, string comment,
+            bool ignoreNestedCopies = false)
         {
             var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (CountLiveReferences(block) > 1 || block.IsAnonymous || !block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            int users = ignoreNestedCopies ? CountTopLevelReferences(tr, block) : CountLiveReferences(block);
+            if (users > 1 || block.IsAnonymous || !block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
                 ObjectId oldId = block.ObjectId;
                 reference.BlockTableRecord = Create(tr, db, name, comment);

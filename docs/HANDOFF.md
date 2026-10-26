@@ -69,7 +69,8 @@ Cập nhật: 2026-10-26 — Claude Code (web)
     Chờ thử F 338–344.
   - **I7b đã code** (nhánh `claude/interop-i7b-symbols`, đặt trên `claude/interop-i7-symbols`, 550 test xanh): đường cắt `TPA_DUONG_CAT_…`
     (ký hiệu hai đầu là thuộc tính), khung mặt cắt `TPA_MAT_CAT_…`, vùng trích `TPA_VUNG_TD_…`, khung trích đoạn `TPA_TRICH_DOAN_…` (TEN_BAN_VE /
-    TY_LE); đồng bộ trong phiên (`ViewFrameSync`) + bộ áp `ViewFramePartnerApplier`. Chờ thử F 345–351. I7c (bóng trục, bảng thống kê) làm sau.
+    TY_LE); đồng bộ trong phiên (`ViewFrameSync`) + bộ áp `ViewFramePartnerApplier`. PR #14 đã merge; sửa theo review ở nhánh
+    `claude/interop-i7b-fixes` (552 test). Chờ thử F 345–353. I7c (bóng trục, bảng thống kê) làm sau.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -94,8 +95,7 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 - I5 cột / dầm / sàn (`claude/interop-i5-components`, PR #11) — F 323–330.
 - I6 phòng / nội thất (`claude/interop-i6-interior`, PR #12) — F 331–337.
 - I7a ký hiệu cos / tên bản vẽ / khung tên (`claude/interop-i7-symbols`, PR #13) — F 338–344.
-- I7b mặt cắt / trích đoạn (`claude/interop-i7b-symbols`) — F 345–351. Thứ tự merge: PR #6 → … → #13 → PR I7b (hoặc chỉ PR I7b: chứa cả các
-  PR trước).
+- I7b mặt cắt / trích đoạn (PR #14 đã merge) + sửa review (`claude/interop-i7b-fixes`) — F 345–353. PR #6 → #14 đã merge vào `main`.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

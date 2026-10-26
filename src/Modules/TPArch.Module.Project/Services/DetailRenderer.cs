@@ -48,7 +48,7 @@ namespace TPArch.Module.Project.Services
         public void UpdateCallout(BlockReference reference, CalloutBoundary callout)
         {
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId),
-                SymbolObjects.CalloutPrefix, CalloutComment);
+                SymbolObjects.CalloutPrefix, CalloutComment, ignoreNestedCopies: true);
             Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout);
             ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, DetailStorage.Callouts.Wrap(callout));
@@ -94,29 +94,31 @@ namespace TPArch.Module.Project.Services
         /// <summary>Bám khung vùng trích (nếu còn) rồi vẽ lại toàn bộ: nét chép, lưới, dim, tên.</summary>
         public void UpdateDetail(BlockReference reference, DetailView view)
         {
-            if (view.BoundaryHandle != 0 && _db.TryGetObjectId(new Handle(view.BoundaryHandle), out ObjectId boundaryId) && !boundaryId.IsErased
-                && _tr.GetObject(boundaryId, OpenMode.ForRead) is BlockReference boundary
-                && EnvelopeStore.Read(_tr, boundary) is DataEnvelope envelope && DetailStorage.IsCallout(envelope))
+            if (FindBoundary(view) is BlockReference boundary)
             {
-                CalloutBoundary callout = DetailStorage.Callouts.Unwrap(envelope);
+                CalloutBoundary callout = DetailStorage.Callouts.Unwrap(EnvelopeStore.Read(_tr, boundary)!);
+                view.BoundaryHandle = boundary.Handle.Value; // MIRROR xóa gốc / cắt + dán → handle mới
                 view.CenterX = boundary.Position.X;
                 view.CenterY = boundary.Position.Y;
-                view.Angle = boundary.Rotation;
+
+                // Lật (tỷ lệ X âm) = trục X cục bộ quay ngược → cộng π (khung chữ nhật đối xứng, vùng không đổi) để nét chép không xoay ngược.
+                double angle = boundary.Rotation + (boundary.ScaleFactors.X < 0 ? Math.PI : 0);
+                view.Angle = angle >= 2 * Math.PI ? angle - (2 * Math.PI) : angle;
                 view.Width = callout.Width * Math.Abs(boundary.ScaleFactors.X);
                 view.Height = callout.Height * Math.Abs(boundary.ScaleFactors.Y);
-                view.Name = callout.Name.Length > 0 ? callout.Name : view.Name;
+                view.Name = !string.IsNullOrEmpty(callout.Name) ? callout.Name : view.Name;
             }
 
             // Block chỉ khung này dùng → xóa cả block ẩn danh chứa nét chép cũ; dùng chung (bản COPY) → Prepare tách block mới, giữ của bản kia.
             var current = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (ToolBlocks.CountLiveReferences(current) <= 1)
+            if (ToolBlocks.CountTopLevelReferences(_tr, current) <= 1)
             {
                 current.UpgradeOpen();
                 ClearDetail(current);
             }
 
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.DetailPrefix, view.Id),
-                SymbolObjects.DetailPrefix, DetailComment);
+                SymbolObjects.DetailPrefix, DetailComment, ignoreNestedCopies: true);
             Dictionary<string, string> values = FillDetail((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view, reference.ObjectId);
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
@@ -124,6 +126,20 @@ namespace TPArch.Module.Project.Services
             EnvelopeStore.Write(_tr, reference, DetailStorage.Details.Wrap(view));
             Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Detail);
             reference.RecordGraphicsModified(true);
+        }
+
+        /// <summary>Khung vùng trích của trích đoạn: theo handle đã lưu, không còn → tìm lại theo mã trích đoạn.</summary>
+        private BlockReference? FindBoundary(DetailView view)
+        {
+            if (view.BoundaryHandle != 0 && _db.TryGetObjectId(new Handle(view.BoundaryHandle), out ObjectId boundaryId) && !boundaryId.IsErased
+                && _tr.GetObject(boundaryId, OpenMode.ForRead) is BlockReference boundary
+                && DetailStorage.IsCallout(EnvelopeStore.Read(_tr, boundary)))
+            {
+                return boundary;
+            }
+
+            ObjectId found = ViewReader.All(_tr, _db).Callouts.Where(c => c.Callout.DetailId == view.Id).Select(c => c.Id).FirstOrDefault();
+            return found.IsNull ? null : (BlockReference)_tr.GetObject(found, OpenMode.ForRead);
         }
 
         private Dictionary<string, string> FillDetail(BlockTableRecord block, DetailView view, ObjectId self)
@@ -143,6 +159,7 @@ namespace TPArch.Module.Project.Services
 
                 var nested = new BlockReference(Point3d.Origin, content.ObjectId);
                 nested.SetDatabaseDefaults(_db);
+                nested.LayerId = _db.LayerZero; // không theo layer hiện hành (tắt / đóng băng layer đó → mất nét chép)
                 Matrix3d toFrame = Matrix3d.Scaling(k, Point3d.Origin)
                     * Matrix3d.Rotation(-view.Angle, Vector3d.ZAxis, Point3d.Origin)
                     * Matrix3d.Displacement(Point3d.Origin - center.ToPoint3d());
@@ -214,7 +231,16 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                Extents3d? bounds = entity.Bounds;
+                Extents3d? bounds;
+                try
+                {
+                    bounds = entity.Bounds;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    continue;
+                }
+
                 if (!bounds.HasValue)
                 {
                     continue;
@@ -315,7 +341,7 @@ namespace TPArch.Module.Project.Services
             var contents = new List<ObjectId>();
             foreach (ObjectId id in block)
             {
-                DBObject obj = _tr.GetObject(id, OpenMode.ForWrite);
+                DBObject obj = _tr.GetObject(id, OpenMode.ForWrite, false, true);
                 if (obj is BlockReference nested)
                 {
                     contents.Add(nested.BlockTableRecord);
@@ -329,9 +355,14 @@ namespace TPArch.Module.Project.Services
                 var record = (BlockTableRecord)_tr.GetObject(content, OpenMode.ForWrite);
                 if (record.IsAnonymous && !record.IsErased)
                 {
+                    if (ToolBlocks.CountLiveReferences(record) > 0)
+                    {
+                        continue; // còn tham chiếu khác (vd. bản chép đối tác EXPLODE ra Model) → giữ
+                    }
+
                     foreach (ObjectId inner in record)
                     {
-                        _tr.GetObject(inner, OpenMode.ForWrite).Erase();
+                        _tr.GetObject(inner, OpenMode.ForWrite, false, true).Erase();
                     }
 
                     record.Erase();

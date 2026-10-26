@@ -281,6 +281,30 @@ namespace TPArch.Core.Project
         /// <summary>Toạ độ X trong khung: nhìn trái → giữ chiều đường cắt; nhìn phải → lật (người nhìn thấy đầu cuối ở bên trái).</summary>
         public static double DrawingX(double station, double length, bool lookLeft) => lookLeft ? station : length - station;
 
+        /// <summary>Tên trục bị cắt theo thứ tự trái → phải trên khung (theo phía nhìn).</summary>
+        public static List<string> AxesLeftToRight(SectionView view, IReadOnlyList<AxisCrossing>? crossings) =>
+            (crossings ?? Array.Empty<AxisCrossing>()).OrderBy(c => DrawingX(c.Station, view.Length, view.LookLeft)).Select(c => c.Name).ToList();
+
+        /// <summary>Tên tự đặt của khung (bỏ qua tên riêng <see cref="SectionView.Title"/>) — như dưới khung khi chưa có tên riêng.</summary>
+        public static string AutomaticTitle(SectionView view, IReadOnlyList<AxisCrossing>? crossings)
+        {
+            if (view is null)
+            {
+                throw new ArgumentNullException(nameof(view));
+            }
+
+            string current = view.Title;
+            try
+            {
+                view.Title = string.Empty;
+                return Title(view, AxesLeftToRight(view, crossings));
+            }
+            finally
+            {
+                view.Title = current;
+            }
+        }
+
         /// <summary>
         /// Bố cục: vạch cos kéo ra 4 × chữ hai bên; ký hiệu cos + tên tầng ở đầu phải; trục cắt từ dưới tầng thấp nhất 6 × chữ tới trên
         /// tầng cao nhất 4 × chữ, bóng tên ở dưới; dim chuỗi trục dưới bóng tên (+ tổng khi ≥ 3); dim cao tầng bên trái (+ tổng);
@@ -359,9 +383,7 @@ namespace TPArch.Core.Project
                 }
             }
 
-            List<string> axesLeftToRight = (crossings ?? Array.Empty<AxisCrossing>())
-                .OrderBy(c => DrawingX(c.Station, length, view.LookLeft)).Select(c => c.Name).ToList();
-            string title = Title(view, axesLeftToRight);
+            string title = Title(view, AxesLeftToRight(view, crossings));
             double titleHeight = t * 2;
             double titleY = lowest - (t * 3) - (titleHeight / 2);
             double cx = length / 2;
