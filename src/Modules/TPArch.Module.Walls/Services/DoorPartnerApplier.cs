@@ -19,10 +19,15 @@ namespace TPArch.Module.Walls.Services
     {
         public string Kind => BimKinds.Door;
 
-        /// <summary>Đổi MA_KIEU sang kiểu dùng block thư viện → nạp block trước (ngoài giao dịch), như lệnh đặt cửa.</summary>
+        /// <summary>
+        /// Đổi MA_KIEU (hoặc chữ tên trên block động — I8a, ánh xạ sang MA_KIEU) sang kiểu dùng block thư viện → nạp block trước (ngoài giao dịch),
+        /// như lệnh đặt cửa.
+        /// </summary>
         public void Prepare(Database db, IReadOnlyList<PartnerChange> changes, ICollection<string> warnings)
         {
-            if (!changes.Any(c => c.Field(ChangeFields.AttributePrefix + OpeningAttributeTags.TypeCode) != null))
+            if (!changes.Any(c => c.Field(ChangeFields.AttributePrefix + OpeningAttributeTags.TypeCode) != null
+                || c.Fields.Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, System.StringComparison.OrdinalIgnoreCase)
+                    && c.Theirs != null && c.Theirs.Dynamic.Count > 0)))
             {
                 return;
             }
@@ -77,7 +82,7 @@ namespace TPArch.Module.Walls.Services
                     break;
                 case ChangeTypes.Copied:
                 {
-                    Vector2 at = Shifted(mine, change.Base, change.Theirs);
+                    Vector2 at = CopyPoint(item.Wall, opening, mine, change.Base, change.Theirs);
                     OpeningSyncResult copy = OpeningSync.AddCopy(item.Wall, opening, at);
                     if (!copy.Ok)
                     {
@@ -161,6 +166,23 @@ namespace TPArch.Module.Walls.Services
 
         private static ObjectId Live(Database db, long handle) =>
             handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased ? id : ObjectId.Null;
+
+        /// <summary>
+        /// Điểm neo bản sao: block thường = vị trí của bạn + độ dời của bản sao; block động (I8a, đặt tại mép bản lề) = neo cửa của bạn qua phép
+        /// biến đổi gốc → bản sao (tính trong hệ toạ độ lúc gửi rồi cộng độ lệch của bạn).
+        /// </summary>
+        private static Vector2 CopyPoint(Wall wall, WallOpening opening, BimFingerprint mine, BimFingerprint? baseline, BimFingerprint? theirs)
+        {
+            (Vector2 Point, double Angle)? anchor = opening.Style.IsDynamic ? OpeningObjects.Anchor(wall, opening) : null;
+            if (!anchor.HasValue || baseline is null || theirs is null)
+            {
+                return Shifted(mine, baseline, theirs);
+            }
+
+            var offset = new Vector2(mine.X - baseline.X, mine.Y - baseline.Y);
+            Vector2 atSend = DynamicDoors.CopyAnchor(anchor.Value.Point - offset, baseline, theirs);
+            return atSend + offset;
+        }
 
         /// <summary>Vị trí cửa của bạn + độ dời của đối tác (hiện trạng − gốc).</summary>
         private static Vector2 Shifted(BimFingerprint mine, BimFingerprint? baseline, BimFingerprint? theirs)

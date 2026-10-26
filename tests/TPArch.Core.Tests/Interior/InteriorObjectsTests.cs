@@ -143,5 +143,20 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal(Math.PI / 2, rotation, 6);
             Assert.Equal(1, scaleY, 6);
         }
+
+        [Fact]
+        public void Dynamic_Library_Furniture_Takes_Size_From_Block_Builtin_Does_Not()
+        {
+            var library = new Furniture { Source = FurnitureSource.File, Key = "giuong.dwg", Width = 1600, Depth = 2000 };
+            var builtin = new Furniture { Source = FurnitureSource.Builtin, Key = "bed2", Width = 1600, Depth = 2000 };
+
+            Assert.True(InteriorSync.ResizeFromBlock(library, 1800.3, 2000.2));
+            Assert.Equal(1800, library.Width, 6);
+            Assert.Equal(2000, library.Depth, 6);
+            Assert.False(InteriorSync.ResizeFromBlock(library, 1800.2, 2000));
+            Assert.False(InteriorSync.ResizeFromBlock(builtin, 1800, 2000));
+            Assert.False(InteriorSync.ResizeFromBlock(library, 0, 2000));
+            Assert.Equal(1600, builtin.Width, 6);
+        }
     }
 }

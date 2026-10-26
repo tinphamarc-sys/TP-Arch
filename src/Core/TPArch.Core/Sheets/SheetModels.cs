@@ -313,63 +313,33 @@ namespace TPArch.Core.Sheets
             return d;
         }
 
+        /// <summary>Đầu cột bảng danh mục bản vẽ.</summary>
+        public static readonly IReadOnlyList<string> IndexHeads = new[] { "STT", "SỐ HIỆU", "TÊN BẢN VẼ", "KHỔ", "TỶ LỆ" };
+
+        /// <summary>Khóa cột (ADR-0011 I7d) — ô số hiệu chỉ ra khung, ô tên bản vẽ đối tác sửa được.</summary>
+        public const string IndexNumberColumn = "SO_HIEU";
+
+        public const string IndexNameColumn = "TEN_BAN_VE";
+
+        public const string IndexTitle = "DANH MỤC BẢN VẼ";
+
+        private static readonly double[] IndexWidths = { 12, 24, 90, 14, 18 };
+
         /// <summary>
-        /// Bảng danh mục bản vẽ (toạ độ cục bộ: gốc = góc trái TRÊN bảng, bảng kéo xuống dưới): STT | Số hiệu | Tên bản vẽ | Khổ | Tỷ lệ.
-        /// <paramref name="scale"/> = tỷ lệ của tờ giấy chứa bảng (chữ 2,5 mm giấy).
+        /// Bảng danh mục bản vẽ: STT | Số hiệu | Tên bản vẽ | Khổ | Tỷ lệ. <paramref name="scale"/> = tỷ lệ của tờ giấy chứa bảng (chữ 2,5 mm giấy).
         /// </summary>
-        public static SheetDrawing IndexTable(IEnumerable<SheetFrame> sheets, double scale)
+        public static TableSpec IndexTable(IEnumerable<SheetFrame> sheets, double scale)
         {
-            double s = scale > 0 ? scale : 1;
-            double[] widths = { 12, 24, 90, 14, 18 };
-            string[] heads = { "STT", "SỐ HIỆU", "TÊN BẢN VẼ", "KHỔ", "TỶ LỆ" };
-            double rowH = 7 * s;
-            double text = 2.5 * s;
             List<SheetFrame> ordered = Ordered(sheets);
-            double width = widths.Sum() * s;
-            double height = rowH * (ordered.Count + 2);
-            var d = new SheetDrawing { Width = width, Height = height };
-
-            d.Texts.Add(new SheetText(new Vector2(width / 2, -rowH / 2), 3.5 * s, "DANH MỤC BẢN VẼ", centered: true));
-            double y = -rowH;
-            Rect(d.Thick, 0, -height, width, y);
-            for (int r = 0; r <= ordered.Count; r++)
+            var rows = ordered.Select((sheet, i) => (IReadOnlyList<string>)new[]
             {
-                double rowTop = y - (r * rowH);
-                if (r > 0)
-                {
-                    d.Thin.Add(new Segment2(new Vector2(0, rowTop), new Vector2(width, rowTop)));
-                }
-
-                string[] cells = r == 0
-                    ? heads
-                    : new[]
-                    {
-                        r.ToString(CultureInfo.InvariantCulture),
-                        ordered[r - 1].Number,
-                        ordered[r - 1].Name,
-                        ordered[r - 1].Paper,
-                        "1:" + ordered[r - 1].Scale.ToString("0.##", CultureInfo.InvariantCulture),
-                    };
-                double x = 0;
-                for (int c = 0; c < widths.Length; c++)
-                {
-                    double cw = widths[c] * s;
-                    bool center = c != 2;
-                    var at = center ? new Vector2(x + (cw / 2), rowTop - (rowH / 2)) : new Vector2(x + (1.5 * s), rowTop - (rowH / 2) - (text / 2));
-                    d.Texts.Add(new SheetText(at, text, cells[c], centered: center));
-                    x += cw;
-                }
-            }
-
-            double cx = 0;
-            for (int c = 0; c < widths.Length - 1; c++)
-            {
-                cx += widths[c] * s;
-                d.Thin.Add(new Segment2(new Vector2(cx, y), new Vector2(cx, -height)));
-            }
-
-            d.Thick.Add(new Segment2(new Vector2(0, y - rowH), new Vector2(width, y - rowH)));
-            return d;
+                (i + 1).ToString(CultureInfo.InvariantCulture),
+                sheet.Number,
+                sheet.Name,
+                sheet.Paper,
+                "1:" + sheet.Scale.ToString("0.##", CultureInfo.InvariantCulture),
+            }).ToList();
+            return new TableSpec(IndexTitle, IndexHeads, IndexWidths, rows, scale, new[] { 2 });
         }
 
         private static void Cell(SheetDrawing d, double x, double yBottom, double yTop, string label, string value, double labelH, double valueH, double pad,

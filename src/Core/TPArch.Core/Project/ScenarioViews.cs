@@ -371,7 +371,7 @@ namespace TPArch.Core.Project
             (template.Name.Trim() + " " + (levelName ?? string.Empty).Trim().ToLowerInvariant()).Trim();
 
         /// <summary>Vùng chép (toạ độ cục bộ của lưới): khung bao lưới + bóng tên, nới thêm <paramref name="margin"/>.</summary>
-        public static (Vector2 Min, Vector2 Max) SourceRegion(AxisGrid grid, double bubbleRadius, double margin)
+        public static (Vector2 Min, Vector2 Max) SourceRegion(GridSystem grid, double bubbleRadius, double margin)
         {
             (Vector2 min, Vector2 max) = ViewRules.GridBounds(grid, bubbleRadius);
             var m = new Vector2(margin, margin);
@@ -379,7 +379,7 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>Khung bao cả bản vẽ (cục bộ): vùng chép + tên bản vẽ / tỷ lệ phía dưới (theo <see cref="ViewRules.PlanTitleLayout"/>).</summary>
-        public static (Vector2 Min, Vector2 Max) ContentBounds(AxisGrid grid, double bubbleRadius, double textHeight, double margin)
+        public static (Vector2 Min, Vector2 Max) ContentBounds(GridSystem grid, double bubbleRadius, double textHeight, double margin)
         {
             (Vector2 min, Vector2 max) = SourceRegion(grid, bubbleRadius, margin);
             (Vector2 gridMin, _) = ViewRules.GridBounds(grid, bubbleRadius);

@@ -57,3 +57,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
 - `Services/ComponentEditSync` + `Commands/SyncCommands.cs` (`TPA_COMPONENT_SYNC`, `TPA_COMPONENT_SYNC_AUTO`, đăng ký `EditSync` ở module).
 - `Services/ComponentPartnerApplier` (đăng ký 3 lần: column / beam / slab).
 
+## I7d — bảng thống kê là AutoCAD Table (ADR-0011, đã viết code 26/10, chờ build)
+
+- `ComponentScheduleRenderer` vẽ qua `ToolTables`; `ComponentTableSource` (đăng ký ở `ComponentsModule`). Spec interop "Ghi chú I7d".

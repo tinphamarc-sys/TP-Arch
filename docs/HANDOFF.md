@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-26 — Claude Code (web)
+Cập nhật: 2026-10-26 — Claude Code (web), G1b
 
 ## Đã phát hành
 
@@ -73,7 +73,29 @@ Cập nhật: 2026-10-26 — Claude Code (web)
     `claude/interop-i7b-fixes` (PR #15 đã merge). Chờ thử F 345–353.
   - **I7c đã code** (nhánh `claude/interop-i7c-grids-tables`, 558 test xanh): lưới trục = block `TPA_LUOI_…`, mỗi bóng trục là thuộc tính hiện
     `TRUC_D1… / TRUC_N1…`; sửa tên ở bóng → đổi tên trục trong lưới chung + mọi block lưới + khung nhìn; dời / xoay / copy; bộ áp đối tác.
-    Chờ thử F 354–359. Bảng thống kê / danh mục tách sang I7d (AutoCAD Table).
+    PR #16 đã merge; sửa theo review (`claude/interop-i7c-fixes`, PR #21 — đã gộp vào nhánh I8d). Chờ thử F 354–359, 391.
+  - **I7d đã code** (nhánh `claude/jolly-feynman-2xr104`, từ `main` sau PR #16, 573 test xanh): mọi bảng (thống kê tường, cửa, cấu kiện, phòng,
+    nội thất, danh mục bản vẽ) = **AutoCAD Table** có vân tay — đối tác bấm đúp sửa ô. Sửa tiêu đề → tiêu đề riêng; ô TÊN BẢN VẼ trong danh mục →
+    đổi tên khung; ô TÊN PHÒNG / vật liệu trong bảng phòng → đổi phòng; ô số liệu → vẽ lại theo mô hình + báo. Dùng chung lớp Cad `ToolTables` +
+    `TablePartnerApplier`, lệnh `TPA_TABLE_SYNC(_AUTO)`. Bảng cũ (`*U`) tự thành Table ở lần cập nhật đầu. Chờ thử F 360–369 (CHƯA build trên
+    Windows — code đã biên dịch thử với AutoCAD.NET 25.0 trên máy chủ). PR #17: `release` + `core-tests` xanh, chờ thử / merge.
+  - **I8a đã code** (nhánh `claude/interop-i8-dynamic-blocks`, đặt trên I7d — PR riêng theo người dùng chốt 26/10, 589 test xanh): model cửa gắn
+    **block động** của bạn / công ty (Thư viện cửa › Gắn block động… — tool dò tham số RCUA / Hinge / Swing / góc + thuộc tính TEN_CUA / KICH_THUOC,
+    xác nhận ở dòng lệnh, chép nguyên block động vào thư viện); cửa trong bản vẽ = chính block động (đối tác kéo tay nắm / bấm lật / sửa KICH_THUOC
+    → tool đọc lại). Hướng dẫn vẽ block động: `docs/user-guide/block-dong-cua.md`. Chờ thử F 370–378. PR #18 (`release` xanh).
+  - **I8b đã code** (nhánh `claude/interop-i8b-adoption`, đặt trên I8a, 600 test xanh): **nhận nuôi** — block cửa thư viện / `TPA_CUA_…` dán từ file khác →
+    cửa trên tường gần nhất; block đồ `TPA_NT_…` / `TPA_NTF_…` / block đã dùng làm đồ → đồ nội thất; line / polyline thẳng trên layer tim tường → tường.
+    Có trong bảng thay đổi (dòng "thêm mới") + lệnh `TPA_ADOPT` (tab Đối tác › Nhận nuôi…). Chờ thử F 379–386. PR #19 (`release` xanh).
+  - **I8c đã code** (nhánh `claude/interop-i8c-dynamic-symbols`, đặt trên I8b, 601 test xanh): đồ nội thất block động (kéo tham số → kích thước đồ theo
+    hình block), ký hiệu cos block động (⟳ giữ tham số động), cửa block động giữ tham số ngoài ánh xạ khi tường vẽ lại; đọc / áp tham số đối tác. Chờ thử F 387–390.
+  - **I8d đã code** (nhánh `claude/interop-i8d-section-symbols`, đặt trên I8c + gộp PR #21 sửa review I7c, 608 test xanh): đường cắt vẽ bằng **block
+    động ký hiệu mặt cắt của công ty** (Khung nhìn › ✎ Ký hiệu cắt… / `TPA_SECTION_SYMBOL`: dò tham số dài / lật + thuộc tính ký hiệu, xác nhận ở dòng
+    lệnh, lưu trong khung công trình); kéo dài / lật / sửa ký hiệu → khung mặt cắt cắt lại; đọc / áp tham số đối tác. Hướng dẫn:
+    `docs/user-guide/block-dong-mat-cat.md`. Chờ thử F 392–397. **Xong chặng I** (I1 → I8d).
+- **G1b đã code** (nhánh `claude/g1b-grid-layout`, đặt trên I8d — merge PR #22 TRƯỚC, 616 test xanh): bên trong mọi phần dùng lưới chuyển sang lưới v2
+  (`GridSystem` + `GridLayout`; block lưới lưu `PlacedGrid` = lưới + chỗ đặt, bản vẽ cũ tự đọc qua migration; `tpa.project` lên v2). Giao diện không đổi;
+  dim tự động / bảng lưới / ảnh lưới còn theo hai phương vuông góc (lưới khác → báo "chặng G2"). Chi tiết: spec grid-v2 "Ghi chú G1b".
+  Nghiệm thu: F 398–405 (làm lại mục F cũ liên quan trục, kết quả y hệt). Bản vẽ lưu bằng bản này không đọc được lưới bằng bản TP-Arch cũ hơn.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -83,11 +105,9 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
-2. **I7d**: bảng thống kê (tường, cấu kiện, phòng, nội thất) + bảng danh mục bản vẽ → AutoCAD Table có vân tay (I3–I7c đã code) → I8 block
-   động + nhận nuôi → rồi G1b.
-3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
-   spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
-4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
+2. **Thử chặng I trong AutoCAD** (F 287 → 397) + sửa lỗi; chặng I đã code hết (I1 → I8d).
+3. **G1b** đã code — thử F 398–405 (merge PR #22 trước, rồi PR G1b).
+4. **G2**: nhóm xiên + Nét CAD → trục + Kiểm tra lưới; bảng lưới / dim tự động / đoạn thò theo nhóm (bỏ `ToAxisGrid`). Rồi G3 → G7, R6c, R7, R8.
 
 ## Chờ người dùng thử trong AutoCAD
 
@@ -100,7 +120,13 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 - I6 phòng / nội thất (`claude/interop-i6-interior`, PR #12) — F 331–337.
 - I7a ký hiệu cos / tên bản vẽ / khung tên (`claude/interop-i7-symbols`, PR #13) — F 338–344.
 - I7b mặt cắt / trích đoạn (PR #14, #15 đã merge) — F 345–353.
-- I7c lưới trục (`claude/interop-i7c-grids-tables`) — F 354–359.
+- I7c lưới trục (PR #16 đã merge) + sửa review (`claude/interop-i7c-fixes`, PR #21) — F 354–359, 391.
+- I7d bảng thống kê / danh mục là AutoCAD Table (`claude/jolly-feynman-2xr104`, PR #17) — F 360–369.
+- I8a cửa block động (`claude/interop-i8-dynamic-blocks`, PR #18) — F 370–378 (cần vẽ block động trước: `docs/user-guide/block-dong-cua.md`).
+- I8b nhận nuôi (`claude/interop-i8b-adoption`, PR #19) — F 379–386.
+- I8c đồ / cos block động (`claude/interop-i8c-dynamic-symbols`, PR #20) — F 387–390.
+- I8d ký hiệu mặt cắt block động (`claude/interop-i8d-section-symbols` — chứa cả PR #17 → #21) — F 392–397.
+- G1b lưới v2 bên trong (`claude/g1b-grid-layout` — đặt trên I8d) — F 398–405.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

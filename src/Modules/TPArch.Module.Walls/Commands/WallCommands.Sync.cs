@@ -212,7 +212,7 @@ namespace TPArch.Module.Walls.Commands
                         continue; // cửa đi kèm tường bản sao
                     }
 
-                    OpeningSyncResult copy = OpeningSync.AddCopy(owner.Wall, opening, new Vector2(door.Actual.X, door.Actual.Y));
+                    OpeningSyncResult copy = OpeningSync.AddCopy(owner.Wall, opening, CopyPoint(owner.Wall, opening, door.Stored, door.Actual));
                     if (!copy.Ok)
                     {
                         messages.AddRange(copy.Errors.Select(e => $"bỏ bản sao cửa: {e}"));
@@ -232,8 +232,9 @@ namespace TPArch.Module.Walls.Commands
                 List<FieldChange> fields = OpeningRefScanner.RelevantChanges(door.Stored, door.Actual);
                 if (movedWalls.Contains(wallHandle))
                 {
-                    // Dời / xoay / lật tường cùng cửa: cửa đi theo tường (vẽ lại) — chỉ giữ phần sửa thuộc tính.
-                    fields.RemoveAll(f => !f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase));
+                    // Dời / xoay / lật tường cùng cửa: cửa đi theo tường (vẽ lại) — chỉ giữ phần sửa thuộc tính / tham số động.
+                    fields.RemoveAll(f => !f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)
+                        && !f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase));
                 }
 
                 if (fields.Count == 0)
@@ -266,6 +267,16 @@ namespace TPArch.Module.Walls.Commands
             }
 
             return dirty.Count;
+        }
+
+        /// <summary>
+        /// Điểm neo của bản COPY block cửa: block thường đặt tại neo → vị trí bản sao; block động (I8a) đặt tại mép bản lề → ảnh của neo cửa gốc qua
+        /// phép biến đổi gốc → bản sao.
+        /// </summary>
+        private static Vector2 CopyPoint(Wall wall, WallOpening source, BimFingerprint stored, BimFingerprint actual)
+        {
+            (Vector2 Point, double Angle)? anchor = source.Style.IsDynamic ? OpeningObjects.Anchor(wall, source) : null;
+            return anchor.HasValue ? DynamicDoors.CopyAnchor(anchor.Value.Point, stored, actual) : new Vector2(actual.X, actual.Y);
         }
 
         private static string Key(long wallHandle, string openingId) => wallHandle.ToString(CultureInfo.InvariantCulture) + "/" + openingId;

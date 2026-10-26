@@ -281,7 +281,7 @@ namespace TPArch.Module.Sheets.Commands
 
         // ---------- dùng chung ----------
 
-        private static SheetRenderer Renderer(Transaction tr, Database db)
+        internal static SheetRenderer Renderer(Transaction tr, Database db)
         {
             ProjectSettings settings = SheetsRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             return new SheetRenderer(tr, db, settings, SheetRenderer.InfoFrom(SheetsRuntime.Project?.GetCurrent()));
@@ -297,9 +297,58 @@ namespace TPArch.Module.Sheets.Commands
         /// Đọc mọi khung + danh mục trong Model, cho <paramref name="mutate"/> sửa danh sách khung (trả về &lt; 0 = không đổi gì,
         /// bỏ vẽ lại), rồi vẽ lại mọi khung và mọi bảng danh mục. Trả về số khung.
         /// </summary>
-        /// <param name="applied">Khung (handle) vừa áp sửa thuộc tính — khung KHÁC còn sửa chưa quét (file đối tác mở thẳng) thì không vẽ lại
-        /// (không ghi đè im lặng, ADR-0011 nguyên tắc 4).</param>
+        /// <param name="applied">Khung / bảng danh mục (handle) vừa áp sửa — khung, danh mục KHÁC còn sửa chưa quét (file đối tác mở thẳng) thì
+        /// không vẽ lại (không ghi đè im lặng, ADR-0011 nguyên tắc 4).</param>
         internal static int Rewrite(Transaction tr, Database db, Func<List<SheetFrame>, int>? mutate, ICollection<long>? applied = null)
+        {
+            (List<(BlockReference Reference, SheetFrame Frame)> sheets, List<(BlockReference Reference, SheetIndex Index)> indexes) = Collect(tr, db);
+
+            // Khung tên đối tác sửa chưa quét: lệnh thường (applied = null) DỪNG + báo — đánh số / sửa mà bỏ sót khung đó sẽ lệch số hiệu, danh mục;
+            // đồng bộ / bộ áp (applied có giá trị) thì bỏ qua khung khác đang chờ.
+            int pending = sheets.Count(s => ToolBlocks.HasPendingEdits(tr, s.Reference) && (applied is null || !applied.Contains(s.Reference.Handle.Value)));
+            if (pending > 0 && applied is null)
+            {
+                throw new ArgumentException($"có {pending} khung tên đối tác sửa chưa quét — tab Đối tác › Quét file đang mở rồi áp, sau đó làm lại.");
+            }
+
+            List<SheetFrame> frames = sheets.Select(s => s.Frame).ToList();
+            if (mutate != null && mutate(frames) < 0)
+            {
+                return frames.Count;
+            }
+
+            SheetRenderer renderer = Renderer(tr, db);
+            foreach ((BlockReference reference, SheetFrame frame) in sheets)
+            {
+                if (ToolBlocks.HasPendingEdits(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
+                {
+                    continue; // sửa khung tên của đối tác chưa quét
+                }
+
+                BlockReference writable = reference.IsWriteEnabled ? reference : (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
+                renderer.UpdateSheet(writable, frame);
+            }
+
+            List<SheetFrame> ordered = SheetRules.Ordered(frames);
+            int skipped = 0;
+            foreach ((BlockReference reference, SheetIndex index) in indexes)
+            {
+                if (ToolTables.HasPendingEdits(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
+                {
+                    skipped++; // ô danh mục sửa tay chưa quét (I7d)
+                    continue;
+                }
+
+                renderer.UpdateIndex(reference, ordered, index);
+            }
+
+            ToolTables.ReportSkipped(db, skipped);
+            return frames.Count;
+        }
+
+        /// <summary>Mọi khung + bảng danh mục trong Model (Table, hoặc block *U của bản vẽ trước I7d).</summary>
+        internal static (List<(BlockReference Reference, SheetFrame Frame)> Sheets, List<(BlockReference Reference, SheetIndex Index)> Indexes) Collect(
+            Transaction tr, Database db)
         {
             var sheets = new List<(BlockReference Reference, SheetFrame Frame)>();
             var indexes = new List<(BlockReference Reference, SheetIndex Index)>();
@@ -330,44 +379,7 @@ namespace TPArch.Module.Sheets.Commands
                 }
             }
 
-            // Khung tên đối tác sửa chưa quét: lệnh thường (applied = null) DỪNG + báo — đánh số / sửa mà bỏ sót khung đó sẽ lệch số hiệu, danh mục;
-            // đồng bộ / bộ áp (applied có giá trị) thì bỏ qua khung khác đang chờ.
-            int pending = sheets.Count(s => ToolBlocks.HasPendingEdits(tr, s.Reference) && (applied is null || !applied.Contains(s.Reference.Handle.Value)));
-            if (pending > 0 && applied is null)
-            {
-                throw new ArgumentException($"có {pending} khung tên đối tác sửa chưa quét — tab Đối tác › Quét file đang mở rồi áp, sau đó làm lại.");
-            }
-
-            List<SheetFrame> frames = sheets.Select(s => s.Frame).ToList();
-            if (mutate != null && mutate(frames) < 0)
-            {
-                return frames.Count;
-            }
-
-            SheetRenderer renderer = Renderer(tr, db);
-            foreach ((BlockReference reference, SheetFrame frame) in sheets)
-            {
-                if (ToolBlocks.HasPendingEdits(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
-                {
-                    continue; // sửa khung tên của đối tác chưa quét
-                }
-
-                BlockReference writable = reference.IsWriteEnabled ? reference : (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
-                renderer.UpdateSheet(writable, frame);
-            }
-
-            List<SheetFrame> ordered = SheetRules.Ordered(frames);
-            foreach ((BlockReference reference, SheetIndex index) in indexes)
-            {
-                if (!reference.IsWriteEnabled)
-                {
-                    reference.UpgradeOpen();
-                }
-
-                renderer.UpdateIndex(reference, ordered, index);
-            }
-
-            return frames.Count;
+            return (sheets, indexes);
         }
 
         /// <summary>Khung theo handle tab gửi; không có → khung đang chọn sẵn; không có → bấm chọn.</summary>

@@ -197,7 +197,7 @@ namespace TPArch.Core.Components
             return rows;
         }
 
-        public static SheetDrawing Table(IReadOnlyList<ComponentScheduleRow> rows, ComponentSchedule schedule)
+        public static TableSpec Table(IReadOnlyList<ComponentScheduleRow> rows, ComponentSchedule schedule)
         {
             string title = "THỐNG KÊ CẤU KIỆN" + (string.IsNullOrEmpty(schedule.LevelName) ? string.Empty : " — " + schedule.LevelName.ToUpperInvariant());
             var body = rows.Select((r, i) => (IReadOnlyList<string>)new[]
@@ -210,7 +210,7 @@ namespace TPArch.Core.Components
                 string.Empty, "TỔNG", string.Empty, string.Empty, rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture), string.Empty,
                 N3(rows.Sum(r => r.Volume)), N2(rows.Sum(r => r.Formwork)),
             };
-            return TableDrawing.Build(title, Heads, Widths, body, schedule.Scale, new[] { 1, 3 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 1, 3 }, totals);
         }
 
         private static IEnumerable<ComponentScheduleRow> Group<T>(

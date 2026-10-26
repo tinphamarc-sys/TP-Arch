@@ -133,7 +133,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Mặt cắt / trích đoạn | **I7b ✔**: đường cắt `TPA_DUONG_CAT_…` (TEN_MAT_CAT / TEN_MAT_CAT_2 hiện), khung mặt cắt `TPA_MAT_CAT_…`, vùng trích `TPA_VUNG_TD_…` (TEN_TRICH_DOAN), khung trích đoạn `TPA_TRICH_DOAN_…` (TEN_BAN_VE / TY_LE). Block động (lật, độ dài): I8 | tên, tên bản vẽ, tỷ lệ, vị trí / phía nhìn đường cắt |
 | Lưới trục | **I7c ✔**: block `TPA_LUOI_…`; mỗi bóng là thuộc tính hiện `TRUC_D1… / TRUC_N1…` (bóng đầu kia `_2`); trục = line trong block | sửa tên trục → đổi tên trong lưới chung; dời / xoay / copy / xóa |
 | Dim | dim thường | không đọc (sinh lại) |
-| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7d (AutoCAD Table) | tên bản vẽ, ngày; thông tin dự án → ghi chú |
+| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; **I7d ✔** bảng thống kê / danh mục = AutoCAD Table (bấm đúp sửa ô) | tên bản vẽ, ngày; thông tin dự án → ghi chú; bảng: tiêu đề, tên bản vẽ / tên + vật liệu phòng, dời, xóa; ô số liệu → ghi chú |
 | Mô hình 3D | solid thường | không đọc (dựng lại) |
 
 ## Lộ trình — chặng I (Q5: làm ngay, nâng cấp MỌI đối tượng đã có, sau đó mọi phát triển đi theo hướng này)
@@ -147,8 +147,8 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
-| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
-| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
+| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d ✔ code (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
+| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường. Chia: **I8a ✔ code** cửa block động (người dùng chốt 26/10 làm trước) → **I8b ✔ code** nhận nuôi (block thư viện đối tác chèn thêm, nét CAD → tường) → **I8c ✔ code** block động nội thất / cos (+ giữ tham số động ngoài ánh xạ của cửa) → I8d ký hiệu mặt cắt block động của công ty | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
 
@@ -338,7 +338,8 @@ I7b làm mặt cắt / mặt đứng và trích đoạn; **I7c** (sau) = bóng t
 
 ## Ghi chú I7c (đã code 26/10, nhánh `claude/interop-i7c-grids-tables`)
 
-I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** (đổi sang đối tượng AutoCAD Table — đụng 5 bộ vẽ bảng, làm riêng).
+I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** (đổi sang đối tượng AutoCAD Table — đụng 5 bộ vẽ bảng, làm riêng — xem
+"Ghi chú I7d").
 
 - Block lưới: `TPA_LUOI_<băm mã>`, đặt tại gốc toạ độ như cũ (nét trục + vòng bóng trong block). Tên trục là thuộc tính HIỆN căn giữa vòng:
   `TRUC_D<n>` = trục dọc thứ n, `TRUC_N<n>` = trục ngang thứ n, bóng đầu kia thêm `_2` (lưới hai đầu bóng). Lời nhắc "Tên trục dọc thứ 1"….
@@ -351,7 +352,118 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
   nhịp). Đồng bộ trong phiên: chung `TPA_SYMBOL_SYNC_AUTO`.
 - Bộ áp `GridPartnerApplier`: sửa tên, dời / xoay, xóa (tường / khung mặt bằng giữ), bản sao → chỗ đặt mới; chèn thêm → chưa hỗ trợ.
 - Bản vẽ cũ (`*U`): lần sửa lưới / ⟳ lưới tiếp theo (`TPA_GRID_FORM`) chuyển sang block có tên.
-- Thử tay: F 354–359.
+- Sửa sau review (26/10, nhánh `claude/interop-i7c-fixes`): đổi tên trục theo TÊN CŨ ở bóng (không theo số thứ tự — lưới chung thêm / bớt trục
+  sau khi gửi file vẫn đổi đúng trục; không còn trục đó → báo, không đổi); đồng bộ trong phiên làm hai bước (gom sửa của mọi block lưới, đổi tên
+  một lần cuối) → không ghi đè sửa của block chưa tới lượt; vẽ lại lưới hàng loạt (`TPA_GRID_FORM`, `TPA_DIM_AUTO`, đổi tên) bỏ qua block có
+  tên trục sửa chưa quét / bản COPY chưa đồng bộ + báo; ⟳ bỏ qua bản COPY tên bản vẽ chưa đồng bộ; bản chép lưới trong trích đoạn / bản vẽ kịch
+  bản giữ block cũ tới khi khung nhìn vẽ lại (không lệch khi dời lưới); bản COPY lưới vẽ theo lưới chung; chỉ ghi lưới vào khung công trình ĐÃ
+  LƯU (không kéo theo tầng đang vẽ); bản nháp tab đổi tên SAU khi giao dịch xong; đồng bộ / bộ áp tìm lưới trong Model (không theo layout đang mở).
+- Thử tay: F 354–359, 391.
+
+## Ghi chú I7d (đã code 26/10, nhánh `claude/jolly-feynman-2xr104`)
+
+- Mọi bảng của tool là **đối tượng AutoCAD Table** (trước: BlockReference + block `*U` chứa nét + chữ): thống kê tường, cửa, cấu kiện, phòng, nội
+  thất, danh mục bản vẽ. Đối tác bấm đúp sửa ô bằng AutoCAD thường. Nhìn như bảng cũ: hàng tiêu đề gộp ô (chữ 3,5 mm giấy, không viền), đầu cột +
+  dòng (2,5 mm, căn giữa / căn trái theo cột), cao hàng 7 mm, viền mảnh 0,18 + khung ngoài / dưới đầu cột / trên dòng TỔNG đậm 0,50, kiểu chữ =
+  kiểu chữ hiện hành của bản vẽ.
+- Core `Sheets/TableDrawing.cs`: `TableSpec` (nội dung bảng — các `…Rules.Table` / `SheetRules.IndexTable` trả về TableSpec; `TableDrawing.Build`
+  vẫn ra nét + chữ cho xem trước / test). `Sheets/TableObjects.cs`: khóa ô cho vân tay — tiêu đề `TIEU_DE`, đầu cột `DAU_COT_<n>`, ô
+  `<KHÓA CỘT>_<dòng>` (khóa cột = tên cột không dấu: `TEN_BAN_VE_3`, `SO_HIEU_3`, `DT_M2_2`; dòng TỔNG là dòng cuối); `Classify` (tiêu đề / đầu cột /
+  ô + các ô cùng dòng lúc tool ghi); `TableOverride` (tiêu đề riêng, khóa `TPA_TBL`, `tpa.tableoverride` v1); `BimKinds.Schedule / SheetIndex`
+  (loại sinh từ mô hình — như tag). Test `TableObjectsTests`.
+- Lớp Cad `Interop/ToolTables` (dùng chung): `Create` / `Render` (đổ lại nội dung, giữ chỗ + layer người dùng đặt, tiêu đề riêng, vân tay; bảng
+  `*U` cũ → Table cùng chỗ, chép dữ liệu, xóa bản cũ; bản COPY → mã mới), `HasPendingEdits` (chỉ ô — dời / xoay không tính), `ApplyEdits`,
+  `ReportSkipped`; `Fingerprints.Capture` đọc ô của Table làm "thuộc tính". Mỗi module vẽ bảng đăng ký **nguồn bảng** `IToolTableSource`
+  (`WallTableSource`, `ComponentTableSource`, `RoomTableSource`, `FurnitureTableSource`, `SheetIndexTableSource`): vẽ lại một bảng + áp ô sửa.
+- Sửa ô áp được: **tiêu đề** (mọi bảng → tiêu đề riêng; gõ lại đúng tiêu đề tự đặt hoặc để trống → bỏ); **TÊN BẢN VẼ** trong danh mục → đổi tên
+  khung có số hiệu cùng dòng (khung tên + mọi danh mục vẽ lại); **TÊN PHÒNG / SÀN / TƯỜNG / TRẦN** trong bảng phòng → đổi phòng có số + tên cùng
+  dòng (như sửa ở tag). Ô số liệu (SL, dài, diện tích, khối lượng, số hiệu, khổ, tỷ lệ…) và đầu cột → bảng vẽ lại theo mô hình + ghi chú.
+- Đồng bộ trong phiên: `TPA_TABLE_SYNC_AUTO` (module Đối tác, đăng ký `EditSync`) — mỗi bảng một giao dịch, lỗi (tên để trống) → bảng về như cũ
+  + báo; gõ tay `TPA_TABLE_SYNC` = mọi bảng. Bộ áp đối tác dùng chung `TablePartnerApplier` (lớp Cad, module Đối tác đăng ký cho 2 loại): sửa ô,
+  dời / xoay, xóa; bản sao / chèn thêm → chưa hỗ trợ; chỉ ô số liệu → "Chưa hỗ trợ" + ghi chú (quét file đang mở: bảng vẽ lại theo mô hình).
+- Lệnh cập nhật bảng (sau lệnh tường / cửa / cấu kiện / phòng, đánh số bản vẽ, ⟳) BỎ QUA bảng có ô sửa tay chưa quét + báo dòng lệnh — không
+  ghi đè im lặng (file đối tác mở thẳng: quét trước).
+- Bảng ở layout (không phải Model) vẫn cập nhật, nhưng bộ quét đối tác chỉ quét Model (như mọi loại khác).
+- Thử tay: F 360–369.
+
+## Ghi chú I8a (đã code 26/10, nhánh `claude/interop-i8-dynamic-blocks`, PR riêng sau I7d — người dùng chốt 26/10)
+
+- Model cửa trong thư viện gắn được **block động** của người dùng / công ty: Thư viện cửa › **Gắn block động…** → bấm block động đã chèn → tool
+  dò tham số + thuộc tính (Core `DynamicDoors.Suggest`: rộng = khoảng cách tên RCUA / RONG / WIDTH…, góc mở = tham số góc, bản lề / hướng mở = tham
+  số lật HINGE… / SWING…, tên = TEN_CUA / KY_HIEU…, kích thước = KICH_THUOC / KT…) → người dùng xác nhận / sửa từng mục ở dòng lệnh → chép NGUYÊN
+  định nghĩa block động vào thư viện (`DoorBlocks.ExportDefinition`: block nằm trong bảng block của file .dwg, nạp lại bằng `WblockCloneObjects` —
+  giữ tham số động; block thường vẫn WBLOCK / Insert như cũ).
+- Bảng ánh xạ = `DoorBlockMap` (ParamMap của cửa — nguyên tắc 3) lưu trong `OpeningStyle.Dynamic` (trường mới tùy chọn `dynamic`, không đổi
+  `schemaVersion`) → bản vẽ tự đủ.
+- Quy ước block như block cửa tự vẽ: gốc = mép ô cửa phía BẢN LỀ trên mặt tường phía cửa MỞ, X dọc ô cửa, Y ra phía mở, tham số rộng kéo về +X.
+  Hướng dẫn vẽ: `docs/user-guide/block-dong-cua.md`.
+- Vẽ: cửa = CHÍNH block động ở cấp ngoài cùng (không lồng trong `TPA_CUA_…` — để đối tác dùng tay nắm), xoay / lật reference theo bản lề + hướng
+  mở, tỷ lệ 1 (có tham số rộng; không có → co giãn đều như block thường), đặt rộng = B, góc mở = góc của kiểu vẽ, tham số lật = 0, thuộc tính ánh
+  xạ (tên = mã kiểu, kích thước = "BxH"); envelope `tpa.opening` + vân tay `door` như cửa thường. Grip của tool trên cửa nhường cho grip động.
+- Đọc lại (đồng bộ trong phiên + bộ áp đối tác, chung `OpeningSync.Apply`): `DynamicDoors.ToAnchorChanges` quy đổi tư thế reference + tham số
+  động + thuộc tính ánh xạ → tư thế ĐIỂM NEO + MA_KIEU / RONG / CAO như block cửa thường: kéo rộng → RONG (giữ khoảng cách nách gần —
+  ResizeCenter), lật tham số → đổi bản lề / hướng mở, góc → góc mở vẽ, KICH_THUOC "1000x2200" → rộng + cao, TEN_CUA → mã kiểu; tham số không có trong
+  bảng ánh xạ → ghi chú. Bản COPY: điểm neo = ảnh của neo gốc qua phép biến đổi reference (`DynamicDoors.CopyAnchor`).
+- Lớp Cad `Interop/DynamicBlocks` (đọc danh sách / đặt giá trị tham số động). Test Core `DynamicDoorsTests`.
+- Chưa: block động đối tác chèn thêm (không có dữ liệu) → I8b nhận nuôi; block động nội thất / cos / mặt cắt → I8c.
+- Thử tay: F 370–378.
+
+## Ghi chú I8b (đã code 26/10, nhánh `claude/interop-i8b-adoption`, đặt trên I8a)
+
+- **Nhận nuôi** = biến thứ vẽ / chèn bằng AutoCAD thường (chưa có dữ liệu BIM) thành đối tượng của tool:
+  - **block cửa**: `TPA_CUA_…` dán từ file khác (thuộc tính MA_KIEU / RONG / CAO / CAO_DO), block của model thư viện / kiểu cửa (block thường co giãn
+    theo B hoặc block động — I8a). Quy ước block cửa: gốc = mép bản lề trên mặt tường phía mở. Core `DoorAdoption`: tâm ô cửa, bản lề / hướng mở theo
+    hướng block so với chiều vẽ tường, rộng (tham số động / bề rộng gốc × tỷ lệ), tham số lật đang bật, chữ tên / kích thước ánh xạ → lỗ mở trên tường
+    gần nhất (trong nửa bề dày + 50 mm), kiểm tra vừa chỗ như bản COPY. Không nằm trên tường / chồng cửa khác → lỗi, giữ nguyên;
+  - **block đồ nội thất**: `TPA_NT_…` (dựng sẵn: loại + kích thước từ tên, thuộc tính TEN / RONG / SAU), `TPA_NTF_…` (thư viện file), block đã dùng làm
+    đồ trong bản vẽ (Core `FurnitureAdoption`). Block trong file → gắn dữ liệu vào CHÍNH block đó (giữ tư thế); từ file đối tác → đặt đồ mới;
+  - **nét line / polyline thẳng trên layer TIM TƯỜNG** (layer trục tường của ⚙ Tiêu chuẩn — Q3) → tường theo kiểu đang chọn, nét = đường vẽ (`WallLineAdoption`,
+    `BimKinds.WallLine`). Polyline có cung / nét mép tường đôi → chưa nhận (làm sau). Chỗ nối với tường khác cập nhật khi ⟳ / Trim giao.
+- Lớp Cad `Interop/Adoption`: `IAdopter` (module Tường: `DoorAdopter`, `WallLineAdopter`; Nội thất: `FurnitureAdopter`), `Adopters.Catalog` (tên block / layer
+  nhận nuôi được theo thư viện + bản vẽ của bạn), `Adopters.Capture` / `ScanCurves` (nét không có vân tay — đường chở trong vân tay "hiện trạng" bằng
+  `CurvePath`).
+- Bộ quét đối tác: block thư viện chưa có dữ liệu + nét trên layer tim tường → dòng "thêm mới, chưa có dữ liệu BIM (áp = nhận nuôi…)"; thứ đã có y hệt
+  trong file của bạn (cùng handle) → bỏ khỏi bảng. Bộ chạy áp: dòng thêm mới → bộ nhận nuôi của loại đó (nạp block thư viện trước khi áp từ file đối tác).
+- Lệnh **`TPA_ADOPT`** (tab Đối tác › **Nhận nuôi…**): chọn đối tượng trong file đang mở → nhận nuôi từng cái (mỗi cái một giao dịch, lỗi → giữ nguyên + báo).
+- Test Core `WallAdoptionTests`, `FurnitureAdoptionTests`.
+- Thử tay: F 379–386.
+
+## Ghi chú I8c (đã code 26/10, nhánh `claude/interop-i8c-dynamic-symbols`, đặt trên I8b)
+
+- **Đồ nội thất block động** (thư viện file / block của bạn): kéo tham số (rộng, sâu, kiểu…) bằng AutoCAD → kích thước đồ = khung bao hình block hiện
+  tại × tỷ lệ (Core `InteriorSync.ResizeFromBlock`, không cần bảng ánh xạ — đúng với mọi tên tham số); đồ dựng sẵn của tool không đổi. Trong phiên:
+  `InteriorEditSync` (trường `dyn:` của đồ); file đối tác: `InteriorPartnerApplier` đặt tham số đối tác lên block của bạn (`DynamicBlocks.ApplyChanges`)
+  rồi đo lại. Bảng thống kê nội thất cập nhật.
+- **Ký hiệu cos block động** (ký hiệu tự vẽ của công trình): ⟳ KHÔNG gán lại định nghĩa gốc nữa (so `DynamicBlockTableRecord`) → tham số người dùng / đối
+  tác kéo (vị trí chữ, lật…) giữ nguyên; sửa trong phiên → vân tay mới; file đối tác → đặt tham số lên ký hiệu của bạn.
+- **Cửa block động (I8a)**: tường vẽ lại giữ các tham số động NGOÀI bảng ánh xạ (vd. dày khuôn DT) như lần vẽ trước; ghi chú đổi thành "không đổi thông số cửa".
+- Cad: `DynamicBlocks.ApplyChanges` (đặt giá trị từ trường "Tham số …" — số / chữ Visibility), `ToolBlocks.DynamicChanges`. Test `InteriorObjectsTests`
+  (`ResizeFromBlock`).
+- Chưa (I8d): ký hiệu mặt cắt block động của công ty (vd. `NT_Ky hieu cat doi`: Distance, Flip, Angle, ky hieu, BANVE) thay đường cắt của tool.
+- Thử tay: F 387–390.
+
+## Ghi chú I8d (đã code 26/10, nhánh `claude/interop-i8d-section-symbols`, đặt trên I8c + gộp sửa review I7c)
+
+- Đường cắt vẽ được bằng **block động ký hiệu mặt cắt của công ty** (vd. `NT_Ky hieu cat doi`): tab Khung nhìn › **✎ Ký hiệu cắt…** (lệnh
+  `TPA_SECTION_SYMBOL`) → bấm block động đã chèn → tool dò (Core `SectionCutBlocks.Suggest`: dài = tham số khoảng cách DISTANCE / LENGTH / DAI…,
+  lật = tham số lật FLIP / LAT…, ký hiệu = thuộc tính KY HIEU / TEN / MC… — một hoặc hai đầu; số bản vẽ BANVE / SHEET không ánh xạ) → xác nhận /
+  sửa ở dòng lệnh (+ "block chưa lật nhìn bên trái / phải") → bảng ánh xạ `SectionCutBlockMap` (ParamMap — nguyên tắc 3) lưu trong khung công trình
+  (`ProjectModel.SectionCutBlock`, trường tùy chọn, không đổi `schemaVersion`) → ⟳ đổi mọi đường cắt sang block đó. "Bo" → về đường cắt của tool.
+- Quy ước block: gốc = điểm ĐẦU đường cắt, X dọc về điểm cuối, tham số dài kéo về +X. Hướng dẫn: `docs/user-guide/block-dong-mat-cat.md`.
+- Vẽ: đường cắt = CHÍNH block động ở cấp ngoài cùng (`Services/SectionCutBlockRenderer`), đặt dài = chiều dài, lật = phía nhìn ≠ phía chưa lật của
+  block, thuộc tính ký hiệu = tên mặt cắt; thuộc tính / tham số ngoài ánh xạ giữ như người dùng sửa; envelope `tpa.sectioncut` + vân tay như cũ.
+  Block không có trong bản vẽ / không còn là block động → đường cắt tool + báo.
+- Đọc lại: khung mặt cắt lấy chiều dài / phía nhìn theo tham số (+ MIRROR) (`ViewRenderer.CutGeometry`). Trong phiên (`ViewFrameSync.SyncCustomCut`):
+  kéo dài / bấm lật → dữ liệu đường cắt + khung mặt cắt cắt lại; sửa ký hiệu → tên mặt cắt (ký hiệu hai đầu khác nhau → về như cũ). File đối tác
+  (`ViewFramePartnerApplier`): đặt tham số đối tác lên block của bạn (`DynamicBlocks.ApplyChanges`) rồi đọc lại. ⟳ bỏ qua đường cắt có tham số động
+  sửa chưa quét (`ViewUpdater.HasPendingDynamic`).
+- Test Core `SectionCutBlocksTests`.
+- Sửa sau review (cùng PR): đổi kiểu ký hiệu (tool ↔ block công ty, block công ty khác) → chèn reference MỚI cùng tư thế / dấu tỷ lệ / layer /
+  không gian rồi xóa cái cũ (gán block khác lên block động giữ dữ liệu biểu diễn cũ); block không có tham số lật → phía nhìn theo block + báo (dữ liệu
+  khớp hình); sau khi đặt tham số đọc lại giá trị thật (tham số có bước / giới hạn); sửa ký hiệu sai + kéo tay nắm cùng lúc → chỉ trả chữ về; đối tác
+  sửa ký hiệu trên đường cắt tool cũ vẫn áp được; `TPA_SECTION_SYMBOL` dừng khi còn đường cắt sửa chưa quét; chữ tắt dòng lệnh khác nhau (Ok / Dai /
+  Lat / Kyhieu / Cuoi / Phianhin), ESC = hủy.
+- Thử tay: F 392–397.
 
 ## Quyết định đã chốt (25/10)
 

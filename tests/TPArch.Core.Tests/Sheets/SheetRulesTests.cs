@@ -77,7 +77,7 @@ namespace TPArch.Core.Tests.Sheets
             var sheets = new List<SheetFrame> { Sheet("Mặt bằng tầng 2", "Kiến trúc", 2), Sheet("Mặt bằng tầng 1", "Kiến trúc", 1) };
             SheetRules.Renumber(sheets);
 
-            SheetDrawing d = SheetRules.IndexTable(sheets, 100);
+            SheetDrawing d = TableDrawing.Build(SheetRules.IndexTable(sheets, 100));
 
             List<string> names = d.Texts.Select(t => t.Text).ToList();
             Assert.True(names.IndexOf("Mặt bằng tầng 1") < names.IndexOf("Mặt bằng tầng 2"));

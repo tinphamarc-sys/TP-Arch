@@ -71,6 +71,7 @@ namespace TPArch.Module.Components
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Column));
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Beam));
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Slab));
+            ToolTables.Register(new ComponentTableSource()); // I7d: bảng thống kê cấu kiện là AutoCAD Table
 
             ColumnTypeStore types = _columnTypes;
             BeamTypeStore beamTypes = _beamTypes;

@@ -26,6 +26,9 @@ namespace TPArch.Module.Walls.ViewModels
         None,
         PickFromDrawing,
         CreateFromBlock,
+
+        /// <summary>Gắn block động có sẵn trong bản vẽ (của bạn / công ty) vào model — ADR-0011 I8a.</summary>
+        AttachDynamic,
         SyncDrawing,
         Use,
     }
@@ -77,6 +80,7 @@ namespace TPArch.Module.Walls.ViewModels
             PickFromDrawingCommand = new RelayCommand(() => Request(DoorLibraryAction.PickFromDrawing, null));
             CreateFromBlockCommand = new RelayCommand(() => Request(DoorLibraryAction.CreateFromBlock, null));
             AttachBlockCommand = new RelayCommand(() => Request(DoorLibraryAction.CreateFromBlock, Selected?.Id), () => Selected != null);
+            AttachDynamicCommand = new RelayCommand(() => Request(DoorLibraryAction.AttachDynamic, Selected?.Id), () => Selected != null);
             SyncDrawingCommand = new RelayCommand(() => Request(DoorLibraryAction.SyncDrawing, Selected?.Id), () => Selected != null);
             UseCommand = new RelayCommand(() => Request(DoorLibraryAction.Use, Selected?.Id), () => Selected != null);
         }
@@ -151,6 +155,9 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand CreateFromBlockCommand { get; }
 
         public ICommand AttachBlockCommand { get; }
+
+        /// <summary>Đóng cửa sổ → bấm một block động đã chèn trong bản vẽ → gắn vào model đang chọn (tự dò tham số rộng / lật / góc).</summary>
+        public ICommand AttachDynamicCommand { get; }
 
         public ICommand SyncDrawingCommand { get; }
 
@@ -398,9 +405,11 @@ namespace TPArch.Module.Walls.ViewModels
 
         public bool HasBlock => _model.Style.HasBlock;
 
-        public string BlockText => HasBlock
-            ? $"Block: {_model.Style.BlockName} (rộng gốc {_model.Style.BlockBaseWidth:0} mm, co giãn theo B)"
-            : "Vẽ theo tham số của tool (chưa gắn block).";
+        public string BlockText => !HasBlock
+            ? "Vẽ theo tham số của tool (chưa gắn block)."
+            : _model.Style.IsDynamic
+                ? $"Block động: {_model.Style.BlockName} — {_model.Style.Dynamic.Describe()}"
+                : $"Block: {_model.Style.BlockName} (rộng gốc {_model.Style.BlockBaseWidth:0} mm, co giãn theo B)";
 
         public string Summary => $"{DoorSymbol.Label(EffectiveSymbol)} · {Width:0}×{Height:0}" + (HasBlock ? " · block" : string.Empty);
 
@@ -414,6 +423,7 @@ namespace TPArch.Module.Walls.ViewModels
         {
             _model.Style.BlockName = string.Empty;
             _model.Style.BlockBaseWidth = 0;
+            _model.Style.Dynamic = new DoorBlockMap();
             Redraw();
             Changed?.Invoke(this, EventArgs.Empty);
         }

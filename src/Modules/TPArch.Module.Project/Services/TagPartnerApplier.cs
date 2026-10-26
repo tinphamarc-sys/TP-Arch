@@ -49,7 +49,7 @@ namespace TPArch.Module.Project.Services
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
             var renderer = new ViewRenderer(tr, db, settings, project);
-            AxisGrid? grid = renderer.GridByHandle(set.GridHandle);
+            PlacedGrid? grid = renderer.GridByHandle(set.GridHandle);
             if (grid is null)
             {
                 return PartnerApplyResult.Failed("Lưới trục của mặt bằng đã bị xóa — không đặt lại được tag.");

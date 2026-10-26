@@ -36,9 +36,12 @@ namespace TPArch.Core.Project
         [DataMember(Name = "currentLevelId", Order = 4)]
         public string CurrentLevelId { get; set; } = null!;
 
-        /// <summary>Lưới trục chung (điểm gốc / góc của từng block lưới nằm trên block).</summary>
-        [DataMember(Name = "grid", Order = 5)]
-        public AxisGrid Grid { get; set; } = null!;
+        /// <summary>
+        /// Lưới trục chung v2 (toạ độ lưới, gốc 0 góc 0; điểm gốc / góc của từng block lưới nằm trên block — <see cref="PlacedGrid"/>). G1b: thay
+        /// trường <c>grid</c> (<see cref="AxisGrid"/>, schema 1) — đọc bản cũ qua migration.
+        /// </summary>
+        [DataMember(Name = "gridSystem", Order = 5)]
+        public GridSystem Grid { get; set; } = null!;
 
         /// <summary>Block ký hiệu cos trong thư viện cá nhân; rỗng = mẫu của tool.</summary>
         [DataMember(Name = "levelMarkerBlock", Order = 6)]
@@ -48,6 +51,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "levelMarkerScale", Order = 7)]
         public double LevelMarkerScale { get; set; }
 
+        /// <summary>Block động ký hiệu mặt cắt của công ty + bảng ánh xạ (ADR-0011 I8d); tên block rỗng = đường cắt của tool. Trường tùy chọn.</summary>
+        [DataMember(Name = "sectionCutBlock", Order = 8, EmitDefaultValue = false)]
+        public SectionCutBlockMap SectionCutBlock { get; set; } = null!;
+
         /// <summary>Tầng đang vẽ (hoặc tầng thấp nhất có cos ≥ 0, hoặc tầng đầu tiên).</summary>
         public BuildingLevel? CurrentLevel =>
             Levels.FirstOrDefault(l => l.Id == CurrentLevelId)
@@ -55,6 +62,9 @@ namespace TPArch.Core.Project
             ?? ProjectRules.Sorted(Levels).FirstOrDefault();
 
         public ProjectModel Clone() => JsonCodec.Deserialize<ProjectModel>(JsonCodec.Serialize(this));
+
+        /// <summary>Lưới mặc định khi chưa thiết lập: 3 × 3 nhịp như v1 (<see cref="AxisGrid.Default"/>).</summary>
+        public static GridSystem DefaultGrid() => GridMigration.FromAxisGrid(AxisGrid.Default());
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -65,8 +75,9 @@ namespace TPArch.Core.Project
             Info ??= new ProjectInfo();
             Levels = (Levels ?? new List<BuildingLevel>()).Where(l => l != null).ToList();
             CurrentLevelId ??= string.Empty;
-            Grid ??= AxisGrid.Default();
+            Grid ??= DefaultGrid();
             LevelMarkerBlock ??= string.Empty;
+            SectionCutBlock = (SectionCutBlock ?? new SectionCutBlockMap()).Normalize();
         }
 
         private void SetDefaults()
@@ -75,8 +86,9 @@ namespace TPArch.Core.Project
             Levels = new List<BuildingLevel>();
             DefaultBeamDepth = 400;
             CurrentLevelId = string.Empty;
-            Grid = AxisGrid.Default();
+            Grid = DefaultGrid();
             LevelMarkerBlock = string.Empty;
+            SectionCutBlock = new SectionCutBlockMap();
         }
     }
 
@@ -362,12 +374,34 @@ namespace TPArch.Core.Project
     {
         public const string DataType = "tpa.project";
 
-        public const int CurrentVersion = 1;
+        /// <summary>2 (G1b, 26/10): lưới chung <c>grid</c> (<see cref="AxisGrid"/>) → <c>gridSystem</c> (<see cref="GridSystem"/>).</summary>
+        public const int CurrentVersion = 2;
 
         /// <summary>Khóa trong Named Objects Dictionary của bản vẽ.</summary>
         public const string Key = "TPA_PROJECT";
 
-        public static readonly EnvelopeSerializer<ProjectModel> Serializer = new EnvelopeSerializer<ProjectModel>(DataType, CurrentVersion);
+        public static readonly EnvelopeSerializer<ProjectModel> Serializer = new EnvelopeSerializer<ProjectModel>(DataType, CurrentVersion)
+            .AddMigration(1, MigrateGrid);
+
+        /// <summary>Schema 1 → 2: lưới v1 (gốc 0, góc 0) → hai nhóm song song, mã trục tất định (<see cref="GridMigration"/>).</summary>
+        private static string MigrateGrid(string json)
+        {
+            AxisGrid legacy = JsonCodec.Deserialize<LegacyGrid>(json).Grid ?? AxisGrid.Default();
+            legacy.OriginX = 0;
+            legacy.OriginY = 0;
+            legacy.Angle = 0;
+            ProjectModel project = JsonCodec.Deserialize<ProjectModel>(json);
+            project.Grid = GridMigration.FromAxisGrid(legacy);
+            return JsonCodec.Serialize(project);
+        }
+
+        /// <summary>Chỉ trường lưới của schema 1 (đọc khi migration).</summary>
+        [DataContract]
+        internal sealed class LegacyGrid
+        {
+            [DataMember(Name = "grid", Order = 5)]
+            public AxisGrid? Grid { get; set; }
+        }
 
         public static bool IsProject(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);

@@ -15,8 +15,8 @@ using TPArch.Core.Sheets;
 namespace TPArch.Module.Sheets.Services
 {
     /// <summary>
-    /// Vẽ khung bản vẽ (giấy + khung tên: block có tên dùng chung + thuộc tính khung tên, ADR-0011 I7) và bảng danh mục (block ẩn danh *U) trong
-    /// MODEL, dữ liệu trên BlockReference.
+    /// Vẽ khung bản vẽ (giấy + khung tên: block có tên dùng chung + thuộc tính khung tên, ADR-0011 I7) và bảng danh mục (AutoCAD Table, I7d) trong
+    /// MODEL, dữ liệu trên BlockReference / Table.
     /// Cập nhật = vẽ lại nội dung block, giữ vị trí người dùng đặt. Gọi trong transaction của lệnh.
     /// </summary>
     internal sealed class SheetRenderer
@@ -98,24 +98,17 @@ namespace TPArch.Module.Sheets.Services
             return blockId;
         }
 
-        /// <summary>Bảng danh mục, góc trái trên tại <paramref name="topLeft"/>.</summary>
+        /// <summary>Bảng danh mục (AutoCAD Table trên Model, ADR-0011 I7d), góc trái trên tại <paramref name="topLeft"/>.</summary>
         public ObjectId CreateIndex(IEnumerable<SheetFrame> sheets, SheetIndex index, Point3d topLeft)
         {
-            BlockTableRecord block = NewBlock();
-            Fill(block, SheetRules.IndexTable(sheets, index.Scale));
-            var reference = new BlockReference(topLeft, block.ObjectId);
-            ObjectId id = AppendToModel(reference);
-            EnvelopeStore.Write(_tr, reference, SheetStorage.Indexes.Wrap(index));
-            return id;
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            return ToolTables.Create(_tr, _db, SheetRules.IndexTable(sheets, index.Scale), topLeft, Layer(LayerIds.Text), SheetStorage.Indexes.Wrap(index),
+                BimKinds.SheetIndex, table[BlockTableRecord.ModelSpace]);
         }
 
-        public void UpdateIndex(BlockReference reference, IEnumerable<SheetFrame> sheets, SheetIndex index)
-        {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-            Clear(block);
-            Fill(block, SheetRules.IndexTable(sheets, index.Scale));
-            reference.RecordGraphicsModified(true);
-        }
+        /// <summary>Đổ lại nội dung bảng danh mục (giữ chỗ đặt, tiêu đề riêng; bảng *U cũ chuyển sang Table). Trả id của Table.</summary>
+        public ObjectId UpdateIndex(BlockReference reference, IEnumerable<SheetFrame> sheets, SheetIndex index) =>
+            ToolTables.Render(_tr, _db, reference, SheetRules.IndexTable(sheets, index.Scale), Layer(LayerIds.Text), BimKinds.SheetIndex);
 
         private void Fill(BlockTableRecord block, SheetDrawing drawing, bool attributes = false)
         {
@@ -199,23 +192,6 @@ namespace TPArch.Module.Sheets.Services
             _tr.AddNewlyCreatedDBObject(reference, true);
             reference.SetByLayer();
             return id;
-        }
-
-        private BlockTableRecord NewBlock()
-        {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            table.Add(block);
-            _tr.AddNewlyCreatedDBObject(block, true);
-            return block;
-        }
-
-        private void Clear(BlockTableRecord block)
-        {
-            foreach (ObjectId id in block)
-            {
-                _tr.GetObject(id, OpenMode.ForWrite).Erase();
-            }
         }
 
         private void Add(BlockTableRecord block, Entity entity, ObjectId layer, LineWeight weight)

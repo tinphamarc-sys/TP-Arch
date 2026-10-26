@@ -138,6 +138,10 @@ namespace TPArch.Cad.AutoCAD.Interop
                     || f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
+        /// <summary>Tham số động khác vân tay (kéo tay nắm block động — ADR-0011 I8c).</summary>
+        public static List<FieldChange> DynamicChanges(BimFingerprint stored, BimFingerprint actual) =>
+            ChangeScanner.Diff(stored, actual).Where(f => f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+
         /// <summary>
         /// Có sửa chưa đồng bộ (vân tay ≠ hiện trạng, cùng handle) — vd. file đối tác mở thẳng chưa quét. Lệnh vẽ lại hàng loạt không được ghi
         /// đè im lặng những sửa này (ADR-0011 nguyên tắc 4).

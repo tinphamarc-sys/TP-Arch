@@ -78,7 +78,8 @@ namespace TPArch.Module.Walls.Services
         public static List<FieldChange> RelevantChanges(BimFingerprint stored, BimFingerprint actual) =>
             ChangeScanner.Diff(stored, actual)
                 .Where(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror
-                    || f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
+                    || f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)
+                    || f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)) // cửa block động (I8a)
                 .ToList();
 
         /// <summary>

@@ -30,6 +30,10 @@ namespace TPArch.Module.Walls.Services
         private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
         private readonly HashSet<string> _hatchPatterns;
         private List<DoorType>? _doorTypes;
+
+        /// <summary>Tham số động của block cửa động vừa xóa (mã lỗ mở → tên → giá trị) — giữ tham số ngoài bảng ánh xạ khi vẽ lại (I8c).</summary>
+        private readonly Dictionary<string, Dictionary<string, string>> _keptDynamic =
+            new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         private List<WallType>? _wallTypes;
         private bool _purged;
 
@@ -360,9 +364,11 @@ namespace TPArch.Module.Walls.Services
                     continue;
                 }
 
+                OpeningRef link;
                 try
                 {
-                    if (OpeningRefStorage.Serializer.Unwrap(envelope!).WallHandle != owner)
+                    link = OpeningRefStorage.Serializer.Unwrap(envelope!);
+                    if (link.WallHandle != owner)
                     {
                         continue;
                     }
@@ -370,6 +376,11 @@ namespace TPArch.Module.Walls.Services
                 catch (System.Exception)
                 {
                     continue;
+                }
+
+                if (door.IsDynamicBlock)
+                {
+                    _keptDynamic[link.OpeningId] = Fingerprints.Capture(_tr, door).Dynamic;
                 }
 
                 door.UpgradeOpen();
@@ -396,6 +407,18 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 string code = DoorTypeRules.Find(DoorTypes(), opening.TypeId)?.Code ?? opening.Name;
+                if (opening.Style.IsDynamic && symbol.Block != null)
+                {
+                    ObjectId dynamicBlock = DoorBlocks.Find(_tr, _db, symbol.Block.Name);
+                    if (!dynamicBlock.IsNull)
+                    {
+                        RenderDynamicDoor(space, dynamicBlock, symbol.Block, wallReference, wall, opening, code);
+                        continue;
+                    }
+
+                    Warnings.Add($"Tường {wall.Name}: thiếu block động {symbol.Block.Name} — vẽ cửa theo tham số.");
+                }
+
                 OpeningLocalSymbol local = OpeningObjects.ToLocal(symbol, anchor.Value.Point, anchor.Value.Angle);
                 ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, wall);
 
@@ -430,6 +453,63 @@ namespace TPArch.Module.Walls.Services
                 Fingerprints.Stamp(_tr, door, OpeningObjects.BimId(opening), BimKinds.Door);
                 wall.OpeningRefs[opening.Id] = doorId.Handle.Value;
             }
+        }
+
+        /// <summary>
+        /// Cửa vẽ bằng BLOCK ĐỘNG (ADR-0011 I8a): chèn CHÍNH block động ở cấp ngoài cùng theo quy ước block cửa (gốc = mép bản lề trên mặt tường phía
+        /// mở, xoay / lật reference theo bản lề + hướng mở), đặt tham số rộng / góc mở, tham số lật = 0, thuộc tính ánh xạ (tên, kích thước) — đối tác
+        /// kéo tay nắm / bấm đúp sửa được; dữ liệu <see cref="OpeningRef"/> + vân tay như block cửa thường.
+        /// </summary>
+        private void RenderDynamicDoor(BlockTableRecord space, ObjectId blockId, BlockPlacement placement, BlockReference wallReference, Wall wall,
+            WallOpening opening, string code)
+        {
+            BlockReference door = DoorBlocks.CreateReference(blockId, placement);
+            door.SetDatabaseDefaults(_db);
+            door.LayerId = Layer(LayerIds.Door);
+            ObjectId doorId = _tr.AppendTo(space, door);
+            door.SetByLayer();
+
+            Dictionary<string, string> values = DynamicDoors.Attributes(opening, opening.Style, code);
+            var definition = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
+            foreach (ObjectId entityId in definition)
+            {
+                if (!(_tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition attributeDefinition) || attributeDefinition.Constant)
+                {
+                    continue;
+                }
+
+                var attribute = new AttributeReference();
+                attribute.SetAttributeFromBlock(attributeDefinition, door.BlockTransform);
+                string? mapped = values.FirstOrDefault(v => DynamicDoors.Is(attributeDefinition.Tag, v.Key)).Value;
+                attribute.TextString = mapped ?? attributeDefinition.TextString;
+                door.AttributeCollection.AppendAttribute(attribute);
+                _tr.AddNewlyCreatedDBObject(attribute, true);
+            }
+
+            var warnings = new List<string>();
+            Dictionary<string, double> parameters = DynamicDoors.Values(opening, opening.Style);
+            if (_keptDynamic.TryGetValue(opening.Id, out Dictionary<string, string>? kept))
+            {
+                // Tham số ngoài bảng ánh xạ (vd. dày khuôn, kiểu tay nắm) người dùng / đối tác đã chỉnh → giữ như lần vẽ trước.
+                DynamicBlocks.ApplyChanges(door, kept
+                    .Where(p => !parameters.Keys.Any(k => DynamicDoors.Is(p.Key, k)))
+                    .Select(p => new FieldChange { Field = ChangeFields.DynamicPrefix + p.Key, After = p.Value }), new List<string>());
+            }
+
+            DynamicBlocks.Set(door, parameters, warnings);
+            foreach (string warning in warnings.Distinct())
+            {
+                Warnings.Add($"Cửa {opening.Name}: {warning}");
+            }
+
+            EnvelopeStore.Write(_tr, door, OpeningRefStorage.Serializer.Wrap(new OpeningRef
+            {
+                WallId = wall.Id,
+                WallHandle = wallReference.Handle.Value,
+                OpeningId = opening.Id,
+            }));
+            Fingerprints.Stamp(_tr, door, OpeningObjects.BimId(opening), BimKinds.Door);
+            wall.OpeningRefs[opening.Id] = doorId.Handle.Value;
         }
 
         /// <summary>Định nghĩa block cửa theo hình cục bộ (cùng tên = cùng hình → dùng lại). Nét trên layer 0 (theo layer của block cửa).</summary>

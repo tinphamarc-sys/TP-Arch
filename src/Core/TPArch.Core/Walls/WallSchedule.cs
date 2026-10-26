@@ -131,7 +131,7 @@ namespace TPArch.Core.Walls
             return Math.Max(0, volume);
         }
 
-        public static SheetDrawing Table(IReadOnlyList<WallScheduleRow> rows, WallSchedule schedule)
+        public static TableSpec Table(IReadOnlyList<WallScheduleRow> rows, WallSchedule schedule)
         {
             string title = "THỐNG KÊ TƯỜNG" + (string.IsNullOrEmpty(schedule.LevelName) ? string.Empty : " — " + schedule.LevelName.ToUpperInvariant());
             var body = rows.Select((r, i) => (IReadOnlyList<string>)new[]
@@ -144,7 +144,7 @@ namespace TPArch.Core.Walls
                 string.Empty, "TỔNG", string.Empty, rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture),
                 N2(rows.Sum(r => r.Length)), N3(rows.Sum(r => r.Masonry)), N2(rows.Sum(r => r.Finish)),
             };
-            return TableDrawing.Build(title, Heads, Widths, body, schedule.Scale, new[] { 2 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2 }, totals);
         }
 
         private static string N2(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);

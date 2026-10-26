@@ -446,6 +446,52 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 357 | Đổi TRUC_D1 thành tên trục đã có (vd. "3"); để trống TRUC_N1; hai bóng của 1 trục gõ khác nhau | Về như cũ + dòng lệnh báo lỗi (trùng tên / để trống / hai bóng khác nhau) |
 | 358 | MOVE + ROTATE lưới; MIRROR lưới; COPY lưới sang chỗ khác | Dời / xoay: lưới ở chỗ mới, ⟳ tên bản vẽ bám theo; MIRROR → dòng lệnh báo "chỉ giữ dời / xoay"; bản COPY thành lưới thứ 2 dùng chung tên trục |
 | 359 | (đối tác, máy KHÔNG có TP-Arch) Bấm đúp lưới đổi tên 1 trục, MOVE lưới → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có dòng "Lưới trục" áp được; áp xong tên trục mới + lưới ở chỗ mới; khung mặt bằng / mặt cắt cập nhật |
+| 360 | (I7d) Bản vẽ cũ có bảng thống kê tường / cửa / cấu kiện / phòng / nội thất + danh mục bản vẽ → bấm ⟳ (hoặc sửa 1 tường, đánh số bản vẽ) → bấm vào từng bảng | Bảng ở đúng chỗ cũ, nhìn như cũ (tiêu đề, cột, viền ngoài + dưới đầu cột + trên dòng TỔNG đậm); Properties ghi **Table** |
+| 361 | Đặt bảng mới: Thống kê tường, cửa, cấu kiện, phòng, nội thất, Danh mục bản vẽ | Bảng là Table; chữ tiếng Việt có dấu hiện đúng; tiêu đề gộp ô; sửa tường / cửa / phòng → bảng tự cập nhật như trước |
+| 362 | Bấm đúp ô tiêu đề bảng thống kê tường → gõ "THỐNG KÊ TƯỜNG TẦNG TRỆT" → Enter; sửa 1 tường; rồi gõ lại "THỐNG KÊ TƯỜNG" | Tiêu đề mới giữ qua các lần cập nhật; gõ lại đúng tiêu đề tool tự đặt → về tiêu đề tự đặt |
+| 363 | Bấm đúp ô số liệu (SL, DÀI, XÂY…) gõ số khác → Enter; sửa ô đầu cột | Bảng tự về số đúng theo mô hình + dòng lệnh báo "ô … do tool tự tính — sửa ở mô hình" / "đầu cột … cố định" |
+| 364 | Danh mục bản vẽ: sửa ô TÊN BẢN VẼ dòng KT-02 → "MẶT CẮT B-B"; rồi xóa trắng ô đó | Khung tên KT-02 + tab Xuất bản đổi tên; để trống → về như cũ + dòng lệnh báo "không được để trống" |
+| 365 | Bảng phòng: sửa ô TÊN PHÒNG, ô SÀN của 1 dòng | Tag phòng đổi tên / vật liệu sàn; bảng phòng khác (nếu có) cũng đổi; sửa ô DT → về số đúng + báo |
+| 366 | MOVE / ROTATE một bảng; COPY bảng sang chỗ khác; sửa tường | Bảng giữ chỗ mới, vẫn tự cập nhật; bản COPY là bảng thứ 2 cũng tự cập nhật |
+| 367 | (đối tác, máy KHÔNG có TP-Arch) Sửa tiêu đề bảng cửa, tên bản vẽ trong danh mục, 1 ô số của bảng tường, MOVE bảng phòng, xóa bảng nội thất → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Dòng "Bảng thống kê" / "Danh mục bản vẽ": tiêu đề, tên bản vẽ, dời, xóa áp được; ô số → "Chưa hỗ trợ" kèm ghi chú "tool tự tính" |
+| 368 | Mở THẲNG file đối tác ở 367 → sửa 1 tường (bảng tự cập nhật) TRƯỚC khi quét | Dòng lệnh báo "giữ nguyên … bảng có ô sửa tay chưa quét"; chữ đối tác không mất; Đối tác › Quét file đang mở → Áp hết → bảng đúng, tiêu đề / tên bản vẽ giữ |
+| 369 | Sau 360–368: gõ AUDIT; lưu, đóng, mở lại file | AUDIT báo 0 lỗi; bảng vẫn là Table, tiêu đề riêng còn |
+| 370 | (I8a) Vẽ block động cửa theo `docs/user-guide/block-dong-cua.md` (hoặc dùng block công ty `CUADI - MB - 1C` đã đúng quy ước), chèn 1 lần → Thư viện cửa › chọn model › **Gắn block động…** → bấm block | Dòng lệnh liệt kê tham số + "Ánh xạ: rộng = RCUA, bản lề = Hinge, hướng mở = Swing…"; Enter → thư viện ghi "Block động: …" |
+| 371 | Chọn mục **Rong** ở bước ánh xạ → gõ tên tham số khác / tên không có | Đổi được; tên không có → báo "block không có …" |
+| 372 | Đặt cửa bằng model block động (rộng 1000, lật bản lề / hướng mở bằng phím khi đặt) | Cửa là CHÍNH block động (Properties ghi tên block), rộng đúng 1000, đúng phía bản lề / hướng mở; tường khoét đúng |
+| 373 | Bấm cửa → kéo tay nắm rộng sang 1200 | Tường khoét lại 1200 (mép gần giữ chỗ), bảng thống kê cửa cập nhật; Properties tham số RCUA = 1200 |
+| 374 | Bấm tay nắm lật bản lề; bấm lật hướng mở | Cửa lật đúng; tool vẽ lại cửa (tham số lật về 0, block lật) — nhìn giống lúc vừa bấm |
+| 375 | Bấm đúp cửa → KICH_THUOC = "800x2000"; TEN_CUA = mã kiểu khác có / không có trong bảng Kiểu cửa | Rộng 800, cao 2000; đổi kiểu đúng; mã không có → về như cũ + báo |
+| 376 | MOVE / COPY / MIRROR cửa block động dọc tường | Dời / thêm cửa / lật như cửa thường (cửa bản sao đúng chỗ, không lệch nửa bề rộng) |
+| 377 | (đối tác, máy KHÔNG có TP-Arch) Kéo rộng 1 cửa block động, lật 1 cửa, dời 1 cửa → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Dòng "Cửa" ghi "Tham số RCUA: 900 → 1100…" áp được; cửa đúng rộng / phía / chỗ |
+| 378 | Mở bản vẽ trên máy khác (thư viện chưa có block) → đặt cửa model block động | Block nạp từ thư viện đúng là block ĐỘNG (vẫn có tay nắm), không nổ thành nét |
+| 379 | (I8b) INSERT block của một model cửa (block thường hoặc block động công ty) lên một tường, đúng quy ước (gốc ở mép bản lề, trên mặt tường phía mở) → tab Đối tác › **Nhận nuôi…** → chọn block | Block biến thành cửa của tool trên tường đó: tường khoét, đúng rộng / bản lề / hướng mở; block gốc biến mất |
+| 380 | Nhận nuôi block cửa đặt XA tường / chồng lên cửa khác | Báo "không nằm trên tường nào" / "không đủ chỗ"; block giữ nguyên |
+| 381 | Vẽ LINE / PLINE (thẳng) trên layer **tim tường** (layer trục tường của ⚙ Tiêu chuẩn) → Nhận nuôi… | Thành tường theo kiểu đang chọn; nét biến mất; bấm ⟳ / Trim giao → nối với tường cũ |
+| 382 | PLINE có cung trên layer tim tường; LINE trên layer khác → Nhận nuôi… | Không nhận (báo "không nhận ra" / bỏ qua) |
+| 383 | INSERT block đồ dựng sẵn `TPA_NT_…` (chép từ bản vẽ khác) và block đồ thư viện `TPA_NTF_…` → Nhận nuôi… | Thành đồ nội thất của tool (bấm vào → mini panel đồ); bảng thống kê nội thất có thêm dòng |
+| 384 | (đối tác, máy KHÔNG có TP-Arch) Chèn 1 block cửa thư viện vào tường, vẽ 1 line trên layer tim tường, chèn 1 đồ `TPA_NT_…` → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 3 dòng "… thêm mới, chưa có dữ liệu BIM (áp = nhận nuôi…)"; áp xong: cửa trên tường, tường mới, đồ mới |
+| 385 | Mở THẲNG file đối tác ở 384 → Quét file đang mở → Áp hết | Như 384, block / nét của đối tác được thay bằng đối tượng của tool (không bị trùng) |
+| 386 | Quét file đối tác khi chính file của bạn đã có sẵn line trên layer tim tường / block thư viện chưa nhận nuôi (từ trước khi gửi) | Những thứ có sẵn ở cả hai file KHÔNG hiện là "thêm mới" |
+| 387 | (I8c) Đặt đồ nội thất từ một block ĐỘNG (thư viện cá nhân hoặc block trong bản vẽ, vd. giường có tham số rộng) → kéo tay nắm rộng | Dòng lệnh báo "cỡ theo tham số động …"; bảng thống kê nội thất ghi kích thước mới |
+| 388 | Đặt ký hiệu cos bằng block cos ĐỘNG của công ty (tab Trục & Cos › ký hiệu tự vẽ) → kéo tay nắm (vd. dời chữ / lật) → bấm ⟳ | Tham số giữ nguyên sau ⟳ (KHÔNG về mặc định); chữ cos vẫn đúng |
+| 389 | Cửa block động (I8a) có tham số ngoài bảng ánh xạ (vd. DT) → đổi DT → sửa tường (tường vẽ lại) | DT giữ giá trị mới sau khi tường vẽ lại; dòng lệnh báo "không đổi thông số cửa" |
+| 390 | (đối tác, máy KHÔNG có TP-Arch) Kéo tham số 1 đồ block động + 1 ký hiệu cos block động → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Đồ: kích thước mới ở bảng thống kê, block của bạn kéo theo; ký hiệu cos: tham số như đối tác |
+| 391 | (sửa review I7c) Có trích đoạn / bản vẽ kịch bản chứa lưới → MOVE lưới gốc; rồi file đối tác đổi tên 1 trục SAU KHI bạn đã thêm 1 trục vào đầu lưới (bảng lưới) → quét → áp | Trích đoạn không bị lệch nét trục trước khi ⟳; tên đổi đúng trục cũ (không nhầm sang trục bên cạnh) |
+| 392 | (I8d) Chèn block động ký hiệu mặt cắt của công ty (vd. `NT_Ky hieu cat doi`) → tab Khung nhìn › ✎ Ký hiệu cắt… → bấm block đó | Dòng lệnh liệt kê tham số + thuộc tính, bảng ánh xạ tự dò (dài, lật, ký hiệu; BANVE không ánh xạ); Enter = đồng ý → mọi đường cắt đổi sang block công ty, khung mặt cắt không đổi |
+| 393 | Tạo mặt cắt mới (⊟ Mặt cắt) | Đường cắt là block công ty, dài đúng 2 điểm bấm, mũi tên chỉ đúng phía nhìn đã chọn, ký hiệu = tên mặt cắt (nếu mũi tên ngược → ✎ Ký hiệu cắt… → Phianhin) |
+| 394 | Kéo tay nắm dài của đường cắt; bấm tay nắm lật; bấm đúp sửa ký hiệu A → B; sửa BANVE | Khung mặt cắt cắt lại theo chiều dài / phía nhìn mới, tên "MẶT CẮT B-B"; BANVE giữ chữ bạn gõ sau ⟳ |
+| 395 | MOVE / ROTATE / MIRROR / COPY đường cắt block công ty → ⟳ | Như đường cắt của tool (MIRROR = nhìn phía ngược lại; bản COPY bị bỏ + báo) |
+| 396 | (đối tác, máy KHÔNG có TP-Arch) Kéo dài 1 đường cắt, bấm lật 1 đường cắt, sửa ký hiệu → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có dòng "Đường cắt" áp được; áp xong chiều dài / phía nhìn / tên đúng, khung mặt cắt cắt lại |
+| 397 | ✎ Ký hiệu cắt… → gõ Bo; mở bản vẽ không có block công ty | Đường cắt về ký hiệu của tool (dài như cũ); bản vẽ thiếu block → dùng ký hiệu tool + dòng lệnh báo |
+| 398 | (G1b — lưới v2 bên trong, giao diện không đổi) Mở bản vẽ CŨ có lưới, mặt bằng tầng, dim / tag tự động, cột, dầm, mặt cắt, trích đoạn, bản vẽ kịch bản → ⟳ Cập nhật tất cả | Không có gì đổi: lưới, bóng tên, dim, khung tên, trích đoạn, mặt cắt đứng nguyên; không có dòng "Lưới trục: …" báo lỗi |
+| 399 | Làm lại F 29, 30, 36, 41 (bảng lưới trục) + nhìn tab Trục & Cos mục lưới | Như trước: lưới vẽ đúng, mỗi lưới giữ chỗ / góc riêng; tóm tắt "n trục dọc (1–4) × …" + ảnh lưới như trước |
+| 400 | Làm lại F 44, 49 (mặt bằng tầng, MOVE lưới), F 31 (Áp tường lên lưới) | Như trước (cos sàn ở ô đầu, khung tên dời theo lưới, số tường áp như cũ) |
+| 401 | Làm lại F 52, 55 (trích đoạn), F 56, 57, 59 (mặt cắt), F 233 (mặt đứng) | Như trước: trục bị cắt + bóng tên + dim số thật, tên "MẶT ĐỨNG TRỤC 1-…" |
+| 402 | Làm lại F 140, 144, 145 (cột theo lưới), F 154, 157 (dầm theo lưới) | Như trước: tên giao trục "2-B", cột xoay theo lưới xoay |
+| 403 | Làm lại F 254, 263, 264 (dim tự động + tự chỉnh đoạn thò), F 222 (kịch bản sau MOVE), F 239 (3D ghép tầng theo lưới) | Như trước |
+| 404 | Làm lại F 354–359 (sửa tên ở bóng trục, MOVE / ROTATE / COPY lưới, đối tác sửa tên trục) | Như trước |
+| 405 | Lưu bản vẽ → đóng → mở lại → ⚙ Thiết lập lưới trục… | Lưới đọc lại đúng. Lưu ý: bản vẽ đã lưu bằng bản này KHÔNG mở được lưới bằng bản TP-Arch cũ hơn (dữ liệu lưới v2) |
 
 ## G. Gửi kết quả cho Claude
 

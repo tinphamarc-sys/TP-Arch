@@ -39,3 +39,18 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I6".
 - `Services/InteriorEditSync` + `Commands/InteriorSyncCommands` (`TPA_INTERIOR_SYNC(_AUTO)`, đăng ký `EditSync`); `Services/InteriorPartnerApplier`.
 - `TPA_ROOM_UPDATE` bỏ qua phòng có sửa chưa quét (`ToolBlocks.HasPendingEdits`).
 
+## I7d — bảng thống kê là AutoCAD Table (ADR-0011, đã viết code 26/10, chờ build)
+
+- `RoomScheduleRenderer` / `FurnitureScheduleRenderer` vẽ qua `ToolTables`; `RoomTableSource` (ô TÊN PHÒNG / SÀN / TƯỜNG / TRẦN → phòng có số + tên
+  cùng dòng, `InteriorSync.ApplyRoom`), `FurnitureTableSource` (mọi ô → ghi chú). Đăng ký ở `InteriorModule`. Spec interop "Ghi chú I7d".
+
+## I8b — nhận nuôi (ADR-0011, đã viết code 26/10, chờ build)
+
+- `Services/FurnitureAdopter`: block đồ `TPA_NT_…` / `TPA_NTF_…` / block đã dùng làm đồ chưa có dữ liệu → đồ nội thất (Core `FurnitureAdoption`;
+  trong file → gắn dữ liệu vào chính block). `FurnitureLibrary.FileForBlock`. Đăng ký `Adopters.Register` ở `InteriorModule`.
+
+## I8c — đồ nội thất block động (ADR-0011, đã viết code 26/10, chờ build)
+
+- Kéo tham số đồ block động → `FurnitureAdopter.ResizeFromBlock` (khung bao hình block hiện tại, Core `InteriorSync.ResizeFromBlock`) trong `InteriorEditSync`
+  (trường `dyn:` của đồ) và `InteriorPartnerApplier` (đặt tham số đối tác bằng `DynamicBlocks.ApplyChanges`). KHÔNG gán lại `BlockTableRecord` cho đồ
+  block động (mất tham số).

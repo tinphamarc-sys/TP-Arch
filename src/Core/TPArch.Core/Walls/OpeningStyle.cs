@@ -51,11 +51,26 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "blockBaseWidth", Order = 8)]
         public double BlockBaseWidth { get; set; }
 
+        /// <summary>
+        /// Block là BLOCK ĐỘNG (vẽ bằng Block Editor — của người dùng / công ty, ADR-0011 I8): bảng ánh xạ tham số động / thuộc tính → thông số
+        /// cửa. Bật thì cửa trong bản vẽ là CHÍNH block động đó ở cấp ngoài cùng (đối tác kéo tay nắm đổi rộng, lật bản lề…).
+        /// </summary>
+        [DataMember(Name = "dynamic", Order = 9, EmitDefaultValue = false)]
+        public DoorBlockMap Dynamic { get; set; } = null!;
+
         public bool HasBlock => BlockName.Length > 0 && BlockBaseWidth > 0;
+
+        /// <summary>Cửa vẽ bằng block động (có block + bảng ánh xạ bật).</summary>
+        public bool IsDynamic => HasBlock && Dynamic.Enabled;
 
         public bool HasModel => ModelId.Length > 0;
 
-        public OpeningStyle Clone() => (OpeningStyle)MemberwiseClone();
+        public OpeningStyle Clone()
+        {
+            var copy = (OpeningStyle)MemberwiseClone();
+            copy.Dynamic = (Dynamic ?? new DoorBlockMap()).Clone();
+            return copy;
+        }
 
         /// <summary>Kẹp giá trị về khoảng hợp lệ (dữ liệu cũ / nhập tay).</summary>
         public OpeningStyle Normalize()
@@ -63,6 +78,7 @@ namespace TPArch.Core.Walls
             ModelId ??= string.Empty;
             ModelName ??= string.Empty;
             BlockName ??= string.Empty;
+            Dynamic = (Dynamic ?? new DoorBlockMap()).Normalize();
             FrameWidth = Clean(FrameWidth, 0, 1000, 0);
             LeafThickness = Clean(LeafThickness, 0, 500, 0);
             SwingAngle = Clean(SwingAngle, MinSwingAngle, MaxSwingAngle, 90);
@@ -84,7 +100,8 @@ namespace TPArch.Core.Walls
             && Math.Abs(SwingAngle - other.SwingAngle) < 1e-6
             && Math.Abs(LeafRatio - other.LeafRatio) < 1e-6
             && string.Equals(BlockName, other.BlockName, StringComparison.Ordinal)
-            && Math.Abs(BlockBaseWidth - other.BlockBaseWidth) < 1e-6;
+            && Math.Abs(BlockBaseWidth - other.BlockBaseWidth) < 1e-6
+            && (Dynamic ?? new DoorBlockMap()).SameAs(other.Dynamic);
 
         private static double Clean(double value, double min, double max, double fallback)
         {
@@ -112,6 +129,7 @@ namespace TPArch.Core.Walls
             LeafRatio = 0.5;
             BlockName = string.Empty;
             BlockBaseWidth = 0;
+            Dynamic = new DoorBlockMap();
         }
     }
 }

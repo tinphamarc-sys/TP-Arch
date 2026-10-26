@@ -27,14 +27,12 @@ namespace TPArch.Module.Partner.Services
             {
                 if (PartnerAppliers.Find(kind.Key) is IPartnerApplierPreparation preparation)
                 {
-                    try
-                    {
-                        preparation.Prepare(db, kind.ToList(), new List<string>());
-                    }
-                    catch (System.Exception ex)
-                    {
-                        logError?.Invoke("Lỗi khi chuẩn bị áp thay đổi của đối tác.", ex);
-                    }
+                    Prepare(db, preparation, kind.Where(c => c.ChangeType != ChangeTypes.Added).ToList(), logError);
+                }
+
+                if (Adopters.Find(kind.Key) is IPartnerApplierPreparation adoption)
+                {
+                    Prepare(db, adoption, kind.Where(c => c.ChangeType == ChangeTypes.Added).ToList(), logError);
                 }
             }
 
@@ -60,7 +58,27 @@ namespace TPArch.Module.Partner.Services
             });
         }
 
-        private static void ApplyOne(Database db, PartnerChange change, Action<string, Exception>? logError)
+        /// <summary>Chuẩn bị ngoài giao dịch (nạp block thư viện…) cho các mục của một loại.</summary>
+        internal static void Prepare(Database db, IPartnerApplierPreparation preparation, IReadOnlyList<PartnerChange> changes,
+            Action<string, Exception>? logError)
+        {
+            if (changes.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                preparation.Prepare(db, changes, new List<string>());
+            }
+            catch (System.Exception ex)
+            {
+                logError?.Invoke("Lỗi khi chuẩn bị áp thay đổi của đối tác.", ex);
+            }
+        }
+
+        /// <summary>Một mục, một giao dịch con — dùng chung cho bảng thay đổi và lệnh nhận nuôi (<c>TPA_ADOPT</c>).</summary>
+        internal static void ApplyOne(Database db, PartnerChange change, Action<string, Exception>? logError)
         {
             if (change.Conflict)
             {
@@ -68,10 +86,12 @@ namespace TPArch.Module.Partner.Services
                 return;
             }
 
+            // Đối tác chèn thêm / vẽ thêm (chưa có dữ liệu BIM) → bộ nhận nuôi của loại đó (I8b); không có → bộ áp (thường báo "chưa hỗ trợ").
+            IAdopter? adopter = change.ChangeType == ChangeTypes.Added ? Adopters.Find(change.Kind) : null;
             IPartnerApplier? applier = PartnerAppliers.Find(change.Kind);
-            if (applier is null)
+            if (adopter is null && applier is null)
             {
-                Set(change, ApplyStatuses.Unsupported, $"Chưa có bộ áp cho loại \"{BimKinds.DisplayName(change.Kind)}\" (sẽ có ở các bước I7b–I8).");
+                Set(change, ApplyStatuses.Unsupported, $"Chưa có bộ áp cho loại \"{BimKinds.DisplayName(change.Kind)}\".");
                 return;
             }
 
@@ -79,7 +99,7 @@ namespace TPArch.Module.Partner.Services
             {
                 try
                 {
-                    PartnerApplyResult result = applier.Apply(tr, db, change);
+                    PartnerApplyResult result = adopter != null ? adopter.Adopt(tr, db, change) : applier!.Apply(tr, db, change);
                     if (result.Error.Length > 0)
                     {
                         tr.Abort();

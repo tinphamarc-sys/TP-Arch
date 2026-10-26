@@ -49,7 +49,16 @@ namespace TPArch.Module.Walls.Services
                 {
                     source.ReadDwgFile(file, FileOpenMode.OpenForReadAndAllShare, true, string.Empty);
                     source.CloseInput(true);
-                    db.Insert(blockName, source, true);
+                    ObjectId stored = source.Run(tr => Find(tr, source, blockName));
+                    if (!stored.IsNull)
+                    {
+                        // Block động (I8a) lưu NGUYÊN định nghĩa trong bảng block của file → chép định nghĩa, giữ tham số động.
+                        source.WblockCloneObjects(new ObjectIdCollection { stored }, db.BlockTableId, new IdMapping(), DuplicateRecordCloning.Ignore, false);
+                    }
+                    else
+                    {
+                        db.Insert(blockName, source, true);
+                    }
                 }
 
                 return true;
@@ -126,6 +135,31 @@ namespace TPArch.Module.Walls.Services
 
             using (Database output = db.Wblock(blockId))
             {
+                output.SaveAs(file, DwgVersion.Current);
+            }
+        }
+
+        /// <summary>
+        /// Ghi định nghĩa block <paramref name="blockName"/> (có trong bản vẽ) ra file .dwg của thư viện, GIỮ NGUYÊN block động: block nằm trong bảng
+        /// block của file (không nổ ra Model như WBLOCK) — <see cref="Ensure"/> chép lại đúng định nghĩa đó.
+        /// </summary>
+        public static void ExportDefinition(Database db, string blockName, string file)
+        {
+            ObjectId blockId = db.Run(tr => Find(tr, db, blockName));
+            if (blockId.IsNull)
+            {
+                throw new ArgumentException($"Không có block {blockName} trong bản vẽ.");
+            }
+
+            string? folder = Path.GetDirectoryName(file);
+            if (!string.IsNullOrEmpty(folder))
+            {
+                Directory.CreateDirectory(folder);
+            }
+
+            using (var output = new Database(true, true))
+            {
+                db.WblockCloneObjects(new ObjectIdCollection { blockId }, output.BlockTableId, new IdMapping(), DuplicateRecordCloning.Replace, false);
                 output.SaveAs(file, DwgVersion.Current);
             }
         }

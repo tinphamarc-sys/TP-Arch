@@ -1,4 +1,6 @@
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Interop;
 using TPArch.Module.Partner.Services;
 using TPArch.Module.Partner.ViewModels;
 using TPArch.Module.Partner.Views;
@@ -25,6 +27,13 @@ namespace TPArch.Module.Partner
         {
             PartnerRuntime.Logger = host.Logger;
             _indexWriter = new IndexWriter(host.Logger);
+
+            // ADR-0011 I7d: bảng thống kê / danh mục là AutoCAD Table — bộ áp đối tác + đồng bộ trong phiên dùng chung (nguồn bảng do module vẽ
+            // bảng đăng ký: ToolTables.Register).
+            PartnerAppliers.Register(new TablePartnerApplier(BimKinds.Schedule));
+            PartnerAppliers.Register(new TablePartnerApplier(BimKinds.SheetIndex));
+            EditSync.Register(PartnerCommandNames.TableSyncAuto, (tr, db, scope) => ToolTables.NeedsSync(tr, db, scope),
+                (message, ex) => PartnerRuntime.Logger?.Error(message, ex));
             var state = new PartnerState();
             _state = state;
             PartnerRuntime.State = state;
@@ -39,6 +48,7 @@ namespace TPArch.Module.Partner
 
         public void Terminate()
         {
+            EditSync.Unregister(PartnerCommandNames.TableSyncAuto);
             _indexWriter?.Dispose();
             _indexWriter = null;
             _state?.Dispose();

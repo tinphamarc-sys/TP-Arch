@@ -14,7 +14,7 @@ namespace TPArch.Core.Tests.Project
         {
             var project = new ProjectModel { DefaultBeamDepth = 400 };
             project.Levels.AddRange(ProjectRules.Generate(0, new[] { 3600.0, 3600 }, -450));
-            project.Grid = Grid();
+            project.Grid = GridMigration.FromAxisGrid(Grid());
             return project;
         }
 
@@ -99,6 +99,16 @@ namespace TPArch.Core.Tests.Project
             Assert.True(ViewRules.Contains(grid, 300, origin, angle, inside));
             Assert.False(ViewRules.Contains(grid, 300, origin, angle, origin + new Vector2(20000, 0)));
             Assert.True(ViewRules.PlanStep(grid, 300) > 8000);
+
+            // Phép thử tính sẵn khung bao (G1b) cho cùng kết quả với Contains trên chỗ đặt lưới.
+            PlacedGrid placed = PlacedGrid.FromAxisGrid(grid);
+            placed.OriginX = origin.X;
+            placed.OriginY = origin.Y;
+            placed.Angle = angle;
+            Func<Vector2, bool> test = ViewRules.Containment(placed, 300);
+            Assert.True(test(inside));
+            Assert.False(test(origin + new Vector2(20000, 0)));
+            Assert.True(ViewRules.Contains(placed, 300, inside));
         }
 
         [Fact]

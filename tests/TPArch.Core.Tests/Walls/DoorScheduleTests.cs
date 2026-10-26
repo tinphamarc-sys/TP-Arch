@@ -4,6 +4,7 @@ using System.Linq;
 using TPArch.Core.Components;
 using TPArch.Core.Interior;
 using TPArch.Core.Settings;
+using TPArch.Core.Sheets;
 using TPArch.Core.Walls;
 using Xunit;
 
@@ -70,7 +71,7 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal("1200×1500", rows[3].SizeText);
             Assert.Equal("(chưa có kiểu)", rows[4].Description);
 
-            var drawing = DoorScheduleRules.Table(rows, new DoorSchedule());
+            var drawing = TableDrawing.Build(DoorScheduleRules.Table(rows, new DoorSchedule()));
             Assert.Contains(drawing.Texts, t => t.Text == "THỐNG KÊ CỬA");
             Assert.Contains(drawing.Texts, t => t.Text == "7"); // tổng số cửa
         }

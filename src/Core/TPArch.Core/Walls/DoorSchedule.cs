@@ -133,7 +133,7 @@ namespace TPArch.Core.Walls
                 .ToList();
         }
 
-        public static SheetDrawing Table(IReadOnlyList<DoorScheduleRow> rows, DoorSchedule schedule)
+        public static TableSpec Table(IReadOnlyList<DoorScheduleRow> rows, DoorSchedule schedule)
         {
             string title = "THỐNG KÊ CỬA" + (string.IsNullOrEmpty(schedule.LevelName) ? string.Empty : " — " + schedule.LevelName.ToUpperInvariant());
             var body = rows.Select((r, i) => (IReadOnlyList<string>)new[]
@@ -146,7 +146,7 @@ namespace TPArch.Core.Walls
                 string.Empty, "TỔNG", string.Empty, string.Empty, string.Empty, string.Empty,
                 rows.Sum(r => r.Count).ToString(CultureInfo.InvariantCulture), N2(rows.Sum(r => r.Area)),
             };
-            return TableDrawing.Build(title, Heads, Widths, body, schedule.Scale, new[] { 2, 3 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 3 }, totals);
         }
 
         /// <summary>Tên loại cửa ở Cài đặt theo id (không có → rỗng).</summary>

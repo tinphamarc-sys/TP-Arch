@@ -265,10 +265,14 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        /// <summary>Block cửa → (handle tường, tường, mã cửa); null nếu không phải block cửa / đang là bản rê tạm.</summary>
+        /// <summary>
+        /// Block cửa → (handle tường, tường, mã cửa); null nếu không phải block cửa / đang là bản rê tạm / là BLOCK ĐỘNG (I8a: giữ grip động của
+        /// AutoCAD — kéo rộng / lật như đối tác, bộ đồng bộ đọc lại tham số).
+        /// </summary>
         private static (long Handle, Wall Wall, string OpeningId)? ReadDoor(Entity entity)
         {
-            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null || entity.ObjectId.IsNull)
+            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null || entity.ObjectId.IsNull
+                || reference.IsDynamicBlock)
             {
                 return null;
             }

@@ -60,8 +60,8 @@ namespace TPArch.Module.Project.Services
             string levelName = _project.Levels.FirstOrDefault(l => l.Id == view.LevelId)?.Name ?? string.Empty;
             string title = ScenarioRules.Title(view, template, levelName);
             double radius = GridRenderer.BubbleRadius(_settings);
-            AxisGrid? source = ScenarioSource(view, out long gridHandle);
-            AxisGrid grid = source ?? _project.Grid;
+            PlacedGrid? source = ScenarioSource(view, out long gridHandle);
+            GridSystem grid = source?.System ?? _project.Grid;
 
             if (levelName.Length == 0)
             {
@@ -77,9 +77,9 @@ namespace TPArch.Module.Project.Services
             }
             else
             {
-                var origin = new Vector2(source.OriginX, source.OriginY);
+                var origin = source.Origin;
                 double angle = source.Angle;
-                (Vector2 min, Vector2 max) = ScenarioRules.SourceRegion(source, radius, ScenarioMargin);
+                (Vector2 min, Vector2 max) = ScenarioRules.SourceRegion(source.System, radius, ScenarioMargin);
                 List<Vector2> corners = new[] { min, new Vector2(max.X, min.Y), max, new Vector2(min.X, max.Y) }
                     .Select(p => ToWorld(p, origin, angle)).ToList();
 
@@ -128,7 +128,7 @@ namespace TPArch.Module.Project.Services
         /// (ghi lại handle vào <paramref name="view"/>); null = tầng chưa có mặt bằng. <paramref name="gridHandle"/>: block lưới của mặt bằng
         /// đó (0 = không có — lưới dựng lại từ khung công trình).
         /// </summary>
-        private AxisGrid? ScenarioSource(ScenarioView view, out long gridHandle)
+        private PlacedGrid? ScenarioSource(ScenarioView view, out long gridHandle)
         {
             gridHandle = 0;
             PlanView? plan = null;
@@ -160,17 +160,13 @@ namespace TPArch.Module.Project.Services
             }
 
             if (plan.GridHandle != 0 && _db.TryGetObjectId(new Handle(plan.GridHandle), out ObjectId gridId) && !gridId.IsErased
-                && GridReader.TryRead(_tr, _tr.GetObject(gridId, OpenMode.ForRead)) is AxisGrid placed)
+                && GridReader.TryRead(_tr, _tr.GetObject(gridId, OpenMode.ForRead)) is PlacedGrid placed)
             {
                 gridHandle = plan.GridHandle;
                 return placed;
             }
 
-            AxisGrid grid = _project.Grid.Clone();
-            grid.OriginX = plan.OriginX;
-            grid.OriginY = plan.OriginY;
-            grid.Angle = plan.Angle;
-            return grid;
+            return new PlacedGrid(_project.Grid.Clone(), plan.OriginX, plan.OriginY, plan.Angle);
         }
 
         /// <summary>Đối tượng Model (cấp ngoài cùng) thuộc hạng mục kịch bản chọn, khung bao giao vùng chép.</summary>

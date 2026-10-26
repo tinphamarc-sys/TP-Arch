@@ -25,12 +25,12 @@ namespace TPArch.Module.Project.Services
     internal sealed partial class ViewRenderer
     {
         /// <summary>Lưới có khung bao chứa điểm (toàn cục), kèm id block lưới.</summary>
-        public (ObjectId Id, AxisGrid Grid)? GridAt(Vector2 point)
+        public (ObjectId Id, PlacedGrid Grid)? GridAt(Vector2 point)
         {
             double radius = GridRenderer.BubbleRadius(_settings);
             foreach (var entry in AllGrids())
             {
-                if (ViewRules.Contains(entry.Grid, radius, entry.Grid.Origin, entry.Grid.Angle, point))
+                if (ViewRules.Contains(entry.Grid, radius, point))
                 {
                     return entry;
                 }
@@ -40,9 +40,9 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Mọi block lưới cấp ngoài cùng của Model.</summary>
-        public List<(ObjectId Id, AxisGrid Grid)> PlanGrids() => AllGrids().ToList();
+        public List<(ObjectId Id, PlacedGrid Grid)> PlanGrids() => AllGrids().ToList();
 
-        public ObjectId CreateAnnotation(AnnotationSet set, bool dims, AxisGrid placed)
+        public ObjectId CreateAnnotation(AnnotationSet set, bool dims, PlacedGrid placed)
         {
             BlockTableRecord block = NewBlock();
             var reference = new BlockReference(placed.Origin.ToPoint3d(), block.ObjectId) { Rotation = placed.Angle };
@@ -58,7 +58,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Vẽ lại theo mô hình + bám vị trí / góc lưới. Lưới đã xóa → giữ nguyên + cảnh báo.</summary>
         public void UpdateAnnotation(BlockReference reference, AnnotationSet set, bool dims)
         {
-            AxisGrid? placed = GridByHandle(set.GridHandle);
+            PlacedGrid? placed = GridByHandle(set.GridHandle);
             if (placed is null)
             {
                 Warnings.Add((dims ? "Bộ dim" : "Bộ tag") + " tự động: lưới trục của mặt bằng đã bị xóa — xóa bộ này hoặc tạo lại.");
@@ -85,16 +85,20 @@ namespace TPArch.Module.Project.Services
             reference.RecordGraphicsModified(true);
         }
 
-        private void FillAnnotation(BlockTableRecord block, AnnotationSet set, bool dims, AxisGrid placed)
+        private void FillAnnotation(BlockTableRecord block, AnnotationSet set, bool dims, PlacedGrid placed)
         {
-            AxisGrid local = placed.Clone();
-            local.OriginX = 0;
-            local.OriginY = 0;
-            local.Angle = 0;
             List<Wall> walls = PlanWalls(placed);
             if (dims)
             {
-                FillDims(block, set, local, walls);
+                // Dim tự động còn tính theo hai phương vuông góc (lưới v1, toạ độ lưới) — lưới nhóm xiên / quạt / trục lẻ: chặng G2.
+                if (GridMigration.ToAxisGrid(placed.System) is AxisGrid local)
+                {
+                    FillDims(block, set, local, walls);
+                }
+                else
+                {
+                    Warnings.Add("Dim tự động: lưới có nhóm xiên / quạt / trục lẻ — chưa hỗ trợ (chặng G2).");
+                }
             }
             else
             {
@@ -158,7 +162,7 @@ namespace TPArch.Module.Project.Services
         /// Tag của một mặt bằng (spec tags-v2 T1 + T3, ADR-0010): xóa các tag bộ này vẽ lần trước (<see cref="AnnotationSet.TagHandles"/>) rồi chèn
         /// mỗi tag thành MỘT block có thuộc tính đặt riêng ngoài Model, toạ độ thật theo lưới — người không có TP-Arch bấm đúp sửa được chữ.
         /// </summary>
-        private void FillTags(List<Wall> walls, AnnotationSet set, AxisGrid placed)
+        private void FillTags(List<Wall> walls, AnnotationSet set, PlacedGrid placed)
         {
             EraseTags(set);
             List<WallType> wallTypes = ReadWallTypes();
@@ -273,7 +277,7 @@ namespace TPArch.Module.Project.Services
         /// Chèn một tag: block có thuộc tính (định nghĩa theo hình, <see cref="EnsureTagBlock"/>) tại vị trí thật, xoay theo tag, mỗi dòng một thuộc
         /// tính điền chữ; gắn <see cref="TagItem"/> để ⟳ tìm lại và bản vẽ kịch bản chép theo lưới.
         /// </summary>
-        private void InsertTag(AnnotationSet set, AxisGrid placed, TagPlacement tag, ObjectId layer, TagSymbol symbol, IReadOnlyDictionary<string, string> values)
+        private void InsertTag(AnnotationSet set, PlacedGrid placed, TagPlacement tag, ObjectId layer, TagSymbol symbol, IReadOnlyDictionary<string, string> values)
         {
             List<TagRowContent> rows = TagSymbolRules.Rows(symbol, values);
             if (rows.Count == 0)
@@ -433,10 +437,10 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Tường có tâm (đoạn đầu) nằm trong khung bao của lưới — đổi sang toạ độ lưới.</summary>
-        private List<Wall> PlanWalls(AxisGrid placed)
+        private List<Wall> PlanWalls(PlacedGrid placed)
         {
             var result = new List<Wall>();
-            double radius = GridRenderer.BubbleRadius(_settings);
+            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(_settings)); // khung bao tính một lần
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
@@ -470,7 +474,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 List<SectionSolid> solids = SectionSolids.FromWall(wall);
-                if (solids.Count == 0 || !ViewRules.Contains(placed, radius, placed.Origin, placed.Angle, solids[0].Centroid))
+                if (solids.Count == 0 || !inside(solids[0].Centroid))
                 {
                     continue;
                 }
@@ -500,28 +504,25 @@ namespace TPArch.Module.Project.Services
 
         internal double BottomDimReserve(long gridHandle)
         {
-            AxisGrid? placed = GridByHandle(gridHandle);
+            PlacedGrid? placed = GridByHandle(gridHandle);
             AnnotationSet? set = placed is null
                 ? null
                 : ViewReader.All(_tr, _db).DimSets.Select(s => s.Set).FirstOrDefault(s => s.GridHandle == gridHandle);
-            if (set is null || (set.Sides ?? DimSides.All).IndexOf(DimSides.Bottom, StringComparison.OrdinalIgnoreCase) < 0)
+            if (set is null || (set.Sides ?? DimSides.All).IndexOf(DimSides.Bottom, StringComparison.OrdinalIgnoreCase) < 0
+                || !(GridMigration.ToAxisGrid(placed!.System) is AxisGrid local))
             {
                 return 0;
             }
 
-            AxisGrid local = placed!.Clone();
-            local.OriginX = 0;
-            local.OriginY = 0;
-            local.Angle = 0;
             double radius = GridRenderer.BubbleRadius(_settings);
             List<SectionSolid> solids = PlanWalls(placed).SelectMany(SectionSolids.FromWall).ToList();
             double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
             List<DimChain> chains = AnnotationRules.DimChains(local, solids, _settings.Dim.Spacing(scale), set.Sides);
-            (Vector2 gmin, _) = ViewRules.GridBounds(local, radius);
+            (Vector2 gmin, _) = ViewRules.GridBounds(placed.System, radius);
             return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
         }
 
-        internal AxisGrid? GridByHandle(long handle)
+        internal PlacedGrid? GridByHandle(long handle)
         {
             if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
             {

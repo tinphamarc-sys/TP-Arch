@@ -368,7 +368,7 @@ namespace TPArch.Core.Interior
                 .OrderBy(r => NumberKey(r.Number)).ThenBy(r => r.Number, StringComparer.Ordinal).ThenBy(r => r.Name, StringComparer.Ordinal)
                 .ToList();
 
-        public static SheetDrawing Table(IReadOnlyList<Room> rooms, RoomSchedule schedule)
+        public static TableSpec Table(IReadOnlyList<Room> rooms, RoomSchedule schedule)
         {
             string title = "THỐNG KÊ PHÒNG" + (string.IsNullOrEmpty(schedule.LevelName) ? string.Empty : " — " + schedule.LevelName.ToUpperInvariant());
             var body = rooms.Select((r, i) => (IReadOnlyList<string>)new[]
@@ -381,7 +381,7 @@ namespace TPArch.Core.Interior
                 string.Empty, string.Empty, "TỔNG (" + rooms.Count.ToString(CultureInfo.InvariantCulture) + " phòng)",
                 N2(rooms.Sum(r => RoomRules.Area(r))), N2(rooms.Sum(r => RoomRules.Perimeter(r))), string.Empty, string.Empty, string.Empty, string.Empty,
             };
-            return TableDrawing.Build(title, Heads, Widths, body, schedule.Scale, new[] { 2, 5, 6, 7 }, totals);
+            return new TableSpec(title, Heads, Widths, body, schedule.Scale, new[] { 2, 5, 6, 7 }, totals);
         }
 
         private static int NumberKey(string number)

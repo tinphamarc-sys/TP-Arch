@@ -254,6 +254,20 @@ namespace TPArch.Core.Walls
                 return result;
             }
 
+            // Cửa là block động (I8a): tư thế reference + tham số động + thuộc tính ánh xạ → tư thế điểm neo + MA_KIEU / RONG / CAO như block thường.
+            double? swingAngle = null;
+            (Vector2 Point, double Angle)? anchor = opening.Style.IsDynamic ? OpeningObjects.Anchor(wall, opening) : null;
+            if (anchor.HasValue)
+            {
+                DynamicDoorChanges converted = DynamicDoors.ToAnchorChanges(
+                    opening.Style.Dynamic, list, before, after, anchor.Value.Point, anchor.Value.Angle);
+                list = converted.Fields;
+                before = converted.Before;
+                after = converted.After;
+                swingAngle = converted.SwingAngle;
+                result.Notes.AddRange(converted.Notes);
+            }
+
             WallOpening work = opening.Clone();
             work.Id = opening.Id;
             List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
@@ -358,6 +372,12 @@ namespace TPArch.Core.Walls
                 result.Notes.Add($"Bỏ qua {f.Label} (cửa luôn theo tỷ lệ / layer / block chuẩn của tool).");
             }
 
+            if (swingAngle.HasValue && Math.Abs(swingAngle.Value - work.Style.SwingAngle) > 1e-6)
+            {
+                work.Style.SwingAngle = swingAngle.Value;
+                result.Changed = true;
+            }
+
             // 4. Vừa chỗ: trong tường, không chồng cửa khác.
             if (result.Ok && !Fits(wall, work, frame))
             {
@@ -366,10 +386,11 @@ namespace TPArch.Core.Walls
 
             if (!result.Ok)
             {
+                result.Changed = false;
                 return result;
             }
 
-            result.Changed = Copy(work, opening);
+            result.Changed = Copy(work, opening) || result.Changed;
             return result;
         }
 

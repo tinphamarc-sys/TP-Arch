@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
-using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
-using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Core.Sheets;
@@ -15,46 +15,69 @@ using TPArch.Core.Walls;
 namespace TPArch.Module.Walls.Services
 {
     /// <summary>
-    /// Bảng thống kê của module Tường — tường (R2d) và cửa (R6a): BlockReference + block ẩn danh *U trong không gian đang vẽ, dữ liệu
-    /// "tpa.wallschedule" / "tpa.doorschedule". Cập nhật = vẽ lại nội dung block (giữ chỗ người dùng đặt). Gọi trong transaction của lệnh.
+    /// Bảng thống kê của module Tường — tường (R2d) và cửa (R6a): đối tượng AutoCAD Table trong không gian đang vẽ (ADR-0011 I7d — đối tác bấm
+    /// đúp sửa ô được), dữ liệu "tpa.wallschedule" / "tpa.doorschedule" + vân tay. Cập nhật = đổ lại nội dung bảng (giữ chỗ người dùng đặt,
+    /// tiêu đề riêng); bảng vẽ trước I7d (block *U) chuyển sang Table ở lần cập nhật đầu. Gọi trong transaction của lệnh.
     /// </summary>
     internal static class WallScheduleRenderer
     {
-        public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, WallSchedule schedule, SheetDrawing drawing, Point3d topLeft) =>
-            CreateTable(tr, db, settings, WallScheduleStorage.Serializer.Wrap(schedule), drawing, topLeft);
+        public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, WallSchedule schedule, TableSpec spec, Point3d topLeft) =>
+            ToolTables.Create(tr, db, spec, topLeft, Layer(tr, db, settings), WallScheduleStorage.Serializer.Wrap(schedule), BimKinds.Schedule);
 
-        public static ObjectId CreateDoors(Transaction tr, Database db, ProjectSettings settings, DoorSchedule schedule, SheetDrawing drawing, Point3d topLeft) =>
-            CreateTable(tr, db, settings, DoorScheduleStorage.Serializer.Wrap(schedule), drawing, topLeft);
+        public static ObjectId CreateDoors(Transaction tr, Database db, ProjectSettings settings, DoorSchedule schedule, TableSpec spec, Point3d topLeft) =>
+            ToolTables.Create(tr, db, spec, topLeft, Layer(tr, db, settings), DoorScheduleStorage.Serializer.Wrap(schedule), BimKinds.Schedule);
 
         /// <summary>
-        /// Vẽ lại MỌI bảng thống kê tường + cửa theo tường hiện có. Khối xây trừ lanh tô theo thiết lập lanh tô của bản vẽ (NOD
-        /// TPA_LINTELS, thiếu = mặc định như module Cấu kiện). Trả về số bảng.
+        /// Vẽ lại MỌI bảng thống kê tường + cửa theo tường hiện có (bỏ qua bảng có ô sửa tay chưa quét + báo). Khối xây trừ lanh tô theo thiết
+        /// lập lanh tô của bản vẽ (NOD TPA_LINTELS, thiếu = mặc định như module Cấu kiện). Trả về số bảng.
         /// </summary>
         public static int UpdateAll(Transaction tr, Database db, ProjectSettings settings, IReadOnlyList<Wall> walls, IReadOnlyList<WallType> types,
             IReadOnlyList<DoorType>? doorTypes = null)
         {
-            LintelSettings lintels = ReadLintelSettings(tr, db);
-            Func<string, string> categories = DoorScheduleRules.CategoryNames(settings);
-            return ForEachTable(tr, db, (reference, envelope) =>
+            List<(BlockReference Reference, DataEnvelope Envelope)> tables = Tables(tr, db);
+            int skipped = 0;
+            foreach ((BlockReference reference, DataEnvelope envelope) in tables)
             {
-                if (WallScheduleStorage.IsSchedule(envelope))
+                if (ToolTables.HasPendingEdits(tr, reference))
                 {
-                    WallSchedule schedule = WallScheduleStorage.Serializer.Unwrap(envelope);
-                    return WallScheduleRules.Table(WallScheduleRules.Rows(walls, types, schedule.LevelId, lintels), schedule);
+                    skipped++;
+                    continue;
                 }
 
-                if (DoorScheduleStorage.IsSchedule(envelope))
-                {
-                    DoorSchedule schedule = DoorScheduleStorage.Serializer.Unwrap(envelope);
-                    return DoorScheduleRules.Table(DoorScheduleRules.Rows(walls, doorTypes, categories, schedule.LevelId), schedule);
-                }
+                Redraw(tr, db, settings, reference, envelope, walls, types, doorTypes);
+            }
 
-                return null;
-            }, settings);
+            ToolTables.ReportSkipped(db, skipped);
+            return tables.Count - skipped;
         }
 
         /// <summary>Có bảng thống kê tường / cửa nào trong bản vẽ không (để bỏ qua việc tính khi không cần).</summary>
-        public static bool Any(Transaction tr, Database db) => ForEachTable(tr, db, null, null) > 0;
+        public static bool Any(Transaction tr, Database db) => Tables(tr, db).Count > 0;
+
+        public static bool IsSchedule(DataEnvelope? envelope) => WallScheduleStorage.IsSchedule(envelope) || DoorScheduleStorage.IsSchedule(envelope);
+
+        /// <summary>Vẽ lại một bảng (đồng bộ / bộ áp — <see cref="WallTableSource"/>).</summary>
+        public static void Redraw(Transaction tr, Database db, ProjectSettings settings, BlockReference reference, DataEnvelope envelope,
+            IReadOnlyList<Wall> walls, IReadOnlyList<WallType> types, IReadOnlyList<DoorType>? doorTypes)
+        {
+            TableSpec spec;
+            if (WallScheduleStorage.IsSchedule(envelope))
+            {
+                WallSchedule schedule = WallScheduleStorage.Serializer.Unwrap(envelope);
+                spec = WallScheduleRules.Table(WallScheduleRules.Rows(walls, types, schedule.LevelId, ReadLintelSettings(tr, db)), schedule);
+            }
+            else if (DoorScheduleStorage.IsSchedule(envelope))
+            {
+                DoorSchedule schedule = DoorScheduleStorage.Serializer.Unwrap(envelope);
+                spec = DoorScheduleRules.Table(DoorScheduleRules.Rows(walls, doorTypes, DoorScheduleRules.CategoryNames(settings), schedule.LevelId), schedule);
+            }
+            else
+            {
+                return;
+            }
+
+            ToolTables.Render(tr, db, reference, spec, Layer(tr, db, settings), BimKinds.Schedule);
+        }
 
         /// <summary>Thiết lập lanh tô của bản vẽ (cùng mặc định với module Cấu kiện).</summary>
         public static LintelSettings ReadLintelSettings(Transaction tr, Database db)
@@ -75,29 +98,10 @@ namespace TPArch.Module.Walls.Services
             return new LintelSettings();
         }
 
-        private static ObjectId CreateTable(Transaction tr, Database db, ProjectSettings settings, DataEnvelope data, SheetDrawing drawing, Point3d topLeft)
+        /// <summary>Bảng tường / cửa (Table, hoặc block *U của bản vẽ trước I7d) trong mọi không gian — gom trước rồi mới vẽ lại.</summary>
+        private static List<(BlockReference, DataEnvelope)> Tables(Transaction tr, Database db)
         {
-            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            table.Add(block);
-            tr.AddNewlyCreatedDBObject(block, true);
-            Fill(tr, db, settings, block, drawing);
-
-            var reference = new BlockReference(topLeft, block.ObjectId);
-            reference.SetDatabaseDefaults(db);
-            reference.LayerId = Layer(tr, db, settings);
-            ObjectId id = tr.AppendToCurrentSpace(db, reference);
-            EnvelopeStore.Write(tr, reference, data);
-            return id;
-        }
-
-        /// <summary>
-        /// Duyệt bảng tường / cửa trong mọi không gian. <paramref name="redraw"/> null = chỉ đếm; trả hình mới → vẽ lại (null = bỏ qua).
-        /// </summary>
-        private static int ForEachTable(Transaction tr, Database db, Func<BlockReference, DataEnvelope, SheetDrawing?>? redraw, ProjectSettings? settings)
-        {
-            int count = 0;
-            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            var result = new List<(BlockReference, DataEnvelope)>();
             var blocks = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
             foreach (ObjectId spaceId in blocks)
             {
@@ -109,102 +113,58 @@ namespace TPArch.Module.Walls.Services
 
                 foreach (ObjectId id in space)
                 {
-                    if (!id.ObjectClass.IsDerivedFrom(referenceClass))
-                    {
-                        continue;
-                    }
-
-                    var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                    if (reference.ExtensionDictionary.IsNull)
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || reference.ExtensionDictionary.IsNull)
                     {
                         continue;
                     }
 
                     DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
-                    if (!WallScheduleStorage.IsSchedule(envelope) && !DoorScheduleStorage.IsSchedule(envelope))
+                    if (IsSchedule(envelope))
                     {
-                        continue;
+                        result.Add((reference, envelope!));
                     }
-
-                    if (redraw is null || settings is null)
-                    {
-                        count++;
-                        continue;
-                    }
-
-                    SheetDrawing? drawing = redraw(reference, envelope!);
-                    if (drawing is null)
-                    {
-                        continue;
-                    }
-
-                    var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-                    foreach (ObjectId child in block)
-                    {
-                        tr.GetObject(child, OpenMode.ForWrite).Erase();
-                    }
-
-                    Fill(tr, db, settings, block, drawing);
-                    reference.UpgradeOpen();
-                    reference.RecordGraphicsModified(true);
-                    count++;
                 }
             }
 
-            return count;
-        }
-
-        private static void Fill(Transaction tr, Database db, ProjectSettings settings, BlockTableRecord block, SheetDrawing drawing)
-        {
-            ObjectId layer = Layer(tr, db, settings);
-            foreach (Segment2 line in drawing.Thin)
-            {
-                Add(tr, db, block, EntityFactory.CreateLine(line), layer, LineWeight.LineWeight018);
-            }
-
-            foreach (Segment2 line in drawing.Thick)
-            {
-                Add(tr, db, block, EntityFactory.CreateLine(line), layer, LineWeight.LineWeight050);
-            }
-
-            foreach (SheetText item in drawing.Texts.Where(t => t.Text.Length > 0))
-            {
-                var text = new DBText { TextString = item.Text, Height = item.Height };
-                if (item.Centered)
-                {
-                    text.HorizontalMode = TextHorizontalMode.TextCenter;
-                    text.VerticalMode = TextVerticalMode.TextVerticalMid;
-                }
-                else
-                {
-                    text.Position = item.Position.ToPoint3d();
-                }
-
-                Add(tr, db, block, text, layer, LineWeight.ByLayer);
-                if (item.Centered)
-                {
-                    text.AlignmentPoint = item.Position.ToPoint3d();
-                    text.AdjustAlignment(db);
-                }
-            }
-        }
-
-        private static void Add(Transaction tr, Database db, BlockTableRecord block, Entity entity, ObjectId layer, LineWeight weight)
-        {
-            entity.SetDatabaseDefaults(db);
-            entity.LayerId = layer;
-            tr.AppendTo(block, entity);
-            entity.SetByLayer();
-            if (weight != LineWeight.ByLayer)
-            {
-                entity.LineWeight = weight;
-            }
+            return result;
         }
 
         private static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings)
         {
             LayerDefinition definition = settings.GetLayer(LayerIds.Text);
             return SymbolTables.EnsureLayer(tr, db, definition.Layer, definition.Color);
+        }
+    }
+
+    /// <summary>Nguồn bảng thống kê tường / cửa cho đồng bộ trong phiên + bộ áp đối tác dùng chung (<see cref="ToolTables"/>).</summary>
+    internal sealed class WallTableSource : IToolTableSource
+    {
+        public string Kind => BimKinds.Schedule;
+
+        public bool Handles(DataEnvelope? envelope) => WallScheduleRenderer.IsSchedule(envelope);
+
+        public void Redraw(Transaction tr, Database db, BlockReference table)
+        {
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, table);
+            if (!Handles(envelope))
+            {
+                return;
+            }
+
+            var warnings = new List<string>();
+            List<Wall> walls = WallSelection.All(tr, db, warnings).Select(i => i.Wall).ToList();
+            IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
+            WallScheduleRenderer.Redraw(tr, db, WallsRuntime.Settings.GetCurrent(), table, envelope!, walls, types, WallsRuntime.DoorTypes?.Types);
+        }
+
+        public int ApplyCells(Transaction tr, Database db, BlockReference table, IReadOnlyList<TableCellEdit> cells, ICollection<string> notes)
+        {
+            foreach (TableCellEdit cell in cells)
+            {
+                notes.Add(TableObjects.ComputedNote(cell));
+            }
+
+            return 0;
         }
     }
 }

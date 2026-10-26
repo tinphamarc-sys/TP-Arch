@@ -25,6 +25,8 @@ namespace TPArch.Module.Project.Services
                 if (Fingerprints.Read(tr, reference) is BimFingerprint stored
                     && (stored.Handle != reference.Handle.Value
                         || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
+                        || ((stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut)
+                            && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)
                         || ViewFrameSync.IsTilted(tr, reference)
                         || (stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)))))
                 {
@@ -35,11 +37,11 @@ namespace TPArch.Module.Project.Services
             return false;
         }
 
-        /// <param name="projectChanged">Khung công trình đổi (đổi tên trục ở bóng lưới) → tab cần nạp lại.</param>
+        /// <param name="gridRenames">Trục đổi tên ở bóng lưới (cũ → mới) — người gọi áp vào bản nháp tab SAU giao dịch + nạp lại tab.</param>
         public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope,
-            out bool projectChanged)
+            out List<(string Old, string New)> gridRenames)
         {
-            projectChanged = false;
+            var gridEdits = new List<FieldChange>();
             var messages = new List<string>();
             var renderer = new ViewRenderer(tr, db, settings, project);
             foreach (BlockReference item in Items(tr, db, scope).ToList())
@@ -51,7 +53,9 @@ namespace TPArch.Module.Project.Services
 
                 BimFingerprint actual = Fingerprints.Capture(tr, item, stored.BimId, stored.Kind);
                 List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
-                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !ViewFrameSync.IsTilted(tr, item)
+                bool dynamicEdited = (stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut) // I8c cos / I8d đường cắt block động
+                    && ToolBlocks.DynamicChanges(stored, actual).Count > 0;
+                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !dynamicEdited && !ViewFrameSync.IsTilted(tr, item)
                     && !(stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, actual)))
                 {
                     continue;
@@ -61,7 +65,7 @@ namespace TPArch.Module.Project.Services
                 var reference = (BlockReference)tr.GetObject(item.ObjectId, OpenMode.ForWrite, false, true);
                 if (GridReader.TryRead(tr, reference) != null)
                 {
-                    projectChanged |= GridSync.Sync(tr, db, settings, project, reference, stored, edits, messages);
+                    GridSync.Sync(tr, db, settings, project, reference, stored, edits, messages, gridEdits);
                 }
                 else if (ViewFrameSync.KindOf(tr, reference) != null)
                 {
@@ -105,6 +109,8 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            // Đổi tên trục MỘT lần sau khi mọi block lưới đã xong (vẽ lại hàng loạt không ghi đè block chưa tới lượt).
+            gridRenames = GridSync.Finish(tr, db, settings, project, gridEdits, messages).Renamed;
             messages.AddRange(renderer.Warnings);
             return messages;
         }

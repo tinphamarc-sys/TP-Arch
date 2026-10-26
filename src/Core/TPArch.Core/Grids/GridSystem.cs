@@ -481,19 +481,4 @@ namespace TPArch.Core.Grids
 
         public override string ToString() => $"{A}×{B}";
     }
-
-    /// <summary>
-    /// Serializer lưới v2 — khai báo ở MỘT chỗ. v1 (<see cref="AxisGrid"/>) → v2 bằng <see cref="GridMigration.FromAxisGrid"/>.
-    /// G1b chuyển mọi chỗ gọi từ <see cref="GridStorage"/> (v1) sang đây.
-    /// </summary>
-    public static class GridSystemStorage
-    {
-        public const string DataType = GridStorage.DataType;
-
-        public const int CurrentVersion = 2;
-
-        public static readonly EnvelopeSerializer<GridSystem> Serializer =
-            new EnvelopeSerializer<GridSystem>(DataType, CurrentVersion)
-                .AddMigration(1, json => JsonCodec.Serialize(GridMigration.FromAxisGrid(JsonCodec.Deserialize<AxisGrid>(json))));
-    }
 }

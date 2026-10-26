@@ -70,7 +70,7 @@ namespace TPArch.Module.Project.Services
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             ProjectModel? stored = doc is null ? null : ReadStored(doc);
             ProjectModel project = stored ?? ProjectRules.FromLegacy(_settings.GetCurrent().Levels);
-            if (stored is null && doc != null && ReadLastGrid(doc) is AxisGrid last)
+            if (stored is null && doc != null && ReadLastGrid(doc) is GridSystem last)
             {
                 // Bản vẽ cũ (trước P2c) đã vẽ lưới bằng form → lấy lưới đó làm lưới chung.
                 project.Grid = last;
@@ -150,12 +150,13 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        private static AxisGrid? ReadLastGrid(Document doc)
+        /// <summary>Lưới dùng lần cuối (<c>TPA_GRID_LAST</c>; bản cũ v1 đọc qua migration) — lưới chung, gốc 0.</summary>
+        private static GridSystem? ReadLastGrid(Document doc)
         {
             try
             {
                 DataEnvelope? envelope = doc.RunLocked(tr => EnvelopeStore.ReadNamed(tr, doc.Database, GridStorage.LastGridKey));
-                return GridStorage.IsGrid(envelope) ? GridStorage.Serializer.Unwrap(envelope!) : null;
+                return GridStorage.IsGrid(envelope) ? PlacedGridStorage.Serializer.Unwrap(envelope!).System : null;
             }
             catch (System.Exception)
             {

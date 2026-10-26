@@ -188,7 +188,8 @@ namespace TPArch.Core.Walls
             Vector2 xAxis = frame.Direction(segment) * (hingeAtStart ? 1 : -1);
             Vector2 yAxis = frame.Normal(segment) * (toLeft ? 1 : -1);
             bool mirror = xAxis.Cross(yAxis) < 0;
-            double scale = style.BlockBaseWidth > 0 ? (t1 - t0) / style.BlockBaseWidth : 1;
+            // Block động có tham số rộng (I8a): rộng đặt bằng tham số, không co giãn reference.
+            double scale = DynamicDoors.ScalesByParameter(style) ? 1 : style.BlockBaseWidth > 0 ? (t1 - t0) / style.BlockBaseWidth : 1;
             return new BlockPlacement(style.BlockName, origin, Math.Atan2(xAxis.Y, xAxis.X), scale, mirror);
         }
 

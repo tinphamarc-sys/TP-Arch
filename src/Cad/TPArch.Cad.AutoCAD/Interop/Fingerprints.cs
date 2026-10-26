@@ -4,6 +4,7 @@ using System.Globalization;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
+using TPArch.Core.Sheets;
 
 namespace TPArch.Cad.AutoCAD.Interop
 {
@@ -41,6 +42,18 @@ namespace TPArch.Cad.AutoCAD.Interop
                 ScaleY = reference.ScaleFactors.Y,
                 Layer = reference.Layer,
             };
+
+            if (reference is Table table)
+            {
+                // Bảng của tool (I7d): mỗi ô là một "thuộc tính" — block *T của Table đổi theo file nên không so tên block.
+                fingerprint.Block = TableObjects.BlockName;
+                foreach (KeyValuePair<string, string> cell in ToolTables.CaptureValues(table))
+                {
+                    fingerprint.Attributes[cell.Key] = cell.Value;
+                }
+
+                return fingerprint;
+            }
 
             foreach (ObjectId id in reference.AttributeCollection)
             {

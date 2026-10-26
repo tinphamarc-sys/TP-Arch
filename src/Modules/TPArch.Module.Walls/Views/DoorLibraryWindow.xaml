@@ -131,11 +131,15 @@
                        ToolTip="Cửa 2 cánh: phần bề rộng của cánh phía bản lề (cửa mẹ bồng con), 10–90%; 50 = hai cánh bằng nhau" />
             </Grid>
             <TextBlock Text="{Binding BlockText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,6,0,2" />
-            <UniformGrid Columns="2">
+            <UniformGrid Columns="3">
               <Button Content="Gắn block từ nét vẽ…" Style="{StaticResource Tpa.Button.Accent}"
                       Command="{Binding DataContext.AttachBlockCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                       Visibility="{Binding DataContext.DrawingActionsVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}"
                       ToolTip="Đóng cửa sổ → chọn nét cửa bạn vẽ → bấm mép bản lề, mép kia, phía mở → lưu thành block của model này" />
+              <Button Content="Gắn block động…" Style="{StaticResource Tpa.Button.Accent}"
+                      Command="{Binding DataContext.AttachDynamicCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                      Visibility="{Binding DataContext.DrawingActionsVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}"
+                      ToolTip="Đóng cửa sổ → bấm một block cửa ĐỘNG đã chèn trong bản vẽ (của bạn / công ty) → tool dò tham số rộng / lật / góc mở → gắn vào model này" />
               <Button Content="Bỏ block (vẽ tham số)" Style="{StaticResource Tpa.Button}"
                       Command="{Binding DataContext.RemoveBlockCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
             </UniformGrid>
