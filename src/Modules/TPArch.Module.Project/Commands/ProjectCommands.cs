@@ -139,6 +139,7 @@ namespace TPArch.Module.Project.Commands
                     service.Pending.Grid = shared.Clone();
                 }
 
+                var gridWarnings = new List<string>();
                 db.Run(tr =>
                 {
                     var renderer = new GridRenderer(tr, db, settings);
@@ -147,9 +148,10 @@ namespace TPArch.Module.Project.Commands
                         renderer.Create(fresh);
                     }
 
-                    GridSync.UpdateBlocks(tr, db, renderer, blocks, shared);
+                    GridSync.UpdateBlocks(tr, db, renderer, blocks, shared, gridWarnings);
                 });
 
+                PrintWarnings(ed, gridWarnings);
                 WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
 
                 ed.WriteMessage(
@@ -177,11 +179,14 @@ namespace TPArch.Module.Project.Commands
                 change(service.Pending.Grid);
             }
 
+            var gridWarnings = new List<string>();
             db.Run(tr =>
             {
                 var renderer = new GridRenderer(tr, db, settings);
-                GridSync.UpdateBlocks(tr, db, renderer, GridReader.All(tr, db), shared);
+                GridSync.UpdateBlocks(tr, db, renderer, GridReader.All(tr, db), shared, gridWarnings);
             });
+
+            PrintWarnings(ed, gridWarnings);
 
             WriteAndRefresh(doc, ed, stored);
             service.RaiseChanged();

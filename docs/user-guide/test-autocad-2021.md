@@ -446,6 +446,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 357 | Đổi TRUC_D1 thành tên trục đã có (vd. "3"); để trống TRUC_N1; hai bóng của 1 trục gõ khác nhau | Về như cũ + dòng lệnh báo lỗi (trùng tên / để trống / hai bóng khác nhau) |
 | 358 | MOVE + ROTATE lưới; MIRROR lưới; COPY lưới sang chỗ khác | Dời / xoay: lưới ở chỗ mới, ⟳ tên bản vẽ bám theo; MIRROR → dòng lệnh báo "chỉ giữ dời / xoay"; bản COPY thành lưới thứ 2 dùng chung tên trục |
 | 359 | (đối tác, máy KHÔNG có TP-Arch) Bấm đúp lưới đổi tên 1 trục, MOVE lưới → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có dòng "Lưới trục" áp được; áp xong tên trục mới + lưới ở chỗ mới; khung mặt bằng / mặt cắt cập nhật |
+| 360 | (sửa review I7c) Có trích đoạn / bản vẽ kịch bản chứa lưới → MOVE lưới gốc; rồi file đối tác đổi tên 1 trục SAU KHI bạn đã thêm 1 trục vào đầu lưới (bảng lưới) → quét → áp | Trích đoạn không bị lệch nét trục trước khi ⟳; tên đổi đúng trục cũ (không nhầm sang trục bên cạnh) |
 
 ## G. Gửi kết quả cho Claude
 

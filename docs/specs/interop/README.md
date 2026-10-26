@@ -351,7 +351,13 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
   nhịp). Đồng bộ trong phiên: chung `TPA_SYMBOL_SYNC_AUTO`.
 - Bộ áp `GridPartnerApplier`: sửa tên, dời / xoay, xóa (tường / khung mặt bằng giữ), bản sao → chỗ đặt mới; chèn thêm → chưa hỗ trợ.
 - Bản vẽ cũ (`*U`): lần sửa lưới / ⟳ lưới tiếp theo (`TPA_GRID_FORM`) chuyển sang block có tên.
-- Thử tay: F 354–359.
+- Sửa sau review (26/10, nhánh `claude/interop-i7c-fixes`): đổi tên trục theo TÊN CŨ ở bóng (không theo số thứ tự — lưới chung thêm / bớt trục
+  sau khi gửi file vẫn đổi đúng trục; không còn trục đó → báo, không đổi); đồng bộ trong phiên làm hai bước (gom sửa của mọi block lưới, đổi tên
+  một lần cuối) → không ghi đè sửa của block chưa tới lượt; vẽ lại lưới hàng loạt (`TPA_GRID_FORM`, `TPA_DIM_AUTO`, đổi tên) bỏ qua block có
+  tên trục sửa chưa quét / bản COPY chưa đồng bộ + báo; ⟳ bỏ qua bản COPY tên bản vẽ chưa đồng bộ; bản chép lưới trong trích đoạn / bản vẽ kịch
+  bản giữ block cũ tới khi khung nhìn vẽ lại (không lệch khi dời lưới); bản COPY lưới vẽ theo lưới chung; chỉ ghi lưới vào khung công trình ĐÃ
+  LƯU (không kéo theo tầng đang vẽ); bản nháp tab đổi tên SAU khi giao dịch xong; đồng bộ / bộ áp tìm lưới trong Model (không theo layout đang mở).
+- Thử tay: F 354–360.
 
 ## Quyết định đã chốt (25/10)
 

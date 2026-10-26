@@ -73,7 +73,8 @@ Cập nhật: 2026-10-26 — Claude Code (web)
     `claude/interop-i7b-fixes` (PR #15 đã merge). Chờ thử F 345–353.
   - **I7c đã code** (nhánh `claude/interop-i7c-grids-tables`, 558 test xanh): lưới trục = block `TPA_LUOI_…`, mỗi bóng trục là thuộc tính hiện
     `TRUC_D1… / TRUC_N1…`; sửa tên ở bóng → đổi tên trục trong lưới chung + mọi block lưới + khung nhìn; dời / xoay / copy; bộ áp đối tác.
-    Chờ thử F 354–359. Bảng thống kê / danh mục tách sang I7d (AutoCAD Table).
+    PR #16 đã merge; sửa theo review ở nhánh `claude/interop-i7c-fixes` (560 test). Chờ thử F 354–360. Bảng thống kê / danh mục tách sang I7d
+    (AutoCAD Table).
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -100,7 +101,7 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 - I6 phòng / nội thất (`claude/interop-i6-interior`, PR #12) — F 331–337.
 - I7a ký hiệu cos / tên bản vẽ / khung tên (`claude/interop-i7-symbols`, PR #13) — F 338–344.
 - I7b mặt cắt / trích đoạn (PR #14, #15 đã merge) — F 345–353.
-- I7c lưới trục (`claude/interop-i7c-grids-tables`) — F 354–359.
+- I7c lưới trục (PR #16 đã merge) + sửa review (`claude/interop-i7c-fixes`) — F 354–360.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

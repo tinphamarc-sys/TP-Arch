@@ -605,9 +605,16 @@ namespace TPArch.Module.Project.Services
             var renderer = new ViewRenderer(tr, db, settings, project);
             ViewSet set = ViewReader.All(tr, db);
             int pending = 0;
+            int copies = 0;
             foreach ((ObjectId id, PlanView view) in set.Plans)
             {
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (ToolBlocks.IsCopy(tr, db, reference, o => ViewReader.TryReadPlan(tr, o) != null))
+                {
+                    copies++; // bản COPY chưa đồng bộ — vẽ lại sẽ thành hai khung cùng mã (SymbolEditSync bỏ bản sao)
+                    continue;
+                }
+
                 if (HasPendingText(tr, reference))
                 {
                     pending++; // đối tác sửa tên / tỷ lệ chưa quét → không ghi đè (ADR-0011 nguyên tắc 4)
@@ -630,7 +637,6 @@ namespace TPArch.Module.Project.Services
             }
 
             // Đường cắt / khung mặt cắt / khung vùng trích / trích đoạn có sửa chưa quét, hoặc bản COPY chưa đồng bộ → giữ nguyên (I7b).
-            int copies = 0;
             foreach ((ObjectId id, SectionCut cut) in set.Cuts)
             {
                 if (Writable(tr, db, id, BimKinds.SectionCut, ref pending, ref copies) is BlockReference reference)
@@ -682,7 +688,7 @@ namespace TPArch.Module.Project.Services
 
             if (copies > 0)
             {
-                warnings.Add($"{copies} bản COPY đường cắt / khung mặt cắt / trích đoạn chưa đồng bộ — giữ nguyên, không vẽ lại (xóa bản sao; mặt cắt / trích đoạn mới tạo bằng tool).");
+                warnings.Add($"{copies} bản COPY tên bản vẽ / đường cắt / khung mặt cắt / trích đoạn chưa đồng bộ — giữ nguyên, không vẽ lại (xóa bản sao; mặt cắt / trích đoạn mới tạo bằng tool).");
             }
 
             // Bản vẽ theo kịch bản (R5a): chép lại từ mặt bằng tầng theo bộ kịch bản hiện tại.

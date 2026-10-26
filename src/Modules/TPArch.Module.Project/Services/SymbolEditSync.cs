@@ -35,11 +35,11 @@ namespace TPArch.Module.Project.Services
             return false;
         }
 
-        /// <param name="projectChanged">Khung công trình đổi (đổi tên trục ở bóng lưới) → tab cần nạp lại.</param>
+        /// <param name="gridRenames">Trục đổi tên ở bóng lưới (cũ → mới) — người gọi áp vào bản nháp tab SAU giao dịch + nạp lại tab.</param>
         public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope,
-            out bool projectChanged)
+            out List<(string Old, string New)> gridRenames)
         {
-            projectChanged = false;
+            var gridEdits = new List<FieldChange>();
             var messages = new List<string>();
             var renderer = new ViewRenderer(tr, db, settings, project);
             foreach (BlockReference item in Items(tr, db, scope).ToList())
@@ -61,7 +61,7 @@ namespace TPArch.Module.Project.Services
                 var reference = (BlockReference)tr.GetObject(item.ObjectId, OpenMode.ForWrite, false, true);
                 if (GridReader.TryRead(tr, reference) != null)
                 {
-                    projectChanged |= GridSync.Sync(tr, db, settings, project, reference, stored, edits, messages);
+                    GridSync.Sync(tr, db, settings, project, reference, stored, edits, messages, gridEdits);
                 }
                 else if (ViewFrameSync.KindOf(tr, reference) != null)
                 {
@@ -105,6 +105,8 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            // Đổi tên trục MỘT lần sau khi mọi block lưới đã xong (vẽ lại hàng loạt không ghi đè block chưa tới lượt).
+            gridRenames = GridSync.Finish(tr, db, settings, project, gridEdits, messages).Renamed;
             messages.AddRange(renderer.Warnings);
             return messages;
         }

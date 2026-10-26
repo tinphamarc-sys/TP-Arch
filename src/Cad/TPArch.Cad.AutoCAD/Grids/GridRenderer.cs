@@ -32,7 +32,8 @@ namespace TPArch.Cad.AutoCAD.Grids
 
         private const string Comment = "TP-Arch: lưới trục (thuộc tính TRUC_D… / TRUC_N… = tên trục — dữ liệu BIM trên block reference)";
 
-        public ObjectId Create(AxisGrid grid)
+        /// <param name="spaceId">Không gian chèn (null = không gian hiện tại; đồng bộ / bộ áp đối tác chèn thẳng vào Model).</param>
+        public ObjectId Create(AxisGrid grid, ObjectId? spaceId = null)
         {
             string bimId = GridObjects.NewBimId();
             ObjectId blockId = ToolBlocks.Create(_tr, _db, GridObjects.BlockName(bimId), Comment);
@@ -40,7 +41,9 @@ namespace TPArch.Cad.AutoCAD.Grids
             var reference = new BlockReference(Point3d.Origin, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.WallAxis);
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = spaceId is ObjectId space
+                ? _tr.AppendTo((BlockTableRecord)_tr.GetObject(space, OpenMode.ForWrite), reference)
+                : _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, GridStorage.Serializer.Wrap(grid));
@@ -55,13 +58,13 @@ namespace TPArch.Cad.AutoCAD.Grids
         public void Update(BlockReference reference, AxisGrid grid)
         {
             string bimId = BimIdOf(reference);
-            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, GridObjects.BlockName(bimId), GridObjects.BlockPrefix, Comment,
-                ignoreNestedCopies: true);
+            // Nét lưới là toạ độ thật → bản chép lồng trong khung nhìn (trích đoạn, kịch bản) phải giữ block cũ tới khi khung nhìn vẽ lại.
+            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, GridObjects.BlockName(bimId), GridObjects.BlockPrefix, Comment);
             Dictionary<string, string> values = Fill((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), grid);
+            reference.Normal = Vector3d.ZAxis;
             reference.Position = Point3d.Origin;
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
-            reference.Normal = Vector3d.ZAxis;
             ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, GridStorage.Serializer.Wrap(grid));
             Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
@@ -157,20 +160,26 @@ namespace TPArch.Cad.AutoCAD.Grids
             if (!transform.IsEqualTo(Matrix3d.Identity))
             {
                 Point3d origin = new Point3d(grid.OriginX, grid.OriginY, 0).TransformBy(transform);
-                Vector3d x = Vector3d.XAxis.TransformBy(transform);
+                Vector3d x = new Vector3d(Math.Cos(grid.Angle), Math.Sin(grid.Angle), 0).TransformBy(transform); // ảnh phương lưới (như GridObjects.Transform)
                 grid.OriginX = origin.X;
                 grid.OriginY = origin.Y;
-                grid.Angle += Math.Atan2(x.Y, x.X);
+                grid.Angle = Math.Atan2(x.Y, x.X);
             }
 
             return grid;
         }
 
         /// <summary>Mọi lưới trục trong không gian hiện tại (để chọn lưới khi mở form).</summary>
-        public static List<(ObjectId Id, AxisGrid Grid)> All(Transaction tr, Database db)
+        public static List<(ObjectId Id, AxisGrid Grid)> All(Transaction tr, Database db) => In(tr, db.CurrentSpaceId);
+
+        /// <summary>Mọi lưới trục trong Model (đồng bộ / bộ áp đối tác — không phụ thuộc đang ở layout nào).</summary>
+        public static List<(ObjectId Id, AxisGrid Grid)> InModel(Transaction tr, Database db) =>
+            In(tr, SymbolUtilityServices.GetBlockModelSpaceId(db));
+
+        private static List<(ObjectId Id, AxisGrid Grid)> In(Transaction tr, ObjectId spaceId)
         {
             var result = new List<(ObjectId, AxisGrid)>();
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
+            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             foreach (ObjectId id in space)
             {
