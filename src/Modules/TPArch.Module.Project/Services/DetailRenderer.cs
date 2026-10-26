@@ -169,7 +169,7 @@ namespace TPArch.Module.Project.Services
             }
 
             // 2. Lưới cắt theo vùng, dim trục, viền, tên.
-            AxisGrid? placed = PlacedGridAt(center);
+            PlacedGrid? placed = PlacedGridAt(center);
             IReadOnlyList<ClippedAxis> axes = placed is null
                 ? new List<ClippedAxis>()
                 : DetailRules.ClipAxes(placed, center, view.Angle, view.Width, view.Height);
@@ -259,29 +259,28 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Lưới trục (block lưới trong Model) có khung bao chứa tâm vùng trích.</summary>
-        private AxisGrid? PlacedGridAt(Vector2 point)
+        private PlacedGrid? PlacedGridAt(Vector2 point)
         {
             double radius = GridRenderer.BubbleRadius(_settings);
             foreach (var entry in AllGrids())
             {
-                AxisGrid grid = entry.Grid;
-                if (ViewRules.Contains(grid, radius, grid.Origin, grid.Angle, point))
+                if (ViewRules.Contains(entry.Grid, radius, point))
                 {
-                    return grid;
+                    return entry.Grid;
                 }
             }
 
             return null;
         }
 
-        private IEnumerable<(ObjectId Id, AxisGrid Grid)> AllGrids()
+        private IEnumerable<(ObjectId Id, PlacedGrid Grid)> AllGrids()
         {
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             foreach (ObjectId id in model)
             {
-                if (id.ObjectClass.IsDerivedFrom(referenceClass) && GridReader.TryRead(_tr, _tr.GetObject(id, OpenMode.ForRead)) is AxisGrid grid)
+                if (id.ObjectClass.IsDerivedFrom(referenceClass) && GridReader.TryRead(_tr, _tr.GetObject(id, OpenMode.ForRead)) is PlacedGrid grid)
                 {
                     yield return (id, grid);
                 }

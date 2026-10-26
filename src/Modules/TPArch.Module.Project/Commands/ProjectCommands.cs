@@ -97,18 +97,24 @@ namespace TPArch.Module.Project.Commands
             {
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                List<(ObjectId Id, AxisGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
+                List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
 
                 ProjectModel effective = service.GetEffective();
-                AxisGrid initial = effective.Grid.Clone();
+                if (!(GridMigration.ToAxisGrid(effective.Grid) is AxisGrid initial))
+                {
+                    // G1b: bảng lưới vẫn là bảng dọc × ngang; lưới chung có nhóm xiên / quạt / trục lẻ sửa bằng bảng lưới v2 (G2).
+                    ed.WriteMessage("\nTP-Arch: lưới chung có nhóm xiên / quạt / trục lẻ — bảng lưới hiện chỉ sửa được lưới dọc × ngang (bảng lưới v2: chặng G2).");
+                    return;
+                }
+
                 var dialog = new GridDialog(new GridDialogViewModel(initial, isEdit: blocks.Count > 0));
                 if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
                 {
                     return;
                 }
 
-                AxisGrid shared = dialog.Result;
-                AxisGrid? fresh = null;
+                AxisGrid edited = dialog.Result;
+                PlacedGrid? fresh = null;
                 if (blocks.Count == 0)
                 {
                     PromptPointResult origin = ed.GetPoint("\nĐiểm gốc lưới (giao trục đầu tiên dọc × ngang): ");
@@ -120,16 +126,11 @@ namespace TPArch.Module.Project.Commands
                     Matrix3d ucs = ed.CurrentUserCoordinateSystem;
                     Point3d o = origin.Value.TransformBy(ucs);
                     Vector3d x = Vector3d.XAxis.TransformBy(ucs);
-                    fresh = shared.Clone();
-                    fresh.OriginX = o.X;
-                    fresh.OriginY = o.Y;
-                    fresh.Angle = Math.Atan2(x.Y, x.X);
+                    fresh = new PlacedGrid(PlacedGrid.FromAxisGrid(edited).System, o.X, o.Y, Math.Atan2(x.Y, x.X));
                 }
 
-                // Lưới chung lưu không kèm vị trí (vị trí là của từng block).
-                shared.OriginX = 0;
-                shared.OriginY = 0;
-                shared.Angle = 0;
+                // Lưới chung lưu không kèm vị trí (vị trí là của từng block) — lưới v2, mã trục tất định theo vị trí (G1b).
+                GridSystem shared = PlacedGrid.FromAxisGrid(edited).System;
 
                 // Ghi vào khung đã LƯU (không kéo theo phần tầng đang sửa dở trên tab); bản nháp nhận lưới mới luôn.
                 ProjectModel stored = service.GetCurrent();
@@ -155,7 +156,7 @@ namespace TPArch.Module.Project.Commands
                 WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
 
                 ed.WriteMessage(
-                    $"\nTP-Arch: lưới chung {shared.Vertical.Count} trục dọc × {shared.Horizontal.Count} trục ngang — "
+                    $"\nTP-Arch: lưới chung {edited.Vertical.Count} trục dọc × {edited.Horizontal.Count} trục ngang — "
                     + (fresh != null ? "đã vẽ tại điểm gốc." : $"đã cập nhật {blocks.Count} lưới trong bản vẽ.")
                     + " Bấm \"Áp tường\" (tab Shop Tường) rồi chọn lưới để dựng tường.");
                 service.RaiseChanged();
@@ -171,12 +172,19 @@ namespace TPArch.Module.Project.Commands
             Database db = doc.Database;
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel stored = service.GetCurrent();
-            AxisGrid shared = stored.Grid.Clone();
-            change(shared);
-            stored.Grid = shared.Clone();
-            if (service.Pending != null)
+            if (!(GridMigration.ToAxisGrid(stored.Grid) is AxisGrid v1))
             {
-                change(service.Pending.Grid);
+                ed.WriteMessage("\nTP-Arch: lưới chung có nhóm xiên / quạt / trục lẻ — chưa tự chỉnh đoạn thò cho dim (chặng G2).");
+                return;
+            }
+
+            change(v1);
+            GridSystem shared = GridMigration.FromAxisGrid(v1);
+            stored.Grid = shared.Clone();
+            if (service.Pending != null && GridMigration.ToAxisGrid(service.Pending.Grid) is AxisGrid draft)
+            {
+                change(draft);
+                service.Pending.Grid = GridMigration.FromAxisGrid(draft);
             }
 
             var gridWarnings = new List<string>();

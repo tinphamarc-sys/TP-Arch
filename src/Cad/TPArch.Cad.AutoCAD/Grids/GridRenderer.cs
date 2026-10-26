@@ -15,7 +15,8 @@ namespace TPArch.Cad.AutoCAD.Grids
     /// <summary>
     /// Vẽ lưới trục (spec plan-walls.md mục 1): một BlockReference tại gốc toạ độ + block có tên <c>TPA_LUOI_…</c> (ADR-0011 I7c) chứa đường
     /// trục (layer tim tường) và bóng tên trục (vòng tròn, layer chữ); tên trục là thuộc tính HIỆN <c>TRUC_D1… / TRUC_N1…</c> — đối tác bấm đúp
-    /// sửa được. Dữ liệu <see cref="AxisGrid"/> + vân tay nằm trên BlockReference → mở form sửa lại được. Gọi trong transaction của lệnh.
+    /// sửa được. Dữ liệu <see cref="PlacedGrid"/> (lưới v2 + chỗ đặt, G1b) + vân tay nằm trên BlockReference → mở form sửa lại được. Hình tính bằng
+    /// <see cref="GridLayout"/> (trục thẳng = line, trục cung = arc). Gọi trong transaction của lệnh.
     /// </summary>
     public sealed class GridRenderer
     {
@@ -33,7 +34,7 @@ namespace TPArch.Cad.AutoCAD.Grids
         private const string Comment = "TP-Arch: lưới trục (thuộc tính TRUC_D… / TRUC_N… = tên trục — dữ liệu BIM trên block reference)";
 
         /// <param name="spaceId">Không gian chèn (null = không gian hiện tại; đồng bộ / bộ áp đối tác chèn thẳng vào Model).</param>
-        public ObjectId Create(AxisGrid grid, ObjectId? spaceId = null)
+        public ObjectId Create(PlacedGrid grid, ObjectId? spaceId = null)
         {
             string bimId = GridObjects.NewBimId();
             ObjectId blockId = ToolBlocks.Create(_tr, _db, GridObjects.BlockName(bimId), Comment);
@@ -46,7 +47,7 @@ namespace TPArch.Cad.AutoCAD.Grids
                 : _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, GridStorage.Serializer.Wrap(grid));
+            EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(grid));
             Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
             return id;
         }
@@ -55,7 +56,7 @@ namespace TPArch.Cad.AutoCAD.Grids
         /// Vẽ lại block lưới theo <paramref name="grid"/> (gốc + góc đã gộp từ MOVE / ROTATE — <see cref="GridReader"/>), đưa block reference về
         /// gốc toạ độ. Bản COPY (vân tay ghi handle khác, bản gốc còn) → mã BIM mới.
         /// </summary>
-        public void Update(BlockReference reference, AxisGrid grid)
+        public void Update(BlockReference reference, PlacedGrid grid)
         {
             string bimId = BimIdOf(reference);
             // Nét lưới là toạ độ thật → bản chép lồng trong khung nhìn (trích đoạn, kịch bản) phải giữ block cũ tới khi khung nhìn vẽ lại.
@@ -66,10 +67,13 @@ namespace TPArch.Cad.AutoCAD.Grids
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, GridStorage.Serializer.Wrap(grid));
+            EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(grid));
             Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
             reference.RecordGraphicsModified(true);
         }
+
+        /// <summary>Lỗi dựng lưới (vòng lặp gắn, nút gắn không cắt nhau…) — người gọi in ra dòng lệnh.</summary>
+        public List<string> Warnings { get; } = new List<string>();
 
         /// <summary>Mã BIM của block lưới: giữ mã cũ; chưa có (bản vẽ cũ) / bản COPY → mã mới.</summary>
         public string BimIdOf(BlockReference reference)
@@ -87,24 +91,36 @@ namespace TPArch.Cad.AutoCAD.Grids
         public static double BubbleRadius(ProjectSettings settings) => SettingsRules.TextHeight(settings) * 1.2;
 
         /// <summary>Đường trục + vòng bóng + thuộc tính tên trục (căn giữa vòng); trả về giá trị thuộc tính.</summary>
-        private Dictionary<string, string> Fill(BlockTableRecord block, AxisGrid grid)
+        private Dictionary<string, string> Fill(BlockTableRecord block, PlacedGrid grid)
         {
             double textHeight = SettingsRules.TextHeight(_settings);
-            GridShape shape = GridGeometry.Compute(grid, BubbleRadius(_settings));
+            double radius = BubbleRadius(_settings);
+            GridLayoutResult layout = grid.Layout(radius, _settings.Grid);
             ObjectId axisLayer = Layer(LayerIds.WallAxis);
             ObjectId textLayer = Layer(LayerIds.Text);
-
-            foreach (Segment2 line in shape.Lines)
+            var bubbles = new List<(Vector2 Center, string Name, string Tag)>();
+            foreach (LaidOutAxis axis in layout.Axes)
             {
-                Add(block, EntityFactory.CreateLine(line), axisLayer);
+                Curve2 curve = axis.Curve;
+                Add(block, curve.IsArc
+                    ? new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle)
+                    : (Entity)EntityFactory.CreateLine(new Segment2(curve.Start, curve.End)), axisLayer);
+                List<string> tags = GridObjects.BubbleTags(grid.System, axis);
+                for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
+                {
+                    bubbles.Add((axis.Bubbles[i], axis.Name.Trim(), tags[i]));
+                }
+            }
+
+            foreach (string error in layout.Errors)
+            {
+                Warnings.Add("Lưới trục: " + error);
             }
 
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < shape.Bubbles.Count; i++)
+            foreach ((Vector2 center, string name, string tag) in bubbles)
             {
-                (Vector2 center, string name) = shape.Bubbles[i];
-                string tag = shape.BubbleTags[i];
-                Add(block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, BubbleRadius(_settings)), textLayer);
+                Add(block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius), textLayer);
                 var attribute = new AttributeDefinition
                 {
                     Tag = tag,
@@ -139,10 +155,13 @@ namespace TPArch.Cad.AutoCAD.Grids
         }
     }
 
-    /// <summary>Đọc lưới trục từ BlockReference; MOVE / ROTATE của AutoCAD gộp vào điểm gốc + góc xoay.</summary>
+    /// <summary>
+    /// Đọc chỗ đặt lưới từ BlockReference (<c>tpa.grid</c> v2; bản vẽ cũ v1 đọc qua migration); MOVE / ROTATE của AutoCAD gộp vào điểm gốc + góc
+    /// xoay (<see cref="PlacedGrid.Transform"/> — lật / co giãn không giữ).
+    /// </summary>
     public static class GridReader
     {
-        public static AxisGrid? TryRead(Transaction tr, DBObject obj)
+        public static PlacedGrid? TryRead(Transaction tr, DBObject obj)
         {
             if (!(obj is BlockReference reference))
             {
@@ -155,35 +174,32 @@ namespace TPArch.Cad.AutoCAD.Grids
                 return null;
             }
 
-            AxisGrid grid = GridStorage.Serializer.Unwrap(envelope!);
+            PlacedGrid grid = PlacedGridStorage.Serializer.Unwrap(envelope!);
             Matrix3d transform = reference.BlockTransform;
-            if (!transform.IsEqualTo(Matrix3d.Identity))
-            {
-                Point3d origin = new Point3d(grid.OriginX, grid.OriginY, 0).TransformBy(transform);
-                Vector3d x = new Vector3d(Math.Cos(grid.Angle), Math.Sin(grid.Angle), 0).TransformBy(transform); // ảnh phương lưới (như GridObjects.Transform)
-                grid.OriginX = origin.X;
-                grid.OriginY = origin.Y;
-                grid.Angle = Math.Atan2(x.Y, x.X);
-            }
-
-            return grid;
+            return transform.IsEqualTo(Matrix3d.Identity)
+                ? grid
+                : grid.Transform(p =>
+                {
+                    Point3d q = new Point3d(p.X, p.Y, 0).TransformBy(transform);
+                    return new Vector2(q.X, q.Y);
+                });
         }
 
         /// <summary>Mọi lưới trục trong không gian hiện tại (để chọn lưới khi mở form).</summary>
-        public static List<(ObjectId Id, AxisGrid Grid)> All(Transaction tr, Database db) => In(tr, db.CurrentSpaceId);
+        public static List<(ObjectId Id, PlacedGrid Grid)> All(Transaction tr, Database db) => In(tr, db.CurrentSpaceId);
 
         /// <summary>Mọi lưới trục trong Model (đồng bộ / bộ áp đối tác — không phụ thuộc đang ở layout nào).</summary>
-        public static List<(ObjectId Id, AxisGrid Grid)> InModel(Transaction tr, Database db) =>
+        public static List<(ObjectId Id, PlacedGrid Grid)> InModel(Transaction tr, Database db) =>
             In(tr, SymbolUtilityServices.GetBlockModelSpaceId(db));
 
-        private static List<(ObjectId Id, AxisGrid Grid)> In(Transaction tr, ObjectId spaceId)
+        private static List<(ObjectId Id, PlacedGrid Grid)> In(Transaction tr, ObjectId spaceId)
         {
-            var result = new List<(ObjectId, AxisGrid)>();
+            var result = new List<(ObjectId, PlacedGrid)>();
             var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             foreach (ObjectId id in space)
             {
-                if (id.ObjectClass.IsDerivedFrom(referenceClass) && TryRead(tr, tr.GetObject(id, OpenMode.ForRead)) is AxisGrid grid)
+                if (id.ObjectClass.IsDerivedFrom(referenceClass) && TryRead(tr, tr.GetObject(id, OpenMode.ForRead)) is PlacedGrid grid)
                 {
                     result.Add((id, grid));
                 }

@@ -68,10 +68,12 @@ namespace TPArch.Module.Walls.Commands
                                 break;
 
                             case BlockReference reference:
-                                AxisGrid? grid = GridReader.TryRead(tr, reference);
+                                PlacedGrid? grid = GridReader.TryRead(tr, reference);
                                 if (grid != null)
                                 {
-                                    axes.AddRange(GridGeometry.Compute(grid, 0).WallLines);
+                                    // Phần trục giữa hai giao điểm ngoài cùng (không thò ra); trục cung → tường cong ở G5.
+                                    axes.AddRange(grid.Layout().Axes.Where(a => a.Core != null && !a.Core.IsArc)
+                                        .Select(a => new Segment2(a.Core!.Start, a.Core.End)));
                                 }
 
                                 break;

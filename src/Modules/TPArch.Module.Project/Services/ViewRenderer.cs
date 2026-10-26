@@ -66,7 +66,7 @@ namespace TPArch.Module.Project.Services
         public void UpdatePlanView(BlockReference reference, PlanView view)
         {
             if (view.GridHandle != 0 && _db.TryGetObjectId(new Handle(view.GridHandle), out ObjectId gridId) && !gridId.IsErased
-                && GridReader.TryRead(_tr, _tr.GetObject(gridId, OpenMode.ForRead)) is AxisGrid placed)
+                && GridReader.TryRead(_tr, _tr.GetObject(gridId, OpenMode.ForRead)) is PlacedGrid placed)
             {
                 view.OriginX = placed.OriginX;
                 view.OriginY = placed.OriginY;

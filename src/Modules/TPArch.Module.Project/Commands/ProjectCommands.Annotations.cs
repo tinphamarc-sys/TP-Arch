@@ -87,7 +87,7 @@ namespace TPArch.Module.Project.Commands
                 bool found = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
-                    List<(ObjectId Id, AxisGrid Grid)> targets;
+                    List<(ObjectId Id, PlacedGrid Grid)> targets;
                     if (all)
                     {
                         targets = renderer.PlanGrids();
@@ -96,7 +96,7 @@ namespace TPArch.Module.Project.Commands
                     {
                         Point3d p = picked!.Value;
                         var hit = renderer.GridAt(new TPArch.Core.Geometry.Vector2(p.X, p.Y));
-                        targets = hit is null ? new List<(ObjectId Id, AxisGrid Grid)>() : new List<(ObjectId Id, AxisGrid Grid)> { hit.Value };
+                        targets = hit is null ? new List<(ObjectId Id, PlacedGrid Grid)>() : new List<(ObjectId Id, PlacedGrid Grid)> { hit.Value };
                     }
 
                     if (targets.Count == 0)
@@ -186,9 +186,9 @@ namespace TPArch.Module.Project.Commands
                 {
                     static double? Fit(double? need) => need.HasValue ? Math.Ceiling(need.Value / 50) * 50 : (double?)null;
                     double? bottom = Fit(overhangNeed.Bottom), top = Fit(overhangNeed.Top), left = Fit(overhangNeed.Left), right = Fit(overhangNeed.Right);
-                    AxisGrid now = service.GetCurrent().Grid;
+                    AxisGrid? now = GridMigration.ToAxisGrid(service.GetCurrent().Grid); // lưới v1 (vuông góc); lưới khác → G2, không chỉnh
                     static bool Differs(double? a, double? b) => a.HasValue != b.HasValue || (a.HasValue && Math.Abs(a.Value - b!.Value) >= 50);
-                    if (Differs(bottom, now.OverhangBottom) || Differs(top, now.OverhangTop) || Differs(left, now.OverhangLeft) || Differs(right, now.OverhangRight))
+                    if (now != null && (Differs(bottom, now.OverhangBottom) || Differs(top, now.OverhangTop) || Differs(left, now.OverhangLeft) || Differs(right, now.OverhangRight)))
                     {
                         SetGridOverhangs(doc, ed, service, g =>
                         {

@@ -167,7 +167,7 @@ namespace TPArch.Module.Project.Services
             skipped = 0;
             var result = new List<SectionSolid>();
             double radius = GridRenderer.BubbleRadius(_settings);
-            List<AxisGrid> grids = useGrids ? AllGrids().Select(g => g.Grid).ToList() : new List<AxisGrid>();
+            List<PlacedGrid> grids = useGrids ? AllGrids().Select(g => g.Grid).ToList() : new List<PlacedGrid>();
             foreach (List<SectionSolid> group in ReadSolids())
             {
                 if (group.Count == 0)
@@ -182,7 +182,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 Vector2 at = group[0].Centroid;
-                AxisGrid? owner = grids.FirstOrDefault(g => ViewRules.Contains(g, radius, g.Origin, g.Angle, at));
+                PlacedGrid? owner = grids.FirstOrDefault(g => ViewRules.Contains(g, radius, at));
                 if (owner is null)
                 {
                     skipped++;

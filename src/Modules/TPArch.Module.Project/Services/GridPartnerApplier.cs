@@ -46,7 +46,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var reference = (BlockReference)tr.GetObject(myId, OpenMode.ForWrite, false, true);
-            if (!(GridReader.TryRead(tr, reference) is AxisGrid placed))
+            if (!(GridReader.TryRead(tr, reference) is PlacedGrid placed))
             {
                 return PartnerApplyResult.Failed("Lưới trong file của bạn không đọc được dữ liệu BIM.");
             }
@@ -81,7 +81,7 @@ namespace TPArch.Module.Project.Services
                 {
                     target = Live(db, change.TheirHandle);
                     var copyRef = (BlockReference)tr.GetObject(target, OpenMode.ForWrite, false, true);
-                    renderer.Update(copyRef, GridSync.Placed(project.Grid, InFile(tr, copyRef, change) ?? placed)); // bản sao → mã mới
+                    renderer.Update(copyRef, (InFile(tr, copyRef, change) ?? placed).With(project.Grid)); // bản sao → mã mới
                 }
                 else if (change.Base is null || change.Theirs is null)
                 {
@@ -89,7 +89,7 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    target = renderer.Create(GridSync.Placed(project.Grid, GridObjects.Transform(placed, BimPose.Map(change.Base, change.Theirs))),
+                    target = renderer.Create(placed.Transform(BimPose.Map(change.Base, change.Theirs)).With(project.Grid),
                         SymbolUtilityServices.GetBlockModelSpaceId(db));
                 }
             }
@@ -121,7 +121,7 @@ namespace TPArch.Module.Project.Services
                     }
                     else
                     {
-                        renderer.Update(reference, GridObjects.Transform(placed, BimPose.Map(change.Base, change.Theirs)));
+                        renderer.Update(reference, placed.Transform(BimPose.Map(change.Base, change.Theirs)));
                     }
                 }
 
@@ -159,15 +159,14 @@ namespace TPArch.Module.Project.Services
         /// Chỗ đặt lưới đối tác để trong file đang mở: dữ liệu gốc (chưa gộp tư thế) + phép biến đổi vân tay gốc → hiện trạng (bỏ lật / co giãn);
         /// thiếu vân tay → đọc theo tư thế hiện tại.
         /// </summary>
-        private static AxisGrid? InFile(Transaction tr, BlockReference reference, PartnerChange change)
+        private static PlacedGrid? InFile(Transaction tr, BlockReference reference, PartnerChange change)
         {
             if (change.Base is null || change.Theirs is null || !GridStorage.IsGrid(EnvelopeStore.Read(tr, reference)))
             {
                 return GridReader.TryRead(tr, reference);
             }
 
-            AxisGrid data = GridStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!);
-            return GridObjects.Transform(data, BimPose.Map(change.Base, change.Theirs));
+            return PlacedGridStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!).Transform(BimPose.Map(change.Base, change.Theirs));
         }
 
         private static ObjectId Live(Database db, long handle) =>

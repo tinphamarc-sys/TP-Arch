@@ -209,7 +209,7 @@ namespace TPArch.Module.Project.Services
         public string SectionAutoTitle(SectionView view)
         {
             Vector2 middle = (view.Start + view.End) * 0.5;
-            AxisGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
+            PlacedGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
                 ?? (view.IsElevation ? NearestGrid(middle) : null);
             IReadOnlyList<AxisCrossing>? crossings = placed is null
                 ? null
@@ -234,7 +234,7 @@ namespace TPArch.Module.Project.Services
         private Dictionary<string, string> FillSection(BlockTableRecord block, SectionView view)
         {
             Vector2 middle = (view.Start + view.End) * 0.5;
-            AxisGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
+            PlacedGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
                 ?? (view.IsElevation ? NearestGrid(middle) : null);
             IReadOnlyList<AxisCrossing> crossings = placed is null
                 ? new List<AxisCrossing>()
@@ -289,7 +289,7 @@ namespace TPArch.Module.Project.Services
         /// Gom khối tường / cột / dầm / sàn của mọi mặt bằng tầng (mỗi cấu kiện thuộc lưới có khung bao chứa tâm của nó), quy về toạ độ
         /// lưới; đường cắt cũng quy về toạ độ lưới nguồn → một đường cắt trên mặt bằng tầng 1 cắt qua mọi tầng. Không có lưới → toạ độ thật.
         /// </summary>
-        private void DrawSolids(BlockTableRecord block, SectionView view, AxisGrid? source)
+        private void DrawSolids(BlockTableRecord block, SectionView view, PlacedGrid? source)
         {
             Vector2 start = view.Start;
             Vector2 end = view.End;
@@ -402,15 +402,15 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Lưới có tâm khung bao gần điểm nhất (mặt đứng đặt ngoài lưới).</summary>
-        private AxisGrid? NearestGrid(Vector2 point)
+        private PlacedGrid? NearestGrid(Vector2 point)
         {
             double radius = GridRenderer.BubbleRadius(_settings);
-            AxisGrid? best = null;
+            PlacedGrid? best = null;
             double bestDistance = double.MaxValue;
             foreach (var entry in AllGrids())
             {
-                AxisGrid grid = entry.Grid;
-                (Vector2 min, Vector2 max) = ViewRules.GridBounds(grid, radius);
+                PlacedGrid grid = entry.Grid;
+                (Vector2 min, Vector2 max) = ViewRules.GridBounds(grid.System, radius);
                 double distance = ToWorld((min + max) / 2, grid.Origin, grid.Angle).DistanceTo(point);
                 if (distance < bestDistance)
                 {

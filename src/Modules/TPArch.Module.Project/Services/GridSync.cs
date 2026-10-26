@@ -26,11 +26,11 @@ namespace TPArch.Module.Project.Services
         /// Vẽ lại mọi block lưới theo lưới chung (giữ gốc + góc riêng của từng block) + nhớ lưới dùng lần cuối. Block có chữ bóng sửa chưa quét
         /// (file đối tác) hoặc bản COPY chưa đồng bộ → giữ nguyên + báo (ADR-0011 nguyên tắc 4).
         /// </summary>
-        public static void UpdateBlocks(Transaction tr, Database db, GridRenderer renderer, List<(ObjectId Id, AxisGrid Grid)> blocks, AxisGrid shared,
+        public static void UpdateBlocks(Transaction tr, Database db, GridRenderer renderer, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared,
             ICollection<string> warnings)
         {
             int kept = 0;
-            foreach ((ObjectId id, AxisGrid placed) in blocks)
+            foreach ((ObjectId id, PlacedGrid placed) in blocks)
             {
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
                 if (ViewUpdater.HasPendingText(tr, reference) || ToolBlocks.IsCopy(tr, db, reference, o => GridReader.TryRead(tr, o) != null))
@@ -39,10 +39,15 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                renderer.Update(reference, Placed(shared, placed));
+                renderer.Update(reference, placed.With(shared));
             }
 
-            EnvelopeStore.WriteNamed(tr, db, GridStorage.LastGridKey, GridStorage.Serializer.Wrap(shared));
+            EnvelopeStore.WriteNamed(tr, db, GridStorage.LastGridKey, PlacedGridStorage.Serializer.Wrap(new PlacedGrid(shared.Clone(), 0, 0, 0)));
+            foreach (string error in renderer.Warnings.Distinct())
+            {
+                warnings.Add(error); // lỗi dựng lưới (G1b: GridLayout)
+            }
+
             if (kept > 0)
             {
                 warnings.Add($"{kept} lưới trục có tên trục sửa chưa quét / bản COPY chưa đồng bộ — giữ nguyên; tab Đối tác › Quét file đang mở rồi áp.");
@@ -57,16 +62,13 @@ namespace TPArch.Module.Project.Services
         public static GridSyncResult Rename(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, IReadOnlyList<FieldChange> edits,
             ICollection<string> warnings)
         {
-            AxisGrid shared = project.Grid.Clone();
+            GridSystem shared = project.Grid.Clone();
             GridSyncResult result = GridObjects.ApplyBubbleNames(shared, edits);
             if (!result.Ok || !result.Changed)
             {
                 return result;
             }
 
-            shared.OriginX = 0;
-            shared.OriginY = 0;
-            shared.Angle = 0;
             project.Grid = shared.Clone();
 
             // Chỉ thay lưới trong khung ĐÃ LƯU (không kéo theo tầng đang vẽ / khung tạm); bản vẽ chưa lưu khung → lưới dùng lần cuối (UpdateBlocks).
@@ -93,9 +95,9 @@ namespace TPArch.Module.Project.Services
             var renderer = new GridRenderer(tr, db, settings);
             if (stored.Handle != reference.Handle.Value && ToolBlocks.IsCopy(tr, db, reference, o => GridReader.TryRead(tr, o) != null))
             {
-                if (GridReader.TryRead(tr, reference) is AxisGrid copy)
+                if (GridReader.TryRead(tr, reference) is PlacedGrid copy)
                 {
-                    renderer.Update(reference, Placed(project.Grid, copy)); // mã mới, block riêng, tên + nhịp theo lưới chung
+                    renderer.Update(reference, copy.With(project.Grid)); // mã mới, block riêng, tên + nhịp theo lưới chung
                     messages.Add("bản COPY lưới trục thành chỗ đặt lưới mới (dùng chung tên + nhịp với lưới chung)");
                     if (edits.Count > 0)
                     {
@@ -107,10 +109,10 @@ namespace TPArch.Module.Project.Services
             }
 
             BimFingerprint actual = Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind);
-            AxisGrid? grid = GridReader.TryRead(tr, reference);
+            PlacedGrid? grid = GridReader.TryRead(tr, reference);
             if (Tilted(stored, actual) && GridStorage.IsGrid(EnvelopeStore.Read(tr, reference)))
             {
-                grid = GridObjects.Transform(GridStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!), BimPose.Map(stored, actual));
+                grid = PlacedGridStorage.Serializer.Unwrap(EnvelopeStore.Read(tr, reference)!).Transform(BimPose.Map(stored, actual));
                 messages.Add("lưới trục không lật / co giãn được — chỉ giữ dời / xoay");
             }
 
@@ -145,16 +147,6 @@ namespace TPArch.Module.Project.Services
 
             messages.AddRange(result.Notes);
             return result;
-        }
-
-        /// <summary>Lưới chung đặt theo gốc + góc của một chỗ đặt.</summary>
-        public static AxisGrid Placed(AxisGrid shared, AxisGrid placement)
-        {
-            AxisGrid grid = shared.Clone();
-            grid.OriginX = placement.OriginX;
-            grid.OriginY = placement.OriginY;
-            grid.Angle = placement.Angle;
-            return grid;
         }
 
         /// <summary>Áp danh sách đổi tên vào bản nháp tab (gọi SAU khi giao dịch xong — giao dịch hoàn tác thì bản nháp không đổi).</summary>

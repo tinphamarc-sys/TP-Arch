@@ -96,11 +96,7 @@ namespace TPArch.Module.Project.Commands
                     for (int i = 0; i < levels.Count; i++)
                     {
                         var origin = new Vector2(o.X + (Math.Cos(angle) * step * i), o.Y + (Math.Sin(angle) * step * i));
-                        AxisGrid grid = project.Grid.Clone();
-                        grid.OriginX = origin.X;
-                        grid.OriginY = origin.Y;
-                        grid.Angle = angle;
-                        ObjectId gridId = grids.Create(grid);
+                        ObjectId gridId = grids.Create(new PlacedGrid(project.Grid.Clone(), origin.X, origin.Y, angle));
 
                         var view = new PlanView
                         {

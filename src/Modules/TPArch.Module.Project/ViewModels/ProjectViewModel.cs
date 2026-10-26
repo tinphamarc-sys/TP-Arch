@@ -191,7 +191,12 @@ namespace TPArch.Module.Project.ViewModels
         {
             get
             {
-                AxisGrid grid = _loaded.Grid;
+                AxisGrid? grid = GridMigration.ToAxisGrid(_loaded.Grid); // tab tóm tắt lưới vuông góc (G1b); lưới nhóm khác → G2
+                if (grid is null)
+                {
+                    return $"{_loaded.Grid.Groups.Count} nhóm trục, {_loaded.Grid.Axes.Count} trục lẻ";
+                }
+
                 string Names(List<GridAxis> axes) => axes.Count == 0 ? "—" : axes.Count == 1 ? axes[0].Name : $"{axes[0].Name}–{axes[axes.Count - 1].Name}";
                 double width = grid.Vertical.Skip(1).Sum(a => a.Spacing);
                 double height = grid.Horizontal.Skip(1).Sum(a => a.Spacing);
@@ -200,7 +205,15 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        public ImageSource GridPreviewImage => _gridPreview ??= GridPreview.Render(_loaded.Grid);
+        public ImageSource GridPreviewImage => _gridPreview ??= GridPreview.Render(GridMigration.ToAxisGrid(_loaded.Grid) ?? EmptyGrid());
+
+        private static AxisGrid EmptyGrid()
+        {
+            var grid = new AxisGrid();
+            grid.Vertical.Clear();
+            grid.Horizontal.Clear();
+            return grid;
+        }
 
         // ---------- 4. Khung nhìn & ký hiệu cos ----------
 
