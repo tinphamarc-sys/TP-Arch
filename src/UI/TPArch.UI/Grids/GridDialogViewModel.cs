@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using TPArch.Core.Geometry;
@@ -26,6 +27,9 @@ namespace TPArch.UI.Grids
         private ImageSource? _preview;
         private bool _warningsSeen;
         private bool _reloading;
+        private Rect _previewBounds = Rect.Empty;
+        private readonly HashSet<string> _skippedMerges = new HashSet<string>(StringComparer.Ordinal);
+        private GridMergeSuggestion? _merge;
 
         /// <param name="initial">Lưới chung (toạ độ lưới).</param>
         /// <param name="isEdit">Đã có block lưới trong bản vẽ (OK = cập nhật) hay chưa (OK = chọn điểm gốc).</param>
@@ -46,6 +50,16 @@ namespace TPArch.UI.Grids
             RemoveCommand = new RelayCommand(RemoveSelected, () => _selectedRow != null);
             ApplyTemplateCommand = new RelayCommand(ApplyTemplate, () => _selectedTemplate != null);
             CheckCommand = new RelayCommand(() => RunCheck(showOk: true));
+            PreviewClickCommand = new RelayCommand(p => PickInPreview(p));
+            MergeCommand = new RelayCommand(MergeSuggested, () => _merge != null);
+            SkipMergeCommand = new RelayCommand(() =>
+            {
+                if (_merge != null)
+                {
+                    _skippedMerges.Add(MergeKey(_merge));
+                    RefreshMerge();
+                }
+            });
 
             ReloadRows(_system.Groups.Select(g => g.Id).FirstOrDefault() ?? _system.Axes.Select(a => a.Id).FirstOrDefault());
         }
@@ -166,11 +180,35 @@ namespace TPArch.UI.Grids
 
         public string Summary => GridTable.Summary(_system, GridLayout.Compute(_system, _options));
 
-        public ImageSource Preview => _preview ??= GridPreview.Render(
-            _system,
-            (IReadOnlyCollection<string>?)_selectedIssue?.AxisIds ?? _selectedRow?.AxisIds,
-            _selectedIssue?.Location,
-            _options.Tolerances);
+        public ImageSource Preview
+        {
+            get
+            {
+                if (_preview is null)
+                {
+                    _preview = GridPreview.Render(
+                        _system,
+                        (IReadOnlyCollection<string>?)_selectedIssue?.AxisIds ?? _selectedRow?.AxisIds,
+                        _selectedIssue?.Location,
+                        _options.Tolerances);
+                    _previewBounds = _preview is DrawingImage drawing ? drawing.Drawing.Bounds : Rect.Empty;
+                }
+
+                return _preview;
+            }
+        }
+
+        /// <summary>Gợi ý gộp trục lẻ đang hiện ("3 trục song song 90° — 2x3600 — gộp thành nhóm?"); rỗng = không có.</summary>
+        public string MergeText => _merge is null ? string.Empty : _merge.Description + " — gộp thành nhóm?";
+
+        public bool HasMerge => _merge != null;
+
+        /// <summary>Bấm vào ảnh xem trước (điểm chuẩn hóa 0..1) → chọn dòng của trục gần nhất.</summary>
+        public ICommand PreviewClickCommand { get; }
+
+        public ICommand MergeCommand { get; }
+
+        public ICommand SkipMergeCommand { get; }
 
         public ICommand AddParallelCommand { get; }
 
@@ -312,8 +350,56 @@ namespace TPArch.UI.Grids
                 RunCheck(showOk: false); // danh sách lỗi đang mở → cập nhật theo lưới mới
             }
 
+            RefreshMerge();
             Changed();
         }
+
+        private void PickInPreview(object? parameter)
+        {
+            if (!(parameter is Point uv) || _previewBounds.IsEmpty || _previewBounds.Width <= 0 || _previewBounds.Height <= 0)
+            {
+                return;
+            }
+
+            // Ảnh vẽ (x, −y) — đổi điểm bấm về toạ độ lưới.
+            var at = new Vector2(_previewBounds.X + (uv.X * _previewBounds.Width), -(_previewBounds.Y + (uv.Y * _previewBounds.Height)));
+            double radius = Math.Max(_previewBounds.Width, _previewBounds.Height) / 40;
+            string? axisId = GridAxisEdits.NearestAxis(GridLayout.Compute(_system, _options), at, radius);
+            GridRowViewModel? row = axisId is null ? null : Rows.FirstOrDefault(r => r.AxisIds.Contains(axisId));
+            if (row != null)
+            {
+                SelectedIssue = null;
+                SelectedRow = row;
+            }
+        }
+
+        private void MergeSuggested()
+        {
+            if (_merge is null)
+            {
+                return;
+            }
+
+            GridTableResult result = GridTable.Merge(_system, _merge, _options);
+            if (!result.Ok)
+            {
+                Error = string.Join(" ", result.Errors);
+                return;
+            }
+
+            string? group = result.System.FindAxis(_merge.AxisIds[0])?.Group;
+            Accept(result, group);
+            Message = "Đã gộp thành nhóm — sửa khoảng / tên ở dòng nhóm mới.";
+        }
+
+        private void RefreshMerge()
+        {
+            _merge = GridTable.MergeSuggestions(_system, _options.Tolerances).FirstOrDefault(m => !_skippedMerges.Contains(MergeKey(m)));
+            OnPropertyChanged(nameof(MergeText));
+            OnPropertyChanged(nameof(HasMerge));
+        }
+
+        private static string MergeKey(GridMergeSuggestion merge) => string.Join("|", merge.AxisIds.OrderBy(id => id, StringComparer.Ordinal));
 
         private List<GridIssue> RunCheck(bool showOk)
         {

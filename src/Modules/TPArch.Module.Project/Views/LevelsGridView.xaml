@@ -57,6 +57,8 @@
                   HorizontalAlignment="Left"
                   ToolTip="Mở bảng lưới trục chung giữa màn hình (nhóm song song / xiên / quạt / cung, trục phụ, mẫu nhanh). Chưa có lưới → chọn điểm gốc để vẽ; đã có → mọi lưới (mặt bằng các tầng, trích đoạn) cập nhật, giữ vị trí riêng" />
           <UniformGrid Columns="2" Margin="0,4,0,0">
+            <Button Content="+ Vẽ trục…" Style="{StaticResource Tpa.Button}" Command="{Binding GridAxisCommand}"
+                    ToolTip="Thêm trục ngay trên bản vẽ: song song cách (2a), vuông góc, xoay quanh nút, đường, cung. Bấm chọn lưới → mini panel trục; kéo grip giữa trục = dời, đầu trục = kéo dài" />
             <Button Content="Nét CAD → trục…" Style="{StaticResource Tpa.Button}" Command="{Binding GridFromCurvesCommand}"
                     ToolTip="Chọn line / arc / polyline có sẵn trên bản vẽ → tool gợi ý nhóm trục + tên → bảng lưới mở sẵn → OK" />
             <Button Content="Kiểm tra lưới" Style="{StaticResource Tpa.Button}" Command="{Binding GridCheckCommand}"

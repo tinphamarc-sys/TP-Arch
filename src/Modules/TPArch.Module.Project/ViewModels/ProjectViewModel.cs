@@ -74,6 +74,7 @@ namespace TPArch.Module.Project.ViewModels
             EditGridCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridForm));
             GridFromCurvesCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridFromCurves));
             GridCheckCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridCheck));
+            GridAxisCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridAxis));
 
             _service.Changed += (sender, args) => OnServiceChanged();
             Reload(_service.GetCurrent());
@@ -289,6 +290,8 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand GridFromCurvesCommand { get; }
 
         public ICommand GridCheckCommand { get; }
+
+        public ICommand GridAxisCommand { get; }
 
         /// <summary>Bản nháp: khung đã nạp (kèm ký hiệu cos đang chọn) + thông tin chung đang hiện trên tab.</summary>
         internal ProjectModel BuildModel()

@@ -64,6 +64,24 @@ namespace TPArch.Core.Grids
         }
     }
 
+    /// <summary>Một gợi ý gộp trục lẻ thành nhóm (<see cref="GridTable.MergeSuggestions"/>).</summary>
+    public sealed class GridMergeSuggestion
+    {
+        internal GridMergeSuggestion(GridSuggestion suggestion, List<string> axisIds)
+        {
+            Suggestion = suggestion;
+            AxisIds = axisIds;
+        }
+
+        public GridSuggestion Suggestion { get; }
+
+        /// <summary>Mã các trục, theo thứ tự trong nhóm sẽ gộp.</summary>
+        public List<string> AxisIds { get; }
+
+        /// <summary>"3 trục song song 90° — 2x3600".</summary>
+        public string Description => Suggestion.Description;
+    }
+
     public sealed class GridTableResult
     {
         internal GridTableResult(GridSystem system)
@@ -664,7 +682,7 @@ namespace TPArch.Core.Grids
         private static GridSystem Prepare(GridSystem source) => (source ?? throw new ArgumentNullException(nameof(source))).Clone();
 
         /// <summary>Nhận lưới mới nếu không thêm lỗi cấu trúc / dựng hình so với lưới cũ.</summary>
-        private static GridTableResult Commit(GridSystem source, GridSystem system, GridTableResult result, GridLayoutOptions? options)
+        internal static GridTableResult Commit(GridSystem source, GridSystem system, GridTableResult result, GridLayoutOptions? options)
         {
             var before = new HashSet<string>(source.Validate().Concat(GridLayout.Compute(source, options).Errors));
             List<string> added = system.Validate().Concat(GridLayout.Compute(system, options).Errors).Where(e => !before.Contains(e)).Distinct().ToList();
@@ -700,6 +718,116 @@ namespace TPArch.Core.Grids
             : new GridAnchor { Point = anchor.Point?.ToList(), Node = anchor.Node?.ToList(), Axis = anchor.Axis, Offset = anchor.Offset };
 
         private static List<double> Repeat(double value, int count) => Enumerable.Repeat(value, count).ToList();
+
+        // ---------------------------------------------------------------- gộp trục lẻ (G3)
+
+        /// <summary>
+        /// Gợi ý gộp các trục lẻ CỐ ĐỊNH (nét CAD, trục đóng băng) thành nhóm (<see cref="GridSuggest"/>, spec grid-v2 mục Giao diện 1 — "Gộp?").
+        /// Trục lẻ tương đối (trục phụ, xoay quanh nút) không gộp — giữ quan hệ gắn. Không đổi dữ liệu.
+        /// </summary>
+        public static List<GridMergeSuggestion> MergeSuggestions(GridSystem system, GridTolerances? tolerances = null)
+        {
+            List<GridAxisDef> loose = (system ?? throw new ArgumentNullException(nameof(system))).Axes
+                .Where(a => string.IsNullOrEmpty(a.Group) && FixedCurve(a) != null).ToList();
+            List<Curve2> curves = loose.Select(a => FixedCurve(a)!).ToList();
+            return GridSuggest.Suggest(curves, tolerances)
+                .Select(s => new GridMergeSuggestion(s, s.Indices.Select(i => loose[i].Id).ToList()))
+                .ToList();
+        }
+
+        /// <summary>
+        /// Gộp theo gợi ý: các trục (giữ mã + tên) thành một nhóm; hai đầu giữ đúng chỗ đang vẽ (đầu đặt tay), khoảng / bước / bán kính theo gợi ý
+        /// (đã làm tròn). Trục đã đổi / mất → lỗi, không đổi lưới.
+        /// </summary>
+        public static GridTableResult Merge(GridSystem source, GridMergeSuggestion suggestion, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            GridSystem system = source.Clone();
+            List<GridAxisDef> axes = suggestion.AxisIds.Select(id => system.FindAxis(id)).Where(a => a != null).Select(a => a!).ToList();
+            if (axes.Count != suggestion.AxisIds.Count || axes.Count < 2 || axes.Any(a => a.Group != null || FixedCurve(a) is null))
+            {
+                result.Errors.Add("Các trục của gợi ý đã đổi — mở lại bảng để gợi ý lại.");
+                return result;
+            }
+
+            List<Curve2> before = axes.Select(a => FixedCurve(a)!).ToList();
+            GridSuggestion s = suggestion.Suggestion;
+            var group = new GridGroup();
+            switch (s.Kind)
+            {
+                case GridGroupKind.Parallel:
+                    group.KindText = GridGroup.ParallelKind;
+                    group.Anchor = GridAnchor.AtPoint(s.Anchor.X, s.Anchor.Y);
+                    group.Angle = s.Angle;
+                    group.Side = s.Side;
+                    group.Spacings = s.Spacings.ToList();
+                    break;
+                case GridGroupKind.Radial:
+                    group.KindText = GridGroup.RadialKind;
+                    group.Anchor = GridAnchor.AtPoint(s.Anchor.X, s.Anchor.Y);
+                    group.StartAngle = s.StartAngle;
+                    group.Steps = s.Steps.ToList();
+                    break;
+                default:
+                    group.KindText = GridGroup.ConcentricKind;
+                    group.Anchor = GridAnchor.AtPoint(s.Anchor.X, s.Anchor.Y);
+                    group.Radii = s.Radii.ToList();
+                    group.A0 = s.A0;
+                    group.A1 = s.A1;
+                    break;
+            }
+
+            system.Groups.Add(group);
+            int at = axes.Select(a => system.Axes.IndexOf(a)).Min();
+            foreach (GridAxisDef axis in axes)
+            {
+                system.Axes.Remove(axis);
+                axis.Group = group.Id;
+                axis.Line = null;
+                axis.Arc = null;
+            }
+
+            system.Axes.InsertRange(Math.Min(at, system.Axes.Count), axes);
+
+            // Hai đầu đặt tay đúng chỗ nét cũ (theo đường chứa mới của trục).
+            GridLayoutResult laid = GridLayout.Compute(system, options);
+            for (int i = 0; i < axes.Count; i++)
+            {
+                LaidOutAxis? now = laid.Axis(axes[i].Id);
+                if (now is null)
+                {
+                    continue;
+                }
+
+                double Param(Vector2 p) => now.Curve.IsArc
+                    ? Angles.Near((p - now.Curve.Center).Angle, now.Curve.StartAngle + (now.Curve.Sweep / 2))
+                    : (p - now.CarrierPoint).Dot(now.CarrierDirection);
+                double a = Param(before[i].Start), b = Param(before[i].End);
+                axes[i].StartMode = axes[i].EndMode = GridAxisDef.ManualMode;
+                axes[i].Start = Math.Min(a, b);
+                axes[i].End = Math.Max(a, b);
+            }
+
+            return Commit(source, system, result, options);
+        }
+
+        private static Curve2? FixedCurve(GridAxisDef axis)
+        {
+            if (axis.Line != null && axis.Line.Count == 4)
+            {
+                var a = new Vector2(axis.Line[0], axis.Line[1]);
+                var b = new Vector2(axis.Line[2], axis.Line[3]);
+                return a.DistanceTo(b) > Tolerance.Length ? Curve2.Line(a, b) : null;
+            }
+
+            if (axis.Arc != null && axis.Arc.Count == 5 && axis.Arc[2] > 0)
+            {
+                double sweep = axis.Arc[4] - axis.Arc[3];
+                return Curve2.Arc(new Vector2(axis.Arc[0], axis.Arc[1]), axis.Arc[2], axis.Arc[3], sweep > 0 ? sweep : sweep + (2 * Math.PI));
+            }
+
+            return null;
+        }
 
         // ---------------------------------------------------------------- chữ ↔ số
 

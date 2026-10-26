@@ -1,0 +1,672 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Geometry;
+
+namespace TPArch.Core.Grids
+{
+    /// <summary>Thông số một trục cho mini panel trục (spec grid-v2 mục Giao diện 4, G3).</summary>
+    public sealed class GridAxisInfo
+    {
+        internal GridAxisInfo(string id, string name, string title)
+        {
+            Id = id;
+            Name = name;
+            Title = title;
+        }
+
+        public string Id { get; }
+
+        public string Name { get; }
+
+        /// <summary>Dòng của trục trong bảng lưới ("Dọc 1–5", "Trục 2a · cách 2 + 1200").</summary>
+        public string Title { get; }
+
+        /// <summary>Nhãn ô khoảng ("Khoảng tới trục 1 (mm)", "Bước góc tới trục 9 (°)", "Bán kính (mm)"…); rỗng = trục không có ô này.</summary>
+        public string GapLabel { get; internal set; } = string.Empty;
+
+        /// <summary>Giá trị ô khoảng (mm hoặc độ); null = không sửa được ở đây (trục đầu nhóm, trục cố định).</summary>
+        public double? Gap { get; internal set; }
+
+        /// <summary>Bóng tên: both / start / end / none; rỗng = theo lưới.</summary>
+        public string Bubble { get; internal set; } = string.Empty;
+
+        /// <summary>Có đầu đặt tay (kéo grip đầu trục).</summary>
+        public bool ManualEnds { get; internal set; }
+    }
+
+    /// <summary>
+    /// Sửa MỘT trục ngay trên bản vẽ (G3, spec grid-v2 mục Giao diện 3–4): mini panel trục, grip thân / đầu trục, vẽ trục mới hút trục / nút (lưu
+    /// TƯƠNG ĐỐI). Toạ độ lưới (cục bộ). Mọi hàm trả bản sao; lỗi → lưới cũ (<see cref="GridTableResult.Ok"/> = false). Dấu khoảng "cách trục" như
+    /// <see cref="GridTable"/>: dương = về phía các trục sau của nhóm chứa trục gốc.
+    /// </summary>
+    public static class GridAxisEdits
+    {
+        public static GridAxisInfo? Info(GridSystem system, string? axisId)
+        {
+            GridAxisDef? axis = system?.FindAxis(axisId);
+            if (axis is null)
+            {
+                return null;
+            }
+
+            GridTableRow? row = GridTable.Rows(system!).FirstOrDefault(r => r.AxisIds.Contains(axis.Id));
+            var info = new GridAxisInfo(axis.Id, axis.Name, row?.Title ?? axis.Name)
+            {
+                Bubble = axis.Bubble ?? string.Empty,
+                ManualEnds = axis.StartManual || axis.EndManual,
+            };
+            GridGroup? group = system!.FindGroup(axis.Group);
+            if (group != null)
+            {
+                List<GridAxisDef> members = system.AxesOf(group.Id).ToList();
+                int index = members.FindIndex(a => a.Id == axis.Id);
+                string previous = index > 0 ? members[index - 1].Name : string.Empty;
+                switch (group.Kind)
+                {
+                    case GridGroupKind.Parallel when index > 0 && index - 1 < group.Spacings.Count:
+                        info.GapLabel = $"Khoảng tới trục {previous} (mm)";
+                        info.Gap = group.Spacings[index - 1];
+                        break;
+                    case GridGroupKind.Radial when index > 0 && index - 1 < group.Steps.Count:
+                        info.GapLabel = $"Bước góc tới trục {previous} (°)";
+                        info.Gap = Math.Round(Angles.ToDegrees(group.Steps[index - 1]), 6);
+                        break;
+                    case GridGroupKind.Concentric when index < group.Radii.Count:
+                        info.GapLabel = "Bán kính (mm)";
+                        info.Gap = group.Radii[index];
+                        break;
+                    default:
+                        info.GapLabel = "Trục đầu nhóm — dời bằng điểm gắn ở bảng lưới";
+                        break;
+                }
+            }
+            else if (axis.Ref != null)
+            {
+                info.GapLabel = $"Cách trục {system.FindAxis(axis.Ref)?.Name} (mm)";
+                info.Gap = axis.Offset * GridTable.OffsetSign(system, axis.Ref);
+            }
+            else if (axis.Pivot != null)
+            {
+                info.GapLabel = "Phương trục (°)";
+                info.Gap = Math.Round(Angles.ToDegrees(axis.Angle), 6);
+            }
+
+            return info;
+        }
+
+        /// <summary>Đổi tên (không trùng tên trục khác). <paramref name="renumberAfter"/>: các trục SAU trong nhóm đánh tiếp từ tên mới.</summary>
+        public static GridTableResult Rename(GridSystem source, string axisId, string name, bool renumberAfter, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            string value = (name ?? string.Empty).Trim();
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            if (axis is null || value.Length == 0)
+            {
+                result.Errors.Add(axis is null ? "Không còn trục này." : "Trục cần có tên.");
+                return result;
+            }
+
+            var changed = new List<GridAxisDef> { axis };
+            axis.Name = value;
+            if (renumberAfter && axis.Group != null)
+            {
+                List<GridAxisDef> members = system.AxesOf(axis.Group).ToList();
+                int index = members.IndexOf(axis);
+                List<string> names = GridNameSequence.From(value, members.Count - index);
+                for (int i = index + 1; i < members.Count; i++)
+                {
+                    members[i].Name = names[i - index];
+                    changed.Add(members[i]);
+                }
+            }
+
+            foreach (GridAxisDef other in changed)
+            {
+                if (system.Axes.Any(a => !changed.Contains(a) && string.Equals(a.Name.Trim(), other.Name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    result.Errors.Add($"Đã có trục tên \"{other.Name}\" — chọn tên khác.");
+                    return result;
+                }
+            }
+
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Ô khoảng của mini panel (xem <see cref="GridAxisInfo.Gap"/>): khoảng / bước góc tới trục trước, bán kính, khoảng cách trục gốc, phương.</summary>
+        public static GridTableResult SetGap(GridSystem source, string axisId, double value, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            if (axis is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            GridGroup? group = system.FindGroup(axis.Group);
+            if (group != null)
+            {
+                List<GridAxisDef> members = system.AxesOf(group.Id).ToList();
+                int index = members.IndexOf(axis);
+                switch (group.Kind)
+                {
+                    case GridGroupKind.Parallel when index > 0:
+                    case GridGroupKind.Radial when index > 0:
+                        if (!(value > 0))
+                        {
+                            result.Errors.Add("Khoảng phải lớn hơn 0.");
+                            return result;
+                        }
+
+                        if (group.Kind == GridGroupKind.Parallel)
+                        {
+                            group.Spacings[index - 1] = value;
+                        }
+                        else
+                        {
+                            group.Steps[index - 1] = Angles.ToRadians(value);
+                        }
+
+                        break;
+                    case GridGroupKind.Concentric:
+                        if (!(value > 0))
+                        {
+                            result.Errors.Add("Bán kính phải lớn hơn 0.");
+                            return result;
+                        }
+
+                        group.Radii[index] = value;
+                        break;
+                    default:
+                        result.Errors.Add("Trục đầu nhóm: dời bằng điểm gắn ở bảng lưới.");
+                        return result;
+                }
+            }
+            else if (axis.Ref != null)
+            {
+                axis.Offset = value * GridTable.OffsetSign(system, axis.Ref);
+            }
+            else if (axis.Pivot != null)
+            {
+                axis.Angle = Angles.ToRadians(value);
+            }
+            else
+            {
+                result.Errors.Add("Trục cố định (nét CAD): kéo grip hai đầu để sửa.");
+                return result;
+            }
+
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Bóng tên: <see cref="GridAxisDef.BubbleBoth"/> / start / end / none; null / rỗng = theo lưới.</summary>
+        public static GridTableResult SetBubble(GridSystem source, string axisId, string? mode, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            if (axis is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            string? value = string.IsNullOrWhiteSpace(mode) ? null : mode!.Trim();
+            if (value != null && value != GridAxisDef.BubbleBoth && value != GridAxisDef.BubbleStart && value != GridAxisDef.BubbleEnd
+                && value != GridAxisDef.BubbleNone)
+            {
+                result.Errors.Add($"Kiểu bóng tên \"{mode}\" không hợp lệ.");
+                return result;
+            }
+
+            axis.Bubble = value;
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Hai đầu về tự động (tới giao điểm ngoài cùng + đoạn thò). Trục cố định (nét CAD) → kéo dài tự động.</summary>
+        public static GridTableResult AutoEnds(GridSystem source, string axisId, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            if (axis is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            axis.StartMode = axis.EndMode = GridAxisDef.AutoMode;
+            axis.Start = axis.End = 0;
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>
+        /// Grip ĐẦU trục (<paramref name="end"/> = false: đầu đầu): đầu đó thành đặt tay tại hình chiếu của <paramref name="to"/> lên đường chứa trục.
+        /// </summary>
+        public static GridTableResult MoveEnd(GridSystem source, string axisId, bool end, Vector2 to, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            LaidOutAxis? laid = GridLayout.Compute(source, options).Axis(axisId);
+            if (axis is null || laid is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            double param;
+            if (laid.Curve.IsArc)
+            {
+                double mid = laid.Curve.StartAngle + (laid.Curve.Sweep / 2);
+                param = Angles.Near((to - laid.Curve.Center).Angle, mid);
+            }
+            else
+            {
+                param = (to - laid.CarrierPoint).Dot(laid.CarrierDirection);
+            }
+
+            // Đầu còn lại giữ đúng chỗ đang vẽ (trục tuyệt đối mặc định tay; trục khác giữ tự động).
+            if (end)
+            {
+                axis.EndMode = GridAxisDef.ManualMode;
+                axis.End = param;
+            }
+            else
+            {
+                axis.StartMode = GridAxisDef.ManualMode;
+                axis.Start = param;
+            }
+
+            if (axis.Line != null || axis.Arc != null)
+            {
+                // Trục cố định: hai đầu lưu trong toạ độ nét — giữ đầu kia.
+                FixOtherEnd(axis, laid, end);
+            }
+
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>
+        /// Grip THÂN trục: song song (không phải trục đầu nhóm) → khoảng tới trục trước = khoảng tới <paramref name="to"/> (trục sau + thứ gắn vào dịch
+        /// theo); trục đầu nhóm gắn ĐIỂM → dời cả nhóm; quạt → bước góc; cung → bán kính; trục phụ → khoảng cách trục gốc; trục xoay quanh nút → phương
+        /// qua <paramref name="to"/>; trục cố định → dời song song. Kết quả khoảng ≤ 0 → lỗi. <paramref name="step"/> &gt; 0: khoảng / độ dời / bán
+        /// kính làm tròn theo bước (mm) — kéo grip ra số tròn.
+        /// </summary>
+        public static GridTableResult MoveBody(GridSystem source, string axisId, Vector2 to, GridLayoutOptions? options = null, double step = 0)
+        {
+            double Snap(double value) => step > 0 ? Math.Round(value / step) * step : value;
+            var result = new GridTableResult(source);
+            GridLayoutResult layout = GridLayout.Compute(source, options);
+            GridSystem system = source.Clone();
+            GridAxisDef? axis = system.FindAxis(axisId);
+            LaidOutAxis? laid = layout.Axis(axisId);
+            if (axis is null || laid is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            GridGroup? group = system.FindGroup(axis.Group);
+            if (group != null)
+            {
+                List<GridAxisDef> members = system.AxesOf(group.Id).ToList();
+                int index = members.IndexOf(axis);
+                switch (group.Kind)
+                {
+                    case GridGroupKind.Parallel:
+                    {
+                        Vector2 u = laid.CarrierDirection;
+                        Vector2 n = group.StacksRight ? new Vector2(u.Y, -u.X) : u.PerpendicularLeft();
+                        if (index == 0)
+                        {
+                            if (group.Anchor?.Point is null)
+                            {
+                                result.Errors.Add("Trục đầu nhóm gắn vào nút / trục khác — dời bằng điểm gắn ở bảng lưới.");
+                                return result;
+                            }
+
+                            double shift = Snap((to - laid.CarrierPoint).Dot(n));
+                            Vector2 moved = new Vector2(group.Anchor.Point[0], group.Anchor.Point[1]) + (n * shift);
+                            group.Anchor = GridAnchor.AtPoint(moved.X, moved.Y);
+                            break;
+                        }
+
+                        LaidOutAxis? previous = layout.Axis(members[index - 1].Id);
+                        double gap = Snap((to - (previous ?? laid).CarrierPoint).Dot(n));
+                        if (!(gap > Tolerance.Length))
+                        {
+                            result.Errors.Add($"Trục phải nằm sau trục {members[index - 1].Name} (khoảng > 0).");
+                            return result;
+                        }
+
+                        group.Spacings[index - 1] = gap;
+                        break;
+                    }
+
+                    case GridGroupKind.Radial:
+                    {
+                        if (index == 0)
+                        {
+                            group.StartAngle = (to - laid.CarrierPoint).Angle;
+                            break;
+                        }
+
+                        LaidOutAxis? previous = layout.Axis(members[index - 1].Id);
+                        double from = (previous ?? laid).CarrierDirection.Angle;
+                        double turn = Angles.Normalize((to - laid.CarrierPoint).Angle - from);
+                        if (!(turn > Tolerance.Unit) || turn >= Math.PI)
+                        {
+                            result.Errors.Add($"Trục phải nằm sau trục {members[index - 1].Name} (ngược chiều kim đồng hồ).");
+                            return result;
+                        }
+
+                        group.Steps[index - 1] = turn;
+                        break;
+                    }
+
+                    case GridGroupKind.Concentric:
+                        group.Radii[index] = Snap((to - laid.Curve.Center).Length);
+                        break;
+                }
+            }
+            else if (axis.Ref != null)
+            {
+                LaidOutAxis? reference = layout.Axis(axis.Ref);
+                if (reference is null)
+                {
+                    result.Errors.Add("Trục gốc không dựng được.");
+                    return result;
+                }
+
+                axis.Offset = Snap(reference.Curve.IsArc
+                    ? (to - reference.Curve.Center).Length - reference.Curve.Radius
+                    : (to - reference.CarrierPoint).Dot(reference.CarrierDirection.PerpendicularLeft()));
+            }
+            else if (axis.Pivot != null)
+            {
+                axis.Angle = (to - laid.CarrierPoint).Angle;
+            }
+            else if (axis.Line != null && axis.Line.Count == 4)
+            {
+                Vector2 n = laid.CarrierDirection.PerpendicularLeft();
+                Vector2 shift = n * Snap((to - laid.CarrierPoint).Dot(n));
+                axis.Line = new List<double> { axis.Line[0] + shift.X, axis.Line[1] + shift.Y, axis.Line[2] + shift.X, axis.Line[3] + shift.Y };
+            }
+            else if (axis.Arc != null && axis.Arc.Count == 5)
+            {
+                axis.Arc[2] = Snap((to - new Vector2(axis.Arc[0], axis.Arc[1])).Length);
+            }
+
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Xóa trục (thứ gắn vào đứng yên tại chỗ + thông báo — <see cref="GridEditor.RemoveAxis"/>).</summary>
+        public static GridTableResult Remove(GridSystem source, string axisId, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            if (source.FindAxis(axisId) is null)
+            {
+                result.Errors.Add("Không còn trục này.");
+                return result;
+            }
+
+            if (source.Axes.Count <= 1)
+            {
+                result.Errors.Add("Lưới cần ít nhất một trục.");
+                return result;
+            }
+
+            GridEditResult removed = GridEditor.RemoveAxis(source, axisId, options);
+            result.Messages.AddRange(removed.Messages);
+            return GridTable.Commit(source, removed.System, result, options);
+        }
+
+        /// <summary>
+        /// Nhiều sửa nối tiếp (vd. kéo nhiều grip một lần): mỗi bước nhận lưới của bước trước; một bước lỗi → không đổi gì (lưới gốc + lỗi). Thông báo
+        /// gom lại.
+        /// </summary>
+        public static GridTableResult Chain(GridSystem source, IEnumerable<Func<GridSystem, GridTableResult>> steps)
+        {
+            var result = new GridTableResult(source);
+            GridSystem current = source;
+            foreach (Func<GridSystem, GridTableResult> step in steps ?? Enumerable.Empty<Func<GridSystem, GridTableResult>>())
+            {
+                GridTableResult done = step(current);
+                if (!done.Ok)
+                {
+                    result.Errors.AddRange(done.Errors);
+                    result.Messages.Clear();
+                    return result;
+                }
+
+                result.Messages.AddRange(done.Messages);
+                current = done.System;
+            }
+
+            result.System = current;
+            return result;
+        }
+
+        // ---------------------------------------------------------------- thêm trục (TPA_GRID_AXIS)
+
+        /// <summary>
+        /// Trục phụ song song / đồng tâm cách trục <paramref name="refAxisId"/> một khoảng <paramref name="distance"/> (dấu như bảng lưới). Tên trống →
+        /// gợi ý (<see cref="SuggestSubName"/>: giữa 2 và 3 → "2a").
+        /// </summary>
+        public static GridTableResult AddOffset(GridSystem source, string refAxisId, double distance, string? name = null, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            if (source.FindAxis(refAxisId) is null)
+            {
+                result.Errors.Add("Không có trục gốc.");
+                return result;
+            }
+
+            if (Math.Abs(distance) < Tolerance.Length)
+            {
+                result.Errors.Add("Khoảng cách phải khác 0 (trục mới trùng trục gốc).");
+                return result;
+            }
+
+            GridSystem system = source.Clone();
+            var axis = new GridAxisDef
+            {
+                Name = Name(system, name, () => SuggestSubName(system, refAxisId, distance)),
+                Ref = refAxisId,
+                Offset = distance * GridTable.OffsetSign(system, refAxisId),
+            };
+            system.Axes.Add(axis);
+            result.NewRowId = axis.Id;
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Trục lẻ thẳng qua <paramref name="pivot"/> (nút / điểm / cách trục) theo phương <paramref name="angle"/> (radian).</summary>
+        public static GridTableResult AddPivot(GridSystem source, GridAnchor pivot, double angle, string? name = null, GridLayoutOptions? options = null)
+        {
+            if (pivot is null)
+            {
+                throw new ArgumentNullException(nameof(pivot));
+            }
+
+            GridSystem system = source.Clone();
+            var axis = new GridAxisDef { Name = Name(system, name, () => GridNameSequence.NextNumber(system)), Pivot = pivot, Angle = angle };
+            system.Axes.Add(axis);
+            var result = new GridTableResult(source) { NewRowId = axis.Id };
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Trục vuông góc trục <paramref name="axisId"/> (tại điểm gần nhất), qua <paramref name="at"/>.</summary>
+        public static GridTableResult AddPerpendicular(GridSystem source, string axisId, GridAnchor at, Vector2 near, string? name = null,
+            GridLayoutOptions? options = null)
+        {
+            LaidOutAxis? laid = GridLayout.Compute(source, options).Axis(axisId);
+            if (laid is null)
+            {
+                var failed = new GridTableResult(source);
+                failed.Errors.Add("Không có trục để vuông góc.");
+                return failed;
+            }
+
+            Vector2 tangent = laid.Curve.TangentAt(laid.Curve.ClosestParameter(near));
+            return AddPivot(source, at, tangent.Angle + (Math.PI / 2), name, options);
+        }
+
+        /// <summary>
+        /// Trục thẳng vẽ từ <paramref name="a"/> tới <paramref name="b"/>: đầu <paramref name="a"/> hút nút / điểm gắn (<paramref name="at"/>) → trục lẻ
+        /// TƯƠNG ĐỐI xoay quanh nút (đi theo lưới); không hút → trục cố định hai đầu như vẽ.
+        /// </summary>
+        public static GridTableResult AddLine(GridSystem source, Vector2 a, Vector2 b, GridAnchor? at, string? name = null, GridLayoutOptions? options = null)
+        {
+            if (a.DistanceTo(b) < Tolerance.Length)
+            {
+                var failed = new GridTableResult(source);
+                failed.Errors.Add("Hai điểm trùng nhau.");
+                return failed;
+            }
+
+            if (at != null)
+            {
+                return AddPivot(source, at, (b - a).Angle, name, options);
+            }
+
+            GridSystem system = source.Clone();
+            var axis = new GridAxisDef { Name = Name(system, name, () => GridNameSequence.NextNumber(system)), Line = new List<double> { a.X, a.Y, b.X, b.Y } };
+            system.Axes.Add(axis);
+            var result = new GridTableResult(source) { NewRowId = axis.Id };
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Trục cung qua ba điểm (đầu → giữa → cuối); ba điểm thẳng hàng → lỗi. Trục cố định (cung tuyệt đối).</summary>
+        public static GridTableResult AddArc(GridSystem source, Vector2 start, Vector2 middle, Vector2 end, string? name = null, GridLayoutOptions? options = null)
+        {
+            var result = new GridTableResult(source);
+            if (!(ArcThrough(start, middle, end) is Curve2 arc))
+            {
+                result.Errors.Add("Ba điểm thẳng hàng — không dựng được cung.");
+                return result;
+            }
+
+            GridSystem system = source.Clone();
+            var axis = new GridAxisDef
+            {
+                Name = Name(system, name, () => GridNameSequence.NextLetter(system)),
+                Arc = new List<double> { arc.Center.X, arc.Center.Y, arc.Radius, arc.StartAngle, arc.EndAngle },
+            };
+            system.Axes.Add(axis);
+            result.NewRowId = axis.Id;
+            return GridTable.Commit(source, system, result, options);
+        }
+
+        /// <summary>Cung qua ba điểm (quét ngược chiều kim đồng hồ, chứa điểm giữa); thẳng hàng → null.</summary>
+        public static Curve2? ArcThrough(Vector2 a, Vector2 b, Vector2 c)
+        {
+            double d = 2 * ((a.X * (b.Y - c.Y)) + (b.X * (c.Y - a.Y)) + (c.X * (a.Y - b.Y)));
+            if (Math.Abs(d) < Tolerance.Length * Math.Max(1, a.DistanceTo(c)))
+            {
+                return null;
+            }
+
+            double a2 = a.Dot(a), b2 = b.Dot(b), c2 = c.Dot(c);
+            var center = new Vector2(
+                ((a2 * (b.Y - c.Y)) + (b2 * (c.Y - a.Y)) + (c2 * (a.Y - b.Y))) / d,
+                ((a2 * (c.X - b.X)) + (b2 * (a.X - c.X)) + (c2 * (b.X - a.X))) / d);
+            double r = center.DistanceTo(a);
+            double ta = (a - center).Angle, tb = Angles.Normalize((b - center).Angle - ta), tc = Angles.Normalize((c - center).Angle - ta);
+            // Đi ngược chiều kim đồng hồ từ a: gặp b trước c → a là đầu; không thì c là đầu (đổi chiều).
+            return tb < tc
+                ? Curve2.Arc(center, r, ta, tc)
+                : Curve2.Arc(center, r, (c - center).Angle, Angles.Normalize(ta - (c - center).Angle));
+        }
+
+        /// <summary>
+        /// Tên trục phụ: trục gốc trong nhóm song song + khoảng cách về phía trục SAU → "&lt;gốc&gt;a"; về phía trục TRƯỚC → "&lt;trục trước&gt;a"
+        /// (giữa 2 và 3 luôn là "2a"); không có nhóm → "&lt;gốc&gt;a".
+        /// </summary>
+        public static string SuggestSubName(GridSystem system, string refAxisId, double distance)
+        {
+            GridAxisDef? axis = system.FindAxis(refAxisId);
+            if (axis is null)
+            {
+                return GridNameSequence.NextNumber(system);
+            }
+
+            GridAxisDef parent = axis;
+            if (distance < 0 && system.FindGroup(axis.Group) is GridGroup group && group.Kind == GridGroupKind.Parallel)
+            {
+                List<GridAxisDef> members = system.AxesOf(group.Id).ToList();
+                int index = members.IndexOf(axis);
+                if (index > 0)
+                {
+                    parent = members[index - 1];
+                }
+            }
+
+            return GridNameSequence.SubName(system, parent.Name);
+        }
+
+        // ---------------------------------------------------------------- hút
+
+        /// <summary>Trục gần <paramref name="point"/> nhất trong <paramref name="radius"/> (khoảng tới đoạn trục đang vẽ); không có → null.</summary>
+        public static string? NearestAxis(GridLayoutResult layout, Vector2 point, double radius)
+        {
+            LaidOutAxis? best = layout?.Axes.OrderBy(a => a.Curve.DistanceTo(point)).FirstOrDefault();
+            return best != null && best.Curve.DistanceTo(point) <= radius ? best.Id : null;
+        }
+
+        /// <summary>Nút gần <paramref name="point"/> nhất trong <paramref name="radius"/> → điểm gắn nút (đi theo lưới); không có → null.</summary>
+        public static GridAnchor? SnapNode(GridLayoutResult layout, Vector2 point, double radius, out Vector2 at)
+        {
+            at = point;
+            LaidOutNode? best = layout?.Nodes.OrderBy(n => n.Point.DistanceTo(point)).FirstOrDefault();
+            if (best is null || best.Point.DistanceTo(point) > radius)
+            {
+                return null;
+            }
+
+            at = best.Point;
+            return GridAnchor.AtNode(best.Ref.A, best.Ref.B);
+        }
+
+        /// <summary>Khoảng (dấu như bảng lưới) từ trục <paramref name="axisId"/> tới <paramref name="point"/>: trục thẳng = theo pháp tuyến, cung = theo bán kính.</summary>
+        public static double SignedDistance(GridSystem system, GridLayoutResult layout, string axisId, Vector2 point)
+        {
+            LaidOutAxis? laid = layout.Axis(axisId);
+            if (laid is null)
+            {
+                return 0;
+            }
+
+            double stored = laid.Curve.IsArc
+                ? (point - laid.Curve.Center).Length - laid.Curve.Radius
+                : (point - laid.CarrierPoint).Dot(laid.CarrierDirection.PerpendicularLeft());
+            return stored * GridTable.OffsetSign(system, axisId);
+        }
+
+        private static void FixOtherEnd(GridAxisDef axis, LaidOutAxis laid, bool movedEnd)
+        {
+            double Param(Vector2 p) => laid.Curve.IsArc
+                ? Angles.Near((p - laid.Curve.Center).Angle, laid.Curve.StartAngle + (laid.Curve.Sweep / 2))
+                : (p - laid.CarrierPoint).Dot(laid.CarrierDirection);
+            if (movedEnd && !axis.StartManual)
+            {
+                axis.StartMode = GridAxisDef.ManualMode;
+                axis.Start = Param(laid.Curve.Start);
+            }
+            else if (!movedEnd && !axis.EndManual)
+            {
+                axis.EndMode = GridAxisDef.ManualMode;
+                axis.End = Param(laid.Curve.End);
+            }
+        }
+
+        private static string Name(GridSystem system, string? name, Func<string> suggest)
+        {
+            string value = (name ?? string.Empty).Trim();
+            return value.Length > 0 ? value : suggest();
+        }
+    }
+}

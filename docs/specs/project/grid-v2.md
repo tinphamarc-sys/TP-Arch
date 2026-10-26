@@ -178,7 +178,7 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | G1a | Core: `Curve2`, giao điểm, `GridSystem` v2 (**nhóm + điểm gắn + trục tương đối**), giải phụ thuộc, migration `tpa.grid` v1 → v2, `GridLayout` (độ dài auto, nút = `GridNodeRef`, nhịp, bóng tên, khung bao), `GridSuggest`, `GridLint`, `GridEditor.RemoveAxis` — **xong 24/10 (371 test)** | 2–3 | Bộ test hình mẫu xanh; so hình v1 ↔ v2 |
 | G1b | Chuyển 26 file / 95 chỗ sang `GridLayout`; migration `ProjectModel` (`Grid` → `GridSystem`, tăng `schemaVersion`); ô cos sàn từ `GridLayout`; gộp `Components.GridNode` / `GridSpan` cũ vào `LaidOutNode` / `LaidOutSpan`; bỏ `GridStorage` v1 (chỉ giữ đọc qua migration); giao diện chưa đổi | 1–2 | Làm lại mục F cũ liên quan trục: kết quả y hệt — **đã code 26/10**, chờ thử F 398–405 |
 | G2 | Bảng lưới v2 nhập theo dòng + gắn nút, mẫu nhanh, **Nét CAD → trục**, **Kiểm tra lưới**, trục lẻ thẳng tương đối, cột xoay theo trục, dim xiên; cột / dầm / tường bắt đầu lưu `host` (+ migration) — **G2a đã code 26/10** (bảng lưới v2, mẫu nhanh, Nét CAD → trục, Kiểm tra lưới, trục phụ / trục lẻ tương đối, ảnh xem trước dim xiên; F 406–418); **G2b đã code 26/10** (dim tự động + đoạn thò theo nhóm, cột xoay theo trục tại nút, cột / dầm / tường lưu `host`; F 419–426) | 2–3 | Bình hành 75°, chữ L 30°, nhập từ nét CAD < 2 phút; sửa khối chính → cánh đi theo; cột / dầm / dim đúng |
-| G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối | 1–2 | Sửa lưới không mở bảng |
+| G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối — **đã code 26/10** (+ bấm trục trên ảnh bảng lưới, gợi ý "Gộp?"; F 427–436) | 1–2 | Sửa lưới không mở bảng |
 | G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
 | G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
 | G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
@@ -320,4 +320,27 @@ mặc định, test so hình).
   - Tường: Áp tường lên lưới → đoạn trùng một nhịp (`GridHosts.Match`, sai 1 mm) gắn trục + nút–nút + lệch tim; nét tim tự vẽ → không gắn.
   - Chưa có gì đọc `host` (G6). Cấu kiện dời / COPY bằng lệnh AutoCAD giữ `host` cũ → **G6 phải kiểm**: vị trí hiện tại khớp vị trí suy ra từ
     `host` trên lưới CŨ (`GridHosts.Center`) mới dịch theo lưới; không khớp → gắn lại nếu còn nằm sát nút / nhịp, không thì bỏ gắn + báo.
+
+## Ghi chú G3 (chốt khi code, 26/10)
+
+Nghiệm thu: F 427–436. Mọi sửa vào LƯỚI CHUNG (toạ độ lưới) → `SaveSharedGrid` vẽ lại mọi block lưới + khung nhìn (một bước UNDO).
+
+- **Core** `Grids/GridAxisEdits.cs` (test `GridAxisEditsTests`): `Info` (ô khoảng tới trục trước / bước góc / bán kính / khoảng cách trục gốc / phương),
+  `Rename` (không trùng; tùy chọn đánh lại các trục sau trong nhóm), `SetGap`, `SetBubble`, `AutoEnds`, `MoveBody` (grip thân: khoảng tới trục trước;
+  trục đầu nhóm gắn điểm → dời cả nhóm; gắn nút / trục → báo sửa ở bảng; quạt = bước góc; cung = bán kính; trục phụ = khoảng cách; xoay quanh nút = phương;
+  cố định = dời song song; làm tròn `step`), `MoveEnd` (grip đầu → đầu đặt tay), `Remove`, `Chain` (nhiều sửa, lỗi một bước → không đổi gì),
+  `AddOffset` / `AddPivot` / `AddPerpendicular` / `AddLine` / `AddArc` (`ArcThrough` 3 điểm), `SuggestSubName` (trục phụ giữa 2 và 3 luôn "2a"),
+  `NearestAxis`, `SnapNode`, `SignedDistance`. `GridTable.MergeSuggestions` / `Merge` — chỉ trục lẻ CỐ ĐỊNH (nét CAD, trục đóng băng) gộp được;
+  trục tương đối giữ quan hệ gắn; gộp giữ mã + tên, hai đầu đặt tay đúng chỗ nét cũ.
+- **Vẽ trục** `TPA_GRID_AXIS` (`ProjectCommands.GridAxis.cs`): chế độ chọn bằng **từ khóa dòng lệnh** (Song song cách · Vuông góc · Xoay quanh nút ·
+  Đường · Cung) — mini panel chế độ vẽ + dim tạm gõ số chưa làm (để G7). Hút trục / nút trong 2 × bán kính bóng tên; hút nút → trục TƯƠNG ĐỐI
+  (`pivot` = nút); không hút → điểm cố định + báo. Song song: bấm phía + gõ khoảng (mặc định = số đo, làm tròn 10 mm). Cung: cố định (cung tuyệt đối).
+  Bản vẽ nhiều lưới: lấy lưới gần điểm bấm để đổi toạ độ.
+- **Mini panel trục** (`Services/GridAxisPanelHost`, `ViewModels/GridAxisQuickViewModel`, `Views/GridAxisQuickPanel`): bấm chọn ĐÚNG MỘT lưới khi
+  không có lệnh → trục gần con trỏ (bóng tên trước, rồi thân trục; `GridSelectionWatcher` nhớ con trỏ bằng PointMonitor). Ô: tên (+ đánh lại sau),
+  khoảng, bóng tên, Dài tự động, + Trục phụ (+1200), Xóa trục → `TPA_GRID_AXIS_EDIT`. Sau lệnh, bảng nạp lại theo lưới mới (giữ trục đang sửa).
+- **Grip** (`Services/GridGripOverrule`): giữ grip gốc của block (điểm chèn, chữ bóng); thêm mỗi trục grip THÂN (giữa đoạn giữa hai giao điểm ngoài
+  cùng) + hai grip ĐẦU. Kéo → hình xem trước cả lưới (xanh); thả → `TPA_GRID_GRIPAPPLY` (như grip tường: overrule không sửa block).
+- **Bảng lưới**: bấm trục trên ảnh xem trước = chọn dòng (`TPArch.UI.Behaviors.ImageClick` — điểm chuẩn hóa 0..1, ViewModel đổi ra toạ độ theo khung ảnh);
+  dòng gợi ý "… — gộp thành nhóm?" [Gộp] [Bỏ qua] (mỗi gợi ý bỏ qua nhớ trong lần mở bảng).
 

@@ -90,3 +90,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - G2b: dim tự động theo nhóm — `AnnotationRules.DimChains(GridSystem…)` (lưới vuông góc = bản cũ y hệt; còn lại khung từng nhóm song song, `DimChain.FrameAngle`
   → `AnnotationRenderer.FillDims` vẽ `RotatedDimension` xoay theo khung, điểm qua `DimChain.Local`). Đoạn thò theo nhóm `GridOverhangNeeds` →
   `TPA_DIM_AUTO` gọi `ProjectCommands.SetSharedGrid` (thay `SetGridOverhangs` cũ). Hết `ToAxisGrid` trong module.
+- G3: sửa lưới trên bản vẽ — `Commands/ProjectCommands.GridAxis.cs` (`TPA_GRID_AXIS` vẽ trục theo từ khóa, `TPA_GRID_AXIS_EDIT` từ mini panel trục,
+  `TPA_GRID_GRIPAPPLY` sau grip); `Services/GridAxisPanelHost` + `GridSelectionWatcher` (bấm chọn một lưới → trục gần con trỏ) + `GridGripOverrule`
+  (grip thân / đầu trục, giữ grip gốc của block). Logic ở Core `GridAxisEdits`. Mọi sửa qua `SaveSharedGrid`.
+
