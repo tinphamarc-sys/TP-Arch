@@ -147,7 +147,7 @@ namespace TPArch.Module.Project.Commands
                         renderer.Create(fresh);
                     }
 
-                    UpdateGridBlocks(tr, db, renderer, blocks, shared);
+                    GridSync.UpdateBlocks(tr, db, renderer, blocks, shared);
                 });
 
                 WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
@@ -158,21 +158,6 @@ namespace TPArch.Module.Project.Commands
                     + " Bấm \"Áp tường\" (tab Shop Tường) rồi chọn lưới để dựng tường.");
                 service.RaiseChanged();
             });
-        }
-
-        /// <summary>Vẽ lại mọi block lưới theo lưới chung (giữ gốc + góc riêng của từng block) + nhớ lưới dùng lần cuối.</summary>
-        private static void UpdateGridBlocks(Transaction tr, Database db, GridRenderer renderer, List<(ObjectId Id, AxisGrid Grid)> blocks, AxisGrid shared)
-        {
-            foreach ((ObjectId id, AxisGrid placed) in blocks)
-            {
-                AxisGrid grid = shared.Clone();
-                grid.OriginX = placed.OriginX;
-                grid.OriginY = placed.OriginY;
-                grid.Angle = placed.Angle;
-                renderer.Update((BlockReference)tr.GetObject(id, OpenMode.ForWrite), grid);
-            }
-
-            EnvelopeStore.WriteNamed(tr, db, GridStorage.LastGridKey, GridStorage.Serializer.Wrap(shared));
         }
 
         /// <summary>
@@ -195,7 +180,7 @@ namespace TPArch.Module.Project.Commands
             db.Run(tr =>
             {
                 var renderer = new GridRenderer(tr, db, settings);
-                UpdateGridBlocks(tr, db, renderer, GridReader.All(tr, db), shared);
+                GridSync.UpdateBlocks(tr, db, renderer, GridReader.All(tr, db), shared);
             });
 
             WriteAndRefresh(doc, ed, stored);

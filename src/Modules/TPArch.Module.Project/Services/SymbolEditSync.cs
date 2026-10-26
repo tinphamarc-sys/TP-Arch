@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Project;
@@ -24,7 +25,8 @@ namespace TPArch.Module.Project.Services
                 if (Fingerprints.Read(tr, reference) is BimFingerprint stored
                     && (stored.Handle != reference.Handle.Value
                         || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
-                        || ViewFrameSync.IsTilted(tr, reference)))
+                        || ViewFrameSync.IsTilted(tr, reference)
+                        || (stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)))))
                 {
                     return true;
                 }
@@ -33,8 +35,11 @@ namespace TPArch.Module.Project.Services
             return false;
         }
 
-        public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope)
+        /// <param name="projectChanged">Khung công trình đổi (đổi tên trục ở bóng lưới) → tab cần nạp lại.</param>
+        public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope,
+            out bool projectChanged)
         {
+            projectChanged = false;
             var messages = new List<string>();
             var renderer = new ViewRenderer(tr, db, settings, project);
             foreach (BlockReference item in Items(tr, db, scope).ToList())
@@ -46,14 +51,19 @@ namespace TPArch.Module.Project.Services
 
                 BimFingerprint actual = Fingerprints.Capture(tr, item, stored.BimId, stored.Kind);
                 List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
-                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !ViewFrameSync.IsTilted(tr, item))
+                if (stored.Handle == item.Handle.Value && fields.Count == 0 && !ViewFrameSync.IsTilted(tr, item)
+                    && !(stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, actual)))
                 {
                     continue;
                 }
 
                 List<FieldChange> edits = fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
                 var reference = (BlockReference)tr.GetObject(item.ObjectId, OpenMode.ForWrite, false, true);
-                if (ViewFrameSync.KindOf(tr, reference) != null)
+                if (GridReader.TryRead(tr, reference) != null)
+                {
+                    projectChanged |= GridSync.Sync(tr, db, settings, project, reference, stored, edits, messages);
+                }
+                else if (ViewFrameSync.KindOf(tr, reference) != null)
                 {
                     ViewFrameSync.Sync(tr, db, renderer, reference, stored, edits, messages);
                 }
@@ -126,7 +136,7 @@ namespace TPArch.Module.Project.Services
 
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                 if (!reference.ExtensionDictionary.IsNull && (ViewReader.TryReadMark(tr, reference) != null || ViewReader.TryReadPlan(tr, reference) != null
-                    || ViewFrameSync.KindOf(tr, reference) != null))
+                    || ViewFrameSync.KindOf(tr, reference) != null || GridReader.TryRead(tr, reference) != null))
                 {
                     yield return reference;
                 }

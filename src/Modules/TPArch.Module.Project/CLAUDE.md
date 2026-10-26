@@ -44,11 +44,13 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   `TPA_MAT_CAT_`, vùng trích `TPA_VUNG_TD_`, khung trích đoạn `TPA_TRICH_DOAN_` là block có tên + thuộc tính + vân tay (`ToolBlocks.Create / Prepare`).
   Đồng bộ trong phiên `SymbolEditSync` (+ `ViewFrameSync` cho 4 loại khung), bộ áp `SymbolPartnerApplier` / `ViewFramePartnerApplier`. ⟳ bỏ qua
   đối tượng có chữ sửa chưa quét (`ViewUpdater.HasPendingText`). Mã BIM đường cắt / vùng trích = `<mã>/cut`, `<mã>/callout`.
+- I7c: lưới trục `TPA_LUOI_` (Cad `GridRenderer`, thuộc tính `TRUC_D… / TRUC_N…`), đồng bộ `Services/GridSync`, bộ áp `GridPartnerApplier`.
 
 ## Quy tắc
 
 - Module khác chỉ ĐỌC qua `IProjectService` (GetCurrent trả bản sao). Ghi vào bản vẽ CHỈ qua lệnh `TPA_PROJECT_SAVE` / `TPA_GRID_FORM`
-  — ngoại lệ (24/10): `TPA_DIM_AUTO` đổi đoạn thò lưới chung cho bóng trục sát dim (`SetGridOverhang`, dùng chung `UpdateGridBlocks`).
+  — ngoại lệ (24/10): `TPA_DIM_AUTO` đổi đoạn thò lưới chung cho bóng trục sát dim (`SetGridOverhang`, dùng chung `GridSync.UpdateBlocks`); (26/10, I7c) sửa tên trục ở bóng lưới (`TPA_SYMBOL_SYNC(_AUTO)`, bộ áp đối tác) ghi
+  tên trục mới vào lưới chung (`GridSync.Rename`).
 - Bản chép XCLIP (trích đoạn, kịch bản): `DetailRenderer.HideClipFrame` đặt XCLIPFRAME = 0 (người dùng chốt, cố ý không trả lại).
 - Bản vẽ chưa lưu khung → khung tạm từ cao độ ở tab Cài đặt (`ProjectRules.FromLegacy`, Id tầng cố định) + lưới `TPA_GRID_LAST` cũ.
 - "Tầng đang vẽ": đổi trên tab có hiệu lực ngay cho bản vẽ đang mở (`SetWorkingLevel`, nhớ theo Document), ghi vào bản vẽ ở lần Lưu sau.

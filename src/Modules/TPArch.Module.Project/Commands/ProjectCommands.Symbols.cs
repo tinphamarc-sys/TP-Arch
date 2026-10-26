@@ -11,7 +11,7 @@ using TPArch.Module.Project.Services;
 namespace TPArch.Module.Project.Commands
 {
     /// <summary>
-    /// TPA_SYMBOL_SYNC — đưa dữ liệu ký hiệu cos / tên bản vẽ theo block người dùng sửa bằng lệnh AutoCAD (ADR-0011 I7): gõ tay = cả Model;
+    /// TPA_SYMBOL_SYNC — đưa dữ liệu ký hiệu cos / tên bản vẽ / khung nhìn / lưới trục theo block người dùng sửa bằng lệnh AutoCAD (ADR-0011 I7): gõ tay = cả Model;
     /// TPA_SYMBOL_SYNC_AUTO = bộ theo dõi gửi, chỉ đối tượng vừa sửa trong phiên.
     /// </summary>
     public sealed partial class ProjectCommands
@@ -37,10 +37,23 @@ namespace TPArch.Module.Project.Commands
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 ProjectModel project = service.GetCurrent();
-                List<string> messages = db.Run(tr => SymbolEditSync.Sync(tr, db, settings, project, scope));
+                var prepare = new List<string>();
+                ViewUpdater.Prepare(db, project, prepare); // đổi tên trục → khung nhìn vẽ lại (block cos tự vẽ cần có sẵn)
+                bool changed = false;
+                List<string> messages = db.Run(tr =>
+                {
+                    List<string> result = SymbolEditSync.Sync(tr, db, settings, project, scope, out bool projectChanged);
+                    changed = projectChanged;
+                    return result;
+                });
                 foreach (string message in messages.Distinct())
                 {
                     ed.WriteMessage("\nTP-Arch: " + message.TrimEnd('.') + ".");
+                }
+
+                if (changed)
+                {
+                    service.RaiseChanged();
                 }
             });
         }

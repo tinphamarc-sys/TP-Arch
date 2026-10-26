@@ -53,6 +53,8 @@ namespace TPArch.Module.Project
                 PartnerAppliers.Register(new ViewFramePartnerApplier(kind)); // I7b: đường cắt, khung mặt cắt, vùng trích, trích đoạn
             }
 
+            PartnerAppliers.Register(new GridPartnerApplier()); // I7c: lưới trục (tên trục ở bóng)
+
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
