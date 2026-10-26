@@ -15,6 +15,9 @@ namespace TPArch.Module.Project
         /// <summary>Host — lấy dịch vụ của module nạp SAU (vd. <see cref="ISheetPlacer"/> của Bộ bản vẽ) lúc chạy lệnh.</summary>
         public static ITpaHost? Host { get; set; }
 
+        /// <summary>Mini panel trục (G3) — bấm chọn lưới trục khi không có lệnh.</summary>
+        public static GridAxisPanelHost? AxisPanel { get; set; }
+
         /// <summary>Thư viện ký hiệu cos cá nhân (%AppData%\TPArch\Symbols).</summary>
         public static LevelMarkLibrary MarkLibrary { get; } = new LevelMarkLibrary();
     }

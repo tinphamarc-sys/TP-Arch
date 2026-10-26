@@ -1,78 +1,165 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Linq;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.UI.Grids
 {
     /// <summary>
-    /// Form "Vẽ lưới trục mặt bằng" (spec plan-walls.md mục 1): hai bảng trục dọc / ngang — tên + khoảng cách từng nhịp,
-    /// nhập nhanh "3x3600 4500", tên tự gợi ý; ảnh xem trước vẽ lại khi đổi số.
+    /// Bảng lưới v2 (spec grid-v2 mục Giao diện 1, G2): trái = danh sách dòng (nhóm + trục lẻ) + nút thêm + mẫu nhanh; giữa = thông số dòng đang
+    /// chọn (gõ rồi Enter / Áp); phải = xem trước + Kiểm tra lưới. Mọi tính toán ở Core <see cref="GridTable"/> / <see cref="GridLint"/>.
     /// </summary>
     public sealed class GridDialogViewModel : ObservableObject
     {
-        private readonly AxisGrid _source;
-        private double _overhang;
-        private bool _bubbleBothEnds;
+        private readonly GridLayoutOptions _options;
+        private GridSystem _system;
+        private GridRowViewModel? _selectedRow;
+        private GridIssueViewModel? _selectedIssue;
+        private GridTemplate? _selectedTemplate;
         private string _error = string.Empty;
+        private string _message = string.Empty;
         private ImageSource? _preview;
+        private bool _warningsSeen;
+        private bool _reloading;
+        private Rect _previewBounds = Rect.Empty;
+        private readonly HashSet<string> _skippedMerges = new HashSet<string>(StringComparer.Ordinal);
+        private GridMergeSuggestion? _merge;
 
-        public GridDialogViewModel(AxisGrid initial, bool isEdit)
+        /// <param name="initial">Lưới chung (toạ độ lưới).</param>
+        /// <param name="isEdit">Đã có block lưới trong bản vẽ (OK = cập nhật) hay chưa (OK = chọn điểm gốc).</param>
+        /// <param name="fromCurves">Mở từ Nét CAD → trục: lưới đặt đúng chỗ nét, không hỏi điểm gốc.</param>
+        public GridDialogViewModel(GridSystem initial, bool isEdit, GridTolerances? tolerances = null, bool fromCurves = false, string? note = null)
         {
-            _source = (initial ?? throw new ArgumentNullException(nameof(initial))).Clone();
+            _system = (initial ?? throw new ArgumentNullException(nameof(initial))).Clone();
+            _options = new GridLayoutOptions { Tolerances = tolerances ?? new GridTolerances() };
             IsEdit = isEdit;
-            Vertical = new AxisListViewModel("dọc", numbers: true, _source.Vertical, Changed);
-            Horizontal = new AxisListViewModel("ngang", numbers: false, _source.Horizontal, Changed);
+            FromCurves = fromCurves;
+            Note = note ?? string.Empty;
 
-            // Chọn / bấm vào một dòng ở bảng này → tô sáng nhịp đó trên ảnh xem trước, bỏ chọn ở bảng kia.
-            Vertical.Selected += (sender, args) =>
+            AddParallelCommand = new RelayCommand(() => Add(GridTable.AddParallel(_system)));
+            AddRadialCommand = new RelayCommand(() => Add(GridTable.AddRadial(_system)));
+            AddConcentricCommand = new RelayCommand(() => Add(GridTable.AddConcentric(_system)));
+            AddOffsetAxisCommand = new RelayCommand(() => Add(GridTable.AddOffsetAxis(_system, _selectedRow?.AxisIds.FirstOrDefault())));
+            AddPivotAxisCommand = new RelayCommand(() => Add(GridTable.AddPivotAxis(_system)));
+            RemoveCommand = new RelayCommand(RemoveSelected, () => _selectedRow != null);
+            ApplyTemplateCommand = new RelayCommand(ApplyTemplate, () => _selectedTemplate != null);
+            CheckCommand = new RelayCommand(() => RunCheck(showOk: true));
+            PreviewClickCommand = new RelayCommand(p => PickInPreview(p));
+            MergeCommand = new RelayCommand(MergeSuggested, () => _merge != null);
+            SkipMergeCommand = new RelayCommand(() =>
             {
-                Horizontal.ClearSelection();
-                Changed();
-            };
-            Horizontal.Selected += (sender, args) =>
-            {
-                Vertical.ClearSelection();
-                Changed();
-            };
-            _overhang = _source.Overhang;
-            _bubbleBothEnds = _source.BubbleBothEnds;
+                if (_merge != null)
+                {
+                    _skippedMerges.Add(MergeKey(_merge));
+                    RefreshMerge();
+                }
+            });
+
+            ReloadRows(_system.Groups.Select(g => g.Id).FirstOrDefault() ?? _system.Axes.Select(a => a.Id).FirstOrDefault());
         }
 
         public bool IsEdit { get; }
 
-        public string Title => IsEdit ? "Sửa lưới trục mặt bằng" : "Vẽ lưới trục mặt bằng";
+        public bool FromCurves { get; }
 
-        public string OkText => IsEdit ? "Cập nhật lưới" : "OK — chọn điểm gốc";
+        public string Title => FromCurves ? "Nét CAD → trục" : IsEdit ? "Sửa lưới trục" : "Vẽ lưới trục";
 
-        public AxisListViewModel Vertical { get; }
+        public string OkText => IsEdit && !FromCurves ? "Cập nhật lưới" : FromCurves ? "OK — vẽ lưới tại chỗ nét" : "OK — chọn điểm gốc";
 
-        public AxisListViewModel Horizontal { get; }
+        /// <summary>Ghi chú đầu bảng (vd. kết quả gợi ý nhóm từ nét CAD).</summary>
+        public string Note { get; }
+
+        public bool HasNote => Note.Length > 0;
+
+        public ObservableCollection<GridRowViewModel> Rows { get; } = new ObservableCollection<GridRowViewModel>();
+
+        public GridRowViewModel? SelectedRow
+        {
+            get => _selectedRow;
+            set
+            {
+                if (_reloading || ReferenceEquals(value, _selectedRow))
+                {
+                    return; // đang dựng lại danh sách (ListBox tự đặt SelectedItem = null khi xóa dòng) — không áp lại dòng cũ
+                }
+
+                if (_selectedRow?.IsDirty == true)
+                {
+                    string? keep = value?.Id;
+                    if (!Apply(_selectedRow))
+                    {
+                        OnPropertyChanged(); // sửa dở bị lỗi: ở lại dòng này để sửa tiếp
+                        return;
+                    }
+
+                    value = Rows.FirstOrDefault(r => r.Id == keep);
+                }
+
+                _selectedRow = value;
+                OnPropertyChanged();
+                Redraw();
+            }
+        }
+
+        public IReadOnlyList<GridTemplate> Templates => GridTemplates.All;
+
+        public GridTemplate? SelectedTemplate
+        {
+            get => _selectedTemplate;
+            set => SetProperty(ref _selectedTemplate, value);
+        }
+
+        public ObservableCollection<GridIssueViewModel> Issues { get; } = new ObservableCollection<GridIssueViewModel>();
+
+        public GridIssueViewModel? SelectedIssue
+        {
+            get => _selectedIssue;
+            set
+            {
+                if (SetProperty(ref _selectedIssue, value))
+                {
+                    Redraw();
+                }
+            }
+        }
 
         public double Overhang
         {
-            get => _overhang;
+            get => _system.Overhang;
             set
             {
-                if (SetProperty(ref _overhang, Math.Max(0, value)))
+                double v = Math.Max(0, value);
+                if (Math.Abs(v - _system.Overhang) < 1e-9)
                 {
-                    Changed();
+                    return;
                 }
+
+                _system.Overhang = v;
+                foreach (GridAxisDef axis in _system.Axes)
+                {
+                    axis.StartOverhang = axis.EndOverhang = null; // người dùng tự đặt đoạn thò → bỏ đoạn thò riêng từng phía do dim tự động chỉnh
+                }
+
+                OnPropertyChanged();
+                Changed();
             }
         }
 
         public bool BubbleBothEnds
         {
-            get => _bubbleBothEnds;
+            get => _system.BubbleBothEnds;
             set
             {
-                if (SetProperty(ref _bubbleBothEnds, value))
+                if (_system.BubbleBothEnds != value)
                 {
+                    _system.BubbleBothEnds = value;
+                    OnPropertyChanged();
                     Changed();
                 }
             }
@@ -84,254 +171,450 @@ namespace TPArch.UI.Grids
             private set => SetProperty(ref _error, value);
         }
 
-        public string Summary
+        /// <summary>Thông báo sau lần sửa gần nhất (vd. trục gắn vào trục bị bớt — giữ nguyên chỗ).</summary>
+        public string Message
+        {
+            get => _message;
+            private set => SetProperty(ref _message, value);
+        }
+
+        public string Summary => GridTable.Summary(_system, GridLayout.Compute(_system, _options));
+
+        public ImageSource Preview
         {
             get
             {
-                AxisGrid grid = Build();
-                double width = grid.Vertical.Skip(1).Sum(a => a.Spacing);
-                double height = grid.Horizontal.Skip(1).Sum(a => a.Spacing);
-                return $"{grid.Vertical.Count} trục dọc × {grid.Horizontal.Count} trục ngang · {width:0} × {height:0} mm";
-            }
-        }
-
-        public ImageSource Preview => _preview ??= GridPreview.Render(Build(), Vertical.SelectedIndex, Horizontal.SelectedIndex);
-
-        /// <summary>Kiểm tra + gom kết quả (giữ điểm gốc / góc của lưới đang sửa); null nếu sai — lý do ở <see cref="Error"/>.</summary>
-        public AxisGrid? TryBuild()
-        {
-            AxisGrid grid = Build();
-            IReadOnlyList<string> errors = grid.Validate();
-            Error = string.Join(" ", errors);
-            return errors.Count == 0 ? grid : null;
-        }
-
-        private AxisGrid Build()
-        {
-            AxisGrid grid = _source.Clone();
-            grid.Vertical = Vertical.ToAxes();
-            grid.Horizontal = Horizontal.ToAxes();
-            grid.Overhang = Overhang;
-            if (Math.Abs(Overhang - _source.Overhang) > 1e-9)
-            {
-                grid.ClearSideOverhangs(); // người dùng tự đặt đoạn thò → bỏ đoạn thò riêng từng phía do dim tự động chỉnh
-            }
-
-            grid.BubbleBothEnds = BubbleBothEnds;
-            return grid;
-        }
-
-        private void Changed()
-        {
-            _preview = null;
-            OnPropertyChanged(nameof(Preview));
-            OnPropertyChanged(nameof(Summary));
-        }
-    }
-
-    /// <summary>Một bảng trục (dọc hoặc ngang).</summary>
-    public sealed class AxisListViewModel : ObservableObject
-    {
-        private readonly bool _numbers;
-        private readonly Action _changed;
-        private string _quick;
-        private string _quickError = string.Empty;
-        private GridAxisRow? _selectedRow;
-
-        public AxisListViewModel(string label, bool numbers, IEnumerable<GridAxis> axes, Action changed)
-        {
-            Label = label;
-            _numbers = numbers;
-            _changed = changed ?? throw new ArgumentNullException(nameof(changed));
-            foreach (GridAxis axis in axes)
-            {
-                Add(new GridAxisRow(axis.Name, axis.Spacing));
-            }
-
-            Rows.CollectionChanged += (sender, args) => Renumber();
-            Renumber();
-            _quick = GridSpacing.Format(Rows.Skip(1).Select(r => r.Spacing));
-
-            ApplyQuickCommand = new RelayCommand(ApplyQuick);
-            AutoNameCommand = new RelayCommand(AutoName);
-            AddCommand = new RelayCommand(AddRow);
-            RemoveCommand = new RelayCommand(RemoveRow, () => Rows.Count > 0);
-        }
-
-        public string Label { get; }
-
-        /// <summary>Người dùng chọn dòng khác (bấm vào ô tên / khoảng cách).</summary>
-        public event EventHandler? Selected;
-
-        /// <summary>Dòng đang chọn trong bảng (DataGrid.SelectedItem).</summary>
-        public GridAxisRow? SelectedRow
-        {
-            get => _selectedRow;
-            set
-            {
-                if (SetProperty(ref _selectedRow, value) && value != null)
+                if (_preview is null)
                 {
-                    Selected?.Invoke(this, EventArgs.Empty);
+                    _preview = GridPreview.Render(
+                        _system,
+                        (IReadOnlyCollection<string>?)_selectedIssue?.AxisIds ?? _selectedRow?.AxisIds,
+                        _selectedIssue?.Location,
+                        _options.Tolerances);
+                    _previewBounds = _preview is DrawingImage drawing ? drawing.Drawing.Bounds : Rect.Empty;
                 }
+
+                return _preview;
             }
         }
 
-        /// <summary>Chỉ số dòng đang chọn (−1 = không): 0 = trục đầu; k ≥ 1 = nhịp giữa trục k−1 và k.</summary>
-        public int SelectedIndex => _selectedRow is null ? -1 : Rows.IndexOf(_selectedRow);
+        /// <summary>Gợi ý gộp trục lẻ đang hiện ("3 trục song song 90° — 2x3600 — gộp thành nhóm?"); rỗng = không có.</summary>
+        public string MergeText => _merge is null ? string.Empty : _merge.Description + " — gộp thành nhóm?";
 
-        public void ClearSelection()
-        {
-            _selectedRow = null;
-            OnPropertyChanged(nameof(SelectedRow));
-        }
+        public bool HasMerge => _merge != null;
 
-        public string Header => $"Trục {Label} ({(_numbers ? "1, 2, 3…" : "A, B, C…")})";
+        /// <summary>Bấm vào ảnh xem trước (điểm chuẩn hóa 0..1) → chọn dòng của trục gần nhất.</summary>
+        public ICommand PreviewClickCommand { get; }
 
-        public ObservableCollection<GridAxisRow> Rows { get; } = new ObservableCollection<GridAxisRow>();
+        public ICommand MergeCommand { get; }
 
-        /// <summary>Nhập nhanh khoảng cách nhịp, vd. "3x3600 4500" → Áp (Enter).</summary>
-        public string Quick
-        {
-            get => _quick;
-            set => SetProperty(ref _quick, value ?? string.Empty);
-        }
+        public ICommand SkipMergeCommand { get; }
 
-        public string QuickError
-        {
-            get => _quickError;
-            private set => SetProperty(ref _quickError, value);
-        }
+        public ICommand AddParallelCommand { get; }
 
-        public ICommand ApplyQuickCommand { get; }
+        public ICommand AddRadialCommand { get; }
 
-        public ICommand AutoNameCommand { get; }
+        public ICommand AddConcentricCommand { get; }
 
-        public ICommand AddCommand { get; }
+        public ICommand AddOffsetAxisCommand { get; }
+
+        public ICommand AddPivotAxisCommand { get; }
 
         public ICommand RemoveCommand { get; }
 
-        public List<GridAxis> ToAxes() => Rows.Select((r, i) => new GridAxis(r.Name.Trim(), i == 0 ? 0 : r.Spacing)).ToList();
+        public ICommand ApplyTemplateCommand { get; }
 
-        private void ApplyQuick()
+        public ICommand CheckCommand { get; }
+
+        /// <summary>
+        /// Kiểm tra lưới rồi gom kết quả (bản sao); lỗi → null (lý do ở <see cref="Error"/> + danh sách). Còn cảnh báo → lần bấm đầu chỉ hiện danh sách,
+        /// bấm OK lần nữa mới lưu.
+        /// </summary>
+        public GridSystem? TryBuild()
         {
-            if (!GridSpacing.TryParse(Quick, out List<double> spans, out string error))
+            if (_selectedRow?.IsDirty == true && !Apply(_selectedRow))
             {
-                QuickError = error;
+                return null;
+            }
+
+            List<GridIssue> issues = RunCheck(showOk: false);
+            int errors = issues.Count(i => i.IsError);
+            if (errors > 0)
+            {
+                Error = $"Lưới còn {errors} lỗi (danh sách Kiểm tra lưới) — sửa rồi bấm OK.";
+                return null;
+            }
+
+            if (issues.Count > 0 && !_warningsSeen)
+            {
+                _warningsSeen = true;
+                Error = $"Lưới có {issues.Count} cảnh báo (danh sách Kiểm tra lưới) — xem lại, bấm OK lần nữa để vẫn lưu.";
+                return null;
+            }
+
+            Error = string.Empty;
+            return _system.Clone();
+        }
+
+        /// <summary>Áp dòng đang sửa. Lỗi → lỗi hiện dưới dòng, lưới không đổi.</summary>
+        internal bool Apply(GridRowViewModel row)
+        {
+            GridTableResult result = GridTable.Apply(_system, row.ToRow(), _options);
+            if (!result.Ok)
+            {
+                row.Error = string.Join(" ", result.Errors);
+                return false;
+            }
+
+            Accept(result, row.Id);
+            return true;
+        }
+
+        private void Add(GridTableResult result)
+        {
+            if (_selectedRow?.IsDirty == true)
+            {
+                _selectedRow.Revert();
+            }
+
+            if (!result.Ok)
+            {
+                Error = string.Join(" ", result.Errors);
                 return;
             }
 
-            QuickError = string.Empty;
-            List<string> names = Rows.Select(r => r.Name).ToList();
-            List<string> suggested = Suggest(spans.Count + 1);
-            Rows.Clear();
-            for (int i = 0; i <= spans.Count; i++)
+            Accept(result, result.NewRowId);
+        }
+
+        private void RemoveSelected()
+        {
+            if (_selectedRow is null)
             {
-                string name = i < names.Count && names[i].Trim().Length > 0 ? names[i] : suggested[i];
-                Add(new GridAxisRow(name, i == 0 ? 0 : spans[i - 1]));
+                return;
             }
 
+            int index = Rows.IndexOf(_selectedRow);
+            GridTableResult result = GridTable.Remove(_system, _selectedRow.Id, _options);
+            _system = result.System;
+            Message = string.Join(" ", result.Messages);
+            List<GridTableRow> rows = GridTable.Rows(_system);
+            ReloadRows(rows.Count == 0 ? null : rows[Math.Min(Math.Max(index, 0), rows.Count - 1)].Id);
+        }
+
+        private void ApplyTemplate()
+        {
+            if (_selectedTemplate is null)
+            {
+                return;
+            }
+
+            GridSystem fresh = _selectedTemplate.Build();
+            fresh.Overhang = _system.Overhang;
+            fresh.BubbleBothEnds = _system.BubbleBothEnds;
+            _system = fresh;
+            Message = $"Đã dùng mẫu \"{_selectedTemplate.Name}\" — sửa từng dòng cho đúng công trình (Hủy = giữ lưới cũ).";
+            ReloadRows(_system.Groups.Select(g => g.Id).FirstOrDefault());
+        }
+
+        private void Accept(GridTableResult result, string? selectId)
+        {
+            _system = result.System;
+            Message = string.Join(" ", result.Messages);
+            Error = string.Empty;
+            ReloadRows(selectId);
+        }
+
+        private void ReloadRows(string? selectId)
+        {
+            _reloading = true;
+            try
+            {
+                Rows.Clear();
+                foreach (GridTableRow row in GridTable.Rows(_system))
+                {
+                    Rows.Add(new GridRowViewModel(this, row));
+                }
+            }
+            finally
+            {
+                _reloading = false;
+            }
+
+            _selectedRow = Rows.FirstOrDefault(r => r.Id == selectId) ?? Rows.FirstOrDefault();
+            OnPropertyChanged(nameof(SelectedRow));
+            OnPropertyChanged(nameof(Overhang));
+            OnPropertyChanged(nameof(BubbleBothEnds));
+            _warningsSeen = false;
+            if (Issues.Count > 0)
+            {
+                RunCheck(showOk: false); // danh sách lỗi đang mở → cập nhật theo lưới mới
+            }
+
+            RefreshMerge();
             Changed();
         }
 
-        private void AutoName()
+        private void PickInPreview(object? parameter)
         {
-            List<string> names = Suggest(Rows.Count);
-            for (int i = 0; i < Rows.Count; i++)
+            if (!(parameter is Point uv) || _previewBounds.IsEmpty || _previewBounds.Width <= 0 || _previewBounds.Height <= 0)
             {
-                Rows[i].Name = names[i];
+                return;
+            }
+
+            // Ảnh vẽ (x, −y) — đổi điểm bấm về toạ độ lưới.
+            var at = new Vector2(_previewBounds.X + (uv.X * _previewBounds.Width), -(_previewBounds.Y + (uv.Y * _previewBounds.Height)));
+            double radius = Math.Max(_previewBounds.Width, _previewBounds.Height) / 40;
+            string? axisId = GridAxisEdits.NearestAxis(GridLayout.Compute(_system, _options), at, radius);
+            GridRowViewModel? row = axisId is null ? null : Rows.FirstOrDefault(r => r.AxisIds.Contains(axisId));
+            if (row != null)
+            {
+                SelectedIssue = null;
+                SelectedRow = row;
             }
         }
 
-        private void AddRow()
+        private void MergeSuggested()
         {
-            double last = Rows.Count > 1 ? Rows[Rows.Count - 1].Spacing : 3600;
-            Add(new GridAxisRow(Suggest(Rows.Count + 1).Last(), Rows.Count == 0 ? 0 : last));
-            Changed();
-        }
-
-        private void RemoveRow()
-        {
-            if (Rows.Count > 0)
+            if (_merge is null)
             {
-                Rows.RemoveAt(Rows.Count - 1);
-                Changed();
-            }
-        }
-
-        private List<string> Suggest(int count) => _numbers ? GridNames.Numbers(count) : GridNames.Letters(count);
-
-        private void Add(GridAxisRow row)
-        {
-            row.PropertyChanged += OnRowChanged;
-            Rows.Add(row);
-        }
-
-        private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(GridAxisRow.Spacing))
-            {
-                _quick = GridSpacing.Format(Rows.Skip(1).Select(r => r.Spacing));
-                OnPropertyChanged(nameof(Quick));
+                return;
             }
 
-            _changed();
+            GridTableResult result = GridTable.Merge(_system, _merge, _options);
+            if (!result.Ok)
+            {
+                Error = string.Join(" ", result.Errors);
+                return;
+            }
+
+            string? group = result.System.FindAxis(_merge.AxisIds[0])?.Group;
+            Accept(result, group);
+            Message = "Đã gộp thành nhóm — sửa khoảng / tên ở dòng nhóm mới.";
         }
 
-        private void Renumber()
+        private void RefreshMerge()
         {
-            for (int i = 0; i < Rows.Count; i++)
+            _merge = GridTable.MergeSuggestions(_system, _options.Tolerances).FirstOrDefault(m => !_skippedMerges.Contains(MergeKey(m)));
+            OnPropertyChanged(nameof(MergeText));
+            OnPropertyChanged(nameof(HasMerge));
+        }
+
+        private static string MergeKey(GridMergeSuggestion merge) => string.Join("|", merge.AxisIds.OrderBy(id => id, StringComparer.Ordinal));
+
+        private List<GridIssue> RunCheck(bool showOk)
+        {
+            List<GridIssue> issues = GridLint.Check(_system, GridLayout.Compute(_system, _options), _options.Tolerances);
+            _selectedIssue = null;
+            Issues.Clear();
+            foreach (GridIssue issue in issues)
             {
-                Rows[i].IsFirst = i == 0;
+                Issues.Add(new GridIssueViewModel(issue));
             }
+
+            OnPropertyChanged(nameof(SelectedIssue));
+            if (showOk)
+            {
+                Message = issues.Count == 0 ? "Kiểm tra lưới: không có lỗi." : $"Kiểm tra lưới: {issues.Count(i => i.IsError)} lỗi, {issues.Count(i => !i.IsError)} cảnh báo — bấm một dòng để xem chỗ đó trên hình.";
+            }
+
+            Redraw();
+            return issues;
         }
 
         private void Changed()
         {
-            Renumber();
-            _quick = GridSpacing.Format(Rows.Skip(1).Select(r => r.Spacing));
-            OnPropertyChanged(nameof(Quick));
-            _changed();
+            OnPropertyChanged(nameof(Summary));
+            Redraw();
+        }
+
+        private void Redraw()
+        {
+            _preview = null;
+            OnPropertyChanged(nameof(Preview));
         }
     }
 
-    /// <summary>Một dòng trong bảng trục: tên + khoảng cách tới trục trước (trục đầu không có khoảng cách).</summary>
-    public sealed class GridAxisRow : ObservableObject
+    /// <summary>Một dòng của bảng lưới (nhóm / trục lẻ) — chữ người dùng gõ; Enter / Áp → <see cref="GridTable.Apply"/>.</summary>
+    public sealed class GridRowViewModel : ObservableObject
     {
-        private string _name;
-        private double _spacing;
-        private bool _isFirst;
+        private readonly GridDialogViewModel _owner;
+        private readonly GridTableRow _row;
+        private string _anchor;
+        private string _angle;
+        private bool _stacksRight;
+        private string _values;
+        private string _names;
+        private string _error = string.Empty;
 
-        public GridAxisRow(string name, double spacing)
+        internal GridRowViewModel(GridDialogViewModel owner, GridTableRow row)
         {
-            _name = name ?? string.Empty;
-            _spacing = spacing;
+            _owner = owner;
+            _row = row;
+            _anchor = row.AnchorText;
+            _angle = row.AngleText;
+            _stacksRight = row.StacksRight;
+            _values = row.ValuesText;
+            _names = row.NamesText;
+            ApplyCommand = new RelayCommand(() => _owner.Apply(this));
+            RevertCommand = new RelayCommand(Revert);
         }
 
-        public string Name
+        public string Id => _row.Id;
+
+        public IReadOnlyList<string> AxisIds => _row.AxisIds;
+
+        public GridRowKind Kind => _row.Kind;
+
+        public string Title => _row.Title;
+
+        public string KindLabel => Kind switch
         {
-            get => _name;
-            set => SetProperty(ref _name, value ?? string.Empty);
+            GridRowKind.Parallel => "Nhóm song song",
+            GridRowKind.Radial => "Nhóm quạt (trục qua một tâm)",
+            GridRowKind.Concentric => "Nhóm cung đồng tâm",
+            GridRowKind.OffsetAxis => "Trục phụ — song song / đồng tâm cách một trục",
+            GridRowKind.PivotAxis => "Trục lẻ — qua một nút, theo một phương",
+            _ => "Trục cố định (nét CAD lẻ) — chỉ sửa tên",
+        };
+
+        public string AnchorLabel => Kind switch
+        {
+            GridRowKind.Concentric => "Tâm: quạt 9 / nút D-5 / gốc / x, y",
+            GridRowKind.OffsetAxis => "Trục gốc (tên)",
+            GridRowKind.PivotAxis => "Qua nút: D-5 / 2 + 1200 / gốc / x, y",
+            _ => "Gắn tại: nút D-5 / 2 + 1200 (cách trục) / gốc / x, y",
+        };
+
+        public string AngleLabel => Kind switch
+        {
+            GridRowKind.Radial => "Phương trục đầu (°)",
+            GridRowKind.Concentric => "Góc cung đầu..cuối (°) — trống = theo quạt",
+            _ => "Phương trục (°) — 90 = dọc, 0 = ngang",
+        };
+
+        public string ValuesLabel => Kind switch
+        {
+            GridRowKind.Radial => "Bước góc (°) — vd. 3x15 10",
+            GridRowKind.Concentric => "Bán kính — vd. R6000 R8000 (số không có R = cộng thêm)",
+            GridRowKind.OffsetAxis => "Khoảng cách (mm) — dương = về phía trục sau",
+            GridRowKind.FixedAxis => "Toạ độ",
+            _ => "Khoảng cách các nhịp (mm) — vd. 3x3600 4500",
+        };
+
+        public string NamesLabel => _row.IsGroup ? "Tên trục — 1.. / A.. (đánh tiếp) hoặc liệt kê A B C" : "Tên trục";
+
+        public bool HasAnchor => Kind != GridRowKind.FixedAxis;
+
+        public bool HasAngle => Kind == GridRowKind.Parallel || Kind == GridRowKind.Radial || Kind == GridRowKind.Concentric || Kind == GridRowKind.PivotAxis;
+
+        public bool HasSide => Kind == GridRowKind.Parallel;
+
+        public bool HasValues => Kind != GridRowKind.PivotAxis;
+
+        public bool ValuesEditable => Kind != GridRowKind.FixedAxis;
+
+        public string AnchorText
+        {
+            get => _anchor;
+            set => Edit(ref _anchor, value);
         }
 
-        public double Spacing
+        public string AngleText
         {
-            get => _spacing;
-            set => SetProperty(ref _spacing, value);
+            get => _angle;
+            set => Edit(ref _angle, value);
         }
 
-        /// <summary>Trục đầu: ô khoảng cách khóa (luôn 0).</summary>
-        public bool IsFirst
+        /// <summary>Song song: các trục xếp sang phải theo phương trục (trục dọc hướng lên → sang phải).</summary>
+        public bool StacksRight
         {
-            get => _isFirst;
+            get => _stacksRight;
             set
             {
-                if (SetProperty(ref _isFirst, value))
+                if (SetProperty(ref _stacksRight, value))
                 {
-                    OnPropertyChanged(nameof(SpacingEditable));
+                    _owner.Apply(this); // ô đánh dấu: áp ngay
                 }
             }
         }
 
-        public bool SpacingEditable => !_isFirst;
+        public string ValuesText
+        {
+            get => _values;
+            set => Edit(ref _values, value);
+        }
+
+        public string NamesText
+        {
+            get => _names;
+            set => Edit(ref _names, value);
+        }
+
+        public string Error
+        {
+            get => _error;
+            set => SetProperty(ref _error, value ?? string.Empty);
+        }
+
+        /// <summary>Đã gõ khác dữ liệu nhưng chưa áp.</summary>
+        public bool IsDirty => _anchor != _row.AnchorText || _angle != _row.AngleText || _stacksRight != _row.StacksRight
+            || _values != _row.ValuesText || _names != _row.NamesText;
+
+        public ICommand ApplyCommand { get; }
+
+        public ICommand RevertCommand { get; }
+
+        internal GridTableRow ToRow()
+        {
+            GridTableRow row = _row.Clone();
+            row.AnchorText = _anchor;
+            row.AngleText = _angle;
+            row.StacksRight = _stacksRight;
+            row.ValuesText = _values;
+            row.NamesText = _names;
+            return row;
+        }
+
+        internal void Revert()
+        {
+            _anchor = _row.AnchorText;
+            _angle = _row.AngleText;
+            _stacksRight = _row.StacksRight;
+            _values = _row.ValuesText;
+            _names = _row.NamesText;
+            Error = string.Empty;
+            OnPropertyChanged(nameof(AnchorText));
+            OnPropertyChanged(nameof(AngleText));
+            OnPropertyChanged(nameof(StacksRight));
+            OnPropertyChanged(nameof(ValuesText));
+            OnPropertyChanged(nameof(NamesText));
+        }
+
+        private void Edit(ref string field, string? value)
+        {
+            if (SetProperty(ref field, value ?? string.Empty))
+            {
+                Error = string.Empty;
+            }
+        }
+    }
+
+    /// <summary>Một dòng của danh sách Kiểm tra lưới.</summary>
+    public sealed class GridIssueViewModel
+    {
+        internal GridIssueViewModel(GridIssue issue)
+        {
+            Issue = issue;
+        }
+
+        public GridIssue Issue { get; }
+
+        public string Text => (Issue.IsError ? "Lỗi: " : "Cảnh báo: ") + Issue.Message;
+
+        public bool IsError => Issue.IsError;
+
+        public IReadOnlyList<string> AxisIds => Issue.AxisIds;
+
+        public Vector2? Location => Issue.Location;
     }
 }

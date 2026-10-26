@@ -87,8 +87,9 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Form lưới trục CHUNG của công trình: sửa lưới → lưu vào khung công trình → cập nhật MỌI block lưới trong không gian
-        /// hiện tại (mỗi block giữ điểm gốc + góc riêng: mặt bằng tầng, trích đoạn...). Chưa có block nào → chọn điểm gốc để vẽ.
+        /// Bảng lưới trục CHUNG của công trình (v2, G2 — nhóm song song / xiên / quạt / cung, trục phụ, mẫu nhanh, Kiểm tra lưới): sửa lưới → lưu vào
+        /// khung công trình → cập nhật MỌI block lưới trong không gian hiện tại (mỗi block giữ điểm gốc + góc riêng: mặt bằng tầng, trích đoạn...).
+        /// Chưa có block nào → chọn điểm gốc để vẽ.
         /// </summary>
         [CommandMethod(ProjectCommandNames.GridForm)]
         public void GridForm()
@@ -100,24 +101,17 @@ namespace TPArch.Module.Project.Commands
                 List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
 
                 ProjectModel effective = service.GetEffective();
-                if (!(GridMigration.ToAxisGrid(effective.Grid) is AxisGrid initial))
-                {
-                    // G1b: bảng lưới vẫn là bảng dọc × ngang; lưới chung có nhóm xiên / quạt / trục lẻ sửa bằng bảng lưới v2 (G2).
-                    ed.WriteMessage("\nTP-Arch: lưới chung có nhóm xiên / quạt / trục lẻ — bảng lưới hiện chỉ sửa được lưới dọc × ngang (bảng lưới v2: chặng G2).");
-                    return;
-                }
-
-                var dialog = new GridDialog(new GridDialogViewModel(initial, isEdit: blocks.Count > 0));
+                var dialog = new GridDialog(new GridDialogViewModel(effective.Grid, isEdit: blocks.Count > 0, settings.Grid));
                 if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
                 {
                     return;
                 }
 
-                AxisGrid edited = dialog.Result;
+                GridSystem shared = dialog.Result;
                 PlacedGrid? fresh = null;
                 if (blocks.Count == 0)
                 {
-                    PromptPointResult origin = ed.GetPoint("\nĐiểm gốc lưới (giao trục đầu tiên dọc × ngang): ");
+                    PromptPointResult origin = ed.GetPoint("\nĐiểm gốc lưới (điểm \"gốc\" của bảng lưới — thường là giao trục đầu tiên dọc × ngang): ");
                     if (origin.Status != PromptStatus.OK)
                     {
                         return;
@@ -126,37 +120,12 @@ namespace TPArch.Module.Project.Commands
                     Matrix3d ucs = ed.CurrentUserCoordinateSystem;
                     Point3d o = origin.Value.TransformBy(ucs);
                     Vector3d x = Vector3d.XAxis.TransformBy(ucs);
-                    fresh = new PlacedGrid(PlacedGrid.FromAxisGrid(edited).System, o.X, o.Y, Math.Atan2(x.Y, x.X));
+                    fresh = new PlacedGrid(shared.Clone(), o.X, o.Y, Math.Atan2(x.Y, x.X));
                 }
 
-                // Lưới chung lưu không kèm vị trí (vị trí là của từng block) — lưới v2, mã trục tất định theo vị trí (G1b).
-                GridSystem shared = PlacedGrid.FromAxisGrid(edited).System;
-
-                // Ghi vào khung đã LƯU (không kéo theo phần tầng đang sửa dở trên tab); bản nháp nhận lưới mới luôn.
-                ProjectModel stored = service.GetCurrent();
-                stored.Grid = shared.Clone();
-                if (service.Pending != null)
-                {
-                    service.Pending.Grid = shared.Clone();
-                }
-
-                var gridWarnings = new List<string>();
-                db.Run(tr =>
-                {
-                    var renderer = new GridRenderer(tr, db, settings);
-                    if (fresh != null)
-                    {
-                        renderer.Create(fresh);
-                    }
-
-                    GridSync.UpdateBlocks(tr, db, renderer, blocks, shared, gridWarnings);
-                });
-
-                PrintWarnings(ed, gridWarnings);
-                WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
-
+                SaveSharedGrid(doc, ed, service, settings, blocks, shared, fresh);
                 ed.WriteMessage(
-                    $"\nTP-Arch: lưới chung {edited.Vertical.Count} trục dọc × {edited.Horizontal.Count} trục ngang — "
+                    $"\nTP-Arch: lưới chung {GridTable.Summary(shared)} — "
                     + (fresh != null ? "đã vẽ tại điểm gốc." : $"đã cập nhật {blocks.Count} lưới trong bản vẽ.")
                     + " Bấm \"Áp tường\" (tab Shop Tường) rồi chọn lưới để dựng tường.");
                 service.RaiseChanged();
@@ -164,26 +133,51 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Đổi đoạn thò của lưới chung (mọi block lưới + khung mặt bằng vẽ lại) — dùng khi dim tự động cần bóng trục sát dim.
-        /// <paramref name="change"/> sửa đoạn thò trên lưới chung (gọi cho cả bản nháp nếu có). Cùng lệnh với dim → một lần U trả lại cả hai.
+        /// Lưu lưới chung (khung đã LƯU + bản nháp tab) → vẽ block mới <paramref name="fresh"/> (nếu có) + cập nhật các block lưới <paramref name="blocks"/>
+        /// → vẽ lại khung nhìn. Một giao dịch cho lưới, một cho khung công trình (như trước G2).
         /// </summary>
-        private static void SetGridOverhangs(Document doc, Editor ed, ProjectService service, Action<AxisGrid> change)
+        private static void SaveSharedGrid(Document doc, Editor ed, ProjectService service, ProjectSettings settings, List<(ObjectId Id, PlacedGrid Grid)> blocks,
+            GridSystem shared, PlacedGrid? fresh)
+        {
+            Database db = doc.Database;
+
+            // Ghi vào khung đã LƯU (không kéo theo phần tầng đang sửa dở trên tab); bản nháp nhận lưới mới luôn.
+            ProjectModel stored = service.GetCurrent();
+            stored.Grid = shared.Clone();
+            if (service.Pending != null)
+            {
+                service.Pending.Grid = shared.Clone();
+            }
+
+            var gridWarnings = new List<string>();
+            db.Run(tr =>
+            {
+                var renderer = new GridRenderer(tr, db, settings);
+                if (fresh != null)
+                {
+                    renderer.Create(fresh);
+                }
+
+                GridSync.UpdateBlocks(tr, db, renderer, blocks, shared, gridWarnings);
+            });
+
+            PrintWarnings(ed, gridWarnings);
+            WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
+        }
+
+        /// <summary>
+        /// Thay lưới chung bằng <paramref name="shared"/> (vd. đoạn thò từng nhóm vừa khít dim tự động) — mọi block lưới + khung mặt bằng vẽ lại. Cùng lệnh
+        /// với dim → một lần U trả lại cả hai. Bản nháp tab nhận lưới mới (như TPA_GRID_FORM).
+        /// </summary>
+        private static void SetSharedGrid(Document doc, Editor ed, ProjectService service, GridSystem shared)
         {
             Database db = doc.Database;
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel stored = service.GetCurrent();
-            if (!(GridMigration.ToAxisGrid(stored.Grid) is AxisGrid v1))
-            {
-                ed.WriteMessage("\nTP-Arch: lưới chung có nhóm xiên / quạt / trục lẻ — chưa tự chỉnh đoạn thò cho dim (chặng G2).");
-                return;
-            }
-
-            change(v1);
-            GridSystem shared = GridMigration.FromAxisGrid(v1);
             stored.Grid = shared.Clone();
             if (service.Pending != null)
             {
-                service.Pending.Grid = shared.Clone(); // như TPA_GRID_FORM: bản nháp nhận lưới chung mới
+                service.Pending.Grid = shared.Clone();
             }
 
             var gridWarnings = new List<string>();

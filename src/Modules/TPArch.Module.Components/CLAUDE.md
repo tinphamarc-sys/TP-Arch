@@ -60,3 +60,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
 ## I7d — bảng thống kê là AutoCAD Table (ADR-0011, đã viết code 26/10, chờ build)
 
 - `ComponentScheduleRenderer` vẽ qua `ToolTables`; `ComponentTableSource` (đăng ký ở `ComponentsModule`). Spec interop "Ghi chú I7d".
+
+## G2b — gắn lưới (đã viết code 26/10, chờ build)
+
+- Cột xoay theo trục tại nút (`ColumnRules.GridNodes`: trục U của nút — ngang v1 / cung / nhóm xếp trái); `GridNode` mang mã trục U / V + phương.
+- Lưu `host` (Core `Grids/GridHosts.cs`): cột hút giao trục / T mọi giao trục → `ColumnRules.Attach` (`ColumnJig.Build`, `PlaceInWindow`); dầm T mọi nhịp →
+  `BeamRules.Attach(beam, span)`, vẽ dầm nút → nút → `BeamRules.AttachBetween`. Chưa ai đọc `host` (đi theo lưới ở G6).
+

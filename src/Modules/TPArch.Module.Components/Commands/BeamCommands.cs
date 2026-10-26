@@ -140,6 +140,8 @@ namespace TPArch.Module.Components.Commands
                                 continue;
                             }
 
+                            BeamRules.AttachBetween(beam, startNode, jig.Node); // G2b: hai đầu là nút cùng trục → lưu trục + nút–nút
+
                             if (BeamRules.Exists(axes, beam.Start, beam.End))
                             {
                                 ed.WriteMessage($"\nTP-Arch: đã có dầm trên đoạn {(beam.Mark.Length > 0 ? beam.Mark : "này")} — bỏ qua.");
@@ -159,6 +161,7 @@ namespace TPArch.Module.Components.Commands
 
                             start = jig.End;
                             startName = endName;
+                            startNode = jig.Node;
                         }
                     }
                 }
@@ -355,6 +358,7 @@ namespace TPArch.Module.Components.Commands
                 }
 
                 Beam beam = BeamRules.Create(type, span.Start, span.End, offset, span.Name);
+                BeamRules.Attach(beam, span); // G2b: lưu trục + nút đầu / cuối của nhịp
                 BeamRules.ApplyLevel(beam, level.Id, level.Top);
                 beams.Add(beam);
                 axes.Add((span.Start, span.End));

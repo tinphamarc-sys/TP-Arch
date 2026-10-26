@@ -287,6 +287,109 @@ namespace TPArch.Core.Project
         public double Toward { get; set; }
 
         public List<double> Stations { get; } = new List<double>();
+
+        /// <summary>
+        /// Góc khung của chuỗi (radian, toạ độ lưới; G2b — dim xiên): <see cref="Stations"/> / <see cref="Line"/> tính trong khung xoay góc này
+        /// (<see cref="Local"/> đổi về toạ độ lưới). 0 = như cũ (lưới vuông góc).
+        /// </summary>
+        public double FrameAngle { get; set; }
+
+        /// <summary>Nhóm trục song song mà chuỗi dim (lớp trục / tổng) đo — để chỉnh đoạn thò của đúng nhóm (G2b).</summary>
+        public string GroupId { get; set; } = string.Empty;
+
+        /// <summary>Điểm (dọc chuỗi, ngang chuỗi) → toạ độ lưới.</summary>
+        public Vector2 Local(double along, double across)
+        {
+            Vector2 p = Horizontal ? new Vector2(along, across) : new Vector2(across, along);
+            if (Math.Abs(FrameAngle) < 1e-15)
+            {
+                return p;
+            }
+
+            double c = Math.Cos(FrameAngle), s = Math.Sin(FrameAngle);
+            return new Vector2((p.X * c) - (p.Y * s), (p.X * s) + (p.Y * c));
+        }
+
+        /// <summary>Phương ngang chuỗi (toạ độ lưới) — <see cref="Line"/> đo theo phương này.</summary>
+        public Vector2 AcrossDirection => Local(0, 1) - Local(0, 0);
+    }
+
+    /// <summary>
+    /// Đoạn thò cần cho dim của TỪNG nhóm song song (G2b — thay <see cref="DimSideValues"/> bốn phía của lưới vuông góc): mã nhóm → (đầu, cuối) trục,
+    /// mm tính từ giao điểm ngoài cùng. Null = đầu đó không có dim (theo đoạn thò chung).
+    /// </summary>
+    public sealed class GridOverhangNeeds
+    {
+        private readonly Dictionary<string, (double? Start, double? End)> _needs = new Dictionary<string, (double? Start, double? End)>(StringComparer.Ordinal);
+
+        public bool Any => _needs.Values.Any(v => v.Start.HasValue || v.End.HasValue);
+
+        public IReadOnlyDictionary<string, (double? Start, double? End)> Groups => _needs;
+
+        public (double? Start, double? End) For(string groupId) => _needs.TryGetValue(groupId ?? string.Empty, out var v) ? v : (null, null);
+
+        /// <summary>Nâng đầu (<paramref name="start"/> = true) / cuối trục của nhóm lên ít nhất <paramref name="value"/>.</summary>
+        public void Raise(string groupId, bool start, double value)
+        {
+            (double? a, double? b) = For(groupId);
+            _needs[groupId] = start ? (Math.Max(a ?? double.MinValue, value), b) : (a, Math.Max(b ?? double.MinValue, value));
+        }
+
+        public void Raise(GridOverhangNeeds other)
+        {
+            foreach (KeyValuePair<string, (double? Start, double? End)> pair in other._needs)
+            {
+                if (pair.Value.Start.HasValue)
+                {
+                    Raise(pair.Key, true, pair.Value.Start.Value);
+                }
+
+                if (pair.Value.End.HasValue)
+                {
+                    Raise(pair.Key, false, pair.Value.End.Value);
+                }
+            }
+        }
+
+        /// <summary>Có nhóm nào đoạn thò hiện tại (riêng từng trục, không có = chung) ngắn hơn nhu cầu (quá <paramref name="tolerance"/>).</summary>
+        public bool Short(GridSystem system, double tolerance)
+        {
+            foreach (GridAxisDef axis in system.Axes.Where(a => a.Group != null))
+            {
+                (double? start, double? end) = For(axis.Group!);
+                if ((start ?? 0) > (axis.StartOverhang ?? system.Overhang) + tolerance || (end ?? 0) > (axis.EndOverhang ?? system.Overhang) + tolerance)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Lưới với đoạn thò riêng từng đầu của MỌI trục trong nhóm song song = nhu cầu làm tròn lên <paramref name="step"/> (đầu không có dim → theo
+        /// chung, như bản lưới vuông góc). Không đổi gì đáng kể (lệch &lt; <paramref name="step"/>) → null.
+        /// </summary>
+        public GridSystem? Apply(GridSystem system, double step = 50)
+        {
+            GridSystem result = system.Clone();
+            bool changed = false;
+            double? Fit(double? need) => need.HasValue ? Math.Ceiling(need.Value / step) * step : (double?)null;
+            bool Differs(double? a, double? b) => a.HasValue != b.HasValue || (a.HasValue && Math.Abs(a.Value - b!.Value) >= step);
+            foreach (GridGroup group in result.Groups.Where(g => g.Kind == GridGroupKind.Parallel))
+            {
+                (double? start, double? end) = For(group.Id);
+                double? s = Fit(start), e = Fit(end);
+                foreach (GridAxisDef axis in result.Axes.Where(a => a.Group == group.Id))
+                {
+                    changed |= Differs(s, axis.StartOverhang) || Differs(e, axis.EndOverhang);
+                    axis.StartOverhang = s;
+                    axis.EndOverhang = e;
+                }
+            }
+
+            return changed ? result : null;
+        }
     }
 
     /// <summary>Một tag (toạ độ lưới): chữ căn giữa tại <see cref="At"/>, góc đọc được, có khung chữ nhật hay không.</summary>
@@ -370,57 +473,224 @@ namespace TPArch.Core.Project
                         'L' => xs.Count > 0 ? xs.Min() : grid.OriginX,
                         _ => xs.Count > 0 ? xs.Max() : grid.OriginX,
                     };
-                var candidates = new List<DimChain>();
-
-                // Lớp 1: chi tiết.
-                if (hasWalls)
-                {
-                    double lo = horizontal ? minX : minY;
-                    double hi = horizontal ? maxX : maxY;
-                    AddChain(candidates, side, 1, horizontal, 0, -outward, DetailStations(list, horizontal, face, outward, lo, hi));
-                }
-
-                // Lớp 2: trục vuông góc phía đó.
-                IReadOnlyList<double> axes = horizontal ? xs : ys;
-                if (axes.Count >= 2)
-                {
-                    AddChain(candidates, side, 2, horizontal, 0, -outward, axes);
-                }
-
-                // Lớp 3: tổng = trục đầu → trục cuối (người dùng 24/10: "dim ngoài cùng là dim bắt vào trục"); chưa đủ 2 trục: mặt ngoài.
-                if (axes.Count >= 2)
-                {
-                    AddChain(candidates, side, 3, horizontal, 0, -outward, new[] { axes.Min(), axes.Max() });
-                }
-                else if (hasWalls)
-                {
-                    AddChain(candidates, side, 3, horizontal, 0, -outward, horizontal ? new[] { minX, maxX } : new[] { minY, maxY });
-                }
-
-                // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục; tổng trùng trục (chỉ 2 trục → "dim 2 lớp thôi").
-                DimChain? detail = candidates.FirstOrDefault(c => c.Layer == 1);
-                DimChain? axis = candidates.FirstOrDefault(c => c.Layer == 2);
-                DimChain? total = candidates.FirstOrDefault(c => c.Layer == 3);
-                if (detail != null && (SameStations(detail, total) || SameStations(detail, axis)))
-                {
-                    candidates.Remove(detail);
-                }
-
-                if (total != null && SameStations(total, axis))
-                {
-                    candidates.Remove(total);
-                }
-
-                // Xếp từ trong ra, chuỗi bị bỏ không chừa chỗ.
-                for (int k = 0; k < candidates.Count; k++)
-                {
-                    candidates[k].Line = face + (outward * dimSpace * (FirstChainOffset + k));
-                }
-
+                double lo = horizontal ? minX : minY;
+                double hi = horizontal ? maxX : maxY;
+                List<DimChain> candidates = SideChains(side, horizontal, outward, face, list, horizontal ? xs : ys, lo, hi, dimSpace);
                 result.AddRange(candidates);
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Dim tự động theo NHÓM (G2b, spec grid-v2 — dim xiên): lưới vuông góc (đúng dạng v1) → y hệt <see cref="DimChains(AxisGrid, IReadOnlyList{SectionSolid}, double, string)"/>
+        /// (thêm mã nhóm cho từng chuỗi); lưới khác → mỗi nhóm song song ≥ 2 trục một bộ chuỗi trong KHUNG của nhóm (trục nhóm đứng thẳng, đường dim
+        /// vuông góc trục — dim xiên), đặt ở đầu / cuối trục; phía bản vẽ (<paramref name="sides"/> B / T / L / R) = hướng gần nhất của đầu đó.
+        /// Lớp chi tiết chỉ lấy tường thẳng góc với khung nhóm (cạnh dài nhất song song trục khung), tâm nằm trong phạm vi nhóm (± đoạn thò chung). Quạt / cung / trục lẻ: chưa dim (G4).
+        /// <paramref name="system"/>: lưới chung (toạ độ lưới); <paramref name="walls"/>: khối đứng tường toạ độ lưới.
+        /// </summary>
+        public static List<DimChain> DimChains(GridSystem system, IReadOnlyList<SectionSolid> walls, double dimSpace, string sides, GridLayoutOptions? options = null)
+        {
+            if (system is null)
+            {
+                throw new ArgumentNullException(nameof(system));
+            }
+
+            if (!(dimSpace > 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(dimSpace), "dimspace phải lớn hơn 0.");
+            }
+
+            string wanted = (sides ?? DimSides.All).ToUpperInvariant();
+            if (GridMigration.ToAxisGrid(system) is AxisGrid v1)
+            {
+                List<DimChain> chains = DimChains(v1, walls, dimSpace, wanted);
+                string vertical = system.Groups.FirstOrDefault(g => g.StacksRight)?.Id ?? string.Empty;
+                string horizontal = system.Groups.FirstOrDefault(g => !g.StacksRight)?.Id ?? string.Empty;
+                foreach (DimChain chain in chains)
+                {
+                    chain.GroupId = chain.Horizontal ? vertical : horizontal;
+                }
+
+                return chains;
+            }
+
+            GridLayoutResult layout = GridLayout.Compute(system, options);
+            List<SectionSolid> all = (walls ?? Array.Empty<SectionSolid>()).Where(w => w.Footprint.Count >= 3).ToList();
+            double alignTolerance = Math.Sin(Angles.ToRadians(0.5));
+            var result = new List<DimChain>();
+            foreach (GridGroup group in system.Groups.Where(g => g.Kind == GridGroupKind.Parallel))
+            {
+                List<LaidOutAxis> axes = system.AxesOf(group.Id).Select(a => layout.Axis(a.Id)).Where(a => a != null && !a.Curve.IsArc).Select(a => a!).ToList();
+                if (axes.Count < 2)
+                {
+                    continue;
+                }
+
+                // Khung nhóm: trục nhóm hướng +Y'; chọn góc trong (−90°, 90°] để chữ dim đọc xuôi.
+                double theta = Angles.Normalize(axes[0].CarrierDirection.Angle - (Math.PI / 2));
+                if (theta > (Math.PI / 2) + 1e-12)
+                {
+                    theta -= theta > (1.5 * Math.PI) + 1e-12 ? 2 * Math.PI : Math.PI;
+                }
+
+                Vector2 ToFrame(Vector2 p) => Rotate(p, -theta);
+                List<double> xs = axes.Select(a => ToFrame(a.CarrierPoint).X).ToList();
+                List<double> ends = axes.SelectMany(a => new[] { ToFrame((a.Core ?? a.Curve).Start).Y, ToFrame((a.Core ?? a.Curve).End).Y }).ToList();
+                double yLo = ends.Min(), yHi = ends.Max();
+                double reach = Math.Max(system.Overhang, 0);
+                List<SectionSolid> mine = all.Select(w => w.Map(ToFrame))
+                    .Where(w => Aligned(w.Footprint, alignTolerance))
+                    .Where(w =>
+                    {
+                        Vector2 c = w.Centroid;
+                        return c.X >= xs.Min() - reach && c.X <= xs.Max() + reach && c.Y >= yLo - reach && c.Y <= yHi + reach;
+                    })
+                    .ToList();
+                bool hasWalls = mine.Count > 0;
+                double minX = hasWalls ? mine.Min(w => w.Footprint.Min(p => p.X)) : 0;
+                double maxX = hasWalls ? mine.Max(w => w.Footprint.Max(p => p.X)) : 0;
+                double minY = hasWalls ? mine.Min(w => w.Footprint.Min(p => p.Y)) : 0;
+                double maxY = hasWalls ? mine.Max(w => w.Footprint.Max(p => p.Y)) : 0;
+
+                foreach (char frameSide in new[] { 'B', 'T' })
+                {
+                    double outward = frameSide == 'B' ? -1 : 1;
+                    char local = Cardinal(Rotate(new Vector2(0, outward), theta));
+                    if (wanted.IndexOf(local) < 0)
+                    {
+                        continue;
+                    }
+
+                    double face = hasWalls ? (frameSide == 'B' ? minY : maxY) : (frameSide == 'B' ? yLo : yHi);
+                    foreach (DimChain chain in SideChains(local, true, outward, face, mine, xs, minX, maxX, dimSpace))
+                    {
+                        chain.FrameAngle = Math.Abs(theta) < 1e-12 ? 0 : theta;
+                        chain.GroupId = group.Id;
+                        result.Add(chain);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Đoạn thò vừa khít dim theo NHÓM (G2b): mỗi chuỗi có mã nhóm → đầu trục phía chuỗi đó cần thò tới chuỗi + <see cref="BubbleGap"/> × dimspace
+        /// (tính từ giao điểm ngoài cùng của nhóm, theo phương ngang chuỗi). Lưới vuông góc: cùng số với <see cref="RequiredOverhangs"/>.
+        /// </summary>
+        public static GridOverhangNeeds RequiredAxisOverhangs(GridSystem system, IEnumerable<DimChain> chains, double dimSpace, GridLayoutOptions? options = null)
+        {
+            if (system is null)
+            {
+                throw new ArgumentNullException(nameof(system));
+            }
+
+            GridLayoutResult layout = GridLayout.Compute(system, options);
+            var result = new GridOverhangNeeds();
+            foreach (DimChain chain in chains ?? Array.Empty<DimChain>())
+            {
+                List<LaidOutAxis> axes = system.AxesOf(chain.GroupId ?? string.Empty).Select(a => layout.Axis(a.Id)).Where(a => a != null).Select(a => a!).ToList();
+                if (axes.Count == 0)
+                {
+                    continue;
+                }
+
+                Vector2 n = chain.AcrossDirection;
+                Vector2 origin = chain.Local(0, 0);
+                List<double> across = axes.SelectMany(a => new[] { (a.Core ?? a.Curve).Start, (a.Core ?? a.Curve).End }).Select(p => (p - origin).Dot(n)).ToList();
+                double lo = across.Min(), hi = across.Max();
+                bool low = chain.Line < (lo + hi) / 2;
+                double need = (low ? lo - chain.Line : chain.Line - hi) + (BubbleGap * dimSpace);
+                bool startIsLow = axes[0].CarrierDirection.Dot(n) > 0;
+                result.Raise(chain.GroupId!, low == startIsLow, need);
+            }
+
+            return result;
+        }
+
+        /// <summary>Khối tường thẳng góc với khung: cạnh dài nhất của đường bao song song trục X / Y (sai số sin góc <paramref name="tolerance"/>; đầu
+        /// tường vát góc nối 45° không tính).</summary>
+        private static bool Aligned(IReadOnlyList<Vector2> polygon, double tolerance)
+        {
+            Vector2 longest = Vector2.Zero;
+            for (int i = 0; i < polygon.Count; i++)
+            {
+                Vector2 d = polygon[(i + 1) % polygon.Count] - polygon[i];
+                if (d.Length > longest.Length)
+                {
+                    longest = d;
+                }
+            }
+
+            double length = longest.Length;
+            return length > Merge && (Math.Abs(longest.X) <= tolerance * length || Math.Abs(longest.Y) <= tolerance * length);
+        }
+
+        /// <summary>Hướng → phía bản vẽ gần nhất: −Y = B, +Y = T, −X = L, +X = R.</summary>
+        private static char Cardinal(Vector2 direction) =>
+            Math.Abs(direction.Y) >= Math.Abs(direction.X) - 1e-9 ? (direction.Y < 0 ? 'B' : 'T') : (direction.X < 0 ? 'L' : 'R');
+
+        private static Vector2 Rotate(Vector2 v, double angle)
+        {
+            double c = Math.Cos(angle), s = Math.Sin(angle);
+            return new Vector2((v.X * c) - (v.Y * s), (v.X * s) + (v.Y * c));
+        }
+
+        /// <summary>
+        /// Các chuỗi dim của MỘT phía (từ trong ra: chi tiết, trục, tổng — bỏ chuỗi trùng số), đường dim đã xếp: <paramref name="face"/> = mặt ngoài nhà
+        /// (không có tường: trục biên), <paramref name="outward"/> = −1 / +1, <paramref name="axes"/> = vị trí các trục vuông góc phía đó,
+        /// <paramref name="lo"/> / <paramref name="hi"/> = hai đầu nhà theo phương dim.
+        /// </summary>
+        private static List<DimChain> SideChains(char side, bool horizontal, double outward, double face, List<SectionSolid> list,
+            IReadOnlyList<double> axes, double lo, double hi, double dimSpace)
+        {
+            bool hasWalls = list.Count > 0;
+            var candidates = new List<DimChain>();
+
+            // Lớp 1: chi tiết.
+            if (hasWalls)
+            {
+                AddChain(candidates, side, 1, horizontal, 0, -outward, DetailStations(list, horizontal, face, outward, lo, hi));
+            }
+
+            // Lớp 2: trục vuông góc phía đó.
+            if (axes.Count >= 2)
+            {
+                AddChain(candidates, side, 2, horizontal, 0, -outward, axes);
+            }
+
+            // Lớp 3: tổng = trục đầu → trục cuối (người dùng 24/10: "dim ngoài cùng là dim bắt vào trục"); chưa đủ 2 trục: mặt ngoài.
+            if (axes.Count >= 2)
+            {
+                AddChain(candidates, side, 3, horizontal, 0, -outward, new[] { axes.Min(), axes.Max() });
+            }
+            else if (hasWalls)
+            {
+                AddChain(candidates, side, 3, horizontal, 0, -outward, new[] { lo, hi });
+            }
+
+            // Bỏ chuỗi trùng số: chi tiết trùng tổng / trục; tổng trùng trục (chỉ 2 trục → "dim 2 lớp thôi").
+            DimChain? detail = candidates.FirstOrDefault(c => c.Layer == 1);
+            DimChain? axis = candidates.FirstOrDefault(c => c.Layer == 2);
+            DimChain? total = candidates.FirstOrDefault(c => c.Layer == 3);
+            if (detail != null && (SameStations(detail, total) || SameStations(detail, axis)))
+            {
+                candidates.Remove(detail);
+            }
+
+            if (total != null && SameStations(total, axis))
+            {
+                candidates.Remove(total);
+            }
+
+            // Xếp từ trong ra, chuỗi bị bỏ không chừa chỗ.
+            for (int k = 0; k < candidates.Count; k++)
+            {
+                candidates[k].Line = face + (outward * dimSpace * (FirstChainOffset + k));
+            }
+
+            return candidates;
         }
 
         /// <summary>Điểm dim lớp chi tiết của một phía (xem <see cref="DimChains"/>).</summary>
@@ -599,8 +869,11 @@ namespace TPArch.Core.Project
         /// </summary>
         public static double BottomReserve(IEnumerable<DimChain> chains, double gridMinY, double textHeight)
         {
-            List<DimChain> bottom = (chains ?? Array.Empty<DimChain>()).Where(c => c.Side == DimSides.Bottom).ToList();
-            return bottom.Count == 0 ? 0 : Math.Max(0, (gridMinY - bottom.Min(c => c.Line)) + (textHeight * 0.5));
+            // Điểm thấp nhất của đường dim (chuỗi xiên: đầu thấp hơn của đường dim — G2b; chuỗi ngang: y = Line như cũ).
+            List<double> lows = (chains ?? Array.Empty<DimChain>()).Where(c => c.Side == DimSides.Bottom && c.Stations.Count > 0)
+                .Select(c => Math.Min(c.Local(c.Stations[0], c.Line).Y, c.Local(c.Stations[c.Stations.Count - 1], c.Line).Y))
+                .ToList();
+            return lows.Count == 0 ? 0 : Math.Max(0, (gridMinY - lows.Min()) + (textHeight * 0.5));
         }
 
         private static bool SameStations(DimChain a, DimChain? b) =>

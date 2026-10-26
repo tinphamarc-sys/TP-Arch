@@ -83,7 +83,7 @@ namespace TPArch.Module.Project.Commands
                 var warnings = new List<string>();
                 int created = 0;
                 int updated = 0;
-                var overhangNeed = new DimSideValues();
+                var overhangNeed = new GridOverhangNeeds();
                 bool found = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
@@ -116,10 +116,6 @@ namespace TPArch.Module.Project.Commands
                                 old.Set.Sides = sides;
                                 renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, true);
                                 updated++;
-                            }
-                            else if (GridMigration.ToAxisGrid(target.Grid.System) is null)
-                            {
-                                warnings.Add("Dim tự động: lưới có nhóm xiên / quạt / trục lẻ — chưa hỗ trợ (chặng G2).");
                             }
                             else
                             {
@@ -185,28 +181,21 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 // Bóng trục cách chuỗi dim ngoài cùng 0,5 × dimspace, ĐỀU mọi phía (người dùng 24/10: "xa quá xấu", "không đều"): đặt đoạn
-                // thò riêng từng phía của lưới chung (làm tròn lên 50 mm); phía không có dim → theo đoạn thò chung.
-                if (dims && overhangNeed.Any)
+                // thò riêng từng đầu trục của TỪNG nhóm song song trong lưới chung (G2b; làm tròn lên 50 mm); đầu không có dim → theo đoạn thò chung.
+                if (dims && overhangNeed.Any && overhangNeed.Apply(service.GetCurrent().Grid) is GridSystem fitted)
                 {
-                    static double? Fit(double? need) => need.HasValue ? Math.Ceiling(need.Value / 50) * 50 : (double?)null;
-                    double? bottom = Fit(overhangNeed.Bottom), top = Fit(overhangNeed.Top), left = Fit(overhangNeed.Left), right = Fit(overhangNeed.Right);
-                    AxisGrid? now = GridMigration.ToAxisGrid(service.GetCurrent().Grid); // lưới v1 (vuông góc); lưới khác → G2, không chỉnh
-                    static bool Differs(double? a, double? b) => a.HasValue != b.HasValue || (a.HasValue && Math.Abs(a.Value - b!.Value) >= 50);
-                    if (now != null && (Differs(bottom, now.OverhangBottom) || Differs(top, now.OverhangTop) || Differs(left, now.OverhangLeft) || Differs(right, now.OverhangRight)))
+                    SetSharedGrid(doc, ed, service, fitted);
+                    warnings.RemoveAll(w => w.StartsWith("Dim tự động: đoạn thò trục", StringComparison.Ordinal));
+                    double common = fitted.Overhang;
+                    IEnumerable<string> parts = fitted.Groups.Where(g => g.Kind == GridGroupKind.Parallel).Select(g =>
                     {
-                        SetGridOverhangs(doc, ed, service, g =>
-                        {
-                            g.OverhangBottom = bottom;
-                            g.OverhangTop = top;
-                            g.OverhangLeft = left;
-                            g.OverhangRight = right;
-                        });
-                        warnings.RemoveAll(w => w.StartsWith("Dim tự động: đoạn thò trục", StringComparison.Ordinal));
-                        double common = now.Overhang;
+                        GridAxisDef? first = fitted.AxesOf(g.Id).FirstOrDefault();
                         string Text(string name, double? v) => v.HasValue ? $"{name} {v.Value:0}" : $"{name} theo chung ({common:0})";
-                        ed.WriteMessage("\nTP-Arch: đã chỉnh đoạn thò trục để bóng trục cách dim đều 0,5 × dimspace — "
-                            + $"{Text("dưới", bottom)}, {Text("trên", top)}, {Text("trái", left)}, {Text("phải", right)} mm (U để trả lại).");
-                    }
+                        string label = GridTable.Row(fitted, g.Id)?.Title ?? g.Label();
+                        return $"{label}: {Text("đầu", first?.StartOverhang)}, {Text("cuối", first?.EndOverhang)}";
+                    });
+                    ed.WriteMessage("\nTP-Arch: đã chỉnh đoạn thò trục để bóng trục cách dim đều 0,5 × dimspace — "
+                        + string.Join("; ", parts) + " mm (U để trả lại).");
                 }
 
                 ed.WriteMessage($"\nTP-Arch: {what}: tạo {created}, cập nhật {updated} bộ."

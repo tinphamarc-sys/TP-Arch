@@ -492,6 +492,37 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 403 | Làm lại F 254, 263, 264 (dim tự động + tự chỉnh đoạn thò), F 222 (kịch bản sau MOVE), F 239 (3D ghép tầng theo lưới) | Như trước |
 | 404 | Làm lại F 354–359 (sửa tên ở bóng trục, MOVE / ROTATE / COPY lưới, đối tác sửa tên trục) | Như trước |
 | 405 | Lưu bản vẽ → đóng → mở lại → ⚙ Thiết lập lưới trục… | Lưới đọc lại đúng. Lưu ý: bản vẽ đã lưu bằng bản này KHÔNG mở được lưới bằng bản TP-Arch cũ hơn (dữ liệu lưới v2) |
+| 406 | (G2a — bảng lưới v2) Bản vẽ trống → tab Trục & Cos › ⚙ Thiết lập lưới trục… | Bảng mới 3 cột: trái danh sách dòng ("Dọc 1–5", "Ngang A–D"), giữa thông số dòng đang chọn, phải ảnh xem trước + Kiểm tra lưới. Bấm OK → chọn điểm gốc → lưới vẽ như trước |
+| 407 | Chọn dòng "Dọc 1–5" → ô Khoảng cách gõ `4x3600 4500` → Enter | Thêm trục 6, ảnh vẽ lại ngay, dim nhịp + dim tổng đúng; tên 1.. đánh tiếp tự động |
+| 408 | Bấm "+ Song song" (đã có 2 nhóm) | Dòng mới "Song song 120° 6–8 tại D-5" (cánh chữ L xoay 30° gắn nút góc trên phải); ảnh có cánh xoay + dim xiên vuông góc cánh |
+| 409 | Chọn dòng "Dọc …" → đổi Khoảng cách thành `4x4000` → Enter | Khối chính rộng ra, CÁNH ĐI THEO (vẫn gắn tại nút D-5 mới) |
+| 410 | Dòng cánh: ô Gắn tại gõ `C-4`, Phương trục `75` → Enter; gõ `Z-9` → Enter | Cánh dời sang nút C-4, nghiêng 75°; `Z-9` → chữ đỏ "Không hiểu điểm gắn…", lưới không đổi |
+| 411 | Chọn trục 2 (dòng Dọc) → "+ Trục phụ" → ô Khoảng cách `900` → Enter; sửa khoảng cách nhóm dọc | Trục "2a" cách trục 2 đúng 900 về phía trục 3; dời trục 2 thì 2a đi theo |
+| 412 | "+ Quạt" rồi "+ Cung"; "+ Trục lẻ" | Quạt 4 trục bước 15° tại nút góc + 2 cung R6000 R8000 tâm quạt; trục lẻ xoay 45° qua nút góc |
+| 413 | Mẫu nhanh: lần lượt chọn Bình hành 75°, Chữ L, Chữ V, Quạt 90°, Tròn, Chữ nhật + góc bo cung → Dùng mẫu | Ảnh đúng hình; Hủy = giữ lưới cũ. Chọn một mẫu → OK → mọi lưới trong bản vẽ đổi theo |
+| 414 | Gõ trùng tên (sửa tên nhóm ngang thành `1..`) → Áp → OK | Kiểm tra lưới tự chạy: "Lỗi: Trùng tên trục…" — không lưu được tới khi sửa. Bấm dòng lỗi → chỗ đó khoanh đỏ trên ảnh |
+| 415 | Thêm trục phụ cách 30 mm (gần trùng) → OK | Cảnh báo "gần trùng nhau" — bấm OK lần nữa mới lưu |
+| 416 | (Nét CAD → trục) Vẽ bằng LINE 5 nét dọc cách ~3600 (lệch vài mm), 4 nét ngang, 1 nét xiên lẻ, 1 ARC → tab Trục & Cos › Nét CAD → trục… → quét chọn hết | Bảng lưới mở sẵn: "Từ 11 nét: 2 nhóm song song, 2 trục lẻ…"; khoảng làm tròn (3600); OK → lưới vẽ ĐÚNG CHỖ các nét; hỏi "Xóa các nét CAD gốc?" (Enter = Không) |
+| 417 | Ribbon Công trình › Kiểm tra lưới (khi lưới có lỗi / cảnh báo) | Dòng lệnh liệt kê "1. Lỗi: …"; gõ số → zoom tới chỗ đó; Enter thoát. Lưới sạch → "không có lỗi" |
+| 418 | Làm lại F 398–405 (bản vẽ cũ, lưới vuông góc) | Như trước — bảng lưới mới mở lưới cũ đúng 2 dòng Dọc / Ngang, OK không đổi gì (mã trục giữ nguyên) |
+| 419 | (G2b — dim xiên) Lưới mẫu "Chữ L cánh xoay 30°" + vẽ vài tường cho khối chính và cánh → tab Chú thích › ⊢ Dim tự động (mọi phía) | Khối chính dim như trước; cánh có chuỗi dim RIÊNG, đường dim vuông góc trục cánh (xiên 30°), chữ đọc xuôi; lớp chi tiết bắt mặt tường cánh |
+| 420 | Lưới vuông góc cũ: làm lại F 254, 263, 264 (dim tự động + tự chỉnh đoạn thò) | Y hệt trước (số dim, vị trí chuỗi, bóng trục cách dim đều) |
+| 421 | Sau F 419: xem dòng lệnh + bóng trục | "đã chỉnh đoạn thò trục… — Dọc 1–5: đầu …, cuối …; Song song 120° 6–8 …" — bóng trục cánh lùi ra ngoài dim cánh; U trả lại cả dim + đoạn thò |
+| 422 | Lưới mẫu "Quạt 90°" (hoặc có trục lẻ) → ⊢ Dim tự động | Chỉ nhóm song song có dim; dòng lệnh báo "nhóm quạt / cung, trục lẻ chưa dim (chặng G4)", không lỗi |
+| 423 | Mặt bằng tầng trên lưới chữ L có dim phía dưới cánh | Tên bản vẽ đặt dưới điểm thấp nhất của dim (kể cả dim xiên), không đè |
+| 424 | (cột xoay theo trục) Lưới chữ L → Đặt cột, rê tới giao trục của cánh (vd. E-7) → bấm; rồi T (mọi giao trục trong khung) quét cả cánh | Cột ở cánh xoay 30° theo trục cánh; cột khối chính như trước; phím X vẫn xoay thêm 90° |
+| 425 | Lưới mẫu "Quạt 90°" → T quét mọi giao trục | Cột tại giao quạt × cung có một cạnh hướng về tâm quạt (cạnh B theo cung) |
+| 426 | Đặt cột hút nút, vẽ dầm nút → nút (cả dầm qua nhiều nhịp), dầm T mọi nhịp, Áp tường lên lưới → Lưu → đóng → mở lại → ⟳ | Mọi thứ như trước (dữ liệu "gắn lưới" mới lưu kèm, chưa thấy trên bản vẽ — cấu kiện đi theo lưới ở chặng G6); bản vẽ mở bằng bản TP-Arch cũ hơn vẫn đọc được cột / dầm / tường |
+| 427 | (G3 — sửa lưới trên bản vẽ) Ribbon Công trình › Vẽ trục (hoặc tab Trục & Cos › + Vẽ trục…) → Enter (Song song cách) → bấm sát trục 2 → bấm một điểm giữa trục 2 và 3 → Enter (nhận số đo) hoặc gõ 900 → Enter (tên gợi ý "2a") | Có trục 2a cách trục 2 đúng 900 về phía trục 3; mọi lưới trong bản vẽ có trục 2a; U trả lại |
+| 428 | Bấm chọn lưới gần trục 2 → mini panel "Trục 2" → ô khoảng gõ 4000 → Enter | Trục 2, 3, 4, 5 dịch theo; trục 2a đi theo trục 2 (vẫn cách 900) |
+| 429 | Vẽ trục → Xoay → bấm sát nút D-5 → gõ 30 → Enter; rồi sửa khoảng nhóm dọc (mini panel trục 5 hoặc bảng lưới) | Trục mới qua D-5 nghiêng 30°; sửa khoảng → trục xoay đi theo nút D-5 mới. Bấm xa nút → dòng lệnh báo "không hút nút — điểm cố định" |
+| 430 | Vẽ trục → Vuông góc (bấm trục A, bấm nút B-3); → Đường (đầu hút nút / đầu không hút); → Cung (3 điểm) | Trục vuông góc trục A qua B-3; đường từ nút đi theo nút, đường tự do cố định; cung qua đúng 3 điểm, tên chữ tiếp theo |
+| 431 | Mini panel trục: đổi tên 2 → 11 + tick "đánh lại sau" → Enter; thử đổi thành tên đã có (vd. A) | 2, 3, 4, 5 → 11, 12, 13, 14 (bóng tên đổi trên mọi lưới); tên trùng → dòng lệnh báo, bảng về tên cũ |
+| 432 | Mini panel: Bóng tên = Cuối / Không / Theo lưới; + Trục phụ; Xóa trục (một trục đang làm nút gắn của cánh) | Bóng tên đổi theo; trục phụ mới cách 1200, bảng chuyển sang trục mới; xóa trục gắn → cánh đứng yên tại chỗ + thông báo; U trả lại |
+| 433 | Chọn lưới → kéo grip GIỮA một trục sang ngang → thả; kéo grip ĐẦU trục ra xa → thả; mini panel › Dài tự động | Khoảng tới trục trước = chỗ thả (số tròn 10 mm), trục sau dịch theo, lúc kéo có hình xem trước xanh; đầu trục dài theo chỗ thả; Dài tự động trả về như cũ. Grip điểm chèn vẫn dời cả lưới như trước (F 354–359) |
+| 434 | Bảng lưới (⚙ Thiết lập lưới trục…): bấm vào một trục trên ảnh xem trước | Dòng chứa trục đó được chọn, sáng vàng |
+| 435 | Nét CAD → trục với vài nét song song bị tách lẻ (hoặc lưới có trục cố định X1, X2, X3 song song) → mở bảng lưới | Dòng "3 trục song song … — gộp thành nhóm?" [Gộp] [Bỏ qua]; Gộp → thành một nhóm, giữ tên + hai đầu như cũ; Bỏ qua → ẩn gợi ý |
+| 436 | Bản vẽ có 2 mặt bằng tầng (2 lưới) → Vẽ trục trên lưới tầng 2 | Cả hai lưới có trục mới đúng chỗ tương ứng (lưới chung) |
 
 ## G. Gửi kết quả cho Claude
 

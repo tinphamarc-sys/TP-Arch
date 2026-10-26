@@ -84,3 +84,13 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - G1b: lưới chung `ProjectModel.Grid` = `GridSystem` (gốc 0); block lưới đọc ra `PlacedGrid` (`GridReader`) — vị trí / góc lấy `placed.Origin / Angle`,
   điểm thuộc lưới `ViewRules.Contains(placed, r, p)`. Phần còn theo hai phương vuông góc (bảng lưới, dim tự động, đoạn thò) gọi
   `GridMigration.ToAxisGrid` — null = lưới không vuông góc → bỏ qua + báo "chặng G2".
+- G2a: bảng lưới v2 `TPArch.UI.Grids.GridDialog` sửa thẳng `GridSystem` qua Core `GridTable` (dòng chữ ↔ nhóm / trục lẻ, giữ mã trục), mẫu nhanh `GridTemplates`,
+  Kiểm tra lưới (`GridLint`, tự chạy khi OK). Lệnh `TPA_GRID_FROM_CURVES` (Core `GridCurves.Import`) + `TPA_GRID_CHECK` ở `Commands/ProjectCommands.Grids.cs`;
+  lưu lưới chung + cập nhật block dùng chung `ProjectCommands.SaveSharedGrid`.
+- G2b: dim tự động theo nhóm — `AnnotationRules.DimChains(GridSystem…)` (lưới vuông góc = bản cũ y hệt; còn lại khung từng nhóm song song, `DimChain.FrameAngle`
+  → `AnnotationRenderer.FillDims` vẽ `RotatedDimension` xoay theo khung, điểm qua `DimChain.Local`). Đoạn thò theo nhóm `GridOverhangNeeds` →
+  `TPA_DIM_AUTO` gọi `ProjectCommands.SetSharedGrid` (thay `SetGridOverhangs` cũ). Hết `ToAxisGrid` trong module.
+- G3: sửa lưới trên bản vẽ — `Commands/ProjectCommands.GridAxis.cs` (`TPA_GRID_AXIS` vẽ trục theo từ khóa, `TPA_GRID_AXIS_EDIT` từ mini panel trục,
+  `TPA_GRID_GRIPAPPLY` sau grip); `Services/GridAxisPanelHost` + `GridSelectionWatcher` (bấm chọn một lưới → trục gần con trỏ) + `GridGripOverrule`
+  (grip thân / đầu trục, giữ grip gốc của block). Logic ở Core `GridAxisEdits`. Mọi sửa qua `SaveSharedGrid`.
+

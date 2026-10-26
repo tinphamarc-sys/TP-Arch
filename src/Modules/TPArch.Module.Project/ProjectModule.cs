@@ -16,6 +16,8 @@ namespace TPArch.Module.Project
     {
         private ProjectService? _service;
         private PlanSelectionWatcher? _planWatcher;
+        private GridSelectionWatcher? _gridWatcher;
+        private GridGripOverrule? _gridGrips;
 
         public string Id => "project";
 
@@ -60,6 +62,12 @@ namespace TPArch.Module.Project
 
             // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
             _planWatcher = new PlanSelectionWatcher(service);
+
+            // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
+            ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
+            _gridWatcher = new GridSelectionWatcher();
+            _gridGrips = new GridGripOverrule();
+            _gridGrips.Register();
 
             // Một ViewModel dùng chung cho 4 tab của module (ADR-0007): Dự án, Trục & Cos, Khung nhìn, Chú thích.
             ProjectViewModel? shared = null;
@@ -112,7 +120,16 @@ namespace TPArch.Module.Project
                 "Công trình", "Cập nhật khung", ProjectCommandNames.ViewUpdate, "Vẽ lại tên mặt bằng + ký hiệu cos theo khung công trình"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Lưới trục", ProjectCommandNames.GridForm,
-                "Form lưới trục chung của công trình — sửa một lần, mọi lưới trong bản vẽ cập nhật"));
+                "Bảng lưới trục chung của công trình — sửa một lần, mọi lưới trong bản vẽ cập nhật"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Vẽ trục", ProjectCommandNames.GridAxis,
+                "Thêm một trục ngay trên bản vẽ: song song cách trục có sẵn (2a), vuông góc, xoay quanh nút, đường, cung — hút nút thì trục đi theo lưới"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Nét CAD → trục", ProjectCommandNames.GridFromCurves,
+                "Chọn line / arc / polyline có sẵn (file kiến trúc, quy hoạch) → tool gợi ý nhóm trục + tên → bảng lưới → OK"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Kiểm tra lưới", ProjectCommandNames.GridCheck,
+                "Tìm trục trùng tên, gần song song / gần trùng, nút quá sát, trục chưa tên, điểm gắn hỏng — zoom tới từng chỗ"));
         }
 
         public void Terminate()
@@ -120,6 +137,12 @@ namespace TPArch.Module.Project
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             _planWatcher?.Dispose();
             _planWatcher = null;
+            _gridGrips?.Unregister();
+            _gridGrips = null;
+            _gridWatcher?.Dispose();
+            _gridWatcher = null;
+            ProjectRuntime.AxisPanel?.Dispose();
+            ProjectRuntime.AxisPanel = null;
             _service?.Dispose();
         }
     }
