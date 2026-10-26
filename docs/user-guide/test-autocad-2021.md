@@ -492,6 +492,19 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 403 | Làm lại F 254, 263, 264 (dim tự động + tự chỉnh đoạn thò), F 222 (kịch bản sau MOVE), F 239 (3D ghép tầng theo lưới) | Như trước |
 | 404 | Làm lại F 354–359 (sửa tên ở bóng trục, MOVE / ROTATE / COPY lưới, đối tác sửa tên trục) | Như trước |
 | 405 | Lưu bản vẽ → đóng → mở lại → ⚙ Thiết lập lưới trục… | Lưới đọc lại đúng. Lưu ý: bản vẽ đã lưu bằng bản này KHÔNG mở được lưới bằng bản TP-Arch cũ hơn (dữ liệu lưới v2) |
+| 406 | (G2a — bảng lưới v2) Bản vẽ trống → tab Trục & Cos › ⚙ Thiết lập lưới trục… | Bảng mới 3 cột: trái danh sách dòng ("Dọc 1–5", "Ngang A–D"), giữa thông số dòng đang chọn, phải ảnh xem trước + Kiểm tra lưới. Bấm OK → chọn điểm gốc → lưới vẽ như trước |
+| 407 | Chọn dòng "Dọc 1–5" → ô Khoảng cách gõ `4x3600 4500` → Enter | Thêm trục 6, ảnh vẽ lại ngay, dim nhịp + dim tổng đúng; tên 1.. đánh tiếp tự động |
+| 408 | Bấm "+ Song song" (đã có 2 nhóm) | Dòng mới "Song song 120° 6–8 tại D-5" (cánh chữ L xoay 30° gắn nút góc trên phải); ảnh có cánh xoay + dim xiên vuông góc cánh |
+| 409 | Chọn dòng "Dọc …" → đổi Khoảng cách thành `4x4000` → Enter | Khối chính rộng ra, CÁNH ĐI THEO (vẫn gắn tại nút D-5 mới) |
+| 410 | Dòng cánh: ô Gắn tại gõ `C-4`, Phương trục `75` → Enter; gõ `Z-9` → Enter | Cánh dời sang nút C-4, nghiêng 75°; `Z-9` → chữ đỏ "Không hiểu điểm gắn…", lưới không đổi |
+| 411 | Chọn trục 2 (dòng Dọc) → "+ Trục phụ" → ô Khoảng cách `900` → Enter; sửa khoảng cách nhóm dọc | Trục "2a" cách trục 2 đúng 900 về phía trục 3; dời trục 2 thì 2a đi theo |
+| 412 | "+ Quạt" rồi "+ Cung"; "+ Trục lẻ" | Quạt 4 trục bước 15° tại nút góc + 2 cung R6000 R8000 tâm quạt; trục lẻ xoay 45° qua nút góc |
+| 413 | Mẫu nhanh: lần lượt chọn Bình hành 75°, Chữ L, Chữ V, Quạt 90°, Tròn, Chữ nhật + góc bo cung → Dùng mẫu | Ảnh đúng hình; Hủy = giữ lưới cũ. Chọn một mẫu → OK → mọi lưới trong bản vẽ đổi theo |
+| 414 | Gõ trùng tên (sửa tên nhóm ngang thành `1..`) → Áp → OK | Kiểm tra lưới tự chạy: "Lỗi: Trùng tên trục…" — không lưu được tới khi sửa. Bấm dòng lỗi → chỗ đó khoanh đỏ trên ảnh |
+| 415 | Thêm trục phụ cách 30 mm (gần trùng) → OK | Cảnh báo "gần trùng nhau" — bấm OK lần nữa mới lưu |
+| 416 | (Nét CAD → trục) Vẽ bằng LINE 5 nét dọc cách ~3600 (lệch vài mm), 4 nét ngang, 1 nét xiên lẻ, 1 ARC → tab Trục & Cos › Nét CAD → trục… → quét chọn hết | Bảng lưới mở sẵn: "Từ 11 nét: 2 nhóm song song, 2 trục lẻ…"; khoảng làm tròn (3600); OK → lưới vẽ ĐÚNG CHỖ các nét; hỏi "Xóa các nét CAD gốc?" (Enter = Không) |
+| 417 | Ribbon Công trình › Kiểm tra lưới (khi lưới có lỗi / cảnh báo) | Dòng lệnh liệt kê "1. Lỗi: …"; gõ số → zoom tới chỗ đó; Enter thoát. Lưới sạch → "không có lỗi" |
+| 418 | Làm lại F 398–405 (bản vẽ cũ, lưới vuông góc) | Như trước — bảng lưới mới mở lưới cũ đúng 2 dòng Dọc / Ngang, OK không đổi gì (mã trục giữ nguyên) |
 
 ## G. Gửi kết quả cho Claude
 

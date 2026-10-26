@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.UI.Grids;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace TPArch.Module.Project.Commands
+{
+    /// <summary>Lưới trục v2 (spec grid-v2 mục Giao diện 5, 6 — G2): Nét CAD → trục, Kiểm tra lưới.</summary>
+    public sealed partial class ProjectCommands
+    {
+        /// <summary>
+        /// Nét CAD → trục: chọn line / arc / circle / polyline → Core gợi ý nhóm (<see cref="GridCurves.Import"/>) → bảng lưới mở sẵn các nhóm đề xuất
+        /// → OK = lưới chung mới + block lưới vẽ ĐÚNG chỗ các nét. Bản vẽ đã có lưới → hỏi thay. Nét gốc chỉ xóa khi người dùng chọn.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.GridFromCurves, CommandFlags.UsePickSet)]
+        public void GridFromCurves()
+        {
+            Run("dựng lưới từ nét CAD", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,ARC,CIRCLE,LWPOLYLINE") });
+                PromptSelectionResult picked = ed.SelectImplied();
+                if (picked.Status != PromptStatus.OK)
+                {
+                    var options = new PromptSelectionOptions { MessageForAdding = "\nChọn các nét làm trục (line / arc / circle / polyline): " };
+                    picked = ed.GetSelection(options, filter);
+                }
+
+                if (picked.Status != PromptStatus.OK)
+                {
+                    return;
+                }
+
+                ObjectId[] ids = picked.Value.GetObjectIds();
+                var skipped = new List<string>();
+                List<Curve2> curves = db.Run(tr => ReadCurves(tr, ids, skipped));
+                PrintWarnings(ed, skipped);
+                if (curves.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: không có nét nào dùng được làm trục (cần line / arc / circle / polyline nằm trên mặt phẳng XY).");
+                    return;
+                }
+
+                PlacedGrid? placed = GridCurves.Import(curves, settings.Grid, out List<GridSuggestion> suggestions);
+                if (placed is null)
+                {
+                    return;
+                }
+
+                GridSystem current = service.GetEffective().Grid;
+                placed.System.Overhang = current.Overhang;
+                placed.System.BubbleBothEnds = current.BubbleBothEnds;
+                string note = $"Từ {curves.Count} nét: {GridCurves.Describe(placed.System)}. Tool chỉ GỢI Ý — sửa / xóa từng dòng rồi OK. "
+                    + "Nét không gộp được thành nhóm là trục cố định (X1, X2…); \"gốc\" = điểm gắn nhóm đầu tiên, lưới vẽ đúng chỗ các nét.";
+                var dialog = new GridDialog(new GridDialogViewModel(placed.System, isEdit: false, settings.Grid, fromCurves: true, note: note));
+                if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
+                {
+                    return;
+                }
+
+                GridSystem shared = dialog.Result;
+                List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
+                if (blocks.Count > 0
+                    && AskYesNo(ed, $"\nBản vẽ đã có {blocks.Count} lưới trục — thay lưới chung bằng lưới mới (mọi lưới cập nhật theo, giữ gốc riêng)?") != true)
+                {
+                    ed.WriteMessage("\nTP-Arch: giữ lưới chung cũ, không vẽ lưới mới.");
+                    return;
+                }
+
+                SaveSharedGrid(doc, ed, service, settings, blocks, shared, new PlacedGrid(shared.Clone(), placed.OriginX, placed.OriginY, placed.Angle));
+                ed.WriteMessage($"\nTP-Arch: đã dựng lưới chung từ nét CAD — {GridTable.Summary(shared)} ({suggestions.Count} nhóm gợi ý).");
+                service.RaiseChanged();
+
+                if (AskYesNo(ed, "\nXóa các nét CAD gốc (lưới mới đã nằm đè lên)?", defaultYes: false) == true)
+                {
+                    int erased = db.Run(tr =>
+                    {
+                        int count = 0;
+                        foreach (ObjectId id in ids.Where(i => !i.IsErased))
+                        {
+                            tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+                            count++;
+                        }
+
+                        return count;
+                    });
+                    ed.WriteMessage($"\nTP-Arch: đã xóa {erased} nét gốc (U để lấy lại).");
+                }
+            });
+        }
+
+        /// <summary>
+        /// Kiểm tra lưới chung (<see cref="GridLint"/>): in danh sách lỗi / cảnh báo; gõ số → zoom tới chỗ đó trên lưới đầu tiên của không gian hiện tại.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.GridCheck)]
+        public void GridCheck()
+        {
+            Run("kiểm tra lưới", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                GridSystem grid = service.GetEffective().Grid;
+                List<GridIssue> issues = GridLint.Check(grid, GridLayout.Compute(grid, new GridLayoutOptions { Tolerances = settings.Grid }), settings.Grid);
+                if (issues.Count == 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: lưới chung không có lỗi — {GridTable.Summary(grid)}.");
+                    return;
+                }
+
+                ed.WriteMessage($"\nTP-Arch: lưới chung có {issues.Count(i => i.IsError)} lỗi, {issues.Count(i => !i.IsError)} cảnh báo:");
+                for (int i = 0; i < issues.Count; i++)
+                {
+                    ed.WriteMessage($"\n  {i + 1}. {(issues[i].IsError ? "Lỗi" : "Cảnh báo")}: {issues[i].Message}");
+                }
+
+                ed.WriteMessage("\n  Sửa ở bảng lưới (tab Trục & Cos › ⚙ Thiết lập lưới trục…).");
+                PlacedGrid? placed = db.Run(tr => GridReader.All(tr, db)).Select(b => b.Grid).FirstOrDefault();
+                if (placed is null || !issues.Any(i => i.Location.HasValue))
+                {
+                    return;
+                }
+
+                while (true)
+                {
+                    var options = new PromptIntegerOptions($"\nSố thứ tự để zoom tới (1–{issues.Count}, Enter = xong): ")
+                    {
+                        AllowNone = true, LowerLimit = 1, UpperLimit = issues.Count,
+                    };
+                    PromptIntegerResult choice = ed.GetInteger(options);
+                    if (choice.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    GridIssue issue = issues[choice.Value - 1];
+                    if (!issue.Location.HasValue)
+                    {
+                        ed.WriteMessage("\nMục này không có vị trí cụ thể.");
+                        continue;
+                    }
+
+                    Vector2 at = placed.ToWorld(issue.Location.Value);
+                    double half = Math.Max(settings.Grid.LintNodeTooClose * 30, 3000);
+                    ZoomToBox(ed, new Vector2(at.X - half, at.Y - half), new Vector2(at.X + half, at.Y + half));
+                }
+            });
+        }
+
+        /// <summary>Nét được chọn → đường (toạ độ thật). Loại khác / nét không nằm trên mặt XY / polyline lật pháp tuyến → bỏ qua + ghi vào <paramref name="skipped"/>.</summary>
+        private static List<Curve2> ReadCurves(Transaction tr, IEnumerable<ObjectId> ids, List<string> skipped)
+        {
+            var curves = new List<Curve2>();
+            int flat = 0;
+            foreach (ObjectId id in ids)
+            {
+                switch (tr.GetObject(id, OpenMode.ForRead))
+                {
+                    case Line line:
+                        curves.Add(Curve2.Line(new Vector2(line.StartPoint.X, line.StartPoint.Y), new Vector2(line.EndPoint.X, line.EndPoint.Y)));
+                        break;
+                    case Arc arc when Math.Abs(Math.Abs(arc.Normal.Z) - 1) < 1e-9:
+                    {
+                        // Pháp tuyến −Z: cung đi cùng chiều kim đồng hồ từ điểm đầu → đổi thành ngược chiều từ điểm cuối.
+                        Point3d from = arc.Normal.Z > 0 ? arc.StartPoint : arc.EndPoint;
+                        double start = Math.Atan2(from.Y - arc.Center.Y, from.X - arc.Center.X);
+                        curves.Add(Curve2.Arc(new Vector2(arc.Center.X, arc.Center.Y), arc.Radius, start, arc.TotalAngle));
+                        break;
+                    }
+
+                    case Circle circle when Math.Abs(Math.Abs(circle.Normal.Z) - 1) < 1e-9:
+                        curves.Add(Curve2.Arc(new Vector2(circle.Center.X, circle.Center.Y), circle.Radius, 0, 2 * Math.PI));
+                        break;
+                    case Polyline polyline when polyline.Normal.Z > 1 - 1e-9:
+                    {
+                        var points = new List<Vector2>();
+                        var bulges = new List<double>();
+                        for (int i = 0; i < polyline.NumberOfVertices; i++)
+                        {
+                            Point2d p = polyline.GetPoint2dAt(i);
+                            points.Add(new Vector2(p.X, p.Y));
+                            bulges.Add(polyline.GetBulgeAt(i));
+                        }
+
+                        curves.AddRange(GridCurves.FromPolyline(points, bulges, polyline.Closed));
+                        break;
+                    }
+
+                    default:
+                        flat++;
+                        break;
+                }
+            }
+
+            if (flat > 0)
+            {
+                skipped.Add($"bỏ qua {flat} đối tượng không dùng được (chỉ nhận line / arc / circle / polyline nằm trên mặt phẳng XY).");
+            }
+
+            return curves;
+        }
+
+        /// <summary>Zoom vừa khung bao (toàn cục), giữ tỷ lệ khung nhìn hiện tại.</summary>
+        private static void ZoomToBox(Editor ed, Vector2 min, Vector2 max)
+        {
+            using (ViewTableRecord view = ed.GetCurrentView())
+            {
+                Matrix3d dcsToWcs = Matrix3d.Rotation(-view.ViewTwist, view.ViewDirection, view.Target)
+                    * Matrix3d.Displacement(view.Target - Point3d.Origin)
+                    * Matrix3d.PlaneToWorld(view.ViewDirection);
+                var extents = new Extents3d(new Point3d(min.X, min.Y, 0), new Point3d(min.X, min.Y, 0));
+                extents.AddPoint(new Point3d(max.X, max.Y, 0));
+                extents.AddPoint(new Point3d(max.X, min.Y, 0));
+                extents.AddPoint(new Point3d(min.X, max.Y, 0));
+                extents.TransformBy(dcsToWcs.Inverse());
+                double width = extents.MaxPoint.X - extents.MinPoint.X;
+                double height = extents.MaxPoint.Y - extents.MinPoint.Y;
+                double ratio = view.Height > 0 ? view.Width / view.Height : 1.6;
+                if (width / Math.Max(height, 1e-9) > ratio)
+                {
+                    height = width / ratio;
+                }
+                else
+                {
+                    width = height * ratio;
+                }
+
+                view.CenterPoint = new Point2d((extents.MinPoint.X + extents.MaxPoint.X) / 2, (extents.MinPoint.Y + extents.MaxPoint.Y) / 2);
+                view.Width = width;
+                view.Height = height;
+                ed.SetCurrentView(view);
+            }
+        }
+    }
+}

@@ -96,6 +96,11 @@ Cập nhật: 2026-10-26 — Claude Code (web), G1b
   (`GridSystem` + `GridLayout`; block lưới lưu `PlacedGrid` = lưới + chỗ đặt, bản vẽ cũ tự đọc qua migration; `tpa.project` lên v2). Giao diện không đổi;
   dim tự động / bảng lưới / ảnh lưới còn theo hai phương vuông góc (lưới khác → báo "chặng G2"). Chi tiết: spec grid-v2 "Ghi chú G1b".
   Nghiệm thu: F 398–405 (làm lại mục F cũ liên quan trục, kết quả y hệt). Bản vẽ lưu bằng bản này không đọc được lưới bằng bản TP-Arch cũ hơn.
+- **G2a đã code** (nhánh `claude/jolly-feynman-2xr104`, từ `main` sau PR #23, 638 test xanh): **bảng lưới v2** — danh sách dòng (nhóm song song /
+  xiên / quạt / cung, trục phụ "2a", trục lẻ xoay quanh nút), mỗi dòng gõ nhanh điểm gắn "D-5" / "2 + 1200", góc, "3x3600", "R6000 R8000", tên "6..";
+  sửa khối chính → cánh / trục phụ đi theo; **mẫu nhanh** (7 mẫu); ảnh xem trước dim xiên theo nhóm; **Kiểm tra lưới** (nút trong bảng, tự chạy khi OK;
+  lệnh `TPA_GRID_CHECK` zoom tới lỗi); **Nét CAD → trục** (`TPA_GRID_FROM_CURVES`: chọn line / arc / pline → gợi ý nhóm → bảng → lưới đúng chỗ nét).
+  Chi tiết: spec grid-v2 "Ghi chú G2a". Chờ thử F 406–418.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -107,7 +112,9 @@ Cập nhật: 2026-10-26 — Claude Code (web), G1b
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
 2. **Thử chặng I trong AutoCAD** (F 287 → 397) + sửa lỗi; chặng I đã code hết (I1 → I8d).
 3. **G1b** đã code — thử F 398–405 (merge PR #22 trước, rồi PR G1b).
-4. **G2**: nhóm xiên + Nét CAD → trục + Kiểm tra lưới; bảng lưới / dim tự động / đoạn thò theo nhóm (bỏ `ToAxisGrid`). Rồi G3 → G7, R6c, R7, R8.
+4. **G2a** đã code — thử F 406–418 (PR từ `claude/jolly-feynman-2xr104`).
+5. **G2b**: dim tự động + tự chỉnh đoạn thò theo nhóm (`GridDims.Chains`, bỏ `ToAxisGrid` ở `AnnotationRules` / `SetGridOverhangs`), cột xoay theo trục
+   tại nút, cột / dầm / tường lưu `host` (+ migration). Rồi G3 → G7, R6c, R7, R8.
 
 ## Chờ người dùng thử trong AutoCAD
 
@@ -127,6 +134,7 @@ Cập nhật: 2026-10-26 — Claude Code (web), G1b
 - I8c đồ / cos block động (`claude/interop-i8c-dynamic-symbols`, PR #20) — F 387–390.
 - I8d ký hiệu mặt cắt block động (`claude/interop-i8d-section-symbols` — chứa cả PR #17 → #21) — F 392–397.
 - G1b lưới v2 bên trong (`claude/g1b-grid-layout` — đặt trên I8d) — F 398–405.
+- G2a bảng lưới v2 + mẫu nhanh + Nét CAD → trục + Kiểm tra lưới (`claude/jolly-feynman-2xr104`) — F 406–418.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

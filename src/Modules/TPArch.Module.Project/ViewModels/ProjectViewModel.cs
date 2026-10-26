@@ -72,6 +72,8 @@ namespace TPArch.Module.Project.ViewModels
             ReloadCommand = new RelayCommand(Discard);
             EditLevelsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelsForm));
             EditGridCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridForm));
+            GridFromCurvesCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridFromCurves));
+            GridCheckCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridCheck));
 
             _service.Changed += (sender, args) => OnServiceChanged();
             Reload(_service.GetCurrent());
@@ -191,29 +193,13 @@ namespace TPArch.Module.Project.ViewModels
         {
             get
             {
-                AxisGrid? grid = GridMigration.ToAxisGrid(_loaded.Grid); // tab tóm tắt lưới vuông góc (G1b); lưới nhóm khác → G2
-                if (grid is null)
-                {
-                    return $"{_loaded.Grid.Groups.Count} nhóm trục, {_loaded.Grid.Axes.Count(a => string.IsNullOrEmpty(a.Group))} trục lẻ";
-                }
-
-                string Names(List<GridAxis> axes) => axes.Count == 0 ? "—" : axes.Count == 1 ? axes[0].Name : $"{axes[0].Name}–{axes[axes.Count - 1].Name}";
-                double width = grid.Vertical.Skip(1).Sum(a => a.Spacing);
-                double height = grid.Horizontal.Skip(1).Sum(a => a.Spacing);
-                return $"{grid.Vertical.Count} trục dọc ({Names(grid.Vertical)}) × {grid.Horizontal.Count} trục ngang ({Names(grid.Horizontal)})"
-                    + $" — tổng {N(width)} × {N(height)}";
+                List<GridTableRow> rows = GridTable.Rows(_loaded.Grid);
+                string lines = string.Join(" · ", rows.Where(r => r.IsGroup).Select(r => r.Title));
+                return GridTable.Summary(_loaded.Grid) + (lines.Length > 0 ? " — " + lines : string.Empty);
             }
         }
 
-        public ImageSource GridPreviewImage => _gridPreview ??= GridPreview.Render(GridMigration.ToAxisGrid(_loaded.Grid) ?? EmptyGrid());
-
-        private static AxisGrid EmptyGrid()
-        {
-            var grid = new AxisGrid();
-            grid.Vertical.Clear();
-            grid.Horizontal.Clear();
-            return grid;
-        }
+        public ImageSource GridPreviewImage => _gridPreview ??= GridPreview.Render(_loaded.Grid);
 
         // ---------- 4. Khung nhìn & ký hiệu cos ----------
 
@@ -299,6 +285,10 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand EditLevelsCommand { get; }
 
         public ICommand EditGridCommand { get; }
+
+        public ICommand GridFromCurvesCommand { get; }
+
+        public ICommand GridCheckCommand { get; }
 
         /// <summary>Bản nháp: khung đã nạp (kèm ký hiệu cos đang chọn) + thông tin chung đang hiện trên tab.</summary>
         internal ProjectModel BuildModel()

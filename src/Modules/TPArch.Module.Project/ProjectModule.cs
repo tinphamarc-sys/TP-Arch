@@ -112,7 +112,13 @@ namespace TPArch.Module.Project
                 "Công trình", "Cập nhật khung", ProjectCommandNames.ViewUpdate, "Vẽ lại tên mặt bằng + ký hiệu cos theo khung công trình"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Lưới trục", ProjectCommandNames.GridForm,
-                "Form lưới trục chung của công trình — sửa một lần, mọi lưới trong bản vẽ cập nhật"));
+                "Bảng lưới trục chung của công trình — sửa một lần, mọi lưới trong bản vẽ cập nhật"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Nét CAD → trục", ProjectCommandNames.GridFromCurves,
+                "Chọn line / arc / polyline có sẵn (file kiến trúc, quy hoạch) → tool gợi ý nhóm trục + tên → bảng lưới → OK"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Kiểm tra lưới", ProjectCommandNames.GridCheck,
+                "Tìm trục trùng tên, gần song song / gần trùng, nút quá sát, trục chưa tên, điểm gắn hỏng — zoom tới từng chỗ"));
         }
 
         public void Terminate()

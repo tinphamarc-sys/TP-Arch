@@ -73,51 +73,72 @@ namespace TPArch.Core.Grids
         /// <summary>Lưới trong toạ độ THẬT: điểm gắn / trục tuyệt đối dời + xoay, phương nhóm / trục cộng góc đặt.</summary>
         public GridSystem World()
         {
-            GridSystem world = System.Clone();
             if (Math.Abs(Angle) < 1e-15 && Origin.Length < 1e-12)
             {
-                return world;
+                return System.Clone();
             }
 
-            foreach (GridGroup group in world.Groups)
+            return Map(System, ToWorld, Angle);
+        }
+
+        /// <summary>
+        /// Lưới đang ở toạ độ THẬT (vd. dựng từ nét CAD, <see cref="GridSuggest.ToSystem"/>) → chỗ đặt tại <paramref name="origin"/> / góc
+        /// <paramref name="angle"/> với lưới cục bộ tương ứng: <c>FromWorld(w, o, a).World()</c> trùng <paramref name="world"/>.
+        /// </summary>
+        public static PlacedGrid FromWorld(GridSystem world, Vector2 origin, double angle)
+        {
+            if (world is null)
             {
-                MoveAnchor(group.Anchor);
-                group.Angle += Angle;
-                group.StartAngle += Angle;
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            var placed = new PlacedGrid(new GridSystem(), origin.X, origin.Y, angle);
+            placed.System = Map(world, placed.ToLocal, -angle);
+            return placed;
+        }
+
+        private static GridSystem Map(GridSystem source, Func<Vector2, Vector2> point, double turn)
+        {
+            GridSystem result = source.Clone();
+            foreach (GridGroup group in result.Groups)
+            {
+                MoveAnchor(group.Anchor, point);
+                group.Angle += turn;
+                group.StartAngle += turn;
                 if (group.A0.HasValue)
                 {
-                    group.A0 += Angle;
+                    group.A0 += turn;
                 }
 
                 if (group.A1.HasValue)
                 {
-                    group.A1 += Angle;
+                    group.A1 += turn;
                 }
             }
 
-            foreach (GridAxisDef axis in world.Axes)
+            foreach (GridAxisDef axis in result.Axes)
             {
-                MoveAnchor(axis.Pivot);
+                MoveAnchor(axis.Pivot, point);
                 if (axis.Pivot != null)
                 {
-                    axis.Angle += Angle;
+                    axis.Angle += turn;
                 }
 
                 if (axis.Line != null && axis.Line.Count == 4)
                 {
-                    Vector2 a = ToWorld(new Vector2(axis.Line[0], axis.Line[1]));
-                    Vector2 b = ToWorld(new Vector2(axis.Line[2], axis.Line[3]));
+                    Vector2 a = point(new Vector2(axis.Line[0], axis.Line[1]));
+                    Vector2 b = point(new Vector2(axis.Line[2], axis.Line[3]));
                     axis.Line = new List<double> { a.X, a.Y, b.X, b.Y };
                 }
 
                 if (axis.Arc != null && axis.Arc.Count == 5)
                 {
-                    Vector2 c = ToWorld(new Vector2(axis.Arc[0], axis.Arc[1]));
-                    axis.Arc = new List<double> { c.X, c.Y, axis.Arc[2], axis.Arc[3] + Angle, axis.Arc[4] + Angle };
+                    Vector2 c = point(new Vector2(axis.Arc[0], axis.Arc[1]));
+                    axis.Arc = new List<double> { c.X, c.Y, axis.Arc[2], axis.Arc[3] + turn, axis.Arc[4] + turn };
                 }
             }
 
-            return world;
+            return result;
         }
 
         /// <summary>
@@ -146,11 +167,11 @@ namespace TPArch.Core.Grids
             return new PlacedGrid(System.Clone(), origin.X, origin.Y, Math.Atan2(x.Y, x.X));
         }
 
-        private void MoveAnchor(GridAnchor? anchor)
+        private static void MoveAnchor(GridAnchor? anchor, Func<Vector2, Vector2> point)
         {
             if (anchor?.Point != null && anchor.Point.Count == 2)
             {
-                Vector2 p = ToWorld(new Vector2(anchor.Point[0], anchor.Point[1]));
+                Vector2 p = point(new Vector2(anchor.Point[0], anchor.Point[1]));
                 anchor.Point = new List<double> { p.X, p.Y };
             }
         }

@@ -176,7 +176,7 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | G0 | Build + thử R6b (điều kiện trước G1) | 1 | Mục F của R6b đạt |
 | G1a | Core: `Curve2`, giao điểm, `GridSystem` v2 (**nhóm + điểm gắn + trục tương đối**), giải phụ thuộc, migration `tpa.grid` v1 → v2, `GridLayout` (độ dài auto, nút = `GridNodeRef`, nhịp, bóng tên, khung bao), `GridSuggest`, `GridLint`, `GridEditor.RemoveAxis` — **xong 24/10 (371 test)** | 2–3 | Bộ test hình mẫu xanh; so hình v1 ↔ v2 |
 | G1b | Chuyển 26 file / 95 chỗ sang `GridLayout`; migration `ProjectModel` (`Grid` → `GridSystem`, tăng `schemaVersion`); ô cos sàn từ `GridLayout`; gộp `Components.GridNode` / `GridSpan` cũ vào `LaidOutNode` / `LaidOutSpan`; bỏ `GridStorage` v1 (chỉ giữ đọc qua migration); giao diện chưa đổi | 1–2 | Làm lại mục F cũ liên quan trục: kết quả y hệt — **đã code 26/10**, chờ thử F 398–405 |
-| G2 | Bảng lưới v2 nhập theo dòng + gắn nút, mẫu nhanh, **Nét CAD → trục**, **Kiểm tra lưới**, trục lẻ thẳng tương đối, cột xoay theo trục, dim xiên; cột / dầm / tường bắt đầu lưu `host` (+ migration) | 2–3 | Bình hành 75°, chữ L 30°, nhập từ nét CAD < 2 phút; sửa khối chính → cánh đi theo; cột / dầm / dim đúng |
+| G2 | Bảng lưới v2 nhập theo dòng + gắn nút, mẫu nhanh, **Nét CAD → trục**, **Kiểm tra lưới**, trục lẻ thẳng tương đối, cột xoay theo trục, dim xiên; cột / dầm / tường bắt đầu lưu `host` (+ migration) — **G2a đã code 26/10** (bảng lưới v2, mẫu nhanh, Nét CAD → trục, Kiểm tra lưới, trục phụ / trục lẻ tương đối, ảnh xem trước dim xiên; F 406–418); G2b: dim tự động + đoạn thò theo nhóm, cột xoay theo trục, `host` | 2–3 | Bình hành 75°, chữ L 30°, nhập từ nét CAD < 2 phút; sửa khối chính → cánh đi theo; cột / dầm / dim đúng |
 | G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối | 1–2 | Sửa lưới không mở bảng |
 | G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
 | G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
@@ -245,9 +245,49 @@ Mọi chỗ gọi đã chuyển sang lưới v2; giao diện chưa đổi; bản
 - **Bóng trục** (I7c): họ thuộc tính `TRUC_D…` (nhóm dọc v1) / `TRUC_N…` (nhóm ngang v1) giữ nguyên; nhóm khác `TRUC_G<k>_…`, trục lẻ `TRUC_L…`
   (`GridObjects.Slots`). Đổi tên trục / áp tên đối tác làm trên `GridSystem`.
 - **Còn theo hai phương vuông góc** (lưới v1) qua `GridMigration.ToAxisGrid` — lưới có nhóm xiên / quạt / trục lẻ trả null → bỏ qua + báo "chặng G2":
-  bảng lưới `GridDialog` + ảnh lưới trên tab, dim tự động (`AnnotationRules.DimChains / RequiredOverhangs`), tự chỉnh đoạn thò. G2 làm theo nhóm.
+  bảng lưới `GridDialog` + ảnh lưới trên tab (G2a đã chuyển sang `GridSystem`), dim tự động (`AnnotationRules.DimChains / RequiredOverhangs`), tự chỉnh
+  đoạn thò (còn lại → G2b).
 - Vòng lặp nhiều điểm (tường / cấu kiện thuộc lưới nào) dùng `ViewRules.Containment` — khung bao tính một lần mỗi lưới. Block lưới có dữ liệu hỏng /
   bản mới hơn → `GridReader` bỏ qua block đó. Sai số lưới (`ProjectSettings.Grid`) dùng khi vẽ lưới + áp tường; khung bao / nút cột / nhịp dầm còn sai số
   mặc định (chỉ khác khi người dùng sửa sai số ở Tiêu chuẩn) — G2 truyền hết.
 - Mã trục tất định `v1-v<i>` / `v1-h<i>` theo thứ tự: bảng lưới (v1) chèn trục giữa → mã các trục sau dịch theo (như v1 theo chỉ số); đổi tên vẫn tìm
   theo tên cũ (`GridRenames`).
+
+## Ghi chú G2a (chốt khi code, 26/10)
+
+G2 tách hai bước: **G2a** (giao diện lưới — xong) và **G2b** (dim tự động + đoạn thò theo nhóm, cột xoay theo trục tại nút, cột / dầm / tường lưu `host`
++ migration). Nghiệm thu G2a: F 406–418.
+
+- **Core** (`src/Core/TPArch.Core/Grids/`, test `GridTableTests`, `GridTemplatesTests`, `GridDimsTests`):
+  - `GridTable` — bảng lưới = danh sách DÒNG (mỗi nhóm một dòng, rồi trục lẻ). Dòng ở dạng CHỮ như người dùng gõ (`GridTableRow`: điểm gắn, góc, xếp
+    phải, giá trị, tên); `Apply` đọc chữ → lưới mới (bản sao). Chữ không đổi → giữ đúng số cũ (không làm tròn lại — lưới v1 mở ra OK không đổi gì).
+    Lỗi chữ / lỗi MỚI của `Validate` + `GridLayout` (vòng lặp gắn, nút không cắt nhau) → không đổi lưới. Thêm trục = trục mới (mã mới) ngay sau trục cuối
+    của nhóm, mã trục cũ giữ; bớt trục = xóa từ cuối qua `GridEditor.RemoveAxis` (thứ gắn vào đứng yên tại chỗ + thông báo).
+  - Chữ điểm gắn: trống / "gốc" = (0, 0); "x, y"; nút "D-5" (hai tên trục nối bằng - – × /); cách trục "2 + 1200" / "2 - 600"; cung: "quạt" / "quạt 9"
+    = tâm theo nhóm quạt. **Dấu khoảng "cách trục"**: dương = về phía các trục sau của nhóm chứa trục đó (dữ liệu vẫn lưu "dương = bên trái trục";
+    `GridTable.OffsetSign`). Áp cho cả trục phụ (`ref` + `offset`) và điểm gắn `axis`.
+  - Giá trị: song song "3x3600 4500" (mm); quạt "3x15" (độ, bỏ "°"); cung "R6000 R8000", số không có R = cộng thêm vào bán kính trước
+    ("R6000 2x2000"); góc cung "0..90" (trống = theo quạt). Tên: một tên / "1.." = đánh tiếp (`GridNameSequence`: 6 → 7, E → F bỏ I O, X1 → X2,
+    2a → 2b, B' → C'); nhiều tên = liệt kê, thiếu thì đánh tiếp.
+  - Thêm dòng (mặc định chốt khi code): "+ Song song" — lưới trống → Dọc 1..: 4x3600 tại gốc; có một nhóm → nhóm vuông góc cùng điểm gắn (A.. / 1..);
+    có khối chính → cánh xoay +30° so với nhóm đầu, gắn nút góc (trục cuối nhóm 2 × trục cuối nhóm 1, vd. D-5), 2x4200, đánh số tiếp. "+ Quạt" 3x15°
+    tại nút góc; "+ Cung" R6000 R8000 tâm = nhóm quạt cuối (không có → nút góc, 0..90°); "+ Trục phụ" = "2a" cách trục đang chọn +1200; "+ Trục lẻ" =
+    xoay 45° qua nút góc. Xóa dòng = xóa từng trục (thứ gắn vào đứng yên).
+  - `GridTemplates` — 7 mẫu nhanh: chữ nhật, bình hành 75° (trục dọc nghiêng 75°), chữ L cánh 30°, chữ V (hai cánh ±30° chung đỉnh 1-A), quạt 90°
+    (6x15° + 3 cung), tròn (12 trục 30° + 2 cung tròn kín), chữ nhật + góc bo cung (cung tâm nút C-4 tiếp tuyến trục 5 và D). Mẫu cá nhân → G7.
+  - `GridCurves` — polyline (có cung, bulge) → đoạn / cung; `Import` = `GridSuggest` + `ToSystem` rồi `PlacedGrid.FromWorld` (gốc lưới = điểm gắn nhóm
+    đầu, góc 0 → block lưới vẽ đúng chỗ các nét). `PlacedGrid.FromWorld` = nghịch của `World()` (cùng hàm `Map`).
+  - `GridDims.Chains` — mỗi nhóm song song ≥ 2 trục một chuỗi chân dim trên đường vuông góc trục (dim xiên), đặt phía đầu trục. G2a dùng cho ảnh xem
+    trước; G2b chuyển dim tự động trên bản vẽ sang đây.
+- **Giao diện** `TPArch.UI.Grids.GridDialog` (thay hẳn bảng dọc × ngang): trái = danh sách dòng + nút thêm / xóa + mẫu nhanh; giữa = thông số dòng
+  (gõ rồi Enter / Áp; Hoàn lại; ô xếp phải áp ngay); phải = xem trước (dòng chọn sáng vàng, lỗi chọn khoanh đỏ) + Kiểm tra lưới. OK tự chạy Kiểm tra
+  lưới: lỗi → không lưu; còn cảnh báo → lần bấm đầu chỉ hiện danh sách, bấm OK lần nữa mới lưu. Esc = Hủy cả bảng (không có phím Esc riêng cho dòng —
+  tránh lẫn với Hủy). Bấm trục trên hình để chọn dòng → G3. Gợi ý "Gộp?" cho trục lẻ → G3 (Nét CAD → trục đã gộp sẵn).
+  Ảnh lưới trên tab + tóm tắt ("2 nhóm, 9 trục — tổng 14400 × 9000 — Dọc 1–5 · Ngang A–D") đọc `GridSystem` (hết `ToAxisGrid`).
+- **Lệnh** (module Công trình, `Commands/ProjectCommands.Grids.cs`): `TPA_GRID_FROM_CURVES` (chọn sẵn hoặc quét chọn LINE / ARC / CIRCLE / LWPOLYLINE
+  trên mặt XY → bảng lưới mở sẵn → OK; đã có lưới → hỏi thay lưới chung; cuối hỏi xóa nét gốc, mặc định Không); `TPA_GRID_CHECK` (in danh sách, gõ
+  số → zoom tới chỗ đó trên lưới đầu tiên của không gian hiện tại). Nút trên tab Trục & Cos + ribbon Công trình. `TPA_GRID_FORM` lưu `GridSystem` của
+  bảng (mã trục giữ nguyên, hết mã tất định theo vị trí khi sửa bằng bảng).
+- **Còn qua `GridMigration.ToAxisGrid`** (lưới không vuông góc → bỏ qua + báo "chặng G2"): dim tự động + tự chỉnh đoạn thò (`AnnotationRules`,
+  `SetGridOverhangs`) → G2b.
+

@@ -84,3 +84,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - G1b: lưới chung `ProjectModel.Grid` = `GridSystem` (gốc 0); block lưới đọc ra `PlacedGrid` (`GridReader`) — vị trí / góc lấy `placed.Origin / Angle`,
   điểm thuộc lưới `ViewRules.Contains(placed, r, p)`. Phần còn theo hai phương vuông góc (bảng lưới, dim tự động, đoạn thò) gọi
   `GridMigration.ToAxisGrid` — null = lưới không vuông góc → bỏ qua + báo "chặng G2".
+- G2a: bảng lưới v2 `TPArch.UI.Grids.GridDialog` sửa thẳng `GridSystem` qua Core `GridTable` (dòng chữ ↔ nhóm / trục lẻ, giữ mã trục), mẫu nhanh `GridTemplates`,
+  Kiểm tra lưới (`GridLint`, tự chạy khi OK). Lệnh `TPA_GRID_FROM_CURVES` (Core `GridCurves.Import`) + `TPA_GRID_CHECK` ở `Commands/ProjectCommands.Grids.cs`;
+  lưu lưới chung + cập nhật block dùng chung `ProjectCommands.SaveSharedGrid`. Dim tự động / đoạn thò còn `ToAxisGrid` → G2b.

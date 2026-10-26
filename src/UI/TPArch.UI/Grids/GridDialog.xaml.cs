@@ -3,7 +3,7 @@ using TPArch.Core.Grids;
 
 namespace TPArch.UI.Grids
 {
-    /// <summary>Form "Vẽ lưới trục mặt bằng". Mở bằng Application.ShowModalWindow; kết quả ở <see cref="Result"/>.</summary>
+    /// <summary>Bảng lưới trục v2. Mở bằng Application.ShowModalWindow; kết quả (lưới chung, toạ độ lưới) ở <see cref="Result"/>.</summary>
     public partial class GridDialog : Window
     {
         private readonly GridDialogViewModel _viewModel;
@@ -15,7 +15,7 @@ namespace TPArch.UI.Grids
             DataContext = viewModel;
         }
 
-        public AxisGrid? Result { get; private set; }
+        public GridSystem? Result { get; private set; }
 
         private void OnOk(object sender, RoutedEventArgs e)
         {
