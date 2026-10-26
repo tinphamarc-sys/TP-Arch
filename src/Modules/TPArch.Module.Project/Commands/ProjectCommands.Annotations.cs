@@ -117,6 +117,10 @@ namespace TPArch.Module.Project.Commands
                                 renderer.UpdateAnnotation((BlockReference)tr.GetObject(old.Id, OpenMode.ForWrite), old.Set, true);
                                 updated++;
                             }
+                            else if (GridMigration.ToAxisGrid(target.Grid.System) is null)
+                            {
+                                warnings.Add("Dim tự động: lưới có nhóm xiên / quạt / trục lẻ — chưa hỗ trợ (chặng G2).");
+                            }
                             else
                             {
                                 renderer.CreateAnnotation(new AnnotationSet { GridHandle = handle, Sides = sides }, true, target.Grid);
@@ -198,7 +202,8 @@ namespace TPArch.Module.Project.Commands
                             g.OverhangRight = right;
                         });
                         warnings.RemoveAll(w => w.StartsWith("Dim tự động: đoạn thò trục", StringComparison.Ordinal));
-                        string Text(string name, double? v) => v.HasValue ? $"{name} {v.Value:0}" : $"{name} theo chung ({now.Overhang:0})";
+                        double common = now.Overhang;
+                        string Text(string name, double? v) => v.HasValue ? $"{name} {v.Value:0}" : $"{name} theo chung ({common:0})";
                         ed.WriteMessage("\nTP-Arch: đã chỉnh đoạn thò trục để bóng trục cách dim đều 0,5 × dimspace — "
                             + $"{Text("dưới", bottom)}, {Text("trên", top)}, {Text("trái", left)}, {Text("phải", right)} mm (U để trả lại).");
                     }

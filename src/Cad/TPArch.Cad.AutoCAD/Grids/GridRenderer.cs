@@ -102,9 +102,12 @@ namespace TPArch.Cad.AutoCAD.Grids
             foreach (LaidOutAxis axis in layout.Axes)
             {
                 Curve2 curve = axis.Curve;
-                Add(block, curve.IsArc
-                    ? new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle)
-                    : (Entity)EntityFactory.CreateLine(new Segment2(curve.Start, curve.End)), axisLayer);
+                Entity drawn = !curve.IsArc
+                    ? EntityFactory.CreateLine(new Segment2(curve.Start, curve.End))
+                    : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
+                        ? new Circle(curve.Center.ToPoint3d(), Vector3d.ZAxis, curve.Radius) // cung khép kín (lưới tròn)
+                        : (Entity)new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle);
+                Add(block, drawn, axisLayer);
                 List<string> tags = GridObjects.BubbleTags(grid.System, axis);
                 for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
                 {
@@ -174,7 +177,16 @@ namespace TPArch.Cad.AutoCAD.Grids
                 return null;
             }
 
-            PlacedGrid grid = PlacedGridStorage.Serializer.Unwrap(envelope!);
+            PlacedGrid grid;
+            try
+            {
+                grid = PlacedGridStorage.Serializer.Unwrap(envelope!);
+            }
+            catch (System.Exception)
+            {
+                return null; // dữ liệu hỏng / bản TP-Arch mới hơn: bỏ block này, không làm hỏng cả lệnh
+            }
+
             Matrix3d transform = reference.BlockTransform;
             return transform.IsEqualTo(Matrix3d.Identity)
                 ? grid

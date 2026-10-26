@@ -194,7 +194,7 @@ namespace TPArch.Module.Project.ViewModels
                 AxisGrid? grid = GridMigration.ToAxisGrid(_loaded.Grid); // tab tóm tắt lưới vuông góc (G1b); lưới nhóm khác → G2
                 if (grid is null)
                 {
-                    return $"{_loaded.Grid.Groups.Count} nhóm trục, {_loaded.Grid.Axes.Count} trục lẻ";
+                    return $"{_loaded.Grid.Groups.Count} nhóm trục, {_loaded.Grid.Axes.Count(a => string.IsNullOrEmpty(a.Group))} trục lẻ";
                 }
 
                 string Names(List<GridAxis> axes) => axes.Count == 0 ? "—" : axes.Count == 1 ? axes[0].Name : $"{axes[0].Name}–{axes[axes.Count - 1].Name}";

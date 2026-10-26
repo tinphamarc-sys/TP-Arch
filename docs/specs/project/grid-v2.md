@@ -246,5 +246,8 @@ Mọi chỗ gọi đã chuyển sang lưới v2; giao diện chưa đổi; bản
   (`GridObjects.Slots`). Đổi tên trục / áp tên đối tác làm trên `GridSystem`.
 - **Còn theo hai phương vuông góc** (lưới v1) qua `GridMigration.ToAxisGrid` — lưới có nhóm xiên / quạt / trục lẻ trả null → bỏ qua + báo "chặng G2":
   bảng lưới `GridDialog` + ảnh lưới trên tab, dim tự động (`AnnotationRules.DimChains / RequiredOverhangs`), tự chỉnh đoạn thò. G2 làm theo nhóm.
+- Vòng lặp nhiều điểm (tường / cấu kiện thuộc lưới nào) dùng `ViewRules.Containment` — khung bao tính một lần mỗi lưới. Block lưới có dữ liệu hỏng /
+  bản mới hơn → `GridReader` bỏ qua block đó. Sai số lưới (`ProjectSettings.Grid`) dùng khi vẽ lưới + áp tường; khung bao / nút cột / nhịp dầm còn sai số
+  mặc định (chỉ khác khi người dùng sửa sai số ở Tiêu chuẩn) — G2 truyền hết.
 - Mã trục tất định `v1-v<i>` / `v1-h<i>` theo thứ tự: bảng lưới (v1) chèn trục giữa → mã các trục sau dịch theo (như v1 theo chỉ số); đổi tên vẫn tìm
   theo tên cũ (`GridRenames`).

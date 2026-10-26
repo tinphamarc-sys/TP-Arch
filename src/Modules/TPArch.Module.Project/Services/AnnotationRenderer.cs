@@ -440,7 +440,7 @@ namespace TPArch.Module.Project.Services
         private List<Wall> PlanWalls(PlacedGrid placed)
         {
             var result = new List<Wall>();
-            double radius = GridRenderer.BubbleRadius(_settings);
+            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(_settings)); // khung bao tính một lần
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
@@ -474,7 +474,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 List<SectionSolid> solids = SectionSolids.FromWall(wall);
-                if (solids.Count == 0 || !ViewRules.Contains(placed, radius, solids[0].Centroid))
+                if (solids.Count == 0 || !inside(solids[0].Centroid))
                 {
                     continue;
                 }

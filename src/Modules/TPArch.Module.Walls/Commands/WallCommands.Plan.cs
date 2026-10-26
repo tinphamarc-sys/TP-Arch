@@ -72,7 +72,7 @@ namespace TPArch.Module.Walls.Commands
                                 if (grid != null)
                                 {
                                     // Phần trục giữa hai giao điểm ngoài cùng (không thò ra); trục cung → tường cong ở G5.
-                                    axes.AddRange(grid.Layout().Axes.Where(a => a.Core != null && !a.Core.IsArc)
+                                    axes.AddRange(grid.Layout(0, settings.Grid).Axes.Where(a => a.Core != null && !a.Core.IsArc)
                                         .Select(a => new Segment2(a.Core!.Start, a.Core.End)));
                                 }
 

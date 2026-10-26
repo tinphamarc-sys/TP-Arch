@@ -167,7 +167,9 @@ namespace TPArch.Module.Project.Services
             skipped = 0;
             var result = new List<SectionSolid>();
             double radius = GridRenderer.BubbleRadius(_settings);
-            List<PlacedGrid> grids = useGrids ? AllGrids().Select(g => g.Grid).ToList() : new List<PlacedGrid>();
+            List<(PlacedGrid Grid, Func<Vector2, bool> Inside)> grids = useGrids
+                ? AllGrids().Select(g => (g.Grid, ViewRules.Containment(g.Grid, radius))).ToList() // khung bao tính một lần mỗi lưới
+                : new List<(PlacedGrid Grid, Func<Vector2, bool> Inside)>();
             foreach (List<SectionSolid> group in ReadSolids())
             {
                 if (group.Count == 0)
@@ -182,7 +184,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 Vector2 at = group[0].Centroid;
-                PlacedGrid? owner = grids.FirstOrDefault(g => ViewRules.Contains(g, radius, at));
+                PlacedGrid? owner = grids.FirstOrDefault(g => g.Inside(at)).Grid;
                 if (owner is null)
                 {
                     skipped++;

@@ -181,10 +181,9 @@ namespace TPArch.Module.Project.Commands
             change(v1);
             GridSystem shared = GridMigration.FromAxisGrid(v1);
             stored.Grid = shared.Clone();
-            if (service.Pending != null && GridMigration.ToAxisGrid(service.Pending.Grid) is AxisGrid draft)
+            if (service.Pending != null)
             {
-                change(draft);
-                service.Pending.Grid = GridMigration.FromAxisGrid(draft);
+                service.Pending.Grid = shared.Clone(); // như TPA_GRID_FORM: bản nháp nhận lưới chung mới
             }
 
             var gridWarnings = new List<string>();

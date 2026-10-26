@@ -288,19 +288,30 @@ namespace TPArch.Core.Project
         public static double PlanStep(AxisGrid grid, double bubbleRadius) => PlanStep(Local(grid), bubbleRadius);
 
         /// <summary>Điểm (toàn cục) nằm trong khung bao lưới của mặt bằng (để biết đang ghi cos / vẽ trong tầng nào).</summary>
-        public static bool Contains(GridSystem grid, double bubbleRadius, Vector2 origin, double angle, Vector2 point)
-        {
-            Vector2 d = point - origin;
-            double c = Math.Cos(-angle);
-            double s = Math.Sin(-angle);
-            var local = new Vector2((d.X * c) - (d.Y * s), (d.X * s) + (d.Y * c));
-            (Vector2 min, Vector2 max) = GridBounds(grid, bubbleRadius);
-            return local.X >= min.X && local.X <= max.X && local.Y >= min.Y && local.Y <= max.Y;
-        }
+        public static bool Contains(GridSystem grid, double bubbleRadius, Vector2 origin, double angle, Vector2 point) =>
+            Containment(grid, bubbleRadius, origin, angle)(point);
 
         /// <summary>Điểm (toàn cục) nằm trong khung bao của một chỗ đặt lưới.</summary>
-        public static bool Contains(PlacedGrid placed, double bubbleRadius, Vector2 point) =>
-            Contains((placed ?? throw new ArgumentNullException(nameof(placed))).System, bubbleRadius, placed.Origin, placed.Angle, point);
+        public static bool Contains(PlacedGrid placed, double bubbleRadius, Vector2 point) => Containment(placed, bubbleRadius)(point);
+
+        /// <summary>
+        /// Phép thử "điểm thuộc khung bao lưới" — khung bao tính MỘT lần (<see cref="GridLayout"/>), dùng cho vòng lặp nhiều điểm (mỗi tường / cấu kiện).
+        /// </summary>
+        public static Func<Vector2, bool> Containment(PlacedGrid placed, double bubbleRadius) =>
+            Containment((placed ?? throw new ArgumentNullException(nameof(placed))).System, bubbleRadius, placed.Origin, placed.Angle);
+
+        private static Func<Vector2, bool> Containment(GridSystem grid, double bubbleRadius, Vector2 origin, double angle)
+        {
+            (Vector2 min, Vector2 max) = GridBounds(grid, bubbleRadius);
+            double c = Math.Cos(-angle);
+            double s = Math.Sin(-angle);
+            return point =>
+            {
+                Vector2 d = point - origin;
+                var local = new Vector2((d.X * c) - (d.Y * s), (d.X * s) + (d.Y * c));
+                return local.X >= min.X && local.X <= max.X && local.Y >= min.Y && local.Y <= max.Y;
+            };
+        }
 
         public static bool Contains(AxisGrid grid, double bubbleRadius, Vector2 origin, double angle, Vector2 point) =>
             Contains(Local(grid), bubbleRadius, origin, angle, point);
