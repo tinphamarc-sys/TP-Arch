@@ -85,7 +85,9 @@ Cập nhật: 2026-10-26 — Claude Code (web)
     → tool đọc lại). Hướng dẫn vẽ block động: `docs/user-guide/block-dong-cua.md`. Chờ thử F 370–378. PR #18 (`release` xanh).
   - **I8b đã code** (nhánh `claude/interop-i8b-adoption`, đặt trên I8a, 600 test xanh): **nhận nuôi** — block cửa thư viện / `TPA_CUA_…` dán từ file khác →
     cửa trên tường gần nhất; block đồ `TPA_NT_…` / `TPA_NTF_…` / block đã dùng làm đồ → đồ nội thất; line / polyline thẳng trên layer tim tường → tường.
-    Có trong bảng thay đổi (dòng "thêm mới") + lệnh `TPA_ADOPT` (tab Đối tác › Nhận nuôi…). Chờ thử F 379–386.
+    Có trong bảng thay đổi (dòng "thêm mới") + lệnh `TPA_ADOPT` (tab Đối tác › Nhận nuôi…). Chờ thử F 379–386. PR #19 (`release` xanh).
+  - **I8c đã code** (nhánh `claude/interop-i8c-dynamic-symbols`, đặt trên I8b, 601 test xanh): đồ nội thất block động (kéo tham số → kích thước đồ theo
+    hình block), ký hiệu cos block động (⟳ giữ tham số động), cửa block động giữ tham số ngoài ánh xạ khi tường vẽ lại; đọc / áp tham số đối tác. Chờ thử F 387–390.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -95,7 +97,7 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
-2. **I8c**: block động nội thất / cos / mặt cắt (I8a cửa block động, I8b nhận nuôi đã code) → rồi G1b.
+2. **I8d**: ký hiệu mặt cắt block động của công ty (I8a–I8c đã code) → rồi G1b.
 3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
 4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
@@ -114,7 +116,8 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 - I7c lưới trục (PR #16 đã merge) — F 354–359.
 - I7d bảng thống kê / danh mục là AutoCAD Table (`claude/jolly-feynman-2xr104`, PR #17) — F 360–369.
 - I8a cửa block động (`claude/interop-i8-dynamic-blocks`, PR #18) — F 370–378 (cần vẽ block động trước: `docs/user-guide/block-dong-cua.md`).
-- I8b nhận nuôi (`claude/interop-i8b-adoption`) — F 379–386.
+- I8b nhận nuôi (`claude/interop-i8b-adoption`, PR #19) — F 379–386.
+- I8c đồ / cos block động (`claude/interop-i8c-dynamic-symbols`) — F 387–390.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

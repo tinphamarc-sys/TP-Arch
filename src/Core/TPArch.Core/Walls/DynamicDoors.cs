@@ -358,7 +358,7 @@ namespace TPArch.Core.Walls
                     }
                     else
                     {
-                        notes.Add($"Bỏ qua tham số động {parameter} (không có trong bảng ánh xạ của model cửa).");
+                        notes.Add($"Tham số động {parameter} không có trong bảng ánh xạ của model cửa — không đổi thông số cửa (giữ trên block khi vẽ lại).");
                     }
 
                     continue;

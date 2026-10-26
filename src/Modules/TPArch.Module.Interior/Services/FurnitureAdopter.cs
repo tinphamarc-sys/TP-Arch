@@ -27,6 +27,20 @@ namespace TPArch.Module.Interior.Services
 
         public IEnumerable<string> CurveLayers(Transaction tr, Database mine) => Array.Empty<string>();
 
+        /// <summary>
+        /// Đồ là block động (ADR-0011 I8c): kích thước = khung bao hình block hiện tại (representation sau khi kéo tham số) × tỷ lệ. Trả true nếu đổi.
+        /// </summary>
+        public static bool ResizeFromBlock(Transaction tr, BlockReference reference, Furniture item)
+        {
+            if (!reference.IsDynamicBlock)
+            {
+                return false;
+            }
+
+            (double width, double depth) = FurnitureLibrary.Size(tr, reference.BlockTableRecord);
+            return InteriorSync.ResizeFromBlock(item, width * Math.Abs(reference.ScaleFactors.X), depth * Math.Abs(reference.ScaleFactors.Y));
+        }
+
         /// <summary>Đồ thư viện file từ file đối tác: nạp block trước (ngoài giao dịch).</summary>
         public void Prepare(Database db, IReadOnlyList<PartnerChange> changes, ICollection<string> warnings)
         {

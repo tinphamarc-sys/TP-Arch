@@ -24,7 +24,9 @@ namespace TPArch.Module.Interior.Services
             {
                 if (Fingerprints.Read(tr, reference) is BimFingerprint stored
                     && (stored.Handle != reference.Handle.Value
-                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0))
+                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
+                        || (stored.Kind == BimKinds.Furniture
+                            && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)))
                 {
                     return true;
                 }
@@ -46,8 +48,9 @@ namespace TPArch.Module.Interior.Services
 
                 BimFingerprint actual = Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind);
                 List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
+                List<FieldChange> dynamic = stored.Kind == BimKinds.Furniture ? ToolBlocks.DynamicChanges(stored, actual) : new List<FieldChange>();
                 bool copy = stored.Handle != reference.Handle.Value;
-                if (!copy && fields.Count == 0)
+                if (!copy && fields.Count == 0 && dynamic.Count == 0)
                 {
                     continue;
                 }
@@ -81,6 +84,11 @@ namespace TPArch.Module.Interior.Services
                     {
                         item = FurnitureStore.TryRead(tr, writable) ?? item; // về như cũ
                         item.Id = id; // bản sao vẫn giữ mã mới
+                    }
+
+                    if (dynamic.Count > 0 && FurnitureAdopter.ResizeFromBlock(tr, writable, item))
+                    {
+                        messages.Add($"đồ {item.Name}: cỡ theo tham số động {item.SizeText}");
                     }
 
                     FurnitureStore.Save(tr, writable, item);

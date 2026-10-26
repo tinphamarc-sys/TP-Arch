@@ -245,6 +245,34 @@ namespace TPArch.Core.Interior
             return result;
         }
 
+        /// <summary>
+        /// Đồ thư viện / block của bạn là BLOCK ĐỘNG (ADR-0011 I8c): kéo tham số (rộng, sâu, kiểu…) → kích thước đồ = khung bao hình block hiện tại
+        /// (<paramref name="width"/> × <paramref name="depth"/>, mm, làm tròn 1 mm). Đồ dựng sẵn (tool vẽ theo tham số riêng) → không đổi. Trả true nếu đổi.
+        /// </summary>
+        public static bool ResizeFromBlock(Furniture item, double width, double depth)
+        {
+            if (item is null)
+            {
+                throw new ArgumentNullException(nameof(item));
+            }
+
+            if (item.Source == FurnitureSource.Builtin || width <= 0 || depth <= 0)
+            {
+                return false;
+            }
+
+            double w = Math.Round(width);
+            double d = Math.Round(depth);
+            if (Math.Abs(w - item.Width) < 0.5 && Math.Abs(d - item.Depth) < 0.5)
+            {
+                return false;
+            }
+
+            item.Width = w;
+            item.Depth = d;
+            return true;
+        }
+
         /// <summary>Sửa TEN / RONG / SAU của đồ dựng sẵn (đồ từ thư viện / bản vẽ: chỉ đổi tên được).</summary>
         public static InteriorSyncResult ApplyFurniture(Furniture item, IReadOnlyList<FieldChange> fields)
         {

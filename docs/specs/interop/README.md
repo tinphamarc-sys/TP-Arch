@@ -148,7 +148,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
 | I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d ✔ code (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
-| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường. Chia: **I8a ✔ code** cửa block động (người dùng chốt 26/10 làm trước) → **I8b ✔ code** nhận nuôi (block thư viện đối tác chèn thêm, nét CAD → tường) → I8c block động nội thất / cos / mặt cắt | đối tác kéo tham số động / vẽ thêm → tool nhận |
+| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường. Chia: **I8a ✔ code** cửa block động (người dùng chốt 26/10 làm trước) → **I8b ✔ code** nhận nuôi (block thư viện đối tác chèn thêm, nét CAD → tường) → **I8c ✔ code** block động nội thất / cos (+ giữ tham số động ngoài ánh xạ của cửa) → I8d ký hiệu mặt cắt block động của công ty | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
 
@@ -421,6 +421,20 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
 - Lệnh **`TPA_ADOPT`** (tab Đối tác › **Nhận nuôi…**): chọn đối tượng trong file đang mở → nhận nuôi từng cái (mỗi cái một giao dịch, lỗi → giữ nguyên + báo).
 - Test Core `WallAdoptionTests`, `FurnitureAdoptionTests`.
 - Thử tay: F 379–386.
+
+## Ghi chú I8c (đã code 26/10, nhánh `claude/interop-i8c-dynamic-symbols`, đặt trên I8b)
+
+- **Đồ nội thất block động** (thư viện file / block của bạn): kéo tham số (rộng, sâu, kiểu…) bằng AutoCAD → kích thước đồ = khung bao hình block hiện
+  tại × tỷ lệ (Core `InteriorSync.ResizeFromBlock`, không cần bảng ánh xạ — đúng với mọi tên tham số); đồ dựng sẵn của tool không đổi. Trong phiên:
+  `InteriorEditSync` (trường `dyn:` của đồ); file đối tác: `InteriorPartnerApplier` đặt tham số đối tác lên block của bạn (`DynamicBlocks.ApplyChanges`)
+  rồi đo lại. Bảng thống kê nội thất cập nhật.
+- **Ký hiệu cos block động** (ký hiệu tự vẽ của công trình): ⟳ KHÔNG gán lại định nghĩa gốc nữa (so `DynamicBlockTableRecord`) → tham số người dùng / đối
+  tác kéo (vị trí chữ, lật…) giữ nguyên; sửa trong phiên → vân tay mới; file đối tác → đặt tham số lên ký hiệu của bạn.
+- **Cửa block động (I8a)**: tường vẽ lại giữ các tham số động NGOÀI bảng ánh xạ (vd. dày khuôn DT) như lần vẽ trước; ghi chú đổi thành "không đổi thông số cửa".
+- Cad: `DynamicBlocks.ApplyChanges` (đặt giá trị từ trường "Tham số …" — số / chữ Visibility), `ToolBlocks.DynamicChanges`. Test `InteriorObjectsTests`
+  (`ResizeFromBlock`).
+- Chưa (I8d): ký hiệu mặt cắt block động của công ty (vd. `NT_Ky hieu cat doi`: Distance, Flip, Angle, ky hieu, BANVE) thay đường cắt của tool.
+- Thử tay: F 387–390.
 
 ## Quyết định đã chốt (25/10)
 

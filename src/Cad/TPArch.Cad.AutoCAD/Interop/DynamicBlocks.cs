@@ -92,6 +92,69 @@ namespace TPArch.Cad.AutoCAD.Interop
             return count;
         }
 
+        /// <summary>
+        /// Áp các trường "Tham số …" (<see cref="TPArch.Core.Interop.ChangeFields.DynamicPrefix"/>, giá trị sau = <c>After</c>) của đối tác lên
+        /// <paramref name="reference"/> (ADR-0011 I8c — đồ / ký hiệu block động): số → số, chữ (Visibility / Lookup) → chữ nếu là giá trị cho phép.
+        /// Tham số không có / chỉ đọc / giá trị sai → <paramref name="warnings"/>. Trả số tham số đã đặt.
+        /// </summary>
+        public static int ApplyChanges(BlockReference reference, IEnumerable<TPArch.Core.Interop.FieldChange> fields, ICollection<string> warnings)
+        {
+            if (reference is null || !reference.IsDynamicBlock)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            foreach (TPArch.Core.Interop.FieldChange field in fields ?? Enumerable.Empty<TPArch.Core.Interop.FieldChange>())
+            {
+                if (!field.Field.StartsWith(TPArch.Core.Interop.ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                string name = field.Field.Substring(TPArch.Core.Interop.ChangeFields.DynamicPrefix.Length);
+                DynamicBlockReferenceProperty? property = reference.DynamicBlockReferencePropertyCollection.Cast<DynamicBlockReferenceProperty>()
+                    .FirstOrDefault(p => DynamicDoors.Is(p.PropertyName, name));
+                if (property is null || property.ReadOnly)
+                {
+                    warnings?.Add($"Bỏ qua tham số động {name} (block của bạn không có / chỉ đọc).");
+                    continue;
+                }
+
+                try
+                {
+                    object? value = property.Value is string
+                        ? Allowed(property, field.After)
+                        : TPArch.Core.Interop.AttributeValues.TryParseNumber(field.After, out double number) ? Convert(property.Value, number) : null;
+                    if (value is null)
+                    {
+                        warnings?.Add($"Bỏ qua tham số động {name} = \"{field.After}\" (giá trị không hợp lệ).");
+                        continue;
+                    }
+
+                    property.Value = value;
+                    count++;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    warnings?.Add($"Tham số {name} không nhận giá trị \"{field.After}\": {ex.Message}");
+                }
+            }
+
+            return count;
+        }
+
+        private static string? Allowed(DynamicBlockReferenceProperty property, string? text)
+        {
+            object[] allowed = property.GetAllowedValues() ?? Array.Empty<object>();
+            if (allowed.Length == 0)
+            {
+                return text ?? string.Empty;
+            }
+
+            return allowed.Select(a => a?.ToString()).FirstOrDefault(a => string.Equals(a, text, StringComparison.OrdinalIgnoreCase));
+        }
+
         /// <summary>Loại tham số: khoảng cách / góc theo đơn vị; số nguyên hai trạng thái = lật (Flip).</summary>
         private static DynamicParameterKind KindOf(DynamicBlockReferenceProperty property)
         {

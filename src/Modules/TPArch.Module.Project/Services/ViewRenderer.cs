@@ -144,7 +144,11 @@ namespace TPArch.Module.Project.Services
 
             ObjectId oldId = reference.BlockTableRecord;
             (ObjectId blockId, double scale, Dictionary<string, string> values) = MarkTarget(reference, mark);
-            if (reference.BlockTableRecord != blockId)
+
+            // Block động (ký hiệu cos của công ty, I8c): reference trỏ tới block ẩn danh theo trạng thái tham số — so với định nghĩa gốc, gán lại
+            // sẽ đưa mọi tham số (vị trí chữ, lật…) về mặc định.
+            ObjectId current = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
+            if (current != blockId)
             {
                 reference.BlockTableRecord = blockId;
             }

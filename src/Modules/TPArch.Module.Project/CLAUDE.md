@@ -75,3 +75,6 @@ Services/ViewRenderer       ViewRenderer (khung tên, ký hiệu cos), ViewReade
 ViewModels/                 ProjectViewModel (tab), LevelsDialogViewModel (bảng tầng), LevelRowViewModel
 Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục & Cos), ViewsView (Khung nhìn), AnnotateView (Chú thích) — chung ProjectViewModel; ProjectSaveBar; LevelsDialog; ElevationPreview
 ```
+
+- I8c: ký hiệu cos block động — `ViewRenderer.UpdateMark` so `DynamicBlockTableRecord` (không gán lại định nghĩa gốc → giữ tham số động); `SymbolEditSync`
+  đóng vân tay mới khi chỉ tham số động đổi; `SymbolPartnerApplier` đặt tham số đối tác (`DynamicBlocks.ApplyChanges`).

@@ -30,6 +30,10 @@ namespace TPArch.Module.Walls.Services
         private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
         private readonly HashSet<string> _hatchPatterns;
         private List<DoorType>? _doorTypes;
+
+        /// <summary>Tham số động của block cửa động vừa xóa (mã lỗ mở → tên → giá trị) — giữ tham số ngoài bảng ánh xạ khi vẽ lại (I8c).</summary>
+        private readonly Dictionary<string, Dictionary<string, string>> _keptDynamic =
+            new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         private List<WallType>? _wallTypes;
         private bool _purged;
 
@@ -360,9 +364,11 @@ namespace TPArch.Module.Walls.Services
                     continue;
                 }
 
+                OpeningRef link;
                 try
                 {
-                    if (OpeningRefStorage.Serializer.Unwrap(envelope!).WallHandle != owner)
+                    link = OpeningRefStorage.Serializer.Unwrap(envelope!);
+                    if (link.WallHandle != owner)
                     {
                         continue;
                     }
@@ -370,6 +376,11 @@ namespace TPArch.Module.Walls.Services
                 catch (System.Exception)
                 {
                     continue;
+                }
+
+                if (door.IsDynamicBlock)
+                {
+                    _keptDynamic[link.OpeningId] = Fingerprints.Capture(_tr, door).Dynamic;
                 }
 
                 door.UpgradeOpen();
@@ -476,7 +487,16 @@ namespace TPArch.Module.Walls.Services
             }
 
             var warnings = new List<string>();
-            DynamicBlocks.Set(door, DynamicDoors.Values(opening, opening.Style), warnings);
+            Dictionary<string, double> parameters = DynamicDoors.Values(opening, opening.Style);
+            if (_keptDynamic.TryGetValue(opening.Id, out Dictionary<string, string>? kept))
+            {
+                // Tham số ngoài bảng ánh xạ (vd. dày khuôn, kiểu tay nắm) người dùng / đối tác đã chỉnh → giữ như lần vẽ trước.
+                DynamicBlocks.ApplyChanges(door, kept
+                    .Where(p => !parameters.Keys.Any(k => DynamicDoors.Is(p.Key, k)))
+                    .Select(p => new FieldChange { Field = ChangeFields.DynamicPrefix + p.Key, After = p.Value }), new List<string>());
+            }
+
+            DynamicBlocks.Set(door, parameters, warnings);
             foreach (string warning in warnings.Distinct())
             {
                 Warnings.Add($"Cửa {opening.Name}: {warning}");

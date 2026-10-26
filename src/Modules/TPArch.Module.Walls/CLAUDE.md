@@ -158,3 +158,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 
 - `Services/WallAdopters.cs`: `DoorAdopter` (block cửa thư viện / `TPA_CUA_…` chưa có dữ liệu → lỗ mở trên tường gần nhất, Core `DoorAdoption`),
   `WallLineAdopter` (nét thẳng trên layer tim tường → tường theo kiểu đang chọn). Đăng ký `Adopters.Register` ở `WallsModule`. Spec interop "Ghi chú I8b".
+
+## I8c — giữ tham số động ngoài ánh xạ của cửa (đã viết code 26/10, chờ build)
+
+- `WallRenderer.EraseOpenings` nhớ tham số động của block cửa động (`_keptDynamic`, theo mã lỗ mở); `RenderDynamicDoor` đặt lại các tham số NGOÀI bảng
+  ánh xạ trước khi đặt rộng / góc / lật.

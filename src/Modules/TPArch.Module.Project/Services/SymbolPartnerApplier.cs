@@ -104,6 +104,16 @@ namespace TPArch.Module.Project.Services
                         }
 
                         result.Warnings.AddRange(edited.Notes);
+
+                        // Ký hiệu cos block động (I8c): tham số đối tác kéo (vị trí chữ, lật…) → đặt lên ký hiệu của bạn.
+                        bool dynamicChanged = change.Fields.Any(f => f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase));
+                        if (dynamicChanged && !change.InOpenFile)
+                        {
+                            var dynamicWarnings = new List<string>();
+                            dynamicChanged = DynamicBlocks.ApplyChanges(reference, change.Fields, dynamicWarnings) > 0;
+                            result.Warnings.AddRange(dynamicWarnings);
+                        }
+
                         if (moved && !change.InOpenFile)
                         {
                             if (change.Base is null || change.Theirs is null)
@@ -120,7 +130,7 @@ namespace TPArch.Module.Project.Services
                             }
                         }
 
-                        if (!(moved || edited.Changed))
+                        if (!(moved || edited.Changed || dynamicChanged))
                         {
                             return PartnerApplyResult.NotSupported(edited.Notes.Count > 0 ? string.Join(" ", edited.Notes) : "Không có thay đổi nào áp được.");
                         }

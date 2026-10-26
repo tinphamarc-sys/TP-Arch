@@ -473,6 +473,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 384 | (đối tác, máy KHÔNG có TP-Arch) Chèn 1 block cửa thư viện vào tường, vẽ 1 line trên layer tim tường, chèn 1 đồ `TPA_NT_…` → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 3 dòng "… thêm mới, chưa có dữ liệu BIM (áp = nhận nuôi…)"; áp xong: cửa trên tường, tường mới, đồ mới |
 | 385 | Mở THẲNG file đối tác ở 384 → Quét file đang mở → Áp hết | Như 384, block / nét của đối tác được thay bằng đối tượng của tool (không bị trùng) |
 | 386 | Quét file đối tác khi chính file của bạn đã có sẵn line trên layer tim tường / block thư viện chưa nhận nuôi (từ trước khi gửi) | Những thứ có sẵn ở cả hai file KHÔNG hiện là "thêm mới" |
+| 387 | (I8c) Đặt đồ nội thất từ một block ĐỘNG (thư viện cá nhân hoặc block trong bản vẽ, vd. giường có tham số rộng) → kéo tay nắm rộng | Dòng lệnh báo "cỡ theo tham số động …"; bảng thống kê nội thất ghi kích thước mới |
+| 388 | Đặt ký hiệu cos bằng block cos ĐỘNG của công ty (tab Trục & Cos › ký hiệu tự vẽ) → kéo tay nắm (vd. dời chữ / lật) → bấm ⟳ | Tham số giữ nguyên sau ⟳ (KHÔNG về mặc định); chữ cos vẫn đúng |
+| 389 | Cửa block động (I8a) có tham số ngoài bảng ánh xạ (vd. DT) → đổi DT → sửa tường (tường vẽ lại) | DT giữ giá trị mới sau khi tường vẽ lại; dòng lệnh báo "không đổi thông số cửa" |
+| 390 | (đối tác, máy KHÔNG có TP-Arch) Kéo tham số 1 đồ block động + 1 ký hiệu cos block động → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Đồ: kích thước mới ở bảng thống kê, block của bạn kéo theo; ký hiệu cos: tham số như đối tác |
 
 ## G. Gửi kết quả cho Claude
 

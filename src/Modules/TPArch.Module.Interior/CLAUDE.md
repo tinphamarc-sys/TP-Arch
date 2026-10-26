@@ -48,3 +48,9 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I6".
 
 - `Services/FurnitureAdopter`: block đồ `TPA_NT_…` / `TPA_NTF_…` / block đã dùng làm đồ chưa có dữ liệu → đồ nội thất (Core `FurnitureAdoption`;
   trong file → gắn dữ liệu vào chính block). `FurnitureLibrary.FileForBlock`. Đăng ký `Adopters.Register` ở `InteriorModule`.
+
+## I8c — đồ nội thất block động (ADR-0011, đã viết code 26/10, chờ build)
+
+- Kéo tham số đồ block động → `FurnitureAdopter.ResizeFromBlock` (khung bao hình block hiện tại, Core `InteriorSync.ResizeFromBlock`) trong `InteriorEditSync`
+  (trường `dyn:` của đồ) và `InteriorPartnerApplier` (đặt tham số đối tác bằng `DynamicBlocks.ApplyChanges`). KHÔNG gán lại `BlockTableRecord` cho đồ
+  block động (mất tham số).

@@ -225,7 +225,21 @@ namespace TPArch.Module.Interior.Services
                 result.Warnings.Add($"Bỏ qua {field.Label} (đổi mẫu đồ bằng tool).");
             }
 
-            if (!(moved || edited.Changed))
+            // Block động (I8c): tham số đối tác kéo → đặt lên block của bạn (quét file đang mở: đã nằm sẵn), kích thước đồ theo hình mới.
+            bool dynamicChanged = false;
+            if (change.Fields.Any(f => f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)))
+            {
+                var dynamicWarnings = new List<string>();
+                if (!change.InOpenFile)
+                {
+                    DynamicBlocks.ApplyChanges(reference, change.Fields, dynamicWarnings);
+                }
+
+                result.Warnings.AddRange(dynamicWarnings);
+                dynamicChanged = FurnitureAdopter.ResizeFromBlock(tr, reference, item) || change.InOpenFile || dynamicWarnings.Count == 0;
+            }
+
+            if (!(moved || edited.Changed || dynamicChanged))
             {
                 return PartnerApplyResult.NotSupported(result.Warnings.Count > 0 ? string.Join(" ", result.Warnings) : "Không có thay đổi nào của đồ áp được.");
             }
