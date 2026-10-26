@@ -35,6 +35,113 @@ namespace TPArch.Core.Grids
             return system;
         }
 
+        /// <summary>
+        /// Ngược lại (cho bảng lưới cũ — giao diện chưa đổi ở G1b): lưới v2 đúng dạng v1 → <see cref="AxisGrid"/> gốc + góc theo nhóm; không đúng dạng
+        /// (nhóm xiên / quạt / cung, trục lẻ, nhóm không vuông góc / khác điểm gắn, đoạn thò khác nhau trong một nhóm) → null. Dạng v1 = tối đa hai
+        /// nhóm song song gắn cùng một điểm: nhóm "dọc" (xếp sang phải) vuông góc nhóm "ngang" (xếp sang trái).
+        /// </summary>
+        public static AxisGrid? ToAxisGrid(GridSystem system)
+        {
+            if (system is null)
+            {
+                throw new ArgumentNullException(nameof(system));
+            }
+
+            if (system.Groups.Count == 0 || system.Groups.Count > 2
+                || system.Groups.Any(g => g.Kind != GridGroupKind.Parallel || g.Anchor?.Point is null || g.Anchor.Point.Count != 2)
+                || system.Axes.Any(a => string.IsNullOrEmpty(a.Group) || system.FindGroup(a.Group) is null || a.Ref != null || a.Pivot != null
+                    || a.Line != null || a.Arc != null || a.StartManual || a.EndManual || a.Bubble != null))
+            {
+                return null;
+            }
+
+            GridGroup? vertical = system.Groups.FirstOrDefault(g => g.StacksRight);
+            GridGroup? horizontal = system.Groups.FirstOrDefault(g => !g.StacksRight);
+            if (system.Groups.Count == 2 && (vertical is null || horizontal is null))
+            {
+                return null;
+            }
+
+            double angle = horizontal != null ? horizontal.Angle : vertical!.Angle - (Math.PI / 2);
+            if (vertical != null && Math.Abs(Normalize(vertical.Angle - angle - (Math.PI / 2))) > 1e-9)
+            {
+                return null; // không vuông góc
+            }
+
+            GridGroup first = vertical ?? horizontal!;
+            double ox = first.Anchor!.Point![0];
+            double oy = first.Anchor.Point[1];
+            if (vertical != null && horizontal != null
+                && (Math.Abs(vertical.Anchor!.Point![0] - horizontal.Anchor!.Point![0]) > 1e-9 || Math.Abs(vertical.Anchor.Point[1] - horizontal.Anchor.Point[1]) > 1e-9))
+            {
+                return null;
+            }
+
+            var grid = new AxisGrid
+            {
+                OriginX = ox,
+                OriginY = oy,
+                Angle = angle,
+                Overhang = system.Overhang,
+                BubbleBothEnds = system.BubbleBothEnds,
+                Vertical = new System.Collections.Generic.List<GridAxis>(),
+                Horizontal = new System.Collections.Generic.List<GridAxis>(),
+            };
+
+            if (!(Fill(system, vertical, grid.Vertical, out double? bottom, out double? top) && Fill(system, horizontal, grid.Horizontal, out double? left, out double? right)))
+            {
+                return null;
+            }
+
+            grid.OverhangBottom = bottom;
+            grid.OverhangTop = top;
+            grid.OverhangLeft = left;
+            grid.OverhangRight = right;
+            return grid;
+        }
+
+        private static bool Fill(GridSystem system, GridGroup? group, System.Collections.Generic.List<GridAxis> target, out double? start, out double? end)
+        {
+            start = null;
+            end = null;
+            if (group is null)
+            {
+                return true;
+            }
+
+            var axes = system.AxesOf(group.Id).ToList();
+            if (axes.Count != group.Spacings.Count + 1
+                || axes.Select(a => a.StartOverhang).Distinct().Count() > 1 || axes.Select(a => a.EndOverhang).Distinct().Count() > 1)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < axes.Count; i++)
+            {
+                target.Add(new GridAxis(axes[i].Name, i == 0 ? 0 : group.Spacings[i - 1]));
+            }
+
+            start = axes[0].StartOverhang;
+            end = axes[0].EndOverhang;
+            return true;
+        }
+
+        private static double Normalize(double angle)
+        {
+            double twoPi = 2 * Math.PI;
+            angle %= twoPi;
+            if (angle > Math.PI)
+            {
+                angle -= twoPi;
+            }
+            else if (angle < -Math.PI)
+            {
+                angle += twoPi;
+            }
+
+            return angle;
+        }
+
         private static void AddGroup(
             GridSystem system,
             AxisGrid grid,

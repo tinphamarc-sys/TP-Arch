@@ -462,28 +462,40 @@ namespace TPArch.Core.Components
         /// Mọi giao điểm của lưới (trục dọc × trục ngang), tên "1-A" = tên trục dọc + "-" + tên trục ngang; đã xoay theo lưới.
         /// Lưới chỉ có một phương → không có giao điểm.
         /// </summary>
-        public static List<GridNode> GridNodes(AxisGrid grid)
+        public static List<GridNode> GridNodes(AxisGrid grid) =>
+            GridNodes(PlacedGrid.FromAxisGrid(grid ?? throw new ArgumentNullException(nameof(grid))));
+
+        /// <summary>
+        /// Như trên, lưới v2 đã đặt (G1b — từ nút <see cref="LaidOutNode"/>): tên "dọc-ngang" khi nút là giao trục dọc × trục ngang (như v1),
+        /// không thì tên nút của lưới; góc cột = phương trục ngang tại nút (như v1 — xoay theo lưới), không có thì phương trục thứ nhất. Thứ tự như
+        /// v1: theo trục dọc, rồi trục ngang.
+        /// </summary>
+        public static List<GridNode> GridNodes(PlacedGrid placed)
         {
-            if (grid is null)
+            if (placed is null)
             {
-                throw new ArgumentNullException(nameof(grid));
+                throw new ArgumentNullException(nameof(placed));
             }
 
-            var nodes = new List<GridNode>();
-            IReadOnlyList<double> xs = grid.VerticalPositions;
-            IReadOnlyList<double> ys = grid.HorizontalPositions;
-            for (int i = 0; i < xs.Count; i++)
+            GridLayoutResult layout = placed.Layout();
+            Dictionary<string, (string Family, int Index)> slots = GridObjects.Slots(placed.System);
+            var order = placed.System.Axes.Select((a, i) => (a.Id, i)).ToDictionary(x => x.Id, x => x.i, StringComparer.Ordinal);
+            var nodes = new List<(int First, int Second, GridNode Node)>();
+            foreach (LaidOutNode node in layout.Nodes)
             {
-                for (int j = 0; j < ys.Count; j++)
-                {
-                    Vector2 local = new Vector2(xs[i], ys[j]) - grid.Origin;
-                    Vector2 point = grid.Origin + Rotate(local, grid.Angle);
-                    string name = (grid.Vertical[i].Name ?? string.Empty).Trim() + "-" + (grid.Horizontal[j].Name ?? string.Empty).Trim();
-                    nodes.Add(new GridNode(point, name.Trim('-'), grid.Angle));
-                }
+                string? vertical = node.AxisIds.FirstOrDefault(id => slots.TryGetValue(id, out var s) && s.Family == GridObjects.VerticalFamily);
+                string? horizontal = node.AxisIds.FirstOrDefault(id => slots.TryGetValue(id, out var s) && s.Family == GridObjects.HorizontalFamily);
+                LaidOutAxis? across = horizontal is null ? null : layout.Axis(horizontal);
+                double angle = across != null ? across.Curve.TangentAt(across.Curve.ClosestParameter(node.Point)).Angle : node.DirectionA.Angle;
+                string name = vertical != null && horizontal != null
+                    ? ((layout.Axis(vertical)?.Name ?? string.Empty).Trim() + "-" + (across?.Name ?? string.Empty).Trim()).Trim('-')
+                    : node.Name;
+                int first = vertical != null && order.TryGetValue(vertical, out int vi) ? vi : node.AxisIds.Select(id => order.TryGetValue(id, out int o) ? o : int.MaxValue).Min();
+                int second = horizontal != null && order.TryGetValue(horizontal, out int hi) ? hi : node.AxisIds.Select(id => order.TryGetValue(id, out int o) ? o : int.MaxValue).Max();
+                nodes.Add((first, second, new GridNode(node.Point, name, angle)));
             }
 
-            return nodes;
+            return nodes.OrderBy(n => n.First).ThenBy(n => n.Second).Select(n => n.Node).ToList();
         }
 
         /// <summary>Giao điểm gần <paramref name="point"/> nhất trong bán kính <paramref name="radius"/>; không có → null.</summary>

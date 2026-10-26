@@ -14,7 +14,7 @@ namespace TPArch.Core.Tests.Project
         {
             var project = new ProjectModel { DefaultBeamDepth = 400 };
             project.Levels.AddRange(ProjectRules.Generate(0, new[] { 3600.0, 3600 }, -450));
-            project.Grid = Grid();
+            project.Grid = GridMigration.FromAxisGrid(Grid());
             return project;
         }
 

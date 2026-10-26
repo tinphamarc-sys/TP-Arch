@@ -242,7 +242,11 @@ namespace TPArch.Core.Project
         /// Trục của lưới đã đặt (gốc + góc thật) cắt qua đoạn đường cắt, theo khoảng cách từ điểm đầu (tăng dần).
         /// <paramref name="extendAxes"/>: kéo dài trục vô hạn (mặt đứng — đường nhìn đặt ngoài lưới).
         /// </summary>
-        public static List<AxisCrossing> AxisCrossings(AxisGrid placed, Vector2 start, Vector2 end, bool extendAxes = false)
+        public static List<AxisCrossing> AxisCrossings(AxisGrid placed, Vector2 start, Vector2 end, bool extendAxes = false) =>
+            placed is null ? new List<AxisCrossing>() : AxisCrossings(PlacedGrid.FromAxisGrid(placed), start, end, extendAxes);
+
+        /// <summary>Như trên, lưới v2 đã đặt (G1b). Trục cung chưa tính (G4).</summary>
+        public static List<AxisCrossing> AxisCrossings(PlacedGrid placed, Vector2 start, Vector2 end, bool extendAxes = false)
         {
             var result = new List<AxisCrossing>();
             if (placed is null)
@@ -250,12 +254,10 @@ namespace TPArch.Core.Project
                 return result;
             }
 
-            GridShape shape = GridGeometry.Compute(placed, 0);
-            int nv = placed.Vertical.Count;
             Vector2 d = end - start;
-            for (int i = 0; i < shape.Lines.Count; i++)
+            foreach (LaidOutAxis laidOut in placed.Layout().Axes.Where(a => !a.Curve.IsArc))
             {
-                Segment2 axis = shape.Lines[i];
+                var axis = new Segment2(laidOut.Curve.Start, laidOut.Curve.End);
                 Vector2 e = axis.Vector;
                 double denom = d.Cross(e);
                 if (Math.Abs(denom) < 1e-9 * d.Length * e.Length)
@@ -271,8 +273,7 @@ namespace TPArch.Core.Project
                     continue;
                 }
 
-                string name = i < nv ? placed.Vertical[i].Name : placed.Horizontal[i - nv].Name;
-                result.Add(new AxisCrossing(t * d.Length, name));
+                result.Add(new AxisCrossing(t * d.Length, laidOut.Name));
             }
 
             return result.OrderBy(c => c.Station).ToList();

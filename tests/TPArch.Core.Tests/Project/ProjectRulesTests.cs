@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -116,7 +117,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("Nhà phố 4 tầng", back.Info.Name);
             Assert.Equal(6, back.Levels.Count);
             Assert.Equal("Tầng 1", back.CurrentLevel!.Name);           // chưa chọn → tầng thấp nhất có cos ≥ 0
-            Assert.Equal(4, back.Grid.Vertical.Count);                    // lưới mặc định
+            Assert.Equal(4, back.Grid.AxesOf(GridMigration.VerticalGroupId).Count); // lưới mặc định
             ProjectModel legacy = JsonCodec.Deserialize<ProjectModel>("{\"levels\":[]}");
             Assert.NotNull(legacy.Info);
             Assert.NotNull(legacy.Grid);

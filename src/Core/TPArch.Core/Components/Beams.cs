@@ -522,46 +522,27 @@ namespace TPArch.Core.Components
         /// Mọi nhịp của lưới: trên mỗi trục dọc, đoạn giữa hai trục ngang liền nhau (tên "1/A-B"); trên mỗi trục ngang, đoạn giữa hai
         /// trục dọc liền nhau ("A/1-2"). Đã xoay theo lưới.
         /// </summary>
-        public static List<GridSpan> GridSpans(AxisGrid grid)
+        public static List<GridSpan> GridSpans(AxisGrid grid) =>
+            GridSpans(PlacedGrid.FromAxisGrid(grid ?? throw new ArgumentNullException(nameof(grid))));
+
+        /// <summary>
+        /// Như trên, lưới v2 đã đặt (G1b — từ nhịp <see cref="LaidOutSpan"/>, chỉ nhịp thẳng; cung → dầm cong ở G5): tên "trục/nút đầu-nút cuối"
+        /// theo tên trục cắt ở hai nút, đi theo chiều trục (như v1: dọc từ dưới lên, ngang từ trái sang).
+        /// </summary>
+        public static List<GridSpan> GridSpans(PlacedGrid placed)
         {
-            if (grid is null)
+            if (placed is null)
             {
-                throw new ArgumentNullException(nameof(grid));
+                throw new ArgumentNullException(nameof(placed));
             }
 
+            GridLayoutResult layout = placed.Layout();
             var spans = new List<GridSpan>();
-            IReadOnlyList<double> xs = grid.VerticalPositions;
-            IReadOnlyList<double> ys = grid.HorizontalPositions;
-            Vector2 P(double x, double y) => grid.Origin + ColumnRules.Rotate(new Vector2(x, y) - grid.Origin, grid.Angle);
-            string V(int i) => (grid.Vertical[i].Name ?? string.Empty).Trim();
-            string H(int j) => (grid.Horizontal[j].Name ?? string.Empty).Trim();
-
-            var yOrder = Enumerable.Range(0, ys.Count).OrderBy(j => ys[j]).ToList();
-            var xOrder = Enumerable.Range(0, xs.Count).OrderBy(i => xs[i]).ToList();
-            for (int i = 0; i < xs.Count; i++)
+            foreach (LaidOutSpan span in layout.Spans.Where(s => !s.Curve.IsArc))
             {
-                for (int k = 0; k + 1 < yOrder.Count; k++)
-                {
-                    int j0 = yOrder[k];
-                    int j1 = yOrder[k + 1];
-                    if (ys[j1] - ys[j0] > Tolerance.Length)
-                    {
-                        spans.Add(new GridSpan(P(xs[i], ys[j0]), P(xs[i], ys[j1]), $"{V(i)}/{H(j0)}-{H(j1)}"));
-                    }
-                }
-            }
-
-            for (int j = 0; j < ys.Count; j++)
-            {
-                for (int k = 0; k + 1 < xOrder.Count; k++)
-                {
-                    int i0 = xOrder[k];
-                    int i1 = xOrder[k + 1];
-                    if (xs[i1] - xs[i0] > Tolerance.Length)
-                    {
-                        spans.Add(new GridSpan(P(xs[i0], ys[j]), P(xs[i1], ys[j]), $"{H(j)}/{V(i0)}-{V(i1)}"));
-                    }
-                }
+                string axis = (layout.Axis(span.AxisId)?.Name ?? string.Empty).Trim();
+                string Other(GridNodeRef node) => (layout.Axis(node.Other(span.AxisId))?.Name ?? string.Empty).Trim();
+                spans.Add(new GridSpan(span.Curve.Start, span.Curve.End, $"{axis}/{Other(span.From)}-{Other(span.To)}"));
             }
 
             return spans;

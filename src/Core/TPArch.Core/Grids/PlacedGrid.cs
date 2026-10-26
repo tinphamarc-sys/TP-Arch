@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Grids
+{
+    /// <summary>
+    /// Một CHỖ ĐẶT lưới trên bản vẽ (block lưới, spec grid-v2 "Dữ liệu"): lưới <see cref="GridSystem"/> trong toạ độ lưới (gốc 0, góc 0 — như lưới
+    /// chung của dự án) + gốc + góc đặt. Mọi hình (trục, nút, nhịp, bóng tên) tính bằng <see cref="Layout"/> trên lưới đã đặt (toạ độ thật).
+    /// Thuần — test <c>PlacedGridTests</c>.
+    /// </summary>
+    [DataContract]
+    public sealed class PlacedGrid
+    {
+        public PlacedGrid()
+        {
+            System = new GridSystem();
+        }
+
+        public PlacedGrid(GridSystem system, double originX, double originY, double angle)
+        {
+            System = system ?? throw new ArgumentNullException(nameof(system));
+            OriginX = originX;
+            OriginY = originY;
+            Angle = angle;
+        }
+
+        [DataMember(Name = "originX", Order = 1)]
+        public double OriginX { get; set; }
+
+        [DataMember(Name = "originY", Order = 2)]
+        public double OriginY { get; set; }
+
+        /// <summary>Góc đặt (radian, quanh gốc).</summary>
+        [DataMember(Name = "angle", Order = 3)]
+        public double Angle { get; set; }
+
+        /// <summary>Lưới trong toạ độ lưới (gốc 0, góc 0).</summary>
+        [DataMember(Name = "system", Order = 4)]
+        public GridSystem System { get; set; }
+
+        public Vector2 Origin => new Vector2(OriginX, OriginY);
+
+        public PlacedGrid Clone() => new PlacedGrid(System.Clone(), OriginX, OriginY, Angle);
+
+        /// <summary>Cùng chỗ đặt, lưới khác (vd. lưới chung vừa sửa).</summary>
+        public PlacedGrid With(GridSystem system) => new PlacedGrid((system ?? throw new ArgumentNullException(nameof(system))).Clone(), OriginX, OriginY, Angle);
+
+        /// <summary>Chỗ đặt lưới v1 (<see cref="AxisGrid"/> mang gốc + góc): lưới chung = v1 về gốc 0, góc 0 → v2 (mã trục tất định).</summary>
+        public static PlacedGrid FromAxisGrid(AxisGrid grid)
+        {
+            if (grid is null)
+            {
+                throw new ArgumentNullException(nameof(grid));
+            }
+
+            AxisGrid local = grid.Clone();
+            local.OriginX = 0;
+            local.OriginY = 0;
+            local.Angle = 0;
+            return new PlacedGrid(GridMigration.FromAxisGrid(local), grid.OriginX, grid.OriginY, grid.Angle);
+        }
+
+        /// <summary>Điểm toạ độ lưới → toạ độ thật.</summary>
+        public Vector2 ToWorld(Vector2 local) => Origin + Rotate(local, Angle);
+
+        /// <summary>Điểm toạ độ thật → toạ độ lưới.</summary>
+        public Vector2 ToLocal(Vector2 world) => Rotate(world - Origin, -Angle);
+
+        /// <summary>Lưới trong toạ độ THẬT: điểm gắn / trục tuyệt đối dời + xoay, phương nhóm / trục cộng góc đặt.</summary>
+        public GridSystem World()
+        {
+            GridSystem world = System.Clone();
+            if (Math.Abs(Angle) < 1e-15 && Origin.Length < 1e-12)
+            {
+                return world;
+            }
+
+            foreach (GridGroup group in world.Groups)
+            {
+                MoveAnchor(group.Anchor);
+                group.Angle += Angle;
+                group.StartAngle += Angle;
+                if (group.A0.HasValue)
+                {
+                    group.A0 += Angle;
+                }
+
+                if (group.A1.HasValue)
+                {
+                    group.A1 += Angle;
+                }
+            }
+
+            foreach (GridAxisDef axis in world.Axes)
+            {
+                MoveAnchor(axis.Pivot);
+                if (axis.Pivot != null)
+                {
+                    axis.Angle += Angle;
+                }
+
+                if (axis.Line != null && axis.Line.Count == 4)
+                {
+                    Vector2 a = ToWorld(new Vector2(axis.Line[0], axis.Line[1]));
+                    Vector2 b = ToWorld(new Vector2(axis.Line[2], axis.Line[3]));
+                    axis.Line = new List<double> { a.X, a.Y, b.X, b.Y };
+                }
+
+                if (axis.Arc != null && axis.Arc.Count == 5)
+                {
+                    Vector2 c = ToWorld(new Vector2(axis.Arc[0], axis.Arc[1]));
+                    axis.Arc = new List<double> { c.X, c.Y, axis.Arc[2], axis.Arc[3] + Angle, axis.Arc[4] + Angle };
+                }
+            }
+
+            return world;
+        }
+
+        /// <summary>
+        /// Lưới v1 đã đặt (gốc + góc thật) cho phần còn tính theo hai phương vuông góc (dim tự động, đoạn thò — G2 làm theo nhóm); lưới không đúng
+        /// dạng v1 → null (<see cref="GridMigration.ToAxisGrid"/>).
+        /// </summary>
+        public AxisGrid? ToAxisGrid() => GridMigration.ToAxisGrid(World());
+
+        /// <summary>Hình lưới đã đặt (toạ độ thật).</summary>
+        public GridLayoutResult Layout(double bubbleRadius = 0, GridTolerances? tolerances = null) =>
+            GridLayout.Compute(World(), new GridLayoutOptions { BubbleRadius = bubbleRadius, Tolerances = tolerances ?? new GridTolerances() });
+
+        /// <summary>
+        /// Chỗ đặt sau phép biến đổi <paramref name="map"/> (dời / xoay của đối tác): gốc theo ảnh của gốc, góc theo ảnh phương X của lưới. Lật
+        /// không giữ được (lưới luôn theo chiều thuận) — chỉ lấy dời + xoay.
+        /// </summary>
+        public PlacedGrid Transform(Func<Vector2, Vector2> map)
+        {
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            Vector2 origin = map(Origin);
+            Vector2 x = map(Origin + new Vector2(Math.Cos(Angle) * 1000, Math.Sin(Angle) * 1000)) - origin;
+            return new PlacedGrid(System.Clone(), origin.X, origin.Y, Math.Atan2(x.Y, x.X));
+        }
+
+        private void MoveAnchor(GridAnchor? anchor)
+        {
+            if (anchor?.Point != null && anchor.Point.Count == 2)
+            {
+                Vector2 p = ToWorld(new Vector2(anchor.Point[0], anchor.Point[1]));
+                anchor.Point = new List<double> { p.X, p.Y };
+            }
+        }
+
+        private static Vector2 Rotate(Vector2 v, double angle)
+        {
+            double c = Math.Cos(angle);
+            double s = Math.Sin(angle);
+            return new Vector2((v.X * c) - (v.Y * s), (v.X * s) + (v.Y * c));
+        }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => System ??= new GridSystem();
+    }
+
+    /// <summary>
+    /// Dữ liệu block lưới <c>tpa.grid</c> (G1b): v2 = <see cref="PlacedGrid"/> (lưới v2 cục bộ + chỗ đặt). v1 (<see cref="AxisGrid"/>, bản vẽ cũ)
+    /// đọc qua migration — chỉ ghi v2. Cũng dùng cho "lưới dùng lần cuối" (<see cref="GridStorage.LastGridKey"/>, gốc 0).
+    /// </summary>
+    public static class PlacedGridStorage
+    {
+        public const string DataType = GridStorage.DataType;
+
+        public const int CurrentVersion = 2;
+
+        public static readonly EnvelopeSerializer<PlacedGrid> Serializer =
+            new EnvelopeSerializer<PlacedGrid>(DataType, CurrentVersion)
+                .AddMigration(1, json => JsonCodec.Serialize(PlacedGrid.FromAxisGrid(JsonCodec.Deserialize<AxisGrid>(json))));
+
+        public static bool IsGrid(DataEnvelope? envelope) => GridStorage.IsGrid(envelope);
+    }
+}

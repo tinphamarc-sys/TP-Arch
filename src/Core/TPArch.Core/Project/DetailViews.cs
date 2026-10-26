@@ -224,7 +224,11 @@ namespace TPArch.Core.Project
         /// Trục của lưới đã đặt (<paramref name="placed"/>: gốc + góc thật) bị cắt theo vùng trích → toạ độ cục bộ vùng.
         /// Trục không đi qua vùng bị bỏ.
         /// </summary>
-        public static List<ClippedAxis> ClipAxes(AxisGrid placed, Vector2 center, double angle, double width, double height)
+        public static List<ClippedAxis> ClipAxes(AxisGrid placed, Vector2 center, double angle, double width, double height) =>
+            placed is null ? new List<ClippedAxis>() : ClipAxes(PlacedGrid.FromAxisGrid(placed), center, angle, width, height);
+
+        /// <summary>Như trên, lưới v2 đã đặt (G1b): "dọc" = trục thuộc nhóm xếp sang phải (như v1). Trục cung chưa tính (G4).</summary>
+        public static List<ClippedAxis> ClipAxes(PlacedGrid placed, Vector2 center, double angle, double width, double height)
         {
             var result = new List<ClippedAxis>();
             if (placed is null)
@@ -232,13 +236,11 @@ namespace TPArch.Core.Project
                 return result;
             }
 
-            GridShape shape = GridGeometry.Compute(placed, 0);
-            int nv = placed.Vertical.Count;
-            for (int i = 0; i < shape.Lines.Count; i++)
+            foreach (LaidOutAxis laidOut in placed.Layout().Axes.Where(a => !a.Curve.IsArc))
             {
-                Segment2 line = shape.Lines[i];
-                bool vertical = i < nv;
-                string name = vertical ? placed.Vertical[i].Name : placed.Horizontal[i - nv].Name;
+                var line = new Segment2(laidOut.Curve.Start, laidOut.Curve.End);
+                bool vertical = GridObjects.FamilyOf(placed.System, laidOut.Id) == GridObjects.VerticalFamily;
+                string name = laidOut.Name;
                 var a = ToLocal(line.Start, center, angle);
                 var b = ToLocal(line.End, center, angle);
                 if (Clip(a, b, width / 2, height / 2, out Segment2 clipped) && clipped.Vector.Length > 1)

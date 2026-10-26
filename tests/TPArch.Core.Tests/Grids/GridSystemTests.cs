@@ -18,8 +18,8 @@ namespace TPArch.Core.Tests.Grids
         {
             GridSystem original = LWing();
             original.Axes.Add(new GridAxisDef { Id = "2a", Name = "2a", Ref = "v:2", Offset = -1200, Bubble = GridAxisDef.BubbleStart });
-            DataEnvelope envelope = GridSystemStorage.Serializer.Wrap(original);
-            GridSystem copy = GridSystemStorage.Serializer.Unwrap(envelope);
+            DataEnvelope envelope = PlacedGridStorage.Serializer.Wrap(new PlacedGrid(original, 0, 0, 0));
+            GridSystem copy = PlacedGridStorage.Serializer.Unwrap(envelope).System;
 
             Assert.Equal(2, envelope.SchemaVersion);
             Assert.Equal("tpa.grid", envelope.Type);
@@ -45,9 +45,12 @@ namespace TPArch.Core.Tests.Grids
             };
             DataEnvelope oldEnvelope = GridStorage.Serializer.Wrap(v1); // v1 như bản vẽ cũ
 
-            GridSystem migrated = GridSystemStorage.Serializer.Unwrap(oldEnvelope);
+            PlacedGrid placed = PlacedGridStorage.Serializer.Unwrap(oldEnvelope);
+            GridSystem migrated = placed.System;
 
             Assert.Equal(1, oldEnvelope.SchemaVersion);
+            Assert.Equal(500, placed.OriginX, 6); // chỗ đặt giữ ở block, lưới về gốc 0
+            Assert.Equal(new[] { 0.0, 0.0 }, migrated.Groups[0].Anchor!.Point);
             Assert.Equal(new[] { GridMigration.VerticalGroupId, GridMigration.HorizontalGroupId }, migrated.Groups.Select(g => g.Id));
             Assert.Equal(new[] { "1", "2", "3", "A", "B" }, migrated.Axes.Select(a => a.Name));
             Assert.Equal(new[] { 3600.0, 3600 }, migrated.Groups[0].Spacings);
@@ -62,7 +65,7 @@ namespace TPArch.Core.Tests.Grids
             // JSON mẫu đúng như tpa.grid v1 đã phát hành.
             const string json = "{\"originX\":0,\"originY\":0,\"vertical\":[{\"name\":\"1\",\"spacing\":0},{\"name\":\"2\",\"spacing\":3000}],"
                 + "\"horizontal\":[{\"name\":\"A\",\"spacing\":0}],\"overhang\":1500,\"bubbleBothEnds\":true,\"angle\":0}";
-            GridSystem migrated = GridSystemStorage.Serializer.Unwrap(new DataEnvelope("tpa.grid", 1, json));
+            GridSystem migrated = PlacedGridStorage.Serializer.Unwrap(new DataEnvelope("tpa.grid", 1, json)).System;
 
             Assert.Equal(3, migrated.Axes.Count);
             Assert.Empty(migrated.Groups[1].Spacings);

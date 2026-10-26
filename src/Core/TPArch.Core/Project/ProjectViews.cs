@@ -190,11 +190,17 @@ namespace TPArch.Core.Project
         /// <summary>Bề rộng ước tính của chữ (Arial / romans: ~0,75 × cao mỗi ký tự).</summary>
         public static double EstimateWidth(string text, double height) => (text ?? string.Empty).Length * height * 0.75;
 
-        /// <summary>Khung bao lưới (cục bộ) gồm cả bóng tên trục.</summary>
-        public static (Vector2 Min, Vector2 Max) GridBounds(AxisGrid grid, double bubbleRadius)
+        /// <summary>Khung bao lưới (toạ độ lưới, gốc 0 góc 0) gồm cả bóng tên trục — trục cung chia dây cung (G1b: tính bằng <see cref="GridLayout"/>).</summary>
+        public static (Vector2 Min, Vector2 Max) GridBounds(GridSystem grid, double bubbleRadius)
         {
-            AxisGrid local = Local(grid);
-            GridShape shape = GridGeometry.Compute(local, bubbleRadius);
+            if (grid is null)
+            {
+                throw new ArgumentNullException(nameof(grid));
+            }
+
+            var tolerances = new GridTolerances();
+            GridShape shape = GridLayout.Compute(grid, new GridLayoutOptions { BubbleRadius = bubbleRadius, Tolerances = tolerances })
+                .ToShape(tolerances.ChordSagitta);
             IEnumerable<Vector2> points = shape.Lines.SelectMany(l => new[] { l.Start, l.End })
                 .Concat(shape.Bubbles.SelectMany(b => new[] { b.Center - new Vector2(bubbleRadius, bubbleRadius), b.Center + new Vector2(bubbleRadius, bubbleRadius) }));
             List<Vector2> list = points.ToList();
@@ -206,11 +212,14 @@ namespace TPArch.Core.Project
             return (new Vector2(list.Min(p => p.X), list.Min(p => p.Y)), new Vector2(list.Max(p => p.X), list.Max(p => p.Y)));
         }
 
+        /// <summary>Lưới v1 (bỏ gốc / góc) — giữ cho bảng lưới / test cũ; tính bằng lưới v2.</summary>
+        public static (Vector2 Min, Vector2 Max) GridBounds(AxisGrid grid, double bubbleRadius) => GridBounds(Local(grid), bubbleRadius);
+
         /// <summary>
         /// Tên bản vẽ (cao 2 × chữ, gạch chân) + tỷ lệ (cao 1 × chữ) căn giữa dưới lưới, cách bóng tên trục 3 × chữ — hoặc cách dim phía
         /// dưới 3 × chữ: <paramref name="bottomReserve"/> = <see cref="AnnotationRules.BottomReserve"/> của bộ dim tự động (0 = không có).
         /// </summary>
-        public static PlanTitleLayout PlanTitleLayout(AxisGrid grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0)
+        public static PlanTitleLayout PlanTitleLayout(GridSystem grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0)
         {
             (Vector2 min, Vector2 max) = GridBounds(grid, bubbleRadius);
             double cx = (min.X + max.X) / 2;
@@ -230,27 +239,56 @@ namespace TPArch.Core.Project
             };
         }
 
-        /// <summary>Chỗ đặt ký hiệu cos sàn khi tạo mặt bằng: giữa ô lưới đầu tiên (góc trái dưới) — cục bộ.</summary>
-        public static Vector2 DefaultMarkPosition(AxisGrid grid)
+        public static PlanTitleLayout PlanTitleLayout(AxisGrid grid, double bubbleRadius, double textHeight, string title, string scaleText, double bottomReserve = 0) =>
+            PlanTitleLayout(Local(grid), bubbleRadius, textHeight, title, scaleText, bottomReserve);
+
+        /// <summary>
+        /// Chỗ đặt ký hiệu cos sàn khi tạo mặt bằng (toạ độ lưới): giữa ô lưới đầu tiên — lưới dạng v1: ô góc trái dưới; lưới v2 khác: giữa hai nút
+        /// gần góc trái dưới khung bao nhất theo hai trục khác nhau; không có nút → cách góc khung 1000.
+        /// </summary>
+        public static Vector2 DefaultMarkPosition(GridSystem grid)
         {
-            AxisGrid local = Local(grid);
-            IReadOnlyList<double> xs = local.VerticalPositions;
-            IReadOnlyList<double> ys = local.HorizontalPositions;
-            double x = xs.Count >= 2 ? (xs[0] + xs[1]) / 2 : 1000;
-            double y = ys.Count >= 2 ? (ys[0] + ys[1]) / 2 : 1000;
-            return new Vector2(x, y);
+            if (grid is null)
+            {
+                throw new ArgumentNullException(nameof(grid));
+            }
+
+            if (GridMigration.ToAxisGrid(grid) is AxisGrid v1)
+            {
+                IReadOnlyList<double> xs = v1.VerticalPositions;
+                IReadOnlyList<double> ys = v1.HorizontalPositions;
+                double x = xs.Count >= 2 ? (xs[0] + xs[1]) / 2 : 1000;
+                double y = ys.Count >= 2 ? (ys[0] + ys[1]) / 2 : 1000;
+                return new Vector2(x, y);
+            }
+
+            GridLayoutResult layout = GridLayout.Compute(grid);
+            (Vector2 min, _) = GridBounds(grid, 0);
+            List<LaidOutNode> nodes = layout.Nodes.OrderBy(n => n.Point.DistanceTo(min)).ToList();
+            if (nodes.Count == 0)
+            {
+                return min + new Vector2(1000, 1000);
+            }
+
+            LaidOutNode first = nodes[0];
+            LaidOutNode? diagonal = nodes.Skip(1).FirstOrDefault(n => !n.AxisIds.Intersect(first.AxisIds).Any());
+            return diagonal is null ? first.Point + new Vector2(1000, 1000) : (first.Point + diagonal.Point) * 0.5;
         }
 
+        public static Vector2 DefaultMarkPosition(AxisGrid grid) => DefaultMarkPosition(Local(grid));
+
         /// <summary>Khoảng cách giữa các mặt bằng đặt cạnh nhau (tạo mặt bằng mọi tầng): bề rộng lưới + 30 % (tối thiểu 5000).</summary>
-        public static double PlanStep(AxisGrid grid, double bubbleRadius)
+        public static double PlanStep(GridSystem grid, double bubbleRadius)
         {
             (Vector2 min, Vector2 max) = GridBounds(grid, bubbleRadius);
             double width = max.X - min.X;
             return width + Math.Max(5000, width * 0.3);
         }
 
+        public static double PlanStep(AxisGrid grid, double bubbleRadius) => PlanStep(Local(grid), bubbleRadius);
+
         /// <summary>Điểm (toàn cục) nằm trong khung bao lưới của mặt bằng (để biết đang ghi cos / vẽ trong tầng nào).</summary>
-        public static bool Contains(AxisGrid grid, double bubbleRadius, Vector2 origin, double angle, Vector2 point)
+        public static bool Contains(GridSystem grid, double bubbleRadius, Vector2 origin, double angle, Vector2 point)
         {
             Vector2 d = point - origin;
             double c = Math.Cos(-angle);
@@ -260,14 +298,15 @@ namespace TPArch.Core.Project
             return local.X >= min.X && local.X <= max.X && local.Y >= min.Y && local.Y <= max.Y;
         }
 
-        private static AxisGrid Local(AxisGrid grid)
-        {
-            AxisGrid local = grid.Clone();
-            local.OriginX = 0;
-            local.OriginY = 0;
-            local.Angle = 0;
-            return local;
-        }
+        /// <summary>Điểm (toàn cục) nằm trong khung bao của một chỗ đặt lưới.</summary>
+        public static bool Contains(PlacedGrid placed, double bubbleRadius, Vector2 point) =>
+            Contains((placed ?? throw new ArgumentNullException(nameof(placed))).System, bubbleRadius, placed.Origin, placed.Angle, point);
+
+        public static bool Contains(AxisGrid grid, double bubbleRadius, Vector2 origin, double angle, Vector2 point) =>
+            Contains(Local(grid), bubbleRadius, origin, angle, point);
+
+        /// <summary>Lưới v1 → lưới v2 cục bộ (bỏ gốc / góc).</summary>
+        private static GridSystem Local(AxisGrid grid) => PlacedGrid.FromAxisGrid(grid ?? throw new ArgumentNullException(nameof(grid))).System;
     }
 
     /// <summary>Một ký hiệu cos tự vẽ trong thư viện cá nhân (<c>%AppData%\TPArch\Symbols\level-marks.json</c> + file .dwg).</summary>
