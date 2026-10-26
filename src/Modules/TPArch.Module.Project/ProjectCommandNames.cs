@@ -12,6 +12,7 @@ namespace TPArch.Module.Project
         public const string LevelMarkNew = "TPA_LEVELMARK_NEW"; // Tạo ký hiệu cos từ nét vẽ → thư viện cá nhân (P2c-3)
         public const string Callout = "TPA_CALLOUT";            // Trích đoạn: khung vùng trên mặt bằng → bản phóng to (P2c-4)
         public const string SectionView = "TPA_SECTION_VIEW";   // Mặt cắt: đường cắt A-A → khung cos tầng + trục + cấu kiện bị cắt / phía sau (P2c-5, R5b)
+        public const string SectionSymbol = "TPA_SECTION_SYMBOL"; // Gắn block động ký hiệu mặt cắt của công ty cho đường cắt (ADR-0011 I8d)
         public const string ElevationView = "TPA_ELEVATION_VIEW"; // Mặt đứng: đường nhìn ngoài công trình → hình chiếu tường / cột / dầm / sàn (R5b)
         public const string Model3dBuild = "TPA_3D_BUILD";      // Dựng / dựng lại mô hình 3D: tường, cột, dầm, sàn mọi tầng (R5c)
         public const string Model3dView = "TPA_3D_VIEW";        // Đổi góc nhìn: mặt bằng ↔ 3D ISO quanh mô hình (R5c)

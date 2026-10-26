@@ -31,6 +31,11 @@ namespace TPArch.Module.Project.Services
         /// <summary>Đường cắt: gốc = điểm đầu, góc = phương đầu → cuối. Block <c>TPA_DUONG_CAT_…</c>, ký hiệu hai đầu là thuộc tính (ADR-0011 I7b).</summary>
         public ObjectId CreateCut(SectionCut cut, Vector2 start, double angle)
         {
+            if (CustomCutBlock() is ObjectId customId)
+            {
+                return CreateCustomCut(cut, start, angle, customId); // I8d: block động ký hiệu mặt cắt của công ty
+            }
+
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId), CutComment);
             Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
             var reference = new BlockReference(start.ToPoint3d(), blockId) { Rotation = angle };
@@ -47,6 +52,20 @@ namespace TPArch.Module.Project.Services
         /// <summary>Vẽ lại đường cắt tại chỗ (giữ vị trí / góc / lật người dùng đặt), ghi dữ liệu + vân tay mới.</summary>
         public void UpdateCut(BlockReference reference, SectionCut cut)
         {
+            if (CustomCutBlock() is ObjectId customId)
+            {
+                UpdateCustomCut(reference, cut, customId);
+                return;
+            }
+
+            if (reference.IsDynamicBlock)
+            {
+                // Bỏ block công ty → về đường cắt của tool (không đụng block ẩn danh của block động).
+                cut.Length *= Math.Abs(reference.ScaleFactors.X);
+                reference.BlockTableRecord = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId), CutComment);
+                reference.ScaleFactors = new Scale3d(reference.ScaleFactors.X < 0 ? -1 : 1, reference.ScaleFactors.Y < 0 ? -1 : 1, 1);
+            }
+
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId),
                 SymbolObjects.SectionCutPrefix, CutComment, ignoreNestedCopies: true);
             Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
@@ -119,15 +138,14 @@ namespace TPArch.Module.Project.Services
             {
                 SectionCut cut = SectionStorage.Cuts.Unwrap(EnvelopeStore.Read(_tr, cutRef)!);
                 view.CutHandle = cutRef.Handle.Value; // MIRROR xóa gốc / cắt + dán → handle mới
-                double length = cut.Length * Math.Abs(cutRef.ScaleFactors.X);
-                bool mirrored = cutRef.ScaleFactors.X * cutRef.ScaleFactors.Y < 0;
+                (double length, bool lookLeft) = CutGeometry(cutRef, cut); // block công ty (I8d): theo tham số dài / lật
                 var start = new Vector2(cutRef.Position.X, cutRef.Position.Y);
                 Vector3d dir = Vector3d.XAxis.TransformBy(cutRef.BlockTransform).GetNormal();
                 view.StartX = start.X;
                 view.StartY = start.Y;
                 view.EndX = start.X + (dir.X * length);
                 view.EndY = start.Y + (dir.Y * length);
-                view.LookLeft = mirrored ? !cut.LookLeft : cut.LookLeft;
+                view.LookLeft = lookLeft;
                 view.Name = !string.IsNullOrEmpty(cut.Name) ? cut.Name : view.Name;
             }
 

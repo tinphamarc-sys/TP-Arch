@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Geometry;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -68,6 +69,12 @@ namespace TPArch.Module.Project.Services
             SymbolSyncResult result;
             switch (kind)
             {
+                case BimKinds.SectionCut when renderer.IsCustomCut(reference):
+                {
+                    SyncCustomCut(tr, db, renderer, reference, stored, edits, messages, label);
+                    return;
+                }
+
                 case BimKinds.SectionCut:
                 {
                     SectionCut cut = SectionStorage.Cuts.Unwrap(envelope);
@@ -124,6 +131,44 @@ namespace TPArch.Module.Project.Services
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Đường cắt là block động công ty (I8d): sửa thuộc tính ký hiệu → tên mặt cắt; kéo tham số dài / bấm lật → chiều dài / phía nhìn; khung mặt cắt
+        /// vẽ lại theo. Thuộc tính / tham số ngoài ánh xạ (số bản vẽ…) giữ như người dùng sửa. Ký hiệu sai → về như cũ + báo.
+        /// </summary>
+        private static void SyncCustomCut(Transaction tr, Database db, ViewRenderer renderer, BlockReference reference, BimFingerprint stored,
+            List<FieldChange> edits, List<string> messages, string label)
+        {
+            SectionCut cut = SectionStorage.Cuts.Unwrap(EnvelopeStore.Read(tr, reference)!);
+            List<FieldChange> cutEdits = SectionCutBlocks.ToCutFields(renderer.CutBlockMap, edits);
+            bool reshaped = ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0;
+            SymbolSyncResult result = SymbolObjects.ApplyCutName(cut, cutEdits);
+            if (!result.Ok)
+            {
+                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
+                renderer.UpdateCut(reference, SectionStorage.Cuts.Unwrap(EnvelopeStore.Read(tr, reference)!));
+                return;
+            }
+
+            double length = cut.Length;
+            bool lookLeft = cut.LookLeft;
+            if (reshaped)
+            {
+                renderer.ReadCustomCut(reference, cut);
+            }
+
+            bool changed = result.Changed || Math.Abs(cut.Length - length) > Tolerance.Length || cut.LookLeft != lookLeft;
+            if (!changed)
+            {
+                Fingerprints.Stamp(tr, reference, stored.BimId, stored.Kind); // chỉ dời / xoay / sửa chữ ngoài ánh xạ: giữ như người dùng đặt
+                return;
+            }
+
+            messages.Add($"cập nhật {label}");
+            messages.AddRange(result.Notes);
+            renderer.UpdateCut(reference, cut);
+            Follow(tr, renderer, FindSection(tr, db, cut.SectionId), messages); // khung mặt cắt cắt lại theo chiều dài / phía nhìn mới
         }
 
         /// <summary>Khung mặt cắt có mã <paramref name="id"/> trong Model (mở để ghi); null nếu không có.</summary>

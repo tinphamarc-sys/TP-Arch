@@ -442,6 +442,24 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
 - Chưa (I8d): ký hiệu mặt cắt block động của công ty (vd. `NT_Ky hieu cat doi`: Distance, Flip, Angle, ky hieu, BANVE) thay đường cắt của tool.
 - Thử tay: F 387–390.
 
+## Ghi chú I8d (đã code 26/10, nhánh `claude/interop-i8d-section-symbols`, đặt trên I8c + gộp sửa review I7c)
+
+- Đường cắt vẽ được bằng **block động ký hiệu mặt cắt của công ty** (vd. `NT_Ky hieu cat doi`): tab Khung nhìn › **✎ Ký hiệu cắt…** (lệnh
+  `TPA_SECTION_SYMBOL`) → bấm block động đã chèn → tool dò (Core `SectionCutBlocks.Suggest`: dài = tham số khoảng cách DISTANCE / LENGTH / DAI…,
+  lật = tham số lật FLIP / LAT…, ký hiệu = thuộc tính KY HIEU / TEN / MC… — một hoặc hai đầu; số bản vẽ BANVE / SHEET không ánh xạ) → xác nhận /
+  sửa ở dòng lệnh (+ "block chưa lật nhìn bên trái / phải") → bảng ánh xạ `SectionCutBlockMap` (ParamMap — nguyên tắc 3) lưu trong khung công trình
+  (`ProjectModel.SectionCutBlock`, trường tùy chọn, không đổi `schemaVersion`) → ⟳ đổi mọi đường cắt sang block đó. "Bo" → về đường cắt của tool.
+- Quy ước block: gốc = điểm ĐẦU đường cắt, X dọc về điểm cuối, tham số dài kéo về +X. Hướng dẫn: `docs/user-guide/block-dong-mat-cat.md`.
+- Vẽ: đường cắt = CHÍNH block động ở cấp ngoài cùng (`Services/SectionCutBlockRenderer`), đặt dài = chiều dài, lật = phía nhìn ≠ phía chưa lật của
+  block, thuộc tính ký hiệu = tên mặt cắt; thuộc tính / tham số ngoài ánh xạ giữ như người dùng sửa; envelope `tpa.sectioncut` + vân tay như cũ.
+  Block không có trong bản vẽ / không còn là block động → đường cắt tool + báo.
+- Đọc lại: khung mặt cắt lấy chiều dài / phía nhìn theo tham số (+ MIRROR) (`ViewRenderer.CutGeometry`). Trong phiên (`ViewFrameSync.SyncCustomCut`):
+  kéo dài / bấm lật → dữ liệu đường cắt + khung mặt cắt cắt lại; sửa ký hiệu → tên mặt cắt (ký hiệu hai đầu khác nhau → về như cũ). File đối tác
+  (`ViewFramePartnerApplier`): đặt tham số đối tác lên block của bạn (`DynamicBlocks.ApplyChanges`) rồi đọc lại. ⟳ bỏ qua đường cắt có tham số động
+  sửa chưa quét (`ViewUpdater.HasPendingDynamic`).
+- Test Core `SectionCutBlocksTests`.
+- Thử tay: F 392–397.
+
 ## Quyết định đã chốt (25/10)
 
 | # | Câu hỏi | Chốt |

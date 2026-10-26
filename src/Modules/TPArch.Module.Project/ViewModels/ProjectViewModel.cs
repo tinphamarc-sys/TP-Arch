@@ -49,6 +49,7 @@ namespace TPArch.Module.Project.ViewModels
             LevelMarkCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelMark));
             CalloutCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Callout));
             SectionCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.SectionView));
+            SectionSymbolCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.SectionSymbol));
             ElevationCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ElevationView));
             Model3dBuildCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dBuild));
             Model3dViewCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dView));
@@ -230,6 +231,8 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand CalloutCommand { get; }
 
         public ICommand SectionCommand { get; }
+
+        public ICommand SectionSymbolCommand { get; }
 
         public ICommand ElevationCommand { get; }
 

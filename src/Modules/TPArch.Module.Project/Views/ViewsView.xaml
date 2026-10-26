@@ -23,6 +23,8 @@
                     ToolTip="Bấm 2 điểm đường cắt trên mặt bằng → phía nhìn → điểm đặt: tường / cột / dầm / sàn của mọi tầng bị cắt tô đặc, phía sau nét mảnh; vạch cos, trục + dim, MẶT CẮT A-A" />
             <Button Content="▭ Mặt đứng" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ElevationCommand}" Margin="0,4,0,0"
                     ToolTip="Bấm 2 điểm đường nhìn NGOÀI công trình (song song mặt nhà) → bấm về phía công trình → điểm đặt: hình chiếu tường, cửa, cột, dầm, sàn đã che khuất + đường mặt đất, MẶT ĐỨNG TRỤC 1-5" />
+            <Button Content="✎ Ký hiệu cắt…" Style="{StaticResource Tpa.Button}" Command="{Binding SectionSymbolCommand}" Margin="0,4,0,0"
+                    ToolTip="Dùng block ĐỘNG ký hiệu mặt cắt của công ty cho đường cắt: bấm block đã chèn → xác nhận tham số dài / lật + thuộc tính ký hiệu. Bỏ = về ký hiệu của tool" />
           </UniformGrid>
           <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
                      Text="Sửa mặt bằng / cos tầng / lưới rồi bấm ⟳ ở đầu khung → trích đoạn, mặt cắt, mặt đứng vẽ lại theo. Một đường cắt trên mặt bằng tầng 1 cắt qua mọi tầng (theo lưới trục)." />

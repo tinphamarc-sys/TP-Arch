@@ -100,7 +100,8 @@ namespace TPArch.Module.Project.Services
                 case BimKinds.SectionCut:
                 {
                     SectionCut cut = SectionStorage.Cuts.Unwrap(envelope);
-                    edited = SymbolObjects.ApplyCutName(cut, edits);
+                    bool custom = renderer.IsCustomCut(reference); // I8d: block động ký hiệu mặt cắt của công ty
+                    edited = SymbolObjects.ApplyCutName(cut, custom ? SectionCutBlocks.ToCutFields(renderer.CutBlockMap, edits) : edits);
                     if (!edited.Ok)
                     {
                         return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
@@ -111,6 +112,21 @@ namespace TPArch.Module.Project.Services
                         Move(reference, change, keepMirror: true);
                     }
 
+                    bool reshaped = false;
+                    if (custom && change.Fields.Any(f => f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        if (!change.InOpenFile)
+                        {
+                            DynamicBlocks.ApplyChanges(reference, change.Fields, result.Warnings); // tham số đối tác kéo → block của bạn
+                        }
+
+                        double length = cut.Length;
+                        bool lookLeft = cut.LookLeft;
+                        renderer.ReadCustomCut(reference, cut);
+                        reshaped = Math.Abs(cut.Length - length) > Tolerance.Length || cut.LookLeft != lookLeft;
+                    }
+
+                    moved |= reshaped;
                     if (!(moved || edited.Changed))
                     {
                         break;

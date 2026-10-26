@@ -25,7 +25,7 @@ namespace TPArch.Module.Project.Services
                 if (Fingerprints.Read(tr, reference) is BimFingerprint stored
                     && (stored.Handle != reference.Handle.Value
                         || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
-                        || (stored.Kind == BimKinds.LevelMark
+                        || ((stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut)
                             && ToolBlocks.DynamicChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0)
                         || ViewFrameSync.IsTilted(tr, reference)
                         || (stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)))))
@@ -53,7 +53,8 @@ namespace TPArch.Module.Project.Services
 
                 BimFingerprint actual = Fingerprints.Capture(tr, item, stored.BimId, stored.Kind);
                 List<FieldChange> fields = ToolBlocks.RelevantChanges(stored, actual);
-                bool dynamicEdited = stored.Kind == BimKinds.LevelMark && ToolBlocks.DynamicChanges(stored, actual).Count > 0; // I8c: chỉ đóng vân tay mới
+                bool dynamicEdited = (stored.Kind == BimKinds.LevelMark || stored.Kind == BimKinds.SectionCut) // I8c cos / I8d đường cắt block động
+                    && ToolBlocks.DynamicChanges(stored, actual).Count > 0;
                 if (stored.Handle == item.Handle.Value && fields.Count == 0 && !dynamicEdited && !ViewFrameSync.IsTilted(tr, item)
                     && !(stored.Kind == BimKinds.Grid && GridSync.Tilted(stored, actual)))
                 {

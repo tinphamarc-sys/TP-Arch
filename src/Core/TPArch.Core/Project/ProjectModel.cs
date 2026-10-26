@@ -48,6 +48,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "levelMarkerScale", Order = 7)]
         public double LevelMarkerScale { get; set; }
 
+        /// <summary>Block động ký hiệu mặt cắt của công ty + bảng ánh xạ (ADR-0011 I8d); tên block rỗng = đường cắt của tool. Trường tùy chọn.</summary>
+        [DataMember(Name = "sectionCutBlock", Order = 8, EmitDefaultValue = false)]
+        public SectionCutBlockMap SectionCutBlock { get; set; } = null!;
+
         /// <summary>Tầng đang vẽ (hoặc tầng thấp nhất có cos ≥ 0, hoặc tầng đầu tiên).</summary>
         public BuildingLevel? CurrentLevel =>
             Levels.FirstOrDefault(l => l.Id == CurrentLevelId)
@@ -67,6 +71,7 @@ namespace TPArch.Core.Project
             CurrentLevelId ??= string.Empty;
             Grid ??= AxisGrid.Default();
             LevelMarkerBlock ??= string.Empty;
+            SectionCutBlock = (SectionCutBlock ?? new SectionCutBlockMap()).Normalize();
         }
 
         private void SetDefaults()
@@ -77,6 +82,7 @@ namespace TPArch.Core.Project
             CurrentLevelId = string.Empty;
             Grid = AxisGrid.Default();
             LevelMarkerBlock = string.Empty;
+            SectionCutBlock = new SectionCutBlockMap();
         }
     }
 

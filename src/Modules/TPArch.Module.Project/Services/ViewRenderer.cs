@@ -589,7 +589,8 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            if (HasPendingText(tr, reference) || ((kind == BimKinds.Section || kind == BimKinds.Detail) && HasPendingTilt(tr, reference)))
+            if (HasPendingText(tr, reference) || ((kind == BimKinds.Section || kind == BimKinds.Detail) && HasPendingTilt(tr, reference))
+                || (kind == BimKinds.SectionCut && HasPendingDynamic(tr, reference)))
             {
                 pending++;
                 return null;
@@ -597,6 +598,11 @@ namespace TPArch.Module.Project.Services
 
             return reference;
         }
+
+        /// <summary>Tham số động (block công ty — I8d) đối tác kéo mà chưa quét: ⟳ đặt lại tham số theo dữ liệu sẽ ghi đè.</summary>
+        public static bool HasPendingDynamic(Transaction tr, BlockReference reference) =>
+            Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == reference.Handle.Value
+            && ToolBlocks.DynamicChanges(stamped, Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind)).Count > 0;
 
         /// <summary>Khung bị xoay / lật / co giãn khác lúc tool ghi (khung mặt cắt / trích đoạn luôn thẳng, tỷ lệ 1).</summary>
         public static bool HasPendingTilt(Transaction tr, BlockReference reference) =>

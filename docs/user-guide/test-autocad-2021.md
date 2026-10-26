@@ -478,6 +478,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 389 | Cửa block động (I8a) có tham số ngoài bảng ánh xạ (vd. DT) → đổi DT → sửa tường (tường vẽ lại) | DT giữ giá trị mới sau khi tường vẽ lại; dòng lệnh báo "không đổi thông số cửa" |
 | 390 | (đối tác, máy KHÔNG có TP-Arch) Kéo tham số 1 đồ block động + 1 ký hiệu cos block động → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Đồ: kích thước mới ở bảng thống kê, block của bạn kéo theo; ký hiệu cos: tham số như đối tác |
 | 391 | (sửa review I7c) Có trích đoạn / bản vẽ kịch bản chứa lưới → MOVE lưới gốc; rồi file đối tác đổi tên 1 trục SAU KHI bạn đã thêm 1 trục vào đầu lưới (bảng lưới) → quét → áp | Trích đoạn không bị lệch nét trục trước khi ⟳; tên đổi đúng trục cũ (không nhầm sang trục bên cạnh) |
+| 392 | (I8d) Chèn block động ký hiệu mặt cắt của công ty (vd. `NT_Ky hieu cat doi`) → tab Khung nhìn › ✎ Ký hiệu cắt… → bấm block đó | Dòng lệnh liệt kê tham số + thuộc tính, bảng ánh xạ tự dò (dài, lật, ký hiệu; BANVE không ánh xạ); Enter = đồng ý → mọi đường cắt đổi sang block công ty, khung mặt cắt không đổi |
+| 393 | Tạo mặt cắt mới (⊟ Mặt cắt) | Đường cắt là block công ty, dài đúng 2 điểm bấm, mũi tên chỉ đúng phía nhìn đã chọn, ký hiệu = tên mặt cắt (nếu mũi tên ngược → ✎ Ký hiệu cắt… → Phianhin) |
+| 394 | Kéo tay nắm dài của đường cắt; bấm tay nắm lật; bấm đúp sửa ký hiệu A → B; sửa BANVE | Khung mặt cắt cắt lại theo chiều dài / phía nhìn mới, tên "MẶT CẮT B-B"; BANVE giữ chữ bạn gõ sau ⟳ |
+| 395 | MOVE / ROTATE / MIRROR / COPY đường cắt block công ty → ⟳ | Như đường cắt của tool (MIRROR = nhìn phía ngược lại; bản COPY bị bỏ + báo) |
+| 396 | (đối tác, máy KHÔNG có TP-Arch) Kéo dài 1 đường cắt, bấm lật 1 đường cắt, sửa ký hiệu → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có dòng "Đường cắt" áp được; áp xong chiều dài / phía nhìn / tên đúng, khung mặt cắt cắt lại |
+| 397 | ✎ Ký hiệu cắt… → gõ Bo; mở bản vẽ không có block công ty | Đường cắt về ký hiệu của tool (dài như cũ); bản vẽ thiếu block → dùng ký hiệu tool + dòng lệnh báo |
 
 ## G. Gửi kết quả cho Claude
 

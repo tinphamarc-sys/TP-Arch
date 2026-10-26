@@ -78,3 +78,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 
 - I8c: ký hiệu cos block động — `ViewRenderer.UpdateMark` so `DynamicBlockTableRecord` (không gán lại định nghĩa gốc → giữ tham số động); `SymbolEditSync`
   đóng vân tay mới khi chỉ tham số động đổi; `SymbolPartnerApplier` đặt tham số đối tác (`DynamicBlocks.ApplyChanges`).
+- I8d: đường cắt bằng block động công ty — `ProjectModel.SectionCutBlock` (`SectionCutBlockMap`), lệnh `TPA_SECTION_SYMBOL`
+  (`Commands/ProjectCommands.SectionSymbol.cs`), vẽ / đọc `Services/SectionCutBlockRenderer.cs` (partial ViewRenderer: `CutGeometry`, `ReadCustomCut`),
+  đồng bộ `ViewFrameSync.SyncCustomCut`, bộ áp `ViewFramePartnerApplier` (tham số động đối tác).
