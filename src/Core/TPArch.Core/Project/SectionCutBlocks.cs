@@ -188,7 +188,7 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Sửa thuộc tính ký hiệu trên block công ty → trường của đường cắt tool (<see cref="ViewSymbolAttributeTags.CutName"/> / <c>CutNameEnd</c>)
+        /// Sửa thuộc tính ký hiệu (block công ty hoặc đường cắt tool) → trường của đường cắt tool (<see cref="ViewSymbolAttributeTags.CutName"/> / <c>CutNameEnd</c>)
         /// để dùng chung <see cref="SymbolObjects.ApplyCutName"/>. Thuộc tính khác (số bản vẽ…) bỏ qua.
         /// </summary>
         public static List<FieldChange> ToCutFields(SectionCutBlockMap map, IEnumerable<FieldChange>? fields)
@@ -207,7 +207,10 @@ namespace TPArch.Core.Project
                 }
 
                 string tag = field.Field.Substring(ChangeFields.AttributePrefix.Length);
-                string? target = DynamicDoors.Is(tag, map.NameAttribute) ? ViewSymbolAttributeTags.CutName
+                string? target = string.Equals(tag, ViewSymbolAttributeTags.CutName, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(tag, ViewSymbolAttributeTags.CutNameEnd, StringComparison.OrdinalIgnoreCase)
+                    ? tag.ToUpperInvariant() // đường cắt của tool (vd. đối tác sửa bản cũ trước khi bạn đổi sang block công ty)
+                    : DynamicDoors.Is(tag, map.NameAttribute) ? ViewSymbolAttributeTags.CutName
                     : DynamicDoors.Is(tag, map.NameEndAttribute) ? ViewSymbolAttributeTags.CutNameEnd
                     : null;
                 if (target != null)

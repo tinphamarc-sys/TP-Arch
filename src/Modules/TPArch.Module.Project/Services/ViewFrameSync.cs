@@ -147,7 +147,14 @@ namespace TPArch.Module.Project.Services
             if (!result.Ok)
             {
                 messages.AddRange(result.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
-                renderer.UpdateCut(reference, SectionStorage.Cuts.Unwrap(EnvelopeStore.Read(tr, reference)!));
+                SectionCut previous = SectionStorage.Cuts.Unwrap(EnvelopeStore.Read(tr, reference)!);
+                if (reshaped)
+                {
+                    renderer.ReadCustomCut(reference, previous); // chỉ trả chữ ký hiệu về, giữ phần kéo tay nắm
+                }
+
+                renderer.UpdateCut(reference, previous);
+                Follow(tr, renderer, FindSection(tr, db, previous.SectionId), messages);
                 return;
             }
 

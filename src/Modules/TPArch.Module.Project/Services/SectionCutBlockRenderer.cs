@@ -89,14 +89,15 @@ namespace TPArch.Module.Project.Services
             return true;
         }
 
-        private ObjectId CreateCustomCut(SectionCut cut, Vector2 start, double angle, ObjectId blockId)
+        private ObjectId CreateCustomCut(SectionCut cut, Vector2 start, double angle, ObjectId blockId, Autodesk.AutoCAD.Geometry.Scale3d signs,
+            ObjectId ownerId)
         {
-            var reference = new BlockReference(start.ToPoint3d(), blockId) { Rotation = angle };
+            var reference = new BlockReference(start.ToPoint3d(), blockId) { Rotation = angle, ScaleFactors = signs };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = AppendCut(reference, ownerId);
             reference.SetByLayer();
-            AppendMappedAttributes(reference, blockId, SectionCutBlocks.Attributes(cut, _project.SectionCutBlock));
+            AppendMappedAttributes(reference, blockId, SectionCutBlocks.Attributes(cut, CutBlockMap), null);
             SetCutParameters(reference, cut);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
@@ -104,51 +105,33 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Vẽ lại đường cắt bằng block công ty tại chỗ (giữ vị trí / góc / MIRROR người dùng đặt): đường cắt tool cũ → đổi sang block công ty; block công
-        /// ty → chỉ đặt tham số khác dữ liệu (giữ tham số ngoài ánh xạ) + chữ ký hiệu.
+        /// Vẽ lại đường cắt block công ty tại chỗ (giữ vị trí / góc / MIRROR người dùng đặt): đặt tham số khác dữ liệu (giữ tham số ngoài ánh xạ), chữ
+        /// ký hiệu, bổ sung thuộc tính block mới thêm. Đổi kiểu ký hiệu → <see cref="UpdateCut"/> chèn reference mới.
         /// </summary>
         private void UpdateCustomCut(BlockReference reference, SectionCut cut, ObjectId blockId)
         {
-            Dictionary<string, string> values = SectionCutBlocks.Attributes(cut, _project.SectionCutBlock);
-            if (!(reference.IsDynamicBlock && reference.DynamicBlockTableRecord == blockId))
+            Dictionary<string, string> values = SectionCutBlocks.Attributes(cut, CutBlockMap);
+            var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId attributeId in reference.AttributeCollection)
             {
-                ObjectId oldId = reference.BlockTableRecord;
-                foreach (ObjectId attributeId in reference.AttributeCollection.Cast<ObjectId>().ToList())
+                if (attributeId.IsErased || !(_tr.GetObject(attributeId, OpenMode.ForWrite, false, true) is AttributeReference attribute))
                 {
-                    if (!attributeId.IsErased)
-                    {
-                        _tr.GetObject(attributeId, OpenMode.ForWrite, false, true).Erase();
-                    }
+                    continue;
                 }
 
-                cut.Length *= Math.Abs(reference.ScaleFactors.X); // đường cắt tool kéo dài bằng SCALE → chiều dài thật
-                reference.BlockTableRecord = blockId;
-                reference.ScaleFactors = new Autodesk.AutoCAD.Geometry.Scale3d(
-                    reference.ScaleFactors.X < 0 ? -1 : 1, reference.ScaleFactors.Y < 0 ? -1 : 1, 1); // tỷ lệ chiều dài cũ → tham số dài
-                ToolBlocks.PurgeUnused(_tr, oldId, SymbolObjects.SectionCutPrefix);
-                AppendMappedAttributes(reference, blockId, values);
-            }
-            else
-            {
-                foreach (ObjectId attributeId in reference.AttributeCollection)
+                present.Add(attribute.Tag);
+                string? mapped = values.FirstOrDefault(v => DynamicDoors.Is(attribute.Tag, v.Key)).Value;
+                if (mapped != null && !string.Equals(attribute.TextString, mapped, StringComparison.Ordinal))
                 {
-                    if (attributeId.IsErased || !(_tr.GetObject(attributeId, OpenMode.ForWrite, false, true) is AttributeReference attribute))
+                    attribute.TextString = mapped;
+                    if (attribute.Justify != AttachmentPoint.BaseLeft)
                     {
-                        continue;
-                    }
-
-                    string? mapped = values.FirstOrDefault(v => DynamicDoors.Is(attribute.Tag, v.Key)).Value;
-                    if (mapped != null && !string.Equals(attribute.TextString, mapped, StringComparison.Ordinal))
-                    {
-                        attribute.TextString = mapped;
-                        if (attribute.Justify != AttachmentPoint.BaseLeft)
-                        {
-                            attribute.AdjustAlignment(_db);
-                        }
+                        attribute.AdjustAlignment(_db);
                     }
                 }
             }
 
+            AppendMappedAttributes(reference, blockId, values, present); // thuộc tính công ty mới thêm vào block
             SetCutParameters(reference, cut);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
@@ -156,12 +139,14 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Thuộc tính của block (ánh xạ → tên mặt cắt; khác → chữ mặc định của block, vd. số bản vẽ để đối tác tự ghi).</summary>
-        private void AppendMappedAttributes(BlockReference reference, ObjectId blockId, IReadOnlyDictionary<string, string> values)
+        /// <param name="skip">Tag đã có trên reference (null = thêm hết).</param>
+        private void AppendMappedAttributes(BlockReference reference, ObjectId blockId, IReadOnlyDictionary<string, string> values, ICollection<string>? skip)
         {
             var definition = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
             foreach (ObjectId entityId in definition)
             {
-                if (!(_tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition attributeDefinition) || attributeDefinition.Constant)
+                if (!(_tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition attributeDefinition) || attributeDefinition.Constant
+                    || (skip != null && skip.Contains(attributeDefinition.Tag)))
                 {
                     continue;
                 }
@@ -179,14 +164,27 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>
+        /// Đặt tham số dài / lật theo dữ liệu, rồi đọc lại giá trị THẬT (tham số có bước / giới hạn → AutoCAD làm tròn) vào dữ liệu. Block không có tham số
+        /// lật → phía nhìn theo block (dữ liệu ghi theo hình + báo; MIRROR để đổi phía).
+        /// </summary>
         private void SetCutParameters(BlockReference reference, SectionCut cut)
         {
+            SectionCutBlockMap map = CutBlockMap;
+            if (map.FlipParam.Length == 0 && cut.LookLeft != map.LooksLeft)
+            {
+                cut.LookLeft = map.LooksLeft;
+                Warnings.Add($"Block \"{map.BlockName}\" không có tham số lật — đường cắt {cut.Name} nhìn theo block; MIRROR đường cắt để đổi phía nhìn.");
+            }
+
             var warnings = new List<string>();
-            DynamicBlocks.Set(reference, SectionCutBlocks.Values(cut, _project.SectionCutBlock), warnings);
+            DynamicBlocks.Set(reference, SectionCutBlocks.Values(cut, map), warnings, "lệnh Ký hiệu cắt… (TPA_SECTION_SYMBOL)");
             foreach (string warning in warnings.Distinct())
             {
                 Warnings.Add($"Đường cắt {cut.Name}: {warning}");
             }
+
+            ReadCustomCut(reference, cut);
         }
 
         private static Dictionary<string, double> CutParameters(BlockReference reference)

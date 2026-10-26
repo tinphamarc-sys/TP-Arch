@@ -38,7 +38,9 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// Đặt giá trị theo tên (không phân biệt hoa thường / khoảng trắng / "_", <see cref="DynamicDoors.Is"/>). Tham số chỉ đọc / không có /
         /// giá trị không nhận → ghi vào <paramref name="warnings"/>, không ném lỗi. Trả số tham số đã đặt.
         /// </summary>
-        public static int Set(BlockReference reference, IReadOnlyDictionary<string, double> values, ICollection<string> warnings)
+        /// <param name="mapHint">Chỗ sửa bảng ánh xạ để ghi trong cảnh báo (mặc định: thư viện cửa).</param>
+        public static int Set(BlockReference reference, IReadOnlyDictionary<string, double> values, ICollection<string> warnings,
+            string mapHint = "model (Thư viện cửa › Gắn block động)")
         {
             if (reference is null || values is null || values.Count == 0)
             {
@@ -86,7 +88,7 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             foreach (string name in missing)
             {
-                warnings?.Add($"Block {reference.Name} không có tham số động \"{name}\" — sửa bảng ánh xạ của model (Thư viện cửa › Gắn block động).");
+                warnings?.Add($"Block {reference.Name} không có tham số động \"{name}\" — sửa bảng ánh xạ ở {mapHint}.");
             }
 
             return count;

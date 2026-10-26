@@ -25,7 +25,7 @@ Block công ty vẽ khác quy ước (gốc ở giữa đường cắt…) → m
 2. Tab **Khung nhìn** › **✎ Ký hiệu cắt…** (lệnh `TPA_SECTION_SYMBOL`) → bấm block vừa chèn.
 3. Dòng lệnh hiện bảng ánh xạ tool tự dò, vd. `dài = Distance1, lật phía nhìn = Flip state1, ký hiệu = ky hieu, chưa lật nhìn bên trái`:
    - **Enter** = đồng ý;
-   - **Dai / Lat / Kyhieu / Daukia** = gõ tên tham số / thuộc tính khác (Enter trống = không dùng);
+   - **Dai / Lat / Kyhieu / Cuoi** (ký hiệu đầu cuối) = gõ tên tham số / thuộc tính khác (Enter trống = không dùng);
    - **Phianhin** = đổi "block chưa lật nhìn bên trái / phải" (xem mũi tên của block khi chưa bấm lật: chỉ sang trái chiều đầu → cuối = trái).
 4. Đồng ý → mọi đường cắt trong bản vẽ đổi sang block công ty, khung mặt cắt cắt lại. Mặt cắt mới tạo sau đó dùng luôn block này.
 5. Muốn về ký hiệu của tool: **✎ Ký hiệu cắt…** → gõ **Bo**.

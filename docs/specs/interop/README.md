@@ -458,6 +458,11 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
   (`ViewFramePartnerApplier`): đặt tham số đối tác lên block của bạn (`DynamicBlocks.ApplyChanges`) rồi đọc lại. ⟳ bỏ qua đường cắt có tham số động
   sửa chưa quét (`ViewUpdater.HasPendingDynamic`).
 - Test Core `SectionCutBlocksTests`.
+- Sửa sau review (cùng PR): đổi kiểu ký hiệu (tool ↔ block công ty, block công ty khác) → chèn reference MỚI cùng tư thế / dấu tỷ lệ / layer /
+  không gian rồi xóa cái cũ (gán block khác lên block động giữ dữ liệu biểu diễn cũ); block không có tham số lật → phía nhìn theo block + báo (dữ liệu
+  khớp hình); sau khi đặt tham số đọc lại giá trị thật (tham số có bước / giới hạn); sửa ký hiệu sai + kéo tay nắm cùng lúc → chỉ trả chữ về; đối tác
+  sửa ký hiệu trên đường cắt tool cũ vẫn áp được; `TPA_SECTION_SYMBOL` dừng khi còn đường cắt sửa chưa quét; chữ tắt dòng lệnh khác nhau (Ok / Dai /
+  Lat / Kyhieu / Cuoi / Phianhin), ESC = hủy.
 - Thử tay: F 392–397.
 
 ## Quyết định đã chốt (25/10)

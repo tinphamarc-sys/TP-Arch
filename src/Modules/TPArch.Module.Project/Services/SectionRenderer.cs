@@ -29,19 +29,23 @@ namespace TPArch.Module.Project.Services
         private const string SectionComment = "TP-Arch: khung mặt cắt / mặt đứng (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
 
         /// <summary>Đường cắt: gốc = điểm đầu, góc = phương đầu → cuối. Block <c>TPA_DUONG_CAT_…</c>, ký hiệu hai đầu là thuộc tính (ADR-0011 I7b).</summary>
-        public ObjectId CreateCut(SectionCut cut, Vector2 start, double angle)
+        public ObjectId CreateCut(SectionCut cut, Vector2 start, double angle) => CreateCut(cut, start, angle, new Scale3d(1), ObjectId.Null);
+
+        /// <param name="signs">Dấu tỷ lệ (MIRROR) giữ lại khi đổi kiểu ký hiệu.</param>
+        /// <param name="ownerId">Không gian chứa (null = không gian hiện tại).</param>
+        private ObjectId CreateCut(SectionCut cut, Vector2 start, double angle, Scale3d signs, ObjectId ownerId)
         {
             if (CustomCutBlock() is ObjectId customId)
             {
-                return CreateCustomCut(cut, start, angle, customId); // I8d: block động ký hiệu mặt cắt của công ty
+                return CreateCustomCut(cut, start, angle, customId, signs, ownerId); // I8d: block động ký hiệu mặt cắt của công ty
             }
 
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId), CutComment);
             Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
-            var reference = new BlockReference(start.ToPoint3d(), blockId) { Rotation = angle };
+            var reference = new BlockReference(start.ToPoint3d(), blockId) { Rotation = angle, ScaleFactors = signs };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = AppendCut(reference, ownerId);
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
@@ -49,21 +53,25 @@ namespace TPArch.Module.Project.Services
             return id;
         }
 
-        /// <summary>Vẽ lại đường cắt tại chỗ (giữ vị trí / góc / lật người dùng đặt), ghi dữ liệu + vân tay mới.</summary>
-        public void UpdateCut(BlockReference reference, SectionCut cut)
+        /// <summary>
+        /// Vẽ lại đường cắt tại chỗ (giữ vị trí / góc / lật người dùng đặt), ghi dữ liệu + vân tay mới. Đổi kiểu ký hiệu (tool ↔ block công ty, block công
+        /// ty khác) → chèn reference MỚI cùng tư thế rồi xóa cái cũ (gán block khác lên block động giữ dữ liệu biểu diễn cũ). Trả id đường cắt sau cùng.
+        /// </summary>
+        public ObjectId UpdateCut(BlockReference reference, SectionCut cut)
         {
-            if (CustomCutBlock() is ObjectId customId)
+            ObjectId? customId = CustomCutBlock();
+            bool inPlace = customId is ObjectId wanted
+                ? reference.IsDynamicBlock && reference.DynamicBlockTableRecord == wanted
+                : IsToolCutBlock(reference);
+            if (!inPlace)
             {
-                UpdateCustomCut(reference, cut, customId);
-                return;
+                return ReplaceCut(reference, cut);
             }
 
-            if (reference.IsDynamicBlock)
+            if (customId is ObjectId company)
             {
-                // Bỏ block công ty → về đường cắt của tool (không đụng block ẩn danh của block động).
-                cut.Length *= Math.Abs(reference.ScaleFactors.X);
-                reference.BlockTableRecord = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId), CutComment);
-                reference.ScaleFactors = new Scale3d(reference.ScaleFactors.X < 0 ? -1 : 1, reference.ScaleFactors.Y < 0 ? -1 : 1, 1);
+                UpdateCustomCut(reference, cut, company);
+                return reference.ObjectId;
             }
 
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId),
@@ -73,7 +81,44 @@ namespace TPArch.Module.Project.Services
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
             reference.RecordGraphicsModified(true);
+            return reference.ObjectId;
         }
+
+        /// <summary>Đường cắt đang dùng block của tool (<c>TPA_DUONG_CAT_…</c> hoặc block ẩn danh của bản vẽ cũ — không phải block động).</summary>
+        private bool IsToolCutBlock(BlockReference reference)
+        {
+            if (reference.IsDynamicBlock)
+            {
+                return false;
+            }
+
+            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            return block.IsAnonymous || block.Name.StartsWith(SymbolObjects.SectionCutPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Đổi kiểu ký hiệu: chiều dài thật + phía nhìn (khung block) → reference mới cùng vị trí / góc / dấu tỷ lệ / layer / không gian.</summary>
+        private ObjectId ReplaceCut(BlockReference reference, SectionCut cut)
+        {
+            double scaleX = Math.Abs(reference.ScaleFactors.X);
+            ReadCustomCut(reference, cut); // block công ty đang ánh xạ → dài / lật theo tham số (đường cắt tool: giữ dữ liệu)
+            cut.Length *= scaleX;
+            var start = new Vector2(reference.Position.X, reference.Position.Y);
+            double angle = reference.Rotation;
+            var signs = new Scale3d(reference.ScaleFactors.X < 0 ? -1 : 1, reference.ScaleFactors.Y < 0 ? -1 : 1, 1);
+            ObjectId owner = reference.OwnerId;
+            ObjectId layer = reference.LayerId;
+            ObjectId oldBlock = reference.IsDynamicBlock ? ObjectId.Null : reference.BlockTableRecord;
+            reference.Erase();
+            ObjectId id = CreateCut(cut, start, angle, signs, owner);
+            ((BlockReference)_tr.GetObject(id, OpenMode.ForWrite, false, true)).LayerId = layer;
+            ToolBlocks.PurgeUnused(_tr, oldBlock, SymbolObjects.SectionCutPrefix);
+            return id;
+        }
+
+        private ObjectId AppendCut(BlockReference reference, ObjectId ownerId) =>
+            ownerId.IsNull
+                ? _tr.AppendToCurrentSpace(_db, reference)
+                : _tr.AppendTo((BlockTableRecord)_tr.GetObject(ownerId, OpenMode.ForWrite), reference);
 
         /// <summary>Nét mảnh suốt chiều dài + 2 đoạn đậm ở đầu + mũi tên chỉ phía nhìn + ký hiệu (thuộc tính) ở hai đầu.</summary>
         private Dictionary<string, string> FillCut(BlockTableRecord block, SectionCut cut)

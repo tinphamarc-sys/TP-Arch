@@ -78,6 +78,8 @@ namespace TPArch.Core.Tests.Project
             var cut = new SectionCut { SectionId = "s1", Name = "A" };
 
             Assert.Single(cutFields);
+            Assert.Single(SectionCutBlocks.ToCutFields(map,
+                new[] { new FieldChange { Field = ChangeFields.AttributePrefix + ViewSymbolAttributeTags.CutNameEnd, Before = "A", After = "D" } }));
             Assert.True(SymbolObjects.ApplyCutName(cut, cutFields).Changed);
             Assert.Equal("C", cut.Name);
         }

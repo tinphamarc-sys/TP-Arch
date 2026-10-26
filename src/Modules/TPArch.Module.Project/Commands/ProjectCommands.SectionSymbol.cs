@@ -41,6 +41,15 @@ namespace TPArch.Module.Project.Commands
                 pick.AddAllowedClass(typeof(BlockReference), false);
                 PromptEntityResult picked = ed.GetEntity(pick);
                 ProjectModel stored = service.GetCurrent();
+                if ((picked.Status == PromptStatus.Keyword || picked.Status == PromptStatus.OK)
+                    && db.Run(tr => ViewReader.All(tr, db).Cuts.Count(c => HasUnsyncedCut(tr, (BlockReference)tr.GetObject(c.Id, OpenMode.ForRead)))) is int pending
+                    && pending > 0)
+                {
+                    // Đổi kiểu ký hiệu sẽ vẽ lại đường cắt → mất sửa chưa quét (ADR-0011 nguyên tắc 4).
+                    ed.WriteMessage($"\nTP-Arch: {pending} đường cắt có sửa chưa quét (file đối tác?) — tab Đối tác › Quét file đang mở rồi áp trước khi đổi ký hiệu.");
+                    return;
+                }
+
                 if (picked.Status == PromptStatus.Keyword)
                 {
                     stored.SectionCutBlock = new SectionCutBlockMap();
@@ -123,11 +132,12 @@ namespace TPArch.Module.Project.Commands
                     AllowNone = true,
                     AppendKeywordsToMessage = true,
                 };
-                options.Keywords.Add(CutOk, "Dongy", "Đồng ý");
+                // Chữ tắt khác nhau (O / D / L / K / C / P) — gõ một chữ là chọn đúng mục.
+                options.Keywords.Add(CutOk, "Ok", "Ok (đồng ý)");
                 options.Keywords.Add(CutLength, "Dai", "Dài");
                 options.Keywords.Add(CutFlip, "Lat", "Lật");
                 options.Keywords.Add(CutName, "Kyhieu", "Ký hiệu");
-                options.Keywords.Add(CutNameEnd, "Daukia", "Ký hiệu đầu kia");
+                options.Keywords.Add(CutNameEnd, "Cuoi", "Ký hiệu đầu Cuối");
                 options.Keywords.Add(CutSide, "Phianhin", "Phía nhìn");
                 options.Keywords.Default = CutOk;
                 PromptResult choice = ed.GetKeywords(options);
@@ -159,6 +169,11 @@ namespace TPArch.Module.Project.Commands
                     AllowSpaces = true,
                 };
                 PromptResult typed = ed.GetString(input);
+                if (typed.Status == PromptStatus.Cancel)
+                {
+                    return false; // ESC = hủy lệnh
+                }
+
                 if (typed.Status != PromptStatus.OK)
                 {
                     continue;
@@ -189,6 +204,10 @@ namespace TPArch.Module.Project.Commands
                 }
             }
         }
+
+        /// <summary>Đường cắt có chữ / tham số động sửa mà chưa đồng bộ (cùng handle, khác vân tay).</summary>
+        private static bool HasUnsyncedCut(Transaction tr, BlockReference reference) =>
+            ViewUpdater.HasPendingText(tr, reference) || ViewUpdater.HasPendingDynamic(tr, reference);
 
         private static string CutKindLabel(DynamicParameterKind kind)
         {

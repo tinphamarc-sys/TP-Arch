@@ -101,7 +101,7 @@ namespace TPArch.Module.Project.Services
                 {
                     SectionCut cut = SectionStorage.Cuts.Unwrap(envelope);
                     bool custom = renderer.IsCustomCut(reference); // I8d: block động ký hiệu mặt cắt của công ty
-                    edited = SymbolObjects.ApplyCutName(cut, custom ? SectionCutBlocks.ToCutFields(renderer.CutBlockMap, edits) : edits);
+                    edited = SymbolObjects.ApplyCutName(cut, SectionCutBlocks.ToCutFields(renderer.CutBlockMap, edits)); // tool / block công ty
                     if (!edited.Ok)
                     {
                         return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
@@ -132,7 +132,7 @@ namespace TPArch.Module.Project.Services
                         break;
                     }
 
-                    renderer.UpdateCut(reference, cut);
+                    myId = renderer.UpdateCut(reference, cut); // đổi kiểu ký hiệu → reference mới
                     follow = ViewFrameSync.FindSection(tr, db, cut.SectionId); // khung mặt cắt bám đường cắt (tên, vị trí, phía nhìn)
                     break;
                 }
