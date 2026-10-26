@@ -308,6 +308,7 @@ namespace TPArch.Module.Components.Commands
                 }
 
                 Column column = ColumnRules.Create(type, node.Point, node.Angle + extraRotation, node.Name);
+                ColumnRules.Attach(column, node); // G2b: lưu nút + độ lệch (0) + góc lệch
                 ColumnRules.ApplyLevel(column, level.Id, level.Bottom, level.Top);
                 columns.Add(column);
                 centers.Add(column.Center);

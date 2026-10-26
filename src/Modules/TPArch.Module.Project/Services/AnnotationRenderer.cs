@@ -90,15 +90,7 @@ namespace TPArch.Module.Project.Services
             List<Wall> walls = PlanWalls(placed);
             if (dims)
             {
-                // Dim tự động còn tính theo hai phương vuông góc (lưới v1, toạ độ lưới) — lưới nhóm xiên / quạt / trục lẻ: chặng G2.
-                if (GridMigration.ToAxisGrid(placed.System) is AxisGrid local)
-                {
-                    FillDims(block, set, local, walls);
-                }
-                else
-                {
-                    Warnings.Add("Dim tự động: lưới có nhóm xiên / quạt / trục lẻ — chưa hỗ trợ (chặng G2).");
-                }
+                FillDims(block, set, placed.System, walls); // G2b: theo nhóm song song (lưới vuông góc: y hệt trước)
             }
             else
             {
@@ -106,29 +98,34 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        private void FillDims(BlockTableRecord block, AnnotationSet set, AxisGrid local, List<Wall> walls)
+        private void FillDims(BlockTableRecord block, AnnotationSet set, GridSystem local, List<Wall> walls)
         {
             double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
             List<SectionSolid> solids = walls.SelectMany(SectionSolids.FromWall).ToList();
             double space = _settings.Dim.Spacing(scale);
-            List<DimChain> chains = AnnotationRules.DimChains(local, solids, space, set.Sides);
+            var options = new GridLayoutOptions { Tolerances = _settings.Grid };
+            List<DimChain> chains = AnnotationRules.DimChains(local, solids, space, set.Sides, options);
+            if (local.Groups.Any(g => g.Kind != GridGroupKind.Parallel) || local.Axes.Any(a => string.IsNullOrEmpty(a.Group)))
+            {
+                Warnings.Add("Dim tự động: chỉ dim nhóm trục song song — nhóm quạt / cung, trục lẻ chưa dim (chặng G4).");
+            }
+
             ObjectId style = EnsureDimStyle(scale);
             ObjectId layer = Layer(LayerIds.Dim);
             double foot = space; // chân đường gióng dài 1 × dimspace về phía công trình (người dùng 24/10)
             double t = TextHeight;
-            DimSideValues need = AnnotationRules.RequiredOverhangs(local, chains, space);
+            GridOverhangNeeds need = AnnotationRules.RequiredAxisOverhangs(local, chains, space, options);
             DimOverhangNeeds.Raise(need);
-            bool shortSide = (need.Bottom ?? 0) > local.BottomOverhang + AnnotationRules.Merge || (need.Top ?? 0) > local.TopOverhang + AnnotationRules.Merge
-                || (need.Left ?? 0) > local.LeftOverhang + AnnotationRules.Merge || (need.Right ?? 0) > local.RightOverhang + AnnotationRules.Merge;
-            if (shortSide)
+            if (need.Short(local, AnnotationRules.Merge))
             {
                 Warnings.Add("Dim tự động: đoạn thò trục chưa đủ để dim nằm trong bóng trục — chạy lại ⊢ Dim tự động để tool tự chỉnh đoạn thò.");
             }
 
             foreach (DimChain chain in chains)
             {
-                // Chữ "trên" đường dim theo DIMTAD: dim ngang → +Y, dim đứng (xoay 90°) → −X.
-                Vector2 up = chain.Horizontal ? new Vector2(0, 1) : new Vector2(-1, 0);
+                // Chữ "trên" đường dim theo DIMTAD: dim ngang → +Y, dim đứng (xoay 90°) → −X — trong khung của chuỗi (dim xiên: khung nhóm, G2b).
+                double rotation = (chain.Horizontal ? 0 : Math.PI / 2) + chain.FrameAngle;
+                Vector2 up = TPArch.Core.Geometry.Angles.Direction(rotation + (Math.PI / 2));
                 List<(double At, int Row)> texts = AnnotationRules.DimTextPositions(chain.Stations, t);
                 for (int i = 0; i + 1 < chain.Stations.Count; i++)
                 {
@@ -136,9 +133,8 @@ namespace TPArch.Module.Project.Services
                     double b = chain.Stations[i + 1];
                     double mid = (a + b) / 2;
                     double footAt = chain.Line + (chain.Toward * foot);
-                    RotatedDimension dimension = chain.Horizontal
-                        ? new RotatedDimension(0, new Point3d(a, footAt, 0), new Point3d(b, footAt, 0), new Point3d(mid, chain.Line, 0), string.Empty, style)
-                        : new RotatedDimension(Math.PI / 2, new Point3d(footAt, a, 0), new Point3d(footAt, b, 0), new Point3d(chain.Line, mid, 0), string.Empty, style);
+                    var dimension = new RotatedDimension(rotation, chain.Local(a, footAt).ToPoint3d(), chain.Local(b, footAt).ToPoint3d(),
+                        chain.Local(mid, chain.Line).ToPoint3d(), string.Empty, style);
                     Add(block, dimension, layer);
                     dimension.DimensionStyle = style; // SetDatabaseDefaults (trong Add) đã đặt về kiểu dim hiện hành
                     dimension.Dimtix = true; // số luôn giữa hai đường gióng — AutoCAD không tự đẩy số ra ngoài đoạn hẹp (ảnh thử 24/10)
@@ -146,8 +142,7 @@ namespace TPArch.Module.Project.Services
                     if (row > 0 || Math.Abs(at - mid) > AnnotationRules.Merge)
                     {
                         // Đoạn ngắn: số đặt ra ngoài / lên hàng 2 (AnnotationRules.DimTextPositions), không kèm leader, không dời đường dim.
-                        Vector2 onLine = chain.Horizontal ? new Vector2(at, chain.Line) : new Vector2(chain.Line, at);
-                        Vector2 position = onLine + (up * ((0.8 * scale) + (t / 2) + (row * t * 1.2)));
+                        Vector2 position = chain.Local(at, chain.Line) + (up * ((0.8 * scale) + (t / 2) + (row * t * 1.2)));
                         dimension.Dimtmove = 2;
                         dimension.TextPosition = position.ToPoint3d();
                     }
@@ -499,8 +494,8 @@ namespace TPArch.Module.Project.Services
         private static string WallCode(Wall wall, List<WallType> wallTypes) =>
             WallTypeRules.Find(wallTypes, wall.TypeId)?.Code ?? "T" + wall.Thickness.ToString("0.#", CultureInfo.InvariantCulture);
 
-        /// <summary>Đoạn thò trục vừa khít dim từng phía, lớn nhất trong các bộ dim đã vẽ bằng renderer này (mm; null = phía không có dim).</summary>
-        internal DimSideValues DimOverhangNeeds { get; } = new DimSideValues();
+        /// <summary>Đoạn thò trục vừa khít dim của từng nhóm, lớn nhất trong các bộ dim đã vẽ bằng renderer này (mm; null = đầu không có dim).</summary>
+        internal GridOverhangNeeds DimOverhangNeeds { get; } = new GridOverhangNeeds();
 
         internal double BottomDimReserve(long gridHandle)
         {
@@ -508,16 +503,16 @@ namespace TPArch.Module.Project.Services
             AnnotationSet? set = placed is null
                 ? null
                 : ViewReader.All(_tr, _db).DimSets.Select(s => s.Set).FirstOrDefault(s => s.GridHandle == gridHandle);
-            if (set is null || (set.Sides ?? DimSides.All).IndexOf(DimSides.Bottom, StringComparison.OrdinalIgnoreCase) < 0
-                || !(GridMigration.ToAxisGrid(placed!.System) is AxisGrid local))
+            if (set is null || (set.Sides ?? DimSides.All).IndexOf(DimSides.Bottom, StringComparison.OrdinalIgnoreCase) < 0)
             {
                 return 0;
             }
 
             double radius = GridRenderer.BubbleRadius(_settings);
-            List<SectionSolid> solids = PlanWalls(placed).SelectMany(SectionSolids.FromWall).ToList();
+            List<SectionSolid> solids = PlanWalls(placed!).SelectMany(SectionSolids.FromWall).ToList();
             double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
-            List<DimChain> chains = AnnotationRules.DimChains(local, solids, _settings.Dim.Spacing(scale), set.Sides);
+            List<DimChain> chains = AnnotationRules.DimChains(placed!.System, solids, _settings.Dim.Spacing(scale), set.Sides,
+                new GridLayoutOptions { Tolerances = _settings.Grid });
             (Vector2 gmin, _) = ViewRules.GridBounds(placed.System, radius);
             return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
         }

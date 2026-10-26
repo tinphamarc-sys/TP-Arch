@@ -505,6 +505,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 416 | (Nét CAD → trục) Vẽ bằng LINE 5 nét dọc cách ~3600 (lệch vài mm), 4 nét ngang, 1 nét xiên lẻ, 1 ARC → tab Trục & Cos › Nét CAD → trục… → quét chọn hết | Bảng lưới mở sẵn: "Từ 11 nét: 2 nhóm song song, 2 trục lẻ…"; khoảng làm tròn (3600); OK → lưới vẽ ĐÚNG CHỖ các nét; hỏi "Xóa các nét CAD gốc?" (Enter = Không) |
 | 417 | Ribbon Công trình › Kiểm tra lưới (khi lưới có lỗi / cảnh báo) | Dòng lệnh liệt kê "1. Lỗi: …"; gõ số → zoom tới chỗ đó; Enter thoát. Lưới sạch → "không có lỗi" |
 | 418 | Làm lại F 398–405 (bản vẽ cũ, lưới vuông góc) | Như trước — bảng lưới mới mở lưới cũ đúng 2 dòng Dọc / Ngang, OK không đổi gì (mã trục giữ nguyên) |
+| 419 | (G2b — dim xiên) Lưới mẫu "Chữ L cánh xoay 30°" + vẽ vài tường cho khối chính và cánh → tab Chú thích › ⊢ Dim tự động (mọi phía) | Khối chính dim như trước; cánh có chuỗi dim RIÊNG, đường dim vuông góc trục cánh (xiên 30°), chữ đọc xuôi; lớp chi tiết bắt mặt tường cánh |
+| 420 | Lưới vuông góc cũ: làm lại F 254, 263, 264 (dim tự động + tự chỉnh đoạn thò) | Y hệt trước (số dim, vị trí chuỗi, bóng trục cách dim đều) |
+| 421 | Sau F 419: xem dòng lệnh + bóng trục | "đã chỉnh đoạn thò trục… — Dọc 1–5: đầu …, cuối …; Song song 120° 6–8 …" — bóng trục cánh lùi ra ngoài dim cánh; U trả lại cả dim + đoạn thò |
+| 422 | Lưới mẫu "Quạt 90°" (hoặc có trục lẻ) → ⊢ Dim tự động | Chỉ nhóm song song có dim; dòng lệnh báo "nhóm quạt / cung, trục lẻ chưa dim (chặng G4)", không lỗi |
+| 423 | Mặt bằng tầng trên lưới chữ L có dim phía dưới cánh | Tên bản vẽ đặt dưới điểm thấp nhất của dim (kể cả dim xiên), không đè |
+| 424 | (cột xoay theo trục) Lưới chữ L → Đặt cột, rê tới giao trục của cánh (vd. E-7) → bấm; rồi T (mọi giao trục trong khung) quét cả cánh | Cột ở cánh xoay 30° theo trục cánh; cột khối chính như trước; phím X vẫn xoay thêm 90° |
+| 425 | Lưới mẫu "Quạt 90°" → T quét mọi giao trục | Cột tại giao quạt × cung có một cạnh hướng về tâm quạt (cạnh B theo cung) |
+| 426 | Đặt cột hút nút, vẽ dầm nút → nút (cả dầm qua nhiều nhịp), dầm T mọi nhịp, Áp tường lên lưới → Lưu → đóng → mở lại → ⟳ | Mọi thứ như trước (dữ liệu "gắn lưới" mới lưu kèm, chưa thấy trên bản vẽ — cấu kiện đi theo lưới ở chặng G6); bản vẽ mở bằng bản TP-Arch cũ hơn vẫn đọc được cột / dầm / tường |
 
 ## G. Gửi kết quả cho Claude
 

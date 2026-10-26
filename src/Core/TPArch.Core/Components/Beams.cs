@@ -154,6 +154,10 @@ namespace TPArch.Core.Components
         [DataMember(Name = "topByLevel", Order = 14)]
         public bool TopByLevel { get; set; }
 
+        /// <summary>Gắn lưới (G2b): dầm trên nhịp trục → mã trục + nút đầu / cuối + lệch tim; null = vẽ tự do. Đi theo lưới ở G6.</summary>
+        [DataMember(Name = "host", Order = 15, EmitDefaultValue = false)]
+        public GridSpanHost? Host { get; set; }
+
         public Vector2 Start
         {
             get => new Vector2(X, Y);
@@ -201,14 +205,15 @@ namespace TPArch.Core.Components
         }
     }
 
-    /// <summary>Một nhịp trục lưới (giữa hai giao trục liền nhau): điểm đầu, điểm cuối, tên "B/1-2".</summary>
+    /// <summary>Một nhịp trục lưới (giữa hai giao trục liền nhau): điểm đầu, điểm cuối, tên "B/1-2" + chỗ gắn (mã trục, nút đầu / cuối — G2b).</summary>
     public readonly struct GridSpan
     {
-        public GridSpan(Vector2 start, Vector2 end, string name)
+        public GridSpan(Vector2 start, Vector2 end, string name, GridSpanHost? host = null)
         {
             Start = start;
             End = end;
             Name = name ?? string.Empty;
+            Host = host;
         }
 
         public Vector2 Start { get; }
@@ -216,6 +221,9 @@ namespace TPArch.Core.Components
         public Vector2 End { get; }
 
         public string Name { get; }
+
+        /// <summary>Chỗ gắn (lệch 0); null = không phải nhịp của lưới.</summary>
+        public GridSpanHost? Host { get; }
     }
 
     public static class BeamRules
@@ -542,11 +550,73 @@ namespace TPArch.Core.Components
             {
                 string axis = (layout.Axis(span.AxisId)?.Name ?? string.Empty).Trim();
                 string Other(GridNodeRef node) => (layout.Axis(node.Other(span.AxisId))?.Name ?? string.Empty).Trim();
-                spans.Add(new GridSpan(span.Curve.Start, span.Curve.End, $"{axis}/{Other(span.From)}-{Other(span.To)}"));
+                spans.Add(new GridSpan(span.Curve.Start, span.Curve.End, $"{axis}/{Other(span.From)}-{Other(span.To)}", GridHosts.ForSpan(span, 0)));
             }
 
             return spans;
         }
+
+        /// <summary>
+        /// Gắn dầm vào nhịp (G2b): <paramref name="host"/> của nhịp (lệch 0) + lệch tim của dầm; dầm vẽ ngược chiều nhịp → đổi nút đầu / cuối.
+        /// Không có nhịp → bỏ gắn.
+        /// </summary>
+        public static void Attach(Beam beam, GridSpan? span)
+        {
+            if (beam is null)
+            {
+                throw new ArgumentNullException(nameof(beam));
+            }
+
+            if (!(span?.Host is GridSpanHost source))
+            {
+                beam.Host = null;
+                return;
+            }
+
+            bool reversed = beam.Start.DistanceTo(span.Value.End) < beam.Start.DistanceTo(span.Value.Start);
+            beam.Host = new GridSpanHost
+            {
+                Axis = source.Axis,
+                From = (reversed ? source.To : source.From).ToList(),
+                To = (reversed ? source.From : source.To).ToList(),
+                Offset = beam.Offset,
+            };
+        }
+
+        /// <summary>
+        /// Gắn dầm vẽ từ nút <paramref name="start"/> tới nút <paramref name="end"/> (G2b — có thể qua nhiều nhịp): hai nút cùng nằm trên một trục →
+        /// host = trục chung + hai nút + lệch tim; không chung trục / không phải nút lưới → bỏ gắn.
+        /// </summary>
+        public static void AttachBetween(Beam beam, GridNode? start, GridNode? end)
+        {
+            if (beam is null)
+            {
+                throw new ArgumentNullException(nameof(beam));
+            }
+
+            beam.Host = null;
+            if (!(start is GridNode a) || !(end is GridNode b) || !a.IsGridNode || !b.IsGridNode)
+            {
+                return;
+            }
+
+            var first = new[] { a.AxisU!, a.AxisV! };
+            var second = new[] { b.AxisU!, b.AxisV! };
+            string? axis = first.FirstOrDefault(id => second.Contains(id));
+            if (axis is null || first.All(second.Contains))
+            {
+                return;
+            }
+
+            beam.Host = new GridSpanHost { Axis = axis, From = first.ToList(), To = second.ToList(), Offset = beam.Offset };
+        }
+
+        /// <summary>Nhịp có hai đầu trùng (chiều nào cũng được) đoạn <paramref name="a"/> → <paramref name="b"/>; không có → null.</summary>
+        public static GridSpan? SpanBetween(IEnumerable<GridSpan> spans, Vector2 a, Vector2 b) =>
+            (spans ?? Enumerable.Empty<GridSpan>()).Where(s =>
+                (s.Start.DistanceTo(a) <= ColumnRules.SamePlace && s.End.DistanceTo(b) <= ColumnRules.SamePlace)
+                || (s.Start.DistanceTo(b) <= ColumnRules.SamePlace && s.End.DistanceTo(a) <= ColumnRules.SamePlace))
+                .Select(s => (GridSpan?)s).FirstOrDefault();
 
         /// <summary>
         /// Tên dầm từ tên hai giao trục hai đầu: "1-A" → "2-A" = "A/1-2"; "1-A" → "1-B" = "1/A-B"; không cùng trục / thiếu tên → rỗng.

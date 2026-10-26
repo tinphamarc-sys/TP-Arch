@@ -163,3 +163,9 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 
 - `WallRenderer.EraseOpenings` nhớ tham số động của block cửa động (`_keptDynamic`, theo mã lỗ mở); `RenderDynamicDoor` đặt lại các tham số NGOÀI bảng
   ánh xạ trước khi đặt rộng / góc / lật.
+
+## G2b — tường gắn lưới (đã viết code 26/10, chờ build)
+
+- `TPA_WALL_ASSIGN` (Áp tường lên lưới): đoạn trùng một nhịp lưới → `Wall.Host` = trục + nút–nút + lệch (`GridHosts.Match`); nét tim tự vẽ → không gắn.
+  Chưa ai đọc `host` (G6).
+

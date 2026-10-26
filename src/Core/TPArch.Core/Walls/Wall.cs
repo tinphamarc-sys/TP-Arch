@@ -98,6 +98,13 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "openingRefs", Order = 20, EmitDefaultValue = false)]
         public Dictionary<string, long> OpeningRefs { get; set; } = null!;
 
+        /// <summary>
+        /// Gắn lưới (G2b, spec grid-v2 quyết định 7): tường áp lên nhịp trục → mã trục + nút đầu / cuối + lệch; null = vẽ tự do. Lưu từ G2b, đi theo
+        /// lưới ở G6. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "host", Order = 21, EmitDefaultValue = false)]
+        public Grids.GridSpanHost? Host { get; set; }
+
         /// <summary>Khoảng dời mặt trái so với đường vẽ (theo "Vẽ từ" + lệch tim).</summary>
         public double LeftFaceOffset => WallJustification.LeftOffset(Justification, Thickness) + AxisOffset;
 

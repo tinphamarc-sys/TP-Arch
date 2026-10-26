@@ -56,7 +56,13 @@ namespace TPArch.Module.Components.Services
         }
 
         /// <summary>Cột sẽ đặt nếu bấm bây giờ.</summary>
-        public Column Build() => ColumnRules.Create(_type, Center, Rotation, Node?.Name ?? string.Empty);
+        /// <summary>Cột tại chỗ con trỏ; hút trúng giao trục → gắn vào nút đó (G2b, <see cref="ColumnRules.Attach"/>).</summary>
+        public Column Build()
+        {
+            Column column = ColumnRules.Create(_type, Center, Rotation, Node?.Name ?? string.Empty);
+            ColumnRules.Attach(column, Node);
+            return column;
+        }
 
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {

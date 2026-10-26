@@ -166,26 +166,18 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>
-        /// Đổi đoạn thò của lưới chung (mọi block lưới + khung mặt bằng vẽ lại) — dùng khi dim tự động cần bóng trục sát dim.
-        /// <paramref name="change"/> sửa đoạn thò trên lưới chung (gọi cho cả bản nháp nếu có). Cùng lệnh với dim → một lần U trả lại cả hai.
+        /// Thay lưới chung bằng <paramref name="shared"/> (vd. đoạn thò từng nhóm vừa khít dim tự động) — mọi block lưới + khung mặt bằng vẽ lại. Cùng lệnh
+        /// với dim → một lần U trả lại cả hai. Bản nháp tab nhận lưới mới (như TPA_GRID_FORM).
         /// </summary>
-        private static void SetGridOverhangs(Document doc, Editor ed, ProjectService service, Action<AxisGrid> change)
+        private static void SetSharedGrid(Document doc, Editor ed, ProjectService service, GridSystem shared)
         {
             Database db = doc.Database;
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel stored = service.GetCurrent();
-            if (!(GridMigration.ToAxisGrid(stored.Grid) is AxisGrid v1))
-            {
-                ed.WriteMessage("\nTP-Arch: lưới chung có nhóm xiên / quạt / trục lẻ — chưa tự chỉnh đoạn thò cho dim (chặng G2).");
-                return;
-            }
-
-            change(v1);
-            GridSystem shared = GridMigration.FromAxisGrid(v1);
             stored.Grid = shared.Clone();
             if (service.Pending != null)
             {
-                service.Pending.Grid = shared.Clone(); // như TPA_GRID_FORM: bản nháp nhận lưới chung mới
+                service.Pending.Grid = shared.Clone();
             }
 
             var gridWarnings = new List<string>();

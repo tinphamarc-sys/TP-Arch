@@ -86,4 +86,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `GridMigration.ToAxisGrid` — null = lưới không vuông góc → bỏ qua + báo "chặng G2".
 - G2a: bảng lưới v2 `TPArch.UI.Grids.GridDialog` sửa thẳng `GridSystem` qua Core `GridTable` (dòng chữ ↔ nhóm / trục lẻ, giữ mã trục), mẫu nhanh `GridTemplates`,
   Kiểm tra lưới (`GridLint`, tự chạy khi OK). Lệnh `TPA_GRID_FROM_CURVES` (Core `GridCurves.Import`) + `TPA_GRID_CHECK` ở `Commands/ProjectCommands.Grids.cs`;
-  lưu lưới chung + cập nhật block dùng chung `ProjectCommands.SaveSharedGrid`. Dim tự động / đoạn thò còn `ToAxisGrid` → G2b.
+  lưu lưới chung + cập nhật block dùng chung `ProjectCommands.SaveSharedGrid`.
+- G2b: dim tự động theo nhóm — `AnnotationRules.DimChains(GridSystem…)` (lưới vuông góc = bản cũ y hệt; còn lại khung từng nhóm song song, `DimChain.FrameAngle`
+  → `AnnotationRenderer.FillDims` vẽ `RotatedDimension` xoay theo khung, điểm qua `DimChain.Local`). Đoạn thò theo nhóm `GridOverhangNeeds` →
+  `TPA_DIM_AUTO` gọi `ProjectCommands.SetSharedGrid` (thay `SetGridOverhangs` cũ). Hết `ToAxisGrid` trong module.

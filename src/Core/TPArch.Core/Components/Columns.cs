@@ -194,6 +194,13 @@ namespace TPArch.Core.Components
         [DataMember(Name = "heightByLevel", Order = 16)]
         public bool HeightByLevel { get; set; }
 
+        /// <summary>
+        /// Gắn lưới (G2b, spec grid-v2 quyết định 7): nút (cặp mã trục) + độ lệch tâm theo phương hai trục + góc lệch; null = đặt tự do. Lưu khi đặt
+        /// cột hút giao trục / cột tại mọi giao trục; đi theo lưới ở G6. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "host", Order = 17, EmitDefaultValue = false)]
+        public GridNodeHost? Host { get; set; }
+
         public Vector2 Center
         {
             get => new Vector2(X, Y);
@@ -240,14 +247,26 @@ namespace TPArch.Core.Components
         }
     }
 
-    /// <summary>Một giao điểm lưới trục: toạ độ + tên "1-A" + góc lưới (cột đặt tại đây xoay theo lưới).</summary>
+    /// <summary>
+    /// Một giao điểm lưới trục: toạ độ + tên "1-A" + góc lưới (cột đặt tại đây xoay theo lưới) + (G2b) hai trục U / V của nút và phương của chúng tại
+    /// nút — U = trục cột xoay theo — để lưu chỗ gắn (<see cref="ColumnRules.Attach"/>).
+    /// </summary>
     public readonly struct GridNode
     {
         public GridNode(Vector2 point, string name, double angle)
+            : this(point, name, angle, null, null, default, default)
+        {
+        }
+
+        public GridNode(Vector2 point, string name, double angle, string? axisU, string? axisV, Vector2 directionU, Vector2 directionV)
         {
             Point = point;
             Name = name ?? string.Empty;
             Angle = angle;
+            AxisU = axisU;
+            AxisV = axisV;
+            DirectionU = directionU;
+            DirectionV = directionV;
         }
 
         public Vector2 Point { get; }
@@ -255,6 +274,17 @@ namespace TPArch.Core.Components
         public string Name { get; }
 
         public double Angle { get; }
+
+        /// <summary>Mã trục U (cột xoay theo); null = điểm hút không phải nút lưới (vd. tâm cột).</summary>
+        public string? AxisU { get; }
+
+        public string? AxisV { get; }
+
+        public Vector2 DirectionU { get; }
+
+        public Vector2 DirectionV { get; }
+
+        public bool IsGridNode => AxisU != null && AxisV != null;
     }
 
     public static class ColumnRules
@@ -467,8 +497,9 @@ namespace TPArch.Core.Components
 
         /// <summary>
         /// Như trên, lưới v2 đã đặt (G1b — từ nút <see cref="LaidOutNode"/>): tên "dọc-ngang" khi nút là giao trục dọc × trục ngang (như v1),
-        /// không thì tên nút của lưới; góc cột = phương trục ngang tại nút (như v1 — xoay theo lưới), không có thì phương trục thứ nhất. Thứ tự như
-        /// v1: theo trục dọc, rồi trục ngang.
+        /// không thì tên nút của lưới. Góc cột (G2b — cột xoay theo trục tại nút) = phương của trục U tại nút; U chọn theo thứ tự: trục ngang (v1, như
+        /// trước) → trục cung (lưới quạt: cạnh B theo cung, cạnh H hướng tâm) → trục của nhóm song song xếp trái (vai "ngang" của khối xiên / cánh)
+        /// → trục không thuộc nhóm quạt → trục đầu. Thứ tự như v1: theo trục dọc, rồi trục ngang.
         /// </summary>
         public static List<GridNode> GridNodes(PlacedGrid placed)
         {
@@ -478,6 +509,7 @@ namespace TPArch.Core.Components
             }
 
             GridLayoutResult layout = placed.Layout();
+            GridSystem world = placed.World();
             Dictionary<string, (string Family, int Index)> slots = GridObjects.Slots(placed.System);
             var order = placed.System.Axes.Select((a, i) => (a.Id, i)).ToDictionary(x => x.Id, x => x.i, StringComparer.Ordinal);
             var nodes = new List<(int First, int Second, GridNode Node)>();
@@ -485,17 +517,52 @@ namespace TPArch.Core.Components
             {
                 string? vertical = node.AxisIds.FirstOrDefault(id => slots.TryGetValue(id, out var s) && s.Family == GridObjects.VerticalFamily);
                 string? horizontal = node.AxisIds.FirstOrDefault(id => slots.TryGetValue(id, out var s) && s.Family == GridObjects.HorizontalFamily);
+                string axisU = horizontal ?? AcrossAxis(world, layout, node);
+                string axisV = node.AxisIds.FirstOrDefault(id => id == vertical && id != axisU) ?? node.AxisIds.First(id => id != axisU);
+                Vector2 dirU = TangentAt(layout, axisU, node.Point, node.DirectionA);
+                Vector2 dirV = TangentAt(layout, axisV, node.Point, node.DirectionB);
+                double angle = dirU.Angle;
                 LaidOutAxis? across = horizontal is null ? null : layout.Axis(horizontal);
-                double angle = across != null ? across.Curve.TangentAt(across.Curve.ClosestParameter(node.Point)).Angle : node.DirectionA.Angle;
                 string name = vertical != null && horizontal != null
                     ? ((layout.Axis(vertical)?.Name ?? string.Empty).Trim() + "-" + (across?.Name ?? string.Empty).Trim()).Trim('-')
                     : node.Name;
                 int first = vertical != null && order.TryGetValue(vertical, out int vi) ? vi : node.AxisIds.Select(id => order.TryGetValue(id, out int o) ? o : int.MaxValue).Min();
                 int second = horizontal != null && order.TryGetValue(horizontal, out int hi) ? hi : node.AxisIds.Select(id => order.TryGetValue(id, out int o) ? o : int.MaxValue).Max();
-                nodes.Add((first, second, new GridNode(node.Point, name, angle)));
+                nodes.Add((first, second, new GridNode(node.Point, name, angle, axisU, axisV, dirU, dirV)));
             }
 
             return nodes.OrderBy(n => n.First).ThenBy(n => n.Second).Select(n => n.Node).ToList();
+        }
+
+        /// <summary>
+        /// Gắn cột vào nút (G2b): lưu nút + độ lệch tâm (tâm cột − nút, theo phương hai trục) + góc lệch. Điểm hút không phải nút lưới / null → bỏ gắn.
+        /// </summary>
+        public static void Attach(Column column, GridNode? node)
+        {
+            if (column is null)
+            {
+                throw new ArgumentNullException(nameof(column));
+            }
+
+            column.Host = node is GridNode n && n.IsGridNode
+                ? GridHosts.ForNode(n.AxisU!, n.AxisV!, n.Point, n.DirectionU, n.DirectionV, n.Angle, column.Center, column.Rotation)
+                : null;
+        }
+
+        /// <summary>Trục U của nút không có trục "ngang" v1 (xem <see cref="GridNodes(PlacedGrid)"/>).</summary>
+        private static string AcrossAxis(GridSystem world, GridLayoutResult layout, LaidOutNode node)
+        {
+            GridGroup? GroupOf(string id) => world.FindGroup(world.FindAxis(id)?.Group);
+            return node.AxisIds.FirstOrDefault(id => layout.Axis(id)?.Curve.IsArc == true)
+                ?? node.AxisIds.FirstOrDefault(id => GroupOf(id) is GridGroup g && g.Kind == GridGroupKind.Parallel && !g.StacksRight)
+                ?? node.AxisIds.FirstOrDefault(id => GroupOf(id)?.Kind != GridGroupKind.Radial)
+                ?? node.Ref.A;
+        }
+
+        private static Vector2 TangentAt(GridLayoutResult layout, string axisId, Vector2 point, Vector2 fallback)
+        {
+            LaidOutAxis? axis = layout.Axis(axisId);
+            return axis is null ? fallback : axis.Curve.TangentAt(axis.Curve.ClosestParameter(point));
         }
 
         /// <summary>Giao điểm gần <paramref name="point"/> nhất trong bán kính <paramref name="radius"/>; không có → null.</summary>

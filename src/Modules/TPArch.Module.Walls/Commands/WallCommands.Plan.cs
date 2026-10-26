@@ -49,6 +49,7 @@ namespace TPArch.Module.Walls.Commands
 
                 Database db = doc.Database;
                 var axes = new List<Segment2>();
+                var spans = new List<LaidOutSpan>(); // nhịp lưới (toạ độ thật) — tường trùng nhịp được gắn vào lưới (G2b)
                 int arcs = 0;
                 db.Run(tr =>
                 {
@@ -72,8 +73,10 @@ namespace TPArch.Module.Walls.Commands
                                 if (grid != null)
                                 {
                                     // Phần trục giữa hai giao điểm ngoài cùng (không thò ra); trục cung → tường cong ở G5.
-                                    axes.AddRange(grid.Layout(0, settings.Grid).Axes.Where(a => a.Core != null && !a.Core.IsArc)
+                                    GridLayoutResult layout = grid.Layout(0, settings.Grid);
+                                    axes.AddRange(layout.Axes.Where(a => a.Core != null && !a.Core.IsArc)
                                         .Select(a => new Segment2(a.Core!.Start, a.Core.End)));
+                                    spans.AddRange(layout.Spans);
                                 }
 
                                 break;
@@ -103,7 +106,9 @@ namespace TPArch.Module.Walls.Commands
                     {
                         try
                         {
-                            r.Create(template.CreateWall(new[] { piece.Start, piece.End }, false, settings));
+                            Wall wall = template.CreateWall(new[] { piece.Start, piece.End }, false, settings);
+                            wall.Host = GridHosts.Match(spans, piece.Start, piece.End, wall.AxisOffset, 1); // G2b: trục + nút–nút; nét tim tự vẽ → null
+                            r.Create(wall);
                             created++;
                         }
                         catch (ArgumentException ex)
