@@ -123,7 +123,7 @@ namespace TPArch.Module.Project.Services
                         double length = cut.Length;
                         bool lookLeft = cut.LookLeft;
                         renderer.ReadCustomCut(reference, cut);
-                        reshaped = Math.Abs(cut.Length - length) > Tolerance.Length || cut.LookLeft != lookLeft;
+                        reshaped = Math.Abs(cut.Length - length) > TPArch.Core.Geometry.Tolerance.Length || cut.LookLeft != lookLeft;
                     }
 
                     moved |= reshaped;
