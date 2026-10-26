@@ -71,7 +71,7 @@ tool đọc lại thay đổi, chuẩn hóa về BIM, liệt kê ở tab Thay đ
 7. Mọi đối tượng đang có được nâng cấp theo chuẩn này ngay (chặng I1 → I8, trước G1b). Mỗi đối tượng tool vẽ phải được **đóng vân tay**
    (`TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp`).
 
-Đang chuyển (chặng I trong `docs/plan.md`). Tag tường / cửa, cửa / cửa sổ (I3), tường (I4), cột / dầm / sàn (I5), phòng / nội thất (I6), ký hiệu cos / tên bản vẽ / khung tên (I7a), đường cắt / khung mặt cắt / trích đoạn (I7b), lưới trục (I7c), bảng thống kê / danh mục (I7d — AutoCAD Table, `TPArch.Cad.AutoCAD.Interop.ToolTables`) đã theo chuẩn; block động + nhận nuôi ở I8. Phần chung block có tên + thuộc tính:
+Đang chuyển (chặng I trong `docs/plan.md`). Tag tường / cửa, cửa / cửa sổ (I3), tường (I4), cột / dầm / sàn (I5), phòng / nội thất (I6), ký hiệu cos / tên bản vẽ / khung tên (I7a), đường cắt / khung mặt cắt / trích đoạn (I7b), lưới trục (I7c), bảng thống kê / danh mục (I7d — AutoCAD Table, `TPArch.Cad.AutoCAD.Interop.ToolTables`), cửa block động (I8a — bảng ánh xạ `DoorBlockMap`, `TPArch.Cad.AutoCAD.Interop.DynamicBlocks`) đã theo chuẩn; nhận nuôi + block động loại khác ở I8b–I8c. Phần chung block có tên + thuộc tính:
 `TPArch.Cad.AutoCAD.Interop.ToolBlocks`. Đồng bộ sau khi sửa bằng lệnh
 AutoCAD: đăng ký với `TPArch.Cad.AutoCAD.Interop.EditSync`; bộ áp file đối tác: `PartnerAppliers.Register`. Khi sửa một loại đối tượng, đọc
 spec interop trước.

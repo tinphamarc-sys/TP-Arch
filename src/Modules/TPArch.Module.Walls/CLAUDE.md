@@ -145,3 +145,11 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 
 - `WallScheduleRenderer` vẽ bảng tường / cửa qua `ToolTables` (Create / Render, bỏ qua bảng có ô sửa tay chưa quét); `WallTableSource` (đăng ký
   `ToolTables.Register` ở `WallsModule`) — mọi ô số liệu → ghi chú. Spec interop "Ghi chú I7d".
+
+## I8a — cửa block động (ADR-0011, đã viết code 26/10, chờ build)
+
+- `OpeningStyle.Dynamic` (`DoorBlockMap`) bật → `WallRenderer.RenderDynamicDoor`: cửa = CHÍNH block động ở cấp ngoài cùng (đặt rộng / góc, lật = 0,
+  thuộc tính ánh xạ) thay cho `TPA_CUA_…`. Đọc lại qua `OpeningSync.Apply` (Core `DynamicDoors.ToAnchorChanges`). `WallGripOverrule` bỏ grip tool trên
+  block động (giữ grip động). `OpeningRefScanner.RelevantChanges` gồm trường `dyn:`.
+- `Commands/WallCommands.DynamicDoors.cs` (`AttachDynamicBlock`, nút "Gắn block động…" trong Thư viện cửa), `DoorBlocks.ExportDefinition` (giữ block động
+  khi lưu thư viện; `Ensure` chép định nghĩa bằng `WblockCloneObjects`). Hướng dẫn người dùng `docs/user-guide/block-dong-cua.md`.

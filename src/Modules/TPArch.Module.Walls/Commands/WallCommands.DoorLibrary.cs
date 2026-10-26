@@ -43,6 +43,10 @@ namespace TPArch.Module.Walls.Commands
                             select = CreateBlockModel(ed, doc.Database, settings, vm.RequestedModelId) ?? select;
                             continue;
 
+                        case DoorLibraryAction.AttachDynamic:
+                            select = AttachDynamicBlock(ed, doc.Database, settings, vm.RequestedModelId) ?? select;
+                            continue;
+
                         case DoorLibraryAction.SyncDrawing:
                             SyncModel(ed, doc.Database, settings, vm.RequestedModelId);
                             continue;

@@ -78,7 +78,11 @@ Cập nhật: 2026-10-26 — Claude Code (web)
     nội thất, danh mục bản vẽ) = **AutoCAD Table** có vân tay — đối tác bấm đúp sửa ô. Sửa tiêu đề → tiêu đề riêng; ô TÊN BẢN VẼ trong danh mục →
     đổi tên khung; ô TÊN PHÒNG / vật liệu trong bảng phòng → đổi phòng; ô số liệu → vẽ lại theo mô hình + báo. Dùng chung lớp Cad `ToolTables` +
     `TablePartnerApplier`, lệnh `TPA_TABLE_SYNC(_AUTO)`. Bảng cũ (`*U`) tự thành Table ở lần cập nhật đầu. Chờ thử F 360–369 (CHƯA build trên
-    Windows — code đã biên dịch thử với AutoCAD.NET 25.0 trên máy chủ; xem check `release` của PR).
+    Windows — code đã biên dịch thử với AutoCAD.NET 25.0 trên máy chủ). PR #17: `release` + `core-tests` xanh, chờ thử / merge.
+  - **I8a đã code** (nhánh `claude/interop-i8-dynamic-blocks`, đặt trên I7d — PR riêng theo người dùng chốt 26/10, 589 test xanh): model cửa gắn
+    **block động** của bạn / công ty (Thư viện cửa › Gắn block động… — tool dò tham số RCUA / Hinge / Swing / góc + thuộc tính TEN_CUA / KICH_THUOC,
+    xác nhận ở dòng lệnh, chép nguyên block động vào thư viện); cửa trong bản vẽ = chính block động (đối tác kéo tay nắm / bấm lật / sửa KICH_THUOC
+    → tool đọc lại). Hướng dẫn vẽ block động: `docs/user-guide/block-dong-cua.md`. Chờ thử F 370–378.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -88,8 +92,8 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
-2. **I8**: block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn) + nhận nuôi block thư viện / nét CAD →
-   tường (I3–I7d đã code) → rồi G1b.
+2. **I8b**: nhận nuôi — block thư viện (cửa / nội thất) đối tác chèn thêm, nét CAD → tường; rồi **I8c** block động nội thất / cos / mặt cắt
+   (I8a cửa block động đã code) → rồi G1b.
 3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
 4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
@@ -106,7 +110,8 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 - I7a ký hiệu cos / tên bản vẽ / khung tên (`claude/interop-i7-symbols`, PR #13) — F 338–344.
 - I7b mặt cắt / trích đoạn (PR #14, #15 đã merge) — F 345–353.
 - I7c lưới trục (PR #16 đã merge) — F 354–359.
-- I7d bảng thống kê / danh mục là AutoCAD Table (`claude/jolly-feynman-2xr104`) — F 360–369.
+- I7d bảng thống kê / danh mục là AutoCAD Table (`claude/jolly-feynman-2xr104`, PR #17) — F 360–369.
+- I8a cửa block động (`claude/interop-i8-dynamic-blocks`) — F 370–378 (cần vẽ block động trước: `docs/user-guide/block-dong-cua.md`).
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

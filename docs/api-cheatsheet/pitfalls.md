@@ -54,3 +54,8 @@
   `EditSync` / `ToolBlocks.IsCopy` dùng chung được; không gom kiểu "duyệt không gian rồi vẽ lại ngay" khi bước vẽ lại có thể THÊM đối tượng vào
   chính không gian đó (bảng *U cũ → Table mới) — gom danh sách trước (`WallScheduleRenderer.Tables`). Đổ lại bảng: gỡ gộp ô → `SetSize` → đổ chữ
   → gộp lại hàng tiêu đề (`ToolTables.Fill`).
+- 2026-10-26 — (chưa kiểm chứng trên máy — F 378) Lưu block ĐỘNG ra file thư viện: KHÔNG dùng `db.Wblock(blockId)` + `db.Insert(name, source)` (nổ
+  định nghĩa ra Model → mất tham số động). Dùng `db.WblockCloneObjects({blockId}, output.BlockTableId, …)` vào `new Database(true, true)` rồi SaveAs; nạp
+  lại: tìm block theo tên trong bảng block của file → `source.WblockCloneObjects({id}, db.BlockTableId, …, DuplicateRecordCloning.Ignore)`
+  (`DoorBlocks.ExportDefinition / Ensure`). Đặt tham số động: `DynamicBlockReferenceProperty.Value` phải đúng kiểu (Flip = short, khoảng cách / góc =
+  double, góc tính radian) — `Interop/DynamicBlocks.Set`.

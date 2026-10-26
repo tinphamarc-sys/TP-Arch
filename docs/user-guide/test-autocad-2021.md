@@ -456,6 +456,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 367 | (đối tác, máy KHÔNG có TP-Arch) Sửa tiêu đề bảng cửa, tên bản vẽ trong danh mục, 1 ô số của bảng tường, MOVE bảng phòng, xóa bảng nội thất → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Dòng "Bảng thống kê" / "Danh mục bản vẽ": tiêu đề, tên bản vẽ, dời, xóa áp được; ô số → "Chưa hỗ trợ" kèm ghi chú "tool tự tính" |
 | 368 | Mở THẲNG file đối tác ở 367 → sửa 1 tường (bảng tự cập nhật) TRƯỚC khi quét | Dòng lệnh báo "giữ nguyên … bảng có ô sửa tay chưa quét"; chữ đối tác không mất; Đối tác › Quét file đang mở → Áp hết → bảng đúng, tiêu đề / tên bản vẽ giữ |
 | 369 | Sau 360–368: gõ AUDIT; lưu, đóng, mở lại file | AUDIT báo 0 lỗi; bảng vẫn là Table, tiêu đề riêng còn |
+| 370 | (I8a) Vẽ block động cửa theo `docs/user-guide/block-dong-cua.md` (hoặc dùng block công ty `CUADI - MB - 1C` đã đúng quy ước), chèn 1 lần → Thư viện cửa › chọn model › **Gắn block động…** → bấm block | Dòng lệnh liệt kê tham số + "Ánh xạ: rộng = RCUA, bản lề = Hinge, hướng mở = Swing…"; Enter → thư viện ghi "Block động: …" |
+| 371 | Chọn mục **Rong** ở bước ánh xạ → gõ tên tham số khác / tên không có | Đổi được; tên không có → báo "block không có …" |
+| 372 | Đặt cửa bằng model block động (rộng 1000, lật bản lề / hướng mở bằng phím khi đặt) | Cửa là CHÍNH block động (Properties ghi tên block), rộng đúng 1000, đúng phía bản lề / hướng mở; tường khoét đúng |
+| 373 | Bấm cửa → kéo tay nắm rộng sang 1200 | Tường khoét lại 1200 (mép gần giữ chỗ), bảng thống kê cửa cập nhật; Properties tham số RCUA = 1200 |
+| 374 | Bấm tay nắm lật bản lề; bấm lật hướng mở | Cửa lật đúng; tool vẽ lại cửa (tham số lật về 0, block lật) — nhìn giống lúc vừa bấm |
+| 375 | Bấm đúp cửa → KICH_THUOC = "800x2000"; TEN_CUA = mã kiểu khác có / không có trong bảng Kiểu cửa | Rộng 800, cao 2000; đổi kiểu đúng; mã không có → về như cũ + báo |
+| 376 | MOVE / COPY / MIRROR cửa block động dọc tường | Dời / thêm cửa / lật như cửa thường (cửa bản sao đúng chỗ, không lệch nửa bề rộng) |
+| 377 | (đối tác, máy KHÔNG có TP-Arch) Kéo rộng 1 cửa block động, lật 1 cửa, dời 1 cửa → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Dòng "Cửa" ghi "Tham số RCUA: 900 → 1100…" áp được; cửa đúng rộng / phía / chỗ |
+| 378 | Mở bản vẽ trên máy khác (thư viện chưa có block) → đặt cửa model block động | Block nạp từ thư viện đúng là block ĐỘNG (vẫn có tay nắm), không nổ thành nét |
 
 ## G. Gửi kết quả cho Claude
 

@@ -148,7 +148,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
 | I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d ✔ code (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
-| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
+| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường. Chia: **I8a ✔ code** cửa block động (người dùng chốt 26/10 làm trước) → I8b nhận nuôi (block thư viện đối tác chèn thêm, nét CAD → tường) → I8c block động nội thất / cos / mặt cắt | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
 
@@ -379,6 +379,28 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
   ghi đè im lặng (file đối tác mở thẳng: quét trước).
 - Bảng ở layout (không phải Model) vẫn cập nhật, nhưng bộ quét đối tác chỉ quét Model (như mọi loại khác).
 - Thử tay: F 360–369.
+
+## Ghi chú I8a (đã code 26/10, nhánh `claude/interop-i8-dynamic-blocks`, PR riêng sau I7d — người dùng chốt 26/10)
+
+- Model cửa trong thư viện gắn được **block động** của người dùng / công ty: Thư viện cửa › **Gắn block động…** → bấm block động đã chèn → tool
+  dò tham số + thuộc tính (Core `DynamicDoors.Suggest`: rộng = khoảng cách tên RCUA / RONG / WIDTH…, góc mở = tham số góc, bản lề / hướng mở = tham
+  số lật HINGE… / SWING…, tên = TEN_CUA / KY_HIEU…, kích thước = KICH_THUOC / KT…) → người dùng xác nhận / sửa từng mục ở dòng lệnh → chép NGUYÊN
+  định nghĩa block động vào thư viện (`DoorBlocks.ExportDefinition`: block nằm trong bảng block của file .dwg, nạp lại bằng `WblockCloneObjects` —
+  giữ tham số động; block thường vẫn WBLOCK / Insert như cũ).
+- Bảng ánh xạ = `DoorBlockMap` (ParamMap của cửa — nguyên tắc 3) lưu trong `OpeningStyle.Dynamic` (trường mới tùy chọn `dynamic`, không đổi
+  `schemaVersion`) → bản vẽ tự đủ.
+- Quy ước block như block cửa tự vẽ: gốc = mép ô cửa phía BẢN LỀ trên mặt tường phía cửa MỞ, X dọc ô cửa, Y ra phía mở, tham số rộng kéo về +X.
+  Hướng dẫn vẽ: `docs/user-guide/block-dong-cua.md`.
+- Vẽ: cửa = CHÍNH block động ở cấp ngoài cùng (không lồng trong `TPA_CUA_…` — để đối tác dùng tay nắm), xoay / lật reference theo bản lề + hướng
+  mở, tỷ lệ 1 (có tham số rộng; không có → co giãn đều như block thường), đặt rộng = B, góc mở = góc của kiểu vẽ, tham số lật = 0, thuộc tính ánh
+  xạ (tên = mã kiểu, kích thước = "BxH"); envelope `tpa.opening` + vân tay `door` như cửa thường. Grip của tool trên cửa nhường cho grip động.
+- Đọc lại (đồng bộ trong phiên + bộ áp đối tác, chung `OpeningSync.Apply`): `DynamicDoors.ToAnchorChanges` quy đổi tư thế reference + tham số
+  động + thuộc tính ánh xạ → tư thế ĐIỂM NEO + MA_KIEU / RONG / CAO như block cửa thường: kéo rộng → RONG (giữ khoảng cách nách gần —
+  ResizeCenter), lật tham số → đổi bản lề / hướng mở, góc → góc mở vẽ, KICH_THUOC "1000x2200" → rộng + cao, TEN_CUA → mã kiểu; tham số không có trong
+  bảng ánh xạ → ghi chú. Bản COPY: điểm neo = ảnh của neo gốc qua phép biến đổi reference (`DynamicDoors.CopyAnchor`).
+- Lớp Cad `Interop/DynamicBlocks` (đọc danh sách / đặt giá trị tham số động). Test Core `DynamicDoorsTests`.
+- Chưa: block động đối tác chèn thêm (không có dữ liệu) → I8b nhận nuôi; block động nội thất / cos / mặt cắt → I8c.
+- Thử tay: F 370–378.
 
 ## Quyết định đã chốt (25/10)
 
