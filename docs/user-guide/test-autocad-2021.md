@@ -431,6 +431,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 342 | Bấm đúp khung tên → TEN_BAN_VE, NGAY | Khung tên + bảng danh mục đổi theo; sửa SO_HIEU / CHU_DAU_TU → dòng lệnh báo "tool tự đánh" / "sửa ở tab Dự án", chữ về như cũ |
 | 343 | (đối tác, máy KHÔNG có TP-Arch) Sửa TEN_BAN_VE tên mặt bằng, COS 1 ký hiệu, NGAY khung tên, dời 1 ký hiệu cos → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có các dòng Tên bản vẽ / Ký hiệu cos / Khung tên "Áp được"; áp xong đúng như đối tác sửa |
 | 344 | Mở THẲNG file đối tác ở 343 → bấm ⟳ trước khi quét | Dòng lệnh báo "có sửa chưa quét — giữ nguyên"; chữ đối tác sửa KHÔNG mất; Quét file đang mở → Áp hết → đúng |
+| 345 | (I7b) Bản vẽ cũ có mặt cắt + trích đoạn → ⟳ Cập nhật (`TPA_VIEW_UPDATE`) → bấm đường cắt, khung mặt cắt, khung vùng trích, khung trích đoạn | Nhìn y như cũ; Properties ghi Block Reference `TPA_DUONG_CAT_…`, `TPA_MAT_CAT_…`, `TPA_VUNG_TD_…`, `TPA_TRICH_DOAN_…` |
+| 346 | Bấm đúp đường cắt → TEN_MAT_CAT = "B" | Cả hai đầu đường cắt thành B; tên dưới khung mặt cắt thành "MẶT CẮT B-B". Hai đầu gõ khác nhau (B / C) → về như cũ + dòng lệnh báo |
+| 347 | Bấm đúp khung mặt cắt → TEN_BAN_VE = "MẶT CẮT QUA CẦU THANG", TY_LE = "TL 1:50"; rồi gõ lại "MẶT CẮT B-B" | Tên + tỷ lệ đổi, ⟳ không mất; gõ lại tên tự đặt → về tên tự đặt (đổi tên đường cắt thì tên đổi theo) |
+| 348 | Bấm đúp khung vùng trích → TEN_TRICH_DOAN = "TĐ9"; bấm đúp khung trích đoạn → TY_LE = "TL 1:10" | Vòng tròn ghi TĐ9, tên dưới khung trích đoạn "TRÍCH ĐOẠN TĐ9"; tỷ lệ 1:10 → nét chép phóng to hơn |
+| 349 | MOVE / ROTATE / MIRROR đường cắt → ⟳; COPY khung mặt cắt | Khung mặt cắt cắt theo chỗ mới (MIRROR = nhìn phía ngược lại); bản COPY bị bỏ + dòng lệnh báo |
+| 350 | (đối tác, máy KHÔNG có TP-Arch) Sửa TEN_MAT_CAT, TY_LE khung trích đoạn, dời đường cắt, xóa 1 khung vùng trích → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có các dòng Đường cắt / Khung trích đoạn / Khung vùng trích "Áp được"; áp xong tên, tỷ lệ, vị trí đúng; khung vùng trích bị xóa |
+| 351 | Mở THẲNG file đối tác ở 350 → bấm ⟳ trước khi quét | Dòng lệnh báo "có sửa chưa quét — giữ nguyên"; chữ đối tác sửa KHÔNG mất; Quét file đang mở → Áp hết → đúng |
 
 ## G. Gửi kết quả cho Claude
 

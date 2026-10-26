@@ -40,6 +40,11 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   là block có thuộc tính `TPA_TAG_<hex>` đặt RIÊNG ngoài Model (`AnnotationRenderer.InsertTag / EnsureTagBlock`), envelope `tpa.tag`; bộ tag
   giữ `tagHandles`, block neo để trống; ⟳ xóa + chèn lại; kịch bản chép tag theo gridHandle. Ký hiệu sửa ở module Settings (`TPA_TAG_SYMBOLS`).
 
+- I7a / I7b (ADR-0011, spec interop): ký hiệu cos `TPA_KHCOS_`, tên bản vẽ `TPA_TEN_BV_`, đường cắt `TPA_DUONG_CAT_`, khung mặt cắt
+  `TPA_MAT_CAT_`, vùng trích `TPA_VUNG_TD_`, khung trích đoạn `TPA_TRICH_DOAN_` là block có tên + thuộc tính + vân tay (`ToolBlocks.Create / Prepare`).
+  Đồng bộ trong phiên `SymbolEditSync` (+ `ViewFrameSync` cho 4 loại khung), bộ áp `SymbolPartnerApplier` / `ViewFramePartnerApplier`. ⟳ bỏ qua
+  đối tượng có chữ sửa chưa quét (`ViewUpdater.HasPendingText`). Mã BIM đường cắt / vùng trích = `<mã>/cut`, `<mã>/callout`.
+
 ## Quy tắc
 
 - Module khác chỉ ĐỌC qua `IProjectService` (GetCurrent trả bản sao). Ghi vào bản vẽ CHỈ qua lệnh `TPA_PROJECT_SAVE` / `TPA_GRID_FORM`

@@ -92,7 +92,12 @@ namespace TPArch.Module.Project.Services
             PlanTitleLayout layout = ViewRules.PlanTitleLayout(
                 _project.Grid, GridRenderer.BubbleRadius(_settings), TextHeight, ViewRules.PlanTitle(_project, view), ViewRules.ScaleText(scale),
                 BottomDimReserve(view.GridHandle)); // dim tự động lòi khỏi bóng trục phía dưới → tên bản vẽ xuống dưới dim
-            ObjectId text = Layer(LayerIds.Text);
+            return AddTitle(block, layout, Layer(LayerIds.Text));
+        }
+
+        /// <summary>Tên bản vẽ dưới khung (mặt bằng / mặt cắt / trích đoạn): nét gạch chân đôi + thuộc tính TEN_BAN_VE / TY_LE (căn giữa).</summary>
+        private Dictionary<string, string> AddTitle(BlockTableRecord block, PlanTitleLayout layout, ObjectId text)
+        {
             AddAttribute(block, SymbolAttributeTags.Title, "Tên bản vẽ", layout.TitleCenter, layout.TitleHeight, text, centered: true);
             Add(block, EntityFactory.CreateLine(layout.Underline), text);
             Add(block, EntityFactory.CreateLine(new Segment2(
@@ -596,21 +601,29 @@ namespace TPArch.Module.Project.Services
                 renderer.UpdateMark(reference, mark);
             }
 
-            // Bản chép ký hiệu / tên bản vẽ trong khung nhìn đã vẽ lại → block mẫu không còn ai dùng.
-            ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix);
-            if (pending > 0)
-            {
-                warnings.Add($"{pending} ký hiệu / tên bản vẽ có sửa chưa quét (file đối tác?) — giữ nguyên; tab Đối tác › Quét file đang mở rồi áp.");
-            }
-
+            // Đường cắt / khung mặt cắt / khung vùng trích / trích đoạn có chữ đối tác sửa chưa quét → giữ nguyên (I7b).
             foreach ((ObjectId id, SectionCut cut) in set.Cuts)
             {
-                renderer.UpdateCut((BlockReference)tr.GetObject(id, OpenMode.ForWrite), cut);
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (HasPendingText(tr, reference))
+                {
+                    pending++;
+                    continue;
+                }
+
+                renderer.UpdateCut(reference, cut);
             }
 
             foreach ((ObjectId id, SectionView view) in set.Sections)
             {
-                renderer.UpdateSection((BlockReference)tr.GetObject(id, OpenMode.ForWrite), view);
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (HasPendingText(tr, reference))
+                {
+                    pending++;
+                    continue;
+                }
+
+                renderer.UpdateSection(reference, view);
             }
 
             // Dim + tag tự động (R6b): theo tường hiện tại, bám lưới.
@@ -627,12 +640,34 @@ namespace TPArch.Module.Project.Services
             // Trích đoạn sau cùng: nét chép lại từ mặt bằng (đã cập nhật ở trên).
             foreach ((ObjectId id, CalloutBoundary callout) in set.Callouts)
             {
-                renderer.UpdateCallout((BlockReference)tr.GetObject(id, OpenMode.ForWrite), callout);
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (HasPendingText(tr, reference))
+                {
+                    pending++;
+                    continue;
+                }
+
+                renderer.UpdateCallout(reference, callout);
             }
 
             foreach ((ObjectId id, DetailView view) in set.Details)
             {
-                renderer.UpdateDetail((BlockReference)tr.GetObject(id, OpenMode.ForWrite), view);
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (HasPendingText(tr, reference))
+                {
+                    pending++;
+                    continue;
+                }
+
+                renderer.UpdateDetail(reference, view);
+            }
+
+            // Bản chép ký hiệu / tên bản vẽ trong khung nhìn đã vẽ lại → block mẫu không còn ai dùng.
+            ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix, SymbolObjects.SectionCutPrefix,
+                SymbolObjects.SectionPrefix, SymbolObjects.CalloutPrefix, SymbolObjects.DetailPrefix);
+            if (pending > 0)
+            {
+                warnings.Add($"{pending} ký hiệu / tên bản vẽ / khung có sửa chưa quét (file đối tác?) — giữ nguyên; tab Đối tác › Quét file đang mở rồi áp.");
             }
 
             // Bản vẽ theo kịch bản (R5a): chép lại từ mặt bằng tầng theo bộ kịch bản hiện tại.

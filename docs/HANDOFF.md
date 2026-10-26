@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-25 — Claude Code (web)
+Cập nhật: 2026-10-26 — Claude Code (web)
 
 ## Đã phát hành
 
@@ -66,7 +66,10 @@ Cập nhật: 2026-10-25 — Claude Code (web)
     phần chung block có tên lên lớp Cad `ToolBlocks`; đồng bộ trong phiên + bộ áp đối tác. Chờ thử F 331–337.
   - **I7a đã code** (nhánh `claude/interop-i7-symbols`, đặt trên `claude/interop-i6-interior`, 544 test xanh): ký hiệu cos `TPA_KHCOS_…` (hoặc
     block cos tự vẽ ở cấp ngoài cùng), tên bản vẽ `TPA_TEN_BV_…`, khung tên `TPA_KHUNG_…` có thuộc tính hiện; đồng bộ trong phiên + bộ áp.
-    Chờ thử F 338–344. I7b (đường cắt, trích đoạn, bóng trục, bảng thống kê) làm sau.
+    Chờ thử F 338–344.
+  - **I7b đã code** (nhánh `claude/interop-i7b-symbols`, đặt trên `claude/interop-i7-symbols`, 550 test xanh): đường cắt `TPA_DUONG_CAT_…`
+    (ký hiệu hai đầu là thuộc tính), khung mặt cắt `TPA_MAT_CAT_…`, vùng trích `TPA_VUNG_TD_…`, khung trích đoạn `TPA_TRICH_DOAN_…` (TEN_BAN_VE /
+    TY_LE); đồng bộ trong phiên (`ViewFrameSync`) + bộ áp `ViewFramePartnerApplier`. Chờ thử F 345–351. I7c (bóng trục, bảng thống kê) làm sau.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -76,8 +79,7 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
-2. **I7b**: đường cắt / khung mặt cắt, trích đoạn, bóng trục, bảng thống kê / danh mục → block thuộc tính (I3–I7a đã code) → I8 block động +
-   nhận nuôi → rồi G1b.
+2. **I7c**: bóng trục (TEN_TRUC), bảng thống kê / danh mục → block thuộc tính / Table (I3–I7b đã code) → I8 block động + nhận nuôi → rồi G1b.
 3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
 4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
@@ -91,8 +93,9 @@ Cập nhật: 2026-10-25 — Claude Code (web)
 - I4 tường là block có tên + thuộc tính + bộ áp (`claude/interop-i4-walls`, PR #10) — F 314–322.
 - I5 cột / dầm / sàn (`claude/interop-i5-components`, PR #11) — F 323–330.
 - I6 phòng / nội thất (`claude/interop-i6-interior`, PR #12) — F 331–337.
-- I7a ký hiệu cos / tên bản vẽ / khung tên (`claude/interop-i7-symbols`) — F 338–344. Thứ tự merge: PR #6 → … → #12 → PR I7a (hoặc chỉ PR I7a:
-  chứa cả các PR trước).
+- I7a ký hiệu cos / tên bản vẽ / khung tên (`claude/interop-i7-symbols`, PR #13) — F 338–344.
+- I7b mặt cắt / trích đoạn (`claude/interop-i7b-symbols`) — F 345–351. Thứ tự merge: PR #6 → … → #13 → PR I7b (hoặc chỉ PR I7b: chứa cả các
+  PR trước).
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

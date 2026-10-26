@@ -130,10 +130,10 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Nội thất | **I6 ✔**: block thư viện có tên + vân tay; đồ dựng sẵn thuộc tính TEN, RONG, SAU; dời / xoay / lật / copy / xóa. Block động: I8 | cập nhật / nhận nuôi (I8) |
 | Phòng | **I6 ✔**: tag `TPA_PHONG_…` — TEN_PHONG (hiện), SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (DIEN_TICH, COS chỉ đọc) | tên, số, vật liệu, cao trần, dời tag |
 | Ký hiệu cos | **I7a ✔**: block `TPA_KHCOS_…` (COS hiện, TEN_TANG ẩn) hoặc block tự vẽ của công trình ở cấp ngoài cùng | cos sửa tay → gắn tầng / lệch |
-| Mặt cắt / trích đoạn | block động kiểu `NT_Ky hieu cat doi` (lật, độ dài); KY_HIEU, BANVE | vị trí đường cắt, tên |
-| Lưới trục | bóng trục = block thuộc tính TEN_TRUC; trục = line | sửa tên trục → đổi tên |
+| Mặt cắt / trích đoạn | **I7b ✔**: đường cắt `TPA_DUONG_CAT_…` (TEN_MAT_CAT / TEN_MAT_CAT_2 hiện), khung mặt cắt `TPA_MAT_CAT_…`, vùng trích `TPA_VUNG_TD_…` (TEN_TRICH_DOAN), khung trích đoạn `TPA_TRICH_DOAN_…` (TEN_BAN_VE / TY_LE). Block động (lật, độ dài): I8 | tên, tên bản vẽ, tỷ lệ, vị trí / phía nhìn đường cắt |
+| Lưới trục | bóng trục = block thuộc tính TEN_TRUC; trục = line — **I7c** | sửa tên trục → đổi tên |
 | Dim | dim thường | không đọc (sinh lại) |
-| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7b | tên bản vẽ, ngày; thông tin dự án → ghi chú |
+| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7c | tên bản vẽ, ngày; thông tin dự án → ghi chú |
 | Mô hình 3D | solid thường | không đọc (dựng lại) |
 
 ## Lộ trình — chặng I (Q5: làm ngay, nâng cấp MỌI đối tượng đã có, sau đó mọi phát triển đi theo hướng này)
@@ -147,7 +147,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
-| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
+| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c (bóng trục, bảng) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
 | I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
@@ -310,6 +310,26 @@ trích đoạn, bóng trục, bảng thống kê / danh mục.
 - Lệnh bộ bản vẽ (đánh số, sửa, thêm khung…) DỪNG + báo khi có khung tên đối tác sửa chưa quét (đánh số bỏ sót khung đó sẽ lệch danh mục);
   `TPA_DIM_AUTO` không vẽ lại tên bản vẽ đối tác sửa chưa quét; COPY tên bản vẽ trong phiên → bỏ bản sao + báo.
 - Thử tay: F 338–344.
+
+## Ghi chú I7b (đã code 26/10, nhánh `claude/interop-i7b-symbols`)
+
+I7b làm mặt cắt / mặt đứng và trích đoạn; **I7c** (sau) = bóng trục (TEN_TRUC) và bảng thống kê / danh mục.
+
+- Đường cắt: block `TPA_DUONG_CAT_<băm mã>`, ký hiệu hai đầu là thuộc tính hiện **TEN_MAT_CAT** (đầu) / **TEN_MAT_CAT_2** (cuối). Sửa một đầu →
+  đổi tên mặt cắt, khung mặt cắt vẽ lại theo ("MẶT CẮT B-B"); hai đầu ghi khác nhau / để trống → về như cũ + báo.
+- Khung mặt cắt / mặt đứng: block `TPA_MAT_CAT_<băm mã>`; khung trích đoạn: `TPA_TRICH_DOAN_<băm mã>` (nét chép vẫn nằm trong block ẩn danh lồng
+  bên trong — đối tác không cần sửa). Tên bản vẽ + tỷ lệ là thuộc tính hiện **TEN_BAN_VE / TY_LE** (như mặt bằng). Sửa tên → tên riêng (gõ lại
+  đúng tên tự đặt → bỏ); sửa tỷ lệ → tỷ lệ khung (trích đoạn: tỷ lệ trích đoạn, nét chép phóng lại).
+- Khung vùng trích: block `TPA_VUNG_TD_<băm mã>`, ký hiệu trong vòng tròn là **TEN_TRICH_DOAN** → đổi tên trích đoạn, khung trích đoạn vẽ lại.
+- Mã BIM: khung dùng mã của mặt cắt / trích đoạn; đường cắt = `<mã>/cut`, vùng trích = `<mã>/callout` (bộ so 3 chiều ghép theo mã — không trùng).
+  `BimKinds.SectionCut / Section / Callout / Detail`. Core `Project/SymbolObjects.Views.cs`, test `ViewSymbolObjectsTests`.
+- Đồng bộ trong phiên: chung `TPA_SYMBOL_SYNC_AUTO` (`Services/ViewFrameSync`). Dời / xoay / lật đường cắt, dời vùng trích → vân tay mới, khung đi kèm
+  bám theo ở ⟳ như trước. COPY một trong 4 loại → bỏ bản sao + báo (mặt cắt / trích đoạn mới tạo bằng tool).
+- Bộ áp `ViewFramePartnerApplier` (4 loại): sửa chữ, dời / xoay (lật đường cắt = đổi phía nhìn; lật vùng trích bỏ qua), xóa (khung đi kèm giữ +
+  báo). Co giãn (đổi chiều dài đường cắt / cỡ vùng trích) từ file đối tác → bỏ qua + báo; quét file đang mở thì đã nằm sẵn trong file → giữ.
+  Bản sao / chèn thêm → chưa hỗ trợ.
+- ⟳ (`TPA_VIEW_UPDATE`) bỏ qua đường cắt / khung có chữ sửa chưa quét + báo. Bản vẽ cũ (`*U`): ⟳ chuyển sang block có tên, nhìn y như cũ.
+- Thử tay: F 345–351.
 
 ## Quyết định đã chốt (25/10)
 

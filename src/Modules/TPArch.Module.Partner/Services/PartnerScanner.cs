@@ -165,6 +165,26 @@ namespace TPArch.Module.Partner.Services
                 return BimKinds.PlanTitle;
             }
 
+            if (name.StartsWith(SymbolObjects.SectionCutPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.SectionCut;
+            }
+
+            if (name.StartsWith(SymbolObjects.SectionPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Section;
+            }
+
+            if (name.StartsWith(SymbolObjects.CalloutPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Callout;
+            }
+
+            if (name.StartsWith(SymbolObjects.DetailPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Detail;
+            }
+
             if (name.StartsWith(SheetObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Sheet;

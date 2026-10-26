@@ -12,7 +12,8 @@ namespace TPArch.Module.Project.Services
     /// <summary>
     /// Đồng bộ ký hiệu cos / tên bản vẽ sửa bằng lệnh AutoCAD trong phiên (ADR-0011 I7): EATTEDIT / Properties sửa COS → gắn tầng / lệch cos;
     /// sửa TEN_BAN_VE / TY_LE → tên riêng / tỷ lệ của khung mặt bằng (sai → về như cũ + báo); dời / xoay / COPY ký hiệu cos → vân tay mới (bản
-    /// sao = ký hiệu mới). Bộ theo dõi dùng chung: <see cref="EditSync"/> → <c>TPA_SYMBOL_SYNC_AUTO</c>.
+    /// sao = ký hiệu mới). Đường cắt / khung mặt cắt / vùng trích / trích đoạn (I7b): <see cref="ViewFrameSync"/>. Bộ theo dõi dùng chung:
+    /// <see cref="EditSync"/> → <c>TPA_SYMBOL_SYNC_AUTO</c>.
     /// </summary>
     internal static class SymbolEditSync
     {
@@ -37,7 +38,7 @@ namespace TPArch.Module.Project.Services
             var renderer = new ViewRenderer(tr, db, settings, project);
             foreach (BlockReference item in Items(tr, db, scope).ToList())
             {
-                if (!(Fingerprints.Read(tr, item) is BimFingerprint stored))
+                if (item.IsErased || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
                 {
                     continue;
                 }
@@ -51,7 +52,11 @@ namespace TPArch.Module.Project.Services
 
                 List<FieldChange> edits = fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
                 var reference = (BlockReference)tr.GetObject(item.ObjectId, OpenMode.ForWrite, false, true);
-                if (ViewReader.TryReadMark(tr, reference) is LevelMark mark)
+                if (ViewFrameSync.KindOf(tr, reference) != null)
+                {
+                    ViewFrameSync.Sync(tr, db, renderer, reference, stored, edits, messages);
+                }
+                else if (ViewReader.TryReadMark(tr, reference) is LevelMark mark)
                 {
                     SymbolSyncResult result = SymbolObjects.ApplyLevelMark(mark, edits, project);
                     Report(messages, result, "ký hiệu cos", edits.Count > 0);
@@ -119,7 +124,8 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                if (!reference.ExtensionDictionary.IsNull && (ViewReader.TryReadMark(tr, reference) != null || ViewReader.TryReadPlan(tr, reference) != null))
+                if (!reference.ExtensionDictionary.IsNull && (ViewReader.TryReadMark(tr, reference) != null || ViewReader.TryReadPlan(tr, reference) != null
+                    || ViewFrameSync.KindOf(tr, reference) != null))
                 {
                     yield return reference;
                 }

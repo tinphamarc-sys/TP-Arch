@@ -126,6 +126,10 @@ namespace TPArch.Core.Interop
         public const string LevelMark = "levelmark";
         public const string PlanTitle = "plantitle";
         public const string Sheet = "sheet";
+        public const string SectionCut = "sectioncut";
+        public const string Section = "section";
+        public const string Callout = "callout";
+        public const string Detail = "detail";
 
         /// <summary>
         /// Loại sinh ra từ mô hình (tag): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối tác sửa tay — chỉ so chỗ
@@ -161,6 +165,14 @@ namespace TPArch.Core.Interop
                     return "Tên bản vẽ";
                 case Sheet:
                     return "Khung tên";
+                case SectionCut:
+                    return "Đường cắt";
+                case Section:
+                    return "Khung mặt cắt";
+                case Callout:
+                    return "Khung vùng trích";
+                case Detail:
+                    return "Khung trích đoạn";
                 default:
                     return "Đối tượng";
             }

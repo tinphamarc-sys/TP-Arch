@@ -27,7 +27,7 @@ namespace TPArch.Core.Project
     /// Ký hiệu cos / tên bản vẽ là block có tên + thuộc tính (ADR-0011, spec interop I7): tên block, áp sửa thuộc tính. Thuần — test
     /// <c>SymbolObjectsTests</c>.
     /// </summary>
-    public static class SymbolObjects
+    public static partial class SymbolObjects
     {
         /// <summary>Block cos MẪU của tool. Khác hẳn <c>TPA_COS_&lt;tên&gt;</c> (ký hiệu cos tự vẽ trong thư viện cá nhân) — tool chỉ xóa / đổi tên
         /// block có tiền tố này.</summary>
@@ -109,13 +109,31 @@ namespace TPArch.Core.Project
                 throw new ArgumentNullException(nameof(view));
             }
 
+            var auto = view.Clone();
+            auto.Title = string.Empty;
+            string automatic = ViewRules.PlanTitle(project ?? new ProjectModel(), auto);
+            SymbolSyncResult result = ApplyTitle(fields, view.Title, automatic, view.Scale, out string title, out double scale);
+            view.Title = title;
+            view.Scale = scale;
+            return result;
+        }
+
+        /// <summary>
+        /// Chung cho tên bản vẽ / tỷ lệ dưới khung (mặt bằng, mặt cắt, trích đoạn): kiểm tra hết rồi trả tên riêng + tỷ lệ mới. Tên gõ đúng tên
+        /// tự đặt <paramref name="automatic"/> → bỏ tên riêng.
+        /// </summary>
+        private static SymbolSyncResult ApplyTitle(IReadOnlyList<FieldChange>? fields, string? currentTitle, string automatic, double currentScale,
+            out string title, out double scale)
+        {
             var result = new SymbolSyncResult();
-            double? scale = null;
+            title = currentTitle ?? string.Empty;
+            scale = currentScale;
+            double? typedScale = null;
             if (Find(fields, SymbolAttributeTags.Scale) is FieldChange scaleField)
             {
                 if (TryParseScale(scaleField.After, out double s))
                 {
-                    scale = s;
+                    typedScale = s;
                 }
                 else
                 {
@@ -123,8 +141,8 @@ namespace TPArch.Core.Project
                 }
             }
 
-            FieldChange? title = Find(fields, SymbolAttributeTags.Title);
-            if (title != null && title.After.Trim().Length == 0)
+            FieldChange? titleField = Find(fields, SymbolAttributeTags.Title);
+            if (titleField != null && titleField.After.Trim().Length == 0)
             {
                 result.Errors.Add("Tên bản vẽ không được để trống.");
             }
@@ -134,21 +152,18 @@ namespace TPArch.Core.Project
                 return result;
             }
 
-            if (title != null)
+            if (titleField != null)
             {
-                var auto = view.Clone();
-                auto.Title = string.Empty;
-                string automatic = ViewRules.PlanTitle(project ?? new ProjectModel(), auto);
-                string typed = title.After.Trim();
+                string typed = titleField.After.Trim();
                 string next = string.Equals(typed, automatic, StringComparison.OrdinalIgnoreCase) ? string.Empty : typed;
-                result.Changed |= !string.Equals(view.Title ?? string.Empty, next, StringComparison.Ordinal);
-                view.Title = next;
+                result.Changed |= !string.Equals(title, next, StringComparison.Ordinal);
+                title = next;
             }
 
-            if (scale.HasValue)
+            if (typedScale.HasValue)
             {
-                result.Changed |= Math.Abs(view.Scale - scale.Value) > 1e-9;
-                view.Scale = scale.Value;
+                result.Changed |= Math.Abs(scale - typedScale.Value) > 1e-9;
+                scale = typedScale.Value;
             }
 
             return result;
