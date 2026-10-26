@@ -131,9 +131,9 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | Phòng | **I6 ✔**: tag `TPA_PHONG_…` — TEN_PHONG (hiện), SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (DIEN_TICH, COS chỉ đọc) | tên, số, vật liệu, cao trần, dời tag |
 | Ký hiệu cos | **I7a ✔**: block `TPA_KHCOS_…` (COS hiện, TEN_TANG ẩn) hoặc block tự vẽ của công trình ở cấp ngoài cùng | cos sửa tay → gắn tầng / lệch |
 | Mặt cắt / trích đoạn | **I7b ✔**: đường cắt `TPA_DUONG_CAT_…` (TEN_MAT_CAT / TEN_MAT_CAT_2 hiện), khung mặt cắt `TPA_MAT_CAT_…`, vùng trích `TPA_VUNG_TD_…` (TEN_TRICH_DOAN), khung trích đoạn `TPA_TRICH_DOAN_…` (TEN_BAN_VE / TY_LE). Block động (lật, độ dài): I8 | tên, tên bản vẽ, tỷ lệ, vị trí / phía nhìn đường cắt |
-| Lưới trục | bóng trục = block thuộc tính TEN_TRUC; trục = line — **I7c** | sửa tên trục → đổi tên |
+| Lưới trục | **I7c ✔**: block `TPA_LUOI_…`; mỗi bóng là thuộc tính hiện `TRUC_D1… / TRUC_N1…` (bóng đầu kia `_2`); trục = line trong block | sửa tên trục → đổi tên trong lưới chung; dời / xoay / copy / xóa |
 | Dim | dim thường | không đọc (sinh lại) |
-| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7c | tên bản vẽ, ngày; thông tin dự án → ghi chú |
+| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7d (AutoCAD Table) | tên bản vẽ, ngày; thông tin dự án → ghi chú |
 | Mô hình 3D | solid thường | không đọc (dựng lại) |
 
 ## Lộ trình — chặng I (Q5: làm ngay, nâng cấp MỌI đối tượng đã có, sau đó mọi phát triển đi theo hướng này)
@@ -147,7 +147,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
-| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c (bóng trục, bảng) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
+| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
 | I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
@@ -335,6 +335,23 @@ I7b làm mặt cắt / mặt đứng và trích đoạn; **I7c** (sau) = bóng t
   ⟳; bản chép lồng trong khung nhìn không làm block ký hiệu tách tên mới mỗi lần ⟳ (`ToolBlocks.Prepare(ignoreNestedCopies)`); dọn block thừa
   sau khi vẽ lại cả bản vẽ kịch bản; gõ lại đúng tên mặt đứng tự đặt theo trục ("MẶT ĐỨNG TRỤC 1-5") → bỏ tên riêng.
 - Thử tay: F 345–353.
+
+## Ghi chú I7c (đã code 26/10, nhánh `claude/interop-i7c-grids-tables`)
+
+I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** (đổi sang đối tượng AutoCAD Table — đụng 5 bộ vẽ bảng, làm riêng).
+
+- Block lưới: `TPA_LUOI_<băm mã>`, đặt tại gốc toạ độ như cũ (nét trục + vòng bóng trong block). Tên trục là thuộc tính HIỆN căn giữa vòng:
+  `TRUC_D<n>` = trục dọc thứ n, `TRUC_N<n>` = trục ngang thứ n, bóng đầu kia thêm `_2` (lưới hai đầu bóng). Lời nhắc "Tên trục dọc thứ 1"….
+- Mã BIM của block lưới: `grid:<guid>` (lưới chung không có mã; mỗi block lưới là một chỗ đặt). `BimKinds.Grid`. Core `Grids/GridObjects.cs`
+  (`BubbleTag / TryParseTag / ApplyBubbleNames / Transform`), `GridShape.BubbleTags`; test `GridObjectsTests`.
+- Sửa tên ở bóng (EATTEDIT / Properties) → đổi tên trục trong **lưới chung** (khung công trình + bản nháp tab) → mọi block lưới + khung nhìn vẽ
+  lại (`Services/GridSync.Rename`). Để trống, hai bóng của một trục ghi khác nhau, trùng tên trục khác → về như cũ + báo. Đổi chéo tên hai trục
+  được.
+- Dời / xoay block lưới → chỗ đặt mới (như trước); lật / co giãn → chỉ giữ dời / xoay + báo; COPY → chỗ đặt lưới mới (mã mới, dùng chung tên +
+  nhịp). Đồng bộ trong phiên: chung `TPA_SYMBOL_SYNC_AUTO`.
+- Bộ áp `GridPartnerApplier`: sửa tên, dời / xoay, xóa (tường / khung mặt bằng giữ), bản sao → chỗ đặt mới; chèn thêm → chưa hỗ trợ.
+- Bản vẽ cũ (`*U`): lần sửa lưới / ⟳ lưới tiếp theo (`TPA_GRID_FORM`) chuyển sang block có tên.
+- Thử tay: F 354–359.
 
 ## Quyết định đã chốt (25/10)
 

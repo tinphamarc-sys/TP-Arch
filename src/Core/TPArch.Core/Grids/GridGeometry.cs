@@ -14,6 +14,9 @@ namespace TPArch.Core.Grids
         /// <summary>Bóng tên trục: tâm + tên.</summary>
         public List<(Vector2 Center, string Name)> Bubbles { get; } = new List<(Vector2 Center, string Name)>();
 
+        /// <summary>Tên thuộc tính của từng bóng (cùng thứ tự <see cref="Bubbles"/>) — <see cref="GridObjects.BubbleTag"/>.</summary>
+        public List<string> BubbleTags { get; } = new List<string>();
+
         /// <summary>Đường tim dùng để áp tường: chỉ phần nằm giữa hai trục biên phương kia (không thò ra).</summary>
         public List<Segment2> WallLines { get; } = new List<Segment2>();
     }
@@ -43,7 +46,7 @@ namespace TPArch.Core.Grids
             {
                 var a = new Vector2(xs[i], yRange.lo - grid.BottomOverhang);
                 var b = new Vector2(xs[i], yRange.hi + grid.TopOverhang);
-                AddAxis(shape, a, b, grid.Vertical[i].Name, bubbleRadius, grid.BubbleBothEnds);
+                AddAxis(shape, a, b, grid.Vertical[i].Name, bubbleRadius, grid.BubbleBothEnds, vertical: true, i);
                 if (yRange.hi - yRange.lo > Tolerance.Length)
                 {
                     shape.WallLines.Add(new Segment2(new Vector2(xs[i], yRange.lo), new Vector2(xs[i], yRange.hi)));
@@ -54,7 +57,7 @@ namespace TPArch.Core.Grids
             {
                 var a = new Vector2(xRange.lo - grid.LeftOverhang, ys[j]);
                 var b = new Vector2(xRange.hi + grid.RightOverhang, ys[j]);
-                AddAxis(shape, a, b, grid.Horizontal[j].Name, bubbleRadius, grid.BubbleBothEnds);
+                AddAxis(shape, a, b, grid.Horizontal[j].Name, bubbleRadius, grid.BubbleBothEnds, vertical: false, j);
                 if (xRange.hi - xRange.lo > Tolerance.Length)
                 {
                     shape.WallLines.Add(new Segment2(new Vector2(xRange.lo, ys[j]), new Vector2(xRange.hi, ys[j])));
@@ -77,12 +80,13 @@ namespace TPArch.Core.Grids
             var shape = new GridShape();
             shape.Lines.AddRange(source.Lines.Select(l => new Segment2(R(l.Start), R(l.End))));
             shape.Bubbles.AddRange(source.Bubbles.Select(b => (R(b.Center), b.Name)));
+            shape.BubbleTags.AddRange(source.BubbleTags);
             shape.WallLines.AddRange(source.WallLines.Select(l => new Segment2(R(l.Start), R(l.End))));
             return shape;
         }
 
         /// <summary>Trục từ a (đầu dưới / trái) tới b; bóng tên nằm ngoài đầu trục, tiếp tuyến với đầu trục.</summary>
-        private static void AddAxis(GridShape shape, Vector2 a, Vector2 b, string name, double radius, bool bothEnds)
+        private static void AddAxis(GridShape shape, Vector2 a, Vector2 b, string name, double radius, bool bothEnds, bool vertical, int index)
         {
             shape.Lines.Add(new Segment2(a, b));
             if (string.IsNullOrWhiteSpace(name) || radius <= 0)
@@ -92,9 +96,11 @@ namespace TPArch.Core.Grids
 
             Vector2 u = (b - a).Normalized();
             shape.Bubbles.Add((a - (u * radius), name.Trim()));
+            shape.BubbleTags.Add(GridObjects.BubbleTag(vertical, index, end: false));
             if (bothEnds)
             {
                 shape.Bubbles.Add((b + (u * radius), name.Trim()));
+                shape.BubbleTags.Add(GridObjects.BubbleTag(vertical, index, end: true));
             }
         }
     }

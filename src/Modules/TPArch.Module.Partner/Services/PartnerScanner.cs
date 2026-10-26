@@ -7,6 +7,7 @@ using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
 using TPArch.Core.Interior;
+using TPArch.Core.Grids;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
@@ -163,6 +164,11 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(SymbolObjects.PlanTitlePrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.PlanTitle;
+            }
+
+            if (name.StartsWith(GridObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Grid;
             }
 
             if (name.StartsWith(SymbolObjects.SectionCutPrefix, StringComparison.OrdinalIgnoreCase))

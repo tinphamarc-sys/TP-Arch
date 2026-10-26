@@ -130,6 +130,7 @@ namespace TPArch.Core.Interop
         public const string Section = "section";
         public const string Callout = "callout";
         public const string Detail = "detail";
+        public const string Grid = "grid";
 
         /// <summary>
         /// Loại sinh ra từ mô hình (tag): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối tác sửa tay — chỉ so chỗ
@@ -173,6 +174,8 @@ namespace TPArch.Core.Interop
                     return "Khung vùng trích";
                 case Detail:
                     return "Khung trích đoạn";
+                case Grid:
+                    return "Lưới trục";
                 default:
                     return "Đối tượng";
             }

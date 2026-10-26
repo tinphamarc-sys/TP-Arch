@@ -440,6 +440,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 351 | Mở THẲNG file đối tác ở 350 → bấm ⟳ trước khi quét | Dòng lệnh báo "có sửa chưa quét — giữ nguyên"; chữ đối tác sửa KHÔNG mất; Quét file đang mở → Áp hết → đúng |
 | 352 | (sửa review I7b) Khóa layer tường / chữ → ⟳; MIRROR đường cắt có XÓA gốc (Erase source = Yes) → ⟳; MIRROR khung vùng trích → ⟳; ROTATE khung mặt cắt | ⟳ chạy bình thường (không báo lỗi layer khóa); khung mặt cắt nhìn phía ngược lại; nét trong trích đoạn KHÔNG bị lộn ngược; khung mặt cắt tự xoay thẳng lại + dòng lệnh báo "luôn thẳng" |
 | 353 | Sau ⟳ ở 345–352: gõ AUDIT; nhìn chữ ký hiệu ở đường cắt đã MIRROR | AUDIT báo 0 lỗi; chữ A / B đọc xuôi (nếu chữ bị ngược → chụp ảnh gửi Claude) |
+| 354 | (I7c) Bản vẽ cũ có lưới → Trục & Cos › ⚙ lưới → OK (không đổi gì) → bấm vào lưới | Nhìn y như cũ; Properties ghi Block Reference `TPA_LUOI_…` |
+| 355 | Bấm đúp lưới | Bảng thuộc tính liệt kê TRUC_D1, TRUC_D2… / TRUC_N1… (lời nhắc "Tên trục dọc thứ 1"…), giá trị = tên trục |
+| 356 | Đổi TRUC_D2 từ "2" thành "2A" | Cả hai bóng trục đó ghi 2A; mở bảng lưới (⚙) thấy trục 2A; tên trục trên khung mặt cắt / trích đoạn đổi theo; các lưới khác (nếu có) cũng đổi |
+| 357 | Đổi TRUC_D1 thành tên trục đã có (vd. "3"); để trống TRUC_N1; hai bóng của 1 trục gõ khác nhau | Về như cũ + dòng lệnh báo lỗi (trùng tên / để trống / hai bóng khác nhau) |
+| 358 | MOVE + ROTATE lưới; MIRROR lưới; COPY lưới sang chỗ khác | Dời / xoay: lưới ở chỗ mới, ⟳ tên bản vẽ bám theo; MIRROR → dòng lệnh báo "chỉ giữ dời / xoay"; bản COPY thành lưới thứ 2 dùng chung tên trục |
+| 359 | (đối tác, máy KHÔNG có TP-Arch) Bấm đúp lưới đổi tên 1 trục, MOVE lưới → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có dòng "Lưới trục" áp được; áp xong tên trục mới + lưới ở chỗ mới; khung mặt bằng / mặt cắt cập nhật |
 
 ## G. Gửi kết quả cho Claude
 

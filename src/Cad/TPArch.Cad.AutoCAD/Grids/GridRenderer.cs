@@ -3,17 +3,19 @@ using System.Collections.Generic;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 
 namespace TPArch.Cad.AutoCAD.Grids
 {
     /// <summary>
-    /// Vẽ lưới trục (spec plan-walls.md mục 1): một BlockReference tại gốc toạ độ + block ẩn danh chứa đường trục (layer tim tường)
-    /// và bóng tên trục (vòng tròn + chữ, layer chữ). Dữ liệu <see cref="AxisGrid"/> nằm trên BlockReference → mở form sửa lại được.
-    /// Gọi trong transaction của lệnh.
+    /// Vẽ lưới trục (spec plan-walls.md mục 1): một BlockReference tại gốc toạ độ + block có tên <c>TPA_LUOI_…</c> (ADR-0011 I7c) chứa đường
+    /// trục (layer tim tường) và bóng tên trục (vòng tròn, layer chữ); tên trục là thuộc tính HIỆN <c>TRUC_D1… / TRUC_N1…</c> — đối tác bấm đúp
+    /// sửa được. Dữ liệu <see cref="AxisGrid"/> + vân tay nằm trên BlockReference → mở form sửa lại được. Gọi trong transaction của lệnh.
     /// </summary>
     public sealed class GridRenderer
     {
@@ -28,44 +30,61 @@ namespace TPArch.Cad.AutoCAD.Grids
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         }
 
+        private const string Comment = "TP-Arch: lưới trục (thuộc tính TRUC_D… / TRUC_N… = tên trục — dữ liệu BIM trên block reference)";
+
         public ObjectId Create(AxisGrid grid)
         {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            ObjectId blockId = table.Add(block);
-            _tr.AddNewlyCreatedDBObject(block, true);
-            Fill(block, grid);
-
+            string bimId = GridObjects.NewBimId();
+            ObjectId blockId = ToolBlocks.Create(_tr, _db, GridObjects.BlockName(bimId), Comment);
+            Dictionary<string, string> values = Fill((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), grid);
             var reference = new BlockReference(Point3d.Origin, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.WallAxis);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, GridStorage.Serializer.Wrap(grid));
+            Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
             return id;
         }
 
+        /// <summary>
+        /// Vẽ lại block lưới theo <paramref name="grid"/> (gốc + góc đã gộp từ MOVE / ROTATE — <see cref="GridReader"/>), đưa block reference về
+        /// gốc toạ độ. Bản COPY (vân tay ghi handle khác, bản gốc còn) → mã BIM mới.
+        /// </summary>
         public void Update(BlockReference reference, AxisGrid grid)
         {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-            foreach (ObjectId id in block)
-            {
-                _tr.GetObject(id, OpenMode.ForWrite).Erase();
-            }
-
-            Fill(block, grid);
+            string bimId = BimIdOf(reference);
+            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, GridObjects.BlockName(bimId), GridObjects.BlockPrefix, Comment,
+                ignoreNestedCopies: true);
+            Dictionary<string, string> values = Fill((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), grid);
             reference.Position = Point3d.Origin;
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             reference.Normal = Vector3d.ZAxis;
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, GridStorage.Serializer.Wrap(grid));
+            Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
             reference.RecordGraphicsModified(true);
+        }
+
+        /// <summary>Mã BIM của block lưới: giữ mã cũ; chưa có (bản vẽ cũ) / bản COPY → mã mới.</summary>
+        public string BimIdOf(BlockReference reference)
+        {
+            if (Fingerprints.Read(_tr, reference) is BimFingerprint stamped && !string.IsNullOrEmpty(stamped.BimId)
+                && !ToolBlocks.IsCopy(_tr, _db, reference, o => GridReader.TryRead(_tr, o) != null))
+            {
+                return stamped.BimId;
+            }
+
+            return GridObjects.NewBimId();
         }
 
         /// <summary>Bán kính bóng tên = 1,2 × cao chữ (cao chữ = 2,5 mm × tỷ lệ bản vẽ).</summary>
         public static double BubbleRadius(ProjectSettings settings) => SettingsRules.TextHeight(settings) * 1.2;
 
-        private void Fill(BlockTableRecord block, AxisGrid grid)
+        /// <summary>Đường trục + vòng bóng + thuộc tính tên trục (căn giữa vòng); trả về giá trị thuộc tính.</summary>
+        private Dictionary<string, string> Fill(BlockTableRecord block, AxisGrid grid)
         {
             double textHeight = SettingsRules.TextHeight(_settings);
             GridShape shape = GridGeometry.Compute(grid, BubbleRadius(_settings));
@@ -77,20 +96,29 @@ namespace TPArch.Cad.AutoCAD.Grids
                 Add(block, EntityFactory.CreateLine(line), axisLayer);
             }
 
-            foreach ((Vector2 center, string name) in shape.Bubbles)
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < shape.Bubbles.Count; i++)
             {
+                (Vector2 center, string name) = shape.Bubbles[i];
+                string tag = shape.BubbleTags[i];
                 Add(block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, BubbleRadius(_settings)), textLayer);
-                var text = new DBText
+                var attribute = new AttributeDefinition
                 {
-                    TextString = name,
+                    Tag = tag,
+                    Prompt = GridObjects.BubblePrompt(tag),
+                    TextString = string.Empty,
                     Height = textHeight,
+                    LockPositionInBlock = true,
                     HorizontalMode = TextHorizontalMode.TextCenter,
                     VerticalMode = TextVerticalMode.TextVerticalMid,
                 };
-                Add(block, text, textLayer);
-                text.AlignmentPoint = center.ToPoint3d();
-                text.AdjustAlignment(_db);
+                Add(block, attribute, textLayer);
+                attribute.AlignmentPoint = center.ToPoint3d();
+                attribute.AdjustAlignment(_db);
+                values[tag] = name;
             }
+
+            return values;
         }
 
         private void Add(BlockTableRecord block, Entity entity, ObjectId layer)
