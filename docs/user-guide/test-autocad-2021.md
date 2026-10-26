@@ -477,6 +477,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 388 | Đặt ký hiệu cos bằng block cos ĐỘNG của công ty (tab Trục & Cos › ký hiệu tự vẽ) → kéo tay nắm (vd. dời chữ / lật) → bấm ⟳ | Tham số giữ nguyên sau ⟳ (KHÔNG về mặc định); chữ cos vẫn đúng |
 | 389 | Cửa block động (I8a) có tham số ngoài bảng ánh xạ (vd. DT) → đổi DT → sửa tường (tường vẽ lại) | DT giữ giá trị mới sau khi tường vẽ lại; dòng lệnh báo "không đổi thông số cửa" |
 | 390 | (đối tác, máy KHÔNG có TP-Arch) Kéo tham số 1 đồ block động + 1 ký hiệu cos block động → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Đồ: kích thước mới ở bảng thống kê, block của bạn kéo theo; ký hiệu cos: tham số như đối tác |
+| 391 | (sửa review I7c) Có trích đoạn / bản vẽ kịch bản chứa lưới → MOVE lưới gốc; rồi file đối tác đổi tên 1 trục SAU KHI bạn đã thêm 1 trục vào đầu lưới (bảng lưới) → quét → áp | Trích đoạn không bị lệch nét trục trước khi ⟳; tên đổi đúng trục cũ (không nhầm sang trục bên cạnh) |
 
 ## G. Gửi kết quả cho Claude
 

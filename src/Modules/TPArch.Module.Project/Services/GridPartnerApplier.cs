@@ -69,13 +69,19 @@ namespace TPArch.Module.Project.Services
             }
 
             ObjectId target = myId;
+            var renames = new List<(string Old, string New)>();
             if (change.ChangeType == ChangeTypes.Copied)
             {
+                if (change.Fields.Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)))
+                {
+                    result.Warnings.Add("Bỏ qua sửa tên trục trên bản sao — bản sao dùng tên trục của lưới chung.");
+                }
+
                 if (change.InOpenFile && !Live(db, change.TheirHandle).IsNull)
                 {
                     target = Live(db, change.TheirHandle);
                     var copyRef = (BlockReference)tr.GetObject(target, OpenMode.ForWrite, false, true);
-                    renderer.Update(copyRef, InFile(tr, copyRef, change) ?? placed); // nhận ra bản sao → mã mới
+                    renderer.Update(copyRef, GridSync.Placed(project.Grid, InFile(tr, copyRef, change) ?? placed)); // bản sao → mã mới
                 }
                 else if (change.Base is null || change.Theirs is null)
                 {
@@ -83,7 +89,8 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    target = renderer.Create(GridObjects.Transform(placed, BimPose.Map(change.Base, change.Theirs)));
+                    target = renderer.Create(GridSync.Placed(project.Grid, GridObjects.Transform(placed, BimPose.Map(change.Base, change.Theirs))),
+                        SymbolUtilityServices.GetBlockModelSpaceId(db));
                 }
             }
             else
@@ -134,13 +141,18 @@ namespace TPArch.Module.Project.Services
                 result.Warnings.AddRange(warnings);
                 if (applied.Changed)
                 {
-                    result.Warnings.Add("Đổi tên trục " + string.Join(", ", applied.Renamed.Select(r => $"{r.Old} → {r.New}")) + " — bấm Lưu ở tab nếu đang sửa dở.");
+                    result.Warnings.Add("Đổi tên trục " + string.Join(", ", applied.Renamed.Select(r => $"{r.Old} → {r.New}")) + ".");
+                    renames.AddRange(applied.Renamed);
                 }
             }
 
-            return Fingerprints.Read(tr, tr.GetObject(target, OpenMode.ForRead)) is null
-                ? PartnerApplyResult.Failed("Vẽ lại xong không đọc được dữ liệu BIM — đã hoàn tác.")
-                : result;
+            if (Fingerprints.Read(tr, tr.GetObject(target, OpenMode.ForRead)) is null)
+            {
+                return PartnerApplyResult.Failed("Vẽ lại xong không đọc được dữ liệu BIM — đã hoàn tác.");
+            }
+
+            GridSync.RenamePending(renames); // mục áp thành công → bản nháp tab (nếu đang sửa dở) nhận tên trục mới
+            return result;
         }
 
         /// <summary>

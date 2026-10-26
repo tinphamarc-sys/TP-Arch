@@ -131,6 +131,21 @@ namespace TPArch.Core.Grids
 
                 List<GridAxis> axes = vertical ? grid.Vertical : grid.Horizontal;
                 string name = (field.After ?? string.Empty).Trim();
+
+                // Tìm trục theo tên cũ (chữ tool đã ghi): lưới chung có thể đã thêm / bớt trục sau khi gửi file → số thứ tự lệch.
+                string before = (field.Before ?? string.Empty).Trim();
+                if (before.Length > 0 && (index >= axes.Count || !string.Equals(axes[index].Name?.Trim(), before, StringComparison.OrdinalIgnoreCase)))
+                {
+                    int found = axes.FindIndex(a => string.Equals(a.Name?.Trim(), before, StringComparison.OrdinalIgnoreCase));
+                    if (found < 0)
+                    {
+                        result.Errors.Add($"Trục \"{before}\" (bóng {tag}) không còn trong lưới chung — đổi tên bằng tool (bảng lưới).");
+                        continue;
+                    }
+
+                    index = found;
+                }
+
                 if (index >= axes.Count)
                 {
                     result.Notes.Add($"Bóng {tag} không còn trục tương ứng — bỏ qua.");
@@ -195,6 +210,36 @@ namespace TPArch.Core.Grids
 
             result.Changed = result.Renamed.Count > 0;
             return result;
+        }
+    }
+
+    /// <summary>Đổi tên trục theo danh sách cũ → mới (vd. bản nháp tab sau khi đổi tên ở bóng); đổi chéo được. Thuần.</summary>
+    public static class GridRenames
+    {
+        public static int Apply(AxisGrid grid, IEnumerable<(string Old, string New)> renames)
+        {
+            if (grid is null)
+            {
+                throw new ArgumentNullException(nameof(grid));
+            }
+
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach ((string old, string name) in renames ?? Enumerable.Empty<(string, string)>())
+            {
+                map[(old ?? string.Empty).Trim()] = name;
+            }
+
+            int count = 0;
+            foreach (GridAxis axis in grid.Vertical.Concat(grid.Horizontal))
+            {
+                if (map.TryGetValue((axis.Name ?? string.Empty).Trim(), out string? name))
+                {
+                    axis.Name = name;
+                    count++;
+                }
+            }
+
+            return count;
         }
     }
 

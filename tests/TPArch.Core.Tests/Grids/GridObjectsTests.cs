@@ -87,6 +87,31 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
+        public void Rename_Finds_Axis_By_Old_Name_When_Index_Shifted()
+        {
+            AxisGrid grid = Grid();
+            grid.Vertical.Insert(0, new GridAxis("0", 0)); // lưới chung thêm trục sau khi gửi file
+
+            var field = new FieldChange { Field = ChangeFields.AttributePrefix + "TRUC_D1", Before = "1", After = "1A" };
+            Assert.True(GridObjects.ApplyBubbleNames(grid, new[] { field }).Changed);
+            Assert.Equal("0", grid.Vertical[0].Name);
+            Assert.Equal("1A", grid.Vertical[1].Name);
+
+            var gone = new FieldChange { Field = ChangeFields.AttributePrefix + "TRUC_D2", Before = "9", After = "9A" };
+            Assert.False(GridObjects.ApplyBubbleNames(grid, new[] { gone }).Ok);
+        }
+
+        [Fact]
+        public void Renames_Apply_By_Old_Name_And_Swap()
+        {
+            AxisGrid grid = Grid();
+
+            Assert.Equal(2, GridRenames.Apply(grid, new[] { ("1", "2"), ("2", "1") }));
+            Assert.Equal("2", grid.Vertical[0].Name);
+            Assert.Equal("1", grid.Vertical[1].Name);
+        }
+
+        [Fact]
         public void Swapping_Two_Names_Is_Allowed()
         {
             AxisGrid grid = Grid(bothEnds: false);

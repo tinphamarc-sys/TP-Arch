@@ -39,11 +39,11 @@ namespace TPArch.Module.Project.Commands
                 ProjectModel project = service.GetCurrent();
                 var prepare = new List<string>();
                 ViewUpdater.Prepare(db, project, prepare); // đổi tên trục → khung nhìn vẽ lại (block cos tự vẽ cần có sẵn)
-                bool changed = false;
+                var renames = new List<(string Old, string New)>();
                 List<string> messages = db.Run(tr =>
                 {
-                    List<string> result = SymbolEditSync.Sync(tr, db, settings, project, scope, out bool projectChanged);
-                    changed = projectChanged;
+                    List<string> result = SymbolEditSync.Sync(tr, db, settings, project, scope, out List<(string Old, string New)> renamed);
+                    renames.AddRange(renamed);
                     return result;
                 });
                 foreach (string message in messages.Distinct())
@@ -51,8 +51,9 @@ namespace TPArch.Module.Project.Commands
                     ed.WriteMessage("\nTP-Arch: " + message.TrimEnd('.') + ".");
                 }
 
-                if (changed)
+                if (renames.Count > 0)
                 {
+                    GridSync.RenamePending(renames); // giao dịch đã xong → bản nháp tab nhận tên trục mới
                     service.RaiseChanged();
                 }
             });

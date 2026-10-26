@@ -73,7 +73,7 @@ Cập nhật: 2026-10-26 — Claude Code (web)
     `claude/interop-i7b-fixes` (PR #15 đã merge). Chờ thử F 345–353.
   - **I7c đã code** (nhánh `claude/interop-i7c-grids-tables`, 558 test xanh): lưới trục = block `TPA_LUOI_…`, mỗi bóng trục là thuộc tính hiện
     `TRUC_D1… / TRUC_N1…`; sửa tên ở bóng → đổi tên trục trong lưới chung + mọi block lưới + khung nhìn; dời / xoay / copy; bộ áp đối tác.
-    Chờ thử F 354–359. Bảng thống kê / danh mục tách sang I7d (AutoCAD Table). PR #16 đã merge.
+    PR #16 đã merge; sửa theo review (`claude/interop-i7c-fixes`, PR #21 — đã gộp vào nhánh I8d). Chờ thử F 354–359, 391.
   - **I7d đã code** (nhánh `claude/jolly-feynman-2xr104`, từ `main` sau PR #16, 573 test xanh): mọi bảng (thống kê tường, cửa, cấu kiện, phòng,
     nội thất, danh mục bản vẽ) = **AutoCAD Table** có vân tay — đối tác bấm đúp sửa ô. Sửa tiêu đề → tiêu đề riêng; ô TÊN BẢN VẼ trong danh mục →
     đổi tên khung; ô TÊN PHÒNG / vật liệu trong bảng phòng → đổi phòng; ô số liệu → vẽ lại theo mô hình + báo. Dùng chung lớp Cad `ToolTables` +
@@ -113,7 +113,7 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 - I6 phòng / nội thất (`claude/interop-i6-interior`, PR #12) — F 331–337.
 - I7a ký hiệu cos / tên bản vẽ / khung tên (`claude/interop-i7-symbols`, PR #13) — F 338–344.
 - I7b mặt cắt / trích đoạn (PR #14, #15 đã merge) — F 345–353.
-- I7c lưới trục (PR #16 đã merge) — F 354–359.
+- I7c lưới trục (PR #16 đã merge) + sửa review (`claude/interop-i7c-fixes`, PR #21) — F 354–359, 391.
 - I7d bảng thống kê / danh mục là AutoCAD Table (`claude/jolly-feynman-2xr104`, PR #17) — F 360–369.
 - I8a cửa block động (`claude/interop-i8-dynamic-blocks`, PR #18) — F 370–378 (cần vẽ block động trước: `docs/user-guide/block-dong-cua.md`).
 - I8b nhận nuôi (`claude/interop-i8b-adoption`, PR #19) — F 379–386.
