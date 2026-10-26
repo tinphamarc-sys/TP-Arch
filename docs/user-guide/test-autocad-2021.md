@@ -484,6 +484,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 395 | MOVE / ROTATE / MIRROR / COPY đường cắt block công ty → ⟳ | Như đường cắt của tool (MIRROR = nhìn phía ngược lại; bản COPY bị bỏ + báo) |
 | 396 | (đối tác, máy KHÔNG có TP-Arch) Kéo dài 1 đường cắt, bấm lật 1 đường cắt, sửa ký hiệu → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có dòng "Đường cắt" áp được; áp xong chiều dài / phía nhìn / tên đúng, khung mặt cắt cắt lại |
 | 397 | ✎ Ký hiệu cắt… → gõ Bo; mở bản vẽ không có block công ty | Đường cắt về ký hiệu của tool (dài như cũ); bản vẽ thiếu block → dùng ký hiệu tool + dòng lệnh báo |
+| 398 | (G1b — lưới v2 bên trong, giao diện không đổi) Mở bản vẽ CŨ có lưới, mặt bằng tầng, dim / tag tự động, cột, dầm, mặt cắt, trích đoạn, bản vẽ kịch bản → ⟳ Cập nhật tất cả | Không có gì đổi: lưới, bóng tên, dim, khung tên, trích đoạn, mặt cắt đứng nguyên; không có dòng "Lưới trục: …" báo lỗi |
+| 399 | Làm lại F 29, 30, 36, 41 (bảng lưới trục) + nhìn tab Trục & Cos mục lưới | Như trước: lưới vẽ đúng, mỗi lưới giữ chỗ / góc riêng; tóm tắt "n trục dọc (1–4) × …" + ảnh lưới như trước |
+| 400 | Làm lại F 44, 49 (mặt bằng tầng, MOVE lưới), F 31 (Áp tường lên lưới) | Như trước (cos sàn ở ô đầu, khung tên dời theo lưới, số tường áp như cũ) |
+| 401 | Làm lại F 52, 55 (trích đoạn), F 56, 57, 59 (mặt cắt), F 233 (mặt đứng) | Như trước: trục bị cắt + bóng tên + dim số thật, tên "MẶT ĐỨNG TRỤC 1-…" |
+| 402 | Làm lại F 140, 144, 145 (cột theo lưới), F 154, 157 (dầm theo lưới) | Như trước: tên giao trục "2-B", cột xoay theo lưới xoay |
+| 403 | Làm lại F 254, 263, 264 (dim tự động + tự chỉnh đoạn thò), F 222 (kịch bản sau MOVE), F 239 (3D ghép tầng theo lưới) | Như trước |
+| 404 | Làm lại F 354–359 (sửa tên ở bóng trục, MOVE / ROTATE / COPY lưới, đối tác sửa tên trục) | Như trước |
+| 405 | Lưu bản vẽ → đóng → mở lại → ⚙ Thiết lập lưới trục… | Lưới đọc lại đúng. Lưu ý: bản vẽ đã lưu bằng bản này KHÔNG mở được lưới bằng bản TP-Arch cũ hơn (dữ liệu lưới v2) |
 
 ## G. Gửi kết quả cho Claude
 

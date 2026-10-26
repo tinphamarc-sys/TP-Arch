@@ -81,3 +81,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - I8d: đường cắt bằng block động công ty — `ProjectModel.SectionCutBlock` (`SectionCutBlockMap`), lệnh `TPA_SECTION_SYMBOL`
   (`Commands/ProjectCommands.SectionSymbol.cs`), vẽ / đọc `Services/SectionCutBlockRenderer.cs` (partial ViewRenderer: `CutGeometry`, `ReadCustomCut`),
   đồng bộ `ViewFrameSync.SyncCustomCut`, bộ áp `ViewFramePartnerApplier` (tham số động đối tác).
+- G1b: lưới chung `ProjectModel.Grid` = `GridSystem` (gốc 0); block lưới đọc ra `PlacedGrid` (`GridReader`) — vị trí / góc lấy `placed.Origin / Angle`,
+  điểm thuộc lưới `ViewRules.Contains(placed, r, p)`. Phần còn theo hai phương vuông góc (bảng lưới, dim tự động, đoạn thò) gọi
+  `GridMigration.ToAxisGrid` — null = lưới không vuông góc → bỏ qua + báo "chặng G2".
