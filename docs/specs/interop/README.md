@@ -148,7 +148,7 @@ Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cu
 | I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
 | I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
 | I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c ✔ code (lưới trục) / I7d ✔ code (bảng thống kê, danh mục) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
-| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường. Chia: **I8a ✔ code** cửa block động (người dùng chốt 26/10 làm trước) → I8b nhận nuôi (block thư viện đối tác chèn thêm, nét CAD → tường) → I8c block động nội thất / cos / mặt cắt | đối tác kéo tham số động / vẽ thêm → tool nhận |
+| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường. Chia: **I8a ✔ code** cửa block động (người dùng chốt 26/10 làm trước) → **I8b ✔ code** nhận nuôi (block thư viện đối tác chèn thêm, nét CAD → tường) → I8c block động nội thất / cos / mặt cắt | đối tác kéo tham số động / vẽ thêm → tool nhận |
 
 Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
 
@@ -401,6 +401,26 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
 - Lớp Cad `Interop/DynamicBlocks` (đọc danh sách / đặt giá trị tham số động). Test Core `DynamicDoorsTests`.
 - Chưa: block động đối tác chèn thêm (không có dữ liệu) → I8b nhận nuôi; block động nội thất / cos / mặt cắt → I8c.
 - Thử tay: F 370–378.
+
+## Ghi chú I8b (đã code 26/10, nhánh `claude/interop-i8b-adoption`, đặt trên I8a)
+
+- **Nhận nuôi** = biến thứ vẽ / chèn bằng AutoCAD thường (chưa có dữ liệu BIM) thành đối tượng của tool:
+  - **block cửa**: `TPA_CUA_…` dán từ file khác (thuộc tính MA_KIEU / RONG / CAO / CAO_DO), block của model thư viện / kiểu cửa (block thường co giãn
+    theo B hoặc block động — I8a). Quy ước block cửa: gốc = mép bản lề trên mặt tường phía mở. Core `DoorAdoption`: tâm ô cửa, bản lề / hướng mở theo
+    hướng block so với chiều vẽ tường, rộng (tham số động / bề rộng gốc × tỷ lệ), tham số lật đang bật, chữ tên / kích thước ánh xạ → lỗ mở trên tường
+    gần nhất (trong nửa bề dày + 50 mm), kiểm tra vừa chỗ như bản COPY. Không nằm trên tường / chồng cửa khác → lỗi, giữ nguyên;
+  - **block đồ nội thất**: `TPA_NT_…` (dựng sẵn: loại + kích thước từ tên, thuộc tính TEN / RONG / SAU), `TPA_NTF_…` (thư viện file), block đã dùng làm
+    đồ trong bản vẽ (Core `FurnitureAdoption`). Block trong file → gắn dữ liệu vào CHÍNH block đó (giữ tư thế); từ file đối tác → đặt đồ mới;
+  - **nét line / polyline thẳng trên layer TIM TƯỜNG** (layer trục tường của ⚙ Tiêu chuẩn — Q3) → tường theo kiểu đang chọn, nét = đường vẽ (`WallLineAdoption`,
+    `BimKinds.WallLine`). Polyline có cung / nét mép tường đôi → chưa nhận (làm sau). Chỗ nối với tường khác cập nhật khi ⟳ / Trim giao.
+- Lớp Cad `Interop/Adoption`: `IAdopter` (module Tường: `DoorAdopter`, `WallLineAdopter`; Nội thất: `FurnitureAdopter`), `Adopters.Catalog` (tên block / layer
+  nhận nuôi được theo thư viện + bản vẽ của bạn), `Adopters.Capture` / `ScanCurves` (nét không có vân tay — đường chở trong vân tay "hiện trạng" bằng
+  `CurvePath`).
+- Bộ quét đối tác: block thư viện chưa có dữ liệu + nét trên layer tim tường → dòng "thêm mới, chưa có dữ liệu BIM (áp = nhận nuôi…)"; thứ đã có y hệt
+  trong file của bạn (cùng handle) → bỏ khỏi bảng. Bộ chạy áp: dòng thêm mới → bộ nhận nuôi của loại đó (nạp block thư viện trước khi áp từ file đối tác).
+- Lệnh **`TPA_ADOPT`** (tab Đối tác › **Nhận nuôi…**): chọn đối tượng trong file đang mở → nhận nuôi từng cái (mỗi cái một giao dịch, lỗi → giữ nguyên + báo).
+- Test Core `WallAdoptionTests`, `FurnitureAdoptionTests`.
+- Thử tay: F 379–386.
 
 ## Quyết định đã chốt (25/10)
 

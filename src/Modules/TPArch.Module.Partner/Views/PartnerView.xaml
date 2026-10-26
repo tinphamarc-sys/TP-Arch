@@ -24,8 +24,12 @@
             <Button Content="Mở bảng thay đổi" Style="{StaticResource Tpa.Button}" Command="{Binding OpenChangesCommand}"
                     ToolTip="Bảng thay đổi của lần quét gần nhất: áp từng mục / áp hết, zoom tới đối tượng" ToolTipService.ShowOnDisabled="True" />
           </UniformGrid>
-          <Button Content="Quét file đang mở" Style="{StaticResource Tpa.Button}" Command="{Binding ScanSelfCommand}" Margin="0,4,0,0"
-                  ToolTip="Đã mở thẳng file đối tác gửi lại: so hiện trạng với lúc tool ghi (vân tay + mục lục trong file). Quét trước khi lưu." />
+          <UniformGrid Columns="2" Margin="0,4,0,0">
+            <Button Content="Quét file đang mở" Style="{StaticResource Tpa.Button}" Command="{Binding ScanSelfCommand}"
+                    ToolTip="Đã mở thẳng file đối tác gửi lại: so hiện trạng với lúc tool ghi (vân tay + mục lục trong file). Quét trước khi lưu." />
+            <Button Content="Nhận nuôi…" Style="{StaticResource Tpa.Button}" Command="{Binding AdoptCommand}"
+                    ToolTip="Chọn block cửa / nội thất thư viện chưa có dữ liệu, hoặc nét trên layer tim tường → biến thành cửa / đồ / tường của tool" />
+          </UniformGrid>
           <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
         </StackPanel>
       </Expander>

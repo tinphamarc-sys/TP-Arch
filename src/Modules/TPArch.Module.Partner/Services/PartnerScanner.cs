@@ -53,13 +53,15 @@ namespace TPArch.Module.Partner.Services
             {
                 List<ScannedObject> theirs;
                 BimIndex? index;
+                AdoptionCatalog catalog = mine.Run(tr => Adopters.Catalog(tr, mine));
                 using (var side = new Database(false, true))
                 {
                     side.ReadDwgFile(file, FileOpenMode.OpenForReadAndAllShare, true, string.Empty);
                     side.CloseInput(true);
                     using (Transaction tr = side.TransactionManager.StartTransaction())
                     {
-                        theirs = Fingerprints.ScanModel(tr, side, KindOfUnstamped);
+                        theirs = Fingerprints.ScanModel(tr, side, (t, r) => KindOfUnstamped(t, r, catalog));
+                        theirs.AddRange(Adopters.ScanCurves(tr, side, catalog)); // nét trên layer tim tường (I8b)
                         index = ReadIndex(tr, side);
                         tr.Commit();
                     }
@@ -69,6 +71,7 @@ namespace TPArch.Module.Partner.Services
                 result.HasIndex = index != null;
                 result.IndexSavedAt = index?.SavedAt ?? string.Empty;
                 result.Changes.AddRange(ChangeScanner.Compare(theirs, index?.Items ?? new List<BimFingerprint>(), ours));
+                mine.Run(tr => result.Changes.RemoveAll(c => AlreadyMine(tr, mine, c, catalog)));
                 foreach (PartnerChange change in result.Changes)
                 {
                     change.SourceFile = file;
@@ -90,7 +93,13 @@ namespace TPArch.Module.Partner.Services
         public static PartnerScanResult ScanSelf(Database db, string name)
         {
             var result = new PartnerScanResult { File = name, IsSelf = true };
-            (List<ScannedObject> actual, BimIndex? index) = db.Run(tr => (Fingerprints.ScanModel(tr, db, KindOfUnstamped), ReadIndex(tr, db)));
+            (List<ScannedObject> actual, BimIndex? index) = db.Run(tr =>
+            {
+                AdoptionCatalog catalog = Adopters.Catalog(tr, db);
+                List<ScannedObject> scanned = Fingerprints.ScanModel(tr, db, (t, r) => KindOfUnstamped(t, r, catalog));
+                scanned.AddRange(Adopters.ScanCurves(tr, db, catalog)); // nét trên layer tim tường chưa thành tường (I8b)
+                return (scanned, ReadIndex(tr, db));
+            });
             List<BimFingerprint> baseline = index?.Items ?? new List<BimFingerprint>();
 
             // Gốc của từng đối tượng: mục lục (kể cả thứ đã bị xóa) + vân tay trên đối tượng đóng sau lần lưu cuối.
@@ -117,8 +126,30 @@ namespace TPArch.Module.Partner.Services
             return result;
         }
 
-        /// <summary>Block không có vân tay nhưng do tool đặt tên (TPA_…) — đối tác chèn thêm / dán từ file khác → "thêm mới".</summary>
-        private static string? KindOfUnstamped(Transaction tr, BlockReference reference)
+        /// <summary>
+        /// "Thêm mới" bên đối tác mà file của bạn cũng có y hệt (cùng handle, chưa có dữ liệu tool, cùng block / cùng đường) = thứ có từ trước khi gửi
+        /// (vd. nét tim tường, block thư viện bạn chưa nhận nuôi) — không phải đối tác thêm → bỏ khỏi bảng.
+        /// </summary>
+        private static bool AlreadyMine(Transaction tr, Database mine, PartnerChange change, AdoptionCatalog catalog)
+        {
+            if (change.ChangeType != ChangeTypes.Added || change.Theirs is null || change.TheirHandle == 0
+                || !mine.TryGetObjectId(new Handle(change.TheirHandle), out ObjectId id) || id.IsErased
+                || !(Adopters.Capture(tr, tr.GetObject(id, OpenMode.ForRead), catalog) is BimFingerprint own))
+            {
+                return false;
+            }
+
+            return change.Kind == BimKinds.WallLine
+                ? CurvePath.Same(own, change.Theirs)
+                : string.Equals(own.Block, change.Theirs.Block, StringComparison.OrdinalIgnoreCase)
+                    && ChangeScanner.Diff(own, change.Theirs).Count == 0;
+        }
+
+        /// <summary>
+        /// Block không có vân tay nhưng do tool đặt tên (TPA_…) hoặc là block thư viện bộ nhận nuôi biết (cửa / nội thất — I8b) — đối tác chèn thêm /
+        /// dán từ file khác → "thêm mới".
+        /// </summary>
+        private static string? KindOfUnstamped(Transaction tr, BlockReference reference, AdoptionCatalog catalog)
         {
             if (!reference.ExtensionDictionary.IsNull && EnvelopeStore.Read(tr, reference) != null)
             {
@@ -206,7 +237,7 @@ namespace TPArch.Module.Partner.Services
                 return BimKinds.Furniture;
             }
 
-            return name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) ? BimKinds.Symbol : null;
+            return catalog.KindOfBlock(name) ?? (name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) ? BimKinds.Symbol : null);
         }
 
         private static BimIndex? ReadIndex(Transaction tr, Database db)

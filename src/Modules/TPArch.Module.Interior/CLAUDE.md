@@ -43,3 +43,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I6".
 
 - `RoomScheduleRenderer` / `FurnitureScheduleRenderer` vẽ qua `ToolTables`; `RoomTableSource` (ô TÊN PHÒNG / SÀN / TƯỜNG / TRẦN → phòng có số + tên
   cùng dòng, `InteriorSync.ApplyRoom`), `FurnitureTableSource` (mọi ô → ghi chú). Đăng ký ở `InteriorModule`. Spec interop "Ghi chú I7d".
+
+## I8b — nhận nuôi (ADR-0011, đã viết code 26/10, chờ build)
+
+- `Services/FurnitureAdopter`: block đồ `TPA_NT_…` / `TPA_NTF_…` / block đã dùng làm đồ chưa có dữ liệu → đồ nội thất (Core `FurnitureAdoption`;
+  trong file → gắn dữ liệu vào chính block). `FurnitureLibrary.FileForBlock`. Đăng ký `Adopters.Register` ở `InteriorModule`.

@@ -46,6 +46,7 @@ namespace TPArch.Module.Interior
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Furniture));
             ToolTables.Register(new RoomTableSource()); // I7d: bảng thống kê phòng / nội thất là AutoCAD Table
             ToolTables.Register(new FurnitureTableSource());
+            Adopters.Register(new FurnitureAdopter()); // I8b: nhận nuôi block đồ nội thất thư viện
 
             InteriorViewModel? shared = null;
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Interior, "Nội thất", "Phòng: tên, diện tích, hoàn thiện; đồ nội thất áp tường.",

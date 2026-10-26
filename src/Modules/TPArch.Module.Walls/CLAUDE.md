@@ -153,3 +153,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   block động (giữ grip động). `OpeningRefScanner.RelevantChanges` gồm trường `dyn:`.
 - `Commands/WallCommands.DynamicDoors.cs` (`AttachDynamicBlock`, nút "Gắn block động…" trong Thư viện cửa), `DoorBlocks.ExportDefinition` (giữ block động
   khi lưu thư viện; `Ensure` chép định nghĩa bằng `WblockCloneObjects`). Hướng dẫn người dùng `docs/user-guide/block-dong-cua.md`.
+
+## I8b — nhận nuôi (ADR-0011, đã viết code 26/10, chờ build)
+
+- `Services/WallAdopters.cs`: `DoorAdopter` (block cửa thư viện / `TPA_CUA_…` chưa có dữ liệu → lỗ mở trên tường gần nhất, Core `DoorAdoption`),
+  `WallLineAdopter` (nét thẳng trên layer tim tường → tường theo kiểu đang chọn). Đăng ký `Adopters.Register` ở `WallsModule`. Spec interop "Ghi chú I8b".

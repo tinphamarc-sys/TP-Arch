@@ -20,5 +20,10 @@ namespace TPArch.Module.Partner
 
         /// <summary>Như trên, chỉ bảng vừa sửa trong phiên (bộ theo dõi dùng chung EditSync tự gửi).</summary>
         public const string TableSyncAuto = "TPA_TABLE_SYNC_AUTO";
+
+        /// <summary>
+        /// Nhận nuôi (ADR-0011 I8b): chọn block cửa / nội thất thư viện chưa có dữ liệu BIM, nét trên layer tim tường → cửa / đồ / tường của tool.
+        /// </summary>
+        public const string Adopt = "TPA_ADOPT";
     }
 }

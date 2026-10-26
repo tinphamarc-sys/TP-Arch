@@ -170,7 +170,7 @@ namespace TPArch.Core.Interop
                     case ChangeTypes.Deleted:
                         return head + " — đã xóa (hoặc EXPLODE)";
                     case ChangeTypes.Added:
-                        return head + " — thêm mới, chưa có dữ liệu BIM";
+                        return head + " — thêm mới, chưa có dữ liệu BIM (áp = nhận nuôi thành đối tượng của tool)";
                     default:
                         return head + " — " + string.Join("; ", Fields.Select(f => f.Text));
                 }

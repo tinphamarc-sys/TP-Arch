@@ -40,6 +40,7 @@ namespace TPArch.Module.Partner.ViewModels
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             ScanCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Scan));
             ScanSelfCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.ScanSelf));
+            AdoptCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Adopt));
             OpenChangesCommand = new RelayCommand(() => _commands.Send(PartnerCommandNames.Changes), () => HasScan);
             RefreshCommand = new RelayCommand(Reload);
             _state.Changed += (sender, args) => Reload();
@@ -49,6 +50,9 @@ namespace TPArch.Module.Partner.ViewModels
         public ICommand ScanCommand { get; }
 
         public ICommand ScanSelfCommand { get; }
+
+        /// <summary>Nhận nuôi block thư viện / nét tim tường chưa có dữ liệu BIM (I8b).</summary>
+        public ICommand AdoptCommand { get; }
 
         public ICommand OpenChangesCommand { get; }
 

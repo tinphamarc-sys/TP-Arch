@@ -127,6 +127,8 @@ namespace TPArch.Module.Walls
             PartnerAppliers.Register(new DoorPartnerApplier());
             PartnerAppliers.Register(new WallPartnerApplier()); // I4: tường là block có tên + thuộc tính
             ToolTables.Register(new WallTableSource()); // I7d: bảng thống kê tường / cửa là AutoCAD Table
+            Adopters.Register(new DoorAdopter()); // I8b: nhận nuôi block cửa thư viện / nét tim tường
+            Adopters.Register(new WallLineAdopter());
         }
 
         public void Terminate()

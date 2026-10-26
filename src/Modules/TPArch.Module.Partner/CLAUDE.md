@@ -23,3 +23,6 @@ Spec: `docs/specs/interop/README.md`. Quyết định: ADR-0011 (+ ADR-0010). Ng
 - Bộ áp của từng loại nằm ở module vẽ loại đó (vd. `TPArch.Module.Project/Services/TagPartnerApplier`), đăng ký bằng
   `PartnerAppliers.Register` trong `Initialize`; tự kiểm tra trước / sau, trả lỗi để bộ chạy hoàn tác.
 - Logic so sánh / đọc số liệu ở Core `TPArch.Core.Interop` (có test) — không viết ở đây.
+- Nhận nuôi (I8b): bộ quét dùng `Adopters.Catalog` / `ScanCurves` (lớp Cad) nhận block thư viện / nét tim tường chưa có dữ liệu → dòng "thêm mới";
+  `PartnerApplyRunner` chuyển dòng thêm mới cho bộ nhận nuôi (`IAdopter`, đăng ký ở module vẽ loại đó); lệnh `TPA_ADOPT` (`Commands/AdoptCommands`,
+  nút "Nhận nuôi…" trên tab).

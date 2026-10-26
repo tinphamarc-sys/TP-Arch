@@ -134,6 +134,9 @@ namespace TPArch.Core.Interop
         public const string Schedule = "schedule";
         public const string SheetIndex = "sheetindex";
 
+        /// <summary>Nét CAD thường (line / polyline) trên layer tường — đề xuất chuyển thành tường (nhận nuôi, I8b). Không có vân tay.</summary>
+        public const string WallLine = "wallline";
+
         /// <summary>
         /// Loại sinh ra từ mô hình (tag, bảng thống kê / danh mục): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối
         /// tác sửa tay — chỉ so chỗ sửa tay (vân tay ↔ hiện trạng).
@@ -184,6 +187,8 @@ namespace TPArch.Core.Interop
                     return "Bảng thống kê";
                 case SheetIndex:
                     return "Danh mục bản vẽ";
+                case WallLine:
+                    return "Nét tường";
                 default:
                     return "Đối tượng";
             }

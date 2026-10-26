@@ -465,6 +465,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 376 | MOVE / COPY / MIRROR cửa block động dọc tường | Dời / thêm cửa / lật như cửa thường (cửa bản sao đúng chỗ, không lệch nửa bề rộng) |
 | 377 | (đối tác, máy KHÔNG có TP-Arch) Kéo rộng 1 cửa block động, lật 1 cửa, dời 1 cửa → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Dòng "Cửa" ghi "Tham số RCUA: 900 → 1100…" áp được; cửa đúng rộng / phía / chỗ |
 | 378 | Mở bản vẽ trên máy khác (thư viện chưa có block) → đặt cửa model block động | Block nạp từ thư viện đúng là block ĐỘNG (vẫn có tay nắm), không nổ thành nét |
+| 379 | (I8b) INSERT block của một model cửa (block thường hoặc block động công ty) lên một tường, đúng quy ước (gốc ở mép bản lề, trên mặt tường phía mở) → tab Đối tác › **Nhận nuôi…** → chọn block | Block biến thành cửa của tool trên tường đó: tường khoét, đúng rộng / bản lề / hướng mở; block gốc biến mất |
+| 380 | Nhận nuôi block cửa đặt XA tường / chồng lên cửa khác | Báo "không nằm trên tường nào" / "không đủ chỗ"; block giữ nguyên |
+| 381 | Vẽ LINE / PLINE (thẳng) trên layer **tim tường** (layer trục tường của ⚙ Tiêu chuẩn) → Nhận nuôi… | Thành tường theo kiểu đang chọn; nét biến mất; bấm ⟳ / Trim giao → nối với tường cũ |
+| 382 | PLINE có cung trên layer tim tường; LINE trên layer khác → Nhận nuôi… | Không nhận (báo "không nhận ra" / bỏ qua) |
+| 383 | INSERT block đồ dựng sẵn `TPA_NT_…` (chép từ bản vẽ khác) và block đồ thư viện `TPA_NTF_…` → Nhận nuôi… | Thành đồ nội thất của tool (bấm vào → mini panel đồ); bảng thống kê nội thất có thêm dòng |
+| 384 | (đối tác, máy KHÔNG có TP-Arch) Chèn 1 block cửa thư viện vào tường, vẽ 1 line trên layer tim tường, chèn 1 đồ `TPA_NT_…` → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 3 dòng "… thêm mới, chưa có dữ liệu BIM (áp = nhận nuôi…)"; áp xong: cửa trên tường, tường mới, đồ mới |
+| 385 | Mở THẲNG file đối tác ở 384 → Quét file đang mở → Áp hết | Như 384, block / nét của đối tác được thay bằng đối tượng của tool (không bị trùng) |
+| 386 | Quét file đối tác khi chính file của bạn đã có sẵn line trên layer tim tường / block thư viện chưa nhận nuôi (từ trước khi gửi) | Những thứ có sẵn ở cả hai file KHÔNG hiện là "thêm mới" |
 
 ## G. Gửi kết quả cho Claude
 

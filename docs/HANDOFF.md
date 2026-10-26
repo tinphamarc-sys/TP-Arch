@@ -82,7 +82,10 @@ Cập nhật: 2026-10-26 — Claude Code (web)
   - **I8a đã code** (nhánh `claude/interop-i8-dynamic-blocks`, đặt trên I7d — PR riêng theo người dùng chốt 26/10, 589 test xanh): model cửa gắn
     **block động** của bạn / công ty (Thư viện cửa › Gắn block động… — tool dò tham số RCUA / Hinge / Swing / góc + thuộc tính TEN_CUA / KICH_THUOC,
     xác nhận ở dòng lệnh, chép nguyên block động vào thư viện); cửa trong bản vẽ = chính block động (đối tác kéo tay nắm / bấm lật / sửa KICH_THUOC
-    → tool đọc lại). Hướng dẫn vẽ block động: `docs/user-guide/block-dong-cua.md`. Chờ thử F 370–378.
+    → tool đọc lại). Hướng dẫn vẽ block động: `docs/user-guide/block-dong-cua.md`. Chờ thử F 370–378. PR #18 (`release` xanh).
+  - **I8b đã code** (nhánh `claude/interop-i8b-adoption`, đặt trên I8a, 600 test xanh): **nhận nuôi** — block cửa thư viện / `TPA_CUA_…` dán từ file khác →
+    cửa trên tường gần nhất; block đồ `TPA_NT_…` / `TPA_NTF_…` / block đã dùng làm đồ → đồ nội thất; line / polyline thẳng trên layer tim tường → tường.
+    Có trong bảng thay đổi (dòng "thêm mới") + lệnh `TPA_ADOPT` (tab Đối tác › Nhận nuôi…). Chờ thử F 379–386.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -92,8 +95,7 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
-2. **I8b**: nhận nuôi — block thư viện (cửa / nội thất) đối tác chèn thêm, nét CAD → tường; rồi **I8c** block động nội thất / cos / mặt cắt
-   (I8a cửa block động đã code) → rồi G1b.
+2. **I8c**: block động nội thất / cos / mặt cắt (I8a cửa block động, I8b nhận nuôi đã code) → rồi G1b.
 3. **G1b**: chuyển 26 file / 95 chỗ dùng `AxisGrid` / `GridGeometry` sang `GridSystem` + `GridLayout` (danh sách việc ở dòng G1b của
    spec grid-v2), giao diện chưa đổi; nghiệm thu = làm lại mục F cũ liên quan trục, kết quả y hệt.
 4. G1b → G7, rồi mới R6c (khối lượng → Excel), R7 (in hàng loạt), R8 (test máy sạch).
@@ -111,7 +113,8 @@ Cập nhật: 2026-10-26 — Claude Code (web)
 - I7b mặt cắt / trích đoạn (PR #14, #15 đã merge) — F 345–353.
 - I7c lưới trục (PR #16 đã merge) — F 354–359.
 - I7d bảng thống kê / danh mục là AutoCAD Table (`claude/jolly-feynman-2xr104`, PR #17) — F 360–369.
-- I8a cửa block động (`claude/interop-i8-dynamic-blocks`) — F 370–378 (cần vẽ block động trước: `docs/user-guide/block-dong-cua.md`).
+- I8a cửa block động (`claude/interop-i8-dynamic-blocks`, PR #18) — F 370–378 (cần vẽ block động trước: `docs/user-guide/block-dong-cua.md`).
+- I8b nhận nuôi (`claude/interop-i8b-adoption`) — F 379–386.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

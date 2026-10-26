@@ -236,6 +236,26 @@ namespace TPArch.Module.Interior.Services
             entity.LineWeight = LineWeight.ByBlock;
         }
 
+        /// <summary>File thư viện (tên + đuôi) ứng với block <c>TPA_NTF_…</c> (<see cref="ImportFile"/>); không thấy → null.</summary>
+        public static string? FileForBlock(string blockName)
+        {
+            try
+            {
+                if (!Directory.Exists(Folder))
+                {
+                    return null;
+                }
+
+                return Directory.GetFiles(Folder, "*.dwg")
+                    .Select(Path.GetFileName)
+                    .FirstOrDefault(f => string.Equals("TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(f)), blockName, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         private static string Clean(string name)
         {
             char[] bad = { '<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', ',', '=', '`' };
