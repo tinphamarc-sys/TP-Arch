@@ -1,3 +1,5 @@
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Interop;
 using TPArch.Core.Abstractions;
 using TPArch.Module.Project.Services;
 using TPArch.Module.Project.ViewModels;
@@ -39,6 +41,20 @@ namespace TPArch.Module.Project
             ProjectRuntime.Logger = host.Logger;
             ProjectRuntime.Host = host;
             host.RegisterService<IProjectService>(service);
+
+            // Bộ áp thay đổi của đối tác cho tag (module Đối tác gọi — ADR-0011, I2).
+            PartnerAppliers.Register(new TagPartnerApplier());
+
+            // ADR-0011 I7: ký hiệu cos / tên bản vẽ là block có thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
+            PartnerAppliers.Register(new SymbolPartnerApplier(BimKinds.LevelMark));
+            PartnerAppliers.Register(new SymbolPartnerApplier(BimKinds.PlanTitle));
+            foreach (string kind in new[] { BimKinds.SectionCut, BimKinds.Section, BimKinds.Callout, BimKinds.Detail })
+            {
+                PartnerAppliers.Register(new ViewFramePartnerApplier(kind)); // I7b: đường cắt, khung mặt cắt, vùng trích, trích đoạn
+            }
+
+            EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
+                (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
 
             // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
             _planWatcher = new PlanSelectionWatcher(service);
@@ -99,6 +115,7 @@ namespace TPArch.Module.Project
 
         public void Terminate()
         {
+            EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             _planWatcher?.Dispose();
             _planWatcher = null;
             _service?.Dispose();

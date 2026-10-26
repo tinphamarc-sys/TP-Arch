@@ -1,0 +1,52 @@
+<UserControl x:Class="TPArch.Module.Partner.Views.PartnerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             Background="{DynamicResource Tpa.Background}">
+  <!-- Tab Đối tác (spec docs/specs/interop/README.md, I2). Bảng thay đổi lớn mở giữa màn hình (nguyên tắc giao diện 6). -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="10">
+      <Expander Style="{StaticResource Tpa.Section}" Header="File đối tác gửi lại" b:ExpanderMemory.Key="partner.scan" IsExpanded="True">
+        <StackPanel>
+          <TextBlock Text="{Binding Hint, Mode=OneTime}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11" Margin="2,0,2,8" />
+          <UniformGrid Columns="2">
+            <Button Content="Quét file đối tác…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ScanCommand}"
+                    ToolTip="Chọn file (hoặc cả thư mục) đối tác gửi lại — tool đọc ngầm, không sửa file đó" />
+            <Button Content="Mở bảng thay đổi" Style="{StaticResource Tpa.Button}" Command="{Binding OpenChangesCommand}"
+                    ToolTip="Bảng thay đổi của lần quét gần nhất: áp từng mục / áp hết, zoom tới đối tượng" ToolTipService.ShowOnDisabled="True" />
+          </UniformGrid>
+          <Button Content="Quét file đang mở" Style="{StaticResource Tpa.Button}" Command="{Binding ScanSelfCommand}" Margin="0,4,0,0"
+                  ToolTip="Đã mở thẳng file đối tác gửi lại: so hiện trạng với lúc tool ghi (vân tay + mục lục trong file). Quét trước khi lưu." />
+          <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
+        </StackPanel>
+      </Expander>
+
+      <Expander Style="{StaticResource Tpa.Section}" Header="Nhật ký áp thay đổi" b:ExpanderMemory.Key="partner.log" IsExpanded="True">
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding Log}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="2,2,2,6">
+                  <TextBlock Text="{Binding Head}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Chưa áp thay đổi nào trong bản vẽ này." Style="{StaticResource Tpa.Text.Muted}" Margin="2,0,2,4"
+                     Visibility="{Binding NoLog, Converter={StaticResource BoolToVisibility}}" />
+          <Button Content="⟳ Nạp lại" Style="{StaticResource Tpa.Button}" Command="{Binding RefreshCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+        </StackPanel>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

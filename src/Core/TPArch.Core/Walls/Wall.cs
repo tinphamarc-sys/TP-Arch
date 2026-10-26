@@ -91,6 +91,13 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "typeId", Order = 19, EmitDefaultValue = false)]
         public string TypeId { get; set; } = null!;
 
+        /// <summary>
+        /// Block cửa lần vẽ trước (block reference riêng, ADR-0011 I3): mã lỗ mở → handle. Vẽ lại thì xóa đúng các block này (chỉ khi block
+        /// còn ghi là của tường này); block bị xóa bằng lệnh AutoCAD → biết lỗ mở nào bị xóa. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "openingRefs", Order = 20, EmitDefaultValue = false)]
+        public Dictionary<string, long> OpeningRefs { get; set; } = null!;
+
         /// <summary>Khoảng dời mặt trái so với đường vẽ (theo "Vẽ từ" + lệch tim).</summary>
         public double LeftFaceOffset => WallJustification.LeftOffset(Justification, Thickness) + AxisOffset;
 
@@ -120,6 +127,7 @@ namespace TPArch.Core.Walls
             Finishes ??= new WallFinishes();
             Openings ??= new List<WallOpening>();
             Joins ??= new WallJoins();
+            OpeningRefs ??= new Dictionary<string, long>(StringComparer.Ordinal);
             Path.RemoveAll(v => v is null);
             Openings.RemoveAll(o => o is null);
         }
@@ -129,6 +137,7 @@ namespace TPArch.Core.Walls
             Id = string.Empty;
             LevelId = string.Empty;
             TypeId = string.Empty;
+            OpeningRefs = new Dictionary<string, long>(StringComparer.Ordinal);
             Name = "T";
             NameLocked = false;
             MaterialId = string.Empty;

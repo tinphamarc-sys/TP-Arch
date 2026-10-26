@@ -5,8 +5,10 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
@@ -14,7 +16,8 @@ using TPArch.Core.Walls;
 namespace TPArch.Module.Interior.Services
 {
     /// <summary>
-    /// Vẽ phòng (R4a, spec docs/specs/interior/rooms.md): BlockReference tại GỐC, block <c>*U</c> chỉ chứa TAG (3 dòng chữ tại điểm đặt) —
+    /// Vẽ phòng (R4a, spec docs/specs/interior/rooms.md): BlockReference TẠI ĐIỂM TAG, block dùng chung <c>TPA_PHONG_…</c> chỉ chứa TAG (3 thuộc
+    /// tính hiện + thông số ẩn, ADR-0011 I6) —
     /// biên phòng KHÔNG vẽ (bấm mép tường không chọn nhầm phòng); chọn tag → biên sáng tạm (<see cref="RoomHighlight"/>).
     /// </summary>
     internal sealed class RoomRenderer
@@ -31,50 +34,51 @@ namespace TPArch.Module.Interior.Services
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         }
 
-        public ObjectId Create(Room room)
-        {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            table.Add(block);
-            _tr.AddNewlyCreatedDBObject(block, true);
-            Fill(block, room);
+        public ObjectId Create(Room room) => Create(room, ObjectId.Null);
 
-            var reference = new BlockReference(Point3d.Origin, block.ObjectId);
+        /// <summary>Tạo phòng trong <paramref name="spaceId"/> (Null = không gian hiện tại): block tag dùng chung đặt tại điểm tag.</summary>
+        public ObjectId Create(Room room, ObjectId spaceId)
+        {
+            var reference = new BlockReference(room.Label.ToPoint3d(), EnsureBlock());
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer();
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = spaceId.IsNull
+                ? _tr.AppendToCurrentSpace(_db, reference)
+                : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
+            ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room));
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
+            Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
             return id;
         }
 
+        /// <summary>
+        /// Vẽ lại phòng: block tag DÙNG CHUNG <c>TPA_PHONG_&lt;cỡ chữ&gt;_&lt;băm&gt;</c> (chỉ có thuộc tính: 3 dòng hiện + thông số ẩn, ADR-0011 I6) đặt tại
+        /// điểm tag; bản COPY của AutoCAD → phòng mới (mã mới). Tag cũ (block *U tại gốc) chuyển ở lần vẽ lại đầu.
+        /// </summary>
         public void Update(BlockReference reference, Room room)
         {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased) > 1)
+            if (ToolBlocks.IsCopy(_tr, _db, reference, o => RoomReader.TryRead(_tr, o) != null))
             {
-                var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForWrite);
-                block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-                table.Add(block);
-                _tr.AddNewlyCreatedDBObject(block, true);
-                reference.BlockTableRecord = block.ObjectId;
-            }
-            else
-            {
-                block.UpgradeOpen();
-                foreach (ObjectId id in block)
-                {
-                    _tr.GetObject(id, OpenMode.ForWrite).Erase();
-                }
+                room.Id = Guid.NewGuid().ToString("D");
             }
 
-            Fill(block, room);
+            ObjectId blockId = EnsureBlock();
+            ObjectId oldId = reference.BlockTableRecord;
+            if (oldId != blockId)
+            {
+                reference.BlockTableRecord = blockId;
+                ToolBlocks.PurgeUnused(_tr, oldId, InteriorObjects.RoomPrefix);
+            }
+
             reference.Normal = Vector3d.ZAxis;
-            reference.Position = Point3d.Origin;
+            reference.Position = room.Label.ToPoint3d();
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             reference.LayerId = Layer();
+            ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room));
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
+            Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
             reference.RecordGraphicsModified(true);
         }
 
@@ -82,12 +86,7 @@ namespace TPArch.Module.Interior.Services
         {
             ObjectId blockId = reference.BlockTableRecord;
             reference.Erase();
-            var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-            if (block.IsAnonymous && block.GetBlockReferenceIds(true, false).Cast<ObjectId>().All(id => id.IsErased))
-            {
-                block.UpgradeOpen();
-                block.Erase();
-            }
+            ToolBlocks.PurgeUnused(_tr, blockId, InteriorObjects.RoomPrefix);
         }
 
         /// <summary>
@@ -179,7 +178,11 @@ namespace TPArch.Module.Interior.Services
             return new Vector2(q.X, q.Y);
         }
 
-        private void Fill(BlockTableRecord block, Room room)
+        /// <summary>
+        /// Block tag phòng dùng chung theo cỡ chữ + layer: 3 thuộc tính HIỆN căn giữa quanh gốc (= điểm tag; cỡ như cách vẽ cũ) + thông số ẩn.
+        /// Nét trên layer 0 (theo layer của block reference).
+        /// </summary>
+        private ObjectId EnsureBlock()
         {
             double h = SettingsRules.TextHeight(_settings);
             if (!(h > 0))
@@ -187,29 +190,42 @@ namespace TPArch.Module.Interior.Services
                 h = 250;
             }
 
-            IReadOnlyList<string> lines = RoomRules.TagLines(room);
-            double[] heights = { h * 1.2, h, h * 0.85 };
-            double gap = h * 0.45;
-            double total = heights.Sum() + (gap * (lines.Count - 1));
-            double y = room.LabelY + (total / 2);
-            for (int i = 0; i < lines.Count; i++)
+            LayerDefinition definition = _settings.FindLayer(LayerIds.Room) ?? LayerIds.RoomFallback;
+            string name = InteriorObjects.RoomBlockName(h, definition.Layer);
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name) && !table[name].IsErased)
             {
-                y -= heights[i] / 2;
-                var text = new DBText();
-                text.SetDatabaseDefaults(_db);
-                text.LayerId = Layer();
-                _tr.AppendTo(block, text);
-                text.SetByLayer();
-                text.TextString = lines[i];
-                text.Height = heights[i];
-                text.HorizontalMode = TextHorizontalMode.TextCenter;
-                text.VerticalMode = TextVerticalMode.TextVerticalMid;
-                var at = new Point3d(room.LabelX, y, 0);
-                text.Position = at;
-                text.AlignmentPoint = at;
-                text.AdjustAlignment(_db);
-                y -= (heights[i] / 2) + gap;
+                return table[name];
             }
+
+            ObjectId blockId = ToolBlocks.Create(_tr, _db, name, "TP-Arch: tag phòng (thuộc tính TEN_PHONG… — dữ liệu BIM trên block reference)");
+            var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite);
+            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(h, RoomAttributeTags.Visible.Count);
+            for (int i = 0; i < RoomAttributeTags.Visible.Count; i++)
+            {
+                (string tag, string prompt) = RoomAttributeTags.Visible[i];
+                var at = new Point3d(0, layout[i].OffsetY, 0);
+                var attribute = new AttributeDefinition
+                {
+                    Tag = tag,
+                    Prompt = prompt,
+                    TextString = string.Empty,
+                    Height = layout[i].Height,
+                    LockPositionInBlock = true,
+                };
+                attribute.SetDatabaseDefaults(_db);
+                attribute.LayerId = _db.LayerZero;
+                attribute.HorizontalMode = TextHorizontalMode.TextCenter;
+                attribute.VerticalMode = TextVerticalMode.TextVerticalMid;
+                attribute.Position = at;
+                attribute.AlignmentPoint = at;
+                block.AppendEntity(attribute);
+                _tr.AddNewlyCreatedDBObject(attribute, true);
+                attribute.AdjustAlignment(_db);
+            }
+
+            ToolBlocks.AddAttributeDefinitions(_tr, _db, blockId, RoomAttributeTags.Hidden, Point3d.Origin);
+            return blockId;
         }
 
         private ObjectId Layer()
@@ -265,7 +281,14 @@ namespace TPArch.Module.Interior.Services
                 return null;
             }
 
+            // Tag mới (I6): block TPA_PHONG_… đặt tại điểm tag → biến đổi tính từ tư thế lúc vẽ (dời tới điểm tag). Tag cũ: block *U tại gốc.
             Matrix3d transform = reference.BlockTransform;
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            if (block.Name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                transform = transform * Matrix3d.Displacement(new Vector3d(-room.LabelX, -room.LabelY, 0));
+            }
+
             if (!transform.IsEqualTo(Matrix3d.Identity))
             {
                 room.Label = RoomRenderer.Apply(room.Label, transform);

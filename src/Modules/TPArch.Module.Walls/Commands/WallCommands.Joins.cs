@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Core.Interop;
+using TPArch.Cad.AutoCAD.Interop;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
@@ -114,18 +116,24 @@ namespace TPArch.Module.Walls.Commands
         {
             var warnings = new List<string>();
             var walls = new List<(WallItem Item, ObjectId Owner)>();
+            var originals = new HashSet<long>();
             db.Run(tr =>
             {
                 foreach (WallItem item in WallSelection.All(tr, db, warnings))
                 {
-                    walls.Add((item, tr.GetObject(item.Id, OpenMode.ForRead).OwnerId));
+                    DBObject reference = tr.GetObject(item.Id, OpenMode.ForRead);
+                    walls.Add((item, reference.OwnerId));
+                    if (Fingerprints.Read(tr, reference) is BimFingerprint stamped && stamped.Handle == item.Id.Handle.Value)
+                    {
+                        originals.Add(item.Id.Handle.Value); // vân tay đúng handle = bản gốc (I4)
+                    }
                 }
             });
 
-            // COPY của AutoCAD chép cả Id tường → cấp Id mới cho bản sao (giữ bản có handle nhỏ nhất) để chỗ nối không lẫn.
+            // COPY của AutoCAD chép cả Id tường → cấp Id mới cho bản sao (giữ bản gốc theo vân tay, rồi handle nhỏ nhất) để chỗ nối không lẫn.
             var renamed = new HashSet<WallItem>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var entry in walls.OrderBy(w => w.Item.Id.Handle.Value))
+            foreach (var entry in walls.OrderBy(w => originals.Contains(w.Item.Id.Handle.Value) ? 0 : 1).ThenBy(w => w.Item.Id.Handle.Value))
             {
                 WallItem item = entry.Item;
                 if (string.IsNullOrEmpty(item.Wall.Id) || !seen.Add(item.Wall.Id))

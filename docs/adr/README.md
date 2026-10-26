@@ -12,3 +12,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0005](0005-settings-in-drawing.md) | Cài đặt dự án lưu trong bản vẽ (NOD), mặc định từ standards/ |
 | [0008](0008-acad-refs-nuget-release.md) | DLL tham chiếu AutoCAD từ NuGet; GitHub Actions phát hành TPArch-<phiên bản>.zip |
 | [0009](0009-grid-groups-anchors.md) | Lưới trục v2: nhóm trục lưu tường minh, gắn vào nút / trục; cấu kiện gắn theo cặp mã trục + độ lệch tâm |
+| [0010](0010-symbols-attribute-blocks.md) | Ký hiệu của tool là block có thuộc tính đặt riêng ngoài Model (sửa được khi không có TP-Arch) |

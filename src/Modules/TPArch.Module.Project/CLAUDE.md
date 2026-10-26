@@ -36,9 +36,14 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim TPA_DIM_<tỷ lệ>; gán DimensionStyle SAU Add vì SetDatabaseDefaults
   đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_WALL`, `TPA_TAG_DOOR`; `TPA_TAG_AUTO` cũ =
   cả hai). `ViewSet.DimSets / TagSets`; ⟳ vẽ lại trước trích đoạn + bản vẽ kịch bản. 24/10: dim kiểu VN trong bóng trục, tag v2 T1
-  (spec `tags-v2.md`); khung mặt bằng đọc bộ dim của lưới (`BottomDimReserve`); bản vẽ kịch bản chép bộ dim / tag theo gridHandle. Tag v2 T3: tag vẽ theo
-  `settings.TagSymbols` (hình + dòng hoặc block công ty có thuộc tính — `AnnotationRenderer.AddTag / TryAddTagBlock`); block nạp từ
-  thư viện trong `ViewUpdater.Prepare` (NGOÀI transaction) — sửa ký hiệu ở module Settings (`TPA_TAG_SYMBOLS`).
+  (spec `tags-v2.md`); khung mặt bằng đọc bộ dim của lưới (`BottomDimReserve`); bản vẽ kịch bản chép bộ dim / tag theo gridHandle. Tag v2 T3 (25/10, ADR-0010): mỗi tag
+  là block có thuộc tính `TPA_TAG_<hex>` đặt RIÊNG ngoài Model (`AnnotationRenderer.InsertTag / EnsureTagBlock`), envelope `tpa.tag`; bộ tag
+  giữ `tagHandles`, block neo để trống; ⟳ xóa + chèn lại; kịch bản chép tag theo gridHandle. Ký hiệu sửa ở module Settings (`TPA_TAG_SYMBOLS`).
+
+- I7a / I7b (ADR-0011, spec interop): ký hiệu cos `TPA_KHCOS_`, tên bản vẽ `TPA_TEN_BV_`, đường cắt `TPA_DUONG_CAT_`, khung mặt cắt
+  `TPA_MAT_CAT_`, vùng trích `TPA_VUNG_TD_`, khung trích đoạn `TPA_TRICH_DOAN_` là block có tên + thuộc tính + vân tay (`ToolBlocks.Create / Prepare`).
+  Đồng bộ trong phiên `SymbolEditSync` (+ `ViewFrameSync` cho 4 loại khung), bộ áp `SymbolPartnerApplier` / `ViewFramePartnerApplier`. ⟳ bỏ qua
+  đối tượng có chữ sửa chưa quét (`ViewUpdater.HasPendingText`). Mã BIM đường cắt / vùng trích = `<mã>/cut`, `<mã>/callout`.
 
 ## Quy tắc
 

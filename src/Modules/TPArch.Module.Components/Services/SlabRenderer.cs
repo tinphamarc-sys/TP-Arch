@@ -4,8 +4,10 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
@@ -13,7 +15,8 @@ using TPArch.Core.Walls;
 namespace TPArch.Module.Components.Services
 {
     /// <summary>
-    /// Vẽ sàn (R3c, spec docs/specs/components/slabs.md). Một sàn = BlockReference tại GỐC, block <c>*U</c> chứa biên (polyline kín) +
+    /// Vẽ sàn (R3c, spec docs/specs/components/slabs.md). Một sàn = BlockReference tại GỐC, block có tên <c>TPA_SAN_…</c> (ADR-0011 I5, + thuộc
+    /// tính ẩn tại nhãn) chứa biên (polyline kín) +
     /// nhãn "S1 · S120 · +3.600" (toạ độ bản vẽ, như tường). MOVE / ROTATE của AutoCAD gộp vào biên khi đọc (<see cref="SlabReader"/>).
     /// </summary>
     internal sealed class SlabRenderer
@@ -32,42 +35,49 @@ namespace TPArch.Module.Components.Services
             _types = types ?? Array.Empty<SlabType>();
         }
 
-        public ObjectId Create(Slab slab)
+        public ObjectId Create(Slab slab) => Create(slab, ObjectId.Null);
+
+        /// <summary>Tạo sàn mới trong <paramref name="spaceId"/> (Null = không gian hiện tại).</summary>
+        public ObjectId Create(Slab slab, ObjectId spaceId)
         {
-            ObjectId blockId = CreateBlock();
+            string code = TypeCode(slab);
+            ObjectId blockId = ComponentBlocks.Create(_tr, _db, ComponentObjects.BlockName(ComponentObjects.SlabPrefix, code, slab.Id), BlockComment);
             Fill(blockId, slab);
+            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Slab, slab.Label.ToPoint3d());
             var reference = new BlockReference(Point3d.Origin, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer();
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = spaceId.IsNull
+                ? _tr.AppendToCurrentSpace(_db, reference)
+                : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
+            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.SlabValues(slab, code));
             EnvelopeStore.Write(_tr, reference, SlabStorage.Serializer.Wrap(slab));
+            Fingerprints.Stamp(_tr, reference, slab.Id, BimKinds.Slab);
             return id;
         }
 
+        /// <summary>Vẽ lại sàn (block riêng có tên <c>TPA_SAN_…</c>, ADR-0011 I5); bản COPY của AutoCAD → sàn mới (mã mới).</summary>
         public void Update(BlockReference reference, Slab slab)
         {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased) > 1)
+            if (ComponentBlocks.IsCopy(_tr, _db, reference, o => SlabReader.TryRead(_tr, o) != null))
             {
-                reference.BlockTableRecord = CreateBlock();
-            }
-            else
-            {
-                block.UpgradeOpen();
-                foreach (ObjectId id in block)
-                {
-                    _tr.GetObject(id, OpenMode.ForWrite).Erase();
-                }
+                slab.Id = ComponentObjects.NewId();
             }
 
-            Fill(reference.BlockTableRecord, slab);
+            string code = TypeCode(slab);
+            ObjectId blockId = ComponentBlocks.Prepare(_tr, _db, reference, ComponentObjects.BlockName(ComponentObjects.SlabPrefix, code, slab.Id),
+                ComponentObjects.SlabPrefix, BlockComment);
+            Fill(blockId, slab);
+            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Slab, slab.Label.ToPoint3d());
             reference.Normal = Vector3d.ZAxis;
             reference.Position = Point3d.Origin;
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             reference.LayerId = Layer();
+            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.SlabValues(slab, code));
             EnvelopeStore.Write(_tr, reference, SlabStorage.Serializer.Wrap(slab));
+            Fingerprints.Stamp(_tr, reference, slab.Id, BimKinds.Slab);
             reference.RecordGraphicsModified(true);
         }
 
@@ -75,12 +85,7 @@ namespace TPArch.Module.Components.Services
         {
             ObjectId blockId = reference.BlockTableRecord;
             reference.Erase();
-            var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-            if (block.IsAnonymous && block.GetBlockReferenceIds(true, false).Cast<ObjectId>().All(id => id.IsErased))
-            {
-                block.UpgradeOpen();
-                block.Erase();
-            }
+            ComponentBlocks.PurgeUnused(_tr, blockId, ComponentObjects.SlabPrefix);
         }
 
         /// <summary>
@@ -150,14 +155,9 @@ namespace TPArch.Module.Components.Services
             return points.Select(p => new Point3d(p.X, p.Y, 0).TransformBy(transform)).Select(p => new Vector2(p.X, p.Y)).ToList();
         }
 
-        private ObjectId CreateBlock()
-        {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            ObjectId id = table.Add(block);
-            _tr.AddNewlyCreatedDBObject(block, true);
-            return id;
-        }
+        private const string BlockComment = "TP-Arch: sàn (block có thuộc tính — dữ liệu BIM trên block reference)";
+
+        private string TypeCode(Slab slab) => SlabRules.Find(_types, slab.TypeId)?.Code ?? string.Empty;
 
         private void Fill(ObjectId blockId, Slab slab)
         {

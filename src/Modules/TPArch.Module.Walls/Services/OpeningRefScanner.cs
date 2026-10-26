@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
+using TPArch.Core.Walls;
+
+namespace TPArch.Module.Walls.Services
+{
+    /// <summary>Một block cửa trong bản vẽ: liên kết tường / lỗ mở, vân tay đã lưu, hiện trạng.</summary>
+    internal sealed class DoorRefState
+    {
+        public DoorRefState(ObjectId id, OpeningRef link, BimFingerprint? stored, BimFingerprint actual)
+        {
+            Id = id;
+            Link = link;
+            Stored = stored;
+            Actual = actual;
+        }
+
+        public ObjectId Id { get; }
+
+        public OpeningRef Link { get; }
+
+        public BimFingerprint? Stored { get; }
+
+        public BimFingerprint Actual { get; }
+
+        /// <summary>Bản do COPY / dán tạo ra (vân tay ghi handle khác).</summary>
+        public bool IsCopy => Stored != null && Stored.Handle != Actual.Handle;
+    }
+
+    /// <summary>
+    /// Đọc mọi block cửa (ADR-0011 I3) và so với dữ liệu tường — dùng chung cho đồng bộ trong phiên (<c>TPA_OPENING_SYNC</c>) và bộ theo dõi
+    /// (chỉ hỏi "có cần đồng bộ không", không sửa gì).
+    /// </summary>
+    internal static class OpeningRefScanner
+    {
+        /// <summary>Mọi block cửa cấp ngoài cùng trong Model và các Layout.</summary>
+        public static List<DoorRefState> All(Transaction tr, Database db)
+        {
+            var result = new List<DoorRefState>();
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId blockId in table)
+            {
+                var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+                if (!block.IsLayout)
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in block)
+                {
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || reference.ExtensionDictionary.IsNull)
+                    {
+                        continue;
+                    }
+
+                    OpeningRef? link = ReadLink(tr, reference);
+                    if (link is null)
+                    {
+                        continue;
+                    }
+
+                    BimFingerprint? stored = Fingerprints.Read(tr, reference);
+                    result.Add(new DoorRefState(id, link, stored, Fingerprints.Capture(tr, reference, stored?.BimId ?? link.OpeningId, BimKinds.Door)));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Trường đổi đáng đồng bộ: dời, xoay, lật, thuộc tính (bỏ qua layer / màu / tỷ lệ).</summary>
+        public static List<FieldChange> RelevantChanges(BimFingerprint stored, BimFingerprint actual) =>
+            ChangeScanner.Diff(stored, actual)
+                .Where(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror
+                    || f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        /// <summary>
+        /// Có block cửa / tường nào lệch dữ liệu (dời, xoay, sửa thuộc tính, copy, xóa cửa, tường dời / copy mà cửa chưa theo, cửa mồ côi)?
+        /// <paramref name="scope"/> = handle các đối tượng vừa sửa trong phiên (bộ theo dõi); null = xét cả bản vẽ (gõ lệnh tay).
+        /// </summary>
+        public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var warnings = new List<string>();
+            Dictionary<long, WallItem> walls = WallSelection.All(tr, db, warnings).ToDictionary(w => w.Id.Handle.Value);
+            Dictionary<long, DoorRefState> doors = All(tr, db).ToDictionary(d => d.Id.Handle.Value);
+            foreach (DoorRefState door in doors.Values)
+            {
+                if (!InScope(scope, door.Id.Handle.Value) && !InScope(scope, door.Link.WallHandle))
+                {
+                    continue;
+                }
+
+                if (!walls.TryGetValue(door.Link.WallHandle, out WallItem? owner))
+                {
+                    if (!IsUnreadableWall(tr, db, door.Link.WallHandle))
+                    {
+                        return true; // mồ côi
+                    }
+
+                    continue;
+                }
+
+                if (owner.Wall.Id != door.Link.WallId || owner.Wall.Openings.All(o => o.Id != door.Link.OpeningId))
+                {
+                    return true; // mồ côi
+                }
+
+                if (door.Stored != null && (door.IsCopy || RelevantChanges(door.Stored, door.Actual).Count > 0))
+                {
+                    return true;
+                }
+            }
+
+            foreach (WallItem item in walls.Values)
+            {
+                if (DeletedOpenings(db, item.Wall, scope).Count > 0)
+                {
+                    return true; // block cửa bị xóa
+                }
+
+                if (!InScope(scope, item.Id.Handle.Value))
+                {
+                    continue;
+                }
+
+                if (IsMoved(tr, item) || ForeignWalls(item, doors).Count > 0)
+                {
+                    return true; // tường bị dời / xoay / lật / copy → vẽ lại, cửa theo
+                }
+
+                (BimFingerprint Stored, BimFingerprint Actual)? state = WallState(tr, item);
+                if (state.HasValue && (state.Value.Stored.Handle != state.Value.Actual.Handle
+                    || WallAttributeChanges(state.Value.Stored, state.Value.Actual).Count > 0))
+                {
+                    return true; // bản sao tường / sửa thuộc tính tường (I4)
+                }
+            }
+
+            return false;
+        }
+
+        public static bool InScope(ICollection<long>? scope, long handle) => scope is null || scope.Contains(handle);
+
+        /// <summary>Vân tay đã lưu + hiện trạng của block tường (null nếu tường chưa có vân tay — vẽ trước I4).</summary>
+        public static (BimFingerprint Stored, BimFingerprint Actual)? WallState(Transaction tr, WallItem item)
+        {
+            if (!(tr.GetObject(item.Id, OpenMode.ForRead) is BlockReference reference) || !(Fingerprints.Read(tr, reference) is BimFingerprint stored))
+            {
+                return null;
+            }
+
+            return (stored, Fingerprints.Capture(tr, reference, stored.BimId, BimKinds.Wall));
+        }
+
+        /// <summary>Thuộc tính tường bị sửa tay (dời / xoay / lật đã gộp vào dữ liệu khi đọc tường — không tính ở đây).</summary>
+        public static List<FieldChange> WallAttributeChanges(BimFingerprint stored, BimFingerprint actual) =>
+            ChangeScanner.Diff(stored, actual)
+                .Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        /// <summary>Block tường còn biến đổi (MOVE / ROTATE / MIRROR / COPY chưa vẽ lại).</summary>
+        public static bool IsMoved(Transaction tr, WallItem item) =>
+            tr.GetObject(item.Id, OpenMode.ForRead) is BlockReference reference && !reference.BlockTransform.IsEqualTo(Matrix3d.Identity);
+
+        /// <summary>
+        /// Tường là BẢN COPY (kể cả PASTEORIG / COPY tại chỗ): <see cref="Wall.OpeningRefs"/> còn trỏ tới block cửa của tường KHÁC → trả handle
+        /// tường gốc đó.
+        /// </summary>
+        public static HashSet<long> ForeignWalls(WallItem item, IReadOnlyDictionary<long, DoorRefState> doors)
+        {
+            long own = item.Id.Handle.Value;
+            return new HashSet<long>(item.Wall.OpeningRefs.Values
+                .Where(doors.ContainsKey)
+                .Select(h => doors[h].Link.WallHandle)
+                .Where(h => h != own));
+        }
+
+        /// <summary>
+        /// Handle còn trỏ tới block reference có dữ liệu mà KHÔNG đọc được thành tường (dữ liệu hỏng / bản mới hơn) → không coi cửa của nó là
+        /// mồ côi (không xóa, tránh mất thông tin BIM).
+        /// </summary>
+        public static bool IsUnreadableWall(Transaction tr, Database db, long handle) =>
+            db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
+            && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && !reference.ExtensionDictionary.IsNull;
+
+        /// <summary>Lỗ mở có block cửa đã bị xóa (handle không còn / đã xóa) mà vẫn còn trong dữ liệu tường.</summary>
+        public static List<string> DeletedOpenings(Database db, Wall wall, ICollection<long>? scope = null) =>
+            wall.OpeningRefs
+                .Where(p => InScope(scope, p.Value) && wall.Openings.Any(o => o.Id == p.Key)
+                    && (!db.TryGetObjectId(new Handle(p.Value), out ObjectId id) || id.IsErased))
+                .Select(p => p.Key)
+                .ToList();
+
+        private static OpeningRef? ReadLink(Transaction tr, BlockReference reference)
+        {
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+            if (!OpeningRefStorage.IsOpeningRef(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return OpeningRefStorage.Serializer.Unwrap(envelope!);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+    }
+}

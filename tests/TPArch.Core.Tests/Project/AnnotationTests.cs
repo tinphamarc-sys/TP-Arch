@@ -405,6 +405,94 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(100 + (Text * 1.4), small.At.Y, 6); // ký hiệu 1 dòng: như cũ
             Assert.Equal(100 + 900 + (Text * 0.5), big.At.Y, 6); // mép ký hiệu hở mặt tường 0,5 × chữ
             Assert.Same(door, big.Opening);
+            Assert.Equal(door.Id, big.SourceId);
+            Assert.Equal(wall.Id + ":0", AnnotationRules.WallTags(new List<Wall> { wall }, w => "T200", Text).Single().SourceId);
+        }
+
+        [Fact]
+        public void Tag_To_World_Follows_Grid_And_Stays_Readable()
+        {
+            var tag = new TagPlacement { At = new TPArch.Core.Geometry.Vector2(1000, 0), Rotation = 0 };
+
+            (TPArch.Core.Geometry.Vector2 at, double rotation) = AnnotationRules.ToWorld(tag, new TPArch.Core.Geometry.Vector2(500, 500), System.Math.PI);
+
+            Assert.Equal(-500, at.X, 6);
+            Assert.Equal(500, at.Y, 6);
+            Assert.Equal(0, rotation, 6); // lưới xoay 180° → chữ không lộn ngược
+        }
+
+        [Fact]
+        public void Tag_Set_Keeps_Tag_Handles_And_Tag_Item_Round_Trips()
+        {
+            var set = new AnnotationSet { GridHandle = 12, Content = TagContents.Doors };
+            set.TagHandles.AddRange(new long[] { 100, 101 });
+
+            AnnotationSet back = AnnotationStorage.TagSets.Unwrap(AnnotationStorage.TagSets.Wrap(set));
+            TagItem item = AnnotationStorage.TagItems.Unwrap(AnnotationStorage.TagItems.Wrap(new TagItem { SetId = set.Id, GridHandle = 12 }));
+
+            Assert.Equal(new long[] { 100, 101 }, back.TagHandles);
+            Assert.Equal(set.Id, item.SetId);
+            Assert.True(AnnotationStorage.IsTagItem(AnnotationStorage.TagItems.Wrap(item)));
+            Assert.Empty(AnnotationStorage.TagSets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(AnnotationStorage.TagSetType, 1, "{\"id\":\"x\"}")).TagHandles);
+        }
+
+        [Fact]
+        public void To_Local_Undoes_To_World()
+        {
+            var origin = new TPArch.Core.Geometry.Vector2(1000, 2000);
+            var tag = new TagPlacement { At = new TPArch.Core.Geometry.Vector2(350, -120), Rotation = 0.3 };
+
+            (TPArch.Core.Geometry.Vector2 world, double rotation) = AnnotationRules.ToWorld(tag, origin, 0.7);
+            (TPArch.Core.Geometry.Vector2 local, double back) = AnnotationRules.ToLocal(world, rotation, origin, 0.7);
+
+            Assert.Equal(350, local.X, 6);
+            Assert.Equal(-120, local.Y, 6);
+            Assert.Equal(0.3, back, 6);
+        }
+
+        [Fact]
+        public void Tag_Override_Moves_Hides_And_Round_Trips()
+        {
+            var set = new AnnotationSet();
+            TagOverride moved = set.EnsureOverride("door-1");
+            moved.HasPosition = true;
+            moved.X = 10;
+            moved.Y = 20;
+            moved.Rotation = 1;
+            moved.Texts["ma"] = "D9";
+            set.EnsureOverride("door-2").Hidden = true;
+
+            AnnotationSet back = AnnotationStorage.TagSets.Unwrap(AnnotationStorage.TagSets.Wrap(set));
+            var tag = new TagPlacement { At = new TPArch.Core.Geometry.Vector2(0, 0), SourceId = "door-1" };
+
+            Assert.Same(back.OverrideFor("door-1"), back.EnsureOverride("door-1"));
+            Assert.True(AnnotationRules.ApplyOverride(tag, back.OverrideFor(tag.SourceId)));
+            Assert.Equal(10, tag.At.X, 6);
+            Assert.Equal(1, tag.Rotation, 6);
+            Assert.Equal("D9", back.OverrideFor("door-1")!.TextFor("MA"));
+            Assert.False(AnnotationRules.ApplyOverride(new TagPlacement(), back.OverrideFor("door-2")));
+            Assert.True(AnnotationRules.ApplyOverride(new TagPlacement(), back.OverrideFor("other")));
+        }
+
+        [Theory]
+        [InlineData("tag:set-1:wall-9:2", "set-1", "wall-9:2")]
+        [InlineData("tag:set-1:door-3", "set-1", "door-3")]
+        public void Tag_Id_Splits_Into_Set_And_Source(string id, string set, string source)
+        {
+            Assert.True(TagIds.TrySplit(id, out string s, out string src));
+            Assert.Equal(set, s);
+            Assert.Equal(source, src);
+            Assert.Equal(id, TagIds.Make(set, source));
+        }
+
+        [Theory]
+        [InlineData("wall:1")]
+        [InlineData("tag:")]
+        [InlineData("tag::x")]
+        [InlineData("tag:set:")]
+        public void Bad_Tag_Id_Is_Rejected(string id)
+        {
+            Assert.False(TagIds.TrySplit(id, out _, out _));
         }
 
         [Fact]

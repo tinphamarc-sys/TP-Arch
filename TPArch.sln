@@ -45,6 +45,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TPArch.Module.Components", 
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TPArch.Module.Interior", "src\Modules\TPArch.Module.Interior\TPArch.Module.Interior.csproj", "{9E4B7C12-3A6D-4F85-B1C9-2D7E8F0A5B36}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TPArch.Module.Partner", "src\Modules\TPArch.Module.Partner\TPArch.Module.Partner.csproj", "{6B2D9E41-7C3A-4F58-9A1E-3D5C8B7F0E24}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -103,6 +105,10 @@ Global
 		{9E4B7C12-3A6D-4F85-B1C9-2D7E8F0A5B36}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9E4B7C12-3A6D-4F85-B1C9-2D7E8F0A5B36}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9E4B7C12-3A6D-4F85-B1C9-2D7E8F0A5B36}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6B2D9E41-7C3A-4F58-9A1E-3D5C8B7F0E24}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B2D9E41-7C3A-4F58-9A1E-3D5C8B7F0E24}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B2D9E41-7C3A-4F58-9A1E-3D5C8B7F0E24}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B2D9E41-7C3A-4F58-9A1E-3D5C8B7F0E24}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -127,6 +133,7 @@ Global
 		{6B2D9E47-1F3A-4C58-9E0B-7A4C2D81F5E3} = {F8F4CC1A-5B4D-40FA-933D-ADD87A3B6331}
 		{3C8E5A21-7D94-4B6F-A0E2-5F19C7D4B8A6} = {F8F4CC1A-5B4D-40FA-933D-ADD87A3B6331}
 		{9E4B7C12-3A6D-4F85-B1C9-2D7E8F0A5B36} = {F8F4CC1A-5B4D-40FA-933D-ADD87A3B6331}
+		{6B2D9E41-7C3A-4F58-9A1E-3D5C8B7F0E24} = {F8F4CC1A-5B4D-40FA-933D-ADD87A3B6331}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {CBFBF4A4-13BC-45D0-BBEF-FC900438CDDD}

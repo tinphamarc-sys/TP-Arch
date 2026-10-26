@@ -1,4 +1,6 @@
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Interop;
 using TPArch.Module.Interior.Services;
 using TPArch.Module.Interior.ViewModels;
 using TPArch.Module.Interior.Views;
@@ -37,6 +39,12 @@ namespace TPArch.Module.Interior
             InteriorRuntime.FurniturePanel = _furniturePanel;
             _watchers = new RoomWatchers();
 
+            // ADR-0011 I6: tag phòng / đồ nội thất là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
+            EditSync.Register(InteriorCommandNames.SyncAuto, (tr, db, scope) => InteriorEditSync.NeedsSync(tr, db, scope),
+                (message, ex) => InteriorRuntime.Logger?.Error(message, ex));
+            PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Room));
+            PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Furniture));
+
             InteriorViewModel? shared = null;
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Interior, "Nội thất", "Phòng: tên, diện tích, hoàn thiện; đồ nội thất áp tường.",
                 PaletteStage.Model, 60, () => new InteriorView(shared ??= new InteriorViewModel(host.Commands))));
@@ -55,6 +63,7 @@ namespace TPArch.Module.Interior
 
         public void Terminate()
         {
+            EditSync.Unregister(InteriorCommandNames.SyncAuto);
             _watchers?.Dispose();
             _watchers = null;
             _panel?.Dispose();

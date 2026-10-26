@@ -90,13 +90,17 @@ namespace TPArch.Core.Sheets
     /// <summary>Một dòng chữ trong khung (toạ độ cục bộ khung: gốc = góc trái dưới tờ giấy, đơn vị bản vẽ).</summary>
     public sealed class SheetText
     {
-        public SheetText(Vector2 position, double height, string text, bool centered = false)
+        public SheetText(Vector2 position, double height, string text, bool centered = false, string key = "")
         {
             Position = position;
             Height = height;
             Text = text ?? string.Empty;
             Centered = centered;
+            Key = key ?? string.Empty;
         }
+
+        /// <summary>Tên thuộc tính (khung tên, ADR-0011 I7) — khác rỗng: chữ này là thuộc tính đối tác sửa được, không phải chữ cố định.</summary>
+        public string Key { get; }
 
         /// <summary>Chân trái chữ (hoặc tâm khi <see cref="Centered"/>).</summary>
         public Vector2 Position { get; }
@@ -287,25 +291,25 @@ namespace TPArch.Core.Sheets
             // Hàng 1 (dưới cùng): số hiệu | tỷ lệ | ngày.
             d.Thin.Add(new Segment2(new Vector2(x0 + third, lines[0]), new Vector2(x0 + third, lines[1])));
             d.Thin.Add(new Segment2(new Vector2(x0 + (2 * third), lines[0]), new Vector2(x0 + (2 * third), lines[1])));
-            Cell(d, x0, lines[0], lines[1], "SỐ HIỆU", sheet.Number, label, 4 * s, pad);
-            Cell(d, x0 + third, lines[0], lines[1], "TỶ LỆ", "1:" + s.ToString("0.##", CultureInfo.InvariantCulture), label, value, pad);
-            Cell(d, x0 + (2 * third), lines[0], lines[1], "NGÀY", sheet.Date, label, value, pad);
+            Cell(d, x0, lines[0], lines[1], "SỐ HIỆU", sheet.Number, label, 4 * s, pad, SheetAttributeTags.Number);
+            Cell(d, x0 + third, lines[0], lines[1], "TỶ LỆ", "1:" + s.ToString("0.##", CultureInfo.InvariantCulture), label, value, pad, SheetAttributeTags.Scale);
+            Cell(d, x0 + (2 * third), lines[0], lines[1], "NGÀY", sheet.Date, label, value, pad, SheetAttributeTags.Date);
 
             // Hàng 2: thiết kế | người vẽ.
             d.Thin.Add(new Segment2(new Vector2(half, lines[1]), new Vector2(half, lines[2])));
-            Cell(d, x0, lines[1], lines[2], "THIẾT KẾ", info.Company, label, value, pad);
-            Cell(d, half, lines[1], lines[2], "NGƯỜI VẼ", info.Author, label, value, pad);
+            Cell(d, x0, lines[1], lines[2], "THIẾT KẾ", info.Company, label, value, pad, SheetAttributeTags.Company);
+            Cell(d, half, lines[1], lines[2], "NGƯỜI VẼ", info.Author, label, value, pad, SheetAttributeTags.Author);
 
             // Hàng 3: tên bản vẽ (chữ lớn).
-            Cell(d, x0, lines[2], lines[3], "TÊN BẢN VẼ", sheet.Name.ToUpper(CultureInfo.InvariantCulture), label, 4 * s, pad);
+            Cell(d, x0, lines[2], lines[3], "TÊN BẢN VẼ", sheet.Name.ToUpper(CultureInfo.InvariantCulture), label, 4 * s, pad, SheetAttributeTags.Name);
 
             // Hàng 4: chủ đầu tư | địa điểm.
             d.Thin.Add(new Segment2(new Vector2(half, lines[3]), new Vector2(half, lines[4])));
-            Cell(d, x0, lines[3], lines[4], "CHỦ ĐẦU TƯ", info.Owner, label, value, pad);
-            Cell(d, half, lines[3], lines[4], "ĐỊA ĐIỂM", info.Address, label, value, pad);
+            Cell(d, x0, lines[3], lines[4], "CHỦ ĐẦU TƯ", info.Owner, label, value, pad, SheetAttributeTags.Owner);
+            Cell(d, half, lines[3], lines[4], "ĐỊA ĐIỂM", info.Address, label, value, pad, SheetAttributeTags.Address);
 
             // Hàng 5: công trình.
-            Cell(d, x0, lines[4], lines[5], "CÔNG TRÌNH", info.Project.ToUpper(CultureInfo.InvariantCulture), label, value * 1.2, pad);
+            Cell(d, x0, lines[4], lines[5], "CÔNG TRÌNH", info.Project.ToUpper(CultureInfo.InvariantCulture), label, value * 1.2, pad, SheetAttributeTags.Project);
             return d;
         }
 
@@ -368,12 +372,13 @@ namespace TPArch.Core.Sheets
             return d;
         }
 
-        private static void Cell(SheetDrawing d, double x, double yBottom, double yTop, string label, string value, double labelH, double valueH, double pad)
+        private static void Cell(SheetDrawing d, double x, double yBottom, double yTop, string label, string value, double labelH, double valueH, double pad,
+            string key = "")
         {
             d.Texts.Add(new SheetText(new Vector2(x + pad, yTop - pad - labelH), labelH, label));
-            if (!string.IsNullOrWhiteSpace(value))
+            if (key.Length > 0 || !string.IsNullOrWhiteSpace(value))
             {
-                d.Texts.Add(new SheetText(new Vector2(x + pad, yBottom + pad), valueH, value));
+                d.Texts.Add(new SheetText(new Vector2(x + pad, yBottom + pad), valueH, value, key: key));
             }
         }
 

@@ -129,7 +129,7 @@ namespace TPArch.Module.Walls.Services
 
             try
             {
-                List<(long Handle, Wall Wall)> walls = SelectedWalls(doc);
+                List<(long Handle, Wall Wall)> walls = SelectedWalls(doc, out string? pickedOpening);
                 if (walls.Count == 0)
                 {
                     if (_session.IsEditing && ReferenceEquals(_session.Owner, doc))
@@ -147,7 +147,10 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 // R2c: bấm đúng lên MỘT cửa (con trỏ vừa ở trên ô cửa / cánh cửa) → mini panel cửa thay vì tường.
-                WallOpening? door = walls.Count == 1 && _lastPoint.HasValue ? OpeningAt(walls[0].Wall, _lastPoint.Value) : null;
+                // Cửa là block riêng (ADR-0011 I3): chọn đúng block cửa → biết ngay cửa nào; tường cũ (cửa còn trong block tường) → theo con trỏ.
+                WallOpening? door = walls.Count != 1 ? null
+                    : pickedOpening != null ? walls[0].Wall.Openings.FirstOrDefault(o => o.Id == pickedOpening)
+                    : _lastPoint.HasValue ? OpeningAt(walls[0].Wall, _lastPoint.Value) : null;
                 if (door != null)
                 {
                     if (_session.IsEditing)
@@ -265,8 +268,13 @@ namespace TPArch.Module.Walls.Services
                 .FirstOrDefault();
         }
 
-        private static List<(long Handle, Wall Wall)> SelectedWalls(Document doc)
+        /// <summary>
+        /// Tường đang chọn. Chọn MỘT block cửa (không kèm tường nào) → tường chứa cửa đó + <paramref name="openingId"/>; chọn lẫn tường và cửa →
+        /// chỉ lấy tường.
+        /// </summary>
+        private static List<(long Handle, Wall Wall)> SelectedWalls(Document doc, out string? openingId)
         {
+            openingId = null;
             var result = new List<(long, Wall)>();
             PromptSelectionResult selection = doc.Editor.SelectImplied();
             if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0
@@ -277,6 +285,7 @@ namespace TPArch.Module.Walls.Services
 
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
             var warnings = new List<string>();
+            var doors = new List<(WallItem Item, string OpeningId)>();
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 foreach (ObjectId id in selection.Value.GetObjectIds())
@@ -291,9 +300,23 @@ namespace TPArch.Module.Walls.Services
                     {
                         result.Add((id.Handle.Value, item.Wall));
                     }
+                    else
+                    {
+                        (WallItem Item, string OpeningId)? door = WallSelection.TryReadOpening(tr, id, warnings);
+                        if (door.HasValue)
+                        {
+                            doors.Add(door.Value);
+                        }
+                    }
                 }
 
                 tr.Commit();
+            }
+
+            if (result.Count == 0 && doors.Count == 1)
+            {
+                result.Add((doors[0].Item.Id.Handle.Value, doors[0].Item.Wall));
+                openingId = doors[0].OpeningId;
             }
 
             return result;

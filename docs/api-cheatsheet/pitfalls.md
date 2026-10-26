@@ -37,4 +37,16 @@
   (Chờ người dùng xác nhận trong AutoCAD — mục F 270.)
 - 2026-10-24 — Số dim tự bị đẩy ra ngoài đoạn hẹp (dính số bên cạnh: "100 1083", "200" lệch) — AutoCAD tự đặt số khi số không vừa giữa
   hai đường gióng → `Dimtix = true` (đặt trên từng dim, và trong kiểu dim mới) để số luôn ở giữa; số cần dời → `Dimtmove = 2` + `TextPosition`.
-
+- 2026-10-25 (chưa kiểm chứng — mục F 287–289) — Ghi XRecord vào NOD trong `Database.BeginSave` để mục lục `TPA_INDEX` vào luôn file đang lưu
+  (`TPArch.Module.Partner/Services/IndexWriter`). Bọc try/catch, chỉ ghi log; nếu AutoCAD không lưu thay đổi làm trong BeginSave thì chuyển
+  sang ghi mục lục sau mỗi lệnh TPA_* (CommandEnded).
+- 2026-10-25 — Block động: sau khi đổi tham số, `BlockReference.BlockTableRecord` trỏ tới block ẩn danh `*U…`; tên thật =
+  `((BlockTableRecord)tr.GetObject(br.DynamicBlockTableRecord)).Name` (`Fingerprints.EffectiveName`). Tham số động đọc qua
+  `br.DynamicBlockReferencePropertyCollection` (bỏ "Origin"). .NET không tạo được tham số / hành động block động (chỉ Block Editor).
+- 2026-10-25 — Đọc file khác không mở lên màn hình: `new Database(false, true)` + `ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare,
+  true, "")` + `CloseInput(true)`, transaction của chính database đó (không cần khóa document) — `PartnerScanner`.
+- 2026-10-25 — (chưa kiểm chứng trên máy) Đồng bộ sau lệnh AutoCAD thường: `Database.ObjectModified / ObjectAppended / ObjectErased` chỉ ghi
+  handle (không mở đối tượng khác trong sự kiện), kiểm tra lúc `Application.Idle` khi `doc.CommandInProgress` rỗng (khóa document +
+  OpenCloseTransaction), rồi `SendStringToExecute("_TPA_…_AUTO ")` — lệnh tự gửi tách tên riêng + giữ phạm vi đến khi lệnh chạy (Idle có thể chạy lại trước
+  khi lệnh bắt đầu → gửi trùng). Bỏ qua khi lệnh đang chạy là `TPA_*`; `CommandEnded` của U / UNDO / REDO →
+  xóa danh sách (không thì U lùi xong lại bị đồng bộ lại). EATTEDIT sửa `AttributeReference` → lấy `OwnerId` (`OpeningSyncWatcher`).

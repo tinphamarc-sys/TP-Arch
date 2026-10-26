@@ -6,8 +6,10 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -96,7 +98,7 @@ namespace TPArch.Module.Project.Services
             }
             else
             {
-                FillTags(block, walls, set);
+                FillTags(walls, set, placed); // block bộ tag để trống: tag là block có thuộc tính đặt riêng ngoài Model (ADR-0010)
             }
         }
 
@@ -152,8 +154,13 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        private void FillTags(BlockTableRecord block, List<Wall> walls, AnnotationSet set)
+        /// <summary>
+        /// Tag của một mặt bằng (spec tags-v2 T1 + T3, ADR-0010): xóa các tag bộ này vẽ lần trước (<see cref="AnnotationSet.TagHandles"/>) rồi chèn
+        /// mỗi tag thành MỘT block có thuộc tính đặt riêng ngoài Model, toạ độ thật theo lưới — người không có TP-Arch bấm đúp sửa được chữ.
+        /// </summary>
+        private void FillTags(List<Wall> walls, AnnotationSet set, AxisGrid placed)
         {
+            EraseTags(set);
             List<WallType> wallTypes = ReadWallTypes();
             List<DoorType> doorTypes = ReadDoorTypes();
             ObjectId wallLayer = Layer(LayerIds.WallTag);
@@ -161,14 +168,19 @@ namespace TPArch.Module.Project.Services
             double t = TextHeight;
             TagSymbolSettings symbols = _settings.TagSymbols ?? new TagSymbolSettings();
 
-            // Tag tường: một tag mỗi mặt tường liền, phía trong nhà (spec tags-v2 T1); ký hiệu theo hồ sơ Tiêu chuẩn (T3).
+            // Tag tường: một tag mỗi mặt tường liền, phía trong nhà (T1); ký hiệu theo hồ sơ Tiêu chuẩn (T3).
             if (set.TagsWalls)
             {
                 foreach (TagPlacement tag in AnnotationRules.WallTags(walls, w => WallCode(w, wallTypes), t, HalfDepth(symbols.Wall)))
                 {
+                    if (!AnnotationRules.ApplyOverride(tag, set.OverrideFor(tag.SourceId)))
+                    {
+                        continue; // đối tác xóa tag này, người dùng đã chấp nhận (ADR-0011)
+                    }
+
                     WallType? type = tag.Wall is null ? null : WallTypeRules.Find(wallTypes, tag.Wall.TypeId);
                     var values = TagSymbolRules.WallValues(tag.Text, tag.Wall?.Thickness ?? 0, type?.Description);
-                    AddTag(block, tag, wallLayer, symbols.Wall, values);
+                    InsertTag(set, placed, tag, wallLayer, symbols.Wall, values);
                 }
             }
 
@@ -179,67 +191,61 @@ namespace TPArch.Module.Project.Services
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name), t,
                     Math.Max(HalfDepth(symbols.Door), HalfDepth(symbols.Window))))
                 {
+                    if (!AnnotationRules.ApplyOverride(door, set.OverrideFor(door.SourceId)))
+                    {
+                        continue;
+                    }
+
                     WallOpening? opening = door.Opening;
                     DoorType? type = opening is null ? null : DoorTypeRules.Find(doorTypes, opening.TypeId);
                     string kind = TagSymbolRules.OpeningKind(OpeningSymbol(opening, type));
                     var values = opening is null
                         ? TagSymbolRules.OpeningValues(door.Text, 0, 0, 0, null)
                         : TagSymbolRules.OpeningValues(door.Text, opening.Width, opening.Height, opening.SillHeight, type?.Description);
-                    AddTag(block, door, doorLayer, symbols.For(kind), values);
+                    InsertTag(set, placed, door, doorLayer, symbols.For(kind), values);
                 }
             }
         }
 
-        /// <summary>
-        /// Nửa bề sâu (vuông góc tường) của ký hiệu, đo trên giá trị mẫu — để tag đứng hở mặt tường. Block công ty: theo khung bao định nghĩa
-        /// block (trừ thuộc tính) × hệ số chèn; không đọc được → theo hình dự phòng.
-        /// </summary>
-        private double HalfDepth(TagSymbol symbol)
+        /// <summary>Xóa các tag bộ này vẽ lần trước (chỉ đối tượng còn đúng là tag của bộ này — handle cũ có thể đã thành thứ khác).</summary>
+        private void EraseTags(AnnotationSet set)
         {
-            if (symbol.UsesBlock)
+            foreach (long handle in set.TagHandles)
             {
-                double? block = BlockHalfDepth(symbol);
-                if (block.HasValue)
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
+                    || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || reference.ExtensionDictionary.IsNull)
                 {
-                    return block.Value;
+                    continue;
                 }
-            }
 
-            return TagSymbolRules.Layout(symbol, TagSymbolRules.FillLines(symbol, TagSymbolRules.SampleValues), TextHeight).HalfHeight;
-        }
-
-        private double? BlockHalfDepth(TagSymbol symbol)
-        {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (!table.Has(symbol.Block))
-            {
-                return null;
-            }
-
-            var definition = (BlockTableRecord)_tr.GetObject(table[symbol.Block], OpenMode.ForRead);
-            double top = 0;
-            bool any = false;
-            foreach (ObjectId id in definition)
-            {
-                if (!(_tr.GetObject(id, OpenMode.ForRead) is Entity entity) || entity is AttributeDefinition)
+                DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
+                if (!AnnotationStorage.IsTagItem(envelope))
                 {
                     continue;
                 }
 
                 try
                 {
-                    Extents3d box = entity.GeometricExtents;
-                    top = Math.Max(top, Math.Max(Math.Abs(box.MinPoint.Y), Math.Abs(box.MaxPoint.Y)));
-                    any = true;
+                    if (AnnotationStorage.TagItems.Unwrap(envelope!).SetId != set.Id)
+                    {
+                        continue;
+                    }
                 }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
+                catch (System.Exception)
                 {
-                    // Đối tượng không có khung bao: bỏ qua.
+                    continue; // hỏng / bản mới hơn: để nguyên
                 }
+
+                reference.UpgradeOpen();
+                reference.Erase();
             }
 
-            return any ? top * LevelMarkSymbol.InsertScale(symbol.DrawnScale, _settings.DrawingScale) : (double?)null;
+            set.TagHandles.Clear();
         }
+
+        /// <summary>Nửa bề sâu (vuông góc tường) của ký hiệu, đo trên giá trị mẫu — để tag đứng hở mặt tường.</summary>
+        private double HalfDepth(TagSymbol symbol) =>
+            TagSymbolRules.Layout(symbol, TagSymbolRules.Rows(symbol, TagSymbolRules.SampleValues), TextHeight).HalfHeight;
 
         /// <summary>Kiểu ký hiệu thật của lỗ mở: riêng của cửa → của kiểu cửa → của loại cửa trong Cài đặt → đoán theo id loại.</summary>
         private string OpeningSymbol(WallOpening? opening, DoorType? type)
@@ -263,43 +269,83 @@ namespace TPArch.Module.Project.Services
             return string.IsNullOrEmpty(category) ? DoorSymbol.Guess(opening.DoorTypeId) : category!;
         }
 
-        /// <summary>Một tag theo ký hiệu (T3): block công ty có thuộc tính, hoặc hình + dòng chữ của tool (toạ độ cục bộ → xoay theo tag).</summary>
-        private void AddTag(BlockTableRecord block, TagPlacement tag, ObjectId layer, TagSymbol symbol, IReadOnlyDictionary<string, string> values)
+        /// <summary>
+        /// Chèn một tag: block có thuộc tính (định nghĩa theo hình, <see cref="EnsureTagBlock"/>) tại vị trí thật, xoay theo tag, mỗi dòng một thuộc
+        /// tính điền chữ; gắn <see cref="TagItem"/> để ⟳ tìm lại và bản vẽ kịch bản chép theo lưới.
+        /// </summary>
+        private void InsertTag(AnnotationSet set, AxisGrid placed, TagPlacement tag, ObjectId layer, TagSymbol symbol, IReadOnlyDictionary<string, string> values)
         {
-            if (symbol.UsesBlock && TryAddTagBlock(block, tag, layer, symbol, values))
-            {
-                return;
-            }
-
-            List<string> rows = TagSymbolRules.FillLines(symbol, values);
+            List<TagRowContent> rows = TagSymbolRules.Rows(symbol, values);
             if (rows.Count == 0)
             {
-                rows.Add(tag.Text);
+                rows.Add(new TagRowContent(tag.Text, 1, "MA", "Mã"));
+            }
+
+            // Chữ đối tác sửa tay mà người dùng đã chấp nhận (TagOverride) thay chữ tính từ mô hình.
+            TagOverride? manual = set.OverrideFor(tag.SourceId);
+            if (manual != null && manual.Texts.Count > 0)
+            {
+                rows = rows.Select(r => manual.TextFor(r.Tag) is string text ? new TagRowContent(text, r.Scale, r.Tag, r.Prompt) : r).ToList();
             }
 
             TagSymbolLayout shape = TagSymbolRules.Layout(symbol, rows, TextHeight);
-            var u = new Vector2(Math.Cos(tag.Rotation), Math.Sin(tag.Rotation));
-            Vector2 n = u.PerpendicularLeft();
-            Vector2 World(Vector2 p) => tag.At + (u * p.X) + (n * p.Y);
+            ObjectId definitionId = EnsureTagBlock(shape);
+            (Vector2 at, double rotation) = AnnotationRules.ToWorld(tag, placed.Origin, placed.Angle);
+            var reference = new BlockReference(at.ToPoint3d(), definitionId) { Rotation = rotation };
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = layer;
+            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            reference.SetByLayer();
 
-            foreach ((Vector2 center, string value) in shape.Rows)
+            var definition = (BlockTableRecord)_tr.GetObject(definitionId, OpenMode.ForRead);
+            foreach (ObjectId entityId in definition)
             {
-                if (string.IsNullOrWhiteSpace(value))
+                if (!(_tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition attributeDefinition) || attributeDefinition.Constant)
                 {
                     continue;
                 }
 
-                var text = new DBText
+                var attribute = new AttributeReference();
+                attribute.SetAttributeFromBlock(attributeDefinition, reference.BlockTransform);
+                TagRowLayout? row = shape.Rows.FirstOrDefault(r => string.Equals(r.Tag, attributeDefinition.Tag, StringComparison.OrdinalIgnoreCase));
+                attribute.TextString = row?.Text ?? string.Empty;
+                reference.AttributeCollection.AppendAttribute(attribute);
+                _tr.AddNewlyCreatedDBObject(attribute, true);
+                if (!attribute.IsDefaultAlignment)
                 {
-                    TextString = value,
-                    Height = shape.TextHeight,
-                    Rotation = tag.Rotation,
-                    HorizontalMode = TextHorizontalMode.TextCenter,
-                    VerticalMode = TextVerticalMode.TextVerticalMid,
-                };
-                Add(block, text, layer);
-                text.AlignmentPoint = World(center).ToPoint3d();
-                text.AdjustAlignment(_db);
+                    attribute.AdjustAlignment(_db); // chữ căn giữa: tính lại vị trí sau khi đổi chữ
+                }
+            }
+
+            EnvelopeStore.Write(_tr, reference, AnnotationStorage.TagItems.Wrap(new TagItem { SetId = set.Id, GridHandle = set.GridHandle }));
+            Fingerprints.Stamp(_tr, reference, TagIds.Make(set.Id, tag.SourceId), BimKinds.Tag); // vân tay để quét file đối tác (ADR-0011)
+            set.TagHandles.Add(id.Handle.Value);
+        }
+
+        /// <summary>
+        /// Định nghĩa block có thuộc tính cho một hình tag (tên <see cref="TagSymbolRules.BlockName"/> — cùng hình dùng lại). Nét trên layer 0
+        /// (theo layer của tag), mỗi dòng một ATTDEF căn giữa, có lời nhắc tiếng Việt.
+        /// </summary>
+        private ObjectId EnsureTagBlock(TagSymbolLayout shape)
+        {
+            string name = TagSymbolRules.BlockName(shape);
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            table.UpgradeOpen();
+            var block = new BlockTableRecord { Name = name, Origin = Point3d.Origin, Comments = "TP-Arch: ký hiệu tag (block có thuộc tính)" };
+            ObjectId blockId = table.Add(block);
+            _tr.AddNewlyCreatedDBObject(block, true);
+
+            void AddToBlock(Entity entity)
+            {
+                entity.SetDatabaseDefaults(_db);
+                entity.LayerId = _db.LayerZero;
+                block.AppendEntity(entity);
+                _tr.AddNewlyCreatedDBObject(entity, true);
             }
 
             if (shape.Outline.Count > 1)
@@ -307,80 +353,47 @@ namespace TPArch.Module.Project.Services
                 var outline = new Polyline();
                 for (int i = 0; i < shape.Outline.Count; i++)
                 {
-                    Vector2 p = World(shape.Outline[i]);
-                    outline.AddVertexAt(i, new Point2d(p.X, p.Y), shape.Bulges[i], 0, 0);
+                    outline.AddVertexAt(i, new Point2d(shape.Outline[i].X, shape.Outline[i].Y), shape.Bulges[i], 0, 0);
                 }
 
                 outline.Closed = true;
-                Add(block, outline, layer);
+                AddToBlock(outline);
             }
 
             if (shape.CircleRadius > 0)
             {
-                Add(block, new Circle(tag.At.ToPoint3d(), Vector3d.ZAxis, shape.CircleRadius), layer);
+                AddToBlock(new Circle(Point3d.Origin, Vector3d.ZAxis, shape.CircleRadius));
             }
 
             if (shape.EllipseA > 0 && shape.EllipseB > 0)
             {
-                var major = new Vector3d(u.X * shape.EllipseA, u.Y * shape.EllipseA, 0);
-                Add(block, new Ellipse(tag.At.ToPoint3d(), Vector3d.ZAxis, major, shape.EllipseB / shape.EllipseA, 0, Math.PI * 2), layer);
+                AddToBlock(new Ellipse(Point3d.Origin, Vector3d.ZAxis, new Vector3d(shape.EllipseA, 0, 0), shape.EllipseB / shape.EllipseA, 0, Math.PI * 2));
             }
 
             foreach (Segment2 line in shape.Dividers)
             {
-                Add(block, EntityFactory.CreateLine(new Segment2(World(line.Start), World(line.End))), layer);
+                AddToBlock(EntityFactory.CreateLine(line));
             }
-        }
 
-        /// <summary>
-        /// Block công ty: chèn tại vị trí tag (điểm chèn của block = tâm ký hiệu), xoay theo tag, phóng theo tỷ lệ lúc vẽ; thuộc tính điền theo
-        /// tên (<see cref="TagSymbolRules.AttributeTemplate"/>: "Kyhieucua" → mã, "Kich thuoc" → rộng x cao, "Cao do" → cao độ…).
-        /// Block chưa có trong bản vẽ → false (vẽ theo hình của tool + cảnh báo).
-        /// </summary>
-        private bool TryAddTagBlock(BlockTableRecord block, TagPlacement tag, ObjectId layer, TagSymbol symbol, IReadOnlyDictionary<string, string> values)
-        {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (!table.Has(symbol.Block))
+            foreach (TagRowLayout row in shape.Rows)
             {
-                string warning = $"Không thấy block ký hiệu tag \"{symbol.Block}\" trong bản vẽ lẫn thư viện — vẽ theo hình của tool.";
-                if (!Warnings.Contains(warning))
+                var attribute = new AttributeDefinition
                 {
-                    Warnings.Add(warning);
-                }
-
-                return false;
+                    Tag = row.Tag,
+                    Prompt = row.Prompt,
+                    TextString = row.Text,
+                    Height = row.Height,
+                    HorizontalMode = TextHorizontalMode.TextCenter,
+                    VerticalMode = TextVerticalMode.TextVerticalMid,
+                    LockPositionInBlock = true,
+                };
+                AddToBlock(attribute);
+                attribute.Position = row.Center.ToPoint3d();
+                attribute.AlignmentPoint = row.Center.ToPoint3d();
+                attribute.AdjustAlignment(_db);
             }
 
-            ObjectId symbolId = table[symbol.Block];
-            double s = LevelMarkSymbol.InsertScale(symbol.DrawnScale, _settings.DrawingScale);
-            var nested = new BlockReference(tag.At.ToPoint3d(), symbolId) { ScaleFactors = new Scale3d(s), Rotation = tag.Rotation };
-            Add(block, nested, layer);
-
-            var definition = (BlockTableRecord)_tr.GetObject(symbolId, OpenMode.ForRead);
-            foreach (ObjectId id in definition)
-            {
-                if (!(_tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition attributeDefinition) || attributeDefinition.Constant)
-                {
-                    continue;
-                }
-
-                var attribute = new AttributeReference();
-                attribute.SetAttributeFromBlock(attributeDefinition, nested.BlockTransform);
-                string? template = TagSymbolRules.AttributeTemplate(attributeDefinition.Tag);
-                if (template != null)
-                {
-                    attribute.TextString = TagSymbolRules.Fill(template, values);
-                }
-
-                nested.AttributeCollection.AppendAttribute(attribute);
-                _tr.AddNewlyCreatedDBObject(attribute, true);
-                if (!attribute.IsDefaultAlignment)
-                {
-                    attribute.AdjustAlignment(_db); // thuộc tính căn giữa: tính lại vị trí sau khi đổi chữ
-                }
-            }
-
-            return true;
+            return blockId;
         }
 
         /// <summary>Kiểu dim của tool theo tỷ lệ: chữ 2,5 mm trên đường dim, gạch chéo 1 mm, số nguyên mm, chữ theo kiểu chữ hiện hành.</summary>
@@ -508,7 +521,7 @@ namespace TPArch.Module.Project.Services
             return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
         }
 
-        private AxisGrid? GridByHandle(long handle)
+        internal AxisGrid? GridByHandle(long handle)
         {
             if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
             {

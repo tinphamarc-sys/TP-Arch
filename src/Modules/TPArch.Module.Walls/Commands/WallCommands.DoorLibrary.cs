@@ -122,7 +122,7 @@ namespace TPArch.Module.Walls.Commands
                     }
 
                     var warnings = new List<string>();
-                    WallItem? item = db.Run(tr => WallSelection.TryRead(tr, result.ObjectId, warnings));
+                    WallItem? item = db.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings));
                     PrintWarnings(ed, warnings);
                     if (item is null)
                     {

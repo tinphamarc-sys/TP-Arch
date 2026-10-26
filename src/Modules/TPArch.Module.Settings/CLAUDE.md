@@ -23,14 +23,15 @@ gửi `TPA_SETTINGS_SAVE` → lệnh ghi NOD `TPA_SETTINGS` + tạo / cập nh�
 | Giao diện | `ViewModels/`, `Views/` |
 | Hộp chọn màu / danh sách hatch của AutoCAD | `Services/` (sau interface `IColorPicker`, `IHatchPicker`; bảng chọn + ảnh xem trước hatch dùng chung ở `TPArch.UI/Hatching`) |
 
-## Ký hiệu tag (tags-v2 T3 / T4, 24/10)
+## Ký hiệu tag (tags-v2 T3 / T4, 24/10 — sửa 25/10)
 
 - Dữ liệu `ProjectSettings.TagSymbols` (Core `Settings/TagSymbols.cs`), mặc định `standards/symbols.json`.
 - Tab chỉ hiện tóm tắt (mục 6); sửa ở bảng giữa màn hình `TPA_TAG_SYMBOLS` (`Commands/TagSymbolCommands.cs` → `Views/TagSymbolsDialog`,
   `ViewModels/TagSymbolsDialogViewModel`, xem trước `Views/TagSymbolPreview`). Lệnh ghi THẲNG vào bản vẽ (không qua Pending / Lưu của tab;
   nếu tab có bản nháp thì chép `TagSymbols` vào bản nháp) rồi gửi `TPA_VIEW_UPDATE` vẽ lại tag.
-- "Lấy block trong bản vẽ…": bảng đóng với `PickBlockRequested` → lệnh hỏi block + tỷ lệ → Wblock ra `%AppData%\TPArch\Symbols\<tên>.dwg`
-  → mở lại bảng. Thư viện mẫu cá nhân `Services/TagSymbolLibrary` (`tag-symbols.json`).
+- Bảng: 1. tạo từ mẫu (tool + ★ thư viện) → 2. chỉnh (hình, dòng + cỡ chữ từng dòng, đệm, kẻ ngang) → 3. ★ lưu thư viện cá nhân
+  `Services/TagSymbolLibrary` (`%AppData%\TPArch\Symbols\tag-symbols.json`). "Block công ty" bỏ 25/10. Tag trong bản vẽ là block có thuộc tính
+  (ADR-0010) — vẽ ở module Project.
 
 ## Thêm một mục cài đặt mới
 

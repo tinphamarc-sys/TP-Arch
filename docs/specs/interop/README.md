@@ -1,0 +1,342 @@
+# Tương thích đối tác — file mở bằng AutoCAD thường, tool đọc lại thay đổi (chặng I)
+
+Trạng thái: **đã chốt 25/10** — mục tiêu, nguyên tắc, Q1–Q5 (cuối file). Đã ghi `AGENTS.md`, ADR-0011. Đang làm I1 (nhánh
+`claude/interop-plan`).
+
+## Mục tiêu (người dùng chốt 25/10)
+
+1. **Đối tác không cài TP-Arch** dùng AutoCAD thường vẫn quản lý và chỉnh được dễ dàng mọi thứ trong file. Đặc biệt là mọi thứ tool tạo
+   ra: tag, ký hiệu, tường, cửa, cấu kiện, nội thất, thư viện, mô hình…
+2. **Người có TP-Arch nhận lại file**: tool quét và đọc lại những gì đối tác đã chỉnh, chuẩn hóa về BIM của tool. Một **tab Thay đổi**
+   liệt kê và quản lý các thay đổi đó, để người dùng biết đối tác đã sửa gì rồi vẽ tiếp dự án bằng tool.
+3. Cách làm người dùng gợi ý: mọi thư viện, cấu kiện, ký hiệu… của tool là block có thông tin (block reference / block động / thuộc tính /
+   block definition), để tool hiểu theo BIM mà AutoCAD thường vẫn sửa được.
+   Ảnh tham khảo 25/10 là block của công ty người dùng:
+   - Cửa `CUADI - MB - 1C`: tham số động RCUA, DT, Hinge, Swing, Opening Angle; thuộc tính TEN_CUA, KICH_THUOC, QUI_CACH.
+   - Ký hiệu cửa tròn `Ky hieu cua`: thuộc tính Kyhieucua, Kich thuoc, Cao do.
+   - Ký hiệu cos `level_elev`: tham số động vị trí chữ; thuộc tính COTCAODO, TENSAN.
+   - Ký hiệu mặt cắt `NT_Ky hieu cat doi`: tham số động Distance, Flip state, Angle; thuộc tính ky hieu, BANVE.
+
+## Hiện trạng (25/10)
+
+| Thứ | Đang vẽ thế nào | Đối tác làm được gì (không có tool) |
+| --- | --- | --- |
+| Tường, cột, dầm, sàn, phòng, khung nhìn, bảng thống kê | Block **ẩn danh** `*U` + JSON trong XRecord | Dời / xoay / copy / xóa cả khối. Chữ, kích thước nằm trong JSON → không thấy, không sửa được |
+| Cửa / cửa sổ | Vẽ **lồng trong block tường** (block cửa thư viện lồng bên trong) | Không chọn riêng được cửa |
+| Tag tường / cửa | Block có thuộc tính đặt riêng (ADR-0010, PR #6) | Bấm đúp sửa chữ ✔ |
+| Ký hiệu cos, mặt cắt, trích đoạn, bóng trục, khung tên | Nét + chữ rời trong block ẩn danh | Phải EXPLODE / REFEDIT |
+| Nội thất | Block có tên (thư viện) + JSON | Dời / xoay / copy; không có thuộc tính |
+| ⟳ Cập nhật | Vẽ lại từ JSON | Sửa của đối tác **bị ghi đè** |
+
+Đã có sẵn một phần đọc lại: MOVE / ROTATE / MIRROR khối tường được gộp vào dữ liệu (`WallTransform`, `WallReader`).
+
+## Nguyên tắc (đã ghi AGENTS.md — áp dụng cho MỌI thứ tool vẽ từ nay)
+
+1. **Chỉ dùng đối tượng AutoCAD chuẩn**: block, thuộc tính, block động, polyline, hatch, dim, MText, Table. Không đối tượng riêng (custom
+   object / proxy). Xem, in, sửa đều không cần TP-Arch.
+2. **Mỗi đối tượng BIM = một block reference cấp ngoài cùng trong Model, có tên dễ đọc**. Vd. `TPA_CUA_D1`, `TPA_TUONG_T220_<mã hình>`,
+   `TPA_TAG_<mã hình>`. Dùng block có tên, không dùng `*U`, để đối tác nhìn tên trong Properties là biết. Thông tin chia 4 lớp:
+   - **Thuộc tính hiện** cho chữ ghi trên bản vẽ: mã, kích thước, cao độ, tên phòng…
+   - **Thuộc tính ẩn** (Invisible) cho thông số BIM đối tác hay sửa: MA_KIEU, RONG, CAO, DAY, CAO_DO_CHAN, VAT_LIEU… Đối tác sửa trong
+     Properties › Attributes hoặc bấm đúp (EATTEDIT).
+   - **Tham số động** (block động) cho kích thước kéo được: rộng cửa, hướng mở, bản lề, lật, độ dài đường cắt… Chỉ dùng với đồ thư viện.
+   - **JSON trong XRecord** (như nay) cho phần đối tác không chạm tới: id, quan hệ (cửa thuộc tường nào, tag thuộc bộ nào), lịch sử, kèm
+     **dấu vân tay** lúc tool ghi lần cuối.
+3. **Mỗi thông số BIM khai báo MỘT chỗ ở trên bản vẽ** (bảng ánh xạ `ParamMap`): thuộc tính tên X / tham số động Y / hình (điểm chèn, góc,
+   tỷ lệ). Tool ghi và đọc hai chiều qua bảng này, không viết cứng ở nhiều nơi.
+4. **Không bao giờ ghi đè im lặng sửa của đối tác.** Trước ⟳ và khi mở file có TP-Arch → quét. Có chỗ lệch → báo, xử lý ở tab Thay đổi.
+   Ngoại lệ an toàn (Q2): dời / xoay có thể tự nhận.
+5. **Tên block, layer, thuộc tính: chữ không dấu, theo ⚙ Tiêu chuẩn** (đối tác đọc được, máy không bị lỗi font). Lời nhắc thuộc tính tiếng
+   Việt có dấu.
+6. **Thư viện = file DWG chứa block (có thể là block động) + file khai báo ánh xạ thông số.** Công ty thay bằng block của mình được (Q1).
+
+## Ràng buộc kỹ thuật phải biết
+
+- **Block có thuộc tính thì tool tự tạo được, block động thì không** (người dùng hỏi 25/10).
+  - Block thuộc tính chỉ là block thường có thêm ô chữ ATTDEF. API có đủ hàm để tạo, nên tag hiện nay tool tự sinh được.
+  - Block động có thêm tham số (Linear, Flip, Visibility…) và hành động (Stretch, Move, Flip…) nối thành "đồ thị" bên trong block.
+    Autodesk chỉ cho tạo đồ thị đó bằng Block Editor; .NET / ObjectARX không có hàm công khai để tạo.
+  - Hướng khả thi: (a) vẽ tay một lần bằng Block Editor rồi để trong thư viện DWG, tool chèn + đặt giá trị (chắc chắn, đã chọn);
+    (b) tool gõ thay người dùng các lệnh của Block Editor (BEDIT, BPARAMETER, BACTION…) — dễ gãy theo phiên bản AutoCAD, chỉ thử
+    nghiệm sau.
+- **AutoCAD .NET API không tạo được tham số / hành động của block động.** API chỉ đọc và đặt giá trị trên block động đã có sẵn
+  (`DynamicBlockReferencePropertyCollection`). ⇒ Block động phải vẽ tay bằng Block Editor (người dùng / công ty, AI hướng dẫn từng bước)
+  rồi để trong thư viện DWG. Tool chèn, đặt giá trị (RCUA = 900…), rồi đọc lại.
+- Đổi tham số động thì AutoCAD đổi block của reference sang block ẩn danh theo trạng thái. Tên thật lấy qua
+  `DynamicBlockTableRecord` → ghi `docs/api-cheatsheet/`.
+- Hình tự do (tường nhiều đoạn, sàn, mái, phòng) không làm block động được → block có tên + thuộc tính. Muốn đối tác sửa được HÌNH thì
+  xem Q3.
+- XRecord đi theo COPY: id trùng → tool nhận là "bản sao" và cấp id mới. XRecord mất khi EXPLODE / ERASE → tool nhận "đã nổ / đã xóa" nhờ
+  mục lục.
+- Phần mềm khác (BricsCAD, ZWCAD, GstarCAD): block + thuộc tính chạy tốt; block động chỉ hỗ trợ một phần. Đối tác dùng các phần mềm này
+  vẫn sửa được thuộc tính.
+
+## Đọc lại thay đổi (bộ quét)
+
+- **Dấu vân tay** của mỗi đối tượng, tool ghi mỗi lần vẽ: handle, tên block, điểm chèn, góc, tỷ lệ (âm = lật), layer, giá trị thuộc tính,
+  giá trị tham số động, băm hình.
+- **Mục lục** (NOD `TPA_INDEX`): id → handle + vân tay. Dùng để biết thứ đã bị xóa / nổ.
+- **Quét khi người dùng chọn file (hoặc nhiều file trong thư mục) đối tác gửi lại** (Q4). Tool đọc file đó ngầm (không cần mở lên màn
+  hình) và **so 3 chiều**:
+  - **Gốc** = dấu vân tay nằm trong file đối tác. Đó là trạng thái lúc tool ghi lần cuối, trước khi gửi.
+  - **Đối tác** = hiện trạng các đối tượng trong file đối tác.
+  - **Của tôi** = file đang mở trên máy người có tool. Người dùng có thể đã vẽ tiếp sau khi gửi.
+  - Đối tác đổi một thông số mà người dùng KHÔNG đổi → áp được. Cả hai cùng đổi một thông số, hoặc đối tượng đã bị xóa ở file của tôi →
+    **xung đột**: cảnh báo, không tự áp.
+  - Thay đổi được áp vào **file đang mở** (file gốc của người dùng). File đối tác chỉ đọc, không bị sửa.
+- Mục lục (`TPA_INDEX`) được tool ghi lại mỗi lần LƯU file. File đối tác lưu bằng AutoCAD thường không cập nhật mục lục, nên mục lục
+  trong file đối tác = danh sách lúc gửi → biết đối tác đã xóa gì.
+- Phân loại:
+
+| Loại thay đổi | Nhận biết | Tool đề xuất (chấp nhận = chuẩn hóa) |
+| --- | --- | --- |
+| Dời / xoay / lật | điểm chèn / góc / tỷ lệ âm khác | cập nhật vị trí trong dữ liệu (tường đã có) |
+| Sửa thuộc tính | giá trị khác vân tay | đổi thông số BIM. Vd. KICH_THUOC "900x2200" → rộng 900, cao 2200; chữ không hiểu → hỏi |
+| Sửa tham số động | giá trị khác | đổi thông số (RCUA → rộng cửa, Swing → hướng mở…) |
+| Bản sao | id trùng / handle khác vân tay | thêm đối tượng mới, cấp id mới |
+| Xóa | id trong mục lục, không còn trong bản vẽ | xóa khỏi mô hình (thống kê, dim, tag cập nhật) |
+| Nổ (EXPLODE) | như xóa + nét rời tại chỗ cũ | hỏi: dựng lại từ dữ liệu / xóa hẳn |
+| Chèn thêm block thư viện | block đã đăng ký nhưng chưa có dữ liệu | "nhận nuôi": tạo dữ liệu từ thuộc tính / tham số |
+| Đổi layer / màu | khác vân tay | ghi nhận, mặc định bỏ qua |
+| Nét CAD thường mới | line / polyline trên layer tường… | gợi ý chuyển thành tường (giống "Nét CAD → trục" của G2) — làm sau |
+
+## Tab "Đối tác" — bảng thay đổi (Q2)
+
+- Nút **Chọn file đối tác…** (chọn một hoặc nhiều file DWG) → quét → đầu bảng tóm tắt: "File X: đối tác sửa 12 thứ — 3 cửa đổi kích thước,
+  1 tường dời, 2 tag sửa chữ, 1 cửa bị xóa; 1 xung đột".
+- Bảng mỗi dòng một đối tượng: loại, mã, thay đổi (cũ → mới), trạng thái (**Áp được** / **Xung đột: lý do** / **Chưa hiểu**). Bấm dòng
+  → zoom tới đối tượng trong file đang mở.
+- Mỗi dòng một ô chọn. Nút **Áp các mục đã chọn**, **Áp hết** (bỏ qua các dòng xung đột), **Bỏ qua**.
+- **An toàn khi áp** (người dùng chốt: tránh làm hỏng file / đối tượng khiến tool mất thông tin BIM):
+  1. Mỗi mục áp trong **một giao dịch riêng**. Lỗi giữa chừng → hủy riêng mục đó (file không đổi), dòng chuyển "Lỗi: …". Các mục khác vẫn
+     áp tiếp.
+  2. Trước khi áp, kiểm tra hợp lệ bằng Core: thông số đọc được (vd. "900x2200"), kiểu tồn tại, tường còn đủ dài cho cửa… Không hợp lệ →
+     cảnh báo, không áp.
+  3. Sau khi áp, đọc lại đối tượng và kiểm tra dữ liệu BIM đọc được. Không đọc được → hoàn tác mục đó.
+  4. Dòng xung đột / lỗi giữ trong bảng kèm lý do + nút zoom, để người dùng tự sửa bằng tool trên file của mình.
+  5. Một lần mở bảng (một lệnh, có thể áp nhiều lượt) = một bước UNDO của AutoCAD.
+- **Nhật ký** lưu trong bản vẽ (NOD `TPA_CHANGELOG`): file đối tác, ngày quét, từng mục, kết quả (đã áp / bỏ qua / xung đột / lỗi).
+- Mỗi loại đối tượng có một **bộ áp** riêng (module của loại đó đăng ký với module Đối tác), cùng khung an toàn ở trên.
+- Sau: xuất danh sách thay đổi (Excel / PDF) gửi lại đối tác.
+
+## Mức hỗ trợ theo loại đối tượng (đề xuất)
+
+| Đối tượng | Đối tác sửa bằng AutoCAD thường | Tool đọc lại |
+| --- | --- | --- |
+| Tag tường / cửa | chữ (EATTEDIT), dời | chữ khác mô hình → hỏi đổi mã kiểu / giữ chữ tay; dời → giữ vị trí tay |
+| Cửa / cửa sổ | **I3 ✔**: block `TPA_CUA_…` riêng, thuộc tính ẩn MA_KIEU, RONG, CAO, CAO_DO; dời dọc tường, lật, xoay 180°, copy, xóa. Sau (I8): block động rộng / hướng mở | đổi thông số + vị trí trên tường, tường khoét lại |
+| Tường | **I4 ✔**: block `TPA_TUONG_…`, dời / xoay / lật / copy / xóa; thuộc tính MA_KIEU, DAY, CAO, CAO_DO_CHAN; hình (Q3 → I8) | dời / copy / xóa + thuộc tính |
+| Cột, dầm, sàn | **I5 ✔**: block `TPA_COT_ / TPA_DAM_ / TPA_SAN_…`; thuộc tính mã kiểu, ký hiệu, kích thước, cao / cao độ; dời / xoay / lật / copy / xóa | cập nhật |
+| Nội thất | **I6 ✔**: block thư viện có tên + vân tay; đồ dựng sẵn thuộc tính TEN, RONG, SAU; dời / xoay / lật / copy / xóa. Block động: I8 | cập nhật / nhận nuôi (I8) |
+| Phòng | **I6 ✔**: tag `TPA_PHONG_…` — TEN_PHONG (hiện), SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (DIEN_TICH, COS chỉ đọc) | tên, số, vật liệu, cao trần, dời tag |
+| Ký hiệu cos | **I7a ✔**: block `TPA_KHCOS_…` (COS hiện, TEN_TANG ẩn) hoặc block tự vẽ của công trình ở cấp ngoài cùng | cos sửa tay → gắn tầng / lệch |
+| Mặt cắt / trích đoạn | **I7b ✔**: đường cắt `TPA_DUONG_CAT_…` (TEN_MAT_CAT / TEN_MAT_CAT_2 hiện), khung mặt cắt `TPA_MAT_CAT_…`, vùng trích `TPA_VUNG_TD_…` (TEN_TRICH_DOAN), khung trích đoạn `TPA_TRICH_DOAN_…` (TEN_BAN_VE / TY_LE). Block động (lật, độ dài): I8 | tên, tên bản vẽ, tỷ lệ, vị trí / phía nhìn đường cắt |
+| Lưới trục | bóng trục = block thuộc tính TEN_TRUC; trục = line — **I7c** | sửa tên trục → đổi tên |
+| Dim | dim thường | không đọc (sinh lại) |
+| Khung tên, bảng thống kê | **I7a ✔** khung tên `TPA_KHUNG_…` 9 thuộc tính; bảng thống kê / danh mục: I7c | tên bản vẽ, ngày; thông tin dự án → ghi chú |
+| Mô hình 3D | solid thường | không đọc (dựng lại) |
+
+## Lộ trình — chặng I (Q5: làm ngay, nâng cấp MỌI đối tượng đã có, sau đó mọi phát triển đi theo hướng này)
+
+| Bước | Nội dung | Nghiệm thu |
+| --- | --- | --- |
+| I0 | Spec + quy tắc AGENTS.md + ADR-0011 (25/10) | ✔ người dùng chốt Q1–Q5 |
+| I1 | Nền:<br>• Core `Interop`: `BimFingerprint`, `BimIndex`, `ChangeScanner` so 3 chiều + xung đột, `AttributeValues` đọc số liệu thuộc tính<br>• lớp Cad `Fingerprints` (đọc / đóng vân tay, tên block động, tham số động)<br>• module **Đối tác** (`TPArch.Module.Partner`): ghi mục lục khi lưu; lệnh `TPA_PARTNER_SCAN` chọn file đối tác → in tóm tắt<br>• tag đóng vân tay | đối tác sửa chữ / dời / copy / xóa tag → quét liệt kê đúng, xung đột đúng |
+| I2 | Tab **Đối tác**: bảng thay đổi, zoom, áp từng mục / áp hết, khung áp an toàn, nhật ký; bộ áp cho tag | áp hết không hỏng file; mục lỗi có cảnh báo |
+| I3 ✔ code | **Cửa / cửa sổ** thành block reference riêng (tách khỏi block tường, tường khoét theo cửa) + thuộc tính MA_KIEU, RONG, CAO, CAO_DO… + bộ áp | đối tác đổi kích thước / dời cửa → áp được, tường khoét lại |
+| I4 ✔ code | **Tường** → block có tên + thuộc tính (MA_KIEU, DAY, CAO, CAO_DO_CHAN) + bộ áp (dời đã có) | đối tác sửa thuộc tính / dời / copy / xóa → áp được |
+| I5 ✔ code | **Cột, dầm, sàn** (Cấu kiện) → như trên | như trên |
+| I6 ✔ code | **Phòng, nội thất** + thư viện: thuộc tính, đăng ký block (động) của công ty + bảng ánh xạ | block công ty dùng như đồ của tool |
+| I7a ✔ code (cos, tên bản vẽ, khung tên) / I7b ✔ code (mặt cắt, trích đoạn) / I7c (bóng trục, bảng) | **Ký hiệu**: cos, mặt cắt / mặt đứng, trích đoạn, bóng trục, tên bản vẽ, khung tên, bảng thống kê → block thuộc tính | sửa ký hiệu không cần tool, quét đọc lại |
+| I8 | Block động thư viện (cửa, cos, mặt cắt — người dùng vẽ bằng Block Editor theo hướng dẫn); nhận nuôi block thư viện / nét CAD → tường | đối tác kéo tham số động / vẽ thêm → tool nhận |
+
+Mỗi bước = 1–2 phiên, một PR. Làm I1 → I8 trước G1b. Mỗi loại chuyển xong thì bản vẽ cũ tự nâng cấp ở lần ⟳ đầu (có migration + test).
+
+Nghiệm thu chung: mở file trên máy KHÔNG có TP-Arch (máy thứ 2 của người dùng) → sửa thử ~10 loại thay đổi ở bảng trên → mở lại bằng tool
+→ tab Thay đổi liệt kê đủ → chấp nhận → bản vẽ đúng chuẩn, vẽ tiếp bình thường.
+
+## Ghi chú I1 (đã code 25/10, nhánh `claude/interop-plan`)
+
+- Core `TPArch.Core/Interop`:
+  - `BimFingerprint` (+ `BimKinds`, `BimIndex`, `InteropStorage`: khóa `TPA_FP` / `tpa.fp`, NOD `TPA_INDEX` / `tpa.index`);
+  - `ChangeScanner` (`ScannedObject`, `PartnerChange`, `FieldChange`; so 3 chiều, bản sao, xóa, thêm mới, xung đột từng trường);
+  - `AttributeValues` (số, kích thước, cao độ).
+  - Test `ChangeScannerTests`, `AttributeValuesTests`.
+- Cad `TPArch.Cad.AutoCAD/Interop/Fingerprints` (Capture / Stamp / Read / ScanModel / EffectiveName); `EnvelopeStore.WriteKey / ReadKey`.
+- Module `TPArch.Module.Partner` (Order 30, chưa có tab):
+  - `IndexWriter` ghi mục lục khi lưu;
+  - `TPA_PARTNER_SCAN` + `PartnerScanner` (ReadDwgFile, chỉ đọc), in kết quả ra dòng lệnh;
+  - nút ribbon "Đối tác › Quét file đối tác".
+- Tag tường / cửa đóng vân tay (mã BIM `tag:<bộ>:<tường:đoạn | lỗ mở>`, `TagPlacement.SourceId`).
+- Thử tay: mục F 287–291.
+
+## Ghi chú I2 (đã code 25/10, nhánh `claude/interop-i2`)
+
+- Core:
+  - `PartnerChange.Theirs` / `SourceFile` / `ApplyStatus` / `ApplyMessage`, `ApplyStatuses`;
+  - `ChangeLog` (NOD `TPA_CHANGELOG`, tối đa 500 mục);
+  - `TagOverride` trong bộ tag (`tagOverrides`: vị trí / góc theo toạ độ lưới, chữ thuộc tính, ẩn — giữ qua ⟳);
+  - `AnnotationRules.ToLocal` / `ApplyOverride`, `TagIds`.
+- Cad: `IPartnerApplier` + `PartnerAppliers` (danh bạ, mỗi module đăng ký bộ áp cho loại của mình), `PartnerApplyResult`.
+- Project: `TagPartnerApplier`, đăng ký ở `ProjectModule`.
+  - Áp dời / xoay / sửa chữ / xóa của tag qua `TagOverride`, rồi vẽ lại bộ tag và kiểm tra tag còn đọc được.
+  - Bản sao / thêm mới → "chưa hỗ trợ"; layer / tỷ lệ → bỏ qua kèm ghi chú.
+- Module Partner:
+  - tab **Đối tác** (thanh icon, chặng Xuất bản): nút quét, mở bảng, tóm tắt, nhật ký 15 mục mới nhất;
+  - bảng giữa màn hình `PartnerChangesDialog`: chọn, lọc, Áp mục đã chọn, Áp hết, Zoom tới;
+  - `PartnerApplyRunner`: mỗi mục một giao dịch con, lỗi → hoàn tác mục đó, ghi nhật ký;
+  - lệnh `TPA_PARTNER_CHANGES`.
+- Một lần mở bảng (một lệnh) = một bước UNDO cho mọi lần áp trong lệnh đó.
+- Loại chưa có bộ áp (tường…) hiện "Chưa hỗ trợ" tới I4–I8 (cửa: I3).
+- Thử tay: F 292–298.
+
+## Ghi chú I3 (đã code 25/10, nhánh `claude/interop-i3-doors`)
+
+- Mỗi cửa / cửa sổ = MỘT block reference riêng cạnh tường (cùng không gian), tên `TPA_CUA_<mã kiểu>_<8 hex băm hình>`; block tường chỉ còn
+  tường đã khoét. Trong block: nét trên layer 0 (theo layer cửa của block ref) + 4 thuộc tính ẩn **MA_KIEU, RONG, CAO, CAO_DO** (lời nhắc tiếng
+  Việt). Chèn tại điểm neo (giữa lỗ mở trên tim tường), xoay theo tường, layer cửa.
+- Dữ liệu trên block cửa: envelope `tpa.opening` {wallId, wallHandle, openingId} + vân tay (kind `door`, BimId = mã lỗ mở). Dữ liệu tường
+  (`tpa.wall`) vẫn là nguồn chuẩn; `Wall.OpeningRefs` (mã lỗ mở → handle block cửa) để biết block cửa nào bị xóa.
+- Core `Walls/OpeningObjects.cs`: neo / hình cục bộ / tên block / giá trị thuộc tính; `OpeningSync.Apply` (kiểm tra hết rồi mới đổi: mã kiểu
+  phải có trong bảng Kiểu cửa, RONG / CAO / CAO_DO là số, dời phải còn trên tường, chỉ xoay 180° hoặc lật — lật trái phải đổi bản lề, lật
+  trong ngoài đổi hướng mở, không chồng cửa khác) và `OpeningSync.AddCopy`. Test `OpeningObjectsTests`.
+- Sửa bằng lệnh AutoCAD TRONG PHIÊN (MOVE, COPY, ERASE, MIRROR, ROTATE 180°, Properties, EATTEDIT): `OpeningSyncWatcher` nhớ handle đối
+  tượng vừa sửa → lúc rảnh gửi `TPA_OPENING_SYNC_AUTO` (chỉ các đối tượng đó, không gửi trùng) → tường khoét lại theo cửa. MIRROR có xóa
+  bản gốc / cắt + dán (bản mới thay bản gốc) = dời / lật cửa gốc, không phải "thêm + xóa" (bộ so 3 chiều cũng vậy: bản gốc mất + đúng một
+  bản sao → "sửa"). Tường đọc lỗi → giữ nguyên cửa của nó (không xóa). Sửa sai (dời ra khỏi tường, xoay xiên, gõ chữ vào RONG…) →
+  cửa về như cũ + báo dòng lệnh. Dời / xoay / lật / COPY tường kèm cửa → cửa đi theo tường. U lùi bước đồng bộ, không đồng bộ lại.
+- Mở thẳng file đối tác gửi lại: KHÔNG tự áp (Q4) — tab Đối tác › **Quét file đang mở** (`TPA_PARTNER_SCAN_SELF`) so với vân tay + mục lục
+  trong chính file → bảng thay đổi như quét file đối tác (không có xung đột). Quét TRƯỚC khi lưu (lưu ghi mục lục mới → mất dấu thứ bị xóa).
+  Gõ tay `TPA_OPENING_SYNC` = đồng bộ hết không hỏi.
+- Bộ áp `DoorPartnerApplier` (module Tường): sửa / dời / xoay / lật → `OpeningSync.Apply`, dời tính theo ĐỘ DỜI của đối tác cộng vào vị trí
+  cửa trong file của bạn; xóa → bỏ lỗ mở; bản sao → thêm lỗ mở; cửa đối tác chèn thêm → "chưa hỗ trợ" (I8). Áp xong vẽ lại tường, kiểm tra
+  mọi block cửa còn vân tay. Đổi MA_KIEU sang kiểu dùng block thư viện → nạp block trước giao dịch (`IPartnerApplierPreparation`). Quét file
+  đang mở: bản sao / bản thay chỗ của đối tác nằm ngay trong file → áp xong bộ chạy xóa bản đó (`PartnerChange.InOpenFile`).
+- Tường vẽ trước I3 (cửa nằm trong block tường): vẫn hiển thị như cũ; lần vẽ lại đầu tiên (sửa tường / cửa, ⟳, `TPA_WALL_REGEN`) tự tách cửa
+  thành block riêng.
+- Chưa: tham số động (rộng / lật bằng grip động — I8); đối tác xoay tường cả cụm → cửa báo "phải song song tường" tới I4.
+- Thử tay: F 299–312.
+- **Đối tác cũng có TP-Arch** (người dùng thử 25/10: sửa file đối tác trên máy có tool → quét ra 0 thay đổi): tool bên đó vẽ lại → đóng
+  vân tay MỚI, lưu → ghi lại mục lục ⇒ mất "gốc lúc gửi". `ChangeScanner` nhận ra khi một đối tượng chung có vân tay bên đối tác mới hơn
+  bên bạn (không có TP-Arch thì đối tác không tạo được vân tay mới), rồi:
+  - gốc của đối tượng = vân tay CŨ hơn trong hai bên (bên đối tác mới hơn → gốc = bên bạn) → thấy dời / sửa;
+  - mốc lúc gửi = vân tay mới nhất hai bên còn giống hệt; có bên bạn, không còn bên đối tác: ghi trước mốc → "đã xóa" (áp được), ghi sau
+    mốc → xung đột "đối tác xóa hoặc bạn thêm / vẽ lại sau khi gửi";
+  - chỉ có bên đối tác, ghi sau mốc → "thêm mới" (đối tác thêm bằng TP-Arch; cửa: chưa áp được — I8);
+  - tag (sinh từ mô hình) không so kiểu này — tool vẽ lại tag không phải đối tác sửa tay. Dòng loại này có ghi chú "File đối tác đã được
+    TP-Arch ghi lại". Test `ChangeScannerTests.Partner_With_Tool_*`.
+- Tường chưa có vân tay → dời / sửa tường chưa hiện trong bảng tới I4.
+
+## Ghi chú I4 (đã code 25/10, nhánh `claude/interop-i4-walls`)
+
+- Mỗi tường = block reference tại gốc toạ độ trỏ tới block CÓ TÊN `TPA_TUONG_<mã kiểu>_<8 hex băm dữ liệu tường>` (trước: `*U`); trong block:
+  hatch, mép, tim, trát + 4 thuộc tính ẩn **MA_KIEU, DAY, CAO, CAO_DO_CHAN** (ở điểm đầu tường). Vân tay kind `wall`, BimId = mã tường.
+  Tường vẽ trước I4 chuyển sang block có tên ở lần vẽ lại đầu (sửa tường, `TPA_WALL_REGEN`, MOVE…). Block tường không còn ai dùng
+  (khung nhìn chép tường cũ đã vẽ lại) được dọn để danh sách block của đối tác gọn.
+- Core `Walls/WallObjects.cs`: `WallAttributeTags`, `WallObjects` (tên block, giá trị thuộc tính, `MakeCopy` — bản sao = tường mới, cửa
+  mã mới), `WallSync.ApplyAttributes` (MA_KIEU → áp kiểu; DAY → đổi dày giữ tim / giữ mặt ngoài nếu là tường ngoài, không khớp kiểu nào
+  thì thành thông số riêng; CAO → cao nhập tay; CAO_DO_CHAN) và `WallSync.ApplyPose` (dời / xoay / lật cả block; SCALE → lỗi). `Interop/
+  BimPose` (phép biến đổi giữa hai tư thế). Test `WallObjectsTests`.
+- Trong phiên (`TPA_OPENING_SYNC_AUTO`): MOVE / ROTATE / MIRROR tường → vẽ lại về gốc (cửa đi theo, vân tay mới); COPY tường → bản sao
+  thành tường mới (nhận ra qua vân tay ghi handle khác); EATTEDIT / Properties sửa MA_KIEU / DAY / CAO / CAO_DO_CHAN → dữ liệu tường, sai →
+  về như cũ + báo.
+- Bộ áp `WallPartnerApplier`: dời / xoay / lật (phép biến đổi gốc → đối tác áp vào tường của bạn), sửa thuộc tính, xóa (xóa cả block cửa),
+  bản sao (tường mới); block tường đối tác chèn thêm / sửa nét trong block → chưa hỗ trợ (I8). Chỗ nối với tường khác cập nhật ở lần vẽ
+  lại sau (⟳ / `TPA_WALL_REGEN`).
+- `ChangeScanner.FollowParents`: đối tác dời / xoay / copy cả tường KÈM cửa, tag → cửa / tag đi đúng theo phép biến đổi của tường thì bỏ
+  phần dời của chúng (áp tường là đủ, tránh dời hai lần); bản sao cửa đi kèm bản sao tường → bỏ dòng.
+- Chưa: block tường đặt tại gốc toạ độ (điểm chèn ở 0,0 — MOVE vẫn bình thường); sửa HÌNH tường (kéo nét trong block) → I8 nhận nuôi.
+- Thử tay: F 314–322.
+
+## Ghi chú I5 (đã code 25/10, nhánh `claude/interop-i5-components`)
+
+- Cột: block `TPA_COT_<mã>_<băm tiết diện>` DÙNG CHUNG cho các cột cùng tiết diện + hatch + layer (đặt tại tâm, xoay theo cột); dầm:
+  `TPA_DAM_<mã>_<băm mã dầm>` (riêng từng dầm — nét đã trim); sàn: `TPA_SAN_<mã>_<băm mã sàn>` (tại gốc). Trước: `*U`. Vân tay kind
+  `column / beam / slab`, BimId = mã đối tượng. Đồ vẽ trước I5 chuyển ở lần vẽ lại đầu (⟳ `TPA_COMPONENT_REGEN`).
+- Thuộc tính ẩn: cột MA_KIEU, KY_HIEU, RONG, SAU, CAO, CAO_DO_CHAN (tại tâm); dầm MA_KIEU, KY_HIEU, RONG, CAO (cao tiết diện),
+  CAO_DO_DINH (tại điểm đầu); sàn MA_KIEU, KY_HIEU, DAY, CAO_DO_DINH (mặt sàn, tại nhãn).
+- Core `Components/ComponentObjects.cs`: `ComponentAttributeTags`, `ComponentObjects` (tên block, giá trị thuộc tính), `ComponentSync`
+  (ApplyColumn / ApplyBeam / ApplySlab — sửa kích thước khớp kiểu thì gán kiểu, không thì thành thông số riêng; cao / cao độ nhập tay bỏ
+  "theo tầng"; MoveColumn / MoveBeam / MoveSlab — phép biến đổi tư thế, lật dầm đổi bên lệch tim, sàn giữ biên ngược kim đồng hồ). Test
+  `ComponentObjectsTests`.
+- Bộ theo dõi sửa bằng lệnh AutoCAD gom về lớp Cad `Interop/EditSync` (dùng chung: module Tường đăng ký `TPA_OPENING_SYNC_AUTO`, module
+  Cấu kiện đăng ký `TPA_COMPONENT_SYNC_AUTO`). Trong phiên: MOVE / ROTATE / MIRROR (đọc lại từ block đã gộp tư thế) → vẽ lại + vân tay mới;
+  COPY → đối tượng mới (mã mới — chỉ khi bản gốc còn; MIRROR xóa gốc / cắt + dán giữ mã); sửa thuộc tính → dữ liệu; cột / dầm đổi → trim lại
+  dầm. Gõ tay `TPA_COMPONENT_SYNC` = cả không gian hiện tại.
+- Bộ áp `ComponentPartnerApplier` (một lớp, đăng ký 3 loại): dời / xoay / lật, thuộc tính, xóa, bản sao; block chèn thêm → chưa hỗ trợ (I8).
+- Trim lại dầm hàng loạt (sau mọi lệnh cột / dầm) BỎ QUA dầm có sửa chưa đồng bộ (vân tay ≠ hiện trạng, vd. file đối tác mở thẳng chưa
+  quét) — không ghi đè im lặng. Lưu ý: ⟳ vẽ lại toàn bộ (`TPA_WALL_REGEN`, `TPA_COMPONENT_REGEN`) vẫn vẽ theo dữ liệu tool — mở file đối tác
+  thì "Quét file đang mở" TRƯỚC. Block cấu kiện không còn ai dùng được dọn sau mỗi lần trim / đồng bộ.
+- Thử tay: F 323–330.
+
+## Ghi chú I6 (đã code 25/10, nhánh `claude/interop-i6-interior`)
+
+- Phòng: tag = block DÙNG CHUNG `TPA_PHONG_<cỡ chữ>_<băm>` đặt TẠI ĐIỂM TAG (trước: `*U` tại gốc chứa DBText). Trong block chỉ có thuộc tính:
+  3 dòng HIỆN như cũ — **TEN_PHONG** (sửa được), **DIEN_TICH** ("P2 · 12.50 m²", tool tự tính), **COS** (tool tự tính) — và ẩn **SO_PHONG,
+  VAT_LIEU_SAN, VAT_LIEU_TUONG, VAT_LIEU_TRAN, CAO_TRAN**. Đối tác bấm đúp sửa tên / số / vật liệu / cao trần. `RoomReader`: tag mới tính
+  biến đổi từ tư thế lúc vẽ (dời tới điểm tag); tag cũ như trước. Vân tay kind `room`.
+- Đồ nội thất: block vốn có tên (`TPA_NT_…` dựng sẵn, `TPA_NTF_…` từ file, block của bạn) → thêm vân tay kind `furniture`; đồ DỰNG SẴN có thuộc
+  tính ẩn **TEN, RONG, SAU** (block cũ được thêm ở lần dùng sau); block thư viện / của bạn giữ nguyên (không thêm thuộc tính).
+- Core `Interior/InteriorObjects.cs` (`RoomAttributeTags`, `FurnitureAttributeTags`, `InteriorObjects` — tên block, bố cục 3 dòng, giá trị;
+  `InteriorSync.ApplyRoom / MoveRoom / ApplyFurniture`), `BimPose.Apply` (tư thế block sau phép biến đổi, lật → tỷ lệ Y âm). Test
+  `InteriorObjectsTests`.
+- Lớp Cad `Interop/ToolBlocks`: phần chung block có tên + thuộc tính (tạo / đặt tên / dọn, ATTDEF, AttributeReference căn giữa, bản COPY,
+  `HasPendingEdits`) — module Cấu kiện dùng lại.
+- Trong phiên (`TPA_INTERIOR_SYNC_AUTO` qua `EditSync`): MOVE tag phòng → biên tính lại theo tường tại điểm mới; COPY → phòng / đồ mới;
+  sửa thuộc tính → dữ liệu; dời / xoay đồ → vân tay mới. `TPA_ROOM_UPDATE` (tự chạy sau lệnh tường) BỎ QUA phòng có sửa chưa quét + báo.
+- Bộ áp `InteriorPartnerApplier` (phòng + đồ): sửa / dời / xóa / bản sao; đổi block khác / chèn thêm → chưa hỗ trợ (I8).
+- Thử tay: F 331–337.
+
+## Ghi chú I7a (đã code 25/10, nhánh `claude/interop-i7-symbols`)
+
+I7 chia 2 phần: **I7a** (làm) = ký hiệu cos, tên bản vẽ dưới khung mặt bằng, khung tên; **I7b** (sau) = đường cắt / khung mặt cắt,
+trích đoạn, bóng trục, bảng thống kê / danh mục.
+
+- Ký hiệu cos `TPA_LEVELMARK`: mẫu tool → block `TPA_KHCOS_<băm mã>` (▽ + nét + thuộc tính **COS** hiện, **TEN_TANG** ẩn); ký hiệu tự vẽ của
+  công trình → block reference CHÍNH LÀ block đó ở cấp ngoài cùng (trước: lồng trong `*U`), thuộc tính COS / TEN… điền chữ (block chưa có
+  thuộc tính COS → dùng mẫu tool + cảnh báo). `LevelMark.Id` mới (rỗng ở bản vẽ cũ → cấp khi vẽ lại). Sửa COS: đúng cos một tầng → gắn tầng
+  đó; không → lệch so với tầng đang gắn; chữ sai → về như cũ.
+- Tên bản vẽ (khung mặt bằng): block `TPA_TEN_BV_<băm mã>` — **TEN_BAN_VE**, **TY_LE** là thuộc tính hiện (căn giữa như cũ). Sửa tên → tên
+  riêng (gõ lại đúng tên tự đặt → bỏ tên riêng); sửa "TL 1:50" → tỷ lệ. Dời → bỏ qua (tên luôn bám lưới).
+- Khung bản vẽ: block DÙNG CHUNG `TPA_KHUNG_<khổ><N/D>_<tỷ lệ>` (nét + nhãn ô); giá trị ô là thuộc tính hiện **SO_HIEU, TY_LE, NGAY,
+  THIET_KE, NGUOI_VE, TEN_BAN_VE, CHU_DAU_TU, DIA_DIEM, CONG_TRINH**. Áp được: TEN_BAN_VE, NGAY; số hiệu (tool tự đánh), tỷ lệ (theo khổ) và
+  thông tin dự án (chung mọi khung — sửa ở tab Dự án) → ghi chú. Bảng danh mục vẫn `*U` (I7b).
+- Core `Project/SymbolObjects.cs`, `Sheets/SheetObjects.cs` (+ `SheetText.Key`), `BimKinds.LevelMark / PlanTitle / Sheet`; test `SymbolObjectsTests`.
+- Đồng bộ trong phiên: `TPA_SYMBOL_SYNC_AUTO` (module Công trình), `TPA_SHEET_SYNC_AUTO` (module Bộ bản vẽ) qua `EditSync`. ⟳ (`TPA_VIEW_UPDATE`,
+  `TPA_SHEET_UPDATE`, đánh số lại) bỏ qua ký hiệu / khung có sửa chưa quét + báo.
+- Bộ áp: `SymbolPartnerApplier` (cos, tên bản vẽ), `SheetPartnerApplier` (khung).
+- Tiền tố block cos MẪU của tool là `TPA_KHCOS_` (khác `TPA_COS_<tên>` của ký hiệu cos tự vẽ trong thư viện cá nhân — tool không bao giờ xóa / đổi
+  tên block thư viện). `LevelMark.id` thêm mới là trường tùy chọn (bản cũ đọc được, cấp khi vẽ lại) — không đổi `schemaVersion`.
+- Lệnh bộ bản vẽ (đánh số, sửa, thêm khung…) DỪNG + báo khi có khung tên đối tác sửa chưa quét (đánh số bỏ sót khung đó sẽ lệch danh mục);
+  `TPA_DIM_AUTO` không vẽ lại tên bản vẽ đối tác sửa chưa quét; COPY tên bản vẽ trong phiên → bỏ bản sao + báo.
+- Thử tay: F 338–344.
+
+## Ghi chú I7b (đã code 26/10, nhánh `claude/interop-i7b-symbols`)
+
+I7b làm mặt cắt / mặt đứng và trích đoạn; **I7c** (sau) = bóng trục (TEN_TRUC) và bảng thống kê / danh mục.
+
+- Đường cắt: block `TPA_DUONG_CAT_<băm mã>`, ký hiệu hai đầu là thuộc tính hiện **TEN_MAT_CAT** (đầu) / **TEN_MAT_CAT_2** (cuối). Sửa một đầu →
+  đổi tên mặt cắt, khung mặt cắt vẽ lại theo ("MẶT CẮT B-B"); hai đầu ghi khác nhau / để trống → về như cũ + báo.
+- Khung mặt cắt / mặt đứng: block `TPA_MAT_CAT_<băm mã>`; khung trích đoạn: `TPA_TRICH_DOAN_<băm mã>` (nét chép vẫn nằm trong block ẩn danh lồng
+  bên trong — đối tác không cần sửa). Tên bản vẽ + tỷ lệ là thuộc tính hiện **TEN_BAN_VE / TY_LE** (như mặt bằng). Sửa tên → tên riêng (gõ lại
+  đúng tên tự đặt → bỏ); sửa tỷ lệ → tỷ lệ khung (trích đoạn: tỷ lệ trích đoạn, nét chép phóng lại).
+- Khung vùng trích: block `TPA_VUNG_TD_<băm mã>`, ký hiệu trong vòng tròn là **TEN_TRICH_DOAN** → đổi tên trích đoạn, khung trích đoạn vẽ lại.
+- Mã BIM: khung dùng mã của mặt cắt / trích đoạn; đường cắt = `<mã>/cut`, vùng trích = `<mã>/callout` (bộ so 3 chiều ghép theo mã — không trùng).
+  `BimKinds.SectionCut / Section / Callout / Detail`. Core `Project/SymbolObjects.Views.cs`, test `ViewSymbolObjectsTests`.
+- Đồng bộ trong phiên: chung `TPA_SYMBOL_SYNC_AUTO` (`Services/ViewFrameSync`). Dời / xoay / lật đường cắt, dời vùng trích → vân tay mới, khung đi kèm
+  bám theo ở ⟳ như trước. COPY một trong 4 loại → bỏ bản sao + báo (mặt cắt / trích đoạn mới tạo bằng tool).
+- Bộ áp `ViewFramePartnerApplier` (4 loại): sửa chữ, dời / xoay (lật đường cắt = đổi phía nhìn; lật vùng trích bỏ qua), xóa (khung đi kèm giữ +
+  báo). Co giãn (đổi chiều dài đường cắt / cỡ vùng trích) từ file đối tác → bỏ qua + báo; quét file đang mở thì đã nằm sẵn trong file → giữ.
+  Bản sao / chèn thêm → chưa hỗ trợ.
+- ⟳ (`TPA_VIEW_UPDATE`) bỏ qua đường cắt / khung có chữ sửa chưa quét + báo. Bản vẽ cũ (`*U`): ⟳ chuyển sang block có tên, nhìn y như cũ.
+- Thử tay: F 345–351.
+
+## Quyết định đã chốt (25/10)
+
+| # | Câu hỏi | Chốt |
+| --- | --- | --- |
+| Q1 | Thư viện block động lấy từ đâu | Theo đề xuất: **cả hai** — bộ mẫu cơ bản (người dùng vẽ bằng Block Editor theo hướng dẫn của AI) + đăng ký block động của công ty kèm bảng ánh xạ tên thông số (RCUA → rộng cửa…). Block thuộc tính thường: tool tự tạo |
+| Q2 | Thay đổi của đối tác áp thế nào | **Bảng** liệt kê mọi thay đổi; người dùng chọn mục để áp + nút **Áp hết**. Mục áp được mà có thể lỗi do xung đột → **cảnh báo**, không áp, để người dùng tự sửa bằng tool trên file của mình. Áp an toàn: mỗi mục một giao dịch, kiểm tra trước / sau, lỗi thì hoàn tác mục đó — không bao giờ làm hỏng file hay để đối tượng mất thông tin BIM |
+| Q3 | Đối tác sửa HÌNH tường / sàn | Theo đề xuất (a): dời / copy / xóa / sửa thuộc tính; đoạn tường mới vẽ bằng nét → tool nhận nét CAD → tường (I8) |
+| Q4 | Khi nào quét | **Người dùng chọn file / thư mục đối tác gửi lại rồi quét** (không tự quét khi mở file). So 3 chiều gốc / đối tác / của tôi, áp vào file đang mở |
+| Q5 | Làm khi nào | **Làm ngay**, nâng cấp **mọi đối tượng đã có** trong tool (I1 → I8 trước G1b); mọi phát triển sau luôn theo hướng này |

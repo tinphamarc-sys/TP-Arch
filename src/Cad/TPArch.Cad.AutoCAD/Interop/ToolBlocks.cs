@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Core.Interop;
+
+namespace TPArch.Cad.AutoCAD.Interop
+{
+    /// <summary>
+    /// Phần chung của block CÓ TÊN + thuộc tính mà tool vẽ (ADR-0011 I4–I6: cấu kiện, phòng, đồ…): tạo / đặt tên / dọn block, ATTDEF,
+    /// AttributeReference, nhận ra bản COPY. Gọi trong transaction của lệnh.
+    /// </summary>
+    public static class ToolBlocks
+    {
+        public static int CountLiveReferences(BlockTableRecord block) =>
+            block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
+
+        /// <summary>Block mới có tên (trùng tên block đang dùng → thêm hậu tố).</summary>
+        public static ObjectId Create(Transaction tr, Database db, string name, string comment)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForWrite);
+            var block = new BlockTableRecord { Name = FreeName(tr, db, name, ObjectId.Null), Origin = Point3d.Origin, Comments = comment };
+            ObjectId id = table.Add(block);
+            tr.AddNewlyCreatedDBObject(block, true);
+            return id;
+        }
+
+        /// <summary>Tên chưa có block nào dùng: block cùng tên không còn tham chiếu → xóa; còn tham chiếu → thêm "_2", "_3"…</summary>
+        public static string FreeName(Transaction tr, Database db, string name, ObjectId self)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            string candidate = name;
+            for (int i = 2; table.Has(candidate); i++)
+            {
+                ObjectId existing = table[candidate];
+                if (existing == self || existing.IsErased)
+                {
+                    return candidate;
+                }
+
+                var other = (BlockTableRecord)tr.GetObject(existing, OpenMode.ForRead);
+                if (CountLiveReferences(other) == 0)
+                {
+                    other.UpgradeOpen();
+                    other.Erase();
+                    return candidate;
+                }
+
+                candidate = name + "_" + i.ToString(CultureInfo.InvariantCulture);
+            }
+
+            return candidate;
+        }
+
+        /// <summary>
+        /// Block riêng của một đối tượng (dầm, sàn): dùng chung với bản khác / ẩn danh cũ / không đúng tiền tố → block mới; còn lại xóa nội dung,
+        /// đổi tên nếu cần. Trả về id block để vẽ vào.
+        /// </summary>
+        public static ObjectId Prepare(Transaction tr, Database db, BlockReference reference, string name, string prefix, string comment)
+        {
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            if (CountLiveReferences(block) > 1 || block.IsAnonymous || !block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                ObjectId oldId = block.ObjectId;
+                reference.BlockTableRecord = Create(tr, db, name, comment);
+                PurgeUnused(tr, oldId, prefix);
+                return reference.BlockTableRecord;
+            }
+
+            block.UpgradeOpen();
+            foreach (ObjectId id in block)
+            {
+                tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+            }
+
+            if (!string.Equals(block.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                block.Name = FreeName(tr, db, name, block.ObjectId);
+            }
+
+            return block.ObjectId;
+        }
+
+        /// <summary>Block (ẩn danh cũ hoặc có tiền tố của tool) không còn ai dùng → xóa.</summary>
+        public static void PurgeUnused(Transaction tr, ObjectId blockId, string prefix)
+        {
+            if (blockId.IsNull || blockId.IsErased)
+            {
+                return;
+            }
+
+            var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+            if ((block.IsAnonymous || block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
+            {
+                block.UpgradeOpen();
+                block.Erase();
+            }
+        }
+
+        /// <summary>Dọn mọi block có các tiền tố này không còn ai dùng (bản chép trong khung nhìn đã vẽ lại, ERASE của AutoCAD).</summary>
+        public static void PurgeOrphans(Transaction tr, Database db, params string[] prefixes)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId id in table)
+            {
+                if (id.IsErased)
+                {
+                    continue;
+                }
+
+                var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (prefixes.Any(p => block.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
+                {
+                    block.UpgradeOpen();
+                    block.Erase();
+                }
+            }
+        }
+
+        /// <summary>Trường đáng đồng bộ giữa vân tay và hiện trạng: dời, xoay, lật, thuộc tính (bỏ qua layer / màu / tên block).</summary>
+        public static List<FieldChange> RelevantChanges(BimFingerprint stored, BimFingerprint actual) =>
+            ChangeScanner.Diff(stored, actual)
+                .Where(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror
+                    || f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        /// <summary>
+        /// Có sửa chưa đồng bộ (vân tay ≠ hiện trạng, cùng handle) — vd. file đối tác mở thẳng chưa quét. Lệnh vẽ lại hàng loạt không được ghi
+        /// đè im lặng những sửa này (ADR-0011 nguyên tắc 4).
+        /// </summary>
+        public static bool HasPendingEdits(Transaction tr, BlockReference reference)
+        {
+            if (!(Fingerprints.Read(tr, reference) is BimFingerprint stored))
+            {
+                return false;
+            }
+
+            return stored.Handle == reference.Handle.Value
+                && RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0;
+        }
+
+        /// <summary>Thuộc tính ẩn (layer 0, khóa vị trí) tại <paramref name="at"/> (toạ độ của block).</summary>
+        public static void AddAttributeDefinitions(Transaction tr, Database db, ObjectId blockId, IEnumerable<(string Tag, string Prompt)> tags, Point3d at)
+        {
+            var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
+            foreach ((string tag, string prompt) in tags)
+            {
+                var attribute = new AttributeDefinition
+                {
+                    Tag = tag,
+                    Prompt = prompt,
+                    TextString = string.Empty,
+                    Height = 50,
+                    Invisible = true,
+                    LockPositionInBlock = true,
+                    Position = at,
+                };
+                attribute.SetDatabaseDefaults(db);
+                attribute.LayerId = db.LayerZero;
+                block.AppendEntity(attribute);
+                tr.AddNewlyCreatedDBObject(attribute, true);
+            }
+        }
+
+        /// <summary>AttributeReference trên block reference: xóa cái cũ, thêm theo ATTDEF của block, giá trị từ <paramref name="values"/>.</summary>
+        public static void SetAttributes(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
+        {
+            // Thuộc tính không do tool quản lý (không có trong values) giữ chữ cũ.
+            var old = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId id in reference.AttributeCollection.Cast<ObjectId>().ToList())
+            {
+                if (!id.IsErased)
+                {
+                    var existing = (AttributeReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                    old[existing.Tag] = existing.TextString;
+                    existing.Erase();
+                }
+            }
+
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            foreach (ObjectId entityId in block)
+            {
+                if (!(tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition definition) || definition.Constant)
+                {
+                    continue;
+                }
+
+                var attribute = new AttributeReference();
+                attribute.SetAttributeFromBlock(definition, reference.BlockTransform);
+                attribute.TextString = values.TryGetValue(definition.Tag, out string? value) ? value
+                    : old.TryGetValue(definition.Tag, out string? kept) ? kept : definition.TextString;
+                reference.AttributeCollection.AppendAttribute(attribute);
+                tr.AddNewlyCreatedDBObject(attribute, true);
+                if (attribute.Justify != AttachmentPoint.BaseLeft)
+                {
+                    attribute.AdjustAlignment(reference.Database); // chữ căn giữa: tính lại điểm đặt theo chữ mới
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bản COPY của AutoCAD: vân tay ghi handle khác VÀ bản gốc (handle đó) còn sống, cùng loại dữ liệu → cần mã mới. Gốc không còn (MIRROR
+        /// xóa gốc / cắt + dán) → vẫn là đối tượng đó.
+        /// </summary>
+        public static bool IsCopy(Transaction tr, Database db, BlockReference reference, Func<DBObject, bool> sameKind)
+        {
+            if (!(Fingerprints.Read(tr, reference) is BimFingerprint stamped) || stamped.Handle == reference.Handle.Value)
+            {
+                return false;
+            }
+
+            return db.TryGetObjectId(new Handle(stamped.Handle), out ObjectId source) && !source.IsErased && sameKind(tr.GetObject(source, OpenMode.ForRead));
+        }
+    }
+}

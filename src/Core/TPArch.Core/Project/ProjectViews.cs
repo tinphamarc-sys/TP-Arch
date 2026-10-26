@@ -80,14 +80,22 @@ namespace TPArch.Core.Project
         [DataMember(Name = "offset", Order = 2)]
         public double Offset { get; set; }
 
+        /// <summary>Mã BIM ổn định (ADR-0011 I7, vân tay); rỗng ở bản vẽ cũ → cấp khi vẽ lại.</summary>
+        [DataMember(Name = "id", Order = 3, EmitDefaultValue = false)]
+        public string Id { get; set; } = null!;
+
         public LevelMark Clone() => (LevelMark)MemberwiseClone();
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Id ??= string.Empty;
+
         private void SetDefaults()
         {
             LevelId = string.Empty;
+            Id = string.Empty;
         }
     }
 

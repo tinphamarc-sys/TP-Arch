@@ -211,7 +211,7 @@ namespace TPArch.Module.Interior.Commands
                             reference.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
                         }
 
-                        EnvelopeStore.Write(tr, reference, FurnitureStorage.Serializer.Wrap(item));
+                        FurnitureStore.Save(tr, reference, item);
                         reference.RecordGraphicsModified(true);
                     }
                 });

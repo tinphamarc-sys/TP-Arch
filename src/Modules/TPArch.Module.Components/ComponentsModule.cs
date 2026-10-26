@@ -1,4 +1,6 @@
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Interop;
 using TPArch.Module.Components.Services;
 using TPArch.Module.Components.ViewModels;
 using TPArch.Module.Components.Views;
@@ -63,6 +65,13 @@ namespace TPArch.Module.Components
             _watcher = new ComponentSelectionWatcher();
             _scheduleWatcher = new ComponentScheduleWatcher(); // R3d: lanh tô theo cửa → bảng thống kê khớp sau lệnh tường / cửa
 
+            // ADR-0011 I5: cột / dầm / sàn là block có tên + thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
+            EditSync.Register(ComponentCommandNames.SyncAuto, (tr, db, scope) => ComponentEditSync.NeedsSync(tr, db, scope),
+                (message, ex) => ComponentsRuntime.Logger?.Error(message, ex));
+            PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Column));
+            PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Beam));
+            PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Slab));
+
             ColumnTypeStore types = _columnTypes;
             BeamTypeStore beamTypes = _beamTypes;
             SlabTypeStore slabTypes = _slabTypes;
@@ -94,6 +103,7 @@ namespace TPArch.Module.Components
 
         public void Terminate()
         {
+            EditSync.Unregister(ComponentCommandNames.SyncAuto);
             _scheduleWatcher?.Dispose();
             _scheduleWatcher = null;
             _slabPanel?.Dispose();

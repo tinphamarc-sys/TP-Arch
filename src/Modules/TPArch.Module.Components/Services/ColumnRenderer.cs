@@ -5,8 +5,10 @@ using Autodesk.AutoCAD.DatabaseServices;
 using ColumnType = TPArch.Core.Components.ColumnType;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using Column = TPArch.Core.Components.Column;
@@ -15,7 +17,8 @@ namespace TPArch.Module.Components.Services
 {
     /// <summary>
     /// Vẽ cột ra bản vẽ (spec docs/specs/components/columns.md). Một cột = một BlockReference ĐẶT TẠI TÂM cột, xoay theo góc cột,
-    /// trỏ tới block ẩn danh (*U) chứa tiết diện (toạ độ cục bộ) + hatch; dữ liệu JSON nằm trên BlockReference.
+    /// trỏ tới block CÓ TÊN <c>TPA_COT_&lt;mã&gt;_&lt;băm&gt;</c> dùng chung theo tiết diện (toạ độ cục bộ) + hatch + thuộc tính ẩn (ADR-0011 I5);
+    /// dữ liệu JSON + vân tay nằm trên BlockReference.
     /// MOVE / ROTATE / COPY của AutoCAD dùng được: khi đọc lấy lại tâm + góc từ BlockReference (<see cref="ColumnReader"/>).
     /// Gọi bên trong transaction của lệnh.
     /// </summary>
@@ -32,6 +35,7 @@ namespace TPArch.Module.Components.Services
         private readonly ProjectSettings _settings;
         private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
         private readonly HashSet<string> _hatchPatterns;
+        private List<ColumnType>? _types;
 
         public ColumnRenderer(Transaction tr, Database db, ProjectSettings settings)
         {
@@ -45,22 +49,32 @@ namespace TPArch.Module.Components.Services
         public List<string> Warnings { get; } = new List<string>();
 
         /// <summary>Tạo cột mới trong không gian hiện tại. Trả về ObjectId của BlockReference.</summary>
-        public ObjectId Create(Column column)
+        public ObjectId Create(Column column) => Create(column, ObjectId.Null);
+
+        /// <summary>Tạo cột mới trong <paramref name="spaceId"/> (Null = không gian hiện tại).</summary>
+        public ObjectId Create(Column column, ObjectId spaceId)
         {
-            ObjectId blockId = CreateBlock();
-            Fill(blockId, column);
+            string code = TypeCode(column);
+            ObjectId blockId = EnsureBlock(column, code);
 
             var reference = new BlockReference(new Point3d(column.X, column.Y, 0), blockId);
             reference.SetDatabaseDefaults(_db);
             reference.Rotation = column.Rotation;
             reference.LayerId = Layer(LayerIds.Column);
-            ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
+            ObjectId id = spaceId.IsNull
+                ? _tr.AppendToCurrentSpace(_db, reference)
+                : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
+            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.ColumnValues(column, code));
             EnvelopeStore.Write(_tr, reference, ColumnStorage.Serializer.Wrap(column));
+            Fingerprints.Stamp(_tr, reference, column.Id, BimKinds.Column);
             return id;
         }
 
-        /// <summary>Vẽ lại cột có sẵn theo dữ liệu <paramref name="column"/> (BlockReference mở ForWrite).</summary>
+        /// <summary>
+        /// Vẽ lại cột có sẵn theo dữ liệu <paramref name="column"/> (BlockReference mở ForWrite). Block tiết diện DÙNG CHUNG theo tên
+        /// (<see cref="ComponentObjects.ColumnBlockName"/>); bản COPY của AutoCAD → cột mới (mã mới). ADR-0011 I5.
+        /// </summary>
         public void Update(BlockReference reference, Column column)
         {
             if (reference is null)
@@ -68,43 +82,37 @@ namespace TPArch.Module.Components.Services
                 throw new ArgumentNullException(nameof(reference));
             }
 
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-
-            // COPY cột → nhiều BlockReference dùng chung một block: tách block riêng cho cột này.
-            if (CountLiveReferences(block) > 1)
+            if (ComponentBlocks.IsCopy(_tr, _db, reference, o => ColumnReader.TryRead(_tr, o) != null))
             {
-                reference.BlockTableRecord = CreateBlock();
-            }
-            else
-            {
-                block.UpgradeOpen();
-                foreach (ObjectId id in block)
-                {
-                    _tr.GetObject(id, OpenMode.ForWrite).Erase();
-                }
+                column.Id = ComponentObjects.NewId();
             }
 
-            Fill(reference.BlockTableRecord, column);
+            string code = TypeCode(column);
+            ObjectId blockId = EnsureBlock(column, code);
+            ObjectId oldId = reference.BlockTableRecord;
+            if (oldId != blockId)
+            {
+                reference.BlockTableRecord = blockId;
+                ComponentBlocks.PurgeUnused(_tr, oldId, ComponentObjects.ColumnPrefix);
+            }
+
             reference.Normal = Vector3d.ZAxis;
             reference.Position = new Point3d(column.X, column.Y, 0);
             reference.Rotation = column.Rotation;
             reference.ScaleFactors = new Scale3d(1);
             reference.LayerId = Layer(LayerIds.Column);
+            ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.ColumnValues(column, code));
             EnvelopeStore.Write(_tr, reference, ColumnStorage.Serializer.Wrap(column));
+            Fingerprints.Stamp(_tr, reference, column.Id, BimKinds.Column);
             reference.RecordGraphicsModified(true);
         }
 
-        /// <summary>Xóa cột (BlockReference mở ForWrite) và block ẩn danh nếu không còn ai dùng.</summary>
+        /// <summary>Xóa cột (BlockReference mở ForWrite) và block của nó nếu không còn ai dùng.</summary>
         public void Erase(BlockReference reference)
         {
             ObjectId blockId = reference.BlockTableRecord;
             reference.Erase();
-            var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-            if (block.IsAnonymous && CountLiveReferences(block) == 0)
-            {
-                block.UpgradeOpen();
-                block.Erase();
-            }
+            ComponentBlocks.PurgeUnused(_tr, blockId, ComponentObjects.ColumnPrefix);
         }
 
         /// <summary>Biên tiết diện trong toạ độ CỤC BỘ (tâm = gốc): chữ nhật 4 điểm, tròn = đa giác <see cref="RoundSegments"/> cạnh.</summary>
@@ -122,17 +130,27 @@ namespace TPArch.Module.Components.Services
                 .ToList();
         }
 
-        private static int CountLiveReferences(BlockTableRecord block) =>
-            block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
-
-        private ObjectId CreateBlock()
+        /// <summary>Block tiết diện theo tên (cùng tiết diện + hatch + layer → dùng chung); chưa có → tạo, vẽ, thêm thuộc tính ẩn tại tâm.</summary>
+        private ObjectId EnsureBlock(Column column, string code)
         {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForWrite);
-            var block = new BlockTableRecord { Name = "*U", Origin = Point3d.Origin };
-            ObjectId id = table.Add(block);
-            _tr.AddNewlyCreatedDBObject(block, true);
-            return id;
+            string pattern = string.IsNullOrWhiteSpace(column.HatchPattern) ? "SOLID" : column.HatchPattern.Trim();
+            string style = _settings.GetLayer(LayerIds.Column).Layer + "|" + (_hatchPatterns.Contains(pattern) ? "p" : "-");
+            string name = ComponentObjects.ColumnBlockName(column, code, style);
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name) && !table[name].IsErased)
+            {
+                return table[name];
+            }
+
+            ObjectId blockId = ComponentBlocks.Create(_tr, _db, name, "TP-Arch: cột (block có thuộc tính — dữ liệu BIM trên block reference)");
+            Fill(blockId, column);
+            ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Column, Point3d.Origin);
+            return blockId;
         }
+
+        private string TypeCode(Column column) => ColumnRules.Find(ColumnTypes(), column.TypeId)?.Code ?? string.Empty;
+
+        private List<ColumnType> ColumnTypes() => _types ??= ColumnTypeStore.Read(_tr, _db, out _);
 
         private void Fill(ObjectId blockId, Column column)
         {

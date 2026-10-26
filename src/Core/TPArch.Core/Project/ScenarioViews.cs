@@ -68,6 +68,7 @@ namespace TPArch.Core.Project
                 case "tpa.grid":
                     return Grid;
                 case "tpa.wall":
+                case "tpa.opening": // block cửa riêng (ADR-0011 I3)
                     return Walls;
                 case "tpa.column":
                     return Columns;
@@ -82,6 +83,7 @@ namespace TPArch.Core.Project
                 case AnnotationStorage.DimSetType:
                     return Dims;
                 case AnnotationStorage.TagSetType:
+                case AnnotationStorage.TagItemType:
                 case "tpa.levelmark":
                 case "tpa.callout":
                 case "tpa.sectioncut":

@@ -5,6 +5,8 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Core.Interop;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
@@ -156,6 +158,7 @@ namespace TPArch.Module.Interior.Services
             string name = FurnitureRules.BlockName(item.Key, item.Width, item.Depth);
             if (table.Has(name))
             {
+                EnsureAttributes(tr, db, table[name]); // block dựng sẵn vẽ trước I6: thêm thuộc tính ẩn
                 return table[name];
             }
 
@@ -174,7 +177,20 @@ namespace TPArch.Module.Interior.Services
                 AddByBlock(tr, db, block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius));
             }
 
+            ToolBlocks.AddAttributeDefinitions(tr, db, blockId, FurnitureAttributeTags.All, Point3d.Origin);
             return blockId;
+        }
+
+        /// <summary>Block đồ dựng sẵn chưa có thuộc tính TEN / RONG / SAU → thêm (ẩn). Block thư viện / của bạn giữ nguyên.</summary>
+        private static void EnsureAttributes(Transaction tr, Database db, ObjectId blockId)
+        {
+            var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+            if (block.HasAttributeDefinitions)
+            {
+                return;
+            }
+
+            ToolBlocks.AddAttributeDefinitions(tr, db, blockId, FurnitureAttributeTags.All, Point3d.Origin);
         }
 
         /// <summary>Kích thước khung bao của block (mm): bề ngang theo X, sâu theo Y. Block rỗng → (0, 0).</summary>
@@ -252,16 +268,34 @@ namespace TPArch.Module.Interior.Services
     internal static class FurnitureStore
     {
         public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, Furniture item, ObjectId blockId, Point3d position,
-            double rotation)
+            double rotation) => Create(tr, db, settings, item, blockId, position, rotation, ObjectId.Null);
+
+        /// <summary>Đặt đồ trong <paramref name="spaceId"/> (Null = không gian hiện tại) + thuộc tính (đồ dựng sẵn) + vân tay (ADR-0011 I6).</summary>
+        public static ObjectId Create(Transaction tr, Database db, ProjectSettings settings, Furniture item, ObjectId blockId, Point3d position,
+            double rotation, ObjectId spaceId)
         {
             var reference = new BlockReference(position, blockId);
             reference.SetDatabaseDefaults(db);
             reference.Rotation = rotation;
             reference.LayerId = Layer(tr, db, settings);
-            ObjectId id = tr.AppendToCurrentSpace(db, reference);
+            ObjectId id = spaceId.IsNull
+                ? tr.AppendToCurrentSpace(db, reference)
+                : tr.AppendTo((BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
-            EnvelopeStore.Write(tr, reference, FurnitureStorage.Serializer.Wrap(item));
+            Save(tr, reference, item);
             return id;
+        }
+
+        /// <summary>Ghi dữ liệu + thuộc tính (nếu block có ATTDEF) + vân tay lên block đồ (gọi sau mọi lần sửa đồ bằng tool).</summary>
+        public static void Save(Transaction tr, BlockReference reference, Furniture item)
+        {
+            if (item.Source == FurnitureSource.Builtin)
+            {
+                ToolBlocks.SetAttributes(tr, reference, InteriorObjects.FurnitureValues(item)); // block thư viện / của bạn: giữ nguyên thuộc tính
+            }
+
+            EnvelopeStore.Write(tr, reference, FurnitureStorage.Serializer.Wrap(item));
+            Fingerprints.Stamp(tr, reference, item.Id, BimKinds.Furniture);
         }
 
         public static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings)

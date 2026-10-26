@@ -11,6 +11,8 @@ namespace TPArch.Module.Sheets
         public const string Move = "TPA_SHEET_MOVE";          // Dời thứ tự trong nhóm (↑ / ↓) + đánh số lại
         public const string Renumber = "TPA_SHEET_RENUMBER";  // Đánh số lại cả bộ
         public const string Index = "TPA_SHEET_INDEX";        // Đặt bảng danh mục bản vẽ
+        public const string Sync = "TPA_SHEET_SYNC";          // Đồng bộ khung tên sửa bằng lệnh AutoCAD — cả Model (ADR-0011 I7)
+        public const string SyncAuto = "TPA_SHEET_SYNC_AUTO"; // Như trên, chỉ khung vừa sửa trong phiên (EditSync tự gửi)
         public const string Update = TpaCommandNames.SheetUpdate; // Vẽ lại khung tên + danh mục theo thông tin dự án
     }
 }

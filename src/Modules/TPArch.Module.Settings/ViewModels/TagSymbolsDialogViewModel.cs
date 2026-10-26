@@ -75,9 +75,8 @@ namespace TPArch.Module.Settings.ViewModels
     }
 
     /// <summary>
-    /// Bảng "Ký hiệu tag" giữa màn hình (spec tags-v2 T3 + T4): chọn loại → chọn mẫu / sửa hình, nội dung, cỡ chữ, đệm, kẻ ngang → ô xem trước
-    /// với giá trị mẫu; lưu vào thư viện cá nhân; hoặc dùng block công ty có thuộc tính. Không gọi AutoCAD: "Lấy block trong bản vẽ" đóng bảng
-    /// với <see cref="PickBlockRequested"/> — lệnh TPA_TAG_SYMBOLS hỏi block rồi mở lại bảng.
+    /// Bảng "Ký hiệu tag" giữa màn hình (spec tags-v2 T3 + T4): chọn loại → tạo từ mẫu (của tool / thư viện cá nhân) → sửa hình, từng dòng nội
+    /// dung + cỡ chữ, đệm, kẻ ngang → ô xem trước với giá trị mẫu → lưu vào thư viện cá nhân. Không gọi AutoCAD.
     /// </summary>
     public sealed class TagSymbolsDialogViewModel : ObservableObject
     {
@@ -101,18 +100,9 @@ namespace TPArch.Module.Settings.ViewModels
             ApplyTemplateCommand = new RelayCommand(ApplyTemplate, () => SelectedTemplate != null && SelectedKind != null);
             SaveToLibraryCommand = new RelayCommand(SaveToLibrary, () => SelectedKind != null);
             RemoveFromLibraryCommand = new RelayCommand(RemoveFromLibrary, () => SelectedTemplate?.FromLibrary == true);
-            PickBlockCommand = new RelayCommand(() =>
-            {
-                PickBlockRequested = true;
-                CloseRequested?.Invoke(this, EventArgs.Empty);
-            });
-            ClearBlockCommand = new RelayCommand(() => Edit(s => s.Block = string.Empty), () => SelectedKind?.Symbol.UsesBlock == true);
             LoadTemplates(null);
             SelectedKind = Kinds.FirstOrDefault(r => r.Kind == kind) ?? Kinds[0];
         }
-
-        /// <summary>Bảng xin đóng để lệnh hỏi block trong bản vẽ.</summary>
-        public event EventHandler? CloseRequested;
 
         public ObservableCollection<TagKindRow> Kinds { get; } = new ObservableCollection<TagKindRow>();
 
@@ -125,13 +115,6 @@ namespace TPArch.Module.Settings.ViewModels
         public ICommand SaveToLibraryCommand { get; }
 
         public ICommand RemoveFromLibraryCommand { get; }
-
-        public ICommand PickBlockCommand { get; }
-
-        public ICommand ClearBlockCommand { get; }
-
-        /// <summary>Người dùng bấm "Lấy block trong bản vẽ…" (loại = <see cref="SelectedKind"/>).</summary>
-        public bool PickBlockRequested { get; set; }
 
         public string LibraryFolder => _library.Folder;
 
@@ -183,16 +166,22 @@ namespace TPArch.Module.Settings.ViewModels
             set => SetLine(2, value);
         }
 
-        public string TextScaleText
+        public string Line1Scale
         {
-            get => Format(Current?.TextScale ?? 1);
-            set
-            {
-                if (TryParse(value, out double v) && v > 0 && v <= 5)
-                {
-                    Edit(s => s.TextScale = v);
-                }
-            }
+            get => ScaleText(0);
+            set => SetScale(0, value);
+        }
+
+        public string Line2Scale
+        {
+            get => ScaleText(1);
+            set => SetScale(1, value);
+        }
+
+        public string Line3Scale
+        {
+            get => ScaleText(2);
+            set => SetScale(2, value);
         }
 
         public string PaddingText
@@ -213,13 +202,6 @@ namespace TPArch.Module.Settings.ViewModels
             set => Edit(s => s.Dividers = value);
         }
 
-        public bool UsesBlock => Current?.UsesBlock == true;
-
-        public string BlockText => UsesBlock
-            ? $"Block công ty: \"{Current!.Block}\" (vẽ cho tỷ lệ 1:{Format(Current.DrawnScale)}). Thuộc tính điền theo tên: Kyhieucua / MA → mã, "
-              + "Kich thuoc → rộng x cao, Cao do → cao độ đáy, TEN → tên. Điểm chèn của block = tâm ký hiệu. Hình + dòng bên trên chỉ dùng khi bản vẽ thiếu block."
-            : "Chưa dùng block — vẽ theo hình + dòng nội dung bên trên.";
-
         public ImageSource? Preview
         {
             get => _preview;
@@ -233,7 +215,8 @@ namespace TPArch.Module.Settings.ViewModels
         }
 
         public string Hint => "Mẫu nội dung: {ma} mã kiểu, {rong} {cao} kích thước cửa, {caodo} cao độ đáy cửa, {day} dày tường, {ten} mô tả kiểu. "
-            + "Xem trước dùng giá trị mẫu D1, 1200 × 1500, 900.";
+            + "Cỡ chữ: × chữ chuẩn của bản vẽ, riêng từng dòng. Xem trước dùng giá trị mẫu D1, 1200 × 1500, 900. "
+            + "Trong bản vẽ, mỗi tag là block có thuộc tính (mỗi dòng một thuộc tính) — người không có TP-Arch bấm đúp vào tag là sửa được chữ.";
 
         private TagSymbol? Current => _selectedKind?.Symbol;
 
@@ -246,19 +229,7 @@ namespace TPArch.Module.Settings.ViewModels
             }
 
             string lines = string.Join(" / ", (symbol.Lines ?? new List<string>()).Where(l => !string.IsNullOrWhiteSpace(l)));
-            string text = TagShapes.DisplayName(symbol.Shape) + ": " + lines + (symbol.Dividers ? " (kẻ ngang)" : string.Empty);
-            return symbol.UsesBlock ? $"Block \"{symbol.Block}\" — dự phòng {text}" : text;
-        }
-
-        /// <summary>Gán block công ty cho loại đang chọn (sau khi lệnh lấy được block + ghi .dwg vào thư viện).</summary>
-        public void SetBlock(string block, double drawnScale)
-        {
-            Edit(s =>
-            {
-                s.Block = block ?? string.Empty;
-                s.DrawnScale = drawnScale > 0 ? drawnScale : 0;
-            });
-            Message = $"Đã gán block \"{block}\" cho tag {SelectedKind?.Title.ToLowerInvariant()}.";
+            return TagShapes.DisplayName(symbol.Shape) + ": " + lines + (symbol.Dividers ? " (kẻ ngang)" : string.Empty);
         }
 
         public void SetMessage(string message) => Message = message ?? string.Empty;
@@ -281,7 +252,7 @@ namespace TPArch.Module.Settings.ViewModels
                 return;
             }
 
-            TagSymbol copy = SelectedTemplate.Symbol.Clone().Normalize(); // thay hoàn toàn (kể cả block công ty đang gán)
+            TagSymbol copy = SelectedTemplate.Symbol.Clone().Normalize();
             SelectedKind.Symbol = copy;
             RefreshEditor();
             Message = $"Đã dùng \"{copy.Name}\" cho tag {SelectedKind.Title.ToLowerInvariant()}.";
@@ -295,7 +266,7 @@ namespace TPArch.Module.Settings.ViewModels
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(symbol.Name) || symbol.Name.StartsWith("Mẫu tool", StringComparison.Ordinal))
+            if (string.IsNullOrWhiteSpace(symbol.Name) || TagSymbolRules.IsPresetName(symbol.Name))
             {
                 Message = "Đặt tên riêng cho ký hiệu (ô Tên) trước khi lưu vào thư viện.";
                 return;
@@ -361,13 +332,38 @@ namespace TPArch.Module.Settings.ViewModels
             Edit(s =>
             {
                 var lines = new List<string> { LineAt(0), LineAt(1), LineAt(2) };
+                var scales = new List<double> { s.ScaleOf(0), s.ScaleOf(1), s.ScaleOf(2) };
                 lines[index] = value ?? string.Empty;
                 while (lines.Count > 1 && string.IsNullOrWhiteSpace(lines[lines.Count - 1]))
                 {
                     lines.RemoveAt(lines.Count - 1);
+                    scales.RemoveAt(scales.Count - 1);
                 }
 
                 s.Lines = lines;
+                s.LineScales = scales;
+            });
+        }
+
+        private string ScaleText(int index) => Current is null ? string.Empty : Format(Current.ScaleOf(index));
+
+        private void SetScale(int index, string value)
+        {
+            if (!TryParse(value, out double v) || v < 0.1 || v > 5)
+            {
+                RefreshEditor(); // số sai: hiện lại giá trị cũ
+                return;
+            }
+
+            Edit(s =>
+            {
+                var scales = new List<double> { s.ScaleOf(0), s.ScaleOf(1), s.ScaleOf(2) };
+                scales[index] = v;
+                s.LineScales = scales.Take(Math.Max(s.Lines.Count, index + 1)).ToList();
+                while (s.Lines.Count <= index)
+                {
+                    s.Lines.Add(string.Empty); // cỡ chữ cho dòng chưa có nội dung: giữ chỗ, Normalize không bỏ dòng rỗng
+                }
             });
         }
 
@@ -376,6 +372,12 @@ namespace TPArch.Module.Settings.ViewModels
             if (_loading || Current is null)
             {
                 return;
+            }
+
+            // Sửa từ mẫu của tool → thành ký hiệu riêng (đổi tên để lưu được vào thư viện, không nhầm với mẫu gốc).
+            if (TagSymbolRules.IsPresetName(Current.Name))
+            {
+                Current.Name = "Ký hiệu " + (SelectedKind?.Title.ToLowerInvariant() ?? "tag") + " của tôi";
             }
 
             change(Current);
@@ -391,8 +393,8 @@ namespace TPArch.Module.Settings.ViewModels
             {
                 foreach (string name in new[]
                 {
-                    nameof(Name), nameof(Shape), nameof(Line1), nameof(Line2), nameof(Line3), nameof(TextScaleText), nameof(PaddingText),
-                    nameof(Dividers), nameof(UsesBlock), nameof(BlockText),
+                    nameof(Name), nameof(Shape), nameof(Line1), nameof(Line2), nameof(Line3), nameof(Line1Scale), nameof(Line2Scale),
+                    nameof(Line3Scale), nameof(PaddingText), nameof(Dividers),
                 })
                 {
                     OnPropertyChanged(name);

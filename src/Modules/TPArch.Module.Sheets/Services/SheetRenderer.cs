@@ -4,7 +4,9 @@ using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -13,7 +15,8 @@ using TPArch.Core.Sheets;
 namespace TPArch.Module.Sheets.Services
 {
     /// <summary>
-    /// Vẽ khung bản vẽ (giấy + khung tên) và bảng danh mục: BlockReference + block ẩn danh *U trong MODEL, dữ liệu trên BlockReference.
+    /// Vẽ khung bản vẽ (giấy + khung tên: block có tên dùng chung + thuộc tính khung tên, ADR-0011 I7) và bảng danh mục (block ẩn danh *U) trong
+    /// MODEL, dữ liệu trên BlockReference.
     /// Cập nhật = vẽ lại nội dung block, giữ vị trí người dùng đặt. Gọi trong transaction của lệnh.
     /// </summary>
     internal sealed class SheetRenderer
@@ -45,21 +48,54 @@ namespace TPArch.Module.Sheets.Services
         /// <summary>Khung mới, góc trái dưới tờ giấy tại <paramref name="origin"/>.</summary>
         public ObjectId CreateSheet(SheetFrame sheet, Point3d origin)
         {
-            BlockTableRecord block = NewBlock();
-            Fill(block, SheetRules.Frame(sheet, _info));
-            var reference = new BlockReference(origin, block.ObjectId);
+            SheetDrawing drawing = SheetRules.Frame(sheet, _info);
+            var reference = new BlockReference(origin, EnsureSheetBlock(sheet, drawing));
             ObjectId id = AppendToModel(reference);
+            ToolBlocks.SetAttributes(_tr, reference, SheetObjects.Values(drawing));
             EnvelopeStore.Write(_tr, reference, SheetStorage.Sheets.Wrap(sheet));
+            Fingerprints.Stamp(_tr, reference, sheet.Id, BimKinds.Sheet);
             return id;
         }
 
+        /// <summary>
+        /// Vẽ lại khung (giữ chỗ đặt): block DÙNG CHUNG <c>TPA_KHUNG_&lt;khổ&gt;&lt;hướng&gt;_&lt;tỷ lệ&gt;</c> (nét + nhãn ô); giá trị ô (số hiệu, tên bản vẽ,
+        /// ngày, thông tin dự án) là thuộc tính HIỆN của từng khung — đối tác bấm đúp sửa được (ADR-0011 I7). Bản COPY của AutoCAD → khung mới.
+        /// </summary>
         public void UpdateSheet(BlockReference reference, SheetFrame sheet)
         {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-            Clear(block);
-            Fill(block, SheetRules.Frame(sheet, _info));
+            if (ToolBlocks.IsCopy(_tr, _db, reference, o => o is BlockReference r && SheetStorage.IsSheet(EnvelopeStore.Read(_tr, r))))
+            {
+                sheet.Id = Guid.NewGuid().ToString("D");
+            }
+
+            SheetDrawing drawing = SheetRules.Frame(sheet, _info);
+            ObjectId blockId = EnsureSheetBlock(sheet, drawing);
+            ObjectId oldId = reference.BlockTableRecord;
+            if (oldId != blockId)
+            {
+                reference.BlockTableRecord = blockId;
+                ToolBlocks.PurgeUnused(_tr, oldId, SheetObjects.BlockPrefix);
+            }
+
+            ToolBlocks.SetAttributes(_tr, reference, SheetObjects.Values(drawing));
             EnvelopeStore.Write(_tr, reference, SheetStorage.Sheets.Wrap(sheet));
+            Fingerprints.Stamp(_tr, reference, sheet.Id, BimKinds.Sheet);
             reference.RecordGraphicsModified(true);
+        }
+
+        /// <summary>Block khung theo khổ + hướng + tỷ lệ; chưa có → vẽ nét + nhãn, ô giá trị thành ATTDEF hiện.</summary>
+        private ObjectId EnsureSheetBlock(SheetFrame sheet, SheetDrawing drawing)
+        {
+            string name = SheetObjects.BlockName(sheet);
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name) && !table[name].IsErased)
+            {
+                return table[name];
+            }
+
+            ObjectId blockId = ToolBlocks.Create(_tr, _db, name, "TP-Arch: khung bản vẽ (thuộc tính khung tên — dữ liệu BIM trên block reference)");
+            Fill((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing, attributes: true);
+            return blockId;
         }
 
         /// <summary>Bảng danh mục, góc trái trên tại <paramref name="topLeft"/>.</summary>
@@ -81,7 +117,7 @@ namespace TPArch.Module.Sheets.Services
             reference.RecordGraphicsModified(true);
         }
 
-        private void Fill(BlockTableRecord block, SheetDrawing drawing)
+        private void Fill(BlockTableRecord block, SheetDrawing drawing, bool attributes = false)
         {
             ObjectId layer = Layer(LayerIds.Text);
             foreach (Segment2 line in drawing.Thin)
@@ -94,7 +130,15 @@ namespace TPArch.Module.Sheets.Services
                 Add(block, EntityFactory.CreateLine(line), layer, LineWeight.LineWeight050);
             }
 
-            foreach (SheetText item in drawing.Texts.Where(t => t.Text.Length > 0))
+            if (attributes)
+            {
+                foreach (SheetText item in drawing.Texts.Where(t => t.Key.Length > 0))
+                {
+                    AddAttribute(block, item, layer);
+                }
+            }
+
+            foreach (SheetText item in drawing.Texts.Where(t => t.Text.Length > 0 && !(attributes && t.Key.Length > 0)))
             {
                 var text = new DBText { TextString = item.Text, Height = item.Height };
                 if (item.Centered)
@@ -113,6 +157,35 @@ namespace TPArch.Module.Sheets.Services
                     text.AlignmentPoint = item.Position.ToPoint3d();
                     text.AdjustAlignment(_db);
                 }
+            }
+        }
+
+        /// <summary>Ô giá trị khung tên → thuộc tính HIỆN (chân trái hoặc căn giữa như chữ cũ).</summary>
+        private void AddAttribute(BlockTableRecord block, SheetText item, ObjectId layer)
+        {
+            var attribute = new AttributeDefinition
+            {
+                Tag = item.Key,
+                Prompt = SheetAttributeTags.Prompt(item.Key),
+                TextString = string.Empty,
+                Height = item.Height,
+                LockPositionInBlock = true,
+            };
+            attribute.SetDatabaseDefaults(_db);
+            attribute.LayerId = layer;
+            if (item.Centered)
+            {
+                attribute.HorizontalMode = TextHorizontalMode.TextCenter;
+                attribute.VerticalMode = TextVerticalMode.TextVerticalMid;
+                attribute.AlignmentPoint = item.Position.ToPoint3d();
+            }
+
+            attribute.Position = item.Position.ToPoint3d();
+            block.AppendEntity(attribute);
+            _tr.AddNewlyCreatedDBObject(attribute, true);
+            if (item.Centered)
+            {
+                attribute.AdjustAlignment(_db);
             }
         }
 

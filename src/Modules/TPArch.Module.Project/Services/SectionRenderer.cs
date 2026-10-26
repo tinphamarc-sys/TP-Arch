@@ -5,8 +5,10 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -23,30 +25,39 @@ namespace TPArch.Module.Project.Services
     {
         // ---------- Đường cắt trên mặt bằng ----------
 
-        /// <summary>Đường cắt: gốc = điểm đầu, góc = phương đầu → cuối.</summary>
+        private const string CutComment = "TP-Arch: đường cắt (thuộc tính TEN_MAT_CAT / TEN_MAT_CAT_2 — dữ liệu BIM trên block reference)";
+        private const string SectionComment = "TP-Arch: khung mặt cắt / mặt đứng (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
+
+        /// <summary>Đường cắt: gốc = điểm đầu, góc = phương đầu → cuối. Block <c>TPA_DUONG_CAT_…</c>, ký hiệu hai đầu là thuộc tính (ADR-0011 I7b).</summary>
         public ObjectId CreateCut(SectionCut cut, Vector2 start, double angle)
         {
-            BlockTableRecord block = NewBlock();
-            FillCut(block, cut);
-            var reference = new BlockReference(start.ToPoint3d(), block.ObjectId) { Rotation = angle };
+            ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId), CutComment);
+            Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
+            var reference = new BlockReference(start.ToPoint3d(), blockId) { Rotation = angle };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
+            Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
             return id;
         }
 
+        /// <summary>Vẽ lại đường cắt tại chỗ (giữ vị trí / góc / lật người dùng đặt), ghi dữ liệu + vân tay mới.</summary>
         public void UpdateCut(BlockReference reference, SectionCut cut)
         {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-            Clear(block);
-            FillCut(block, cut);
+            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionCutPrefix, cut.SectionId),
+                SymbolObjects.SectionCutPrefix, CutComment);
+            Dictionary<string, string> values = FillCut((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), cut);
+            ToolBlocks.SetAttributes(_tr, reference, values);
+            EnvelopeStore.Write(_tr, reference, SectionStorage.Cuts.Wrap(cut));
+            Fingerprints.Stamp(_tr, reference, SymbolObjects.CutBimId(cut.SectionId), BimKinds.SectionCut);
             reference.RecordGraphicsModified(true);
         }
 
-        /// <summary>Nét mảnh suốt chiều dài + 2 đoạn đậm ở đầu + mũi tên chỉ phía nhìn + ký hiệu ở hai đầu.</summary>
-        private void FillCut(BlockTableRecord block, SectionCut cut)
+        /// <summary>Nét mảnh suốt chiều dài + 2 đoạn đậm ở đầu + mũi tên chỉ phía nhìn + ký hiệu (thuộc tính) ở hai đầu.</summary>
+        private Dictionary<string, string> FillCut(BlockTableRecord block, SectionCut cut)
         {
             ObjectId layer = Layer(LayerIds.Text);
             double t = TextHeight;
@@ -67,29 +78,38 @@ namespace TPArch.Module.Project.Services
                 Add(block, thick, layer);
             }
 
-            foreach (double x in new[] { 0.0, length })
+            foreach ((double x, string tag) in new[] { (0.0, ViewSymbolAttributeTags.CutName), (length, ViewSymbolAttributeTags.CutNameEnd) })
             {
                 var tip = new Vector2(x, side * t * 3);
                 Add(block, EntityFactory.CreateLine(new Segment2(new Vector2(x, 0), tip)), layer);
                 var head1 = tip - new Vector2(t * 0.35, side * t * 0.9);
                 var head2 = tip + new Vector2(t * 0.35, -side * t * 0.9);
                 Add(block, new Solid(tip.ToPoint3d(), head1.ToPoint3d(), head2.ToPoint3d(), head2.ToPoint3d()), layer);
-                AddText(block, cut.Name, new Vector2(x, side * t * 4.6), t * 1.5, layer, centered: true);
+                AddAttribute(block, tag, tag == ViewSymbolAttributeTags.CutName ? "Ký hiệu mặt cắt (đầu)" : "Ký hiệu mặt cắt (cuối)", new Vector2(x, side * t * 4.6), t * 1.5, layer,
+                    centered: true);
             }
+
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [ViewSymbolAttributeTags.CutName] = cut.Name ?? string.Empty,
+                [ViewSymbolAttributeTags.CutNameEnd] = cut.Name ?? string.Empty,
+            };
         }
 
         // ---------- Khung mặt cắt ----------
 
         public ObjectId CreateSection(SectionView view, Point3d position)
         {
-            BlockTableRecord block = NewBlock();
-            FillSection(block, view);
-            var reference = new BlockReference(position, block.ObjectId);
+            ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.SectionPrefix, view.Id), SectionComment);
+            Dictionary<string, string> values = FillSection((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
+            var reference = new BlockReference(position, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Sections.Wrap(view));
+            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Section);
             return id;
         }
 
@@ -112,16 +132,19 @@ namespace TPArch.Module.Project.Services
                 view.Name = cut.Name.Length > 0 ? cut.Name : view.Name;
             }
 
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-            Clear(block);
-            FillSection(block, view);
+            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.SectionPrefix, view.Id),
+                SymbolObjects.SectionPrefix, SectionComment);
+            Dictionary<string, string> values = FillSection((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view);
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, SectionStorage.Sections.Wrap(view));
+            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Section);
             reference.RecordGraphicsModified(true);
         }
 
-        private void FillSection(BlockTableRecord block, SectionView view)
+        /// <summary>Vẽ nội dung khung; tên bản vẽ / tỷ lệ là thuộc tính HIỆN TEN_BAN_VE / TY_LE (đối tác bấm đúp sửa được) — trả về giá trị.</summary>
+        private Dictionary<string, string> FillSection(BlockTableRecord block, SectionView view)
         {
             Vector2 middle = (view.Start + view.End) * 0.5;
             AxisGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
@@ -170,15 +193,7 @@ namespace TPArch.Module.Project.Services
                 AddDim(block, dim, dimLayer);
             }
 
-            PlanTitleLayout title = layout.Title;
-            AddText(block, title.Title, title.TitleCenter, title.TitleHeight, text, centered: true);
-            Add(block, EntityFactory.CreateLine(title.Underline), text);
-            Add(block, EntityFactory.CreateLine(new Segment2(
-                title.Underline.Start - new Vector2(0, title.TitleHeight * 0.12), title.Underline.End - new Vector2(0, title.TitleHeight * 0.12))), text);
-            if (title.ScaleText.Length > 0)
-            {
-                AddText(block, title.ScaleText, title.ScaleCenter, title.ScaleHeight, text, centered: true);
-            }
+            return AddTitle(block, layout.Title, text);
         }
 
         // ---------- Cấu kiện bị cắt / nhìn thấy (R5b) ----------

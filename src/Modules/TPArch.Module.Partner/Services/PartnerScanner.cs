@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Components;
+using TPArch.Core.Interior;
+using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
+using TPArch.Core.Sheets;
+using TPArch.Core.Project;
+using TPArch.Core.Walls;
+
+namespace TPArch.Module.Partner.Services
+{
+    /// <summary>Kết quả quét MỘT file đối tác.</summary>
+    internal sealed class PartnerScanResult
+    {
+        public string File { get; set; } = string.Empty;
+
+        public List<PartnerChange> Changes { get; } = new List<PartnerChange>();
+
+        /// <summary>File có mục lục (lưu bằng tool có module Đối tác) → biết được thứ bị xóa.</summary>
+        public bool HasIndex { get; set; }
+
+        /// <summary>Lúc tool lưu mục lục (≈ lúc gửi).</summary>
+        public string IndexSavedAt { get; set; } = string.Empty;
+
+        public string Error { get; set; } = string.Empty;
+
+        /// <summary>Quét chính file đang mở (đối tác sửa rồi bạn mở thẳng file đó) — gốc = vân tay / mục lục trong file.</summary>
+        public bool IsSelf { get; set; }
+
+        public int Applicable => Changes.Count(c => c.CanApply);
+
+        public int Conflicts => Changes.Count(c => c.Conflict);
+    }
+
+    /// <summary>
+    /// Quét file đối tác (spec interop, Q4): đọc ngầm bằng ReadDwgFile (không mở lên màn hình, không sửa file đó), lấy hiện trạng + vân tay +
+    /// mục lục, so 3 chiều với bản vẽ đang mở bằng <see cref="ChangeScanner"/>. Chỉ đọc — áp thay đổi: <see cref="PartnerApplyRunner"/>.
+    /// </summary>
+    internal static class PartnerScanner
+    {
+        public static PartnerScanResult Scan(string file, Database mine)
+        {
+            var result = new PartnerScanResult { File = file };
+            try
+            {
+                List<ScannedObject> theirs;
+                BimIndex? index;
+                using (var side = new Database(false, true))
+                {
+                    side.ReadDwgFile(file, FileOpenMode.OpenForReadAndAllShare, true, string.Empty);
+                    side.CloseInput(true);
+                    using (Transaction tr = side.TransactionManager.StartTransaction())
+                    {
+                        theirs = Fingerprints.ScanModel(tr, side, KindOfUnstamped);
+                        index = ReadIndex(tr, side);
+                        tr.Commit();
+                    }
+                }
+
+                List<ScannedObject> ours = mine.Run(tr => Fingerprints.ScanModel(tr, mine));
+                result.HasIndex = index != null;
+                result.IndexSavedAt = index?.SavedAt ?? string.Empty;
+                result.Changes.AddRange(ChangeScanner.Compare(theirs, index?.Items ?? new List<BimFingerprint>(), ours));
+                foreach (PartnerChange change in result.Changes)
+                {
+                    change.SourceFile = file;
+                }
+            }
+            catch (System.Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Autodesk.AutoCAD.Runtime.Exception)
+            {
+                result.Error = ex.Message;
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// "Quét file đang mở": file đối tác gửi lại được mở thẳng (không có bản của bạn để so) → so hiện trạng với vân tay + mục lục lưu trong
+        /// chính file (lúc tool ghi / lưu lần cuối). Phía "của bạn" = trạng thái gốc → không có xung đột. Phải quét TRƯỚC khi lưu file bằng
+        /// TP-Arch (lưu là ghi mục lục mới → mất dấu thứ đối tác xóa).
+        /// </summary>
+        public static PartnerScanResult ScanSelf(Database db, string name)
+        {
+            var result = new PartnerScanResult { File = name, IsSelf = true };
+            (List<ScannedObject> actual, BimIndex? index) = db.Run(tr => (Fingerprints.ScanModel(tr, db, KindOfUnstamped), ReadIndex(tr, db)));
+            List<BimFingerprint> baseline = index?.Items ?? new List<BimFingerprint>();
+
+            // Gốc của từng đối tượng: mục lục (kể cả thứ đã bị xóa) + vân tay trên đối tượng đóng sau lần lưu cuối.
+            var mine = new Dictionary<string, ScannedObject>(StringComparer.Ordinal);
+            foreach (BimFingerprint item in baseline.Where(i => i != null && !string.IsNullOrEmpty(i.BimId)))
+            {
+                mine[item.BimId] = new ScannedObject(item, item);
+            }
+
+            foreach (ScannedObject o in actual.Where(o => o.IsOriginal && !mine.ContainsKey(o.BimId)))
+            {
+                mine[o.BimId] = new ScannedObject(o.Stored!, o.Stored);
+            }
+
+            result.HasIndex = index != null;
+            result.IndexSavedAt = index?.SavedAt ?? string.Empty;
+            result.Changes.AddRange(ChangeScanner.Compare(actual, baseline, mine.Values, detectPartnerTool: false));
+            foreach (PartnerChange change in result.Changes)
+            {
+                change.SourceFile = name;
+                change.InOpenFile = true;
+            }
+
+            return result;
+        }
+
+        /// <summary>Block không có vân tay nhưng do tool đặt tên (TPA_…) — đối tác chèn thêm / dán từ file khác → "thêm mới".</summary>
+        private static string? KindOfUnstamped(Transaction tr, BlockReference reference)
+        {
+            if (!reference.ExtensionDictionary.IsNull && EnvelopeStore.Read(tr, reference) != null)
+            {
+                return null; // đối tượng tool vẽ trước khi có vân tay (bản cũ) — không phải đối tác chèn thêm
+            }
+
+            string name = Fingerprints.EffectiveName(tr, reference);
+            if (name.StartsWith(TagSymbolRules.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Tag;
+            }
+
+            if (name.StartsWith(OpeningObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Door;
+            }
+
+            if (name.StartsWith(WallObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Wall;
+            }
+
+            if (name.StartsWith(ComponentObjects.ColumnPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Column;
+            }
+
+            if (name.StartsWith(ComponentObjects.BeamPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Beam;
+            }
+
+            if (name.StartsWith(ComponentObjects.SlabPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Slab;
+            }
+
+            if (name.StartsWith(SymbolObjects.LevelMarkPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.LevelMark;
+            }
+
+            if (name.StartsWith(SymbolObjects.PlanTitlePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.PlanTitle;
+            }
+
+            if (name.StartsWith(SymbolObjects.SectionCutPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.SectionCut;
+            }
+
+            if (name.StartsWith(SymbolObjects.SectionPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Section;
+            }
+
+            if (name.StartsWith(SymbolObjects.CalloutPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Callout;
+            }
+
+            if (name.StartsWith(SymbolObjects.DetailPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Detail;
+            }
+
+            if (name.StartsWith(SheetObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Sheet;
+            }
+
+            if (name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Room;
+            }
+
+            if (name.StartsWith(InteriorObjects.FurniturePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.Furniture;
+            }
+
+            return name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) ? BimKinds.Symbol : null;
+        }
+
+        private static BimIndex? ReadIndex(Transaction tr, Database db)
+        {
+            DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, InteropStorage.IndexKey);
+            if (!InteropStorage.IsIndex(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return InteropStorage.Index.Unwrap(envelope!);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+    }
+}

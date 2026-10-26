@@ -363,12 +363,81 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 274 | Bấm tường TRONG → đổi kiểu T220 | Giữ TIM tường như cũ (dày đều hai bên) |
 | 275 | Tab Tường → bảng Kiểu tường → sửa bề dày T110 → 150 → Lưu | Mọi tường ngoài T110 giữ mặt ngoài, tường trong T110 giữ tim |
 | 276 | (T3) Tab ⚙ Tiêu chuẩn → mục "6. Ký hiệu tag" | 3 dòng Tường / Cửa đi / Cửa sổ ghi ký hiệu đang dùng (mặc định: tường khung chữ nhật, cửa chỉ mã); nút ✎ Thiết kế ký hiệu tag… |
-| 277 | ✎ Thiết kế ký hiệu tag… → Cửa đi → Chọn mẫu "tròn 3 dòng mã / kích thước / cao độ" → Dùng mẫu | Ô xem trước (nền tối) hiện vòng tròn 3 tầng D1 / 1200x1500 / 900 có 2 vạch ngang, giống ký hiệu công ty |
-| 278 | Lưu & vẽ lại tag | Dòng lệnh "đã lưu ký hiệu tag…", tự ⟳; mọi tag cửa trên mặt bằng thành vòng tròn 3 dòng: mã / rộng x cao / cao độ đáy cửa (cửa sổ vẫn chỉ mã vì loại Cửa sổ chưa đổi); tag không đè lên tường |
-| 279 | (block công ty) Chèn block "Ky hieu cua" (thuộc tính Kyhieucua / Kich thuoc / Cao do) vào bản vẽ → ✎ Thiết kế… → Cửa đi → Lấy block trong bản vẽ… → bấm block → gõ tỷ lệ lúc vẽ (vd. 100) | Bảng mở lại, ghi "Block công ty: Ky hieu cua"; Lưu → tag cửa là block đó, thuộc tính tự điền D1 / 1200x1500 / 900 theo từng cửa; chữ căn giữa đúng |
-| 280 | Mở bản vẽ KHÁC (chưa có block) → Tiêu chuẩn của bản vẽ đó gán cùng block (Lấy block…) hoặc chép cài đặt → ⌗ Tag cửa | Tool tự nạp block từ thư viện `%AppData%\TPArch\Symbols\Ky_hieu_cua.dwg`; thiếu file → cảnh báo, vẽ theo hình dự phòng |
-| 281 | (T4) Bảng ký hiệu → Cửa sổ → Hình Lục giác, Dòng 1 `{ma}`, Dòng 2 `{rong}x{cao}`, tick Kẻ ngang, Tên "Cửa sổ công ty" → ★ Lưu vào thư viện | Xem trước đổi NGAY khi gõ; ô Chọn mẫu có thêm "★ Cửa sổ công ty"; bản vẽ khác mở bảng cũng thấy mẫu ★ này |
-| 282 | Chọn mẫu ★ → − Xóa khỏi thư viện; Hủy bảng | Mẫu biến khỏi danh sách; Hủy → tag trong bản vẽ không đổi |
+| 277 | ✎ Thiết kế… → Tường → chọn mẫu "viên thuốc mã + kích thước" → Dùng mẫu này | (sửa 25/10) Xem trước: hai đầu nửa tròn LỒI ra ngoài, không cắt chéo nhau |
+| 278 | Hình → Tam giác | Tam giác đều đỉnh lên, chữ nằm trong, không chạm cạnh |
+| 279 | Cửa đi → mẫu "tròn 3 dòng…" → Dùng mẫu này → cỡ × dòng 1 = 1.5, dòng 2 và 3 = 0.8 | Xem trước: D1 to, hai dòng dưới nhỏ; vòng tròn vẫn ôm đủ chữ; số 1200x1500 không chạm vòng tròn. Ô Tên tự đổi thành "Ký hiệu cửa đi của tôi" |
+| 280 | Lưu & vẽ lại tag | Tự ⟳; mọi tag cửa thành vòng tròn 3 dòng mã / rộng x cao / cao độ đáy cửa đúng từng cửa; cửa sổ vẫn chỉ mã; tag không đè tường |
+| 281 | (block thuộc tính, ADR-0010) Bấm vào 1 tag cửa | Chọn được RIÊNG tag đó (không chọn cả bộ); Properties ghi Block Reference tên `TPA_TAG_…` |
+| 282 | Bấm đúp vào tag cửa | Hiện bảng sửa thuộc tính của AutoCAD (Enhanced Attribute Editor) với các dòng MA / KICHTHUOC / CAODO, lời nhắc tiếng Việt; sửa chữ → tag đổi theo |
+| 283 | Lưu file → mở bằng AutoCAD KHÔNG cài TP-Arch (hoặc NETLOAD không chạy) → bấm đúp tag | Vẫn sửa được chữ như mục 282 |
+| 284 | Có TP-Arch: ⟳ sau khi sửa tay ở mục 282; tạo bản vẽ kịch bản "Bố trí nội thất" → ⟳ | Tag về đúng theo mô hình (chữ sửa tay bị ghi đè — như Revit); bản vẽ kịch bản có tag; mở bản vẽ cũ có tag 24/10 → ⟳ → tag cũ thành block riêng, không nhân đôi |
+| 285 | (T4) Cửa sổ → Hình Lục giác, Dòng 1 `{ma}`, Dòng 2 `{rong}x{cao}`, tick Kẻ ngang, Tên "Cửa sổ công ty" → ★ Lưu vào thư viện | Xem trước đổi NGAY khi gõ; ô mẫu có thêm "★ Cửa sổ công ty"; bản vẽ khác mở bảng cũng thấy mẫu ★ này |
+| 286 | Chọn mẫu ★ → − Xóa khỏi thư viện; Hủy bảng | Mẫu biến khỏi danh sách; Hủy → tag trong bản vẽ không đổi. Bảng KHÔNG còn mục "Block công ty" |
+| 287 | (I1 đối tác) File có mặt bằng + tag tường / cửa → ⟳ → **Lưu** (Ctrl+S) | Lưu bình thường, không báo lỗi (tool ghi mục lục ngầm) |
+| 288 | Chép file vừa lưu sang máy KHÔNG có TP-Arch (hoặc mở bằng AutoCAD chưa NETLOAD) → bấm đúp 1 tag cửa đổi D1 → D9; MOVE 1 tag tường; COPY 1 tag; xóa 1 tag → Lưu | Sửa được bình thường bằng AutoCAD thường |
+| 289 | Máy có TP-Arch, mở file GỐC (bản chưa sửa) → ribbon Đối tác › Quét file đối tác (hoặc gõ `TPA_PARTNER_SCAN`) → chọn file đối tác vừa sửa → File | Dòng lệnh: "4 thay đổi (4 áp được, 0 xung đột)": Tag — Chữ MA: D1 → D9; Tag — Vị trí … (dời … mm); Tag — bản sao mới; Tag — đã xóa (hoặc EXPLODE); "(Mục lục lúc gửi: …)" |
+| 290 | Ở file gốc, đổi kiểu chính cửa đó sang D2 → ⟳ → quét lại cùng file đối tác | Dòng tag D1 → D9 thành ⚠ xung đột: "Bạn cũng đã sửa sau khi gửi: Chữ MA" |
+| 291 | Chọn một file trong thư mục có nhiều DWG → trả lời Thumuc | Quét từng file; bỏ qua file đang mở; file không có dữ liệu TP-Arch → "không thấy thay đổi nào" |
+| 292 | (I2) Thanh icon có ô **Đối tác** (cuối chặng Xuất bản) | Tab có hai nút "Quét file đối tác…", "Mở bảng thay đổi"; tóm tắt "Chưa quét…"; "Nhật ký áp thay đổi" trống |
+| 293 | Làm lại F 288 (đối tác sửa chữ, dời, copy, xóa tag) → Quét file đối tác → chọn file | Sau khi quét, **bảng thay đổi** mở giữa màn hình: 4 dòng, dòng "Áp được" màu xanh có sẵn dấu chọn; rê chuột lên cột Thay đổi → chi tiết cũ → mới |
+| 294 | Chọn dòng dời tag → Zoom tới | Bảng đóng, màn hình zoom tới tag đó trong file của bạn; Enter → bảng mở lại |
+| 295 | Áp hết | Tag sửa chữ hiện chữ mới (D9); tag dời nằm đúng chỗ đối tác dời; tag bị xóa biến mất; dòng bản sao → "Chưa hỗ trợ" (ghi chú: thêm tag bằng ⌗ Tag); dòng lệnh "đã áp 3 thay đổi, 1 không áp được" |
+| 296 | Bấm ⟳ (cập nhật tất cả) | Ba tag ở mục 295 GIỮ nguyên như đã áp (không quay về chỗ cũ / chữ cũ) |
+| 297 | U (UNDO) một lần | Mọi thay đổi vừa áp trong lần mở bảng đó trở lại như trước |
+| 298 | Làm F 290 (xung đột) → quét → bảng | Dòng xung đột màu cam "⚠ Xung đột", không chọn được; Áp hết bỏ qua dòng đó; tab Đối tác › Nhật ký có các mục vừa áp (thời gian, file, kết quả) |
+| 299 | (I3 cửa là block riêng) Bản vẽ cũ có tường + cửa → `TPA_WALL_REGEN` (hoặc sửa tường đó) | Cửa vẫn đúng chỗ, tường khoét như cũ; bấm vào cửa → Properties ghi Block Reference tên `TPA_CUA_D1_…` (mã kiểu cửa) |
+| 300 | Đặt cửa mới bằng tool | Cửa hiện ngay, là block riêng; bấm đúp cửa → bảng thuộc tính có MA_KIEU / RONG / CAO / CAO_DO (lời nhắc tiếng Việt) |
+| 301 | Bấm 1 lần vào cửa | Panel cửa giữa màn hình hiện như trước (sửa nhanh được); grip trên cửa kéo dọc tường được |
+| 302 | MOVE cửa dọc tường 500 mm | Lúc buông chuột, tường khoét lại theo chỗ mới (tự đồng bộ, dòng lệnh "cập nhật … trên tường …") |
+| 303 | MOVE cửa ra xa khỏi tường | Cửa nhảy về chỗ cũ + báo "Cửa bị dời ra khỏi tường…" |
+| 304 | MIRROR cửa qua trục tim tường (xóa bản gốc: Yes); ROTATE cửa 180° | Hướng mở / bản lề đổi đúng; tường giữ nguyên lỗ |
+| 305 | ROTATE cửa 30° | Cửa về như cũ + báo "Cửa phải song song tường…" |
+| 306 | Bấm đúp cửa → RONG 900 → 1200; CAO_DO 0 → 900 | Lỗ tường rộng ra 1200 (giữ khoảng cách tới nách gần); bảng thống kê cửa cập nhật |
+| 307 | Bấm đúp → MA_KIEU gõ mã có trong bảng Kiểu cửa; rồi gõ mã KHÔNG có | Mã có: cửa đổi kiểu + kích thước theo kiểu. Mã không có: cửa về như cũ + báo tạo kiểu đó trước |
+| 308 | COPY cửa sang chỗ trống trên cùng tường; COPY sang chỗ chồng cửa khác | Chỗ trống: thêm cửa mới, tường khoét thêm lỗ. Chồng: bản sao bị bỏ + báo "không đủ chỗ" |
+| 309 | ERASE cửa | Lỗ tường được lấp lại (tường liền) |
+| 310 | MOVE / ROTATE cả tường (chỉ chọn tường); COPY tường kèm cửa | Cửa đi theo tường đúng chỗ; tường copy có cửa riêng, không thừa cửa |
+| 311 | Làm 302 → U (một lần) → U (lần nữa) | Lần 1: lùi bước đồng bộ (cửa ở chỗ mới, tường chưa khoét lại), KHÔNG tự đồng bộ lại; lần 2: cửa về chỗ cũ |
+| 312 | (đối tác) Lưu → mở trên máy không có TP-Arch: dời 1 cửa dọc tường, bấm đúp 1 cửa đổi RONG, xóa 1 cửa → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác. Rồi mở THẲNG file đối tác → tab Đối tác › **Quét file đang mở** | Cả hai cách: bảng có 3 dòng Cửa (vị trí / RONG / đã xóa) "Áp được" → Áp hết → tường khoét đúng như đối tác sửa; mở thẳng file đối tác thì KHÔNG tự áp trước khi bấm quét |
+| 313 | (đối tác CÓ TP-Arch — như ảnh thử 25/10) File gốc → Lưu → Save As thành file đối tác → trong file đối tác dùng tool xóa 1 cửa, dời 1 cửa dọc tường → Lưu → mở lại file gốc → Quét file đối tác → chọn file đó | Bảng có: Cửa — đã xóa (áp được), Cửa — Vị trí (áp được), ghi chú "File đối tác đã được TP-Arch ghi lại…"; tag KHÔNG hiện thành dòng thay đổi. Áp hết → file gốc giống file đối tác (phần cửa). Dời tường: chưa hiện (chờ I4) |
+| 314 | (I4 tường là block có tên) Bản vẽ cũ → `TPA_WALL_REGEN` → bấm vào 1 tường | Properties: Block Reference tên `TPA_TUONG_T220_…` (mã kiểu tường); tường vẽ đúng như cũ, cửa đúng chỗ |
+| 315 | Bấm đúp vào tường | Bảng thuộc tính có MA_KIEU / DAY / CAO / CAO_DO_CHAN (lời nhắc tiếng Việt), số đúng như tab Tường |
+| 316 | Đổi DAY 220 → 300 (tường trong) rồi một tường NGOÀI 220 → 300 | Tường trong dày ra đều hai bên; tường ngoài giữ mặt ngoài, dày vào trong; dòng lệnh "cập nhật tường …" (+ "không khớp kiểu…" nếu không có kiểu 300) |
+| 317 | Đổi MA_KIEU sang mã có trong bảng Kiểu tường; gõ mã không có; gõ DAY = "abc" | Mã có: tường đổi kiểu. Mã không có / chữ: tường về như cũ + báo lỗi |
+| 318 | Đổi CAO 3000 → 3300, CAO_DO_CHAN 0 → -150 | Tab Tường hiện cao 3300 (nhập tay), cao độ chân -150; bảng thống kê tường cập nhật |
+| 319 | MOVE / ROTATE 90° / MIRROR một tường | Tường vẽ lại đúng chỗ mới, cửa đi theo, chỗ nối với tường khác tự nối lại; bấm vào tường → Position = 0,0 (đã về gốc) |
+| 320 | COPY một tường (kèm cửa) sang chỗ khác | Tường bản sao có cửa riêng, sửa tường bản sao KHÔNG đổi tường gốc |
+| 321 | (đối tác, máy KHÔNG có TP-Arch) Lưu → mở bằng AutoCAD thường: MOVE 1 tường (chọn cả cửa của nó), bấm đúp 1 tường đổi DAY, COPY 1 tường, xóa 1 tường → Lưu → máy có TP-Arch mở file GỐC → Quét file đối tác | Bảng có: Tường — Vị trí; Tường — DAY; Tường — bản sao; Tường — đã xóa; KHÔNG có dòng "Cửa — Vị trí" cho cửa đi theo tường. Áp hết → file gốc giống file đối tác; cửa đúng chỗ trên tường đã dời |
+| 322 | Mở THẲNG file đối tác ở 321 → Quét file đang mở → Áp hết | Như 321; xong không còn block cửa thừa / tường thừa |
+| 323 | (I5 cấu kiện) Bản vẽ cũ có cột / dầm / sàn → ⟳ Vẽ lại cấu kiện (`TPA_COMPONENT_REGEN`) → bấm 1 cột, 1 dầm, 1 sàn | Properties: Block Reference tên `TPA_COT_C220_…`, `TPA_DAM_DM220X400_…`, `TPA_SAN_S120_…`; vẽ y như cũ; các cột cùng tiết diện dùng CHUNG một block |
+| 324 | Bấm đúp 1 cột, 1 dầm, 1 sàn | Cột: MA_KIEU / KY_HIEU / RONG / SAU / CAO / CAO_DO_CHAN; dầm: MA_KIEU / KY_HIEU / RONG / CAO / CAO_DO_DINH; sàn: MA_KIEU / KY_HIEU / DAY / CAO_DO_DINH (lời nhắc tiếng Việt) |
+| 325 | Cột 220×220: SAU 220 → 300 | Cột thành 220×300, MA_KIEU tự đổi theo kiểu 220×300 (nếu có); dầm chạm cột trim lại theo tiết diện mới; bảng thống kê cấu kiện cập nhật |
+| 326 | Dầm: CAO 400 → 600, CAO_DO_DINH sửa; sàn: DAY 120 → 150; gõ chữ vào RONG | Dầm / sàn đổi theo (tab hiện số mới, cao độ nhập tay); gõ chữ → về như cũ + báo |
+| 327 | MOVE / ROTATE 1 cột; MIRROR 1 dầm có lệch tim | Cột đúng chỗ, dầm trim lại; dầm lật đúng bên lệch tim |
+| 328 | COPY 1 cột, 1 dầm, 1 sàn; sửa bản sao | Bản sao là đối tượng mới (sửa bản sao không đổi bản gốc); cột sao vẫn dùng chung block tiết diện |
+| 329 | (đối tác, máy KHÔNG có TP-Arch) Dời 1 cột, đổi SAU 1 cột, xóa 1 dầm, COPY 1 sàn → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 4 dòng Cột / Dầm / Sàn "Áp được"; áp xong file gốc giống file đối tác, dầm trim đúng |
+| 330 | Mở THẲNG file đối tác ở 329 → Quét file đang mở → Áp hết | Như 329; không còn bản sao thừa |
+| 331 | (I6 phòng) Bản vẽ cũ có phòng → nút cập nhật phòng (`TPA_ROOM_UPDATE`) → bấm 1 tag phòng | Properties: Block Reference `TPA_PHONG_250_…` (cỡ chữ); tag 3 dòng y như cũ, nằm đúng chỗ |
+| 332 | Bấm đúp tag phòng | Bảng thuộc tính: TEN_PHONG, DIEN_TICH, COS (hiện) + SO_PHONG, VAT_LIEU_SAN / TUONG / TRAN, CAO_TRAN (ẩn); đổi TEN_PHONG → tag đổi chữ, tab Nội thất / bảng thống kê phòng đổi theo |
+| 333 | Sửa DIEN_TICH thành số khác; CAO_TRAN = "abc" | DIEN_TICH về như cũ (tool tự tính); CAO_TRAN sai → về như cũ + báo |
+| 334 | MOVE tag phòng sang phòng bên cạnh; COPY tag vào 1 phòng chưa có tag | Phòng dời: biên + diện tích theo phòng mới; bản sao thành phòng mới (diện tích đúng phòng đó) |
+| 335 | (đồ) Đặt 1 giường dựng sẵn → bấm đúp → RONG 1600 → 1800; MOVE / ROTATE / MIRROR 1 đồ thư viện | Giường rộng ra; đồ thư viện dời / xoay / lật bình thường; bảng thống kê đồ đúng |
+| 336 | (đối tác, máy KHÔNG có TP-Arch) Đổi TEN_PHONG 1 phòng, dời 1 đồ, xóa 1 đồ, COPY 1 đồ → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có 4 dòng Phòng / Đồ "Áp được"; áp xong file gốc giống file đối tác |
+| 337 | Mở THẲNG file đối tác ở 336 → bấm 1 lệnh tường bất kỳ (phòng tự cập nhật) | Dòng lệnh báo "phòng có sửa chưa quét — giữ nguyên"; tên phòng đối tác sửa KHÔNG bị mất; Quét file đang mở → Áp hết → đúng |
+| 338 | (I7a) Bản vẽ cũ có khung mặt bằng + ký hiệu cos + khung bản vẽ → ⟳ Cập nhật (`TPA_VIEW_UPDATE`, `TPA_SHEET_UPDATE`) | Nhìn y như cũ; bấm vào tên bản vẽ → Block Reference `TPA_TEN_BV_…`; ký hiệu cos → `TPA_KHCOS_…` (hoặc tên block cos tự vẽ của bạn); khung → `TPA_KHUNG_A1N_100`… |
+| 339 | Bấm đúp tên bản vẽ → TEN_BAN_VE = "MẶT BẰNG BỐ TRÍ NỘI THẤT", TY_LE = "TL 1:50" | Tên đổi; tỷ lệ dưới tên đổi; tab Khung nhìn hiện tên mới; ⟳ không mất tên. Gõ lại đúng tên tự đặt → về tên tự đặt |
+| 340 | Bấm đúp ký hiệu cos → COS = cos của tầng 2 (vd. +3.600); rồi COS = -0.050; rồi "abc" | Lần 1: ký hiệu gắn sang tầng 2 (đổi cos tầng 2 → ⟳ → ký hiệu đổi theo); lần 2: lệch −50 so với tầng; "abc" → về như cũ + báo |
+| 341 | Dùng block cos tự vẽ (Khung nhìn › ký hiệu cos của bạn, có thuộc tính COS) → ⟳ | Ký hiệu cos trong bản vẽ CHÍNH LÀ block của bạn (Properties ghi tên block đó), chữ cos điền đúng |
+| 342 | Bấm đúp khung tên → TEN_BAN_VE, NGAY | Khung tên + bảng danh mục đổi theo; sửa SO_HIEU / CHU_DAU_TU → dòng lệnh báo "tool tự đánh" / "sửa ở tab Dự án", chữ về như cũ |
+| 343 | (đối tác, máy KHÔNG có TP-Arch) Sửa TEN_BAN_VE tên mặt bằng, COS 1 ký hiệu, NGAY khung tên, dời 1 ký hiệu cos → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có các dòng Tên bản vẽ / Ký hiệu cos / Khung tên "Áp được"; áp xong đúng như đối tác sửa |
+| 344 | Mở THẲNG file đối tác ở 343 → bấm ⟳ trước khi quét | Dòng lệnh báo "có sửa chưa quét — giữ nguyên"; chữ đối tác sửa KHÔNG mất; Quét file đang mở → Áp hết → đúng |
+| 345 | (I7b) Bản vẽ cũ có mặt cắt + trích đoạn → ⟳ Cập nhật (`TPA_VIEW_UPDATE`) → bấm đường cắt, khung mặt cắt, khung vùng trích, khung trích đoạn | Nhìn y như cũ; Properties ghi Block Reference `TPA_DUONG_CAT_…`, `TPA_MAT_CAT_…`, `TPA_VUNG_TD_…`, `TPA_TRICH_DOAN_…` |
+| 346 | Bấm đúp đường cắt → TEN_MAT_CAT = "B" | Cả hai đầu đường cắt thành B; tên dưới khung mặt cắt thành "MẶT CẮT B-B". Hai đầu gõ khác nhau (B / C) → về như cũ + dòng lệnh báo |
+| 347 | Bấm đúp khung mặt cắt → TEN_BAN_VE = "MẶT CẮT QUA CẦU THANG", TY_LE = "TL 1:50"; rồi gõ lại "MẶT CẮT B-B" | Tên + tỷ lệ đổi, ⟳ không mất; gõ lại tên tự đặt → về tên tự đặt (đổi tên đường cắt thì tên đổi theo) |
+| 348 | Bấm đúp khung vùng trích → TEN_TRICH_DOAN = "TĐ9"; bấm đúp khung trích đoạn → TY_LE = "TL 1:10" | Vòng tròn ghi TĐ9, tên dưới khung trích đoạn "TRÍCH ĐOẠN TĐ9"; tỷ lệ 1:10 → nét chép phóng to hơn |
+| 349 | MOVE / ROTATE / MIRROR đường cắt → ⟳; COPY khung mặt cắt | Khung mặt cắt cắt theo chỗ mới (MIRROR = nhìn phía ngược lại); bản COPY bị bỏ + dòng lệnh báo |
+| 350 | (đối tác, máy KHÔNG có TP-Arch) Sửa TEN_MAT_CAT, TY_LE khung trích đoạn, dời đường cắt, xóa 1 khung vùng trích → lưu → máy có TP-Arch mở file GỐC → Quét file đối tác → Áp hết | Bảng có các dòng Đường cắt / Khung trích đoạn / Khung vùng trích "Áp được"; áp xong tên, tỷ lệ, vị trí đúng; khung vùng trích bị xóa |
+| 351 | Mở THẲNG file đối tác ở 350 → bấm ⟳ trước khi quét | Dòng lệnh báo "có sửa chưa quét — giữ nguyên"; chữ đối tác sửa KHÔNG mất; Quét file đang mở → Áp hết → đúng |
 
 ## G. Gửi kết quả cho Claude
 

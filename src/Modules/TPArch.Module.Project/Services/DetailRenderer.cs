@@ -6,8 +6,10 @@ using Autodesk.AutoCAD.DatabaseServices.Filters;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -23,28 +25,38 @@ namespace TPArch.Module.Project.Services
     {
         // ---------- Khung vùng trích trên mặt bằng ----------
 
+        private const string CalloutComment = "TP-Arch: khung vùng trích (thuộc tính TEN_TRICH_DOAN — dữ liệu BIM trên block reference)";
+        private const string DetailComment = "TP-Arch: khung trích đoạn (thuộc tính TEN_BAN_VE / TY_LE — dữ liệu BIM trên block reference)";
+
+        /// <summary>Khung vùng trích: block <c>TPA_VUNG_TD_…</c>, ký hiệu trong vòng tròn là thuộc tính (ADR-0011 I7b).</summary>
         public ObjectId CreateCallout(CalloutBoundary callout, Vector2 center, double angle)
         {
-            BlockTableRecord block = NewBlock();
-            FillCallout(block, callout);
-            var reference = new BlockReference(center.ToPoint3d(), block.ObjectId) { Rotation = angle };
+            ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId), CalloutComment);
+            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout);
+            var reference = new BlockReference(center.ToPoint3d(), blockId) { Rotation = angle };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, DetailStorage.Callouts.Wrap(callout));
+            Fingerprints.Stamp(_tr, reference, SymbolObjects.CalloutBimId(callout.DetailId), BimKinds.Callout);
             return id;
         }
 
+        /// <summary>Vẽ lại khung vùng trích tại chỗ (giữ vị trí / góc / co giãn người dùng đặt), ghi dữ liệu + vân tay mới.</summary>
         public void UpdateCallout(BlockReference reference, CalloutBoundary callout)
         {
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-            Clear(block);
-            FillCallout(block, callout);
+            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId),
+                SymbolObjects.CalloutPrefix, CalloutComment);
+            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout);
+            ToolBlocks.SetAttributes(_tr, reference, values);
+            EnvelopeStore.Write(_tr, reference, DetailStorage.Callouts.Wrap(callout));
+            Fingerprints.Stamp(_tr, reference, SymbolObjects.CalloutBimId(callout.DetailId), BimKinds.Callout);
             reference.RecordGraphicsModified(true);
         }
 
-        private void FillCallout(BlockTableRecord block, CalloutBoundary callout)
+        private Dictionary<string, string> FillCallout(BlockTableRecord block, CalloutBoundary callout)
         {
             ObjectId layer = Layer(LayerIds.Text);
             double w = callout.Width / 2;
@@ -55,21 +67,27 @@ namespace TPArch.Module.Project.Services
             double r = GridRenderer.BubbleRadius(_settings);
             Vector2 label = DetailRules.LabelCenter(callout.Width, callout.Height, r);
             Add(block, new Circle(label.ToPoint3d(), Vector3d.ZAxis, r), layer);
-            AddText(block, callout.Name, label, TextHeight, layer, centered: true);
+            AddAttribute(block, ViewSymbolAttributeTags.CalloutName, "Ký hiệu trích đoạn", label, TextHeight, layer, centered: true);
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [ViewSymbolAttributeTags.CalloutName] = callout.Name ?? string.Empty,
+            };
         }
 
         // ---------- Khung trích đoạn ----------
 
         public ObjectId CreateDetail(DetailView view, Point3d position)
         {
-            BlockTableRecord block = NewBlock();
-            var reference = new BlockReference(position, block.ObjectId);
+            ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.DetailPrefix, view.Id), DetailComment);
+            var reference = new BlockReference(position, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
-            FillDetail(block, view, id);
+            Dictionary<string, string> values = FillDetail((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view, id);
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, DetailStorage.Details.Wrap(view));
+            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Detail);
             return id;
         }
 
@@ -89,16 +107,26 @@ namespace TPArch.Module.Project.Services
                 view.Name = callout.Name.Length > 0 ? callout.Name : view.Name;
             }
 
-            var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForWrite);
-            ClearDetail(block);
-            FillDetail(block, view, reference.ObjectId);
+            // Block chỉ khung này dùng → xóa cả block ẩn danh chứa nét chép cũ; dùng chung (bản COPY) → Prepare tách block mới, giữ của bản kia.
+            var current = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            if (ToolBlocks.CountLiveReferences(current) <= 1)
+            {
+                current.UpgradeOpen();
+                ClearDetail(current);
+            }
+
+            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.DetailPrefix, view.Id),
+                SymbolObjects.DetailPrefix, DetailComment);
+            Dictionary<string, string> values = FillDetail((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), view, reference.ObjectId);
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
+            ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, DetailStorage.Details.Wrap(view));
+            Fingerprints.Stamp(_tr, reference, view.Id, BimKinds.Detail);
             reference.RecordGraphicsModified(true);
         }
 
-        private void FillDetail(BlockTableRecord block, DetailView view, ObjectId self)
+        private Dictionary<string, string> FillDetail(BlockTableRecord block, DetailView view, ObjectId self)
         {
             double k = view.Magnification;
             Vector2 center = view.Center;
@@ -160,15 +188,7 @@ namespace TPArch.Module.Project.Services
                 AddDim(block, dim, dimLayer);
             }
 
-            PlanTitleLayout title = layout.Title;
-            AddText(block, title.Title, title.TitleCenter, title.TitleHeight, text, centered: true);
-            Add(block, EntityFactory.CreateLine(title.Underline), text);
-            Add(block, EntityFactory.CreateLine(new Segment2(
-                title.Underline.Start - new Vector2(0, title.TitleHeight * 0.12), title.Underline.End - new Vector2(0, title.TitleHeight * 0.12))), text);
-            if (title.ScaleText.Length > 0)
-            {
-                AddText(block, title.ScaleText, title.ScaleCenter, title.ScaleHeight, text, centered: true);
-            }
+            return AddTitle(block, layout.Title, text);
         }
 
         /// <summary>Mọi đối tượng Model giao vùng trích (theo khung bao), trừ lưới / khung tên / trích đoạn / khung vùng trích.</summary>

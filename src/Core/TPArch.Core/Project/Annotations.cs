@@ -43,6 +43,37 @@ namespace TPArch.Core.Project
         [DataMember(Name = "content", Order = 5, EmitDefaultValue = false)]
         public string Content { get; set; } = null!;
 
+        /// <summary>
+        /// Bộ tag: handle các tag (block có thuộc tính, đặt RIÊNG ngoài Model — ADR-0010) do bộ này vẽ lần trước; ⟳ xóa rồi vẽ lại. Bộ dim: rỗng.
+        /// </summary>
+        [DataMember(Name = "tagHandles", Order = 6, EmitDefaultValue = false)]
+        public List<long> TagHandles { get; set; } = null!;
+
+        /// <summary>
+        /// Bộ tag: chỉnh tay được giữ qua ⟳ (áp từ file đối tác, ADR-0011) — theo <see cref="TagPlacement.SourceId"/>: vị trí / góc (toạ độ
+        /// lưới), chữ thuộc tính, ẩn. Bộ dim: rỗng.
+        /// </summary>
+        [DataMember(Name = "tagOverrides", Order = 7, EmitDefaultValue = false)]
+        public List<TagOverride> TagOverrides { get; set; } = null!;
+
+        /// <summary>Ghi đè của tag <paramref name="sourceId"/> (null = không có).</summary>
+        public TagOverride? OverrideFor(string? sourceId) =>
+            string.IsNullOrEmpty(sourceId) ? null : TagOverrides.FirstOrDefault(o => string.Equals(o.SourceId, sourceId, StringComparison.Ordinal));
+
+        /// <summary>Ghi đè của tag <paramref name="sourceId"/>; chưa có → tạo mới.</summary>
+        public TagOverride EnsureOverride(string sourceId)
+        {
+            TagOverride? existing = OverrideFor(sourceId);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var created = new TagOverride { SourceId = sourceId ?? string.Empty };
+            TagOverrides.Add(created);
+            return created;
+        }
+
         public bool TagsWalls => Content != TagContents.Doors;
 
         public bool TagsDoors => Content != TagContents.Walls;
@@ -56,6 +87,9 @@ namespace TPArch.Core.Project
             Id ??= Guid.NewGuid().ToString("D");
             Sides ??= DimSides.All;
             Content ??= TagContents.All;
+            TagHandles ??= new List<long>();
+            TagOverrides ??= new List<TagOverride>();
+            TagOverrides.RemoveAll(o => o is null);
         }
 
         private void SetDefaults()
@@ -63,7 +97,115 @@ namespace TPArch.Core.Project
             Id = Guid.NewGuid().ToString("D");
             Sides = DimSides.All;
             Content = TagContents.All;
+            TagHandles = new List<long>();
+            TagOverrides = new List<TagOverride>();
         }
+    }
+
+    /// <summary>Mã BIM của tag: "tag:&lt;mã bộ tag&gt;:&lt;mã nguồn&gt;" (mã nguồn = tường:đoạn hoặc lỗ mở — có thể chứa ":").</summary>
+    public static class TagIds
+    {
+        public const string Prefix = "tag:";
+
+        public static string Make(string setId, string sourceId) => Prefix + (setId ?? string.Empty) + ":" + (sourceId ?? string.Empty);
+
+        public static bool TrySplit(string? bimId, out string setId, out string sourceId)
+        {
+            setId = string.Empty;
+            sourceId = string.Empty;
+            string text = bimId ?? string.Empty;
+            if (!text.StartsWith(Prefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            int split = text.IndexOf(':', Prefix.Length);
+            if (split <= Prefix.Length || split == text.Length - 1)
+            {
+                return false;
+            }
+
+            setId = text.Substring(Prefix.Length, split - Prefix.Length);
+            sourceId = text.Substring(split + 1);
+            return true;
+        }
+    }
+
+    /// <summary>Chỉnh tay của một tag (áp từ file đối tác) — giữ qua ⟳. Toạ độ lưới (gốc lưới, trục X theo lưới).</summary>
+    [DataContract]
+    public sealed class TagOverride
+    {
+        public TagOverride()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "sourceId", Order = 1)]
+        public string SourceId { get; set; } = null!;
+
+        [DataMember(Name = "hasPosition", Order = 2)]
+        public bool HasPosition { get; set; }
+
+        [DataMember(Name = "x", Order = 3)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 4)]
+        public double Y { get; set; }
+
+        /// <summary>Góc chữ trong toạ độ lưới (radian).</summary>
+        [DataMember(Name = "rotation", Order = 5)]
+        public double Rotation { get; set; }
+
+        /// <summary>Chữ thuộc tính ghi đè: tên thuộc tính (MA, KICHTHUOC…) → chữ.</summary>
+        [DataMember(Name = "texts", Order = 6)]
+        public Dictionary<string, string> Texts { get; set; } = null!;
+
+        /// <summary>Đối tác đã xóa tag này và người dùng chấp nhận → không vẽ.</summary>
+        [DataMember(Name = "hidden", Order = 7)]
+        public bool Hidden { get; set; }
+
+        public string? TextFor(string tag)
+        {
+            foreach (KeyValuePair<string, string> pair in Texts)
+            {
+                if (string.Equals(pair.Key, tag, StringComparison.OrdinalIgnoreCase))
+                {
+                    return pair.Value;
+                }
+            }
+
+            return null;
+        }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            SourceId ??= string.Empty;
+            Texts = new Dictionary<string, string>(Texts ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        }
+
+        private void SetDefaults()
+        {
+            SourceId = string.Empty;
+            Texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>
+    /// Một tag đã vẽ (block có thuộc tính đặt riêng ngoài Model, ADR-0010): thuộc bộ tag nào, của lưới nào — để ⟳ tìm lại, bản vẽ kịch bản
+    /// chép theo lưới. Không giữ nội dung: chữ nằm ở thuộc tính block (người không có TP-Arch sửa được; ⟳ vẽ lại theo mô hình).
+    /// </summary>
+    [DataContract]
+    public sealed class TagItem
+    {
+        [DataMember(Name = "setId", Order = 1)]
+        public string SetId { get; set; } = string.Empty;
+
+        [DataMember(Name = "gridHandle", Order = 2)]
+        public long GridHandle { get; set; }
     }
 
     /// <summary>Nội dung bộ tag: tag tường và tag cửa là hai nút / hai bộ riêng (người dùng chốt 24/10).</summary>
@@ -163,6 +305,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Lỗ mở được tag (tag cửa) — để điền rộng / cao / cao độ.</summary>
         public WallOpening? Opening { get; set; }
+
+        /// <summary>Mã ổn định của thứ được tag (tường + đoạn, hoặc lỗ mở) — ghép thành mã BIM của tag (vân tay, ADR-0011).</summary>
+        public string SourceId { get; set; } = string.Empty;
     }
 
     /// <summary>Quy tắc dim tự động + tag (thuần, test <c>AnnotationTests</c>).</summary>
@@ -511,6 +656,7 @@ namespace TPArch.Core.Project
                     Text = best.Code,
                     Boxed = true,
                     Wall = best.Wall,
+                    SourceId = best.Wall.Id + ":" + best.Segment.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 });
             }
 
@@ -556,6 +702,7 @@ namespace TPArch.Core.Project
                         Text = code.Trim(),
                         Wall = wall,
                         Opening = opening,
+                        SourceId = opening.Id,
                     });
                 }
             }
@@ -683,6 +830,60 @@ namespace TPArch.Core.Project
             return false;
         }
 
+        /// <summary>
+        /// Tag (toạ độ lưới) → toạ độ thật khi lưới đặt tại <paramref name="origin"/>, xoay <paramref name="angle"/>: điểm + góc chữ (luôn đọc
+        /// được, không lộn ngược).
+        /// </summary>
+        public static (Vector2 At, double Rotation) ToWorld(TagPlacement tag, Vector2 origin, double angle)
+        {
+            if (tag is null)
+            {
+                throw new ArgumentNullException(nameof(tag));
+            }
+
+            double c = Math.Cos(angle);
+            double s = Math.Sin(angle);
+            var at = new Vector2(origin.X + (tag.At.X * c) - (tag.At.Y * s), origin.Y + (tag.At.X * s) + (tag.At.Y * c));
+            return (at, Readable(tag.Rotation + angle));
+        }
+
+        /// <summary>Ngược của <see cref="ToWorld"/>: điểm + góc thật → toạ độ lưới đặt tại <paramref name="origin"/>, xoay <paramref name="angle"/>.</summary>
+        public static (Vector2 At, double Rotation) ToLocal(Vector2 world, double worldRotation, Vector2 origin, double angle)
+        {
+            double c = Math.Cos(angle);
+            double s = Math.Sin(angle);
+            double dx = world.X - origin.X;
+            double dy = world.Y - origin.Y;
+            return (new Vector2((dx * c) + (dy * s), (-dx * s) + (dy * c)), worldRotation - angle);
+        }
+
+        /// <summary>Áp ghi đè vị trí / góc (nếu có) lên tag vừa tính; trả về false nếu tag bị ẩn.</summary>
+        public static bool ApplyOverride(TagPlacement tag, TagOverride? tagOverride)
+        {
+            if (tag is null)
+            {
+                throw new ArgumentNullException(nameof(tag));
+            }
+
+            if (tagOverride is null)
+            {
+                return true;
+            }
+
+            if (tagOverride.Hidden)
+            {
+                return false;
+            }
+
+            if (tagOverride.HasPosition)
+            {
+                tag.At = new Vector2(tagOverride.X, tagOverride.Y);
+                tag.Rotation = tagOverride.Rotation;
+            }
+
+            return true;
+        }
+
         /// <summary>Góc chữ đọc được: đưa về (−90°, 90°].</summary>
         public static double Readable(double angle)
         {
@@ -732,5 +933,12 @@ namespace TPArch.Core.Project
 
         public static bool IsTagSet(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, TagSetType, StringComparison.Ordinal);
+
+        public const string TagItemType = "tpa.tag";
+
+        public static readonly EnvelopeSerializer<TagItem> TagItems = new EnvelopeSerializer<TagItem>(TagItemType, 1);
+
+        public static bool IsTagItem(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, TagItemType, StringComparison.Ordinal);
     }
 }

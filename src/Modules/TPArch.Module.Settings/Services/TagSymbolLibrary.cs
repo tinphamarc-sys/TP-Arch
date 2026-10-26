@@ -8,7 +8,7 @@ namespace TPArch.Module.Settings.Services
 {
     /// <summary>
     /// Thư viện ký hiệu tag cá nhân (theo người dùng Windows, dùng cho mọi dự án — tags-v2 T4):
-    /// <c>%AppData%\TPArch\Symbols\tag-symbols.json</c>; block công ty ghi <c>&lt;block&gt;.dwg</c> cùng thư mục (chung với ký hiệu cos).
+    /// <c>%AppData%\TPArch\Symbols\tag-symbols.json</c> (cùng thư mục ký hiệu cos).
     /// Chỉ đọc / ghi file — không gọi AutoCAD (ViewModel dùng trực tiếp được).
     /// </summary>
     public sealed class TagSymbolLibrary
@@ -26,8 +26,6 @@ namespace TPArch.Module.Settings.Services
         public string Folder { get; }
 
         public string LibraryFile => Path.Combine(Folder, SymbolFiles.TagLibraryFile);
-
-        public string BlockFile(string blockName) => Path.Combine(Folder, SymbolFiles.SafeFileName(blockName) + ".dwg");
 
         public TagSymbolLibraryData Load()
         {
@@ -53,7 +51,7 @@ namespace TPArch.Module.Settings.Services
             Save(data);
         }
 
-        /// <summary>Xóa khỏi thư viện (file .dwg của block giữ lại — ký hiệu cos / bản vẽ khác có thể dùng).</summary>
+        /// <summary>Xóa khỏi thư viện cá nhân (bản vẽ đã dùng ký hiệu này vẫn giữ nguyên).</summary>
         public bool Remove(string name)
         {
             TagSymbolLibraryData data = Load();
