@@ -105,4 +105,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   không hỏi. Bộ áp đối tác `GridAxisPartnerApplier` (gom mục theo chỗ đặt ở `Prepare`). Chọn / grip trên block trục → neo (`GridAxisReader.AnchorOf`).
 - G8: thêm hệ trục từ nét CAD vào lưới đang có — Core `GridCurves.Merge`; `ProjectCommands.ShowGridDialog` (vòng lặp bảng lưới: nút "＋ Thêm từ nét CAD…" đóng bảng
   với `GridDialog.Draft` → `PickCurves` → `MergeCurves` (chỗ đặt gần nét nhất) → mở lại), dùng cho `TPA_GRID_FORM` và `TPA_GRID_FROM_CURVES` [Thêm / Thay].
+- Tầng hầm (27/10): Core `ProjectRules.Generate(…, basementHeights, keepBasementNames)`, `GroundElevation` / `IsBasement`, `TryParseCos`, `Above` bỏ qua Nền cho tầng hầm;
+  `LevelsDialogViewModel.QuickBasements` / `AddBasementCommand`, `LevelRowViewModel.CosInput` / `KindText`; `Views/ElevationPreview` vẽ mặt đất + vùng ngầm.
 

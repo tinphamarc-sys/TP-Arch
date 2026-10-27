@@ -10,7 +10,8 @@ namespace TPArch.Module.Project.Views
 {
     /// <summary>
     /// Ảnh xem trước "mặt đứng cao độ" trên tab Công trình: mỗi tầng một nét ngang, ▽ + chữ cos bên phải, tên tầng bên trái,
-    /// dim cao tầng ở mép trái. Tầng đang chọn trong bảng tô vàng; tầng đang vẽ tô xanh. Toạ độ = mm (Y lật lên trên).
+    /// dim cao tầng ở mép trái. Tầng đang chọn trong bảng tô vàng; tầng đang vẽ tô xanh. Mặt đất (Nền hoặc ±0.000,
+    /// <see cref="ProjectRules.GroundElevation"/>) = vạch nâu + gạch đất; tầng hầm nằm trong vùng tô nâu nhạt, chữ màu xanh dương. Toạ độ = mm (Y lật lên trên).
     /// </summary>
     internal static class ElevationPreview
     {
@@ -18,7 +19,9 @@ namespace TPArch.Module.Project.Views
         private static readonly Brush TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)));
         private static readonly Brush HighlightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0xD5, 0x4F)));
         private static readonly Brush WorkingBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84)));
-        private static readonly Brush GroundBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x8D, 0x6E, 0x63)));
+        private static readonly Brush GroundBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xA1, 0x88, 0x7F)));
+        private static readonly Brush EarthBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x38, 0x8D, 0x6E, 0x63)));
+        private static readonly Brush BasementBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6)));
 
         public static ImageSource Render(IReadOnlyList<BuildingLevel> levels, string? selectedId, string? workingId)
         {
@@ -30,8 +33,9 @@ namespace TPArch.Module.Project.Views
                 return Done(drawing);
             }
 
-            double low = sorted.First().Elevation;
-            double high = sorted.Last().Elevation;
+            double ground = ProjectRules.GroundElevation(sorted);
+            double low = Math.Min(sorted.First().Elevation, ground);
+            double high = Math.Max(sorted.Last().Elevation, ground);
             double span = Math.Max(high - low, 3000);
             double width = span * 0.9;
             double text = span / 22;
@@ -46,6 +50,7 @@ namespace TPArch.Module.Project.Views
             var hotLines = new GeometryGroup();
             var hotLabels = new GeometryGroup();
             var workLabels = new GeometryGroup();
+            var basementLabels = new GeometryGroup();
 
             for (int i = 0; i < sorted.Count; i++)
             {
@@ -66,7 +71,7 @@ namespace TPArch.Module.Project.Views
                 }
 
                 (hot ? hotLines : lines).Children.Add(triangle);
-                GeometryGroup target = hot ? hotLabels : working ? workLabels : labels;
+                GeometryGroup target = hot ? hotLabels : working ? workLabels : ProjectRules.IsBasement(sorted, level) ? basementLabels : labels;
                 target.Children.Add(Text(ProjectRules.FormatCos(y), P(markX, y + (tri * 1.4) + (text * 0.75)), text, hot || working));
                 string name = working ? "● " + level.Name : level.Name;
                 target.Children.Add(Text(name, P(width * 0.3, y + (text * 0.75)), text, hot || working));
@@ -87,17 +92,29 @@ namespace TPArch.Module.Project.Views
                 }
             }
 
-            // Mặt đất tại ±0.000 nếu nằm trong khoảng.
-            if (low < -1 && high > 1)
+            // Mặt đất (Nền / ±0.000): vùng đất tô nâu nhạt tới đáy tầng thấp nhất (tầng hầm nằm trong), vạch nâu + gạch đất dưới vạch, chữ "mặt đất".
+            double groundLeft = dimX - (text * 1.6);
+            double groundRight = width * 1.04;
+            if (low < ground - 1)
             {
-                drawing.Children.Add(new GeometryDrawing(null, new Pen(GroundBrush, pen * 2) { DashStyle = DashStyles.Dash },
-                    new LineGeometry(P(-text, 0), P(width * 0.2, 0))));
+                drawing.Children.Add(new GeometryDrawing(EarthBrush, null, new RectangleGeometry(new Rect(P(groundLeft, ground), P(groundRight, low - (text * 0.6))))));
             }
+
+            var earth = new GeometryGroup();
+            earth.Children.Add(new LineGeometry(P(groundLeft, ground), P(groundRight, ground)));
+            for (double x = groundLeft; x < groundRight - (text * 0.3); x += text * 0.8)
+            {
+                earth.Children.Add(new LineGeometry(P(x, ground), P(x + (text * 0.45), ground - (text * 0.45))));
+            }
+
+            drawing.Children.Add(new GeometryDrawing(null, new Pen(GroundBrush, pen * 1.6), earth));
+            drawing.Children.Add(new GeometryDrawing(GroundBrush, null, Text("mặt đất", P(groundRight - (text * 1.4), ground - (text * 1.1)), text * 0.7, false)));
 
             drawing.Children.Add(new GeometryDrawing(null, new Pen(LineBrush, pen * 1.5), lines));
             drawing.Children.Add(new GeometryDrawing(null, new Pen(LineBrush, pen), dims));
             drawing.Children.Add(new GeometryDrawing(null, new Pen(HighlightBrush, pen * 3), hotLines));
             drawing.Children.Add(new GeometryDrawing(TextBrush, null, labels));
+            drawing.Children.Add(new GeometryDrawing(BasementBrush, null, basementLabels));
             drawing.Children.Add(new GeometryDrawing(WorkingBrush, null, workLabels));
             drawing.Children.Add(new GeometryDrawing(HighlightBrush, null, hotLabels));
             return Done(drawing);

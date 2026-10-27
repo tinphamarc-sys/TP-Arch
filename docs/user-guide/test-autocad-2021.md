@@ -587,6 +587,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 498 | Mở lại bảng → "＋ Thêm từ nét CAD…" → chọn lại đúng các nét cũ (đã thành trục) | Dòng lệnh báo "… nét đều trùng trục đã có — không thêm trục nào", bảng mở lại như cũ |
 | 499 | Tab › Nét CAD → trục… → chọn vài nét mới → Enter ở câu "[Thêm vào lưới/Thay lưới]" | Như F 496–497 (thêm, không thay); gõ T thay vì Enter = thay cả lưới như trước |
 | 500 | Bản vẽ có 2 mặt bằng (2 chỗ đặt lưới) → thêm nét cạnh mặt bằng tầng 2 | Hệ trục mới nằm đúng chỗ nét ở tầng 2; tầng 1 cũng có hệ trục đó ở vị trí tương ứng |
+| 501 | (Tầng hầm) Tab Trục & Cos › Thiết lập tầng & cao độ… → Cos tầng 1 = 0, tick Có Nền -450, Cao các tầng "3600 3x3300", Tầng hầm "3000 3300" → Tạo tầng | Bảng: Mái, Tầng 4…1, Nền, Hầm 1 (-3.000), Hầm 2 (-6.300); cột Loại ghi Hầm / Nền / Mái |
+| 502 | Nhìn ảnh xem trước | Có vạch nâu "mặt đất" ở -0.450 + gạch đất; vùng dưới tô nâu nhạt; Hầm 1 / Hầm 2 chữ xanh dương, cos -3.000 / -6.300 hiện rõ; dim cao 3000 / 3300 bên trái |
+| 503 | Bấm dòng Hầm 1 | Ô dưới cùng (dòng Tầng đang vẽ khi chọn Hầm 1): "Tường mới: chân tường -3.000, cao tường mặc định 2600" (= 3000 − dầm 400, KHÔNG phải 2150) |
+| 504 | Bấm "+ Thêm tầng hầm" | Thêm "Hầm 3" ở cuối bảng, cos -9.600 (cao bằng Hầm 2), ảnh xem trước dài xuống |
+| 505 | Ô Cos của Hầm 3: gõ "-9" → Enter; rồi gõ "-9500" → Enter; rồi gõ "abc" → Enter | -9.000 → -9.500 → giữ -9.500 (gõ sai không đổi) |
+| 506 | Lưu cao độ → tab Trục & Cos | Danh sách có hầm; ảnh nhỏ trên tab cũng có mặt đất + hầm; chọn Tầng đang vẽ = Hầm 1 → vẽ tường: chân -3.000 |
+| 507 | Mở lại bảng | Ô Tầng hầm gợi ý "3000 3300 2900" (theo khung đã lưu), không mất hầm |
 
 ## G. Gửi kết quả cho Claude
 

@@ -26,6 +26,7 @@ namespace TPArch.Module.Project.ViewModels
         private string _quickHeights = "3600 3x3300";
         private bool _quickHasBase = true;
         private double _quickBase = -450;
+        private string _quickBasements = string.Empty;
         private string _quickError = string.Empty;
         private string _error = string.Empty;
         private ImageSource? _preview;
@@ -43,7 +44,9 @@ namespace TPArch.Module.Project.ViewModels
 
             _workingLevel = Levels.FirstOrDefault(r => r.Id == _source.CurrentLevelId) ?? Levels.LastOrDefault();
             MarkWorking();
-            List<LevelRowViewModel> ascending = Levels.Reverse().ToList();
+            List<BuildingLevel> all = Levels.Select(r => r.ToLevel()).ToList();
+            List<LevelRowViewModel> basements = Levels.Where(r => ProjectRules.IsBasement(all, r.ToLevel())).ToList(); // từ trên xuống
+            List<LevelRowViewModel> ascending = Levels.Reverse().Where(r => !basements.Contains(r)).ToList();
             if (ascending.Count > 0)
             {
                 // Ô gõ nhanh gợi ý theo khung hiện có.
@@ -64,10 +67,24 @@ namespace TPArch.Module.Project.ViewModels
                 {
                     _quickHeights = GridSpacing.Format(ascending.Skip(1).Select((r, i) => r.Elevation - ascending[i].Elevation));
                 }
+
+                if (basements.Count > 0 && ascending.Count > 0)
+                {
+                    double above = ascending[0].Elevation;
+                    var heights = new List<double>();
+                    foreach (LevelRowViewModel row in basements)
+                    {
+                        heights.Add(above - row.Elevation);
+                        above = row.Elevation;
+                    }
+
+                    _quickBasements = GridSpacing.Format(heights);
+                }
             }
 
             _loading = false;
             AddLevelCommand = new RelayCommand(AddLevel);
+            AddBasementCommand = new RelayCommand(AddBasement);
             RemoveLevelCommand = new RelayCommand(RemoveLevel, () => SelectedLevel != null && Levels.Count > 1);
             ApplyQuickCommand = new RelayCommand(ApplyQuick);
             Recompute();
@@ -151,6 +168,13 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _quickHeights, value ?? string.Empty);
         }
 
+        /// <summary>Cao từng tầng hầm từ trên xuống, gõ nhanh: "3000 3300" = Hầm 1 cao 3000 (ngay dưới tầng 1), Hầm 2 cao 3300. Trống = không có hầm.</summary>
+        public string QuickBasements
+        {
+            get => _quickBasements;
+            set => SetProperty(ref _quickBasements, value ?? string.Empty);
+        }
+
         public bool QuickHasBase
         {
             get => _quickHasBase;
@@ -185,7 +209,9 @@ namespace TPArch.Module.Project.ViewModels
                     return string.Empty;
                 }
 
-                return $"{sorted.Count} tầng, từ {ProjectRules.FormatCos(sorted[0].Elevation)} đến {ProjectRules.FormatCos(sorted[sorted.Count - 1].Elevation)}"
+                int basements = sorted.Count(l => ProjectRules.IsBasement(sorted, l));
+                return $"{sorted.Count} tầng" + (basements > 0 ? $" (gồm {basements} hầm)" : string.Empty)
+                    + $", từ {ProjectRules.FormatCos(sorted[0].Elevation)} đến {ProjectRules.FormatCos(sorted[sorted.Count - 1].Elevation)}"
                     + $" — tổng cao {N(sorted[sorted.Count - 1].Elevation - sorted[0].Elevation)}";
             }
         }
@@ -194,6 +220,8 @@ namespace TPArch.Module.Project.ViewModels
             Views.ElevationPreview.Render(Levels.Select(r => r.ToLevel()).ToList(), _selectedLevel?.Id, _workingLevel?.Id);
 
         public ICommand AddLevelCommand { get; }
+
+        public ICommand AddBasementCommand { get; }
 
         public ICommand RemoveLevelCommand { get; }
 
@@ -228,6 +256,30 @@ namespace TPArch.Module.Project.ViewModels
             OnLevelEdited();
         }
 
+        /// <summary>Thêm một tầng hầm dưới tầng thấp nhất (cao bằng hầm dưới cùng đang có, chưa có → 3000), tên "Hầm n".</summary>
+        private void AddBasement()
+        {
+            List<BuildingLevel> all = Levels.Select(r => r.ToLevel()).ToList();
+            List<LevelRowViewModel> basements = Levels.Where(r => ProjectRules.IsBasement(all, r.ToLevel())).OrderBy(r => r.Elevation).ToList();
+            List<LevelRowViewModel> above = Levels.Where(r => !basements.Contains(r)
+                && !string.Equals(r.Name.Trim(), ProjectRules.BaseName, StringComparison.OrdinalIgnoreCase)).OrderBy(r => r.Elevation).ToList();
+            double bottom = basements.Count > 0 ? basements[0].Elevation : above.Count > 0 ? above[0].Elevation : 0;
+            double step = basements.Count > 1 ? basements[1].Elevation - basements[0].Elevation
+                : basements.Count == 1 && above.Count > 0 ? above[0].Elevation - basements[0].Elevation
+                : 3000;
+            int k = basements.Count + 1;
+            string name = $"{ProjectRules.BasementPrefix} {k}";
+            while (Levels.Any(r => string.Equals(r.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+            {
+                name = $"{ProjectRules.BasementPrefix} {++k}";
+            }
+
+            var row = new LevelRowViewModel(new BuildingLevel(name, bottom - Math.Max(step, 2000)), OnLevelEdited);
+            Levels.Add(row);
+            SelectedLevel = row;
+            OnLevelEdited();
+        }
+
         private void RemoveLevel()
         {
             if (_selectedLevel is null || Levels.Count <= 1)
@@ -258,21 +310,35 @@ namespace TPArch.Module.Project.ViewModels
                 return;
             }
 
-            if (heights.Any(h => h <= 0))
+            var basementHeights = new List<double>();
+            if (_quickBasements.Trim().Length > 0 && !GridSpacing.TryParse(_quickBasements, out basementHeights, out string basementError))
             {
-                QuickError = "Chiều cao tầng phải lớn hơn 0.";
+                QuickError = "Tầng hầm: " + basementError;
+                return;
+            }
+
+            if (heights.Any(h => h <= 0) || basementHeights.Any(h => h <= 0))
+            {
+                QuickError = "Chiều cao tầng / tầng hầm phải lớn hơn 0.";
                 return;
             }
 
             QuickError = string.Empty;
+            List<BuildingLevel> all = Levels.Select(r => r.ToLevel()).ToList();
+            List<string> keepBasements = Levels.OrderByDescending(r => r.Elevation)
+                .Where(r => ProjectRules.IsBasement(all, r.ToLevel()))
+                .Select(r => r.Name)
+                .ToList();
             List<string> keep = Levels.OrderBy(r => r.Elevation)
+                .Where(r => !ProjectRules.IsBasement(all, r.ToLevel()))
                 .Where(r => !string.Equals(r.Name.Trim(), ProjectRules.BaseName, StringComparison.OrdinalIgnoreCase))
                 .Where(r => !string.Equals(r.Name.Trim(), ProjectRules.RoofName, StringComparison.OrdinalIgnoreCase))
                 .Select(r => r.Name)
                 .Take(heights.Count)
                 .ToList();
             double? oldWorking = _workingLevel?.Elevation;
-            List<BuildingLevel> generated = ProjectRules.Generate(_quickFirst, heights, _quickHasBase ? _quickBase : (double?)null, keep);
+            List<BuildingLevel> generated = ProjectRules.Generate(_quickFirst, heights, _quickHasBase ? _quickBase : (double?)null, keep, basementHeights,
+                keepBasements);
 
             Levels.Clear();
             foreach (BuildingLevel level in Enumerable.Reverse(generated))

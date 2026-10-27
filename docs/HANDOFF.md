@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-27 — Claude Code (web), I9 mỗi trục lưới một block + G8 thêm hệ trục từ nét CAD (PR #27)
+Cập nhật: 2026-10-27 — Claude Code (web), I9 mỗi trục lưới một block + G8 thêm hệ trục từ nét CAD + tầng hầm (PR #27)
 
 ## Đã phát hành
 
@@ -131,6 +131,9 @@ Cập nhật: 2026-10-27 — Claude Code (web), I9 mỗi trục lưới một bl
 - **G8 đã code** (cùng nhánh / PR #27, 744 test xanh — người dùng gửi ảnh 27/10): **thêm hệ trục từ nét CAD vào lưới đang có** — nút "＋ Thêm từ nét CAD…" trong bảng
   lưới (bảng tạm đóng → chọn nét → mở lại, hệ mới ở cuối, đúng chỗ nét, tên đánh tiếp, nét trùng trục cũ bỏ qua); Nét CAD → trục hỏi [Thêm vào lưới / Thay lưới].
   Sửa giao diện bảng lưới theo ảnh (chữ bị cắt, nút 2 cột, hộp Kiểm tra trống có dòng nhắc). Chi tiết: spec grid-v2 "Ghi chú G8". Chờ thử F 495–500.
+- **Tầng hầm đã code** (cùng nhánh / PR #27, 758 test xanh — người dùng gửi ảnh bảng tầng 27/10): gõ nhanh ô **Tầng hầm** ("3000 3300" → Hầm 1, Hầm 2), nút
+  **+ Thêm tầng hầm**, cột Loại (Hầm / Nền / Mái), ô Cos gõ mét (-3.000, -3) hoặc mm; xem trước có vạch mặt đất + vùng ngầm tô nâu, chữ hầm xanh dương; cao Hầm 1
+  tính tới sàn tầng 1 (bỏ qua Nền). Spec `docs/specs/project/README.md` mục Quy tắc. Chờ thử F 501–507.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -143,7 +146,7 @@ Cập nhật: 2026-10-27 — Claude Code (web), I9 mỗi trục lưới một bl
 2. **Thử chặng I trong AutoCAD** (F 287 → 397) + sửa lỗi; chặng I đã code hết (I1 → I8d).
 3. **G1b** đã code — thử F 398–405 (merge PR #22 trước, rồi PR G1b).
 4. **G2 + G3** đã merge (PR #24) — thử F 406–436. **G4** đã merge (PR #25) — thử F 437–443. **G5 + G6 + G7** đã code — thử F 444–481
-   (PR #26 đã merge). **I9** mỗi trục một block + **G8** thêm hệ trục từ nét CAD — thử F 482–500 (nhánh `claude/jolly-feynman-2xr104`, PR #27).
+   (PR #26 đã merge). **I9** mỗi trục một block + **G8** thêm hệ trục từ nét CAD + **tầng hầm** — thử F 482–507 (nhánh `claude/jolly-feynman-2xr104`, PR #27).
 5. **R6c** khối lượng → Excel / dự toán, rồi R7 (in hàng loạt), R8.
    Để sau bản 1 (spec grid-v2 "Ghi chú G7"): dim tạm tường / dầm cong + khi vẽ trục, mini panel chế độ vẽ trục, grip uốn đoạn thẳng thành cung,
    sàn / phòng đi theo lưới, dim góc / bán kính trong trích đoạn.
@@ -170,7 +173,7 @@ Cập nhật: 2026-10-27 — Claude Code (web), I9 mỗi trục lưới một bl
   (`claude/jolly-feynman-2xr104`, PR #24 đã merge) — F 406–426; G3 sửa lưới trên bản vẽ (cùng PR) — F 427–436.
 - G4 lưới quạt / cung (PR #25 đã merge) — F 437–443.
 - G5 cấu kiện cong + G6 đi theo lưới + G7 hoàn thiện (PR #26 đã merge) — F 444–481.
-- I9 mỗi trục lưới một block + G8 thêm hệ trục từ nét CAD (`claude/jolly-feynman-2xr104`, PR #27) — F 482–500.
+- I9 mỗi trục lưới một block + G8 thêm hệ trục từ nét CAD + tầng hầm (`claude/jolly-feynman-2xr104`, PR #27) — F 482–507.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.
