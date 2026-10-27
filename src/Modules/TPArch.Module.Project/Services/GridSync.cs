@@ -33,7 +33,8 @@ namespace TPArch.Module.Project.Services
             foreach ((ObjectId id, PlacedGrid placed) in blocks)
             {
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
-                if (ViewUpdater.HasPendingText(tr, reference) || ToolBlocks.IsCopy(tr, db, reference, o => GridReader.TryRead(tr, o) != null))
+                if (ViewUpdater.HasPendingText(tr, reference) || GridAxisEditSync.HasPendingAxisText(tr, db, reference)
+                    || ToolBlocks.IsCopy(tr, db, reference, o => GridReader.TryRead(tr, o) != null))
                 {
                     kept++;
                     continue;

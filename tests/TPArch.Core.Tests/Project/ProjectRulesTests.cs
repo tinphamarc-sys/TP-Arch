@@ -37,6 +37,63 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Generate_Adds_Basements_Below_First_Level()
+        {
+            List<BuildingLevel> levels = ProjectRules.Generate(0, new[] { 3600.0 }, -450, null, new[] { 3000.0, 3300 });
+
+            Assert.Equal(new[] { "Hầm 2", "Hầm 1", "Nền", "Tầng 1", "Mái" }, levels.Select(l => l.Name));
+            Assert.Equal(new[] { -6300.0, -3000, -450, 0, 3600 }, levels.Select(l => l.Elevation));
+
+            List<BuildingLevel> renamed = ProjectRules.Generate(0, new[] { 3600.0 }, null, null, new[] { 3000.0, 3300 }, new[] { "B1" });
+            Assert.Equal(new[] { "Hầm 2", "B1", "Tầng 1", "Mái" }, renamed.Select(l => l.Name));
+        }
+
+        [Fact]
+        public void Basements_Are_Below_Ground()
+        {
+            List<BuildingLevel> levels = ProjectRules.Generate(0, new[] { 3600.0 }, -450, null, new[] { 3000.0 });
+            Assert.Equal(-450, ProjectRules.GroundElevation(levels));
+            Assert.True(ProjectRules.IsBasement(levels, levels.Single(l => l.Name == "Hầm 1")));
+            Assert.False(ProjectRules.IsBasement(levels, levels.Single(l => l.Name == "Nền")));
+            Assert.False(ProjectRules.IsBasement(levels, levels.Single(l => l.Name == "Tầng 1")));
+
+            // Hầm 1 cao tới sàn tầng 1 (bỏ qua Nền): 3000, tường 3000 − dầm.
+            var project = new ProjectModel { DefaultBeamDepth = 400 };
+            project.Levels.AddRange(levels);
+            Assert.Equal(3000.0, ProjectRules.StoreyHeight(project, levels.Single(l => l.Name == "Hầm 1")));
+            Assert.Equal(2600.0, ProjectRules.WallHeight(project, levels.Single(l => l.Name == "Hầm 1")));
+            Assert.Equal(450.0, ProjectRules.StoreyHeight(project, levels.Single(l => l.Name == "Nền")));
+            Assert.Empty(ProjectRules.Validate(project));
+
+            // Không có Nền → mặt đất = ±0.000.
+            List<BuildingLevel> plain = ProjectRules.Generate(0, new[] { 3600.0 }, null, null, new[] { 3000.0 });
+            Assert.Equal(0, ProjectRules.GroundElevation(plain));
+            Assert.True(ProjectRules.IsBasement(plain, plain[0]));
+        }
+
+        [Theory]
+        [InlineData("+3.600", 3600)]
+        [InlineData("-0,45", -450)]
+        [InlineData("±0.000", 0)]
+        [InlineData("-3", -3000)]
+        [InlineData("3600", 3600)]
+        [InlineData("-3000", -3000)]
+        [InlineData("-3000mm", -3000)]
+        [InlineData("2.5m", 2500)]
+        [InlineData(" -6.300 ", -6300)]
+        public void Cos_Text_Reads_Meters_Or_Millimetres(string text, double expected)
+        {
+            Assert.True(ProjectRules.TryParseCos(text, out double mm));
+            Assert.Equal(expected, mm, 3);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("abc")]
+        [InlineData("+")]
+        public void Cos_Text_Rejects_Garbage(string text) => Assert.False(ProjectRules.TryParseCos(text, out _));
+
+        [Fact]
         public void Storey_And_Wall_Height_Follow_Levels()
         {
             ProjectModel project = Townhouse();

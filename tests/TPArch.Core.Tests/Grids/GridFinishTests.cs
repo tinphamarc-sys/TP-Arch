@@ -60,7 +60,7 @@ namespace TPArch.Core.Tests.Grids
             Assert.True(back.Remove("NHÀ PHỐ 4 NHỊP"));
             Assert.Empty(back.Templates);
             Assert.Empty(PersonalGridLibrary.FromJson("{ hỏng").Templates);
-            Assert.False(GridTemplates.All.Any(t => t.IsPersonal));
+            Assert.DoesNotContain(GridTemplates.All, t => t.IsPersonal);
         }
 
         [Fact]

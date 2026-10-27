@@ -100,4 +100,11 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   rồi `IGridFollower.Apply` của từng module — cùng lệnh, một bước UNDO. Ô bật / tắt ở `GridDialog`. Spec grid-v2 "Ghi chú G6".
 - G7: `TPA_SECTION_VIEW` từ khóa Trục (Core `SectionRules.AlongAxis` / `AxisTitle`, đọc lưới `GridReader`); `BottomDimReserve` chừa dim quạt (`BottomReserve(chains, fans…)`).
   Mẫu lưới cá nhân ở `TPArch.UI.Grids` (`IGridTemplateStore` / `FileGridTemplateStore`, Core `PersonalGridLibrary`).
+- I9 (ADR-0012): mỗi trục = block `TPA_TRUC_…` (Cad `GridRenderer`, `GridAxisReader`), block `TPA_LUOI_` = neo trống giữ `PlacedGrid.AxisRefs`. Sửa bằng lệnh AutoCAD:
+  `Services/GridAxisEditSync` (gọi trong `SymbolEditSync.Sync` — Observe TRƯỚC mọi lần vẽ lại lưới) → Core `GridAxisSync`; `RunSymbolSync` cho cấu kiện đi theo
+  không hỏi. Bộ áp đối tác `GridAxisPartnerApplier` (gom mục theo chỗ đặt ở `Prepare`). Chọn / grip trên block trục → neo (`GridAxisReader.AnchorOf`).
+- G8: thêm hệ trục từ nét CAD vào lưới đang có — Core `GridCurves.Merge`; `ProjectCommands.ShowGridDialog` (vòng lặp bảng lưới: nút "＋ Thêm từ nét CAD…" đóng bảng
+  với `GridDialog.Draft` → `PickCurves` → `MergeCurves` (chỗ đặt gần nét nhất) → mở lại), dùng cho `TPA_GRID_FORM` và `TPA_GRID_FROM_CURVES` [Thêm / Thay].
+- Tầng hầm (27/10): Core `ProjectRules.Generate(…, basementHeights, keepBasementNames)`, `GroundElevation` / `IsBasement`, `TryParseCos`, `Above` bỏ qua Nền cho tầng hầm;
+  `LevelsDialogViewModel.QuickBasements` / `AddBasementCommand`, `LevelRowViewModel.CosInput` / `KindText`; `Views/ElevationPreview` vẽ mặt đất + vùng ngầm.
 

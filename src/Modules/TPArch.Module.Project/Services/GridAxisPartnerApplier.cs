@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Grids;
+using TPArch.Core.Interop;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+
+namespace TPArch.Module.Project.Services
+{
+    /// <summary>
+    /// Bộ áp thay đổi của đối tác cho BLOCK TRỤC (ADR-0012): sửa tên ở bóng → đổi tên trục; dời một trục → đổi nhịp; dời mọi trục cùng một phép → dời chỗ
+    /// đặt lưới; xóa trục → bỏ trục; bản sao trục → thêm trục; xoay / lật / dời cung → không nhận. Các mục cùng MỘT chỗ đặt lưới áp chung một lần (lần
+    /// "Áp hết": <see cref="Prepare"/> gom theo lưới) — mục đầu áp cả nhóm, mục sau báo đã áp. Áp từng mục → chỉ mục đó (dời cả lưới phải "Áp hết").
+    /// Lưới đổi + bật "cấu kiện đi theo" → cấu kiện gắn lưới dời theo trong cùng giao dịch con (G6).
+    /// </summary>
+    internal sealed class GridAxisPartnerApplier : IPartnerApplier, IPartnerApplierPreparation
+    {
+        private readonly Dictionary<string, List<PartnerChange>> _batch = new Dictionary<string, List<PartnerChange>>(StringComparer.Ordinal);
+        private readonly HashSet<string> _applied = new HashSet<string>(StringComparer.Ordinal);
+
+        public string Kind => BimKinds.GridAxis;
+
+        public void Prepare(Database db, IReadOnlyList<PartnerChange> changes, ICollection<string> warnings)
+        {
+            _batch.Clear();
+            _applied.Clear();
+            foreach (PartnerChange change in changes.Where(c => !ApplyStatuses.IsDone(c.ApplyStatus)))
+            {
+                if (GridAxisObjects.TryParseBimId(change.BimId, out string grid, out _))
+                {
+                    if (!_batch.TryGetValue(grid, out List<PartnerChange>? group))
+                    {
+                        _batch[grid] = group = new List<PartnerChange>();
+                    }
+
+                    group.Add(change);
+                }
+            }
+        }
+
+        public PartnerApplyResult Apply(Transaction tr, Database db, PartnerChange change)
+        {
+            if (change.ChangeType == ChangeTypes.Added || !GridAxisObjects.TryParseBimId(change.BimId, out string gridId, out _))
+            {
+                return PartnerApplyResult.NotSupported("Trục đối tác chèn thêm chưa có dữ liệu BIM — thêm trục bằng tool (Trục & Cos › Lưới trục) hoặc COPY một trục có sẵn.");
+            }
+
+            if (_applied.Contains(gridId) && _batch.TryGetValue(gridId, out List<PartnerChange>? done) && done.Contains(change))
+            {
+                var already = new PartnerApplyResult();
+                already.Warnings.Add("Đã áp cùng lúc với các trục khác của lưới này.");
+                return already;
+            }
+
+            ObjectId model = SymbolUtilityServices.GetBlockModelSpaceId(db);
+            if (!(GridAxisReader.FindAnchor(tr, model, gridId) is (ObjectId anchorId, PlacedGrid placed)))
+            {
+                return PartnerApplyResult.Failed("Không còn lưới chứa trục này trong file của bạn.");
+            }
+
+            List<PartnerChange> group = _batch.TryGetValue(gridId, out List<PartnerChange>? batch) && batch.Contains(change) ? batch : new List<PartnerChange> { change };
+            List<AxisObservationSet> sets;
+            if (group.Any(c => c.InOpenFile))
+            {
+                // Quét file đang mở: block trục đối tác sửa nằm ngay trong file → đọc như đồng bộ trong phiên.
+                sets = GridAxisEditSync.Observe(tr, db, null).Where(s => s.Anchor == anchorId).ToList();
+            }
+            else
+            {
+                var set = new AxisObservationSet(anchorId, placed);
+                foreach (PartnerChange item in group)
+                {
+                    if (Observe(set, item) is string problem)
+                    {
+                        return PartnerApplyResult.Failed(problem);
+                    }
+                }
+
+                sets = new List<AxisObservationSet> { set };
+            }
+
+            if (sets.Count == 0)
+            {
+                return PartnerApplyResult.NotSupported("Không có thay đổi nào áp được.");
+            }
+
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
+            var messages = new List<string>();
+            GridAxisApplyOutcome outcome = GridAxisEditSync.Apply(tr, db, settings, project, sets, messages);
+            var result = new PartnerApplyResult();
+            if (!outcome.Changed)
+            {
+                return outcome.Errors.Count > 0 ? PartnerApplyResult.Failed(string.Join(" ", outcome.Errors)) : PartnerApplyResult.NotSupported("Không có thay đổi nào áp được.");
+            }
+
+            result.Warnings.AddRange(messages.Distinct());
+            if (outcome.Shared is GridSystem shared)
+            {
+                Follow(db, outcome, shared, result.Warnings);
+                if (ProjectRuntime.Service?.Pending is ProjectModel draft)
+                {
+                    draft.Grid = shared.Clone(); // mục áp thành công → bản nháp tab nhận lưới mới
+                }
+            }
+
+            _applied.Add(gridId);
+            return result;
+        }
+
+        /// <summary>Một mục của file đối tác (ngoài file đang mở) → hiện trạng trục; lỗi → lý do.</summary>
+        private static string? Observe(AxisObservationSet set, PartnerChange change)
+        {
+            if (!GridAxisObjects.TryParseBimId(change.BimId, out _, out string axisId) || set.Placed.System.FindAxis(axisId) is null)
+            {
+                return "Trục này không còn trong lưới chung của bạn.";
+            }
+
+            AxisObservation o = set.For(axisId);
+            if (change.ChangeType == ChangeTypes.Deleted)
+            {
+                o.Erased = true;
+                return null;
+            }
+
+            string? name = Text(change, GridAxisObjects.NameTag);
+            string? end = Text(change, GridAxisObjects.EndNameTag);
+            if (change.ChangeType == ChangeTypes.Copied)
+            {
+                if (change.Base is null || change.Theirs is null)
+                {
+                    return "Thiếu vân tay gốc / hiện trạng của bản sao trục.";
+                }
+
+                o.Copies.Add((BimPose.Map(change.Base, change.Theirs), name ?? end));
+                return null;
+            }
+
+            bool moved = change.Fields.Any(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror);
+            if (moved)
+            {
+                if (change.Base is null || change.Theirs is null)
+                {
+                    return "Thiếu vân tay gốc / hiện trạng của trục.";
+                }
+
+                o.Moved = BimPose.Map(change.Base, change.Theirs);
+            }
+
+            o.Mirrored = change.Base != null && change.Theirs != null && GridSync.Tilted(change.Base, change.Theirs);
+            o.Name = name ?? o.Name;
+            o.EndName = end ?? o.EndName;
+            return null;
+        }
+
+        /// <summary>Chữ đối tác ghi ở bóng (thuộc tính <paramref name="tag"/>); không sửa → null.</summary>
+        private static string? Text(PartnerChange change, string tag) => change.Field(ChangeFields.AttributePrefix + tag)?.After;
+
+        private static void Follow(Database db, GridAxisApplyOutcome outcome, GridSystem shared, ICollection<string> warnings)
+        {
+            Document? doc = Application.DocumentManager.GetDocument(db);
+            if (doc is null || !shared.FollowComponents || outcome.Before.Count == 0 || GridFollowers.All.Count == 0)
+            {
+                return;
+            }
+
+            var context = new GridFollowContext(outcome.Before, shared);
+            var moved = new List<GridFollowCount>();
+            foreach (IGridFollower follower in GridFollowers.All)
+            {
+                moved.AddRange(follower.Apply(doc, context, warnings));
+            }
+
+            string summary = GridFollowers.Summary(moved);
+            if (summary.Length > 0)
+            {
+                warnings.Add($"Cấu kiện đi theo lưới — {summary}.");
+            }
+        }
+    }
+}

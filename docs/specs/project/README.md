@@ -32,15 +32,22 @@ module `TPArch.Module.Project` (ProjectService, tab, lệnh), dùng chung `TPArc
   `Nền −0.450`, `Tầng 1 ±0.000`, `Tầng 2 +3.600`… và tầng trên cùng tên `Mái`. Giữ tên đã sửa khi gõ lại.
 - Bản vẽ chưa có khung: tạo từ Cài đặt cũ — `Tầng 1` = cao độ chân tường, `Tầng 2` = cao độ sàn trên, cao dầm mặc định.
 - Hợp lệ: ≥ 1 tầng, tên không trống / không trùng, cos không trùng, cao dầm ≥ 0 và < cao tầng.
+- **Tầng hầm** (người dùng yêu cầu 27/10, kèm ảnh bảng tầng): gõ nhanh thêm ô **Tầng hầm** = cao từng hầm từ tầng 1 đi XUỐNG (`3000 3300` →
+  `Hầm 1 −3.000`, `Hầm 2 −6.300`; trống = không hầm; tên hầm đã sửa được giữ). **Mặt đất** = cos tầng `Nền` nếu có (≤ ±0.000), không có → ±0.000
+  (`GroundElevation`); tầng thấp hơn mặt đất là **tầng hầm** (`IsBasement`). Tầng trên của tầng hầm bỏ qua `Nền` (nền đất / sân không phải sàn trên
+  hầm) → cao Hầm 1 = tới sàn tầng 1.
+- Ô cos gõ được **mét** như chữ trên bản vẽ (`+3.600`, `-3,000`, `-3`, `±0.000`) hoặc **mm** (`-3000`, `3600mm`): có dấu chấm / phẩy thập phân hoặc
+  |số| < 100 = mét (`TryParseCos`).
 
 ## Tab Công trình (gọn — chốt 19/10: thiết lập bằng bảng giữa màn hình)
 
 - Trên cùng: ô **Tầng đang vẽ** (tường mới lấy chân / cao theo tầng này; có hiệu lực ngay, lưu cùng lần ghi sau).
 1. **Thông tin chung**: tên công trình, địa điểm, cos ±0.000 = cao độ tuyệt đối (ghi chú). Sửa trên tab → **Lưu thông tin** (`TPA_PROJECT_SAVE`).
 2. **Tầng & cao độ**: tóm tắt + danh sách tầng (tên · cos · cao tầng) + ảnh mặt đứng nhỏ + nút **⚙ Thiết lập tầng & cao độ…**
-   (`TPA_LEVELS_FORM`) mở **bảng giữa màn hình**: trái = gõ nhanh (cos tầng 1, Nền, "3600 3x3300") + bảng Tên · Cos (mm) · Cos ·
-   Cao tầng · Dầm · Cao tường + thêm / bớt tầng + cao dầm mặc định + tầng đang vẽ; phải = hình mặt đứng LỚN (vạch cos + ▽ + tên +
-   dim cao tầng; bấm dòng → sáng vàng; tầng đang vẽ xanh). **Lưu cao độ** = ghi thẳng vào bản vẽ.
+   (`TPA_LEVELS_FORM`) mở **bảng giữa màn hình**: trái = gõ nhanh (cos tầng 1, Nền, "3600 3x3300" ↑, tầng hầm "3000 3300" ↓) + bảng Tên · Loại
+   (Hầm / Nền / Mái) · Cos (gõ m hoặc mm) · Cao tầng · Dầm · Cao tường + **+ Thêm tầng trên / + Thêm tầng hầm** / xóa + cao dầm mặc định + tầng đang
+   vẽ; phải = hình mặt đứng LỚN (vạch cos + ▽ + tên + dim cao tầng; bấm dòng → sáng vàng; tầng đang vẽ xanh; vạch nâu + gạch đất = mặt đất, vùng
+   tô nâu nhạt bên dưới = phần ngầm, chữ tầng hầm xanh dương). **Lưu cao độ** = ghi thẳng vào bản vẽ.
 3. **Lưới trục chung**: tóm tắt + ảnh nhỏ + nút **⚙ Thiết lập lưới trục…** (`TPA_GRID_FORM`, form giữa màn hình: sửa lưới chung →
    cập nhật mọi block lưới; chưa có block → hỏi điểm gốc để vẽ).
 4. **Khung nhìn**: P2c-3+.

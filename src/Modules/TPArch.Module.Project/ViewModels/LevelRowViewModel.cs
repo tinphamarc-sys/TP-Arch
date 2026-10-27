@@ -17,6 +17,7 @@ namespace TPArch.Module.Project.ViewModels
         private string _storeyText = string.Empty;
         private string _wallText = string.Empty;
         private bool _isWorking;
+        private string _kindText = string.Empty;
 
         public LevelRowViewModel(BuildingLevel level, Action changed)
         {
@@ -55,12 +56,37 @@ namespace TPArch.Module.Project.ViewModels
                 if (SetProperty(ref _elevation, value))
                 {
                     OnPropertyChanged(nameof(CosText));
+                    OnPropertyChanged(nameof(CosInput));
                     _changed();
                 }
             }
         }
 
         public string CosText => ProjectRules.FormatCos(_elevation);
+
+        /// <summary>
+        /// Ô Cos sửa được: hiện "+3.600"; gõ mét ("-3.000", "-3", "+3,6") hoặc mm ("-3000") đều được (<see cref="ProjectRules.TryParseCos"/>). Gõ sai → giữ cos cũ.
+        /// </summary>
+        public string CosInput
+        {
+            get => CosText;
+            set
+            {
+                if (ProjectRules.TryParseCos(value, out double mm))
+                {
+                    Elevation = mm;
+                }
+
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>Loại tầng hiện ở cột "Loại": Hầm (dưới mặt đất), Nền, Mái; tầng thường để trống.</summary>
+        public string KindText
+        {
+            get => _kindText;
+            private set => SetProperty(ref _kindText, value);
+        }
 
         /// <summary>Cao dầm riêng của tầng (mm); trống = theo "cao dầm mặc định".</summary>
         public string BeamText
@@ -121,6 +147,9 @@ namespace TPArch.Module.Project.ViewModels
                 double? wall = ProjectRules.WallHeight(model, level);
                 row.StoreyText = storey.HasValue ? storey.Value.ToString("0.##", CultureInfo.InvariantCulture) : "—";
                 row.WallText = wall.HasValue ? wall.Value.ToString("0.##", CultureInfo.InvariantCulture) : "—";
+                row.KindText = ProjectRules.IsBasement(model.Levels, level) ? "Hầm"
+                    : string.Equals(level.Name.Trim(), ProjectRules.BaseName, StringComparison.OrdinalIgnoreCase) ? "Nền"
+                    : ProjectRules.Above(model, level) is null && model.Levels.Count > 1 ? "Mái" : string.Empty;
                 row.RefreshDisplay();
             }
         }

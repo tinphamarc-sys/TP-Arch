@@ -465,6 +465,29 @@ I7c làm **lưới trục**; bảng thống kê / danh mục tách sang **I7d** 
   Lat / Kyhieu / Cuoi / Phianhin), ESC = hủy.
 - Thử tay: F 392–397.
 
+## Ghi chú I9 (đã code 27/10, nhánh `claude/jolly-feynman-2xr104`) — mỗi trục một block (ADR-0012)
+
+Người dùng chọn "Tách đủ" (27/10) sau khi thấy EATTEDIT của block lưới liệt kê mọi bóng trục chung một hộp thoại.
+
+- Mỗi trục của mỗi chỗ đặt lưới = block reference `TPA_TRUC_<tên trục không dấu>_<8 hex băm mã>` (Core `Grids/GridAxisObjects`): nét trục + đường
+  gãy + vòng bóng; thuộc tính HIỆN `TEN` (bóng đầu) / `TEN_2` (bóng cuối); điểm chèn = đầu trục, góc 0; envelope `tpa.gridaxis` {grid, axis}; vân tay
+  `gridaxis`, mã BIM `<mã lưới>/<mã trục>`.
+- Block `TPA_LUOI_…` còn lại làm **neo** chỗ đặt: không nét, không thuộc tính; giữ `PlacedGrid` + `axisRefs` (mã trục → handle). Mọi `gridHandle`
+  không đổi. Cad `GridRenderer` (Create / Update / Erase / EraseAxis), `GridAxisReader` (TryRead / FindAnchor / AnchorOf).
+- Đọc lại (Core `GridAxisSync.Apply`, test `GridAxisSyncTests`): sửa TEN / TEN_2 → đổi tên trục; MOVE một trục → như grip thân (đổi khoảng / bước /
+  bán kính, trục sau đi theo; trục thẳng phải còn song song, trục cung không dời được); MOVE mọi trục cùng một phép → dời / xoay chỗ đặt; ERASE một
+  trục → xóa trục khỏi lưới chung, ERASE mọi trục → bỏ chỗ đặt; COPY một trục → trục phụ song song (tên gõ ở bản sao hoặc tự đặt "2a"); COPY mọi
+  trục cùng phép → chỗ đặt mới; xoay riêng / lật / dời trục cung → không nhận, vẽ lại như cũ + báo.
+- Trong phiên: `TPA_SYMBOL_SYNC(_AUTO)` → `Services/GridAxisEditSync` (Observe TRƯỚC mọi lần vẽ lại lưới, Apply sau vòng ký hiệu, trước bước đổi tên
+  I7c). Lưới chung đổi + bật "cấu kiện đi theo" → cột / dầm / tường đi theo NGAY, không hỏi (G6; U lùi được cả hai).
+- File đối tác: `PartnerScanner` nhận `TPA_TRUC_` là loại `gridaxis`; bộ áp `GridAxisPartnerApplier` gom mục cùng một chỗ đặt (`Prepare`) và áp chung
+  một lần — "Áp hết" nhận ra dời cả lưới / chép cả lưới; áp từng mục chỉ áp mục đó. Quét file đang mở → đọc thẳng như trong phiên. Bộ áp neo
+  `GridPartnerApplier` xóa neo = xóa cả các block trục.
+- Bấm chọn block trục → mini panel đúng trục đó; grip trên block trục = ba grip của trục đó (không grip gốc); Áp tường lên lưới nhận block trục (chỉ
+  trục được chọn, nhịp của cả lưới); kịch bản chép block trục theo hạng mục Lưới; PURGE nội bộ dọn `TPA_TRUC_` mồ côi.
+- Bản vẽ cũ: lần vẽ lại lưới tiếp theo (OK bảng lưới, mini panel, grip, Dim tự động) dọn neo + tách trục; sửa bóng `TRUC_…` chưa quét vẫn giữ như I7c.
+- Thử tay: F 482–494.
+
 ## Quyết định đã chốt (25/10)
 
 | # | Câu hỏi | Chốt |

@@ -197,6 +197,11 @@ namespace TPArch.Module.Partner.Services
                 return BimKinds.PlanTitle;
             }
 
+            if (name.StartsWith(GridAxisObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.GridAxis; // I9: mỗi trục một block
+            }
+
             if (name.StartsWith(GridObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Grid;

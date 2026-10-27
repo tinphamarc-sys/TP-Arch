@@ -1,0 +1,323 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+
+namespace TPArch.Module.Project.Services
+{
+    /// <summary>Hiện trạng các block trục của MỘT chỗ đặt lưới (neo) — đầu vào cho <see cref="GridAxisSync"/>.</summary>
+    internal sealed class AxisObservationSet
+    {
+        public AxisObservationSet(ObjectId anchor, PlacedGrid placed)
+        {
+            Anchor = anchor;
+            Placed = placed;
+        }
+
+        public ObjectId Anchor { get; }
+
+        public PlacedGrid Placed { get; }
+
+        public Dictionary<string, AxisObservation> Axes { get; } = new Dictionary<string, AxisObservation>(StringComparer.Ordinal);
+
+        /// <summary>Block trục bản COPY (đọc xong → xóa, trục mới do tool vẽ).</summary>
+        public List<ObjectId> Copies { get; } = new List<ObjectId>();
+
+        public AxisObservation For(string axisId)
+        {
+            if (!Axes.TryGetValue(axisId, out AxisObservation? o))
+            {
+                Axes[axisId] = o = new AxisObservation(axisId);
+            }
+
+            return o;
+        }
+    }
+
+    /// <summary>Kết quả áp sửa block trục: lưới chung mới (null = không đổi) + chỗ đặt lưới TRƯỚC khi đổi (để cấu kiện đi theo — G6).</summary>
+    internal sealed class GridAxisApplyOutcome
+    {
+        public GridSystem? Shared { get; set; }
+
+        public List<PlacedGrid> Before { get; } = new List<PlacedGrid>();
+
+        public bool Any { get; set; }
+
+        /// <summary>Có sửa nào được nhận (đổi lưới chung / dời / thêm / bỏ chỗ đặt).</summary>
+        public bool Changed { get; set; }
+
+        /// <summary>Sửa không nhận (đã trả về như cũ).</summary>
+        public List<string> Errors { get; } = new List<string>();
+    }
+
+    /// <summary>
+    /// Mỗi trục là một block riêng (ADR-0012): đọc sửa bằng lệnh AutoCAD / file đối tác trên block trục (đổi tên ở bóng, MOVE, ERASE, COPY) → sửa lưới chung
+    /// (<see cref="GridAxisSync"/>) → mọi chỗ đặt + khung nhìn vẽ lại. Gọi trong giao dịch của lệnh đồng bộ (<c>TPA_SYMBOL_SYNC(_AUTO)</c>) / bộ áp đối tác.
+    /// </summary>
+    internal static class GridAxisEditSync
+    {
+        /// <summary>Có block trục (trong phạm vi) bị dời / sửa tên / COPY / xóa so với lúc tool vẽ.</summary>
+        public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            foreach ((BlockReference axis, GridAxisRef _) in AxisRefs(tr, db))
+            {
+                if ((scope is null || scope.Contains(axis.Handle.Value)) && Fingerprints.Read(tr, axis) is BimFingerprint stamped
+                    && (stamped.Handle != axis.Handle.Value || Changed(tr, axis, stamped)))
+                {
+                    return true;
+                }
+            }
+
+            var renderer = new GridRenderer(tr, db, new ProjectSettings());
+            foreach ((ObjectId id, PlacedGrid _) in GridReader.InModel(tr, db))
+            {
+                foreach (long handle in renderer.StoredAxisRefs((BlockReference)tr.GetObject(id, OpenMode.ForRead)).Values)
+                {
+                    if ((scope is null || scope.Contains(handle)) && (!db.TryGetObjectId(new Handle(handle), out ObjectId axis) || axis.IsErased))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Hiện trạng block trục trong bản vẽ đang mở, theo từng neo có sửa (phạm vi null = mọi neo).</summary>
+        public static List<AxisObservationSet> Observe(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var result = new List<AxisObservationSet>();
+            var renderer = new GridRenderer(tr, db, new ProjectSettings());
+            List<(BlockReference Axis, GridAxisRef Data)> axes = AxisRefs(tr, db).ToList();
+            foreach ((ObjectId anchorId, PlacedGrid placed) in GridReader.InModel(tr, db))
+            {
+                var anchor = (BlockReference)tr.GetObject(anchorId, OpenMode.ForRead);
+                if (!(Fingerprints.Read(tr, anchor) is BimFingerprint anchorStamp))
+                {
+                    continue;
+                }
+
+                Dictionary<string, long> stored = renderer.StoredAxisRefs(anchor);
+                var set = new AxisObservationSet(anchorId, placed);
+                bool touched = false;
+                foreach (KeyValuePair<string, long> entry in stored)
+                {
+                    bool inScope = scope is null || scope.Contains(entry.Value);
+                    if (!db.TryGetObjectId(new Handle(entry.Value), out ObjectId axisId) || axisId.IsErased)
+                    {
+                        set.For(entry.Key).Erased = true;
+                        touched |= inScope;
+                        continue;
+                    }
+
+                    var axis = (BlockReference)tr.GetObject(axisId, OpenMode.ForRead);
+                    if (!(Fingerprints.Read(tr, axis) is BimFingerprint stamped))
+                    {
+                        continue;
+                    }
+
+                    BimFingerprint actual = Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind);
+                    AxisObservation o = set.For(entry.Key);
+                    Describe(o, stamped, actual, Names(tr, axis));
+                    touched |= inScope && Changed(tr, axis, stamped);
+                }
+
+                // Bản COPY: block trục cùng chỗ đặt nhưng không phải block tool đang giữ.
+                var held = new HashSet<long>(stored.Values);
+                foreach ((BlockReference axis, GridAxisRef data) in axes.Where(a => a.Data.Grid == anchorStamp.BimId && !held.Contains(a.Axis.Handle.Value)))
+                {
+                    if (!(Fingerprints.Read(tr, axis) is BimFingerprint stamped) || placed.System.FindAxis(data.Axis) is null)
+                    {
+                        continue;
+                    }
+
+                    (string? name, string? end) = Names(tr, axis);
+                    set.For(data.Axis).Copies.Add((BimPose.Map(stamped, Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind)), name ?? end));
+                    set.Copies.Add(axis.ObjectId);
+                    touched |= scope is null || scope.Contains(axis.Handle.Value);
+                }
+
+                if (touched)
+                {
+                    result.Add(set);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Điền dời / lật / tên cho một trục từ vân tay lúc tool ghi → hiện trạng.</summary>
+        public static void Describe(AxisObservation o, BimFingerprint stamped, BimFingerprint actual, (string? Name, string? End) names)
+        {
+            List<FieldChange> diff = ChangeScanner.Diff(stamped, actual);
+            if (diff.Any(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror))
+            {
+                o.Moved = BimPose.Map(stamped, actual);
+            }
+
+            o.Mirrored = GridSync.Tilted(stamped, actual);
+            o.Name = names.Name;
+            o.EndName = names.End;
+        }
+
+        /// <summary>
+        /// Áp các bộ hiện trạng: lưới chung → mọi neo vẽ lại (neo có sửa theo chỗ đặt mới), chép cả lưới → neo mới, xóa mọi trục → bỏ neo; bản COPY trục xóa
+        /// (trục mới do tool vẽ). Lưới đổi → khung công trình ĐÃ LƯU + khung nhìn. Thông báo vào <paramref name="messages"/>.
+        /// </summary>
+        public static GridAxisApplyOutcome Apply(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, IReadOnlyList<AxisObservationSet> sets,
+            List<string> messages)
+        {
+            var outcome = new GridAxisApplyOutcome();
+            if (sets.Count == 0)
+            {
+                return outcome;
+            }
+
+            outcome.Any = true;
+            List<(ObjectId Id, PlacedGrid Grid)> before = GridReader.InModel(tr, db);
+            outcome.Before.AddRange(before.Select(b => b.Grid));
+            var renderer = new GridRenderer(tr, db, settings);
+            var options = new GridLayoutOptions { Tolerances = settings.Grid };
+            GridSystem shared = project.Grid.Clone();
+            bool systemChanged = false;
+            var placements = new Dictionary<ObjectId, PlacedGrid>();
+            var removed = new HashSet<ObjectId>();
+            ObjectId model = SymbolUtilityServices.GetBlockModelSpaceId(db);
+            foreach (AxisObservationSet set in sets)
+            {
+                GridAxisSyncResult result = GridAxisSync.Apply(shared, set.Placed, set.Axes.Values.ToList(), options);
+                messages.AddRange(result.Messages.Select(m => "lưới trục: " + m));
+                messages.AddRange(result.Errors.Select(e => "lưới trục: " + e));
+                outcome.Errors.AddRange(result.Errors);
+                outcome.Changed |= result.Changed;
+                foreach (ObjectId copy in set.Copies.Where(c => !c.IsErased))
+                {
+                    renderer.EraseAxis((BlockReference)tr.GetObject(copy, OpenMode.ForWrite, false, true));
+                }
+
+                if (result.PlacementRemoved)
+                {
+                    renderer.Erase((BlockReference)tr.GetObject(set.Anchor, OpenMode.ForWrite, false, true));
+                    removed.Add(set.Anchor);
+                    continue;
+                }
+
+                if (result.SystemChanged)
+                {
+                    shared = result.System;
+                    systemChanged = true;
+                }
+
+                placements[set.Anchor] = result.Placement;
+                foreach (PlacedGrid fresh in result.NewPlacements)
+                {
+                    placements[renderer.Create(fresh.With(shared), model)] = fresh;
+                }
+            }
+
+            if (systemChanged)
+            {
+                project.Grid = shared.Clone();
+                DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, ProjectStorage.Key);
+                if (ProjectStorage.IsProject(envelope))
+                {
+                    ProjectModel stored = ProjectStorage.Serializer.Unwrap(envelope!);
+                    stored.Grid = shared.Clone();
+                    ProjectService.Write(tr, db, stored);
+                }
+
+                outcome.Shared = shared.Clone();
+            }
+
+            // Neo có sửa: vẽ lại theo chỗ đặt mới (trục sửa không nhận → về như cũ). Neo khác: theo lưới chung nếu lưới đổi.
+            foreach (KeyValuePair<ObjectId, PlacedGrid> entry in placements)
+            {
+                renderer.Update((BlockReference)tr.GetObject(entry.Key, OpenMode.ForWrite, false, true), entry.Value.With(shared));
+            }
+
+            if (systemChanged)
+            {
+                List<(ObjectId Id, PlacedGrid Grid)> others = GridReader.InModel(tr, db).Where(b => !placements.ContainsKey(b.Id) && !removed.Contains(b.Id)).ToList();
+                GridSync.UpdateBlocks(tr, db, renderer, others, shared, messages);
+            }
+
+            ViewUpdater.UpdateAll(tr, db, project, settings, messages); // tên trục / vị trí trục trên khung mặt bằng, mặt cắt, trích đoạn
+            return outcome;
+        }
+
+        /// <summary>Block trục có dời / lật / sửa chữ so với vân tay.</summary>
+        public static bool Changed(Transaction tr, BlockReference axis, BimFingerprint stamped)
+        {
+            BimFingerprint actual = Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind);
+            return ToolBlocks.RelevantChanges(stamped, actual).Count > 0 || GridSync.Tilted(stamped, actual);
+        }
+
+        /// <summary>Có block trục của neo này có chữ bóng sửa chưa quét (file đối tác) — vẽ lại hàng loạt phải bỏ qua neo này.</summary>
+        public static bool HasPendingAxisText(Transaction tr, Database db, BlockReference anchor)
+        {
+            var renderer = new GridRenderer(tr, db, new ProjectSettings());
+            foreach (long handle in renderer.StoredAxisRefs(anchor).Values)
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
+                    && ViewUpdater.HasPendingText(tr, (BlockReference)tr.GetObject(id, OpenMode.ForRead)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Chữ đang ghi ở bóng đầu (TEN) / bóng cuối (TEN_2); bóng không có → null.</summary>
+        public static (string? Name, string? End) Names(Transaction tr, BlockReference axis)
+        {
+            string? name = null, end = null;
+            foreach (ObjectId id in axis.AttributeCollection)
+            {
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute))
+                {
+                    continue;
+                }
+
+                if (string.Equals(attribute.Tag, GridAxisObjects.NameTag, StringComparison.OrdinalIgnoreCase))
+                {
+                    name = attribute.TextString;
+                }
+                else if (string.Equals(attribute.Tag, GridAxisObjects.EndNameTag, StringComparison.OrdinalIgnoreCase))
+                {
+                    end = attribute.TextString;
+                }
+            }
+
+            return (name, end);
+        }
+
+        private static IEnumerable<(BlockReference Axis, GridAxisRef Data)> AxisRefs(Transaction tr, Database db)
+        {
+            var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in model)
+            {
+                if (id.IsErased || !id.ObjectClass.IsDerivedFrom(referenceClass))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                if (GridAxisReader.TryRead(tr, reference) is GridAxisRef data)
+                {
+                    yield return (reference, data);
+                }
+            }
+        }
+    }
+}

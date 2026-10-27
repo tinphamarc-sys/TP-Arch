@@ -55,7 +55,8 @@ namespace TPArch.Module.Project
                 PartnerAppliers.Register(new ViewFramePartnerApplier(kind)); // I7b: đường cắt, khung mặt cắt, vùng trích, trích đoạn
             }
 
-            PartnerAppliers.Register(new GridPartnerApplier()); // I7c: lưới trục (tên trục ở bóng)
+            PartnerAppliers.Register(new GridPartnerApplier()); // I7c: chỗ đặt lưới (block neo)
+            PartnerAppliers.Register(new GridAxisPartnerApplier()); // I9 (ADR-0012): mỗi trục một block
 
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));

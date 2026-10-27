@@ -22,7 +22,8 @@ namespace TPArch.Module.Project.Commands
     {
         /// <summary>
         /// Nét CAD → trục: chọn line / arc / circle / polyline → Core gợi ý nhóm (<see cref="GridCurves.Import"/>) → bảng lưới mở sẵn các nhóm đề xuất
-        /// → OK = lưới chung mới + block lưới vẽ ĐÚNG chỗ các nét. Bản vẽ đã có lưới → hỏi thay. Nét gốc chỉ xóa khi người dùng chọn.
+        /// → OK = lưới chung mới + block lưới vẽ ĐÚNG chỗ các nét. Bản vẽ đã có lưới → hỏi [Thêm vào lưới / Thay lưới] (G8, mặc định Thêm:
+        /// <see cref="GridCurves.Merge"/> — hệ trục mới thêm vào lưới chung, đặt trên chỗ đặt lưới gần nét nhất). Nét gốc chỉ xóa khi người dùng chọn.
         /// </summary>
         [CommandMethod(ProjectCommandNames.GridFromCurves, CommandFlags.UsePickSet)]
         public void GridFromCurves()
@@ -31,27 +32,42 @@ namespace TPArch.Module.Project.Commands
             {
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,ARC,CIRCLE,LWPOLYLINE") });
-                PromptSelectionResult picked = ed.SelectImplied();
-                if (picked.Status != PromptStatus.OK)
-                {
-                    var options = new PromptSelectionOptions { MessageForAdding = "\nChọn các nét làm trục (line / arc / circle / polyline): " };
-                    picked = ed.GetSelection(options, filter);
-                }
-
-                if (picked.Status != PromptStatus.OK)
+                (ObjectId[] Ids, List<Curve2> Curves)? picked = PickCurves(ed, db, useImplied: true);
+                if (picked is null)
                 {
                     return;
                 }
 
-                ObjectId[] ids = picked.Value.GetObjectIds();
-                var skipped = new List<string>();
-                List<Curve2> curves = db.Run(tr => ReadCurves(tr, ids, skipped));
-                PrintWarnings(ed, skipped);
-                if (curves.Count == 0)
+                (ObjectId[] ids, List<Curve2> curves) = picked.Value;
+                List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
+                if (blocks.Count > 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không có nét nào dùng được làm trục (cần line / arc / circle / polyline nằm trên mặt phẳng XY).");
-                    return;
+                    var ask = new PromptKeywordOptions($"\nBản vẽ đã có {blocks.Count} lưới trục — hệ trục từ nét CAD") { AllowNone = true, AppendKeywordsToMessage = true };
+                    ask.Keywords.Add("Add", "Them", "Thêm vào lưới");
+                    ask.Keywords.Add("Replace", "Thay", "Thay lưới");
+                    ask.Keywords.Default = "Add";
+                    PromptResult mode = ed.GetKeywords(ask);
+                    if (mode.Status != PromptStatus.OK && mode.Status != PromptStatus.None)
+                    {
+                        return;
+                    }
+
+                    if (mode.Status == PromptStatus.None || mode.StringResult == "Add")
+                    {
+                        var used = new List<ObjectId>();
+                        GridSystem? merged = MergeCurves(ed, settings, blocks, service.GetEffective().Grid, ids, curves, used, out string addNote, out string? select);
+                        GridSystem? added = merged is null ? null : ShowGridDialog(ed, db, settings, blocks, merged, addNote, select, used);
+                        if (added is null)
+                        {
+                            return;
+                        }
+
+                        SaveSharedGrid(doc, ed, service, settings, blocks, added, null);
+                        ed.WriteMessage($"\nTP-Arch: đã thêm hệ trục từ nét CAD vào lưới chung — {GridTable.Summary(added)}.");
+                        service.RaiseChanged();
+                        OfferEraseCurves(ed, db, used);
+                        return;
+                    }
                 }
 
                 PlacedGrid? placed = GridCurves.Import(curves, settings.Grid, out List<GridSuggestion> suggestions);
@@ -72,34 +88,147 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 GridSystem shared = dialog.Result;
-                List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
-                if (blocks.Count > 0
-                    && AskYesNo(ed, $"\nBản vẽ đã có {blocks.Count} lưới trục — thay lưới chung bằng lưới mới (mọi lưới cập nhật theo, giữ gốc riêng)?") != true)
-                {
-                    ed.WriteMessage("\nTP-Arch: giữ lưới chung cũ, không vẽ lưới mới.");
-                    return;
-                }
-
                 SaveSharedGrid(doc, ed, service, settings, blocks, shared, new PlacedGrid(shared.Clone(), placed.OriginX, placed.OriginY, placed.Angle));
                 ed.WriteMessage($"\nTP-Arch: đã dựng lưới chung từ nét CAD — {GridTable.Summary(shared)} ({suggestions.Count} nhóm gợi ý).");
                 service.RaiseChanged();
-
-                if (AskYesNo(ed, "\nXóa các nét CAD gốc (lưới mới đã nằm đè lên)?", defaultYes: false) == true)
-                {
-                    int erased = db.Run(tr =>
-                    {
-                        int count = 0;
-                        foreach (ObjectId id in ids.Where(i => !i.IsErased))
-                        {
-                            tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
-                            count++;
-                        }
-
-                        return count;
-                    });
-                    ed.WriteMessage($"\nTP-Arch: đã xóa {erased} nét gốc (U để lấy lại).");
-                }
+                OfferEraseCurves(ed, db, ids);
             });
+        }
+
+        /// <summary>
+        /// Bảng lưới sửa lưới chung ĐANG CÓ, kèm nút "＋ Thêm từ nét CAD…" (G8): bấm nút → bảng đóng, chọn nét → <see cref="MergeCurves"/> → bảng mở lại với
+        /// phần đang sửa + hệ trục mới (dòng mới chọn sẵn). Trả về lưới khi OK; Hủy / ESC → null. Nét đã thêm gom vào <paramref name="picked"/>.
+        /// </summary>
+        private static GridSystem? ShowGridDialog(Editor ed, Database db, ProjectSettings settings, List<(ObjectId Id, PlacedGrid Grid)> blocks,
+            GridSystem initial, string? note, string? select, List<ObjectId> picked)
+        {
+            GridSystem current = initial;
+            while (true)
+            {
+                var dialog = new GridDialog(new GridDialogViewModel(current, isEdit: blocks.Count > 0, settings.Grid, note: note,
+                    canPickCurves: blocks.Count > 0, selectId: select));
+                bool? ok = AcApp.ShowModalWindow(dialog);
+                if (dialog.PickCurvesRequested && dialog.Draft != null)
+                {
+                    current = dialog.Draft;
+                    select = null;
+                    note = "Không chọn nét nào — lưới giữ như lúc bấm \"＋ Thêm từ nét CAD…\".";
+                    if (PickCurves(ed, db, useImplied: false) is (ObjectId[] ids, List<Curve2> curves)
+                        && MergeCurves(ed, settings, blocks, current, ids, curves, picked, out string addNote, out string? added) is GridSystem merged)
+                    {
+                        current = merged;
+                        note = addNote;
+                        select = added;
+                    }
+
+                    continue;
+                }
+
+                return ok == true ? dialog.Result : null;
+            }
+        }
+
+        /// <summary>
+        /// Thêm hệ trục từ nét vào <paramref name="shared"/> (<see cref="GridCurves.Merge"/>) trên chỗ đặt lưới gần các nét nhất. Không thêm được trục nào
+        /// (mọi nét trùng trục đã có) → báo, trả null. <paramref name="note"/> = dòng ghi chú đầu bảng; <paramref name="select"/> = dòng mới đầu tiên.
+        /// </summary>
+        private static GridSystem? MergeCurves(Editor ed, ProjectSettings settings, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared,
+            ObjectId[] ids, List<Curve2> curves, List<ObjectId> picked, out string note, out string? select)
+        {
+            note = string.Empty;
+            select = null;
+            PlacedGrid placement = NearestPlacement(blocks, curves, settings.Grid);
+            GridCurveMerge merge = GridCurves.Merge(shared, placement, curves, settings.Grid);
+            if (merge.Added == 0)
+            {
+                ed.WriteMessage($"\nTP-Arch: {curves.Count} nét đều trùng trục đã có — không thêm trục nào.");
+                return null;
+            }
+
+            picked.AddRange(ids);
+            select = merge.NewIds.FirstOrDefault();
+            GridSystem added = new GridSystem { Groups = merge.System.Groups.Skip(shared.Groups.Count).ToList(), Axes = merge.System.Axes.Skip(shared.Axes.Count).ToList() };
+            note = $"Đã thêm {merge.Added} trục từ {curves.Count} nét ({GridCurves.Describe(added)}) vào CUỐI danh sách, nằm đúng chỗ nét"
+                + (blocks.Count > 1 ? " trên lưới gần nét nhất" : string.Empty)
+                + (merge.Skipped > 0 ? $"; bỏ {merge.Skipped} nét trùng trục đã có" : string.Empty)
+                + ". Tên đánh tiếp tên đã có — sửa ở ô Tên nếu cần, rồi bấm nút xanh để lưu.";
+            return merge.System;
+        }
+
+        /// <summary>Chỗ đặt lưới gần các nét nhất (tâm các nét → khung bao trục của từng chỗ đặt) — hệ trục mới tính theo gốc + góc của chỗ đặt này.</summary>
+        private static PlacedGrid NearestPlacement(List<(ObjectId Id, PlacedGrid Grid)> blocks, List<Curve2> curves, GridTolerances tolerances)
+        {
+            if (blocks.Count == 1 || curves.Count == 0)
+            {
+                return blocks[0].Grid;
+            }
+
+            Vector2 center = curves.Select(c => c.PointAt(0.5)).Aggregate(new Vector2(0, 0), (a, b) => a + b) / curves.Count;
+            double Distance(PlacedGrid grid)
+            {
+                List<Vector2> points = grid.Layout(0, tolerances).Axes.SelectMany(a => new[] { a.Curve.Start, a.Curve.End }).ToList();
+                if (points.Count == 0)
+                {
+                    return grid.Origin.DistanceTo(center);
+                }
+
+                double dx = Math.Max(0, Math.Max(points.Min(p => p.X) - center.X, center.X - points.Max(p => p.X)));
+                double dy = Math.Max(0, Math.Max(points.Min(p => p.Y) - center.Y, center.Y - points.Max(p => p.Y)));
+                return Math.Sqrt((dx * dx) + (dy * dy));
+            }
+
+            return blocks.Select(b => b.Grid).OrderBy(Distance).First();
+        }
+
+        /// <summary>Chọn nét làm trục (dùng lựa chọn sẵn nếu <paramref name="useImplied"/>); không có nét dùng được / ESC → null.</summary>
+        private static (ObjectId[] Ids, List<Curve2> Curves)? PickCurves(Editor ed, Database db, bool useImplied)
+        {
+            var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,ARC,CIRCLE,LWPOLYLINE") });
+            PromptSelectionResult picked = useImplied ? ed.SelectImplied() : null!;
+            if (!useImplied || picked.Status != PromptStatus.OK)
+            {
+                var options = new PromptSelectionOptions { MessageForAdding = "\nChọn các nét làm trục (line / arc / circle / polyline): " };
+                picked = ed.GetSelection(options, filter);
+            }
+
+            if (picked.Status != PromptStatus.OK)
+            {
+                return null;
+            }
+
+            ObjectId[] ids = picked.Value.GetObjectIds();
+            var skipped = new List<string>();
+            List<Curve2> curves = db.Run(tr => ReadCurves(tr, ids, skipped));
+            PrintWarnings(ed, skipped);
+            if (curves.Count == 0)
+            {
+                ed.WriteMessage("\nTP-Arch: không có nét nào dùng được làm trục (cần line / arc / circle / polyline nằm trên mặt phẳng XY).");
+                return null;
+            }
+
+            return (ids, curves);
+        }
+
+        /// <summary>Hỏi xóa các nét CAD gốc đã thành trục (mặc định Không).</summary>
+        private static void OfferEraseCurves(Editor ed, Database db, IReadOnlyCollection<ObjectId> ids)
+        {
+            if (ids.Count == 0 || AskYesNo(ed, "\nXóa các nét CAD gốc (lưới mới đã nằm đè lên)?", defaultYes: false) != true)
+            {
+                return;
+            }
+
+            int erased = db.Run(tr =>
+            {
+                int count = 0;
+                foreach (ObjectId id in ids.Where(i => !i.IsErased).Distinct())
+                {
+                    tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+                    count++;
+                }
+
+                return count;
+            });
+            ed.WriteMessage($"\nTP-Arch: đã xóa {erased} nét gốc (U để lấy lại).");
         }
 
         /// <summary>

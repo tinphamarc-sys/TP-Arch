@@ -29,6 +29,9 @@ namespace TPArch.Module.Walls
         public const string QuickEdit = "TPA_WALL_QUICKEDIT";   // Áp một thay đổi từ mini panel cho tường đang chọn (R2b)
         public const string GripApply = "TPA_WALL_GRIPAPPLY";   // Áp lần kéo grip tường / cửa vừa xong (tự chạy sau GRIP_STRETCH, R2e)
         public const string Types = "TPA_WALLTYPES";            // Bảng kiểu tường: thêm / sửa / xóa kiểu, tường cùng kiểu đổi theo (R2a)
+        public const string Split = "TPA_WALL_SPLIT";           // Tách tường: 2 điểm / 1 điểm / cạnh → đoạn riêng, đổi kiểu đoạn đó (27/10)
+        public const string Merge = "TPA_WALL_MERGE";           // Gộp hai tường nối đầu nhau (thẳng hàng / góc) thành một (27/10)
+        public const string Fillet = "TPA_WALL_FILLET";         // Bo / vát góc tường (đo ở mặt trong), góc hai tường chạm nhau tự gộp (27/10)
 
         // Tab "MB Tường" — spec docs/specs/walls/plan-walls.md
         public const string GridForm = TpaCommandNames.GridForm; // Form lưới trục chung — lệnh của module Công trình (P2c)

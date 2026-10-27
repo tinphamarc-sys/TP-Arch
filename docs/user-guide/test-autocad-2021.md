@@ -568,6 +568,48 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 479 | Chọn mẫu ★ → Xóa mẫu; lưu lại cùng tên với lưới khác | Mẫu biến khỏi danh sách; lưu cùng tên → thay mẫu cũ (không ra 2 mẫu) |
 | 480 | Bấm chọn dầm cong (F 459) → bảng nhỏ: ô Dài | Hiện dài CUNG; gõ 6000 → dầm cong dài 6 m theo cung, vẫn cùng góc quét, điểm đầu đứng yên |
 | 481 | Lưới quạt có dim tự động (F 438) đặt trong khung mặt bằng | Tên bản vẽ nằm dưới dim quạt / cung, không đè |
+| 482 | (I9 — mỗi trục một block) Mở bản vẽ có lưới cũ → bảng lưới → OK | Lưới y hệt; bấm vào một trục chỉ sáng MỘT trục; LIST ra block `TPA_TRUC_…` |
+| 483 | Bấm đúp bóng trục 2 → hộp EATTEDIT → sửa thành 9 → OK | Hộp chỉ có TEN (và TEN_2 nếu hai đầu bóng) của trục 2; trục đổi tên 9 ở mọi tầng + khung nhìn; tab Trục & Cos thấy 9 |
+| 484 | Sửa TEN trục 3 thành "1" (trùng trục khác) | Dòng lệnh báo trùng tên, bóng về "3" |
+| 485 | MOVE trục 2 sang phải 600 (bật Ortho) | Khoảng 1–2 tăng 600, trục 3…5 dịch theo; cột / dầm / tường gắn lưới dời theo NGAY (không hỏi); dòng lệnh báo số cấu kiện |
+| 486 | U một lần sau F 485 | Lưới + cấu kiện về như cũ |
+| 487 | Chọn cửa sổ CẢ lưới → MOVE 5000 | Cả lưới dời (khung mặt bằng / dim đi theo lưới), khoảng trục không đổi |
+| 488 | ROTATE riêng trục B 10° | Dòng lệnh báo không nhận; trục B về như cũ |
+| 489 | ERASE trục 3 | Trục 3 biến khỏi lưới chung (mọi tầng); cấu kiện trên trục 3 đứng yên + báo bỏ gắn |
+| 490 | COPY trục 2 sang phải 1200 | Thêm trục "2a" song song cách 1200 (tên tự đặt) ở mọi tầng; bấm đúp bóng 2a đổi thành 2B → trục đổi tên 2B |
+| 491 | Chọn cửa sổ cả lưới → COPY sang chỗ trống | Thêm một chỗ đặt lưới mới (dùng chung tên + nhịp); sửa khoảng ở lưới gốc → lưới mới đổi theo |
+| 492 | Bấm chọn một trục → mini panel; kéo grip giữa trục | Panel đúng trục đó; grip chỉ có 3 điểm (đầu, giữa, cuối) — kéo giữa = đổi khoảng như trước |
+| 493 | Tường › Áp tường lên lưới → chọn 2 block trục | Chỉ dựng tường trên 2 trục đó, tường gắn lưới |
+| 494 | Gửi file cho máy không có TP-Arch: đổi tên một trục, MOVE một trục, ERASE một trục → lưu → tab Đối tác › Quét → Áp hết | Bảng có 3 dòng "Trục lưới"; áp xong lưới chung đổi đúng 3 việc, cấu kiện đi theo |
+| 495 | (G8 — thêm hệ trục từ nét CAD) Bản vẽ có lưới nhà phố (1–4, A–D); vẽ cạnh đó 2 họ LINE xiên 45° / 135° (mỗi họ 3–4 nét) → tab Trục & Cos › ⚙ Thiết lập lưới trục… | Bảng có nút cam "＋ Thêm từ nét CAD…" dưới các nút thêm; ô "Các trục xếp sang PHẢI…" đọc đủ chữ (xuống dòng); nút "+ Song song" không bị cắt |
+| 496 | Bấm "＋ Thêm từ nét CAD…" → quét chọn các nét xiên → Enter | Bảng mở lại: ghi chú "Đã thêm … trục từ … nét …", 2 nhóm mới ở cuối danh sách (đang chọn), tên đánh tiếp (không trùng 1–4, A–D); ảnh xem trước có hệ xiên cạnh lưới cũ |
+| 497 | Bấm "Cập nhật lưới" | Trục xiên nằm ĐÚNG đè lên nét CAD (block trục có bóng tên), lưới cũ giữ nguyên; dòng lệnh hỏi xóa nét gốc → Enter (Không) giữ nét |
+| 498 | Mở lại bảng → "＋ Thêm từ nét CAD…" → chọn lại đúng các nét cũ (đã thành trục) | Dòng lệnh báo "… nét đều trùng trục đã có — không thêm trục nào", bảng mở lại như cũ |
+| 499 | Tab › Nét CAD → trục… → chọn vài nét mới → Enter ở câu "[Thêm vào lưới/Thay lưới]" | Như F 496–497 (thêm, không thay); gõ T thay vì Enter = thay cả lưới như trước |
+| 500 | Bản vẽ có 2 mặt bằng (2 chỗ đặt lưới) → thêm nét cạnh mặt bằng tầng 2 | Hệ trục mới nằm đúng chỗ nét ở tầng 2; tầng 1 cũng có hệ trục đó ở vị trí tương ứng |
+| 501 | (Tầng hầm) Tab Trục & Cos › Thiết lập tầng & cao độ… → Cos tầng 1 = 0, tick Có Nền -450, Cao các tầng "3600 3x3300", Tầng hầm "3000 3300" → Tạo tầng | Bảng: Mái, Tầng 4…1, Nền, Hầm 1 (-3.000), Hầm 2 (-6.300); cột Loại ghi Hầm / Nền / Mái |
+| 502 | Nhìn ảnh xem trước | Có vạch nâu "mặt đất" ở -0.450 + gạch đất; vùng dưới tô nâu nhạt; Hầm 1 / Hầm 2 chữ xanh dương, cos -3.000 / -6.300 hiện rõ; dim cao 3000 / 3300 bên trái |
+| 503 | Bấm dòng Hầm 1; chọn ô Tầng đang vẽ = Hầm 1 | Dòng Hầm 1 sáng vàng trên ảnh; dòng chữ dưới ô: "Tường mới: chân tường -3.000, cao tường mặc định 2600" (= 3000 − dầm 400, KHÔNG phải 2150); cột Cao tầng của Hầm 1 = 3000 |
+| 504 | Bấm "+ Thêm tầng hầm" | Thêm "Hầm 3" ở cuối bảng, cos -9.600 (cao bằng Hầm 2), ảnh xem trước dài xuống |
+| 505 | Ô Cos của Hầm 3: gõ "-9" → Enter; rồi gõ "-9500" → Enter; rồi gõ "abc" → Enter | -9.000 → -9.500 → giữ -9.500 (gõ sai không đổi) |
+| 506 | Lưu cao độ → tab Trục & Cos | Danh sách có hầm; ảnh nhỏ trên tab cũng có mặt đất + hầm; chọn Tầng đang vẽ = Hầm 1 → vẽ tường: chân -3.000 |
+| 507 | Mở lại bảng | Ô Tầng hầm gợi ý "3000 3300 3200" (theo khung đã lưu), không mất hầm |
+| 508 | (Tách tường) Vẽ tường kín chữ nhật 10 × 6 m kiểu T100 (Vẽ tường, gõ C để khép) → bấm chọn tường | Mini panel tường có nút "✂ Tách đoạn (đổi kiểu riêng)" |
+| 509 | Bấm "✂ Tách đoạn" → gõ C → bấm vào cạnh trên | Cạnh trên thành tường riêng, đang được chọn (sáng), mini panel hiện cho đoạn đó; 3 cạnh còn lại vẫn là một tường; góc nối liền |
+| 510 | Trên mini panel đổi Kiểu sang T200 | Chỉ cạnh trên dày 200, nối góc với hai cạnh bên vẫn kín (tự trim) |
+| 511 | U (một lần) rồi U nữa | Lần 1: về T100; lần 2: cạnh trên nhập lại thành tường kín như cũ |
+| 512 | Tab Tường › ✂ Tách tường → chọn một tường thẳng 6 m có 1 cửa ở giữa → bấm 2 điểm cách đầu 1 m và 2,5 m | Đoạn 1,5 m tách ra được chọn; cửa giữ đúng chỗ (nằm ở đoạn còn lại), không bị mất / nhân đôi |
+| 513 | ✂ Tách tường → bấm 1 điểm ngay trên một cửa → Enter | Tường cắt đôi; dòng lệnh báo "Cửa … nằm vắt qua chỗ cắt"; cửa nằm gọn trong một đoạn |
+| 514 | Tách một tường cong (vẽ Cung) tại giữa cung → Enter | Hai đoạn vẫn là CUNG trơn (không gãy khúc), nối liền nhau; thống kê tường tổng dài không đổi |
+| 515 | (Xem trước tách) ✂ Tách tường → rê chuột dọc tường | Vòng tròn đỏ chạy theo con trỏ, nằm đúng trên đường vẽ tường |
+| 516 | Bấm điểm 1 → rê chuột | Đoạn sẽ tách ra (giữa điểm 1 và con trỏ) hiện hai mép màu cam + vòng đỏ hai đầu; gõ C ở bước đầu rồi rê → cả cạnh dưới con trỏ sáng cam |
+| 517 | (Gộp) Vẽ 2 tường T100 thẳng hàng nối đầu nhau, 1 cửa ở tường thứ hai → bấm tường 1 → mini panel "⧉ Gộp" → bấm tường 2 | Thành MỘT tường thẳng (bấm chọn sáng cả hai đoạn); cửa đúng chỗ; thống kê tường tổng dài không đổi |
+| 518 | Gộp tường T100 với tường T200 | Dòng lệnh: "khác kiểu / khác bề dày — đổi cho cùng kiểu rồi gộp", không đổi gì |
+| 519 | Tab Tường › ⧉ Gộp tường → chọn 2 tường tạo góc L (vẽ riêng) | Thành một tường chữ L, góc liền |
+| 520 | (Bo góc) Tường chữ L (một tường) dày 200 → ◠ Bo / vát góc → gõ B (Bánkính) 1000 → rê chuột gần góc | Xem trước tường có góc cong; bấm → góc thành cung, mặt trong cong R1000 (đo bằng DIMRADIUS ở mép trong = 1000), như ảnh "tường fillet" |
+| 521 | Trong cùng lệnh gõ V (Vát) → 600 → bấm một góc khác | Góc vát chéo, mặt trong vát 600 mỗi phía như ảnh "tường chamfer"; Enter xong; U một lần → cả hai góc về như cũ |
+| 522 | Hai tường riêng cùng kiểu tạo góc L → ◠ Bo góc → bấm gần góc | Tự gộp thành một tường rồi bo; dòng lệnh báo "Hai tường ở góc đã gộp…" |
+| 523 | Bo R quá lớn (vd. 5000 với cạnh 2 m) | Dòng lệnh báo "Bán kính quá lớn so với cạnh tường", không đổi |
 
 ## G. Gửi kết quả cho Claude
 

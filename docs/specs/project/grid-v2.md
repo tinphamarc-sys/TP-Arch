@@ -432,6 +432,8 @@ Nghiệm thu: F 466–475. Test `GridFollowTests`.
 
 ## Ghi chú G7 — hoàn thiện (chốt khi code, 27/10)
 
+> Sau G7 (27/10, ADR-0012): mỗi trục là một block `TPA_TRUC_…` riêng, block lưới thành neo — xem spec interop "Ghi chú I9".
+
 Nghiệm thu: F 476–481. Test `GridFinishTests`. Hướng dẫn người dùng: `docs/user-guide/luoi-truc-v2.md`.
 
 - **Mặt cắt dọc trục** (`SectionRules.AlongAxis`, `AxisTitle`): `TPA_SECTION_VIEW` từ khóa **Trục** → bấm sát trục (≤ 2000 mm, mọi block lưới) → đường cắt = cả
@@ -446,3 +448,19 @@ Nghiệm thu: F 476–481. Test `GridFinishTests`. Hướng dẫn người dùng
 - Còn lại (sau bản 1, không chặn): dim tạm gõ số cho tường / dầm cong và khi vẽ trục, mini panel chế độ vẽ trục, grip uốn đoạn thẳng thành cung, sàn / phòng đi
   theo lưới, dim góc / bán kính trong trích đoạn.
 
+## Ghi chú G8 — thêm hệ trục từ nét CAD vào lưới đang có (người dùng yêu cầu 27/10, kèm ảnh)
+
+Người dùng gửi ảnh: bản vẽ đã có lưới tool vẽ, bên cạnh là một hệ trục xiên vẽ bằng nét CAD → muốn "quét thêm" hệ đó vào lưới đã có, không thay lưới.
+Nghiệm thu: F 495–500. Test `GridCurveMergeTests`.
+
+- Core `GridCurves.Merge(shared, placement, curves, tol)` → `GridCurveMerge` (System, Added, Skipped, NewIds): nét trùng một trục đã có (`GridCurves.Covers`:
+  đường thẳng cùng phương, hai đầu cách đường ≤ `LintNearCoincident` = 50 mm; cung cùng tâm + bán kính) hoặc trùng nét khác → bỏ qua; nét còn lại gợi ý nhóm
+  như Nét CAD → trục, đổi về toạ độ của chỗ đặt (`PlacedGrid.FromWorld` với gốc + góc của chỗ đặt) → hệ trục mới nằm đúng chỗ nét; thêm vào CUỐI danh sách.
+  Nhóm mới chỉ kéo dài tới nhau (`Crosses` trong nhóm mới), không cắt nhóm cũ. Tên đánh tiếp: số → số lớn nhất + 1, chữ → chữ lớn nhất + 1, trục lẻ → "X<n>" chưa dùng.
+- Bảng lưới: nút **＋ Thêm từ nét CAD…** (chỉ khi bản vẽ đã có lưới) → bảng tạm đóng (giữ phần đang sửa, kể cả dòng gõ dở) → chọn nét → bảng mở lại, ghi
+  chú đầu bảng báo số trục thêm / nét bỏ qua, dòng mới chọn sẵn → nút xanh = lưu như mọi lần sửa lưới (mọi chỗ đặt cập nhật, cấu kiện đi theo G6). Sau khi lưu
+  hỏi xóa nét gốc (mặc định Không).
+- `TPA_GRID_FROM_CURVES` (nút Nét CAD → trục…): bản vẽ đã có lưới → hỏi `[Thêm vào lưới / Thay lưới]`, Enter = Thêm (trước G8: chỉ có thay).
+- Nhiều chỗ đặt lưới (nhiều tầng): hệ trục mới tính theo chỗ đặt gần tâm các nét nhất (khung bao trục), các chỗ đặt khác nhận cùng lưới chung.
+- Sửa giao diện bảng lưới theo ảnh (27/10): ô "Các trục xếp sang PHẢI…" xuống dòng (trước bị cắt chữ); nút thêm dòng 2 cột (trước "+ Song song" bị cắt);
+  cột trái 290, cột giữa 340, bảng mặc định 1180 × 720; hộp Kiểm tra lưới trống có dòng nhắc; hàng Đoạn thò / bóng / đi theo tự xuống dòng khi bảng hẹp.

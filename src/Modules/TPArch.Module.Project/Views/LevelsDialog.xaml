@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
         Title="Thiết lập tầng &amp; cao độ công trình"
-        Width="900" Height="600" MinWidth="720" MinHeight="480"
+        Width="1000" Height="660" MinWidth="800" MinHeight="520"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource Tpa.Background}">
   <!-- Bảng thiết lập tầng & cao độ (spec docs/specs/project/README.md). Mở giữa màn hình bằng TPA_LEVELS_FORM. -->
@@ -28,32 +28,64 @@
     <!-- Trái: gõ nhanh + bảng tầng -->
     <DockPanel Grid.Column="0" Margin="0,0,8,0">
       <Border DockPanel.Dock="Top" Style="{StaticResource Tpa.Card}">
-        <StackPanel>
-          <TextBlock Text="Gõ nhanh" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="Cos tầng 1:" Style="{StaticResource Tpa.Label}" />
-            <TextBox Width="64" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickFirst}" />
-            <CheckBox Content="Có Nền, cos:" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding QuickHasBase}" Margin="12,0,4,0" />
-            <TextBox Width="64" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickBase}" IsEnabled="{Binding QuickHasBase}" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Grid.ColumnSpan="3" Text="Gõ nhanh — tạo cả khung tầng một lần" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
+
+          <TextBlock Grid.Row="1" Text="Cos tầng 1:" Style="{StaticResource Tpa.Label}" VerticalAlignment="Center" />
+          <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal">
+            <TextBox Width="64" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickFirst}" ToolTip="mm, thường là 0 (±0.000)" />
+            <CheckBox Content="Có Nền (sân / nền đất), cos:" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding QuickHasBase}" Margin="12,0,4,0"
+                      ToolTip="Nền = mặt đất tự nhiên / sân. Tầng thấp hơn Nền là tầng hầm" />
+            <TextBox Width="64" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickBase}" IsEnabled="{Binding QuickHasBase}" ToolTip="mm, vd. -450" />
           </StackPanel>
-          <DockPanel Margin="0,2,0,0">
-            <TextBlock DockPanel.Dock="Left" Text="Cao các tầng:" Style="{StaticResource Tpa.Label}" />
-            <Button DockPanel.Dock="Right" Content="Tạo tầng" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ApplyQuickCommand}" Margin="4,0,0,0" />
-            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickHeights, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="Từ dưới lên, cách nhau bằng dấu cách. Vd. &quot;3600 3x3300&quot; = tầng 1 cao 3600, 3 tầng tiếp cao 3300; tầng trên cùng là Mái. Enter = Tạo tầng">
-              <TextBox.InputBindings>
-                <KeyBinding Key="Enter" Command="{Binding ApplyQuickCommand}" />
-              </TextBox.InputBindings>
-            </TextBox>
+
+          <TextBlock Grid.Row="2" Text="Cao các tầng:" Style="{StaticResource Tpa.Label}" VerticalAlignment="Center" />
+          <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickHeights, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"
+                   ToolTip="Từ tầng 1 đi LÊN, cách nhau bằng dấu cách. Vd. &quot;3600 3x3300&quot; = tầng 1 cao 3600, 3 tầng tiếp cao 3300; tầng trên cùng là Mái. Enter = Tạo tầng">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding ApplyQuickCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <TextBlock Grid.Row="2" Grid.Column="2" Text="↑ từ tầng 1 lên" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="6,0,0,0" />
+
+          <TextBlock Grid.Row="3" Text="Tầng hầm:" Style="{StaticResource Tpa.Label}" VerticalAlignment="Center" />
+          <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding QuickBasements, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"
+                   ToolTip="Cao từng tầng hầm từ tầng 1 đi XUỐNG. Vd. &quot;3000 3300&quot; = Hầm 1 cos -3.000, Hầm 2 cos -6.300. Để trống = không có hầm. Enter = Tạo tầng">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding ApplyQuickCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <TextBlock Grid.Row="3" Grid.Column="2" Text="↓ từ tầng 1 xuống" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="6,0,0,0" />
+
+          <DockPanel Grid.Row="4" Grid.ColumnSpan="3" Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="Tạo tầng" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ApplyQuickCommand}" MinWidth="90" Margin="6,0,0,0"
+                    ToolTip="Thay cả bảng tầng theo các ô trên — tên tầng đã đổi được giữ lại" />
+            <TextBlock Text="Vd. 3600 3x3300 → Tầng 1…4 + Mái; hầm 3000 3300 → Hầm 1, Hầm 2. Tên tầng đã đổi được giữ lại."
+                       Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
           </DockPanel>
-          <TextBlock Text="{Binding QuickError}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" />
-          <TextBlock Text="Vd. 3600 3x3300 → Tầng 1…4 + Mái. Tên tầng đã đổi được giữ lại." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
-        </StackPanel>
+          <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Text="{Binding QuickError}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" />
+        </Grid>
       </Border>
 
       <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
         <StackPanel Orientation="Horizontal">
-          <Button Content="+ Thêm tầng trên" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddLevelCommand}" />
+          <Button Content="+ Thêm tầng trên" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddLevelCommand}"
+                  ToolTip="Thêm một tầng trên tầng cao nhất (cao bằng tầng dưới nó)" />
+          <Button Content="+ Thêm tầng hầm" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddBasementCommand}"
+                  ToolTip="Thêm một tầng hầm dưới tầng thấp nhất (cao bằng hầm trên nó, chưa có hầm → 3000)" />
           <Button Content="− Xóa tầng chọn" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveLevelCommand}" />
           <TextBlock Text="Cao dầm mặc định:" Style="{StaticResource Tpa.Label}" Margin="12,0,4,0" />
           <TextBox Width="56" Style="{StaticResource Tpa.TextBox}" Text="{Binding DefaultBeamDepth}"
@@ -71,8 +103,14 @@
                 b:DataGridBehaviors.SingleClickEdit="True" MinHeight="140">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Tầng" Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-          <DataGridTextColumn Header="Cos (mm)" Width="72" Binding="{Binding Elevation, UpdateSourceTrigger=PropertyChanged}" />
-          <DataGridTextColumn Header="Cos" Width="62" IsReadOnly="True" Binding="{Binding CosText}" />
+          <DataGridTextColumn Header="Loại" Width="44" IsReadOnly="True" Binding="{Binding KindText}" />
+          <DataGridTextColumn Header="Cos" Width="76" Binding="{Binding CosInput}">
+            <DataGridTextColumn.HeaderStyle>
+              <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Tpa.DataGrid.Header}">
+                <Setter Property="ToolTip" Value="Gõ mét như trên bản vẽ (-3.000, +3,6, -3) hoặc mm (-3000) — Enter để nhận" />
+              </Style>
+            </DataGridTextColumn.HeaderStyle>
+          </DataGridTextColumn>
           <DataGridTextColumn Header="Cao tầng" Width="62" IsReadOnly="True" Binding="{Binding StoreyText}" />
           <DataGridTextColumn Header="Dầm" Width="50" Binding="{Binding BeamText, UpdateSourceTrigger=PropertyChanged}" />
           <DataGridTextColumn Header="Cao tường" Width="66" IsReadOnly="True" Binding="{Binding WallText}" />
@@ -84,7 +122,7 @@
     <DockPanel Grid.Column="1">
       <TextBlock DockPanel.Dock="Top" Text="Xem trước" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,2" />
       <TextBlock DockPanel.Dock="Top" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,4"
-                 Text="Bấm một dòng trong bảng → tầng đó sáng vàng; tầng đang vẽ màu xanh (●). Số đổi ngay khi gõ." />
+                 Text="Bấm một dòng trong bảng → tầng đó sáng vàng; tầng đang vẽ màu xanh (●); vạch nâu = mặt đất (Nền hoặc ±0.000), phần tô nâu bên dưới = tầng hầm." />
       <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
       <Border Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1">
         <Image Source="{Binding Preview}" Stretch="Uniform" Margin="12" />

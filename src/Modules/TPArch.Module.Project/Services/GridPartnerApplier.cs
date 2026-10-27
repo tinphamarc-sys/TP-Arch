@@ -54,7 +54,7 @@ namespace TPArch.Module.Project.Services
             var result = new PartnerApplyResult();
             if (change.ChangeType == ChangeTypes.Deleted)
             {
-                reference.Erase();
+                new GridRenderer(tr, db, new ProjectSettings()).Erase(reference); // cả các block trục của chỗ đặt (ADR-0012)
                 result.Warnings.Add("Tường / khung mặt bằng dựng theo lưới này giữ nguyên.");
                 return result;
             }

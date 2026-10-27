@@ -16,6 +16,8 @@ Spec: `docs/specs/interop/README.md`. Quyết định: ADR-0011 (+ ADR-0010). Ng
   (lớp Cad, loại `schedule` + `sheetindex`) và lệnh `TPA_TABLE_SYNC(_AUTO)` (`Commands/TableSyncCommands`, đăng ký `EditSync`). Phần riêng của từng
   loại bảng nằm ở module vẽ bảng đó (`IToolTableSource`, `ToolTables.Register`) — module này vẫn không tham chiếu module khác.
 
+- I9: block `TPA_TRUC_…` → loại `gridaxis` (bộ áp ở module Công trình).
+
 ## Quy tắc
 
 - Module này CHỈ đọc vân tay (`TPArch.Cad.AutoCAD.Interop.Fingerprints`) — không tham chiếu module khác.

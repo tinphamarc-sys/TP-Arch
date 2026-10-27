@@ -101,13 +101,14 @@ namespace TPArch.Module.Project.Commands
                 List<(ObjectId Id, PlacedGrid Grid)> blocks = db.Run(tr => GridReader.All(tr, db));
 
                 ProjectModel effective = service.GetEffective();
-                var dialog = new GridDialog(new GridDialogViewModel(effective.Grid, isEdit: blocks.Count > 0, settings.Grid));
-                if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
+                var picked = new List<ObjectId>(); // G8: nét CAD đã thêm thành trục ("＋ Thêm từ nét CAD…")
+                GridSystem? edited = ShowGridDialog(ed, db, settings, blocks, effective.Grid, null, null, picked);
+                if (edited is null)
                 {
                     return;
                 }
 
-                GridSystem shared = dialog.Result;
+                GridSystem shared = edited;
                 PlacedGrid? fresh = null;
                 if (blocks.Count == 0)
                 {
@@ -129,6 +130,7 @@ namespace TPArch.Module.Project.Commands
                     + (fresh != null ? "đã vẽ tại điểm gốc." : $"đã cập nhật {blocks.Count} lưới trong bản vẽ.")
                     + " Bấm \"Áp tường\" (tab Shop Tường) rồi chọn lưới để dựng tường.");
                 service.RaiseChanged();
+                OfferEraseCurves(ed, db, picked);
             });
         }
 

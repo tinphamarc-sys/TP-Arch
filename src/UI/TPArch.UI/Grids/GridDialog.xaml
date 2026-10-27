@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:b="clr-namespace:TPArch.UI.Behaviors"
         Title="{Binding Title}"
-        Width="1100" Height="700" MinWidth="900" MinHeight="560"
+        Width="1180" Height="720" MinWidth="980" MinHeight="600"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource Tpa.Background}">
   <!-- Bảng lưới v2 (spec docs/specs/project/grid-v2.md mục Giao diện 1, G2): trái = dòng nhóm / trục lẻ, giữa = thông số dòng đang chọn,
@@ -44,9 +44,10 @@
             </TextBox>
           </StackPanel>
 
-          <CheckBox Content="Các trục xếp sang PHẢI theo phương trục (trục dọc hướng lên → 1, 2, 3 sang phải)" Style="{StaticResource Tpa.CheckBox}"
-                    IsChecked="{Binding StacksRight}" Margin="0,8,0,0"
-                    Visibility="{Binding HasSide, Converter={StaticResource BoolToVisibilityConverter}}" />
+          <CheckBox Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding StacksRight}" Margin="0,8,0,0"
+                    Visibility="{Binding HasSide, Converter={StaticResource BoolToVisibilityConverter}}">
+            <TextBlock Text="Các trục xếp sang PHẢI theo phương trục (trục dọc hướng lên → 1, 2, 3 sang phải)" TextWrapping="Wrap" />
+          </CheckBox>
 
           <StackPanel Visibility="{Binding HasValues, Converter={StaticResource BoolToVisibilityConverter}}">
             <TextBlock Text="{Binding ValuesLabel}" Style="{StaticResource FieldLabel}" />
@@ -77,8 +78,8 @@
 
   <Grid Margin="10">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="270" />
-      <ColumnDefinition Width="320" />
+      <ColumnDefinition Width="290" />
+      <ColumnDefinition Width="340" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
@@ -94,7 +95,7 @@
     <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
       <TextBlock DockPanel.Dock="Top" Text="Nhóm trục &amp; trục lẻ" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
       <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
-        <UniformGrid Columns="3">
+        <UniformGrid Columns="2">
           <Button Content="+ Song song" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddParallelCommand}"
                   ToolTip="Nhóm trục song song: lưới trống → trục dọc; có một nhóm → trục ngang; có khối chính → cánh xoay 30° tại nút góc" />
           <Button Content="+ Quạt" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddRadialCommand}" ToolTip="Nhóm trục qua một tâm, bước góc đều" />
@@ -105,6 +106,9 @@
           <Button Content="− Xóa dòng" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveCommand}"
                   ToolTip="Xóa nhóm / trục đang chọn — thứ gắn vào nó đứng yên tại chỗ" />
         </UniformGrid>
+        <Button Content="＋ Thêm từ nét CAD…" Style="{StaticResource Tpa.Button.Accent}" Click="OnPickCurves" Margin="0,4,0,0"
+                Visibility="{Binding CanPickCurves, Converter={StaticResource BoolToVisibilityConverter}}"
+                ToolTip="Bảng tạm đóng → chọn line / arc / polyline của một hệ trục khác trên bản vẽ → tool gợi ý nhóm + tên nối tiếp → hệ trục mới thêm vào cuối danh sách, nằm đúng chỗ nét (nét trùng trục đã có bỏ qua)" />
         <TextBlock Text="Mẫu nhanh" Style="{StaticResource Tpa.Text.Muted}" Margin="0,8,0,2" />
         <DockPanel>
           <Button DockPanel.Dock="Right" Content="Dùng mẫu" Style="{StaticResource Tpa.Button}" Command="{Binding ApplyTemplateCommand}" Margin="4,0,0,0" />
@@ -151,9 +155,23 @@
                   ToolTip="Trùng tên, trục gần song song / gần trùng, nút quá sát, trục chưa tên, điểm gắn hỏng — tự chạy khi bấm OK" />
           <TextBlock Text="Kiểm tra lưới" Style="{StaticResource Tpa.Text.Section}" VerticalAlignment="Center" />
         </DockPanel>
-        <ListBox ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue, Mode=TwoWay}" DisplayMemberPath="Text" Height="110"
-                 Background="{DynamicResource Tpa.Surface}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Border}"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+        <Grid Height="110">
+          <ListBox ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue, Mode=TwoWay}" DisplayMemberPath="Text"
+                   Background="{DynamicResource Tpa.Surface}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Border}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+          <TextBlock Text="Chưa có lỗi / cảnh báo nào — tự kiểm tra khi bấm nút xanh dưới cùng." Margin="8,6" TextWrapping="Wrap" IsHitTestVisible="False">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Issues.Count}" Value="0">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </Grid>
       </StackPanel>
       <Border Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1">
         <Image Source="{Binding Preview}" Stretch="Uniform" Margin="10" Cursor="Hand" b:ImageClick.Command="{Binding PreviewClickCommand}"
@@ -162,13 +180,13 @@
     </DockPanel>
 
     <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0">
-      <StackPanel Orientation="Horizontal">
-        <TextBlock Text="Đoạn thò ra ngoài trục biên (mm):" Style="{StaticResource Tpa.Label}" />
+      <WrapPanel Orientation="Horizontal">
+        <TextBlock Text="Đoạn thò ra ngoài trục biên (mm):" Style="{StaticResource Tpa.Label}" VerticalAlignment="Center" />
         <TextBox Width="70" Style="{StaticResource Tpa.TextBox}" Text="{Binding Overhang}" />
         <CheckBox Content="Bóng tên trục ở cả hai đầu" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding BubbleBothEnds}" Margin="12,0,0,0" />
         <CheckBox Content="Cột / dầm / tường gắn lưới đi theo khi sửa lưới" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FollowComponents}" Margin="12,0,0,0"
                   ToolTip="Bỏ tick: sửa lưới không dời cấu kiện (vẫn giữ chỗ gắn)." />
-      </StackPanel>
+      </WrapPanel>
       <TextBlock Text="{Binding Message}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="0,4,0,0" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">

@@ -83,6 +83,9 @@ namespace TPArch.Module.Walls.ViewModels
             DoorLibraryCommand = Send(WallCommandNames.DoorLibrary);
             ReplaceOpeningCommand = Send(WallCommandNames.OpeningReplace);
             TrimCommand = Send(WallCommandNames.Trim);
+            SplitCommand = Send(WallCommandNames.Split);
+            MergeCommand = Send(WallCommandNames.Merge);
+            FilletCommand = Send(WallCommandNames.Fillet);
             GridFormCommand = Send(WallCommandNames.GridForm);
             AssignCommand = Send(WallCommandNames.AssignToPlan);
 
@@ -446,6 +449,15 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand ReplaceOpeningCommand { get; }
 
         public ICommand TrimCommand { get; }
+
+        /// <summary>Tách tường (2 điểm / 1 điểm / cạnh) → đoạn riêng, đổi kiểu đoạn đó.</summary>
+        public ICommand SplitCommand { get; }
+
+        /// <summary>Gộp hai tường nối đầu nhau.</summary>
+        public ICommand MergeCommand { get; }
+
+        /// <summary>Bo / vát góc tường.</summary>
+        public ICommand FilletCommand { get; }
 
         /// <summary>Tự trim giao khi vẽ / sửa / xóa tường.</summary>
         public bool AutoJoin

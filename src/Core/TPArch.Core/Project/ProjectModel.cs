@@ -208,15 +208,24 @@ namespace TPArch.Core.Project
 
         public const string BaseName = "Nền";
 
+        /// <summary>Tên tầng hầm: "Hầm 1" ngay dưới tầng 1, "Hầm 2" dưới nữa…</summary>
+        public const string BasementPrefix = "Hầm";
+
         /// <summary>Tiền tố Id tầng của khung tạm tạo từ cao độ ở Cài đặt.</summary>
         public const string LegacyLevelId = "legacy-level-";
 
         public static List<BuildingLevel> Sorted(IEnumerable<BuildingLevel> levels) =>
             (levels ?? Enumerable.Empty<BuildingLevel>()).OrderBy(l => l.Elevation).ToList();
 
-        /// <summary>Tầng ngay trên (null nếu là tầng trên cùng).</summary>
-        public static BuildingLevel? Above(ProjectModel project, BuildingLevel level) =>
-            Sorted(project.Levels).FirstOrDefault(l => l.Elevation > level.Elevation + Tolerance.Length);
+        /// <summary>
+        /// Tầng ngay trên (null nếu là tầng trên cùng). Tầng hầm bỏ qua "Nền" (nền đất / sân không phải sàn trên hầm) → tầng trên hầm 1 là tầng 1.
+        /// </summary>
+        public static BuildingLevel? Above(ProjectModel project, BuildingLevel level)
+        {
+            bool basement = IsBasement(project.Levels, level);
+            return Sorted(project.Levels).FirstOrDefault(l => l.Elevation > level.Elevation + Tolerance.Length
+                && !(basement && string.Equals((l.Name ?? string.Empty).Trim(), BaseName, StringComparison.OrdinalIgnoreCase)));
+        }
 
         /// <summary>Cao tầng = cos tầng trên − cos tầng; null nếu là tầng trên cùng.</summary>
         public static double? StoreyHeight(ProjectModel project, BuildingLevel level)
@@ -269,14 +278,28 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Gõ nhanh: cos tầng 1 + chiều cao các tầng (+ cos nền tùy chọn) → Nền, Tầng 1…n, Mái (tầng trên cùng).
-        /// <paramref name="keepNames"/>: tên đã sửa của các tầng cũ (theo thứ tự từ dưới lên, không kể Nền) được giữ.
+        /// Gõ nhanh: cos tầng 1 + chiều cao các tầng (+ cos nền tùy chọn, + chiều cao các tầng hầm từ trên xuống) → Hầm n…1, Nền, Tầng 1…n, Mái (tầng
+        /// trên cùng). <paramref name="keepNames"/>: tên đã sửa của các tầng cũ (theo thứ tự từ dưới lên, không kể Nền / hầm) được giữ;
+        /// <paramref name="keepBasementNames"/>: tên đã sửa của các tầng hầm cũ (từ trên xuống).
         /// </summary>
+        /// <param name="basementHeights">Cao từng tầng hầm từ trên xuống: [3000, 3300] → Hầm 1 = cos tầng 1 − 3000, Hầm 2 = Hầm 1 − 3300.</param>
         public static List<BuildingLevel> Generate(double firstElevation, IReadOnlyList<double> storeyHeights, double? baseElevation,
-            IReadOnlyList<string>? keepNames = null)
+            IReadOnlyList<string>? keepNames = null, IReadOnlyList<double>? basementHeights = null, IReadOnlyList<string>? keepBasementNames = null)
         {
             var levels = new List<BuildingLevel>();
-            if (baseElevation.HasValue && baseElevation.Value < firstElevation - Tolerance.Length)
+            double below = firstElevation;
+            for (int k = 0; k < (basementHeights?.Count ?? 0); k++)
+            {
+                below -= basementHeights![k];
+                string suggested = $"{BasementPrefix} {k + 1}";
+                string name = keepBasementNames != null && k < keepBasementNames.Count && !string.IsNullOrWhiteSpace(keepBasementNames[k])
+                    ? keepBasementNames[k]
+                    : suggested;
+                levels.Insert(0, new BuildingLevel(name, below));
+            }
+
+            if (baseElevation.HasValue && baseElevation.Value < firstElevation - Tolerance.Length
+                && !levels.Any(l => Math.Abs(l.Elevation - baseElevation.Value) < Tolerance.Length))
             {
                 levels.Add(new BuildingLevel(BaseName, baseElevation.Value));
             }
@@ -294,7 +317,51 @@ namespace TPArch.Core.Project
                 }
             }
 
-            return levels;
+            return Sorted(levels);
+        }
+
+        /// <summary>
+        /// Cos mặt đất của công trình: tầng "Nền" (cos sân / nền đất tự nhiên) nếu có và không cao hơn ±0.000; không có → ±0.000.
+        /// Tầng thấp hơn mặt đất là tầng hầm (<see cref="IsBasement"/>).
+        /// </summary>
+        public static double GroundElevation(IEnumerable<BuildingLevel> levels)
+        {
+            BuildingLevel? ground = (levels ?? Enumerable.Empty<BuildingLevel>())
+                .FirstOrDefault(l => string.Equals((l.Name ?? string.Empty).Trim(), BaseName, StringComparison.OrdinalIgnoreCase));
+            return ground != null && ground.Elevation <= Tolerance.Length ? ground.Elevation : 0;
+        }
+
+        /// <summary>Tầng nằm dưới mặt đất (<see cref="GroundElevation"/>) — tầng hầm.</summary>
+        public static bool IsBasement(IEnumerable<BuildingLevel> levels, BuildingLevel level) =>
+            level != null && level.Elevation < GroundElevation(levels) - Tolerance.Length;
+
+        /// <summary>
+        /// Đọc cos người dùng gõ → mm. Có dấu chấm / phẩy thập phân hoặc số nhỏ (|x| &lt; 100) = MÉT như chữ cos trên bản vẽ ("+3.600", "-0,45", "-3",
+        /// "±0.000"); còn lại = mm ("3600", "-3000"). Sai → false.
+        /// </summary>
+        public static bool TryParseCos(string? text, out double elevationMm)
+        {
+            elevationMm = 0;
+            string t = (text ?? string.Empty).Trim().Replace(" ", string.Empty).Replace("±", string.Empty).Replace(',', '.');
+            if (t.EndsWith("mm", StringComparison.OrdinalIgnoreCase))
+            {
+                return double.TryParse(t.Substring(0, t.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out elevationMm);
+            }
+
+            bool meters = t.EndsWith("m", StringComparison.OrdinalIgnoreCase);
+            if (meters)
+            {
+                t = t.Substring(0, t.Length - 1);
+            }
+
+            if (t.Length == 0 || !double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+            {
+                return false;
+            }
+
+            meters |= t.Contains(".") || Math.Abs(value) < 100;
+            elevationMm = Math.Round(meters ? value * 1000 : value, 3);
+            return true;
         }
 
         /// <summary>Bản vẽ chưa có khung công trình → tạo từ cao độ cũ ở tab Cài đặt.</summary>

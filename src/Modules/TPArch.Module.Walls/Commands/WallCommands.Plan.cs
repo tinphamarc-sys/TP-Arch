@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -50,6 +50,8 @@ namespace TPArch.Module.Walls.Commands
                 Database db = doc.Database;
                 var axes = new List<Curve2>(); // G5: cung giữ là cung → tường cong
                 var spans = new List<LaidOutSpan>(); // nhịp lưới (toạ độ thật) — tường trùng nhịp được gắn vào lưới (G2b)
+                var gridsSeen = new HashSet<ObjectId>();
+                var axesSeen = new HashSet<(ObjectId, string)>();
                 db.Run(tr =>
                 {
                     foreach (ObjectId id in selection.Value.GetObjectIds())
@@ -63,12 +65,26 @@ namespace TPArch.Module.Walls.Commands
 
                             case BlockReference reference:
                                 PlacedGrid? grid = GridReader.TryRead(tr, reference);
+                                ObjectId gridId = reference.ObjectId;
+                                string? only = null;
+                                if (grid is null && GridAxisReader.AnchorOf(tr, reference) is (ObjectId anchor, PlacedGrid owner, string axisId))
+                                {
+                                    grid = owner; // ADR-0012: block trục → chỉ trục đó, nhịp của cả lưới chứa nó
+                                    gridId = anchor;
+                                    only = axisId;
+                                }
+
                                 if (grid != null)
                                 {
                                     // Phần trục giữa hai giao điểm ngoài cùng (không thò ra); trục cung → tường cong (G5).
                                     GridLayoutResult layout = grid.Layout(0, settings.Grid);
-                                    axes.AddRange(layout.Axes.Where(a => a.Core != null).Select(a => a.Core!));
-                                    spans.AddRange(layout.Spans);
+                                    axes.AddRange(layout.Axes
+                                        .Where(a => a.Core != null && (only is null || a.Id == only) && axesSeen.Add((gridId, a.Id)))
+                                        .Select(a => a.Core!));
+                                    if (gridsSeen.Add(gridId))
+                                    {
+                                        spans.AddRange(layout.Spans);
+                                    }
                                 }
 
                                 break;
