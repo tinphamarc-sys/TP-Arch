@@ -530,6 +530,44 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 441 | Lưới "Tròn" → Cột T quét mọi giao trục | Cột tại mọi giao trục quạt × cung, một cạnh hướng về tâm |
 | 442 | Bảng lưới với mẫu Quạt / Tròn | Ảnh xem trước có dim góc + dim bán kính |
 | 443 | Bản vẽ cũ lưới vuông góc: làm lại F 401 (trích đoạn, mặt cắt, mặt đứng) + F 420 (dim tự động) | Y hệt trước |
+| 444 | (G5a — tường cong) Vẽ ARC bán kính 5000 góc 90° → tab Tường › Line → Tường (`TPA_WALL_FROMCURVE`) → chọn cung, kiểu tường dày 200 | Tường cong đúng theo cung, mép trong / ngoài / hatch liền mạch (phóng to không thấy gãy khúc); dòng lệnh báo dài ≈ 7,85 m |
+| 445 | Vẽ polyline: đoạn thẳng 3000 → cung (A trong lệnh PLINE) → đoạn thẳng → Line → Tường; vẽ thêm CIRCLE R4000 → Line → Tường | Tường liền một khối, chỗ nối thẳng – cong không hở; đường tròn → tường tròn kín |
+| 446 | Bảng thống kê tường (`TPA_WALL_SCHEDULE`) cho tường cung ở F 444 (tường giữa tim, cao 3000, có trát hai mặt) | Dài = 7,85 m (= 3,1416 / 2 × 5,0 m); xây = 7,854 × 0,2 × 3,0 = 4,71 m³; trát mặt trong = 3,1416 / 2 × 4,9 × 3,0, mặt ngoài = 3,1416 / 2 × 5,1 × 3,0 (khớp tính tay) |
+| 447 | Chèn cửa D1 900 lên giữa tường cong; rê cửa dọc cung tới sát đầu tường | Bóng cửa bám cung, má cửa hướng về tâm cung, ký hiệu cánh đúng; không vượt quá đầu cung (nách); không chồng cửa khác trên cùng cung |
+| 448 | Tường cong có cửa → MIRROR (giữ bản gốc / xóa bản gốc); ROTATE 30°; MOVE | Tường lật / xoay đúng, cung không bị lộn chiều, cửa vẫn đúng chỗ, mép trong / ngoài đúng phía |
+| 449 | Lưới mẫu "Quạt 90°" (hoặc "Tròn") → Áp tường lên lưới (`TPA_WALL_ASSIGN`) → chọn cả lưới | Tường cong trên mọi nhịp cung A / B / C (tách tại trục quạt), tường thẳng trên trục quạt; tự nối ở giao; chạy lại lần 2 → không tạo trùng |
+| 450 | Mặt cắt cắt ngang qua tường cong; mặt đứng nhìn vào mặt cong | Mặt cắt có vùng cắt tường cong đúng bề dày (hai chỗ nếu cắt qua hai lần); mặt đứng là MỘT hình chữ nhật liền (không có vạch đứng dày đặc), lỗ cửa liền |
+| 451 | Tag tường (`TPA_TAG_WALL`) + Dim tự động trên mặt bằng có tường cong | Đúng MỘT tag trên mỗi cung, ở giữa cung; dim chi tiết không có điểm lạ do tường cong |
+| 452 | Dựng 3D (`TPA_3D_BUILD`) có tường cong + cửa | Khối tường cong liền mạch, lỗ cửa đúng chỗ |
+| 453 | Bản vẽ cũ (chỉ tường thẳng): ⟳ cập nhật, thống kê, tag, 3D | Y hệt trước |
+| 454 | (G5b) Tường cong ở F 444 → bấm chọn một nét mép tường (LIST hoặc Properties) | Nét mép / trát là polyline có CUNG (vài đỉnh, không phải hàng trăm đỉnh); hatch bám cung |
+| 455 | Vẽ tường (`TPA_WALL_DRAW`): bấm 2 điểm (đoạn thẳng) → gõ C (Cung) → rê chuột → bấm điểm | Lúc rê thấy tường cong tiếp tuyến đoạn thẳng chạy theo con trỏ; bấm → cung nối trơn |
+| 456 | Tiếp F 455: gõ Q (Qua) → bấm điểm trên cung → bấm điểm cuối; gõ T (Thẳng) → bấm điểm; Enter | Cung qua đúng 3 điểm; đoạn sau thẳng lại; tường liền một khối, dòng lệnh báo dài đúng |
+| 457 | Vẽ tường mới: điểm đầu → C (Cung) ngay từ đầu → bấm điểm trên cung → bấm điểm cuối → bấm thêm 1 điểm → Đ (Đóng) | Đoạn đầu cung 3 điểm, đoạn sau cung tiếp tuyến, Đóng khép bằng cung tiếp tuyến về điểm đầu |
+| 458 | Bấm chọn tường cong → grip ở GIỮA cung → kéo ra / vào → thả; kéo về đúng giữa dây cung | Cung phồng / dẹt theo chỗ thả, hai đầu đứng yên, cửa trên cung giữ chỗ; về giữa dây cung → thành tường thẳng; U trả lại |
+| 459 | Lưới "Quạt 90°" → Dầm › Trục (quét khung cả lưới) | Dầm cong trên mọi nhịp cung A / B / C, dầm thẳng trên trục quạt; nét đứt chạy liền theo cung (không vụn), giao dầm trim sạch |
+| 460 | Vẽ dầm (`TPA_BEAM_DRAW`): điểm đầu → gõ Cung → bấm điểm cuối → rê bấm điểm trên cung | Lúc rê thấy dầm cong; tạo dầm cong qua điểm đó; vẽ tiếp từ điểm cuối |
+| 461 | Bảng thống kê cấu kiện có dầm cong R = 6 m quét 90°, dầm 220 × 400 | Dài = 9,42 m (= 3,1416 / 2 × 6), bê tông = 0,22 × 0,4 × 9,42 (trừ cột / sàn như dầm thẳng) |
+| 462 | MIRROR / ROTATE dầm cong; ⟳ | Dầm lật / xoay đúng, cung không lộn chiều |
+| 463 | Mặt cắt cắt qua dầm cong; Dựng 3D | Vùng cắt dầm đúng chỗ; 3D dầm cong liền khối |
+| 464 | Tường cong bao quanh một phòng hình quạt 90° bán kính 5 m (đo tới tim / mặt trong) → Sàn (bấm trong vùng) + Phòng (bấm trong vùng) | Biên sàn / phòng là polyline có cung; diện tích khớp tính tay theo công thức hình quạt (π × R² / 4 với R tới mặt biên) — không hụt |
+| 465 | Bản vẽ cũ chỉ có dầm / sàn / phòng thẳng: ⟳, thống kê | Y hệt trước (diện tích, chiều dài, nét vẽ) |
+| 466 | (G6 — đi theo lưới) Lưới nhà phố → Cột › T (mọi giao trục), Dầm › Trục (mọi nhịp), Áp tường lên lưới; đặt thêm một cột biên lệch tâm (hút nút rồi gõ lệch) | Chuẩn bị cho F 467–475 |
+| 467 | Bấm chọn lưới → mini panel trục 2 → khoảng 3600 → 4200 → Enter | Dòng lệnh "Cấu kiện gắn lưới sẽ đi theo: … cột, … dầm, … tường [Dời theo/Bỏ qua lần này]" → Enter: trục 2…5 dịch +600, cột / dầm / tường trên các trục đó dịch theo, cột biên vẫn sát mép (giữ độ lệch), tường nối lại, dầm trim lại |
+| 468 | U (một lần) | Lưới + mọi cấu kiện về như trước |
+| 469 | Làm lại F 467 nhưng gõ B (Bỏ qua lần này) | Lưới đổi, cấu kiện đứng yên; lần sửa sau vẫn hỏi (vẫn gắn) |
+| 470 | Mini panel trục 2: đổi tên 2 → 9 | Dầm "B/1-2" thành "B/1-9" (tên tự đặt), không dời gì thì không hỏi |
+| 471 | Xóa trục 3 (mini panel › Xóa trục) | Cột / dầm / tường trên trục 3 đứng yên, dòng lệnh liệt kê "bỏ gắn lưới — … không còn"; sửa lưới lần sau chúng không dời nữa |
+| 472 | MOVE tay một cột ra xa nút (giữa nhịp) rồi sửa khoảng trục | Cột đó không dời, dòng lệnh báo "bỏ gắn — đã bị dời khỏi nút"; cột MOVE nhẹ (< 600 mm) vẫn đi theo |
+| 473 | Lưới "Quạt 90°" có cột hướng tâm + dầm cong (F 459) → bảng lưới: đổi bước quạt / bán kính cung | Cột dời + xoay theo trục quạt (vẫn hướng tâm), dầm cong theo cung mới |
+| 474 | Bảng lưới: bỏ tick "Cột / dầm / tường gắn lưới đi theo khi sửa lưới" → OK; sửa khoảng trục | Không hỏi, cấu kiện đứng yên; tick lại → đi theo như cũ |
+| 475 | Bản vẽ có 2 tầng (2 mặt bằng, 2 block lưới) → sửa khoảng trục | Cấu kiện cả hai tầng dời đúng theo lưới của tầng mình |
+| 476 | (G7) Khung nhìn › ⊟ Mặt cắt → gõ T (Trục) → bấm sát trục B → bấm phía nhìn → Enter → bấm điểm đặt | Đường cắt chạy hết trục B; ký hiệu "B"; khung "MẶT CẮT DỌC TRỤC B" có cột / dầm / tường trên trục B bị cắt |
+| 477 | Như F 476 nhưng bấm sát một trục cung (lưới quạt) | Dòng lệnh báo "trục … là cung — mặt cắt dọc chỉ cho trục thẳng", không tạo gì |
+| 478 | Bảng lưới: gõ tên "Nhà phố của tôi" dưới Mẫu nhanh → Lưu mẫu → OK; mở bản vẽ MỚI → bảng lưới | Danh sách mẫu có "★ Nhà phố của tôi"; Dùng mẫu → đúng lưới đã lưu |
+| 479 | Chọn mẫu ★ → Xóa mẫu; lưu lại cùng tên với lưới khác | Mẫu biến khỏi danh sách; lưu cùng tên → thay mẫu cũ (không ra 2 mẫu) |
+| 480 | Bấm chọn dầm cong (F 459) → bảng nhỏ: ô Dài | Hiện dài CUNG; gõ 6000 → dầm cong dài 6 m theo cung, vẫn cùng góc quét, điểm đầu đứng yên |
+| 481 | Lưới quạt có dim tự động (F 438) đặt trong khung mặt bằng | Tên bản vẽ nằm dưới dim quạt / cung, không đè |
 
 ## G. Gửi kết quả cho Claude
 

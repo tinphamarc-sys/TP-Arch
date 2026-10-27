@@ -167,6 +167,63 @@ namespace TPArch.Core.Grids
             return result;
         }
 
+        /// <summary>
+        /// Như <see cref="Split"/> cho nét tim có cả cung (G5 — trục cung của lưới, cung polyline / ARC): mỗi đường tách tại giao với các đường khác.
+        /// Toàn đoạn thẳng → đúng <see cref="Split"/>.
+        /// </summary>
+        public static List<Curve2> SplitCurves(IReadOnlyList<Curve2> curves, double minLength = 1)
+        {
+            if (curves is null)
+            {
+                throw new ArgumentNullException(nameof(curves));
+            }
+
+            if (curves.All(c => !c.IsArc))
+            {
+                return Split(curves.Select(c => new Segment2(c.Start, c.End)).ToList(), minLength).Select(Curve2.Line).ToList();
+            }
+
+            var valid = curves.Where(c => c.Length > Tolerance.Length).ToList();
+            var result = new List<Curve2>();
+            for (int i = 0; i < valid.Count; i++)
+            {
+                Curve2 curve = valid[i];
+                double length = curve.Length;
+                var cuts = new List<double> { 0, 1 };
+                for (int j = 0; j < valid.Count; j++)
+                {
+                    if (i == j || (!curve.IsArc && !valid[j].IsArc && Math.Abs(curve.TangentAt(0).Cross(valid[j].TangentAt(0))) < Tolerance.Unit))
+                    {
+                        continue; // song song / trùng phương: không cắt
+                    }
+
+                    cuts.AddRange(CurveIntersect.Between(curve, valid[j], minLength).Select(x => Math.Min(Math.Max(x.Ta, 0), 1)));
+                }
+
+                cuts.Sort();
+                for (int k = 0; k + 1 < cuts.Count; k++)
+                {
+                    if ((cuts[k + 1] - cuts[k]) * length < minLength)
+                    {
+                        continue;
+                    }
+
+                    Curve2 piece = curve.Sub(cuts[k], cuts[k + 1]);
+                    if (!result.Any(r => Same(r, piece, minLength)))
+                    {
+                        result.Add(piece);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Hai đường trùng nhau (hai đầu + điểm giữa, không kể chiều).</summary>
+        public static bool Same(Curve2 a, Curve2 b, double tolerance = 1) =>
+            a.IsArc == b.IsArc && Same(new Segment2(a.Start, a.End), new Segment2(b.Start, b.End), tolerance)
+            && a.PointAt(0.5).DistanceTo(b.PointAt(0.5)) <= tolerance;
+
         /// <summary>Hai đoạn trùng nhau (cùng hai đầu, không kể chiều).</summary>
         public static bool Same(Segment2 a, Segment2 b, double tolerance = 1) =>
             (a.Start.DistanceTo(b.Start) <= tolerance && a.End.DistanceTo(b.End) <= tolerance)

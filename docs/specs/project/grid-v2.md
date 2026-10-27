@@ -180,9 +180,9 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | G2 | Bảng lưới v2 nhập theo dòng + gắn nút, mẫu nhanh, **Nét CAD → trục**, **Kiểm tra lưới**, trục lẻ thẳng tương đối, cột xoay theo trục, dim xiên; cột / dầm / tường bắt đầu lưu `host` (+ migration) — **G2a đã code 26/10** (bảng lưới v2, mẫu nhanh, Nét CAD → trục, Kiểm tra lưới, trục phụ / trục lẻ tương đối, ảnh xem trước dim xiên; F 406–418); **G2b đã code 26/10** (dim tự động + đoạn thò theo nhóm, cột xoay theo trục tại nút, cột / dầm / tường lưu `host`; F 419–426) | 2–3 | Bình hành 75°, chữ L 30°, nhập từ nét CAD < 2 phút; sửa khối chính → cánh đi theo; cột / dầm / dim đúng |
 | G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối — **đã code 26/10** (+ bấm trục trên ảnh bảng lưới, gợi ý "Gộp?"; F 427–436) | 1–2 | Sửa lưới không mở bảng |
 | G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính — **đã code 27/10** (+ đẩy bóng tên chồng nhau, dim nhóm xiên trong trích đoạn; F 437–443) | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
-| G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
-| G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
-| G7 | Mặt cắt "dọc trục B", mẫu cá nhân, tài liệu + mục F | 1–2 | Hướng dẫn thử đủ |
+| G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D — **G5a tường cong đã code 27/10** (F 444–453); **G5b dầm cong, sàn / phòng diện tích cung thật, vẽ cung bằng chuột, grip giữa cung, nét vẽ bằng cung thật đã code 27/10** (F 454–465) | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
+| G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm — **đã code 27/10** (F 466–475) | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
+| G7 | Mặt cắt "dọc trục B", mẫu cá nhân, tài liệu + mục F — **đã code 27/10** (F 476–481, hướng dẫn `docs/user-guide/luoi-truc-v2.md`) | 1–2 | Hướng dẫn thử đủ |
 
 Tổng ước 15–20 lượt. Sau G7 mới quay lại R6c, R7.
 
@@ -363,4 +363,86 @@ Nghiệm thu: F 437–443. Vẽ cung (block lưới, ảnh xem trước, `TPA_GR
   nhóm, song song, không song song cạnh vùng (≥ 2) → chuỗi vuông góc trục, ngoài bóng tên phía đầu có bóng, chữ xoay theo đường dim (`DimLine.TextRotation`).
   Trục song song cạnh vùng: như cũ.
 - Chưa làm: tên bản vẽ dưới mặt bằng chưa chừa chỗ cho dim quạt (chỉ chuỗi song song phía dưới — `BottomReserve`); dim góc / bán kính trong trích đoạn.
+
+## Ghi chú G5a — tường cong (chốt khi code, 27/10)
+
+Nghiệm thu: F 444–453. Test `WallPathTests` (+ `GridHostsTests.Curved_Wall_Piece_Matches_Arc_Span`).
+
+- **Dữ liệu**: tường giữ CUNG THẬT trong `Wall.Path[i].Bulge` (đoạn i → i + 1; tan(quét / 4), dương = ngược chiều kim, tâm bên trái đường vẽ). Không đổi
+  cấu trúc → không tăng version; tường cũ (bulge 0) y hệt trước.
+- **Hình học dùng chung** (`Walls/WallPath`): `Wall.Points` = đường đã chia dây cung võng ≤ 0,5 mm (`WallPath.Points`) → nối tường, cắt cửa, hatch, mặt
+  cắt, 3D, phòng, sàn từ tường chạy ngay không viết lại. `SegmentSources` / `SegmentGroups` cho biết dây cung nào thuộc đoạn gốc nào.
+- **Khối lượng** (`WallQuantities`): mỗi cung MỘT đoạn (`SegmentLengths`), L = góc quét × bán kính tại tim (công thức cung thật; bù đầu tường hở trên cung);
+  trát mặt trái / phải = dài cung của TỪNG mặt × cao (`LeftFaceLength` / `RightFaceLength` — mặt ngoài cung dài hơn); tường thẳng vẫn L × cao như cũ.
+- **Hợp lệ**: bán kính mép / nét trát phía trong cung phải > 0 ("Đoạn cong bán kính … quá nhỏ so với bề dày tường").
+- **Cửa trên cung**: được (cửa vẫn nằm gọn trong MỘT đoạn gốc — nách ở hai đầu cung, `SegmentLimits` gộp theo cung); má cửa hướng tâm (tìm đúng dây cung
+  của từng mép), ký hiệu cửa dựng trên dây cung nối hai má. Bộ giải đặt cửa thấy cửa khác ở mọi dây cung của cùng cung.
+- **Lật / đảo chiều** (`WallTransform`): MIRROR đổi dấu bulge rồi đảo đường; `ReversePath` chuyển bulge sang đúng đoạn (đổi dấu).
+- **Mặt cắt / mặt đứng**: khối dây cung mang khóa cung (`SectionSolid.Arc`, `Sequence`); mặt đứng gộp các dây cung liền nhau thành một hình (không vạch ở chỗ
+  nối, lỗ mở trải nhiều dây cung liền lại). Dim chi tiết tự động bỏ qua dây cung. 3D: mỗi dây cung một lăng trụ.
+- **Tag tường**: một tag mỗi cung, giữa khoảng tường liền dài nhất của cung, mã nguồn `<id>:a<đoạn>`.
+- **Tạo tường cong**: `TPA_WALL_FROMCURVE` nhận polyline có cung, ARC, CIRCLE (đường tròn = tường kín 2 nửa vòng); `TPA_WALL_ASSIGN` nhận cung / đường
+  tròn + **trục cung của lưới** — tách tại giao điểm (`AxisSplitter.SplitCurves`), nhịp cung gắn lưới (`GridHosts.Match` với điểm giữa).
+- Chưa làm (G5b): vẽ tường cong bằng chuột (`TPA_WALL_DRAW` chỉ đoạn thẳng), grip giữa cung, dim tạm tường cong, nét mép vẽ bằng cung thật (giờ là
+  polyline nhiều đỉnh), dầm cong, diện tích sàn / phòng theo cung thật.
+
+## Ghi chú G5b — dầm cong, sàn / phòng cung thật, vẽ cung bằng chuột (chốt khi code, 27/10)
+
+Nghiệm thu: F 454–465. Test `ArcFitTests`, `BeamCurveTests`, `SlabTests` / `RoomTests` (diện tích cung), `WallPathTests.Arc_Mid_Grip_…`.
+
+- **Nhận lại cung thật** (`Geometry/ArcFit`): các dây cung liền nhau cùng một đường tròn (mọi điểm cách ≤ 0,6 mm, mỗi dây cung võng ≤ 1,2 mm, cùng chiều,
+  ≥ 4 điểm, quét ≤ 270°) gộp thành một đoạn bulge. Đa giác chỉ có cạnh thẳng (kể cả chữ nhật — 4 góc cùng nằm trên một đường tròn nhưng dây cung võng
+  lớn) giữ nguyên. Dùng để:
+  - **vẽ**: nét mép / tim / trát tường, biên sàn, biên phòng (tô sáng), nét dầm cong, biên hatch → polyline có cung thật (`EntityFactory.CreateArcPolyline`,
+    có cung thì Plinegen để nét đứt liền); đường chỉ có đoạn thẳng y như cũ;
+  - **diện tích / chu vi sàn và phòng** (`SlabRules.Area / Perimeter`, `RoomRules.Area / Perimeter`): công thức đa giác + phần viên phân của cung →
+    khớp tính tay (biên theo tường cong được chia dây cung — đa giác dây cung hụt ≈ 2/3 × võng × dài cung).
+- **Dầm cong**: `Beam.Bulge` (trường mới có mặc định). `BeamRules`: `ArcOf`, `AxisLength` (góc quét × bán kính tại lệch tim), `AxisPoints`, `Middle`,
+  `Outline` (dải cung, không lồi — mặt cắt / 3D / xem trước), `Pieces` (mỗi dây cung một tứ giác lồi — vật che khi trim dầm khác, thống kê), `Edges`
+  (dây cung hai mép + hai nắp hướng tâm), `ClearLength` (tỷ lệ dây cung không nằm trong cột × dài cung thật).
+  - Tạo: `TPA_BEAM_GRID` / từ khóa Trục — nhịp cung của lưới thành dầm cong (`GridSpan.Bulge`, gắn `host` như nhịp thẳng); `TPA_BEAM_DRAW` từ khóa
+    **Cung**: bấm điểm cuối rồi bấm một điểm trên cung (rê thấy dầm cong).
+  - MIRROR (bản vẽ hoặc file đối tác) đổi dấu bulge. Bảng nhỏ dầm: ô Dài vẫn là dây cung.
+- **Vẽ tường cong bằng chuột** (`TPA_WALL_DRAW`, như PLINE): từ khóa **Cung** → điểm kế tiếp là cung TIẾP TUYẾN đoạn trước (đoạn đầu: hỏi điểm trên
+  cung trước), **Qua** = cung qua 3 điểm, **Thẳng** về đoạn thẳng, **Đóng** ở chế độ cung khép bằng cung tiếp tuyến; hình xem trước chạy theo con trỏ.
+- **Grip giữa cung** (`WallGripRules.ArcMids / MoveArcMid`, `WallGripOverrule.ArcGrip`): kéo điểm giữa → cung qua điểm thả, hai đầu đứng yên, cửa giữ chỗ
+  thật; kéo về giữa dây cung → thành đoạn thẳng.
+- Chưa làm (G7): dim tạm cho tường / dầm cong, grip giữa đoạn THẲNG để uốn thành cung, ô "Dài cung" trên bảng nhỏ dầm.
+
+## Ghi chú G6 — cấu kiện đi theo lưới (chốt khi code, 27/10)
+
+Nghiệm thu: F 466–475. Test `GridFollowTests`.
+
+- **Core** `Grids/GridFollow.cs`: `GridFollowContext` (mỗi block lưới: lưới CŨ của block + cùng gốc / góc với lưới chung MỚI); `GridFollow.Column / Beam / Wall`
+  → `None` / `Move` / `Detach`, sửa thẳng cấu kiện truyền vào (module chạy trên bản sao để đếm).
+  - Cột: kiểm tâm cột = nút cũ + du / dv (≤ 1 mm) → tâm mới = nút mới + du / dv theo phương MỚI của hai trục; góc cột xoay thêm đúng góc trục U đã xoay (giữ cả xoay
+    tay). Dời tay nhưng còn sát nút (≤ max(600, 1,5 × cạnh)) → gắn lại vào nút đó rồi đi theo; xa hơn → bỏ gắn.
+  - Dầm: kiểm hai đầu = hai nút cũ → hai nút mới, giữ lệch tim; trục cung → bulge theo đoạn cung giữa hai nút mới; tên "B/1-2" vẫn là tên tự đặt → đổi theo
+    tên trục mới. Không khớp → gắn lại nếu hai đầu vẫn trùng một nhịp, không thì bỏ gắn.
+  - Tường (2 đỉnh — Áp tường lên lưới): như dầm; cửa ở nửa đầu giữ khoảng cách tới đầu tường, nửa sau giữ khoảng cách tới cuối. Tường mới không hợp lệ (cửa
+    không vừa) → không dời, vẫn gắn, báo dòng lệnh.
+  - Mất trục / hai trục không còn cắt nhau → giữ chỗ, bỏ gắn, báo danh sách. Chưa gắn → không bao giờ dời.
+- **Bật / tắt**: `GridSystem.FollowComponents` (JSON `follow`, mặc định bật, bản vẽ cũ đọc ra bật) — ô "Cột / dầm / tường gắn lưới đi theo khi sửa lưới" ở bảng lưới.
+- **Cad** `Grids/GridFollowers` (danh bạ `IGridFollower`: `Count` trên bản sao, `Apply` vẽ lại). Module Tường (`WallGridFollower` → vẽ lại + tự trim) và Cấu kiện
+  (`ComponentGridFollower` → cột vẽ lại, dầm trim lại) đăng ký ở `Initialize`.
+- **Lệnh**: mọi lệnh lưu lưới chung (`ProjectCommands.SaveSharedGrid` — bảng lưới, mini panel trục, grip trục, vẽ trục, Nét CAD → trục) đếm trước, có cấu kiện sẽ
+  dời → dòng lệnh "Cấu kiện gắn lưới sẽ đi theo: 12 cột, 8 dầm, 6 tường [Dời theo / Bỏ qua lần này]" (Enter = dời; ESC = bỏ qua lần này, lưới vẫn lưu); dời SAU
+  khi ghi lưới, cùng lệnh → một lần U trả lại cả lưới + cấu kiện. Đoạn thò của Dim tự động (`SetSharedGrid`) không dời gì nên không hỏi.
+- Chưa làm (G7): sàn / phòng đi theo (biên lưu toạ độ — chọn lại vùng), dầm vẽ tự do không qua nút / tường nhiều đoạn chưa gắn được.
+
+## Ghi chú G7 — hoàn thiện (chốt khi code, 27/10)
+
+Nghiệm thu: F 476–481. Test `GridFinishTests`. Hướng dẫn người dùng: `docs/user-guide/luoi-truc-v2.md`.
+
+- **Mặt cắt dọc trục** (`SectionRules.AlongAxis`, `AxisTitle`): `TPA_SECTION_VIEW` từ khóa **Trục** → bấm sát trục (≤ 2000 mm, mọi block lưới) → đường cắt = cả
+  trục thẳng (gồm đoạn thò, theo chiều trục) → bấm phía nhìn; ký hiệu gợi ý = tên trục (nếu chưa dùng), tên khung "MẶT CẮT DỌC TRỤC B" (`SectionView.Title`).
+  Trục cung → báo, không tạo.
+- **Mẫu lưới cá nhân** (`PersonalGridLibrary`, `GridTemplate.IsPersonal`): file `%AppData%\TPArch\Grids\grid-templates.json` (UI `FileGridTemplateStore` qua
+  `IGridTemplateStore`); bảng lưới: ô tên + **Lưu mẫu** (cùng tên → thay, không phân biệt hoa thường), **Xóa mẫu** (chỉ mẫu ★); danh sách = mẫu có sẵn + mẫu ★.
+  File hỏng → coi như trống.
+- **Bảng nhỏ dầm**: ô Dài của dầm cong = dài cung tại lệch tim; gõ số → giữ góc quét + điểm đầu, đổi bán kính (`BeamRules.SetAxisLength`).
+- **Tên bản vẽ dưới mặt bằng** chừa cả dim quạt / cung (`AnnotationRules.BottomReserve(chains, fans, …)`: điểm thấp nhất của cung dim góc / đường dim bán kính +
+  một cỡ chữ).
+- Còn lại (sau bản 1, không chặn): dim tạm gõ số cho tường / dầm cong và khi vẽ trục, mini panel chế độ vẽ trục, grip uốn đoạn thẳng thành cung, sàn / phòng đi
+  theo lưới, dim góc / bán kính trong trích đoạn.
 

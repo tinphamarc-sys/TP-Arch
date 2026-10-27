@@ -18,6 +18,7 @@ namespace TPArch.Module.Components.Services
     {
         public const string KeywordOffset = "Lech";
         public const string KeywordGrid = "Truc";
+        public const string KeywordArc = "Cung";
 
         private readonly IReadOnlyList<GridNode> _nodes;
         private readonly double _textHeight;
@@ -40,7 +41,15 @@ namespace TPArch.Module.Components.Services
 
         public GridNode? Node { get; private set; }
 
-        public Vector2 End => Node?.Point ?? new Vector2(_cursor.X, _cursor.Y);
+        /// <summary>
+        /// G5b — dầm cong: đã có điểm cuối, con trỏ là ĐIỂM TRÊN CUNG (không hút nút). null = rê điểm cuối như thường.
+        /// </summary>
+        public Vector2? FixedEnd { get; set; }
+
+        /// <summary>Đã bật "Cung" (từ khóa): sau điểm cuối sẽ hỏi điểm trên cung.</summary>
+        public bool ArcNext { get; set; }
+
+        public Vector2 End => FixedEnd ?? Node?.Point ?? new Vector2(_cursor.X, _cursor.Y);
 
         public double SnapRadius => Math.Max(500, 1.5 * _type.Width);
 
@@ -60,12 +69,16 @@ namespace TPArch.Module.Components.Services
                 return null;
             }
 
-            return BeamRules.Create(_type, Start, End, Offset, mark);
+            double bulge = FixedEnd.HasValue ? ArcFit.BulgeThrough(Start, new Vector2(_cursor.X, _cursor.Y), End) : 0;
+            return BeamRules.Create(_type, Start, End, Offset, mark, bulge);
         }
 
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {
-            var options = new JigPromptPointOptions("\nĐiểm cuối dầm (hút giao trục / tâm cột), Enter xong")
+            string message = FixedEnd.HasValue ? "\nĐiểm trên cung (dầm cong)"
+                : ArcNext ? "\nĐiểm cuối dầm CONG (sau đó bấm điểm trên cung), Enter xong"
+                : "\nĐiểm cuối dầm (hút giao trục / tâm cột), Enter xong";
+            var options = new JigPromptPointOptions(message)
             {
                 UserInputControls = UserInputControls.Accept3dCoordinates | UserInputControls.NullResponseAccepted
                     | UserInputControls.GovernedByOrthoMode,
@@ -73,8 +86,13 @@ namespace TPArch.Module.Components.Services
                 BasePoint = new Point3d(Start.X, Start.Y, 0),
                 Cursor = CursorType.RubberBand,
             };
-            options.Keywords.Add(KeywordOffset, KeywordOffset, "Lệch tim");
-            options.Keywords.Add(KeywordGrid, KeywordGrid, "Trục (mọi nhịp trong khung)");
+            if (!FixedEnd.HasValue)
+            {
+                options.Keywords.Add(KeywordOffset, KeywordOffset, "Lệch tim");
+                options.Keywords.Add(KeywordGrid, KeywordGrid, "Trục (mọi nhịp trong khung)");
+                options.Keywords.Add(KeywordArc, KeywordArc, ArcNext ? "Cung (tắt)" : "Cung");
+            }
+
             options.AppendKeywordsToMessage = true;
 
             PromptPointResult result = prompts.AcquirePoint(options);
@@ -94,6 +112,11 @@ namespace TPArch.Module.Components.Services
             }
 
             _cursor = result.Value;
+            if (FixedEnd.HasValue)
+            {
+                return SamplerStatus.OK; // điểm trên cung: không hút nút
+            }
+
             Node = ColumnRules.Nearest(_nodes.Where(n => n.Point.DistanceTo(Start) > 1), new Vector2(_cursor.X, _cursor.Y), SnapRadius);
             return SamplerStatus.OK;
         }
@@ -107,7 +130,7 @@ namespace TPArch.Module.Components.Services
             }
 
             draw.SubEntityTraits.Color = (short)(Node.HasValue ? 4 : 2);
-            draw.Geometry.Polygon(new Point3dCollection(BeamRules.Corners(beam).Select(p => p.ToPoint3d()).ToArray()));
+            draw.Geometry.Polygon(new Point3dCollection(BeamRules.Outline(beam).Select(p => p.ToPoint3d()).ToArray()));
             if (Node.HasValue && Node.Value.Name.Length > 0)
             {
                 Vector2 at = Node.Value.Point + new Vector2(_textHeight * 0.6, _textHeight * 0.6);

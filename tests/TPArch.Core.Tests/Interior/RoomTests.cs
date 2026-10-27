@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Geometry;
@@ -99,6 +100,17 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal("Bếp", back.Name);
             Assert.Equal("Gạch 600×600", back.FloorFinish);
             Assert.Equal(4, back.Boundary.Count);
+        }
+    
+        [Fact]
+        public void Area_Of_Curved_Room_Uses_True_Arc()
+        {
+            var boundary = new List<Vector2> { Vector2.Zero };
+            boundary.AddRange(ArcFit.Densify(new Vector2(5000, 0), new Vector2(0, 5000), Math.Tan(Math.PI / 8)));
+            Room room = RoomRules.Create(boundary, new Vector2(1000, 1000), "P1", "Phòng khách");
+
+            Assert.Equal(Math.PI * 25 / 4, RoomRules.Area(room), 6);
+            Assert.Equal(10 + (Math.PI * 5 / 2), RoomRules.Perimeter(room), 6);
         }
     }
 }

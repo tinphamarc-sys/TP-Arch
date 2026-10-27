@@ -114,5 +114,17 @@ namespace TPArch.Core.Tests.Components
             Assert.Equal(3, slab.Boundary.Count);
             Assert.Equal(600, slab.LabelX);
         }
+    
+        [Fact]
+        public void Area_And_Perimeter_Of_Curved_Boundary_Use_True_Arc()
+        {
+            // Biên sàn theo tường cong (đã chia dây cung): hình quạt 90° bán kính 5 m → πR²/4, chu vi 2R + πR/2 (G5b).
+            var boundary = new List<Vector2> { Vector2.Zero };
+            boundary.AddRange(ArcFit.Densify(new Vector2(5000, 0), new Vector2(0, 5000), Math.Tan(Math.PI / 8)));
+            Slab slab = SlabRules.Create(SlabRules.Defaults()[1], boundary, new Vector2(1000, 1000), "S1");
+
+            Assert.Equal(Math.PI * 25 / 4, SlabRules.Area(slab), 6);
+            Assert.Equal(10 + (Math.PI * 5 / 2), SlabRules.Perimeter(slab), 6);
+        }
     }
 }

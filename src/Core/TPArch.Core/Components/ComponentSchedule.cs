@@ -122,7 +122,7 @@ namespace TPArch.Core.Components
                     if (j != i && other.LevelId == beam.LevelId
                         && (other.Depth > beam.Depth + Tolerance.Length || (Math.Abs(other.Depth - beam.Depth) <= Tolerance.Length && j < i)))
                     {
-                        obstacles.Add(BeamRules.Corners(other));
+                        obstacles.AddRange(BeamRules.Pieces(other)); // dầm cong: từng tứ giác dây cung (G5b)
                     }
                 }
 
@@ -136,8 +136,8 @@ namespace TPArch.Core.Components
         /// <summary>Bề dày sàn lớn nhất cùng tầng phủ lên giữa dầm (thử hai bên trục); không có → 0.</summary>
         public static double SlabOver(Beam beam, IEnumerable<Slab> slabs)
         {
-            Vector2 n = beam.Direction.PerpendicularLeft();
-            Vector2 middle = beam.Start + (beam.Direction * (beam.Length / 2)) + (n * beam.Offset);
+            (Vector2 middle, Vector2 direction) = BeamRules.Middle(beam); // dầm cong: giữa cung (G5b)
+            Vector2 n = direction.PerpendicularLeft();
             double side = Math.Max(1, (beam.Width / 2) - 1);
             Vector2 left = middle + (n * side);
             Vector2 right = middle - (n * side);

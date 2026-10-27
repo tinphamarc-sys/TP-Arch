@@ -207,6 +207,51 @@ namespace TPArch.Core.Project
                 : ElevationPrefix + view.Name;
         }
 
+        /// <summary>Tên khung mặt cắt dọc một trục (G7): "MẶT CẮT DỌC TRỤC B".</summary>
+        public static string AxisTitle(string axisName) => TitlePrefix + "DỌC TRỤC " + (axisName ?? string.Empty).Trim();
+
+        /// <summary>
+        /// Mặt cắt "dọc trục B" (G7, spec grid-v2): trục THẲNG gần điểm bấm nhất (trong <paramref name="radius"/>, mọi block lưới) → đường cắt = cả trục
+        /// (gồm đoạn thò, theo chiều trục). Trục cung / không có trục gần → false + lý do.
+        /// </summary>
+        public static bool AlongAxis(IEnumerable<PlacedGrid> grids, Vector2 picked, double radius, out Vector2 start, out Vector2 end, out string axisName,
+            out string reason)
+        {
+            start = end = Vector2.Zero;
+            axisName = reason = string.Empty;
+            LaidOutAxis? best = null;
+            double bestDistance = double.MaxValue;
+            foreach (PlacedGrid grid in grids ?? Enumerable.Empty<PlacedGrid>())
+            {
+                foreach (LaidOutAxis axis in grid.Layout().Axes)
+                {
+                    double d = axis.Curve.DistanceTo(picked);
+                    if (d < bestDistance)
+                    {
+                        best = axis;
+                        bestDistance = d;
+                    }
+                }
+            }
+
+            if (best is null || bestDistance > radius)
+            {
+                reason = "không có trục nào gần điểm bấm.";
+                return false;
+            }
+
+            axisName = (best.Name ?? string.Empty).Trim();
+            if (best.Curve.IsArc)
+            {
+                reason = $"trục {axisName} là cung — mặt cắt dọc chỉ cho trục thẳng.";
+                return false;
+            }
+
+            start = best.Curve.Start;
+            end = best.Curve.End;
+            return true;
+        }
+
         /// <summary>Ký hiệu mặt đứng tiếp theo: MĐ1, MĐ2…</summary>
         public static string NextElevationName(IEnumerable<string> existing)
         {

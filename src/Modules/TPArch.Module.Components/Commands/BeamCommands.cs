@@ -97,13 +97,18 @@ namespace TPArch.Module.Components.Commands
                         Vector2 start = startNode?.Point ?? new Vector2(wcs.X, wcs.Y);
                         string startName = startNode?.Name ?? string.Empty;
 
+                        bool arcNext = false;
                         while (true)
                         {
-                            jig = new BeamJig(current, start, nodes, textHeight) { Offset = offset };
+                            jig = new BeamJig(current, start, nodes, textHeight) { Offset = offset, ArcNext = arcNext };
                             PromptResult result = ed.Drag(jig);
                             if (result.Status == PromptStatus.Keyword)
                             {
-                                if (string.Equals(result.StringResult, BeamJig.KeywordOffset, StringComparison.OrdinalIgnoreCase))
+                                if (string.Equals(result.StringResult, BeamJig.KeywordArc, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    arcNext = !arcNext; // G5b: dầm cong — bấm điểm cuối rồi bấm điểm trên cung
+                                }
+                                else if (string.Equals(result.StringResult, BeamJig.KeywordOffset, StringComparison.OrdinalIgnoreCase))
                                 {
                                     var ask = new PromptDoubleOptions("\nLệch tim (mm, dương = sang trái chiều vẽ; b/2 = bằng mặt)")
                                     {
@@ -134,6 +139,36 @@ namespace TPArch.Module.Components.Commands
                             }
 
                             string endName = jig.Node?.Name ?? string.Empty;
+                            if (jig.ArcNext && jig.End.DistanceTo(start) >= 10)
+                            {
+                                // Dầm cong: giữ điểm cuối, rê điểm trên cung. ESC → không tạo dầm này, vẽ tiếp từ điểm đầu cũ.
+                                var through = new BeamJig(current, start, nodes, textHeight) { Offset = offset, FixedEnd = jig.End };
+                                GridNode? endNode = jig.Node;
+                                if (ed.Drag(through).Status != PromptStatus.OK)
+                                {
+                                    continue;
+                                }
+
+                                Beam? curved = through.Build(BeamRules.MarkBetween(startName, endName));
+                                if (curved != null)
+                                {
+                                    BeamRules.ApplyLevel(curved, level.Id, level.Top);
+                                    db.Run(tr =>
+                                    {
+                                        var renderer = new BeamRenderer(tr, db, settings);
+                                        renderer.Create(curved);
+                                        renderer.RetrimAll();
+                                    });
+                                    axes.Add((curved.Start, curved.End));
+                                    created++;
+                                }
+
+                                start = through.End;
+                                startName = endName;
+                                startNode = endNode;
+                                continue;
+                            }
+
                             Beam? beam = jig.Build(BeamRules.MarkBetween(startName, endName));
                             if (beam is null)
                             {
@@ -357,7 +392,7 @@ namespace TPArch.Module.Components.Commands
                     continue;
                 }
 
-                Beam beam = BeamRules.Create(type, span.Start, span.End, offset, span.Name);
+                Beam beam = BeamRules.Create(type, span.Start, span.End, offset, span.Name, span.Bulge); // nhịp cung → dầm cong (G5b)
                 BeamRules.Attach(beam, span); // G2b: lưu trục + nút đầu / cuối của nhịp
                 BeamRules.ApplyLevel(beam, level.Id, level.Top);
                 beams.Add(beam);

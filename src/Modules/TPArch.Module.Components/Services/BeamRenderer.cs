@@ -117,7 +117,8 @@ namespace TPArch.Module.Components.Services
             }
 
             List<ColumnItem> columns = ColumnReader.All(_tr, _db);
-            var outlines = beams.Select(b => (Item: b, Corners: (IReadOnlyList<Vector2>)BeamRules.Corners(b.Beam), Box: Box(BeamRules.Corners(b.Beam)))).ToList();
+            // Vật che = các đa giác lồi của thân dầm (dầm cong: từng tứ giác dây cung — G5b).
+            var outlines = beams.Select(b => (Item: b, Pieces: BeamRules.Pieces(b.Beam), Box: Box(BeamRules.Outline(b.Beam)))).ToList();
             var columnOutlines = columns.Select(c => (Level: c.Column.LevelId, Outline: (IReadOnlyList<Vector2>)BeamRules.ColumnOutline(c.Column)))
                 .Select(c => (c.Level, c.Outline, Box: Box(c.Outline))).ToList();
 
@@ -129,7 +130,7 @@ namespace TPArch.Module.Components.Services
                 {
                     if (!ReferenceEquals(other.Item, current.Item) && other.Item.Beam.LevelId == level && Overlaps(current.Box, other.Box))
                     {
-                        obstacles.Add(other.Corners);
+                        obstacles.AddRange(other.Pieces);
                     }
                 }
 
@@ -179,6 +180,26 @@ namespace TPArch.Module.Components.Services
             Vector2 Local(Vector2 p) => ColumnRules.Rotate(p - origin, -beam.Angle);
             bool dashed = HasDashed();
             double scale = DashPaperFactor * Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
+            if (beam.IsCurved)
+            {
+                // Dầm cong (G5b): các dây cung liền nhau → MỘT polyline có cung thật, nét đứt chạy liền (không vụn theo từng dây cung).
+                foreach (List<Vector2> chain in Polyline2.Chains(segments))
+                {
+                    Polyline polyline = EntityFactory.CreateArcPolyline(chain.Select(Local).ToList(), false);
+                    polyline.SetDatabaseDefaults(_db);
+                    polyline.LayerId = Layer();
+                    _tr.AppendTo(block, polyline);
+                    polyline.SetByLayer();
+                    if (dashed)
+                    {
+                        polyline.Linetype = DashedLinetype;
+                        polyline.LinetypeScale = scale;
+                    }
+                }
+
+                return;
+            }
+
             foreach (Segment2 segment in segments)
             {
                 var line = EntityFactory.CreateLine(new Segment2(Local(segment.Start), Local(segment.End)));
@@ -281,6 +302,7 @@ namespace TPArch.Module.Components.Services
                 // MIRROR: trục X cục bộ đổi chiều → dầm đi ngược lại, phía trái / phải đổi chỗ.
                 rotation += Math.PI;
                 beam.Offset = -beam.Offset;
+                beam.Bulge = -beam.Bulge; // dầm cong: lật đổi chiều cung (G5b)
             }
 
             beam.Angle = ColumnRules.NormalizeAngle(rotation);

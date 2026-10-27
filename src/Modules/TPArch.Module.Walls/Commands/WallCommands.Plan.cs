@@ -39,8 +39,8 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                var options = new PromptSelectionOptions { MessageForAdding = "\nChọn nét tim (line / polyline) hoặc lưới trục: " };
-                var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,LWPOLYLINE,INSERT") });
+                var options = new PromptSelectionOptions { MessageForAdding = "\nChọn nét tim (line / polyline / cung / đường tròn) hoặc lưới trục: " };
+                var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,LWPOLYLINE,ARC,CIRCLE,INSERT") });
                 PromptSelectionResult selection = ed.GetSelection(options, filter);
                 if (selection.Status != PromptStatus.OK)
                 {
@@ -48,9 +48,8 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 Database db = doc.Database;
-                var axes = new List<Segment2>();
+                var axes = new List<Curve2>(); // G5: cung giữ là cung → tường cong
                 var spans = new List<LaidOutSpan>(); // nhịp lưới (toạ độ thật) — tường trùng nhịp được gắn vào lưới (G2b)
-                int arcs = 0;
                 db.Run(tr =>
                 {
                     foreach (ObjectId id in selection.Value.GetObjectIds())
@@ -58,24 +57,17 @@ namespace TPArch.Module.Walls.Commands
                         DBObject obj = tr.GetObject(id, OpenMode.ForRead);
                         switch (obj)
                         {
-                            case Curve curve when curve is Line || curve is Polyline:
-                                if (!TryGetPoints(curve, out List<Vector2> points, out bool closed))
-                                {
-                                    arcs++; // polyline có cung tròn
-                                    break;
-                                }
-
-                                axes.AddRange(Polyline2.Segments(points, closed));
+                            case Curve curve when curve is Line || curve is Polyline || curve is Arc || curve is Circle:
+                                axes.AddRange(CurvesOf(curve));
                                 break;
 
                             case BlockReference reference:
                                 PlacedGrid? grid = GridReader.TryRead(tr, reference);
                                 if (grid != null)
                                 {
-                                    // Phần trục giữa hai giao điểm ngoài cùng (không thò ra); trục cung → tường cong ở G5.
+                                    // Phần trục giữa hai giao điểm ngoài cùng (không thò ra); trục cung → tường cong (G5).
                                     GridLayoutResult layout = grid.Layout(0, settings.Grid);
-                                    axes.AddRange(layout.Axes.Where(a => a.Core != null && !a.Core.IsArc)
-                                        .Select(a => new Segment2(a.Core!.Start, a.Core.End)));
+                                    axes.AddRange(layout.Axes.Where(a => a.Core != null).Select(a => a.Core!));
                                     spans.AddRange(layout.Spans);
                                 }
 
@@ -84,30 +76,32 @@ namespace TPArch.Module.Walls.Commands
                     }
                 });
 
-                List<Segment2> pieces = AxisSplitter.Split(axes, minLength: 1);
+                List<Curve2> pieces = AxisSplitter.SplitCurves(axes, minLength: 1);
                 if (pieces.Count == 0)
                 {
-                    ed.WriteMessage("\nTP-Arch: không có nét tim nào (line / polyline thẳng / lưới trục) trong vùng chọn.");
+                    ed.WriteMessage("\nTP-Arch: không có nét tim nào (line / polyline / cung / lưới trục) trong vùng chọn.");
                     return;
                 }
 
                 // Không tạo trùng: đoạn đã có tường nằm đúng trên tim (spec: "nét tim đã áp tường rồi → không tạo trùng").
                 var warnings = new List<string>();
-                List<Segment2> existing = db.Run(tr => WallSelection.All(tr, db, warnings))
-                    .SelectMany(item => CenterSegments(item.Wall))
+                List<Curve2> existing = db.Run(tr => WallSelection.All(tr, db, warnings))
+                    .SelectMany(item => WallPath.Curves(item.Wall, item.Wall.CenterOffset))
                     .ToList();
-                List<Segment2> fresh = pieces.Where(p => !existing.Any(e => AxisSplitter.Same(e, p, 1))).ToList();
+                List<Curve2> fresh = pieces.Where(p => !existing.Any(e => AxisSplitter.Same(e, p, 1))).ToList();
 
                 var invalid = new List<string>();
                 int created = 0;
                 WallRenderer renderer = Render(db, settings, r =>
                 {
-                    foreach (Segment2 piece in fresh)
+                    foreach (Curve2 piece in fresh)
                     {
                         try
                         {
-                            Wall wall = template.CreateWall(new[] { piece.Start, piece.End }, false, settings);
-                            wall.Host = GridHosts.Match(spans, piece.Start, piece.End, wall.AxisOffset, 1); // G2b: trục + nút–nút; nét tim tự vẽ → null
+                            Wall wall = template.CreateWall(WallPath.FromCurve(piece, out bool closed), closed, settings);
+                            // G2b: trục + nút–nút; nét tim tự vẽ → null. G5: nhịp cung so cả điểm giữa.
+                            wall.Host = closed ? null
+                                : GridHosts.Match(spans, piece.Start, piece.End, wall.AxisOffset, 1, piece.IsArc ? piece.PointAt(0.5) : (Vector2?)null);
                             r.Create(wall);
                             created++;
                         }
@@ -121,28 +115,12 @@ namespace TPArch.Module.Walls.Commands
                 ed.WriteMessage(
                     $"\nTP-Arch: đã áp {created} tường dày {N(template.Thickness)} lên mặt bằng (giữa tim)"
                     + (pieces.Count - fresh.Count > 0 ? $"; bỏ qua {pieces.Count - fresh.Count} đoạn đã có tường" : string.Empty) + ".");
-                if (arcs > 0)
-                {
-                    ed.WriteMessage($"\n  - Bỏ qua {arcs} đoạn cung tròn (chưa hỗ trợ).");
-                }
-
                 PrintWarnings(ed, warnings.Concat(invalid.Distinct().Select(m => "Bỏ qua: " + m)).Concat(renderer.Warnings));
                 if (created > 0)
                 {
                     AutoJoin(ed, db, settings);
                 }
             });
-        }
-
-        /// <summary>Các đoạn tim thật (giữa hai mặt) của một tường — để nhận ra đoạn tim đã có tường.</summary>
-        private static IEnumerable<Segment2> CenterSegments(Wall wall)
-        {
-            var layout = new WallLayout(wall, useJoins: false);
-            for (int k = 0; k < layout.Frame.Segments.Count; k++)
-            {
-                double length = layout.Frame.Segments[k].Length;
-                yield return new Segment2(layout.Frame.PointAt(k, 0, layout.Center), layout.Frame.PointAt(k, length, layout.Center));
-            }
         }
     }
 }

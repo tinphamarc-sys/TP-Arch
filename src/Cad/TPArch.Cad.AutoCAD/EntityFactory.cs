@@ -23,6 +23,24 @@ namespace TPArch.Cad.AutoCAD
             return polyline;
         }
 
+        /// <summary>
+        /// Polyline từ đường đã chia dây cung (G5b): các dây cung cùng một đường tròn gộp lại thành MỘT đoạn cung (bulge — <see cref="ArcFit.Compress"/>),
+        /// nét đứt chạy liền qua đỉnh (Plinegen) khi có cung. Đường chỉ có đoạn thẳng → y như <see cref="CreatePolyline"/>.
+        /// </summary>
+        public static Polyline CreateArcPolyline(IReadOnlyList<Vector2> points, bool closed)
+        {
+            List<BulgePoint> vertices = ArcFit.Compress(points, closed);
+            var polyline = new Polyline(vertices.Count);
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                polyline.AddVertexAt(i, vertices[i].Point.ToPoint2d(), vertices[i].Bulge, 0, 0);
+            }
+
+            polyline.Closed = closed;
+            polyline.Plinegen = vertices.Exists(v => v.Bulge != 0); // có cung: nét đứt liền qua đỉnh; chỉ đoạn thẳng: như cũ
+            return polyline;
+        }
+
         public static Line CreateLine(Segment2 segment) =>
             new Line(segment.Start.ToPoint3d(), segment.End.ToPoint3d());
 
@@ -86,17 +104,18 @@ namespace TPArch.Cad.AutoCAD
 
             for (int i = 0; i < loops.Count; i++)
             {
-                IReadOnlyList<Vector2> loop = loops[i];
+                // Biên đi theo tường cong (G5b): dây cung gộp lại thành cung thật.
+                List<BulgePoint> loop = ArcFit.Compress(loops[i], true);
                 var vertices = new Point2dCollection();
                 var bulges = new DoubleCollection();
-                foreach (Vector2 p in loop)
+                foreach (BulgePoint p in loop)
                 {
-                    vertices.Add(p.ToPoint2d());
-                    bulges.Add(0);
+                    vertices.Add(p.Point.ToPoint2d());
+                    bulges.Add(p.Bulge);
                 }
 
                 // Khép vòng: điểm cuối = điểm đầu.
-                vertices.Add(loop[0].ToPoint2d());
+                vertices.Add(loop[0].Point.ToPoint2d());
                 bulges.Add(0);
 
                 HatchLoopTypes type = i == 0 ? HatchLoopTypes.External | HatchLoopTypes.Polyline : HatchLoopTypes.Polyline;

@@ -18,7 +18,9 @@ bằng + khối lượng. KHÔNG bố trí thép, KHÔNG tính kết cấu.
 ## Dữ liệu dầm (`tpa.beam` v1)
 
 Id, Mark ("B/1-2" = trục B nhịp 1–2; rỗng nếu vẽ tự do), TypeId, X, Y (điểm đầu trục), Angle, Length, Offset (thân dầm dời khỏi trục,
-dương = trái chiều vẽ), b, h, bê tông, LevelId, TopElevation (= cos sàn tầng trên khi TopByLevel), TopByLevel.
+dương = trái chiều vẽ), b, h, bê tông, LevelId, TopElevation (= cos sàn tầng trên khi TopByLevel), TopByLevel; `host` (G2b);
+`bulge` (G5b — dầm cong: tan(góc quét / 4) của trục từ điểm đầu tới điểm cuối, dương = ngược chiều kim; không ghi khi 0 → dầm cũ y hệt,
+không tăng version). Angle / Length vẫn là dây cung đầu → cuối. Chi tiết: spec `docs/specs/project/grid-v2.md` "Ghi chú G5b".
 
 - BlockReference ĐẶT TẠI ĐIỂM ĐẦU, xoay theo hướng dầm → MOVE / ROTATE / COPY / MIRROR của AutoCAD dùng được (MIRROR đổi chiều + đổi
   phía lệch).

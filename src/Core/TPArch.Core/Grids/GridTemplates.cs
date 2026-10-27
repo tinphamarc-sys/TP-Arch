@@ -8,12 +8,13 @@ namespace TPArch.Core.Grids
     /// <summary>Một mẫu lưới nhanh trong bảng lưới v2.</summary>
     public sealed class GridTemplate
     {
-        internal GridTemplate(string id, string name, string description, Func<GridSystem> build)
+        internal GridTemplate(string id, string name, string description, Func<GridSystem> build, bool personal = false)
         {
             Id = id;
             Name = name;
             Description = description;
             _build = build;
+            IsPersonal = personal;
         }
 
         private readonly Func<GridSystem> _build;
@@ -24,6 +25,9 @@ namespace TPArch.Core.Grids
 
         public string Description { get; }
 
+        /// <summary>Mẫu cá nhân (G7 — người dùng lưu, xóa được); false = mẫu có sẵn.</summary>
+        public bool IsPersonal { get; }
+
         /// <summary>Lưới mới (mã mới mỗi lần gọi).</summary>
         public GridSystem Build() => _build();
 
@@ -32,7 +36,7 @@ namespace TPArch.Core.Grids
 
     /// <summary>
     /// Mẫu nhanh của bảng lưới v2 (spec grid-v2 mục Giao diện 2): chữ nhật, bình hành, chữ L cánh xoay, chữ V, quạt 90°, tròn, chữ nhật + góc bo cung.
-    /// Mẫu cá nhân (%AppData%\TPArch\Grids) làm ở G7.
+    /// Mẫu cá nhân (G7): <see cref="PersonalGridLibrary"/> (%AppData%\TPArch\Grids\grid-templates.json).
     /// </summary>
     public static class GridTemplates
     {

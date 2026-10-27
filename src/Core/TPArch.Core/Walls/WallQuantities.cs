@@ -11,9 +11,12 @@ namespace TPArch.Core.Walls
     /// </summary>
     public sealed class WallQuantities
     {
-        private WallQuantities(double length, IReadOnlyList<double> segmentLengths, double thickness, double height, WallFinishes finishes, IReadOnlyList<WallOpening> openings)
+        private WallQuantities(
+            double length, double faceDelta, IReadOnlyList<double> segmentLengths, double thickness, double height, WallFinishes finishes, IReadOnlyList<WallOpening> openings)
         {
             Length = length;
+            LeftFaceLength = Math.Max(length - faceDelta, 0);
+            RightFaceLength = Math.Max(length + faceDelta, 0);
             SegmentLengths = segmentLengths;
             Thickness = thickness;
             Height = height;
@@ -34,8 +37,8 @@ namespace TPArch.Core.Walls
             OpeningCount = openings.Count;
             OpeningVolume = openingVolume;
             MasonryVolume = (length * thickness * height) - openingVolume;
-            LeftFinishArea = FaceArea(finishes.Left, length, height) - leftOpenings;
-            RightFinishArea = FaceArea(finishes.Right, length, height) - rightOpenings;
+            LeftFinishArea = FaceArea(finishes.Left, LeftFaceLength, height) - leftOpenings;
+            RightFinishArea = FaceArea(finishes.Right, RightFaceLength, height) - rightOpenings;
             TopFinishArea = finishes.Top.IsApplied ? length * thickness : 0;
             BottomFinishArea = finishes.Bottom.IsApplied ? length * thickness : 0;
 
@@ -46,8 +49,16 @@ namespace TPArch.Core.Walls
         /// <summary>L = chiều dài nét tim (mm), đã tính chỗ nối với tường khác.</summary>
         public double Length { get; }
 
-        /// <summary>Chiều dài từng đoạn của nét tim (để Excel liệt kê từng đoạn ở P4).</summary>
+        /// <summary>Chiều dài từng đoạn của nét tim (để Excel liệt kê từng đoạn ở P4); đoạn cung = một đoạn, dài theo cung thật (G5).</summary>
         public IReadOnlyList<double> SegmentLengths { get; }
+
+        /// <summary>
+        /// Chiều dài tính trát mặt trái: tường thẳng = L (quy tắc video 2); đoạn cung (G5) mặt ngoài cung dài hơn, mặt trong ngắn hơn
+        /// (góc quét × nửa bề dày) — khớp tính tay "dài cung × cao" của từng mặt.
+        /// </summary>
+        public double LeftFaceLength { get; }
+
+        public double RightFaceLength { get; }
 
         public double Thickness { get; }
 
@@ -64,7 +75,7 @@ namespace TPArch.Core.Walls
         /// <summary>Trát cạnh cửa (má cửa) = Σ 2 × (B + phần cao trong tường) × dày (mm²).</summary>
         public double RevealFinishArea { get; }
 
-        /// <summary>Trát mặt trái = L × Hf (mm²).</summary>
+        /// <summary>Trát mặt trái = L mặt trái × Hf (mm²); tường thẳng L mặt trái = L.</summary>
         public double LeftFinishArea { get; }
 
         public double RightFinishArea { get; }
@@ -80,7 +91,52 @@ namespace TPArch.Core.Walls
         {
             WallShape shape = WallGeometry.Compute(wall);
             List<double> segments = Polyline2.Segments(shape.Axis, shape.Closed).Select(s => s.Length).ToList();
-            return new WallQuantities(JoinedLength(wall, segments.Sum()), segments, wall.Thickness, wall.Height, wall.Finishes, wall.Openings);
+            if (!WallPath.HasArcs(wall))
+            {
+                return new WallQuantities(JoinedLength(wall, segments.Sum()), 0, segments, wall.Thickness, wall.Height, wall.Finishes, wall.Openings);
+            }
+
+            // Đoạn cung (G5): mỗi cung một đoạn, dài theo công thức cung thật = góc quét × bán kính tại tim (thay cho tổng dây cung).
+            List<WallArc> arcs = WallPath.Arcs(wall);
+            List<Segment2> path = Polyline2.Segments(Polyline2.RemoveDuplicates(wall.Points, wall.Closed), wall.Closed);
+            var grouped = new List<double>();
+            List<(int First, int Last, int Source)> groups = WallPath.SegmentGroups(wall);
+            foreach ((int first, int last, int source) in groups)
+            {
+                double length = 0;
+                for (int k = first; k <= last && k < segments.Count; k++)
+                {
+                    length += segments[k];
+                }
+
+                if (arcs.FirstOrDefault(a => a.Segment == source) is WallArc arc)
+                {
+                    // Dây cung của nét tim ≈ dây cung đường vẽ × (bán kính tim / bán kính vẽ); bỏ phần đó, thay bằng cung thật.
+                    double chords = 0;
+                    for (int k = first; k <= last && k < path.Count; k++)
+                    {
+                        chords += path[k].Length;
+                    }
+
+                    length += arc.LengthAt(wall.CenterOffset) - (chords * arc.RadiusAt(wall.CenterOffset) / arc.Radius);
+
+                    // Đầu tường hở nằm trên cung: nét tim bắt đầu vuông góc dây cung đầu (lệch khỏi phương bán kính nửa góc dây cung) → bù lại.
+                    if (!wall.Closed)
+                    {
+                        foreach (int k in new[] { first, last }.Where(k => (k == 0 || k == path.Count - 1) && k < path.Count).Distinct())
+                        {
+                            double half = Math.Asin(Math.Min(1, path[k].Length / (2 * arc.Radius)));
+                            length += -arc.Turn * wall.CenterOffset * Math.Sin(half);
+                        }
+                    }
+                }
+
+                grouped.Add(length);
+            }
+
+            // Mặt trái dời +t/2 so với tim: trên cung quay trái (tâm bên trái) mặt trái ở phía trong → ngắn đi góc quét × t/2.
+            double faceDelta = arcs.Sum(a => a.Sweep) * (wall.Thickness / 2);
+            return new WallQuantities(JoinedLength(wall, grouped.Sum()), faceDelta, grouped, wall.Thickness, wall.Height, wall.Finishes, wall.Openings);
         }
 
         /// <summary>

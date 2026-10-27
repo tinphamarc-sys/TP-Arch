@@ -97,7 +97,7 @@ namespace TPArch.Module.Components.Services
             string title = beams.Count > 1 ? $"{beams.Count} dầm" : first.Mark.Length > 0 ? "Dầm " + first.Mark : "Dầm";
             window.SetHeader(title, first.SizeText, BeamIcon);
             window.SetHints(new[] { ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
-            _viewModel.Load(true, Types, first.TypeId, Describe(beams), first.Offset, first.Length);
+            _viewModel.Load(true, Types, first.TypeId, Describe(beams), first.Offset, BeamRules.AxisLength(first)); // dầm cong: dài cung (G7)
             if (!wasEditing)
             {
                 Show(window);

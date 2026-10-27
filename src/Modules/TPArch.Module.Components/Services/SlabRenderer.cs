@@ -136,8 +136,7 @@ namespace TPArch.Module.Components.Services
                 }
                 else if (BeamStorage.IsBeam(envelope) && BeamReader.TryRead(tr, reference) is Beam beam && beam.LevelId == levelId)
                 {
-                    Vector2 n = beam.Direction.PerpendicularLeft() * beam.Offset;
-                    lines.Add(new Segment2(beam.Start + n, beam.End + n));
+                    lines.AddRange(Polyline2.Segments(BeamRules.AxisPoints(beam, beam.Offset), false)); // dầm cong: dây cung (G5b)
                     extend = Math.Max(extend, beam.Width);
                 }
             }
@@ -162,7 +161,7 @@ namespace TPArch.Module.Components.Services
         private void Fill(ObjectId blockId, Slab slab)
         {
             var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite);
-            Polyline outline = EntityFactory.CreatePolyline(slab.Points, true);
+            Polyline outline = EntityFactory.CreateArcPolyline(slab.Points, true); // biên theo tường / dầm cong: cung thật (G5b)
             Add(block, outline);
 
             double height = SettingsRules.TextHeight(_settings);

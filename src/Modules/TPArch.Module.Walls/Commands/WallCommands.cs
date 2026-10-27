@@ -34,7 +34,10 @@ namespace TPArch.Module.Walls.Commands
                 WallTemplate template = WallsRuntime.CurrentTemplate(settings);
                 Matrix3d ucs = ed.CurrentUserCoordinateSystem;
                 var picked = new List<Point3d>(); // toạ độ UCS (để làm điểm gốc dây cao su)
+                var path = new List<WallVertex>(); // WCS + bulge của đoạn tới điểm sau (G5b: đoạn cung)
                 bool closed = false;
+                bool arcMode = false;
+                Vector2? through = null; // cung qua 3 điểm: điểm trên cung đã bấm, chờ điểm cuối
 
                 using (var preview = new TransientPreview())
                 {
@@ -42,7 +45,7 @@ namespace TPArch.Module.Walls.Commands
                     Action refresh = () =>
                     {
                         template = WallsRuntime.CurrentTemplate(settings);
-                        ShowPreview(preview, template, ToWcs(picked, ucs), settings);
+                        ShowPreview(preview, template, path, false, settings);
                     };
                     WallDrawState draw = WallsRuntime.Draw;
                     var keys = new Dictionary<int, Action>
@@ -60,6 +63,29 @@ namespace TPArch.Module.Walls.Commands
                             refresh();
                         },
                     };
+
+                    // Chế độ cung: hình xem trước chạy theo con trỏ (cung tiếp tuyến / cung qua điểm đã bấm).
+                    PointMonitorEventHandler monitor = (sender, e) =>
+                    {
+                        if (!arcMode || path.Count == 0)
+                        {
+                            return;
+                        }
+
+                        try
+                        {
+                            List<WallVertex> tentative = WithNext(path, e.Context.ComputedPoint.ToVector2(), through);
+                            if (tentative.Count >= 2)
+                            {
+                                ShowPreview(preview, template, tentative, false, settings);
+                            }
+                        }
+                        catch (System.Exception)
+                        {
+                            // Xem trước lỗi (điểm trùng…): bỏ qua, không làm hỏng lệnh.
+                        }
+                    };
+
                     using (WallsRuntime.Panel?.ShowDraw(refresh))
                     using (new KeyHook(keys))
                     {
@@ -70,9 +96,18 @@ namespace TPArch.Module.Walls.Commands
                     }
 
                     picked.Add(first.Value);
+                    path.Add(new WallVertex(first.Value.TransformBy(ucs).X, first.Value.TransformBy(ucs).Y));
+                    ed.PointMonitor += monitor;
+                    try
+                    {
                     while (true)
                     {
-                        var options = new PromptPointOptions("\nĐiểm tiếp theo / gõ chiều dài <Enter = kết thúc>")
+                        bool needThrough = arcMode && through is null && path.Count < 2;
+                        string message = !arcMode ? "\nĐiểm tiếp theo / gõ chiều dài <Enter = kết thúc>"
+                            : through.HasValue ? "\nĐiểm cuối cung"
+                            : needThrough ? "\nĐiểm trên cung (đoạn đầu chưa có hướng tiếp tuyến)"
+                            : "\nĐiểm cuối cung (tiếp tuyến đoạn trước)";
+                        var options = new PromptPointOptions(message)
                         {
                             UseBasePoint = true,
                             BasePoint = picked[picked.Count - 1],
@@ -81,12 +116,30 @@ namespace TPArch.Module.Walls.Commands
                         };
                         options.Keywords.Add("Close", "Dong", "Đóng");
                         options.Keywords.Add("Undo", "Lui", "Lùi");
+                        if (arcMode)
+                        {
+                            options.Keywords.Add("Line", "Thang", "Thẳng");
+                            if (!needThrough && through is null)
+                            {
+                                options.Keywords.Add("Through", "Qua", "Qua");
+                            }
+                        }
+                        else
+                        {
+                            options.Keywords.Add("Arc", "Cung", "Cung");
+                        }
 
                         PromptPointResult next = ed.GetPoint(options);
                         if (next.Status == PromptStatus.Keyword && next.StringResult == "Close")
                         {
-                            if (picked.Count >= 3)
+                            if (path.Count >= 3 || (arcMode && path.Count >= 2))
                             {
+                                // Chế độ cung: khép bằng cung tiếp tuyến về điểm đầu (như PLINE).
+                                if (arcMode && path.Count >= 2)
+                                {
+                                    path[path.Count - 1].Bulge = NextBulge(path, new Vector2(path[0].X, path[0].Y), null);
+                                }
+
                                 closed = true;
                                 break;
                             }
@@ -95,9 +148,37 @@ namespace TPArch.Module.Walls.Commands
                         }
                         else if (next.Status == PromptStatus.Keyword && next.StringResult == "Undo")
                         {
-                            if (picked.Count > 1)
+                            if (through.HasValue)
+                            {
+                                through = null;
+                            }
+                            else if (picked.Count > 1)
                             {
                                 picked.RemoveAt(picked.Count - 1);
+                                path.RemoveAt(path.Count - 1);
+                                path[path.Count - 1].Bulge = 0;
+                            }
+                        }
+                        else if (next.Status == PromptStatus.Keyword && next.StringResult == "Arc")
+                        {
+                            arcMode = true;
+                        }
+                        else if (next.Status == PromptStatus.Keyword && next.StringResult == "Line")
+                        {
+                            arcMode = false;
+                            through = null;
+                        }
+                        else if (next.Status == PromptStatus.Keyword && next.StringResult == "Through")
+                        {
+                            needThrough = true;
+                            PromptPointResult mid = ed.GetPoint(new PromptPointOptions("\nĐiểm trên cung: ")
+                            {
+                                UseBasePoint = true,
+                                BasePoint = picked[picked.Count - 1],
+                            });
+                            if (mid.Status == PromptStatus.OK)
+                            {
+                                through = mid.Value.TransformBy(ucs).ToVector2();
                             }
                         }
                         else if (next.Status == PromptStatus.None)
@@ -106,26 +187,46 @@ namespace TPArch.Module.Walls.Commands
                         }
                         else if (next.Status == PromptStatus.OK)
                         {
-                            picked.Add(next.Value);
+                            Vector2 point = next.Value.TransformBy(ucs).ToVector2();
+                            if (needThrough)
+                            {
+                                through = point; // đoạn đầu ở chế độ cung: điểm này nằm trên cung, hỏi tiếp điểm cuối
+                            }
+                            else
+                            {
+                                if (arcMode)
+                                {
+                                    path[path.Count - 1].Bulge = NextBulge(path, point, through);
+                                    through = null;
+                                }
+
+                                picked.Add(next.Value);
+                                path.Add(new WallVertex(point.X, point.Y));
+                            }
                         }
                         else
                         {
                             return; // ESC: không tạo gì
                         }
 
-                        ShowPreview(preview, template, ToWcs(picked, ucs), settings);
+                        ShowPreview(preview, template, path, false, settings);
+                    }
+                    }
+                    finally
+                    {
+                        ed.PointMonitor -= monitor;
                     }
                     }
                 }
 
                 template = WallsRuntime.CurrentTemplate(settings);
-                if (picked.Count < 2)
+                if (path.Count < 2)
                 {
                     ed.WriteMessage("\nTP-Arch: cần ít nhất 2 điểm — chưa vẽ tường.");
                     return;
                 }
 
-                Wall wall = template.CreateWall(ToWcs(picked, ucs), closed, settings);
+                Wall wall = template.CreateWall(path, closed, settings);
                 var renderer = Render(doc.Database, settings, r => r.Create(wall));
                 WallQuantities q = WallQuantities.Compute(wall);
                 ed.WriteMessage(
@@ -135,13 +236,47 @@ namespace TPArch.Module.Walls.Commands
             });
         }
 
+        /// <summary>Bulge của đoạn từ đỉnh cuối tới <paramref name="next"/>: qua điểm <paramref name="through"/>, hoặc tiếp tuyến đoạn trước (G5b).</summary>
+        private static double NextBulge(List<WallVertex> path, Vector2 next, Vector2? through)
+        {
+            WallVertex last = path[path.Count - 1];
+            var end = new Vector2(last.X, last.Y);
+            if (through.HasValue)
+            {
+                return ArcFit.BulgeThrough(end, through.Value, next);
+            }
+
+            if (path.Count < 2)
+            {
+                return 0;
+            }
+
+            WallVertex before = path[path.Count - 2];
+            Vector2 tangent = ArcFit.EndTangent(new Vector2(before.X, before.Y), end, before.Bulge);
+            return ArcFit.TangentBulge(tangent, end, next);
+        }
+
+        /// <summary>Đường vẽ tạm = đường đã bấm + điểm con trỏ (cung theo chế độ hiện tại) — cho hình xem trước.</summary>
+        private static List<WallVertex> WithNext(List<WallVertex> path, Vector2 cursor, Vector2? through)
+        {
+            List<WallVertex> copy = path.Select(v => new WallVertex(v.X, v.Y, v.Bulge)).ToList();
+            if (path.Count < 2 && !through.HasValue)
+            {
+                return copy;
+            }
+
+            copy[copy.Count - 1].Bulge = NextBulge(path, cursor, through);
+            copy.Add(new WallVertex(cursor.X, cursor.Y));
+            return copy;
+        }
+
         [CommandMethod(WallCommandNames.FromCurve)]
         public void FromCurve()
         {
             Run("chuyển line / polyline thành tường", (doc, ed, settings) =>
             {
-                var options = new PromptSelectionOptions { MessageForAdding = "\nChọn line / polyline để chuyển thành tường: " };
-                var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,LWPOLYLINE") });
+                var options = new PromptSelectionOptions { MessageForAdding = "\nChọn line / polyline / cung / đường tròn để chuyển thành tường: " };
+                var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,LWPOLYLINE,ARC,CIRCLE") });
                 PromptSelectionResult selection = ed.GetSelection(options, filter);
                 if (selection.Status != PromptStatus.OK)
                 {
@@ -150,7 +285,7 @@ namespace TPArch.Module.Walls.Commands
 
                 WallTemplate template = WallsRuntime.CurrentTemplate(settings);
                 int created = 0;
-                int skippedArcs = 0;
+                int skipped = 0;
                 var invalid = new List<string>();
                 var renderer = Render(doc.Database, settings, r =>
                 {
@@ -158,15 +293,15 @@ namespace TPArch.Module.Walls.Commands
                     foreach (ObjectId id in selection.Value.GetObjectIds())
                     {
                         var curve = (Curve)tr.GetObject(id, OpenMode.ForRead);
-                        if (!TryGetPoints(curve, out List<Vector2> points, out bool closed))
+                        if (!TryGetVertices(curve, out List<WallVertex> vertices, out bool closed))
                         {
-                            skippedArcs++;
+                            skipped++;
                             continue;
                         }
 
                         try
                         {
-                            r.Create(template.CreateWall(points, closed, settings));
+                            r.Create(template.CreateWall(vertices, closed, settings));
                             created++;
                         }
                         catch (ArgumentException ex)
@@ -177,9 +312,9 @@ namespace TPArch.Module.Walls.Commands
                 });
 
                 ed.WriteMessage($"\nTP-Arch: đã tạo {created} tường.");
-                if (skippedArcs > 0)
+                if (skipped > 0)
                 {
-                    ed.WriteMessage($"\n  - Bỏ qua {skippedArcs} polyline có cung tròn (chưa hỗ trợ — P2).");
+                    ed.WriteMessage($"\n  - Bỏ qua {skipped} đối tượng không đọc được.");
                 }
 
                 PrintWarnings(ed, invalid.Distinct().Select(m => "Bỏ qua: " + m).Concat(renderer.Warnings));
@@ -449,19 +584,19 @@ namespace TPArch.Module.Walls.Commands
             return renderer!;
         }
 
-        private static void ShowPreview(TransientPreview preview, WallTemplate template, List<Vector2> points, ProjectSettings settings)
+        private static void ShowPreview(TransientPreview preview, WallTemplate template, List<WallVertex> path, bool closed, ProjectSettings settings)
         {
             preview.Clear();
-            if (points.Count < 2)
+            if (path.Count < 2)
             {
                 return;
             }
 
             try
             {
-                WallShape shape = WallGeometry.Compute(template.CreateWall(points, false, settings));
-                preview.Add(EntityFactory.CreatePolyline(shape.LeftEdge, false), PreviewColor);
-                preview.Add(EntityFactory.CreatePolyline(shape.RightEdge, false), PreviewColor);
+                WallShape shape = WallGeometry.Compute(template.CreateWall(path, closed, settings));
+                preview.Add(EntityFactory.CreatePolyline(shape.LeftEdge, closed), PreviewColor);
+                preview.Add(EntityFactory.CreatePolyline(shape.RightEdge, closed), PreviewColor);
             }
             catch (ArgumentException)
             {
@@ -469,34 +604,29 @@ namespace TPArch.Module.Walls.Commands
             }
         }
 
-        private static List<Vector2> ToWcs(IEnumerable<Point3d> ucsPoints, Matrix3d ucs) =>
-            ucsPoints.Select(p => p.TransformBy(ucs).ToVector2()).ToList();
-
-        /// <summary>Lấy đỉnh (WCS) của line / polyline. False nếu polyline có cung tròn.</summary>
-        private static bool TryGetPoints(Curve curve, out List<Vector2> points, out bool closed)
+        /// <summary>
+        /// Đỉnh (WCS) + bulge của line / polyline / cung / đường tròn (G5: cung giữ nguyên là cung). Mặt phẳng lật (pháp tuyến −Z) → bulge đổi dấu.
+        /// False nếu không đọc được.
+        /// </summary>
+        private static bool TryGetVertices(Curve curve, out List<WallVertex> vertices, out bool closed)
         {
-            points = new List<Vector2>();
+            vertices = new List<WallVertex>();
             closed = false;
             switch (curve)
             {
                 case Line line:
-                    points.Add(line.StartPoint.ToVector2());
-                    points.Add(line.EndPoint.ToVector2());
+                    vertices.Add(new WallVertex(line.StartPoint.X, line.StartPoint.Y));
+                    vertices.Add(new WallVertex(line.EndPoint.X, line.EndPoint.Y));
                     return true;
 
                 case Polyline polyline:
-                    int segmentCount = polyline.Closed ? polyline.NumberOfVertices : polyline.NumberOfVertices - 1;
-                    for (int i = 0; i < segmentCount; i++)
-                    {
-                        if (Math.Abs(polyline.GetBulgeAt(i)) > TPArch.Core.Geometry.Tolerance.Unit)
-                        {
-                            return false;
-                        }
-                    }
-
+                    double sign = polyline.Normal.Z < 0 ? -1 : 1;
+                    var points = new List<Vector2>();
                     for (int i = 0; i < polyline.NumberOfVertices; i++)
                     {
-                        points.Add(polyline.GetPoint3dAt(i).ToVector2());
+                        Point3d p = polyline.GetPoint3dAt(i);
+                        points.Add(p.ToVector2());
+                        vertices.Add(new WallVertex(p.X, p.Y, sign * polyline.GetBulgeAt(i)));
                     }
 
                     // Polyline "khép tay" (điểm cuối trùng điểm đầu nhưng chưa bật Closed) cũng coi là tường kín.
@@ -504,9 +634,53 @@ namespace TPArch.Module.Walls.Commands
                         || (points.Count > 3 && points[0].IsEqualTo(points[points.Count - 1]));
                     return true;
 
+                case Arc arc:
+                    double bulge = WallPath.BulgeOf(arc.TotalAngle) * (arc.Normal.Z < 0 ? -1 : 1);
+                    vertices.Add(new WallVertex(arc.StartPoint.X, arc.StartPoint.Y, bulge));
+                    vertices.Add(new WallVertex(arc.EndPoint.X, arc.EndPoint.Y));
+                    return true;
+
+                case Circle circle:
+                    vertices.Add(new WallVertex(circle.Center.X + circle.Radius, circle.Center.Y, 1));
+                    vertices.Add(new WallVertex(circle.Center.X - circle.Radius, circle.Center.Y, 1));
+                    closed = true;
+                    return true;
+
                 default:
                     return false;
             }
+        }
+
+        /// <summary>Nét tim (WCS) của line / polyline / cung / đường tròn dạng <see cref="Curve2"/> — mỗi đoạn một đường (G5: cung giữ là cung).</summary>
+        private static List<Curve2> CurvesOf(Curve curve)
+        {
+            var result = new List<Curve2>();
+            if (!TryGetVertices(curve, out List<WallVertex> vertices, out bool closed))
+            {
+                return result;
+            }
+
+            if (curve is Circle circle)
+            {
+                result.Add(Curve2.Arc(circle.Center.ToVector2(), circle.Radius, 0, 2 * Math.PI));
+                return result;
+            }
+
+            int n = vertices.Count;
+            for (int i = 0; i < (closed ? n : n - 1); i++)
+            {
+                WallVertex a = vertices[i], b = vertices[(i + 1) % n];
+                var p = new Vector2(a.X, a.Y);
+                var q = new Vector2(b.X, b.Y);
+                if (p.DistanceTo(q) <= TPArch.Core.Geometry.Tolerance.Length)
+                {
+                    continue;
+                }
+
+                result.Add(Math.Abs(a.Bulge) <= WallPath.StraightBulge ? Curve2.Line(p, q) : TPArch.Core.Grids.GridCurves.FromBulge(p, q, a.Bulge));
+            }
+
+            return result;
         }
 
         private static void PrintWarnings(Editor ed, IEnumerable<string> warnings)

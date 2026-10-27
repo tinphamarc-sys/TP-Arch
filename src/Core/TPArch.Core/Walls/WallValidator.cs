@@ -31,9 +31,19 @@ namespace TPArch.Core.Walls
                 errors.Add($"Kiểu 'Vẽ từ' không hợp lệ: '{wall.Justification}'.");
             }
 
-            if (wall.Path.Any(v => Math.Abs(v.Bulge) > Tolerance.Unit))
+            // Đoạn cong (G5): mép / nét trát phía trong cung phải còn bán kính dương (không lộn qua tâm).
+            if (wall.Thickness > 0)
             {
-                errors.Add("Tường có đoạn cong — chưa hỗ trợ cung tròn (P2).");
+                double left = wall.LeftFaceOffset + (wall.Finishes.Left.IsApplied ? Math.Max(wall.Finishes.Left.Thickness, 0) : 0);
+                double right = wall.LeftFaceOffset - wall.Thickness - (wall.Finishes.Right.IsApplied ? Math.Max(wall.Finishes.Right.Thickness, 0) : 0);
+                foreach (WallArc arc in WallPath.Arcs(wall))
+                {
+                    if (Math.Min(arc.RadiusAt(left), arc.RadiusAt(right)) <= Tolerance.Length)
+                    {
+                        errors.Add($"Đoạn cong bán kính {arc.Radius:0} mm quá nhỏ so với bề dày tường.");
+                        break;
+                    }
+                }
             }
 
             List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
@@ -56,7 +66,7 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
-        /// Spec opening.md: mỗi ô cửa nằm gọn trong MỘT đoạn thẳng, không vượt qua nách tường (điểm nối vát của mép / nét trát
+        /// Spec opening.md: mỗi ô cửa nằm gọn trong MỘT đoạn (thẳng hoặc cung — G5), không vượt qua nách tường (điểm nối vát của mép / nét trát
         /// ở hai đầu đoạn — WallGeometry.SegmentLimits), không chồng ô khác.
         /// </summary>
         private static void CheckOpenings(Wall wall, List<Vector2> path, List<string> errors)

@@ -36,6 +36,29 @@ namespace TPArch.Core.Geometry
             return result;
         }
 
+        /// <summary>
+        /// Nối các đoạn liền nhau THEO THỨ TỰ (đầu đoạn sau trùng cuối đoạn trước, sai số <paramref name="tolerance"/>) thành các đường gấp khúc —
+        /// vd. nét dầm cong sau khi trim (G5b) để vẽ một polyline / cung thay vì nhiều line.
+        /// </summary>
+        public static List<List<Vector2>> Chains(IEnumerable<Segment2> segments, double tolerance = Tolerance.Length)
+        {
+            var result = new List<List<Vector2>>();
+            foreach (Segment2 segment in segments ?? throw new ArgumentNullException(nameof(segments)))
+            {
+                List<Vector2>? last = result.Count > 0 ? result[result.Count - 1] : null;
+                if (last != null && last[last.Count - 1].IsEqualTo(segment.Start, tolerance))
+                {
+                    last.Add(segment.End);
+                }
+                else
+                {
+                    result.Add(new List<Vector2> { segment.Start, segment.End });
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Các đoạn thẳng của đường (kín thì thêm đoạn từ điểm cuối về điểm đầu).</summary>
         public static List<Segment2> Segments(IReadOnlyList<Vector2> points, bool closed)
         {

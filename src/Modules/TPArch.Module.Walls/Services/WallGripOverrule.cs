@@ -108,6 +108,12 @@ namespace TPArch.Module.Walls.Services
                 grips.Add(new WallGrip(handle, wall, i, null, new Point3d(wall.Path[i].X, wall.Path[i].Y, 0)));
             }
 
+            // G5b: grip giữa mỗi đoạn cong — kéo = đổi độ cong (hai đầu đứng yên).
+            foreach ((int segment, Vector2 point) in WallGripRules.ArcMids(wall))
+            {
+                grips.Add(new WallGrip(handle, wall, ArcGrip(segment), null, point.ToPoint3d()));
+            }
+
             WallPathFrame frame = WallGripRules.FrameOf(wall);
             foreach (WallOpening opening in wall.Openings)
             {
@@ -132,6 +138,13 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>Chỉ số "đỉnh" của grip dời cả tường.</summary>
         public const int MoveGrip = -2;
+
+        /// <summary>Grip giữa đoạn cong (G5b): chỉ số "đỉnh" = <see cref="ArcGripBase"/> − đoạn.</summary>
+        public const int ArcGripBase = -1000;
+
+        public static int ArcGrip(int segment) => ArcGripBase - segment;
+
+        public static bool IsArcGrip(int vertexIndex) => vertexIndex <= ArcGripBase;
 
         private static double TextHeight()
         {
@@ -417,6 +430,11 @@ namespace TPArch.Module.Walls.Services
             {
                 TempDimRules.Translate(wall, Delta);
                 return true;
+            }
+
+            if (WallGripOverrule.IsArcGrip(VertexIndex))
+            {
+                return WallGripRules.MoveArcMid(wall, WallGripOverrule.ArcGripBase - VertexIndex, To);
             }
 
             return OpeningId is null

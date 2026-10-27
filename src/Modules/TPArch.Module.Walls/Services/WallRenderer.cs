@@ -624,8 +624,9 @@ namespace TPArch.Module.Walls.Services
         private static string FinishLayer(WallFinish finish) =>
             finish.Type == FinishType.Outer ? LayerIds.FinishOuter : LayerIds.FinishInner;
 
+        /// <summary>Nét tường: đoạn tường cong vẽ bằng cung thật (G5b — <see cref="EntityFactory.CreateArcPolyline"/>).</summary>
         private void AddPolyline(BlockTableRecord block, IReadOnlyList<Vector2> points, bool closed, string layerId) =>
-            Add(block, EntityFactory.CreatePolyline(points, closed), layerId);
+            Add(block, EntityFactory.CreateArcPolyline(points, closed), layerId);
 
         private void Add(BlockTableRecord block, Entity entity, string layerId)
         {

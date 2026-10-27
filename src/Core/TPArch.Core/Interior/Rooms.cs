@@ -221,10 +221,10 @@ namespace TPArch.Core.Interior
         public static double DefaultCeiling(double levelHeight) => Math.Max(2200, Math.Round((levelHeight - 400) / 50) * 50);
 
         /// <summary>Diện tích sàn thông thủy (m²).</summary>
-        public static double Area(Room room) => Math.Abs(Polyline2.SignedArea(room.Points)) / 1e6;
+        public static double Area(Room room) => ArcFit.Area(room.Points) / 1e6; // biên theo tường cong: công thức cung thật (G5b)
 
         /// <summary>Chu vi (m).</summary>
-        public static double Perimeter(Room room) => Polyline2.Length(room.Points, true) / 1000;
+        public static double Perimeter(Room room) => ArcFit.Perimeter(room.Points) / 1000;
 
         /// <summary>Diện tích hoàn thiện tường (m²) = chu vi × cao trần (chưa trừ cửa).</summary>
         public static double WallArea(Room room) => Perimeter(room) * room.CeilingHeight / 1000;

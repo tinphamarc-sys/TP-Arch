@@ -119,11 +119,12 @@ namespace TPArch.Core.Grids
         /// Nhịp trùng đoạn <paramref name="a"/> → <paramref name="b"/> (hai đầu cách nút ≤ <paramref name="tolerance"/>, chiều nào cũng được); không có → null.
         /// Ngược chiều trục → đổi from / to để from = đầu <paramref name="a"/>.
         /// </summary>
-        public static GridSpanHost? Match(IEnumerable<LaidOutSpan> spans, Vector2 a, Vector2 b, double offset, double tolerance)
+        /// <param name="mid">Điểm giữa của đoạn cong (G5) — có thì so cả nhịp cung (điểm giữa phải nằm trên cung); null = chỉ nhịp thẳng.</param>
+        public static GridSpanHost? Match(IEnumerable<LaidOutSpan> spans, Vector2 a, Vector2 b, double offset, double tolerance, Vector2? mid = null)
         {
             foreach (LaidOutSpan span in spans ?? Enumerable.Empty<LaidOutSpan>())
             {
-                if (span.Curve.IsArc)
+                if (span.Curve.IsArc != mid.HasValue || (mid.HasValue && span.Curve.DistanceTo(mid.Value) > tolerance))
                 {
                     continue;
                 }

@@ -169,3 +169,18 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - `TPA_WALL_ASSIGN` (Áp tường lên lưới): đoạn trùng một nhịp lưới → `Wall.Host` = trục + nút–nút + lệch (`GridHosts.Match`); nét tim tự vẽ → không gắn.
   Chưa ai đọc `host` (G6).
 
+## G5a — tường cong (đã code 27/10, chờ build)
+
+- Dữ liệu: `WallVertex.Bulge` (cung thật). Core `Walls/WallPath` chia dây cung cho mọi hình học (`Wall.Points`); khối lượng / tag / giới hạn cửa / mặt đứng
+  gộp dây cung theo cung. Spec grid-v2 "Ghi chú G5a".
+- `TPA_WALL_FROMCURVE`: `TryGetVertices` đọc line / polyline (bulge, pháp tuyến −Z đổi dấu) / ARC / CIRCLE → `WallTemplate.CreateWall(vertices, …)`.
+- `TPA_WALL_ASSIGN`: nét tim + trục lưới thành `Curve2` (`CurvesOf`), tách `AxisSplitter.SplitCurves`, mỗi khúc `WallPath.FromCurve`; trùng tường có sẵn so
+  `WallPath.Curves(tường, CenterOffset)`; nhịp cung gắn lưới (`GridHosts.Match` + điểm giữa).
+- G5b: `TPA_WALL_DRAW` từ khóa Cung / Qua / Thẳng (đường vẽ giữ `WallVertex` + bulge, `NextBulge` = tiếp tuyến hoặc qua điểm, xem trước theo con trỏ bằng
+  PointMonitor); grip giữa cung (`WallGripOverrule.ArcGrip` = −1000 − đoạn → `WallGripRules.MoveArcMid`); `WallRenderer.AddPolyline` vẽ bằng cung thật
+  (`EntityFactory.CreateArcPolyline`). Chưa: dim tạm tường cong (`TempDimRules.TryAxis` bỏ qua tường có cung).
+
+## G6 — tường đi theo lưới (đã code 27/10, chờ build)
+
+- `Commands/WallCommands.GridFollow.cs`: `CountGridFollow` / `ApplyGridFollow` (Core `GridFollow.Wall` → `WallRenderer.Update` + `AutoJoin`) + `WallGridFollower`
+  (đăng ký `GridFollowers` ở `WallsModule`). Module Công trình gọi khi lưu lưới chung. Spec grid-v2 "Ghi chú G6".

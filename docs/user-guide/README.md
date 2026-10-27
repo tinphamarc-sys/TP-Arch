@@ -20,6 +20,11 @@ git push origin v0.2.0
 GitHub Actions (`.github/workflows/release.yml`) tự test, build cả 3 bản AutoCAD và đăng `TPArch-0.2.0.zip` lên Releases
 sau ~5–10 phút. Hoặc: tab Actions → release → Run workflow → nhập `0.2.0`. Build thử trên máy: `./tools/pack-release.ps1 -Version 0.2.0`.
 
+## Hướng dẫn theo chủ đề
+
+- Lưới trục v2, tường / dầm cong, cấu kiện đi theo lưới, mẫu lưới cá nhân, mặt cắt dọc trục: `luoi-truc-v2.md`.
+- Block động cửa / mặt cắt của công ty: `block-dong-cua.md`, `block-dong-mat-cat.md`.
+
 ## Lệnh chung
 
 | Lệnh | Tác dụng |

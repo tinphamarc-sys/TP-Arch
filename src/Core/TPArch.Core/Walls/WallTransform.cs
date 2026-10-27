@@ -43,6 +43,12 @@ namespace TPArch.Core.Walls
 
             if (mirrored)
             {
+                // Đối xứng đảo chiều quay của cung (G5) → bulge đổi dấu; rồi đảo chiều đường vẽ.
+                foreach (WallVertex vertex in wall.Path)
+                {
+                    vertex.Bulge = -vertex.Bulge;
+                }
+
                 ReversePath(wall);
             }
         }
@@ -59,17 +65,29 @@ namespace TPArch.Core.Walls
             }
 
             double total = Polyline2.Length(Polyline2.RemoveDuplicates(wall.Points, wall.Closed), wall.Closed);
-            if (wall.Closed && wall.Path.Count > 1)
+            int n = wall.Path.Count;
+            List<double> bulges = wall.Path.Select(v => v.Bulge).ToList();
+            if (wall.Closed && n > 1)
             {
                 WallVertex first = wall.Path[0];
                 List<WallVertex> rest = wall.Path.Skip(1).Reverse().ToList();
                 wall.Path.Clear();
                 wall.Path.Add(first);
                 wall.Path.AddRange(rest);
+
+                // Đoạn mới k đi ngược đoạn cũ: k = 0 ↔ đoạn khép (n − 1); k ≥ 1 ↔ đoạn n − k − 1 (G5: bulge đổi dấu khi đi ngược).
+                for (int k = 0; k < n; k++)
+                {
+                    wall.Path[k].Bulge = -bulges[k == 0 ? n - 1 : n - k - 1];
+                }
             }
             else
             {
                 wall.Path.Reverse();
+                for (int k = 0; k < n; k++)
+                {
+                    wall.Path[k].Bulge = k < n - 1 ? -bulges[n - 2 - k] : 0;
+                }
             }
 
             double Flip(double station)

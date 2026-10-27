@@ -22,6 +22,8 @@ namespace TPArch.UI.Grids
         private GridRowViewModel? _selectedRow;
         private GridIssueViewModel? _selectedIssue;
         private GridTemplate? _selectedTemplate;
+        private readonly IGridTemplateStore? _templateStore;
+        private string _newTemplateName = string.Empty;
         private string _error = string.Empty;
         private string _message = string.Empty;
         private ImageSource? _preview;
@@ -34,8 +36,12 @@ namespace TPArch.UI.Grids
         /// <param name="initial">Lưới chung (toạ độ lưới).</param>
         /// <param name="isEdit">Đã có block lưới trong bản vẽ (OK = cập nhật) hay chưa (OK = chọn điểm gốc).</param>
         /// <param name="fromCurves">Mở từ Nét CAD → trục: lưới đặt đúng chỗ nét, không hỏi điểm gốc.</param>
-        public GridDialogViewModel(GridSystem initial, bool isEdit, GridTolerances? tolerances = null, bool fromCurves = false, string? note = null)
+        /// <param name="templates">Mẫu lưới cá nhân (G7); null = <see cref="FileGridTemplateStore.Default"/>.</param>
+        public GridDialogViewModel(GridSystem initial, bool isEdit, GridTolerances? tolerances = null, bool fromCurves = false, string? note = null,
+            IGridTemplateStore? templates = null)
         {
+            _templateStore = templates ?? FileGridTemplateStore.Default;
+            ReloadTemplates(null);
             _system = (initial ?? throw new ArgumentNullException(nameof(initial))).Clone();
             _options = new GridLayoutOptions { Tolerances = tolerances ?? new GridTolerances() };
             IsEdit = isEdit;
@@ -49,6 +55,8 @@ namespace TPArch.UI.Grids
             AddPivotAxisCommand = new RelayCommand(() => Add(GridTable.AddPivotAxis(_system)));
             RemoveCommand = new RelayCommand(RemoveSelected, () => _selectedRow != null);
             ApplyTemplateCommand = new RelayCommand(ApplyTemplate, () => _selectedTemplate != null);
+            SaveTemplateCommand = new RelayCommand(SaveTemplate, () => NewTemplateName.Trim().Length > 0);
+            DeleteTemplateCommand = new RelayCommand(DeleteTemplate, () => _selectedTemplate?.IsPersonal == true);
             CheckCommand = new RelayCommand(() => RunCheck(showOk: true));
             PreviewClickCommand = new RelayCommand(p => PickInPreview(p));
             MergeCommand = new RelayCommand(MergeSuggested, () => _merge != null);
@@ -107,7 +115,19 @@ namespace TPArch.UI.Grids
             }
         }
 
-        public IReadOnlyList<GridTemplate> Templates => GridTemplates.All;
+        /// <summary>Mẫu có sẵn + mẫu cá nhân (★, G7).</summary>
+        public ObservableCollection<GridTemplate> Templates { get; } = new ObservableCollection<GridTemplate>();
+
+        /// <summary>Tên để lưu lưới đang sửa thành mẫu cá nhân.</summary>
+        public string NewTemplateName
+        {
+            get => _newTemplateName;
+            set => SetProperty(ref _newTemplateName, value ?? string.Empty);
+        }
+
+        public ICommand SaveTemplateCommand { get; }
+
+        public ICommand DeleteTemplateCommand { get; }
 
         public GridTemplate? SelectedTemplate
         {
@@ -161,6 +181,20 @@ namespace TPArch.UI.Grids
                     _system.BubbleBothEnds = value;
                     OnPropertyChanged();
                     Changed();
+                }
+            }
+        }
+
+        /// <summary>G6: sửa lưới → cột / dầm / tường đã gắn dời theo (tắt = cấu kiện luôn đứng yên).</summary>
+        public bool FollowComponents
+        {
+            get => _system.FollowComponents;
+            set
+            {
+                if (_system.FollowComponents != value)
+                {
+                    _system.FollowComponents = value;
+                    OnPropertyChanged();
                 }
             }
         }
@@ -301,6 +335,72 @@ namespace TPArch.UI.Grids
             ReloadRows(rows.Count == 0 ? null : rows[Math.Min(Math.Max(index, 0), rows.Count - 1)].Id);
         }
 
+        /// <summary>Lưu lưới đang sửa thành mẫu cá nhân (cùng tên → thay).</summary>
+        private void SaveTemplate()
+        {
+            if (_templateStore is null)
+            {
+                return;
+            }
+
+            try
+            {
+                PersonalGridLibrary library = _templateStore.Load();
+                string? error = library.Save(NewTemplateName, _system);
+                if (error != null)
+                {
+                    Message = error;
+                    return;
+                }
+
+                _templateStore.Save(library);
+                string name = NewTemplateName.Trim();
+                ReloadTemplates(PersonalGridLibrary.Marker + name);
+                NewTemplateName = string.Empty;
+                Message = $"Đã lưu mẫu cá nhân \"{name}\" — dùng lại ở mọi bản vẽ (máy này, tài khoản Windows này).";
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                Message = "Không lưu được mẫu: " + ex.Message;
+            }
+        }
+
+        private void DeleteTemplate()
+        {
+            if (_templateStore is null || _selectedTemplate?.IsPersonal != true)
+            {
+                return;
+            }
+
+            try
+            {
+                string name = PersonalGridLibrary.NameOf(_selectedTemplate);
+                PersonalGridLibrary library = _templateStore.Load();
+                if (library.Remove(name))
+                {
+                    _templateStore.Save(library);
+                }
+
+                ReloadTemplates(null);
+                Message = $"Đã xóa mẫu cá nhân \"{name}\".";
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                Message = "Không xóa được mẫu: " + ex.Message;
+            }
+        }
+
+        private void ReloadTemplates(string? select)
+        {
+            Templates.Clear();
+            foreach (GridTemplate template in GridTemplates.All.Concat(_templateStore?.Load().ToTemplates() ?? new List<GridTemplate>()))
+            {
+                Templates.Add(template);
+            }
+
+            SelectedTemplate = select is null ? null : Templates.FirstOrDefault(t => t.Name == select);
+        }
+
         private void ApplyTemplate()
         {
             if (_selectedTemplate is null)
@@ -311,6 +411,7 @@ namespace TPArch.UI.Grids
             GridSystem fresh = _selectedTemplate.Build();
             fresh.Overhang = _system.Overhang;
             fresh.BubbleBothEnds = _system.BubbleBothEnds;
+            fresh.FollowComponents = _system.FollowComponents;
             _system = fresh;
             Message = $"Đã dùng mẫu \"{_selectedTemplate.Name}\" — sửa từng dòng cho đúng công trình (Hủy = giữ lưới cũ).";
             ReloadRows(_system.Groups.Select(g => g.Id).FirstOrDefault());
@@ -344,6 +445,7 @@ namespace TPArch.UI.Grids
             OnPropertyChanged(nameof(SelectedRow));
             OnPropertyChanged(nameof(Overhang));
             OnPropertyChanged(nameof(BubbleBothEnds));
+            OnPropertyChanged(nameof(FollowComponents));
             _warningsSeen = false;
             if (Issues.Count > 0)
             {
