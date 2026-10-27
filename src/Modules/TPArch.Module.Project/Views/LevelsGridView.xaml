@@ -11,37 +11,50 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </UserControl.Resources>
-  <!-- Tab "Trục &amp; Cos" (ADR-0007): tầng đang vẽ, tầng &amp; cao độ, lưới trục chung, mặt bằng các tầng. DataContext = ProjectViewModel. -->
+  <!-- Tab "Trục &amp; Cos" (ADR-0007): tầng &amp; cao độ (tầng đang vẽ chọn ở ô đầu khung — LevelSwitcher), lưới trục chung, mặt bằng các tầng. DataContext = ProjectViewModel. -->
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
-      <Border Style="{StaticResource Tpa.Card}">
-        <StackPanel>
-          <TextBlock Text="TẦNG ĐANG VẼ" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" Margin="0,0,0,4" />
-          <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Levels}"
-                    SelectedItem="{Binding WorkingLevel}" DisplayMemberPath="Display"
-                    ToolTip="Tường vẽ mới lấy chân tường = cos tầng này, cao tới đáy dầm tầng trên. Bấm chọn khung tên mặt bằng cũng đổi được." />
-          <TextBlock Text="{Binding WorkingText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Tầng &amp; cao độ" b:ExpanderMemory.Key="levels.levels" IsExpanded="True">
         <StackPanel>
-          <Button Content="⚙ Thiết lập tầng &amp; cao độ…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding EditLevelsCommand}"
-                  HorizontalAlignment="Left" ToolTip="Mở bảng điền cos các tầng + hình xem trước ở giữa màn hình" />
-          <TextBlock Text="{Binding LevelsSummary}" Style="{StaticResource Tpa.Text.Value}" TextWrapping="Wrap" Margin="2,4" />
-          <ItemsControl ItemsSource="{Binding Levels}" Margin="2,0,2,4">
+          <Button Content="Thiết lập tầng…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding EditLevelsCommand}"
+                  HorizontalAlignment="Left" ToolTip="Bảng tầng &amp; cos" />
+          <TextBlock Text="{Binding LevelsSummary}" Style="{StaticResource Tpa.Text.Value}" TextWrapping="Wrap" Margin="2,6,2,2" />
+          <!-- Bấm một dòng = tầng đang vẽ (cùng ô tầng ở đầu khung); dòng đang vẽ có vạch màu nhấn -->
+          <ItemsControl ItemsSource="{Binding Levels}" Margin="0,0,0,6" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid Margin="0,1">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="64" />
-                    <ColumnDefinition Width="56" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" />
-                  <TextBlock Grid.Column="1" Text="{Binding CosText}" Foreground="{DynamicResource Tpa.Text}" HorizontalAlignment="Right" />
-                  <TextBlock Grid.Column="2" Text="{Binding StoreyText}" ToolTip="Cao tầng" Foreground="{DynamicResource Tpa.TextMuted}" HorizontalAlignment="Right" />
-                </Grid>
+                <Button Command="{Binding DataContext.PickWorkingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}" Cursor="Hand" Focusable="False" ToolTip="Vẽ ở tầng này">
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <Border x:Name="Row" Background="Transparent" CornerRadius="4" Padding="0,3,4,3">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="64" />
+                            <ColumnDefinition Width="52" />
+                          </Grid.ColumnDefinitions>
+                          <Border x:Name="Bar" CornerRadius="1.5" Background="{DynamicResource Tpa.Accent}" Visibility="Hidden" />
+                          <TextBlock x:Name="NameText" Grid.Column="1" Margin="7,0,0,0" Text="{Binding Name}" Foreground="{DynamicResource Tpa.Text}" />
+                          <TextBlock Grid.Column="2" Text="{Binding CosText}" Foreground="{DynamicResource Tpa.Text}" HorizontalAlignment="Right" />
+                          <TextBlock Grid.Column="3" Text="{Binding StoreyText}" Foreground="{DynamicResource Tpa.TextMuted}" HorizontalAlignment="Right" />
+                        </Grid>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsWorking}" Value="True">
+                          <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                          <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold" />
+                          <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+                        </DataTrigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Button.Template>
+                </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -53,16 +66,12 @@
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Lưới trục chung" b:ExpanderMemory.Key="levels.grid" IsExpanded="True">
         <StackPanel>
-          <Button Content="⚙ Thiết lập lưới trục…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding EditGridCommand}"
-                  HorizontalAlignment="Left"
-                  ToolTip="Mở bảng lưới trục chung giữa màn hình (nhóm song song / xiên / quạt / cung, trục phụ, mẫu nhanh). Chưa có lưới → chọn điểm gốc để vẽ; đã có → mọi lưới (mặt bằng các tầng, trích đoạn) cập nhật, giữ vị trí riêng" />
-          <UniformGrid Columns="2" Margin="0,4,0,0">
-            <Button Content="+ Vẽ trục…" Style="{StaticResource Tpa.Button}" Command="{Binding GridAxisCommand}"
-                    ToolTip="Thêm trục ngay trên bản vẽ: song song cách (2a), vuông góc, xoay quanh nút, đường, cung. Bấm chọn lưới → mini panel trục; kéo grip giữa trục = dời, đầu trục = kéo dài" />
-            <Button Content="Nét CAD → trục…" Style="{StaticResource Tpa.Button}" Command="{Binding GridFromCurvesCommand}"
-                    ToolTip="Chọn line / arc / polyline có sẵn trên bản vẽ → tool gợi ý nhóm trục + tên → bảng lưới mở sẵn → OK. Đã có lưới → Thêm vào lưới (hệ trục mới thêm vào lưới chung, đúng chỗ nét) hoặc Thay lưới" />
-            <Button Content="Kiểm tra lưới" Style="{StaticResource Tpa.Button}" Command="{Binding GridCheckCommand}"
-                    ToolTip="Trùng tên, trục gần song song / gần trùng, nút quá sát, trục chưa tên, điểm gắn hỏng — chọn số lỗi để zoom tới" />
+          <Button Content="Thiết lập lưới…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding EditGridCommand}"
+                  HorizontalAlignment="Left" ToolTip="Bảng lưới trục chung" />
+          <UniformGrid Columns="3" Margin="0,4,0,0">
+            <Button Content="Vẽ trục" Style="{StaticResource Tpa.Button}" Command="{Binding GridAxisCommand}" ToolTip="Thêm trục trên bản vẽ" />
+            <Button Content="Từ nét CAD" Style="{StaticResource Tpa.Button}" Command="{Binding GridFromCurvesCommand}" ToolTip="Nét có sẵn thành trục" />
+            <Button Content="Kiểm tra" Style="{StaticResource Tpa.Button}" Command="{Binding GridCheckCommand}" ToolTip="Tìm lỗi lưới" />
           </UniformGrid>
           <TextBlock Text="{Binding GridSummary}" Style="{StaticResource Tpa.Text.Value}" TextWrapping="Wrap" Margin="2,4" />
           <Border Background="#1E1E1E" CornerRadius="6" Padding="6">
@@ -73,11 +82,10 @@
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Mặt bằng các tầng" b:ExpanderMemory.Key="levels.plans" IsExpanded="True">
         <StackPanel>
-          <Button Content="▦ Đặt mặt bằng tầng…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding PlanViewCommand}"
-                  HorizontalAlignment="Left"
-                  ToolTip="Bấm điểm gốc → lưới chung + tên &quot;MẶT BẰNG TẦNG n&quot; + tỷ lệ + cos sàn. Gõ T chọn tầng, M = mọi tầng xếp cạnh nhau" />
+          <Button Content="Đặt mặt bằng…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding PlanViewCommand}"
+                  HorizontalAlignment="Left" ToolTip="Khung mặt bằng một tầng / mọi tầng" />
           <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
-                     Text="Mỗi tầng một vùng làm việc trên Model. Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo; tường vẽ mới thuộc tầng đó." />
+                     Text="Xem khung mặt bằng tầng nào, vẽ ở tầng đó." />
         </StackPanel>
       </Expander>
     </StackPanel>

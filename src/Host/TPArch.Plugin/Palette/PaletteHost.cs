@@ -62,7 +62,7 @@ namespace TPArch.Plugin.Palette
         private static PaletteSet Create(TpaHost host)
         {
             // Chế độ sáng / tối: lựa chọn của người dùng, chưa chọn → theo theme AutoCAD (COLORTHEME 1 = sáng).
-            ShellPreferences preferences = ShellPreferences.Load();
+            ShellPreferences preferences = ShellPreferences.Current;
             bool dark = preferences.Theme switch
             {
                 "light" => false,
@@ -113,9 +113,22 @@ namespace TPArch.Plugin.Palette
                 DockEnabled = DockSides.Left | DockSides.Right,
             };
 
+            var headerItems = new List<object>();
+            foreach (Func<object> create in host.PaletteHeaderItems)
+            {
+                try
+                {
+                    headerItems.Add(create());
+                }
+                catch (Exception ex)
+                {
+                    host.Logger.Error("Không tạo được phần tử đầu khung palette.", ex);
+                }
+            }
+
             try
             {
-                palette.AddVisual("TP-Arch", new TpaShell(new ShellViewModel(tabs, host.Commands, preferences)));
+                palette.AddVisual("TP-Arch", new TpaShell(new ShellViewModel(tabs, host.Commands, preferences, headerItems)));
             }
             catch (Exception ex)
             {

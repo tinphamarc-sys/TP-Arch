@@ -21,8 +21,14 @@ namespace TPArch.UI.Shell
         private ShellTab? _selected;
         private bool _isExpanded;
 
-        public ShellViewModel(IEnumerable<ShellTab> tabs, ICommandSender commands, ShellPreferences preferences)
+        /// <param name="headerItems">Phần tử module gắn vào đầu khung cạnh logo (vd. ô tầng đang vẽ); không có → hiện chữ "TP-Arch".</param>
+        public ShellViewModel(IEnumerable<ShellTab> tabs, ICommandSender commands, ShellPreferences preferences, IEnumerable<object>? headerItems = null)
         {
+            foreach (object item in headerItems ?? Enumerable.Empty<object>())
+            {
+                HeaderItems.Add(item);
+            }
+
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
             List<ShellTab> ordered = (tabs ?? throw new ArgumentNullException(nameof(tabs)))
@@ -70,6 +76,11 @@ namespace TPArch.UI.Shell
 
         /// <summary>Phần trên thanh icon: tiêu đề chặng + các tab.</summary>
         public ObservableCollection<object> MainEntries { get; } = new ObservableCollection<object>();
+
+        /// <summary>Phần tử module gắn vào đầu khung (hiện ở mọi tab).</summary>
+        public ObservableCollection<object> HeaderItems { get; } = new ObservableCollection<object>();
+
+        public bool HasHeaderItems => HeaderItems.Count > 0;
 
         /// <summary>Đáy thanh icon: Tiêu chuẩn, Trợ giúp.</summary>
         public ObservableCollection<ShellTab> FooterTabs { get; } = new ObservableCollection<ShellTab>();

@@ -1,3 +1,5 @@
+using System;
+
 namespace TPArch.Core.Abstractions
 {
     /// <summary>
@@ -18,6 +20,12 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Thêm một tab vào palette TP-Arch.</summary>
         void AddPaletteTab(PaletteTabRegistration tab);
+
+        /// <summary>
+        /// Thêm một phần tử vào đầu khung palette, cạnh logo — hiện ở MỌI tab (vd. ô "tầng đang vẽ" của module Công trình).
+        /// <paramref name="createView"/> trả về WPF UIElement, gọi một lần khi tạo palette.
+        /// </summary>
+        void AddPaletteHeaderItem(Func<object> createView);
 
         /// <summary>Thêm một nút vào tab ribbon "TP-Arch".</summary>
         void AddRibbonButton(RibbonButtonRegistration button);

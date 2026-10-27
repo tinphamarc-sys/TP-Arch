@@ -68,6 +68,13 @@ namespace TPArch.Module.Project.ViewModels
 
             SaveCommand = new RelayCommand(Save, () => _isDirty);
             EditLevelsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelsForm));
+            PickWorkingCommand = new RelayCommand(p =>
+            {
+                if (p is LevelRowViewModel row)
+                {
+                    WorkingLevel = row;
+                }
+            });
             ExportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageExport));
             ImportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageImport));
             ResetDefaultsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ResetDefaults));
@@ -209,6 +216,9 @@ namespace TPArch.Module.Project.ViewModels
                 _service.Pending = BuildModel();
             }
         }
+
+        /// <summary>Bấm một dòng tầng trên tab Trục &amp; Cos → tầng đang vẽ.</summary>
+        public ICommand PickWorkingCommand { get; }
 
         public ICommand PlanViewCommand { get; }
 

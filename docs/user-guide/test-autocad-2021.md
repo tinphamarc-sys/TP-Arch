@@ -625,6 +625,17 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 536 | Xuất → lưu hồ sơ vào một thư mục khác thư mục bản vẽ (vd. D:\HoSo) | Lưu được; dòng lệnh "đã xuất …" |
 | 537 | Nạp | Hộp mở ngay thư mục D:\HoSo, ô tên file chọn sẵn hồ sơ mới nhất; Nạp chạy như 528 |
 | 538 | Bản vẽ khác chưa xuất / nạp lần nào trên máy mới → Nạp | Hộp mở ở thư mục của bản vẽ |
+| 539 | (Tầng đang vẽ 27/10) Mở palette, chọn lần lượt các tab | Đầu khung cạnh logo có ô "▽ Tầng 1 ±0.000 ⌄" ở MỌI tab (chữ "TP-Arch" không còn ở đó) |
+| 540 | Bấm ô tầng | Danh sách tầng cao → thấp, tầng đang vẽ có vạch cam; dòng "Theo khung đang xem ✓", "Thiết lập tầng…", dòng "Tường mới: chân …, cao …"; bấm ra ngoài là đóng |
+| 541 | Chọn Tầng 2 trong danh sách → vẽ tường | Ô đổi "Tầng 2 +3.600"; tường mới chân +3.600; mini panel vẽ tường ghi Tầng 2 |
+| 542 | Tab Trục & Cos | Không còn thẻ "Tầng đang vẽ"; bấm một dòng tầng → dòng đó có vạch cam, ô đầu khung đổi theo |
+| 543 | Nhìn thanh trạng thái AutoCAD (đáy màn hình) | Có ô "Tầng 2  +3.600"; ẩn palette vẫn thấy |
+| 544 | Bấm ô đó trên thanh trạng thái | Menu: các tầng (tầng đang vẽ có ✓), Theo khung đang xem, Thiết lập tầng…; chọn tầng → ô palette + ô trạng thái cùng đổi |
+| 545 | Đặt mặt bằng mọi tầng (Trục & Cos › Đặt mặt bằng… → M) → PAN / ZOOM sang khung "MẶT BẰNG TẦNG 2" | Dòng lệnh "tầng đang vẽ → Tầng 2 (+3.600), theo khung đang xem"; hai ô tầng đổi; vẽ tường ở đó → thuộc Tầng 2 |
+| 546 | Đang ở khung Tầng 2, chọn tay Tầng 3 → PAN nhẹ trong khung Tầng 2 | Giữ Tầng 3 (chỉ đổi khi sang khung khác) |
+| 547 | Bỏ ✓ "Theo khung đang xem" → PAN sang khung tầng khác | Không tự đổi; đóng mở AutoCAD vẫn nhớ đã tắt |
+| 548 | Gõ TPA_LEVEL_UP / TPA_LEVEL_DOWN (hoặc 'TPA_LEVEL_UP giữa lệnh vẽ tường) | Lên / xuống một tầng, dòng lệnh báo tầng mới; ở tầng cao nhất báo "đang ở tầng cao nhất" |
+| 549 | Cuộn tab dài (Trục & Cos, Tiêu chuẩn), mở ô chọn kiểu trên mini panel tường / bảng kiểu tường | Thanh cuộn mảnh tối, dày lên khi rê chuột; ô chọn nền tối, danh sách tối bo góc, mục đang chọn chữ cam; ô gõ được (vd. bảng kiểu tường) vẫn gõ được |
 
 ## G. Gửi kết quả cho Claude
 

@@ -57,6 +57,11 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    thanh nút ở đáy tab. Icon Lưu tô màu nhấn khi có thay đổi chưa lưu, mờ khi không có gì để lưu.
 13. **Hộp chọn file mở sẵn đúng thư mục**: thư mục dùng lần trước (nhớ trong %AppData%\TPArch) → thư mục bản vẽ; khi mở file thì
    chọn sẵn file mới nhất. Người dùng không phải đi tìm.
+14. **Ngữ cảnh làm việc luôn thấy, không bắt quay lại tab** (chốt 27/10): tầng đang vẽ hiện ở đầu khung palette (mọi tab) + thanh trạng thái
+   AutoCAD, đổi một chạm, tự theo khung mặt bằng đang xem (spec `docs/specs/project/working-level.md`). Thông tin ngữ cảnh mới (vd. hạng mục,
+   pha) theo cùng cách: `ITpaHost.AddPaletteHeaderItem`.
+15. **Không để control mặc định của Windows lạc tông**: thanh cuộn, ô chọn, danh sách… dùng style `Tpa.*` trong `Dark.xaml` (thanh cuộn mảnh tự áp
+   cho mọi view merge theme; ComboBox dùng `Tpa.ComboBox`).
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

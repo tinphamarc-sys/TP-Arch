@@ -205,8 +205,27 @@
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
           </Canvas>
         </Viewbox>
+        <!-- Module gắn vào cạnh logo (ô tầng đang vẽ…); không có thì hiện chữ "TP-Arch" (thanh tiêu đề AutoCAD đã ghi tên tool) -->
+        <ItemsControl ItemsSource="{Binding HeaderItems}" Margin="8,0,6,0" VerticalAlignment="Center" Focusable="False"
+                      Visibility="{Binding HasHeaderItems, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
         <TextBlock Text="TP-Arch" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Medium"
-                   Foreground="{DynamicResource Tpa.Text}" />
+                   Foreground="{DynamicResource Tpa.Text}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasHeaderItems}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
       </DockPanel>
     </Border>
 

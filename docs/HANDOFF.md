@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-27 — Claude Code (web), giao diện icon + quy tắc chữ ít (PR #28 đã merge)
+Cập nhật: 2026-10-27 — Claude Code (web), tầng đang vẽ luôn thấy + thanh cuộn / ô chọn tối (PR #29)
 
 ## Đã phát hành
 
@@ -147,6 +147,10 @@ Cập nhật: 2026-10-27 — Claude Code (web), giao diện icon + quy tắc ch�
   Lưu thành icon cạnh tên tab (`TPArch.UI.Shell.TabHeader.Actions`, style `Tpa.IconButton` / `Tpa.Icon.*`), bỏ thanh Lưu / Bỏ thay đổi ở đáy (Dự án, Chú thích);
   Hồ sơ: 3 nút icon Xuất / Nạp / Gốc; hộp Xuất / Nạp mở ở thư mục lần trước → thư mục bản vẽ, Nạp chọn sẵn file mới nhất. Quy tắc mới AGENTS.md "Nguyên tắc giao diện"
   mục 11–13 + `docs/specs/ui/README.md`. Chờ thử F 533–538.
+- **Tầng đang vẽ luôn thấy** (cùng nhánh / PR #29 — người dùng gửi ảnh tab Trục & Cos 27/10: vẽ không biết đang ở tầng nào): ô tầng ở đầu khung palette (mọi tab,
+  bấm → chọn tầng / Theo khung đang xem / Thiết lập tầng…), ô tầng trên thanh trạng thái AutoCAD, tầng tự đổi theo khung mặt bằng đang xem (như Revit), lệnh
+  `TPA_LEVEL_UP / _DOWN`; tab Trục & Cos bỏ thẻ tầng đang vẽ, bấm dòng tầng để chọn. Toàn tool: thanh cuộn mảnh tối + ComboBox tối. Quy tắc AGENTS.md mục 14–15.
+  Spec `docs/specs/project/working-level.md`. Chờ thử F 539–549.
 
 ## Cách người dùng làm việc (chốt 24/10)
 

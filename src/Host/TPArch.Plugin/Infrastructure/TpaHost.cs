@@ -14,6 +14,7 @@ namespace TPArch.Plugin.Infrastructure
     {
         private readonly List<ITpaModule> _modules = new List<ITpaModule>();
         private readonly List<PaletteTabRegistration> _paletteTabs = new List<PaletteTabRegistration>();
+        private readonly List<Func<object>> _paletteHeaderItems = new List<Func<object>>();
         private readonly List<RibbonButtonRegistration> _ribbonButtons = new List<RibbonButtonRegistration>();
         private readonly List<string> _moduleFailures = new List<string>();
         private readonly Dictionary<Type, object> _services = new Dictionary<Type, object>();
@@ -39,10 +40,16 @@ namespace TPArch.Plugin.Infrastructure
 
         public IReadOnlyList<RibbonButtonRegistration> RibbonButtons => _ribbonButtons;
 
+        /// <summary>Phần tử đầu khung palette module đăng ký (theo thứ tự nạp module).</summary>
+        public IReadOnlyList<Func<object>> PaletteHeaderItems => _paletteHeaderItems;
+
         public IReadOnlyList<string> ModuleFailures => _moduleFailures;
 
         public void AddPaletteTab(PaletteTabRegistration tab) =>
             _paletteTabs.Add(tab ?? throw new ArgumentNullException(nameof(tab)));
+
+        public void AddPaletteHeaderItem(Func<object> createView) =>
+            _paletteHeaderItems.Add(createView ?? throw new ArgumentNullException(nameof(createView)));
 
         public void AddRibbonButton(RibbonButtonRegistration button) =>
             _ribbonButtons.Add(button ?? throw new ArgumentNullException(nameof(button)));

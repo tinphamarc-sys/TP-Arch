@@ -110,3 +110,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Tab Dự án gọn (27/10): chỉ Tên / Chủ đầu tư / Địa điểm / Ghi chú (`ProjectInfo.Note`, schema 3); đơn vị thiết kế / người vẽ ở ⚙ Tiêu chuẩn (`ProjectSettings.TitleBlock`).
   Hồ sơ dự án: `Commands/ProjectCommands.Package.cs` (`TPA_PROJECT_EXPORT / _IMPORT / _RESET`; NOD `TPA_…` + %AppData%\TPArch, tự sao lưu `Backups`), Core
   `Persistence/ProjectPackage.cs`. Spec `docs/specs/project/project-package.md`.
+- Tầng đang vẽ luôn thấy (27/10, spec `docs/specs/project/working-level.md`): `Views/LevelSwitcher` + `ViewModels/LevelSwitcherViewModel` (gắn đầu khung qua
+  `host.AddPaletteHeaderItem`), `Services/LevelStatusPane` (ô thanh trạng thái AutoCAD, gắn ở Idle đầu), `Services/LevelViewFollower` (tự theo khung mặt bằng
+  đang xem, Core `LevelFollow`; bật / tắt `ILevelFollowOption`, nhớ `ShellPreferences.Current.ManualLevel`), lệnh `TPA_LEVEL_UP / _DOWN`
+  (`Commands/ProjectCommands.WorkingLevel.cs`, Core `LevelChoices`). Tab Trục & Cos không còn thẻ tầng đang vẽ — bấm dòng tầng (`PickWorkingCommand`).
