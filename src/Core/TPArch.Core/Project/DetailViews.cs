@@ -118,11 +118,19 @@ namespace TPArch.Core.Project
     /// <summary>Một trục bị cắt theo vùng trích (toạ độ cục bộ của vùng: tâm = 0, chưa phóng).</summary>
     public sealed class ClippedAxis
     {
-        public ClippedAxis(Segment2 line, string name, bool vertical)
+        public ClippedAxis(Segment2 line, string name, bool vertical, string? groupId = null)
         {
             Line = line;
             Name = name ?? string.Empty;
             Vertical = vertical;
+            GroupId = groupId;
+        }
+
+        /// <summary>Trục cung bị cắt (G4): một khúc cung nằm trong vùng; <see cref="Line"/> = dây cung.</summary>
+        public ClippedAxis(Curve2 arc, string name, string? groupId = null)
+            : this(new Segment2((arc ?? throw new ArgumentNullException(nameof(arc))).Start, arc.End), name, false, groupId)
+        {
+            Arc = arc;
         }
 
         public Segment2 Line { get; }
@@ -131,6 +139,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Thuộc họ trục dọc (1, 2, 3…) của lưới.</summary>
         public bool Vertical { get; }
+
+        /// <summary>Nhóm của trục (dim trục theo từng nhóm — G4); null = trục lẻ.</summary>
+        public string? GroupId { get; }
+
+        /// <summary>Khúc cung (null = trục thẳng).</summary>
+        public Curve2? Arc { get; }
     }
 
     /// <summary>Một đường dim (toạ độ khung trích đoạn, đã phóng) + số đo thật.</summary>
@@ -146,6 +160,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Dim theo phương đứng (chữ xoay 90°).</summary>
         public bool Vertical { get; set; }
+
+        /// <summary>Góc chữ (radian) cho dim xiên (G4); null = theo <see cref="Vertical"/>.</summary>
+        public double? TextRotation { get; set; }
     }
 
     /// <summary>Hình khung trích đoạn (toạ độ cục bộ khung: tâm vùng = 0, đã phóng).</summary>
@@ -154,6 +171,9 @@ namespace TPArch.Core.Project
         public List<Segment2> Border { get; } = new List<Segment2>();
 
         public List<Segment2> Axes { get; } = new List<Segment2>();
+
+        /// <summary>Trục cung (đã phóng) — G4.</summary>
+        public List<Curve2> Arcs { get; } = new List<Curve2>();
 
         public List<(Vector2 Center, string Name)> Bubbles { get; } = new List<(Vector2 Center, string Name)>();
 
@@ -227,7 +247,7 @@ namespace TPArch.Core.Project
         public static List<ClippedAxis> ClipAxes(AxisGrid placed, Vector2 center, double angle, double width, double height) =>
             placed is null ? new List<ClippedAxis>() : ClipAxes(PlacedGrid.FromAxisGrid(placed), center, angle, width, height);
 
-        /// <summary>Như trên, lưới v2 đã đặt (G1b): "dọc" = trục thuộc nhóm xếp sang phải (như v1). Trục cung chưa tính (G4).</summary>
+        /// <summary>Như trên, lưới v2 đã đặt (G1b): "dọc" = trục thuộc nhóm xếp sang phải (như v1). G4: trục cung cắt thành các khúc nằm trong vùng.</summary>
         public static List<ClippedAxis> ClipAxes(PlacedGrid placed, Vector2 center, double angle, double width, double height)
         {
             var result = new List<ClippedAxis>();
@@ -236,20 +256,67 @@ namespace TPArch.Core.Project
                 return result;
             }
 
-            foreach (LaidOutAxis laidOut in placed.Layout().Axes.Where(a => !a.Curve.IsArc))
+            foreach (LaidOutAxis laidOut in placed.Layout().Axes)
             {
+                string name = laidOut.Name;
+                if (laidOut.Curve.IsArc)
+                {
+                    Curve2 c = laidOut.Curve;
+                    Curve2 local = Curve2.Arc(ToLocal(c.Center, center, angle), c.Radius, c.StartAngle - angle, c.Sweep);
+                    foreach (Curve2 piece in ClipArc(local, width / 2, height / 2))
+                    {
+                        result.Add(new ClippedAxis(piece, name, laidOut.GroupId));
+                    }
+
+                    continue;
+                }
+
                 var line = new Segment2(laidOut.Curve.Start, laidOut.Curve.End);
                 bool vertical = GridObjects.FamilyOf(placed.System, laidOut.Id) == GridObjects.VerticalFamily;
-                string name = laidOut.Name;
                 var a = ToLocal(line.Start, center, angle);
                 var b = ToLocal(line.End, center, angle);
                 if (Clip(a, b, width / 2, height / 2, out Segment2 clipped) && clipped.Vector.Length > 1)
                 {
-                    result.Add(new ClippedAxis(clipped, name, vertical));
+                    result.Add(new ClippedAxis(clipped, name, vertical, laidOut.GroupId));
                 }
             }
 
             return result;
+        }
+
+        /// <summary>Cắt cung theo hình chữ nhật [−hw, hw] × [−hh, hh] → các khúc nằm trong (dài &gt; 1 mm).</summary>
+        public static List<Curve2> ClipArc(Curve2 arc, double hw, double hh)
+        {
+            var pieces = new List<Curve2>();
+            if (arc is null || !arc.IsArc)
+            {
+                return pieces;
+            }
+
+            var corners = new[] { new Vector2(-hw, -hh), new Vector2(hw, -hh), new Vector2(hw, hh), new Vector2(-hw, hh) };
+            var cuts = new List<double> { 0, 1 };
+            for (int i = 0; i < 4; i++)
+            {
+                foreach ((Vector2 point, _, _) in CurveIntersect.Between(arc, Curve2.Line(corners[i], corners[(i + 1) % 4])))
+                {
+                    cuts.Add(arc.ClosestParameter(point));
+                }
+            }
+
+            cuts = cuts.Distinct().OrderBy(t => t).ToList();
+            bool Inside(Vector2 p) => p.X >= -hw - Tolerance.Length && p.X <= hw + Tolerance.Length && p.Y >= -hh - Tolerance.Length && p.Y <= hh + Tolerance.Length;
+            for (int k = 0; k + 1 < cuts.Count; k++)
+            {
+                double t0 = cuts[k], t1 = cuts[k + 1];
+                if ((t1 - t0) * arc.Length <= 1 || !Inside(arc.PointAt((t0 + t1) / 2)))
+                {
+                    continue;
+                }
+
+                pieces.Add(arc.Sub(t0, t1));
+            }
+
+            return pieces;
         }
 
         /// <summary>
@@ -271,8 +338,24 @@ namespace TPArch.Core.Project
 
             double lowest = -halfH;
             double leftmost = -halfW;
+            var straight = new List<(ClippedAxis Axis, Vector2 BubbleEnd, Vector2 Toward)>(); // để dim nhóm xiên
             foreach (ClippedAxis axis in axes ?? Array.Empty<ClippedAxis>())
             {
+                if (axis.Arc is Curve2 arc)
+                {
+                    // Cung: phóng k; bóng ở đầu đầu, nối bằng đoạn thẳng theo tiếp tuyến ra ngoài.
+                    Curve2 big = Curve2.Arc(arc.Center * k, arc.Radius * k, arc.StartAngle, arc.Sweep);
+                    layout.Arcs.Add(big);
+                    Vector2 outwardArc = big.TangentAt(0) * -1;
+                    Vector2 lead = big.Start + (outwardArc * ext);
+                    layout.Axes.Add(new Segment2(big.Start, lead));
+                    Vector2 arcBubble = lead + (outwardArc * bubbleRadius);
+                    layout.Bubbles.Add((arcBubble, axis.Name));
+                    lowest = Math.Min(lowest, arcBubble.Y - bubbleRadius);
+                    leftmost = Math.Min(leftmost, arcBubble.X - bubbleRadius);
+                    continue;
+                }
+
                 Vector2 a = axis.Line.Start * k;
                 Vector2 b = axis.Line.End * k;
                 Vector2 dir = (b - a).Normalized();
@@ -285,19 +368,21 @@ namespace TPArch.Core.Project
                 layout.Axes.Add(new Segment2(bubbleEnd, otherEnd));
                 Vector2 bubble = bubbleEnd + (outward * bubbleRadius);
                 layout.Bubbles.Add((bubble, axis.Name));
+                straight.Add((axis, bubble, outward * -1));
                 lowest = Math.Min(lowest, bubble.Y - bubbleRadius);
                 leftmost = Math.Min(leftmost, bubble.X - bubbleRadius);
             }
 
             // Dim chuỗi trục dọc (phía dưới) và trục ngang (bên trái) — chỉ trục song song với cạnh vùng.
             List<double> xs = (axes ?? Array.Empty<ClippedAxis>())
-                .Where(x => x.Vertical && Math.Abs(x.Line.Vector.X) < 1e-6).Select(x => x.Line.Start.X).OrderBy(x => x).ToList();
+                .Where(x => x.Arc is null && x.Vertical && Math.Abs(x.Line.Vector.X) < 1e-6).Select(x => x.Line.Start.X).OrderBy(x => x).ToList();
             List<double> ys = (axes ?? Array.Empty<ClippedAxis>())
-                .Where(x => !x.Vertical && Math.Abs(x.Line.Vector.Y) < 1e-6).Select(x => x.Line.Start.Y).OrderBy(y => y).ToList();
+                .Where(x => x.Arc is null && !x.Vertical && Math.Abs(x.Line.Vector.Y) < 1e-6).Select(x => x.Line.Start.Y).OrderBy(y => y).ToList();
             double dimRow = lowest - (textHeight * 1.5);
             double dimCol = leftmost - (textHeight * 1.5);
             AddChain(layout, xs, k, dimRow, textHeight, vertical: false);
             AddChain(layout, ys, k, dimCol, textHeight, vertical: true);
+            AddObliqueChains(layout, straight, k, bubbleRadius, textHeight);
             if (xs.Count >= 2)
             {
                 lowest = dimRow - (xs.Count >= 3 ? textHeight * 2 : 0);
@@ -343,6 +428,52 @@ namespace TPArch.Core.Project
                 double total = row - (textHeight * 2);
                 AddDim(layout, P(positions[0] * k, total), P(positions[positions.Count - 1] * k, total),
                     positions[positions.Count - 1] - positions[0], textHeight, vertical);
+            }
+        }
+
+        /// <summary>
+        /// Dim trục theo TỪNG NHÓM xiên (G4): trục thẳng cùng nhóm, song song nhau, không song song cạnh vùng (≥ 2 trục) → một chuỗi dim vuông góc trục,
+        /// đặt ngoài bóng tên phía đầu có bóng; chữ xoay theo đường dim (đọc xuôi).
+        /// </summary>
+        private static void AddObliqueChains(DetailLayout layout, List<(ClippedAxis Axis, Vector2 BubbleEnd, Vector2 Toward)> axes, double k, double bubbleRadius,
+            double textHeight)
+        {
+            foreach (var group in axes.Where(x => x.Axis.GroupId != null).GroupBy(x => x.Axis.GroupId))
+            {
+                var members = group.ToList();
+                Vector2 u = members[0].Toward; // từ bóng vào trong vùng
+                bool frameParallel = Math.Abs(u.X) < 1e-6 || Math.Abs(u.Y) < 1e-6;
+                if (members.Count < 2 || frameParallel || members.Any(m => Math.Abs(m.Toward.Cross(u)) > 1e-6))
+                {
+                    continue;
+                }
+
+                // Đường dim: lùi ra sau bóng tên xa nhất 1,5 × chữ, vuông góc trục.
+                double s0 = members.Min(m => m.BubbleEnd.Dot(u)) - bubbleRadius - (textHeight * 1.5);
+                Vector2 v = u.PerpendicularLeft();
+                List<Vector2> feet = members
+                    .Select(m => (m.Axis.Line.Start * k) + (u * (s0 - (m.Axis.Line.Start * k).Dot(u))))
+                    .OrderBy(p => p.Dot(v))
+                    .ToList();
+                double rotation = Math.Atan2(v.Y, v.X);
+                if (rotation <= -Math.PI / 2 || rotation > Math.PI / 2)
+                {
+                    rotation += rotation > 0 ? -Math.PI : Math.PI; // chữ đọc xuôi
+                }
+
+                for (int i = 1; i < feet.Count; i++)
+                {
+                    Vector2 a = feet[i - 1], b = feet[i];
+                    Vector2 mid = (a + b) * 0.5;
+                    layout.Dims.Add(new DimLine
+                    {
+                        A = a,
+                        B = b,
+                        Text = (a.DistanceTo(b) / k).ToString("0.##", CultureInfo.InvariantCulture),
+                        TextAt = mid + (Angles.Direction(rotation + (Math.PI / 2)) * (textHeight * 0.75)),
+                        TextRotation = rotation,
+                    });
+                }
             }
         }
 

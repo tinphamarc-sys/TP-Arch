@@ -140,6 +140,32 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(866.0254 + 100, AnnotationRules.BottomReserve(new[] { chain }, 0, 200), 3);
         }
 
+        [Fact]
+        public void Fan_Gets_Angular_Steps_Total_And_Radius_Chain()
+        {
+            GridSystem system = TPArch.Core.Tests.Grids.GridTestData.Fan(); // quạt 9–12 bước 30° tại A-1 + cung E–G R6000 / 8000 / 10000
+            List<FanDim> dims = AnnotationRules.FanDims(system, Space);
+
+            List<FanDim> steps = dims.Where(d => d.Angular && d.Layer == 1).ToList();
+            Assert.Equal(3, steps.Count);
+            Assert.All(steps, d => Assert.Equal(30, d.Value, 6));
+            FanDim total = Assert.Single(dims, d => d.Angular && d.Layer == 2);
+            Assert.Equal(90, total.Value, 6);
+            Assert.Equal(10000 + (1.5 * Space), steps[0].A.DistanceTo(steps[0].Center), 6); // ngoài cung ngoài cùng
+            Assert.Equal(steps[0].At.DistanceTo(steps[0].Center), steps[0].A.DistanceTo(steps[0].Center), 6);
+
+            List<FanDim> radii = dims.Where(d => !d.Angular).ToList();
+            Assert.Equal(new[] { 6000.0, 2000, 2000 }, radii.Select(d => Math.Round(d.Value, 6)));
+            Assert.Equal(0, radii[0].A.DistanceTo(radii[0].Center), 6); // từ tâm
+
+            var needs = new GridOverhangNeeds();
+            AnnotationRules.RequiredFanOverhangs(system, dims, Space, needs);
+            Assert.Equal((2.5 * Space) + (0.5 * Space), needs.For("fan").End!.Value, 6); // tới dim tổng + 0,5 dimspace
+            Assert.Equal(2 * Space, needs.For("arcs").Start!.Value, 6);
+            GridSystem fitted = needs.Apply(system)!;
+            Assert.Equal(Math.Ceiling(3 * Space / 50) * 50, fitted.Axes.First(a => a.Name == "10").EndOverhang!.Value, 9);
+        }
+
         /// <summary>Nhà phố 1–5 × A–D + cánh xoay 30° gắn tại D-5 (như GridTestData.LWing).</summary>
         private static GridSystem LWing()
         {

@@ -108,6 +108,11 @@ namespace TPArch.Cad.AutoCAD.Grids
                         ? new Circle(curve.Center.ToPoint3d(), Vector3d.ZAxis, curve.Radius) // cung khép kín (lưới tròn)
                         : (Entity)new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle);
                 Add(block, drawn, axisLayer);
+                foreach (Segment2 leader in axis.Leaders)
+                {
+                    Add(block, EntityFactory.CreateLine(leader), axisLayer); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
+                }
+
                 List<string> tags = GridObjects.BubbleTags(grid.System, axis);
                 for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
                 {
