@@ -356,5 +356,34 @@ namespace TPArch.Core.Tests.Walls
             double angle = Math.Atan2(tag.At.Y, tag.At.X);
             Assert.Equal(Math.PI / 4, angle, 1);
         }
+    
+        [Fact]
+        public void Arc_Mid_Grip_Changes_Bulge_And_Keeps_Doors()
+        {
+            Wall wall = QuarterArc();
+            (int segment, Vector2 mid) = Assert.Single(WallGripRules.ArcMids(wall));
+            Assert.Equal(0, segment);
+            Assert.Equal(R / Math.Sqrt(2), mid.X, 6);
+
+            WallOpening door = WallOpening.CreateNew();
+            door.Width = 900;
+            door.Height = 2200;
+            door.Station = 1500;
+            wall.Openings.Add(door);
+            Vector2 doorBefore = WallGripRules.PointAtStation(WallGripRules.FrameOf(wall), door.Station)!.Value;
+
+            // Kéo điểm giữa ra xa hơn → cung phồng hơn, hai đầu đứng yên.
+            Assert.True(WallGripRules.MoveArcMid(wall, 0, new Vector2(4000, 4000)));
+            Assert.True(wall.Path[0].Bulge > Quarter);
+            Assert.Equal(P(R, 0), new Vector2(wall.Path[0].X, wall.Path[0].Y));
+            WallArc bent = WallPath.Arcs(wall).Single();
+            Assert.Equal(bent.Radius, new Vector2(4000, 4000).DistanceTo(bent.Center), 6); // cung qua điểm kéo
+            Vector2 doorAfter = WallGripRules.PointAtStation(WallGripRules.FrameOf(wall), door.Station)!.Value;
+            Assert.True(doorAfter.DistanceTo(doorBefore) < 400); // cửa bám chỗ cũ (chiếu lên cung mới)
+
+            // Kéo về đúng giữa dây cung → thành đoạn thẳng.
+            WallGripRules.MoveArcMid(wall, 0, new Vector2(R / 2, R / 2));
+            Assert.Equal(0, wall.Path[0].Bulge);
+        }
     }
 }

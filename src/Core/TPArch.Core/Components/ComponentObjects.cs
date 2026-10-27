@@ -339,6 +339,7 @@ namespace TPArch.Core.Components
             if (mirrored)
             {
                 beam.Offset = -beam.Offset;
+                beam.Bulge = -beam.Bulge; // dầm cong: lật đổi chiều cung (G5b)
             }
 
             return result;

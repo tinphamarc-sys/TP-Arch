@@ -327,10 +327,10 @@ namespace TPArch.Core.Components
         }
 
         /// <summary>Diện tích (m²).</summary>
-        public static double Area(Slab slab) => Math.Abs(Polyline2.SignedArea(slab.Points)) / 1e6;
+        public static double Area(Slab slab) => ArcFit.Area(slab.Points) / 1e6; // biên theo tường / dầm cong: công thức cung thật (G5b)
 
         /// <summary>Chu vi (m).</summary>
-        public static double Perimeter(Slab slab) => Polyline2.Length(slab.Points, true) / 1000;
+        public static double Perimeter(Slab slab) => ArcFit.Perimeter(slab.Points) / 1000;
 
         /// <summary>Bê tông (m³) = diện tích × dày.</summary>
         public static double ConcreteVolume(Slab slab) => Area(slab) * slab.Thickness / 1000;

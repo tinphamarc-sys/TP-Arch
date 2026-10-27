@@ -67,3 +67,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
 - Lưu `host` (Core `Grids/GridHosts.cs`): cột hút giao trục / T mọi giao trục → `ColumnRules.Attach` (`ColumnJig.Build`, `PlaceInWindow`); dầm T mọi nhịp →
   `BeamRules.Attach(beam, span)`, vẽ dầm nút → nút → `BeamRules.AttachBetween`. Chưa ai đọc `host` (đi theo lưới ở G6).
 
+## G5b — dầm cong, sàn cung thật (đã code 27/10, chờ build)
+
+- `Beam.Bulge`; `BeamRules.Outline / Pieces / Edges / AxisPoints / AxisLength / ClearLength / Middle` theo cung (spec grid-v2 "Ghi chú G5b"). `BeamRenderer`:
+  vật che = `Pieces` (đa giác lồi), dầm cong vẽ bằng polyline có cung (`Polyline2.Chains` + `EntityFactory.CreateArcPolyline`); `BeamReader` MIRROR đổi dấu
+  bulge. `GridSpan.Bulge` → `TPA_BEAM_GRID` tạo dầm cong; `BeamJig` từ khóa Cung (`ArcNext`, rê điểm trên cung = `FixedEnd`).
+- Sàn: `SlabRules.Area / Perimeter` theo `ArcFit`; `SlabRenderer` biên polyline có cung, dầm cong góp dây cung vào `RegionFinder`.
+

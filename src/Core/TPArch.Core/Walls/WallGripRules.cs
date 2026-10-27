@@ -69,6 +69,53 @@ namespace TPArch.Core.Walls
             return true;
         }
 
+        /// <summary>Grip giữa mỗi đoạn cong (G5b): (chỉ số đoạn gốc, điểm giữa cung).</summary>
+        public static List<(int Segment, Vector2 Point)> ArcMids(Wall wall)
+        {
+            var result = new List<(int, Vector2)>();
+            if (wall is null)
+            {
+                return result;
+            }
+
+            int n = wall.Path.Count;
+            for (int i = 0; i < (wall.Closed ? n : n - 1); i++)
+            {
+                WallVertex a = wall.Path[i], b = wall.Path[(i + 1) % n];
+                if (Math.Abs(a.Bulge) > WallPath.StraightBulge)
+                {
+                    result.Add((i, ArcFit.MidPoint(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), a.Bulge)));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Kéo điểm giữa đoạn <paramref name="segment"/> (G5b): hai đầu đứng yên, đoạn thành cung qua <paramref name="to"/> (thẳng hàng → đoạn thẳng).
+        /// Cửa giữ vị trí thật như <see cref="MoveVertex"/>. False nếu chỉ số sai.
+        /// </summary>
+        public static bool MoveArcMid(Wall wall, int segment, Vector2 to)
+        {
+            if (wall is null || segment < 0 || segment >= (wall.Closed ? wall.Path.Count : wall.Path.Count - 1))
+            {
+                return false;
+            }
+
+            WallPathFrame before = FrameOf(wall);
+            List<(WallOpening Opening, Vector2? Point)> centers = wall.Openings.Select(o => (o, PointAtStation(before, o.Station))).ToList();
+            WallVertex a = wall.Path[segment], b = wall.Path[(segment + 1) % wall.Path.Count];
+            a.Bulge = ArcFit.BulgeThrough(new Vector2(a.X, a.Y), to, new Vector2(b.X, b.Y));
+
+            WallPathFrame after = FrameOf(wall);
+            foreach (var entry in centers.Where(c => c.Point.HasValue))
+            {
+                entry.Opening.Station = after.Project(entry.Point!.Value, out _);
+            }
+
+            return true;
+        }
+
         /// <summary>Trượt cửa tới điểm chiếu của <paramref name="to"/> lên tường (kẹp trong chiều dài tường). False nếu không thấy cửa.</summary>
         public static bool MoveOpening(Wall wall, string openingId, Vector2 to)
         {

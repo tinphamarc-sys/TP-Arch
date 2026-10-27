@@ -176,5 +176,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - `TPA_WALL_FROMCURVE`: `TryGetVertices` đọc line / polyline (bulge, pháp tuyến −Z đổi dấu) / ARC / CIRCLE → `WallTemplate.CreateWall(vertices, …)`.
 - `TPA_WALL_ASSIGN`: nét tim + trục lưới thành `Curve2` (`CurvesOf`), tách `AxisSplitter.SplitCurves`, mỗi khúc `WallPath.FromCurve`; trùng tường có sẵn so
   `WallPath.Curves(tường, CenterOffset)`; nhịp cung gắn lưới (`GridHosts.Match` + điểm giữa).
-- Chưa: vẽ cung trong `TPA_WALL_DRAW`, grip giữa cung, dim tạm tường cong (`TempDimRules.TryAxis` bỏ qua tường có cung).
+- G5b: `TPA_WALL_DRAW` từ khóa Cung / Qua / Thẳng (đường vẽ giữ `WallVertex` + bulge, `NextBulge` = tiếp tuyến hoặc qua điểm, xem trước theo con trỏ bằng
+  PointMonitor); grip giữa cung (`WallGripOverrule.ArcGrip` = −1000 − đoạn → `WallGripRules.MoveArcMid`); `WallRenderer.AddPolyline` vẽ bằng cung thật
+  (`EntityFactory.CreateArcPolyline`). Chưa: dim tạm tường cong (`TempDimRules.TryAxis` bỏ qua tường có cung).
 

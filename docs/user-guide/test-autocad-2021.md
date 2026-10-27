@@ -540,6 +540,18 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 451 | Tag tường (`TPA_TAG_WALL`) + Dim tự động trên mặt bằng có tường cong | Đúng MỘT tag trên mỗi cung, ở giữa cung; dim chi tiết không có điểm lạ do tường cong |
 | 452 | Dựng 3D (`TPA_3D_BUILD`) có tường cong + cửa | Khối tường cong liền mạch, lỗ cửa đúng chỗ |
 | 453 | Bản vẽ cũ (chỉ tường thẳng): ⟳ cập nhật, thống kê, tag, 3D | Y hệt trước |
+| 454 | (G5b) Tường cong ở F 444 → bấm chọn một nét mép tường (LIST hoặc Properties) | Nét mép / trát là polyline có CUNG (vài đỉnh, không phải hàng trăm đỉnh); hatch bám cung |
+| 455 | Vẽ tường (`TPA_WALL_DRAW`): bấm 2 điểm (đoạn thẳng) → gõ C (Cung) → rê chuột → bấm điểm | Lúc rê thấy tường cong tiếp tuyến đoạn thẳng chạy theo con trỏ; bấm → cung nối trơn |
+| 456 | Tiếp F 455: gõ Q (Qua) → bấm điểm trên cung → bấm điểm cuối; gõ T (Thẳng) → bấm điểm; Enter | Cung qua đúng 3 điểm; đoạn sau thẳng lại; tường liền một khối, dòng lệnh báo dài đúng |
+| 457 | Vẽ tường mới: điểm đầu → C (Cung) ngay từ đầu → bấm điểm trên cung → bấm điểm cuối → bấm thêm 1 điểm → Đ (Đóng) | Đoạn đầu cung 3 điểm, đoạn sau cung tiếp tuyến, Đóng khép bằng cung tiếp tuyến về điểm đầu |
+| 458 | Bấm chọn tường cong → grip ở GIỮA cung → kéo ra / vào → thả; kéo về đúng giữa dây cung | Cung phồng / dẹt theo chỗ thả, hai đầu đứng yên, cửa trên cung giữ chỗ; về giữa dây cung → thành tường thẳng; U trả lại |
+| 459 | Lưới "Quạt 90°" → Dầm › Trục (quét khung cả lưới) | Dầm cong trên mọi nhịp cung A / B / C, dầm thẳng trên trục quạt; nét đứt chạy liền theo cung (không vụn), giao dầm trim sạch |
+| 460 | Vẽ dầm (`TPA_BEAM_DRAW`): điểm đầu → gõ Cung → bấm điểm cuối → rê bấm điểm trên cung | Lúc rê thấy dầm cong; tạo dầm cong qua điểm đó; vẽ tiếp từ điểm cuối |
+| 461 | Bảng thống kê cấu kiện có dầm cong R = 6 m quét 90°, dầm 220 × 400 | Dài = 9,42 m (= 3,1416 / 2 × 6), bê tông = 0,22 × 0,4 × 9,42 (trừ cột / sàn như dầm thẳng) |
+| 462 | MIRROR / ROTATE dầm cong; ⟳ | Dầm lật / xoay đúng, cung không lộn chiều |
+| 463 | Mặt cắt cắt qua dầm cong; Dựng 3D | Vùng cắt dầm đúng chỗ; 3D dầm cong liền khối |
+| 464 | Tường cong bao quanh một phòng hình quạt 90° bán kính 5 m (đo tới tim / mặt trong) → Sàn (bấm trong vùng) + Phòng (bấm trong vùng) | Biên sàn / phòng là polyline có cung; diện tích khớp tính tay theo công thức hình quạt (π × R² / 4 với R tới mặt biên) — không hụt |
+| 465 | Bản vẽ cũ chỉ có dầm / sàn / phòng thẳng: ⟳, thống kê | Y hệt trước (diện tích, chiều dài, nét vẽ) |
 
 ## G. Gửi kết quả cho Claude
 

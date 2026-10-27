@@ -601,7 +601,7 @@ namespace TPArch.Core.Project
             new SectionSolid(SolidKinds.Column, BeamRules.ColumnOutline(column), column.BaseElevation, column.BaseElevation + Math.Max(0, column.Height));
 
         public static SectionSolid FromBeam(Beam beam) =>
-            new SectionSolid(SolidKinds.Beam, BeamRules.Corners(beam), beam.TopElevation - Math.Max(0, beam.Depth), beam.TopElevation);
+            new SectionSolid(SolidKinds.Beam, BeamRules.Outline(beam), beam.TopElevation - Math.Max(0, beam.Depth), beam.TopElevation); // cong: dải cung (G5b)
 
         public static SectionSolid FromSlab(Slab slab) =>
             new SectionSolid(SolidKinds.Slab, slab.Points.ToList(), slab.TopElevation - Math.Max(0, slab.Thickness), slab.TopElevation);

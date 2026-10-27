@@ -158,6 +158,15 @@ namespace TPArch.Core.Components
         [DataMember(Name = "host", Order = 15, EmitDefaultValue = false)]
         public GridSpanHost? Host { get; set; }
 
+        /// <summary>
+        /// Dầm cong (G5b): bulge của trục từ điểm đầu tới điểm cuối (tan(góc quét / 4), dương = ngược chiều kim, tâm bên trái); 0 = dầm thẳng.
+        /// <see cref="Length"/> / <see cref="Angle"/> vẫn là dây cung đầu → cuối. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "bulge", Order = 16, EmitDefaultValue = false)]
+        public double Bulge { get; set; }
+
+        public bool IsCurved => Math.Abs(Bulge) > 1e-9;
+
         public Vector2 Start
         {
             get => new Vector2(X, Y);
@@ -208,13 +217,17 @@ namespace TPArch.Core.Components
     /// <summary>Một nhịp trục lưới (giữa hai giao trục liền nhau): điểm đầu, điểm cuối, tên "B/1-2" + chỗ gắn (mã trục, nút đầu / cuối — G2b).</summary>
     public readonly struct GridSpan
     {
-        public GridSpan(Vector2 start, Vector2 end, string name, GridSpanHost? host = null)
+        public GridSpan(Vector2 start, Vector2 end, string name, GridSpanHost? host = null, double bulge = 0)
         {
             Start = start;
             End = end;
             Name = name ?? string.Empty;
             Host = host;
+            Bulge = bulge;
         }
+
+        /// <summary>Nhịp cung (G5b): bulge từ <see cref="Start"/> tới <see cref="End"/>; 0 = nhịp thẳng.</summary>
+        public double Bulge { get; }
 
         public Vector2 Start { get; }
 
@@ -332,8 +345,8 @@ namespace TPArch.Core.Components
             return !string.Equals(before, JsonCodec.Serialize(beam), StringComparison.Ordinal);
         }
 
-        /// <summary>Dầm mới từ kiểu theo trục <paramref name="start"/> → <paramref name="end"/>.</summary>
-        public static Beam Create(BeamType type, Vector2 start, Vector2 end, double offset, string mark)
+        /// <summary>Dầm mới từ kiểu theo trục <paramref name="start"/> → <paramref name="end"/>; <paramref name="bulge"/> ≠ 0 = dầm cong (G5b).</summary>
+        public static Beam Create(BeamType type, Vector2 start, Vector2 end, double offset, string mark, double bulge = 0)
         {
             Vector2 d = end - start;
             if (d.Length < Tolerance.Length)
@@ -348,6 +361,7 @@ namespace TPArch.Core.Components
                 Angle = ColumnRules.NormalizeAngle(d.Angle),
                 Length = d.Length,
                 Offset = offset,
+                Bulge = Math.Abs(bulge) > 1e-9 ? bulge : 0,
             };
             beam.Start = start;
             ApplyTo(type, beam);
@@ -378,6 +392,105 @@ namespace TPArch.Core.Components
             }
         }
 
+        /// <summary>
+        /// Trục dầm dời <paramref name="offset"/> (dương = trái, tính từ trục lưới — đã gồm cả <see cref="Beam.Offset"/> nếu người gọi cộng vào):
+        /// dầm thẳng = 2 điểm; dầm cong = cung song song chia <paramref name="segments"/> dây cung (≤ 0 → tự tính, võng ≤ 0,5 mm).
+        /// </summary>
+        public static List<Vector2> AxisPoints(Beam beam, double offset, int segments = 0)
+        {
+            Vector2 a = beam.Start, b = beam.End;
+            if (!beam.IsCurved || !(ArcOf(beam) is Walls.WallArc arc))
+            {
+                Vector2 n = beam.Direction.PerpendicularLeft() * offset;
+                return new List<Vector2> { a + n, b + n };
+            }
+
+            double radius = arc.RadiusAt(offset);
+            int count = segments > 0 ? segments : ChordCount(beam);
+            double start = (a - arc.Center).Angle;
+            var points = new List<Vector2>();
+            for (int k = 0; k <= count; k++)
+            {
+                double angle = start + (arc.Sweep * k / count);
+                points.Add(arc.Center + (new Vector2(Math.Cos(angle), Math.Sin(angle)) * radius));
+            }
+
+            return points;
+        }
+
+        /// <summary>Số dây cung của dầm cong (theo mép ngoài, võng ≤ 0,5 mm); dầm thẳng = 1.</summary>
+        public static int ChordCount(Beam beam)
+        {
+            if (!beam.IsCurved || !(ArcOf(beam) is Walls.WallArc arc))
+            {
+                return 1;
+            }
+
+            double outer = arc.Radius + (Math.Abs(beam.Offset) + (beam.Width / 2));
+            double half = Math.Acos(Math.Max(-1, 1 - (Walls.WallPath.MaxSagitta / outer)));
+            return Math.Max(1, (int)Math.Ceiling(Math.Abs(arc.Sweep) / (2 * Math.Max(half, 1e-6))));
+        }
+
+        /// <summary>Cung trục dầm (tâm, bán kính, góc quét); dầm thẳng → null.</summary>
+        public static Walls.WallArc? ArcOf(Beam beam) =>
+            beam.IsCurved ? Walls.WallPath.ArcOf(new Walls.WallVertex(beam.X, beam.Y, beam.Bulge), new Walls.WallVertex(beam.End.X, beam.End.Y)) : null;
+
+        /// <summary>Chiều dài trục dầm (tại lệch tim): thẳng = <see cref="Beam.Length"/>; cong = góc quét × bán kính.</summary>
+        public static double AxisLength(Beam beam) =>
+            ArcOf(beam) is Walls.WallArc arc ? arc.LengthAt(beam.Offset) : beam.Length;
+
+        /// <summary>Điểm giữa trục dầm (tại lệch tim) + hướng tại đó.</summary>
+        public static (Vector2 Point, Vector2 Direction) Middle(Beam beam)
+        {
+            if (ArcOf(beam) is Walls.WallArc arc)
+            {
+                double angle = (beam.Start - arc.Center).Angle + (arc.Sweep / 2);
+                var radial = new Vector2(Math.Cos(angle), Math.Sin(angle));
+                Vector2 tangent = radial.PerpendicularLeft() * arc.Turn;
+                return (arc.Center + (radial * arc.RadiusAt(beam.Offset)), tangent);
+            }
+
+            Vector2 n = beam.Direction.PerpendicularLeft();
+            return (beam.Start + (beam.Direction * (beam.Length / 2)) + (n * beam.Offset), beam.Direction);
+        }
+
+        /// <summary>
+        /// Đường bao thân dầm: thẳng = <see cref="Corners"/>; cong = mép phải đi xuôi + mép trái đi ngược (ngược chiều kim đồng hồ, đa giác KHÔNG lồi).
+        /// </summary>
+        public static List<Vector2> Outline(Beam beam)
+        {
+            if (!beam.IsCurved)
+            {
+                return Corners(beam);
+            }
+
+            int count = ChordCount(beam);
+            List<Vector2> right = AxisPoints(beam, beam.Offset - (beam.Width / 2), count);
+            List<Vector2> left = AxisPoints(beam, beam.Offset + (beam.Width / 2), count);
+            left.Reverse();
+            return right.Concat(left).ToList();
+        }
+
+        /// <summary>Thân dầm thành các đa giác LỒI (vật che khi trim): thẳng = 4 góc; cong = mỗi dây cung một tứ giác.</summary>
+        public static List<IReadOnlyList<Vector2>> Pieces(Beam beam)
+        {
+            if (!beam.IsCurved)
+            {
+                return new List<IReadOnlyList<Vector2>> { Corners(beam) };
+            }
+
+            int count = ChordCount(beam);
+            List<Vector2> right = AxisPoints(beam, beam.Offset - (beam.Width / 2), count);
+            List<Vector2> left = AxisPoints(beam, beam.Offset + (beam.Width / 2), count);
+            var result = new List<IReadOnlyList<Vector2>>();
+            for (int k = 0; k < count; k++)
+            {
+                result.Add(new List<Vector2> { right[k], right[k + 1], left[k + 1], left[k] });
+            }
+
+            return result;
+        }
+
         /// <summary>Bốn góc thân dầm (bản vẽ): đầu-phải, cuối-phải, cuối-trái, đầu-trái (ngược chiều kim đồng hồ).</summary>
         public static List<Vector2> Corners(Beam beam)
         {
@@ -389,9 +502,22 @@ namespace TPArch.Core.Components
             return new List<Vector2> { a - (n * h), b - (n * h), b + (n * h), a + (n * h) };
         }
 
-        /// <summary>Bốn cạnh thân dầm: mép phải, nắp cuối, mép trái, nắp đầu.</summary>
+        /// <summary>Bốn cạnh thân dầm: mép phải, nắp cuối, mép trái, nắp đầu (dầm cong: mép = các dây cung nối tiếp).</summary>
         public static List<Segment2> Edges(Beam beam)
         {
+            if (beam.IsCurved)
+            {
+                int count = ChordCount(beam);
+                List<Vector2> right = AxisPoints(beam, beam.Offset - (beam.Width / 2), count);
+                List<Vector2> left = AxisPoints(beam, beam.Offset + (beam.Width / 2), count);
+                var edges = Polyline2.Segments(right, false);
+                edges.Add(new Segment2(right[count], left[count]));
+                left.Reverse();
+                edges.AddRange(Polyline2.Segments(left, false));
+                edges.Add(new Segment2(left[count], right[0]));
+                return edges;
+            }
+
             List<Vector2> c = Corners(beam);
             return new List<Segment2>
             {
@@ -511,9 +637,18 @@ namespace TPArch.Core.Components
             return true;
         }
 
-        /// <summary>Chiều dài thông thủy (mm): trục dầm trừ phần nằm trong cột.</summary>
+        /// <summary>Chiều dài thông thủy (mm): trục dầm trừ phần nằm trong cột (dầm cong: tỷ lệ dây cung còn lại × dài cung thật).</summary>
         public static double ClearLength(Beam beam, IEnumerable<IReadOnlyList<Vector2>> columns)
         {
+            if (beam.IsCurved)
+            {
+                List<IReadOnlyList<Vector2>> list = (columns ?? Enumerable.Empty<IReadOnlyList<Vector2>>()).ToList();
+                List<Segment2> chords = Polyline2.Segments(AxisPoints(beam, beam.Offset), false);
+                double total = chords.Sum(c => c.Length);
+                double visible = chords.Sum(c => VisibleParts(c, list, 0).Sum(s => s.Length));
+                return total <= 0 ? 0 : AxisLength(beam) * visible / total;
+            }
+
             Vector2 n = beam.Direction.PerpendicularLeft() * beam.Offset;
             var axis = new Segment2(beam.Start + n, beam.End + n);
             return VisibleParts(axis, columns, 0).Sum(s => s.Length);
@@ -534,8 +669,8 @@ namespace TPArch.Core.Components
             GridSpans(PlacedGrid.FromAxisGrid(grid ?? throw new ArgumentNullException(nameof(grid))));
 
         /// <summary>
-        /// Như trên, lưới v2 đã đặt (G1b — từ nhịp <see cref="LaidOutSpan"/>, chỉ nhịp thẳng; cung → dầm cong ở G5): tên "trục/nút đầu-nút cuối"
-        /// theo tên trục cắt ở hai nút, đi theo chiều trục (như v1: dọc từ dưới lên, ngang từ trái sang).
+        /// Như trên, lưới v2 đã đặt (G1b — từ nhịp <see cref="LaidOutSpan"/>; nhịp cung → <see cref="GridSpan.Bulge"/> cho dầm cong, G5b): tên
+        /// "trục/nút đầu-nút cuối" theo tên trục cắt ở hai nút, đi theo chiều trục (như v1: dọc từ dưới lên, ngang từ trái sang).
         /// </summary>
         public static List<GridSpan> GridSpans(PlacedGrid placed)
         {
@@ -546,11 +681,12 @@ namespace TPArch.Core.Components
 
             GridLayoutResult layout = placed.Layout();
             var spans = new List<GridSpan>();
-            foreach (LaidOutSpan span in layout.Spans.Where(s => !s.Curve.IsArc))
+            foreach (LaidOutSpan span in layout.Spans)
             {
                 string axis = (layout.Axis(span.AxisId)?.Name ?? string.Empty).Trim();
                 string Other(GridNodeRef node) => (layout.Axis(node.Other(span.AxisId))?.Name ?? string.Empty).Trim();
-                spans.Add(new GridSpan(span.Curve.Start, span.Curve.End, $"{axis}/{Other(span.From)}-{Other(span.To)}", GridHosts.ForSpan(span, 0)));
+                double bulge = span.Curve.IsArc ? Math.Tan(span.Curve.Sweep / 4) : 0; // Curve2 cung luôn ngược chiều kim
+                spans.Add(new GridSpan(span.Curve.Start, span.Curve.End, $"{axis}/{Other(span.From)}-{Other(span.To)}", GridHosts.ForSpan(span, 0), bulge));
             }
 
             return spans;

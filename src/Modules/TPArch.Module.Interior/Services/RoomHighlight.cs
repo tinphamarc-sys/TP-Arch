@@ -24,7 +24,7 @@ namespace TPArch.Module.Interior.Services
                     continue;
                 }
 
-                Polyline outline = EntityFactory.CreatePolyline(room.Points, true);
+                Polyline outline = EntityFactory.CreateArcPolyline(room.Points, true);
                 outline.ColorIndex = 3;
                 outline.ConstantWidth = 0;
                 outline.LineWeight = LineWeight.LineWeight050;
