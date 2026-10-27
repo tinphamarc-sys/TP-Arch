@@ -42,6 +42,13 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "system", Order = 4)]
         public GridSystem System { get; set; }
 
+        /// <summary>
+        /// Block trục của chỗ đặt này (ADR-0012 — mỗi trục một block riêng): mã trục → handle. Chỉ block neo trong bản vẽ mang; bản sao / <see cref="With"/>
+        /// không mang theo. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "axisRefs", Order = 5, EmitDefaultValue = false)]
+        public Dictionary<string, long>? AxisRefs { get; set; }
+
         public Vector2 Origin => new Vector2(OriginX, OriginY);
 
         public PlacedGrid Clone() => new PlacedGrid(System.Clone(), OriginX, OriginY, Angle);

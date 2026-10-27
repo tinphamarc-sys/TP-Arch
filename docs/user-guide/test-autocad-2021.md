@@ -568,6 +568,19 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 479 | Chọn mẫu ★ → Xóa mẫu; lưu lại cùng tên với lưới khác | Mẫu biến khỏi danh sách; lưu cùng tên → thay mẫu cũ (không ra 2 mẫu) |
 | 480 | Bấm chọn dầm cong (F 459) → bảng nhỏ: ô Dài | Hiện dài CUNG; gõ 6000 → dầm cong dài 6 m theo cung, vẫn cùng góc quét, điểm đầu đứng yên |
 | 481 | Lưới quạt có dim tự động (F 438) đặt trong khung mặt bằng | Tên bản vẽ nằm dưới dim quạt / cung, không đè |
+| 482 | (I9 — mỗi trục một block) Mở bản vẽ có lưới cũ → bảng lưới → OK | Lưới y hệt; bấm vào một trục chỉ sáng MỘT trục; LIST ra block `TPA_TRUC_…` |
+| 483 | Bấm đúp bóng trục 2 → hộp EATTEDIT → sửa thành 9 → OK | Hộp chỉ có TEN (và TEN_2 nếu hai đầu bóng) của trục 2; trục đổi tên 9 ở mọi tầng + khung nhìn; tab Trục & Cos thấy 9 |
+| 484 | Sửa TEN trục 3 thành "1" (trùng trục khác) | Dòng lệnh báo trùng tên, bóng về "3" |
+| 485 | MOVE trục 2 sang phải 600 (bật Ortho) | Khoảng 1–2 tăng 600, trục 3…5 dịch theo; cột / dầm / tường gắn lưới dời theo NGAY (không hỏi); dòng lệnh báo số cấu kiện |
+| 486 | U một lần sau F 485 | Lưới + cấu kiện về như cũ |
+| 487 | Chọn cửa sổ CẢ lưới → MOVE 5000 | Cả lưới dời (khung mặt bằng / dim đi theo lưới), khoảng trục không đổi |
+| 488 | ROTATE riêng trục B 10° | Dòng lệnh báo không nhận; trục B về như cũ |
+| 489 | ERASE trục 3 | Trục 3 biến khỏi lưới chung (mọi tầng); cấu kiện trên trục 3 đứng yên + báo bỏ gắn |
+| 490 | COPY trục 2 sang phải 1200 | Thêm trục "2a" song song cách 1200 (tên tự đặt) ở mọi tầng; bấm đúp bóng 2a đổi thành 2B → trục đổi tên 2B |
+| 491 | Chọn cửa sổ cả lưới → COPY sang chỗ trống | Thêm một chỗ đặt lưới mới (dùng chung tên + nhịp); sửa khoảng ở lưới gốc → lưới mới đổi theo |
+| 492 | Bấm chọn một trục → mini panel; kéo grip giữa trục | Panel đúng trục đó; grip chỉ có 3 điểm (đầu, giữa, cuối) — kéo giữa = đổi khoảng như trước |
+| 493 | Tường › Áp tường lên lưới → chọn 2 block trục | Chỉ dựng tường trên 2 trục đó, tường gắn lưới |
+| 494 | Gửi file cho máy không có TP-Arch: đổi tên một trục, MOVE một trục, ERASE một trục → lưu → tab Đối tác › Quét → Áp hết | Bảng có 3 dòng "Trục lưới"; áp xong lưới chung đổi đúng 3 việc, cấu kiện đi theo |
 
 ## G. Gửi kết quả cho Claude
 

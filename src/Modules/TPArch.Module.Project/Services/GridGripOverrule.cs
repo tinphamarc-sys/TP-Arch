@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
@@ -88,6 +88,14 @@ namespace TPArch.Module.Project.Services
         public override void GetGripPoints(Entity entity, GripDataCollection grips, double curViewUnitSize, int gripSize, Vector3d curViewDir,
             GetGripPointsFlags bitFlags)
         {
+            // ADR-0012: block trục → chỉ ba grip của trục đó (khóa theo neo lưới); không grip gốc (điểm chèn trùng grip đầu trục).
+            if (ReadAxis(entity) is (long anchorHandle, PlacedGrid owner, string axisId)
+                && owner.Layout(0, Tolerances()).Axes.FirstOrDefault(a => a.Id == axisId) is LaidOutAxis picked)
+            {
+                AddAxisGrips(grips, anchorHandle, owner, picked);
+                return;
+            }
+
             base.GetGripPoints(entity, grips, curViewUnitSize, gripSize, curViewDir, bitFlags); // điểm chèn + chữ bóng tên như cũ
             PlacedGrid? placed = ReadGrid(entity);
             if (placed is null || entity.ObjectId.IsNull)
@@ -98,11 +106,16 @@ namespace TPArch.Module.Project.Services
             long handle = entity.Handle.Value;
             foreach (LaidOutAxis axis in placed.Layout(0, Tolerances()).Axes)
             {
-                Curve2 body = axis.Core ?? axis.Curve;
-                grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Body, body.PointAt(0.5).ToPoint3d()));
-                grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Start, axis.Curve.Start.ToPoint3d()));
-                grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.End, axis.Curve.End.ToPoint3d()));
+                AddAxisGrips(grips, handle, placed, axis);
             }
+        }
+
+        private static void AddAxisGrips(GripDataCollection grips, long handle, PlacedGrid placed, LaidOutAxis axis)
+        {
+            Curve2 body = axis.Core ?? axis.Curve;
+            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Body, body.PointAt(0.5).ToPoint3d()));
+            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Start, axis.Curve.Start.ToPoint3d()));
+            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.End, axis.Curve.End.ToPoint3d()));
         }
 
         public override void MoveGripPointsAt(Entity entity, GripDataCollection grips, Vector3d offset, MoveGripPointsFlags bitFlags)
@@ -169,6 +182,29 @@ namespace TPArch.Module.Project.Services
             catch (System.Exception)
             {
                 return new GridTolerances();
+            }
+        }
+
+        /// <summary>Block trục (ADR-0012) → (handle neo, chỗ đặt lưới của neo, mã trục); khác → null.</summary>
+        private static (long Anchor, PlacedGrid Grid, string AxisId)? ReadAxis(Entity entity)
+        {
+            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null || entity.ObjectId.IsNull)
+            {
+                return null;
+            }
+
+            try
+            {
+                using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    (ObjectId Anchor, PlacedGrid Grid, string AxisId)? owner = GridAxisReader.AnchorOf(tr, reference);
+                    tr.Commit();
+                    return owner is null ? ((long, PlacedGrid, string)?)null : (owner.Value.Anchor.Handle.Value, owner.Value.Grid, owner.Value.AxisId);
+                }
+            }
+            catch (System.Exception)
+            {
+                return null;
             }
         }
 

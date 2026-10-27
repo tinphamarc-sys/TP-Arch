@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
@@ -179,7 +179,7 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>Đúng MỘT đối tượng được chọn và là lưới trục → trục gần chỗ bấm nhất; còn lại → null.</summary>
+        /// <summary>Đúng MỘT đối tượng được chọn: block trục → trục đó; block lưới bản cũ → trục gần chỗ bấm nhất; còn lại → null.</summary>
         private string? PickedAxis(Document doc)
         {
             PromptSelectionResult selection = doc.Editor.SelectImplied();
@@ -197,7 +197,14 @@ namespace TPArch.Module.Project.Services
             PlacedGrid? placed;
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
-                placed = GridReader.TryRead(tr, tr.GetObject(id, OpenMode.ForRead));
+                DBObject picked = tr.GetObject(id, OpenMode.ForRead);
+                if (picked is BlockReference axis && GridAxisReader.AnchorOf(tr, axis) is (ObjectId, PlacedGrid, string) owner)
+                {
+                    tr.Commit();
+                    return owner.AxisId; // ADR-0012: mỗi trục một block → đúng trục được bấm
+                }
+
+                placed = GridReader.TryRead(tr, picked);
                 tr.Commit();
             }
 

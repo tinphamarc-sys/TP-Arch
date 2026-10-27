@@ -66,6 +66,7 @@ namespace TPArch.Core.Project
             switch (type)
             {
                 case "tpa.grid":
+                case "tpa.gridaxis": // ADR-0012: mỗi trục một block
                     return Grid;
                 case "tpa.wall":
                 case "tpa.opening": // block cửa riêng (ADR-0011 I3)

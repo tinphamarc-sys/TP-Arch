@@ -131,6 +131,9 @@ namespace TPArch.Core.Interop
         public const string Callout = "callout";
         public const string Detail = "detail";
         public const string Grid = "grid";
+
+        /// <summary>Một trục của một chỗ đặt lưới — block riêng (ADR-0012).</summary>
+        public const string GridAxis = "gridaxis";
         public const string Schedule = "schedule";
         public const string SheetIndex = "sheetindex";
 
@@ -183,6 +186,8 @@ namespace TPArch.Core.Interop
                     return "Khung trích đoạn";
                 case Grid:
                     return "Lưới trục";
+                case GridAxis:
+                    return "Trục lưới";
                 case Schedule:
                     return "Bảng thống kê";
                 case SheetIndex:

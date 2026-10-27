@@ -167,7 +167,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 ## G2b — tường gắn lưới (đã viết code 26/10, chờ build)
 
 - `TPA_WALL_ASSIGN` (Áp tường lên lưới): đoạn trùng một nhịp lưới → `Wall.Host` = trục + nút–nút + lệch (`GridHosts.Match`); nét tim tự vẽ → không gắn.
-  Chưa ai đọc `host` (G6).
+  Chưa ai đọc `host` (G6). I9: chọn block trục `TPA_TRUC_…` → chỉ trục đó (`GridAxisReader.AnchorOf`), nhịp của cả lưới.
 
 ## G5a — tường cong (đã code 27/10, chờ build)
 

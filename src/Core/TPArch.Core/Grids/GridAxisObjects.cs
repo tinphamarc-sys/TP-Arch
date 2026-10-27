@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Runtime.Serialization;
+using System.Text;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Grids
+{
+    /// <summary>Dữ liệu trên block reference của MỘT trục (ADR-0012): thuộc chỗ đặt lưới nào (mã BIM của block neo) + mã trục trong lưới chung.</summary>
+    [DataContract]
+    public sealed class GridAxisRef
+    {
+        [DataMember(Name = "grid", Order = 1)]
+        public string Grid { get; set; } = string.Empty;
+
+        [DataMember(Name = "axis", Order = 2)]
+        public string Axis { get; set; } = string.Empty;
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Grid ??= string.Empty;
+            Axis ??= string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Mỗi trục là một block riêng có thuộc tính (ADR-0012, spec interop "Ghi chú I9"): block <c>TPA_TRUC_&lt;tên&gt;_&lt;băm&gt;</c>, thuộc tính HIỆN
+    /// <c>TEN</c> (bóng đầu trục) / <c>TEN_2</c> (bóng cuối trục), envelope <c>tpa.gridaxis</c>, vân tay <c>gridaxis</c> mã <c>&lt;mã lưới&gt;/&lt;mã trục&gt;</c>.
+    /// Thuần — test <c>GridAxisObjectsTests</c>.
+    /// </summary>
+    public static class GridAxisObjects
+    {
+        public const string BlockPrefix = "TPA_TRUC_";
+
+        public const string NameTag = "TEN";
+
+        public const string EndNameTag = "TEN_2";
+
+        public const string DataType = "tpa.gridaxis";
+
+        public static readonly EnvelopeSerializer<GridAxisRef> Serializer = new EnvelopeSerializer<GridAxisRef>(DataType, 1);
+
+        public static bool IsAxis(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+
+        /// <summary>Mã BIM của một trục trên một chỗ đặt: mã block neo + "/" + mã trục.</summary>
+        public static string BimId(string gridBimId, string axisId) => (gridBimId ?? string.Empty) + "/" + (axisId ?? string.Empty);
+
+        public static bool TryParseBimId(string? bimId, out string gridBimId, out string axisId)
+        {
+            gridBimId = axisId = string.Empty;
+            int slash = (bimId ?? string.Empty).LastIndexOf('/');
+            if (slash <= 0 || slash >= bimId!.Length - 1)
+            {
+                return false;
+            }
+
+            gridBimId = bimId.Substring(0, slash);
+            axisId = bimId.Substring(slash + 1);
+            return true;
+        }
+
+        /// <summary>Tên block: tiền tố + tên trục (chữ không dấu, ký tự lạ → "_") + "_" + 8 hex băm mã BIM.</summary>
+        public static string BlockName(string axisName, string bimId)
+        {
+            uint hash = 2166136261; // FNV-1a 32 bit
+            foreach (char c in bimId ?? string.Empty)
+            {
+                hash ^= c;
+                hash *= 16777619;
+            }
+
+            return BlockPrefix + CleanName(axisName) + "_" + hash.ToString("X8", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Tên trục dùng trong tên block: bỏ dấu tiếng Việt, chữ HOA, chỉ chữ / số (còn lại "_"), tối đa 20 ký tự; trống → "X".</summary>
+        public static string CleanName(string? name)
+        {
+            string decomposed = (name ?? string.Empty).Trim().Replace('đ', 'd').Replace('Đ', 'D').Normalize(NormalizationForm.FormD);
+            var builder = new StringBuilder();
+            foreach (char c in decomposed)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                {
+                    continue;
+                }
+
+                char upper = char.ToUpperInvariant(c);
+                builder.Append((upper >= 'A' && upper <= 'Z') || (upper >= '0' && upper <= '9') ? upper : '_');
+                if (builder.Length >= 20)
+                {
+                    break;
+                }
+            }
+
+            return builder.Length == 0 ? "X" : builder.ToString();
+        }
+
+        /// <summary>
+        /// Tên thuộc tính của từng bóng của trục (cùng thứ tự <see cref="LaidOutAxis.Bubbles"/>): hai bóng → <see cref="NameTag"/> + <see cref="EndNameTag"/>;
+        /// một bóng → theo đầu có bóng.
+        /// </summary>
+        public static List<string> BubbleTags(LaidOutAxis axis)
+        {
+            if (axis is null)
+            {
+                throw new ArgumentNullException(nameof(axis));
+            }
+
+            var tags = new List<string>();
+            if (axis.Bubbles.Count == 2)
+            {
+                tags.Add(NameTag);
+                tags.Add(EndNameTag);
+            }
+            else if (axis.Bubbles.Count == 1)
+            {
+                bool atEnd = axis.Bubbles[0].DistanceTo(axis.Curve.End) < axis.Bubbles[0].DistanceTo(axis.Curve.Start);
+                tags.Add(atEnd ? EndNameTag : NameTag);
+            }
+
+            return tags;
+        }
+
+        public static string Prompt(string tag) =>
+            string.Equals(tag, EndNameTag, StringComparison.OrdinalIgnoreCase) ? "Tên trục (đầu kia)" : "Tên trục";
+    }
+}

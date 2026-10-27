@@ -432,6 +432,8 @@ Nghiệm thu: F 466–475. Test `GridFollowTests`.
 
 ## Ghi chú G7 — hoàn thiện (chốt khi code, 27/10)
 
+> Sau G7 (27/10, ADR-0012): mỗi trục là một block `TPA_TRUC_…` riêng, block lưới thành neo — xem spec interop "Ghi chú I9".
+
 Nghiệm thu: F 476–481. Test `GridFinishTests`. Hướng dẫn người dùng: `docs/user-guide/luoi-truc-v2.md`.
 
 - **Mặt cắt dọc trục** (`SectionRules.AlongAxis`, `AxisTitle`): `TPA_SECTION_VIEW` từ khóa **Trục** → bấm sát trục (≤ 2000 mm, mọi block lưới) → đường cắt = cả

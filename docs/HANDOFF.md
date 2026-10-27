@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-27 — Claude Code (web), G7 hoàn thiện lưới (hết chặng G)
+Cập nhật: 2026-10-27 — Claude Code (web), I9 mỗi trục lưới một block (sau khi PR #26 G5–G7 đã merge)
 
 ## Đã phát hành
 
@@ -123,7 +123,11 @@ Cập nhật: 2026-10-27 — Claude Code (web), G7 hoàn thiện lưới (hết 
   bỏ gắn + báo; tắt ở bảng lưới. Chi tiết: spec grid-v2 "Ghi chú G6". Chờ thử F 466–475.
 - **G7 đã code** (cùng nhánh / PR #26, 728 test xanh): **mặt cắt dọc trục** (Mặt cắt › Trục), **mẫu lưới cá nhân** (★, `%AppData%\TPArch\Grids`), ô Dài dầm cong
   = dài cung, tên bản vẽ chừa chỗ dim quạt; **hướng dẫn người dùng** `docs/user-guide/luoi-truc-v2.md`. Chi tiết: spec grid-v2 "Ghi chú G7". Chờ thử F 476–481.
-  **Hết chặng G.**
+  **Hết chặng G.** PR #26 đã merge.
+- **I9 đã code** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #26, 738 test xanh — người dùng chọn "Tách đủ" 27/10, ADR-0012): **mỗi trục lưới
+  là một block `TPA_TRUC_…`** có thuộc tính TEN / TEN_2 (đối tác bấm đúp chỉ thấy tên trục đó); block lưới `TPA_LUOI_` thành neo trống. Đổi tên / MOVE (đổi khoảng)
+  / ERASE / COPY một trục, hay MOVE / COPY cả lưới bằng AutoCAD thường → tool đọc lại vào lưới chung, cấu kiện đi theo (không hỏi, U lùi được); xoay riêng /
+  lật / dời trục cung → không nhận. Bộ áp đối tác (tab Đối tác › Áp hết). Chi tiết: spec interop "Ghi chú I9". Chờ thử F 482–494.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -136,7 +140,7 @@ Cập nhật: 2026-10-27 — Claude Code (web), G7 hoàn thiện lưới (hết 
 2. **Thử chặng I trong AutoCAD** (F 287 → 397) + sửa lỗi; chặng I đã code hết (I1 → I8d).
 3. **G1b** đã code — thử F 398–405 (merge PR #22 trước, rồi PR G1b).
 4. **G2 + G3** đã merge (PR #24) — thử F 406–436. **G4** đã merge (PR #25) — thử F 437–443. **G5 + G6 + G7** đã code — thử F 444–481
-   (PR #26, nhánh `claude/jolly-feynman-2xr104`).
+   (PR #26 đã merge). **I9** mỗi trục một block — thử F 482–494 (nhánh `claude/jolly-feynman-2xr104`, PR mới).
 5. **R6c** khối lượng → Excel / dự toán, rồi R7 (in hàng loạt), R8.
    Để sau bản 1 (spec grid-v2 "Ghi chú G7"): dim tạm tường / dầm cong + khi vẽ trục, mini panel chế độ vẽ trục, grip uốn đoạn thẳng thành cung,
    sàn / phòng đi theo lưới, dim góc / bán kính trong trích đoạn.
@@ -162,7 +166,8 @@ Cập nhật: 2026-10-27 — Claude Code (web), G7 hoàn thiện lưới (hết 
 - G2a bảng lưới v2 + mẫu nhanh + Nét CAD → trục + Kiểm tra lưới, G2b dim xiên + đoạn thò theo nhóm + cột xoay theo trục + `host`
   (`claude/jolly-feynman-2xr104`, PR #24 đã merge) — F 406–426; G3 sửa lưới trên bản vẽ (cùng PR) — F 427–436.
 - G4 lưới quạt / cung (PR #25 đã merge) — F 437–443.
-- G5 cấu kiện cong + G6 đi theo lưới + G7 hoàn thiện (`claude/jolly-feynman-2xr104`, PR #26) — F 444–481.
+- G5 cấu kiện cong + G6 đi theo lưới + G7 hoàn thiện (PR #26 đã merge) — F 444–481.
+- I9 mỗi trục lưới một block (`claude/jolly-feynman-2xr104`, PR mới) — F 482–494.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

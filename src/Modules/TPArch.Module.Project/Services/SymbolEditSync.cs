@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -34,13 +34,15 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            return false;
+            return GridAxisEditSync.NeedsSync(tr, db, scope); // ADR-0012: block trục dời / sửa tên / COPY / xóa
         }
 
         /// <param name="gridRenames">Trục đổi tên ở bóng lưới (cũ → mới) — người gọi áp vào bản nháp tab SAU giao dịch + nạp lại tab.</param>
         public static List<string> Sync(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, ICollection<long>? scope,
-            out List<(string Old, string New)> gridRenames)
+            out List<(string Old, string New)> gridRenames, out GridAxisApplyOutcome axisOutcome)
         {
+            // ADR-0012: đọc hiện trạng block trục TRƯỚC mọi lần vẽ lại lưới (vẽ lại đưa block trục về chỗ cũ).
+            List<AxisObservationSet> axisSets = GridAxisEditSync.Observe(tr, db, scope);
             var gridEdits = new List<FieldChange>();
             var messages = new List<string>();
             var renderer = new ViewRenderer(tr, db, settings, project);
@@ -108,6 +110,8 @@ namespace TPArch.Module.Project.Services
                     }
                 }
             }
+
+            axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages);
 
             // Đổi tên trục MỘT lần sau khi mọi block lưới đã xong (vẽ lại hàng loạt không ghi đè block chưa tới lượt).
             gridRenames = GridSync.Finish(tr, db, settings, project, gridEdits, messages).Renamed;

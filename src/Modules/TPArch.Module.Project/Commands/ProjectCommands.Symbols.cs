@@ -1,9 +1,13 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Grids;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Project.Services;
@@ -40,10 +44,13 @@ namespace TPArch.Module.Project.Commands
                 var prepare = new List<string>();
                 ViewUpdater.Prepare(db, project, prepare); // đổi tên trục → khung nhìn vẽ lại (block cos tự vẽ cần có sẵn)
                 var renames = new List<(string Old, string New)>();
+                GridAxisApplyOutcome? axes = null;
                 List<string> messages = db.Run(tr =>
                 {
-                    List<string> result = SymbolEditSync.Sync(tr, db, settings, project, scope, out List<(string Old, string New)> renamed);
+                    List<string> result = SymbolEditSync.Sync(tr, db, settings, project, scope, out List<(string Old, string New)> renamed,
+                        out GridAxisApplyOutcome axisOutcome);
                     renames.AddRange(renamed);
+                    axes = axisOutcome;
                     return result;
                 });
                 foreach (string message in messages.Distinct())
@@ -51,12 +58,53 @@ namespace TPArch.Module.Project.Commands
                     ed.WriteMessage("\nTP-Arch: " + message.TrimEnd('.') + ".");
                 }
 
+                if (axes?.Shared is GridSystem shared)
+                {
+                    FollowAxisEdits(doc, ed, axes.Before, shared); // ADR-0012: dời block trục = đổi nhịp → cấu kiện đi theo (G6)
+                    if (service.Pending != null)
+                    {
+                        service.Pending.Grid = shared.Clone();
+                    }
+                }
+
                 if (renames.Count > 0)
                 {
                     GridSync.RenamePending(renames); // giao dịch đã xong → bản nháp tab nhận tên trục mới
+                }
+
+                if (renames.Count > 0 || axes?.Any == true)
+                {
                     service.RaiseChanged();
                 }
             });
+        }
+
+        /// <summary>
+        /// Sửa block trục bằng lệnh AutoCAD (MOVE / ERASE / COPY) đổi lưới chung → cấu kiện gắn lưới đi theo NGAY (không hỏi: lệnh đồng bộ chạy tự động sau
+        /// lệnh AutoCAD, UNDO lùi được cả hai). Lưới tắt "cấu kiện đi theo" → bỏ qua.
+        /// </summary>
+        private static void FollowAxisEdits(Document doc, Editor ed, List<PlacedGrid> before, GridSystem shared)
+        {
+            if (!shared.FollowComponents || before.Count == 0 || GridFollowers.All.Count == 0)
+            {
+                return;
+            }
+
+            var context = new GridFollowContext(before, shared);
+            var warnings = new List<string>();
+            var moved = new List<GridFollowCount>();
+            foreach (IGridFollower follower in GridFollowers.All)
+            {
+                moved.AddRange(follower.Apply(doc, context, warnings));
+            }
+
+            string summary = GridFollowers.Summary(moved);
+            if (summary.Length > 0)
+            {
+                ed.WriteMessage($"\nTP-Arch: cấu kiện đi theo lưới — {summary}.");
+            }
+
+            PrintWarnings(ed, warnings);
         }
     }
 }

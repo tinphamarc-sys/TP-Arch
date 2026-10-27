@@ -13,10 +13,15 @@ using TPArch.Core.Settings;
 namespace TPArch.Cad.AutoCAD.Grids
 {
     /// <summary>
-    /// Vẽ lưới trục (spec plan-walls.md mục 1): một BlockReference tại gốc toạ độ + block có tên <c>TPA_LUOI_…</c> (ADR-0011 I7c) chứa đường
-    /// trục (layer tim tường) và bóng tên trục (vòng tròn, layer chữ); tên trục là thuộc tính HIỆN <c>TRUC_D1… / TRUC_N1…</c> — đối tác bấm đúp
-    /// sửa được. Dữ liệu <see cref="PlacedGrid"/> (lưới v2 + chỗ đặt, G1b) + vân tay nằm trên BlockReference → mở form sửa lại được. Hình tính bằng
-    /// <see cref="GridLayout"/> (trục thẳng = line, trục cung = arc). Gọi trong transaction của lệnh.
+    /// Vẽ lưới trục (spec plan-walls.md mục 1; ADR-0012 — mỗi trục một block riêng):
+    /// <list type="bullet">
+    /// <item><b>Block neo</b> <c>TPA_LUOI_…</c> tại gốc toạ độ, KHÔNG có nét, mang dữ liệu <see cref="PlacedGrid"/> (lưới + chỗ đặt + handle các trục) và
+    /// vân tay <c>grid</c>. Mọi tham chiếu <c>gridHandle</c> (khung mặt bằng, bộ dim / tag) trỏ vào neo.</item>
+    /// <item><b>Mỗi trục</b> một block reference <c>TPA_TRUC_&lt;tên&gt;_&lt;băm&gt;</c> đặt ở đầu trục: nét trục (layer tim tường) + đường gãy + vòng bóng (layer
+    /// chữ), thuộc tính HIỆN <c>TEN</c> / <c>TEN_2</c> = tên trục; envelope <c>tpa.gridaxis</c>, vân tay <c>gridaxis</c>. Đối tác bấm đúp bóng là sửa
+    /// tên đúng trục; MOVE / ERASE / COPY từng trục có nghĩa BIM (đọc lại ở module Công trình).</item>
+    /// </list>
+    /// Hình tính bằng <see cref="GridLayout"/> (trục thẳng = line, cung = arc). Gọi trong transaction của lệnh.
     /// </summary>
     public sealed class GridRenderer
     {
@@ -31,14 +36,15 @@ namespace TPArch.Cad.AutoCAD.Grids
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         }
 
-        private const string Comment = "TP-Arch: lưới trục (thuộc tính TRUC_D… / TRUC_N… = tên trục — dữ liệu BIM trên block reference)";
+        private const string Comment = "TP-Arch: neo chỗ đặt lưới trục (dữ liệu BIM trên block reference; nét trục ở các block TPA_TRUC_…)";
+
+        private const string AxisComment = "TP-Arch: một trục lưới (thuộc tính TEN / TEN_2 = tên trục — dữ liệu BIM trên block reference)";
 
         /// <param name="spaceId">Không gian chèn (null = không gian hiện tại; đồng bộ / bộ áp đối tác chèn thẳng vào Model).</param>
         public ObjectId Create(PlacedGrid grid, ObjectId? spaceId = null)
         {
             string bimId = GridObjects.NewBimId();
             ObjectId blockId = ToolBlocks.Create(_tr, _db, GridObjects.BlockName(bimId), Comment);
-            Dictionary<string, string> values = Fill((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), grid);
             var reference = new BlockReference(Point3d.Origin, blockId);
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.WallAxis);
@@ -46,36 +52,50 @@ namespace TPArch.Cad.AutoCAD.Grids
                 ? _tr.AppendTo((BlockTableRecord)_tr.GetObject(space, OpenMode.ForWrite), reference)
                 : _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(grid));
-            Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
+            WriteAnchor(reference, bimId, grid, RenderAxes(reference, bimId, grid, new Dictionary<string, long>()));
             return id;
         }
 
         /// <summary>
-        /// Vẽ lại block lưới theo <paramref name="grid"/> (gốc + góc đã gộp từ MOVE / ROTATE — <see cref="GridReader"/>), đưa block reference về
-        /// gốc toạ độ. Bản COPY (vân tay ghi handle khác, bản gốc còn) → mã BIM mới.
+        /// Vẽ lại một chỗ đặt lưới theo <paramref name="grid"/> (gốc + góc đã gộp từ MOVE / ROTATE — <see cref="GridReader"/>): neo về gốc toạ độ, block trục
+        /// vẽ lại / thêm / bỏ theo lưới. Bản vẽ cũ (neo còn nét + thuộc tính TRUC_…) → dọn neo, tách trục ra block riêng. Bản COPY của neo → mã BIM mới.
         /// </summary>
         public void Update(BlockReference reference, PlacedGrid grid)
         {
             string bimId = BimIdOf(reference);
-            // Nét lưới là toạ độ thật → bản chép lồng trong khung nhìn (trích đoạn, kịch bản) phải giữ block cũ tới khi khung nhìn vẽ lại.
-            ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, GridObjects.BlockName(bimId), GridObjects.BlockPrefix, Comment);
-            Dictionary<string, string> values = Fill((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), grid);
+            Dictionary<string, long> stored = StoredAxisRefs(reference);
+            // Bản chép lồng trong khung nhìn (trích đoạn, kịch bản) phải giữ block cũ tới khi khung nhìn vẽ lại → Prepare tạo block mới nếu còn người dùng.
+            ToolBlocks.Prepare(_tr, _db, reference, GridObjects.BlockName(bimId), GridObjects.BlockPrefix, Comment);
             reference.Normal = Vector3d.ZAxis;
             reference.Position = Point3d.Origin;
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
-            ToolBlocks.SetAttributes(_tr, reference, values);
-            EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(grid));
-            Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
+            ToolBlocks.SetAttributes(_tr, reference, new Dictionary<string, string>()); // bản vẽ cũ: bỏ thuộc tính bóng TRUC_… trên neo
+            WriteAnchor(reference, bimId, grid, RenderAxes(reference, bimId, grid, stored));
             reference.RecordGraphicsModified(true);
+        }
+
+        /// <summary>Xóa một chỗ đặt lưới: neo + mọi block trục của nó.</summary>
+        public void Erase(BlockReference reference)
+        {
+            foreach (long handle in StoredAxisRefs(reference).Values)
+            {
+                if (LiveAxis(handle, BimIdOf(reference), null) is BlockReference axis)
+                {
+                    EraseAxis(axis);
+                }
+            }
+
+            ObjectId blockId = reference.BlockTableRecord;
+            reference.UpgradeOpen();
+            reference.Erase();
+            ToolBlocks.PurgeUnused(_tr, blockId, GridObjects.BlockPrefix);
         }
 
         /// <summary>Lỗi dựng lưới (vòng lặp gắn, nút gắn không cắt nhau…) — người gọi in ra dòng lệnh.</summary>
         public List<string> Warnings { get; } = new List<string>();
 
-        /// <summary>Mã BIM của block lưới: giữ mã cũ; chưa có (bản vẽ cũ) / bản COPY → mã mới.</summary>
+        /// <summary>Mã BIM của block neo: giữ mã cũ; chưa có (bản vẽ cũ) / bản COPY → mã mới.</summary>
         public string BimIdOf(BlockReference reference)
         {
             if (Fingerprints.Read(_tr, reference) is BimFingerprint stamped && !string.IsNullOrEmpty(stamped.BimId)
@@ -90,49 +110,142 @@ namespace TPArch.Cad.AutoCAD.Grids
         /// <summary>Bán kính bóng tên = 1,2 × cao chữ (cao chữ = 2,5 mm × tỷ lệ bản vẽ).</summary>
         public static double BubbleRadius(ProjectSettings settings) => SettingsRules.TextHeight(settings) * 1.2;
 
-        /// <summary>Đường trục + vòng bóng + thuộc tính tên trục (căn giữa vòng); trả về giá trị thuộc tính.</summary>
-        private Dictionary<string, string> Fill(BlockTableRecord block, PlacedGrid grid)
+        /// <summary>Handle các block trục đang ghi trên neo (dữ liệu thô, chưa gộp tư thế).</summary>
+        public Dictionary<string, long> StoredAxisRefs(BlockReference reference)
+        {
+            DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
+            if (!GridStorage.IsGrid(envelope))
+            {
+                return new Dictionary<string, long>(StringComparer.Ordinal);
+            }
+
+            try
+            {
+                Dictionary<string, long>? refs = PlacedGridStorage.Serializer.Unwrap(envelope!).AxisRefs;
+                return refs is null ? new Dictionary<string, long>(StringComparer.Ordinal) : new Dictionary<string, long>(refs, StringComparer.Ordinal);
+            }
+            catch (System.Exception)
+            {
+                return new Dictionary<string, long>(StringComparer.Ordinal);
+            }
+        }
+
+        private void WriteAnchor(BlockReference reference, string bimId, PlacedGrid grid, Dictionary<string, long> axisRefs)
+        {
+            var data = new PlacedGrid(grid.System.Clone(), grid.OriginX, grid.OriginY, grid.Angle) { AxisRefs = axisRefs };
+            EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(data));
+            Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
+        }
+
+        /// <summary>Vẽ / cập nhật block của mọi trục; bỏ block của trục không còn. Trả về mã trục → handle.</summary>
+        private Dictionary<string, long> RenderAxes(BlockReference anchor, string bimId, PlacedGrid grid, Dictionary<string, long> stored)
         {
             double textHeight = SettingsRules.TextHeight(_settings);
             double radius = BubbleRadius(_settings);
             GridLayoutResult layout = grid.Layout(radius, _settings.Grid);
-            ObjectId axisLayer = Layer(LayerIds.WallAxis);
-            ObjectId textLayer = Layer(LayerIds.Text);
-            var bubbles = new List<(Vector2 Center, string Name, string Tag)>();
-            foreach (LaidOutAxis axis in layout.Axes)
-            {
-                Curve2 curve = axis.Curve;
-                Entity drawn = !curve.IsArc
-                    ? EntityFactory.CreateLine(new Segment2(curve.Start, curve.End))
-                    : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
-                        ? new Circle(curve.Center.ToPoint3d(), Vector3d.ZAxis, curve.Radius) // cung khép kín (lưới tròn)
-                        : (Entity)new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle);
-                Add(block, drawn, axisLayer);
-                foreach (Segment2 leader in axis.Leaders)
-                {
-                    Add(block, EntityFactory.CreateLine(leader), axisLayer); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
-                }
-
-                List<string> tags = GridObjects.BubbleTags(grid.System, axis);
-                for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
-                {
-                    bubbles.Add((axis.Bubbles[i], axis.Name.Trim(), tags[i]));
-                }
-            }
-
             foreach (string error in layout.Errors)
             {
                 Warnings.Add("Lưới trục: " + error);
             }
 
-            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach ((Vector2 center, string name, string tag) in bubbles)
+            var space = (BlockTableRecord)_tr.GetObject(anchor.OwnerId, OpenMode.ForWrite);
+            var result = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (LaidOutAxis axis in layout.Axes)
             {
-                Add(block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius), textLayer);
+                string axisBimId = GridAxisObjects.BimId(bimId, axis.Id);
+                string name = GridAxisObjects.BlockName(axis.Name, axisBimId);
+                BlockReference? reference = stored.TryGetValue(axis.Id, out long handle) ? LiveAxis(handle, bimId, axis.Id) : null;
+                ObjectId blockId;
+                if (reference != null)
+                {
+                    reference.UpgradeOpen();
+                    blockId = ToolBlocks.Prepare(_tr, _db, reference, name, GridAxisObjects.BlockPrefix, AxisComment);
+                }
+                else
+                {
+                    blockId = ToolBlocks.Create(_tr, _db, name, AxisComment);
+                    reference = new BlockReference(axis.Curve.Start.ToPoint3d(), blockId);
+                    reference.SetDatabaseDefaults(_db);
+                    _tr.AppendTo(space, reference);
+                }
+
+                Dictionary<string, string> values = FillAxis((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), axis, textHeight, radius);
+                reference.Normal = Vector3d.ZAxis;
+                reference.Position = axis.Curve.Start.ToPoint3d();
+                reference.Rotation = 0;
+                reference.ScaleFactors = new Scale3d(1);
+                reference.LayerId = Layer(LayerIds.WallAxis);
+                reference.SetByLayer();
+                ToolBlocks.SetAttributes(_tr, reference, values);
+                EnvelopeStore.Write(_tr, reference, GridAxisObjects.Serializer.Wrap(new GridAxisRef { Grid = bimId, Axis = axis.Id }));
+                Fingerprints.Stamp(_tr, reference, axisBimId, BimKinds.GridAxis);
+                reference.RecordGraphicsModified(true);
+                result[axis.Id] = reference.Handle.Value;
+            }
+
+            foreach (KeyValuePair<string, long> old in stored)
+            {
+                if (!result.ContainsKey(old.Key) && LiveAxis(old.Value, bimId, old.Key) is BlockReference gone)
+                {
+                    EraseAxis(gone); // trục đã xóa khỏi lưới chung
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Block trục còn sống, đúng chỗ đặt <paramref name="gridBimId"/> (và đúng trục, nếu có) — không thì null.</summary>
+        private BlockReference? LiveAxis(long handle, string gridBimId, string? axisId)
+        {
+            if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
+                || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
+                || !(GridAxisReader.TryRead(_tr, reference) is GridAxisRef data)
+                || data.Grid != gridBimId || (axisId != null && data.Axis != axisId))
+            {
+                return null;
+            }
+
+            return reference;
+        }
+
+        /// <summary>Xóa một block trục (+ định nghĩa block nếu không còn ai dùng) — vd. bản COPY trục đã đọc xong.</summary>
+        public void EraseAxis(BlockReference axis)
+        {
+            ObjectId blockId = axis.BlockTableRecord;
+            axis.UpgradeOpen();
+            axis.Erase();
+            ToolBlocks.PurgeUnused(_tr, blockId, GridAxisObjects.BlockPrefix);
+        }
+
+        /// <summary>Nét một trục (toạ độ cục bộ: gốc = đầu trục) + đường gãy + vòng bóng + thuộc tính tên (căn giữa vòng); trả về giá trị thuộc tính.</summary>
+        private Dictionary<string, string> FillAxis(BlockTableRecord block, LaidOutAxis axis, double textHeight, double radius)
+        {
+            ObjectId axisLayer = Layer(LayerIds.WallAxis);
+            ObjectId textLayer = Layer(LayerIds.Text);
+            Vector2 origin = axis.Curve.Start;
+            Point3d Local(Vector2 p) => (p - origin).ToPoint3d();
+            Curve2 curve = axis.Curve;
+            Entity drawn = !curve.IsArc
+                ? new Line(Local(curve.Start), Local(curve.End))
+                : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
+                    ? new Circle(Local(curve.Center), Vector3d.ZAxis, curve.Radius) // cung khép kín (lưới tròn)
+                    : (Entity)new Arc(Local(curve.Center), curve.Radius, curve.StartAngle, curve.EndAngle);
+            Add(block, drawn, axisLayer);
+            foreach (Segment2 leader in axis.Leaders)
+            {
+                Add(block, new Line(Local(leader.Start), Local(leader.End)), axisLayer); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
+            }
+
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            List<string> tags = GridAxisObjects.BubbleTags(axis);
+            for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
+            {
+                Point3d center = Local(axis.Bubbles[i]);
+                Add(block, new Circle(center, Vector3d.ZAxis, radius), textLayer);
                 var attribute = new AttributeDefinition
                 {
-                    Tag = tag,
-                    Prompt = GridObjects.BubblePrompt(tag),
+                    Tag = tags[i],
+                    Prompt = GridAxisObjects.Prompt(tags[i]),
                     TextString = string.Empty,
                     Height = textHeight,
                     LockPositionInBlock = true,
@@ -140,9 +253,9 @@ namespace TPArch.Cad.AutoCAD.Grids
                     VerticalMode = TextVerticalMode.TextVerticalMid,
                 };
                 Add(block, attribute, textLayer);
-                attribute.AlignmentPoint = center.ToPoint3d();
+                attribute.AlignmentPoint = center;
                 attribute.AdjustAlignment(_db);
-                values[tag] = name;
+                values[tags[i]] = axis.Name.Trim();
             }
 
             return values;
@@ -223,6 +336,67 @@ namespace TPArch.Cad.AutoCAD.Grids
             }
 
             return result;
+        }
+    }
+
+    /// <summary>
+    /// Đọc block trục (ADR-0012): dữ liệu <see cref="GridAxisRef"/> + tìm block neo của nó. Chỗ đặt lưới đọc qua neo (<see cref="GridReader"/>).
+    /// </summary>
+    public static class GridAxisReader
+    {
+        public static GridAxisRef? TryRead(Transaction tr, DBObject obj)
+        {
+            if (!(obj is BlockReference reference) || reference.ExtensionDictionary.IsNull)
+            {
+                return null;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+            if (!GridAxisObjects.IsAxis(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return GridAxisObjects.Serializer.Unwrap(envelope!);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Block neo (cùng không gian) có mã BIM <paramref name="gridBimId"/>; không có → null.</summary>
+        public static (ObjectId Id, PlacedGrid Grid)? FindAnchor(Transaction tr, ObjectId spaceId, string gridBimId)
+        {
+            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in space)
+            {
+                if (!id.IsErased && id.ObjectClass.IsDerivedFrom(referenceClass))
+                {
+                    DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                    if (Fingerprints.Read(tr, obj) is BimFingerprint stamped && stamped.Kind == BimKinds.Grid && stamped.BimId == gridBimId
+                        && GridReader.TryRead(tr, obj) is PlacedGrid grid)
+                    {
+                        return (id, grid);
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Block trục → (neo, chỗ đặt lưới, mã trục); không phải block trục / mất neo → null.</summary>
+        public static (ObjectId Anchor, PlacedGrid Grid, string AxisId)? AnchorOf(Transaction tr, BlockReference reference)
+        {
+            if (!(TryRead(tr, reference) is GridAxisRef data) || !(FindAnchor(tr, reference.OwnerId, data.Grid) is (ObjectId, PlacedGrid) anchor))
+            {
+                return null;
+            }
+
+            return (anchor.Id, anchor.Grid, data.Axis);
         }
     }
 }

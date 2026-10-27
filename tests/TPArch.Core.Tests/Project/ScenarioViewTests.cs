@@ -1,5 +1,6 @@
 using System.Linq;
 using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
 using TPArch.Core.Interior;
 using TPArch.Core.Project;
 using TPArch.Core.Sheets;
@@ -31,6 +32,8 @@ namespace TPArch.Core.Tests.Project
         public void Data_Types_Map_To_Categories()
         {
             Assert.Equal(ViewCategories.Walls, ViewCategories.ForDataType("tpa.wall"));
+            Assert.Equal(ViewCategories.Grid, ViewCategories.ForDataType("tpa.grid"));
+            Assert.Equal(ViewCategories.Grid, ViewCategories.ForDataType(GridAxisObjects.DataType));
             Assert.Equal(ViewCategories.Furniture, ViewCategories.ForDataType("tpa.furniture"));
             Assert.Equal(ViewCategories.Annotations, ViewCategories.ForDataType("tpa.levelmark"));
             Assert.Equal(string.Empty, ViewCategories.ForDataType("tpa.planview"));

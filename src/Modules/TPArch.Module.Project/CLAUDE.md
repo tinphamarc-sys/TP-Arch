@@ -100,4 +100,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   rồi `IGridFollower.Apply` của từng module — cùng lệnh, một bước UNDO. Ô bật / tắt ở `GridDialog`. Spec grid-v2 "Ghi chú G6".
 - G7: `TPA_SECTION_VIEW` từ khóa Trục (Core `SectionRules.AlongAxis` / `AxisTitle`, đọc lưới `GridReader`); `BottomDimReserve` chừa dim quạt (`BottomReserve(chains, fans…)`).
   Mẫu lưới cá nhân ở `TPArch.UI.Grids` (`IGridTemplateStore` / `FileGridTemplateStore`, Core `PersonalGridLibrary`).
+- I9 (ADR-0012): mỗi trục = block `TPA_TRUC_…` (Cad `GridRenderer`, `GridAxisReader`), block `TPA_LUOI_` = neo trống giữ `PlacedGrid.AxisRefs`. Sửa bằng lệnh AutoCAD:
+  `Services/GridAxisEditSync` (gọi trong `SymbolEditSync.Sync` — Observe TRƯỚC mọi lần vẽ lại lưới) → Core `GridAxisSync`; `RunSymbolSync` cho cấu kiện đi theo
+  không hỏi. Bộ áp đối tác `GridAxisPartnerApplier` (gom mục theo chỗ đặt ở `Prepare`). Chọn / grip trên block trục → neo (`GridAxisReader.AnchorOf`).
 

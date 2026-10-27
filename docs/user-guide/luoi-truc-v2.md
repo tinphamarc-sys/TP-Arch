@@ -25,7 +25,7 @@ nút / nhịp trục sẽ **gắn vào lưới** — sửa lưới thì chúng �
 
 ## 2. Sửa lưới ngay trên bản vẽ
 
-- **Bấm chọn một lưới**: mini panel của trục gần con trỏ hiện ra. Trên đó sửa được:
+- **Bấm chọn một trục**: mini panel của trục đó hiện ra. Trên đó sửa được:
   - tên (tick "đánh lại sau" để đánh lại tên các trục sau);
   - khoảng tới trục trước;
   - bóng tên;
@@ -97,6 +97,23 @@ máy này (cùng tài khoản Windows). Mẫu hiện trong danh sách với dấ
 Khung nhìn › ⊟ Mặt cắt → gõ **T** (Trục) → bấm sát trục, ví dụ trục B → bấm về phía nhìn → Enter (ký hiệu mặc định "B") → bấm điểm đặt.
 Đường cắt chạy hết trục B, và khung có tên "MẶT CẮT DỌC TRỤC B". Dùng cho mặt cắt khung theo trục; chỉ cắt dọc được trục thẳng.
 
+## 8. Mỗi trục là một block riêng (sửa được bằng AutoCAD thường)
+
+Mỗi trục trên bản vẽ là một block `TPA_TRUC_…` riêng. Bạn hoặc đối tác (không cần TP-Arch) sửa bằng lệnh AutoCAD quen thuộc, tool tự đọc lại vào lưới chung:
+
+| Làm gì trên bản vẽ | Tool hiểu là |
+| --- | --- |
+| Bấm đúp bóng trục, sửa chữ | Đổi tên trục (mọi tầng, mọi khung nhìn) |
+| MOVE một trục | Đổi khoảng tới trục trước — các trục sau dịch theo, cột / dầm / tường đi theo |
+| Chọn cửa sổ cả lưới → MOVE / ROTATE | Dời / xoay cả lưới |
+| ERASE một trục | Xóa trục khỏi lưới chung |
+| COPY một trục | Thêm trục song song (tên tự đặt "2a", sửa được ở bóng) |
+| Chọn cửa sổ cả lưới → COPY | Thêm một chỗ đặt lưới (dùng chung tên + khoảng) |
+| ROTATE riêng một trục, MIRROR, SCALE, MOVE trục cung | Không nhận — trục về như cũ, dòng lệnh báo |
+
+Gõ U là lùi được cả lưới lẫn cấu kiện. File đối tác gửi lại: tab Đối tác › Quét → **Áp hết** (áp từng dòng thì không nhận ra "dời cả lưới").
+Bản vẽ cũ: bấm OK bảng lưới một lần là lưới tách thành từng trục.
+
 ## Thử trong AutoCAD
 
-Mục F 398–475 của `test-autocad-2021.md` (lưới v2 từ G1b tới G6) và F 476–481 (G7).
+Mục F 398–475 của `test-autocad-2021.md` (lưới v2 từ G1b tới G6), F 476–481 (G7) và F 482–494 (mỗi trục một block).
