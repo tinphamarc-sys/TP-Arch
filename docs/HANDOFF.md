@@ -150,7 +150,7 @@ Cập nhật: 2026-10-27 — Claude Code (web), thao tác vẽ nhanh + phím t�
 - **Tầng đang vẽ luôn thấy** (cùng nhánh / PR #29 — người dùng gửi ảnh tab Trục & Cos 27/10: vẽ không biết đang ở tầng nào): ô tầng ở đầu khung palette (mọi tab,
   bấm → chọn tầng / Theo khung đang xem / Thiết lập tầng…), ô tầng trên thanh trạng thái AutoCAD, tầng tự đổi theo khung mặt bằng đang xem (như Revit), lệnh
   `TPA_LEVEL_UP / _DOWN`; tab Trục & Cos bỏ thẻ tầng đang vẽ, bấm dòng tầng để chọn. Toàn tool: thanh cuộn mảnh tối + ComboBox tối. Quy tắc AGENTS.md mục 14–15.
-  Spec `docs/specs/project/working-level.md`. Chờ thử F 539–549.
+  Spec `docs/specs/project/working-level.md`. Chờ thử F 539–549 (chỉnh icon, kiểu tường, chữ nhắc: F 569–571).
 - **Thao tác vẽ nhanh như CAD / Revit** (cùng nhánh / PR #29 — người dùng gửi ảnh tab Tường + đặt cửa 27/10): bảng ⌨ Phím tắt (gõ tắt lệnh ghi vào acad.pgp —
   TT tường, CC cửa…; phím trong lệnh ở vùng tay trái, gán lại được — ADR-0013); Space = xong khi vẽ tường / đặt cửa; F lật, V vào / ra, Tab = ô gõ số đè
   lên dim cửa; hình tạm nét đứt cam chạy theo con trỏ, Tab / F vẽ lại ngay; mini panel đứng yên ở chỗ kéo tới (nhớ); bước kéo cửa làm tròn theo nách gần;

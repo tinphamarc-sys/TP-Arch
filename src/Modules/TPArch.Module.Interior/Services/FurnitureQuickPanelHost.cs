@@ -85,7 +85,7 @@ namespace TPArch.Module.Interior.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "furniture.edit";
             window.SetHeader(items.Count > 1 ? $"{items.Count} đồ" : first.Name, first.SizeText, Icon);
-            window.SetHints(new[] { ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             string id = first.Source + ":" + first.Key;
             string info = first.Category + (first.Source == FurnitureSource.Builtin ? string.Empty : " · block (không đổi kích thước)");
             _viewModel.Load(true, choices, id, first.Width, first.Depth, true, info);

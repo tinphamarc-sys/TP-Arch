@@ -13,7 +13,8 @@
       </ResourceDictionary.MergedDictionaries>
 
       <!-- Ký hiệu cos: vạch sàn + tam giác -->
-      <Geometry x:Key="LevelIcon">M2.5,15.5 H17.5 M6,8 H14 L10,13 Z</Geometry>
+      <!-- Lưới 20 × 20, cân giữa theo chiều đứng (6.5 → 14) để thẳng hàng với chữ (góp ý 27/10: icon lệch) -->
+      <Geometry x:Key="LevelIcon">M2.5,14 H17.5 M6,6.5 H14 L10,11.5 Z</Geometry>
 
       <!-- Dòng trong danh sách (tầng, theo khung, thiết lập) -->
       <Style x:Key="MenuRow" TargetType="Button">
@@ -59,8 +60,12 @@
         </ControlTemplate>
       </ToggleButton.Template>
       <StackPanel Orientation="Horizontal">
-        <Path Data="{StaticResource LevelIcon}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.4"
-              Stroke="{DynamicResource Tpa.Accent}" StrokeLineJoin="Round" VerticalAlignment="Center" />
+        <Path Data="{StaticResource LevelIcon}" Width="20" Height="20" Stretch="None" StrokeThickness="1.8"
+              Stroke="{DynamicResource Tpa.Accent}" StrokeLineJoin="Round" VerticalAlignment="Center">
+          <Path.LayoutTransform>
+            <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+          </Path.LayoutTransform>
+        </Path>
         <TextBlock Text="{Binding Name}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"
                    Foreground="{DynamicResource Tpa.Text}" TextTrimming="CharacterEllipsis" MaxWidth="96" />
         <TextBlock Text="{Binding Cos}" Margin="6,0,0,0" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource Tpa.TextMuted}" />

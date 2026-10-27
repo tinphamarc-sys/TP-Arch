@@ -52,7 +52,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 11. **Chữ ít, icon trước** (người dùng chốt 27/10): nút ưu tiên icon (`Tpa.IconButton` + `Tpa.Icon.*` trong `Dark.xaml`), kèm tối đa
    1–2 chữ khi icon chưa đủ rõ; tooltip 2–5 chữ; mô tả 1 dòng ngắn. Lời nhắc / thông báo dòng lệnh cũng ngắn. KHÔNG chép nguyên văn
    lời người dùng gợi ý vào giao diện — viết lại như chuyên gia UI/UX cho phần mềm kiến trúc chuyên nghiệp (vd. "Gốc", không phải
-   "Về mặc định của tool"). Không thêm nút ít tác dụng (đã bỏ "Bỏ thay đổi").
+   "Về mặc định của tool"). Không thêm nút ít tác dụng (đã bỏ "Bỏ thay đổi"). Nhãn / chữ nhắc viết như câu: **hoa chữ cái đầu** ("Bỏ chọn",
+   "Sửa kích thước"); chữ nhắc phải tự giải thích, không viết tắt khó hiểu ("gõ số dim", "đổi ô = áp ngay" — người dùng không hiểu, đã bỏ).
+   Icon thẳng hàng giữa với chữ cạnh nó (icon vẽ trên lưới 20 × 20 cân giữa, không `Stretch` lệch).
 12. **Thao tác chính của tab đặt trên đầu, cạnh tên tab** (vd. icon Lưu) qua `TPArch.UI.Shell.TabHeader.Actions` — không đặt
    thanh nút ở đáy tab. Icon Lưu tô màu nhấn khi có thay đổi chưa lưu, mờ khi không có gì để lưu.
 13. **Hộp chọn file mở sẵn đúng thư mục**: thư mục dùng lần trước (nhớ trong %AppData%\TPArch) → thư mục bản vẽ; khi mở file thì
@@ -71,8 +73,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 17. **Hình tạm khác hẳn nét thật**: nét đứt / màu cam `TransientPreview.TentativeColor` (Core `Dashes`); không dùng màu trùng nét bản vẽ.
 18. **Mini panel đứng yên**: mọi mini panel hiện ở chỗ người dùng kéo tới gần nhất (`QuickPanelWindow`, nhớ ui.json); đang hiện thì không tự dời.
 19. **Thứ bậc nút**: mỗi nhóm MỘT nút chính `Tpa.Button.Primary` (cam đặc); nút phụ `Tpa.Button` có icon; thao tác nhỏ `Tpa.IconButton`; xóa = icon thùng
-   rác. Màu chỉ để phân nút chính / nút xóa. Danh sách kiểu đối tượng ưu tiên **hình** (vd. `WallTypeSwatch` cấu tạo tường) hơn chữ; mô tả dài vào
-   chú thích rê chuột. Số người dùng thấy trên dim tạm phải khớp bước kéo (làm tròn theo nách gần).
+   rác. Màu chỉ để phân nút chính / nút xóa. Danh sách kiểu đối tượng ưu tiên **hình** (vd. `WallTypeSwatch` cấu tạo tường) hơn chữ — thứ tự
+   mã → hình (khung đủ 4 cạnh) → số; mô tả dài vào chú thích rê chuột. Số người dùng thấy trên dim tạm phải khớp bước kéo (làm tròn theo nách gần).
 20. **KHÔNG xung đột với AutoCAD mặc định** (người dùng chốt 27/10 sau lỗi Ctrl+Z phải bấm nhiều lần) — tool chỉ THÊM, không làm hỏng / đổi cách AutoCAD
    vốn chạy:
    - đọc bản vẽ ngoài lệnh (sự kiện, palette, Idle, bộ theo dõi) chỉ bằng `doc.ReadOnly(...)` (OpenCloseTransaction, KHÔNG `LockDocument`, KHÔNG

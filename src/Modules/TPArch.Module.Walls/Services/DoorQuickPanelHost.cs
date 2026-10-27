@@ -99,7 +99,7 @@ namespace TPArch.Module.Walls.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "door.edit";
             window.SetHeader(opening.Name.Length > 0 ? "Cửa " + opening.Name : "Cửa", $"{opening.Width:0}×{opening.Height:0}", DoorIcon);
-            window.SetHints(new[] { ("Tab", "gõ số dim"), ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)));
             if (!wasEditing)
             {

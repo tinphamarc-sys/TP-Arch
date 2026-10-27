@@ -6,7 +6,7 @@ namespace TPArch.Module.Walls.ViewModels
         public KeyHintItem(string key, string text)
         {
             Key = key ?? string.Empty;
-            Text = text ?? string.Empty;
+            Text = TPArch.UI.QuickPanel.QuickPanelWindow.Sentence(text); // "Lật phía", không "lật phía"
         }
 
         public string Key { get; }

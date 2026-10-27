@@ -83,7 +83,7 @@ namespace TPArch.UI.QuickPanel
                     item.Children.Add(kbd);
                 }
 
-                var label = new TextBlock { Text = text, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+                var label = new TextBlock { Text = Sentence(text), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
                 label.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.TextMuted");
                 item.Children.Add(label);
                 Hints.Children.Add(item);
@@ -143,6 +143,13 @@ namespace TPArch.UI.QuickPanel
             Left = Math.Max(area.Left, left);
             Top = Math.Max(area.Top, top);
             _sessionPosition = new Point(Left, Top);
+        }
+
+        /// <summary>Viết hoa chữ cái đầu (chữ nhắc trên giao diện viết như câu: "Bỏ chọn", không "bỏ chọn" — góp ý 27/10).</summary>
+        public static string Sentence(string? text)
+        {
+            string t = (text ?? string.Empty).Trim();
+            return t.Length == 0 ? t : char.ToUpper(t[0], System.Globalization.CultureInfo.CurrentCulture) + t.Substring(1);
         }
 
         /// <summary>Vị trí con trỏ chuột (pixel màn hình).</summary>

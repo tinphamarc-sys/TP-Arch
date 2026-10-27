@@ -6,7 +6,7 @@ namespace TPArch.Module.Walls.Views
 {
     /// <summary>
     /// Hình cấu tạo tường THU NHỎ cho danh sách kiểu (góp ý 27/10: nhìn hình phân biệt nhanh hơn đọc chữ): mặt cắt một đoạn tường — lớp trát hai mặt
-    /// (nền nhạt) + lõi (gạch chéo nếu kiểu có hatch). Bề dày vẽ theo CÙNG một tỷ lệ cho mọi kiểu (<see cref="FullScale"/> mm = cao ô) nên tường 220
+    /// (nền nhạt) + lõi (gạch chéo nếu kiểu có hatch), khung bao đủ 4 cạnh; đặt SAU mã kiểu trong danh sách. Bề dày vẽ theo CÙNG một tỷ lệ cho mọi kiểu (<see cref="FullScale"/> mm = cao ô) nên tường 220
     /// trông dày gấp đôi tường 110.
     /// </summary>
     public sealed class WallTypeSwatch : FrameworkElement
@@ -44,7 +44,7 @@ namespace TPArch.Module.Walls.Views
             set => SetValue(HatchProperty, value);
         }
 
-        protected override Size MeasureOverride(Size availableSize) => new Size(44, 22);
+        protected override Size MeasureOverride(Size availableSize) => new Size(40, 20);
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -55,33 +55,40 @@ namespace TPArch.Module.Walls.Views
                 return;
             }
 
+            // KHÔNG Freeze bút: brush Tpa.* dùng chung, freeze làm hỏng đổi sáng / tối (AGENTS.md mục 8).
             Brush line = TryFindResource("Tpa.Text") as Brush ?? Brushes.White;
+            Brush muted = TryFindResource("Tpa.TextMuted") as Brush ?? Brushes.Gray;
             Brush coat = TryFindResource("Tpa.Border") as Brush ?? Brushes.DimGray;
-            double scale = h / FullScale;
+            double scale = (h - 1) / FullScale;
             double core = Math.Max(CoreThickness, 1) * scale;
             double left = Math.Max(LeftCoat, 0) * scale;
             double right = Math.Max(RightCoat, 0) * scale;
-            double total = Math.Min(core + left + right, h);
+            double total = Math.Min(core + left + right, h - 1);
+
+            // Toạ độ bám nửa điểm ảnh để nét 1 px sắc; khung bao đủ 4 cạnh (góp ý 27/10: "icon demo nên đủ viền").
+            double x0 = 0.5;
+            double x1 = Math.Floor(w) - 0.5;
             double top = Math.Round((h - total) / 2) + 0.5;
-            double yCore = top + left;
-            double yCoreEnd = yCore + core;
+            double bottom = top + Math.Max(Math.Round(total), 2);
+            double yCore = top + Math.Round(left);
+            double yCoreEnd = bottom - Math.Round(right);
 
-            if (left > 0.5)
+            if (yCore > top)
             {
-                dc.DrawRectangle(coat, null, new Rect(0, top, w, left));
+                dc.DrawRectangle(coat, null, new Rect(x0, top, x1 - x0, yCore - top));
             }
 
-            if (right > 0.5)
+            if (bottom > yCoreEnd)
             {
-                dc.DrawRectangle(coat, null, new Rect(0, yCoreEnd, w, right));
+                dc.DrawRectangle(coat, null, new Rect(x0, yCoreEnd, x1 - x0, bottom - yCoreEnd));
             }
 
-            var coreRect = new Rect(0, yCore, w, Math.Max(core, 1));
-            if (Hatch && core >= 3)
+            var coreRect = new Rect(x0, yCore, x1 - x0, Math.Max(yCoreEnd - yCore, 1));
+            if (Hatch && coreRect.Height >= 3)
             {
                 dc.PushClip(new RectangleGeometry(coreRect));
-                var hatch = new Pen(line, 0.6); // KHÔNG Freeze: brush Tpa.* dùng chung, freeze làm hỏng đổi sáng / tối
-                for (double x = -coreRect.Height; x < w; x += 4)
+                var hatch = new Pen(muted, 0.8);
+                for (double x = x0 - coreRect.Height; x < x1; x += 4)
                 {
                     dc.DrawLine(hatch, new Point(x, coreRect.Bottom), new Point(x + coreRect.Height, coreRect.Top));
                 }
@@ -90,8 +97,16 @@ namespace TPArch.Module.Walls.Views
             }
 
             var edge = new Pen(line, 1);
-            dc.DrawLine(edge, new Point(0, coreRect.Top), new Point(w, coreRect.Top));
-            dc.DrawLine(edge, new Point(0, coreRect.Bottom), new Point(w, coreRect.Bottom));
+            dc.DrawRectangle(null, edge, new Rect(x0, top, x1 - x0, bottom - top)); // khung bao mặt cắt tường (cả trát)
+            if (yCore > top + 0.5)
+            {
+                dc.DrawLine(edge, new Point(x0, yCore), new Point(x1, yCore)); // mặt lõi
+            }
+
+            if (yCoreEnd < bottom - 0.5)
+            {
+                dc.DrawLine(edge, new Point(x0, yCoreEnd), new Point(x1, yCoreEnd));
+            }
         }
 
         private static DependencyProperty Register(string name, double value) => DependencyProperty.Register(

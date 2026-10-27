@@ -104,7 +104,7 @@
                 <DataTemplate>
                   <Grid Background="Transparent" ToolTip="{Binding Detail}">
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="48" />
+                      <ColumnDefinition Width="46" />
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -112,10 +112,11 @@
                       <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
                                     Command="{Binding DataContext.EditTypeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                     </Grid.InputBindings>
-                    <views:WallTypeSwatch Width="40" Height="22" CoreThickness="{Binding CoreThickness}" LeftCoat="{Binding LeftCoat}"
-                                          RightCoat="{Binding RightCoat}" Hatch="{Binding Hatch}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="12.5"
+                    <!-- Mã → hình cấu tạo → bề dày tổng (góp ý 27/10: chữ trước, hình sau, hình đủ viền) -->
+                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="12.5"
                                Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" />
+                    <views:WallTypeSwatch Grid.Column="1" Width="56" Height="20" HorizontalAlignment="Left" CoreThickness="{Binding CoreThickness}"
+                                          LeftCoat="{Binding LeftCoat}" RightCoat="{Binding RightCoat}" Hatch="{Binding Hatch}" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Text="{Binding ThicknessText}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="6,0,2,0" />
                   </Grid>
                 </DataTemplate>

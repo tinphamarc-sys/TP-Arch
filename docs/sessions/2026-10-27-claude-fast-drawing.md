@@ -73,3 +73,12 @@ Nhánh / PR: `claude/jolly-feynman-2xr104`, PR #29 (cùng PR "Lưu thành icon" 
 - Người dùng chốt quy tắc: tool không được có chức năng nào xung đột với AutoCAD mặc định → AGENTS.md mục 20, `.claude/rules/cad-api.md`, cheatsheet pitfalls.
 - Thử: F 567–568.
 - Còn để ý: `EditSync` gửi lệnh đồng bộ riêng sau MOVE / COPY đối tượng tool → Ctrl+Z đầu tiên lùi bước đồng bộ; chờ người dùng thử / quyết.
+
+## Chỉnh theo ảnh góp ý (cùng ngày, lần 2)
+- Icon ▽ ở ô tầng lệch → vẽ lại trên lưới 20 × 20 cân giữa, thu 75 %.
+- Kiểu tường: thứ tự mã → hình cấu tạo → bề dày; hình có khung đủ 4 cạnh (`WallTypeSwatch`); ô chọn mini panel thẳng hàng.
+- Chữ nhắc:
+  - "Tab gõ số dim / đổi ô = áp ngay" người dùng không hiểu → "Tab Sửa kích thước · Esc Bỏ chọn";
+  - mọi chữ nhắc mini panel và dòng phím viết hoa chữ đầu (`QuickPanelWindow.Sentence`).
+- Quy tắc: AGENTS.md mục 11 (hoa chữ đầu, chữ nhắc tự giải thích, icon thẳng hàng), mục 19 (mã → hình → số, hình đủ viền).
+- Thử: F 569–571.

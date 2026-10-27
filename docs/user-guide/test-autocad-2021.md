@@ -655,6 +655,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 566 | Đổi phím Lật thành Q ở bảng Phím tắt → vẽ tường | Q lật phía; dòng nhắc + dòng phím trên tab hiện Q |
 | 567 | (Sửa lỗi Ctrl+Z 27/10) Bật "Theo khung đang xem" → vẽ một LINE → PAN / ZOOM qua lại nhiều khung mặt bằng → Ctrl+Z một lần | LINE vừa vẽ mất ngay (một lần Ctrl+Z = một thao tác như AutoCAD thường) |
 | 568 | Mở tab Trục & Cos / Tường / Dự án, đổi tầng ở ô đầu palette vài lần, bấm qua các tab → vẽ CIRCLE → Ctrl+Z | CIRCLE mất ngay sau một lần; lệnh UNDO › Back không hiện bước lạ |
+| 569 | (Chỉnh 27/10 lần 2) Ô tầng đầu palette | Icon ▽ cam thẳng hàng giữa với chữ "Tầng 2" |
+| 570 | Tab Tường › Kiểu tường; mini panel tường › ô Kiểu | Mỗi dòng: mã (T100) → hình cấu tạo có khung đủ 4 cạnh → bề dày; trong ô chọn của mini panel các phần thẳng hàng |
+| 571 | Bấm chọn tường / cửa / cột → mini panel; vẽ tường | Dòng phím viết hoa chữ đầu: "Tab Sửa kích thước · Esc Bỏ chọn" (không còn "gõ số dim", "đổi ô = áp ngay"); tab Tường: "Đường vẽ · Lật phía · Xong" |
 
 ## G. Gửi kết quả cho Claude
 

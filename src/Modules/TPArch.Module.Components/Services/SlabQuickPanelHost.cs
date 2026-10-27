@@ -87,7 +87,7 @@ namespace TPArch.Module.Components.Services
             window.PositionKey = "slab.edit";
             string title = slabs.Count > 1 ? $"{slabs.Count} sàn" : first.Mark.Length > 0 ? "Sàn " + first.Mark : "Sàn";
             window.SetHeader(title, "dày " + first.Thickness.ToString("0", CultureInfo.InvariantCulture), SlabIcon);
-            window.SetHints(new[] { ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             double area = slabs.Sum(s => SlabRules.Area(s.Slab));
             double volume = slabs.Sum(s => SlabRules.ConcreteVolume(s.Slab));
             string type = SlabRules.Find(Types, first.TypeId) != null ? string.Empty : " — dày riêng (kiểu đã xóa)";
