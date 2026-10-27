@@ -552,6 +552,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 463 | Mặt cắt cắt qua dầm cong; Dựng 3D | Vùng cắt dầm đúng chỗ; 3D dầm cong liền khối |
 | 464 | Tường cong bao quanh một phòng hình quạt 90° bán kính 5 m (đo tới tim / mặt trong) → Sàn (bấm trong vùng) + Phòng (bấm trong vùng) | Biên sàn / phòng là polyline có cung; diện tích khớp tính tay theo công thức hình quạt (π × R² / 4 với R tới mặt biên) — không hụt |
 | 465 | Bản vẽ cũ chỉ có dầm / sàn / phòng thẳng: ⟳, thống kê | Y hệt trước (diện tích, chiều dài, nét vẽ) |
+| 466 | (G6 — đi theo lưới) Lưới nhà phố → Cột › T (mọi giao trục), Dầm › Trục (mọi nhịp), Áp tường lên lưới; đặt thêm một cột biên lệch tâm (hút nút rồi gõ lệch) | Chuẩn bị cho F 467–475 |
+| 467 | Bấm chọn lưới → mini panel trục 2 → khoảng 3600 → 4200 → Enter | Dòng lệnh "Cấu kiện gắn lưới sẽ đi theo: … cột, … dầm, … tường [Dời theo/Bỏ qua lần này]" → Enter: trục 2…5 dịch +600, cột / dầm / tường trên các trục đó dịch theo, cột biên vẫn sát mép (giữ độ lệch), tường nối lại, dầm trim lại |
+| 468 | U (một lần) | Lưới + mọi cấu kiện về như trước |
+| 469 | Làm lại F 467 nhưng gõ B (Bỏ qua lần này) | Lưới đổi, cấu kiện đứng yên; lần sửa sau vẫn hỏi (vẫn gắn) |
+| 470 | Mini panel trục 2: đổi tên 2 → 9 | Dầm "B/1-2" thành "B/1-9" (tên tự đặt), không dời gì thì không hỏi |
+| 471 | Xóa trục 3 (mini panel › Xóa trục) | Cột / dầm / tường trên trục 3 đứng yên, dòng lệnh liệt kê "bỏ gắn lưới — … không còn"; sửa lưới lần sau chúng không dời nữa |
+| 472 | MOVE tay một cột ra xa nút (giữa nhịp) rồi sửa khoảng trục | Cột đó không dời, dòng lệnh báo "bỏ gắn — đã bị dời khỏi nút"; cột MOVE nhẹ (< 600 mm) vẫn đi theo |
+| 473 | Lưới "Quạt 90°" có cột hướng tâm + dầm cong (F 459) → bảng lưới: đổi bước quạt / bán kính cung | Cột dời + xoay theo trục quạt (vẫn hướng tâm), dầm cong theo cung mới |
+| 474 | Bảng lưới: bỏ tick "Cột / dầm / tường gắn lưới đi theo khi sửa lưới" → OK; sửa khoảng trục | Không hỏi, cấu kiện đứng yên; tick lại → đi theo như cũ |
+| 475 | Bản vẽ có 2 tầng (2 mặt bằng, 2 block lưới) → sửa khoảng trục | Cấu kiện cả hai tầng dời đúng theo lưới của tầng mình |
 
 ## G. Gửi kết quả cho Claude
 

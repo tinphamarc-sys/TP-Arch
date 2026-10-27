@@ -74,3 +74,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
   bulge. `GridSpan.Bulge` → `TPA_BEAM_GRID` tạo dầm cong; `BeamJig` từ khóa Cung (`ArcNext`, rê điểm trên cung = `FixedEnd`).
 - Sàn: `SlabRules.Area / Perimeter` theo `ArcFit`; `SlabRenderer` biên polyline có cung, dầm cong góp dây cung vào `RegionFinder`.
 
+## G6 — cột / dầm đi theo lưới (đã code 27/10, chờ build)
+
+- `Services/ComponentGridFollower.cs` (đăng ký `GridFollowers` ở `ComponentsModule`): Core `GridFollow.Column / Beam` → `ColumnRenderer.Update`, `BeamRenderer.RetrimAll(changed)`.
+  Spec grid-v2 "Ghi chú G6".

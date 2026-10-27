@@ -165,6 +165,20 @@ namespace TPArch.UI.Grids
             }
         }
 
+        /// <summary>G6: sửa lưới → cột / dầm / tường đã gắn dời theo (tắt = cấu kiện luôn đứng yên).</summary>
+        public bool FollowComponents
+        {
+            get => _system.FollowComponents;
+            set
+            {
+                if (_system.FollowComponents != value)
+                {
+                    _system.FollowComponents = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public string Error
         {
             get => _error;
@@ -311,6 +325,7 @@ namespace TPArch.UI.Grids
             GridSystem fresh = _selectedTemplate.Build();
             fresh.Overhang = _system.Overhang;
             fresh.BubbleBothEnds = _system.BubbleBothEnds;
+            fresh.FollowComponents = _system.FollowComponents;
             _system = fresh;
             Message = $"Đã dùng mẫu \"{_selectedTemplate.Name}\" — sửa từng dòng cho đúng công trình (Hủy = giữ lưới cũ).";
             ReloadRows(_system.Groups.Select(g => g.Id).FirstOrDefault());
@@ -344,6 +359,7 @@ namespace TPArch.UI.Grids
             OnPropertyChanged(nameof(SelectedRow));
             OnPropertyChanged(nameof(Overhang));
             OnPropertyChanged(nameof(BubbleBothEnds));
+            OnPropertyChanged(nameof(FollowComponents));
             _warningsSeen = false;
             if (Issues.Count > 0)
             {

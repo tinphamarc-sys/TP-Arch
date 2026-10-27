@@ -129,6 +129,7 @@ namespace TPArch.Module.Walls
             ToolTables.Register(new WallTableSource()); // I7d: bảng thống kê tường / cửa là AutoCAD Table
             Adopters.Register(new DoorAdopter()); // I8b: nhận nuôi block cửa thư viện / nét tim tường
             Adopters.Register(new WallLineAdopter());
+            TPArch.Cad.AutoCAD.Grids.GridFollowers.Register(new Commands.WallGridFollower()); // G6: tường đã gắn nhịp đi theo lưới
         }
 
         public void Terminate()

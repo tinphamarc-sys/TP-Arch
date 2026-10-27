@@ -159,6 +159,8 @@
         <TextBlock Text="Đoạn thò ra ngoài trục biên (mm):" Style="{StaticResource Tpa.Label}" />
         <TextBox Width="70" Style="{StaticResource Tpa.TextBox}" Text="{Binding Overhang}" />
         <CheckBox Content="Bóng tên trục ở cả hai đầu" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding BubbleBothEnds}" Margin="12,0,0,0" />
+        <CheckBox Content="Cột / dầm / tường gắn lưới đi theo khi sửa lưới" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FollowComponents}" Margin="12,0,0,0"
+                  ToolTip="Bỏ tick: sửa lưới không dời cấu kiện (vẫn giữ chỗ gắn)." />
       </StackPanel>
       <TextBlock Text="{Binding Message}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="0,4,0,0" />

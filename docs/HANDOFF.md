@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-27 — Claude Code (web), G5b dầm cong + vẽ cung
+Cập nhật: 2026-10-27 — Claude Code (web), G6 cấu kiện đi theo lưới
 
 ## Đã phát hành
 
@@ -118,6 +118,9 @@ Cập nhật: 2026-10-27 — Claude Code (web), G5b dầm cong + vẽ cung
 - **G5b đã code** (cùng nhánh / PR #26, 712 test xanh): **dầm cong** (nhịp cung của lưới, vẽ dầm › Cung, thống kê theo cung, trim / mặt cắt / 3D);
   **vẽ tường cong bằng chuột** (Cung tiếp tuyến / Qua 3 điểm / Thẳng, như PLINE) + **grip giữa cung**; nét tường / dầm / biên sàn / phòng / hatch vẽ
   bằng **cung thật**; **diện tích / chu vi sàn và phòng theo công thức cung** (`ArcFit`). Chi tiết: spec grid-v2 "Ghi chú G5b". Chờ thử F 454–465.
+- **G6 đã code** (cùng nhánh / PR #26, 723 test xanh): **cấu kiện đi theo lưới** — sửa lưới (bảng, mini panel, grip, vẽ trục) → cột / dầm / tường đã gắn dời theo,
+  giữ độ lệch tâm, cột xoay theo trục, dầm cong theo cung mới, tên dầm theo tên trục; hỏi "Dời theo / Bỏ qua lần này" kèm số lượng; một lần U trả lại; mất trục →
+  bỏ gắn + báo; tắt ở bảng lưới. Chi tiết: spec grid-v2 "Ghi chú G6". Chờ thử F 466–475.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -129,10 +132,11 @@ Cập nhật: 2026-10-27 — Claude Code (web), G5b dầm cong + vẽ cung
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
 2. **Thử chặng I trong AutoCAD** (F 287 → 397) + sửa lỗi; chặng I đã code hết (I1 → I8d).
 3. **G1b** đã code — thử F 398–405 (merge PR #22 trước, rồi PR G1b).
-4. **G2 + G3** đã merge (PR #24) — thử F 406–436. **G4** đã merge (PR #25) — thử F 437–443. **G5a + G5b** cấu kiện cong đã code — thử F 444–465
+4. **G2 + G3** đã merge (PR #24) — thử F 406–436. **G4** đã merge (PR #25) — thử F 437–443. **G5a + G5b + G6** đã code — thử F 444–475
    (PR #26, nhánh `claude/jolly-feynman-2xr104`).
-5. **G6**: cấu kiện đi theo lưới (đọc `host`: sửa lưới → cột / dầm / tường dời theo). Rồi G7, R6c, R7, R8.
-   Còn để G7: mini panel chế độ vẽ trục + dim tạm gõ số khi vẽ trục, mẫu lưới cá nhân; dim tạm tường / dầm cong, grip uốn đoạn thẳng thành cung.
+5. **G7** hoàn thiện lưới (rồi R6c, R7, R8).
+   Còn để G7: mini panel chế độ vẽ trục + dim tạm gõ số khi vẽ trục, mẫu lưới cá nhân; dim tạm tường / dầm cong, grip uốn đoạn thẳng thành cung;
+   sàn / phòng đi theo lưới.
 
 ## Chờ người dùng thử trong AutoCAD
 
@@ -155,7 +159,7 @@ Cập nhật: 2026-10-27 — Claude Code (web), G5b dầm cong + vẽ cung
 - G2a bảng lưới v2 + mẫu nhanh + Nét CAD → trục + Kiểm tra lưới, G2b dim xiên + đoạn thò theo nhóm + cột xoay theo trục + `host`
   (`claude/jolly-feynman-2xr104`, PR #24 đã merge) — F 406–426; G3 sửa lưới trên bản vẽ (cùng PR) — F 427–436.
 - G4 lưới quạt / cung (PR #25 đã merge) — F 437–443.
-- G5a tường cong + G5b dầm cong / vẽ cung / diện tích cung (`claude/jolly-feynman-2xr104`, PR #26) — F 444–465.
+- G5a tường cong + G5b dầm cong / vẽ cung / diện tích cung + G6 đi theo lưới (`claude/jolly-feynman-2xr104`, PR #26) — F 444–475.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

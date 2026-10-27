@@ -181,7 +181,7 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối — **đã code 26/10** (+ bấm trục trên ảnh bảng lưới, gợi ý "Gộp?"; F 427–436) | 1–2 | Sửa lưới không mở bảng |
 | G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính — **đã code 27/10** (+ đẩy bóng tên chồng nhau, dim nhóm xiên trong trích đoạn; F 437–443) | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
 | G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D — **G5a tường cong đã code 27/10** (F 444–453); **G5b dầm cong, sàn / phòng diện tích cung thật, vẽ cung bằng chuột, grip giữa cung, nét vẽ bằng cung thật đã code 27/10** (F 454–465) | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
-| G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
+| G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm — **đã code 27/10** (F 466–475) | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
 | G7 | Mặt cắt "dọc trục B", mẫu cá nhân, tài liệu + mục F | 1–2 | Hướng dẫn thử đủ |
 
 Tổng ước 15–20 lượt. Sau G7 mới quay lại R6c, R7.
@@ -408,4 +408,25 @@ Nghiệm thu: F 454–465. Test `ArcFitTests`, `BeamCurveTests`, `SlabTests` / `
 - **Grip giữa cung** (`WallGripRules.ArcMids / MoveArcMid`, `WallGripOverrule.ArcGrip`): kéo điểm giữa → cung qua điểm thả, hai đầu đứng yên, cửa giữ chỗ
   thật; kéo về giữa dây cung → thành đoạn thẳng.
 - Chưa làm (G7): dim tạm cho tường / dầm cong, grip giữa đoạn THẲNG để uốn thành cung, ô "Dài cung" trên bảng nhỏ dầm.
+
+## Ghi chú G6 — cấu kiện đi theo lưới (chốt khi code, 27/10)
+
+Nghiệm thu: F 466–475. Test `GridFollowTests`.
+
+- **Core** `Grids/GridFollow.cs`: `GridFollowContext` (mỗi block lưới: lưới CŨ của block + cùng gốc / góc với lưới chung MỚI); `GridFollow.Column / Beam / Wall`
+  → `None` / `Move` / `Detach`, sửa thẳng cấu kiện truyền vào (module chạy trên bản sao để đếm).
+  - Cột: kiểm tâm cột = nút cũ + du / dv (≤ 1 mm) → tâm mới = nút mới + du / dv theo phương MỚI của hai trục; góc cột xoay thêm đúng góc trục U đã xoay (giữ cả xoay
+    tay). Dời tay nhưng còn sát nút (≤ max(600, 1,5 × cạnh)) → gắn lại vào nút đó rồi đi theo; xa hơn → bỏ gắn.
+  - Dầm: kiểm hai đầu = hai nút cũ → hai nút mới, giữ lệch tim; trục cung → bulge theo đoạn cung giữa hai nút mới; tên "B/1-2" vẫn là tên tự đặt → đổi theo
+    tên trục mới. Không khớp → gắn lại nếu hai đầu vẫn trùng một nhịp, không thì bỏ gắn.
+  - Tường (2 đỉnh — Áp tường lên lưới): như dầm; cửa ở nửa đầu giữ khoảng cách tới đầu tường, nửa sau giữ khoảng cách tới cuối. Tường mới không hợp lệ (cửa
+    không vừa) → không dời, vẫn gắn, báo dòng lệnh.
+  - Mất trục / hai trục không còn cắt nhau → giữ chỗ, bỏ gắn, báo danh sách. Chưa gắn → không bao giờ dời.
+- **Bật / tắt**: `GridSystem.FollowComponents` (JSON `follow`, mặc định bật, bản vẽ cũ đọc ra bật) — ô "Cột / dầm / tường gắn lưới đi theo khi sửa lưới" ở bảng lưới.
+- **Cad** `Grids/GridFollowers` (danh bạ `IGridFollower`: `Count` trên bản sao, `Apply` vẽ lại). Module Tường (`WallGridFollower` → vẽ lại + tự trim) và Cấu kiện
+  (`ComponentGridFollower` → cột vẽ lại, dầm trim lại) đăng ký ở `Initialize`.
+- **Lệnh**: mọi lệnh lưu lưới chung (`ProjectCommands.SaveSharedGrid` — bảng lưới, mini panel trục, grip trục, vẽ trục, Nét CAD → trục) đếm trước, có cấu kiện sẽ
+  dời → dòng lệnh "Cấu kiện gắn lưới sẽ đi theo: 12 cột, 8 dầm, 6 tường [Dời theo / Bỏ qua lần này]" (Enter = dời; ESC = bỏ qua lần này, lưới vẫn lưu); dời SAU
+  khi ghi lưới, cùng lệnh → một lần U trả lại cả lưới + cấu kiện. Đoạn thò của Dim tự động (`SetSharedGrid`) không dời gì nên không hỏi.
+- Chưa làm (G7): sàn / phòng đi theo (biên lưu toạ độ — chọn lại vùng), dầm vẽ tự do không qua nút / tường nhiều đoạn chưa gắn được.
 

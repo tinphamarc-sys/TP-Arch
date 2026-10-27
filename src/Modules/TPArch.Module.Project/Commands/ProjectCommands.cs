@@ -141,6 +141,9 @@ namespace TPArch.Module.Project.Commands
         {
             Database db = doc.Database;
 
+            // G6: cấu kiện đã gắn lưới đi theo — đếm trước, hỏi một lần (Enter = dời theo), dời SAU khi lưới đã ghi, cùng lệnh → một bước UNDO.
+            GridFollowContext? follow = AskGridFollow(ed, db, blocks, shared);
+
             // Ghi vào khung đã LƯU (không kéo theo phần tầng đang sửa dở trên tab); bản nháp nhận lưới mới luôn.
             ProjectModel stored = service.GetCurrent();
             stored.Grid = shared.Clone();
@@ -162,7 +165,62 @@ namespace TPArch.Module.Project.Commands
             });
 
             PrintWarnings(ed, gridWarnings);
+            if (follow != null)
+            {
+                var followWarnings = new List<string>();
+                var moved = new List<GridFollowCount>();
+                foreach (IGridFollower follower in GridFollowers.All)
+                {
+                    moved.AddRange(follower.Apply(doc, follow, followWarnings));
+                }
+
+                string summary = GridFollowers.Summary(moved);
+                if (summary.Length > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: cấu kiện đi theo lưới — {summary}.");
+                }
+
+                PrintWarnings(ed, followWarnings);
+            }
+
             WriteAndRefresh(doc, ed, stored); // tên bản vẽ dưới lưới dời theo lưới mới
+        }
+
+        /// <summary>
+        /// G6 (spec grid-v2 "G6 — đi theo lưới"): lưới bật "cấu kiện đi theo" và có cấu kiện đã gắn sẽ dời / bỏ gắn → hiện số ("12 cột, 8 dầm, 6 tường") và
+        /// hỏi [Dời theo / Bỏ qua lần này]; ESC = bỏ qua lần này (lưới vẫn lưu). Trả về bối cảnh để dời; null = không dời.
+        /// </summary>
+        private static GridFollowContext? AskGridFollow(Editor ed, Database db, List<(ObjectId Id, PlacedGrid Grid)> blocks, GridSystem shared)
+        {
+            if (!shared.FollowComponents || blocks.Count == 0 || GridFollowers.All.Count == 0)
+            {
+                return null;
+            }
+
+            var context = new GridFollowContext(blocks.Select(b => b.Grid), shared);
+            List<GridFollowCount> counts = db.Run(tr => GridFollowers.All.SelectMany(f => f.Count(tr, db, context)).ToList());
+            string summary = GridFollowers.Summary(counts);
+            if (summary.Length == 0)
+            {
+                return null;
+            }
+
+            var options = new PromptKeywordOptions($"\nCấu kiện gắn lưới sẽ đi theo: {summary}")
+            {
+                AllowNone = true,
+                AppendKeywordsToMessage = true,
+            };
+            options.Keywords.Add("Follow", "Doi", "Dời theo");
+            options.Keywords.Add("Skip", "Boqua", "Bỏ qua lần này");
+            options.Keywords.Default = "Follow";
+            PromptResult answer = ed.GetKeywords(options);
+            bool yes = answer.Status == PromptStatus.None || (answer.Status == PromptStatus.OK && answer.StringResult == "Follow");
+            if (!yes)
+            {
+                ed.WriteMessage("\nTP-Arch: cấu kiện đứng yên lần này (vẫn gắn lưới).");
+            }
+
+            return yes ? context : null;
         }
 
         /// <summary>

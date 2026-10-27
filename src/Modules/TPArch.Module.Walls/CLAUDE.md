@@ -180,3 +180,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   PointMonitor); grip giữa cung (`WallGripOverrule.ArcGrip` = −1000 − đoạn → `WallGripRules.MoveArcMid`); `WallRenderer.AddPolyline` vẽ bằng cung thật
   (`EntityFactory.CreateArcPolyline`). Chưa: dim tạm tường cong (`TempDimRules.TryAxis` bỏ qua tường có cung).
 
+## G6 — tường đi theo lưới (đã code 27/10, chờ build)
+
+- `Commands/WallCommands.GridFollow.cs`: `CountGridFollow` / `ApplyGridFollow` (Core `GridFollow.Wall` → `WallRenderer.Update` + `AutoJoin`) + `WallGridFollower`
+  (đăng ký `GridFollowers` ở `WallsModule`). Module Công trình gọi khi lưu lưới chung. Spec grid-v2 "Ghi chú G6".

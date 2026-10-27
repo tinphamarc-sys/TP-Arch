@@ -35,6 +35,12 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "bubbleBothEnds", Order = 4)]
         public bool BubbleBothEnds { get; set; }
 
+        /// <summary>
+        /// G6: sửa lưới → cột / dầm / tường đã gắn (<c>host</c>) dời theo (mặc định bật — tắt ở bảng lưới). Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "follow", Order = 5)]
+        public bool FollowComponents { get; set; }
+
         public GridGroup? FindGroup(string? id) => id is null ? null : Groups.FirstOrDefault(g => g.Id == id);
 
         public GridAxisDef? FindAxis(string? id) => id is null ? null : Axes.FirstOrDefault(a => a.Id == id);
@@ -203,6 +209,7 @@ namespace TPArch.Core.Grids
             Axes = new List<GridAxisDef>();
             Overhang = 1500;
             BubbleBothEnds = true;
+            FollowComponents = true;
         }
     }
 
