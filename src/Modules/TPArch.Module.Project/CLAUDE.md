@@ -103,4 +103,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - I9 (ADR-0012): mỗi trục = block `TPA_TRUC_…` (Cad `GridRenderer`, `GridAxisReader`), block `TPA_LUOI_` = neo trống giữ `PlacedGrid.AxisRefs`. Sửa bằng lệnh AutoCAD:
   `Services/GridAxisEditSync` (gọi trong `SymbolEditSync.Sync` — Observe TRƯỚC mọi lần vẽ lại lưới) → Core `GridAxisSync`; `RunSymbolSync` cho cấu kiện đi theo
   không hỏi. Bộ áp đối tác `GridAxisPartnerApplier` (gom mục theo chỗ đặt ở `Prepare`). Chọn / grip trên block trục → neo (`GridAxisReader.AnchorOf`).
+- G8: thêm hệ trục từ nét CAD vào lưới đang có — Core `GridCurves.Merge`; `ProjectCommands.ShowGridDialog` (vòng lặp bảng lưới: nút "＋ Thêm từ nét CAD…" đóng bảng
+  với `GridDialog.Draft` → `PickCurves` → `MergeCurves` (chỗ đặt gần nét nhất) → mở lại), dùng cho `TPA_GRID_FORM` và `TPA_GRID_FROM_CURVES` [Thêm / Thay].
 

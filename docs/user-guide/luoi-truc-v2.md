@@ -23,6 +23,13 @@ nút / nhịp trục sẽ **gắn vào lưới** — sửa lưới thì chúng �
 
 **Cách 2 — Nét CAD → trục** (`TPA_GRID_FROM_CURVES`): chọn line / arc / polyline đã vẽ sẵn → bảng lưới mở với các nhóm gợi ý → OK.
 
+**Thêm một hệ trục khác vào lưới đã có** (ví dụ khối xiên 45° vẽ bằng nét CAD cạnh lưới chính):
+
+- Trong bảng lưới bấm **＋ Thêm từ nét CAD…** → bảng tạm đóng → quét chọn các nét → Enter. Bảng mở lại, hệ trục mới nằm ở cuối danh sách, đúng chỗ
+  nét, tên đánh tiếp (5, 6… / E, F…). Sửa tên nếu cần rồi bấm **Cập nhật lưới**.
+- Hoặc bấm **Nét CAD → trục…** trên tab → chọn nét → Enter (= **Thêm vào lưới**; gõ T = Thay lưới).
+- Nét nằm đè lên trục đã có thì tự bỏ qua. Lưu xong tool hỏi có xóa nét CAD gốc không (mặc định Không).
+
 ## 2. Sửa lưới ngay trên bản vẽ
 
 - **Bấm chọn một trục**: mini panel của trục đó hiện ra. Trên đó sửa được:
@@ -116,4 +123,4 @@ Bản vẽ cũ: bấm OK bảng lưới một lần là lưới tách thành t�
 
 ## Thử trong AutoCAD
 
-Mục F 398–475 của `test-autocad-2021.md` (lưới v2 từ G1b tới G6), F 476–481 (G7) và F 482–494 (mỗi trục một block).
+Mục F 398–475 của `test-autocad-2021.md` (lưới v2 từ G1b tới G6), F 476–481 (G7) và F 482–494 (mỗi trục một block), F 495–500 (thêm hệ trục từ nét CAD).

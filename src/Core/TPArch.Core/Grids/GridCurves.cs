@@ -28,6 +28,120 @@ namespace TPArch.Core.Grids
             return placed;
         }
 
+        /// <summary>
+        /// Thêm hệ trục từ nét CAD vào lưới chung ĐANG CÓ (G8): nét trùng một trục đã có (cùng phương, cách ≤ <see cref="GridTolerances.LintNearCoincident"/>;
+        /// cung cùng tâm + bán kính) bỏ qua; nét còn lại gợi ý nhóm như <see cref="Import"/>, đổi về toạ độ của chỗ đặt <paramref name="placement"/> (lưới
+        /// mới nằm đúng chỗ nét trên chỗ đặt đó), thêm vào cuối danh sách. Nhóm mới chỉ kéo dài tới nhau (không cắt nhóm cũ). Tên nối tiếp tên đã có (số
+        /// tiếp số lớn nhất, chữ tiếp chữ lớn nhất, trục lẻ "X…" chưa dùng). Lưới chung truyền vào không đổi.
+        /// </summary>
+        public static GridCurveMerge Merge(GridSystem shared, PlacedGrid placement, IReadOnlyList<Curve2> curves, GridTolerances? tolerances)
+        {
+            if (shared is null)
+            {
+                throw new ArgumentNullException(nameof(shared));
+            }
+
+            if (placement is null)
+            {
+                throw new ArgumentNullException(nameof(placement));
+            }
+
+            GridTolerances tol = tolerances ?? new GridTolerances();
+            var result = new GridCurveMerge(shared.Clone());
+            List<Curve2> existing = placement.With(shared).Layout(0, tol).Axes.Select(a => a.Curve).ToList();
+            var fresh = new List<Curve2>();
+            foreach (Curve2 curve in curves ?? Array.Empty<Curve2>())
+            {
+                if (existing.Any(e => Covers(e, curve, tol)) || fresh.Any(f => Covers(f, curve, tol)))
+                {
+                    result.Skipped++;
+                }
+                else
+                {
+                    fresh.Add(curve);
+                }
+            }
+
+            if (fresh.Count == 0)
+            {
+                return result;
+            }
+
+            result.Suggestions.AddRange(GridSuggest.Suggest(fresh, tol));
+            GridSystem local = PlacedGrid.FromWorld(GridSuggest.ToSystem(fresh, result.Suggestions), placement.Origin, placement.Angle).System;
+            GridSystem merged = result.System;
+            foreach (GridGroup group in local.Groups)
+            {
+                merged.Groups.Add(group);
+                result.NewIds.Add(group.Id);
+            }
+
+            foreach (GridAxisDef axis in local.Axes)
+            {
+                axis.Name = NextName(merged, axis.Name);
+                merged.Axes.Add(axis);
+                result.Added++;
+                if (string.IsNullOrEmpty(axis.Group))
+                {
+                    result.NewIds.Add(axis.Id);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Tên cho trục mới thêm vào <paramref name="system"/>: số → số tiếp theo, chữ → chữ tiếp theo, còn lại → "X&lt;n&gt;" chưa dùng.</summary>
+        private static string NextName(GridSystem system, string suggested)
+        {
+            string name = (suggested ?? string.Empty).Trim();
+            if (long.TryParse(name, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out _))
+            {
+                return GridNameSequence.NextNumber(system);
+            }
+
+            if (GridNameSequence.LetterIndex(name) != null)
+            {
+                return GridNameSequence.NextLetter(system);
+            }
+
+            var used = new HashSet<string>(system.Axes.Select(a => a.Name.Trim()), StringComparer.OrdinalIgnoreCase);
+            for (int k = 1; ; k++)
+            {
+                string free = "X" + k.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (!used.Contains(free))
+                {
+                    return free;
+                }
+            }
+        }
+
+        /// <summary>Nét <paramref name="curve"/> nằm trên trục <paramref name="axis"/> (đường thẳng: cùng phương + hai đầu sát đường; cung: cùng tâm + bán kính).</summary>
+        public static bool Covers(Curve2 axis, Curve2 curve, GridTolerances? tolerances = null)
+        {
+            if (axis is null || curve is null || axis.IsArc != curve.IsArc)
+            {
+                return false;
+            }
+
+            GridTolerances tol = tolerances ?? new GridTolerances();
+            double near = Math.Max(tol.LintNearCoincident, Tolerance.Length);
+            if (axis.IsArc)
+            {
+                return axis.Center.DistanceTo(curve.Center) <= near && Math.Abs(axis.Radius - curve.Radius) <= near;
+            }
+
+            Vector2 u = axis.End - axis.Start;
+            double length = u.Length;
+            if (length < Tolerance.Length)
+            {
+                return false;
+            }
+
+            u = u / length;
+            double Off(Vector2 p) => Math.Abs(u.Cross(p - axis.Start));
+            return Off(curve.Start) <= near && Off(curve.End) <= near;
+        }
+
         /// <summary>Mô tả ngắn kết quả nhập ("2 nhóm song song, 1 quạt, 3 trục lẻ").</summary>
         public static string Describe(GridSystem system)
         {
@@ -105,5 +219,27 @@ namespace TPArch.Core.Grids
             double start = Math.Atan2(from.Y - center.Y, from.X - center.X);
             return Curve2.Arc(center, radius, start, theta);
         }
+    }
+
+    /// <summary>Kết quả <see cref="GridCurves.Merge"/>: lưới chung sau khi thêm + số trục thêm / nét bỏ qua + mã dòng mới (nhóm, trục lẻ).</summary>
+    public sealed class GridCurveMerge
+    {
+        public GridCurveMerge(GridSystem system)
+        {
+            System = system ?? throw new ArgumentNullException(nameof(system));
+        }
+
+        public GridSystem System { get; }
+
+        public List<GridSuggestion> Suggestions { get; } = new List<GridSuggestion>();
+
+        /// <summary>Số trục thêm vào lưới chung.</summary>
+        public int Added { get; internal set; }
+
+        /// <summary>Số nét bỏ qua vì trùng trục đã có / trùng nét khác.</summary>
+        public int Skipped { get; internal set; }
+
+        /// <summary>Mã các dòng mới của bảng lưới (nhóm mới + trục lẻ mới), theo thứ tự thêm.</summary>
+        public List<string> NewIds { get; } = new List<string>();
     }
 }

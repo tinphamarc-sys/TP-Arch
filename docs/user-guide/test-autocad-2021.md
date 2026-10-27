@@ -581,6 +581,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 492 | Bấm chọn một trục → mini panel; kéo grip giữa trục | Panel đúng trục đó; grip chỉ có 3 điểm (đầu, giữa, cuối) — kéo giữa = đổi khoảng như trước |
 | 493 | Tường › Áp tường lên lưới → chọn 2 block trục | Chỉ dựng tường trên 2 trục đó, tường gắn lưới |
 | 494 | Gửi file cho máy không có TP-Arch: đổi tên một trục, MOVE một trục, ERASE một trục → lưu → tab Đối tác › Quét → Áp hết | Bảng có 3 dòng "Trục lưới"; áp xong lưới chung đổi đúng 3 việc, cấu kiện đi theo |
+| 495 | (G8 — thêm hệ trục từ nét CAD) Bản vẽ có lưới nhà phố (1–4, A–D); vẽ cạnh đó 2 họ LINE xiên 45° / 135° (mỗi họ 3–4 nét) → tab Trục & Cos › ⚙ Thiết lập lưới trục… | Bảng có nút cam "＋ Thêm từ nét CAD…" dưới các nút thêm; ô "Các trục xếp sang PHẢI…" đọc đủ chữ (xuống dòng); nút "+ Song song" không bị cắt |
+| 496 | Bấm "＋ Thêm từ nét CAD…" → quét chọn các nét xiên → Enter | Bảng mở lại: ghi chú "Đã thêm … trục từ … nét …", 2 nhóm mới ở cuối danh sách (đang chọn), tên đánh tiếp (không trùng 1–4, A–D); ảnh xem trước có hệ xiên cạnh lưới cũ |
+| 497 | Bấm "Cập nhật lưới" | Trục xiên nằm ĐÚNG đè lên nét CAD (block trục có bóng tên), lưới cũ giữ nguyên; dòng lệnh hỏi xóa nét gốc → Enter (Không) giữ nét |
+| 498 | Mở lại bảng → "＋ Thêm từ nét CAD…" → chọn lại đúng các nét cũ (đã thành trục) | Dòng lệnh báo "… nét đều trùng trục đã có — không thêm trục nào", bảng mở lại như cũ |
+| 499 | Tab › Nét CAD → trục… → chọn vài nét mới → Enter ở câu "[Thêm vào lưới/Thay lưới]" | Như F 496–497 (thêm, không thay); gõ T thay vì Enter = thay cả lưới như trước |
+| 500 | Bản vẽ có 2 mặt bằng (2 chỗ đặt lưới) → thêm nét cạnh mặt bằng tầng 2 | Hệ trục mới nằm đúng chỗ nét ở tầng 2; tầng 1 cũng có hệ trục đó ở vị trí tương ứng |
 
 ## G. Gửi kết quả cho Claude
 

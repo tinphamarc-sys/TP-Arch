@@ -37,9 +37,12 @@ namespace TPArch.UI.Grids
         /// <param name="isEdit">Đã có block lưới trong bản vẽ (OK = cập nhật) hay chưa (OK = chọn điểm gốc).</param>
         /// <param name="fromCurves">Mở từ Nét CAD → trục: lưới đặt đúng chỗ nét, không hỏi điểm gốc.</param>
         /// <param name="templates">Mẫu lưới cá nhân (G7); null = <see cref="FileGridTemplateStore.Default"/>.</param>
+        /// <param name="canPickCurves">Hiện nút "＋ Thêm từ nét CAD…" (G8 — bản vẽ đã có lưới để đặt hệ trục mới lên).</param>
+        /// <param name="selectId">Dòng chọn sẵn khi mở (vd. nhóm vừa thêm từ nét CAD); null = dòng đầu.</param>
         public GridDialogViewModel(GridSystem initial, bool isEdit, GridTolerances? tolerances = null, bool fromCurves = false, string? note = null,
-            IGridTemplateStore? templates = null)
+            IGridTemplateStore? templates = null, bool canPickCurves = false, string? selectId = null)
         {
+            CanPickCurves = canPickCurves;
             _templateStore = templates ?? FileGridTemplateStore.Default;
             ReloadTemplates(null);
             _system = (initial ?? throw new ArgumentNullException(nameof(initial))).Clone();
@@ -69,7 +72,24 @@ namespace TPArch.UI.Grids
                 }
             });
 
-            ReloadRows(_system.Groups.Select(g => g.Id).FirstOrDefault() ?? _system.Axes.Select(a => a.Id).FirstOrDefault());
+            ReloadRows(selectId ?? _system.Groups.Select(g => g.Id).FirstOrDefault() ?? _system.Axes.Select(a => a.Id).FirstOrDefault());
+        }
+
+        /// <summary>G8: nút "＋ Thêm từ nét CAD…" — bảng đóng tạm để chọn nét trên bản vẽ, lệnh mở lại với hệ trục mới thêm vào cuối danh sách.</summary>
+        public bool CanPickCurves { get; }
+
+        /// <summary>
+        /// Lưới đang sửa (bản sao, áp cả dòng đang gõ dở) để lệnh thêm hệ trục từ nét CAD rồi mở lại bảng; dòng gõ dở bị lỗi → null (lỗi hiện dưới dòng).
+        /// Không chạy Kiểm tra lưới (chạy khi OK).
+        /// </summary>
+        public GridSystem? TakeDraft()
+        {
+            if (_selectedRow?.IsDirty == true && !Apply(_selectedRow))
+            {
+                return null;
+            }
+
+            return _system.Clone();
         }
 
         public bool IsEdit { get; }
