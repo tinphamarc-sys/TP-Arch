@@ -130,6 +130,19 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
+        public void Curved_Wall_Piece_Matches_Arc_Span()
+        {
+            GridSystem system = GridTestData.Fan();
+            GridLayoutResult layout = GridLayout.Compute(system);
+            LaidOutSpan arc = layout.Spans.First(s => s.Curve.IsArc);
+
+            GridSpanHost host = GridHosts.Match(layout.Spans, arc.Curve.End, arc.Curve.Start, 0, 1, arc.Curve.PointAt(0.5))!; // G5: vẽ ngược chiều cung
+            Assert.Equal(arc.AxisId, host.Axis);
+            Assert.Equal(new[] { arc.To.A, arc.To.B }, host.From);
+            Assert.Null(GridHosts.Match(layout.Spans, arc.Curve.Start, arc.Curve.End, 0, 1)); // không có điểm giữa: chỉ nhịp thẳng
+        }
+
+        [Fact]
         public void Host_Fields_Round_Trip_And_Old_Data_Reads_Unattached()
         {
             var column = new Column { Host = new GridNodeHost { Node = new List<string> { "a", "b" }, Du = 50 } };

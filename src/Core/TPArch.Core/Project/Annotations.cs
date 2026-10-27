@@ -863,6 +863,11 @@ namespace TPArch.Core.Project
             var perpendicular = new List<SectionSolid>();
             foreach (SectionSolid wall in walls)
             {
+                if (wall.Curved)
+                {
+                    continue; // dây cung của tường cong (G5) — không phải mặt ngoài / tường vuông góc
+                }
+
                 List<double> onFace = wall.Footprint.Where(p => Math.Abs(Across(p) - face) <= Merge).Select(Along).ToList();
                 double along = wall.Footprint.Max(Along) - wall.Footprint.Min(Along);
                 double across = wall.Footprint.Max(Across) - wall.Footprint.Min(Across);
@@ -1076,6 +1081,17 @@ namespace TPArch.Core.Project
             {
                 WallSegmentInfo best = run.OrderByDescending(x => x.FreeHi - x.FreeLo).First();
                 double mid = (best.FreeLo + best.FreeHi) / 2;
+                if (best.Arc.Length > 0)
+                {
+                    // Tường cong (G5): giữa khoảng tường liền dài nhất của cả cung → dây cung chứa điểm đó.
+                    WallSegmentInfo arc = best;
+                    List<(double Lo, double Hi)> free = SectionCutter.Subtract(arc.ArcFrom, arc.ArcTo,
+                        (arc.Wall.Openings ?? new List<WallOpening>()).Select(o => (o.Start, o.End)));
+                    double at = free.Count == 0 ? (arc.ArcFrom + arc.ArcTo) / 2 : free.OrderByDescending(f => f.Hi - f.Lo).Select(f => (f.Lo + f.Hi) / 2).First();
+                    best = run.OrderBy(x => Math.Max(0, Math.Max(x.Frame.SegmentStart(x.Segment) - at, at - x.Frame.SegmentStart(x.Segment) - x.Frame.Segments[x.Segment].Length))).First();
+                    mid = Math.Min(Math.Max(at - best.Frame.SegmentStart(best.Segment), 0), best.Frame.Segments[best.Segment].Length);
+                }
+
                 double reach = (best.Wall.Thickness / 2) + Reach(textHeight, halfDepth);
                 Vector2 normal = best.Frame.Normal(best.Segment);
                 Vector2 left = best.Frame.PointAt(best.Segment, mid, best.Wall.CenterOffset + reach);
@@ -1087,7 +1103,8 @@ namespace TPArch.Core.Project
                     Text = best.Code,
                     Boxed = true,
                     Wall = best.Wall,
-                    SourceId = best.Wall.Id + ":" + best.Segment.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    SourceId = best.Wall.Id + ":" + (best.Arc.Length > 0 ? "a" + best.Source.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        : best.Segment.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 });
             }
 
@@ -1164,6 +1181,12 @@ namespace TPArch.Core.Project
             /// <summary>Khoảng tường liền dài nhất (không lỗ mở), tính từ đầu đoạn.</summary>
             public double FreeLo;
             public double FreeHi;
+
+            /// <summary>Dây cung của tường cong (G5): khóa cung (rỗng = đoạn thẳng) + station hai đầu cung.</summary>
+            public string Arc = string.Empty;
+            public int Source;
+            public double ArcFrom;
+            public double ArcTo;
         }
 
         private static List<WallSegmentInfo> WallSegments(IEnumerable<Wall> walls, Func<Wall, string> codeOf)
@@ -1179,10 +1202,23 @@ namespace TPArch.Core.Project
                 }
 
                 var frame = new WallPathFrame(path, wall.Closed);
+                List<int> sources = WallPath.SegmentSources(wall);
+                var arcs = new HashSet<int>(WallPath.Arcs(wall).Select(a => a.Segment));
+                var arcRanges = new Dictionary<int, (double From, double To)>();
+                foreach ((int first, int last, int source) in WallPath.SegmentGroups(wall))
+                {
+                    if (arcs.Contains(source) && last < frame.Segments.Count)
+                    {
+                        arcRanges[source] = (frame.SegmentStart(first), frame.SegmentStart(last) + frame.Segments[last].Length);
+                    }
+                }
+
                 for (int k = 0; k < frame.Segments.Count; k++)
                 {
                     Segment2 segment = frame.Segments[k];
-                    if (segment.Length <= Merge)
+                    int source = k < sources.Count ? sources[k] : k;
+                    bool onArc = arcRanges.ContainsKey(source);
+                    if (segment.Length <= Merge && !onArc)
                     {
                         continue;
                     }
@@ -1203,6 +1239,10 @@ namespace TPArch.Core.Project
                         Line = segment.Offset(wall.CenterOffset),
                         FreeLo = lo,
                         FreeHi = hi,
+                        Arc = onArc ? wall.Id + "/" + source.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty,
+                        Source = source,
+                        ArcFrom = onArc ? arcRanges[source].From : 0,
+                        ArcTo = onArc ? arcRanges[source].To : 0,
                     });
                 }
             }
@@ -1220,8 +1260,15 @@ namespace TPArch.Core.Project
             {
                 for (int j = i + 1; j < segments.Count; j++)
                 {
+                    // Dây cung của cùng một cung = một mặt tường liền (G5).
+                    if (segments[i].Arc.Length > 0 && segments[i].Arc == segments[j].Arc)
+                    {
+                        parent[Find(i)] = Find(j);
+                        continue;
+                    }
+
                     Segment2 a = segments[i].Line, b = segments[j].Line;
-                    if (segments[i].Code != segments[j].Code || Math.Abs(a.Direction.Cross(b.Direction)) > parallel
+                    if (segments[i].Arc.Length > 0 || segments[j].Arc.Length > 0 || segments[i].Code != segments[j].Code || Math.Abs(a.Direction.Cross(b.Direction)) > parallel
                         || Math.Abs(a.Direction.Cross(b.Start - a.Start)) > Merge || Math.Abs(a.Direction.Cross(b.End - a.Start)) > Merge)
                     {
                         continue;

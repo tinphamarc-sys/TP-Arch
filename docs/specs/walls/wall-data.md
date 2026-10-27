@@ -9,7 +9,8 @@ Trạng thái: Đã duyệt · Giai đoạn: P1 · Code: `src/Core/TPArch.Core/W
 - Kiểu dữ liệu nằm trong Core (thuần, có test) thay vì `Domain/` của module, để module Components, thống kê, 3D dùng chung.
 - Trên bản vẽ: một **BlockReference ẩn danh** (`*U`) trên layer mép tường, chứa nét tim, mép, nắp đầu, nét trát, hatch.
   Dữ liệu JSON nằm trong Extension Dictionary của BlockReference (`TPA_DATA`, ADR-0002).
-- P1 chỉ đoạn thẳng. Polyline có cung tròn → báo "chưa hỗ trợ cung tròn (P2)" và bỏ qua.
+- P1 chỉ đoạn thẳng. **G5 (27/10)**: đoạn cung = `bulge` ≠ 0 (tan(góc quét / 4), dương = ngược chiều kim, tâm bên trái đường vẽ) — xem spec
+  `docs/specs/project/grid-v2.md` "Ghi chú G5a". Không đổi cấu trúc dữ liệu (trường `bulge` có từ P1) → không tăng version.
 
 ## `DataEnvelope("tpa.wall", 1)`
 
@@ -20,7 +21,7 @@ Wall {
   thickness: 110, justification: "left" | "center" | "right",   // đường người dùng vẽ là mép trái / tim / mép phải
   heightMode: "auto" | "manual", height: 3200,                     // height = giá trị đã tính khi vẽ / áp dụng lại
   baseElevation: 0,
-  closed: false, path: [ { x, y, bulge } ],                        // bulge = 0 ở P1
+  closed: false, path: [ { x, y, bulge } ],                        // bulge của đoạn tới đỉnh sau; 0 = thẳng (cung từ G5)
   finishes: { left, right, top, bottom: { type: "none" | "inner" | "outer", thickness: 15, fullHeight: true, height: 0 } },
   openings: [],                                                    // P2
   joins: {...}, noJoin: false, axisOffset: 0,                      // P2b (wall-joins.md, wall-edit.md)

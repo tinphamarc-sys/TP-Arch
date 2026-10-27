@@ -176,6 +176,23 @@ namespace TPArch.Core.Walls
             return wall;
         }
 
+        /// <summary>Tạo tường có đoạn cung (G5): đỉnh kèm bulge của đoạn tới đỉnh sau. Ném <see cref="ArgumentException"/> nếu không hợp lệ.</summary>
+        public Wall CreateWall(IEnumerable<WallVertex> vertices, bool closed, ProjectSettings settings)
+        {
+            if (vertices is null)
+            {
+                throw new ArgumentNullException(nameof(vertices));
+            }
+
+            Wall wall = Wall.CreateNew();
+            wall.Closed = closed;
+            wall.Path = WallPath.Clean(vertices, closed);
+            ApplyParameters(wall, settings);
+            wall.NameLocked = false;
+            ThrowIfInvalid(wall);
+            return wall;
+        }
+
         /// <summary>
         /// Áp thông số template vào tường có sẵn (giữ id, đường vẽ). Đổi tên → khóa tên (đánh số tự động không đè).
         /// </summary>

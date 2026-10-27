@@ -66,7 +66,26 @@ namespace TPArch.Core.Project
             Openings = openings?.ToList() ?? new List<SolidOpening>();
         }
 
+        /// <summary>Khối dây cung của tường cong (G5): <paramref name="arc"/> = khóa của cung, <paramref name="sequence"/> = thứ tự dây cung trong cung.</summary>
+        public SectionSolid(string kind, IReadOnlyList<Vector2> footprint, double bottom, double top, IEnumerable<SolidOpening>? openings, string arc, int sequence)
+            : this(kind, footprint, bottom, top, openings)
+        {
+            Arc = arc ?? string.Empty;
+            Sequence = sequence;
+        }
+
         public string Kind { get; }
+
+        /// <summary>
+        /// Khóa cung (G5): các khối dây cung liền nhau của CÙNG một đoạn tường cong có cùng khóa — mặt đứng gộp lại thành một hình (không vạch ở
+        /// chỗ nối dây cung), dim chi tiết bỏ qua. Rỗng = khối thường.
+        /// </summary>
+        public string Arc { get; } = string.Empty;
+
+        /// <summary>Thứ tự dây cung trong cung (gộp chỉ các dây cung liền nhau).</summary>
+        public int Sequence { get; }
+
+        public bool Curved => Arc.Length > 0;
 
         public List<Vector2> Footprint { get; }
 
@@ -82,7 +101,7 @@ namespace TPArch.Core.Project
 
         /// <summary>Đổi toạ độ mặt bằng (vd. toàn cục → cục bộ lưới của tầng).</summary>
         public SectionSolid Map(Func<Vector2, Vector2> map) =>
-            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)));
+            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)), Arc, Sequence);
     }
 
     /// <summary>Hình chữ nhật trên khung đứng (toạ độ khung: X dọc đường cắt, Y = cos mm).</summary>
@@ -156,6 +175,10 @@ namespace TPArch.Core.Project
             public double Depth;
 
             public List<SectionRect> Holes = new List<SectionRect>();
+
+            public string Arc = string.Empty;
+
+            public int Sequence;
         }
 
         /// <summary>
@@ -231,6 +254,8 @@ namespace TPArch.Core.Project
                 {
                     Rect = new SectionRect(X(lo), X(hi), solid.Bottom, solid.Top, solid.Kind),
                     Depth = Math.Max(0, depths.Min()),
+                    Arc = solid.Arc,
+                    Sequence = solid.Sequence,
                 };
                 foreach (SolidOpening opening in solid.Openings)
                 {
@@ -249,6 +274,18 @@ namespace TPArch.Core.Project
                     {
                         item.Holes.Add(new SectionRect(X(ha), X(hb), y0, y1));
                     }
+                }
+
+                // Dây cung liền trước của cùng cung (G5) → gộp thành một hình: không vạch đứng ở chỗ nối dây cung, lỗ mở trải nhiều dây cung liền lại.
+                Item? previous = items.Count > 0 ? items[items.Count - 1] : null;
+                if (previous != null && item.Arc.Length > 0 && previous.Arc == item.Arc && item.Sequence == previous.Sequence + 1)
+                {
+                    previous.Rect = new SectionRect(
+                        Math.Min(previous.Rect.X0, item.Rect.X0), Math.Max(previous.Rect.X1, item.Rect.X1), previous.Rect.Y0, previous.Rect.Y1, previous.Rect.Kind);
+                    previous.Depth = Math.Min(previous.Depth, item.Depth);
+                    previous.Sequence = item.Sequence;
+                    previous.Holes = MergeHoles(previous.Holes.Concat(item.Holes));
+                    continue;
                 }
 
                 items.Add(item);
@@ -291,6 +328,26 @@ namespace TPArch.Core.Project
             drawing.CutOutline.Clear();
             drawing.CutOutline.AddRange(outline);
             return drawing;
+        }
+
+        /// <summary>Gộp các ô lỗ mở cùng cao độ chạm / chồng nhau theo phương ngang (lỗ mở trải nhiều dây cung — G5).</summary>
+        private static List<SectionRect> MergeHoles(IEnumerable<SectionRect> holes)
+        {
+            var result = new List<SectionRect>();
+            foreach (SectionRect h in holes.OrderBy(h => h.Y0).ThenBy(h => h.Y1).ThenBy(h => h.X0))
+            {
+                SectionRect? last = result.Count > 0 ? result[result.Count - 1] : null;
+                if (last != null && Math.Abs(last.Y0 - h.Y0) <= Tol && Math.Abs(last.Y1 - h.Y1) <= Tol && h.X0 <= last.X1 + (2 * Tol))
+                {
+                    result[result.Count - 1] = new SectionRect(last.X0, Math.Max(last.X1, h.X1), last.Y0, last.Y1, last.Kind);
+                }
+                else
+                {
+                    result.Add(h);
+                }
+            }
+
+            return result;
         }
 
         /// <summary>Đoạn station mà đường cắt (độ sâu 0) nằm TRONG đa giác: giao các cạnh đổi dấu độ sâu, sắp xếp, ghép cặp.</summary>
@@ -458,7 +515,10 @@ namespace TPArch.Core.Project
     /// <summary>Khối đứng từ dữ liệu cấu kiện TP-Arch (toạ độ mặt bằng như trong bản vẽ).</summary>
     public static class SectionSolids
     {
-        /// <summary>Tường: mỗi đoạn thẳng một khối (bốn góc mặt lõi trái / phải, đã vát góc nối), lỗ mở theo station dọc đường vẽ.</summary>
+        /// <summary>
+        /// Tường: mỗi đoạn thẳng một khối (bốn góc mặt lõi trái / phải, đã vát góc nối), lỗ mở theo station dọc đường vẽ. Đoạn cung (G5): mỗi dây
+        /// cung một khối mang khóa cung (<see cref="SectionSolid.Arc"/>).
+        /// </summary>
         public static List<SectionSolid> FromWall(Wall wall)
         {
             var result = new List<SectionSolid>();
@@ -483,6 +543,10 @@ namespace TPArch.Core.Project
             double bottom = wall.BaseElevation;
             double top = wall.BaseElevation + wall.Height;
             int n = path.Count;
+            List<int> sources = WallPath.SegmentSources(wall);
+            var arcSegments = new HashSet<int>(WallPath.Arcs(wall).Select(a => a.Segment));
+            bool hasArcs = arcSegments.Count > 0 && sources.Count == frame.Segments.Count;
+            int sequence = 0;
             for (int k = 0; k < frame.Segments.Count; k++)
             {
                 int k1 = (k + 1) % n;
@@ -520,6 +584,13 @@ namespace TPArch.Core.Project
                 }
 
                 var footprint = new List<Vector2> { rightEdge[k], rightEdge[k1], leftEdge[k1], leftEdge[k] };
+                if (hasArcs && arcSegments.Contains(sources[k]))
+                {
+                    sequence = k > 0 && sources[k - 1] == sources[k] ? sequence + 1 : 0;
+                    result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings, $"{wall.Id}/{sources[k]}", sequence));
+                    continue;
+                }
+
                 result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings));
             }
 

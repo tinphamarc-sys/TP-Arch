@@ -111,7 +111,8 @@ namespace TPArch.Core.Walls
         /// <summary>Khoảng dời tim thân tường (giữa hai mặt) so với đường vẽ.</summary>
         public double CenterOffset => LeftFaceOffset - (Thickness / 2);
 
-        public IReadOnlyList<Vector2> Points => Path.Select(v => new Vector2(v.X, v.Y)).ToList();
+        /// <summary>Đường vẽ (đoạn cung đã chia dây cung võng ≤ 0,5 mm — G5, <see cref="WallPath"/>); không có cung → đúng các đỉnh <see cref="Path"/>.</summary>
+        public IReadOnlyList<Vector2> Points => WallPath.Points(this);
 
         public bool IsManualHeight => string.Equals(HeightMode, WallHeightMode.Manual, StringComparison.Ordinal);
 
@@ -164,7 +165,7 @@ namespace TPArch.Core.Walls
         }
     }
 
-    /// <summary>Một đỉnh của đường vẽ tường (mm). Bulge = 0 ở P1 (chỉ đoạn thẳng).</summary>
+    /// <summary>Một đỉnh của đường vẽ tường (mm). Bulge = tan(góc quét / 4) của đoạn từ đỉnh này tới đỉnh sau (0 = thẳng; dương = ngược chiều kim — G5).</summary>
     [DataContract]
     public sealed class WallVertex
     {

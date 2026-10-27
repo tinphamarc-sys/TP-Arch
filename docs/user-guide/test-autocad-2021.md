@@ -530,6 +530,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 441 | Lưới "Tròn" → Cột T quét mọi giao trục | Cột tại mọi giao trục quạt × cung, một cạnh hướng về tâm |
 | 442 | Bảng lưới với mẫu Quạt / Tròn | Ảnh xem trước có dim góc + dim bán kính |
 | 443 | Bản vẽ cũ lưới vuông góc: làm lại F 401 (trích đoạn, mặt cắt, mặt đứng) + F 420 (dim tự động) | Y hệt trước |
+| 444 | (G5a — tường cong) Vẽ ARC bán kính 5000 góc 90° → tab Tường › Line → Tường (`TPA_WALL_FROMCURVE`) → chọn cung, kiểu tường dày 200 | Tường cong đúng theo cung, mép trong / ngoài / hatch liền mạch (phóng to không thấy gãy khúc); dòng lệnh báo dài ≈ 7,85 m |
+| 445 | Vẽ polyline: đoạn thẳng 3000 → cung (A trong lệnh PLINE) → đoạn thẳng → Line → Tường; vẽ thêm CIRCLE R4000 → Line → Tường | Tường liền một khối, chỗ nối thẳng – cong không hở; đường tròn → tường tròn kín |
+| 446 | Bảng thống kê tường (`TPA_WALL_SCHEDULE`) cho tường cung ở F 444 (tường giữa tim, cao 3000, có trát hai mặt) | Dài = 7,85 m (= 3,1416 / 2 × 5,0 m); xây = 7,854 × 0,2 × 3,0 = 4,71 m³; trát mặt trong = 3,1416 / 2 × 4,9 × 3,0, mặt ngoài = 3,1416 / 2 × 5,1 × 3,0 (khớp tính tay) |
+| 447 | Chèn cửa D1 900 lên giữa tường cong; rê cửa dọc cung tới sát đầu tường | Bóng cửa bám cung, má cửa hướng về tâm cung, ký hiệu cánh đúng; không vượt quá đầu cung (nách); không chồng cửa khác trên cùng cung |
+| 448 | Tường cong có cửa → MIRROR (giữ bản gốc / xóa bản gốc); ROTATE 30°; MOVE | Tường lật / xoay đúng, cung không bị lộn chiều, cửa vẫn đúng chỗ, mép trong / ngoài đúng phía |
+| 449 | Lưới mẫu "Quạt 90°" (hoặc "Tròn") → Áp tường lên lưới (`TPA_WALL_ASSIGN`) → chọn cả lưới | Tường cong trên mọi nhịp cung A / B / C (tách tại trục quạt), tường thẳng trên trục quạt; tự nối ở giao; chạy lại lần 2 → không tạo trùng |
+| 450 | Mặt cắt cắt ngang qua tường cong; mặt đứng nhìn vào mặt cong | Mặt cắt có vùng cắt tường cong đúng bề dày (hai chỗ nếu cắt qua hai lần); mặt đứng là MỘT hình chữ nhật liền (không có vạch đứng dày đặc), lỗ cửa liền |
+| 451 | Tag tường (`TPA_TAG_WALL`) + Dim tự động trên mặt bằng có tường cong | Đúng MỘT tag trên mỗi cung, ở giữa cung; dim chi tiết không có điểm lạ do tường cong |
+| 452 | Dựng 3D (`TPA_3D_BUILD`) có tường cong + cửa | Khối tường cong liền mạch, lỗ cửa đúng chỗ |
+| 453 | Bản vẽ cũ (chỉ tường thẳng): ⟳ cập nhật, thống kê, tag, 3D | Y hệt trước |
 
 ## G. Gửi kết quả cho Claude
 

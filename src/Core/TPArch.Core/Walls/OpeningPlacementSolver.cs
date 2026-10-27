@@ -148,10 +148,12 @@ namespace TPArch.Core.Walls
             station = segmentStart + t;
             lower = segmentStart + limits[segment].Lo;
             upper = segmentStart + limits[segment].Hi;
+            double from = lower, to = upper;
 
             foreach (WallOpening o in others ?? Enumerable.Empty<WallOpening>())
             {
-                if (!frame.Locate(o.Station, out int s, out _) || s != segment)
+                // Cùng đoạn = tâm nằm trong khoảng nách của đoạn (đoạn cung gồm nhiều dây cung — G5: giới hạn đã gộp theo cung).
+                if (o.Station < from - Tolerance.Length || o.Station > to + Tolerance.Length)
                 {
                     continue;
                 }

@@ -96,13 +96,13 @@ namespace TPArch.Core.Walls
                 frame.Locate(opening.Station, out int segment, out double center);
                 double t0 = center - (opening.Width / 2);
                 double t1 = center + (opening.Width / 2);
-                shape.Jambs.Add(new Segment2(frame.PointAt(segment, t0, leftOffset), frame.PointAt(segment, t0, -rightOffset)));
-                shape.Jambs.Add(new Segment2(frame.PointAt(segment, t1, leftOffset), frame.PointAt(segment, t1, -rightOffset)));
+                shape.Jambs.Add(Jamb(frame, segment, t0, leftOffset, -rightOffset));
+                shape.Jambs.Add(Jamb(frame, segment, t1, leftOffset, -rightOffset));
 
                 if (symbolOf != null)
                 {
                     string symbol = DoorSymbol.IsValid(opening.Symbol) ? opening.Symbol : symbolOf(opening.DoorTypeId);
-                    shape.Symbols.Add(OpeningSymbolGeometry.Build(frame, segment, t0, t1, leftOffset, -rightOffset, opening, symbol));
+                    shape.Symbols.Add(Symbol(frame, segment, t0, t1, leftOffset, -rightOffset, opening, symbol));
                 }
             }
 
@@ -400,7 +400,53 @@ namespace TPArch.Core.Walls
                 }
             }
 
+            // Đoạn cung (G5): các dây cung của một cung là MỘT đoạn — nách ở hai đầu cung (giới hạn tính lại theo từng dây cung).
+            if (WallPath.HasArcs(wall))
+            {
+                foreach ((int first, int last, _) in WallPath.SegmentGroups(wall))
+                {
+                    if (last == first || last >= limits.Length)
+                    {
+                        continue;
+                    }
+
+                    double lo = frame.SegmentStart(first) + limits[first].Lo;
+                    double hi = frame.SegmentStart(last) + limits[last].Hi;
+                    for (int k = first; k <= last; k++)
+                    {
+                        limits[k] = (lo - frame.SegmentStart(k), hi - frame.SegmentStart(k));
+                    }
+                }
+            }
+
             return limits;
+        }
+
+        /// <summary>Nét má cửa ngang thân tường tại vị trí <paramref name="t"/> tính từ đầu đoạn <paramref name="segment"/> (ra ngoài đoạn → tìm lại đúng dây cung).</summary>
+        private static Segment2 Jamb(WallPathFrame frame, int segment, double t, double left, double right)
+        {
+            if (t < -Tolerance.Length || t > frame.Segments[segment].Length + Tolerance.Length)
+            {
+                frame.Locate(frame.SegmentStart(segment) + t, out segment, out t);
+            }
+
+            return new Segment2(frame.PointAt(segment, t, left), frame.PointAt(segment, t, right));
+        }
+
+        /// <summary>
+        /// Ký hiệu cửa: cửa nằm gọn trong một đoạn → như trước; cửa trên đoạn cong (trải qua nhiều dây cung — G5) → dựng trên dây cung nối hai má cửa.
+        /// </summary>
+        private static OpeningSymbol Symbol(WallPathFrame frame, int segment, double t0, double t1, double left, double right, WallOpening opening, string symbol)
+        {
+            if (t0 >= -Tolerance.Length && t1 <= frame.Segments[segment].Length + Tolerance.Length)
+            {
+                return OpeningSymbolGeometry.Build(frame, segment, t0, t1, left, right, opening, symbol);
+            }
+
+            Segment2 a = Jamb(frame, segment, t0, 0, 0);
+            Segment2 b = Jamb(frame, segment, t1, 0, 0);
+            var chord = new WallPathFrame(new[] { a.Start, b.Start }, false);
+            return OpeningSymbolGeometry.Build(chord, 0, 0, chord.Total, left, right, opening, symbol);
         }
     }
 
