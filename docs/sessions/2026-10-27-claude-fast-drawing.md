@@ -61,3 +61,15 @@ Nhánh / PR: `claude/jolly-feynman-2xr104`, PR #29 (cùng PR "Lưu thành icon" 
 
 ## Việc tiếp theo
 - Áp cùng bộ phím / hình tạm cho lệnh cột, dầm, phòng, đồ nội thất.
+
+## Sửa lỗi Ctrl+Z (cùng ngày, người dùng báo kèm ảnh menu "Theo khung đang xem")
+- Lỗi: bật chế độ tầng tự theo khung → Ctrl+Z phải bấm rất nhiều lần.
+- Nguyên nhân: đọc dữ liệu lúc rảnh bằng `RunLocked` (LockDocument + transaction thường) → mỗi lần AutoCAD ghi một bước UNDO rỗng.
+- Sửa:
+  - thêm `DatabaseExtensions.ReadOnly` (OpenCloseTransaction, không khóa);
+  - thay mọi `RunLocked` chỉ đọc (dự án, cài đặt, kiểu tường / cửa / cột / dầm / sàn, nhật ký đối tác);
+  - bỏ khóa trong `EditSync` lúc rảnh;
+  - `ZoomHelper` đọc bằng OpenClose.
+- Người dùng chốt quy tắc: tool không được có chức năng nào xung đột với AutoCAD mặc định → AGENTS.md mục 20, `.claude/rules/cad-api.md`, cheatsheet pitfalls.
+- Thử: F 567–568.
+- Còn để ý: `EditSync` gửi lệnh đồng bộ riêng sau MOVE / COPY đối tượng tool → Ctrl+Z đầu tiên lùi bước đồng bộ; chờ người dùng thử / quyết.

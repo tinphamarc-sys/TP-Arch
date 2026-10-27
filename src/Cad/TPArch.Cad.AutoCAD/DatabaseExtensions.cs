@@ -41,6 +41,26 @@ namespace TPArch.Cad.AutoCAD
             }
         }
 
+        /// <summary>
+        /// CHỈ ĐỌC ở bất cứ đâu (sự kiện, palette, Idle, trong lệnh): OpenCloseTransaction, KHÔNG khóa document. Khóa document + transaction thường ngoài lệnh
+        /// làm AutoCAD ghi một bước UNDO rỗng mỗi lần → Ctrl+Z phải bấm nhiều lần mới lùi được thao tác thật (lỗi 27/10, AGENTS.md mục 20). Không ghi gì
+        /// trong <paramref name="work"/>.
+        /// </summary>
+        public static T ReadOnly<T>(this Document doc, Func<Transaction, T> work)
+        {
+            if (doc is null)
+            {
+                throw new ArgumentNullException(nameof(doc));
+            }
+
+            using (Transaction tr = doc.Database.TransactionManager.StartOpenCloseTransaction())
+            {
+                T result = work(tr);
+                tr.Commit();
+                return result;
+            }
+        }
+
         public static void RunLocked(this Document doc, Action<Transaction> work)
         {
             if (doc is null)

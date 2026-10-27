@@ -11,6 +11,8 @@ Mẫu code chi tiết: `docs/api-cheatsheet/` (đọc `pitfalls.md` đầu tiên
 
 - Ghi bản vẽ chỉ qua `db.Run(tr => ...)` (trong lệnh) hoặc `doc.RunLocked(tr => ...)` (ngoài lệnh). Không tự viết
   `StartTransaction` / `Commit` rời rạc.
+- CHỈ ĐỌC ngoài lệnh (sự kiện, palette, Idle) → `doc.ReadOnly(tr => ...)` (OpenCloseTransaction, không khóa). KHÔNG `RunLocked` / `LockDocument` để đọc:
+  mỗi lần khóa ngoài lệnh AutoCAD ghi một bước UNDO rỗng → Ctrl+Z phải bấm nhiều lần (AGENTS.md mục 20).
 - Entity mới: `tr.AppendToCurrentSpace(db, entity)`. Không bọc entity đã append trong `using`.
 - Gán layer bằng `LayerId` từ `SymbolTables.EnsureLayer`, không gán bằng tên.
 - Chỉ lưu `ObjectId` / handle giữa các transaction; không giữ `Entity`, `DBObject`, `Transaction` trong field.

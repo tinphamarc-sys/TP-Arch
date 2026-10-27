@@ -73,6 +73,14 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 19. **Thứ bậc nút**: mỗi nhóm MỘT nút chính `Tpa.Button.Primary` (cam đặc); nút phụ `Tpa.Button` có icon; thao tác nhỏ `Tpa.IconButton`; xóa = icon thùng
    rác. Màu chỉ để phân nút chính / nút xóa. Danh sách kiểu đối tượng ưu tiên **hình** (vd. `WallTypeSwatch` cấu tạo tường) hơn chữ; mô tả dài vào
    chú thích rê chuột. Số người dùng thấy trên dim tạm phải khớp bước kéo (làm tròn theo nách gần).
+20. **KHÔNG xung đột với AutoCAD mặc định** (người dùng chốt 27/10 sau lỗi Ctrl+Z phải bấm nhiều lần) — tool chỉ THÊM, không làm hỏng / đổi cách AutoCAD
+   vốn chạy:
+   - đọc bản vẽ ngoài lệnh (sự kiện, palette, Idle, bộ theo dõi) chỉ bằng `doc.ReadOnly(...)` (OpenCloseTransaction, KHÔNG `LockDocument`, KHÔNG
+     `RunLocked`) — khóa + transaction ngoài lệnh tạo bước UNDO rỗng; `RunLocked` chỉ để GHI và chỉ khi thật cần;
+   - không chặn phím / chuột ngoài lúc lệnh TP-Arch đang chạy (trừ khi người dùng đang sửa đối tượng của tool); không chặn Space / Enter / Esc / Ctrl+…;
+   - đổi biến hệ thống → trả lại trong `finally`; không đè lệnh / gõ tắt AutoCAD mà không cảnh báo;
+   - việc chạy nền lúc rảnh phải nhẹ, có giới hạn tần suất, lỗi chỉ ghi log — không làm chậm, không in rác ra dòng lệnh;
+   - tính năng mới nào chạy tự động (sự kiện / Idle): thử U, Ctrl+Z, REDO, ESC, Space, Tab, chọn đối tượng, grip ngay sau đó — phải y như không có TP-Arch.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

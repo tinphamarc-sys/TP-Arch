@@ -97,7 +97,7 @@ namespace TPArch.Module.Walls.Services
                 ProjectSettings settings = SafeSettings();
                 _types = doc is null
                     ? WallTypeRules.Defaults(settings)
-                    : doc.RunLocked(tr => Read(tr, doc.Database, settings, out _));
+                    : doc.ReadOnly(tr => Read(tr, doc.Database, settings, out _));
             }
             catch (System.Exception ex)
             {

@@ -135,7 +135,7 @@ namespace TPArch.Module.Project.Services
         {
             try
             {
-                DataEnvelope? envelope = doc.RunLocked(tr => EnvelopeStore.ReadNamed(tr, doc.Database, ProjectStorage.Key));
+                DataEnvelope? envelope = doc.ReadOnly(tr => EnvelopeStore.ReadNamed(tr, doc.Database, ProjectStorage.Key));
                 return ProjectStorage.IsProject(envelope) ? ProjectStorage.Serializer.Unwrap(envelope!) : null;
             }
             catch (InvalidDataException ex)
@@ -155,7 +155,7 @@ namespace TPArch.Module.Project.Services
         {
             try
             {
-                DataEnvelope? envelope = doc.RunLocked(tr => EnvelopeStore.ReadNamed(tr, doc.Database, GridStorage.LastGridKey));
+                DataEnvelope? envelope = doc.ReadOnly(tr => EnvelopeStore.ReadNamed(tr, doc.Database, GridStorage.LastGridKey));
                 return GridStorage.IsGrid(envelope) ? PlacedGridStorage.Serializer.Unwrap(envelope!).System : null;
             }
             catch (System.Exception)

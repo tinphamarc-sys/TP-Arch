@@ -59,3 +59,6 @@
   lại: tìm block theo tên trong bảng block của file → `source.WblockCloneObjects({id}, db.BlockTableId, …, DuplicateRecordCloning.Ignore)`
   (`DoorBlocks.ExportDefinition / Ensure`). Đặt tham số động: `DynamicBlockReferenceProperty.Value` phải đúng kiểu (Flip = short, khoảng cách / góc =
   double, góc tính radian) — `Interop/DynamicBlocks.Set`.
+- 2026-10-27 — Ctrl+Z phải bấm nhiều lần mới lùi được (người dùng báo khi bật "Theo khung đang xem"): mọi lần `doc.LockDocument()` + transaction ngoài lệnh
+  (đọc lúc rảnh, sự kiện palette) AutoCAD ghi một bước UNDO rỗng. Đọc ngoài lệnh dùng `doc.ReadOnly(...)` = `StartOpenCloseTransaction()` không khóa
+  (`DatabaseExtensions.ReadOnly`); chỉ khóa khi GHI.

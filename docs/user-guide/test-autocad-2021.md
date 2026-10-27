@@ -653,6 +653,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 564 | Danh sách Kiểu tường | Mỗi dòng: hình cấu tạo (gạch chéo + lớp trát, T220 dày gấp đôi T110) + mã + bề dày tổng; rê chuột hiện mô tả; mini panel tường cũng có hình |
 | 565 | Tab Cửa | Nút "Đặt cửa" cam đặc; Dời / Lật / icon xóa; dòng phím theo bảng Phím tắt |
 | 566 | Đổi phím Lật thành Q ở bảng Phím tắt → vẽ tường | Q lật phía; dòng nhắc + dòng phím trên tab hiện Q |
+| 567 | (Sửa lỗi Ctrl+Z 27/10) Bật "Theo khung đang xem" → vẽ một LINE → PAN / ZOOM qua lại nhiều khung mặt bằng → Ctrl+Z một lần | LINE vừa vẽ mất ngay (một lần Ctrl+Z = một thao tác như AutoCAD thường) |
+| 568 | Mở tab Trục & Cos / Tường / Dự án, đổi tầng ở ô đầu palette vài lần, bấm qua các tab → vẽ CIRCLE → Ctrl+Z | CIRCLE mất ngay sau một lần; lệnh UNDO › Back không hiện bước lạ |
 
 ## G. Gửi kết quả cho Claude
 

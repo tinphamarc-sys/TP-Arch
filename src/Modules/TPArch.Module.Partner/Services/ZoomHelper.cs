@@ -16,7 +16,7 @@ namespace TPArch.Module.Partner.Services
             }
 
             Extents3d? box = null;
-            using (Transaction tr = db.TransactionManager.StartTransaction())
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
             {
                 if (tr.GetObject(id, OpenMode.ForRead) is Entity entity)
                 {
