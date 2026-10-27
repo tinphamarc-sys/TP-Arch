@@ -33,6 +33,7 @@ namespace TPArch.Module.Walls.ViewModels
         {
             FlipCommand = new RelayCommand(() => Raise(new WallQuickPatch { Flip = true }));
             DeleteCommand = new RelayCommand(() => Raise(new WallQuickPatch { Delete = true }), () => _isEdit);
+            SplitCommand = new RelayCommand(() => SplitRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
             TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
@@ -44,6 +45,9 @@ namespace TPArch.Module.Walls.ViewModels
 
         /// <summary>Người dùng bấm "⚙" cạnh kiểu tường (mở bảng kiểu).</summary>
         public event EventHandler? TypesRequested;
+
+        /// <summary>Người dùng bấm "✂ Tách đoạn" (lệnh tách tường đang sửa — đoạn tách ra đổi kiểu riêng).</summary>
+        public event EventHandler? SplitRequested;
 
         public ObservableCollection<WallTypeItem> Types { get; } = new ObservableCollection<WallTypeItem>();
 
@@ -162,6 +166,8 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand FlipCommand { get; }
 
         public ICommand DeleteCommand { get; }
+
+        public ICommand SplitCommand { get; }
 
         public ICommand CommitOffsetCommand { get; }
 

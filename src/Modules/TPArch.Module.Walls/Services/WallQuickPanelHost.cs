@@ -41,6 +41,14 @@ namespace TPArch.Module.Walls.Services
                     _commands.Send(WallCommandNames.Types);
                 }
             };
+            _viewModel.SplitRequested += (sender, args) =>
+            {
+                if (_mode == Mode.Edit)
+                {
+                    _commands.Send(WallCommandNames.Split);
+                    QuickPanelWindow.FocusDrawing(); // bấm điểm cắt trên bản vẽ ngay
+                }
+            };
         }
 
         private enum Mode

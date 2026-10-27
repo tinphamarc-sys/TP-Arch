@@ -184,3 +184,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 
 - `Commands/WallCommands.GridFollow.cs`: `CountGridFollow` / `ApplyGridFollow` (Core `GridFollow.Wall` → `WallRenderer.Update` + `AutoJoin`) + `WallGridFollower`
   (đăng ký `GridFollowers` ở `WallsModule`). Module Công trình gọi khi lưu lưới chung. Spec grid-v2 "Ghi chú G6".
+
+## Tách tường (đã code 27/10, chờ build)
+
+- `Commands/WallCommands.Split.cs` (`TPA_WALL_SPLIT`): tường đang sửa / lựa chọn sẵn / hỏi chọn → 2 điểm / 1 điểm + Enter / từ khóa Cạnh → Core `WallSplit`
+  (`AtPoints`, `Edge`). Đoạn giữ mã cũ `Update` lên block cũ TRƯỚC (mang `OpeningRefs` cũ để xóa hết block cửa cũ), đoạn mới `Create` cùng không gian; `AutoJoin`;
+  đoạn tách ra `SetImpliedSelection` + `Session.BeginEdit` + `Panel.ShowEdit`. Nút ✂ trên mini panel (`WallQuickViewModel.SplitRequested` → host gửi lệnh) và tab Tường.
+  Spec `docs/specs/walls/wall-split.md`.

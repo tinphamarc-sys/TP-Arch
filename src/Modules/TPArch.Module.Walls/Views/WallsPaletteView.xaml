@@ -58,6 +58,8 @@
                 ToolTip="Chọn tường cần xóa — tường còn lại tự liền chỗ giao" />
         <Button Content="Chọn sửa" Style="{StaticResource Tpa.Button}" Command="{Binding EditCommand}"
                 ToolTip="Chọn tường (quét được nhiều tường) → bảng nhỏ để sửa. Bấm chọn tường khi không có lệnh cũng được" />
+        <Button Content="✂ Tách tường" Style="{StaticResource Tpa.Button}" Command="{Binding SplitCommand}"
+                ToolTip="Chọn tường → bấm 2 điểm (đoạn giữa thành tường riêng), 1 điểm + Enter (cắt đôi) hoặc gõ C bấm một cạnh (tách cả cạnh). Đoạn tách ra được chọn sẵn để đổi Kiểu" />
       </UniformGrid>
       <CheckBox Content="Tự trim giao khi vẽ / sửa / xóa tường" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoJoin}" Margin="2,0,0,6"
                 ToolTip="Tắt nếu muốn tự quyết định lúc nào trim (MOVE / STRETCH của AutoCAD không tự trim lại — bấm Trim giao)" />

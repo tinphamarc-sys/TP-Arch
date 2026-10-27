@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Walls;
+using Xunit;
+using static TPArch.Core.Tests.Walls.WallTestData;
+
+namespace TPArch.Core.Tests.Walls
+{
+    /// <summary>Tách tường (spec docs/specs/walls/wall-split.md): cắt 1 / 2 điểm, theo cạnh, tường kín, cung, cửa chia theo đoạn.</summary>
+    public class WallSplitTests
+    {
+        private static Wall Rectangle()
+        {
+            Wall wall = Straight(1000, 100, WallJustification.Left);
+            wall.Path = new List<WallVertex> { new WallVertex(0, 0), new WallVertex(10000, 0), new WallVertex(10000, 6000), new WallVertex(0, 6000) };
+            wall.Closed = true;
+            return wall;
+        }
+
+        private static WallOpening Door(string name, double station) =>
+            new WallOpening { Id = Guid.NewGuid().ToString("D"), Name = name, Station = station, Width = 900, Height = 2200 };
+
+        private static List<Vector2> Points(Wall wall) => wall.Path.Select(v => new Vector2(v.X, v.Y)).ToList();
+
+        private static void AssertPoint(Vector2 expected, Vector2 actual) => Assert.True(expected.DistanceTo(actual) < 0.01, $"{expected} ≠ {actual}");
+
+        [Fact]
+        public void Edge_Of_Closed_Wall_Becomes_Its_Own_Wall()
+        {
+            Wall wall = Rectangle();
+            WallSplitResult result = WallSplit.Edge(wall, P(4000, 6050));
+
+            Assert.True(result.Ok);
+            Assert.Equal(2, result.Pieces.Count);
+            Wall edge = result.Pieces[result.SelectedIndex];
+            Wall rest = result.Pieces[result.KeepIndex];
+            Assert.NotEqual(result.SelectedIndex, result.KeepIndex);
+            Assert.Equal(2, edge.Path.Count);
+            AssertPoint(P(10000, 6000), Points(edge)[0]);
+            AssertPoint(P(0, 6000), Points(edge)[1]);
+            Assert.Equal(new[] { P(0, 6000), P(0, 0), P(10000, 0), P(10000, 6000) }.Length, rest.Path.Count);
+            AssertPoint(P(0, 6000), Points(rest)[0]);
+            AssertPoint(P(10000, 6000), Points(rest).Last());
+            Assert.All(result.Pieces, p => Assert.False(p.Closed));
+            Assert.Equal(wall.Id, rest.Id);
+            Assert.NotEqual(wall.Id, edge.Id);
+            Assert.Equal(wall.Thickness, edge.Thickness);
+        }
+
+        [Fact]
+        public void Two_Points_On_Closed_Wall_Take_The_Short_Piece()
+        {
+            Wall wall = Rectangle();
+            WallSplitResult result = WallSplit.AtPoints(wall, P(5000, 6000), P(2000, 6000));
+
+            Wall piece = result.Pieces[result.SelectedIndex];
+            Assert.Equal(2, result.Pieces.Count);
+            Assert.Equal(3000, WallPath.LengthAt(piece, 0), 3);
+            Assert.Equal(32000 - 3000, WallPath.LengthAt(result.Pieces[result.KeepIndex], 0), 3);
+        }
+
+        [Fact]
+        public void Two_Points_On_Open_Wall_Make_Three_Pieces_And_Doors_Follow()
+        {
+            Wall wall = Straight(1000, 200, WallJustification.Center);
+            wall.Path = new List<WallVertex> { new WallVertex(0, 0), new WallVertex(6000, 0), new WallVertex(6000, 4000) };
+            wall.Openings.Add(Door("D1", 3000));
+            wall.Openings.Add(Door("D2", 7000)); // 1000 lên cánh thứ hai
+            wall.Host = new GridSpanHost { Axis = "a" };
+
+            WallSplitResult result = WallSplit.AtPoints(wall, P(2000, 30), P(4500, -20));
+
+            Assert.True(result.Ok);
+            Assert.Equal(3, result.Pieces.Count);
+            Assert.Equal(1, result.SelectedIndex);
+            Assert.Equal(new[] { 2000.0, 2500, 5500 }, result.Pieces.Select(p => Math.Round(WallPath.LengthAt(p, 0), 3)));
+            Assert.Equal(2, result.KeepIndex); // đoạn dài nhất giữ mã tường
+            WallOpening d1 = Assert.Single(result.Pieces[1].Openings);
+            Assert.Equal("D1", d1.Name);
+            Assert.Equal(1000, d1.Station, 3);
+            WallOpening d2 = Assert.Single(result.Pieces[2].Openings);
+            Assert.Equal(2500, d2.Station, 3);
+            Assert.All(result.Pieces, p => Assert.Null(p.Host));
+            Assert.NotEmpty(result.Notes);
+            Assert.Equal(3000, wall.Openings[0].Station); // tường gốc không đổi
+        }
+
+        [Fact]
+        public void Door_Across_The_Cut_Is_Kept_Inside_Its_Piece()
+        {
+            Wall wall = Straight(6000, 200, WallJustification.Center);
+            wall.Openings.Add(Door("D1", 3100));
+            WallSplitResult result = WallSplit.AtPoints(wall, P(3000, 0), null);
+
+            Assert.Equal(2, result.Pieces.Count);
+            WallOpening door = Assert.Single(result.Pieces[1].Openings);
+            Assert.Equal(450, door.Station, 3);
+            Assert.Contains(result.Notes, n => n.Contains("D1"));
+        }
+
+        [Fact]
+        public void Arc_Is_Cut_Into_Real_Arcs()
+        {
+            Wall wall = Straight(1000, 200, WallJustification.Center);
+            wall.Path = new List<WallVertex> { new WallVertex(0, 0, 1), new WallVertex(10000, 0) }; // nửa vòng, tâm (5000, 0), qua (5000, -5000)
+            WallSplitResult result = WallSplit.AtPoints(wall, P(5000, -5100), null);
+
+            Assert.Equal(2, result.Pieces.Count);
+            foreach (Wall piece in result.Pieces)
+            {
+                Assert.Equal(Math.Tan(Math.PI / 8), piece.Path[0].Bulge, 6);
+                Assert.Equal(Math.PI * 5000 / 2, WallPath.LengthAt(piece, 0), 0);
+            }
+
+            AssertPoint(P(5000, -5000), Points(result.Pieces[0]).Last());
+        }
+
+        [Fact]
+        public void Cut_At_The_End_Or_Edge_Of_Single_Segment_Is_Refused()
+        {
+            Wall wall = Straight(6000, 200, WallJustification.Center);
+            Assert.False(WallSplit.AtPoints(wall, P(3, 0), null).Ok);
+            Assert.False(WallSplit.Edge(wall, P(3000, 0)).Ok);
+        }
+
+        [Fact]
+        public void One_Point_Opens_A_Closed_Wall()
+        {
+            WallSplitResult result = WallSplit.AtPoints(Rectangle(), P(5000, 0), null);
+
+            Wall piece = Assert.Single(result.Pieces);
+            Assert.False(piece.Closed);
+            AssertPoint(P(5000, 0), Points(piece)[0]);
+            AssertPoint(P(5000, 0), Points(piece).Last());
+            Assert.Equal(32000, WallPath.LengthAt(piece, 0), 3);
+        }
+    }
+}

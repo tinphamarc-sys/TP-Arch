@@ -594,6 +594,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 505 | Ô Cos của Hầm 3: gõ "-9" → Enter; rồi gõ "-9500" → Enter; rồi gõ "abc" → Enter | -9.000 → -9.500 → giữ -9.500 (gõ sai không đổi) |
 | 506 | Lưu cao độ → tab Trục & Cos | Danh sách có hầm; ảnh nhỏ trên tab cũng có mặt đất + hầm; chọn Tầng đang vẽ = Hầm 1 → vẽ tường: chân -3.000 |
 | 507 | Mở lại bảng | Ô Tầng hầm gợi ý "3000 3300 3200" (theo khung đã lưu), không mất hầm |
+| 508 | (Tách tường) Vẽ tường kín chữ nhật 10 × 6 m kiểu T100 (Vẽ tường, gõ C để khép) → bấm chọn tường | Mini panel tường có nút "✂ Tách đoạn (đổi kiểu riêng)" |
+| 509 | Bấm "✂ Tách đoạn" → gõ C → bấm vào cạnh trên | Cạnh trên thành tường riêng, đang được chọn (sáng), mini panel hiện cho đoạn đó; 3 cạnh còn lại vẫn là một tường; góc nối liền |
+| 510 | Trên mini panel đổi Kiểu sang T200 | Chỉ cạnh trên dày 200, nối góc với hai cạnh bên vẫn kín (tự trim) |
+| 511 | U (một lần) rồi U nữa | Lần 1: về T100; lần 2: cạnh trên nhập lại thành tường kín như cũ |
+| 512 | Tab Tường › ✂ Tách tường → chọn một tường thẳng 6 m có 1 cửa ở giữa → bấm 2 điểm cách đầu 1 m và 2,5 m | Đoạn 1,5 m tách ra được chọn; cửa giữ đúng chỗ (nằm ở đoạn còn lại), không bị mất / nhân đôi |
+| 513 | ✂ Tách tường → bấm 1 điểm ngay trên một cửa → Enter | Tường cắt đôi; dòng lệnh báo "Cửa … nằm vắt qua chỗ cắt"; cửa nằm gọn trong một đoạn |
+| 514 | Tách một tường cong (vẽ Cung) tại giữa cung → Enter | Hai đoạn vẫn là CUNG trơn (không gãy khúc), nối liền nhau; thống kê tường tổng dài không đổi |
 
 ## G. Gửi kết quả cho Claude
 
