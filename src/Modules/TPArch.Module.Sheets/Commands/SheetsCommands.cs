@@ -284,7 +284,7 @@ namespace TPArch.Module.Sheets.Commands
         internal static SheetRenderer Renderer(Transaction tr, Database db)
         {
             ProjectSettings settings = SheetsRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-            return new SheetRenderer(tr, db, settings, SheetRenderer.InfoFrom(SheetsRuntime.Project?.GetCurrent()));
+            return new SheetRenderer(tr, db, settings, SheetRenderer.InfoFrom(SheetsRuntime.Project?.GetCurrent(), settings));
         }
 
         private static double DefaultScale()

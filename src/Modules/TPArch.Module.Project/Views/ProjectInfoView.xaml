@@ -9,46 +9,53 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+        <Setter Property="Margin" Value="2,8,0,3" />
+        <Setter Property="FontSize" Value="11" />
+      </Style>
+      <Style x:Key="CardTitle" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Section}">
+        <Setter Property="Margin" Value="0,0,0,2" />
+      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
-  <!-- Tab "Dự án" (ADR-0007): thông tin công trình — dùng cho khung tên (R1b) và ghi chú. DataContext = ProjectViewModel. -->
+  <!-- Tab "Dự án" (ADR-0007, gọn lại 27/10): CHỈ thông tin của dự án (tên, chủ đầu tư, địa điểm, ghi chú) + hồ sơ dự án (lưu / nạp mọi thiết lập, về mặc định).
+       Đơn vị thiết kế / người vẽ chuyển sang ⚙ Tiêu chuẩn › 7. Khung tên. DataContext = ProjectViewModel. -->
   <DockPanel>
     <views:ProjectSaveBar DockPanel.Dock="Bottom" />
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="12,4,12,12">
-        <Expander Style="{StaticResource Tpa.Section}" Header="Thông tin công trình (tự điền vào khung tên)" b:ExpanderMemory.Key="project.info2" IsExpanded="True">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="Tên công trình:" Style="{StaticResource Tpa.Label}" />
-            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
-            <TextBlock Grid.Row="1" Text="Chủ đầu tư:" Style="{StaticResource Tpa.Label}" />
-            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Owner, UpdateSourceTrigger=LostFocus}" />
-            <TextBlock Grid.Row="2" Text="Địa điểm:" Style="{StaticResource Tpa.Label}" />
-            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Address, UpdateSourceTrigger=LostFocus}" />
-            <TextBlock Grid.Row="3" Text="Đơn vị thiết kế:" Style="{StaticResource Tpa.Label}" />
-            <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Company, UpdateSourceTrigger=LostFocus}" />
-            <TextBlock Grid.Row="4" Text="Người vẽ:" Style="{StaticResource Tpa.Label}" />
-            <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Author, UpdateSourceTrigger=LostFocus}" />
-            <TextBlock Grid.Row="5" Text="Cos ±0.000 =" Style="{StaticResource Tpa.Label}" />
-            <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding ZeroElevation, UpdateSourceTrigger=LostFocus}" ToolTip="Ghi chú, vd. &quot;cos sân hoàn thiện, cao hơn vỉa hè 450&quot;" />
-          </Grid>
-        </Expander>
         <Border Style="{StaticResource Tpa.Card}">
           <StackPanel>
-            <TextBlock Text="Các bước tiếp theo" Style="{StaticResource Tpa.Text.Section}" Margin="0,0,0,4" />
-            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap"
-                       Text="1. Trục &amp; Cos: tầng, cao độ, lưới trục, đặt mặt bằng các tầng.&#10;2. Tường, Cửa: dựng hình theo tầng đang vẽ.&#10;3. Khung nhìn, Chú thích: trích đoạn, mặt cắt, ghi cos.&#10;4. Xuất bản: bộ bản vẽ trên Model, in (sắp có)." />
+            <TextBlock Text="Thông tin dự án" Style="{StaticResource CardTitle}" />
+            <TextBlock Text="Tự điền vào khung tên mọi bản vẽ." Style="{StaticResource Tpa.Text.Muted}" FontSize="11" />
+
+            <TextBlock Text="Tên công trình" Style="{StaticResource FieldLabel}" />
+            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Text="Chủ đầu tư" Style="{StaticResource FieldLabel}" />
+            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Owner, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Text="Địa điểm" Style="{StaticResource FieldLabel}" />
+            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Address, UpdateSourceTrigger=LostFocus}" />
+            <TextBlock Text="Ghi chú" Style="{StaticResource FieldLabel}" />
+            <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Note, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
+                     MinHeight="64" MaxHeight="160" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                     ToolTip="Ghi chú chung của dự án, vd. &quot;Cos ±0.000 = +12.350 (cao độ tuyệt đối)&quot;, giai đoạn thiết kế, lưu ý khi triển khai" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Tpa.Card}" Margin="0,8,0,0">
+          <StackPanel>
+            <TextBlock Text="Hồ sơ dự án" Style="{StaticResource CardTitle}" />
+            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11"
+                       Text="Lưu MỌI thiết lập của dự án ra một file .tpaproj: thông tin, tầng, lưới, ⚙ Tiêu chuẩn, kiểu tường / cửa / cấu kiện, kịch bản bản vẽ, thư viện cá nhân. Máy khác bấm Nạp là có đủ thiết lập như máy này." />
+            <UniformGrid Columns="2" Margin="0,8,0,0">
+              <Button Content="⤓ Lưu hồ sơ…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ExportPackageCommand}" Margin="0,0,3,0"
+                      ToolTip="Chọn chỗ lưu file .tpaproj (gợi ý: cùng thư mục bản vẽ, tên = tên công trình)" />
+              <Button Content="⤒ Nạp hồ sơ…" Style="{StaticResource Tpa.Button}" Command="{Binding ImportPackageCommand}" Margin="3,0,0,0"
+                      ToolTip="Chọn file .tpaproj → nạp thiết lập vào bản vẽ đang mở (+ thư viện cá nhân nếu muốn). Tự sao lưu thiết lập hiện tại trước" />
+            </UniformGrid>
+            <Button Content="↺ Về mặc định của tool" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding ResetDefaultsCommand}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0"
+                    ToolTip="⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định. Giữ thông tin dự án, tầng, lưới, kiểu tường / cửa và mọi đối tượng. Tự sao lưu trước (Nạp hồ sơ… để lấy lại)" />
           </StackPanel>
         </Border>
       </StackPanel>

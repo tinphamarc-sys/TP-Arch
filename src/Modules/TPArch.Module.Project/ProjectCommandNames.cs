@@ -7,6 +7,9 @@ namespace TPArch.Module.Project
     {
         public const string Save = "TPA_PROJECT_SAVE";          // Lưu khung công trình đang sửa trên tab vào bản vẽ (P2c)
         public const string LevelsForm = "TPA_LEVELS_FORM";     // Bảng thiết lập tầng & cao độ giữa màn hình (P2c)
+        public const string PackageExport = "TPA_PROJECT_EXPORT"; // Lưu hồ sơ dự án .tpaproj: mọi thiết lập + thư viện cá nhân (27/10)
+        public const string PackageImport = "TPA_PROJECT_IMPORT"; // Nạp hồ sơ dự án .tpaproj vào bản vẽ / máy này (tự sao lưu trước) (27/10)
+        public const string ResetDefaults = "TPA_PROJECT_RESET";  // ⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định của tool (tự sao lưu trước) (27/10)
         public const string PlanView = "TPA_PLAN_VIEW";          // Mặt bằng tầng: lưới + tên bản vẽ + cos sàn (P2c-3)
         public const string LevelMark = "TPA_LEVELMARK";        // Ghi ký hiệu cos gắn tầng (P2c-3)
         public const string LevelMarkNew = "TPA_LEVELMARK_NEW"; // Tạo ký hiệu cos từ nét vẽ → thư viện cá nhân (P2c-3)

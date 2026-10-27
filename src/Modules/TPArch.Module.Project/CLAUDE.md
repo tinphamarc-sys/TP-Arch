@@ -107,4 +107,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   với `GridDialog.Draft` → `PickCurves` → `MergeCurves` (chỗ đặt gần nét nhất) → mở lại), dùng cho `TPA_GRID_FORM` và `TPA_GRID_FROM_CURVES` [Thêm / Thay].
 - Tầng hầm (27/10): Core `ProjectRules.Generate(…, basementHeights, keepBasementNames)`, `GroundElevation` / `IsBasement`, `TryParseCos`, `Above` bỏ qua Nền cho tầng hầm;
   `LevelsDialogViewModel.QuickBasements` / `AddBasementCommand`, `LevelRowViewModel.CosInput` / `KindText`; `Views/ElevationPreview` vẽ mặt đất + vùng ngầm.
-
+- Tab Dự án gọn (27/10): chỉ Tên / Chủ đầu tư / Địa điểm / Ghi chú (`ProjectInfo.Note`, schema 3); đơn vị thiết kế / người vẽ ở ⚙ Tiêu chuẩn (`ProjectSettings.TitleBlock`).
+  Hồ sơ dự án: `Commands/ProjectCommands.Package.cs` (`TPA_PROJECT_EXPORT / _IMPORT / _RESET`; NOD `TPA_…` + %AppData%\TPArch, tự sao lưu `Backups`), Core
+  `Persistence/ProjectPackage.cs`. Spec `docs/specs/project/project-package.md`.

@@ -39,3 +39,8 @@ gửi `TPA_SETTINGS_SAVE` → lệnh ghi NOD `TPA_SETTINGS` + tạo / cập nh�
 2. Thêm vào file `standards/*.json` tương ứng + `StandardsParser` nếu là file mới.
 3. Kiểm tra hợp lệ trong `SettingsValidator` + test.
 4. Hiện trên tab: property trong `SettingsViewModel` (đọc trong `Reload`, ghi trong `BuildSettings`) + XAML.
+
+## Khung tên (27/10)
+
+- Mục 7 trên tab: đơn vị thiết kế / người vẽ → `ProjectSettings.TitleBlock` (chuyển từ tab Dự án). Module Bộ bản vẽ đọc qua `SheetRenderer.InfoFrom(project, settings)`
+  (trống → giá trị cũ của dự án). `ISettingsService.RaiseChanged` (Abstractions) để module Công trình báo sau khi nạp hồ sơ / về mặc định.

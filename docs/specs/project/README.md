@@ -42,7 +42,8 @@ module `TPArch.Module.Project` (ProjectService, tab, lệnh), dùng chung `TPArc
 ## Tab Công trình (gọn — chốt 19/10: thiết lập bằng bảng giữa màn hình)
 
 - Trên cùng: ô **Tầng đang vẽ** (tường mới lấy chân / cao theo tầng này; có hiệu lực ngay, lưu cùng lần ghi sau).
-1. **Thông tin chung**: tên công trình, địa điểm, cos ±0.000 = cao độ tuyệt đối (ghi chú). Sửa trên tab → **Lưu thông tin** (`TPA_PROJECT_SAVE`).
+1. **Thông tin chung** (gọn lại 27/10, spec `project-package.md`): tên công trình, chủ đầu tư, địa điểm, ghi chú (nhiều dòng — thay ô cos ±0.000). Đơn vị thiết kế /
+   người vẽ ở ⚙ Tiêu chuẩn › Khung tên. Sửa trên tab → **Lưu** (`TPA_PROJECT_SAVE`). Thẻ **Hồ sơ dự án**: Lưu / Nạp `.tpaproj`, Về mặc định của tool.
 2. **Tầng & cao độ**: tóm tắt + danh sách tầng (tên · cos · cao tầng) + ảnh mặt đứng nhỏ + nút **⚙ Thiết lập tầng & cao độ…**
    (`TPA_LEVELS_FORM`) mở **bảng giữa màn hình**: trái = gõ nhanh (cos tầng 1, Nền, "3600 3x3300" ↑, tầng hầm "3000 3300" ↓) + bảng Tên · Loại
    (Hầm / Nền / Mái) · Cos (gõ m hoặc mm) · Cao tầng · Dầm · Cao tường + **+ Thêm tầng trên / + Thêm tầng hầm** / xóa + cao dầm mặc định + tầng đang

@@ -610,6 +610,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 521 | Trong cùng lệnh gõ V (Vát) → 600 → bấm một góc khác | Góc vát chéo, mặt trong vát 600 mỗi phía như ảnh "tường chamfer"; Enter xong; U một lần → cả hai góc về như cũ |
 | 522 | Hai tường riêng cùng kiểu tạo góc L → ◠ Bo góc → bấm gần góc | Tự gộp thành một tường rồi bo; dòng lệnh báo "Hai tường ở góc đã gộp…" |
 | 523 | Bo R quá lớn (vd. 5000 với cạnh 2 m) | Dòng lệnh báo "Bán kính quá lớn so với cạnh tường", không đổi |
+| 524 | (Tab Dự án) Mở bản vẽ cũ có ô "Cos ±0.000 =" đã ghi → tab Dự án | Còn 4 ô: Tên công trình, Chủ đầu tư, Địa điểm, Ghi chú; Ghi chú có dòng "Cos ±0.000 = …" (chuyển từ ô cũ); không còn Đơn vị thiết kế / Người vẽ / Các bước tiếp theo |
+| 525 | Gõ Ghi chú 2 dòng (Enter xuống dòng) → Lưu | Lưu được, mở lại bản vẽ vẫn còn đủ 2 dòng |
+| 526 | ⚙ Tiêu chuẩn (tab Cài đặt) › 7. Khung tên: gõ Đơn vị thiết kế, Người vẽ → Lưu vào bản vẽ → Khung bản vẽ mới | Ô THIẾT KẾ / NGƯỜI VẼ của khung tên đúng chữ vừa gõ; để trống → lấy chữ cũ của dự án |
+| 527 | Tab Dự án › ⤓ Lưu hồ sơ… | Hộp lưu gợi ý "<tên công trình>.tpaproj" cùng thư mục bản vẽ; dòng lệnh liệt kê các mục thiết lập + số file thư viện |
+| 528 | Máy khác (hoặc bản vẽ mới trống) → ⤒ Nạp hồ sơ… → chọn file → Enter (Nạp) → Enter (Thêm file chưa có) | Tab Dự án / Trục & Cos / Cài đặt / kiểu tường / kiểu cửa / kịch bản giống máy đã lưu; thư viện cửa / ký hiệu / mẫu lưới ★ có đủ; dòng lệnh báo đường dẫn bản sao lưu |
+| 529 | Nạp file không phải hồ sơ (đổi đuôi một file .txt thành .tpaproj) | Báo "File không phải hồ sơ dự án TP-Arch", không đổi gì |
+| 530 | ↺ Về mặc định của tool → Enter | Không làm gì (mặc định Không) |
+| 531 | ↺ Về mặc định của tool → C (Có) | ⚙ Tiêu chuẩn + kịch bản về mặc định; thông tin dự án, tầng, lưới, kiểu tường / cửa, tường đã vẽ giữ nguyên; báo file sao lưu |
+| 532 | ⤒ Nạp hồ sơ… → chọn file sao lưu vừa báo (trong %AppData%\TPArch\Backups) | Thiết lập trở lại như trước khi về mặc định |
 
 ## G. Gửi kết quả cho Claude
 
