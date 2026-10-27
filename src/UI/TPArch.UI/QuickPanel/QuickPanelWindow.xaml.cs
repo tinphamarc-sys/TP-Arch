@@ -7,20 +7,23 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using TPArch.UI.Shell;
 
 namespace TPArch.UI.QuickPanel
 {
     /// <summary>
     /// Mini panel dùng chung (R2b): khung bảng nhỏ cạnh con trỏ — đầu bảng (icon, tên, phụ đề, ×), nội dung (UserControl của module),
     /// dòng phím tắt. Không lấy focus khi hiện; module gọi <see cref="ReturnFocus"/> sau mỗi lần người dùng chọn để phím trở lại
-    /// bản vẽ. Vị trí người dùng kéo tới được nhớ theo <see cref="PositionKey"/> (trong phiên AutoCAD).
+    /// bản vẽ. Vị trí CỐ ĐỊNH (góp ý 27/10): mọi mini panel hiện ở chỗ người dùng kéo tới gần nhất (nhớ trong ui.json); chưa kéo lần nào → lần đầu
+    /// hiện cạnh con trỏ rồi đứng yên ở đó suốt phiên; đang hiện thì không bao giờ tự dời.
     /// </summary>
     public partial class QuickPanelWindow : Window
     {
         public static readonly DependencyProperty PanelWidthProperty = DependencyProperty.Register(
             nameof(PanelWidth), typeof(double), typeof(QuickPanelWindow), new PropertyMetadata(236.0));
 
-        private static readonly Dictionary<string, Point> Remembered = new Dictionary<string, Point>(StringComparer.Ordinal);
+        /// <summary>Chỗ mini panel trong phiên (khi người dùng chưa kéo lần nào).</summary>
+        private static Point? _sessionPosition;
 
         public QuickPanelWindow()
         {
@@ -46,7 +49,7 @@ namespace TPArch.UI.QuickPanel
             set => SetValue(PanelWidthProperty, value);
         }
 
-        /// <summary>Loại bảng (vd. "wall.draw") — nhớ vị trí riêng.</summary>
+        /// <summary>Loại bảng (vd. "wall.draw") — giữ để module cũ đặt, vị trí nay dùng chung mọi bảng.</summary>
         public string PositionKey { get; set; } = "default";
 
         public void SetHeader(string title, string subtitle, string iconData)
@@ -101,16 +104,24 @@ namespace TPArch.UI.QuickPanel
             }
 
             AnyShown?.Invoke(this, EventArgs.Empty);
-            if (!IsVisible)
+            if (IsVisible)
             {
-                Show();
+                return; // đang hiện: KHÔNG dời (đổi ô / bấm nút trên bảng không làm bảng nhảy)
             }
 
+            Show();
             UpdateLayout();
-            if (Remembered.TryGetValue(PositionKey, out Point saved))
+            ShellPreferences preferences = ShellPreferences.Current;
+            Point? saved = preferences.PanelLeft.HasValue && preferences.PanelTop.HasValue
+                ? new Point(preferences.PanelLeft.Value, preferences.PanelTop.Value)
+                : _sessionPosition;
+            if (saved.HasValue)
             {
-                Left = saved.X;
-                Top = saved.Y;
+                // Giữ trong màn hình (đổi màn hình / độ phân giải).
+                Left = Math.Min(Math.Max(saved.Value.X, SystemParameters.VirtualScreenLeft),
+                    SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - ActualWidth);
+                Top = Math.Min(Math.Max(saved.Value.Y, SystemParameters.VirtualScreenTop),
+                    SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - ActualHeight);
                 return;
             }
 
@@ -131,6 +142,7 @@ namespace TPArch.UI.QuickPanel
 
             Left = Math.Max(area.Left, left);
             Top = Math.Max(area.Top, top);
+            _sessionPosition = new Point(Left, Top);
         }
 
         /// <summary>Vị trí con trỏ chuột (pixel màn hình).</summary>
@@ -158,7 +170,10 @@ namespace TPArch.UI.QuickPanel
             try
             {
                 DragMove();
-                Remembered[PositionKey] = new Point(Left, Top);
+                _sessionPosition = new Point(Left, Top);
+                ShellPreferences.Current.PanelLeft = Left;
+                ShellPreferences.Current.PanelTop = Top;
+                ShellPreferences.Current.Save();
             }
             catch (InvalidOperationException)
             {

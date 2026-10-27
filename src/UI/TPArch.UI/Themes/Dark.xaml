@@ -229,6 +229,18 @@
   <Geometry x:Key="Tpa.Icon.Export">M10,12.5 V3.5 M6.5,7 L10,3.5 L13.5,7 M3.5,11.5 V16.5 H16.5 V11.5</Geometry>
   <Geometry x:Key="Tpa.Icon.Import">M10,3.5 V12.5 M6.5,9 L10,12.5 L13.5,9 M3.5,11.5 V16.5 H16.5 V11.5</Geometry>
   <Geometry x:Key="Tpa.Icon.Reset">M4.5,10 A5.5,5.5 0 1 0 6.2,6 M4.5,3.5 V6.8 H7.8</Geometry>
+  <Geometry x:Key="Tpa.Icon.Wall">M2.5,6.5 H17.5 M2.5,13.5 H17.5 M6,6.5 L3.5,13.5 M10.5,6.5 L8,13.5 M15,6.5 L12.5,13.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Grid">M7,2.5 V17.5 M13,2.5 V17.5 M2.5,7 H17.5 M2.5,13 H17.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.LineToWall">M2.5,10 H6.5 M5,8 L7,10 L5,12 M9.5,6.5 H17.5 M9.5,13.5 H17.5 M9.5,6.5 V13.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Split">M8.2,6 A2.2,2.2 0 1 1 3.8,6 A2.2,2.2 0 1 1 8.2,6 Z M8.2,14 A2.2,2.2 0 1 1 3.8,14 A2.2,2.2 0 1 1 8.2,14 Z M7.8,7.3 L17,15 M7.8,12.7 L17,5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Merge">M2.5,6.5 H7.5 M2.5,13.5 H7.5 M12.5,6.5 H17.5 M12.5,13.5 H17.5 M8.5,10 H11.5 M10,8.5 V11.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Fillet">M3.5,17.5 V11 A7.5,7.5 0 0 1 11,3.5 H17.5 M8,17.5 V11.5 A3.5,3.5 0 0 1 11.5,8 H17.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Trim">M2.5,5.5 H17.5 M2.5,10 H7.5 M12.5,10 H17.5 M7.5,10 V17.5 M12.5,10 V17.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Delete">M4,6 H16 M8,6 V4 H12 V6 M5.8,6 L6.8,17 H13.2 L14.2,6 M8.8,9 V14 M11.2,9 V14</Geometry>
+  <Geometry x:Key="Tpa.Icon.Settings">M13,10 A3,3 0 1 1 7,10 A3,3 0 1 1 13,10 Z M10,2.5 V4.5 M10,15.5 V17.5 M2.5,10 H4.5 M15.5,10 H17.5 M4.7,4.7 L6.1,6.1 M13.9,13.9 L15.3,15.3 M4.7,15.3 L6.1,13.9 M13.9,6.1 L15.3,4.7</Geometry>
+  <Geometry x:Key="Tpa.Icon.Keyboard">M2.5,5.5 H17.5 V14.5 H2.5 Z M5.5,8.5 H6.5 M8.5,8.5 H9.5 M11.5,8.5 H12.5 M14.5,8.5 H15 M6,11.5 H14</Geometry>
+  <Geometry x:Key="Tpa.Icon.Flip">M10,3 V17 M6.5,6.5 L3,10 L6.5,13.5 M13.5,6.5 L17,10 L13.5,13.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Door">M2.5,16.5 H17.5 M5,16.5 V4 M5,4 A12.5,12.5 0 0 1 17.5,16.5</Geometry>
 
   <!-- Ô nhập -->
   <Style x:Key="Tpa.TextBox" TargetType="TextBox">
@@ -461,8 +473,38 @@
   </Style>
 
   <!-- Nút có màu chữ riêng (giống palette gốc: xanh = tạo, đỏ = xóa, cam = sửa) -->
-  <Style x:Key="Tpa.Button.Good" TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
-    <Setter Property="Foreground" Value="{DynamicResource Tpa.Good}" />
+  <!-- Thứ bậc nút (chốt 27/10 — màu chỉ để phân nút chính / nút xóa, không tô màu cho vui):
+       Tpa.Button.Primary = MỘT thao tác chính mỗi nhóm (nền cam đặc); Tpa.Button = nút phụ (nền xám); Tpa.IconButton = thao tác nhỏ (chỉ icon);
+       Tpa.Button.Danger = xóa (chữ đỏ). Tpa.Button.Good giữ tên cho code cũ nhưng nay là nút phụ thường (chữ xanh gây nhiễu). -->
+  <Style x:Key="Tpa.Button.Good" TargetType="Button" BasedOn="{StaticResource Tpa.Button}" />
+
+  <Style x:Key="Tpa.Button.Primary" TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.OnAccent}" />
+    <Setter Property="Background" Value="{DynamicResource Tpa.Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Root" Property="Opacity" Value="0.88" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Root" Property="Opacity" Value="0.75" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
   <Style x:Key="Tpa.Button.Danger" TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
     <Setter Property="Foreground" Value="{DynamicResource Tpa.Danger}" />

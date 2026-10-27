@@ -636,6 +636,23 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 547 | Bỏ ✓ "Theo khung đang xem" → PAN sang khung tầng khác | Không tự đổi; đóng mở AutoCAD vẫn nhớ đã tắt |
 | 548 | Gõ TPA_LEVEL_UP / TPA_LEVEL_DOWN (hoặc 'TPA_LEVEL_UP giữa lệnh vẽ tường) | Lên / xuống một tầng, dòng lệnh báo tầng mới; ở tầng cao nhất báo "đang ở tầng cao nhất" |
 | 549 | Cuộn tab dài (Trục & Cos, Tiêu chuẩn), mở ô chọn kiểu trên mini panel tường / bảng kiểu tường | Thanh cuộn mảnh tối, dày lên khi rê chuột; ô chọn nền tối, danh sách tối bo góc, mục đang chọn chữ cam; ô gõ được (vd. bảng kiểu tường) vẫn gõ được |
+| 550 | (Thao tác vẽ 27/10) Mở AutoCAD lần đầu sau khi cài | Dòng lệnh "đã cài gõ tắt (TT vẽ tường, CC cửa…)"; gõ TT + Space → bắt đầu vẽ tường |
+| 551 | Bấm ⌨ (đầu palette) | Bảng Phím tắt: danh sách lệnh (Nhóm / Lệnh / Gõ tắt), ô tìm, phần "Trong lúc vẽ" (Tab, F, V, Tab, G, T), Space xong · Esc hủy |
+| 552 | Đổi gõ tắt Vẽ tường thành W1 → Lưu → gõ W1 | Vẽ tường; gõ TT không còn |
+| 553 | Gõ tắt trùng nhau (hai lệnh cùng AA) | Chữ đỏ báo trùng, nút Lưu mờ; gõ tắt L (trùng LINE) → chữ vàng "đè lệnh AutoCAD LINE", vẫn lưu được |
+| 554 | Vẽ tường: bấm điểm đầu → rê | Tường tạm nét đứt cam (hai mép + hai đầu) chạy theo con trỏ ngay đoạn đầu; tường thật vẽ xong mới thành nét liền |
+| 555 | Đang rê, bấm Tab (không động chuột) | Nét đứt đổi ngay theo đường vẽ mới (mép trái / tim / mép phải); bấm F → lật phía ngay |
+| 556 | Vẽ vài đoạn → bấm Space | Kết thúc, tạo tường (như Enter) |
+| 557 | Đặt cửa: rê trên tường | Cửa tạm màu cam; F lật bản lề, V mở vào / ra, G bật / tắt hút giữa — không cần Enter; mũi tên vẫn dùng được |
+| 558 | Bước kéo 100 → rê cửa gần nách phải | Số dim phía nách GẦN luôn tròn 100 (100, 200, …), không ra 170 |
+| 559 | Đang rê cửa → bấm Tab | Ô gõ số hiện ĐÈ lên số dim phía nách gần; gõ 150 → Enter → cửa đặt cách nách 150; Tab trong ô → sang nách bên kia; Esc → thôi |
+| 560 | Đặt cửa → Space | Kết thúc lệnh |
+| 561 | Bấm chọn tường → mini panel → kéo panel sang góc phải → đổi Kiểu, bấm lật, chọn tường khác | Panel đứng yên ở góc phải, không nhảy |
+| 562 | Đóng mở AutoCAD → chọn tường / vẽ cửa | Mọi mini panel (tường, cửa, cột…) hiện ở góc vừa kéo tới |
+| 563 | Tab Tường | Nút "Vẽ tường" cam đặc (nút chính); "Theo lưới", "Từ nét CAD" xám có icon; hàng icon SỬA (tách, gộp, bo góc, trim, xóa) có tên khi rê chuột; dòng phím [Tab] đường vẽ [F] lật phía [Space] xong |
+| 564 | Danh sách Kiểu tường | Mỗi dòng: hình cấu tạo (gạch chéo + lớp trát, T220 dày gấp đôi T110) + mã + bề dày tổng; rê chuột hiện mô tả; mini panel tường cũng có hình |
+| 565 | Tab Cửa | Nút "Đặt cửa" cam đặc; Dời / Lật / icon xóa; dòng phím theo bảng Phím tắt |
+| 566 | Đổi phím Lật thành Q ở bảng Phím tắt → vẽ tường | Q lật phía; dòng nhắc + dòng phím trên tab hiện Q |
 
 ## G. Gửi kết quả cho Claude
 

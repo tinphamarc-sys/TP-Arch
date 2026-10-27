@@ -55,6 +55,7 @@ namespace TPArch.UI.Shell
             ToggleRailCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
             CollapseCommand = new RelayCommand(() => IsExpanded = false);
             ToggleThemeCommand = new RelayCommand(ToggleTheme);
+            ShortcutsCommand = new RelayCommand(() => _commands.Send(TpaCommandNames.Shortcuts));
             RefreshCommand = new RelayCommand(() =>
             {
                 // Mô hình trước (tường → cấu kiện → phòng), khung nhìn sau: trích đoạn / bản vẽ kịch bản chép lại từ mô hình đã cập nhật.
@@ -108,6 +109,9 @@ namespace TPArch.UI.Shell
         public Geometry LogoIcon => ShellIcons.Get("project");
 
         public Geometry RefreshIcon => ShellIcons.Get("refresh");
+
+        /// <summary>Mở bảng Phím tắt (gõ tắt lệnh + phím trong lúc vẽ).</summary>
+        public ICommand ShortcutsCommand { get; }
 
         public Geometry ThemeIcon => ShellIcons.Get(TpaPalette.IsDark ? "moon" : "sun");
 

@@ -2,10 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:views="clr-namespace:TPArch.Module.Walls.Views"
              Background="{DynamicResource Tpa.Background}">
   <!--
-    Tab "Tường" (ADR-0007): hàng nút dựng tường → Thông số → Trát → Sửa tường. Cửa ở tab "Cửa" (DoorsView); lưới trục ở
-    "Trục & Cos"; thống kê, ghi chú, mặt cắt ở các tab Bản vẽ. R2: thông số → Kiểu tường, sửa → mini panel giữa màn hình.
+    Tab "Tường" (ADR-0007; làm lại 27/10 theo thứ bậc nút): MỘT nút chính "Vẽ tường" (cam đặc) → hai nút phụ dựng nhanh → hàng icon sửa →
+    Kiểu tường (hình cấu tạo thu nhỏ, phân biệt bằng mắt) → dòng phím trong lúc vẽ (theo bảng Phím tắt). Sửa thông số = bấm tường → mini panel.
     DataContext = ShopWallViewModel. Mọi nút chỉ gửi lệnh TPA_* (rule wpf-mvvm).
   -->
   <UserControl.Resources>
@@ -44,67 +45,110 @@
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
-      <!-- Dựng tường: luôn hiện. Sửa tường = bấm chọn tường trên bản vẽ → mini panel (R2b). -->
-      <UniformGrid Columns="3" Margin="0,0,0,2">
-        <Button Content="Vẽ tường" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding DrawCommand}"
-                ToolTip="Vẽ theo kiểu đang chọn. Bảng nhỏ cạnh con trỏ: kiểu, đường vẽ, cao. Tab đổi đường vẽ, Space lật phía, gõ số = chiều dài, Enter xong" />
-        <Button Content="Áp lên lưới" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AssignCommand}"
-                ToolTip="Quét chọn lưới trục hoặc line / polyline tim → mỗi đoạn giữa hai giao điểm thành một tường đặt GIỮA tim" />
-        <Button Content="Line → Tường" Style="{StaticResource Tpa.Button.Good}" Command="{Binding FromCurveCommand}"
-                ToolTip="Chọn line / polyline có sẵn, chuyển thành tường theo kiểu đang chọn" />
-        <Button Content="Trim giao" Style="{StaticResource Tpa.Button}" Command="{Binding TrimCommand}"
-                ToolTip="Nối các chỗ giao L / T / X / nối thẳng. Gõ C chọn tường, B bỏ trim, T bật / tắt tự động" />
-        <Button Content="Xóa tường" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding DeleteCommand}"
-                ToolTip="Chọn tường cần xóa — tường còn lại tự liền chỗ giao" />
-        <Button Content="Chọn sửa" Style="{StaticResource Tpa.Button}" Command="{Binding EditCommand}"
-                ToolTip="Chọn tường (quét được nhiều tường) → bảng nhỏ để sửa. Bấm chọn tường khi không có lệnh cũng được" />
-        <Button Content="✂ Tách tường" Style="{StaticResource Tpa.Button}" Command="{Binding SplitCommand}"
-                ToolTip="Chọn tường → bấm 2 điểm (đoạn giữa thành tường riêng), 1 điểm + Enter (cắt đôi) hoặc gõ C bấm một cạnh (tách cả cạnh). Đoạn tách ra được chọn sẵn để đổi Kiểu" />
-        <Button Content="⧉ Gộp tường" Style="{StaticResource Tpa.Button}" Command="{Binding MergeCommand}"
-                ToolTip="Chọn hai tường nối đầu nhau (thẳng hàng hoặc góc, cùng kiểu) → thành một tường" />
-        <Button Content="◠ Bo / vát góc" Style="{StaticResource Tpa.Button}" Command="{Binding FilletCommand}"
-                ToolTip="Như FILLET / CHAMFER cho tường: bấm gần góc → bo cung (R mặt trong) hoặc vát (gõ V). Góc hai tường cùng kiểu chạm nhau tự gộp" />
+      <!-- Thao tác chính -->
+      <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding DrawCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
+              ToolTip="Vẽ theo kiểu đang chọn">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Wall}" />
+          <TextBlock Text="Vẽ tường" Margin="6,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <UniformGrid Columns="2">
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding AssignCommand}" Margin="0,0,2,0" ToolTip="Tường giữa tim trục lưới">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Grid}" />
+            <TextBlock Text="Theo lưới" Margin="5,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding FromCurveCommand}" Margin="2,0,0,0" ToolTip="Nét có sẵn thành tường">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.LineToWall}" />
+            <TextBlock Text="Từ nét CAD" Margin="5,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
       </UniformGrid>
-      <CheckBox Content="Tự trim giao khi vẽ / sửa / xóa tường" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoJoin}" Margin="2,0,0,6"
-                ToolTip="Tắt nếu muốn tự quyết định lúc nào trim (MOVE / STRETCH của AutoCAD không tự trim lại — bấm Trim giao)" />
 
-      <!-- 1. Kiểu tường (R2a): danh sách kiểu của bản vẽ; bảng sửa giữa màn hình (TPA_WALLTYPES) -->
+      <!-- Sửa: icon (tên khi rê chuột) -->
+      <DockPanel Margin="0,10,0,2">
+        <TextBlock Text="SỬA" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" Margin="2,0,8,0" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding SplitCommand}" ToolTip="Tách tường">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Split}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="Gộp tường">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="Bo / vát góc">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Fillet}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TrimCommand}" ToolTip="Trim giao">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Trim}" />
+          </Button>
+          <Rectangle Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa tường">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+          </Button>
+        </StackPanel>
+      </DockPanel>
+      <CheckBox Content="Tự trim giao" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoJoin}" Margin="2,2,0,6"
+                ToolTip="Khi vẽ / sửa / xóa tường" />
+
+      <!-- Kiểu tường: hình cấu tạo + mã + bề dày; bấm = vẽ theo kiểu, nhấp đúp = sửa kiểu -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Kiểu tường" b:ExpanderMemory.Key="walls.types" IsExpanded="True">
         <StackPanel>
           <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
             <ListBox ItemsSource="{Binding WallTypes}" SelectedItem="{Binding SelectedType}" ItemContainerStyle="{StaticResource TypeItem}"
-                     Background="Transparent" BorderThickness="0" MaxHeight="220"
+                     Background="Transparent" BorderThickness="0" MaxHeight="260"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Grid Background="Transparent" ToolTip="Bấm: vẽ theo kiểu này · Nhấp đúp: sửa kiểu">
+                  <Grid Background="Transparent" ToolTip="{Binding Detail}">
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="58" />
+                      <ColumnDefinition Width="48" />
                       <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid.InputBindings>
                       <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
                                     Command="{Binding DataContext.EditTypeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                     </Grid.InputBindings>
-                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
-                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" />
+                    <views:WallTypeSwatch Width="40" Height="22" CoreThickness="{Binding CoreThickness}" LeftCoat="{Binding LeftCoat}"
+                                          RightCoat="{Binding RightCoat}" Hatch="{Binding Hatch}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="12.5"
+                               Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding ThicknessText}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="6,0,2,0" />
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
           </Border>
-          <DockPanel Margin="0,4,0,0">
-            <Button DockPanel.Dock="Right" Content="⚙ Kiểu tường…" Style="{StaticResource Tpa.Button}" Command="{Binding TypesCommand}"
-                    ToolTip="Bảng kiểu tường giữa màn hình: thêm / sửa / xóa kiểu, bề dày, vật liệu, trát 4 mặt, hình xem trước" />
-            <TextBlock Text="{Binding TypeHint}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,6,0" />
-          </DockPanel>
+          <Button Style="{StaticResource Tpa.Button}" Command="{Binding TypesCommand}" HorizontalAlignment="Right" Margin="0,4,0,0" ToolTip="Thêm / sửa kiểu">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+              <TextBlock Text="Kiểu tường" Margin="5,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Expander>
 
-      <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="10,8" Margin="0,4,0,0">
-        <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" LineHeight="18"
-                   Text="Sửa tường: bấm chọn tường trên bản vẽ → bảng nhỏ cạnh con trỏ (kiểu, đường vẽ, lệch tim, cao, không trim, lật, xóa) — đổi ô là áp ngay, UNDO được.&#10;Vẽ: Tab đổi đường vẽ · Space lật phía · gõ số = chiều dài · Enter xong." />
-      </Border>
+      <!-- Phím trong lúc vẽ (đổi ở ⌨ Phím tắt) -->
+      <ItemsControl ItemsSource="{Binding DrawKeys}" Margin="2,8,0,0" Focusable="False" ToolTip="Đổi ở ⌨ Phím tắt">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+              <Border Style="{StaticResource Tpa.Kbd}">
+                <TextBlock Text="{Binding Key}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource Tpa.Text}" />
+              </Border>
+              <TextBlock Text="{Binding Text}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

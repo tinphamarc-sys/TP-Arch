@@ -62,6 +62,17 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    pha) theo cùng cách: `ITpaHost.AddPaletteHeaderItem`.
 15. **Không để control mặc định của Windows lạc tông**: thanh cuộn, ô chọn, danh sách… dùng style `Tpa.*` trong `Dark.xaml` (thanh cuộn mảnh tự áp
    cho mọi view merge theme; ComboBox dùng `Tpa.ComboBox`).
+16. **Thao tác vẽ nhanh như CAD / Revit** (chốt 27/10, spec `docs/specs/ui/shortcuts.md`) — áp cho MỌI lệnh vẽ / sửa mới:
+   - tay phải giữ chuột, phím trong lệnh ở vùng tay trái (Tab, chữ Q–G, Z–V); **Space / Enter = xong, Esc = hủy** (không chặn Space cho việc khác);
+     không dùng mũi tên / phím xa làm phím chính;
+   - phím một chạm đăng ký qua `KeyHook` + `ToolActions` (gán lại được ở bảng ⌨ Phím tắt) — không viết cứng mã phím;
+   - đổi thông số trong lúc vẽ (phím, mini panel) → hình tạm vẽ lại NGAY, không bắt rê chuột;
+   - mỗi lệnh mới có nút ribbon → tự có trong bảng Phím tắt (gõ tắt ghi vào acad.pgp).
+17. **Hình tạm khác hẳn nét thật**: nét đứt / màu cam `TransientPreview.TentativeColor` (Core `Dashes`); không dùng màu trùng nét bản vẽ.
+18. **Mini panel đứng yên**: mọi mini panel hiện ở chỗ người dùng kéo tới gần nhất (`QuickPanelWindow`, nhớ ui.json); đang hiện thì không tự dời.
+19. **Thứ bậc nút**: mỗi nhóm MỘT nút chính `Tpa.Button.Primary` (cam đặc); nút phụ `Tpa.Button` có icon; thao tác nhỏ `Tpa.IconButton`; xóa = icon thùng
+   rác. Màu chỉ để phân nút chính / nút xóa. Danh sách kiểu đối tượng ưu tiên **hình** (vd. `WallTypeSwatch` cấu tạo tường) hơn chữ; mô tả dài vào
+   chú thích rê chuột. Số người dùng thấy trên dim tạm phải khớp bước kéo (làm tròn theo nách gần).
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

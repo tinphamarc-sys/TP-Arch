@@ -44,6 +44,9 @@ PaletteHost dùng khung; module đăng ký tab theo `PaletteTabIds`; ô chưa c�
 - Cạnh logo đầu khung: phần tử module gắn qua `ITpaHost.AddPaletteHeaderItem` (`ShellViewModel.HeaderItems`; có thì ẩn chữ "TP-Arch") —
   hiện tại: ô **tầng đang vẽ** (spec `docs/specs/project/working-level.md`).
 - Thanh cuộn mảnh (style ngầm `ScrollBar` trong `Dark.xaml`) + ComboBox tối (`Tpa.ComboBox`) — 27/10.
+- Đầu khung có nút ⌨ **Phím tắt** (`TPA_SHORTCUTS`) — gõ tắt lệnh + phím trong lúc vẽ; thứ bậc nút `Tpa.Button.Primary` / `Tpa.Button` /
+  `Tpa.IconButton`; icon `Tpa.Icon.Wall / Grid / LineToWall / Split / Merge / Fillet / Trim / Delete / Settings / Keyboard / Door / Flip`.
+  Chi tiết: `docs/specs/ui/shortcuts.md`.
 - Nút icon: `Tpa.IconButton` (28 × 28, `Tag=True` → màu nhấn, vd. `Tag="{Binding IsDirty}"`), `Tpa.IconButton.Accent`; icon `Path`
   style `Tpa.Icon` + hình `Tpa.Icon.Save / Export / Import / Reset` (lưới 20 × 20, nét 1,5). Thêm icon mới vào `Dark.xaml` cùng lưới.
 - Chữ (chốt 27/10): nhãn nút ≤ 2 chữ, tooltip 2–5 chữ, mô tả 1 dòng; viết lại cho gọn, chuyên nghiệp — không chép nguyên văn yêu cầu.

@@ -12,6 +12,9 @@ namespace TPArch.Cad.AutoCAD
     /// </summary>
     public sealed class TransientPreview : IDisposable
     {
+        /// <summary>Màu hình xem trước "tạm" (ACI 30, cam — hợp màu nhấn của tool, khác nét thật của bản vẽ).</summary>
+        public const short TentativeColor = 30;
+
         private readonly List<Entity> _items = new List<Entity>();
 
         /// <summary>Thêm một entity (CHƯA nằm trong bản vẽ). Preview giữ và tự Dispose entity.</summary>

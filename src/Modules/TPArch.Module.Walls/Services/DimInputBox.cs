@@ -88,6 +88,104 @@ namespace TPArch.Module.Walls.Services
             box.SelectAll();
         }
 
+        /// <summary>
+        /// Hỏi một số ngay trên bản vẽ (trong lệnh, chờ tới khi xong): ô đè lên điểm màn hình (pixel) <paramref name="screenX"/>, <paramref name="screenY"/>.
+        /// Enter = (giá trị, false); Tab = (null, true) — đổi sang dim kế; Esc / bấm ra ngoài = (null, false).
+        /// </summary>
+        public static (double? Value, bool Next) Ask(double screenX, double screenY, string value)
+        {
+            Close();
+            double? result = null;
+            bool next = false;
+            bool closing = false;
+            var box = new TextBox
+            {
+                Text = value ?? string.Empty,
+                MinWidth = 64,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 13,
+                Background = Brushes.Transparent,
+                Foreground = TpaPalette.Text,
+                CaretBrush = TpaPalette.Accent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(6, 3, 6, 3),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+            };
+            var window = new Window
+            {
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -10000,
+                Top = -10000,
+                Title = "TP-Arch",
+                Content = new Border
+                {
+                    Background = TpaPalette.Background,
+                    BorderBrush = TpaPalette.Accent,
+                    BorderThickness = new Thickness(1.5),
+                    CornerRadius = new CornerRadius(4),
+                    Child = box,
+                },
+            };
+            void Finish()
+            {
+                if (!closing)
+                {
+                    closing = true;
+                    window.Close();
+                }
+            }
+
+            box.PreviewKeyDown += (sender, e) =>
+            {
+                if (e.Key == Key.Enter)
+                {
+                    e.Handled = true;
+                    string text = box.Text.Trim().Replace(',', '.');
+                    if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) && parsed >= 0)
+                    {
+                        result = parsed;
+                        Finish();
+                    }
+                    else
+                    {
+                        box.SelectAll();
+                    }
+                }
+                else if (e.Key == Key.Tab)
+                {
+                    e.Handled = true;
+                    next = true;
+                    Finish();
+                }
+                else if (e.Key == Key.Escape)
+                {
+                    e.Handled = true;
+                    Finish();
+                }
+            };
+            window.Loaded += (sender, e) =>
+            {
+                Matrix fromDevice = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+                Point at = fromDevice.Transform(new Point(screenX, screenY));
+                window.Left = at.X - (window.ActualWidth / 2);
+                window.Top = at.Y - (window.ActualHeight / 2);
+                box.Focus();
+                Keyboard.Focus(box);
+                box.SelectAll();
+            };
+            window.Deactivated += (sender, e) => Finish();
+
+            Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(window);
+            QuickPanelWindow.FocusDrawing();
+            return (result, next);
+        }
+
         public static void Close()
         {
             if (_window is null || _closing)

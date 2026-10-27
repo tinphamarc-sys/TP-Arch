@@ -10,6 +10,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
+using TPArch.Core.Shortcuts;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -24,7 +25,7 @@ namespace TPArch.Module.Walls.Commands
     /// </summary>
     public sealed partial class WallCommands
     {
-        private const short PreviewColor = 4; // cyan
+        private const short PreviewColor = TransientPreview.TentativeColor; // nét tạm: cam, nét đứt — khác nét thật
 
         [CommandMethod(WallCommandNames.Draw)]
         public void Draw()
@@ -39,57 +40,55 @@ namespace TPArch.Module.Walls.Commands
                 bool arcMode = false;
                 Vector2? through = null; // cung qua 3 điểm: điểm trên cung đã bấm, chờ điểm cuối
 
-                using (var preview = new TransientPreview())
                 {
-                    // Mini panel (R2b): đổi kiểu / đường vẽ / cao ngay trong lúc vẽ; Tab đổi đường vẽ, Space lật phía.
+                    // Hình xem trước = tường TẠM (nét đứt màu nhấn, khác hẳn nét thật) chạy theo con trỏ ngay từ đoạn đầu, vẽ trong bộ theo dõi con trỏ
+                    // (PointMonitor — nhẹ, tự xóa ở lần rê sau). Đổi kiểu / đường vẽ / lật (mini panel hoặc phím) → dịch con trỏ 1 điểm ảnh để vẽ lại NGAY,
+                    // không phải rê chuột. Space / Enter = xong (như CAD).
                     Action refresh = () =>
                     {
                         template = WallsRuntime.CurrentTemplate(settings);
-                        ShowPreview(preview, template, path, false, settings);
+                        CursorNudge.Nudge();
                     };
-                    WallDrawState draw = WallsRuntime.Draw;
-                    var keys = new Dictionary<int, Action>
-                    {
-                        [KeyHook.VkTab] = () =>
-                        {
-                            draw.CycleJustification();
-                            WallsRuntime.Panel?.RefreshDraw();
-                            refresh();
-                        },
-                        [KeyHook.VkSpace] = () =>
-                        {
-                            draw.Flip();
-                            WallsRuntime.Panel?.RefreshDraw();
-                            refresh();
-                        },
-                    };
-
-                    // Chế độ cung: hình xem trước chạy theo con trỏ (cung tiếp tuyến / cung qua điểm đã bấm).
+                    WallDrawState state = WallsRuntime.Draw;
                     PointMonitorEventHandler monitor = (sender, e) =>
                     {
-                        if (!arcMode || path.Count == 0)
+                        if (path.Count == 0 || e.Context.DrawContext is null)
                         {
                             return;
                         }
 
                         try
                         {
-                            List<WallVertex> tentative = WithNext(path, e.Context.ComputedPoint.ToVector2(), through);
+                            Vector2 cursor = e.Context.ComputedPoint.ToVector2();
+                            List<WallVertex> tentative = WithNext(path, cursor, through, straight: !arcMode);
                             if (tentative.Count >= 2)
                             {
-                                ShowPreview(preview, template, tentative, false, settings);
+                                DrawTentative(e.Context.DrawContext, template.CreateWall(tentative, false, settings));
                             }
                         }
                         catch (System.Exception)
                         {
-                            // Xem trước lỗi (điểm trùng…): bỏ qua, không làm hỏng lệnh.
+                            // Xem trước lỗi (điểm trùng, thông số chưa hợp lệ…): bỏ qua, không làm hỏng lệnh.
                         }
                     };
 
                     using (WallsRuntime.Panel?.ShowDraw(refresh))
-                    using (new KeyHook(keys))
+                    using (KeyHook.ForWall(
+                        () =>
+                        {
+                            state.CycleJustification();
+                            WallsRuntime.Panel?.RefreshDraw();
+                            refresh();
+                        },
+                        () =>
+                        {
+                            state.Flip();
+                            WallsRuntime.Panel?.RefreshDraw();
+                            refresh();
+                        }))
                     {
-                    PromptPointResult first = ed.GetPoint("\nĐiểm đầu tường (Tab đổi đường vẽ, Space lật phía): ");
+                    string keys = KeyHook.Hint((ToolActions.Cycle, "đường vẽ"), (ToolActions.Flip, "lật phía"));
+                    PromptPointResult first = ed.GetPoint($"\nĐiểm đầu tường ({keys}): ");
                     if (first.Status != PromptStatus.OK)
                     {
                         return;
@@ -103,7 +102,7 @@ namespace TPArch.Module.Walls.Commands
                     while (true)
                     {
                         bool needThrough = arcMode && through is null && path.Count < 2;
-                        string message = !arcMode ? "\nĐiểm tiếp theo / gõ chiều dài <Enter = kết thúc>"
+                        string message = !arcMode ? "\nĐiểm tiếp theo / gõ chiều dài <Space = xong>"
                             : through.HasValue ? "\nĐiểm cuối cung"
                             : needThrough ? "\nĐiểm trên cung (đoạn đầu chưa có hướng tiếp tuyến)"
                             : "\nĐiểm cuối cung (tiếp tuyến đoạn trước)";
@@ -209,7 +208,7 @@ namespace TPArch.Module.Walls.Commands
                             return; // ESC: không tạo gì
                         }
 
-                        ShowPreview(preview, template, path, false, settings);
+                        CursorNudge.Nudge();
                     }
                     }
                     finally
@@ -256,10 +255,22 @@ namespace TPArch.Module.Walls.Commands
             return ArcFit.TangentBulge(tangent, end, next);
         }
 
-        /// <summary>Đường vẽ tạm = đường đã bấm + điểm con trỏ (cung theo chế độ hiện tại) — cho hình xem trước.</summary>
-        private static List<WallVertex> WithNext(List<WallVertex> path, Vector2 cursor, Vector2? through)
+        /// <summary>Đường vẽ tạm = đường đã bấm + điểm con trỏ (thẳng, hoặc cung theo chế độ hiện tại) — cho hình xem trước.</summary>
+        private static List<WallVertex> WithNext(List<WallVertex> path, Vector2 cursor, Vector2? through, bool straight = false)
         {
             List<WallVertex> copy = path.Select(v => new WallVertex(v.X, v.Y, v.Bulge)).ToList();
+            WallVertex last = copy[copy.Count - 1];
+            if (new Vector2(last.X, last.Y).DistanceTo(cursor) < TPArch.Core.Geometry.Tolerance.Length)
+            {
+                return copy;
+            }
+
+            if (straight)
+            {
+                copy.Add(new WallVertex(cursor.X, cursor.Y));
+                return copy;
+            }
+
             if (path.Count < 2 && !through.HasValue)
             {
                 return copy;
@@ -584,23 +595,49 @@ namespace TPArch.Module.Walls.Commands
             return renderer!;
         }
 
-        private static void ShowPreview(TransientPreview preview, WallTemplate template, List<WallVertex> path, bool closed, ProjectSettings settings)
+        /// <summary>Vẽ tường TẠM (nét đứt, màu nhấn) vào khung nhìn của bộ theo dõi con trỏ.</summary>
+        private static void DrawTentative(Autodesk.AutoCAD.GraphicsInterface.ViewportDraw draw, Wall wall)
         {
-            preview.Clear();
-            if (path.Count < 2)
+            WallShape shape = WallGeometry.Compute(wall);
+            draw.SubEntityTraits.Color = PreviewColor;
+            foreach (Segment2 dash in TentativeOutline(shape, wall.Closed))
             {
-                return;
+                draw.Geometry.WorldLine(dash.Start.ToPoint3d(), dash.End.ToPoint3d());
+            }
+        }
+
+        /// <summary>
+        /// Viền tường TẠM bằng nét đứt (nét 8 px, khe 5 px theo độ phóng hiện tại): hai mép + hai đầu (tường hở) — người dùng phân biệt ngay với
+        /// nét thật (góp ý 27/10).
+        /// </summary>
+        private static List<Segment2> TentativeOutline(WallShape shape, bool closed)
+        {
+            double pixel = PixelSize();
+            var lines = new List<Segment2>();
+            lines.AddRange(Dashes.Split(shape.LeftEdge, closed, 8 * pixel, 5 * pixel));
+            lines.AddRange(Dashes.Split(shape.RightEdge, closed, 8 * pixel, 5 * pixel));
+            if (!closed && shape.LeftEdge.Count > 0 && shape.RightEdge.Count > 0)
+            {
+                lines.AddRange(Dashes.Split(new[] { shape.LeftEdge[0], shape.RightEdge[0] }, false, 8 * pixel, 5 * pixel));
+                lines.AddRange(Dashes.Split(
+                    new[] { shape.LeftEdge[shape.LeftEdge.Count - 1], shape.RightEdge[shape.RightEdge.Count - 1] }, false, 8 * pixel, 5 * pixel));
             }
 
+            return lines;
+        }
+
+        /// <summary>Một điểm ảnh màn hình = bao nhiêu mm ở khung nhìn hiện tại (VIEWSIZE / chiều cao khung nhìn tính bằng điểm ảnh).</summary>
+        internal static double PixelSize()
+        {
             try
             {
-                WallShape shape = WallGeometry.Compute(template.CreateWall(path, closed, settings));
-                preview.Add(EntityFactory.CreatePolyline(shape.LeftEdge, closed), PreviewColor);
-                preview.Add(EntityFactory.CreatePolyline(shape.RightEdge, closed), PreviewColor);
+                double viewSize = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), CultureInfo.InvariantCulture);
+                var screen = (Point2d)AcApp.GetSystemVariable("SCREENSIZE");
+                return screen.Y > 1 && viewSize > 0 ? viewSize / screen.Y : 1;
             }
-            catch (ArgumentException)
+            catch (System.Exception)
             {
-                // Thông số chưa hợp lệ (vd. dày = 0): chỉ không có hình xem trước; lỗi sẽ báo khi tạo tường.
+                return 1;
             }
         }
 

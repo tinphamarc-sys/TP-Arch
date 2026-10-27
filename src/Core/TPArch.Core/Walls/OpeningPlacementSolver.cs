@@ -106,9 +106,17 @@ namespace TPArch.Core.Walls
             }
             else if (snapStep > 0)
             {
-                double clearance = center - (width / 2) - lower;
-                clearance = Math.Round(clearance / snapStep) * snapStep;
-                center = lower + clearance + (width / 2);
+                // Làm tròn khoảng cách tới NÁCH GẦN HƠN (số người dùng đang nhìn trên dim tạm — góp ý 27/10: bước 100 mà dim ra 170).
+                double toLower = center - (width / 2) - lower;
+                double toUpper = upper - (center + (width / 2));
+                if (toLower <= toUpper)
+                {
+                    center = lower + (Math.Round(toLower / snapStep) * snapStep) + (width / 2);
+                }
+                else
+                {
+                    center = upper - (Math.Round(toUpper / snapStep) * snapStep) - (width / 2);
+                }
             }
 
             center = Math.Min(Math.Max(center, lower + (width / 2)), upper - (width / 2));

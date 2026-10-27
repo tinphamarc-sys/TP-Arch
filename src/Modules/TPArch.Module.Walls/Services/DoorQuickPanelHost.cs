@@ -1,4 +1,5 @@
 using System;
+using TPArch.Core.Shortcuts;
 using System.Collections.Generic;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Walls;
@@ -65,7 +66,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader("Đặt cửa", string.Empty, DoorIcon);
             window.SetHints(new[]
             {
-                ("Space", "lật bản lề"), ("↑↓", "mở vào / ra"), ("K", "khoảng cách"), ("G", "hút giữa"), ("T", "thông số riêng"), ("Enter", "xong"),
+                (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Swing), "vào / ra"), (Key(ToolActions.Distance), "khoảng cách"),
+                (Key(ToolActions.Center), "hút giữa"), (Key(ToolActions.Params), "thông số"), ("Space", "xong"),
             });
             RefreshPlace(current);
             Show(window);
@@ -250,5 +252,7 @@ namespace TPArch.Module.Walls.Services
                 }
             }
         }
+
+        private static string Key(string action) => TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts.KeyName(action);
     }
 }

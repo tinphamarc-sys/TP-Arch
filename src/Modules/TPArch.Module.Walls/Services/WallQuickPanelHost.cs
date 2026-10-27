@@ -1,4 +1,6 @@
 using System;
+using TPArch.Cad.AutoCAD.Shortcuts;
+using TPArch.Core.Shortcuts;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -75,7 +77,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader("Vẽ tường", LevelName(), WallIcon);
             window.SetHints(new[]
             {
-                ("Tab", "đường vẽ"), ("Space", "lật phía"), (string.Empty, "gõ số = dài"), ("Enter", "xong"), ("Esc", "thoát"),
+                (ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"), (ToolShortcuts.KeyName(ToolActions.Flip), "lật phía"),
+                (string.Empty, "gõ số = dài"), ("Space", "xong"), ("Esc", "hủy"),
             });
             RefreshDraw();
             Show(window);

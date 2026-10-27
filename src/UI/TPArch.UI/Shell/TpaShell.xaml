@@ -184,8 +184,11 @@
     <Border Grid.Row="0" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,0,0,1">
       <DockPanel Margin="10,0,8,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding ShortcutsCommand}" ToolTip="Phím tắt">
+            <Path Style="{StaticResource Shell.Icon}" Data="{StaticResource Tpa.Icon.Keyboard}" />
+          </Button>
           <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding RefreshCommand}"
-                  ToolTip="Cập nhật tất cả: khung mặt bằng, trích đoạn, mặt cắt, cos và chiều cao tường theo tầng">
+                  ToolTip="Cập nhật tất cả">
             <Path Style="{StaticResource Shell.Icon}" Data="{Binding RefreshIcon}" />
           </Button>
           <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeTip}">

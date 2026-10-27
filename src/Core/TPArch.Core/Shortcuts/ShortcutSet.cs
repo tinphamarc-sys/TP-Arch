@@ -1,0 +1,343 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using System.Text;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Shortcuts
+{
+    /// <summary>
+    /// Phím tắt của người dùng (người dùng yêu cầu 27/10, spec docs/specs/ui/shortcuts.md): file %AppData%\TPArch\shortcuts.json.
+    /// - <see cref="Aliases"/>: gõ tắt lệnh như AutoCAD (TT = vẽ tường) — ghi vào acad.pgp trong một khối riêng của TP-Arch;
+    /// - <see cref="Keys"/>: phím một chạm TRONG lệnh vẽ (lật, vào / ra, đổi đường vẽ…), mặc định ở vùng tay trái như CAD.
+    /// </summary>
+    [DataContract]
+    public sealed class ShortcutSet
+    {
+        public const int CurrentVersion = 1;
+
+        [DataMember(Name = "version", Order = 1)]
+        public int Version { get; set; } = CurrentVersion;
+
+        [DataMember(Name = "aliases", Order = 2)]
+        public List<CommandAlias> Aliases { get; set; } = new List<CommandAlias>();
+
+        [DataMember(Name = "keys", Order = 3)]
+        public List<ToolKey> Keys { get; set; } = new List<ToolKey>();
+
+        public ShortcutSet Clone() => ShortcutRules.Deserialize(ShortcutRules.Serialize(this));
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Aliases ??= new List<CommandAlias>();
+            Keys ??= new List<ToolKey>();
+            Aliases.RemoveAll(a => a is null);
+            Keys.RemoveAll(k => k is null);
+        }
+    }
+
+    /// <summary>Gõ tắt → lệnh TP-Arch.</summary>
+    [DataContract]
+    public sealed class CommandAlias
+    {
+        public CommandAlias()
+        {
+        }
+
+        public CommandAlias(string alias, string command)
+        {
+            Alias = alias;
+            Command = command;
+        }
+
+        [DataMember(Name = "alias", Order = 1)]
+        public string Alias { get; set; } = string.Empty;
+
+        [DataMember(Name = "command", Order = 2)]
+        public string Command { get; set; } = string.Empty;
+    }
+
+    /// <summary>Phím một chạm cho một thao tác trong lệnh (<see cref="ToolActions"/>).</summary>
+    [DataContract]
+    public sealed class ToolKey
+    {
+        public ToolKey()
+        {
+        }
+
+        public ToolKey(string action, string key)
+        {
+            Action = action;
+            Key = key;
+        }
+
+        [DataMember(Name = "action", Order = 1)]
+        public string Action { get; set; } = string.Empty;
+
+        [DataMember(Name = "key", Order = 2)]
+        public string Key { get; set; } = string.Empty;
+    }
+
+    /// <summary>Thao tác trong lệnh có phím một chạm. Space luôn = xong (như AutoCAD), Esc = hủy — không gán được.</summary>
+    public static class ToolActions
+    {
+        public const string Flip = "flip";         // Lật: phía tường so với đường vẽ / bản lề cửa trái ↔ phải
+        public const string Swing = "swing";       // Cửa mở vào ↔ ra
+        public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải)
+        public const string Distance = "distance"; // Cửa: gõ khoảng cách tới nách ngay trên dim tạm
+        public const string Center = "center";     // Cửa: bật / tắt hút vào giữa
+        public const string Params = "params";     // Cửa: thông số riêng
+
+        /// <summary>(mã, tên hiện, phím mặc định, lệnh dùng) — thứ tự hiện trên bảng Phím tắt.</summary>
+        public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
+        {
+            (Cycle, "Đổi đường vẽ", "Tab", "Tường"),
+            (Flip, "Lật phía / bản lề", "F", "Tường, Cửa"),
+            (Swing, "Mở vào / ra", "V", "Cửa"),
+            (Distance, "Gõ khoảng cách", "Tab", "Cửa"),
+            (Center, "Hút giữa", "G", "Cửa"),
+            (Params, "Thông số riêng", "T", "Cửa"),
+        };
+
+        /// <summary>Thao tác chạy trong cùng một lệnh (phím không được trùng nhau).</summary>
+        public static readonly IReadOnlyList<string[]> Groups = new[]
+        {
+            new[] { Cycle, Flip },
+            new[] { Flip, Swing, Distance, Center, Params },
+        };
+    }
+
+    /// <summary>Quy tắc phím tắt: mặc định, kiểm tra, tra cứu, mã phím, khối acad.pgp. Thuần — test <c>ShortcutTests</c>.</summary>
+    public static class ShortcutRules
+    {
+        // Chỉ chữ ASCII: acad.pgp có thể là ANSI — đọc / ghi giữ nguyên byte phần của AutoCAD (Latin-1), phần TP-Arch không dấu.
+        public const string PgpBegin = "; ==== TP-Arch shortcuts (sua trong TP-Arch > Phim tat, khong sua tay doan nay) ====";
+        public const string PgpEnd = "; ==== end TP-Arch ====";
+
+        /// <summary>Phím được gán cho thao tác trong lệnh: chữ A–Z, số 0–9, Tab. (Space = xong, Esc = hủy, Enter = xong.)</summary>
+        public static bool IsAssignableKey(string? key)
+        {
+            string k = NormalizeKey(key);
+            return k == "Tab" || (k.Length == 1 && ((k[0] >= 'A' && k[0] <= 'Z') || (k[0] >= '0' && k[0] <= '9')));
+        }
+
+        public static string NormalizeKey(string? key)
+        {
+            string k = (key ?? string.Empty).Trim();
+            return string.Equals(k, "tab", StringComparison.OrdinalIgnoreCase) ? "Tab" : k.ToUpperInvariant();
+        }
+
+        /// <summary>Mã phím Windows (VK) của phím đã chuẩn hóa; 0 = không hợp lệ.</summary>
+        public static int VirtualKey(string? key)
+        {
+            string k = NormalizeKey(key);
+            if (k == "Tab")
+            {
+                return 0x09;
+            }
+
+            return IsAssignableKey(k) ? k[0] : 0; // VK của A–Z, 0–9 trùng mã ASCII chữ hoa
+        }
+
+        /// <summary>Gõ tắt hợp lệ: 1–8 ký tự A–Z / 0–9, bắt đầu bằng chữ.</summary>
+        public static bool IsValidAlias(string? alias)
+        {
+            string a = NormalizeAlias(alias);
+            return a.Length >= 1 && a.Length <= 8 && a[0] >= 'A' && a[0] <= 'Z' && a.All(c => (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'));
+        }
+
+        public static string NormalizeAlias(string? alias) => (alias ?? string.Empty).Trim().ToUpperInvariant();
+
+        /// <summary>Bộ mặc định: gõ tắt các lệnh vẽ hay dùng + phím trong lệnh ở vùng tay trái.</summary>
+        public static ShortcutSet Defaults()
+        {
+            var set = new ShortcutSet();
+            foreach ((string alias, string command, _) in DefaultAliases)
+            {
+                set.Aliases.Add(new CommandAlias(alias, command));
+            }
+
+            foreach (var action in ToolActions.All)
+            {
+                set.Keys.Add(new ToolKey(action.Id, action.Default));
+            }
+
+            return set;
+        }
+
+        /// <summary>Gõ tắt mặc định (người dùng đổi / xóa được): (gõ tắt, lệnh, tên lệnh để hiện).</summary>
+        public static readonly IReadOnlyList<(string Alias, string Command, string Label)> DefaultAliases = new[]
+        {
+            ("TT", "TPA_WALL_DRAW", "Vẽ tường"),
+            ("CC", "TPA_OPENING_ADD", "Đặt cửa"),
+            ("TC", "TPA_WALL_SPLIT", "Tách tường"),
+            ("GT", "TPA_WALL_MERGE", "Gộp tường"),
+            ("BG", "TPA_WALL_FILLET", "Bo / vát góc tường"),
+            ("CT", "TPA_COLUMN_PLACE", "Đặt cột"),
+            ("DM", "TPA_BEAM_DRAW", "Vẽ dầm"),
+            ("SN", "TPA_SLAB_PICK", "Sàn"),
+            ("PG", "TPA_ROOM_PLACE", "Phòng"),
+            ("VT", "TPA_GRID_AXIS", "Vẽ trục"),
+            ("LT", "TPA_LEVEL_UP", "Lên tầng"),
+            ("XT", "TPA_LEVEL_DOWN", "Xuống tầng"),
+        };
+
+        /// <summary>Phím của một thao tác (chưa gán → mặc định).</summary>
+        public static string KeyOf(ShortcutSet? set, string action)
+        {
+            ToolKey? key = set?.Keys.FirstOrDefault(k => string.Equals(k.Action, action, StringComparison.Ordinal));
+            if (key != null && IsAssignableKey(key.Key))
+            {
+                return NormalizeKey(key.Key);
+            }
+
+            return ToolActions.All.FirstOrDefault(a => a.Id == action).Default ?? string.Empty;
+        }
+
+        /// <summary>Lệnh của một gõ tắt (không có → null).</summary>
+        public static string? CommandOf(ShortcutSet? set, string? alias)
+        {
+            string a = NormalizeAlias(alias);
+            return set?.Aliases.FirstOrDefault(x => NormalizeAlias(x.Alias) == a)?.Command;
+        }
+
+        /// <summary>
+        /// Lỗi / cảnh báo của bộ phím tắt (tiếng Việt). <paramref name="acadAliases"/> = gõ tắt có sẵn của AutoCAD (đọc từ acad.pgp, ngoài khối
+        /// TP-Arch) → trùng thì cảnh báo "đè" (khối TP-Arch nằm cuối file nên thắng).
+        /// </summary>
+        public static List<string> Problems(ShortcutSet set, IReadOnlyDictionary<string, string>? acadAliases = null)
+        {
+            if (set is null)
+            {
+                throw new ArgumentNullException(nameof(set));
+            }
+
+            var problems = new List<string>();
+            foreach (CommandAlias alias in set.Aliases.Where(a => !IsValidAlias(a.Alias)))
+            {
+                problems.Add($"Gõ tắt \"{alias.Alias}\" không hợp lệ (1–8 chữ / số, bắt đầu bằng chữ).");
+            }
+
+            foreach (var group in set.Aliases.Where(a => IsValidAlias(a.Alias)).GroupBy(a => NormalizeAlias(a.Alias)).Where(g => g.Count() > 1))
+            {
+                problems.Add($"Gõ tắt \"{group.Key}\" dùng cho {group.Count()} lệnh.");
+            }
+
+            if (acadAliases != null)
+            {
+                foreach (CommandAlias alias in set.Aliases.Where(a => IsValidAlias(a.Alias)))
+                {
+                    if (acadAliases.TryGetValue(NormalizeAlias(alias.Alias), out string? command))
+                    {
+                        problems.Add($"Gõ tắt \"{NormalizeAlias(alias.Alias)}\" đè lệnh AutoCAD {command}.");
+                    }
+                }
+            }
+
+            foreach (ToolKey key in set.Keys.Where(k => !IsAssignableKey(k.Key)))
+            {
+                problems.Add($"Phím \"{key.Key}\" không gán được (chỉ chữ, số, Tab; Space = xong).");
+            }
+
+            foreach (string[] group in ToolActions.Groups)
+            {
+                foreach (var same in group.GroupBy(a => KeyOf(set, a)).Where(g => g.Count() > 1))
+                {
+                    string names = string.Join(", ", same.Select(a => ToolActions.All.First(x => x.Id == a).Name));
+                    problems.Add($"Phím {same.Key} trùng trong cùng lệnh: {names}.");
+                }
+            }
+
+            return problems;
+        }
+
+        /// <summary>Gõ tắt trong nội dung acad.pgp (bỏ khối TP-Arch): GÕ_TẮT → LỆNH.</summary>
+        public static Dictionary<string, string> ParsePgp(string? text)
+        {
+            var aliases = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string line in WithoutBlock(text ?? string.Empty).Split('\n'))
+            {
+                string trimmed = line.Trim();
+                if (trimmed.Length == 0 || trimmed.StartsWith(";", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int comma = trimmed.IndexOf(',');
+                if (comma <= 0)
+                {
+                    continue;
+                }
+
+                string alias = NormalizeAlias(trimmed.Substring(0, comma));
+                string rest = trimmed.Substring(comma + 1).Trim();
+                if (rest.StartsWith("*", StringComparison.Ordinal) && IsValidAlias(alias))
+                {
+                    aliases[alias] = rest.Substring(1).Trim().ToUpperInvariant();
+                }
+            }
+
+            return aliases;
+        }
+
+        /// <summary>Nội dung acad.pgp mới: bỏ khối TP-Arch cũ, thêm khối mới ở CUỐI file (gõ tắt cuối file thắng). Không có gõ tắt → chỉ bỏ khối.</summary>
+        public static string MergePgp(string? existing, IEnumerable<CommandAlias> aliases)
+        {
+            string text = WithoutBlock(existing ?? string.Empty).TrimEnd('\r', '\n', ' ', '\t');
+            List<CommandAlias> valid = (aliases ?? Enumerable.Empty<CommandAlias>())
+                .Where(a => IsValidAlias(a.Alias) && !string.IsNullOrWhiteSpace(a.Command))
+                .GroupBy(a => NormalizeAlias(a.Alias)).Select(g => g.First()).ToList();
+            var builder = new StringBuilder(text);
+            if (valid.Count > 0)
+            {
+                builder.Append("\r\n\r\n").Append(PgpBegin).Append("\r\n");
+                foreach (CommandAlias alias in valid)
+                {
+                    builder.Append(NormalizeAlias(alias.Alias).PadRight(8)).Append(",*").Append(alias.Command.Trim().ToUpperInvariant()).Append("\r\n");
+                }
+
+                builder.Append(PgpEnd);
+            }
+
+            return builder.Append("\r\n").ToString();
+        }
+
+        public static string Serialize(ShortcutSet set) => JsonCodec.Serialize(set ?? throw new ArgumentNullException(nameof(set)));
+
+        /// <summary>Đọc shortcuts.json; hỏng / rỗng → mặc định. Thao tác mới (phiên bản sau) chưa có phím → thêm phím mặc định.</summary>
+        public static ShortcutSet Deserialize(string? json)
+        {
+            ShortcutSet set;
+            try
+            {
+                set = string.IsNullOrWhiteSpace(json) ? Defaults() : JsonCodec.Deserialize<ShortcutSet>(json!) ?? Defaults();
+            }
+            catch (Exception)
+            {
+                return Defaults();
+            }
+
+            foreach (var action in ToolActions.All.Where(a => set.Keys.All(k => k.Action != a.Id)))
+            {
+                set.Keys.Add(new ToolKey(action.Id, action.Default));
+            }
+
+            return set;
+        }
+
+        private static string WithoutBlock(string text)
+        {
+            int begin = text.IndexOf(PgpBegin, StringComparison.Ordinal);
+            if (begin < 0)
+            {
+                return text;
+            }
+
+            int end = text.IndexOf(PgpEnd, begin, StringComparison.Ordinal);
+            int stop = end < 0 ? text.Length : end + PgpEnd.Length;
+            return text.Substring(0, begin) + text.Substring(stop);
+        }
+    }
+}

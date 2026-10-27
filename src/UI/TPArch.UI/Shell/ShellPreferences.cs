@@ -21,6 +21,13 @@ namespace TPArch.UI.Shell
         [DataMember(Name = "manualLevel", Order = 3)]
         public bool ManualLevel { get; set; }
 
+        /// <summary>Chỗ đặt mini panel người dùng kéo tới gần nhất (DIP màn hình) — mọi mini panel hiện ở đây (góp ý 27/10: bảng nhảy lung tung).</summary>
+        [DataMember(Name = "panelLeft", Order = 4)]
+        public double? PanelLeft { get; set; }
+
+        [DataMember(Name = "panelTop", Order = 5)]
+        public double? PanelTop { get; set; }
+
         /// <summary>Bản dùng chung cho khung palette và module (một file, tránh ghi đè lẫn nhau).</summary>
         public static ShellPreferences Current { get; } = Load();
 

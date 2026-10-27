@@ -42,16 +42,25 @@
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
-      <UniformGrid Columns="2" Margin="0,0,0,6">
-        <Button Content="Chèn cửa / lỗ mở" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding AddOpeningCommand}"
-                ToolTip="Đặt theo kiểu đang chọn (đổi kiểu trên bảng nhỏ cạnh con trỏ) → rê lên tường (kích thước tạm tới nách) → bấm để đặt, Enter / ESC dừng" />
-        <Button Content="Sửa cửa" Style="{StaticResource Tpa.Button}" Command="{Binding EditOpeningCommand}"
-                ToolTip="Bấm lên cửa → rê để dời, Space / mũi tên lật, T thông số riêng, Enter giữ vị trí. (Bấm chọn cửa khi không có lệnh → bảng nhỏ)" />
-        <Button Content="Lật cửa" Style="{StaticResource Tpa.Button}" Command="{Binding FlipOpeningCommand}"
-                ToolTip="Bấm lên cửa để lật bản lề (gõ H để chuyển sang đổi mở vào / ra)" />
-        <Button Content="Xóa cửa" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding DeleteOpeningCommand}"
-                ToolTip="Bấm lên cửa cần xóa — tường liền lại" />
-      </UniformGrid>
+      <!-- Thao tác chính + icon sửa (thứ bậc nút 27/10) -->
+      <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding AddOpeningCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
+              ToolTip="Đặt theo kiểu đang chọn">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" />
+          <TextBlock Text="Đặt cửa" Margin="6,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <DockPanel Margin="0,6,0,6">
+        <TextBlock Text="SỬA" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" Margin="2,0,8,0" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Style="{StaticResource Tpa.Button}" Content="Dời" Command="{Binding EditOpeningCommand}" ToolTip="Dời / sửa cửa" Margin="0,0,4,0" />
+          <Button Style="{StaticResource Tpa.Button}" Content="Lật" Command="{Binding FlipOpeningCommand}" ToolTip="Lật bản lề" Margin="0,0,4,0" />
+          <Rectangle Width="1" Height="16" Margin="2,0" Fill="{DynamicResource Tpa.Border}" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteOpeningCommand}" ToolTip="Xóa cửa">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+          </Button>
+        </StackPanel>
+      </DockPanel>
 
       <!-- Kiểu cửa (R2c): bấm = kiểu để đặt, nhấp đúp = sửa kiểu (TPA_DOORTYPES) -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Kiểu cửa" b:ExpanderMemory.Key="doors.types" IsExpanded="True">
@@ -77,32 +86,42 @@
               </ListBox.ItemTemplate>
             </ListBox>
           </Border>
-          <DockPanel Margin="0,4,0,0">
-            <Button DockPanel.Dock="Right" Content="⚙ Kiểu cửa…" Style="{StaticResource Tpa.Button}" Command="{Binding DoorTypesCommand}"
-                    ToolTip="Bảng kiểu cửa: mã D1 / S1, mô tả, thông số cửa (loại, B × H, đáy, model)" />
-            <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,6,0"
-                       Text="Sửa kiểu → mọi cửa cùng kiểu đổi theo. Bấm chọn cửa trên bản vẽ → bảng nhỏ (đổi kiểu, lật, dời, xóa)." />
-          </DockPanel>
+          <Button Style="{StaticResource Tpa.Button}" Command="{Binding DoorTypesCommand}" HorizontalAlignment="Right" Margin="0,4,0,0" ToolTip="Thêm / sửa kiểu">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+              <TextBlock Text="Kiểu cửa" Margin="5,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Expander>
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Thư viện cửa" b:ExpanderMemory.Key="doors.library" IsExpanded="True">
         <StackPanel>
           <UniformGrid Columns="2">
-            <Button Content="Mở thư viện cửa" Style="{StaticResource Tpa.Button.Good}" Command="{Binding DoorLibraryCommand}"
-                    ToolTip="Model cửa của riêng bạn: tạo / sửa / lưu / nhập / xuất, tạo model từ nét vẽ (block), cập nhật cửa trong bản vẽ" />
-            <Button Content="Thay / Đồng bộ cửa" Style="{StaticResource Tpa.Button}" Command="{Binding ReplaceOpeningCommand}"
-                    ToolTip="Chọn model → bấm lên các cửa cần thay; gõ C thay mọi cửa cùng loại, K giữ / theo kích thước model" />
+            <Button Content="Thư viện" Style="{StaticResource Tpa.Button}" Command="{Binding DoorLibraryCommand}" ToolTip="Model cửa của bạn" />
+            <Button Content="Thay cửa" Style="{StaticResource Tpa.Button}" Command="{Binding ReplaceOpeningCommand}" ToolTip="Thay / đồng bộ model" />
           </UniformGrid>
-          <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0"
-                     Text="Thư viện theo người dùng (%AppData%\TPArch\DoorLibrary): cửa tham số + block tự vẽ." />
         </StackPanel>
       </Expander>
 
-      <Expander Style="{StaticResource Tpa.Section}" Header="Thao tác khi đặt / sửa cửa" b:ExpanderMemory.Key="doors.keys" IsExpanded="True">
-        <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" LineHeight="18"
-                   Text="Space / ← → lật bản lề · ↑ ↓ mở vào / ra · phía con trỏ = phía mở&#10;K nhập khoảng cách tới nách · G hút giữa · T thông số riêng (không theo kiểu)&#10;Đổi bề rộng: giữ khoảng cách tới nách gần nhất." />
-      </Expander>
+      <!-- Phím khi đặt cửa (đổi ở ⌨ Phím tắt) -->
+      <ItemsControl ItemsSource="{Binding DoorKeys}" Margin="2,8,0,0" Focusable="False" ToolTip="Đổi ở ⌨ Phím tắt">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+              <Border Style="{StaticResource Tpa.Kbd}">
+                <TextBlock Text="{Binding Key}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource Tpa.Text}" />
+              </Border>
+              <TextBlock Text="{Binding Text}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

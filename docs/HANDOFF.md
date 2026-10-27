@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-27 — Claude Code (web), tầng đang vẽ luôn thấy + thanh cuộn / ô chọn tối (PR #29)
+Cập nhật: 2026-10-27 — Claude Code (web), thao tác vẽ nhanh + phím tắt (PR #29)
 
 ## Đã phát hành
 
@@ -151,6 +151,10 @@ Cập nhật: 2026-10-27 — Claude Code (web), tầng đang vẽ luôn thấy +
   bấm → chọn tầng / Theo khung đang xem / Thiết lập tầng…), ô tầng trên thanh trạng thái AutoCAD, tầng tự đổi theo khung mặt bằng đang xem (như Revit), lệnh
   `TPA_LEVEL_UP / _DOWN`; tab Trục & Cos bỏ thẻ tầng đang vẽ, bấm dòng tầng để chọn. Toàn tool: thanh cuộn mảnh tối + ComboBox tối. Quy tắc AGENTS.md mục 14–15.
   Spec `docs/specs/project/working-level.md`. Chờ thử F 539–549.
+- **Thao tác vẽ nhanh như CAD / Revit** (cùng nhánh / PR #29 — người dùng gửi ảnh tab Tường + đặt cửa 27/10): bảng ⌨ Phím tắt (gõ tắt lệnh ghi vào acad.pgp —
+  TT tường, CC cửa…; phím trong lệnh ở vùng tay trái, gán lại được — ADR-0013); Space = xong khi vẽ tường / đặt cửa; F lật, V vào / ra, Tab = ô gõ số đè
+  lên dim cửa; hình tạm nét đứt cam chạy theo con trỏ, Tab / F vẽ lại ngay; mini panel đứng yên ở chỗ kéo tới (nhớ); bước kéo cửa làm tròn theo nách gần;
+  tab Tường / Cửa: nút chính cam đặc, icon sửa, kiểu tường có hình cấu tạo. Quy tắc AGENTS.md mục 16–19. Spec `docs/specs/ui/shortcuts.md`. Chờ thử F 550–566.
 
 ## Cách người dùng làm việc (chốt 24/10)
 

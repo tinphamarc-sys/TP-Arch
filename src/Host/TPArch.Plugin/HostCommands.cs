@@ -1,10 +1,16 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Shortcuts;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Shortcuts;
 using TPArch.Plugin.Infrastructure;
 using TPArch.Plugin.Palette;
+using TPArch.UI.Shortcuts;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Plugin
@@ -24,6 +30,42 @@ namespace TPArch.Plugin
             }
 
             PaletteHost.Show(host);
+        }
+
+        /// <summary>
+        /// Bảng Phím tắt (spec docs/specs/ui/shortcuts.md): gõ tắt cho mọi lệnh có nút ribbon + phím trong lúc vẽ → shortcuts.json + acad.pgp.
+        /// </summary>
+        [CommandMethod(TpaCommandNames.Shortcuts)]
+        public void Shortcuts()
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            TpaHost? host = PluginApp.Host;
+            if (doc is null || host is null)
+            {
+                return;
+            }
+
+            try
+            {
+                IEnumerable<(string Group, string Label, string Command)> catalog = host.RibbonButtons
+                    .Select(b => (b.Panel, b.Text, b.CommandName));
+                var vm = new ShortcutsViewModel(catalog, ToolShortcuts.Current.Clone(), ToolShortcuts.AcadAliases());
+                var dialog = new ShortcutsDialog(vm);
+                if (AcApp.ShowModalWindow(dialog) != true)
+                {
+                    return;
+                }
+
+                string problem = ToolShortcuts.Save(vm.Build());
+                doc.Editor.WriteMessage(problem.Length == 0
+                    ? "\nTP-Arch: đã lưu phím tắt."
+                    : "\nTP-Arch: đã lưu phím trong lúc vẽ; gõ tắt chưa dùng được — " + problem);
+            }
+            catch (System.Exception ex)
+            {
+                host.Logger.Error("Lỗi bảng phím tắt.", ex);
+                doc.Editor.WriteMessage($"\nTP-Arch: lỗi bảng phím tắt — {ex.Message}");
+            }
         }
 
         /// <summary>In thông tin môi trường — người dùng gửi kèm khi báo lỗi.</summary>

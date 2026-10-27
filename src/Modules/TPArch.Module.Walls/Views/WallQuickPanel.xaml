@@ -1,6 +1,7 @@
 <UserControl x:Class="TPArch.Module.Walls.Views.WallQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:TPArch.Module.Walls.Views">
   <!-- Nội dung mini panel tường (R2b). DataContext = WallQuickViewModel. Khung bảng: TPArch.UI.QuickPanel.QuickPanelWindow. -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -56,9 +57,11 @@
                 DropDownClosed="OnDropDownClosed" ToolTip="Kiểu tường (đổi ở đây = đổi kiểu cho tường)">
         <ComboBox.ItemTemplate>
           <DataTemplate>
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,0,6,0" />
-              <TextBlock Text="{Binding Detail}" Opacity="0.7" FontSize="11" />
+            <StackPanel Orientation="Horizontal" ToolTip="{Binding Detail}">
+              <views:WallTypeSwatch Width="32" Height="16" Margin="0,0,7,0" CoreThickness="{Binding CoreThickness}" LeftCoat="{Binding LeftCoat}"
+                                    RightCoat="{Binding RightCoat}" Hatch="{Binding Hatch}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding ThicknessText}" Opacity="0.65" FontSize="11" VerticalAlignment="Center" />
             </StackPanel>
           </DataTemplate>
         </ComboBox.ItemTemplate>
@@ -112,30 +115,26 @@
     <!-- Chỉ khi sửa tường đã vẽ -->
     <CheckBox Grid.Row="5" Grid.Column="1" Content="Không trim giao" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding NoJoin}"
               Click="OnPicked" Focusable="False" Margin="0,0,0,8" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
-    <Grid Grid.Row="6" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="6" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
-      <Button Content="⇄ Lật phía" Style="{StaticResource Tpa.Button}" Margin="0" Height="28" Command="{Binding FlipCommand}" Focusable="False"
-              ToolTip="Thân tường sang phía kia đường vẽ" />
-      <Button Grid.Column="2" Content="Xóa tường" Style="{StaticResource Tpa.Button.Danger}" Margin="0" Height="28" Command="{Binding DeleteCommand}"
-              Focusable="False" />
-      <Button Grid.Row="1" Content="✂ Tách đoạn" Style="{StaticResource Tpa.Button}" Margin="0,6,0,0" Height="28"
-              Command="{Binding SplitCommand}" Focusable="False"
-              ToolTip="Bấm 2 điểm trên tường → đoạn giữa thành tường riêng (1 điểm + Enter = cắt đôi; gõ C rồi bấm một cạnh = tách cả cạnh). Đoạn tách ra được chọn sẵn để đổi Kiểu" />
-      <Button Grid.Row="1" Grid.Column="2" Content="⧉ Gộp" Style="{StaticResource Tpa.Button}" Margin="0,6,0,0" Height="28"
-              Command="{Binding MergeCommand}" Focusable="False"
-              ToolTip="Gộp tường này với tường nối đầu nó (thẳng hàng hoặc góc, cùng kiểu) thành một tường — bấm chọn tường thứ hai" />
-      <Button Grid.Row="2" Grid.ColumnSpan="3" Content="◠ Bo / vát góc" Style="{StaticResource Tpa.Button}" Margin="0,6,0,0" Height="28"
-              Command="{Binding FilletCommand}" Focusable="False"
-              ToolTip="Bấm gần góc tường → bo cung (bán kính mặt trong) hoặc vát (gõ V). Góc hai tường cùng kiểu chạm nhau tự gộp. Xem trước theo con trỏ" />
-    </Grid>
+    <!-- Sửa nhanh: hàng icon (tên khi rê chuột) — thứ bậc nút 27/10 -->
+    <DockPanel Grid.Row="6" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa tường">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+      </Button>
+      <Rectangle DockPanel.Dock="Right" Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" />
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật phía">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding SplitCommand}" ToolTip="Tách đoạn">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Split}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="Gộp tường">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="Bo / vát góc">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Fillet}" />
+        </Button>
+      </StackPanel>
+    </DockPanel>
   </Grid>
 </UserControl>

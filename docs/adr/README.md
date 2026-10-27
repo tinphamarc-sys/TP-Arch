@@ -14,3 +14,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0009](0009-grid-groups-anchors.md) | Lưới trục v2: nhóm trục lưu tường minh, gắn vào nút / trục; cấu kiện gắn theo cặp mã trục + độ lệch tâm |
 | [0010](0010-symbols-attribute-blocks.md) | Ký hiệu của tool là block có thuộc tính đặt riêng ngoài Model (sửa được khi không có TP-Arch) |
 | [0012](0012-grid-axis-blocks.md) | Mỗi trục lưới là một block riêng có thuộc tính; block lưới làm neo chỗ đặt |
+| [0013](0013-user-shortcuts-pgp.md) | Phím tắt người dùng: gõ tắt ghi vào khối riêng cuối acad.pgp; phím trong lệnh chặn ở PreTranslateMessage, không chặn Space / Enter / Esc |
