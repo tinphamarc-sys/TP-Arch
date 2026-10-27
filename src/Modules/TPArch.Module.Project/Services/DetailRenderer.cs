@@ -194,6 +194,11 @@ namespace TPArch.Module.Project.Services
                 Add(block, EntityFactory.CreateLine(axis), axisLayer);
             }
 
+            foreach (Curve2 arc in layout.Arcs)
+            {
+                Add(block, new Arc(arc.Center.ToPoint3d(), arc.Radius, arc.StartAngle, arc.EndAngle), axisLayer); // trục cung (G4)
+            }
+
             foreach ((Vector2 bubble, string name) in layout.Bubbles)
             {
                 Add(block, new Circle(bubble.ToPoint3d(), Vector3d.ZAxis, layout.BubbleRadius), text);
@@ -387,7 +392,7 @@ namespace TPArch.Module.Project.Services
                 Height = TextHeight,
                 HorizontalMode = TextHorizontalMode.TextCenter,
                 VerticalMode = TextVerticalMode.TextVerticalMid,
-                Rotation = dim.Vertical ? Math.PI / 2 : 0,
+                Rotation = dim.TextRotation ?? (dim.Vertical ? Math.PI / 2 : 0),
             };
             Add(block, text, layer);
             text.AlignmentPoint = dim.TextAt.ToPoint3d();

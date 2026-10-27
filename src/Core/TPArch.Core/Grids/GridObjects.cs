@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using TPArch.Core.Geometry;
 using TPArch.Core.Interop;
 
 namespace TPArch.Core.Grids
@@ -105,7 +106,9 @@ namespace TPArch.Core.Grids
             }
             else if (axis.Bubbles.Count == 1)
             {
-                tags.Add(BubbleTag(system, axis.Id, end: axis.Definition.Bubble == GridAxisDef.BubbleEnd));
+                // Bóng ở đầu nào thì tên đầu đó (bóng chỉ ở đầu cuối: "end"; quạt mặc định chỉ bóng đầu ngoài — G4).
+                Vector2 bubble = axis.Bubbles[0];
+                tags.Add(BubbleTag(system, axis.Id, end: bubble.DistanceTo(axis.Curve.End) < bubble.DistanceTo(axis.Curve.Start)));
             }
 
             return tags;

@@ -108,6 +108,9 @@ Cập nhật: 2026-10-26 — Claude Code (web), G1b
   vuông góc, xoay quanh nút, đường, cung; hút nút = đi theo lưới); bấm chọn lưới → **mini panel trục** (tên + đánh lại, khoảng, bóng tên, dài tự động,
   trục phụ, xóa); **grip** giữa trục (dời, tròn 10 mm) / đầu trục (kéo dài). Bảng lưới: bấm trục trên ảnh = chọn dòng, gợi ý "Gộp?" trục lẻ.
   Chi tiết: spec grid-v2 "Ghi chú G3". Chờ thử F 427–436.
+- **G4 đã code** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #24, 666 test xanh): **lưới quạt / cung đầy đủ** — dim góc từng bước + tổng,
+  dim bán kính; đoạn thò tự chỉnh cho quạt / cung; mặt cắt / mặt đứng cắt qua cung; trích đoạn có khúc cung + dim nhóm xiên; bóng tên quạt chỉ ở đầu
+  ngoài, bóng chồng nhau tự đẩy ra có đường gãy. Chi tiết: spec grid-v2 "Ghi chú G4". Chờ thử F 437–443.
 
 ## Cách người dùng làm việc (chốt 24/10)
 
@@ -119,8 +122,8 @@ Cập nhật: 2026-10-26 — Claude Code (web), G1b
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
 2. **Thử chặng I trong AutoCAD** (F 287 → 397) + sửa lỗi; chặng I đã code hết (I1 → I8d).
 3. **G1b** đã code — thử F 398–405 (merge PR #22 trước, rồi PR G1b).
-4. **G2 + G3** đã code — thử F 406–436 (PR #24, nhánh `claude/jolly-feynman-2xr104`).
-5. **G4**: lưới quạt + trục cung đầy đủ — cột hướng tâm (đã có từ G2b), mặt cắt / trích đoạn qua cung, dim góc + bán kính. Rồi G5 → G7, R6c, R7, R8.
+4. **G2 + G3** đã merge (PR #24) — thử F 406–436. **G4** đã code — thử F 437–443 (PR mới, nhánh `claude/jolly-feynman-2xr104`).
+5. **G5**: cấu kiện cong — tường cong (áp lên trục cung), dầm cong, sàn / phòng biên cong, mặt cắt + 3D. Rồi G6 → G7, R6c, R7, R8.
    Còn để G7: mini panel chế độ vẽ trục + dim tạm gõ số khi vẽ trục, mẫu lưới cá nhân.
 
 ## Chờ người dùng thử trong AutoCAD
@@ -142,7 +145,8 @@ Cập nhật: 2026-10-26 — Claude Code (web), G1b
 - I8d ký hiệu mặt cắt block động (`claude/interop-i8d-section-symbols` — chứa cả PR #17 → #21) — F 392–397.
 - G1b lưới v2 bên trong (`claude/g1b-grid-layout` — đặt trên I8d) — F 398–405.
 - G2a bảng lưới v2 + mẫu nhanh + Nét CAD → trục + Kiểm tra lưới, G2b dim xiên + đoạn thò theo nhóm + cột xoay theo trục + `host`
-  (`claude/jolly-feynman-2xr104`, PR #24) — F 406–426; G3 sửa lưới trên bản vẽ (cùng PR) — F 427–436.
+  (`claude/jolly-feynman-2xr104`, PR #24 đã merge) — F 406–426; G3 sửa lưới trên bản vẽ (cùng PR) — F 427–436.
+- G4 lưới quạt / cung (`claude/jolly-feynman-2xr104`, PR mới) — F 437–443.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

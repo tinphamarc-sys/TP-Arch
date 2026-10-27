@@ -315,6 +315,32 @@ namespace TPArch.Core.Project
     }
 
     /// <summary>
+    /// Một dim của lưới quạt / cung (G4, toạ độ lưới): <see cref="Angular"/> = dim góc giữa hai trục quạt (tâm <see cref="Center"/>, hai điểm trên hai tia
+    /// <see cref="A"/> / <see cref="B"/>, điểm trên cung dim <see cref="At"/>); còn lại = dim thẳng bán kính dọc một tia (<see cref="A"/> → <see cref="B"/>,
+    /// đường dim qua <see cref="At"/>).
+    /// </summary>
+    public sealed class FanDim
+    {
+        public string GroupId { get; set; } = string.Empty;
+
+        public bool Angular { get; set; }
+
+        /// <summary>1 = từng bước / từng khoảng, 2 = tổng (góc quét của quạt).</summary>
+        public int Layer { get; set; } = 1;
+
+        public Vector2 Center { get; set; }
+
+        public Vector2 A { get; set; }
+
+        public Vector2 B { get; set; }
+
+        public Vector2 At { get; set; }
+
+        /// <summary>Độ (dim góc) hoặc mm (dim bán kính).</summary>
+        public double Value { get; set; }
+    }
+
+    /// <summary>
     /// Đoạn thò cần cho dim của TỪNG nhóm song song (G2b — thay <see cref="DimSideValues"/> bốn phía của lưới vuông góc): mã nhóm → (đầu, cuối) trục,
     /// mm tính từ giao điểm ngoài cùng. Null = đầu đó không có dim (theo đoạn thò chung).
     /// </summary>
@@ -367,16 +393,16 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Lưới với đoạn thò riêng từng đầu của MỌI trục trong nhóm song song = nhu cầu làm tròn lên <paramref name="step"/> (đầu không có dim → theo
+        /// Lưới với đoạn thò riêng từng đầu của MỌI trục trong mỗi nhóm = nhu cầu làm tròn lên <paramref name="step"/> (đầu không có dim → theo
         /// chung, như bản lưới vuông góc). Không đổi gì đáng kể (lệch &lt; <paramref name="step"/>) → null.
         /// </summary>
         public GridSystem? Apply(GridSystem system, double step = 50)
         {
             GridSystem result = system.Clone();
             bool changed = false;
-            double? Fit(double? need) => need.HasValue ? Math.Ceiling(need.Value / step) * step : (double?)null;
+            double? Fit(double? need) => need.HasValue ? Math.Ceiling((need.Value / step) - 1e-9) * step : (double?)null; // số đúng bội bước không bị nhích lên
             bool Differs(double? a, double? b) => a.HasValue != b.HasValue || (a.HasValue && Math.Abs(a.Value - b!.Value) >= step);
-            foreach (GridGroup group in result.Groups.Where(g => g.Kind == GridGroupKind.Parallel))
+            foreach (GridGroup group in result.Groups.Where(g => g.Kind != GridGroupKind.Unknown)) // song song + quạt / cung (G4)
             {
                 (double? start, double? end) = For(group.Id);
                 double? s = Fit(start), e = Fit(end);
@@ -607,6 +633,138 @@ namespace TPArch.Core.Project
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Dim lưới quạt / cung (G4, spec grid-v2 "quạt: dim góc + bán kính"): mỗi nhóm quạt ≥ 2 trục → dim góc từng bước trên cung cách cung ngoài cùng
+        /// <see cref="FirstChainOffset"/> × dimspace (+ dim tổng góc quét ở hàng ngoài khi ≥ 3 trục, quạt không khép kín); mỗi nhóm cung → chuỗi dim bán
+        /// kính từ tâm dọc tia đầu (tia quạt đầu / góc a0), lệch ra NGOÀI góc quét (phía chiều kim đồng hồ) <see cref="FirstChainOffset"/> × dimspace.
+        /// Cần đoạn thò: <see cref="RequiredFanOverhangs"/>.
+        /// </summary>
+        public static List<FanDim> FanDims(GridSystem system, double dimSpace, GridLayoutOptions? options = null)
+        {
+            if (system is null)
+            {
+                throw new ArgumentNullException(nameof(system));
+            }
+
+            if (!(dimSpace > 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(dimSpace), "dimspace phải lớn hơn 0.");
+            }
+
+            GridLayoutResult layout = GridLayout.Compute(system, options);
+            var result = new List<FanDim>();
+            foreach (GridGroup fan in system.Groups.Where(g => g.Kind == GridGroupKind.Radial))
+            {
+                List<LaidOutAxis> rays = system.AxesOf(fan.Id).Select(a => layout.Axis(a.Id)).Where(a => a != null && !a.Curve.IsArc).Select(a => a!).ToList();
+                if (rays.Count < 2)
+                {
+                    continue;
+                }
+
+                Vector2 center = rays[0].CarrierPoint;
+                double outer = rays.Max(r => (r.Core ?? r.Curve).End.DistanceTo(center));
+                double r1 = outer + (FirstChainOffset * dimSpace);
+                for (int i = 1; i < rays.Count; i++)
+                {
+                    result.Add(Angle(fan.Id, 1, center, rays[i - 1].CarrierDirection, rays[i].CarrierDirection, r1));
+                }
+
+                double sweep = Angles.Normalize(rays[rays.Count - 1].CarrierDirection.Angle - rays[0].CarrierDirection.Angle);
+                if (rays.Count >= 3 && sweep > Tolerance.Unit)
+                {
+                    result.Add(Angle(fan.Id, 2, center, rays[0].CarrierDirection, rays[rays.Count - 1].CarrierDirection, r1 + dimSpace));
+                }
+            }
+
+            foreach (GridGroup ring in system.Groups.Where(g => g.Kind == GridGroupKind.Concentric))
+            {
+                List<LaidOutAxis> arcs = system.AxesOf(ring.Id).Select(a => layout.Axis(a.Id)).Where(a => a != null && a.Curve.IsArc).Select(a => a!).ToList();
+                if (arcs.Count == 0)
+                {
+                    continue;
+                }
+
+                Vector2 center = arcs[0].Curve.Center;
+                GridGroup? fan = system.FindGroup(ring.Center);
+                LaidOutAxis? firstRay = fan is null ? null : system.AxesOf(fan.Id).Select(a => layout.Axis(a.Id)).FirstOrDefault(a => a != null);
+                double start = firstRay?.CarrierDirection.Angle ?? (arcs[0].Core ?? arcs[0].Curve).StartAngle;
+                Vector2 d = Angles.Direction(start);
+                Vector2 outside = new Vector2(d.Y, -d.X) * (FirstChainOffset * dimSpace); // bên phải tia đầu = ngoài góc quét
+                List<double> radii = arcs.Select(a => a.Curve.Radius).OrderBy(r => r).ToList();
+                double previous = 0;
+                foreach (double r in radii)
+                {
+                    if (r - previous <= Merge)
+                    {
+                        continue;
+                    }
+
+                    Vector2 a = center + (d * previous), b = center + (d * r);
+                    result.Add(new FanDim
+                    {
+                        GroupId = ring.Id, Center = center, A = a, B = b, At = ((a + b) * 0.5) + outside, Value = r - previous,
+                    });
+                    previous = r;
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Đoạn thò cho dim quạt / cung (G4): đầu NGOÀI của trục quạt thò tới cung dim ngoài cùng + <see cref="BubbleGap"/> × dimspace; đầu ĐẦU của trục cung
+        /// thò qua chuỗi dim bán kính (tính theo độ dài cung) + <see cref="BubbleGap"/> × dimspace. Gộp vào <paramref name="needs"/>.
+        /// </summary>
+        public static void RequiredFanOverhangs(GridSystem system, IEnumerable<FanDim> dims, double dimSpace, GridOverhangNeeds needs, GridLayoutOptions? options = null)
+        {
+            if (system is null)
+            {
+                throw new ArgumentNullException(nameof(system));
+            }
+
+            if (needs is null)
+            {
+                throw new ArgumentNullException(nameof(needs));
+            }
+
+            GridLayoutResult layout = GridLayout.Compute(system, options);
+            foreach (FanDim dim in dims ?? Array.Empty<FanDim>())
+            {
+                List<LaidOutAxis> axes = system.AxesOf(dim.GroupId).Select(a => layout.Axis(a.Id)).Where(a => a != null).Select(a => a!).ToList();
+                if (axes.Count == 0)
+                {
+                    continue;
+                }
+
+                if (dim.Angular)
+                {
+                    double outer = axes.Max(a => (a.Core ?? a.Curve).End.DistanceTo(dim.Center));
+                    needs.Raise(dim.GroupId, false, dim.At.DistanceTo(dim.Center) - outer + (BubbleGap * dimSpace));
+                }
+                else
+                {
+                    double offset = Math.Abs((dim.At - ((dim.A + dim.B) * 0.5)).Length);
+                    needs.Raise(dim.GroupId, true, offset + (BubbleGap * dimSpace));
+                }
+            }
+        }
+
+        private static FanDim Angle(string groupId, int layer, Vector2 center, Vector2 from, Vector2 to, double radius)
+        {
+            double sweep = Angles.Normalize(to.Angle - from.Angle);
+            return new FanDim
+            {
+                GroupId = groupId,
+                Angular = true,
+                Layer = layer,
+                Center = center,
+                A = center + (from * radius),
+                B = center + (to * radius),
+                At = center + (Angles.Direction(from.Angle + (sweep / 2)) * radius),
+                Value = Angles.ToDegrees(sweep),
+            };
         }
 
         /// <summary>Khối tường thẳng góc với khung: cạnh dài nhất của đường bao song song trục X / Y (sai số sin góc <paramref name="tolerance"/>; đầu

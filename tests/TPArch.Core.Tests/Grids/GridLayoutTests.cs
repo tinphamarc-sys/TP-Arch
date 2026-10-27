@@ -245,13 +245,38 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
-        public void Overlapping_Bubbles_Give_Warning()
+        public void Overlapping_Bubbles_Are_Pushed_Out_With_Leader()
         {
             var system = new GridSystem();
             Parallel(system, "v", GridAnchor.AtPoint(0, 0), 90, GridGroup.RightSide, new[] { 500.0 }, "1", "2");
             GridLayoutResult layout = GridLayout.Compute(system, new GridLayoutOptions { BubbleRadius = 400 });
 
-            Assert.Contains(layout.Warnings, w => w.Contains("chồng nhau"));
+            Assert.DoesNotContain(layout.Warnings, w => w.Contains("chồng nhau"));
+            LaidOutAxis one = layout.Axes[0], two = layout.Axes[1];
+            Assert.Empty(one.Leaders);
+            Assert.Equal(2, two.Leaders.Count); // hai đầu đều bị đẩy
+            foreach (Vector2 a in one.Bubbles)
+            {
+                Assert.All(two.Bubbles, b => Assert.True(a.DistanceTo(b) >= 800 - 1e-6));
+            }
+
+            // Đường gãy nối đúng đầu trục tới mép bóng.
+            Segment2 leader = two.Leaders[0];
+            Assert.Equal(0, leader.Start.DistanceTo(two.Curve.Start), 6);
+            Assert.Equal(400, leader.End.DistanceTo(two.Bubbles[0]), 6);
+        }
+
+        [Fact]
+        public void Fan_Axes_Have_Only_Outer_Bubble_By_Default()
+        {
+            GridSystem system = GridTestData.Fan();
+            GridLayoutResult layout = GridLayout.Compute(system, new GridLayoutOptions { BubbleRadius = 300 });
+            LaidOutAxis ray = layout.Axis(GridTestData.Id(system, "10"))!;
+            Vector2 center = layout.Axis(GridTestData.Id(system, "E"))!.Curve.Center;
+
+            Assert.Single(ray.Bubbles);
+            Assert.True(ray.Bubbles[0].DistanceTo(center) > ray.Curve.Start.DistanceTo(center)); // ở đầu xa tâm
+            Assert.Equal(2, layout.Axis(GridTestData.Id(system, "E"))!.Bubbles.Count); // cung vẫn hai đầu
         }
 
         // ---------------------------------------------------------------- khung bao

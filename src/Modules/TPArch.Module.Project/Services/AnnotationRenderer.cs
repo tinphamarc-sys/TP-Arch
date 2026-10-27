@@ -105,9 +105,10 @@ namespace TPArch.Module.Project.Services
             double space = _settings.Dim.Spacing(scale);
             var options = new GridLayoutOptions { Tolerances = _settings.Grid };
             List<DimChain> chains = AnnotationRules.DimChains(local, solids, space, set.Sides, options);
-            if (local.Groups.Any(g => g.Kind != GridGroupKind.Parallel) || local.Axes.Any(a => string.IsNullOrEmpty(a.Group)))
+            List<FanDim> fans = AnnotationRules.FanDims(local, space, options); // G4: quạt = dim góc, cung = dim bán kính
+            if (local.Axes.Any(a => string.IsNullOrEmpty(a.Group)))
             {
-                Warnings.Add("Dim tự động: chỉ dim nhóm trục song song — nhóm quạt / cung, trục lẻ chưa dim (chặng G4).");
+                Warnings.Add("Dim tự động: trục lẻ (trục phụ, trục xoay quanh nút, nét CAD lẻ) không có dim — dim tay nếu cần.");
             }
 
             ObjectId style = EnsureDimStyle(scale);
@@ -115,6 +116,7 @@ namespace TPArch.Module.Project.Services
             double foot = space; // chân đường gióng dài 1 × dimspace về phía công trình (người dùng 24/10)
             double t = TextHeight;
             GridOverhangNeeds need = AnnotationRules.RequiredAxisOverhangs(local, chains, space, options);
+            AnnotationRules.RequiredFanOverhangs(local, fans, space, need, options);
             DimOverhangNeeds.Raise(need);
             if (need.Short(local, AnnotationRules.Merge))
             {
@@ -150,6 +152,16 @@ namespace TPArch.Module.Project.Services
                     // Dựng ngay khối hình của dim: bản vẽ kịch bản chép bộ dim trong CÙNG lượt ⟳ cần khung bao của nó.
                     dimension.RecomputeDimensionBlock(true);
                 }
+            }
+
+            foreach (FanDim fan in fans)
+            {
+                Dimension dimension = fan.Angular
+                    ? new Point3AngularDimension(fan.Center.ToPoint3d(), fan.A.ToPoint3d(), fan.B.ToPoint3d(), fan.At.ToPoint3d(), string.Empty, style)
+                    : (Dimension)new AlignedDimension(fan.A.ToPoint3d(), fan.B.ToPoint3d(), fan.At.ToPoint3d(), string.Empty, style);
+                Add(block, dimension, layer);
+                dimension.DimensionStyle = style;
+                dimension.RecomputeDimensionBlock(true);
             }
         }
 

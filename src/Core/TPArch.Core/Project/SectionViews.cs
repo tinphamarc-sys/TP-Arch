@@ -245,7 +245,10 @@ namespace TPArch.Core.Project
         public static List<AxisCrossing> AxisCrossings(AxisGrid placed, Vector2 start, Vector2 end, bool extendAxes = false) =>
             placed is null ? new List<AxisCrossing>() : AxisCrossings(PlacedGrid.FromAxisGrid(placed), start, end, extendAxes);
 
-        /// <summary>Như trên, lưới v2 đã đặt (G1b). Trục cung chưa tính (G4).</summary>
+        /// <summary>
+        /// Như trên, lưới v2 đã đặt (G1b). G4: trục cung bị cắt 0–2 lần (mỗi giao một vạch trục cùng tên); <paramref name="extendAxes"/> (mặt đứng) → cả
+        /// đường tròn chứa cung.
+        /// </summary>
         public static List<AxisCrossing> AxisCrossings(PlacedGrid placed, Vector2 start, Vector2 end, bool extendAxes = false)
         {
             var result = new List<AxisCrossing>();
@@ -255,8 +258,26 @@ namespace TPArch.Core.Project
             }
 
             Vector2 d = end - start;
-            foreach (LaidOutAxis laidOut in placed.Layout().Axes.Where(a => !a.Curve.IsArc))
+            double length = d.Length;
+            if (length < Tolerance.Length)
             {
+                return result;
+            }
+
+            var cut = Curve2.Line(start, end);
+            foreach (LaidOutAxis laidOut in placed.Layout().Axes)
+            {
+                if (laidOut.Curve.IsArc)
+                {
+                    Curve2 arc = extendAxes ? Curve2.Arc(laidOut.Curve.Center, laidOut.Curve.Radius, 0, 2 * Math.PI) : laidOut.Curve;
+                    foreach ((Vector2 point, _, _) in CurveIntersect.Between(cut, arc))
+                    {
+                        result.Add(new AxisCrossing((point - start).Dot(d) / length, laidOut.Name));
+                    }
+
+                    continue;
+                }
+
                 var axis = new Segment2(laidOut.Curve.Start, laidOut.Curve.End);
                 Vector2 e = axis.Vector;
                 double denom = d.Cross(e);
@@ -276,6 +297,7 @@ namespace TPArch.Core.Project
                 result.Add(new AxisCrossing(t * d.Length, laidOut.Name));
             }
 
+            // Cắt đúng chỗ hai trục giao nhau (vd. qua tâm quạt) → hai vạch cùng chỗ: giữ cả hai (tên khác nhau).
             return result.OrderBy(c => c.Station).ToList();
         }
 

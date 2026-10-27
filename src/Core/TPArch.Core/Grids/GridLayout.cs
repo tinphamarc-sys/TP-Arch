@@ -50,6 +50,11 @@ namespace TPArch.Core.Grids
 
         /// <summary>Tâm bóng tên (0–2).</summary>
         public List<Vector2> Bubbles { get; } = new List<Vector2>();
+
+        /// <summary>
+        /// Đường gãy ngắn nối đầu trục tới bóng tên bị đẩy ra xa (G4 — bóng chồng nhau, vd. quạt bước góc nhỏ); rỗng = bóng sát đầu trục.
+        /// </summary>
+        public List<Segment2> Leaders { get; } = new List<Segment2>();
     }
 
     /// <summary>Nút lưới: giao của hai (hoặc nhiều, nếu trùng điểm) trục.</summary>
@@ -202,8 +207,8 @@ namespace TPArch.Core.Grids
             context.BuildAxes();
             context.BuildNodes();
             context.BuildSpans();
+            context.PushBubbles();
             context.BuildBounds();
-            context.CheckBubbles();
             return result;
         }
 
@@ -773,6 +778,11 @@ namespace TPArch.Core.Grids
                 }
 
                 string mode = axis.Definition.Bubble ?? (_system.BubbleBothEnds ? GridAxisDef.BubbleBoth : GridAxisDef.BubbleStart);
+                if (axis.Definition.Bubble is null && _system.FindGroup(axis.GroupId)?.Kind == GridGroupKind.Radial)
+                {
+                    mode = GridAxisDef.BubbleEnd; // quạt: mọi trục gặp nhau ở phía tâm → chỉ bóng ở đầu ngoài (G4)
+                }
+
                 if (mode == GridAxisDef.BubbleBoth || mode == GridAxisDef.BubbleStart)
                 {
                     axis.Bubbles.Add(axis.Curve.Start - (axis.Curve.TangentAt(0) * radius));
@@ -784,7 +794,11 @@ namespace TPArch.Core.Grids
                 }
             }
 
-            public void CheckBubbles()
+            /// <summary>
+            /// Bóng tên chồng nhau (G4) → đẩy bóng sau ra xa theo tiếp tuyến tại đầu trục, từng nửa bán kính, tối đa 6 × bán kính; bóng bị đẩy có đường
+            /// gãy ngắn nối tới đầu trục (<see cref="LaidOutAxis.Leaders"/>). Đẩy hết mức vẫn chồng → cảnh báo.
+            /// </summary>
+            public void PushBubbles()
             {
                 double radius = _options.BubbleRadius;
                 if (radius <= 0)
@@ -792,16 +806,44 @@ namespace TPArch.Core.Grids
                     return;
                 }
 
-                var all = _result.Axes.SelectMany(a => a.Bubbles.Select(b => (a.Name, b))).ToList();
-                for (int i = 0; i < all.Count; i++)
+                // Mỗi bóng: trục, chỉ số, đầu trục (gốc đẩy), hướng ra ngoài, khoảng đã đẩy thêm.
+                var items = new List<(LaidOutAxis Axis, int Index, Vector2 Base, Vector2 Out, double Push)>();
+                foreach (LaidOutAxis axis in _result.Axes)
                 {
-                    for (int j = i + 1; j < all.Count; j++)
+                    for (int k = 0; k < axis.Bubbles.Count; k++)
                     {
-                        if (all[i].b.DistanceTo(all[j].b) < (2 * radius) - Tolerance.Length)
-                        {
-                            _result.Warnings.Add($"Bóng tên trục \"{all[i].Name}\" và \"{all[j].Name}\" chồng nhau.");
-                        }
+                        bool atStart = axis.Bubbles[k].DistanceTo(axis.Curve.Start) <= axis.Bubbles[k].DistanceTo(axis.Curve.End);
+                        Vector2 end = atStart ? axis.Curve.Start : axis.Curve.End;
+                        Vector2 outward = atStart ? axis.Curve.TangentAt(0) * -1 : axis.Curve.TangentAt(1);
+                        items.Add((axis, k, end, outward, 0));
                     }
+                }
+
+                double step = radius / 2, max = radius * 6, clear = (2 * radius) - Tolerance.Length;
+                Vector2 Center(int i) => items[i].Base + (items[i].Out * (radius + items[i].Push));
+                for (int j = 1; j < items.Count; j++)
+                {
+                    while (items[j].Push <= max && Enumerable.Range(0, j).Any(i => Center(i).DistanceTo(Center(j)) < clear))
+                    {
+                        var item = items[j];
+                        item.Push += step;
+                        items[j] = item;
+                    }
+
+                    if (items[j].Push > max)
+                    {
+                        var item = items[j];
+                        item.Push = 0; // không tách được: giữ chỗ cũ + báo
+                        items[j] = item;
+                        int other = Enumerable.Range(0, j).First(i => Center(i).DistanceTo(Center(j)) < clear);
+                        _result.Warnings.Add($"Bóng tên trục \"{items[other].Axis.Name}\" và \"{items[j].Axis.Name}\" chồng nhau.");
+                    }
+                }
+
+                foreach (var item in items.Where(x => x.Push > 0))
+                {
+                    item.Axis.Bubbles[item.Index] = item.Base + (item.Out * (radius + item.Push));
+                    item.Axis.Leaders.Add(new Segment2(item.Base, item.Base + (item.Out * item.Push)));
                 }
             }
 

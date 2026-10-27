@@ -179,7 +179,7 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | G1b | Chuyển 26 file / 95 chỗ sang `GridLayout`; migration `ProjectModel` (`Grid` → `GridSystem`, tăng `schemaVersion`); ô cos sàn từ `GridLayout`; gộp `Components.GridNode` / `GridSpan` cũ vào `LaidOutNode` / `LaidOutSpan`; bỏ `GridStorage` v1 (chỉ giữ đọc qua migration); giao diện chưa đổi | 1–2 | Làm lại mục F cũ liên quan trục: kết quả y hệt — **đã code 26/10**, chờ thử F 398–405 |
 | G2 | Bảng lưới v2 nhập theo dòng + gắn nút, mẫu nhanh, **Nét CAD → trục**, **Kiểm tra lưới**, trục lẻ thẳng tương đối, cột xoay theo trục, dim xiên; cột / dầm / tường bắt đầu lưu `host` (+ migration) — **G2a đã code 26/10** (bảng lưới v2, mẫu nhanh, Nét CAD → trục, Kiểm tra lưới, trục phụ / trục lẻ tương đối, ảnh xem trước dim xiên; F 406–418); **G2b đã code 26/10** (dim tự động + đoạn thò theo nhóm, cột xoay theo trục tại nút, cột / dầm / tường lưu `host`; F 419–426) | 2–3 | Bình hành 75°, chữ L 30°, nhập từ nét CAD < 2 phút; sửa khối chính → cánh đi theo; cột / dầm / dim đúng |
 | G3 | Sửa trục trên bản vẽ: `TPA_GRID_AXIS`, mini panel trục, grip, trục phụ "2a" tương đối — **đã code 26/10** (+ bấm trục trên ảnh bảng lưới, gợi ý "Gộp?"; F 427–436) | 1–2 | Sửa lưới không mở bảng |
-| G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
+| G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính — **đã code 27/10** (+ đẩy bóng tên chồng nhau, dim nhóm xiên trong trích đoạn; F 437–443) | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
 | G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
 | G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
 | G7 | Mặt cắt "dọc trục B", mẫu cá nhân, tài liệu + mục F | 1–2 | Hướng dẫn thử đủ |
@@ -303,7 +303,7 @@ mặc định, test so hình).
     phía của Dim tự động) = hướng gần nhất của phía đó. Thuật toán 3 lớp (chi tiết / trục / tổng) dùng chung `SideChains` (tách từ bản cũ, không đổi).
   - Lớp chi tiết chỉ lấy tường **thẳng góc khung nhóm** (cạnh dài nhất của khối tường song song trục khung, sai 0,5°) và **tâm nằm trong phạm vi
     nhóm ± đoạn thò chung** (để cánh không bắt tường khối chính). Mặt tham chiếu không có tường = giao điểm ngoài cùng của nhóm.
-  - Quạt / cung / trục lẻ: chưa dim (dòng lệnh báo "chặng G4").
+  - Quạt / cung: G4 (dưới). Trục lẻ: không dim (dòng lệnh báo).
   - `AnnotationRenderer` vẽ `RotatedDimension` xoay `FrameAngle` (điểm qua `DimChain.Local`); chữ đẩy ra ngoài theo phương vuông góc đường dim.
     `BottomReserve` (tên bản vẽ dưới dim) lấy điểm thấp nhất của đường dim (dim xiên).
 - **Đoạn thò theo nhóm**: `AnnotationRules.RequiredAxisOverhangs` → `GridOverhangNeeds` (mã nhóm → đầu / cuối trục). `TPA_DIM_AUTO` đặt
@@ -343,4 +343,24 @@ Nghiệm thu: F 427–436. Mọi sửa vào LƯỚI CHUNG (toạ độ lưới) 
   cùng) + hai grip ĐẦU. Kéo → hình xem trước cả lưới (xanh); thả → `TPA_GRID_GRIPAPPLY` (như grip tường: overrule không sửa block).
 - **Bảng lưới**: bấm trục trên ảnh xem trước = chọn dòng (`TPArch.UI.Behaviors.ImageClick` — điểm chuẩn hóa 0..1, ViewModel đổi ra toạ độ theo khung ảnh);
   dòng gợi ý "… — gộp thành nhóm?" [Gộp] [Bỏ qua] (mỗi gợi ý bỏ qua nhớ trong lần mở bảng).
+
+## Ghi chú G4 (chốt khi code, 27/10)
+
+Nghiệm thu: F 437–443. Vẽ cung (block lưới, ảnh xem trước, `TPA_GRID_AXIS` › Cung) đã có từ G1b / G3; cột hướng tâm từ G2b.
+
+- **Bóng tên** (`GridLayout`): trục quạt mặc định CHỈ bóng ở đầu ngoài (mọi trục gặp nhau phía tâm); trục đặt bóng riêng thì theo trục.
+  Bóng chồng nhau → `PushBubbles` đẩy bóng sau ra xa theo tiếp tuyến đầu trục, từng nửa bán kính, tối đa 6 × bán kính, có đường gãy ngắn nối đầu trục
+  (`LaidOutAxis.Leaders` — `GridRenderer` + ảnh xem trước vẽ); không tách được → cảnh báo như cũ. Khung bao tính SAU khi đẩy. Thuộc tính bóng một đầu
+  lấy tên theo đầu có bóng (`GridObjects.BubbleTags`).
+- **Dim quạt / cung** (`AnnotationRules.FanDims`, test `GroupDimTests`): mỗi nhóm quạt → dim góc từng bước trên cung cách cung ngoài cùng 1,5 × dimspace
+  + dim tổng góc quét hàng ngoài (≥ 3 trục, quạt không khép kín); mỗi nhóm cung → chuỗi dim bán kính từ tâm dọc tia đầu (tia quạt đầu / góc a0), lệch ra
+  ngoài góc quét (phía chiều kim đồng hồ) 1,5 × dimspace. Đoạn thò: `RequiredFanOverhangs` (đầu ngoài trục quạt tới dim ngoài cùng + 0,5 × dimspace; đầu
+  đầu trục cung qua chuỗi bán kính). `GridOverhangNeeds.Apply` giờ chỉnh mọi loại nhóm; làm tròn bỏ sai số dấu phẩy động (2100 không nhích thành 2150).
+  `AnnotationRenderer` vẽ `Point3AngularDimension` / `AlignedDimension` cùng kiểu dim.
+- **Mặt cắt** (`SectionRules.AxisCrossings`): trục cung bị cắt 0–2 lần (mỗi giao một vạch); mặt đứng (`extendAxes`) → cả đường tròn chứa cung.
+- **Trích đoạn** (`DetailRules.ClipAxes` / `ClipArc` / `Layout`, test `FanViewTests`): cung cắt thành các khúc trong vùng (`ClippedAxis.Arc`), phóng
+  k, bóng ở đầu đầu nối bằng đoạn thẳng theo tiếp tuyến; `DetailLayout.Arcs` → `DetailRenderer` vẽ Arc. **Dim trục theo nhóm xiên**: trục thẳng cùng
+  nhóm, song song, không song song cạnh vùng (≥ 2) → chuỗi vuông góc trục, ngoài bóng tên phía đầu có bóng, chữ xoay theo đường dim (`DimLine.TextRotation`).
+  Trục song song cạnh vùng: như cũ.
+- Chưa làm: tên bản vẽ dưới mặt bằng chưa chừa chỗ cho dim quạt (chỉ chuỗi song song phía dưới — `BottomReserve`); dim góc / bán kính trong trích đoạn.
 

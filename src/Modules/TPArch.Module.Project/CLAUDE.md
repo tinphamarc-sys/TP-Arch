@@ -93,4 +93,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - G3: sửa lưới trên bản vẽ — `Commands/ProjectCommands.GridAxis.cs` (`TPA_GRID_AXIS` vẽ trục theo từ khóa, `TPA_GRID_AXIS_EDIT` từ mini panel trục,
   `TPA_GRID_GRIPAPPLY` sau grip); `Services/GridAxisPanelHost` + `GridSelectionWatcher` (bấm chọn một lưới → trục gần con trỏ) + `GridGripOverrule`
   (grip thân / đầu trục, giữ grip gốc của block). Logic ở Core `GridAxisEdits`. Mọi sửa qua `SaveSharedGrid`.
+- G4: dim quạt / cung — `AnnotationRules.FanDims` → `AnnotationRenderer.FillDims` vẽ `Point3AngularDimension` (góc) / `AlignedDimension` (bán kính); đoạn thò
+  `RequiredFanOverhangs`. Mặt cắt cắt qua cung (`SectionRules.AxisCrossings`), trích đoạn vẽ khúc cung (`DetailLayout.Arcs`) + dim nhóm xiên (`DimLine.TextRotation`).
 

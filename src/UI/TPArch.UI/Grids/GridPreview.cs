@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Project;
 
 namespace TPArch.UI.Grids
 {
@@ -58,6 +59,11 @@ namespace TPArch.UI.Grids
             {
                 bool isHot = hot.Contains(axis.Id);
                 (isHot ? axesHot : axes).Children.Add(Curve(axis.Curve, size));
+                foreach (Segment2 leader in axis.Leaders)
+                {
+                    (isHot ? axesHot : axes).Children.Add(new LineGeometry(P(leader.Start), P(leader.End)));
+                }
+
                 foreach (Vector2 center in axis.Bubbles)
                 {
                     (isHot ? bubblesHot : bubbles).Children.Add(new EllipseGeometry(P(center), radius, radius));
@@ -78,6 +84,27 @@ namespace TPArch.UI.Grids
             foreach (GridDimChain chain in GridDims.Chains(local, layout, over * 0.3).Where(c => c.Points.Count > 2))
             {
                 AddDim(dims, dimText, chain.Points[0], chain.Points[chain.Points.Count - 1], textSize, false, pen);
+            }
+
+            // Quạt / cung (G4): dim góc trên cung ngoài, dim bán kính dọc tia đầu.
+            foreach (FanDim fan in AnnotationRules.FanDims(local, over * 0.35))
+            {
+                if (fan.Angular)
+                {
+                    double r = fan.A.DistanceTo(fan.Center);
+                    double sweep = Angles.Normalize((fan.B - fan.Center).Angle - (fan.A - fan.Center).Angle);
+                    dims.Children.Add(Curve(Curve2.Arc(fan.Center, r, (fan.A - fan.Center).Angle, sweep), size));
+                    Vector2 outward = (fan.At - fan.Center).Normalized();
+                    double turn = Angles.ToDegrees(outward.Angle) - 90;
+                    turn = turn <= -90 ? turn + 180 : turn > 90 ? turn - 180 : turn;
+                    string value = fan.Value.ToString("0.#", CultureInfo.InvariantCulture) + "°";
+                    dimText.Children.Add(Text(value, P(fan.At + (outward * (textSize * 0.75))), textSize, false, -turn));
+                }
+                else
+                {
+                    Vector2 shift = fan.At - ((fan.A + fan.B) * 0.5);
+                    AddDim(dims, dimText, fan.A + shift, fan.B + shift, textSize, false, pen);
+                }
             }
 
             if (marker.HasValue)

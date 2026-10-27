@@ -523,6 +523,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 434 | Bảng lưới (⚙ Thiết lập lưới trục…): bấm vào một trục trên ảnh xem trước | Dòng chứa trục đó được chọn, sáng vàng |
 | 435 | Nét CAD → trục với vài nét song song bị tách lẻ (hoặc lưới có trục cố định X1, X2, X3 song song) → mở bảng lưới | Dòng "3 trục song song … — gộp thành nhóm?" [Gộp] [Bỏ qua]; Gộp → thành một nhóm, giữ tên + hai đầu như cũ; Bỏ qua → ẩn gợi ý |
 | 436 | Bản vẽ có 2 mặt bằng tầng (2 lưới) → Vẽ trục trên lưới tầng 2 | Cả hai lưới có trục mới đúng chỗ tương ứng (lưới chung) |
+| 437 | (G4 — quạt / cung) Bảng lưới › Mẫu nhanh "Quạt 90°" → OK; rồi sửa bước quạt thành `12x7.5` | Trục quạt chỉ có bóng tên ở đầu ngoài (không chụm ở tâm); bước nhỏ → bóng bị đẩy ra xa có đường gãy ngắn nối tới đầu trục, không chồng nhau |
+| 438 | Lưới "Quạt 90°" → tab Chú thích › ⊢ Dim tự động | Dim góc từng bước (15°) trên cung ngoài cung C + dim tổng 90° hàng ngoài; chuỗi dim bán kính dọc trục 1 (6000, 3000, 3000) nằm ngoài góc quét; đoạn thò trục quạt / cung tự chỉnh để bóng tên nằm ngoài dim; U trả lại |
+| 439 | Khung nhìn › ⊟ Mặt cắt: vẽ đường cắt ngang qua quạt (cắt các cung + vài trục quạt); rồi mặt đứng nhìn qua cung | Khung mặt cắt có vạch trục A, B, C (cung) + các trục quạt bị cắt, đúng thứ tự trái → phải; mặt đứng: cung bị cắt cả hai phía |
+| 440 | ⌗ Trích đoạn một vùng đi qua cung A + vài trục quạt; trích đoạn một vùng trên lưới xoay 30° / cánh chữ L | Khung trích đoạn có khúc cung A (phóng đúng tỷ lệ) + bóng tên; trục cánh xiên có chuỗi dim vuông góc trục (số thật), chữ đọc xuôi |
+| 441 | Lưới "Tròn" → Cột T quét mọi giao trục | Cột tại mọi giao trục quạt × cung, một cạnh hướng về tâm |
+| 442 | Bảng lưới với mẫu Quạt / Tròn | Ảnh xem trước có dim góc + dim bán kính |
+| 443 | Bản vẽ cũ lưới vuông góc: làm lại F 401 (trích đoạn, mặt cắt, mặt đứng) + F 420 (dim tự động) | Y hệt trước |
 
 ## G. Gửi kết quả cho Claude
 
