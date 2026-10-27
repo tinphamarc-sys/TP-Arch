@@ -34,6 +34,8 @@ namespace TPArch.Module.Walls.ViewModels
             FlipCommand = new RelayCommand(() => Raise(new WallQuickPatch { Flip = true }));
             DeleteCommand = new RelayCommand(() => Raise(new WallQuickPatch { Delete = true }), () => _isEdit);
             SplitCommand = new RelayCommand(() => SplitRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            MergeCommand = new RelayCommand(() => MergeRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            FilletCommand = new RelayCommand(() => FilletRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
             TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
@@ -48,6 +50,12 @@ namespace TPArch.Module.Walls.ViewModels
 
         /// <summary>Người dùng bấm "✂ Tách đoạn" (lệnh tách tường đang sửa — đoạn tách ra đổi kiểu riêng).</summary>
         public event EventHandler? SplitRequested;
+
+        /// <summary>Người dùng bấm "⧉ Gộp" (gộp tường đang sửa với tường nối đầu nó).</summary>
+        public event EventHandler? MergeRequested;
+
+        /// <summary>Người dùng bấm "◠ Bo / vát góc".</summary>
+        public event EventHandler? FilletRequested;
 
         public ObservableCollection<WallTypeItem> Types { get; } = new ObservableCollection<WallTypeItem>();
 
@@ -168,6 +176,10 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand DeleteCommand { get; }
 
         public ICommand SplitCommand { get; }
+
+        public ICommand MergeCommand { get; }
+
+        public ICommand FilletCommand { get; }
 
         public ICommand CommitOffsetCommand { get; }
 

@@ -601,6 +601,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 512 | Tab Tường › ✂ Tách tường → chọn một tường thẳng 6 m có 1 cửa ở giữa → bấm 2 điểm cách đầu 1 m và 2,5 m | Đoạn 1,5 m tách ra được chọn; cửa giữ đúng chỗ (nằm ở đoạn còn lại), không bị mất / nhân đôi |
 | 513 | ✂ Tách tường → bấm 1 điểm ngay trên một cửa → Enter | Tường cắt đôi; dòng lệnh báo "Cửa … nằm vắt qua chỗ cắt"; cửa nằm gọn trong một đoạn |
 | 514 | Tách một tường cong (vẽ Cung) tại giữa cung → Enter | Hai đoạn vẫn là CUNG trơn (không gãy khúc), nối liền nhau; thống kê tường tổng dài không đổi |
+| 515 | (Xem trước tách) ✂ Tách tường → rê chuột dọc tường | Vòng tròn đỏ chạy theo con trỏ, nằm đúng trên đường vẽ tường |
+| 516 | Bấm điểm 1 → rê chuột | Đoạn sẽ tách ra (giữa điểm 1 và con trỏ) hiện hai mép màu cam + vòng đỏ hai đầu; gõ C ở bước đầu rồi rê → cả cạnh dưới con trỏ sáng cam |
+| 517 | (Gộp) Vẽ 2 tường T100 thẳng hàng nối đầu nhau, 1 cửa ở tường thứ hai → bấm tường 1 → mini panel "⧉ Gộp" → bấm tường 2 | Thành MỘT tường thẳng (bấm chọn sáng cả hai đoạn); cửa đúng chỗ; thống kê tường tổng dài không đổi |
+| 518 | Gộp tường T100 với tường T200 | Dòng lệnh: "khác kiểu / khác bề dày — đổi cho cùng kiểu rồi gộp", không đổi gì |
+| 519 | Tab Tường › ⧉ Gộp tường → chọn 2 tường tạo góc L (vẽ riêng) | Thành một tường chữ L, góc liền |
+| 520 | (Bo góc) Tường chữ L (một tường) dày 200 → ◠ Bo / vát góc → gõ B (Bánkính) 1000 → rê chuột gần góc | Xem trước tường có góc cong; bấm → góc thành cung, mặt trong cong R1000 (đo bằng DIMRADIUS ở mép trong = 1000), như ảnh "tường fillet" |
+| 521 | Trong cùng lệnh gõ V (Vát) → 600 → bấm một góc khác | Góc vát chéo, mặt trong vát 600 mỗi phía như ảnh "tường chamfer"; Enter xong; U một lần → cả hai góc về như cũ |
+| 522 | Hai tường riêng cùng kiểu tạo góc L → ◠ Bo góc → bấm gần góc | Tự gộp thành một tường rồi bo; dòng lệnh báo "Hai tường ở góc đã gộp…" |
+| 523 | Bo R quá lớn (vd. 5000 với cạnh 2 m) | Dòng lệnh báo "Bán kính quá lớn so với cạnh tường", không đổi |
 
 ## G. Gửi kết quả cho Claude
 

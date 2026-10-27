@@ -191,3 +191,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   (`AtPoints`, `Edge`). Đoạn giữ mã cũ `Update` lên block cũ TRƯỚC (mang `OpeningRefs` cũ để xóa hết block cửa cũ), đoạn mới `Create` cùng không gian; `AutoJoin`;
   đoạn tách ra `SetImpliedSelection` + `Session.BeginEdit` + `Panel.ShowEdit`. Nút ✂ trên mini panel (`WallQuickViewModel.SplitRequested` → host gửi lệnh) và tab Tường.
   Spec `docs/specs/walls/wall-split.md`.
+- Xem trước khi tách: `ShowSplitPreview` (PointMonitor + `TransientPreview`, `AddWallOutline` vẽ hai mép + hai đầu một tường chưa trim).
+- `Commands/WallCommands.Corner.cs`: `TPA_WALL_MERGE` (Core `WallMerge`; tường thứ nhất `Update`, tường thứ hai `Erase` — `ApplyMerged`) và `TPA_WALL_FILLET`
+  (Core `WallCorner.Fillet / Chamfer` đo ở mặt trong; `FindCorner` = đỉnh góc của một tường hoặc đầu chạm nhau của hai tường → gộp tạm; xem trước theo con trỏ; chế độ
+  + kích thước nhớ trong phiên). Nút ⧉ Gộp / ◠ Bo / vát góc trên mini panel + tab Tường.

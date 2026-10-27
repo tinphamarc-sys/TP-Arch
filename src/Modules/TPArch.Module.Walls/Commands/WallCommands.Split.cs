@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -32,10 +33,8 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                var ask = new PromptPointOptions("\nĐiểm cắt thứ nhất trên tường hoặc [Cạnh]: ") { AllowNone = false };
-                ask.Keywords.Add("Edge", "Canh", "Cạnh");
-                PromptPointResult first = ed.GetPoint(ask);
-                if (first.Status != PromptStatus.OK && first.Status != PromptStatus.Keyword)
+                Wall? source = db.Run(tr => WallSelection.TryRead(tr, wallId, warnings)?.Wall);
+                if (source is null)
                 {
                     return;
                 }
@@ -47,34 +46,70 @@ namespace TPArch.Module.Walls.Commands
                     return new Vector2(w.X, w.Y);
                 }
 
-                bool edge = first.Status == PromptStatus.Keyword;
-                Vector2 a;
+                bool edge = false;
+                Vector2? firstCut = null;
+                Vector2 a = default;
                 Vector2? b = null;
-                if (edge)
+                using (var preview = new TransientPreview())
                 {
-                    PromptPointResult near = ed.GetPoint("\nBấm vào cạnh tường cần tách riêng (cả cạnh giữa hai góc): ");
-                    if (near.Status != PromptStatus.OK)
+                    // Xem trước theo con trỏ: điểm cắt (vòng tròn), đoạn sẽ tách ra (hai mép tô màu).
+                    PointMonitorEventHandler monitor = (sender, e) =>
                     {
-                        return;
-                    }
-
-                    a = World(near.Value);
-                }
-                else
-                {
-                    a = World(first.Value);
-                    var second = new PromptPointOptions("\nĐiểm cắt thứ hai (Enter = chỉ cắt đôi tại điểm 1): ")
-                    {
-                        AllowNone = true, UseBasePoint = true, BasePoint = first.Value, UseDashedLine = true,
+                        try
+                        {
+                            Point3d c = e.Context.ComputedPoint;
+                            ShowSplitPreview(preview, source, firstCut, new Vector2(c.X, c.Y), edge);
+                        }
+                        catch (System.Exception)
+                        {
+                            // Xem trước lỗi: bỏ qua, không làm hỏng lệnh.
+                        }
                     };
-                    PromptPointResult next = ed.GetPoint(second);
-                    if (next.Status == PromptStatus.OK)
+
+                    ed.PointMonitor += monitor;
+                    try
                     {
-                        b = World(next.Value);
+                        var ask = new PromptPointOptions("\nĐiểm cắt thứ nhất trên tường hoặc [Cạnh]: ") { AllowNone = false };
+                        ask.Keywords.Add("Edge", "Canh", "Cạnh");
+                        PromptPointResult first = ed.GetPoint(ask);
+                        if (first.Status != PromptStatus.OK && first.Status != PromptStatus.Keyword)
+                        {
+                            return;
+                        }
+
+                        edge = first.Status == PromptStatus.Keyword;
+                        if (edge)
+                        {
+                            PromptPointResult near = ed.GetPoint("\nBấm vào cạnh tường cần tách riêng (cả cạnh giữa hai góc): ");
+                            if (near.Status != PromptStatus.OK)
+                            {
+                                return;
+                            }
+
+                            a = World(near.Value);
+                        }
+                        else
+                        {
+                            a = World(first.Value);
+                            firstCut = WallSplit.CutPoint(source, a);
+                            var second = new PromptPointOptions("\nĐiểm cắt thứ hai (Enter = chỉ cắt đôi tại điểm 1): ")
+                            {
+                                AllowNone = true, UseBasePoint = true, BasePoint = first.Value, UseDashedLine = true,
+                            };
+                            PromptPointResult next = ed.GetPoint(second);
+                            if (next.Status == PromptStatus.OK)
+                            {
+                                b = World(next.Value);
+                            }
+                            else if (next.Status != PromptStatus.None)
+                            {
+                                return;
+                            }
+                        }
                     }
-                    else if (next.Status != PromptStatus.None)
+                    finally
                     {
-                        return;
+                        ed.PointMonitor -= monitor;
                     }
                 }
 
@@ -139,6 +174,60 @@ namespace TPArch.Module.Walls.Commands
 
                 ed.WriteMessage($"\nTP-Arch: đã tách thành {pieces} tường — đoạn tách ra đang được chọn: đổi Kiểu trên bảng nhỏ (U để hoàn tác).");
             });
+        }
+
+        /// <summary>
+        /// Hình xem trước khi tách: chưa bấm điểm 1 → vòng tròn tại điểm cắt dưới con trỏ; đã bấm điểm 1 (hoặc chế độ Cạnh) → hai mép của đoạn SẼ TÁCH RA tô
+        /// màu + vòng tròn ở các điểm cắt.
+        /// </summary>
+        private static void ShowSplitPreview(TransientPreview preview, Wall wall, Vector2? firstCut, Vector2 cursor, bool edge)
+        {
+            preview.Clear();
+            double mark = Math.Max(wall.Thickness * 0.75, 80);
+            if (!edge && !firstCut.HasValue)
+            {
+                preview.Add(new Circle(WallSplit.CutPoint(wall, cursor).ToPoint3d(), Vector3d.ZAxis, mark), PreviewCut);
+                return;
+            }
+
+            WallSplitResult result = edge ? WallSplit.Edge(wall, cursor) : WallSplit.AtPoints(wall, firstCut!.Value, cursor);
+            if (!result.Ok)
+            {
+                return;
+            }
+
+            Wall piece = result.Pieces[result.SelectedIndex];
+            AddWallOutline(preview, piece, PreviewPiece);
+            WallVertex head = piece.Path[0], tail = piece.Path[piece.Path.Count - 1];
+            preview.Add(new Circle(new Point3d(head.X, head.Y, 0), Vector3d.ZAxis, mark), PreviewCut);
+            preview.Add(new Circle(new Point3d(tail.X, tail.Y, 0), Vector3d.ZAxis, mark), PreviewCut);
+        }
+
+        private const short PreviewPiece = 30; // cam
+
+        private const short PreviewCut = 1; // đỏ
+
+        /// <summary>Hai mép + hai đầu của một tường (chưa trim) vào hình xem trước.</summary>
+        private static void AddWallOutline(TransientPreview preview, Wall wall, short color)
+        {
+            List<Curve2> left = WallPath.Curves(wall, wall.LeftFaceOffset);
+            List<Curve2> right = WallPath.Curves(wall, wall.LeftFaceOffset - wall.Thickness);
+            foreach (Curve2 c in left.Concat(right))
+            {
+                preview.Add(c.IsArc
+                    ? new Arc(c.Center.ToPoint3d(), c.Radius, c.StartAngle, c.EndAngle)
+                    : (Entity)new Line(c.Start.ToPoint3d(), c.End.ToPoint3d()), color);
+            }
+
+            IReadOnlyList<Vector2> points = wall.Points;
+            if (!wall.Closed && points.Count >= 2)
+            {
+                foreach ((Vector2 at, Vector2 along) in new[] { (points[0], points[1] - points[0]), (points[points.Count - 1], points[points.Count - 1] - points[points.Count - 2]) })
+                {
+                    Vector2 normal = (along / along.Length).PerpendicularLeft();
+                    preview.Add(new Line((at + (normal * wall.LeftFaceOffset)).ToPoint3d(), (at + (normal * (wall.LeftFaceOffset - wall.Thickness))).ToPoint3d()), color);
+                }
+            }
         }
 
         /// <summary>Tường cần tách: tường đang sửa trên mini panel (đúng một) → lựa chọn sẵn (một tường / block cửa) → hỏi chọn.</summary>

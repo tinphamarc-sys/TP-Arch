@@ -121,14 +121,21 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
       <Button Content="⇄ Lật phía" Style="{StaticResource Tpa.Button}" Margin="0" Height="28" Command="{Binding FlipCommand}" Focusable="False"
               ToolTip="Thân tường sang phía kia đường vẽ" />
       <Button Grid.Column="2" Content="Xóa tường" Style="{StaticResource Tpa.Button.Danger}" Margin="0" Height="28" Command="{Binding DeleteCommand}"
               Focusable="False" />
-      <Button Grid.Row="1" Grid.ColumnSpan="3" Content="✂ Tách đoạn (đổi kiểu riêng)" Style="{StaticResource Tpa.Button}" Margin="0,6,0,0" Height="28"
+      <Button Grid.Row="1" Content="✂ Tách đoạn" Style="{StaticResource Tpa.Button}" Margin="0,6,0,0" Height="28"
               Command="{Binding SplitCommand}" Focusable="False"
               ToolTip="Bấm 2 điểm trên tường → đoạn giữa thành tường riêng (1 điểm + Enter = cắt đôi; gõ C rồi bấm một cạnh = tách cả cạnh). Đoạn tách ra được chọn sẵn để đổi Kiểu" />
+      <Button Grid.Row="1" Grid.Column="2" Content="⧉ Gộp" Style="{StaticResource Tpa.Button}" Margin="0,6,0,0" Height="28"
+              Command="{Binding MergeCommand}" Focusable="False"
+              ToolTip="Gộp tường này với tường nối đầu nó (thẳng hàng hoặc góc, cùng kiểu) thành một tường — bấm chọn tường thứ hai" />
+      <Button Grid.Row="2" Grid.ColumnSpan="3" Content="◠ Bo / vát góc" Style="{StaticResource Tpa.Button}" Margin="0,6,0,0" Height="28"
+              Command="{Binding FilletCommand}" Focusable="False"
+              ToolTip="Bấm gần góc tường → bo cung (bán kính mặt trong) hoặc vát (gõ V). Góc hai tường cùng kiểu chạm nhau tự gộp. Xem trước theo con trỏ" />
     </Grid>
   </Grid>
 </UserControl>

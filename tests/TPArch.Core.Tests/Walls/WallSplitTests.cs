@@ -127,6 +127,12 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Cut_Point_Is_The_Projection_On_The_Path()
+        {
+            AssertPoint(P(10000, 2500), WallSplit.CutPoint(Rectangle(), P(10300, 2500)));
+        }
+
+        [Fact]
         public void One_Point_Opens_A_Closed_Wall()
         {
             WallSplitResult result = WallSplit.AtPoints(Rectangle(), P(5000, 0), null);

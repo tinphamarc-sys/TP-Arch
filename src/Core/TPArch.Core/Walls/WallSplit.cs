@@ -63,6 +63,13 @@ namespace TPArch.Core.Walls
             return Split(wall, path, new List<double> { segment, segment + 1 }, (segment, segment + 1));
         }
 
+        /// <summary>Điểm cắt trên đường vẽ ứng với chỗ bấm <paramref name="near"/> (điểm chiếu gần nhất) — dùng cho hình xem trước khi rê chuột.</summary>
+        public static Vector2 CutPoint(Wall wall, Vector2 near)
+        {
+            List<WallVertex> path = Path(wall);
+            return PointAt(path, wall.Closed, Locate(path, wall.Closed, near, out _));
+        }
+
         /// <summary>Vị trí (đoạn + tỷ lệ) của điểm trên đường vẽ <paramref name="path"/> gần <paramref name="point"/> nhất; <paramref name="distance"/> = khoảng cách tới đường.</summary>
         public static double Locate(IReadOnlyList<WallVertex> path, bool closed, Vector2 point, out double distance)
         {

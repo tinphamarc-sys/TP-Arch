@@ -41,14 +41,18 @@ namespace TPArch.Module.Walls.Services
                     _commands.Send(WallCommandNames.Types);
                 }
             };
-            _viewModel.SplitRequested += (sender, args) =>
+            _viewModel.SplitRequested += (sender, args) => SendOnDrawing(WallCommandNames.Split); // bấm điểm cắt trên bản vẽ ngay
+            _viewModel.MergeRequested += (sender, args) => SendOnDrawing(WallCommandNames.Merge);
+            _viewModel.FilletRequested += (sender, args) => SendOnDrawing(WallCommandNames.Fillet);
+        }
+
+        private void SendOnDrawing(string command)
+        {
+            if (_mode == Mode.Edit)
             {
-                if (_mode == Mode.Edit)
-                {
-                    _commands.Send(WallCommandNames.Split);
-                    QuickPanelWindow.FocusDrawing(); // bấm điểm cắt trên bản vẽ ngay
-                }
-            };
+                _commands.Send(command);
+                QuickPanelWindow.FocusDrawing();
+            }
         }
 
         private enum Mode
