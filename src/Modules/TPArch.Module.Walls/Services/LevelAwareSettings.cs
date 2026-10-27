@@ -29,6 +29,8 @@ namespace TPArch.Module.Walls.Services
 
         public ProjectSettings GetDefaults() => _inner.GetDefaults();
 
+        public void RaiseChanged() => _inner.RaiseChanged();
+
         public ProjectSettings GetCurrent()
         {
             ProjectSettings settings = _inner.GetCurrent();

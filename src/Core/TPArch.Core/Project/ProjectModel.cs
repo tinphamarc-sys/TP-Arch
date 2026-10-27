@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -106,7 +106,9 @@ namespace TPArch.Core.Project
         [DataMember(Name = "address", Order = 2)]
         public string Address { get; set; } = null!;
 
-        /// <summary>Cao độ tuyệt đối (m) ứng với cos ±0.000 — chỉ để ghi chú trên bản vẽ.</summary>
+        /// <summary>
+        /// Cũ (trước schema 3): ghi chú cos ±0.000. Từ schema 3 chuyển vào <see cref="Note"/> (migration); giữ trường để đọc bản vẽ cũ, không còn hiện trên tab.
+        /// </summary>
         [DataMember(Name = "zeroElevation", Order = 3)]
         public string ZeroElevation { get; set; } = null!;
 
@@ -122,6 +124,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "author", Order = 6)]
         public string Author { get; set; } = null!;
 
+        /// <summary>Ghi chú dự án (nhiều dòng) — vd. cos ±0.000 ứng với cao độ tuyệt đối, giai đoạn, lưu ý chung (schema 3, 27/10).</summary>
+        [DataMember(Name = "note", Order = 7)]
+        public string Note { get; set; } = null!;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -134,6 +140,7 @@ namespace TPArch.Core.Project
             Owner ??= string.Empty;
             Company ??= string.Empty;
             Author ??= string.Empty;
+            Note ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -144,6 +151,7 @@ namespace TPArch.Core.Project
             Owner = string.Empty;
             Company = string.Empty;
             Author = string.Empty;
+            Note = string.Empty;
         }
     }
 
@@ -441,14 +449,33 @@ namespace TPArch.Core.Project
     {
         public const string DataType = "tpa.project";
 
-        /// <summary>2 (G1b, 26/10): lưới chung <c>grid</c> (<see cref="AxisGrid"/>) → <c>gridSystem</c> (<see cref="GridSystem"/>).</summary>
-        public const int CurrentVersion = 2;
+        /// <summary>
+        /// 2 (G1b, 26/10): lưới chung <c>grid</c> (<see cref="AxisGrid"/>) → <c>gridSystem</c> (<see cref="GridSystem"/>).
+        /// 3 (27/10): ghi chú cos ±0.000 (<c>info.zeroElevation</c>) → ghi chú dự án <c>info.note</c>.
+        /// </summary>
+        public const int CurrentVersion = 3;
 
         /// <summary>Khóa trong Named Objects Dictionary của bản vẽ.</summary>
         public const string Key = "TPA_PROJECT";
 
         public static readonly EnvelopeSerializer<ProjectModel> Serializer = new EnvelopeSerializer<ProjectModel>(DataType, CurrentVersion)
-            .AddMigration(1, MigrateGrid);
+            .AddMigration(1, MigrateGrid)
+            .AddMigration(2, MigrateNote);
+
+        /// <summary>Schema 2 → 3: "Cos ±0.000 = …" thành dòng đầu của ghi chú dự án.</summary>
+        private static string MigrateNote(string json)
+        {
+            ProjectModel project = JsonCodec.Deserialize<ProjectModel>(json);
+            string zero = (project.Info.ZeroElevation ?? string.Empty).Trim();
+            if (zero.Length > 0)
+            {
+                string line = "Cos ±0.000 = " + zero;
+                project.Info.Note = string.IsNullOrWhiteSpace(project.Info.Note) ? line : line + "\n" + project.Info.Note;
+            }
+
+            project.Info.ZeroElevation = string.Empty;
+            return JsonCodec.Serialize(project);
+        }
 
         /// <summary>Schema 1 → 2: lưới v1 (gốc 0, góc 0) → hai nhóm song song, mã trục tất định (<see cref="GridMigration"/>).</summary>
         private static string MigrateGrid(string json)

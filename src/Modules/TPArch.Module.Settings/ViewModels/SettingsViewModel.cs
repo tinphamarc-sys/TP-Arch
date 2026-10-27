@@ -35,6 +35,8 @@ namespace TPArch.Module.Settings.ViewModels
         private double _beamDepth;
         private bool _manualWallHeight;
         private double _manualWallHeightValue;
+        private string _titleCompany = string.Empty;
+        private string _titleAuthor = string.Empty;
         private MaterialRowViewModel? _selectedMaterial;
         private DoorTypeRowViewModel? _selectedDoorType;
 
@@ -162,6 +164,20 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
+        /// <summary>Khung tên: đơn vị thiết kế (hồ sơ công ty — chuyển từ tab Dự án 27/10).</summary>
+        public string TitleCompany
+        {
+            get => _titleCompany;
+            set => Change(ref _titleCompany, value ?? string.Empty);
+        }
+
+        /// <summary>Khung tên: người vẽ / chủ trì.</summary>
+        public string TitleAuthor
+        {
+            get => _titleAuthor;
+            set => Change(ref _titleAuthor, value ?? string.Empty);
+        }
+
         /// <summary>"→ Chiều cao tường: 3200".</summary>
         public string ComputedWallHeightText => FormatNumber(SettingsRules.WallHeight(BuildSettings()));
 
@@ -235,6 +251,8 @@ namespace TPArch.Module.Settings.ViewModels
                 BeamDepth = _loaded.Levels.BeamDepth;
                 ManualWallHeight = _loaded.WallHeight.Manual;
                 ManualWallHeightValue = _loaded.WallHeight.ManualValue;
+                TitleCompany = _loaded.TitleBlock.Company;
+                TitleAuthor = _loaded.TitleBlock.Author;
 
                 Materials.Clear();
                 foreach (MaterialDefinition m in _loaded.Materials)
@@ -296,6 +314,8 @@ namespace TPArch.Module.Settings.ViewModels
             settings.DoorTypes = DoorTypes.Select(d => d.ToModel()).ToList();
             settings.Layers = Layers.Select(l => l.ToModel()).ToList();
             settings.Naming.Rules = NamingRules.Select(r => r.ToModel()).ToList();
+            settings.TitleBlock.Company = TitleCompany.Trim();
+            settings.TitleBlock.Author = TitleAuthor.Trim();
             return settings;
         }
 

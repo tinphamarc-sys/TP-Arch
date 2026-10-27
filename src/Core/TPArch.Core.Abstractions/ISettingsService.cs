@@ -23,5 +23,8 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Cài đặt đổi (vừa lưu / về mặc định) hoặc người dùng chuyển sang bản vẽ khác. Gọi trên luồng giao diện.</summary>
         event EventHandler? Changed;
+
+        /// <summary>Báo cài đặt của bản vẽ đã đổi từ bên ngoài tab Cài đặt (vd. nạp hồ sơ dự án / về mặc định) → tab + kho kiểu nạp lại. Gọi trên luồng giao diện.</summary>
+        void RaiseChanged();
     }
 }

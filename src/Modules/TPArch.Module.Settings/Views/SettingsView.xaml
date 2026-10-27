@@ -218,6 +218,29 @@
         </StackPanel>
       </Expander>
 
+      <!-- 7. Khung tên — hồ sơ công ty / người vẽ (chuyển từ tab Dự án 27/10) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="7. Khung tên" b:ExpanderMemory.Key="settings.titleblock">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Text="Đơn vị thiết kế:" Style="{StaticResource Tpa.Label}" />
+          <TextBox Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding TitleCompany, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Ô THIẾT KẾ của khung tên. Để trống = lấy đơn vị thiết kế cũ ghi ở tab Dự án (bản vẽ trước 27/10)" />
+          <TextBlock Grid.Row="1" Text="Người vẽ:" Style="{StaticResource Tpa.Label}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding TitleAuthor, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Ô NGƯỜI VẼ của khung tên. Để trống = lấy người vẽ cũ ghi ở tab Dự án" />
+          <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="(Hồ sơ công ty — tự điền vào khung tên mọi bản vẽ. Tên công trình / chủ đầu tư / địa điểm ở tab Dự án.)"
+                     Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0" />
+        </Grid>
+      </Expander>
+
       <!-- Lưu / về mặc định -->
       <Border Style="{StaticResource Tpa.Card}">
         <StackPanel>

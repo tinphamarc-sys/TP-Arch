@@ -32,10 +32,8 @@ namespace TPArch.Module.Project.ViewModels
         private string _message = string.Empty;
         private string _name = string.Empty;
         private string _address = string.Empty;
-        private string _zeroElevation = string.Empty;
+        private string _note = string.Empty;
         private string _owner = string.Empty;
-        private string _company = string.Empty;
-        private string _author = string.Empty;
         private LevelRowViewModel? _workingLevel;
         private ImageSource? _elevationPreview;
         private ImageSource? _gridPreview;
@@ -71,6 +69,9 @@ namespace TPArch.Module.Project.ViewModels
             SaveCommand = new RelayCommand(Save);
             ReloadCommand = new RelayCommand(Discard);
             EditLevelsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelsForm));
+            ExportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageExport));
+            ImportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageImport));
+            ResetDefaultsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ResetDefaults));
             EditGridCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridForm));
             GridFromCurvesCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridFromCurves));
             GridCheckCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.GridCheck));
@@ -140,11 +141,11 @@ namespace TPArch.Module.Project.ViewModels
             set => Edit(ref _address, value ?? string.Empty);
         }
 
-        /// <summary>Ghi chú cos ±0.000 tương ứng (vd. "= cos sân +0.450").</summary>
-        public string ZeroElevation
+        /// <summary>Ghi chú dự án (nhiều dòng): cos ±0.000 ứng với cao độ tuyệt đối, giai đoạn, lưu ý chung…</summary>
+        public string Note
         {
-            get => _zeroElevation;
-            set => Edit(ref _zeroElevation, value ?? string.Empty);
+            get => _note;
+            set => Edit(ref _note, value ?? string.Empty);
         }
 
         /// <summary>Chủ đầu tư — tự điền vào khung tên.</summary>
@@ -152,20 +153,6 @@ namespace TPArch.Module.Project.ViewModels
         {
             get => _owner;
             set => Edit(ref _owner, value ?? string.Empty);
-        }
-
-        /// <summary>Đơn vị thiết kế — tự điền vào khung tên.</summary>
-        public string Company
-        {
-            get => _company;
-            set => Edit(ref _company, value ?? string.Empty);
-        }
-
-        /// <summary>Người vẽ / chủ trì — tự điền vào khung tên.</summary>
-        public string Author
-        {
-            get => _author;
-            set => Edit(ref _author, value ?? string.Empty);
         }
 
         // ---------- 2. Tầng & cao độ (tóm tắt) ----------
@@ -285,6 +272,15 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand EditLevelsCommand { get; }
 
+        /// <summary>Lưu hồ sơ dự án (.tpaproj) — mọi thiết lập + thư viện cá nhân.</summary>
+        public ICommand ExportPackageCommand { get; }
+
+        /// <summary>Nạp hồ sơ dự án (.tpaproj) — máy khác có đủ thiết lập như máy đã lưu.</summary>
+        public ICommand ImportPackageCommand { get; }
+
+        /// <summary>⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định của tool (tự sao lưu trước).</summary>
+        public ICommand ResetDefaultsCommand { get; }
+
         public ICommand EditGridCommand { get; }
 
         public ICommand GridFromCurvesCommand { get; }
@@ -299,10 +295,8 @@ namespace TPArch.Module.Project.ViewModels
             ProjectModel model = _loaded.Clone();
             model.Info.Name = _name.Trim();
             model.Info.Address = _address.Trim();
-            model.Info.ZeroElevation = _zeroElevation.Trim();
+            model.Info.Note = _note.Trim();
             model.Info.Owner = _owner.Trim();
-            model.Info.Company = _company.Trim();
-            model.Info.Author = _author.Trim();
             model.CurrentLevelId = _workingLevel?.Id ?? model.CurrentLevelId;
             return model;
         }
@@ -339,10 +333,8 @@ namespace TPArch.Module.Project.ViewModels
                 {
                     _name = project.Info.Name;
                     _address = project.Info.Address;
-                    _zeroElevation = project.Info.ZeroElevation;
+                    _note = project.Info.Note;
                     _owner = project.Info.Owner;
-                    _company = project.Info.Company;
-                    _author = project.Info.Author;
                     _isDirty = false;
                     Message = string.Empty;
                 }

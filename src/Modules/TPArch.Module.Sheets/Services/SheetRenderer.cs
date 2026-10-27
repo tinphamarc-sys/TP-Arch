@@ -34,16 +34,15 @@ namespace TPArch.Module.Sheets.Services
             _info = info ?? new TitleInfo();
         }
 
-        public static TitleInfo InfoFrom(ProjectModel? project) => project is null
-            ? new TitleInfo()
-            : new TitleInfo
-            {
-                Project = project.Info.Name,
-                Owner = project.Info.Owner,
-                Address = project.Info.Address,
-                Company = project.Info.Company,
-                Author = project.Info.Author,
-            };
+        /// <summary>Ô khung tên: dự án (tên, chủ đầu tư, địa điểm) + ⚙ Tiêu chuẩn › Khung tên (đơn vị thiết kế, người vẽ; trống → giá trị cũ của dự án).</summary>
+        public static TitleInfo InfoFrom(ProjectModel? project, ProjectSettings? settings = null) => new TitleInfo
+        {
+            Project = project?.Info.Name ?? string.Empty,
+            Owner = project?.Info.Owner ?? string.Empty,
+            Address = project?.Info.Address ?? string.Empty,
+            Company = TitleBlockSettings.Pick(settings?.TitleBlock.Company, project?.Info.Company),
+            Author = TitleBlockSettings.Pick(settings?.TitleBlock.Author, project?.Info.Author),
+        };
 
         /// <summary>Khung mới, góc trái dưới tờ giấy tại <paramref name="origin"/>.</summary>
         public ObjectId CreateSheet(SheetFrame sheet, Point3d origin)

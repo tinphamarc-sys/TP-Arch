@@ -137,7 +137,7 @@ namespace TPArch.Core.Tests.Grids
             Assert.Equal("Nhà A", project.Info.Name);
             Assert.Equal(new[] { "1", "2", "A", "B" }, project.Grid.Axes.Select(a => a.Name));
             Assert.Equal(new[] { 3000.0 }, project.Grid.FindGroup(GridMigration.VerticalGroupId)!.Spacings);
-            Assert.Equal(2, ProjectStorage.Serializer.Wrap(project).SchemaVersion);
+            Assert.Equal(ProjectStorage.CurrentVersion, ProjectStorage.Serializer.Wrap(project).SchemaVersion);
         }
     }
 }

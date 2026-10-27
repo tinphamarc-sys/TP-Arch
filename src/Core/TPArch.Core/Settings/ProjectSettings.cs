@@ -59,6 +59,10 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "tagSymbols", Order = 11)]
         public TagSymbolSettings TagSymbols { get; set; } = null!;
 
+        /// <summary>Khung tên — hồ sơ công ty / người vẽ (27/10: chuyển từ tab Dự án sang ⚙ Tiêu chuẩn; trống = lấy thông tin cũ của dự án).</summary>
+        [DataMember(Name = "titleBlock", Order = 12)]
+        public TitleBlockSettings TitleBlock { get; set; } = null!;
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -91,6 +95,7 @@ namespace TPArch.Core.Settings
             Grid ??= new Grids.GridTolerances();
             Dim ??= new DimSettings();
             TagSymbols ??= new TagSymbolSettings();
+            TitleBlock ??= new TitleBlockSettings();
             Materials.RemoveAll(m => m is null);
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
@@ -109,6 +114,29 @@ namespace TPArch.Core.Settings
             Grid = new Grids.GridTolerances();
             Dim = new DimSettings();
             TagSymbols = new TagSymbolSettings();
+            TitleBlock = new TitleBlockSettings();
+        }
+    }
+
+    /// <summary>Ô khung tên thuộc hồ sơ công ty / người vẽ (không thuộc dự án): đơn vị thiết kế, người vẽ.</summary>
+    [DataContract]
+    public sealed class TitleBlockSettings
+    {
+        [DataMember(Name = "company", Order = 1)]
+        public string Company { get; set; } = string.Empty;
+
+        [DataMember(Name = "author", Order = 2)]
+        public string Author { get; set; } = string.Empty;
+
+        /// <summary>Ô khung tên: giá trị ở ⚙ Tiêu chuẩn, trống → giá trị cũ của dự án (bản vẽ trước 27/10).</summary>
+        public static string Pick(string? setting, string? legacy) =>
+            string.IsNullOrWhiteSpace(setting) ? (legacy ?? string.Empty).Trim() : setting!.Trim();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Company ??= string.Empty;
+            Author ??= string.Empty;
         }
     }
 
