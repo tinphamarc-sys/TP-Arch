@@ -155,6 +155,8 @@ Cập nhật: 2026-10-27 — Claude Code (web), thao tác vẽ nhanh + phím t�
   TT tường, CC cửa…; phím trong lệnh ở vùng tay trái, gán lại được — ADR-0013); Space = xong khi vẽ tường / đặt cửa; F lật, V vào / ra, Tab = ô gõ số đè
   lên dim cửa; hình tạm nét đứt cam chạy theo con trỏ, Tab / F vẽ lại ngay; mini panel đứng yên ở chỗ kéo tới (nhớ); bước kéo cửa làm tròn theo nách gần;
   tab Tường / Cửa: nút chính cam đặc, icon sửa, kiểu tường có hình cấu tạo. Quy tắc AGENTS.md mục 16–19. Spec `docs/specs/ui/shortcuts.md`. Chờ thử F 550–566.
+- **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
+  thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa
   document — khóa ngoài lệnh tạo bước UNDO rỗng). Quy tắc AGENTS.md mục 20 "không xung đột với AutoCAD mặc định". Chờ thử F 567–568. Còn để ý: bước đồng bộ tự
   động sau khi sửa đối tượng tool bằng lệnh AutoCAD (`EditSync`) là một lệnh riêng → có thể cần 2 lần Ctrl+Z — chờ người dùng thử / quyết.

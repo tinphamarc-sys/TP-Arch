@@ -30,6 +30,7 @@ namespace TPArch.Core.Walls
             HasRightFinish = wall.Finishes.Right.IsApplied && wall.Finishes.Right.Thickness > 0;
             LeftFinish = HasLeftFinish ? LeftFace + wall.Finishes.Left.Thickness : LeftFace;
             RightFinish = HasRightFinish ? RightFace - wall.Finishes.Right.Thickness : RightFace;
+            EndCoat = Math.Max(HasLeftFinish ? wall.Finishes.Left.Thickness : 0, HasRightFinish ? wall.Finishes.Right.Thickness : 0);
             MaxMiter = WallGeometry.MiterLimitFactor * Math.Max(
                 wall.Thickness, wall.Finishes.Left.Thickness + wall.Finishes.Right.Thickness + wall.Thickness);
 
@@ -70,6 +71,12 @@ namespace TPArch.Core.Walls
 
         public double MaxMiter { get; }
 
+        /// <summary>
+        /// Lớp trát bọc đầu tường HỞ (đầu không nối): dày = lớp trát dày nhất của hai mặt; 0 = không trát. Nét trát kéo qua đầu lõi đúng bề dày này
+        /// rồi nối hai mặt bằng nắp trát (người dùng báo 27/10: đầu tường hở phải có lớp vữa kết thúc).
+        /// </summary>
+        public double EndCoat { get; }
+
         public EndJoin? JoinAtStart => _start;
 
         public EndJoin? JoinAtEnd => _end;
@@ -98,16 +105,19 @@ namespace TPArch.Core.Walls
 
         public bool HasFinishOn(double side) => side > 0 ? HasLeftFinish : HasRightFinish;
 
-        /// <summary>Station điểm đầu của đường dời <paramref name="offset"/> (âm = kéo dài ra ngoài điểm đầu). Tường kín = 0.</summary>
+        /// <summary>
+        /// Station điểm đầu của đường dời <paramref name="offset"/> (âm = kéo dài ra ngoài điểm đầu). Tường kín = 0. Đầu hở: nét trát kéo ra
+        /// <see cref="EndCoat"/> (bọc đầu tường).
+        /// </summary>
         public double StartStation(double offset, bool finish) =>
-            _start is null ? 0 : CutStation(0, offset, finish ? _start.FinishCut : _start.Cut) ?? 0;
+            _start is null ? (finish && !Closed ? -EndCoat : 0) : CutStation(0, offset, finish ? _start.FinishCut : _start.Cut) ?? 0;
 
         /// <summary>Station điểm cuối của đường dời <paramref name="offset"/> (&gt; tổng chiều dài = kéo dài).</summary>
         public double EndStation(double offset, bool finish)
         {
             if (_end is null)
             {
-                return Frame.Total;
+                return finish && !Closed ? Frame.Total + EndCoat : Frame.Total;
             }
 
             double? t = CutStation(LastSegment, offset, finish ? _end.FinishCut : _end.Cut);

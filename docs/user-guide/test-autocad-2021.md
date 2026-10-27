@@ -658,6 +658,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 569 | (Chỉnh 27/10 lần 2) Ô tầng đầu palette | Icon ▽ cam thẳng hàng giữa với chữ "Tầng 2" |
 | 570 | Tab Tường › Kiểu tường; mini panel tường › ô Kiểu | Mỗi dòng: mã (T100) → hình cấu tạo có khung đủ 4 cạnh → bề dày; trong ô chọn của mini panel các phần thẳng hàng |
 | 571 | Bấm chọn tường / cửa / cột → mini panel; vẽ tường | Dòng phím viết hoa chữ đầu: "Tab Sửa kích thước · Esc Bỏ chọn" (không còn "gõ số dim", "đổi ô = áp ngay"); tab Tường: "Đường vẽ · Lật phía · Xong" |
+| 572 | (Sửa tường 27/10) Tường ngang liền + vách phòng trên và vách phòng dưới cùng một chỗ (vẽ riêng, chạm tường ngang) → Trim giao | Hai vách dừng ở hai mặt tường ngang; tường ngang hở mép hai bên đúng bề rộng vách; không còn hatch chéo chữ X, không đứt nét |
+| 573 | Tường có trát, một đầu để hở (không chạm tường nào) | Đầu tường có lớp vữa bọc: nét trát hai mặt kéo qua đầu lõi bằng lớp trát và nối với nhau; tường trát một mặt cũng bọc kín đầu |
 
 ## G. Gửi kết quả cho Claude
 

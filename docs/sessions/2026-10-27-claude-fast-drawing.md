@@ -82,3 +82,15 @@ Nhánh / PR: `claude/jolly-feynman-2xr104`, PR #29 (cùng PR "Lưu thành icon" 
   - mọi chữ nhắc mini panel và dòng phím viết hoa chữ đầu (`QuickPanelWindow.Sentence`).
 - Quy tắc: AGENTS.md mục 11 (hoa chữ đầu, chữ nhắc tự giải thích, icon thẳng hàng), mục 19 (mã → hình → số, hình đủ viền).
 - Thử: F 569–571.
+
+## Sửa lỗi vẽ tường (cùng ngày, ảnh mặt bằng)
+- "Lỗi tường":
+  - hai vách (phòng trên + phòng dưới) chạm hai bên một tường ngang liền bị `TryButt` nối thẳng XUYÊN qua tường ngang → hai thân chồng nhau, hatch
+    chữ X, nét đứt;
+  - sửa: `Context.InsideBody` — điểm nối nằm trong thân giữa đoạn của tường thứ ba → không nối thẳng, mỗi đầu thành thân phụ chữ T;
+  - test `Two_Stems_From_Opposite_Sides_Do_Not_Butt_Through_Wall`.
+- "Tường này phải có lớp vữa kết thúc":
+  - đầu tường hở có trát → nét trát kéo qua đầu lõi `WallLayout.EndCoat` (lớp trát dày nhất), nắp trát nối hai mặt;
+  - mặt không trát kéo mép ra nối vào nắp;
+  - test `Free_End_Plaster_Wraps_The_End`.
+- Spec wall-joins.md; F 572–573.
