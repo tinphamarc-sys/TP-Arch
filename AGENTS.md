@@ -49,6 +49,14 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    ô thanh icon + icon theo mã (`TPArch.UI.Shell.ShellIcons`). Trang tab KHÔNG tự vẽ tiêu đề (khung đã có tên + mô tả).
 10. **Ký hiệu tool chèn vào bản vẽ = BLOCK CÓ THUỘC TÍNH, đặt riêng ngoài Model** (ADR-0010) — là một phần của nguyên tắc cốt lõi
    "Tương thích đối tác" ngay dưới.
+11. **Chữ ít, icon trước** (người dùng chốt 27/10): nút ưu tiên icon (`Tpa.IconButton` + `Tpa.Icon.*` trong `Dark.xaml`), kèm tối đa
+   1–2 chữ khi icon chưa đủ rõ; tooltip 2–5 chữ; mô tả 1 dòng ngắn. Lời nhắc / thông báo dòng lệnh cũng ngắn. KHÔNG chép nguyên văn
+   lời người dùng gợi ý vào giao diện — viết lại như chuyên gia UI/UX cho phần mềm kiến trúc chuyên nghiệp (vd. "Gốc", không phải
+   "Về mặc định của tool"). Không thêm nút ít tác dụng (đã bỏ "Bỏ thay đổi").
+12. **Thao tác chính của tab đặt trên đầu, cạnh tên tab** (vd. icon Lưu) qua `TPArch.UI.Shell.TabHeader.Actions` — không đặt
+   thanh nút ở đáy tab. Icon Lưu tô màu nhấn khi có thay đổi chưa lưu, mờ khi không có gì để lưu.
+13. **Hộp chọn file mở sẵn đúng thư mục**: thư mục dùng lần trước (nhớ trong %AppData%\TPArch) → thư mục bản vẽ; khi mở file thì
+   chọn sẵn file mới nhất. Người dùng không phải đi tìm.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

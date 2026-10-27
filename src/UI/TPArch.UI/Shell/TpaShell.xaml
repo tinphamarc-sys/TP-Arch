@@ -228,11 +228,16 @@
 
       <!-- Trang tab: tên + mô tả + nội dung -->
       <DockPanel Grid.Column="1">
-        <StackPanel DockPanel.Dock="Top" Margin="12,12,12,4">
-          <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
-          <TextBlock Text="{Binding Selected.Subtitle}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"
-                     Foreground="{DynamicResource Tpa.TextMuted}" />
-        </StackPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="12,12,10,4">
+          <!-- Nút thao tác chính của tab (shell:TabHeader.Actions trong view) — bên phải tên tab -->
+          <ContentControl DockPanel.Dock="Right" VerticalAlignment="Top" Focusable="False"
+                          Content="{Binding Selected.View.(shell:TabHeader.Actions)}" />
+          <StackPanel>
+            <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+            <TextBlock Text="{Binding Selected.Subtitle}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Tpa.TextMuted}" />
+          </StackPanel>
+        </DockPanel>
         <ContentControl Content="{Binding Selected.View}" Focusable="False" />
       </DockPanel>
 

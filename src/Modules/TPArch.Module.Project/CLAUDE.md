@@ -73,7 +73,7 @@ Services/IProjectDraft      phần dịch vụ tab dùng (không kiểu AutoCAD)
 Commands/ProjectCommands    TPA_PROJECT_SAVE, TPA_LEVELS_FORM, TPA_GRID_FORM; ProjectCommands.Views.cs: TPA_PLAN_VIEW / _LEVELMARK(_NEW) / _VIEW_UPDATE
 Services/ViewRenderer       ViewRenderer (khung tên, ký hiệu cos), ViewReader (đọc / LevelAt), ViewUpdater (cập nhật tất cả) (form TPArch.UI.Grids.GridDialog + TPArch.Cad.AutoCAD.Grids.GridRenderer)
 ViewModels/                 ProjectViewModel (tab), LevelsDialogViewModel (bảng tầng), LevelRowViewModel
-Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục & Cos), ViewsView (Khung nhìn), AnnotateView (Chú thích) — chung ProjectViewModel; ProjectSaveBar; LevelsDialog; ElevationPreview
+Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục & Cos), ViewsView (Khung nhìn), AnnotateView (Chú thích) — chung ProjectViewModel; icon Lưu cạnh tên tab qua `shell:TabHeader.Actions` (không còn ProjectSaveBar); LevelsDialog; ElevationPreview
 ```
 
 - I8c: ký hiệu cos block động — `ViewRenderer.UpdateMark` so `DynamicBlockTableRecord` (không gán lại định nghĩa gốc → giữ tham số động); `SymbolEditSync`

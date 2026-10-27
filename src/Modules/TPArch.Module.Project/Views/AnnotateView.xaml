@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
              xmlns:views="clr-namespace:TPArch.Module.Project.Views"
+             xmlns:shell="clr-namespace:TPArch.UI.Shell;assembly=TPArch.UI"
              Background="{DynamicResource Tpa.Background}">
   <UserControl.Resources>
     <ResourceDictionary>
@@ -12,8 +13,24 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <!-- Tab "Chú thích" (ADR-0007): ghi cos + ký hiệu cos; dim + tag tự động (R6b). DataContext = ProjectViewModel. -->
+  <!-- Lưu ký hiệu cos đang chọn = icon cạnh tên tab (quy tắc giao diện 12), sáng khi có thay đổi -->
+  <shell:TabHeader.Actions>
+    <Button Style="{DynamicResource Tpa.IconButton}" Tag="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip="Lưu vào bản vẽ">
+      <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Save}" />
+    </Button>
+  </shell:TabHeader.Actions>
   <DockPanel>
-    <views:ProjectSaveBar DockPanel.Dock="Bottom" />
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="14,0,14,4">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock">
+          <Style.Triggers>
+            <Trigger Property="Text" Value="">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="12,4,12,12">
         <Expander Style="{StaticResource Tpa.Section}" Header="Cao độ (cos)" b:ExpanderMemory.Key="annotate.cos" IsExpanded="True">

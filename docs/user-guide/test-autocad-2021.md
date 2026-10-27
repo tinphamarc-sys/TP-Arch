@@ -619,6 +619,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 530 | ↺ Về mặc định của tool → Enter | Không làm gì (mặc định Không) |
 | 531 | ↺ Về mặc định của tool → C (Có) | ⚙ Tiêu chuẩn + kịch bản về mặc định; thông tin dự án, tầng, lưới, kiểu tường / cửa, tường đã vẽ giữ nguyên; báo file sao lưu |
 | 532 | ⤒ Nạp hồ sơ… → chọn file sao lưu vừa báo (trong %AppData%\TPArch\Backups) | Thiết lập trở lại như trước khi về mặc định |
+| 533 | (Giao diện mới 27/10 lần 2) Mở tab Dự án | Icon Lưu (đĩa mềm) bên phải chữ "Dự án", mờ; đáy tab không còn thanh Lưu / Bỏ thay đổi; thẻ Hồ sơ có 3 nút icon Xuất / Nạp / Gốc |
+| 534 | Gõ một chữ vào Tên công trình | Icon Lưu sáng màu cam; rê chuột hiện "Lưu vào bản vẽ"; bấm → lưu, icon mờ lại |
+| 535 | Tab Chú thích | Cùng icon Lưu cạnh tên tab, hoạt động như 534 |
+| 536 | Xuất → lưu hồ sơ vào một thư mục khác thư mục bản vẽ (vd. D:\HoSo) | Lưu được; dòng lệnh "đã xuất …" |
+| 537 | Nạp | Hộp mở ngay thư mục D:\HoSo, ô tên file chọn sẵn hồ sơ mới nhất; Nạp chạy như 528 |
+| 538 | Bản vẽ khác chưa xuất / nạp lần nào trên máy mới → Nạp | Hộp mở ở thư mục của bản vẽ |
 
 ## G. Gửi kết quả cho Claude
 

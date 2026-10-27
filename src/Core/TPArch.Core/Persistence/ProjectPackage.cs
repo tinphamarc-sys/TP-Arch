@@ -109,6 +109,9 @@ namespace TPArch.Core.Persistence
         /// <summary>Thư mục sao lưu tự động trong %AppData%\TPArch (không đưa vào hồ sơ).</summary>
         public const string BackupFolder = "Backups";
 
+        /// <summary>File nhớ thư mục xuất / nạp hồ sơ gần nhất trong %AppData%\TPArch (riêng từng máy, không đưa vào hồ sơ).</summary>
+        public const string RecentFolderFile = "recent-folder.txt";
+
         /// <summary>File lớn hơn (byte) không đưa vào hồ sơ.</summary>
         public const long MaxFileBytes = 50L * 1024 * 1024;
 
@@ -141,7 +144,8 @@ namespace TPArch.Core.Persistence
         public static bool IncludeFile(string? relativePath)
         {
             string path = Normalize(relativePath);
-            return IsSafeRelativePath(path) && !path.StartsWith(BackupFolder + "/", StringComparison.OrdinalIgnoreCase);
+            return IsSafeRelativePath(path) && !path.StartsWith(BackupFolder + "/", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(path, RecentFolderFile, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Đường dẫn tương đối hợp lệ để GHI khi nạp (không tuyệt đối, không "..", không ổ đĩa) — chặn file hồ sơ lạ ghi ra ngoài thư mục TP-Arch.</summary>
@@ -220,6 +224,36 @@ namespace TPArch.Core.Persistence
             text.Append($", {package.Files.Count} file thư viện cá nhân.");
             return text.ToString();
         }
+
+        /// <summary>
+        /// Thư mục mở sẵn của hộp chọn file hồ sơ: thư mục dùng lần trước (nếu còn) → thư mục bản vẽ → rỗng (để AutoCAD tự chọn).
+        /// <paramref name="exists"/> kiểm tra thư mục có trên máy (truyền <c>Directory.Exists</c>).
+        /// </summary>
+        public static string PickFolder(string? remembered, string? drawingFolder, Func<string, bool> exists)
+        {
+            if (exists is null)
+            {
+                throw new ArgumentNullException(nameof(exists));
+            }
+
+            foreach (string? folder in new[] { remembered, drawingFolder })
+            {
+                if (!string.IsNullOrWhiteSpace(folder) && exists(folder!.Trim()))
+                {
+                    return folder.Trim();
+                }
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>File hồ sơ chọn sẵn khi nạp: file .tpaproj sửa gần nhất trong danh sách (đường dẫn, thời điểm sửa); không có → null.</summary>
+        public static string? NewestPackage(IEnumerable<KeyValuePair<string, DateTime>> files) =>
+            (files ?? Enumerable.Empty<KeyValuePair<string, DateTime>>())
+                .Where(f => !string.IsNullOrEmpty(f.Key) && f.Key.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(f => f.Value)
+                .Select(f => (string?)f.Key)
+                .FirstOrDefault();
 
         /// <summary>Tên file gợi ý khi lưu: tên dự án (bỏ ký tự cấm) hoặc tên bản vẽ + đuôi .tpaproj.</summary>
         public static string SuggestFileName(string? projectName, string? drawingName)

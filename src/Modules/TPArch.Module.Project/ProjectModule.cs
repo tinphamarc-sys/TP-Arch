@@ -73,7 +73,7 @@ namespace TPArch.Module.Project
             // Một ViewModel dùng chung cho 4 tab của module (ADR-0007): Dự án, Trục & Cos, Khung nhìn, Chú thích.
             ProjectViewModel? shared = null;
             ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary);
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin công trình — dùng cho khung tên, ghi chú.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin và hồ sơ dự án.",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Tầng, cao độ, lưới trục chung, mặt bằng các tầng.",
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));

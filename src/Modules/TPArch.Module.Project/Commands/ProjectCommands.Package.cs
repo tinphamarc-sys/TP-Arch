@@ -15,9 +15,10 @@ using TPArch.Module.Project.Services;
 namespace TPArch.Module.Project.Commands
 {
     /// <summary>
-    /// Hồ sơ dự án TP-Arch (spec docs/specs/project/project-package.md, người dùng yêu cầu 27/10): Lưu (<c>TPA_PROJECT_EXPORT</c>) mọi bản ghi thiết lập
-    /// của bản vẽ + thư viện cá nhân %AppData%\TPArch ra file <c>.tpaproj</c>; Nạp (<c>TPA_PROJECT_IMPORT</c>) ở máy khác → đủ thiết lập; Về mặc định
-    /// (<c>TPA_PROJECT_RESET</c>) đưa ⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định. Nạp / Về mặc định luôn tự sao lưu trước vào %AppData%\TPArch\Backups.
+    /// Hồ sơ dự án TP-Arch (spec docs/specs/project/project-package.md, người dùng yêu cầu 27/10): Xuất (<c>TPA_PROJECT_EXPORT</c>) mọi bản ghi thiết lập
+    /// của bản vẽ + thư viện cá nhân %AppData%\TPArch ra file <c>.tpaproj</c>; Nạp (<c>TPA_PROJECT_IMPORT</c>) ở máy khác → đủ thiết lập; Gốc
+    /// (<c>TPA_PROJECT_RESET</c>) đưa ⚙ Tiêu chuẩn + kịch bản bản vẽ về mặc định. Nạp / Gốc luôn tự sao lưu trước vào %AppData%\TPArch\Backups.
+    /// Hộp chọn file mở sẵn thư mục xuất / nạp lần trước (nhớ ở %AppData%\TPArch\recent-folder.txt) → thư mục bản vẽ; Nạp chọn sẵn file mới nhất.
     /// Quy tắc chọn bản ghi / file ở Core <see cref="ProjectPackages"/>.
     /// </summary>
     public sealed partial class ProjectCommands
@@ -27,18 +28,19 @@ namespace TPArch.Module.Project.Commands
         [CommandMethod(ProjectCommandNames.PackageExport)]
         public void ExportPackage()
         {
-            Run("lưu hồ sơ dự án", (doc, ed, service) =>
+            Run("xuất hồ sơ dự án", (doc, ed, service) =>
             {
                 if (service.Pending != null)
                 {
-                    ed.WriteMessage("\nTP-Arch: thông tin dự án đang sửa trên tab chưa Lưu — hồ sơ lấy bản đã lưu trong bản vẽ.");
+                    ed.WriteMessage("\nTP-Arch: thông tin chưa lưu trên tab không có trong hồ sơ.");
                 }
 
-                string folder = Path.GetDirectoryName(doc.Name) ?? string.Empty;
-                var options = new PromptSaveFileOptions("\nLưu hồ sơ dự án")
+                string folder = PackageFolder(doc);
+                var options = new PromptSaveFileOptions("\nXuất hồ sơ dự án")
                 {
                     Filter = ProjectPackages.FileFilter,
-                    DialogCaption = "TP-Arch — lưu hồ sơ dự án (mọi thiết lập + thư viện cá nhân)",
+                    DialogCaption = "Xuất hồ sơ dự án",
+                    InitialDirectory = folder,
                     InitialFileName = Path.Combine(folder, ProjectPackages.SuggestFileName(service.GetCurrent().Info.Name, doc.Name)),
                 };
                 PromptFileNameResult picked = ed.GetFileNameForSave(options);
@@ -52,7 +54,8 @@ namespace TPArch.Module.Project.Commands
                     ? picked.StringResult
                     : picked.StringResult + ProjectPackages.Extension;
                 File.WriteAllText(path, ProjectPackages.Serialize(package), new UTF8Encoding(false));
-                ed.WriteMessage($"\nTP-Arch: đã lưu hồ sơ {path}\n  {ProjectPackages.Describe(package)}\n  Máy khác: tab Dự án › Nạp hồ sơ… → chọn file này.");
+                RememberFolder(path);
+                ed.WriteMessage($"\nTP-Arch: đã xuất {path}\n  {ProjectPackages.Describe(package)}");
             });
         }
 
@@ -61,16 +64,25 @@ namespace TPArch.Module.Project.Commands
         {
             Run("nạp hồ sơ dự án", (doc, ed, service) =>
             {
+                string folder = PackageFolder(doc);
                 var options = new PromptOpenFileOptions("\nNạp hồ sơ dự án")
                 {
                     Filter = ProjectPackages.FileFilter,
-                    DialogCaption = "TP-Arch — nạp hồ sơ dự án",
+                    DialogCaption = "Nạp hồ sơ dự án",
+                    InitialDirectory = folder,
                 };
+                if (NewestPackageIn(folder) is string newest)
+                {
+                    options.InitialFileName = newest;
+                }
+
                 PromptFileNameResult picked = ed.GetFileNameForOpen(options);
                 if (picked.Status != PromptStatus.OK)
                 {
                     return;
                 }
+
+                RememberFolder(picked.StringResult);
 
                 ProjectPackage package;
                 try
@@ -84,7 +96,7 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 ed.WriteMessage("\nTP-Arch: " + ProjectPackages.Describe(package));
-                var ask = new PromptKeywordOptions("\nNạp vào bản vẽ đang mở (thay các thiết lập cùng loại; đối tượng đã vẽ giữ nguyên, tự sao lưu trước)")
+                var ask = new PromptKeywordOptions("\nNạp vào bản vẽ này? (thay thiết lập, giữ đối tượng, tự sao lưu)")
                 {
                     AllowNone = true, AppendKeywordsToMessage = true,
                 };
@@ -100,9 +112,9 @@ namespace TPArch.Module.Project.Commands
                 string library = "Skip";
                 if (package.Files.Count > 0)
                 {
-                    var files = new PromptKeywordOptions($"\nThư viện cá nhân trong hồ sơ ({package.Files.Count} file)") { AllowNone = true, AppendKeywordsToMessage = true };
-                    files.Keywords.Add("Merge", "Them", "Thêm file chưa có");
-                    files.Keywords.Add("Overwrite", "Ghide", "Ghi đè cả file trùng tên");
+                    var files = new PromptKeywordOptions($"\nThư viện cá nhân ({package.Files.Count} file)") { AllowNone = true, AppendKeywordsToMessage = true };
+                    files.Keywords.Add("Merge", "Them", "Thêm mới");
+                    files.Keywords.Add("Overwrite", "Ghide", "Ghi đè");
                     files.Keywords.Add("Skip", "Boqua", "Bỏ qua");
                     files.Keywords.Default = "Merge";
                     PromptResult choice = ed.GetKeywords(files);
@@ -131,20 +143,18 @@ namespace TPArch.Module.Project.Commands
                 (int written, int kept) = library == "Skip" ? (0, 0) : WriteLibrary(package, overwrite: library == "Overwrite");
                 AfterSettingsReplaced(service);
                 ed.WriteMessage($"\nTP-Arch: đã nạp {records} mục thiết lập"
-                    + (library == "Skip" ? string.Empty : $", {written} file thư viện" + (kept > 0 ? $" (giữ {kept} file trùng tên của máy này)" : string.Empty))
-                    + $". Bản sao lưu trước khi nạp: {backup}"
-                    + "\n  Vẽ lại theo thiết lập mới: tab Khung nhìn › ⟳ Cập nhật tất cả; Cài đặt › Áp dụng lại cho tường.");
+                    + (library == "Skip" ? string.Empty : $", {written} file thư viện" + (kept > 0 ? $" (giữ {kept} file trùng)" : string.Empty))
+                    + $".\n  Sao lưu: {backup}"
+                    + "\n  Vẽ lại theo thiết lập mới: Khung nhìn › ⟳ Cập nhật tất cả.");
             });
         }
 
         [CommandMethod(ProjectCommandNames.ResetDefaults)]
         public void ResetDefaults()
         {
-            Run("về mặc định", (doc, ed, service) =>
+            Run("khôi phục thiết lập gốc", (doc, ed, service) =>
             {
-                string names = string.Join("; ", ProjectPackages.ResetKeys.Select(ProjectPackages.DisplayName));
-                bool? sure = AskYesNo(ed, $"\nĐưa {names} về MẶC ĐỊNH của tool? Giữ thông tin dự án, tầng, lưới, kiểu tường / cửa và mọi đối tượng; tự sao lưu trước",
-                    defaultYes: false);
+                bool? sure = AskYesNo(ed, "\nKhôi phục ⚙ Tiêu chuẩn và kịch bản bản vẽ về gốc? (giữ dự án, kiểu, đối tượng; tự sao lưu)", defaultYes: false);
                 if (sure != true)
                 {
                     return;
@@ -155,9 +165,65 @@ namespace TPArch.Module.Project.Commands
                 int removed = db.Run(tr => ProjectPackages.ResetKeys.Count(key => EnvelopeStore.RemoveNamed(tr, db, key)));
                 AfterSettingsReplaced(service);
                 ed.WriteMessage(removed > 0
-                    ? $"\nTP-Arch: đã về mặc định ({removed} mục). Muốn lấy lại: Nạp hồ sơ… → {backup}"
-                    : "\nTP-Arch: bản vẽ đang dùng mặc định sẵn — không có gì để đổi.");
+                    ? $"\nTP-Arch: đã khôi phục gốc. Sao lưu: {backup}"
+                    : "\nTP-Arch: đang dùng thiết lập gốc.");
             });
+        }
+
+        private static string RecentFolderPath => Path.Combine(LibraryRoot, ProjectPackages.RecentFolderFile);
+
+        /// <summary>Thư mục mở sẵn của hộp chọn hồ sơ: thư mục xuất / nạp lần trước → thư mục bản vẽ.</summary>
+        private static string PackageFolder(Document doc)
+        {
+            string remembered = string.Empty;
+            try
+            {
+                if (File.Exists(RecentFolderPath))
+                {
+                    remembered = File.ReadAllText(RecentFolderPath, Encoding.UTF8).Trim();
+                }
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Không đọc được thư mục hồ sơ gần nhất.", ex);
+            }
+
+            string drawing = Path.IsPathRooted(doc.Name) ? Path.GetDirectoryName(doc.Name) ?? string.Empty : string.Empty;
+            return ProjectPackages.PickFolder(remembered, drawing, Directory.Exists);
+        }
+
+        /// <summary>Nhớ thư mục chứa file hồ sơ vừa xuất / nạp (lỗi ghi → bỏ qua, chỉ là tiện ích).</summary>
+        private static void RememberFolder(string packagePath)
+        {
+            try
+            {
+                Directory.CreateDirectory(LibraryRoot);
+                File.WriteAllText(RecentFolderPath, Path.GetDirectoryName(packagePath) ?? string.Empty, new UTF8Encoding(false));
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Không ghi được thư mục hồ sơ gần nhất.", ex);
+            }
+        }
+
+        /// <summary>File .tpaproj mới nhất trong thư mục (chọn sẵn khi nạp) — đường dẫn đầy đủ hoặc null.</summary>
+        private static string? NewestPackageIn(string folder)
+        {
+            if (folder.Length == 0 || !Directory.Exists(folder))
+            {
+                return null;
+            }
+
+            try
+            {
+                return ProjectPackages.NewestPackage(Directory.GetFiles(folder, "*" + ProjectPackages.Extension)
+                    .Select(f => new KeyValuePair<string, DateTime>(f, File.GetLastWriteTimeUtc(f))));
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Không liệt kê được hồ sơ trong thư mục.", ex);
+                return null;
+            }
         }
 
         /// <summary>Hồ sơ của bản vẽ đang mở: mọi bản ghi TP-Arch trong NOD (trừ bản ghi riêng từng file) + thư viện cá nhân.</summary>

@@ -45,6 +45,7 @@ namespace TPArch.Core.Tests.Persistence
         [InlineData("DoorLibrary/cua.json", true)]
         [InlineData("Grids\\grid-templates.json", true)]
         [InlineData("Backups/A.tpaproj", false)]
+        [InlineData("recent-folder.txt", false)]
         [InlineData("../evil.dll", false)]
         [InlineData("C:/Windows/x.dll", false)]
         [InlineData("/etc/passwd", false)]
@@ -64,6 +65,29 @@ namespace TPArch.Core.Tests.Persistence
         {
             Assert.Equal("Nhà A_B.tpaproj", ProjectPackages.SuggestFileName("Nhà A/B", "x.dwg"));
             Assert.Equal("Ban ve 1.tpaproj", ProjectPackages.SuggestFileName("", "Ban ve 1.dwg"));
+        }
+
+        [Fact]
+        public void Dialog_Opens_At_Last_Folder_Then_Drawing_Folder()
+        {
+            Func<string, bool> exists = f => f == "D:/HoSo" || f == "D:/BanVe";
+            Assert.Equal("D:/HoSo", ProjectPackages.PickFolder("D:/HoSo", "D:/BanVe", exists));
+            Assert.Equal("D:/BanVe", ProjectPackages.PickFolder("E:/DaXoa", "D:/BanVe", exists));
+            Assert.Equal("D:/BanVe", ProjectPackages.PickFolder(null, "D:/BanVe", exists));
+            Assert.Equal(string.Empty, ProjectPackages.PickFolder("", "", exists));
+        }
+
+        [Fact]
+        public void Newest_Package_Is_Preselected()
+        {
+            var files = new[]
+            {
+                new System.Collections.Generic.KeyValuePair<string, DateTime>("A.tpaproj", new DateTime(2026, 10, 1)),
+                new System.Collections.Generic.KeyValuePair<string, DateTime>("B.TPAPROJ", new DateTime(2026, 10, 20)),
+                new System.Collections.Generic.KeyValuePair<string, DateTime>("C.dwg", new DateTime(2026, 10, 27)),
+            };
+            Assert.Equal("B.TPAPROJ", ProjectPackages.NewestPackage(files));
+            Assert.Null(ProjectPackages.NewestPackage(Array.Empty<System.Collections.Generic.KeyValuePair<string, DateTime>>()));
         }
 
         [Fact]

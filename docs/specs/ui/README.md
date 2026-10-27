@@ -38,6 +38,14 @@ PaletteHost dùng khung; module đăng ký tab theo `PaletteTabIds`; ô chưa c�
 - Thu gọn: chỉ icon, rê chuột hiện tên. Mở rộng: icon + tên ngắn + tên chặng. Nhớ trạng thái + tab đang mở.
 - Icon tự vẽ (nét 1,5 px, lưới 20 × 20, bo nhẹ, theo màu theme). Tab chưa có (đang làm) hiện mờ + "sắp có".
 - Mỗi tab tạo một lần, giữ lại khi chuyển (không mất dữ liệu đang nhập).
+- Thao tác chính của tab (vd. **Lưu**) là icon bên phải tên tab: view gán `shell:TabHeader.Actions` (xmlns
+  `clr-namespace:TPArch.UI.Shell;assembly=TPArch.UI`); khung tự đặt cạnh tiêu đề, DataContext = DataContext của view. Phần tử này nằm trong
+  cây của khung → style / icon phải `DynamicResource`. Không đặt thanh nút Lưu ở đáy tab (chốt 27/10).
+- Nút icon: `Tpa.IconButton` (28 × 28, `Tag=True` → màu nhấn, vd. `Tag="{Binding IsDirty}"`), `Tpa.IconButton.Accent`; icon `Path`
+  style `Tpa.Icon` + hình `Tpa.Icon.Save / Export / Import / Reset` (lưới 20 × 20, nét 1,5). Thêm icon mới vào `Dark.xaml` cùng lưới.
+- Chữ (chốt 27/10): nhãn nút ≤ 2 chữ, tooltip 2–5 chữ, mô tả 1 dòng; viết lại cho gọn, chuyên nghiệp — không chép nguyên văn yêu cầu.
+- Hộp chọn file: mở ở thư mục dùng lần trước → thư mục bản vẽ; khi mở file chọn sẵn file mới nhất (mẫu: `ProjectPackages.PickFolder /
+  NewestPackage`, lệnh `TPA_PROJECT_IMPORT`).
 
 ## 2. Bố trí chức năng theo quy trình
 
