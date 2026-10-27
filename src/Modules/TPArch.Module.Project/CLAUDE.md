@@ -98,3 +98,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 
 - G6: `SaveSharedGrid` → `AskGridFollow` (đếm qua `TPArch.Cad.AutoCAD.Grids.GridFollowers`, hỏi Dời theo / Bỏ qua lần này nếu `GridSystem.FollowComponents`), ghi lưới,
   rồi `IGridFollower.Apply` của từng module — cùng lệnh, một bước UNDO. Ô bật / tắt ở `GridDialog`. Spec grid-v2 "Ghi chú G6".
+- G7: `TPA_SECTION_VIEW` từ khóa Trục (Core `SectionRules.AlongAxis` / `AxisTitle`, đọc lưới `GridReader`); `BottomDimReserve` chừa dim quạt (`BottomReserve(chains, fans…)`).
+  Mẫu lưới cá nhân ở `TPArch.UI.Grids` (`IGridTemplateStore` / `FileGridTemplateStore`, Core `PersonalGridLibrary`).
+

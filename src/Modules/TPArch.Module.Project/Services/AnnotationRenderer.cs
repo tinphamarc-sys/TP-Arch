@@ -526,7 +526,8 @@ namespace TPArch.Module.Project.Services
             List<DimChain> chains = AnnotationRules.DimChains(placed!.System, solids, _settings.Dim.Spacing(scale), set.Sides,
                 new GridLayoutOptions { Tolerances = _settings.Grid });
             (Vector2 gmin, _) = ViewRules.GridBounds(placed.System, radius);
-            return AnnotationRules.BottomReserve(chains, gmin.Y, TextHeight);
+            List<FanDim> fans = AnnotationRules.FanDims(placed.System, _settings.Dim.Spacing(scale), new GridLayoutOptions { Tolerances = _settings.Grid });
+            return AnnotationRules.BottomReserve(chains, fans, gmin.Y, TextHeight); // G7: chừa cả dim quạt / cung
         }
 
         internal PlacedGrid? GridByHandle(long handle)

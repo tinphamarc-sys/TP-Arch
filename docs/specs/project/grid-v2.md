@@ -182,7 +182,7 @@ Mọi thay đổi qua lệnh (một bước UNDO), rồi cập nhật mọi bloc
 | G4 | Lưới quạt + trục cung: vẽ cung, cột hướng tâm, mặt cắt / trích đoạn qua cung, dim góc + bán kính — **đã code 27/10** (+ đẩy bóng tên chồng nhau, dim nhóm xiên trong trích đoạn; F 437–443) | 2 | Quạt 90° × 3 cung đúng mọi khung nhìn |
 | G5 | Cấu kiện cong: tường cong, dầm cong, sàn / phòng biên cong, mặt cắt + 3D — **G5a tường cong đã code 27/10** (F 444–453); **G5b dầm cong, sàn / phòng diện tích cung thật, vẽ cung bằng chuột, grip giữa cung, nét vẽ bằng cung thật đã code 27/10** (F 454–465) | 3–4 | Khối lượng tường / sàn cong khớp tính tay |
 | G6 | Cấu kiện đi theo lưới (bật mặc định), giữ độ lệch tâm — **đã code 27/10** (F 466–475) | 1–2 | Sửa khoảng trục → cột / dầm / tường dịch đúng, cột biên vẫn sát mép; một UNDO trả lại |
-| G7 | Mặt cắt "dọc trục B", mẫu cá nhân, tài liệu + mục F | 1–2 | Hướng dẫn thử đủ |
+| G7 | Mặt cắt "dọc trục B", mẫu cá nhân, tài liệu + mục F — **đã code 27/10** (F 476–481, hướng dẫn `docs/user-guide/luoi-truc-v2.md`) | 1–2 | Hướng dẫn thử đủ |
 
 Tổng ước 15–20 lượt. Sau G7 mới quay lại R6c, R7.
 
@@ -429,4 +429,20 @@ Nghiệm thu: F 466–475. Test `GridFollowTests`.
   dời → dòng lệnh "Cấu kiện gắn lưới sẽ đi theo: 12 cột, 8 dầm, 6 tường [Dời theo / Bỏ qua lần này]" (Enter = dời; ESC = bỏ qua lần này, lưới vẫn lưu); dời SAU
   khi ghi lưới, cùng lệnh → một lần U trả lại cả lưới + cấu kiện. Đoạn thò của Dim tự động (`SetSharedGrid`) không dời gì nên không hỏi.
 - Chưa làm (G7): sàn / phòng đi theo (biên lưu toạ độ — chọn lại vùng), dầm vẽ tự do không qua nút / tường nhiều đoạn chưa gắn được.
+
+## Ghi chú G7 — hoàn thiện (chốt khi code, 27/10)
+
+Nghiệm thu: F 476–481. Test `GridFinishTests`. Hướng dẫn người dùng: `docs/user-guide/luoi-truc-v2.md`.
+
+- **Mặt cắt dọc trục** (`SectionRules.AlongAxis`, `AxisTitle`): `TPA_SECTION_VIEW` từ khóa **Trục** → bấm sát trục (≤ 2000 mm, mọi block lưới) → đường cắt = cả
+  trục thẳng (gồm đoạn thò, theo chiều trục) → bấm phía nhìn; ký hiệu gợi ý = tên trục (nếu chưa dùng), tên khung "MẶT CẮT DỌC TRỤC B" (`SectionView.Title`).
+  Trục cung → báo, không tạo.
+- **Mẫu lưới cá nhân** (`PersonalGridLibrary`, `GridTemplate.IsPersonal`): file `%AppData%\TPArch\Grids\grid-templates.json` (UI `FileGridTemplateStore` qua
+  `IGridTemplateStore`); bảng lưới: ô tên + **Lưu mẫu** (cùng tên → thay, không phân biệt hoa thường), **Xóa mẫu** (chỉ mẫu ★); danh sách = mẫu có sẵn + mẫu ★.
+  File hỏng → coi như trống.
+- **Bảng nhỏ dầm**: ô Dài của dầm cong = dài cung tại lệch tim; gõ số → giữ góc quét + điểm đầu, đổi bán kính (`BeamRules.SetAxisLength`).
+- **Tên bản vẽ dưới mặt bằng** chừa cả dim quạt / cung (`AnnotationRules.BottomReserve(chains, fans, …)`: điểm thấp nhất của cung dim góc / đường dim bán kính +
+  một cỡ chữ).
+- Còn lại (sau bản 1, không chặn): dim tạm gõ số cho tường / dầm cong và khi vẽ trục, mini panel chế độ vẽ trục, grip uốn đoạn thẳng thành cung, sàn / phòng đi
+  theo lưới, dim góc / bán kính trong trích đoạn.
 

@@ -562,6 +562,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 473 | Lưới "Quạt 90°" có cột hướng tâm + dầm cong (F 459) → bảng lưới: đổi bước quạt / bán kính cung | Cột dời + xoay theo trục quạt (vẫn hướng tâm), dầm cong theo cung mới |
 | 474 | Bảng lưới: bỏ tick "Cột / dầm / tường gắn lưới đi theo khi sửa lưới" → OK; sửa khoảng trục | Không hỏi, cấu kiện đứng yên; tick lại → đi theo như cũ |
 | 475 | Bản vẽ có 2 tầng (2 mặt bằng, 2 block lưới) → sửa khoảng trục | Cấu kiện cả hai tầng dời đúng theo lưới của tầng mình |
+| 476 | (G7) Khung nhìn › ⊟ Mặt cắt → gõ T (Trục) → bấm sát trục B → bấm phía nhìn → Enter → bấm điểm đặt | Đường cắt chạy hết trục B; ký hiệu "B"; khung "MẶT CẮT DỌC TRỤC B" có cột / dầm / tường trên trục B bị cắt |
+| 477 | Như F 476 nhưng bấm sát một trục cung (lưới quạt) | Dòng lệnh báo "trục … là cung — mặt cắt dọc chỉ cho trục thẳng", không tạo gì |
+| 478 | Bảng lưới: gõ tên "Nhà phố của tôi" dưới Mẫu nhanh → Lưu mẫu → OK; mở bản vẽ MỚI → bảng lưới | Danh sách mẫu có "★ Nhà phố của tôi"; Dùng mẫu → đúng lưới đã lưu |
+| 479 | Chọn mẫu ★ → Xóa mẫu; lưu lại cùng tên với lưới khác | Mẫu biến khỏi danh sách; lưu cùng tên → thay mẫu cũ (không ra 2 mẫu) |
+| 480 | Bấm chọn dầm cong (F 459) → bảng nhỏ: ô Dài | Hiện dài CUNG; gõ 6000 → dầm cong dài 6 m theo cung, vẫn cùng góc quét, điểm đầu đứng yên |
+| 481 | Lưới quạt có dim tự động (F 438) đặt trong khung mặt bằng | Tên bản vẽ nằm dưới dim quạt / cung, không đè |
 
 ## G. Gửi kết quả cho Claude
 

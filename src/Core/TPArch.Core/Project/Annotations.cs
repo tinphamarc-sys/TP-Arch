@@ -1039,6 +1039,37 @@ namespace TPArch.Core.Project
             return lows.Count == 0 ? 0 : Math.Max(0, (gridMinY - lows.Min()) + (textHeight * 0.5));
         }
 
+        /// <summary>
+        /// Như trên + dim quạt / cung (G7): điểm thấp nhất của cung dim góc (kể cả khi cung đi qua điểm dưới cùng của đường tròn) và của đường dim bán kính;
+        /// chữ số dim quạt cần thêm một cỡ chữ.
+        /// </summary>
+        public static double BottomReserve(IEnumerable<DimChain> chains, IEnumerable<FanDim> fans, double gridMinY, double textHeight)
+        {
+            double reserve = BottomReserve(chains, gridMinY, textHeight);
+            foreach (FanDim fan in fans ?? Array.Empty<FanDim>())
+            {
+                double low = Math.Min(fan.At.Y, Math.Min(fan.A.Y, fan.B.Y));
+                if (fan.Angular)
+                {
+                    double r = fan.A.DistanceTo(fan.Center);
+                    double a0 = (fan.A - fan.Center).Angle;
+                    double sweep = Angles.Normalize((fan.B - fan.Center).Angle - a0);
+                    if (Angles.Normalize((-Math.PI / 2) - a0) <= sweep)
+                    {
+                        low = Math.Min(low, fan.Center.Y - r); // cung đi qua điểm thấp nhất
+                    }
+                }
+                else
+                {
+                    low = Math.Min(low, Math.Min(fan.A.Y, fan.B.Y) + (fan.At.Y - ((fan.A.Y + fan.B.Y) / 2)));
+                }
+
+                reserve = Math.Max(reserve, (gridMinY - low) + textHeight);
+            }
+
+            return reserve;
+        }
+
         private static bool SameStations(DimChain a, DimChain? b) =>
             b != null && a.Stations.Count == b.Stations.Count && a.Stations.Zip(b.Stations, (x, y) => Math.Abs(x - y) <= Merge).All(ok => ok);
 

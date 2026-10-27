@@ -341,32 +341,70 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                PromptPointResult first = ed.GetPoint(elevation
-                    ? "\nĐiểm đầu đường nhìn mặt đứng (đặt NGOÀI công trình, song song mặt nhà, trên mặt bằng tầng bất kỳ): "
-                    : "\nĐiểm đầu đường cắt trên mặt bằng: ");
-                if (first.Status != PromptStatus.OK)
+                var firstOptions = new PromptPointOptions(elevation
+                    ? "\nĐiểm đầu đường nhìn mặt đứng (đặt NGOÀI công trình, song song mặt nhà, trên mặt bằng tầng bất kỳ)"
+                    : "\nĐiểm đầu đường cắt trên mặt bằng")
                 {
-                    return;
+                    AppendKeywordsToMessage = true,
+                };
+                if (!elevation)
+                {
+                    firstOptions.Keywords.Add("Axis", "Truc", "Trục (cắt dọc một trục)"); // G7: mặt cắt "dọc trục B"
                 }
 
-                PromptPointResult second = ed.GetPoint(new PromptPointOptions(elevation ? "\nĐiểm cuối đường nhìn: " : "\nĐiểm cuối đường cắt: ") { BasePoint = first.Value, UseBasePoint = true });
-                if (second.Status != PromptStatus.OK)
+                PromptPointResult first = ed.GetPoint(firstOptions);
+                Matrix3d ucs = ed.CurrentUserCoordinateSystem;
+                Vector2 start, end;
+                Point3d sideBase;
+                string? axisTitle = null, axisName = null;
+                if (first.Status == PromptStatus.Keyword)
                 {
-                    return;
+                    PromptPointResult pick = ed.GetPoint("\nBấm sát trục cần cắt dọc: ");
+                    if (pick.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    Database gridDb = doc.Database;
+                    List<PlacedGrid> grids = gridDb.Run(tr => GridReader.All(tr, gridDb)).Select(g => g.Grid).ToList();
+                    Point3d at = pick.Value.TransformBy(ucs);
+                    if (!SectionRules.AlongAxis(grids, new Vector2(at.X, at.Y), 2000, out start, out end, out string picked, out string reason))
+                    {
+                        ed.WriteMessage("\nTP-Arch: " + reason);
+                        return;
+                    }
+
+                    axisName = picked;
+                    axisTitle = SectionRules.AxisTitle(picked);
+                    sideBase = pick.Value;
+                }
+                else
+                {
+                    if (first.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    PromptPointResult second = ed.GetPoint(new PromptPointOptions(elevation ? "\nĐiểm cuối đường nhìn: " : "\nĐiểm cuối đường cắt: ") { BasePoint = first.Value, UseBasePoint = true });
+                    if (second.Status != PromptStatus.OK)
+                    {
+                        return;
+                    }
+
+                    Point3d p0 = first.Value.TransformBy(ucs);
+                    Point3d p1 = second.Value.TransformBy(ucs);
+                    start = new Vector2(p0.X, p0.Y);
+                    end = new Vector2(p1.X, p1.Y);
+                    sideBase = second.Value;
                 }
 
-                PromptPointResult side = ed.GetPoint(new PromptPointOptions(elevation ? "\nBấm về phía CÔNG TRÌNH (phía nhìn): " : "\nBấm về PHÍA NHÌN (phía mũi tên): ") { BasePoint = second.Value, UseBasePoint = true });
+                PromptPointResult side = ed.GetPoint(new PromptPointOptions(elevation ? "\nBấm về phía CÔNG TRÌNH (phía nhìn): " : "\nBấm về PHÍA NHÌN (phía mũi tên): ") { BasePoint = sideBase, UseBasePoint = true });
                 if (side.Status != PromptStatus.OK)
                 {
                     return;
                 }
 
-                Matrix3d ucs = ed.CurrentUserCoordinateSystem;
-                Point3d p0 = first.Value.TransformBy(ucs);
-                Point3d p1 = second.Value.TransformBy(ucs);
                 Point3d ps = side.Value.TransformBy(ucs);
-                var start = new Vector2(p0.X, p0.Y);
-                var end = new Vector2(p1.X, p1.Y);
                 if (start.DistanceTo(end) < 1)
                 {
                     ed.WriteMessage("\nTP-Arch: đường cắt quá ngắn.");
@@ -378,7 +416,10 @@ namespace TPArch.Module.Project.Commands
                 ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
                 IEnumerable<string> usedNames = existing.Sections.Where(v => v.View.IsElevation == elevation).Select(v => v.View.Name)
                     .Concat(existing.Cuts.Where(c => SectionKinds.IsElevation(c.Cut.Kind) == elevation).Select(c => c.Cut.Name));
-                string suggested = elevation ? SectionRules.NextElevationName(usedNames) : SectionRules.NextName(usedNames);
+                List<string> used = usedNames.ToList();
+                string suggested = elevation ? SectionRules.NextElevationName(used)
+                    : axisName != null && axisName.Length > 0 && !used.Contains(axisName, StringComparer.OrdinalIgnoreCase) ? axisName // cắt dọc trục B → ký hiệu B
+                    : SectionRules.NextName(used);
                 PromptResult name = ed.GetString(new PromptStringOptions($"\nKý hiệu {what} <{suggested}>: ") { AllowSpaces = false });
                 if (name.Status != PromptStatus.OK)
                 {
@@ -403,6 +444,7 @@ namespace TPArch.Module.Project.Commands
                     EndY = end.Y,
                     LookLeft = lookLeft,
                     Kind = elevation ? SectionKinds.Elevation : SectionKinds.Section,
+                    Title = axisTitle ?? string.Empty,
                 };
 
                 var warnings = new List<string>();

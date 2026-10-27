@@ -78,3 +78,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
 
 - `Services/ComponentGridFollower.cs` (đăng ký `GridFollowers` ở `ComponentsModule`): Core `GridFollow.Column / Beam` → `ColumnRenderer.Update`, `BeamRenderer.RetrimAll(changed)`.
   Spec grid-v2 "Ghi chú G6".
+- G7: bảng nhỏ dầm — ô Dài = `BeamRules.AxisLength` (dầm cong = dài cung), patch gọi `BeamRules.SetAxisLength`.
+

@@ -46,7 +46,7 @@ namespace TPArch.Module.Components.Services
 
             if (Length.HasValue)
             {
-                BeamRules.SetLength(beam, Length.Value);
+                BeamRules.SetAxisLength(beam, Length.Value); // dầm cong: dài theo cung (G7)
             }
 
             if (beam.TopByLevel && level != null)

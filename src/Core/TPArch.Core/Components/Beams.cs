@@ -383,6 +383,26 @@ namespace TPArch.Core.Components
             }
         }
 
+        /// <summary>
+        /// Đổi chiều dài TRỤC (ô Dài của bảng nhỏ, G7): dầm thẳng = <see cref="SetLength"/>; dầm cong giữ góc quét + điểm đầu + hướng dây cung, đổi bán kính
+        /// sao cho dài cung tại lệch tim = <paramref name="length"/>.
+        /// </summary>
+        public static void SetAxisLength(Beam beam, double length)
+        {
+            if (!(ArcOf(beam) is Walls.WallArc arc))
+            {
+                SetLength(beam, length);
+                return;
+            }
+
+            double theta = Math.Abs(arc.Sweep);
+            double chord = 2 * Math.Sin(theta / 2) * ((length / theta) + (arc.Turn * beam.Offset));
+            if (length > Tolerance.Length && chord > Tolerance.Length)
+            {
+                beam.Length = chord;
+            }
+        }
+
         /// <summary>Đổi chiều dài, giữ điểm đầu.</summary>
         public static void SetLength(Beam beam, double length)
         {
