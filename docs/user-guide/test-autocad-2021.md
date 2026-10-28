@@ -672,6 +672,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 583 | (28/10) Bấm chọn một tường hở có trát (ngang) → mini panel hàng "Vữa đầu": bỏ ô Trái | Đầu trái hết lớp vữa bọc: nét trát dừng bằng đầu tường (khép bằng nét ngắn), đầu phải vẫn bọc; Ctrl+Z một lần là về như cũ |
 | 584 | Tường đứng → hàng "Vữa đầu" ghi Dưới / Trên; chọn nhiều tường rồi bỏ ô | Mỗi tường tắt đúng đầu dưới / trái của nó; tường kín hoặc không trát → không có hàng "Vữa đầu" |
 | 585 | Bấm chọn tường thẳng | Grip dời tường (ô vuông giữa) nằm ĐÚNG giữa tim tường; tường có cửa ở giữa → grip lùi ra ngoài mép cửa, vẫn trên tim |
+| 586 | (28/10) Bấm chọn tường hở có trát → mini panel | Hàng "Vữa đầu": hai ô Trái / Phải cùng một hàng, thẳng nhau và thẳng mép trái với "Không trim giao" + các ô nhập; ô Kiểu hiện đủ mã → hình → bề dày (không bị cắt "1.") |
 
 ## G. Gửi kết quả cho Claude
 

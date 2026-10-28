@@ -72,4 +72,6 @@
   bị AutoCAD đè lên góc trên trái. Ô / bảng tự đặt vị trí: `ShowModalWindow(AcApp.MainWindow.Handle, window, false)` + đặt lại ở `ContentRendered`.
 - 2026-10-28 — Danh sách mẫu hatch đọc từ acadiso.pat lúc AutoCAD vừa mở có thể rỗng (chưa có bản vẽ làm việc / FindFile lỗi) — KHÔNG nhớ danh sách rỗng
   (`HatchPatternCatalog`, `HatchPreviewCache`), có mẫu dự phòng Core `BuiltInHatchPatterns`.
+- 2026-10-28 — `Tpa.CheckBox` có `Margin="2,4"`: đặt `Margin="14,0,0,0"` cho MỘT ô trong hàng là ô đó lệch lên 4 px so với ô bên cạnh. Hàng ô chọn trong bảng: khung cao
+  bằng ô nhập (26), mọi ô `Margin="0"` + `VerticalAlignment="Center"`, chia cột bằng Grid thay vì lề.
 

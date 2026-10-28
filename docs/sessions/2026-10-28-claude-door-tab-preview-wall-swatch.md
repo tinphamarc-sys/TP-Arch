@@ -40,3 +40,7 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #2
   (Core `WallGripRules.MoveGripPoint`).
 - Test Core 834 xanh; biên dịch thử sạch. Chờ thử F 583–585.
 
+## Lần 4 — "căn chỉnh giao diện bị lệch" (ảnh mini panel tường)
+- Ô "Phải" cao hơn ô "Trái" 4 px: `Tpa.CheckBox` có lề 2,4, ô Phải ghi đè `Margin="14,0,0,0"` mất lề trên. Sửa: hàng là Grid 2 cột cao 26, ô `Margin 0` + giữa dọc;
+  "Không trim giao" cũng cao 26, lề 0 (thẳng mép trái với ô nhập). Ô Kiểu: mã / hình nhỏ lại để hiện đủ bề dày. Chờ thử F 586.
+
