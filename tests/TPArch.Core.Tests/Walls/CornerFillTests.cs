@@ -80,6 +80,44 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Hollow_Shell_Has_Concentric_Inner_Arc_Cutting_Both_Faces()
+        {
+            CornerFillShape? shape = CornerFillGeometry.Compute(P(0, 0), P(0, -1), P(-1, 0), 300, chamfer: false, shell: 100);
+            CornerFillShape? tooThick = CornerFillGeometry.Compute(P(0, 0), P(0, -1), P(-1, 0), 300, chamfer: false, shell: 5000);
+            CornerFillShape? chamfer = CornerFillGeometry.Compute(P(0, 0), P(1, 0), P(0, 1), 400, chamfer: true, shell: 100);
+
+            Assert.True(shape!.Hollow);
+            double inner = 300 - Math.Sqrt((400 * 400) - (300 * 300));
+            Assert.Equal(inner, shape.InnerDistance, 6);
+            Assert.All(shape.InnerEdge!, p => Assert.Equal(400, p.DistanceTo(P(-300, -300)), 6));
+            Assert.Equal(shape.Edge.Count + shape.InnerEdge!.Count, shape.Region().Count);    // vùng hatch = vỏ
+            Assert.False(tooThick!.Hollow);
+            Assert.True(chamfer!.Hollow);
+            double h = 400 * Math.Cos(Math.PI / 4);
+            Assert.Equal(400 * (h - 100) / h, chamfer.InnerDistance, 6);
+        }
+
+        [Fact]
+        public void Hollow_Tee_Fill_Keeps_Faces_Up_To_The_Shell()
+        {
+            Wall host = Line("h", 0, 0, 6000, 0, 200);
+            Wall stem = Line("s", 3000, -3000, 3000, 0, 100);
+            stem.SetFill(atStart: false, left: true, new CornerFill(atStart: false, left: true, 1000, chamfer: false) { Hollow = true, Shell = 200 });
+            Join(host, stem);
+
+            WallShape shape = WallGeometry.Compute(stem);
+            double inner = 1000 - Math.Sqrt((1200 * 1200) - (1000 * 1000));
+
+            // Mặt trái thân phụ: đoạn từ góc (2950, −100) xuống tới vỏ (2950, −100 − inner); mép trong của vỏ được vẽ.
+            Assert.Contains(shape.LeftEdgePieces, p => p.Points.Any(q => q.DistanceTo(P(2950, -100)) < 1e-6) && p.Points.Any(q => q.DistanceTo(P(2950, -100 - inner)) < 1e-6));
+            Assert.Contains(shape.LeftEdgePieces, p => p.Points.First().DistanceTo(P(2950, -100 - inner)) < 1e-6 && p.Points.Last().DistanceTo(P(2950 - inner, -100)) < 1e-6);
+
+            // Tường chủ chỉ hở mặt dưới đoạn vỏ chạm vào (không hở đoạn bao phần rỗng).
+            Assert.Contains(host.Joins.Gaps, g => g.Line == LineKind.Right && Math.Abs(g.From - 1950) < 1e-6 && Math.Abs(g.To - (2950 - inner)) < 1e-6);
+            Assert.DoesNotContain(host.Joins.Gaps, g => g.Line == LineKind.Right && g.From < 2950 - inner - 1 && g.To > 2950 - inner + 1);
+        }
+
+        [Fact]
         public void Fill_Follows_End_On_Reverse_And_Round_Trips()
         {
             Wall stem = Line("s", 0, 0, 0, 3000, 100);

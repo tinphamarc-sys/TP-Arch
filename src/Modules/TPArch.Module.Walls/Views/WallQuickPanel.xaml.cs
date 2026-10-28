@@ -24,6 +24,8 @@ namespace TPArch.Module.Walls.Views
 
         private void OnOffsetLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitOffsetCommand.Execute(null);
 
+        private void OnShellLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitShellCommand.Execute(null);
+
         private void OnHeightLostFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
             if (!_viewModel.HeightByLevel)

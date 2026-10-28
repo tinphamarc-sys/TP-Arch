@@ -22,7 +22,11 @@ namespace TPArch.Module.Walls.Commands
     /// </summary>
     public sealed partial class WallCommands
     {
-        /// <summary>Gộp HAI tường nối đầu nhau (thẳng hàng hoặc góc) thành một tường — tường đang sửa (2) / lựa chọn sẵn (2) / chọn lần lượt.</summary>
+        /// <summary>
+        /// Gộp tường THEO NHỊP LỆNH JOIN CỦA AUTOCAD (AGENTS.md mục 21, người dùng chốt 28/10; gõ tắt J1): chọn tường gốc hoặc nhiều tường một lúc → (chọn một thì
+        /// hỏi tiếp các tường nối vào) → mọi tường chạm đầu nối thành một tường, giữ mã tường gốc. Tường đang sửa / lựa chọn sẵn dùng luôn. Logic Core
+        /// <see cref="WallMerge.MergeAll"/>. Một bước UNDO; tự trim lại.
+        /// </summary>
         [CommandMethod(WallCommandNames.Merge, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void MergeWalls()
         {
@@ -30,49 +34,43 @@ namespace TPArch.Module.Walls.Commands
             {
                 Database db = doc.Database;
                 var warnings = new List<string>();
-                List<ObjectId> ids = MergeTargets(doc, ed, db, warnings);
+                List<WallItem> walls = JoinTargets(doc, ed, db, warnings);
                 PrintWarnings(ed, warnings);
-                if (ids.Count != 2)
+                if (walls.Count < 2)
                 {
+                    if (walls.Count == 1)
+                    {
+                        ed.WriteMessage("\nTP-Arch: chưa chọn tường nào để nối vào.");
+                    }
+
                     return;
                 }
 
-                ObjectId mergedId = ObjectId.Null;
-                string error = string.Empty;
-                var notes = new List<string>();
+                JoinAllResult result = WallMerge.MergeAll(walls.Select(w => w.Wall).ToList());
+                if (!result.Ok)
+                {
+                    ed.WriteMessage("\nTP-Arch: chưa gộp được — " + result.Error);
+                    return;
+                }
+
                 WallRenderer renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
-                    WallItem? first = WallSelection.TryRead(tr, ids[0], warnings);
-                    WallItem? second = WallSelection.TryRead(tr, ids[1], warnings);
-                    if (first is null || second is null)
+                    r.Update((BlockReference)tr.GetObject(walls[0].Id, OpenMode.ForWrite, false, true), result.Wall!);
+                    foreach (WallItem joined in walls.Skip(1).Where(w => result.Joined.Contains(w.Wall.Id)))
                     {
-                        error = "Tường không còn đọc được.";
-                        return;
+                        if (!joined.Id.IsErased)
+                        {
+                            r.Erase((BlockReference)tr.GetObject(joined.Id, OpenMode.ForWrite, false, true));
+                        }
                     }
-
-                    WallEditResult result = WallMerge.Merge(first.Wall, second.Wall);
-                    if (!result.Ok)
-                    {
-                        error = result.Error;
-                        return;
-                    }
-
-                    ApplyMerged(tr, r, first.Id, second.Id, result.Wall!);
-                    mergedId = first.Id;
-                    notes.AddRange(result.Notes);
                 });
 
-                if (error.Length > 0)
-                {
-                    ed.WriteMessage("\nTP-Arch: chưa gộp được — " + error);
-                    return;
-                }
-
-                PrintWarnings(ed, notes.Concat(renderer.Warnings));
+                PrintWarnings(ed, result.Notes.Concat(renderer.Warnings));
                 AutoJoin(ed, db, settings);
-                SelectForEdit(doc, ed, db, mergedId, warnings);
-                ed.WriteMessage("\nTP-Arch: đã gộp hai tường thành một (U để hoàn tác).");
+                SelectForEdit(doc, ed, db, walls[0].Id, warnings);
+                string skipped = result.Skipped > 0 ? $", {result.Skipped} tường không chạm đầu / khác kiểu giữ nguyên" : string.Empty;
+                ed.WriteMessage($"\nTP-Arch: đã nối {result.Joined.Count} tường vào tường gốc{skipped} (U để hoàn tác).");
             });
         }
 
@@ -80,18 +78,23 @@ namespace TPArch.Module.Walls.Commands
         /// Bo tường THEO NHỊP LỆNH FILLET CỦA AUTOCAD (AGENTS.md mục 21, người dùng chốt 28/10; gõ tắt F1): bán kính NHỚ RIÊNG (mặc định 0 như AutoCAD, đổi bằng
         /// phím R — lần sau dùng luôn, không hỏi lại). Rê chuột lên tường → nét tim đoạn đó sáng cam; bấm tường thứ nhất, rê tường thứ hai (xem trước), bấm → bo
         /// ngay. Hai tường chưa chạm → tự kéo / cắt cho gặp nhau (giữ phần chứa chỗ bấm); bán kính 0 = góc vuông. Hai cạnh kề của cùng một tường → bo góc đó.
-        /// Logic Core <see cref="WallFillet"/>. M = nhiều góc. Một lần U hoàn tác cả lệnh.
+        /// Logic Core <see cref="WallFillet"/>. M = nhiều góc. T = kiểu bo, nhớ riêng: uốn tường (gộp, bo đường vẽ) / bo đặc (tường giữ riêng, lấp góc trong — xây
+        /// rỗng bật ở mini panel). Một lần U hoàn tác cả lệnh.
         /// </summary>
         [CommandMethod(WallCommandNames.Fillet, CommandFlags.Redraw)]
         public void FilletWalls() => CornerCommand(chamfer: false);
 
-        /// <summary>Vát tường THEO NHỊP CHAMFER (gõ tắt CHA1): như <see cref="FilletWalls"/>, khoảng vát nhớ riêng (mặc định 0, đổi bằng phím D).</summary>
+        /// <summary>
+        /// Vát tường THEO NHỊP CHAMFER (gõ tắt CHA1): như <see cref="FilletWalls"/>, khoảng vát nhớ riêng (mặc định 0, đổi bằng phím D). Góc đã bo (cung) / đã vát:
+        /// bấm hai cạnh hai bên → bỏ cung cũ, vát lại (như AutoCAD trên polyline); F1 cũng thay vát cũ bằng cung.
+        /// </summary>
         [CommandMethod(WallCommandNames.Chamfer, CommandFlags.Redraw)]
         public void ChamferWalls() => CornerCommand(chamfer: true);
 
         private static void CornerCommand(bool chamfer)
         {
             string key = chamfer ? CommandMemory.ChamferDistance : CommandMemory.FilletRadius;
+            string solidKey = chamfer ? CommandMemory.ChamferSolid : CommandMemory.FilletSolid;
             Run(chamfer ? "vát tường" : "bo tường", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
@@ -128,14 +131,8 @@ namespace TPArch.Module.Walls.Commands
                             AddAxis(preview, hovered.Wall, at);
                             if (first.HasValue)
                             {
-                                WallFilletResult result = WallFillet.Apply(first.Value.Item.Wall, first.Value.Point, hovered.Wall, at, ToolCommandMemory.Get(key), chamfer);
-                                foreach (Wall? shaped in new[] { result.Merged, result.First, result.Second })
-                                {
-                                    if (shaped != null)
-                                    {
-                                        AddWallOutline(preview, shaped, PreviewPiece);
-                                    }
-                                }
+                                PreviewCorner(preview, first.Value.Item.Wall, first.Value.Point, hovered.Wall, at, ToolCommandMemory.Get(key), chamfer,
+                                    ToolCommandMemory.Current.GetFlag(solidKey));
                             }
                         }
                         catch (System.Exception)
@@ -151,14 +148,17 @@ namespace TPArch.Module.Walls.Commands
                         {
                             first = null;
                             double size = ToolCommandMemory.Get(key);
-                            string head = chamfer ? $"Vát {N(size)}" : $"Bán kính {N(size)}";
+                            bool solid = ToolCommandMemory.Current.GetFlag(solidKey);
+                            string head = (chamfer ? $"Vát {N(size)}" : $"Bán kính {N(size)}") + (solid ? (chamfer ? " · vát đặc" : " · bo đặc") : " · uốn tường");
                             string sizeKey = chamfer ? "D khoảng vát" : "R bán kính";
-                            var ask1 = new PromptPointOptions($"\n{head}{(multiple ? " · nhiều" : string.Empty)} — chọn tường thứ nhất [{sizeKey} · M nhiều]: ")
+                            string modeKey = solid ? "T uốn tường" : (chamfer ? "T vát đặc" : "T bo đặc");
+                            var ask1 = new PromptPointOptions($"\n{head}{(multiple ? " · nhiều" : string.Empty)} — chọn tường thứ nhất [{sizeKey} · {modeKey} · M nhiều]: ")
                             {
                                 AllowNone = true,
                                 AppendKeywordsToMessage = false,
                             };
                             AddKey(ask1, "Size", chamfer ? "D" : "R", chamfer ? "Khoảngvát" : "Bánkính");
+                            AddKey(ask1, "Mode", "T", "Kiểu");
                             AddKey(ask1, "Multiple", "M", "Nhiều");
                             PromptPointResult p1 = ed.GetPoint(ask1);
                             if (p1.Status == PromptStatus.Keyword)
@@ -166,6 +166,10 @@ namespace TPArch.Module.Walls.Commands
                                 if (p1.StringResult == "Multiple")
                                 {
                                     multiple = !multiple;
+                                }
+                                else if (p1.StringResult == "Mode")
+                                {
+                                    ToolCommandMemory.Set(solidKey, solid ? 0 : 1);
                                 }
                                 else
                                 {
@@ -204,33 +208,15 @@ namespace TPArch.Module.Walls.Commands
                             // Như AutoCAD: chọn xong hai đối tượng là làm ngay với số đã nhớ — không hỏi lại.
                             first = null;
                             preview.Clear();
-                            WallFilletResult result = WallFillet.Apply(wa.Wall, a, wb.Wall, b, ToolCommandMemory.Get(key), chamfer);
-                            if (!result.Ok)
+                            string error = solid
+                                ? ApplySolidCorner(ed, db, settings, wa, a, wb, b, size, chamfer)
+                                : ApplyBentCorner(ed, db, settings, wa, a, wb, b, size, chamfer);
+                            if (error.Length > 0)
                             {
-                                ed.WriteMessage("\nTP-Arch: " + (result.Error.Length > 0 ? result.Error : "chưa bo / vát được hai tường này."));
+                                ed.WriteMessage("\nTP-Arch: " + error);
                                 continue;
                             }
 
-                            bool same = wa.Id == wb.Id;
-                            WallRenderer renderer = Render(db, settings, r =>
-                            {
-                                Transaction tr = db.TransactionManager.TopTransaction;
-                                if (result.Merged != null && same)
-                                {
-                                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.Merged);
-                                }
-                                else if (result.Merged != null)
-                                {
-                                    ApplyMerged(tr, r, wa.Id, wb.Id, result.Merged);
-                                }
-                                else
-                                {
-                                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.First!);
-                                    r.Update((BlockReference)tr.GetObject(wb.Id, OpenMode.ForWrite, false, true), result.Second!);
-                                }
-                            });
-                            PrintWarnings(ed, result.Notes.Concat(renderer.Warnings));
-                            AutoJoin(ed, db, settings);
                             done++;
                             if (!multiple)
                             {
@@ -251,6 +237,153 @@ namespace TPArch.Module.Walls.Commands
                     ed.WriteMessage($"\nTP-Arch: đã {(chamfer ? "vát" : "bo")} {done} góc tường (U để hoàn tác).");
                 }
             });
+        }
+
+        /// <summary>Xem trước kết quả theo con trỏ: uốn tường → hai mép tường sau khi bo; bo đặc → mép bo (và mép trong của vỏ nếu xây rỗng).</summary>
+        private static void PreviewCorner(TransientPreview preview, Wall a, Vector2 pa, Wall b, Vector2 pb, double size, bool chamfer, bool solid)
+        {
+            if (solid && WallFillet.LocateFill(a, pa, b, pb) is FillCorner at)
+            {
+                WallFilletResult filled = WallFillet.Fill(a, pa, b, pb, size, chamfer);
+                if (filled.Filled != null && new WallLayout(filled.Filled).FillShape(at.AtStart, at.Left, finish: false) is CornerFillShape shape)
+                {
+                    preview.Add(EntityFactory.CreatePolyline(shape.Edge, false), TransientPreview.TentativeColor);
+                    if (shape.InnerEdge != null)
+                    {
+                        preview.Add(EntityFactory.CreatePolyline(shape.InnerEdge, false), TransientPreview.TentativeColor);
+                    }
+                }
+
+                return;
+            }
+
+            WallFilletResult result = WallFillet.Apply(a, pa, b, pb, solid ? 0 : size, chamfer);
+            foreach (Wall? shaped in new[] { result.Merged, result.First, result.Second })
+            {
+                if (shaped != null)
+                {
+                    AddWallOutline(preview, shaped, PreviewPiece);
+                }
+            }
+        }
+
+        /// <summary>Uốn tường (mặc định): hai tường kéo / cắt tới góc, bán kính &gt; 0 → gộp + bo / vát đường vẽ (Core <see cref="WallFillet.Apply"/>). Trả về lỗi (rỗng = xong).</summary>
+        private static string ApplyBentCorner(Editor ed, Database db, ProjectSettings settings, WallItem wa, Vector2 a, WallItem wb, Vector2 b, double size, bool chamfer)
+        {
+            WallFilletResult result = WallFillet.Apply(wa.Wall, a, wb.Wall, b, size, chamfer);
+            if (!result.Ok)
+            {
+                return result.Error.Length > 0 ? result.Error : "chưa bo / vát được hai tường này.";
+            }
+
+            bool same = wa.Id == wb.Id;
+            WallRenderer renderer = Render(db, settings, r =>
+            {
+                Transaction tr = db.TransactionManager.TopTransaction;
+                if (result.Merged != null && same)
+                {
+                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.Merged);
+                }
+                else if (result.Merged != null)
+                {
+                    ApplyMerged(tr, r, wa.Id, wb.Id, result.Merged);
+                }
+                else
+                {
+                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.First!);
+                    r.Update((BlockReference)tr.GetObject(wb.Id, OpenMode.ForWrite, false, true), result.Second!);
+                }
+            });
+            PrintWarnings(ed, result.Notes.Concat(renderer.Warnings));
+            AutoJoin(ed, db, settings);
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Bo / vát ĐẶC (tùy chọn T, người dùng chốt 28/10): hai tường giữ riêng, góc trong lấp đặc (<see cref="CornerFill"/>). Chưa nối → nối trước: kéo đầu một tường
+        /// tới tường kia (chữ T, không cắt tường kia) hoặc như bán kính 0 (góc L), tự trim, rồi bo. Số 0 = bỏ bo đặc ở góc đó.
+        /// </summary>
+        private static string ApplySolidCorner(Editor ed, Database db, ProjectSettings settings, WallItem wa, Vector2 a, WallItem wb, Vector2 b, double size, bool chamfer)
+        {
+            if (wa.Id == wb.Id)
+            {
+                return "bo đặc cần hai tường gặp nhau (chữ T / L) — bấm T để đổi sang uốn tường.";
+            }
+
+            Wall first = wa.Wall;
+            Wall second = wb.Wall;
+            if (WallFillet.LocateFill(first, a, second, b) is null)
+            {
+                string meet = MeetWalls(ed, db, settings, wa, a, wb, b, chamfer);
+                if (meet.Length > 0)
+                {
+                    return meet;
+                }
+
+                Wall? ra = db.Run(tr => WallSelection.TryRead(tr, wa.Id, new List<string>())?.Wall);
+                Wall? rb = db.Run(tr => WallSelection.TryRead(tr, wb.Id, new List<string>())?.Wall);
+                if (ra is null || rb is null)
+                {
+                    return "tường không còn đọc được.";
+                }
+
+                first = ra;
+                second = rb;
+            }
+
+            WallFilletResult result = WallFillet.Fill(first, a, second, b, size, chamfer);
+            if (!result.Ok)
+            {
+                return result.Error;
+            }
+
+            ObjectId stem = result.Filled!.Id == first.Id ? wa.Id : wb.Id;
+            WallRenderer renderer = Render(db, settings, r =>
+            {
+                Transaction tr = db.TransactionManager.TopTransaction;
+                r.Update((BlockReference)tr.GetObject(stem, OpenMode.ForWrite, false, true), result.Filled);
+            });
+            PrintWarnings(ed, renderer.Warnings);
+            AutoJoin(ed, db, settings);
+            return string.Empty;
+        }
+
+        /// <summary>Cho hai tường chưa chạm gặp nhau: ưu tiên kéo dài MỘT đầu tới tường kia (chữ T, giữ nguyên tường kia); không được thì như bán kính 0.</summary>
+        private static string MeetWalls(Editor ed, Database db, ProjectSettings settings, WallItem wa, Vector2 a, WallItem wb, Vector2 b, bool chamfer)
+        {
+            WallEditsResult? extended = null;
+            WallItem? target = null;
+            double best = double.MaxValue;
+            foreach ((WallItem w, WallItem o) in new[] { (wa, wb), (wb, wa) })
+            {
+                List<WallVertex> path = WallPath.Clean(w.Wall.Path, false);
+                if (w.Wall.Closed || path.Count < 2)
+                {
+                    continue;
+                }
+
+                List<Segment2> axis = WallEdits.Axis(o.Wall);
+                foreach (WallVertex end in new[] { path[0], path[path.Count - 1] })
+                {
+                    var p = new Vector2(end.X, end.Y);
+                    double gap = axis.Select(s => s.DistanceTo(p)).DefaultIfEmpty(double.MaxValue).Min();
+                    WallEditsResult attempt = WallEdits.Extend(w.Wall, p, new[] { o.Wall });
+                    if (attempt.Ok && gap < best)
+                    {
+                        best = gap;
+                        extended = attempt;
+                        target = w;
+                    }
+                }
+            }
+
+            if (extended != null && target != null)
+            {
+                ApplyEdit(ed, db, settings, target, extended);
+                return string.Empty;
+            }
+
+            return ApplyBentCorner(ed, db, settings, wa, a, wb, b, 0, chamfer);
         }
 
         /// <summary>
@@ -331,65 +464,40 @@ namespace TPArch.Module.Walls.Commands
             }
         }
 
-        /// <summary>Hai tường để gộp: đang sửa (đúng 2) → lựa chọn sẵn (đúng 2) → chọn lần lượt.</summary>
-        private static List<ObjectId> MergeTargets(Document doc, Editor ed, Database db, List<string> warnings)
+        /// <summary>
+        /// Tường để nối (như JOIN): tường đang sửa / lựa chọn sẵn → nếu chưa có thì hỏi "tường gốc hoặc nhiều tường"; chỉ có một → hỏi thêm các tường nối vào.
+        /// Phần tử đầu = tường gốc.
+        /// </summary>
+        private static List<WallItem> JoinTargets(Document doc, Editor ed, Database db, List<string> warnings)
         {
+            var ids = new List<ObjectId>();
             WallEditSession session = WallsRuntime.Session;
-            if (session.IsEditing && ReferenceEquals(session.Owner, doc) && session.EditingHandles.Count == 2)
+            if (session.IsEditing && ReferenceEquals(session.Owner, doc))
             {
-                List<ObjectId> editing = session.EditingHandles
+                ids.AddRange(session.EditingHandles
                     .Select(h => db.TryGetObjectId(new Handle(h), out ObjectId id) && !id.IsErased ? id : ObjectId.Null)
-                    .Where(id => !id.IsNull)
-                    .ToList();
-                if (editing.Count == 2)
-                {
-                    return editing;
-                }
+                    .Where(id => !id.IsNull));
             }
 
-            PromptSelectionResult implied = ed.SelectImplied();
-            if (implied.Status == PromptStatus.OK && implied.Value.Count == 2)
+            if (ids.Count == 0)
             {
-                List<ObjectId> picked = db.Run(tr => implied.Value.GetObjectIds()
-                    .Select(id => WallSelection.TryReadPicked(tr, id, warnings)?.Id ?? ObjectId.Null)
-                    .Where(id => !id.IsNull)
-                    .Distinct()
-                    .ToList());
-                if (picked.Count == 2)
+                PromptSelectionResult implied = ed.SelectImplied();
+                if (implied.Status == PromptStatus.OK)
                 {
-                    return picked;
+                    ids.AddRange(implied.Value.GetObjectIds());
                 }
             }
 
-            var result = new List<ObjectId>();
-            if (session.IsEditing && ReferenceEquals(session.Owner, doc) && session.EditingHandles.Count == 1
-                && db.TryGetObjectId(new Handle(session.EditingHandles[0]), out ObjectId current) && !current.IsErased)
+            List<WallItem> walls = ids.Count > 0
+                ? db.Run(tr => ids.Select(id => WallSelection.TryReadPicked(tr, id, warnings)).OfType<WallItem>().GroupBy(w => w.Id).Select(g => g.First()).ToList())
+                : db.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn tường gốc hoặc nhiều tường cần nối: ", warnings));
+            if (walls.Count == 1)
             {
-                result.Add(current); // tường đang sửa = tường thứ nhất (nút ⧉ Gộp trên mini panel)
+                List<WallItem> more = db.Run(tr => WallSelection.Prompt(ed, tr, "\nChọn các tường nối vào tường gốc: ", warnings));
+                walls.AddRange(more.Where(m => m.Id != walls[0].Id));
             }
 
-            foreach (string message in new[] { "\nChọn tường thứ nhất: ", "\nChọn tường thứ hai (nối đầu với tường thứ nhất): " }.Skip(result.Count))
-            {
-                var options = new PromptEntityOptions(message);
-                options.SetRejectMessage("\nChỉ chọn tường.");
-                options.AddAllowedClass(typeof(BlockReference), false);
-                PromptEntityResult chosen = ed.GetEntity(options);
-                if (chosen.Status != PromptStatus.OK)
-                {
-                    return new List<ObjectId>();
-                }
-
-                ObjectId id = db.Run(tr => WallSelection.TryReadPicked(tr, chosen.ObjectId, warnings)?.Id ?? ObjectId.Null);
-                if (id.IsNull)
-                {
-                    ed.WriteMessage("\nTP-Arch: đối tượng chọn không phải tường TP-Arch.");
-                    return new List<ObjectId>();
-                }
-
-                result.Add(id);
-            }
-
-            return result;
+            return walls;
         }
 
         /// <summary>Chọn sẵn tường vừa sửa + mini panel sửa.</summary>

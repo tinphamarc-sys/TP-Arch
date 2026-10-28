@@ -181,6 +181,10 @@ Cập nhật: 2026-10-28 — Claude Code (web), lệnh sửa tường theo nhị
   EX1 kéo dài, O1 offset (D), CO1 chép (O chế độ), AR1 mảng (C / R / S). Rê → tim tường sáng cam + xem trước; Core `WallFillet` + `WallEdits`. Icon từng lệnh ở tab
   Tường (Chép / Mảng cả mini panel), rê chuột hiện "Tên · gõ tắt". Bộ phím đã lưu v2 → v3 thêm gõ tắt mới. Spec shortcuts.md "Lệnh theo nhịp AutoCAD".
   Chờ thử F 601–616. Việc tiếp: M1 / MI1, Shift trong TR1 / EX1, tường cong ở EX1 / O1; áp quy tắc cho cột / dầm / phòng.
+  Lần 4 (ảnh "xây tường rỗng" 28/10): Tách = BREAK (BR1; chỗ bấm = điểm 1, F chọn lại, X xóa đoạn giữa — nhớ), Gộp = JOIN (J1; nhiều tường một lần, Core
+  `WallMerge.MergeAll`); bo góc đặc thôi là lệnh riêng → phím T của F1 / CHA1 (uốn tường ↔ bo đặc, nhớ riêng; Core `WallFillet.LocateFill / Fill`); mini panel
+  "Bo đặc": Xây rỗng + dày Vỏ (`CornerFill.Hollow / Shell`, cung đồng tâm R + vỏ); CHA1 trên góc đã bo bỏ cung vát lại, F1 trên góc đã vát bo lại
+  (`WallFillet.Sharpen`). Bộ phím v4 (TC → BR1, GT → J1, bỏ BD). Chờ thử F 596–600, 617–623.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

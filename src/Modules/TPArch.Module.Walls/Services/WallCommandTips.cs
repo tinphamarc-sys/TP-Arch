@@ -21,7 +21,6 @@ namespace TPArch.Module.Walls.Services
             (WallCommandNames.Array, "Mảng tường"),
             (WallCommandNames.Split, "Tách tường"),
             (WallCommandNames.Merge, "Gộp tường"),
-            (WallCommandNames.CornerFill, "Bo góc đặc"),
             (WallCommandNames.Trim, "Trim giao"),
             (WallCommandNames.Delete, "Xóa tường"),
         };

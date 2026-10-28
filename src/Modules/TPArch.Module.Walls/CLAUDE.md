@@ -218,7 +218,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - 28/10: giữ mini panel cửa sau mỗi thao tác — block cửa vẽ lại có mã mới → `ReselectDoor` / `ReselectDoorAnywhere` (Openings.cs) sau `TPA_OPENING_QUICKEDIT`, grip
   (`GripApply`), Dời từ panel (`TPA_OPENING_EDIT`, thêm cờ Redraw). `TPA_OPENING_QUICKEDIT` tự `UpdateSchedules` (watcher bỏ qua lệnh này); `TPA_WALL_SCHEDULE_UPDATE` có
   `UsePickSet | Redraw`.
-- 28/10: bo góc đặc — `Commands/WallCommands.CornerFill.cs` (`TPA_WALL_CORNERFILL`: bấm góc trong ở đầu thân phụ, xem trước PointMonitor, Bánkính / Vát / Bo / Xóa) → `Wall.CornerFills`
+- 28/10: bo góc đặc (lệnh riêng — đã bỏ ở lần 4, xem cuối file) — `Commands/WallCommands.CornerFill.cs` (`TPA_WALL_CORNERFILL`: bấm góc trong ở đầu thân phụ, xem trước PointMonitor, Bánkính / Vát / Bo / Xóa) → `Wall.CornerFills`
   (Core `CornerFill`, `WallLayout.FillShape`, `WallGeometry` mép bo + hatch, `WallJoiner.AddFillGap` hở mặt tường kia). Nút icon `Tpa.Icon.CornerFill` (tab + mini panel), gõ tắt BD.
 - 28/10: `TPA_WALL_FILLET` theo nhịp FILLET của AutoCAD (AGENTS.md mục 21, gõ tắt F1): `WallNear` + `AddAxis` (tim tường sáng cam nét đứt khi rê), chọn tường 1 → 2 (xem trước
   `WallFillet.Apply`) → gõ bán kính; Core `WallFillet` (kéo / cắt tới giao đường vẽ, giữ phần chứa chỗ bấm; R0 = hai tường gặp nhau; R &gt; 0 = gộp + `WallCorner`). Bỏ `FindCorner`.
@@ -227,3 +227,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `_EXTEND` EX1, `_OFFSET` O1, `_COPY` CO1, `_ARRAY` AR1 — Core `WallEdits`; `ApplyEdit` (Updated → `Update` mang `OpeningRefs` cũ, Added → `Create` cùng không gian).
   Từ khóa một chữ qua `AddKey` + `AppendKeywordsToMessage = false`. Chú thích nút "Tên · gõ tắt": `Services/WallCommandTips` → `Tips` của `ShopWallViewModel` /
   `WallQuickViewModel` (XAML `Tips[TPA_…]`).
+- 28/10 (lần 4): `TPA_WALL_SPLIT` theo BREAK (BR1: chọn tường bằng điểm bấm = điểm cắt 1, F chọn lại, X xóa đoạn giữa nhớ `CommandMemory.BreakErase`, C cả cạnh);
+  `TPA_WALL_MERGE` theo JOIN (J1: `JoinTargets` + Core `WallMerge.MergeAll`). `TPA_WALL_CORNERFILL` đã BỎ — bo góc đặc = phím T của F1 / CHA1 (`ApplySolidCorner`,
+  `MeetWalls`, Core `WallFillet.LocateFill / Fill`); xây rỗng ở mini panel hàng "Bo đặc" (`WallQuickViewModel.LoadFill`, patch `FillHollow / FillShell` → `CornerFill.Hollow
+  / Shell`). Góc đã bo / vát: Core `WallFillet.Sharpen` bỏ đoạn giữa rồi bo / vát lại.
+

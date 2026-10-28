@@ -81,6 +81,7 @@ namespace TPArch.Core.Walls
         /// <summary>
         /// Hình bo góc đặc (<see cref="Wall.FillAt"/>) ở một đầu đã nối kiểu thân phụ: góc giữa mặt <paramref name="left"/> của tường này và mặt tường kia
         /// (đường cắt của chỗ nối). <paramref name="finish"/> = nét trát (bán kính trừ lớp trát mặt đó; mặt không trát → null). Null nếu không có bo / không nối.
+        /// Xây rỗng (<see cref="CornerFill.Hollow"/>) chỉ ở nét lõi: hình có mép trong của vỏ.
         /// </summary>
         public CornerFillShape? FillShape(bool atStart, bool left, bool finish)
         {
@@ -111,7 +112,7 @@ namespace TPArch.Core.Walls
 
             double coat = finish ? (left ? Wall.Finishes.Left.Thickness : Wall.Finishes.Right.Thickness) : 0;
             double radius = fill.Chamfer ? fill.Radius : Math.Max(fill.Radius - coat, 1);
-            return CornerFillGeometry.Compute(corner, along, other, radius, fill.Chamfer);
+            return CornerFillGeometry.Compute(corner, along, other, radius, fill.Chamfer, finish ? 0 : fill.ShellFor(Wall.Thickness));
         }
 
         /// <summary>Lớp vữa bọc má cửa: <see cref="EndCoat"/>, 0 nếu cửa tắt bọc (<see cref="WallOpening.NoJambCoat"/>) hoặc tường không trát.</summary>

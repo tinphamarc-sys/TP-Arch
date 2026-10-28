@@ -93,8 +93,14 @@ joins: {
 
 ## Bo góc đặc (người dùng yêu cầu 28/10, ảnh: góc trong chỗ hai tường gặp nhau lấp đặc, mép là cung bo)
 
-- Lệnh `TPA_WALL_CORNERFILL` (gõ tắt BD, icon "Bo góc đặc" ở hàng SỬA tab Tường + mini panel tường): bấm vào GÓC TRONG chỗ một tường chạm tường khác (chữ T,
-  góc L — đầu thân phụ), xem trước cung theo con trỏ; từ khóa Bánkính / Vát / Bo / Xóa; bấm nhiều góc, Enter xong; một lần U hoàn tác cả lệnh.
+- Từ 28/10 (lần 4) KHÔNG còn lệnh riêng (`TPA_WALL_CORNERFILL` / BD đã bỏ): là **tùy chọn T của Bo tường F1 / Vát tường CHA1** (nhớ riêng từng lệnh) —
+  "uốn tường" (gộp, bo đường vẽ) ↔ "bo đặc" (hai tường giữ RIÊNG, lấp góc trong). Bấm tường thứ nhất → tường thứ hai: góc trong phía chỗ bấm được bo đặc
+  (Core `WallFillet.LocateFill` / `Fill`). Hai tường chưa nối → nối trước (kéo đầu một tường tới tường kia thành chữ T, không cắt tường kia; không được thì như
+  bán kính 0), rồi bo. Số 0 = bỏ bo đặc ở góc đó. CHA1 trên góc bo đặc → thành vát đặc (và ngược lại).
+- **Xây rỗng** (ảnh 28/10): bấm chọn tường thân phụ → mini panel hàng "Bo đặc": ô **Xây rỗng** + ô **Vỏ** (dày vỏ, mm; mặc định = bề dày lõi tường). Chỉ vỏ
+  dày đó chạy theo mép bo là đặc (hatch); phần trong giữa vỏ và hai mặt tường để TRỐNG, hai mặt tường vẫn vẽ từ góc tới mép trong của vỏ (bao phần rỗng), không
+  trát trong phần rỗng. Bo: mép trong là cung ĐỒNG TÂM bán kính R + vỏ (cắt hai mặt ở khoảng D − √((R+vỏ)² − R²) từ góc); vát: đoạn song song lùi vào góc
+  một khoảng = vỏ. Vỏ dày hết góc → đặc. Dữ liệu `CornerFill.Hollow` / `Shell` (không tăng version).
 - Dữ liệu: `Wall.CornerFills` trên tường THÂN PHỤ (đầu + mặt + bán kính đo ở mặt lõi + vát), null khi không có (không tăng version). Hình học Core:
   `CornerFillGeometry.Compute` (cung tiếp xúc hai mặt / đoạn vát), `WallLayout.FillShape` (từ đường cắt của chỗ nối), `WallGeometry` (mặt dừng ở điểm tiếp xúc
   + mép bo; hatch vùng lấp; nét trát bán kính trừ lớp trát), `WallJoiner.Stem` hở mặt (+ nét trát) tường kia từ góc tới điểm tiếp xúc.
@@ -105,4 +111,5 @@ joins: {
 | Ca | Dữ liệu | Kết quả |
 | --- | --- | --- |
 | T bo R300 | Chủ (0,0)→(6000,0) dày 200 giữa tim; thân phụ (3000,−3000)→(3000,0) dày 100, bo đầu cuối mặt trái | Mặt trái thân phụ dừng ở (2950, −400), cung tới (2650, −100); hatch vùng lấp; chủ hở mặt dưới [2650, 2950] |
+| T bo R1000 xây rỗng vỏ 200 | như trên, R1000, rỗng, vỏ 200 | d = 1000 − √(1200² − 1000²) ≈ 336,7: mặt trái thân phụ vẽ (2950,−100)→(2950,−100−d), mép trong cung R1200 tới (2950−d, −100); chủ chỉ hở mặt dưới [1950, 2950−d] |
 

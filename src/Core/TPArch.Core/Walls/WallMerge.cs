@@ -19,6 +19,25 @@ namespace TPArch.Core.Walls
         internal static WallEditResult Fail(string error) => new WallEditResult { Error = error };
     }
 
+    /// <summary>Kết quả nối nhiều tường (<see cref="WallMerge.MergeAll"/>).</summary>
+    public sealed class JoinAllResult
+    {
+        /// <summary>Tường sau khi nối (mã của tường gốc).</summary>
+        public Wall? Wall { get; internal set; }
+
+        /// <summary>Mã các tường đã nối vào tường gốc.</summary>
+        public List<string> Joined { get; } = new List<string>();
+
+        /// <summary>Số tường không nối được (không chạm đầu / khác kiểu).</summary>
+        public int Skipped { get; internal set; }
+
+        public List<string> Notes { get; } = new List<string>();
+
+        public string Error { get; internal set; } = string.Empty;
+
+        public bool Ok => Wall != null && Error.Length == 0;
+    }
+
     /// <summary>
     /// Gộp hai tường nối đầu nhau thành MỘT tường (spec walls/wall-split.md mục "Gộp", ngược với <see cref="WallSplit"/>): cùng kiểu / dày / tầng, hai đầu
     /// chạm nhau (≤ <see cref="EndTolerance"/>). Đi ngược chiều nhau → đảo tường thứ hai (giữ đúng phía thân tường, trát, hướng mở cửa). Đỉnh nối thẳng hàng
@@ -148,6 +167,53 @@ namespace TPArch.Core.Walls
             }
 
             result.Wall = merged;
+            return result;
+        }
+
+        /// <summary>
+        /// Nối NHIỀU tường như lệnh JOIN của AutoCAD (gõ tắt J1, 28/10): tường đầu tiên là gốc (giữ mã), lần lượt nối mọi tường chạm đầu vào chuỗi đang có
+        /// (không cần đúng thứ tự chọn). <see cref="JoinAllResult.Joined"/> = mã các tường đã nối vào (xóa block của chúng); tường không nối được giữ nguyên.
+        /// </summary>
+        public static JoinAllResult MergeAll(IReadOnlyList<Wall> walls)
+        {
+            if (walls is null || walls.Count < 2)
+            {
+                return new JoinAllResult { Error = "Chọn ít nhất hai tường." };
+            }
+
+            Wall merged = walls[0];
+            var rest = walls.Skip(1).Where(w => w != null && w.Id != merged.Id).ToList();
+            var result = new JoinAllResult();
+            string lastError = string.Empty;
+            bool progress = true;
+            while (progress && rest.Count > 0)
+            {
+                progress = false;
+                foreach (Wall next in rest.ToList())
+                {
+                    WallEditResult step = Merge(merged, next);
+                    if (!step.Ok)
+                    {
+                        lastError = step.Error;
+                        continue;
+                    }
+
+                    merged = step.Wall!;
+                    result.Joined.Add(next.Id);
+                    result.Notes.AddRange(step.Notes);
+                    rest.Remove(next);
+                    progress = true;
+                }
+            }
+
+            if (result.Joined.Count == 0)
+            {
+                result.Error = lastError.Length > 0 ? lastError : "Không có tường nào nối đầu với tường gốc.";
+                return result;
+            }
+
+            result.Wall = merged;
+            result.Skipped = rest.Count;
             return result;
         }
 

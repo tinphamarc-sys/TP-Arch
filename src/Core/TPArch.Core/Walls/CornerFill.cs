@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.Serialization;
 using TPArch.Core.Geometry;
 
@@ -46,6 +47,20 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "chamfer", Order = 4, EmitDefaultValue = false)]
         public bool Chamfer { get; set; }
 
+        /// <summary>
+        /// Xây rỗng (người dùng gửi ảnh 28/10): chỉ một vỏ dày <see cref="Shell"/> chạy theo mép bo là đặc (hatch); phần trong giữa vỏ và hai mặt tường để
+        /// trống, hai mặt tường vẫn vẽ tới vỏ.
+        /// </summary>
+        [DataMember(Name = "hollow", Order = 5, EmitDefaultValue = false)]
+        public bool Hollow { get; set; }
+
+        /// <summary>Bề dày vỏ khi xây rỗng (mm, đo vuông góc mép bo); 0 = bằng bề dày lõi của tường.</summary>
+        [DataMember(Name = "shell", Order = 6, EmitDefaultValue = false)]
+        public double Shell { get; set; }
+
+        /// <summary>Bề dày vỏ thực dùng: <see cref="Shell"/> hoặc bề dày lõi <paramref name="wallThickness"/>; 0 nếu không xây rỗng.</summary>
+        public double ShellFor(double wallThickness) => !Hollow ? 0 : Shell > Tolerance.Length ? Shell : wallThickness;
+
         public bool AtStart => End != EndEnd;
 
         public bool Left => Side != RightSide;
@@ -64,6 +79,8 @@ namespace TPArch.Core.Walls
             Side = LeftSide;
             Radius = 300;
             Chamfer = false;
+            Hollow = false;
+            Shell = 0;
         }
     }
 
@@ -71,10 +88,17 @@ namespace TPArch.Core.Walls
     public sealed class CornerFillShape
     {
         public CornerFillShape(Vector2 corner, double distance, IReadOnlyList<Vector2> edge)
+            : this(corner, distance, edge, null, 0)
+        {
+        }
+
+        public CornerFillShape(Vector2 corner, double distance, IReadOnlyList<Vector2> edge, IReadOnlyList<Vector2>? innerEdge, double innerDistance)
         {
             Corner = corner;
             Distance = distance;
             Edge = edge;
+            InnerEdge = innerEdge;
+            InnerDistance = innerEdge is null ? 0 : innerDistance;
         }
 
         /// <summary>Góc trong (giao hai mặt).</summary>
@@ -86,11 +110,27 @@ namespace TPArch.Core.Walls
         /// <summary>Mép lấp: điểm đầu nằm trên mặt tường này, điểm cuối trên mặt tường kia.</summary>
         public IReadOnlyList<Vector2> Edge { get; }
 
-        /// <summary>Vùng lấp (vòng kín: góc → mép) — để hatch.</summary>
+        /// <summary>Xây rỗng: mép trong của vỏ (điểm đầu trên mặt tường này, điểm cuối trên mặt tường kia); null = đặc.</summary>
+        public IReadOnlyList<Vector2>? InnerEdge { get; }
+
+        /// <summary>Xây rỗng: khoảng từ góc tới chỗ mép trong của vỏ chạm hai mặt (mặt tường vẽ từ góc tới đây); 0 = đặc.</summary>
+        public double InnerDistance { get; }
+
+        public bool Hollow => InnerEdge != null;
+
+        /// <summary>Vùng hatch (vòng kín): đặc = góc → mép; rỗng = vỏ (mép → mép trong ngược lại).</summary>
         public List<Vector2> Region()
         {
-            var loop = new List<Vector2> { Corner };
+            var loop = new List<Vector2>();
+            if (InnerEdge is null)
+            {
+                loop.Add(Corner);
+                loop.AddRange(Edge);
+                return loop;
+            }
+
             loop.AddRange(Edge);
+            loop.AddRange(InnerEdge.Reverse());
             return loop;
         }
     }
@@ -106,7 +146,11 @@ namespace TPArch.Core.Walls
         /// <paramref name="other"/> (dọc mặt tường kia, rời tường này). Bo: cung tiếp xúc hai mặt bán kính <paramref name="radius"/>; vát: đoạn nối hai điểm
         /// cách góc <paramref name="radius"/>. Null nếu góc quá nhọn / quá bẹt hoặc bán kính ≤ 0.
         /// </summary>
-        public static CornerFillShape? Compute(Vector2 corner, Vector2 along, Vector2 other, double radius, bool chamfer)
+        /// <remarks>
+        /// <paramref name="shell"/> &gt; 0 = xây rỗng: vỏ dày <paramref name="shell"/> theo mép (bo: cung đồng tâm bán kính R + vỏ; vát: đoạn song song lùi vào góc), cắt
+        /// hai mặt ở <see cref="CornerFillShape.InnerDistance"/>. Vỏ dày hết góc → đặc.
+        /// </remarks>
+        public static CornerFillShape? Compute(Vector2 corner, Vector2 along, Vector2 other, double radius, bool chamfer, double shell = 0)
         {
             if (!(radius > Tolerance.Length) || along.Length < 1e-9 || other.Length < 1e-9)
             {
@@ -122,12 +166,20 @@ namespace TPArch.Core.Walls
                 return null;
             }
 
+            double half = angle / 2;
             if (chamfer)
             {
-                return new CornerFillShape(corner, radius, new[] { corner + (a * radius), corner + (b * radius) });
+                var edge2 = new[] { corner + (a * radius), corner + (b * radius) };
+                double h = radius * Math.Cos(half);   // khoảng từ góc tới đoạn vát
+                if (shell > Tolerance.Length && h - shell > Tolerance.Length * 10)
+                {
+                    double k = radius * (h - shell) / h;
+                    return new CornerFillShape(corner, radius, edge2, new[] { corner + (a * k), corner + (b * k) }, k);
+                }
+
+                return new CornerFillShape(corner, radius, edge2);
             }
 
-            double half = angle / 2;
             double distance = radius / Math.Tan(half);
             Vector2 t1 = corner + (a * distance);
             Vector2 t2 = corner + (b * distance);
@@ -153,6 +205,39 @@ namespace TPArch.Core.Walls
             }
 
             edge.Add(t2);
+            if (shell > Tolerance.Length)
+            {
+                double outer = radius + shell;
+                double inner = distance - Math.Sqrt((outer * outer) - (radius * radius));
+                if (inner > Tolerance.Length * 10)
+                {
+                    Vector2 p1 = corner + (a * inner);
+                    Vector2 p2 = corner + (b * inner);
+                    double s1 = Math.Atan2(p1.Y - center.Y, p1.X - center.X);
+                    double s2 = Math.Atan2(p2.Y - center.Y, p2.X - center.X);
+                    double sw = s2 - s1;
+                    while (sw > Math.PI)
+                    {
+                        sw -= 2 * Math.PI;
+                    }
+
+                    while (sw < -Math.PI)
+                    {
+                        sw += 2 * Math.PI;
+                    }
+
+                    var innerEdge = new List<Vector2> { p1 };
+                    for (int i = 1; i < ArcSegments; i++)
+                    {
+                        double t = s1 + (sw * i / ArcSegments);
+                        innerEdge.Add(new Vector2(center.X + (outer * Math.Cos(t)), center.Y + (outer * Math.Sin(t))));
+                    }
+
+                    innerEdge.Add(p2);
+                    return new CornerFillShape(corner, distance, edge, innerEdge, inner);
+                }
+            }
+
             return new CornerFillShape(corner, distance, edge);
         }
     }

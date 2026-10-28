@@ -73,14 +73,27 @@ namespace TPArch.Core.Walls
                 bool left = line == LineKind.Left || line == LineKind.LeftFinish;
                 CornerFillShape? fillStart = layout.FillShape(true, left, finish);
                 CornerFillShape? fillEnd = layout.FillShape(false, left, finish);
-                from += fillStart?.Distance ?? 0;
-                to -= fillEnd?.Distance ?? 0;
-                foreach ((double a, double b) in LineIntervals(frame, from, to, cuts))
+                var spans = new List<(double, double)>();
+                if (fillStart?.Hollow == true)
                 {
-                    List<Vector2> points = frame.Extract(vertices, offset, a, b);
-                    if (points.Count >= 2)
+                    spans.Add((from, from + fillStart.InnerDistance)); // xây rỗng: mặt vẫn vẽ từ góc tới vỏ
+                }
+
+                if (fillEnd?.Hollow == true)
+                {
+                    spans.Add((to - fillEnd.InnerDistance, to));
+                }
+
+                spans.Add((from + (fillStart?.Distance ?? 0), to - (fillEnd?.Distance ?? 0)));
+                foreach ((double from2, double to2) in spans)
+                {
+                    foreach ((double a, double b) in LineIntervals(frame, from2, to2, cuts))
                     {
-                        target.Add(new WallPiece(points, false));
+                        List<Vector2> points = frame.Extract(vertices, offset, a, b);
+                        if (points.Count >= 2)
+                        {
+                            target.Add(new WallPiece(points, false));
+                        }
                     }
                 }
 
@@ -89,6 +102,10 @@ namespace TPArch.Core.Walls
                     if (fill != null)
                     {
                         target.Add(new WallPiece(fill.Edge, false));
+                        if (fill.InnerEdge != null)
+                        {
+                            target.Add(new WallPiece(fill.InnerEdge, false));
+                        }
                     }
                 }
             }

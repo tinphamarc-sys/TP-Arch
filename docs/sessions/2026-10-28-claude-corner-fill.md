@@ -35,3 +35,16 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #3
   `TPA_WALL_ARRAY` (`Commands/WallCommands.CadEdits.cs`); từ khóa một chữ, lời nhắc viết sẵn chữ phím; hàng SỬA tab Tường = WrapPanel icon (6 icon mới trong
   Dark.xaml: Chamfer, Cut, Extend, Offset, Copy, Array), mini panel thêm Chép / Mảng; chú thích "Tên · gõ tắt" theo bảng Phím tắt (`Services/WallCommandTips`).
 - Biên dịch thử sạch. Chờ thử F 601–616. Chưa: M1 / MI1, Shift đổi TRIM ↔ EXTEND, tường cong ở EXTEND / OFFSET.
+
+## Lần 4 — Tách = BREAK, Gộp = JOIN, bo góc đặc thành tùy chọn, xây rỗng, vát thay bo cũ
+- Người dùng (ảnh góc chữ T bo đặc có phần "xây tường rỗng"): "Tách tường giống Break, Gộp tường giống Join; bo góc đặc nên tách ra và tích hợp vào một thiết
+  lập tùy chọn cho bo tường…; khi tường bo góc đặc, trong mini tab có lựa chọn xây tường rỗng; tường đang fillet dùng chamfer thì bỏ fillet chuyển thành chamfer
+  như autocad".
+- Hiểu "tích hợp vào thiết lập tùy chọn … và tách tường luôn" = bo góc đặc là TÙY CHỌN của lệnh bo / vát (phím T, giống Trim mode của FILLET), hai tường giữ
+  RIÊNG (không gộp). Lệnh `TPA_WALL_CORNERFILL` + icon + gõ tắt BD bỏ. Ghi vào AGENTS.md mục 21 (biến thể = tùy chọn có nhớ, không thành lệnh riêng).
+- Core: `CornerFill.Hollow / Shell` + `CornerFillGeometry.Compute(shell)` (cung đồng tâm R + vỏ / đoạn vát lùi), `CornerFillShape.InnerEdge / InnerDistance`,
+  `WallGeometry` (mặt tường vẽ từ góc tới vỏ), `WallJoiner.AddFillGap` (chỉ hở đoạn vỏ chạm); `WallFillet.Sharpen` (bỏ cung / đoạn vát đối xứng giữa hai cạnh),
+  `LocateFill / Fill`; `WallMerge.MergeAll`; `CommandMemory` FilletSolid / ChamferSolid / BreakErase; `ShortcutSet` v4. Test thêm, tổng 869 xanh.
+- Module: `TPA_WALL_SPLIT` theo BREAK (chọn bằng điểm bấm, hover tim, F, X, C); `TPA_WALL_MERGE` theo JOIN (`JoinTargets`); `CornerCommand` thêm T + `ApplySolidCorner`
+  (chưa nối → `MeetWalls`: kéo một đầu tới tường kia, không được thì R0); mini panel hàng "Bo đặc" (Xây rỗng + Vỏ, patch `FillHollow / FillShell`).
+- Biên dịch thử sạch. Chờ thử F 596–600, 617–623.

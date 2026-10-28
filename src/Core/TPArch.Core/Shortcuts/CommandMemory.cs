@@ -21,6 +21,9 @@ namespace TPArch.Core.Shortcuts
         public const string ArrayColumnSpacing = "array.columnSpacing";
         public const string ArrayRowSpacing = "array.rowSpacing";
         public const string CopyMultiple = "copy.multiple";
+        public const string FilletSolid = "fillet.solid";
+        public const string ChamferSolid = "chamfer.solid";
+        public const string BreakErase = "break.erase";
 
         /// <summary>Mặc định khi người dùng chưa đặt (như AutoCAD: FILLET / CHAMFER = 0; COPY nhiều bản).</summary>
         public static readonly IReadOnlyDictionary<string, double> Defaults = new Dictionary<string, double>
@@ -33,6 +36,9 @@ namespace TPArch.Core.Shortcuts
             [ArrayColumnSpacing] = 3000,
             [ArrayRowSpacing] = 3000,
             [CopyMultiple] = 1,
+            [FilletSolid] = 0,     // 0 = uốn tường (gộp + bo đường vẽ), 1 = bo đặc (tường giữ riêng, lấp góc trong)
+            [ChamferSolid] = 0,
+            [BreakErase] = 0,      // 0 = đoạn giữa thành tường riêng, 1 = xóa đoạn giữa (như BREAK)
         };
 
         [DataMember(Name = "values", Order = 1)]

@@ -425,14 +425,16 @@ namespace TPArch.Core.Walls
             Vector2 other = uo.Dot(w.Frame.Normal(wk)) * s >= 0 ? uo : uo * -1;
             double coat = finish ? (fill.Left ? w.Wall.Finishes.Left.Thickness : w.Wall.Finishes.Right.Thickness) : 0;
             double radius = fill.Chamfer ? fill.Radius : Math.Max(fill.Radius - coat, 1);
-            CornerFillShape? shape = CornerFillGeometry.Compute(corner, w.Inward(atStart), other, radius, fill.Chamfer);
+            CornerFillShape? shape = CornerFillGeometry.Compute(corner, w.Inward(atStart), other, radius, fill.Chamfer, finish ? 0 : fill.ShellFor(w.Wall.Thickness));
             if (shape is null)
             {
                 return;
             }
 
-            double a = o.Frame.SegmentStart(ok) + to.Value;
-            double b = a + ((other.Dot(uo) >= 0 ? 1 : -1) * shape.Distance);
+            // Xây rỗng: mặt O vẫn vẽ từ góc tới mép trong của vỏ (bao phần rỗng), chỉ hở đoạn vỏ chạm vào.
+            double dir = other.Dot(uo) >= 0 ? 1 : -1;
+            double a = o.Frame.SegmentStart(ok) + to.Value + (dir * shape.InnerDistance);
+            double b = o.Frame.SegmentStart(ok) + to.Value + (dir * shape.Distance);
             string line = finish ? (oSide > 0 ? LineKind.LeftFinish : LineKind.RightFinish) : (oSide > 0 ? LineKind.Left : LineKind.Right);
             o.Joins.Gaps.Add(new LineGap { Line = line, From = Math.Min(a, b), To = Math.Max(a, b), OtherId = w.Wall.Id });
         }

@@ -16,13 +16,33 @@ namespace TPArch.Core.Walls
 
         public Wall? Second { get; internal set; }
 
+        /// <summary>Bo đặc (<see cref="WallFillet.Fill"/>): tường thân phụ đã ghi / bỏ bo góc đặc — hai tường vẫn riêng.</summary>
+        public Wall? Filled { get; internal set; }
+
         public string Error { get; internal set; } = string.Empty;
 
         public List<string> Notes { get; } = new List<string>();
 
-        public bool Ok => Error.Length == 0 && (Merged != null || (First != null && Second != null));
+        public bool Ok => Error.Length == 0 && (Merged != null || Filled != null || (First != null && Second != null));
 
         internal static WallFilletResult Fail(string error) => new WallFilletResult { Error = error };
+    }
+
+    /// <summary>Góc trong để bo đặc: tường thân phụ, đầu, mặt.</summary>
+    public sealed class FillCorner
+    {
+        public FillCorner(Wall stem, bool atStart, bool left)
+        {
+            Stem = stem;
+            AtStart = atStart;
+            Left = left;
+        }
+
+        public Wall Stem { get; }
+
+        public bool AtStart { get; }
+
+        public bool Left { get; }
     }
 
     /// <summary>
@@ -183,7 +203,27 @@ namespace TPArch.Core.Walls
 
             if (vertex < 0)
             {
-                return WallFilletResult.Fail("Bấm hai cạnh KỀ nhau của tường (hoặc hai tường khác nhau).");
+                // Hai cạnh cách nhau MỘT đoạn (cung bo / đoạn vát cũ) → bỏ đoạn đó cho thành góc nhọn rồi bo / vát lại — như FILLET / CHAMFER của AutoCAD.
+                Wall? sharp = Sharpen(wall, ka, kb, out vertex, out string why);
+                if (sharp is null)
+                {
+                    return WallFilletResult.Fail(why);
+                }
+
+                if (size <= Tolerance.Length)
+                {
+                    return new WallFilletResult { Merged = sharp };
+                }
+
+                WallEditResult redone = chamfer ? WallCorner.Chamfer(sharp, vertex, size) : WallCorner.Fillet(sharp, vertex, size);
+                if (!redone.Ok)
+                {
+                    return WallFilletResult.Fail(redone.Error);
+                }
+
+                var replaced = new WallFilletResult { Merged = redone.Wall };
+                replaced.Notes.AddRange(redone.Notes);
+                return replaced;
             }
 
             if (size <= Tolerance.Length)
@@ -277,6 +317,175 @@ namespace TPArch.Core.Walls
             if (errors.Count > 0)
             {
                 error = $"Tường {wall.Name}: {errors[0]}";
+                return null;
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Bo ĐẶC (tùy chọn của lệnh bo / vát, người dùng chốt 28/10): hai tường nối chữ T / L giữ RIÊNG, góc trong giữa chúng lấp đặc (<see cref="CornerFill"/>)
+        /// với bán kính / khoảng vát <paramref name="size"/>; 0 = bỏ bo đặc ở góc đó. Góc chọn theo chỗ bấm: thân phụ + mặt phía chỗ bấm trên tường kia. Giữ
+        /// xây rỗng / bề dày vỏ đã đặt ở góc đó. Hai tường chưa nối → lỗi (lệnh nối trước bằng bán kính 0).
+        /// </summary>
+        public static WallFilletResult Fill(Wall a, Vector2 pickA, Wall b, Vector2 pickB, double size, bool chamfer)
+        {
+            if (!(LocateFill(a, pickA, b, pickB) is FillCorner at))
+            {
+                return WallFilletResult.Fail("Hai tường chưa nối chữ T / L với nhau.");
+            }
+
+            Wall stem = WallStorage.Clone(at.Stem);
+            CornerFill? old = stem.FillAt(at.AtStart, at.Left);
+            if (size <= Tolerance.Length)
+            {
+                stem.SetFill(at.AtStart, at.Left, null);
+                return new WallFilletResult { Filled = stem };
+            }
+
+            var fill = new CornerFill(at.AtStart, at.Left, size, chamfer) { Hollow = old?.Hollow ?? false, Shell = old?.Shell ?? 0 };
+            stem.SetFill(at.AtStart, at.Left, fill);
+            if (new WallLayout(stem).FillShape(at.AtStart, at.Left, finish: false) is null)
+            {
+                return WallFilletResult.Fail("Góc này không bo đặc được (góc quá nhọn / quá bẹt).");
+            }
+
+            return new WallFilletResult { Filled = stem };
+        }
+
+        /// <summary>Góc trong để bo đặc giữa hai tường đã nối: tường nào có đầu nối kiểu thân phụ vào tường kia, mặt nào (phía chỗ bấm trên tường kia).</summary>
+        public static FillCorner? LocateFill(Wall a, Vector2 pickA, Wall b, Vector2 pickB)
+        {
+            if (a is null || b is null || a.Id == b.Id)
+            {
+                return null;
+            }
+
+            foreach ((Wall w, Wall o, Vector2 pickO) in new[] { (a, b, pickB), (b, a, pickA) })
+            {
+                if (w.Closed || w.Joins is null)
+                {
+                    continue;
+                }
+
+                foreach (bool atStart in new[] { true, false })
+                {
+                    EndJoin? join = atStart ? w.Joins.Start : w.Joins.End;
+                    if (join is null || join.Kind != EndJoinKind.Stem || join.OtherId != o.Id)
+                    {
+                        continue;
+                    }
+
+                    WallPathFrame frame = WallGripRules.FrameOf(w);
+                    int segment = atStart ? 0 : frame.Segments.Count - 1;
+                    List<WallVertex> path = WallPath.Clean(w.Path, false);
+                    WallVertex end = atStart ? path[0] : path[path.Count - 1];
+                    double side = frame.Normal(segment).Dot(pickO - new Vector2(end.X, end.Y));
+                    return new FillCorner(w, atStart, side >= 0);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Hai cạnh <paramref name="ka"/> / <paramref name="kb"/> cách nhau đúng một đoạn: cung (bo cũ) hoặc đoạn thẳng vát đối xứng (vát cũ). Bỏ đoạn đó, kéo hai
+        /// cạnh tới giao → góc nhọn ở <paramref name="vertex"/>. Cửa giữ vị trí thật.
+        /// </summary>
+        private static Wall? Sharpen(Wall wall, int ka, int kb, out int vertex, out string error)
+        {
+            vertex = -1;
+            error = "Bấm hai cạnh KỀ nhau của tường (hoặc hai cạnh hai bên một góc đã bo / vát).";
+            List<WallVertex> path = WallPath.Clean(wall.Path, wall.Closed);
+            int n = path.Count;
+            int count = wall.Closed ? n : n - 1;
+            int first;
+            if (!wall.Closed && Math.Abs(ka - kb) == 2)
+            {
+                first = Math.Min(ka, kb);
+            }
+            else if (wall.Closed && n >= 4 && (ka + 2) % n == kb)
+            {
+                first = ka;
+            }
+            else if (wall.Closed && n >= 4 && (kb + 2) % n == ka)
+            {
+                first = kb;
+            }
+            else
+            {
+                return null;
+            }
+
+            int middle = (first + 1) % count;
+            int last = (first + 2) % count;
+            if (Math.Abs(path[first].Bulge) > 1e-9 || Math.Abs(path[last].Bulge) > 1e-9)
+            {
+                return null;
+            }
+
+            Segment2 s1 = Chord(path, first);
+            Segment2 sm = Chord(path, middle);
+            Segment2 s2 = Chord(path, last);
+            if (Math.Abs(path[middle].Bulge) <= 1e-9)
+            {
+                double turn1 = s1.Direction.Cross(sm.Direction);
+                double turn2 = sm.Direction.Cross(s2.Direction);
+                double angle1 = Math.Atan2(turn1, s1.Direction.Dot(sm.Direction));
+                double angle2 = Math.Atan2(turn2, sm.Direction.Dot(s2.Direction));
+                if (Math.Sign(turn1) != Math.Sign(turn2) || Math.Abs(angle1 - angle2) > Math.PI / 180)
+                {
+                    return null; // đoạn giữa không phải đoạn vát → cạnh thật của tường, không bỏ
+                }
+            }
+
+            if (!(Intersect(s1, s2) is Vector2 corner)
+                || (corner - s1.Start).Dot(s1.Direction) < s1.Length - Tolerance.Length
+                || (s2.End - corner).Dot(s2.Direction) < s2.Length - Tolerance.Length)
+            {
+                error = "Hai cạnh không gặp nhau phía góc đã bo / vát.";
+                return null;
+            }
+
+            WallPathFrame before = WallGripRules.FrameOf(wall);
+            List<Vector2?> centers = wall.Openings.Select(o => WallGripRules.PointAtStation(before, o.Station)).ToList();
+            int drop1 = (first + 1) % n;
+            int drop2 = (first + 2) % n;
+            var newPath = new List<WallVertex>();
+            for (int j = 0; j < n; j++)
+            {
+                if (j == drop1)
+                {
+                    vertex = newPath.Count;
+                    newPath.Add(new WallVertex(corner.X, corner.Y));
+                }
+                else if (j != drop2)
+                {
+                    newPath.Add(new WallVertex(path[j].X, path[j].Y, path[j].Bulge));
+                }
+            }
+
+            if (drop2 == 0)
+            {
+                vertex = newPath.Count - 1;
+            }
+
+            Wall result = WallStorage.Clone(wall);
+            result.Path = newPath;
+            result.Joins = new WallJoins();
+            WallPathFrame after = WallGripRules.FrameOf(result);
+            for (int i = 0; i < result.Openings.Count; i++)
+            {
+                if (centers[i] is Vector2 p)
+                {
+                    result.Openings[i].Station = after.Project(p, out _);
+                }
+            }
+
+            IReadOnlyList<string> errors = WallValidator.Validate(result);
+            if (errors.Count > 0)
+            {
+                error = errors[0];
                 return null;
             }
 

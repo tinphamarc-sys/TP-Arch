@@ -90,7 +90,6 @@ namespace TPArch.Module.Walls.ViewModels
             SplitCommand = Send(WallCommandNames.Split);
             MergeCommand = Send(WallCommandNames.Merge);
             FilletCommand = Send(WallCommandNames.Fillet);
-            CornerFillCommand = Send(WallCommandNames.CornerFill);
             ChamferCommand = Send(WallCommandNames.Chamfer);
             TrimCadCommand = Send(WallCommandNames.TrimCad);
             ExtendCommand = Send(WallCommandNames.Extend);
@@ -503,9 +502,6 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand CopyCommand { get; }
 
         public ICommand ArrayCommand { get; }
-
-        /// <summary>Bo góc đặc chỗ hai tường gặp nhau (TPA_WALL_CORNERFILL).</summary>
-        public ICommand CornerFillCommand { get; }
 
         /// <summary>Tự trim giao khi vẽ / sửa / xóa tường.</summary>
         public bool AutoJoin
