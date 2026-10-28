@@ -25,8 +25,11 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
     | CC | cửa | SN | sàn |
     | TC | tách | PG | phòng |
     | GT | gộp | VT | vẽ trục |
-    | F1 | bo / vát tường (FILLET) | BD | bo góc đặc | LT / XT | lên / xuống tầng |
-    | CT | cột | | |
+    | F1 | bo tường (FILLET) | BD | bo góc đặc |
+    | CHA1 | vát tường (CHAMFER) | TR1 | cắt tường (TRIM) |
+    | EX1 | kéo dài tường (EXTEND) | O1 | offset tường (OFFSET) |
+    | CO1 | chép tường (COPY) | AR1 | mảng tường (ARRAY) |
+    | CT | cột | LT / XT | lên / xuống tầng |
 
   - Ghi vào **acad.pgp** trong một khối riêng có đánh dấu, ở CUỐI file (gõ tắt cuối file thắng), rồi nạp lại (`RE-INIT` 16).
   - Phần của AutoCAD giữ nguyên từng byte (đọc / ghi Latin-1); khối TP-Arch chỉ chữ không dấu.
@@ -94,7 +97,28 @@ F 550–566 (`docs/user-guide/test-autocad-2021.md`).
 
 ## Lệnh theo nhịp AutoCAD (người dùng chốt 28/10 — AGENTS.md mục 21)
 
-- Lệnh sửa đối tượng của tool đi đúng nhịp lệnh AutoCAD cùng việc: gõ tắt = gõ tắt AutoCAD + `1` (F1 = FILLET tường; dự kiến TR1, EX1, O1, M1, CO1, MI1…),
-  chọn lần lượt đối tượng → gõ số (Enter giữ số cũ), từ khóa cùng nghĩa, rê chuột lên đối tượng thì nét tim sáng cam, xem trước kết quả trước khi bấm.
-- Đổi gõ tắt mặc định → `ShortcutSet.CurrentVersion` tăng + migration bộ đã lưu (v2 28/10: BG → F1 nếu người dùng chưa đổi; thêm BD).
+- Lệnh sửa đối tượng của tool đi đúng nhịp lệnh AutoCAD cùng việc: gõ tắt = gõ tắt AutoCAD + `1`, chọn lần lượt đối tượng, rê chuột lên đối tượng thì nét tim sáng
+  cam, xem trước kết quả trước khi bấm; một lệnh = một bước UNDO.
+- **Mỗi lệnh tách riêng, có thiết lập riêng NHỚ LẠI** (Core `CommandMemory`, file `%AppData%\TPArch\commands.json`, Cad `ToolCommandMemory`): mặc định như AutoCAD
+  (FILLET / CHAMFER = 0 — vẫn chạy được, ra góc vuông); muốn đổi thì gõ MỘT chữ trong lệnh (R bán kính, D khoảng…) rồi nhập số; lần dùng sau lấy luôn số đã nhập,
+  KHÔNG hỏi lại sau mỗi lần chọn.
+- Lời nhắc ngắn, chữ phím viết sẵn: `Bán kính 0 — chọn tường thứ nhất [R bán kính · M nhiều]:` (từ khóa một chữ, `AppendKeywordsToMessage = false`).
+- Mỗi lệnh có icon trên tab lớn (Tường) — người không nhớ gõ tắt vẫn bấm được; rê chuột hiện "Tên lệnh · gõ tắt" theo bảng ⌨ Phím tắt đang dùng
+  (`ShortcutRules.Tooltip`, module `WallCommandTips`; XAML `ToolTip="{Binding Tips[TPA_…]}"`).
+
+| Lệnh tool | Gõ tắt | Giống AutoCAD | Thiết lập nhớ (phím đổi) | Nhịp |
+| --- | --- | --- | --- | --- |
+| `TPA_WALL_FILLET` | F1 | FILLET | bán kính, mặc định 0 (R); M nhiều | tường 1 → tường 2 → bo ngay. Chưa chạm → tự kéo / cắt; R0 = góc vuông |
+| `TPA_WALL_CHAMFER` | CHA1 | CHAMFER | khoảng vát, mặc định 0 (D); M nhiều | như FILLET |
+| `TPA_WALL_TRIMCAD` | TR1 | TRIM (chế độ nhanh) | — | bấm phần cần bỏ (giữa hai tim tường cắt qua / tới đầu tường), bấm tiếp, Enter xong. Rê chuột → phần sẽ bỏ tô đỏ |
+| `TPA_WALL_EXTEND` | EX1 | EXTEND | — | bấm gần đầu tường → kéo tới tim tường gần nhất phía trước; bấm tiếp, Enter xong |
+| `TPA_WALL_OFFSET` | O1 | OFFSET | khoảng tim → tim, mặc định 1000 (D) | chọn tường → bấm phía → tường mới cùng kiểu (không cửa); lặp, Enter xong |
+| `TPA_WALL_COPY` | CO1 | COPY | nhiều bản / một bản (O ở bước điểm gốc) | chọn tường → điểm gốc → điểm đến (xem trước); bản chép có cả cửa |
+| `TPA_WALL_ARRAY` | AR1 | ARRAYRECT | số cột 3 (C), số hàng 1 (R), khoảng 3000 × 3000 (S) | chọn tường → xem trước mảng → Enter / Space tạo |
+
+- `TPA_WALL_TRIM` (cũ) vẫn là **trim giao** (tính lại chỗ nối) — khác `TPA_WALL_TRIMCAD`.
+- Ranh giới cắt / kéo tới = TIM tường khác (tim tường cắt kéo thêm nửa bề dày tường bị cắt — tường chữ T vẽ tới mặt tường chính vẫn tính). Logic Core `WallEdits`.
+- Chưa làm (bản sau): Shift khi chọn của TRIM / EXTEND (đổi qua lại), tường cong ở EXTEND / OFFSET, M1 dời, MI1 đối xứng (MOVE / MIRROR của AutoCAD đã đồng bộ được).
+- Đổi gõ tắt mặc định → `ShortcutSet.CurrentVersion` tăng + migration bộ đã lưu (v2 28/10: BG → F1 nếu người dùng chưa đổi; thêm BD. v3 28/10: thêm CHA1, TR1,
+  EX1, O1, CO1, AR1 cho lệnh chưa có gõ tắt, nếu gõ tắt còn trống).
 

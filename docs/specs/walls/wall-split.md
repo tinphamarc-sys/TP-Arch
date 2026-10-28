@@ -39,10 +39,12 @@ qua kiểu tường khác".
 
 ## Bo góc / vát góc (người dùng gửi ảnh "tường fillet / tường chamfer" 27/10; làm lại theo nhịp FILLET của AutoCAD 28/10 — AGENTS.md mục 21)
 
-- Lệnh `TPA_WALL_FILLET`, gõ tắt **F1** (như F = FILLET + 1), nút ◠ Bo / vát góc (mini panel, tab Tường). Nhịp như FILLET / CHAMFER:
-  1. `Bán kính = 1000 — chọn tường thứ nhất hoặc [Bánkính/Vát/Bo/Nhiều]`: rê chuột lên tường → nét tim đoạn đó sáng cam (nét đứt); bấm.
-  2. `Chọn tường thứ hai`: rê → tường thứ hai sáng + xem trước kết quả với số đang dùng; bấm.
-  3. `Bán kính mặt trong <1000> (0 = góc vuông)` (vát: `Khoảng vát mặt trong <600>`): gõ số hoặc Enter giữ số cũ → áp, tự trim. Nhiều = lặp tới Enter / ESC.
+- Hai lệnh RIÊNG (người dùng chốt 28/10, lần 2): `TPA_WALL_FILLET` gõ tắt **F1** (bo) và `TPA_WALL_CHAMFER` gõ tắt **CHA1** (vát); icon Bo tường / Vát tường trên tab
+  Tường (Bo cả trên mini panel). Mỗi lệnh NHỚ RIÊNG số của nó (`CommandMemory.FilletRadius` / `ChamferDistance`, mặc định 0 như AutoCAD). Nhịp như FILLET:
+  1. `Bán kính 0 — chọn tường thứ nhất [R bán kính · M nhiều]` (vát: `Vát 0 — … [D khoảng vát · M nhiều]`): rê chuột lên tường → nét tim đoạn đó sáng cam; bấm.
+     Gõ R (D) → nhập số → quay lại bước 1 với số mới (nhớ cả lần sau, cả khi mở lại AutoCAD). M = bật / tắt nhiều góc.
+  2. `Chọn tường thứ hai`: rê → xem trước kết quả với số đang nhớ; bấm → áp NGAY, tự trim (không hỏi số nữa). Nhiều → lặp tới Enter / ESC.
+- Số 0 (cả vát 0) = chỉ kéo / cắt cho hai tường gặp nhau thành góc vuông.
 - Core `WallFillet.Apply`: đoạn ĐẦU / CUỐI được bấm của mỗi tường kéo dài / cắt tới giao của hai đường vẽ, giữ phần chứa chỗ bấm (như FILLET); R = 0 → chỉ kéo / cắt
   (hai tường gặp nhau, tự trim thành góc L, khác kiểu vẫn được); R &gt; 0 / vát → gộp (`WallMerge`, cần cùng kiểu + cùng phía thân) rồi bo / vát đỉnh góc
   (`WallCorner`). Hai cạnh kề của cùng một tường → bo / vát đỉnh chung. Song song, đoạn cong, đoạn giữa tường, cắt hết tường → báo, không đổi.

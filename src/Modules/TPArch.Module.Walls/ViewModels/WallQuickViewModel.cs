@@ -34,6 +34,7 @@ namespace TPArch.Module.Walls.ViewModels
         private bool _highEndCoat = true;
         private string _offsetCommitted = "0";
         private string _heightCommitted = "3200";
+        private IReadOnlyDictionary<string, string> _tips = new Dictionary<string, string>();
 
         public WallQuickViewModel()
         {
@@ -43,6 +44,8 @@ namespace TPArch.Module.Walls.ViewModels
             MergeCommand = new RelayCommand(() => MergeRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             FilletCommand = new RelayCommand(() => FilletRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             CornerFillCommand = new RelayCommand(() => CornerFillRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            CopyCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Copy), () => _isEdit);
+            ArrayCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Array), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
             TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
@@ -66,6 +69,20 @@ namespace TPArch.Module.Walls.ViewModels
 
         /// <summary>Người dùng bấm "Bo góc đặc".</summary>
         public event EventHandler? CornerFillRequested;
+
+        /// <summary>Người dùng bấm nút lệnh theo nhịp AutoCAD (Chép, Mảng — áp cho tường đang sửa): tên lệnh TPA_….</summary>
+        public event EventHandler<string>? CommandRequested;
+
+        public ICommand CopyCommand { get; }
+
+        public ICommand ArrayCommand { get; }
+
+        /// <summary>Chú thích rê chuột "Tên · gõ tắt" (host gán mỗi lần hiện bảng; XAML bind <c>Tips[TPA_…]</c>).</summary>
+        public IReadOnlyDictionary<string, string> Tips
+        {
+            get => _tips;
+            set => SetProperty(ref _tips, value ?? new Dictionary<string, string>());
+        }
 
         public ObservableCollection<WallTypeItem> Types { get; } = new ObservableCollection<WallTypeItem>();
 

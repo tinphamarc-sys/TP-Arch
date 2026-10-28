@@ -32,7 +32,13 @@ namespace TPArch.Module.Walls
         public const string Split = "TPA_WALL_SPLIT";           // Tách tường: 2 điểm / 1 điểm / cạnh → đoạn riêng, đổi kiểu đoạn đó (27/10)
         public const string Merge = "TPA_WALL_MERGE";           // Gộp hai tường nối đầu nhau (thẳng hàng / góc) thành một (27/10)
         public const string CornerFill = "TPA_WALL_CORNERFILL"; // Bo góc đặc: lấp góc trong chỗ thân phụ chạm tường (cung / vát), có hatch + trát (28/10)
-        public const string Fillet = "TPA_WALL_FILLET";         // Bo / vát góc tường (đo ở mặt trong), góc hai tường chạm nhau tự gộp (27/10)
+        public const string Fillet = "TPA_WALL_FILLET";         // Bo hai tường như FILLET (F1), bán kính nhớ riêng, mặc định 0 (27/10, 28/10)
+        public const string Chamfer = "TPA_WALL_CHAMFER";       // Vát hai tường như CHAMFER (CHA1), khoảng vát nhớ riêng (28/10)
+        public const string TrimCad = "TPA_WALL_TRIMCAD";       // Cắt đoạn tường giữa hai tường cắt qua như TRIM (TR1) — khác TPA_WALL_TRIM (trim giao) (28/10)
+        public const string Extend = "TPA_WALL_EXTEND";         // Kéo dài đầu tường tới tường phía trước như EXTEND (EX1) (28/10)
+        public const string Offset = "TPA_WALL_OFFSET";         // Tường song song cách một khoảng như OFFSET (O1), khoảng nhớ riêng (28/10)
+        public const string Copy = "TPA_WALL_COPY";             // Chép tường (cả cửa) như COPY (CO1), nhiều bản (28/10)
+        public const string Array = "TPA_WALL_ARRAY";           // Mảng chữ nhật tường như ARRAYRECT (AR1), số cột / hàng / khoảng nhớ riêng (28/10)
 
         // Tab "MB Tường" — spec docs/specs/walls/plan-walls.md
         public const string GridForm = TpaCommandNames.GridForm; // Form lưới trục chung — lệnh của module Công trình (P2c)

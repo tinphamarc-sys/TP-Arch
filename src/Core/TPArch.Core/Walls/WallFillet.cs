@@ -28,7 +28,7 @@ namespace TPArch.Core.Walls
     /// <summary>
     /// Bo / vát HAI tường như lệnh FILLET / CHAMFER của AutoCAD (người dùng yêu cầu 28/10: "bấm F1, rê chuột vào tường, nét tim nổi lên, bấm lần lượt 2 tường rồi
     /// nhập bán kính"): đoạn đầu / cuối được bấm của mỗi tường kéo dài hoặc cắt tới giao của hai đường vẽ (giữ phần chứa chỗ bấm), rồi gộp và bo / vát góc
-    /// (<see cref="WallCorner"/>, kích thước đo ở mặt trong). Bán kính 0 = chỉ kéo / cắt cho hai tường gặp nhau (góc L tự trim). Bấm hai cạnh kề của CÙNG một
+    /// (<see cref="WallCorner"/>, kích thước đo ở mặt trong). Bán kính / khoảng vát 0 = chỉ kéo / cắt cho hai tường gặp nhau (góc L tự trim). Bấm hai cạnh kề của CÙNG một
     /// tường = bo góc đó. Thuần — test <c>WallFilletTests</c>.
     /// </summary>
     public static class WallFillet
@@ -87,9 +87,9 @@ namespace TPArch.Core.Walls
                 throw new ArgumentNullException(nameof(b));
             }
 
-            if (size < 0 || (chamfer && size <= Tolerance.Length))
+            if (size < 0)
             {
-                return WallFilletResult.Fail(chamfer ? "Khoảng vát phải lớn hơn 0." : "Bán kính không được âm.");
+                return WallFilletResult.Fail(chamfer ? "Khoảng vát không được âm." : "Bán kính không được âm.");
             }
 
             if (ReferenceEquals(a, b) || (a.Id.Length > 0 && a.Id == b.Id))
@@ -135,9 +135,9 @@ namespace TPArch.Core.Walls
                 return WallFilletResult.Fail(errorB);
             }
 
-            if (!chamfer && size <= Tolerance.Length)
+            if (size <= Tolerance.Length)
             {
-                return new WallFilletResult { First = ea, Second = eb };
+                return new WallFilletResult { First = ea, Second = eb }; // như FILLET R0 / CHAMFER 0 của AutoCAD: chỉ kéo / cắt cho gặp nhau
             }
 
             WallEditResult merged = WallMerge.Merge(ea, eb);
@@ -186,9 +186,11 @@ namespace TPArch.Core.Walls
                 return WallFilletResult.Fail("Bấm hai cạnh KỀ nhau của tường (hoặc hai tường khác nhau).");
             }
 
-            if (!chamfer && size <= Tolerance.Length)
+            if (size <= Tolerance.Length)
             {
-                return WallFilletResult.Fail("Hai cạnh này đã gặp nhau ở góc — nhập bán kính lớn hơn 0 để bo.");
+                return WallFilletResult.Fail(chamfer
+                    ? "Hai cạnh này đã gặp nhau ở góc — bấm D đặt khoảng vát lớn hơn 0."
+                    : "Hai cạnh này đã gặp nhau ở góc — bấm R đặt bán kính lớn hơn 0.");
             }
 
             WallEditResult shaped = chamfer ? WallCorner.Chamfer(wall, vertex, size) : WallCorner.Fillet(wall, vertex, size);

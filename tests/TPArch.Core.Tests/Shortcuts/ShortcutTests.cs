@@ -82,11 +82,39 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Tooltip_Shows_Name_And_Current_Alias()
+        {
+            ShortcutSet set = ShortcutRules.Defaults();
+
+            Assert.Equal("Bo tường · F1", ShortcutRules.Tooltip(set, "TPA_WALL_FILLET", "Bo tường"));
+            Assert.Equal("TR1", ShortcutRules.AliasOf(set, "tpa_wall_trimcad"));
+            Assert.Equal("Xóa tường", ShortcutRules.Tooltip(set, "TPA_WALL_DELETE", "Xóa tường"));
+            set.Aliases.Single(a => a.Command == "TPA_WALL_FILLET").Alias = "ff";
+            Assert.Equal("Bo tường · FF", ShortcutRules.Tooltip(set, "TPA_WALL_FILLET", "Bo tường"));
+        }
+
+        [Fact]
+        public void Version2_Adds_Autocad_Style_Edit_Aliases_When_Free()
+        {
+            ShortcutSet v2 = ShortcutRules.Deserialize(
+                "{\"version\":2,\"aliases\":[{\"alias\":\"F1\",\"command\":\"TPA_WALL_FILLET\"},{\"alias\":\"O1\",\"command\":\"TPA_WALL_DRAW\"},"
+                + "{\"alias\":\"CP\",\"command\":\"TPA_WALL_COPY\"}],\"keys\":[]}");
+
+            Assert.Equal("TPA_WALL_CHAMFER", ShortcutRules.CommandOf(v2, "CHA1"));
+            Assert.Equal("TPA_WALL_TRIMCAD", ShortcutRules.CommandOf(v2, "TR1"));
+            Assert.Equal("TPA_WALL_EXTEND", ShortcutRules.CommandOf(v2, "EX1"));
+            Assert.Equal("TPA_WALL_ARRAY", ShortcutRules.CommandOf(v2, "AR1"));
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(v2, "O1"));    // gõ tắt người dùng đang dùng → giữ
+            Assert.Null(ShortcutRules.CommandOf(v2, "CO1"));                     // lệnh đã có gõ tắt riêng (CP) → không thêm
+            Assert.Equal(ShortcutSet.CurrentVersion, v2.Version);
+        }
+
+        [Fact]
         public void Broken_File_Falls_Back_And_New_Actions_Get_Defaults()
         {
             Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);
 
-            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":2,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":3,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
             Assert.Single(old.Aliases);
             Assert.Equal("Q", ShortcutRules.KeyOf(old, ToolActions.Flip));
             Assert.Equal("V", ShortcutRules.KeyOf(old, ToolActions.Swing));

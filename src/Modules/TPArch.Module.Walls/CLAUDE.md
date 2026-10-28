@@ -222,4 +222,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   (Core `CornerFill`, `WallLayout.FillShape`, `WallGeometry` mép bo + hatch, `WallJoiner.AddFillGap` hở mặt tường kia). Nút icon `Tpa.Icon.CornerFill` (tab + mini panel), gõ tắt BD.
 - 28/10: `TPA_WALL_FILLET` theo nhịp FILLET của AutoCAD (AGENTS.md mục 21, gõ tắt F1): `WallNear` + `AddAxis` (tim tường sáng cam nét đứt khi rê), chọn tường 1 → 2 (xem trước
   `WallFillet.Apply`) → gõ bán kính; Core `WallFillet` (kéo / cắt tới giao đường vẽ, giữ phần chứa chỗ bấm; R0 = hai tường gặp nhau; R &gt; 0 = gộp + `WallCorner`). Bỏ `FindCorner`.
-
+- 28/10 (lần 3): mỗi lệnh theo nhịp AutoCAD tách riêng + thiết lập NHỚ RIÊNG (`TPArch.Cad.AutoCAD.Shortcuts.ToolCommandMemory`, khóa ở Core `CommandMemory`): F1 bán kính
+  mặc định 0 (R đổi, không hỏi sau khi chọn), `TPA_WALL_CHAMFER` CHA1 (D). `Commands/WallCommands.CadEdits.cs`: `TPA_WALL_TRIMCAD` TR1 (khác `TPA_WALL_TRIM` = trim giao),
+  `_EXTEND` EX1, `_OFFSET` O1, `_COPY` CO1, `_ARRAY` AR1 — Core `WallEdits`; `ApplyEdit` (Updated → `Update` mang `OpeningRefs` cũ, Added → `Create` cùng không gian).
+  Từ khóa một chữ qua `AddKey` + `AppendKeywordsToMessage = false`. Chú thích nút "Tên · gõ tắt": `Services/WallCommandTips` → `Tips` của `ShopWallViewModel` /
+  `WallQuickViewModel` (XAML `Tips[TPA_…]`).

@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-28 — Claude Code (web), bo góc đặc (PR mới sau PR #31)
+Cập nhật: 2026-10-28 — Claude Code (web), lệnh sửa tường theo nhịp AutoCAD (PR #32)
 
 ## Đã phát hành
 
@@ -176,9 +176,11 @@ Cập nhật: 2026-10-28 — Claude Code (web), bo góc đặc (PR mới sau PR 
 - **Bo góc đặc** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #31, PR mới — ảnh 28/10): lệnh `TPA_WALL_CORNERFILL` (gõ tắt BD, icon ở tab Tường + mini panel)
   lấp góc trong chỗ thân phụ chạm tường bằng cung bo / vát, hatch + trát theo, tường kia hở mép. Dữ liệu `Wall.CornerFills` (Core `CornerFill`). Spec wall-joins.md
   "Bo góc đặc". Chờ thử F 596–600.
-- **Thao tác theo nhịp AutoCAD** (cùng nhánh / PR #32 — người dùng yêu cầu 28/10, quy tắc mới AGENTS.md mục 21): gõ tắt = gõ tắt AutoCAD + 1; `TPA_WALL_FILLET` làm lại
-  như FILLET (F1): rê → tim tường sáng cam, bấm tường 1 → tường 2 (xem trước) → gõ bán kính; tự kéo / cắt hai tường chưa chạm (Core `WallFillet`). Bộ phím đã lưu
-  v1 → v2 (BG → F1, thêm BD). Chờ thử F 601–605. Việc tiếp: TR1 / EX1 / O1… cho tường theo cùng quy tắc.
+- **Thao tác theo nhịp AutoCAD** (cùng nhánh / PR #32 — người dùng yêu cầu 28/10, quy tắc AGENTS.md mục 21): gõ tắt = gõ tắt AutoCAD + 1; MỖI lệnh riêng, thiết
+  lập riêng NHỚ LẠI (`CommandMemory` → `%AppData%\TPArch\commands.json`): F1 bo (bán kính mặc định 0, R đổi, không hỏi lại), CHA1 vát (D), TR1 cắt (`TPA_WALL_TRIMCAD`),
+  EX1 kéo dài, O1 offset (D), CO1 chép (O chế độ), AR1 mảng (C / R / S). Rê → tim tường sáng cam + xem trước; Core `WallFillet` + `WallEdits`. Icon từng lệnh ở tab
+  Tường (Chép / Mảng cả mini panel), rê chuột hiện "Tên · gõ tắt". Bộ phím đã lưu v2 → v3 thêm gõ tắt mới. Spec shortcuts.md "Lệnh theo nhịp AutoCAD".
+  Chờ thử F 601–616. Việc tiếp: M1 / MI1, Shift trong TR1 / EX1, tường cong ở EX1 / O1; áp quy tắc cho cột / dầm / phòng.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

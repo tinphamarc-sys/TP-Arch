@@ -85,12 +85,17 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    - tính năng mới nào chạy tự động (sự kiện / Idle): thử U, Ctrl+Z, REDO, ESC, Space, Tab, chọn đối tượng, grip ngay sau đó — phải y như không có TP-Arch.
 21. **Lệnh sửa đối tượng của tool đi ĐÚNG NHỊP lệnh AutoCAD tương ứng** (người dùng chốt 28/10: "thao tác vẽ tường như đang vẽ nét trong AutoCAD" — người
    quen CAD dùng ngay, không phải học lại; spec `docs/specs/ui/shortcuts.md` mục "Lệnh theo nhịp AutoCAD"):
-   - gõ tắt = gõ tắt AutoCAD + `1`: **F1** bo / vát tường (FILLET); lệnh sau theo cùng cách (TR1 trim, EX1 extend, O1 offset, M1 move, CO1 copy, MI1 mirror…) — khai
-     báo ở `ShortcutRules.DefaultAliases` (đổi được ở ⌨ Phím tắt; đổi gõ tắt mặc định → tăng `ShortcutSet.CurrentVersion` + migration);
-   - cùng thứ tự hỏi như AutoCAD: chọn đối tượng thứ nhất → thứ hai → gõ số (Enter = giữ số đang dùng); từ khóa cùng nghĩa (Bánkính ~ Radius, Nhiều ~ Multiple…);
+   - gõ tắt = gõ tắt AutoCAD + `1`: **F1** fillet, **CHA1** chamfer, **TR1** trim, **EX1** extend, **O1** offset, **CO1** copy, **AR1** array (lệnh sau theo cùng cách:
+     M1 move, MI1 mirror…) — khai báo ở `ShortcutRules.DefaultAliases` (đổi được ở ⌨ Phím tắt; đổi gõ tắt mặc định → tăng `ShortcutSet.CurrentVersion` + migration);
+   - **mỗi thao tác là MỘT lệnh riêng, có thiết lập riêng NHỚ LẠI** (người dùng chốt 28/10): mặc định như AutoCAD (FILLET bán kính 0 — vẫn bo được, ra góc vuông);
+     muốn đổi thì gõ MỘT chữ trong lệnh như AutoCAD (R bán kính, D khoảng…) → nhập số; lần sau lệnh dùng luôn số đã nhập, KHÔNG hỏi lại mỗi lần. Lưu bằng
+     `TPArch.Cad.AutoCAD.Shortcuts.ToolCommandMemory` (Core `CommandMemory`, khóa + mặc định khai ở đó). Không gộp hai lệnh AutoCAD khác nhau vào một lệnh tool;
+   - cùng thứ tự hỏi như AutoCAD: chọn đối tượng thứ nhất → thứ hai → làm ngay; từ khóa một chữ, lời nhắc viết sẵn chữ phím (`[R bán kính · M nhiều]`);
    - rê chuột lên đối tượng → nét tim / nét đặc trưng của nó SÁNG LÊN (hình tạm cam nét đứt, mục 17) trước khi bấm; chọn xong đối tượng đầu thì xem trước kết quả
      theo con trỏ;
-   - đối tượng chưa chạm nhau → tự kéo / cắt như AutoCAD (giữ phần chứa chỗ bấm); một lệnh = một bước UNDO; logic ở Core, có test.
+   - đối tượng chưa chạm nhau → tự kéo / cắt như AutoCAD (giữ phần chứa chỗ bấm); một lệnh = một bước UNDO; logic ở Core, có test;
+   - mỗi lệnh có **icon trên tab lớn** (người không nhớ / không muốn gõ tắt vẫn bấm được); rê chuột vào icon hiện **"Tên lệnh · gõ tắt"** theo bảng Phím tắt đang dùng
+     (`ShortcutRules.Tooltip`; XAML `ToolTip="{Binding Tips[TPA_…]}"`, vd. `WallCommandTips`).
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

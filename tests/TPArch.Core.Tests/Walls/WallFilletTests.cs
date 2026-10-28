@@ -84,6 +84,20 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Chamfer_Zero_Works_Like_Fillet_Zero()
+        {
+            Wall a = Line("a", 0, 0, 4000, 0);
+            Wall b = Line("b", 5000, 1000, 5000, 5000);
+
+            WallFilletResult result = WallFillet.Apply(a, P(2000, 0), b, P(5000, 3000), 0, chamfer: true);
+
+            Assert.True(result.Ok, result.Error);
+            Assert.Null(result.Merged);
+            Assert.Equal(5000, result.First!.Path.Last().X, 6);
+            Assert.Equal(0, result.Second!.Path.First().Y, 6);
+        }
+
+        [Fact]
         public void Parallel_Walls_And_Segment_Picking()
         {
             Wall a = Line("a", 0, 0, 4000, 0);

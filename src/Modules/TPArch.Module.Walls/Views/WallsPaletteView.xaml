@@ -68,30 +68,49 @@
         </Button>
       </UniformGrid>
 
-      <!-- Sửa: icon (tên khi rê chuột) -->
+      <!-- Sửa: icon, rê chuột = tên lệnh · gõ tắt (AGENTS.md mục 21). Hàng đầu = lệnh theo nhịp AutoCAD (F1, CHA1, TR1, EX1, O1, CO1, AR1) -->
       <DockPanel Margin="0,10,0,2">
-        <TextBlock Text="SỬA" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" Margin="2,0,8,0" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding SplitCommand}" ToolTip="Tách tường">
-            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Split}" />
-          </Button>
-          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="Gộp tường">
-            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
-          </Button>
-          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="Bo / vát góc">
+        <TextBlock Text="SỬA" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Top" Margin="2,6,8,0" />
+        <WrapPanel HorizontalAlignment="Right">
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="{Binding Tips[TPA_WALL_FILLET]}">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Fillet}" />
           </Button>
-          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding CornerFillCommand}" ToolTip="Bo góc đặc">
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ChamferCommand}" ToolTip="{Binding Tips[TPA_WALL_CHAMFER]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Chamfer}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TrimCadCommand}" ToolTip="{Binding Tips[TPA_WALL_TRIMCAD]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Cut}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ExtendCommand}" ToolTip="{Binding Tips[TPA_WALL_EXTEND]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Extend}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding OffsetCommand}" ToolTip="{Binding Tips[TPA_WALL_OFFSET]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Offset}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding CopyCommand}" ToolTip="{Binding Tips[TPA_WALL_COPY]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ArrayCommand}" ToolTip="{Binding Tips[TPA_WALL_ARRAY]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Array}" />
+          </Button>
+          <Rectangle Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" VerticalAlignment="Center" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding SplitCommand}" ToolTip="{Binding Tips[TPA_WALL_SPLIT]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Split}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="{Binding Tips[TPA_WALL_MERGE]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding CornerFillCommand}" ToolTip="{Binding Tips[TPA_WALL_CORNERFILL]}">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.CornerFill}" />
           </Button>
-          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TrimCommand}" ToolTip="Trim giao">
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TrimCommand}" ToolTip="{Binding Tips[TPA_WALL_TRIM]}">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Trim}" />
           </Button>
-          <Rectangle Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" />
-          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa tường">
+          <Rectangle Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" VerticalAlignment="Center" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="{Binding Tips[TPA_WALL_DELETE]}">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
           </Button>
-        </StackPanel>
+        </WrapPanel>
       </DockPanel>
       <CheckBox Content="Tự trim giao" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AutoJoin}" Margin="2,2,0,6"
                 ToolTip="Khi vẽ / sửa / xóa tường" />

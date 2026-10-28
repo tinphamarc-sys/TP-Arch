@@ -47,6 +47,7 @@ namespace TPArch.Module.Walls.Services
             _viewModel.MergeRequested += (sender, args) => SendOnDrawing(WallCommandNames.Merge);
             _viewModel.FilletRequested += (sender, args) => SendOnDrawing(WallCommandNames.Fillet);
             _viewModel.CornerFillRequested += (sender, args) => SendOnDrawing(WallCommandNames.CornerFill);
+            _viewModel.CommandRequested += (sender, command) => SendOnDrawing(command);
         }
 
         private void SendOnDrawing(string command)
@@ -113,6 +114,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             WallsRuntime.DoorPanel?.Hide();
+            _viewModel.Tips = WallCommandTips.Build();
             bool wasEditing = _mode == Mode.Edit && _window != null && _window.IsVisible;
             _mode = Mode.Edit;
             Wall first = walls[0];

@@ -7,8 +7,10 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
+using TPArch.Core.Shortcuts;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 
@@ -20,10 +22,6 @@ namespace TPArch.Module.Walls.Commands
     /// </summary>
     public sealed partial class WallCommands
     {
-        private static bool _chamferMode;
-        private static double _filletRadius = 1000;
-        private static double _chamferDistance = 600;
-
         /// <summary>Gộp HAI tường nối đầu nhau (thẳng hàng hoặc góc) thành một tường — tường đang sửa (2) / lựa chọn sẵn (2) / chọn lần lượt.</summary>
         [CommandMethod(WallCommandNames.Merge, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void MergeWalls()
@@ -79,15 +77,22 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>
-        /// Bo / vát tường THEO NHỊP LỆNH FILLET / CHAMFER CỦA AUTOCAD (người dùng yêu cầu 28/10, quy tắc AGENTS.md mục 21; gõ tắt F1): rê chuột lên tường → nét
-        /// tim đoạn đó sáng cam; bấm tường thứ nhất, rê tường thứ hai (xem trước kết quả), bấm, gõ bán kính (Enter = giữ số cũ). Hai tường chưa chạm → tự kéo / cắt
-        /// cho gặp nhau (giữ phần chứa chỗ bấm); bán kính 0 = góc vuông (chỉ kéo / cắt). Hai cạnh kề của cùng một tường → bo góc đó. Logic Core
-        /// <see cref="WallFillet"/>. Từ khóa như AutoCAD: Bánkính (R), Vát, Bo, Nhiều (M). Một lần U hoàn tác cả lệnh.
+        /// Bo tường THEO NHỊP LỆNH FILLET CỦA AUTOCAD (AGENTS.md mục 21, người dùng chốt 28/10; gõ tắt F1): bán kính NHỚ RIÊNG (mặc định 0 như AutoCAD, đổi bằng
+        /// phím R — lần sau dùng luôn, không hỏi lại). Rê chuột lên tường → nét tim đoạn đó sáng cam; bấm tường thứ nhất, rê tường thứ hai (xem trước), bấm → bo
+        /// ngay. Hai tường chưa chạm → tự kéo / cắt cho gặp nhau (giữ phần chứa chỗ bấm); bán kính 0 = góc vuông. Hai cạnh kề của cùng một tường → bo góc đó.
+        /// Logic Core <see cref="WallFillet"/>. M = nhiều góc. Một lần U hoàn tác cả lệnh.
         /// </summary>
         [CommandMethod(WallCommandNames.Fillet, CommandFlags.Redraw)]
-        public void FilletWalls()
+        public void FilletWalls() => CornerCommand(chamfer: false);
+
+        /// <summary>Vát tường THEO NHỊP CHAMFER (gõ tắt CHA1): như <see cref="FilletWalls"/>, khoảng vát nhớ riêng (mặc định 0, đổi bằng phím D).</summary>
+        [CommandMethod(WallCommandNames.Chamfer, CommandFlags.Redraw)]
+        public void ChamferWalls() => CornerCommand(chamfer: true);
+
+        private static void CornerCommand(bool chamfer)
         {
-            Run("bo / vát tường", (doc, ed, settings) =>
+            string key = chamfer ? CommandMemory.ChamferDistance : CommandMemory.FilletRadius;
+            Run(chamfer ? "vát tường" : "bo tường", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
                 var warnings = new List<string>();
@@ -109,8 +114,7 @@ namespace TPArch.Module.Walls.Commands
                         try
                         {
                             preview.Clear();
-                            Point3d c = e.Context.ComputedPoint;
-                            var at = new Vector2(c.X, c.Y);
+                            var at = new Vector2(e.Context.ComputedPoint.X, e.Context.ComputedPoint.Y);
                             if (first.HasValue)
                             {
                                 AddAxis(preview, first.Value.Item.Wall, first.Value.Point);
@@ -124,7 +128,7 @@ namespace TPArch.Module.Walls.Commands
                             AddAxis(preview, hovered.Wall, at);
                             if (first.HasValue)
                             {
-                                WallFilletResult result = WallFillet.Apply(first.Value.Item.Wall, first.Value.Point, hovered.Wall, at, CurrentSize(), _chamferMode);
+                                WallFilletResult result = WallFillet.Apply(first.Value.Item.Wall, first.Value.Point, hovered.Wall, at, ToolCommandMemory.Get(key), chamfer);
                                 foreach (Wall? shaped in new[] { result.Merged, result.First, result.Second })
                                 {
                                     if (shaped != null)
@@ -146,22 +150,26 @@ namespace TPArch.Module.Walls.Commands
                         while (true)
                         {
                             first = null;
-                            string size = _chamferMode ? $"Vát = {N(_chamferDistance)}" : $"Bán kính = {N(_filletRadius)}";
-                            var ask1 = new PromptPointOptions($"\n{size} — chọn tường thứ nhất hoặc [Bánkính/Vát/Bo/Nhiều]: ") { AllowNone = true };
-                            ask1.Keywords.Add("Radius", "Bankinh", "Bánkính");
-                            ask1.Keywords.Add("Chamfer", "Vat", "Vát");
-                            ask1.Keywords.Add("Fillet", "Bo", "Bo");
-                            ask1.Keywords.Add("Multiple", "Nhieu", "Nhiều");
+                            double size = ToolCommandMemory.Get(key);
+                            string head = chamfer ? $"Vát {N(size)}" : $"Bán kính {N(size)}";
+                            string sizeKey = chamfer ? "D khoảng vát" : "R bán kính";
+                            var ask1 = new PromptPointOptions($"\n{head}{(multiple ? " · nhiều" : string.Empty)} — chọn tường thứ nhất [{sizeKey} · M nhiều]: ")
+                            {
+                                AllowNone = true,
+                                AppendKeywordsToMessage = false,
+                            };
+                            AddKey(ask1, "Size", chamfer ? "D" : "R", chamfer ? "Khoảngvát" : "Bánkính");
+                            AddKey(ask1, "Multiple", "M", "Nhiều");
                             PromptPointResult p1 = ed.GetPoint(ask1);
                             if (p1.Status == PromptStatus.Keyword)
                             {
                                 if (p1.StringResult == "Multiple")
                                 {
-                                    multiple = true;
+                                    multiple = !multiple;
                                 }
                                 else
                                 {
-                                    AskCornerSize(ed, p1.StringResult);
+                                    AskDistance(ed, key, chamfer ? "Khoảng vát đo dọc mặt trong" : "Bán kính bo mặt trong (0 = góc vuông)");
                                 }
 
                                 continue;
@@ -175,7 +183,7 @@ namespace TPArch.Module.Walls.Commands
                             Vector2 a = ToWorld(ed, p1.Value);
                             if (!(WallNear(walls, a) is WallItem wa))
                             {
-                                ed.WriteMessage("\nTP-Arch: chưa trúng tường — rê tới khi nét tim tường sáng lên rồi bấm.");
+                                ed.WriteMessage("\nTP-Arch: chưa trúng tường — rê tới khi nét tim sáng lên rồi bấm.");
                                 continue;
                             }
 
@@ -193,38 +201,10 @@ namespace TPArch.Module.Walls.Commands
                                 continue;
                             }
 
-                            // Như AutoCAD: chọn xong hai đối tượng mới gõ kích thước (Enter = giữ số đang dùng).
-                            var askSize = new PromptDistanceOptions(_chamferMode
-                                ? $"\nKhoảng vát mặt trong <{N(_chamferDistance)}>: "
-                                : $"\nBán kính mặt trong <{N(_filletRadius)}> (0 = góc vuông): ")
-                            {
-                                AllowNegative = false,
-                                AllowZero = !_chamferMode,
-                                AllowNone = true,
-                                UseDefaultValue = true,
-                                DefaultValue = CurrentSize(),
-                            };
-                            PromptDoubleResult sized = ed.GetDistance(askSize);
-                            if (sized.Status == PromptStatus.Cancel)
-                            {
-                                break;
-                            }
-
-                            if (sized.Status == PromptStatus.OK)
-                            {
-                                if (_chamferMode)
-                                {
-                                    _chamferDistance = sized.Value;
-                                }
-                                else
-                                {
-                                    _filletRadius = sized.Value;
-                                }
-                            }
-
+                            // Như AutoCAD: chọn xong hai đối tượng là làm ngay với số đã nhớ — không hỏi lại.
                             first = null;
                             preview.Clear();
-                            WallFilletResult result = WallFillet.Apply(wa.Wall, a, wb.Wall, b, CurrentSize(), _chamferMode);
+                            WallFilletResult result = WallFillet.Apply(wa.Wall, a, wb.Wall, b, ToolCommandMemory.Get(key), chamfer);
                             if (!result.Ok)
                             {
                                 ed.WriteMessage("\nTP-Arch: " + (result.Error.Length > 0 ? result.Error : "chưa bo / vát được hai tường này."));
@@ -268,12 +248,35 @@ namespace TPArch.Module.Walls.Commands
 
                 if (done > 0)
                 {
-                    ed.WriteMessage($"\nTP-Arch: đã {(_chamferMode ? "vát" : "bo")} {done} góc tường.");
+                    ed.WriteMessage($"\nTP-Arch: đã {(chamfer ? "vát" : "bo")} {done} góc tường (U để hoàn tác).");
                 }
             });
         }
 
-        private static double CurrentSize() => _chamferMode ? _chamferDistance : _filletRadius;
+        /// <summary>
+        /// Từ khóa kiểu AutoCAD: gõ đúng một chữ (<paramref name="letter"/>, như R của FILLET) là chọn; chữ hiện trên dòng lệnh viết sẵn trong lời nhắc (tiếng Việt,
+        /// <c>AppendKeywordsToMessage = false</c>).
+        /// </summary>
+        private static void AddKey(PromptOptions options, string global, string letter, string display) => options.Keywords.Add(global, letter, display);
+
+        /// <summary>Hỏi một khoảng (Enter = giữ số đang nhớ) rồi NHỚ cho lần sau — thiết lập riêng của lệnh (AGENTS.md mục 21).</summary>
+        private static void AskDistance(Editor ed, string key, string label, bool allowZero = true)
+        {
+            double current = ToolCommandMemory.Get(key);
+            var options = new PromptDistanceOptions($"\n{label} <{N(current)}>: ")
+            {
+                AllowNegative = false,
+                AllowZero = allowZero,
+                AllowNone = true,
+                UseDefaultValue = true,
+                DefaultValue = current,
+            };
+            PromptDoubleResult value = ed.GetDistance(options);
+            if (value.Status == PromptStatus.OK)
+            {
+                ToolCommandMemory.Set(key, value.Value);
+            }
+        }
 
         private static Vector2 ToWorld(Editor ed, Point3d ucs)
         {
@@ -315,40 +318,6 @@ namespace TPArch.Module.Walls.Commands
             foreach (Segment2 piece in Dashes.Split(new[] { axis.Start, axis.End }, false, dash, dash * 0.6))
             {
                 preview.Add(EntityFactory.CreateLine(piece), TransientPreview.TentativeColor);
-            }
-        }
-
-        private static void AskCornerSize(Editor ed, string keyword)
-        {
-            if (keyword == "Chamfer")
-            {
-                _chamferMode = true;
-            }
-            else if (keyword == "Fillet")
-            {
-                _chamferMode = false;
-            }
-
-            if (keyword == "Fillet" && _filletRadius > 0)
-            {
-                return; // chỉ đổi chế độ
-            }
-
-            var options = new PromptDistanceOptions(_chamferMode ? "\nKhoảng vát đo dọc mặt trong (mm): " : "\nBán kính mặt trong (mm, 0 = góc vuông): ")
-            {
-                AllowNegative = false, AllowZero = !_chamferMode, UseDefaultValue = true, DefaultValue = _chamferMode ? _chamferDistance : _filletRadius,
-            };
-            PromptDoubleResult value = ed.GetDistance(options);
-            if (value.Status == PromptStatus.OK)
-            {
-                if (_chamferMode)
-                {
-                    _chamferDistance = value.Value;
-                }
-                else
-                {
-                    _filletRadius = value.Value;
-                }
             }
         }
 

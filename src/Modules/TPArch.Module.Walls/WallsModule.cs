@@ -204,6 +204,7 @@ namespace TPArch.Module.Walls
         /// <summary>Dòng phím trong lúc vẽ trên tab Tường / Cửa — theo bảng Phím tắt (Space luôn = xong).</summary>
         private static void ApplyKeyHints(ShopWallViewModel vm)
         {
+            vm.Tips = WallCommandTips.Build();
             vm.DrawKeys = new[]
             {
                 new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"),

@@ -687,11 +687,22 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 598 | Trong lệnh: Bánkính → 500; Vát → bấm góc khác | Bán kính / vát mới áp; vát = đoạn thẳng chéo |
 | 599 | Trong lệnh: Xóa → bấm góc đã bo | Góc về như cũ |
 | 600 | Dời / kéo grip tường đứng, Gộp / Tách tường ngang, MIRROR | Bo vẫn đúng góc (đi theo đầu tường), tường ngang tự hở mép đúng chỗ mới |
-| 601 | (28/10, nhịp FILLET) Gõ F1 → Enter (hoặc nút ◠ Bo / vát góc) → rê chuột qua các tường | Dòng lệnh "Bán kính = … — chọn tường thứ nhất hoặc [Bánkính/Vát/Bo/Nhiều]"; tường dưới con trỏ: nét tim đoạn đó sáng cam nét đứt |
-| 602 | Bấm tường ngang, rê sang tường đứng CHƯA chạm (cách 1 m) → bấm → gõ 500 → Enter | Khi rê đã thấy hình tạm tường sau khi bo; hai tường kéo dài gặp nhau, gộp thành một và bo cung R500 mặt trong; Ctrl+Z một lần là về |
-| 603 | F1 → bấm 2 tường chữ thập (tường dài cắt nhau) → gõ 0 | Như FILLET R0: mỗi tường giữ phần có chỗ bấm, cắt bỏ phần thừa, thành góc L tự trim |
-| 604 | F1 → Vát → bấm 2 tường → Enter (giữ số cũ) | Góc vát thẳng; Nhiều → bo liên tiếp nhiều cặp, Enter / Esc thoát |
+| 601 | (28/10, nhịp FILLET) Gõ F1 → Enter (hoặc icon Bo tường) → rê chuột qua các tường | Dòng lệnh "Bán kính 0 — chọn tường thứ nhất [R bán kính · M nhiều]" (lần đầu = 0 như AutoCAD); tường dưới con trỏ: nét tim đoạn đó sáng cam nét đứt |
+| 602 | Bấm tường ngang, rê sang tường đứng CHƯA chạm (cách 1 m) → bấm | KHÔNG hỏi số: với bán kính 0 hai tường kéo dài gặp nhau thành góc vuông (tự trim); khi rê đã thấy hình tạm; Ctrl+Z một lần là về |
+| 603 | F1 → gõ R → 500 → Enter → bấm 2 tường | Bo cung R500 mặt trong (hai tường gộp thành một). Gõ F1 lần nữa: dòng lệnh ghi "Bán kính 500", bấm 2 tường là bo R500 luôn, không hỏi lại. Đóng / mở lại AutoCAD vẫn nhớ 500 |
+| 604 | F1 → bấm 2 tường chữ thập (tường dài cắt nhau) với bán kính 0; F1 → M → bo liên tiếp nhiều cặp, Enter / Esc thoát | Như FILLET R0: mỗi tường giữ phần có chỗ bấm, cắt bỏ phần thừa; chế độ nhiều bo liên tiếp |
 | 605 | Phím tắt cũ: máy đã có bảng ⌨ Phím tắt lưu từ trước (BG) | Mở lại AutoCAD: BG thành F1 (nếu chưa tự đổi), thêm BD; gõ F1 chạy bo tường |
+| 606 | (28/10) Tab Tường › hàng SỬA | Hàng đầu 7 icon: Bo, Vát, Cắt, Kéo dài, Offset, Chép, Mảng → vạch → Tách, Gộp, Bo góc đặc, Trim giao → vạch → Xóa; icon tự xuống dòng khi palette hẹp, không đè chữ "SỬA" |
+| 607 | Rê chuột lên từng icon | Chú thích "Tên lệnh · gõ tắt": Bo tường · F1, Vát tường · CHA1, Cắt tường · TR1, Kéo dài tường · EX1, Offset tường · O1, Chép tường · CO1, Mảng tường · AR1, Tách tường · TC, Gộp tường · GT, Bo góc đặc · BD. Đổi gõ tắt ở ⌨ Phím tắt → chú thích đổi theo |
+| 608 | CHA1 (hoặc icon Vát) → bấm 2 tường | Lần đầu khoảng vát 0 = góc vuông như F1 R0; gõ D → 600 → bấm 2 tường → vát thẳng 600; lần sau CHA1 vát 600 luôn. Bán kính F1 KHÔNG đổi theo (mỗi lệnh nhớ riêng) |
+| 609 | Tường dài 9 m có 2 tường đứng cắt qua (chữ T / chữ thập) → TR1 → rê chuột lên đoạn giữa | Đoạn giữa hai tường đứng tô đỏ (phần sẽ bỏ); bấm → đoạn đó mất, còn hai tường hai bên, chỗ nối tự trim; bấm tiếp đoạn khác; Enter xong; Ctrl+Z một lần lùi cả lệnh |
+| 610 | TR1 → bấm phần đầu tường thò ra ngoài tường đứng | Phần thò bị cắt tới tim tường đứng (thành chữ T/L tự trim); tường có cửa trong phần bỏ → cửa mất (dòng lệnh báo) |
+| 611 | Tường ngang ngắn, phía trước có tường đứng → EX1 → rê gần đầu tường ngang | Hình tạm cam tường đã kéo dài; bấm → tường kéo tới tim tường đứng, tự trim; cửa trên tường không xê dịch |
+| 612 | O1 → dòng lệnh "Offset 1000 — chọn tường [D khoảng cách]" → gõ D → 1500 → chọn tường → rê sang hai phía → bấm | Hình tạm tường mới theo phía con trỏ; bấm → tường mới cùng kiểu cách tim 1500, không có cửa; lặp chọn tiếp; lần sau O1 dùng luôn 1500 |
+| 613 | Chọn 2 tường (có cửa) → CO1 (hoặc icon Chép trên tab / mini panel) → điểm gốc → rê → bấm vài điểm → Enter | Hình tạm theo con trỏ; mỗi lần bấm ra một bộ chép (có cả cửa, cửa sửa riêng được); gõ O ở bước điểm gốc → chuyển "một bản" (nhớ cho lần sau) |
+| 614 | Chọn 1 tường → AR1 | Hình tạm mảng 3 cột × 1 hàng cách 3000; gõ C → 4, R → 2, S → 2500 rồi 4000 → hình tạm đổi ngay; Enter → tạo 7 tường mới, tự trim; lần sau AR1 nhớ 4 × 2, 2500 × 4000 |
+| 615 | Máy đã có bảng Phím tắt lưu từ trước | Mở lại AutoCAD: có thêm CHA1, TR1, EX1, O1, CO1, AR1 (gõ tắt người dùng đã dùng cho việc khác thì giữ nguyên); gõ từng gõ tắt chạy đúng lệnh |
+| 616 | Sau mỗi lệnh 608–614: U, Ctrl+Z, REDO, Esc giữa lệnh | Esc giữa lệnh không đổi gì; U một lần lùi đúng một lệnh |
 
 ## G. Gửi kết quả cho Claude
 
