@@ -74,4 +74,7 @@
   (`HatchPatternCatalog`, `HatchPreviewCache`), có mẫu dự phòng Core `BuiltInHatchPatterns`.
 - 2026-10-28 — `Tpa.CheckBox` có `Margin="2,4"`: đặt `Margin="14,0,0,0"` cho MỘT ô trong hàng là ô đó lệch lên 4 px so với ô bên cạnh. Hàng ô chọn trong bảng: khung cao
   bằng ô nhập (26), mọi ô `Margin="0"` + `VerticalAlignment="Center"`, chia cột bằng Grid thay vì lề.
+- 2026-10-28 — Lệnh vẽ lại đối tượng bằng XÓA + TẠO block mới (vd. block cửa riêng) làm lựa chọn sẵn (pickfirst) trỏ vào block đã xóa → bộ theo dõi lựa chọn tưởng
+  người dùng bỏ chọn, mini panel tắt. Sau khi vẽ lại: `ed.SetImpliedSelection(new[] { idMới })` (lệnh cần `CommandFlags.UsePickSet | Redraw` hoặc `Redraw`).
+  Lệnh tự gửi bằng `SendStringToExecute` ngay sau (vd. cập nhật bảng) cũng xóa lựa chọn nếu thiếu `UsePickSet | Redraw` — và thêm một bước UNDO: làm luôn trong lệnh chính.
 

@@ -215,4 +215,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   cửa ("Vữa má cửa", `DoorQuickPatch.JambCoat`, `DoorQuickPanelHost.ShowEdit(opening, wall)` — chỉ hiện khi tường có trát).
 - 28/10: tab Cửa theo bố cục tab Tường — `Views/DoorTypeSwatch` (ký hiệu cửa thu nhỏ bằng `OpeningSymbolGeometry`, cung chia 16 đoạn), `DoorTypeItem.Template / Symbol / Size`;
   mini panel cửa hàng icon (Flip / Swing / Move | Delete). Icon `Tpa.Icon.Move / Swing / Library / Replace` (Dark.xaml).
+- 28/10: giữ mini panel cửa sau mỗi thao tác — block cửa vẽ lại có mã mới → `ReselectDoor` / `ReselectDoorAnywhere` (Openings.cs) sau `TPA_OPENING_QUICKEDIT`, grip
+  (`GripApply`), Dời từ panel (`TPA_OPENING_EDIT`, thêm cờ Redraw). `TPA_OPENING_QUICKEDIT` tự `UpdateSchedules` (watcher bỏ qua lệnh này); `TPA_WALL_SCHEDULE_UPDATE` có
+  `UsePickSet | Redraw`.
 

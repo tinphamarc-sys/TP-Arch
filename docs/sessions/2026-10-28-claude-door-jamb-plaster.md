@@ -25,3 +25,11 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #3
 - Mini panel cửa: ô Kiểu mã → ký hiệu → kích thước; 4 nút chữ (⇆ Lật bản lề, ⇅ Mở vào / ra, ✥ Dời, Xóa) → hàng icon như bảng tường.
 - Icon mới (lưới 20 × 20): `Tpa.Icon.Move`, `Swing`, `Library`, `Replace`. Biên dịch thử sạch. Chờ thử F 590–592.
 
+## Lần 3 — "khi thao tác sửa cửa trên minitab thì mỗi thao tác làm mini tab bị tắt"
+- Nguyên nhân 1: `TPA_OPENING_QUICKEDIT` vẽ lại tường → block cửa riêng (I3) bị xóa + tạo lại với mã mới → lựa chọn sẵn trỏ block đã xóa → `WallSelectionWatcher` đọc
+  thấy không chọn gì → tắt panel. Sửa: chọn lại block cửa mới (`ReselectDoor`, theo `Wall.OpeningRefs`) sau sửa nhanh; sau kéo grip khi đang sửa cửa; sau Dời từ panel
+  (`ReselectDoorAnywhere` — cửa có thể sang tường khác; `TPA_OPENING_EDIT` thêm cờ Redraw).
+- Nguyên nhân 2: có bảng thống kê → bộ theo dõi gửi thêm `TPA_WALL_SCHEDULE_UPDATE` (không UsePickSet → xóa lựa chọn; thêm một bước UNDO). Sửa: sửa nhanh tự cập nhật
+  bảng trong lệnh, bộ theo dõi bỏ qua lệnh này; lệnh cập nhật bảng có `UsePickSet | Redraw`.
+- Bài học thêm vào pitfalls.md. Biên dịch thử sạch. Chờ thử F 593–595.
+

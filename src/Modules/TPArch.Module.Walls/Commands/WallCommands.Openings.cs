@@ -145,7 +145,7 @@ namespace TPArch.Module.Walls.Commands
         /// (dời dọc tường / sang tường khác, dim tạm tới nách, Space / mũi tên lật, K khoảng cách, T bảng thông số);
         /// Enter = giữ vị trí (chỉ áp lật + thông số; đổi bề rộng thì giữ khoảng cách tới nách gần hơn). Lặp tới Enter / ESC.
         /// </summary>
-        [CommandMethod(WallCommandNames.OpeningEdit)]
+        [CommandMethod(WallCommandNames.OpeningEdit, CommandFlags.Redraw)]
         public void EditOpening()
         {
             Run("sửa cửa", (doc, ed, settings) =>
@@ -163,6 +163,8 @@ namespace TPArch.Module.Walls.Commands
                         ed.WriteMessage("\nTP-Arch: đã sửa 1 cửa.");
                     }
 
+                    // Dời xong (hoặc Esc) → chọn lại cửa (có thể đã sang tường khác) → mini panel cửa hiện lại để sửa tiếp (28/10).
+                    ReselectDoorAnywhere(ed, doc.Database, pending.Value.OpeningId);
                     return;
                 }
 
@@ -375,6 +377,7 @@ namespace TPArch.Module.Walls.Commands
                 {
                     item.Wall.Openings.Remove(opening);
                     PrintWarnings(ed, warnings.Concat(Redraw(db, settings, item.Id, item.Wall)));
+                    UpdateSchedules(db, settings);
                     session.EndOpeningEdit();
                     WallsRuntime.DoorPanel?.Hide();
                     ed.WriteMessage($"\nTP-Arch: đã xóa {Label(opening)}.");
@@ -432,8 +435,57 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 PrintWarnings(ed, warnings.Concat(Redraw(db, settings, item.Id, item.Wall)));
+
+                // Bảng thống kê cập nhật NGAY trong lệnh này (không để bộ theo dõi gửi lệnh thứ hai: thêm một bước UNDO và mất lựa chọn → bảng tắt).
+                UpdateSchedules(db, settings);
+
+                // Vẽ lại tạo block cửa MỚI (mã mới) → lựa chọn cũ trỏ block đã xóa, bộ theo dõi tưởng bỏ chọn và tắt bảng (lỗi 28/10). Chọn lại cửa.
+                ReselectDoor(ed, db, item.Wall, opening.Id);
                 WallsRuntime.DoorPanel?.ShowEdit(opening, item.Wall);
             });
+        }
+
+        /// <summary>Chọn lại block cửa của <paramref name="openingId"/> sau khi tường vẽ lại (block cửa có mã mới) — giữ mini panel cửa đang mở.</summary>
+        private static void ReselectDoor(Editor ed, Database db, Wall wall, string openingId)
+        {
+            try
+            {
+                if (wall.OpeningRefs.TryGetValue(openingId, out long handle) && db.TryGetObjectId(new Handle(handle), out ObjectId doorId) && !doorId.IsErased)
+                {
+                    ed.SetImpliedSelection(new[] { doorId });
+                }
+            }
+            catch (System.Exception ex)
+            {
+                WallsRuntime.Logger?.Error("Không chọn lại được cửa sau khi sửa.", ex);
+            }
+        }
+
+        /// <summary>Chọn lại block cửa theo mã lỗ mở, tìm trong mọi tường của bản vẽ (cửa vừa dời có thể sang tường khác).</summary>
+        private static void ReselectDoorAnywhere(Editor ed, Database db, string openingId)
+        {
+            var warnings = new List<string>();
+            Wall? owner = db.Run(tr => WallSelection.All(tr, db, warnings).Select(i => i.Wall).FirstOrDefault(w => w.Openings.Any(o => o.Id == openingId)));
+            if (owner != null)
+            {
+                ReselectDoor(ed, db, owner, openingId);
+            }
+        }
+
+        /// <summary>Như trên nhưng đọc lại tường từ bản vẽ (sau lệnh có tự trim — tường có thể đã vẽ lại thêm lần nữa).</summary>
+        private static void ReselectDoor(Editor ed, Database db, long wallHandle, string openingId)
+        {
+            if (!db.TryGetObjectId(new Handle(wallHandle), out ObjectId wallId))
+            {
+                return;
+            }
+
+            var warnings = new List<string>();
+            WallItem? item = db.Run(tr => WallSelection.TryRead(tr, wallId, warnings));
+            if (item != null)
+            {
+                ReselectDoor(ed, db, item.Wall, openingId);
+            }
         }
 
         // ------------------------------------------------------------------ hỗ trợ

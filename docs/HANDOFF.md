@@ -170,6 +170,8 @@ Cập nhật: 2026-10-28 — Claude Code (web), vữa bọc má cửa (PR mới 
   trát quay vào má), tắt từng cửa ở mini panel cửa "Vữa má cửa" (`WallOpening.NoJambCoat`). Spec wall-joins.md. Chờ thử F 587–589.
   Tab Cửa làm lại theo tab Tường (ảnh 28/10): nút chính + hai nút phụ icon (Thư viện / Thay cửa), hàng SỬA icon, kiểu cửa có ký hiệu thu nhỏ (`Views/DoorTypeSwatch`
   — vẽ bằng `OpeningSymbolGeometry`), mini panel cửa hàng icon. Icon mới `Tpa.Icon.Move / Swing / Library / Replace`. Chờ thử F 590–592.
+  Sửa (người dùng báo 28/10): mỗi thao tác trên mini panel cửa làm bảng tắt — vẽ lại tạo block cửa mã mới → chọn lại cửa (`ReselectDoor`) sau sửa nhanh / grip / Dời;
+  bảng thống kê cập nhật ngay trong `TPA_OPENING_QUICKEDIT` (bỏ lệnh gửi thêm), `TPA_WALL_SCHEDULE_UPDATE` giữ lựa chọn. Chờ thử F 593–595.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa
