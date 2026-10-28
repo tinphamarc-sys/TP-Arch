@@ -67,7 +67,7 @@ switch (r.Status)
 - Vẽ lại hình tạm ngay sau phím: dịch con trỏ 1 điểm ảnh rồi trả lại (`CursorNudge`) → PointMonitor / jig được gọi lại.
 - Hình tạm nhẹ khi rê: vẽ thẳng trong `PointMonitor` bằng `e.Context.DrawContext.Geometry.WorldLine` (tự xóa ở lần rê sau) — không thêm / xóa hàng trăm
   transient. `Drawable` tự viết cần hàm dựng `(IntPtr, bool)` + `SubViewportDrawLogicalFlags` — chưa dùng (chưa kiểm chứng).
-- Ô gõ số trong lệnh: cửa sổ WPF `Application.ShowModalWindow`, đặt chỗ ở `Loaded` (đổi pixel → DIP bằng `CompositionTarget.TransformFromDevice`);
+- Ô gõ số trong lệnh: cửa sổ WPF `Application.ShowModalWindow(owner, window, false)` (false = không để AutoCAD khôi phục vị trí đã nhớ), đặt chỗ ở `Loaded` + `ContentRendered` (đổi pixel → DIP bằng `CompositionTarget.TransformFromDevice`);
   điểm màn hình của một điểm WCS = vị trí con trỏ + (`ed.PointToScreen(điểm)` − `ed.PointToScreen(con trỏ)`).
 
 ## Ribbon (Host dựng sẵn tab "TP-Arch")

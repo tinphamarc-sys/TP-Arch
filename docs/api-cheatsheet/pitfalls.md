@@ -65,3 +65,13 @@
 - 2026-10-28 — Phím một chạm trong lệnh (PreTranslateMessage) cướp Tab của Dynamic Input (gõ chiều dài → Tab sang ô góc): đếm ký tự người dùng đang gõ dở
   (chữ / số / dấu, Backspace trừ, Enter / Space / Esc / bấm chuột về 0) — đang gõ dở thì KHÔNG chặn phím nào (`KeyHook._typed`). Ô số WPF mở bằng phím có
   thể bị AutoCAD giành lại focus ngay → bỏ qua `Deactivated` trong ~400 ms đầu, lấy lại focus (`DimInputBox.Show`).
+- 2026-10-28 — Jig trả từ khóa (vd. Tab → `_Distance`) là `ed.Drag` đã KẾT THÚC → hình jig biến mất trong lúc hỏi tiếp (ô số modal). Muốn giữ hình: vẽ lại
+  bằng entity tạm qua `TransientManager` (`TransientPreview`) trước khi hỏi, Dispose sau — `OpeningPlacementJig.Freeze` dùng chung code vẽ với `WorldDraw`
+  qua `ISketch` (WorldGeometry / entity tạm), gọi `ed.UpdateScreen()` để hiện ngay.
+- 2026-10-28 — `Application.ShowModalWindow(window)` mặc định NHỚ / KHÔI PHỤC vị trí cửa sổ (khóa theo kiểu `Window` dùng chung) → ô số tự đặt chỗ ở `Loaded`
+  bị AutoCAD đè lên góc trên trái. Ô / bảng tự đặt vị trí: `ShowModalWindow(AcApp.MainWindow.Handle, window, false)` + đặt lại ở `ContentRendered`.
+- 2026-10-28 — Danh sách mẫu hatch đọc từ acadiso.pat lúc AutoCAD vừa mở có thể rỗng (chưa có bản vẽ làm việc / FindFile lỗi) — KHÔNG nhớ danh sách rỗng
+  (`HatchPatternCatalog`, `HatchPreviewCache`), có mẫu dự phòng Core `BuiltInHatchPatterns`.
+- 2026-10-28 — `Tpa.CheckBox` có `Margin="2,4"`: đặt `Margin="14,0,0,0"` cho MỘT ô trong hàng là ô đó lệch lên 4 px so với ô bên cạnh. Hàng ô chọn trong bảng: khung cao
+  bằng ô nhập (26), mọi ô `Margin="0"` + `VerticalAlignment="Center"`, chia cột bằng Grid thay vì lề.
+

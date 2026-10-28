@@ -246,6 +246,49 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void End_Coat_Can_Be_Turned_Off_Per_End()
+        {
+            Wall w = Line("w", 0, 0, 3000, 0, 200);
+            w.Finishes.Left = new WallFinish(FinishType.Inner, 15, true, 0);
+            w.Finishes.Right = new WallFinish(FinishType.Inner, 20, true, 0);
+            w.NoStartCoat = true;
+
+            Assert.Equal(0, Range(w, 115, finish: true).From, 6);      // đầu tắt bọc: nét trát dừng bằng đầu lõi
+            Assert.Equal(3020, Range(w, -120, finish: true).To, 6);    // đầu kia vẫn bọc
+
+            WallShape shape = WallGeometry.Compute(w);
+            Assert.Single(shape.FinishCaps, c => Math.Abs(c.Segment.Start.X - 3020) < 1e-6);      // nắp trát đầu cuối
+            Assert.Equal(2, shape.FinishCaps.Count(c => Math.Abs(c.Segment.Start.X) < 1e-6
+                && Math.Abs(c.Segment.End.X) < 1e-6));                                                  // đầu tắt: hai nét khép dải trát bằng đầu lõi
+        }
+
+        [Fact]
+        public void Reverse_Split_And_Merge_Keep_End_Coat_On_The_Right_End()
+        {
+            Wall w = Line("w", 0, 0, 3000, 0, 200);
+            w.NoStartCoat = true;
+            WallTransform.ReversePath(w);
+            Assert.False(w.NoStartCoat);
+            Assert.True(w.NoEndCoat);                                    // đầu (0,0) giờ là điểm cuối
+
+            Wall s = Line("s", 0, 0, 3000, 0, 200);
+            s.NoStartCoat = true;
+            s.NoEndCoat = true;
+            WallSplitResult split = WallSplit.AtPoints(s, new Vector2(1500, 0), null);
+            Assert.Equal(2, split.Pieces.Count);
+            Wall first = split.Pieces.OrderBy(p => p.Points[0].X).First();
+            Wall last = split.Pieces.OrderBy(p => p.Points[0].X).Last();
+            Assert.True(first.NoStartCoat);
+            Assert.False(first.NoEndCoat);                               // chỗ cắt: mặc định bọc
+            Assert.False(last.NoStartCoat);
+            Assert.True(last.NoEndCoat);
+
+            WallEditResult merged = WallMerge.Merge(first, last);
+            Assert.True(merged.Wall!.NoStartCoat);
+            Assert.True(merged.Wall.NoEndCoat);
+        }
+
+        [Fact]
         public void Far_Walls_Do_Not_Join()
         {
             Wall o = Line("o", 0, 0, 6000, 0, 200);

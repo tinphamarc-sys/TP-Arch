@@ -124,10 +124,9 @@ namespace TPArch.Module.Walls.Services
                 }
             }
 
-            // R2f: tường thẳng → grip DỜI ở giữa tim (kéo = dời song song theo bước nhảy, dim tạm chạy theo).
-            if (TempDimRules.TryAxis(wall, out Segment2 axis))
+            // R2f: tường thẳng → grip DỜI đúng giữa tim (28/10; có cửa giữa thì lùi ra ngoài mép cửa — Core WallGripRules.MoveGripPoint).
+            if (WallGripRules.MoveGripPoint(wall) is Vector2 mid)
             {
-                Vector2 mid = axis.PointAt(0.5) + (axis.Direction * Math.Min(axis.Length * 0.15, wall.Thickness * 2));
                 grips.Add(new WallGrip(handle, wall, MoveGrip, null, mid.ToPoint3d())
                 {
                     Others = ReadOthers(entity, handle),

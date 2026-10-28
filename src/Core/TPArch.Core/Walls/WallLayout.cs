@@ -77,6 +77,9 @@ namespace TPArch.Core.Walls
         /// </summary>
         public double EndCoat { get; }
 
+        /// <summary>Lớp vữa bọc ở điểm đầu (<paramref name="atStart"/>) / điểm cuối: <see cref="EndCoat"/>, hoặc 0 nếu đầu đó tắt bọc (<see cref="Wall.NoStartCoat"/>).</summary>
+        public double CoatAt(bool atStart) => (atStart ? Wall.NoStartCoat : Wall.NoEndCoat) ? 0 : EndCoat;
+
         public EndJoin? JoinAtStart => _start;
 
         public EndJoin? JoinAtEnd => _end;
@@ -110,14 +113,14 @@ namespace TPArch.Core.Walls
         /// <see cref="EndCoat"/> (bọc đầu tường).
         /// </summary>
         public double StartStation(double offset, bool finish) =>
-            _start is null ? (finish && !Closed ? -EndCoat : 0) : CutStation(0, offset, finish ? _start.FinishCut : _start.Cut) ?? 0;
+            _start is null ? (finish && !Closed ? -CoatAt(true) : 0) : CutStation(0, offset, finish ? _start.FinishCut : _start.Cut) ?? 0;
 
         /// <summary>Station điểm cuối của đường dời <paramref name="offset"/> (&gt; tổng chiều dài = kéo dài).</summary>
         public double EndStation(double offset, bool finish)
         {
             if (_end is null)
             {
-                return finish && !Closed ? Frame.Total + EndCoat : Frame.Total;
+                return finish && !Closed ? Frame.Total + CoatAt(false) : Frame.Total;
             }
 
             double? t = CutStation(LastSegment, offset, finish ? _end.FinishCut : _end.Cut);

@@ -192,6 +192,10 @@ namespace TPArch.Core.Walls
                 piece.Openings.Clear();
                 piece.Joins = new WallJoins();
                 piece.Host = null;
+
+                // Bọc vữa đầu: chỉ đầu thật của tường cũ giữ cài đặt; đầu mới (chỗ cắt) mặc định bọc.
+                piece.NoStartCoat = !wall.Closed && k == 0 && wall.NoStartCoat;
+                piece.NoEndCoat = !wall.Closed && k == ranges.Count - 1 && wall.NoEndCoat;
                 if (k != keep)
                 {
                     piece.Id = Guid.NewGuid().ToString("D");

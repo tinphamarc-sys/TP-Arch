@@ -552,17 +552,23 @@ namespace TPArch.Module.Walls.Commands
             for (int turn = 0; turn < 8; turn++)
             {
                 double current = fromStart ? reference.StartClearance : reference.EndClearance;
-                if (!(jig.DimLabel(fromStart) is Point3d label) || !(ScreenOf(ed, label, jig.Cursor) is System.Windows.Point screen))
-                {
-                    typed = AskDistance(ed, fromStart, current);
-                    break;
-                }
 
-                (double? value, bool other) = DimInputBox.Ask(screen.X, screen.Y, N(current));
-                if (!other)
+                // Jig đã dừng (từ khóa) → hình tạm của nó biến mất; giữ hình cửa + dim đứng yên, dim đang gõ tô cam (lỗi 28/10).
+                using (TransientPreview frozen = jig.Freeze(fromStart))
                 {
-                    typed = value;
-                    break;
+                    ed.UpdateScreen();
+                    if (!(jig.DimLabel(fromStart) is Point3d label) || !(ScreenOf(ed, label, jig.Cursor) is System.Windows.Point screen))
+                    {
+                        typed = AskDistance(ed, fromStart, current);
+                        break;
+                    }
+
+                    (double? value, bool other) = DimInputBox.Ask(screen.X, screen.Y, N(current));
+                    if (!other)
+                    {
+                        typed = value;
+                        break;
+                    }
                 }
 
                 fromStart = !fromStart;

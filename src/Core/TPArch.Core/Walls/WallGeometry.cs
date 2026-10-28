@@ -312,10 +312,11 @@ namespace TPArch.Core.Walls
                 Vector2 right = layout.PointAtStation(Station(layout.RightFace, false), layout.RightFace);
                 shape.EndCaps.Add(new Segment2(left, right));
 
-                if (join is null && layout.EndCoat > Tolerance.Length)
+                double endCoat = layout.CoatAt(atStart);
+                if (join is null && endCoat > Tolerance.Length)
                 {
                     double core = atStart ? 0 : layout.Frame.Total;
-                    double coat = atStart ? -layout.EndCoat : layout.Frame.Total + layout.EndCoat;
+                    double coat = atStart ? -endCoat : layout.Frame.Total + endCoat;
                     Vector2 a = layout.PointAtStation(coat, layout.LeftFinish);
                     Vector2 b = layout.PointAtStation(coat, layout.RightFinish);
                     shape.FinishCaps.Add((new Segment2(a, b), layout.HasLeftFinish));
@@ -332,7 +333,24 @@ namespace TPArch.Core.Walls
                     continue;
                 }
 
-                if (join != null && (layout.HasLeftFinish || layout.HasRightFinish))
+                if (join is null)
+                {
+                    // Tắt bọc đầu (Wall.NoStartCoat / NoEndCoat): lớp trát dừng bằng đầu lõi — khép dải trát bằng nét ngang qua bề dày trát.
+                    double core = atStart ? 0 : layout.Frame.Total;
+                    if (layout.HasLeftFinish)
+                    {
+                        shape.FinishCaps.Add((new Segment2(layout.PointAtStation(core, layout.LeftFace), layout.PointAtStation(core, layout.LeftFinish)), true));
+                    }
+
+                    if (layout.HasRightFinish)
+                    {
+                        shape.FinishCaps.Add((new Segment2(layout.PointAtStation(core, layout.RightFace), layout.PointAtStation(core, layout.RightFinish)), false));
+                    }
+
+                    continue;
+                }
+
+                if (layout.HasLeftFinish || layout.HasRightFinish)
                 {
                     // Nắp trát nằm trên finishCut: từ nét trát (hoặc mép, nếu mặt đó không trát) bên trái tới bên phải.
                     int segment = atStart ? 0 : layout.LastSegment;

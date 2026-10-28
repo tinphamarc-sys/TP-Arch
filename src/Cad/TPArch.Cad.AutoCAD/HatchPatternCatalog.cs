@@ -58,8 +58,13 @@ namespace TPArch.Cad.AutoCAD
                 }
             }
 
-            _patterns = result;
-            return _patterns;
+            // Chưa đọc được (AutoCAD vừa mở, chưa có bản vẽ…) → KHÔNG nhớ danh sách rỗng, lần sau đọc lại (lỗi 28/10: hình mẫu tường mất hoa văn).
+            if (result.Count > 0)
+            {
+                _patterns = result;
+            }
+
+            return result;
         }
 
         public static IReadOnlyList<string> GetNames(Database? db)
@@ -70,8 +75,13 @@ namespace TPArch.Cad.AutoCAD
             }
 
             IReadOnlyList<HatchPattern> patterns = GetPatterns(db);
+            if (patterns.Count == 0)
+            {
+                return Common; // chưa đọc được file .pat — không nhớ, lần sau thử lại
+            }
+
             var names = new SortedSet<string>(patterns.Select(p => p.Name), StringComparer.OrdinalIgnoreCase) { "SOLID" };
-            _names = names.Count > 1 ? names.ToList() : Common;
+            _names = names.ToList();
             return _names;
         }
 
@@ -82,9 +92,9 @@ namespace TPArch.Cad.AutoCAD
                 string path = HostApplicationServices.Current.FindFile(fileName, db ?? HostApplicationServices.WorkingDatabase, FindFileHint.Default);
                 return string.IsNullOrEmpty(path) || !File.Exists(path) ? null : path;
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception)
+            catch (System.Exception)
             {
-                return null; // FindFile ném lỗi khi không thấy file
+                return null; // FindFile ném lỗi khi không thấy file / chưa có bản vẽ làm việc
             }
         }
     }

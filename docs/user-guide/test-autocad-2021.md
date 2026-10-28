@@ -664,6 +664,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 575 | Chọn cửa → Tab → gõ số → Enter | Cửa dời đúng khoảng cách; mini panel đứng yên |
 | 576 | Đặt cửa: rê gần nách, bật OSNAP (Nearest) → Tab | Ô số nằm ĐÚNG trên số dim phía nách gần (không lệch theo điểm hút) |
 | 577 | Vẽ tường, bật Dynamic Input (F12): gõ 3600 → Tab → gõ 90 → Enter | Tab chuyển sang ô góc của AutoCAD như bình thường (không đổi đường vẽ); tường dài 3600, góc 90°. Không gõ gì mà bấm Tab → đổi đường vẽ như cũ |
+| 578 | (Sửa 28/10) Đặt cửa: rê cửa lên tường → Tab | Cửa tạm + hai dim tạm VẪN HIỆN đứng yên trong lúc gõ số; dim đang gõ tô cam; trong ô bấm Tab → dim bên kia tô cam; Esc → rê tiếp, hình tạm chạy theo chuột |
+| 579 | Tab Tường › Kiểu tường; mini panel tường › ô Kiểu | Hình mỗi kiểu đúng thiết lập: hatch đúng mẫu của vật liệu (Gạch nung ANSI31 gạch chéo, Gạch không nung CROSS dấu cộng, AAC NET3 lưới tam giác, Tấm tường / Panel không hatch), có dải vữa hai mặt khi kiểu có trát (vữa ngoài nét đậm hơn); đổi mẫu hatch vật liệu ở ⚙ → hình đổi theo |
+| 580 | Kiểu tường mã dài (vd. 20_T230, 20_T110) | Mã không đè lên hình: hình bám phải cạnh bề dày, mã dài quá thì cắt "…"; rê chuột thấy đủ: dày · vật liệu · trát · mô tả |
+| 581 | (Sửa 28/10 lần 2) Đặt cửa → Tab nhiều lần liên tiếp (gõ số, Enter; lại Tab…), cả khi đã dời bảng / đổi màn hình | Ô số LUÔN nằm đè lên số dim đang tô cam (không nhảy lên góc trên trái màn hình) |
+| 582 | Mở AutoCAD, palette đang hiện sẵn tab Tường | Hình mẫu mỗi kiểu có đúng hoa văn hatch của vật liệu ngay (không phải mọi kiểu cùng gạch chéo); ⚙ › Vật liệu đổi mẫu (vd. Gạch nung → NET) → hình kiểu dùng vật liệu đó đổi theo |
+| 583 | (28/10) Bấm chọn một tường hở có trát (ngang) → mini panel hàng "Vữa đầu": bỏ ô Trái | Đầu trái hết lớp vữa bọc: nét trát dừng bằng đầu tường (khép bằng nét ngắn), đầu phải vẫn bọc; Ctrl+Z một lần là về như cũ |
+| 584 | Tường đứng → hàng "Vữa đầu" ghi Dưới / Trên; chọn nhiều tường rồi bỏ ô | Mỗi tường tắt đúng đầu dưới / trái của nó; tường kín hoặc không trát → không có hàng "Vữa đầu" |
+| 585 | Bấm chọn tường thẳng | Grip dời tường (ô vuông giữa) nằm ĐÚNG giữa tim tường; tường có cửa ở giữa → grip lùi ra ngoài mép cửa, vẫn trên tim |
+| 586 | (28/10) Bấm chọn tường hở có trát → mini panel | Hàng "Vữa đầu": hai ô Trái / Phải cùng một hàng, thẳng nhau và thẳng mép trái với "Không trim giao" + các ô nhập; ô Kiểu hiện đủ mã → hình → bề dày (không bị cắt "1.") |
 
 ## G. Gửi kết quả cho Claude
 

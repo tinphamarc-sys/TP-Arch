@@ -206,3 +206,9 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   nách GẦN (`OpeningPlacementSolver`). Cửa tạm màu cam.
 - Tab Tường / Cửa: `Tpa.Button.Primary` (Vẽ tường / Đặt cửa), icon sửa, kiểu tường có `Views/WallTypeSwatch` (cả mini panel), dòng phím
   `ShopWallViewModel.DrawKeys / DoorKeys` (module gán, đổi theo `ToolShortcuts.Changed`).
+- 28/10: Tab khi đặt cửa → `OpeningPlacementJig.Freeze` (hình cửa + dim đứng yên bằng `TransientPreview`, dim đang gõ cam) trong lúc `DimInputBox.Ask`; vẽ jig và
+  hình đứng yên dùng chung `Sketch(ISketch)`. `WallTypeSwatch` vẽ hatch đúng mẫu của vật liệu (`WallTypeItem.Pattern`, `HatchPreviewCache.Find` + Core
+  `HatchPreviewGeometry`), vữa ngoài / trong, lớp vữa tối thiểu 2 px; danh sách: mã (co giãn, cắt "…") → hình → bề dày.
+- 28/10: vữa bọc từng đầu tường bật / tắt — `Wall.NoStartCoat / NoEndCoat`, `WallLayout.CoatAt`, mini panel hàng "Vữa đầu" (`WallQuickViewModel.LoadEndCoat`,
+  patch `EndCoatLow / EndCoatHigh` → Core `WallEnds` theo hướng màn hình). Grip dời tường: `WallGripRules.MoveGripPoint` (giữa tim, tránh cửa).
+

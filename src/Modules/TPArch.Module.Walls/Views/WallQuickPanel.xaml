@@ -45,6 +45,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <!-- Kiểu tường -->
@@ -57,10 +58,12 @@
                 DropDownClosed="OnDropDownClosed" ToolTip="Kiểu tường (đổi ở đây = đổi kiểu cho tường)">
         <ComboBox.ItemTemplate>
           <DataTemplate>
+            <!-- Mã đủ chỗ (không đè hình khi tên dài) → hình cấu tạo đúng thiết lập → bề dày -->
             <StackPanel Orientation="Horizontal" ToolTip="{Binding Detail}" VerticalAlignment="Center">
-              <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Width="40" VerticalAlignment="Center" />
-              <views:WallTypeSwatch Width="36" Height="16" Margin="0,0,7,0" CoreThickness="{Binding CoreThickness}" LeftCoat="{Binding LeftCoat}"
-                                    RightCoat="{Binding RightCoat}" Hatch="{Binding Hatch}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" MinWidth="34" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <views:WallTypeSwatch Width="32" Height="16" Margin="0,0,6,0" CoreThickness="{Binding CoreThickness}" LeftCoat="{Binding LeftCoat}"
+                                    RightCoat="{Binding RightCoat}" LeftOuter="{Binding LeftOuter}" RightOuter="{Binding RightOuter}"
+                                    Hatch="{Binding Hatch}" Pattern="{Binding Pattern}" VerticalAlignment="Center" />
               <TextBlock Text="{Binding ThicknessText}" Opacity="0.65" FontSize="11" VerticalAlignment="Center" />
             </StackPanel>
           </DataTemplate>
@@ -113,10 +116,26 @@
               ToolTip="Bước nhảy khi kéo grip (mm): tường / cửa dời từng bước này. 'tắt' = theo con trỏ" />
 
     <!-- Chỉ khi sửa tường đã vẽ -->
+    <!-- Hàng ô chọn cao 26 như ô nhập, ô chọn Margin 0 + giữa dọc (Tpa.CheckBox có lề 2,4 → ghi đè một phía là lệch — góp ý 28/10) -->
     <CheckBox Grid.Row="5" Grid.Column="1" Content="Không trim giao" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding NoJoin}"
-              Click="OnPicked" Focusable="False" Margin="0,0,0,8" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+              Click="OnPicked" Focusable="False" Height="26" Margin="0,0,0,6" VerticalContentAlignment="Center"
+              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <!-- Vữa bọc từng đầu tường (28/10): tên đầu theo hướng tường trên màn hình (Trái / Phải hoặc Dưới / Trên); chỉ tường hở có trát -->
+    <TextBlock Grid.Row="6" Text="Vữa đầu" Style="{StaticResource Lbl}" Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}" />
+    <Grid Grid.Row="6" Grid.Column="1" Height="26" Margin="0,0,0,6"
+          Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}"
+          ToolTip="Lớp vữa bọc đầu tường hở. Bỏ chọn khi đầu tường áp vào khung cửa, cột…">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <CheckBox Content="{Binding LowEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LowEndCoat}" Click="OnPicked" Focusable="False"
+                Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" />
+      <CheckBox Grid.Column="1" Content="{Binding HighEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HighEndCoat}" Click="OnPicked"
+                Focusable="False" Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" />
+    </Grid>
     <!-- Sửa nhanh: hàng icon (tên khi rê chuột) — thứ bậc nút 27/10 -->
-    <DockPanel Grid.Row="6" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel Grid.Row="7" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa tường">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
       </Button>

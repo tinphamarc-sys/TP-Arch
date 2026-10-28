@@ -33,20 +33,26 @@ namespace TPArch.UI.Hatching
         {
             get
             {
-                if (_patterns is null)
+                if (_patterns != null)
                 {
-                    try
-                    {
-                        _patterns = Provider?.Invoke() ?? Array.Empty<HatchPattern>();
-                    }
-                    catch (Exception)
-                    {
-                        // Không đọc được file .pat: bảng chọn vẫn mở được, chỉ trống ảnh.
-                        _patterns = Array.Empty<HatchPattern>();
-                    }
+                    return _patterns;
                 }
 
-                return _patterns;
+                try
+                {
+                    IReadOnlyList<HatchPattern> read = Provider?.Invoke() ?? Array.Empty<HatchPattern>();
+                    if (read.Count > 0)
+                    {
+                        _patterns = read; // chỉ nhớ khi đọc được — rỗng thì lần sau đọc lại (lỗi 28/10)
+                    }
+
+                    return read;
+                }
+                catch (Exception)
+                {
+                    // Không đọc được file .pat: bảng chọn vẫn mở được, chỉ trống ảnh.
+                    return Array.Empty<HatchPattern>();
+                }
             }
         }
 
@@ -64,6 +70,11 @@ namespace TPArch.UI.Hatching
             }
 
             IReadOnlyList<HatchPattern> patterns = Patterns; // đọc file .pat trên luồng giao diện
+            if (patterns.Count == 0)
+            {
+                return Task.CompletedTask; // chưa đọc được — lần sau thử lại
+            }
+
             _warmUp = Task.Run(() =>
             {
                 foreach (HatchPattern pattern in patterns)
@@ -74,6 +85,25 @@ namespace TPArch.UI.Hatching
             return _warmUp;
         }
 
+        /// <summary>
+        /// Định nghĩa mẫu theo tên (đọc trên luồng giao diện): file .pat của AutoCAD, chưa đọc được thì mẫu dự phòng thông dụng
+        /// (<see cref="BuiltInHatchPatterns"/>); null nếu tên rỗng / không biết mẫu.
+        /// </summary>
+        public static HatchPattern? Find(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return null;
+            }
+
+            string key = name!.Trim();
+            return Patterns.FirstOrDefault(p => string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase))
+                ?? BuiltInHatchPatterns.Find(key);
+        }
+
+        /// <summary>Đã đọc được danh sách mẫu từ file .pat chưa.</summary>
+        public static bool IsLoaded => _patterns != null;
+
         /// <summary>Ảnh xem trước theo tên mẫu; null nếu tên rỗng / không có trong danh sách.</summary>
         public static ImageSource? Get(string? name)
         {
@@ -82,11 +112,18 @@ namespace TPArch.UI.Hatching
                 return null;
             }
 
-            return Images.GetOrAdd(name!, key =>
+            if (Images.TryGetValue(name!, out ImageSource? cached))
             {
-                HatchPattern? pattern = Patterns.FirstOrDefault(p => string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase));
-                return pattern is null ? null : SafeRender(pattern);
-            });
+                return cached;
+            }
+
+            HatchPattern? pattern = Find(name);
+            if (pattern is null)
+            {
+                return null; // chưa biết mẫu — không nhớ, đọc được file .pat thì có ảnh
+            }
+
+            return Images.GetOrAdd(name!, _ => SafeRender(pattern));
         }
 
         /// <summary>Ảnh dạng brush (phủ kín đúng khung, không tràn) — dùng cho ô nhỏ trong bảng.</summary>
@@ -95,6 +132,11 @@ namespace TPArch.UI.Hatching
             if (string.IsNullOrWhiteSpace(name))
             {
                 return null;
+            }
+
+            if (Get(name) is null)
+            {
+                return null; // không nhớ "không có" — lần sau thử lại
             }
 
             return BrushCache.GetOrAdd(name!, key =>
