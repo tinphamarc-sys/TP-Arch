@@ -64,6 +64,13 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "typeId", Order = 12, EmitDefaultValue = false)]
         public string TypeId { get; set; } = null!;
 
+        /// <summary>
+        /// Tắt lớp vữa bọc má cửa (người dùng yêu cầu 28/10: "phần cửa đặt vào tường thì tường phải có lớp vữa, có thể on / off"). Mặc định bọc: lõi tường lùi
+        /// vào bằng lớp trát, nét trát quay vào má cửa. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "noJambCoat", Order = 13, EmitDefaultValue = false)]
+        public bool NoJambCoat { get; set; }
+
         /// <summary>Station của mép ô cửa phía điểm đầu tường.</summary>
         public double Start => Station - (Width / 2);
 
@@ -108,6 +115,7 @@ namespace TPArch.Core.Walls
             SillHeight = 0;
             Hinge = OpeningHinge.Start;
             Swing = OpeningSwing.Left;
+            NoJambCoat = false;
             Style = new OpeningStyle();
         }
     }

@@ -78,6 +78,9 @@ namespace TPArch.Core.Walls
         public double EndCoat { get; }
 
         /// <summary>Lớp vữa bọc ở điểm đầu (<paramref name="atStart"/>) / điểm cuối: <see cref="EndCoat"/>, hoặc 0 nếu đầu đó tắt bọc (<see cref="Wall.NoStartCoat"/>).</summary>
+        /// <summary>Lớp vữa bọc má cửa: <see cref="EndCoat"/>, 0 nếu cửa tắt bọc (<see cref="WallOpening.NoJambCoat"/>) hoặc tường không trát.</summary>
+        public double JambCoat(WallOpening opening) => opening is null || opening.NoJambCoat ? 0 : EndCoat;
+
         public double CoatAt(bool atStart) => (atStart ? Wall.NoStartCoat : Wall.NoEndCoat) ? 0 : EndCoat;
 
         public EndJoin? JoinAtStart => _start;

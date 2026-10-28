@@ -75,8 +75,10 @@ namespace TPArch.Module.Walls.Services
         private static void OnCommandEnded(object sender, CommandEventArgs e)
         {
             string name = e.GlobalCommandName ?? string.Empty;
+            // TPA_OPENING_QUICKEDIT tự cập nhật bảng trong lệnh (một bước UNDO, giữ lựa chọn cửa — 28/10).
             if (!(sender is Document doc) || !Prefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase))
-                || name.IndexOf("SCHEDULE", StringComparison.OrdinalIgnoreCase) >= 0)
+                || name.IndexOf("SCHEDULE", StringComparison.OrdinalIgnoreCase) >= 0
+                || string.Equals(name, WallCommandNames.OpeningQuickEdit, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }

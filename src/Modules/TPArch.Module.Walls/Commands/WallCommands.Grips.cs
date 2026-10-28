@@ -95,6 +95,13 @@ namespace TPArch.Module.Walls.Commands
                 {
                     AutoJoin(ed, db, settings);
                 }
+
+                // Kéo grip của cửa đang chọn: block cửa vẽ lại có mã mới → chọn lại để mini panel cửa không tắt (lỗi 28/10).
+                WallEditSession session = WallsRuntime.Session;
+                if (changed > 0 && session.IsEditingOpening && ReferenceEquals(session.OpeningOwner, doc))
+                {
+                    ReselectDoor(ed, db, session.OpeningWallHandle, session.OpeningId);
+                }
             });
         }
     }

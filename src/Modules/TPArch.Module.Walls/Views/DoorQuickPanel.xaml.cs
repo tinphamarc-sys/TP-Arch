@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 using System.Windows.Controls;
 using TPArch.Module.Walls.ViewModels;
 using TPArch.UI.QuickPanel;
@@ -15,5 +16,7 @@ namespace TPArch.Module.Walls.Views
         }
 
         private void OnDropDownClosed(object sender, EventArgs e) => QuickPanelWindow.FocusDrawing();
+
+        private void OnPicked(object sender, RoutedEventArgs e) => QuickPanelWindow.FocusDrawing();
     }
 }

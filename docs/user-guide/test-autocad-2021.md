@@ -673,6 +673,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 584 | Tường đứng → hàng "Vữa đầu" ghi Dưới / Trên; chọn nhiều tường rồi bỏ ô | Mỗi tường tắt đúng đầu dưới / trái của nó; tường kín hoặc không trát → không có hàng "Vữa đầu" |
 | 585 | Bấm chọn tường thẳng | Grip dời tường (ô vuông giữa) nằm ĐÚNG giữa tim tường; tường có cửa ở giữa → grip lùi ra ngoài mép cửa, vẫn trên tim |
 | 586 | (28/10) Bấm chọn tường hở có trát → mini panel | Hàng "Vữa đầu": hai ô Trái / Phải cùng một hàng, thẳng nhau và thẳng mép trái với "Không trim giao" + các ô nhập; ô Kiểu hiện đủ mã → hình → bề dày (không bị cắt "1.") |
+| 587 | (28/10) Tường có trát → đặt cửa | Hai má cửa có lớp vữa: lõi tường (hatch + mép) lùi vào bằng lớp trát, nét trát quay vào má và nối hai mặt ngay mép cửa; ký hiệu cửa vẫn đúng chỗ |
+| 588 | Bấm chọn cửa đó → mini panel "Vữa má cửa" → bỏ "Bọc hai má" | Má cửa cắt thẳng như cũ (lõi tới mép cửa, không nét trát quay vào); chọn lại → có vữa; Ctrl+Z một lần là về |
+| 589 | Cửa trên tường KHÔNG trát | Không có ô "Vữa má cửa"; cửa cắt thẳng như cũ |
+| 590 | (28/10) Tab Cửa | Bố cục như tab Tường: nút chính "Đặt cửa" → hai nút phụ có icon "Thư viện" / "Thay cửa" → hàng SỬA toàn icon (Dời, Lật bản lề, \| Xóa) → Kiểu cửa; không còn mục "Thư viện cửa" riêng |
+| 591 | Tab Cửa › Kiểu cửa | Mỗi dòng: mã → ký hiệu cửa thu nhỏ (1 cánh có cung, 2 cánh, cửa trượt, cửa sổ, lỗ thủng — đúng ký hiệu của kiểu) bám phải → kích thước; mô tả hiện khi rê chuột; mã dài không đè hình |
+| 592 | Bấm chọn một cửa → mini panel | Ô Kiểu: mã → ký hiệu → kích thước; hàng icon Lật bản lề / Mở vào / ra / Dời cửa, Xóa ở cuối — thẳng hàng như bảng tường |
+| 593 | (Sửa 28/10) Bấm chọn một cửa → mini panel: bấm lần lượt Lật bản lề, Mở vào / ra, đổi Kiểu, bỏ / chọn "Bọc hai má", Tab gõ số dim + Enter | Sau MỖI thao tác cửa đổi ngay và mini panel VẪN MỞ, cửa vẫn được chọn (grip xanh) để sửa tiếp; Ctrl+Z một lần lùi đúng một thao tác |
+| 594 | Như 593 trên bản vẽ CÓ bảng thống kê cửa | Bảng cập nhật ngay, mini panel vẫn mở; không thêm bước UNDO thừa |
+| 595 | Mini panel cửa → Dời cửa → rê, bấm đặt (hoặc Esc) / kéo grip cửa | Xong là cửa được chọn lại, mini panel hiện lại |
 
 ## G. Gửi kết quả cho Claude
 

@@ -48,6 +48,10 @@ joins: {
   tắt → nét trát dừng bằng đầu lõi, dải trát khép bằng nét ngang (`WallLayout.CoatAt`). Mini panel sửa tường hàng "Vữa đầu": hai ô theo hướng tường trên màn hình
   (Trái / Phải, tường đứng Dưới / Trên — Core `WallEnds`), áp cho mọi tường đang chọn (mỗi tường tự tính đầu trái / dưới). Đảo chiều / tách / gộp giữ cài
   đặt đúng đầu thật (chỗ cắt mới mặc định bọc).
+- Vữa bọc má cửa (người dùng yêu cầu 28/10, ảnh: "phần cửa đặt vào tường thì tường phải có lớp vữa, có thể tùy chọn on / off"): bề rộng cửa = lỗ đã trát
+  (mép cửa không đổi); lõi tường (mép + hatch + nét má lõi) lùi thêm `JambCoat` = lớp trát dày nhất hai mặt; nét trát dừng đúng mép cửa và nối trái ↔ phải
+  bằng nét ngang ở mép cửa (mặt không trát: mép lõi kéo từ chỗ lùi ra tới mép cửa). Mặc định bọc; tắt từng cửa `WallOpening.NoJambCoat` (mini panel cửa
+  "Vữa má cửa", chỉ hiện khi tường có trát). Chưa: khối lượng xây / trát chưa tính phần lõi lùi + diện tích trát má (sai số nhỏ — chặng khối lượng).
 - Station ngoài [0, L] được phép ở hai đầu tường hở (đoạn kéo dài).
 
 ## Vẽ (WallGeometry)

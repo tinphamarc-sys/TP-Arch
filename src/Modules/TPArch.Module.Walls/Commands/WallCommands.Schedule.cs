@@ -120,7 +120,8 @@ namespace TPArch.Module.Walls.Commands
             }
         }
 
-        [CommandMethod(WallCommandNames.ScheduleUpdate)]
+        // UsePickSet | Redraw: lệnh này hay được tự gửi ngay sau lệnh cửa — giữ nguyên đối tượng đang chọn (mini panel cửa không tắt — 28/10).
+        [CommandMethod(WallCommandNames.ScheduleUpdate, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void ScheduleUpdateCommand()
         {
             Run("cập nhật bảng thống kê tường", (doc, ed, settings) =>

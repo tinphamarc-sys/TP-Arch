@@ -51,12 +51,14 @@ namespace TPArch.Core.Walls
 
             WallJoins joins = wall.NoJoin || wall.Joins is null ? new WallJoins() : wall.Joins;
             List<WallOpening> openings = wall.Openings.OrderBy(o => o.Start).ToList();
+            // Ô cửa: nét trát cắt đúng bề rộng cửa; lõi (mép + hatch) lùi thêm lớp vữa bọc má cửa (28/10 — trát quay vào má).
             var openingCuts = openings.Select(o => (o.Start, o.End)).ToList();
+            var coreCuts = openings.Select(o => (o.Start - layout.JambCoat(o), o.End + layout.JambCoat(o))).ToList();
 
             // Nét mép / trát: mỗi nét có đầu / cuối riêng (theo chỗ nối), trừ ô cửa + khoảng hở của chính nét đó.
             void AddPieces(List<WallPiece> target, IReadOnlyList<Vector2> vertices, string line, double offset, bool finish)
             {
-                var cuts = new List<(double, double)>(openingCuts);
+                var cuts = new List<(double, double)>(finish ? openingCuts : coreCuts);
                 cuts.AddRange(joins.Gaps.Where(g => g.Line == line).Select(g => (g.From, g.To)));
                 if (wall.Closed && cuts.Count == 0)
                 {
@@ -96,8 +98,14 @@ namespace TPArch.Core.Walls
                 frame.Locate(opening.Station, out int segment, out double center);
                 double t0 = center - (opening.Width / 2);
                 double t1 = center + (opening.Width / 2);
-                shape.Jambs.Add(Jamb(frame, segment, t0, leftOffset, -rightOffset));
-                shape.Jambs.Add(Jamb(frame, segment, t1, leftOffset, -rightOffset));
+                double jc = layout.JambCoat(opening);
+                shape.Jambs.Add(Jamb(frame, segment, t0 - jc, leftOffset, -rightOffset));
+                shape.Jambs.Add(Jamb(frame, segment, t1 + jc, leftOffset, -rightOffset));
+                if (jc > Tolerance.Length)
+                {
+                    AddJambCoat(shape, layout, frame, segment, t0, -jc);
+                    AddJambCoat(shape, layout, frame, segment, t1, jc);
+                }
 
                 if (symbolOf != null)
                 {
@@ -211,7 +219,7 @@ namespace TPArch.Core.Walls
         {
             WallPathFrame frame = layout.Frame;
             double total = frame.Total;
-            var cuts = openings.Select(o => (LF: o.Start, LT: o.End, RF: o.Start, RT: o.End))
+            var cuts = openings.Select(o => (LF: o.Start - layout.JambCoat(o), LT: o.End + layout.JambCoat(o), RF: o.Start - layout.JambCoat(o), RT: o.End + layout.JambCoat(o)))
                 .Concat(joins.HatchGaps.Select(g => (LF: g.LeftFrom, LT: g.LeftTo, RF: g.RightFrom, RT: g.RightTo)))
                 .Where(c => c.LT - c.LF > Tolerance.Length || c.RT - c.RF > Tolerance.Length)
                 .ToList();
@@ -283,6 +291,28 @@ namespace TPArch.Core.Walls
                 var a = ring[i];
                 var b = i + 1 < ring.Count ? ring[i + 1] : (LF: ring[0].LF + total, LT: ring[0].LT + total, RF: ring[0].RF + total, RT: ring[0].RT + total);
                 AddRegion(a.LT, b.LF, a.RT, b.RF);
+            }
+        }
+
+        /// <summary>
+        /// Lớp vữa bọc một má cửa ở <paramref name="t"/> (mặt cửa đã trát): nét ngang nối nét trát trái ↔ phải ngay tại mép cửa; mặt không trát kéo mép lõi
+        /// từ chỗ lõi lùi (<paramref name="t"/> + <paramref name="coat"/>) ra tới mép cửa. Vẽ chung lớp với nắp trát (<see cref="WallShape.FinishCaps"/>).
+        /// </summary>
+        private static void AddJambCoat(WallShape shape, WallLayout layout, WallPathFrame frame, int segment, double t, double coat)
+        {
+            Vector2 At(double station, double offset) => Jamb(frame, segment, station, offset, offset).Start;
+
+            Vector2 a = At(t, layout.LeftFinish);
+            Vector2 b = At(t, layout.RightFinish);
+            shape.FinishCaps.Add((new Segment2(a, b), layout.HasLeftFinish));
+            if (!layout.HasLeftFinish)
+            {
+                shape.FinishCaps.Add((new Segment2(At(t + coat, layout.LeftFace), a), false));
+            }
+
+            if (!layout.HasRightFinish)
+            {
+                shape.FinishCaps.Add((new Segment2(At(t + coat, layout.RightFace), b), true));
             }
         }
 

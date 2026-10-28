@@ -85,7 +85,8 @@ namespace TPArch.Module.Walls.Services
             _viewModel.Load(false, Types, current.TypeId, Describe(current));
         }
 
-        public void ShowEdit(WallOpening opening)
+        /// <param name="wall">Tường chứa cửa — có trát thì hiện ô "Vữa má cửa"; null = không biết (ẩn ô).</param>
+        public void ShowEdit(WallOpening opening, Wall? wall = null)
         {
             if (opening is null)
             {
@@ -100,7 +101,8 @@ namespace TPArch.Module.Walls.Services
             window.PositionKey = "door.edit";
             window.SetHeader(opening.Name.Length > 0 ? "Cửa " + opening.Name : "Cửa", $"{opening.Width:0}×{opening.Height:0}", DoorIcon);
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
-            _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)));
+            bool coated = wall != null && new WallLayout(wall, useJoins: false).EndCoat > 0;
+            _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat);
             if (!wasEditing)
             {
                 Show(window);

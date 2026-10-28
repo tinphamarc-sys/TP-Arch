@@ -164,7 +164,7 @@ namespace TPArch.Module.Walls.Services
                             (door.Name.Length > 0 ? door.Name + " " : string.Empty) + $"{door.Width:0}×{door.Height:0}");
                     }
 
-                    WallsRuntime.DoorPanel?.ShowEdit(door);
+                    WallsRuntime.DoorPanel?.ShowEdit(door, walls[0].Wall);
                     ShowDoorDims(doc, walls[0].Handle, door.Id);
                     return;
                 }

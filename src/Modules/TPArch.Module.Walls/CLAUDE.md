@@ -211,4 +211,11 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `HatchPreviewGeometry`), vữa ngoài / trong, lớp vữa tối thiểu 2 px; danh sách: mã (co giãn, cắt "…") → hình → bề dày.
 - 28/10: vữa bọc từng đầu tường bật / tắt — `Wall.NoStartCoat / NoEndCoat`, `WallLayout.CoatAt`, mini panel hàng "Vữa đầu" (`WallQuickViewModel.LoadEndCoat`,
   patch `EndCoatLow / EndCoatHigh` → Core `WallEnds` theo hướng màn hình). Grip dời tường: `WallGripRules.MoveGripPoint` (giữa tim, tránh cửa).
+- 28/10: vữa bọc má cửa — Core `WallLayout.JambCoat`, `WallGeometry` (lõi + hatch cắt lùi, `AddJambCoat` vào `FinishCaps`); tắt `WallOpening.NoJambCoat` qua mini panel
+  cửa ("Vữa má cửa", `DoorQuickPatch.JambCoat`, `DoorQuickPanelHost.ShowEdit(opening, wall)` — chỉ hiện khi tường có trát).
+- 28/10: tab Cửa theo bố cục tab Tường — `Views/DoorTypeSwatch` (ký hiệu cửa thu nhỏ bằng `OpeningSymbolGeometry`, cung chia 16 đoạn), `DoorTypeItem.Template / Symbol / Size`;
+  mini panel cửa hàng icon (Flip / Swing / Move | Delete). Icon `Tpa.Icon.Move / Swing / Library / Replace` (Dark.xaml).
+- 28/10: giữ mini panel cửa sau mỗi thao tác — block cửa vẽ lại có mã mới → `ReselectDoor` / `ReselectDoorAnywhere` (Openings.cs) sau `TPA_OPENING_QUICKEDIT`, grip
+  (`GripApply`), Dời từ panel (`TPA_OPENING_EDIT`, thêm cờ Redraw). `TPA_OPENING_QUICKEDIT` tự `UpdateSchedules` (watcher bỏ qua lệnh này); `TPA_WALL_SCHEDULE_UPDATE` có
+  `UsePickSet | Redraw`.
 

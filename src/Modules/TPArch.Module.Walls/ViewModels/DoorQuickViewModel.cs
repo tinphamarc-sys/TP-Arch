@@ -4,28 +4,42 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
+using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Walls.ViewModels
 {
-    /// <summary>Một kiểu cửa trên danh sách (tab Cửa, mini panel).</summary>
+    /// <summary>Một kiểu cửa trên danh sách (tab Cửa, mini panel): mã → ký hiệu thu nhỏ (<c>DoorTypeSwatch</c>) → kích thước; mô tả ở chú thích rê chuột.</summary>
     public sealed class DoorTypeItem
     {
-        internal DoorTypeItem(DoorType type)
+        /// <param name="settings">Cài đặt để biết ký hiệu của loại cửa (kiểu chưa chọn ký hiệu riêng); null = đoán theo mã loại.</param>
+        internal DoorTypeItem(DoorType type, ProjectSettings? settings = null)
         {
             Id = type.Id;
             Code = type.Code;
+            Size = type.SizeText;
             Detail = type.SizeText + (type.Description.Length > 0 ? " · " + type.Description : string.Empty);
+            Template = DoorTypeRules.ToTemplate(type);
+            Symbol = DoorSymbol.IsValid(type.Symbol) ? type.Symbol
+                : settings?.FindDoorType(type.DoorTypeId)?.Symbol ?? DoorSymbol.Guess(type.DoorTypeId);
         }
 
         public string Id { get; }
 
         public string Code { get; }
 
-        /// <summary>"900×2200 · Cửa đi 1 cánh 900".</summary>
+        /// <summary>"900×2200" — chữ ngắn cạnh hình.</summary>
+        public string Size { get; }
+
+        /// <summary>"900×2200 · Cửa đi 1 cánh 900" — chú thích khi rê chuột.</summary>
         public string Detail { get; }
+
+        /// <summary>Thông số để vẽ ký hiệu thu nhỏ.</summary>
+        public OpeningTemplate Template { get; }
+
+        public string Symbol { get; }
     }
 
     /// <summary>
@@ -38,6 +52,8 @@ namespace TPArch.Module.Walls.ViewModels
         private bool _isEdit;
         private DoorTypeItem? _selectedType;
         private string _info = string.Empty;
+        private bool _showJambCoat;
+        private bool _jambCoat = true;
 
         public DoorQuickViewModel()
         {
@@ -100,6 +116,25 @@ namespace TPArch.Module.Walls.ViewModels
             private set => SetProperty(ref _info, value);
         }
 
+        /// <summary>Ô "Vữa má cửa" (28/10): chỉ khi sửa cửa trên tường có trát.</summary>
+        public bool ShowJambCoat
+        {
+            get => _showJambCoat;
+            private set => SetProperty(ref _showJambCoat, value);
+        }
+
+        public bool JambCoat
+        {
+            get => _jambCoat;
+            set
+            {
+                if (SetProperty(ref _jambCoat, value))
+                {
+                    Raise(new DoorQuickPatch { JambCoat = value });
+                }
+            }
+        }
+
         public ICommand FlipHingeCommand { get; }
 
         public ICommand FlipSwingCommand { get; }
@@ -110,19 +145,23 @@ namespace TPArch.Module.Walls.ViewModels
 
         public ICommand TypesCommand { get; }
 
-        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info)
+        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true)
         {
             _loading = true;
             try
             {
                 IsEdit = isEdit;
+                ShowJambCoat = isEdit && showJambCoat;
+                JambCoat = jambCoat;
                 List<DoorType> list = types.ToList();
-                if (!Types.Select(t => t.Id).SequenceEqual(list.Select(t => t.Id)) || Types.Count == 0)
+                if (!Types.Select(t => t.Id + "|" + t.Detail).SequenceEqual(list.Select(t => t.Id + "|" + t.SizeText + (t.Description.Length > 0 ? " · " + t.Description : string.Empty)))
+                    || Types.Count == 0)
                 {
+                    ProjectSettings settings = WallsRuntime.Settings.GetCurrent();
                     Types.Clear();
                     foreach (DoorType type in list)
                     {
-                        Types.Add(new DoorTypeItem(type));
+                        Types.Add(new DoorTypeItem(type, settings));
                     }
                 }
 
