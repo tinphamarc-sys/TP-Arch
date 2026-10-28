@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Shortcuts;
+using Xunit;
+
+namespace TPArch.Core.Tests.Shortcuts
+{
+    /// <summary>Phím tắt người dùng: mặc định, kiểm tra, khối acad.pgp, phím trong lệnh.</summary>
+    public class ShortcutTests
+    {
+        [Fact]
+        public void Defaults_Are_Valid_And_In_Left_Hand_Zone()
+        {
+            ShortcutSet set = ShortcutRules.Defaults();
+
+            Assert.Empty(ShortcutRules.Problems(set));
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(set, " tt "));
+            Assert.Equal("F", ShortcutRules.KeyOf(set, ToolActions.Flip));
+            Assert.Equal("Tab", ShortcutRules.KeyOf(set, ToolActions.Distance));
+            Assert.Equal(0x09, ShortcutRules.VirtualKey("tab"));
+            Assert.Equal('F', ShortcutRules.VirtualKey("f"));
+        }
+
+        [Theory]
+        [InlineData("TT", true)]
+        [InlineData("t2", true)]
+        [InlineData("2T", false)]
+        [InlineData("T-1", false)]
+        [InlineData("", false)]
+        [InlineData("ABCDEFGHI", false)]
+        public void Alias_Format(string alias, bool valid) => Assert.Equal(valid, ShortcutRules.IsValidAlias(alias));
+
+        [Fact]
+        public void Problems_Report_Duplicates_Conflicts_And_Keys()
+        {
+            var set = new ShortcutSet
+            {
+                Aliases = { new CommandAlias("TT", "TPA_WALL_DRAW"), new CommandAlias("tt", "TPA_OPENING_ADD"), new CommandAlias("L", "TPA_BEAM_DRAW") },
+                Keys = { new ToolKey(ToolActions.Flip, "G"), new ToolKey(ToolActions.Center, "G"), new ToolKey(ToolActions.Swing, "Space") },
+            };
+
+            List<string> problems = ShortcutRules.Problems(set, new Dictionary<string, string> { ["L"] = "LINE" });
+
+            Assert.Contains(problems, p => p.Contains("\"TT\" dùng cho 2 lệnh"));
+            Assert.Contains(problems, p => p.Contains("đè lệnh AutoCAD LINE"));
+            Assert.Contains(problems, p => p.Contains("Space"));
+            Assert.Contains(problems, p => p.Contains("Phím G trùng"));
+        }
+
+        [Fact]
+        public void Pgp_Block_Is_Replaced_At_End_And_Ignored_When_Parsing()
+        {
+            const string original = ";; acad.pgp\r\nL,        *LINE\r\nCO,       *COPY\r\n";
+            string once = ShortcutRules.MergePgp(original, new[] { new CommandAlias("tt", "tpa_wall_draw") });
+            string twice = ShortcutRules.MergePgp(once, new[] { new CommandAlias("CC", "TPA_OPENING_ADD") });
+
+            Assert.Contains("TT      ,*TPA_WALL_DRAW", once);
+            Assert.DoesNotContain("TPA_WALL_DRAW", twice);
+            Assert.Contains("CC      ,*TPA_OPENING_ADD", twice);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(twice, "==== TP-Arch").Cast<object>());
+            Assert.EndsWith(ShortcutRules.PgpEnd + "\r\n", twice);
+
+            Dictionary<string, string> parsed = ShortcutRules.ParsePgp(twice);
+            Assert.Equal("LINE", parsed["L"]);
+            Assert.False(parsed.ContainsKey("CC")); // khối TP-Arch không tính là gõ tắt AutoCAD
+            Assert.DoesNotContain("TP-Arch", ShortcutRules.MergePgp(twice, new CommandAlias[0]));
+        }
+
+        [Fact]
+        public void Broken_File_Falls_Back_And_New_Actions_Get_Defaults()
+        {
+            Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);
+
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":1,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
+            Assert.Single(old.Aliases);
+            Assert.Equal("Q", ShortcutRules.KeyOf(old, ToolActions.Flip));
+            Assert.Equal("V", ShortcutRules.KeyOf(old, ToolActions.Swing));
+            Assert.Equal(ToolActions.All.Count, old.Keys.Count);
+        }
+    }
+}

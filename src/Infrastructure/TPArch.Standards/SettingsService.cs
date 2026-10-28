@@ -41,7 +41,7 @@ namespace TPArch.Standards
 
                 try
                 {
-                    return doc.RunLocked(tr => DrawingSettingsStore.Exists(tr, doc.Database));
+                    return doc.ReadOnly(tr => DrawingSettingsStore.Exists(tr, doc.Database));
                 }
                 catch (System.Exception ex)
                 {
@@ -75,7 +75,7 @@ namespace TPArch.Standards
 
             try
             {
-                ProjectSettings? stored = doc.RunLocked(tr => DrawingSettingsStore.Read(tr, doc.Database));
+                ProjectSettings? stored = doc.ReadOnly(tr => DrawingSettingsStore.Read(tr, doc.Database));
                 return stored ?? GetDefaults();
             }
             catch (InvalidDataException ex)

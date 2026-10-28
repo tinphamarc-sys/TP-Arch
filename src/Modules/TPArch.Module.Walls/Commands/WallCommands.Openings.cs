@@ -9,6 +9,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
+using TPArch.Core.Shortcuts;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.Module.Walls.ViewModels;
@@ -55,8 +56,9 @@ namespace TPArch.Module.Walls.Commands
                     walls, template, WallsRuntime.SymbolOf(settings, template), SettingsRules.TextHeight(settings), PickTolerance())
                 {
                     BlockLookup = BlockLookupFor(db),
+                    Prompt = "\nBấm để đặt cửa (" + DoorKeyHint() + ")",
                 })
-                using (new JigKeyHook(jig.FlipHinge, jig.FlipSwing))
+                using (KeyHook.ForDoor(jig))
                 using (WallsRuntime.DoorPanel?.ShowPlace(template, type =>
                 {
                     OpeningTemplate next = DoorTypeRules.ToTemplate(type);
@@ -527,20 +529,63 @@ namespace TPArch.Module.Walls.Commands
             return exact != null && jig.Wall != null && Place(ed, db, settings, jig, jig.Wall, exact);
         }
 
-        /// <summary>Hỏi khoảng cách từ nách gần con trỏ tới mép cửa → vị trí chính xác (null nếu hủy / không vừa).</summary>
+        /// <summary>Phím đang dùng khi rê cửa (theo bảng Phím tắt) — cho dòng nhắc.</summary>
+        internal static string DoorKeyHint() => KeyHook.Hint(
+            (ToolActions.Flip, "lật"), (ToolActions.Swing, "vào / ra"), (ToolActions.Distance, "khoảng cách"), (ToolActions.Center, "hút giữa"));
+
+        /// <summary>
+        /// Khoảng cách từ nách tới mép cửa → vị trí chính xác (null nếu hủy / không vừa). Ô gõ số hiện ĐÈ lên số của dim tạm phía nách gần con trỏ
+        /// (như Revit — góp ý 27/10); trong ô: Enter = áp, Tab = sang nách bên kia, Esc = thôi. Không lấy được vị trí màn hình → hỏi ở dòng lệnh.
+        /// </summary>
         private static OpeningSpot? TypedSpot(Editor ed, OpeningPlacementJig jig)
         {
             if (jig.Wall is null || jig.Spot is null)
             {
-                ed.WriteMessage("\nTP-Arch: rê con trỏ lên tường trước, rồi gõ K.");
+                ed.WriteMessage("\nTP-Arch: rê con trỏ lên tường trước.");
                 return null;
             }
 
             OpeningSpot reference = jig.Spot;
             double cursorStation = jig.Wall.Frame.Project(jig.Cursor, out _);
             bool fromStart = cursorStation - reference.Lower <= reference.Upper - cursorStation;
-            double current = fromStart ? reference.StartClearance : reference.EndClearance;
+            double? typed = null;
+            for (int turn = 0; turn < 8; turn++)
+            {
+                double current = fromStart ? reference.StartClearance : reference.EndClearance;
+                if (!(jig.DimLabel(fromStart) is Point3d label) || !(ScreenOf(ed, label, jig.Cursor) is System.Windows.Point screen))
+                {
+                    typed = AskDistance(ed, fromStart, current);
+                    break;
+                }
 
+                (double? value, bool other) = DimInputBox.Ask(screen.X, screen.Y, N(current));
+                if (!other)
+                {
+                    typed = value;
+                    break;
+                }
+
+                fromStart = !fromStart;
+            }
+
+            if (!typed.HasValue)
+            {
+                return null;
+            }
+
+            double width = jig.Template.Width;
+            double fromLower = fromStart ? typed.Value : reference.Upper - reference.Lower - width - typed.Value;
+            OpeningSpot? exact = OpeningPlacementSolver.AtClearance(reference, fromLower, width);
+            if (exact is null)
+            {
+                ed.WriteMessage($"\nTP-Arch: không vừa — khoảng trống chỉ còn {N(reference.Upper - reference.Lower)} mm.");
+            }
+
+            return exact;
+        }
+
+        private static double? AskDistance(Editor ed, bool fromStart, double current)
+        {
             var options = new PromptDistanceOptions(
                 $"\nKhoảng cách từ nách {(fromStart ? "phía đầu" : "phía cuối")} tường tới mép cửa <{N(current)}>: ")
             {
@@ -550,20 +595,32 @@ namespace TPArch.Module.Walls.Commands
                 UseDefaultValue = true,
             };
             PromptDoubleResult distance = ed.GetDistance(options);
-            if (distance.Status != PromptStatus.OK)
+            return distance.Status == PromptStatus.OK ? distance.Value : (double?)null;
+        }
+
+        /// <summary>
+        /// Điểm màn hình (pixel) của một điểm WCS — cùng cách với ô số khi sửa tường / cửa (khung nhìn chuột vừa rê + ClientToScreen). Không được thì
+        /// lấy con trỏ làm mốc (lệch nếu OSNAP vừa hút điểm). Null nếu không tính được.
+        /// </summary>
+        private static System.Windows.Point? ScreenOf(Editor ed, Point3d wcs, Vector2 cursorWcs)
+        {
+            if (TempDimInput.ScreenOf(ed.Document, wcs) is System.Windows.Point exact)
+            {
+                return exact;
+            }
+
+            try
+            {
+                (int x, int y) = TPArch.UI.QuickPanel.QuickPanelWindow.CursorPosition();
+                int viewport = Convert.ToInt32(AcApp.GetSystemVariable("CVPORT"), System.Globalization.CultureInfo.InvariantCulture);
+                System.Windows.Point target = ed.PointToScreen(wcs, viewport);
+                System.Windows.Point mouse = ed.PointToScreen(cursorWcs.ToPoint3d(), viewport);
+                return new System.Windows.Point(x + (target.X - mouse.X), y + (target.Y - mouse.Y));
+            }
+            catch (System.Exception)
             {
                 return null;
             }
-
-            double width = jig.Template.Width;
-            double fromLower = fromStart ? distance.Value : reference.Upper - reference.Lower - width - distance.Value;
-            OpeningSpot? exact = OpeningPlacementSolver.AtClearance(reference, fromLower, width);
-            if (exact is null)
-            {
-                ed.WriteMessage($"\nTP-Arch: không vừa — khoảng trống chỉ còn {N(reference.Upper - reference.Lower)} mm.");
-            }
-
-            return exact;
         }
 
         /// <summary>Sửa một cửa bằng jig. True nếu đã ghi thay đổi vào bản vẽ.</summary>
@@ -598,11 +655,11 @@ namespace TPArch.Module.Walls.Commands
                 walls, template, WallsRuntime.SymbolOf(settings, template), SettingsRules.TextHeight(settings), PickTolerance())
             {
                 EditMode = true,
-                Prompt = "\nRê để dời cửa, bấm để đặt; Enter = giữ vị trí (Space / ← → lật bản lề, ↑ ↓ mở vào / ra)",
+                Prompt = "\nRê để dời cửa, bấm để đặt; Space = giữ chỗ (" + DoorKeyHint() + ")",
                 Ghost = OpeningOutline(home, opening),
                 BlockLookup = BlockLookupFor(db),
             })
-            using (new JigKeyHook(jig.FlipHinge, jig.FlipSwing))
+            using (KeyHook.ForDoor(jig))
             {
                 while (true)
                 {

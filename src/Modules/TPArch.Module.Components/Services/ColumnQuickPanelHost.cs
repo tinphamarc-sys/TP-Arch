@@ -110,7 +110,7 @@ namespace TPArch.Module.Components.Services
             window.PositionKey = "column.edit";
             string title = columns.Count > 1 ? $"{columns.Count} cột" : first.Mark.Length > 0 ? "Cột " + first.Mark : "Cột";
             window.SetHeader(title, first.SizeText, ColumnIcon);
-            window.SetHints(new[] { ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             _viewModel.Load(true, Types, first.TypeId, Describe(columns.Select(c => c.Column).ToList()), ColumnRules.Degrees(first.Rotation),
                 first.Height, first.HeightByLevel, levelText);
             if (!wasEditing)

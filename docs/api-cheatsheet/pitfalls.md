@@ -59,3 +59,9 @@
   lại: tìm block theo tên trong bảng block của file → `source.WblockCloneObjects({id}, db.BlockTableId, …, DuplicateRecordCloning.Ignore)`
   (`DoorBlocks.ExportDefinition / Ensure`). Đặt tham số động: `DynamicBlockReferenceProperty.Value` phải đúng kiểu (Flip = short, khoảng cách / góc =
   double, góc tính radian) — `Interop/DynamicBlocks.Set`.
+- 2026-10-27 — Ctrl+Z phải bấm nhiều lần mới lùi được (người dùng báo khi bật "Theo khung đang xem"): mọi lần `doc.LockDocument()` + transaction ngoài lệnh
+  (đọc lúc rảnh, sự kiện palette) AutoCAD ghi một bước UNDO rỗng. Đọc ngoài lệnh dùng `doc.ReadOnly(...)` = `StartOpenCloseTransaction()` không khóa
+  (`DatabaseExtensions.ReadOnly`); chỉ khóa khi GHI.
+- 2026-10-28 — Phím một chạm trong lệnh (PreTranslateMessage) cướp Tab của Dynamic Input (gõ chiều dài → Tab sang ô góc): đếm ký tự người dùng đang gõ dở
+  (chữ / số / dấu, Backspace trừ, Enter / Space / Esc / bấm chuột về 0) — đang gõ dở thì KHÔNG chặn phím nào (`KeyHook._typed`). Ô số WPF mở bằng phím có
+  thể bị AutoCAD giành lại focus ngay → bỏ qua `Deactivated` trong ~400 ms đầu, lấy lại focus (`DimInputBox.Show`).

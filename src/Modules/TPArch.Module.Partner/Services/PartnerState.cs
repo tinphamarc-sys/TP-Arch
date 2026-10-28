@@ -25,7 +25,7 @@ namespace TPArch.Module.Partner.Services
         IReadOnlyList<ChangeLogEntry> RecentLog(int count);
     }
 
-    /// <summary>Kết quả quét + nhật ký cho tab Đối tác. Đọc nhật ký bằng RunLocked (gọi từ tab, ngoài lệnh).</summary>
+    /// <summary>Kết quả quét + nhật ký cho tab Đối tác. Đọc nhật ký bằng ReadOnly (gọi từ tab, ngoài lệnh — không khóa, không tạo bước UNDO).</summary>
     internal sealed class PartnerState : IPartnerState, IDisposable
     {
         public PartnerState()
@@ -74,7 +74,7 @@ namespace TPArch.Module.Partner.Services
 
             try
             {
-                ChangeLog? log = doc.RunLocked(tr => ReadLog(tr, doc.Database));
+                ChangeLog? log = doc.ReadOnly(tr => ReadLog(tr, doc.Database));
                 return log is null
                     ? (IReadOnlyList<ChangeLogEntry>)Array.Empty<ChangeLogEntry>()
                     : log.Entries.AsEnumerable().Reverse().Take(Math.Max(count, 0)).ToList();

@@ -286,7 +286,10 @@ namespace TPArch.Core.Walls
             }
         }
 
-        /// <summary>Nắp đầu tường hở: đầu không nối hoặc "extend" (+ nắp trát nếu có trát); "stem" / "butt" không vẽ nắp.</summary>
+        /// <summary>
+        /// Nắp đầu tường hở: đầu không nối hoặc "extend" (+ nắp trát nếu có trát); "stem" / "butt" không vẽ nắp. Đầu KHÔNG nối có trát: lớp trát bọc
+        /// đầu lõi (nắp trát cách nắp lõi <see cref="WallLayout.EndCoat"/>; mặt không trát kéo mép ra nối vào nắp trát).
+        /// </summary>
         private static void AddCaps(WallShape shape, WallLayout layout)
         {
             if (layout.Closed)
@@ -308,6 +311,26 @@ namespace TPArch.Core.Walls
                 Vector2 left = layout.PointAtStation(Station(layout.LeftFace, false), layout.LeftFace);
                 Vector2 right = layout.PointAtStation(Station(layout.RightFace, false), layout.RightFace);
                 shape.EndCaps.Add(new Segment2(left, right));
+
+                if (join is null && layout.EndCoat > Tolerance.Length)
+                {
+                    double core = atStart ? 0 : layout.Frame.Total;
+                    double coat = atStart ? -layout.EndCoat : layout.Frame.Total + layout.EndCoat;
+                    Vector2 a = layout.PointAtStation(coat, layout.LeftFinish);
+                    Vector2 b = layout.PointAtStation(coat, layout.RightFinish);
+                    shape.FinishCaps.Add((new Segment2(a, b), layout.HasLeftFinish));
+                    if (!layout.HasLeftFinish)
+                    {
+                        shape.FinishCaps.Add((new Segment2(layout.PointAtStation(core, layout.LeftFace), a), false));
+                    }
+
+                    if (!layout.HasRightFinish)
+                    {
+                        shape.FinishCaps.Add((new Segment2(layout.PointAtStation(core, layout.RightFace), b), true));
+                    }
+
+                    continue;
+                }
 
                 if (join != null && (layout.HasLeftFinish || layout.HasRightFinish))
                 {

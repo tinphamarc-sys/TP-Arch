@@ -1,4 +1,4 @@
-# Tab Dự án gọn lại + Hồ sơ dự án (.tpaproj) + Về mặc định (27/10)
+# Tab Dự án gọn lại + Hồ sơ dự án (.tpaproj) + Khôi phục gốc (27/10)
 
 Người dùng gửi ảnh tab Dự án (27/10): "Review, nâng cấp và điều chỉnh giao diện đẹp và tinh tế hơn, phần cos ±0.000 phải là Ghi chú, các thông tin nào không
 thuộc phần dự án thì bỏ ra. Thêm chức năng lưu lại toàn bộ thông tin của một dự án làm việc với tool, chỉ cần người dùng tool dùng ở máy khác load lại thông
@@ -18,7 +18,8 @@ tin dự án đó thì sẽ có đủ các thiết lập tool như máy kia; có
 
 ## Hồ sơ dự án `.tpaproj` (Core `Persistence/ProjectPackage.cs`, test `ProjectPackageTests`)
 
-- **Cách bấm**: thẻ "Hồ sơ dự án" có nút **⤓ Lưu hồ sơ…** (`TPA_PROJECT_EXPORT`), **⤒ Nạp hồ sơ…** (`TPA_PROJECT_IMPORT`) và **↺ Về mặc định của tool** (`TPA_PROJECT_RESET`).
+- **Cách bấm** (gọn lại 27/10 lần 2): thẻ "Hồ sơ dự án" có 3 nút icon + 1 chữ: **Xuất** (`TPA_PROJECT_EXPORT`), **Nạp** (`TPA_PROJECT_IMPORT`), **Gốc** (`TPA_PROJECT_RESET`,
+  khôi phục thiết lập gốc).
 - **Nội dung file** (JSON, `format = tpa.package`, v1):
   - mọi bản ghi TP-Arch trong Named Objects Dictionary của bản vẽ (khóa `TPA_…`):
     - thông tin dự án + tầng + lưới;
@@ -30,7 +31,9 @@ tin dự án đó thì sẽ có đủ các thiết lập tool như máy kia; có
   - TRỪ bản ghi riêng từng file: `TPA_INDEX` (mục lục vân tay), `TPA_CHANGELOG` (nhật ký đối tác);
   - mỗi bản ghi giữ nguyên phong bì (loại + schema + dữ liệu) → máy nạp tự chạy migration của từng loại;
   - thư viện cá nhân `%AppData%\TPArch\…` (thư viện cửa, đồ nội thất, ký hiệu cos / tag, mẫu lưới, ui.json): mỗi file base64, tối đa 50 MB / file, bỏ thư mục `Backups`.
-- **Lưu**: chọn chỗ lưu, gợi ý tên = tên công trình (bỏ ký tự cấm), cùng thư mục bản vẽ. Tab đang sửa dở chưa Lưu → báo, hồ sơ lấy bản đã lưu.
+- **Thư mục mở sẵn** (chốt 27/10, quy tắc chung AGENTS.md mục 13): hộp Xuất / Nạp mở ở thư mục xuất / nạp lần trước (nhớ ở `%AppData%\TPArch\recent-folder.txt`,
+  riêng từng máy, không vào hồ sơ) → thư mục bản vẽ. Nạp chọn sẵn file `.tpaproj` mới nhất trong thư mục đó (`ProjectPackages.PickFolder` / `NewestPackage`).
+- **Xuất**: gợi ý tên = tên công trình (bỏ ký tự cấm). Tab đang sửa dở chưa Lưu → báo, hồ sơ lấy bản đã lưu.
 - **Nạp**:
   - hiện mô tả hồ sơ → hỏi `[Nạp/Hủy]`;
   - nếu hồ sơ có thư viện, hỏi thêm `[Thêm file chưa có/Ghi đè cả file trùng tên/Bỏ qua]`;
@@ -45,6 +48,12 @@ tin dự án đó thì sẽ có đủ các thiết lập tool như máy kia; có
   - GIỮ thông tin dự án, tầng, lưới, kiểu tường / cửa / cấu kiện và mọi đối tượng (bỏ kiểu đang dùng sẽ làm đối tượng mất kiểu);
   - muốn lấy lại: Nạp hồ sơ… → file sao lưu.
 
+## Giao diện tab (sửa 27/10 lần 2, người dùng góp ý ảnh)
+
+- Nút Lưu ở đáy tab làm quy trình ngược → bỏ thanh Lưu / Bỏ thay đổi. **Lưu = icon bên phải tên tab** (`TabHeader.Actions`): mờ khi không có gì để lưu,
+  màu nhấn khi có thay đổi. Tab Chú thích cũng vậy. "Bỏ thay đổi" bỏ hẳn (ít tác dụng).
+- Chữ gọn: mô tả tab "Thông tin và hồ sơ dự án."; thẻ Hồ sơ một dòng "Mang toàn bộ thiết lập sang máy khác."; lời nhắc dòng lệnh ngắn.
+
 ## Thử tay
 
-F 524–532 (`docs/user-guide/test-autocad-2021.md`).
+F 524–532, 533–538 (`docs/user-guide/test-autocad-2021.md`).

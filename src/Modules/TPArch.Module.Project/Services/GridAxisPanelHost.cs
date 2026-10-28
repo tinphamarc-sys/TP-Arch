@@ -47,7 +47,7 @@ namespace TPArch.Module.Project.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "grid.axis";
             window.SetHeader("Trục " + info.Name, "lưới chung — mọi lưới cập nhật", AxisIcon);
-            window.SetHints(new[] { ("Esc", "bỏ chọn"), (string.Empty, "kéo grip thân / đầu trục để dời / kéo dài") });
+            window.SetHints(new[] { ("Esc", "bỏ chọn"), (string.Empty, "Kéo grip để dời / kéo dài") });
             _viewModel.Load(info);
             if (!wasEditing)
             {

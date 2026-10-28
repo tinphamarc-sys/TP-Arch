@@ -273,7 +273,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 try
                 {
                     bool needed;
-                    using (doc.LockDocument())
+                    // Chỉ đọc: KHÔNG khóa document (khóa lúc rảnh tạo bước UNDO rỗng → Ctrl+Z phải bấm nhiều lần — AGENTS.md mục 20).
                     using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
                     {
                         needed = registration.NeedsSync(tr, db, mine); // chỉ đọc

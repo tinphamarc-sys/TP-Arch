@@ -18,6 +18,8 @@ namespace TPArch.Module.Project
         private PlanSelectionWatcher? _planWatcher;
         private GridSelectionWatcher? _gridWatcher;
         private GridGripOverrule? _gridGrips;
+        private LevelViewFollower? _levelFollower;
+        private LevelStatusPane? _levelPane;
 
         public string Id => "project";
 
@@ -64,6 +66,14 @@ namespace TPArch.Module.Project
             // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
             _planWatcher = new PlanSelectionWatcher(service);
 
+            // Tầng đang vẽ luôn thấy + tự theo khung mặt bằng đang xem (27/10, spec working-level.md): ô ở đầu palette (mọi tab),
+            // ô trên thanh trạng thái AutoCAD (gắn lúc rảnh đầu tiên — lúc nạp sớm thanh trạng thái có thể chưa sẵn).
+            var follower = new LevelViewFollower(service);
+            _levelFollower = follower;
+            _levelPane = new LevelStatusPane(service, follower, host.Commands);
+            AttachStatusPaneWhenIdle();
+            host.AddPaletteHeaderItem(() => new LevelSwitcher(new LevelSwitcherViewModel(service, host.Commands, follower)));
+
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
             ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
             _gridWatcher = new GridSelectionWatcher();
@@ -73,7 +83,7 @@ namespace TPArch.Module.Project
             // Một ViewModel dùng chung cho 4 tab của module (ADR-0007): Dự án, Trục & Cos, Khung nhìn, Chú thích.
             ProjectViewModel? shared = null;
             ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary);
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin công trình — dùng cho khung tên, ghi chú.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin và hồ sơ dự án.",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Tầng, cao độ, lưới trục chung, mặt bằng các tầng.",
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
@@ -135,6 +145,10 @@ namespace TPArch.Module.Project
 
         public void Terminate()
         {
+            _levelPane?.Dispose();
+            _levelPane = null;
+            _levelFollower?.Dispose();
+            _levelFollower = null;
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             _planWatcher?.Dispose();
             _planWatcher = null;
@@ -145,6 +159,17 @@ namespace TPArch.Module.Project
             ProjectRuntime.AxisPanel?.Dispose();
             ProjectRuntime.AxisPanel = null;
             _service?.Dispose();
+        }
+
+        private void AttachStatusPaneWhenIdle()
+        {
+            void OnIdle(object? sender, System.EventArgs e)
+            {
+                Autodesk.AutoCAD.ApplicationServices.Application.Idle -= OnIdle;
+                _levelPane?.Attach();
+            }
+
+            Autodesk.AutoCAD.ApplicationServices.Application.Idle += OnIdle;
         }
     }
 }

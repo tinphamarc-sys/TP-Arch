@@ -195,3 +195,14 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - `Commands/WallCommands.Corner.cs`: `TPA_WALL_MERGE` (Core `WallMerge`; tường thứ nhất `Update`, tường thứ hai `Erase` — `ApplyMerged`) và `TPA_WALL_FILLET`
   (Core `WallCorner.Fillet / Chamfer` đo ở mặt trong; `FindCorner` = đỉnh góc của một tường hoặc đầu chạm nhau của hai tường → gộp tạm; xem trước theo con trỏ; chế độ
   + kích thước nhớ trong phiên). Nút ⧉ Gộp / ◠ Bo / vát góc trên mini panel + tab Tường.
+
+## Thao tác vẽ nhanh (27/10, spec `docs/specs/ui/shortcuts.md`, ADR-0013)
+
+- Phím trong lệnh: `Services/KeyHook` (`ForWall`: Tab đường vẽ, F lật; `ForDoor`: F lật, V vào / ra, G hút giữa, Tab gõ khoảng cách, T thông số; mũi tên
+  vẫn dùng) — mã phím từ `TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts` (bảng ⌨ Phím tắt). KHÔNG chặn Space / Enter (= xong). `JigKeyHook` đã bỏ.
+- Vẽ tường: hình tạm nét đứt cam vẽ trong PointMonitor (`DrawTentative`, `TentativeOutline`, Core `Dashes`), chạy theo con trỏ ngay đoạn đầu; đổi thông số
+  → `CursorNudge` vẽ lại ngay.
+- Đặt cửa: Tab → `_Distance` → `TypedSpot` mở `DimInputBox.Ask` đè lên dim tạm phía nách gần (`OpeningPlacementJig.DimLabel`); bước kéo làm tròn theo
+  nách GẦN (`OpeningPlacementSolver`). Cửa tạm màu cam.
+- Tab Tường / Cửa: `Tpa.Button.Primary` (Vẽ tường / Đặt cửa), icon sửa, kiểu tường có `Views/WallTypeSwatch` (cả mini panel), dòng phím
+  `ShopWallViewModel.DrawKeys / DoorKeys` (module gán, đổi theo `ToolShortcuts.Changed`).

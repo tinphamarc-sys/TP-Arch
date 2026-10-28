@@ -24,6 +24,8 @@ Code: Core `WallJoins` (dữ liệu), `WallJoiner` (tính), `WallGeometry` (áp 
 **Nút nhiều tường** (lưới trục chia đoạn — 3 hoặc 4 đầu tường chung một điểm): xét theo 3 lượt **nối thẳng → góc L → chữ T**.
 Cặp thẳng hàng nối liền thành tường chính (nút chữ thập: chỉ một cặp, cặp kia thành hai thân phụ); đầu còn lại là thân phụ vào cặp đó,
 khoảng hở mở trên CẢ hai tường của cặp. Không dựng góc L tại nút đã có cặp nối thẳng.
+**Không nối thẳng xuyên qua thân một tường liền** (sửa 27/10, người dùng báo hatch chéo chữ X): hai đầu thẳng hàng chạm hai bên một tường thứ ba
+(điểm giữa nằm trong thân, giữa đoạn của tường đó) → mỗi đầu là thân phụ chữ T vào tường liền, tường liền hở cả hai mặt.
 
 Đầu tường đi xuyên qua hẳn tường khác (thò ra quá mặt xa + tol) → coi là X. Đầu tường cách tường khác xa hơn tol → không nối.
 
@@ -40,6 +42,8 @@ joins: {
 
 - Đầu nét ở khoảng dời d tới đường cắt: t = ((C − S − n·d) × v) / (u × v) trên đoạn đầu / cuối (âm = kéo dài ra ngoài).
 - `stem` / `butt` không vẽ nắp; `extend` vẽ nắp kết cấu + nắp trát (nếu một trong hai mặt có trát) trên `finishCut`.
+- Đầu **không nối** (tường hở) có trát: lớp trát bọc đầu (sửa 27/10, người dùng báo "phải có lớp vữa kết thúc") — nét trát kéo qua đầu lõi
+  `EndCoat` = lớp trát dày nhất hai mặt, nắp trát nối nét trát trái ↔ phải; mặt không trát kéo mép ra nối vào nắp (`WallLayout.EndCoat`).
 - Station ngoài [0, L] được phép ở hai đầu tường hở (đoạn kéo dài).
 
 ## Vẽ (WallGeometry)

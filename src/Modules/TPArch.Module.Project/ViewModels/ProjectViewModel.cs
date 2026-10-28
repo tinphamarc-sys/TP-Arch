@@ -66,9 +66,15 @@ namespace TPArch.Module.Project.ViewModels
             OpenLibraryCommand = new RelayCommand(OpenLibrary);
             _library.Saved += (sender, args) => LoadMarkers(_loaded.LevelMarkerBlock, _loaded.LevelMarkerScale);
 
-            SaveCommand = new RelayCommand(Save);
-            ReloadCommand = new RelayCommand(Discard);
+            SaveCommand = new RelayCommand(Save, () => _isDirty);
             EditLevelsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.LevelsForm));
+            PickWorkingCommand = new RelayCommand(p =>
+            {
+                if (p is LevelRowViewModel row)
+                {
+                    WorkingLevel = row;
+                }
+            });
             ExportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageExport));
             ImportPackageCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.PackageImport));
             ResetDefaultsCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ResetDefaults));
@@ -211,6 +217,9 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
+        /// <summary>Bấm một dòng tầng trên tab Trục &amp; Cos → tầng đang vẽ.</summary>
+        public ICommand PickWorkingCommand { get; }
+
         public ICommand PlanViewCommand { get; }
 
         public ICommand LevelMarkCommand { get; }
@@ -250,15 +259,10 @@ namespace TPArch.Module.Project.ViewModels
             {
                 if (SetProperty(ref _isDirty, value))
                 {
-                    OnPropertyChanged(nameof(StatusText));
+                    RelayCommand.RaiseCanExecuteChanged(); // icon Lưu sáng khi có thay đổi chưa lưu
                 }
             }
         }
-
-        public string StatusText =>
-            _isDirty ? "● Thông tin / ký hiệu cos chưa lưu — bấm \"Lưu\"."
-            : _service.CurrentDrawingHasProject ? "Bản vẽ đã có khung công trình."
-            : "Bản vẽ chưa có khung công trình — đang dùng cao độ ở tab Cài đặt. Bấm \"Thiết lập tầng & cao độ\" để tạo.";
 
         public string Message
         {
@@ -268,7 +272,6 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand SaveCommand { get; }
 
-        public ICommand ReloadCommand { get; }
 
         public ICommand EditLevelsCommand { get; }
 
@@ -336,6 +339,7 @@ namespace TPArch.Module.Project.ViewModels
                     _note = project.Info.Note;
                     _owner = project.Info.Owner;
                     _isDirty = false;
+                    RelayCommand.RaiseCanExecuteChanged();
                     Message = string.Empty;
                 }
 
@@ -359,12 +363,6 @@ namespace TPArch.Module.Project.ViewModels
             }
 
             OnPropertyChanged(string.Empty);
-        }
-
-        private void Discard()
-        {
-            _service.Pending = null;
-            Reload(_service.GetCurrent());
         }
 
         private void Save()

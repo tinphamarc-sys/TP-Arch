@@ -6,7 +6,7 @@ using TPArch.Core.Persistence;
 
 namespace TPArch.UI.Shell
 {
-    /// <summary>Trạng thái khung palette theo người dùng (%AppData%\TPArch\ui.json): chế độ sáng / tối, tab đang mở.</summary>
+    /// <summary>Trạng thái khung palette theo người dùng (%AppData%\TPArch\ui.json): chế độ sáng / tối, tab đang mở, tầng tự theo khung.</summary>
     [DataContract]
     public sealed class ShellPreferences
     {
@@ -16,6 +16,20 @@ namespace TPArch.UI.Shell
 
         [DataMember(Name = "lastTab", Order = 2)]
         public string LastTab { get; set; } = string.Empty;
+
+        /// <summary>Tầng đang vẽ KHÔNG tự theo khung mặt bằng đang xem (mặc định false = tự theo).</summary>
+        [DataMember(Name = "manualLevel", Order = 3)]
+        public bool ManualLevel { get; set; }
+
+        /// <summary>Chỗ đặt mini panel người dùng kéo tới gần nhất (DIP màn hình) — mọi mini panel hiện ở đây (góp ý 27/10: bảng nhảy lung tung).</summary>
+        [DataMember(Name = "panelLeft", Order = 4)]
+        public double? PanelLeft { get; set; }
+
+        [DataMember(Name = "panelTop", Order = 5)]
+        public double? PanelTop { get; set; }
+
+        /// <summary>Bản dùng chung cho khung palette và module (một file, tránh ghi đè lẫn nhau).</summary>
+        public static ShellPreferences Current { get; } = Load();
 
         public static string FilePath =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TPArch", "ui.json");

@@ -48,6 +48,28 @@ switch (r.Status)
 - PaletteSet có GUID cố định (`PaletteHost`) để AutoCAD nhớ vị trí dock — không đổi GUID.
 - Lỗi binding WPF bị AutoCAD nuốt im lặng: khi debug xem cửa sổ Output của Visual Studio.
 
+## Thanh trạng thái AutoCAD (ô tầng đang vẽ — 27/10, chưa kiểm chứng trên máy: F 543–544)
+
+- `var pane = new Pane { Style = PaneStyles.Normal | PaneStyles.PopUp, Text = "…", ToolTipText = "…" }; Application.StatusBar.Panes.Add(pane);`
+  đổi chữ xong gọi `Application.StatusBar.Update()`. Gắn ở `Application.Idle` đầu tiên (lúc NETLOAD sớm thanh trạng thái có thể chưa có).
+- Bấm: `pane.MouseDown += (s, e) => …` → menu WinForms `ContextMenuStrip.Show(Cursor.Position)` (gói AutoCAD.NET 2025 không cho `Pane` gọi
+  `DisplayContextMenu`). Gỡ: `Panes.Remove(pane)` trong `Terminate`.
+- Theo dõi tâm màn hình: `Application.Idle` + hạn tần suất (Environment.TickCount), đọc `VIEWCTR` (toạ độ UCS → nhân
+  `ed.CurrentUserCoordinateSystem` ra WCS), bỏ qua khi `doc.CommandInProgress` khác rỗng / `TILEMODE` ≠ 1 (`LevelViewFollower`).
+
+## Phím trong lệnh, gõ tắt, hình tạm (27/10, chưa kiểm chứng trên máy: F 550–566)
+
+- Gõ tắt lệnh: ghi khối riêng ở CUỐI acad.pgp (`HostApplicationServices.Current.FindFile("acad.pgp", …)`), đọc / ghi bằng Latin-1 để giữ nguyên
+  byte phần của AutoCAD, rồi `Application.SetSystemVariable("RE-INIT", 16)` để nạp lại (`ToolShortcuts`). Không dùng sự kiện `UnknownCommand` (AutoCAD
+  vẫn in "Unknown command").
+- Phím một chạm trong lệnh: `Application.PreTranslateMessage`, WM_KEYDOWN → `e.Handled = true` (KeyHook). Không chặn Space (= Enter của AutoCAD).
+  Cần thoát lượt `ed.Drag(jig)` để hỏi tiếp → `doc.SendStringToExecute("_TuKhoa ", true, false, false)` (jig nhận như từ khóa người dùng gõ).
+- Vẽ lại hình tạm ngay sau phím: dịch con trỏ 1 điểm ảnh rồi trả lại (`CursorNudge`) → PointMonitor / jig được gọi lại.
+- Hình tạm nhẹ khi rê: vẽ thẳng trong `PointMonitor` bằng `e.Context.DrawContext.Geometry.WorldLine` (tự xóa ở lần rê sau) — không thêm / xóa hàng trăm
+  transient. `Drawable` tự viết cần hàm dựng `(IntPtr, bool)` + `SubViewportDrawLogicalFlags` — chưa dùng (chưa kiểm chứng).
+- Ô gõ số trong lệnh: cửa sổ WPF `Application.ShowModalWindow`, đặt chỗ ở `Loaded` (đổi pixel → DIP bằng `CompositionTarget.TransformFromDevice`);
+  điểm màn hình của một điểm WCS = vị trí con trỏ + (`ed.PointToScreen(điểm)` − `ed.PointToScreen(con trỏ)`).
+
 ## Ribbon (Host dựng sẵn tab "TP-Arch")
 
 - Module: `host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "tooltip"))`.

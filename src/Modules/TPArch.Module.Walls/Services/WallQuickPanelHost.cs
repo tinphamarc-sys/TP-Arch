@@ -1,4 +1,6 @@
 using System;
+using TPArch.Cad.AutoCAD.Shortcuts;
+using TPArch.Core.Shortcuts;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -75,7 +77,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader("Vẽ tường", LevelName(), WallIcon);
             window.SetHints(new[]
             {
-                ("Tab", "đường vẽ"), ("Space", "lật phía"), (string.Empty, "gõ số = dài"), ("Enter", "xong"), ("Esc", "thoát"),
+                (ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"), (ToolShortcuts.KeyName(ToolActions.Flip), "lật phía"),
+                (string.Empty, "gõ số = dài"), ("Space", "xong"), ("Esc", "hủy"),
             });
             RefreshDraw();
             Show(window);
@@ -117,7 +120,7 @@ namespace TPArch.Module.Walls.Services
             window.PositionKey = "wall.edit";
             window.SetHeader(type is null ? "Tường (chưa có kiểu)" : "Tường " + type.Code,
                 walls.Count == 1 ? (first.Name.Length > 1 ? first.Name : string.Empty) : walls.Count.ToString(CultureInfo.InvariantCulture) + " tường", WallIcon);
-            window.SetHints(new[] { ("Tab", "gõ số dim"), ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             _viewModel.Load(true, types, first.TypeId, first.Justification, first.AxisOffset, first.IsManualHeight, first.Height,
                 first.IsManualHeight ? "đang nhập tay" : "theo tầng của tường", first.NoJoin);
             if (!wasEditing)

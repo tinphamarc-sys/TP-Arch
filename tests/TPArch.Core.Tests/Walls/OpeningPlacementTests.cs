@@ -67,6 +67,18 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Solve_Rounds_Clearance_To_Nearer_Jamb()
+        {
+            // Gần nách cuối (3900): 3900 − (3277 + 450) = 173 → 200 (không làm tròn theo nách đầu cho ra 170 phía cuối).
+            Wall wall = LWall();
+            OpeningSpot spot = OpeningPlacementSolver.Solve(
+                FrameOf(wall), WallGeometry.SegmentLimits(wall), wall.Openings, Array.Empty<double>(), P(3277, 0), 900, 100, 0);
+
+            Assert.Equal(200, spot.EndClearance, 6);
+            Assert.Equal(3250, spot.Center, 6);
+        }
+
+        [Fact]
         public void Solve_Uses_Other_Openings_And_Crossings_As_Obstacles()
         {
             Wall wall = LWall();

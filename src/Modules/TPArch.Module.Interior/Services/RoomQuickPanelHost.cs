@@ -77,7 +77,7 @@ namespace TPArch.Module.Interior.Services
             window.PositionKey = "room.edit";
             window.SetHeader(rooms.Count > 1 ? $"{rooms.Count} phòng" : (first.Number.Length > 0 ? first.Number + " · " : string.Empty) + first.Name,
                 RoomRules.TagLines(first)[2], RoomIcon);
-            window.SetHints(new[] { ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             double area = rooms.Sum(r => RoomRules.Area(r.Room));
             double perimeter = rooms.Sum(r => RoomRules.Perimeter(r.Room));
             List<Wall> walls = ReadWalls(doc);

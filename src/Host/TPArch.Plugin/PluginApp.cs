@@ -35,6 +35,7 @@ namespace TPArch.Plugin
 
                 ModuleLoader.LoadAll(host);
                 RibbonBuilder.ScheduleBuild(host);
+                AcApp.Idle += SyncShortcutsOnce;
 
                 WriteToCommandLine($"\nTP-Arch {host.Version} đã nạp {host.Modules.Count} module. Gõ TPA_PALETTE để mở bảng công cụ.");
             }
@@ -50,6 +51,27 @@ namespace TPArch.Plugin
             // AutoCAD đang đóng: chỉ dọn dẹp, không truy cập Editor/Document.
             Host?.TerminateModules();
             SerilogLogger.Shutdown();
+        }
+
+        /// <summary>Lúc rảnh đầu tiên: ghi gõ tắt TP-Arch vào acad.pgp nếu máy chưa có / khác (máy mới, vừa nạp hồ sơ dự án).</summary>
+        private static void SyncShortcutsOnce(object? sender, EventArgs e)
+        {
+            AcApp.Idle -= SyncShortcutsOnce;
+            try
+            {
+                if (TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts.SyncOnStartup(out string message))
+                {
+                    WriteToCommandLine("\nTP-Arch: đã cài gõ tắt (TT vẽ tường, CC cửa… — đổi ở ⌨ Phím tắt trên palette).");
+                }
+                else if (message.Length > 0)
+                {
+                    Host?.Logger.Warn("Gõ tắt TP-Arch: " + message);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Host?.Logger.Error("Lỗi khi cài gõ tắt.", ex);
+            }
         }
 
         internal static void WriteToCommandLine(string message)

@@ -17,7 +17,7 @@ namespace TPArch.Module.Walls.Services
     /// - con trỏ gần tường nào thì cửa "dính" vào tường đó, trượt dọc tường, không vượt qua nách;
     /// - hiện hình cửa (ô cửa, cánh, cung) + 2 kích thước tạm từ mép cửa tới nách hai bên;
     /// - gần giữa khoảng trống thì hút vào giữa (ghi "EQ"); ngoài ra khoảng cách tới nách làm tròn theo bước;
-    /// - phía con trỏ quyết định mở vào / ra; Space / mũi tên lật (JigKeyHook).
+    /// - phía con trỏ quyết định mở vào / ra; phím một chạm lật / vào–ra / hút giữa / gõ khoảng cách (KeyHook.ForDoor, theo bảng Phím tắt).
     /// Toàn bộ phép tính ở Core (OpeningPlacementSolver, OpeningSymbolGeometry) — lớp này chỉ hỏi điểm và vẽ.
     /// </summary>
     internal sealed class OpeningPlacementJig : DrawJig, IDisposable
@@ -27,7 +27,7 @@ namespace TPArch.Module.Walls.Services
         public const string KeyMiddle = "Middle";
         public const string KeyKeep = "Keep";
 
-        private const short ValidColor = 4;   // cyan
+        private const short ValidColor = TransientPreview.TentativeColor; // cam — cửa tạm khác nét thật
         private const short InvalidColor = 1; // đỏ
         private const short DimColor = 2;     // vàng
         private const short GhostColor = 8;   // xám — vị trí cũ khi đang sửa
@@ -59,7 +59,7 @@ namespace TPArch.Module.Walls.Services
         public bool OpenTowardCursor { get; set; }
 
         /// <summary>Dòng nhắc (đặt mới / sửa cửa).</summary>
-        public string Prompt { get; set; } = "\nRê lên tường, bấm để đặt cửa (Space / ← → lật bản lề, ↑ ↓ mở vào / ra)";
+        public string Prompt { get; set; } = "\nBấm để đặt cửa";
 
         /// <summary>Đang sửa cửa: thêm lựa chọn "Giữ vị trí" (= Enter) và vẽ vị trí cũ màu xám.</summary>
         public bool EditMode { get; set; }
@@ -115,6 +115,25 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>Bắt jig tính / vẽ lại ở lần lấy điểm kế tiếp.</summary>
         public void Invalidate() => _dirty = true;
+
+        /// <summary>Chỗ số của dim tạm tới nách phía đầu (<paramref name="startSide"/>) / phía cuối — để đặt ô gõ số đè lên (Tab). Null nếu chưa ở trên tường.</summary>
+        public Point3d? DimLabel(bool startSide)
+        {
+            if (Wall is null || Spot is null)
+            {
+                return null;
+            }
+
+            WallPathFrame frame = Wall.Frame;
+            int k = Spot.Segment;
+            double segmentStart = frame.SegmentStart(k);
+            double face = Spot.CursorOnLeft ? Wall.LeftFace : Wall.RightFace;
+            double outward = Spot.CursorOnLeft ? 1 : -1;
+            double dimOffset = face + (outward * _textHeight * 1.6);
+            double ta = startSide ? Spot.Lower - segmentStart : Spot.End - segmentStart;
+            double tb = startSide ? Spot.Start - segmentStart : Spot.Upper - segmentStart;
+            return frame.PointAt(k, (ta + tb) / 2, dimOffset).ToPoint3d();
+        }
 
         /// <summary>(Swing, Hinge) theo dữ liệu tường cho vị trí hiện tại.</summary>
         public (string Swing, string Hinge) Orientation(OpeningSpot spot) =>

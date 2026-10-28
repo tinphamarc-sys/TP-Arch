@@ -73,7 +73,7 @@ Services/IProjectDraft      phần dịch vụ tab dùng (không kiểu AutoCAD)
 Commands/ProjectCommands    TPA_PROJECT_SAVE, TPA_LEVELS_FORM, TPA_GRID_FORM; ProjectCommands.Views.cs: TPA_PLAN_VIEW / _LEVELMARK(_NEW) / _VIEW_UPDATE
 Services/ViewRenderer       ViewRenderer (khung tên, ký hiệu cos), ViewReader (đọc / LevelAt), ViewUpdater (cập nhật tất cả) (form TPArch.UI.Grids.GridDialog + TPArch.Cad.AutoCAD.Grids.GridRenderer)
 ViewModels/                 ProjectViewModel (tab), LevelsDialogViewModel (bảng tầng), LevelRowViewModel
-Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục & Cos), ViewsView (Khung nhìn), AnnotateView (Chú thích) — chung ProjectViewModel; ProjectSaveBar; LevelsDialog; ElevationPreview
+Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục & Cos), ViewsView (Khung nhìn), AnnotateView (Chú thích) — chung ProjectViewModel; icon Lưu cạnh tên tab qua `shell:TabHeader.Actions` (không còn ProjectSaveBar); LevelsDialog; ElevationPreview
 ```
 
 - I8c: ký hiệu cos block động — `ViewRenderer.UpdateMark` so `DynamicBlockTableRecord` (không gán lại định nghĩa gốc → giữ tham số động); `SymbolEditSync`
@@ -110,3 +110,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Tab Dự án gọn (27/10): chỉ Tên / Chủ đầu tư / Địa điểm / Ghi chú (`ProjectInfo.Note`, schema 3); đơn vị thiết kế / người vẽ ở ⚙ Tiêu chuẩn (`ProjectSettings.TitleBlock`).
   Hồ sơ dự án: `Commands/ProjectCommands.Package.cs` (`TPA_PROJECT_EXPORT / _IMPORT / _RESET`; NOD `TPA_…` + %AppData%\TPArch, tự sao lưu `Backups`), Core
   `Persistence/ProjectPackage.cs`. Spec `docs/specs/project/project-package.md`.
+- Tầng đang vẽ luôn thấy (27/10, spec `docs/specs/project/working-level.md`): `Views/LevelSwitcher` + `ViewModels/LevelSwitcherViewModel` (gắn đầu khung qua
+  `host.AddPaletteHeaderItem`), `Services/LevelStatusPane` (ô thanh trạng thái AutoCAD, gắn ở Idle đầu), `Services/LevelViewFollower` (tự theo khung mặt bằng
+  đang xem, Core `LevelFollow`; bật / tắt `ILevelFollowOption`, nhớ `ShellPreferences.Current.ManualLevel`), lệnh `TPA_LEVEL_UP / _DOWN`
+  (`Commands/ProjectCommands.WorkingLevel.cs`, Core `LevelChoices`). Tab Trục & Cos không còn thẻ tầng đang vẽ — bấm dòng tầng (`PickWorkingCommand`).

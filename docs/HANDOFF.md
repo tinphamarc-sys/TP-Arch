@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-27 — Claude Code (web), tab Dự án gọn + hồ sơ dự án .tpaproj (PR #27 đã merge)
+Cập nhật: 2026-10-27 — Claude Code (web), thao tác vẽ nhanh + phím tắt (PR #29)
 
 ## Đã phát hành
 
@@ -142,7 +142,26 @@ Cập nhật: 2026-10-27 — Claude Code (web), tab Dự án gọn + hồ sơ d�
 - **Tab Dự án gọn + Hồ sơ dự án đã code** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #27, PR mới — người dùng gửi ảnh tab Dự án 27/10): tab chỉ
   còn Tên công trình / Chủ đầu tư / Địa điểm / **Ghi chú** (ô cos ±0.000 cũ chuyển vào ghi chú, `tpa.project` schema 3); Đơn vị thiết kế / Người vẽ sang ⚙ Tiêu chuẩn ›
   7. Khung tên; thẻ **Hồ sơ dự án**: ⤓ Lưu / ⤒ Nạp file `.tpaproj` (mọi thiết lập của bản vẽ + thư viện cá nhân, tự sao lưu trước khi nạp) và ↺ Về mặc định của tool.
-  Spec `docs/specs/project/project-package.md`. Chờ thử F 524–532.
+  Spec `docs/specs/project/project-package.md`. Chờ thử F 524–532. **PR #28 đã merge.**
+- **Giao diện gọn + quy tắc chữ ít / icon trước** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #28, PR mới — người dùng góp ý ảnh tab Dự án 27/10):
+  Lưu thành icon cạnh tên tab (`TPArch.UI.Shell.TabHeader.Actions`, style `Tpa.IconButton` / `Tpa.Icon.*`), bỏ thanh Lưu / Bỏ thay đổi ở đáy (Dự án, Chú thích);
+  Hồ sơ: 3 nút icon Xuất / Nạp / Gốc; hộp Xuất / Nạp mở ở thư mục lần trước → thư mục bản vẽ, Nạp chọn sẵn file mới nhất. Quy tắc mới AGENTS.md "Nguyên tắc giao diện"
+  mục 11–13 + `docs/specs/ui/README.md`. Chờ thử F 533–538.
+- **Tầng đang vẽ luôn thấy** (cùng nhánh / PR #29 — người dùng gửi ảnh tab Trục & Cos 27/10: vẽ không biết đang ở tầng nào): ô tầng ở đầu khung palette (mọi tab,
+  bấm → chọn tầng / Theo khung đang xem / Thiết lập tầng…), ô tầng trên thanh trạng thái AutoCAD, tầng tự đổi theo khung mặt bằng đang xem (như Revit), lệnh
+  `TPA_LEVEL_UP / _DOWN`; tab Trục & Cos bỏ thẻ tầng đang vẽ, bấm dòng tầng để chọn. Toàn tool: thanh cuộn mảnh tối + ComboBox tối. Quy tắc AGENTS.md mục 14–15.
+  Spec `docs/specs/project/working-level.md`. Chờ thử F 539–549 (chỉnh icon, kiểu tường, chữ nhắc: F 569–571).
+- **Thao tác vẽ nhanh như CAD / Revit** (cùng nhánh / PR #29 — người dùng gửi ảnh tab Tường + đặt cửa 27/10): bảng ⌨ Phím tắt (gõ tắt lệnh ghi vào acad.pgp —
+  TT tường, CC cửa…; phím trong lệnh ở vùng tay trái, gán lại được — ADR-0013); Space = xong khi vẽ tường / đặt cửa; F lật, V vào / ra, Tab = ô gõ số đè
+  lên dim cửa; hình tạm nét đứt cam chạy theo con trỏ, Tab / F vẽ lại ngay; mini panel đứng yên ở chỗ kéo tới (nhớ); bước kéo cửa làm tròn theo nách gần;
+  tab Tường / Cửa: nút chính cam đặc, icon sửa, kiểu tường có hình cấu tạo. Quy tắc AGENTS.md mục 16–19. Spec `docs/specs/ui/shortcuts.md`. Chờ thử F 550–566.
+- **Sửa lỗi Tab nhập dim tường / cửa** (người dùng báo 28/10): Tab đầu tiên mở dim đầu của đối tượng mới chọn; ô số không tự tắt khi vừa hiện; ô số khi đặt
+  cửa đúng chỗ số dim (không lệch theo OSNAP); đang gõ dở ở Dynamic Input thì Tab / F / V… thuộc AutoCAD. Chờ thử F 574–577.
+- **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
+  thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
+- **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa
+  document — khóa ngoài lệnh tạo bước UNDO rỗng). Quy tắc AGENTS.md mục 20 "không xung đột với AutoCAD mặc định". Chờ thử F 567–568. Còn để ý: bước đồng bộ tự
+  động sau khi sửa đối tượng tool bằng lệnh AutoCAD (`EditSync`) là một lệnh riêng → có thể cần 2 lần Ctrl+Z — chờ người dùng thử / quyết.
 
 ## Cách người dùng làm việc (chốt 24/10)
 

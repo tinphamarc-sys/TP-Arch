@@ -184,8 +184,11 @@
     <Border Grid.Row="0" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,0,0,1">
       <DockPanel Margin="10,0,8,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding ShortcutsCommand}" ToolTip="Phím tắt">
+            <Path Style="{StaticResource Shell.Icon}" Data="{StaticResource Tpa.Icon.Keyboard}" />
+          </Button>
           <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding RefreshCommand}"
-                  ToolTip="Cập nhật tất cả: khung mặt bằng, trích đoạn, mặt cắt, cos và chiều cao tường theo tầng">
+                  ToolTip="Cập nhật tất cả">
             <Path Style="{StaticResource Shell.Icon}" Data="{Binding RefreshIcon}" />
           </Button>
           <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeTip}">
@@ -205,8 +208,27 @@
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
           </Canvas>
         </Viewbox>
+        <!-- Module gắn vào cạnh logo (ô tầng đang vẽ…); không có thì hiện chữ "TP-Arch" (thanh tiêu đề AutoCAD đã ghi tên tool) -->
+        <ItemsControl ItemsSource="{Binding HeaderItems}" Margin="8,0,6,0" VerticalAlignment="Center" Focusable="False"
+                      Visibility="{Binding HasHeaderItems, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
         <TextBlock Text="TP-Arch" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Medium"
-                   Foreground="{DynamicResource Tpa.Text}" />
+                   Foreground="{DynamicResource Tpa.Text}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasHeaderItems}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
       </DockPanel>
     </Border>
 
@@ -228,11 +250,16 @@
 
       <!-- Trang tab: tên + mô tả + nội dung -->
       <DockPanel Grid.Column="1">
-        <StackPanel DockPanel.Dock="Top" Margin="12,12,12,4">
-          <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
-          <TextBlock Text="{Binding Selected.Subtitle}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"
-                     Foreground="{DynamicResource Tpa.TextMuted}" />
-        </StackPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="12,12,10,4">
+          <!-- Nút thao tác chính của tab (shell:TabHeader.Actions trong view) — bên phải tên tab -->
+          <ContentControl DockPanel.Dock="Right" VerticalAlignment="Top" Focusable="False"
+                          Content="{Binding Selected.View.(shell:TabHeader.Actions)}" />
+          <StackPanel>
+            <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+            <TextBlock Text="{Binding Selected.Subtitle}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Tpa.TextMuted}" />
+          </StackPanel>
+        </DockPanel>
         <ContentControl Content="{Binding Selected.View}" Focusable="False" />
       </DockPanel>
 

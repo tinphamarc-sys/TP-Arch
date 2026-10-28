@@ -156,6 +156,13 @@ namespace TPArch.Core.Walls
                 return; // nút đã có một cặp thẳng hàng (chữ thập) → cặp này thành thân phụ ở lượt chữ T
             }
 
+            if (c.InsideBody(middle, w, best))
+            {
+                // Hai tường chạm hai bên một tường LIỀN (vách phòng trên + vách phòng dưới cùng chỗ): KHÔNG nối thẳng xuyên qua thân tường kia
+                // (hai thân chồng nhau, hatch chéo chữ X, nét đứt — lỗi người dùng báo 27/10) → mỗi đầu là thân phụ chữ T vào tường liền.
+                return;
+            }
+
             Butt(w, atStart, best, bestStart);
             c.Used.Add((w, atStart));
             c.Used.Add((best, bestStart));
@@ -538,6 +545,30 @@ namespace TPArch.Core.Walls
             public List<Vector2> ButtNodes { get; } = new List<Vector2>();
 
             public Dictionary<string, Info> ById { get; } = new Dictionary<string, Info>(StringComparer.Ordinal);
+
+            /// <summary>
+            /// Điểm <paramref name="p"/> nằm trong THÂN (giữa hai mặt, giữa đoạn — không phải đầu hở) của một tường thứ ba khác
+            /// <paramref name="a"/>, <paramref name="b"/>.
+            /// </summary>
+            public bool InsideBody(Vector2 p, Info a, Info b)
+            {
+                foreach (Info o in _all.Where(o => !ReferenceEquals(o, a) && !ReferenceEquals(o, b) && o.Bounds.Contains(p, a.Thickness)))
+                {
+                    for (int k = 0; k < o.Frame.Segments.Count; k++)
+                    {
+                        Segment2 s = o.Frame.Segments[k];
+                        double t = (p - s.Start).Dot(s.Direction);
+                        double h = s.Direction.Cross(p - s.Start);
+                        if (o.Interior(k, t, o.Thickness / 2)
+                            && h >= o.Layout.RightFace - Tolerance.Length && h <= o.Layout.LeftFace + Tolerance.Length)
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                return false;
+            }
 
             /// <summary>Tường khác có hộp bao gần điểm <paramref name="p"/>.</summary>
             public IEnumerable<Info> Near(Info w, Vector2 p) =>

@@ -73,7 +73,35 @@ namespace TPArch.Module.Walls.Services
                 new WindowInteropHelper(window).Owner = owner;
             }
 
-            window.Deactivated += (sender, args) => Close();
+            // Chỉ đóng khi người dùng bấm ra ngoài SAU khi ô đã thật sự nhận focus — lúc vừa hiện, AutoCAD có thể giành lại focus một nhịp làm ô
+            // tắt ngay (lỗi 28/10: Tab mở ô rồi ô biến mất).
+            bool ready = false;
+            DateTime shownAt = DateTime.UtcNow;
+            window.Activated += (sender, args) => ready = true;
+            window.Deactivated += (sender, args) =>
+            {
+                if (!ready)
+                {
+                    return;
+                }
+
+                if (DateTime.UtcNow - shownAt < TimeSpan.FromMilliseconds(400))
+                {
+                    // AutoCAD giành lại focus ngay sau khi ô hiện (phím Tab vừa xử lý xong) → lấy lại focus, không đóng.
+                    window.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (ReferenceEquals(_window, window))
+                        {
+                            window.Activate();
+                            box.Focus();
+                            Keyboard.Focus(box);
+                        }
+                    }));
+                    return;
+                }
+
+                Close();
+            };
             _window = window;
             _box = box;
             window.Show();
@@ -86,6 +114,112 @@ namespace TPArch.Module.Walls.Services
             box.Focus();
             Keyboard.Focus(box);
             box.SelectAll();
+        }
+
+        /// <summary>
+        /// Hỏi một số ngay trên bản vẽ (trong lệnh, chờ tới khi xong): ô đè lên điểm màn hình (pixel) <paramref name="screenX"/>, <paramref name="screenY"/>.
+        /// Enter = (giá trị, false); Tab = (null, true) — đổi sang dim kế; Esc / bấm ra ngoài = (null, false).
+        /// </summary>
+        public static (double? Value, bool Next) Ask(double screenX, double screenY, string value)
+        {
+            Close();
+            double? result = null;
+            bool next = false;
+            bool closing = false;
+            var box = new TextBox
+            {
+                Text = value ?? string.Empty,
+                MinWidth = 64,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 13,
+                Background = Brushes.Transparent,
+                Foreground = TpaPalette.Text,
+                CaretBrush = TpaPalette.Accent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(6, 3, 6, 3),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+            };
+            var window = new Window
+            {
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -10000,
+                Top = -10000,
+                Title = "TP-Arch",
+                Content = new Border
+                {
+                    Background = TpaPalette.Background,
+                    BorderBrush = TpaPalette.Accent,
+                    BorderThickness = new Thickness(1.5),
+                    CornerRadius = new CornerRadius(4),
+                    Child = box,
+                },
+            };
+            void Finish()
+            {
+                if (!closing)
+                {
+                    closing = true;
+                    window.Close();
+                }
+            }
+
+            box.PreviewKeyDown += (sender, e) =>
+            {
+                if (e.Key == Key.Enter)
+                {
+                    e.Handled = true;
+                    string text = box.Text.Trim().Replace(',', '.');
+                    if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) && parsed >= 0)
+                    {
+                        result = parsed;
+                        Finish();
+                    }
+                    else
+                    {
+                        box.SelectAll();
+                    }
+                }
+                else if (e.Key == Key.Tab)
+                {
+                    e.Handled = true;
+                    next = true;
+                    Finish();
+                }
+                else if (e.Key == Key.Escape)
+                {
+                    e.Handled = true;
+                    Finish();
+                }
+            };
+            window.Loaded += (sender, e) =>
+            {
+                Matrix fromDevice = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+                Point at = fromDevice.Transform(new Point(screenX, screenY));
+                window.Left = at.X - (window.ActualWidth / 2);
+                window.Top = at.Y - (window.ActualHeight / 2);
+                box.Focus();
+                Keyboard.Focus(box);
+                box.SelectAll();
+            };
+            bool ready = false;
+            window.Activated += (sender, e) => ready = true;
+            window.Deactivated += (sender, e) =>
+            {
+                if (ready)
+                {
+                    Finish();
+                }
+            };
+
+            Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(window);
+            QuickPanelWindow.FocusDrawing();
+            return (result, next);
         }
 
         public static void Close()

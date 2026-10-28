@@ -1,6 +1,8 @@
 using Autodesk.AutoCAD.ApplicationServices;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Shortcuts;
 using TPArch.Module.Walls.Services;
 using TPArch.Module.Walls.ViewModels;
 using TPArch.Module.Walls.Views;
@@ -72,7 +74,18 @@ namespace TPArch.Module.Walls
             _doorTypes.StartListening();
             WallsRuntime.DoorTypes = _doorTypes;
             DoorTypeStore doorTypes = _doorTypes;
-            ShopWallViewModel Shared() => shared ??= new ShopWallViewModel(WallsRuntime.Settings, host.Commands, WallsRuntime.Session, types, doorTypes);
+            ShopWallViewModel Shared()
+            {
+                if (shared is null)
+                {
+                    shared = new ShopWallViewModel(WallsRuntime.Settings, host.Commands, WallsRuntime.Session, types, doorTypes);
+                    ShopWallViewModel created = shared;
+                    ApplyKeyHints(created);
+                    ToolShortcuts.Changed += (sender, args) => ApplyKeyHints(created);
+                }
+
+                return shared;
+            }
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Walls, "Tường", "Kiểu tường; vẽ, áp lên lưới, sửa, trim giao.",
                 PaletteStage.Model, 30, () => new WallsPaletteView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Schedules, "Thống kê", "Bảng thống kê tường theo kiểu; cửa, phòng (sắp có).",
@@ -186,6 +199,25 @@ namespace TPArch.Module.Walls
                 WallsRuntime.Session.EndOpeningEdit();
                 WallsRuntime.DoorPanel?.Hide();
             }
+        }
+    
+        /// <summary>Dòng phím trong lúc vẽ trên tab Tường / Cửa — theo bảng Phím tắt (Space luôn = xong).</summary>
+        private static void ApplyKeyHints(ShopWallViewModel vm)
+        {
+            vm.DrawKeys = new[]
+            {
+                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"),
+                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Flip), "lật phía"),
+                new KeyHintItem("Space", "xong"),
+            };
+            vm.DoorKeys = new[]
+            {
+                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Flip), "lật"),
+                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Swing), "vào / ra"),
+                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Distance), "khoảng cách"),
+                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Center), "hút giữa"),
+                new KeyHintItem("Space", "xong"),
+            };
         }
     }
 }

@@ -8,6 +8,7 @@ namespace TPArch.Core.Abstractions
     {
         /// <summary>Vẽ lại mọi tường theo cài đặt hiện tại (module Walls; nút "Áp dụng lại cho tường" ở tab Cài đặt).</summary>
         public const string WallRegen = "TPA_WALL_REGEN";
+        public const string Shortcuts = "TPA_SHORTCUTS"; // Bảng phím tắt (gõ tắt lệnh + phím trong lúc vẽ) — lệnh của Host
 
         /// <summary>Form lưới trục chung của công trình (module Công trình; nút "Lưới trục" ở tab Shop Tường).</summary>
         public const string GridForm = "TPA_GRID_FORM";

@@ -619,6 +619,51 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 530 | ↺ Về mặc định của tool → Enter | Không làm gì (mặc định Không) |
 | 531 | ↺ Về mặc định của tool → C (Có) | ⚙ Tiêu chuẩn + kịch bản về mặc định; thông tin dự án, tầng, lưới, kiểu tường / cửa, tường đã vẽ giữ nguyên; báo file sao lưu |
 | 532 | ⤒ Nạp hồ sơ… → chọn file sao lưu vừa báo (trong %AppData%\TPArch\Backups) | Thiết lập trở lại như trước khi về mặc định |
+| 533 | (Giao diện mới 27/10 lần 2) Mở tab Dự án | Icon Lưu (đĩa mềm) bên phải chữ "Dự án", mờ; đáy tab không còn thanh Lưu / Bỏ thay đổi; thẻ Hồ sơ có 3 nút icon Xuất / Nạp / Gốc |
+| 534 | Gõ một chữ vào Tên công trình | Icon Lưu sáng màu cam; rê chuột hiện "Lưu vào bản vẽ"; bấm → lưu, icon mờ lại |
+| 535 | Tab Chú thích | Cùng icon Lưu cạnh tên tab, hoạt động như 534 |
+| 536 | Xuất → lưu hồ sơ vào một thư mục khác thư mục bản vẽ (vd. D:\HoSo) | Lưu được; dòng lệnh "đã xuất …" |
+| 537 | Nạp | Hộp mở ngay thư mục D:\HoSo, ô tên file chọn sẵn hồ sơ mới nhất; Nạp chạy như 528 |
+| 538 | Bản vẽ khác chưa xuất / nạp lần nào trên máy mới → Nạp | Hộp mở ở thư mục của bản vẽ |
+| 539 | (Tầng đang vẽ 27/10) Mở palette, chọn lần lượt các tab | Đầu khung cạnh logo có ô "▽ Tầng 1 ±0.000 ⌄" ở MỌI tab (chữ "TP-Arch" không còn ở đó) |
+| 540 | Bấm ô tầng | Danh sách tầng cao → thấp, tầng đang vẽ có vạch cam; dòng "Theo khung đang xem ✓", "Thiết lập tầng…", dòng "Tường mới: chân …, cao …"; bấm ra ngoài là đóng |
+| 541 | Chọn Tầng 2 trong danh sách → vẽ tường | Ô đổi "Tầng 2 +3.600"; tường mới chân +3.600; mini panel vẽ tường ghi Tầng 2 |
+| 542 | Tab Trục & Cos | Không còn thẻ "Tầng đang vẽ"; bấm một dòng tầng → dòng đó có vạch cam, ô đầu khung đổi theo |
+| 543 | Nhìn thanh trạng thái AutoCAD (đáy màn hình) | Có ô "Tầng 2  +3.600"; ẩn palette vẫn thấy |
+| 544 | Bấm ô đó trên thanh trạng thái | Menu: các tầng (tầng đang vẽ có ✓), Theo khung đang xem, Thiết lập tầng…; chọn tầng → ô palette + ô trạng thái cùng đổi |
+| 545 | Đặt mặt bằng mọi tầng (Trục & Cos › Đặt mặt bằng… → M) → PAN / ZOOM sang khung "MẶT BẰNG TẦNG 2" | Dòng lệnh "tầng đang vẽ → Tầng 2 (+3.600), theo khung đang xem"; hai ô tầng đổi; vẽ tường ở đó → thuộc Tầng 2 |
+| 546 | Đang ở khung Tầng 2, chọn tay Tầng 3 → PAN nhẹ trong khung Tầng 2 | Giữ Tầng 3 (chỉ đổi khi sang khung khác) |
+| 547 | Bỏ ✓ "Theo khung đang xem" → PAN sang khung tầng khác | Không tự đổi; đóng mở AutoCAD vẫn nhớ đã tắt |
+| 548 | Gõ TPA_LEVEL_UP / TPA_LEVEL_DOWN (hoặc 'TPA_LEVEL_UP giữa lệnh vẽ tường) | Lên / xuống một tầng, dòng lệnh báo tầng mới; ở tầng cao nhất báo "đang ở tầng cao nhất" |
+| 549 | Cuộn tab dài (Trục & Cos, Tiêu chuẩn), mở ô chọn kiểu trên mini panel tường / bảng kiểu tường | Thanh cuộn mảnh tối, dày lên khi rê chuột; ô chọn nền tối, danh sách tối bo góc, mục đang chọn chữ cam; ô gõ được (vd. bảng kiểu tường) vẫn gõ được |
+| 550 | (Thao tác vẽ 27/10) Mở AutoCAD lần đầu sau khi cài | Dòng lệnh "đã cài gõ tắt (TT vẽ tường, CC cửa…)"; gõ TT + Space → bắt đầu vẽ tường |
+| 551 | Bấm ⌨ (đầu palette) | Bảng Phím tắt: danh sách lệnh (Nhóm / Lệnh / Gõ tắt), ô tìm, phần "Trong lúc vẽ" (Tab, F, V, Tab, G, T), Space xong · Esc hủy |
+| 552 | Đổi gõ tắt Vẽ tường thành W1 → Lưu → gõ W1 | Vẽ tường; gõ TT không còn |
+| 553 | Gõ tắt trùng nhau (hai lệnh cùng AA) | Chữ đỏ báo trùng, nút Lưu mờ; gõ tắt L (trùng LINE) → chữ vàng "đè lệnh AutoCAD LINE", vẫn lưu được |
+| 554 | Vẽ tường: bấm điểm đầu → rê | Tường tạm nét đứt cam (hai mép + hai đầu) chạy theo con trỏ ngay đoạn đầu; tường thật vẽ xong mới thành nét liền |
+| 555 | Đang rê, bấm Tab (không động chuột) | Nét đứt đổi ngay theo đường vẽ mới (mép trái / tim / mép phải); bấm F → lật phía ngay |
+| 556 | Vẽ vài đoạn → bấm Space | Kết thúc, tạo tường (như Enter) |
+| 557 | Đặt cửa: rê trên tường | Cửa tạm màu cam; F lật bản lề, V mở vào / ra, G bật / tắt hút giữa — không cần Enter; mũi tên vẫn dùng được |
+| 558 | Bước kéo 100 → rê cửa gần nách phải | Số dim phía nách GẦN luôn tròn 100 (100, 200, …), không ra 170 |
+| 559 | Đang rê cửa → bấm Tab | Ô gõ số hiện ĐÈ lên số dim phía nách gần; gõ 150 → Enter → cửa đặt cách nách 150; Tab trong ô → sang nách bên kia; Esc → thôi |
+| 560 | Đặt cửa → Space | Kết thúc lệnh |
+| 561 | Bấm chọn tường → mini panel → kéo panel sang góc phải → đổi Kiểu, bấm lật, chọn tường khác | Panel đứng yên ở góc phải, không nhảy |
+| 562 | Đóng mở AutoCAD → chọn tường / vẽ cửa | Mọi mini panel (tường, cửa, cột…) hiện ở góc vừa kéo tới |
+| 563 | Tab Tường | Nút "Vẽ tường" cam đặc (nút chính); "Theo lưới", "Từ nét CAD" xám có icon; hàng icon SỬA (tách, gộp, bo góc, trim, xóa) có tên khi rê chuột; dòng phím [Tab] đường vẽ [F] lật phía [Space] xong |
+| 564 | Danh sách Kiểu tường | Mỗi dòng: hình cấu tạo (gạch chéo + lớp trát, T220 dày gấp đôi T110) + mã + bề dày tổng; rê chuột hiện mô tả; mini panel tường cũng có hình |
+| 565 | Tab Cửa | Nút "Đặt cửa" cam đặc; Dời / Lật / icon xóa; dòng phím theo bảng Phím tắt |
+| 566 | Đổi phím Lật thành Q ở bảng Phím tắt → vẽ tường | Q lật phía; dòng nhắc + dòng phím trên tab hiện Q |
+| 567 | (Sửa lỗi Ctrl+Z 27/10) Bật "Theo khung đang xem" → vẽ một LINE → PAN / ZOOM qua lại nhiều khung mặt bằng → Ctrl+Z một lần | LINE vừa vẽ mất ngay (một lần Ctrl+Z = một thao tác như AutoCAD thường) |
+| 568 | Mở tab Trục & Cos / Tường / Dự án, đổi tầng ở ô đầu palette vài lần, bấm qua các tab → vẽ CIRCLE → Ctrl+Z | CIRCLE mất ngay sau một lần; lệnh UNDO › Back không hiện bước lạ |
+| 569 | (Chỉnh 27/10 lần 2) Ô tầng đầu palette | Icon ▽ cam thẳng hàng giữa với chữ "Tầng 2" |
+| 570 | Tab Tường › Kiểu tường; mini panel tường › ô Kiểu | Mỗi dòng: mã (T100) → hình cấu tạo có khung đủ 4 cạnh → bề dày; trong ô chọn của mini panel các phần thẳng hàng |
+| 571 | Bấm chọn tường / cửa / cột → mini panel; vẽ tường | Dòng phím viết hoa chữ đầu: "Tab Sửa kích thước · Esc Bỏ chọn" (không còn "gõ số dim", "đổi ô = áp ngay"); tab Tường: "Đường vẽ · Lật phía · Xong" |
+| 572 | (Sửa tường 27/10) Tường ngang liền + vách phòng trên và vách phòng dưới cùng một chỗ (vẽ riêng, chạm tường ngang) → Trim giao | Hai vách dừng ở hai mặt tường ngang; tường ngang hở mép hai bên đúng bề rộng vách; không còn hatch chéo chữ X, không đứt nét |
+| 573 | Tường có trát, một đầu để hở (không chạm tường nào) | Đầu tường có lớp vữa bọc: nét trát hai mặt kéo qua đầu lõi bằng lớp trát và nối với nhau; tường trát một mặt cũng bọc kín đầu |
+| 574 | (Sửa Tab nhập dim 28/10) Chọn tường A → Tab, Esc → chọn tường B → Tab | Ô số mở ở dim ĐẦU của tường B (không nhảy vào dim giữa chừng); ô không tự tắt ngay khi vừa hiện |
+| 575 | Chọn cửa → Tab → gõ số → Enter | Cửa dời đúng khoảng cách; mini panel đứng yên |
+| 576 | Đặt cửa: rê gần nách, bật OSNAP (Nearest) → Tab | Ô số nằm ĐÚNG trên số dim phía nách gần (không lệch theo điểm hút) |
+| 577 | Vẽ tường, bật Dynamic Input (F12): gõ 3600 → Tab → gõ 90 → Enter | Tab chuyển sang ô góc của AutoCAD như bình thường (không đổi đường vẽ); tường dài 3600, góc 90°. Không gõ gì mà bấm Tab → đổi đường vẽ như cũ |
 
 ## G. Gửi kết quả cho Claude
 

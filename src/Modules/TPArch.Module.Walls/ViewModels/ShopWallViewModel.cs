@@ -20,6 +20,9 @@ namespace TPArch.Module.Walls.ViewModels
     /// </summary>
     public sealed class ShopWallViewModel : ObservableObject
     {
+        private IReadOnlyList<KeyHintItem> _drawKeys = Array.Empty<KeyHintItem>();
+        private IReadOnlyList<KeyHintItem> _doorKeys = Array.Empty<KeyHintItem>();
+
         private readonly ISettingsService _settings;
         private readonly ICommandSender _commands;
         private readonly WallEditSession _session;
@@ -234,6 +237,20 @@ namespace TPArch.Module.Walls.ViewModels
                     _types.CurrentId = value.Id;
                 }
             }
+        }
+
+        /// <summary>Phím trong lúc vẽ tường (theo bảng Phím tắt — module gán, đổi khi người dùng lưu phím mới).</summary>
+        public IReadOnlyList<KeyHintItem> DrawKeys
+        {
+            get => _drawKeys;
+            set => SetProperty(ref _drawKeys, value ?? Array.Empty<KeyHintItem>());
+        }
+
+        /// <summary>Phím trong lúc đặt cửa.</summary>
+        public IReadOnlyList<KeyHintItem> DoorKeys
+        {
+            get => _doorKeys;
+            set => SetProperty(ref _doorKeys, value ?? Array.Empty<KeyHintItem>());
         }
 
         /// <summary>Gợi ý dưới danh sách kiểu.</summary>

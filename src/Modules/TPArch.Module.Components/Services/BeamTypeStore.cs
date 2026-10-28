@@ -87,7 +87,7 @@ namespace TPArch.Module.Components.Services
             try
             {
                 Document? doc = AcApp.DocumentManager.MdiActiveDocument;
-                _types = doc is null ? BeamRules.Defaults() : doc.RunLocked(tr => Read(tr, doc.Database, out _));
+                _types = doc is null ? BeamRules.Defaults() : doc.ReadOnly(tr => Read(tr, doc.Database, out _));
             }
             catch (System.Exception ex)
             {

@@ -1,4 +1,5 @@
 using System;
+using TPArch.Core.Shortcuts;
 using System.Collections.Generic;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Walls;
@@ -65,7 +66,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader("Đặt cửa", string.Empty, DoorIcon);
             window.SetHints(new[]
             {
-                ("Space", "lật bản lề"), ("↑↓", "mở vào / ra"), ("K", "khoảng cách"), ("G", "hút giữa"), ("T", "thông số riêng"), ("Enter", "xong"),
+                (Key(ToolActions.Flip), "lật"), (Key(ToolActions.Swing), "vào / ra"), (Key(ToolActions.Distance), "khoảng cách"),
+                (Key(ToolActions.Center), "hút giữa"), (Key(ToolActions.Params), "thông số"), ("Space", "xong"),
             });
             RefreshPlace(current);
             Show(window);
@@ -97,7 +99,7 @@ namespace TPArch.Module.Walls.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "door.edit";
             window.SetHeader(opening.Name.Length > 0 ? "Cửa " + opening.Name : "Cửa", $"{opening.Width:0}×{opening.Height:0}", DoorIcon);
-            window.SetHints(new[] { ("Tab", "gõ số dim"), ("Esc", "bỏ chọn"), (string.Empty, "đổi ô = áp ngay") });
+            window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)));
             if (!wasEditing)
             {
@@ -250,5 +252,7 @@ namespace TPArch.Module.Walls.Services
                 }
             }
         }
+
+        private static string Key(string action) => TPArch.Cad.AutoCAD.Shortcuts.ToolShortcuts.KeyName(action);
     }
 }

@@ -20,7 +20,7 @@ namespace TPArch.Module.Walls.Services
     /// </summary>
     internal sealed class WallGripOverrule : GripOverrule
     {
-        private const short PreviewColor = 4; // cyan
+        private const short PreviewColor = TransientPreview.TentativeColor; // nét tạm: cam, khác nét thật
 
         private static readonly Dictionary<string, PendingGrip> Pending = new Dictionary<string, PendingGrip>(StringComparer.Ordinal);
         private static readonly TransientPreview Preview = new TransientPreview();

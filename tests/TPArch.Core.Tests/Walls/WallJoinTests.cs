@@ -201,6 +201,50 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal((6000.0 * 200) + (2 * 2900.0 * 200), area, 3);
         }
 
+        [Theory]
+        [InlineData(0)]   // hai vách chạm tim tường liền
+        [InlineData(100)] // hai vách chạm hai mặt tường liền
+        public void Two_Stems_From_Opposite_Sides_Do_Not_Butt_Through_Wall(double reach)
+        {
+            // Vách phòng trên + vách phòng dưới cùng chỗ trên một tường ngang liền (người dùng báo 27/10: hatch chéo X, nét đứt).
+            Wall h = Line("h", 0, 0, 6000, 0, 200);
+            Wall v1 = Line("v1", 3000, 3000, 3000, reach, 200);
+            Wall v2 = Line("v2", 3000, -3000, 3000, -reach, 200);
+
+            WallJoinResult result = Join(h, v1, v2);
+
+            Assert.Equal(0, result.Butts);
+            Assert.Equal(2, result.Tees);
+            Assert.Equal(EndJoinKind.Stem, v1.Joins.End!.Kind);
+            Assert.Equal(EndJoinKind.Stem, v2.Joins.End!.Kind);
+            Assert.Equal(2900, Range(v1, 100).To, 6);           // vách trên dừng ở mặt trên tường ngang (cách tim 100)
+            Assert.Equal(2900, Range(v2, 100).To, 6);           // vách dưới dừng ở mặt dưới
+            Assert.Contains(h.Joins.Gaps, g => g.Line == LineKind.Left && Math.Abs(g.From - 2900) < 1e-6 && Math.Abs(g.To - 3100) < 1e-6);
+            Assert.Contains(h.Joins.Gaps, g => g.Line == LineKind.Right && Math.Abs(g.From - 2900) < 1e-6 && Math.Abs(g.To - 3100) < 1e-6);
+            Assert.Empty(h.Joins.HatchGaps);
+        }
+
+        [Fact]
+        public void Free_End_Plaster_Wraps_The_End()
+        {
+            Wall w = Line("w", 0, 0, 3000, 0, 200);
+            w.Finishes.Left = new WallFinish(FinishType.Inner, 15, true, 0);
+            w.Finishes.Right = new WallFinish(FinishType.Inner, 20, true, 0);
+            Wall single = Line("s", 0, 2000, 3000, 2000, 200);
+            single.Finishes.Left = new WallFinish(FinishType.Inner, 15, true, 0);
+
+            Assert.Equal(-20, Range(w, 115, finish: true).From, 6);   // nét trát kéo qua đầu lõi = lớp trát dày nhất
+            Assert.Equal(3020, Range(w, -120, finish: true).To, 6);
+            Assert.Equal(0, Range(w, 100).From, 6);                    // lõi không đổi
+
+            WallShape shape = WallGeometry.Compute(w);
+            Assert.Equal(2, shape.FinishCaps.Count);                   // nắp trát hai đầu, nối nét trát trái ↔ phải
+            Assert.Contains(shape.FinishCaps, c => Math.Abs(c.Segment.Start.X + 20) < 1e-6 && Math.Abs(c.Segment.End.X + 20) < 1e-6);
+
+            WallShape one = WallGeometry.Compute(single);
+            Assert.Equal(4, one.FinishCaps.Count);                     // mặt không trát: thêm đoạn mép nối tới nắp trát mỗi đầu
+        }
+
         [Fact]
         public void Far_Walls_Do_Not_Join()
         {
