@@ -79,13 +79,15 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>
-        /// Bo / vát góc tường như FILLET / CHAMFER: bấm gần góc (đỉnh giữa hai đoạn thẳng của một tường, hoặc chỗ hai tường cùng kiểu chạm đầu nhau — tự
-        /// gộp). Bán kính / khoảng vát đo trên MẶT TRONG của góc. Hình xem trước theo con trỏ; bấm nhiều góc liên tiếp, Enter / ESC để xong.
+        /// Bo / vát tường THEO NHỊP LỆNH FILLET / CHAMFER CỦA AUTOCAD (người dùng yêu cầu 28/10, quy tắc AGENTS.md mục 21; gõ tắt F1): rê chuột lên tường → nét
+        /// tim đoạn đó sáng cam; bấm tường thứ nhất, rê tường thứ hai (xem trước kết quả), bấm, gõ bán kính (Enter = giữ số cũ). Hai tường chưa chạm → tự kéo / cắt
+        /// cho gặp nhau (giữ phần chứa chỗ bấm); bán kính 0 = góc vuông (chỉ kéo / cắt). Hai cạnh kề của cùng một tường → bo góc đó. Logic Core
+        /// <see cref="WallFillet"/>. Từ khóa như AutoCAD: Bánkính (R), Vát, Bo, Nhiều (M). Một lần U hoàn tác cả lệnh.
         /// </summary>
         [CommandMethod(WallCommandNames.Fillet, CommandFlags.Redraw)]
         public void FilletWalls()
         {
-            Run("bo / vát góc tường", (doc, ed, settings) =>
+            Run("bo / vát tường", (doc, ed, settings) =>
             {
                 Database db = doc.Database;
                 var warnings = new List<string>();
@@ -97,7 +99,9 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                bool multiple = false;
                 int done = 0;
+                (WallItem Item, Vector2 Point)? first = null;
                 using (var preview = new TransientPreview())
                 {
                     PointMonitorEventHandler monitor = (sender, e) =>
@@ -106,9 +110,28 @@ namespace TPArch.Module.Walls.Commands
                         {
                             preview.Clear();
                             Point3d c = e.Context.ComputedPoint;
-                            if (FindCorner(walls, new Vector2(c.X, c.Y)) is CornerPick pick && Shape(pick) is WallEditResult shaped && shaped.Ok)
+                            var at = new Vector2(c.X, c.Y);
+                            if (first.HasValue)
                             {
-                                AddWallOutline(preview, shaped.Wall!, PreviewPiece);
+                                AddAxis(preview, first.Value.Item.Wall, first.Value.Point);
+                            }
+
+                            if (!(WallNear(walls, at) is WallItem hovered))
+                            {
+                                return;
+                            }
+
+                            AddAxis(preview, hovered.Wall, at);
+                            if (first.HasValue)
+                            {
+                                WallFilletResult result = WallFillet.Apply(first.Value.Item.Wall, first.Value.Point, hovered.Wall, at, CurrentSize(), _chamferMode);
+                                foreach (Wall? shaped in new[] { result.Merged, result.First, result.Second })
+                                {
+                                    if (shaped != null)
+                                    {
+                                        AddWallOutline(preview, shaped, PreviewPiece);
+                                    }
+                                }
                             }
                         }
                         catch (System.Exception)
@@ -122,56 +145,118 @@ namespace TPArch.Module.Walls.Commands
                     {
                         while (true)
                         {
-                            string size = _chamferMode ? $"vát {N(_chamferDistance)}" : $"bo R {N(_filletRadius)}";
-                            var ask = new PromptPointOptions($"\n{(_chamferMode ? "Vát" : "Bo")} góc tường ({size}, đo ở mặt trong) — bấm gần góc hoặc [Bánkính/Vát/Bo]: ")
+                            first = null;
+                            string size = _chamferMode ? $"Vát = {N(_chamferDistance)}" : $"Bán kính = {N(_filletRadius)}";
+                            var ask1 = new PromptPointOptions($"\n{size} — chọn tường thứ nhất hoặc [Bánkính/Vát/Bo/Nhiều]: ") { AllowNone = true };
+                            ask1.Keywords.Add("Radius", "Bankinh", "Bánkính");
+                            ask1.Keywords.Add("Chamfer", "Vat", "Vát");
+                            ask1.Keywords.Add("Fillet", "Bo", "Bo");
+                            ask1.Keywords.Add("Multiple", "Nhieu", "Nhiều");
+                            PromptPointResult p1 = ed.GetPoint(ask1);
+                            if (p1.Status == PromptStatus.Keyword)
                             {
-                                AllowNone = true,
-                            };
-                            ask.Keywords.Add("Radius", "Bankinh", "Bánkính");
-                            ask.Keywords.Add("Chamfer", "Vat", "Vát");
-                            ask.Keywords.Add("Fillet", "Bo", "Bo");
-                            PromptPointResult picked = ed.GetPoint(ask);
-                            if (picked.Status == PromptStatus.Keyword)
-                            {
-                                AskCornerSize(ed, picked.StringResult);
+                                if (p1.StringResult == "Multiple")
+                                {
+                                    multiple = true;
+                                }
+                                else
+                                {
+                                    AskCornerSize(ed, p1.StringResult);
+                                }
+
                                 continue;
                             }
 
-                            if (picked.Status != PromptStatus.OK)
+                            if (p1.Status != PromptStatus.OK)
                             {
                                 break;
                             }
 
-                            preview.Clear();
-                            Point3d w = picked.Value.TransformBy(ed.CurrentUserCoordinateSystem);
-                            if (!(FindCorner(walls, new Vector2(w.X, w.Y)) is CornerPick pick))
+                            Vector2 a = ToWorld(ed, p1.Value);
+                            if (!(WallNear(walls, a) is WallItem wa))
                             {
-                                ed.WriteMessage("\nTP-Arch: không thấy góc tường gần chỗ bấm (bấm sát góc: đỉnh giữa hai đoạn thẳng, hoặc chỗ hai tường cùng kiểu chạm nhau).");
+                                ed.WriteMessage("\nTP-Arch: chưa trúng tường — rê tới khi nét tim tường sáng lên rồi bấm.");
                                 continue;
                             }
 
-                            WallEditResult result = Shape(pick);
-                            if (!result.Ok)
+                            first = (wa, a);
+                            PromptPointResult p2 = ed.GetPoint(new PromptPointOptions("\nChọn tường thứ hai: "));
+                            if (p2.Status != PromptStatus.OK)
                             {
-                                ed.WriteMessage("\nTP-Arch: " + (result.Error.Length > 0 ? result.Error : "chưa bo / vát được góc này."));
+                                break;
+                            }
+
+                            Vector2 b = ToWorld(ed, p2.Value);
+                            if (!(WallNear(walls, b) is WallItem wb))
+                            {
+                                ed.WriteMessage("\nTP-Arch: chưa trúng tường thứ hai.");
                                 continue;
                             }
 
-                            WallRenderer renderer = Render(db, settings, r =>
+                            // Như AutoCAD: chọn xong hai đối tượng mới gõ kích thước (Enter = giữ số đang dùng).
+                            var askSize = new PromptDistanceOptions(_chamferMode
+                                ? $"\nKhoảng vát mặt trong <{N(_chamferDistance)}>: "
+                                : $"\nBán kính mặt trong <{N(_filletRadius)}> (0 = góc vuông): ")
                             {
-                                Transaction tr = db.TransactionManager.TopTransaction;
-                                if (pick.Second.HasValue)
+                                AllowNegative = false,
+                                AllowZero = !_chamferMode,
+                                AllowNone = true,
+                                UseDefaultValue = true,
+                                DefaultValue = CurrentSize(),
+                            };
+                            PromptDoubleResult sized = ed.GetDistance(askSize);
+                            if (sized.Status == PromptStatus.Cancel)
+                            {
+                                break;
+                            }
+
+                            if (sized.Status == PromptStatus.OK)
+                            {
+                                if (_chamferMode)
                                 {
-                                    ApplyMerged(tr, r, pick.First, pick.Second.Value, result.Wall!);
+                                    _chamferDistance = sized.Value;
                                 }
                                 else
                                 {
-                                    r.Update((BlockReference)tr.GetObject(pick.First, OpenMode.ForWrite, false, true), result.Wall!);
+                                    _filletRadius = sized.Value;
+                                }
+                            }
+
+                            first = null;
+                            preview.Clear();
+                            WallFilletResult result = WallFillet.Apply(wa.Wall, a, wb.Wall, b, CurrentSize(), _chamferMode);
+                            if (!result.Ok)
+                            {
+                                ed.WriteMessage("\nTP-Arch: " + (result.Error.Length > 0 ? result.Error : "chưa bo / vát được hai tường này."));
+                                continue;
+                            }
+
+                            bool same = wa.Id == wb.Id;
+                            WallRenderer renderer = Render(db, settings, r =>
+                            {
+                                Transaction tr = db.TransactionManager.TopTransaction;
+                                if (result.Merged != null && same)
+                                {
+                                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.Merged);
+                                }
+                                else if (result.Merged != null)
+                                {
+                                    ApplyMerged(tr, r, wa.Id, wb.Id, result.Merged);
+                                }
+                                else
+                                {
+                                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.First!);
+                                    r.Update((BlockReference)tr.GetObject(wb.Id, OpenMode.ForWrite, false, true), result.Second!);
                                 }
                             });
-                            PrintWarnings(ed, pick.Notes.Concat(result.Notes).Concat(renderer.Warnings));
+                            PrintWarnings(ed, result.Notes.Concat(renderer.Warnings));
                             AutoJoin(ed, db, settings);
                             done++;
+                            if (!multiple)
+                            {
+                                break;
+                            }
+
                             walls = db.Run(tr => WallSelection.All(tr, db, new List<string>()));
                         }
                     }
@@ -183,93 +268,55 @@ namespace TPArch.Module.Walls.Commands
 
                 if (done > 0)
                 {
-                    ed.WriteMessage($"\nTP-Arch: đã {(_chamferMode ? "vát" : "bo")} {done} góc tường (một lần U hoàn tác cả lệnh).");
+                    ed.WriteMessage($"\nTP-Arch: đã {(_chamferMode ? "vát" : "bo")} {done} góc tường.");
                 }
             });
         }
 
-        /// <summary>Góc được bấm: tường (hoặc hai tường chạm đầu → đã gộp thành <see cref="Wall"/>), đỉnh góc trong <see cref="Wall"/>.</summary>
-        private sealed class CornerPick
+        private static double CurrentSize() => _chamferMode ? _chamferDistance : _filletRadius;
+
+        private static Vector2 ToWorld(Editor ed, Point3d ucs)
         {
-            public ObjectId First { get; set; }
-
-            /// <summary>Tường thứ hai (góc là chỗ hai tường chạm đầu nhau) — xóa sau khi gộp vào <see cref="First"/>.</summary>
-            public ObjectId? Second { get; set; }
-
-            public Wall Wall { get; set; } = null!;
-
-            public int Vertex { get; set; }
-
-            public List<string> Notes { get; } = new List<string>();
+            Point3d w = ucs.TransformBy(ed.CurrentUserCoordinateSystem);
+            return new Vector2(w.X, w.Y);
         }
 
-        /// <summary>
-        /// Góc gần <paramref name="at"/> nhất (≤ <see cref="CornerReach"/>): đỉnh góc của một tường, hoặc đầu chạm nhau của hai tường hở (gộp tạm để bo / vát).
-        /// </summary>
-        private static CornerPick? FindCorner(List<WallItem> walls, Vector2 at)
+        /// <summary>Tường dưới con trỏ: khoảng tới tim ≤ nửa bề dày + tầm bấm (2% khung nhìn). Gần nhất thắng.</summary>
+        private static WallItem? WallNear(List<WallItem> walls, Vector2 at)
         {
-            CornerPick? best = null;
-            double bestDistance = CornerReach;
+            double reach = PickTolerance();
+            WallItem? best = null;
+            double bestGap = double.MaxValue;
             foreach (WallItem item in walls)
             {
-                int vertex = WallCorner.NearestCorner(item.Wall, at, out double d);
-                if (vertex >= 0 && d < bestDistance)
+                (int segment, double distance) = WallFillet.SegmentNear(item.Wall, at);
+                double gap = distance - (item.Wall.Thickness / 2);
+                if (segment >= 0 && gap <= reach && gap < bestGap)
                 {
-                    bestDistance = d;
-                    best = new CornerPick { First = item.Id, Wall = item.Wall, Vertex = vertex };
-                }
-            }
-
-            // Hai tường chạm đầu nhau ở gần chỗ bấm.
-            var ends = new List<(WallItem Item, Vector2 Point)>();
-            foreach (WallItem item in walls.Where(w => !w.Wall.Closed && w.Wall.Path.Count >= 2))
-            {
-                foreach (WallVertex v in new[] { item.Wall.Path[0], item.Wall.Path[item.Wall.Path.Count - 1] })
-                {
-                    var p = new Vector2(v.X, v.Y);
-                    if (p.DistanceTo(at) < bestDistance)
-                    {
-                        ends.Add((item, p));
-                    }
-                }
-            }
-
-            for (int i = 0; i < ends.Count; i++)
-            {
-                for (int j = i + 1; j < ends.Count; j++)
-                {
-                    if (ReferenceEquals(ends[i].Item, ends[j].Item) || ends[i].Point.DistanceTo(ends[j].Point) > WallMerge.EndTolerance)
-                    {
-                        continue;
-                    }
-
-                    double d = ends[i].Point.DistanceTo(at);
-                    if (d >= bestDistance)
-                    {
-                        continue;
-                    }
-
-                    WallEditResult merged = WallMerge.Merge(ends[i].Item.Wall, ends[j].Item.Wall);
-                    double dv = double.MaxValue;
-                    int vertex = merged.Ok ? WallCorner.NearestCorner(merged.Wall!, ends[i].Point, out dv) : -1;
-                    if (vertex >= 0 && dv <= WallMerge.EndTolerance)
-                    {
-                        bestDistance = d;
-                        best = new CornerPick { First = ends[i].Item.Id, Second = ends[j].Item.Id, Wall = merged.Wall!, Vertex = vertex };
-                        best.Notes.AddRange(merged.Notes);
-                        best.Notes.Add("Hai tường ở góc đã gộp thành một tường để bo / vát.");
-                    }
+                    best = item;
+                    bestGap = gap;
                 }
             }
 
             return best;
         }
 
-        /// <summary>Khoảng tối đa từ chỗ bấm tới góc (mm).</summary>
-        private const double CornerReach = 2000;
+        /// <summary>Tô nổi nét tim đoạn tường gần <paramref name="at"/> (cam, nét đứt — hình tạm, quy tắc mục 17).</summary>
+        private static void AddAxis(TransientPreview preview, Wall wall, Vector2 at)
+        {
+            (int segment, _) = WallFillet.SegmentNear(wall, at);
+            if (segment < 0)
+            {
+                return;
+            }
 
-        private static WallEditResult Shape(CornerPick pick) =>
-            _chamferMode ? WallCorner.Chamfer(pick.Wall, pick.Vertex, _chamferDistance) : WallCorner.Fillet(pick.Wall, pick.Vertex, _filletRadius);
+            Segment2 axis = WallFillet.Axis(wall, segment);
+            double dash = System.Math.Max(axis.Length / 40, 50);
+            foreach (Segment2 piece in Dashes.Split(new[] { axis.Start, axis.End }, false, dash, dash * 0.6))
+            {
+                preview.Add(EntityFactory.CreateLine(piece), TransientPreview.TentativeColor);
+            }
+        }
 
         private static void AskCornerSize(Editor ed, string keyword)
         {

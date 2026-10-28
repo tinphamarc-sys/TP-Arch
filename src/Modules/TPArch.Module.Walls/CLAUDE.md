@@ -193,7 +193,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   Spec `docs/specs/walls/wall-split.md`.
 - Xem trước khi tách: `ShowSplitPreview` (PointMonitor + `TransientPreview`, `AddWallOutline` vẽ hai mép + hai đầu một tường chưa trim).
 - `Commands/WallCommands.Corner.cs`: `TPA_WALL_MERGE` (Core `WallMerge`; tường thứ nhất `Update`, tường thứ hai `Erase` — `ApplyMerged`) và `TPA_WALL_FILLET`
-  (Core `WallCorner.Fillet / Chamfer` đo ở mặt trong; `FindCorner` = đỉnh góc của một tường hoặc đầu chạm nhau của hai tường → gộp tạm; xem trước theo con trỏ; chế độ
+  (Core `WallCorner.Fillet / Chamfer` đo ở mặt trong; từ 28/10 theo nhịp FILLET — xem dòng 28/10 cuối file; chế độ
   + kích thước nhớ trong phiên). Nút ⧉ Gộp / ◠ Bo / vát góc trên mini panel + tab Tường.
 
 ## Thao tác vẽ nhanh (27/10, spec `docs/specs/ui/shortcuts.md`, ADR-0013)
@@ -220,4 +220,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `UsePickSet | Redraw`.
 - 28/10: bo góc đặc — `Commands/WallCommands.CornerFill.cs` (`TPA_WALL_CORNERFILL`: bấm góc trong ở đầu thân phụ, xem trước PointMonitor, Bánkính / Vát / Bo / Xóa) → `Wall.CornerFills`
   (Core `CornerFill`, `WallLayout.FillShape`, `WallGeometry` mép bo + hatch, `WallJoiner.AddFillGap` hở mặt tường kia). Nút icon `Tpa.Icon.CornerFill` (tab + mini panel), gõ tắt BD.
+- 28/10: `TPA_WALL_FILLET` theo nhịp FILLET của AutoCAD (AGENTS.md mục 21, gõ tắt F1): `WallNear` + `AddAxis` (tim tường sáng cam nét đứt khi rê), chọn tường 1 → 2 (xem trước
+  `WallFillet.Apply`) → gõ bán kính; Core `WallFillet` (kéo / cắt tới giao đường vẽ, giữ phần chứa chỗ bấm; R0 = hai tường gặp nhau; R &gt; 0 = gộp + `WallCorner`). Bỏ `FindCorner`.
 

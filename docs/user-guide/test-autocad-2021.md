@@ -687,6 +687,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 598 | Trong lệnh: Bánkính → 500; Vát → bấm góc khác | Bán kính / vát mới áp; vát = đoạn thẳng chéo |
 | 599 | Trong lệnh: Xóa → bấm góc đã bo | Góc về như cũ |
 | 600 | Dời / kéo grip tường đứng, Gộp / Tách tường ngang, MIRROR | Bo vẫn đúng góc (đi theo đầu tường), tường ngang tự hở mép đúng chỗ mới |
+| 601 | (28/10, nhịp FILLET) Gõ F1 → Enter (hoặc nút ◠ Bo / vát góc) → rê chuột qua các tường | Dòng lệnh "Bán kính = … — chọn tường thứ nhất hoặc [Bánkính/Vát/Bo/Nhiều]"; tường dưới con trỏ: nét tim đoạn đó sáng cam nét đứt |
+| 602 | Bấm tường ngang, rê sang tường đứng CHƯA chạm (cách 1 m) → bấm → gõ 500 → Enter | Khi rê đã thấy hình tạm tường sau khi bo; hai tường kéo dài gặp nhau, gộp thành một và bo cung R500 mặt trong; Ctrl+Z một lần là về |
+| 603 | F1 → bấm 2 tường chữ thập (tường dài cắt nhau) → gõ 0 | Như FILLET R0: mỗi tường giữ phần có chỗ bấm, cắt bỏ phần thừa, thành góc L tự trim |
+| 604 | F1 → Vát → bấm 2 tường → Enter (giữ số cũ) | Góc vát thẳng; Nhiều → bo liên tiếp nhiều cặp, Enter / Esc thoát |
+| 605 | Phím tắt cũ: máy đã có bảng ⌨ Phím tắt lưu từ trước (BG) | Mở lại AutoCAD: BG thành F1 (nếu chưa tự đổi), thêm BD; gõ F1 chạy bo tường |
 
 ## G. Gửi kết quả cho Claude
 

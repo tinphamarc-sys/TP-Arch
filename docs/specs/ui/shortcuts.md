@@ -25,7 +25,7 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
     | CC | cửa | SN | sàn |
     | TC | tách | PG | phòng |
     | GT | gộp | VT | vẽ trục |
-    | BG | bo góc | BD | bo góc đặc | LT / XT | lên / xuống tầng |
+    | F1 | bo / vát tường (FILLET) | BD | bo góc đặc | LT / XT | lên / xuống tầng |
     | CT | cột | | |
 
   - Ghi vào **acad.pgp** trong một khối riêng có đánh dấu, ở CUỐI file (gõ tắt cuối file thắng), rồi nạp lại (`RE-INIT` 16).
@@ -91,3 +91,10 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 ## Thử tay
 
 F 550–566 (`docs/user-guide/test-autocad-2021.md`).
+
+## Lệnh theo nhịp AutoCAD (người dùng chốt 28/10 — AGENTS.md mục 21)
+
+- Lệnh sửa đối tượng của tool đi đúng nhịp lệnh AutoCAD cùng việc: gõ tắt = gõ tắt AutoCAD + `1` (F1 = FILLET tường; dự kiến TR1, EX1, O1, M1, CO1, MI1…),
+  chọn lần lượt đối tượng → gõ số (Enter giữ số cũ), từ khóa cùng nghĩa, rê chuột lên đối tượng thì nét tim sáng cam, xem trước kết quả trước khi bấm.
+- Đổi gõ tắt mặc định → `ShortcutSet.CurrentVersion` tăng + migration bộ đã lưu (v2 28/10: BG → F1 nếu người dùng chưa đổi; thêm BD).
+

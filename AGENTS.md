@@ -83,6 +83,14 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    - đổi biến hệ thống → trả lại trong `finally`; không đè lệnh / gõ tắt AutoCAD mà không cảnh báo;
    - việc chạy nền lúc rảnh phải nhẹ, có giới hạn tần suất, lỗi chỉ ghi log — không làm chậm, không in rác ra dòng lệnh;
    - tính năng mới nào chạy tự động (sự kiện / Idle): thử U, Ctrl+Z, REDO, ESC, Space, Tab, chọn đối tượng, grip ngay sau đó — phải y như không có TP-Arch.
+21. **Lệnh sửa đối tượng của tool đi ĐÚNG NHỊP lệnh AutoCAD tương ứng** (người dùng chốt 28/10: "thao tác vẽ tường như đang vẽ nét trong AutoCAD" — người
+   quen CAD dùng ngay, không phải học lại; spec `docs/specs/ui/shortcuts.md` mục "Lệnh theo nhịp AutoCAD"):
+   - gõ tắt = gõ tắt AutoCAD + `1`: **F1** bo / vát tường (FILLET); lệnh sau theo cùng cách (TR1 trim, EX1 extend, O1 offset, M1 move, CO1 copy, MI1 mirror…) — khai
+     báo ở `ShortcutRules.DefaultAliases` (đổi được ở ⌨ Phím tắt; đổi gõ tắt mặc định → tăng `ShortcutSet.CurrentVersion` + migration);
+   - cùng thứ tự hỏi như AutoCAD: chọn đối tượng thứ nhất → thứ hai → gõ số (Enter = giữ số đang dùng); từ khóa cùng nghĩa (Bánkính ~ Radius, Nhiều ~ Multiple…);
+   - rê chuột lên đối tượng → nét tim / nét đặc trưng của nó SÁNG LÊN (hình tạm cam nét đứt, mục 17) trước khi bấm; chọn xong đối tượng đầu thì xem trước kết quả
+     theo con trỏ;
+   - đối tượng chưa chạm nhau → tự kéo / cắt như AutoCAD (giữ phần chứa chỗ bấm); một lệnh = một bước UNDO; logic ở Core, có test.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

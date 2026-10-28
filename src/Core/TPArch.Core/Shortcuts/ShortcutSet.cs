@@ -15,7 +15,8 @@ namespace TPArch.Core.Shortcuts
     [DataContract]
     public sealed class ShortcutSet
     {
-        public const int CurrentVersion = 1;
+        /// <summary>2 (28/10): gõ tắt bo tường đổi BG → F1 (như FILLET của AutoCAD + 1 — quy tắc AGENTS.md mục 21), thêm BD (bo góc đặc).</summary>
+        public const int CurrentVersion = 2;
 
         [DataMember(Name = "version", Order = 1)]
         public int Version { get; set; } = CurrentVersion;
@@ -174,7 +175,7 @@ namespace TPArch.Core.Shortcuts
             ("CC", "TPA_OPENING_ADD", "Đặt cửa"),
             ("TC", "TPA_WALL_SPLIT", "Tách tường"),
             ("GT", "TPA_WALL_MERGE", "Gộp tường"),
-            ("BG", "TPA_WALL_FILLET", "Bo / vát góc tường"),
+            ("F1", "TPA_WALL_FILLET", "Bo / vát tường (như FILLET)"),
             ("BD", "TPA_WALL_CORNERFILL", "Bo góc đặc"),
             ("CT", "TPA_COLUMN_PLACE", "Đặt cột"),
             ("DM", "TPA_BEAM_DRAW", "Vẽ dầm"),
@@ -325,7 +326,33 @@ namespace TPArch.Core.Shortcuts
                 set.Keys.Add(new ToolKey(action.Id, action.Default));
             }
 
+            Migrate(set);
             return set;
+        }
+
+        /// <summary>
+        /// Nâng bộ phím đã lưu lên <see cref="ShortcutSet.CurrentVersion"/>. v1 → v2: gõ tắt mặc định cũ BG của bo tường → F1 (giữ nếu người dùng đã đổi khác hoặc F1
+        /// đã dùng); thêm BD cho bo góc đặc nếu lệnh đó chưa có gõ tắt và BD còn trống.
+        /// </summary>
+        private static void Migrate(ShortcutSet set)
+        {
+            if (set.Version < 2)
+            {
+                bool Used(string alias) => set.Aliases.Any(a => string.Equals(NormalizeAlias(a.Alias), alias, StringComparison.Ordinal));
+                CommandAlias? fillet = set.Aliases.FirstOrDefault(a =>
+                    string.Equals(NormalizeAlias(a.Alias), "BG", StringComparison.Ordinal) && string.Equals(a.Command, "TPA_WALL_FILLET", StringComparison.OrdinalIgnoreCase));
+                if (fillet != null && !Used("F1"))
+                {
+                    fillet.Alias = "F1";
+                }
+
+                if (!set.Aliases.Any(a => string.Equals(a.Command, "TPA_WALL_CORNERFILL", StringComparison.OrdinalIgnoreCase)) && !Used("BD"))
+                {
+                    set.Aliases.Add(new CommandAlias("BD", "TPA_WALL_CORNERFILL"));
+                }
+            }
+
+            set.Version = ShortcutSet.CurrentVersion;
         }
 
         private static string WithoutBlock(string text)

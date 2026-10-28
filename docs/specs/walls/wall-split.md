@@ -37,17 +37,20 @@ qua kiểu tường khác".
   mở cửa đổi). Đỉnh nối thẳng hàng giữa hai đoạn thẳng bỏ đi → một đoạn. Hai đầu còn lại chạm nhau → tường kín. Cửa giữ vị trí thật. Tường gộp giữ mã
   tường thứ nhất; tường thứ hai xóa (cùng block cửa). Cao khác → lấy cao tường thứ nhất + báo. Gắn lưới → bỏ gắn + báo.
 
-## Bo góc / vát góc (người dùng gửi ảnh "tường fillet / tường chamfer" 27/10)
+## Bo góc / vát góc (người dùng gửi ảnh "tường fillet / tường chamfer" 27/10; làm lại theo nhịp FILLET của AutoCAD 28/10 — AGENTS.md mục 21)
 
-- Nút **◠ Bo / vát góc** (mini panel, tab Tường), lệnh `TPA_WALL_FILLET`: như FILLET / CHAMFER. Dòng lệnh `Bo góc tường (bo R 1000, đo ở mặt trong) — bấm gần
-  góc hoặc [Bánkính/Vát/Bo]`; bấm nhiều góc liên tiếp, Enter / ESC xong (một lần U hoàn tác cả lệnh). Rê chuột gần góc → xem trước tường sau khi bo / vát.
-- Góc = đỉnh giữa hai đoạn THẲNG của một tường, hoặc chỗ hai tường cùng kiểu chạm đầu nhau (tự gộp trước — `WallMerge`). Tìm trong 2000 mm quanh chỗ bấm.
+- Lệnh `TPA_WALL_FILLET`, gõ tắt **F1** (như F = FILLET + 1), nút ◠ Bo / vát góc (mini panel, tab Tường). Nhịp như FILLET / CHAMFER:
+  1. `Bán kính = 1000 — chọn tường thứ nhất hoặc [Bánkính/Vát/Bo/Nhiều]`: rê chuột lên tường → nét tim đoạn đó sáng cam (nét đứt); bấm.
+  2. `Chọn tường thứ hai`: rê → tường thứ hai sáng + xem trước kết quả với số đang dùng; bấm.
+  3. `Bán kính mặt trong <1000> (0 = góc vuông)` (vát: `Khoảng vát mặt trong <600>`): gõ số hoặc Enter giữ số cũ → áp, tự trim. Nhiều = lặp tới Enter / ESC.
+- Core `WallFillet.Apply`: đoạn ĐẦU / CUỐI được bấm của mỗi tường kéo dài / cắt tới giao của hai đường vẽ, giữ phần chứa chỗ bấm (như FILLET); R = 0 → chỉ kéo / cắt
+  (hai tường gặp nhau, tự trim thành góc L, khác kiểu vẫn được); R &gt; 0 / vát → gộp (`WallMerge`, cần cùng kiểu + cùng phía thân) rồi bo / vát đỉnh góc
+  (`WallCorner`). Hai cạnh kề của cùng một tường → bo / vát đỉnh chung. Song song, đoạn cong, đoạn giữa tường, cắt hết tường → báo, không đổi.
 - Kích thước đo trên **mặt trong** của góc (phía trong chỗ rẽ), như người vẽ đo (Core `WallCorner`):
   - bo: bán kính mặt trong R → bán kính trên đường vẽ = R + e; cung tiếp tuyến hai cạnh (bulge = tan((π − φ)/4), dấu theo chiều rẽ);
   - vát: khoảng vát d dọc mặt trong tính từ góc trong → khoảng cắt trên đường vẽ = d + 2e / sin φ;
   - e = khoảng từ đường vẽ tới mặt trong (về phía trong góc): rẽ trái = `LeftFaceOffset`, rẽ phải = dày − `LeftFaceOffset`; φ = góc trong giữa hai cạnh.
-  - R = 0 → góc vuông (bấm chỗ hai tường chạm nhau = chỉ gộp).
-- Cắt quá dài so với cạnh → báo, không đổi. Cửa giữ vị trí thật; cửa sát góc vừa bo / vát → báo.
+- Cắt quá dài so với cạnh → báo, không đổi. Cửa giữ vị trí thật; cửa sát góc vừa bo / vát → báo; cửa rơi vào phần bị cắt → báo, không đổi.
 
 ## Thử tay
 

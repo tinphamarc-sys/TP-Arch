@@ -17,3 +17,10 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #3
 ## Còn lại
 - Khối lượng chưa cộng phần lấp; chữ thập / nối thẳng chưa bo; vai trò góc L đổi thì bo cũ không vẽ (bo lại). Ghi ở spec wall-joins.md.
 - Chờ người dùng thử F 596–600.
+
+## Lần 2 — thao tác vẽ tường như vẽ nét trong AutoCAD (quy tắc mới)
+- Người dùng: "bấm f1, rê chuột vào tường, nét tim ảo nổi bật, click lần lượt 2 tường rồi nhập bán kính thì tường tự fillet … đưa vào quy tắc".
+- Quy tắc AGENTS.md mục 21 + spec shortcuts.md "Lệnh theo nhịp AutoCAD": gõ tắt = gõ tắt AutoCAD + 1; hỏi đúng thứ tự AutoCAD; rê → tim sáng; xem trước; tự kéo / cắt.
+- Core `WallFillet` (Apply, SegmentNear, Axis) + test `WallFilletTests` (5). `TPA_WALL_FILLET` viết lại theo nhịp FILLET (bỏ cách bấm gần góc). Gõ tắt BG → F1;
+  `ShortcutSet` v2 + migration (BG → F1 nếu chưa đổi, thêm BD) + test. Tổng 845 test xanh; biên dịch thử sạch. Chờ thử F 601–605.
+

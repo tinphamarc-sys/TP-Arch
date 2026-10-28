@@ -67,11 +67,26 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Version1_Moves_Fillet_Alias_To_F1_And_Adds_Corner_Fill()
+        {
+            ShortcutSet v1 = ShortcutRules.Deserialize(
+                "{\"version\":1,\"aliases\":[{\"alias\":\"BG\",\"command\":\"TPA_WALL_FILLET\"},{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+
+            Assert.Equal("TPA_WALL_FILLET", ShortcutRules.CommandOf(v1, "F1"));
+            Assert.Null(ShortcutRules.CommandOf(v1, "BG"));
+            Assert.Equal("TPA_WALL_CORNERFILL", ShortcutRules.CommandOf(v1, "BD"));
+            Assert.Equal(ShortcutSet.CurrentVersion, v1.Version);
+
+            ShortcutSet custom = ShortcutRules.Deserialize("{\"version\":1,\"aliases\":[{\"alias\":\"FF\",\"command\":\"TPA_WALL_FILLET\"}],\"keys\":[]}");
+            Assert.Equal("TPA_WALL_FILLET", ShortcutRules.CommandOf(custom, "FF"));   // người dùng đã đổi → giữ
+        }
+
+        [Fact]
         public void Broken_File_Falls_Back_And_New_Actions_Get_Defaults()
         {
             Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);
 
-            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":1,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":2,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
             Assert.Single(old.Aliases);
             Assert.Equal("Q", ShortcutRules.KeyOf(old, ToolActions.Flip));
             Assert.Equal("V", ShortcutRules.KeyOf(old, ToolActions.Swing));
