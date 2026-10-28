@@ -160,6 +160,25 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Solid_Fill_Works_On_An_L_Corner()
+        {
+            Wall a = Line("a", 0, 0, 4000, 0);
+            Wall b = Line("b", 4000, 0, 4000, -4000);
+            WallJoinResult joined = WallJoiner.Compute(new[] { a, b });
+            a.Joins = joined.Joins[a.Id];
+            b.Joins = joined.Joins[b.Id];
+
+            WallFilletResult filled = WallFillet.Fill(a, P(1000, 0), b, P(4000, -3000), 600, chamfer: false);
+
+            Assert.True(filled.Ok, filled.Error);
+            Assert.NotNull(filled.Filled!.CornerFills);
+            CornerFill fill = filled.Filled.CornerFills![0];
+            CornerFillShape? shape = new WallLayout(filled.Filled).FillShape(fill.AtStart, fill.Left, finish: false);
+            Assert.NotNull(shape);
+            Assert.All(shape!.Edge, p => Assert.True(p.X < 4000 && p.Y < 0, $"({p.X}, {p.Y}) nằm ngoài góc trong"));   // lấp phía trong chữ L
+        }
+
+        [Fact]
         public void Parallel_Walls_And_Segment_Picking()
         {
             Wall a = Line("a", 0, 0, 4000, 0);

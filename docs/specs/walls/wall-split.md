@@ -50,6 +50,8 @@ qua kiểu tường khác".
   2. `Chọn tường thứ hai`: rê → xem trước kết quả với số đang nhớ; bấm → áp NGAY, tự trim (không hỏi số nữa). Nhiều → lặp tới Enter / ESC.
 - Số 0 (cả vát 0) = chỉ kéo / cắt cho hai tường gặp nhau thành góc vuông.
 - **T kiểu** (nhớ riêng từng lệnh): uốn tường (mặc định, như trên) ↔ **bo / vát đặc** (hai tường giữ riêng, lấp góc trong — spec wall-joins.md "Bo góc đặc").
+  Người dùng chốt 28/10 (ảnh hai kiểu): kiểu 1 = cả thân tường uốn cong theo góc (dày đều); kiểu 2 = góc L / T giữ góc ngoài vuông, góc TRONG lấp đặc theo cung
+  — đổi qua lại bằng T ngay trong lệnh bo, lần sau lệnh nhớ kiểu đang dùng.
 - **Góc đã bo / vát** (như AutoCAD trên polyline, người dùng chốt 28/10): bấm hai cạnh hai bên góc → CHA1 bỏ cung cũ, vát lại; F1 bỏ đoạn vát cũ, bo lại;
   số 0 → góc nhọn. Đoạn giữa chỉ được bỏ khi là cung, hoặc đoạn thẳng vát đối xứng (hai góc rẽ bằng nhau) — cạnh thật của tường (bậc thang) không bị bỏ.
   Core `WallFillet` (`Sharpen`).
