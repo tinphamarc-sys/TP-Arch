@@ -132,6 +132,41 @@ namespace TPArch.Core.Walls
             return true;
         }
 
+        /// <summary>
+        /// Chỗ grip DỜI tường thẳng: đúng GIỮA tim tường (góp ý 28/10: grip phải nằm ở tim, giữa tường). Có cửa ngay giữa (grip cửa trùng chỗ) → lùi
+        /// dọc tim ra ngoài mép cửa về phía còn dài hơn. Null nếu không phải tường thẳng.
+        /// </summary>
+        public static Vector2? MoveGripPoint(Wall wall)
+        {
+            if (wall is null || !TempDimRules.TryAxis(wall, out Segment2 axis))
+            {
+                return null;
+            }
+
+            Vector2 mid = axis.PointAt(0.5);
+            double half = axis.Length / 2;
+            double clear = Math.Max(wall.Thickness, 1);
+            WallPathFrame frame = FrameOf(wall);
+            foreach (WallOpening opening in wall.Openings)
+            {
+                if (!(PointAtStation(frame, opening.Station, wall.CenterOffset) is Vector2 center))
+                {
+                    continue;
+                }
+
+                double along = axis.Direction.Dot(center - mid);
+                double reach = (opening.Width / 2) + clear;
+                if (Math.Abs(along) < reach)
+                {
+                    double shift = along <= 0 ? along + reach : along - reach; // ra ngoài mép cửa, phía xa tâm cửa
+                    shift = Math.Max(-half + clear, Math.Min(half - clear, shift));
+                    return mid + (axis.Direction * shift);
+                }
+            }
+
+            return mid;
+        }
+
         private static bool SamePoint(WallVertex a, WallVertex b) =>
             Math.Abs(a.X - b.X) <= Tolerance.Length && Math.Abs(a.Y - b.Y) <= Tolerance.Length;
     }

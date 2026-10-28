@@ -45,6 +45,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <!-- Kiểu tường -->
@@ -117,8 +118,17 @@
     <!-- Chỉ khi sửa tường đã vẽ -->
     <CheckBox Grid.Row="5" Grid.Column="1" Content="Không trim giao" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding NoJoin}"
               Click="OnPicked" Focusable="False" Margin="0,0,0,8" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <!-- Vữa bọc từng đầu tường (28/10): tên đầu theo hướng tường trên màn hình (Trái / Phải hoặc Dưới / Trên); chỉ tường hở có trát -->
+    <TextBlock Grid.Row="6" Text="Vữa đầu" Style="{StaticResource Lbl}" Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}" />
+    <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8"
+                Visibility="{Binding ShowEndCoat, Converter={StaticResource BoolToVisibility}}"
+                ToolTip="Lớp vữa bọc đầu tường hở. Bỏ chọn khi đầu tường áp vào khung cửa, cột…">
+      <CheckBox Content="{Binding LowEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LowEndCoat}" Click="OnPicked" Focusable="False" />
+      <CheckBox Content="{Binding HighEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HighEndCoat}" Click="OnPicked" Focusable="False"
+                Margin="14,0,0,0" />
+    </StackPanel>
     <!-- Sửa nhanh: hàng icon (tên khi rê chuột) — thứ bậc nút 27/10 -->
-    <DockPanel Grid.Row="6" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel Grid.Row="7" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa tường">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
       </Button>

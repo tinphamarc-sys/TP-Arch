@@ -120,6 +120,8 @@ namespace TPArch.Core.Walls
             merged.Path = WallPath.Clean(RemoveStraightJoints(path, merged.Closed), merged.Closed);
             merged.Joins = new WallJoins();
             merged.Openings = new List<WallOpening>();
+            merged.NoStartCoat = !merged.Closed && a.NoStartCoat;
+            merged.NoEndCoat = !merged.Closed && b.NoEndCoat;
             if (first.Host != null || second.Host != null)
             {
                 merged.Host = null;

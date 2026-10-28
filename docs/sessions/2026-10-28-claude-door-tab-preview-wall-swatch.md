@@ -31,3 +31,12 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #2
   hoa văn trên hình thưa hơn (4.5 px).
 - Test Core 827 xanh; biên dịch thử sạch. Chờ thử F 578–582.
 
+## Lần 3 (ảnh tường có ghi chú)
+- "Thêm nút on/off lớp vữa cho mỗi đầu tường": `Wall.NoStartCoat / NoEndCoat` (mặc định bọc; trường có mặc định → không tăng version, test round-trip);
+  `WallLayout.CoatAt` + `WallGeometry.AddCaps` (tắt → khép dải trát bằng đầu lõi); `ReversePath` đổi cờ, `WallSplit` giữ cờ ở đầu thật, `WallMerge` lấy đầu
+  ngoài cùng. Giao diện: mini panel sửa tường hàng "Vữa đầu" hai ô tên theo hướng màn hình (Core `WallEnds`: Trái / Phải, tường đứng Dưới / Trên) — người dùng
+  không phải biết điểm đầu đường vẽ. Spec wall-joins.md.
+- "Điểm đang không nằm ở tim tường": grip dời bị đẩy dọc tim 2 × bề dày khỏi giữa (để tránh grip cửa) → đặt đúng giữa tim, chỉ lùi khi có cửa ở giữa
+  (Core `WallGripRules.MoveGripPoint`).
+- Test Core 834 xanh; biên dịch thử sạch. Chờ thử F 583–585.
+

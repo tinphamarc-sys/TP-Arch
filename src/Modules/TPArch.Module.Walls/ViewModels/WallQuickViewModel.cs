@@ -27,6 +27,11 @@ namespace TPArch.Module.Walls.ViewModels
         private string _heightValue = "3200";
         private string _levelHeightText = string.Empty;
         private bool _noJoin;
+        private bool _showEndCoat;
+        private string _lowEndLabel = "Trái";
+        private string _highEndLabel = "Phải";
+        private bool _lowEndCoat = true;
+        private bool _highEndCoat = true;
         private string _offsetCommitted = "0";
         private string _heightCommitted = "3200";
 
@@ -172,6 +177,50 @@ namespace TPArch.Module.Walls.ViewModels
             }
         }
 
+        /// <summary>Hàng "Vữa đầu" (bật / tắt lớp vữa bọc từng đầu tường — 28/10): chỉ khi sửa tường hở có trát.</summary>
+        public bool ShowEndCoat
+        {
+            get => _showEndCoat;
+            private set => SetProperty(ref _showEndCoat, value);
+        }
+
+        /// <summary>Tên đầu thấp / cao theo hướng tường trên màn hình: "Trái" / "Phải" hoặc "Dưới" / "Trên".</summary>
+        public string LowEndLabel
+        {
+            get => _lowEndLabel;
+            private set => SetProperty(ref _lowEndLabel, value);
+        }
+
+        public string HighEndLabel
+        {
+            get => _highEndLabel;
+            private set => SetProperty(ref _highEndLabel, value);
+        }
+
+        public bool LowEndCoat
+        {
+            get => _lowEndCoat;
+            set
+            {
+                if (SetProperty(ref _lowEndCoat, value) && !_loading)
+                {
+                    Raise(new WallQuickPatch { EndCoatLow = value });
+                }
+            }
+        }
+
+        public bool HighEndCoat
+        {
+            get => _highEndCoat;
+            set
+            {
+                if (SetProperty(ref _highEndCoat, value) && !_loading)
+                {
+                    Raise(new WallQuickPatch { EndCoatHigh = value });
+                }
+            }
+        }
+
         public ICommand FlipCommand { get; }
 
         public ICommand DeleteCommand { get; }
@@ -220,6 +269,24 @@ namespace TPArch.Module.Walls.ViewModels
                 _heightCommitted = HeightValue;
                 LevelHeightText = levelHeightText ?? string.Empty;
                 NoJoin = noJoin;
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        /// <summary>Nạp hàng "Vữa đầu" theo tường đầu tiên đang sửa (không phát <see cref="Changed"/>); <paramref name="show"/> false = ẩn hàng.</summary>
+        internal void LoadEndCoat(bool show, string lowLabel, string highLabel, bool lowOn, bool highOn)
+        {
+            _loading = true;
+            try
+            {
+                ShowEndCoat = show;
+                LowEndLabel = lowLabel;
+                HighEndLabel = highLabel;
+                LowEndCoat = lowOn;
+                HighEndCoat = highOn;
             }
             finally
             {

@@ -669,6 +669,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 580 | Kiểu tường mã dài (vd. 20_T230, 20_T110) | Mã không đè lên hình: hình bám phải cạnh bề dày, mã dài quá thì cắt "…"; rê chuột thấy đủ: dày · vật liệu · trát · mô tả |
 | 581 | (Sửa 28/10 lần 2) Đặt cửa → Tab nhiều lần liên tiếp (gõ số, Enter; lại Tab…), cả khi đã dời bảng / đổi màn hình | Ô số LUÔN nằm đè lên số dim đang tô cam (không nhảy lên góc trên trái màn hình) |
 | 582 | Mở AutoCAD, palette đang hiện sẵn tab Tường | Hình mẫu mỗi kiểu có đúng hoa văn hatch của vật liệu ngay (không phải mọi kiểu cùng gạch chéo); ⚙ › Vật liệu đổi mẫu (vd. Gạch nung → NET) → hình kiểu dùng vật liệu đó đổi theo |
+| 583 | (28/10) Bấm chọn một tường hở có trát (ngang) → mini panel hàng "Vữa đầu": bỏ ô Trái | Đầu trái hết lớp vữa bọc: nét trát dừng bằng đầu tường (khép bằng nét ngắn), đầu phải vẫn bọc; Ctrl+Z một lần là về như cũ |
+| 584 | Tường đứng → hàng "Vữa đầu" ghi Dưới / Trên; chọn nhiều tường rồi bỏ ô | Mỗi tường tắt đúng đầu dưới / trái của nó; tường kín hoặc không trát → không có hàng "Vữa đầu" |
+| 585 | Bấm chọn tường thẳng | Grip dời tường (ô vuông giữa) nằm ĐÚNG giữa tim tường; tường có cửa ở giữa → grip lùi ra ngoài mép cửa, vẫn trên tim |
 
 ## G. Gửi kết quả cho Claude
 

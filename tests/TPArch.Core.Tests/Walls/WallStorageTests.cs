@@ -32,6 +32,18 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void End_Coat_Flags_Round_Trip_And_Are_Omitted_When_Default()
+        {
+            Wall wall = Straight(1000, 110, WallJustification.Left);
+            Assert.DoesNotContain("noStartCoat", JsonCodec.Serialize(wall));   // bản vẽ cũ / mặc định: không ghi thêm trường
+
+            wall.NoEndCoat = true;
+            Wall copy = WallStorage.Serializer.Unwrap(WallStorage.Serializer.Wrap(wall));
+            Assert.False(copy.NoStartCoat);
+            Assert.True(copy.NoEndCoat);
+        }
+
+        [Fact]
         public void Json_Uses_Stable_Field_Names()
         {
             string json = JsonCodec.Serialize(Straight(1000, 110, WallJustification.Left));

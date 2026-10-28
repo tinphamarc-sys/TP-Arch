@@ -99,6 +99,7 @@ namespace TPArch.Module.Walls.Services
             IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
             _viewModel.Load(false, types, settings.Materials, WallsRuntime.Types?.Current?.Id ?? string.Empty, draw.Justification, draw.AxisOffset,
                 draw.ManualHeight, draw.ManualHeight ? draw.ManualHeightValue : auto, "theo tầng: " + N(auto), false);
+            _viewModel.LoadEndCoat(false, "Trái", "Phải", true, true);
         }
 
         /// <summary>Bấm chọn tường (không lệnh): bảng sửa, giá trị của tường đầu tiên.</summary>
@@ -123,6 +124,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             _viewModel.Load(true, types, WallsRuntime.Settings.GetCurrent().Materials, first.TypeId, first.Justification, first.AxisOffset, first.IsManualHeight, first.Height,
                 first.IsManualHeight ? "đang nhập tay" : "theo tầng của tường", first.NoJoin);
+            (string low, string high) = WallEnds.Labels(first);
+            _viewModel.LoadEndCoat(WallEnds.HasEndCoat(first), low, high, WallEnds.CoatOn(first, low: true), WallEnds.CoatOn(first, low: false));
             if (!wasEditing)
             {
                 Show(window);

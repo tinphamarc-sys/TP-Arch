@@ -163,6 +163,8 @@ Cập nhật: 2026-10-28 — Claude Code (web), hình tạm cửa khi Tab + hìn
   vật liệu (đọc file .pat) + dải vữa hai mặt, bám phải cạnh bề dày, mã dài tự cắt "…" (`WallTypeSwatch`). Người dùng thử 28/10: hình tạm giữ được nhưng ô số
   nhảy lên góc trên trái → sửa (`ShowModalWindow(..., false)`, không cho AutoCAD khôi phục vị trí); hình mẫu chưa đúng hoa văn → không nhớ danh sách mẫu hatch rỗng
   lúc mới mở + mẫu dự phòng Core `BuiltInHatchPatterns`. Chờ thử F 578–582.
+  Thêm (ảnh 28/10): bật / tắt lớp vữa bọc từng đầu tường (mini panel sửa tường, hàng "Vữa đầu" Trái / Phải hoặc Dưới / Trên — `Wall.NoStartCoat / NoEndCoat`,
+  Core `WallEnds`); grip dời tường đúng giữa tim (Core `WallGripRules.MoveGripPoint`). Chờ thử F 583–585.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

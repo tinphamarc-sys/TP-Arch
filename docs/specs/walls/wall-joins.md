@@ -44,6 +44,10 @@ joins: {
 - `stem` / `butt` không vẽ nắp; `extend` vẽ nắp kết cấu + nắp trát (nếu một trong hai mặt có trát) trên `finishCut`.
 - Đầu **không nối** (tường hở) có trát: lớp trát bọc đầu (sửa 27/10, người dùng báo "phải có lớp vữa kết thúc") — nét trát kéo qua đầu lõi
   `EndCoat` = lớp trát dày nhất hai mặt, nắp trát nối nét trát trái ↔ phải; mặt không trát kéo mép ra nối vào nắp (`WallLayout.EndCoat`).
+- Bật / tắt bọc từng đầu (người dùng yêu cầu 28/10 — đầu tường áp khung cửa, cột): `Wall.NoStartCoat / NoEndCoat` (mặc định bọc, không tăng version);
+  tắt → nét trát dừng bằng đầu lõi, dải trát khép bằng nét ngang (`WallLayout.CoatAt`). Mini panel sửa tường hàng "Vữa đầu": hai ô theo hướng tường trên màn hình
+  (Trái / Phải, tường đứng Dưới / Trên — Core `WallEnds`), áp cho mọi tường đang chọn (mỗi tường tự tính đầu trái / dưới). Đảo chiều / tách / gộp giữ cài
+  đặt đúng đầu thật (chỗ cắt mới mặc định bọc).
 - Station ngoài [0, L] được phép ở hai đầu tường hở (đoạn kéo dài).
 
 ## Vẽ (WallGeometry)

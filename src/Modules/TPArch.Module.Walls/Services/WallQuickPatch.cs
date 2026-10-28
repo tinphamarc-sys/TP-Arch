@@ -24,6 +24,12 @@ namespace TPArch.Module.Walls.Services
 
         public bool? NoJoin { get; set; }
 
+        /// <summary>Bọc vữa đầu "thấp" (trái / dưới — <see cref="WallEnds"/>) của mỗi tường: true bật, false tắt.</summary>
+        public bool? EndCoatLow { get; set; }
+
+        /// <summary>Bọc vữa đầu "cao" (phải / trên).</summary>
+        public bool? EndCoatHigh { get; set; }
+
         /// <summary>Lật thân tường sang phía kia đường vẽ.</summary>
         public bool Flip { get; set; }
 
@@ -87,6 +93,16 @@ namespace TPArch.Module.Walls.Services
             if (NoJoin.HasValue)
             {
                 wall.NoJoin = NoJoin.Value;
+            }
+
+            if (EndCoatLow.HasValue)
+            {
+                WallEnds.SetCoat(wall, low: true, EndCoatLow.Value);
+            }
+
+            if (EndCoatHigh.HasValue)
+            {
+                WallEnds.SetCoat(wall, low: false, EndCoatHigh.Value);
             }
 
             IReadOnlyList<string> errors = WallValidator.Validate(wall);

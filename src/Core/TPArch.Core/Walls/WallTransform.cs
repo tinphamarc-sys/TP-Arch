@@ -90,6 +90,11 @@ namespace TPArch.Core.Walls
                 }
             }
 
+            if (!wall.Closed)
+            {
+                (wall.NoStartCoat, wall.NoEndCoat) = (wall.NoEndCoat, wall.NoStartCoat); // bọc vữa đầu ↔ cuối đi theo đầu tường
+            }
+
             double Flip(double station)
             {
                 double s = total - station;

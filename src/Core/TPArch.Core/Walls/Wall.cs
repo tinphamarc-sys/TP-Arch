@@ -105,6 +105,16 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "host", Order = 21, EmitDefaultValue = false)]
         public Grids.GridSpanHost? Host { get; set; }
 
+        /// <summary>
+        /// Tắt lớp vữa bọc đầu tường HỞ ở điểm đầu / điểm cuối đường vẽ (người dùng yêu cầu 28/10 — vd. đầu tường áp vào khung cửa, cột): nét trát
+        /// dừng bằng đầu lõi. Mặc định bọc. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "noStartCoat", Order = 22, EmitDefaultValue = false)]
+        public bool NoStartCoat { get; set; }
+
+        [DataMember(Name = "noEndCoat", Order = 23, EmitDefaultValue = false)]
+        public bool NoEndCoat { get; set; }
+
         /// <summary>Khoảng dời mặt trái so với đường vẽ (theo "Vẽ từ" + lệch tim).</summary>
         public double LeftFaceOffset => WallJustification.LeftOffset(Justification, Thickness) + AxisOffset;
 
@@ -162,6 +172,8 @@ namespace TPArch.Core.Walls
             Joins = new WallJoins();
             NoJoin = false;
             AxisOffset = 0;
+            NoStartCoat = false;
+            NoEndCoat = false;
         }
     }
 
