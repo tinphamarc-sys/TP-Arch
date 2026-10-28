@@ -74,6 +74,11 @@ namespace TPArch.UI.Hatching
             return _warmUp;
         }
 
+        /// <summary>Định nghĩa mẫu theo tên (đọc trên luồng giao diện); null nếu tên rỗng / không có trong file .pat.</summary>
+        public static HatchPattern? Find(string? name) => string.IsNullOrWhiteSpace(name)
+            ? null
+            : Patterns.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+
         /// <summary>Ảnh xem trước theo tên mẫu; null nếu tên rỗng / không có trong danh sách.</summary>
         public static ImageSource? Get(string? name)
         {

@@ -65,3 +65,6 @@
 - 2026-10-28 — Phím một chạm trong lệnh (PreTranslateMessage) cướp Tab của Dynamic Input (gõ chiều dài → Tab sang ô góc): đếm ký tự người dùng đang gõ dở
   (chữ / số / dấu, Backspace trừ, Enter / Space / Esc / bấm chuột về 0) — đang gõ dở thì KHÔNG chặn phím nào (`KeyHook._typed`). Ô số WPF mở bằng phím có
   thể bị AutoCAD giành lại focus ngay → bỏ qua `Deactivated` trong ~400 ms đầu, lấy lại focus (`DimInputBox.Show`).
+- 2026-10-28 — Jig trả từ khóa (vd. Tab → `_Distance`) là `ed.Drag` đã KẾT THÚC → hình jig biến mất trong lúc hỏi tiếp (ô số modal). Muốn giữ hình: vẽ lại
+  bằng entity tạm qua `TransientManager` (`TransientPreview`) trước khi hỏi, Dispose sau — `OpeningPlacementJig.Freeze` dùng chung code vẽ với `WorldDraw`
+  qua `ISketch` (WorldGeometry / entity tạm), gọi `ed.UpdateScreen()` để hiện ngay.

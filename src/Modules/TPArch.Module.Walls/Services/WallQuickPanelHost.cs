@@ -97,7 +97,7 @@ namespace TPArch.Module.Walls.Services
             ProjectSettings settings = WallsRuntime.Settings.GetCurrent();
             double auto = SettingsRules.WallHeight(settings);
             IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
-            _viewModel.Load(false, types, WallsRuntime.Types?.Current?.Id ?? string.Empty, draw.Justification, draw.AxisOffset,
+            _viewModel.Load(false, types, settings.Materials, WallsRuntime.Types?.Current?.Id ?? string.Empty, draw.Justification, draw.AxisOffset,
                 draw.ManualHeight, draw.ManualHeight ? draw.ManualHeightValue : auto, "theo tầng: " + N(auto), false);
         }
 
@@ -121,7 +121,7 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader(type is null ? "Tường (chưa có kiểu)" : "Tường " + type.Code,
                 walls.Count == 1 ? (first.Name.Length > 1 ? first.Name : string.Empty) : walls.Count.ToString(CultureInfo.InvariantCulture) + " tường", WallIcon);
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
-            _viewModel.Load(true, types, first.TypeId, first.Justification, first.AxisOffset, first.IsManualHeight, first.Height,
+            _viewModel.Load(true, types, WallsRuntime.Settings.GetCurrent().Materials, first.TypeId, first.Justification, first.AxisOffset, first.IsManualHeight, first.Height,
                 first.IsManualHeight ? "đang nhập tay" : "theo tầng của tường", first.NoJoin);
             if (!wasEditing)
             {

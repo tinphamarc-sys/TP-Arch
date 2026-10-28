@@ -640,7 +640,7 @@ namespace TPArch.Module.Walls.ViewModels
                 WallTypes.Clear();
                 foreach (WallType type in _types.Types)
                 {
-                    WallTypes.Add(new WallTypeItem(type));
+                    WallTypes.Add(new WallTypeItem(type, _current.Materials));
                 }
             }
             finally
@@ -731,6 +731,7 @@ namespace TPArch.Module.Walls.ViewModels
             OnPropertyChanged(nameof(MaterialId));
             OnPropertyChanged(nameof(AutoHeightText));
             HeightChanged();
+            ReloadTypes(); // hình mẫu kiểu tường vẽ theo mẫu hatch của vật liệu
         }
 
         /// <summary>Tường đang sửa có vật liệu đã bị xóa khỏi Cài đặt → vẫn hiện để người dùng thấy và đổi.</summary>

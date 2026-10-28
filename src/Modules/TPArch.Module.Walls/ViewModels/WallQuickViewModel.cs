@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
+using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using TPArch.Module.Walls.Services;
 using TPArch.UI.Mvvm;
@@ -188,7 +189,7 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand TypesCommand { get; }
 
         /// <summary>Nạp giá trị (không phát <see cref="Changed"/>).</summary>
-        internal void Load(bool isEdit, IEnumerable<WallType> types, string typeId, string justification, double axisOffset,
+        internal void Load(bool isEdit, IEnumerable<WallType> types, IReadOnlyList<MaterialDefinition> materials, string typeId, string justification, double axisOffset,
             bool manualHeight, double height, string levelHeightText, bool noJoin)
         {
             _loading = true;
@@ -196,12 +197,13 @@ namespace TPArch.Module.Walls.ViewModels
             {
                 IsEdit = isEdit;
                 string keep = typeId ?? string.Empty;
-                if (!Types.Select(t => t.Id).SequenceEqual(types.Select(t => t.Id)))
+                List<WallTypeItem> items = types.Select(t => new WallTypeItem(t, materials)).ToList();
+                if (!Types.Select(t => t.Signature).SequenceEqual(items.Select(t => t.Signature)))
                 {
                     Types.Clear();
-                    foreach (WallType type in types)
+                    foreach (WallTypeItem item in items)
                     {
-                        Types.Add(new WallTypeItem(type));
+                        Types.Add(item);
                     }
                 }
 
