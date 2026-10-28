@@ -682,6 +682,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 593 | (Sửa 28/10) Bấm chọn một cửa → mini panel: bấm lần lượt Lật bản lề, Mở vào / ra, đổi Kiểu, bỏ / chọn "Bọc hai má", Tab gõ số dim + Enter | Sau MỖI thao tác cửa đổi ngay và mini panel VẪN MỞ, cửa vẫn được chọn (grip xanh) để sửa tiếp; Ctrl+Z một lần lùi đúng một thao tác |
 | 594 | Như 593 trên bản vẽ CÓ bảng thống kê cửa | Bảng cập nhật ngay, mini panel vẫn mở; không thêm bước UNDO thừa |
 | 595 | Mini panel cửa → Dời cửa → rê, bấm đặt (hoặc Esc) / kéo grip cửa | Xong là cửa được chọn lại, mini panel hiện lại |
+| 596 | (28/10) Tường ngang + tường đứng chạm vào (chữ T, có trát) → tab Tường › SỬA › icon "Bo góc đặc" (hoặc gõ BD) → rê gần góc trong | Cung bo tạm màu cam hiện ở góc gần con trỏ (chỉ phía phòng, không trong thân tường) |
+| 597 | Bấm góc → Enter | Góc trong lấp đặc: mép lõi là cung R300, hatch phủ phần lấp, nét trát chạy theo cung; tường ngang hở mép đoạn bị lấp (không còn nét thẳng cắt ngang phần lấp); Ctrl+Z một lần là về |
+| 598 | Trong lệnh: Bánkính → 500; Vát → bấm góc khác | Bán kính / vát mới áp; vát = đoạn thẳng chéo |
+| 599 | Trong lệnh: Xóa → bấm góc đã bo | Góc về như cũ |
+| 600 | Dời / kéo grip tường đứng, Gộp / Tách tường ngang, MIRROR | Bo vẫn đúng góc (đi theo đầu tường), tường ngang tự hở mép đúng chỗ mới |
 
 ## G. Gửi kết quả cho Claude
 

@@ -25,7 +25,7 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
     | CC | cửa | SN | sàn |
     | TC | tách | PG | phòng |
     | GT | gộp | VT | vẽ trục |
-    | BG | bo góc | LT / XT | lên / xuống tầng |
+    | BG | bo góc | BD | bo góc đặc | LT / XT | lên / xuống tầng |
     | CT | cột | | |
 
   - Ghi vào **acad.pgp** trong một khối riêng có đánh dấu, ở CUỐI file (gõ tắt cuối file thắng), rồi nạp lại (`RE-INIT` 16).

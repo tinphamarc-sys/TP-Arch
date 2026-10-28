@@ -42,6 +42,7 @@ namespace TPArch.Module.Walls.ViewModels
             SplitCommand = new RelayCommand(() => SplitRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             MergeCommand = new RelayCommand(() => MergeRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             FilletCommand = new RelayCommand(() => FilletRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            CornerFillCommand = new RelayCommand(() => CornerFillRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
             TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
@@ -62,6 +63,9 @@ namespace TPArch.Module.Walls.ViewModels
 
         /// <summary>Người dùng bấm "◠ Bo / vát góc".</summary>
         public event EventHandler? FilletRequested;
+
+        /// <summary>Người dùng bấm "Bo góc đặc".</summary>
+        public event EventHandler? CornerFillRequested;
 
         public ObservableCollection<WallTypeItem> Types { get; } = new ObservableCollection<WallTypeItem>();
 
@@ -230,6 +234,8 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand MergeCommand { get; }
 
         public ICommand FilletCommand { get; }
+
+        public ICommand CornerFillCommand { get; }
 
         public ICommand CommitOffsetCommand { get; }
 

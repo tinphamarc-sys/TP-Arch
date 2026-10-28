@@ -81,6 +81,9 @@
           <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="Bo / vát góc">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Fillet}" />
           </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding CornerFillCommand}" ToolTip="Bo góc đặc">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.CornerFill}" />
+          </Button>
           <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TrimCommand}" ToolTip="Trim giao">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Trim}" />
           </Button>

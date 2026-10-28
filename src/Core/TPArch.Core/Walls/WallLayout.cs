@@ -78,6 +78,42 @@ namespace TPArch.Core.Walls
         public double EndCoat { get; }
 
         /// <summary>Lớp vữa bọc ở điểm đầu (<paramref name="atStart"/>) / điểm cuối: <see cref="EndCoat"/>, hoặc 0 nếu đầu đó tắt bọc (<see cref="Wall.NoStartCoat"/>).</summary>
+        /// <summary>
+        /// Hình bo góc đặc (<see cref="Wall.FillAt"/>) ở một đầu đã nối kiểu thân phụ: góc giữa mặt <paramref name="left"/> của tường này và mặt tường kia
+        /// (đường cắt của chỗ nối). <paramref name="finish"/> = nét trát (bán kính trừ lớp trát mặt đó; mặt không trát → null). Null nếu không có bo / không nối.
+        /// </summary>
+        public CornerFillShape? FillShape(bool atStart, bool left, bool finish)
+        {
+            CornerFill? fill = Closed ? null : Wall.FillAt(atStart, left);
+            EndJoin? join = atStart ? _start : _end;
+            if (fill is null || join is null || join.Kind != EndJoinKind.Stem)
+            {
+                return null;
+            }
+
+            double side = left ? 1 : -1;
+            if (finish && !HasFinishOn(side))
+            {
+                return null;
+            }
+
+            double offset = FaceOn(side, finish);
+            double station = atStart ? StartStation(offset, finish) : EndStation(offset, finish);
+            Vector2 corner = PointAtStation(station, offset);
+            int segment = atStart ? 0 : LastSegment;
+            Vector2 along = atStart ? Frame.Direction(0) : Frame.Direction(LastSegment) * -1;
+            JoinLine cut = finish ? join.FinishCut : join.Cut;
+            Vector2 other = cut.Direction;
+            if (other.Dot(Frame.Normal(segment)) * side < 0)
+            {
+                other *= -1;
+            }
+
+            double coat = finish ? (left ? Wall.Finishes.Left.Thickness : Wall.Finishes.Right.Thickness) : 0;
+            double radius = fill.Chamfer ? fill.Radius : Math.Max(fill.Radius - coat, 1);
+            return CornerFillGeometry.Compute(corner, along, other, radius, fill.Chamfer);
+        }
+
         /// <summary>Lớp vữa bọc má cửa: <see cref="EndCoat"/>, 0 nếu cửa tắt bọc (<see cref="WallOpening.NoJambCoat"/>) hoặc tường không trát.</summary>
         public double JambCoat(WallOpening opening) => opening is null || opening.NoJambCoat ? 0 : EndCoat;
 

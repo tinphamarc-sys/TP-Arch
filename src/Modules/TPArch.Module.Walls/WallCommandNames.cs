@@ -31,6 +31,7 @@ namespace TPArch.Module.Walls
         public const string Types = "TPA_WALLTYPES";            // Bảng kiểu tường: thêm / sửa / xóa kiểu, tường cùng kiểu đổi theo (R2a)
         public const string Split = "TPA_WALL_SPLIT";           // Tách tường: 2 điểm / 1 điểm / cạnh → đoạn riêng, đổi kiểu đoạn đó (27/10)
         public const string Merge = "TPA_WALL_MERGE";           // Gộp hai tường nối đầu nhau (thẳng hàng / góc) thành một (27/10)
+        public const string CornerFill = "TPA_WALL_CORNERFILL"; // Bo góc đặc: lấp góc trong chỗ thân phụ chạm tường (cung / vát), có hatch + trát (28/10)
         public const string Fillet = "TPA_WALL_FILLET";         // Bo / vát góc tường (đo ở mặt trong), góc hai tường chạm nhau tự gộp (27/10)
 
         // Tab "MB Tường" — spec docs/specs/walls/plan-walls.md

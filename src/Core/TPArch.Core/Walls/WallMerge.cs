@@ -122,6 +122,15 @@ namespace TPArch.Core.Walls
             merged.Openings = new List<WallOpening>();
             merged.NoStartCoat = !merged.Closed && a.NoStartCoat;
             merged.NoEndCoat = !merged.Closed && b.NoEndCoat;
+            merged.CornerFills = null;
+            if (!merged.Closed)
+            {
+                foreach (CornerFill fill in (a.CornerFills ?? new List<CornerFill>()).Where(f => f.AtStart)
+                    .Concat((b.CornerFills ?? new List<CornerFill>()).Where(f => !f.AtStart)))
+                {
+                    merged.SetFill(fill.AtStart, fill.Left, fill.Clone());
+                }
+            }
             if (first.Host != null || second.Host != null)
             {
                 merged.Host = null;
@@ -163,6 +172,11 @@ namespace TPArch.Core.Walls
             foreach (WallOpening opening in wall.Openings)
             {
                 opening.Swing = opening.Swing == OpeningSwing.Left ? OpeningSwing.Right : OpeningSwing.Left;
+            }
+
+            foreach (CornerFill fill in wall.CornerFills ?? new List<CornerFill>())
+            {
+                fill.Side = fill.Left ? CornerFill.RightSide : CornerFill.LeftSide;
             }
         }
 

@@ -115,6 +115,47 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "noEndCoat", Order = 23, EmitDefaultValue = false)]
         public bool NoEndCoat { get; set; }
 
+        /// <summary>
+        /// Bo góc đặc ở đầu tường thân phụ (<see cref="CornerFill"/>, 28/10); null = không có (không ghi trường → tường cũ / mặc định giữ nguyên dữ liệu).
+        /// Mỗi (đầu, mặt) tối đa một mục.
+        /// </summary>
+        [DataMember(Name = "cornerFills", Order = 24, EmitDefaultValue = false)]
+        public List<CornerFill>? CornerFills { get; set; }
+
+        /// <summary>Bo góc đặc ở đầu <paramref name="atStart"/>, mặt <paramref name="left"/>; null nếu không có.</summary>
+        public CornerFill? FillAt(bool atStart, bool left)
+        {
+            if (CornerFills is null)
+            {
+                return null;
+            }
+
+            foreach (CornerFill fill in CornerFills)
+            {
+                if (fill.AtStart == atStart && fill.Left == left && fill.Radius > 0)
+                {
+                    return fill;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Đặt / thay bo góc đặc (<paramref name="fill"/> null = bỏ) ở đầu + mặt.</summary>
+        public void SetFill(bool atStart, bool left, CornerFill? fill)
+        {
+            CornerFills?.RemoveAll(f => f.AtStart == atStart && f.Left == left);
+            if (fill != null)
+            {
+                (CornerFills ??= new List<CornerFill>()).Add(fill);
+            }
+
+            if (CornerFills != null && CornerFills.Count == 0)
+            {
+                CornerFills = null;
+            }
+        }
+
         /// <summary>Khoảng dời mặt trái so với đường vẽ (theo "Vẽ từ" + lệch tim).</summary>
         public double LeftFaceOffset => WallJustification.LeftOffset(Justification, Thickness) + AxisOffset;
 
@@ -146,6 +187,12 @@ namespace TPArch.Core.Walls
             Openings ??= new List<WallOpening>();
             Joins ??= new WallJoins();
             OpeningRefs ??= new Dictionary<string, long>(StringComparer.Ordinal);
+            CornerFills?.RemoveAll(f => f is null);
+            if (CornerFills != null && CornerFills.Count == 0)
+            {
+                CornerFills = null;
+            }
+
             Path.RemoveAll(v => v is null);
             Openings.RemoveAll(o => o is null);
         }
@@ -174,6 +221,7 @@ namespace TPArch.Core.Walls
             AxisOffset = 0;
             NoStartCoat = false;
             NoEndCoat = false;
+            CornerFills = null;
         }
     }
 

@@ -175,6 +175,7 @@ namespace TPArch.Core.Shortcuts
             ("TC", "TPA_WALL_SPLIT", "Tách tường"),
             ("GT", "TPA_WALL_MERGE", "Gộp tường"),
             ("BG", "TPA_WALL_FILLET", "Bo / vát góc tường"),
+            ("BD", "TPA_WALL_CORNERFILL", "Bo góc đặc"),
             ("CT", "TPA_COLUMN_PLACE", "Đặt cột"),
             ("DM", "TPA_BEAM_DRAW", "Vẽ dầm"),
             ("SN", "TPA_SLAB_PICK", "Sàn"),

@@ -218,4 +218,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - 28/10: giữ mini panel cửa sau mỗi thao tác — block cửa vẽ lại có mã mới → `ReselectDoor` / `ReselectDoorAnywhere` (Openings.cs) sau `TPA_OPENING_QUICKEDIT`, grip
   (`GripApply`), Dời từ panel (`TPA_OPENING_EDIT`, thêm cờ Redraw). `TPA_OPENING_QUICKEDIT` tự `UpdateSchedules` (watcher bỏ qua lệnh này); `TPA_WALL_SCHEDULE_UPDATE` có
   `UsePickSet | Redraw`.
+- 28/10: bo góc đặc — `Commands/WallCommands.CornerFill.cs` (`TPA_WALL_CORNERFILL`: bấm góc trong ở đầu thân phụ, xem trước PointMonitor, Bánkính / Vát / Bo / Xóa) → `Wall.CornerFills`
+  (Core `CornerFill`, `WallLayout.FillShape`, `WallGeometry` mép bo + hatch, `WallJoiner.AddFillGap` hở mặt tường kia). Nút icon `Tpa.Icon.CornerFill` (tab + mini panel), gõ tắt BD.
 

@@ -68,12 +68,27 @@ namespace TPArch.Core.Walls
 
                 double from = layout.StartStation(offset, finish);
                 double to = layout.EndStation(offset, finish);
+
+                // Bo góc đặc (28/10): mặt dừng ở điểm tiếp xúc, mép bo nối sang mặt tường kia.
+                bool left = line == LineKind.Left || line == LineKind.LeftFinish;
+                CornerFillShape? fillStart = layout.FillShape(true, left, finish);
+                CornerFillShape? fillEnd = layout.FillShape(false, left, finish);
+                from += fillStart?.Distance ?? 0;
+                to -= fillEnd?.Distance ?? 0;
                 foreach ((double a, double b) in LineIntervals(frame, from, to, cuts))
                 {
                     List<Vector2> points = frame.Extract(vertices, offset, a, b);
                     if (points.Count >= 2)
                     {
                         target.Add(new WallPiece(points, false));
+                    }
+                }
+
+                foreach (CornerFillShape? fill in new[] { fillStart, fillEnd })
+                {
+                    if (fill != null)
+                    {
+                        target.Add(new WallPiece(fill.Edge, false));
                     }
                 }
             }
@@ -91,6 +106,17 @@ namespace TPArch.Core.Walls
             }
 
             AddHatch(shape, layout, openings, joins);
+            foreach (bool atStart in new[] { true, false })
+            {
+                foreach (bool left in new[] { true, false })
+                {
+                    if (layout.FillShape(atStart, left, finish: false) is CornerFillShape fill)
+                    {
+                        shape.HatchRegions.Add(new IReadOnlyList<Vector2>[] { fill.Region() });
+                    }
+                }
+            }
+
             AddCaps(shape, layout);
 
             foreach (WallOpening opening in openings)

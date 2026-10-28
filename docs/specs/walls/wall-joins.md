@@ -90,3 +90,19 @@ joins: {
 | Cửa đè chỗ hở | cửa trên O tại station 3000 | báo lỗi |
 | Nút T 3 đầu | W1 (0,0)→(3000,0), W3 (3000,0)→(6000,0) dày 200, W2 (3000,0)→(3000,3000) dày 100 | W1–W3 nối thẳng; W2 thân phụ từ y = 100; W1 hở [2950, 3000], W3 hở [0, 50] |
 | Nút chữ thập | 4 đoạn dày 200 gặp tại (3000, 0) | 1 cặp nối thẳng + 2 thân phụ dài 2900; tổng diện tích = phần hợp |
+
+## Bo góc đặc (người dùng yêu cầu 28/10, ảnh: góc trong chỗ hai tường gặp nhau lấp đặc, mép là cung bo)
+
+- Lệnh `TPA_WALL_CORNERFILL` (gõ tắt BD, icon "Bo góc đặc" ở hàng SỬA tab Tường + mini panel tường): bấm vào GÓC TRONG chỗ một tường chạm tường khác (chữ T,
+  góc L — đầu thân phụ), xem trước cung theo con trỏ; từ khóa Bánkính / Vát / Bo / Xóa; bấm nhiều góc, Enter xong; một lần U hoàn tác cả lệnh.
+- Dữ liệu: `Wall.CornerFills` trên tường THÂN PHỤ (đầu + mặt + bán kính đo ở mặt lõi + vát), null khi không có (không tăng version). Hình học Core:
+  `CornerFillGeometry.Compute` (cung tiếp xúc hai mặt / đoạn vát), `WallLayout.FillShape` (từ đường cắt của chỗ nối), `WallGeometry` (mặt dừng ở điểm tiếp xúc
+  + mép bo; hatch vùng lấp; nét trát bán kính trừ lớp trát), `WallJoiner.Stem` hở mặt (+ nét trát) tường kia từ góc tới điểm tiếp xúc.
+- Đảo chiều / tách / gộp giữ bo ở đúng đầu (tách: chỉ đầu thật; gộp: đầu ngoài cùng). Chỉ đầu nối kiểu thân phụ (T / L); chữ thập, nối thẳng: chưa.
+- Chưa: khối lượng chưa cộng phần lấp; nét trát bo chỉ khi thân phụ có trát mặt đó; khi vai trò chính / phụ của góc L đổi (sửa tường), bo nằm ở đầu tường không
+  còn là thân phụ sẽ không vẽ — bo lại.
+
+| Ca | Dữ liệu | Kết quả |
+| --- | --- | --- |
+| T bo R300 | Chủ (0,0)→(6000,0) dày 200 giữa tim; thân phụ (3000,−3000)→(3000,0) dày 100, bo đầu cuối mặt trái | Mặt trái thân phụ dừng ở (2950, −400), cung tới (2650, −100); hatch vùng lấp; chủ hở mặt dưới [2650, 2950] |
+

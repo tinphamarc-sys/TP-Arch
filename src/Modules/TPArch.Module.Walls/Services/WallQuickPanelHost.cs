@@ -46,6 +46,7 @@ namespace TPArch.Module.Walls.Services
             _viewModel.SplitRequested += (sender, args) => SendOnDrawing(WallCommandNames.Split); // bấm điểm cắt trên bản vẽ ngay
             _viewModel.MergeRequested += (sender, args) => SendOnDrawing(WallCommandNames.Merge);
             _viewModel.FilletRequested += (sender, args) => SendOnDrawing(WallCommandNames.Fillet);
+            _viewModel.CornerFillRequested += (sender, args) => SendOnDrawing(WallCommandNames.CornerFill);
         }
 
         private void SendOnDrawing(string command)

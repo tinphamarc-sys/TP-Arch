@@ -93,6 +93,10 @@ namespace TPArch.Core.Walls
             if (!wall.Closed)
             {
                 (wall.NoStartCoat, wall.NoEndCoat) = (wall.NoEndCoat, wall.NoStartCoat); // bọc vữa đầu ↔ cuối đi theo đầu tường
+                foreach (CornerFill fill in wall.CornerFills ?? new List<CornerFill>())
+                {
+                    fill.End = fill.AtStart ? CornerFill.EndEnd : CornerFill.StartEnd; // bo góc đặc đi theo đầu tường
+                }
             }
 
             double Flip(double station)
