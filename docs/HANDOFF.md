@@ -160,7 +160,9 @@ Cập nhật: 2026-10-28 — Claude Code (web), hình tạm cửa khi Tab + hìn
   **PR #29 đã merge** (mọi mục từ "Giao diện gọn" tới đây).
 - **Hình tạm cửa khi Tab + hình mẫu kiểu tường** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #29, PR mới — người dùng gửi ảnh 28/10): đặt cửa bấm
   Tab → cửa tạm + dim tạm giữ nguyên trên bản vẽ trong lúc gõ số, dim đang gõ tô cam (`OpeningPlacementJig.Freeze`); hình mẫu kiểu tường vẽ đúng mẫu hatch của
-  vật liệu (đọc file .pat) + dải vữa hai mặt, bám phải cạnh bề dày, mã dài tự cắt "…" (`WallTypeSwatch`). Chờ thử F 578–580.
+  vật liệu (đọc file .pat) + dải vữa hai mặt, bám phải cạnh bề dày, mã dài tự cắt "…" (`WallTypeSwatch`). Người dùng thử 28/10: hình tạm giữ được nhưng ô số
+  nhảy lên góc trên trái → sửa (`ShowModalWindow(..., false)`, không cho AutoCAD khôi phục vị trí); hình mẫu chưa đúng hoa văn → không nhớ danh sách mẫu hatch rỗng
+  lúc mới mở + mẫu dự phòng Core `BuiltInHatchPatterns`. Chờ thử F 578–582.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

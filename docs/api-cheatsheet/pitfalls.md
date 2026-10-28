@@ -68,3 +68,8 @@
 - 2026-10-28 — Jig trả từ khóa (vd. Tab → `_Distance`) là `ed.Drag` đã KẾT THÚC → hình jig biến mất trong lúc hỏi tiếp (ô số modal). Muốn giữ hình: vẽ lại
   bằng entity tạm qua `TransientManager` (`TransientPreview`) trước khi hỏi, Dispose sau — `OpeningPlacementJig.Freeze` dùng chung code vẽ với `WorldDraw`
   qua `ISketch` (WorldGeometry / entity tạm), gọi `ed.UpdateScreen()` để hiện ngay.
+- 2026-10-28 — `Application.ShowModalWindow(window)` mặc định NHỚ / KHÔI PHỤC vị trí cửa sổ (khóa theo kiểu `Window` dùng chung) → ô số tự đặt chỗ ở `Loaded`
+  bị AutoCAD đè lên góc trên trái. Ô / bảng tự đặt vị trí: `ShowModalWindow(AcApp.MainWindow.Handle, window, false)` + đặt lại ở `ContentRendered`.
+- 2026-10-28 — Danh sách mẫu hatch đọc từ acadiso.pat lúc AutoCAD vừa mở có thể rỗng (chưa có bản vẽ làm việc / FindFile lỗi) — KHÔNG nhớ danh sách rỗng
+  (`HatchPatternCatalog`, `HatchPreviewCache`), có mẫu dự phòng Core `BuiltInHatchPatterns`.
+

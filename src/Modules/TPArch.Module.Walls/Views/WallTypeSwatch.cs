@@ -24,7 +24,7 @@ namespace TPArch.Module.Walls.Views
         public const double MinCoat = 2;
 
         /// <summary>Khoảng cách nét hatch điển hình trên hình (px) — mẫu nào cũng đọc ra được "hoa văn" ở cỡ ô nhỏ.</summary>
-        private const double PatternSpacing = 3.5;
+        private const double PatternSpacing = 4.5;
 
         private static readonly Dictionary<string, Geometry?> PatternCache = new Dictionary<string, Geometry?>(StringComparer.OrdinalIgnoreCase);
 
@@ -152,7 +152,7 @@ namespace TPArch.Module.Walls.Views
         private static DependencyProperty RegisterBool(string name, bool value) => DependencyProperty.Register(
             name, typeof(bool), typeof(WallTypeSwatch), new FrameworkPropertyMetadata(value, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        /// <summary>Nét hatch theo mẫu của vật liệu, cắt trong lõi. Mẫu không đọc được file .pat → gạch chéo đơn.</summary>
+        /// <summary>Nét hatch theo mẫu của vật liệu, cắt trong lõi (file .pat của AutoCAD, chưa đọc được thì mẫu dự phòng cùng tên); mẫu lạ → gạch chéo đơn.</summary>
         private void DrawHatch(DrawingContext dc, Rect coreRect, Brush ink)
         {
             string name = (Pattern ?? string.Empty).Trim();
@@ -191,7 +191,8 @@ namespace TPArch.Module.Walls.Views
         /// <summary>Nét của mẫu trong ô vuông <paramref name="size"/> px (nhớ theo tên + cỡ); null nếu không có định nghĩa mẫu.</summary>
         private static Geometry? PatternGeometry(string name, int size)
         {
-            string key = name + "|" + size;
+            bool loaded = HatchPreviewCache.IsLoaded;
+            string key = name + "|" + size + "|" + loaded;
             if (PatternCache.TryGetValue(key, out Geometry? cached))
             {
                 return cached;

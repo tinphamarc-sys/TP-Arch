@@ -20,3 +20,14 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #2
 ## Kiểm tra
 - Biên dịch thử (stub XAML, cả Host): sạch, không cảnh báo mới. Core không đổi.
 - Chờ người dùng thử F 578–580.
+
+## Lần 2 (người dùng thử nhánh, gửi ảnh)
+- "Ô nhập dim nhảy lên góc trên bên trái": hình tạm đã giữ được, nhưng ô số (hỏi trong lệnh, `DimInputBox.Ask`) bị AutoCAD đặt lại vị trí —
+  `Application.ShowModalWindow(window)` mặc định nhớ / khôi phục vị trí cửa sổ (mọi `Window` chung một khóa) và cửa sổ bắt đầu ở −10000.
+  Sửa: `ShowModalWindow(MainWindow.Handle, window, false)`; chỗ ban đầu đã gần đúng (pixel / DPI hệ thống); đặt lại ở `ContentRendered`.
+- "Icon tường demo hiển thị đúng kiểu hatch đã thiết lập": nguyên nhân khả dĩ — danh sách mẫu hatch đọc lúc palette vẽ đầu tiên (AutoCAD vừa mở) rỗng và
+  bị nhớ mãi (`HatchPatternCatalog`, `HatchPreviewCache`) → mọi kiểu vẽ gạch chéo chung. Sửa: không nhớ danh sách rỗng / ảnh null; mẫu dự phòng Core
+  `BuiltInHatchPatterns` (ANSI31/32/33/37/38, CROSS, NET, NET3, LINE, SQUARE, DOTS, BRICK, AR-B816/B88/BRSTD, AR-CONC, AR-SAND, GRAVEL, HONEY, INSUL — có test);
+  hoa văn trên hình thưa hơn (4.5 px).
+- Test Core 827 xanh; biên dịch thử sạch. Chờ thử F 578–582.
+

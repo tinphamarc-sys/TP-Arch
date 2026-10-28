@@ -148,8 +148,8 @@ namespace TPArch.Module.Walls.Services
                 ShowInTaskbar = false,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 WindowStartupLocation = WindowStartupLocation.Manual,
-                Left = -10000,
-                Top = -10000,
+                Left = screenX / SystemScale(),
+                Top = screenY / SystemScale(),
                 Title = "TP-Arch",
                 Content = new Border
                 {
@@ -199,14 +199,14 @@ namespace TPArch.Module.Walls.Services
             };
             window.Loaded += (sender, e) =>
             {
-                Matrix fromDevice = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
-                Point at = fromDevice.Transform(new Point(screenX, screenY));
-                window.Left = at.X - (window.ActualWidth / 2);
-                window.Top = at.Y - (window.ActualHeight / 2);
+                CenterOn(window, screenX, screenY);
                 box.Focus();
                 Keyboard.Focus(box);
                 box.SelectAll();
             };
+
+            // AutoCAD có thể dời cửa sổ hộp thoại SAU Loaded → đặt lại khi đã vẽ xong (lỗi 28/10: ô số nhảy lên góc trên trái).
+            window.ContentRendered += (sender, e) => CenterOn(window, screenX, screenY);
             bool ready = false;
             window.Activated += (sender, e) => ready = true;
             window.Deactivated += (sender, e) =>
@@ -217,10 +217,44 @@ namespace TPArch.Module.Walls.Services
                 }
             };
 
-            Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(window);
+            // persistSizeAndPosition = false: KHÔNG để AutoCAD nhớ / khôi phục chỗ của hộp này (mọi "Window" chung một khóa nhớ → lần sau ô bị
+            // đặt về chỗ cũ / góc màn hình, đè lên vị trí dim vừa tính).
+            Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(
+                Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle, window, false);
             QuickPanelWindow.FocusDrawing();
             return (result, next);
         }
+
+        /// <summary>Đặt tâm cửa sổ vào điểm màn hình (pixel) — đổi pixel → DIP theo màn hình của chính cửa sổ.</summary>
+        private static void CenterOn(Window window, double screenX, double screenY)
+        {
+            Matrix fromDevice = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+            Point at = fromDevice.Transform(new Point(screenX, screenY));
+            double left = at.X - (window.ActualWidth / 2);
+            double top = at.Y - (window.ActualHeight / 2);
+            if (Math.Abs(window.Left - left) > 0.5 || Math.Abs(window.Top - top) > 0.5)
+            {
+                window.Left = left;
+                window.Top = top;
+            }
+        }
+
+        /// <summary>Tỷ lệ DPI hệ thống (pixel / DIP) — để chỗ đặt ban đầu đã gần đúng trước khi cửa sổ có PresentationSource.</summary>
+        private static double SystemScale()
+        {
+            try
+            {
+                uint dpi = GetDpiForSystem();
+                return dpi > 0 ? dpi / 96.0 : 1;
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return 1;
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetDpiForSystem();
 
         public static void Close()
         {
