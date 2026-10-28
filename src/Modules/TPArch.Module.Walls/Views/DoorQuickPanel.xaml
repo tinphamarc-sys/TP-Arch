@@ -41,6 +41,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0" Text="Kiểu" Style="{StaticResource Lbl}" />
@@ -69,7 +70,14 @@
               Visibility="{Binding ShowStep, Converter={StaticResource BoolToVisibility}}"
               ToolTip="Bước nhảy (mm): cửa trượt từng bước này; khi đặt cửa, khoảng cách tới nách làm tròn theo bước. 'tắt' = theo con trỏ" />
 
-    <Grid Grid.Row="3" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+    <!-- Vữa bọc má cửa (28/10): lõi tường lùi vào, nét trát quay vào má; bỏ chọn = cắt thẳng như cũ. Hàng cao 26, ô Margin 0 (căn như bảng tường). -->
+    <TextBlock Grid.Row="3" Text="Vữa má cửa" Style="{StaticResource Lbl}" Visibility="{Binding ShowJambCoat, Converter={StaticResource BoolToVisibility}}" />
+    <CheckBox Grid.Row="3" Grid.Column="1" Content="Bọc hai má" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding JambCoat}" Focusable="False"
+              Height="26" Margin="0,0,0,6" VerticalContentAlignment="Center" Click="OnPicked"
+              Visibility="{Binding ShowJambCoat, Converter={StaticResource BoolToVisibility}}"
+              ToolTip="Lớp vữa quay vào má cửa. Bỏ chọn khi má cửa ốp khuôn / không trát" />
+
+    <Grid Grid.Row="4" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="6" />

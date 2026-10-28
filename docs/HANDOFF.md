@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-28 — Claude Code (web), hình tạm cửa khi Tab + hình mẫu kiểu tường (PR mới sau PR #29)
+Cập nhật: 2026-10-28 — Claude Code (web), vữa bọc má cửa (PR mới sau PR #30)
 
 ## Đã phát hành
 
@@ -165,6 +165,9 @@ Cập nhật: 2026-10-28 — Claude Code (web), hình tạm cửa khi Tab + hìn
   lúc mới mở + mẫu dự phòng Core `BuiltInHatchPatterns`. Chờ thử F 578–582.
   Thêm (ảnh 28/10): bật / tắt lớp vữa bọc từng đầu tường (mini panel sửa tường, hàng "Vữa đầu" Trái / Phải hoặc Dưới / Trên — `Wall.NoStartCoat / NoEndCoat`,
   Core `WallEnds`); grip dời tường đúng giữa tim (Core `WallGripRules.MoveGripPoint`). Căn lại hàng ô chọn mini panel (ảnh 28/10). Chờ thử F 583–586.
+  **PR #30 đã merge.**
+- **Vữa bọc má cửa** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #30, PR mới — ảnh 28/10): tường có trát → má cửa có lớp vữa (lõi lùi vào, nét
+  trát quay vào má), tắt từng cửa ở mini panel cửa "Vữa má cửa" (`WallOpening.NoJambCoat`). Spec wall-joins.md. Chờ thử F 587–589.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

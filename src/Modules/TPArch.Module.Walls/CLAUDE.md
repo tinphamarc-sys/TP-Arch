@@ -211,4 +211,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `HatchPreviewGeometry`), vữa ngoài / trong, lớp vữa tối thiểu 2 px; danh sách: mã (co giãn, cắt "…") → hình → bề dày.
 - 28/10: vữa bọc từng đầu tường bật / tắt — `Wall.NoStartCoat / NoEndCoat`, `WallLayout.CoatAt`, mini panel hàng "Vữa đầu" (`WallQuickViewModel.LoadEndCoat`,
   patch `EndCoatLow / EndCoatHigh` → Core `WallEnds` theo hướng màn hình). Grip dời tường: `WallGripRules.MoveGripPoint` (giữa tim, tránh cửa).
+- 28/10: vữa bọc má cửa — Core `WallLayout.JambCoat`, `WallGeometry` (lõi + hatch cắt lùi, `AddJambCoat` vào `FinishCaps`); tắt `WallOpening.NoJambCoat` qua mini panel
+  cửa ("Vữa má cửa", `DoorQuickPatch.JambCoat`, `DoorQuickPanelHost.ShowEdit(opening, wall)` — chỉ hiện khi tường có trát).
 

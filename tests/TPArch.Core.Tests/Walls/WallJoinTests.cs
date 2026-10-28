@@ -263,6 +263,28 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Door_Jamb_Is_Wrapped_With_Plaster_Unless_Turned_Off()
+        {
+            Wall w = Line("w", 0, 0, 3000, 0, 200);
+            w.Finishes.Left = new WallFinish(FinishType.Inner, 15, true, 0);
+            w.Finishes.Right = new WallFinish(FinishType.Inner, 20, true, 0);
+            var door = new WallOpening { Id = "d", Station = 1500, Width = 900 };   // mép cửa 1050 … 1950
+            w.Openings.Add(door);
+
+            WallShape shape = WallGeometry.Compute(w);
+            Assert.Contains(shape.Jambs, j => Math.Abs(j.Start.X - 1030) < 1e-6);                  // lõi lùi 20 (lớp trát dày nhất)
+            Assert.Contains(shape.Jambs, j => Math.Abs(j.Start.X - 1970) < 1e-6);
+            Assert.Equal(2, shape.FinishCaps.Count(c => Math.Abs(c.Segment.Start.X - 1050) < 1e-6 || Math.Abs(c.Segment.Start.X - 1950) < 1e-6));
+            Assert.All(shape.LeftEdgePieces, p => Assert.DoesNotContain(p.Points, q => q.X > 1030 + 1e-6 && q.X < 1970 - 1e-6));
+            Assert.Contains(shape.LeftFinishPieces, p => p.Points.Any(q => Math.Abs(q.X - 1050) < 1e-6));   // nét trát tới đúng mép cửa
+
+            door.NoJambCoat = true;
+            WallShape off = WallGeometry.Compute(w);
+            Assert.Contains(off.Jambs, j => Math.Abs(j.Start.X - 1050) < 1e-6);                     // tắt: lõi cắt đúng mép cửa như cũ
+            Assert.DoesNotContain(off.FinishCaps, c => Math.Abs(c.Segment.Start.X - 1050) < 1e-6);
+        }
+
+        [Fact]
         public void Reverse_Split_And_Merge_Keep_End_Coat_On_The_Right_End()
         {
             Wall w = Line("w", 0, 0, 3000, 0, 200);

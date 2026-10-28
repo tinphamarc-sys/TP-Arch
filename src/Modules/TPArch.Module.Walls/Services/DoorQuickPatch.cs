@@ -11,6 +11,9 @@ namespace TPArch.Module.Walls.Services
 
         public bool Delete { get; set; }
 
+        /// <summary>Vữa bọc má cửa: true bật, false tắt (<see cref="TPArch.Core.Walls.WallOpening.NoJambCoat"/>).</summary>
+        public bool? JambCoat { get; set; }
+
         /// <summary>Dim tạm thứ mấy (0 = nách đầu, 1 = nách cuối) được gõ số (R2f).</summary>
         public int? DimIndex { get; set; }
 

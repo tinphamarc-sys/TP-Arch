@@ -38,6 +38,8 @@ namespace TPArch.Module.Walls.ViewModels
         private bool _isEdit;
         private DoorTypeItem? _selectedType;
         private string _info = string.Empty;
+        private bool _showJambCoat;
+        private bool _jambCoat = true;
 
         public DoorQuickViewModel()
         {
@@ -100,6 +102,25 @@ namespace TPArch.Module.Walls.ViewModels
             private set => SetProperty(ref _info, value);
         }
 
+        /// <summary>Ô "Vữa má cửa" (28/10): chỉ khi sửa cửa trên tường có trát.</summary>
+        public bool ShowJambCoat
+        {
+            get => _showJambCoat;
+            private set => SetProperty(ref _showJambCoat, value);
+        }
+
+        public bool JambCoat
+        {
+            get => _jambCoat;
+            set
+            {
+                if (SetProperty(ref _jambCoat, value))
+                {
+                    Raise(new DoorQuickPatch { JambCoat = value });
+                }
+            }
+        }
+
         public ICommand FlipHingeCommand { get; }
 
         public ICommand FlipSwingCommand { get; }
@@ -110,12 +131,14 @@ namespace TPArch.Module.Walls.ViewModels
 
         public ICommand TypesCommand { get; }
 
-        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info)
+        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true)
         {
             _loading = true;
             try
             {
                 IsEdit = isEdit;
+                ShowJambCoat = isEdit && showJambCoat;
+                JambCoat = jambCoat;
                 List<DoorType> list = types.ToList();
                 if (!Types.Select(t => t.Id).SequenceEqual(list.Select(t => t.Id)) || Types.Count == 0)
                 {

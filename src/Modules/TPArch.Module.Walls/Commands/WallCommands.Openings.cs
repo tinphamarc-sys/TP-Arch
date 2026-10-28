@@ -419,6 +419,11 @@ namespace TPArch.Module.Walls.Commands
                     opening.Swing = opening.Swing == OpeningSwing.Left ? OpeningSwing.Right : OpeningSwing.Left;
                 }
 
+                if (patch.JambCoat.HasValue)
+                {
+                    opening.NoJambCoat = !patch.JambCoat.Value;
+                }
+
                 IReadOnlyList<string> errors = WallValidator.Validate(item.Wall);
                 if (errors.Count > 0)
                 {
@@ -427,7 +432,7 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 PrintWarnings(ed, warnings.Concat(Redraw(db, settings, item.Id, item.Wall)));
-                WallsRuntime.DoorPanel?.ShowEdit(opening);
+                WallsRuntime.DoorPanel?.ShowEdit(opening, item.Wall);
             });
         }
 
