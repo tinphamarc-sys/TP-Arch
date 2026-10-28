@@ -1,6 +1,7 @@
 <UserControl x:Class="TPArch.Module.Walls.Views.DoorQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:TPArch.Module.Walls.Views">
   <!-- Nội dung mini panel cửa (R2c). DataContext = DoorQuickViewModel. Khung: TPArch.UI.QuickPanel.QuickPanelWindow. -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -53,9 +54,11 @@
                 DropDownClosed="OnDropDownClosed" ToolTip="Kiểu cửa (mã + B × H)">
         <ComboBox.ItemTemplate>
           <DataTemplate>
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,0,6,0" />
-              <TextBlock Text="{Binding Detail}" Opacity="0.7" FontSize="11" />
+            <!-- Mã → ký hiệu thu nhỏ → kích thước (như ô Kiểu của bảng tường); mô tả khi rê chuột -->
+            <StackPanel Orientation="Horizontal" ToolTip="{Binding Detail}" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" MinWidth="26" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <views:DoorTypeSwatch Width="32" Height="16" Margin="0,0,6,0" Template="{Binding Template}" Symbol="{Binding Symbol}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Size}" Opacity="0.65" FontSize="11" VerticalAlignment="Center" />
             </StackPanel>
           </DataTemplate>
         </ComboBox.ItemTemplate>
@@ -77,22 +80,23 @@
               Visibility="{Binding ShowJambCoat, Converter={StaticResource BoolToVisibility}}"
               ToolTip="Lớp vữa quay vào má cửa. Bỏ chọn khi má cửa ốp khuôn / không trát" />
 
-    <Grid Grid.Row="4" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="6" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="6" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
-      <Button Content="⇆ Lật bản lề" Style="{StaticResource Tpa.Button}" Margin="0" Height="28" Command="{Binding FlipHingeCommand}" Focusable="False" />
-      <Button Grid.Column="2" Content="⇅ Mở vào / ra" Style="{StaticResource Tpa.Button}" Margin="0" Height="28" Command="{Binding FlipSwingCommand}" Focusable="False" />
-      <Button Grid.Row="2" Content="✥ Dời cửa" Style="{StaticResource Tpa.Button}" Margin="0" Height="28" Command="{Binding MoveCommand}" Focusable="False"
-              ToolTip="Rê cửa dọc tường / sang tường khác (dim tạm tới nách), bấm để đặt" />
-      <Button Grid.Row="2" Grid.Column="2" Content="Xóa cửa" Style="{StaticResource Tpa.Button.Danger}" Margin="0" Height="28" Command="{Binding DeleteCommand}" Focusable="False" />
-    </Grid>
+    <!-- Sửa nhanh: hàng icon (tên khi rê chuột) — như bảng tường (28/10) -->
+    <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa cửa" Focusable="False">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+      </Button>
+      <Rectangle DockPanel.Dock="Right" Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" />
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipHingeCommand}" ToolTip="Lật bản lề" Focusable="False">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipSwingCommand}" ToolTip="Mở vào / ra" Focusable="False">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MoveCommand}" ToolTip="Dời cửa" Focusable="False">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Move}" />
+        </Button>
+      </StackPanel>
+    </DockPanel>
   </Grid>
 </UserControl>

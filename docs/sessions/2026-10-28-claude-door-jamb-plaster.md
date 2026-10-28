@@ -16,3 +16,12 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #3
 ## Còn lại
 - Khối lượng: phần lõi lùi + diện tích trát má cửa chưa tính (sai số nhỏ) — để chặng khối lượng.
 - Chờ người dùng thử F 587–589.
+
+## Lần 2 — "điều chỉnh thiết kế giao diện tab Cửa theo các ý tưởng tương tự phần tường" (ảnh tab Cửa)
+- Bố cục như tab Tường: nút chính "Đặt cửa" → hai nút phụ có icon (Thư viện, Thay cửa — bỏ mục "Thư viện cửa" riêng) → hàng SỬA toàn icon (Dời, Lật bản lề │ Xóa)
+  → Kiểu cửa → dòng phím.
+- Danh sách kiểu cửa: mã (co giãn, cắt "…") → ký hiệu thu nhỏ `Views/DoorTypeSwatch` (vẽ bằng `OpeningSymbolGeometry` như bản vẽ, thu vừa ô) → kích thước; mô tả vào
+  chú thích rê chuột (quy tắc mục 11, 19).
+- Mini panel cửa: ô Kiểu mã → ký hiệu → kích thước; 4 nút chữ (⇆ Lật bản lề, ⇅ Mở vào / ra, ✥ Dời, Xóa) → hàng icon như bảng tường.
+- Icon mới (lưới 20 × 20): `Tpa.Icon.Move`, `Swing`, `Library`, `Replace`. Biên dịch thử sạch. Chờ thử F 590–592.
+

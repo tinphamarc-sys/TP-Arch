@@ -2,10 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:views="clr-namespace:TPArch.Module.Walls.Views"
              Background="{DynamicResource Tpa.Background}">
   <!--
-    Tab "Cửa" (ADR-0007; spec opening.md, door-library.md). Thông số cửa nhập ở bảng nhỏ giữa màn hình khi đặt; tab chỉ giữ
-    lệnh + thư viện. DataContext = ShopWallViewModel (dùng chung với tab Tường). Mọi nút chỉ gửi lệnh TPA_* (rule wpf-mvvm).
+    Tab "Cửa" (ADR-0007; spec opening.md, door-library.md; làm lại 28/10 theo tab Tường): MỘT nút chính "Đặt cửa" → hai nút phụ thư viện → hàng icon sửa →
+    Kiểu cửa (ký hiệu thu nhỏ, phân biệt bằng mắt) → dòng phím khi đặt. Sửa một cửa = bấm cửa → mini panel.
+    DataContext = ShopWallViewModel (dùng chung với tab Tường). Mọi nút chỉ gửi lệnh TPA_* (rule wpf-mvvm).
   -->
   <UserControl.Resources>
     <ResourceDictionary>
@@ -42,7 +44,7 @@
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
-      <!-- Thao tác chính + icon sửa (thứ bậc nút 27/10) -->
+      <!-- Thao tác chính -->
       <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding AddOpeningCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
               ToolTip="Đặt theo kiểu đang chọn">
         <StackPanel Orientation="Horizontal">
@@ -50,37 +52,62 @@
           <TextBlock Text="Đặt cửa" Margin="6,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
-      <DockPanel Margin="0,6,0,6">
+      <UniformGrid Columns="2">
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding DoorLibraryCommand}" Margin="0,0,2,0" ToolTip="Model cửa của bạn">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Library}" />
+            <TextBlock Text="Thư viện" Margin="5,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding ReplaceOpeningCommand}" Margin="2,0,0,0" ToolTip="Thay / đồng bộ model">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Replace}" />
+            <TextBlock Text="Thay cửa" Margin="5,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+
+      <!-- Sửa: icon (tên khi rê chuột) -->
+      <DockPanel Margin="0,10,0,6">
         <TextBlock Text="SỬA" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center" Margin="2,0,8,0" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Style="{StaticResource Tpa.Button}" Content="Dời" Command="{Binding EditOpeningCommand}" ToolTip="Dời / sửa cửa" Margin="0,0,4,0" />
-          <Button Style="{StaticResource Tpa.Button}" Content="Lật" Command="{Binding FlipOpeningCommand}" ToolTip="Lật bản lề" Margin="0,0,4,0" />
-          <Rectangle Width="1" Height="16" Margin="2,0" Fill="{DynamicResource Tpa.Border}" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding EditOpeningCommand}" ToolTip="Dời cửa">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Move}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipOpeningCommand}" ToolTip="Lật bản lề">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+          </Button>
+          <Rectangle Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" />
           <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteOpeningCommand}" ToolTip="Xóa cửa">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
           </Button>
         </StackPanel>
       </DockPanel>
 
-      <!-- Kiểu cửa (R2c): bấm = kiểu để đặt, nhấp đúp = sửa kiểu (TPA_DOORTYPES) -->
+      <!-- Kiểu cửa (R2c): bấm = kiểu để đặt, nhấp đúp = sửa kiểu (TPA_DOORTYPES). Mã → ký hiệu (bám phải) → kích thước; mô tả khi rê chuột -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Kiểu cửa" b:ExpanderMemory.Key="doors.types" IsExpanded="True">
         <StackPanel>
           <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
             <ListBox ItemsSource="{Binding DoorTypeItems}" SelectedItem="{Binding SelectedDoorType}" ItemContainerStyle="{StaticResource TypeItem}"
-                     Background="Transparent" BorderThickness="0" MaxHeight="240" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                     Background="Transparent" BorderThickness="0" MaxHeight="260" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Grid Background="Transparent" ToolTip="Bấm: đặt theo kiểu này · Nhấp đúp: sửa kiểu">
+                  <Grid Background="Transparent" ToolTip="{Binding Detail}">
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="44" />
                       <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="64" />
                     </Grid.ColumnDefinitions>
                     <Grid.InputBindings>
                       <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
                                     Command="{Binding DataContext.EditDoorTypeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                     </Grid.InputBindings>
-                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
-                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Tpa.Text.Muted}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <views:DoorTypeSwatch Grid.Column="1" Width="56" Height="22" Template="{Binding Template}" Symbol="{Binding Symbol}"
+                                          VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Size}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center"
+                               HorizontalAlignment="Right" Margin="0,0,2,0" />
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -92,15 +119,6 @@
               <TextBlock Text="Kiểu cửa" Margin="5,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-        </StackPanel>
-      </Expander>
-
-      <Expander Style="{StaticResource Tpa.Section}" Header="Thư viện cửa" b:ExpanderMemory.Key="doors.library" IsExpanded="True">
-        <StackPanel>
-          <UniformGrid Columns="2">
-            <Button Content="Thư viện" Style="{StaticResource Tpa.Button}" Command="{Binding DoorLibraryCommand}" ToolTip="Model cửa của bạn" />
-            <Button Content="Thay cửa" Style="{StaticResource Tpa.Button}" Command="{Binding ReplaceOpeningCommand}" ToolTip="Thay / đồng bộ model" />
-          </UniformGrid>
         </StackPanel>
       </Expander>
 

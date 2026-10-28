@@ -613,7 +613,7 @@ namespace TPArch.Module.Walls.ViewModels
                 DoorTypeItems.Clear();
                 foreach (DoorType type in _doorTypes.Types)
                 {
-                    DoorTypeItems.Add(new DoorTypeItem(type));
+                    DoorTypeItems.Add(new DoorTypeItem(type, _current));
                 }
 
                 string id = _doorTypes.Current?.Id ?? string.Empty;

@@ -213,4 +213,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   patch `EndCoatLow / EndCoatHigh` → Core `WallEnds` theo hướng màn hình). Grip dời tường: `WallGripRules.MoveGripPoint` (giữa tim, tránh cửa).
 - 28/10: vữa bọc má cửa — Core `WallLayout.JambCoat`, `WallGeometry` (lõi + hatch cắt lùi, `AddJambCoat` vào `FinishCaps`); tắt `WallOpening.NoJambCoat` qua mini panel
   cửa ("Vữa má cửa", `DoorQuickPatch.JambCoat`, `DoorQuickPanelHost.ShowEdit(opening, wall)` — chỉ hiện khi tường có trát).
+- 28/10: tab Cửa theo bố cục tab Tường — `Views/DoorTypeSwatch` (ký hiệu cửa thu nhỏ bằng `OpeningSymbolGeometry`, cung chia 16 đoạn), `DoorTypeItem.Template / Symbol / Size`;
+  mini panel cửa hàng icon (Flip / Swing / Move | Delete). Icon `Tpa.Icon.Move / Swing / Library / Replace` (Dark.xaml).
 
