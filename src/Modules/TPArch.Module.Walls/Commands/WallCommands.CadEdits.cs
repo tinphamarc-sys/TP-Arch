@@ -235,8 +235,8 @@ namespace TPArch.Module.Walls.Commands
                         {
                             source = null;
                             double distance = ToolCommandMemory.Get(CommandMemory.OffsetDistance);
-                            var ask = new PromptPointOptions($"\nOffset {N(distance)} — chọn tường [D khoảng cách]: ") { AllowNone = true, AppendKeywordsToMessage = false };
-                            AddKey(ask, "Distance", "D", "Khoảngcách");
+                            var ask = new PromptPointOptions($"\nOffset {N(distance)} — chọn tường hoặc") { AllowNone = true };
+                            AddKey(ask, "Distance", "D", "Khoảng cách");
                             PromptPointResult picked = ed.GetPoint(ask);
                             if (picked.Status == PromptStatus.Keyword)
                             {
@@ -306,8 +306,8 @@ namespace TPArch.Module.Walls.Commands
                 while (true)
                 {
                     bool many = ToolCommandMemory.Current.GetFlag(CommandMemory.CopyMultiple);
-                    var ask = new PromptPointOptions($"\nĐiểm gốc ({(many ? "nhiều bản" : "một bản")}) [O đổi chế độ]: ") { AppendKeywordsToMessage = false };
-                    AddKey(ask, "Mode", "O", "Chếđộ");
+                    var ask = new PromptPointOptions($"\nChép {(many ? "nhiều bản" : "một bản")} — điểm gốc hoặc");
+                    AddKey(ask, "Mode", "O", many ? "Một bản" : "Nhiều bản");
                     PromptPointResult picked = ed.GetPoint(ask);
                     if (picked.Status == PromptStatus.Keyword)
                     {
@@ -423,15 +423,10 @@ namespace TPArch.Module.Walls.Commands
                             AddWallOutline(preview, copy, PreviewPiece);
                         }
 
-                        var ask = new PromptKeywordOptions(
-                            $"\n{columns} cột × {rows} hàng, cách {N(dx)} × {N(dy)} — Enter = tạo [C số cột · R số hàng · S khoảng cách]: ")
-                        {
-                            AllowNone = true,
-                            AppendKeywordsToMessage = false,
-                        };
-                        AddKey(ask, "Columns", "C", "Cột");
-                        AddKey(ask, "Rows", "R", "Hàng");
-                        AddKey(ask, "Spacing", "S", "Khoảngcách");
+                        var ask = new PromptKeywordOptions($"\n{columns} cột × {rows} hàng, cách {N(dx)} × {N(dy)} — Enter tạo mảng, hoặc") { AllowNone = true };
+                        AddKey(ask, "Columns", "C", "Số cột");
+                        AddKey(ask, "Rows", "R", "Số hàng");
+                        AddKey(ask, "Spacing", "S", "Khoảng cách");
                         PromptResult chosen = ed.GetKeywords(ask);
                         if (chosen.Status == PromptStatus.None)
                         {

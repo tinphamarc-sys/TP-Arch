@@ -179,6 +179,29 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Bent_Single_Wall_Split_At_Corner_Can_Be_Solid_Filled()
+        {
+            var template = new WallTemplate { Thickness = 200, Justification = WallJustification.Center, Finishes = new WallFinishes() };
+            Wall l = template.CreateWall(new[] { P(0, 0), P(4000, 0), P(4000, -4000) }, false, NewSettings());
+            l.Id = "l";
+
+            WallSplitResult split = WallSplit.AtPoints(l, P(4000, 0), null);
+            WallJoinResult joined = WallJoiner.Compute(split.Pieces);
+            foreach (Wall piece in split.Pieces)
+            {
+                piece.Joins = joined.Joins[piece.Id];
+            }
+
+            Wall a = split.Pieces.First(p => p.Path.Any(v => Math.Abs(v.X) < 1e-6));
+            Wall b = split.Pieces.First(p => !ReferenceEquals(p, a));
+            WallFilletResult filled = WallFillet.Fill(a, P(1000, 0), b, P(4000, -3000), 500, chamfer: true);
+
+            Assert.Equal(2, split.Pieces.Count);
+            Assert.True(filled.Ok, filled.Error);
+            Assert.True(filled.Filled!.CornerFills![0].Chamfer);
+        }
+
+        [Fact]
         public void Parallel_Walls_And_Segment_Picking()
         {
             Wall a = Line("a", 0, 0, 4000, 0);

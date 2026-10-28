@@ -225,7 +225,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - 28/10 (lần 3): mỗi lệnh theo nhịp AutoCAD tách riêng + thiết lập NHỚ RIÊNG (`TPArch.Cad.AutoCAD.Shortcuts.ToolCommandMemory`, khóa ở Core `CommandMemory`): F1 bán kính
   mặc định 0 (R đổi, không hỏi sau khi chọn), `TPA_WALL_CHAMFER` CHA1 (D). `Commands/WallCommands.CadEdits.cs`: `TPA_WALL_TRIMCAD` TR1 (khác `TPA_WALL_TRIM` = trim giao),
   `_EXTEND` EX1, `_OFFSET` O1, `_COPY` CO1, `_ARRAY` AR1 — Core `WallEdits`; `ApplyEdit` (Updated → `Update` mang `OpeningRefs` cũ, Added → `Create` cùng không gian).
-  Từ khóa một chữ qua `AddKey` + `AppendKeywordsToMessage = false`. Chú thích nút "Tên · gõ tắt": `Services/WallCommandTips` → `Tips` của `ShopWallViewModel` /
+  Từ khóa một chữ qua `AddKey` (tên hiện "Tên (chữ)", AutoCAD tự ghép `[…/…]` — lần 5). Chú thích nút "Tên · gõ tắt": `Services/WallCommandTips` → `Tips` của `ShopWallViewModel` /
   `WallQuickViewModel` (XAML `Tips[TPA_…]`).
 - 28/10 (lần 4): `TPA_WALL_SPLIT` theo BREAK (BR1: chọn tường bằng điểm bấm = điểm cắt 1, F chọn lại, X xóa đoạn giữa nhớ `CommandMemory.BreakErase`, C cả cạnh);
   `TPA_WALL_MERGE` theo JOIN (J1: `JoinTargets` + Core `WallMerge.MergeAll`). `TPA_WALL_CORNERFILL` đã BỎ — bo góc đặc = phím T của F1 / CHA1 (`ApplySolidCorner`,

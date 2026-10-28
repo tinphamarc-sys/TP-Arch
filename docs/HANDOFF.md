@@ -185,6 +185,8 @@ Cập nhật: 2026-10-28 — Claude Code (web), lệnh sửa tường theo nhị
   `WallMerge.MergeAll`); bo góc đặc thôi là lệnh riêng → phím T của F1 / CHA1 (uốn tường ↔ bo đặc, nhớ riêng; Core `WallFillet.LocateFill / Fill`); mini panel
   "Bo đặc": Xây rỗng + dày Vỏ (`CornerFill.Hollow / Shell`, cung đồng tâm R + vỏ); CHA1 trên góc đã bo bỏ cung vát lại, F1 trên góc đã vát bo lại
   (`WallFillet.Sharpen`). Bộ phím v4 (TC → BR1, GT → J1, bỏ BD). Chờ thử F 596–600, 617–623.
+  Lần 5 (ảnh thử CHA1): bo / vát đặc trên MỘT tường liền gấp góc → tự tách tại góc rồi bo; từ khóa hiện "Tên (chữ)" do AutoCAD tự ghép `[…/…]` (mọi từ
+  khóa sáng, bấm được); M = "Nhiều góc". Chờ thử F 624–626.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

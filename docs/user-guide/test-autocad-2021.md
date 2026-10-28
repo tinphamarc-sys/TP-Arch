@@ -687,7 +687,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 598 | F1 (đang bo đặc) → bấm 2 tường chữ T CHƯA chạm (tường đứng cách tường ngang 500) | Tường đứng tự kéo tới tường ngang (tường ngang không bị cắt), rồi bo đặc góc đó; Ctrl+Z một lần lùi cả hai bước |
 | 599 | CHA1 → T (vát đặc) → bấm đúng góc đã bo đặc ở 596 | Cung thành đoạn vát thẳng (vẫn đặc); F1 R0 (đang bo đặc) bấm góc đó → bỏ bo đặc, góc về như cũ |
 | 600 | Bấm chọn tường đứng (thân phụ có bo đặc) → mini panel | Có hàng "Bo đặc": ô Xây rỗng + ô Vỏ (mặc định = dày lõi tường). Bật Xây rỗng → như ảnh: chỉ vỏ theo mép bo có hatch, phần trong để trống, hai mặt tường vẽ tới vỏ; gõ Vỏ 300 + Enter → vỏ dày lên; bỏ Xây rỗng → đặc lại. Dời / kéo grip tường, Gộp / Tách tường ngang, MIRROR: bo vẫn đúng góc |
-| 601 | (28/10, nhịp FILLET) Gõ F1 → Enter (hoặc icon Bo tường) → rê chuột qua các tường | Dòng lệnh "Bán kính 0 · uốn tường — chọn tường thứ nhất [R bán kính · T bo đặc · M nhiều]" (lần đầu = 0 như AutoCAD); tường dưới con trỏ: nét tim đoạn đó sáng cam nét đứt |
+| 601 | (28/10, nhịp FILLET) Gõ F1 → Enter (hoặc icon Bo tường) → rê chuột qua các tường | Dòng lệnh "Bán kính 0 · uốn tường — chọn tường thứ nhất hoặc [Bán kính (R)/Bo đặc (T)/Nhiều góc (M)]" — cả ba từ khóa đều sáng, bấm chuột vào được (lần đầu = 0 như AutoCAD); tường dưới con trỏ: nét tim đoạn đó sáng cam nét đứt |
 | 602 | Bấm tường ngang, rê sang tường đứng CHƯA chạm (cách 1 m) → bấm | KHÔNG hỏi số: với bán kính 0 hai tường kéo dài gặp nhau thành góc vuông (tự trim); khi rê đã thấy hình tạm; Ctrl+Z một lần là về |
 | 603 | F1 → gõ R → 500 → Enter → bấm 2 tường | Bo cung R500 mặt trong (hai tường gộp thành một). Gõ F1 lần nữa: dòng lệnh ghi "Bán kính 500", bấm 2 tường là bo R500 luôn, không hỏi lại. Đóng / mở lại AutoCAD vẫn nhớ 500 |
 | 604 | F1 → bấm 2 tường chữ thập (tường dài cắt nhau) với bán kính 0; F1 → M → bo liên tiếp nhiều cặp, Enter / Esc thoát | Như FILLET R0: mỗi tường giữ phần có chỗ bấm, cắt bỏ phần thừa; chế độ nhiều bo liên tiếp |
@@ -698,18 +698,21 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 609 | Tường dài 9 m có 2 tường đứng cắt qua (chữ T / chữ thập) → TR1 → rê chuột lên đoạn giữa | Đoạn giữa hai tường đứng tô đỏ (phần sẽ bỏ); bấm → đoạn đó mất, còn hai tường hai bên, chỗ nối tự trim; bấm tiếp đoạn khác; Enter xong; Ctrl+Z một lần lùi cả lệnh |
 | 610 | TR1 → bấm phần đầu tường thò ra ngoài tường đứng | Phần thò bị cắt tới tim tường đứng (thành chữ T/L tự trim); tường có cửa trong phần bỏ → cửa mất (dòng lệnh báo) |
 | 611 | Tường ngang ngắn, phía trước có tường đứng → EX1 → rê gần đầu tường ngang | Hình tạm cam tường đã kéo dài; bấm → tường kéo tới tim tường đứng, tự trim; cửa trên tường không xê dịch |
-| 612 | O1 → dòng lệnh "Offset 1000 — chọn tường [D khoảng cách]" → gõ D → 1500 → chọn tường → rê sang hai phía → bấm | Hình tạm tường mới theo phía con trỏ; bấm → tường mới cùng kiểu cách tim 1500, không có cửa; lặp chọn tiếp; lần sau O1 dùng luôn 1500 |
+| 612 | O1 → dòng lệnh "Offset 1000 — chọn tường hoặc [Khoảng cách (D)]" → gõ D → 1500 → chọn tường → rê sang hai phía → bấm | Hình tạm tường mới theo phía con trỏ; bấm → tường mới cùng kiểu cách tim 1500, không có cửa; lặp chọn tiếp; lần sau O1 dùng luôn 1500 |
 | 613 | Chọn 2 tường (có cửa) → CO1 (hoặc icon Chép trên tab / mini panel) → điểm gốc → rê → bấm vài điểm → Enter | Hình tạm theo con trỏ; mỗi lần bấm ra một bộ chép (có cả cửa, cửa sửa riêng được); gõ O ở bước điểm gốc → chuyển "một bản" (nhớ cho lần sau) |
 | 614 | Chọn 1 tường → AR1 | Hình tạm mảng 3 cột × 1 hàng cách 3000; gõ C → 4, R → 2, S → 2500 rồi 4000 → hình tạm đổi ngay; Enter → tạo 7 tường mới, tự trim; lần sau AR1 nhớ 4 × 2, 2500 × 4000 |
 | 615 | Máy đã có bảng Phím tắt lưu từ trước | Mở lại AutoCAD: có thêm CHA1, TR1, EX1, O1, CO1, AR1 (gõ tắt người dùng đã dùng cho việc khác thì giữ nguyên); gõ từng gõ tắt chạy đúng lệnh |
 | 616 | Sau mỗi lệnh 608–614: U, Ctrl+Z, REDO, Esc giữa lệnh | Esc giữa lệnh không đổi gì; U một lần lùi đúng một lệnh |
-| 617 | (28/10, lần 4) Gõ BR1 (hoặc icon Tách tường) → rê lên tường | Tim tường sáng cam + vòng tròn đỏ chỗ cắt; dòng lệnh "Chọn tường (chỗ bấm = điểm cắt thứ nhất) [C cả cạnh]" |
+| 617 | (28/10, lần 4) Gõ BR1 (hoặc icon Tách tường) → rê lên tường | Tim tường sáng cam + vòng tròn đỏ chỗ cắt; dòng lệnh "Chọn tường (chỗ bấm = điểm cắt thứ nhất) hoặc [Cả cạnh (C)]" |
 | 618 | Bấm tường (điểm 1) → bấm điểm 2 | Đoạn giữa thành tường riêng, được chọn sẵn + mini panel → đổi Kiểu là áp ngay cho đoạn đó. Ở bước điểm 2: Enter = cắt đôi tại điểm 1; F = bấm lại điểm 1 |
 | 619 | BR1 → bấm tường → gõ X (dòng lệnh đổi "đoạn giữa bị xóa") → bấm điểm 2 | Đoạn giữa bị XÓA (tường hở như BREAK), hai đoạn hai bên tự trim; lần sau BR1 vẫn xóa (gõ X lần nữa để giữ đoạn giữa) |
 | 620 | Ba tường thẳng hàng nối đầu nhau A–B–C (cùng kiểu) + một tường D ở xa → J1 (hoặc icon Gộp tường) → chọn cả A, C, B, D một lần → Enter | A, B, C thành MỘT tường (giữ mã A, cửa giữ đúng chỗ); dòng lệnh báo 1 tường không chạm đầu giữ nguyên (D). Chọn sẵn một tường → J1 → hỏi "Chọn các tường nối vào tường gốc" |
 | 621 | Tường chữ L đã bo cung (F1 R600, uốn tường) → CHA1 (D 600) → bấm hai cạnh hai bên cung | Cung bị bỏ, thay bằng đoạn vát (như CHAMFER trên polyline); F1 R300 bấm lại hai cạnh → đoạn vát thành cung R300; F1 R0 → góc vuông nhọn |
 | 622 | Tường bậc thang (3 đoạn: ngang – đứng – ngang) → CHA1 → bấm hai đoạn ngang | Báo không bo / vát được — đoạn đứng ở giữa là cạnh thật, KHÔNG bị bỏ |
 | 623 | Máy đã có bảng Phím tắt lưu từ trước (TC, GT, BD) | Mở lại AutoCAD: TC → BR1, GT → J1 (nếu chưa tự đổi và BR1 / J1 còn trống); BD bị bỏ; rê chuột icon Tách / Gộp hiện "Tách tường · BR1", "Gộp tường · J1" |
+| 624 | (28/10, lần 5) Tường chữ L là MỘT tường liền (đã gộp) → CHA1 → T (vát đặc) → bấm cạnh ngang rồi cạnh đứng | Khi rê đã thấy đoạn vát tạm; bấm → tường tự tách tại góc thành hai tường nối chữ L, góc trong vát đặc; F1 (bo đặc) cũng vậy; Ctrl+Z một lần là về như cũ |
+| 625 | F1 / CHA1 → bấm chuột lên từng chữ trong ngoặc ở dòng lệnh | Mỗi từ khóa (Bán kính / Bo đặc / Nhiều góc) đều sáng và bấm được — bấm "Bo đặc (T)" = gõ T |
+| 626 | F1 → M (Nhiều góc) → bo lần lượt 3 góc → Enter | Lệnh không thoát sau mỗi góc (dòng lệnh ghi "· nhiều góc"); Enter / Esc mới thoát; Ctrl+Z một lần lùi cả 3 góc |
 
 ## G. Gửi kết quả cho Claude
 

@@ -48,3 +48,10 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #3
 - Module: `TPA_WALL_SPLIT` theo BREAK (chọn bằng điểm bấm, hover tim, F, X, C); `TPA_WALL_MERGE` theo JOIN (`JoinTargets`); `CornerCommand` thêm T + `ApplySolidCorner`
   (chưa nối → `MeetWalls`: kéo một đầu tới tường kia, không được thì R0); mini panel hàng "Bo đặc" (Xây rỗng + Vỏ, patch `FillHollow / FillShell`).
 - Biên dịch thử sạch. Chờ thử F 596–600, 617–623.
+
+## Lần 5 — sửa theo ảnh thử CHA1 vát đặc
+- Người dùng: "chuyển sang vát / bo đặc có lúc lệnh không thực thi, nút chuyển đổi T không sáng, M nhiều là gì". Ý "tích hợp vào tùy chọn" = trong lệnh fillet chuyển
+  qua lại kiểu uốn tường / kiểu bo đặc (ảnh hai kiểu) — đúng phím T đã làm (ghi vào wall-split.md).
+- Lệnh không chạy: tường chữ L là MỘT tường liền → bo / vát đặc giờ tự tách tại góc (`SplitAtCorner`; xem trước tách trong bộ nhớ) rồi bo. Test Core thêm.
+- T không sáng: lời nhắc tự viết "[D … · T … · M …]" — AutoCAD chỉ làm sáng chữ đầu. Nay `AddKey` đặt tên hiện "Tên (chữ)" và để AutoCAD tự ghép `[…/…]` (mọi
+  lệnh mới: F1, CHA1, O1, CO1, AR1, BR1). Ghi AGENTS.md mục 21 + api-cheatsheet. M đổi tên "Nhiều góc" + giải thích ở spec. Chờ thử F 624–626. 871 test xanh.

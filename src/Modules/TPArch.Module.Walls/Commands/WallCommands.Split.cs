@@ -81,13 +81,13 @@ namespace TPArch.Module.Walls.Commands
                         // Bước 1 (như BREAK): chọn tường — chỗ bấm là điểm cắt thứ nhất. Tường đã chọn sẵn → bấm điểm cắt thứ nhất trên nó.
                         while (true)
                         {
-                            string message = source is null
-                                ? (edge ? "\nBấm vào cạnh tường cần tách riêng: " : "\nChọn tường (chỗ bấm = điểm cắt thứ nhất) [C cả cạnh]: ")
-                                : (edge ? "\nBấm vào cạnh tường cần tách riêng: " : "\nĐiểm cắt thứ nhất [C cả cạnh]: ");
-                            var ask = new PromptPointOptions(message) { AppendKeywordsToMessage = false };
+                            string message = edge
+                                ? "\nBấm vào cạnh tường cần tách riêng: "
+                                : source is null ? "\nChọn tường (chỗ bấm = điểm cắt thứ nhất) hoặc" : "\nĐiểm cắt thứ nhất hoặc";
+                            var ask = new PromptPointOptions(message);
                             if (!edge)
                             {
-                                AddKey(ask, "Edge", "C", "Cạnh");
+                                AddKey(ask, "Edge", "C", "Cả cạnh");
                             }
 
                             PromptPointResult first = ed.GetPoint(ask);
@@ -127,12 +127,12 @@ namespace TPArch.Module.Walls.Commands
                             {
                                 bool erase = ToolCommandMemory.Current.GetFlag(CommandMemory.BreakErase);
                                 var second = new PromptPointOptions(
-                                    $"\nĐiểm cắt thứ hai — đoạn giữa {(erase ? "bị xóa" : "thành tường riêng")} [F điểm thứ nhất · X {(erase ? "giữ" : "xóa")} đoạn giữa] (Enter = cắt đôi): ")
+                                    $"\nĐiểm cắt thứ hai — đoạn giữa {(erase ? "bị xóa" : "thành tường riêng")} (Enter = cắt đôi) hoặc")
                                 {
-                                    AllowNone = true, UseBasePoint = true, BasePoint = first.Value, UseDashedLine = true, AppendKeywordsToMessage = false,
+                                    AllowNone = true, UseBasePoint = true, BasePoint = first.Value, UseDashedLine = true,
                                 };
-                                AddKey(second, "First", "F", "Điểmđầu");
-                                AddKey(second, "Erase", "X", "Xóa");
+                                AddKey(second, "First", "F", "Điểm thứ nhất");
+                                AddKey(second, "Erase", "X", erase ? "Giữ đoạn giữa" : "Xóa đoạn giữa");
                                 PromptPointResult next = ed.GetPoint(second);
                                 if (next.Status == PromptStatus.Keyword && next.StringResult == "Erase")
                                 {

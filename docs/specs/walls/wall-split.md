@@ -6,9 +6,9 @@ qua kiểu tường khác".
 ## Thao tác
 
 - Từ 28/10 (lần 4) theo **nhịp BREAK của AutoCAD** (AGENTS.md mục 21), gõ tắt **BR1**; icon Tách tường trên tab Tường + mini panel.
-- Chưa chọn sẵn: `Chọn tường (chỗ bấm = điểm cắt thứ nhất) [C cả cạnh]` — rê → tim tường sáng cam + vòng tròn điểm cắt; chỗ bấm là điểm cắt thứ nhất (như BREAK).
-  Đã chọn sẵn (tường đang sửa / lựa chọn sẵn một tường): `Điểm cắt thứ nhất [C cả cạnh]`.
-- `Điểm cắt thứ hai — đoạn giữa thành tường riêng [F điểm thứ nhất · X xóa đoạn giữa] (Enter = cắt đôi)`:
+- Chưa chọn sẵn: `Chọn tường (chỗ bấm = điểm cắt thứ nhất) hoặc [Cả cạnh (C)]` — rê → tim tường sáng cam + vòng tròn điểm cắt; chỗ bấm là điểm cắt thứ nhất (như BREAK).
+  Đã chọn sẵn (tường đang sửa / lựa chọn sẵn một tường): `Điểm cắt thứ nhất hoặc [Cả cạnh (C)]`.
+- `Điểm cắt thứ hai — đoạn giữa thành tường riêng (Enter = cắt đôi) hoặc [Điểm thứ nhất (F)/Xóa đoạn giữa (X)]`:
   - **2 điểm** (bắt điểm như thường, điểm chiếu lên đường vẽ): đoạn giữa hai điểm thành tường riêng. Tường kín → lấy đoạn NGẮN giữa hai điểm.
   - **Enter**: cắt đôi tại điểm 1 (tường kín → mở vòng tại đó, vẫn là một tường).
   - **F**: chọn lại điểm thứ nhất (như First point của BREAK).
@@ -45,13 +45,15 @@ qua kiểu tường khác".
 
 - Hai lệnh RIÊNG (người dùng chốt 28/10, lần 2): `TPA_WALL_FILLET` gõ tắt **F1** (bo) và `TPA_WALL_CHAMFER` gõ tắt **CHA1** (vát); icon Bo tường / Vát tường trên tab
   Tường (Bo cả trên mini panel). Mỗi lệnh NHỚ RIÊNG số của nó (`CommandMemory.FilletRadius` / `ChamferDistance`, mặc định 0 như AutoCAD). Nhịp như FILLET:
-  1. `Bán kính 0 · uốn tường — chọn tường thứ nhất [R bán kính · T bo đặc · M nhiều]` (vát: `Vát 0 · uốn tường — … [D khoảng vát · T vát đặc · M nhiều]`): rê chuột lên tường → nét tim đoạn đó sáng cam; bấm.
+  1. `Bán kính 0 · uốn tường — chọn tường thứ nhất hoặc [Bán kính (R)/Bo đặc (T)/Nhiều góc (M)]` (vát: `… [Khoảng vát (D)/Vát đặc (T)/Nhiều góc (M)]`): rê chuột lên tường → nét tim đoạn đó sáng cam; bấm.
      Gõ R (D) → nhập số → quay lại bước 1 với số mới (nhớ cả lần sau, cả khi mở lại AutoCAD). M = bật / tắt nhiều góc.
   2. `Chọn tường thứ hai`: rê → xem trước kết quả với số đang nhớ; bấm → áp NGAY, tự trim (không hỏi số nữa). Nhiều → lặp tới Enter / ESC.
 - Số 0 (cả vát 0) = chỉ kéo / cắt cho hai tường gặp nhau thành góc vuông.
 - **T kiểu** (nhớ riêng từng lệnh): uốn tường (mặc định, như trên) ↔ **bo / vát đặc** (hai tường giữ riêng, lấp góc trong — spec wall-joins.md "Bo góc đặc").
   Người dùng chốt 28/10 (ảnh hai kiểu): kiểu 1 = cả thân tường uốn cong theo góc (dày đều); kiểu 2 = góc L / T giữ góc ngoài vuông, góc TRONG lấp đặc theo cung
   — đổi qua lại bằng T ngay trong lệnh bo, lần sau lệnh nhớ kiểu đang dùng.
+  Bo / vát đặc trên MỘT tường liền gấp góc (bấm hai cạnh kề): tự tách tường tại đỉnh góc thành hai tường nối chữ L rồi bo đặc (người dùng báo 28/10: lệnh không chạy).
+- **M = Nhiều góc** (như Multiple của FILLET): bật thì sau mỗi lần bo lệnh không thoát, bấm tiếp cặp tường khác; Enter / Esc để thoát. Mặc định tắt (bo một góc rồi thoát).
 - **Góc đã bo / vát** (như AutoCAD trên polyline, người dùng chốt 28/10): bấm hai cạnh hai bên góc → CHA1 bỏ cung cũ, vát lại; F1 bỏ đoạn vát cũ, bo lại;
   số 0 → góc nhọn. Đoạn giữa chỉ được bỏ khi là cung, hoặc đoạn thẳng vát đối xứng (hai góc rẽ bằng nhau) — cạnh thật của tường (bậc thang) không bị bỏ.
   Core `WallFillet` (`Sharpen`).

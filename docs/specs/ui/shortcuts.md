@@ -102,7 +102,7 @@ F 550–566 (`docs/user-guide/test-autocad-2021.md`).
 - **Mỗi lệnh tách riêng, có thiết lập riêng NHỚ LẠI** (Core `CommandMemory`, file `%AppData%\TPArch\commands.json`, Cad `ToolCommandMemory`): mặc định như AutoCAD
   (FILLET / CHAMFER = 0 — vẫn chạy được, ra góc vuông); muốn đổi thì gõ MỘT chữ trong lệnh (R bán kính, D khoảng…) rồi nhập số; lần dùng sau lấy luôn số đã nhập,
   KHÔNG hỏi lại sau mỗi lần chọn.
-- Lời nhắc ngắn, chữ phím viết sẵn: `Bán kính 0 · uốn tường — chọn tường thứ nhất [R bán kính · T bo đặc · M nhiều]:` (từ khóa một chữ, `AppendKeywordsToMessage = false`).
+- Lời nhắc ngắn, từ khóa một chữ dạng `Tên (chữ)` để AutoCAD tự ghép cuối lời nhắc: `Bán kính 0 · uốn tường — chọn tường thứ nhất hoặc [Bán kính (R)/Bo đặc (T)/Nhiều góc (M)]:` — mọi từ khóa sáng, bấm chuột được (28/10: viết tay ngoặc trong lời nhắc thì chỉ chữ đầu sáng). `AddKey` trong module Tường.
 - Mỗi lệnh có icon trên tab lớn (Tường) — người không nhớ gõ tắt vẫn bấm được; rê chuột hiện "Tên lệnh · gõ tắt" theo bảng ⌨ Phím tắt đang dùng
   (`ShortcutRules.Tooltip`, module `WallCommandTips`; XAML `ToolTip="{Binding Tips[TPA_…]}"`).
 

@@ -150,16 +150,10 @@ namespace TPArch.Module.Walls.Commands
                             double size = ToolCommandMemory.Get(key);
                             bool solid = ToolCommandMemory.Current.GetFlag(solidKey);
                             string head = (chamfer ? $"Vát {N(size)}" : $"Bán kính {N(size)}") + (solid ? (chamfer ? " · vát đặc" : " · bo đặc") : " · uốn tường");
-                            string sizeKey = chamfer ? "D khoảng vát" : "R bán kính";
-                            string modeKey = solid ? "T uốn tường" : (chamfer ? "T vát đặc" : "T bo đặc");
-                            var ask1 = new PromptPointOptions($"\n{head}{(multiple ? " · nhiều" : string.Empty)} — chọn tường thứ nhất [{sizeKey} · {modeKey} · M nhiều]: ")
-                            {
-                                AllowNone = true,
-                                AppendKeywordsToMessage = false,
-                            };
-                            AddKey(ask1, "Size", chamfer ? "D" : "R", chamfer ? "Khoảngvát" : "Bánkính");
-                            AddKey(ask1, "Mode", "T", "Kiểu");
-                            AddKey(ask1, "Multiple", "M", "Nhiều");
+                            var ask1 = new PromptPointOptions($"\n{head}{(multiple ? " · nhiều góc" : string.Empty)} — chọn tường thứ nhất hoặc") { AllowNone = true };
+                            AddKey(ask1, "Size", chamfer ? "D" : "R", chamfer ? "Khoảng vát" : "Bán kính");
+                            AddKey(ask1, "Mode", "T", solid ? "Uốn tường" : (chamfer ? "Vát đặc" : "Bo đặc"));
+                            AddKey(ask1, "Multiple", "M", multiple ? "Một góc" : "Nhiều góc");
                             PromptPointResult p1 = ed.GetPoint(ask1);
                             if (p1.Status == PromptStatus.Keyword)
                             {
@@ -242,6 +236,35 @@ namespace TPArch.Module.Walls.Commands
         /// <summary>Xem trước kết quả theo con trỏ: uốn tường → hai mép tường sau khi bo; bo đặc → mép bo (và mép trong của vỏ nếu xây rỗng).</summary>
         private static void PreviewCorner(TransientPreview preview, Wall a, Vector2 pa, Wall b, Vector2 pb, double size, bool chamfer, bool solid)
         {
+            if (solid && a.Id == b.Id && !a.Closed)
+            {
+                // Một tường gấp góc: xem trước như sau khi tách tại góc (hai đoạn nối chữ L).
+                (int ka, _) = WallFillet.SegmentNear(a, pa);
+                (int kb, _) = WallFillet.SegmentNear(a, pb);
+                List<WallVertex> path = WallPath.Clean(a.Path, false);
+                if (Math.Abs(ka - kb) != 1)
+                {
+                    return;
+                }
+
+                WallVertex v = path[Math.Max(ka, kb)];
+                WallSplitResult split = WallSplit.AtPoints(a, new Vector2(v.X, v.Y), null);
+                if (!split.Ok || split.Pieces.Count != 2)
+                {
+                    return;
+                }
+
+                WallJoinResult joined = WallJoiner.Compute(split.Pieces);
+                foreach (Wall piece in split.Pieces)
+                {
+                    piece.Joins = joined.Joins[piece.Id];
+                }
+
+                bool aOnFirst = WallFillet.SegmentNear(split.Pieces[0], pa).Distance <= WallFillet.SegmentNear(split.Pieces[1], pa).Distance;
+                a = aOnFirst ? split.Pieces[0] : split.Pieces[1];
+                b = aOnFirst ? split.Pieces[1] : split.Pieces[0];
+            }
+
             if (solid && WallFillet.LocateFill(a, pa, b, pb) is FillCorner at)
             {
                 WallFilletResult filled = WallFillet.Fill(a, pa, b, pb, size, chamfer);
@@ -307,7 +330,15 @@ namespace TPArch.Module.Walls.Commands
         {
             if (wa.Id == wb.Id)
             {
-                return "bo đặc cần hai tường gặp nhau (chữ T / L) — bấm T để đổi sang uốn tường.";
+                // Một tường liền gấp góc (người dùng báo 28/10: lệnh không chạy) → tách tại góc thành hai tường nối chữ L rồi bo đặc góc đó.
+                string split = SplitAtCorner(ed, db, settings, wa, a, b, out WallItem? pieceA, out WallItem? pieceB);
+                if (split.Length > 0)
+                {
+                    return split;
+                }
+
+                wa = pieceA!;
+                wb = pieceB!;
             }
 
             Wall first = wa.Wall;
@@ -345,6 +376,61 @@ namespace TPArch.Module.Walls.Commands
             });
             PrintWarnings(ed, renderer.Warnings);
             AutoJoin(ed, db, settings);
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Hai cạnh kề của MỘT tường (bấm ở <paramref name="a"/> / <paramref name="b"/>) → tách tường tại đỉnh góc thành hai tường (đoạn giữ mã cũ vẽ lên block cũ), tự trim
+        /// thành góc L; trả về hai tường chứa chỗ bấm a / b (đã đọc lại sau trim). Lỗi → chuỗi khác rỗng, không đổi gì.
+        /// </summary>
+        private static string SplitAtCorner(Editor ed, Database db, ProjectSettings settings, WallItem wall, Vector2 a, Vector2 b, out WallItem? pieceA, out WallItem? pieceB)
+        {
+            pieceA = null;
+            pieceB = null;
+            if (wall.Wall.Closed)
+            {
+                return "tường kín: tách một chỗ trước (BR1) rồi bo đặc.";
+            }
+
+            (int ka, _) = WallFillet.SegmentNear(wall.Wall, a);
+            (int kb, _) = WallFillet.SegmentNear(wall.Wall, b);
+            if (Math.Abs(ka - kb) != 1)
+            {
+                return "bấm hai cạnh KỀ nhau ở hai bên góc cần bo đặc.";
+            }
+
+            List<WallVertex> path = WallPath.Clean(wall.Wall.Path, false);
+            WallVertex v = path[Math.Max(ka, kb)];
+            WallSplitResult split = WallSplit.AtPoints(wall.Wall, new Vector2(v.X, v.Y), null);
+            if (!split.Ok || split.Pieces.Count != 2)
+            {
+                return split.Error.Length > 0 ? split.Error : "không tách được tường tại góc này.";
+            }
+
+            ObjectId other = ObjectId.Null;
+            WallRenderer renderer = Render(db, settings, r =>
+            {
+                Transaction tr = db.TransactionManager.TopTransaction;
+                var reference = (BlockReference)tr.GetObject(wall.Id, OpenMode.ForWrite, false, true);
+                Wall kept = split.Pieces[split.KeepIndex];
+                kept.OpeningRefs = new Dictionary<string, long>(wall.Wall.OpeningRefs, StringComparer.Ordinal);
+                r.Update(reference, kept);
+                other = r.Create(split.Pieces[1 - split.KeepIndex], reference.OwnerId);
+            });
+            PrintWarnings(ed, split.Notes.Concat(renderer.Warnings));
+            AutoJoin(ed, db, settings);
+
+            var warnings = new List<string>();
+            WallItem? first = db.Run(tr => WallSelection.TryRead(tr, wall.Id, warnings));
+            WallItem? second = db.Run(tr => WallSelection.TryRead(tr, other, warnings));
+            if (first is null || second is null)
+            {
+                return "tường không còn đọc được.";
+            }
+
+            bool aOnFirst = WallFillet.SegmentNear(first.Wall, a).Distance <= WallFillet.SegmentNear(second.Wall, a).Distance;
+            pieceA = aOnFirst ? first : second;
+            pieceB = aOnFirst ? second : first;
             return string.Empty;
         }
 
@@ -387,10 +473,15 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>
-        /// Từ khóa kiểu AutoCAD: gõ đúng một chữ (<paramref name="letter"/>, như R của FILLET) là chọn; chữ hiện trên dòng lệnh viết sẵn trong lời nhắc (tiếng Việt,
-        /// <c>AppendKeywordsToMessage = false</c>).
+        /// Từ khóa kiểu AutoCAD: gõ đúng một chữ (<paramref name="letter"/>, như R của FILLET) là chọn. Tên hiện "Bán kính (R)" — AutoCAD tự ghép vào cuối lời nhắc
+        /// thành <c>[Bán kính (R)/Bo đặc (T)/Nhiều góc (M)]</c>: mọi từ khóa sáng, bấm chuột được (người dùng báo 28/10: viết tay trong lời nhắc thì chỉ chữ đầu sáng).
+        /// Lời nhắc KHÔNG tự viết ngoặc / dấu ":" cuối.
         /// </summary>
-        private static void AddKey(PromptOptions options, string global, string letter, string display) => options.Keywords.Add(global, letter, display);
+        private static void AddKey(PromptOptions options, string global, string letter, string display)
+        {
+            options.AppendKeywordsToMessage = true;
+            options.Keywords.Add(global, letter, $"{display} ({letter})");
+        }
 
         /// <summary>Hỏi một khoảng (Enter = giữ số đang nhớ) rồi NHỚ cho lần sau — thiết lập riêng của lệnh (AGENTS.md mục 21).</summary>
         private static void AskDistance(Editor ed, string key, string label, bool allowZero = true)
