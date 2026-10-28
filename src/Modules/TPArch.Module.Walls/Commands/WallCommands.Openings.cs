@@ -599,11 +599,16 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>
-        /// Điểm màn hình (pixel) của một điểm WCS: lấy vị trí con trỏ trên màn hình làm mốc rồi cộng độ lệch trong khung nhìn — không cần biết
-        /// cửa sổ khung nhìn nào. Null nếu không tính được.
+        /// Điểm màn hình (pixel) của một điểm WCS — cùng cách với ô số khi sửa tường / cửa (khung nhìn chuột vừa rê + ClientToScreen). Không được thì
+        /// lấy con trỏ làm mốc (lệch nếu OSNAP vừa hút điểm). Null nếu không tính được.
         /// </summary>
         private static System.Windows.Point? ScreenOf(Editor ed, Point3d wcs, Vector2 cursorWcs)
         {
+            if (TempDimInput.ScreenOf(ed.Document, wcs) is System.Windows.Point exact)
+            {
+                return exact;
+            }
+
             try
             {
                 (int x, int y) = TPArch.UI.QuickPanel.QuickPanelWindow.CursorPosition();

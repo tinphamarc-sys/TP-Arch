@@ -10,17 +10,29 @@ namespace TPArch.Module.Walls.Services
     /// <summary>
     /// Phím một chạm trong lúc lệnh vẽ đang hỏi điểm (như Revit / CAD, spec docs/specs/ui/shortcuts.md): phím lấy từ bảng Phím tắt (mặc định ở vùng
     /// tay trái: Tab, F, V, G, T). Space / Enter KHÔNG bị chặn → AutoCAD coi là xong (như mọi lệnh CAD). Phím bị chặn ở PreTranslateMessage rồi dịch
-    /// con trỏ 1 điểm ảnh để hình xem trước vẽ lại NGAY (không phải rê chuột). Không chặn khi đang gõ trong ô của mini panel. Luôn dùng trong <c>using</c>.
+    /// con trỏ 1 điểm ảnh để hình xem trước vẽ lại NGAY (không phải rê chuột). Không chặn khi đang gõ trong ô của mini panel, và khi người dùng đang gõ
+    /// dở ở dòng lệnh / Dynamic Input (Tab của AutoCAD chuyển ô dài ↔ góc). Luôn dùng trong <c>using</c>.
     /// </summary>
     internal sealed class KeyHook : IDisposable
     {
         private const int WmKeyDown = 0x0100;
+        private const int WmLButtonDown = 0x0201;
+        private const int VkBack = 0x08;
+        private const int VkReturn = 0x0D;
+        private const int VkEscape = 0x1B;
+        private const int VkSpace = 0x20;
         private const int VkLeft = 0x25;
         private const int VkUp = 0x26;
         private const int VkRight = 0x27;
         private const int VkDown = 0x28;
 
         private readonly Dictionary<int, Action> _keys = new Dictionary<int, Action>();
+
+        /// <summary>
+        /// Số ký tự người dùng đang gõ dở ở dòng lệnh / Dynamic Input (chiều dài, góc, toạ độ, từ khóa). &gt; 0 → KHÔNG chặn phím nào: Tab về AutoCAD
+        /// (chuyển ô dài ↔ góc của Dynamic Input), chữ F / V / G / T vào ô đang gõ (lỗi 28/10 — AGENTS.md mục 20). Về 0 khi Enter / Space / Esc / bấm chuột.
+        /// </summary>
+        private int _typed;
         private bool _disposed;
 
         private KeyHook()
@@ -98,21 +110,55 @@ namespace TPArch.Module.Walls.Services
 
         private void OnPreTranslateMessage(object sender, PreTranslateMessageEventArgs e)
         {
-            if (e.Message.message != WmKeyDown || !_keys.TryGetValue(e.Message.wParam.ToInt32(), out Action? action))
+            int message = e.Message.message;
+            if (message == WmLButtonDown)
+            {
+                _typed = 0; // bấm điểm = lượt nhập mới
+                return;
+            }
+
+            if (message != WmKeyDown)
             {
                 return;
             }
 
-            // Đang gõ trong ô của mini panel / palette → để phím cho ô đó.
+            // Đang gõ trong ô của mini panel / palette / ô số → để phím cho ô đó.
             if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase
                 || System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.ComboBox)
             {
                 return;
             }
 
-            e.Handled = true;
-            action();
-            CursorNudge.Nudge();
+            int key = e.Message.wParam.ToInt32();
+            if (key == VkReturn || key == VkSpace || key == VkEscape)
+            {
+                _typed = 0;
+                return;
+            }
+
+            if (key == VkBack)
+            {
+                _typed = Math.Max(0, _typed - 1);
+                return;
+            }
+
+            if (_typed == 0 && _keys.TryGetValue(key, out Action? action))
+            {
+                e.Handled = true;
+                action();
+                CursorNudge.Nudge();
+                return;
+            }
+
+            if (IsTypingKey(key))
+            {
+                _typed++;
+            }
         }
+
+        /// <summary>Phím tạo ký tự ở dòng lệnh: chữ, số, bàn phím số, dấu (. , - @ &lt; …).</summary>
+        private static bool IsTypingKey(int key) =>
+            (key >= 0x30 && key <= 0x39) || (key >= 0x41 && key <= 0x5A) || (key >= 0x60 && key <= 0x6F)
+            || (key >= 0xBA && key <= 0xC0) || (key >= 0xDB && key <= 0xDE);
     }
 }

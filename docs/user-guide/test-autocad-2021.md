@@ -660,6 +660,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 571 | Bấm chọn tường / cửa / cột → mini panel; vẽ tường | Dòng phím viết hoa chữ đầu: "Tab Sửa kích thước · Esc Bỏ chọn" (không còn "gõ số dim", "đổi ô = áp ngay"); tab Tường: "Đường vẽ · Lật phía · Xong" |
 | 572 | (Sửa tường 27/10) Tường ngang liền + vách phòng trên và vách phòng dưới cùng một chỗ (vẽ riêng, chạm tường ngang) → Trim giao | Hai vách dừng ở hai mặt tường ngang; tường ngang hở mép hai bên đúng bề rộng vách; không còn hatch chéo chữ X, không đứt nét |
 | 573 | Tường có trát, một đầu để hở (không chạm tường nào) | Đầu tường có lớp vữa bọc: nét trát hai mặt kéo qua đầu lõi bằng lớp trát và nối với nhau; tường trát một mặt cũng bọc kín đầu |
+| 574 | (Sửa Tab nhập dim 28/10) Chọn tường A → Tab, Esc → chọn tường B → Tab | Ô số mở ở dim ĐẦU của tường B (không nhảy vào dim giữa chừng); ô không tự tắt ngay khi vừa hiện |
+| 575 | Chọn cửa → Tab → gõ số → Enter | Cửa dời đúng khoảng cách; mini panel đứng yên |
+| 576 | Đặt cửa: rê gần nách, bật OSNAP (Nearest) → Tab | Ô số nằm ĐÚNG trên số dim phía nách gần (không lệch theo điểm hút) |
+| 577 | Vẽ tường, bật Dynamic Input (F12): gõ 3600 → Tab → gõ 90 → Enter | Tab chuyển sang ô góc của AutoCAD như bình thường (không đổi đường vẽ); tường dài 3600, góc 90°. Không gõ gì mà bấm Tab → đổi đường vẽ như cũ |
 
 ## G. Gửi kết quả cho Claude
 

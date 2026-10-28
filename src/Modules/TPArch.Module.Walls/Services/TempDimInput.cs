@@ -25,8 +25,8 @@ namespace TPArch.Module.Walls.Services
 
         private int _next;
 
-        /// <summary>Cửa sổ khung nhìn bản vẽ (nơi chuột vừa rê / bấm) — đổi toạ độ khung nhìn → màn hình.</summary>
-        private IntPtr _view;
+        /// <summary>Bộ dim lần Tab trước — bộ dim đổi (chọn đối tượng khác, vừa sửa xong) thì Tab đầu tiên mở lại dim ĐẦU (F 131).</summary>
+        private object? _nextFor;
         private bool _disposed;
 
         public TempDimInput()
@@ -53,6 +53,26 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
+        /// <summary>Cửa sổ khung nhìn bản vẽ nơi chuột vừa rê / bấm — đổi toạ độ khung nhìn → màn hình (dùng chung với ô số khi đặt cửa).</summary>
+        internal static IntPtr ViewWindow { get; private set; }
+
+        /// <summary>Điểm màn hình (pixel) của một điểm WCS trên khung nhìn đang dùng; null nếu không tính được.</summary>
+        internal static System.Windows.Point? ScreenOf(Document doc, Point3d wcs)
+        {
+            try
+            {
+                int viewport = Convert.ToInt32(AcApp.GetSystemVariable("CVPORT"), CultureInfo.InvariantCulture);
+                System.Windows.Point client = doc.Editor.PointToScreen(wcs, viewport);
+                var p = new NativePoint { X = (int)Math.Round(client.X), Y = (int)Math.Round(client.Y) };
+                IntPtr view = ViewWindow != IntPtr.Zero && InDrawing(doc, ViewWindow) ? ViewWindow : doc.Window.Handle;
+                return ClientToScreen(view, ref p) ? new System.Windows.Point(p.X, p.Y) : (System.Windows.Point?)null;
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
         private static bool Editing() => WallsRuntime.Panel?.IsEditing == true || WallsRuntime.DoorPanel?.IsEditing == true;
 
         private void OnPreTranslateMessage(object sender, PreTranslateMessageEventArgs e)
@@ -63,7 +83,7 @@ namespace TPArch.Module.Walls.Services
                 Document? active = AcApp.DocumentManager.MdiActiveDocument;
                 if (active != null && InDrawing(active, e.Message.hwnd))
                 {
-                    _view = e.Message.hwnd;
+                    ViewWindow = e.Message.hwnd;
                 }
 
                 return;
@@ -89,6 +109,11 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 e.Handled = true;
+                if (!ReferenceEquals(_nextFor, TempDimDisplay.Dims))
+                {
+                    _next = 0; // bộ dim mới (lỗi 28/10: Tab mở dim giữa chừng của đối tượng chọn trước)
+                }
+
                 Open(doc, _next % TempDimDisplay.Dims.Count);
                 return;
             }
@@ -99,7 +124,7 @@ namespace TPArch.Module.Walls.Services
                 return;
             }
 
-            _view = e.Message.hwnd;
+            ViewWindow = e.Message.hwnd;
             int hit = TempDimDisplay.HitTest(point);
             if (hit >= 0)
             {
@@ -117,6 +142,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             _next = index + 1;
+            _nextFor = TempDimDisplay.Dims;
             TempDim dim = TempDimDisplay.Dims[index];
             Vector2 label = TempDimDisplay.LabelPoint(dim, TempDimDisplay.TextHeight);
             System.Windows.Point screen;
@@ -127,7 +153,7 @@ namespace TPArch.Module.Walls.Services
                 int viewport = Convert.ToInt32(AcApp.GetSystemVariable("CVPORT"), CultureInfo.InvariantCulture);
                 System.Windows.Point client = doc.Editor.PointToScreen(label.ToPoint3d(), viewport);
                 var p = new NativePoint { X = (int)Math.Round(client.X), Y = (int)Math.Round(client.Y) };
-                IntPtr view = _view != IntPtr.Zero && InDrawing(doc, _view) ? _view : doc.Window.Handle;
+                IntPtr view = ViewWindow != IntPtr.Zero && InDrawing(doc, ViewWindow) ? ViewWindow : doc.Window.Handle;
                 ClientToScreen(view, ref p);
                 screen = new System.Windows.Point(p.X, p.Y);
                 owner = AcApp.MainWindow.Handle;

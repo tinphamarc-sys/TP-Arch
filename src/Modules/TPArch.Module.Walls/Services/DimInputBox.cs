@@ -73,7 +73,35 @@ namespace TPArch.Module.Walls.Services
                 new WindowInteropHelper(window).Owner = owner;
             }
 
-            window.Deactivated += (sender, args) => Close();
+            // Chỉ đóng khi người dùng bấm ra ngoài SAU khi ô đã thật sự nhận focus — lúc vừa hiện, AutoCAD có thể giành lại focus một nhịp làm ô
+            // tắt ngay (lỗi 28/10: Tab mở ô rồi ô biến mất).
+            bool ready = false;
+            DateTime shownAt = DateTime.UtcNow;
+            window.Activated += (sender, args) => ready = true;
+            window.Deactivated += (sender, args) =>
+            {
+                if (!ready)
+                {
+                    return;
+                }
+
+                if (DateTime.UtcNow - shownAt < TimeSpan.FromMilliseconds(400))
+                {
+                    // AutoCAD giành lại focus ngay sau khi ô hiện (phím Tab vừa xử lý xong) → lấy lại focus, không đóng.
+                    window.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (ReferenceEquals(_window, window))
+                        {
+                            window.Activate();
+                            box.Focus();
+                            Keyboard.Focus(box);
+                        }
+                    }));
+                    return;
+                }
+
+                Close();
+            };
             _window = window;
             _box = box;
             window.Show();
@@ -179,7 +207,15 @@ namespace TPArch.Module.Walls.Services
                 Keyboard.Focus(box);
                 box.SelectAll();
             };
-            window.Deactivated += (sender, e) => Finish();
+            bool ready = false;
+            window.Activated += (sender, e) => ready = true;
+            window.Deactivated += (sender, e) =>
+            {
+                if (ready)
+                {
+                    Finish();
+                }
+            };
 
             Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(window);
             QuickPanelWindow.FocusDrawing();
