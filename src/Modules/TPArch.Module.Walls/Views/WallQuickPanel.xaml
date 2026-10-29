@@ -46,6 +46,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <!-- Kiểu tường -->
@@ -134,9 +135,27 @@
       <CheckBox Grid.Column="1" Content="{Binding HighEndLabel}" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding HighEndCoat}" Click="OnPicked"
                 Focusable="False" Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" />
     </Grid>
+    <!-- Bo đặc ở góc (28/10): xây rỗng = chỉ vỏ theo mép bo đặc, phần trong để trống; chỉ khi tường có bo / vát đặc -->
+    <TextBlock Grid.Row="7" Text="Bo đặc" Style="{StaticResource Lbl}" Visibility="{Binding ShowFill, Converter={StaticResource BoolToVisibility}}" />
+    <Grid Grid.Row="7" Grid.Column="1" Height="26" Margin="0,0,0,6" Visibility="{Binding ShowFill, Converter={StaticResource BoolToVisibility}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="56" />
+      </Grid.ColumnDefinitions>
+      <CheckBox Content="Xây rỗng" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding FillHollow}" Click="OnPicked" Focusable="False"
+                Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Chỉ vỏ theo mép bo là đặc, phần trong để trống" />
+      <TextBlock Grid.Column="1" Text="Vỏ" Style="{StaticResource Lbl}" Margin="6,0,4,0" VerticalAlignment="Center" />
+      <TextBox Grid.Column="2" Style="{StaticResource Num}" Text="{Binding FillShell, UpdateSourceTrigger=PropertyChanged}"
+               LostKeyboardFocus="OnShellLostFocus" ToolTip="Dày vỏ (mm). Enter để áp">
+        <TextBox.InputBindings>
+          <KeyBinding Key="Enter" Command="{Binding CommitShellCommand}" />
+        </TextBox.InputBindings>
+      </TextBox>
+    </Grid>
     <!-- Sửa nhanh: hàng icon (tên khi rê chuột) — thứ bậc nút 27/10 -->
-    <DockPanel Grid.Row="7" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa tường">
+    <DockPanel Grid.Row="8" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="{Binding Tips[TPA_WALL_DELETE]}">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
       </Button>
       <Rectangle DockPanel.Dock="Right" Width="1" Height="16" Margin="4,0" Fill="{DynamicResource Tpa.Border}" />
@@ -144,14 +163,20 @@
         <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FlipCommand}" ToolTip="Lật phía">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
         </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding SplitCommand}" ToolTip="Tách đoạn">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding SplitCommand}" ToolTip="{Binding Tips[TPA_WALL_SPLIT]}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Split}" />
         </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="Gộp tường">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="{Binding Tips[TPA_WALL_MERGE]}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
         </Button>
-        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="Bo / vát góc">
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="{Binding Tips[TPA_WALL_FILLET]}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Fillet}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding CopyCommand}" ToolTip="{Binding Tips[TPA_WALL_COPY]}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Copy}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ArrayCommand}" ToolTip="{Binding Tips[TPA_WALL_ARRAY]}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Array}" />
         </Button>
       </StackPanel>
     </DockPanel>

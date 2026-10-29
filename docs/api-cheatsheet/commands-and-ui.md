@@ -37,6 +37,16 @@ switch (r.Status)
 
 `GetDistance`, `GetInteger`, `GetKeywords`, `GetEntity` (+ `AddAllowedClass`), `GetSelection` theo cùng mẫu.
 
+Từ khóa MỘT CHỮ như AutoCAD (R của FILLET), tên tiếng Việt (AGENTS.md mục 21). Để AutoCAD TỰ ghép danh sách cuối lời nhắc — viết tay "[R bán kính · …]" trong
+lời nhắc thì dòng lệnh chỉ làm sáng chữ đầu, các chữ khác không bấm được (người dùng báo 28/10):
+
+```csharp
+var ask = new PromptPointOptions("\nBán kính 0 — chọn tường thứ nhất hoặc") { AllowNone = true, AppendKeywordsToMessage = true };
+ask.Keywords.Add("Size", "R", "Bán kính (R)");     // global, local (chữ người dùng gõ), tên hiện → "[Bán kính (R)/Nhiều góc (M)]:"
+ask.Keywords.Add("Multiple", "M", "Nhiều góc (M)");
+// r.Status == Keyword → r.StringResult là tên GLOBAL ("Size" / "Multiple")
+```
+
 ## Palette (TP-Arch đã dựng sẵn trong Host)
 
 - Module chỉ cần `host.AddPaletteTab(new PaletteTabRegistration("Tên tab", () => new MyView(), order))`.

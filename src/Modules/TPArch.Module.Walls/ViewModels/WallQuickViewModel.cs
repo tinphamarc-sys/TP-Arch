@@ -34,6 +34,11 @@ namespace TPArch.Module.Walls.ViewModels
         private bool _highEndCoat = true;
         private string _offsetCommitted = "0";
         private string _heightCommitted = "3200";
+        private IReadOnlyDictionary<string, string> _tips = new Dictionary<string, string>();
+        private bool _showFill;
+        private bool _fillHollow;
+        private string _fillShell = string.Empty;
+        private string _shellCommitted = string.Empty;
 
         public WallQuickViewModel()
         {
@@ -42,8 +47,11 @@ namespace TPArch.Module.Walls.ViewModels
             SplitCommand = new RelayCommand(() => SplitRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             MergeCommand = new RelayCommand(() => MergeRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             FilletCommand = new RelayCommand(() => FilletRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            CopyCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Copy), () => _isEdit);
+            ArrayCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Array), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
+            CommitShellCommand = new RelayCommand(CommitShell);
             TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             WallsRuntime.SnapStepChanged += (sender, args) => OnPropertyChanged(nameof(Step));
         }
@@ -62,6 +70,20 @@ namespace TPArch.Module.Walls.ViewModels
 
         /// <summary>Người dùng bấm "◠ Bo / vát góc".</summary>
         public event EventHandler? FilletRequested;
+
+        /// <summary>Người dùng bấm nút lệnh theo nhịp AutoCAD (Chép, Mảng — áp cho tường đang sửa): tên lệnh TPA_….</summary>
+        public event EventHandler<string>? CommandRequested;
+
+        public ICommand CopyCommand { get; }
+
+        public ICommand ArrayCommand { get; }
+
+        /// <summary>Chú thích rê chuột "Tên · gõ tắt" (host gán mỗi lần hiện bảng; XAML bind <c>Tips[TPA_…]</c>).</summary>
+        public IReadOnlyDictionary<string, string> Tips
+        {
+            get => _tips;
+            set => SetProperty(ref _tips, value ?? new Dictionary<string, string>());
+        }
 
         public ObservableCollection<WallTypeItem> Types { get; } = new ObservableCollection<WallTypeItem>();
 
@@ -221,6 +243,35 @@ namespace TPArch.Module.Walls.ViewModels
             }
         }
 
+        /// <summary>Hàng "Bo đặc" (28/10): chỉ khi tường đang sửa có bo / vát đặc ở góc (tường thân phụ chữ T / L).</summary>
+        public bool ShowFill
+        {
+            get => _showFill;
+            private set => SetProperty(ref _showFill, value);
+        }
+
+        /// <summary>Xây rỗng: chỉ vỏ theo mép bo là đặc, phần trong để trống (ảnh người dùng 28/10).</summary>
+        public bool FillHollow
+        {
+            get => _fillHollow;
+            set
+            {
+                if (SetProperty(ref _fillHollow, value) && !_loading)
+                {
+                    Raise(new WallQuickPatch { FillHollow = value });
+                }
+            }
+        }
+
+        /// <summary>Bề dày vỏ khi xây rỗng (mm) — Enter / rời ô để áp.</summary>
+        public string FillShell
+        {
+            get => _fillShell;
+            set => SetProperty(ref _fillShell, value ?? string.Empty);
+        }
+
+        public ICommand CommitShellCommand { get; }
+
         public ICommand FlipCommand { get; }
 
         public ICommand DeleteCommand { get; }
@@ -291,6 +342,37 @@ namespace TPArch.Module.Walls.ViewModels
             finally
             {
                 _loading = false;
+            }
+        }
+
+        /// <summary>Nạp hàng "Bo đặc" (không phát <see cref="Changed"/>); <paramref name="show"/> false = ẩn hàng.</summary>
+        internal void LoadFill(bool show, bool hollow, double shell)
+        {
+            _loading = true;
+            try
+            {
+                ShowFill = show;
+                FillHollow = hollow;
+                FillShell = N(shell);
+                _shellCommitted = FillShell;
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        private void CommitShell()
+        {
+            if (_fillShell == _shellCommitted)
+            {
+                return;
+            }
+
+            _shellCommitted = _fillShell;
+            if (TryParse(_fillShell, out double value) && value > 0)
+            {
+                Raise(new WallQuickPatch { FillShell = value, FillHollow = true });
             }
         }
 

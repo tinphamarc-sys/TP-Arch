@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-28 — Claude Code (web), vữa bọc má cửa (PR mới sau PR #30)
+Cập nhật: 2026-10-28 — Claude Code (web), lệnh sửa tường theo nhịp AutoCAD (PR #32)
 
 ## Đã phát hành
 
@@ -172,6 +172,21 @@ Cập nhật: 2026-10-28 — Claude Code (web), vữa bọc má cửa (PR mới 
   — vẽ bằng `OpeningSymbolGeometry`), mini panel cửa hàng icon. Icon mới `Tpa.Icon.Move / Swing / Library / Replace`. Chờ thử F 590–592.
   Sửa (người dùng báo 28/10): mỗi thao tác trên mini panel cửa làm bảng tắt — vẽ lại tạo block cửa mã mới → chọn lại cửa (`ReselectDoor`) sau sửa nhanh / grip / Dời;
   bảng thống kê cập nhật ngay trong `TPA_OPENING_QUICKEDIT` (bỏ lệnh gửi thêm), `TPA_WALL_SCHEDULE_UPDATE` giữ lựa chọn. Chờ thử F 593–595.
+  **PR #31 đã merge.**
+- **Bo góc đặc** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #31, PR mới — ảnh 28/10): lệnh `TPA_WALL_CORNERFILL` (gõ tắt BD, icon ở tab Tường + mini panel)
+  lấp góc trong chỗ thân phụ chạm tường bằng cung bo / vát, hatch + trát theo, tường kia hở mép. Dữ liệu `Wall.CornerFills` (Core `CornerFill`). Spec wall-joins.md
+  "Bo góc đặc". Chờ thử F 596–600.
+- **Thao tác theo nhịp AutoCAD** (cùng nhánh / PR #32 — người dùng yêu cầu 28/10, quy tắc AGENTS.md mục 21): gõ tắt = gõ tắt AutoCAD + 1; MỖI lệnh riêng, thiết
+  lập riêng NHỚ LẠI (`CommandMemory` → `%AppData%\TPArch\commands.json`): F1 bo (bán kính mặc định 0, R đổi, không hỏi lại), CHA1 vát (D), TR1 cắt (`TPA_WALL_TRIMCAD`),
+  EX1 kéo dài, O1 offset (D), CO1 chép (O chế độ), AR1 mảng (C / R / S). Rê → tim tường sáng cam + xem trước; Core `WallFillet` + `WallEdits`. Icon từng lệnh ở tab
+  Tường (Chép / Mảng cả mini panel), rê chuột hiện "Tên · gõ tắt". Bộ phím đã lưu v2 → v3 thêm gõ tắt mới. Spec shortcuts.md "Lệnh theo nhịp AutoCAD".
+  Chờ thử F 601–616. Việc tiếp: M1 / MI1, Shift trong TR1 / EX1, tường cong ở EX1 / O1; áp quy tắc cho cột / dầm / phòng.
+  Lần 4 (ảnh "xây tường rỗng" 28/10): Tách = BREAK (BR1; chỗ bấm = điểm 1, F chọn lại, X xóa đoạn giữa — nhớ), Gộp = JOIN (J1; nhiều tường một lần, Core
+  `WallMerge.MergeAll`); bo góc đặc thôi là lệnh riêng → phím T của F1 / CHA1 (uốn tường ↔ bo đặc, nhớ riêng; Core `WallFillet.LocateFill / Fill`); mini panel
+  "Bo đặc": Xây rỗng + dày Vỏ (`CornerFill.Hollow / Shell`, cung đồng tâm R + vỏ); CHA1 trên góc đã bo bỏ cung vát lại, F1 trên góc đã vát bo lại
+  (`WallFillet.Sharpen`). Bộ phím v4 (TC → BR1, GT → J1, bỏ BD). Chờ thử F 596–600, 617–623.
+  Lần 5 (ảnh thử CHA1): bo / vát đặc trên MỘT tường liền gấp góc → tự tách tại góc rồi bo; từ khóa hiện "Tên (chữ)" do AutoCAD tự ghép `[…/…]` (mọi từ
+  khóa sáng, bấm được); M = "Nhiều góc". Chờ thử F 624–626.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

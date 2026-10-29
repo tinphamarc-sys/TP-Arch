@@ -25,6 +25,24 @@ namespace TPArch.Core.Tests.Walls
         private static void AssertVertex(double x, double y, WallVertex v) => Assert.True(Math.Abs(v.X - x) < 0.01 && Math.Abs(v.Y - y) < 0.01, $"({v.X}, {v.Y}) ≠ ({x}, {y})");
 
         [Fact]
+        public void MergeAll_Joins_Chain_In_Any_Order_And_Skips_Loose_Walls()
+        {
+            Wall a = Path(WallJustification.Left, (0, 0), (3000, 0));
+            Wall c = Path(WallJustification.Left, (6000, 0), (9000, 0));
+            Wall b = Path(WallJustification.Left, (3000, 0), (6000, 0));
+            Wall loose = Path(WallJustification.Left, (0, 5000), (2000, 5000));
+
+            JoinAllResult result = WallMerge.MergeAll(new[] { a, c, b, loose });
+
+            Assert.True(result.Ok, result.Error);
+            Assert.Equal(a.Id, result.Wall!.Id);
+            Assert.Equal(new[] { b.Id, c.Id }.OrderBy(x => x), result.Joined.OrderBy(x => x));
+            Assert.Equal(1, result.Skipped);
+            Assert.Equal(9000, result.Wall.Path.Max(v => v.X), 3);
+            Assert.False(WallMerge.MergeAll(new[] { a, loose }).Ok);
+        }
+
+        [Fact]
         public void Collinear_Walls_Merge_Into_One_Straight_Wall()
         {
             Wall a = Path(WallJustification.Left, (0, 0), (3000, 0));

@@ -30,6 +30,12 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Bọc vữa đầu "cao" (phải / trên).</summary>
         public bool? EndCoatHigh { get; set; }
 
+        /// <summary>Bo / vát đặc ở góc của tường (28/10): true = xây rỗng (chỉ vỏ đặc), false = đặc hết.</summary>
+        public bool? FillHollow { get; set; }
+
+        /// <summary>Bề dày vỏ khi xây rỗng (mm).</summary>
+        public double? FillShell { get; set; }
+
         /// <summary>Lật thân tường sang phía kia đường vẽ.</summary>
         public bool Flip { get; set; }
 
@@ -103,6 +109,19 @@ namespace TPArch.Module.Walls.Services
             if (EndCoatHigh.HasValue)
             {
                 WallEnds.SetCoat(wall, low: false, EndCoatHigh.Value);
+            }
+
+            foreach (CornerFill fill in wall.CornerFills ?? new List<CornerFill>())
+            {
+                if (FillHollow.HasValue)
+                {
+                    fill.Hollow = FillHollow.Value;
+                }
+
+                if (FillShell.HasValue)
+                {
+                    fill.Shell = FillShell.Value;
+                }
             }
 
             IReadOnlyList<string> errors = WallValidator.Validate(wall);

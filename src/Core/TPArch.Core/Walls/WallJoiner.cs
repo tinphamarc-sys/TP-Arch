@@ -356,6 +356,22 @@ namespace TPArch.Core.Walls
                 AddGap(o, segment, finishLine, o.Layout.FaceOn(side, true), w, wSegment, w.Layout.LeftFinish, w.Layout.RightFinish);
             }
 
+            // Bo góc đặc ở đầu này (CornerFill, 28/10): O hở mép (+ nét trát) thêm đoạn từ góc tới điểm tiếp xúc của mép bo.
+            foreach (bool left in new[] { true, false })
+            {
+                CornerFill? fill = w.Wall.Closed ? null : w.Wall.FillAt(atStart, left);
+                if (fill is null)
+                {
+                    continue;
+                }
+
+                AddFillGap(w, atStart, wSegment, o, segment, side, fill, finish: false);
+                if (o.Layout.HasFinishOn(side) && w.Layout.HasFinishOn(fill.SideSign))
+                {
+                    AddFillGap(w, atStart, wSegment, o, segment, side, fill, finish: true);
+                }
+            }
+
             // Thân phụ chạm đúng chỗ O nối thẳng với tường khác (nút chữ T / chữ thập) → tường kia cũng hở mép phía này.
             Vector2 p = w.EndPoint(atStart);
             foreach (bool oStart in o.OpenEnds)
@@ -389,6 +405,38 @@ namespace TPArch.Core.Walls
             }
 
             return true;
+        }
+
+        /// <summary>Hở mặt (hoặc nét trát) phía <paramref name="oSide"/> của O từ góc tới điểm tiếp xúc mép bo góc đặc của thân phụ W.</summary>
+        private static void AddFillGap(Info w, bool atStart, int wk, Info o, int ok, double oSide, CornerFill fill, bool finish)
+        {
+            double s = fill.SideSign;
+            double fw = w.Layout.FaceOn(s, finish);
+            double fo = o.Layout.FaceOn(oSide, finish);
+            double? tw = Intersect(w, wk, fw, o, ok, fo);
+            double? to = Intersect(o, ok, fo, w, wk, fw);
+            if (!tw.HasValue || !to.HasValue)
+            {
+                return;
+            }
+
+            Vector2 corner = w.Frame.PointAt(wk, tw.Value, fw);
+            Vector2 uo = o.Frame.Direction(ok);
+            Vector2 other = uo.Dot(w.Frame.Normal(wk)) * s >= 0 ? uo : uo * -1;
+            double coat = finish ? (fill.Left ? w.Wall.Finishes.Left.Thickness : w.Wall.Finishes.Right.Thickness) : 0;
+            double radius = fill.Chamfer ? fill.Radius : Math.Max(fill.Radius - coat, 1);
+            CornerFillShape? shape = CornerFillGeometry.Compute(corner, w.Inward(atStart), other, radius, fill.Chamfer, finish ? 0 : fill.ShellFor(w.Wall.Thickness));
+            if (shape is null)
+            {
+                return;
+            }
+
+            // Xây rỗng: mặt O vẫn vẽ từ góc tới mép trong của vỏ (bao phần rỗng), chỉ hở đoạn vỏ chạm vào.
+            double dir = other.Dot(uo) >= 0 ? 1 : -1;
+            double a = o.Frame.SegmentStart(ok) + to.Value + (dir * shape.InnerDistance);
+            double b = o.Frame.SegmentStart(ok) + to.Value + (dir * shape.Distance);
+            string line = finish ? (oSide > 0 ? LineKind.LeftFinish : LineKind.RightFinish) : (oSide > 0 ? LineKind.Left : LineKind.Right);
+            o.Joins.Gaps.Add(new LineGap { Line = line, From = Math.Min(a, b), To = Math.Max(a, b), OtherId = w.Wall.Id });
         }
 
         // ------------------------------------------------------------------ giao X

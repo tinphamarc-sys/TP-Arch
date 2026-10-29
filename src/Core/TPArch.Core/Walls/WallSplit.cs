@@ -196,6 +196,12 @@ namespace TPArch.Core.Walls
                 // Bọc vữa đầu: chỉ đầu thật của tường cũ giữ cài đặt; đầu mới (chỗ cắt) mặc định bọc.
                 piece.NoStartCoat = !wall.Closed && k == 0 && wall.NoStartCoat;
                 piece.NoEndCoat = !wall.Closed && k == ranges.Count - 1 && wall.NoEndCoat;
+                piece.CornerFills = wall.Closed ? null : wall.CornerFills?
+                    .Where(f => (f.AtStart && k == 0) || (!f.AtStart && k == ranges.Count - 1)).Select(f => f.Clone()).ToList();
+                if (piece.CornerFills?.Count == 0)
+                {
+                    piece.CornerFills = null;
+                }
                 if (k != keep)
                 {
                     piece.Id = Guid.NewGuid().ToString("D");

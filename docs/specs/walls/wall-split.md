@@ -5,12 +5,15 @@ qua kiểu tường khác".
 
 ## Thao tác
 
-- Mở bằng: nút **✂ Tách đoạn (đổi kiểu riêng)** trên mini panel tường (tường đang sửa), nút **✂ Tách tường** trên tab Tường, hoặc lệnh `TPA_WALL_SPLIT`.
-- Tường cần tách: tường đang sửa trên mini panel (đúng một) → lựa chọn sẵn (một tường / block cửa của tường) → hỏi chọn.
-- Dòng lệnh: `Điểm cắt thứ nhất trên tường hoặc [Cạnh]`.
+- Từ 28/10 (lần 4) theo **nhịp BREAK của AutoCAD** (AGENTS.md mục 21), gõ tắt **BR1**; icon Tách tường trên tab Tường + mini panel.
+- Chưa chọn sẵn: `Chọn tường (chỗ bấm = điểm cắt thứ nhất) hoặc [Cả cạnh (C)]` — rê → tim tường sáng cam + vòng tròn điểm cắt; chỗ bấm là điểm cắt thứ nhất (như BREAK).
+  Đã chọn sẵn (tường đang sửa / lựa chọn sẵn một tường): `Điểm cắt thứ nhất hoặc [Cả cạnh (C)]`.
+- `Điểm cắt thứ hai — đoạn giữa thành tường riêng (Enter = cắt đôi) hoặc [Điểm thứ nhất (F)/Xóa đoạn giữa (X)]`:
   - **2 điểm** (bắt điểm như thường, điểm chiếu lên đường vẽ): đoạn giữa hai điểm thành tường riêng. Tường kín → lấy đoạn NGẮN giữa hai điểm.
-  - **1 điểm + Enter**: cắt đôi tại điểm đó (tường kín → mở vòng tại đó, vẫn là một tường).
-  - **C (Cạnh)** rồi bấm vào một cạnh: cả cạnh giữa hai góc (đoạn gốc giữa hai đỉnh) thành tường riêng — đúng ca trong ảnh.
+  - **Enter**: cắt đôi tại điểm 1 (tường kín → mở vòng tại đó, vẫn là một tường).
+  - **F**: chọn lại điểm thứ nhất (như First point của BREAK).
+  - **X**: bật / tắt **xóa đoạn giữa** (như BREAK thật — để hở), NHỚ cho lần sau (`CommandMemory.BreakErase`, mặc định tắt = đoạn giữa thành tường riêng).
+  - **C** (ở bước 1) rồi bấm vào một cạnh: cả cạnh giữa hai góc (đoạn gốc giữa hai đỉnh) thành tường riêng (hoặc bị xóa khi bật X).
 - Xong: đoạn tách ra **được chọn sẵn + mini panel hiện** → đổi **Kiểu** (hoặc cao, lệch…) là áp ngay cho riêng đoạn đó. Tự trim lại chỗ nối. Một lần U
   hoàn tác cả lệnh tách.
 
@@ -30,24 +33,38 @@ qua kiểu tường khác".
 
 ## Gộp (ngược với tách)
 
-- Nút **⧉ Gộp** trên mini panel tường (tường đang sửa = tường thứ nhất, bấm tường thứ hai), **⧉ Gộp tường** trên tab Tường, lệnh `TPA_WALL_MERGE`
-  (hai tường đang sửa / lựa chọn sẵn hai tường / chọn lần lượt).
+- Từ 28/10 (lần 4) theo **nhịp JOIN của AutoCAD**, gõ tắt **J1**; icon Gộp tường trên tab + mini panel. `Chọn tường gốc hoặc nhiều tường cần nối` → chọn MỘT
+  thì hỏi tiếp `Chọn các tường nối vào tường gốc`; tường đang sửa / lựa chọn sẵn dùng luôn (một tường = tường gốc). Mọi tường chạm đầu chuỗi được nối, không
+  cần đúng thứ tự (Core `WallMerge.MergeAll`); tường không chạm / khác kiểu giữ nguyên + báo số. Tường gốc giữ mã.
 - Core `WallMerge.Merge` (test `WallMergeCornerTests`): hai tường hở, cùng kiểu + dày + tầng, hai đầu chạm nhau (≤ 5 mm), thân tường cùng phía thật
   (mép trái / tim / phải + lệch tim khớp sau khi đảo chiều). Tường thứ hai vẽ ngược → đảo (mép trái ↔ phải, lệch tim đổi dấu, trát trái ↔ phải, hướng
   mở cửa đổi). Đỉnh nối thẳng hàng giữa hai đoạn thẳng bỏ đi → một đoạn. Hai đầu còn lại chạm nhau → tường kín. Cửa giữ vị trí thật. Tường gộp giữ mã
   tường thứ nhất; tường thứ hai xóa (cùng block cửa). Cao khác → lấy cao tường thứ nhất + báo. Gắn lưới → bỏ gắn + báo.
 
-## Bo góc / vát góc (người dùng gửi ảnh "tường fillet / tường chamfer" 27/10)
+## Bo góc / vát góc (người dùng gửi ảnh "tường fillet / tường chamfer" 27/10; làm lại theo nhịp FILLET của AutoCAD 28/10 — AGENTS.md mục 21)
 
-- Nút **◠ Bo / vát góc** (mini panel, tab Tường), lệnh `TPA_WALL_FILLET`: như FILLET / CHAMFER. Dòng lệnh `Bo góc tường (bo R 1000, đo ở mặt trong) — bấm gần
-  góc hoặc [Bánkính/Vát/Bo]`; bấm nhiều góc liên tiếp, Enter / ESC xong (một lần U hoàn tác cả lệnh). Rê chuột gần góc → xem trước tường sau khi bo / vát.
-- Góc = đỉnh giữa hai đoạn THẲNG của một tường, hoặc chỗ hai tường cùng kiểu chạm đầu nhau (tự gộp trước — `WallMerge`). Tìm trong 2000 mm quanh chỗ bấm.
+- Hai lệnh RIÊNG (người dùng chốt 28/10, lần 2): `TPA_WALL_FILLET` gõ tắt **F1** (bo) và `TPA_WALL_CHAMFER` gõ tắt **CHA1** (vát); icon Bo tường / Vát tường trên tab
+  Tường (Bo cả trên mini panel). Mỗi lệnh NHỚ RIÊNG số của nó (`CommandMemory.FilletRadius` / `ChamferDistance`, mặc định 0 như AutoCAD). Nhịp như FILLET:
+  1. `Bán kính 0 · uốn tường — chọn tường thứ nhất hoặc [Bán kính (R)/Bo đặc (T)/Nhiều góc (M)]` (vát: `… [Khoảng vát (D)/Vát đặc (T)/Nhiều góc (M)]`): rê chuột lên tường → nét tim đoạn đó sáng cam; bấm.
+     Gõ R (D) → nhập số → quay lại bước 1 với số mới (nhớ cả lần sau, cả khi mở lại AutoCAD). M = bật / tắt nhiều góc.
+  2. `Chọn tường thứ hai`: rê → xem trước kết quả với số đang nhớ; bấm → áp NGAY, tự trim (không hỏi số nữa). Nhiều → lặp tới Enter / ESC.
+- Số 0 (cả vát 0) = chỉ kéo / cắt cho hai tường gặp nhau thành góc vuông.
+- **T kiểu** (nhớ riêng từng lệnh): uốn tường (mặc định, như trên) ↔ **bo / vát đặc** (hai tường giữ riêng, lấp góc trong — spec wall-joins.md "Bo góc đặc").
+  Người dùng chốt 28/10 (ảnh hai kiểu): kiểu 1 = cả thân tường uốn cong theo góc (dày đều); kiểu 2 = góc L / T giữ góc ngoài vuông, góc TRONG lấp đặc theo cung
+  — đổi qua lại bằng T ngay trong lệnh bo, lần sau lệnh nhớ kiểu đang dùng.
+  Bo / vát đặc trên MỘT tường liền gấp góc (bấm hai cạnh kề): tự tách tường tại đỉnh góc thành hai tường nối chữ L rồi bo đặc (người dùng báo 28/10: lệnh không chạy).
+- **M = Nhiều góc** (như Multiple của FILLET): bật thì sau mỗi lần bo lệnh không thoát, bấm tiếp cặp tường khác; Enter / Esc để thoát. Mặc định tắt (bo một góc rồi thoát).
+- **Góc đã bo / vát** (như AutoCAD trên polyline, người dùng chốt 28/10): bấm hai cạnh hai bên góc → CHA1 bỏ cung cũ, vát lại; F1 bỏ đoạn vát cũ, bo lại;
+  số 0 → góc nhọn. Đoạn giữa chỉ được bỏ khi là cung, hoặc đoạn thẳng vát đối xứng (hai góc rẽ bằng nhau) — cạnh thật của tường (bậc thang) không bị bỏ.
+  Core `WallFillet` (`Sharpen`).
+- Core `WallFillet.Apply`: đoạn ĐẦU / CUỐI được bấm của mỗi tường kéo dài / cắt tới giao của hai đường vẽ, giữ phần chứa chỗ bấm (như FILLET); R = 0 → chỉ kéo / cắt
+  (hai tường gặp nhau, tự trim thành góc L, khác kiểu vẫn được); R &gt; 0 / vát → gộp (`WallMerge`, cần cùng kiểu + cùng phía thân) rồi bo / vát đỉnh góc
+  (`WallCorner`). Hai cạnh kề của cùng một tường → bo / vát đỉnh chung. Song song, đoạn cong, đoạn giữa tường, cắt hết tường → báo, không đổi.
 - Kích thước đo trên **mặt trong** của góc (phía trong chỗ rẽ), như người vẽ đo (Core `WallCorner`):
   - bo: bán kính mặt trong R → bán kính trên đường vẽ = R + e; cung tiếp tuyến hai cạnh (bulge = tan((π − φ)/4), dấu theo chiều rẽ);
   - vát: khoảng vát d dọc mặt trong tính từ góc trong → khoảng cắt trên đường vẽ = d + 2e / sin φ;
   - e = khoảng từ đường vẽ tới mặt trong (về phía trong góc): rẽ trái = `LeftFaceOffset`, rẽ phải = dày − `LeftFaceOffset`; φ = góc trong giữa hai cạnh.
-  - R = 0 → góc vuông (bấm chỗ hai tường chạm nhau = chỉ gộp).
-- Cắt quá dài so với cạnh → báo, không đổi. Cửa giữ vị trí thật; cửa sát góc vừa bo / vát → báo.
+- Cắt quá dài so với cạnh → báo, không đổi. Cửa giữ vị trí thật; cửa sát góc vừa bo / vát → báo; cửa rơi vào phần bị cắt → báo, không đổi.
 
 ## Thử tay
 

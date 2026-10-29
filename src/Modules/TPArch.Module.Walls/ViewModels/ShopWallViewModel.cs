@@ -21,6 +21,7 @@ namespace TPArch.Module.Walls.ViewModels
     public sealed class ShopWallViewModel : ObservableObject
     {
         private IReadOnlyList<KeyHintItem> _drawKeys = Array.Empty<KeyHintItem>();
+        private IReadOnlyDictionary<string, string> _tips = new Dictionary<string, string>();
         private IReadOnlyList<KeyHintItem> _doorKeys = Array.Empty<KeyHintItem>();
 
         private readonly ISettingsService _settings;
@@ -89,6 +90,12 @@ namespace TPArch.Module.Walls.ViewModels
             SplitCommand = Send(WallCommandNames.Split);
             MergeCommand = Send(WallCommandNames.Merge);
             FilletCommand = Send(WallCommandNames.Fillet);
+            ChamferCommand = Send(WallCommandNames.Chamfer);
+            TrimCadCommand = Send(WallCommandNames.TrimCad);
+            ExtendCommand = Send(WallCommandNames.Extend);
+            OffsetCommand = Send(WallCommandNames.Offset);
+            CopyCommand = Send(WallCommandNames.Copy);
+            ArrayCommand = Send(WallCommandNames.Array);
             GridFormCommand = Send(WallCommandNames.GridForm);
             AssignCommand = Send(WallCommandNames.AssignToPlan);
 
@@ -244,6 +251,13 @@ namespace TPArch.Module.Walls.ViewModels
         {
             get => _drawKeys;
             set => SetProperty(ref _drawKeys, value ?? Array.Empty<KeyHintItem>());
+        }
+
+        /// <summary>Chú thích rê chuột của nút lệnh: "Tên · gõ tắt" (module gán theo bảng Phím tắt; XAML bind <c>Tips[TPA_…]</c>).</summary>
+        public IReadOnlyDictionary<string, string> Tips
+        {
+            get => _tips;
+            set => SetProperty(ref _tips, value ?? new Dictionary<string, string>());
         }
 
         /// <summary>Phím trong lúc đặt cửa.</summary>
@@ -473,8 +487,21 @@ namespace TPArch.Module.Walls.ViewModels
         /// <summary>Gộp hai tường nối đầu nhau.</summary>
         public ICommand MergeCommand { get; }
 
-        /// <summary>Bo / vát góc tường.</summary>
+        /// <summary>Bo tường như FILLET (F1).</summary>
         public ICommand FilletCommand { get; }
+
+        /// <summary>Lệnh theo nhịp AutoCAD (AGENTS.md mục 21): CHAMFER, TRIM, EXTEND, OFFSET, COPY, ARRAY.</summary>
+        public ICommand ChamferCommand { get; }
+
+        public ICommand TrimCadCommand { get; }
+
+        public ICommand ExtendCommand { get; }
+
+        public ICommand OffsetCommand { get; }
+
+        public ICommand CopyCommand { get; }
+
+        public ICommand ArrayCommand { get; }
 
         /// <summary>Tự trim giao khi vẽ / sửa / xóa tường.</summary>
         public bool AutoJoin
