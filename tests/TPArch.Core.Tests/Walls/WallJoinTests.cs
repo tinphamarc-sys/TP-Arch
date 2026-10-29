@@ -469,5 +469,36 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(Covers(shape.LeftEdgePieces, P(100, 4000), P(100, 100)));
             Assert.True(Covers(shape.LeftEdgePieces, P(100, -100), P(100, -4000)));
         }
+
+        [Fact]
+        public void Collinear_Pair_Butts_Through_Wall_That_Only_Reaches_Far_Face()
+        {
+            // Ảnh 29/10 "tường không nối vào nhau": tường dọc vẽ tới đúng mặt dưới (góc ngoài) của hai tường ngang thẳng hàng → trước coi là tường liền xuyên qua,
+            // không cho hai tường ngang nối thẳng. Nay hai tường ngang nối thẳng, tường dọc là thân phụ chữ T.
+            Wall vertical = Line("v", 0, 4000, 0, -55, 110);
+            Wall right = Line("r", 0, 0, 5000, 0, 110);
+            Wall left = Line("l", -4000, 0, 0, 0, 110);
+
+            WallJoinResult result = Join(vertical, right, left);
+
+            Assert.Equal(1, result.Butts);
+            Assert.Equal(1, result.Tees);
+            Assert.Equal(EndJoinKind.Stem, vertical.Joins.End!.Kind);
+            Assert.Equal(EndJoinKind.Butt, left.Joins.End!.Kind);
+        }
+
+        [Fact]
+        public void Invalid_And_Switched_Off_Walls_Are_Reported()
+        {
+            Wall off = Line("off", 0, 0, 5000, 0, 200);
+            off.NoJoin = true;
+            Wall bad = Line("bad", 0, 0, 0, 4000, 200);
+            bad.Thickness = 0;
+
+            WallJoinResult result = Join(off, bad);
+
+            Assert.Contains("off", result.Off);
+            Assert.True(result.Invalid.ContainsKey("bad"));
+        }
     }
 }

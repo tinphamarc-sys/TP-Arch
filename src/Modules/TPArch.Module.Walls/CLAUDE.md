@@ -237,3 +237,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   trong PointMonitor (`DrawDims` → Core `WallDrawDims.Compute`, `TempDimDisplay.Draw(ViewportDraw…)`), Tab gửi từ khóa ẩn `TempDim` → `TypeOnDim` (hình tạm + dim đứng yên,
   `DimInputBox.Ask` → `WallDrawDims.ShiftStart`; không có dim dài — Dynamic Input của AutoCAD lo). Số dim tạm là MText căn giữa, màu đặt trên entity. `CursorNudge` để con trỏ đứng ở chỗ mới + gộp lần gọi sát nhau (sửa hình tạm
   không vẽ lại). Spec temp-dims.md "Khi vẽ tường".
+- 29/10 (ảnh 3 lỗi): dim tạm tường gấp khúc / kín theo từng đoạn (Core `TempDimRules.WallDims` → `TempDim.Segment`; `MoveByDim` → `MoveWall(…, segment)`), hai dim của
+  một đoạn cùng một đường; `Rejoin` báo tường lỗi không nối được + số tường tắt trim giao (`WallJoinResult.Invalid / Off`).

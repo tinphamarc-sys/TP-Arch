@@ -741,6 +741,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 652 | Đang gõ dở số ở dòng lệnh (vd. 25) rồi bấm Tab; vẽ cung (Cung) rồi bấm Tab | Gõ dở: Tab về AutoCAD như cũ (Dynamic Input chuyển ô); chế độ cung: không có dim, Tab không làm gì |
 | 653 | Máy đã có bảng Phím tắt lưu từ trước | Đổi đường vẽ tự chuyển sang F, Gõ số trên dim tạm = Tab (dùng cho tường + cửa); bảng Phím tắt không báo trùng |
 | 654 | (29/10) Tường gấp khúc (vd. ngang rồi rẽ xuống) + một tường khác chạm vuông góc ĐÚNG góc gấp (như ảnh lỗi) | Mép ngoài nhánh bên kia liền từ góc, không còn khúc bị mất; chỗ tường chạm hở đúng bề dày tường đó. Bản vẽ cũ: bấm Trim giao tường (hoặc sửa / vẽ lại một tường bất kỳ) để tính lại |
+| 655 | (29/10) Như ảnh "tường không nối": tường dọc tới góc chữ T, vẽ thêm tường ngang thẳng hàng với tường ngang có sẵn | Hai tường ngang nối liền thành một dải, tường dọc là nhánh chữ T (mép dưới liền, mép trên hở đúng bề dày tường dọc). Nếu vẫn không nối: bấm **Trim giao tường** → dòng lệnh báo lý do (tường lỗi gì / bao nhiêu tường đang tắt trim giao) — chụp gửi lại |
+| 656 | Bấm chọn MỘT tường gấp khúc (chữ L) hoặc tường kín (phòng) | Mỗi đoạn có dim ảo tới tường song song hai bên; Tab / bấm số → gõ 1500 + Enter → chỉ đoạn đó dời, góc trượt theo đoạn kề, tường nối vào đoạn đó đi theo |
+| 657 | Chọn tường thẳng có tường bên trái ngắn, bên phải dài (như ảnh) | Hai dim ảo nằm trên CÙNG một đường ngang |
 
 ## G. Gửi kết quả cho Claude
 

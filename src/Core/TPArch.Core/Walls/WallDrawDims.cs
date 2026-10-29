@@ -18,7 +18,8 @@ namespace TPArch.Core.Walls
         /// </summary>
         public static List<TempDim> Compute(Wall tentative, IEnumerable<Wall> others)
         {
-            if (tentative is null || tentative.Closed || tentative.Path.Any(v => Math.Abs(v.Bulge) > 1e-9))
+            if (tentative is null || tentative.Closed || tentative.Path.Any(v => Math.Abs(v.Bulge) > 1e-9)
+                || Polyline2.RemoveDuplicates(tentative.Points, false).Count != 2)
             {
                 return new List<TempDim>();
             }

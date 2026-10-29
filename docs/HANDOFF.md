@@ -201,6 +201,9 @@ Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 + ảnh 
   lần 2 (ảnh): bỏ dim dài chồng số, số MText căn giữa, dim màu cam, gợi ý Tab trước F, ô phím Đường vẽ = F; sửa hình tạm không vẽ lại sau phím / mini panel (`CursorNudge`); bộ phím v6. Chờ thử F 648–653.
 - **Sửa lỗi mất mép ở góc gấp** (cùng PR #34 — ảnh 29/10): tường chạm chữ T đúng góc gấp của tường gấp khúc → khoảng hở lố qua góc ăn mất mép nhánh kia;
   Core `WallJoiner.AddGap` (hở theo từng đoạn, dừng ở đỉnh) + `WallPathFrame.Extract` (đầu nét ở đỉnh = góc vát). Chờ thử F 654.
+- **Ảnh 29/10 (3 lỗi)**: tường không nối khi tường dọc vẽ tới mặt xa của cặp thẳng hàng (`InsideBody` chỉ chặn tường đi QUA hẳn) + Trim giao báo lý do không nối
+  (`WallJoinResult.Invalid / Off`); dim ảo cho tường gấp khúc / kín theo từng đoạn (`TempDim.Segment`, `MoveWall(…, segment)`); hai dim ảo cùng một đường.
+  Chờ thử F 655–657. Nếu F 655 vẫn lỗi: xin người dùng ảnh dòng lệnh sau Trim giao tường.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

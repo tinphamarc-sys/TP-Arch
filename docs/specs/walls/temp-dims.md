@@ -7,7 +7,11 @@ số xác định vị trí; ô bước nhảy (5 / 10 / 15…) để kéo chu�
 
 - Chọn MỘT tường thẳng (một đoạn) → dim tạm mỗi phía: khoảng THÔNG THỦY giữa mặt lõi tường chọn và mặt lõi đối diện của tường SONG SONG
   gần nhất (có phần chồng theo chiều dài; không tính lớp trát) — góp ý 20/10 (trước đó đo tim – tim).
-  Tường gấp khúc: không có dim (dùng grip đỉnh).
+  Tường gấp khúc / kín (29/10, ảnh "chọn vào tường không hiện dim ảo"): mỗi ĐOẠN thẳng có dim riêng hai phía (kể cả tới đoạn khác của chính tường — phòng kín,
+  chữ U); gõ số → chỉ đoạn đó dời song song, hai đỉnh của nó trượt dọc đoạn kề (giữ hướng đoạn kề), đầu tường hở dời thẳng; đầu tường khác nối vào đoạn đó kéo
+  theo (`TempDim.Segment`, `TempDimRules.MoveWall(…, segment)`). Tường có cung: chưa có dim.
+- Hai dim của một đoạn nằm trên CÙNG một đường (29/10, ảnh "các dim ảo không thẳng hàng"): ở giữa đoạn, dời vào phần chồng chung của hai phía nếu giữa đoạn
+  nằm ngoài; không có phần chung → mỗi phía ở chỗ gần giữa đoạn nhất trong phần chồng của nó.
 - Chọn MỘT cửa (bấm lên ô / cánh cửa) → 2 dim dọc tường: nách / cửa khác / tường cắt qua gần nhất phía đầu → mép cửa, mép cửa → phía cuối.
 - Dim là hình tạm (TransientPreview, không vào bản vẽ / UNDO): **nét đứt màu cam** (ACI 30), số cam sáng (ACI 31), số luôn ở cùng một phía
   của nét (trên; dim đứng: bên trái); xóa khi bỏ chọn hoặc bắt đầu lệnh, vẽ lại khi lệnh xong. Dim đang gõ số: nét liền vàng (góp ý 20/10).

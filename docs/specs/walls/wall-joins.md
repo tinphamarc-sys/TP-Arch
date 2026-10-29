@@ -29,6 +29,12 @@ khoảng hở mở trên CẢ hai tường của cặp. Không dựng góc L t�
 
 Đầu tường đi xuyên qua hẳn tường khác (thò ra quá mặt xa + tol) → coi là X. Đầu tường cách tường khác xa hơn tol → không nối.
 
+**Tường chỉ chạm tới mặt xa của cặp thẳng hàng** (sửa 29/10, ảnh "tường không nối vào nhau"): luật "không nối thẳng xuyên qua thân một tường liền" chỉ áp khi
+tường thứ ba đi QUA hẳn cặp (đầu hở cách chỗ nối quá nửa bề dày lớn nhất); tường vẽ tới đúng góc ngoài (mặt xa) của cặp là thân phụ chữ T, cặp vẫn nối thẳng.
+
+**Báo vì sao không nối** (lệnh Trim giao tường): tường thông số lỗi → "Tường … không nối được với tường khác: <lỗi>" (`WallJoinResult.Invalid`); số tường đang
+tắt trim giao (`WallJoinResult.Off`) kèm cách bật lại.
+
 **Thân phụ chạm đúng góc gấp của tường gấp khúc** (sửa 29/10, ảnh người dùng: mép ngoài nhánh kia mất một khúc ngay dưới chỗ chữ T): khoảng hở của mỗi đoạn
 chỉ nằm trong phần của đoạn đó — tới đỉnh gấp thì dừng; nét sau khoảng hở bắt đầu đúng góc vát của nét dời (`WallPathFrame.Extract` dùng đỉnh nét dời khi đầu /
 cuối rơi đúng đỉnh gấp). Thân phụ phủ qua đỉnh (đoạn kế thẳng hàng) → đoạn kế hở tiếp phần của nó. Test `Stem_Into_Bend_Corner_…`, `Stem_Across_Collinear_Vertex_…`.

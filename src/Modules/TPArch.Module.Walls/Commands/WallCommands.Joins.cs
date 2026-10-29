@@ -145,7 +145,7 @@ namespace TPArch.Module.Walls.Commands
             }
 
             var changed = new List<WallItem>();
-            int corners = 0, tees = 0, crosses = 0, butts = 0;
+            int corners = 0, tees = 0, crosses = 0, butts = 0, off = 0;
             foreach (IGrouping<ObjectId, (WallItem Item, ObjectId Owner)> space in walls.GroupBy(w => w.Owner))
             {
                 List<WallItem> items = space.Select(w => w.Item).ToList();
@@ -163,6 +163,11 @@ namespace TPArch.Module.Walls.Commands
                 tees += result.Tees;
                 crosses += result.Crosses;
                 butts += result.Butts;
+                off += result.Off.Count;
+                foreach (WallItem item in items.Where(i => result.Invalid.ContainsKey(i.Wall.Id)))
+                {
+                    warnings.Add($"Tường {item.Wall.Name} không nối được với tường khác: {result.Invalid[item.Wall.Id]}");
+                }
 
                 foreach (WallItem item in items)
                 {
@@ -198,7 +203,8 @@ namespace TPArch.Module.Walls.Commands
             if (report)
             {
                 ed.WriteMessage(
-                    $"\nTP-Arch: trim giao — {corners} góc L, {tees} chữ T, {crosses} chữ X, {butts} nối thẳng; vẽ lại {changed.Count} tường.");
+                    $"\nTP-Arch: trim giao — {corners} góc L, {tees} chữ T, {crosses} chữ X, {butts} nối thẳng; vẽ lại {changed.Count} tường."
+                    + (off > 0 ? $" {off} tường đang tắt trim giao (bỏ ô \"Không trim giao\" trên bảng sửa tường để nối lại)." : string.Empty));
             }
 
             PrintWarnings(ed, warnings.Distinct());

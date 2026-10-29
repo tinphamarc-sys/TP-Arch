@@ -31,3 +31,11 @@ Nhánh / PR: `claude/jolly-feynman-2xr104`, cùng PR #34.
   mất mép ngoài nhánh kia một khúc bằng bề dày thân phụ (đúng như ảnh). Sửa `WallJoiner.AddGap` (hở trong phần từng đoạn, đoạn kế chỉ hở khi thân phụ phủ qua
   đỉnh) + `WallPathFrame.Extract` (đầu / cuối nét rơi đúng đỉnh → góc vát của nét dời). 2 test (một test tái hiện lỗi — đỏ trước khi sửa). 881 test xanh.
 - Bản vẽ cũ: chạy Trim giao tường / sửa một tường để tính lại chỗ nối. F 654.
+
+## Lần 4 — ảnh 3 lỗi
+- "Tường không nối vào nhau": dựng lại trong Core — tường dọc vẽ tới đúng mặt xa (góc ngoài) của hai tường ngang thẳng hàng → luật "không nối thẳng xuyên thân
+  tường liền" (27/10) chặn nhầm. Nay chỉ chặn khi tường thứ ba đi QUA hẳn cặp. Chưa chắc đúng ca trong ảnh → Trim giao tường báo lý do không nối (tường lỗi /
+  tắt trim giao) để người dùng gửi lại nếu còn.
+- "Chọn vào tường (gấp khúc) không hiện dim ảo": dim theo từng đoạn, gõ số dời một đoạn (đỉnh trượt dọc đoạn kề).
+- "Các dim ảo không thẳng hàng": hai dim một đoạn cùng một đường (giữa đoạn, kẹp vào phần chồng chung).
+- 4 test mới (885 xanh), biên dịch sạch. F 655–657.

@@ -608,7 +608,7 @@ namespace TPArch.Module.Walls.Commands
             }
 
             Vector2 delta = TempDimRules.WallMoveFor(dims[index], value);
-            List<Wall> changed = TempDimRules.MoveWall(selected.Wall, delta, others.Select(c => c.Wall));
+            List<Wall> changed = TempDimRules.MoveWall(selected.Wall, delta, others.Select(c => c.Wall), dims[index].Segment);
             int count = 0;
             foreach (WallCandidate candidate in new[] { selected }.Concat(others.Where(c => changed.Contains(c.Wall))))
             {
