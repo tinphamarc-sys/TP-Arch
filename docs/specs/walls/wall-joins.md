@@ -29,6 +29,10 @@ khoảng hở mở trên CẢ hai tường của cặp. Không dựng góc L t�
 
 Đầu tường đi xuyên qua hẳn tường khác (thò ra quá mặt xa + tol) → coi là X. Đầu tường cách tường khác xa hơn tol → không nối.
 
+**Thân phụ chạm đúng góc gấp của tường gấp khúc** (sửa 29/10, ảnh người dùng: mép ngoài nhánh kia mất một khúc ngay dưới chỗ chữ T): khoảng hở của mỗi đoạn
+chỉ nằm trong phần của đoạn đó — tới đỉnh gấp thì dừng; nét sau khoảng hở bắt đầu đúng góc vát của nét dời (`WallPathFrame.Extract` dùng đỉnh nét dời khi đầu /
+cuối rơi đúng đỉnh gấp). Thân phụ phủ qua đỉnh (đoạn kế thẳng hàng) → đoạn kế hở tiếp phần của nó. Test `Stem_Into_Bend_Corner_…`, `Stem_Across_Collinear_Vertex_…`.
+
 ## Dữ liệu (`Wall.joins`, `Wall.noJoin`)
 
 ```

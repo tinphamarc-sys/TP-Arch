@@ -25,3 +25,9 @@ Nhánh / PR: `claude/jolly-feynman-2xr104`, cùng PR #34.
 - "Số bị lệch": DBText vẽ ngoài bản vẽ không căn giữa được → số MText `MiddleCenter` (cả dim tạm khi chọn tường / cửa).
 - "Sắp xếp Tab rồi mới tới F": gợi ý phím Tab Khoảng cách → F Đường vẽ (mini panel, tab, dòng lệnh); ô phím cạnh "Đường vẽ" lấy từ bảng Phím tắt (`CycleKey`).
 - Core bỏ `EndAtLength` / `WallLength`; 879 test xanh; biên dịch sạch.
+
+## Lần 3 — lỗi mất mép tường ở chỗ chữ T (ảnh)
+- Dựng lại trong Core: tường gấp khúc (ngang → rẽ xuống) + tường khác chạm vuông góc đúng góc gấp → khoảng hở mép tính theo station lố qua đỉnh gấp, ăn
+  mất mép ngoài nhánh kia một khúc bằng bề dày thân phụ (đúng như ảnh). Sửa `WallJoiner.AddGap` (hở trong phần từng đoạn, đoạn kế chỉ hở khi thân phụ phủ qua
+  đỉnh) + `WallPathFrame.Extract` (đầu / cuối nét rơi đúng đỉnh → góc vát của nét dời). 2 test (một test tái hiện lỗi — đỏ trước khi sửa). 881 test xanh.
+- Bản vẽ cũ: chạy Trim giao tường / sửa một tường để tính lại chỗ nối. F 654.

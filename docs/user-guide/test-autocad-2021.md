@@ -740,6 +740,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 651 | Gõ 3000 + Enter (không bấm Tab) | Đoạn dài 3000 theo hướng con trỏ như AutoCAD (ô chiều dài cạnh con trỏ) |
 | 652 | Đang gõ dở số ở dòng lệnh (vd. 25) rồi bấm Tab; vẽ cung (Cung) rồi bấm Tab | Gõ dở: Tab về AutoCAD như cũ (Dynamic Input chuyển ô); chế độ cung: không có dim, Tab không làm gì |
 | 653 | Máy đã có bảng Phím tắt lưu từ trước | Đổi đường vẽ tự chuyển sang F, Gõ số trên dim tạm = Tab (dùng cho tường + cửa); bảng Phím tắt không báo trùng |
+| 654 | (29/10) Tường gấp khúc (vd. ngang rồi rẽ xuống) + một tường khác chạm vuông góc ĐÚNG góc gấp (như ảnh lỗi) | Mép ngoài nhánh bên kia liền từ góc, không còn khúc bị mất; chỗ tường chạm hở đúng bề dày tường đó. Bản vẽ cũ: bấm Trim giao tường (hoặc sửa / vẽ lại một tường bất kỳ) để tính lại |
 
 ## G. Gửi kết quả cho Claude
 

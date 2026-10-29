@@ -409,5 +409,65 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(again.Joins["b"].SameAs(first[1]));
             Assert.True(again.Joins["c"].SameAs(first[2]));
         }
+
+        private static Wall Bent(string id, double thickness, params Vector2[] points)
+        {
+            var template = new WallTemplate
+            {
+                Thickness = thickness,
+                Justification = WallJustification.Center,
+                ManualHeight = true,
+                ManualHeightValue = 3000,
+                Finishes = new WallFinishes(),
+            };
+            Wall wall = template.CreateWall(points, false, NewSettings());
+            wall.Id = id;
+            return wall;
+        }
+
+        /// <summary>Mảnh mép (trái / phải) có đoạn thẳng đi qua cả hai điểm (đi liền, không đứt).</summary>
+        private static bool Covers(IEnumerable<WallPiece> pieces, Vector2 a, Vector2 b) =>
+            pieces.Any(p => Enumerable.Range(0, p.Points.Count - 1).Any(i =>
+            {
+                var s = new Segment2(p.Points[i], p.Points[i + 1]);
+                return s.DistanceTo(a) < 1 && s.DistanceTo(b) < 1;
+            }));
+
+        [Fact]
+        public void Stem_Into_Bend_Corner_Keeps_Outer_Face_Of_Next_Segment()
+        {
+            // Ảnh 29/10: tường gấp khúc ngang → xuống (góc ở 0,0), tường trên đi xuống chạm ĐÚNG góc → mép ngoài nhánh dọc bị mất một khúc dưới góc.
+            Wall bent = Bent("bent", 200, P(5000, 0), P(0, 0), P(0, -4000));
+            Wall upper = Line("upper", 0, 4000, 0, 0, 200);
+
+            Join(bent, upper);
+            WallShape shape = WallGeometry.Compute(bent);
+
+            Assert.True(Covers(shape.RightEdgePieces, P(-100, 100), P(-100, -500)));   // mép ngoài nhánh dọc liền từ góc xuống
+            Assert.False(Covers(shape.RightEdgePieces, P(50, 100), P(-50, 100)));       // mặt trên hở dưới chân tường trên
+            Assert.True(Covers(shape.RightEdgePieces, P(5000, 100), P(100, 100)));
+
+            // Ngược lại: tường gấp khúc xuống → phải, tường dưới chạm góc từ dưới lên.
+            Wall gamma = Bent("gamma", 200, P(0, 4000), P(0, 0), P(5000, 0));
+            Wall lower = Line("lower", 0, 0, 0, -4000, 200);
+            Join(gamma, lower);
+            WallShape second = WallGeometry.Compute(gamma);
+            Assert.True(Covers(second.RightEdgePieces, P(-100, 500), P(-100, -100)));
+            Assert.False(Covers(second.RightEdgePieces, P(-50, -100), P(50, -100)));
+        }
+
+        [Fact]
+        public void Stem_Across_Collinear_Vertex_Opens_Both_Segments()
+        {
+            Wall wall = Bent("v", 200, P(0, 4000), P(0, 0), P(0, -4000)); // đỉnh thẳng hàng ngay chỗ thân phụ chạm
+            Wall stem = Line("h", 5000, 0, 0, 0, 200);
+
+            Join(wall, stem);
+            WallShape shape = WallGeometry.Compute(wall);
+
+            Assert.False(Covers(shape.LeftEdgePieces, P(100, 50), P(100, -50)));
+            Assert.True(Covers(shape.LeftEdgePieces, P(100, 4000), P(100, 100)));
+            Assert.True(Covers(shape.LeftEdgePieces, P(100, -100), P(100, -4000)));
+        }
     }
 }
