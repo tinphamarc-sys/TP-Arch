@@ -235,5 +235,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `OpeningRefs` cũ), đoạn khác `Create` cùng không gian; `AutoJoin`. Icon `Tpa.Icon.Explode` tab + mini panel.
 - 29/10: vẽ tường — phím F = đổi đường vẽ (`ToolActions.Cycle`, bộ phím v6), Tab = gõ số trên dim tạm (`ToolActions.Distance`): `WallCommands.Draw` vẽ dim của đoạn đang vẽ
   trong PointMonitor (`DrawDims` → Core `WallDrawDims.Compute`, `TempDimDisplay.Draw(ViewportDraw…)`), Tab gửi từ khóa ẩn `TempDim` → `TypeOnDim` (hình tạm + dim đứng yên,
-  `DimInputBox.Ask`; dim bên cạnh → `WallDrawDims.ShiftStart`, dim dài → `EndAtLength`). `CursorNudge` để con trỏ đứng ở chỗ mới + gộp lần gọi sát nhau (sửa hình tạm
+  `DimInputBox.Ask` → `WallDrawDims.ShiftStart`; không có dim dài — Dynamic Input của AutoCAD lo). Số dim tạm là MText căn giữa, màu đặt trên entity. `CursorNudge` để con trỏ đứng ở chỗ mới + gộp lần gọi sát nhau (sửa hình tạm
   không vẽ lại). Spec temp-dims.md "Khi vẽ tường".

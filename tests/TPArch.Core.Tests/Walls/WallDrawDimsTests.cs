@@ -6,7 +6,7 @@ using static TPArch.Core.Tests.Walls.WallTestData;
 
 namespace TPArch.Core.Tests.Walls
 {
-    /// <summary>Dim tạm khi đang vẽ tường (29/10): dim tới tường bên cạnh + dài, dời đoạn đang vẽ theo số gõ.</summary>
+    /// <summary>Dim tạm khi đang vẽ tường (29/10): dim tới tường bên cạnh, dời đoạn đang vẽ theo số gõ.</summary>
     public class WallDrawDimsTests
     {
         private static Wall Line(double x0, double y0, double x1, double y1, double thickness = 200, string justification = WallJustification.Center) =>
@@ -16,28 +16,25 @@ namespace TPArch.Core.Tests.Walls
         private static WallVertex V(double x, double y) => new WallVertex(x, y);
 
         [Fact]
-        public void Compute_Gives_Nearest_Side_First_Then_Length_On_Other_Side()
+        public void Compute_Gives_Clear_Distance_To_Nearest_Parallel_Wall_Each_Side_Nearest_First()
         {
-            // Đang vẽ đoạn dọc x = 2000 từ trên xuống; tường dọc hai bên ở x = 0 (thông thủy 1800) và x = 5000 (2800).
+            // Đang vẽ đoạn dọc x = 2000 từ trên xuống; tường dọc hai bên ở x = 0 (thông thủy 1800) và x = 5000 (2800); tường ngang ở đầu đoạn bỏ qua.
             Wall tentative = Line(2000, 6000, 2000, 1000);
-            var others = new List<Wall> { Line(0, 0, 0, 6000), Line(5000, 0, 5000, 6000), Line(0, 6000, 6000, 6000) };
+            var others = new List<Wall> { Line(5000, 0, 5000, 6000), Line(0, 0, 0, 6000), Line(0, 6000, 6000, 6000) };
 
-            List<TempDim> dims = WallDrawDims.Compute(tentative, others, 300);
+            List<TempDim> dims = WallDrawDims.Compute(tentative, others);
 
-            Assert.Equal(3, dims.Count);
+            Assert.Equal(2, dims.Count);
             Assert.Equal(1800, dims[0].Value, 6);
             Assert.Equal(2800, dims[1].Value, 6);
-            Assert.Equal(TempDimKind.WallLength, dims[2].Kind);
-            Assert.Equal(5000, dims[2].Value, 6);
-            // Tường gần nhất bên trái (x nhỏ) → dim dài nằm bên phải (x lớn), ngoài mặt tường 100 + 300.
-            Assert.Equal(2400, dims[2].From.X, 6);
+            Assert.Equal(1900, dims[0].From.X, 6); // từ mặt lõi đoạn đang vẽ
         }
 
         [Fact]
         public void Compute_Is_Empty_For_Arc_Or_Bent_Tentative()
         {
             Wall bent = new WallTemplate { Thickness = 200 }.CreateWall(new[] { P(0, 0), P(3000, 0), P(3000, 3000) }, false, NewSettings());
-            Assert.Empty(WallDrawDims.Compute(bent, new List<Wall>(), 300));
+            Assert.Empty(WallDrawDims.Compute(bent, new List<Wall> { Line(0, 1000, 3000, 1000) }));
         }
 
         [Fact]
@@ -59,15 +56,6 @@ namespace TPArch.Core.Tests.Walls
             Vector2 onLine = WallDrawDims.ShiftStart(diagonal, new Vector2(300, 0));
             Assert.Equal(onLine.X, onLine.Y, 6);
             Assert.Equal(1300, onLine.X, 6);
-        }
-
-        [Fact]
-        public void EndAtLength_Follows_Cursor_Direction()
-        {
-            Vector2? end = WallDrawDims.EndAtLength(new Vector2(2000, 6000), new Vector2(2000, 4000), 3500);
-            Assert.True(end.HasValue);
-            Assert.Equal(2500, end!.Value.Y, 6);
-            Assert.Null(WallDrawDims.EndAtLength(new Vector2(0, 0), new Vector2(0, 0), 100));
         }
     }
 }

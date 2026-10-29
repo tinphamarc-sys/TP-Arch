@@ -101,7 +101,7 @@ namespace TPArch.Module.Walls.Commands
                             }
                         }))
                     {
-                    string keys = KeyHook.Hint((ToolActions.Cycle, "đường vẽ"), (ToolActions.Distance, "khoảng cách"));
+                    string keys = KeyHook.Hint((ToolActions.Distance, "khoảng cách"), (ToolActions.Cycle, "đường vẽ"));
                     PromptPointResult first = ed.GetPoint($"\nĐiểm đầu tường ({keys}): ");
                     if (first.Status != PromptStatus.OK)
                     {
@@ -260,7 +260,7 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>
-        /// Dim tạm của đoạn đang vẽ (đỉnh cuối → con trỏ): tới tường song song gần nhất mỗi bên (kể cả các đoạn đã bấm của chính tường này) + dài. Core
+        /// Dim tạm của đoạn đang vẽ (đỉnh cuối → con trỏ): tới tường song song gần nhất mỗi bên (kể cả các đoạn đã bấm của chính tường này). Core
         /// <see cref="WallDrawDims.Compute"/>.
         /// </summary>
         private static List<TempDim> DrawDims(
@@ -285,13 +285,13 @@ namespace TPArch.Module.Walls.Commands
                 }
             }
 
-            return WallDrawDims.Compute(segment, others, textHeight * 1.5);
+            return WallDrawDims.Compute(segment, others);
         }
 
         /// <summary>
-        /// Phím Tab khi đang vẽ: ô gõ số đè lên dim tạm (gần nhất trước; trong ô Tab = sang dim kế, Enter = áp, Esc = thôi) — như đặt cửa. Dim tới tường bên cạnh
-        /// → dời đoạn đang vẽ cho đúng khoảng thông thủy đó (điểm đầu đoạn trượt dọc đoạn trước, Core <see cref="WallDrawDims.ShiftStart"/>); dim dài → chốt điểm
-        /// cuối theo hướng con trỏ. Hình tạm + dim đứng yên (dim đang gõ tô vàng) trong lúc gõ.
+        /// Phím Tab khi đang vẽ: ô gõ số đè lên dim tạm (gần nhất trước; trong ô Tab = sang dim kế, Enter = áp, Esc = thôi) — như đặt cửa. Gõ số → dời đoạn đang
+        /// vẽ cho đúng khoảng thông thủy tới tường bên cạnh (điểm đầu đoạn trượt dọc đoạn trước, Core <see cref="WallDrawDims.ShiftStart"/>). Hình tạm + dim đứng yên
+        /// (dim đang gõ tô vàng) trong lúc gõ. Chiều dài: gõ số ở ô Dynamic Input của AutoCAD như cũ.
         /// </summary>
         private static void TypeOnDim(Editor ed, Matrix3d ucs, List<Point3d> picked, List<WallVertex> path, Vector2 cursor, WallTemplate template,
             ProjectSettings settings, List<Wall> neighbours, double textHeight)
@@ -341,19 +341,7 @@ namespace TPArch.Module.Walls.Commands
             }
 
             TempDim dim = dims[index];
-            var start = new Vector2(last.X, last.Y);
             Point3d ToUcs(Vector2 wcs, Point3d like) => new Point3d(wcs.X, wcs.Y, like.TransformBy(ucs).Z).TransformBy(ucs.Inverse());
-            if (dim.Kind == TempDimKind.WallLength)
-            {
-                if (WallDrawDims.EndAtLength(start, cursor, typed.Value) is Vector2 end)
-                {
-                    picked.Add(ToUcs(end, picked[picked.Count - 1]));
-                    path.Add(new WallVertex(end.X, end.Y));
-                }
-
-                return;
-            }
-
             if (typed.Value <= 0)
             {
                 ed.WriteMessage("\nTP-Arch: khoảng cách phải lớn hơn 0.");
@@ -369,7 +357,7 @@ namespace TPArch.Module.Walls.Commands
 
         private static double? AskDim(Editor ed, TempDim dim)
         {
-            var options = new PromptDistanceOptions($"\n{(dim.Kind == TempDimKind.WallLength ? "Chiều dài đoạn" : "Khoảng cách tới " + dim.Target)} <{dim.Text}>: ")
+            var options = new PromptDistanceOptions($"\nKhoảng cách tới {dim.Target} <{dim.Text}>: ")
             {
                 AllowNegative = false,
                 AllowNone = true,

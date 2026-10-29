@@ -18,3 +18,10 @@ Nhánh / PR: `claude/jolly-feynman-2xr104`, cùng PR #34.
 
 ## Còn lại
 - Chờ người dùng thử F 648–653. Có thể sau: dim tạm trước điểm đầu (con trỏ → tường bên cạnh), dim cho đoạn cung.
+
+## Lần 2 (ảnh có ghi chú đỏ)
+- "Fix lại dễ nhìn hơn": số dim dài (xoay đứng) chồng lên số dim trái → bỏ dim dài (ô Dynamic Input của AutoCAD đã hiện chiều dài); dim hiện xanh lơ vì
+  `Geometry.Draw` theo màu entity (ByLayer) → đặt `ColorIndex` trên entity.
+- "Số bị lệch": DBText vẽ ngoài bản vẽ không căn giữa được → số MText `MiddleCenter` (cả dim tạm khi chọn tường / cửa).
+- "Sắp xếp Tab rồi mới tới F": gợi ý phím Tab Khoảng cách → F Đường vẽ (mini panel, tab, dòng lệnh); ô phím cạnh "Đường vẽ" lấy từ bảng Phím tắt (`CycleKey`).
+- Core bỏ `EndAtLength` / `WallLength`; 879 test xanh; biên dịch sạch.

@@ -16,9 +16,6 @@ namespace TPArch.Core.Walls
 
         /// <summary>Mép cửa → nách / vật cản phía điểm cuối tường.</summary>
         DoorEnd,
-
-        /// <summary>Đoạn tường đang vẽ: chiều dài theo đường vẽ (điểm đầu → con trỏ).</summary>
-        WallLength,
     }
 
     /// <summary>Kích thước tạm (dim ảo) kiểu Revit khi chọn tường / cửa (R2f). Toạ độ WCS, mm.</summary>

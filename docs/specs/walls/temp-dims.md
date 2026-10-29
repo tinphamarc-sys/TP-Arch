@@ -29,13 +29,16 @@ số xác định vị trí; ô bước nhảy (5 / 10 / 15…) để kéo chu�
 
 - Từ điểm thứ hai, đoạn tường tạm theo con trỏ có dim tạm (cùng kiểu nét đứt cam như khi chọn tường, vẽ trong PointMonitor — tự xóa ở lần rê sau):
   - thông thủy tới tường SONG SONG gần nhất mỗi bên (kể cả các đoạn đã bấm của chính tường đang vẽ, trừ đoạn liền trước) — `TempDimRules.WallDims`;
-  - chiều dài đoạn theo đường vẽ, đặt ngoài mặt tường phía không có dim bên cạnh gần nhất.
-  - Core `WallDrawDims.Compute` (gần nhất trước, dài sau cùng), test `WallDrawDimsTests`. Chế độ cung: không có dim.
-- **Tab** (phím Gõ số trên dim tạm, bảng Phím tắt) → hình tạm + dim đứng yên, ô gõ số đè lên dim gần nhất (dim đang gõ vàng); trong ô Tab = sang dim kế (gồm
-  dim dài), Enter = áp, Esc = thôi. Không lấy được vị trí màn hình → hỏi ở dòng lệnh.
+  - KHÔNG có dim dài (lần 2, ảnh 29/10: dim dài chồng lên số dim bên cạnh, khó nhìn) — ô Dynamic Input của AutoCAD đã hiện + gõ chiều dài.
+  - Core `WallDrawDims.Compute` (gần nhất trước), test `WallDrawDimsTests`. Chế độ cung: không có dim.
+  - Số dim là MText căn giữa (DBText ngoài bản vẽ có lúc không căn → số lệch sang phải); màu đặt trên chính entity (Geometry.Draw không theo SubEntityTraits →
+    dim từng hiện xanh lơ theo layer).
+- **Tab** (phím Gõ số trên dim tạm, bảng Phím tắt) → hình tạm + dim đứng yên, ô gõ số đè lên dim gần nhất (dim đang gõ vàng); trong ô Tab = sang dim kế,
+  Enter = áp, Esc = thôi. Không lấy được vị trí màn hình → hỏi ở dòng lệnh.
   - Dim tới tường bên cạnh: dời đoạn đang vẽ song song cho đúng số — điểm đầu đoạn trượt dọc đoạn trước (giữ hướng đoạn trước); đoạn đầu → dời thẳng điểm
     đầu (`WallDrawDims.ShiftStart`). Vẽ tiếp từ điểm đầu mới (bật Ortho để đoạn giữ song song).
-  - Dim dài: chốt điểm cuối theo hướng con trỏ (`WallDrawDims.EndAtLength`) — như gõ số = dài.
+- Gợi ý phím (mini panel, tab, dòng lệnh) theo thứ tự **Tab Khoảng cách → F Đường vẽ** (góp ý 29/10); ô phím cạnh nhãn "Đường vẽ" theo bảng Phím tắt (trước viết
+  cứng "Tab").
 - Phím Tab chỉ bị chặn khi chưa gõ dở gì ở dòng lệnh (gõ dở → Tab về AutoCAD như cũ). Lệnh `TPA_WALL_DRAW`, từ khóa ẩn `TempDim` (KeyHook gửi).
 
 ## Kéo chuột theo bước

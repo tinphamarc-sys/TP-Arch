@@ -68,7 +68,7 @@ namespace TPArch.Module.Walls.Services
                 {
                     using (entity)
                     {
-                        draw.SubEntityTraits.Color = color;
+                        entity.ColorIndex = color; // Geometry.Draw vẽ theo màu của chính entity (ByLayer → màu layer — lỗi 29/10: dim xanh lơ)
                         draw.Geometry.Draw(entity);
                     }
                 },
@@ -126,26 +126,15 @@ namespace TPArch.Module.Walls.Services
                     angle += Math.PI; // chữ không lộn ngược
                 }
 
+                // MText căn giữa theo điểm đặt (không cần AdjustAlignment — DBText vẽ ngoài bản vẽ có lúc không căn được, số lệch sang phải: lỗi 29/10).
                 Vector2 at = LabelPoint(dim, textHeight);
-                var text = new DBText
-                {
-                    TextString = dim.Text,
-                    Height = textHeight * 0.85,
-                    Rotation = angle,
-                    HorizontalMode = TextHorizontalMode.TextCenter,
-                    VerticalMode = TextVerticalMode.TextVerticalMid,
-                    AlignmentPoint = at.ToPoint3d(),
-                    Position = at.ToPoint3d(),
-                };
-                try
-                {
-                    text.AdjustAlignment(HostApplicationServices.WorkingDatabase); // chữ chưa vào bản vẽ: tự tính Position theo căn giữa
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    // Không căn được: chữ lệch nhẹ, vẫn đọc được.
-                }
-
+                var text = new MText();
+                text.SetDatabaseDefaults(HostApplicationServices.WorkingDatabase); // kiểu chữ hiện hành (trước khi đặt cỡ / vị trí); màu đặt lại khi thêm vào hình tạm
+                text.Contents = dim.Text;
+                text.TextHeight = textHeight * 0.85;
+                text.Rotation = angle;
+                text.Attachment = AttachmentPoint.MiddleCenter;
+                text.Location = at.ToPoint3d();
                 add(text, TextColor);
             }
         }
