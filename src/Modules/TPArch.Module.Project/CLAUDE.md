@@ -114,3 +114,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `host.AddPaletteHeaderItem`), `Services/LevelStatusPane` (ô thanh trạng thái AutoCAD, gắn ở Idle đầu), `Services/LevelViewFollower` (tự theo khung mặt bằng
   đang xem, Core `LevelFollow`; bật / tắt `ILevelFollowOption`, nhớ `ShellPreferences.Current.ManualLevel`), lệnh `TPA_LEVEL_UP / _DOWN`
   (`Commands/ProjectCommands.WorkingLevel.cs`, Core `LevelChoices`). Tab Trục & Cos không còn thẻ tầng đang vẽ — bấm dòng tầng (`PickWorkingCommand`).
+- Giao diện làm lại (29/10, spec README "Giao diện làm lại"): `Views/LevelsGridView` (nút chính có icon mỗi nhóm, tóm tắt mờ, bảng tầng có tiêu đề cột, hàng icon lưới),
+  `Views/LevelsDialog` (Tạo nhanh thẳng cột, thanh icon thêm / xóa, chú giải màu trong ô xem trước, Hủy + Lưu). Bảng KHÔNG còn ô Tầng đang vẽ (`WorkingLevel` /
+  `WorkingText` của VM vẫn giữ — chỉ không bind).

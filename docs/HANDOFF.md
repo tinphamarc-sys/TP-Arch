@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-28 — Claude Code (web), lệnh sửa tường theo nhịp AutoCAD (PR #32)
+Cập nhật: 2026-10-29 — Claude Code (web), làm lại giao diện tab Trục & Cos + bảng tầng (PR mới sau PR #32)
 
 ## Đã phát hành
 
@@ -187,6 +187,10 @@ Cập nhật: 2026-10-28 — Claude Code (web), lệnh sửa tường theo nhị
   (`WallFillet.Sharpen`). Bộ phím v4 (TC → BR1, GT → J1, bỏ BD). Chờ thử F 596–600, 617–623.
   Lần 5 (ảnh thử CHA1): bo / vát đặc trên MỘT tường liền gấp góc → tự tách tại góc rồi bo; từ khóa hiện "Tên (chữ)" do AutoCAD tự ghép `[…/…]` (mọi từ
   khóa sáng, bấm được); M = "Nhiều góc". Chờ thử F 624–626.
+- **Giao diện tab Trục & Cos + bảng Tầng & cao độ** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #32, PR mới — ảnh 29/10 "thiết kế đẳng cấp"):
+  nút chính cam có icon mỗi nhóm, tóm tắt chữ mờ, bảng tầng có tiêu đề cột, hàng icon lưới; bảng tầng: Tạo nhanh thẳng cột + đơn vị, thanh icon, cột số căn
+  phải, chú giải màu trong ô xem trước, Hủy + Lưu (chính), bỏ ô tầng đang vẽ trùng. Mẫu "bảng giữa màn hình" ghi vào AGENTS.md mục 19. Chờ thử F 627–633.
+  Việc tiếp: làm lại bảng lưới theo cùng mẫu.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

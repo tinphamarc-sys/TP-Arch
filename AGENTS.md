@@ -75,6 +75,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 19. **Thứ bậc nút**: mỗi nhóm MỘT nút chính `Tpa.Button.Primary` (cam đặc); nút phụ `Tpa.Button` có icon; thao tác nhỏ `Tpa.IconButton`; xóa = icon thùng
    rác. Màu chỉ để phân nút chính / nút xóa. Danh sách kiểu đối tượng ưu tiên **hình** (vd. `WallTypeSwatch` cấu tạo tường) hơn chữ — thứ tự
    mã → hình (khung đủ 4 cạnh) → số; mô tả dài vào chú thích rê chuột. Số người dùng thấy trên dim tạm phải khớp bước kéo (làm tròn theo nách gần).
+   Tóm tắt / số tính ra là chữ MỜ (`Tpa.Text.Muted`), không tô màu nhấn. **Bảng giữa màn hình** (mẫu: bảng Tầng & cao độ, 29/10): nhãn thẳng cột + đơn vị,
+   ví dụ / giải thích vào chú thích rê chuột (tối đa một dòng nhắc ngắn), thao tác bảng = icon trên thanh công cụ, cột số căn phải, chú giải màu nằm TRONG ô xem
+   trước, chân bảng = một dòng nhắc (lỗi thay chỗ) + Hủy + một nút chính.
 20. **KHÔNG xung đột với AutoCAD mặc định** (người dùng chốt 27/10 sau lỗi Ctrl+Z phải bấm nhiều lần) — tool chỉ THÊM, không làm hỏng / đổi cách AutoCAD
    vốn chạy:
    - đọc bản vẽ ngoài lệnh (sự kiện, palette, Idle, bộ theo dõi) chỉ bằng `doc.ReadOnly(...)` (OpenCloseTransaction, KHÔNG `LockDocument`, KHÔNG

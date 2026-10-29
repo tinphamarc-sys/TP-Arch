@@ -51,6 +51,16 @@ module `TPArch.Module.Project` (ProjectService, tab, lệnh), dùng chung `TPArc
    tô nâu nhạt bên dưới = phần ngầm, chữ tầng hầm xanh dương). **Lưu cao độ** = ghi thẳng vào bản vẽ.
 3. **Lưới trục chung**: tóm tắt + ảnh nhỏ + nút **⚙ Thiết lập lưới trục…** (`TPA_GRID_FORM`, form giữa màn hình: sửa lưới chung →
    cập nhật mọi block lưới; chưa có block → hỏi điểm gốc để vẽ).
+
+### Giao diện làm lại (người dùng yêu cầu 29/10 — "thiết kế đẳng cấp", theo nguyên tắc AGENTS.md 11 / 12 / 14 / 19)
+
+- **Tab Trục & Cos**: mỗi nhóm MỘT nút chính cam đặc có icon (Thiết lập tầng / Thiết lập lưới / Đặt mặt bằng); tóm tắt chữ MỜ một dòng
+  ("2 tầng · ±0.000 → +3.600 · dầm 400") — không tô màu; bảng tầng gọn có tiêu đề cột nhỏ (TẦNG / COS / CAO), số chữ đều, dòng tầng đang vẽ nền nhấn nhạt
+  + vạch + chữ màu nhấn; lưới: hàng "SỬA" icon (Vẽ trục / Trục từ nét CAD / Kiểm tra lưới — tên khi rê chuột); ảnh xem trước khung đủ 4 cạnh.
+- **Bảng Tầng & cao độ**: trái = thẻ **Tạo nhanh** (nhãn thẳng cột, ô cao 28, đơn vị mm, "↑ lên / ↓ xuống", ví dụ trong chú thích rê chuột, nút phụ
+  "Tạo tầng") → thanh **Danh sách tầng** (ô Dầm mặc định + icon Thêm tầng trên / Thêm tầng hầm / Xóa) → bảng (cột số căn phải); phải = **Xem trước** + tóm tắt
+  cùng hàng tiêu đề, **chú giải màu nằm trong ô bản vẽ** (Đang vẽ / Đang chọn / Mặt đất / Hầm); chân bảng: một dòng nhắc (lỗi thay chỗ) + **Hủy** + **Lưu**
+  (nút chính). Bỏ ô "Tầng đang vẽ" trong bảng (đổi ở ô đầu khung — nguyên tắc 14). Sửa lỗi ô "Cao dầm mặc định" bị che mất.
 4. **Khung nhìn**: P2c-3+.
 
 ## Khung mặt bằng + ký hiệu cos (P2c-3)
