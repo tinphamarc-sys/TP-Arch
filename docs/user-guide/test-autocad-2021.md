@@ -728,6 +728,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 639 | Tường gấp khúc có cửa ở đoạn đầu và đoạn cuối → X1 | Cửa giữ đúng vị trí, mỗi cửa thuộc đúng đoạn chứa nó (bấm cửa → mini panel cửa bình thường) |
 | 640 | Quét chọn nhiều tường (có tường thẳng một đoạn) → X1; tường kín (vòng phòng) → X1 | Tường gấp khúc tách rời, tường một đoạn giữ nguyên (dòng lệnh báo); tường kín thành 4 tường hở nối góc |
 | 641 | Máy đã có bảng Phím tắt lưu từ trước | Có thêm X1 (nếu X1 chưa dùng cho việc khác); rê chuột icon hiện "Tách rời tường · X1" |
+| 642 | (29/10) Tab Trục & Cos — ảnh nhỏ mặt đứng tầng | Ảnh rộng gần hết palette, chữ tên tầng + cos đọc rõ (cỡ như chữ trong tab), nét 1 px rõ; tầng đang vẽ xanh có ●; nhiều tầng sát nhau chữ không chồng; rê chuột viền cam, bấm ảnh = mở bảng Tầng & cao độ |
+| 643 | Ảnh nhỏ lưới trục | Bóng tên trục to, chữ đậm đọc rõ, nét trục rõ (không còn số dim li ti — tổng kích thước ở dòng tóm tắt); bấm ảnh = mở bảng lưới |
+| 644 | Mở bảng lưới (Thiết lập lưới) | Chân bảng: dòng nhắc xám + Hủy + nút cam **Lưu** có icon (lưới mới: "Đặt lưới"; từ nét CAD: "Vẽ lưới"); bấm Lưu = ghi lưới vào bản vẽ như trước; lỗi / cảnh báo hiện chữ đỏ thay dòng nhắc |
+| 645 | Bảng lưới — khu "Mẫu lưới" (dưới danh sách trái) | Nút **Lưu mẫu** luôn bấm được: để trống tên → tự đặt "Lưới 5 × 4 trục" (lưu lần nữa → "(2)"); gõ tên → lưu đúng tên; chọn mẫu ★ vừa lưu sẵn trong ô; mở bản vẽ khác → bảng lưới → chọn mẫu ★ → icon Dùng mẫu → lưới thay theo mẫu; icon thùng rác xóa mẫu ★ |
+| 646 | Bảng lưới — thanh icon trên danh sách | Icon thêm nhóm song song / quạt / cung, trục phụ, trục lẻ, từ nét CAD (khi có lưới), xóa — rê chuột hiện tên; giữa: nhãn ngắn thẳng cột (Gắn tại / Phương ° / Nhịp mm / Tên trục), ví dụ cách gõ hiện khi rê chuột; Áp (Enter) + icon Hoàn lại; khung "Chung" (Đoạn thò mm, Bóng tên hai đầu, Cấu kiện đi theo lưới) |
+| 647 | Bảng lưới — xem trước | Icon ✓ Kiểm tra lưới cạnh tiêu đề Xem trước; chú giải màu trong ô bản vẽ (Dòng chọn / Lỗi chọn); danh sách lỗi chỉ hiện khi có lỗi |
 
 ## G. Gửi kết quả cho Claude
 

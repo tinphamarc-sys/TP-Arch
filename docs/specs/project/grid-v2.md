@@ -464,3 +464,9 @@ Nghiệm thu: F 495–500. Test `GridCurveMergeTests`.
 - Nhiều chỗ đặt lưới (nhiều tầng): hệ trục mới tính theo chỗ đặt gần tâm các nét nhất (khung bao trục), các chỗ đặt khác nhận cùng lưới chung.
 - Sửa giao diện bảng lưới theo ảnh (27/10): ô "Các trục xếp sang PHẢI…" xuống dòng (trước bị cắt chữ); nút thêm dòng 2 cột (trước "+ Song song" bị cắt);
   cột trái 290, cột giữa 340, bảng mặc định 1180 × 720; hộp Kiểm tra lưới trống có dòng nhắc; hàng Đoạn thò / bóng / đi theo tự xuống dòng khi bảng hẹp.
+
+## Ghi chú giao diện bảng lưới (làm lại 29/10)
+
+- Bảng `TPArch.UI.Grids.GridDialog` theo mẫu "bảng giữa màn hình" (AGENTS.md mục 19), chi tiết ở spec `README.md` mục "Giao diện làm lại". Nút OK cũ màu xanh
+  ("Cập nhật lưới") → nút chính cam có icon Lưu; "Lưu mẫu" không còn bắt gõ tên (Core `PersonalGridLibrary.SuggestName`, test `GridFinishTests`).
+- Ảnh nhỏ tab Trục & Cos: `GridPreview.RenderThumbnail` (không dim, bóng to). Ảnh trong bảng giữ nguyên (`GridPreview.Render`).

@@ -179,7 +179,7 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         public ImageSource ElevationPreview => _elevationPreview ??=
-            Views.ElevationPreview.Render(_loaded.Levels, null, _workingLevel?.Id);
+            Views.ElevationPreview.RenderThumbnail(_loaded.Levels, _workingLevel?.Id);
 
         // ---------- 3. Lưới trục chung (tóm tắt) ----------
 
@@ -193,7 +193,7 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
-        public ImageSource GridPreviewImage => _gridPreview ??= GridPreview.Render(_loaded.Grid);
+        public ImageSource GridPreviewImage => _gridPreview ??= GridPreview.RenderThumbnail(_loaded.Grid);
 
         // ---------- 4. Khung nhìn & ký hiệu cos ----------
 

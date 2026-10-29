@@ -24,7 +24,16 @@ namespace TPArch.UI.Grids
 
         /// <param name="highlight">Mã trục tô sáng (dòng đang chọn trong bảng).</param>
         /// <param name="marker">Chỗ khoanh tròn (lỗi đang chọn ở Kiểm tra lưới), toạ độ lưới.</param>
-        public static ImageSource Render(GridSystem system, IReadOnlyCollection<string>? highlight = null, Vector2? marker = null, GridTolerances? tolerances = null)
+        public static ImageSource Render(GridSystem system, IReadOnlyCollection<string>? highlight = null, Vector2? marker = null, GridTolerances? tolerances = null) =>
+            Build(system, highlight, marker, tolerances, thumbnail: false);
+
+        /// <summary>
+        /// Ảnh nhỏ trên tab Trục &amp; Cos (~250 px): chỉ trục + bóng tên, bóng to, nét dày, KHÔNG dim (số nhỏ không đọc được — tổng kích thước ở dòng tóm tắt).
+        /// Tỷ lệ chọn để ảnh rộng ~250 px thì bóng ≈ 12 px, chữ ≈ 12 px, nét ≈ 1 px.
+        /// </summary>
+        public static ImageSource RenderThumbnail(GridSystem system) => Build(system, null, null, null, thumbnail: true);
+
+        private static ImageSource Build(GridSystem system, IReadOnlyCollection<string>? highlight, Vector2? marker, GridTolerances? tolerances, bool thumbnail)
         {
             var hot = new HashSet<string>(highlight ?? Array.Empty<string>());
             GridTolerances tol = tolerances ?? new GridTolerances();
@@ -32,8 +41,8 @@ namespace TPArch.UI.Grids
 
             GridLayoutResult first = GridLayout.Compute(local, new GridLayoutOptions { Tolerances = tol });
             double size = first.Bounds is null ? 1000 : Math.Max(Math.Max(first.Bounds.Width, first.Bounds.Height), 1000);
-            double radius = size / 28;
-            double over = Math.Max(local.Overhang, radius * 4); // đủ chỗ cho 2 hàng dim giữa lưới và bóng tên
+            double radius = thumbnail ? ThumbRadius(first, size) : size / 28;
+            double over = thumbnail ? radius * 1.2 : Math.Max(local.Overhang, radius * 4); // ảnh lớn: đủ chỗ cho 2 hàng dim giữa lưới và bóng tên
             local.Overhang = over;
             foreach (GridAxisDef axis in local.Axes)
             {
@@ -42,7 +51,7 @@ namespace TPArch.UI.Grids
 
             GridLayoutResult layout = GridLayout.Compute(local, new GridLayoutOptions { BubbleRadius = radius, Tolerances = tol });
             double textSize = radius * 0.85;
-            double pen = size / 400;
+            double pen = thumbnail ? size / 170 : size / 400;
 
             var axes = new GeometryGroup();
             var axesHot = new GeometryGroup();
@@ -67,8 +76,13 @@ namespace TPArch.UI.Grids
                 foreach (Vector2 center in axis.Bubbles)
                 {
                     (isHot ? bubblesHot : bubbles).Children.Add(new EllipseGeometry(P(center), radius, radius));
-                    labels.Children.Add(Text(axis.Name.Trim(), P(center), radius * 1.1, isHot, 0));
+                    labels.Children.Add(Text(axis.Name.Trim(), P(center), radius * (thumbnail ? 1.05 : 1.1), isHot || thumbnail, 0));
                 }
+            }
+
+            if (thumbnail)
+            {
+                return Finish(layout, axes, axesHot, bubbles, bubblesHot, labels, dims, dimsHot, dimText, dimTextHot, marks, pen, thumbnail);
             }
 
             // Dim theo nhóm song song: hàng nhịp sát lưới, hàng tổng ngoài — phía đầu trục, giữa lưới và bóng tên.
@@ -112,26 +126,56 @@ namespace TPArch.UI.Grids
                 marks.Children.Add(new EllipseGeometry(P(marker.Value), radius * 1.6, radius * 1.6));
             }
 
+            return Finish(layout, axes, axesHot, bubbles, bubblesHot, labels, dims, dimsHot, dimText, dimTextHot, marks, pen, thumbnail);
+        }
+
+        private static ImageSource Finish(GridLayoutResult layout, GeometryGroup axes, GeometryGroup axesHot, GeometryGroup bubbles, GeometryGroup bubblesHot, GeometryGroup labels,
+            GeometryGroup dims, GeometryGroup dimsHot, GeometryGroup dimText, GeometryGroup dimTextHot, GeometryGroup marks, double pen, bool thumbnail)
+        {
             var drawing = new DrawingGroup();
-            drawing.Children.Add(new GeometryDrawing(null, new Pen(AxisBrush, pen) { DashStyle = DashStyles.DashDot }, axes));
+            // Ảnh nhỏ: gạch dài hơn để nét trục không vụn thành chấm.
+            DashStyle dash = thumbnail ? new DashStyle(new[] { 8.0, 2.5, 1.5, 2.5 }, 0) : DashStyles.DashDot;
+            drawing.Children.Add(new GeometryDrawing(null, new Pen(AxisBrush, pen) { DashStyle = dash }, axes));
             drawing.Children.Add(new GeometryDrawing(null, new Pen(HighlightBrush, pen * 3), axesHot));
             drawing.Children.Add(new GeometryDrawing(null, new Pen(DimBrush, pen), dims));
             drawing.Children.Add(new GeometryDrawing(DimBrush, null, dimText));
             drawing.Children.Add(new GeometryDrawing(null, new Pen(HighlightBrush, pen * 2.5), dimsHot));
             drawing.Children.Add(new GeometryDrawing(HighlightBrush, null, dimTextHot));
-            drawing.Children.Add(new GeometryDrawing(null, new Pen(AxisBrush, pen), bubbles));
+            drawing.Children.Add(new GeometryDrawing(null, new Pen(AxisBrush, thumbnail ? pen * 1.3 : pen), bubbles));
             drawing.Children.Add(new GeometryDrawing(Freeze(new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xD5, 0x4F))), new Pen(HighlightBrush, pen * 2.5), bubblesHot));
             drawing.Children.Add(new GeometryDrawing(TextBrush, null, labels));
             drawing.Children.Add(new GeometryDrawing(null, new Pen(MarkerBrush, pen * 3), marks));
             if (layout.Axes.Count == 0)
             {
                 // Lưới trống: khung rỗng để ảnh vẫn có kích thước.
-                drawing.Children.Add(new GeometryDrawing(null, new Pen(Brushes.Transparent, pen), new RectangleGeometry(new Rect(0, -1000, 1000, 1000))));
+                drawing.Children.Add(new GeometryDrawing(null, new Pen(Brushes.Transparent, pen), new RectangleGeometry(thumbnail ? new Rect(0, -300, 1000, 300) : new Rect(0, -1000, 1000, 1000))));
             }
 
             var image = new DrawingImage(drawing);
             image.Freeze();
             return image;
+        }
+
+        /// <summary>Bóng ảnh nhỏ: to (size / 14) nhưng không quá nửa khoảng hai đầu trục gần nhất — lưới dày không thành chùm bóng chồng nhau (nhỏ nhất size / 40).</summary>
+        private static double ThumbRadius(GridLayoutResult layout, double size)
+        {
+            double nearest = double.MaxValue;
+            List<LaidOutAxis> axes = layout.Axes.ToList();
+            for (int i = 0; i < axes.Count; i++)
+            {
+                for (int j = i + 1; j < axes.Count; j++)
+                {
+                    foreach (double d in new[] { axes[i].Curve.Start.DistanceTo(axes[j].Curve.Start), axes[i].Curve.End.DistanceTo(axes[j].Curve.End) })
+                    {
+                        if (d > size / 1000)
+                        {
+                            nearest = Math.Min(nearest, d); // đầu trùng nhau (tâm quạt) không có bóng — bỏ qua
+                        }
+                    }
+                }
+            }
+
+            return Math.Max(size / 40, Math.Min(size / 14, nearest * 0.45));
         }
 
         private static Geometry Curve(Curve2 curve, double size)

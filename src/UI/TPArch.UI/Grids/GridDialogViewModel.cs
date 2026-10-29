@@ -58,7 +58,7 @@ namespace TPArch.UI.Grids
             AddPivotAxisCommand = new RelayCommand(() => Add(GridTable.AddPivotAxis(_system)));
             RemoveCommand = new RelayCommand(RemoveSelected, () => _selectedRow != null);
             ApplyTemplateCommand = new RelayCommand(ApplyTemplate, () => _selectedTemplate != null);
-            SaveTemplateCommand = new RelayCommand(SaveTemplate, () => NewTemplateName.Trim().Length > 0);
+            SaveTemplateCommand = new RelayCommand(SaveTemplate, () => _templateStore != null && _system.Axes.Count > 0);
             DeleteTemplateCommand = new RelayCommand(DeleteTemplate, () => _selectedTemplate?.IsPersonal == true);
             CheckCommand = new RelayCommand(() => RunCheck(showOk: true));
             PreviewClickCommand = new RelayCommand(p => PickInPreview(p));
@@ -98,7 +98,13 @@ namespace TPArch.UI.Grids
 
         public string Title => FromCurves ? "Nét CAD → trục" : IsEdit ? "Sửa lưới trục" : "Vẽ lưới trục";
 
-        public string OkText => IsEdit && !FromCurves ? "Cập nhật lưới" : FromCurves ? "OK — vẽ lưới tại chỗ nét" : "OK — chọn điểm gốc";
+        /// <summary>Nút chính chân bảng (một nút, nguyên tắc 19): sửa lưới có sẵn = Lưu; lưới mới = Đặt lưới (chọn điểm gốc); từ nét CAD = Vẽ lưới.</summary>
+        public string OkText => FromCurves ? "Vẽ lưới" : IsEdit ? "Lưu" : "Đặt lưới";
+
+        public string OkTip => FromCurves ? "Vẽ lưới đúng chỗ nét" : IsEdit ? "Lưu lưới, cập nhật bản vẽ" : "Lưu lưới, chọn điểm gốc";
+
+        /// <summary>Dòng nhắc chân bảng (lỗi thay chỗ).</summary>
+        public string FooterHint => IsEdit && !FromCurves ? "Lưu = ghi lưới vào bản vẽ. Lưu thành mẫu = dùng lại ở bản vẽ khác." : "Lưu thành mẫu = dùng lại ở bản vẽ khác.";
 
         /// <summary>Ghi chú đầu bảng (vd. kết quả gợi ý nhóm từ nét CAD).</summary>
         public string Note { get; }
@@ -295,14 +301,14 @@ namespace TPArch.UI.Grids
             int errors = issues.Count(i => i.IsError);
             if (errors > 0)
             {
-                Error = $"Lưới còn {errors} lỗi (danh sách Kiểm tra lưới) — sửa rồi bấm OK.";
+                Error = $"Lưới còn {errors} lỗi (danh sách Kiểm tra lưới) — sửa rồi bấm " + OkText + ".";
                 return null;
             }
 
             if (issues.Count > 0 && !_warningsSeen)
             {
                 _warningsSeen = true;
-                Error = $"Lưới có {issues.Count} cảnh báo (danh sách Kiểm tra lưới) — xem lại, bấm OK lần nữa để vẫn lưu.";
+                Error = $"Lưới có {issues.Count} cảnh báo (danh sách Kiểm tra lưới) — xem lại, bấm " + OkText + " lần nữa để vẫn lưu.";
                 return null;
             }
 
@@ -366,7 +372,8 @@ namespace TPArch.UI.Grids
             try
             {
                 PersonalGridLibrary library = _templateStore.Load();
-                string? error = library.Save(NewTemplateName, _system);
+                string name = NewTemplateName.Trim().Length > 0 ? NewTemplateName.Trim() : library.SuggestName(_system); // trống = tự đặt tên theo số trục
+                string? error = library.Save(name, _system);
                 if (error != null)
                 {
                     Message = error;
@@ -374,10 +381,9 @@ namespace TPArch.UI.Grids
                 }
 
                 _templateStore.Save(library);
-                string name = NewTemplateName.Trim();
                 ReloadTemplates(PersonalGridLibrary.Marker + name);
                 NewTemplateName = string.Empty;
-                Message = $"Đã lưu mẫu cá nhân \"{name}\" — dùng lại ở mọi bản vẽ (máy này, tài khoản Windows này).";
+                Message = $"Đã lưu mẫu {PersonalGridLibrary.Marker}{name} — chọn ở Mẫu lưới trong mọi bản vẽ.";
             }
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
@@ -592,38 +598,69 @@ namespace TPArch.UI.Grids
         public string KindLabel => Kind switch
         {
             GridRowKind.Parallel => "Nhóm song song",
-            GridRowKind.Radial => "Nhóm quạt (trục qua một tâm)",
-            GridRowKind.Concentric => "Nhóm cung đồng tâm",
-            GridRowKind.OffsetAxis => "Trục phụ — song song / đồng tâm cách một trục",
-            GridRowKind.PivotAxis => "Trục lẻ — qua một nút, theo một phương",
-            _ => "Trục cố định (nét CAD lẻ) — chỉ sửa tên",
+            GridRowKind.Radial => "Nhóm quạt",
+            GridRowKind.Concentric => "Nhóm cung",
+            GridRowKind.OffsetAxis => "Trục phụ",
+            GridRowKind.PivotAxis => "Trục lẻ",
+            _ => "Trục cố định",
         };
 
+        // Nhãn ngắn thẳng cột + đơn vị; ví dụ / cách gõ vào chú thích rê chuột (nguyên tắc 19 AGENTS.md "bảng giữa màn hình").
         public string AnchorLabel => Kind switch
         {
-            GridRowKind.Concentric => "Tâm: quạt 9 / nút D-5 / gốc / x, y",
-            GridRowKind.OffsetAxis => "Trục gốc (tên)",
-            GridRowKind.PivotAxis => "Qua nút: D-5 / 2 + 1200 / gốc / x, y",
-            _ => "Gắn tại: nút D-5 / 2 + 1200 (cách trục) / gốc / x, y",
+            GridRowKind.Concentric => "Tâm",
+            GridRowKind.OffsetAxis => "Trục gốc",
+            GridRowKind.PivotAxis => "Qua nút",
+            _ => "Gắn tại",
+        };
+
+        public string AnchorTip => Kind switch
+        {
+            GridRowKind.Concentric => "Quạt 9 / nút D-5 / gốc / x, y",
+            GridRowKind.OffsetAxis => "Tên trục gốc, vd. 2",
+            GridRowKind.PivotAxis => "Nút D-5 / 2 + 1200 / gốc / x, y",
+            _ => "Nút D-5 · cách trục 2 + 1200 · gốc · x, y",
         };
 
         public string AngleLabel => Kind switch
         {
-            GridRowKind.Radial => "Phương trục đầu (°)",
-            GridRowKind.Concentric => "Góc cung đầu..cuối (°) — trống = theo quạt",
-            _ => "Phương trục (°) — 90 = dọc, 0 = ngang",
+            GridRowKind.Radial => "Phương đầu",
+            GridRowKind.Concentric => "Góc cung",
+            _ => "Phương",
+        };
+
+        public string AngleTip => Kind switch
+        {
+            GridRowKind.Radial => "Phương trục đầu tiên, vd. 90",
+            GridRowKind.Concentric => "Đầu..cuối, vd. 0..90 — trống = theo quạt",
+            _ => "90 = trục dọc, 0 = trục ngang",
         };
 
         public string ValuesLabel => Kind switch
         {
-            GridRowKind.Radial => "Bước góc (°) — vd. 3x15 10",
-            GridRowKind.Concentric => "Bán kính — vd. R6000 R8000 (số không có R = cộng thêm)",
-            GridRowKind.OffsetAxis => "Khoảng cách (mm) — dương = về phía trục sau",
+            GridRowKind.Radial => "Bước góc",
+            GridRowKind.Concentric => "Bán kính",
+            GridRowKind.OffsetAxis => "Cách",
             GridRowKind.FixedAxis => "Toạ độ",
-            _ => "Khoảng cách các nhịp (mm) — vd. 3x3600 4500",
+            _ => "Nhịp",
         };
 
-        public string NamesLabel => _row.IsGroup ? "Tên trục — 1.. / A.. (đánh tiếp) hoặc liệt kê A B C" : "Tên trục";
+        public string ValuesUnit => Kind == GridRowKind.Radial ? "°" : Kind == GridRowKind.FixedAxis ? string.Empty : "mm";
+
+        public string ValuesTip => Kind switch
+        {
+            GridRowKind.Radial => "Vd. 3x15 10 = 15°, 15°, 15°, 10°",
+            GridRowKind.Concentric => "Vd. R6000 R8000; số không có R = cộng thêm",
+            GridRowKind.OffsetAxis => "Dương = về phía trục sau",
+            GridRowKind.FixedAxis => "Trục từ nét CAD — chỉ sửa tên",
+            _ => "Vd. 3x3600 4500 = 3600, 3600, 3600, 4500",
+        };
+
+        public string NamesLabel => "Tên trục";
+
+        public string NamesTip => _row.IsGroup
+            ? "Một tên = đánh tiếp (6 → 6, 7, 8; E → E, F, G); nhiều tên = đúng các tên đó"
+            : "Tên trục";
 
         public bool HasAnchor => Kind != GridRowKind.FixedAxis;
 

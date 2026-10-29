@@ -64,6 +64,22 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
+        public void Personal_Library_Suggests_Name_From_Axis_Counts_And_Avoids_Duplicates()
+        {
+            var library = new PersonalGridLibrary();
+            GridSystem grid = GridTestData.Rectangle();
+            Assert.Equal("Lưới 5 × 4 trục", library.SuggestName(grid));
+            Assert.Null(library.Save(library.SuggestName(grid), grid));
+            Assert.Equal("Lưới 5 × 4 trục (2)", library.SuggestName(grid));
+            Assert.Null(library.Save(library.SuggestName(grid), grid));
+            Assert.Equal("Lưới 5 × 4 trục (3)", library.SuggestName(grid));
+
+            grid.Axes.Add(new GridAxisDef { Id = "x1", Name = "X" });
+            Assert.Equal("Lưới 5 × 4 + 1 trục", library.SuggestName(grid));
+            Assert.Equal("Lưới 0 trục", library.SuggestName(new GridSystem()));
+        }
+
+        [Fact]
         public void Axis_Length_Of_Curved_Beam_Sets_Arc_Length()
         {
             Beam beam = BeamRules.Create(BeamRules.Defaults()[1], new Vector2(5000, 0), new Vector2(0, 5000), 100, "C1", Math.Tan(Math.PI / 8));

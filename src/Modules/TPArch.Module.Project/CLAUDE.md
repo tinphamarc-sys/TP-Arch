@@ -117,3 +117,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Giao diện làm lại (29/10, spec README "Giao diện làm lại"): `Views/LevelsGridView` (nút chính có icon mỗi nhóm, tóm tắt mờ, bảng tầng có tiêu đề cột, hàng icon lưới),
   `Views/LevelsDialog` (Tạo nhanh thẳng cột, thanh icon thêm / xóa, chú giải màu trong ô xem trước, Hủy + Lưu). Bảng KHÔNG còn ô Tầng đang vẽ (`WorkingLevel` /
   `WorkingText` của VM vẫn giữ — chỉ không bind).
+- Ảnh nhỏ tab (29/10): `ElevationPreview.RenderThumbnail` (vẽ theo điểm ảnh) + `TPArch.UI.Grids.GridPreview.RenderThumbnail` (không dim); ảnh là nút mở bảng
+  (`PreviewButton` trong `LevelsGridView`). Bảng lưới làm lại: chân bảng Hủy + nút chính (`GridDialogViewModel.OkText / OkTip / FooterHint`), Lưu mẫu tên trống =
+  `PersonalGridLibrary.SuggestName`.
