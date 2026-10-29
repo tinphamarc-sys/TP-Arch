@@ -18,3 +18,13 @@ KHÔNG bố trí thép, KHÔNG tính toán kết cấu.
 | component-edit.md | P3 | Chọn sửa (click thân / mép / tag → nạp thông số), cập nhật, xóa, thống kê nhanh |
 | quick-qto.md | P3 | Tab Khối lượng CK: loại, tên, cao; Rectangle, Vẽ Pline, Chuyển đổi, Copy đối tượng, Copy dạng Rectangle |
 | quantities.md | P3–P4 | Bê tông (trừ giao dầm–dầm, trừ sàn nếu chọn); ván khuôn dầm = 2 × (cao − dày sàn) + đáy, trừ chỗ tường / cột đỡ; cột / vách |
+
+## Giao diện tab Cấu kiện + bảng kiểu (làm lại 29/10 — người dùng: "thiết kế đẳng cấp theo quy tắc chung", mẫu tab Tường / AGENTS.md mục 11 · 19)
+
+- Mỗi nhóm (Cột / Dầm / Sàn / Thống kê & lanh tô) MỘT nút chính cam có icon (Đặt cột / Vẽ dầm / Tạo sàn / Bảng thống kê); nút phụ xám có icon (Theo lưới,
+  Kiểu cột / dầm / sàn, Lanh tô). Cách thao tác (phím X / T / L / P…) nằm trong chú thích rê chuột của nút — bỏ các đoạn chữ dài dưới danh sách.
+- Danh sách kiểu: mã → **hình tiết diện thu nhỏ** (`Views/SectionSwatch`: cột chữ nhật / tròn, dầm b × h đúng tỷ lệ, sàn = dải dày theo tỷ lệ) → kích thước;
+  mô tả khi rê chuột; bấm = dùng kiểu, nhấp đúp = sửa kiểu; khung viền đủ 4 cạnh; tiêu đề nhỏ KIỂU CỘT / DẦM / SÀN.
+- Bảng Kiểu cột / dầm / sàn: tiêu đề "Kiểu trong bản vẽ" + icon Kiểu mới / Xóa (thay hai nút chữ ở đáy); mỗi dòng có hình tiết diện; nhãn ô mờ thẳng cột; ô
+  xem trước khung viền, chú thích một dòng (giải thích dài vào chú thích rê chuột); bảng sàn có hình mặt cắt bản sàn; chân bảng Hủy + **Lưu** (nút chính có icon).
+  Bảng Lanh tô cùng chân bảng.

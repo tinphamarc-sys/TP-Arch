@@ -80,3 +80,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
   Spec grid-v2 "Ghi chú G6".
 - G7: bảng nhỏ dầm — ô Dài = `BeamRules.AxisLength` (dầm cong = dài cung), patch gọi `BeamRules.SetAxisLength`.
 
+## Giao diện (làm lại 29/10, spec README "Giao diện tab Cấu kiện")
+
+- `Views/ComponentsView.xaml`: nút chính có icon mỗi nhóm, danh sách kiểu dùng chung `TypeRow` (ListBox `Tag` = lệnh sửa kiểu khi nhấp đúp) + `Views/SectionSwatch`
+  (hình tiết diện thu nhỏ: Kind rect / round / slab, SectionA / SectionB). Item `ColumnTypeItem` / `BeamTypeItem` / `SlabTypeItem` có Shape / SectionA / SectionB / Size.
+- Bảng kiểu cột / dầm / sàn + Lanh tô: icon thêm / xóa ở tiêu đề danh sách, hình trong dòng, chân bảng Hủy + Lưu (`Tpa.Button.Primary`).

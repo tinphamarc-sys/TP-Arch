@@ -173,8 +173,8 @@ namespace TPArch.Module.Project.ViewModels
                     return "Chưa có tầng.";
                 }
 
-                return $"{sorted.Count} tầng, {ProjectRules.FormatCos(sorted[0].Elevation)} → {ProjectRules.FormatCos(sorted[sorted.Count - 1].Elevation)};"
-                    + $" dầm mặc định {N(_loaded.DefaultBeamDepth)}";
+                return $"{sorted.Count} tầng · {ProjectRules.FormatCos(sorted[0].Elevation)} → {ProjectRules.FormatCos(sorted[sorted.Count - 1].Elevation)}"
+                    + $" · dầm {N(_loaded.DefaultBeamDepth)}";
             }
         }
 

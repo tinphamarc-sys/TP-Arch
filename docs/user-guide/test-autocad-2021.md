@@ -713,6 +713,17 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 624 | (28/10, lần 5) Tường chữ L là MỘT tường liền (đã gộp) → CHA1 → T (vát đặc) → bấm cạnh ngang rồi cạnh đứng | Khi rê đã thấy đoạn vát tạm; bấm → tường tự tách tại góc thành hai tường nối chữ L, góc trong vát đặc; F1 (bo đặc) cũng vậy; Ctrl+Z một lần là về như cũ |
 | 625 | F1 / CHA1 → bấm chuột lên từng chữ trong ngoặc ở dòng lệnh | Mỗi từ khóa (Bán kính / Bo đặc / Nhiều góc) đều sáng và bấm được — bấm "Bo đặc (T)" = gõ T |
 | 626 | F1 → M (Nhiều góc) → bo lần lượt 3 góc → Enter | Lệnh không thoát sau mỗi góc (dòng lệnh ghi "· nhiều góc"); Enter / Esc mới thoát; Ctrl+Z một lần lùi cả 3 góc |
+| 627 | (29/10) Tab Trục & Cos | Ba nhóm, mỗi nhóm MỘT nút cam đặc có icon: "Thiết lập tầng", "Thiết lập lưới", "Đặt mặt bằng"; dòng tóm tắt chữ xám mờ (không còn chữ cam), vd. "2 tầng · ±0.000 → +3.600 · dầm 400" |
+| 628 | Nhóm Tầng & cao độ | Bảng tầng có tiêu đề cột nhỏ TẦNG / COS / CAO, số thẳng hàng; dòng tầng đang vẽ nền cam nhạt + vạch + chữ cam; bấm dòng khác → đổi tầng đang vẽ (ô tầng đầu khung đổi theo); ảnh mặt đứng có khung viền |
+| 629 | Nhóm Lưới trục chung | Hàng "SỬA" 3 icon: Vẽ trục / Trục từ nét CAD / Kiểm tra lưới (rê chuột hiện tên); bấm mỗi icon chạy đúng lệnh như nút chữ cũ |
+| 630 | Bấm "Thiết lập tầng" | Bảng "Tầng & cao độ": trái thẻ Tạo nhanh — nhãn thẳng cột, ô cao bằng nhau, có "mm", "↑ lên / ↓ xuống"; ví dụ hiện khi rê chuột vào ô; nút "Tạo tầng" (xám, có icon) |
+| 631 | Thanh "Danh sách tầng" | Ô Dầm (mặc định) hiện ĐỦ ô nhập + "mm" (trước bị che mất); 3 icon Thêm tầng trên / Thêm tầng hầm / Xóa tầng chọn bên phải; bảng: cột Cos, Cao tầng, Dầm, Cao tường căn phải |
+| 632 | Phải: Xem trước | Tiêu đề + tóm tắt cùng một hàng; chú giải màu ở đáy ô bản vẽ (● Đang vẽ / Đang chọn / Mặt đất / Hầm); bấm một dòng → tầng đó sáng vàng |
+| 633 | Chân bảng | Dòng nhắc xám "Tường đã vẽ giữ nguyên…"; gõ sai (vd. trùng tên tầng) → chữ đỏ thay chỗ dòng nhắc; nút Hủy + nút cam "Lưu" (Enter = Lưu, Esc = Hủy); không còn ô "Tầng đang vẽ" trong bảng |
+| 634 | (29/10) Tab Cấu kiện | Mỗi nhóm một nút cam có icon (Đặt cột / Vẽ dầm / Tạo sàn / Bảng thống kê) + nút xám có icon (Theo lưới, Kiểu cột / dầm / sàn, Lanh tô); không còn đoạn chữ dài dưới danh sách; rê chuột lên nút chính hiện cách thao tác (X xoay, T quét khung…) |
+| 635 | Danh sách Kiểu cột / dầm / sàn trên tab | Mỗi dòng: mã → hình tiết diện nhỏ đúng tỷ lệ (cột vuông / chữ nhật / tròn; dầm b × h; sàn dải dày) → kích thước; rê chuột hiện mô tả; bấm = chọn kiểu, nhấp đúp = mở bảng sửa kiểu đó; mã dài tự cắt "…" không đè hình |
+| 636 | Bấm "Kiểu cột" | Bảng Kiểu cột: tiêu đề "Kiểu trong bản vẽ" có icon ＋ (kiểu mới) và thùng rác (xóa — mờ khi kiểu đang dùng); mỗi dòng có hình tiết diện + mã + số cột dùng; nhãn ô xám thẳng cột; chân bảng Hủy + nút cam "Lưu" (Enter = Lưu) — Lưu xong cột trên bản vẽ cập nhật như trước |
+| 637 | Bảng Kiểu dầm, Kiểu sàn, Lanh tô | Cùng bố cục như 636; bảng sàn có hình mặt cắt bản sàn đổi dày theo ô Dày; bảng Lanh tô có chân bảng Hủy + Lưu |
 
 ## G. Gửi kết quả cho Claude
 
