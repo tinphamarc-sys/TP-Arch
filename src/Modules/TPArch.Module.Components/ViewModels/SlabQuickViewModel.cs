@@ -18,7 +18,23 @@ namespace TPArch.Module.Components.ViewModels
             Id = type.Id;
             Code = type.Code;
             Detail = type.SizeText + (type.Description.Length > 0 ? " · " + type.Description : string.Empty);
+            Shape = Views.SectionSwatch.SlabKind;
+            SectionA = 1000;
+            SectionB = type.Thickness;
+            Size = type.SizeText;
+            Description = type.Description;
         }
+
+        /// <summary>Hình thu nhỏ (<see cref="Views.SectionSwatch"/>): kiểu hình + hai cạnh, mm.</summary>
+        public string Shape { get; }
+
+        public double SectionA { get; }
+
+        public double SectionB { get; }
+
+        public string Size { get; }
+
+        public string Description { get; }
 
         public string Id { get; }
 

@@ -20,3 +20,10 @@ Nhánh / PR: `claude/jolly-feynman-2xr104` (làm lại từ `main` sau khi PR #3
 
 ## Còn lại
 - Chờ người dùng thử F 627–633. Bảng lưới (`TPArch.UI.Grids.GridDialog`) nên làm lại theo cùng mẫu ở lần sau.
+
+## Lần 2 — tab Cấu kiện + bảng Kiểu cột / dầm / sàn / lanh tô (ảnh 29/10, cùng yêu cầu "thiết kế đẳng cấp")
+- Review: nút chữ không icon, "Đặt cột" chỉ tô chữ cam (không phải nút chính đặc), đoạn chữ hướng dẫn dài dưới mỗi danh sách, danh sách kiểu không có hình
+  (nguyên tắc 19: mã → hình → số), bảng kiểu: hai nút chữ "+ Kiểu mới / − Xóa" ở đáy, nút "Lưu & cập nhật cột" chữ cam, mô tả xem trước dài.
+- Làm: `ComponentsView.xaml` (nút chính có icon mỗi nhóm, nút phụ có icon, danh sách dùng chung `TypeRow` + `Views/SectionSwatch` mới, hướng dẫn vào chú thích);
+  `ColumnTypeItem` / `BeamTypeItem` / `SlabTypeItem` thêm Shape / SectionA / SectionB / Size / Description; 3 bảng kiểu + bảng Lanh tô theo mẫu bảng giữa màn
+  hình (icon thêm / xóa ở tiêu đề, hình trong dòng, Hủy + Lưu chính). Icon mới Column / Beam / Slab / Table / Lintel / Add. Spec components README. Chờ thử F 634–637.

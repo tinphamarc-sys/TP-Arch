@@ -11,10 +11,13 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Label}">
+        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+      </Style>
     </ResourceDictionary>
   </Window.Resources>
 
-  <StackPanel Margin="14">
+  <StackPanel Margin="16,14,16,12">
     <CheckBox Content="Tính lanh tô cho mọi cửa / lỗ mở" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding Enabled}" Margin="0,0,0,10" />
     <Grid IsEnabled="{Binding Enabled}">
       <Grid.ColumnDefinitions>
@@ -27,27 +30,35 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
-      <TextBlock Grid.Row="0" Text="Cao tiết diện (mm)" Style="{StaticResource Tpa.Label}" />
+      <TextBlock Grid.Row="0" Text="Cao tiết diện (mm)" Style="{StaticResource FieldLabel}" />
       <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" IsEditable="True" ItemsSource="{Binding HeightOptions}"
                 Text="{Binding Height, UpdateSourceTrigger=LostFocus}" ToolTip="Bề rộng lanh tô = bề dày lõi tường" />
-      <TextBlock Grid.Row="1" Text="Gối mỗi bên (mm)" Style="{StaticResource Tpa.Label}" />
+      <TextBlock Grid.Row="1" Text="Gối mỗi bên (mm)" Style="{StaticResource FieldLabel}" />
       <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" IsEditable="True" ItemsSource="{Binding BearingOptions}"
                 Text="{Binding Bearing, UpdateSourceTrigger=LostFocus}" ToolTip="Dài lanh tô = rộng lỗ + 2 × gối (cắt bớt ở đầu tường)" />
-      <TextBlock Grid.Row="2" Text="Bê tông" Style="{StaticResource Tpa.Label}" />
+      <TextBlock Grid.Row="2" Text="Bê tông" Style="{StaticResource FieldLabel}" />
       <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" IsEditable="True" ItemsSource="{Binding Concretes}"
                 Text="{Binding Concrete, UpdateSourceTrigger=LostFocus}" />
-      <TextBlock Grid.Row="3" Text="Bỏ lỗ hẹp hơn (mm)" Style="{StaticResource Tpa.Label}" />
+      <TextBlock Grid.Row="3" Text="Bỏ lỗ hẹp hơn (mm)" Style="{StaticResource FieldLabel}" />
       <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding MinOpeningWidth}"
                ToolTip="0 = mọi lỗ có lanh tô; vd. 400 = bỏ ô thoáng nhỏ" />
     </Grid>
-    <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,10,0,0"
-               Text="Lanh tô không vẽ riêng: tính lại từ cửa mỗi lần thống kê (thêm / dời / đổi rộng / xóa cửa là lanh tô tự đúng). Cửa có đỉnh cách đỉnh tường ít hơn chiều cao lanh tô thì bỏ (dầm / sàn làm lanh tô)." />
-    <DockPanel Margin="0,12,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button Content="Lưu &amp; cập nhật bảng" Style="{StaticResource Tpa.Button.Accent}" IsDefault="True" Click="OnOk" MinWidth="140" />
-        <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="70" />
-      </StackPanel>
-      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" VerticalAlignment="Center" />
-    </DockPanel>
+    <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,10,0,0" Text="Tính lại từ cửa mỗi lần thống kê."
+               ToolTip="Lanh tô không vẽ riêng: thêm / dời / đổi rộng / xóa cửa là lanh tô tự đúng. Cửa có đỉnh cách đỉnh tường ít hơn chiều cao lanh tô thì bỏ (dầm / sàn làm lanh tô)" />
+    <!-- Chân bảng: lỗi | Hủy · Lưu (nút chính) -->
+    <Border BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="88" Margin="0,0,8,0" />
+          <Button Style="{StaticResource Tpa.Button.Primary}" IsDefault="True" Click="OnOk" MinWidth="120" ToolTip="Lưu, cập nhật bảng thống kê">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
+              <TextBlock Text="Lưu" Margin="6,0,4,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+      </DockPanel>
+    </Border>
   </StackPanel>
 </Window>

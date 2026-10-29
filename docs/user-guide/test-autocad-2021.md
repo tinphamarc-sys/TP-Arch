@@ -720,6 +720,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 631 | Thanh "Danh sách tầng" | Ô Dầm (mặc định) hiện ĐỦ ô nhập + "mm" (trước bị che mất); 3 icon Thêm tầng trên / Thêm tầng hầm / Xóa tầng chọn bên phải; bảng: cột Cos, Cao tầng, Dầm, Cao tường căn phải |
 | 632 | Phải: Xem trước | Tiêu đề + tóm tắt cùng một hàng; chú giải màu ở đáy ô bản vẽ (● Đang vẽ / Đang chọn / Mặt đất / Hầm); bấm một dòng → tầng đó sáng vàng |
 | 633 | Chân bảng | Dòng nhắc xám "Tường đã vẽ giữ nguyên…"; gõ sai (vd. trùng tên tầng) → chữ đỏ thay chỗ dòng nhắc; nút Hủy + nút cam "Lưu" (Enter = Lưu, Esc = Hủy); không còn ô "Tầng đang vẽ" trong bảng |
+| 634 | (29/10) Tab Cấu kiện | Mỗi nhóm một nút cam có icon (Đặt cột / Vẽ dầm / Tạo sàn / Bảng thống kê) + nút xám có icon (Theo lưới, Kiểu cột / dầm / sàn, Lanh tô); không còn đoạn chữ dài dưới danh sách; rê chuột lên nút chính hiện cách thao tác (X xoay, T quét khung…) |
+| 635 | Danh sách Kiểu cột / dầm / sàn trên tab | Mỗi dòng: mã → hình tiết diện nhỏ đúng tỷ lệ (cột vuông / chữ nhật / tròn; dầm b × h; sàn dải dày) → kích thước; rê chuột hiện mô tả; bấm = chọn kiểu, nhấp đúp = mở bảng sửa kiểu đó; mã dài tự cắt "…" không đè hình |
+| 636 | Bấm "Kiểu cột" | Bảng Kiểu cột: tiêu đề "Kiểu trong bản vẽ" có icon ＋ (kiểu mới) và thùng rác (xóa — mờ khi kiểu đang dùng); mỗi dòng có hình tiết diện + mã + số cột dùng; nhãn ô xám thẳng cột; chân bảng Hủy + nút cam "Lưu" (Enter = Lưu) — Lưu xong cột trên bản vẽ cập nhật như trước |
+| 637 | Bảng Kiểu dầm, Kiểu sàn, Lanh tô | Cùng bố cục như 636; bảng sàn có hình mặt cắt bản sàn đổi dày theo ô Dày; bảng Lanh tô có chân bảng Hủy + Lưu |
 
 ## G. Gửi kết quả cho Claude
 
