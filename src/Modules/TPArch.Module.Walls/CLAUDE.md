@@ -231,4 +231,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `TPA_WALL_MERGE` theo JOIN (J1: `JoinTargets` + Core `WallMerge.MergeAll`). `TPA_WALL_CORNERFILL` đã BỎ — bo góc đặc = phím T của F1 / CHA1 (`ApplySolidCorner`,
   `MeetWalls`, Core `WallFillet.LocateFill / Fill`); xây rỗng ở mini panel hàng "Bo đặc" (`WallQuickViewModel.LoadFill`, patch `FillHollow / FillShell` → `CornerFill.Hollow
   / Shell`). Góc đã bo / vát: Core `WallFillet.Sharpen` bỏ đoạn giữa rồi bo / vát lại.
-
+- 29/10: `TPA_WALL_EXPLODE` (X1, như EXPLODE) trong `Commands/WallCommands.CadEdits.cs` — `TargetWalls` → Core `WallSplit.Explode` mỗi tường; đoạn giữ mã `Update` (mang
+  `OpeningRefs` cũ), đoạn khác `Create` cùng không gian; `AutoJoin`. Icon `Tpa.Icon.Explode` tab + mini panel.

@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-29 — Claude Code (web), làm lại giao diện tab Trục & Cos + bảng tầng (PR mới sau PR #32)
+Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 (PR mới sau PR #33)
 
 ## Đã phát hành
 
@@ -192,6 +192,8 @@ Cập nhật: 2026-10-29 — Claude Code (web), làm lại giao diện tab Trụ
   phải, chú giải màu trong ô xem trước, Hủy + Lưu (chính), bỏ ô tầng đang vẽ trùng. Mẫu "bảng giữa màn hình" ghi vào AGENTS.md mục 19. Chờ thử F 627–633.
   Lần 2: tab Cấu kiện + bảng Kiểu cột / dầm / sàn / Lanh tô cùng mẫu (danh sách kiểu có hình tiết diện `SectionSwatch`). Chờ thử F 634–637.
   Việc tiếp: làm lại bảng lưới + các tab còn lại theo cùng mẫu.
+- **Tách rời tường X1** (như EXPLODE — nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #33, PR mới — ảnh 29/10): `TPA_WALL_EXPLODE`, Core
+  `WallSplit.Explode`, icon tab + mini panel, bộ phím v5. Chờ thử F 638–641.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

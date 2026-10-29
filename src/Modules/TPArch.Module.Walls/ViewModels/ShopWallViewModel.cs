@@ -96,6 +96,7 @@ namespace TPArch.Module.Walls.ViewModels
             OffsetCommand = Send(WallCommandNames.Offset);
             CopyCommand = Send(WallCommandNames.Copy);
             ArrayCommand = Send(WallCommandNames.Array);
+            ExplodeCommand = Send(WallCommandNames.Explode);
             GridFormCommand = Send(WallCommandNames.GridForm);
             AssignCommand = Send(WallCommandNames.AssignToPlan);
 
@@ -502,6 +503,9 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand CopyCommand { get; }
 
         public ICommand ArrayCommand { get; }
+
+        /// <summary>Tách rời tường gấp khúc thành từng đoạn như EXPLODE (X1).</summary>
+        public ICommand ExplodeCommand { get; }
 
         /// <summary>Tự trim giao khi vẽ / sửa / xóa tường.</summary>
         public bool AutoJoin

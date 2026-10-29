@@ -49,6 +49,7 @@ namespace TPArch.Module.Walls.ViewModels
             FilletCommand = new RelayCommand(() => FilletRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             CopyCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Copy), () => _isEdit);
             ArrayCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Array), () => _isEdit);
+            ExplodeCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Explode), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
             CommitShellCommand = new RelayCommand(CommitShell);
@@ -77,6 +78,8 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand CopyCommand { get; }
 
         public ICommand ArrayCommand { get; }
+
+        public ICommand ExplodeCommand { get; }
 
         /// <summary>Chú thích rê chuột "Tên · gõ tắt" (host gán mỗi lần hiện bảng; XAML bind <c>Tips[TPA_…]</c>).</summary>
         public IReadOnlyDictionary<string, string> Tips

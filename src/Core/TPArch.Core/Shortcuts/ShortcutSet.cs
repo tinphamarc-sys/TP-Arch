@@ -16,7 +16,7 @@ namespace TPArch.Core.Shortcuts
     public sealed class ShortcutSet
     {
         /// <summary>2 (28/10): gõ tắt bo tường đổi BG → F1 (như FILLET của AutoCAD + 1 — quy tắc AGENTS.md mục 21), thêm BD (bo góc đặc).</summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         [DataMember(Name = "version", Order = 1)]
         public int Version { get; set; } = CurrentVersion;
@@ -175,6 +175,7 @@ namespace TPArch.Core.Shortcuts
             ("CC", "TPA_OPENING_ADD", "Đặt cửa"),
             ("BR1", "TPA_WALL_SPLIT", "Tách tường (như BREAK)"),
             ("J1", "TPA_WALL_MERGE", "Gộp tường (như JOIN)"),
+            ("X1", "TPA_WALL_EXPLODE", "Tách rời tường (như EXPLODE)"),
             ("F1", "TPA_WALL_FILLET", "Bo tường (như FILLET)"),
             ("CHA1", "TPA_WALL_CHAMFER", "Vát tường (như CHAMFER)"),
             ("TR1", "TPA_WALL_TRIMCAD", "Cắt tường (như TRIM)"),
@@ -354,7 +355,8 @@ namespace TPArch.Core.Shortcuts
         /// Nâng bộ phím đã lưu lên <see cref="ShortcutSet.CurrentVersion"/>. v1 → v2: gõ tắt mặc định cũ BG của bo tường → F1 (giữ nếu người dùng đã đổi khác hoặc F1
         /// đã dùng); thêm BD cho bo góc đặc nếu lệnh đó chưa có gõ tắt và BD còn trống. v2 → v3: thêm gõ tắt các lệnh theo nhịp AutoCAD (CHA1, TR1, EX1, O1, CO1, AR1)
         /// cho lệnh chưa có gõ tắt, nếu gõ tắt đó còn trống. v3 → v4: tách / gộp theo BREAK / JOIN — TC → BR1, GT → J1 (nếu người dùng chưa đổi và gõ tắt mới còn
-        /// trống); bỏ gõ tắt của lệnh bo góc đặc riêng (đã thành tùy chọn T của bo / vát tường).
+        /// trống); bỏ gõ tắt của lệnh bo góc đặc riêng (đã thành tùy chọn T của bo / vát tường). v4 → v5: thêm X1 (tách rời tường như EXPLODE) nếu lệnh chưa có
+        /// gõ tắt và X1 còn trống.
         /// </summary>
         private static void Migrate(ShortcutSet set)
         {
@@ -398,6 +400,11 @@ namespace TPArch.Core.Shortcuts
                         found.Alias = alias;
                     }
                 }
+            }
+
+            if (set.Version < 5 && !set.Aliases.Any(a => string.Equals(a.Command, "TPA_WALL_EXPLODE", StringComparison.OrdinalIgnoreCase)) && !Used("X1"))
+            {
+                set.Aliases.Add(new CommandAlias("X1", "TPA_WALL_EXPLODE"));
             }
 
             set.Version = ShortcutSet.CurrentVersion;

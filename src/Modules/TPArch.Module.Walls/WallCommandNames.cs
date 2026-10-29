@@ -31,6 +31,7 @@ namespace TPArch.Module.Walls
         public const string Types = "TPA_WALLTYPES";            // Bảng kiểu tường: thêm / sửa / xóa kiểu, tường cùng kiểu đổi theo (R2a)
         public const string Split = "TPA_WALL_SPLIT";           // Tách tường như BREAK (BR1): 2 điểm / 1 điểm / cạnh → đoạn riêng hoặc xóa đoạn giữa (27/10, 28/10)
         public const string Merge = "TPA_WALL_MERGE";           // Gộp tường như JOIN (J1): tường gốc + nhiều tường nối đầu thành một (27/10, 28/10)
+        public const string Explode = "TPA_WALL_EXPLODE";       // Tách rời tường gấp khúc thành từng đoạn như EXPLODE (X1) (29/10)
         public const string Fillet = "TPA_WALL_FILLET";         // Bo hai tường như FILLET (F1), bán kính nhớ riêng, mặc định 0 (27/10, 28/10)
         public const string Chamfer = "TPA_WALL_CHAMFER";       // Vát hai tường như CHAMFER (CHA1), khoảng vát nhớ riêng (28/10)
         public const string TrimCad = "TPA_WALL_TRIMCAD";       // Cắt đoạn tường giữa hai tường cắt qua như TRIM (TR1) — khác TPA_WALL_TRIM (trim giao) (28/10)

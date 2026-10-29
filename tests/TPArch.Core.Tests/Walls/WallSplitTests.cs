@@ -28,6 +28,39 @@ namespace TPArch.Core.Tests.Walls
         private static void AssertPoint(Vector2 expected, Vector2 actual) => Assert.True(expected.DistanceTo(actual) < 0.01, $"{expected} ≠ {actual}");
 
         [Fact]
+        public void Explode_Polyline_Wall_Gives_One_Wall_Per_Segment_With_Doors_Kept()
+        {
+            Wall wall = Straight(1000, 100, WallJustification.Center);
+            wall.Path = new List<WallVertex> { new WallVertex(0, 0), new WallVertex(0, -4000), new WallVertex(1500, -4000), new WallVertex(1500, -9000) };
+            wall.Openings.Add(Door("D1", 2000));    // trên đoạn đầu (dài 4000)
+            wall.Openings.Add(Door("D2", 8000));    // trên đoạn cuối: 4000 + 1500 + 2500
+            wall.NoStartCoat = true;
+
+            WallSplitResult result = WallSplit.Explode(wall);
+
+            Assert.True(result.Ok, result.Error);
+            Assert.Equal(3, result.Pieces.Count);
+            Assert.All(result.Pieces, p => Assert.Equal(2, p.Path.Count));
+            Assert.Single(result.Pieces, p => p.Id == wall.Id);
+            Assert.Equal(3, result.Pieces.Select(p => p.Id).Distinct().Count());
+            Assert.Contains(result.Pieces[0].Openings, o => o.Name == "D1" && Math.Abs(o.Station - 2000) < 0.01);
+            Assert.Contains(result.Pieces[2].Openings, o => o.Name == "D2" && Math.Abs(o.Station - 2500) < 0.01);
+            Assert.True(result.Pieces[0].NoStartCoat);
+            Assert.False(result.Pieces[1].NoStartCoat);
+        }
+
+        [Fact]
+        public void Explode_Closed_Wall_Gives_Open_Edges_And_Single_Segment_Fails()
+        {
+            WallSplitResult closed = WallSplit.Explode(Rectangle());
+
+            Assert.True(closed.Ok, closed.Error);
+            Assert.Equal(4, closed.Pieces.Count);
+            Assert.All(closed.Pieces, p => Assert.False(p.Closed));
+            Assert.False(WallSplit.Explode(Straight(3000, 100, WallJustification.Left)).Ok);
+        }
+
+        [Fact]
         public void Edge_Of_Closed_Wall_Becomes_Its_Own_Wall()
         {
             Wall wall = Rectangle();

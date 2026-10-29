@@ -31,6 +31,13 @@ qua kiểu tường khác".
 - Trong lệnh tách, rê chuột: chưa bấm điểm 1 → vòng tròn đỏ tại điểm cắt (điểm chiếu lên đường vẽ); đã bấm điểm 1 / chế độ Cạnh → hai mép + hai đầu của
   đoạn SẼ TÁCH RA tô cam + vòng tròn ở hai điểm cắt (`ShowSplitPreview`, Core `WallSplit.CutPoint` / `AtPoints` / `Edge`). Không ghi bản vẽ, không vào UNDO.
 
+## Tách rời (như EXPLODE — người dùng yêu cầu 29/10, ảnh tường gấp khúc)
+
+- Lệnh `TPA_WALL_EXPLODE`, gõ tắt **X1**, icon Tách rời tường (tab Tường + mini panel). Nhịp như EXPLODE: chọn tường (quét nhiều tường một lúc; tường đang sửa
+  / lựa chọn sẵn dùng luôn) → mỗi đoạn (thẳng hoặc cung) của tường gấp khúc thành một tường RIÊNG, tự trim lại thành các góc L / T.
+- Core `WallSplit.Explode` (test `WallSplitTests`): cắt tại mọi đỉnh (tường kín: mọi cạnh thành tường hở); đoạn dài nhất giữ mã + block cũ; cửa về đoạn chứa tâm cửa
+  (giữ vị trí thật); đầu thật giữ bọc vữa / bo đặc, đầu mới mặc định; tường chỉ một đoạn → giữ nguyên + báo. Một bước UNDO.
+
 ## Gộp (ngược với tách)
 
 - Từ 28/10 (lần 4) theo **nhịp JOIN của AutoCAD**, gõ tắt **J1**; icon Gộp tường trên tab + mini panel. `Chọn tường gốc hoặc nhiều tường cần nối` → chọn MỘT

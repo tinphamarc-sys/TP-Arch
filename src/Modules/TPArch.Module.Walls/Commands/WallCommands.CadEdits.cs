@@ -514,7 +514,69 @@ namespace TPArch.Module.Walls.Commands
             AutoJoin(ed, db, settings);
         }
 
-        /// <summary>Tường cần chép / tạo mảng: tường đang sửa trên mini panel → lựa chọn sẵn → hỏi chọn.</summary>
+        /// <summary>
+        /// EXPLODE (X1, người dùng yêu cầu 29/10): tường gấp khúc → mỗi đoạn một tường riêng (Core <see cref="WallSplit.Explode"/>). Chọn như EXPLODE: tường đang sửa /
+        /// lựa chọn sẵn / hỏi chọn (nhiều tường một lúc). Đoạn dài nhất giữ mã + block cũ; cửa theo đoạn chứa tâm cửa; tự trim. Một bước UNDO.
+        /// </summary>
+        [CommandMethod(WallCommandNames.Explode, CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void ExplodeWalls()
+        {
+            Run("tách rời tường", (doc, ed, settings) =>
+            {
+                Database db = doc.Database;
+                List<WallItem> walls = TargetWalls(doc, ed, db, "\nChọn tường cần tách rời: ");
+                if (walls.Count == 0)
+                {
+                    return;
+                }
+
+                int exploded = 0, pieces = 0, single = 0;
+                var notes = new List<string>();
+                WallRenderer renderer = Render(db, settings, r =>
+                {
+                    Transaction tr = db.TransactionManager.TopTransaction;
+                    foreach (WallItem item in walls)
+                    {
+                        WallSplitResult result = WallSplit.Explode(item.Wall);
+                        if (!result.Ok)
+                        {
+                            single++;
+                            continue;
+                        }
+
+                        var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                        ObjectId space = reference.OwnerId;
+                        Wall kept = result.Pieces[result.KeepIndex];
+                        kept.OpeningRefs = new Dictionary<string, long>(item.Wall.OpeningRefs, StringComparer.Ordinal);
+                        r.Update(reference, kept);
+                        for (int k = 0; k < result.Pieces.Count; k++)
+                        {
+                            if (k != result.KeepIndex)
+                            {
+                                r.Create(result.Pieces[k], space);
+                            }
+                        }
+
+                        exploded++;
+                        pieces += result.Pieces.Count;
+                        notes.AddRange(result.Notes);
+                    }
+                });
+
+                PrintWarnings(ed, notes.Distinct().Concat(renderer.Warnings));
+                if (exploded == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: tường đã chọn chỉ có một đoạn — không có gì để tách rời.");
+                    return;
+                }
+
+                AutoJoin(ed, db, settings);
+                string skipped = single > 0 ? $" ({single} tường một đoạn giữ nguyên)" : string.Empty;
+                ed.WriteMessage($"\nTP-Arch: đã tách {exploded} tường thành {pieces} tường rời{skipped} (U để hoàn tác).");
+            });
+        }
+
+        /// <summary>Tường cần chép / tạo mảng / tách rời: tường đang sửa trên mini panel → lựa chọn sẵn → hỏi chọn.</summary>
         private static List<WallItem> TargetWalls(Document doc, Editor ed, Database db, string message)
         {
             var warnings = new List<string>();

@@ -724,6 +724,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 635 | Danh sách Kiểu cột / dầm / sàn trên tab | Mỗi dòng: mã → hình tiết diện nhỏ đúng tỷ lệ (cột vuông / chữ nhật / tròn; dầm b × h; sàn dải dày) → kích thước; rê chuột hiện mô tả; bấm = chọn kiểu, nhấp đúp = mở bảng sửa kiểu đó; mã dài tự cắt "…" không đè hình |
 | 636 | Bấm "Kiểu cột" | Bảng Kiểu cột: tiêu đề "Kiểu trong bản vẽ" có icon ＋ (kiểu mới) và thùng rác (xóa — mờ khi kiểu đang dùng); mỗi dòng có hình tiết diện + mã + số cột dùng; nhãn ô xám thẳng cột; chân bảng Hủy + nút cam "Lưu" (Enter = Lưu) — Lưu xong cột trên bản vẽ cập nhật như trước |
 | 637 | Bảng Kiểu dầm, Kiểu sàn, Lanh tô | Cùng bố cục như 636; bảng sàn có hình mặt cắt bản sàn đổi dày theo ô Dày; bảng Lanh tô có chân bảng Hủy + Lưu |
+| 638 | (29/10) Tường gấp khúc (như ảnh: dọc – ngang – dọc, một tường liền) → gõ X1 (hoặc icon Tách rời tường trên tab / mini panel) → chọn tường → Enter | Thành 3 tường riêng (bấm chọn từng đoạn thấy mini panel của riêng đoạn đó); các góc tự trim gọn; Ctrl+Z một lần là về một tường liền |
+| 639 | Tường gấp khúc có cửa ở đoạn đầu và đoạn cuối → X1 | Cửa giữ đúng vị trí, mỗi cửa thuộc đúng đoạn chứa nó (bấm cửa → mini panel cửa bình thường) |
+| 640 | Quét chọn nhiều tường (có tường thẳng một đoạn) → X1; tường kín (vòng phòng) → X1 | Tường gấp khúc tách rời, tường một đoạn giữ nguyên (dòng lệnh báo); tường kín thành 4 tường hở nối góc |
+| 641 | Máy đã có bảng Phím tắt lưu từ trước | Có thêm X1 (nếu X1 chưa dùng cho việc khác); rê chuột icon hiện "Tách rời tường · X1" |
 
 ## G. Gửi kết quả cho Claude
 

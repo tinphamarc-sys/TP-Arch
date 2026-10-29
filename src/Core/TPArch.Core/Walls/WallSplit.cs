@@ -63,6 +63,23 @@ namespace TPArch.Core.Walls
             return Split(wall, path, new List<double> { segment, segment + 1 }, (segment, segment + 1));
         }
 
+        /// <summary>
+        /// Tách rời như EXPLODE của AutoCAD (gõ tắt X1, người dùng yêu cầu 29/10): tường gấp khúc → mỗi đoạn (thẳng / cung) một tường riêng, cắt tại mọi đỉnh.
+        /// Tường kín → mọi cạnh thành tường hở. Cửa về đoạn chứa tâm cửa; đầu thật giữ bọc vữa / bo đặc; đoạn dài nhất giữ mã cũ. Tường chỉ một đoạn → lỗi.
+        /// </summary>
+        public static WallSplitResult Explode(Wall wall)
+        {
+            List<WallVertex> path = Path(wall);
+            int count = SegmentCount(path, wall.Closed);
+            if (count <= 1)
+            {
+                return new WallSplitResult { Error = "Tường chỉ có một đoạn — không có gì để tách rời." };
+            }
+
+            List<double> cuts = Enumerable.Range(wall.Closed ? 0 : 1, wall.Closed ? count : count - 1).Select(i => (double)i).ToList();
+            return Split(wall, path, cuts, null);
+        }
+
         /// <summary>Điểm cắt trên đường vẽ ứng với chỗ bấm <paramref name="near"/> (điểm chiếu gần nhất) — dùng cho hình xem trước khi rê chuột.</summary>
         public static Vector2 CutPoint(Wall wall, Vector2 near)
         {
