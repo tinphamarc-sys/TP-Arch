@@ -199,6 +199,8 @@ Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 + ảnh 
   = tự đặt), thanh icon thêm / xóa, nhãn ngắn + đơn vị. Chờ thử F 642–647.
 - **Vẽ tường: F đường vẽ, Tab gõ dim tạm** (cùng PR #34 — ảnh 29/10): đoạn tạm có dim tới tường song song hai bên; Tab mở ô số đè lên dim (dời đoạn đang vẽ);
   lần 2 (ảnh): bỏ dim dài chồng số, số MText căn giữa, dim màu cam, gợi ý Tab trước F, ô phím Đường vẽ = F; sửa hình tạm không vẽ lại sau phím / mini panel (`CursorNudge`); bộ phím v6. Chờ thử F 648–653.
+- **Sửa lỗi mất mép ở góc gấp** (cùng PR #34 — ảnh 29/10): tường chạm chữ T đúng góc gấp của tường gấp khúc → khoảng hở lố qua góc ăn mất mép nhánh kia;
+  Core `WallJoiner.AddGap` (hở theo từng đoạn, dừng ở đỉnh) + `WallPathFrame.Extract` (đầu nét ở đỉnh = góc vát). Chờ thử F 654.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa
