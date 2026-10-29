@@ -17,6 +17,7 @@ namespace TPArch.Core.Tests.Shortcuts
             Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(set, " tt "));
             Assert.Equal("F", ShortcutRules.KeyOf(set, ToolActions.Flip));
             Assert.Equal("Tab", ShortcutRules.KeyOf(set, ToolActions.Distance));
+            Assert.Equal("F", ShortcutRules.KeyOf(set, ToolActions.Cycle)); // vẽ tường: F đổi đường vẽ, Tab gõ số trên dim tạm (29/10)
             Assert.Equal(0x09, ShortcutRules.VirtualKey("tab"));
             Assert.Equal('F', ShortcutRules.VirtualKey("f"));
         }
@@ -133,6 +134,21 @@ namespace TPArch.Core.Tests.Shortcuts
             Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(v2, "O1"));    // gõ tắt người dùng đang dùng → giữ
             Assert.Null(ShortcutRules.CommandOf(v2, "CO1"));                     // lệnh đã có gõ tắt riêng (CP) → không thêm
             Assert.Equal(ShortcutSet.CurrentVersion, v2.Version);
+        }
+
+        [Fact]
+        public void Version5_Moves_Wall_Cycle_From_Tab_To_F_Unless_User_Changed_It()
+        {
+            ShortcutSet old = ShortcutRules.Deserialize(
+                "{\"version\":5,\"aliases\":[],\"keys\":[{\"action\":\"cycle\",\"key\":\"Tab\"},{\"action\":\"distance\",\"key\":\"Tab\"}]}");
+            Assert.Equal("F", ShortcutRules.KeyOf(old, ToolActions.Cycle));
+            Assert.Equal("Tab", ShortcutRules.KeyOf(old, ToolActions.Distance));
+            Assert.Empty(ShortcutRules.Problems(old));
+
+            ShortcutSet custom = ShortcutRules.Deserialize(
+                "{\"version\":5,\"aliases\":[],\"keys\":[{\"action\":\"cycle\",\"key\":\"Q\"}]}");
+            Assert.Equal("Q", ShortcutRules.KeyOf(custom, ToolActions.Cycle));
+            Assert.Equal(ShortcutSet.CurrentVersion, custom.Version);
         }
 
         [Fact]

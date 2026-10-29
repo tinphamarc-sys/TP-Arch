@@ -734,6 +734,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 645 | Bảng lưới — khu "Mẫu lưới" (dưới danh sách trái) | Nút **Lưu mẫu** luôn bấm được: để trống tên → tự đặt "Lưới 5 × 4 trục" (lưu lần nữa → "(2)"); gõ tên → lưu đúng tên; chọn mẫu ★ vừa lưu sẵn trong ô; mở bản vẽ khác → bảng lưới → chọn mẫu ★ → icon Dùng mẫu → lưới thay theo mẫu; icon thùng rác xóa mẫu ★ |
 | 646 | Bảng lưới — thanh icon trên danh sách | Icon thêm nhóm song song / quạt / cung, trục phụ, trục lẻ, từ nét CAD (khi có lưới), xóa — rê chuột hiện tên; giữa: nhãn ngắn thẳng cột (Gắn tại / Phương ° / Nhịp mm / Tên trục), ví dụ cách gõ hiện khi rê chuột; Áp (Enter) + icon Hoàn lại; khung "Chung" (Đoạn thò mm, Bóng tên hai đầu, Cấu kiện đi theo lưới) |
 | 647 | Bảng lưới — xem trước | Icon ✓ Kiểm tra lưới cạnh tiêu đề Xem trước; chú giải màu trong ô bản vẽ (Dòng chọn / Lỗi chọn); danh sách lỗi chỉ hiện khi có lỗi |
+| 648 | (29/10) Vẽ tường (TT): bấm điểm đầu, rê con trỏ | Mini panel hàng phím: **F Đường vẽ · Tab Khoảng cách**; bấm **F** liên tục → đường vẽ Mép trái → Tim → Mép phải, nút sáng trên mini panel và hình tạm đổi phía NGAY lần nào cũng khớp (không cần rê chuột); bấm nút trên mini panel rồi đưa chuột về bản vẽ → hình tạm khớp nút |
+| 649 | Đang vẽ đoạn tường giữa hai tường song song (như ảnh: đoạn dọc giữa hai tường dọc) | Đoạn tạm có dim nét đứt cam: khoảng thông thủy tới tường bên trái, bên phải, và chiều dài đoạn — dim chạy theo con trỏ |
+| 650 | Đang rê đoạn tạm → bấm **Tab** | Hình tạm đứng yên, ô gõ số hiện đè lên dim gần nhất (dim vàng); Tab trong ô → sang dim kia / dim dài; gõ 1200 + Enter vào dim tới tường bên cạnh → đoạn dời sang đúng 1200 mm thông thủy (điểm đầu trượt dọc tường / đoạn trước), vẽ tiếp từ đó; Esc trong ô = thôi, vẫn đang vẽ |
+| 651 | Tab vào dim dài, gõ 3000 + Enter | Đoạn chốt dài 3000 theo hướng con trỏ, vẽ tiếp đoạn sau như bấm điểm |
+| 652 | Đang gõ dở số ở dòng lệnh (vd. 25) rồi bấm Tab; vẽ cung (Cung) rồi bấm Tab | Gõ dở: Tab về AutoCAD như cũ (Dynamic Input chuyển ô); chế độ cung: không có dim, Tab không làm gì |
+| 653 | Máy đã có bảng Phím tắt lưu từ trước | Đổi đường vẽ tự chuyển sang F, Gõ số trên dim tạm = Tab (dùng cho tường + cửa); bảng Phím tắt không báo trùng |
 
 ## G. Gửi kết quả cho Claude
 

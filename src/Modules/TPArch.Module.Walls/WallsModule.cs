@@ -208,7 +208,7 @@ namespace TPArch.Module.Walls
             vm.DrawKeys = new[]
             {
                 new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"),
-                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Flip), "lật phía"),
+                new KeyHintItem(ToolShortcuts.KeyName(ToolActions.Distance), "khoảng cách"),
                 new KeyHintItem("Space", "xong"),
             };
             vm.DoorKeys = new[]

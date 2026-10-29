@@ -188,11 +188,7 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        private static double TextHeight()
-        {
-            double height = TPArch.Core.Settings.SettingsRules.TextHeight(WallsRuntime.Settings.GetCurrent());
-            return height > 0 ? height : 250;
-        }
+        private static double TextHeight() => TempDimDisplay.DefaultTextHeight();
 
         /// <summary>Dim tạm tới tường song song hai phía (chỉ khi chọn MỘT tường thẳng).</summary>
         private static void ShowWallDims(Document doc, long handle)

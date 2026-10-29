@@ -233,3 +233,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   / Shell`). Góc đã bo / vát: Core `WallFillet.Sharpen` bỏ đoạn giữa rồi bo / vát lại.
 - 29/10: `TPA_WALL_EXPLODE` (X1, như EXPLODE) trong `Commands/WallCommands.CadEdits.cs` — `TargetWalls` → Core `WallSplit.Explode` mỗi tường; đoạn giữ mã `Update` (mang
   `OpeningRefs` cũ), đoạn khác `Create` cùng không gian; `AutoJoin`. Icon `Tpa.Icon.Explode` tab + mini panel.
+- 29/10: vẽ tường — phím F = đổi đường vẽ (`ToolActions.Cycle`, bộ phím v6), Tab = gõ số trên dim tạm (`ToolActions.Distance`): `WallCommands.Draw` vẽ dim của đoạn đang vẽ
+  trong PointMonitor (`DrawDims` → Core `WallDrawDims.Compute`, `TempDimDisplay.Draw(ViewportDraw…)`), Tab gửi từ khóa ẩn `TempDim` → `TypeOnDim` (hình tạm + dim đứng yên,
+  `DimInputBox.Ask`; dim bên cạnh → `WallDrawDims.ShiftStart`, dim dài → `EndAtLength`). `CursorNudge` để con trỏ đứng ở chỗ mới + gộp lần gọi sát nhau (sửa hình tạm
+  không vẽ lại). Spec temp-dims.md "Khi vẽ tường".

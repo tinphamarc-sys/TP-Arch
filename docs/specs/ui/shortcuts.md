@@ -43,10 +43,10 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 
     | Thao tác | Phím mặc định | Dùng ở |
     | --- | --- | --- |
-    | Đổi đường vẽ | Tab | tường |
-    | Lật phía / bản lề | F | tường, cửa |
+    | Đổi đường vẽ (mép trái → tim → mép phải) | F | tường |
+    | Lật bản lề | F | cửa |
     | Mở vào / ra | V | cửa |
-    | Gõ khoảng cách | Tab | cửa |
+    | Gõ số trên dim tạm | Tab | tường, cửa |
     | Hút giữa | G | cửa |
     | Thông số riêng | T | cửa |
 
@@ -61,8 +61,13 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 - Hình tạm = **nét đứt màu cam** (ACI 30, nét 8 px / khe 5 px theo độ phóng — Core `Dashes`), có cả hai đầu tường.
   - Chạy theo con trỏ ngay từ đoạn đầu (trước đây chỉ khi vẽ cung).
   - Vẽ trong PointMonitor (`DrawTentative`).
-- Tab / F / đổi trên mini panel → hình tạm vẽ lại ngay (dịch con trỏ 1 điểm ảnh).
+- F / đổi trên mini panel → hình tạm vẽ lại ngay (dịch con trỏ 1 điểm ảnh).
 - Space = xong (không còn chặn Space để lật).
+- **29/10 (góp ý ảnh vẽ tường)**: Tab (đường vẽ) và F (lật phía) cũ làm cùng một việc, nút trên mini panel đổi mà hình tạm "lúc nhảy lúc không" →
+  - **F = đổi đường vẽ** mép trái → tim → mép phải (bộ phím v6 tự chuyển Tab → F nếu người dùng chưa đổi); nút lật vẫn ở mini panel;
+  - **Tab = gõ số trên dim tạm** (spec `docs/specs/walls/temp-dims.md` mục "Khi vẽ tường");
+  - sửa lỗi không vẽ lại: `CursorNudge` để con trỏ ĐỨNG ở chỗ mới 1 điểm ảnh (lần sau dịch ngược), gọi sát nhau &lt; 40 ms chỉ tính một — bản cũ dịch đi rồi
+    trả lại ngay, gọi hai lần liền → con trỏ về chỗ cũ, Windows gộp tin nhắn chuột, AutoCAD không vẽ lại; bấm nút trên mini panel xong trả phím về bản vẽ.
 
 ## 3. Đặt / sửa cửa
 

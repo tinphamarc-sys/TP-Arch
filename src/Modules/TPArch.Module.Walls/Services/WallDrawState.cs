@@ -17,12 +17,12 @@ namespace TPArch.Module.Walls.Services
 
         public double ManualHeightValue { get; set; } = 3200;
 
-        /// <summary>Phím Tab: Trái → Tim → Phải → Trái.</summary>
+        /// <summary>Phím F (đổi đường vẽ, 29/10 — trước là Tab): Trái → Tim → Phải → Trái.</summary>
         public void CycleJustification() => Justification = Justification == WallJustification.Left
             ? WallJustification.Center
             : Justification == WallJustification.Center ? WallJustification.Right : WallJustification.Left;
 
-        /// <summary>Phím Space: lật phía thân tường so với đường vẽ (trái ↔ phải, lệch đổi dấu).</summary>
+        /// <summary>Nút lật trên mini panel: lật phía thân tường so với đường vẽ (trái ↔ phải, lệch đổi dấu).</summary>
         public void Flip()
         {
             Justification = WallQuickPatch.Mirror(Justification);

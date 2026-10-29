@@ -56,7 +56,34 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Vẽ một bộ dim vào <paramref name="preview"/> (dùng chung cho hình xem trước lúc kéo grip).</summary>
-        public static void Draw(TransientPreview preview, IEnumerable<TempDim> dims, double textHeight, int active = -1)
+        public static void Draw(TransientPreview preview, IEnumerable<TempDim> dims, double textHeight, int active = -1) =>
+            Draw((entity, color) => preview.Add(entity, color), dims, textHeight, active);
+
+        /// <summary>
+        /// Vẽ một bộ dim vào khung nhìn của bộ theo dõi con trỏ (đang vẽ tường — dim chạy theo con trỏ, tự xóa ở lần rê sau). Hình vẽ xong là bỏ (không vào bản vẽ).
+        /// </summary>
+        public static void Draw(Autodesk.AutoCAD.GraphicsInterface.ViewportDraw draw, IEnumerable<TempDim> dims, double textHeight, int active = -1) =>
+            Draw(
+                (entity, color) =>
+                {
+                    using (entity)
+                    {
+                        draw.SubEntityTraits.Color = color;
+                        draw.Geometry.Draw(entity);
+                    }
+                },
+                dims,
+                textHeight,
+                active);
+
+        /// <summary>Chiều cao chữ dim tạm theo cài đặt chữ của bản vẽ (như dim tạm khi chọn tường).</summary>
+        public static double DefaultTextHeight()
+        {
+            double height = TPArch.Core.Settings.SettingsRules.TextHeight(WallsRuntime.Settings.GetCurrent());
+            return height > 0 ? height : 250;
+        }
+
+        private static void Draw(Action<Entity, short> add, IEnumerable<TempDim> dims, double textHeight, int active)
         {
             int index = -1;
             foreach (TempDim dim in dims)
@@ -74,18 +101,18 @@ namespace TPArch.Module.Walls.Services
                 Vector2 n = u.PerpendicularLeft();
                 if (on)
                 {
-                    preview.Add(new Line(dim.From.ToPoint3d(), dim.To.ToPoint3d()), lineColor);
+                    add(new Line(dim.From.ToPoint3d(), dim.To.ToPoint3d()), lineColor);
                 }
                 else
                 {
-                    Dashed(preview, dim.From, dim.To, textHeight, lineColor);
+                    Dashed(add, dim.From, dim.To, textHeight, lineColor);
                 }
 
                 double tick = textHeight * 0.4;
                 foreach (Vector2 end in new[] { dim.From, dim.To })
                 {
                     Vector2 t = (u + n).Normalized() * tick;
-                    preview.Add(new Line((end - t).ToPoint3d(), (end + t).ToPoint3d()), lineColor);
+                    add(new Line((end - t).ToPoint3d(), (end + t).ToPoint3d()), lineColor);
                 }
 
                 if (on)
@@ -119,7 +146,7 @@ namespace TPArch.Module.Walls.Services
                     // Không căn được: chữ lệch nhẹ, vẫn đọc được.
                 }
 
-                preview.Add(text, TextColor);
+                add(text, TextColor);
             }
         }
 
@@ -157,7 +184,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Nét đứt: gạch dài 0,6 × cao chữ, hở 0,4 × cao chữ.</summary>
-        private static void Dashed(TransientPreview preview, Vector2 from, Vector2 to, double textHeight, short color)
+        private static void Dashed(Action<Entity, short> add, Vector2 from, Vector2 to, double textHeight, short color)
         {
             double length = (to - from).Length;
             Vector2 u = (to - from) / length;
@@ -166,7 +193,7 @@ namespace TPArch.Module.Walls.Services
             for (double s = 0; s < length; s += dash + gap)
             {
                 double e = Math.Min(length, s + dash);
-                preview.Add(new Line((from + (u * s)).ToPoint3d(), (from + (u * e)).ToPoint3d()), color);
+                add(new Line((from + (u * s)).ToPoint3d(), (from + (u * e)).ToPoint3d()), color);
             }
         }
     }

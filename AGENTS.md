@@ -69,7 +69,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      không dùng mũi tên / phím xa làm phím chính;
    - phím một chạm đăng ký qua `KeyHook` + `ToolActions` (gán lại được ở bảng ⌨ Phím tắt) — không viết cứng mã phím;
    - đổi thông số trong lúc vẽ (phím, mini panel) → hình tạm vẽ lại NGAY, không bắt rê chuột;
-   - mỗi lệnh mới có nút ribbon → tự có trong bảng Phím tắt (gõ tắt ghi vào acad.pgp).
+   - mỗi lệnh mới có nút ribbon → tự có trong bảng Phím tắt (gõ tắt ghi vào acad.pgp);
+   - **Tab = gõ số trên dim tạm** (như Revit — chốt 29/10): hình tạm có dim tới đối tượng bên cạnh, Tab mở ô số đè lên dim, Tab trong ô = dim kế; mỗi phím
+     MỘT việc, không hai phím làm cùng việc (vẽ tường: F đổi đường vẽ, Tab dim).
 17. **Hình tạm khác hẳn nét thật**: nét đứt / màu cam `TransientPreview.TentativeColor` (Core `Dashes`); không dùng màu trùng nét bản vẽ.
 18. **Mini panel đứng yên**: mọi mini panel hiện ở chỗ người dùng kéo tới gần nhất (`QuickPanelWindow`, nhớ ui.json); đang hiện thì không tự dời.
 19. **Thứ bậc nút**: mỗi nhóm MỘT nút chính `Tpa.Button.Primary` (cam đặc); nút phụ `Tpa.Button` có icon; thao tác nhỏ `Tpa.IconButton`; xóa = icon thùng

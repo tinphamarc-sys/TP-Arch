@@ -25,6 +25,19 @@ số xác định vị trí; ô bước nhảy (5 / 10 / 15…) để kéo chu�
   (`TempDimRules.MoveWall` / `AttachedEnds`); cửa → station theo `DoorStationFor`. Lệnh `TPA_WALL_QUICKEDIT` / `TPA_OPENING_QUICKEDIT`
   (một bước UNDO, giữ lựa chọn, tự trim + cập nhật bảng thống kê).
 
+## Khi vẽ tường (29/10, góp ý ảnh: "khi nét ảo tường hiện lên thì Tab giúp nhập số dim ảo cho nét tường ảo so với các tường bên cạnh")
+
+- Từ điểm thứ hai, đoạn tường tạm theo con trỏ có dim tạm (cùng kiểu nét đứt cam như khi chọn tường, vẽ trong PointMonitor — tự xóa ở lần rê sau):
+  - thông thủy tới tường SONG SONG gần nhất mỗi bên (kể cả các đoạn đã bấm của chính tường đang vẽ, trừ đoạn liền trước) — `TempDimRules.WallDims`;
+  - chiều dài đoạn theo đường vẽ, đặt ngoài mặt tường phía không có dim bên cạnh gần nhất.
+  - Core `WallDrawDims.Compute` (gần nhất trước, dài sau cùng), test `WallDrawDimsTests`. Chế độ cung: không có dim.
+- **Tab** (phím Gõ số trên dim tạm, bảng Phím tắt) → hình tạm + dim đứng yên, ô gõ số đè lên dim gần nhất (dim đang gõ vàng); trong ô Tab = sang dim kế (gồm
+  dim dài), Enter = áp, Esc = thôi. Không lấy được vị trí màn hình → hỏi ở dòng lệnh.
+  - Dim tới tường bên cạnh: dời đoạn đang vẽ song song cho đúng số — điểm đầu đoạn trượt dọc đoạn trước (giữ hướng đoạn trước); đoạn đầu → dời thẳng điểm
+    đầu (`WallDrawDims.ShiftStart`). Vẽ tiếp từ điểm đầu mới (bật Ortho để đoạn giữ song song).
+  - Dim dài: chốt điểm cuối theo hướng con trỏ (`WallDrawDims.EndAtLength`) — như gõ số = dài.
+- Phím Tab chỉ bị chặn khi chưa gõ dở gì ở dòng lệnh (gõ dở → Tab về AutoCAD như cũ). Lệnh `TPA_WALL_DRAW`, từ khóa ẩn `TempDim` (KeyHook gửi).
+
 ## Kéo chuột theo bước
 
 - Tường thẳng có thêm **grip dời** (gần giữa tim): kéo → tường dời VUÔNG GÓC từng bước nhảy, dim tạm vẽ theo ngay trong lúc kéo; thả → như
