@@ -744,6 +744,27 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 655 | (29/10) Như ảnh "tường không nối": tường dọc tới góc chữ T, vẽ thêm tường ngang thẳng hàng với tường ngang có sẵn | Hai tường ngang nối liền thành một dải, tường dọc là nhánh chữ T (mép dưới liền, mép trên hở đúng bề dày tường dọc). Nếu vẫn không nối: bấm **Trim giao tường** → dòng lệnh báo lý do (tường lỗi gì / bao nhiêu tường đang tắt trim giao) — chụp gửi lại |
 | 656 | Bấm chọn MỘT tường gấp khúc (chữ L) hoặc tường kín (phòng) | Mỗi đoạn có dim ảo tới tường song song hai bên; Tab / bấm số → gõ 1500 + Enter → chỉ đoạn đó dời, góc trượt theo đoạn kề, tường nối vào đoạn đó đi theo |
 | 657 | Chọn tường thẳng có tường bên trái ngắn, bên phải dài (như ảnh) | Hai dim ảo nằm trên CÙNG một đường ngang |
+| 658 | (M2) Bản vẽ có lưới + tường + cửa + cột + dầm + sàn + phòng + đồ → tab Khung nhìn › ◈ Mở cửa sổ mô hình 3D | Cửa sổ riêng nền sáng mở cạnh AutoCAD (kéo sang màn hình 2 được); thấy tường có lỗ cửa, khung + cánh cửa, kính cửa sổ trong, cột, dầm, sàn, sàn hoàn thiện theo phòng, đồ dạng khối, trục lưới + tên ở tầng thấp nhất, vạch cao trình mỗi tầng + tên + cos; các tầng chồng đúng nhau |
+| 659 | Chuột: kéo chuột giữa / trái = xoay, Shift + kéo hoặc chuột phải = lia, lăn = zoom theo con trỏ, bấm đúp một cột = zoom tới; nút Trên / Trước / ISO ↘ / Song song | Xoay mượt; zoom vào đúng chỗ con trỏ; góc nhìn chuẩn đúng hướng (Trước = nhìn từ phía Nam lên); F = vừa màn hình |
+| 660 | Để cửa sổ 3D mở, vẽ một tường mới trong CAD, xóa một cột, U | Sau mỗi lệnh 3D tự cập nhật (tường mới hiện, cột mất, U → cột về) |
+| 661 | (M3) Cột trái: tắt Tường; tắt Tầng 2; mục Kiểu tắt Tường T110; Phòng chọn P1 | Đúng hạng mục / tầng / kiểu biến mất; chọn phòng → chỉ còn đồ, sàn, tường, cửa của phòng đó; Hiện tất cả → trở lại |
+| 662 | Hộp cắt: Theo tầng / Quanh đối tượng (chọn một tường trước) / theo trích đoạn có sẵn / Tắt | Mô hình bị cắt gọn theo hộp (nhìn được vào trong tầng); Tắt → đủ lại |
+| 663 | Góc nhìn đã lưu: gõ tên "Tầng 1 nội thất" → Lưu góc nhìn; đổi góc / bộ lọc; bấm lại tên đó; lưu bản vẽ, mở lại, mở cửa sổ 3D | Về đúng camera + bộ lọc + hộp cắt; mở lại bản vẽ vẫn còn góc nhìn |
+| 664 | (M4) Bấm một tường trong 3D | Tường sáng cam trong 3D, đồng thời được chọn trong CAD (mini panel tường hiện); cột phải hiện bảng thông số (Tên, Kiểu, Dày, Cao, Dài, Tầng, Cao độ chân, Vật liệu, Trát) |
+| 665 | Chọn một cột trong CAD (bấm trên mặt bằng) | Cột đó sáng trong 3D + bảng thông số cột |
+| 666 | Bảng thông số: đổi Kiểu tường → T110; gõ Cao 3000 Enter; cột: Cao 3300 Áp; sàn: Cao độ đỉnh; dầm: Kiểu; cửa: Kiểu D2 | Mỗi lần áp: CAD vẽ lại đúng như sửa bằng mini panel (một bước UNDO), 3D đổi theo; U trong AutoCAD trả lại |
+| 667 | Bấm sàn hoàn thiện của một phòng trong 3D → đổi Tên phòng, Sàn = Gạch 600×600, Tường = Ốp gạch cao 2,7 m, Cao trần 2900 | Tag phòng trong CAD đổi chữ; 3D: sàn đổi màu gạch, lớp trát tường phía trong phòng đổi màu; trần (bật hạng mục Trần) lên đúng cao |
+| 668 | Bấm một đồ → Rộng / Sâu / Cao | Block đồ trong CAD đổi cỡ; 3D khối đồ đổi cao |
+| 669 | (M5) Chọn cột trong 3D → kéo tay nắm vàng (mặt phẳng) tới gần một nút lưới khác → thả | Đang kéo: chân trạng thái báo "hút nút lưới"; thả → cột trong CAD dời đúng vào nút (MOVE của AutoCAD), dầm / tag theo như MOVE thường; U trả lại |
+| 670 | Kéo tay nắm đỏ (X) của một tường 500 mm; kéo mũi tên vàng của một cửa dọc tường | Tường dời theo phương lưới, tường nối kéo theo như MOVE tường; cửa trượt dọc tường (không ra khỏi tường) |
+| 671 | Kéo tay nắm xanh dương (Z) của tường / cột lên gần cao trình tầng trên; của đồ nội thất lên | Hút cao trình ("cao trình Tầng 2"), thả → cao tường / cột đổi trong CAD; đồ đổi cao |
+| 672 | (M6) ⚙ Tiêu chuẩn › 2a. Vật liệu hoàn thiện: đổi Màu 3D của "Sàn gỗ" thành #8B5A2B, thêm vật liệu "Gạch 400×800" hatch bề mặt LUOI 400x800 → Lưu | 3D: sàn gỗ đổi màu; phòng có hoàn thiện "Gạch 400×800" lên màu mới |
+| 673 | (M7) ⊟ Mặt cắt qua tường gạch có trát, cột, dầm, sàn, một cửa đi | Tường bị cắt hatch theo vật liệu tường (vd. ANSI31), cột / dầm / sàn hatch bê tông AR-CONC, lớp trát hai bên thành dải viền mỏng, cửa bị cắt thành tấm mỏng trong lỗ |
+| 674 | ▭ Mặt đứng mặt tiền có cửa đi + cửa sổ | Mỗi cửa có hình chữ nhật + hai nét ký hiệu mở cửa |
+| 675 | (M8) Tab Khung nhìn › ▤ Khai triển nội thất → bấm trong P1 → bấm điểm đặt | Mỗi mặt tường một khung (MẶT A, B, C, D…) xếp hàng: nét tường, cửa + ký hiệu mở, đồ kê sát tường + tên, hoa văn ốp gạch / sọc gỗ theo hoàn thiện tường, dim rộng + cao trần, ghi chú TƯỜNG / TRẦN / SÀN, tên "KHAI TRIỂN P1 … — MẶT A" + tỷ lệ |
+| 676 | Đổi hoàn thiện tường P1, dời một đồ sát tường, thêm cửa → ⟳ | Khai triển vẽ lại theo; bấm đúp tên khung sửa được chữ |
+| 677 | (M9) Tab Nội thất › Bảng hoàn thiện → bấm điểm | AutoCAD Table "BẢNG HOÀN THIỆN": mỗi dòng Sàn / Tường / Trần × vật liệu, tổng diện tích, danh sách phòng; đổi hoàn thiện một phòng → bảng tự cập nhật |
+| 678 | Mở cửa sổ 3D trên bản vẽ cũ (chưa có thư viện hoàn thiện); đóng bản vẽ khi cửa sổ 3D đang mở; mở bản vẽ khác | Không lỗi: màu theo bộ mặc định; cửa sổ trống khi đóng bản vẽ; đổi bản vẽ → mô hình bản vẽ mới, tên cửa sổ đổi theo |
 
 ## G. Gửi kết quả cho Claude
 

@@ -131,7 +131,12 @@ AutoCAD: đăng ký với `TPArch.Cad.AutoCAD.Interop.EditSync`; bộ áp file �
 spec interop trước.
 
 Phạm vi: tường, cửa, cột, dầm, sàn, móng, cọc, cầu thang, mái, 3D — ở mức **đối tượng kiến trúc**
-(đủ cho mặt bằng, mặt cắt, khối lượng). **Không làm**: thép/cốt thép, bố trí thép, tính toán kết cấu.
+(đủ cho mặt bằng, mặt cắt, khối lượng). **Không làm**: thép/cốt thép, bố trí thép, tính toán kết cấu. Sau chặng M (người dùng 30/10): MEP ở mức
+đối tượng (ống, máng, thiết bị) + kiểm tra va chạm giữa bộ môn trong cửa sổ 3D.
+
+**Cửa sổ mô hình 3D (ADR-0014, spec `docs/specs/model3d/README.md`)**: chỉ là hình chiếu dữ liệu BIM — KHÔNG ghi gì vào DWG; dựng lại lúc rảnh sau mỗi
+lệnh. Đối tượng mới muốn hiện trong 3D: thêm vào Core `Bim3d/SceneBuilder` + `BimSceneReader`; muốn sửa được từ 3D: đăng ký
+`TPArch.Cad.AutoCAD.Interop.ElementEditors` (đặt việc sửa đang chờ + "forced handles" cho lệnh sửa nhanh có sẵn của module).
 
 ## Lệnh thường dùng (PowerShell, chạy ở thư mục gốc repo)
 

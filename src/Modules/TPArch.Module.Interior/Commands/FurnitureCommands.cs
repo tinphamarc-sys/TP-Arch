@@ -144,10 +144,13 @@ namespace TPArch.Module.Interior.Commands
                 FurnitureQuickPatch? patch = InteriorRuntime.PendingFurniturePatch;
                 InteriorRuntime.PendingFurniturePatch = null;
                 FurnitureQuickPanelHost? panel = InteriorRuntime.FurniturePanel;
-                if (patch is null || panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))
+                IReadOnlyList<long>? forced = InteriorRuntime.TakeForcedHandles(); // cửa sổ 3D (chặng M4): sửa đúng đối tượng theo handle
+                if (patch is null || (forced is null && (panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))))
                 {
                     return;
                 }
+
+                IReadOnlyList<long> handles = forced ?? panel!.EditingHandles;
 
                 Database db = doc.Database;
                 var warnings = new List<string>();
@@ -167,7 +170,7 @@ namespace TPArch.Module.Interior.Commands
                 int count = 0;
                 db.Run(tr =>
                 {
-                    foreach (long handle in panel.EditingHandles)
+                    foreach (long handle in handles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
                         {
@@ -204,11 +207,16 @@ namespace TPArch.Module.Interior.Commands
                             item = Copy(replacement);
                             reference.BlockTableRecord = replacementBlock;
                         }
-                        else if (patch.Width.HasValue && patch.Depth.HasValue && item.Source == FurnitureSource.Builtin)
+                        else if ((patch.Width.HasValue || patch.Depth.HasValue) && item.Source == FurnitureSource.Builtin)
                         {
-                            item.Width = patch.Width.Value;
-                            item.Depth = patch.Depth.Value;
+                            item.Width = patch.Width ?? item.Width; // cửa sổ 3D sửa từng cạnh (M4)
+                            item.Depth = patch.Depth ?? item.Depth;
                             reference.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
+                        }
+
+                        if (patch.Height.HasValue)
+                        {
+                            item.Height = Math.Max(0, patch.Height.Value);
                         }
 
                         FurnitureStore.Save(tr, reference, item);
@@ -219,7 +227,7 @@ namespace TPArch.Module.Interior.Commands
                 PrintWarnings(ed, warnings);
                 if (patch.Delete)
                 {
-                    panel.Hide();
+                    panel?.Hide();
                     ed.WriteMessage($"\nTP-Arch: đã xóa {count} đồ.");
                 }
             });

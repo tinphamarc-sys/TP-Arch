@@ -7,6 +7,7 @@ namespace TPArch.Module.Interior
         public const string RoomQuickEdit = "TPA_ROOM_QUICKEDIT";      // Mini panel sửa phòng (một bước UNDO)
         public const string RoomUpdate = TPArch.Core.Abstractions.TpaCommandNames.RoomUpdate; // Tính lại biên mọi phòng theo tường + vẽ lại bảng thống kê phòng
         public const string RoomSchedule = "TPA_ROOM_SCHEDULE";        // Đặt bảng thống kê phòng
+        public const string FinishSchedule = "TPA_FINISH_SCHEDULE";    // Đặt bảng hoàn thiện: diện tích sàn / tường / trần theo vật liệu (chặng M9)
         public const string FurniturePlace = "TPA_FURNITURE_PLACE";    // Chọn đồ trên bảng nhỏ → rê (áp tường) → bấm đặt
         public const string FurnitureQuickEdit = "TPA_FURNITURE_QUICKEDIT"; // Mini panel sửa đồ (một bước UNDO)
         public const string FurnitureSchedule = "TPA_FURNITURE_SCHEDULE";   // Đặt bảng thống kê đồ nội thất

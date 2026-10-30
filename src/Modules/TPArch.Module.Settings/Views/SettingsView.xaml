@@ -76,6 +76,7 @@
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
               <DataGridTextColumn Header="Tỉ lệ" Width="45" Binding="{Binding HatchScale}" />
+              <DataGridTextColumn Header="Màu 3D" Width="70" Binding="{Binding Color, UpdateSourceTrigger=LostFocus}" />
             </DataGrid.Columns>
           </DataGrid>
           <UniformGrid Columns="2">
@@ -83,6 +84,38 @@
             <Button Content="− Xóa dòng chọn" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveMaterialCommand}" />
           </UniformGrid>
           <TextBlock Text="(Bấm 1 lần vào ô để gõ; bấm ô Hatch để chọn mẫu có ảnh xem trước — chọn ô (Không) = không hatch. Tỉ lệ hatch tự đổi theo tỷ lệ bản vẽ: 1:50 → 1:100 thì 200 → 400.)"
+                     Style="{StaticResource Tpa.Text.Muted}" />
+        </StackPanel>
+      </Expander>
+
+      <!-- 2a. Vật liệu hoàn thiện / kết cấu (chặng M6): màu 3D, hatch mặt cắt, hatch bề mặt trên mặt đứng / khai triển -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="2a. Vật liệu hoàn thiện (3D, mặt cắt, khai triển)" b:ExpanderMemory.Key="settings.finishes">
+        <StackPanel>
+          <DataGrid Style="{StaticResource Tpa.DataGrid}"
+                    ItemsSource="{Binding FinishMaterials}"
+                    SelectedItem="{Binding SelectedFinish}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Tên vật liệu" Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+              <DataGridTextColumn Header="Ký hiệu" Width="50" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}" />
+              <DataGridTemplateColumn Header="Hatch cắt" Width="80">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <Button Command="{Binding PickHatchCommand}" Cursor="Hand" ToolTip="Bấm để chọn mẫu hatch mặt cắt"
+                            HorizontalAlignment="Stretch" Background="Transparent" BorderThickness="0">
+                      <TextBlock Text="{Binding HatchLabel}" Foreground="{DynamicResource Tpa.Text}" />
+                    </Button>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Hatch bề mặt" Width="80" Binding="{Binding SurfaceHatch, UpdateSourceTrigger=LostFocus}" />
+              <DataGridTextColumn Header="Màu 3D" Width="70" Binding="{Binding Color, UpdateSourceTrigger=LostFocus}" />
+            </DataGrid.Columns>
+          </DataGrid>
+          <UniformGrid Columns="2">
+            <Button Content="+ Thêm hoàn thiện" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddFinishCommand}" />
+            <Button Content="− Xóa dòng chọn" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveFinishCommand}" />
+          </UniformGrid>
+          <TextBlock Text="(Tên vật liệu trùng chữ hoàn thiện sàn / tường / trần của phòng → 3D tô màu, khai triển hatch bề mặt, bảng hoàn thiện cộng diện tích. Màu dạng #RRGGBB.)"
                      Style="{StaticResource Tpa.Text.Muted}" />
         </StackPanel>
       </Expander>

@@ -501,11 +501,15 @@ namespace TPArch.Module.Walls.Commands
             {
                 WallQuickPatch? patch = WallsRuntime.PendingPatch;
                 WallsRuntime.PendingPatch = null;
+                IReadOnlyList<long>? forced = WallsRuntime.ForcedHandles; // cửa sổ 3D (chặng M4): sửa đúng tường theo handle, không cần đang chọn
+                WallsRuntime.ForcedHandles = null;
                 WallEditSession session = WallsRuntime.Session;
-                if (patch is null || !session.IsEditing || !ReferenceEquals(session.Owner, doc))
+                if (patch is null || (forced is null && (!session.IsEditing || !ReferenceEquals(session.Owner, doc))))
                 {
                     return;
                 }
+
+                IReadOnlyList<long> handles = forced ?? session.EditingHandles;
 
                 IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
                 Database db = doc.Database;
@@ -518,7 +522,7 @@ namespace TPArch.Module.Walls.Commands
                     if (patch.DimIndex.HasValue && patch.DimValue.HasValue)
                     {
                         // R2f: gõ số vào dim tạm → dời tường song song + kéo đầu các tường nối vào.
-                        count = MoveByDim(tr, db, r, session.EditingHandles.FirstOrDefault(), patch.DimIndex.Value, patch.DimValue.Value, warnings);
+                        count = MoveByDim(tr, db, r, handles.FirstOrDefault(), patch.DimIndex.Value, patch.DimValue.Value, warnings);
                         return;
                     }
 
@@ -526,7 +530,7 @@ namespace TPArch.Module.Walls.Commands
                     List<Wall> allWalls = patch.TypeId != null && !patch.Delete
                         ? WallSelection.All(tr, db, new List<string>()).Select(w => w.Wall).ToList()
                         : new List<Wall>();
-                    foreach (long handle in session.EditingHandles)
+                    foreach (long handle in handles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id))
                         {
@@ -556,7 +560,7 @@ namespace TPArch.Module.Walls.Commands
                 });
 
                 PrintWarnings(ed, warnings.Concat(renderer.Warnings));
-                if (patch.Delete)
+                if (patch.Delete && forced is null)
                 {
                     session.EndEdit();
                     WallsRuntime.Panel?.Hide();
@@ -568,12 +572,12 @@ namespace TPArch.Module.Walls.Commands
                     AutoJoin(ed, db, settings);
                 }
 
-                if (!patch.Delete)
+                if (!patch.Delete && forced is null)
                 {
                     var walls = new List<Wall>();
                     db.Run(tr =>
                     {
-                        foreach (long handle in session.EditingHandles)
+                        foreach (long handle in handles)
                         {
                             if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && WallSelection.TryRead(tr, id, warnings) is WallItem item)
                             {

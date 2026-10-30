@@ -155,10 +155,13 @@ namespace TPArch.Module.Components.Commands
                 ColumnQuickPatch? patch = ComponentsRuntime.PendingColumnPatch;
                 ComponentsRuntime.PendingColumnPatch = null;
                 ColumnQuickPanelHost? panel = ComponentsRuntime.ColumnPanel;
-                if (patch is null || panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))
+                IReadOnlyList<long>? forced = ComponentsRuntime.TakeForcedHandles(); // cửa sổ 3D (chặng M4): sửa đúng đối tượng theo handle
+                if (patch is null || (forced is null && (panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))))
                 {
                     return;
                 }
+
+                IReadOnlyList<long> handles = forced ?? panel!.EditingHandles;
 
                 IReadOnlyList<ColumnType> types = ComponentsRuntime.ColumnTypes?.Types ?? (IReadOnlyList<ColumnType>)Array.Empty<ColumnType>();
                 Database db = doc.Database;
@@ -168,7 +171,7 @@ namespace TPArch.Module.Components.Commands
                 db.Run(tr =>
                 {
                     var renderer = new ColumnRenderer(tr, db, settings);
-                    foreach (long handle in panel.EditingHandles)
+                    foreach (long handle in handles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !(ColumnReader.TryRead(tr, id) is ColumnItem item))
                         {
@@ -198,7 +201,7 @@ namespace TPArch.Module.Components.Commands
 
                 if (patch.Delete)
                 {
-                    panel.Hide();
+                    panel?.Hide();
                     ed.WriteMessage($"\nTP-Arch: đã xóa {count} cột.");
                 }
 

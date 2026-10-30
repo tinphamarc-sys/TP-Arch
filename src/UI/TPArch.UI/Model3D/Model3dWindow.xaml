@@ -1,0 +1,171 @@
+<Window x:Class="TPArch.UI.Model3D.Model3dWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:b="clr-namespace:TPArch.UI.Behaviors"
+        xmlns:m="clr-namespace:TPArch.UI.Model3D"
+        Title="TP-Arch — Mô hình 3D"
+        Width="1280" Height="780" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="True" ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource Tpa.Background}">
+  <!--
+    Cửa sổ mô hình 3D riêng (chặng M2 → M5, ADR-0014, spec docs/specs/model3d/README.md): trái = bộ lọc (hạng mục, tầng, phòng, kiểu), hộp cắt, góc nhìn
+    có tên; giữa = khung nhìn 3D nền sáng (BimViewport) + thanh góc nhìn; phải = thông số đối tượng chọn (sửa → bản vẽ CAD đổi theo). Không ghi gì vào DWG
+    ngoài qua lệnh TPA_* — mô hình dựng lại từ dữ liệu sau mỗi lệnh.
+  -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+      <Style x:Key="ViewButton" TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Command" Value="{x:Static m:BimViewport.ViewCommand}" />
+        <Setter Property="CommandTarget" Value="{Binding ElementName=View}" />
+      </Style>
+      <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
+        <Setter Property="Margin" Value="0,2,4,2" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="MinWidth" Value="0" />
+      </Style>
+      <DataTemplate x:Key="FilterRowTemplate">
+        <CheckBox Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Text}" Margin="0,1" />
+      </DataTemplate>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="270" />
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="320" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Thanh góc nhìn -->
+    <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,0,0,1" Padding="8,6">
+      <WrapPanel VerticalAlignment="Center">
+        <Button Style="{StaticResource ViewButton}" CommandParameter="fit" Content="⤢ Vừa màn hình" ToolTip="Zoom vừa mọi thứ đang hiện (phím F)" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="se" Content="ISO ↘" ToolTip="Nhìn phối cảnh từ phía trước bên phải" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="sw" Content="ISO ↙" ToolTip="Nhìn phối cảnh từ phía trước bên trái" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="top" Content="Trên" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="front" Content="Trước" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="back" Content="Sau" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="left" Content="Trái" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="right" Content="Phải" />
+        <Button Style="{StaticResource ViewButton}" CommandParameter="ortho" Content="Song song / phối cảnh" ToolTip="Đổi chiếu song song ↔ phối cảnh" />
+        <Rectangle Width="1" Height="18" Margin="6,0" Fill="{DynamicResource Tpa.Border}" />
+        <Button Style="{StaticResource SmallButton}" Command="{Binding HideSelectedCommand}" Content="Ẩn đã chọn" ToolTip="Ẩn đối tượng đang chọn (phím H)" />
+        <Button Style="{StaticResource SmallButton}" Command="{Binding IsolateSelectedCommand}" Content="Tách riêng" ToolTip="Chỉ hiện đối tượng đang chọn (phím I)" />
+        <Button Style="{StaticResource SmallButton}" Command="{Binding ShowAllCommand}" Content="Hiện tất cả" ToolTip="Bỏ mọi bộ lọc + hộp cắt" />
+        <Button Style="{StaticResource SmallButton}" Command="{Binding RefreshCommand}" Content="⟳ Dựng lại" ToolTip="Đọc lại bản vẽ (mô hình tự cập nhật sau mỗi lệnh)" />
+      </WrapPanel>
+    </Border>
+
+    <!-- Trái: bộ lọc -->
+    <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,0,1,0">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,4">
+        <StackPanel>
+          <Expander Style="{StaticResource Tpa.Section}" Header="Hạng mục" IsExpanded="True" b:ExpanderMemory.Key="model3d.categories">
+            <ItemsControl ItemsSource="{Binding Categories}" ItemTemplate="{StaticResource FilterRowTemplate}" />
+          </Expander>
+          <Expander Style="{StaticResource Tpa.Section}" Header="Tầng" IsExpanded="True" b:ExpanderMemory.Key="model3d.levels">
+            <ItemsControl ItemsSource="{Binding Levels}" ItemTemplate="{StaticResource FilterRowTemplate}" />
+          </Expander>
+          <Expander Style="{StaticResource Tpa.Section}" Header="Phòng" b:ExpanderMemory.Key="model3d.rooms">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Text="Chọn phòng = chỉ hiện đồ trong phòng đó." />
+              <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom}" DisplayMemberPath="Label" Margin="0,4" />
+              <WrapPanel>
+                <Button Style="{StaticResource SmallButton}" Content="Hộp cắt quanh phòng" Command="{Binding BoxRoomCommand}" />
+              </WrapPanel>
+            </StackPanel>
+          </Expander>
+          <Expander Style="{StaticResource Tpa.Section}" Header="Kiểu" b:ExpanderMemory.Key="model3d.types">
+            <ItemsControl ItemsSource="{Binding Types}" ItemTemplate="{StaticResource FilterRowTemplate}" />
+          </Expander>
+          <Expander Style="{StaticResource Tpa.Section}" Header="Hộp cắt" IsExpanded="True" b:ExpanderMemory.Key="model3d.box">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Tpa.Text.Muted}" Text="{Binding BoxText}" />
+              <WrapPanel>
+                <Button Style="{StaticResource SmallButton}" Content="Theo tầng" Command="{Binding BoxLevelCommand}" ToolTip="Hộp quanh tầng đang lọc (hoặc tầng thấp nhất)" />
+                <Button Style="{StaticResource SmallButton}" Content="Quanh đối tượng" Command="{Binding BoxSelectedCommand}" />
+                <Button Style="{StaticResource SmallButton}" Content="Tắt" Command="{Binding BoxOffCommand}" />
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Tpa.Label}" Text="Theo trích đoạn" Margin="0,6,0,2" />
+              <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Regions}" SelectedItem="{Binding SelectedRegion}" DisplayMemberPath="Name" />
+              <Button Style="{StaticResource SmallButton}" Content="Hộp cắt theo trích đoạn" Command="{Binding BoxRegionCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Expander>
+          <Expander Style="{StaticResource Tpa.Section}" Header="Góc nhìn đã lưu" IsExpanded="True" b:ExpanderMemory.Key="model3d.views">
+            <StackPanel>
+              <ListBox ItemsSource="{Binding Views}" SelectedItem="{Binding SelectedView}" DisplayMemberPath="Name" MinHeight="40" MaxHeight="160"
+                       Background="{DynamicResource Tpa.SurfaceAlt}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Border}" />
+              <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding ViewName, UpdateSourceTrigger=PropertyChanged}" Margin="0,4" ToolTip="Tên góc nhìn" />
+              <WrapPanel>
+                <Button Style="{StaticResource SmallButton}" Content="Lưu góc nhìn" Command="{Binding SaveViewCommand}" />
+                <Button Style="{StaticResource SmallButton}" Content="Xóa" Command="{Binding DeleteViewCommand}" />
+              </WrapPanel>
+            </StackPanel>
+          </Expander>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Giữa: khung nhìn 3D -->
+    <m:BimViewport x:Name="View" Grid.Row="1" Grid.Column="1" ViewModel="{Binding}" />
+
+    <!-- Phải: thông số -->
+    <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1,0,0,0">
+      <DockPanel Margin="10,8">
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Style="{StaticResource Tpa.Text.Title}" Text="{Binding SelectedTitle}" TextWrapping="Wrap" />
+          <TextBlock Style="{StaticResource Tpa.Text.Muted}" Text="{Binding SelectedSubtitle}" TextWrapping="Wrap" Margin="0,2,0,8" />
+          <WrapPanel>
+            <Button Style="{StaticResource SmallButton}" Content="Chọn + zoom trong CAD" Command="{Binding SelectInCadCommand}" />
+          </WrapPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Properties}" Margin="0,6,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="118" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Style="{StaticResource Tpa.Label}" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"
+                             Foreground="{DynamicResource Tpa.TextMuted}" ToolTip="{Binding Group}" />
+                  <TextBlock Grid.Column="1" Style="{StaticResource Tpa.Text.Value}" Text="{Binding DisplayValue}" VerticalAlignment="Center" TextWrapping="Wrap"
+                             Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}" />
+                  <TextBox Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                           Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}">
+                    <TextBox.InputBindings>
+                      <KeyBinding Key="Enter" Command="{Binding ApplyCommand}" />
+                    </TextBox.InputBindings>
+                  </TextBox>
+                  <ComboBox Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}"
+                            DisplayMemberPath="Label" Visibility="{Binding IsChoice, Converter={StaticResource BoolToVisibility}}" />
+                  <Button Grid.Column="2" Style="{StaticResource SmallButton}" Content="Áp" Margin="4,0,0,0" Command="{Binding ApplyCommand}"
+                          Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}" ToolTip="Áp vào bản vẽ (Enter)" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <!-- Chân: trạng thái -->
+    <Border Grid.Row="2" Grid.ColumnSpan="3" Background="{DynamicResource Tpa.Rail}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,1,0,0" Padding="10,4">
+      <TextBlock Style="{StaticResource Tpa.Text.Muted}" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+    </Border>
+  </Grid>
+</Window>

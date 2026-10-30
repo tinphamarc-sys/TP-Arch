@@ -193,6 +193,7 @@ namespace TPArch.Module.Project.Commands
             var names = new[]
             {
                 (SolidKinds.Wall, "tường"), (SolidKinds.Column, "cột"), (SolidKinds.Beam, "dầm"), (SolidKinds.Slab, "sàn"),
+                (SolidKinds.Finish, "lớp trát"), (SolidKinds.Door, "cánh cửa"), (SolidKinds.Window, "kính cửa sổ"),
             };
             List<string> parts = names.Where(n => counts.ContainsKey(n.Item1)).Select(n => $"{n.Item2} {counts[n.Item1]} khối").ToList();
             return parts.Count == 0 ? "không có khối nào" : string.Join(", ", parts);

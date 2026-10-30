@@ -9,6 +9,17 @@ namespace TPArch.Module.Interior
     /// <summary>Dịch vụ dùng chung cho lệnh / panel. Gán trong <see cref="InteriorModule.Initialize"/>.</summary>
     internal static class InteriorRuntime
     {
+        /// <summary>Đối tượng cần sửa theo handle (cửa sổ 3D, chặng M4) — lệnh sửa nhanh dùng thay cho đối tượng đang chọn trên mini panel.</summary>
+        public static System.Collections.Generic.IReadOnlyList<long>? ForcedHandles { get; set; }
+
+        /// <summary>Lấy + xóa <see cref="ForcedHandles"/>.</summary>
+        public static System.Collections.Generic.IReadOnlyList<long>? TakeForcedHandles()
+        {
+            System.Collections.Generic.IReadOnlyList<long>? handles = ForcedHandles;
+            ForcedHandles = null;
+            return handles;
+        }
+
         public static ISettingsService? Settings { get; set; }
 
         public static IProjectService? Project { get; set; }

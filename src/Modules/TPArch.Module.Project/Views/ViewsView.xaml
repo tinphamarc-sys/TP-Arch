@@ -32,6 +32,10 @@
       </Expander>
       <Expander Style="{StaticResource Tpa.Section}" Header="Mô hình 3D" b:ExpanderMemory.Key="views.model3d" IsExpanded="True">
         <StackPanel>
+          <Button Content="◈ Mở cửa sổ mô hình 3D" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding Model3dWindowCommand}" Margin="0,0,0,4"
+                  ToolTip="Cửa sổ 3D riêng nền sáng (kéo sang màn hình thứ 2 được): xoay / zoom mượt, lọc hạng mục / tầng / phòng / kiểu, hộp cắt, bấm đối tượng → bảng thông số sửa được, kéo tay nắm để dời / đổi cao — bản vẽ CAD đổi theo và ngược lại" />
+          <Button Content="▤ Khai triển nội thất" Style="{StaticResource Tpa.Button}" Command="{Binding InteriorElevationCommand}" Margin="0,0,0,4"
+                  ToolTip="Bấm trong một phòng → mỗi mặt tường một khung khai triển (hoàn thiện tường, cửa, đồ, cao trần, ghi chú vật liệu) — tự vẽ lại khi ⟳" />
           <UniformGrid Columns="2">
             <Button Content="◈ Dựng 3D" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding Model3dBuildCommand}"
                     ToolTip="Dựng khối đặc tường (có lỗ cửa), cột, dầm, sàn của MỌI tầng thành một mô hình 3D trên Model — lần đầu bấm điểm đặt (= giao trục đầu), lần sau dựng lại tại chỗ" />

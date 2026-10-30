@@ -51,6 +51,8 @@ namespace TPArch.Module.Project.ViewModels
             ElevationCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ElevationView));
             Model3dBuildCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dBuild));
             Model3dViewCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dView));
+            Model3dWindowCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.Model3dWindow));
+            InteriorElevationCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.InteriorElevation));
             DimAutoCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.DimAuto));
             TagWallCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.TagWall));
             TagDoorCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.TagDoor));
@@ -235,6 +237,12 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand Model3dBuildCommand { get; }
 
         public ICommand Model3dViewCommand { get; }
+
+        /// <summary>Cửa sổ mô hình 3D riêng (chặng M, ADR-0014).</summary>
+        public ICommand Model3dWindowCommand { get; }
+
+        /// <summary>Khai triển nội thất (chặng M8).</summary>
+        public ICommand InteriorElevationCommand { get; }
 
         public ICommand DimAutoCommand { get; }
 

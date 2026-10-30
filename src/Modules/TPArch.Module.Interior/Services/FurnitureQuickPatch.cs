@@ -10,6 +10,9 @@ namespace TPArch.Module.Interior.Services
 
         public double? Depth { get; set; }
 
+        /// <summary>Cao đồ cho 3D / khai triển (chặng M6); 0 = theo loại.</summary>
+        public double? Height { get; set; }
+
         public bool Rotate90 { get; set; }
 
         public bool Flip { get; set; }

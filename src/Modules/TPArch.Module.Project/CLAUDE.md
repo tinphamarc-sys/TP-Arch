@@ -120,3 +120,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Ảnh nhỏ tab (29/10): `ElevationPreview.RenderThumbnail` (vẽ theo điểm ảnh) + `TPArch.UI.Grids.GridPreview.RenderThumbnail` (không dim); ảnh là nút mở bảng
   (`PreviewButton` trong `LevelsGridView`). Bảng lưới làm lại: chân bảng Hủy + nút chính (`GridDialogViewModel.OkText / OkTip / FooterHint`), Lưu mẫu tên trống =
   `PersonalGridLibrary.SuggestName`.
+- Chặng M (ADR-0014, spec `docs/specs/model3d/README.md`): cửa sổ 3D `Services/Model3dHost` (modeless, theo dõi bản vẽ, dựng lại lúc rảnh bằng `doc.ReadOnly`)
+  + `Services/BimSceneReader` → Core `Bim3d/SceneBuilder`; lệnh `Commands/ProjectCommands.Model3dWindow.cs` (`TPA_3D_WINDOW / _SELECT / _EDIT / _VIEWS_SAVE`; sửa qua
+  `ElementEditors`, dời = MOVE `(handent …)`). Khai triển `Services/InteriorElevationRenderer.cs` + `Commands/ProjectCommands.Interior.cs` (`ViewSet.Interiors`, ⟳).
+  `SectionRenderer.ReadSolids` có lớp trát + tấm cửa, `CutHatch` theo vật liệu.

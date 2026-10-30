@@ -23,6 +23,8 @@
                     ToolTip="Bảng CAD: STT, số, tên, diện tích, chu vi, sàn / tường / trần, cos + tổng — T = chỉ tầng đang vẽ. Tự cập nhật" />
             <Button Content="Cập nhật theo tường" Style="{StaticResource Tpa.Button}" Command="{Binding UpdateRoomsCommand}"
                     ToolTip="Tính lại biên / diện tích mọi phòng theo tường hiện tại (tự chạy sau lệnh tường và khi bấm ⟳)" />
+            <Button Content="Bảng hoàn thiện" Style="{StaticResource Tpa.Button}" Command="{Binding FinishScheduleCommand}"
+                    ToolTip="Bảng CAD: sàn / tường / trần theo vật liệu hoàn thiện — tổng diện tích + danh sách phòng. Tự cập nhật" />
           </UniformGrid>
           <TextBlock Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,0,2,0" LineHeight="17"
                      Text="Diện tích thông thủy theo MẶT TRONG tường (cửa không làm hở phòng). Bấm tag phòng → bảng nhỏ: tên, số, sàn / tường / trần, hạ cos (WC −20), cao trần; viền phòng sáng xanh. MOVE tag sang phòng khác + ⟳ = phòng nhảy theo." />

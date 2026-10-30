@@ -106,6 +106,13 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "depth", Order = 7)]
         public double Depth { get; set; }
 
+        /// <summary>Cao (mm) cho mô hình 3D / khai triển (chặng M6, tpa.furniture v2); 0 = theo loại (<see cref="FurnitureRules.DefaultHeight"/>).</summary>
+        [DataMember(Name = "height", Order = 8, EmitDefaultValue = false)]
+        public double Height { get; set; }
+
+        /// <summary>Cao dùng thật: đã nhập, không thì theo loại đồ.</summary>
+        public double EffectiveHeight => Height > 0 ? Height : FurnitureRules.DefaultHeight(Key, Category);
+
         public string SizeText => FurnitureRules.Mm(Width) + "×" + FurnitureRules.Mm(Depth);
 
         [OnDeserializing]
@@ -154,6 +161,49 @@ namespace TPArch.Core.Interior
             new FurnitureDefinition("washer", "Máy giặt", "Vệ sinh", 600, 600),
             new FurnitureDefinition("plant", "Cây xanh", "Trang trí", 600, 600),
         };
+
+        /// <summary>Cao mặc định theo loại đồ dựng sẵn / danh mục (mm) — cho 3D và khai triển nội thất.</summary>
+        public static double DefaultHeight(string? kind, string? category)
+        {
+            switch (kind)
+            {
+                case "bed2":
+                case "bed1":
+                    return 500;
+                case "wardrobe":
+                    return 2200;
+                case "nightstand":
+                    return 500;
+                case "sofa3":
+                    return 800;
+                case "coffee":
+                    return 450;
+                case "tv":
+                    return 500;
+                case "dining6":
+                case "desk":
+                    return 750;
+                case "kitchen":
+                    return 850;
+                case "fridge":
+                    return 1800;
+                case "toilet":
+                    return 750;
+                case "basin":
+                    return 850;
+                case "tub":
+                    return 550;
+                case "shower":
+                    return 2000;
+                case "washer":
+                    return 850;
+                case "plant":
+                    return 1200;
+            }
+
+            string text = (category ?? string.Empty).ToLowerInvariant();
+            return text.Contains("vệ sinh") ? 800 : text.Contains("bếp") ? 850 : 750;
+        }
 
         public static FurnitureDefinition? Find(string? kind) =>
             Catalog.FirstOrDefault(d => string.Equals(d.Kind, kind, StringComparison.Ordinal));
@@ -447,7 +497,11 @@ namespace TPArch.Core.Interior
     {
         public const string DataType = "tpa.furniture";
 
-        public static readonly EnvelopeSerializer<Furniture> Serializer = new EnvelopeSerializer<Furniture>(DataType, 1);
+        public const int CurrentVersion = 2;
+
+        /// <summary>v2 (chặng M6): thêm <c>height</c> (0 = theo loại) — v1 đọc nguyên, cao theo loại.</summary>
+        public static readonly EnvelopeSerializer<Furniture> Serializer =
+            new EnvelopeSerializer<Furniture>(DataType, CurrentVersion).AddMigration(1, json => json);
 
         public static bool IsFurniture(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);

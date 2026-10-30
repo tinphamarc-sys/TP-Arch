@@ -63,6 +63,13 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "titleBlock", Order = 12)]
         public TitleBlockSettings TitleBlock { get; set; } = null!;
 
+        /// <summary>
+        /// Vật liệu hoàn thiện / kết cấu (bê tông, vữa, sơn, gạch ốp, gỗ, đá, thạch cao, kính…) cho 3D, mặt cắt, khai triển, bảng hoàn thiện
+        /// (chặng M6, standards/materials.json mục "finishes"). Rỗng (bản vẽ cũ) → <see cref="Bim3d.MaterialLibrary.DefaultFinishes"/>.
+        /// </summary>
+        [DataMember(Name = "finishMaterials", Order = 13, EmitDefaultValue = false)]
+        public List<MaterialDefinition> FinishMaterials { get; set; } = null!;
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -96,6 +103,8 @@ namespace TPArch.Core.Settings
             Dim ??= new DimSettings();
             TagSymbols ??= new TagSymbolSettings();
             TitleBlock ??= new TitleBlockSettings();
+            FinishMaterials ??= new List<MaterialDefinition>();
+            FinishMaterials.RemoveAll(m => m is null);
             Materials.RemoveAll(m => m is null);
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
@@ -115,6 +124,7 @@ namespace TPArch.Core.Settings
             Dim = new DimSettings();
             TagSymbols = new TagSymbolSettings();
             TitleBlock = new TitleBlockSettings();
+            FinishMaterials = new List<MaterialDefinition>();
         }
     }
 

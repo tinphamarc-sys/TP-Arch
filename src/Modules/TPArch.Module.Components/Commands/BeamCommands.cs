@@ -233,10 +233,13 @@ namespace TPArch.Module.Components.Commands
                 BeamQuickPatch? patch = ComponentsRuntime.PendingBeamPatch;
                 ComponentsRuntime.PendingBeamPatch = null;
                 BeamQuickPanelHost? panel = ComponentsRuntime.BeamPanel;
-                if (patch is null || panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))
+                IReadOnlyList<long>? forced = ComponentsRuntime.TakeForcedHandles(); // cửa sổ 3D (chặng M4): sửa đúng đối tượng theo handle
+                if (patch is null || (forced is null && (panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))))
                 {
                     return;
                 }
+
+                IReadOnlyList<long> handles = forced ?? panel!.EditingHandles;
 
                 IReadOnlyList<BeamType> types = ComponentsRuntime.BeamTypes?.Types ?? (IReadOnlyList<BeamType>)Array.Empty<BeamType>();
                 Database db = doc.Database;
@@ -246,7 +249,7 @@ namespace TPArch.Module.Components.Commands
                 {
                     var renderer = new BeamRenderer(tr, db, settings);
                     var changed = new Dictionary<long, Beam>();
-                    foreach (long handle in panel.EditingHandles)
+                    foreach (long handle in handles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !(BeamReader.TryRead(tr, id) is BeamItem item))
                         {
@@ -271,7 +274,7 @@ namespace TPArch.Module.Components.Commands
 
                 if (patch.Delete)
                 {
-                    panel.Hide();
+                    panel?.Hide();
                     ed.WriteMessage($"\nTP-Arch: đã xóa {count} dầm.");
                 }
             });

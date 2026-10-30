@@ -37,6 +37,9 @@ namespace TPArch.Module.Settings.ViewModels
         private double _hatchScale;
         private double _hatchScaleAtUnit;
         private double _drawingScale;
+        private string _color;
+        private string _surfaceHatch;
+        private readonly MaterialDefinition _source;
 
         public MaterialRowViewModel(MaterialDefinition source, Action onChanged, IHatchPicker hatchPicker)
             : base(onChanged)
@@ -47,6 +50,9 @@ namespace TPArch.Module.Settings.ViewModels
             }
 
             Id = source.Id;
+            _source = source.Clone();
+            _color = source.Color ?? string.Empty;
+            _surfaceHatch = source.SurfaceHatch ?? string.Empty;
             _name = source.Name;
             _code = source.Code;
             _hatch = source.Hatch;
@@ -123,7 +129,29 @@ namespace TPArch.Module.Settings.ViewModels
             Set(ref _hatchScale, SettingsRules.HatchScaleFor(_hatchScaleAtUnit, drawingScale), nameof(HatchScale));
         }
 
-        public MaterialDefinition ToModel() => new MaterialDefinition(Id, Name.Trim(), Code, Hatch, HatchScale);
+        /// <summary>Màu trong mô hình 3D "#RRGGBB" (chặng M6); rỗng = mặc định.</summary>
+        public string Color { get => _color; set => Set(ref _color, (value ?? string.Empty).Trim().ToUpperInvariant()); }
+
+        /// <summary>Hatch bề mặt trên mặt đứng / khai triển (gõ tên mẫu AutoCAD; rỗng = không).</summary>
+        public string SurfaceHatch { get => _surfaceHatch; set => Set(ref _surfaceHatch, (value ?? string.Empty).Trim().ToUpperInvariant()); }
+
+        public MaterialDefinition ToModel()
+        {
+            MaterialDefinition model = _source.Clone();
+            model.Id = Id;
+            model.Name = Name.Trim();
+            model.Code = Code;
+            model.Hatch = Hatch;
+            model.HatchScale = HatchScale;
+            model.Color = Color;
+            model.SurfaceHatch = SurfaceHatch;
+            if (model.SurfaceHatch.Length > 0 && !(model.SurfaceHatchScale > 0))
+            {
+                model.SurfaceHatchScale = 1;
+            }
+
+            return model;
+        }
     }
 
     /// <summary>Một dòng bảng "Danh sách loại cửa" (Tên | Ký hiệu | Kiểu ký hiệu vẽ).</summary>
