@@ -49,7 +49,7 @@
       "name": "Bê tông cốt thép",
       "code": "BTCT",
       "hatch": "AR-CONC",
-      "hatchScale": 1,
+      "hatchScale": 20,
       "color": "#B9BCC0"
     },
     {

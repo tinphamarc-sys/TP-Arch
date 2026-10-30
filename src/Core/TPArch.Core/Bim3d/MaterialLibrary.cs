@@ -56,7 +56,7 @@ namespace TPArch.Core.Bim3d
         /// <summary>Bộ mặc định của tool (khi bản vẽ / hồ sơ chưa có — standards/materials.json mục "finishes" cùng nội dung).</summary>
         public static List<MaterialDefinition> DefaultFinishes() => new List<MaterialDefinition>
         {
-            Make(ConcreteId, "Bê tông cốt thép", "BTCT", "AR-CONC", 1, "#B9BCC0"),
+            Make(ConcreteId, "Bê tông cốt thép", "BTCT", "AR-CONC", 20, "#B9BCC0"), // tỉ lệ hatch ở 1:50, tỷ lệ khác nhân theo
             Make(PlasterId, "Trát vữa", "VXM", string.Empty, 1, "#EFECE5"),
             Make("son-nuoc", "Sơn nước", "SON", string.Empty, 1, "#F4F1EA"),
             Make("son-ngoai-that", "Sơn ngoại thất", "SNT", string.Empty, 1, "#EDE3D0"),

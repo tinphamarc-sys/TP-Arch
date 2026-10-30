@@ -18,6 +18,7 @@ namespace TPArch.Module.Interior.ViewModels
             PlaceRoomCommand = new RelayCommand(() => commands.Send(InteriorCommandNames.RoomPlace));
             UpdateRoomsCommand = new RelayCommand(() => commands.Send(InteriorCommandNames.RoomUpdate));
             ScheduleCommand = new RelayCommand(() => commands.Send(InteriorCommandNames.RoomSchedule));
+            FinishScheduleCommand = new RelayCommand(() => commands.Send(InteriorCommandNames.FinishSchedule));
             PlaceFurnitureCommand = new RelayCommand(() => commands.Send(InteriorCommandNames.FurniturePlace));
             FurnitureScheduleCommand = new RelayCommand(() => commands.Send(InteriorCommandNames.FurnitureSchedule));
             OpenLibraryCommand = new RelayCommand(OpenLibrary);
@@ -28,6 +29,9 @@ namespace TPArch.Module.Interior.ViewModels
         public ICommand UpdateRoomsCommand { get; }
 
         public ICommand ScheduleCommand { get; }
+
+        /// <summary>Bảng hoàn thiện (chặng M9).</summary>
+        public ICommand FinishScheduleCommand { get; }
 
         public ICommand PlaceFurnitureCommand { get; }
 

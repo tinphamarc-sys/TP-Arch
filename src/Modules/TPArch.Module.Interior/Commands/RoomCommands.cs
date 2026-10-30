@@ -230,9 +230,17 @@ namespace TPArch.Module.Interior.Commands
         }
 
         [CommandMethod(InteriorCommandNames.RoomSchedule)]
-        public void PlaceSchedule()
+        public void PlaceSchedule() => PlaceRoomTable(string.Empty);
+
+        /// <summary>Bảng hoàn thiện (chặng M9): diện tích sàn / tường / trần theo vật liệu hoàn thiện của phòng — cùng đường vẽ / tự cập nhật với bảng phòng.</summary>
+        [CommandMethod(InteriorCommandNames.FinishSchedule)]
+        public void PlaceFinishSchedule() => PlaceRoomTable(RoomSchedule.FinishKind);
+
+        private static void PlaceRoomTable(string kind)
         {
-            Run("đặt bảng thống kê phòng", (doc, ed, settings) =>
+            bool finishes = kind == RoomSchedule.FinishKind;
+            string what = finishes ? "bảng hoàn thiện" : "bảng thống kê phòng";
+            Run("đặt " + what, (doc, ed, settings) =>
             {
                 (string Id, string Name, double Bottom, double Top) level = InteriorRuntime.CurrentLevel();
                 bool byLevel = false;
@@ -240,8 +248,8 @@ namespace TPArch.Module.Interior.Commands
                 while (picked is null)
                 {
                     var options = new PromptPointOptions(byLevel
-                        ? $"\nGóc trái trên bảng thống kê phòng — chỉ \"{(level.Name.Length > 0 ? level.Name : "tầng đang vẽ")}\""
-                        : "\nGóc trái trên bảng thống kê phòng — mọi tầng")
+                        ? $"\nGóc trái trên {what} — chỉ \"{(level.Name.Length > 0 ? level.Name : "tầng đang vẽ")}\""
+                        : $"\nGóc trái trên {what} — mọi tầng")
                     {
                         AppendKeywordsToMessage = true,
                     };
@@ -268,10 +276,11 @@ namespace TPArch.Module.Interior.Commands
                     Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100,
                     LevelId = byLevel ? level.Id : string.Empty,
                     LevelName = byLevel ? level.Name : string.Empty,
+                    Kind = kind,
                 };
                 int rows = 0;
                 db.Run(tr => RoomScheduleRenderer.Create(tr, db, settings, schedule, picked.Value, out rows));
-                ed.WriteMessage($"\nTP-Arch: đã đặt bảng thống kê phòng ({rows} phòng) — sửa phòng / tường là bảng tự cập nhật.");
+                ed.WriteMessage($"\nTP-Arch: đã đặt {what} ({rows} phòng) — sửa phòng / hoàn thiện là bảng tự cập nhật.");
             }, updateSchedules: false);
         }
 

@@ -6,6 +6,7 @@ using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Bim3d;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Interop;
@@ -319,15 +320,40 @@ namespace TPArch.Module.Project.Services
                 AddWeighted(block, EntityFactory.CreateLine(line), edge, LineWeight.LineWeight018);
             }
 
+            // Mặt đứng: ký hiệu mở cửa đi / cửa sổ nhìn thấy (chặng M8).
+            foreach (SectionFace face in drawing.Faces.Where(f => f.Rect.Kind == SolidKinds.Door || f.Rect.Kind == SolidKinds.Window))
+            {
+                foreach (Segment2 line in InteriorElevationRules.SwingLines(face.Rect))
+                {
+                    AddWeighted(block, EntityFactory.CreateLine(line), edge, LineWeight.LineWeight013);
+                }
+            }
+
+            // Vùng cắt: hatch theo vật liệu (chặng M7) — tường theo vật liệu tường, bê tông theo thư viện hoàn thiện, lớp trát / cánh cửa chỉ viền.
+            double scale = view.Scale > 0 ? view.Scale : (_settings.DrawingScale > 0 ? _settings.DrawingScale : 50);
+            List<MaterialDefinition> finishes = MaterialLibrary.Finishes(_settings);
             foreach (SectionRect rect in drawing.Cuts)
             {
+                (string pattern, double hatchScale) = CutHatch(rect, finishes, scale);
+                if (pattern.Length == 0)
+                {
+                    continue;
+                }
+
                 try
                 {
-                    _tr.AppendHatch(block, new[] { rect.Corners }, "SOLID", 1, fill);
+                    _tr.AppendHatch(block, new[] { rect.Corners }, pattern, hatchScale, fill);
                 }
                 catch (Autodesk.AutoCAD.Runtime.Exception)
                 {
-                    // Vùng quá nhỏ: bỏ tô, vẫn có viền.
+                    try
+                    {
+                        _tr.AppendHatch(block, new[] { rect.Corners }, "SOLID", 1, fill); // mẫu không có trong AutoCAD → tô đặc như trước
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        // Vùng quá nhỏ: bỏ tô, vẫn có viền.
+                    }
                 }
             }
 
@@ -344,6 +370,32 @@ namespace TPArch.Module.Project.Services
                 double x1 = drawing.Beyond.Max(l => Math.Max(l.Start.X, l.End.X)) + (TextHeight * 4);
                 AddWeighted(block, EntityFactory.CreateLine(new Segment2(new Vector2(x0, ground), new Vector2(x1, ground))), edge,
                     LineWeight.LineWeight070);
+            }
+        }
+
+        /// <summary>Mẫu hatch vùng cắt theo vật liệu (rỗng = không tô): tường → vật liệu tường, bê tông → thư viện hoàn thiện (tỉ lệ ở 1:50 nhân theo tỷ lệ).</summary>
+        private (string Pattern, double Scale) CutHatch(SectionRect rect, List<MaterialDefinition> finishes, double drawingScale)
+        {
+            switch (rect.Kind)
+            {
+                case SolidKinds.Finish:
+                case SolidKinds.Door:
+                case SolidKinds.Window:
+                case SolidKinds.Furniture:
+                    return (string.Empty, 1);
+                case SolidKinds.Wall:
+                {
+                    MaterialDefinition? wall = _settings.FindMaterial(rect.Material);
+                    return wall != null && wall.HasHatch ? (wall.Hatch, wall.HatchScale > 0 ? wall.HatchScale : 1) : ("SOLID", 1);
+                }
+
+                default:
+                {
+                    MaterialDefinition? material = MaterialLibrary.Find(finishes, rect.Material.Length > 0 ? rect.Material : MaterialLibrary.ConcreteId);
+                    return material != null && material.HasHatch
+                        ? (material.Hatch, (material.HatchScale > 0 ? material.HatchScale : 1) * drawingScale / 50)
+                        : ("SOLID", 1);
+                }
             }
         }
 
@@ -377,7 +429,9 @@ namespace TPArch.Module.Project.Services
                 {
                     if (TPArch.Core.Walls.WallStorage.IsWall(envelope))
                     {
-                        result.Add(SectionSolids.FromWall(TPArch.Core.Walls.WallStorage.Serializer.Unwrap(envelope)));
+                        // Lõi + lớp trát + cánh cửa / kính (chặng M7): mặt cắt thấy trát, cửa bị cắt; mặt đứng thấy cửa.
+                        TPArch.Core.Walls.Wall wall = TPArch.Core.Walls.WallStorage.Serializer.Unwrap(envelope);
+                        result.Add(SectionSolids.FromWall(wall).Concat(SectionSolids.FromWallFinishes(wall)).Concat(SectionSolids.FromOpenings(wall)).ToList());
                     }
                     else if (TPArch.Core.Components.ColumnStorage.IsColumn(envelope))
                     {

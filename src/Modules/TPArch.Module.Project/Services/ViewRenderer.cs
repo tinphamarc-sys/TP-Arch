@@ -497,6 +497,10 @@ namespace TPArch.Module.Project.Services
                 {
                     set.Models.Add((id, Model3dStorage.Serializer.Unwrap(envelope)));
                 }
+                else if (InteriorElevationStorage.IsElevation(envelope))
+                {
+                    set.Interiors.Add((id, InteriorElevationStorage.Serializer.Unwrap(envelope)));
+                }
                 else if (AnnotationStorage.IsDimSet(envelope))
                 {
                     set.DimSets.Add((id, AnnotationStorage.DimSets.Unwrap(envelope)));
@@ -514,7 +518,7 @@ namespace TPArch.Module.Project.Services
         public static bool IsFrameObject(DataEnvelope? envelope) =>
             envelope != null && (ViewStorage.IsPlanView(envelope) || DetailStorage.IsDetail(envelope)
                 || DetailStorage.IsCallout(envelope) || SectionStorage.IsSection(envelope) || SectionStorage.IsCut(envelope)
-                || ScenarioStorage.IsView(envelope) || TPArch.Core.Grids.GridStorage.IsGrid(envelope)
+                || ScenarioStorage.IsView(envelope) || TPArch.Core.Grids.GridStorage.IsGrid(envelope) || InteriorElevationStorage.IsElevation(envelope)
                 || ViewCategories.ForDataType(envelope.Type) == string.Empty);
 
         /// <summary>Tầng của khung mặt bằng chứa điểm <paramref name="point"/> (toàn cục); null nếu điểm nằm ngoài mọi khung.</summary>
@@ -552,6 +556,9 @@ namespace TPArch.Module.Project.Services
         public List<(ObjectId Id, ScenarioView View)> Scenarios { get; } = new List<(ObjectId Id, ScenarioView View)>();
 
         public List<(ObjectId Id, Model3dView View)> Models { get; } = new List<(ObjectId Id, Model3dView View)>();
+
+        /// <summary>Khung khai triển nội thất (chặng M8).</summary>
+        public List<(ObjectId Id, InteriorElevation View)> Interiors { get; } = new List<(ObjectId Id, InteriorElevation View)>();
 
         public List<(ObjectId Id, AnnotationSet Set)> DimSets { get; } = new List<(ObjectId Id, AnnotationSet Set)>();
 
@@ -660,6 +667,15 @@ namespace TPArch.Module.Project.Services
                 if (Writable(tr, db, id, BimKinds.Section, ref pending, ref copies) is BlockReference reference)
                 {
                     renderer.UpdateSection(reference, view);
+                }
+            }
+
+            // Khai triển nội thất (chặng M8): theo phòng / tường / cửa / đồ / hoàn thiện hiện tại.
+            foreach ((ObjectId id, InteriorElevation view) in set.Interiors)
+            {
+                if (Writable(tr, db, id, ViewRenderer.InteriorKind, ref pending, ref copies) is BlockReference reference)
+                {
+                    renderer.UpdateInteriorElevation(reference, view);
                 }
             }
 
