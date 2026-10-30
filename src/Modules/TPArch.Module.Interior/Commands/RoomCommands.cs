@@ -109,18 +109,21 @@ namespace TPArch.Module.Interior.Commands
                 RoomQuickPatch? patch = InteriorRuntime.PendingPatch;
                 InteriorRuntime.PendingPatch = null;
                 RoomQuickPanelHost? panel = InteriorRuntime.Panel;
-                if (patch is null || panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))
+                IReadOnlyList<long>? forced = InteriorRuntime.TakeForcedHandles(); // cửa sổ 3D (chặng M4): sửa đúng đối tượng theo handle
+                if (patch is null || (forced is null && (panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))))
                 {
                     return;
                 }
 
+                IReadOnlyList<long> handles = forced ?? panel!.EditingHandles;
+
                 Database db = doc.Database;
-                bool single = panel.EditingHandles.Count == 1;
+                bool single = handles.Count == 1;
                 int count = 0;
                 db.Run(tr =>
                 {
                     var renderer = new RoomRenderer(tr, db, settings);
-                    foreach (long handle in panel.EditingHandles)
+                    foreach (long handle in handles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !(RoomReader.TryRead(tr, id) is RoomItem item))
                         {
@@ -147,7 +150,7 @@ namespace TPArch.Module.Interior.Commands
 
                 if (patch.Delete)
                 {
-                    panel.Hide();
+                    panel?.Hide();
                     ed.WriteMessage($"\nTP-Arch: đã xóa {count} phòng.");
                 }
             });

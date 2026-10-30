@@ -44,6 +44,7 @@ namespace TPArch.Module.Interior
                 (message, ex) => InteriorRuntime.Logger?.Error(message, ex));
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Room));
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Furniture));
+            ElementEditors.Register(new InteriorElementEditor()); // M4: sửa phòng / đồ từ cửa sổ 3D
             ToolTables.Register(new RoomTableSource()); // I7d: bảng thống kê phòng / nội thất là AutoCAD Table
             ToolTables.Register(new FurnitureTableSource());
             Adopters.Register(new FurnitureAdopter()); // I8b: nhận nuôi block đồ nội thất thư viện

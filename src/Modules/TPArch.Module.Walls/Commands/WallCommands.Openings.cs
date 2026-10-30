@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Core.Shortcuts;
 using TPArch.Core.Walls;
@@ -353,18 +354,23 @@ namespace TPArch.Module.Walls.Commands
             {
                 DoorQuickPatch? patch = WallsRuntime.PendingDoorPatch;
                 WallsRuntime.PendingDoorPatch = null;
+                long forcedDoor = WallsRuntime.ForcedDoorHandle; // cửa sổ 3D (chặng M4): sửa đúng cửa theo block, không cần đang chọn
+                WallsRuntime.ForcedDoorHandle = 0;
                 WallEditSession session = WallsRuntime.Session;
-                if (patch is null || !session.IsEditingOpening || !ReferenceEquals(session.OpeningOwner, doc))
+                Database db = doc.Database;
+                OpeningRef? forced = forcedDoor != 0 ? ReadOpeningRef(db, forcedDoor) : null;
+                if (patch is null || (forced is null && (!session.IsEditingOpening || !ReferenceEquals(session.OpeningOwner, doc))))
                 {
                     return;
                 }
 
-                Database db = doc.Database;
+                long wallHandle = forced?.WallHandle ?? session.OpeningWallHandle;
+                string openingId = forced?.OpeningId ?? session.OpeningId;
                 var warnings = new List<string>();
-                WallItem? item = db.TryGetObjectId(new Handle(session.OpeningWallHandle), out ObjectId id)
+                WallItem? item = db.TryGetObjectId(new Handle(wallHandle), out ObjectId id)
                     ? db.Run(tr => WallSelection.TryRead(tr, id, warnings))
                     : null;
-                WallOpening? opening = item?.Wall.Openings.FirstOrDefault(o => o.Id == session.OpeningId);
+                WallOpening? opening = item?.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
                 if (item is null || opening is null)
                 {
                     session.EndOpeningEdit();
@@ -387,9 +393,9 @@ namespace TPArch.Module.Walls.Commands
                 if (patch.DimIndex.HasValue && patch.DimValue.HasValue)
                 {
                     // R2f: gõ số vào dim tạm của cửa → khoảng cách tới nách đó bằng số đã gõ.
-                    long wallHandle = item.Id.Handle.Value;
-                    string openingId = opening.Id;
-                    TempDimService.DoorDims? info = db.Run(tr => TempDimService.ForDoor(tr, db, wallHandle, openingId, 1));
+                    long dimWall = item.Id.Handle.Value;
+                    string dimOpening = opening.Id;
+                    TempDimService.DoorDims? info = db.Run(tr => TempDimService.ForDoor(tr, db, dimWall, dimOpening, 1));
                     if (info is null || patch.DimIndex.Value >= info.Dims.Count)
                     {
                         ed.WriteMessage("\nTP-Arch: dim tạm đã đổi — chọn lại cửa.");
@@ -440,8 +446,26 @@ namespace TPArch.Module.Walls.Commands
                 UpdateSchedules(db, settings);
 
                 // Vẽ lại tạo block cửa MỚI (mã mới) → lựa chọn cũ trỏ block đã xóa, bộ theo dõi tưởng bỏ chọn và tắt bảng (lỗi 28/10). Chọn lại cửa.
-                ReselectDoor(ed, db, item.Wall, opening.Id);
-                WallsRuntime.DoorPanel?.ShowEdit(opening, item.Wall);
+                if (forced is null)
+                {
+                    ReselectDoor(ed, db, item.Wall, opening.Id);
+                    WallsRuntime.DoorPanel?.ShowEdit(opening, item.Wall);
+                }
+            });
+        }
+
+        /// <summary>Tường + mã lỗ mở của một block cửa (dữ liệu <c>tpa.opening</c>); không phải block cửa → null.</summary>
+        private static OpeningRef? ReadOpeningRef(Database db, long doorHandle)
+        {
+            if (!db.TryGetObjectId(new Handle(doorHandle), out ObjectId doorId) || doorId.IsErased)
+            {
+                return null;
+            }
+
+            return db.Run(tr =>
+            {
+                DataEnvelope? envelope = tr.GetObject(doorId, OpenMode.ForRead) is DBObject obj ? EnvelopeStore.Read(tr, obj) : null;
+                return OpeningRefStorage.IsOpeningRef(envelope) ? OpeningRefStorage.Serializer.Unwrap(envelope!) : null;
             });
         }
 

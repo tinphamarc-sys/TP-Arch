@@ -58,6 +58,12 @@ namespace TPArch.Module.Walls
         /// <summary>Thay đổi vừa làm trên mini panel sửa tường, chờ lệnh TPA_WALL_QUICKEDIT.</summary>
         public static WallQuickPatch? PendingPatch { get; set; }
 
+        /// <summary>Tường cần sửa theo handle (cửa sổ 3D, chặng M4) — TPA_WALL_QUICKEDIT dùng thay cho tường đang chọn trên mini panel.</summary>
+        public static System.Collections.Generic.IReadOnlyList<long>? ForcedHandles { get; set; }
+
+        /// <summary>Cửa cần sửa theo block cửa (handle) — TPA_OPENING_QUICKEDIT dùng thay cho cửa đang sửa trên mini panel (chặng M4).</summary>
+        public static long ForcedDoorHandle { get; set; }
+
         private static double _snapStep = 10;
 
         /// <summary>Bước nhảy khi kéo tường / cửa (mm, 0 = tắt) — chọn trên mini panel, nhớ trong phiên (R2f).</summary>

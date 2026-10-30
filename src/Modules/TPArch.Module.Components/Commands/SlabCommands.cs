@@ -104,10 +104,13 @@ namespace TPArch.Module.Components.Commands
                 SlabQuickPatch? patch = ComponentsRuntime.PendingSlabPatch;
                 ComponentsRuntime.PendingSlabPatch = null;
                 SlabQuickPanelHost? panel = ComponentsRuntime.SlabPanel;
-                if (patch is null || panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))
+                IReadOnlyList<long>? forced = ComponentsRuntime.TakeForcedHandles(); // cửa sổ 3D (chặng M4): sửa đúng đối tượng theo handle
+                if (patch is null || (forced is null && (panel is null || !panel.IsEditing || !ReferenceEquals(panel.Owner, doc))))
                 {
                     return;
                 }
+
+                IReadOnlyList<long> handles = forced ?? panel!.EditingHandles;
 
                 Database db = doc.Database;
                 var levels = new Dictionary<string, LevelSpan?>(StringComparer.Ordinal);
@@ -116,7 +119,7 @@ namespace TPArch.Module.Components.Commands
                 {
                     List<SlabType> types = SlabTypesOf(tr, db);
                     var renderer = new SlabRenderer(tr, db, settings, types);
-                    foreach (long handle in panel.EditingHandles)
+                    foreach (long handle in handles)
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !(SlabReader.TryRead(tr, id) is SlabItem item))
                         {
@@ -140,7 +143,7 @@ namespace TPArch.Module.Components.Commands
 
                 if (patch.Delete)
                 {
-                    panel.Hide();
+                    panel?.Hide();
                     ed.WriteMessage($"\nTP-Arch: đã xóa {count} sàn.");
                 }
             });

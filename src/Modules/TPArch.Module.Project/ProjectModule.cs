@@ -110,6 +110,12 @@ namespace TPArch.Module.Project
                 "Công trình", "Mặt đứng", ProjectCommandNames.ElevationView,
                 "Đường nhìn ngoài công trình → mặt đứng: hình chiếu tường, cửa, cột, dầm, sàn đã che khuất, đường mặt đất"));
             host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Mô hình 3D", ProjectCommandNames.Model3dWindow,
+                "Cửa sổ 3D riêng chạy song song bản vẽ: xoay, lọc hạng mục / tầng / phòng, hộp cắt, bấm sửa thông số, kéo dời — CAD đổi theo"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Khai triển", ProjectCommandNames.InteriorElevation,
+                "Bấm trong một phòng → mỗi mặt tường một khung khai triển nội thất (hoàn thiện, cửa, đồ, cao trần), tự cập nhật khi ⟳"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Dim tự động", ProjectCommandNames.DimAuto,
                 "Bấm vào mặt bằng → 3 lớp dim mỗi phía (chi tiết / trục / tổng), tự vẽ lại khi ⟳"));
             host.AddRibbonButton(new RibbonButtonRegistration(

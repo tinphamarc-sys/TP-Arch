@@ -71,6 +71,7 @@ namespace TPArch.Module.Components
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Column));
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Beam));
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Slab));
+            ElementEditors.Register(new ComponentElementEditor()); // M4: sửa cột / dầm / sàn từ cửa sổ 3D
             ToolTables.Register(new ComponentTableSource()); // I7d: bảng thống kê cấu kiện là AutoCAD Table
             TPArch.Cad.AutoCAD.Grids.GridFollowers.Register(new ComponentGridFollower()); // G6: cột / dầm đã gắn lưới đi theo lưới
 

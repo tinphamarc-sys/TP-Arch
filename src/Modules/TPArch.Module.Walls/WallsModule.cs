@@ -139,6 +139,7 @@ namespace TPArch.Module.Walls
             _syncWatcher = new OpeningSyncWatcher();
             PartnerAppliers.Register(new DoorPartnerApplier());
             PartnerAppliers.Register(new WallPartnerApplier()); // I4: tường là block có tên + thuộc tính
+            ElementEditors.Register(new WallElementEditor()); // M4: sửa tường / cửa từ cửa sổ 3D
             ToolTables.Register(new WallTableSource()); // I7d: bảng thống kê tường / cửa là AutoCAD Table
             Adopters.Register(new DoorAdopter()); // I8b: nhận nuôi block cửa thư viện / nét tim tường
             Adopters.Register(new WallLineAdopter());
