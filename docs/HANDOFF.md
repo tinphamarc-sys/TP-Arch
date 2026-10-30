@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 + ảnh nhỏ Trục & Cos + bảng lưới + dim tạm khi vẽ tường (PR #34)
+Cập nhật: 2026-10-30 — Claude Code (web), chặng M: cửa sổ mô hình BIM 3D + hồ sơ kiến trúc / nội thất (M0 → M9 một lượt)
 
 ## Đã phát hành
 
@@ -210,12 +210,25 @@ Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 + ảnh 
   document — khóa ngoài lệnh tạo bước UNDO rỗng). Quy tắc AGENTS.md mục 20 "không xung đột với AutoCAD mặc định". Chờ thử F 567–568. Còn để ý: bước đồng bộ tự
   động sau khi sửa đối tượng tool bằng lệnh AutoCAD (`EditSync`) là một lệnh riêng → có thể cần 2 lần Ctrl+Z — chờ người dùng thử / quyết.
 
+- **Chặng M — mô hình BIM 3D + hồ sơ triển khai** (người dùng yêu cầu 30/10, chốt: làm ngay, cửa sổ riêng nổi, có kéo dời, làm một lượt M0 → M9 rồi thử
+  một lần + sửa một lần), nhánh `claude/m1-bim-scene`, 906 test xanh. ADR-0014, spec `docs/specs/model3d/README.md`.
+  - Cửa sổ 3D nền sáng `TPA_3D_WINDOW` (tab Khung nhìn): xoay / lia / zoom theo con trỏ, góc nhìn chuẩn, tự dựng lại sau mỗi lệnh.
+  - Lọc hạng mục / tầng / phòng / kiểu; hộp cắt (tầng, đối tượng, phòng, trích đoạn); góc nhìn có tên lưu trong bản vẽ.
+  - Chọn hai chiều + bảng thông số sửa được qua lệnh sửa nhanh của module ("forced handles"); kéo dời bằng tay nắm (MOVE của AutoCAD, hút nút lưới / cao
+    trình).
+  - Vật liệu hoàn thiện (⚙ Tiêu chuẩn 2a: màu 3D, hatch cắt / bề mặt); đồ nội thất có cao (`tpa.furniture` v2).
+  - Mặt cắt hatch theo vật liệu + lớp trát + tấm cửa; mặt đứng có cửa + ký hiệu mở.
+  - Khai triển nội thất `TPA_INTERIOR_ELEVATION`; bảng hoàn thiện `TPA_FINISH_SCHEDULE`.
+  - Chờ thử F 658–678. Code chưa chạy trên Windows (đã biên dịch thử với AutoCAD.NET 25.0 trên máy chủ; XAML kiểm ở CI).
+
 ## Cách người dùng làm việc (chốt 24/10)
 
 - Vibe code **chỉ trên web** (claude.ai…). PC `D:\Vide code\TP-Arch` = bản sao để thử, không sửa tay.
 - Cuối phiên AI báo **tên nhánh** → người dùng chạy `THU-NHANH.bat` → thử trong AutoCAD → merge PR → tự phát hành.
 
 ## Việc tiếp theo (theo thứ tự, `docs/plan.md`)
+
+0. **Chặng M** đã code — người dùng thử F 658–678 một lượt → sửa một lượt. Sau đó: MEP (đối tượng) + kiểm tra va chạm trong cửa sổ 3D; cầu thang / mái.
 
 1. **G0**: dim / tag (PR #5 đã merge) + sửa 25/10 (`claude/tags-v3-block-attr`) — chờ thử mục F 263–286.
 2. **Thử chặng I trong AutoCAD** (F 287 → 397) + sửa lỗi; chặng I đã code hết (I1 → I8d).
@@ -227,6 +240,8 @@ Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 + ảnh 
    sàn / phòng đi theo lưới, dim góc / bán kính trong trích đoạn.
 
 ## Chờ người dùng thử trong AutoCAD
+
+- Chặng M: cửa sổ 3D, lọc, hộp cắt, sửa / kéo hai chiều, vật liệu, mặt cắt hatch, khai triển, bảng hoàn thiện (`claude/m1-bim-scene`) — F 658–678.
 
 - R6b: dim kiểu VN + tag T1 — mục F 263–272; tag v2 T2–T4 — mục F 273–275; ký hiệu tag 25/10 (`claude/tags-v3-block-attr`) — F 276–286.
 - I1 quét file đối tác (`claude/interop-plan`) — F 287–291 (cần máy thứ 2 không có TP-Arch, hoặc AutoCAD chưa NETLOAD).
