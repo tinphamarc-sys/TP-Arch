@@ -409,5 +409,96 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(again.Joins["b"].SameAs(first[1]));
             Assert.True(again.Joins["c"].SameAs(first[2]));
         }
+
+        private static Wall Bent(string id, double thickness, params Vector2[] points)
+        {
+            var template = new WallTemplate
+            {
+                Thickness = thickness,
+                Justification = WallJustification.Center,
+                ManualHeight = true,
+                ManualHeightValue = 3000,
+                Finishes = new WallFinishes(),
+            };
+            Wall wall = template.CreateWall(points, false, NewSettings());
+            wall.Id = id;
+            return wall;
+        }
+
+        /// <summary>Mảnh mép (trái / phải) có đoạn thẳng đi qua cả hai điểm (đi liền, không đứt).</summary>
+        private static bool Covers(IEnumerable<WallPiece> pieces, Vector2 a, Vector2 b) =>
+            pieces.Any(p => Enumerable.Range(0, p.Points.Count - 1).Any(i =>
+            {
+                var s = new Segment2(p.Points[i], p.Points[i + 1]);
+                return s.DistanceTo(a) < 1 && s.DistanceTo(b) < 1;
+            }));
+
+        [Fact]
+        public void Stem_Into_Bend_Corner_Keeps_Outer_Face_Of_Next_Segment()
+        {
+            // Ảnh 29/10: tường gấp khúc ngang → xuống (góc ở 0,0), tường trên đi xuống chạm ĐÚNG góc → mép ngoài nhánh dọc bị mất một khúc dưới góc.
+            Wall bent = Bent("bent", 200, P(5000, 0), P(0, 0), P(0, -4000));
+            Wall upper = Line("upper", 0, 4000, 0, 0, 200);
+
+            Join(bent, upper);
+            WallShape shape = WallGeometry.Compute(bent);
+
+            Assert.True(Covers(shape.RightEdgePieces, P(-100, 100), P(-100, -500)));   // mép ngoài nhánh dọc liền từ góc xuống
+            Assert.False(Covers(shape.RightEdgePieces, P(50, 100), P(-50, 100)));       // mặt trên hở dưới chân tường trên
+            Assert.True(Covers(shape.RightEdgePieces, P(5000, 100), P(100, 100)));
+
+            // Ngược lại: tường gấp khúc xuống → phải, tường dưới chạm góc từ dưới lên.
+            Wall gamma = Bent("gamma", 200, P(0, 4000), P(0, 0), P(5000, 0));
+            Wall lower = Line("lower", 0, 0, 0, -4000, 200);
+            Join(gamma, lower);
+            WallShape second = WallGeometry.Compute(gamma);
+            Assert.True(Covers(second.RightEdgePieces, P(-100, 500), P(-100, -100)));
+            Assert.False(Covers(second.RightEdgePieces, P(-50, -100), P(50, -100)));
+        }
+
+        [Fact]
+        public void Stem_Across_Collinear_Vertex_Opens_Both_Segments()
+        {
+            Wall wall = Bent("v", 200, P(0, 4000), P(0, 0), P(0, -4000)); // đỉnh thẳng hàng ngay chỗ thân phụ chạm
+            Wall stem = Line("h", 5000, 0, 0, 0, 200);
+
+            Join(wall, stem);
+            WallShape shape = WallGeometry.Compute(wall);
+
+            Assert.False(Covers(shape.LeftEdgePieces, P(100, 50), P(100, -50)));
+            Assert.True(Covers(shape.LeftEdgePieces, P(100, 4000), P(100, 100)));
+            Assert.True(Covers(shape.LeftEdgePieces, P(100, -100), P(100, -4000)));
+        }
+
+        [Fact]
+        public void Collinear_Pair_Butts_Through_Wall_That_Only_Reaches_Far_Face()
+        {
+            // Ảnh 29/10 "tường không nối vào nhau": tường dọc vẽ tới đúng mặt dưới (góc ngoài) của hai tường ngang thẳng hàng → trước coi là tường liền xuyên qua,
+            // không cho hai tường ngang nối thẳng. Nay hai tường ngang nối thẳng, tường dọc là thân phụ chữ T.
+            Wall vertical = Line("v", 0, 4000, 0, -55, 110);
+            Wall right = Line("r", 0, 0, 5000, 0, 110);
+            Wall left = Line("l", -4000, 0, 0, 0, 110);
+
+            WallJoinResult result = Join(vertical, right, left);
+
+            Assert.Equal(1, result.Butts);
+            Assert.Equal(1, result.Tees);
+            Assert.Equal(EndJoinKind.Stem, vertical.Joins.End!.Kind);
+            Assert.Equal(EndJoinKind.Butt, left.Joins.End!.Kind);
+        }
+
+        [Fact]
+        public void Invalid_And_Switched_Off_Walls_Are_Reported()
+        {
+            Wall off = Line("off", 0, 0, 5000, 0, 200);
+            off.NoJoin = true;
+            Wall bad = Line("bad", 0, 0, 0, 4000, 200);
+            bad.Thickness = 0;
+
+            WallJoinResult result = Join(off, bad);
+
+            Assert.Contains("off", result.Off);
+            Assert.True(result.Invalid.ContainsKey("bad"));
+        }
     }
 }

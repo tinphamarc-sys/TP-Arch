@@ -27,6 +27,9 @@ namespace TPArch.Module.Walls.Commands
     {
         private const short PreviewColor = TransientPreview.TentativeColor; // nét tạm: cam, nét đứt — khác nét thật
 
+        /// <summary>Từ khóa ẩn: phím Tab (gõ số trên dim tạm) gửi vào lượt hỏi điểm của Vẽ tường.</summary>
+        private const string KeyTempDim = "TempDim";
+
         [CommandMethod(WallCommandNames.Draw)]
         public void Draw()
         {
@@ -39,6 +42,9 @@ namespace TPArch.Module.Walls.Commands
                 bool closed = false;
                 bool arcMode = false;
                 Vector2? through = null; // cung qua 3 điểm: điểm trên cung đã bấm, chờ điểm cuối
+                Vector2? cursorAt = null; // vị trí con trỏ lần rê gần nhất (WCS) — Tab tính dim tạm theo chỗ này
+                List<Wall> neighbours = new List<Wall>(); // tường có sẵn trong không gian đang vẽ + phần đã bấm của tường đang vẽ (dim tạm)
+                double dimText = TempDimDisplay.DefaultTextHeight();
 
                 {
                     // Hình xem trước = tường TẠM (nét đứt màu nhấn, khác hẳn nét thật) chạy theo con trỏ ngay từ đoạn đầu, vẽ trong bộ theo dõi con trỏ
@@ -60,10 +66,17 @@ namespace TPArch.Module.Walls.Commands
                         try
                         {
                             Vector2 cursor = e.Context.ComputedPoint.ToVector2();
+                            cursorAt = cursor;
                             List<WallVertex> tentative = WithNext(path, cursor, through, straight: !arcMode);
                             if (tentative.Count >= 2)
                             {
                                 DrawTentative(e.Context.DrawContext, template.CreateWall(tentative, false, settings));
+                            }
+
+                            // Dim tạm của đoạn đang vẽ (tới tường bên cạnh + dài) chạy theo con trỏ — Tab gõ số vào đó (góp ý 29/10, như Revit).
+                            if (!arcMode)
+                            {
+                                TempDimDisplay.Draw(e.Context.DrawContext, DrawDims(path, cursor, template, settings, neighbours, dimText), dimText);
                             }
                         }
                         catch (System.Exception)
@@ -82,12 +95,13 @@ namespace TPArch.Module.Walls.Commands
                         },
                         () =>
                         {
-                            state.Flip();
-                            WallsRuntime.Panel?.RefreshDraw();
-                            refresh();
+                            if (path.Count > 0 && !arcMode)
+                            {
+                                KeyHook.SendKeyword(KeyTempDim); // lượt hỏi điểm dừng → gõ số trên dim tạm
+                            }
                         }))
                     {
-                    string keys = KeyHook.Hint((ToolActions.Cycle, "đường vẽ"), (ToolActions.Flip, "lật phía"));
+                    string keys = KeyHook.Hint((ToolActions.Distance, "khoảng cách"), (ToolActions.Cycle, "đường vẽ"));
                     PromptPointResult first = ed.GetPoint($"\nĐiểm đầu tường ({keys}): ");
                     if (first.Status != PromptStatus.OK)
                     {
@@ -96,6 +110,8 @@ namespace TPArch.Module.Walls.Commands
 
                     picked.Add(first.Value);
                     path.Add(new WallVertex(first.Value.TransformBy(ucs).X, first.Value.TransformBy(ucs).Y));
+                    var collectWarnings = new List<string>();
+                    neighbours = doc.Database.Run(tr => WallCandidate.Collect(tr, doc.Database, collectWarnings)).Select(c => c.Wall).ToList();
                     ed.PointMonitor += monitor;
                     try
                     {
@@ -115,6 +131,7 @@ namespace TPArch.Module.Walls.Commands
                         };
                         options.Keywords.Add("Close", "Dong", "Đóng");
                         options.Keywords.Add("Undo", "Lui", "Lùi");
+                        options.Keywords.Add(KeyTempDim, KeyTempDim, KeyTempDim, false, true); // ẩn — phím Tab gửi
                         if (arcMode)
                         {
                             options.Keywords.Add("Line", "Thang", "Thẳng");
@@ -129,7 +146,14 @@ namespace TPArch.Module.Walls.Commands
                         }
 
                         PromptPointResult next = ed.GetPoint(options);
-                        if (next.Status == PromptStatus.Keyword && next.StringResult == "Close")
+                        if (next.Status == PromptStatus.Keyword && next.StringResult == KeyTempDim)
+                        {
+                            if (!arcMode && cursorAt.HasValue)
+                            {
+                                TypeOnDim(ed, ucs, picked, path, cursorAt.Value, template, settings, neighbours, dimText);
+                            }
+                        }
+                        else if (next.Status == PromptStatus.Keyword && next.StringResult == "Close")
                         {
                             if (path.Count >= 3 || (arcMode && path.Count >= 2))
                             {
@@ -233,6 +257,115 @@ namespace TPArch.Module.Walls.Commands
                 PrintWarnings(ed, renderer.Warnings);
                 AutoJoin(ed, doc.Database, settings);
             });
+        }
+
+        /// <summary>
+        /// Dim tạm của đoạn đang vẽ (đỉnh cuối → con trỏ): tới tường song song gần nhất mỗi bên (kể cả các đoạn đã bấm của chính tường này). Core
+        /// <see cref="WallDrawDims.Compute"/>.
+        /// </summary>
+        private static List<TempDim> DrawDims(
+            List<WallVertex> path, Vector2 cursor, WallTemplate template, ProjectSettings settings, List<Wall> neighbours, double textHeight)
+        {
+            WallVertex last = path[path.Count - 1];
+            if (new Vector2(last.X, last.Y).DistanceTo(cursor) < textHeight)
+            {
+                return new List<TempDim>();
+            }
+
+            Wall segment = template.CreateWall(new[] { new WallVertex(last.X, last.Y), new WallVertex(cursor.X, cursor.Y) }, false, settings);
+            IEnumerable<Wall> others = neighbours;
+            if (path.Count >= 2)
+            {
+                // Đoạn đã bấm của tường đang vẽ (trừ đoạn sát đoạn đang vẽ — chạm nhau ở góc): phòng chữ U → dim tới đoạn đầu.
+                List<WallVertex> done = path.Take(path.Count - 1).Select(v => new WallVertex(v.X, v.Y, v.Bulge)).ToList();
+                if (done.Count >= 2)
+                {
+                    done[done.Count - 1].Bulge = 0;
+                    others = others.Concat(new[] { template.CreateWall(done, false, settings) });
+                }
+            }
+
+            return WallDrawDims.Compute(segment, others);
+        }
+
+        /// <summary>
+        /// Phím Tab khi đang vẽ: ô gõ số đè lên dim tạm (gần nhất trước; trong ô Tab = sang dim kế, Enter = áp, Esc = thôi) — như đặt cửa. Gõ số → dời đoạn đang
+        /// vẽ cho đúng khoảng thông thủy tới tường bên cạnh (điểm đầu đoạn trượt dọc đoạn trước, Core <see cref="WallDrawDims.ShiftStart"/>). Hình tạm + dim đứng yên
+        /// (dim đang gõ tô vàng) trong lúc gõ. Chiều dài: gõ số ở ô Dynamic Input của AutoCAD như cũ.
+        /// </summary>
+        private static void TypeOnDim(Editor ed, Matrix3d ucs, List<Point3d> picked, List<WallVertex> path, Vector2 cursor, WallTemplate template,
+            ProjectSettings settings, List<Wall> neighbours, double textHeight)
+        {
+            List<TempDim> dims = DrawDims(path, cursor, template, settings, neighbours, textHeight);
+            if (dims.Count == 0)
+            {
+                return;
+            }
+
+            WallVertex last = path[path.Count - 1];
+            Wall tentative = template.CreateWall(WithNext(path, cursor, null, straight: true), false, settings);
+            int index = 0;
+            double? typed = null;
+            for (int turn = 0; turn < dims.Count * 4; turn++)
+            {
+                using (var frozen = new TransientPreview())
+                {
+                    foreach (Segment2 dash in TentativeOutline(WallGeometry.Compute(tentative), false))
+                    {
+                        frozen.Add(new Line(dash.Start.ToPoint3d(), dash.End.ToPoint3d()), PreviewColor);
+                    }
+
+                    TempDimDisplay.Draw(frozen, dims, textHeight, index);
+                    ed.UpdateScreen();
+                    Point3d label = TempDimDisplay.LabelPoint(dims[index], textHeight).ToPoint3d();
+                    if (!(TempDimInput.ScreenOf(ed.Document, label) is System.Windows.Point screen))
+                    {
+                        typed = AskDim(ed, dims[index]);
+                        break;
+                    }
+
+                    (double? value, bool other) = DimInputBox.Ask(screen.X, screen.Y, dims[index].Text);
+                    if (!other)
+                    {
+                        typed = value;
+                        break;
+                    }
+                }
+
+                index = (index + 1) % dims.Count;
+            }
+
+            if (!typed.HasValue)
+            {
+                return;
+            }
+
+            TempDim dim = dims[index];
+            Point3d ToUcs(Vector2 wcs, Point3d like) => new Point3d(wcs.X, wcs.Y, like.TransformBy(ucs).Z).TransformBy(ucs.Inverse());
+            if (typed.Value <= 0)
+            {
+                ed.WriteMessage("\nTP-Arch: khoảng cách phải lớn hơn 0.");
+                return;
+            }
+
+            Vector2 moved = WallDrawDims.ShiftStart(path, TempDimRules.WallMoveFor(dim, typed.Value));
+            last.X = moved.X;
+            last.Y = moved.Y;
+            picked[picked.Count - 1] = ToUcs(moved, picked[picked.Count - 1]);
+            ed.WriteMessage($"\nTP-Arch: cách {dim.Target} {N(typed.Value)} mm — vẽ tiếp từ điểm đầu mới.");
+        }
+
+        private static double? AskDim(Editor ed, TempDim dim)
+        {
+            var options = new PromptDistanceOptions($"\nKhoảng cách tới {dim.Target} <{dim.Text}>: ")
+            {
+                AllowNegative = false,
+                AllowNone = true,
+                DefaultValue = dim.Value,
+                UseDefaultValue = true,
+            };
+            PromptDoubleResult result = ed.GetDistance(options);
+            return result.Status == PromptStatus.OK ? result.Value : (double?)null;
         }
 
         /// <summary>Bulge của đoạn từ đỉnh cuối tới <paramref name="next"/>: qua điểm <paramref name="through"/>, hoặc tiếp tuyến đoạn trước (G5b).</summary>
@@ -475,7 +608,7 @@ namespace TPArch.Module.Walls.Commands
             }
 
             Vector2 delta = TempDimRules.WallMoveFor(dims[index], value);
-            List<Wall> changed = TempDimRules.MoveWall(selected.Wall, delta, others.Select(c => c.Wall));
+            List<Wall> changed = TempDimRules.MoveWall(selected.Wall, delta, others.Select(c => c.Wall), dims[index].Segment);
             int count = 0;
             foreach (WallCandidate candidate in new[] { selected }.Concat(others.Where(c => changed.Contains(c.Wall))))
             {

@@ -76,7 +76,7 @@
     <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
       <TextBlock Text="Đường vẽ" Style="{StaticResource Lbl}" Margin="0" />
       <Border Style="{StaticResource Tpa.Kbd}" Margin="5,0,0,0" Visibility="{Binding IsDraw, Converter={StaticResource BoolToVisibility}}">
-        <TextBlock Text="Tab" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource Tpa.Text}" />
+        <TextBlock Text="{Binding CycleKey}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource Tpa.Text}" />
       </Border>
     </StackPanel>
     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6">
@@ -168,6 +168,9 @@
         </Button>
         <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="{Binding Tips[TPA_WALL_MERGE]}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
+        </Button>
+        <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ExplodeCommand}" ToolTip="{Binding Tips[TPA_WALL_EXPLODE]}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Explode}" />
         </Button>
         <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding FilletCommand}" ToolTip="{Binding Tips[TPA_WALL_FILLET]}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Fillet}" />

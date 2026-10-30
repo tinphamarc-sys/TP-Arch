@@ -25,6 +25,7 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
     | CC | cửa | SN | sàn |
     | BR1 | tách tường (BREAK) | PG | phòng |
     | J1 | gộp tường (JOIN) | VT | vẽ trục |
+    | X1 | tách rời tường (EXPLODE) | | |
     | F1 | bo tường (FILLET) | | |
     | CHA1 | vát tường (CHAMFER) | TR1 | cắt tường (TRIM) |
     | EX1 | kéo dài tường (EXTEND) | O1 | offset tường (OFFSET) |
@@ -42,10 +43,10 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 
     | Thao tác | Phím mặc định | Dùng ở |
     | --- | --- | --- |
-    | Đổi đường vẽ | Tab | tường |
-    | Lật phía / bản lề | F | tường, cửa |
+    | Đổi đường vẽ (mép trái → tim → mép phải) | F | tường |
+    | Lật bản lề | F | cửa |
     | Mở vào / ra | V | cửa |
-    | Gõ khoảng cách | Tab | cửa |
+    | Gõ số trên dim tạm | Tab | tường, cửa |
     | Hút giữa | G | cửa |
     | Thông số riêng | T | cửa |
 
@@ -60,8 +61,13 @@ Người dùng yêu cầu chuẩn hóa như chuyên gia và lưu thành quy tắ
 - Hình tạm = **nét đứt màu cam** (ACI 30, nét 8 px / khe 5 px theo độ phóng — Core `Dashes`), có cả hai đầu tường.
   - Chạy theo con trỏ ngay từ đoạn đầu (trước đây chỉ khi vẽ cung).
   - Vẽ trong PointMonitor (`DrawTentative`).
-- Tab / F / đổi trên mini panel → hình tạm vẽ lại ngay (dịch con trỏ 1 điểm ảnh).
+- F / đổi trên mini panel → hình tạm vẽ lại ngay (dịch con trỏ 1 điểm ảnh).
 - Space = xong (không còn chặn Space để lật).
+- **29/10 (góp ý ảnh vẽ tường)**: Tab (đường vẽ) và F (lật phía) cũ làm cùng một việc, nút trên mini panel đổi mà hình tạm "lúc nhảy lúc không" →
+  - **F = đổi đường vẽ** mép trái → tim → mép phải (bộ phím v6 tự chuyển Tab → F nếu người dùng chưa đổi); nút lật vẫn ở mini panel;
+  - **Tab = gõ số trên dim tạm** (spec `docs/specs/walls/temp-dims.md` mục "Khi vẽ tường");
+  - sửa lỗi không vẽ lại: `CursorNudge` để con trỏ ĐỨNG ở chỗ mới 1 điểm ảnh (lần sau dịch ngược), gọi sát nhau &lt; 40 ms chỉ tính một — bản cũ dịch đi rồi
+    trả lại ngay, gọi hai lần liền → con trỏ về chỗ cũ, Windows gộp tin nhắn chuột, AutoCAD không vẽ lại; bấm nút trên mini panel xong trả phím về bản vẽ.
 
 ## 3. Đặt / sửa cửa
 
@@ -112,6 +118,7 @@ F 550–566 (`docs/user-guide/test-autocad-2021.md`).
 | `TPA_WALL_CHAMFER` | CHA1 | CHAMFER | khoảng vát, mặc định 0 (D); kiểu uốn / vát đặc (T); M nhiều | như FILLET; góc đã bo (cung) → bỏ cung, vát lại |
 | `TPA_WALL_SPLIT` | BR1 | BREAK | xóa đoạn giữa hay giữ thành tường riêng (X) | chọn tường = điểm cắt 1 → điểm cắt 2 (F chọn lại điểm 1, Enter cắt đôi); C cả cạnh |
 | `TPA_WALL_MERGE` | J1 | JOIN | — | tường gốc hoặc nhiều tường → (một thì chọn thêm) → nối mọi tường chạm đầu |
+| `TPA_WALL_EXPLODE` | X1 | EXPLODE | — | chọn tường (nhiều một lúc, hoặc chọn sẵn) → mỗi đoạn của tường gấp khúc thành một tường riêng (29/10) |
 | `TPA_WALL_TRIMCAD` | TR1 | TRIM (chế độ nhanh) | — | bấm phần cần bỏ (giữa hai tim tường cắt qua / tới đầu tường), bấm tiếp, Enter xong. Rê chuột → phần sẽ bỏ tô đỏ |
 | `TPA_WALL_EXTEND` | EX1 | EXTEND | — | bấm gần đầu tường → kéo tới tim tường gần nhất phía trước; bấm tiếp, Enter xong |
 | `TPA_WALL_OFFSET` | O1 | OFFSET | khoảng tim → tim, mặc định 1000 (D) | chọn tường → bấm phía → tường mới cùng kiểu (không cửa); lặp, Enter xong |
@@ -122,5 +129,5 @@ F 550–566 (`docs/user-guide/test-autocad-2021.md`).
 - Ranh giới cắt / kéo tới = TIM tường khác (tim tường cắt kéo thêm nửa bề dày tường bị cắt — tường chữ T vẽ tới mặt tường chính vẫn tính). Logic Core `WallEdits`.
 - Chưa làm (bản sau): Shift khi chọn của TRIM / EXTEND (đổi qua lại), tường cong ở EXTEND / OFFSET, M1 dời, MI1 đối xứng (MOVE / MIRROR của AutoCAD đã đồng bộ được).
 - Đổi gõ tắt mặc định → `ShortcutSet.CurrentVersion` tăng + migration bộ đã lưu (v2 28/10: BG → F1 nếu người dùng chưa đổi; thêm BD. v3 28/10: thêm CHA1, TR1,
-  EX1, O1, CO1, AR1 cho lệnh chưa có gõ tắt, nếu gõ tắt còn trống. v4 28/10: TC → BR1, GT → J1 nếu chưa đổi và còn trống; bỏ BD — bo góc đặc thành tùy chọn T).
+  EX1, O1, CO1, AR1 cho lệnh chưa có gõ tắt, nếu gõ tắt còn trống. v4 28/10: TC → BR1, GT → J1 nếu chưa đổi và còn trống; bỏ BD — bo góc đặc thành tùy chọn T. v5 29/10: thêm X1 nếu còn trống).
 

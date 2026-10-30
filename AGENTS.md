@@ -69,7 +69,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      không dùng mũi tên / phím xa làm phím chính;
    - phím một chạm đăng ký qua `KeyHook` + `ToolActions` (gán lại được ở bảng ⌨ Phím tắt) — không viết cứng mã phím;
    - đổi thông số trong lúc vẽ (phím, mini panel) → hình tạm vẽ lại NGAY, không bắt rê chuột;
-   - mỗi lệnh mới có nút ribbon → tự có trong bảng Phím tắt (gõ tắt ghi vào acad.pgp).
+   - mỗi lệnh mới có nút ribbon → tự có trong bảng Phím tắt (gõ tắt ghi vào acad.pgp);
+   - **Tab = gõ số trên dim tạm** (như Revit — chốt 29/10): hình tạm có dim tới đối tượng bên cạnh, Tab mở ô số đè lên dim, Tab trong ô = dim kế; mỗi phím
+     MỘT việc, không hai phím làm cùng việc (vẽ tường: F đổi đường vẽ, Tab dim).
 17. **Hình tạm khác hẳn nét thật**: nét đứt / màu cam `TransientPreview.TentativeColor` (Core `Dashes`); không dùng màu trùng nét bản vẽ.
 18. **Mini panel đứng yên**: mọi mini panel hiện ở chỗ người dùng kéo tới gần nhất (`QuickPanelWindow`, nhớ ui.json); đang hiện thì không tự dời.
 19. **Thứ bậc nút**: mỗi nhóm MỘT nút chính `Tpa.Button.Primary` (cam đặc); nút phụ `Tpa.Button` có icon; thao tác nhỏ `Tpa.IconButton`; xóa = icon thùng
@@ -89,7 +91,7 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 21. **Lệnh sửa đối tượng của tool đi ĐÚNG NHỊP lệnh AutoCAD tương ứng** (người dùng chốt 28/10: "thao tác vẽ tường như đang vẽ nét trong AutoCAD" — người
    quen CAD dùng ngay, không phải học lại; spec `docs/specs/ui/shortcuts.md` mục "Lệnh theo nhịp AutoCAD"):
    - gõ tắt = gõ tắt AutoCAD + `1`: **F1** fillet, **CHA1** chamfer, **TR1** trim, **EX1** extend, **O1** offset, **CO1** copy, **AR1** array, **BR1** break (tách),
-     **J1** join (gộp) (lệnh sau theo cùng cách: M1 move, MI1 mirror…) — khai báo ở `ShortcutRules.DefaultAliases` (đổi được ở ⌨ Phím tắt; đổi gõ tắt mặc định → tăng `ShortcutSet.CurrentVersion` + migration);
+     **J1** join (gộp), **X1** explode (tách rời tường gấp khúc) (lệnh sau theo cùng cách: M1 move, MI1 mirror…) — khai báo ở `ShortcutRules.DefaultAliases` (đổi được ở ⌨ Phím tắt; đổi gõ tắt mặc định → tăng `ShortcutSet.CurrentVersion` + migration);
    - **mỗi thao tác là MỘT lệnh riêng, có thiết lập riêng NHỚ LẠI** (người dùng chốt 28/10): mặc định như AutoCAD (FILLET bán kính 0 — vẫn bo được, ra góc vuông);
      muốn đổi thì gõ MỘT chữ trong lệnh như AutoCAD (R bán kính, D khoảng…) → nhập số; lần sau lệnh dùng luôn số đã nhập, KHÔNG hỏi lại mỗi lần. Lưu bằng
      `TPArch.Cad.AutoCAD.Shortcuts.ToolCommandMemory` (Core `CommandMemory`, khóa + mặc định khai ở đó). Không gộp hai lệnh AutoCAD khác nhau vào một lệnh tool;

@@ -137,14 +137,38 @@ namespace TPArch.Core.Walls
 
             int m = Segments.Count;
             int n = offsetVertices.Count;
-            points.Add(PointAt(ka % m, ta, offset));
-            for (int k = ka; k < kb; k++)
+
+            // Đầu / cuối đoạn trích rơi ĐÚNG đỉnh gấp (vd. khoảng hở chữ T dừng ở góc — lỗi 29/10) → dùng góc của nét dời (điểm vát), không phải điểm vuông góc
+            // trên đoạn kế (thiếu một khúc mép bằng bề dời ở góc ngoài).
+            int? va = CornerAt(ka, ta);
+            int? vb = CornerAt(kb, tb);
+            points.Add(va.HasValue ? offsetVertices[va.Value % n] : PointAt(ka % m, ta, offset));
+            int firstCorner = va.HasValue ? va.Value + 1 : ka + 1;
+            int lastCorner = vb.HasValue ? vb.Value - 1 : kb;
+            for (int c = firstCorner; c <= lastCorner; c++)
             {
-                points.Add(offsetVertices[(k + 1) % n]);
+                points.Add(offsetVertices[c % n]);
             }
 
-            points.Add(PointAt(kb % m, tb, offset));
+            points.Add(vb.HasValue ? offsetVertices[vb.Value % n] : PointAt(kb % m, tb, offset));
             return Polyline2.RemoveDuplicates(points, false);
+        }
+
+        /// <summary>Chỉ số đỉnh gấp (chưa chia lấy dư khi tường kín) nếu điểm (đoạn k, t) trùng đỉnh giữa hai đoạn; null nếu không (hoặc là đầu tường hở).</summary>
+        private int? CornerAt(int k, double t)
+        {
+            int m = Segments.Count;
+            if (Math.Abs(t) <= Tolerance.Length && (k > 0 || Closed))
+            {
+                return k;
+            }
+
+            if (Math.Abs(t - Segments[k % m].Length) <= Tolerance.Length && (k < m - 1 || Closed))
+            {
+                return k + 1;
+            }
+
+            return null;
         }
 
         /// <summary>

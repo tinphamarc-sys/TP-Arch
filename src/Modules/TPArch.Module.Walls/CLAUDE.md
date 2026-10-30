@@ -231,4 +231,11 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `TPA_WALL_MERGE` theo JOIN (J1: `JoinTargets` + Core `WallMerge.MergeAll`). `TPA_WALL_CORNERFILL` đã BỎ — bo góc đặc = phím T của F1 / CHA1 (`ApplySolidCorner`,
   `MeetWalls`, Core `WallFillet.LocateFill / Fill`); xây rỗng ở mini panel hàng "Bo đặc" (`WallQuickViewModel.LoadFill`, patch `FillHollow / FillShell` → `CornerFill.Hollow
   / Shell`). Góc đã bo / vát: Core `WallFillet.Sharpen` bỏ đoạn giữa rồi bo / vát lại.
-
+- 29/10: `TPA_WALL_EXPLODE` (X1, như EXPLODE) trong `Commands/WallCommands.CadEdits.cs` — `TargetWalls` → Core `WallSplit.Explode` mỗi tường; đoạn giữ mã `Update` (mang
+  `OpeningRefs` cũ), đoạn khác `Create` cùng không gian; `AutoJoin`. Icon `Tpa.Icon.Explode` tab + mini panel.
+- 29/10: vẽ tường — phím F = đổi đường vẽ (`ToolActions.Cycle`, bộ phím v6), Tab = gõ số trên dim tạm (`ToolActions.Distance`): `WallCommands.Draw` vẽ dim của đoạn đang vẽ
+  trong PointMonitor (`DrawDims` → Core `WallDrawDims.Compute`, `TempDimDisplay.Draw(ViewportDraw…)`), Tab gửi từ khóa ẩn `TempDim` → `TypeOnDim` (hình tạm + dim đứng yên,
+  `DimInputBox.Ask` → `WallDrawDims.ShiftStart`; không có dim dài — Dynamic Input của AutoCAD lo). Số dim tạm là MText căn giữa, màu đặt trên entity. `CursorNudge` để con trỏ đứng ở chỗ mới + gộp lần gọi sát nhau (sửa hình tạm
+  không vẽ lại). Spec temp-dims.md "Khi vẽ tường".
+- 29/10 (ảnh 3 lỗi): dim tạm tường gấp khúc / kín theo từng đoạn (Core `TempDimRules.WallDims` → `TempDim.Segment`; `MoveByDim` → `MoveWall(…, segment)`), hai dim của
+  một đoạn cùng một đường; `Rejoin` báo tường lỗi không nối được + số tường tắt trim giao (`WallJoinResult.Invalid / Off`).

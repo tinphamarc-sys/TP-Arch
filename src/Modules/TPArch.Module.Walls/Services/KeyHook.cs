@@ -40,12 +40,15 @@ namespace TPArch.Module.Walls.Services
             AcApp.PreTranslateMessage += OnPreTranslateMessage;
         }
 
-        /// <summary>Vẽ tường: đổi đường vẽ (mặc định Tab), lật phía (mặc định F).</summary>
-        public static KeyHook ForWall(Action cycle, Action flip)
+        /// <summary>
+        /// Vẽ tường: đổi đường vẽ mép trái → tim → mép phải (mặc định F), gõ số trên dim tạm tới tường bên cạnh / dài (mặc định Tab). Góp ý 29/10: Tab và F cũ
+        /// (đường vẽ / lật phía) làm cùng một việc → gộp vào F, Tab dành cho dim tạm như đặt cửa.
+        /// </summary>
+        public static KeyHook ForWall(Action cycle, Action dim)
         {
             var hook = new KeyHook();
             hook.Bind(ToolActions.Cycle, cycle);
-            hook.Bind(ToolActions.Flip, flip);
+            hook.Bind(ToolActions.Distance, dim);
             return hook;
         }
 
@@ -102,7 +105,8 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        private static void SendKeyword(string keyword)
+        /// <summary>Gửi từ khóa vào dòng lệnh (lượt hỏi điểm / jig đang chờ nhận như người dùng gõ).</summary>
+        internal static void SendKeyword(string keyword)
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             doc?.SendStringToExecute("_" + keyword + " ", true, false, false);

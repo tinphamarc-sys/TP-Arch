@@ -61,6 +61,13 @@ module `TPArch.Module.Project` (ProjectService, tab, lệnh), dùng chung `TPArc
   "Tạo tầng") → thanh **Danh sách tầng** (ô Dầm mặc định + icon Thêm tầng trên / Thêm tầng hầm / Xóa) → bảng (cột số căn phải); phải = **Xem trước** + tóm tắt
   cùng hàng tiêu đề, **chú giải màu nằm trong ô bản vẽ** (Đang vẽ / Đang chọn / Mặt đất / Hầm); chân bảng: một dòng nhắc (lỗi thay chỗ) + **Hủy** + **Lưu**
   (nút chính). Bỏ ô "Tầng đang vẽ" trong bảng (đổi ở ô đầu khung — nguyên tắc 14). Sửa lỗi ô "Cao dầm mặc định" bị che mất.
+- **Ảnh nhỏ trên tab** (người dùng góp ý 29/10 "khó nhìn quá"): vẽ riêng cho cỡ palette — `ElevationPreview.RenderThumbnail` vẽ theo ĐIỂM ẢNH (rộng 250, chữ 11,
+  nét 1; cao theo số tầng, mỗi khoảng tầng ≥ 16 px, chữ sát nhau tự đẩy lên); `GridPreview.RenderThumbnail` chỉ trục + bóng tên to (size / 14, không quá nửa
+  khoảng hai đầu trục gần nhất), không dim. Ảnh là nút: rê chuột viền nhấn, bấm = mở bảng tầng / bảng lưới. Bảng giữa màn hình vẫn dùng ảnh lớn có dim.
+- **Bảng lưới trục** (người dùng góp ý 29/10 "không có nút lưu"): cùng mẫu "bảng giữa màn hình" — thanh icon thêm nhóm / trục / xóa trên danh sách; thẻ
+  **Mẫu lưới** (chọn mẫu + icon Dùng / Xóa; ô tên + **Lưu mẫu** luôn bấm được, tên trống = `PersonalGridLibrary.SuggestName` "Lưới 5 × 4 trục", trùng → "(2)");
+  giữa: nhãn ngắn thẳng cột + đơn vị, ví dụ cách gõ trong chú thích rê chuột, thẻ **Chung** (đoạn thò, bóng hai đầu, đi theo lưới); phải: icon Kiểm tra lưới, chú
+  giải màu trong ô xem trước; chân bảng: dòng nhắc (thông báo / lỗi thay chỗ) + Hủy + MỘT nút chính có icon Lưu ("Lưu" / "Đặt lưới" / "Vẽ lưới").
 4. **Khung nhìn**: P2c-3+.
 
 ## Khung mặt bằng + ký hiệu cos (P2c-3)

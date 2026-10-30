@@ -16,7 +16,7 @@ namespace TPArch.Core.Shortcuts
     public sealed class ShortcutSet
     {
         /// <summary>2 (28/10): gõ tắt bo tường đổi BG → F1 (như FILLET của AutoCAD + 1 — quy tắc AGENTS.md mục 21), thêm BD (bo góc đặc).</summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 6;
 
         [DataMember(Name = "version", Order = 1)]
         public int Version { get; set; } = CurrentVersion;
@@ -84,20 +84,20 @@ namespace TPArch.Core.Shortcuts
     /// <summary>Thao tác trong lệnh có phím một chạm. Space luôn = xong (như AutoCAD), Esc = hủy — không gán được.</summary>
     public static class ToolActions
     {
-        public const string Flip = "flip";         // Lật: phía tường so với đường vẽ / bản lề cửa trái ↔ phải
+        public const string Flip = "flip";         // Cửa: lật bản lề trái ↔ phải
         public const string Swing = "swing";       // Cửa mở vào ↔ ra
         public const string Cycle = "cycle";       // Tường: đổi đường vẽ (mép trái → tim → mép phải)
-        public const string Distance = "distance"; // Cửa: gõ khoảng cách tới nách ngay trên dim tạm
+        public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách
         public const string Center = "center";     // Cửa: bật / tắt hút vào giữa
         public const string Params = "params";     // Cửa: thông số riêng
 
         /// <summary>(mã, tên hiện, phím mặc định, lệnh dùng) — thứ tự hiện trên bảng Phím tắt.</summary>
         public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
         {
-            (Cycle, "Đổi đường vẽ", "Tab", "Tường"),
-            (Flip, "Lật phía / bản lề", "F", "Tường, Cửa"),
+            (Cycle, "Đổi đường vẽ", "F", "Tường"),
+            (Flip, "Lật bản lề", "F", "Cửa"),
             (Swing, "Mở vào / ra", "V", "Cửa"),
-            (Distance, "Gõ khoảng cách", "Tab", "Cửa"),
+            (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa"),
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
         };
@@ -105,7 +105,7 @@ namespace TPArch.Core.Shortcuts
         /// <summary>Thao tác chạy trong cùng một lệnh (phím không được trùng nhau).</summary>
         public static readonly IReadOnlyList<string[]> Groups = new[]
         {
-            new[] { Cycle, Flip },
+            new[] { Cycle, Distance },
             new[] { Flip, Swing, Distance, Center, Params },
         };
     }
@@ -175,6 +175,7 @@ namespace TPArch.Core.Shortcuts
             ("CC", "TPA_OPENING_ADD", "Đặt cửa"),
             ("BR1", "TPA_WALL_SPLIT", "Tách tường (như BREAK)"),
             ("J1", "TPA_WALL_MERGE", "Gộp tường (như JOIN)"),
+            ("X1", "TPA_WALL_EXPLODE", "Tách rời tường (như EXPLODE)"),
             ("F1", "TPA_WALL_FILLET", "Bo tường (như FILLET)"),
             ("CHA1", "TPA_WALL_CHAMFER", "Vát tường (như CHAMFER)"),
             ("TR1", "TPA_WALL_TRIMCAD", "Cắt tường (như TRIM)"),
@@ -354,7 +355,9 @@ namespace TPArch.Core.Shortcuts
         /// Nâng bộ phím đã lưu lên <see cref="ShortcutSet.CurrentVersion"/>. v1 → v2: gõ tắt mặc định cũ BG của bo tường → F1 (giữ nếu người dùng đã đổi khác hoặc F1
         /// đã dùng); thêm BD cho bo góc đặc nếu lệnh đó chưa có gõ tắt và BD còn trống. v2 → v3: thêm gõ tắt các lệnh theo nhịp AutoCAD (CHA1, TR1, EX1, O1, CO1, AR1)
         /// cho lệnh chưa có gõ tắt, nếu gõ tắt đó còn trống. v3 → v4: tách / gộp theo BREAK / JOIN — TC → BR1, GT → J1 (nếu người dùng chưa đổi và gõ tắt mới còn
-        /// trống); bỏ gõ tắt của lệnh bo góc đặc riêng (đã thành tùy chọn T của bo / vát tường).
+        /// trống); bỏ gõ tắt của lệnh bo góc đặc riêng (đã thành tùy chọn T của bo / vát tường). v4 → v5: thêm X1 (tách rời tường như EXPLODE) nếu lệnh chưa có
+        /// gõ tắt và X1 còn trống. v5 → v6 (góp ý 29/10: Tab và F khi vẽ tường cùng việc): đổi đường vẽ Tab → F, Tab nhường cho gõ số trên dim tạm (giữ nếu người
+        /// dùng đã đổi phím khác Tab, hoặc đã gán F cho gõ số).
         /// </summary>
         private static void Migrate(ShortcutSet set)
         {
@@ -397,6 +400,20 @@ namespace TPArch.Core.Shortcuts
                     {
                         found.Alias = alias;
                     }
+                }
+            }
+
+            if (set.Version < 5 && !set.Aliases.Any(a => string.Equals(a.Command, "TPA_WALL_EXPLODE", StringComparison.OrdinalIgnoreCase)) && !Used("X1"))
+            {
+                set.Aliases.Add(new CommandAlias("X1", "TPA_WALL_EXPLODE"));
+            }
+
+            if (set.Version < 6 && KeyOf(set, ToolActions.Cycle) == "Tab" && KeyOf(set, ToolActions.Distance) != "F")
+            {
+                ToolKey? cycle = set.Keys.FirstOrDefault(k => string.Equals(k.Action, ToolActions.Cycle, StringComparison.Ordinal));
+                if (cycle != null)
+                {
+                    cycle.Key = "F";
                 }
             }
 

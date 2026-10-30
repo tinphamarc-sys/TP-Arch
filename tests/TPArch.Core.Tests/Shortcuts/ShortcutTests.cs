@@ -17,6 +17,7 @@ namespace TPArch.Core.Tests.Shortcuts
             Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(set, " tt "));
             Assert.Equal("F", ShortcutRules.KeyOf(set, ToolActions.Flip));
             Assert.Equal("Tab", ShortcutRules.KeyOf(set, ToolActions.Distance));
+            Assert.Equal("F", ShortcutRules.KeyOf(set, ToolActions.Cycle)); // vẽ tường: F đổi đường vẽ, Tab gõ số trên dim tạm (29/10)
             Assert.Equal(0x09, ShortcutRules.VirtualKey("tab"));
             Assert.Equal('F', ShortcutRules.VirtualKey("f"));
         }
@@ -97,6 +98,17 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Version4_Adds_Explode_Alias_When_Free()
+        {
+            ShortcutSet v4 = ShortcutRules.Deserialize("{\"version\":4,\"aliases\":[{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+            ShortcutSet taken = ShortcutRules.Deserialize("{\"version\":4,\"aliases\":[{\"alias\":\"X1\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+
+            Assert.Equal("TPA_WALL_EXPLODE", ShortcutRules.CommandOf(v4, "X1"));
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(taken, "X1"));
+            Assert.Equal("X1", ShortcutRules.AliasOf(ShortcutRules.Defaults(), "TPA_WALL_EXPLODE"));
+        }
+
+        [Fact]
         public void Tooltip_Shows_Name_And_Current_Alias()
         {
             ShortcutSet set = ShortcutRules.Defaults();
@@ -125,11 +137,26 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Version5_Moves_Wall_Cycle_From_Tab_To_F_Unless_User_Changed_It()
+        {
+            ShortcutSet old = ShortcutRules.Deserialize(
+                "{\"version\":5,\"aliases\":[],\"keys\":[{\"action\":\"cycle\",\"key\":\"Tab\"},{\"action\":\"distance\",\"key\":\"Tab\"}]}");
+            Assert.Equal("F", ShortcutRules.KeyOf(old, ToolActions.Cycle));
+            Assert.Equal("Tab", ShortcutRules.KeyOf(old, ToolActions.Distance));
+            Assert.Empty(ShortcutRules.Problems(old));
+
+            ShortcutSet custom = ShortcutRules.Deserialize(
+                "{\"version\":5,\"aliases\":[],\"keys\":[{\"action\":\"cycle\",\"key\":\"Q\"}]}");
+            Assert.Equal("Q", ShortcutRules.KeyOf(custom, ToolActions.Cycle));
+            Assert.Equal(ShortcutSet.CurrentVersion, custom.Version);
+        }
+
+        [Fact]
         public void Broken_File_Falls_Back_And_New_Actions_Get_Defaults()
         {
             Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);
 
-            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":4,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":5,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
             Assert.Single(old.Aliases);
             Assert.Equal("Q", ShortcutRules.KeyOf(old, ToolActions.Flip));
             Assert.Equal("V", ShortcutRules.KeyOf(old, ToolActions.Swing));

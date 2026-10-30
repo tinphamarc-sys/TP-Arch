@@ -100,6 +100,9 @@
           <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding MergeCommand}" ToolTip="{Binding Tips[TPA_WALL_MERGE]}">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Merge}" />
           </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ExplodeCommand}" ToolTip="{Binding Tips[TPA_WALL_EXPLODE]}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Explode}" />
+          </Button>
           <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TrimCommand}" ToolTip="{Binding Tips[TPA_WALL_TRIM]}">
             <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Trim}" />
           </Button>

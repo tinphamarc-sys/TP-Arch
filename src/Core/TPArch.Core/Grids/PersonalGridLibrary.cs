@@ -61,6 +61,25 @@ namespace TPArch.Core.Grids
             return null;
         }
 
+        /// <summary>
+        /// Tên gợi ý khi người dùng lưu mẫu mà chưa gõ tên: "Lưới 5 × 4 trục" (số trục từng nhóm, "+ n" trục lẻ); trùng mẫu đã có → thêm " (2)", " (3)"…
+        /// </summary>
+        public string SuggestName(GridSystem grid)
+        {
+            GridSystem system = grid ?? new GridSystem();
+            List<string> parts = system.Groups.Select(g => system.AxesOf(g.Id).Count).Where(n => n > 0).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            int free = system.Axes.Count(a => string.IsNullOrEmpty(a.Group) || system.FindGroup(a.Group) is null);
+            string counts = parts.Count == 0 ? free.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Join(" × ", parts) + (free > 0 ? $" + {free}" : string.Empty);
+            string name = $"Lưới {counts} trục";
+            string candidate = name;
+            for (int k = 2; Templates.Any(t => string.Equals(t.Name, candidate, StringComparison.OrdinalIgnoreCase)); k++)
+            {
+                candidate = $"{name} ({k})";
+            }
+
+            return candidate;
+        }
+
         public bool Remove(string name) =>
             Templates.RemoveAll(t => string.Equals(t.Name, (name ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)) > 0;
 

@@ -78,9 +78,10 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader("Vẽ tường", LevelName(), WallIcon);
             window.SetHints(new[]
             {
-                (ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"), (ToolShortcuts.KeyName(ToolActions.Flip), "lật phía"),
+                (ToolShortcuts.KeyName(ToolActions.Distance), "khoảng cách"), (ToolShortcuts.KeyName(ToolActions.Cycle), "đường vẽ"),
                 (string.Empty, "gõ số = dài"), ("Space", "xong"), ("Esc", "hủy"),
             });
+            _viewModel.CycleKey = ToolShortcuts.KeyName(ToolActions.Cycle);
             RefreshDraw();
             Show(window);
             return new Closer(this, Mode.Draw);
@@ -274,6 +275,7 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 RefreshDraw();
+                QuickPanelWindow.FocusDrawing(); // phím F / Tab trở lại bản vẽ ngay; hình tạm vẽ lại khi con trỏ về bản vẽ
                 _drawChanged?.Invoke();
                 return;
             }

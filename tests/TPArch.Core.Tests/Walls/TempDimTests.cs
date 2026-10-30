@@ -82,5 +82,44 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(1250, TempDimRules.Snap(1247, 10), 6);
             Assert.Equal(1247.3, TempDimRules.Snap(1247.3, 0), 6);
         }
+
+        [Fact]
+        public void WallDims_Both_Sides_On_One_Line()
+        {
+            // Ảnh 29/10: tường bên trái ngắn (chồng một phần), tường bên phải dài → hai dim lệch độ cao. Nay cùng một đường, ở giữa phần chồng chung.
+            Wall selected = Line(3000, 0, 3000, 6000);
+            var others = new List<Wall> { Line(0, 0, 0, 4000), Line(7000, 2000, 7000, 9000) };
+
+            List<TempDim> dims = TempDimRules.WallDims(selected, others);
+
+            Assert.Equal(2, dims.Count);
+            Assert.Equal(dims[0].From.Y, dims[1].From.Y, 6);
+            Assert.Equal(3000, dims[0].From.Y, 6); // giữa tường chọn (3000) nằm trong phần chung 2000..4000
+        }
+
+        [Fact]
+        public void WallDims_Bent_Wall_Has_Dims_Per_Segment_And_Moves_One_Segment()
+        {
+            // Ảnh 29/10: tường gấp khúc chọn vào không có dim. Chữ L: đoạn dọc x = 0 (y 6000 → 2000), đoạn ngang y = 2000 (x 0 → 5000).
+            Wall bent = new WallTemplate { Thickness = 200, Justification = WallJustification.Center }
+                .CreateWall(new[] { P(0, 6000), P(0, 2000), P(5000, 2000) }, false, NewSettings());
+            var others = new List<Wall> { Line(-3000, 0, -3000, 8000), Line(-4000, 0, 6000, 0) };
+
+            List<TempDim> dims = TempDimRules.WallDims(bent, others);
+
+            TempDim vertical = Assert.Single(dims, d => d.Segment == 0);
+            TempDim horizontal = Assert.Single(dims, d => d.Segment == 1);
+            Assert.Equal(2800, vertical.Value, 6);   // tới tường x = −3000
+            Assert.Equal(1800, horizontal.Value, 6); // tới tường y = 0
+
+            // Gõ 1500 vào dim của đoạn ngang: chỉ đoạn ngang hạ xuống 300; góc trượt dọc đoạn dọc, đầu hở dời thẳng.
+            Vector2 delta = TempDimRules.WallMoveFor(horizontal, 1500);
+            TempDimRules.MoveWall(bent, delta, others, horizontal.Segment);
+            Assert.Equal(6000, bent.Path[0].Y, 6);
+            Assert.Equal(0, bent.Path[1].X, 6);
+            Assert.Equal(1700, bent.Path[1].Y, 6);
+            Assert.Equal(5000, bent.Path[2].X, 6);
+            Assert.Equal(1700, bent.Path[2].Y, 6);
+        }
     }
 }

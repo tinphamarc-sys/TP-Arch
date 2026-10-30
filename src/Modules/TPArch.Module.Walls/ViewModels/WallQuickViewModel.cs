@@ -38,6 +38,7 @@ namespace TPArch.Module.Walls.ViewModels
         private bool _showFill;
         private bool _fillHollow;
         private string _fillShell = string.Empty;
+        private string _cycleKey = "F";
         private string _shellCommitted = string.Empty;
 
         public WallQuickViewModel()
@@ -49,6 +50,7 @@ namespace TPArch.Module.Walls.ViewModels
             FilletCommand = new RelayCommand(() => FilletRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             CopyCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Copy), () => _isEdit);
             ArrayCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Array), () => _isEdit);
+            ExplodeCommand = new RelayCommand(() => CommandRequested?.Invoke(this, WallCommandNames.Explode), () => _isEdit);
             CommitOffsetCommand = new RelayCommand(CommitOffset);
             CommitHeightCommand = new RelayCommand(CommitHeight);
             CommitShellCommand = new RelayCommand(CommitShell);
@@ -78,6 +80,8 @@ namespace TPArch.Module.Walls.ViewModels
 
         public ICommand ArrayCommand { get; }
 
+        public ICommand ExplodeCommand { get; }
+
         /// <summary>Chú thích rê chuột "Tên · gõ tắt" (host gán mỗi lần hiện bảng; XAML bind <c>Tips[TPA_…]</c>).</summary>
         public IReadOnlyDictionary<string, string> Tips
         {
@@ -92,8 +96,15 @@ namespace TPArch.Module.Walls.ViewModels
         /// <summary>Ô Bước chỉ khi sửa tường (khi vẽ dùng gõ chiều dài của AutoCAD).</summary>
         public bool ShowStep => _isEdit;
 
-        /// <summary>Đang vẽ (phím Tab = đổi đường vẽ); khi sửa, Tab dành cho gõ số dim tạm.</summary>
+        /// <summary>Đang vẽ (hiện phím đổi đường vẽ cạnh nhãn Đường vẽ).</summary>
         public bool IsDraw => !_isEdit;
+
+        /// <summary>Phím đổi đường vẽ theo bảng Phím tắt (host gán khi mở bảng vẽ) — trước đây viết cứng "Tab" nên vẫn hiện Tab sau khi đổi sang F (góp ý 29/10).</summary>
+        public string CycleKey
+        {
+            get => _cycleKey;
+            set => SetProperty(ref _cycleKey, value ?? string.Empty);
+        }
 
         public IReadOnlyList<StepOption> Steps => StepOption.All;
 

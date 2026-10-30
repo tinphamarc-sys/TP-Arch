@@ -14,14 +14,26 @@
         <Setter Property="FontSize" Value="10.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
       </Style>
-      <!-- Ô xem trước: nền bản vẽ, khung đủ 4 cạnh (nguyên tắc 19) -->
-      <Style x:Key="PreviewFrame" TargetType="Border">
-        <Setter Property="Background" Value="#1E1E1E" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="6" />
+      <!-- Ảnh xem trước = nút mở bảng: nền bản vẽ, khung đủ 4 cạnh (nguyên tắc 19), rê chuột viền nhấn. Ảnh vẽ theo điểm ảnh (RenderThumbnail) → hiện ~1 : 1,
+           không thu nhỏ thành nét mảnh / chữ li ti. -->
+      <Style x:Key="PreviewButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Frame" Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="8">
+                <ContentPresenter HorizontalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
       </Style>
     </ResourceDictionary>
   </UserControl.Resources>
@@ -98,9 +110,9 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Border Style="{StaticResource PreviewFrame}">
-            <Image Source="{Binding ElevationPreview}" Height="120" Stretch="Uniform" />
-          </Border>
+          <Button Style="{StaticResource PreviewButton}" Command="{Binding EditLevelsCommand}" ToolTip="Sửa tầng">
+            <Image Source="{Binding ElevationPreview}" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="260" />
+          </Button>
         </StackPanel>
       </Expander>
 
@@ -129,9 +141,9 @@
             </StackPanel>
           </DockPanel>
           <TextBlock Text="{Binding GridSummary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0" />
-          <Border Style="{StaticResource PreviewFrame}">
-            <Image Source="{Binding GridPreviewImage}" Height="130" Stretch="Uniform" />
-          </Border>
+          <Button Style="{StaticResource PreviewButton}" Command="{Binding EditGridCommand}" ToolTip="Sửa lưới">
+            <Image Source="{Binding GridPreviewImage}" Stretch="Uniform" MaxHeight="240" />
+          </Button>
         </StackPanel>
       </Expander>
 

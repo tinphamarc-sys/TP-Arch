@@ -18,6 +18,12 @@ namespace TPArch.Core.Walls
 
         public int Butts { get; internal set; }
 
+        /// <summary>Tường bỏ qua vì thông số lỗi (Id → lỗi đầu tiên) — không nối với tường nào; báo người dùng (29/10: "tường không nối vào nhau").</summary>
+        public Dictionary<string, string> Invalid { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Tường đang tắt trim giao (ô "Không trim giao").</summary>
+        public List<string> Off { get; } = new List<string>();
+
         public int Total => Corners + Tees + Crosses + Butts;
     }
 
@@ -47,7 +53,13 @@ namespace TPArch.Core.Walls
                 }
 
                 result.Joins[wall.Id] = new WallJoins();
-                if (!wall.NoJoin && WallValidator.Validate(new Wall
+                if (wall.NoJoin)
+                {
+                    result.Off.Add(wall.Id);
+                    continue;
+                }
+
+                IReadOnlyList<string> errors = WallValidator.Validate(new Wall
                 {
                     Id = wall.Id,
                     Thickness = wall.Thickness,
@@ -56,9 +68,14 @@ namespace TPArch.Core.Walls
                     Closed = wall.Closed,
                     Path = wall.Path,
                     Finishes = wall.Finishes,
-                }).Count == 0)
+                });
+                if (errors.Count == 0)
                 {
                     infos.Add(new Info(wall, result.Joins[wall.Id]));
+                }
+                else
+                {
+                    result.Invalid[wall.Id] = errors[0];
                 }
             }
 
@@ -542,13 +559,55 @@ namespace TPArch.Core.Walls
             return (start + Math.Min(ta.Value, tb.Value), start + Math.Max(ta.Value, tb.Value));
         }
 
-        /// <summary>Hở nét <paramref name="line"/> (dời <paramref name="offset"/>, đoạn k) của O giữa hai nét dời a, b của W (đoạn j).</summary>
+        /// <summary>
+        /// Hở nét <paramref name="line"/> (dời <paramref name="offset"/>, đoạn k) của O giữa hai nét dời a, b của W (đoạn j). Mỗi đoạn của O chỉ hở trong PHẦN CỦA
+        /// NÓ: ở đỉnh gấp khoảng hở dừng đúng đỉnh (lỗi 29/10 — thân phụ chạm ngay góc gấp của tường gấp khúc: khoảng hở lố qua góc ăn mất mép đoạn kế bằng bề dày
+        /// thân phụ). Thân phụ phủ qua đỉnh (đoạn kế thẳng hàng / gần thẳng) → đoạn kế hở tiếp phần của nó. Đầu tường hở vẫn được lố (đoạn kéo dài khi nối).
+        /// </summary>
         private static void AddGap(Info o, int k, string line, double offset, Info w, int j, double a, double b)
         {
-            (double from, double to)? span = Span(o, k, offset, w, j, a, b);
-            if (span.HasValue && span.Value.to - span.Value.from > Tolerance.Length)
+            int count = o.Frame.Segments.Count;
+            foreach (int step in new[] { 0, -1, 1 })
             {
-                o.Joins.Gaps.Add(new LineGap { Line = line, From = span.Value.from, To = span.Value.to, OtherId = w.Wall.Id });
+                int s = k + step;
+                if (o.Wall.Closed)
+                {
+                    s = ((s % count) + count) % count;
+                }
+                else if (s < 0 || s >= count)
+                {
+                    continue;
+                }
+
+                if (step != 0 && s == k)
+                {
+                    continue;
+                }
+
+                (double from, double to)? span = Span(o, s, offset, w, j, a, b);
+                if (!span.HasValue)
+                {
+                    continue;
+                }
+
+                double segmentFrom = o.Frame.SegmentStart(s);
+                double segmentTo = segmentFrom + o.Frame.Segments[s].Length;
+                if (step != 0)
+                {
+                    // Đoạn kế chỉ hở khi thân phụ phủ qua đỉnh chung (khoảng hở chứa đỉnh) — không lấy giao điểm xa của các đường thẳng vô hạn.
+                    double vertex = step < 0 ? segmentTo : segmentFrom;
+                    if (span.Value.from > vertex + Tolerance.Length || span.Value.to < vertex - Tolerance.Length)
+                    {
+                        continue;
+                    }
+                }
+
+                double gapFrom = s > 0 || o.Wall.Closed ? Math.Max(span.Value.from, segmentFrom) : span.Value.from;
+                double gapTo = s < count - 1 || o.Wall.Closed ? Math.Min(span.Value.to, segmentTo) : span.Value.to;
+                if (gapTo - gapFrom > Tolerance.Length)
+                {
+                    o.Joins.Gaps.Add(new LineGap { Line = line, From = gapFrom, To = gapTo, OtherId = w.Wall.Id });
+                }
             }
         }
 
@@ -596,7 +655,8 @@ namespace TPArch.Core.Walls
 
             /// <summary>
             /// Điểm <paramref name="p"/> nằm trong THÂN (giữa hai mặt, giữa đoạn — không phải đầu hở) của một tường thứ ba khác
-            /// <paramref name="a"/>, <paramref name="b"/>.
+            /// <paramref name="a"/>, <paramref name="b"/>. Tường thứ ba phải đi QUA hẳn cặp a–b (đầu hở cách p quá nửa bề dày cặp): tường chỉ chạm tới mặt xa của cặp
+            /// (vd. vẽ tới đúng góc ngoài của chỗ chữ T — lỗi 29/10 "tường không nối vào nhau") là thân phụ, cặp vẫn nối thẳng.
             /// </summary>
             public bool InsideBody(Vector2 p, Info a, Info b)
             {
@@ -607,7 +667,7 @@ namespace TPArch.Core.Walls
                         Segment2 s = o.Frame.Segments[k];
                         double t = (p - s.Start).Dot(s.Direction);
                         double h = s.Direction.Cross(p - s.Start);
-                        if (o.Interior(k, t, o.Thickness / 2)
+                        if (o.Interior(k, t, (Math.Max(o.Thickness, Math.Max(a.Thickness, b.Thickness)) / 2) + Tolerance.Length)
                             && h >= o.Layout.RightFace - Tolerance.Length && h <= o.Layout.LeftFace + Tolerance.Length)
                         {
                             return true;
