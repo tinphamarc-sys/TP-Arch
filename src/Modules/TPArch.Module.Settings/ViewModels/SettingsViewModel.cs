@@ -54,6 +54,8 @@ namespace TPArch.Module.Settings.ViewModels
             _stagePending = stagePending ?? throw new ArgumentNullException(nameof(stagePending));
 
             AddMaterialCommand = new RelayCommand(AddMaterial);
+            AddFinishCommand = new RelayCommand(AddFinish);
+            RemoveFinishCommand = new RelayCommand(RemoveFinish, () => SelectedFinish != null);
             RemoveMaterialCommand = new RelayCommand(RemoveMaterial, () => SelectedMaterial != null);
             AddDoorTypeCommand = new RelayCommand(AddDoorType);
             RemoveDoorTypeCommand = new RelayCommand(RemoveDoorType, () => SelectedDoorType != null);
@@ -68,6 +70,21 @@ namespace TPArch.Module.Settings.ViewModels
         }
 
         public ObservableCollection<MaterialRowViewModel> Materials { get; } = new ObservableCollection<MaterialRowViewModel>();
+
+        /// <summary>Vật liệu hoàn thiện / kết cấu cho 3D, mặt cắt, khai triển (chặng M6).</summary>
+        public ObservableCollection<MaterialRowViewModel> FinishMaterials { get; } = new ObservableCollection<MaterialRowViewModel>();
+
+        private MaterialRowViewModel? _selectedFinish;
+
+        public MaterialRowViewModel? SelectedFinish
+        {
+            get => _selectedFinish;
+            set => SetProperty(ref _selectedFinish, value);
+        }
+
+        public ICommand AddFinishCommand { get; }
+
+        public ICommand RemoveFinishCommand { get; }
 
         public ObservableCollection<DoorTypeRowViewModel> DoorTypes { get; } = new ObservableCollection<DoorTypeRowViewModel>();
 
@@ -262,6 +279,14 @@ namespace TPArch.Module.Settings.ViewModels
                     Materials.Add(row);
                 }
 
+                FinishMaterials.Clear();
+                foreach (MaterialDefinition m in TPArch.Core.Bim3d.MaterialLibrary.Finishes(_loaded))
+                {
+                    var row = new MaterialRowViewModel(m, MarkDirty, _hatchPicker);
+                    row.RememberDrawingScale(_loaded.DrawingScale);
+                    FinishMaterials.Add(row);
+                }
+
                 DoorTypes.Clear();
                 foreach (DoorTypeDefinition d in _loaded.DoorTypes)
                 {
@@ -311,6 +336,7 @@ namespace TPArch.Module.Settings.ViewModels
             settings.WallHeight.Manual = ManualWallHeight;
             settings.WallHeight.ManualValue = ManualWallHeightValue;
             settings.Materials = Materials.Select(m => m.ToModel()).ToList();
+            settings.FinishMaterials = FinishMaterials.Select(m => m.ToModel()).ToList();
             settings.DoorTypes = DoorTypes.Select(d => d.ToModel()).ToList();
             settings.Layers = Layers.Select(l => l.ToModel()).ToList();
             settings.Naming.Rules = NamingRules.Select(r => r.ToModel()).ToList();
@@ -344,6 +370,27 @@ namespace TPArch.Module.Settings.ViewModels
             Materials.Add(row);
             SelectedMaterial = row;
             MarkDirty();
+        }
+
+        private void AddFinish()
+        {
+            var row = new MaterialRowViewModel(
+                new MaterialDefinition(NewId("finish"), "Hoàn thiện mới", string.Empty, string.Empty, 1) { Color = "#E6E2DA" },
+                MarkDirty,
+                _hatchPicker);
+            row.RememberDrawingScale(DrawingScale);
+            FinishMaterials.Add(row);
+            SelectedFinish = row;
+            MarkDirty();
+        }
+
+        private void RemoveFinish()
+        {
+            if (SelectedFinish != null && FinishMaterials.Remove(SelectedFinish))
+            {
+                SelectedFinish = null;
+                MarkDirty();
+            }
         }
 
         private void RemoveMaterial()

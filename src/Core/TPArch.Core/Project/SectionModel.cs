@@ -27,6 +27,18 @@ namespace TPArch.Core.Project
         public const string Beam = "beam";
 
         public const string Slab = "slab";
+
+        /// <summary>Lớp trát / hoàn thiện tường (chặng M7).</summary>
+        public const string Finish = "finish";
+
+        /// <summary>Cánh cửa đi trong lỗ mở (chặng M7 / M8 — mặt đứng thấy cửa).</summary>
+        public const string Door = "door";
+
+        /// <summary>Kính cửa sổ trong lỗ mở.</summary>
+        public const string Window = "window";
+
+        /// <summary>Đồ nội thất (khai triển nội thất, chặng M8).</summary>
+        public const string Furniture = "furniture";
     }
 
     /// <summary>Lỗ mở của một đoạn tường: A → B trên tim đoạn (mặt bằng), cao độ đáy / đỉnh tuyệt đối (mm).</summary>
@@ -100,15 +112,31 @@ namespace TPArch.Core.Project
             : new Vector2(Footprint.Average(p => p.X), Footprint.Average(p => p.Y));
 
         /// <summary>Đổi toạ độ mặt bằng (vd. toàn cục → cục bộ lưới của tầng).</summary>
+        /// <summary>Mã vật liệu (tường: vật liệu tường; bê tông; hoàn thiện…) — hatch mặt cắt / bề mặt theo vật liệu (chặng M7). Rỗng = theo loại.</summary>
+        public string Material { get; private set; } = string.Empty;
+
+        /// <summary>Tên hiển thị (ghi chú vật liệu trên khai triển, chặng M8).</summary>
+        public string Label { get; private set; } = string.Empty;
+
+        public SectionSolid WithMaterial(string? material, string? label = null)
+        {
+            Material = material ?? string.Empty;
+            Label = label ?? Label;
+            return this;
+        }
+
+        /// <summary>Đổi toạ độ mặt bằng (vd. toàn cục → cục bộ lưới của tầng).</summary>
         public SectionSolid Map(Func<Vector2, Vector2> map) =>
-            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)), Arc, Sequence);
+            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)), Arc, Sequence)
+                .WithMaterial(Material, Label);
     }
 
     /// <summary>Hình chữ nhật trên khung đứng (toạ độ khung: X dọc đường cắt, Y = cos mm).</summary>
     public sealed class SectionRect
     {
-        public SectionRect(double x0, double x1, double y0, double y1, string kind = "")
+        public SectionRect(double x0, double x1, double y0, double y1, string kind = "", string material = "")
         {
+            Material = material ?? string.Empty;
             X0 = Math.Min(x0, x1);
             X1 = Math.Max(x0, x1);
             Y0 = Math.Min(y0, y1);
@@ -125,6 +153,9 @@ namespace TPArch.Core.Project
         public double Y1 { get; }
 
         public string Kind { get; }
+
+        /// <summary>Mã vật liệu của khối sinh ra ô này (<see cref="SectionSolid.Material"/>).</summary>
+        public string Material { get; }
 
         public double Width => X1 - X0;
 
@@ -145,6 +176,26 @@ namespace TPArch.Core.Project
     }
 
     /// <summary>Kết quả: phần bị cắt (tô đặc + nét đậm) và nét nhìn thấy phía sau (nét mảnh, đã bỏ phần bị che).</summary>
+    /// <summary>Một mặt nhìn thấy phía sau trên mặt đứng / khai triển: ô của khối + lỗ mở + độ sâu + nhãn (chặng M8).</summary>
+    public sealed class SectionFace
+    {
+        public SectionFace(SectionRect rect, IEnumerable<SectionRect> holes, double depth, string label)
+        {
+            Rect = rect;
+            Holes = holes?.ToList() ?? new List<SectionRect>();
+            Depth = depth;
+            Label = label ?? string.Empty;
+        }
+
+        public SectionRect Rect { get; }
+
+        public List<SectionRect> Holes { get; }
+
+        public double Depth { get; }
+
+        public string Label { get; }
+    }
+
     public sealed class SectionDrawing
     {
         public List<SectionRect> Cuts { get; } = new List<SectionRect>();
@@ -153,6 +204,12 @@ namespace TPArch.Core.Project
         public List<Segment2> CutOutline { get; } = new List<Segment2>();
 
         public List<Segment2> Beyond { get; } = new List<Segment2>();
+
+        /// <summary>
+        /// Mặt nhìn thấy phía sau (mỗi khối không bị cắt một ô, kèm vật liệu, loại, độ sâu, nhãn) — hatch bề mặt / ghi chú vật liệu ở mặt đứng và
+        /// khai triển (chặng M8). Xếp từ xa → gần.
+        /// </summary>
+        public List<SectionFace> Faces { get; } = new List<SectionFace>();
     }
 
     /// <summary>
@@ -179,13 +236,19 @@ namespace TPArch.Core.Project
             public string Arc = string.Empty;
 
             public int Sequence;
+
+            public string Label = string.Empty;
         }
 
         /// <summary>
         /// <paramref name="cut"/> = false (mặt đứng): không cắt gì, mọi khối phía nhìn là hình chiếu. Khối nằm hẳn sau lưng người nhìn
         /// (độ sâu lớn nhất ≤ 0) bị bỏ. Nét chỉ lấy trong đoạn 0 … chiều dài đường cắt.
         /// </summary>
-        public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut = true)
+        public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut = true) =>
+            Build(start, end, lookLeft, solids, cut, double.PositiveInfinity);
+
+        /// <param name="maxDepth">Giới hạn độ sâu nhìn (mm, chặng M7): khối có điểm gần nhất xa hơn thì bỏ.</param>
+        public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut, double maxDepth)
         {
             var drawing = new SectionDrawing();
             double length = start.DistanceTo(end);
@@ -209,10 +272,14 @@ namespace TPArch.Core.Project
                 }
 
                 double[] depths = solid.Footprint.Select(Depth).ToArray();
-                double maxDepth = depths.Max();
-                if (maxDepth <= Tol)
+                if (depths.Max() <= Tol)
                 {
                     continue; // sau lưng người nhìn
+                }
+
+                if (depths.Min() > maxDepth)
+                {
+                    continue; // quá độ sâu nhìn
                 }
 
                 bool isCut = false;
@@ -231,7 +298,7 @@ namespace TPArch.Core.Project
                         Vector2 mid = start + (u * ((a + b) / 2));
                         foreach ((double y0, double y1) in Subtract(solid.Bottom, solid.Top, OpeningsAt(solid, mid)))
                         {
-                            drawing.Cuts.Add(new SectionRect(X(a), X(b), y0, y1, solid.Kind));
+                            drawing.Cuts.Add(new SectionRect(X(a), X(b), y0, y1, solid.Kind, solid.Material));
                         }
                     }
                 }
@@ -252,10 +319,11 @@ namespace TPArch.Core.Project
 
                 var item = new Item
                 {
-                    Rect = new SectionRect(X(lo), X(hi), solid.Bottom, solid.Top, solid.Kind),
+                    Rect = new SectionRect(X(lo), X(hi), solid.Bottom, solid.Top, solid.Kind, solid.Material),
                     Depth = Math.Max(0, depths.Min()),
                     Arc = solid.Arc,
                     Sequence = solid.Sequence,
+                    Label = solid.Label,
                 };
                 foreach (SolidOpening opening in solid.Openings)
                 {
@@ -281,7 +349,8 @@ namespace TPArch.Core.Project
                 if (previous != null && item.Arc.Length > 0 && previous.Arc == item.Arc && item.Sequence == previous.Sequence + 1)
                 {
                     previous.Rect = new SectionRect(
-                        Math.Min(previous.Rect.X0, item.Rect.X0), Math.Max(previous.Rect.X1, item.Rect.X1), previous.Rect.Y0, previous.Rect.Y1, previous.Rect.Kind);
+                        Math.Min(previous.Rect.X0, item.Rect.X0), Math.Max(previous.Rect.X1, item.Rect.X1), previous.Rect.Y0, previous.Rect.Y1, previous.Rect.Kind,
+                        previous.Rect.Material);
                     previous.Depth = Math.Min(previous.Depth, item.Depth);
                     previous.Sequence = item.Sequence;
                     previous.Holes = MergeHoles(previous.Holes.Concat(item.Holes));
@@ -324,6 +393,11 @@ namespace TPArch.Core.Project
             }
 
             drawing.Beyond.AddRange(Merge(beyond));
+            foreach (Item item in items.OrderByDescending(i => i.Depth))
+            {
+                drawing.Faces.Add(new SectionFace(item.Rect, item.Holes, item.Depth, item.Label));
+            }
+
             List<Segment2> outline = Merge(drawing.CutOutline);
             drawing.CutOutline.Clear();
             drawing.CutOutline.AddRange(outline);
@@ -594,16 +668,121 @@ namespace TPArch.Core.Project
                 result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings));
             }
 
+            foreach (SectionSolid solid in result)
+            {
+                solid.WithMaterial(wall.MaterialId, "Tường " + Math.Round(wall.Thickness).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
             return result;
         }
 
         public static SectionSolid FromColumn(Column column) =>
-            new SectionSolid(SolidKinds.Column, BeamRules.ColumnOutline(column), column.BaseElevation, column.BaseElevation + Math.Max(0, column.Height));
+            new SectionSolid(SolidKinds.Column, BeamRules.ColumnOutline(column), column.BaseElevation, column.BaseElevation + Math.Max(0, column.Height))
+                .WithMaterial(Bim3d.MaterialLibrary.ConcreteId, "Cột BTCT");
 
         public static SectionSolid FromBeam(Beam beam) =>
-            new SectionSolid(SolidKinds.Beam, BeamRules.Outline(beam), beam.TopElevation - Math.Max(0, beam.Depth), beam.TopElevation); // cong: dải cung (G5b)
+            new SectionSolid(SolidKinds.Beam, BeamRules.Outline(beam), beam.TopElevation - Math.Max(0, beam.Depth), beam.TopElevation) // cong: dải cung (G5b)
+                .WithMaterial(Bim3d.MaterialLibrary.ConcreteId, "Dầm BTCT");
 
         public static SectionSolid FromSlab(Slab slab) =>
-            new SectionSolid(SolidKinds.Slab, slab.Points.ToList(), slab.TopElevation - Math.Max(0, slab.Thickness), slab.TopElevation);
+            new SectionSolid(SolidKinds.Slab, slab.Points.ToList(), slab.TopElevation - Math.Max(0, slab.Thickness), slab.TopElevation)
+                .WithMaterial(Bim3d.MaterialLibrary.ConcreteId, "Sàn BTCT");
+
+        /// <summary>
+        /// Lớp trát một bên của tường (chặng M7): tường "ảo" căn giữa, dày bằng lớp trát, áp sát mặt lõi trái / phải, cùng lỗ cửa — cùng cách cắt khúc
+        /// với lõi. null = bên đó không trát.
+        /// </summary>
+        public static Wall? FinishBand(Wall wall, bool left)
+        {
+            WallFinish? finish = wall?.Finishes is null ? null : left ? wall.Finishes.Left : wall.Finishes.Right;
+            if (wall is null || finish is null || !finish.IsApplied || finish.Thickness <= 0)
+            {
+                return null;
+            }
+
+            Wall band = WallStorage.Clone(wall);
+            band.Thickness = finish.Thickness;
+            band.Justification = WallJustification.Center;
+            // Tường ảo căn giữa: mặt trái = ft/2 + AxisOffset. Trát trái: [mặt trái lõi, + ft]; trát phải: [mặt phải lõi − ft, mặt phải lõi].
+            double leftFace = wall.LeftFaceOffset;
+            band.AxisOffset = left ? leftFace + (finish.Thickness / 2) : leftFace - wall.Thickness - (finish.Thickness / 2);
+            band.Height = finish.FullHeight || finish.Height <= 0 ? wall.Height : Math.Min(wall.Height, finish.Height);
+            return band;
+        }
+
+        /// <summary>Khối lớp trát hai mặt của tường (kind <see cref="SolidKinds.Finish"/>, vật liệu vữa trát).</summary>
+        public static List<SectionSolid> FromWallFinishes(Wall wall)
+        {
+            var result = new List<SectionSolid>();
+            foreach (bool left in new[] { true, false })
+            {
+                Wall? band = FinishBand(wall, left);
+                if (band is null)
+                {
+                    continue;
+                }
+
+                result.AddRange(FromWall(band).Select(s =>
+                    new SectionSolid(SolidKinds.Finish, s.Footprint, s.Bottom, s.Top, s.Openings, s.Arc, s.Sequence)
+                        .WithMaterial(Bim3d.MaterialLibrary.PlasterId, "Trát vữa")));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Cánh cửa / kính trong lỗ mở (chặng M7 / M8): tấm mỏng giữa tường từ bậu tới đầu cửa — mặt cắt thấy tấm bị cắt, mặt đứng / khai triển thấy
+        /// hình cửa qua lỗ. Lỗ mở trống không có tấm.
+        /// </summary>
+        public static List<SectionSolid> FromOpenings(Wall wall)
+        {
+            var result = new List<SectionSolid>();
+            List<Vector2> path = wall is null ? new List<Vector2>() : Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            if (path.Count < 2 || wall!.Openings is null)
+            {
+                return result;
+            }
+
+            var frame = new WallPathFrame(path, wall.Closed);
+            double top = wall.BaseElevation + wall.Height;
+            foreach (WallOpening opening in wall.Openings)
+            {
+                string symbol = opening.Symbol ?? string.Empty;
+                if (symbol == Settings.DoorSymbol.Hole || opening.Width <= 0 || opening.Height <= 0
+                    || !frame.Locate(opening.Start, out int segment, out double t))
+                {
+                    continue;
+                }
+
+                bool window = symbol == Settings.DoorSymbol.Window || symbol == Settings.DoorSymbol.Glass;
+                double thickness = window ? 10 : Math.Max(opening.Style?.LeafThickness ?? 40, 20);
+                Vector2 u = frame.Direction(segment);
+                Vector2 v = u.PerpendicularLeft();
+                Vector2 a = frame.PointAt(segment, t, wall.CenterOffset);
+                Vector2 b = a + (u * opening.Width);
+                double z0 = wall.BaseElevation + Math.Max(0, opening.SillHeight);
+                double z1 = Math.Min(top, z0 + opening.Height);
+                var footprint = new List<Vector2> { a - (v * (thickness / 2)), b - (v * (thickness / 2)), b + (v * (thickness / 2)), a + (v * (thickness / 2)) };
+                result.Add(new SectionSolid(window ? SolidKinds.Window : SolidKinds.Door, footprint, z0, z1)
+                    .WithMaterial(window ? Bim3d.MaterialLibrary.GlassId : Bim3d.MaterialLibrary.DoorWoodId, (window ? "Cửa sổ " : "Cửa đi ") + opening.Name));
+            }
+
+            return result;
+        }
+
+        /// <summary>Khối đồ nội thất (chặng M8): hộp rộng × sâu tại vị trí / góc block, cao theo đồ, đặt trên sàn <paramref name="floor"/>.</summary>
+        public static SectionSolid FromFurniture(Interior.Furniture furniture, Vector2 position, double rotation, double floor)
+        {
+            double w = Math.Max(furniture.Width, 50);
+            double d = Math.Max(furniture.Depth, 50);
+            var u = new Vector2(Math.Cos(rotation), Math.Sin(rotation));
+            Vector2 v = u.PerpendicularLeft();
+            var footprint = new List<Vector2>
+            {
+                position - (u * (w / 2)), position + (u * (w / 2)), position + (u * (w / 2)) + (v * d), position - (u * (w / 2)) + (v * d),
+            };
+            return new SectionSolid(SolidKinds.Furniture, footprint, floor, floor + furniture.EffectiveHeight)
+                .WithMaterial(Bim3d.MaterialLibrary.FurnitureId, furniture.Name);
+        }
     }
 }

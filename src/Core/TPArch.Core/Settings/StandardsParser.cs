@@ -45,7 +45,10 @@ namespace TPArch.Core.Settings
                 settings.Dim = defaults.Dim ?? new DimSettings();
             }
 
-            settings.Materials = TryRead<MaterialsFileDto>(readFile, MaterialsFile)?.Materials ?? new List<MaterialDefinition>();
+            MaterialsFileDto? materials = TryRead<MaterialsFileDto>(readFile, MaterialsFile);
+            settings.Materials = materials?.Materials ?? new List<MaterialDefinition>();
+            settings.FinishMaterials = materials?.Finishes ?? new List<MaterialDefinition>();
+            settings.FinishMaterials.RemoveAll(x => x is null);
             settings.DoorTypes = TryRead<DoorTypesFileDto>(readFile, DoorTypesFile)?.DoorTypes ?? new List<DoorTypeDefinition>();
             settings.Layers = TryRead<LayersFileDto>(readFile, LayersFile)?.Layers ?? new List<LayerDefinition>();
             settings.Naming = new NamingSettings
@@ -117,6 +120,9 @@ namespace TPArch.Core.Settings
         {
             [DataMember(Name = "materials")]
             public List<MaterialDefinition>? Materials { get; set; }
+
+            [DataMember(Name = "finishes")]
+            public List<MaterialDefinition>? Finishes { get; set; }
         }
 
         [DataContract]

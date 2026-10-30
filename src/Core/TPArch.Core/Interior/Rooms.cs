@@ -337,6 +337,14 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "levelName", Order = 3)]
         public string LevelName { get; set; } = null!;
 
+        /// <summary>Loại bảng (chặng M9): rỗng = thống kê phòng, <see cref="FinishKind"/> = bảng hoàn thiện (diện tích theo vật liệu).</summary>
+        [DataMember(Name = "kind", Order = 4, EmitDefaultValue = false)]
+        public string Kind { get; set; } = null!;
+
+        public const string FinishKind = "finishes";
+
+        public bool IsFinishes => string.Equals(Kind, FinishKind, StringComparison.Ordinal);
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -345,6 +353,7 @@ namespace TPArch.Core.Interior
         {
             LevelId ??= string.Empty;
             LevelName ??= string.Empty;
+            Kind ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -352,6 +361,7 @@ namespace TPArch.Core.Interior
             Scale = 100;
             LevelId = string.Empty;
             LevelName = string.Empty;
+            Kind = string.Empty;
         }
     }
 
@@ -370,6 +380,11 @@ namespace TPArch.Core.Interior
 
         public static TableSpec Table(IReadOnlyList<Room> rooms, RoomSchedule schedule)
         {
+            if (schedule.IsFinishes)
+            {
+                return FinishScheduleRules.Table(rooms, schedule);
+            }
+
             string title = "THỐNG KÊ PHÒNG" + (string.IsNullOrEmpty(schedule.LevelName) ? string.Empty : " — " + schedule.LevelName.ToUpperInvariant());
             var body = rooms.Select((r, i) => (IReadOnlyList<string>)new[]
             {

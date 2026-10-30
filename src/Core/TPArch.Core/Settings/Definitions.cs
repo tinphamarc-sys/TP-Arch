@@ -40,7 +40,24 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "hatchScale", Order = 5)]
         public double HatchScale { get; set; }
 
+        /// <summary>Màu bề mặt trong mô hình 3D, "#RRGGBB" (chặng M6); rỗng = màu mặc định theo loại cấu kiện.</summary>
+        [DataMember(Name = "color", Order = 6, EmitDefaultValue = false)]
+        public string Color { get; set; } = string.Empty;
+
+        /// <summary>Hatch BỀ MẶT trên mặt đứng / khai triển (gạch ốp 300x600, gỗ…) — khác <see cref="Hatch"/> là hatch MẶT CẮT; rỗng = không.</summary>
+        [DataMember(Name = "surfaceHatch", Order = 7, EmitDefaultValue = false)]
+        public string SurfaceHatch { get; set; } = string.Empty;
+
+        [DataMember(Name = "surfaceHatchScale", Order = 8, EmitDefaultValue = false)]
+        public double SurfaceHatchScale { get; set; }
+
+        /// <summary>Trong suốt 0–1 trong 3D (kính); 0 = đục.</summary>
+        [DataMember(Name = "transparency", Order = 9, EmitDefaultValue = false)]
+        public double Transparency { get; set; }
+
         public bool HasHatch => !string.IsNullOrWhiteSpace(Hatch);
+
+        public MaterialDefinition Clone() => (MaterialDefinition)MemberwiseClone();
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context)
@@ -50,6 +67,10 @@ namespace TPArch.Core.Settings
             Code = string.Empty;
             Hatch = string.Empty;
             HatchScale = 200;
+            Color = string.Empty;
+            SurfaceHatch = string.Empty;
+            SurfaceHatchScale = 0;
+            Transparency = 0;
         }
 
         [OnDeserialized]
@@ -59,6 +80,8 @@ namespace TPArch.Core.Settings
             Name ??= string.Empty;
             Code ??= string.Empty;
             Hatch ??= string.Empty;
+            Color ??= string.Empty;
+            SurfaceHatch ??= string.Empty;
         }
     }
 

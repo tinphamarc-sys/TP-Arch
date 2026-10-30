@@ -2,10 +2,251 @@
   "schemaVersion": 1,
   "note": "Người dùng sửa / thêm ở tab Cài đặt: bấm ô Ký hiệu để gõ, bấm ô Hatch để mở hộp chọn mẫu hatch của AutoCAD. code / hatch rỗng = chưa chọn (tường vẽ không hatch).",
   "materials": [
-    { "id": "brick-fired", "name": "Gạch đất sét nung", "code": "GDN", "hatch": "ANSI31", "hatchScale": 200 },
-    { "id": "brick-unfired", "name": "Gạch không nung", "code": "GKN", "hatch": "CROSS", "hatchScale": 200 },
-    { "id": "aac", "name": "Gạch bê tông khí chưng áp", "code": "AAC", "hatch": "NET3", "hatchScale": 200 },
-    { "id": "wall-panel", "name": "Tấm tường", "code": "", "hatch": "", "hatchScale": 200 },
-    { "id": "panel", "name": "Panel", "code": "", "hatch": "", "hatchScale": 200 }
-  ]
+    {
+      "id": "brick-fired",
+      "name": "Gạch đất sét nung",
+      "code": "GDN",
+      "hatch": "ANSI31",
+      "hatchScale": 200,
+      "color": "#E3D7CB"
+    },
+    {
+      "id": "brick-unfired",
+      "name": "Gạch không nung",
+      "code": "GKN",
+      "hatch": "CROSS",
+      "hatchScale": 200,
+      "color": "#DAD6CF"
+    },
+    {
+      "id": "aac",
+      "name": "Gạch bê tông khí chưng áp",
+      "code": "AAC",
+      "hatch": "NET3",
+      "hatchScale": 200,
+      "color": "#E6E4DE"
+    },
+    {
+      "id": "wall-panel",
+      "name": "Tấm tường",
+      "code": "",
+      "hatch": "",
+      "hatchScale": 200,
+      "color": "#E8E6E1"
+    },
+    {
+      "id": "panel",
+      "name": "Panel",
+      "code": "",
+      "hatch": "",
+      "hatchScale": 200,
+      "color": "#E4E7EA"
+    }
+  ],
+  "finishes": [
+    {
+      "id": "be-tong",
+      "name": "Bê tông cốt thép",
+      "code": "BTCT",
+      "hatch": "AR-CONC",
+      "hatchScale": 1,
+      "color": "#B9BCC0"
+    },
+    {
+      "id": "vua-trat",
+      "name": "Trát vữa",
+      "code": "VXM",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#EFECE5"
+    },
+    {
+      "id": "son-nuoc",
+      "name": "Sơn nước",
+      "code": "SON",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#F4F1EA"
+    },
+    {
+      "id": "son-ngoai-that",
+      "name": "Sơn ngoại thất",
+      "code": "SNT",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#EDE3D0"
+    },
+    {
+      "id": "op-gach",
+      "name": "Ốp gạch cao 2,7 m",
+      "code": "OG",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#E3E6E8",
+      "surfaceHatch": "LUOI 300x600",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "op-go",
+      "name": "Ốp gỗ",
+      "code": "OGO",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#B98B5E",
+      "surfaceHatch": "SOC 150",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "giay-dan-tuong",
+      "name": "Giấy dán tường",
+      "code": "GDT",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#E8DCC8"
+    },
+    {
+      "id": "gach-600",
+      "name": "Gạch 600×600",
+      "code": "G60",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#DCD6CA",
+      "surfaceHatch": "LUOI 600x600",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "gach-800",
+      "name": "Gạch 800×800",
+      "code": "G80",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#E2DDD3",
+      "surfaceHatch": "LUOI 800x800",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "gach-300",
+      "name": "Gạch chống trơn 300×300",
+      "code": "G30",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#C9C6BE",
+      "surfaceHatch": "LUOI 300x300",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "san-go",
+      "name": "Sàn gỗ",
+      "code": "SG",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#C49A6C",
+      "surfaceHatch": "SOC 150",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "da-granite",
+      "name": "Đá granite",
+      "code": "DG",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#8F8C88",
+      "surfaceHatch": "LUOI 600x600",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "lang-vua",
+      "name": "Láng vữa XM",
+      "code": "LV",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#C8C5BF"
+    },
+    {
+      "id": "son-epoxy",
+      "name": "Sơn epoxy",
+      "code": "EP",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#9DB7A5"
+    },
+    {
+      "id": "tran-thach-cao",
+      "name": "Trần thạch cao",
+      "code": "TTC",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#F7F7F4"
+    },
+    {
+      "id": "tran-thach-cao-am",
+      "name": "Trần thạch cao chống ẩm",
+      "code": "TCA",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#F1F4F4"
+    },
+    {
+      "id": "son-tran",
+      "name": "Sơn trần",
+      "code": "ST",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#F9F8F4"
+    },
+    {
+      "id": "tran-nhom",
+      "name": "Trần nhôm",
+      "code": "TN",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#D5D8DB",
+      "surfaceHatch": "SOC 100",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "tran-go",
+      "name": "Trần gỗ",
+      "code": "TG",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#B68A5C",
+      "surfaceHatch": "SOC 120",
+      "surfaceHatchScale": 1
+    },
+    {
+      "id": "kinh",
+      "name": "Kính",
+      "code": "K",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#9FC9E8",
+      "transparency": 0.6
+    },
+    {
+      "id": "go-cua",
+      "name": "Gỗ cửa",
+      "code": "GC",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#A97E55"
+    },
+    {
+      "id": "khung-nhom",
+      "name": "Khung nhôm",
+      "code": "KN",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#8E959C"
+    },
+    {
+      "id": "do-noi-that",
+      "name": "Đồ nội thất",
+      "code": "NT",
+      "hatch": "",
+      "hatchScale": 1,
+      "color": "#CDBBA0"
+    }
+  ],
+  "noteFinishes": "Vật liệu hoàn thiện / kết cấu cho mô hình 3D, mặt cắt, khai triển, bảng hoàn thiện (chặng M6). surfaceHatch: LUOI 300x600 = lưới ô rộng × cao, SOC 150 = sọc đứng, tên khác = mẫu hatch AutoCAD. Tên trùng chữ hoàn thiện của phòng."
 }
