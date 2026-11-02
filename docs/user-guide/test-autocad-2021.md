@@ -744,6 +744,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 655 | (29/10) Như ảnh "tường không nối": tường dọc tới góc chữ T, vẽ thêm tường ngang thẳng hàng với tường ngang có sẵn | Hai tường ngang nối liền thành một dải, tường dọc là nhánh chữ T (mép dưới liền, mép trên hở đúng bề dày tường dọc). Nếu vẫn không nối: bấm **Trim giao tường** → dòng lệnh báo lý do (tường lỗi gì / bao nhiêu tường đang tắt trim giao) — chụp gửi lại |
 | 656 | Bấm chọn MỘT tường gấp khúc (chữ L) hoặc tường kín (phòng) | Mỗi đoạn có dim ảo tới tường song song hai bên; Tab / bấm số → gõ 1500 + Enter → chỉ đoạn đó dời, góc trượt theo đoạn kề, tường nối vào đoạn đó đi theo |
 | 657 | Chọn tường thẳng có tường bên trái ngắn, bên phải dài (như ảnh) | Hai dim ảo nằm trên CÙNG một đường ngang |
+| 658 | (02/11) Mở tab ⚙ Tiêu chuẩn | Cạnh tên tab có 2 icon: Gốc (mũi tên vòng) + Lưu; mô tả 1 dòng "Vật liệu, layer, ký hiệu, đặt tên — hồ sơ công ty."; các nhóm không còn đánh số (Tỷ lệ & chữ, Vật liệu, Layer & màu, Ký hiệu cửa, Đặt tên, Ký hiệu tag, Khung tên); không còn hàng nút Lưu / Bỏ thay đổi / Về mặc định / Áp dụng lại cho tường ở đáy, không còn đoạn chữ giải thích trong ngoặc |
+| 659 | Tỷ lệ & chữ: gõ 100 | Bên phải hiện chữ mờ "Cao chữ 250" (rê chuột: "2.5 mm giấy × tỷ lệ…"); tỉ lệ hatch vật liệu đổi theo (200 → 400); icon Lưu chuyển cam + dòng mờ "Có thay đổi chưa lưu" ở đầu tab; bấm Lưu → icon về xám, dòng lệnh "đã lưu tiêu chuẩn. Bấm ⟳ để vẽ lại đối tượng đã có." |
+| 660 | Vật liệu | Trên bảng: chữ mờ "5 vật liệu" + icon ＋ / thùng rác (rê chuột hiện tên); cột Mã → Tên → Hatch (chỉ ô hình, rê chuột hiện tên mẫu, bấm = bảng chọn mẫu) → Tỉ lệ (số căn phải); tên vật liệu dài đọc đủ hơn trước; rê chuột tiêu đề Tỉ lệ / Hatch hiện giải thích; ＋ thêm dòng, chọn dòng → thùng rác xóa (không chọn thì thùng rác mờ) |
+| 661 | Layer & màu; Ký hiệu cửa | Ô màu = ô vuông màu + số, bấm mở bảng màu AutoCAD; Ký hiệu cửa: "6 loại" + icon ＋ / thùng rác, cột Mã / Loại / Vẽ như |
+| 662 | Đặt tên | Mỗi loại đối tượng: tên đậm + ô Tiền tố + ô Số bắt đầu cùng hàng; dưới là Nhóm / Thứ tự / Từng cái thẳng cột; ô chọn "Cùng cỡ chung tên" đọc đủ |
+| 663 | Ký hiệu tag | Nút cam "Thiết kế ký hiệu" có icon; dưới là 3 ô HÌNH ký hiệu đang dùng (Tường / Cửa đi / Cửa sổ) trên nền tối, rê chuột viền cam + hiện mô tả, bấm ô = mở bảng thiết kế; lưu trong bảng → hình trên tab đổi theo |
+| 664 | Khung tên | Nhãn "Đơn vị thiết kế" / "Người vẽ" nằm trên ô nhập (như tab Dự án) |
+| 665 | Icon Gốc | Dòng lệnh hỏi "Về tiêu chuẩn gốc (bỏ tiêu chuẩn riêng của bản vẽ)? [Có/Không]"; Có → tab nạp lại, dòng mờ "Đang dùng tiêu chuẩn gốc của tool" |
+| 666 | Bản vẽ cũ từng bật "Nhập trực tiếp chiều cao tường" ở tab Cài đặt | Đầu tab hiện thẻ "Cao tường đang cố định 3200" + nút "Theo tầng"; bấm → thẻ ẩn, Lưu → tường mới cao theo tầng (sửa cao từng tường ở mini panel tường). Bản vẽ không bật thì không thấy thẻ này |
 
 ## G. Gửi kết quả cho Claude
 

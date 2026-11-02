@@ -59,9 +59,11 @@ namespace TPArch.Module.Settings.ViewModels
             RemoveDoorTypeCommand = new RelayCommand(RemoveDoorType, () => SelectedDoorType != null);
             SaveCommand = new RelayCommand(Save);
             ResetCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.Reset));
-            ReloadCommand = new RelayCommand(Reload);
-            ReapplyWallsCommand = new RelayCommand(() => _commands.Send(TpaCommandNames.WallRegen));
             TagSymbolsCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.TagSymbols));
+            UseLevelHeightCommand = new RelayCommand(() => ManualWallHeight = false);
+
+            Materials.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(MaterialsSummary));
+            DoorTypes.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(DoorTypesSummary));
 
             _service.Changed += (sender, args) => Reload();
             Reload();
@@ -99,10 +101,17 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
-        public string TextHeightText => FormatNumber(_paperTextHeight * _drawingScale);
+        /// <summary>"Cao chữ 125" (chữ mờ — số tính ra).</summary>
+        public string TextHeightText => "Cao chữ " + FormatNumber(_paperTextHeight * _drawingScale);
 
-        public string PaperTextHeightNote =>
-            $"(cao chữ giấy {FormatNumber(_paperTextHeight)}mm × tỷ lệ — dùng cho ghi chú tường, tên cửa, chữ dim)";
+        public string PaperTextHeightNote => $"{FormatNumber(_paperTextHeight)} mm giấy × tỷ lệ — tag, tên cửa, số dim";
+
+        public string MaterialsSummary => Materials.Count + " vật liệu";
+
+        public string DoorTypesSummary => DoorTypes.Count + " loại";
+
+        /// <summary>Bản vẽ cũ đặt cao tường cố định ở tab này (nay sửa ở mini panel tường).</summary>
+        public string ManualHeightNote => $"Cao tường đang cố định {FormatNumber(_manualWallHeightValue)}";
 
         public double WallBaseElevation
         {
@@ -148,6 +157,7 @@ namespace TPArch.Module.Settings.ViewModels
                 if (Change(ref _manualWallHeight, value))
                 {
                     OnPropertyChanged(nameof(ComputedWallHeightText));
+                    OnPropertyChanged(nameof(ManualHeightNote));
                 }
             }
         }
@@ -160,6 +170,7 @@ namespace TPArch.Module.Settings.ViewModels
                 if (Change(ref _manualWallHeightValue, value))
                 {
                     OnPropertyChanged(nameof(ComputedWallHeightText));
+                    OnPropertyChanged(nameof(ManualHeightNote));
                 }
             }
         }
@@ -205,10 +216,11 @@ namespace TPArch.Module.Settings.ViewModels
             }
         }
 
+        /// <summary>Một dòng mờ đầu tab; rỗng (ẩn) khi bản vẽ đã có tiêu chuẩn riêng và không có gì chưa lưu.</summary>
         public string StatusText =>
-            IsDirty ? "Có thay đổi chưa lưu — bấm \"Lưu vào bản vẽ\"."
-            : _drawingHasSettings ? "Đang dùng: cài đặt của bản vẽ."
-            : "Đang dùng: mặc định (chưa lưu vào bản vẽ).";
+            IsDirty ? "Có thay đổi chưa lưu"
+            : _drawingHasSettings ? string.Empty
+            : "Đang dùng tiêu chuẩn gốc của tool";
 
         /// <summary>Thông báo lỗi kiểm tra hợp lệ (rỗng nếu không có).</summary>
         public string Message
@@ -229,11 +241,10 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand ResetCommand { get; }
 
-        public ICommand ReloadCommand { get; }
-
-        public ICommand ReapplyWallsCommand { get; }
-
         public ICommand TagSymbolsCommand { get; }
+
+        /// <summary>Bỏ cao tường cố định → cao theo tầng.</summary>
+        public ICommand UseLevelHeightCommand { get; }
 
         /// <summary>Nạp lại từ bản vẽ đang mở (bỏ bản nháp).</summary>
         public void Reload()

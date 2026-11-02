@@ -1,4 +1,4 @@
-# Module Cài đặt (TPArch.Module.Settings) — tab "Cài đặt"
+# Module Cài đặt (TPArch.Module.Settings) — tab "⚙ Tiêu chuẩn"
 
 Ảnh mẫu: `docs/reference/sxcad-ui/05-cai-dat.png`. Specs: `docs/specs/settings/`. Quyết định: ADR-0005.
 
@@ -44,3 +44,11 @@ gửi `TPA_SETTINGS_SAVE` → lệnh ghi NOD `TPA_SETTINGS` + tạo / cập nh�
 
 - Mục 7 trên tab: đơn vị thiết kế / người vẽ → `ProjectSettings.TitleBlock` (chuyển từ tab Dự án). Module Bộ bản vẽ đọc qua `SheetRenderer.InfoFrom(project, settings)`
   (trống → giá trị cũ của dự án). `ISettingsService.RaiseChanged` (Abstractions) để module Công trình báo sau khi nạp hồ sơ / về mặc định.
+
+## Giao diện làm lại (02/11)
+
+- Tab theo nguyên tắc giao diện 3 / 11 / 12 / 19 (spec `settings-tab.md`): Gốc + Lưu là icon cạnh tên tab (`shell:TabHeader.Actions` trong `SettingsView`);
+  bảng có hàng icon ＋ / thùng rác + chữ mờ đếm (`MaterialsSummary`, `DoorTypesSummary`); giải thích ở chú thích rê chuột tiêu đề cột.
+- Bỏ `ReloadCommand` ("Bỏ thay đổi") và `ReapplyWallsCommand` (⟳ đầu khung đã vẽ lại tường). Nhóm Chiều cao tường bỏ khỏi tab — chỉ còn thẻ nhắc khi bản vẽ
+  cũ có `WallHeight.Manual` (`ManualHeightNote`, `UseLevelHeightCommand`). Dữ liệu `WallHeight` / `Levels` giữ nguyên (BuildSettings chép từ bản đã nạp).
+- Ký hiệu tag hiện bằng hình: `TagKindRow.Preview` (vẽ bằng `TagSymbolPreview.Render`).

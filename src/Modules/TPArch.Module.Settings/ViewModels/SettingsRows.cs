@@ -221,7 +221,7 @@ namespace TPArch.Module.Settings.ViewModels
     {
         public static readonly IReadOnlyList<Option> GroupingOptions = new[]
         {
-            new Option(NamingGrouping.SameSize, "Cùng kích thước chung tên"),
+            new Option(NamingGrouping.SameSize, "Cùng cỡ chung tên"),
             new Option(NamingGrouping.EachUnique, "Mỗi cái một tên"),
         };
 
