@@ -8,7 +8,9 @@ Tab tên "⚙ Tiêu chuẩn" (mô tả: "Vật liệu, layer, ký hiệu, đặt
 
 - **Cạnh tên tab** (`TabHeader.Actions`): icon **Gốc** (`TPA_SETTINGS_RESET`, hỏi Có / Không ở dòng lệnh) + icon **Lưu** (`TPA_SETTINGS_SAVE`,
   cam khi có thay đổi chưa lưu). Không còn hàng nút ở đáy; "Bỏ thay đổi" bỏ (nguyên tắc 11); "Áp dụng lại cho tường" bỏ — ⟳ Cập nhật tất cả ở đầu khung
-  đã vẽ lại tường (dòng lệnh sau khi lưu nhắc bấm ⟳).
+  đã vẽ lại tường. **Từ 02/11 (người dùng: "chỉnh hatch vật liệu xong không có chỗ nào cập nhật"):** Lưu mà tiêu chuẩn có đổi → lệnh Lưu tự xếp hàng
+  "Cập nhật tất cả" (`TpaCommandNames.RefreshAll`: tường → cấu kiện → phòng → khung nhìn → khung bản vẽ) — hatch / tỷ lệ / layer mới lên bản vẽ ngay, không
+  cần bấm ⟳. Không đổi gì → không vẽ lại.
 - Đầu tab: lỗi kiểm tra (chữ đỏ, ẩn khi không có) + một dòng mờ: "Có thay đổi chưa lưu" / "Đang dùng tiêu chuẩn gốc của tool" (ẩn khi bản vẽ đã có
   tiêu chuẩn riêng và không có gì chưa lưu).
 - Bản vẽ cũ có cao tường cố định (`WallHeight.Manual`) → thẻ "Cao tường đang cố định N" + nút **Theo tầng** (bỏ cố định). Cao tường không còn là mục của

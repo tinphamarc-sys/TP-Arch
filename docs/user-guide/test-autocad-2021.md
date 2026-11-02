@@ -793,6 +793,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 704 | Bảng: gõ tên mẫu "Phòng ngủ" → icon Lưu; icon ✓ (mẫu cho phòng mới); đóng AutoCAD, mở lại → Triển khai phòng khác | Phòng mới tự dùng mẫu "Phòng ngủ" (tỷ lệ, bố trí, kịch bản như đã lưu). Tab Triển khai › Mẫu thấy mẫu, icon ✓ sáng |
 | 705 | Bảng: icon Xuất → lưu file; xóa mẫu; icon Nhập → chọn file vừa xuất | Hộp chọn file mở đúng thư mục lần trước, chọn sẵn file mới nhất; mẫu quay lại |
 | 706 | Sau khi Triển khai: U một lần; REDO; lưu DWG, đóng, mở lại → ⟳ | U = mất cả bộ (và phòng / tường vừa tạo trong cùng lệnh); REDO lại có; mở lại file ⟳ vẫn vẽ lại đúng, không lỗi |
+| 707 | (02/11, Tiêu chuẩn) Bản vẽ có tường gạch → ⚙ Tiêu chuẩn › Vật liệu: đổi hatch + tỷ lệ của vật liệu tường đó → icon Lưu (cam) | Dòng lệnh "đã lưu tiêu chuẩn — đang vẽ lại…", tường đổi hatch / tỷ lệ ngay, không phải bấm ⟳. Bấm Lưu lần nữa khi không đổi gì → không vẽ lại |
 
 ## G. Gửi kết quả cho Claude
 

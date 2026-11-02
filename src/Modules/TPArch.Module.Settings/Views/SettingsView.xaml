@@ -76,7 +76,7 @@
       <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding ResetCommand}" ToolTip="Về tiêu chuẩn gốc">
         <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Reset}" />
       </Button>
-      <Button Style="{DynamicResource Tpa.IconButton}" Tag="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip="Lưu vào bản vẽ">
+      <Button Style="{DynamicResource Tpa.IconButton}" Tag="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip="Lưu + vẽ lại bản vẽ">
         <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Save}" />
       </Button>
     </StackPanel>

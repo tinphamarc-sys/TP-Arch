@@ -34,6 +34,12 @@ namespace TPArch.Core.Abstractions
         /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
         public const string Update = "TPA_UPDATE";
 
+        /// <summary>
+        /// "Cập nhật tất cả" — thứ tự vẽ lại: mô hình trước (tường → cấu kiện → phòng), khung nhìn sau (trích đoạn / kịch bản / triển khai chép lại từ mô hình đã cập nhật),
+        /// khung bản vẽ cuối. Dùng cho nút ⟳ đầu khung và sau khi lưu ⚙ Tiêu chuẩn.
+        /// </summary>
+        public static readonly string[] RefreshAll = { WallRegen, ComponentRegen, RoomUpdate, ViewUpdate, SheetUpdate };
+
         /// <summary>Polyline kín → phòng biên cố định (module Nội thất) — tab Triển khai (module Công trình) gửi (TK3).</summary>
         public const string RoomFromPolyline = "TPA_ROOM_FROM_PLINE";
 
