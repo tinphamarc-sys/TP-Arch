@@ -96,6 +96,7 @@ namespace TPArch.Core.Project
                 case "tpa.sheetindex":
                 case ScenarioStorage.ViewType:
                 case Model3dStorage.DataType:
+                case RoomDeployStorage.DataType:
                     return string.Empty;
             }
 

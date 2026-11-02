@@ -398,7 +398,7 @@ namespace TPArch.Core.Interior
             return edges.Count == 4 ? RoomShape.Rectangle : RoomShape.Orthogonal;
         }
 
-        private static int NearestSide(double axis, Vector2 direction)
+        public static int NearestSide(double axis, Vector2 direction)
         {
             int best = 0;
             double bestDot = double.MinValue;

@@ -183,9 +183,11 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// <paramref name="cut"/> = false (mặt đứng): không cắt gì, mọi khối phía nhìn là hình chiếu. Khối nằm hẳn sau lưng người nhìn
-        /// (độ sâu lớn nhất ≤ 0) bị bỏ. Nét chỉ lấy trong đoạn 0 … chiều dài đường cắt.
+        /// (độ sâu lớn nhất ≤ 0) bị bỏ. Nét chỉ lấy trong đoạn 0 … chiều dài đường cắt. <paramref name="maxDepth"/>: khối có điểm GẦN nhất sâu hơn bị bỏ
+        /// (mặt đứng nội thất — TK2: không thấy phòng sau tường).
         /// </summary>
-        public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut = true)
+        public static SectionDrawing Build(Vector2 start, Vector2 end, bool lookLeft, IEnumerable<SectionSolid> solids, bool cut = true,
+            double maxDepth = double.PositiveInfinity)
         {
             var drawing = new SectionDrawing();
             double length = start.DistanceTo(end);
@@ -209,10 +211,9 @@ namespace TPArch.Core.Project
                 }
 
                 double[] depths = solid.Footprint.Select(Depth).ToArray();
-                double maxDepth = depths.Max();
-                if (maxDepth <= Tol)
+                if (depths.Max() <= Tol || depths.Min() > maxDepth)
                 {
-                    continue; // sau lưng người nhìn
+                    continue; // sau lưng người nhìn / quá xa
                 }
 
                 bool isCut = false;

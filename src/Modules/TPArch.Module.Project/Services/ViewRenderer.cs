@@ -37,7 +37,10 @@ namespace TPArch.Module.Project.Services
 
         public List<string> Warnings { get; } = new List<string>();
 
-        private double TextHeight => SettingsRules.TextHeight(_settings);
+        /// <summary>Cao chữ riêng trong lúc vẽ một khung có tỷ lệ riêng (bộ triển khai phòng — TK2); null = theo tỷ lệ bản vẽ.</summary>
+        private double? _textHeightOverride;
+
+        private double TextHeight => _textHeightOverride ?? SettingsRules.TextHeight(_settings);
 
         // ---------- Khung mặt bằng ----------
 
@@ -505,6 +508,10 @@ namespace TPArch.Module.Project.Services
                 {
                     set.TagSets.Add((id, AnnotationStorage.TagSets.Unwrap(envelope)));
                 }
+                else if (RoomDeployStorage.IsDeploy(envelope))
+                {
+                    set.RoomDeploys.Add((id, RoomDeployStorage.Serializer.Unwrap(envelope)));
+                }
             }
 
             return set;
@@ -514,7 +521,7 @@ namespace TPArch.Module.Project.Services
         public static bool IsFrameObject(DataEnvelope? envelope) =>
             envelope != null && (ViewStorage.IsPlanView(envelope) || DetailStorage.IsDetail(envelope)
                 || DetailStorage.IsCallout(envelope) || SectionStorage.IsSection(envelope) || SectionStorage.IsCut(envelope)
-                || ScenarioStorage.IsView(envelope) || TPArch.Core.Grids.GridStorage.IsGrid(envelope)
+                || ScenarioStorage.IsView(envelope) || RoomDeployStorage.IsDeploy(envelope) || TPArch.Core.Grids.GridStorage.IsGrid(envelope)
                 || ViewCategories.ForDataType(envelope.Type) == string.Empty);
 
         /// <summary>Tầng của khung mặt bằng chứa điểm <paramref name="point"/> (toàn cục); null nếu điểm nằm ngoài mọi khung.</summary>
@@ -556,6 +563,8 @@ namespace TPArch.Module.Project.Services
         public List<(ObjectId Id, AnnotationSet Set)> DimSets { get; } = new List<(ObjectId Id, AnnotationSet Set)>();
 
         public List<(ObjectId Id, AnnotationSet Set)> TagSets { get; } = new List<(ObjectId Id, AnnotationSet Set)>();
+
+        public List<(ObjectId Id, RoomDeploy Deploy)> RoomDeploys { get; } = new List<(ObjectId Id, RoomDeploy Deploy)>();
     }
 
     /// <summary>Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (sau Lưu tầng / lưới / ký hiệu, nút Cập nhật).</summary>
@@ -711,6 +720,12 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            // Bộ triển khai phòng (TK2): chép lại mặt bằng (đã cập nhật ở trên) + cắt lại mặt đứng từ mô hình hiện tại.
+            foreach ((ObjectId id, RoomDeploy deploy) in set.RoomDeploys)
+            {
+                renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy);
+            }
+
             // Mô hình 3D (R5c): dựng lại từ mô hình hiện tại.
             foreach ((ObjectId id, Model3dView view) in set.Models)
             {
@@ -719,13 +734,13 @@ namespace TPArch.Module.Project.Services
 
             // Sau cùng (kể cả bản chép trong khung nhìn đã vẽ lại): block ký hiệu / khung không còn ai dùng → dọn.
             ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix, SymbolObjects.SectionCutPrefix,
-                SymbolObjects.SectionPrefix, SymbolObjects.CalloutPrefix, SymbolObjects.DetailPrefix, GridObjects.BlockPrefix, GridAxisObjects.BlockPrefix);
+                SymbolObjects.SectionPrefix, SymbolObjects.CalloutPrefix, SymbolObjects.DetailPrefix, GridObjects.BlockPrefix, GridAxisObjects.BlockPrefix, RoomDeployStorage.BlockPrefix);
             foreach (string warning in renderer.Warnings.Distinct())
             {
                 warnings.Add(warning);
             }
 
-            return (set.Plans.Count + set.Details.Count + set.Sections.Count + set.Scenarios.Count + set.Models.Count, set.Marks.Count);
+            return (set.Plans.Count + set.Details.Count + set.Sections.Count + set.Scenarios.Count + set.Models.Count + set.RoomDeploys.Count, set.Marks.Count);
         }
     }
 }
