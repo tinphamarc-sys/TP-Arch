@@ -26,14 +26,19 @@ người dùng **tự tắt AutoCAD rồi mở lại** (tool không tự đóng 
   - Có bản mới → nút **⬆ <phiên bản>** ở đầu khung palette (`UpdateChip`) + một dòng lệnh. Bấm → lệnh `TPA_UPDATE` → bảng có gì mới (`UpdateDialog`):
     Để sau / **Cập nhật** = tải (thanh tiến độ, Hủy được) → kiểm tra dung lượng + SHA-256 → giải nén vào `%LocalAppData%\TPArch\Update\<v>` → kiểm tra
     `PackageContents.xml` đúng phiên bản → "Đã sẵn sàng. Tắt AutoCAD rồi mở lại để dùng bản mới."
-  - `PluginApp.Terminate` (AutoCAD đóng) có bản đã tải → chạy `apply.ps1` ẩn: chờ acad.exe thoát hẳn → đổi tên gói cũ thành `.old` → chép gói mới →
-    `Unblock-File` → xóa gói cũ; lỗi → trả gói cũ về, ghi log. Lần mở sau: đúng bản mới → dọn thư mục tải, dòng lệnh "đã cập nhật lên…", tab Trợ giúp
+  - Tải xong (và mỗi lần mở AutoCAD còn bản chờ cài) → chạy ngay tiến trình chờ (Core `UpdateApplyScript`): chờ mọi acad.exe thoát → đổi tên gói cũ thành `.old`
+    → chép gói mới → `Unblock-File` → xóa gói cũ; lỗi → trả gói cũ về, ghi log. **Sửa 02/11** (người dùng báo tắt / mở AutoCAD vẫn bản cũ với bản 0.2.1 / 0.2.2 —
+    khi đó chạy `apply.ps1` lúc `PluginApp.Terminate`): không dựa vào Terminate nữa; script truyền bằng `-EncodedCommand` (chính sách chặn file .ps1 không áp dụng);
+    tiến trình chờ tạo qua WMI `Win32_Process.Create` → không là con của acad.exe (AutoCAD đóng không kéo theo); mutex `Global\TPArchUpdate` → chỉ một tiến trình chờ;
+    log từng bước (`waiting` / `ok` / `error …`) ở `%LocalAppData%\TPArch\Update\apply.log`.
+  - Nút ⬆ ở đầu khung chỉ là icon (số phiên bản ở chú thích) — palette hẹp làm chữ bị cắt. Lần mở sau: đúng bản mới → dọn thư mục tải, dòng lệnh "đã cập nhật lên…", tab Trợ giúp
     hiện **Có gì mới**; lỗi → dòng lệnh báo, thử lại ở lần tắt sau.
 - Không thêm gói NuGet (HttpClient, ZipFile, SHA256 có sẵn trong .NET; net48 thêm tham chiếu framework `System.Net.Http`, `System.IO.Compression*`).
 
 ## Hệ quả
 
 - Người dùng phải làm MỘT lần: tạo repo công khai (có README) + token + secret — `docs/user-guide/cap-nhat-tu-dong.md`.
-- Máy chưa có bản có bộ cập nhật (0.1.0) phải cài tay một lần bằng `CAI-DAT.bat`.
+- Máy chưa có bản có bộ cập nhật (0.1.0) phải cài tay một lần bằng `CAI-DAT.bat`; máy 0.2.1 / 0.2.2 (bộ cài lúc Terminate, không chạy được trên máy người dùng) cũng
+  cài tay một lần bản có bản sửa 02/11.
 - Máy không ra Internet / chặn api.github.com → không thấy bản mới (lỗi chỉ ghi log).
 - Nhiều AutoCAD cùng mở: script chờ TẤT CẢ acad.exe thoát (tối đa 12 giờ) mới chép.

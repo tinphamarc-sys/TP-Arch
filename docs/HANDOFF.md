@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-02 — Claude Code (web), hatch đọc đúng tên + thêm thư viện; Loại cửa → tab Cửa, ký hiệu tag → tab Chú thích (PR mới)
+Cập nhật: 2026-11-02 — Claude Code (web), sửa tự cập nhật không cài khi tắt AutoCAD + nút ⬆ chỉ icon (PR mới)
 
 ## Đã phát hành
 
@@ -225,6 +225,10 @@ Cập nhật: 2026-11-02 — Claude Code (web), hatch đọc đúng tên + thêm
   - Bảng chọn hatch: đọc .pat đúng mã chữ (UTF-8 / mã Windows của máy — hết ô vuông), thêm mẫu người dùng đã cài (file `<tên>.pat` trong Support + `%AppData%\TPArch\Hatch`,
     vẽ bằng CustomDefined), nút **Thêm thư viện** tách thư viện .pat thành từng file + thêm thư mục vào Support. Core `PatLibrary`.
   Chờ thử F 678–685.
+  **PR #38 đã merge; người dùng phát hành 0.2.2.**
+- **Sửa tự cập nhật** (ảnh 02/11: tải 0.2.2 xong, tắt / mở AutoCAD vẫn 0.2.1; nút "⬆ 0.2.2" bị cắt chữ): bỏ cài lúc `Terminate`; tiến trình chờ chạy ngay khi tải xong + mỗi lần
+  mở AutoCAD còn bản chờ, tạo qua WMI (không bị đóng theo AutoCAD), script `-EncodedCommand` (Core `UpdateApplyScript`), mutex, log `apply.log`. Nút ⬆ chỉ icon.
+  **Máy 0.2.1 / 0.2.2 phải cài tay bản kế tiếp một lần** (bộ cũ không cài được). Chờ thử F 686–688.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

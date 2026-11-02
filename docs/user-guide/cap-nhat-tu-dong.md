@@ -36,6 +36,8 @@ Xong. Từ giờ bấm **Actions → release → Run workflow** như cũ: bản 
 
 ## Lưu ý
 
-- Máy đang dùng bản 0.1.0 (chưa có bộ cập nhật) phải cài tay bản mới một lần bằng `CAI-DAT.bat`; từ đó về sau tự cập nhật.
+- Máy đang dùng bản 0.1.0, 0.2.1 hoặc 0.2.2 phải cài tay bản mới một lần bằng `CAI-DAT.bat` (bộ cập nhật của 0.2.1 / 0.2.2 tải được nhưng không cài được);
+  từ đó về sau tự cập nhật.
+- Tải xong mà mở lại vẫn bản cũ: tắt HẾT các cửa sổ AutoCAD, đợi ~10 giây rồi mở. Vẫn cũ → gửi file `%LocalAppData%\TPArch\Update\apply.log`.
 - Bản thử nhánh (`THU-NHANH.bat`) không tự cập nhật — để không ghi đè bản đang thử.
 - Quên bước 2–3: phát hành vẫn chạy, nhưng có cảnh báo vàng "Chưa có secret RELEASES_TOKEN" và tool của người dùng không thấy bản mới.

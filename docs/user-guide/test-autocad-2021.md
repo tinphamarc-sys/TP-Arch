@@ -772,6 +772,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 683 | Tab Cửa → dưới danh sách Kiểu cửa | Hai nút: **Loại cửa** (icon tag) + Kiểu cửa. Bấm Loại cửa → bảng giữa màn hình: icon ＋ / thùng rác trên bảng, cột Mã / Loại / Vẽ như; xóa trống Mã một dòng → Lưu: chữ đỏ báo lỗi ở chân, bảng không đóng; sửa đúng → Lưu → dòng lệnh "đã lưu loại cửa" |
 | 684 | Tab Chú thích | Ba nhóm: Cao độ (nút cam Ghi cos, hàng KÝ HIỆU COS có icon thêm / thư mục / xóa, ô chọn ký hiệu), Kích thước (nút cam Dim tự động + một dòng nhắc), Tag (Tag tường / Tag cửa có icon, hàng KÝ HIỆU TAG + 3 ô hình) — không còn đoạn chữ dài |
 | 685 | Chú thích → bấm một ô hình ký hiệu tag (hoặc icon ⚙ cạnh KÝ HIỆU TAG) → đổi hình → Lưu trong bảng | Bảng thiết kế ký hiệu tag mở; lưu xong 3 ô hình trên tab đổi theo, tag trong bản vẽ vẽ lại |
+| 686 | (02/11, sửa cập nhật) Máy đang 0.2.1 / 0.2.2: cài tay bản mới nhất bằng CAI-DAT.bat một lần → mở AutoCAD | Tab Trợ giúp ghi đúng phiên bản mới |
+| 687 | Có bản mới hơn (phát hành thêm một bản) → mở AutoCAD | Đầu bảng công cụ có nút vuông nhỏ cam mũi tên lên (không còn chữ bị cắt); rê chuột: "Có bản mới x.y.z — bấm để xem" |
+| 688 | Bấm nút → Cập nhật → tải xong → tắt AutoCAD → đợi ~10 giây → mở lại | Dòng lệnh "đã cập nhật lên bản x.y.z"; tab Trợ giúp ghi bản mới + mục Có gì mới. Không được: gửi file %LocalAppData%\TPArch\Update\apply.log |
 
 ## G. Gửi kết quả cho Claude
 
