@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Interior;
+using TPArch.Core.Project;
+using Xunit;
+
+namespace TPArch.Core.Tests.Project
+{
+    /// <summary>Mẫu triển khai phòng TK5 (02/11): lưu / nhân bản / xóa / đổi tên / nhập, áp lên bộ + phòng, JSON.</summary>
+    public class RoomDeployPresetTests
+    {
+        private static readonly (string Id, string Name)[] Templates = { ("t1", "Lát sàn"), ("t2", "Trần") };
+
+        [Fact]
+        public void Suggest_Name_Skips_Used()
+        {
+            var set = new RoomDeployPresetSet();
+            Assert.Equal("Mẫu 1", RoomDeployPresetRules.SuggestName(set));
+            RoomDeployPresetRules.Save(set, new RoomDeployPreset { Name = "Mẫu 1" });
+            Assert.Equal("Mẫu 2", RoomDeployPresetRules.SuggestName(set));
+            Assert.Equal("Mẫu 1 (2)", RoomDeployPresetRules.SuggestName(set, "Mẫu 1"));
+            Assert.Equal("WC", RoomDeployPresetRules.SuggestName(set, "WC"));
+        }
+
+        [Fact]
+        public void Save_Replaces_Same_Name_And_Rejects_Empty()
+        {
+            var set = new RoomDeployPresetSet();
+            RoomDeployPresetRules.Save(set, new RoomDeployPreset { Name = "Ngủ", Scale = 50 });
+            RoomDeployPresetRules.Save(set, new RoomDeployPreset { Name = " ngủ ", Scale = 30 });
+
+            Assert.Single(set.Presets);
+            Assert.Equal(30, set.Presets[0].Scale);
+            Assert.Throws<System.ArgumentException>(() => RoomDeployPresetRules.Save(set, new RoomDeployPreset { Name = " " }));
+        }
+
+        [Fact]
+        public void Duplicate_Delete_Rename_Keep_Default_In_Sync()
+        {
+            var set = new RoomDeployPresetSet();
+            RoomDeployPresetRules.Save(set, new RoomDeployPreset { Name = "WC" });
+            set.DefaultName = "WC";
+
+            Assert.Equal("WC (2)", RoomDeployPresetRules.Duplicate(set, "wc")!.Name);
+            Assert.Null(RoomDeployPresetRules.Rename(set, "WC", "Vệ sinh"));
+            Assert.Equal("Vệ sinh", set.DefaultName);
+            Assert.NotNull(RoomDeployPresetRules.Rename(set, "Vệ sinh", "WC (2)")); // trùng
+            Assert.NotNull(RoomDeployPresetRules.Rename(set, "Vệ sinh", ""));
+            Assert.True(RoomDeployPresetRules.Delete(set, "vệ sinh"));
+            Assert.Equal(string.Empty, set.DefaultName);
+            Assert.False(RoomDeployPresetRules.Delete(set, "không có"));
+        }
+
+        [Fact]
+        public void From_Deploy_And_Apply_Round_Trip_By_Template_Name()
+        {
+            var deploy = new RoomDeploy { Layout = RoomDeployLayouts.Row, Scale = 30, ShowDims = false, PlanTemplateIds = new List<string> { "t2" } };
+            var room = new Room { CeilingHeight = 2700, FloorFinishThickness = 80, CeilingThickness = 12 };
+            RoomDeployPreset preset = RoomDeployPresetRules.FromDeploy("Ngủ", deploy, room, withSheet: true, Templates);
+
+            Assert.Equal(new[] { "Trần" }, preset.PlanTemplates);
+            Assert.True(preset.WithSheet);
+
+            // Bản vẽ khác: kịch bản "Trần" có mã khác.
+            var target = new RoomDeploy();
+            var otherRoom = new Room { CeilingHeight = 3000 };
+            RoomDeployPresetRules.Apply(preset, target, otherRoom, new[] { ("x9", "trần") });
+
+            Assert.Equal(RoomDeployLayouts.Row, target.Layout);
+            Assert.Equal(30, target.Scale);
+            Assert.False(target.ShowDims);
+            Assert.Equal("x9", target.PlanTemplateIds.Single());
+            Assert.Equal("Ngủ", target.Preset);
+            Assert.Equal(2700, otherRoom.CeilingHeight);
+            Assert.Equal(80, otherRoom.FloorFinishThickness);
+            Assert.Equal(12, otherRoom.CeilingThickness);
+        }
+
+        [Fact]
+        public void Apply_Keeps_Room_Values_When_Preset_Has_None()
+        {
+            var room = new Room { CeilingHeight = 2900, FloorFinishThickness = 40, CeilingThickness = 9 };
+
+            RoomDeployPresetRules.Apply(new RoomDeployPreset { Name = "X" }, new RoomDeploy(), room, Templates);
+
+            Assert.Equal(2900, room.CeilingHeight);
+            Assert.Equal(40, room.FloorFinishThickness);
+            Assert.Equal(9, room.CeilingThickness);
+        }
+
+        [Fact]
+        public void Merge_Renames_Duplicates()
+        {
+            var set = new RoomDeployPresetSet();
+            RoomDeployPresetRules.Save(set, new RoomDeployPreset { Name = "Ngủ" });
+            var imported = new RoomDeployPresetSet();
+            imported.Presets.Add(new RoomDeployPreset { Name = "Ngủ" });
+            imported.Presets.Add(new RoomDeployPreset { Name = "Khách" });
+
+            Assert.Equal(2, RoomDeployPresetRules.Merge(set, imported));
+            Assert.Equal(new[] { "Ngủ", "Ngủ (2)", "Khách" }, set.Presets.Select(p => p.Name));
+        }
+
+        [Fact]
+        public void Json_Round_Trip_And_Bad_Input()
+        {
+            var set = new RoomDeployPresetSet { DefaultName = "A" };
+            set.Presets.Add(new RoomDeployPreset { Name = "A", Scale = 25, PlanTemplates = new List<string> { "Trần" } });
+
+            RoomDeployPresetSet back = RoomDeployPresetRules.FromJson(RoomDeployPresetRules.ToJson(set));
+
+            Assert.Equal("A", back.DefaultName);
+            Assert.Equal(25, back.Presets.Single().Scale);
+            Assert.Equal("Trần", back.Presets[0].PlanTemplates.Single());
+            Assert.Empty(RoomDeployPresetRules.FromJson("{ hỏng").Presets);
+            Assert.Empty(RoomDeployPresetRules.FromJson(null).Presets);
+            RoomDeployPreset empty = RoomDeployPresetRules.FromJson("{\"presets\":[{\"name\":\"B\"}]}").Presets.Single();
+            Assert.Equal(50, empty.Scale);
+            Assert.Equal(-1, empty.FloorFinishThickness);
+        }
+    }
+}

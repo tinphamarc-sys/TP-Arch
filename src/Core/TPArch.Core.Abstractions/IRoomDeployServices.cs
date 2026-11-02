@@ -1,0 +1,36 @@
+using System.Collections.Generic;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
+using TPArch.Core.Walls;
+
+namespace TPArch.Core.Abstractions
+{
+    /// <summary>
+    /// Module Nội thất cho bảng Triển khai phòng (TK3, ADR-0015): tạo / ghi lại phòng. Gọi TRONG lệnh, NGOÀI transaction (tự mở transaction, vẽ lại tag) —
+    /// cùng lệnh = một bước UNDO.
+    /// </summary>
+    public interface IRoomBuilder
+    {
+        /// <summary>Tạo phòng biên cố định (toạ độ thật). Chỗ đó đã có phòng / biên lỗi → false + lý do.</summary>
+        bool CreateRoom(Room room, out string error);
+
+        /// <summary>Ghi lại thông số phòng có sẵn (tên, số, cao trần, hạ cos, dày lớp sàn / trần…) theo <see cref="Room.Id"/>.</summary>
+        bool SaveRoom(Room room, out string error);
+    }
+
+    /// <summary>Module Tường cho bảng Triển khai phòng (TK3): tường bao quanh biên, sửa cửa trong phòng. Gọi trong lệnh, ngoài transaction.</summary>
+    public interface IWallBuilder
+    {
+        /// <summary>Kiểu tường của bản vẽ đang mở.</summary>
+        IReadOnlyList<WallType> WallTypes();
+
+        /// <summary>Kiểu tường đang chọn trên tab Tường.</summary>
+        string CurrentWallTypeId { get; }
+
+        /// <summary>Một tường kín PHÍA NGOÀI biên (mặt trong thông thủy, toạ độ thật, có cung), kiểu <paramref name="wallTypeId"/>; tự nối tường có sẵn.</summary>
+        bool BuildAround(IReadOnlyList<Vector2> points, IReadOnlyList<double> bulges, string wallTypeId, out string error);
+
+        /// <summary>Đổi rộng (giữ khoảng tới nách gần), cao, bậu của một cửa.</summary>
+        bool EditOpening(string wallId, string openingId, double width, double height, double sill, out string error);
+    }
+}

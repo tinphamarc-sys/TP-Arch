@@ -152,8 +152,23 @@ namespace TPArch.Module.Project.Services
             return source;
         }
 
+        /// <summary>Phòng theo mã (toạ độ thật như dữ liệu đã lưu); null = không còn.</summary>
+        internal Room? ReadRoom(string roomId) => ReadRooms().FirstOrDefault(r => r.Id == roomId);
+
+        /// <summary>Phòng chứa điểm (cùng tầng nếu có tầng).</summary>
+        internal Room? RoomAt(Vector2 point, string? levelId) =>
+            ReadRooms().FirstOrDefault(r => r.Boundary.Count >= 3 && (string.IsNullOrEmpty(levelId) || string.IsNullOrEmpty(r.LevelId) || r.LevelId == levelId)
+                && RoomRules.Covers(r, point));
+
+        internal string NextRoomNumber() => RoomRules.NextNumber(ReadRooms().Select(r => r.Number));
+
+        /// <summary>Phòng (toạ độ thật) đã có mặt tường sát biên chưa — polyline mới chưa có tường → bảng hỏi dựng tường bao.</summary>
+        internal bool HasWallsAround(Room room) => WallMargin(room, ReadWorldWalls(), out bool found) > 0 && found;
+
         /// <summary>Bề dày tường dày nhất có mặt tường sát biên phòng (≤ 30 mm); không có → 200.</summary>
-        private static double WallMargin(Room room, IEnumerable<Wall> walls)
+        private static double WallMargin(Room room, IEnumerable<Wall> walls) => WallMargin(room, walls, out _);
+
+        private static double WallMargin(Room room, IEnumerable<Wall> walls, out bool found)
         {
             List<Segment2> edges = Polyline2.Segments(room.Points, true);
             double best = 0;
@@ -170,6 +185,7 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            found = best > 0;
             return best > 0 ? Math.Min(best, 600) : 200;
         }
 

@@ -4,7 +4,7 @@ namespace TPArch.Module.Interior
     public static class InteriorCommandNames
     {
         public const string RoomPlace = "TPA_ROOM_PLACE";              // Bấm trong vùng tường → phòng (tag tại điểm bấm)
-        public const string RoomFromPolyline = "TPA_ROOM_FROM_PLINE";  // Polyline kín (biên thông thủy) → phòng biên cố định (Triển khai phòng TK1)
+        public const string RoomFromPolyline = TPArch.Core.Abstractions.TpaCommandNames.RoomFromPolyline;  // Polyline kín (biên thông thủy) → phòng biên cố định (Triển khai phòng TK1)
         public const string RoomQuickEdit = "TPA_ROOM_QUICKEDIT";      // Mini panel sửa phòng (một bước UNDO)
         public const string RoomUpdate = TPArch.Core.Abstractions.TpaCommandNames.RoomUpdate; // Tính lại biên mọi phòng theo tường + vẽ lại bảng thống kê phòng
         public const string RoomSchedule = "TPA_ROOM_SCHEDULE";        // Đặt bảng thống kê phòng

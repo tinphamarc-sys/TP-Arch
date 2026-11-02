@@ -92,6 +92,8 @@ namespace TPArch.Module.Project
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Views, "Khung nhìn", "Bản vẽ theo kịch bản (kiến trúc, nội thất, lát sàn, trần…), trích đoạn, mặt cắt, mặt đứng, 3D.",
                 PaletteStage.Drawings, 70, () => new ViewsView(Shared())));
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Deploy, "Triển khai", "Mặt bằng + mặt đứng nội thất từng phòng, mẫu triển khai.",
+                PaletteStage.Drawings, 75, () => new DeployView(new DeployTabViewModel(host.Commands, FileRoomDeployPresetStore.Default))));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Annotate, "Chú thích", "Cos, dim, tag và ký hiệu tag.",
                 PaletteStage.Drawings, 80, () => new AnnotateView(Shared())));
 
@@ -127,6 +129,9 @@ namespace TPArch.Module.Project
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Xem 3D", ProjectCommandNames.Model3dView,
                 "Đổi góc nhìn: mặt bằng ↔ 3D ISO Tây Nam quanh mô hình"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Triển khai phòng", ProjectCommandNames.RoomDeploy,
+                "Chọn tag phòng / polyline kín → bảng có xem trước: mặt bằng phòng + 4 mặt đứng nội thất (+ mặt bằng kịch bản, khung bản vẽ), ⟳ vẽ lại"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Bản vẽ kịch bản", ProjectCommandNames.ScenarioView,
                 "Chép mặt bằng tầng theo kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu), đặt sẵn vào khung bản vẽ"));
