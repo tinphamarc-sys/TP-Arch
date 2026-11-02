@@ -26,7 +26,7 @@ namespace TPArch.Module.Components.Services
         private readonly ITpaLogger _logger;
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private List<BeamType> _types = BeamRules.Defaults();
-        private string _currentId = string.Empty;
+        private string _currentId = TPArch.UI.State.ToolState.GetString("beams.type");
         private bool _listening;
 
         public BeamTypeStore(ITpaLogger logger)
@@ -52,6 +52,7 @@ namespace TPArch.Module.Components.Services
                 if (!string.Equals(_currentId, id, StringComparison.Ordinal))
                 {
                     _currentId = id;
+                    TPArch.UI.State.ToolState.SetString("beams.type", id);
                     CurrentChanged?.Invoke(this, EventArgs.Empty);
                 }
             }

@@ -3,6 +3,7 @@ using TPArch.Core.Abstractions;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Module.Interior.Services;
+using TPArch.UI.State;
 
 namespace TPArch.Module.Interior
 {
@@ -25,8 +26,36 @@ namespace TPArch.Module.Interior
         /// <summary>Thay đổi chờ lệnh TPA_FURNITURE_QUICKEDIT.</summary>
         public static FurnitureQuickPatch? PendingFurniturePatch { get; set; }
 
-        /// <summary>Đồ đang chọn để đặt (nhớ trong phiên): khóa lựa chọn + kích thước.</summary>
-        public static FurnitureChoice? CurrentFurniture { get; set; }
+        private static FurnitureChoice? _currentFurniture = LoadFurniture();
+
+        /// <summary>Đồ đang chọn để đặt: khóa lựa chọn + kích thước — nhớ trên máy (nguyên tắc 22; chỉ Id / rộng / sâu có nghĩa với bản nạp lại).</summary>
+        public static FurnitureChoice? CurrentFurniture
+        {
+            get => _currentFurniture;
+            set
+            {
+                _currentFurniture = value;
+                if (value != null)
+                {
+                    ToolState.SetString("interior.furniture.id", value.Id);
+                    ToolState.SetNumber("interior.furniture.width", value.Width);
+                    ToolState.SetNumber("interior.furniture.depth", value.Depth);
+                }
+            }
+        }
+
+        private static FurnitureChoice? LoadFurniture()
+        {
+            string id = ToolState.GetString("interior.furniture.id");
+            int colon = id.IndexOf(':');
+            if (colon <= 0)
+            {
+                return null;
+            }
+
+            return new FurnitureChoice(id.Substring(0, colon), id.Substring(colon + 1), string.Empty, string.Empty,
+                ToolState.GetNumber("interior.furniture.width", 0), ToolState.GetNumber("interior.furniture.depth", 0));
+        }
 
         /// <summary>Tên / hoàn thiện dùng cho phòng mới (bảng nhỏ khi đặt phòng).</summary>
         public static RoomDefaults Defaults { get; } = new RoomDefaults();
@@ -66,15 +95,31 @@ namespace TPArch.Module.Interior
         }
     }
 
-    /// <summary>Giá trị cho phòng mới (nhớ trong phiên).</summary>
+    /// <summary>Giá trị cho phòng mới — nhớ trên máy (nguyên tắc 22).</summary>
     internal sealed class RoomDefaults
     {
-        public string Name { get; set; } = "Phòng ngủ";
+        public string Name
+        {
+            get => ToolState.GetString("interior.room.name", "Phòng ngủ");
+            set => ToolState.SetString("interior.room.name", value);
+        }
 
-        public string FloorFinish { get; set; } = "Gạch 600×600";
+        public string FloorFinish
+        {
+            get => ToolState.GetString("interior.room.floor", "Gạch 600×600");
+            set => ToolState.SetString("interior.room.floor", value);
+        }
 
-        public string WallFinish { get; set; } = "Sơn nước";
+        public string WallFinish
+        {
+            get => ToolState.GetString("interior.room.wall", "Sơn nước");
+            set => ToolState.SetString("interior.room.wall", value);
+        }
 
-        public string CeilingFinish { get; set; } = "Trần thạch cao";
+        public string CeilingFinish
+        {
+            get => ToolState.GetString("interior.room.ceiling", "Trần thạch cao");
+            set => ToolState.SetString("interior.room.ceiling", value);
+        }
     }
 }

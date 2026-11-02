@@ -27,5 +27,14 @@
     <Copyright>© TP-Arch</Copyright>
     <Version>0.1.0</Version>
     <NeutralLanguage>vi-VN</NeutralLanguage>
+    <!-- Kênh: "release" chỉ khi tools/pack-release.ps1 đóng gói một bản phát hành (ADR-0014 — bản đó mới tự kiểm tra cập nhật); build thử / THU-NHANH = "dev". -->
+    <TpaChannel Condition="'$(TpaChannel)' == ''">dev</TpaChannel>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TpaChannel</_Parameter1>
+      <_Parameter2>$(TpaChannel)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

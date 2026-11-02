@@ -753,6 +753,17 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 664 | Khung tên | Nhãn "Đơn vị thiết kế" / "Người vẽ" nằm trên ô nhập (như tab Dự án) |
 | 665 | Icon Gốc | Dòng lệnh hỏi "Về tiêu chuẩn gốc (bỏ tiêu chuẩn riêng của bản vẽ)? [Có/Không]"; Có → tab nạp lại, dòng mờ "Đang dùng tiêu chuẩn gốc của tool" |
 | 666 | Bản vẽ cũ từng bật "Nhập trực tiếp chiều cao tường" ở tab Cài đặt | Đầu tab hiện thẻ "Cao tường đang cố định 3200" + nút "Theo tầng"; bấm → thẻ ẩn, Lưu → tường mới cao theo tầng (sửa cao từng tường ở mini panel tường). Bản vẽ không bật thì không thấy thẻ này |
+| 667 | (02/11) Vẽ tường: chọn kiểu tường khác, F đổi đường vẽ sang Tim, đổi cao (mini panel) và Bước 50 → tắt AutoCAD, mở lại → vẽ tường | Kiểu, đường vẽ Tim, cao, Bước 50 vẫn như lần trước (không về mặc định) |
+| 668 | Đặt cửa: chọn kiểu cửa, đổi rộng / bản lề trong bảng cửa, chọn Mép trái → tắt / mở AutoCAD → đặt cửa | Bảng cửa nhớ thông số lần trước; vị trí đặt vẫn Mép trái |
+| 669 | Cột / dầm / sàn: chọn kiểu khác ở tab Cấu kiện → tắt / mở AutoCAD | Vẫn chọn đúng kiểu đó (bản vẽ có kiểu đó) |
+| 670 | Đặt đồ nội thất (đổi đồ + kích thước) và đặt phòng (đổi tên / hoàn thiện) → tắt / mở AutoCAD → đặt tiếp | Đồ + kích thước, tên / hoàn thiện phòng mới như lần trước |
+| 671 | Tắt "Tự trim giao" ở tab Tường → tắt / mở AutoCAD | Vẫn tắt. Hai AutoCAD cùng mở, đổi thiết lập ở mỗi bên → không bên nào làm mất thiết lập của bên kia |
+| 672 | Tab Trợ giúp | Dòng "Phiên bản …" + nút Cập nhật (icon mũi tên lên). Bản thử nhánh (THU-NHANH): bấm → dòng lệnh "đây là bản thử nhánh — cập nhật bằng THU-NHANH.bat" |
+| 673 | (Cần làm `docs/user-guide/cap-nhat-tu-dong.md` + phát hành 2 bản, vd. 0.2.0 rồi 0.2.1) Cài 0.2.0 bằng CAI-DAT.bat → phát hành 0.2.1 → mở AutoCAD | Vài giây sau: đầu bảng công cụ có nút cam "⬆ 0.2.1" + dòng lệnh "có bản mới 0.2.1" |
+| 674 | Bấm nút ⬆ 0.2.1 | Bảng "TP-Arch 0.2.1 · Đang dùng 0.2.0", nội dung = mục Chưa phát hành của CHANGELOG (gạch đầu dòng •, không có dòng hướng dẫn cài); Để sau = đóng |
+| 675 | Bấm Cập nhật | Thanh tiến độ cam, Hủy được; xong: "Đã sẵn sàng. Tắt AutoCAD rồi mở lại để dùng bản mới.", nút Đóng; AutoCAD KHÔNG tự tắt; bản vẽ dùng bình thường |
+| 676 | Tắt AutoCAD (lưu bản vẽ như thường) → đợi ~10 giây → mở lại | Dòng lệnh "đã cập nhật lên bản 0.2.1 — có gì mới xem ở tab Trợ giúp"; tab Trợ giúp có mục Có gì mới; thiết lập (F 667–671) giữ nguyên; không còn nút ⬆ |
+| 677 | Mạng tắt khi mở AutoCAD | Không báo lỗi gì, dùng bình thường; Trợ giúp → Cập nhật: "chưa kiểm tra được bản mới (mạng?)" |
 
 ## G. Gửi kết quả cho Claude
 

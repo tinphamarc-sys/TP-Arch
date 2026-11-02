@@ -239,3 +239,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   không vẽ lại). Spec temp-dims.md "Khi vẽ tường".
 - 29/10 (ảnh 3 lỗi): dim tạm tường gấp khúc / kín theo từng đoạn (Core `TempDimRules.WallDims` → `TempDim.Segment`; `MoveByDim` → `MoveWall(…, segment)`), hai dim của
   một đoạn cùng một đường; `Rejoin` báo tường lỗi không nối được + số tường tắt trim giao (`WallJoinResult.Invalid / Off`).
+- 02/11: thiết lập nhớ trên máy (AGENTS.md mục 22, `TPArch.UI.State.ToolState`): `WallDrawState` (walls.draw.*), `WallsRuntime.AutoJoin / SnapStep`, `WallTypeStore` /
+  `DoorTypeStore.CurrentId` (walls.type / doors.type), `WallEditSession.LastOpening` (doors.last, `SavedOpening`), `ShopWallViewModel.Placement` (doors.placement).

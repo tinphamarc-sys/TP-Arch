@@ -1,0 +1,19 @@
+# Có gì mới — TP-Arch
+
+> Mục **"## Chưa phát hành"** là ghi chú của bản sắp phát hành: khi bạn bấm Actions → release → Run workflow, nội dung mục này hiện trong bảng
+> "Có bản mới" của tool trên máy người dùng (ADR-0014), rồi tự đổi thành "## <phiên bản> — <ngày>".
+> AI: mỗi PR thêm 1–3 dòng ngắn, viết cho NGƯỜI DÙNG tool (việc làm được / lỗi đã sửa), không viết tên file / tên lớp.
+
+## Chưa phát hành
+
+- Tự cập nhật: có bản mới thì đầu bảng công cụ hiện nút mũi tên lên kèm số phiên bản — bấm để xem có gì mới và tải về; tắt AutoCAD rồi mở lại là dùng bản mới.
+- Mọi thiết lập khi dùng tool (đường vẽ, lệch, cao tường, bước nhảy, kiểu đang chọn, cửa lần trước, vị trí đặt cửa, đồ nội thất, phòng mới…) nhớ trên máy, giữ nguyên khi mở lại AutoCAD hay khi cập nhật.
+- Tab ⚙ Tiêu chuẩn làm lại: Lưu / Gốc là icon cạnh tên tab, bảng vật liệu / ký hiệu cửa có icon thêm / xóa, ký hiệu tag hiện bằng hình.
+- Vẽ tường: F đổi đường vẽ, Tab gõ số trên dim tạm tới tường bên cạnh; dim tạm cho tường gấp khúc; sửa lỗi tường không nối / mất mép ở góc gấp.
+- Tách rời tường gấp khúc (X1), bo / vát / cắt / kéo dài / offset / chép / mảng tường theo nhịp lệnh AutoCAD (F1, CHA1, TR1, EX1, O1, CO1, AR1, BR1, J1).
+- Bảng tầng có tầng hầm; lưới trục v2 (xiên, quạt, cung), tường / dầm cong, cấu kiện đi theo lưới; mỗi trục là một block đối tác sửa được.
+- Tương thích đối tác: mọi đối tượng tool vẽ là block có tên + thuộc tính; tab Đối tác so file gửi lại và áp thay đổi.
+
+## 0.1.0 — 2026-10-24
+
+- Bản cài đầu tiên.

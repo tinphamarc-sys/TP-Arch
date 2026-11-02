@@ -27,7 +27,7 @@ namespace TPArch.Module.Components.Services
         private readonly ITpaLogger _logger;
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private List<ColumnType> _types = ColumnRules.Defaults();
-        private string _currentId = string.Empty;
+        private string _currentId = TPArch.UI.State.ToolState.GetString("columns.type");
         private bool _listening;
 
         public ColumnTypeStore(ITpaLogger logger)
@@ -53,6 +53,7 @@ namespace TPArch.Module.Components.Services
                 if (!string.Equals(_currentId, id, StringComparison.Ordinal))
                 {
                     _currentId = id;
+                    TPArch.UI.State.ToolState.SetString("columns.type", id);
                     CurrentChanged?.Invoke(this, EventArgs.Empty);
                 }
             }

@@ -20,7 +20,9 @@ $solution = Join-Path $root 'TPArch.sln'
 
 foreach ($acad in '2021', '2025', '2026') {
     Write-Host "== Build TP-Arch $Version cho AutoCAD $acad ==" -ForegroundColor Cyan
-    & dotnet build $solution -c Release "-p:AcadVersion=$acad" "-p:Version=$Version" --nologo -v minimal
+    # Kênh "release" (ADR-0014: bản này tự kiểm tra cập nhật) — trừ 0.0.0 = gói thử của pull request.
+    $channel = if ($Version -eq '0.0.0') { 'dev' } else { 'release' }
+    & dotnet build $solution -c Release "-p:AcadVersion=$acad" "-p:Version=$Version" "-p:TpaChannel=$channel" --nologo -v minimal
     if ($LASTEXITCODE -ne 0) {
         throw "Build cho AutoCAD $acad thất bại."
     }

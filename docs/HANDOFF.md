@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-02 — Claude Code (web), tab ⚙ Tiêu chuẩn làm lại theo nguyên tắc giao diện (PR mới)
+Cập nhật: 2026-11-02 — Claude Code (web), nhớ mọi thiết lập trên máy + tự cập nhật bản mới (PR mới)
 
 ## Đã phát hành
 
@@ -209,6 +209,15 @@ Cập nhật: 2026-11-02 — Claude Code (web), tab ⚙ Tiêu chuẩn làm lại
   icon Gốc + Lưu cạnh tên tab, bỏ hàng nút đáy (Bỏ thay đổi, Áp dụng lại cho tường → ⟳); nhóm không đánh số; bảng Vật liệu / Ký hiệu cửa có chữ mờ đếm + icon ＋ /
   thùng rác, cột Mã → Hình → Số, giải thích vào chú thích rê chuột; ký hiệu tag hiện 3 ô hình (bấm = mở bảng); cao chữ là chữ mờ; nhóm Chiều cao tường bỏ (chỉ còn
   thẻ nhắc + nút "Theo tầng" khi bản vẽ cũ có cao cố định). Spec `docs/specs/settings/settings-tab.md`. Chờ thử F 658–666.
+  **PR #36 đã merge.**
+- **Nhớ mọi thiết lập trên máy + tự cập nhật** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #36, PR mới — người dùng yêu cầu 02/11):
+  - Quy tắc mới AGENTS.md mục 22: mọi lựa chọn của người dùng nhớ trên máy (`TPArch.UI.State.ToolState` → `%AppData%\TPArch\state.json`, Core `UserState`).
+    Đã nối: đường vẽ / lệch / cao tường, bước nhảy, tự trim giao, kiểu đang chọn (tường, cửa, cột, dầm, sàn), cửa lần trước + vị trí đặt cửa, đồ nội thất, phòng mới.
+  - Tự cập nhật (ADR-0014; người dùng chốt: repo phát hành CÔNG KHAI riêng `TP-Arch-releases`, tool chỉ tải + báo, người dùng tự tắt / mở AutoCAD): Host `Updates/`
+    (`UpdateService`, nút ⬆ đầu khung `UpdateChip`, bảng `UpdateDialog`, lệnh `TPA_UPDATE`, mục Có gì mới ở tab Trợ giúp), cài khi AutoCAD đóng (`apply.ps1`).
+    `release.yml` lấy ghi chú từ `docs/CHANGELOG.md` mục "Chưa phát hành", đăng sang repo công khai bằng secret `RELEASES_TOKEN`, rồi đổi mục thành số phiên bản.
+  - **CHỜ NGƯỜI DÙNG**: làm `docs/user-guide/cap-nhat-tu-dong.md` (tạo repo `TP-Arch-releases` có README + token + secret). Máy đang dùng 0.1.0 cài tay một lần.
+  Chờ thử F 667–677.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa
@@ -227,7 +236,8 @@ Cập nhật: 2026-11-02 — Claude Code (web), tab ⚙ Tiêu chuẩn làm lại
 3. **G1b** đã code — thử F 398–405 (merge PR #22 trước, rồi PR G1b).
 4. **G2 + G3** đã merge (PR #24) — thử F 406–436. **G4** đã merge (PR #25) — thử F 437–443. **G5 + G6 + G7** đã code — thử F 444–481
    (PR #26 đã merge). **I9** mỗi trục một block + **G8** thêm hệ trục từ nét CAD + **tầng hầm** + **tách / gộp / bo góc tường** — thử F 482–523 (PR #27 đã merge). **Tab Dự án + hồ sơ dự án** — F 524–532 (nhánh `claude/jolly-feynman-2xr104`, PR mới).
-5. **R6c** khối lượng → Excel / dự toán, rồi R7 (in hàng loạt), R8.
+5. Người dùng làm `docs/user-guide/cap-nhat-tu-dong.md` rồi phát hành bản 0.2.0 (gồm mọi thứ từ 0.1.0 — xem `docs/CHANGELOG.md`).
+6. **R6c** khối lượng → Excel / dự toán, rồi R7 (in hàng loạt), R8.
    Để sau bản 1 (spec grid-v2 "Ghi chú G7"): dim tạm tường / dầm cong + khi vẽ trục, mini panel chế độ vẽ trục, grip uốn đoạn thẳng thành cung,
    sàn / phòng đi theo lưới, dim góc / bán kính trong trích đoạn.
 

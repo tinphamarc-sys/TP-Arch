@@ -43,7 +43,7 @@ namespace TPArch.Module.Walls.ViewModels
         private double _openingWidth = 900;
         private double _openingHeight = 2200;
         private double _openingSill;
-        private string _placement = OpeningPlacement.Center;
+        private string _placement = TPArch.UI.State.ToolState.GetString("doors.placement", OpeningPlacement.Center);
         private bool _loadingOpening;
 
         private readonly WallTypeStore? _types;
@@ -459,7 +459,13 @@ namespace TPArch.Module.Walls.ViewModels
         public string Placement
         {
             get => _placement;
-            set => SetProperty(ref _placement, value ?? OpeningPlacement.Center);
+            set
+            {
+                if (SetProperty(ref _placement, value ?? OpeningPlacement.Center))
+                {
+                    TPArch.UI.State.ToolState.SetString("doors.placement", _placement);
+                }
+            }
         }
 
         public bool IsEditingOpening => _session.IsEditingOpening;

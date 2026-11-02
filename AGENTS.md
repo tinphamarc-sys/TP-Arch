@@ -14,7 +14,9 @@ Các AI không đọc được cuộc trò chuyện của nhau — **repo là tr
    Không bao giờ sửa thẳng `main`.
 
 **Cuối phiên** (kể cả khi làm dở):
-1. Cập nhật `docs/HANDOFF.md` (trạng thái, việc tiếp theo, chỗ chờ người dùng thử) và bảng chặng trong `docs/plan.md`.
+1. Cập nhật `docs/HANDOFF.md` (trạng thái, việc tiếp theo, chỗ chờ người dùng thử) và bảng chặng trong `docs/plan.md`. Thêm 1–3 dòng NGẮN cho người dùng tool
+   vào mục `## Chưa phát hành` của `docs/CHANGELOG.md` — đây là "có gì mới" hiện trong bảng cập nhật trên máy người dùng (ADR-0014). Đã có tag phát hành mới
+   mà mục đó chưa đổi thành phiên bản (main khóa, workflow không đẩy được) → đổi tay trong PR.
 2. Viết `docs/sessions/<YYYY-MM-DD>-<công-cụ>-<việc>.md` theo `docs/sessions/README.md`.
 3. Quyết định kỹ thuật mới → ADR trong `docs/adr/`; người dùng chốt điều gì trong chat → ghi vào spec / plan / ADR
    (không ghi = AI sau không biết).
@@ -22,7 +24,8 @@ Các AI không đọc được cuộc trò chuyện của nhau — **repo là tr
    lấy nhánh → build → cài vào AutoCAD), link PR + checklist thử trong AutoCAD. Người dùng hiện vibe code trên web
    (claude.ai), không có AI trên PC — mọi thay đổi phải nằm trên GitHub.
    Kiểm tra `release` của PR build đủ 3 bản AutoCAD và tạo gói thử (Artifacts) — xanh mới được merge.
-5. Không tự phát hành: người dùng tự bấm Actions → release → Run workflow (`docs/HUONG-DAN-QUY-TRINH.md`).
+5. Không tự phát hành: người dùng tự bấm Actions → release → Run workflow (`docs/HUONG-DAN-QUY-TRINH.md`). Phát hành → tool trên máy người dùng tự báo bản mới
+   (ADR-0014, cần secret `RELEASES_TOKEN` — `docs/user-guide/cap-nhat-tu-dong.md`).
 
 
 TP-Arch là bộ plugin AutoCAD **chuyên ngành kiến trúc / nội thất**, viết bằng C# (.NET), dạng module.
@@ -103,6 +106,13 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    - đối tượng chưa chạm nhau → tự kéo / cắt như AutoCAD (giữ phần chứa chỗ bấm); một lệnh = một bước UNDO; logic ở Core, có test;
    - mỗi lệnh có **icon trên tab lớn** (người không nhớ / không muốn gõ tắt vẫn bấm được); rê chuột vào icon hiện **"Tên lệnh · gõ tắt"** theo bảng Phím tắt đang dùng
      (`ShortcutRules.Tooltip`; XAML `ToolTip="{Binding Tips[TPA_…]}"`, vd. `WallCommandTips`).
+
+22. **Mọi thiết lập người dùng NHỚ trên máy** (người dùng chốt 02/11): mọi lựa chọn khi dùng tool — bước nhỏ lúc vẽ (đường vẽ, lệch, bước nhảy, cửa lần
+   trước…), kiểu đang chọn, ô trên tab / mini panel / bảng giữa màn hình, nhóm thu gọn, chỗ đặt mini panel… — ghi NGAY khi đổi vào `%AppData%\TPArch` và đọc lại
+   khi mở AutoCAD. KHÔNG có thiết lập "chỉ nhớ trong phiên". Dùng `TPArch.UI.State.ToolState` (Core `UserState`, file `state.json`, khóa
+   `<module>.<việc>.<thông số>`), hoặc kho riêng đã có (`ShellPreferences` ui.json, `ToolCommandMemory` commands.json, `ToolShortcuts`, thư viện cá nhân). Cập
+   nhật phiên bản KHÔNG được xóa / ghi đè thư mục này; đổi ý nghĩa một khóa → khóa mới (khóa cũ bỏ qua), không làm hỏng thiết lập cũ. Thiết lập thuộc BẢN VẼ
+   (tiêu chuẩn, kiểu đối tượng…) vẫn lưu trong bản vẽ — `ToolState` chỉ nhớ lựa chọn của người dùng.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

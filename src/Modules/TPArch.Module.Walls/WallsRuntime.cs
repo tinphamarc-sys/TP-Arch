@@ -18,8 +18,18 @@ namespace TPArch.Module.Walls
 
         public static WallEditSession Session { get; } = new WallEditSession();
 
-        /// <summary>Tự trim giao sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại tường (spec wall-joins.md). Nhớ trong phiên.</summary>
-        public static bool AutoJoin { get; set; } = true;
+        private static bool _autoJoin = TPArch.UI.State.ToolState.GetFlag("walls.autoJoin", true);
+
+        /// <summary>Tự trim giao sau Vẽ / Line→Tường / Cập nhật / Xóa / Vẽ lại tường (spec wall-joins.md). Nhớ trên máy (nguyên tắc 22).</summary>
+        public static bool AutoJoin
+        {
+            get => _autoJoin;
+            set
+            {
+                _autoJoin = value;
+                TPArch.UI.State.ToolState.SetFlag("walls.autoJoin", value);
+            }
+        }
 
         /// <summary>
         /// Cài đặt cho một tường đã vẽ: tường gắn tầng (khung công trình) → cao độ của TẦNG ĐÓ (không phải tầng đang vẽ);
@@ -49,7 +59,7 @@ namespace TPArch.Module.Walls
         /// <summary>Bộ kiểu tường của bản vẽ đang mở (R2a). Gán trong <see cref="WallsModule.Initialize"/>.</summary>
         public static WallTypeStore? Types { get; set; }
 
-        /// <summary>Thông số đặt tường khi vẽ: Vẽ từ, lệch, cao (R2b — mini panel, nhớ trong phiên).</summary>
+        /// <summary>Thông số đặt tường khi vẽ: Vẽ từ, lệch, cao (R2b — mini panel, nhớ trên máy).</summary>
         public static WallDrawState Draw { get; } = new WallDrawState();
 
         /// <summary>Mini panel tường (vẽ / sửa). Gán trong <see cref="WallsModule.Initialize"/>.</summary>
@@ -58,9 +68,9 @@ namespace TPArch.Module.Walls
         /// <summary>Thay đổi vừa làm trên mini panel sửa tường, chờ lệnh TPA_WALL_QUICKEDIT.</summary>
         public static WallQuickPatch? PendingPatch { get; set; }
 
-        private static double _snapStep = 10;
+        private static double _snapStep = System.Math.Max(0, TPArch.UI.State.ToolState.GetNumber("walls.snapStep", 10));
 
-        /// <summary>Bước nhảy khi kéo tường / cửa (mm, 0 = tắt) — chọn trên mini panel, nhớ trong phiên (R2f).</summary>
+        /// <summary>Bước nhảy khi kéo tường / cửa (mm, 0 = tắt) — chọn trên mini panel, nhớ trên máy (R2f, nguyên tắc 22).</summary>
         public static double SnapStep
         {
             get => _snapStep;
@@ -70,6 +80,7 @@ namespace TPArch.Module.Walls
                 if (System.Math.Abs(step - _snapStep) > 1e-9)
                 {
                     _snapStep = step;
+                    TPArch.UI.State.ToolState.SetNumber("walls.snapStep", step);
                     SnapStepChanged?.Invoke(null, System.EventArgs.Empty);
                 }
             }
