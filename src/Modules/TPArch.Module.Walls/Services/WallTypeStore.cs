@@ -43,7 +43,7 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Kiểu của bản vẽ đang mở (bản sao chỉ để đọc).</summary>
         public IReadOnlyList<WallType> Types => _types;
 
-        private string _currentId = string.Empty;
+        private string _currentId = TPArch.UI.State.ToolState.GetString("walls.type");
 
         /// <summary>Kiểu đang chọn để vẽ đổi (tab Tường hoặc mini panel vẽ).</summary>
         public event EventHandler? CurrentChanged;
@@ -58,6 +58,7 @@ namespace TPArch.Module.Walls.Services
                 if (!string.Equals(_currentId, id, StringComparison.Ordinal))
                 {
                     _currentId = id;
+                    TPArch.UI.State.ToolState.SetString("walls.type", id);
                     CurrentChanged?.Invoke(this, EventArgs.Empty);
                 }
             }

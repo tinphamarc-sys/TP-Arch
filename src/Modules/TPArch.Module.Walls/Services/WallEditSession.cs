@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.Serialization;
 using TPArch.Core.Walls;
+using TPArch.UI.State;
 
 namespace TPArch.Module.Walls.Services
 {
@@ -71,8 +73,10 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Mô tả cửa đang sửa, vd. "Cửa đi 900×2200".</summary>
         public string OpeningCaption { get; private set; } = string.Empty;
 
-        /// <summary>Thông số chọn lần cuối ở bảng "Thông tin cửa" (để lần sau mở bảng thấy lại).</summary>
-        public OpeningTemplate? LastOpening { get; private set; }
+        private const string LastOpeningKey = "doors.last";
+
+        /// <summary>Thông số chọn lần cuối ở bảng "Thông tin cửa" (để lần sau mở bảng thấy lại) — nhớ trên máy (nguyên tắc 22).</summary>
+        public OpeningTemplate? LastOpening { get; private set; } = SavedOpening.Load(ToolState.GetObject<SavedOpening>(LastOpeningKey));
 
         /// <summary>Người dùng vừa bấm OK ở bảng "Thông tin cửa" → tab cập nhật nhóm 4 theo.</summary>
         public event EventHandler? OpeningTemplatePublished;
@@ -80,6 +84,7 @@ namespace TPArch.Module.Walls.Services
         public void PublishOpeningTemplate(OpeningTemplate template)
         {
             LastOpening = (template ?? throw new ArgumentNullException(nameof(template))).Clone();
+            ToolState.SetObject(LastOpeningKey, SavedOpening.From(LastOpening));
             OpeningTemplatePublished?.Invoke(this, EventArgs.Empty);
         }
 
@@ -124,6 +129,72 @@ namespace TPArch.Module.Walls.Services
             Owner = null;
             FromSelection = false;
             StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Cửa lần trước lưu trên máy (không gồm số hiệu — mỗi cửa một số).</summary>
+    [DataContract]
+    internal sealed class SavedOpening
+    {
+        [DataMember(Name = "doorTypeId", Order = 1)]
+        public string? DoorTypeId { get; set; }
+
+        [DataMember(Name = "typeId", Order = 2)]
+        public string? TypeId { get; set; }
+
+        [DataMember(Name = "symbol", Order = 3)]
+        public string? Symbol { get; set; }
+
+        [DataMember(Name = "hingeLeft", Order = 4)]
+        public bool HingeOnViewerLeft { get; set; }
+
+        [DataMember(Name = "toward", Order = 5)]
+        public bool OpenTowardCursor { get; set; }
+
+        [DataMember(Name = "width", Order = 6)]
+        public double Width { get; set; }
+
+        [DataMember(Name = "height", Order = 7)]
+        public double Height { get; set; }
+
+        [DataMember(Name = "sill", Order = 8)]
+        public double SillHeight { get; set; }
+
+        [DataMember(Name = "style", Order = 9)]
+        public OpeningStyle? Style { get; set; }
+
+        public static SavedOpening From(OpeningTemplate t) => new SavedOpening
+        {
+            DoorTypeId = t.DoorTypeId,
+            TypeId = t.TypeId,
+            Symbol = t.Symbol,
+            HingeOnViewerLeft = t.HingeOnViewerLeft,
+            OpenTowardCursor = t.OpenTowardCursor,
+            Width = t.Width,
+            Height = t.Height,
+            SillHeight = t.SillHeight,
+            Style = t.Style.Clone(),
+        };
+
+        public static OpeningTemplate? Load(SavedOpening? saved)
+        {
+            if (saved is null || !(saved.Width > 0) || !(saved.Height > 0))
+            {
+                return null;
+            }
+
+            return new OpeningTemplate
+            {
+                DoorTypeId = saved.DoorTypeId ?? string.Empty,
+                TypeId = saved.TypeId ?? string.Empty,
+                Symbol = saved.Symbol ?? string.Empty,
+                HingeOnViewerLeft = saved.HingeOnViewerLeft,
+                OpenTowardCursor = saved.OpenTowardCursor,
+                Width = saved.Width,
+                Height = saved.Height,
+                SillHeight = saved.SillHeight,
+                Style = saved.Style?.Clone() ?? new OpeningStyle(),
+            };
         }
     }
 }

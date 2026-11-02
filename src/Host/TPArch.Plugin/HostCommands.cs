@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -10,6 +11,8 @@ using TPArch.Core.Abstractions;
 using TPArch.Core.Shortcuts;
 using TPArch.Plugin.Infrastructure;
 using TPArch.Plugin.Palette;
+using TPArch.Plugin.Updates;
+using TPArch.Core.Updates;
 using TPArch.UI.Shortcuts;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -18,6 +21,59 @@ namespace TPArch.Plugin
     /// <summary>Lệnh chung của Host. Lệnh nghiệp vụ nằm trong từng module.</summary>
     public sealed class HostCommands
     {
+        /// <summary>
+        /// Kiểm tra / tải bản mới (ADR-0014): có bản mới → bảng có gì mới + Cập nhật (tải, chuẩn bị); đã mới nhất / bản thử nhánh → một dòng lệnh.
+        /// Tool không tự đóng AutoCAD — gói mới cài khi người dùng tắt AutoCAD.
+        /// </summary>
+        [CommandMethod(TpaCommandNames.Update)]
+        public void Update()
+        {
+            UpdateService? service = UpdateService.Instance;
+            if (service is null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (service.BundleRoot is null)
+                {
+                    PluginApp.WriteToCommandLine("\nTP-Arch đang chạy bằng NETLOAD (không phải gói cài) — không tự cập nhật được.");
+                    return;
+                }
+
+                if (!service.IsRelease)
+                {
+                    PluginApp.WriteToCommandLine("\nTP-Arch: đây là bản thử nhánh — cập nhật bằng THU-NHANH.bat hoặc cài bản phát hành.");
+                    return;
+                }
+
+                UpdateInfo? info = service.Available;
+                if (info is null)
+                {
+                    PluginApp.WriteToCommandLine("\nTP-Arch: đang kiểm tra bản mới…");
+                    info = service.CheckNow(TimeSpan.FromSeconds(20));
+                }
+
+                if (info is null)
+                {
+                    PluginApp.WriteToCommandLine($"\nTP-Arch {service.Current} là bản mới nhất.");
+                    return;
+                }
+
+                AcApp.ShowModalWindow(new UpdateDialog(new UpdateDialogViewModel(service, info)));
+                if (service.IsStaged(info.Version))
+                {
+                    PluginApp.WriteToCommandLine($"\nTP-Arch: bản {info.Version} đã sẵn sàng — tắt AutoCAD rồi mở lại để dùng.");
+                }
+            }
+            catch (System.Exception ex)
+            {
+                PluginApp.Host?.Logger.Error("Lỗi khi kiểm tra bản cập nhật.", ex);
+                PluginApp.WriteToCommandLine("\nTP-Arch: chưa kiểm tra được bản mới (mạng?) — thử lại sau.");
+            }
+        }
+
         /// <summary>Mở / hiện bảng công cụ TP-Arch.</summary>
         [CommandMethod("TPA_PALETTE")]
         public void ShowPalette()

@@ -70,7 +70,9 @@ Lưu ý:
 2. **Actions** → **release** (bên trái) → **Run workflow** → nhập số phiên bản **lớn hơn bản trước** → **Run workflow**:
    thêm chức năng tăng số giữa (`0.1.0` → `0.2.0`); chỉ sửa lỗi tăng số cuối (`0.2.0` → `0.2.1`).
 3. Đợi ✅ (~3 phút) → bản mới ở trang **Releases** (https://github.com/tinphamarc-sys/TP-Arch/releases).
-4. Các máy: tải `TPArch-x.y.z.zip` (KHÔNG tải "Source code") → giải nén → đóng AutoCAD → `CAI-DAT.bat`. Bản cũ tự được thay.
+4. Các máy đã có bản tự cập nhật (sau 0.1.0): mở AutoCAD → bấm nút **⬆ x.y.z** cam ở đầu bảng công cụ → **Cập nhật** → tắt AutoCAD, mở lại. Xong.
+   (Cần làm một lần `docs/user-guide/cap-nhat-tu-dong.md` — repo công khai + mã khóa `RELEASES_TOKEN`.) Phần "Có gì mới" lấy từ `docs/CHANGELOG.md`.
+   Máy mới / còn bản 0.1.0: tải `TPArch-x.y.z.zip` (KHÔNG tải "Source code") → giải nén → đóng AutoCAD → `CAI-DAT.bat`. Bản cũ tự được thay.
 
 Đừng bấm "Create a new release" trên trang Releases — tạo bản rỗng, không có file cài.
 

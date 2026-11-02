@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Plugin.Infrastructure;
 using TPArch.Plugin.Ribbon;
+using TPArch.Plugin.Updates;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 [assembly: ExtensionApplication(typeof(TPArch.Plugin.PluginApp))]
@@ -34,6 +35,9 @@ namespace TPArch.Plugin
                 logger.Info($"TP-Arch {host.Version} khởi động trong AutoCAD {AcApp.Version}.");
 
                 ModuleLoader.LoadAll(host);
+                var updates = new UpdateService(host);
+                UpdateService.Instance = updates;
+                host.AddPaletteHeaderItem(() => new UpdateChip(updates));
                 RibbonBuilder.ScheduleBuild(host);
                 AcApp.Idle += SyncShortcutsOnce;
 
@@ -49,6 +53,16 @@ namespace TPArch.Plugin
         public void Terminate()
         {
             // AutoCAD đang đóng: chỉ dọn dẹp, không truy cập Editor/Document.
+            try
+            {
+                // Bản mới đã tải (ADR-0014) → script chờ AutoCAD thoát hẳn rồi thay gói; lần mở sau là bản mới.
+                UpdateService.Instance?.ApplyOnExit();
+            }
+            catch (System.Exception ex)
+            {
+                Host?.Logger.Error("Không chạy được bước cài bản cập nhật.", ex);
+            }
+
             Host?.TerminateModules();
             SerilogLogger.Shutdown();
         }
@@ -71,6 +85,20 @@ namespace TPArch.Plugin
             catch (System.Exception ex)
             {
                 Host?.Logger.Error("Lỗi khi cài gõ tắt.", ex);
+            }
+
+            try
+            {
+                // Báo kết quả lần cập nhật trước + hỏi GitHub có bản mới (luồng nền, ADR-0014).
+                string message = UpdateService.Instance?.OnStartup() ?? string.Empty;
+                if (message.Length > 0)
+                {
+                    WriteToCommandLine(message);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Host?.Logger.Error("Lỗi khi kiểm tra bản cập nhật.", ex);
             }
         }
 

@@ -57,6 +57,21 @@ jobs:
           name: TPArch-${{ steps.ver.outputs.version }}
           path: artifacts/release/TPArch-${{ steps.ver.outputs.version }}.zip
 
+      - name: Ghi chú có gì mới
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          # Mục "## Chưa phát hành" của docs/CHANGELOG.md (AI ghi mỗi PR) = ghi chú hiện trong bảng cập nhật của tool (ADR-0014).
+          $log = Get-Content docs/CHANGELOG.md -Raw -Encoding UTF8
+          $m = [regex]::Match($log, '(?ms)^## Chưa phát hành[ \t]*\r?\n(.*?)(?=^## |\z)')
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { '' }
+          if (-not $notes) { $notes = 'Bản sửa lỗi và cải tiến.' }
+          # Dòng sau "---" chỉ hiện trên trang GitHub (tool bỏ qua).
+          $notes += "`n`n---`nCài mới: tải TPArch-$env:VERSION.zip, giải nén, đóng AutoCAD, bấm đúp CAI-DAT.bat. Đã cài TP-Arch: mở AutoCAD, bấm nút $env:VERSION có mũi tên lên ở đầu bảng công cụ."
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP/notes.md", $notes, (New-Object Text.UTF8Encoding($false)))
+
       - name: Đăng lên Releases
         if: github.event_name != 'pull_request'
         shell: pwsh
@@ -67,11 +82,63 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
           $tag = "v$env:VERSION"
           $zip = "artifacts/release/TPArch-$env:VERSION.zip"
-          $notes = "Cài đặt: tải TPArch-$env:VERSION.zip, giải nén, đóng AutoCAD, bấm đúp CAI-DAT.bat. Dùng cho AutoCAD 2021–2026."
+          $notes = "$env:RUNNER_TEMP/notes.md"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $zip --clobber
+            gh release edit $tag --notes-file $notes
           } else {
-            gh release create $tag $zip --title "TP-Arch $env:VERSION" --notes $notes --target $env:GITHUB_SHA
+            gh release create $tag $zip --title "TP-Arch $env:VERSION" --notes-file $notes --target $env:GITHUB_SHA
           }
           if ($LASTEXITCODE -ne 0) { throw 'Đăng release thất bại.' }
+
+      - name: Đăng sang repo công khai (để tool tự cập nhật)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          # Repo mã nguồn riêng tư → máy người dùng không tải được. Bản cài + ghi chú đăng thêm sang repo CÔNG KHAI chỉ chứa bản phát hành
+          # (ADR-0014). Cần secret RELEASES_TOKEN (fine-grained token, quyền Contents: Read and write trên repo đó) — hướng dẫn: docs/user-guide/cap-nhat-tu-dong.md.
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASES_REPO: ${{ vars.RELEASES_REPO || 'tinphamarc-sys/TP-Arch-releases' }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          if (-not $env:GH_TOKEN) {
+            Write-Host "::warning::Chưa có secret RELEASES_TOKEN — tool của người dùng sẽ KHÔNG thấy bản $env:VERSION. Xem docs/user-guide/cap-nhat-tu-dong.md."
+            exit 0
+          }
+          $tag = "v$env:VERSION"
+          $zip = "artifacts/release/TPArch-$env:VERSION.zip"
+          $notes = "$env:RUNNER_TEMP/notes.md"
+          gh release view $tag --repo $env:RELEASES_REPO *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber --repo $env:RELEASES_REPO
+            gh release edit $tag --notes-file $notes --repo $env:RELEASES_REPO
+          } else {
+            gh release create $tag $zip --title "TP-Arch $env:VERSION" --notes-file $notes --latest --repo $env:RELEASES_REPO
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Đăng sang $env:RELEASES_REPO thất bại — kiểm tra repo đã tạo (có README) và quyền của RELEASES_TOKEN." }
+
+      - name: Chuyển mục Chưa phát hành thành phiên bản
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          # docs/CHANGELOG.md: "## Chưa phát hành" → "## <phiên bản> — <ngày>" + mục Chưa phát hành mới (trống) cho các PR sau. Lỗi (main bị khóa) chỉ cảnh báo.
+          $PSNativeCommandUseErrorActionPreference = $false
+          git fetch origin main
+          git checkout -B release-notes origin/main
+          $path = 'docs/CHANGELOG.md'
+          $log = Get-Content $path -Raw -Encoding UTF8
+          $re = [regex]'(?m)^## Chưa phát hành[ \t]*\r?$'
+          if (-not $re.IsMatch($log)) { Write-Host 'Không có mục Chưa phát hành.'; exit 0 }
+          $date = Get-Date -Format 'yyyy-MM-dd'
+          $log = $re.Replace($log, "## Chưa phát hành`n`n## $env:VERSION — $date", 1)
+          [IO.File]::WriteAllText($path, $log, (New-Object Text.UTF8Encoding($false)))
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "CHANGELOG: phát hành $env:VERSION"
+          git push origin HEAD:main
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::Không đẩy được CHANGELOG lên main — sửa tay: đổi '## Chưa phát hành' thành '## $env:VERSION'." }

@@ -18,6 +18,13 @@
     <ProjectReference Include="..\..\UI\TPArch.UI\TPArch.UI.csproj" />
   </ItemGroup>
 
+  <!-- Cập nhật tool (ADR-0014): HttpClient + giải nén zip — thư viện có sẵn của .NET Framework, không thêm gói NuGet. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Sinks.File" />

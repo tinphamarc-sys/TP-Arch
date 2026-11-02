@@ -14,7 +14,21 @@
 
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="12,4,12,12">
-      <TextBlock Text="{Binding Version}" Style="{StaticResource Tpa.Text.Muted}" Margin="0,0,0,10" />
+      <!-- Phiên bản + kiểm tra bản mới (ADR-0014) -->
+      <DockPanel Margin="0,0,0,10">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.Button}" Command="{Binding CheckUpdateCommand}" ToolTip="Kiểm tra bản mới">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Update}" />
+            <TextBlock Text="Cập nhật" Margin="4,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock Text="{Binding Version}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <Expander Style="{StaticResource Tpa.Section}" Header="Có gì mới" b:ExpanderMemory.Key="home.whatsnew" IsExpanded="True"
+                Visibility="{Binding HasWhatsNew, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{Binding WhatsNew}" TextWrapping="Wrap" Foreground="{DynamicResource Tpa.Text}" LineHeight="19" />
+      </Expander>
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Module đã nạp" b:ExpanderMemory.Key="home.modules">
         <StackPanel>

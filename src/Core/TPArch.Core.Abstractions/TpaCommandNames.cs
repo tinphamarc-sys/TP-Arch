@@ -24,5 +24,8 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Tính lại biên mọi phòng theo tường + bảng thống kê phòng (module Nội thất; nút ⟳ đầu khung).</summary>
         public const string RoomUpdate = "TPA_ROOM_UPDATE";
+
+        /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
+        public const string Update = "TPA_UPDATE";
     }
 }
