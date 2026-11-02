@@ -242,6 +242,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand TagDoorCommand { get; }
 
+        /// <summary>Ký hiệu tag đang dùng (tab Chú thích) — module gán; null khi không có module Cài đặt.</summary>
+        public TagTilesViewModel? TagTiles { get; internal set; }
+
         public ICommand UpdateAllCommand { get; }
 
         public ICommand NewMarkerCommand { get; }

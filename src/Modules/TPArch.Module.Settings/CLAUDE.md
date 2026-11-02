@@ -52,3 +52,10 @@ gửi `TPA_SETTINGS_SAVE` → lệnh ghi NOD `TPA_SETTINGS` + tạo / cập nh�
 - Bỏ `ReloadCommand` ("Bỏ thay đổi") và `ReapplyWallsCommand` (⟳ đầu khung đã vẽ lại tường). Nhóm Chiều cao tường bỏ khỏi tab — chỉ còn thẻ nhắc khi bản vẽ
   cũ có `WallHeight.Manual` (`ManualHeightNote`, `UseLevelHeightCommand`). Dữ liệu `WallHeight` / `Levels` giữ nguyên (BuildSettings chép từ bản đã nạp).
 - Ký hiệu tag hiện bằng hình: `TagKindRow.Preview` (vẽ bằng `TagSymbolPreview.Render`).
+
+## Gộp vào tab dùng nó + hatch (02/11)
+
+- Loại cửa: bảng `TPA_DOOR_CATEGORIES` (`Commands/DoorCategoryCommands`, `Views/DoorCategoriesDialog`, `ViewModels/DoorCategoriesViewModel`), nút ở tab Cửa; ghi thẳng
+  bản vẽ + chép vào `Pending` nếu có. Ký hiệu tag: ô hình ở tab Chú thích (module Project `TagTilesViewModel`), ảnh vẽ bằng `TPArch.UI.Symbols.TagSymbolPreview`
+  (chuyển từ `Views/`). Tab Tiêu chuẩn chỉ còn Tỷ lệ & chữ, Vật liệu, Layer & màu, Đặt tên, Khung tên.
+- Bảng chọn hatch: `Services/AcadHatchPicker` truyền hàm Thêm thư viện (OpenFileDialog → `HatchPatternCatalog.ImportLibrary` → `HatchPreviewCache.Reset`).

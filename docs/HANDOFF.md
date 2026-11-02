@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-02 — Claude Code (web), nhớ mọi thiết lập trên máy + tự cập nhật bản mới (PR mới)
+Cập nhật: 2026-11-02 — Claude Code (web), hatch đọc đúng tên + thêm thư viện; Loại cửa → tab Cửa, ký hiệu tag → tab Chú thích (PR mới)
 
 ## Đã phát hành
 
@@ -218,6 +218,13 @@ Cập nhật: 2026-11-02 — Claude Code (web), nhớ mọi thiết lập trên 
     `release.yml` lấy ghi chú từ `docs/CHANGELOG.md` mục "Chưa phát hành", đăng sang repo công khai bằng secret `RELEASES_TOKEN`, rồi đổi mục thành số phiên bản.
   - **CHỜ NGƯỜI DÙNG**: làm `docs/user-guide/cap-nhat-tu-dong.md` (tạo repo `TP-Arch-releases` có README + token + secret). Máy đang dùng 0.1.0 cài tay một lần.
   Chờ thử F 667–677.
+  **PR #37 đã merge; người dùng đã phát hành 0.2.1** (cập nhật tự động chạy — ảnh 02/11 "0.2.1 là bản mới nhất").
+- **Gộp thiết lập vào tab dùng nó + bảng hatch** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau 0.2.1, PR mới — ảnh 02/11):
+  - Tab ⚙ Tiêu chuẩn bỏ Ký hiệu cửa (→ bảng `TPA_DOOR_CATEGORIES`, nút **Loại cửa** ở tab Cửa) và Ký hiệu tag (→ tab Chú thích, ô hình + `TPA_TAG_SYMBOLS`). Tab Chú thích
+    làm lại theo mẫu (nút chính có icon, icon phụ, bỏ chữ dài).
+  - Bảng chọn hatch: đọc .pat đúng mã chữ (UTF-8 / mã Windows của máy — hết ô vuông), thêm mẫu người dùng đã cài (file `<tên>.pat` trong Support + `%AppData%\TPArch\Hatch`,
+    vẽ bằng CustomDefined), nút **Thêm thư viện** tách thư viện .pat thành từng file + thêm thư mục vào Support. Core `PatLibrary`.
+  Chờ thử F 678–685.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

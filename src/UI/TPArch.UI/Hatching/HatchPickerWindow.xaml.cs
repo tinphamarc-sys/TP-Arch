@@ -13,10 +13,10 @@ namespace TPArch.UI.Hatching
     {
         private readonly HatchPickerViewModel _viewModel;
 
-        public HatchPickerWindow(IEnumerable<HatchPattern> patterns, string? current)
+        public HatchPickerWindow(IEnumerable<HatchPattern> patterns, string? current, System.Func<HatchImportResult?>? importer = null)
         {
             InitializeComponent();
-            _viewModel = new HatchPickerViewModel(patterns, current);
+            _viewModel = new HatchPickerViewModel(patterns, current, importer);
             DataContext = _viewModel;
             Loaded += (sender, args) =>
             {

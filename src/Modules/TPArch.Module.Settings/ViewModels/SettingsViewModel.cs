@@ -38,7 +38,6 @@ namespace TPArch.Module.Settings.ViewModels
         private string _titleCompany = string.Empty;
         private string _titleAuthor = string.Empty;
         private MaterialRowViewModel? _selectedMaterial;
-        private DoorTypeRowViewModel? _selectedDoorType;
 
         public SettingsViewModel(
             ISettingsService service,
@@ -55,15 +54,11 @@ namespace TPArch.Module.Settings.ViewModels
 
             AddMaterialCommand = new RelayCommand(AddMaterial);
             RemoveMaterialCommand = new RelayCommand(RemoveMaterial, () => SelectedMaterial != null);
-            AddDoorTypeCommand = new RelayCommand(AddDoorType);
-            RemoveDoorTypeCommand = new RelayCommand(RemoveDoorType, () => SelectedDoorType != null);
             SaveCommand = new RelayCommand(Save);
             ResetCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.Reset));
-            TagSymbolsCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.TagSymbols));
             UseLevelHeightCommand = new RelayCommand(() => ManualWallHeight = false);
 
             Materials.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(MaterialsSummary));
-            DoorTypes.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(DoorTypesSummary));
 
             _service.Changed += (sender, args) => Reload();
             Reload();
@@ -71,14 +66,9 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ObservableCollection<MaterialRowViewModel> Materials { get; } = new ObservableCollection<MaterialRowViewModel>();
 
-        public ObservableCollection<DoorTypeRowViewModel> DoorTypes { get; } = new ObservableCollection<DoorTypeRowViewModel>();
-
         public ObservableCollection<LayerRowViewModel> Layers { get; } = new ObservableCollection<LayerRowViewModel>();
 
         public ObservableCollection<NamingRuleRowViewModel> NamingRules { get; } = new ObservableCollection<NamingRuleRowViewModel>();
-
-        /// <summary>Ký hiệu tag đang dùng (chỉ xem; sửa ở bảng TPA_TAG_SYMBOLS).</summary>
-        public ObservableCollection<TagKindRow> TagSymbolRows { get; } = new ObservableCollection<TagKindRow>();
 
         public double DrawingScale
         {
@@ -107,8 +97,6 @@ namespace TPArch.Module.Settings.ViewModels
         public string PaperTextHeightNote => $"{FormatNumber(_paperTextHeight)} mm giấy × tỷ lệ — tag, tên cửa, số dim";
 
         public string MaterialsSummary => Materials.Count + " vật liệu";
-
-        public string DoorTypesSummary => DoorTypes.Count + " loại";
 
         /// <summary>Bản vẽ cũ đặt cao tường cố định ở tab này (nay sửa ở mini panel tường).</summary>
         public string ManualHeightNote => $"Cao tường đang cố định {FormatNumber(_manualWallHeightValue)}";
@@ -198,12 +186,6 @@ namespace TPArch.Module.Settings.ViewModels
             set => SetProperty(ref _selectedMaterial, value);
         }
 
-        public DoorTypeRowViewModel? SelectedDoorType
-        {
-            get => _selectedDoorType;
-            set => SetProperty(ref _selectedDoorType, value);
-        }
-
         public bool IsDirty
         {
             get => _isDirty;
@@ -233,15 +215,9 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand RemoveMaterialCommand { get; }
 
-        public ICommand AddDoorTypeCommand { get; }
-
-        public ICommand RemoveDoorTypeCommand { get; }
-
         public ICommand SaveCommand { get; }
 
         public ICommand ResetCommand { get; }
-
-        public ICommand TagSymbolsCommand { get; }
 
         /// <summary>Bỏ cao tường cố định → cao theo tầng.</summary>
         public ICommand UseLevelHeightCommand { get; }
@@ -273,12 +249,6 @@ namespace TPArch.Module.Settings.ViewModels
                     Materials.Add(row);
                 }
 
-                DoorTypes.Clear();
-                foreach (DoorTypeDefinition d in _loaded.DoorTypes)
-                {
-                    DoorTypes.Add(new DoorTypeRowViewModel(d, MarkDirty));
-                }
-
                 Layers.Clear();
                 foreach (LayerDefinition l in _loaded.Layers)
                 {
@@ -289,12 +259,6 @@ namespace TPArch.Module.Settings.ViewModels
                 foreach (NamingRule r in _loaded.Naming.Rules)
                 {
                     NamingRules.Add(new NamingRuleRowViewModel(r, MarkDirty));
-                }
-
-                TagSymbolRows.Clear();
-                foreach (string kind in TagKinds.All)
-                {
-                    TagSymbolRows.Add(new TagKindRow(kind, _loaded.TagSymbols.For(kind)));
                 }
 
                 Message = string.Empty;
@@ -322,7 +286,6 @@ namespace TPArch.Module.Settings.ViewModels
             settings.WallHeight.Manual = ManualWallHeight;
             settings.WallHeight.ManualValue = ManualWallHeightValue;
             settings.Materials = Materials.Select(m => m.ToModel()).ToList();
-            settings.DoorTypes = DoorTypes.Select(d => d.ToModel()).ToList();
             settings.Layers = Layers.Select(l => l.ToModel()).ToList();
             settings.Naming.Rules = NamingRules.Select(r => r.ToModel()).ToList();
             settings.TitleBlock.Company = TitleCompany.Trim();
@@ -362,23 +325,6 @@ namespace TPArch.Module.Settings.ViewModels
             if (SelectedMaterial != null && Materials.Remove(SelectedMaterial))
             {
                 SelectedMaterial = null;
-                MarkDirty();
-            }
-        }
-
-        private void AddDoorType()
-        {
-            var row = new DoorTypeRowViewModel(new DoorTypeDefinition(NewId("door-type"), "Loại cửa mới", string.Empty), MarkDirty);
-            DoorTypes.Add(row);
-            SelectedDoorType = row;
-            MarkDirty();
-        }
-
-        private void RemoveDoorType()
-        {
-            if (SelectedDoorType != null && DoorTypes.Remove(SelectedDoorType))
-            {
-                SelectedDoorType = null;
                 MarkDirty();
             }
         }

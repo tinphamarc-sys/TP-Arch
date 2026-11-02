@@ -764,6 +764,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 675 | Bấm Cập nhật | Thanh tiến độ cam, Hủy được; xong: "Đã sẵn sàng. Tắt AutoCAD rồi mở lại để dùng bản mới.", nút Đóng; AutoCAD KHÔNG tự tắt; bản vẽ dùng bình thường |
 | 676 | Tắt AutoCAD (lưu bản vẽ như thường) → đợi ~10 giây → mở lại | Dòng lệnh "đã cập nhật lên bản 0.2.1 — có gì mới xem ở tab Trợ giúp"; tab Trợ giúp có mục Có gì mới; thiết lập (F 667–671) giữ nguyên; không còn nút ⬆ |
 | 677 | Mạng tắt khi mở AutoCAD | Không báo lỗi gì, dùng bình thường; Trợ giúp → Cập nhật: "chưa kiểm tra được bản mới (mạng?)" |
+| 678 | (02/11) Tiêu chuẩn → Vật liệu → bấm ô Hatch (máy có acadiso.pat chứa mẫu tên tiếng Việt / Trung như ảnh lỗi) | Tên mẫu đọc đúng chữ (không còn ô vuông); chân bảng: nút Thêm thư viện + chữ mờ "N mẫu" + Hủy + nút cam Chọn |
+| 679 | Máy có file mẫu riêng (vd. GACH01.pat chỉ chứa mẫu *GACH01) trong thư mục Support của AutoCAD | Mẫu GACH01 có trong bảng chọn, có hình; chọn làm hatch vật liệu → Lưu → vẽ tường bằng vật liệu đó: hatch đúng mẫu, không báo lỗi |
+| 680 | Bấm Thêm thư viện → chọn một file .pat nhiều mẫu (thư viện tải trên mạng) | Hộp chọn file mở ở thư mục lần trước, chọn sẵn file mới nhất; xong: "Đã thêm N mẫu", mẫu mới hiện ngay có hình; tắt / mở AutoCAD vẫn còn; Tùy chọn › Files › Support có thêm %AppData%\TPArch\Hatch |
+| 681 | Dùng mẫu vừa thêm làm hatch vật liệu → vẽ tường | Hatch đúng mẫu. Gửi file cho máy KHÔNG có mẫu đó → hatch vẫn hiện (AutoCAD lưu hình hatch trong bản vẽ) |
+| 682 | Tab ⚙ Tiêu chuẩn | Chỉ còn: Tỷ lệ & chữ, Vật liệu, Layer & màu, Đặt tên, Khung tên (không còn Ký hiệu cửa, Ký hiệu tag) |
+| 683 | Tab Cửa → dưới danh sách Kiểu cửa | Hai nút: **Loại cửa** (icon tag) + Kiểu cửa. Bấm Loại cửa → bảng giữa màn hình: icon ＋ / thùng rác trên bảng, cột Mã / Loại / Vẽ như; xóa trống Mã một dòng → Lưu: chữ đỏ báo lỗi ở chân, bảng không đóng; sửa đúng → Lưu → dòng lệnh "đã lưu loại cửa" |
+| 684 | Tab Chú thích | Ba nhóm: Cao độ (nút cam Ghi cos, hàng KÝ HIỆU COS có icon thêm / thư mục / xóa, ô chọn ký hiệu), Kích thước (nút cam Dim tự động + một dòng nhắc), Tag (Tag tường / Tag cửa có icon, hàng KÝ HIỆU TAG + 3 ô hình) — không còn đoạn chữ dài |
+| 685 | Chú thích → bấm một ô hình ký hiệu tag (hoặc icon ⚙ cạnh KÝ HIỆU TAG) → đổi hình → Lưu trong bảng | Bảng thiết kế ký hiệu tag mở; lưu xong 3 ô hình trên tab đổi theo, tag trong bản vẽ vẽ lại |
 
 ## G. Gửi kết quả cho Claude
 

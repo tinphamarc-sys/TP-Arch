@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TPArch.Core.Settings;
 using TPArch.Module.Settings.Services;
-using TPArch.Module.Settings.Views;
+using TPArch.UI.Symbols;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Settings.ViewModels
@@ -225,16 +225,7 @@ namespace TPArch.Module.Settings.ViewModels
         private TagSymbol? Current => _selectedKind?.Symbol;
 
         /// <summary>Mô tả ngắn một ký hiệu (bảng + tab Tiêu chuẩn).</summary>
-        public static string Describe(TagSymbol symbol)
-        {
-            if (symbol is null)
-            {
-                return string.Empty;
-            }
-
-            string lines = string.Join(" / ", (symbol.Lines ?? new List<string>()).Where(l => !string.IsNullOrWhiteSpace(l)));
-            return TagShapes.DisplayName(symbol.Shape) + ": " + lines + (symbol.Dividers ? " (kẻ ngang)" : string.Empty);
-        }
+        public static string Describe(TagSymbol symbol) => TagSymbolPreview.Describe(symbol);
 
         public void SetMessage(string message) => Message = message ?? string.Empty;
 

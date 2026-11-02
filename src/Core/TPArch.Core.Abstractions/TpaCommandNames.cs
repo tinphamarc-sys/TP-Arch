@@ -25,6 +25,12 @@ namespace TPArch.Core.Abstractions
         /// <summary>Tính lại biên mọi phòng theo tường + bảng thống kê phòng (module Nội thất; nút ⟳ đầu khung).</summary>
         public const string RoomUpdate = "TPA_ROOM_UPDATE";
 
+        /// <summary>Bảng Ký hiệu tag (module Cài đặt; mở từ tab Chú thích — 02/11).</summary>
+        public const string TagSymbols = "TPA_TAG_SYMBOLS";
+
+        /// <summary>Bảng Loại cửa: tiền tố đánh số D-1 / W-1 + cách vẽ (module Cài đặt; mở từ tab Cửa — 02/11).</summary>
+        public const string DoorCategories = "TPA_DOOR_CATEGORIES";
+
         /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
         public const string Update = "TPA_UPDATE";
     }
