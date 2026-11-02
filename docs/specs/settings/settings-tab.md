@@ -1,27 +1,31 @@
-# Tab "Cài đặt"
+# Tab "⚙ Tiêu chuẩn" (trước: "Cài đặt")
 
 Trạng thái: Đã duyệt · Giai đoạn: P1 · Ảnh: `docs/reference/sxcad-ui/05-cai-dat.png`
 
-## Giao diện (từ trên xuống, giống ảnh mẫu)
+## Giao diện (làm lại 02/11 theo nguyên tắc giao diện AGENTS.md 3, 11, 12, 19)
 
-1. **Tỷ lệ bản vẽ** — `Tỷ lệ 1: [50]  → Cao chữ: 125` (cao chữ tự cập nhật khi gõ).
-   Ghi chú mờ: "(cao chữ giấy 2.5mm × tỷ lệ — dùng cho ghi chú tường, tên cửa, chữ dim)".
-2. **Danh sách vật liệu** — bảng: Tên vật liệu | Ký hiệu | Hatch | Tỉ lệ. Bấm 1 lần vào ô là gõ được; ô Hatch mở bảng chọn
-   có ảnh xem trước. **Tỉ lệ hatch đổi tỉ lệ thuận theo tỷ lệ bản vẽ** (`SettingsRules.HatchScaleFor`): đổi 1:50 → 1:100 thì
-   200 → 400; gõ tay tỉ lệ hatch thì giá trị đó thành gốc cho các lần đổi sau.
-   - Bấm ô Ký hiệu → gõ trực tiếp.
-   - Bấm ô Hatch → danh sách mẫu hatch (đọc từ `acad.pat` của AutoCAD; không tìm thấy → danh sách mẫu thông dụng)
-     + mục "(không hatch)".
-   - Nút **+ Thêm vật liệu** / **− Xóa dòng chọn**.
-3. **Danh sách loại cửa** — bảng: Tên loại cửa | Ký hiệu | Kiểu (cách vẽ: cửa 1 / 2 / 4 cánh, trượt, cửa sổ, vách kính, lỗ thủng — opening.md); **+ Thêm loại cửa** / **− Xóa dòng chọn**.
-   Ghi chú: "(Ký hiệu = tiền tố đánh số cửa khi Ghi chú: D-1, W-1, VK-1...)".
-4. **Chiều cao tường** — Cao độ sàn – chân tường; Cao độ sàn trên; Chiều cao dầm; → Chiều cao tường: **3200**;
-   ☐ Nhập trực tiếp chiều cao tường; Chiều cao tường (nhập tay) — chỉ bật khi ô trên được chọn.
-5. **Layer & màu** — bảng: Đối tượng | Tên layer | Màu (ô màu + số ACI). Bấm ô màu → hộp chọn màu của AutoCAD
-   (chỉ màu Index 1–255). Ghi chú: "(Click ô màu để mở bảng chọn màu AutoCAD — dùng Index Color 1-255)".
-6. **Quy tắc đặt tên** — xem `naming-rules.md` (P1 hiển thị và lưu; áp dụng khi đánh số ở P2).
-7. Hàng nút cuối: **Lưu vào bản vẽ** (`TPA_SETTINGS_SAVE`) · **Về mặc định** (`TPA_SETTINGS_RESET`).
-   Dòng trạng thái: "Đang dùng: cài đặt của bản vẽ" / "Đang dùng: mặc định (chưa lưu vào bản vẽ)" / "Có thay đổi chưa lưu".
+Tab tên "⚙ Tiêu chuẩn" (mô tả: "Vật liệu, layer, ký hiệu, đặt tên — hồ sơ công ty."). Chỉ chứa thứ thuộc tiêu chuẩn bản vẽ (nguyên tắc 3).
+
+- **Cạnh tên tab** (`TabHeader.Actions`): icon **Gốc** (`TPA_SETTINGS_RESET`, hỏi Có / Không ở dòng lệnh) + icon **Lưu** (`TPA_SETTINGS_SAVE`,
+  cam khi có thay đổi chưa lưu). Không còn hàng nút ở đáy; "Bỏ thay đổi" bỏ (nguyên tắc 11); "Áp dụng lại cho tường" bỏ — ⟳ Cập nhật tất cả ở đầu khung
+  đã vẽ lại tường (dòng lệnh sau khi lưu nhắc bấm ⟳).
+- Đầu tab: lỗi kiểm tra (chữ đỏ, ẩn khi không có) + một dòng mờ: "Có thay đổi chưa lưu" / "Đang dùng tiêu chuẩn gốc của tool" (ẩn khi bản vẽ đã có
+  tiêu chuẩn riêng và không có gì chưa lưu).
+- Bản vẽ cũ có cao tường cố định (`WallHeight.Manual`) → thẻ "Cao tường đang cố định N" + nút **Theo tầng** (bỏ cố định). Cao tường không còn là mục của
+  tab (nguyên tắc 3 — sửa ở mini panel tường, spec `docs/specs/ui/README.md` bảng chuyển chỗ).
+
+Các nhóm (Expander, không đánh số, nhớ trạng thái thu gọn):
+
+1. **Tỷ lệ & chữ** — `Tỷ lệ  1 : [50]`, bên phải chữ mờ "Cao chữ 125" (rê chuột: "2.5 mm giấy × tỷ lệ — tag, tên cửa, số dim").
+2. **Vật liệu** — hàng trên bảng: chữ mờ "N vật liệu" + icon ＋ / thùng rác. Bảng: **Mã | Tên | Hatch | Tỉ lệ** (thứ tự mã → hình → số, nguyên tắc 19);
+   ô Hatch chỉ là ô hình (rê chuột = tên mẫu, bấm = bảng chọn mẫu có ảnh, mục "(không hatch)"); Tỉ lệ căn phải. **Tỉ lệ hatch đổi tỉ lệ thuận theo tỷ
+   lệ bản vẽ** (`SettingsRules.HatchScaleFor`): 1:50 → 1:100 thì 200 → 400; gõ tay thì giá trị đó thành gốc. Giải thích ở chú thích rê chuột tiêu đề cột.
+3. **Layer & màu** — bảng Đối tượng | Layer | Màu (ô vuông màu + số ACI, bấm → hộp chọn màu AutoCAD, Index 1–255).
+4. **Ký hiệu cửa** — "N loại" + icon ＋ / thùng rác; bảng **Mã | Loại | Vẽ như** (Mã = tiền tố đánh số D-1, W-1…; Vẽ như = cửa 1 / 2 / 4 cánh, trượt,
+   cửa sổ, vách kính, lỗ thủng — opening.md).
+5. **Đặt tên** — mỗi loại đối tượng: tên đậm + ô Tiền tố + ô Số bắt đầu cùng hàng; Nhóm / Thứ tự / Từng cái thẳng cột (`naming-rules.md`).
+6. **Ký hiệu tag** — nút chính "Thiết kế ký hiệu" (`TPA_TAG_SYMBOLS`) + 3 ô hình ký hiệu đang dùng (`TagKindRow.Preview`, nền bản vẽ, bấm = mở bảng).
+7. **Khung tên** — Đơn vị thiết kế / Người vẽ, nhãn trên ô (như tab Dự án).
 
 ## Hành vi
 
@@ -31,4 +35,4 @@ Trạng thái: Đã duyệt · Giai đoạn: P1 · Ảnh: `docs/reference/sxcad-
 
 ## Ngoài phạm vi
 
-Xem trước hình hatch trong ô (P6, làm đẹp); màu True Color / Color Book.
+Màu True Color / Color Book. Chuyển "Ký hiệu cửa" sang tab Cửa (bảng chuyển chỗ trong `docs/specs/ui/README.md`) — để sau.

@@ -48,8 +48,7 @@ namespace TPArch.Module.Settings.Commands
                 });
 
                 service.Pending = null;
-                ed.WriteMessage("\nTP-Arch: đã lưu cài đặt vào bản vẽ.");
-                ed.WriteMessage("\n(Tường đã vẽ chưa đổi — bấm \"Áp dụng lại cho tường\" nếu muốn vẽ lại theo cài đặt mới.)");
+                ed.WriteMessage("\nTP-Arch: đã lưu tiêu chuẩn. Bấm ⟳ để vẽ lại đối tượng đã có.");
                 service.RaiseChanged();
             }
             catch (System.Exception ex)
@@ -73,7 +72,7 @@ namespace TPArch.Module.Settings.Commands
             try
             {
                 // Từ khóa: tên toàn cục (code dùng) ASCII, tên gõ ASCII, tên hiển thị tiếng Việt có dấu.
-                var options = new PromptKeywordOptions("\nXóa cài đặt riêng của bản vẽ, dùng lại mặc định?")
+                var options = new PromptKeywordOptions("\nVề tiêu chuẩn gốc (bỏ tiêu chuẩn riêng của bản vẽ)?")
                 {
                     AllowNone = true,
                     AppendKeywordsToMessage = true,
@@ -90,8 +89,8 @@ namespace TPArch.Module.Settings.Commands
                 bool removed = doc.Database.Run(tr => DrawingSettingsStore.Remove(tr, doc.Database));
                 service.Pending = null;
                 ed.WriteMessage(removed
-                    ? "\nTP-Arch: đã xóa cài đặt riêng — bản vẽ dùng mặc định."
-                    : "\nTP-Arch: bản vẽ chưa có cài đặt riêng — đang dùng mặc định.");
+                    ? "\nTP-Arch: bản vẽ dùng tiêu chuẩn gốc."
+                    : "\nTP-Arch: bản vẽ đang dùng tiêu chuẩn gốc.");
                 service.RaiseChanged();
             }
             catch (System.Exception ex)

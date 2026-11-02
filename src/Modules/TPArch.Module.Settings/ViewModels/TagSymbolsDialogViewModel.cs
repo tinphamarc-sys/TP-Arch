@@ -39,10 +39,14 @@ namespace TPArch.Module.Settings.ViewModels
 
         public string Summary => TagSymbolsDialogViewModel.Describe(_symbol);
 
+        /// <summary>Ảnh nhỏ ký hiệu (ô ký hiệu trên tab ⚙ Tiêu chuẩn).</summary>
+        public ImageSource Preview => TagSymbolPreview.Render(_symbol, TagSymbolRules.SampleValues);
+
         public void Refresh()
         {
             OnPropertyChanged(nameof(Symbol));
             OnPropertyChanged(nameof(Summary));
+            OnPropertyChanged(nameof(Preview));
         }
     }
 

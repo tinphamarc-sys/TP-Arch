@@ -40,7 +40,7 @@ namespace TPArch.Module.Settings
             host.AddPaletteTab(new PaletteTabRegistration(
                 PaletteTabIds.Standards,
                 "Tiêu chuẩn",
-                "Layer, màu, vật liệu + hatch, đặt tên, tỷ lệ chữ — tiêu chuẩn bản vẽ.",
+                "Vật liệu, layer, ký hiệu, đặt tên — hồ sơ công ty.",
                 PaletteStage.Footer,
                 200,
                 () => new SettingsView(new SettingsViewModel(
@@ -51,7 +51,7 @@ namespace TPArch.Module.Settings
                     pending => service.Pending = pending))));
 
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Cài đặt", "Lưu cài đặt", SettingsCommandNames.Save, "Lưu cài đặt đang sửa trên tab Cài đặt vào bản vẽ"));
+                "Cài đặt", "Lưu cài đặt", SettingsCommandNames.Save, "Lưu tiêu chuẩn đang sửa vào bản vẽ"));
         }
 
         public void Terminate()

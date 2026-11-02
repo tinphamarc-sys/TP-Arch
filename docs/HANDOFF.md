@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 + ảnh nhỏ Trục & Cos + bảng lưới + dim tạm khi vẽ tường (PR #34)
+Cập nhật: 2026-11-02 — Claude Code (web), tab ⚙ Tiêu chuẩn làm lại theo nguyên tắc giao diện (PR mới)
 
 ## Đã phát hành
 
@@ -204,6 +204,11 @@ Cập nhật: 2026-10-29 — Claude Code (web), tách rời tường X1 + ảnh 
 - **Ảnh 29/10 (3 lỗi)**: tường không nối khi tường dọc vẽ tới mặt xa của cặp thẳng hàng (`InsideBody` chỉ chặn tường đi QUA hẳn) + Trim giao báo lý do không nối
   (`WallJoinResult.Invalid / Off`); dim ảo cho tường gấp khúc / kín theo từng đoạn (`TempDim.Segment`, `MoveWall(…, segment)`); hai dim ảo cùng một đường.
   Chờ thử F 655–657. Nếu F 655 vẫn lỗi: xin người dùng ảnh dòng lệnh sau Trim giao tường.
+  **PR #34 đã merge** (X1 tới đây).
+- **Tab ⚙ Tiêu chuẩn làm lại** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau PR #34, PR mới — ảnh 02/11 "dựa vào các quy tắc hãy nâng cấp tab này"):
+  icon Gốc + Lưu cạnh tên tab, bỏ hàng nút đáy (Bỏ thay đổi, Áp dụng lại cho tường → ⟳); nhóm không đánh số; bảng Vật liệu / Ký hiệu cửa có chữ mờ đếm + icon ＋ /
+  thùng rác, cột Mã → Hình → Số, giải thích vào chú thích rê chuột; ký hiệu tag hiện 3 ô hình (bấm = mở bảng); cao chữ là chữ mờ; nhóm Chiều cao tường bỏ (chỉ còn
+  thẻ nhắc + nút "Theo tầng" khi bản vẽ cũ có cao cố định). Spec `docs/specs/settings/settings-tab.md`. Chờ thử F 658–666.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

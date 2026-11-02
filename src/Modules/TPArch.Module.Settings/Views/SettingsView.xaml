@@ -2,11 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:shell="clr-namespace:TPArch.UI.Shell;assembly=TPArch.UI"
              xmlns:views="clr-namespace:TPArch.Module.Settings.Views"
              xmlns:vm="clr-namespace:TPArch.Module.Settings.ViewModels"
              xmlns:hatching="clr-namespace:TPArch.UI.Hatching;assembly=TPArch.UI"
              Background="{DynamicResource Tpa.Background}">
-  <!-- Tab "Cài đặt" — clone ảnh docs/reference/sxcad-ui/05-cai-dat.png. Spec: docs/specs/settings/settings-tab.md -->
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -15,247 +15,344 @@
       <views:AciBrushConverter x:Key="AciBrush" />
       <hatching:HatchPreviewConverter x:Key="HatchPreview" />
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+      <!-- Chữ mờ một dòng; rỗng thì ẩn -->
+      <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Style.Triggers>
+          <Trigger Property="Text" Value="">
+            <Setter Property="Visibility" Value="Collapsed" />
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+      <!-- Nhãn trên ô nhập (như tab Dự án) -->
+      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+        <Setter Property="Margin" Value="2,8,0,3" />
+        <Setter Property="FontSize" Value="11" />
+      </Style>
+      <!-- Nhãn cột trái của nhóm ô (thẳng cột, nguyên tắc 19) -->
+      <Style x:Key="RowLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="2,0,8,0" />
+      </Style>
+      <!-- Ô số căn phải -->
+      <Style x:Key="NumberCell" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+      </Style>
+      <Style x:Key="NumberEdit" TargetType="TextBox">
+        <Setter Property="TextAlignment" Value="Right" />
+      </Style>
+      <!-- Ô bấm được trong bảng (hatch, màu): phẳng, sáng khi rê chuột -->
+      <Style x:Key="CellButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Background="Transparent" Padding="2,1" CornerRadius="3">
+                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <!-- Ô ký hiệu tag = nút mở bảng thiết kế: nền bản vẽ, khung đủ 4 cạnh, rê chuột viền nhấn -->
+      <Style x:Key="SymbolTile" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="2" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Frame" Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="4">
+                <ContentPresenter />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
 
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="10">
+  <!--
+    Tab "⚙ Tiêu chuẩn" (làm lại 02/11 theo nguyên tắc giao diện AGENTS.md 3, 11, 12, 19): chỉ thứ thuộc tiêu chuẩn bản vẽ (tỷ lệ chữ, vật liệu + hatch,
+    layer, ký hiệu cửa, đặt tên, ký hiệu tag, khung tên). Lưu / Gốc = icon cạnh tên tab; thao tác bảng = icon (thêm, thùng rác) trên đầu bảng; giải thích
+    vào chú thích rê chuột. Cao tường không còn ở đây (mini panel tường). DataContext = SettingsViewModel. Spec docs/specs/settings/settings-tab.md
+  -->
+  <shell:TabHeader.Actions>
+    <StackPanel Orientation="Horizontal">
+      <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding ResetCommand}" ToolTip="Về tiêu chuẩn gốc">
+        <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Reset}" />
+      </Button>
+      <Button Style="{DynamicResource Tpa.IconButton}" Tag="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip="Lưu vào bản vẽ">
+        <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Save}" />
+      </Button>
+    </StackPanel>
+  </shell:TabHeader.Actions>
 
-      <!-- 1. Tỷ lệ bản vẽ -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="1. Tỷ lệ bản vẽ" b:ExpanderMemory.Key="settings.scale">
-        <StackPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="12,4,12,12">
+      <TextBlock Text="{Binding Message}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="2,0,2,6">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Style.Triggers>
+              <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+      <TextBlock Text="{Binding StatusText}" Style="{StaticResource Note}" Margin="2,0,2,6" />
+
+      <!-- Bản vẽ cũ đặt cao tường cố định ở tab này → nhắc + một chạm trả về theo tầng (cao tường nay sửa ở mini panel tường) -->
+      <Border Style="{StaticResource Tpa.Card}" Margin="0,0,0,8" Visibility="{Binding ManualWallHeight, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.Button}" Command="{Binding UseLevelHeightCommand}" ToolTip="Cao tường tới đáy dầm tầng trên">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Levels}" />
+              <TextBlock Text="Theo tầng" Margin="4,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <TextBlock Text="{Binding ManualHeightNote}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <!-- Tỷ lệ & chữ -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Tỷ lệ &amp; chữ" b:ExpanderMemory.Key="settings.scale" IsExpanded="True">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding TextHeightText}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center"
+                     ToolTip="{Binding PaperTextHeightNote}" />
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="Tỷ lệ 1 :" Style="{StaticResource Tpa.Label}" />
-            <TextBox Width="70" Style="{StaticResource Tpa.TextBox}" Text="{Binding DrawingScale}" />
-            <TextBlock Text="→ Cao chữ:" Style="{StaticResource Tpa.Label}" Margin="10,0,6,0" />
-            <TextBlock Text="{Binding TextHeightText}" Style="{StaticResource Tpa.Text.Value}" />
+            <TextBlock Text="Tỷ lệ" Style="{StaticResource RowLabel}" />
+            <TextBlock Text="1 :" Style="{StaticResource Tpa.Label}" />
+            <TextBox Width="64" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Text="{Binding DrawingScale}"
+                     ToolTip="Tỷ lệ chính của bản vẽ" />
           </StackPanel>
-          <TextBlock Text="{Binding PaperTextHeightNote}" Style="{StaticResource Tpa.Text.Muted}" />
-        </StackPanel>
+        </DockPanel>
       </Expander>
 
-      <!-- 2. Danh sách vật liệu -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="2. Danh sách vật liệu" b:ExpanderMemory.Key="settings.materials">
+      <!-- Vật liệu + hatch -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Vật liệu" b:ExpanderMemory.Key="settings.materials" IsExpanded="True">
         <StackPanel>
-          <DataGrid Style="{StaticResource Tpa.DataGrid}"
-                    ItemsSource="{Binding Materials}"
-                    SelectedItem="{Binding SelectedMaterial}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding AddMaterialCommand}" ToolTip="Thêm vật liệu">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
+              </Button>
+              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding RemoveMaterialCommand}" ToolTip="Xóa vật liệu chọn">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+              </Button>
+            </StackPanel>
+            <TextBlock Text="{Binding MaterialsSummary}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="2,0,0,0" />
+          </DockPanel>
+          <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial}">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Tên vật liệu" Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-              <DataGridTextColumn Header="Ký hiệu" Width="60" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}" />
-              <DataGridTemplateColumn Header="Hatch" Width="100">
+              <DataGridTextColumn Width="46" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}">
+                <DataGridTextColumn.Header>
+                  <TextBlock Text="Mã" ToolTip="Ký hiệu vật liệu (GDN, BT…)" />
+                </DataGridTextColumn.Header>
+              </DataGridTextColumn>
+              <DataGridTextColumn Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
+                <DataGridTextColumn.Header>
+                  <TextBlock Text="Tên" />
+                </DataGridTextColumn.Header>
+              </DataGridTextColumn>
+              <DataGridTemplateColumn Width="46">
+                <DataGridTemplateColumn.Header>
+                  <TextBlock Text="Hatch" ToolTip="Bấm ô để chọn mẫu" />
+                </DataGridTemplateColumn.Header>
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <!-- Nút phẳng, nội dung canh trái cố định: [ảnh 30×14][tên mẫu] — bấm 1 lần mở bảng chọn. -->
-                    <Button Command="{Binding PickHatchCommand}" Cursor="Hand" ToolTip="Bấm để chọn mẫu hatch"
-                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                      <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                          <Border x:Name="Bd" Background="Transparent" Padding="2,1">
-                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
-                          </Border>
-                          <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                            </Trigger>
-                          </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                      </Button.Template>
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="30" />
-                          <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Rectangle Width="30" Height="14" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1"
-                                   Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue=#23272E}" />
-                        <TextBlock Grid.Column="1" Text="{Binding HatchLabel}" Margin="4,0,0,0" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource Tpa.Text}" />
-                      </Grid>
+                    <Button Style="{StaticResource CellButton}" Command="{Binding PickHatchCommand}" ToolTip="{Binding HatchLabel}">
+                      <Rectangle Width="34" Height="16" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1"
+                                 Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue=#1E1E1E}" />
                     </Button>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTextColumn Header="Tỉ lệ" Width="45" Binding="{Binding HatchScale}" />
+              <DataGridTextColumn Width="46" Binding="{Binding HatchScale}"
+                                  ElementStyle="{StaticResource NumberCell}" EditingElementStyle="{StaticResource NumberEdit}">
+                <DataGridTextColumn.Header>
+                  <TextBlock Text="Tỉ lệ" ToolTip="Tỉ lệ hatch — tự đổi theo tỷ lệ bản vẽ (1:50 → 1:100: 200 → 400)" />
+                </DataGridTextColumn.Header>
+              </DataGridTextColumn>
             </DataGrid.Columns>
           </DataGrid>
-          <UniformGrid Columns="2">
-            <Button Content="+ Thêm vật liệu" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddMaterialCommand}" />
-            <Button Content="− Xóa dòng chọn" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveMaterialCommand}" />
-          </UniformGrid>
-          <TextBlock Text="(Bấm 1 lần vào ô để gõ; bấm ô Hatch để chọn mẫu có ảnh xem trước — chọn ô (Không) = không hatch. Tỉ lệ hatch tự đổi theo tỷ lệ bản vẽ: 1:50 → 1:100 thì 200 → 400.)"
-                     Style="{StaticResource Tpa.Text.Muted}" />
         </StackPanel>
       </Expander>
 
-      <!-- 2b. Danh sách loại cửa -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="2b. Danh sách loại cửa" b:ExpanderMemory.Key="settings.doortypes">
+      <!-- Layer & màu -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Layer &amp; màu" b:ExpanderMemory.Key="settings.layers">
+        <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding Layers}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Width="82" IsReadOnly="True" Binding="{Binding Name}">
+              <DataGridTextColumn.Header>
+                <TextBlock Text="Đối tượng" />
+              </DataGridTextColumn.Header>
+            </DataGridTextColumn>
+            <DataGridTextColumn Width="*" Binding="{Binding Layer, UpdateSourceTrigger=LostFocus}">
+              <DataGridTextColumn.Header>
+                <TextBlock Text="Layer" />
+              </DataGridTextColumn.Header>
+            </DataGridTextColumn>
+            <DataGridTemplateColumn Width="54">
+              <DataGridTemplateColumn.Header>
+                <TextBlock Text="Màu" ToolTip="Bấm ô để chọn màu AutoCAD (1–255)" />
+              </DataGridTemplateColumn.Header>
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource CellButton}" Command="{Binding PickColorCommand}" ToolTip="Chọn màu">
+                    <StackPanel Orientation="Horizontal">
+                      <Border Width="14" Height="14" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}"
+                              Background="{Binding Color, Converter={StaticResource AciBrush}}" />
+                      <TextBlock Text="{Binding Color}" Margin="5,0,0,0" Foreground="{DynamicResource Tpa.Text}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+      </Expander>
+
+      <!-- Ký hiệu loại cửa (tiền tố đánh số D-1, W-1…) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Ký hiệu cửa" b:ExpanderMemory.Key="settings.doortypes">
         <StackPanel>
-          <DataGrid Style="{StaticResource Tpa.DataGrid}"
-                    ItemsSource="{Binding DoorTypes}"
-                    SelectedItem="{Binding SelectedDoorType}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding AddDoorTypeCommand}" ToolTip="Thêm loại cửa">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
+              </Button>
+              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding RemoveDoorTypeCommand}" ToolTip="Xóa loại chọn">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+              </Button>
+            </StackPanel>
+            <TextBlock Text="{Binding DoorTypesSummary}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="2,0,0,0" />
+          </DockPanel>
+          <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding DoorTypes}" SelectedItem="{Binding SelectedDoorType}">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Tên loại cửa" Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-              <DataGridTextColumn Header="Ký hiệu" Width="52" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}" />
-              <DataGridComboBoxColumn Header="Kiểu" Width="92"
+              <DataGridTextColumn Width="46" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}">
+                <DataGridTextColumn.Header>
+                  <TextBlock Text="Mã" ToolTip="Tiền tố đánh số: D → D-1, D-2…" />
+                </DataGridTextColumn.Header>
+              </DataGridTextColumn>
+              <DataGridTextColumn Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
+                <DataGridTextColumn.Header>
+                  <TextBlock Text="Loại" />
+                </DataGridTextColumn.Header>
+              </DataGridTextColumn>
+              <DataGridComboBoxColumn Width="92"
                                       ItemsSource="{x:Static vm:DoorTypeRowViewModel.SymbolOptions}"
                                       DisplayMemberPath="Text" SelectedValuePath="Value"
-                                      SelectedValueBinding="{Binding Symbol, UpdateSourceTrigger=PropertyChanged}" />
+                                      SelectedValueBinding="{Binding Symbol, UpdateSourceTrigger=PropertyChanged}">
+                <DataGridComboBoxColumn.Header>
+                  <TextBlock Text="Vẽ như" ToolTip="Cách vẽ trên mặt bằng" />
+                </DataGridComboBoxColumn.Header>
+              </DataGridComboBoxColumn>
             </DataGrid.Columns>
           </DataGrid>
-          <UniformGrid Columns="2">
-            <Button Content="+ Thêm loại cửa" Style="{StaticResource Tpa.Button.Good}" Command="{Binding AddDoorTypeCommand}" />
-            <Button Content="− Xóa dòng chọn" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding RemoveDoorTypeCommand}" />
-          </UniformGrid>
-          <TextBlock Text="(Ký hiệu = tiền tố đánh số cửa khi Ghi chú: D-1, W-1, VK-1... · Kiểu = cách vẽ cửa trên mặt bằng)" Style="{StaticResource Tpa.Text.Muted}" />
         </StackPanel>
       </Expander>
 
-      <!-- 3. Chiều cao tường -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="3. Chiều cao tường" b:ExpanderMemory.Key="settings.wallheight">
-        <StackPanel>
-          <!-- Cao độ (chân tường / sàn trên / dầm) chuyển sang tab Công trình theo từng tầng (ADR-0006, P2c). -->
-          <Border Style="{StaticResource Tpa.Card}">
-            <TextBlock TextWrapping="Wrap" Style="{StaticResource Tpa.Text.Muted}"
-                       Text="Cao độ các tầng, cao dầm và &quot;tầng đang vẽ&quot; nằm ở tab Công trình. Tường mới tự lấy chân tường = cos tầng đang vẽ, cao = tới đáy dầm tầng trên." />
-          </Border>
-          <CheckBox Content="Nhập trực tiếp chiều cao tường" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding ManualWallHeight}" />
-          <StackPanel Orientation="Horizontal" IsEnabled="{Binding ManualWallHeight}">
-            <TextBlock Text="Chiều cao tường (nhập tay):" Style="{StaticResource Tpa.Label}" />
-            <TextBox Width="80" Style="{StaticResource Tpa.TextBox}" Text="{Binding ManualWallHeightValue}" />
-          </StackPanel>
-        </StackPanel>
-      </Expander>
-
-      <!-- 4. Layer & màu -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="4. Layer &amp; màu" b:ExpanderMemory.Key="settings.layers">
-        <StackPanel>
-          <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding Layers}">
-            <DataGrid.Columns>
-              <DataGridTextColumn Header="Đối tượng" Width="80" IsReadOnly="True" Binding="{Binding Name}" />
-              <DataGridTextColumn Header="Tên layer" Width="*" Binding="{Binding Layer, UpdateSourceTrigger=LostFocus}" />
-              <DataGridTemplateColumn Header="Màu" Width="56">
-                <DataGridTemplateColumn.CellTemplate>
-                  <DataTemplate>
-                    <Button Command="{Binding PickColorCommand}" Padding="2,0" Margin="0" MinHeight="18"
-                            Style="{StaticResource Tpa.Button}" ToolTip="Bấm để chọn màu AutoCAD (Index 1–255)">
-                      <StackPanel Orientation="Horizontal">
-                        <Border Width="16" Height="12" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}"
-                                Background="{Binding Color, Converter={StaticResource AciBrush}}" />
-                        <TextBlock Text="{Binding Color}" Margin="4,0,0,0" Foreground="{DynamicResource Tpa.Text}" />
-                      </StackPanel>
-                    </Button>
-                  </DataTemplate>
-                </DataGridTemplateColumn.CellTemplate>
-              </DataGridTemplateColumn>
-            </DataGrid.Columns>
-          </DataGrid>
-          <TextBlock Text="(Click ô màu để mở bảng chọn màu AutoCAD — dùng Index Color 1-255)" Style="{StaticResource Tpa.Text.Muted}" />
-        </StackPanel>
-      </Expander>
-
-      <!-- 5. Quy tắc đặt tên (spec naming-rules.md) -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="5. Quy tắc đặt tên" b:ExpanderMemory.Key="settings.naming">
-        <StackPanel>
-          <ItemsControl ItemsSource="{Binding NamingRules}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,0,0,1" Padding="0,2,0,6">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.ColumnSpan="2" Text="{Binding ObjectTypeText}" Style="{StaticResource Tpa.Text.Base}" FontWeight="SemiBold" />
-                    <TextBlock Grid.Row="1" Text="Tiền tố / bắt đầu:" Style="{StaticResource Tpa.Label}" />
-                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-                      <TextBox Width="90" Style="{StaticResource Tpa.TextBox}" Text="{Binding Prefix}" />
-                      <TextBox Width="40" Style="{StaticResource Tpa.TextBox}" Text="{Binding StartNumber}" />
+      <!-- Đặt tên (spec naming-rules.md) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Đặt tên" b:ExpanderMemory.Key="settings.naming">
+        <ItemsControl ItemsSource="{Binding NamingRules}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="0,0,0,1" Padding="0,4,0,8">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="58" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,2">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                      <TextBox Width="56" Style="{StaticResource Tpa.TextBox}" Text="{Binding Prefix}" ToolTip="Tiền tố (T → T1, T2…)" />
+                      <TextBox Width="40" Style="{StaticResource Tpa.TextBox}" TextAlignment="Right" Text="{Binding StartNumber}" ToolTip="Số bắt đầu" />
                     </StackPanel>
-                    <TextBlock Grid.Row="2" Text="Nhóm:" Style="{StaticResource Tpa.Label}" />
-                    <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}"
-                              ItemsSource="{x:Static vm:NamingRuleRowViewModel.GroupingOptions}"
-                              DisplayMemberPath="Text" SelectedValuePath="Value" SelectedValue="{Binding Grouping}" />
-                    <TextBlock Grid.Row="3" Text="Thứ tự:" Style="{StaticResource Tpa.Label}" />
-                    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}"
-                              ItemsSource="{x:Static vm:NamingRuleRowViewModel.OrderOptions}"
-                              DisplayMemberPath="Text" SelectedValuePath="Value" SelectedValue="{Binding Order}" />
-                    <TextBlock Grid.Row="4" Text="Tên từng cái:" Style="{StaticResource Tpa.Label}" />
-                    <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding InstanceFormat}"
-                             ToolTip="{}{name} = tên nhóm (T4); {n} = số thứ tự trong nhóm → T4.1, T4.2" />
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Text="(Áp dụng khi Thống kê tường / Ghi chú cửa. Tên đã sửa tay được giữ nguyên.)" Style="{StaticResource Tpa.Text.Muted}" />
-        </StackPanel>
+                    <TextBlock Text="{Binding ObjectTypeText}" Foreground="{DynamicResource Tpa.Text}" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Margin="2,0,0,0" />
+                  </DockPanel>
+                  <TextBlock Grid.Row="1" Text="Nhóm" Style="{StaticResource RowLabel}" />
+                  <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" Margin="2"
+                            ItemsSource="{x:Static vm:NamingRuleRowViewModel.GroupingOptions}"
+                            DisplayMemberPath="Text" SelectedValuePath="Value" SelectedValue="{Binding Grouping}" />
+                  <TextBlock Grid.Row="2" Text="Thứ tự" Style="{StaticResource RowLabel}" />
+                  <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" Margin="2"
+                            ItemsSource="{x:Static vm:NamingRuleRowViewModel.OrderOptions}"
+                            DisplayMemberPath="Text" SelectedValuePath="Value" SelectedValue="{Binding Order}" />
+                  <TextBlock Grid.Row="3" Text="Từng cái" Style="{StaticResource RowLabel}" />
+                  <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding InstanceFormat}"
+                           ToolTip="{}{name} = tên nhóm, {n} = số thứ tự → T4.1, T4.2" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </Expander>
 
-      <!-- 6. Ký hiệu tag (tags-v2 T3 / T4) -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="6. Ký hiệu tag" b:ExpanderMemory.Key="settings.tagsymbols">
+      <!-- Ký hiệu tag (tags-v2 T3 / T4): hình trước, bấm hình hoặc nút chính → bảng thiết kế (lưu thẳng vào bản vẽ) -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Ký hiệu tag" b:ExpanderMemory.Key="settings.tagsymbols">
         <StackPanel>
-          <ItemsControl ItemsSource="{Binding TagSymbolRows}">
+          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding TagSymbolsCommand}" HorizontalAlignment="Stretch"
+                  ToolTip="Bảng thiết kế ký hiệu tag">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Tag}" />
+              <TextBlock Text="Thiết kế ký hiệu" Margin="6,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <ItemsControl ItemsSource="{Binding TagSymbolRows}" Margin="-2,6,-2,0" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <StackPanel Margin="2,2,2,4">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
-                  <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11" />
+                <StackPanel>
+                  <Button Style="{StaticResource SymbolTile}" ToolTip="{Binding Summary}"
+                          Command="{Binding DataContext.TagSymbolsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                    <Image Source="{Binding Preview}" Height="44" Stretch="Uniform" StretchDirection="DownOnly" />
+                  </Button>
+                  <TextBlock Text="{Binding Title}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" HorizontalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Content="✎ Thiết kế ký hiệu tag…" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding TagSymbolsCommand}"
-                  ToolTip="Bảng giữa màn hình: chọn mẫu / tự thiết kế hình + nội dung, xem trước, lưu thư viện cá nhân, hoặc dùng block công ty có thuộc tính. Lưu → vẽ lại mọi tag" />
-          <TextBlock Text="(Lưu ngay vào bản vẽ khi bấm Lưu trong bảng — mục này không cần nút Lưu bên dưới.)" Style="{StaticResource Tpa.Text.Muted}"
-                     TextWrapping="Wrap" Margin="2,4,2,0" />
         </StackPanel>
       </Expander>
 
-      <!-- 7. Khung tên — hồ sơ công ty / người vẽ (chuyển từ tab Dự án 27/10) -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="7. Khung tên" b:ExpanderMemory.Key="settings.titleblock">
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-          </Grid.RowDefinitions>
-          <TextBlock Text="Đơn vị thiết kế:" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding TitleCompany, UpdateSourceTrigger=LostFocus}"
-                   ToolTip="Ô THIẾT KẾ của khung tên. Để trống = lấy đơn vị thiết kế cũ ghi ở tab Dự án (bản vẽ trước 27/10)" />
-          <TextBlock Grid.Row="1" Text="Người vẽ:" Style="{StaticResource Tpa.Label}" />
-          <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding TitleAuthor, UpdateSourceTrigger=LostFocus}"
-                   ToolTip="Ô NGƯỜI VẼ của khung tên. Để trống = lấy người vẽ cũ ghi ở tab Dự án" />
-          <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="(Hồ sơ công ty — tự điền vào khung tên mọi bản vẽ. Tên công trình / chủ đầu tư / địa điểm ở tab Dự án.)"
-                     Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,2,0" />
-        </Grid>
-      </Expander>
-
-      <!-- Lưu / về mặc định -->
-      <Border Style="{StaticResource Tpa.Card}">
+      <!-- Khung tên — hồ sơ công ty / người vẽ -->
+      <Expander Style="{StaticResource Tpa.Section}" Header="Khung tên" b:ExpanderMemory.Key="settings.titleblock">
         <StackPanel>
-          <TextBlock Text="{Binding StatusText}" Style="{StaticResource Tpa.Text.Muted}" Margin="2,0,2,4" />
-          <TextBlock Text="{Binding Message}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="2,0,2,4"
-                     FontSize="11" />
-          <UniformGrid Columns="2">
-            <Button Content="Lưu vào bản vẽ" Style="{StaticResource Tpa.Button.Good}" Command="{Binding SaveCommand}" />
-            <Button Content="Bỏ thay đổi" Style="{StaticResource Tpa.Button}" Command="{Binding ReloadCommand}" />
-            <Button Content="Về mặc định" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding ResetCommand}" />
-            <Button Content="Áp dụng lại cho tường" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ReapplyWallsCommand}"
-                    ToolTip="Vẽ lại mọi tường theo cài đặt đã lưu (layer, hatch, chiều cao tự tính)" />
-          </UniformGrid>
+          <TextBlock Text="Đơn vị thiết kế" Style="{StaticResource FieldLabel}" Margin="2,0,0,3" />
+          <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding TitleCompany, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Ô THIẾT KẾ của mọi khung tên" />
+          <TextBlock Text="Người vẽ" Style="{StaticResource FieldLabel}" />
+          <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding TitleAuthor, UpdateSourceTrigger=LostFocus}"
+                   ToolTip="Ô NGƯỜI VẼ của mọi khung tên" />
         </StackPanel>
-      </Border>
+      </Expander>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
