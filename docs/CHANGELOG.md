@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.2.2 — 2026-11-02
+
 - Bảng chọn hatch đọc đúng tên mẫu (hết lỗi chữ ô vuông), thấy cả mẫu bạn đã cài trên máy, và có nút Thêm thư viện để nạp file .pat của bạn.
 - Tab Tiêu chuẩn gọn hơn: Loại cửa chuyển sang tab Cửa (nút Loại cửa), ký hiệu tag chuyển sang tab Chú thích cạnh nút Tag.
 - Tab Chú thích làm lại: Ghi cos, Dim tự động, Tag tường / Tag cửa rõ ràng, ký hiệu tag hiện bằng hình.
