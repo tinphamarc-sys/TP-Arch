@@ -76,7 +76,6 @@ namespace TPArch.Plugin.Updates
                 if (SetProperty(ref _available, value))
                 {
                     OnPropertyChanged(nameof(HasUpdate));
-                    OnPropertyChanged(nameof(ChipText));
                     OnPropertyChanged(nameof(ChipTip));
                 }
             }
@@ -84,11 +83,9 @@ namespace TPArch.Plugin.Updates
 
         public bool HasUpdate => _available != null;
 
-        public string ChipText => _available is null ? string.Empty : _available.Version.ToString();
-
         public string ChipTip => _available is null ? string.Empty
             : IsStaged(_available.Version) ? $"Bản {_available.Version} đã tải — tắt AutoCAD rồi mở lại"
-            : $"Có bản mới {_available.Version}";
+            : $"Có bản mới {_available.Version} — bấm để xem";
 
         /// <summary>Bản đã tải xong, chờ AutoCAD đóng để cài.</summary>
         public string StagedVersion => ToolState.GetString(StagedVersionKey);
@@ -110,6 +107,7 @@ namespace TPArch.Plugin.Updates
         public string OnStartup()
         {
             string message = FinishPreviousInstall();
+            StartApplier();
             if (IsRelease && BundleRoot != null)
             {
                 Task.Run(() => FetchNewerAsync(CancellationToken.None)).ContinueWith(
@@ -205,13 +203,20 @@ namespace TPArch.Plugin.Updates
             ToolState.SetString(StagedSourceKey, bundle);
             ToolState.SetString(StagedNotesKey, info.Notes);
             ToolState.SetString(StagedVersionKey, info.Version.ToString());
-            _dispatcher.BeginInvoke(new Action(() => OnPropertyChanged(nameof(ChipTip))));
+            TryDelete(Path.Combine(work, "apply.log"));
+            _dispatcher.BeginInvoke(new Action(() =>
+            {
+                StartApplier();
+                OnPropertyChanged(nameof(ChipTip));
+            }));
         }
 
         /// <summary>
-        /// AutoCAD đang đóng (Terminate): có bản đã tải → chạy script chờ AutoCAD thoát hẳn rồi thay gói. Không truy cập AutoCAD.
+        /// Có bản đã tải chờ cài → chạy (một lần mỗi phiên) tiến trình chờ AutoCAD đóng rồi thay gói (Core <see cref="UpdateApplyScript"/>). Gọi ngay khi tải xong và mỗi
+        /// lần mở AutoCAD còn bản chờ — KHÔNG đợi Terminate lúc đóng (sửa 02/11: có máy tắt / mở AutoCAD vẫn bản cũ). Tiến trình chờ tạo qua WMI nên không bị đóng theo
+        /// AutoCAD; mutex trong script → nhiều lần gọi chỉ một tiến trình chờ. Không truy cập AutoCAD.
         /// </summary>
-        public void ApplyOnExit()
+        public void StartApplier()
         {
             if (_applyStarted || BundleRoot is null || !ReleaseVersion.TryParse(StagedVersion, out ReleaseVersion staged)
                 || staged.CompareTo(Current) <= 0)
@@ -225,19 +230,30 @@ namespace TPArch.Plugin.Updates
                 return;
             }
 
-            _applyStarted = true;
-            Directory.CreateDirectory(WorkDirectory);
-            string script = Path.Combine(WorkDirectory, "apply.ps1");
-            File.WriteAllText(script, ApplyScript, new UTF8Encoding(true));
-            string log = Path.Combine(WorkDirectory, "apply.log");
-            var start = new ProcessStartInfo("powershell.exe",
-                $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\" -Source \"{source}\" -Target \"{BundleRoot}\" "
-                + $"-ProcessId {Process.GetCurrentProcess().Id} -Log \"{log}\"")
+            try
             {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            Process.Start(start)?.Dispose();
+                Directory.CreateDirectory(WorkDirectory);
+                string log = Path.Combine(WorkDirectory, "apply.log");
+                string powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
+                if (!File.Exists(powershell))
+                {
+                    powershell = "powershell.exe";
+                }
+
+                string launcher = UpdateApplyScript.Launcher(powershell, UpdateApplyScript.Applier(source, BundleRoot, log));
+                var start = new ProcessStartInfo(powershell, "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + UpdateApplyScript.Encode(launcher))
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                };
+                Process.Start(start)?.Dispose();
+                _applyStarted = true;
+                _host.Logger.Info($"Cập nhật: đã chạy tiến trình chờ cài bản {staged} (thay {BundleRoot} khi AutoCAD đóng).");
+            }
+            catch (Exception ex)
+            {
+                _host.Logger.Error("Không chạy được tiến trình cài bản cập nhật.", ex);
+            }
         }
 
         private void Announce(UpdateInfo info)
@@ -245,7 +261,7 @@ namespace TPArch.Plugin.Updates
             Available = info;
             PluginApp.WriteToCommandLine(IsStaged(info.Version)
                 ? $"\nTP-Arch: bản {info.Version} đã tải — tắt AutoCAD rồi mở lại để dùng."
-                : $"\nTP-Arch: có bản mới {info.Version} — bấm ⬆ {info.Version} trên bảng công cụ (hoặc gõ TPA_UPDATE).");
+                : $"\nTP-Arch: có bản mới {info.Version} — bấm nút mũi tên lên cam trên bảng công cụ (hoặc gõ TPA_UPDATE).");
         }
 
         /// <summary>Lần mở này sau một lần cài: đã lên bản mới → dọn thư mục tải, nhớ ghi chú; cài lỗi → báo.</summary>
@@ -268,10 +284,14 @@ namespace TPArch.Plugin.Updates
             }
 
             string log = Path.Combine(WorkDirectory, "apply.log");
-            string result = File.Exists(log) ? File.ReadAllText(log).Trim() : string.Empty;
-            return result.StartsWith("error", StringComparison.OrdinalIgnoreCase)
-                ? $"\nTP-Arch: chưa cài được bản {staged} ({result.Substring(5).Trim()}). Tắt HẾT các cửa sổ AutoCAD rồi mở lại."
-                : string.Empty;
+            ApplyState state = UpdateApplyScript.ReadLog(File.Exists(log) ? File.ReadAllText(log) : null, out string reason);
+            if (state == ApplyState.Failed)
+            {
+                TryDelete(log);
+                return $"\nTP-Arch: chưa cài được bản {staged} ({reason}). Tắt HẾT các cửa sổ AutoCAD rồi mở lại.";
+            }
+
+            return string.Empty;
         }
 
         private async Task<UpdateInfo?> FetchNewerAsync(CancellationToken token)
@@ -327,13 +347,17 @@ namespace TPArch.Plugin.Updates
             }
         }
 
-        private static void TryDelete(string directory)
+        private static void TryDelete(string path)
         {
             try
             {
-                if (Directory.Exists(directory))
+                if (Directory.Exists(path))
                 {
-                    Directory.Delete(directory, true);
+                    Directory.Delete(path, true);
+                }
+                else if (File.Exists(path))
+                {
+                    File.Delete(path);
                 }
             }
             catch (Exception)
@@ -341,35 +365,5 @@ namespace TPArch.Plugin.Updates
                 // File còn bị giữ: lần sau dọn.
             }
         }
-
-        // Chạy SAU khi AutoCAD đóng: chờ mọi acad.exe thoát (DLL hết bị giữ) → đổi tên gói cũ → chép gói mới → bỏ dấu tải từ Internet → xóa gói cũ.
-        // Lỗi → trả gói cũ về chỗ, ghi "error …" vào log để lần mở sau báo. Chỉ chữ ASCII (PowerShell 5.1 đọc file theo mã máy).
-        private const string ApplyScript = @"param([string]$Source, [string]$Target, [int]$ProcessId, [string]$Log)
-$ErrorActionPreference = 'Stop'
-$backup = $Target + '.old'
-try {
-    Wait-Process -Id $ProcessId -Timeout 900 -ErrorAction SilentlyContinue
-    $deadline = (Get-Date).AddHours(12)
-    while (Get-Process -Name 'acad' -ErrorAction SilentlyContinue) {
-        if ((Get-Date) -gt $deadline) { throw 'AutoCAD still running' }
-        Start-Sleep -Seconds 3
-    }
-    Start-Sleep -Seconds 2
-    if (-not (Test-Path (Join-Path $Source 'PackageContents.xml'))) { throw 'update package missing' }
-    if (Test-Path $backup) { Remove-Item $backup -Recurse -Force }
-    if (Test-Path $Target) { Rename-Item -Path $Target -NewName (Split-Path $backup -Leaf) }
-    Copy-Item -Path $Source -Destination $Target -Recurse
-    Get-ChildItem $Target -Recurse -File | Unblock-File
-    Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue
-    ('ok ' + (Get-Date -Format o)) | Set-Content -Path $Log -Encoding UTF8
-}
-catch {
-    if (-not (Test-Path (Join-Path $Target 'PackageContents.xml')) -and (Test-Path $backup)) {
-        if (Test-Path $Target) { Remove-Item $Target -Recurse -Force -ErrorAction SilentlyContinue }
-        Rename-Item -Path $backup -NewName (Split-Path $Target -Leaf)
-    }
-    ('error ' + $_.Exception.Message) | Set-Content -Path $Log -Encoding UTF8
-}
-";
     }
 }

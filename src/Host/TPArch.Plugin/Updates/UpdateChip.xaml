@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="Segoe UI">
   <!--
-    Nút "có bản mới" ở đầu khung palette (ADR-0014): chỉ hiện khi có bản mới, màu nhấn, icon ⬆ + số phiên bản. Bấm → lệnh TPA_UPDATE (bảng có gì mới).
+    Nút "có bản mới" ở đầu khung palette (ADR-0014): chỉ hiện khi có bản mới, màu nhấn, chỉ icon ⬆ (phiên bản ở chú thích). Bấm → lệnh TPA_UPDATE (bảng có gì mới).
     DataContext = UpdateService. Nằm trong cây của khung → mọi màu DynamicResource.
   -->
   <UserControl.Resources>
@@ -15,13 +15,14 @@
     </ResourceDictionary>
   </UserControl.Resources>
 
-  <Button Command="{Binding OpenCommand}" ToolTip="{Binding ChipTip}" Cursor="Hand" Focusable="False" Margin="6,0,0,0"
+  <!-- Chỉ icon (sửa 02/11: "⬆ 0.2.2" bị cắt chữ khi palette hẹp) — số phiên bản ở chú thích rê chuột -->
+  <Button Command="{Binding OpenCommand}" ToolTip="{Binding ChipTip}" Cursor="Hand" Focusable="False" Margin="4,0,0,0"
           Foreground="{DynamicResource Tpa.Accent}" Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}">
     <Button.Template>
       <ControlTemplate TargetType="Button">
-        <Border x:Name="Bg" Height="26" Padding="5,0,8,0" CornerRadius="6" BorderThickness="1" SnapsToDevicePixels="True"
+        <Border x:Name="Bg" Width="26" Height="26" CornerRadius="6" BorderThickness="1" SnapsToDevicePixels="True"
                 Background="{DynamicResource Tpa.AccentSoft}" BorderBrush="{DynamicResource Tpa.Accent}">
-          <ContentPresenter VerticalAlignment="Center" />
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True">
@@ -30,10 +31,6 @@
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Button.Template>
-    <StackPanel Orientation="Horizontal">
-      <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Update}" />
-      <TextBlock Text="{Binding ChipText}" Margin="2,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"
-                 Foreground="{DynamicResource Tpa.Accent}" />
-    </StackPanel>
+    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Update}" />
   </Button>
 </UserControl>

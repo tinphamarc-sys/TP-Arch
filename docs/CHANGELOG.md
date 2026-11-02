@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Sửa lỗi: tải bản mới xong, tắt rồi mở AutoCAD vẫn là bản cũ. Giờ tắt AutoCAD là bản mới tự cài. (Máy đang dùng 0.2.1 / 0.2.2 cài tay bản này một lần bằng CAI-DAT.bat.)
+- Nút có bản mới ở đầu bảng công cụ chỉ còn icon mũi tên cam (không bị cắt chữ); rê chuột thấy số phiên bản.
+
 ## 0.2.2 — 2026-11-02
 
 - Bảng chọn hatch đọc đúng tên mẫu (hết lỗi chữ ô vuông), thấy cả mẫu bạn đã cài trên máy, và có nút Thêm thư viện để nạp file .pat của bạn.

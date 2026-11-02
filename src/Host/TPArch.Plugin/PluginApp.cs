@@ -53,16 +53,6 @@ namespace TPArch.Plugin
         public void Terminate()
         {
             // AutoCAD đang đóng: chỉ dọn dẹp, không truy cập Editor/Document.
-            try
-            {
-                // Bản mới đã tải (ADR-0014) → script chờ AutoCAD thoát hẳn rồi thay gói; lần mở sau là bản mới.
-                UpdateService.Instance?.ApplyOnExit();
-            }
-            catch (System.Exception ex)
-            {
-                Host?.Logger.Error("Không chạy được bước cài bản cập nhật.", ex);
-            }
-
             Host?.TerminateModules();
             SerilogLogger.Shutdown();
         }
