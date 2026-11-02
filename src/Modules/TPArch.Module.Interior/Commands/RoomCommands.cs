@@ -184,20 +184,23 @@ namespace TPArch.Module.Interior.Commands
                             continue;
                         }
 
-                        if (!faces.TryGetValue(room.LevelId, out var source))
+                        if (!room.FixedBoundary)
                         {
-                            source = RoomRenderer.FaceLines(tr, db, room.LevelId);
-                            faces[room.LevelId] = source;
-                        }
+                            if (!faces.TryGetValue(room.LevelId, out var source))
+                            {
+                                source = RoomRenderer.FaceLines(tr, db, room.LevelId);
+                                faces[room.LevelId] = source;
+                            }
 
-                        List<Vector2>? boundary = RoomRules.FindBoundary(source.Lines, source.Extend, room.Label);
-                        if (boundary is null)
-                        {
-                            lost.Add((room.Number + " " + room.Name).Trim());
-                        }
-                        else
-                        {
-                            RoomRules.SetBoundary(room, boundary);
+                            List<Vector2>? boundary = RoomRules.FindBoundary(source.Lines, source.Extend, room.Label);
+                            if (boundary is null)
+                            {
+                                lost.Add((room.Number + " " + room.Name).Trim());
+                            }
+                            else
+                            {
+                                RoomRules.SetBoundary(room, boundary);
+                            }
                         }
 
                         if (LevelElevation(room.LevelId) is double elevation)

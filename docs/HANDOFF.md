@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-02 — Claude Code (web), sửa tự cập nhật không cài khi tắt AutoCAD + nút ⬆ chỉ icon (PR mới)
+Cập nhật: 2026-11-02 — Claude Code (web), Triển khai phòng TK1: phòng từ polyline + hình học + tường bao (PR mới)
 
 ## Đã phát hành
 
@@ -229,6 +229,11 @@ Cập nhật: 2026-11-02 — Claude Code (web), sửa tự cập nhật không c
 - **Sửa tự cập nhật** (ảnh 02/11: tải 0.2.2 xong, tắt / mở AutoCAD vẫn 0.2.1; nút "⬆ 0.2.2" bị cắt chữ): bỏ cài lúc `Terminate`; tiến trình chờ chạy ngay khi tải xong + mỗi lần
   mở AutoCAD còn bản chờ, tạo qua WMI (không bị đóng theo AutoCAD), script `-EncodedCommand` (Core `UpdateApplyScript`), mutex, log `apply.log`. Nút ⬆ chỉ icon.
   **Máy 0.2.1 / 0.2.2 phải cài tay bản kế tiếp một lần** (bộ cũ không cài được). Chờ thử F 686–688.
+  **PR #39 đã merge; người dùng phát hành 0.2.3** (cài tay một lần trên máy 0.2.1 / 0.2.2).
+- **Triển khai phòng — chặng TK** (người dùng gửi kế hoạch "Room BIM Generator" 02/11; chốt: dùng mô hình BIM chung, polyline chưa có tường → dựng tường bao, mặt
+  bằng điện để sau — ADR-0015, spec `docs/specs/project/room-deploy.md`). **TK1 đã code** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau 0.2.3, PR mới):
+  Core `Interior/RoomGeometry` (kiểm tra polyline, phân tích, 4 mặt đứng gợi ý cho mọi dạng phòng, điểm tag trong phòng), `Room.FixedBoundary / FloorFinishThickness /
+  CeilingThickness`, lệnh `TPA_ROOM_FROM_PLINE` (Nội thất), `TPA_WALL_AROUND` (Tường). Chờ thử F 689–694. **Tiếp: TK2** mặt đứng nội thất + mặt bằng phòng + ⟳.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

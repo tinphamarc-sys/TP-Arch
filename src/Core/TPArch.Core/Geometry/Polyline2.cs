@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TPArch.Core.Geometry
 {
@@ -82,6 +83,34 @@ namespace TPArch.Core.Geometry
             }
 
             return total;
+        }
+
+        /// <summary>Trọng tâm đa giác kín (diện tích 0 → trung bình các đỉnh).</summary>
+        public static Vector2 Centroid(IReadOnlyList<Vector2> points)
+        {
+            if (points is null || points.Count == 0)
+            {
+                return Vector2.Zero;
+            }
+
+            double area = SignedArea(points);
+            if (Math.Abs(area) < 1e-9)
+            {
+                return new Vector2(points.Average(p => p.X), points.Average(p => p.Y));
+            }
+
+            double cx = 0;
+            double cy = 0;
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector2 a = points[i];
+                Vector2 b = points[(i + 1) % points.Count];
+                double cross = a.Cross(b);
+                cx += (a.X + b.X) * cross;
+                cy += (a.Y + b.Y) * cross;
+            }
+
+            return new Vector2(cx / (6 * area), cy / (6 * area));
         }
 
         /// <summary>Diện tích có dấu (công thức shoelace): &gt; 0 nếu các điểm đi ngược chiều kim đồng hồ.</summary>

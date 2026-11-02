@@ -98,6 +98,8 @@ namespace TPArch.Module.Walls
                 "Tường", "Kiểu tường", WallCommandNames.Types, "Bảng kiểu tường T110, T220…: bề dày, vật liệu, trát — sửa kiểu là mọi tường cùng kiểu đổi theo"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Tường", "Line/pline → Tường", WallCommandNames.FromCurve, "Chuyển line / polyline có sẵn thành tường"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Tường", "Tường bao phòng", WallCommandNames.Around, "Chọn polyline kín mặt trong phòng → tường kiểu đang chọn đặt phía ngoài, tự nối góc"));
             host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Chọn tường sửa", WallCommandNames.Edit, "Chọn tường → bảng nhỏ để sửa (áp ngay)"));
             host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Xóa tường", WallCommandNames.Delete));
             host.AddRibbonButton(new RibbonButtonRegistration(

@@ -775,6 +775,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 686 | (02/11, sửa cập nhật) Máy đang 0.2.1 / 0.2.2: cài tay bản mới nhất bằng CAI-DAT.bat một lần → mở AutoCAD | Tab Trợ giúp ghi đúng phiên bản mới |
 | 687 | Có bản mới hơn (phát hành thêm một bản) → mở AutoCAD | Đầu bảng công cụ có nút vuông nhỏ cam mũi tên lên (không còn chữ bị cắt); rê chuột: "Có bản mới x.y.z — bấm để xem" |
 | 688 | Bấm nút → Cập nhật → tải xong → tắt AutoCAD → đợi ~10 giây → mở lại | Dòng lệnh "đã cập nhật lên bản x.y.z"; tab Trợ giúp ghi bản mới + mục Có gì mới. Không được: gửi file %LocalAppData%\TPArch\Update\apply.log |
+| 689 | (02/11, Triển khai phòng TK1) Vẽ polyline kín chữ nhật 4000 × 3000 → ribbon Nội thất › Phòng từ polyline → chọn | Dòng lệnh "P… — 12.00 m² (biên cố định theo polyline)"; tag phòng ở giữa; bảng thống kê phòng (nếu có) thêm dòng |
+| 690 | Polyline chữ L / chữ U / ngũ giác / có một cạnh cung | Tạo được phòng, diện tích đúng (cung tính theo cung), tag nằm TRONG phòng (chữ U: không rơi vào khoảng trống) |
+| 691 | Polyline hở; polyline tự cắt (hình nơ); polyline có cạnh 20 mm | Không tạo phòng; dòng lệnh báo đúng lỗi (chưa khép kín / tự cắt gần (x, y) / cạnh n chỉ dài 20 mm) |
+| 692 | Phòng từ polyline → vẽ thêm / dời tường gần đó → ⟳ (Cập nhật tất cả) | Biên phòng KHÔNG đổi theo tường (giữ polyline); phòng đặt bằng bấm trong tường (cũ) vẫn tính lại theo tường như trước |
+| 693 | Chọn kiểu tường T220 → ribbon Tường › Tường bao phòng → chọn polyline vẽ theo chiều kim đồng hồ, rồi một polyline ngược chiều | Cả hai: tường nằm NGOÀI polyline (mặt trong tường trùng polyline), góc nối kín; polyline có cung → tường cong |
+| 694 | Tường bao phòng cạnh một tường có sẵn | Tự nối với tường có sẵn như Line/pline → Tường; U một lần = mất tường vừa dựng |
 
 ## G. Gửi kết quả cho Claude
 

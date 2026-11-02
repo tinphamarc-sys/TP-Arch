@@ -54,3 +54,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I6".
 - Kéo tham số đồ block động → `FurnitureAdopter.ResizeFromBlock` (khung bao hình block hiện tại, Core `InteriorSync.ResizeFromBlock`) trong `InteriorEditSync`
   (trường `dyn:` của đồ) và `InteriorPartnerApplier` (đặt tham số đối tác bằng `DynamicBlocks.ApplyChanges`). KHÔNG gán lại `BlockTableRecord` cho đồ
   block động (mất tham số).
+
+## Triển khai phòng TK1 (02/11, ADR-0015)
+
+- `Commands/RoomFromPolylineCommands` (`TPA_ROOM_FROM_PLINE`): polyline kín → Core `RoomGeometry.Validate / Densify / LabelPoint` → `Room.FixedBoundary = true`.
+  `TPA_ROOM_UPDATE` bỏ qua tìm lại biên cho phòng biên cố định (chỉ cập nhật cos). Quy tắc "biên phòng không lưu cố định" ở trên chỉ áp cho phòng đặt bằng bấm.

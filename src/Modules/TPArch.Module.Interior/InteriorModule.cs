@@ -55,6 +55,8 @@ namespace TPArch.Module.Interior
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Đặt phòng", InteriorCommandNames.RoomPlace, "Bấm vào trong phòng → tag tên / số / diện tích (thông thủy theo mặt trong tường)"));
             host.AddRibbonButton(new RibbonButtonRegistration(
+                "Nội thất", "Phòng từ polyline", InteriorCommandNames.RoomFromPolyline, "Chọn polyline kín (mặt trong tường) → phòng có biên cố định"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Thống kê phòng", InteriorCommandNames.RoomSchedule, "Bảng CAD phòng: số, tên, DT, chu vi, hoàn thiện, cos — tự cập nhật"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Cập nhật phòng", InteriorCommandNames.RoomUpdate, "Tính lại biên / diện tích mọi phòng theo tường hiện tại"));

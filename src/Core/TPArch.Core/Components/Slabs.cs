@@ -373,27 +373,7 @@ namespace TPArch.Core.Components
         public static bool Covers(Slab slab, Vector2 point) => RegionFinder.Contains(slab.Points, point);
 
         /// <summary>Trọng tâm đa giác (dùng khi điểm nhãn nằm ngoài biên).</summary>
-        public static Vector2 Centroid(IReadOnlyList<Vector2> points)
-        {
-            double area = Polyline2.SignedArea(points);
-            if (Math.Abs(area) < 1e-9)
-            {
-                return new Vector2(points.Average(p => p.X), points.Average(p => p.Y));
-            }
-
-            double cx = 0;
-            double cy = 0;
-            for (int i = 0; i < points.Count; i++)
-            {
-                Vector2 a = points[i];
-                Vector2 b = points[(i + 1) % points.Count];
-                double cross = a.Cross(b);
-                cx += (a.X + b.X) * cross;
-                cy += (a.Y + b.Y) * cross;
-            }
-
-            return new Vector2(cx / (6 * area), cy / (6 * area));
-        }
+        public static Vector2 Centroid(IReadOnlyList<Vector2> points) => Polyline2.Centroid(points);
 
         internal static string Mm(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 

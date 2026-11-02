@@ -112,5 +112,38 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal(Math.PI * 25 / 4, RoomRules.Area(room), 6);
             Assert.Equal(10 + (Math.PI * 5 / 2), RoomRules.Perimeter(room), 6);
         }
+
+        [Fact]
+        public void Old_Room_Json_Without_New_Fields_Gets_Defaults()
+        {
+            // Bản trước TK1 (02/11) chưa có fixedBoundary / floorFinishThickness / ceilingThickness — không tăng phiên bản, đọc ra mặc định.
+            const string json = "{\"id\":\"r1\",\"number\":\"P1\",\"name\":\"WC\",\"boundary\":[{\"x\":0,\"y\":0},{\"x\":1000,\"y\":0},{\"x\":1000,\"y\":1000}],"
+                + "\"labelX\":300,\"labelY\":300,\"levelId\":\"L1\",\"levelElevation\":0,\"floorOffset\":-20,\"ceilingHeight\":2700,"
+                + "\"floorFinish\":\"\",\"wallFinish\":\"\",\"ceilingFinish\":\"\"}";
+            Room room = TPArch.Core.Persistence.JsonCodec.Deserialize<Room>(json);
+
+            Assert.False(room.FixedBoundary);
+            Assert.Equal(50, room.FloorFinishThickness);
+            Assert.Equal(0, room.CeilingThickness);
+            Assert.Equal(-20, room.FloorElevation);
+            Assert.Equal(-70, room.StructuralFloorElevation);
+            Assert.Equal(2680, room.CeilingElevation);
+        }
+
+        [Fact]
+        public void New_Room_Fields_Round_Trip()
+        {
+            var square = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
+            Room room = RoomRules.Create(square, new Vector2(500, 500), "P1", "WC");
+            room.FixedBoundary = true;
+            room.FloorFinishThickness = 80;
+            room.CeilingThickness = 12;
+
+            Room back = RoomStorage.Serializer.Unwrap(RoomStorage.Serializer.Wrap(room));
+
+            Assert.True(back.FixedBoundary);
+            Assert.Equal(80, back.FloorFinishThickness);
+            Assert.Equal(12, back.CeilingThickness);
+        }
     }
 }

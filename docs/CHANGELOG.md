@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Phòng từ polyline: chọn polyline kín (mặt trong tường) → phòng có tên, diện tích, biên giữ đúng polyline (báo rõ nếu polyline hở / tự cắt / cạnh quá ngắn).
+- Tường bao phòng: chọn polyline kín → dựng tường theo kiểu đang chọn ở phía ngoài polyline, tự nối góc.
+
 ## 0.2.3 — 2026-11-02
 
 - Sửa lỗi: tải bản mới xong, tắt rồi mở AutoCAD vẫn là bản cũ. Giờ tắt AutoCAD là bản mới tự cài. (Máy đang dùng 0.2.1 / 0.2.2 cài tay bản này một lần bằng CAI-DAT.bat.)
