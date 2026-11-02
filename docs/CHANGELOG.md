@@ -6,6 +6,10 @@
 
 ## Chưa phát hành
 
+- Bảng chọn hatch đọc đúng tên mẫu (hết lỗi chữ ô vuông), thấy cả mẫu bạn đã cài trên máy, và có nút Thêm thư viện để nạp file .pat của bạn.
+- Tab Tiêu chuẩn gọn hơn: Loại cửa chuyển sang tab Cửa (nút Loại cửa), ký hiệu tag chuyển sang tab Chú thích cạnh nút Tag.
+- Tab Chú thích làm lại: Ghi cos, Dim tự động, Tag tường / Tag cửa rõ ràng, ký hiệu tag hiện bằng hình.
+
 ## 0.2.1 — 2026-11-02
 
 - Tự cập nhật: có bản mới thì đầu bảng công cụ hiện nút mũi tên lên kèm số phiên bản — bấm để xem có gì mới và tải về; tắt AutoCAD rồi mở lại là dùng bản mới.

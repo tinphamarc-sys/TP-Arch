@@ -56,6 +56,15 @@ namespace TPArch.UI.Hatching
             }
         }
 
+        /// <summary>Quên danh sách + ảnh đã vẽ (sau khi thêm thư viện hatch) — lần sau đọc lại từ Provider.</summary>
+        public static void Reset()
+        {
+            _patterns = null;
+            _warmUp = null;
+            Images.Clear();
+            BrushCache.Clear();
+        }
+
         /// <summary>Đã vẽ xong ảnh của mẫu này chưa (không vẽ thêm).</summary>
         public static bool IsReady(string name) => Images.ContainsKey(name);
 

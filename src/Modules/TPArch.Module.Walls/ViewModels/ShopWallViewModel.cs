@@ -122,6 +122,7 @@ namespace TPArch.Module.Walls.ViewModels
             ScheduleUpdateCommand = Send(WallCommandNames.ScheduleUpdate);
             DoorScheduleCommand = Send(WallCommandNames.DoorSchedule);
             DoorTypesCommand = Send(WallCommandNames.DoorTypes);
+            DoorCategoriesCommand = Send(TpaCommandNames.DoorCategories);
             EditDoorTypeCommand = new RelayCommand(p =>
             {
                 if (_doorTypes != null && p is DoorTypeItem item)
@@ -292,6 +293,9 @@ namespace TPArch.Module.Walls.ViewModels
         }
 
         public ICommand DoorTypesCommand { get; } = null!;
+
+        /// <summary>Bảng Loại cửa (mã tiền tố D / W…, cách vẽ) — chuyển từ tab Tiêu chuẩn 02/11.</summary>
+        public ICommand DoorCategoriesCommand { get; } = null!;
 
         /// <summary>Tab Thống kê (R2d): đặt bảng thống kê tường theo kiểu.</summary>
         public ICommand ScheduleCommand { get; } = null!;

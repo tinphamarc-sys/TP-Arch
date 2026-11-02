@@ -63,32 +63,12 @@
           </Setter.Value>
         </Setter>
       </Style>
-      <!-- Ô ký hiệu tag = nút mở bảng thiết kế: nền bản vẽ, khung đủ 4 cạnh, rê chuột viền nhấn -->
-      <Style x:Key="SymbolTile" TargetType="Button">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="Margin" Value="2" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="Button">
-              <Border x:Name="Frame" Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="4">
-                <ContentPresenter />
-              </Border>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
 
   <!--
     Tab "⚙ Tiêu chuẩn" (làm lại 02/11 theo nguyên tắc giao diện AGENTS.md 3, 11, 12, 19): chỉ thứ thuộc tiêu chuẩn bản vẽ (tỷ lệ chữ, vật liệu + hatch,
-    layer, ký hiệu cửa, đặt tên, ký hiệu tag, khung tên). Lưu / Gốc = icon cạnh tên tab; thao tác bảng = icon (thêm, thùng rác) trên đầu bảng; giải thích
+    layer, đặt tên, khung tên). Loại cửa → tab Cửa (TPA_DOOR_CATEGORIES), ký hiệu tag → tab Chú thích (TPA_TAG_SYMBOLS) — 02/11, tránh trùng chức năng. Lưu / Gốc = icon cạnh tên tab; thao tác bảng = icon (thêm, thùng rác) trên đầu bảng; giải thích
     vào chú thích rê chuột. Cao tường không còn ở đây (mini panel tường). DataContext = SettingsViewModel. Spec docs/specs/settings/settings-tab.md
   -->
   <shell:TabHeader.Actions>
@@ -228,45 +208,6 @@
         </DataGrid>
       </Expander>
 
-      <!-- Ký hiệu loại cửa (tiền tố đánh số D-1, W-1…) -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Ký hiệu cửa" b:ExpanderMemory.Key="settings.doortypes">
-        <StackPanel>
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding AddDoorTypeCommand}" ToolTip="Thêm loại cửa">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
-              </Button>
-              <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding RemoveDoorTypeCommand}" ToolTip="Xóa loại chọn">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
-              </Button>
-            </StackPanel>
-            <TextBlock Text="{Binding DoorTypesSummary}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="2,0,0,0" />
-          </DockPanel>
-          <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding DoorTypes}" SelectedItem="{Binding SelectedDoorType}">
-            <DataGrid.Columns>
-              <DataGridTextColumn Width="46" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}">
-                <DataGridTextColumn.Header>
-                  <TextBlock Text="Mã" ToolTip="Tiền tố đánh số: D → D-1, D-2…" />
-                </DataGridTextColumn.Header>
-              </DataGridTextColumn>
-              <DataGridTextColumn Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
-                <DataGridTextColumn.Header>
-                  <TextBlock Text="Loại" />
-                </DataGridTextColumn.Header>
-              </DataGridTextColumn>
-              <DataGridComboBoxColumn Width="92"
-                                      ItemsSource="{x:Static vm:DoorTypeRowViewModel.SymbolOptions}"
-                                      DisplayMemberPath="Text" SelectedValuePath="Value"
-                                      SelectedValueBinding="{Binding Symbol, UpdateSourceTrigger=PropertyChanged}">
-                <DataGridComboBoxColumn.Header>
-                  <TextBlock Text="Vẽ như" ToolTip="Cách vẽ trên mặt bằng" />
-                </DataGridComboBoxColumn.Header>
-              </DataGridComboBoxColumn>
-            </DataGrid.Columns>
-          </DataGrid>
-        </StackPanel>
-      </Expander>
-
       <!-- Đặt tên (spec naming-rules.md) -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Đặt tên" b:ExpanderMemory.Key="settings.naming">
         <ItemsControl ItemsSource="{Binding NamingRules}" Focusable="False">
@@ -308,38 +249,6 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-      </Expander>
-
-      <!-- Ký hiệu tag (tags-v2 T3 / T4): hình trước, bấm hình hoặc nút chính → bảng thiết kế (lưu thẳng vào bản vẽ) -->
-      <Expander Style="{StaticResource Tpa.Section}" Header="Ký hiệu tag" b:ExpanderMemory.Key="settings.tagsymbols">
-        <StackPanel>
-          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding TagSymbolsCommand}" HorizontalAlignment="Stretch"
-                  ToolTip="Bảng thiết kế ký hiệu tag">
-            <StackPanel Orientation="Horizontal">
-              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Tag}" />
-              <TextBlock Text="Thiết kế ký hiệu" Margin="6,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <ItemsControl ItemsSource="{Binding TagSymbolRows}" Margin="-2,6,-2,0" Focusable="False">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Rows="1" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <StackPanel>
-                  <Button Style="{StaticResource SymbolTile}" ToolTip="{Binding Summary}"
-                          Command="{Binding DataContext.TagSymbolsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                    <Image Source="{Binding Preview}" Height="44" Stretch="Uniform" StretchDirection="DownOnly" />
-                  </Button>
-                  <TextBlock Text="{Binding Title}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" HorizontalAlignment="Center"
-                             TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
       </Expander>
 
       <!-- Khung tên — hồ sơ công ty / người vẽ -->

@@ -86,7 +86,8 @@ PaletteHost dùng khung; module đăng ký tab theo `PaletteTabIds`; ô chưa c�
 | Shop Tường › Thống kê / Ghi chú; Mặt cắt / 3D | Thống kê, Chú thích; Khung nhìn |
 | Cài đặt › Tỷ lệ | Dự án (tỷ lệ chính) + Tiêu chuẩn (cao chữ giấy) |
 | Cài đặt › Vật liệu + hatch, Layer & màu, Quy tắc đặt tên | Tiêu chuẩn |
-| Cài đặt › Loại cửa (ký hiệu D / W) | Cửa (quy tắc ký hiệu) |
+| Cài đặt › Loại cửa (ký hiệu D / W) | Cửa › nút Loại cửa → bảng `TPA_DOOR_CATEGORIES` (đã chuyển 02/11) |
+| Tiêu chuẩn › Ký hiệu tag | Chú thích › nhóm Tag (ô hình + `TPA_TAG_SYMBOLS`, đã chuyển 02/11) |
 | Cài đặt › Chiều cao tường nhập tay | Tường › Kiểu tường / mini panel |
 | Tổng quan | Trợ giúp |
 

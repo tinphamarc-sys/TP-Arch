@@ -82,14 +82,17 @@ namespace TPArch.Module.Project
 
             // Một ViewModel dùng chung cho 4 tab của module (ADR-0007): Dự án, Trục & Cos, Khung nhìn, Chú thích.
             ProjectViewModel? shared = null;
-            ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary);
+            ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary)
+            {
+                TagTiles = new TagTilesViewModel(ProjectRuntime.Settings, host.Commands),
+            };
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin và hồ sơ dự án.",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Tầng, cao độ, lưới trục chung, mặt bằng các tầng.",
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Views, "Khung nhìn", "Bản vẽ theo kịch bản (kiến trúc, nội thất, lát sàn, trần…), trích đoạn, mặt cắt, mặt đứng, 3D.",
                 PaletteStage.Drawings, 70, () => new ViewsView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Annotate, "Chú thích", "Ghi cos, ký hiệu cos; tag, dim (sắp có).",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Annotate, "Chú thích", "Cos, dim, tag và ký hiệu tag.",
                 PaletteStage.Drawings, 80, () => new AnnotateView(Shared())));
 
             host.AddRibbonButton(new RibbonButtonRegistration(

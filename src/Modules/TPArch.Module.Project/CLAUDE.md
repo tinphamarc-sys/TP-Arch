@@ -120,3 +120,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Ảnh nhỏ tab (29/10): `ElevationPreview.RenderThumbnail` (vẽ theo điểm ảnh) + `TPArch.UI.Grids.GridPreview.RenderThumbnail` (không dim); ảnh là nút mở bảng
   (`PreviewButton` trong `LevelsGridView`). Bảng lưới làm lại: chân bảng Hủy + nút chính (`GridDialogViewModel.OkText / OkTip / FooterHint`), Lưu mẫu tên trống =
   `PersonalGridLibrary.SuggestName`.
+- Tab Chú thích làm lại (02/11): Cao độ (nút chính Ghi cos, icon thêm / thư mục / xóa ký hiệu cos), Kích thước (nút chính Dim tự động), Tag (Tag tường / Tag cửa + ô hình
+  ký hiệu tag `ViewModels/TagTilesViewModel` đọc `ISettingsService`, bấm = `TpaCommandNames.TagSymbols`). Ký hiệu tag chuyển từ tab Tiêu chuẩn.

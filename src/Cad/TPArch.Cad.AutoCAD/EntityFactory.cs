@@ -99,7 +99,7 @@ namespace TPArch.Cad.AutoCAD
         private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale)
         {
             hatch.PatternScale = scale > 0 ? scale : 1;
-            hatch.SetHatchPattern(HatchPatternType.PreDefined, pattern);
+            hatch.SetHatchPattern(HatchPatternCatalog.TypeOf(pattern), pattern); // mẫu người dùng (file riêng) = CustomDefined
             hatch.Associative = false;
 
             for (int i = 0; i < loops.Count; i++)

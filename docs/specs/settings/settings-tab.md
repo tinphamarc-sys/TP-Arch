@@ -21,11 +21,23 @@ Các nhóm (Expander, không đánh số, nhớ trạng thái thu gọn):
    ô Hatch chỉ là ô hình (rê chuột = tên mẫu, bấm = bảng chọn mẫu có ảnh, mục "(không hatch)"); Tỉ lệ căn phải. **Tỉ lệ hatch đổi tỉ lệ thuận theo tỷ
    lệ bản vẽ** (`SettingsRules.HatchScaleFor`): 1:50 → 1:100 thì 200 → 400; gõ tay thì giá trị đó thành gốc. Giải thích ở chú thích rê chuột tiêu đề cột.
 3. **Layer & màu** — bảng Đối tượng | Layer | Màu (ô vuông màu + số ACI, bấm → hộp chọn màu AutoCAD, Index 1–255).
-4. **Ký hiệu cửa** — "N loại" + icon ＋ / thùng rác; bảng **Mã | Loại | Vẽ như** (Mã = tiền tố đánh số D-1, W-1…; Vẽ như = cửa 1 / 2 / 4 cánh, trượt,
-   cửa sổ, vách kính, lỗ thủng — opening.md).
-5. **Đặt tên** — mỗi loại đối tượng: tên đậm + ô Tiền tố + ô Số bắt đầu cùng hàng; Nhóm / Thứ tự / Từng cái thẳng cột (`naming-rules.md`).
-6. **Ký hiệu tag** — nút chính "Thiết kế ký hiệu" (`TPA_TAG_SYMBOLS`) + 3 ô hình ký hiệu đang dùng (`TagKindRow.Preview`, nền bản vẽ, bấm = mở bảng).
-7. **Khung tên** — Đơn vị thiết kế / Người vẽ, nhãn trên ô (như tab Dự án).
+4. **Đặt tên** — mỗi loại đối tượng: tên đậm + ô Tiền tố + ô Số bắt đầu cùng hàng; Nhóm / Thứ tự / Từng cái thẳng cột (`naming-rules.md`).
+5. **Khung tên** — Đơn vị thiết kế / Người vẽ, nhãn trên ô (như tab Dự án).
+
+**Đã chuyển khỏi tab (02/11 — người dùng: "thiết lập thuộc tab đã có thì tích hợp vào tab đó, tránh trùng lặp"; nguyên tắc giao diện 3):**
+- **Loại cửa** (Mã tiền tố D-1 / W-1… · Loại · Vẽ như) → bảng giữa màn hình `TPA_DOOR_CATEGORIES` (`Views/DoorCategoriesDialog`), mở bằng nút **Loại cửa** ở tab Cửa
+  (cạnh nút Kiểu cửa). Lưu ghi thẳng vào cài đặt bản vẽ (như bảng ký hiệu tag), giữ bản nháp tab Tiêu chuẩn.
+- **Ký hiệu tag** → tab Chú thích, nhóm Tag: nút Tag tường / Tag cửa + 3 ô hình ký hiệu đang dùng (bấm ô / icon ⚙ = `TPA_TAG_SYMBOLS`).
+
+## Bảng chọn mẫu hatch (02/11)
+
+- Mẫu = acadiso.pat / acad.pat (PreDefined) + mẫu người dùng đã cài trên máy: file `<tên>.pat` một mẫu đúng tên file trong thư mục Support của AutoCAD
+  (`ACADPREFIX`) và `%AppData%\TPArch\Hatch` (CustomDefined — `HatchPatternCatalog.TypeOf`, vẽ hatch tự chọn kiểu).
+- File đọc đúng mã chữ như AutoCAD: BOM → theo BOM; UTF-8 hợp lệ → UTF-8; còn lại → mã chữ Windows của máy (Core `PatLibrary.Decode`). Trước đây đọc UTF-8 cứng →
+  tên mẫu tiếng Việt / Trung thành ô vuông (ảnh lỗi 02/11).
+- Chân bảng: **Thêm thư viện** (chọn một / nhiều .pat, mở ở thư mục lần trước, chọn sẵn file mới nhất) → mỗi mẫu tách thành `<tên>.pat` trong
+  `%AppData%\TPArch\Hatch` (giữ mã chữ gốc, Core `PatLibrary.Split`), thư mục được thêm vào Support của AutoCAD → bảng hiện thêm mẫu ngay; chữ mờ "N mẫu" /
+  "Đã thêm N mẫu"; Hủy + nút chính Chọn.
 
 ## Hành vi
 
@@ -35,4 +47,4 @@ Các nhóm (Expander, không đánh số, nhớ trạng thái thu gọn):
 
 ## Ngoài phạm vi
 
-Màu True Color / Color Book. Chuyển "Ký hiệu cửa" sang tab Cửa (bảng chuyển chỗ trong `docs/specs/ui/README.md`) — để sau.
+Màu True Color / Color Book.

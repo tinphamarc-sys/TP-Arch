@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
 
-namespace TPArch.Module.Settings.Views
+namespace TPArch.UI.Symbols
 {
     /// <summary>
     /// Ảnh xem trước ký hiệu tag (bảng Ký hiệu tag, T4): vẽ bằng chính Core <see cref="TagSymbolRules.Layout"/> như khi chèn vào bản vẽ,
@@ -16,6 +17,18 @@ namespace TPArch.Module.Settings.Views
     {
         private static readonly Brush LineBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)));
         private static readonly Brush TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0xD5, 0x4F)));
+
+        /// <summary>Mô tả một dòng: "Viên thuốc: MA / DAY (kẻ ngang)" — chú thích rê chuột.</summary>
+        public static string Describe(TagSymbol symbol)
+        {
+            if (symbol is null)
+            {
+                return string.Empty;
+            }
+
+            string lines = string.Join(" / ", (symbol.Lines ?? new List<string>()).Where(l => !string.IsNullOrWhiteSpace(l)));
+            return TagShapes.DisplayName(symbol.Shape) + ": " + lines + (symbol.Dividers ? " (kẻ ngang)" : string.Empty);
+        }
 
         public static ImageSource Render(TagSymbol symbol, IReadOnlyDictionary<string, string> values)
         {

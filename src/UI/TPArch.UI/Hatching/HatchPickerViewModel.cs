@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows.Input;
 using System.Windows.Media;
 using TPArch.Core.Hatching;
 using TPArch.UI.Mvvm;
@@ -34,28 +35,89 @@ namespace TPArch.UI.Hatching
         public void RefreshPreview() => OnPropertyChanged(nameof(Preview));
     }
 
-    /// <summary>Bảng "Chọn mẫu hatch": lưới ảnh xem trước + ô tìm theo tên.</summary>
+    /// <summary>Kết quả "Thêm thư viện": danh sách mẫu mới (đã đọc lại), số mẫu thêm, lỗi gặp (rỗng nếu không có).</summary>
+    public sealed class HatchImportResult
+    {
+        public HatchImportResult(IReadOnlyList<HatchPattern> patterns, int added, string message)
+        {
+            Patterns = patterns;
+            Added = added;
+            Message = message ?? string.Empty;
+        }
+
+        public IReadOnlyList<HatchPattern> Patterns { get; }
+
+        public int Added { get; }
+
+        public string Message { get; }
+    }
+
+    /// <summary>
+    /// Bảng "Chọn mẫu hatch": lưới ảnh xem trước + ô tìm theo tên. Mẫu = của AutoCAD + mẫu người dùng đã cài trên máy; nút Thêm thư viện (02/11) nạp file .pat
+    /// của người dùng (module truyền <c>importer</c> — mở hộp chọn file, tách mẫu, đọc lại danh sách).
+    /// </summary>
     public sealed class HatchPickerViewModel : ObservableObject
     {
-        private readonly List<HatchPickerItem> _all;
+        private readonly List<HatchPickerItem> _all = new List<HatchPickerItem>();
+        private readonly Func<HatchImportResult?>? _importer;
         private string _filter = string.Empty;
+        private string _status = string.Empty;
         private HatchPickerItem? _selected;
 
-        public HatchPickerViewModel(IEnumerable<HatchPattern> patterns, string? current)
+        public HatchPickerViewModel(IEnumerable<HatchPattern> patterns, string? current, Func<HatchImportResult?>? importer = null)
         {
             if (patterns is null)
             {
                 throw new ArgumentNullException(nameof(patterns));
             }
 
-            _all = new List<HatchPickerItem> { new HatchPickerItem(string.Empty, "(Không)", "Không hatch") };
+            _importer = importer;
+            ImportCommand = new RelayCommand(Import, () => _importer != null);
+            Load(patterns);
+            Selected = _all.FirstOrDefault(i => string.Equals(i.Name, current ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+            ShowPreviewsWhenReady();
+        }
+
+        public ICommand ImportCommand { get; }
+
+        public bool CanImport => _importer != null;
+
+        /// <summary>Chân bảng: số mẫu / kết quả thêm thư viện.</summary>
+        public string Status
+        {
+            get => _status;
+            private set => SetProperty(ref _status, value);
+        }
+
+        private void Load(IEnumerable<HatchPattern> patterns)
+        {
+            _all.Clear();
+            _all.Add(new HatchPickerItem(string.Empty, "(Không)", "Không hatch"));
             _all.AddRange(patterns
                 .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
                 .Select(p => new HatchPickerItem(p.Name, p.Name, string.IsNullOrEmpty(p.Description) ? p.Name : $"{p.Name} — {p.Description}")));
-
+            Status = $"{_all.Count - 1} mẫu";
             ApplyFilter();
-            Selected = _all.FirstOrDefault(i => string.Equals(i.Name, current ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private void Import()
+        {
+            HatchImportResult? result = _importer?.Invoke();
+            if (result is null)
+            {
+                return;
+            }
+
+            string keep = Selected?.Name ?? string.Empty;
+            Load(result.Patterns);
+            Selected = _all.FirstOrDefault(i => string.Equals(i.Name, keep, StringComparison.OrdinalIgnoreCase));
+            Status = result.Added > 0 ? $"Đã thêm {result.Added} mẫu" : "Không thêm được mẫu nào";
+            if (result.Message.Length > 0)
+            {
+                Status += " · " + result.Message;
+            }
+
             ShowPreviewsWhenReady();
         }
 
