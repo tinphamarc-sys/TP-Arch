@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.2.3 — 2026-11-02
+
 - Sửa lỗi: tải bản mới xong, tắt rồi mở AutoCAD vẫn là bản cũ. Giờ tắt AutoCAD là bản mới tự cài. (Máy đang dùng 0.2.1 / 0.2.2 cài tay bản này một lần bằng CAI-DAT.bat.)
 - Nút có bản mới ở đầu bảng công cụ chỉ còn icon mũi tên cam (không bị cắt chữ); rê chuột thấy số phiên bản.
 
