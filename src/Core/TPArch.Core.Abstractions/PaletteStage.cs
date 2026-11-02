@@ -32,6 +32,9 @@ namespace TPArch.Core.Abstractions
         public const string Components = "components";
         public const string Interior = "interior";
         public const string Views = "views";
+
+        /// <summary>Triển khai phòng: mặt bằng + mặt đứng nội thất từng phòng (TK3, ADR-0015).</summary>
+        public const string Deploy = "deploy";
         public const string Annotate = "annotate";
         public const string Schedules = "schedules";
         public const string Publish = "publish";

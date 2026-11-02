@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-02 — Claude Code (web), sửa tự cập nhật không cài khi tắt AutoCAD + nút ⬆ chỉ icon (PR mới)
+Cập nhật: 2026-11-02 — Claude Code (web), Triển khai phòng TK1–TK5 (PR #40)
 
 ## Đã phát hành
 
@@ -229,6 +229,15 @@ Cập nhật: 2026-11-02 — Claude Code (web), sửa tự cập nhật không c
 - **Sửa tự cập nhật** (ảnh 02/11: tải 0.2.2 xong, tắt / mở AutoCAD vẫn 0.2.1; nút "⬆ 0.2.2" bị cắt chữ): bỏ cài lúc `Terminate`; tiến trình chờ chạy ngay khi tải xong + mỗi lần
   mở AutoCAD còn bản chờ, tạo qua WMI (không bị đóng theo AutoCAD), script `-EncodedCommand` (Core `UpdateApplyScript`), mutex, log `apply.log`. Nút ⬆ chỉ icon.
   **Máy 0.2.1 / 0.2.2 phải cài tay bản kế tiếp một lần** (bộ cũ không cài được). Chờ thử F 686–688.
+  **PR #39 đã merge; người dùng phát hành 0.2.3** (cài tay một lần trên máy 0.2.1 / 0.2.2).
+- **Triển khai phòng — chặng TK** (người dùng gửi kế hoạch "Room BIM Generator" 02/11; chốt: dùng mô hình BIM chung, polyline chưa có tường → dựng tường bao, mặt
+  bằng điện để sau — ADR-0015, spec `docs/specs/project/room-deploy.md`). **TK1 đã code** (nhánh `claude/jolly-feynman-2xr104` làm lại từ `main` sau 0.2.3, PR mới):
+  Core `Interior/RoomGeometry` (kiểm tra polyline, phân tích, 4 mặt đứng gợi ý cho mọi dạng phòng, điểm tag trong phòng), `Room.FixedBoundary / FloorFinishThickness /
+  CeilingThickness`, lệnh `TPA_ROOM_FROM_PLINE` (Nội thất), `TPA_WALL_AROUND` (Tường). Người dùng: "làm hết các tk rồi test 1 lần" → **TK2–TK5 cũng đã code** cùng PR #40:
+  TK2 Core `Project/RoomDeploy*.cs` (`tpa.roomdeploy`, `RoomDeployRules.Build` — mặt bằng phòng + mặt đứng cắt từ khối mô hình, `SectionCutter` maxDepth), Cad
+  `Services/RoomDeployRenderer` (chép mặt bằng + XCLIP, dim thật, cos), ⟳ trong `ViewUpdater`; TK3 tab **Triển khai** + `TPA_ROOM_DEPLOY` bảng có xem trước
+  (`Views/RoomDeployDialog` + `RoomDeployPreview`), dịch vụ `IRoomBuilder` (Nội thất) / `IWallBuilder` (Tường); TK4 mặt bằng kịch bản + khung bản vẽ; TK5 mẫu
+  (`RoomDeployPresets`, %AppData%\TPArch\RoomDeploy). 967 test xanh. **Chờ người dùng thử một lần F 689–706.** Sau: mặt bằng điện, bấm cửa trên mặt đứng → mini panel.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

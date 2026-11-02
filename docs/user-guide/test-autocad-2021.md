@@ -775,6 +775,24 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 686 | (02/11, sửa cập nhật) Máy đang 0.2.1 / 0.2.2: cài tay bản mới nhất bằng CAI-DAT.bat một lần → mở AutoCAD | Tab Trợ giúp ghi đúng phiên bản mới |
 | 687 | Có bản mới hơn (phát hành thêm một bản) → mở AutoCAD | Đầu bảng công cụ có nút vuông nhỏ cam mũi tên lên (không còn chữ bị cắt); rê chuột: "Có bản mới x.y.z — bấm để xem" |
 | 688 | Bấm nút → Cập nhật → tải xong → tắt AutoCAD → đợi ~10 giây → mở lại | Dòng lệnh "đã cập nhật lên bản x.y.z"; tab Trợ giúp ghi bản mới + mục Có gì mới. Không được: gửi file %LocalAppData%\TPArch\Update\apply.log |
+| 689 | (02/11, Triển khai phòng TK1) Vẽ polyline kín chữ nhật 4000 × 3000 → ribbon Nội thất › Phòng từ polyline → chọn | Dòng lệnh "P… — 12.00 m² (biên cố định theo polyline)"; tag phòng ở giữa; bảng thống kê phòng (nếu có) thêm dòng |
+| 690 | Polyline chữ L / chữ U / ngũ giác / có một cạnh cung | Tạo được phòng, diện tích đúng (cung tính theo cung), tag nằm TRONG phòng (chữ U: không rơi vào khoảng trống) |
+| 691 | Polyline hở; polyline tự cắt (hình nơ); polyline có cạnh 20 mm | Không tạo phòng; dòng lệnh báo đúng lỗi (chưa khép kín / tự cắt gần (x, y) / cạnh n chỉ dài 20 mm) |
+| 692 | Phòng từ polyline → vẽ thêm / dời tường gần đó → ⟳ (Cập nhật tất cả) | Biên phòng KHÔNG đổi theo tường (giữ polyline); phòng đặt bằng bấm trong tường (cũ) vẫn tính lại theo tường như trước |
+| 693 | Chọn kiểu tường T220 → ribbon Tường › Tường bao phòng → chọn polyline vẽ theo chiều kim đồng hồ, rồi một polyline ngược chiều | Cả hai: tường nằm NGOÀI polyline (mặt trong tường trùng polyline), góc nối kín; polyline có cung → tường cong |
+| 694 | Tường bao phòng cạnh một tường có sẵn | Tự nối với tường có sẵn như Line/pline → Tường; U một lần = mất tường vừa dựng |
+| 695 | (02/11, Triển khai phòng TK2–TK5) Thanh icon bên trái | Có ô **Triển khai** (sau Khung nhìn): nút cam Triển khai phòng, nút Phòng / Tường bao, icon ⟳ cạnh tên tab, nhóm Mẫu "Chưa có mẫu." |
+| 696 | Mặt bằng tầng có phòng chữ nhật 4000 × 3000 (tường 200, cửa D1 800, cửa sổ S1) → Triển khai phòng → bấm tag phòng | Bảng giữa màn hình: trái các nhóm Phòng / Mặt đứng (A B C D, mỗi dòng "Cạnh n · dài") / Mặt bằng thêm / Hiển thị / Cửa trong phòng (D1, S1); phải xem trước mặt bằng + 4 mặt đứng. Bấm một hình → phóng to, bấm lại → cả bộ |
+| 697 | Trong bảng: đổi Cao trần 2800 → 2600, Lớp sàn 50 → 100, tắt mặt đứng B, Bố trí → Hàng ngang | Xem trước vẽ lại NGAY mỗi lần đổi (nét trần hạ, sàn kết cấu thấp hơn, B biến mất, các hình xếp một hàng) |
+| 698 | Bấm Triển khai → bấm điểm đặt | Một khung: mặt bằng phòng (nét chép từ mặt bằng, cắt quanh phòng, dim 4000 / 3000, ký hiệu tròn + mũi tên A/B/C/D ở giữa phòng) + mặt đứng: tường hai bên tô đặc, cửa có mã D1 / S1, dim ngang + đứng là dim AutoCAD thật, cos sàn + cos trần, tên MẶT ĐỨNG A… TL 1:50. Tag phòng: cao trần mới |
+| 699 | Bấm cửa D1 trên mặt bằng tầng → mini panel đổi rộng 800 → 900 → bấm ⟳ | Mặt bằng phòng + mặt đứng có D1 đều thấy cửa 900 (dim đổi), cửa vẫn bám nách gần |
+| 700 | Có dầm tầng trên chạy qua phòng / dời một tường phòng ra 300 bằng MOVE rồi ⟳ | Dầm hiện ở mặt đứng cắt ngang (tô đặc dưới trần); phòng đặt bằng bấm → biên + mặt đứng theo tường mới. ⟳ nhiều lần không sinh nét trùng |
+| 701 | Polyline ngũ giác / chữ L CHƯA có tường → Triển khai phòng → chọn polyline | Bảng có nhóm **Tường bao** (đã bật, chọn kiểu tường); Triển khai → tường bao phía ngoài + phòng mới + bộ triển khai; mặt đứng chọn đúng cạnh dài mỗi phía |
+| 702 | Triển khai phòng → bấm khung triển khai đã có | Bảng mở lại đúng thiết lập cũ, nút chính là **Cập nhật**; đổi tên mặt đứng A → A1 → Cập nhật: khung vẽ lại tại chỗ |
+| 703 | Bảng: tick một kịch bản (vd. Lát sàn) + Đặt vào khung bản vẽ → Triển khai → bấm góc khung | Thêm mặt bằng lát sàn của phòng (hatch sàn) bên phải; có khung bản vẽ khổ vừa đủ (tab Xuất bản thấy khung nhóm "Triển khai phòng") |
+| 704 | Bảng: gõ tên mẫu "Phòng ngủ" → icon Lưu; icon ✓ (mẫu cho phòng mới); đóng AutoCAD, mở lại → Triển khai phòng khác | Phòng mới tự dùng mẫu "Phòng ngủ" (tỷ lệ, bố trí, kịch bản như đã lưu). Tab Triển khai › Mẫu thấy mẫu, icon ✓ sáng |
+| 705 | Bảng: icon Xuất → lưu file; xóa mẫu; icon Nhập → chọn file vừa xuất | Hộp chọn file mở đúng thư mục lần trước, chọn sẵn file mới nhất; mẫu quay lại |
+| 706 | Sau khi Triển khai: U một lần; REDO; lưu DWG, đóng, mở lại → ⟳ | U = mất cả bộ (và phòng / tường vừa tạo trong cùng lệnh); REDO lại có; mở lại file ⟳ vẫn vẽ lại đúng, không lỗi |
 
 ## G. Gửi kết quả cho Claude
 

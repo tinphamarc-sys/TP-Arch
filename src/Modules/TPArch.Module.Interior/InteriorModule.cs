@@ -47,6 +47,7 @@ namespace TPArch.Module.Interior
             ToolTables.Register(new RoomTableSource()); // I7d: bảng thống kê phòng / nội thất là AutoCAD Table
             ToolTables.Register(new FurnitureTableSource());
             Adopters.Register(new FurnitureAdopter()); // I8b: nhận nuôi block đồ nội thất thư viện
+            host.RegisterService<IRoomBuilder>(new RoomBuilderService()); // TK3: bảng Triển khai phòng (module Công trình) tạo / ghi phòng
 
             InteriorViewModel? shared = null;
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Interior, "Nội thất", "Phòng: tên, diện tích, hoàn thiện; đồ nội thất áp tường.",
@@ -54,6 +55,8 @@ namespace TPArch.Module.Interior
 
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Đặt phòng", InteriorCommandNames.RoomPlace, "Bấm vào trong phòng → tag tên / số / diện tích (thông thủy theo mặt trong tường)"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Nội thất", "Phòng từ polyline", InteriorCommandNames.RoomFromPolyline, "Chọn polyline kín (mặt trong tường) → phòng có biên cố định"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Nội thất", "Thống kê phòng", InteriorCommandNames.RoomSchedule, "Bảng CAD phòng: số, tên, DT, chu vi, hoàn thiện, cos — tự cập nhật"));
             host.AddRibbonButton(new RibbonButtonRegistration(

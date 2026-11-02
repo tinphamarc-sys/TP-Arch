@@ -1,0 +1,99 @@
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Interior;
+using TPArch.Core.Settings;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace TPArch.Module.Interior.Services
+{
+    /// <summary>
+    /// <see cref="IRoomBuilder"/> cho bảng Triển khai phòng (TK3, module Công trình gọi trong lệnh TPA_ROOM_DEPLOY): tạo phòng biên cố định / ghi lại thông số
+    /// phòng + vẽ lại tag + bảng thống kê phòng. Mỗi lần gọi một transaction (cùng lệnh → một bước UNDO).
+    /// </summary>
+    internal sealed class RoomBuilderService : IRoomBuilder
+    {
+        public bool CreateRoom(Room room, out string error)
+        {
+            error = string.Empty;
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || room is null || room.Boundary is null || room.Boundary.Count < 3)
+            {
+                error = "Biên phòng không hợp lệ.";
+                return false;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = InteriorRuntime.CurrentSettings();
+            string message = string.Empty;
+            bool ok = db.Run(tr =>
+            {
+                var existing = RoomReader.All(tr, db).Select(r => r.Room).ToList();
+                Room? covering = existing.FirstOrDefault(r => r.LevelId == room.LevelId && RoomRules.Covers(r, room.Label));
+                if (covering != null)
+                {
+                    message = $"chỗ này đã có phòng {covering.Number} {covering.Name}.";
+                    return false;
+                }
+
+                if (string.IsNullOrWhiteSpace(room.Number))
+                {
+                    room.Number = RoomRules.NextNumber(existing.Select(r => r.Number));
+                }
+
+                room.FixedBoundary = true;
+                new RoomRenderer(tr, db, settings).Create(room);
+                RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                return true;
+            });
+
+            error = message;
+            return ok;
+        }
+
+        public bool SaveRoom(Room room, out string error)
+        {
+            error = string.Empty;
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || room is null)
+            {
+                error = "Không có bản vẽ đang mở.";
+                return false;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = InteriorRuntime.CurrentSettings();
+            bool ok = db.Run(tr =>
+            {
+                RoomItem? item = RoomReader.All(tr, db).FirstOrDefault(r => r.Room.Id == room.Id);
+                if (item is null)
+                {
+                    return false;
+                }
+
+                Room target = item.Room;
+                target.Number = room.Number ?? target.Number;
+                target.Name = room.Name ?? target.Name;
+                target.CeilingHeight = room.CeilingHeight;
+                target.FloorOffset = room.FloorOffset;
+                target.FloorFinishThickness = room.FloorFinishThickness;
+                target.CeilingThickness = room.CeilingThickness;
+                target.FloorFinish = room.FloorFinish ?? target.FloorFinish;
+                target.WallFinish = room.WallFinish ?? target.WallFinish;
+                target.CeilingFinish = room.CeilingFinish ?? target.CeilingFinish;
+                new RoomRenderer(tr, db, settings).Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite), target);
+                RoomScheduleRenderer.UpdateAll(tr, db, settings);
+                return true;
+            });
+
+            if (!ok)
+            {
+                error = "không thấy phòng trong không gian đang mở.";
+            }
+
+            return ok;
+        }
+    }
+}

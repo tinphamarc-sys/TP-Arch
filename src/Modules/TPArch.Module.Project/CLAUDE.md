@@ -122,3 +122,10 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `PersonalGridLibrary.SuggestName`.
 - Tab Chú thích làm lại (02/11): Cao độ (nút chính Ghi cos, icon thêm / thư mục / xóa ký hiệu cos), Kích thước (nút chính Dim tự động), Tag (Tag tường / Tag cửa + ô hình
   ký hiệu tag `ViewModels/TagTilesViewModel` đọc `ISettingsService`, bấm = `TpaCommandNames.TagSymbols`). Ký hiệu tag chuyển từ tab Tiêu chuẩn.
+- Triển khai phòng TK2–TK5 (02/11, ADR-0015, spec `docs/specs/project/room-deploy.md`): Core `Project/RoomDeploy.cs` (`tpa.roomdeploy`, block `TPA_TK_PHONG_`, không vân tay),
+  `RoomDeployLayout.cs` (`RoomDeployRules.Build` → `RoomDeployDrawing`, dùng chung bản vẽ + xem trước), `RoomDeployPresets.cs`. `Services/RoomDeployRenderer.cs` (partial ViewRenderer:
+  `ReadDeploySource` gom phòng / khối `LocalSolids` / cửa / cos tầng trên, `AddPlanCopy` chép + XCLIP + lớp phủ kịch bản, `DrawDeployView` dim thật `TPA_DIM_<tỷ lệ>`;
+  `_textHeightOverride` = cao chữ theo tỷ lệ của bộ). `ViewSet.RoomDeploys`, ⟳ sau kịch bản. `Commands/ProjectCommands.RoomDeploy.cs` (`TPA_ROOM_DEPLOY`): tag phòng /
+  polyline (phòng nháp) / khung → `Views/RoomDeployDialog` (+ `ViewModels/RoomDeployDialogViewModel`, `Views/RoomDeployPreview`) → dịch vụ `IWallBuilder` / `IRoomBuilder`
+  (Abstractions, module Tường / Nội thất đăng ký) → khung (+ `ISheetPlacer`). Tab `Views/DeployView` + `DeployTabViewModel` (ô `PaletteTabIds.Deploy`). Mẫu:
+  `Services/RoomDeployPresetStore` (%AppData%\TPArch\RoomDeploy\presets.json), hộp chọn file `Services/RoomDeployFiles`. Thiết lập nhớ `ToolState` `deploy.*`.

@@ -33,5 +33,11 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
         public const string Update = "TPA_UPDATE";
+
+        /// <summary>Polyline kín → phòng biên cố định (module Nội thất) — tab Triển khai (module Công trình) gửi (TK3).</summary>
+        public const string RoomFromPolyline = "TPA_ROOM_FROM_PLINE";
+
+        /// <summary>Polyline kín → tường bao phía ngoài (module Tường) — tab Triển khai gửi (TK3).</summary>
+        public const string WallAround = "TPA_WALL_AROUND";
     }
 }

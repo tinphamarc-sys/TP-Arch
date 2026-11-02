@@ -89,6 +89,21 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "ceilingFinish", Order = 13)]
         public string CeilingFinish { get; set; } = null!;
 
+        /// <summary>
+        /// Biên cố định (phòng tạo từ polyline thông thủy — Triển khai phòng TK1, 02/11): <c>TPA_ROOM_UPDATE</c> KHÔNG tìm lại biên theo tường (chỉ cập nhật cos).
+        /// Thêm trường có mặc định → không tăng phiên bản dữ liệu (data-schema).
+        /// </summary>
+        [DataMember(Name = "fixedBoundary", Order = 14)]
+        public bool FixedBoundary { get; set; }
+
+        /// <summary>Dày lớp hoàn thiện sàn (mm, trên mặt sàn kết cấu; sàn hoàn thiện = <see cref="FloorElevation"/>).</summary>
+        [DataMember(Name = "floorFinishThickness", Order = 15)]
+        public double FloorFinishThickness { get; set; }
+
+        /// <summary>Dày trần (mm, từ cao trần lên; 0 = không vẽ chiều dày).</summary>
+        [DataMember(Name = "ceilingThickness", Order = 16)]
+        public double CeilingThickness { get; set; }
+
         public IReadOnlyList<Vector2> Points => Boundary.Select(v => new Vector2(v.X, v.Y)).ToList();
 
         public Vector2 Label
@@ -103,6 +118,12 @@ namespace TPArch.Core.Interior
 
         /// <summary>Cos sàn hoàn thiện (mm).</summary>
         public double FloorElevation => LevelElevation + FloorOffset;
+
+        /// <summary>Cos mặt sàn kết cấu dưới lớp hoàn thiện (mm).</summary>
+        public double StructuralFloorElevation => FloorElevation - FloorFinishThickness;
+
+        /// <summary>Cos trần hoàn thiện (mm).</summary>
+        public double CeilingElevation => FloorElevation + CeilingHeight;
 
         public Room Clone() => JsonCodec.Deserialize<Room>(JsonCodec.Serialize(this));
 
@@ -131,6 +152,7 @@ namespace TPArch.Core.Interior
             Boundary = new List<RoomVertex>();
             LevelId = string.Empty;
             CeilingHeight = 3000;
+            FloorFinishThickness = 50;
             FloorFinish = string.Empty;
             WallFinish = string.Empty;
             CeilingFinish = string.Empty;

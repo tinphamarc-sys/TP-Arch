@@ -241,3 +241,7 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   một đoạn cùng một đường; `Rejoin` báo tường lỗi không nối được + số tường tắt trim giao (`WallJoinResult.Invalid / Off`).
 - 02/11: thiết lập nhớ trên máy (AGENTS.md mục 22, `TPArch.UI.State.ToolState`): `WallDrawState` (walls.draw.*), `WallsRuntime.AutoJoin / SnapStep`, `WallTypeStore` /
   `DoorTypeStore.CurrentId` (walls.type / doors.type), `WallEditSession.LastOpening` (doors.last, `SavedOpening`), `ShopWallViewModel.Placement` (doors.placement).
+- 02/11 (Triển khai phòng TK1): `Commands/WallCommands.Around.cs` `TPA_WALL_AROUND` — polyline kín mặt trong phòng → tường kín kiểu đang chọn phía ngoài (CCW → Left,
+  CW → Right, Core `RoomGeometry.Validate / Densify`), `AutoJoin`.
+- 02/11 (Triển khai phòng TK3): `Commands/WallCommands.RoomDeploy.cs` — `WallBuilderService` = `IWallBuilder` (đăng ký ở `WallsModule`): `BuildAround` (cùng quy tắc
+  `TPA_WALL_AROUND`, kiểu tường chọn trên bảng), `EditOpening` (rộng → `OpeningSync.ResizedCenter` giữ nách gần, cao, bậu), danh sách kiểu tường; mỗi lần gọi `Render` + `AutoJoin`.
