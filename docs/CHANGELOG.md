@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.2.1 — 2026-11-02
+
 - Tự cập nhật: có bản mới thì đầu bảng công cụ hiện nút mũi tên lên kèm số phiên bản — bấm để xem có gì mới và tải về; tắt AutoCAD rồi mở lại là dùng bản mới.
 - Mọi thiết lập khi dùng tool (đường vẽ, lệch, cao tường, bước nhảy, kiểu đang chọn, cửa lần trước, vị trí đặt cửa, đồ nội thất, phòng mới…) nhớ trên máy, giữ nguyên khi mở lại AutoCAD hay khi cập nhật.
 - Tab ⚙ Tiêu chuẩn làm lại: Lưu / Gốc là icon cạnh tên tab, bảng vật liệu / ký hiệu cửa có icon thêm / xóa, ký hiệu tag hiện bằng hình.
