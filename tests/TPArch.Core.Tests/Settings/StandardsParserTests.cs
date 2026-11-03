@@ -15,13 +15,15 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(2.5, settings.PaperTextHeightMm);
             Assert.Equal(3600, settings.Levels.UpperSlabElevation);
             Assert.Equal(400, settings.Levels.BeamDepth);
-            Assert.Equal(5, settings.Materials.Count);
+            Assert.Equal(10, settings.Materials.Count); // 5 vật liệu tường + 5 vật liệu cấu tạo (TK7)
             Assert.Equal(6, settings.DoorTypes.Count);
             Assert.Equal(LayerIds.All.Count + 3, settings.Layers.Count); // + "slab" (R3c), "room" (R4a), "furniture" (R4b) — không bắt buộc
             Assert.NotNull(settings.FindLayer(LayerIds.Slab));
             Assert.NotNull(settings.FindLayer(LayerIds.Room));
             Assert.NotNull(settings.FindLayer(LayerIds.Furniture));
             Assert.Equal(2, settings.Naming.Rules.Count);
+            Assert.Equal(120, settings.Construction.SlabThickness);
+            Assert.Equal(2, settings.Construction.FloorLayers.Count);
         }
 
         [Fact]

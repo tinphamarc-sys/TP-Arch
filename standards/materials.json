@@ -2,10 +2,75 @@
   "schemaVersion": 1,
   "note": "Người dùng sửa / thêm ở tab Cài đặt: bấm ô Ký hiệu để gõ, bấm ô Hatch để mở hộp chọn mẫu hatch của AutoCAD. code / hatch rỗng = chưa chọn (tường vẽ không hatch).",
   "materials": [
-    { "id": "brick-fired", "name": "Gạch đất sét nung", "code": "GDN", "hatch": "ANSI31", "hatchScale": 200 },
-    { "id": "brick-unfired", "name": "Gạch không nung", "code": "GKN", "hatch": "CROSS", "hatchScale": 200 },
-    { "id": "aac", "name": "Gạch bê tông khí chưng áp", "code": "AAC", "hatch": "NET3", "hatchScale": 200 },
-    { "id": "wall-panel", "name": "Tấm tường", "code": "", "hatch": "", "hatchScale": 200 },
-    { "id": "panel", "name": "Panel", "code": "", "hatch": "", "hatchScale": 200 }
+    {
+      "id": "brick-fired",
+      "name": "Gạch đất sét nung",
+      "code": "GDN",
+      "hatch": "ANSI31",
+      "hatchScale": 200
+    },
+    {
+      "id": "brick-unfired",
+      "name": "Gạch không nung",
+      "code": "GKN",
+      "hatch": "CROSS",
+      "hatchScale": 200
+    },
+    {
+      "id": "aac",
+      "name": "Gạch bê tông khí chưng áp",
+      "code": "AAC",
+      "hatch": "NET3",
+      "hatchScale": 200
+    },
+    {
+      "id": "wall-panel",
+      "name": "Tấm tường",
+      "code": "",
+      "hatch": "",
+      "hatchScale": 200
+    },
+    {
+      "id": "panel",
+      "name": "Panel",
+      "code": "",
+      "hatch": "",
+      "hatchScale": 200
+    },
+    {
+      "id": "concrete",
+      "name": "Bê tông cốt thép",
+      "code": "BTCT",
+      "hatch": "AR-CONC",
+      "hatchScale": 2
+    },
+    {
+      "id": "screed",
+      "name": "Vữa xi măng",
+      "code": "VXM",
+      "hatch": "AR-SAND",
+      "hatchScale": 1
+    },
+    {
+      "id": "plaster",
+      "name": "Vữa trát",
+      "code": "VT",
+      "hatch": "AR-SAND",
+      "hatchScale": 1
+    },
+    {
+      "id": "tile",
+      "name": "Gạch lát / ốp",
+      "code": "G",
+      "hatch": "ANSI37",
+      "hatchScale": 5
+    },
+    {
+      "id": "gypsum",
+      "name": "Tấm thạch cao",
+      "code": "TC",
+      "hatch": "ANSI31",
+      "hatchScale": 3
+    }
   ]
 }

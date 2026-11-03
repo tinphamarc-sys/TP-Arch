@@ -63,6 +63,10 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "titleBlock", Order = 12)]
         public TitleBlockSettings TitleBlock { get; set; } = null!;
 
+        /// <summary>Cấu tạo mặc định sàn / trần / len (Triển khai phòng TK7 — standards/project-defaults.json mục "construction").</summary>
+        [DataMember(Name = "construction", Order = 13)]
+        public ConstructionSettings Construction { get; set; } = null!;
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -96,6 +100,7 @@ namespace TPArch.Core.Settings
             Dim ??= new DimSettings();
             TagSymbols ??= new TagSymbolSettings();
             TitleBlock ??= new TitleBlockSettings();
+            Construction ??= new ConstructionSettings();
             Materials.RemoveAll(m => m is null);
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
@@ -115,6 +120,7 @@ namespace TPArch.Core.Settings
             Dim = new DimSettings();
             TagSymbols = new TagSymbolSettings();
             TitleBlock = new TitleBlockSettings();
+            Construction = new ConstructionSettings();
         }
     }
 

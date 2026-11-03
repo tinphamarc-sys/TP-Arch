@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// Thẻ nguồn trên mỗi đối tượng rời của bộ triển khai (TK6, ADR-0016) — ghi bằng XData ứng dụng <see cref="App"/>: mã bộ, hình, vai trò, cấu kiện nguồn (loại + Id),
+    /// khóa nét (ổn định giữa các lần vẽ), vân tay hình học lúc tool vẽ. Vân tay khác lúc ⟳ = người dùng đã sửa tay → giữ lại. Thuần — test <c>RoomDeployTagTests</c>.
+    /// </summary>
+    public sealed class DeployTag
+    {
+        public const string App = "TPA_REPR";
+
+        /// <summary>Phiên bản thẻ (đổi cấu trúc → tăng).</summary>
+        public const string Version = "1";
+
+        public string DeployId { get; set; } = string.Empty;
+
+        public string View { get; set; } = string.Empty;
+
+        public string Role { get; set; } = string.Empty;
+
+        public string SourceKind { get; set; } = string.Empty;
+
+        public string SourceId { get; set; } = string.Empty;
+
+        /// <summary>Khóa nét trong bộ: "&lt;hình&gt;/&lt;loại&gt;/&lt;thứ tự&gt;".</summary>
+        public string Key { get; set; } = string.Empty;
+
+        public string Fingerprint { get; set; } = string.Empty;
+
+        /// <summary>Giá trị chuỗi để ghi XData (sau tên ứng dụng).</summary>
+        public IReadOnlyList<string> ToValues() => new[] { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
+
+        /// <summary>Đọc lại từ chuỗi XData; sai dạng → null.</summary>
+        public static DeployTag? FromValues(IReadOnlyList<string>? values)
+        {
+            if (values is null || values.Count < 8 || values[0] != Version || string.IsNullOrEmpty(values[1]))
+            {
+                return null;
+            }
+
+            return new DeployTag
+            {
+                DeployId = values[1],
+                View = values[2],
+                Role = values[3],
+                SourceKind = values[4],
+                SourceId = values[5],
+                Key = values[6],
+                Fingerprint = values[7],
+            };
+        }
+
+        public DeployTag WithFingerprint(string fingerprint)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.Fingerprint = fingerprint ?? string.Empty;
+            return copy;
+        }
+    }
+
+    /// <summary>Vân tay hình học (chuỗi): loại entity + layer + số làm tròn 0,1 mm + chữ.</summary>
+    public static class DeployFingerprint
+    {
+        public static string Of(string type, string layer, IEnumerable<double> numbers, string? text = null)
+        {
+            var sb = new StringBuilder();
+            sb.Append(type ?? string.Empty).Append('|').Append(layer ?? string.Empty).Append('|');
+            foreach (double n in numbers ?? Enumerable.Empty<double>())
+            {
+                sb.Append(Math.Round(n, 1).ToString("0.0", CultureInfo.InvariantCulture)).Append(',');
+            }
+
+            sb.Append('|').Append(text ?? string.Empty);
+            return Hash(sb.ToString());
+        }
+
+        /// <summary>Băm FNV-1a 64 bit → 16 ký tự hex.</summary>
+        public static string Hash(string value)
+        {
+            ulong hash = 14695981039346656037UL;
+            foreach (char c in value ?? string.Empty)
+            {
+                hash ^= c;
+                hash *= 1099511628211UL;
+            }
+
+            return hash.ToString("X16", CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>Lớp vẽ theo vai trò nét (TK10 — phân cấp nét in rõ: cắt đậm, nhìn trung bình, hatch / dim / trục mảnh).</summary>
+    public sealed class DeployLayerStyle
+    {
+        public DeployLayerStyle(string name, short color, int lineWeight, string linetype)
+        {
+            Name = name;
+            Color = color;
+            LineWeight = lineWeight;
+            Linetype = linetype;
+        }
+
+        public string Name { get; }
+
+        public short Color { get; }
+
+        /// <summary>Nét in (1/100 mm).</summary>
+        public int LineWeight { get; }
+
+        /// <summary>Kiểu nét; rỗng = liền.</summary>
+        public string Linetype { get; }
+    }
+
+    public static class DeployLayers
+    {
+        public const string Hatch = "hatch";
+
+        public const string Dim = "dim";
+
+        public const string Text = "text";
+
+        public static readonly DeployLayerStyle CutStyle = new DeployLayerStyle("TPA_TK_CAT", 7, 50, string.Empty);
+
+        private static readonly Dictionary<string, DeployLayerStyle> Styles = new Dictionary<string, DeployLayerStyle>(StringComparer.Ordinal)
+        {
+            [nameof(DeployStroke.Cut)] = CutStyle,
+            [nameof(DeployStroke.Outline)] = new DeployLayerStyle("TPA_TK_BAO", 7, 35, string.Empty),
+            [nameof(DeployStroke.Visible)] = new DeployLayerStyle("TPA_TK_NHIN", 4, 25, string.Empty),
+            [nameof(DeployStroke.Thin)] = new DeployLayerStyle("TPA_TK_MANH", 8, 13, string.Empty),
+            [nameof(DeployStroke.Hidden)] = new DeployLayerStyle("TPA_TK_KHUAT", 8, 18, "HIDDEN"),
+            [nameof(DeployStroke.Furniture)] = new DeployLayerStyle("TPA_TK_NOITHAT", 6, 18, string.Empty),
+            [nameof(DeployStroke.Axis)] = new DeployLayerStyle("TPA_TK_TRUC", 1, 13, "CENTER"),
+            [nameof(DeployStroke.Frame)] = new DeployLayerStyle(DeployFrameSettings.DefaultLayer, 8, 18, "DASHED"),
+            [Hatch] = new DeployLayerStyle("TPA_TK_HATCH", 8, 9, string.Empty),
+            [Dim] = new DeployLayerStyle("TPA_TK_DIM", 3, 13, string.Empty),
+            [Text] = new DeployLayerStyle("TPA_TK_CHU", 2, 18, string.Empty),
+        };
+
+        public static DeployLayerStyle For(DeployStroke stroke) => Styles[stroke.ToString()];
+
+        public static DeployLayerStyle For(string role) => Styles.TryGetValue(role ?? string.Empty, out DeployLayerStyle? style) ? style : Styles[Text];
+
+        /// <summary>Mọi lớp (để tạo trước).</summary>
+        public static IEnumerable<DeployLayerStyle> All => Styles.Values;
+    }
+}

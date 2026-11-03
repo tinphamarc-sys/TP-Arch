@@ -104,6 +104,29 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "ceilingThickness", Order = 16)]
         public double CeilingThickness { get; set; }
 
+        /// <summary>
+        /// Lớp sàn từ mặt hoàn thiện đi xuống (Triển khai phòng TK7). Rỗng = một lớp dày <see cref="FloorFinishThickness"/>. Có lớp → <see cref="FloorFinishThickness"/> = tổng
+        /// (<see cref="RoomRules.SyncLayers"/>).
+        /// </summary>
+        [DataMember(Name = "floorLayers", Order = 17, EmitDefaultValue = false)]
+        public List<Settings.ConstructionLayer> FloorLayers { get; set; } = null!;
+
+        /// <summary>Lớp trần từ mặt dưới trần đi lên; có lớp → <see cref="CeilingThickness"/> = tổng.</summary>
+        [DataMember(Name = "ceilingLayers", Order = 18, EmitDefaultValue = false)]
+        public List<Settings.ConstructionLayer> CeilingLayers { get; set; } = null!;
+
+        /// <summary>Dày sàn kết cấu dưới phòng (mm) khi mô hình chưa có sàn; 0 = mặc định ⚙ Tiêu chuẩn.</summary>
+        [DataMember(Name = "slabThickness", Order = 19, EmitDefaultValue = false)]
+        public double SlabThickness { get; set; }
+
+        /// <summary>Cao len chân tường (mm); 0 = không có.</summary>
+        [DataMember(Name = "skirtingHeight", Order = 20, EmitDefaultValue = false)]
+        public double SkirtingHeight { get; set; }
+
+        /// <summary>Cao phào trần (mm); 0 = không có.</summary>
+        [DataMember(Name = "corniceHeight", Order = 21, EmitDefaultValue = false)]
+        public double CorniceHeight { get; set; }
+
         public IReadOnlyList<Vector2> Points => Boundary.Select(v => new Vector2(v.X, v.Y)).ToList();
 
         public Vector2 Label
@@ -142,6 +165,8 @@ namespace TPArch.Core.Interior
             FloorFinish ??= string.Empty;
             WallFinish ??= string.Empty;
             CeilingFinish ??= string.Empty;
+            FloorLayers = (FloorLayers ?? new List<Settings.ConstructionLayer>()).Where(l => l != null && l.Thickness > 0).ToList();
+            CeilingLayers = (CeilingLayers ?? new List<Settings.ConstructionLayer>()).Where(l => l != null && l.Thickness > 0).ToList();
         }
 
         private void SetDefaults()
@@ -156,6 +181,8 @@ namespace TPArch.Core.Interior
             FloorFinish = string.Empty;
             WallFinish = string.Empty;
             CeilingFinish = string.Empty;
+            FloorLayers = new List<Settings.ConstructionLayer>();
+            CeilingLayers = new List<Settings.ConstructionLayer>();
         }
     }
 
@@ -237,6 +264,63 @@ namespace TPArch.Core.Interior
             }
 
             room.Boundary = points.Select(p => new RoomVertex(p.X, p.Y)).ToList();
+        }
+
+        /// <summary>Có lớp sàn / trần → dày hoàn thiện sàn / dày trần = tổng các lớp.</summary>
+        public static void SyncLayers(Room room)
+        {
+            if (room is null)
+            {
+                return;
+            }
+
+            if (room.FloorLayers.Count > 0)
+            {
+                room.FloorFinishThickness = room.FloorLayers.Sum(l => Math.Max(0, l.Thickness));
+            }
+
+            if (room.CeilingLayers.Count > 0)
+            {
+                room.CeilingThickness = room.CeilingLayers.Sum(l => Math.Max(0, l.Thickness));
+            }
+        }
+
+        /// <summary>
+        /// Phòng chưa có cấu tạo → chép mặc định ⚙ Tiêu chuẩn vào phòng (thành dữ liệu thật, sửa được — người dùng chốt 02/11). Trả true nếu có chép.
+        /// </summary>
+        public static bool FillConstruction(Room room, Settings.ConstructionSettings defaults)
+        {
+            if (room is null || defaults is null)
+            {
+                return false;
+            }
+
+            bool changed = false;
+            if (room.FloorLayers.Count == 0 && defaults.FloorLayers.Count > 0)
+            {
+                room.FloorLayers = defaults.FloorLayers.Select(l => l.Clone()).ToList();
+                changed = true;
+            }
+
+            if (room.CeilingLayers.Count == 0 && defaults.CeilingLayers.Count > 0)
+            {
+                room.CeilingLayers = defaults.CeilingLayers.Select(l => l.Clone()).ToList();
+                changed = true;
+            }
+
+            if (!(room.SlabThickness > 0) && defaults.SlabThickness > 0)
+            {
+                room.SlabThickness = defaults.SlabThickness;
+                changed = true;
+            }
+
+            if (changed && room.SkirtingHeight <= 0 && defaults.SkirtingHeight > 0)
+            {
+                room.SkirtingHeight = defaults.SkirtingHeight;
+            }
+
+            SyncLayers(room);
+            return changed;
         }
 
         /// <summary>Cao trần mặc định: cao tầng − 400 (chừa dầm / trần), tối thiểu 2200.</summary>

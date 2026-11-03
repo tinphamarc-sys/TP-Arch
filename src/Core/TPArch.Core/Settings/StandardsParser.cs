@@ -43,6 +43,7 @@ namespace TPArch.Core.Settings
                 settings.WallHeight = defaults.WallHeight ?? new WallHeightSettings();
                 settings.Grid = defaults.Grid ?? new Grids.GridTolerances();
                 settings.Dim = defaults.Dim ?? new DimSettings();
+                settings.Construction = defaults.Construction ?? new ConstructionSettings();
             }
 
             settings.Materials = TryRead<MaterialsFileDto>(readFile, MaterialsFile)?.Materials ?? new List<MaterialDefinition>();
@@ -103,6 +104,9 @@ namespace TPArch.Core.Settings
 
             [DataMember(Name = "dim")]
             public DimSettings? Dim { get; set; }
+
+            [DataMember(Name = "construction")]
+            public ConstructionSettings? Construction { get; set; }
 
             [OnDeserializing]
             private void OnDeserializing(StreamingContext context)

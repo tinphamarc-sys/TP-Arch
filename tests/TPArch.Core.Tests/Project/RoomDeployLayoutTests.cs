@@ -1,16 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TPArch.Core.Components;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using Xunit;
 
 namespace TPArch.Core.Tests.Project
 {
-    /// <summary>Bộ triển khai phòng TK2 (02/11): mặt bằng phòng, 4 mặt đứng nội thất từ mô hình chung, xếp hình, chọn lại cạnh khi biên đổi.</summary>
+    /// <summary>
+    /// Bộ triển khai phòng (TK2, làm lại TK7–TK11 theo review 02/11): mặt bằng sinh từ dữ liệu, mặt cắt diện tường nhiều lớp (sàn / trần / tường cắt / cửa / lanh tô / dầm),
+    /// tiêu đề, dim, viền bao, xếp hình, khổ giấy.
+    /// </summary>
     public class RoomDeployLayoutTests
     {
         private static Room MakeRoom(params double[] xy)
@@ -47,8 +52,8 @@ namespace TPArch.Core.Tests.Project
             return opening;
         }
 
-        /// <summary>Phòng 4000 × 3000 (lòng), tường 200 bao quanh; cửa D1 900 ở tường dưới (tâm x = 900), cửa sổ S1 1200 ở tường trên (tâm x = 2000, bậu 900).</summary>
-        private static (RoomDeployInput Input, List<Wall> Walls) Box(bool withBeam = false)
+        /// <summary>Phòng 4000 × 3000 (lòng), tường 200 tim lệch 100 ra ngoài; cửa D1 900 ở tường dưới (tâm x = 900), cửa sổ S1 1200 ở tường trên (tâm x = 2000, bậu 900).</summary>
+        private static RoomDeployInput Box(bool withBeam = false)
         {
             Room room = MakeRoom(0, 0, 4000, 0, 4000, 3000, 0, 3000);
             Wall bottom = MakeWall(-100, -100, 4100, -100);
@@ -59,6 +64,7 @@ namespace TPArch.Core.Tests.Project
             var input = new RoomDeployInput
             {
                 Room = room,
+                Walls = walls,
                 Solids = walls.SelectMany(SectionSolids.FromWall).ToList(),
                 Openings = RoomDeployRules.Openings(room, walls),
                 UpperLevelElevation = 3300,
@@ -67,132 +73,214 @@ namespace TPArch.Core.Tests.Project
             if (withBeam)
             {
                 var beam = new List<Vector2> { new Vector2(-100, 1400), new Vector2(4100, 1400), new Vector2(4100, 1600), new Vector2(-100, 1600) };
-                input.Solids.Add(new SectionSolid(SolidKinds.Beam, beam, 2900, 3300));
+                input.Solids.Add(new SectionSolid(SolidKinds.Beam, beam, 2900, 3300).From(SolidKinds.Beam, "b1"));
             }
 
-            return (input, walls);
+            return input;
         }
 
         private static RoomViewDrawing View(RoomDeployDrawing drawing, string key) => drawing.Views.Single(v => v.Kind == RoomViewDrawing.ElevationKind && v.Key == key);
 
+        private static bool Near(double a, double b, double tol = 1) => Math.Abs(a - b) <= tol;
+
         [Fact]
-        public void Rectangle_Room_Gets_Plan_And_Four_Elevations()
+        public void Rectangle_Room_Gets_Plan_And_Four_Wall_Sections_With_New_Titles()
         {
-            RoomDeployDrawing drawing = RoomDeployRules.Build(Box().Input, new RoomDeploy(), 125);
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy());
 
             Assert.Equal(5, drawing.Views.Count);
             Assert.Equal(RoomViewDrawing.PlanKind, drawing.Views[0].Kind);
             Assert.Equal(new[] { "A", "B", "C", "D" }, drawing.Views.Skip(1).Select(v => v.Key));
-            Assert.Equal("MẶT BẰNG P1 PHÒNG NGỦ", drawing.Views[0].Title);
-            Assert.Equal("MẶT ĐỨNG A", View(drawing, "A").TitleLayout!.Title);
+            Assert.Equal("MẶT BẰNG PHÒNG NGỦ P1", drawing.Views[0].Title);
+            Assert.Equal("MẶT CẮT A", View(drawing, "A").TitleBlock!.Text);
+            Assert.Equal("TL 1:50", View(drawing, "A").TitleBlock!.ScaleText);
             Assert.Empty(drawing.Warnings);
+            Assert.Equal(50, drawing.Scale);
         }
 
         [Fact]
-        public void Elevation_Cuts_Side_Walls_And_Draws_Floor_And_Ceiling()
+        public void Section_Has_Slab_Floor_Layers_Ceiling_Layers_And_Upper_Slab()
         {
-            RoomViewDrawing a = View(RoomDeployRules.Build(Box().Input, new RoomDeploy(), 125), "A");
+            RoomDeployInput input = Box();
+            ConstructionSettings defaults = new ConstructionSettings();
+            Assert.True(RoomRules.FillConstruction(input.Room, defaults));
 
-            // Hai tường hai bên bị cắt (tô đặc), đứng từ sàn tới đỉnh tường (3300 − cos sàn 0).
-            Assert.True(a.Fills.Count >= 2);
-            Assert.Contains(a.Fills, f => Math.Abs(f.Max(p => p.Y) - 3300) < 1 && Math.Abs(f.Min(p => p.Y)) < 1);
-            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Cut && Math.Abs(l.Line.Start.Y) < 1e-6 && Math.Abs(l.Line.End.Y) < 1e-6 && Math.Abs(l.Line.Length - 4000) < 1);
-            Assert.Contains(a.Lines, l => Math.Abs(l.Line.Start.Y - 2800) < 1e-6 && Math.Abs(l.Line.Length - 4000) < 1);
-            Assert.Contains(a.Lines, l => Math.Abs(l.Line.Start.Y + 50) < 1e-6); // mặt sàn kết cấu dưới lớp hoàn thiện 50
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy()), "A");
+
+            // Sàn kết cấu dưới: BTCT 120 từ SSL (−50) xuống.
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && Near(h.Outer.Max(p => p.Y), -50) && Near(h.Outer.Min(p => p.Y), -170));
+            // Lớp hoàn thiện: gạch 10 (0 … −10) + vữa 40 (−10 … −50), trong lòng phòng.
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Tile && Near(h.Outer.Max(p => p.Y), 0) && Near(h.Outer.Min(p => p.Y), -10));
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Screed && Near(h.Outer.Min(p => p.Y), -50));
+            // Trần thạch cao 9 từ 2800 lên; sàn trên 3300 − 120.
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Gypsum && Near(h.Outer.Min(p => p.Y), 2800) && Near(h.Outer.Max(p => p.Y), 2809));
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && Near(h.Outer.Max(p => p.Y), 3300) && Near(h.Outer.Min(p => p.Y), 3180));
+            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Cut && Near(l.Line.Start.Y, 0, 1e-6) && Near(l.Line.End.Y, 0, 1e-6) && Near(l.Line.Length, 4000));
         }
 
         [Fact]
-        public void Elevation_Shows_Window_Code_Dims_And_Levels()
+        public void Section_Cuts_Side_Walls_As_Bold_Lines_With_Source()
         {
-            RoomViewDrawing a = View(RoomDeployRules.Build(Box().Input, new RoomDeploy(), 125), "A");
+            RoomDeployInput input = Box();
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy()), "A");
 
-            Assert.Contains(a.Texts, t => t.Text == "S1");
+            // Hai tường bên bị cắt: nét cắt đứng dày 200, gắn mã tường.
+            List<DeployLine> verticalCuts = a.Lines.Where(l => l.Kind == DeployStroke.Cut && Near(l.Line.Start.X, l.Line.End.X, 1e-6) && l.Source.Kind == SolidKinds.Wall).ToList();
+            Assert.True(verticalCuts.Count >= 4);
+            Assert.Contains(input.Walls, w => verticalCuts.Any(l => l.Source.Id == w.Id));
+        }
+
+        [Fact]
+        public void Section_Shows_Window_Code_Detail_Dims_And_Levels()
+        {
+            RoomDeployInput input = Box();
+            input.Lintel = new LintelSettings();
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy()), "A");
+
+            Assert.Contains(a.Texts, t => t.Text == "S1" && t.Source.Kind == "opening");
             List<string> dims = a.Dims.Select(d => d.Text).ToList();
             Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400"));
-            Assert.Contains(a.Dims, d => d.Vertical && d.Text == "1400"); // cao cửa sổ
             Assert.Contains("1200", dims);
-            Assert.Contains("4000", dims);
+            Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "200"); // dày tường bên
+            Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "4400"); // tổng mép ngoài
             Assert.Contains("900", dims); // bậu
-            Assert.Contains("500", dims); // đỉnh cửa sổ (2300) → trần (2800)
-            Assert.Contains("2800", dims);
-            Assert.Equal(new[] { "±0.000", "+2.800" }, a.Marks.Select(m => m.Cos));
+            Assert.Contains(a.Dims, d => d.Vertical && d.Text == "1400"); // cao cửa sổ
+            Assert.Contains(a.Dims, d => d.Vertical && d.Text == "2800");
+            Assert.Equal(new[] { "±0.000", "+2.800", "+3.300" }, a.Marks.Select(m => m.Cos));
 
-            // Nhìn về phía bắc: tây (x = 0) ở bên trái → cửa sổ cách mép trái 1400.
-            DimLine first = a.Dims.Where(d => !d.Vertical).OrderBy(d => Math.Min(d.A.X, d.B.X)).ThenBy(d => d.A.DistanceTo(d.B)).First();
-            Assert.Equal("1400", first.Text);
+            // Lanh tô 150 trên đỉnh cửa sổ (2300), gối 200 mỗi bên — nét khuất.
+            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, 2450) && Near(l.Line.End.Y, 2450) && Near(l.Line.Length, 1600));
+            // Bậu cửa sổ.
+            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Thin && l.Source.Kind == "opening" && l.Line.Start.Y < 900 && l.Line.End.Y < 900);
         }
 
         [Fact]
-        public void Door_Appears_Only_On_Its_Own_Elevation()
+        public void Door_With_Leaf_Lines_Appears_Only_On_Its_Own_Section()
         {
-            RoomDeployDrawing drawing = RoomDeployRules.Build(Box().Input, new RoomDeploy(), 125);
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy());
 
-            Assert.Contains(View(drawing, "C").Texts, t => t.Text == "D1");
+            RoomViewDrawing c = View(drawing, "C");
+            Assert.Contains(c.Texts, t => t.Text == "D1");
+            Assert.Equal(2, c.Lines.Count(l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening"));
             Assert.DoesNotContain(View(drawing, "A").Texts, t => t.Text == "D1");
             Assert.DoesNotContain(View(drawing, "B").Texts, t => t.Text == "D1" || t.Text == "S1");
         }
 
         [Fact]
-        public void Hidden_Options_Remove_Dims_Codes_Levels_And_Titles()
+        public void Per_Section_Toggles_And_Hidden_Options()
         {
-            var deploy = new RoomDeploy { ShowDims = false, ShowOpeningCodes = false, ShowLevels = false, ShowTitles = false };
+            RoomDeployInput input = Box(withBeam: true);
+            List<RoomDeployElevation> elevations = RoomDeployRules.DefaultElevations(RoomGeometry.Analyze(input.Room.Points));
+            elevations[0].ShowDims = false;
+            elevations[0].ShowOpenings = false;
+            elevations[1].ShowBeams = false;
+            var deploy = new RoomDeploy { Elevations = elevations, ShowOpeningCodes = false, ShowLevels = false, ShowTitles = false };
 
-            RoomViewDrawing a = View(RoomDeployRules.Build(Box().Input, deploy, 125), "A");
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy);
 
+            RoomViewDrawing a = View(drawing, "A");
             Assert.Empty(a.Dims);
-            Assert.Empty(a.Texts);
+            Assert.DoesNotContain(a.Lines, l => l.Source.Kind == "opening");
             Assert.Empty(a.Marks);
-            Assert.Null(a.TitleLayout);
+            Assert.Null(a.TitleBlock);
+            Assert.DoesNotContain(View(drawing, "B").Hatches, h => h.Source.Id == "b1");
+            Assert.NotEmpty(View(drawing, "C").Dims);
         }
 
         [Fact]
-        public void Beam_Above_Ceiling_Is_Cut_In_Crossing_Elevation()
+        public void Beam_Above_Ceiling_Is_Cut_With_Concrete_And_Source()
         {
-            RoomViewDrawing b = View(RoomDeployRules.Build(Box(withBeam: true).Input, new RoomDeploy(), 125), "B");
+            RoomViewDrawing b = View(RoomDeployRules.Build(Box(withBeam: true), new RoomDeploy()), "B");
 
-            Assert.Contains(b.Fills, f => Math.Abs(f.Min(p => p.Y) - 2900) < 1 && Math.Abs(f.Max(p => p.Y) - 3300) < 1 && f.Max(p => p.X) - f.Min(p => p.X) < 201);
+            Assert.Contains(b.Hatches, h => h.Source.Id == "b1" && h.MaterialId == ConstructionMaterials.Concrete
+                && Near(h.Outer.Min(p => p.Y), 2900) && Near(h.Outer.Max(p => p.Y), 3180) && h.Outer.Max(p => p.X) - h.Outer.Min(p => p.X) < 201);
+            Assert.Contains(b.Dims, d => d.Vertical && d.Text == "100"); // trần 2800 → đáy dầm 2900
         }
 
         [Fact]
-        public void Changing_Ceiling_And_Finish_Moves_Lines()
+        public void Plan_Is_Built_From_Wall_Data_With_Dims_Tag_Marker_And_Edges()
         {
-            RoomDeployInput input = Box().Input;
-            input.Room.CeilingHeight = 2600;
-            input.Room.FloorFinishThickness = 100;
-            input.Room.CeilingThickness = 15;
+            RoomDeployInput input = Box();
+            input.SymbolOf = id => DoorSymbol.Guess(id);
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy()).Views[0];
 
-            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy(), 125), "A");
-
-            Assert.Contains(a.Lines, l => Math.Abs(l.Line.Start.Y - 2600) < 1e-6);
-            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Hidden && Math.Abs(l.Line.Start.Y - 2615) < 1e-6);
-            Assert.Contains(a.Lines, l => Math.Abs(l.Line.Start.Y + 100) < 1e-6);
-            Assert.Contains(a.Dims, d => d.Text == "2600");
-        }
-
-        [Fact]
-        public void Plan_Has_Dims_Clip_And_Elevation_Marker()
-        {
-            RoomViewDrawing plan = RoomDeployRules.Build(Box().Input, new RoomDeploy(), 125).Views[0];
-
+            Assert.Contains(plan.Lines, l => l.Kind == DeployStroke.Cut && l.Source.Kind == SolidKinds.Wall);
+            Assert.Contains(plan.Lines, l => l.Source.Kind == "opening"); // ký hiệu cửa (cánh, cung)
             Assert.Contains(plan.Dims, d => d.Text == "4000");
             Assert.Contains(plan.Dims, d => d.Text == "3000");
+            Assert.Contains(plan.Dims, d => d.Text == "200");
+            Assert.Contains(plan.Dims, d => d.Text == "4400");
+            Assert.Contains(plan.Texts, t => t.Text == "PHÒNG NGỦ" && t.Source.Kind == "room");
+            Assert.Contains(plan.Texts, t => t.Text.StartsWith("P1 · 12.00", StringComparison.Ordinal));
             Assert.Single(plan.Circles);
-            Assert.Equal(4, plan.Fills.Count); // 4 mũi tên A–D
+            Assert.Equal(4, plan.Hatches.Count(h => h.Solid)); // 4 mũi tên mặt cắt
+            Assert.Equal(4, plan.EdgeSegments.Count);
             Assert.Equal(new Vector2(2000, 1500), plan.ModelOrigin);
-            Assert.True(plan.Clip.Max(p => p.X) > 2000 + 200); // khung cắt nới ra ngoài mặt tường
-            Assert.Equal(4, plan.Footprints.Count); // 4 tường cắt ở cao 1 m
         }
 
         [Fact]
-        public void Around_Layout_Puts_Elevations_On_Their_Side_Without_Overlap()
+        public void Room_Tag_Avoids_Furniture()
         {
-            RoomDeployDrawing drawing = RoomDeployRules.Build(Box().Input, new RoomDeploy(), 125);
+            RoomDeployInput input = Box();
+            var bed = new DeployFurniture { Id = "f1", Name = "Giường" };
+            bed.Footprint.AddRange(new[] { new Vector2(1000, 500), new Vector2(3000, 500), new Vector2(3000, 2500), new Vector2(1000, 2500) });
+            bed.Position = new Vector2(2000, 1500);
+            input.Furniture.Add(bed);
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy()).Views[0];
+
+            Assert.Single(plan.Blocks);
+            Assert.Equal("f1", plan.Blocks[0].Source.Id);
+            DeployText name = plan.Texts.Single(t => t.Text == "PHÒNG NGỦ");
+            Vector2 world = name.At + plan.ModelOrigin;
+            bool insideBed = world.X > 1000 && world.X < 3000 && world.Y > 500 && world.Y < 2500;
+            Assert.False(insideBed, "tag phòng đè lên giường");
+        }
+
+        [Fact]
+        public void Rounded_Frame_Is_Closed_And_Dims_Stay_Outside()
+        {
+            var deploy = new RoomDeploy();
+            deploy.Frame.Style = DeployFrameStyles.Rounded;
+            deploy.Frame.Radius = 300;
+            deploy.Frame.Offset = 500;
+            deploy.Frame.Targets = new List<string> { "plan", "A" };
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), deploy);
+
+            RoomViewDrawing plan = drawing.Views[0];
+            Assert.NotNull(plan.Frame);
+            Assert.True(plan.Frame!.Closed);
+            Assert.Equal(8, plan.Frame.Points.Count);
+            Assert.Equal(4, plan.Frame.Bulges.Count(b => Near(b, Math.Tan(Math.PI / 8), 1e-9)));
+            double frameBottom = plan.Frame.Points.Min(p => p.Y);
+            Assert.All(plan.Dims.Where(d => !d.Vertical), d => Assert.True(Math.Max(d.A.Y, d.B.Y) < frameBottom));
+            Assert.NotNull(View(drawing, "A").Frame);
+            Assert.Null(View(drawing, "B").Frame);
+        }
+
+        [Fact]
+        public void Square_Frame_Has_Four_Corners_And_No_Frame_By_Default()
+        {
+            DeployPolyline rect = RoomDeployRules.FramePolyline(0, 0, 100, 50, 0, (a, b) => new Vector2(a, b));
+            Assert.Equal(4, rect.Points.Count);
+            Assert.All(rect.Bulges, b => Assert.Equal(0, b));
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy());
+            Assert.All(drawing.Views, v => Assert.Null(v.Frame));
+        }
+
+        [Fact]
+        public void Around_Layout_Puts_Sections_On_Their_Side_Without_Overlap()
+        {
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy());
             RoomViewDrawing plan = drawing.Views[0];
 
             Assert.True(View(drawing, "A").PlacedMin.Y > plan.PlacedMax.Y);
             Assert.True(View(drawing, "B").PlacedMin.X > plan.PlacedMax.X);
             Assert.True(View(drawing, "C").PlacedMax.Y < plan.PlacedMin.Y);
             Assert.True(View(drawing, "D").PlacedMax.X < plan.PlacedMin.X);
+            Assert.Equal(View(drawing, "B").Offset.Y, View(drawing, "D").Offset.Y, 3); // B / D cùng chân sàn
             for (int i = 0; i < drawing.Views.Count; i++)
             {
                 for (int j = i + 1; j < drawing.Views.Count; j++)
@@ -206,32 +294,82 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Row_Layout_Places_Views_Left_To_Right()
+        public void Row_And_Grid_Layouts_Align_Floor_Lines()
         {
-            RoomDeployDrawing drawing = RoomDeployRules.Build(Box().Input, new RoomDeploy { Layout = RoomDeployLayouts.Row }, 125);
-
-            for (int i = 1; i < drawing.Views.Count; i++)
+            RoomDeployDrawing row = RoomDeployRules.Build(Box(), new RoomDeploy { Layout = RoomDeployLayouts.Row });
+            List<RoomViewDrawing> sections = row.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).ToList();
+            Assert.All(sections, s => Assert.Equal(sections[0].Offset.Y, s.Offset.Y, 3));
+            for (int i = 1; i < row.Views.Count; i++)
             {
-                Assert.True(drawing.Views[i].PlacedMin.X > drawing.Views[i - 1].PlacedMax.X);
+                Assert.True(row.Views[i].PlacedMin.X > row.Views[i - 1].PlacedMax.X);
             }
+
+            RoomDeployDrawing grid = RoomDeployRules.Build(Box(), new RoomDeploy { Layout = RoomDeployLayouts.Grid });
+            List<RoomViewDrawing> g = grid.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).ToList();
+            Assert.Equal(g[0].Offset.Y, g[1].Offset.Y, 3);
+            Assert.Equal(g[2].Offset.Y, g[3].Offset.Y, 3);
+            Assert.True(g[2].Offset.Y < g[0].Offset.Y);
         }
 
         [Fact]
-        public void Disabled_Elevation_Is_Skipped_And_Scenario_Plan_Added()
+        public void Auto_Scale_Picks_Largest_Standard_Scale_That_Fits_Paper()
         {
-            RoomDeployInput input = Box().Input;
+            var deploy = new RoomDeploy { Paper = "A2", Landscape = true, AutoScale = true };
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), deploy);
+
+            Assert.True(drawing.Sheet.Fits);
+            Assert.Equal("A2", drawing.Sheet.Paper);
+            Assert.Contains(drawing.Scale, RoomDeployRules.StandardScales);
+            int index = RoomDeployRules.StandardScales.ToList().IndexOf(drawing.Scale);
+            if (index > 0)
+            {
+                RoomDeployDrawing bigger = RoomDeployRules.Build(Box(), new RoomDeploy { Paper = "A2", Scale = RoomDeployRules.StandardScales[index - 1] });
+                Assert.False(bigger.Sheet.Fits);
+            }
+
+            RoomDeployDrawing tooSmall = RoomDeployRules.Build(Box(), new RoomDeploy { Paper = "A4", Landscape = false, Scale = 20 });
+            Assert.False(tooSmall.Sheet.Fits);
+            Assert.Contains(tooSmall.Warnings, w => w.Contains("A4"));
+        }
+
+        [Fact]
+        public void Auto_Paper_Chooses_Smallest_That_Fits()
+        {
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { Scale = 50 });
+
+            Assert.True(drawing.Sheet.Fits);
+            Assert.Contains(drawing.Sheet.Paper, SheetPapers.All);
+        }
+
+        [Fact]
+        public void Disabled_Section_Is_Skipped_And_Scenario_Plan_Added()
+        {
+            RoomDeployInput input = Box();
             List<RoomDeployElevation> elevations = RoomDeployRules.DefaultElevations(RoomGeometry.Analyze(input.Room.Points));
             elevations[1].Enabled = false;
             var deploy = new RoomDeploy { Elevations = elevations, PlanTemplateIds = new List<string> { "t1", "gone" } };
 
-            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy, 125, new[] { ("t1", "Mặt bằng lát sàn") });
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy, new[] { ("t1", "Mặt bằng lát sàn") });
 
             Assert.DoesNotContain(drawing.Views, v => v.Key == "B");
             RoomViewDrawing scenario = drawing.Views.Single(v => v.Kind == RoomViewDrawing.ScenarioKind);
             Assert.Equal("t1", scenario.Key);
             Assert.StartsWith("MẶT BẰNG LÁT SÀN", scenario.Title);
             Assert.Contains(drawing.Warnings, w => w.Contains("kịch bản"));
-            Assert.Equal(3, drawing.Views[0].Fills.Count); // ký hiệu chỉ còn 3 mũi tên
+            Assert.Equal(3, drawing.Views[0].Hatches.Count(h => h.Solid));
+        }
+
+        [Fact]
+        public void Sources_Describe_Openings_Walls_And_Room()
+        {
+            RoomDeployInput input = Box();
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy());
+
+            RoomOpening window = input.Openings.Single(o => o.Code == "S1");
+            Assert.StartsWith("Cửa sổ S1 · 1200×1400", drawing.Sources[window.OpeningId]);
+            Assert.StartsWith("Tường", drawing.Sources[input.Walls[0].Id]);
+            Assert.StartsWith("Phòng P1", drawing.Sources["r1"]);
         }
 
         [Fact]
@@ -243,10 +381,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(saved.Select(e => e.EdgeIndex), RoomDeployRules.ResolveElevations(box, saved).Select(e => e.EdgeIndex));
             Assert.Equal(4, RoomDeployRules.ResolveElevations(box, null).Count);
 
-            // Biên mới thêm đỉnh → chỉ số cạnh đổi; mặt đứng A (nhìn lên) phải về đúng cạnh trên.
             RoomAnalysis moved = RoomGeometry.Analyze(MakeRoom(0, 0, 2000, -500, 4000, 0, 4000, 3000, 0, 3000).Points);
-            var warnings = new List<string>();
-            List<RoomDeployElevation> resolved = RoomDeployRules.ResolveElevations(moved, saved, warnings);
+            List<RoomDeployElevation> resolved = RoomDeployRules.ResolveElevations(moved, saved, new List<string>());
             RoomEdge topEdge = moved.Edges[resolved[0].EdgeIndex];
             Assert.Equal(3000, topEdge.Start.Y, 3);
             Assert.Equal(3000, topEdge.End.Y, 3);
@@ -256,64 +392,47 @@ namespace TPArch.Core.Tests.Project
         public void Resolve_Disables_When_No_Edge_Faces_Old_Direction()
         {
             RoomAnalysis triangle = RoomGeometry.Analyze(MakeRoom(0, 0, 4000, 0, 2000, 3000).Points);
-            var saved = new List<RoomDeployElevation> { new RoomDeployElevation { Name = "B", EdgeIndex = 9, LookAngle = 0, Enabled = true } };
             var warnings = new List<string>();
-
-            List<RoomDeployElevation> resolved = RoomDeployRules.ResolveElevations(triangle, saved, warnings);
-
-            // Cạnh xiên phải có pháp tuyến ~33,7° so với hướng 0 → vẫn ≤ 45° → chọn được.
-            Assert.True(resolved[0].Enabled);
-            Assert.Single(warnings);
-
-            // Nhìn thẳng lên: hai cạnh xiên lệch 56° → không cạnh nào → tắt.
+            var east = new List<RoomDeployElevation> { new RoomDeployElevation { Name = "B", EdgeIndex = 9, LookAngle = 0, Enabled = true } };
+            Assert.True(RoomDeployRules.ResolveElevations(triangle, east, warnings)[0].Enabled);
             var north = new List<RoomDeployElevation> { new RoomDeployElevation { Name = "X", EdgeIndex = 9, LookAngle = Math.PI / 2, Enabled = true } };
-            List<RoomDeployElevation> none = RoomDeployRules.ResolveElevations(triangle, north, warnings);
-            Assert.False(none[0].Enabled);
+            Assert.False(RoomDeployRules.ResolveElevations(triangle, north, warnings)[0].Enabled);
         }
 
         [Fact]
-        public void Openings_Found_With_Codes_And_Absolute_Heights()
+        public void Openings_Found_With_Codes_Heights_And_Hinge()
         {
-            (RoomDeployInput input, List<Wall> walls) = Box();
-            walls[0].BaseElevation = 3300;
-            walls[0].LevelId = "x";
+            RoomDeployInput input = Box();
+            input.Walls[0].BaseElevation = 3300;
+            input.Walls[0].LevelId = "x";
             input.Room.LevelId = "y";
+            input.Walls[2].Openings[0].Hinge = OpeningHinge.End;
 
-            List<RoomOpening> openings = RoomDeployRules.Openings(input.Room, walls, o => o.Name == "S1" ? "CS-01" : string.Empty);
+            List<RoomOpening> openings = RoomDeployRules.Openings(input.Room, input.Walls, o => o.Name == "S1" ? "CS-01" : string.Empty);
 
-            RoomOpening window = Assert.Single(openings); // tường dưới khác tầng → bỏ
+            RoomOpening window = Assert.Single(openings);
             Assert.Equal("CS-01", window.Code);
             Assert.Equal(900, window.Bottom, 3);
             Assert.Equal(2300, window.Top, 3);
-            Assert.Equal(2000, window.Center.X, 3);
-            Assert.Equal(1200, window.A.DistanceTo(window.B), 3);
+            Assert.Equal(OpeningHinge.End, window.Hinge);
+            Assert.True(window.IsWindow);
         }
 
         [Fact]
-        public void Rotated_Room_Still_Gets_Four_Elevations_With_True_Lengths()
+        public void Rotated_And_Polygon_Rooms_Build()
         {
             double a = 30 * Math.PI / 180;
             var corners = new[] { new Vector2(0, 0), new Vector2(5000, 0), new Vector2(5000, 3000), new Vector2(0, 3000) }
                 .Select(p => new Vector2((p.X * Math.Cos(a)) - (p.Y * Math.Sin(a)), (p.X * Math.Sin(a)) + (p.Y * Math.Cos(a)))).ToList();
-            Room room = MakeRoom(corners.SelectMany(p => new[] { p.X, p.Y }).ToArray());
+            RoomDeployDrawing rotated = RoomDeployRules.Build(new RoomDeployInput { Room = MakeRoom(corners.SelectMany(p => new[] { p.X, p.Y }).ToArray()) }, new RoomDeploy());
+            Assert.Equal(5, rotated.Views.Count);
+            Assert.Contains(rotated.Views[0].Dims, d => d.Text == "5000");
+            Assert.Contains(View(rotated, "A").Dims, d => d.Text == "5000");
+            Assert.NotEmpty(rotated.Views[0].Polylines); // phòng không tường → biên phòng
 
-            RoomDeployDrawing drawing = RoomDeployRules.Build(new RoomDeployInput { Room = room }, new RoomDeploy(), 125);
-
-            Assert.Equal(5, drawing.Views.Count);
-            Assert.Contains(drawing.Views[0].Dims, d => d.Text == "5000");
-            Assert.Contains(View(drawing, "A").Dims, d => d.Text == "5000");
-            Assert.Contains(View(drawing, "B").Dims, d => d.Text == "3000");
-        }
-
-        [Fact]
-        public void Pentagon_Room_Draws_Elevations_For_Picked_Edges()
-        {
-            Room room = MakeRoom(0, 0, 5000, 0, 5000, 3000, 2500, 4500, 0, 3000);
-
-            RoomDeployDrawing drawing = RoomDeployRules.Build(new RoomDeployInput { Room = room }, new RoomDeploy(), 125);
-
-            Assert.Equal(1 + drawing.Elevations.Count(e => e.Enabled), drawing.Views.Count);
-            Assert.All(drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind), v => Assert.NotEmpty(v.Lines));
+            RoomDeployDrawing pentagon = RoomDeployRules.Build(new RoomDeployInput { Room = MakeRoom(0, 0, 5000, 0, 5000, 3000, 2500, 4500, 0, 3000) }, new RoomDeploy());
+            Assert.Equal(1 + pentagon.Elevations.Count(e => e.Enabled), pentagon.Views.Count);
+            Assert.All(pentagon.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind), v => Assert.NotEmpty(v.Hatches));
         }
 
         [Fact]
@@ -326,45 +445,67 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Clip_Segment_Keeps_Inside_Part()
-        {
-            Segment2? clipped = RoomDeployRules.ClipSegment(new Segment2(new Vector2(-100, 50), new Vector2(200, 50)), 0, 100, 0, 100);
-
-            Assert.NotNull(clipped);
-            Assert.Equal(0, clipped!.Value.Start.X, 6);
-            Assert.Equal(100, clipped.Value.End.X, 6);
-            Assert.Null(RoomDeployRules.ClipSegment(new Segment2(new Vector2(-100, 150), new Vector2(200, 150)), 0, 100, 0, 100));
-        }
-
-        [Fact]
         public void Deploy_Json_Defaults_And_Round_Trip()
         {
             RoomDeploy empty = JsonCodec.Deserialize<RoomDeploy>("{}");
             Assert.Equal(50, empty.Scale);
             Assert.Equal(RoomDeployLayouts.Around, empty.Layout);
             Assert.True(empty.ShowDims && empty.ShowLevels && empty.ShowTitles && empty.ShowOpeningCodes);
-            Assert.Empty(empty.Elevations);
+            Assert.Equal(string.Empty, empty.Paper);
+            Assert.True(empty.Landscape);
+            Assert.False(empty.Frame.Enabled);
+            Assert.Empty(empty.Handles);
 
             var deploy = new RoomDeploy
             {
                 RoomId = "r1",
-                Layout = RoomDeployLayouts.Row,
+                Layout = RoomDeployLayouts.Grid,
                 Scale = 30,
-                Elevations = new List<RoomDeployElevation> { new RoomDeployElevation { Name = "A", EdgeIndex = 2, LookAngle = 1.5, Enabled = false } },
+                Paper = "a3",
+                Elevations = new List<RoomDeployElevation> { new RoomDeployElevation { Name = "A", EdgeIndex = 2, LookAngle = 1.5, Enabled = false, ShowBeams = false } },
                 PlanTemplateIds = new List<string> { "t1" },
                 SheetHandle = 42,
+                Handles = new List<long> { 7, 9 },
             };
+            deploy.Frame.Style = DeployFrameStyles.Rounded;
+            deploy.Frame.Targets = new List<string> { "A" };
             RoomDeploy back = RoomDeployStorage.Serializer.Unwrap(RoomDeployStorage.Serializer.Wrap(deploy));
 
-            Assert.Equal("r1", back.RoomId);
-            Assert.Equal(RoomDeployLayouts.Row, back.Layout);
-            Assert.Equal(30, back.Scale);
-            Assert.False(back.Elevations[0].Enabled);
-            Assert.Equal(2, back.Elevations[0].EdgeIndex);
-            Assert.Equal("t1", back.PlanTemplateIds.Single());
+            Assert.Equal(RoomDeployLayouts.Grid, back.Layout);
+            Assert.Equal("A3", back.Paper);
+            Assert.False(back.Elevations[0].ShowBeams);
+            Assert.True(back.Elevations[0].ShowDims);
+            Assert.Equal(new long[] { 7, 9 }, back.Handles);
+            Assert.True(back.Frame.Applies("a"));
+            Assert.False(back.Frame.Applies("plan"));
             Assert.Equal(42, back.SheetHandle);
-            Assert.True(RoomDeployStorage.IsDeploy(RoomDeployStorage.Serializer.Wrap(deploy)));
-            Assert.Equal(string.Empty, ViewCategories.ForDataType(RoomDeployStorage.DataType)); // khung — không bị chép vào trích đoạn / kịch bản
+            Assert.Equal(string.Empty, ViewCategories.ForDataType(RoomDeployStorage.DataType));
+        }
+
+        [Fact]
+        public void Room_Construction_Fill_Sync_And_Json()
+        {
+            Room room = MakeRoom(0, 0, 4000, 0, 4000, 3000, 0, 3000);
+            var defaults = new ConstructionSettings();
+
+            Assert.True(RoomRules.FillConstruction(room, defaults));
+            Assert.Equal(50, room.FloorFinishThickness);
+            Assert.Equal(9, room.CeilingThickness);
+            Assert.Equal(120, room.SlabThickness);
+            Assert.Equal(100, room.SkirtingHeight);
+            Assert.False(RoomRules.FillConstruction(room, defaults)); // đã có → không chép lại
+
+            room.FloorLayers[0].Thickness = 20;
+            RoomRules.SyncLayers(room);
+            Assert.Equal(60, room.FloorFinishThickness);
+            Assert.Equal(-60, room.StructuralFloorElevation, 6);
+
+            Room back = room.Clone();
+            Assert.Equal(2, back.FloorLayers.Count);
+            Assert.Equal(ConstructionMaterials.Gypsum, back.CeilingLayers[0].MaterialId);
+            Room old = JsonCodec.Deserialize<Room>("{\"id\":\"x\",\"boundary\":[]}");
+            Assert.Empty(old.FloorLayers);
+            Assert.Equal(0, old.SlabThickness);
         }
 
         [Fact]
@@ -378,6 +519,34 @@ namespace TPArch.Core.Tests.Project
 
             Assert.True(all.Beyond.Count > limited.Beyond.Count);
             Assert.All(limited.Beyond, l => Assert.True(Math.Max(l.Start.X, l.End.X) <= 1000 + 1));
+        }
+
+        [Fact]
+        public void Polygon_And_Segment_Clip_To_Rect()
+        {
+            var square = new List<Vector2> { new Vector2(-50, -50), new Vector2(50, -50), new Vector2(50, 50), new Vector2(-50, 50) };
+            List<Vector2> clipped = PolygonClip.ToRect(square, 0, 0, 100, 100);
+            Assert.Equal(2500, Math.Abs(Polyline2.SignedArea(clipped)), 6);
+            Assert.Empty(PolygonClip.ToRect(square, 200, 200, 300, 300));
+
+            Segment2? seg = PolygonClip.Segment(new Segment2(new Vector2(-100, 50), new Vector2(200, 50)), 0, 0, 100, 100);
+            Assert.NotNull(seg);
+            Assert.Equal(0, seg!.Value.Start.X, 6);
+            Assert.Equal(100, seg.Value.End.X, 6);
+            Assert.Null(RoomDeployRules.ClipSegment(new Segment2(new Vector2(-100, 150), new Vector2(200, 150)), 0, 100, 0, 100));
+        }
+
+        [Fact]
+        public void Label_Placement_Avoids_Obstacle_And_Stays_Inside()
+        {
+            var room = new List<Vector2> { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(0, 3000) };
+            var obstacle = new List<Vector2> { new Vector2(1000, 500), new Vector2(3000, 500), new Vector2(3000, 2500), new Vector2(1000, 2500) };
+
+            Vector2 at = LabelPlacement.Find(room, 600, 300, new[] { obstacle }, new Vector2(2000, 1500));
+
+            Assert.True(RegionFinder.Contains(room, at));
+            Assert.False(at.X > 700 && at.X < 3300 && at.Y > 350 && at.Y < 2650);
+            Assert.Equal(new Vector2(2000, 1500), LabelPlacement.Find(room, 600, 300, null, new Vector2(2000, 1500)));
         }
     }
 }
