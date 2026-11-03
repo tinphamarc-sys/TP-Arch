@@ -96,13 +96,17 @@ namespace TPArch.Core.Project
     /// <summary>Lớp vẽ theo vai trò nét (TK10 — phân cấp nét in rõ: cắt đậm, nhìn trung bình, hatch / dim / trục mảnh).</summary>
     public sealed class DeployLayerStyle
     {
-        public DeployLayerStyle(string name, short color, int lineWeight, string linetype)
+        public DeployLayerStyle(string name, short color, int lineWeight, string linetype, short previousColor = 0)
         {
             Name = name;
             Color = color;
             LineWeight = lineWeight;
             Linetype = linetype;
+            PreviousColor = previousColor;
         }
+
+        /// <summary>Màu mặc định cũ (bản trước) — layer còn đúng màu cũ thì đổi sang màu mới; người dùng đã đổi màu thì giữ.</summary>
+        public short PreviousColor { get; }
 
         public string Name { get; }
 
@@ -132,12 +136,12 @@ namespace TPArch.Core.Project
             [nameof(DeployStroke.Visible)] = new DeployLayerStyle("TPA_TK_NHIN", 4, 25, string.Empty),
             [nameof(DeployStroke.Thin)] = new DeployLayerStyle("TPA_TK_MANH", 8, 13, string.Empty),
             [nameof(DeployStroke.Hidden)] = new DeployLayerStyle("TPA_TK_KHUAT", 8, 18, "HIDDEN"),
-            [nameof(DeployStroke.Furniture)] = new DeployLayerStyle("TPA_TK_NOITHAT", 6, 18, string.Empty),
+            [nameof(DeployStroke.Furniture)] = new DeployLayerStyle("TPA_TK_NOITHAT", 8, 18, string.Empty, previousColor: 6), // TK13: nội thất xám, không nổi hơn tường
             [nameof(DeployStroke.Axis)] = new DeployLayerStyle("TPA_TK_TRUC", 1, 13, "CENTER"),
             [nameof(DeployStroke.Frame)] = new DeployLayerStyle(DeployFrameSettings.DefaultLayer, 8, 18, "DASHED"),
             [Hatch] = new DeployLayerStyle("TPA_TK_HATCH", 8, 9, string.Empty),
-            [Dim] = new DeployLayerStyle("TPA_TK_DIM", 3, 13, string.Empty),
-            [Text] = new DeployLayerStyle("TPA_TK_CHU", 2, 18, string.Empty),
+            [Dim] = new DeployLayerStyle("TPA_TK_DIM", 8, 13, string.Empty, previousColor: 3), // TK13: dim dịu (xám)
+            [Text] = new DeployLayerStyle("TPA_TK_CHU", 7, 18, string.Empty, previousColor: 2),
         };
 
         public static DeployLayerStyle For(DeployStroke stroke) => Styles[stroke.ToString()];

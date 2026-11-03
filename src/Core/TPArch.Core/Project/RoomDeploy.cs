@@ -135,6 +135,18 @@ namespace TPArch.Core.Project
         [DataMember(Name = "targets", Order = 9)]
         public List<string> Targets { get; set; } = null!;
 
+        /// <summary>Khoảng viền → hình, mm GIẤY (TK13: viền bao cả dim / cos; nhân tỷ lệ từng hình). Thay <see cref="Offset"/> (mm bản vẽ, khóa cũ — bỏ qua).</summary>
+        [DataMember(Name = "offsetMm", Order = 10)]
+        public double OffsetPaper { get; set; }
+
+        /// <summary>Bán kính bo góc, mm giấy. Thay <see cref="Radius"/>.</summary>
+        [DataMember(Name = "radiusMm", Order = 11)]
+        public double RadiusPaper { get; set; }
+
+        /// <summary>Bề dày nét viền (global width của polyline), mm giấy — nhân tỷ lệ hình (người dùng 03/11); 0 = nét mảnh.</summary>
+        [DataMember(Name = "width", Order = 12)]
+        public double Width { get; set; }
+
         public bool Enabled => Style != DeployFrameStyles.None;
 
         public bool Applies(string key) => Enabled && (Targets.Count == 0 || Targets.Contains(key, StringComparer.OrdinalIgnoreCase));
@@ -158,6 +170,9 @@ namespace TPArch.Core.Project
             Targets = (Targets ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
             Offset = Math.Max(0, Offset);
             Radius = Math.Max(0, Radius);
+            OffsetPaper = Math.Max(0, OffsetPaper);
+            RadiusPaper = Math.Max(0, RadiusPaper);
+            Width = Math.Max(0, Width);
             Color = Color >= 1 && Color <= 255 ? Color : 8;
         }
 
@@ -174,6 +189,9 @@ namespace TPArch.Core.Project
             LineWeight = 18;
             LinetypeScale = 0;
             Targets = new List<string>();
+            OffsetPaper = 4;
+            RadiusPaper = 4;
+            Width = 0.3;
         }
     }
 
@@ -272,6 +290,16 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sources", Order = 23)]
         public List<string> Sources { get; set; } = null!;
 
+        /// <summary>
+        /// Mỗi hình một khung giấy (TK13, người dùng chốt 03/11: ô chọn, mặc định tách — bộ mới lấy theo lần trước trên máy). Tắt = gộp một khung. Bộ cũ (không có khóa) = gộp.
+        /// </summary>
+        [DataMember(Name = "sheetPerView", Order = 24)]
+        public bool SheetPerView { get; set; }
+
+        /// <summary>Handle các khung bản vẽ đã đặt (mỗi hình một khung).</summary>
+        [DataMember(Name = "sheetHandles", Order = 25)]
+        public List<long> SheetHandles { get; set; } = null!;
+
         public RoomDeploy Clone()
         {
             var copy = (RoomDeploy)MemberwiseClone();
@@ -280,6 +308,7 @@ namespace TPArch.Core.Project
             copy.Frame = Frame.Clone();
             copy.Handles = Handles.ToList();
             copy.Sources = Sources.ToList();
+            copy.SheetHandles = SheetHandles.ToList();
             return copy;
         }
 
@@ -301,6 +330,7 @@ namespace TPArch.Core.Project
             Handles = (Handles ?? new List<long>()).Where(h => h != 0).ToList();
             SourceHash ??= string.Empty;
             Sources = (Sources ?? new List<string>()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+            SheetHandles = (SheetHandles ?? new List<long>()).Where(h => h != 0).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -330,6 +360,8 @@ namespace TPArch.Core.Project
             Handles = new List<long>();
             SourceHash = string.Empty;
             Sources = new List<string>();
+            SheetPerView = false;
+            SheetHandles = new List<long>();
         }
     }
 

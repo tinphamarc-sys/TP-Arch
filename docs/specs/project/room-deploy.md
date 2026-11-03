@@ -168,3 +168,21 @@ Người dùng thử TK2–TK5 và gửi review dài kèm ảnh hồ sơ mẫu I
   `PlacePaper / PlaceLandscape` (không bao giờ nhỏ hơn bộ) + cảnh báo; xem trước vẽ tờ giấy đó viền cam.
 - Khoảng cách mặc định giữa các hình 15 → 10 mm giấy.
 
+### TK13 — review lần 2 (03/11, đã code)
+
+Người dùng chốt: mô hình gốc giữ nguyên chỗ người vẽ đặt (bộ triển khai là đầu ra, đặt riêng); thiếu sàn / trần thật → vẽ theo cấu tạo phòng (dầm chỉ vẽ khi có thật);
+mỗi hình một khung giấy = ô chọn, mặc định bật.
+- **Ký hiệu = block có thuộc tính** (Core `DeploySymbol`, `DeploySymbolKinds`): tag phòng `TPA_TK_TAG_<băm>` (TEN_PHONG, SO_DT, COS + tam giác), ký hiệu mặt cắt
+  `TPA_TK_KHMC_<băm>` (MC1…MCn), cos `TPA_TK_COS_<băm>` (COS), mã cửa `TPA_TK_MA_<băm>` (MA). Tên block = băm hình học + vị trí thuộc tính (không gồm giá trị); hình trong
+  block trên layer 0 ByBlock. Vân tay block reference gồm chữ thuộc tính → sửa bằng EATTEDIT là sửa tay, ⟳ giữ. Bỏ `DeployMark`.
+- **Mặt cắt**: dim trái 2 hàng (chi tiết: 0 · bậu · đỉnh cửa · trần; tổng thể: 0 · trần · đáy dầm · sàn trên), bỏ chuỗi phải (cos đã có); lớp mỏng thay bằng ghi chú cấu
+  tạo (`LayerNotes`: đường dẫn + chấm + chữ từng lớp, ở đoạn tường trống rộng nhất); số đoạn dim ngắn ra ngoài đoạn, so le (`Chain`).
+- **Viền** sau dim / cos (`FrameAround`): bọc mọi thứ trừ tên hình; `DeployFrameSettings.OffsetPaper / RadiusPaper / Width` (mm giấy, khóa mới — `Offset` / `Radius`
+  cũ bỏ qua); polyline `ConstantWidth` = Width × tỷ lệ.
+- **Mỗi hình một khung** (`RoomDeploy.SheetPerView`, `SheetHandles`; `RoomDeployDrawing.Sheets`, `RoomViewDrawing.Scale`): tỷ lệ tự = tỷ lệ chuẩn lớn nhất mà
+  hình vừa vùng vẽ khổ chọn; không tự = tỷ lệ bộ, khổ chọn / nhỏ nhất vừa; khung xếp hàng từ trái (cách 20 mm giấy), hình giữa vùng vẽ. Renderer cao chữ + kiểu dim theo tỷ
+  lệ từng hình; lệnh tạo một khung bản vẽ / hình (`ISheetPlacer`). Bố trí (quanh / hàng / lưới) chỉ dùng khi gộp.
+- **Màu / dim**: layer TPA_TK_DIM, TPA_TK_NOITHAT xám (8), TPA_TK_CHU trắng (7) — layer còn màu mặc định cũ tự đổi (`DeployLayerStyle.PreviousColor`); kiểu dim riêng
+  `TPA_TK_DIM_<tỷ lệ>` (chữ 2 mm, tick 0,8, màu theo layer).
+- **Xem trước**: góc bo đúng chiều (sửa lỗi bulge), hatch có mẫu (gạch chéo / chấm bê tông), ký hiệu block, nhiều tờ giấy.
+

@@ -44,12 +44,12 @@ namespace TPArch.Module.Project.Views
         private static readonly Brush Dark = Freeze(new SolidColorBrush(Color.FromRgb(0x8A, 0x92, 0x9C)));
         private static readonly Brush FurnitureBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xC7, 0x8B, 0xD8)));
         private static readonly Brush AxisBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE5, 0x73, 0x73)));
-        private static readonly Brush HatchBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x66, 0x8A, 0x92, 0x9C)));
-        private static readonly Brush ConcreteBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x88, 0x9A, 0xA0, 0xA8)));
+        private static readonly Brush HatchBrush = PatternBrush(concrete: false);
+        private static readonly Brush ConcreteBrush = PatternBrush(concrete: true);
         private static readonly Brush FootprintBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x40, 0xC7, 0x8B, 0xD8)));
         private static readonly Brush TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)));
-        private static readonly Brush DimBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4F, 0xC3, 0xF7)));
-        private static readonly Brush DimText = Freeze(new SolidColorBrush(Color.FromRgb(0x81, 0xD4, 0xFA)));
+        private static readonly Brush DimBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7A, 0x82, 0x8C))); // dim xám như layer TPA_TK_DIM (TK13)
+        private static readonly Brush DimText = Freeze(new SolidColorBrush(Color.FromRgb(0xA8, 0xAE, 0xB6)));
         private static readonly Brush Accent = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0x60, 0x3D)));
         private static readonly Brush AccentFill = Freeze(new SolidColorBrush(Color.FromArgb(0x70, 0xF2, 0x60, 0x3D)));
         private static readonly Pen DimPen = Freeze(new Pen(DimBrush, 0.7));
@@ -188,14 +188,14 @@ namespace TPArch.Module.Project.Views
                 return;
             }
 
-            Sheet? sheet = SheetOf(drawing);
-            Transform2? fit = Fit(drawing, sheet);
+            List<Sheet> sheets = SheetsOf(drawing);
+            Transform2? fit = Fit(drawing, sheets);
             if (fit is null)
             {
                 return;
             }
 
-            if (sheet != null)
+            foreach (Sheet sheet in sheets)
             {
                 DrawSheet(dc, sheet, fit);
             }
@@ -259,7 +259,8 @@ namespace TPArch.Module.Project.Views
 
             if (view.Frame != null)
             {
-                dc.DrawGeometry(null, PenFor(DeployStroke.Frame), PolylineGeometry(view.Frame, P));
+                double width = view.Frame.Width * s;
+                dc.DrawGeometry(null, width > 1 ? Pen(Dark, width, DashStyles.Dash) : PenFor(DeployStroke.Frame), PolylineGeometry(view.Frame, P));
             }
 
             foreach ((Vector2 center, double radius) in view.Circles)
@@ -277,9 +278,9 @@ namespace TPArch.Module.Project.Views
                 DrawDim(dc, dim, P, textHeight * s);
             }
 
-            foreach (DeployMark mark in view.Marks)
+            foreach (DeploySymbol symbol in view.Symbols)
             {
-                DrawMark(dc, mark, P(mark.At), Math.Max(3, textHeight * s));
+                DrawSymbol(dc, symbol, p => P(symbol.At + p), s, isSelected(symbol.Source));
             }
 
             if (view.TitleBlock is DeployTitle title)
@@ -321,19 +322,38 @@ namespace TPArch.Module.Project.Views
             DrawText(dc, dim.Text, P(dim.TextAt), size * 0.9, DimText, dim.TextRotation ?? (dim.B - dim.A).Angle);
         }
 
-        private static void DrawMark(DrawingContext dc, DeployMark mark, Point tip, double size)
+        /// <summary>Ký hiệu block thuộc tính: nét, vòng, tô đặc, chữ thuộc tính (giá trị).</summary>
+        private static void DrawSymbol(DrawingContext dc, DeploySymbol symbol, Func<Vector2, Point> P, double scale, bool selected)
         {
-            var triangle = new StreamGeometry();
-            using (StreamGeometryContext c = triangle.Open())
+            Brush brush = selected ? Accent : TextBrush;
+            Pen pen = Pen(brush, 0.8);
+            foreach (Segment2 line in symbol.Lines)
             {
-                c.BeginFigure(tip, true, true);
-                c.LineTo(new Point(tip.X - (size * 0.6), tip.Y - size), true, false);
-                c.LineTo(new Point(tip.X + (size * 0.6), tip.Y - size), true, false);
+                dc.DrawLine(pen, P(line.Start), P(line.End));
             }
 
-            triangle.Freeze();
-            dc.DrawGeometry(null, Pen(TextBrush, 0.8), triangle);
-            DrawText(dc, mark.Cos, new Point(tip.X + (size * 0.8) + (mark.Cos.Length * size * 0.3), tip.Y - (size * 1.5)), size, TextBrush, 0);
+            foreach ((Vector2 center, double radius) in symbol.Circles)
+            {
+                dc.DrawEllipse(null, pen, P(center), radius * scale, radius * scale);
+            }
+
+            foreach (List<Vector2> fill in symbol.Fills.Where(f => f.Count >= 3))
+            {
+                dc.DrawGeometry(brush, null, Polygons(new[] { fill.Select(P) }));
+            }
+
+            foreach (DeployAttribute attribute in symbol.Attributes)
+            {
+                double size = attribute.Height * scale;
+                Point at = P(attribute.Position);
+                if (!attribute.Centered)
+                {
+                    double w = ViewRules.EstimateWidth(attribute.Value, attribute.Height) * scale;
+                    at = new Point(at.X + (w / 2), at.Y - (size / 2));
+                }
+
+                DrawText(dc, attribute.Value, at, size, brush, 0);
+            }
         }
 
         private static Pen PenFor(DeployStroke kind) => kind switch
@@ -453,7 +473,7 @@ namespace TPArch.Module.Project.Views
                     Point pb = P(b);
                     double chord = (pb - pa).Length;
                     double radius = chord / (2 * Math.Sin(sweep / 2));
-                    c.ArcTo(pb, new Size(radius, radius), 0, sweep > Math.PI, bulge > 0 ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, true, false);
+                    c.ArcTo(pb, new Size(radius, radius), 0, sweep > Math.PI, bulge > 0 ? SweepDirection.Counterclockwise : SweepDirection.Clockwise, true, false);
                 }
             }
 
@@ -469,7 +489,7 @@ namespace TPArch.Module.Project.Views
         private string? HitTest(Point screen)
         {
             RoomDeployDrawing? drawing = Drawing;
-            Transform2? fit = drawing is null ? null : Fit(drawing, SheetOf(drawing));
+            Transform2? fit = drawing is null ? null : Fit(drawing, SheetsOf(drawing));
             if (drawing is null || fit is null)
             {
                 return null;
@@ -499,6 +519,16 @@ namespace TPArch.Module.Project.Views
                 foreach (DeployLine line in view.Lines)
                 {
                     Consider(line.Source, line.Line.DistanceTo(p));
+                }
+
+                foreach (DeploySymbol symbol in view.Symbols)
+                {
+                    (Vector2 lo, Vector2 hi) = symbol.LocalBounds();
+                    Vector2 q = p - symbol.At;
+                    if (q.X >= lo.X && q.X <= hi.X && q.Y >= lo.Y && q.Y <= hi.Y)
+                    {
+                        Consider(symbol.Source, tolerance * 0.5);
+                    }
                 }
 
                 foreach (DeployPolyline polyline in view.Polylines)
@@ -553,37 +583,67 @@ namespace TPArch.Module.Project.Views
 
         // ---------- Khổ giấy + biến đổi ----------
 
-        /// <summary>Khổ giấy quanh bộ: tờ giấy đặt sao cho bộ nằm giữa vùng vẽ (như lệnh đặt thật).</summary>
-        private Sheet? SheetOf(RoomDeployDrawing drawing)
+        /// <summary>
+        /// Khổ giấy: mỗi hình một khung (TK13) → các khung đã xếp sẵn của bộ; gộp → một tờ giấy đặt sao cho bộ nằm giữa vùng vẽ (như lệnh đặt thật). Khổ chọn không đủ →
+        /// vẽ khổ sẽ đặt thật (gợi ý), viền cam.
+        /// </summary>
+        private List<Sheet> SheetsOf(RoomDeployDrawing drawing)
         {
-            DeploySheet sheet = drawing.Sheet;
-            if (!ShowSheet || sheet is null || sheet.Paper.Length == 0 || !(drawing.Scale > 0))
+            var result = new List<Sheet>();
+            if (!ShowSheet)
             {
-                return null;
+                return result;
             }
 
-            // Khổ chọn không đủ → vẽ khổ sẽ đặt thật (gợi ý), viền cam để thấy là đã đổi khổ.
+            if (drawing.Sheets.Count > 0)
+            {
+                for (int i = 0; i < drawing.Sheets.Count && i < drawing.Views.Count; i++)
+                {
+                    DeploySheet x = drawing.Sheets[i];
+                    double scale = drawing.Views[i].Scale > 0 ? drawing.Views[i].Scale : drawing.Scale;
+                    (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(x.PlacePaper, x.PlaceLandscape, scale);
+                    result.Add(new Sheet
+                    {
+                        Min = x.Origin,
+                        Max = x.Origin + new Vector2(x.Width, x.Height),
+                        AreaMin = x.Origin + areaMin,
+                        AreaMax = x.Origin + areaMax,
+                        TitleTop = x.Origin.Y + areaMin.Y - (SheetFit.Padding * scale),
+                        Overflow = !x.Fits,
+                    });
+                }
+
+                return result;
+            }
+
+            DeploySheet sheet = drawing.Sheet;
+            if (sheet is null || sheet.Paper.Length == 0 || !(drawing.Scale > 0))
+            {
+                return result;
+            }
+
             string paper = sheet.PlacePaper;
             bool landscape = sheet.PlaceLandscape;
             (double w, double h) = SheetRules.Size(new SheetFrame { Paper = paper, Landscape = landscape, Scale = drawing.Scale });
-            (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(paper, landscape, drawing.Scale);
-            Vector2 shift = ((drawing.Min + drawing.Max) / 2) - ((areaMin + areaMax) / 2);
-            return new Sheet
+            (Vector2 aMin, Vector2 aMax) = SheetFit.DrawingArea(paper, landscape, drawing.Scale);
+            Vector2 shift = ((drawing.Min + drawing.Max) / 2) - ((aMin + aMax) / 2);
+            result.Add(new Sheet
             {
                 Min = shift,
                 Max = shift + new Vector2(w, h),
-                AreaMin = areaMin + shift,
-                AreaMax = areaMax + shift,
-                TitleTop = shift.Y + (areaMin.Y - (SheetFit.Padding * drawing.Scale)),
+                AreaMin = aMin + shift,
+                AreaMax = aMax + shift,
+                TitleTop = shift.Y + (aMin.Y - (SheetFit.Padding * drawing.Scale)),
                 Overflow = !sheet.Fits,
-            };
+            });
+            return result;
         }
 
-        private Transform2? Fit(RoomDeployDrawing drawing, Sheet? sheet)
+        private Transform2? Fit(RoomDeployDrawing drawing, List<Sheet> sheets)
         {
             Vector2 min = drawing.Min;
             Vector2 max = drawing.Max;
-            if (sheet != null)
+            foreach (Sheet sheet in sheets)
             {
                 min = new Vector2(Math.Min(min.X, sheet.Min.X), Math.Min(min.Y, sheet.Min.Y));
                 max = new Vector2(Math.Max(max.X, sheet.Max.X), Math.Max(max.Y, sheet.Max.Y));
@@ -610,6 +670,30 @@ namespace TPArch.Module.Project.Views
             {
                 SelectedSource = null; // cấu kiện không còn trong bộ
             }
+        }
+
+        /// <summary>Mẫu hatch xem trước (gạch chéo / chấm bê tông) theo điểm ảnh — thấy rõ vùng tô của từng lớp cấu tạo.</summary>
+        private static Brush PatternBrush(bool concrete)
+        {
+            var group = new DrawingGroup();
+            using (DrawingContext c = group.Open())
+            {
+                var line = new Pen(new SolidColorBrush(Color.FromArgb(0xB0, 0x9A, 0xA0, 0xA8)), 0.7);
+                c.DrawRectangle(new SolidColorBrush(Color.FromArgb(0x30, 0x9A, 0xA0, 0xA8)), null, new Rect(0, 0, 6, 6));
+                if (concrete)
+                {
+                    c.DrawEllipse(line.Brush, null, new Point(1.5, 1.5), 0.7, 0.7);
+                    c.DrawEllipse(line.Brush, null, new Point(4.5, 4), 0.5, 0.5);
+                }
+                else
+                {
+                    c.DrawLine(line, new Point(0, 6), new Point(6, 0));
+                }
+            }
+
+            var brush = new DrawingBrush(group) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 6, 6), ViewportUnits = BrushMappingMode.Absolute };
+            brush.Freeze();
+            return brush;
         }
 
         private static T Freeze<T>(T freezable)

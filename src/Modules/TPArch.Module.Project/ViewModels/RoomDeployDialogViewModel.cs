@@ -660,6 +660,13 @@ namespace TPArch.Module.Project.ViewModels
         {
             get
             {
+                if (_drawing != null && _drawing.Sheets.Count > 0)
+                {
+                    IEnumerable<string> parts = _drawing.Sheets.Zip(_drawing.Views, (x, v) =>
+                        $"{(v.Key == "plan" ? "MB" : v.Key)} {x.PlacePaper} 1:{v.Scale:0}{(x.Fits ? string.Empty : " (đổi khổ)")}");
+                    return $"{_drawing.Sheets.Count} khung · " + string.Join(" · ", parts);
+                }
+
                 if (_drawing is null || _drawing.Sheet.Paper.Length == 0)
                 {
                     return string.Empty;
@@ -695,17 +702,36 @@ namespace TPArch.Module.Project.ViewModels
             set => SetDeploy(() => _deploy.Frame.Linetype = value?.Id ?? "DASHED");
         }
 
+        /// <summary>Khoảng viền → hình (mm giấy, nhân tỷ lệ từng hình — TK13).</summary>
         public double FrameOffset
         {
-            get => _deploy.Frame.Offset;
-            set => SetDeploy(() => _deploy.Frame.Offset = Math.Max(0, value));
+            get => _deploy.Frame.OffsetPaper;
+            set => SetDeploy(() => _deploy.Frame.OffsetPaper = Math.Max(0, value));
         }
 
+        /// <summary>Bán kính bo góc (mm giấy).</summary>
         public double FrameRadius
         {
-            get => _deploy.Frame.Radius;
-            set => SetDeploy(() => _deploy.Frame.Radius = Math.Max(0, value));
+            get => _deploy.Frame.RadiusPaper;
+            set => SetDeploy(() => _deploy.Frame.RadiusPaper = Math.Max(0, value));
         }
+
+        /// <summary>Bề dày nét viền = global width (mm giấy).</summary>
+        public double FrameWidth
+        {
+            get => _deploy.Frame.Width;
+            set => SetDeploy(() => _deploy.Frame.Width = Math.Max(0, value));
+        }
+
+        /// <summary>Mỗi hình một khung giấy (TK13, mặc định bật).</summary>
+        public bool SheetPerView
+        {
+            get => _deploy.SheetPerView;
+            set => SetDeploy(() => _deploy.SheetPerView = value);
+        }
+
+        /// <summary>Bố trí chỉ có nghĩa khi gộp một khung.</summary>
+        public bool LayoutEditable => !_deploy.SheetPerView;
 
         public string FrameLayer
         {
@@ -1080,7 +1106,7 @@ namespace TPArch.Module.Project.ViewModels
                 nameof(ShowDims), nameof(ShowLevels), nameof(ShowTitles), nameof(ShowOpeningCodes), nameof(Scale), nameof(Gap),
                 nameof(Paper), nameof(Orientation), nameof(AutoScale), nameof(HasPaper), nameof(ScaleEditable),
                 nameof(FrameStyle), nameof(HasFrame), nameof(IsRoundedFrame), nameof(FrameLinetype), nameof(FrameOffset), nameof(FrameRadius), nameof(FrameLayer),
-                nameof(FrameColor), nameof(FrameLineWeight), nameof(FrameLinetypeScale),
+                nameof(FrameColor), nameof(FrameLineWeight), nameof(FrameLinetypeScale), nameof(FrameWidth), nameof(SheetPerView), nameof(LayoutEditable),
             })
             {
                 OnPropertyChanged(name);
