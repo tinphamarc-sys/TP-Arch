@@ -116,7 +116,10 @@ try {
     foreach ($entry in $targets.GetEnumerator()) {
         Write-Host "`n-- Build cho AutoCAD $($entry.Key)" -ForegroundColor Yellow
         & dotnet build $solution -c $Configuration "-p:AcadVersion=$($entry.Key)" --nologo -v minimal
-        if ($LASTEXITCODE -ne 0) { throw "Build cho AutoCAD $($entry.Key) bị lỗi — gửi artifacts\setup-log.txt cho Claude." }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning 'Nếu lỗi là NU1100 / NU1301 (không tải được gói NuGet): kiểm tra máy có mạng, mở được https://api.nuget.org trên trình duyệt; mạng công ty chặn thì nhờ IT mở trang đó.'
+            throw "Build cho AutoCAD $($entry.Key) bị lỗi — gửi artifacts\setup-log.txt cho Claude."
+        }
     }
 
     # ------------------------------------------------------------------ 6. Đóng gói + cài .bundle

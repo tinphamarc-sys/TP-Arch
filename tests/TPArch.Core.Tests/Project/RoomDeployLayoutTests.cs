@@ -334,6 +334,24 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Chosen_Paper_Tries_Other_Layouts_Then_Suggests_Bigger_Paper()
+        {
+            // Quanh mặt bằng gần vuông → khổ ngang tự đổi sang lưới / hàng nếu vừa (người dùng 03/11: khung A3 đè lên hình).
+            RoomDeployDrawing auto = RoomDeployRules.Build(Box(), new RoomDeploy { Paper = "A3", Landscape = true, AutoScale = true });
+            Assert.True(auto.Sheet.Fits);
+            Assert.Equal("A3", auto.Sheet.PlacePaper);
+
+            RoomDeployDrawing tight = RoomDeployRules.Build(Box(), new RoomDeploy { Paper = "A4", Landscape = true, Scale = 50 });
+            Assert.False(tight.Sheet.Fits);
+            Assert.NotEqual(string.Empty, tight.Sheet.SuggestedPaper);
+            Assert.Equal(tight.Sheet.SuggestedPaper, tight.Sheet.PlacePaper);
+            (Vector2 min, Vector2 max) = TPArch.Core.Sheets.SheetFit.DrawingArea(tight.Sheet.PlacePaper, tight.Sheet.PlaceLandscape, tight.Scale);
+            Assert.True(max.X - min.X >= tight.Max.X - tight.Min.X);
+            Assert.True(max.Y - min.Y >= tight.Max.Y - tight.Min.Y);
+            Assert.Contains(tight.Warnings, w => w.Contains("A4") && w.Contains(tight.Sheet.SuggestedPaper));
+        }
+
+        [Fact]
         public void Auto_Paper_Chooses_Smallest_That_Fits()
         {
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { Scale = 50 });

@@ -372,15 +372,19 @@ namespace TPArch.Module.Project.Commands
             RoomDeployDrawing? drawing = result.Drawing;
             double scale = drawing != null && drawing.Scale > 0 ? drawing.Scale : deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale;
             deploy.Scale = scale;
-            DeploySheet? sheet = result.WithSheet && drawing != null && drawing.Sheet.Paper.Length > 0 ? drawing.Sheet : null;
-            if (sheet != null && !sheet.Fits)
+            DeploySheet? fit = result.WithSheet && drawing != null && drawing.Sheet.Paper.Length > 0 ? drawing.Sheet : null;
+            string paper = fit?.PlacePaper ?? string.Empty;
+            bool landscape = fit?.PlaceLandscape ?? true;
+            if (fit != null && !fit.Fits)
             {
-                warnings.Add($"Bộ triển khai lớn hơn vùng vẽ khổ {sheet.Paper} ở 1:{scale:0} — chọn khổ lớn hơn / tỷ lệ nhỏ hơn rồi Cập nhật.");
+                warnings.Add(fit.SuggestedPaper.Length > 0
+                    ? $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — đặt khung {paper} {(landscape ? "ngang" : "dọc")} để không đè hình (đổi khổ / tick Tự ở bảng rồi Cập nhật nếu cần)."
+                    : $"Bộ triển khai lớn hơn khổ A0 ở 1:{scale:0} — đổi tỷ lệ của bộ.");
             }
 
-            string message = sheet is null
+            string message = fit is null
                 ? "\nĐiểm đặt mặt bằng phòng (các mặt cắt xếp quanh): "
-                : $"\nGóc trái dưới khung {sheet.Paper} {(sheet.Landscape ? "ngang" : "dọc")} 1:{scale:0}: ";
+                : $"\nGóc trái dưới khung {paper} {(landscape ? "ngang" : "dọc")} 1:{scale:0}: ";
             PromptPointResult point = ed.GetPoint(new PromptPointOptions(message));
             if (point.Status != PromptStatus.OK)
             {
@@ -390,9 +394,9 @@ namespace TPArch.Module.Project.Commands
             Point3d picked = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
             var sheetOrigin = new Vector2(picked.X, picked.Y);
             Vector2 at = sheetOrigin;
-            if (sheet != null && drawing != null)
+            if (fit != null && drawing != null)
             {
-                (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(sheet.Paper, sheet.Landscape, scale);
+                (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(paper, landscape, scale);
                 at = sheetOrigin + ((areaMin + areaMax) / 2) - ((drawing.Min + drawing.Max) / 2);
             }
 
@@ -410,10 +414,10 @@ namespace TPArch.Module.Project.Commands
                 return;
             }
 
-            if (sheet != null)
+            if (fit != null)
             {
                 ISheetPlacer? placer = ProjectRuntime.Host?.GetService<ISheetPlacer>();
-                long sheetHandle = placer?.CreateSheet("TRIỂN KHAI " + RoomDeployRules.RoomTitle(result.Room, deploy), DeployGroup, sheet.Paper, sheet.Landscape, scale,
+                long sheetHandle = placer?.CreateSheet("TRIỂN KHAI " + RoomDeployRules.RoomTitle(result.Room, deploy), DeployGroup, paper, landscape, scale,
                     sheetOrigin.X, sheetOrigin.Y) ?? 0; // NGOÀI transaction (module Bộ bản vẽ tự mở)
                 if (sheetHandle != 0)
                 {
@@ -429,7 +433,7 @@ namespace TPArch.Module.Project.Commands
             int elevations = deploy.Elevations.Count(e => e.Enabled);
             ed.WriteMessage($"\nTP-Arch: đã triển khai {result.Room.Number} {result.Room.Name}: mặt bằng + {elevations} mặt cắt"
                 + (deploy.PlanTemplateIds.Count > 0 ? $" + {deploy.PlanTemplateIds.Count} mặt bằng kịch bản" : string.Empty)
-                + (deploy.SheetHandle != 0 && sheet != null ? $", trong khung {sheet.Paper}" : string.Empty)
+                + (deploy.SheetHandle != 0 ? $", trong khung {paper}" : string.Empty)
                 + ", 1:" + scale.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
                 + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
             PrintWarnings(ed, warnings);

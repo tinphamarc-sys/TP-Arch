@@ -159,3 +159,12 @@ Người dùng thử TK2–TK5 và gửi review dài kèm ảnh hồ sơ mẫu I
   (`RoomDeployDrawing.Sources`); bấm mặt cắt / cạnh → `edge:<n>` tô cạnh mặt bằng + khung mặt cắt.
 - Mẫu (TK5) mang thêm khổ / hướng / tỷ lệ tự / viền / lớp sàn / lớp trần / len.
 
+### Sửa sau thử (03/11) — khung giấy đè hình
+
+Ảnh người dùng: chọn A3 ngang ở 1:50, bộ "quanh mặt bằng" (gần vuông, 346 × 342 mm giấy) lớn hơn vùng vẽ A3 (369 × 215) → khung bản vẽ A3 đè lên mặt cắt dưới.
+- Khổ đã chọn: thử lần lượt bố trí của bộ → Lưới 2 cột → Hàng ngang → Quanh mặt bằng ở mỗi tỷ lệ (tỷ lệ tự: lớn → nhỏ); cái đầu tiên vừa thì dùng
+  (`RoomDeployDrawing.Layout`, chân bảng báo). Ô Bố trí giữ lựa chọn của người dùng.
+- Không bố trí nào vừa: giữ bố trí cần khổ nhỏ nhất; `DeploySheet.SuggestedPaper / SuggestedLandscape` = khổ nhỏ nhất vừa ở tỷ lệ đó; khung bản vẽ đặt bằng
+  `PlacePaper / PlaceLandscape` (không bao giờ nhỏ hơn bộ) + cảnh báo; xem trước vẽ tờ giấy đó viền cam.
+- Khoảng cách mặc định giữa các hình 15 → 10 mm giấy.
+
