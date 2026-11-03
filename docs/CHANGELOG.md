@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.2.5 — 2026-11-03
+
 - Triển khai phòng: chọn khổ giấy mà bộ không vừa → tự xếp lại (lưới 2 cột / hàng ngang); vẫn không vừa thì khung bản vẽ dùng khổ lớn hơn, không còn đè lên hình.
 
 ## 0.2.4 — 2026-11-03
