@@ -794,6 +794,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 705 | In thử ra PDF (nét theo layer) | Phân cấp rõ: nét cắt đậm (0.50), bao 0.35, nhìn thấy 0.25, hatch / dim / trục mảnh; trục CENTER, nét khuất HIDDEN, viền DASHED |
 | 706 | Bộ tạo ở bản trước (cả bộ một block) → ⟳; U / REDO; lưu, đóng, mở lại → ⟳; phòng chữ L / có cạnh cung → Triển khai | Bộ cũ tự chuyển sang neo + nét rời (không còn block cũ); U / REDO đúng; mở lại ⟳ không lỗi, không nét trùng; COPY nét của bộ ra chỗ khác rồi ⟳ → bản copy giữ nguyên, bộ không bị đúp; trích đoạn / bản vẽ kịch bản không chép nét của bộ; phòng chữ L / cung vẫn ra mặt bằng + mặt cắt đúng |
 | 707 | (02/11, Tiêu chuẩn) Bản vẽ có tường gạch → ⚙ Tiêu chuẩn › Vật liệu: đổi hatch + tỷ lệ của vật liệu tường đó → icon Lưu (cam) | Dòng lệnh "đã lưu tiêu chuẩn — đang vẽ lại…", tường đổi hatch / tỷ lệ ngay, không phải bấm ⟳. Bấm Lưu lần nữa khi không đổi gì → không vẽ lại |
+| 708 | (03/11, ảnh khung A3 đè hình) Phòng 4000 × 3000 → Triển khai phòng → Khổ giấy A3 · Ngang, KHÔNG tick Tự, tỷ lệ 50, Đặt vào khung bản vẽ → Triển khai | Xem trước: tờ giấy viền cam, dòng dưới nhóm Khổ giấy "KHÔNG ĐỦ — khung sẽ dùng A2 ngang". Bấm góc khung → khung bản vẽ A2, bộ nằm gọn giữa vùng vẽ, không đè khung tên; dòng lệnh báo đổi khổ |
+| 709 | Như trên nhưng tick Tự | Tỷ lệ tự lên 1:75, bố trí tự đổi sang "Lưới 2 cột" (chân bảng báo), khung A3 chứa hết; ô Bố trí vẫn giữ lựa chọn cũ của bạn |
 
 ## G. Gửi kết quả cho Claude
 

@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng: chọn khổ giấy mà bộ không vừa → tự xếp lại (lưới 2 cột / hàng ngang); vẫn không vừa thì khung bản vẽ dùng khổ lớn hơn, không còn đè lên hình.
+
 ## 0.2.4 — 2026-11-03
 
 - Phòng từ polyline: chọn polyline kín (mặt trong tường) → phòng có tên, diện tích, biên giữ đúng polyline (báo rõ nếu polyline hở / tự cắt / cạnh quá ngắn).

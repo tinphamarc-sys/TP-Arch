@@ -211,7 +211,7 @@ namespace TPArch.Module.Project.Views
 
         private static void DrawSheet(DrawingContext dc, Sheet sheet, Transform2 fit)
         {
-            dc.DrawRectangle(SheetBrush, SheetPen, Box(fit, sheet.Min, sheet.Max));
+            dc.DrawRectangle(SheetBrush, sheet.Overflow ? ViewHighlightPen : SheetPen, Box(fit, sheet.Min, sheet.Max));
             dc.DrawRectangle(null, SheetInnerPen, Box(fit, sheet.AreaMin, sheet.AreaMax));
             if (sheet.TitleTop > sheet.Min.Y)
             {
@@ -562,8 +562,11 @@ namespace TPArch.Module.Project.Views
                 return null;
             }
 
-            (double w, double h) = SheetRules.Size(new SheetFrame { Paper = sheet.Paper, Landscape = sheet.Landscape, Scale = drawing.Scale });
-            (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(sheet.Paper, sheet.Landscape, drawing.Scale);
+            // Khổ chọn không đủ → vẽ khổ sẽ đặt thật (gợi ý), viền cam để thấy là đã đổi khổ.
+            string paper = sheet.PlacePaper;
+            bool landscape = sheet.PlaceLandscape;
+            (double w, double h) = SheetRules.Size(new SheetFrame { Paper = paper, Landscape = landscape, Scale = drawing.Scale });
+            (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(paper, landscape, drawing.Scale);
             Vector2 shift = ((drawing.Min + drawing.Max) / 2) - ((areaMin + areaMax) / 2);
             return new Sheet
             {
@@ -572,6 +575,7 @@ namespace TPArch.Module.Project.Views
                 AreaMin = areaMin + shift,
                 AreaMax = areaMax + shift,
                 TitleTop = shift.Y + (areaMin.Y - (SheetFit.Padding * drawing.Scale)),
+                Overflow = !sheet.Fits,
             };
         }
 
@@ -627,6 +631,9 @@ namespace TPArch.Module.Project.Views
 
             /// <summary>Mép trên dải khung tên.</summary>
             public double TitleTop { get; set; }
+
+            /// <summary>Khổ đã chọn không đủ (đang vẽ khổ gợi ý / khổ vượt).</summary>
+            public bool Overflow { get; set; }
         }
 
         /// <summary>mm → điểm ảnh (Y lật lên trên), tâm hình ở (cx, cy) màn hình.</summary>

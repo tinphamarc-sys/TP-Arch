@@ -368,6 +368,16 @@ namespace TPArch.Core.Project
 
         public bool Fits { get; set; }
 
+        /// <summary>Khổ chọn không đủ → khổ nhỏ nhất vừa ở cùng tỷ lệ (ưu tiên cùng hướng); rỗng = không khổ nào vừa / không cần.</summary>
+        public string SuggestedPaper { get; set; } = string.Empty;
+
+        public bool SuggestedLandscape { get; set; } = true;
+
+        /// <summary>Khổ đặt khung bản vẽ: khổ chọn nếu vừa, không thì khổ gợi ý (khung không đè hình).</summary>
+        public string PlacePaper => Fits || SuggestedPaper.Length == 0 ? Paper : SuggestedPaper;
+
+        public bool PlaceLandscape => Fits || SuggestedPaper.Length == 0 ? Landscape : SuggestedLandscape;
+
         /// <summary>Kích thước nội dung (mm giấy).</summary>
         public double ContentWidth { get; set; }
 
@@ -387,6 +397,9 @@ namespace TPArch.Core.Project
         public Dictionary<string, string> Sources { get; } = new Dictionary<string, string>();
 
         public DeploySheet Sheet { get; set; } = new DeploySheet();
+
+        /// <summary>Bố trí dùng thật — khổ chọn không vừa với bố trí của bộ → tự thử bố trí khác (TK11, người dùng 03/11: khung A3 đè lên hình).</summary>
+        public string Layout { get; set; } = RoomDeployLayouts.Around;
 
         /// <summary>Tỷ lệ dùng thật (tự chọn tỷ lệ → khác <see cref="RoomDeploy.Scale"/>).</summary>
         public double Scale { get; set; }
@@ -602,7 +615,15 @@ namespace TPArch.Core.Project
 
             if (chosen != null && !chosen.Sheet.Fits && deploy.Paper.Length > 0)
             {
-                chosen.Warnings.Add($"Bộ triển khai lớn hơn vùng vẽ khổ {deploy.Paper} {(deploy.Landscape ? "ngang" : "dọc")} ở 1:{chosen.Scale:0} — chọn khổ lớn hơn hoặc tỷ lệ nhỏ hơn.");
+                DeploySheet sheet = chosen.Sheet;
+                string suggestion = sheet.SuggestedPaper.Length > 0
+                    ? $" — khung bản vẽ sẽ dùng {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}"
+                    : string.Empty;
+                chosen.Warnings.Insert(0, $"Khổ {deploy.Paper} {(deploy.Landscape ? "ngang" : "dọc")} không đủ ở 1:{chosen.Scale:0}{suggestion}. Chọn khổ lớn hơn hoặc tick Tự (tỷ lệ).");
+            }
+            else if (chosen != null && chosen.Layout != RoomDeployLayouts.Normalize(deploy.Layout))
+            {
+                chosen.Warnings.Insert(0, $"Bố trí đổi sang \"{LayoutName(chosen.Layout)}\" để vừa khổ {deploy.Paper}.");
             }
 
             return chosen!;
@@ -635,7 +656,53 @@ namespace TPArch.Core.Project
                 drawing.Views.Add(Plan(input, analysis, deploy, drawing.Elevations, t, scaleText, template.Id, template.Name));
             }
 
-            Arrange(drawing.Views, deploy, t, scale);
+            // Khổ đã chọn: bố trí của bộ không vừa → thử bố trí khác (quanh mặt bằng gần vuông, khổ ngang cần hàng / lưới); không cái nào vừa → giữ bố trí của bộ.
+            string preferred = RoomDeployLayouts.Normalize(deploy.Layout);
+            IEnumerable<string> layouts = deploy.Paper.Length > 0
+                ? new[] { preferred, RoomDeployLayouts.Grid, RoomDeployLayouts.Row, RoomDeployLayouts.Around }.Distinct()
+                : new[] { preferred };
+            string best = preferred;
+            int bestRank = int.MaxValue;
+            foreach (string layout in layouts)
+            {
+                Place(drawing, deploy, layout, t, scale);
+                if (drawing.Sheet.Fits)
+                {
+                    return drawing;
+                }
+
+                // Không bố trí nào vừa → giữ bố trí cần khổ nhỏ nhất (khung bản vẽ gợi ý nhỏ nhất); bằng nhau → bố trí của bộ.
+                int rank = SuggestionRank(drawing.Sheet);
+                if (rank < bestRank)
+                {
+                    bestRank = rank;
+                    best = layout;
+                }
+            }
+
+            if (drawing.Layout != best)
+            {
+                Place(drawing, deploy, best, t, scale);
+            }
+
+            return drawing;
+        }
+
+        private static int SuggestionRank(DeploySheet sheet)
+        {
+            int index = SheetPapers.All.ToList().IndexOf(sheet.SuggestedPaper);
+            return index < 0 ? int.MaxValue - 1 : (index * 2) + (sheet.SuggestedLandscape == sheet.Landscape ? 0 : 1);
+        }
+
+        /// <summary>Tên bố trí hiện cho người dùng.</summary>
+        public static string LayoutName(string layout) =>
+            layout == RoomDeployLayouts.Row ? "Hàng ngang" : layout == RoomDeployLayouts.Grid ? "Lưới 2 cột" : "Quanh mặt bằng";
+
+        /// <summary>Xếp hình theo <paramref name="layout"/> → khung bao + khổ.</summary>
+        private static void Place(RoomDeployDrawing drawing, RoomDeploy deploy, string layout, double t, double scale)
+        {
+            drawing.Layout = layout;
+            Arrange(drawing.Views, deploy, layout, t, scale);
             if (drawing.Views.Count > 0)
             {
                 drawing.Min = new Vector2(drawing.Views.Min(v => v.PlacedMin.X), drawing.Views.Min(v => v.PlacedMin.Y));
@@ -643,7 +710,6 @@ namespace TPArch.Core.Project
             }
 
             drawing.Sheet = FitSheet(drawing, deploy, scale);
-            return drawing;
         }
 
         /// <summary>Khổ giấy: khổ chọn → kiểm tra vừa; tự chọn → khổ nhỏ nhất vừa (A4 → A0) theo hướng chọn.</summary>
@@ -661,6 +727,21 @@ namespace TPArch.Core.Project
                 {
                     sheet.Fits = true;
                     return sheet;
+                }
+            }
+
+            // Khổ chọn không đủ → gợi ý khổ nhỏ nhất vừa (cùng hướng trước) để đặt khung bản vẽ không đè hình.
+            foreach (bool landscape in new[] { deploy.Landscape, !deploy.Landscape })
+            {
+                foreach (string paper in SheetPapers.All)
+                {
+                    (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, landscape, scale);
+                    if (max.X - min.X >= w && max.Y - min.Y >= h)
+                    {
+                        sheet.SuggestedPaper = paper;
+                        sheet.SuggestedLandscape = landscape;
+                        return sheet;
+                    }
                 }
             }
 
@@ -1548,9 +1629,9 @@ namespace TPArch.Core.Project
         /// Quanh mặt bằng: A trên, B phải, C dưới, D trái (B / D cùng chân sàn); hàng ngang: chân sàn mọi mặt cắt thẳng hàng; lưới: mặt bằng trái, mặt cắt 2 cột phải.
         /// Chỗ đặt bắt theo lưới 5 mm giấy. Kịch bản: hàng bên phải.
         /// </summary>
-        private static void Arrange(List<RoomViewDrawing> views, RoomDeploy deploy, double t, double scale)
+        private static void Arrange(List<RoomViewDrawing> views, RoomDeploy deploy, string layout, double t, double scale)
         {
-            double gap = deploy.Gap > 0 ? deploy.Gap : t * 6;
+            double gap = deploy.Gap > 0 ? deploy.Gap : t * 4; // 10 mm giấy
             double snap = 5 * scale;
             RoomViewDrawing plan = views[0];
             plan.Offset = Vector2.Zero;
@@ -1559,14 +1640,14 @@ namespace TPArch.Core.Project
             List<RoomViewDrawing> scenarios = views.Where(v => v.Kind == RoomViewDrawing.ScenarioKind).ToList();
             Vector2 Snap(Vector2 p) => new Vector2(Math.Round(p.X / snap) * snap, Math.Round(p.Y / snap) * snap);
 
-            if (deploy.Layout == RoomDeployLayouts.Row || deploy.Layout == RoomDeployLayouts.Grid)
+            if (layout == RoomDeployLayouts.Row || layout == RoomDeployLayouts.Grid)
             {
-                int columns = deploy.Layout == RoomDeployLayouts.Grid ? 2 : Math.Max(1, sections.Count);
+                int columns = layout == RoomDeployLayouts.Grid ? 2 : Math.Max(1, sections.Count);
                 double sectionHeight = sections.Count > 0 ? sections.Max(s => s.Max.Y - s.Min.Y) : 0;
                 double startX = plan.Max.X + gap;
                 double rowTop = (plan.Min.Y + plan.Max.Y) / 2;
                 double baseline = sections.Count > 0 ? rowTop - ((sections.Max(s => s.Max.Y) + sections.Min(s => s.Min.Y)) / 2) : 0;
-                if (deploy.Layout == RoomDeployLayouts.Grid)
+                if (layout == RoomDeployLayouts.Grid)
                 {
                     baseline = plan.Max.Y - sections.Select(s => s.Max.Y).DefaultIfEmpty(0).Max();
                 }
