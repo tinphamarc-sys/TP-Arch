@@ -796,6 +796,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 707 | (02/11, Tiêu chuẩn) Bản vẽ có tường gạch → ⚙ Tiêu chuẩn › Vật liệu: đổi hatch + tỷ lệ của vật liệu tường đó → icon Lưu (cam) | Dòng lệnh "đã lưu tiêu chuẩn — đang vẽ lại…", tường đổi hatch / tỷ lệ ngay, không phải bấm ⟳. Bấm Lưu lần nữa khi không đổi gì → không vẽ lại |
 | 708 | (03/11, ảnh khung A3 đè hình) Phòng 4000 × 3000 → Triển khai phòng → Khổ giấy A3 · Ngang, KHÔNG tick Tự, tỷ lệ 50, Đặt vào khung bản vẽ → Triển khai | Xem trước: tờ giấy viền cam, dòng dưới nhóm Khổ giấy "KHÔNG ĐỦ — khung sẽ dùng A2 ngang". Bấm góc khung → khung bản vẽ A2, bộ nằm gọn giữa vùng vẽ, không đè khung tên; dòng lệnh báo đổi khổ |
 | 709 | Như trên nhưng tick Tự | Tỷ lệ tự lên 1:75, bố trí tự đổi sang "Lưới 2 cột" (chân bảng báo), khung A3 chứa hết; ô Bố trí vẫn giữ lựa chọn cũ của bạn |
+| 710 | (03/11, tự cập nhật) Có bản mới → Cập nhật → tải xong → tắt AutoCAD rồi mở lại NGAY (dưới 5 giây) | Nếu chưa lên bản mới: dòng lệnh "bản … đã tải nhưng CHƯA cài — … đợi khoảng 15 giây rồi mở lại"; `%LocalAppData%\TPArch\Update\apply.log` có dòng `waiting acad <mã>` và `acad <mã>,<mã>`. Tắt hết, đợi 15 giây, mở lại → lên bản mới |
 
 ## G. Gửi kết quả cho Claude
 

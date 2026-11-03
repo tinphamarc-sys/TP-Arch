@@ -30,7 +30,7 @@ Xong. Từ giờ bấm **Actions → release → Run workflow** như cũ: bản 
 ## Người dùng thấy gì
 
 - Mở AutoCAD → vài giây sau đầu bảng công cụ hiện nút **⬆ 0.3.0** (màu cam) + dòng lệnh "có bản mới".
-- Bấm nút → bảng **Có gì mới** → **Cập nhật** → tải xong: "Tắt AutoCAD rồi mở lại để dùng bản mới."
+- Bấm nút → bảng **Có gì mới** → **Cập nhật** → tải xong: "Tắt HẾT AutoCAD, đợi 15 giây rồi mở lại."
 - Tắt AutoCAD → mở lại → dòng lệnh "đã cập nhật lên bản 0.3.0"; tab Trợ giúp có mục **Có gì mới**. Mọi thiết lập giữ nguyên.
 - Tab Trợ giúp có nút **Cập nhật** để kiểm tra bất cứ lúc nào (lệnh `TPA_UPDATE`).
 
@@ -38,6 +38,6 @@ Xong. Từ giờ bấm **Actions → release → Run workflow** như cũ: bản 
 
 - Máy đang dùng bản 0.1.0, 0.2.1 hoặc 0.2.2 phải cài tay bản mới một lần bằng `CAI-DAT.bat` (bộ cập nhật của 0.2.1 / 0.2.2 tải được nhưng không cài được);
   từ đó về sau tự cập nhật.
-- Tải xong mà mở lại vẫn bản cũ: tắt HẾT các cửa sổ AutoCAD, đợi ~10 giây rồi mở. Vẫn cũ → gửi file `%LocalAppData%\TPArch\Update\apply.log`.
+- Tải xong mà mở lại vẫn bản cũ (dòng lệnh báo "đã tải nhưng CHƯA cài"): AutoCAD cũ chưa thoát hẳn lúc mở lại — tắt HẾT các cửa sổ AutoCAD, đợi ~15 giây (Task Manager không còn acad.exe) rồi mở. File log ghi cả mã tiến trình AutoCAD đang chờ. Vẫn cũ → gửi file `%LocalAppData%\TPArch\Update\apply.log`.
 - Bản thử nhánh (`THU-NHANH.bat`) không tự cập nhật — để không ghi đè bản đang thử.
 - Quên bước 2–3: phát hành vẫn chạy, nhưng có cảnh báo vàng "Chưa có secret RELEASES_TOKEN" và tool của người dùng không thấy bản mới.

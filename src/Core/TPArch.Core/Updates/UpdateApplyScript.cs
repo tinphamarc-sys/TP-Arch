@@ -18,7 +18,8 @@ namespace TPArch.Core.Updates
     /// - chạy NGAY khi tải xong + mỗi lần mở AutoCAD còn bản chờ cài (không đợi AutoCAD gọi Terminate lúc đóng — có máy không gọi / tiến trình con bị đóng theo);
     /// - script truyền bằng <c>-EncodedCommand</c> (chính sách chặn file .ps1 không áp dụng), tiến trình chờ tạo qua WMI <c>Win32_Process.Create</c> để
     ///   KHÔNG là con của acad.exe (AutoCAD đóng không kéo theo); một khóa mutex → chỉ một tiến trình chờ;
-    /// - chờ mọi acad.exe thoát → đổi tên gói cũ → chép gói mới → bỏ dấu tải từ Internet → xóa gói cũ; lỗi → trả gói cũ, ghi log.
+    /// - ghi mã tiến trình acad.exe đang chờ (và mỗi lần đổi) vào log — 03/11: tắt / mở lại nhanh, acad.exe cũ chưa thoát hẳn thì gói không thay được, log cho biết vì sao;
+    /// - chờ mọi acad.exe thoát (kiểm lại sau 2 giây) → đổi tên gói cũ → chép gói mới → bỏ dấu tải từ Internet → xóa gói cũ; lỗi → trả gói cũ, ghi log.
     /// Thuần (chỉ dựng chuỗi) — test <c>UpdateApplyScriptTests</c>.
     /// </summary>
     public static class UpdateApplyScript
@@ -42,13 +43,21 @@ namespace TPArch.Core.Updates
             + "if (-not $mutex.WaitOne(0)) { exit }\n"
             + "$backup = $Target + '.old'\n"
             + "try {\n"
-            + "  Write-Log 'waiting'\n"
+            + "  function Get-Acad { (@(Get-Process -Name 'acad' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id }) | Sort-Object) -join ',' }\n"
+            + "  $seen = Get-Acad\n"
+            + "  Write-Log ('waiting acad ' + $seen)\n"
             + "  $deadline = (Get-Date).AddDays(" + waitDays + ")\n"
-            + "  while (Get-Process -Name 'acad' -ErrorAction SilentlyContinue) {\n"
+            + "  while ($true) {\n"
+            + "    $now = Get-Acad\n"
+            + "    if ($now -eq '') {\n"
+            + "      Start-Sleep -Seconds 2\n"
+            + "      if ((Get-Acad) -eq '') { break }\n"
+            + "      continue\n"
+            + "    }\n"
+            + "    if ($now -ne $seen) { Write-Log ('acad ' + $now); $seen = $now }\n"
             + "    if ((Get-Date) -gt $deadline) { Write-Log 'stopped'; exit }\n"
-            + "    Start-Sleep -Seconds 3\n"
+            + "    Start-Sleep -Seconds 2\n"
             + "  }\n"
-            + "  Start-Sleep -Seconds 2\n"
             + "  if (-not (Test-Path (Join-Path $Source 'PackageContents.xml'))) { throw 'update package missing' }\n"
             + "  if (Test-Path $backup) { Remove-Item $backup -Recurse -Force }\n"
             + "  if (Test-Path $Target) { Rename-Item -Path $Target -NewName (Split-Path $backup -Leaf) }\n"

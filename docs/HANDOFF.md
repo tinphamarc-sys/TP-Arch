@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-03 — Claude Code (web), sửa khung giấy đè hình của Triển khai phòng (PR mới; PR #42 đã merge, đã phát hành 0.2.4)
+Cập nhật: 2026-11-03 — Claude Code (web), tự cập nhật báo rõ khi chưa cài (PR mới; PR #43 đã merge, đã phát hành 0.2.5)
 
 ## Đã phát hành
 
@@ -246,6 +246,10 @@ Cập nhật: 2026-11-03 — Claude Code (web), sửa khung giấy đè hình c�
   Để sau: grip trên hình triển khai, mặt bằng lát gạch / trần giật cấp, mặt cắt không gian, bảng thống kê theo phòng, hình đứng đồ nội thất.
 - **Sửa khung giấy đè hình** (ảnh thử 03/11 sau 0.2.4: chọn A3 ở 1:50, khung A3 nhỏ hơn bộ, đè mặt cắt dưới): khổ chọn không vừa → tự thử bố trí lưới / hàng;
   vẫn không vừa → khung dùng khổ gợi ý lớn hơn (`DeploySheet.PlacePaper`) + cảnh báo; khoảng cách hình 10 mm giấy. PR #43 — chờ thử 2 dòng F cuối. Cùng PR: `NuGet.Config` ở gốc repo (chỉ nuget.org) — máy mới thiếu nguồn nuget.org báo NU1100 khi THU-NHANH.
+- **Tự cập nhật 0.2.4 → 0.2.5 chưa lên ở lần mở lại đầu** (ảnh apply.log 03/11: chỉ một dòng `waiting`, AutoCAD mở lại sau ~1 phút; 0.2.3 → 0.2.4 cũng phải tắt / mở
+  2 lần): tiến trình cài vẫn sống, chờ vì còn acad.exe (AutoCAD cũ chưa thoát hẳn / còn cửa sổ khác). Sửa: log ghi mã acad.exe đang chờ + mỗi lần đổi, kiểm lại sau 2 giây,
+  mở AutoCAD khi còn chờ → dòng lệnh báo "đã tải nhưng CHƯA cài", lời nhắc "tắt HẾT, đợi 15 giây". Nếu vẫn lỗi: xem log mã tiến trình để biết acad.exe nào treo;
+  cách chắc hơn (để sau): DLL nạp nhỏ trong gói tự đổi thư mục bản mới lúc AutoCAD khởi động.
 - **Lưu ⚙ Tiêu chuẩn tự vẽ lại** (ảnh 02/11: "chỉnh hatch vật liệu xong không có chỗ nào cập nhật lại cho bản vẽ"): `TPA_SETTINGS_SAVE` có đổi → xếp hàng
   `TpaCommandNames.RefreshAll` (dùng chung với ⟳ đầu khung). Nhánh `claude/jolly-feynman-2xr104` làm lại từ `main`, PR mới. Chờ thử F 707.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai

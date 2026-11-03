@@ -84,7 +84,7 @@ namespace TPArch.Plugin.Updates
         public bool HasUpdate => _available != null;
 
         public string ChipTip => _available is null ? string.Empty
-            : IsStaged(_available.Version) ? $"Bản {_available.Version} đã tải — tắt AutoCAD rồi mở lại"
+            : IsStaged(_available.Version) ? $"Bản {_available.Version} đã tải — tắt hết AutoCAD, đợi 15 giây rồi mở lại"
             : $"Có bản mới {_available.Version} — bấm để xem";
 
         /// <summary>Bản đã tải xong, chờ AutoCAD đóng để cài.</summary>
@@ -260,7 +260,7 @@ namespace TPArch.Plugin.Updates
         {
             Available = info;
             PluginApp.WriteToCommandLine(IsStaged(info.Version)
-                ? $"\nTP-Arch: bản {info.Version} đã tải — tắt AutoCAD rồi mở lại để dùng."
+                ? $"\nTP-Arch: bản {info.Version} đã tải — tắt HẾT AutoCAD, đợi 15 giây rồi mở lại để dùng."
                 : $"\nTP-Arch: có bản mới {info.Version} — bấm nút mũi tên lên cam trên bảng công cụ (hoặc gõ TPA_UPDATE).");
         }
 
@@ -289,6 +289,13 @@ namespace TPArch.Plugin.Updates
             {
                 TryDelete(log);
                 return $"\nTP-Arch: chưa cài được bản {staged} ({reason}). Tắt HẾT các cửa sổ AutoCAD rồi mở lại.";
+            }
+
+            // Tiến trình cài vẫn đang chờ: lúc tắt vẫn còn acad.exe (cửa sổ AutoCAD khác, hoặc mở lại khi AutoCAD cũ chưa thoát hẳn — người dùng 03/11). Nó cài khi
+            // AutoCAD đóng hết lần sau.
+            if (state == ApplyState.Waiting)
+            {
+                return $"\nTP-Arch: bản {staged} đã tải nhưng CHƯA cài — lúc tắt vẫn còn AutoCAD chạy. Tắt HẾT các cửa sổ AutoCAD, đợi khoảng 15 giây rồi mở lại.";
             }
 
             return string.Empty;
