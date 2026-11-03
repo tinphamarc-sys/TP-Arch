@@ -59,11 +59,10 @@ namespace TPArch.UI.Shell
             RefreshCommand = new RelayCommand(() =>
             {
                 // Mô hình trước (tường → cấu kiện → phòng), khung nhìn sau: trích đoạn / bản vẽ kịch bản chép lại từ mô hình đã cập nhật.
-                _commands.Send(TpaCommandNames.WallRegen);
-                _commands.Send(TpaCommandNames.ComponentRegen);
-                _commands.Send(TpaCommandNames.RoomUpdate);
-                _commands.Send(TpaCommandNames.ViewUpdate);
-                _commands.Send(TpaCommandNames.SheetUpdate);
+                foreach (string command in TpaCommandNames.RefreshAll)
+                {
+                    _commands.Send(command);
+                }
             });
 
             TpaPalette.Changed += (sender, args) =>

@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-02 — Claude Code (web), Triển khai phòng TK1–TK5 (PR #40)
+Cập nhật: 2026-11-02 — Claude Code (web), Lưu Tiêu chuẩn tự vẽ lại bản vẽ (PR mới; Triển khai phòng PR #40 đã merge)
 
 ## Đã phát hành
 
@@ -237,7 +237,9 @@ Cập nhật: 2026-11-02 — Claude Code (web), Triển khai phòng TK1–TK5 (P
   TK2 Core `Project/RoomDeploy*.cs` (`tpa.roomdeploy`, `RoomDeployRules.Build` — mặt bằng phòng + mặt đứng cắt từ khối mô hình, `SectionCutter` maxDepth), Cad
   `Services/RoomDeployRenderer` (chép mặt bằng + XCLIP, dim thật, cos), ⟳ trong `ViewUpdater`; TK3 tab **Triển khai** + `TPA_ROOM_DEPLOY` bảng có xem trước
   (`Views/RoomDeployDialog` + `RoomDeployPreview`), dịch vụ `IRoomBuilder` (Nội thất) / `IWallBuilder` (Tường); TK4 mặt bằng kịch bản + khung bản vẽ; TK5 mẫu
-  (`RoomDeployPresets`, %AppData%\TPArch\RoomDeploy). 967 test xanh. **Chờ người dùng thử một lần F 689–706.** Sau: mặt bằng điện, bấm cửa trên mặt đứng → mini panel.
+  (`RoomDeployPresets`, %AppData%\TPArch\RoomDeploy). 967 test xanh. **PR #40 đã merge. Chờ người dùng thử một lần F 689–706.** Sau: mặt bằng điện, bấm cửa trên mặt đứng → mini panel.
+- **Lưu ⚙ Tiêu chuẩn tự vẽ lại** (ảnh 02/11: "chỉnh hatch vật liệu xong không có chỗ nào cập nhật lại cho bản vẽ"): `TPA_SETTINGS_SAVE` có đổi → xếp hàng
+  `TpaCommandNames.RefreshAll` (dùng chung với ⟳ đầu khung). Nhánh `claude/jolly-feynman-2xr104` làm lại từ `main`, PR mới. Chờ thử F 707.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
   thân phụ chữ T; đầu tường hở có trát được bọc lớp vữa. Spec `docs/specs/walls/wall-joins.md`. Chờ thử F 572–573.
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa

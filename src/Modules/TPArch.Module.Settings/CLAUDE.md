@@ -11,7 +11,8 @@
 ## Luồng lưu (rule: nút chỉ gọi lệnh)
 
 Tab sửa bản nháp → bấm Lưu → ViewModel kiểm tra (`SettingsValidator`) → `service.Pending = bản nháp` →
-gửi `TPA_SETTINGS_SAVE` → lệnh ghi NOD `TPA_SETTINGS` + tạo / cập nhật màu layer → `service.RaiseChanged()` → tab nạp lại.
+gửi `TPA_SETTINGS_SAVE` → lệnh ghi NOD `TPA_SETTINGS` + tạo / cập nhật màu layer → `service.RaiseChanged()` → tab nạp lại → tiêu chuẩn có đổi (so JSON)
+thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiện, phòng, khung nhìn, khung bản vẽ — như ⟳ đầu khung; 02/11).
 
 ## Vị trí code
 

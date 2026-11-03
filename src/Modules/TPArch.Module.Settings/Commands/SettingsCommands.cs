@@ -1,8 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Core.Abstractions;
+using TPArch.Core.Persistence;
 using TPArch.Core.Settings;
 using TPArch.Standards;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -41,6 +44,8 @@ namespace TPArch.Module.Settings.Commands
                     return;
                 }
 
+                // Đổi gì thật (vật liệu / hatch / tỷ lệ / layer…) → vẽ lại đối tượng đã có ngay (người dùng 02/11: "chỉnh hatch xong không có chỗ nào cập nhật").
+                bool changed = !string.Equals(JsonCodec.Serialize(service.GetCurrent()), JsonCodec.Serialize(settings), System.StringComparison.Ordinal);
                 doc.Database.Run(tr =>
                 {
                     DrawingSettingsStore.Write(tr, doc.Database, settings);
@@ -48,8 +53,16 @@ namespace TPArch.Module.Settings.Commands
                 });
 
                 service.Pending = null;
-                ed.WriteMessage("\nTP-Arch: đã lưu tiêu chuẩn. Bấm ⟳ để vẽ lại đối tượng đã có.");
                 service.RaiseChanged();
+                if (!changed)
+                {
+                    ed.WriteMessage("\nTP-Arch: đã lưu tiêu chuẩn.");
+                    return;
+                }
+
+                ed.WriteMessage("\nTP-Arch: đã lưu tiêu chuẩn — đang vẽ lại tường, cấu kiện, phòng, khung nhìn theo tiêu chuẩn mới.");
+                // Xếp hàng sau lệnh Lưu (không kèm ESC như CommandInvoker khi đang có lệnh — ESC sẽ hủy lệnh vẽ lại trước đó).
+                doc.SendStringToExecute(string.Concat(TpaCommandNames.RefreshAll.Select(c => "_" + c + " ")), true, false, false);
             }
             catch (System.Exception ex)
             {

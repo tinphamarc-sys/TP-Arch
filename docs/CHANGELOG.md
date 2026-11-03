@@ -9,6 +9,7 @@
 - Phòng từ polyline: chọn polyline kín (mặt trong tường) → phòng có tên, diện tích, biên giữ đúng polyline (báo rõ nếu polyline hở / tự cắt / cạnh quá ngắn).
 - Tường bao phòng: chọn polyline kín → dựng tường theo kiểu đang chọn ở phía ngoài polyline, tự nối góc.
 - Tab mới "Triển khai": chọn một phòng (hoặc polyline) → bảng có xem trước → mặt bằng phòng + 4 mặt đứng nội thất có dim, cos, mã cửa; sửa phòng / cửa / tường rồi ⟳ là bộ vẽ lại.
+- Tiêu chuẩn: đổi hatch / tỷ lệ vật liệu, layer… rồi bấm Lưu là tường, cấu kiện, phòng, khung nhìn trong bản vẽ vẽ lại theo ngay (không cần bấm ⟳).
 - Trong bảng Triển khai: sửa cao trần, lớp sàn, cửa ngay tại chỗ; thêm mặt bằng lát sàn / trần…, đặt sẵn vào khung bản vẽ; lưu thành mẫu để dùng cho phòng sau.
 
 ## 0.2.3 — 2026-11-02
