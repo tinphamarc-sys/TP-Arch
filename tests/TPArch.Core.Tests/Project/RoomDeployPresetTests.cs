@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Interior;
 using TPArch.Core.Project;
+using TPArch.Core.Settings;
 using Xunit;
 
 namespace TPArch.Core.Tests.Project
@@ -117,6 +118,40 @@ namespace TPArch.Core.Tests.Project
             RoomDeployPreset empty = RoomDeployPresetRules.FromJson("{\"presets\":[{\"name\":\"B\"}]}").Presets.Single();
             Assert.Equal(50, empty.Scale);
             Assert.Equal(-1, empty.FloorFinishThickness);
+            Assert.Equal(string.Empty, empty.Paper);
+            Assert.Equal(DeployFrameStyles.None, empty.Frame.Style);
+            Assert.Null(empty.FloorLayers);
+        }
+
+        [Fact]
+        public void Preset_Carries_Paper_Frame_And_Construction_Layers()
+        {
+            var deploy = new RoomDeploy { Paper = "A3", Landscape = false, AutoScale = true };
+            deploy.Frame.Style = DeployFrameStyles.Rounded;
+            deploy.Frame.Radius = 300;
+            deploy.Frame.Targets = new List<string> { "plan", "A" };
+            var room = new Room { CeilingHeight = 2700, SkirtingHeight = 120 };
+            room.FloorLayers.Add(new ConstructionLayer("Gỗ", "wood", 15));
+            room.CeilingLayers.Add(new ConstructionLayer("Thạch cao", "gypsum", 12));
+
+            RoomDeployPreset preset = RoomDeployPresetRules.FromJson(RoomDeployPresetRules.ToJson(new RoomDeployPresetSet
+            {
+                Presets = { RoomDeployPresetRules.FromDeploy("M", deploy, room, false, Templates) },
+            })).Presets.Single();
+            var target = new RoomDeploy();
+            var other = new Room();
+            RoomDeployPresetRules.Apply(preset, target, other, Templates);
+
+            Assert.Equal("A3", target.Paper);
+            Assert.False(target.Landscape);
+            Assert.True(target.AutoScale);
+            Assert.Equal(DeployFrameStyles.Rounded, target.Frame.Style);
+            Assert.Equal(300, target.Frame.Radius);
+            Assert.Equal(new[] { "plan", "A" }, target.Frame.Targets);
+            Assert.Equal(15, other.FloorLayers.Single().Thickness);
+            Assert.Equal(15, other.FloorFinishThickness);
+            Assert.Equal(12, other.CeilingThickness);
+            Assert.Equal(120, other.SkirtingHeight);
         }
     }
 }

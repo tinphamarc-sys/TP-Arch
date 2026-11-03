@@ -63,10 +63,39 @@ namespace TPArch.Core.Project
         [DataMember(Name = "ceilingThickness", Order = 13)]
         public double CeilingThickness { get; set; }
 
+        /// <summary>Khổ giấy (A4…A0; rỗng = tự chọn) — TK11.</summary>
+        [DataMember(Name = "paper", Order = 14)]
+        public string Paper { get; set; } = null!;
+
+        [DataMember(Name = "landscape", Order = 15)]
+        public bool Landscape { get; set; }
+
+        [DataMember(Name = "autoScale", Order = 16)]
+        public bool AutoScale { get; set; }
+
+        /// <summary>Viền bao (TK11).</summary>
+        [DataMember(Name = "frame", Order = 17)]
+        public DeployFrameSettings Frame { get; set; } = null!;
+
+        /// <summary>Lớp sàn (TK7); null = giữ của phòng.</summary>
+        [DataMember(Name = "floorLayers", Order = 18, EmitDefaultValue = false)]
+        public List<Settings.ConstructionLayer>? FloorLayers { get; set; }
+
+        /// <summary>Lớp trần (TK7); null = giữ của phòng.</summary>
+        [DataMember(Name = "ceilingLayers", Order = 19, EmitDefaultValue = false)]
+        public List<Settings.ConstructionLayer>? CeilingLayers { get; set; }
+
+        /// <summary>Cao len chân tường; &lt; 0 = giữ của phòng.</summary>
+        [DataMember(Name = "skirtingHeight", Order = 20)]
+        public double SkirtingHeight { get; set; }
+
         public RoomDeployPreset Clone()
         {
             var copy = (RoomDeployPreset)MemberwiseClone();
             copy.PlanTemplates = PlanTemplates.ToList();
+            copy.Frame = Frame.Clone();
+            copy.FloorLayers = FloorLayers?.Select(l => l.Clone()).ToList();
+            copy.CeilingLayers = CeilingLayers?.Select(l => l.Clone()).ToList();
             return copy;
         }
 
@@ -83,6 +112,11 @@ namespace TPArch.Core.Project
             {
                 Scale = RoomDeploy.DefaultScale;
             }
+
+            Paper = SheetPapers.Normalize(Paper);
+            Frame ??= new DeployFrameSettings();
+            FloorLayers = FloorLayers?.Where(l => l != null && l.Thickness > 0).ToList();
+            CeilingLayers = CeilingLayers?.Where(l => l != null && l.Thickness > 0).ToList();
         }
 
         private void SetDefaults()
@@ -100,6 +134,13 @@ namespace TPArch.Core.Project
             CeilingHeight = 0;
             FloorFinishThickness = -1;
             CeilingThickness = -1;
+            Paper = string.Empty;
+            Landscape = true;
+            AutoScale = false;
+            Frame = new DeployFrameSettings();
+            FloorLayers = null;
+            CeilingLayers = null;
+            SkirtingHeight = -1;
         }
     }
 
@@ -293,6 +334,13 @@ namespace TPArch.Core.Project
                 CeilingHeight = room?.CeilingHeight ?? 0,
                 FloorFinishThickness = room?.FloorFinishThickness ?? -1,
                 CeilingThickness = room?.CeilingThickness ?? -1,
+                Paper = SheetPapers.Normalize(deploy.Paper),
+                Landscape = deploy.Landscape,
+                AutoScale = deploy.AutoScale,
+                Frame = deploy.Frame.Clone(),
+                FloorLayers = room != null && room.FloorLayers.Count > 0 ? room.FloorLayers.Select(l => l.Clone()).ToList() : null,
+                CeilingLayers = room != null && room.CeilingLayers.Count > 0 ? room.CeilingLayers.Select(l => l.Clone()).ToList() : null,
+                SkirtingHeight = room?.SkirtingHeight ?? -1,
             };
         }
 
@@ -318,6 +366,10 @@ namespace TPArch.Core.Project
                 .Select(n => list.FirstOrDefault(t => string.Equals(t.Name, n, StringComparison.OrdinalIgnoreCase)).Id)
                 .Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
             deploy.Preset = preset.Name;
+            deploy.Paper = SheetPapers.Normalize(preset.Paper);
+            deploy.Landscape = preset.Landscape;
+            deploy.AutoScale = preset.AutoScale;
+            deploy.Frame = preset.Frame.Clone();
             if (room != null)
             {
                 if (preset.CeilingHeight > 0)
@@ -334,6 +386,23 @@ namespace TPArch.Core.Project
                 {
                     room.CeilingThickness = preset.CeilingThickness;
                 }
+
+                if (preset.FloorLayers?.Count > 0)
+                {
+                    room.FloorLayers = preset.FloorLayers.Select(l => l.Clone()).ToList();
+                }
+
+                if (preset.CeilingLayers?.Count > 0)
+                {
+                    room.CeilingLayers = preset.CeilingLayers.Select(l => l.Clone()).ToList();
+                }
+
+                if (preset.SkirtingHeight >= 0)
+                {
+                    room.SkirtingHeight = preset.SkirtingHeight;
+                }
+
+                RoomRules.SyncLayers(room);
             }
         }
 

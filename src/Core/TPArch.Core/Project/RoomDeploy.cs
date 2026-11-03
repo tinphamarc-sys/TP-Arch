@@ -29,6 +29,22 @@ namespace TPArch.Core.Project
         [DataMember(Name = "enabled", Order = 4)]
         public bool Enabled { get; set; }
 
+        /// <summary>Mặt cắt này có kích thước (TK7 — mỗi mặt cắt thiết lập riêng).</summary>
+        [DataMember(Name = "dims", Order = 5)]
+        public bool ShowDims { get; set; }
+
+        /// <summary>Vẽ cửa / cửa sổ chi tiết (khuôn, cánh, lanh tô).</summary>
+        [DataMember(Name = "openings", Order = 6)]
+        public bool ShowOpenings { get; set; }
+
+        /// <summary>Vẽ dầm (cắt + nhìn thấy).</summary>
+        [DataMember(Name = "beams", Order = 7)]
+        public bool ShowBeams { get; set; }
+
+        /// <summary>Vẽ trần (lớp trần + khoảng trần).</summary>
+        [DataMember(Name = "ceiling", Order = 8)]
+        public bool ShowCeiling { get; set; }
+
         public RoomDeployElevation Clone() => (RoomDeployElevation)MemberwiseClone();
 
         [OnDeserializing]
@@ -42,6 +58,10 @@ namespace TPArch.Core.Project
             Name = string.Empty;
             EdgeIndex = -1;
             Enabled = true;
+            ShowDims = true;
+            ShowOpenings = true;
+            ShowBeams = true;
+            ShowCeiling = true;
         }
     }
 
@@ -51,10 +71,110 @@ namespace TPArch.Core.Project
         /// <summary>Mặt đứng xếp quanh mặt bằng theo hướng nhìn (A trên, B phải, C dưới, D trái).</summary>
         public const string Around = "around";
 
-        /// <summary>Mặt bằng rồi các mặt đứng thành một hàng ngang.</summary>
+        /// <summary>Mặt bằng rồi các mặt cắt thành một hàng ngang (chân sàn thẳng hàng).</summary>
         public const string Row = "row";
 
-        public static string Normalize(string? value) => value == Row ? Row : Around;
+        /// <summary>Mặt bằng bên trái, các mặt cắt lưới 2 cột bên phải (chân sàn thẳng hàng từng hàng).</summary>
+        public const string Grid = "grid";
+
+        public static string Normalize(string? value) => value == Row || value == Grid ? value! : Around;
+    }
+
+    /// <summary>Kiểu viền bao từng hình (TK11 — người dùng yêu cầu 02/11, tham khảo hồ sơ IGCONS).</summary>
+    public static class DeployFrameStyles
+    {
+        public const string None = "none";
+
+        public const string Rect = "rect";
+
+        public const string Rounded = "rounded";
+
+        public static string Normalize(string? value) => value == Rect || value == Rounded ? value! : None;
+    }
+
+    /// <summary>Viền bao các hình triển khai: kiểu, nét, khoảng cách, bo góc, layer / màu / nét in, hình nào có viền.</summary>
+    [DataContract]
+    public sealed class DeployFrameSettings
+    {
+        public DeployFrameSettings()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "style", Order = 1)]
+        public string Style { get; set; } = null!;
+
+        /// <summary>Kiểu nét AutoCAD: DASHED / CONTINUOUS / DASHDOT.</summary>
+        [DataMember(Name = "linetype", Order = 2)]
+        public string Linetype { get; set; } = null!;
+
+        /// <summary>Khoảng cách viền → hình (mm bản vẽ).</summary>
+        [DataMember(Name = "offset", Order = 3)]
+        public double Offset { get; set; }
+
+        /// <summary>Bán kính bo góc (mm bản vẽ) — kiểu bo góc.</summary>
+        [DataMember(Name = "radius", Order = 4)]
+        public double Radius { get; set; }
+
+        [DataMember(Name = "layer", Order = 5)]
+        public string Layer { get; set; } = null!;
+
+        /// <summary>Màu ACI (1–255).</summary>
+        [DataMember(Name = "color", Order = 6)]
+        public int Color { get; set; }
+
+        /// <summary>Nét in (1/100 mm: 13, 18, 25, 35…).</summary>
+        [DataMember(Name = "lineWeight", Order = 7)]
+        public int LineWeight { get; set; }
+
+        /// <summary>Tỷ lệ nét (LTSCALE riêng); 0 = theo tỷ lệ bản vẽ.</summary>
+        [DataMember(Name = "ltScale", Order = 8)]
+        public double LinetypeScale { get; set; }
+
+        /// <summary>Hình có viền: "plan", tên mặt cắt (A, B…); rỗng = mọi hình.</summary>
+        [DataMember(Name = "targets", Order = 9)]
+        public List<string> Targets { get; set; } = null!;
+
+        public bool Enabled => Style != DeployFrameStyles.None;
+
+        public bool Applies(string key) => Enabled && (Targets.Count == 0 || Targets.Contains(key, StringComparer.OrdinalIgnoreCase));
+
+        public DeployFrameSettings Clone()
+        {
+            var copy = (DeployFrameSettings)MemberwiseClone();
+            copy.Targets = Targets.ToList();
+            return copy;
+        }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Style = DeployFrameStyles.Normalize(Style);
+            Linetype = string.IsNullOrWhiteSpace(Linetype) ? "DASHED" : Linetype.Trim().ToUpperInvariant();
+            Layer = string.IsNullOrWhiteSpace(Layer) ? DefaultLayer : Layer.Trim();
+            Targets = (Targets ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+            Offset = Math.Max(0, Offset);
+            Radius = Math.Max(0, Radius);
+            Color = Color >= 1 && Color <= 255 ? Color : 8;
+        }
+
+        public const string DefaultLayer = "TPA_TK_VIEN";
+
+        private void SetDefaults()
+        {
+            Style = DeployFrameStyles.None;
+            Linetype = "DASHED";
+            Offset = 300;
+            Radius = 300;
+            Layer = DefaultLayer;
+            Color = 8;
+            LineWeight = 18;
+            LinetypeScale = 0;
+            Targets = new List<string>();
+        }
     }
 
     /// <summary>
@@ -119,11 +239,47 @@ namespace TPArch.Core.Project
         [DataMember(Name = "preset", Order = 14)]
         public string Preset { get; set; } = null!;
 
+        /// <summary>Khổ giấy (A4 … A0); rỗng = tự chọn khổ nhỏ nhất vừa (TK11).</summary>
+        [DataMember(Name = "paper", Order = 15)]
+        public string Paper { get; set; } = null!;
+
+        [DataMember(Name = "landscape", Order = 16)]
+        public bool Landscape { get; set; }
+
+        /// <summary>Tự chọn tỷ lệ chuẩn lớn nhất vừa khổ (cần chọn khổ).</summary>
+        [DataMember(Name = "autoScale", Order = 17)]
+        public bool AutoScale { get; set; }
+
+        [DataMember(Name = "frame", Order = 18)]
+        public DeployFrameSettings Frame { get; set; } = null!;
+
+        /// <summary>Handle các đối tượng rời đã vẽ (TK6, ADR-0016) — ⟳ xóa / vẽ lại; nét sửa tay giữ lại.</summary>
+        [DataMember(Name = "handles", Order = 19)]
+        public List<long> Handles { get; set; } = null!;
+
+        /// <summary>Chỗ đặt neo lúc vẽ (dời neo → dời cả bộ).</summary>
+        [DataMember(Name = "anchorX", Order = 20)]
+        public double AnchorX { get; set; }
+
+        [DataMember(Name = "anchorY", Order = 21)]
+        public double AnchorY { get; set; }
+
+        /// <summary>Dấu dữ liệu nguồn lúc vẽ (phòng, tường, cửa…) — khác → tự vẽ lại sau khi sửa cấu kiện.</summary>
+        [DataMember(Name = "sourceHash", Order = 22)]
+        public string SourceHash { get; set; } = null!;
+
+        /// <summary>Mã cấu kiện nguồn đã dùng (tường, cửa, dầm…) — để biết bộ nào cần vẽ lại.</summary>
+        [DataMember(Name = "sources", Order = 23)]
+        public List<string> Sources { get; set; } = null!;
+
         public RoomDeploy Clone()
         {
             var copy = (RoomDeploy)MemberwiseClone();
             copy.Elevations = Elevations.Select(e => e.Clone()).ToList();
             copy.PlanTemplateIds = PlanTemplateIds.ToList();
+            copy.Frame = Frame.Clone();
+            copy.Handles = Handles.ToList();
+            copy.Sources = Sources.ToList();
             return copy;
         }
 
@@ -140,6 +296,11 @@ namespace TPArch.Core.Project
             Elevations = (Elevations ?? new List<RoomDeployElevation>()).Where(e => e != null).ToList();
             PlanTemplateIds = (PlanTemplateIds ?? new List<string>()).Where(t => !string.IsNullOrEmpty(t)).ToList();
             Preset ??= string.Empty;
+            Paper = SheetPapers.Normalize(Paper);
+            Frame ??= new DeployFrameSettings();
+            Handles = (Handles ?? new List<long>()).Where(h => h != 0).ToList();
+            SourceHash ??= string.Empty;
+            Sources = (Sources ?? new List<string>()).Where(s => !string.IsNullOrEmpty(s)).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -162,6 +323,26 @@ namespace TPArch.Core.Project
             PlanTemplateIds = new List<string>();
             SheetHandle = 0;
             Preset = string.Empty;
+            Paper = string.Empty;
+            Landscape = true;
+            AutoScale = false;
+            Frame = new DeployFrameSettings();
+            Handles = new List<long>();
+            SourceHash = string.Empty;
+            Sources = new List<string>();
+        }
+    }
+
+    /// <summary>Khổ giấy cho bộ triển khai.</summary>
+    public static class SheetPapers
+    {
+        public static readonly IReadOnlyList<string> All = new[] { "A4", "A3", "A2", "A1", "A0" };
+
+        /// <summary>A4…A0 (không phân biệt hoa thường); khác → rỗng (= tự chọn).</summary>
+        public static string Normalize(string? value)
+        {
+            string v = (value ?? string.Empty).Trim().ToUpperInvariant();
+            return All.Contains(v) ? v : string.Empty;
         }
     }
 

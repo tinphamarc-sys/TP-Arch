@@ -404,6 +404,7 @@ namespace TPArch.Module.Project.Services
             entity.LayerId = layer;
             _tr.AppendTo(block, entity);
             entity.SetByLayer();
+            _capture?.Add(entity);
         }
 
         private ObjectId Layer(string id)

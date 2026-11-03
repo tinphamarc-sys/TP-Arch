@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
+using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Components;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Interior;
@@ -28,6 +32,11 @@ namespace TPArch.Module.Project.Services
         public List<(string Id, string Name)> Templates { get; set; } = new List<(string Id, string Name)>();
 
         public List<ViewTemplate> TemplateList { get; set; } = new List<ViewTemplate>();
+
+        /// <summary>Đồ nội thất → định nghĩa block để chèn lại trên mặt bằng triển khai.</summary>
+        public Dictionary<string, ObjectId> FurnitureBlocks { get; } = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
+
+        public double ModelAngle => Grid?.Angle ?? 0;
 
         public Vector2 ToModel(Vector2 world) => Grid is null ? world : ViewRendererMath.ToLocal(world, Grid.Origin, Grid.Angle);
 
@@ -53,15 +62,106 @@ namespace TPArch.Module.Project.Services
     }
 
     /// <summary>
-    /// Bộ triển khai phòng (TK2, ADR-0015, spec docs/specs/project/room-deploy.md): khung <c>TPA_TK_PHONG_…</c> chứa mặt bằng phòng (chép nét mặt bằng thật,
-    /// cắt theo biên nới bề dày tường) + các mặt bằng kịch bản (TK4) + các mặt đứng nội thất (cắt từ khối tường / cột / dầm / sàn của mô hình chung). Hình học ở
-    /// Core <see cref="RoomDeployRules"/> (cùng nguồn với ô xem trước). ⟳ vẽ lại toàn bộ; khung không phải đối tượng BIM (không đóng vân tay, không bị chép).
+    /// Thẻ nguồn trên đối tượng rời của bộ triển khai (TK6, ADR-0016): XData <see cref="DeployTag.App"/>. Dùng chung cho vẽ, ⟳, bộ lọc chép (trích đoạn / kịch bản) và bộ
+    /// theo dõi chọn.
+    /// </summary>
+    internal static class DeployRepresentation
+    {
+        public static DeployTag? Read(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(DeployTag.App))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<string> values = data.AsArray().Skip(1).Select(v => Convert.ToString(v.Value, CultureInfo.InvariantCulture) ?? string.Empty).ToList();
+                return DeployTag.FromValues(values);
+            }
+        }
+
+        public static bool IsRepresentation(DBObject obj) => Read(obj) != null;
+
+        public static void Write(Entity entity, DeployTag tag)
+        {
+            var values = new List<TypedValue> { new TypedValue((int)DxfCode.ExtendedDataRegAppName, DeployTag.App) };
+            values.AddRange(tag.ToValues().Select(v => new TypedValue((int)DxfCode.ExtendedDataAsciiString, v ?? string.Empty)));
+            using (var buffer = new ResultBuffer(values.ToArray()))
+            {
+                entity.XData = buffer;
+            }
+        }
+
+        /// <summary>Vân tay hình học hiện tại (để biết người dùng đã sửa tay chưa).</summary>
+        public static string Fingerprint(Entity entity)
+        {
+            var numbers = new List<double>();
+            string? text = null;
+            switch (entity)
+            {
+                case Line line:
+                    numbers.AddRange(new[] { line.StartPoint.X, line.StartPoint.Y, line.EndPoint.X, line.EndPoint.Y });
+                    break;
+                case Circle circle:
+                    numbers.AddRange(new[] { circle.Center.X, circle.Center.Y, circle.Radius });
+                    break;
+                case DBText dbText:
+                    numbers.AddRange(new[] { dbText.AlignmentPoint.X, dbText.AlignmentPoint.Y, dbText.Height, dbText.Rotation });
+                    text = dbText.TextString;
+                    break;
+                case Polyline polyline:
+                    for (int i = 0; i < polyline.NumberOfVertices; i++)
+                    {
+                        Point2d p = polyline.GetPoint2dAt(i);
+                        numbers.AddRange(new[] { p.X, p.Y, polyline.GetBulgeAt(i) });
+                    }
+
+                    break;
+                case RotatedDimension dim:
+                    numbers.AddRange(new[] { dim.XLine1Point.X, dim.XLine1Point.Y, dim.XLine2Point.X, dim.XLine2Point.Y, dim.DimLinePoint.X, dim.DimLinePoint.Y });
+                    text = dim.DimensionText;
+                    break;
+                case BlockReference reference:
+                    numbers.AddRange(new[] { reference.Position.X, reference.Position.Y, reference.Rotation, reference.ScaleFactors.X, reference.ScaleFactors.Y });
+                    break;
+                default:
+                    try
+                    {
+                        Extents3d e = entity.GeometricExtents;
+                        numbers.AddRange(new[] { e.MinPoint.X, e.MinPoint.Y, e.MaxPoint.X, e.MaxPoint.Y });
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        // Không có khung bao (hatch rỗng): chỉ theo loại + layer.
+                    }
+
+                    break;
+            }
+
+            return DeployFingerprint.Of(entity.GetType().Name, entity.Layer, numbers, text);
+        }
+    }
+
+    /// <summary>
+    /// Bộ triển khai phòng (TK2; làm lại TK6, ADR-0016 — người dùng 02/11: "không đóng toàn bộ thành một block"): block NEO nhỏ <c>TPA_TK_PHONG_…</c> (tên mặt bằng, giữ dữ
+    /// liệu <c>tpa.roomdeploy</c> + handle các nét) + các ĐỐI TƯỢNG RỜI ở cùng không gian (Line / Polyline / Hatch / Dimension / chữ / ký hiệu cos / block đồ nội thất), mỗi đối
+    /// tượng có thẻ nguồn XData (<see cref="DeployRepresentation"/>). ⟳: xóa nét chưa sửa + vẽ lại; nét người dùng đã sửa tay → giữ. Hình học ở Core
+    /// <see cref="RoomDeployRules"/> (cùng nguồn với ô xem trước).
     /// </summary>
     internal sealed partial class ViewRenderer
     {
-        private const string DeployComment = "TP-Arch: bộ triển khai phòng — mặt bằng + mặt đứng nội thất sinh từ mô hình (⟳ vẽ lại)";
+        private const string DeployComment = "TP-Arch: neo bộ triển khai phòng — dời neo rồi ⟳ là cả bộ dời theo; các nét của bộ là đối tượng rời có thẻ TPA_REPR";
 
-        public ObjectId CreateRoomDeploy(RoomDeploy deploy, Point3d position)
+        /// <summary>Thực thể vừa thêm (để gắn thẻ ký hiệu nhiều nét như ký hiệu cos); null = không ghi.</summary>
+        private List<Entity>? _capture;
+
+        /// <summary>Dựng hình của bộ từ dữ liệu đã gom.</summary>
+        internal RoomDeployDrawing BuildDeploy(RoomDeploySource source, RoomDeploy deploy) =>
+            RoomDeployRules.Build(source.Input, deploy, source.Templates, _settings.PaperTextHeightMm);
+
+        /// <summary>Tạo bộ: gốc hình (điểm cục bộ 0,0 của mặt bằng = tâm phòng) đặt tại <paramref name="origin"/>.</summary>
+        public ObjectId CreateRoomDeploy(RoomDeploy deploy, Vector2 origin)
         {
             RoomDeploySource? source = ReadDeploySource(deploy);
             if (source is null)
@@ -69,19 +169,29 @@ namespace TPArch.Module.Project.Services
                 return ObjectId.Null;
             }
 
+            RoomDeployDrawing drawing = BuildDeploy(source, deploy);
+            Remember(deploy, drawing);
+            Vector2 anchorLocal = AnchorLocal(drawing);
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(RoomDeployStorage.BlockPrefix, deploy.Id), DeployComment);
-            var reference = new BlockReference(position, blockId);
+            Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing);
+            Vector2 at = origin + anchorLocal;
+            var reference = new BlockReference(at.ToPoint3d(), blockId);
             reference.SetDatabaseDefaults(_db);
-            reference.LayerId = Layer(LayerIds.Text);
+            reference.LayerId = DeployLayer(DeployLayers.Text);
             ObjectId id = _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
-            FillRoomDeploy((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), deploy, source, id);
+            ToolBlocks.SetAttributes(_tr, reference, values);
+            deploy.Handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, new Dictionary<string, long>(), source);
+            Stamp(deploy, at, source);
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
             return id;
         }
 
-        /// <summary>Vẽ lại tại chỗ (giữ vị trí người dùng đặt). Phòng đã xóa → giữ hình cũ + cảnh báo.</summary>
-        public bool UpdateRoomDeploy(BlockReference reference, RoomDeploy deploy)
+        /// <summary>
+        /// Vẽ lại tại chỗ neo (dời neo → cả bộ dời). Nét người dùng sửa tay (vân tay khác) được giữ, trừ khi <paramref name="discardEdits"/>. Bộ cũ (một block — TK2) tự chuyển
+        /// sang neo + nét rời. Phòng đã xóa → giữ hình cũ + cảnh báo.
+        /// </summary>
+        public bool UpdateRoomDeploy(BlockReference reference, RoomDeploy deploy, bool discardEdits = false)
         {
             RoomDeploySource? source = ReadDeploySource(deploy);
             if (source is null)
@@ -89,27 +199,463 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
+            RoomDeployDrawing drawing = BuildDeploy(source, deploy);
+            Remember(deploy, drawing);
+            Vector2 anchorLocal = AnchorLocal(drawing);
+            var anchorAt = new Vector2(reference.Position.X, reference.Position.Y);
+            Vector2 origin = anchorAt - anchorLocal;
+            Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits);
+            if (kept.Count > 0)
+            {
+                Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: giữ {kept.Count} nét đã sửa tay (Triển khai phòng › Cập nhật › \"Vẽ lại cả nét sửa tay\" để bỏ).");
+            }
+
+            // Bộ cũ (TK2: cả bộ trong block) hoặc block dùng chung → block neo riêng, sạch.
             var current = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
             if (ToolBlocks.CountTopLevelReferences(_tr, current) <= 1)
             {
                 current.UpgradeOpen();
-                ClearDetail(current); // xóa cả block ẩn danh chứa nét chép cũ
+                ClearDetail(current);
             }
 
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(RoomDeployStorage.BlockPrefix, deploy.Id),
                 RoomDeployStorage.BlockPrefix, DeployComment, ignoreNestedCopies: true);
-            FillRoomDeploy((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), deploy, source, reference.ObjectId);
+            Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing);
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
+            ToolBlocks.SetAttributes(_tr, reference, values);
+            List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            handles.AddRange(kept.Values);
+            deploy.Handles = handles;
+            Stamp(deploy, anchorAt, source);
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
             reference.RecordGraphicsModified(true);
             return true;
         }
 
-        /// <summary>Cao chữ của bộ (mm thật): cao chữ giấy × tỷ lệ của bộ.</summary>
-        internal double DeployTextHeight(RoomDeploy deploy) => _settings.PaperTextHeightMm * (deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale);
+        /// <summary>Bộ này cần vẽ lại chưa: neo bị dời hoặc dữ liệu nguồn (phòng, tường, cửa, dầm…) đổi so với lúc vẽ. Chỉ đọc.</summary>
+        internal bool NeedsDeployUpdate(BlockReference reference, RoomDeploy deploy)
+        {
+            if (Math.Abs(reference.Position.X - deploy.AnchorX) > 0.5 || Math.Abs(reference.Position.Y - deploy.AnchorY) > 0.5)
+            {
+                return true;
+            }
 
-        /// <summary>Gom phòng + khối cấu kiện + cửa quanh phòng + cos tầng trên; phòng không còn → null + cảnh báo.</summary>
+            var warnings = Warnings.Count;
+            RoomDeploySource? source = ReadDeploySource(deploy);
+            Warnings.RemoveRange(warnings, Warnings.Count - warnings);
+            return source != null && !string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal);
+        }
+
+        /// <summary>Gốc hình → chỗ đặt neo: tâm tên mặt bằng (đã xếp chỗ); không có tên → góc trái dưới mặt bằng.</summary>
+        internal static Vector2 AnchorLocal(RoomDeployDrawing drawing)
+        {
+            RoomViewDrawing plan = drawing.Views[0];
+            return plan.TitleBlock is DeployTitle title ? title.Center + plan.Offset : plan.PlacedMin;
+        }
+
+        private static void Remember(RoomDeploy deploy, RoomDeployDrawing drawing)
+        {
+            deploy.Elevations = drawing.Elevations.Select(e => e.Clone()).ToList();
+            if (deploy.AutoScale)
+            {
+                deploy.Scale = drawing.Scale;
+            }
+        }
+
+        private void Stamp(RoomDeploy deploy, Vector2 anchorAt, RoomDeploySource source)
+        {
+            deploy.AnchorX = anchorAt.X;
+            deploy.AnchorY = anchorAt.Y;
+            deploy.SourceHash = SourceHash(source);
+            deploy.Sources = SourceIds(source);
+        }
+
+        /// <summary>Neo: tên mặt bằng (thuộc tính TEN_BAN_VE / TY_LE — đối tác sửa được) đặt tại gốc block; tắt tên → vòng tròn nhỏ.</summary>
+        private Dictionary<string, string> FillAnchor(BlockTableRecord block, RoomDeployDrawing drawing)
+        {
+            ObjectId layer = DeployLayer(DeployLayers.Text);
+            RoomViewDrawing plan = drawing.Views[0];
+            if (plan.TitleBlock is DeployTitle title)
+            {
+                AddAttribute(block, SymbolAttributeTags.Title, "Tên bản vẽ", Vector2.Zero, title.Height, layer, centered: true);
+                AddAttribute(block, SymbolAttributeTags.Scale, "Tỷ lệ (vd. TL 1:50)", title.ScaleCenter - title.Center, title.ScaleHeight, layer, centered: true);
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [SymbolAttributeTags.Title] = title.Text,
+                    [SymbolAttributeTags.Scale] = title.ScaleText,
+                };
+            }
+
+            Add(block, new Circle(Point3d.Origin, Vector3d.ZAxis, _settings.PaperTextHeightMm * drawing.Scale * 0.3), layer);
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Xóa các nét cũ của bộ; nét đã sửa tay (vân tay khác) → giữ, trả khóa → handle.</summary>
+        private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits)
+        {
+            var kept = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (long handle in deploy.Handles)
+            {
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
+                {
+                    continue;
+                }
+
+                DeployTag? tag = DeployRepresentation.Read(entity);
+                if (tag is null || tag.DeployId != deploy.Id)
+                {
+                    continue; // không phải nét của bộ này (đã đổi / dán từ chỗ khác)
+                }
+
+                if (!discardEdits && tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !kept.ContainsKey(tag.Key))
+                {
+                    kept[tag.Key] = handle;
+                    continue;
+                }
+
+                entity.UpgradeOpen();
+                entity.Erase();
+            }
+
+            return kept;
+        }
+
+        /// <summary>Vẽ mọi hình thành đối tượng rời ở <paramref name="ownerId"/>, gắn thẻ nguồn; bỏ qua khóa đang giữ (sửa tay). Trả handle mới.</summary>
+        private List<long> DrawLoose(RoomDeployDrawing drawing, RoomDeploy deploy, Vector2 origin, ObjectId ownerId, Dictionary<string, long> kept, RoomDeploySource source)
+        {
+            var handles = new List<long>();
+            SymbolTables.EnsureRegApp(_tr, _db, DeployTag.App);
+            var space = (BlockTableRecord)_tr.GetObject(ownerId, OpenMode.ForWrite);
+            double t = _settings.PaperTextHeightMm * drawing.Scale;
+            double? saved = _textHeightOverride;
+            _textHeightOverride = t;
+            try
+            {
+                foreach (RoomViewDrawing view in drawing.Views)
+                {
+                    DrawView(space, view, deploy, drawing.Scale, origin + view.Offset, kept, handles, source);
+                }
+            }
+            finally
+            {
+                _textHeightOverride = saved;
+                _capture = null;
+            }
+
+            return handles;
+        }
+
+        private void DrawView(BlockTableRecord space, RoomViewDrawing view, RoomDeploy deploy, double scale, Vector2 o, Dictionary<string, long> kept, List<long> handles,
+            RoomDeploySource source)
+        {
+            string key = view.Key;
+            void Put(string itemKey, DeploySource src, string role, Func<Entity?> make)
+            {
+                if (kept.ContainsKey(itemKey))
+                {
+                    return;
+                }
+
+                _capture = new List<Entity>();
+                Entity? made;
+                try
+                {
+                    made = make();
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    made = null;
+                }
+
+                List<Entity> entities = _capture;
+                _capture = null;
+                if (made != null && !entities.Contains(made))
+                {
+                    entities.Add(made);
+                }
+
+                for (int i = 0; i < entities.Count; i++)
+                {
+                    Entity entity = entities[i];
+                    var tag = new DeployTag
+                    {
+                        DeployId = deploy.Id,
+                        View = key,
+                        Role = role,
+                        SourceKind = src.Kind,
+                        SourceId = src.Id,
+                        Key = entities.Count == 1 ? itemKey : itemKey + "." + i.ToString(CultureInfo.InvariantCulture),
+                    };
+                    DeployRepresentation.Write(entity, tag.WithFingerprint(DeployRepresentation.Fingerprint(entity)));
+                    handles.Add(entity.Handle.Value);
+                }
+            }
+
+            int index = 0;
+            foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly))
+            {
+                DeployLine captured = line;
+                Put($"{key}/L/{index++}", line.Source, line.Kind.ToString(), () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale));
+            }
+
+            index = 0;
+            foreach (DeployHatch hatch in view.Hatches)
+            {
+                DeployHatch captured = hatch;
+                Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, () => Fill(space, captured, o));
+            }
+
+            index = 0;
+            foreach (DeployPolyline polyline in view.Polylines)
+            {
+                DeployPolyline captured = polyline;
+                Put($"{key}/P/{index++}", polyline.Source, polyline.Kind.ToString(), () => Stroke(space, Poly(captured, o), captured.Kind, scale));
+            }
+
+            if (view.Frame != null)
+            {
+                DeployPolyline frame = view.Frame;
+                Put($"{key}/F", DeploySource.None, nameof(DeployStroke.Frame), () => FrameEntity(space, frame, o, deploy.Frame, scale));
+            }
+
+            index = 0;
+            foreach ((Vector2 center, double radius) in view.Circles)
+            {
+                Vector2 c = center;
+                double r = radius;
+                Put($"{key}/C/{index++}", DeploySource.None, DeployLayers.Text, () => Append(space, new Circle((c + o).ToPoint3d(), Vector3d.ZAxis, r), DeployLayer(DeployLayers.Text)));
+            }
+
+            index = 0;
+            foreach (DeployText label in view.Texts)
+            {
+                DeployText captured = label;
+                Put($"{key}/T/{index++}", label.Source, DeployLayers.Text, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation));
+            }
+
+            if (view.Dims.Count > 0)
+            {
+                ObjectId style = EnsureDimStyle(scale);
+                index = 0;
+                foreach (DimLine dim in view.Dims)
+                {
+                    DimLine captured = dim;
+                    Put($"{key}/D/{index++}", DeploySource.None, DeployLayers.Dim, () =>
+                    {
+                        Vector2 a = captured.A + o;
+                        Vector2 b = captured.B + o;
+                        var dimension = new RotatedDimension((b - a).Angle, a.ToPoint3d(), b.ToPoint3d(), ((a + b) / 2).ToPoint3d(), string.Empty, style);
+                        Append(space, dimension, DeployLayer(DeployLayers.Dim));
+                        dimension.DimensionStyle = style; // SetDatabaseDefaults đặt về kiểu hiện hành
+                        dimension.Dimtix = true;
+                        dimension.RecomputeDimensionBlock(true);
+                        return dimension;
+                    });
+                }
+            }
+
+            index = 0;
+            foreach (DeployMark mark in view.Marks)
+            {
+                DeployMark captured = mark;
+                Put($"{key}/M/{index++}", DeploySource.None, DeployLayers.Text, () =>
+                {
+                    AddMarkSymbol(space, captured.At + o, captured.Cos, captured.Name, DeployLayer(DeployLayers.Text));
+                    return null;
+                });
+            }
+
+            index = 0;
+            foreach (DeployBlock block in view.Blocks)
+            {
+                DeployBlock captured = block;
+                if (!source.FurnitureBlocks.TryGetValue(block.Source.Id, out ObjectId blockId) || blockId.IsErased)
+                {
+                    continue;
+                }
+
+                Put($"{key}/B/{index++}", block.Source, nameof(DeployStroke.Furniture), () =>
+                {
+                    var reference = new BlockReference((captured.Position + o).ToPoint3d(), blockId)
+                    {
+                        Rotation = captured.Rotation,
+                        ScaleFactors = new Scale3d(captured.ScaleX, captured.ScaleY, 1),
+                    };
+                    return Append(space, reference, DeployLayer(nameof(DeployStroke.Furniture)));
+                });
+            }
+
+            // Tên hình (trừ mặt bằng chính — tên mặt bằng nằm trong neo).
+            if (view.TitleBlock is DeployTitle title && view.Kind != RoomViewDrawing.PlanKind)
+            {
+                Put($"{key}/TT", DeploySource.None, DeployLayers.Text, () => Text(space, title.Text, title.Center + o, title.Height, 0));
+                if (title.ScaleText.Length > 0)
+                {
+                    Put($"{key}/TS", DeploySource.None, DeployLayers.Text, () => Text(space, title.ScaleText, title.ScaleCenter + o, title.ScaleHeight, 0));
+                }
+            }
+        }
+
+        private static Segment2 Shift(Segment2 s, Vector2 o) => new Segment2(s.Start + o, s.End + o);
+
+        private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale)
+        {
+            Append(space, entity, DeployLayer(kind.ToString()));
+            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis)
+            {
+                entity.LinetypeScale = Math.Max(1, scale * 0.5);
+            }
+
+            return entity;
+        }
+
+        private Entity? Fill(BlockTableRecord space, DeployHatch hatch, Vector2 o)
+        {
+            List<IReadOnlyList<Vector2>> loops = hatch.Loops.Select(l => (IReadOnlyList<Vector2>)l.Select(p => p + o).ToList()).ToList();
+            if (loops.Count == 0)
+            {
+                return null;
+            }
+
+            if (hatch.Solid)
+            {
+                IReadOnlyList<Vector2> p = loops[0];
+                if (p.Count < 3)
+                {
+                    return null;
+                }
+
+                return Append(space, new Solid(p[0].ToPoint3d(), p[1].ToPoint3d(), p[2].ToPoint3d(), p[2].ToPoint3d()), DeployLayer(DeployLayers.Text));
+            }
+
+            if (string.IsNullOrWhiteSpace(hatch.Pattern))
+            {
+                return null;
+            }
+
+            try
+            {
+                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatch.Scale > 0 ? hatch.Scale : 1, DeployLayer(DeployLayers.Hatch));
+                _capture?.Add(h);
+                return h;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                Warnings.Add($"Không hatch được vật liệu \"{hatch.MaterialId}\" (mẫu \"{hatch.Pattern}\" không có trong máy hoặc vùng lỗi) — chỉ vẽ viền.");
+                return null;
+            }
+        }
+
+        private static Polyline Poly(DeployPolyline source, Vector2 o)
+        {
+            var polyline = new Polyline();
+            for (int i = 0; i < source.Points.Count; i++)
+            {
+                Vector2 p = source.Points[i] + o;
+                polyline.AddVertexAt(i, new Point2d(p.X, p.Y), i < source.Bulges.Count ? source.Bulges[i] : 0, 0, 0);
+            }
+
+            polyline.Closed = source.Closed;
+            return polyline;
+        }
+
+        /// <summary>Viền bao: polyline kín, layer / màu / nét in / kiểu nét / tỷ lệ nét theo thiết lập viền (TK11).</summary>
+        private Entity FrameEntity(BlockTableRecord space, DeployPolyline frame, Vector2 o, DeployFrameSettings settings, double scale)
+        {
+            Polyline polyline = Poly(frame, o);
+            ObjectId layer = SymbolTables.EnsureLayer(_tr, _db, settings.Layer, (short)settings.Color);
+            Append(space, polyline, layer);
+            polyline.Color = Color.FromColorIndex(ColorMethod.ByAci, (short)settings.Color);
+            polyline.LineWeight = ToLineWeight(settings.LineWeight);
+            if (EnsureLinetype(settings.Linetype) is ObjectId linetype)
+            {
+                polyline.LinetypeId = linetype;
+            }
+
+            polyline.LinetypeScale = settings.LinetypeScale > 0 ? settings.LinetypeScale : Math.Max(1, scale * 0.5);
+            return polyline;
+        }
+
+        private Entity Text(BlockTableRecord space, string value, Vector2 at, double height, double rotation)
+        {
+            var text = new DBText
+            {
+                TextString = value,
+                Height = height,
+                Rotation = rotation,
+                HorizontalMode = TextHorizontalMode.TextCenter,
+                VerticalMode = TextVerticalMode.TextVerticalMid,
+            };
+            Append(space, text, DeployLayer(DeployLayers.Text));
+            text.AlignmentPoint = at.ToPoint3d();
+            text.AdjustAlignment(_db);
+            return text;
+        }
+
+        private Entity Append(BlockTableRecord space, Entity entity, ObjectId layer)
+        {
+            Add(space, entity, layer);
+            return entity;
+        }
+
+        /// <summary>Layer theo vai trò (tạo lần đầu với màu / nét in / kiểu nét chuẩn TK10; có rồi → giữ chỉnh của người dùng).</summary>
+        private ObjectId DeployLayer(string role)
+        {
+            DeployLayerStyle style = DeployLayers.For(role);
+            var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
+            bool existed = layers.Has(style.Name);
+            ObjectId id = SymbolTables.EnsureLayer(_tr, _db, style.Name, style.Color);
+            if (!existed)
+            {
+                var layer = (LayerTableRecord)_tr.GetObject(id, OpenMode.ForWrite);
+                layer.LineWeight = ToLineWeight(style.LineWeight);
+                if (style.Linetype.Length > 0 && EnsureLinetype(style.Linetype) is ObjectId linetype)
+                {
+                    layer.LinetypeObjectId = linetype;
+                }
+            }
+
+            return id;
+        }
+
+        private ObjectId? EnsureLinetype(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || string.Equals(name, "CONTINUOUS", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            var table = (LinetypeTable)_tr.GetObject(_db.LinetypeTableId, OpenMode.ForRead);
+            if (!table.Has(name))
+            {
+                try
+                {
+                    _db.LoadLineTypeFile(name, _db.Measurement == MeasurementValue.Metric ? "acadiso.lin" : "acad.lin");
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    return null;
+                }
+
+                table = (LinetypeTable)_tr.GetObject(_db.LinetypeTableId, OpenMode.ForRead);
+            }
+
+            return table.Has(name) ? table[name] : (ObjectId?)null;
+        }
+
+        private static LineWeight ToLineWeight(int hundredths)
+        {
+            int[] steps = { 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211 };
+            int best = steps.OrderBy(s => Math.Abs(s - hundredths)).First();
+            return (LineWeight)best;
+        }
+
+        // ---------- Gom dữ liệu ----------
+
+        /// <summary>
+        /// Gom phòng + tường cùng tầng quanh phòng + khối cột / dầm / sàn + cửa + đồ nội thất + vật liệu / cấu tạo / lanh tô + lưới + cos tầng trên; phòng không còn → null.
+        /// </summary>
         /// <param name="draft">Phòng chưa ghi vào bản vẽ / đang sửa trên bảng (toạ độ thật); null = đọc phòng <see cref="RoomDeploy.RoomId"/>.</param>
         internal RoomDeploySource? ReadDeploySource(RoomDeploy deploy, Room? draft = null)
         {
@@ -117,7 +663,7 @@ namespace TPArch.Module.Project.Services
             if (world is null || world.Boundary.Count < 3)
             {
                 string name = string.IsNullOrWhiteSpace(deploy.Title) ? "Bộ triển khai phòng" : $"Bộ triển khai \"{deploy.Title}\"";
-                Warnings.Add($"{name}: phòng đã xóa — giữ hình cũ (xóa khung này hoặc triển khai lại).");
+                Warnings.Add($"{name}: phòng đã xóa — giữ hình cũ (xóa neo + nét của bộ hoặc triển khai lại).");
                 return null;
             }
 
@@ -129,11 +675,28 @@ namespace TPArch.Module.Project.Services
             model.LabelX = label.X;
             model.LabelY = label.Y;
 
-            List<Wall> walls = ReadWorldWalls();
+            List<Vector2> boundary = world.Points.ToList();
+            double reach = 3000;
+            double minX = boundary.Min(p => p.X) - reach;
+            double maxX = boundary.Max(p => p.X) + reach;
+            double minY = boundary.Min(p => p.Y) - reach;
+            double maxY = boundary.Max(p => p.Y) + reach;
+            List<Wall> allWalls = ReadWorldWalls();
+            List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && w.Points.Any(p => p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY)).ToList();
             List<DoorType> doorTypes = ReadDoorTypes();
-            List<RoomOpening> openings = RoomDeployRules.Openings(world, walls, o =>
+            List<RoomOpening> openings = RoomDeployRules.Openings(world, nearWalls, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name))
                 .Select(o => o.Map(source.ToModel)).ToList();
+            List<Wall> modelWalls = nearWalls.Select(w =>
+            {
+                Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(w));
+                if (grid != null)
+                {
+                    WallTransform.Apply(copy, source.ToModel, mirrored: false);
+                }
+
+                return copy;
+            }).ToList();
 
             BuildingLevel? level = _project.Levels.FirstOrDefault(l => l.Id == world.LevelId);
             double? above = level is null ? null : ProjectRules.Above(_project, level)?.Elevation;
@@ -142,8 +705,15 @@ namespace TPArch.Module.Project.Services
                 Room = model,
                 Solids = LocalSolids(useGrids: grid != null, out _),
                 Openings = openings,
+                Walls = modelWalls,
+                Furniture = ReadFurniture(source, minX, minY, maxX, maxY),
+                Materials = _settings.Materials.ToList(),
+                Construction = _settings.Construction ?? new ConstructionSettings(),
+                Lintel = ReadLintel(),
+                Grid = grid?.System,
+                SymbolOf = id => _settings.FindDoorType(id)?.Symbol ?? DoorSymbol.Guess(id),
                 UpperLevelElevation = above,
-                WallMargin = WallMargin(world, walls),
+                WallMargin = WallMargin(world, allWalls),
                 LevelName = level?.Name ?? string.Empty,
             };
 
@@ -151,6 +721,123 @@ namespace TPArch.Module.Project.Services
             source.Templates = source.TemplateList.Select(t => (t.Id, t.Name)).ToList();
             return source;
         }
+
+        /// <summary>Đồ nội thất quanh phòng: khung bao (toạ độ mô hình) + cách chèn lại block.</summary>
+        private List<DeployFurniture> ReadFurniture(RoomDeploySource source, double minX, double minY, double maxX, double maxY)
+        {
+            var result = new List<DeployFurniture>();
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in model)
+            {
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)_tr.GetObject(id, OpenMode.ForRead);
+                if (reference.ExtensionDictionary.IsNull || reference.Position.X < minX || reference.Position.X > maxX || reference.Position.Y < minY || reference.Position.Y > maxY)
+                {
+                    continue;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
+                if (!FurnitureStorage.IsFurniture(envelope))
+                {
+                    continue;
+                }
+
+                Furniture data;
+                Extents3d extents;
+                try
+                {
+                    data = FurnitureStorage.Serializer.Unwrap(envelope!);
+                    extents = reference.GeometricExtents;
+                }
+                catch (System.Exception)
+                {
+                    continue;
+                }
+
+                string furnitureId = string.IsNullOrEmpty(data.Id) ? reference.Handle.ToString() : data.Id;
+                var item = new DeployFurniture
+                {
+                    Id = furnitureId,
+                    Name = data.Name,
+                    Position = new Vector2(reference.Position.X, reference.Position.Y),
+                    Rotation = reference.Rotation,
+                    ScaleX = reference.ScaleFactors.X,
+                    ScaleY = reference.ScaleFactors.Y,
+                };
+                item.Footprint.AddRange(new[]
+                {
+                    new Vector2(extents.MinPoint.X, extents.MinPoint.Y), new Vector2(extents.MaxPoint.X, extents.MinPoint.Y),
+                    new Vector2(extents.MaxPoint.X, extents.MaxPoint.Y), new Vector2(extents.MinPoint.X, extents.MaxPoint.Y),
+                });
+                result.Add(item.Map(source.ToModel, -source.ModelAngle));
+                source.FurnitureBlocks[furnitureId] = reference.BlockTableRecord;
+            }
+
+            return result;
+        }
+
+        private LintelSettings? ReadLintel()
+        {
+            try
+            {
+                DataEnvelope? envelope = EnvelopeStore.ReadNamed(_tr, _db, LintelStorage.Key);
+                return envelope != null && string.Equals(envelope.Type, LintelStorage.DataType, StringComparison.Ordinal)
+                    ? LintelStorage.Serializer.Unwrap(envelope)
+                    : null;
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Dấu dữ liệu nguồn của bộ (phòng, tường, cửa, cột / dầm / sàn trong vùng, đồ, cấu tạo, cos trên) — khác → bộ cần vẽ lại.</summary>
+        internal static string SourceHash(RoomDeploySource source)
+        {
+            RoomDeployInput input = source.Input;
+            var sb = new StringBuilder();
+            sb.Append(JsonCodec.Serialize(input.Room));
+            foreach (Wall wall in input.Walls)
+            {
+                sb.Append(JsonCodec.Serialize(wall));
+            }
+
+            (double x0, double y0, double x1, double y1) = (input.Room.Points.Min(p => p.X) - 3000, input.Room.Points.Min(p => p.Y) - 3000,
+                input.Room.Points.Max(p => p.X) + 3000, input.Room.Points.Max(p => p.Y) + 3000);
+            foreach (SectionSolid solid in input.Solids.Where(s => s.Kind != SolidKinds.Wall && s.Footprint.Any(p => p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1)))
+            {
+                sb.Append(solid.Kind).Append(solid.SourceId).Append(Math.Round(solid.Bottom)).Append(Math.Round(solid.Top));
+                foreach (Vector2 p in solid.Footprint)
+                {
+                    sb.Append(Math.Round(p.X)).Append(',').Append(Math.Round(p.Y)).Append(';');
+                }
+            }
+
+            foreach (DeployFurniture item in input.Furniture)
+            {
+                sb.Append(item.Id).Append(Math.Round(item.Position.X)).Append(Math.Round(item.Position.Y)).Append(Math.Round(item.Rotation, 4));
+            }
+
+            sb.Append(input.UpperLevelElevation?.ToString(CultureInfo.InvariantCulture) ?? "-");
+            sb.Append(JsonCodec.Serialize(input.Construction));
+            foreach (MaterialDefinition material in input.Materials)
+            {
+                sb.Append(material.Id).Append(material.Hatch).Append(material.HatchScale.ToString(CultureInfo.InvariantCulture));
+            }
+
+            sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
+            return DeployFingerprint.Hash(sb.ToString());
+        }
+
+        private static List<string> SourceIds(RoomDeploySource source) =>
+            new[] { source.Room.Id }.Concat(source.Input.Walls.Select(w => w.Id)).Concat(source.Input.Furniture.Select(f => f.Id))
+                .Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
 
         /// <summary>Phòng theo mã (toạ độ thật như dữ liệu đã lưu); null = không còn.</summary>
         internal Room? ReadRoom(string roomId) => ReadRooms().FirstOrDefault(r => r.Id == roomId);
@@ -174,7 +861,7 @@ namespace TPArch.Module.Project.Services
             double best = 0;
             foreach (Wall wall in walls)
             {
-                if (wall.Thickness <= best || (!string.IsNullOrEmpty(room.LevelId) && !string.IsNullOrEmpty(wall.LevelId) && wall.LevelId != room.LevelId))
+                if (wall.Thickness <= best || !RoomDeployRules.SameLevel(room, wall))
                 {
                     continue;
                 }
@@ -224,221 +911,6 @@ namespace TPArch.Module.Project.Services
             }
 
             return walls;
-        }
-
-        private void FillRoomDeploy(BlockTableRecord block, RoomDeploy deploy, RoomDeploySource source, ObjectId self)
-        {
-            double t = DeployTextHeight(deploy);
-            RoomDeployDrawing drawing = RoomDeployRules.Build(source.Input, deploy, t, source.Templates);
-            deploy.Elevations = drawing.Elevations.Select(e => e.Clone()).ToList();
-            foreach (string warning in drawing.Warnings)
-            {
-                Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: {warning}");
-            }
-
-            double? saved = _textHeightOverride;
-            _textHeightOverride = t; // ký hiệu cos / chữ theo tỷ lệ của bộ
-            try
-            {
-                foreach (RoomViewDrawing view in drawing.Views)
-                {
-                    if (view.Kind != RoomViewDrawing.ElevationKind)
-                    {
-                        ViewTemplate? template = view.Kind == RoomViewDrawing.ScenarioKind ? ScenarioRules.Find(source.TemplateList, view.Key) : null;
-                        AddPlanCopy(block, view, source, template, self);
-                    }
-
-                    DrawDeployView(block, view, deploy, t);
-                }
-            }
-            finally
-            {
-                _textHeightOverride = saved;
-            }
-        }
-
-        /// <summary>Chép nét mặt bằng thật quanh phòng (mọi hạng mục, hoặc theo kịch bản + lớp phủ sàn / trần), dời về chỗ hình, cắt theo biên nới.</summary>
-        private void AddPlanCopy(BlockTableRecord block, RoomViewDrawing view, RoomDeploySource source, ViewTemplate? template, ObjectId self)
-        {
-            List<Vector2> clipWorld = view.Clip.Select(p => source.ToWorld(p + view.ModelOrigin)).ToList();
-            if (clipWorld.Count < 3)
-            {
-                return;
-            }
-
-            Vector2 min = new Vector2(clipWorld.Min(p => p.X), clipWorld.Min(p => p.Y));
-            Vector2 max = new Vector2(clipWorld.Max(p => p.X), clipWorld.Max(p => p.Y));
-            BlockTableRecord content = NewBlock();
-            Vector2 origin = source.Grid?.Origin ?? Vector2.Zero;
-            double angle = source.Grid?.Angle ?? 0;
-            if (template != null && (template.Overlay == ViewOverlays.Floor || template.Overlay == ViewOverlays.Ceiling))
-            {
-                List<Vector2> local = clipWorld.Select(p => ViewRendererMath.ToLocal(p, origin, angle)).ToList();
-                AddRoomOverlay(content, new ScenarioView { LevelId = source.Room.LevelId }, template.Overlay, origin, angle,
-                    new Vector2(local.Min(p => p.X), local.Min(p => p.Y)), new Vector2(local.Max(p => p.X), local.Max(p => p.Y)));
-            }
-
-            ObjectIdCollection ids = CollectDeploySources(min, max, self, template);
-            if (ids.Count > 0)
-            {
-                using (var mapping = new IdMapping())
-                {
-                    _db.DeepCloneObjects(ids, content.ObjectId, mapping, false);
-                }
-            }
-
-            var nested = new BlockReference(Point3d.Origin, content.ObjectId);
-            nested.SetDatabaseDefaults(_db);
-            nested.LayerId = _db.LayerZero;
-            Vector2 shift = view.Offset - view.ModelOrigin;
-            nested.TransformBy(Matrix3d.Displacement(new Vector3d(shift.X, shift.Y, 0))
-                * Matrix3d.Rotation(-angle, Vector3d.ZAxis, Point3d.Origin)
-                * Matrix3d.Displacement(Point3d.Origin - origin.ToPoint3d()));
-            _tr.AppendTo(block, nested);
-            Clip(nested, clipWorld);
-        }
-
-        /// <summary>Đối tượng Model (cấp ngoài cùng, trừ khung) có khung bao giao vùng; có kịch bản → chỉ hạng mục kịch bản chọn.</summary>
-        private ObjectIdCollection CollectDeploySources(Vector2 min, Vector2 max, ObjectId self, ViewTemplate? template)
-        {
-            var ids = new ObjectIdCollection();
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
-            foreach (ObjectId id in model)
-            {
-                if (id == self || !(_tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !entity.Visible)
-                {
-                    continue;
-                }
-
-                DataEnvelope? envelope = entity.ExtensionDictionary.IsNull ? null : EnvelopeStore.Read(_tr, entity);
-                string category = ViewCategories.ForDataType(envelope?.Type) ?? EntityCategory(entity);
-                if (category.Length == 0 || (template != null && !template.Includes(category)))
-                {
-                    continue;
-                }
-
-                Extents3d? bounds;
-                try
-                {
-                    bounds = entity.Bounds;
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    continue;
-                }
-
-                if (bounds is Extents3d e && e.MaxPoint.X >= min.X && e.MinPoint.X <= max.X && e.MaxPoint.Y >= min.Y && e.MinPoint.Y <= max.Y)
-                {
-                    ids.Add(id);
-                }
-            }
-
-            return ids;
-        }
-
-        /// <summary>Nét / tô / chữ / dim thật / ký hiệu cos / tên của một hình (Core đã xếp chỗ; cộng <see cref="RoomViewDrawing.Offset"/>).</summary>
-        private void DrawDeployView(BlockTableRecord block, RoomViewDrawing view, RoomDeploy deploy, double t)
-        {
-            Vector2 o = view.Offset;
-            ObjectId edge = Layer(LayerIds.WallEdge);
-            ObjectId fill = Layer(LayerIds.WallHatch);
-            ObjectId text = Layer(LayerIds.Text);
-            ObjectId axis = Layer(LayerIds.WallAxis);
-            bool elevation = view.Kind == RoomViewDrawing.ElevationKind;
-            foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly))
-            {
-                var segment = new Segment2(line.Line.Start + o, line.Line.End + o);
-                switch (line.Kind)
-                {
-                    case DeployStroke.Cut:
-                        AddWeighted(block, EntityFactory.CreateLine(segment), edge, LineWeight.LineWeight050);
-                        break;
-                    case DeployStroke.Visible:
-                        AddWeighted(block, EntityFactory.CreateLine(segment), edge, LineWeight.LineWeight018);
-                        break;
-                    case DeployStroke.Hidden:
-                        AddWeighted(block, EntityFactory.CreateLine(segment), axis, LineWeight.LineWeight013);
-                        break;
-                    default:
-                        AddWeighted(block, EntityFactory.CreateLine(segment), elevation ? edge : text, LineWeight.LineWeight013);
-                        break;
-                }
-            }
-
-            foreach (List<Vector2> polygon in view.Fills)
-            {
-                List<Vector2> placed = polygon.Select(p => p + o).ToList();
-                if (!elevation && placed.Count == 3)
-                {
-                    Add(block, new Solid(placed[0].ToPoint3d(), placed[1].ToPoint3d(), placed[2].ToPoint3d(), placed[2].ToPoint3d()), text); // mũi tên ký hiệu mặt đứng
-                    continue;
-                }
-
-                try
-                {
-                    _tr.AppendHatch(block, new[] { (IReadOnlyList<Vector2>)placed }, "SOLID", 1, fill);
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    // Vùng quá nhỏ: bỏ tô, vẫn có viền.
-                }
-            }
-
-            foreach ((Vector2 center, double radius) in view.Circles)
-            {
-                Add(block, new Circle((center + o).ToPoint3d(), Vector3d.ZAxis, radius), text);
-            }
-
-            foreach (DeployText label in view.Texts)
-            {
-                var dbText = new DBText
-                {
-                    TextString = label.Text,
-                    Height = label.Height,
-                    Rotation = label.Rotation,
-                    HorizontalMode = TextHorizontalMode.TextCenter,
-                    VerticalMode = TextVerticalMode.TextVerticalMid,
-                };
-                Add(block, dbText, text);
-                dbText.AlignmentPoint = (label.At + o).ToPoint3d();
-                dbText.AdjustAlignment(_db);
-            }
-
-            if (view.Dims.Count > 0)
-            {
-                ObjectId style = EnsureDimStyle(deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale);
-                ObjectId dimLayer = Layer(LayerIds.Dim);
-                foreach (DimLine dim in view.Dims)
-                {
-                    Vector2 a = dim.A + o;
-                    Vector2 b = dim.B + o;
-                    double rotation = (b - a).Angle;
-                    var dimension = new RotatedDimension(rotation, a.ToPoint3d(), b.ToPoint3d(), ((a + b) / 2).ToPoint3d(), string.Empty, style);
-                    Add(block, dimension, dimLayer);
-                    dimension.DimensionStyle = style; // SetDatabaseDefaults (trong Add) đặt về kiểu hiện hành
-                    dimension.Dimtix = true;
-                    dimension.RecomputeDimensionBlock(true);
-                }
-            }
-
-            foreach (DeployMark mark in view.Marks)
-            {
-                AddMarkSymbol(block, mark.At + o, mark.Cos, mark.Name, text);
-            }
-
-            if (view.TitleLayout is PlanTitleLayout title)
-            {
-                AddText(block, title.Title, title.TitleCenter + o, title.TitleHeight, text, centered: true);
-                var underline = new Segment2(title.Underline.Start + o, title.Underline.End + o);
-                Add(block, EntityFactory.CreateLine(underline), text);
-                Vector2 down = new Vector2(0, title.TitleHeight * 0.12);
-                Add(block, EntityFactory.CreateLine(new Segment2(underline.Start - down, underline.End - down)), text);
-                if (title.ScaleText.Length > 0)
-                {
-                    AddText(block, title.ScaleText, title.ScaleCenter + o, title.ScaleHeight, text, centered: true);
-                }
-            }
         }
     }
 }

@@ -29,6 +29,18 @@
     "spacingPaper": 7,
     "spacingByScale": { "100": 700 }
   },
+  "construction": {
+    "note": "Cấu tạo mặc định cho Triển khai phòng (mặt cắt diện tường) khi mô hình chưa có: lớp sàn từ mặt hoàn thiện đi xuống, lớp trần từ mặt dưới trần đi lên. material = mã vật liệu (materials.json hoặc concrete / screed / plaster / tile / gypsum dùng sẵn)",
+    "slabThickness": 120,
+    "floorLayers": [
+      { "name": "Gạch lát", "material": "tile", "thickness": 10 },
+      { "name": "Vữa lót", "material": "screed", "thickness": 40 }
+    ],
+    "ceilingLayers": [
+      { "name": "Trần thạch cao khung chìm", "material": "gypsum", "thickness": 9 }
+    ],
+    "skirtingHeight": 100
+  },
   "rules": {
     "textHeight": "paperTextHeightMm × drawingScale (1:50 → 125)",
     "wallHeight": "upperSlabElevation − wallBaseElevation − beamDepth (3600 − 0 − 400 = 3200), trừ khi manual = true",

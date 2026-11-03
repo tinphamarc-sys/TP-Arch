@@ -1,6 +1,6 @@
 # Triển khai phòng (Room BIM Generator) — tab "Triển khai"
 
-Trạng thái: TK1–TK5 đã code (02/11), chờ người dùng thử một lần trên AutoCAD. ADR-0015. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
+Trạng thái: TK1–TK5 đã code (02/11); làm lại TK6–TK12 theo review của người dùng (03/11, ADR-0016), chờ thử một lần trên AutoCAD (F 695–706). ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
 
 ## Người dùng chốt (02/11)
 
@@ -23,7 +23,14 @@ quả sẽ tạo) → chỉnh → **Triển khai** → mặt bằng phòng + 4 m
 | TK3 | Tab Triển khai + bảng Triển khai phòng có xem trước trực tiếp — **đã code 02/11** |
 | TK4 | Mặt bằng theo kịch bản (tường xây / lát sàn / trần / nội thất) cắt theo phòng + đặt vào khung bản vẽ — **đã code 02/11** |
 | TK5 | Mẫu triển khai phòng (lưu / nhân bản / nhập / xuất, mặc định) — **đã code 02/11** |
-| Sau | Mặt bằng điện + thư viện ký hiệu điện; bấm cửa trên mặt đứng → mini panel cửa; mặt đứng trải phẳng tường cong; hốc / tủ âm / hộp gen |
+| TK6 | Bộ = block neo + nét rời có thẻ nguồn XData, ⟳ giữ sửa tay, bộ cũ tự chuyển, bấm nét → cấu kiện gốc, tự vẽ lại sau khi sửa — **đã code 03/11** |
+| TK7 | Mặt cắt diện tường A–D: sàn kết cấu + lớp hoàn thiện, tường bên cắt lõi + trát, trần + khoảng trần + sàn / dầm trên, cửa khuôn / cánh / lanh tô, len / phào; cấu tạo phòng + mặc định ⚙ Tiêu chuẩn — **đã code 03/11** |
+| TK8 | Hatch theo từng lớp / vật liệu (BTCT, vữa, gạch, thạch cao) — **đã code 03/11** |
+| TK9 | Mặt bằng sinh từ dữ liệu (cắt khung chữ nhật, hết XCLIP), tag né đồ / cửa, ký hiệu mặt cắt, dim mặt bằng — **đã code 03/11** |
+| TK10 | Tiêu đề "MẶT BẰNG PHÒNG NGỦ P1" / "MẶT CẮT A" không gạch chân, layer + nét in chuẩn, dim / cos đủ — **đã code 03/11** |
+| TK11 | Khổ giấy A4–A0 + hướng + tỷ lệ tự, xếp hình (quanh / hàng / lưới, căn lưới 5 mm giấy), báo vượt khổ; viền bao (không / vuông / bo góc) — **đã code 03/11** |
+| TK12 | Xem trước tương tác (phóng, dời, vừa khung, bấm cấu kiện tô sáng + thông tin, mặt cắt ↔ cạnh) + bảng chia nhóm — **đã code 03/11** |
+| Sau | Grip sửa trực tiếp trên hình triển khai; mặt bằng lát sàn theo lưới gạch / trần giật cấp; mặt cắt không gian (đường cắt tự do); bảng thống kê theo phòng; hình đứng đồ nội thất (cần `Furniture.Height`); mặt bằng điện + thư viện ký hiệu điện; bấm cửa trên mặt đứng → mini panel cửa; mặt đứng trải phẳng tường cong; hốc / tủ âm / hộp gen |
 
 ## TK1 (đã code 02/11)
 
@@ -102,3 +109,53 @@ quả sẽ tạo) → chỉnh → **Triển khai** → mặt bằng phòng + 4 m
   đặt khung bản vẽ, cao trần / lớp sàn / dày trần gợi ý (≤ 0 / < 0 = giữ của phòng). Lưu (trùng tên → thay), sửa ô Tên rồi Lưu = đổi tên, nhân bản ("tên (2)"),
   xóa, mẫu cho phòng mới (mở bảng cho phòng mới tự áp), nhập (gộp, trùng tên thêm hậu tố) / xuất file .json.
 - File `%AppData%\TPArch\RoomDeploy\presets.json` (cập nhật tool không xóa). Hộp chọn file mở thư mục lần trước → thư mục bản vẽ, chọn sẵn file mới nhất.
+
+## TK6–TK12 — làm lại theo review 02/11 (đã code 03/11)
+
+Người dùng thử TK2–TK5 và gửi review dài kèm ảnh hồ sơ mẫu IGCONS (mặt bằng bố trí / lát sàn / trần, mặt cắt diện tường). Kế hoạch duyệt 03/11
+(`docs/sessions/2026-11-03-claude-trien-khai-phong-tk6-tk12.md`). Người dùng chốt:
+1. Khung giấy trên **Model** (nguyên tắc 7). 2. Bấm đối tượng → **panel cấu kiện gốc**; nét sửa tay bằng CAD được giữ; grip trên hình để sau.
+3. Mô hình thiếu cấu tạo → **mặc định ⚙ Tiêu chuẩn**, hiện và sửa được trên bảng, ghi vào phòng. 4. Làm hết rồi thử một lần.
+
+### Cấu trúc (TK6, ADR-0016)
+
+- Neo `TPA_TK_PHONG_<mã>` (thuộc tính TEN_BAN_VE / TY_LE) + envelope `tpa.roomdeploy` (thêm `handles`, `anchorX/Y`, `sourceHash`, `sources`, `paper`, `landscape`,
+  `autoScale`, `frame`). Gốc hình = vị trí neo − `AnchorLocal` (tâm tên mặt bằng) → dời neo rồi ⟳ = cả bộ dời.
+- Nét rời có XData `TPA_REPR` = [phiên bản "1", mã bộ, hình, vai trò, loại nguồn, mã nguồn, khóa, vân tay]. Vân tay = FNV-64 của loại + layer + số làm tròn 0,1 mm + chữ.
+- ⟳ (`UpdateRoomDeploy`): xóa nét chưa đổi; nét đổi (sửa tay) giữ + cảnh báo, khóa đó không vẽ lại; `discardEdits` = bỏ hết. `TPA_ROOM_DEPLOY_SYNC` chỉ vẽ lại bộ có
+  `NeedsDeployUpdate` (neo dời hoặc `SourceHash` của phòng / tường / cửa / khối / đồ / cấu tạo / vật liệu / lanh tô đổi).
+- `RoomDeployWatcher` (chỉ đọc): bấm MỘT nét có nguồn → tô sáng nét cùng nguồn + `SetImpliedSelection(cấu kiện gốc)` (tìm block reference có envelope chứa `"id":"<mã>"`
+  hoặc `"openingId":"<mã>"`, ưu tiên block cửa riêng hơn tường); sau lệnh có đổi block reference → gửi `TPA_ROOM_DEPLOY_SYNC`. Bỏ qua sau U / UNDO / REDO.
+- Bỏ qua nét `TPA_REPR` ở: chép trích đoạn (`DetailRenderer.CollectSources`), kịch bản (`CollectScenarioSources`), quét vân tay / nhận nuôi (`Fingerprints.ScanModel`,
+  `Adoption.ScanCurves`).
+
+### Dữ liệu cấu tạo (TK7)
+
+- `Room` thêm (mặc định, không tăng phiên bản): `floorLayers`, `ceilingLayers` (tên, vật liệu, dày), `slabThickness`, `skirtingHeight`, `corniceHeight`.
+  `RoomRules.SyncLayers` → `FloorFinishThickness` / `CeilingThickness` = tổng lớp (module Nội thất đọc như cũ). `RoomRules.FillConstruction(room, ⚙)` điền khi thiếu.
+- ⚙ Tiêu chuẩn `ProjectSettings.Construction` (`standards/project-defaults.json` mục `construction`): sàn 120, gạch lát 10 + vữa lót 40, trần thạch cao 9, len 100.
+  `standards/materials.json` thêm BTCT (AR-CONC), vữa lót, vữa trát, gạch lát, thạch cao.
+
+### Hình học (Core `RoomDeployRules.Build`, thuần — test `RoomDeployLayoutTests`, `PolygonClipTests`, `RoomDeployTagTests`)
+
+- Mặt bằng: tường `WallGeometry` cắt theo khung chữ nhật trục phòng (`PolygonClip`), hatch theo vật liệu, ký hiệu cửa, cột hatch BTCT, đồ = block + vết, trục + bóng,
+  tag (tên HOA, "P1 · 12.00 m²", cos) đặt bằng `LabelPlacement` né vật cản, ký hiệu mặt cắt vòng + mũi tên, dim từng đoạn / thông thủy / tổng.
+- Mặt cắt: sàn dưới (BTCT) + lớp sàn, FFL, tường bên cắt lõi + trát, trần + sàn trên, dầm (`SectionCutter`, cắt tới đáy sàn trên), cửa (`DrawOpening`: khuôn, cánh
+  nét khuất về phía bản lề, bậu, lanh tô theo `LintelSettings`), len / phào, dim đứng / ngang + tổng, cos FFL / trần / sàn trên, trục bị cắt. Mỗi mặt cắt bật tắt
+  riêng Dim / Cửa / Dầm / Trần (`RoomDeployElevation.ShowDims / ShowOpenings / ShowBeams / ShowCeiling`).
+- Tiêu đề `PlanTitle` = "MẶT BẰNG " + tên phòng HOA + số; `SectionTitle` = "MẶT CẮT A"; không gạch chân; cao chữ = chữ giấy × tỷ lệ.
+- Layer (`DeployLayers`, tạo lần đầu, có rồi giữ chỉnh của người dùng): TPA_TK_CAT 0.50 · BAO 0.35 · NHIN 0.25 · MANH 0.13 · KHUAT 0.18 HIDDEN · NOITHAT 0.18 ·
+  TRUC 0.13 CENTER · VIEN 0.18 DASHED · HATCH 0.09 · DIM 0.13 · CHU.
+- Khổ (TK11): `RoomDeploy.Paper` (rỗng = tự chọn A4 → A0), `Landscape`, `AutoScale` (tỷ lệ chuẩn lớn nhất 1:20 / 25 / 30 / 50 / 75 / 100 vừa vùng vẽ
+  `SheetFit.DrawingArea`); kết quả `RoomDeployDrawing.Sheet` (khổ, vừa / vượt, kích thước nội dung mm giấy). Xếp hình quanh / hàng / lưới, B–D chung đường chân sàn, căn 5 mm × tỷ lệ.
+- Viền (TK11): `DeployFrameSettings` (kiểu none / rect / rounded, kiểu nét, cách, bán kính, layer, màu, nét in, tỷ lệ nét, danh sách hình — rỗng = mọi hình), polyline kín
+  bo góc bằng bulge (`FramePolyline`). Lưu trong bộ + mẫu.
+
+### Bảng + xem trước (TK12)
+
+- Nhóm: Mẫu · Phòng · Cấu tạo sàn (lớp + sàn kết cấu + len) · Cấu tạo trần (lớp + phào) · Mặt cắt (mỗi mặt: bật, tên, cạnh, Dim / Cửa / Dầm / Trần) · Mặt bằng thêm ·
+  Kích thước, cos, bố trí · Khổ giấy · Viền bao · Cửa trong phòng · Tường, dầm, nội thất (chỉ xem) · Tường bao · "Vẽ lại cả nét đã sửa tay" (khi cập nhật).
+- Xem trước: tờ giấy + dải khung tên khi có khổ; lăn = phóng quanh con trỏ, kéo trái / giữa = dời, bấm đúp = vừa; bấm cấu kiện → tô cam ở mọi hình + dòng thông tin
+  (`RoomDeployDrawing.Sources`); bấm mặt cắt / cạnh → `edge:<n>` tô cạnh mặt bằng + khung mặt cắt.
+- Mẫu (TK5) mang thêm khổ / hướng / tỷ lệ tự / viền / lớp sàn / lớp trần / len.
+

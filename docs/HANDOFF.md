@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-02 — Claude Code (web), Lưu Tiêu chuẩn tự vẽ lại bản vẽ (PR mới; Triển khai phòng PR #40 đã merge)
+Cập nhật: 2026-11-03 — Claude Code (web), Triển khai phòng làm lại TK6–TK12 theo review (PR mới; PR #40, #41 đã merge)
 
 ## Đã phát hành
 
@@ -237,7 +237,13 @@ Cập nhật: 2026-11-02 — Claude Code (web), Lưu Tiêu chuẩn tự vẽ l�
   TK2 Core `Project/RoomDeploy*.cs` (`tpa.roomdeploy`, `RoomDeployRules.Build` — mặt bằng phòng + mặt đứng cắt từ khối mô hình, `SectionCutter` maxDepth), Cad
   `Services/RoomDeployRenderer` (chép mặt bằng + XCLIP, dim thật, cos), ⟳ trong `ViewUpdater`; TK3 tab **Triển khai** + `TPA_ROOM_DEPLOY` bảng có xem trước
   (`Views/RoomDeployDialog` + `RoomDeployPreview`), dịch vụ `IRoomBuilder` (Nội thất) / `IWallBuilder` (Tường); TK4 mặt bằng kịch bản + khung bản vẽ; TK5 mẫu
-  (`RoomDeployPresets`, %AppData%\TPArch\RoomDeploy). 967 test xanh. **PR #40 đã merge. Chờ người dùng thử một lần F 689–706.** Sau: mặt bằng điện, bấm cửa trên mặt đứng → mini panel.
+  (`RoomDeployPresets`, %AppData%\TPArch\RoomDeploy). 967 test xanh. **PR #40 đã merge.** F 689–694 còn dùng; F 695–706 thay bằng bộ thử TK6–TK12. Sau: mặt bằng điện, bấm cửa trên mặt đứng → mini panel.
+- **Triển khai phòng làm lại TK6–TK12** (review dài + ảnh IGCONS của người dùng 02/11; kế hoạch duyệt 03/11; ADR-0016, spec room-deploy mục TK6–TK12), nhánh
+  `claude/jolly-feynman-2xr104` làm lại từ `main`, PR mới: bộ = neo `TPA_TK_PHONG_` + nét rời có XData `TPA_REPR` (⟳ giữ sửa tay, bộ cũ tự chuyển), bấm nét → cấu
+  kiện gốc + tô sáng (`RoomDeployWatcher`), sửa mô hình → `TPA_ROOM_DEPLOY_SYNC` tự chạy; mặt cắt diện tường (sàn / trần / cửa / lanh tô / dầm / len, mỗi lớp một
+  hatch), cấu tạo phòng + mặc định ⚙ Tiêu chuẩn (`ProjectSettings.Construction`); mặt bằng sinh từ dữ liệu (hết XCLIP), tag né đồ; tiêu đề / layer / nét in chuẩn;
+  khổ giấy A4–A0 + tỷ lệ tự + viền bao; xem trước tương tác + bảng chia nhóm. 978 test xanh. **Chờ người dùng thử một lần F 695–706** (thay F 695–706 cũ).
+  Để sau: grip trên hình triển khai, mặt bằng lát gạch / trần giật cấp, mặt cắt không gian, bảng thống kê theo phòng, hình đứng đồ nội thất.
 - **Lưu ⚙ Tiêu chuẩn tự vẽ lại** (ảnh 02/11: "chỉnh hatch vật liệu xong không có chỗ nào cập nhật lại cho bản vẽ"): `TPA_SETTINGS_SAVE` có đổi → xếp hàng
   `TpaCommandNames.RefreshAll` (dùng chung với ⟳ đầu khung). Nhánh `claude/jolly-feynman-2xr104` làm lại từ `main`, PR mới. Chờ thử F 707.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
@@ -287,6 +293,7 @@ Cập nhật: 2026-11-02 — Claude Code (web), Lưu Tiêu chuẩn tự vẽ l�
 - G5 cấu kiện cong + G6 đi theo lưới + G7 hoàn thiện (PR #26 đã merge) — F 444–481.
 - I9 mỗi trục lưới một block + G8 thêm hệ trục từ nét CAD + tầng hầm + tách / gộp / bo góc tường (PR #27 đã merge) — F 482–523.
 - Tab Dự án gọn + hồ sơ dự án .tpaproj (`claude/jolly-feynman-2xr104`, PR mới) — F 524–532.
+- Triển khai phòng TK1 — F 689–694; TK6–TK12 (bộ rời + mặt cắt diện tường + khổ giấy + xem trước tương tác) — F 695–706; Lưu Tiêu chuẩn tự vẽ lại — F 707.
 - Đoạn thò riêng từng phía chưa có ô trên bảng lưới (chỉ Dim tự động đặt); đổi "Đoạn thò ra" ở bảng lưới → bỏ đoạn thò riêng.
 - R3d: bê tông, ván khuôn khớp tính tay.
 - R2f: dim tạm mặt lõi → mặt lõi.

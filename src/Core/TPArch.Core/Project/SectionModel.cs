@@ -95,13 +95,31 @@ namespace TPArch.Core.Project
 
         public List<SolidOpening> Openings { get; }
 
+        /// <summary>Loại cấu kiện nguồn (wall / column / beam / slab) — để bản vẽ triển khai gắn thẻ nguồn (TK6). Rỗng = không rõ.</summary>
+        public string SourceKind { get; set; } = string.Empty;
+
+        /// <summary>Mã cấu kiện nguồn (Id dữ liệu BIM).</summary>
+        public string SourceId { get; set; } = string.Empty;
+
         public Vector2 Centroid => Footprint.Count == 0
             ? Vector2.Zero
             : new Vector2(Footprint.Average(p => p.X), Footprint.Average(p => p.Y));
 
         /// <summary>Đổi toạ độ mặt bằng (vd. toàn cục → cục bộ lưới của tầng).</summary>
         public SectionSolid Map(Func<Vector2, Vector2> map) =>
-            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)), Arc, Sequence);
+            new SectionSolid(Kind, Footprint.Select(map).ToList(), Bottom, Top, Openings.Select(o => o.Map(map)), Arc, Sequence)
+            {
+                SourceKind = SourceKind,
+                SourceId = SourceId,
+            };
+
+        /// <summary>Gắn nguồn (trả chính nó).</summary>
+        public SectionSolid From(string kind, string? id)
+        {
+            SourceKind = kind ?? string.Empty;
+            SourceId = id ?? string.Empty;
+            return this;
+        }
     }
 
     /// <summary>Hình chữ nhật trên khung đứng (toạ độ khung: X dọc đường cắt, Y = cos mm).</summary>
@@ -125,6 +143,9 @@ namespace TPArch.Core.Project
         public double Y1 { get; }
 
         public string Kind { get; }
+
+        /// <summary>Mã cấu kiện nguồn (TK6) — rỗng nếu không rõ.</summary>
+        public string SourceId { get; set; } = string.Empty;
 
         public double Width => X1 - X0;
 
@@ -232,7 +253,7 @@ namespace TPArch.Core.Project
                         Vector2 mid = start + (u * ((a + b) / 2));
                         foreach ((double y0, double y1) in Subtract(solid.Bottom, solid.Top, OpeningsAt(solid, mid)))
                         {
-                            drawing.Cuts.Add(new SectionRect(X(a), X(b), y0, y1, solid.Kind));
+                            drawing.Cuts.Add(new SectionRect(X(a), X(b), y0, y1, solid.Kind) { SourceId = solid.SourceId });
                         }
                     }
                 }
@@ -588,23 +609,26 @@ namespace TPArch.Core.Project
                 if (hasArcs && arcSegments.Contains(sources[k]))
                 {
                     sequence = k > 0 && sources[k - 1] == sources[k] ? sequence + 1 : 0;
-                    result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings, $"{wall.Id}/{sources[k]}", sequence));
+                    result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings, $"{wall.Id}/{sources[k]}", sequence).From(SolidKinds.Wall, wall.Id));
                     continue;
                 }
 
-                result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings));
+                result.Add(new SectionSolid(SolidKinds.Wall, footprint, bottom, top, openings).From(SolidKinds.Wall, wall.Id));
             }
 
             return result;
         }
 
         public static SectionSolid FromColumn(Column column) =>
-            new SectionSolid(SolidKinds.Column, BeamRules.ColumnOutline(column), column.BaseElevation, column.BaseElevation + Math.Max(0, column.Height));
+            new SectionSolid(SolidKinds.Column, BeamRules.ColumnOutline(column), column.BaseElevation, column.BaseElevation + Math.Max(0, column.Height))
+                .From(SolidKinds.Column, column.Id);
 
         public static SectionSolid FromBeam(Beam beam) =>
-            new SectionSolid(SolidKinds.Beam, BeamRules.Outline(beam), beam.TopElevation - Math.Max(0, beam.Depth), beam.TopElevation); // cong: dải cung (G5b)
+            new SectionSolid(SolidKinds.Beam, BeamRules.Outline(beam), beam.TopElevation - Math.Max(0, beam.Depth), beam.TopElevation) // cong: dải cung (G5b)
+                .From(SolidKinds.Beam, beam.Id);
 
         public static SectionSolid FromSlab(Slab slab) =>
-            new SectionSolid(SolidKinds.Slab, slab.Points.ToList(), slab.TopElevation - Math.Max(0, slab.Thickness), slab.TopElevation);
+            new SectionSolid(SolidKinds.Slab, slab.Points.ToList(), slab.TopElevation - Math.Max(0, slab.Thickness), slab.TopElevation)
+                .From(SolidKinds.Slab, slab.Id);
     }
 }
