@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.2.6 — 2026-11-03
+
 - Cập nhật: tắt AutoCAD rồi mở lại quá nhanh (AutoCAD cũ chưa thoát hẳn) thì dòng lệnh báo rõ "chưa cài" và nhắc tắt hết, đợi 15 giây; tool tự cài ở lần tắt kế tiếp.
 
 ## 0.2.5 — 2026-11-03
