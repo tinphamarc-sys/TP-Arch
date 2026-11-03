@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.2.4 — 2026-11-03
+
 - Phòng từ polyline: chọn polyline kín (mặt trong tường) → phòng có tên, diện tích, biên giữ đúng polyline (báo rõ nếu polyline hở / tự cắt / cạnh quá ngắn).
 - Tường bao phòng: chọn polyline kín → dựng tường theo kiểu đang chọn ở phía ngoài polyline, tự nối góc.
 - Tab mới "Triển khai": chọn một phòng (hoặc polyline) → bảng có xem trước → mặt bằng phòng + 4 mặt đứng nội thất có dim, cos, mã cửa; sửa phòng / cửa / tường rồi ⟳ là bộ vẽ lại.
