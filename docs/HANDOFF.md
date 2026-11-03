@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-03 — Claude Code (web), tự cập nhật báo rõ khi chưa cài (PR mới; PR #43 đã merge, đã phát hành 0.2.5)
+Cập nhật: 2026-11-03 — Claude Code (web), Triển khai phòng review lần 2 — TK13 (PR mới; PR #44 đã merge, đã phát hành 0.2.6)
 
 ## Đã phát hành
 
@@ -250,6 +250,9 @@ Cập nhật: 2026-11-03 — Claude Code (web), tự cập nhật báo rõ khi c
   2 lần): tiến trình cài vẫn sống, chờ vì còn acad.exe (AutoCAD cũ chưa thoát hẳn / còn cửa sổ khác). Sửa: log ghi mã acad.exe đang chờ + mỗi lần đổi, kiểm lại sau 2 giây,
   mở AutoCAD khi còn chờ → dòng lệnh báo "đã tải nhưng CHƯA cài", lời nhắc "tắt HẾT, đợi 15 giây". Nếu vẫn lỗi: xem log mã tiến trình để biết acad.exe nào treo;
   cách chắc hơn (để sau): DLL nạp nhỏ trong gói tự đổi thư mục bản mới lúc AutoCAD khởi động.
+- **Triển khai phòng TK13** (review lần 2 03/11 + 3 ảnh; chốt: mô hình gốc giữ chỗ, thiếu sàn / trần vẽ theo cấu tạo phòng, mỗi hình một khung mặc định): ký hiệu = block thuộc
+  tính (`DeploySymbol`), mặt cắt dim 2 hàng + ghi chú cấu tạo, viền bọc dim + mm giấy + global width, mỗi hình một khung + tỷ lệ riêng, dim / nội thất xám, xem trước sửa góc
+  bo + hatch. Spec room-deploy mục TK13. Chờ thử F 711–715. Còn để sau: grip trên hình, mặt bằng lát gạch / trần giật cấp, hình đứng đồ nội thất.
 - **Lưu ⚙ Tiêu chuẩn tự vẽ lại** (ảnh 02/11: "chỉnh hatch vật liệu xong không có chỗ nào cập nhật lại cho bản vẽ"): `TPA_SETTINGS_SAVE` có đổi → xếp hàng
   `TpaCommandNames.RefreshAll` (dùng chung với ⟳ đầu khung). Nhánh `claude/jolly-feynman-2xr104` làm lại từ `main`, PR mới. Chờ thử F 707.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
