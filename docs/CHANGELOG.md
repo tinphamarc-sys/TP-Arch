@@ -11,6 +11,9 @@
 - Tab mới "Triển khai": chọn một phòng (hoặc polyline) → bảng có xem trước → mặt bằng phòng + 4 mặt đứng nội thất có dim, cos, mã cửa; sửa phòng / cửa / tường rồi ⟳ là bộ vẽ lại.
 - Tiêu chuẩn: đổi hatch / tỷ lệ vật liệu, layer… rồi bấm Lưu là tường, cấu kiện, phòng, khung nhìn trong bản vẽ vẽ lại theo ngay (không cần bấm ⟳).
 - Trong bảng Triển khai: sửa cao trần, lớp sàn, cửa ngay tại chỗ; thêm mặt bằng lát sàn / trần…, đặt sẵn vào khung bản vẽ; lưu thành mẫu để dùng cho phòng sau.
+- Triển khai phòng làm lại: mỗi nét bấm chọn được riêng, bấm tường / cửa / đồ là mở đúng panel của nó; sửa mô hình là bộ tự vẽ lại, nét bạn sửa tay được giữ.
+- Mặt cắt A–D thành mặt cắt diện tường thật (sàn, trần, trát, cửa có khuôn / lanh tô, dầm, hatch từng lớp); mặt bằng phòng sạch, tag không đè đồ; tên "MẶT CẮT A" không gạch chân.
+- Chọn khổ A4–A0, ngang / dọc, tỷ lệ tự vừa khổ, viền bao nét đứt bo góc; ô xem trước phóng / dời được và bấm cấu kiện để xem.
 
 ## 0.2.3 — 2026-11-02
 

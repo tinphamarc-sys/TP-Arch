@@ -61,3 +61,4 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I6".
   `TPA_ROOM_UPDATE` bỏ qua tìm lại biên cho phòng biên cố định (chỉ cập nhật cos). Quy tắc "biên phòng không lưu cố định" ở trên chỉ áp cho phòng đặt bằng bấm.
 - TK3 (02/11): `Services/RoomBuilderService` = `IRoomBuilder` (đăng ký ở `InteriorModule`) — bảng Triển khai phòng (module Công trình) tạo phòng biên cố định / ghi lại số,
   tên, cao trần, hạ cos, lớp sàn, dày trần; vẽ lại tag + bảng phòng. Mỗi lần gọi một transaction (trong lệnh `TPA_ROOM_DEPLOY`).
+- Triển khai phòng TK7 (03/11): `Room.FloorLayers / CeilingLayers / SlabThickness / SkirtingHeight / CorniceHeight` (Core, mặc định, không tăng phiên bản); `FloorFinishThickness` / `CeilingThickness` = tổng lớp (`RoomRules.SyncLayers`) — module này đọc như cũ. Thiếu → `RoomRules.FillConstruction` từ ⚙ Tiêu chuẩn (bảng Triển khai ghi vào phòng).

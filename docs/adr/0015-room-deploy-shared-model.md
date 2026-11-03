@@ -1,6 +1,6 @@
 # ADR-0015: Triển khai phòng dùng mô hình BIM chung, bản vẽ triển khai là khung nhìn sinh lại
 
-Trạng thái: Đã chốt (2026-11-02, người dùng chọn trong chat). Spec `docs/specs/project/room-deploy.md`.
+Trạng thái: Đã chốt (2026-11-02, người dùng chọn trong chat). Cách lưu hình (một block tổng + XCLIP) đã thay bằng ADR-0016 (03/11). Spec `docs/specs/project/room-deploy.md`.
 
 ## Bối cảnh
 

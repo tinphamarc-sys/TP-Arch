@@ -129,3 +129,9 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   polyline (phòng nháp) / khung → `Views/RoomDeployDialog` (+ `ViewModels/RoomDeployDialogViewModel`, `Views/RoomDeployPreview`) → dịch vụ `IWallBuilder` / `IRoomBuilder`
   (Abstractions, module Tường / Nội thất đăng ký) → khung (+ `ISheetPlacer`). Tab `Views/DeployView` + `DeployTabViewModel` (ô `PaletteTabIds.Deploy`). Mẫu:
   `Services/RoomDeployPresetStore` (%AppData%\TPArch\RoomDeploy\presets.json), hộp chọn file `Services/RoomDeployFiles`. Thiết lập nhớ `ToolState` `deploy.*`.
+- Triển khai phòng TK6–TK12 (03/11, ADR-0016, spec room-deploy mục TK6–TK12): bộ = neo `TPA_TK_PHONG_` (thuộc tính tên mặt bằng) + nét RỜI có XData `TPA_REPR` (Core
+  `Project/RoomDeployTags.cs`: `DeployTag`, `DeployFingerprint`, `DeployLayers`). `Services/RoomDeployRenderer` (`CreateRoomDeploy(deploy, origin)`, `UpdateRoomDeploy(…, discardEdits)`
+  giữ nét vân tay khác, `NeedsDeployUpdate` so neo + `SourceHash`, `DeployRepresentation` đọc / ghi thẻ; `ViewRenderer.Add` ghi `_capture` để gắn thẻ ký hiệu nhiều nét).
+  `Services/RoomDeployWatcher` (bấm nét → tô sáng + chọn cấu kiện gốc; sau lệnh đổi block → `TPA_ROOM_DEPLOY_SYNC`). Chép trích đoạn / kịch bản bỏ qua nét `TPA_REPR`.
+  Hình học Core `RoomDeployLayout.cs` (mặt bằng sinh từ dữ liệu, mặt cắt diện tường, khổ / tỷ lệ tự, viền); `Geometry/PolygonClip.cs` (`PolygonClip`, `LabelPlacement`).
+  Bảng chia nhóm (cấu tạo sàn / trần, mặt cắt bật tắt riêng, khổ giấy, viền), `Views/RoomDeployPreview` tương tác (phóng / dời / chọn → `SelectedSource`).
