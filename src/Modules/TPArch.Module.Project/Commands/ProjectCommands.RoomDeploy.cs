@@ -75,7 +75,8 @@ namespace TPArch.Module.Project.Commands
                 IWallBuilder? walls = ProjectRuntime.Host?.GetService<IWallBuilder>();
                 var model = new RoomDeployDialogViewModel(source.Input, target.Deploy, target.Room, settings.PaperTextHeightMm, target.Frame.IsNull, needsWalls,
                     source.Templates, walls?.WallTypes() ?? new List<WallType>(), ToolState.GetString("deploy.wallType", walls?.CurrentWallTypeId ?? string.Empty),
-                    target.Frame.IsNull ? ToolState.GetFlag("deploy.withSheet", false) : false, FileRoomDeployPresetStore.Default, new RoomDeployFiles());
+                    target.Frame.IsNull ? ToolState.GetFlag("deploy.withSheet", false) : false, FileRoomDeployPresetStore.Default, new RoomDeployFiles(),
+                    settings.Construction);
                 var dialog = new RoomDeployDialog(model);
                 if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
                 {
@@ -101,7 +102,7 @@ namespace TPArch.Module.Project.Commands
                     bool done = db.Run(tr =>
                     {
                         var renderer = new ViewRenderer(tr, db, settings, project);
-                        bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Frame, OpenMode.ForWrite), deploy);
+                        bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Frame, OpenMode.ForWrite), deploy, result.DiscardEdits);
                         warnings.AddRange(renderer.Warnings);
                         return ok;
                     });
@@ -111,6 +112,51 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 CreateDeploy(ed, db, project, settings, deploy, result, warnings);
+            });
+        }
+
+        /// <summary>
+        /// TPA_ROOM_DEPLOY_SYNC (TK6): vẽ lại các bộ triển khai có dữ liệu nguồn đổi (phòng, tường, cửa, dầm, đồ, cấu tạo…) hoặc neo bị dời — giữ nét sửa tay. Bộ theo dõi
+        /// <see cref="RoomDeployWatcher"/> tự gửi sau lệnh sửa mô hình; gõ tay cũng được. Một lệnh = một bước UNDO.
+        /// </summary>
+        [CommandMethod(ProjectCommandNames.RoomDeploySync, CommandFlags.NoHistory)]
+        public void RoomDeploySyncCommand()
+        {
+            Run("vẽ lại bộ triển khai phòng", (doc, ed, service) =>
+            {
+                Database db = doc.Database;
+                ProjectModel project = service.GetCurrent();
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                var warnings = new List<string>();
+                ViewUpdater.Prepare(db, project, warnings);
+                int updated = db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    int count = 0;
+                    foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+                    {
+                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                        if (!renderer.NeedsDeployUpdate(reference, deploy))
+                        {
+                            continue;
+                        }
+
+                        reference.UpgradeOpen();
+                        if (renderer.UpdateRoomDeploy(reference, deploy))
+                        {
+                            count++;
+                        }
+                    }
+
+                    warnings.AddRange(renderer.Warnings.Distinct());
+                    return count;
+                });
+                if (updated > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: đã vẽ lại {updated} bộ triển khai phòng theo mô hình.");
+                }
+
+                PrintWarnings(ed, warnings);
             });
         }
 
@@ -233,6 +279,10 @@ namespace TPArch.Module.Project.Commands
             ShowTitles = ToolState.GetFlag("deploy.showTitles", true),
             ShowOpeningCodes = ToolState.GetFlag("deploy.showCodes", true),
             PlanTemplateIds = ToolState.GetObject<List<string>>("deploy.templates") ?? new List<string>(),
+            Paper = SheetPapers.Normalize(ToolState.GetString("deploy.paper", string.Empty)),
+            Landscape = ToolState.GetFlag("deploy.landscape", true),
+            AutoScale = ToolState.GetFlag("deploy.autoScale", false),
+            Frame = ToolState.GetObject<DeployFrameSettings>("deploy.frame") ?? new DeployFrameSettings(),
         };
 
         private static void Remember(RoomDeployDialogResult result, IReadOnlyList<(string Id, string Name)> templates)
@@ -247,6 +297,10 @@ namespace TPArch.Module.Project.Commands
             ToolState.SetFlag("deploy.showCodes", d.ShowOpeningCodes);
             ToolState.SetObject("deploy.templates", d.PlanTemplateIds.ToList());
             ToolState.SetFlag("deploy.withSheet", result.WithSheet);
+            ToolState.SetString("deploy.paper", d.Paper);
+            ToolState.SetFlag("deploy.landscape", d.Landscape);
+            ToolState.SetFlag("deploy.autoScale", d.AutoScale);
+            ToolState.SetObject("deploy.frame", d.Frame);
             if (result.WallTypeId.Length > 0)
             {
                 ToolState.SetString("deploy.wallType", result.WallTypeId);
@@ -309,36 +363,37 @@ namespace TPArch.Module.Project.Commands
             return true;
         }
 
-        /// <summary>Bấm chỗ đặt → khung; có "Đặt vào khung bản vẽ" → điểm là góc trái dưới khung bản vẽ khổ vừa đủ, bộ nằm giữa vùng vẽ.</summary>
+        /// <summary>
+        /// Bấm chỗ đặt → bộ. "Đặt vào khung bản vẽ" → điểm là góc trái dưới khung khổ đã chọn / tự chọn (TK11), bộ nằm giữa vùng vẽ; không → điểm là tâm mặt bằng phòng.
+        /// </summary>
         private static void CreateDeploy(Editor ed, Database db, ProjectModel project, ProjectSettings settings, RoomDeploy deploy, RoomDeployDialogResult result,
             List<string> warnings)
         {
             RoomDeployDrawing? drawing = result.Drawing;
-            double scale = deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale;
-            SheetFitResult? fit = null;
-            if (result.WithSheet && drawing != null)
+            double scale = drawing != null && drawing.Scale > 0 ? drawing.Scale : deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale;
+            deploy.Scale = scale;
+            DeploySheet? sheet = result.WithSheet && drawing != null && drawing.Sheet.Paper.Length > 0 ? drawing.Sheet : null;
+            if (sheet != null && !sheet.Fits)
             {
-                fit = SheetFit.Choose(drawing.Max.X - drawing.Min.X, drawing.Max.Y - drawing.Min.Y, scale);
-                if (!fit.Fits)
-                {
-                    warnings.Add($"Bộ triển khai lớn hơn khổ A0 ở 1:{scale:0} — đổi tỷ lệ của bộ.");
-                }
+                warnings.Add($"Bộ triển khai lớn hơn vùng vẽ khổ {sheet.Paper} ở 1:{scale:0} — chọn khổ lớn hơn / tỷ lệ nhỏ hơn rồi Cập nhật.");
             }
 
-            string message = fit is null ? "\nĐiểm đặt mặt bằng phòng (các mặt đứng xếp quanh): " : $"\nGóc trái dưới khung {fit.Paper} 1:{scale:0}: ";
+            string message = sheet is null
+                ? "\nĐiểm đặt mặt bằng phòng (các mặt cắt xếp quanh): "
+                : $"\nGóc trái dưới khung {sheet.Paper} {(sheet.Landscape ? "ngang" : "dọc")} 1:{scale:0}: ";
             PromptPointResult point = ed.GetPoint(new PromptPointOptions(message));
             if (point.Status != PromptStatus.OK)
             {
                 return;
             }
 
-            Point3d at = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
-            var sheetOrigin = new Vector2(at.X, at.Y);
-            if (fit != null && drawing != null)
+            Point3d picked = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+            var sheetOrigin = new Vector2(picked.X, picked.Y);
+            Vector2 at = sheetOrigin;
+            if (sheet != null && drawing != null)
             {
-                Vector2 center = (drawing.Min + drawing.Max) / 2;
-                Vector2 place = sheetOrigin + fit.AreaCenter - center;
-                at = new Point3d(place.X, place.Y, 0);
+                (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(sheet.Paper, sheet.Landscape, scale);
+                at = sheetOrigin + ((areaMin + areaMax) / 2) - ((drawing.Min + drawing.Max) / 2);
             }
 
             ObjectId id = db.Run(tr =>
@@ -355,14 +410,14 @@ namespace TPArch.Module.Project.Commands
                 return;
             }
 
-            if (fit != null)
+            if (sheet != null)
             {
                 ISheetPlacer? placer = ProjectRuntime.Host?.GetService<ISheetPlacer>();
-                long sheet = placer?.CreateSheet("TRIỂN KHAI " + RoomDeployRules.RoomTitle(result.Room, deploy), DeployGroup, fit.Paper, fit.Landscape, scale,
+                long sheetHandle = placer?.CreateSheet("TRIỂN KHAI " + RoomDeployRules.RoomTitle(result.Room, deploy), DeployGroup, sheet.Paper, sheet.Landscape, scale,
                     sheetOrigin.X, sheetOrigin.Y) ?? 0; // NGOÀI transaction (module Bộ bản vẽ tự mở)
-                if (sheet != 0)
+                if (sheetHandle != 0)
                 {
-                    deploy.SheetHandle = sheet;
+                    deploy.SheetHandle = sheetHandle;
                     db.Run(tr => EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), RoomDeployStorage.Serializer.Wrap(deploy)));
                 }
                 else
@@ -372,10 +427,11 @@ namespace TPArch.Module.Project.Commands
             }
 
             int elevations = deploy.Elevations.Count(e => e.Enabled);
-            ed.WriteMessage($"\nTP-Arch: đã triển khai {result.Room.Number} {result.Room.Name}: mặt bằng + {elevations} mặt đứng"
+            ed.WriteMessage($"\nTP-Arch: đã triển khai {result.Room.Number} {result.Room.Name}: mặt bằng + {elevations} mặt cắt"
                 + (deploy.PlanTemplateIds.Count > 0 ? $" + {deploy.PlanTemplateIds.Count} mặt bằng kịch bản" : string.Empty)
-                + (deploy.SheetHandle != 0 ? $", trong khung {fit!.Paper}" : string.Empty)
-                + ". Sửa phòng / tường / cửa rồi bấm ⟳ là bộ vẽ lại.");
+                + (deploy.SheetHandle != 0 && sheet != null ? $", trong khung {sheet.Paper}" : string.Empty)
+                + ", 1:" + scale.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
             PrintWarnings(ed, warnings);
         }
     }

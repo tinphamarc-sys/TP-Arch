@@ -16,6 +16,7 @@ namespace TPArch.Module.Project
     {
         private ProjectService? _service;
         private PlanSelectionWatcher? _planWatcher;
+        private RoomDeployWatcher? _deployWatcher;
         private GridSelectionWatcher? _gridWatcher;
         private GridGripOverrule? _gridGrips;
         private LevelViewFollower? _levelFollower;
@@ -65,6 +66,9 @@ namespace TPArch.Module.Project
 
             // Bấm chọn khung tên mặt bằng → tầng đang vẽ đổi theo (P2c-3).
             _planWatcher = new PlanSelectionWatcher(service);
+
+            // Triển khai phòng TK6: bấm nét của bộ → cấu kiện gốc; sửa mô hình → bộ tự vẽ lại.
+            _deployWatcher = new RoomDeployWatcher(service);
 
             // Tầng đang vẽ luôn thấy + tự theo khung mặt bằng đang xem (27/10, spec working-level.md): ô ở đầu palette (mọi tab),
             // ô trên thanh trạng thái AutoCAD (gắn lúc rảnh đầu tiên — lúc nạp sớm thanh trạng thái có thể chưa sẵn).
@@ -159,6 +163,7 @@ namespace TPArch.Module.Project
             _levelFollower = null;
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             _planWatcher?.Dispose();
+            _deployWatcher?.Dispose();
             _planWatcher = null;
             _gridGrips?.Unregister();
             _gridGrips = null;

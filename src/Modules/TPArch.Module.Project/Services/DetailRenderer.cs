@@ -236,6 +236,11 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
+                if (DeployRepresentation.IsRepresentation(entity))
+                {
+                    continue; // nét rời của bộ triển khai phòng (TK6) — không phải mô hình
+                }
+
                 Extents3d? bounds;
                 try
                 {

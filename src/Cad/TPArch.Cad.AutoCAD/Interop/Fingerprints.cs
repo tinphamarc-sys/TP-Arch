@@ -137,6 +137,11 @@ namespace TPArch.Cad.AutoCAD.Interop
                     continue;
                 }
 
+                if (IsDeployRepresentation(reference))
+                {
+                    continue; // block đồ nội thất chép vào bộ triển khai phòng (TK6, ADR-0016) — không phải đối tượng để nhận nuôi
+                }
+
                 string? kind = kindOfUnstamped?.Invoke(tr, reference);
                 if (kind != null)
                 {
@@ -145,6 +150,15 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             return result;
+        }
+
+        /// <summary>Đối tượng rời của bộ triển khai phòng (XData <see cref="TPArch.Core.Project.DeployTag.App"/>) — bộ quét / nhận nuôi bỏ qua.</summary>
+        public static bool IsDeployRepresentation(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(TPArch.Core.Project.DeployTag.App))
+            {
+                return data != null;
+            }
         }
 
         /// <summary>Tên block thật: block động → tên block gốc (reference đã đổi tham số trỏ tới block ẩn danh *U).</summary>

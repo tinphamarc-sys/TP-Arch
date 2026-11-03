@@ -178,9 +178,9 @@ namespace TPArch.Module.Project.Services
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             foreach (ObjectId id in model)
             {
-                if (id == self || !(_tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !entity.Visible)
+                if (id == self || !(_tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !entity.Visible || DeployRepresentation.IsRepresentation(entity))
                 {
-                    continue;
+                    continue; // nét rời của bộ triển khai phòng (TK6) không chép vào bản vẽ kịch bản
                 }
 
                 DataEnvelope? envelope = entity.ExtensionDictionary.IsNull ? null : EnvelopeStore.Read(_tr, entity);

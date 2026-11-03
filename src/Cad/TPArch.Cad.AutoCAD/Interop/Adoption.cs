@@ -206,7 +206,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             foreach (ObjectId id in model)
             {
-                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Curve curve) || curve is BlockReference)
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Curve curve) || curve is BlockReference || Fingerprints.IsDeployRepresentation(curve))
                 {
                     continue;
                 }
