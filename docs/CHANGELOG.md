@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Cập nhật: tắt AutoCAD rồi mở lại quá nhanh (AutoCAD cũ chưa thoát hẳn) thì dòng lệnh báo rõ "chưa cài" và nhắc tắt hết, đợi 15 giây; tool tự cài ở lần tắt kế tiếp.
+
 ## 0.2.5 — 2026-11-03
 
 - Triển khai phòng: chọn khổ giấy mà bộ không vừa → tự xếp lại (lưới 2 cột / hàng ngang); vẫn không vừa thì khung bản vẽ dùng khổ lớn hơn, không còn đè lên hình.

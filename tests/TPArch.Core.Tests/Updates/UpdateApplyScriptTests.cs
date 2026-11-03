@@ -30,6 +30,8 @@ namespace TPArch.Core.Tests.Updates
             Assert.Contains(@"$Source = 'C:\L\Update\0.2.3\TPArch.bundle'", script);
             Assert.Contains(@"$Target = 'C:\R\ApplicationPlugins\TPArch.bundle'", script);
             Assert.Contains("Get-Process -Name 'acad'", script);
+            Assert.Contains("Write-Log ('waiting acad ' + $seen)", script);
+            Assert.Contains("Write-Log ('acad ' + $now)", script);
             Assert.Contains(UpdateApplyScript.MutexName, script);
             Assert.Contains("Write-Log 'ok'", script);
             Assert.DoesNotContain("param(", script);
@@ -53,6 +55,7 @@ namespace TPArch.Core.Tests.Updates
         [InlineData("2026-11-02T10:00:00 waiting\r\n2026-11-02T10:05:00 ok\r\n", ApplyState.Done, "")]
         [InlineData("2026-11-02T10:00:00 waiting\n2026-11-02T10:05:00 error Access denied\n", ApplyState.Failed, "Access denied")]
         [InlineData("error old format\n", ApplyState.Failed, "old format")]
+        [InlineData("2026-11-03T13:21:33 waiting acad 4120\n2026-11-03T13:22:05 acad 4120,7788\n", ApplyState.Waiting, "")]
         public void Reads_Last_Log_Line(string log, ApplyState expected, string reason)
         {
             Assert.Equal(expected, UpdateApplyScript.ReadLog(log, out string got));

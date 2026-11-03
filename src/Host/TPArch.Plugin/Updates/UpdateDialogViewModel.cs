@@ -134,7 +134,7 @@ namespace TPArch.Plugin.Updates
         {
             Status = _stage == Stage.Ready ? "Tải về chạy nền, không ảnh hưởng bản vẽ."
                 : _stage == Stage.Downloading ? "Đang tải…"
-                : _stage == Stage.Done ? "Đã sẵn sàng. Tắt AutoCAD rồi mở lại để dùng bản mới."
+                : _stage == Stage.Done ? "Đã sẵn sàng. Tắt HẾT AutoCAD, đợi 15 giây rồi mở lại."
                 : error;
             OnPropertyChanged(nameof(IsDownloading));
             OnPropertyChanged(nameof(HasError));
