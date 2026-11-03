@@ -245,7 +245,7 @@ Cập nhật: 2026-11-03 — Claude Code (web), sửa khung giấy đè hình c�
   khổ giấy A4–A0 + tỷ lệ tự + viền bao; xem trước tương tác + bảng chia nhóm. 978 test xanh. **Chờ người dùng thử một lần F 695–706** (thay F 695–706 cũ).
   Để sau: grip trên hình triển khai, mặt bằng lát gạch / trần giật cấp, mặt cắt không gian, bảng thống kê theo phòng, hình đứng đồ nội thất.
 - **Sửa khung giấy đè hình** (ảnh thử 03/11 sau 0.2.4: chọn A3 ở 1:50, khung A3 nhỏ hơn bộ, đè mặt cắt dưới): khổ chọn không vừa → tự thử bố trí lưới / hàng;
-  vẫn không vừa → khung dùng khổ gợi ý lớn hơn (`DeploySheet.PlacePaper`) + cảnh báo; khoảng cách hình 10 mm giấy. PR mới — chờ thử 2 dòng F cuối.
+  vẫn không vừa → khung dùng khổ gợi ý lớn hơn (`DeploySheet.PlacePaper`) + cảnh báo; khoảng cách hình 10 mm giấy. PR #43 — chờ thử 2 dòng F cuối. Cùng PR: `NuGet.Config` ở gốc repo (chỉ nuget.org) — máy mới thiếu nguồn nuget.org báo NU1100 khi THU-NHANH.
 - **Lưu ⚙ Tiêu chuẩn tự vẽ lại** (ảnh 02/11: "chỉnh hatch vật liệu xong không có chỗ nào cập nhật lại cho bản vẽ"): `TPA_SETTINGS_SAVE` có đổi → xếp hàng
   `TpaCommandNames.RefreshAll` (dùng chung với ⟳ đầu khung). Nhánh `claude/jolly-feynman-2xr104` làm lại từ `main`, PR mới. Chờ thử F 707.
 - **Sửa lỗi vẽ tường** (người dùng gửi ảnh 27/10): hai vách chạm hai bên một tường liền không còn bị nối thẳng xuyên qua (hatch chữ X, đứt nét) → hai
