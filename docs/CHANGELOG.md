@@ -6,6 +6,10 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng: mặc định mỗi hình (mặt bằng, mặt cắt A–D) một khung giấy riêng, tick Tự để mỗi hình tự chọn tỷ lệ lớn nhất vừa khổ; bỏ tick để gộp một khung như cũ.
+- Tag phòng, ký hiệu mặt cắt, cos, mã cửa là block có thuộc tính (sửa chữ bằng EATTEDIT, không cần TP-Arch); tag phòng hết đè dòng.
+- Mặt cắt gọn hơn: dim chi tiết / tổng thể tách hàng, số đoạn ngắn đưa ra ngoài, cấu tạo sàn / trần ghi chú từng lớp; dim và nội thất màu xám dịu; viền bao bọc cả dim, dày nét theo mm giấy.
+
 ## 0.2.6 — 2026-11-03
 
 - Cập nhật: tắt AutoCAD rồi mở lại quá nhanh (AutoCAD cũ chưa thoát hẳn) thì dòng lệnh báo rõ "chưa cài" và nhắc tắt hết, đợi 15 giây; tool tự cài ở lần tắt kế tiếp.

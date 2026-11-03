@@ -89,6 +89,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "skirtingHeight", Order = 20)]
         public double SkirtingHeight { get; set; }
 
+        /// <summary>Mỗi hình một khung giấy (TK13).</summary>
+        [DataMember(Name = "sheetPerView", Order = 21)]
+        public bool SheetPerView { get; set; }
+
         public RoomDeployPreset Clone()
         {
             var copy = (RoomDeployPreset)MemberwiseClone();
@@ -141,6 +145,7 @@ namespace TPArch.Core.Project
             FloorLayers = null;
             CeilingLayers = null;
             SkirtingHeight = -1;
+            SheetPerView = true;
         }
     }
 
@@ -341,6 +346,7 @@ namespace TPArch.Core.Project
                 FloorLayers = room != null && room.FloorLayers.Count > 0 ? room.FloorLayers.Select(l => l.Clone()).ToList() : null,
                 CeilingLayers = room != null && room.CeilingLayers.Count > 0 ? room.CeilingLayers.Select(l => l.Clone()).ToList() : null,
                 SkirtingHeight = room?.SkirtingHeight ?? -1,
+                SheetPerView = deploy.SheetPerView,
             };
         }
 
@@ -370,6 +376,7 @@ namespace TPArch.Core.Project
             deploy.Landscape = preset.Landscape;
             deploy.AutoScale = preset.AutoScale;
             deploy.Frame = preset.Frame.Clone();
+            deploy.SheetPerView = preset.SheetPerView;
             if (room != null)
             {
                 if (preset.CeilingHeight > 0)

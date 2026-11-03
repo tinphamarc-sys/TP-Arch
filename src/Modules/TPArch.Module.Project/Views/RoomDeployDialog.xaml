@@ -300,7 +300,8 @@
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
               <TextBlock Text="Bố trí" Style="{StaticResource FieldLabel}" />
-              <ComboBox Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Layouts}" SelectedItem="{Binding Layout}" Margin="0,2" />
+              <ComboBox Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Layouts}" SelectedItem="{Binding Layout}" Margin="0,2"
+                        IsEnabled="{Binding LayoutEditable}" ToolTip="Khi gộp một khung (bỏ tick Mỗi hình một khung)" />
               <TextBlock Grid.Row="1" Text="Khoảng cách" Style="{StaticResource FieldLabel}" />
               <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
                 <TextBox Style="{StaticResource NumField}" Text="{Binding Gap}" ToolTip="Giữa các hình; 0 = tự theo cỡ chữ" />
@@ -336,7 +337,9 @@
                           ToolTip="Tỷ lệ chuẩn lớn nhất vừa khổ đã chọn (1:20 … 1:100)" />
               </StackPanel>
             </Grid>
-            <CheckBox Style="{StaticResource Check}" Content="Đặt vào khung bản vẽ" IsChecked="{Binding WithSheet}" IsEnabled="{Binding IsNew}" Margin="0,6,0,0"
+            <CheckBox Style="{StaticResource Check}" Content="Mỗi hình một khung" IsChecked="{Binding SheetPerView}" Margin="0,6,0,0"
+                      ToolTip="Mặt bằng và mỗi mặt cắt một khung giấy riêng; tick Tự = mỗi hình tự chọn tỷ lệ lớn nhất vừa khổ" />
+            <CheckBox Style="{StaticResource Check}" Content="Đặt vào khung bản vẽ" IsChecked="{Binding WithSheet}" IsEnabled="{Binding IsNew}" Margin="0,2,0,0"
                       ToolTip="Tạo khung bản vẽ + khung tên (tab Xuất bản), bộ nằm giữa vùng vẽ" />
             <TextBlock Text="{Binding SheetText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
           </StackPanel>
@@ -375,11 +378,12 @@
                   <ComboBox Width="64" Margin="6,0,0,0" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding LineWeights}" SelectedItem="{Binding FrameLineWeight}"
                             ToolTip="Nét in (mm)" />
                 </StackPanel>
-                <TextBlock Grid.Row="1" Text="Cách hình · bo" Style="{StaticResource FieldLabel}" />
+                <TextBlock Grid.Row="1" Text="Cách · bo · dày" Style="{StaticResource FieldLabel}" />
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-                  <TextBox Style="{StaticResource NumField}" Text="{Binding FrameOffset}" ToolTip="Khoảng từ hình (cả dim, chữ) tới viền" />
-                  <TextBox Style="{StaticResource NumField}" Margin="6,2,0,2" Text="{Binding FrameRadius}" IsEnabled="{Binding IsRoundedFrame}" ToolTip="Bán kính bo góc" />
-                  <TextBlock Text="mm" Style="{StaticResource Unit}" />
+                  <TextBox Style="{StaticResource NumField}" Width="50" Text="{Binding FrameOffset}" ToolTip="Khoảng từ hình (cả dim, cos) tới viền" />
+                  <TextBox Style="{StaticResource NumField}" Width="50" Margin="6,2,0,2" Text="{Binding FrameRadius}" IsEnabled="{Binding IsRoundedFrame}" ToolTip="Bán kính bo góc" />
+                  <TextBox Style="{StaticResource NumField}" Width="50" Margin="6,2,0,2" Text="{Binding FrameWidth}" ToolTip="Bề dày nét (global width), đồng bộ tỷ lệ bản vẽ" />
+                  <TextBlock Text="mm giấy" Style="{StaticResource Unit}" />
                 </StackPanel>
                 <TextBlock Grid.Row="2" Text="Layer" Style="{StaticResource FieldLabel}" />
                 <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding FrameLayer}" />

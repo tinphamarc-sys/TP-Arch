@@ -137,7 +137,7 @@ namespace TPArch.Core.Tests.Project
             input.Lintel = new LintelSettings();
             RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy()), "A");
 
-            Assert.Contains(a.Texts, t => t.Text == "S1" && t.Source.Kind == "opening");
+            Assert.Contains(a.Symbols, y => y.Kind == DeploySymbolKinds.Code && y.Value("MA") == "S1" && y.Source.Kind == "opening");
             List<string> dims = a.Dims.Select(d => d.Text).ToList();
             Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400"));
             Assert.Contains("1200", dims);
@@ -146,7 +146,10 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains("900", dims); // bậu
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "1400"); // cao cửa sổ
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "2800");
-            Assert.Equal(new[] { "±0.000", "+2.800", "+3.300" }, a.Marks.Select(m => m.Cos));
+            Assert.Equal(new[] { "±0.000", "+2.800", "+3.300" }, a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Select(y => y.Value("COS")));
+            Assert.All(a.Symbols, y => Assert.StartsWith("TPA_TK_", y.BlockName, StringComparison.Ordinal));
+            // Ghi chú cấu tạo sàn (thay dim lớp mỏng).
+            Assert.Contains(a.Texts, t => t.Text.StartsWith("Sàn BTCT", StringComparison.Ordinal));
 
             // Lanh tô 150 trên đỉnh cửa sổ (2300), gối 200 mỗi bên — nét khuất.
             Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, 2450) && Near(l.Line.End.Y, 2450) && Near(l.Line.Length, 1600));
@@ -160,10 +163,10 @@ namespace TPArch.Core.Tests.Project
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy());
 
             RoomViewDrawing c = View(drawing, "C");
-            Assert.Contains(c.Texts, t => t.Text == "D1");
+            Assert.Contains(c.Symbols, y => y.Value("MA") == "D1");
             Assert.Equal(2, c.Lines.Count(l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening"));
-            Assert.DoesNotContain(View(drawing, "A").Texts, t => t.Text == "D1");
-            Assert.DoesNotContain(View(drawing, "B").Texts, t => t.Text == "D1" || t.Text == "S1");
+            Assert.DoesNotContain(View(drawing, "A").Symbols, y => y.Value("MA") == "D1");
+            Assert.DoesNotContain(View(drawing, "B").Symbols, y => y.Value("MA") == "D1" || y.Value("MA") == "S1");
         }
 
         [Fact]
@@ -181,7 +184,7 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing a = View(drawing, "A");
             Assert.Empty(a.Dims);
             Assert.DoesNotContain(a.Lines, l => l.Source.Kind == "opening");
-            Assert.Empty(a.Marks);
+            Assert.DoesNotContain(a.Symbols, y => y.Kind == DeploySymbolKinds.Level);
             Assert.Null(a.TitleBlock);
             Assert.DoesNotContain(View(drawing, "B").Hatches, h => h.Source.Id == "b1");
             Assert.NotEmpty(View(drawing, "C").Dims);
@@ -194,7 +197,7 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Contains(b.Hatches, h => h.Source.Id == "b1" && h.MaterialId == ConstructionMaterials.Concrete
                 && Near(h.Outer.Min(p => p.Y), 2900) && Near(h.Outer.Max(p => p.Y), 3180) && h.Outer.Max(p => p.X) - h.Outer.Min(p => p.X) < 201);
-            Assert.Contains(b.Dims, d => d.Vertical && d.Text == "100"); // trần 2800 → đáy dầm 2900
+            Assert.Contains(b.Dims, d => d.Vertical && d.Text == "100"); // trần 2800 → đáy dầm 2900 (hàng tổng thể)
         }
 
         [Fact]
@@ -210,10 +213,21 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(plan.Dims, d => d.Text == "3000");
             Assert.Contains(plan.Dims, d => d.Text == "200");
             Assert.Contains(plan.Dims, d => d.Text == "4400");
-            Assert.Contains(plan.Texts, t => t.Text == "PHÒNG NGỦ" && t.Source.Kind == "room");
-            Assert.Contains(plan.Texts, t => t.Text.StartsWith("P1 · 12.00", StringComparison.Ordinal));
-            Assert.Single(plan.Circles);
-            Assert.Equal(4, plan.Hatches.Count(h => h.Solid)); // 4 mũi tên mặt cắt
+            DeploySymbol tag = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.RoomTag);
+            Assert.Equal("PHÒNG NGỦ", tag.Value("TEN_PHONG"));
+            Assert.StartsWith("P1 · 12.00", tag.Value("SO_DT"), StringComparison.Ordinal);
+            Assert.Equal("room", tag.Source.Kind);
+            // Ba dòng tag không chồng nhau (người dùng 03/11).
+            List<DeployAttribute> lines = tag.Attributes.OrderByDescending(x => x.Position.Y).ToList();
+            for (int i = 1; i < lines.Count; i++)
+            {
+                Assert.True(lines[i - 1].Position.Y - (lines[i - 1].Height / 2) > lines[i].Position.Y + (lines[i].Height / 2));
+            }
+
+            DeploySymbol marker = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.Marker);
+            Assert.Single(marker.Circles);
+            Assert.Equal(4, marker.Fills.Count); // 4 mũi tên mặt cắt
+            Assert.Equal(new[] { "A", "B", "C", "D" }, marker.Attributes.Select(x => x.Value).OrderBy(x => x));
             Assert.Equal(4, plan.EdgeSegments.Count);
             Assert.Equal(new Vector2(2000, 1500), plan.ModelOrigin);
         }
@@ -231,19 +245,20 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Single(plan.Blocks);
             Assert.Equal("f1", plan.Blocks[0].Source.Id);
-            DeployText name = plan.Texts.Single(t => t.Text == "PHÒNG NGỦ");
+            DeploySymbol name = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.RoomTag);
             Vector2 world = name.At + plan.ModelOrigin;
             bool insideBed = world.X > 1000 && world.X < 3000 && world.Y > 500 && world.Y < 2500;
             Assert.False(insideBed, "tag phòng đè lên giường");
         }
 
         [Fact]
-        public void Rounded_Frame_Is_Closed_And_Dims_Stay_Outside()
+        public void Rounded_Frame_Is_Closed_And_Encloses_Dims()
         {
             var deploy = new RoomDeploy();
             deploy.Frame.Style = DeployFrameStyles.Rounded;
-            deploy.Frame.Radius = 300;
-            deploy.Frame.Offset = 500;
+            deploy.Frame.RadiusPaper = 4;
+            deploy.Frame.OffsetPaper = 5;
+            deploy.Frame.Width = 0.3;
             deploy.Frame.Targets = new List<string> { "plan", "A" };
 
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), deploy);
@@ -253,9 +268,19 @@ namespace TPArch.Core.Tests.Project
             Assert.True(plan.Frame!.Closed);
             Assert.Equal(8, plan.Frame.Points.Count);
             Assert.Equal(4, plan.Frame.Bulges.Count(b => Near(b, Math.Tan(Math.PI / 8), 1e-9)));
+            Assert.True(Polyline2.SignedArea(plan.Frame.Points) > 0); // ngược kim + bulge dương = góc bo lồi
+            Assert.Equal(0.3 * drawing.Scale, plan.Frame.Width, 6);
+            // Viền bao cả dim (TK13: đường gióng không cắt ngang viền) — tên hình nằm dưới viền.
             double frameBottom = plan.Frame.Points.Min(p => p.Y);
-            Assert.All(plan.Dims.Where(d => !d.Vertical), d => Assert.True(Math.Max(d.A.Y, d.B.Y) < frameBottom));
-            Assert.NotNull(View(drawing, "A").Frame);
+            double frameLeft = plan.Frame.Points.Min(p => p.X);
+            Assert.All(plan.Dims, d => Assert.True(Math.Min(d.A.Y, d.B.Y) > frameBottom && Math.Min(d.A.X, d.B.X) > frameLeft));
+            Assert.True(plan.TitleBlock!.Center.Y < frameBottom);
+            RoomViewDrawing a = View(drawing, "A");
+            Assert.NotNull(a.Frame);
+            double aLeft = a.Frame!.Points.Min(p => p.X);
+            double aRight = a.Frame.Points.Max(p => p.X);
+            Assert.All(a.Dims, d => Assert.True(Math.Min(d.A.X, d.B.X) > aLeft));
+            Assert.All(a.Symbols, y => Assert.True(y.At.X < aRight));
             Assert.Null(View(drawing, "B").Frame);
         }
 
@@ -352,6 +377,37 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Sheet_Per_View_Gives_Each_View_Its_Own_Sheet_And_Scale()
+        {
+            var deploy = new RoomDeploy { SheetPerView = true, Paper = "A4", Landscape = true, AutoScale = true };
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), deploy);
+
+            Assert.Equal(drawing.Views.Count, drawing.Sheets.Count);
+            for (int i = 0; i < drawing.Views.Count; i++)
+            {
+                RoomViewDrawing view = drawing.Views[i];
+                DeploySheet sheet = drawing.Sheets[i];
+                Assert.Equal(view.Key, sheet.Key);
+                Assert.True(sheet.Fits);
+                Assert.Equal("A4", sheet.PlacePaper);
+                Assert.Contains(view.Scale, RoomDeployRules.StandardScales);
+                (Vector2 min, Vector2 max) = TPArch.Core.Sheets.SheetFit.DrawingArea(sheet.PlacePaper, sheet.PlaceLandscape, view.Scale);
+                Assert.True(view.PlacedMin.X >= sheet.Origin.X + min.X - 1 && view.PlacedMax.X <= sheet.Origin.X + max.X + 1);
+                Assert.True(view.PlacedMin.Y >= sheet.Origin.Y + min.Y - 1 && view.PlacedMax.Y <= sheet.Origin.Y + max.Y + 1);
+                if (i > 0)
+                {
+                    Assert.True(sheet.Origin.X > drawing.Sheets[i - 1].Origin.X + drawing.Sheets[i - 1].Width); // xếp hàng, không chồng
+                }
+            }
+
+            // Mặt cắt nhỏ hơn mặt bằng → có thể tỷ lệ lớn hơn; không tự = mọi hình cùng tỷ lệ của bộ.
+            RoomDeployDrawing fixedScale = RoomDeployRules.Build(Box(), new RoomDeploy { SheetPerView = true, Scale = 50 });
+            Assert.All(fixedScale.Views, v => Assert.Equal(50, v.Scale));
+            Assert.All(fixedScale.Sheets, x => Assert.True(x.Fits));
+        }
+
+        [Fact]
         public void Auto_Paper_Chooses_Smallest_That_Fits()
         {
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { Scale = 50 });
@@ -375,7 +431,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("t1", scenario.Key);
             Assert.StartsWith("MẶT BẰNG LÁT SÀN", scenario.Title);
             Assert.Contains(drawing.Warnings, w => w.Contains("kịch bản"));
-            Assert.Equal(3, drawing.Views[0].Hatches.Count(h => h.Solid));
+            Assert.Equal(3, drawing.Views[0].Symbols.Single(y => y.Kind == DeploySymbolKinds.Marker).Fills.Count);
         }
 
         [Fact]

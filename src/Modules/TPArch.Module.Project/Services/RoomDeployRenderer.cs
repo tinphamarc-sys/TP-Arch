@@ -124,6 +124,16 @@ namespace TPArch.Module.Project.Services
                     break;
                 case BlockReference reference:
                     numbers.AddRange(new[] { reference.Position.X, reference.Position.Y, reference.Rotation, reference.ScaleFactors.X, reference.ScaleFactors.Y });
+                    var values = new List<string>();
+                    foreach (ObjectId attributeId in reference.AttributeCollection)
+                    {
+                        if (!attributeId.IsErased && attributeId.GetObject(OpenMode.ForRead) is AttributeReference attribute)
+                        {
+                            values.Add(attribute.Tag + "=" + attribute.TextString); // sửa chữ thuộc tính = sửa tay → ⟳ giữ
+                        }
+                    }
+
+                    text = string.Join("|", values);
                     break;
                 default:
                     try
@@ -327,14 +337,14 @@ namespace TPArch.Module.Project.Services
             var handles = new List<long>();
             SymbolTables.EnsureRegApp(_tr, _db, DeployTag.App);
             var space = (BlockTableRecord)_tr.GetObject(ownerId, OpenMode.ForWrite);
-            double t = _settings.PaperTextHeightMm * drawing.Scale;
             double? saved = _textHeightOverride;
-            _textHeightOverride = t;
             try
             {
                 foreach (RoomViewDrawing view in drawing.Views)
                 {
-                    DrawView(space, view, deploy, drawing.Scale, origin + view.Offset, kept, handles, source);
+                    double scale = view.Scale > 0 ? view.Scale : drawing.Scale; // mỗi hình một khung: tỷ lệ riêng (TK13)
+                    _textHeightOverride = _settings.PaperTextHeightMm * scale;
+                    DrawView(space, view, deploy, scale, origin + view.Offset, kept, handles, source);
                 }
             }
             finally
@@ -436,7 +446,7 @@ namespace TPArch.Module.Project.Services
 
             if (view.Dims.Count > 0)
             {
-                ObjectId style = EnsureDimStyle(scale);
+                ObjectId style = EnsureDeployDimStyle(scale);
                 index = 0;
                 foreach (DimLine dim in view.Dims)
                 {
@@ -456,14 +466,10 @@ namespace TPArch.Module.Project.Services
             }
 
             index = 0;
-            foreach (DeployMark mark in view.Marks)
+            foreach (DeploySymbol symbol in view.Symbols)
             {
-                DeployMark captured = mark;
-                Put($"{key}/M/{index++}", DeploySource.None, DeployLayers.Text, () =>
-                {
-                    AddMarkSymbol(space, captured.At + o, captured.Cos, captured.Name, DeployLayer(DeployLayers.Text));
-                    return null;
-                });
+                DeploySymbol captured = symbol;
+                Put($"{key}/S/{index++}", symbol.Source, DeployLayers.Text, () => InsertSymbol(space, captured, o));
             }
 
             index = 0;
@@ -495,6 +501,132 @@ namespace TPArch.Module.Project.Services
                     Put($"{key}/TS", DeploySource.None, DeployLayers.Text, () => Text(space, title.ScaleText, title.ScaleCenter + o, title.ScaleHeight, 0));
                 }
             }
+        }
+
+        /// <summary>
+        /// Ký hiệu = BLOCK CÓ THUỘC TÍNH (TK13, ADR-0010 / 0011): định nghĩa theo tên băm hình học (tạo một lần), chèn tại chỗ + điền thuộc tính — đối tác không có TP-Arch
+        /// sửa chữ được (EATTEDIT); sửa rồi ⟳ thì giữ (vân tay gồm chữ thuộc tính).
+        /// </summary>
+        private Entity InsertSymbol(BlockTableRecord space, DeploySymbol symbol, Vector2 o)
+        {
+            ObjectId layer = DeployLayer(DeployLayers.Text);
+            ObjectId blockId = EnsureSymbolBlock(symbol, layer);
+            var reference = new BlockReference((symbol.At + o).ToPoint3d(), blockId);
+            Append(space, reference, layer);
+            var values = symbol.Attributes.ToDictionary(a => a.Tag, a => a.Value, StringComparer.OrdinalIgnoreCase);
+            ToolBlocks.SetAttributes(_tr, reference, values);
+            return reference;
+        }
+
+        private ObjectId EnsureSymbolBlock(DeploySymbol symbol, ObjectId layer)
+        {
+            string name = symbol.BlockName;
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            ObjectId id = ToolBlocks.Create(_tr, _db, name, "TP-Arch: ký hiệu triển khai phòng (block có thuộc tính — sửa chữ bằng EATTEDIT)");
+            var block = (BlockTableRecord)_tr.GetObject(id, OpenMode.ForWrite);
+            ObjectId zero = SymbolTables.EnsureLayer(_tr, _db, "0", 7);
+            foreach (Segment2 line in symbol.Lines)
+            {
+                Add(block, EntityFactory.CreateLine(line), zero);
+            }
+
+            foreach ((Vector2 center, double radius) in symbol.Circles)
+            {
+                Add(block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius), zero);
+            }
+
+            foreach (List<Vector2> fill in symbol.Fills.Where(f => f.Count >= 3))
+            {
+                Point3d d = (fill.Count > 3 ? fill[3] : fill[2]).ToPoint3d();
+                Add(block, new Solid(fill[0].ToPoint3d(), fill[1].ToPoint3d(), d, fill[2].ToPoint3d()), zero);
+            }
+
+            foreach (DeployAttribute attribute in symbol.Attributes)
+            {
+                var definition = new AttributeDefinition
+                {
+                    Tag = attribute.Tag,
+                    Prompt = attribute.Prompt,
+                    TextString = attribute.Value,
+                    Height = attribute.Height,
+                };
+                definition.SetDatabaseDefaults(_db);
+                if (attribute.Centered)
+                {
+                    definition.HorizontalMode = TextHorizontalMode.TextCenter;
+                    definition.VerticalMode = TextVerticalMode.TextVerticalMid;
+                    definition.AlignmentPoint = attribute.Position.ToPoint3d();
+                }
+                else
+                {
+                    definition.Position = attribute.Position.ToPoint3d();
+                }
+
+                definition.LayerId = zero;
+                _tr.AppendTo(block, definition);
+                definition.ColorIndex = 0; // ByBlock → theo layer của ký hiệu
+                if (attribute.Centered)
+                {
+                    definition.AdjustAlignment(_db);
+                }
+            }
+
+            foreach (ObjectId entityId in block)
+            {
+                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition))
+                {
+                    entity.ColorIndex = 0; // ByBlock
+                }
+            }
+
+            return id;
+        }
+
+        /// <summary>
+        /// Kiểu dim riêng của triển khai phòng (TK13 — người dùng 03/11: dim quá nổi): chữ 2 mm, tick 0,8 mm, gióng cách hình 1 mm, màu theo layer TPA_TK_DIM (xám).
+        /// Tên <c>TPA_TK_DIM_&lt;tỷ lệ&gt;</c> — không đụng kiểu dim chung TPA_DIM_ của mặt bằng tầng.
+        /// </summary>
+        private ObjectId EnsureDeployDimStyle(double scale)
+        {
+            string name = "TPA_TK_DIM_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
+            var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            var style = new DimStyleTableRecord
+            {
+                Name = name,
+                Dimscale = scale,
+                Dimtxt = 2.0,
+                Dimtsz = 0.8,
+                Dimasz = 0.8,
+                Dimdle = 0.8,
+                Dimexo = 1.0,
+                Dimexe = 1.0,
+                Dimgap = 0.6,
+                Dimdec = 0,
+                Dimtad = 1,
+                Dimtix = true,
+                Dimtih = false,
+                Dimtoh = false,
+                Dimlunit = 2,
+                Dimzin = 8,
+                Dimtxsty = _db.Textstyle,
+                Dimclrd = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+                Dimclre = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+                Dimclrt = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+            };
+            table.UpgradeOpen();
+            ObjectId id = table.Add(style);
+            _tr.AddNewlyCreatedDBObject(style, true);
+            return id;
         }
 
         private static Segment2 Shift(Segment2 s, Vector2 o) => new Segment2(s.Start + o, s.End + o);
@@ -574,6 +706,11 @@ namespace TPArch.Module.Project.Services
             }
 
             polyline.LinetypeScale = settings.LinetypeScale > 0 ? settings.LinetypeScale : Math.Max(1, scale * 0.5);
+            if (frame.Width > 0)
+            {
+                polyline.ConstantWidth = frame.Width; // bề dày đều theo mm giấy × tỷ lệ (TK13)
+            }
+
             return polyline;
         }
 
@@ -606,6 +743,16 @@ namespace TPArch.Module.Project.Services
             var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
             bool existed = layers.Has(style.Name);
             ObjectId id = SymbolTables.EnsureLayer(_tr, _db, style.Name, style.Color);
+            if (existed && style.PreviousColor > 0)
+            {
+                var current = (LayerTableRecord)_tr.GetObject(id, OpenMode.ForRead);
+                if (current.Color.IsByAci && current.Color.ColorIndex == style.PreviousColor)
+                {
+                    current.UpgradeOpen();
+                    current.Color = Color.FromColorIndex(ColorMethod.ByAci, style.Color); // màu mặc định cũ → mới (TK13); người dùng đã đổi thì giữ
+                }
+            }
+
             if (!existed)
             {
                 var layer = (LayerTableRecord)_tr.GetObject(id, OpenMode.ForWrite);

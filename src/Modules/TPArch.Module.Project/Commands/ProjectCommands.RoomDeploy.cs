@@ -283,6 +283,7 @@ namespace TPArch.Module.Project.Commands
             Landscape = ToolState.GetFlag("deploy.landscape", true),
             AutoScale = ToolState.GetFlag("deploy.autoScale", false),
             Frame = ToolState.GetObject<DeployFrameSettings>("deploy.frame") ?? new DeployFrameSettings(),
+            SheetPerView = ToolState.GetFlag("deploy.sheetPerView", true),
         };
 
         private static void Remember(RoomDeployDialogResult result, IReadOnlyList<(string Id, string Name)> templates)
@@ -301,6 +302,7 @@ namespace TPArch.Module.Project.Commands
             ToolState.SetFlag("deploy.landscape", d.Landscape);
             ToolState.SetFlag("deploy.autoScale", d.AutoScale);
             ToolState.SetObject("deploy.frame", d.Frame);
+            ToolState.SetFlag("deploy.sheetPerView", d.SheetPerView);
             if (result.WallTypeId.Length > 0)
             {
                 ToolState.SetString("deploy.wallType", result.WallTypeId);
@@ -372,19 +374,22 @@ namespace TPArch.Module.Project.Commands
             RoomDeployDrawing? drawing = result.Drawing;
             double scale = drawing != null && drawing.Scale > 0 ? drawing.Scale : deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale;
             deploy.Scale = scale;
+            bool perView = drawing != null && drawing.Sheets.Count > 0;
             DeploySheet? fit = result.WithSheet && drawing != null && drawing.Sheet.Paper.Length > 0 ? drawing.Sheet : null;
             string paper = fit?.PlacePaper ?? string.Empty;
             bool landscape = fit?.PlaceLandscape ?? true;
-            if (fit != null && !fit.Fits)
+            if (fit != null && !perView && !fit.Fits)
             {
                 warnings.Add(fit.SuggestedPaper.Length > 0
                     ? $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — đặt khung {paper} {(landscape ? "ngang" : "dọc")} để không đè hình (đổi khổ / tick Tự ở bảng rồi Cập nhật nếu cần)."
                     : $"Bộ triển khai lớn hơn khổ A0 ở 1:{scale:0} — đổi tỷ lệ của bộ.");
             }
 
-            string message = fit is null
-                ? "\nĐiểm đặt mặt bằng phòng (các mặt cắt xếp quanh): "
-                : $"\nGóc trái dưới khung {paper} {(landscape ? "ngang" : "dọc")} 1:{scale:0}: ";
+            string message = perView
+                ? (result.WithSheet ? $"\nGóc trái dưới khung đầu tiên (mặt bằng; {drawing!.Sheets.Count} khung xếp sang phải): " : "\nGóc trái dưới hàng hình triển khai: ")
+                : fit is null
+                    ? "\nĐiểm đặt mặt bằng phòng (các mặt cắt xếp quanh): "
+                    : $"\nGóc trái dưới khung {paper} {(landscape ? "ngang" : "dọc")} 1:{scale:0}: ";
             PromptPointResult point = ed.GetPoint(new PromptPointOptions(message));
             if (point.Status != PromptStatus.OK)
             {
@@ -394,7 +399,11 @@ namespace TPArch.Module.Project.Commands
             Point3d picked = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
             var sheetOrigin = new Vector2(picked.X, picked.Y);
             Vector2 at = sheetOrigin;
-            if (fit != null && drawing != null)
+            if (perView)
+            {
+                at = sheetOrigin - drawing!.Sheets[0].Origin; // các khung đã xếp sẵn trong toạ độ của bộ
+            }
+            else if (fit != null && drawing != null)
             {
                 (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(paper, landscape, scale);
                 at = sheetOrigin + ((areaMin + areaMax) / 2) - ((drawing.Min + drawing.Max) / 2);
@@ -414,7 +423,31 @@ namespace TPArch.Module.Project.Commands
                 return;
             }
 
-            if (fit != null)
+            if (perView && result.WithSheet)
+            {
+                ISheetPlacer? placer = ProjectRuntime.Host?.GetService<ISheetPlacer>();
+                if (placer is null)
+                {
+                    warnings.Add("Không có module Bộ bản vẽ — chưa đặt khung (bộ triển khai vẫn tạo).");
+                }
+                else
+                {
+                    // Mỗi hình một khung (TK13): NGOÀI transaction (module Bộ bản vẽ tự mở).
+                    foreach ((DeploySheet sheet, RoomViewDrawing view) in drawing!.Sheets.Zip(drawing.Views, (x, v) => (x, v)))
+                    {
+                        Vector2 corner = at + sheet.Origin;
+                        long handle = placer.CreateSheet(view.Title, DeployGroup, sheet.PlacePaper, sheet.PlaceLandscape, view.Scale > 0 ? view.Scale : scale, corner.X, corner.Y);
+                        if (handle != 0)
+                        {
+                            deploy.SheetHandles.Add(handle);
+                        }
+                    }
+
+                    deploy.SheetHandle = deploy.SheetHandles.FirstOrDefault();
+                    db.Run(tr => EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), RoomDeployStorage.Serializer.Wrap(deploy)));
+                }
+            }
+            else if (fit != null)
             {
                 ISheetPlacer? placer = ProjectRuntime.Host?.GetService<ISheetPlacer>();
                 long sheetHandle = placer?.CreateSheet("TRIỂN KHAI " + RoomDeployRules.RoomTitle(result.Room, deploy), DeployGroup, paper, landscape, scale,
@@ -433,7 +466,7 @@ namespace TPArch.Module.Project.Commands
             int elevations = deploy.Elevations.Count(e => e.Enabled);
             ed.WriteMessage($"\nTP-Arch: đã triển khai {result.Room.Number} {result.Room.Name}: mặt bằng + {elevations} mặt cắt"
                 + (deploy.PlanTemplateIds.Count > 0 ? $" + {deploy.PlanTemplateIds.Count} mặt bằng kịch bản" : string.Empty)
-                + (deploy.SheetHandle != 0 ? $", trong khung {paper}" : string.Empty)
+                + (deploy.SheetHandles.Count > 1 ? $", {deploy.SheetHandles.Count} khung bản vẽ" : deploy.SheetHandle != 0 ? $", trong khung {paper}" : string.Empty)
                 + ", 1:" + scale.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
                 + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
             PrintWarnings(ed, warnings);

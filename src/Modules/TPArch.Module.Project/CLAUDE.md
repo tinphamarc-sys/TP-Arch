@@ -135,3 +135,4 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `Services/RoomDeployWatcher` (bấm nét → tô sáng + chọn cấu kiện gốc; sau lệnh đổi block → `TPA_ROOM_DEPLOY_SYNC`). Chép trích đoạn / kịch bản bỏ qua nét `TPA_REPR`.
   Hình học Core `RoomDeployLayout.cs` (mặt bằng sinh từ dữ liệu, mặt cắt diện tường, khổ / tỷ lệ tự, viền); `Geometry/PolygonClip.cs` (`PolygonClip`, `LabelPlacement`).
   Bảng chia nhóm (cấu tạo sàn / trần, mặt cắt bật tắt riêng, khổ giấy, viền), `Views/RoomDeployPreview` tương tác (phóng / dời / chọn → `SelectedSource`).
+- TK13 (03/11): ký hiệu triển khai = block thuộc tính (`RoomDeployRenderer.InsertSymbol / EnsureSymbolBlock`, Core `DeploySymbol`), kiểu dim `EnsureDeployDimStyle` (`TPA_TK_DIM_`), cao chữ theo `RoomViewDrawing.Scale`; lệnh đặt một khung bản vẽ / hình khi `RoomDeploy.SheetPerView` (`deploy.SheetHandles`); xem trước nhiều tờ giấy (`SheetsOf`).
