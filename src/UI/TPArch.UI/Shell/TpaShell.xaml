@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="clr-namespace:TPArch.UI.Shell"
+             xmlns:fb="clr-namespace:TPArch.Core.Feedback;assembly=TPArch.Core"
              Background="{DynamicResource Tpa.Background}"
              FontFamily="Segoe UI">
   <!--
@@ -14,42 +15,6 @@
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-
-      <!-- Nút nhỏ ở đầu khung -->
-      <Style x:Key="Shell.HeaderButton" TargetType="Button">
-        <Setter Property="Width" Value="28" />
-        <Setter Property="Height" Value="28" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="Button">
-              <Border x:Name="Bg" Background="Transparent" CornerRadius="6">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                  <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
-
-      <!-- Icon 20 × 20 vẽ bằng nét, màu = Foreground của nút chứa nó -->
-      <Style x:Key="Shell.Icon" TargetType="Path">
-        <Setter Property="Width" Value="20" />
-        <Setter Property="Height" Value="20" />
-        <Setter Property="Stretch" Value="None" />
-        <Setter Property="StrokeThickness" Value="1.5" />
-        <Setter Property="StrokeLineJoin" Value="Round" />
-        <Setter Property="StrokeStartLineCap" Value="Round" />
-        <Setter Property="StrokeEndLineCap" Value="Round" />
-        <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
-      </Style>
 
       <!-- Ô icon (thanh thu gọn) -->
       <Style x:Key="Shell.RailButton" TargetType="Button">
@@ -123,7 +88,7 @@
         <Button Style="{StaticResource Shell.RailButton}" ToolTip="{Binding Tooltip}"
                 Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 CommandParameter="{Binding}">
-          <Path Style="{StaticResource Shell.Icon}" Data="{Binding Icon}" />
+          <Path Style="{StaticResource Tpa.Icon}" Data="{Binding Icon}" />
         </Button>
       </DataTemplate>
 
@@ -133,7 +98,7 @@
                 Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 CommandParameter="{Binding}">
           <DockPanel LastChildFill="False">
-            <Path Style="{StaticResource Shell.Icon}" Data="{Binding Icon}" DockPanel.Dock="Left" />
+            <Path Style="{StaticResource Tpa.Icon}" Data="{Binding Icon}" DockPanel.Dock="Left" />
             <TextBlock x:Name="TabName" Text="{Binding Title}" Margin="10,0,0,0" FontSize="12.5" VerticalAlignment="Center"
                        Foreground="{DynamicResource Tpa.Text}" DockPanel.Dock="Left" />
             <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="8"
@@ -184,18 +149,18 @@
     <Border Grid.Row="0" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,0,0,1">
       <DockPanel Margin="10,0,8,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding ShortcutsCommand}" ToolTip="Phím tắt">
-            <Path Style="{StaticResource Shell.Icon}" Data="{StaticResource Tpa.Icon.Keyboard}" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ShortcutsCommand}" ToolTip="Phím tắt">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Keyboard}" />
           </Button>
-          <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding RefreshCommand}"
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding RefreshCommand}"
                   ToolTip="Cập nhật tất cả">
-            <Path Style="{StaticResource Shell.Icon}" Data="{Binding RefreshIcon}" />
+            <Path Style="{StaticResource Tpa.Icon}" Data="{Binding RefreshIcon}" />
           </Button>
-          <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeTip}">
-            <Path Style="{StaticResource Shell.Icon}" Data="{Binding ThemeIcon}" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeTip}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{Binding ThemeIcon}" />
           </Button>
-          <Button Style="{StaticResource Shell.HeaderButton}" Command="{Binding ToggleRailCommand}" ToolTip="{Binding RailTip}">
-            <Path Style="{StaticResource Shell.Icon}" Data="{Binding RailIcon}" />
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleRailCommand}" ToolTip="{Binding RailTip}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{Binding RailIcon}" />
           </Button>
         </StackPanel>
         <!-- Logo: dầm + cột (chữ T), khối nhấn màu, đường nền ±0.000 -->
@@ -256,12 +221,82 @@
                           Content="{Binding Selected.View.(shell:TabHeader.Actions)}" />
           <StackPanel>
             <TextBlock Text="{Binding Selected.Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Tpa.Text}" />
+            <!-- Mô tả tab; khi có ngữ cảnh (đang vẽ / đang chọn — Quy chuẩn UI v2 E2) thì dòng ngữ cảnh THAY chỗ, không đẩy nội dung. -->
             <TextBlock Text="{Binding Selected.Subtitle}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"
-                       Foreground="{DynamicResource Tpa.TextMuted}" />
+                       Foreground="{DynamicResource Tpa.TextMuted}"
+                       Visibility="{Binding HasNoContext, Converter={StaticResource BoolToVisibility}}" />
+            <Border Margin="0,3,0,0" Padding="7,2,8,2" CornerRadius="5" HorizontalAlignment="Left"
+                    Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="1"
+                    ToolTip="{Binding ContextText}"
+                    Visibility="{Binding HasContext, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Width="6" Height="6" Fill="{DynamicResource Tpa.Accent}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding ContextText}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Tpa.Text}" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </DockPanel>
-        <ContentControl Content="{Binding Selected.View}" Focusable="False" />
+        <ContentControl x:Name="Page" Content="{Binding Selected.View}" Focusable="False" />
       </DockPanel>
+
+      <!-- Thông báo nhỏ (Quy chuẩn UI v2 B2): đáy cột nội dung, mới nhất ở dưới; rê chuột = dừng đếm giờ. Thanh mở rộng vẫn đè lên. -->
+      <ItemsControl Grid.Column="1" VerticalAlignment="Bottom" Margin="8,0,8,8" Focusable="False"
+                    ItemsSource="{Binding Toasts}" MouseEnter="OnToastsMouseEnter" MouseLeave="OnToastsMouseLeave">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border x:Name="Card" Margin="0,6,0,0" Padding="8,6,4,6" CornerRadius="8" Loaded="OnToastLoaded"
+                    Background="{DynamicResource Tpa.Overlay}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.3" />
+              </Border.Effect>
+              <DockPanel>
+                <Border x:Name="Dot" DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10" VerticalAlignment="Center"
+                        Background="{DynamicResource Tpa.GoodSoft}">
+                  <Path x:Name="Mark" Data="{StaticResource Tpa.Icon.Check}" Width="20" Height="20" Stretch="None" StrokeThickness="2"
+                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stroke="{DynamicResource Tpa.Good}"
+                        RenderTransformOrigin="0.5,0.5">
+                    <Path.RenderTransform>
+                      <ScaleTransform ScaleX="0.65" ScaleY="0.65" />
+                    </Path.RenderTransform>
+                  </Path>
+                </Border>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Width="22" Height="22" ToolTip="Đóng"
+                        Command="{Binding DismissCommand}" VerticalAlignment="Center">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Close}" RenderTransformOrigin="0.5,0.5">
+                    <Path.RenderTransform>
+                      <ScaleTransform ScaleX="0.65" ScaleY="0.65" />
+                    </Path.RenderTransform>
+                  </Path>
+                </Button>
+                <Button x:Name="Act" DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Width="Auto" Padding="6,0"
+                        Foreground="{DynamicResource Tpa.Accent}" Command="{Binding ActCommand}" VerticalAlignment="Center"
+                        Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="{Binding ActionLabel}" FontWeight="SemiBold" FontSize="12" Margin="6,0" />
+                </Button>
+                <TextBlock Text="{Binding Text}" FontSize="12" Margin="8,0,4,0" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Tpa.Text}" />
+              </DockPanel>
+            </Border>
+            <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding Kind}" Value="{x:Static fb:NoticeKind.Info}">
+                <Setter TargetName="Dot" Property="Background" Value="{DynamicResource Tpa.InfoSoft}" />
+                <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Tpa.Info}" />
+                <Setter TargetName="Mark" Property="Data" Value="{StaticResource Tpa.Icon.Info}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding Kind}" Value="{x:Static fb:NoticeKind.Warning}">
+                <Setter TargetName="Dot" Property="Background" Value="{DynamicResource Tpa.WarnSoft}" />
+                <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Tpa.Warn}" />
+                <Setter TargetName="Mark" Property="Data" Value="{StaticResource Tpa.Icon.Warn}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding Kind}" Value="{x:Static fb:NoticeKind.Error}">
+                <Setter TargetName="Dot" Property="Background" Value="{DynamicResource Tpa.DangerSoft}" />
+                <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Tpa.Danger}" />
+                <Setter TargetName="Mark" Property="Data" Value="{StaticResource Tpa.Icon.Close}" />
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
 
       <!-- Bấm ra ngoài thanh mở rộng → thu lại -->
       <Border x:Name="Scrim" Grid.Column="0" Grid.ColumnSpan="2" Background="#33000000"

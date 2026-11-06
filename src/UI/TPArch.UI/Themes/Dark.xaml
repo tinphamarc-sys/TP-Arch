@@ -25,6 +25,52 @@
   <x:Static x:Key="Tpa.Good" Member="themes:TpaPalette.Good" />
   <x:Static x:Key="Tpa.Warn" Member="themes:TpaPalette.Warn" />
   <x:Static x:Key="Tpa.Danger" Member="themes:TpaPalette.Danger" />
+  <!-- Quy chuẩn UI v2 (ADR-0017, docs/specs/ui/design-system.md): nền cấp 3 + màu gợi ý + nền dịu của màu báo. -->
+  <x:Static x:Key="Tpa.Overlay" Member="themes:TpaPalette.Overlay" />
+  <x:Static x:Key="Tpa.Info" Member="themes:TpaPalette.Info" />
+  <x:Static x:Key="Tpa.GoodSoft" Member="themes:TpaPalette.GoodSoft" />
+  <x:Static x:Key="Tpa.WarnSoft" Member="themes:TpaPalette.WarnSoft" />
+  <x:Static x:Key="Tpa.DangerSoft" Member="themes:TpaPalette.DangerSoft" />
+  <x:Static x:Key="Tpa.InfoSoft" Member="themes:TpaPalette.InfoSoft" />
+
+  <!-- Ô xem trước bản vẽ: LUÔN nền tối như vùng vẽ AutoCAD (quy tắc 8) — hằng, không đổi theo sáng / tối. C# dùng TPArch.UI.Themes.PreviewColors. -->
+  <SolidColorBrush x:Key="Tpa.Preview.Background" Color="#1E1E1E" />
+  <SolidColorBrush x:Key="Tpa.Preview.Ink" Color="#E0E0E0" />
+  <SolidColorBrush x:Key="Tpa.Preview.Dim" Color="#9EA7B3" />
+  <SolidColorBrush x:Key="Tpa.Preview.Highlight" Color="#FFD54F" />
+  <SolidColorBrush x:Key="Tpa.Preview.Accent" Color="#F2603D" />
+  <SolidColorBrush x:Key="Tpa.Preview.Working" Color="#81C784" />
+  <SolidColorBrush x:Key="Tpa.Preview.Earth" Color="#A1887F" />
+  <SolidColorBrush x:Key="Tpa.Preview.Basement" Color="#64B5F6" />
+
+  <!-- Thang cỡ chữ / khoảng cách / bo góc (Quy chuẩn UI v2). Margin / Padding mới chọn trong thang 4 · 8 · 12 · 16 · 24. -->
+  <sys:Double x:Key="Tpa.Size.Title">16</sys:Double>
+  <sys:Double x:Key="Tpa.Size.Group">13</sys:Double>
+  <sys:Double x:Key="Tpa.Size.Body">12</sys:Double>
+  <sys:Double x:Key="Tpa.Size.Label">11</sys:Double>
+  <sys:Double x:Key="Tpa.Size.Small">10.5</sys:Double>
+  <Thickness x:Key="Tpa.Space.Xs">4</Thickness>
+  <Thickness x:Key="Tpa.Space.Sm">8</Thickness>
+  <Thickness x:Key="Tpa.Space.Md">12</Thickness>
+  <Thickness x:Key="Tpa.Space.Lg">16</Thickness>
+  <Thickness x:Key="Tpa.Space.Xl">24</Thickness>
+  <CornerRadius x:Key="Tpa.Radius.Sm">4</CornerRadius>
+  <CornerRadius x:Key="Tpa.Radius.Md">6</CornerRadius>
+  <CornerRadius x:Key="Tpa.Radius.Lg">8</CornerRadius>
+
+  <!-- Bộ chuyển true → hiện / false → ẩn dùng chung (view không cần khai lại). -->
+  <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+  <!-- Viền chọn bằng bàn phím (D2): chỉ hiện khi dùng Tab, không hiện khi bấm chuột. Icon trên palette giữ Focusable=False (không giành phím AutoCAD). -->
+  <Style x:Key="Tpa.FocusVisual">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Rectangle Margin="-3" RadiusX="5" RadiusY="5" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="2" SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 
   <!-- Chữ -->
   <Style x:Key="Tpa.Text.Base" TargetType="TextBlock">
@@ -47,6 +93,27 @@
   <Style x:Key="Tpa.Text.Section" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Base}">
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Margin" Value="0,10,0,4" />
+  </Style>
+
+  <!-- Tên nhóm / tiêu đề trong bảng: 13 đậm vừa -->
+  <Style x:Key="Tpa.Text.Group" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Base}">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+
+  <!-- Mã kiểu, số: Consolas 12,5 đậm vừa -->
+  <Style x:Key="Tpa.Text.Mono" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Base}">
+    <Setter Property="FontFamily" Value="Consolas" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+
+  <!-- Câu lỗi ngắn (dưới ô / chân bảng) -->
+  <Style x:Key="Tpa.Text.Error" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Base}">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Danger}" />
+    <Setter Property="FontSize" Value="11" />
   </Style>
 
   <!-- Khung nhóm -->
@@ -141,6 +208,7 @@
     <Setter Property="Margin" Value="2" />
     <Setter Property="MinHeight" Value="26" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Tpa.FocusVisual}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
@@ -276,6 +344,14 @@
   <Geometry x:Key="Tpa.Icon.Tag">M3.5,5 H12 L16.5,10 L12,15 H3.5 Z M6.5,10 H11</Geometry>
   <Geometry x:Key="Tpa.Icon.Dim">M3,5.5 V14.5 M17,5.5 V14.5 M3,10 H17 M5.5,8 L3,10 L5.5,12 M14.5,8 L17,10 L14.5,12</Geometry>
   <Geometry x:Key="Tpa.Icon.Update">M10,13.5 V4.5 M6.5,8 L10,4.5 L13.5,8 M4.5,16 H15.5</Geometry>
+  <!-- Icon trạng thái (Quy chuẩn UI v2): thông báo nhỏ, gợi ý, lỗi nhập, quy trình -->
+  <Geometry x:Key="Tpa.Icon.Info">M17,10 A7,7 0 1 1 3,10 A7,7 0 1 1 17,10 Z M10,9 V14 M10,6 V6.1</Geometry>
+  <Geometry x:Key="Tpa.Icon.Warn">M10,3 L18,16.5 H2 Z M10,8 V11.5 M10,14 V14.1</Geometry>
+  <Geometry x:Key="Tpa.Icon.Error">M17,10 A7,7 0 1 1 3,10 A7,7 0 1 1 17,10 Z M7.5,7.5 L12.5,12.5 M12.5,7.5 L7.5,12.5</Geometry>
+  <Geometry x:Key="Tpa.Icon.Close">M5,5 L15,15 M15,5 L5,15</Geometry>
+  <Geometry x:Key="Tpa.Icon.Spinner">M10,3 A7,7 0 1 1 3,10</Geometry>
+  <Geometry x:Key="Tpa.Icon.Chevron">M8,6 L12,10 L8,14</Geometry>
+  <Geometry x:Key="Tpa.Icon.Hint">M7.5,15.5 H12.5 M8,13 C6,11.8 5,10.2 5,8.5 A5,5 0 0 1 15,8.5 C15,10.2 14,11.8 12,13 Z M8.5,17.5 H11.5</Geometry>
 
   <!-- Ô nhập -->
   <Style x:Key="Tpa.TextBox" TargetType="TextBox">
@@ -291,15 +367,189 @@
       <Trigger Property="IsMouseOver" Value="True">
         <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
       </Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+      </Trigger>
     </Style.Triggers>
   </Style>
 
+  <!-- Ô tick (Quy chuẩn UI v2 — thay ô trắng của Windows): ô 14 px bo 3, tích cam; áp NGẦM cho mọi CheckBox dưới view có merge theme. -->
   <Style x:Key="Tpa.CheckBox" TargetType="CheckBox">
     <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
     <Setter Property="Margin" Value="2,4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Tpa.FocusVisual}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Grid Background="Transparent">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="Box" Width="14" Height="14" CornerRadius="3" BorderThickness="1" VerticalAlignment="Center"
+                    BorderBrush="{DynamicResource Tpa.Border}" Background="{DynamicResource Tpa.SurfaceAlt}" SnapsToDevicePixels="True">
+              <Path x:Name="Mark" Data="M2.8,7 L5.6,9.8 L11,3.8" Stroke="{DynamicResource Tpa.OnAccent}" StrokeThickness="1.8"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
+            </Border>
+            <ContentPresenter x:Name="Text" Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              RecognizesAccessKey="True" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="HasContent" Value="False">
+              <Setter TargetName="Text" Property="Margin" Value="0" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Tpa.Accent}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+              <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="{x:Null}">
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+              <Setter TargetName="Mark" Property="Data" Value="M3.5,7 H10.5" />
+              <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Tpa.Accent}" />
+              <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style x:Key="Tpa.CheckBox.Base" TargetType="CheckBox" BasedOn="{StaticResource Tpa.CheckBox}" />
+
+  <Style TargetType="CheckBox" BasedOn="{StaticResource Tpa.CheckBox}">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+
+  <!-- Nút chọn tròn (lựa chọn loại trừ nhau ngoài thanh phân đoạn) — áp ngầm; Tpa.Segment (style tường minh) không đổi. -->
+  <Style x:Key="Tpa.Radio" TargetType="RadioButton">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Tpa.FocusVisual}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Ellipse x:Name="Ring" Width="14" Height="14" StrokeThickness="1" VerticalAlignment="Center"
+                     Stroke="{DynamicResource Tpa.Border}" Fill="{DynamicResource Tpa.SurfaceAlt}" />
+            <Ellipse x:Name="Dot" Width="6" Height="6" Fill="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+            <ContentPresenter Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Tpa.Accent}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Tpa.Accent}" />
+              <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="RadioButton" BasedOn="{StaticResource Tpa.Radio}" />
+
+  <!-- Thanh tiến độ mảnh 4 px, nền ô nhập, phần đã xong màu nhấn — áp ngầm. -->
+  <Style TargetType="ProgressBar">
+    <Setter Property="Height" Value="4" />
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+    <Setter Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ProgressBar">
+          <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2" ClipToBounds="True">
+            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="2" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Chú thích rê chuột (J2): nền cấp 3, chữ thường, bo 5, tự xuống dòng — áp ngầm cho ToolTip của mọi phần tử dưới view có merge theme.
+       KHÔNG đưa lên Application.Resources (sẽ đổi chú thích ribbon của AutoCAD — quy tắc 20). -->
+  <Style TargetType="ToolTip">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+    <Setter Property="FontFamily" Value="Segoe UI" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="HasDropShadow" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToolTip">
+          <Border Background="{DynamicResource Tpa.Overlay}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="5"
+                  Padding="8,4" MaxWidth="300" SnapsToDevicePixels="True">
+            <ContentPresenter>
+              <ContentPresenter.Resources>
+                <Style TargetType="TextBlock">
+                  <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+              </ContentPresenter.Resources>
+            </ContentPresenter>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Danh sách: dòng bo 5, rê sáng nền cấp 2, chọn nền cam nhạt + vạch cam bên trái (mẫu danh sách kiểu tường). -->
+  <Style x:Key="Tpa.TypeItem" TargetType="ListBoxItem">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid>
+            <Border x:Name="Bg" Background="Transparent" CornerRadius="5" Margin="0,1" />
+            <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" CornerRadius="2"
+                    Background="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
+            <ContentPresenter Margin="9,4,6,4" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
+              <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Tpa.ListItem" TargetType="ListBoxItem" BasedOn="{StaticResource Tpa.TypeItem}">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <Style x:Key="Tpa.ListBox" TargetType="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ItemContainerStyle" Value="{StaticResource Tpa.ListItem}" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
 
   <!-- ComboBox tối (27/10 — ô trắng mặc định lạc tông): nền như ô nhập, viền mảnh, mũi tên nét, danh sách thẻ bo góc. Có cả ô gõ được (IsEditable). -->
   <Style x:Key="Tpa.ComboBoxToggle" TargetType="ToggleButton">
@@ -363,6 +613,7 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
     <Setter Property="ItemContainerStyle" Value="{StaticResource Tpa.ComboBoxItem}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Tpa.FocusVisual}" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     <Setter Property="Template">
       <Setter.Value>
@@ -498,6 +749,65 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Margin" Value="0,0,6,0" />
     <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+
+  <!-- Ô trong bảng giữa màn hình (Quy chuẩn UI v2 — dùng chung, thay bản chép trong từng bảng): nhãn mờ, đơn vị mờ, ô 28 px, cột số căn phải. -->
+  <Style x:Key="Tpa.Field.Label" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Label}">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+  </Style>
+  <Style x:Key="Tpa.Field.Unit" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="6,0,0,0" />
+  </Style>
+  <Style x:Key="Tpa.Field.Box" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,3" />
+  </Style>
+  <Style x:Key="Tpa.Field.NumCell" TargetType="TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="Margin" Value="0,0,6,0" />
+    <Setter Property="FontFamily" Value="Consolas" />
+  </Style>
+  <!-- Tiêu đề cột nhỏ trong tab / bảng -->
+  <Style x:Key="Tpa.ColHead" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Ô trong mini panel (lưới 2 cột: nhãn 84 px, ô 26 px, hàng cách 6 px) -->
+  <Style x:Key="Tpa.Panel.Label" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+  </Style>
+  <Style x:Key="Tpa.Panel.Cell" TargetType="DockPanel">
+    <Setter Property="Margin" Value="0,0,0,6" />
+  </Style>
+  <Style x:Key="Tpa.Panel.Box" TargetType="ComboBox" BasedOn="{StaticResource Tpa.ComboBox}">
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style x:Key="Tpa.Panel.Num" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- Chân bảng giữa màn hình (quy tắc 19): vạch trên + [dòng nhắc / lỗi thay chỗ] … [Hủy] [một nút chính]. -->
+  <Style x:Key="Tpa.Dialog.Footer" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource Tpa.Border}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Margin" Value="0,12,0,0" />
+    <Setter Property="Padding" Value="0,10,0,0" />
+  </Style>
+  <Style x:Key="Tpa.Dialog.Cancel" TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
+    <Setter Property="MinWidth" Value="88" />
+    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="IsCancel" Value="True" />
   </Style>
 
   <!-- Giá trị tính ra, nổi bật: "→ Cao chữ: 125" -->

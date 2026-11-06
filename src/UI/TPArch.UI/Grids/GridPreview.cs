@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
+using TPArch.UI.Themes;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Project;
@@ -16,11 +17,11 @@ namespace TPArch.UI.Grids
     /// </summary>
     public static class GridPreview
     {
-        private static readonly Brush AxisBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE5, 0x73, 0x73)));
-        private static readonly Brush TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)));
-        private static readonly Brush DimBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x9E, 0xA7, 0xB3)));
-        private static readonly Brush HighlightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0xD5, 0x4F)));
-        private static readonly Brush MarkerBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0x60, 0x3D)));
+        private static readonly Brush AxisBrush = PreviewColors.Axis;
+        private static readonly Brush TextBrush = PreviewColors.Ink;
+        private static readonly Brush DimBrush = PreviewColors.Dim;
+        private static readonly Brush HighlightBrush = PreviewColors.Highlight;
+        private static readonly Brush MarkerBrush = PreviewColors.Accent;
 
         /// <param name="highlight">Mã trục tô sáng (dòng đang chọn trong bảng).</param>
         /// <param name="marker">Chỗ khoanh tròn (lỗi đang chọn ở Kiểm tra lưới), toạ độ lưới.</param>

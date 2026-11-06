@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
+using TPArch.UI.Themes;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
 
@@ -15,8 +16,8 @@ namespace TPArch.UI.Symbols
     /// </summary>
     public static class TagSymbolPreview
     {
-        private static readonly Brush LineBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)));
-        private static readonly Brush TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0xD5, 0x4F)));
+        private static readonly Brush LineBrush = PreviewColors.Ink;
+        private static readonly Brush TextBrush = PreviewColors.Highlight;
 
         /// <summary>Mô tả một dòng: "Viên thuốc: MA / DAY (kẻ ngang)" — chú thích rê chuột.</summary>
         public static string Describe(TagSymbol symbol)

@@ -47,6 +47,9 @@ namespace TPArch.UI.State
         public static void SetObject<T>(string key, T? value)
             where T : class => Update(s => s.SetObject(key, value));
 
+        /// <summary>Xóa mọi khóa bắt đầu bằng <paramref name="prefix"/> (vd. "hints." — hiện lại mọi gợi ý).</summary>
+        public static void RemoveWhere(string prefix) => Update(s => s.RemovePrefix(prefix) > 0);
+
         private static void Update(Func<UserState, bool> change)
         {
             lock (Gate)

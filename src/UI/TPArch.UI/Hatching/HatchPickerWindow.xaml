@@ -27,7 +27,7 @@
       <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" />
     </DockPanel>
 
-    <ListBox Grid.Row="1" x:Name="PatternList"
+    <ListBox ItemContainerStyle="{StaticResource Tpa.ListItem}" Grid.Row="1" x:Name="PatternList"
              ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
              Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -41,7 +41,7 @@
         <DataTemplate>
           <StackPanel Width="84" Margin="2" ToolTip="{Binding Tooltip}">
             <Border Width="64" Height="40" BorderThickness="1" BorderBrush="{DynamicResource Tpa.Border}"
-                    Background="#1E1E1E" HorizontalAlignment="Center">
+                    Background="{StaticResource Tpa.Preview.Background}" HorizontalAlignment="Center">
               <Grid>
                 <Image Source="{Binding Preview}" Stretch="UniformToFill" />
                 <TextBlock Text="—" HorizontalAlignment="Center" VerticalAlignment="Center"
