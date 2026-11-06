@@ -36,6 +36,7 @@ namespace TPArch.Plugin.Updates
         private const string StagedNotesKey = "update.staged.notes";
         private const string InstalledNotesKey = "update.notes";
         private const string InstalledVersionKey = "update.notesVersion";
+        private const string NotesSeenKey = "update.notesSeen";
 
         private static readonly HttpClient Http = CreateClient();
 
@@ -97,6 +98,12 @@ namespace TPArch.Plugin.Updates
         /// <summary>Ghi chú "có gì mới" của bản đang dùng (sau khi cập nhật) — tab Trợ giúp.</summary>
         public string InstalledNotes =>
             ToolState.GetString(InstalledVersionKey) == Current.ToString() ? ToolState.GetString(InstalledNotesKey) : string.Empty;
+
+        /// <summary>Bảng "Có gì mới" chưa xem cho bản đang chạy (hiện MỘT lần sau khi cập nhật — Quy chuẩn UI v2 F2).</summary>
+        public bool ShouldShowWhatsNew =>
+            ReleaseNotesGate.ShouldShow(ToolState.GetString(InstalledVersionKey), Current, ToolState.GetString(NotesSeenKey), ToolState.GetString(InstalledNotesKey));
+
+        public void MarkWhatsNewSeen() => ToolState.SetString(NotesSeenKey, Current.ToString());
 
         public static string WorkDirectory =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TPArch", "Update");

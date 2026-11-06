@@ -57,6 +57,14 @@
         </StackPanel>
       </Border>
 
+      <Button Style="{StaticResource Tpa.Button}" HorizontalAlignment="Left" Margin="0,0,0,8" Command="{Binding ResetHintsCommand}"
+              ToolTip="Hiện lại gợi ý đã tắt">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Info}" />
+          <TextBlock Text="Hiện lại gợi ý" Margin="4,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
       <TextBlock Style="{StaticResource Tpa.Text.Muted}" Margin="0,6,0,0">
         <Run Text="Gặp lỗi: gõ TPA_DIAG và gửi kèm file log trong" />
         <Run Text="{Binding LogDirectory, Mode=OneWay}" />

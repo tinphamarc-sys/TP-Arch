@@ -39,6 +39,7 @@ namespace TPArch.Plugin
                 UpdateService.Instance = updates;
                 host.AddPaletteHeaderItem(() => new UpdateChip(updates));
                 RibbonBuilder.ScheduleBuild(host);
+                Selection.MixedSelectionWatcher.Start(host);
                 AcApp.Idle += SyncShortcutsOnce;
 
                 WriteToCommandLine($"\nTP-Arch {host.Version} đã nạp {host.Modules.Count} module. Gõ TPA_PALETTE để mở bảng công cụ.");
@@ -85,11 +86,33 @@ namespace TPArch.Plugin
                 {
                     WriteToCommandLine(message);
                 }
+
+                ShowWhatsNewOnce();
             }
             catch (System.Exception ex)
             {
                 Host?.Logger.Error("Lỗi khi kiểm tra bản cập nhật.", ex);
             }
+        }
+
+        /// <summary>Vừa cài bản mới: bảng "Có gì mới" một lần, không chặn (Quy chuẩn UI v2 — F2). Đang có lệnh thì để lần mở sau.</summary>
+        private static void ShowWhatsNewOnce()
+        {
+            UpdateService? updates = UpdateService.Instance;
+            if (updates is null || !updates.ShouldShowWhatsNew
+                || !Equals(Convert.ToInt32(TPArch.Cad.AutoCAD.AcadEnvironment.SafeGetSystemVariable("CMDACTIVE") ?? 0), 0))
+            {
+                return;
+            }
+
+            var items = TPArch.Core.Updates.ReleaseNotesGate.Bullets(updates.InstalledNotes);
+            if (items.Count == 0)
+            {
+                return;
+            }
+
+            updates.MarkWhatsNewSeen();
+            AcApp.ShowModelessWindow(new WhatsNewDialog(updates.Current.ToString(), items));
         }
 
         internal static void WriteToCommandLine(string message)
