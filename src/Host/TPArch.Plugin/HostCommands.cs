@@ -76,7 +76,7 @@ namespace TPArch.Plugin
         }
 
         /// <summary>Cuối chuỗi ⟳ "Cập nhật tất cả": một thông báo nhỏ thay cho 5 dòng lệnh rời (Quy chuẩn UI v2). Không tạo bước UNDO, không vào lệnh lặp lại.</summary>
-        [CommandMethod(TpaCommandNames.RefreshDone, CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
+        [CommandMethod(TpaCommandNames.RefreshDone, CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
         public void RefreshDone() => TPArch.UI.Feedback.Toasts.Success("Đã cập nhật tất cả", "refresh");
 
         /// <summary>
@@ -88,15 +88,26 @@ namespace TPArch.Plugin
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
             string? type = Selection.MixedSelectionWatcher.TakePending();
-            if (doc is null || string.IsNullOrEmpty(type))
+            if (doc is null || type is null)
             {
                 return;
             }
 
             try
             {
+                if (type.Length == 0)
+                {
+                    doc.Editor.SetImpliedSelection(Array.Empty<ObjectId>()); // × trên khung chip = bỏ chọn
+                    return;
+                }
+
                 ObjectId[] ids = TPArch.Cad.AutoCAD.Selection.SelectionCensus.Implied(doc);
-                ObjectId[] keep = TPArch.Cad.AutoCAD.Selection.SelectionCensus.Filter(doc, ids, type!);
+                ObjectId[] keep = TPArch.Cad.AutoCAD.Selection.SelectionCensus.Filter(doc, ids, type);
+                if (ids.Length == 0 || keep.Length == 0)
+                {
+                    return; // vùng chọn đã đổi (bản vẽ khác / lệnh trước xóa chọn): không xóa vùng chọn của người dùng
+                }
+
                 doc.Editor.SetImpliedSelection(keep);
             }
             catch (System.Exception ex)

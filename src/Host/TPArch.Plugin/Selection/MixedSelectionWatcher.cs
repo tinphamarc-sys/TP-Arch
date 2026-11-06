@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
-using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD.Selection;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Selection;
@@ -49,6 +48,12 @@ namespace TPArch.Plugin.Selection
 
             documents.DocumentCreated += (sender, e) => Attach(e.Document);
             documents.DocumentToBeDestroyed += (sender, e) => Detach(e.Document);
+            documents.DocumentBecameCurrent += (sender, e) =>
+            {
+                // Chip của bản vẽ cũ không còn đúng.
+                QuickPanelWindow.SetSelectionMix(null);
+                _panel?.Hide();
+            };
         }
 
         /// <summary>Loại chip vừa bấm (TPA_SELECT_ONLY lấy một lần).</summary>
@@ -95,11 +100,26 @@ namespace TPArch.Plugin.Selection
             }
         }
 
+        /// <summary>Chỉ hẹn đếm lúc rảnh: nhiều lần đổi vùng chọn liền nhau gộp thành một lần đọc (quy tắc 20 — việc nền nhẹ).</summary>
         private static void Evaluate(Document doc)
         {
-            if (!ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument))
+            if (!ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument) || _idleQueued)
             {
                 return;
+            }
+
+            _idleQueued = true;
+            AcApp.Idle += OnIdle;
+        }
+
+        private static void OnIdle(object? sender, EventArgs e)
+        {
+            AcApp.Idle -= OnIdle;
+            _idleQueued = false;
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || !string.IsNullOrEmpty(doc.CommandInProgress))
+            {
+                return; // còn lệnh: CommandEnded sẽ hẹn lại
             }
 
             SelectionMixResult? mix = null;
@@ -113,30 +133,17 @@ namespace TPArch.Plugin.Selection
             }
 
             QuickPanelWindow.SetSelectionMix(mix);
-            if (mix != null && mix.IsMixed)
-            {
-                // Module khác có thể hiện panel của nó ngay sau sự kiện này → đợi lúc rảnh rồi mới quyết định tự hiện khung chip.
-                if (!_idleQueued)
-                {
-                    _idleQueued = true;
-                    AcApp.Idle += OnIdle;
-                }
-            }
-            else
+            if (mix is null || !mix.IsMixed)
             {
                 _panel?.Hide();
+                return;
             }
-        }
 
-        private static void OnIdle(object? sender, EventArgs e)
-        {
-            AcApp.Idle -= OnIdle;
-            _idleQueued = false;
             try
             {
-                SelectionMixResult? mix = QuickPanelWindow.CurrentMix;
+                // Module khác đã hiện panel của nó (sự kiện chọn chạy trước lúc rảnh) → chip nằm trên panel đó, không hiện khung riêng.
                 bool othersShown = QuickPanelWindow.AnyVisible && !(_panel?.IsVisible ?? false);
-                if (mix is null || !mix.IsMixed || othersShown)
+                if (othersShown)
                 {
                     return;
                 }
@@ -174,15 +181,9 @@ namespace TPArch.Plugin.Selection
             panel.CloseRequested += (sender, args) =>
             {
                 panel.Hide();
-                try
-                {
-                    AcApp.DocumentManager.MdiActiveDocument?.Editor.SetImpliedSelection(Array.Empty<ObjectId>());
-                }
-                catch (System.Exception)
-                {
-                    // Không bỏ chọn được: người dùng nhấn Esc trên bản vẽ.
-                }
-
+                // Bỏ chọn qua lệnh (nút palette chỉ gửi lệnh — rule cad-api): TPA_SELECT_ONLY với loại rỗng = bỏ chọn.
+                _pending = string.Empty;
+                _host?.Commands.Send(TpaCommandNames.SelectOnly);
                 QuickPanelWindow.FocusDrawing();
             };
             _panel = panel;

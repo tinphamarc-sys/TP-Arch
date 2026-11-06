@@ -18,6 +18,8 @@ namespace TPArch.Cad.AutoCAD.Selection
     {
         public const int MaxObjects = 300;
 
+        private static readonly RXClass ReferenceClass = RXObject.GetClass(typeof(BlockReference));
+
         /// <summary>Phân loại vùng chọn hiện tại; null = không chọn gì / quá nhiều.</summary>
         public static SelectionMixResult? Read(Document doc)
         {
@@ -49,7 +51,8 @@ namespace TPArch.Cad.AutoCAD.Selection
         /// <summary>Loại dữ liệu TP-Arch của đối tượng (vd. "tpa.wall"); không phải đối tượng tool → null.</summary>
         public static string? TypeOf(Transaction tr, ObjectId id)
         {
-            if (id.IsNull || id.IsErased || !id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Entity))))
+            // Mọi đối tượng tool là block reference — nét / hatch… bỏ qua, không mở dictionary.
+            if (id.IsNull || id.IsErased || !id.ObjectClass.IsDerivedFrom(ReferenceClass))
             {
                 return null;
             }

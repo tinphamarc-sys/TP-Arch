@@ -111,8 +111,8 @@ namespace TPArch.Plugin
                 return;
             }
 
-            updates.MarkWhatsNewSeen();
             AcApp.ShowModelessWindow(new WhatsNewDialog(updates.Current.ToString(), items));
+            updates.MarkWhatsNewSeen();
         }
 
         internal static void WriteToCommandLine(string message)

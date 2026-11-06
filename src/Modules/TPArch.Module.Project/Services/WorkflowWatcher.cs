@@ -13,7 +13,8 @@ namespace TPArch.Module.Project.Services
 {
     /// <summary>
     /// Đếm gần đúng đối tượng trong Model cho khối "Quy trình" của tab Dự án (Quy chuẩn UI v2 — F3). Nhẹ theo quy tắc 20: CHỈ ĐỌC (OpenCloseTransaction),
-    /// chỉ khi tab Dự án đang hiện, lúc rảnh sau lệnh / đổi bản vẽ, tối đa 2 giây một lần, bỏ qua khi đang có lệnh; lỗi chỉ ghi log.
+    /// chỉ khi tab Dự án đang hiện, chỉ khi có block thêm / xóa hoặc sau lệnh TPA_* / đổi bản vẽ (không đếm lại sau mỗi LINE / MOVE), lúc rảnh, tối đa 2 giây
+    /// một lần, bỏ qua khi đang có lệnh; lỗi chỉ ghi log.
     /// </summary>
     internal sealed class WorkflowWatcher : IDisposable
     {
@@ -27,6 +28,7 @@ namespace TPArch.Module.Project.Services
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private DateTime _last = DateTime.MinValue;
         private bool _queued;
+        private bool _dirty = true;
 
         public WorkflowWatcher(ProjectService service, WorkflowViewModel viewModel)
         {
@@ -52,7 +54,7 @@ namespace TPArch.Module.Project.Services
                 AcApp.DocumentManager.DocumentActivated -= OnActivated;
                 foreach (Document doc in _attached)
                 {
-                    doc.CommandEnded -= OnCommandEnded;
+                    Detach(doc);
                 }
 
                 if (_queued)
@@ -73,7 +75,16 @@ namespace TPArch.Module.Project.Services
             if (doc != null && _attached.Add(doc))
             {
                 doc.CommandEnded += OnCommandEnded;
+                doc.Database.ObjectAppended += OnObjectChanged;
+                doc.Database.ObjectErased += OnObjectErased;
             }
+        }
+
+        private void Detach(Document doc)
+        {
+            doc.CommandEnded -= OnCommandEnded;
+            doc.Database.ObjectAppended -= OnObjectChanged;
+            doc.Database.ObjectErased -= OnObjectErased;
         }
 
         private void OnCreated(object sender, DocumentCollectionEventArgs e) => Attach(e.Document);
@@ -82,17 +93,46 @@ namespace TPArch.Module.Project.Services
         {
             if (e.Document != null && _attached.Remove(e.Document))
             {
-                e.Document.CommandEnded -= OnCommandEnded;
+                Detach(e.Document);
             }
         }
 
-        private void OnActivated(object sender, DocumentCollectionEventArgs e) => Queue();
+        private void OnActivated(object sender, DocumentCollectionEventArgs e)
+        {
+            _dirty = true;
+            Queue();
+        }
 
-        private void OnCommandEnded(object sender, CommandEventArgs e) => Queue();
+        // Chỉ đánh dấu (rất nhẹ): đối tượng tool đều là block reference.
+        private void OnObjectChanged(object sender, ObjectEventArgs e)
+        {
+            if (e.DBObject is BlockReference)
+            {
+                _dirty = true;
+            }
+        }
+
+        private void OnObjectErased(object sender, ObjectErasedEventArgs e)
+        {
+            if (e.DBObject is BlockReference)
+            {
+                _dirty = true;
+            }
+        }
+
+        private void OnCommandEnded(object sender, CommandEventArgs e)
+        {
+            if (e.GlobalCommandName.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
+            {
+                _dirty = true; // thông tin dự án / tầng đổi qua lệnh TP-Arch
+            }
+
+            Queue();
+        }
 
         private void Queue()
         {
-            if (!_viewModel.IsShown || _queued)
+            if (!_viewModel.IsShown || _queued || !_dirty)
             {
                 return;
             }
@@ -119,6 +159,7 @@ namespace TPArch.Module.Project.Services
             AcApp.Idle -= OnIdle;
             _queued = false;
             _last = DateTime.UtcNow;
+            _dirty = false;
             try
             {
                 _viewModel.Update(Count(doc));
