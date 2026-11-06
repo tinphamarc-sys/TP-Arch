@@ -480,6 +480,7 @@ namespace TPArch.Module.Project.Commands
                 ViewUpdater.Prepare(db, project, warnings);
                 (int plans, int marks) = db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
                 ed.WriteMessage($"\nTP-Arch: đã cập nhật {plans} khung nhìn (mặt bằng / trích đoạn), {marks} ký hiệu cos theo khung công trình.");
+                TPArch.UI.Feedback.Toasts.Success($"Đã cập nhật {plans} khung nhìn, {marks} cos", "refresh");
                 PrintWarnings(ed, warnings);
             });
         }

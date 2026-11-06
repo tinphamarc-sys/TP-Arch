@@ -129,6 +129,9 @@ namespace TPArch.Module.Partner.ViewModels
 
         public List<ChangeRowViewModel> AllRows { get; }
 
+        /// <summary>File đối tác không có thay đổi nào (trạng thái trống — Quy chuẩn UI v2 B3).</summary>
+        public bool IsEmpty => AllRows.Count == 0;
+
         public ObservableCollection<ChangeRowViewModel> Rows { get; } = new ObservableCollection<ChangeRowViewModel>();
 
         public IReadOnlyList<string> Filters { get; } = new[] { FilterAll, FilterOpen, FilterConflict };

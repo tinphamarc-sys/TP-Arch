@@ -253,6 +253,7 @@ namespace TPArch.Module.Sheets.Commands
                 if (count > 0)
                 {
                     ed.WriteMessage($"\nTP-Arch: đã cập nhật {count} khung bản vẽ theo thông tin dự án.");
+                    TPArch.UI.Feedback.Toasts.Success($"Đã cập nhật {count} khung bản vẽ", "refresh");
                 }
             });
         }
@@ -503,11 +504,13 @@ namespace TPArch.Module.Sheets.Commands
             catch (ArgumentException ex)
             {
                 ed.WriteMessage($"\nTP-Arch: chưa {action} được — {ex.Message}");
+                TPArch.UI.Feedback.Toasts.Warning($"Chưa {action} được — {ex.Message}");
             }
             catch (System.Exception ex)
             {
                 SheetsRuntime.Logger?.Error($"Lỗi khi {action}.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi {action} — {ex.Message} (chi tiết trong file log).");
+                TPArch.UI.Feedback.Toasts.Error($"Lỗi khi {action} — gõ TPA_DIAG, gửi file log");
             }
         }
     }

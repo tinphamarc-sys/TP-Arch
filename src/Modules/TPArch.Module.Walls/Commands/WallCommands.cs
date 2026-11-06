@@ -672,17 +672,23 @@ namespace TPArch.Module.Walls.Commands
                 {
                     Transaction tr = doc.Database.TransactionManager.TopTransaction;
                     var levelCache = new Dictionary<string, ProjectSettings?>();
-                    foreach (WallItem item in WallSelection.All(tr, doc.Database, warnings))
+                    List<WallItem> items = WallSelection.All(tr, doc.Database, warnings).ToList();
+                    using (var progress = new TPArch.Cad.AutoCAD.Feedback.CadProgress("TP-Arch: vẽ lại tường", items.Count))
                     {
-                        // Tường gắn tầng → cao độ của tầng đó (đổi cos tầng ở tab Công trình rồi "Áp dụng lại" là đúng từng tầng).
-                        WallTemplate.RefreshFromSettings(item.Wall, WallsRuntime.SettingsFor(item.Wall, settings, levelCache));
-                        var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
-                        r.Update(reference, item.Wall);
-                        count++;
+                        foreach (WallItem item in items)
+                        {
+                            // Tường gắn tầng → cao độ của tầng đó (đổi cos tầng ở tab Công trình rồi "Áp dụng lại" là đúng từng tầng).
+                            WallTemplate.RefreshFromSettings(item.Wall, WallsRuntime.SettingsFor(item.Wall, settings, levelCache));
+                            var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                            r.Update(reference, item.Wall);
+                            count++;
+                            progress.Step();
+                        }
                     }
                 });
 
                 ed.WriteMessage($"\nTP-Arch: đã vẽ lại {count} tường.");
+                TPArch.UI.Feedback.Toasts.Success($"Đã vẽ lại {count} tường", "refresh");
                 PrintWarnings(ed, warnings.Concat(renderer.Warnings));
                 AutoJoin(ed, doc.Database, settings);
             });
@@ -708,11 +714,13 @@ namespace TPArch.Module.Walls.Commands
             catch (ArgumentException ex)
             {
                 ed.WriteMessage($"\nTP-Arch: chưa {action} được — {ex.Message}");
+                TPArch.UI.Feedback.Toasts.Warning($"Chưa {action} được — {ex.Message}");
             }
             catch (System.Exception ex)
             {
                 WallsRuntime.Logger?.Error($"Lỗi khi {action}.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi {action} — {ex.Message} (chi tiết trong file log).");
+                TPArch.UI.Feedback.Toasts.Error($"Lỗi khi {action} — gõ TPA_DIAG, gửi file log");
             }
         }
 
@@ -855,9 +863,15 @@ namespace TPArch.Module.Walls.Commands
 
         private static void PrintWarnings(Editor ed, IEnumerable<string> warnings)
         {
-            foreach (string warning in warnings.Distinct())
+            List<string> list = warnings.Distinct().ToList();
+            foreach (string warning in list)
             {
                 ed.WriteMessage("\n  - " + warning);
+            }
+
+            if (list.Count > 0)
+            {
+                TPArch.UI.Feedback.Toasts.Warning(list.Count == 1 ? list[0] : list.Count + " cảnh báo — xem dòng lệnh");
             }
         }
 

@@ -41,6 +41,67 @@
         </TextBlock.Style>
       </TextBlock>
 
+      <!-- Quy trình 8 bước (Quy chuẩn UI v2 F3): đang ở bước nào, bấm → mở tab. Số đếm gần đúng (chữ mờ). -->
+      <Border Style="{StaticResource Tpa.Card}" DataContext="{Binding Workflow}" Padding="6,8,6,6">
+        <StackPanel>
+          <DockPanel Margin="4,0,4,4">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+            <TextBlock Text="Quy trình" Style="{StaticResource Tpa.Text.Group}" />
+          </DockPanel>
+          <ProgressBar Margin="4,0,4,6" Minimum="0" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" />
+          <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                        ToolTip="{Binding Tip}" Cursor="Hand" Focusable="False" HorizontalContentAlignment="Stretch">
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <Border x:Name="Row" Background="Transparent" CornerRadius="5" Padding="6,4" BorderThickness="1" BorderBrush="Transparent">
+                        <ContentPresenter />
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
+                          <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Tpa.Accent}" />
+                        </DataTrigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Button.Template>
+                  <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center">
+                      <Ellipse x:Name="Ring" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1.5" />
+                      <Path x:Name="Mark" Data="M5,9.2 L7.7,11.8 L13,6.2" Stroke="{DynamicResource Tpa.OnAccent}" StrokeThickness="2"
+                            StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
+                    </Grid>
+                    <Path DockPanel.Dock="Right" Data="M1,1 L5,5 L1,9" Stroke="{DynamicResource Tpa.TextMuted}" StrokeThickness="1.5" VerticalAlignment="Center"
+                          Margin="6,0,0,0" />
+                    <StackPanel>
+                      <TextBlock x:Name="Title" Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource Tpa.Text}" />
+                      <TextBlock Text="{Binding Note}" Style="{StaticResource Tpa.Text.Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsDone}" Value="True">
+                    <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Tpa.Good}" />
+                    <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Tpa.Good}" />
+                    <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Tpa.Accent}" />
+                    <Setter TargetName="Ring" Property="StrokeThickness" Value="2" />
+                    <Setter TargetName="Title" Property="FontWeight" Value="SemiBold" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <Border Style="{StaticResource Tpa.Card}">
         <StackPanel>
           <TextBlock Text="Thông tin dự án" Style="{StaticResource Tpa.Text.Section}" ToolTip="Điền vào khung tên" />

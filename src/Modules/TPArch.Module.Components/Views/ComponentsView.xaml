@@ -15,10 +15,9 @@
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
-      <Style x:Key="ColHead" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
-        <Setter Property="FontSize" Value="10.5" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+      <Style x:Key="ColHead" TargetType="TextBlock" BasedOn="{StaticResource Tpa.ColHead}">
         <Setter Property="Margin" Value="2,10,0,4" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
       </Style>
 
       <Style x:Key="TypeItem" TargetType="ListBoxItem">

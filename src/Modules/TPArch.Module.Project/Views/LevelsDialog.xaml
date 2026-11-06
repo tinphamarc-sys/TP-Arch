@@ -16,26 +16,13 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
-      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Label}">
-        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
-      </Style>
-      <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="6,0,0,0" />
-      </Style>
-      <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
-        <Setter Property="Height" Value="28" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Margin" Value="0,3" />
-      </Style>
+      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Field.Label}" />
+      <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Field.Unit}" />
+      <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource Tpa.Field.Box}" />
       <!-- Cột số trong bảng: căn phải, chữ đều -->
-      <Style x:Key="NumCell" TargetType="TextBlock">
-        <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="Margin" Value="0,0,6,0" />
-        <Setter Property="FontFamily" Value="Consolas" />
-      </Style>
+      <Style x:Key="NumCell" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Field.NumCell}" />
       <Style x:Key="LegendText" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="#9EA7B3" />
+        <Setter Property="Foreground" Value="{StaticResource Tpa.Preview.Dim}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="5,0,12,0" />
@@ -185,25 +172,25 @@
         <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" Margin="12,0,0,0" />
       </DockPanel>
-      <Border Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4"
+      <Border Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4"
               ToolTip="Bấm một dòng trong bảng để tô sáng tầng đó">
         <DockPanel>
           <!-- Chú giải màu (màu của hình xem trước — ElevationPreview) -->
           <WrapPanel DockPanel.Dock="Bottom" Margin="12,0,12,10">
             <StackPanel Orientation="Horizontal">
-              <Ellipse Width="8" Height="8" Fill="#81C784" />
+              <Ellipse Width="8" Height="8" Fill="{StaticResource Tpa.Preview.Working}" />
               <TextBlock Text="Đang vẽ" Style="{StaticResource LegendText}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <Rectangle Width="12" Height="2" Fill="#FFD54F" />
+              <Rectangle Width="12" Height="2" Fill="{StaticResource Tpa.Preview.Highlight}" />
               <TextBlock Text="Đang chọn" Style="{StaticResource LegendText}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <Rectangle Width="12" Height="2" Fill="#A1887F" />
+              <Rectangle Width="12" Height="2" Fill="{StaticResource Tpa.Preview.Earth}" />
               <TextBlock Text="Mặt đất" Style="{StaticResource LegendText}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <Rectangle Width="12" Height="2" Fill="#64B5F6" />
+              <Rectangle Width="12" Height="2" Fill="{StaticResource Tpa.Preview.Basement}" />
               <TextBlock Text="Hầm" Style="{StaticResource LegendText}" />
             </StackPanel>
           </WrapPanel>

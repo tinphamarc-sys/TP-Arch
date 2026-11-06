@@ -71,7 +71,7 @@
       </StackPanel>
     </GroupBox>
 
-    <Expander Header="Chi tiết vẽ (khuôn, cánh, góc mở)" Foreground="{DynamicResource Tpa.Text}" Margin="0,8,0,0">
+    <Expander Style="{StaticResource Tpa.Section}" IsExpanded="False" Header="Chi tiết vẽ (khuôn, cánh, góc mở)" Margin="0,8,0,0">
       <Grid Margin="0,4,0,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -105,12 +105,18 @@
     </DockPanel>
     <TextBlock Text="{Binding Message}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
 
-    <TextBlock Text="{Binding Hint}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
-    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" Margin="0,4,0,0" />
-
-    <UniformGrid Columns="2" Margin="0,8,0,0">
-      <Button Content="{Binding OkText}" Style="{StaticResource Tpa.Button.Good}" IsDefault="True" Click="OnOk" />
-      <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" />
-    </UniformGrid>
+    <!-- Chân bảng (quy tắc 19): dòng nhắc (lỗi thay chỗ) + Hủy + một nút chính -->
+    <Border Style="{StaticResource Tpa.Dialog.Footer}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button Content="Hủy" Style="{StaticResource Tpa.Dialog.Cancel}" />
+          <Button Content="{Binding OkText}" Style="{StaticResource Tpa.Button.Primary}" IsDefault="True" Click="OnOk" MinWidth="96" />
+        </StackPanel>
+        <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Hint}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Error}" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap" Margin="0,2,0,0" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
   </StackPanel>
 </Window>

@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
              xmlns:views="clr-namespace:TPArch.Module.Walls.Views"
              Background="{DynamicResource Tpa.Background}">
   <!--
@@ -15,35 +16,14 @@
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
-      <Style x:Key="TypeItem" TargetType="ListBoxItem">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="ListBoxItem">
-              <Grid>
-                <Border x:Name="Bg" Background="Transparent" CornerRadius="5" Margin="0,1" />
-                <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" CornerRadius="2"
-                        Background="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
-                <ContentPresenter Margin="9,4,6,4" />
-              </Grid>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                </Trigger>
-                <Trigger Property="IsSelected" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.AccentSoft}" />
-                  <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
+      <Style x:Key="TypeItem" TargetType="ListBoxItem" BasedOn="{StaticResource Tpa.TypeItem}" />
     </ResourceDictionary>
   </UserControl.Resources>
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
+      <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
+      <c:HintBar HintId="doors.edit" Text="Bấm vào cửa đã đặt để lật, đổi hướng mở hoặc dời trên mini panel." />
       <!-- Thao tác chính -->
       <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding AddOpeningCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
               ToolTip="Đặt theo kiểu đang chọn">

@@ -88,6 +88,9 @@ namespace TPArch.Module.Project.ViewModels
             InitScenarios();
         }
 
+        /// <summary>Khối Quy trình trên tab Dự án (module gán).</summary>
+        public WorkflowViewModel? Workflow { get; set; }
+
         // ---------- Tầng đang vẽ ----------
 
         /// <summary>Các tầng từ trên xuống (chỉ đọc trên tab; sửa bằng bảng thiết lập).</summary>

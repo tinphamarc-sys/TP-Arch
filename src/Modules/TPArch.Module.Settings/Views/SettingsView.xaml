@@ -158,7 +158,7 @@
                   <DataTemplate>
                     <Button Style="{StaticResource CellButton}" Command="{Binding PickHatchCommand}" ToolTip="{Binding HatchLabel}">
                       <Rectangle Width="34" Height="16" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1"
-                                 Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue=#1E1E1E}" />
+                                 Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
                     </Button>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>

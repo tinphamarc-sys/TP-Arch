@@ -133,12 +133,14 @@
     </ScrollViewer>
 
     <!-- Đáy -->
-    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button Content="Lưu &amp; cập nhật bản vẽ" Style="{StaticResource Tpa.Button.Accent}" IsDefault="True" Click="OnOk" MinWidth="160" />
-        <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="70" />
-      </StackPanel>
-      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
-    </DockPanel>
+    <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Tpa.Dialog.Footer}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Hủy" Style="{StaticResource Tpa.Dialog.Cancel}" />
+          <Button Content="Lưu &amp; cập nhật bản vẽ" Style="{StaticResource Tpa.Button.Primary}" IsDefault="True" Click="OnOk" MinWidth="160" />
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+      </DockPanel>
+    </Border>
   </Grid>
 </Window>

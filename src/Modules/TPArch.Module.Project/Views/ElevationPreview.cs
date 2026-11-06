@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
+using TPArch.UI.Themes;
 using TPArch.Core.Project;
 
 namespace TPArch.Module.Project.Views
@@ -15,13 +16,13 @@ namespace TPArch.Module.Project.Views
     /// </summary>
     internal static class ElevationPreview
     {
-        private static readonly Brush LineBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x9E, 0xA7, 0xB3)));
-        private static readonly Brush TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)));
-        private static readonly Brush HighlightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0xD5, 0x4F)));
-        private static readonly Brush WorkingBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84)));
-        private static readonly Brush GroundBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xA1, 0x88, 0x7F)));
+        private static readonly Brush LineBrush = PreviewColors.Dim;
+        private static readonly Brush TextBrush = PreviewColors.Ink;
+        private static readonly Brush HighlightBrush = PreviewColors.Highlight;
+        private static readonly Brush WorkingBrush = PreviewColors.Working;
+        private static readonly Brush GroundBrush = PreviewColors.Earth;
         private static readonly Brush EarthBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x38, 0x8D, 0x6E, 0x63)));
-        private static readonly Brush BasementBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6)));
+        private static readonly Brush BasementBrush = PreviewColors.Basement;
 
         public static ImageSource Render(IReadOnlyList<BuildingLevel> levels, string? selectedId, string? workingId)
         {

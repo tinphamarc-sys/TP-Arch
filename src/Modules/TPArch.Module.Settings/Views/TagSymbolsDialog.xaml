@@ -144,18 +144,20 @@
         <TextBlock Text="{Binding LibraryFolder, StringFormat='Thư viện: {0}'}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap"
                    FontSize="11" Margin="2,4,0,0" ToolTip="Chép thư mục này sang máy khác để dùng chung ký hiệu" />
       </StackPanel>
-      <Border Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" MinHeight="200">
+      <Border Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" MinHeight="200">
         <Image Source="{Binding Preview}" Stretch="Uniform" Margin="16" />
       </Border>
     </DockPanel>
 
     <!-- Đáy -->
-    <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button Content="Lưu &amp; vẽ lại tag" Style="{StaticResource Tpa.Button.Accent}" IsDefault="True" Click="OnOk" MinWidth="140" />
-        <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="70" />
-      </StackPanel>
-      <TextBlock Text="{Binding Message}" Foreground="{DynamicResource Tpa.TextMuted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
-    </DockPanel>
+    <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Tpa.Dialog.Footer}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Hủy" Style="{StaticResource Tpa.Dialog.Cancel}" />
+          <Button Content="Lưu &amp; vẽ lại tag" Style="{StaticResource Tpa.Button.Primary}" IsDefault="True" Click="OnOk" MinWidth="140" />
+        </StackPanel>
+        <TextBlock Text="{Binding Message}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+      </DockPanel>
+    </Border>
   </Grid>
 </Window>
