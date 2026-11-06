@@ -200,6 +200,7 @@ namespace TPArch.Module.Project.Commands
 
                 ed.WriteMessage($"\nTP-Arch: {what}: tạo {created}, cập nhật {updated} bộ."
                     + " Sửa tường / cửa rồi bấm ⟳ là " + (dims ? "dim" : "tag") + " vẽ lại theo.");
+                TPArch.UI.Feedback.Toasts.Success($"{what}: tạo {created}, cập nhật {updated} bộ");
                 PrintWarnings(ed, warnings);
             });
         }

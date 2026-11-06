@@ -469,6 +469,7 @@ namespace TPArch.Module.Project.Commands
                 + (deploy.SheetHandles.Count > 1 ? $", {deploy.SheetHandles.Count} khung bản vẽ" : deploy.SheetHandle != 0 ? $", trong khung {paper}" : string.Empty)
                 + ", 1:" + scale.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
                 + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
+            TPArch.UI.Feedback.Toasts.Success($"Đã triển khai {result.Room.Number} {result.Room.Name}".Trim());
             PrintWarnings(ed, warnings);
         }
     }

@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
              xmlns:shell="clr-namespace:TPArch.UI.Shell;assembly=TPArch.UI"
              Background="{DynamicResource Tpa.Background}">
   <UserControl.Resources>
@@ -31,6 +32,8 @@
   </shell:TabHeader.Actions>
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
+      <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
+      <c:HintBar HintId="deploy.start" Text="Polyline kín quanh phòng → Triển khai." />
       <Expander Style="{StaticResource Tpa.Section}" Header="Phòng" b:ExpanderMemory.Key="deploy.room" IsExpanded="True">
         <StackPanel>
           <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding DeployCommand}" HorizontalAlignment="Stretch"

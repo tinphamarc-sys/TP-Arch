@@ -4,10 +4,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using TPArch.UI.Controls;
+using TPArch.UI.Feedback;
 
 namespace TPArch.UI.Shell
 {
-    /// <summary>Khung palette. Logic ở <see cref="ShellViewModel"/>; code-behind chỉ lo hiệu ứng trượt của thanh mở rộng.</summary>
+    /// <summary>Khung palette. Logic ở <see cref="ShellViewModel"/>; code-behind chỉ lo hiệu ứng (thanh mở rộng, đổi tab, thông báo nhỏ).</summary>
     public partial class TpaShell : UserControl
     {
         private const double CompactWidth = 44;
@@ -32,6 +34,12 @@ namespace TPArch.UI.Shell
 
         private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(ShellViewModel.Selected))
+            {
+                Motion.FadeIn(Page);
+                return;
+            }
+
             if (e.PropertyName != nameof(ShellViewModel.IsExpanded) || _viewModel is null)
             {
                 return;
@@ -56,6 +64,12 @@ namespace TPArch.UI.Shell
                 Wide.BeginAnimation(WidthProperty, close);
             }
         }
+
+        private void OnToastLoaded(object sender, RoutedEventArgs e) => Motion.SlideUp((FrameworkElement)sender);
+
+        private void OnToastsMouseEnter(object sender, MouseEventArgs e) => Toasts.Pause();
+
+        private void OnToastsMouseLeave(object sender, MouseEventArgs e) => Toasts.Resume();
 
         private void OnScrimMouseDown(object sender, MouseButtonEventArgs e)
         {

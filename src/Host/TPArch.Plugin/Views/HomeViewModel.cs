@@ -3,6 +3,8 @@ using System.Linq;
 using System.Windows.Input;
 using TPArch.Plugin.Infrastructure;
 using TPArch.Plugin.Updates;
+using TPArch.UI.Feedback;
+using TPArch.UI.State;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Plugin.Views
@@ -18,7 +20,15 @@ namespace TPArch.Plugin.Views
             LogDirectory = SerilogLogger.LogDirectory;
             Updates = UpdateService.Instance;
             WhatsNew = Updates?.InstalledNotes ?? string.Empty;
+            ResetHintsCommand = new RelayCommand(() =>
+            {
+                Hints.ResetAll();
+                Toasts.Success("Đã hiện lại các gợi ý");
+            });
         }
+
+        /// <summary>Hiện lại mọi gợi ý lần đầu đã tắt (Quy chuẩn UI v2 — F1).</summary>
+        public ICommand ResetHintsCommand { get; }
 
         /// <summary>Kiểm tra bản mới (TPA_UPDATE). Null khi dịch vụ chưa khởi động.</summary>
         public UpdateService? Updates { get; }

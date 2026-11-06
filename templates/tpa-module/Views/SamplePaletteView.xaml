@@ -1,17 +1,32 @@
 <UserControl x:Class="TPArch.Module.Sample.Views.SamplePaletteView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TPArch.UI.Behaviors;assembly=TPArch.UI"
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
              Background="{DynamicResource Tpa.Background}">
+  <!--
+    Mẫu tab theo Quy chuẩn UI v2 (docs/specs/ui/design-system.md, ADR-0017):
+    - KHÔNG tự vẽ tiêu đề tab (khung đã có tên + mô tả — quy tắc 9); thao tác chính của tab đặt ở shell:TabHeader.Actions nếu có.
+    - Gợi ý lần đầu một dòng (HintBar), mỗi nhóm một Tpa.Section nhớ thu gọn, MỘT nút chính (Tpa.Button.Primary) mỗi nhóm, tóm tắt chữ mờ.
+    - Danh sách có thể trống → c:EmptyState.
+  -->
   <UserControl.Resources>
-    <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </UserControl.Resources>
 
-  <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="10">
-      <TextBlock Text="TPA_DISPLAY_NAME" Style="{StaticResource Tpa.Text.Title}" Margin="0,0,0,6" />
-      <Border Style="{StaticResource Tpa.Card}">
-        <TextBlock Text="Module mới — thêm chức năng bằng skill new-command, theo spec trong docs/specs." Style="{StaticResource Tpa.Text.Muted}" />
-      </Border>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="12,4,12,12">
+      <c:HintBar HintId="sample.start" Text="Module mới — thêm chức năng bằng skill new-command, theo spec trong docs/specs." />
+
+      <Expander Style="{StaticResource Tpa.Section}" Header="TPA_DISPLAY_NAME" b:ExpanderMemory.Key="sample.main" IsExpanded="True">
+        <StackPanel>
+          <TextBlock Text="Chưa có chức năng." Style="{StaticResource Tpa.Text.Muted}" />
+        </StackPanel>
+      </Expander>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

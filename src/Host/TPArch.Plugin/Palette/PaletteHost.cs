@@ -20,6 +20,7 @@ namespace TPArch.Plugin.Palette
     {
         private static readonly Guid PaletteId = new Guid("CBFBF4A4-13BC-45D0-BBEF-FC900438CDDC");
         private static PaletteSet? _palette;
+        private static ShellViewModel? _shell;
 
         /// <summary>Ô của các chặng chưa làm (spec docs/specs/ui/README.md mục 2): tên, mô tả, việc sẽ có.</summary>
         private static readonly (string Id, string Title, string Subtitle, PaletteStage Stage, int Order, string[] Plan)[] PlannedSlots =
@@ -58,6 +59,9 @@ namespace TPArch.Plugin.Palette
 
             _palette.Visible = true;
         }
+
+        /// <summary>Chọn tab theo mã (palette phải đã tạo — gọi sau <see cref="Show"/>).</summary>
+        public static bool Select(string tabId) => _shell?.SelectById(tabId) ?? false;
 
         private static PaletteSet Create(TpaHost host)
         {
@@ -128,7 +132,8 @@ namespace TPArch.Plugin.Palette
 
             try
             {
-                palette.AddVisual("TP-Arch", new TpaShell(new ShellViewModel(tabs, host.Commands, preferences, headerItems)));
+                _shell = new ShellViewModel(tabs, host.Commands, preferences, headerItems);
+                palette.AddVisual("TP-Arch", new TpaShell(_shell));
             }
             catch (Exception ex)
             {

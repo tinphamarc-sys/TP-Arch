@@ -225,6 +225,11 @@ namespace TPArch.Module.Interior.Commands
                 {
                     ed.WriteMessage($"\nTP-Arch: {lost.Count} phòng không còn vùng kín (giữ biên cũ): {string.Join(", ", lost.Take(8))}. "
                         + "Kiểm tra tường hở hoặc tag nằm ngoài phòng (MOVE tag vào trong).");
+                    TPArch.UI.Feedback.Toasts.Warning($"{lost.Count} phòng không còn vùng kín — giữ biên cũ", "refresh");
+                }
+                else if (count > 0)
+                {
+                    TPArch.UI.Feedback.Toasts.Success($"Đã cập nhật {count} phòng", "refresh");
                 }
             }, updateSchedules: false);
         }
@@ -325,11 +330,13 @@ namespace TPArch.Module.Interior.Commands
             catch (ArgumentException ex)
             {
                 ed.WriteMessage($"\nTP-Arch: chưa {action} được — {ex.Message}");
+                TPArch.UI.Feedback.Toasts.Warning($"Chưa {action} được — {ex.Message}");
             }
             catch (System.Exception ex)
             {
                 InteriorRuntime.Logger?.Error($"Lỗi khi {action}.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi {action} — {ex.Message} (chi tiết trong file log).");
+                TPArch.UI.Feedback.Toasts.Error($"Lỗi khi {action} — gõ TPA_DIAG, gửi file log");
             }
         }
     }

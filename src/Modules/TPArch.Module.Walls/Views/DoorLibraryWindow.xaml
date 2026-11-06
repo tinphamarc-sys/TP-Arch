@@ -33,13 +33,13 @@
         <Button Content="Nhân bản" Style="{StaticResource Tpa.Button}" Command="{Binding DuplicateCommand}" />
         <Button Content="Xóa" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding DeleteCommand}" />
       </UniformGrid>
-      <ListBox ItemsSource="{Binding Models}" SelectedItem="{Binding Selected}"
+      <ListBox ItemContainerStyle="{StaticResource Tpa.ListItem}" ItemsSource="{Binding Models}" SelectedItem="{Binding Selected}"
                Background="{DynamicResource Tpa.Surface}" BorderBrush="{DynamicResource Tpa.Border}"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnListDoubleClick">
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel Margin="2">
-              <Border DockPanel.Dock="Left" Width="72" Height="44" Margin="0,0,6,0" Background="#1E1E1E"
+              <Border DockPanel.Dock="Left" Width="72" Height="44" Margin="0,0,6,0" Background="{StaticResource Tpa.Preview.Background}"
                       BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1">
                 <Image Source="{Binding Preview}" Stretch="Uniform" Margin="2" />
               </Border>
@@ -56,7 +56,7 @@
     <!-- Sửa model đang chọn -->
     <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding HasSelection}">
       <StackPanel DataContext="{Binding Selected}">
-        <Border Height="170" Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" Margin="0,0,0,8">
+        <Border Height="170" Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" Margin="0,0,0,8">
           <Image Source="{Binding Preview}" Stretch="Uniform" Margin="8" />
         </Border>
 

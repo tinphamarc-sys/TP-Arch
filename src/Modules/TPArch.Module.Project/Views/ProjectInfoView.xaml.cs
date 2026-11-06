@@ -10,6 +10,7 @@ namespace TPArch.Module.Project.Views
         {
             InitializeComponent();
             DataContext = viewModel;
+            IsVisibleChanged += (sender, args) => viewModel.Workflow?.SetShown(IsVisible); // chỉ đếm quy trình khi tab đang hiện
         }
     }
 }

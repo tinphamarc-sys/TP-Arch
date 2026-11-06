@@ -1,6 +1,7 @@
 <Window x:Class="TPArch.Module.Partner.Views.PartnerChangesDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
         Title="Thay đổi của đối tác"
         Width="920" Height="560" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
@@ -91,16 +92,20 @@
         <DataGridTextColumn Header="File" Width="110" IsReadOnly="True" Binding="{Binding File}" />
       </DataGrid.Columns>
     </DataGrid>
+    <c:EmptyState Grid.Row="2" VerticalAlignment="Center" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"
+                  Icon="{StaticResource Tpa.Icon.Check}" Title="Không có thay đổi"
+                  Text="File đối tác gửi lại giống bản gốc — không có gì cần áp." />
 
     <TextBlock Grid.Row="3" Text="{Binding Hint, Mode=OneTime}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" FontSize="11" Margin="2,6,2,0" />
 
-    <DockPanel Grid.Row="4" Margin="0,10,0,0">
+    <Border Grid.Row="4" Style="{StaticResource Tpa.Dialog.Footer}">
+    <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button Content="Áp mục đã chọn" Style="{StaticResource Tpa.Button.Accent}" Command="{Binding ApplySelectedCommand}" MinWidth="130"
+        <Button Content="Đóng" Style="{StaticResource Tpa.Dialog.Cancel}" />
+        <Button Content="Áp mục đã chọn" Style="{StaticResource Tpa.Button}" Command="{Binding ApplySelectedCommand}" MinWidth="130" Margin="0,0,8,0"
                 ToolTip="Áp các dòng có dấu chọn (bỏ qua dòng xung đột)" />
-        <Button Content="Áp hết" Style="{StaticResource Tpa.Button.Good}" Command="{Binding ApplyAllCommand}" MinWidth="90"
+        <Button Content="Áp hết" Style="{StaticResource Tpa.Button.Primary}" Command="{Binding ApplyAllCommand}" MinWidth="90"
                 ToolTip="Áp mọi dòng 'Áp được' (dòng xung đột giữ lại để bạn tự sửa)" />
-        <Button Content="Đóng" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="70" />
       </StackPanel>
       <StackPanel Orientation="Horizontal">
         <Button Content="Chọn hết" Style="{StaticResource Tpa.Button}" Command="{Binding SelectAllCommand}" />
@@ -109,5 +114,6 @@
                 ToolTip="Đóng bảng, zoom tới đối tượng của dòng đang chọn trong file của bạn (Enter để mở lại bảng)" ToolTipService.ShowOnDisabled="True" />
       </StackPanel>
     </DockPanel>
+    </Border>
   </Grid>
 </Window>

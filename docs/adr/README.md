@@ -18,3 +18,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0014](0014-auto-update-public-releases.md) | Tự cập nhật: bản cài đăng sang repo công khai TP-Arch-releases; tool báo bản mới, tải, cài khi người dùng tắt AutoCAD |
 | [0015](0015-room-deploy-shared-model.md) | Triển khai phòng dùng mô hình BIM chung; mặt bằng phòng + 4 mặt đứng nội thất là khung nhìn sinh lại (`tpa.roomdeploy`) |
 | [0016](0016-room-deploy-loose-entities.md) | Bộ triển khai phòng = block neo + đối tượng rời có thẻ nguồn XData `TPA_REPR`; ⟳ giữ nét sửa tay; bấm nét → cấu kiện gốc |
+| [0017](0017-ui-design-system-v2.md) | Quy chuẩn UI v2: một nguồn màu có test tương phản, control dùng chung, thông báo nhỏ + tiến độ, trạng thái trống, gợi ý lần đầu |

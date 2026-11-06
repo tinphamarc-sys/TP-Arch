@@ -23,15 +23,8 @@
         <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
         <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
-      <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="6,0,0,0" />
-      </Style>
-      <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
-        <Setter Property="Height" Value="28" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Margin" Value="0,3" />
-      </Style>
+      <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Field.Unit}" />
+      <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource Tpa.Field.Box}" />
       <Style x:Key="Divider" TargetType="Rectangle">
         <Setter Property="Width" Value="1" />
         <Setter Property="Height" Value="16" />
@@ -236,7 +229,7 @@
         </StackPanel>
       </Border>
 
-      <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+      <ListBox ItemContainerStyle="{StaticResource Tpa.ListItem}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                Background="{DynamicResource Tpa.Surface}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Border}"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.ItemTemplate>
@@ -286,7 +279,7 @@
       </DockPanel>
       <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
         <TextBlock Text="{Binding Summary}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
-        <ListBox ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue, Mode=TwoWay}" DisplayMemberPath="Text" MaxHeight="110" Margin="0,6,0,0"
+        <ListBox ItemContainerStyle="{StaticResource Tpa.ListItem}" ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue, Mode=TwoWay}" DisplayMemberPath="Text" MaxHeight="110" Margin="0,6,0,0"
                  Background="{DynamicResource Tpa.Surface}" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Border}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ToolTip="Bấm một dòng → khoanh chỗ đó trên hình">
           <ListBox.Style>
@@ -301,13 +294,13 @@
         </ListBox>
       </StackPanel>
       <!-- Ô xem trước: nền bản vẽ, chú giải màu trong ô -->
-      <Border Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4">
+      <Border Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,8,10,0">
-            <Rectangle Width="12" Height="2" Fill="#FFD54F" VerticalAlignment="Center" />
-            <TextBlock Text="Dòng chọn" Foreground="#9EA7B3" FontSize="11" Margin="5,0,12,0" VerticalAlignment="Center" />
-            <Ellipse Width="9" Height="9" Stroke="#F2603D" StrokeThickness="1.5" VerticalAlignment="Center" />
-            <TextBlock Text="Lỗi chọn" Foreground="#9EA7B3" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center" />
+            <Rectangle Width="12" Height="2" Fill="{StaticResource Tpa.Preview.Highlight}" VerticalAlignment="Center" />
+            <TextBlock Text="Dòng chọn" Foreground="{StaticResource Tpa.Preview.Dim}" FontSize="11" Margin="5,0,12,0" VerticalAlignment="Center" />
+            <Ellipse Width="9" Height="9" Stroke="{StaticResource Tpa.Preview.Accent}" StrokeThickness="1.5" VerticalAlignment="Center" />
+            <TextBlock Text="Lỗi chọn" Foreground="{StaticResource Tpa.Preview.Dim}" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center" />
           </StackPanel>
           <Image Source="{Binding Preview}" Stretch="Uniform" Margin="12" Cursor="Hand" b:ImageClick.Command="{Binding PreviewClickCommand}"
                  ToolTip="Bấm trục → chọn dòng" />

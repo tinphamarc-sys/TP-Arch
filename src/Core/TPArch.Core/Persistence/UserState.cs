@@ -84,6 +84,31 @@ namespace TPArch.Core.Persistence
 
         public bool Remove(string key) => key != null && Values.Remove(key);
 
+        /// <summary>Xóa mọi khóa bắt đầu bằng <paramref name="prefix"/> (vd. "hints." — hiện lại mọi gợi ý); trả về số khóa đã xóa.</summary>
+        public int RemovePrefix(string prefix)
+        {
+            if (string.IsNullOrEmpty(prefix))
+            {
+                return 0;
+            }
+
+            List<string> keys = new List<string>();
+            foreach (string key in Values.Keys)
+            {
+                if (key.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    keys.Add(key);
+                }
+            }
+
+            foreach (string key in keys)
+            {
+                Values.Remove(key);
+            }
+
+            return keys.Count;
+        }
+
         /// <summary>Chép mọi khóa của <paramref name="other"/> đè lên bản này (gộp khi hai AutoCAD cùng ghi một file).</summary>
         public void MergeFrom(UserState other)
         {

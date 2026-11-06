@@ -48,6 +48,13 @@
                    TextTrimming="CharacterEllipsis" />
       </DockPanel>
 
+      <!-- Chọn nhiều loại (Quy chuẩn UI v2 E1): "Chỉ chọn [Tường 5] [Cửa 2]" — bấm chip lọc vùng chọn về một loại, panel của loại đó hiện. -->
+      <DockPanel x:Name="ChipBar" Margin="0,0,0,8" Visibility="Collapsed">
+        <TextBlock DockPanel.Dock="Left" Text="Chỉ chọn" FontSize="11" Foreground="{DynamicResource Tpa.TextMuted}" VerticalAlignment="Center"
+                   Margin="0,0,6,0" />
+        <WrapPanel x:Name="Chips" />
+      </DockPanel>
+
       <ContentPresenter x:Name="Body" />
 
       <!-- Phím tắt -->

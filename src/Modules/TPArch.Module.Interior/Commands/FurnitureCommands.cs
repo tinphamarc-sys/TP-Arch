@@ -302,9 +302,15 @@ namespace TPArch.Module.Interior.Commands
 
         private static void PrintWarnings(Editor ed, IEnumerable<string> warnings)
         {
-            foreach (string warning in warnings.Distinct().Take(8))
+            List<string> list = warnings.Distinct().ToList();
+            foreach (string warning in list.Take(8))
             {
                 ed.WriteMessage("\n  ! " + warning);
+            }
+
+            if (list.Count > 0)
+            {
+                TPArch.UI.Feedback.Toasts.Warning(list.Count == 1 ? list[0] : list.Count + " cảnh báo — xem dòng lệnh");
             }
         }
     }

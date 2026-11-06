@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-03 — Claude Code (web), Triển khai phòng review lần 2 — TK13 (PR mới; PR #44 đã merge, đã phát hành 0.2.6)
+Cập nhật: 2026-11-06 — Claude Code (web), **Quy chuẩn UI v2** (chặng UI5, ADR-0017; nhánh `claude/jolly-feynman-2xr104`, PR mới; PR #45 đã merge, đã phát hành 0.2.7)
 
 ## Đã phát hành
 
@@ -261,6 +261,17 @@ Cập nhật: 2026-11-03 — Claude Code (web), Triển khai phòng review lần
   document — khóa ngoài lệnh tạo bước UNDO rỗng). Quy tắc AGENTS.md mục 20 "không xung đột với AutoCAD mặc định". Chờ thử F 567–568. Còn để ý: bước đồng bộ tự
   động sau khi sửa đối tượng tool bằng lệnh AutoCAD (`EditSync`) là một lệnh riêng → có thể cần 2 lần Ctrl+Z — chờ người dùng thử / quyết.
 
+- **Quy chuẩn UI v2 (06/11, chặng UI5, ADR-0017)** — người dùng xem demo (canvas https://claude.ai/artifact/NeXE1fiC2o2kLeCfZ9kTPA) rồi chốt "lưu quy chuẩn +
+  thay đổi toàn diện, giao 1 đợt, có hiệu ứng nhẹ". Quy chuẩn: `docs/specs/ui/design-system.md` (token, control dùng chung, phản hồi, checklist) + AGENTS 23–28 +
+  agent `ui-reviewer` + template module / skill. Code: Core `Feedback/ToastBook · ProgressSteps · ThemeColors`, `Selection/SelectionMix`, `Project/WorkflowProgress`,
+  `Updates/ReleaseNotesGate`, `UserState.RemovePrefix` (+ test); test `Repo/XamlResourceTests` (chặn key thiếu / hex / brush StaticResource trong XAML — chạy CI Linux);
+  theme (nền cấp 3, Info, *Soft, token, style ngầm ToolTip / CheckBox / Radio / ProgressBar, viền bàn phím, style dùng chung, `Tpa.Preview.*` + `PreviewColors`);
+  `TPArch.UI.Controls` (EmptyState, HintBar, FieldError, Motion), `Feedback/Toasts`, `Shell/ShellContext`; khung palette (thông báo nhỏ đáy, dòng ngữ cảnh, chuyển tab
+  mờ dần, `SelectById`); mini panel chip "Chỉ chọn"; Host (`ShowPaletteTab`, `TPA_REFRESH_DONE`, `TPA_SELECT_ONLY`, `MixedSelectionWatcher`, `WhatsNewDialog`, Trợ giúp ›
+  Hiện lại gợi ý); Cad `CadProgress`, `SelectionCensus`; module: chân bảng chuẩn 6 bảng, EmptyState 2 chỗ, HintBar 5 tab, thông báo nhỏ trong `Run` / `PrintWarnings` + lệnh
+  dài, tiến độ vẽ lại tường / cập nhật khung nhìn, khối Quy trình tab Dự án (`WorkflowViewModel`, `Services/WorkflowWatcher`). Biên dịch C# trên Linux (lớp giả XAML): sạch;
+  XAML chỉ kiểm được bằng check `release` của PR. Chờ thử F 716–735.
+
 ## Cách người dùng làm việc (chốt 24/10)
 
 - Vibe code **chỉ trên web** (claude.ai…). PC `D:\Vide code\TP-Arch` = bản sao để thử, không sửa tay.
@@ -279,6 +290,8 @@ Cập nhật: 2026-11-03 — Claude Code (web), Triển khai phòng review lần
    sàn / phòng đi theo lưới, dim góc / bán kính trong trích đoạn.
 
 ## Chờ người dùng thử trong AutoCAD
+
+- **Quy chuẩn UI v2** (06/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 716–735. Ưu tiên: mở MỌI tab + MỌI bảng một lần (XAML mới chỉ kiểm được trên Windows).
 
 - R6b: dim kiểu VN + tag T1 — mục F 263–272; tag v2 T2–T4 — mục F 273–275; ký hiệu tag 25/10 (`claude/tags-v3-block-attr`) — F 276–286.
 - I1 quét file đối tác (`claude/interop-plan`) — F 287–291 (cần máy thứ 2 không có TP-Arch, hoặc AutoCAD chưa NETLOAD).

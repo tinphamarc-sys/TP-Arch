@@ -27,6 +27,9 @@ namespace TPArch.Core.Abstractions
         /// </summary>
         void AddPaletteHeaderItem(Func<object> createView);
 
+        /// <summary>Mở palette (nếu chưa mở) và chọn tab theo mã <see cref="PaletteTabIds"/> — vd. bấm một bước quy trình trên tab Dự án.</summary>
+        void ShowPaletteTab(string tabId);
+
         /// <summary>Thêm một nút vào tab ribbon "TP-Arch".</summary>
         void AddRibbonButton(RibbonButtonRegistration button);
 

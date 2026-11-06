@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using TPArch.Core.Selection;
 using TPArch.UI.Shell;
 
 namespace TPArch.UI.QuickPanel
@@ -25,11 +26,47 @@ namespace TPArch.UI.QuickPanel
         /// <summary>Chỗ mini panel trong phiên (khi người dùng chưa kéo lần nào).</summary>
         private static Point? _sessionPosition;
 
+        private static readonly HashSet<QuickPanelWindow> Open = new HashSet<QuickPanelWindow>();
+
         public QuickPanelWindow()
         {
             InitializeComponent();
             PreviewKeyDown += OnPreviewKeyDown;
+            IsVisibleChanged += (sender, args) =>
+            {
+                // Chỉ nghe sự kiện tĩnh lúc đang hiện → bảng ẩn / đóng không bị giữ lại trong bộ nhớ.
+                if (IsVisible)
+                {
+                    Open.Add(this);
+                    MixChanged += OnMixChanged;
+                    RefreshChips();
+                }
+                else
+                {
+                    Open.Remove(this);
+                    MixChanged -= OnMixChanged;
+                }
+
+                PublishContext();
+            };
         }
+
+        private void OnMixChanged(object? sender, EventArgs e)
+        {
+            RefreshChips();
+            PublishContext();
+        }
+
+        private static event EventHandler? MixChanged;
+
+        /// <summary>Có mini panel nào đang hiện không (để bảng chip "chọn nhiều loại" biết có nên tự hiện).</summary>
+        public static bool AnyVisible => Open.Count > 0;
+
+        /// <summary>Phân loại vùng chọn hiện tại (Host đặt khi vùng chọn đổi); null = không rõ / trống.</summary>
+        public static SelectionMixResult? CurrentMix { get; private set; }
+
+        /// <summary>Bấm chip loại: Host gán (lọc vùng chọn về loại dữ liệu đó, vd. "tpa.wall").</summary>
+        public static Action<string>? FilterRequested { get; set; }
 
         /// <summary>Người dùng bấm × hoặc Esc trong bảng.</summary>
         public event EventHandler? CloseRequested;
@@ -56,6 +93,7 @@ namespace TPArch.UI.QuickPanel
         {
             TitleText.Text = title ?? string.Empty;
             SubtitleText.Text = subtitle ?? string.Empty;
+            PublishContext();
             try
             {
                 IconPath.Data = string.IsNullOrEmpty(iconData) ? null : Geometry.Parse(iconData);
@@ -67,6 +105,83 @@ namespace TPArch.UI.QuickPanel
         }
 
         public void SetBody(object? content) => Body.Content = content;
+
+        /// <summary>Host báo vùng chọn vừa đổi → mọi mini panel đang hiện cập nhật hàng chip + dòng ngữ cảnh palette.</summary>
+        public static void SetSelectionMix(SelectionMixResult? mix)
+        {
+            CurrentMix = mix;
+            MixChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        private void RefreshChips()
+        {
+            Chips.Children.Clear();
+            SelectionMixResult? mix = CurrentMix;
+            if (mix is null || !mix.IsMixed || FilterRequested is null)
+            {
+                ChipBar.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            foreach (KindCount kind in mix.Kinds)
+            {
+                Chips.Children.Add(MakeChip(kind));
+            }
+
+            ChipBar.Visibility = Visibility.Visible;
+        }
+
+        private static Button MakeChip(KindCount kind)
+        {
+            var name = new TextBlock { Text = kind.Name, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Text");
+            var count = new TextBlock
+            {
+                Text = kind.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(5, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            count.SetResourceReference(TextBlock.ForegroundProperty, "Tpa.Accent");
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 2, 0) };
+            row.Children.Add(name);
+            row.Children.Add(count);
+
+            var chip = new Button
+            {
+                Content = row,
+                Focusable = false,
+                Margin = new Thickness(0, 0, 4, 4),
+                Padding = new Thickness(6, 1, 6, 1),
+                MinHeight = 22,
+                ToolTip = "Chỉ giữ " + kind.Text,
+            };
+            chip.SetResourceReference(StyleProperty, "Tpa.Button");
+            string type = kind.DataType;
+            chip.Click += (sender, args) =>
+            {
+                FilterRequested?.Invoke(type);
+                FocusDrawing();
+            };
+            return chip;
+        }
+
+        /// <summary>Dòng ngữ cảnh dưới tên tab palette = tiêu đề mini panel (hoặc "5 tường · 2 cửa" khi chọn nhiều loại).</summary>
+        private void PublishContext()
+        {
+            if (!IsVisible)
+            {
+                ShellContext.Clear(this);
+                return;
+            }
+
+            SelectionMixResult? mix = CurrentMix;
+            string text = mix != null && mix.IsMixed
+                ? mix.Summary
+                : string.IsNullOrWhiteSpace(SubtitleText.Text) ? TitleText.Text : TitleText.Text + " · " + SubtitleText.Text;
+            ShellContext.Set(this, text);
+        }
 
         /// <summary>Dòng phím tắt: mỗi mục (phím, việc) — phím rỗng = chỉ chữ.</summary>
         public void SetHints(IEnumerable<(string Key, string Text)> hints)

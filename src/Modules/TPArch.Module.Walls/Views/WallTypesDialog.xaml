@@ -14,30 +14,7 @@
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-      <Style x:Key="TypeItem" TargetType="ListBoxItem">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="ListBoxItem">
-              <Grid>
-                <Border x:Name="Bg" Background="Transparent" CornerRadius="5" Margin="0,1" />
-                <Border x:Name="Bar" Width="3" Height="20" HorizontalAlignment="Left" CornerRadius="2"
-                        Background="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
-                <ContentPresenter Margin="9,5,6,5" />
-              </Grid>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.Surface}" />
-                </Trigger>
-                <Trigger Property="IsSelected" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                  <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
+      <Style x:Key="TypeItem" TargetType="ListBoxItem" BasedOn="{StaticResource Tpa.TypeItem}" />
     </ResourceDictionary>
   </Window.Resources>
 
@@ -174,12 +151,14 @@
     </ScrollViewer>
 
     <!-- Đáy -->
-    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button Content="Lưu &amp; cập nhật tường" Style="{StaticResource Tpa.Button.Accent}" IsDefault="True" Click="OnOk" MinWidth="150" />
-        <Button Content="Hủy" Style="{StaticResource Tpa.Button}" IsCancel="True" MinWidth="70" />
-      </StackPanel>
-      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
-    </DockPanel>
+    <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Tpa.Dialog.Footer}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Hủy" Style="{StaticResource Tpa.Dialog.Cancel}" />
+          <Button Content="Lưu &amp; cập nhật tường" Style="{StaticResource Tpa.Button.Primary}" IsDefault="True" Click="OnOk" MinWidth="150" />
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+      </DockPanel>
+    </Border>
   </Grid>
 </Window>

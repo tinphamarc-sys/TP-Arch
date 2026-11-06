@@ -144,6 +144,14 @@ namespace TPArch.Module.Partner.Commands
                         int done = viewModel.Chosen.Count(c => ApplyStatuses.IsDone(c.ApplyStatus));
                         int failed = viewModel.Chosen.Count - done;
                         ed.WriteMessage($"\nTP-Arch: đã áp {done} thay đổi" + (failed > 0 ? $", {failed} không áp được (xem cột Trạng thái / Ghi chú)." : "."));
+                        if (failed > 0)
+                        {
+                            TPArch.UI.Feedback.Toasts.Warning($"Đã áp {done} thay đổi, {failed} không áp được");
+                        }
+                        else
+                        {
+                            TPArch.UI.Feedback.Toasts.Success($"Đã áp {done} thay đổi của đối tác");
+                        }
                         state.RaiseChanged();
                         continue;
                     case PartnerDialogAction.Zoom:

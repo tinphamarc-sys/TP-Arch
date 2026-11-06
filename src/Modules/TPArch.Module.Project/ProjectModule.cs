@@ -17,6 +17,7 @@ namespace TPArch.Module.Project
         private ProjectService? _service;
         private PlanSelectionWatcher? _planWatcher;
         private RoomDeployWatcher? _deployWatcher;
+        private WorkflowWatcher? _workflowWatcher;
         private GridSelectionWatcher? _gridWatcher;
         private GridGripOverrule? _gridGrips;
         private LevelViewFollower? _levelFollower;
@@ -85,10 +86,14 @@ namespace TPArch.Module.Project
             _gridGrips.Register();
 
             // Một ViewModel dùng chung cho 4 tab của module (ADR-0007): Dự án, Trục & Cos, Khung nhìn, Chú thích.
+            // Quy trình 8 bước trên tab Dự án (Quy chuẩn UI v2 F3): bấm một bước → mở tab đó; đếm chỉ khi tab đang hiện.
+            var workflow = new WorkflowViewModel(id => host.ShowPaletteTab(id));
+            _workflowWatcher = new WorkflowWatcher(service, workflow);
             ProjectViewModel? shared = null;
             ProjectViewModel Shared() => shared ??= new ProjectViewModel(service, host.Commands, ProjectRuntime.MarkLibrary)
             {
                 TagTiles = new TagTilesViewModel(ProjectRuntime.Settings, host.Commands),
+                Workflow = workflow,
             };
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin và hồ sơ dự án.",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
@@ -164,6 +169,7 @@ namespace TPArch.Module.Project
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             _planWatcher?.Dispose();
             _deployWatcher?.Dispose();
+            _workflowWatcher?.Dispose();
             _planWatcher = null;
             _gridGrips?.Unregister();
             _gridGrips = null;

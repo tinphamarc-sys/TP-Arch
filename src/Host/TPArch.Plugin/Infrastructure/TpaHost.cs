@@ -51,6 +51,19 @@ namespace TPArch.Plugin.Infrastructure
         public void AddPaletteHeaderItem(Func<object> createView) =>
             _paletteHeaderItems.Add(createView ?? throw new ArgumentNullException(nameof(createView)));
 
+        public void ShowPaletteTab(string tabId)
+        {
+            try
+            {
+                Palette.PaletteHost.Show(this);
+                Palette.PaletteHost.Select(tabId);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Không mở được tab " + tabId + ".", ex);
+            }
+        }
+
         public void AddRibbonButton(RibbonButtonRegistration button) =>
             _ribbonButtons.Add(button ?? throw new ArgumentNullException(nameof(button)));
 

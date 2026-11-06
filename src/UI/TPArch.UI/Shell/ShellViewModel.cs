@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Input;
 using System.Windows.Media;
 using TPArch.Core.Abstractions;
+using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
 using TPArch.UI.Themes;
 
@@ -71,6 +72,14 @@ namespace TPArch.UI.Shell
                 OnPropertyChanged(nameof(ThemeTip));
             };
 
+            Feedback.Toasts.Commands = _commands;
+            ShellContext.Changed += (sender, args) =>
+            {
+                OnPropertyChanged(nameof(ContextText));
+                OnPropertyChanged(nameof(HasContext));
+                OnPropertyChanged(nameof(HasNoContext));
+            };
+
             Select(ordered.FirstOrDefault(t => t.Id == _preferences.LastTab && !t.IsPlaceholder) ?? ordered.FirstOrDefault(t => !t.IsPlaceholder));
         }
 
@@ -84,6 +93,19 @@ namespace TPArch.UI.Shell
 
         /// <summary>Đáy thanh icon: Tiêu chuẩn, Trợ giúp.</summary>
         public ObservableCollection<ShellTab> FooterTabs { get; } = new ObservableCollection<ShellTab>();
+
+        /// <summary>Thông báo nhỏ đang hiện ở đáy palette (Quy chuẩn UI v2 B2).</summary>
+        public ObservableCollection<ToastItem> Toasts => Feedback.Toasts.Items;
+
+        /// <summary>Dòng ngữ cảnh dưới tên tab (đang vẽ / đang chọn); rỗng = hiện mô tả tab.</summary>
+        public string ContextText => ShellContext.Text;
+
+        public bool HasContext => ContextText.Length > 0;
+
+        public bool HasNoContext => !HasContext;
+
+        /// <summary>Tất cả tab (kể cả đáy thanh icon), để chọn theo mã.</summary>
+        public IEnumerable<ShellTab> AllTabs => MainEntries.OfType<ShellTab>().Concat(FooterTabs);
 
         public ShellTab? Selected
         {
@@ -151,6 +173,19 @@ namespace TPArch.UI.Shell
                 _preferences.LastTab = tab.Id;
                 _preferences.Save();
             }
+        }
+
+        /// <summary>Chọn tab theo mã (PaletteTabIds) — vd. bấm một bước quy trình trên tab Dự án. Trả về false nếu không có / là ô "sắp có".</summary>
+        public bool SelectById(string? id)
+        {
+            ShellTab? tab = AllTabs.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal) && !t.IsPlaceholder);
+            if (tab is null)
+            {
+                return false;
+            }
+
+            Select(tab);
+            return true;
         }
 
         private void ToggleTheme()

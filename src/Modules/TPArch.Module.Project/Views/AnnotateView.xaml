@@ -10,11 +10,7 @@
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <!-- Tiêu đề hàng nhỏ, chữ hoa, mờ (như hàng "SỬA" tab Tường) -->
-      <Style x:Key="ColHead" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Text.Muted}">
-        <Setter Property="FontSize" Value="10.5" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-      </Style>
+      <Style x:Key="ColHead" TargetType="TextBlock" BasedOn="{StaticResource Tpa.ColHead}" />
       <!-- Ô ký hiệu tag = nút mở bảng thiết kế: nền bản vẽ, khung đủ 4 cạnh, rê chuột viền nhấn -->
       <Style x:Key="SymbolTile" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
@@ -23,7 +19,7 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="Frame" Background="#1E1E1E" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="4">
+              <Border x:Name="Frame" Background="{StaticResource Tpa.Preview.Background}" BorderBrush="{DynamicResource Tpa.Border}" BorderThickness="1" CornerRadius="4" Padding="4">
                 <ContentPresenter />
               </Border>
               <ControlTemplate.Triggers>

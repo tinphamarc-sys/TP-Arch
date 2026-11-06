@@ -624,10 +624,14 @@ namespace TPArch.Module.Project.Services
         {
             var renderer = new ViewRenderer(tr, db, settings, project);
             ViewSet set = ViewReader.All(tr, db);
+            int total = set.Plans.Count + set.Marks.Count + set.Cuts.Count + set.Sections.Count + set.DimSets.Count + set.TagSets.Count
+                + set.Callouts.Count + set.Details.Count + set.Scenarios.Count + set.RoomDeploys.Count + set.Models.Count;
+            using var progress = new TPArch.Cad.AutoCAD.Feedback.CadProgress("TP-Arch: cập nhật khung nhìn", total);
             int pending = 0;
             int copies = 0;
             foreach ((ObjectId id, PlanView view) in set.Plans)
             {
+                progress.Step();
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
                 if (ToolBlocks.IsCopy(tr, db, reference, o => ViewReader.TryReadPlan(tr, o) != null))
                 {
@@ -646,6 +650,7 @@ namespace TPArch.Module.Project.Services
 
             foreach ((ObjectId id, LevelMark mark) in set.Marks)
             {
+                progress.Step();
                 var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
                 if (ToolBlocks.HasPendingEdits(tr, reference))
                 {
@@ -659,6 +664,7 @@ namespace TPArch.Module.Project.Services
             // Đường cắt / khung mặt cắt / khung vùng trích / trích đoạn có sửa chưa quét, hoặc bản COPY chưa đồng bộ → giữ nguyên (I7b).
             foreach ((ObjectId id, SectionCut cut) in set.Cuts)
             {
+                progress.Step();
                 if (Writable(tr, db, id, BimKinds.SectionCut, ref pending, ref copies) is BlockReference reference)
                 {
                     renderer.UpdateCut(reference, cut);
@@ -667,6 +673,7 @@ namespace TPArch.Module.Project.Services
 
             foreach ((ObjectId id, SectionView view) in set.Sections)
             {
+                progress.Step();
                 if (Writable(tr, db, id, BimKinds.Section, ref pending, ref copies) is BlockReference reference)
                 {
                     renderer.UpdateSection(reference, view);
@@ -676,17 +683,20 @@ namespace TPArch.Module.Project.Services
             // Dim + tag tự động (R6b): theo tường hiện tại, bám lưới.
             foreach ((ObjectId id, AnnotationSet annotation) in set.DimSets)
             {
+                progress.Step();
                 renderer.UpdateAnnotation((BlockReference)tr.GetObject(id, OpenMode.ForWrite), annotation, dims: true);
             }
 
             foreach ((ObjectId id, AnnotationSet annotation) in set.TagSets)
             {
+                progress.Step();
                 renderer.UpdateAnnotation((BlockReference)tr.GetObject(id, OpenMode.ForWrite), annotation, dims: false);
             }
 
             // Trích đoạn sau cùng: nét chép lại từ mặt bằng (đã cập nhật ở trên).
             foreach ((ObjectId id, CalloutBoundary callout) in set.Callouts)
             {
+                progress.Step();
                 if (Writable(tr, db, id, BimKinds.Callout, ref pending, ref copies) is BlockReference reference)
                 {
                     renderer.UpdateCallout(reference, callout);
@@ -695,6 +705,7 @@ namespace TPArch.Module.Project.Services
 
             foreach ((ObjectId id, DetailView view) in set.Details)
             {
+                progress.Step();
                 if (Writable(tr, db, id, BimKinds.Detail, ref pending, ref copies) is BlockReference reference)
                 {
                     renderer.UpdateDetail(reference, view);
@@ -717,6 +728,7 @@ namespace TPArch.Module.Project.Services
                 List<ViewTemplate> templates = ViewTemplateStore.Read(tr, db, out _);
                 foreach ((ObjectId id, ScenarioView view) in set.Scenarios)
                 {
+                    progress.Step();
                     renderer.UpdateScenario((BlockReference)tr.GetObject(id, OpenMode.ForWrite), view, ScenarioRules.Find(templates, view.TemplateId));
                 }
             }
@@ -724,12 +736,14 @@ namespace TPArch.Module.Project.Services
             // Bộ triển khai phòng (TK2): chép lại mặt bằng (đã cập nhật ở trên) + cắt lại mặt đứng từ mô hình hiện tại.
             foreach ((ObjectId id, RoomDeploy deploy) in set.RoomDeploys)
             {
+                progress.Step();
                 renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy);
             }
 
             // Mô hình 3D (R5c): dựng lại từ mô hình hiện tại.
             foreach ((ObjectId id, Model3dView view) in set.Models)
             {
+                progress.Step();
                 renderer.UpdateModel3d((BlockReference)tr.GetObject(id, OpenMode.ForWrite), view);
             }
 

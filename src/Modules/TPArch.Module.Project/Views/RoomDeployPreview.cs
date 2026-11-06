@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using TPArch.UI.Themes;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
 using TPArch.Core.Project;
@@ -35,7 +36,7 @@ namespace TPArch.Module.Project.Views
         private const double ClickSlop = 4;
         private const double HitPixels = 6;
 
-        private static readonly Brush Background = Freeze(new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E)));
+        private static readonly Brush Background = PreviewColors.Background;
         private static readonly Brush SheetBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x24)));
         private static readonly Pen SheetPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x5A, 0x5A, 0x5A))), 1));
         private static readonly Pen SheetInnerPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x46, 0x46, 0x46))), 0.8));
@@ -43,14 +44,14 @@ namespace TPArch.Module.Project.Views
         private static readonly Brush Mid = Freeze(new SolidColorBrush(Color.FromRgb(0xB8, 0xBE, 0xC6)));
         private static readonly Brush Dark = Freeze(new SolidColorBrush(Color.FromRgb(0x8A, 0x92, 0x9C)));
         private static readonly Brush FurnitureBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xC7, 0x8B, 0xD8)));
-        private static readonly Brush AxisBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE5, 0x73, 0x73)));
+        private static readonly Brush AxisBrush = PreviewColors.Axis;
         private static readonly Brush HatchBrush = PatternBrush(concrete: false);
         private static readonly Brush ConcreteBrush = PatternBrush(concrete: true);
         private static readonly Brush FootprintBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x40, 0xC7, 0x8B, 0xD8)));
-        private static readonly Brush TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)));
+        private static readonly Brush TextBrush = PreviewColors.Ink;
         private static readonly Brush DimBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7A, 0x82, 0x8C))); // dim xám như layer TPA_TK_DIM (TK13)
         private static readonly Brush DimText = Freeze(new SolidColorBrush(Color.FromRgb(0xA8, 0xAE, 0xB6)));
-        private static readonly Brush Accent = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0x60, 0x3D)));
+        private static readonly Brush Accent = PreviewColors.Accent;
         private static readonly Brush AccentFill = Freeze(new SolidColorBrush(Color.FromArgb(0x70, 0xF2, 0x60, 0x3D)));
         private static readonly Pen DimPen = Freeze(new Pen(DimBrush, 0.7));
         private static readonly Pen AccentPen = Freeze(new Pen(Accent, 2.4));

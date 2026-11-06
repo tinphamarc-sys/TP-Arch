@@ -101,5 +101,19 @@ namespace TPArch.Core.Tests.Persistence
             Assert.Equal("disk", disk.GetString("a"));
             Assert.Equal("mine", disk.GetString("b"));
         }
+
+        [Fact]
+        public void Remove_Prefix_Clears_Only_Matching_Keys()
+        {
+            var state = new UserState();
+            state.SetFlag("hints.walls.tab.dismissed", true);
+            state.SetFlag("hints.doors.keys.dismissed", true);
+            state.SetString("walls.draw.justification", "center");
+
+            Assert.Equal(2, state.RemovePrefix("hints."));
+            Assert.False(state.Contains("hints.walls.tab.dismissed"));
+            Assert.True(state.Contains("walls.draw.justification"));
+            Assert.Equal(0, state.RemovePrefix(""));
+        }
     }
 }

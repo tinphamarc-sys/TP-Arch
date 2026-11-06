@@ -276,9 +276,15 @@ namespace TPArch.Module.Project.Commands
 
         private static void PrintWarnings(Editor ed, IEnumerable<string> warnings)
         {
-            foreach (string warning in warnings.Distinct())
+            List<string> list = warnings.Distinct().ToList();
+            foreach (string warning in list)
             {
                 ed.WriteMessage("\n  - " + warning);
+            }
+
+            if (list.Count > 0)
+            {
+                TPArch.UI.Feedback.Toasts.Warning(list.Count == 1 ? list[0] : list.Count + " cảnh báo — xem dòng lệnh");
             }
         }
 
@@ -306,11 +312,13 @@ namespace TPArch.Module.Project.Commands
             catch (ArgumentException ex)
             {
                 ed.WriteMessage($"\nTP-Arch: chưa {action} được — {ex.Message}");
+                TPArch.UI.Feedback.Toasts.Warning($"Chưa {action} được — {ex.Message}");
             }
             catch (System.Exception ex)
             {
                 ProjectRuntime.Logger?.Error($"Lỗi khi {action}.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi {action} — {ex.Message} (chi tiết trong file log).");
+                TPArch.UI.Feedback.Toasts.Error($"Lỗi khi {action} — gõ TPA_DIAG, gửi file log");
             }
         }
     }

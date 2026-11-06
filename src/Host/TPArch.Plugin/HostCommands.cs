@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
@@ -71,6 +72,48 @@ namespace TPArch.Plugin
             {
                 PluginApp.Host?.Logger.Error("Lỗi khi kiểm tra bản cập nhật.", ex);
                 PluginApp.WriteToCommandLine("\nTP-Arch: chưa kiểm tra được bản mới (mạng?) — thử lại sau.");
+            }
+        }
+
+        /// <summary>Cuối chuỗi ⟳ "Cập nhật tất cả": một thông báo nhỏ thay cho 5 dòng lệnh rời (Quy chuẩn UI v2). Không tạo bước UNDO, không vào lệnh lặp lại.</summary>
+        [CommandMethod(TpaCommandNames.RefreshDone, CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
+        public void RefreshDone() => TPArch.UI.Feedback.Toasts.Success("Đã cập nhật tất cả", "refresh");
+
+        /// <summary>
+        /// Chip "Chỉ chọn" trên mini panel (Quy chuẩn UI v2 — E1): giữ trong vùng chọn sẵn chỉ đối tượng của loại vừa bấm → panel của loại đó hiện.
+        /// Chỉ đổi vùng chọn, không sửa bản vẽ, không tạo bước UNDO.
+        /// </summary>
+        [CommandMethod(TpaCommandNames.SelectOnly, CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoUndoMarker | CommandFlags.NoHistory)]
+        public void SelectOnly()
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            string? type = Selection.MixedSelectionWatcher.TakePending();
+            if (doc is null || type is null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (type.Length == 0)
+                {
+                    doc.Editor.SetImpliedSelection(Array.Empty<ObjectId>()); // × trên khung chip = bỏ chọn
+                    return;
+                }
+
+                ObjectId[] ids = TPArch.Cad.AutoCAD.Selection.SelectionCensus.Implied(doc);
+                ObjectId[] keep = TPArch.Cad.AutoCAD.Selection.SelectionCensus.Filter(doc, ids, type);
+                if (ids.Length == 0 || keep.Length == 0)
+                {
+                    return; // vùng chọn đã đổi (bản vẽ khác / lệnh trước xóa chọn): không xóa vùng chọn của người dùng
+                }
+
+                doc.Editor.SetImpliedSelection(keep);
+            }
+            catch (System.Exception ex)
+            {
+                PluginApp.Host?.Logger.Error("Lỗi lọc vùng chọn.", ex);
+                doc.Editor.WriteMessage($"\nTP-Arch: không lọc được vùng chọn — {ex.Message}");
             }
         }
 

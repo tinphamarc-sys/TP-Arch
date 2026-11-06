@@ -8,20 +8,9 @@
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-      <Style x:Key="Lbl" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
-        <Setter Property="FontSize" Value="11.5" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="0,0,0,6" />
-      </Style>
-      <Style x:Key="Cell" TargetType="DockPanel">
-        <Setter Property="Margin" Value="0,0,0,6" />
-      </Style>
-      <Style x:Key="Num" TargetType="TextBox" BasedOn="{StaticResource Tpa.TextBox}">
-        <Setter Property="Height" Value="26" />
-        <Setter Property="Margin" Value="0" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-      </Style>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+      <Style x:Key="Cell" TargetType="DockPanel" BasedOn="{StaticResource Tpa.Panel.Cell}" />
+      <Style x:Key="Num" TargetType="TextBox" BasedOn="{StaticResource Tpa.Panel.Num}" />
     </ResourceDictionary>
   </UserControl.Resources>
 
