@@ -23,7 +23,7 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
       <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
-      <c:HintBar HintId="doors.edit" Text="Bấm vào cửa đã đặt để lật, đổi hướng mở hoặc dời trên mini panel." />
+      <c:HintBar HintId="doors.edit" Text="Bấm vào cửa để lật, dời nhanh." />
       <!-- Thao tác chính -->
       <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding AddOpeningCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
               ToolTip="Đặt theo kiểu đang chọn">

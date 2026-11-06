@@ -14,30 +14,7 @@
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-      <Style x:Key="TypeItem" TargetType="ListBoxItem">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="ListBoxItem">
-              <Grid>
-                <Border x:Name="Bg" Background="Transparent" CornerRadius="5" Margin="0,1" />
-                <Border x:Name="Bar" Width="3" Height="20" HorizontalAlignment="Left" CornerRadius="2"
-                        Background="{DynamicResource Tpa.Accent}" Visibility="Collapsed" />
-                <ContentPresenter Margin="9,5,6,5" />
-              </Grid>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.Surface}" />
-                </Trigger>
-                <Trigger Property="IsSelected" Value="True">
-                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
-                  <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
+      <Style x:Key="TypeItem" TargetType="ListBoxItem" BasedOn="{StaticResource Tpa.TypeItem}" />
     </ResourceDictionary>
   </Window.Resources>
 

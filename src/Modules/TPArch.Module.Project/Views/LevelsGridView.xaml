@@ -45,7 +45,7 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
       <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
-      <c:HintBar HintId="levels.pick" Text="Bấm một dòng tầng để vẽ trên tầng đó; tầng đang vẽ hiện ở đầu palette." />
+      <c:HintBar HintId="levels.pick" Text="Bấm một dòng tầng để vẽ tầng đó." />
 
       <!-- 1. Tầng & cao độ -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Tầng &amp; cao độ" b:ExpanderMemory.Key="levels.levels" IsExpanded="True">

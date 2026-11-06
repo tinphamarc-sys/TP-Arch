@@ -3,8 +3,8 @@ using System.Linq;
 using System.Windows.Input;
 using TPArch.Plugin.Infrastructure;
 using TPArch.Plugin.Updates;
-using TPArch.UI.Controls;
 using TPArch.UI.Feedback;
+using TPArch.UI.State;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Plugin.Views
@@ -22,7 +22,7 @@ namespace TPArch.Plugin.Views
             WhatsNew = Updates?.InstalledNotes ?? string.Empty;
             ResetHintsCommand = new RelayCommand(() =>
             {
-                HintBar.ResetAll();
+                Hints.ResetAll();
                 Toasts.Success("Đã hiện lại các gợi ý");
             });
         }

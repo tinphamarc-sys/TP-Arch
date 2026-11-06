@@ -24,7 +24,7 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
       <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
-      <c:HintBar HintId="walls.edit" Text="Bấm vào tường đã vẽ để sửa nhanh trên mini panel; Esc để thoát." />
+      <c:HintBar HintId="walls.edit" Text="Bấm vào tường để sửa nhanh." />
       <!-- Thao tác chính -->
       <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding DrawCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
               ToolTip="Vẽ theo kiểu đang chọn">

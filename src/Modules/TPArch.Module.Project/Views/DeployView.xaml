@@ -33,7 +33,7 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
       <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
-      <c:HintBar HintId="deploy.start" Text="Vẽ polyline kín theo mặt trong phòng, rồi bấm Triển khai phòng." />
+      <c:HintBar HintId="deploy.start" Text="Polyline kín quanh phòng → Triển khai." />
       <Expander Style="{StaticResource Tpa.Section}" Header="Phòng" b:ExpanderMemory.Key="deploy.room" IsExpanded="True">
         <StackPanel>
           <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding DeployCommand}" HorizontalAlignment="Stretch"

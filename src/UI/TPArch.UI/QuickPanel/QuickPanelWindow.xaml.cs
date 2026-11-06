@@ -34,26 +34,27 @@ namespace TPArch.UI.QuickPanel
             PreviewKeyDown += OnPreviewKeyDown;
             IsVisibleChanged += (sender, args) =>
             {
+                // Chỉ nghe sự kiện tĩnh lúc đang hiện → bảng ẩn / đóng không bị giữ lại trong bộ nhớ.
                 if (IsVisible)
                 {
                     Open.Add(this);
+                    MixChanged += OnMixChanged;
                     RefreshChips();
                 }
                 else
                 {
                     Open.Remove(this);
+                    MixChanged -= OnMixChanged;
                 }
 
                 PublishContext();
             };
-            MixChanged += (sender, args) =>
-            {
-                if (IsVisible)
-                {
-                    RefreshChips();
-                    PublishContext();
-                }
-            };
+        }
+
+        private void OnMixChanged(object? sender, EventArgs e)
+        {
+            RefreshChips();
+            PublishContext();
         }
 
         private static event EventHandler? MixChanged;

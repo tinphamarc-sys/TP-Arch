@@ -70,13 +70,14 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 | Nút phụ | `Tpa.Button` (+ icon) | `Tpa.Button.Accent` là kiểu cũ — code mới dùng Primary / Button |
 | Thao tác nhỏ | `Tpa.IconButton` + `Tpa.Icon` | 28 × 28, `Focusable=False` (không giành phím AutoCAD), luôn có ToolTip 2–5 chữ |
 | Xóa | `Tpa.IconButton` + `Tpa.Icon.Delete` | |
+| Nút chữ nhỏ màu nhấn | `Tpa.LinkButton` | 1–2 chữ, vd. "Xem" trên thông báo nhỏ |
 | Ô nhập | `Tpa.TextBox`, `Tpa.Field.Box` (bảng 28 px), `Tpa.Panel.Num` (mini panel 26 px) | viền cam khi rê / khi Tab tới |
 | Danh sách chọn | `Tpa.ComboBox`, `Tpa.Panel.Box` | |
 | Ô tick / chọn tròn / thanh tiến độ / chú thích rê chuột | style NGẦM trong Dark.xaml — không cần gán | KHÔNG đưa lên Application.Resources (đổi ribbon AutoCAD) |
 | Danh sách | `Tpa.ListBox` / `Tpa.ListItem`; danh sách kiểu `Tpa.TypeItem` | không để ListBoxItem xanh của Windows |
 | Nhóm thu gọn | `Tpa.Section` + `b:ExpanderMemory.Key` | |
 | Tab / danh sách trống | `TPArch.UI.Controls.EmptyState` (Icon, Title, Text, PrimaryText/Command, Secondary…) | danh sách nhỏ trong nhóm: một dòng `Tpa.Text.Muted` là đủ |
-| Gợi ý lần đầu | `TPArch.UI.Controls.HintBar` (HintId, Text) | MỘT dòng; × = không hiện lại (`hints.<id>.dismissed` trong state.json); Trợ giúp › Hiện lại gợi ý |
+| Gợi ý lần đầu | `TPArch.UI.Controls.HintBar` (HintId, Text) | MỘT dòng ngắn (≤ ~35 chữ cái — palette 280 px); × = không hiện lại (`TPArch.UI.State.Hints`, khóa `hints.<id>.dismissed`); Trợ giúp › Hiện lại gợi ý |
 | Lỗi theo ô | `c:FieldError.Message` trên ô + `<c:FieldError Message=…/>` dưới ô | viền đỏ + icon + câu ngắn |
 | Chân bảng giữa màn hình | `Tpa.Dialog.Footer` (Border) + `Tpa.Dialog.Cancel` + `Tpa.Button.Primary` | trái: dòng nhắc (lỗi thay chỗ, `Tpa.Text.Error`); phải: Hủy rồi MỘT nút chính |
 | Thông báo nhỏ | `TPArch.UI.Feedback.Toasts.Success / Info / Warning / Error(text, group)` | xem mục 3 |

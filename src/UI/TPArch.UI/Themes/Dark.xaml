@@ -279,6 +279,30 @@
     <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
   </Style>
 
+  <!-- Nút chữ màu nhấn (1–2 chữ) — vd. "Xem" trên thông báo nhỏ. Không lấy focus. -->
+  <Style x:Key="Tpa.LinkButton" TargetType="Button">
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bg" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Tpa.SurfaceAlt}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Icon 20 × 20 vẽ bằng nét, màu = Foreground của nút chứa nó -->
   <Style x:Key="Tpa.Icon" TargetType="Path">
     <Setter Property="Width" Value="20" />

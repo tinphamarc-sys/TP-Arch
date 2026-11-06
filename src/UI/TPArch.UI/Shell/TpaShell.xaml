@@ -268,10 +268,9 @@
                     </Path.RenderTransform>
                   </Path>
                 </Button>
-                <Button x:Name="Act" DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Width="Auto" Padding="6,0"
-                        Foreground="{DynamicResource Tpa.Accent}" Command="{Binding ActCommand}" VerticalAlignment="Center"
+                <Button x:Name="Act" DockPanel.Dock="Right" Style="{StaticResource Tpa.LinkButton}" Command="{Binding ActCommand}" VerticalAlignment="Center"
                         Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibility}}">
-                  <TextBlock Text="{Binding ActionLabel}" FontWeight="SemiBold" FontSize="12" Margin="6,0" />
+                  <TextBlock Text="{Binding ActionLabel}" FontSize="12" />
                 </Button>
                 <TextBlock Text="{Binding Text}" FontSize="12" Margin="8,0,4,0" TextWrapping="Wrap" VerticalAlignment="Center"
                            Foreground="{DynamicResource Tpa.Text}" />
