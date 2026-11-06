@@ -38,7 +38,13 @@ namespace TPArch.Core.Abstractions
         /// "Cập nhật tất cả" — thứ tự vẽ lại: mô hình trước (tường → cấu kiện → phòng), khung nhìn sau (trích đoạn / kịch bản / triển khai chép lại từ mô hình đã cập nhật),
         /// khung bản vẽ cuối. Dùng cho nút ⟳ đầu khung và sau khi lưu ⚙ Tiêu chuẩn.
         /// </summary>
-        public static readonly string[] RefreshAll = { WallRegen, ComponentRegen, RoomUpdate, ViewUpdate, SheetUpdate };
+        public static readonly string[] RefreshAll = { WallRegen, ComponentRegen, RoomUpdate, ViewUpdate, SheetUpdate, RefreshDone };
+
+        /// <summary>Cuối chuỗi ⟳: một thông báo nhỏ "Đã cập nhật tất cả" (Host, Quy chuẩn UI v2 — không tạo bước UNDO, không vào lệnh lặp lại).</summary>
+        public const string RefreshDone = "TPA_REFRESH_DONE";
+
+        /// <summary>Lọc vùng chọn về một loại (chip "Chỉ chọn" trên mini panel — Host, Quy chuẩn UI v2 E1; không tạo bước UNDO).</summary>
+        public const string SelectOnly = "TPA_SELECT_ONLY";
 
         /// <summary>Polyline kín → phòng biên cố định (module Nội thất) — tab Triển khai (module Công trình) gửi (TK3).</summary>
         public const string RoomFromPolyline = "TPA_ROOM_FROM_PLINE";
