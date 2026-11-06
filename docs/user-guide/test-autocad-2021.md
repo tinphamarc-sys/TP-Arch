@@ -802,6 +802,26 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 713 | Xem mặt cắt có cửa (vd. B) | Bên trái 2 hàng dim: trong = chi tiết (bậu, đỉnh cửa, trần), ngoài = tổng thể (sàn → trần → sàn trên); không còn dim từng lớp mỏng chồng số; số đoạn ngắn (vd. 115) nằm ra ngoài đoạn. Có ghi chú cấu tạo: đường dẫn + "Gạch lát 10 / Vữa lót 40 / Sàn BTCT 120" ở sàn, "Sàn BTCT … / Khoảng trần … / Trần thạch cao …" ở trần |
 | 714 | Viền bao: Bo góc, Cách 4, Bo 4, Dày 0.3 (mm giấy) | Viền bọc CẢ dim và cos (đường gióng không cắt ngang viền), góc bo lồi ra ngoài (cả xem trước), tên hình nằm dưới viền; nét viền dày đều (global width = 0,3 × tỷ lệ); khung 1:20 và 1:50 nhìn dày như nhau khi in |
 | 715 | Màu: dim và đồ nội thất trong bộ màu xám (layer TPA_TK_DIM, TPA_TK_NOITHAT), chữ / ký hiệu trắng (TPA_TK_CHU); kiểu dim TPA_TK_DIM_<tỷ lệ> chữ 2 mm | Bộ cũ ⟳ lại: layer còn màu mặc định cũ tự đổi sang màu mới; layer bạn đã tự đổi màu thì giữ |
+| 716 | (06/11, Quy chuẩn UI v2) Mở palette, bấm lần lượt MỌI ô trên thanh icon (cả Tiêu chuẩn, Trợ giúp) | Tab nào cũng hiện, không có trang "Không tạo được trang"; đổi tab thấy mờ dần rất nhanh |
+| 717 | Mở lần lượt MỌI bảng giữa màn hình: Tầng & cao độ, Lưới trục, Kiểu tường, Kiểu cửa, Thông số cửa (bảng Cửa), Thư viện cửa, Kiểu cột / dầm / sàn, Lanh tô, Kịch bản, Ký hiệu tag, Loại cửa, Khung bản vẽ, Triển khai phòng, Phím tắt, Bảng thay đổi đối tác | Bảng nào cũng mở được, chân bảng: chữ nhắc / lỗi bên trái — Hủy — một nút cam bên phải |
+| 718 | Rê chuột lên icon bất kỳ (tab Tường, đầu khung) | Ô chú thích nền xám đậm, chữ sáng, bo góc — không còn ô trắng của Windows; chữ dài tự xuống dòng |
+| 719 | Bấm ☾/☀ đổi sáng / tối, xem lại các tab + mini panel + một bảng | Ô tick, chú thích, thông báo, gợi ý đổi màu theo; ô xem trước bản vẽ vẫn nền tối |
+| 720 | Ô tick (vd. "Tự trim giao", "Đặt sẵn vào khung bản vẽ") | Ô vuông xám, bấm → nền cam có dấu tích; rê chuột viền cam |
+| 721 | Trong một bảng giữa màn hình bấm phím Tab nhiều lần | Ô / nút đang đứng có viền cam rõ; bấm chuột thì không hiện viền |
+| 722 | Tab Tường, Cửa, Trục & Cos, Triển khai, Đối tác: dòng gợi ý xanh ở đầu tab → bấm × | Gợi ý ẩn; đóng mở AutoCAD vẫn ẩn. Trợ giúp › Hiện lại gợi ý → hiện lại + thông báo "Đã hiện lại các gợi ý" |
+| 723 | Bấm ⟳ đầu khung | Đáy palette hiện thông báo xanh, cuối cùng chỉ còn "Đã cập nhật tất cả" (hoặc một cảnh báo vàng nếu có); tự ẩn sau ~4 giây; rê chuột vào thì đứng lại; × để đóng |
+| 724 | Bản vẽ nhiều khung nhìn (≥ 25 khung / cos / dim…) → ⟳ | Thanh trạng thái AutoCAD hiện thanh tiến độ "TP-Arch: cập nhật khung nhìn" rồi tắt; dòng lệnh vẫn in như cũ |
+| 725 | Gây một lỗi (vd. Dim tự động khi chưa có lưới / bấm ra ngoài) | Thông báo vàng / đỏ ở đáy palette; lỗi đỏ đứng yên tới khi bấm × |
+| 726 | Triển khai một phòng; Dim tự động; Tag tường; áp thay đổi đối tác | Mỗi việc xong có thông báo xanh ngắn ("Đã triển khai …", "Đã áp N thay đổi…") |
+| 727 | Tab Xuất bản trên bản vẽ chưa có khung | Hình khung giữa tab + "Chưa có khung bản vẽ" + nút cam Khung bản vẽ (bấm = đặt khung) |
+| 728 | Quét file đối tác giống hệt bản gốc → bảng thay đổi | Giữa bảng: "Không có thay đổi" có dấu tích |
+| 729 | Bấm chọn một tường (mini panel hiện), rồi vẽ tường | Dưới tên tab (thay dòng mô tả) có ô nhỏ chấm cam ghi tên mini panel (vd. "1 tường …", "Vẽ tường …"); bỏ chọn / Esc → mô tả tab hiện lại |
+| 730 | Quét chọn tường + cột (hoặc cột + dầm) | Mini panel có hàng "Chỉ chọn [Tường 5] [Cột 2]"; cột + dầm (trước không có panel) → hiện khung chỉ có chip; bấm một chip → chỉ còn loại đó được chọn, panel của loại đó hiện |
+| 731 | Ngay sau F 730 bấm U / Ctrl+Z một lần | Lùi đúng thao tác vẽ / sửa trước đó — việc lọc vùng chọn KHÔNG chiếm một bước U; Space không lặp lại lệnh lọc |
+| 732 | Tab Dự án: khối Quy trình | 8 bước, bước đã có dữ liệu có dấu tích xanh, bước kế viền cam; vẽ thêm tường / cột rồi quay lại tab → số đếm đổi; bấm một bước → mở đúng tab |
+| 733 | Bản vẽ rất lớn: mở tab Dự án, làm vài lệnh | AutoCAD không chậm đi rõ rệt; tab khác đang mở thì không đếm |
+| 734 | Sau khi cập nhật lên bản phát hành tiếp theo (bản có mục này) | Lần mở AutoCAD đầu tiên hiện MỘT lần bảng "Có gì mới · <phiên bản>" (không chặn vẽ), bấm Đã hiểu; mở lại không hiện nữa; tab Trợ giúp vẫn xem được |
+| 735 | Windows: Settings › Accessibility › Visual effects › tắt Animation effects, mở lại AutoCAD | Đổi tab / thông báo hiện ngay không chuyển động |
 
 ## G. Gửi kết quả cho Claude
 

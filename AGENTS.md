@@ -114,6 +114,21 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    nhật phiên bản KHÔNG được xóa / ghi đè thư mục này; đổi ý nghĩa một khóa → khóa mới (khóa cũ bỏ qua), không làm hỏng thiết lập cũ. Thiết lập thuộc BẢN VẼ
    (tiêu chuẩn, kiểu đối tượng…) vẫn lưu trong bản vẽ — `ToolState` chỉ nhớ lựa chọn của người dùng.
 
+**Quy chuẩn UI v2** (người dùng chốt 06/11 sau khi xem demo — ADR-0017, chi tiết + checklist BẮT BUỘC đọc: `docs/specs/ui/design-system.md`):
+
+23. **Chỉ dùng token / style `Tpa.*` và control dùng chung** — nền 4 cấp (Background → Surface → SurfaceAlt → Overlay), màu báo Good / Warn / Danger / Info + nền dịu
+   `*Soft`, thang chữ / khoảng cách / bo góc, `Tpa.Field.*` / `Tpa.Panel.*` / `Tpa.TypeItem` / `Tpa.ListItem`. Không chép style vào từng file, không màu hex trong view
+   (ô xem trước: `Tpa.Preview.*` / `PreviewColors`). Test `XamlResourceTests` chặn key thiếu / hex / brush palette dùng StaticResource.
+24. **Mọi việc làm thay đổi bản vẽ có phản hồi trong palette**: thông báo nhỏ `TPArch.UI.Feedback.Toasts` (xong / cảnh báo / lỗi / gợi ý; chuỗi lệnh dùng chung `group`)
+   NGOÀI dòng lệnh; lệnh lặp cả bản vẽ có `TPArch.Cad.AutoCAD.Feedback.CadProgress`. Không MessageBox cho việc bình thường, không DoEvents.
+25. **Tab / danh sách có thể trống → `EmptyState`** (icon, một câu, nút bắt đầu); thao tác khó đoán → **`HintBar`** một dòng, tắt được, nhớ trên máy (`hints.<id>`).
+26. **Bảng giữa màn hình dùng chân bảng chuẩn** `Tpa.Dialog.Footer` (dòng nhắc / lỗi thay chỗ · Hủy `Tpa.Dialog.Cancel` · MỘT `Tpa.Button.Primary`); lỗi theo ô dùng
+   `FieldError` (viền đỏ + icon + câu ngắn — không chỉ đổi màu).
+27. **Bàn phím có viền chọn** (`Tpa.FocusVisual`, sẵn trong style) cho bảng giữa màn hình; palette / mini panel / thông báo / chip KHÔNG lấy focus (quy tắc 20).
+   Lệnh chỉ đổi giao diện / vùng chọn: `NoUndoMarker | NoHistory`.
+28. **Chuyển động nhẹ, có ý nghĩa** (`TPArch.UI.Controls.Motion`, 100–150 ms: chuyển tab, thông báo); tắt theo Windows. Mini panel mới chỉ cần `QuickPanelWindow` là tự có
+   dòng ngữ cảnh dưới tên tab + chip "Chỉ chọn" khi chọn nhiều loại; mở tab từ code bằng `ITpaHost.ShowPaletteTab`.
+
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
 Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì
@@ -198,6 +213,7 @@ Host tự tìm `TPArch.Module.*.dll` trong thư mục output → module mới KH
 - Trạng thái hiện tại + việc tiếp theo: `docs/HANDOFF.md`; lịch sử các phiên: `docs/sessions/`
 - Quy tắc chi tiết theo loại file (đọc trước khi sửa): `.claude/rules/cad-api.md` (src/Cad, Host, Modules),
   `core-purity.md` (Core, tests), `data-schema.md` (Domain, Persistence), `wpf-mvvm.md` (XAML, ViewModels, UI)
+- Quy chuẩn giao diện (token, control dùng chung, phản hồi, checklist): `docs/specs/ui/design-system.md` (ADR-0017)
 
 - Mẫu code AutoCAD API đã kiểm chứng + lỗi hay gặp: `docs/api-cheatsheet/`
 - Quyết định kiến trúc và lý do: `docs/adr/`

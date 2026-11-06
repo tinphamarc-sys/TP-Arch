@@ -53,6 +53,9 @@ dotnet build TPArch.sln -p:AcadVersion=2025
 Trong `artifacts/bin/Debug/acad2025/` phải có `TPArch.Module.<Ten>.dll`.
 Nhờ người dùng mở AutoCAD (`./tools/start-acad.ps1`): palette có tab mới; `TPA_DIAG` liệt kê module.
 
+Giao diện tab theo Quy chuẩn UI v2 (`docs/specs/ui/design-system.md`): template `Views/SamplePaletteView.xaml` đã đúng mẫu (không tự vẽ tiêu đề, HintBar,
+`Tpa.Section`); đăng ký tab bằng `PaletteTabRegistration` (mã `PaletteTabIds`, icon `ShellIcons`). Soát bằng agent `ui-reviewer` trước khi commit.
+
 ## 6. Bước tiếp theo
 
 Thêm chức năng bằng skill `new-command`, mỗi chức năng một spec trong `docs/specs/<moduleid>/`.

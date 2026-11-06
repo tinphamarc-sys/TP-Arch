@@ -6,6 +6,10 @@
 
 ## Chưa phát hành
 
+- Giao diện mới đồng bộ toàn tool: chú thích rê chuột, ô tick, thanh tiến độ cùng tông sáng / tối; thông báo nhỏ ở đáy palette khi xong việc (vẽ lại, cập nhật, triển khai, áp đối tác) hoặc có lỗi; thanh tiến độ ở thanh trạng thái khi cập nhật nhiều.
+- Tab Dự án có Quy trình 8 bước (đang ở bước nào, bấm để mở tab); gợi ý một dòng cho người mới (bấm × là ẩn, Trợ giúp › Hiện lại gợi ý); sau mỗi lần cập nhật hiện một lần bảng "Có gì mới".
+- Chọn nhiều loại (tường + cột…): mini panel có hàng "Chỉ chọn" để lọc nhanh; dưới tên tab hiện đang vẽ / đang chọn gì.
+
 ## 0.2.7 — 2026-11-03
 
 - Triển khai phòng: mặc định mỗi hình (mặt bằng, mặt cắt A–D) một khung giấy riêng, tick Tự để mỗi hình tự chọn tỷ lệ lớn nhất vừa khổ; bỏ tick để gộp một khung như cũ.

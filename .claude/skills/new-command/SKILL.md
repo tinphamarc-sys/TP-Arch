@@ -72,6 +72,10 @@ Lệnh thao tác trên đối tượng chọn sẵn: thêm `CommandFlags.UsePick
   `new RelayCommand(() => _commands.Send(WallCommandNames.Draw))`. Không mở transaction trong ViewModel.
 - Ribbon: trong `Module.Initialize`:
   `host.AddRibbonButton(new RibbonButtonRegistration("Tường", "Vẽ tường", WallCommandNames.Draw, "tooltip"));`
+- **Giao diện theo Quy chuẩn UI v2** (`docs/specs/ui/design-system.md`, AGENTS 23–28): nút dùng `Tpa.Button.Primary` (một mỗi nhóm) / `Tpa.Button` /
+  `Tpa.IconButton` + ToolTip "Tên · gõ tắt"; lệnh đi qua `Run(...)` + `PrintWarnings` của module (đã tự báo lỗi / cảnh báo bằng thông báo nhỏ) và gọi
+  `TPArch.UI.Feedback.Toasts.Success("Đã …")` khi xong việc làm đổi bản vẽ; lệnh lặp cả bản vẽ bọc `CadProgress`; bảng giữa màn hình dùng chân bảng
+  `Tpa.Dialog.Footer`; danh sách có thể trống → `c:EmptyState`; thao tác khó đoán → `c:HintBar`. Soát bằng agent `ui-reviewer`.
 
 ## 5. Hoàn tất
 
