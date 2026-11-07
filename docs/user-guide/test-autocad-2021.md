@@ -822,6 +822,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 733 | Bản vẽ rất lớn: mở tab Dự án, làm vài lệnh | AutoCAD không chậm đi rõ rệt; tab khác đang mở thì không đếm |
 | 734 | Sau khi cập nhật lên bản phát hành tiếp theo (bản có mục này) | Lần mở AutoCAD đầu tiên hiện MỘT lần bảng "Có gì mới · <phiên bản>" (không chặn vẽ), bấm Đã hiểu; mở lại không hiện nữa; tab Trợ giúp vẫn xem được |
 | 735 | Windows: Settings › Accessibility › Visual effects › tắt Animation effects, mở lại AutoCAD | Đổi tab / thông báo hiện ngay không chuyển động |
+| 736 | Palette tối: nhìn thanh icon bên trái, dòng gợi ý xanh đầu tab Cửa, ô "Đường vẽ" trên mini panel tường | Cả ba nền TỐI (không còn xám trắng); chữ gợi ý đọc rõ; ô Đường vẽ thấy đủ "Mép trái · Tim · Mép phải" |
+| 737 | Bấm icon mặt trời / mặt trăng đầu palette 2–3 lần, mở mini panel tường + một bảng giữa màn hình | Mọi phần (thanh icon, gợi ý, thông báo nhỏ, mini panel, bảng) đổi sáng / tối CÙNG lúc, không chỗ nào kẹt màu cũ |
+| 738 | Đóng, mở lại AutoCAD | Palette giữ chế độ sáng / tối đã chọn ở F 737, mọi phần đúng một chế độ |
 
 ## G. Gửi kết quả cho Claude
 

@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Sửa lỗi giao diện tối: thanh icon bên trái, dòng gợi ý và ô "Đường vẽ" trên mini panel tường bị nền xám trắng, chữ không đọc được. Đổi sáng / tối giờ đổi đủ mọi phần.
+- THỬ NHANH: máy tải ZIP chạy `THU-NHANH.bat` lần đầu không còn báo lỗi checkout / stash.
+
 ## 0.2.9 — 2026-11-07
 
 - THỬ NHANH: bấm `THU-NHANH.bat` trên máy chưa clone git (tải ZIP / chép file) thì script tự liên kết với GitHub, không còn báo lỗi "not a git repository".

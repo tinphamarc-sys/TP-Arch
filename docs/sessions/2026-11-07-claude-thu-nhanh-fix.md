@@ -1,4 +1,4 @@
-# 2026-11-07 — Claude Code — Sửa THU-NHANH.bat trên máy chưa clone git
+# 2026-11-07 — Claude Code — Sửa THU-NHANH.bat trên máy chưa clone git + màu kẹt khi đổi sáng / tối
 
 ## Việc đã làm
 
@@ -10,9 +10,25 @@
   - Phát hiện thư mục chưa có `.git` → tự `git init` + `git remote add origin`.
   - Đổi cờ `$justInitialized` thành `$isEmptyRepo`: kiểm tra "chưa có commit" (bao gồm init lần trước hỏng).
   - Bỏ stash + thêm `--force` vào checkout khi repo rỗng (ghi đè file ZIP bằng file đúng từ nhánh).
+  - Máy đã kẹt (script cũ trên máy chưa có bản sửa): người dùng gõ tay một lần `git checkout -f -B main origin/main` → chạy được.
+  - PR #47 merge chỉ có lỗi 1; lỗi 2 + 3 đẩy sau merge → đưa vào PR mới cùng nhánh.
 - Cập nhật `docs/HUONG-DAN-QUY-TRINH.md`: bỏ yêu cầu clone bắt buộc, ghi rõ tải ZIP cũng chạy được.
-- Cập nhật HANDOFF, CHANGELOG, session file.
+
+### Ảnh thử AutoCAD (tab Cửa + mini panel Tường T100)
+
+- Đo màu điểm ảnh: thanh icon trái #EBEBEA, nền dòng gợi ý #EAF0FD, nền ô "Đường vẽ" #EBEBEA = đúng màu CHẾ ĐỘ SÁNG của `Rail` / `InfoSoft`; mọi
+  màu khác (#232323, #2E2E2E, #383838, #F2603D) đúng chế độ TỐI → hai brush bị WPF freeze nên `TpaPalette.Apply` bỏ qua (`if (!brush.IsFrozen)`), chữ gợi ý
+  (màu chữ tối) gần như trắng trên nền trắng, ô Đường vẽ mất chữ "Mép trái / Tim".
+- Không tìm thấy code nào cố ý freeze hai brush đó (XAML chỉ DynamicResource; code vẽ có ghi chú không Freeze) → sửa tận gốc: `TpaPalette` đổi mỗi brush thành
+  brush có Color BINDING tới `PaletteColorSource` (INotifyPropertyChanged, Apply = đổi bộ màu + báo đổi). Brush có binding → `CanFreeze = false` → WPF
+  không freeze được, đổi chế độ luôn đổi đủ. `SectionSwatch` đổi `Clone()` → `CloneCurrentValue()`.
+- Ghi chú vào `docs/specs/ui/design-system.md` mục 1. Thử: F 736–738.
+
+## Kiểm tra
+
+- `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.
+- Biên dịch thử `TpaPalette.cs` + `ThemeColors.cs` trên Linux với gói tham chiếu net48 (WPF): sạch, không cảnh báo. Chạy thật chỉ kiểm được trong AutoCAD.
 
 ## Nhánh
 
-`claude/jolly-feynman-2xr104` (lấy lại từ `main` sau PR #46 merge)
+`claude/jolly-feynman-2xr104` (lấy lại từ `main` sau PR #46 merge; đã merge `main` sau PR #47 + phát hành 0.2.9)

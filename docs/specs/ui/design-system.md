@@ -13,6 +13,8 @@ trống, gợi ý lần đầu, viền bàn phím, chuyển động nhẹ — v�
 
 Nguồn: Core `TPArch.Core.Feedback.ThemeColors` (giá trị + test độ tương phản `ThemeColorsTests`) → `TPArch.UI.Themes.TpaPalette` (brush đổi sáng / tối lúc chạy)
 → `Themes/Dark.xaml` (key `Tpa.*`). Trong Style / Template LUÔN `DynamicResource` cho brush palette (test `XamlResourceTests` chặn StaticResource).
+Color của mỗi brush `TpaPalette` là binding tới `PaletteColorSource` → WPF không freeze được (07/11: trước đó thanh icon + nền gợi ý kẹt màu sáng trong palette tối).
+Code vẽ dùng brush `Tpa.*` (TryFindResource) KHÔNG `Freeze()` bút / hình chứa nó (sẽ lỗi); cần bản riêng thì `CloneCurrentValue()`.
 
 ### 1.1 Nền 4 cấp (cái gì nổi lên thì sáng hơn một bậc)
 
