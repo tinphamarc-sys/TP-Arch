@@ -74,7 +74,11 @@ try {
         Write-Warning 'Thư mục có thay đổi chưa lưu lên GitHub — cất vào git stash để không mất.'
         Invoke-Git stash push --include-untracked --message "THU-NHANH $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
     }
-    Invoke-Git checkout --quiet -B $Branch "origin/$Branch"
+    if ($justInitialized) {
+        Invoke-Git checkout --quiet --force -B $Branch "origin/$Branch"
+    } else {
+        Invoke-Git checkout --quiet -B $Branch "origin/$Branch"
+    }
     Invoke-Git log -1 --format='Bản đang thử: %h — %s (%cr)'
 
     Write-Host "`n=== 3/3 Build và cài vào AutoCAD ===" -ForegroundColor Cyan

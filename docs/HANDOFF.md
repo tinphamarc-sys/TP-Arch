@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-07 — Claude Code (web), **sửa THU-NHANH.bat trên máy chưa clone git** (nhánh `claude/jolly-feynman-2xr104`, PR mới; PR #46 Quy chuẩn UI v2 đã merge, đã phát hành 0.2.8)
+Cập nhật: 2026-11-07 — Claude Code (web), **sửa THU-NHANH.bat trên máy chưa clone git** (nhánh `claude/jolly-feynman-2xr104`, PR #47; sửa 2 lỗi: init + checkout --force khi vừa init)
 
 ## Đã phát hành
 
