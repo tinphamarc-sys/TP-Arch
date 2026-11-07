@@ -56,11 +56,11 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Beam_Measures_Deduct_Columns_Primary_And_Slab()
         {
-            BeamType main = BeamRules.Defaults()[3];   // 300×600
-            BeamType second = BeamRules.Defaults()[1]; // 220×400
+            BeamType main = ComponentFixtures.Beams()[3];   // 300×600
+            BeamType second = ComponentFixtures.Beams()[1]; // 220×400
             Beam primary = BeamRules.Create(main, new Vector2(0, 0), new Vector2(6000, 0), 0, "A/1-3");
             Beam secondary = BeamRules.Create(second, new Vector2(3000, 0), new Vector2(3000, 4000), 0, "2/A-B");
-            var column = ColumnRules.Create(ColumnRules.Defaults()[2], new Vector2(0, 0), 0, "1-A"); // 300×300
+            var column = ColumnRules.Create(ComponentFixtures.Columns()[2], new Vector2(0, 0), 0, "1-A"); // 300×300
             Slab slab = SlabRules.Create(SlabRules.Defaults()[1],
                 new[] { new Vector2(0, 0), new Vector2(6000, 0), new Vector2(6000, 4000), new Vector2(0, 4000) }, new Vector2(100, 100), "S1");
 
@@ -79,7 +79,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Rows_Group_By_Type_And_Level()
         {
-            List<ColumnType> columnTypes = ColumnRules.Defaults();
+            List<ColumnType> columnTypes = ComponentFixtures.Columns();
             var columns = new[]
             {
                 ColumnRules.Create(columnTypes[0], new Vector2(0, 0), 0, "1-A"),
@@ -95,9 +95,9 @@ namespace TPArch.Core.Tests.Components
             columns[2].LevelId = "L2";
             var lintels = new[] { new Lintel { Length = 1300, Width = 220, Height = 150, LevelId = "L1", OpeningSpan = 900 } };
 
-            List<ComponentScheduleRow> all = ComponentScheduleRules.Rows(columns, columnTypes, new BeamMeasure[0], BeamRules.Defaults(),
+            List<ComponentScheduleRow> all = ComponentScheduleRules.Rows(columns, columnTypes, new BeamMeasure[0], ComponentFixtures.Beams(),
                 new Slab[0], SlabRules.Defaults(), lintels, null);
-            List<ComponentScheduleRow> level1 = ComponentScheduleRules.Rows(columns, columnTypes, new BeamMeasure[0], BeamRules.Defaults(),
+            List<ComponentScheduleRow> level1 = ComponentScheduleRules.Rows(columns, columnTypes, new BeamMeasure[0], ComponentFixtures.Beams(),
                 new Slab[0], SlabRules.Defaults(), lintels, "L1");
 
             Assert.Equal(3, all.Count); // C220, C220x300, LT220

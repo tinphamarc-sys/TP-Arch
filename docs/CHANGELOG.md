@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Kiểu mặc định theo quy chuẩn mới: tường không trát T100 / T200, tường có trát T110 (15 + 80 + 15) và T230 (15 + 200 + 15); cột 200×200 → 300×400, dầm 200×300 → 300×600 (bước 50 mm); sàn 100 / 120 / 150 / 200.
 - Cột: tường dừng đúng ở mặt cột (mép, hatch tường không còn chạy xuyên qua cột); đặt / dời / xóa cột là tường quanh đó tự vẽ lại.
 - Cột theo bảng công ty: nét cột layer A_Structure slab, hatch theo vật liệu (mặc định Bê tông cốt thép BT-01, đúng mật độ theo tỷ lệ bản vẽ) trên layer A_Hatch; bảng Kiểu cột chọn Vật liệu thay cho mẫu hatch.
 - Layer mặc định theo bảng layer công ty (A_Wall, A_structure wall, A_Structure slab, A_Grid, A_Door and Window, A_Hatch, A_Dim, A_Text…), đủ màu, kiểu nét, độ dày nét, độ trong suốt; tường BTCT tự vào layer tường kết cấu. Bản vẽ cũ giữ layer cũ — bấm Gốc ở Tiêu chuẩn để chuyển.

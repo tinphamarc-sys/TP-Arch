@@ -310,12 +310,16 @@ namespace TPArch.Core.Components
         /// <summary>Hai cột coi là trùng chỗ khi tâm cách nhau không quá (mm).</summary>
         public const double SamePlace = 1;
 
-        /// <summary>Bộ kiểu mặc định: C220, C220x300, C300, D300 (tròn).</summary>
+        /// <summary>
+        /// Bộ kiểu mặc định — tiết diện thông dụng nhà ở Việt Nam, bước 50 mm (người dùng chốt 07/11): C200, C200x300, C250, C300, C300x400, D300 (tròn).
+        /// </summary>
         public static List<ColumnType> Defaults() => new List<ColumnType>
         {
-            Make(ColumnShape.Rectangle, 220, 220, "Cột 220×220"),
-            Make(ColumnShape.Rectangle, 220, 300, "Cột 220×300"),
+            Make(ColumnShape.Rectangle, 200, 200, "Cột 200×200"),
+            Make(ColumnShape.Rectangle, 200, 300, "Cột 200×300"),
+            Make(ColumnShape.Rectangle, 250, 250, "Cột 250×250"),
             Make(ColumnShape.Rectangle, 300, 300, "Cột 300×300"),
+            Make(ColumnShape.Rectangle, 300, 400, "Cột 300×400"),
             Make(ColumnShape.Round, 300, 300, "Cột tròn D300"),
         };
 

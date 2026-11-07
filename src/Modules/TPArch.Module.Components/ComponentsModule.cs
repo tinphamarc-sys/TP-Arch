@@ -93,7 +93,7 @@ namespace TPArch.Module.Components
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Cấu kiện", "Dầm theo lưới", ComponentCommandNames.BeamGrid, "Quét khung → dầm trên mọi nhịp trục trong khung, tự trim giao"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Cấu kiện", "Kiểu dầm", ComponentCommandNames.BeamTypes, "Bảng kiểu dầm DM220x400… — sửa kiểu là mọi dầm cùng kiểu đổi theo"));
+                "Cấu kiện", "Kiểu dầm", ComponentCommandNames.BeamTypes, "Bảng kiểu dầm DM200x400… — sửa kiểu là mọi dầm cùng kiểu đổi theo"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Cấu kiện", "Tạo sàn", ComponentCommandNames.SlabPick, "Bấm vào trong vùng tường kín → sàn theo tim tường / trục dầm; P chọn polyline kín"));
             host.AddRibbonButton(new RibbonButtonRegistration(

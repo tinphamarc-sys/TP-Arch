@@ -14,7 +14,7 @@ Phạm vi: cột kiến trúc trên mặt bằng + khối lượng bê tông / v
 | Hatch + vật liệu | (người dùng chốt 07/11) Ô **Vật liệu** chọn từ vật liệu ⚙ Tiêu chuẩn, mặc định **Bê tông cốt thép** (BT-01); hatch + mật độ lấy theo vật liệu (tỉ lệ tự tính theo tỷ lệ bản vẽ, ADR-0018) — đổi "Mật độ" vật liệu là cột đổi theo. Mẫu máy chưa có → vẽ không hatch + cảnh báo. Ô mẫu hatch riêng của kiểu (SOLID…) đã bỏ: dữ liệu cũ thiếu vật liệu → BTCT |
 | Bê tông | Mác (B20…) — cho thống kê |
 
-- Lưu NOD `TPA_COLUMNTYPES` (`tpa.columntypes` v1). Bản vẽ chưa lưu → bộ mặc định C220, C220x300, C300, D300 (Id cố định
+- Lưu NOD `TPA_COLUMNTYPES` (`tpa.columntypes` v1). Bản vẽ chưa lưu → bộ mặc định tiết diện thông dụng nhà ở Việt Nam, bước 50 mm (người dùng chốt 07/11): C200, C200x300, C250, C300, C300x400, D300 (Id cố định
   `ct-default-…`).
 - Bảng kiểu `TPA_COLUMN_TYPES`: trái danh sách (số cột đang dùng), phải thông số + hình tiết diện. Kiểu đang dùng không xóa được.
   Lưu → mọi cột thuộc kiểu vừa sửa vẽ lại (giữ tâm, góc, cao) — một bước UNDO.

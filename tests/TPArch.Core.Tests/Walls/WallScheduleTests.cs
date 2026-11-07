@@ -22,13 +22,13 @@ namespace TPArch.Core.Tests.Walls
         public void Rows_Group_By_Type_In_Type_Order()
         {
             List<WallType> types = WallTypeRules.Defaults(NewSettings());
-            WallType t110 = types.First(t => t.Thickness == 110);
-            WallType t220 = types.First(t => t.Thickness == 220);
-            var walls = new[] { Typed(t220, 4000), Typed(t110, 3000), Typed(t110, 2000) };
+            WallType t110 = types.First(t => t.Code == "T110");
+            WallType t230 = types.First(t => t.Code == "T230");
+            var walls = new[] { Typed(t230, 4000), Typed(t110, 3000), Typed(t110, 2000) };
 
             List<WallScheduleRow> rows = WallScheduleRules.Rows(walls, types, null);
 
-            Assert.Equal(new[] { "T110", "T220" }, rows.Select(r => r.Code));
+            Assert.Equal(new[] { "T110", "T230" }, rows.Select(r => r.Code));
             Assert.Equal(2, rows[0].Count);
             Assert.Equal(5.0, rows[0].Length, 6);
             Assert.True(rows[1].Masonry > 0);

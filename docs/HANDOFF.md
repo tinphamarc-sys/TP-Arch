@@ -295,6 +295,9 @@ Cập nhật: 2026-11-07 — Claude Code (web), **bộ hatch vật liệu theo b
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Quy chuẩn tiết diện mặc định** (07/11, PR #48) — F 758–759: tường T100 / T200 không trát, T110 = 15 + 80 + 15, T230 = 15 + 200 + 15 (mã = bề dày tổng,
+  Id mới `wt-default-t…`); cột / dầm bước 50 mm (200 → 400); sàn 100 / 120 / 150 / 200. Chỉ đổi bộ MẶC ĐỊNH — bản vẽ đã lưu kiểu giữ nguyên. Test dùng bộ
+  kiểu cố định `tests/.../Components/ComponentFixtures.cs` (không phụ thuộc mặc định).
 - **Cột theo ảnh review** (07/11, PR #48) — F 754–757: nét cột A_Structure slab, hatch theo VẬT LIỆU kiểu cột (mặc định BTCT BT-01, mật độ vật liệu) trên A_Hatch;
   **tường dừng ở mặt cột** (Core `WallColumnCut` + `Geometry/ConvexClip`, sổ Cad `Interop/WallCutters`, `ColumnCutterSource` / `WallColumnRefresher`). Còn để sau:
   khối lượng tường chưa trừ cột; mặt cắt / triển khai / 3D chưa cắt tường theo cột; trát bọc cột; ERASE cột bằng AutoCAD → tường liền lại ở lần ⟳.

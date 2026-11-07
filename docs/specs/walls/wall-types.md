@@ -18,7 +18,7 @@ gõ lại bề dày / vật liệu / trát.
 - `WallType { id, code, description, materialId, thickness, hatch, finishes }`, bộ kiểu `WallTypeSet { types[] }` lưu trong NOD
   `TPA_WALLTYPES`, kiểu dữ liệu `tpa.walltypes` v1 (`Core/Walls/WallTypes.cs`).
 - `Wall.typeId` (Order 19, bỏ trống khi rỗng). Tường cũ chưa có kiểu vẫn đọc / vẽ bình thường.
-- Bản vẽ chưa lưu bộ kiểu → bộ mặc định T100, T110 (trát trong 2 mặt), T200, T220 (trong trái / ngoài phải), Id cố định
+- Bản vẽ chưa lưu bộ kiểu → bộ mặc định theo quy chuẩn tiết diện (người dùng chốt 07/11): **T100, T200** không trát (lõi 100 / 200); **T110** = 15 + 80 + 15 (lõi 80, trát trong 2 mặt), **T230** = 15 + 200 + 15 (lõi 200, trong trái / ngoài phải). Mã = bề dày TỔNG (lõi + trát); "+ Kiểu mới" đề xuất mã theo bề dày tổng. Id cố định theo mã (`wt-default-t110`… — khác Id bộ cũ `wt-default-110` để tường cũ không đổi nghĩa kiểu)
   `wt-default-<dày>` — tường vẽ trước khi lưu bộ kiểu vẫn khớp kiểu sau khi lưu.
 
 ## Thao tác

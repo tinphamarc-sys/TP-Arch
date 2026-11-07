@@ -844,6 +844,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 755 | LA: chọn nét cột, chọn hatch cột; rồi ⚙ Tiêu chuẩn › Vật liệu đổi "Mật độ" Bê tông cốt thép → Lưu | Nét cột trên A_Structure slab, hatch cột trên A_Hatch; sau Lưu hatch cột thưa / dày theo mật độ mới |
 | 756 | Dời cột (MOVE hoặc kéo) ra giữa tường, rồi xóa cột bằng nút xóa của tool | Tường liền lại ở góc cũ, bị cắt ở chỗ mới; xóa → tường liền lại. U một lần → hoàn tác cả cột + tường |
 | 757 | Tab Cấu kiện › Kiểu cột: xem ô Vật liệu; mở bản vẽ cũ có cột chồng tường, bấm ⟳ | Ô Vật liệu mặc định "Bê tông cốt thép", đổi được; bản vẽ cũ sau ⟳ tường dừng ở mặt cột, cột hatch BTCT |
+| 758 | Bản vẽ MỚI: tab Tường xem danh sách kiểu; vẽ một tường mỗi kiểu | T100, T110, T200, T230; T110 vẽ ra lõi 80 + trát 15 mỗi mặt (dim tổng 110), T230 lõi 200 + trong / ngoài 15; T100 / T200 không có nét vữa |
+| 759 | Bản vẽ MỚI: tab Cấu kiện xem kiểu cột / dầm / sàn; mở bảng Kiểu cột, Kiểu dầm | Cột C200, C200x300, C250, C300, C300x400, D300; dầm DM200x300 … DM300x600; sàn S100, S120, S150, S200; ô kích thước gợi ý bước 50 (200, 250, 300…) |
 
 ## G. Gửi kết quả cho Claude
 

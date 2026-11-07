@@ -249,12 +249,15 @@ namespace TPArch.Core.Components
         /// <summary>Sai số "nằm trên biên" khi trim (mm): nét trùng mặt cột / mặt dầm khác coi là bị che.</summary>
         public const double ClipTolerance = 0.5;
 
-        /// <summary>Bộ kiểu mặc định: DM220x300, DM220x400, DM220x500, DM300x600.</summary>
+        /// <summary>
+        /// Bộ kiểu mặc định — tiết diện thông dụng nhà ở Việt Nam, bước 50 mm (người dùng chốt 07/11): 200×300, 200×400, 250×400, 250×500, 300×600.
+        /// </summary>
         public static List<BeamType> Defaults() => new List<BeamType>
         {
-            Make(220, 300, "Dầm phụ 220×300"),
-            Make(220, 400, "Dầm 220×400"),
-            Make(220, 500, "Dầm 220×500"),
+            Make(200, 300, "Dầm phụ 200×300"),
+            Make(200, 400, "Dầm 200×400"),
+            Make(250, 400, "Dầm 250×400"),
+            Make(250, 500, "Dầm 250×500"),
             Make(300, 600, "Dầm chính 300×600"),
         };
 
@@ -306,7 +309,7 @@ namespace TPArch.Core.Components
                 string name = type.Code.Trim().Length == 0 ? "(chưa có mã)" : type.Code.Trim();
                 if (type.Code.Trim().Length == 0)
                 {
-                    errors.Add("Có kiểu dầm chưa có mã (vd. DM220x400).");
+                    errors.Add("Có kiểu dầm chưa có mã (vd. DM200x400).");
                 }
 
                 if (!(type.Width > 0) || !(type.Depth > 0))

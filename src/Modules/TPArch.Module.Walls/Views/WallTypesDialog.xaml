@@ -79,7 +79,7 @@
 
           <TextBlock Grid.Row="0" Text="Mã" Style="{StaticResource Tpa.Label}" />
           <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" FontFamily="Consolas"
-                   Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" ToolTip="Mã ngắn hiện trên tag / thống kê, vd. T110, T220" />
+                   Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" ToolTip="Mã ngắn hiện trên tag / thống kê, vd. T110, T230" />
           <TextBlock Grid.Row="0" Grid.Column="2" Text="Bề dày" Style="{StaticResource Tpa.Label}" Margin="10,0,4,0" />
           <ComboBox Grid.Row="0" Grid.Column="3" Style="{StaticResource Tpa.ComboBox}" IsEditable="True"
                     ItemsSource="{Binding DataContext.ThicknessOptions, RelativeSource={RelativeSource AncestorType=Window}}"

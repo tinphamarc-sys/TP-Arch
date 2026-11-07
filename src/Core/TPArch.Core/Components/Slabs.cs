@@ -201,12 +201,13 @@ namespace TPArch.Core.Components
     {
         public const string DefaultIdPrefix = "st-default-";
 
-        /// <summary>Bộ kiểu mặc định: S100, S120, S150.</summary>
+        /// <summary>Bộ kiểu mặc định (người dùng chốt 07/11): S100, S120, S150, S200.</summary>
         public static List<SlabType> Defaults() => new List<SlabType>
         {
             Make(100, "Sàn 100 (sê nô, ô nhỏ)"),
             Make(120, "Sàn BTCT 120"),
             Make(150, "Sàn BTCT 150"),
+            Make(200, "Sàn BTCT 200 (mái, hầm)"),
         };
 
         public static SlabType? Find(IEnumerable<SlabType>? types, string? id) =>

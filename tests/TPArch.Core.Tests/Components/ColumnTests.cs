@@ -19,15 +19,16 @@ namespace TPArch.Core.Tests.Components
 
             Assert.Equal(first.Select(t => t.Id), second.Select(t => t.Id));
             Assert.Empty(ColumnRules.Validate(first));
-            Assert.Contains(first, t => t.Code == "C220" && t.Width == 220 && t.Depth == 220);
-            Assert.Contains(first, t => t.Code == "C220x300" && t.Depth == 300);
-            Assert.Contains(first, t => t.Code == "D300" && t.Shape == ColumnShape.Round);
+            // Quy chuẩn 07/11: tiết diện thông dụng nhà ở, bước 50 mm.
+            Assert.Equal(new[] { "C200", "C200x300", "C250", "C300", "C300x400", "D300" }, first.Select(t => t.Code));
+            Assert.All(first, t => Assert.Equal(0, t.Width % 50, 6));
+            Assert.All(first, t => Assert.Equal(0, t.Depth % 50, 6));
         }
 
         [Fact]
         public void NextCode_Follows_Section_And_Skips_Used()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
 
             Assert.Equal("C220-2", ColumnRules.NextCode(types, ColumnShape.Rectangle, 220, 220));
             Assert.Equal("C250x400", ColumnRules.NextCode(types, ColumnShape.Rectangle, 250, 400));
@@ -37,7 +38,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Validate_Reports_Empty_Duplicate_And_Bad_Size()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             types[1].Code = "c220";
             types[2].Width = 0;
 
@@ -51,7 +52,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Duplicate_Gets_New_Id_And_Code()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             ColumnType copy = ColumnRules.Duplicate(types, types[0]);
 
             Assert.NotEqual(types[0].Id, copy.Id);
@@ -61,7 +62,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void ApplyTo_Copies_Section_Keeps_Place()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             Column column = ColumnRules.Create(types[0], new Vector2(1000, 2000), Math.PI / 2, "1-A");
             column.Height = 3600;
 
@@ -81,7 +82,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Corners_Are_Rotated_About_Center()
         {
-            Column column = ColumnRules.Create(ColumnRules.Defaults()[1], new Vector2(100, 100), Math.PI / 2, string.Empty);
+            Column column = ColumnRules.Create(ComponentFixtures.Columns()[1], new Vector2(100, 100), Math.PI / 2, string.Empty);
 
             List<Vector2> corners = ColumnRules.Corners(column);
 
@@ -95,9 +96,9 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Quantities_Rectangle_And_Round()
         {
-            Column rect = ColumnRules.Create(ColumnRules.Defaults()[1], Vector2.Zero, 0, string.Empty);
+            Column rect = ColumnRules.Create(ComponentFixtures.Columns()[1], Vector2.Zero, 0, string.Empty);
             rect.Height = 3000;
-            Column round = ColumnRules.Create(ColumnRules.Defaults()[3], Vector2.Zero, 0, string.Empty);
+            Column round = ColumnRules.Create(ComponentFixtures.Columns()[3], Vector2.Zero, 0, string.Empty);
             round.Height = 1000;
 
             Assert.Equal(0.22 * 0.3 * 3, ColumnRules.ConcreteVolume(rect), 9);
@@ -109,7 +110,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void ApplyLevel_Sets_Height_Only_When_By_Level()
         {
-            Column column = ColumnRules.Create(ColumnRules.Defaults()[0], Vector2.Zero, 0, string.Empty);
+            Column column = ColumnRules.Create(ComponentFixtures.Columns()[0], Vector2.Zero, 0, string.Empty);
             ColumnRules.ApplyLevel(column, "L1", 0, 3600);
             Assert.Equal(3600, column.Height);
             Assert.Equal("L1", column.LevelId);
@@ -169,7 +170,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Column_Round_Trips_Through_Envelope()
         {
-            Column column = ColumnRules.Create(ColumnRules.Defaults()[3], new Vector2(5, 6), 1, "2-C");
+            Column column = ColumnRules.Create(ComponentFixtures.Columns()[3], new Vector2(5, 6), 1, "2-C");
             column.LevelId = "lvl";
 
             DataEnvelope envelope = ColumnStorage.Serializer.Wrap(column);
@@ -205,7 +206,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void ApplyTo_Copies_Material()
         {
-            ColumnType type = ColumnRules.Defaults()[0];
+            ColumnType type = ComponentFixtures.Columns()[0];
             type.MaterialId = "stone";
             var column = new Column { TypeId = type.Id };
 

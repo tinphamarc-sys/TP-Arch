@@ -135,7 +135,7 @@ namespace TPArch.Module.Components.ViewModels
             ? string.Empty
             : $"Kiểu này đang dùng cho {_selected.Usage} dầm — đổi các dầm sang kiểu khác trước khi xóa.";
 
-        public IReadOnlyList<double> WidthOptions { get; } = new[] { 200.0, 220, 250, 300, 350, 400 };
+        public IReadOnlyList<double> WidthOptions { get; } = new[] { 200.0, 250, 300, 350, 400 };
 
         public IReadOnlyList<double> DepthOptions { get; } = new[] { 300.0, 350, 400, 450, 500, 600, 700 };
 

@@ -61,7 +61,7 @@ namespace TPArch.Module.Components.ViewModels
             new OptionItem(ColumnShape.Round, "Tròn D"),
         };
 
-        public IReadOnlyList<double> SizeOptions { get; } = new[] { 200.0, 220, 250, 300, 350, 400, 500 };
+        public IReadOnlyList<double> SizeOptions { get; } = new[] { 200.0, 250, 300, 350, 400, 450, 500, 600 };
 
         public IReadOnlyList<string> Concretes { get; } = new[] { "B15", "B20", "B22.5", "B25", "B30" };
 

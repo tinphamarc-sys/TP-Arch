@@ -90,6 +90,15 @@
   `WallRenderer.Compute(wall, space)` cắt theo cột, `WallColumnRefresher`. Cấu kiện: `ColumnCutterSource`, `ColumnRenderer.Create / Update / Erase` vẽ lại tường chạm
   chỗ cũ (dữ liệu lưu + BlockReference) + chỗ mới, cùng transaction; không đổi chỗ / tiết diện / tầng thì bỏ qua. F 754–757.
 
+### Quy chuẩn tiết diện mặc định
+
+- Người dùng chốt: tường không vữa 100 / 200; có vữa 110 (15 + 80 + 15), 230 (15 + 200 + 15); cột / dầm theo kích thước thông dụng nhà ở (200 / 250 / 300 / 350 /
+  400…); sàn 100 / 120 / 150 / ….
+- `WallTypeRules.Defaults` T100, T110 (lõi 80), T200, T230 (lõi 200, trong / ngoài), mã = bề dày tổng (`TotalThickness`, `Duplicate` đề xuất mã theo tổng), Id
+  `wt-default-t<tổng>` (khác Id cũ → tường cũ không đổi nghĩa). `ColumnRules.Defaults` C200, C200x300, C250, C300, C300x400, D300; `BeamRules.Defaults` 200×300,
+  200×400, 250×400, 250×500, 300×600; `SlabRules.Defaults` thêm S200. Ô gợi ý kích thước các bảng kiểu theo bước 50; tường gợi ý lõi 80 / 100 / 150 / 200 / 250 / 300.
+- Test hình học / thống kê chuyển sang bộ cố định `ComponentFixtures` (tiết diện cũ) — test bộ mặc định kiểm đúng quy chuẩn mới. F 758–759.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.
