@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.2.9 — 2026-11-07
+
 - THỬ NHANH: bấm `THU-NHANH.bat` trên máy chưa clone git (tải ZIP / chép file) thì script tự liên kết với GitHub, không còn báo lỗi "not a git repository".
 
 ## 0.2.8 — 2026-11-07
