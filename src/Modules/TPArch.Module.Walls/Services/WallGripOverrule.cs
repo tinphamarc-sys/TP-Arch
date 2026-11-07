@@ -235,7 +235,7 @@ namespace TPArch.Module.Walls.Services
                     WallGrip? mover = group.FirstOrDefault(g => g.VertexIndex == MoveGrip && g.Others != null);
                     if (mover != null)
                     {
-                        TempDimDisplay.Draw(Preview, TempDimRules.WallDims(wall, mover.Others!), mover.TextHeight);
+                        TempDimDisplay.Draw(Preview, TempDimRules.WallDims(wall, mover.Others!, mover.TextHeight), mover.TextHeight);
                     }
                     WallPathFrame frame = WallGripRules.FrameOf(wall);
                     foreach (WallOpening opening in wall.Openings)

@@ -97,6 +97,93 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(3000, dims[0].From.Y, 6); // giữa tường chọn (3000) nằm trong phần chung 2000..4000
         }
 
+        private const double H = 100; // cao chữ dim tạm trong test
+
+        private static bool TextsOverlap(TempDim a, TempDim b)
+        {
+            // Khung số gần đúng (như TempDimLayout): dọc nét nửa dài, ngang nửa cao chữ.
+            static (double X0, double X1, double Y0, double Y1) Box(TempDim d)
+            {
+                Vector2 c = d.LabelPoint(H);
+                double half = System.Math.Max(0.5 * H, d.Text.Length * 0.3 * H);
+                bool vertical = System.Math.Abs((d.To - d.From).X) < 1e-6;
+                return vertical ? (c.X - (0.5 * H), c.X + (0.5 * H), c.Y - half, c.Y + half) : (c.X - half, c.X + half, c.Y - (0.5 * H), c.Y + (0.5 * H));
+            }
+
+            var p = Box(a);
+            var q = Box(b);
+            return p.X0 < q.X1 && q.X0 < p.X1 && p.Y0 < q.Y1 && q.Y0 < p.Y1;
+        }
+
+        [Fact]
+        public void WallDims_Do_Not_Sit_On_Crossing_Wall()
+        {
+            // Ảnh 07/11: tường ngang (giữa đoạn x = 0) cắt qua tường đứng x = 0; phía trên tường song song chỉ bắt đầu từ góc với tường đứng → dim cũ nằm ĐÈ lên tường đứng.
+            Wall selected = Line(-3000, 0, 3000, 0, 100);
+            var others = new List<Wall>
+            {
+                Line(0, -1500, 0, 1000, 100),     // tường đứng cắt qua
+                Line(0, 1000, 3000, 1000, 100),   // phía trên, bắt đầu ở góc
+                Line(-3000, -1500, 0, -1500, 100), // phía dưới, kết thúc ở góc
+            };
+
+            List<TempDim> dims = TempDimRules.WallDims(selected, others, H);
+
+            Assert.Equal(2, dims.Count);
+            foreach (TempDim dim in dims)
+            {
+                // Nét dim (đứng) cách thân tường đứng (|x| ≤ 50) ít nhất 1,5 × cao chữ.
+                Assert.True(System.Math.Abs(dim.From.X) >= 50 + (1.5 * H) - 1e-6, $"dim ở x = {dim.From.X} đè / sát tường đứng");
+            }
+
+            Assert.True(dims[0].From.X > 0); // phía trên chỉ có tường từ x = 0 → 3000
+            Assert.True(dims[1].From.X < 0);
+        }
+
+        [Fact]
+        public void WallDims_Closed_Room_No_Duplicates_And_No_Touching_Text()
+        {
+            // Ảnh 07/11 "dính chữ": phòng kín 3800 × 2800 thông thủy — dim đứng và dim ngang cùng ở tâm phòng, số chồng lên nhau; mỗi khoảng còn hiện hai lần.
+            Wall room = new WallTemplate { Thickness = 100, Justification = WallJustification.Center }
+                .CreateWall(new[] { P(0, 0), P(3900, 0), P(3900, 2900), P(0, 2900) }, true, NewSettings());
+
+            List<TempDim> dims = TempDimRules.WallDims(room, new List<Wall>(), H);
+
+            Assert.Equal(2, dims.Count);
+            Assert.Contains(dims, d => System.Math.Abs(d.Value - 2800) < 1e-6);
+            Assert.Contains(dims, d => System.Math.Abs(d.Value - 3800) < 1e-6);
+            Assert.False(TextsOverlap(dims[0], dims[1]), "hai số dim dính nhau");
+        }
+
+        [Fact]
+        public void WallDims_Prefer_Alignment_With_Parallel_Dims()
+        {
+            // Chữ U mở lên: cánh trái x = 0 (y 4000 → 0, giữa y = 2000), đáy y = 0, cánh phải x = 6000 NGẮN (y 0 → 2400, giữa y = 1200) + tường ngoài song song
+            // từng cánh. Không ưu tiên thẳng hàng thì dim cánh phải nằm ở y = 1200, lệch dim cánh trái.
+            Wall u = new WallTemplate { Thickness = 100, Justification = WallJustification.Center }
+                .CreateWall(new[] { P(0, 4000), P(0, 0), P(6000, 0), P(6000, 2400) }, false, NewSettings());
+            var others = new List<Wall> { Line(-2000, 0, -2000, 6000, 100), Line(8000, -2000, 8000, 3000, 100) };
+
+            List<TempDim> dims = TempDimRules.WallDims(u, others, H);
+
+            List<TempDim> horizontal = dims.Where(d => System.Math.Abs((d.To - d.From).Y) < 1e-6).ToList();
+            Assert.Equal(3, horizontal.Count); // cánh trái: tới tường ngoài + tới cánh phải; cánh phải: tới tường ngoài (dim trùng cánh phải → trái bỏ)
+            Assert.All(horizontal, d => Assert.Equal(horizontal[0].From.Y, d.From.Y, 6)); // một đường chung
+        }
+
+        [Fact]
+        public void WallDims_Keep_Dim_When_No_Clear_Place()
+        {
+            // Tường vuông góc phủ kín phần chồng → không chỗ sạch, vẫn có dim (cách cũ) để Tab / gõ số vẫn dùng được.
+            Wall selected = Line(0, 0, 400, 0, 100);
+            var others = new List<Wall> { Line(0, 1000, 400, 1000, 100), Line(200, -500, 200, 1500, 100) };
+
+            List<TempDim> dims = TempDimRules.WallDims(selected, others, H);
+
+            Assert.Single(dims);
+            Assert.Equal(900, dims[0].Value, 6);
+        }
+
         [Fact]
         public void WallDims_Bent_Wall_Has_Dims_Per_Segment_And_Moves_One_Segment()
         {

@@ -56,6 +56,15 @@
 - Người dùng chốt Đá = **GRAVEL** (có sẵn AutoCAD) thay AGAVEL; gộp "Tấm tường" + "Panel" (trùng — người dùng khoanh) thành một dòng `wall-panel`
   "Tấm tường / panel", mã TT, không hatch (18 vật liệu).
 
+### Dim ảo tự né (ảnh "dim đè tường", "dính chữ"; người dùng thêm "ưu tiên thẳng hàng")
+
+- Gốc: `TempDimRules.SegmentDims` đặt dim máy móc ở giữa đoạn kẹp vào phần chồng theo TIM → rơi lên tường vuông góc ở góc; phòng kín dim đứng + ngang ở tâm → số
+  dính; mỗi khoảng còn hiện hai lần (đoạn A→B và B→A).
+- Core: `SegmentCandidates` + `FreeStations` (phần chồng trừ chỗ thân tường cắt ngang dải đo, chừa 1,5 × cao chữ), bỏ dim trùng, `TempDimLayout` (thẳng hàng → giữa →
+  lan ra; số trượt dọc nét; kiểm khung chữ / nét bằng hình chữ nhật xoay). `TempDim.LabelPoint / UpNormal / LabelShift` (display gọi Core). `WallDims` /
+  `WallDrawDims.Compute` nhận cao chữ; module truyền ở `TempDimService`, `WallGripOverrule`, vẽ tường, lệnh dời theo số. Test tái hiện 2 ảnh + thẳng hàng (đã
+  thử tắt phần thẳng hàng → test đỏ). F 747–749.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.

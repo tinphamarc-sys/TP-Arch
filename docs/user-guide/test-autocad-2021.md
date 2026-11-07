@@ -833,6 +833,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 744 | ⚙ Tiêu chuẩn › Vật liệu: bấm ô Mã / Tên / Mật độ để sửa; làm tương tự ở bảng Layer, bảng Phím tắt | Ô đang sửa nền tối như bảng, chữ sáng — không còn ô trắng |
 | 745 | Bảng Vật liệu: tên dài ("BT lót (gạch vỡ, đá)", "Đất tự nhiên (san nền)") | Tên dài có "…" khi bị cắt, rê chuột hiện đủ tên |
 | 746 | Máy chưa có một mẫu (vd. BT-01) | Ô hình của vật liệu đó viền cam, rê chuột nhắc cài; trên bảng có dòng cam "Máy chưa có mẫu: BT-01…"; bấm ô › Thêm thư viện → hết viền cam, hết dòng cam |
+| 747 | Chọn tường ngang cắt qua tường đứng, phía trên có tường song song bắt đầu ở góc (như ảnh 07/11) | Dim ảo nằm ở khoảng trống, KHÔNG đè lên tường đứng; số cách tường |
+| 748 | Chọn tường kín (phòng chữ nhật) | Chỉ một dim ngang + một dim đứng (không trùng); hai số không dính nhau (số trượt dọc nét khi vướng) |
+| 749 | Chọn tường chữ U / E, kéo grip dời tường, vẽ tường mới cạnh tường cũ | Các dim cùng phương nằm trên một đường khi được; Tab / bấm số vẫn gõ được đúng dim |
 
 ## G. Gửi kết quả cho Claude
 

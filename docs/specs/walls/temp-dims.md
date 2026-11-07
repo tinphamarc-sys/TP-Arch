@@ -12,6 +12,12 @@ số xác định vị trí; ô bước nhảy (5 / 10 / 15…) để kéo chu�
   theo (`TempDim.Segment`, `TempDimRules.MoveWall(…, segment)`). Tường có cung: chưa có dim.
 - Hai dim của một đoạn nằm trên CÙNG một đường (29/10, ảnh "các dim ảo không thẳng hàng"): ở giữa đoạn, dời vào phần chồng chung của hai phía nếu giữa đoạn
   nằm ngoài; không có phần chung → mỗi phía ở chỗ gần giữa đoạn nhất trong phần chồng của nó.
+- **Tự xếp chỗ** (07/11, ảnh "dim đè tường" + "dính chữ", người dùng thêm "ưu tiên thẳng hàng") — Core `TempDimLayout`:
+  - dim KHÔNG đặt chỗ thân tường khác (mọi phương, kể cả đoạn kề của chính tường) cắt ngang khoảng đo; chừa 1,5 × cao chữ hai bên cho số;
+  - thứ tự thử: thẳng hàng với dim cùng phương đã đặt → giữa đoạn → lan ra hai bên; số thử giữa nét rồi trượt dọc nét; nhận chỗ đầu tiên số không chạm số / nét
+    dim khác (nét cắt nhau được, như CAD);
+  - tường kín / chữ U: dim đoạn A → B và B → A cùng khoảng chỉ hiện một;
+  - không chỗ sạch → vẫn hiện (giữa phần chồng) để Tab / gõ số vẫn dùng được. Áp cho chọn tường, kéo grip và đang vẽ (cùng hàm).
 - Chọn MỘT cửa (bấm lên ô / cánh cửa) → 2 dim dọc tường: nách / cửa khác / tường cắt qua gần nhất phía đầu → mép cửa, mép cửa → phía cuối.
 - Dim là hình tạm (TransientPreview, không vào bản vẽ / UNDO): **nét đứt màu cam** (ACI 30), số cam sáng (ACI 31), số luôn ở cùng một phía
   của nét (trên; dim đứng: bên trái); xóa khi bỏ chọn hoặc bắt đầu lệnh, vẽ lại khi lệnh xong. Dim đang gõ số: nét liền vàng (góp ý 20/10).
