@@ -17,12 +17,12 @@ Mỗi lúc chỉ cho **một** AI làm trên một PR. Chat thường không k�
 
 ### Cách A — `THU-NHANH.bat` (nhanh, khuyên dùng, ~2 phút)
 
-**Chuẩn bị một lần** trên PC (PowerShell):
-```powershell
-cd "D:\Vide code\TP-Arch"
-git checkout main
-git pull
-```
+**Chuẩn bị một lần** trên PC:
+1. Cài **Git** nếu chưa có: https://git-scm.com/download/win (cài xong mở lại cửa sổ lệnh).
+2. Có thư mục dự án bằng **một** trong hai cách:
+   - **Clone** (khuyên dùng): mở PowerShell → `git clone https://github.com/tinphamarc-sys/TP-Arch.git "D:\Vide code\TP-Arch"`
+   - **Hoặc** tải ZIP từ GitHub → giải nén vào `D:\Vide code\TP-Arch` (script sẽ tự liên kết với GitHub lần đầu chạy).
+
 Thư mục `D:\Vide code\TP-Arch` từ giờ chỉ là **bản sao để thử** — không sửa tay trong đó; code thật nằm trên GitHub.
 
 **Mỗi lần thử:**

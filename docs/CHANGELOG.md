@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- THỬ NHANH: bấm `THU-NHANH.bat` trên máy chưa clone git (tải ZIP / chép file) thì script tự liên kết với GitHub, không còn báo lỗi "not a git repository".
+
 ## 0.2.8 — 2026-11-07
 
 - Giao diện mới đồng bộ toàn tool: chú thích rê chuột, ô tick, thanh tiến độ cùng tông sáng / tối; thông báo nhỏ ở đáy palette khi xong việc (vẽ lại, cập nhật, triển khai, áp đối tác) hoặc có lỗi; thanh tiến độ ở thanh trạng thái khi cập nhật nhiều.
