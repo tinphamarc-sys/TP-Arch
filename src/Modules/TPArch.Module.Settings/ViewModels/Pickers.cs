@@ -13,5 +13,8 @@ namespace TPArch.Module.Settings.ViewModels
     public interface IHatchPicker
     {
         string? Pick(string current);
+
+        /// <summary>Máy có mẫu hatch này (đọc được định nghĩa) — chưa đọc được danh sách thì coi như có.</summary>
+        bool IsAvailable(string pattern);
     }
 }

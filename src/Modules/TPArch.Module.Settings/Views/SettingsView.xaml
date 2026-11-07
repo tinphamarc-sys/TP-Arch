@@ -43,6 +43,22 @@
       <Style x:Key="NumberEdit" TargetType="TextBox">
         <Setter Property="TextAlignment" Value="Right" />
       </Style>
+      <!-- Tên dài (bảng vật liệu): cắt "…" + rê chuột xem đủ -->
+      <Style x:Key="NameCell" TargetType="TextBlock">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+      </Style>
+      <!-- Ô hình hatch: viền cam khi máy chưa có mẫu -->
+      <Style x:Key="HatchSwatch" TargetType="Rectangle">
+        <Setter Property="Stroke" Value="{DynamicResource Tpa.Border}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding HatchMissing}" Value="True">
+            <Setter Property="Stroke" Value="{DynamicResource Tpa.Warn}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
       <!-- Ô bấm được trong bảng (hatch, màu): phẳng, sáng khi rê chuột -->
       <Style x:Key="CellButton" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
@@ -138,14 +154,15 @@
             </StackPanel>
             <TextBlock Text="{Binding MaterialsSummary}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" Margin="2,0,0,0" />
           </DockPanel>
+          <TextBlock Text="{Binding MissingPatternsText}" Style="{StaticResource Note}" Foreground="{DynamicResource Tpa.Warn}" Margin="2,2,0,2" />
           <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial}">
             <DataGrid.Columns>
               <DataGridTextColumn Width="46" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}">
                 <DataGridTextColumn.Header>
-                  <TextBlock Text="Mã" ToolTip="Ký hiệu vật liệu (GDN, BT…)" />
+                  <TextBlock Text="Mã" ToolTip="Ký hiệu vật liệu (TG, BTCT…)" />
                 </DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
+              <DataGridTextColumn Width="*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ElementStyle="{StaticResource NameCell}">
                 <DataGridTextColumn.Header>
                   <TextBlock Text="Tên" />
                 </DataGridTextColumn.Header>
@@ -157,7 +174,7 @@
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
                     <Button Style="{StaticResource CellButton}" Command="{Binding PickHatchCommand}" ToolTip="{Binding HatchLabel}">
-                      <Rectangle Width="34" Height="16" Stroke="{DynamicResource Tpa.Border}" StrokeThickness="1"
+                      <Rectangle Width="34" Height="16" Style="{StaticResource HatchSwatch}"
                                  Fill="{Binding Hatch, Converter={StaticResource HatchPreview}, TargetNullValue={StaticResource Tpa.Preview.Background}}" />
                     </Button>
                   </DataTemplate>

@@ -45,6 +45,14 @@
   (đúng file theo `db.Measurement`). `WallRenderer`, `ColumnRenderer` (tỉ lệ trong khóa block), `RoomDeployRenderer` (tỷ lệ riêng từng khung) dùng tỉ lệ tự tính.
   ⚙ Tiêu chuẩn cột "Mật độ". `standards/materials.json` 19 vật liệu; Builtin bê tông BT-01. F 739–743.
 
+### Ảnh tab Tiêu chuẩn sau bộ vật liệu mới
+
+- Ô Mã dòng đang sửa nền trắng: `DataGridTextColumn` tạo TextBox style riêng (không nhận `Tpa.TextBox`), `NumberEdit` cũng không kế thừa theme → 61 cột chữ
+  toàn tool bị → sửa một chỗ `DataGridBehaviors.OnPreparingCellForEdit` (gán màu theme cho ô nhập của mọi `Tpa.DataGrid`).
+- Tên "Bê tông gạch vỡ, đá (BT lót" bị cắt cụt → `NameCell` cắt "…" + chú thích đủ; đổi tên thành "BT lót (gạch vỡ, đá)".
+- Ô hatch Đá (AGAVEL) đen trơn = máy KHÔNG có mẫu AGAVEL → `IHatchPicker.IsAvailable`, `MaterialRowViewModel.HatchMissing` (viền cam, chú thích hướng dẫn cài),
+  `SettingsViewModel.MissingPatternsText` (dòng cam trên bảng), đọc lại sau mỗi lần mở bảng chọn mẫu. Hỏi người dùng AGAVEL hay GRAVEL (mẫu đá có sẵn AutoCAD). F 744–746.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.

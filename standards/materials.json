@@ -7,7 +7,7 @@
     { "id": "wall-panel", "name": "Tấm tường", "code": "", "hatch": "", "hatchScale": 200, "hatchSpacing": 2 },
     { "id": "panel", "name": "Panel", "code": "", "hatch": "", "hatchScale": 200, "hatchSpacing": 2 },
     { "id": "concrete", "name": "Bê tông cốt thép", "code": "BTCT", "hatch": "BT-01", "hatchScale": 2, "hatchSpacing": 2 },
-    { "id": "lean-concrete", "name": "Bê tông gạch vỡ, đá (BT lót)", "code": "BTL", "hatch": "GOST_GLASS", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "lean-concrete", "name": "BT lót (gạch vỡ, đá)", "code": "BTL", "hatch": "GOST_GLASS", "hatchScale": 200, "hatchSpacing": 2 },
     { "id": "stone", "name": "Đá", "code": "DA", "hatch": "AGAVEL", "hatchScale": 200, "hatchSpacing": 3 },
     { "id": "grass", "name": "Thảm cỏ, cây xanh", "code": "CX", "hatch": "CROSS", "hatchScale": 200, "hatchSpacing": 3 },
     { "id": "earth", "name": "Đất tự nhiên (san nền)", "code": "DAT", "hatch": "HOUND", "hatchScale": 200, "hatchSpacing": 3 },
