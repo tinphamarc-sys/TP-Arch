@@ -32,13 +32,16 @@ try {
         throw 'Máy chưa cài Git. Tải ở https://git-scm.com/download/win, cài xong chạy lại.'
     }
 
-    $justInitialized = $false
+    $isEmptyRepo = $false
     if (-not (Test-Path (Join-Path $root '.git'))) {
         Write-Host "`nThư mục chưa liên kết với GitHub — đang thiết lập lần đầu..." -ForegroundColor Yellow
         Invoke-Git init --quiet
         Invoke-Git remote add origin 'https://github.com/tinphamarc-sys/TP-Arch.git'
-        $justInitialized = $true
+        $isEmptyRepo = $true
         Write-Host 'Đã liên kết. Lần đầu lấy code sẽ lâu hơn bình thường.' -ForegroundColor Yellow
+    } else {
+        & git rev-parse --verify --quiet HEAD 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) { $isEmptyRepo = $true }
     }
 
     Write-Host "`n=== 1/3 Lấy danh sách nhánh từ GitHub ===" -ForegroundColor Cyan
@@ -69,12 +72,12 @@ try {
 
     Write-Host "`n=== 2/3 Chuyển bản sao trên máy sang nhánh $Branch ===" -ForegroundColor Cyan
     # Bản sao trên máy không dùng để sửa tay; nếu lỡ có thay đổi thì cất vào stash (lấy lại được: git stash list).
-    # Bỏ qua stash khi vừa init — file có sẵn không phải thay đổi cần giữ, checkout sẽ ghi đè.
-    if (-not $justInitialized -and (& git status --porcelain)) {
+    # Bỏ qua stash khi repo rỗng (vừa init hoặc lần trước init hỏng) — file ZIP không phải thay đổi cần giữ.
+    if (-not $isEmptyRepo -and (& git status --porcelain)) {
         Write-Warning 'Thư mục có thay đổi chưa lưu lên GitHub — cất vào git stash để không mất.'
         Invoke-Git stash push --include-untracked --message "THU-NHANH $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
     }
-    if ($justInitialized) {
+    if ($isEmptyRepo) {
         Invoke-Git checkout --quiet --force -B $Branch "origin/$Branch"
     } else {
         Invoke-Git checkout --quiet -B $Branch "origin/$Branch"
