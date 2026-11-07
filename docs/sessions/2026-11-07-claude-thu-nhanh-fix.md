@@ -29,6 +29,12 @@
 - Người dùng hỏi plugin superpowers giúp gì → không cài (dự án đã có spec → duyệt → test → review; plugin chỉ Claude dùng được, worktree / tự đề nghị merge
   vướng quy trình, nhiều subagent tốn). Lấy 2 ý vào `AGENTS.md` mục "Trước khi báo xong": chạy thử thật đủ trường hợp; sửa lỗi phải tìm gốc trước.
 
+### Quy tắc từ mattpocock/skills (github.com/mattpocock/skills)
+
+- Không cài (nhiều skill dựa vào issue tracker, tạo chỗ tài liệu riêng). Lấy 2 ý: `AGENTS.md` "Đầu phiên" bước 3 — chức năng mới chưa có spec thì hỏi người dùng
+  từng câu một tới hết mơ hồ (ý `grill-me`); `docs/glossary.md` mới — người dùng nói ↔ tên trong code ↔ spec, mọi tên đã kiểm bằng grep (ý `domain-modeling`).
+- Ý 3 (rà kiến trúc định kỳ) không cần thêm gì: người dùng nói "rà kiến trúc" khi muốn.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.

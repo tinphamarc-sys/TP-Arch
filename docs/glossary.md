@@ -1,0 +1,110 @@
+# Thuật ngữ TP-Arch — người dùng nói ↔ tên trong code
+
+> AI đọc file này TRƯỚC khi đặt tên lớp / lệnh / chữ giao diện hoặc viết spec. Người dùng dùng một từ mới (hoặc một từ hiểu theo nghĩa khác) → thêm / sửa dòng ở đây
+> trong cùng PR. Tên trong code là tên THẬT (đã kiểm bằng grep) — đổi tên lớp thì sửa dòng tương ứng.
+
+## Quy trình & dự án
+
+| Người dùng nói | Tên trong code | Ở đâu |
+| --- | --- | --- |
+| Dự án, thông tin dự án | `ProjectModel`, `ProjectInfo` | Core `Project/`, module `Project`, spec `project/README.md` |
+| Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
+| Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
+| Tầng đang vẽ | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |
+| Cos, cao độ, ký hiệu cos | `LevelMark` (ký hiệu), cao độ tầng `BuildingLevel` | lệnh `TPA_LEVELMARK` |
+| Quy trình 8 bước (tab Dự án) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
+| ⚙ Tiêu chuẩn | `ProjectSettings` (lưu trong bản vẽ) | Core `Settings/`, module `Settings`, spec `settings/` |
+| Khung tên | `TitleBlockSettings`, `TitleInfo` | Core `Settings/` |
+| Vật liệu, hatch vật liệu | `MaterialDefinition`, `ConstructionMaterials` | Core `Settings/`, `Hatching/` |
+| Layer chuẩn | `LayerDefinition`, `LayerIds` | Core `Settings/`, `standards/layers.json` |
+| Quy tắc đặt tên | `NamingSettings`, `NamingRule` | spec `settings/naming-rules.md` |
+
+## Trục, lưới
+
+| Người dùng nói | Tên trong code | Ở đâu |
+| --- | --- | --- |
+| Lưới trục (cả bộ) | `GridSystem` (v2), `AxisGrid` (v1 cũ) | Core `Grids/`, spec `project/grid-v2.md` |
+| Lưới đã đặt trên bản vẽ | `PlacedGrid` | Core `Grids/` |
+| Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
+| Bảng lưới | lệnh `TPA_GRID_FORM` | module `Project` |
+| Nét CAD → trục | lệnh `TPA_GRID_FROM_CURVES` | spec `project/grid-v2.md` |
+
+## Tường, cửa
+
+| Người dùng nói | Tên trong code | Ở đâu |
+| --- | --- | --- |
+| Tường | `Wall` | Core `Walls/`, module `Walls`, spec `walls/` |
+| Kiểu tường (T110, T220…) | `WallType` | lệnh `TPA_WALLTYPES`, spec `walls/wall-types.md` |
+| Thiết lập lúc vẽ tường (đường vẽ, lệch, cao…) | `WallTemplate` | lệnh `TPA_WALL_DRAW` |
+| Đường vẽ (mép trái / tim / mép phải) | `WallTemplate` + phím F | spec `walls/wall-draw.md` |
+| Nối góc tường | `WallJoins` | spec `walls/wall-joins.md` |
+| Tách / gộp / bo góc tường | `WallSplit`, `WallMerge`, `WallCorner` | lệnh `TPA_WALL_SPLIT`, `TPA_WALL_MERGE`, `TPA_WALL_FILLET` |
+| Cửa, cửa sổ, lỗ mở (trên tường) | `WallOpening` | lệnh `TPA_OPENING_PLACE`, spec `walls/opening.md` |
+| Kiểu cửa (D1, D2, S1…) | `DoorType` | lệnh `TPA_DOORTYPES`, spec `walls/door-types.md` |
+| Loại cửa (đi / sổ / vách…) | lệnh `TPA_DOOR_CATEGORIES` | tab Cửa › Loại cửa |
+| Thư viện cửa, mẫu cửa | `DoorModel` | lệnh `TPA_DOORLIB`, spec `walls/door-library.md` |
+| Cửa block động | `DoorBlockMap` | Core `Walls/DynamicDoors.cs` |
+| Thiết lập lúc đặt cửa | `OpeningTemplate`, `OpeningStyle` | Core `Walls/` |
+| Lanh tô | `Lintel` | spec `components/lintels.md` |
+
+## Cấu kiện, nội thất
+
+| Người dùng nói | Tên trong code | Ở đâu |
+| --- | --- | --- |
+| Cột, kiểu cột | `Column`, `ColumnType` | Core `Components/`, spec `components/columns.md` |
+| Dầm, kiểu dầm | `Beam`, `BeamType` | spec `components/beams.md` |
+| Sàn, kiểu sàn | `Slab`, `SlabType` | spec `components/slabs.md` |
+| Phòng | `Room` | Core `Interior/`, spec `interior/rooms.md` |
+| Đồ nội thất | `Furniture` | spec `interior/furniture.md` |
+
+## Bản vẽ, chú thích
+
+| Người dùng nói | Tên trong code | Ở đâu |
+| --- | --- | --- |
+| Mặt bằng (bản vẽ theo kịch bản) | `PlanView`, `ScenarioView` | spec `project/scenarios.md`, lệnh `TPA_SCENARIO_VIEW` |
+| Kịch bản bản vẽ, mẫu khung nhìn | `ViewTemplate` | lệnh `TPA_VIEW_TEMPLATES` |
+| Mặt cắt, đường cắt | `SectionView`, `SectionCut` | spec `project/sections.md`, lệnh `TPA_SECTION` |
+| Mặt đứng (công trình) | lệnh `TPA_ELEVATION_VIEW` | module `Project` |
+| Trích đoạn, chi tiết | `DetailView` | Core `Project/DetailViews.cs` |
+| Triển khai phòng (mặt bằng + mặt cắt A–D một phòng) | `RoomDeploy` | spec `project/room-deploy.md`, lệnh `TPA_ROOM_DEPLOY` |
+| Khung bản vẽ, khổ giấy | `SheetFrame`, `SheetPapers` | Core `Sheets/`, lệnh `TPA_SHEET_NEW` |
+| Danh mục bản vẽ | `SheetIndex` | lệnh `TPA_SHEET_INDEX` |
+| Tag (tường, cửa, phòng) | `TagSymbol`, `TagSymbolSettings` | spec `project/tags-v2.md`, lệnh `TPA_TAG` |
+| Dim tự động | lệnh `TPA_DIM_AUTO` | spec `project/annotations.md` |
+| Bảng thống kê | `ToolTables` (AutoCAD Table) | lệnh `TPA_*_SCHEDULE` |
+
+## Đối tác, dữ liệu
+
+| Người dùng nói | Tên trong code | Ở đâu |
+| --- | --- | --- |
+| Tương thích đối tác | ADR-0011 | spec `interop/README.md` |
+| Vân tay (dấu tool ghi) | `BimFingerprint`, `Fingerprints.Stamp` | Core `Interop/`, Cad `Interop/` |
+| Áp thay đổi file đối tác | `PartnerAppliers`, `ChangeScanner` | lệnh `TPA_PARTNER_SCAN`, tab Đối tác |
+| Đồng bộ sau khi sửa bằng lệnh AutoCAD | `EditSync` | Cad `Interop/` |
+| Nhận nuôi block thư viện | `Adopters` | lệnh `TPA_ADOPT` |
+| Block có tên + thuộc tính của tool | `ToolBlocks` | Cad `Interop/` |
+
+## Giao diện
+
+| Người dùng nói | Tên trong code | Ở đâu |
+| --- | --- | --- |
+| Palette, thanh icon | `TpaShell`, `PaletteTabIds` | UI `Shell/`, spec `ui/README.md` |
+| Mini panel (bảng nhỏ giữa màn hình) | `QuickPanelWindow` | UI `QuickPanel/` |
+| Bảng giữa màn hình | cửa sổ WPF, chân bảng `Tpa.Dialog.Footer` | spec `ui/design-system.md` |
+| Thông báo nhỏ | `Toasts` | UI `Feedback/` |
+| Dòng gợi ý | `HintBar` | UI `Controls/` |
+| Tab trống | `EmptyState` | UI `Controls/` |
+| Chế độ sáng / tối, màu | `TpaPalette`, `ThemeColors` | UI `Themes/`, Core `Feedback/` |
+| Hình tạm (nét đứt cam) | `TransientPreview` | Cad |
+| Phím tắt, gõ tắt (F1, TR1…) | `ShortcutRules`, `KeyHook` | spec `ui/shortcuts.md` |
+| Thiết lập nhớ trên máy | `ToolState` (Core `UserState`), `CommandMemory` | AGENTS.md quy tắc 22 |
+
+## Từ dễ nhầm
+
+- **Cos** = cao độ (±0.000, +3.300), KHÔNG phải mặt đứng. Mặt đứng = elevation view; trong code `LevelMark` là ký hiệu cos.
+- **Trục** = một đường trục (A, B, 1, 2…); **lưới** = cả bộ trục. Đừng gọi một trục là "lưới".
+- **Kiểu** = type có tên như Revit (T110, D1, C1…), thông số chung; thông số riêng từng đối tượng chỉ sửa ở mini panel.
+- **Loại cửa** (nhóm: cửa đi / cửa sổ / vách) ≠ **kiểu cửa** (D1, D2…).
+- **Triển khai** = bộ bản vẽ chi tiết MỘT phòng (tab Triển khai), không phải "triển khai" phần mềm. Phát hành phần mềm = "phát hành".
+- **Tiêu chuẩn** (⚙) = hồ sơ theo ISO lưu trong bản vẽ (layer, vật liệu, chữ…); thiết lập của một công cụ đặt cạnh công cụ đó, không vào Tiêu chuẩn.
+- **Cập nhật** (tool) = tải bản mới; **⟳ vẽ lại** = sinh lại hình từ dữ liệu trong bản vẽ.
