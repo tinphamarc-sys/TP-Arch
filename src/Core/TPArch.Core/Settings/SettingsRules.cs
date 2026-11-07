@@ -15,13 +15,6 @@ namespace TPArch.Core.Settings
         public static double WallHeight(ProjectSettings settings) =>
             settings.WallHeight.Manual ? settings.WallHeight.ManualValue : ComputedWallHeight(settings.Levels);
 
-        /// <summary>
-        /// Tỉ lệ hatch đổi TỈ LỆ THUẬN với tỷ lệ bản vẽ: 200 ở 1:50 → 400 ở 1:100 (mẫu hatch trên giấy giữ nguyên độ dày nét).
-        /// <paramref name="hatchScaleAtUnit"/> = tỉ lệ hatch ÷ tỷ lệ bản vẽ lúc người dùng đặt nó. Làm tròn 2 chữ số.
-        /// </summary>
-        public static double HatchScaleFor(double hatchScaleAtUnit, double drawingScale) =>
-            System.Math.Round(hatchScaleAtUnit * drawingScale, 2);
-
         /// <summary>Cao độ đáy dầm = sàn trên − cao dầm.</summary>
         public static double BeamBottomElevation(LevelSettings levels) =>
             levels.UpperSlabElevation - levels.BeamDepth;

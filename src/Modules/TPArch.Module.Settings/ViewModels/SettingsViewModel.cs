@@ -78,15 +78,6 @@ namespace TPArch.Module.Settings.ViewModels
                 if (Change(ref _drawingScale, value))
                 {
                     OnPropertyChanged(nameof(TextHeightText));
-
-                    // Tỉ lệ hatch của vật liệu đổi tỉ lệ thuận theo tỷ lệ bản vẽ (1:50 → 1:100: 200 → 400).
-                    if (!_loading)
-                    {
-                        foreach (MaterialRowViewModel row in Materials)
-                        {
-                            row.ApplyDrawingScale(value);
-                        }
-                    }
                 }
             }
         }
@@ -245,7 +236,6 @@ namespace TPArch.Module.Settings.ViewModels
                 foreach (MaterialDefinition m in _loaded.Materials)
                 {
                     var row = new MaterialRowViewModel(m, MarkDirty, _hatchPicker);
-                    row.RememberDrawingScale(_loaded.DrawingScale);
                     Materials.Add(row);
                 }
 
@@ -314,7 +304,6 @@ namespace TPArch.Module.Settings.ViewModels
                 new MaterialDefinition(NewId("material"), "Vật liệu mới", string.Empty, string.Empty, 200),
                 MarkDirty,
                 _hatchPicker);
-            row.RememberDrawingScale(DrawingScale);
             Materials.Add(row);
             SelectedMaterial = row;
             MarkDirty();

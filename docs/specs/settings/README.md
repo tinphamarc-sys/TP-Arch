@@ -12,7 +12,9 @@
 ## Giá trị mẫu từ palette gốc
 
 - Tỷ lệ 1:50 → cao chữ 125.
-- Vật liệu: Gạch đất sét nung (GDN, ANSI31, 200), Gạch không nung (GKN, CROSS, 200), Gạch bê tông khí chưng áp (AAC, NET3, 200).
+- Vật liệu (bảng hatch công ty, 07/11 — `standards/materials.json`): Tường gạch (TG, ANSI31), Tường chịu lửa (TCL, ANSI38), BTCT (BT-01), BT lót (GOST_GLASS), Đá (AGAVEL),
+  Thảm cỏ (CROSS), Đất tự nhiên (HOUND), Lớp tôn nền (DOTS), Gỗ (WOOD7), Gỗ cắt qua (WOOD2), Tôn sóng (ANSI33), Tôn giả ngói (PLAST), Ngói (AR-RSHKE) + vữa / gạch lát / thạch cao.
+  Mỗi vật liệu có **mật độ** (khoảng nét khi in, mm); tỉ lệ hatch tự tính theo tỷ lệ bản vẽ (ADR-0018).
 - Loại cửa: Cửa sổ W, Vách kính VK, Ô thủng OT, Cửa thép CT, Cửa gỗ CG (+ Cửa đi D theo ghi chú D-1).
 - Cao độ chân tường 0, sàn trên 3600, cao dầm 400 → chiều cao tường 3200.
 - 11 layer: tim tường 8, mép tường 32, trát trong 4, trát ngoài 6, hatch nền 8, ghi chú 3, cửa 2, ghi chú cửa 2, cột 1, text 7, dim 8.

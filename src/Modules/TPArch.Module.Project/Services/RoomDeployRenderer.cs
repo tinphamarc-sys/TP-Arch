@@ -413,7 +413,7 @@ namespace TPArch.Module.Project.Services
             foreach (DeployHatch hatch in view.Hatches)
             {
                 DeployHatch captured = hatch;
-                Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, () => Fill(space, captured, o));
+                Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, () => Fill(space, captured, o, scale));
             }
 
             index = 0;
@@ -642,7 +642,7 @@ namespace TPArch.Module.Project.Services
             return entity;
         }
 
-        private Entity? Fill(BlockTableRecord space, DeployHatch hatch, Vector2 o)
+        private Entity? Fill(BlockTableRecord space, DeployHatch hatch, Vector2 o, double viewScale)
         {
             List<IReadOnlyList<Vector2>> loops = hatch.Loops.Select(l => (IReadOnlyList<Vector2>)l.Select(p => p + o).ToList()).ToList();
             if (loops.Count == 0)
@@ -668,7 +668,9 @@ namespace TPArch.Module.Project.Services
 
             try
             {
-                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatch.Scale > 0 ? hatch.Scale : 1, DeployLayer(DeployLayers.Hatch));
+                // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ RIÊNG của khung nhìn (1:20 / 1:50…) — ADR-0018.
+                double hatchScale = HatchPatternCatalog.ScaleFor(_db, hatch.Pattern, hatch.PaperSpacing, viewScale, hatch.Scale > 0 ? hatch.Scale : 1);
+                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch));
                 _capture?.Add(h);
                 return h;
             }
@@ -975,7 +977,8 @@ namespace TPArch.Module.Project.Services
             sb.Append(JsonCodec.Serialize(input.Construction));
             foreach (MaterialDefinition material in input.Materials)
             {
-                sb.Append(material.Id).Append(material.Hatch).Append(material.HatchScale.ToString(CultureInfo.InvariantCulture));
+                sb.Append(material.Id).Append(material.Hatch).Append(material.HatchScale.ToString(CultureInfo.InvariantCulture))
+                    .Append('/').Append(material.HatchSpacing.ToString(CultureInfo.InvariantCulture));
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));

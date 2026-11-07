@@ -29,7 +29,7 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "name", Order = 2)]
         public string Name { get; set; }
 
-        /// <summary>Ký hiệu: GDN, GKN, AAC...</summary>
+        /// <summary>Ký hiệu: TG, BTCT, TCL...</summary>
         [DataMember(Name = "code", Order = 3)]
         public string Code { get; set; }
 
@@ -37,8 +37,13 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "hatch", Order = 4)]
         public string Hatch { get; set; }
 
+        /// <summary>Tỉ lệ hatch cũ (số cố định) — chỉ dùng dự phòng khi không đọc được định nghĩa mẫu; tỉ lệ thật tự tính từ <see cref="HatchSpacing"/> (ADR-0018).</summary>
         [DataMember(Name = "hatchScale", Order = 5)]
         public double HatchScale { get; set; }
+
+        /// <summary>Mật độ hatch = khoảng nét khi in (mm trên giấy). Tỉ lệ hatch tự tính theo tỷ lệ bản vẽ (<c>HatchDensity.Scale</c>).</summary>
+        [DataMember(Name = "hatchSpacing", Order = 6)]
+        public double HatchSpacing { get; set; } = Hatching.HatchDensity.DefaultPaperSpacing;
 
         public bool HasHatch => !string.IsNullOrWhiteSpace(Hatch);
 
@@ -50,6 +55,7 @@ namespace TPArch.Core.Settings
             Code = string.Empty;
             Hatch = string.Empty;
             HatchScale = 200;
+            HatchSpacing = Hatching.HatchDensity.DefaultPaperSpacing;
         }
 
         [OnDeserialized]

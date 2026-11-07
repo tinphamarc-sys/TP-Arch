@@ -608,11 +608,13 @@ namespace TPArch.Module.Walls.Services
                 return;
             }
 
+            // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ bản vẽ (ADR-0018), không dùng số cố định.
+            double scale = HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _settings.DrawingScale, material.HatchScale);
             foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in shape.HatchRegions)
             {
                 try
                 {
-                    _tr.AppendHatch(block, region, material.Hatch, material.HatchScale, Layer(LayerIds.WallHatch));
+                    _tr.AppendHatch(block, region, material.Hatch, scale, Layer(LayerIds.WallHatch));
                 }
                 catch (Autodesk.AutoCAD.Runtime.Exception ex)
                 {

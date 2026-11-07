@@ -35,11 +35,22 @@
   từng câu một tới hết mơ hồ (ý `grill-me`); `docs/glossary.md` mới — người dùng nói ↔ tên trong code ↔ spec, mọi tên đã kiểm bằng grep (ý `domain-modeling`).
 - Ý 3 (rà kiến trúc định kỳ) không cần thêm gì: người dùng nói "rà kiến trúc" khi muốn.
 
+### Bộ hatch vật liệu theo bảng công ty + tỉ lệ hatch tự tính (ADR-0018)
+
+- Người dùng gửi bảng "Tên gọi — hatch" của công ty, chốt qua 4 câu hỏi: BTCT = BT-01; bỏ gạch nung / không nung / AAC (còn "Tường gạch" ANSI31, giữ id `brick-fired`);
+  đá AGAVEL, gỗ WOOD7, gỗ cắt qua WOOD2; tôn nền DOTS. Rồi yêu cầu: tỉ lệ hatch phải TỰ TÍNH theo tỷ lệ bản vẽ, không quá dày / thưa.
+- Gốc lỗi: `hatchScale` cố định + AutoCAD đọc acadiso.pat / acad.pat theo MEASUREMENT (chênh 25,4) + triển khai phòng dùng một tỉ lệ cho khung 1:20 / 1:50 + cột hằng 10.
+- Core `Hatching/HatchDensity` (khoảng nét gốc từ định nghĩa .pat, tỉ lệ = mật độ × tỷ lệ ÷ gốc, test); `MaterialDefinition.HatchSpacing` (mặc định 2 mm, không tăng
+  schema); `DeployHatch.PaperSpacing`; `SettingsValidator` kiểm mật độ; bỏ `SettingsRules.HatchScaleFor`. Cad `HatchPatternCatalog.Find(name, db)` / `ScaleFor`
+  (đúng file theo `db.Measurement`). `WallRenderer`, `ColumnRenderer` (tỉ lệ trong khóa block), `RoomDeployRenderer` (tỷ lệ riêng từng khung) dùng tỉ lệ tự tính.
+  ⚙ Tiêu chuẩn cột "Mật độ". `standards/materials.json` 19 vật liệu; Builtin bê tông BT-01. F 739–743.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.
 - `THU-NHANH` chạy thử bằng `pwsh` 7.4 trên Linux (GitHub thay bằng bản sao bare qua `url.insteadOf`): tải ZIP lần đầu, `.git` có nhưng 0 commit,
   clone + file sửa tay → cả 3 lấy đúng nhánh (bước 2/3 xong, tình huống 3 cất stash). Bước 3/3 build / cài lỗi như dự kiến (chỉ chạy trên Windows).
+- Hatch: `dotnet test` 1036 xanh; biên dịch thử Cad + UI + Infrastructure + module Walls / Components / Project / Settings (AutoCAD.NET 24, net48, XAML = lớp giả): sạch.
 - Biên dịch thử `TpaPalette.cs` + `ThemeColors.cs` trên Linux với gói tham chiếu net48 (WPF): sạch, không cảnh báo. Chạy thật chỉ kiểm được trong AutoCAD.
 
 ## Nhánh

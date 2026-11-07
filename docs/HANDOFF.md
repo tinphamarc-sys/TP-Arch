@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-07 — Claude Code (web), **sửa màu kẹt khi đổi sáng / tối + THU-NHANH.bat trên máy tải ZIP** (nhánh `claude/jolly-feynman-2xr104`, PR mới; PR #47 đã merge, đã phát hành 0.2.9)
+Cập nhật: 2026-11-07 — Claude Code (web), **bộ hatch vật liệu theo bảng công ty + tỉ lệ hatch tự tính (ADR-0018)**, sửa màu kẹt sáng / tối, THU-NHANH (nhánh `claude/jolly-feynman-2xr104`, PR #48)
 
 ## Đã phát hành
 
@@ -295,6 +295,8 @@ Cập nhật: 2026-11-07 — Claude Code (web), **sửa màu kẹt khi đổi s�
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Hatch vật liệu** (07/11, PR #48) — F 739–743: bộ vật liệu theo bảng công ty, cột "Mật độ", hatch đúng mật độ ở mọi tỷ lệ / bản vẽ inch-mm / khung triển khai.
+  Mẫu riêng BT-01, AGAVEL, WOOD7, WOOD2 cần có trên máy (Thêm thư viện).
 - **Màu kẹt khi đổi sáng / tối** (07/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 736–738: thanh icon, dòng gợi ý, ô Đường vẽ phải cùng chế độ với palette.
   `TpaPalette` giờ là brush có binding (không freeze được). Gồm luôn 2 bản sửa THU-NHANH (checkout --force, repo rỗng) đẩy sau khi PR #47 merge.
 - **Quy chuẩn UI v2** (06/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 716–735. Ưu tiên: mở MỌI tab + MỌI bảng một lần (XAML mới chỉ kiểm được trên Windows).

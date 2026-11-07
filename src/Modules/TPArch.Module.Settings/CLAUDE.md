@@ -60,4 +60,6 @@ thì lệnh tự xếp hàng `TpaCommandNames.RefreshAll` (tường, cấu kiệ
   bản vẽ + chép vào `Pending` nếu có. Ký hiệu tag: ô hình ở tab Chú thích (module Project `TagTilesViewModel`), ảnh vẽ bằng `TPArch.UI.Symbols.TagSymbolPreview`
   (chuyển từ `Views/`). Tab Tiêu chuẩn chỉ còn Tỷ lệ & chữ, Vật liệu, Layer & màu, Đặt tên, Khung tên.
 - Bảng chọn hatch: `Services/AcadHatchPicker` truyền hàm Thêm thư viện (OpenFileDialog → `HatchPatternCatalog.ImportLibrary` → `HatchPreviewCache.Reset`).
+- Hatch theo mật độ (07/11, ADR-0018): bảng Vật liệu cột "Mật độ" = `MaterialDefinition.HatchSpacing` (mm khi in); tỉ lệ hatch tự tính lúc vẽ (Core `HatchDensity`, Cad
+  `HatchPatternCatalog.ScaleFor`) — không còn nhân tay theo tỷ lệ. `standards/materials.json` = bảng hatch công ty.
 - Triển khai phòng TK7 (03/11): `ProjectSettings.Construction` (Core `Settings/Construction.cs`, `standards/project-defaults.json` mục `construction`: sàn kết cấu, lớp sàn, lớp trần, len) — chưa có ô trên tab (sửa trong bảng Triển khai, ghi vào phòng); `standards/materials.json` thêm BTCT, vữa lót, vữa trát, gạch lát, thạch cao.

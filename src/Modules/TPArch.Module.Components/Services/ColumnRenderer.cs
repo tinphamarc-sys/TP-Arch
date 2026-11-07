@@ -27,9 +27,6 @@ namespace TPArch.Module.Components.Services
         /// <summary>Số cạnh của đa giác xấp xỉ biên hatch cột tròn.</summary>
         private const int RoundSegments = 48;
 
-        /// <summary>Tỷ lệ mẫu hatch khác SOLID (bản vẽ đơn vị mm).</summary>
-        private const double HatchScale = 10;
-
         private readonly Transaction _tr;
         private readonly Database _db;
         private readonly ProjectSettings _settings;
@@ -134,7 +131,8 @@ namespace TPArch.Module.Components.Services
         private ObjectId EnsureBlock(Column column, string code)
         {
             string pattern = string.IsNullOrWhiteSpace(column.HatchPattern) ? "SOLID" : column.HatchPattern.Trim();
-            string style = _settings.GetLayer(LayerIds.Column).Layer + "|" + (_hatchPatterns.Contains(pattern) ? "p" : "-");
+            // Tỉ lệ hatch tự tính theo tỷ lệ bản vẽ (ADR-0018) nằm trong khóa → đổi tỷ lệ bản vẽ thì block tiết diện vẽ lại đúng mật độ.
+            string style = _settings.GetLayer(LayerIds.Column).Layer + "|" + (_hatchPatterns.Contains(pattern) ? "p" + HatchScaleOf(pattern).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "-");
             string name = ComponentObjects.ColumnBlockName(column, code, style);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             if (table.Has(name) && !table[name].IsErased)
@@ -147,6 +145,9 @@ namespace TPArch.Module.Components.Services
             ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Column, Point3d.Origin);
             return blockId;
         }
+
+        private double HatchScaleOf(string pattern) =>
+            HatchPatternCatalog.ScaleFor(_db, pattern, Core.Hatching.HatchDensity.DefaultPaperSpacing, _settings.DrawingScale, 10);
 
         private string TypeCode(Column column) => ColumnRules.Find(ColumnTypes(), column.TypeId)?.Code ?? string.Empty;
 
@@ -169,7 +170,7 @@ namespace TPArch.Module.Components.Services
                 {
                     try
                     {
-                        _tr.AppendHatch(block, new[] { (IReadOnlyList<Vector2>)outline }, pattern, HatchScale, Layer(LayerIds.Column));
+                        _tr.AppendHatch(block, new[] { (IReadOnlyList<Vector2>)outline }, pattern, HatchScaleOf(pattern), Layer(LayerIds.Column));
                     }
                     catch (Autodesk.AutoCAD.Runtime.Exception ex)
                     {

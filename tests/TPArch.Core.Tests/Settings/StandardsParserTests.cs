@@ -15,7 +15,7 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(2.5, settings.PaperTextHeightMm);
             Assert.Equal(3600, settings.Levels.UpperSlabElevation);
             Assert.Equal(400, settings.Levels.BeamDepth);
-            Assert.Equal(10, settings.Materials.Count); // 5 vật liệu tường + 5 vật liệu cấu tạo (TK7)
+            Assert.Equal(19, settings.Materials.Count); // bảng hatch vật liệu công ty (07/11)
             Assert.Equal(6, settings.DoorTypes.Count);
             Assert.Equal(LayerIds.All.Count + 3, settings.Layers.Count); // + "slab" (R3c), "room" (R4a), "furniture" (R4b) — không bắt buộc
             Assert.NotNull(settings.FindLayer(LayerIds.Slab));
@@ -35,12 +35,40 @@ namespace TPArch.Core.Tests.Settings
         [Fact]
         public void Parse_Reads_Material_Fields()
         {
-            MaterialDefinition? aac = TestStandards.Load().FindMaterial("aac");
+            MaterialDefinition? fire = TestStandards.Load().FindMaterial("fire-wall");
 
-            Assert.NotNull(aac);
-            Assert.Equal("AAC", aac!.Code);
-            Assert.Equal("NET3", aac.Hatch);
-            Assert.Equal(200, aac.HatchScale);
+            Assert.NotNull(fire);
+            Assert.Equal("TCL", fire!.Code);
+            Assert.Equal("ANSI38", fire.Hatch);
+            Assert.Equal(200, fire.HatchScale);
+            Assert.Equal(2, fire.HatchSpacing);
+        }
+
+        [Fact]
+        public void Parse_Company_Hatch_Table()
+        {
+            ProjectSettings settings = TestStandards.Load();
+
+            // Vật liệu đầu = vật liệu kiểu tường mặc định; giữ id cũ để tường đã vẽ không mất vật liệu.
+            Assert.Equal("brick-fired", settings.Materials[0].Id);
+            Assert.Equal("Tường gạch", settings.Materials[0].Name);
+            Assert.Equal("ANSI31", settings.Materials[0].Hatch);
+            Assert.Equal("BT-01", settings.FindMaterial("concrete")!.Hatch);
+            Assert.Equal("DOTS", settings.FindMaterial("fill")!.Hatch);
+            Assert.Equal("WOOD2", settings.FindMaterial("wood-cut")!.Hatch);
+            Assert.Null(settings.FindMaterial("brick-unfired"));
+            Assert.Null(settings.FindMaterial("aac"));
+            Assert.All(settings.Materials, m => Assert.True(m.HatchSpacing > 0, m.Id));
+        }
+
+        [Fact]
+        public void Old_Material_Json_Without_Spacing_Gets_Default()
+        {
+            ProjectSettings settings = StandardsParser.Parse(name => name == StandardsParser.MaterialsFile
+                ? "{\"materials\":[{\"id\":\"x\",\"name\":\"X\",\"code\":\"\",\"hatch\":\"ANSI31\",\"hatchScale\":200}]}"
+                : null);
+
+            Assert.Equal(Core.Hatching.HatchDensity.DefaultPaperSpacing, settings.FindMaterial("x")!.HatchSpacing);
         }
 
         [Fact]

@@ -99,6 +99,19 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Hatches_Carry_Material_Paper_Spacing()
+        {
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+            input.Materials.Add(new Core.Settings.MaterialDefinition { Id = ConstructionMaterials.Screed, Name = "Vữa", Hatch = "AR-SAND", HatchSpacing = 1.25 });
+
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy()), "A");
+
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Screed && h.PaperSpacing == 1.25);
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.PaperSpacing == 2);
+        }
+
+        [Fact]
         public void Section_Has_Slab_Floor_Layers_Ceiling_Layers_And_Upper_Slab()
         {
             RoomDeployInput input = Box();

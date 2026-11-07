@@ -31,6 +31,8 @@ namespace TPArch.Cad.AutoCAD
         private const int MaxCustomFiles = 3000;
 
         private static readonly HashSet<string> Custom = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, Dictionary<string, HatchPattern>> ByFile =
+            new Dictionary<string, Dictionary<string, HatchPattern>>(StringComparer.OrdinalIgnoreCase);
         private static IReadOnlyList<HatchPattern>? _patterns;
         private static IReadOnlyList<string>? _names;
         private static Encoding? _ansi;
@@ -179,11 +181,79 @@ namespace TPArch.Cad.AutoCAD
             }
         }
 
+        /// <summary>
+        /// Định nghĩa mẫu ĐÚNG file AutoCAD dùng khi vẽ trong <paramref name="db"/>: mẫu người dùng = file riêng của nó; mẫu có sẵn = acadiso.pat nếu bản vẽ hệ mét
+        /// (MEASUREMENT 1), acad.pat nếu hệ inch — hai file chênh nhau 25,4 lần. Không thấy → null.
+        /// </summary>
+        public static HatchPattern? Find(string? name, Database? db)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return null;
+            }
+
+            string key = name!.Trim();
+            IReadOnlyList<HatchPattern> all = GetPatterns(db);
+            lock (Custom)
+            {
+                if (Custom.Contains(key))
+                {
+                    return all.FirstOrDefault(p => string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+
+            Database? source = db ?? HostApplicationServices.WorkingDatabase;
+            string file = source is null || source.Measurement == MeasurementValue.Metric ? "acadiso.pat" : "acad.pat";
+            if (PredefinedIn(file, db).TryGetValue(key, out HatchPattern? found))
+            {
+                return found;
+            }
+
+            return all.FirstOrDefault(p => string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Tỉ lệ hatch tự tính (ADR-0018): mật độ <paramref name="paperSpacingMm"/> trên giấy ở tỷ lệ 1:<paramref name="viewScale"/>.</summary>
+        public static double ScaleFor(Database? db, string pattern, double paperSpacingMm, double viewScale, double fallbackScale) =>
+            HatchDensity.Scale(Find(pattern, db), paperSpacingMm, viewScale, fallbackScale);
+
+        private static Dictionary<string, HatchPattern> PredefinedIn(string file, Database? db)
+        {
+            lock (ByFile)
+            {
+                if (ByFile.TryGetValue(file, out Dictionary<string, HatchPattern>? cached))
+                {
+                    return cached;
+                }
+
+                var map = new Dictionary<string, HatchPattern>(StringComparer.OrdinalIgnoreCase);
+                string? path = FindSupportFile(file, db);
+                if (path is null)
+                {
+                    return map; // chưa đọc được (AutoCAD vừa mở) — không nhớ, lần sau thử lại
+                }
+
+                foreach (HatchPattern pattern in ReadFile(path))
+                {
+                    if (!map.ContainsKey(pattern.Name))
+                    {
+                        map.Add(pattern.Name, pattern);
+                    }
+                }
+
+                ByFile[file] = map;
+                return map;
+            }
+        }
+
         /// <summary>Quên danh sách đã đọc (sau khi thêm thư viện) — lần gọi sau đọc lại file.</summary>
         public static void Reset()
         {
             _patterns = null;
             _names = null;
+            lock (ByFile)
+            {
+                ByFile.Clear();
+            }
         }
 
         private static IEnumerable<HatchPattern> ReadCustom()

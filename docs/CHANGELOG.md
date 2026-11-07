@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Bộ vật liệu mới theo bảng hatch công ty: tường gạch, tường chịu lửa, BTCT (BT-01), BT lót, đá, thảm cỏ, đất, tôn nền, gỗ, tôn, ngói.
+- Hatch tự tính tỉ lệ theo tỷ lệ bản vẽ: không còn quá dày / quá thưa ở 1:20, 1:50, 1:100; tab Tiêu chuẩn chỉnh "Mật độ" (khoảng nét khi in, mm) thay cho tỉ lệ.
+
 - Sửa lỗi giao diện tối: thanh icon bên trái, dòng gợi ý và ô "Đường vẽ" trên mini panel tường bị nền xám trắng, chữ không đọc được. Đổi sáng / tối giờ đổi đủ mọi phần.
 - THỬ NHANH: máy tải ZIP chạy `THU-NHANH.bat` lần đầu không còn báo lỗi checkout / stash.
 

@@ -15,7 +15,8 @@
 | Quy trình 8 bước (tab Dự án) | `WorkflowProgress`, `WorkflowStep` | Core `Project/` |
 | ⚙ Tiêu chuẩn | `ProjectSettings` (lưu trong bản vẽ) | Core `Settings/`, module `Settings`, spec `settings/` |
 | Khung tên | `TitleBlockSettings`, `TitleInfo` | Core `Settings/` |
-| Vật liệu, hatch vật liệu | `MaterialDefinition`, `ConstructionMaterials` | Core `Settings/`, `Hatching/` |
+| Vật liệu, hatch vật liệu | `MaterialDefinition`, `ConstructionMaterials` | Core `Settings/`, `Hatching/`, `standards/materials.json` |
+| Mật độ hatch (khoảng nét khi in, mm) | `MaterialDefinition.HatchSpacing`, `HatchDensity` | ADR-0018 |
 | Layer chuẩn | `LayerDefinition`, `LayerIds` | Core `Settings/`, `standards/layers.json` |
 | Quy tắc đặt tên | `NamingSettings`, `NamingRule` | spec `settings/naming-rules.md` |
 
@@ -108,3 +109,4 @@
 - **Triển khai** = bộ bản vẽ chi tiết MỘT phòng (tab Triển khai), không phải "triển khai" phần mềm. Phát hành phần mềm = "phát hành".
 - **Tiêu chuẩn** (⚙) = hồ sơ theo ISO lưu trong bản vẽ (layer, vật liệu, chữ…); thiết lập của một công cụ đặt cạnh công cụ đó, không vào Tiêu chuẩn.
 - **Cập nhật** (tool) = tải bản mới; **⟳ vẽ lại** = sinh lại hình từ dữ liệu trong bản vẽ.
+- **Mật độ hatch** (người dùng chỉnh) ≠ **tỉ lệ hatch** (số AutoCAD dùng, tool tự tính từ mật độ + tỷ lệ bản vẽ).

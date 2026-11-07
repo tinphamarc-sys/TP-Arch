@@ -60,9 +60,9 @@ namespace TPArch.Core.Settings
                     errors.Add($"Vật liệu {row}: thiếu mã nội bộ (id).");
                 }
 
-                if (!(m.HatchScale > 0))
+                if (!(m.HatchSpacing > 0))
                 {
-                    errors.Add($"Vật liệu {row} ({m.Name}): tỉ lệ hatch phải lớn hơn 0.");
+                    errors.Add($"Vật liệu {row} ({m.Name}): mật độ hatch (khoảng nét khi in, mm) phải lớn hơn 0.");
                 }
             }
 

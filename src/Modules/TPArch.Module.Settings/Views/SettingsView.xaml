@@ -163,10 +163,10 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTextColumn Width="46" Binding="{Binding HatchScale}"
+              <DataGridTextColumn Width="52" Binding="{Binding HatchSpacing}"
                                   ElementStyle="{StaticResource NumberCell}" EditingElementStyle="{StaticResource NumberEdit}">
                 <DataGridTextColumn.Header>
-                  <TextBlock Text="Tỉ lệ" ToolTip="Tỉ lệ hatch — tự đổi theo tỷ lệ bản vẽ (1:50 → 1:100: 200 → 400)" />
+                  <TextBlock Text="Mật độ" ToolTip="Khoảng nét khi in (mm) — tỉ lệ hatch tự tính theo tỷ lệ bản vẽ" />
                 </DataGridTextColumn.Header>
               </DataGridTextColumn>
             </DataGrid.Columns>

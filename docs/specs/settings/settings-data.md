@@ -41,7 +41,7 @@ ProjectSettings {
 ## Kiểm tra hợp lệ (Core: `SettingsValidator`)
 
 - Tỷ lệ > 0; cao chữ giấy > 0; chiều cao tường tính ra > 0.
-- Vật liệu: có tên; `id` không trùng; tỉ lệ hatch > 0 (ký hiệu và hatch được để trống).
+- Vật liệu: có tên; `id` không trùng; mật độ `hatchSpacing` > 0 (ký hiệu và hatch được để trống). `hatchScale` chỉ là dự phòng (ADR-0018).
 - Loại cửa: có tên và ký hiệu; ký hiệu không trùng (không phân biệt hoa thường).
 - Layer: tên không rỗng, không chứa `< > / \ " : ; ? * | , = \``; màu 1–255; có đủ 12 id chuẩn.
 

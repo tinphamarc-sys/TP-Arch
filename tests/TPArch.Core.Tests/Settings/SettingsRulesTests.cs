@@ -12,16 +12,6 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(125, SettingsRules.TextHeight(settings), 9);
         }
 
-        [Theory]
-        [InlineData(50, 100, 400)]
-        [InlineData(50, 25, 100)]
-        [InlineData(50, 50, 200)]
-        public void HatchScale_Follows_Drawing_Scale(double fromScale, double toScale, double expected)
-        {
-            double perUnit = 200 / fromScale;
-            Assert.Equal(expected, SettingsRules.HatchScaleFor(perUnit, toScale), 9);
-        }
-
         [Fact]
         public void WallHeight_Auto_Is_Slab_Minus_Base_Minus_Beam()
         {
