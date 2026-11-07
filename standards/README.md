@@ -11,5 +11,5 @@ Khi người dùng sửa trong tab Cài đặt, bản sửa được lưu VÀO B
 | `layers.json` | Layer + màu (ACI) cho từng loại đối tượng, tiền tố `TPA_` |
 | `naming.json` | Quy tắc đặt tên mặc định (tường T1, T2… / T4.1; cửa theo ký hiệu loại) — người dùng sửa ở tab Cài đặt |
 
-Ký hiệu và hatch của vật liệu do người dùng chọn trong tab Cài đặt (bấm vào ô). "Tấm tường", "Panel" để trống cho người dùng tự chọn.
-Mẫu riêng công ty (BT-01, AGAVEL, WOOD7, WOOD2) phải có file .pat trên máy — thiếu thì cài ở bảng chọn hatch › Thêm thư viện.
+Ký hiệu và hatch của vật liệu do người dùng chọn trong tab Cài đặt (bấm vào ô). "Tấm tường / panel" để trống hatch cho người dùng tự chọn.
+Mẫu riêng công ty (BT-01, WOOD7, WOOD2) phải có file .pat trên máy — thiếu thì cài ở bảng chọn hatch › Thêm thư viện.

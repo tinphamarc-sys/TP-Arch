@@ -15,7 +15,7 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(2.5, settings.PaperTextHeightMm);
             Assert.Equal(3600, settings.Levels.UpperSlabElevation);
             Assert.Equal(400, settings.Levels.BeamDepth);
-            Assert.Equal(19, settings.Materials.Count); // bảng hatch vật liệu công ty (07/11)
+            Assert.Equal(18, settings.Materials.Count); // bảng hatch vật liệu công ty (07/11)
             Assert.Equal(6, settings.DoorTypes.Count);
             Assert.Equal(LayerIds.All.Count + 3, settings.Layers.Count); // + "slab" (R3c), "room" (R4a), "furniture" (R4b) — không bắt buộc
             Assert.NotNull(settings.FindLayer(LayerIds.Slab));
@@ -58,6 +58,8 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal("WOOD2", settings.FindMaterial("wood-cut")!.Hatch);
             Assert.Null(settings.FindMaterial("brick-unfired"));
             Assert.Null(settings.FindMaterial("aac"));
+            Assert.Equal("GRAVEL", settings.FindMaterial("stone")!.Hatch);
+            Assert.Null(settings.FindMaterial("panel")); // gộp vào "Tấm tường / panel"
             Assert.All(settings.Materials, m => Assert.True(m.HatchSpacing > 0, m.Id));
         }
 
@@ -74,7 +76,7 @@ namespace TPArch.Core.Tests.Settings
         [Fact]
         public void Parse_Empty_Hatch_Means_No_Hatch()
         {
-            Assert.False(TestStandards.Load().FindMaterial("panel")!.HasHatch);
+            Assert.False(TestStandards.Load().FindMaterial("wall-panel")!.HasHatch);
         }
 
         [Fact]

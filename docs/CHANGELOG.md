@@ -6,7 +6,7 @@
 
 ## Chưa phát hành
 
-- Bộ vật liệu mới theo bảng hatch công ty: tường gạch, tường chịu lửa, BTCT (BT-01), BT lót, đá, thảm cỏ, đất, tôn nền, gỗ, tôn, ngói.
+- Bộ vật liệu mới theo bảng hatch công ty: tường gạch, tường chịu lửa, tấm tường / panel, BTCT (BT-01), BT lót, đá (GRAVEL), thảm cỏ, đất, tôn nền, gỗ, tôn, ngói.
 - Tab Tiêu chuẩn: ô đang sửa trong mọi bảng không còn nền trắng; tên vật liệu dài có "…"; mẫu hatch máy chưa có được báo viền cam + nhắc cài.
 - Hatch tự tính tỉ lệ theo tỷ lệ bản vẽ: không còn quá dày / quá thưa ở 1:20, 1:50, 1:100; tab Tiêu chuẩn chỉnh "Mật độ" (khoảng nét khi in, mm) thay cho tỉ lệ.
 

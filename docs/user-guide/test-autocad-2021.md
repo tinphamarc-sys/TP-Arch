@@ -825,14 +825,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 736 | Palette tối: nhìn thanh icon bên trái, dòng gợi ý xanh đầu tab Cửa, ô "Đường vẽ" trên mini panel tường | Cả ba nền TỐI (không còn xám trắng); chữ gợi ý đọc rõ; ô Đường vẽ thấy đủ "Mép trái · Tim · Mép phải" |
 | 737 | Bấm icon mặt trời / mặt trăng đầu palette 2–3 lần, mở mini panel tường + một bảng giữa màn hình | Mọi phần (thanh icon, gợi ý, thông báo nhỏ, mini panel, bảng) đổi sáng / tối CÙNG lúc, không chỗ nào kẹt màu cũ |
 | 738 | Đóng, mở lại AutoCAD | Palette giữ chế độ sáng / tối đã chọn ở F 737, mọi phần đúng một chế độ |
-| 739 | Bản vẽ MỚI → ⚙ Tiêu chuẩn › Vật liệu | Danh sách theo bảng công ty (Tường gạch ANSI31 đầu tiên, Tường chịu lửa, BTCT BT-01, BT lót, Đá, Thảm cỏ, Đất, Tôn nền, Gỗ, Gỗ cắt qua, Tôn sóng, Tôn giả ngói, Ngói…); cột "Mật độ" thay "Tỉ lệ" |
+| 739 | Bản vẽ MỚI → ⚙ Tiêu chuẩn › Vật liệu | Danh sách theo bảng công ty (Tường gạch ANSI31 đầu tiên, Tường chịu lửa, MỘT dòng "Tấm tường / panel", BTCT BT-01, BT lót, Đá GRAVEL, Thảm cỏ, Đất, Tôn nền, Gỗ, Gỗ cắt qua, Tôn sóng, Tôn giả ngói, Ngói…); cột "Mật độ" thay "Tỉ lệ" |
 | 740 | Vẽ tường 1:50, in thử (hoặc đo trên Model): đổi tỷ lệ 1:100 → Lưu | Nét hatch tường cách nhau ~2 mm trên giấy ở cả hai tỷ lệ (Model: 100 mm ở 1:50, 200 mm ở 1:100) — không dày đặc, không thưa |
 | 741 | Mở bản vẽ hệ inch (MEASUREMENT = 0, vd. từ acad.dwt) và bản vẽ hệ mm, vẽ cùng loại tường | Hatch hai bản vẽ cùng mật độ (trước đây chênh 25 lần) |
 | 742 | Triển khai phòng có khung 1:20 và 1:50 | Hatch sàn / trần / tường trong mọi khung cùng mật độ khi in |
-| 743 | Máy chưa có BT-01 / AGAVEL / WOOD7 / WOOD2: vẽ cấu kiện dùng vật liệu đó | Dòng cảnh báo "không có mẫu hatch …"; cài .pat bằng bảng chọn hatch › Thêm thư viện → ⟳ là có hatch đúng mật độ |
+| 743 | Máy chưa có BT-01 / WOOD7 / WOOD2: vẽ cấu kiện dùng vật liệu đó | Dòng cảnh báo "không có mẫu hatch …"; cài .pat bằng bảng chọn hatch › Thêm thư viện → ⟳ là có hatch đúng mật độ |
 | 744 | ⚙ Tiêu chuẩn › Vật liệu: bấm ô Mã / Tên / Mật độ để sửa; làm tương tự ở bảng Layer, bảng Phím tắt | Ô đang sửa nền tối như bảng, chữ sáng — không còn ô trắng |
 | 745 | Bảng Vật liệu: tên dài ("BT lót (gạch vỡ, đá)", "Đất tự nhiên (san nền)") | Tên dài có "…" khi bị cắt, rê chuột hiện đủ tên |
-| 746 | Máy chưa có một mẫu (vd. AGAVEL) | Ô hình của vật liệu đó viền cam, rê chuột nhắc cài; trên bảng có dòng cam "Máy chưa có mẫu: AGAVEL…"; bấm ô › Thêm thư viện → hết viền cam, hết dòng cam |
+| 746 | Máy chưa có một mẫu (vd. BT-01) | Ô hình của vật liệu đó viền cam, rê chuột nhắc cài; trên bảng có dòng cam "Máy chưa có mẫu: BT-01…"; bấm ô › Thêm thư viện → hết viền cam, hết dòng cam |
 
 ## G. Gửi kết quả cho Claude
 

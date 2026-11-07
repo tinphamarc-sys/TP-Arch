@@ -93,7 +93,7 @@ namespace TPArch.Module.Settings.ViewModels
 
         public string MaterialsSummary => Materials.Count + " vật liệu";
 
-        /// <summary>"Máy chưa có mẫu: AGAVEL, WOOD7" — rỗng = đủ mẫu (dòng ẩn). Vật liệu dùng mẫu thiếu sẽ vẽ không hatch.</summary>
+        /// <summary>"Máy chưa có mẫu: BT-01, WOOD7" — rỗng = đủ mẫu (dòng ẩn). Vật liệu dùng mẫu thiếu sẽ vẽ không hatch.</summary>
         public string MissingPatternsText
         {
             get

@@ -53,6 +53,9 @@
 - Ô hatch Đá (AGAVEL) đen trơn = máy KHÔNG có mẫu AGAVEL → `IHatchPicker.IsAvailable`, `MaterialRowViewModel.HatchMissing` (viền cam, chú thích hướng dẫn cài),
   `SettingsViewModel.MissingPatternsText` (dòng cam trên bảng), đọc lại sau mỗi lần mở bảng chọn mẫu. Hỏi người dùng AGAVEL hay GRAVEL (mẫu đá có sẵn AutoCAD). F 744–746.
 
+- Người dùng chốt Đá = **GRAVEL** (có sẵn AutoCAD) thay AGAVEL; gộp "Tấm tường" + "Panel" (trùng — người dùng khoanh) thành một dòng `wall-panel`
+  "Tấm tường / panel", mã TT, không hatch (18 vật liệu).
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.

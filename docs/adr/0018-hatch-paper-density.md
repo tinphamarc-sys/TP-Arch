@@ -23,7 +23,7 @@ Vật liệu lưu `hatchScale` là SỐ CỐ ĐỊNH (vd. 200) và chỉ đượ
 
 ## Hệ quả
 
-- Cùng mật độ in ra như nhau ở 1:20 / 1:50 / 1:100 và ở bản vẽ inch / mm; mẫu riêng công ty (BT-01, AGAVEL, WOOD7…) tự đúng cỡ khi đọc được file .pat.
+- Cùng mật độ in ra như nhau ở 1:20 / 1:50 / 1:100 và ở bản vẽ inch / mm; mẫu riêng công ty (BT-01, WOOD7…) tự đúng cỡ khi đọc được file .pat.
 - Bản vẽ cũ: vật liệu chưa có `hatchSpacing` nhận 2 mm → lần vẽ lại sau, hatch đổi về mật độ chuẩn (đúng mục đích).
 - Block tiết diện cột có tỉ lệ hatch trong khóa tên → đổi tỷ lệ bản vẽ thì block mới được tạo đúng mật độ.
 - Mẫu máy chưa có → như trước: không hatch + cảnh báo.

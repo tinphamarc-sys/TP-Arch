@@ -296,7 +296,7 @@ Cập nhật: 2026-11-07 — Claude Code (web), **bộ hatch vật liệu theo b
 ## Chờ người dùng thử trong AutoCAD
 
 - **Hatch vật liệu** (07/11, PR #48) — F 739–743: bộ vật liệu theo bảng công ty, cột "Mật độ", hatch đúng mật độ ở mọi tỷ lệ / bản vẽ inch-mm / khung triển khai.
-  Mẫu riêng BT-01, AGAVEL, WOOD7, WOOD2 cần có trên máy (Thêm thư viện).
+  Mẫu riêng BT-01, WOOD7, WOOD2 (đá đổi sang GRAVEL có sẵn) cần có trên máy (Thêm thư viện).
 - **Màu kẹt khi đổi sáng / tối** (07/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 736–738: thanh icon, dòng gợi ý, ô Đường vẽ phải cùng chế độ với palette.
   `TpaPalette` giờ là brush có binding (không freeze được). Gồm luôn 2 bản sửa THU-NHANH (checkout --force, repo rỗng) đẩy sau khi PR #47 merge.
 - **Quy chuẩn UI v2** (06/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 716–735. Ưu tiên: mở MỌI tab + MỌI bảng một lần (XAML mới chỉ kiểm được trên Windows).
