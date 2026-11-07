@@ -48,6 +48,11 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
       </Style>
+      <!-- Ô tên layer: rê chuột xem kiểu nét · độ dày · trong suốt (bảng layer công ty) -->
+      <Style x:Key="LayerCell" TargetType="TextBlock">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="ToolTip" Value="{Binding StyleText}" />
+      </Style>
       <!-- Ô hình hatch: viền cam khi máy chưa có mẫu -->
       <Style x:Key="HatchSwatch" TargetType="Rectangle">
         <Setter Property="Stroke" Value="{DynamicResource Tpa.Border}" />
@@ -195,14 +200,14 @@
       <Expander Style="{StaticResource Tpa.Section}" Header="Layer &amp; màu" b:ExpanderMemory.Key="settings.layers">
         <DataGrid Style="{StaticResource Tpa.DataGrid}" ItemsSource="{Binding Layers}">
           <DataGrid.Columns>
-            <DataGridTextColumn Width="82" IsReadOnly="True" Binding="{Binding Name}">
+            <DataGridTextColumn Width="82" IsReadOnly="True" Binding="{Binding Name}" ElementStyle="{StaticResource NameCell}">
               <DataGridTextColumn.Header>
                 <TextBlock Text="Đối tượng" />
               </DataGridTextColumn.Header>
             </DataGridTextColumn>
-            <DataGridTextColumn Width="*" Binding="{Binding Layer, UpdateSourceTrigger=LostFocus}">
+            <DataGridTextColumn Width="*" Binding="{Binding Layer, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource LayerCell}">
               <DataGridTextColumn.Header>
-                <TextBlock Text="Layer" />
+                <TextBlock Text="Layer" ToolTip="Rê chuột lên ô: kiểu nét · độ dày · trong suốt" />
               </DataGridTextColumn.Header>
             </DataGridTextColumn>
             <DataGridTemplateColumn Width="54">

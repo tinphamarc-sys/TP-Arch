@@ -741,6 +741,12 @@ namespace TPArch.Module.Project.Services
         /// <summary>Layer theo vai trò (tạo lần đầu với màu / nét in / kiểu nét chuẩn TK10; có rồi → giữ chỉnh của người dùng).</summary>
         private ObjectId DeployLayer(string role)
         {
+            // Bảng layer công ty (07/11): bản vẽ có layer chuẩn cho vai trò này → dùng nó (đủ màu / nét / độ dày); chưa có → TPA_TK_* như cũ.
+            if (DeployLayers.SettingsLayerFor(role) is string settingsId && _settings.FindLayer(settingsId) is LayerDefinition standard)
+            {
+                return SymbolTables.EnsureLayer(_tr, _db, standard);
+            }
+
             DeployLayerStyle style = DeployLayers.For(role);
             var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
             bool existed = layers.Has(style.Name);

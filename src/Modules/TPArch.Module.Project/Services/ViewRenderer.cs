@@ -410,7 +410,7 @@ namespace TPArch.Module.Project.Services
         private ObjectId Layer(string id)
         {
             LayerDefinition definition = _settings.GetLayer(id);
-            return SymbolTables.EnsureLayer(_tr, _db, definition.Layer, definition.Color);
+            return SymbolTables.EnsureLayer(_tr, _db, definition);
         }
     }
 

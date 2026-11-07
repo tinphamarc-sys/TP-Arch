@@ -280,7 +280,7 @@ namespace TPArch.Module.Project.Services
         private void AddRoomOverlay(BlockTableRecord content, ScenarioView view, string overlay, Vector2 origin, double angle, Vector2 min, Vector2 max)
         {
             LayerDefinition roomLayer = _settings.FindLayer(LayerIds.Room) ?? LayerIds.RoomFallback;
-            ObjectId hatchLayer = SymbolTables.EnsureLayer(_tr, _db, roomLayer.Layer, roomLayer.Color);
+            ObjectId hatchLayer = SymbolTables.EnsureLayer(_tr, _db, roomLayer);
             ObjectId textLayer = Layer(LayerIds.Text);
             bool floor = overlay == ViewOverlays.Floor;
             foreach (Room room in ReadRooms())

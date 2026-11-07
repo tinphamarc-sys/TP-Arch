@@ -836,6 +836,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 747 | Chọn tường ngang cắt qua tường đứng, phía trên có tường song song bắt đầu ở góc (như ảnh 07/11) | Dim ảo nằm ở khoảng trống, KHÔNG đè lên tường đứng; số cách tường |
 | 748 | Chọn tường kín (phòng chữ nhật) | Chỉ một dim ngang + một dim đứng (không trùng); hai số không dính nhau (số trượt dọc nét khi vướng) |
 | 749 | Chọn tường chữ U / E, kéo grip dời tường, vẽ tường mới cạnh tường cũ | Các dim cùng phương nằm trên một đường khi được; Tab / bấm số vẫn gõ được đúng dim |
+| 750 | Bản vẽ MỚI: vẽ tường, cửa, cột, dầm, dim, tag; mở Layer Properties (LA) | Layer A_Wall, A_Door and Window, A_structure wall, A_Structure slab, A_Dim, A_Symbol… đúng màu / kiểu nét / độ dày / trong suốt như bảng công ty; tường BTCT nằm A_structure wall |
+| 751 | ⚙ Tiêu chuẩn › Layer & màu: rê chuột ô Layer; đổi màu một dòng → Lưu | Chú thích hiện kiểu nét · độ dày · trong suốt; sau Lưu kiểu nét / độ dày vẫn giữ, chỉ màu đổi |
+| 752 | Bản vẽ CŨ (layer TPA_*): mở, vẽ thêm, Lưu Tiêu chuẩn | Vẫn dùng layer TPA_* cũ, không mất kiểu nét / độ dày đã chỉnh tay; bấm Gốc → chuyển sang bảng A_* |
+| 753 | Bản vẽ mới: triển khai phòng + đặt khung bản vẽ | Nét thấy A_Seen, nét khuất A_Hidden Line, trục A_Grid, hatch A_Hatch, dim A_Dim, chữ A_Text; khung bản vẽ A_Khung tên |
 
 ## G. Gửi kết quả cho Claude
 

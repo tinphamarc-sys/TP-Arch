@@ -295,6 +295,7 @@ Cập nhật: 2026-11-07 — Claude Code (web), **bộ hatch vật liệu theo b
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Layer công ty + dim ảo tự né** (07/11, PR #48) — F 747–753: dim ảo không đè tường / không dính chữ / thẳng hàng; layer mặc định A_* đủ thuộc tính.
 - **Hatch vật liệu** (07/11, PR #48) — F 739–743: bộ vật liệu theo bảng công ty, cột "Mật độ", hatch đúng mật độ ở mọi tỷ lệ / bản vẽ inch-mm / khung triển khai.
   Mẫu riêng BT-01, WOOD7, WOOD2 (đá đổi sang GRAVEL có sẵn) cần có trên máy (Thêm thư viện).
 - **Màu kẹt khi đổi sáng / tối** (07/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 736–738: thanh icon, dòng gợi ý, ô Đường vẽ phải cùng chế độ với palette.

@@ -62,7 +62,7 @@ namespace TPArch.Module.Walls.Services
 
             var reference = new BlockReference(Point3d.Origin, blockId);
             reference.SetDatabaseDefaults(_db);
-            reference.LayerId = Layer(LayerIds.WallEdge);
+            reference.LayerId = Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId));
             ObjectId id = spaceId.IsNull
                 ? _tr.AppendToCurrentSpace(_db, reference)
                 : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
@@ -128,7 +128,7 @@ namespace TPArch.Module.Walls.Services
             reference.Position = Point3d.Origin;
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
-            reference.LayerId = Layer(LayerIds.WallEdge);
+            reference.LayerId = Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId));
             SetAttributes(reference, wall, code);
             EraseOpenings(reference, wall);
             RenderOpenings(reference, wall, shape);
@@ -315,14 +315,16 @@ namespace TPArch.Module.Walls.Services
             // Hatch trước để các nét nằm trên.
             AddHatch(block, wall, shape);
 
+            // Tường BTCT → layer tường kết cấu (bảng layer công ty, 07/11), còn lại → mép tường.
+            string edge = LayerIds.WallEdgeFor(_settings, wall.MaterialId);
             foreach (WallPiece piece in shape.LeftEdgePieces.Concat(shape.RightEdgePieces))
             {
-                AddPolyline(block, piece.Points, piece.Closed, LayerIds.WallEdge);
+                AddPolyline(block, piece.Points, piece.Closed, edge);
             }
 
             foreach (Segment2 cap in shape.EndCaps.Concat(shape.Jambs))
             {
-                Add(block, EntityFactory.CreateLine(cap), LayerIds.WallEdge);
+                Add(block, EntityFactory.CreateLine(cap), edge);
             }
 
             AddPolyline(block, shape.Axis, shape.Closed, LayerIds.WallAxis);
@@ -643,7 +645,7 @@ namespace TPArch.Module.Walls.Services
             if (!_layers.TryGetValue(id, out ObjectId layerId))
             {
                 LayerDefinition definition = _settings.GetLayer(id);
-                layerId = SymbolTables.EnsureLayer(_tr, _db, definition.Layer, definition.Color);
+                layerId = SymbolTables.EnsureLayer(_tr, _db, definition);
                 _layers[id] = layerId;
             }
 

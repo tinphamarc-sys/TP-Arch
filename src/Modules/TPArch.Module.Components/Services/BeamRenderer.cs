@@ -245,7 +245,7 @@ namespace TPArch.Module.Components.Services
             if (_layer.IsNull)
             {
                 LayerDefinition definition = _settings.GetLayer(LayerIds.Beam);
-                _layer = SymbolTables.EnsureLayer(_tr, _db, definition.Layer, definition.Color);
+                _layer = SymbolTables.EnsureLayer(_tr, _db, definition);
             }
 
             return _layer;

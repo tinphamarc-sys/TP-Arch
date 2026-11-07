@@ -152,9 +152,34 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "layer", Order = 3)]
         public string Layer { get; set; }
 
-        /// <summary>AutoCAD Color Index 1–255.</summary>
+        /// <summary>AutoCAD Color Index 1–255 (khi có <see cref="TrueColor"/> thì là màu ACI gần nhất — hiện ở tab Tiêu chuẩn).</summary>
         [DataMember(Name = "color", Order = 4)]
         public short Color { get; set; }
+
+        /// <summary>Màu RGB "R,G,B" (vd. "179,89,0"); rỗng = dùng <see cref="Color"/>. Đổi màu ở tab Tiêu chuẩn (chọn ACI) → xóa.</summary>
+        [DataMember(Name = "trueColor", Order = 5)]
+        public string TrueColor { get; set; } = string.Empty;
+
+        /// <summary>Kiểu nét (DASHED, ACAD_ISO04W100…); rỗng = Continuous.</summary>
+        [DataMember(Name = "linetype", Order = 6)]
+        public string Linetype { get; set; } = string.Empty;
+
+        /// <summary>Độ dày nét in, 1/100 mm (35 = 0,35 mm); −3 = mặc định của AutoCAD.</summary>
+        [DataMember(Name = "lineweight", Order = 7)]
+        public int LineWeight { get; set; } = LayerStyles.DefaultLineWeight;
+
+        /// <summary>Độ trong suốt 0–90 (%).</summary>
+        [DataMember(Name = "transparency", Order = 8)]
+        public int Transparency { get; set; }
+
+        /// <summary>Bản sao đủ mọi thuộc tính.</summary>
+        public LayerDefinition Clone() => new LayerDefinition(Id, Name, Layer, Color)
+        {
+            TrueColor = TrueColor,
+            Linetype = Linetype,
+            LineWeight = LineWeight,
+            Transparency = Transparency,
+        };
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context)
@@ -163,6 +188,10 @@ namespace TPArch.Core.Settings
             Name = string.Empty;
             Layer = string.Empty;
             Color = 7;
+            TrueColor = string.Empty;
+            Linetype = string.Empty;
+            LineWeight = LayerStyles.DefaultLineWeight;
+            Transparency = 0;
         }
 
         [OnDeserialized]
@@ -171,6 +200,8 @@ namespace TPArch.Core.Settings
             Id ??= string.Empty;
             Name ??= string.Empty;
             Layer ??= string.Empty;
+            TrueColor ??= string.Empty;
+            Linetype ??= string.Empty;
         }
     }
 }

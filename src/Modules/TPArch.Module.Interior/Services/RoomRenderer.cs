@@ -233,7 +233,7 @@ namespace TPArch.Module.Interior.Services
             if (_layer.IsNull)
             {
                 LayerDefinition definition = _settings.FindLayer(LayerIds.Room) ?? LayerIds.RoomFallback;
-                _layer = SymbolTables.EnsureLayer(_tr, _db, definition.Layer, definition.Color);
+                _layer = SymbolTables.EnsureLayer(_tr, _db, definition);
             }
 
             return _layer;

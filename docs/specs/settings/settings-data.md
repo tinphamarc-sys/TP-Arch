@@ -43,7 +43,9 @@ ProjectSettings {
 - Tỷ lệ > 0; cao chữ giấy > 0; chiều cao tường tính ra > 0.
 - Vật liệu: có tên; `id` không trùng; mật độ `hatchSpacing` > 0 (ký hiệu và hatch được để trống). `hatchScale` chỉ là dự phòng (ADR-0018).
 - Loại cửa: có tên và ký hiệu; ký hiệu không trùng (không phân biệt hoa thường).
-- Layer: tên không rỗng, không chứa `< > / \ " : ; ? * | , = \``; màu 1–255; có đủ 12 id chuẩn.
+- Layer: tên không rỗng, không chứa `< > / \ " : ; ? * | , = \``; màu 1–255; có đủ 12 id chuẩn; `trueColor` rỗng hoặc "R,G,B"; `transparency` 0–90.
+  Trường thêm 07/11 (có mặc định, không tăng version): `trueColor`, `linetype` (rỗng = Continuous), `lineweight` (1/100 mm, −3 = Default), `transparency`. Lưu
+  Tiêu chuẩn đặt lại màu + các thuộc tính ĐÃ KHAI BÁO cho layer đã có (bản vẽ cũ không khai báo kiểu nét / độ dày → giữ chỉnh tay).
 
 ## Ca kiểm thử
 

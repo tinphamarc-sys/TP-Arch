@@ -205,7 +205,7 @@ namespace TPArch.Module.Components.Services
             if (!_layers.TryGetValue(id, out ObjectId layerId))
             {
                 LayerDefinition definition = _settings.GetLayer(id);
-                layerId = SymbolTables.EnsureLayer(_tr, _db, definition.Layer, definition.Color);
+                layerId = SymbolTables.EnsureLayer(_tr, _db, definition);
                 _layers[id] = layerId;
             }
 

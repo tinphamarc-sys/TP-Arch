@@ -113,6 +113,16 @@ namespace TPArch.Core.Settings
                 {
                     errors.Add($"Layer của '{layer.Name}': màu phải trong khoảng 1–255.");
                 }
+
+                if (!string.IsNullOrWhiteSpace(layer.TrueColor) && LayerStyles.ParseTrueColor(layer.TrueColor) is null)
+                {
+                    errors.Add($"Layer của '{layer.Name}': màu RGB '{layer.TrueColor}' phải dạng R,G,B (0–255).");
+                }
+
+                if (layer.Transparency < 0 || layer.Transparency > LayerStyles.MaxTransparency)
+                {
+                    errors.Add($"Layer của '{layer.Name}': độ trong suốt phải trong khoảng 0–{LayerStyles.MaxTransparency}.");
+                }
             }
 
             foreach (string id in LayerIds.All)

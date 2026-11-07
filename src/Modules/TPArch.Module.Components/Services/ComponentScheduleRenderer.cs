@@ -166,7 +166,7 @@ namespace TPArch.Module.Components.Services
         private static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings)
         {
             LayerDefinition definition = settings.GetLayer(LayerIds.Text);
-            return SymbolTables.EnsureLayer(tr, db, definition.Layer, definition.Color);
+            return SymbolTables.EnsureLayer(tr, db, definition);
         }
     }
 

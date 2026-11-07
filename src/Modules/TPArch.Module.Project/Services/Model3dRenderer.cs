@@ -151,7 +151,7 @@ namespace TPArch.Module.Project.Services
                     return Layer(LayerIds.Beam);
                 case SolidKinds.Slab:
                     LayerDefinition slab = _settings.FindLayer(LayerIds.Slab) ?? LayerIds.SlabFallback;
-                    return SymbolTables.EnsureLayer(_tr, _db, slab.Layer, slab.Color);
+                    return SymbolTables.EnsureLayer(_tr, _db, slab);
                 default:
                     return Layer(LayerIds.WallEdge);
             }

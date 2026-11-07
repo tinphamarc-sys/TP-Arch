@@ -65,6 +65,18 @@
   `WallDrawDims.Compute` nhận cao chữ; module truyền ở `TempDimService`, `WallGripOverrule`, vẽ tường, lệnh dời theo số. Test tái hiện 2 ảnh + thẳng hàng (đã
   thử tắt phần thẳng hàng → test đỏ). F 747–749.
 
+### Layer mặc định theo bảng layer công ty
+
+- Người dùng gửi bảng Layer Properties (20 layer A_*: tên, màu ACI / RGB, kiểu nét, độ dày, trong suốt). Ánh xạ (đề xuất, người dùng gửi lại bảng có A_Wall):
+  tường → A_Wall, tường BTCT + cột → A_structure wall, dầm + sàn → A_Structure slab, trục / tim tường → A_Grid, trát → A_illustrator, tag → A_Symbol, khung tên →
+  A_Khung tên, triển khai nét thấy / khuất → A_Seen / A_Hidden Line; 6 layer vẽ tay tạo sẵn.
+- Core `LayerDefinition` + `trueColor / linetype / lineweight / transparency` (có mặc định), `LayerStyles` (RGB, kiểu nét — "CONTINOUS" coi là liền, độ dày gần
+  nhất, alpha), `LayerIds` mới (`WallStructure`, `Sheet`, `Seen`, `Hidden`, `Illustrator` + 6 vẽ tay), `LayerIds.WallEdgeFor` (bê tông → tường kết cấu nếu bản vẽ
+  có), validator. Cad `SymbolTables.EnsureLayer(LayerDefinition, apply)` (nạp .lin theo MEASUREMENT) thay mọi chỗ tạo layer; lưu Tiêu chuẩn chỉ đặt thuộc tính đã
+  khai báo. `DeployLayers.SettingsLayerFor` (bản vẽ chưa có layer chuẩn → TPA_TK_* cũ), `SheetRenderer` khung → `sheet`, `LayerRowViewModel` giữ thuộc tính +
+  chú thích `StyleText`. F 750–753.
+- Lưu ý: lệnh Nhận nuôi (TPA_ADOPT) nhận nét trên layer tim tường (nay A_Grid) — nét trục vẽ tay trên A_Grid có thể bị đề xuất thành tường.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.

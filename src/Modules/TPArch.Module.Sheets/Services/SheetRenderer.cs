@@ -111,7 +111,7 @@ namespace TPArch.Module.Sheets.Services
 
         private void Fill(BlockTableRecord block, SheetDrawing drawing, bool attributes = false)
         {
-            ObjectId layer = Layer(LayerIds.Text);
+            ObjectId layer = Layer(FrameLayerId);
             foreach (Segment2 line in drawing.Thin)
             {
                 Add(block, EntityFactory.CreateLine(line), layer, LineWeight.LineWeight018);
@@ -184,7 +184,7 @@ namespace TPArch.Module.Sheets.Services
         private ObjectId AppendToModel(BlockReference reference)
         {
             reference.SetDatabaseDefaults(_db);
-            reference.LayerId = Layer(LayerIds.Text);
+            reference.LayerId = Layer(FrameLayerId);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
             ObjectId id = model.AppendEntity(reference);
@@ -205,10 +205,13 @@ namespace TPArch.Module.Sheets.Services
             }
         }
 
+        /// <summary>Khung bản vẽ / khung tên: layer "Khung tên" (bảng layer công ty, 07/11); bản vẽ cũ chưa có → layer chữ như trước.</summary>
+        private string FrameLayerId => _settings.FindLayer(LayerIds.Sheet) != null ? LayerIds.Sheet : LayerIds.Text;
+
         private ObjectId Layer(string id)
         {
             LayerDefinition definition = _settings.GetLayer(id);
-            return SymbolTables.EnsureLayer(_tr, _db, definition.Layer, definition.Color);
+            return SymbolTables.EnsureLayer(_tr, _db, definition);
         }
     }
 }

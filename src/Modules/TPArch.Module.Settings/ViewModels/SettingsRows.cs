@@ -159,12 +159,14 @@ namespace TPArch.Module.Settings.ViewModels
     /// <summary>Một dòng bảng "Layer &amp; màu". Bấm ô màu → <see cref="PickColorCommand"/>.</summary>
     public sealed class LayerRowViewModel : RowViewModel
     {
+        private readonly LayerDefinition _source;
         private string _layer;
         private short _color;
 
         public LayerRowViewModel(LayerDefinition source, IColorPicker colorPicker, Action onChanged)
             : base(onChanged)
         {
+            _source = source.Clone(); // giữ màu RGB / kiểu nét / độ dày / trong suốt (bảng layer công ty) khi Lưu
             Id = source.Id;
             Name = source.Name;
             _layer = source.Layer;
@@ -190,7 +192,32 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand PickColorCommand { get; }
 
-        public LayerDefinition ToModel() => new LayerDefinition(Id, Name, Layer, Color);
+        /// <summary>Kiểu nét · độ dày · trong suốt — chữ mờ trên chú thích rê chuột ô Layer.</summary>
+        public string StyleText
+        {
+            get
+            {
+                string linetype = string.IsNullOrWhiteSpace(_source.Linetype) ? "Continuous" : _source.Linetype;
+                string weight = _source.LineWeight < 0 ? "Default" : (_source.LineWeight / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " mm";
+                string color = string.IsNullOrWhiteSpace(_source.TrueColor) ? string.Empty : " · RGB " + _source.TrueColor;
+                string transparency = _source.Transparency > 0 ? " · trong suốt " + _source.Transparency + "%" : string.Empty;
+                return linetype + " · " + weight + color + transparency;
+            }
+        }
+
+        /// <summary>Đổi màu ACI trên tab → bỏ màu RGB (người dùng đã chọn màu khác); thuộc tính khác giữ nguyên.</summary>
+        public LayerDefinition ToModel()
+        {
+            LayerDefinition model = _source.Clone();
+            model.Layer = Layer;
+            if (Color != _source.Color)
+            {
+                model.Color = Color;
+                model.TrueColor = string.Empty;
+            }
+
+            return model;
+        }
     }
 
     /// <summary>Lựa chọn cho ComboBox: giá trị lưu + chữ hiển thị.</summary>

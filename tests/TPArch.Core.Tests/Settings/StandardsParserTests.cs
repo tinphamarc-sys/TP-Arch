@@ -17,7 +17,7 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(400, settings.Levels.BeamDepth);
             Assert.Equal(18, settings.Materials.Count); // bảng hatch vật liệu công ty (07/11)
             Assert.Equal(6, settings.DoorTypes.Count);
-            Assert.Equal(LayerIds.All.Count + 3, settings.Layers.Count); // + "slab" (R3c), "room" (R4a), "furniture" (R4b) — không bắt buộc
+            Assert.Equal(26, settings.Layers.Count); // bảng layer công ty (07/11): 12 bắt buộc + sàn / phòng / nội thất + tường BTCT, khung tên, nét thấy / khuất / mảnh + 6 layer vẽ tay
             Assert.NotNull(settings.FindLayer(LayerIds.Slab));
             Assert.NotNull(settings.FindLayer(LayerIds.Room));
             Assert.NotNull(settings.FindLayer(LayerIds.Furniture));
@@ -71,6 +71,36 @@ namespace TPArch.Core.Tests.Settings
                 : null);
 
             Assert.Equal(Core.Hatching.HatchDensity.DefaultPaperSpacing, settings.FindMaterial("x")!.HatchSpacing);
+        }
+
+        [Fact]
+        public void Parse_Company_Layer_Table()
+        {
+            ProjectSettings settings = TestStandards.Load();
+
+            Assert.Equal("A_Wall", settings.GetLayer(LayerIds.WallEdge).Layer);
+            Assert.Equal(35, settings.GetLayer(LayerIds.WallEdge).LineWeight);
+            Assert.Equal("A_structure wall", settings.GetLayer(LayerIds.WallStructure).Layer);
+            Assert.Equal("A_structure wall", settings.GetLayer(LayerIds.Column).Layer);
+            Assert.Equal("A_Structure slab", settings.GetLayer(LayerIds.Beam).Layer);
+            Assert.Equal("ACAD_ISO04W100", settings.GetLayer(LayerIds.WallAxis).Linetype);
+            Assert.Equal(20, settings.GetLayer(LayerIds.WallHatch).Transparency);
+            Assert.Equal("179,89,0", settings.GetLayer(LayerIds.Border).TrueColor);
+            Assert.All(settings.Layers, l => Assert.StartsWith("A_", l.Layer));
+        }
+
+        [Fact]
+        public void Old_Layer_Json_Gets_Default_Style()
+        {
+            ProjectSettings settings = StandardsParser.Parse(name => name == StandardsParser.LayersFile
+                ? "{\"layers\":[{\"id\":\"dim\",\"name\":\"Dim\",\"layer\":\"TPA_DIM\",\"color\":8}]}"
+                : null);
+
+            LayerDefinition dim = settings.GetLayer(LayerIds.Dim);
+            Assert.Equal(string.Empty, dim.TrueColor);
+            Assert.Equal(string.Empty, dim.Linetype);
+            Assert.Equal(LayerStyles.DefaultLineWeight, dim.LineWeight);
+            Assert.Equal(0, dim.Transparency);
         }
 
         [Fact]
