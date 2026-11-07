@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-06 — Claude Code (web), **Quy chuẩn UI v2** (chặng UI5, ADR-0017; nhánh `claude/jolly-feynman-2xr104`, PR mới; PR #45 đã merge, đã phát hành 0.2.7)
+Cập nhật: 2026-11-07 — Claude Code (web), **sửa THU-NHANH.bat trên máy chưa clone git** (nhánh `claude/jolly-feynman-2xr104`, PR mới; PR #46 Quy chuẩn UI v2 đã merge, đã phát hành 0.2.8)
 
 ## Đã phát hành
 
@@ -260,6 +260,10 @@ Cập nhật: 2026-11-06 — Claude Code (web), **Quy chuẩn UI v2** (chặng U
 - **Sửa lỗi Ctrl+Z phải bấm nhiều lần** (người dùng báo 27/10 khi bật "Theo khung đang xem"): mọi chỗ ĐỌC bản vẽ ngoài lệnh dùng `doc.ReadOnly` (không khóa
   document — khóa ngoài lệnh tạo bước UNDO rỗng). Quy tắc AGENTS.md mục 20 "không xung đột với AutoCAD mặc định". Chờ thử F 567–568. Còn để ý: bước đồng bộ tự
   động sau khi sửa đối tượng tool bằng lệnh AutoCAD (`EditSync`) là một lệnh riêng → có thể cần 2 lần Ctrl+Z — chờ người dùng thử / quyết.
+
+- **Sửa THU-NHANH.bat trên máy chưa clone git** (07/11): người dùng bấm THU-NHANH.bat trên máy khác (tải ZIP, chưa clone) → lỗi "not a git repository".
+  Sửa: `thu-nhanh.ps1` tự `git init` + `git remote add origin` nếu thư mục chưa có `.git`; bỏ stash lần đầu (file từ ZIP không cần giữ). Cập nhật hướng dẫn
+  `docs/HUONG-DAN-QUY-TRINH.md`. Nhánh `claude/jolly-feynman-2xr104`, PR mới.
 
 - **Quy chuẩn UI v2 (06/11, chặng UI5, ADR-0017)** — người dùng xem demo (canvas https://claude.ai/artifact/NeXE1fiC2o2kLeCfZ9kTPA) rồi chốt "lưu quy chuẩn +
   thay đổi toàn diện, giao 1 đợt, có hiệu ứng nhẹ". Quy chuẩn: `docs/specs/ui/design-system.md` (token, control dùng chung, phản hồi, checklist) + AGENTS 23–28 +
