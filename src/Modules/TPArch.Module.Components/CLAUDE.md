@@ -85,3 +85,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
 - `Views/ComponentsView.xaml`: nút chính có icon mỗi nhóm, danh sách kiểu dùng chung `TypeRow` (ListBox `Tag` = lệnh sửa kiểu khi nhấp đúp) + `Views/SectionSwatch`
   (hình tiết diện thu nhỏ: Kind rect / round / slab, SectionA / SectionB). Item `ColumnTypeItem` / `BeamTypeItem` / `SlabTypeItem` có Shape / SectionA / SectionB / Size.
 - Bảng kiểu cột / dầm / sàn + Lanh tô: icon thêm / xóa ở tiêu đề danh sách, hình trong dòng, chân bảng Hủy + Lưu (`Tpa.Button.Primary`).
+
+## Cột theo bảng công ty + tường dừng ở mặt cột (07/11, PR #48)
+
+- Hatch cột theo VẬT LIỆU (`Column.MaterialId`, mặc định concrete) — mẫu + mật độ của vật liệu (ADR-0018), hatch layer `wall-hatch`; nét biên layer `column`
+  (A_Structure slab). Bảng Kiểu cột: ô Vật liệu.
+- `Services/ColumnCutterSource` (đăng ký `WallCutters`) cho module Tường cắt tường theo cột; `ColumnRenderer.Create / Update / Erase` gọi `WallCutters.Refresh` cho
+  chỗ cũ + mới (cùng transaction). Spec columns.md mục "Tường dừng ở mặt cột".

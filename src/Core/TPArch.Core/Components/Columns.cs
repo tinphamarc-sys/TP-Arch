@@ -6,6 +6,7 @@ using System.Runtime.Serialization;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
 
 namespace TPArch.Core.Components
 {
@@ -61,13 +62,19 @@ namespace TPArch.Core.Components
         [DataMember(Name = "hatch", Order = 7)]
         public bool Hatch { get; set; }
 
-        /// <summary>Mẫu hatch mặt cắt (mặc định SOLID — tô đặc như bản vẽ kiến trúc).</summary>
+        /// <summary>Mẫu hatch cũ (trước 07/11) — chỉ giữ để đọc dữ liệu cũ, KHÔNG dùng: hatch lấy theo <see cref="MaterialId"/>.</summary>
         [DataMember(Name = "hatchPattern", Order = 8)]
         public string HatchPattern { get; set; } = null!;
 
         /// <summary>Mác bê tông, vd. "B20" — cho thống kê khối lượng.</summary>
         [DataMember(Name = "concrete", Order = 9)]
         public string Concrete { get; set; } = null!;
+
+        /// <summary>
+        /// Vật liệu ⚙ Tiêu chuẩn (id) — hatch + mật độ mặt cắt cột lấy theo vật liệu này (người dùng chốt 07/11). Thiếu (dữ liệu cũ) → bê tông cốt thép.
+        /// </summary>
+        [DataMember(Name = "materialId", Order = 10)]
+        public string MaterialId { get; set; } = null!;
 
         /// <summary>"220×300" hoặc "D300".</summary>
         public string SizeText => ColumnRules.SizeText(Shape, Width, Depth);
@@ -89,6 +96,7 @@ namespace TPArch.Core.Components
             Shape = ColumnShape.Normalize(Shape);
             HatchPattern ??= "SOLID";
             Concrete ??= string.Empty;
+            MaterialId = string.IsNullOrWhiteSpace(MaterialId) ? ConstructionMaterials.Concrete : MaterialId.Trim();
         }
 
         private void SetDefaults()
@@ -102,6 +110,7 @@ namespace TPArch.Core.Components
             Hatch = true;
             HatchPattern = "SOLID";
             Concrete = "B20";
+            MaterialId = ConstructionMaterials.Concrete;
         }
     }
 
@@ -201,6 +210,10 @@ namespace TPArch.Core.Components
         [DataMember(Name = "host", Order = 17, EmitDefaultValue = false)]
         public GridNodeHost? Host { get; set; }
 
+        /// <summary>Vật liệu (id ⚙ Tiêu chuẩn) chép từ kiểu — hatch + mật độ mặt cắt. Thiếu (dữ liệu cũ) → bê tông cốt thép. Thêm trường có mặc định.</summary>
+        [DataMember(Name = "materialId", Order = 18)]
+        public string MaterialId { get; set; } = null!;
+
         public Vector2 Center
         {
             get => new Vector2(X, Y);
@@ -228,6 +241,7 @@ namespace TPArch.Core.Components
             HatchPattern ??= "SOLID";
             Concrete ??= string.Empty;
             LevelId ??= string.Empty;
+            MaterialId = string.IsNullOrWhiteSpace(MaterialId) ? ConstructionMaterials.Concrete : MaterialId.Trim();
         }
 
         private void SetDefaults()
@@ -241,6 +255,7 @@ namespace TPArch.Core.Components
             Hatch = true;
             HatchPattern = "SOLID";
             Concrete = "B20";
+            MaterialId = ConstructionMaterials.Concrete;
             LevelId = string.Empty;
             Height = 3300;
             HeightByLevel = true;
@@ -406,6 +421,7 @@ namespace TPArch.Core.Components
             column.Hatch = type.Hatch;
             column.HatchPattern = type.HatchPattern;
             column.Concrete = type.Concrete;
+            column.MaterialId = type.MaterialId;
             return !string.Equals(before, JsonCodec.Serialize(column), StringComparison.Ordinal);
         }
 
@@ -636,6 +652,7 @@ namespace TPArch.Core.Components
             Hatch = true,
             HatchPattern = "SOLID",
             Concrete = "B20",
+            MaterialId = ConstructionMaterials.Concrete,
         };
 
         private static string Mm(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);

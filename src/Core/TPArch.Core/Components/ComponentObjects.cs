@@ -60,7 +60,7 @@ namespace TPArch.Core.Components
 
         /// <summary>
         /// Block cột (hình tiết diện ở toạ độ cục bộ) DÙNG CHUNG cho các cột cùng tiết diện: <see cref="ColumnPrefix"/> + mã + băm(hình, hatch,
-        /// <paramref name="style"/> = layer / mẫu hatch đang dùng). Đối tác thấy "TPA_COT_C400_…" có N tham chiếu.
+        /// vật liệu, <paramref name="style"/> = layer / mẫu + tỉ lệ hatch đang dùng). Đối tác thấy "TPA_COT_C400_…" có N tham chiếu.
         /// </summary>
         public static string ColumnBlockName(Column column, string? typeCode, string? style)
         {
@@ -70,7 +70,7 @@ namespace TPArch.Core.Components
             }
 
             string key = string.Join("|", column.Shape, Number(column.Width), Number(column.Depth), column.Hatch ? "h" : "-",
-                column.HatchPattern ?? string.Empty, style ?? string.Empty);
+                column.MaterialId ?? string.Empty, style ?? string.Empty);
             return Name(ColumnPrefix, typeCode, "COT", key);
         }
 

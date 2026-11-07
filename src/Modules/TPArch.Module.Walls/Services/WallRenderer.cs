@@ -37,6 +37,9 @@ namespace TPArch.Module.Walls.Services
         private List<WallType>? _wallTypes;
         private bool _purged;
 
+        /// <summary>Cột theo không gian (đọc một lần mỗi renderer — một lệnh).</summary>
+        private readonly Dictionary<ObjectId, IReadOnlyList<ColumnCutter>> _columns = new Dictionary<ObjectId, IReadOnlyList<ColumnCutter>>();
+
         public WallRenderer(Transaction tr, Database db, ProjectSettings settings)
         {
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
@@ -54,7 +57,7 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Tạo tường mới trong <paramref name="spaceId"/> (Null = không gian hiện tại).</summary>
         public ObjectId Create(Wall wall, ObjectId spaceId)
         {
-            WallShape shape = Compute(wall);
+            WallShape shape = Compute(wall, spaceId.IsNull ? _db.CurrentSpaceId : spaceId);
             string code = TypeCode(wall);
             ObjectId blockId = CreateBlock(WallObjects.BlockName(wall, code));
             Fill(blockId, wall, shape);
@@ -92,7 +95,7 @@ namespace TPArch.Module.Walls.Services
                 WallObjects.MakeCopy(wall);
             }
 
-            WallShape shape = Compute(wall);
+            WallShape shape = Compute(wall, reference.OwnerId);
             string code = TypeCode(wall);
             string name = WallObjects.BlockName(wall, code);
             var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
@@ -304,9 +307,27 @@ namespace TPArch.Module.Walls.Services
 
         private List<WallType> WallTypes() => _wallTypes ??= WallTypeStore.Read(_tr, _db, _settings, out _);
 
-        /// <summary>Hình học tường + ký hiệu cửa theo kiểu trong Cài đặt (loại cửa không còn → đoán theo id).</summary>
-        private WallShape Compute(Wall wall) =>
-            WallGeometry.Compute(wall, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
+        /// <summary>
+        /// Hình học tường + ký hiệu cửa theo kiểu trong Cài đặt (loại cửa không còn → đoán theo id); tường DỪNG Ở MẶT CỘT cùng tầng trong cùng không gian
+        /// (người dùng chốt 07/11 — Core <see cref="WallColumnCut"/>; cột do module Cấu kiện cung cấp qua <see cref="WallCutters"/>).
+        /// </summary>
+        private WallShape Compute(Wall wall, ObjectId spaceId)
+        {
+            WallShape shape = WallGeometry.Compute(wall, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
+            WallColumnCut.Apply(shape, ColumnsIn(spaceId).Where(c => WallColumnCut.SameLevel(wall.LevelId, c.LevelId)).Select(c => c.Outline));
+            return shape;
+        }
+
+        private IReadOnlyList<ColumnCutter> ColumnsIn(ObjectId spaceId)
+        {
+            if (!_columns.TryGetValue(spaceId, out IReadOnlyList<ColumnCutter>? columns))
+            {
+                columns = WallCutters.Columns(_tr, _db, spaceId);
+                _columns[spaceId] = columns;
+            }
+
+            return columns;
+        }
 
         private void Fill(ObjectId blockId, Wall wall, WallShape shape)
         {

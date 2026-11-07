@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Components;
 using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
 using TPArch.Module.Components.Services;
 using TPArch.Module.Components.ViewModels;
 using TPArch.Module.Components.Views;
@@ -49,7 +50,7 @@ namespace TPArch.Module.Components.Commands
                     store.PendingSelect = string.Empty;
                 }
 
-                var viewModel = new ColumnTypesDialogViewModel(types, usage, HatchPatternCatalog.GetNames(db), select);
+                var viewModel = new ColumnTypesDialogViewModel(types, usage, MaterialOptions(settings), select);
                 var dialog = new ColumnTypesDialog(viewModel);
                 if (AcApp.ShowModalWindow(dialog) != true || dialog.Result is null)
                 {
@@ -101,6 +102,19 @@ namespace TPArch.Module.Components.Commands
                 ed.WriteMessage($"\nTP-Arch: đã lưu {result.Count} kiểu cột" + (updated > 0 ? $", vẽ lại {updated} cột theo kiểu mới." : "."));
                 PrintWarnings(ed, warnings);
             });
+        }
+
+        /// <summary>Danh sách vật liệu cho ô Vật liệu của bảng Kiểu cột: vật liệu bản vẽ (⚙ Tiêu chuẩn), thiếu bê tông cốt thép thì thêm bản dùng sẵn.</summary>
+        private static List<OptionItem> MaterialOptions(ProjectSettings settings)
+        {
+            var items = settings.Materials.Where(m => m != null && m.Id.Length > 0).Select(m => new OptionItem(m.Id, m.Name)).ToList();
+            if (items.All(i => i.Value != ConstructionMaterials.Concrete))
+            {
+                MaterialDefinition concrete = ConstructionMaterials.Find(null, ConstructionMaterials.Concrete)!;
+                items.Insert(0, new OptionItem(concrete.Id, concrete.Name));
+            }
+
+            return items;
         }
     }
 }

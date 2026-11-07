@@ -77,12 +77,27 @@
   chú thích `StyleText`. F 750–753.
 - Lưu ý: lệnh Nhận nuôi (TPA_ADOPT) nhận nét trên layer tim tường (nay A_Grid) — nét trục vẽ tay trên A_Grid có thể bị đề xuất thành tường.
 
+### Cột theo ảnh review (cột ở góc tường chồng lên tường)
+
+- Người dùng: cột layer A_Structure slab, hatch vật liệu BTCT (sửa mật độ), hatch đúng layer hatch vật liệu, cột và tường chồng nhau. Hỏi 2 câu, người dùng chọn:
+  **tường dừng ở mặt cột** (như Revit) và **hatch theo vật liệu của kiểu cột** (ô Vật liệu thay ô mẫu hatch, mặc định BTCT).
+- Gốc: `ColumnRenderer` hatch theo mẫu lẻ của kiểu (mặc định SOLID) với mật độ mặc định + tỉ lệ dự phòng 10, hatch trên layer cột; tường không biết có cột.
+- `layers.json` cột → A_Structure slab (6, 35). Core `ColumnType` / `Column.MaterialId` (mặc định concrete, dữ liệu cũ → BTCT), `ApplyTo` chép;
+  `ComponentObjects.ColumnBlockName` băm vật liệu. `ColumnRenderer`: vật liệu → mẫu + `HatchPatternCatalog.ScaleFor(mật độ vật liệu)`, hatch layer `wall-hatch`, khóa
+  block gồm layer + mẫu + tỉ lệ. Bảng Kiểu cột: ô Vật liệu (`MaterialOptions`).
+- Tường dừng ở mặt cột: Core `Geometry/ConvexClip` (Cyrus–Beck chuyển từ `BeamRules`, `Outside`, `Subtract` vùng nhiều vòng trừ đa giác lồi theo dải nửa mặt phẳng),
+  `Walls/WallColumnCut` (mép / trát / nắp / má cửa / hatch; tim giữ; cùng tầng). Cad `Interop/WallCutters` (sổ: `IColumnCutterSource`, `IWallRefresher`). Tường:
+  `WallRenderer.Compute(wall, space)` cắt theo cột, `WallColumnRefresher`. Cấu kiện: `ColumnCutterSource`, `ColumnRenderer.Create / Update / Erase` vẽ lại tường chạm
+  chỗ cũ (dữ liệu lưu + BlockReference) + chỗ mới, cùng transaction; không đổi chỗ / tiết diện / tầng thì bỏ qua. F 754–757.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.
 - `THU-NHANH` chạy thử bằng `pwsh` 7.4 trên Linux (GitHub thay bằng bản sao bare qua `url.insteadOf`): tải ZIP lần đầu, `.git` có nhưng 0 commit,
   clone + file sửa tay → cả 3 lấy đúng nhánh (bước 2/3 xong, tình huống 3 cất stash). Bước 3/3 build / cài lỗi như dự kiến (chỉ chạy trên Windows).
 - Hatch: `dotnet test` 1036 xanh; biên dịch thử Cad + UI + Infrastructure + module Walls / Components / Project / Settings (AutoCAD.NET 24, net48, XAML = lớp giả): sạch.
+- Cột / tường dừng ở mặt cột: `dotnet test` 1078 xanh (ConvexClipTests, WallColumnCutTests, cột MaterialId); biên dịch thử Cad + module Tường / Cấu kiện /
+  Công trình / Cài đặt (net48): 0 lỗi, không cảnh báo mới. Hiển thị chỉ kiểm được trong AutoCAD (F 754–757).
 - Biên dịch thử `TpaPalette.cs` + `ThemeColors.cs` trên Linux với gói tham chiếu net48 (WPF): sạch, không cảnh báo. Chạy thật chỉ kiểm được trong AutoCAD.
 
 ## Nhánh

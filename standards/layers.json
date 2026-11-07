@@ -11,7 +11,7 @@
     { "id": "wall-tag", "name": "Tag tường", "layer": "A_Symbol", "color": 56, "lineweight": 9 },
     { "id": "door", "name": "Cửa", "layer": "A_Door and Window", "color": 5, "lineweight": 9 },
     { "id": "door-tag", "name": "Tag cửa", "layer": "A_Symbol", "color": 56, "lineweight": 9 },
-    { "id": "column", "name": "Cột", "layer": "A_structure wall", "color": 1, "lineweight": 35 },
+    { "id": "column", "name": "Cột", "layer": "A_Structure slab", "color": 6, "lineweight": 35 },
     { "id": "text", "name": "Chữ, ghi chú", "layer": "A_Text", "color": 2, "lineweight": 9 },
     { "id": "dim", "name": "Kích thước", "layer": "A_Dim", "color": 9, "lineweight": 9 },
     { "id": "beam", "name": "Dầm", "layer": "A_Structure slab", "color": 6, "lineweight": 35 },

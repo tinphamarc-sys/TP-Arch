@@ -295,6 +295,9 @@ Cập nhật: 2026-11-07 — Claude Code (web), **bộ hatch vật liệu theo b
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Cột theo ảnh review** (07/11, PR #48) — F 754–757: nét cột A_Structure slab, hatch theo VẬT LIỆU kiểu cột (mặc định BTCT BT-01, mật độ vật liệu) trên A_Hatch;
+  **tường dừng ở mặt cột** (Core `WallColumnCut` + `Geometry/ConvexClip`, sổ Cad `Interop/WallCutters`, `ColumnCutterSource` / `WallColumnRefresher`). Còn để sau:
+  khối lượng tường chưa trừ cột; mặt cắt / triển khai / 3D chưa cắt tường theo cột; trát bọc cột; ERASE cột bằng AutoCAD → tường liền lại ở lần ⟳.
 - **Layer công ty + dim ảo tự né** (07/11, PR #48) — F 747–753: dim ảo không đè tường / không dính chữ / thẳng hàng; layer mặc định A_* đủ thuộc tính.
 - **Hatch vật liệu** (07/11, PR #48) — F 739–743: bộ vật liệu theo bảng công ty, cột "Mật độ", hatch đúng mật độ ở mọi tỷ lệ / bản vẽ inch-mm / khung triển khai.
   Mẫu riêng BT-01, WOOD7, WOOD2 (đá đổi sang GRAVEL có sẵn) cần có trên máy (Thêm thư viện).

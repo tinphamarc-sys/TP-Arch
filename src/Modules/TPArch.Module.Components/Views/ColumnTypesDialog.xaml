@@ -120,11 +120,11 @@
           <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" IsEditable="True"
                     ItemsSource="{Binding DataContext.Concretes, RelativeSource={RelativeSource AncestorType=Window}}"
                     Text="{Binding Concrete, UpdateSourceTrigger=LostFocus}" ToolTip="Mác bê tông — dùng cho thống kê khối lượng" />
-          <TextBlock Grid.Row="3" Grid.Column="2" Text="Mẫu hatch" Style="{StaticResource FieldLabel}" Margin="10,0,4,0" />
-          <ComboBox Grid.Row="3" Grid.Column="3" Style="{StaticResource Tpa.ComboBox}" IsEditable="True"
-                    ItemsSource="{Binding DataContext.HatchPatterns, RelativeSource={RelativeSource AncestorType=Window}}"
-                    Text="{Binding HatchPattern, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding Hatch}"
-                    ToolTip="SOLID = tô đặc (mặc định bản vẽ kiến trúc); ANSI31… = gạch chéo" />
+          <TextBlock Grid.Row="3" Grid.Column="2" Text="Vật liệu" Style="{StaticResource FieldLabel}" Margin="10,0,4,0" />
+          <ComboBox Grid.Row="3" Grid.Column="3" Style="{StaticResource Tpa.ComboBox}"
+                    ItemsSource="{Binding DataContext.Materials, RelativeSource={RelativeSource AncestorType=Window}}"
+                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding MaterialId}"
+                    ToolTip="Hatch và mật độ theo vật liệu ở ⚙ Tiêu chuẩn" />
 
           <CheckBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Content="Hatch mặt cắt cột" Style="{StaticResource Tpa.CheckBox}"
                     IsChecked="{Binding Hatch}" Margin="0,6,0,0" />

@@ -73,6 +73,7 @@ namespace TPArch.Module.Components
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Slab));
             ToolTables.Register(new ComponentTableSource()); // I7d: bảng thống kê cấu kiện là AutoCAD Table
             TPArch.Cad.AutoCAD.Grids.GridFollowers.Register(new ComponentGridFollower()); // G6: cột / dầm đã gắn lưới đi theo lưới
+            WallCutters.Register(new ColumnCutterSource()); // 07/11: tường dừng ở mặt cột
 
             ColumnTypeStore types = _columnTypes;
             BeamTypeStore beamTypes = _beamTypes;

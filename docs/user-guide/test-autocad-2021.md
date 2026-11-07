@@ -840,6 +840,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 751 | ⚙ Tiêu chuẩn › Layer & màu: rê chuột ô Layer; đổi màu một dòng → Lưu | Chú thích hiện kiểu nét · độ dày · trong suốt; sau Lưu kiểu nét / độ dày vẫn giữ, chỉ màu đổi |
 | 752 | Bản vẽ CŨ (layer TPA_*): mở, vẽ thêm, Lưu Tiêu chuẩn | Vẫn dùng layer TPA_* cũ, không mất kiểu nét / độ dày đã chỉnh tay; bấm Gốc → chuyển sang bảng A_* |
 | 753 | Bản vẽ mới: triển khai phòng + đặt khung bản vẽ | Nét thấy A_Seen, nét khuất A_Hidden Line, trục A_Grid, hatch A_Hatch, dim A_Dim, chữ A_Text; khung bản vẽ A_Khung tên |
+| 754 | Bản vẽ MỚI: vẽ tường chữ L dày 220, đặt cột C220 đúng góc (như ảnh 07/11) | Mép tường + hatch tường dừng ở mặt cột, không nét nào chạy xuyên cột; trong cột chỉ có hatch BT-01 đều, không to bất thường |
+| 755 | LA: chọn nét cột, chọn hatch cột; rồi ⚙ Tiêu chuẩn › Vật liệu đổi "Mật độ" Bê tông cốt thép → Lưu | Nét cột trên A_Structure slab, hatch cột trên A_Hatch; sau Lưu hatch cột thưa / dày theo mật độ mới |
+| 756 | Dời cột (MOVE hoặc kéo) ra giữa tường, rồi xóa cột bằng nút xóa của tool | Tường liền lại ở góc cũ, bị cắt ở chỗ mới; xóa → tường liền lại. U một lần → hoàn tác cả cột + tường |
+| 757 | Tab Cấu kiện › Kiểu cột: xem ô Vật liệu; mở bản vẽ cũ có cột chồng tường, bấm ⟳ | Ô Vật liệu mặc định "Bê tông cốt thép", đổi được; bản vẽ cũ sau ⟳ tường dừng ở mặt cột, cột hatch BTCT |
 
 ## G. Gửi kết quả cho Claude
 

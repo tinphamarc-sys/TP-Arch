@@ -65,6 +65,7 @@ namespace TPArch.Module.Components.Services
             ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.ColumnValues(column, code));
             EnvelopeStore.Write(_tr, reference, ColumnStorage.Serializer.Wrap(column));
             Fingerprints.Stamp(_tr, reference, column.Id, BimKinds.Column);
+            RefreshWalls(reference.OwnerId, new[] { WorldOutline(column) });
             return id;
         }
 
@@ -79,6 +80,7 @@ namespace TPArch.Module.Components.Services
                 throw new ArgumentNullException(nameof(reference));
             }
 
+            List<IReadOnlyList<Vector2>> before = OldOutlines(reference, out string oldLevel);
             if (ComponentBlocks.IsCopy(_tr, _db, reference, o => ColumnReader.TryRead(_tr, o) != null))
             {
                 column.Id = ComponentObjects.NewId();
@@ -102,15 +104,90 @@ namespace TPArch.Module.Components.Services
             EnvelopeStore.Write(_tr, reference, ColumnStorage.Serializer.Wrap(column));
             Fingerprints.Stamp(_tr, reference, column.Id, BimKinds.Column);
             reference.RecordGraphicsModified(true);
+
+            // Tiết diện / chỗ / tầng không đổi (vd. ⟳, đổi vật liệu) → tường không phải vẽ lại.
+            IReadOnlyList<Vector2> after = WorldOutline(column);
+            if (before.Count != 1 || !SameOutline(before[0], after) || !string.Equals(oldLevel, column.LevelId, StringComparison.Ordinal))
+            {
+                before.Add(after);
+                RefreshWalls(reference.OwnerId, before);
+            }
         }
 
         /// <summary>Xóa cột (BlockReference mở ForWrite) và block của nó nếu không còn ai dùng.</summary>
         public void Erase(BlockReference reference)
         {
             ObjectId blockId = reference.BlockTableRecord;
+            ObjectId spaceId = reference.OwnerId;
+            List<IReadOnlyList<Vector2>> before = OldOutlines(reference, out _);
             reference.Erase();
             ComponentBlocks.PurgeUnused(_tr, blockId, ComponentObjects.ColumnPrefix);
+            RefreshWalls(spaceId, before); // cột mất → tường liền lại
         }
+
+        /// <summary>
+        /// Tiết diện cột trong toạ độ bản vẽ, dùng để cắt tường: chữ nhật = 4 góc; tròn = đa giác 48 cạnh NGOẠI TIẾP (nét tường không lấn vào trong đường tròn).
+        /// </summary>
+        public static IReadOnlyList<Vector2> WorldOutline(Column column)
+        {
+            if (column.Shape != ColumnShape.Round)
+            {
+                return ColumnRules.Corners(column);
+            }
+
+            double r = column.Width / 2 / Math.Cos(Math.PI / RoundSegments);
+            return Enumerable.Range(0, RoundSegments)
+                .Select(i => 2 * Math.PI * i / RoundSegments)
+                .Select(a => column.Center + new Vector2(r * Math.Cos(a), r * Math.Sin(a)))
+                .ToList();
+        }
+
+        /// <summary>Tường cùng không gian chạm các vùng này vẽ lại (dừng ở mặt cột) — cùng transaction (người dùng chốt 07/11).</summary>
+        private void RefreshWalls(ObjectId spaceId, IReadOnlyList<IReadOnlyList<Vector2>> areas)
+        {
+            if (areas.Count > 0)
+            {
+                WallCutters.Refresh(_tr, _db, spaceId, areas, Warnings);
+            }
+        }
+
+        /// <summary>
+        /// Chỗ cột TRƯỚC khi sửa: theo dữ liệu đã lưu (trước MOVE / ROTATE của AutoCAD) và theo BlockReference hiện tại (sau MOVE) — tường quanh cả hai chỗ phải
+        /// vẽ lại. Trùng nhau thì chỉ một.
+        /// </summary>
+        private List<IReadOnlyList<Vector2>> OldOutlines(BlockReference reference, out string level)
+        {
+            level = string.Empty;
+            var result = new List<IReadOnlyList<Vector2>>();
+            DataEnvelope? envelope = EnvelopeStore.Read(_tr, reference);
+            if (ColumnStorage.IsColumn(envelope))
+            {
+                try
+                {
+                    Column saved = ColumnStorage.Serializer.Unwrap(envelope!);
+                    level = saved.LevelId;
+                    result.Add(WorldOutline(saved));
+                }
+                catch (System.Exception)
+                {
+                    // dữ liệu hỏng: chỉ dùng chỗ hiện tại
+                }
+            }
+
+            if (ColumnReader.TryRead(_tr, reference) is Column current)
+            {
+                IReadOnlyList<Vector2> now = WorldOutline(current);
+                if (result.Count == 0 || !SameOutline(result[0], now))
+                {
+                    result.Add(now);
+                }
+            }
+
+            return result;
+        }
+
+        private static bool SameOutline(IReadOnlyList<Vector2> a, IReadOnlyList<Vector2> b) =>
+            a.Count == b.Count && a.Zip(b, (p, q) => p.IsEqualTo(q)).All(x => x);
 
         /// <summary>Biên tiết diện trong toạ độ CỤC BỘ (tâm = gốc): chữ nhật 4 điểm, tròn = đa giác <see cref="RoundSegments"/> cạnh.</summary>
         public static List<Vector2> LocalOutline(Column column)
@@ -130,9 +207,11 @@ namespace TPArch.Module.Components.Services
         /// <summary>Block tiết diện theo tên (cùng tiết diện + hatch + layer → dùng chung); chưa có → tạo, vẽ, thêm thuộc tính ẩn tại tâm.</summary>
         private ObjectId EnsureBlock(Column column, string code)
         {
-            string pattern = string.IsNullOrWhiteSpace(column.HatchPattern) ? "SOLID" : column.HatchPattern.Trim();
-            // Tỉ lệ hatch tự tính theo tỷ lệ bản vẽ (ADR-0018) nằm trong khóa → đổi tỷ lệ bản vẽ thì block tiết diện vẽ lại đúng mật độ.
-            string style = _settings.GetLayer(LayerIds.Column).Layer + "|" + (_hatchPatterns.Contains(pattern) ? "p" + HatchScaleOf(pattern).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "-");
+            // Hatch theo VẬT LIỆU của kiểu cột (người dùng chốt 07/11) — mẫu + tỉ lệ tự tính theo mật độ vật liệu và tỷ lệ bản vẽ (ADR-0018) nằm trong khóa
+            // → đổi vật liệu / mật độ / tỷ lệ bản vẽ / layer thì block tiết diện vẽ lại.
+            (MaterialDefinition? material, double scale) = HatchOf(column);
+            string hatch = material is null ? "-" : material.Hatch + "@" + scale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            string style = _settings.GetLayer(LayerIds.Column).Layer + "|" + _settings.GetLayer(LayerIds.WallHatch).Layer + "|" + hatch;
             string name = ComponentObjects.ColumnBlockName(column, code, style);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             if (table.Has(name) && !table[name].IsErased)
@@ -141,41 +220,60 @@ namespace TPArch.Module.Components.Services
             }
 
             ObjectId blockId = ComponentBlocks.Create(_tr, _db, name, "TP-Arch: cột (block có thuộc tính — dữ liệu BIM trên block reference)");
-            Fill(blockId, column);
+            Fill(blockId, column, material, scale);
             ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Column, Point3d.Origin);
             return blockId;
         }
 
-        private double HatchScaleOf(string pattern) =>
-            HatchPatternCatalog.ScaleFor(_db, pattern, Core.Hatching.HatchDensity.DefaultPaperSpacing, _settings.DrawingScale, 10);
+        /// <summary>
+        /// Vật liệu hatch của cột (id trên cột → vật liệu bản vẽ / dùng sẵn; không còn → bê tông cốt thép) + tỉ lệ tự tính. null = không hatch (tắt hatch,
+        /// vật liệu không có mẫu, máy chưa có mẫu — cảnh báo ở <see cref="Fill"/>).
+        /// </summary>
+        private (MaterialDefinition? Material, double Scale) HatchOf(Column column)
+        {
+            if (!column.Hatch)
+            {
+                return (null, 0);
+            }
+
+            MaterialDefinition? material = ConstructionMaterials.Find(_settings.Materials, column.MaterialId)
+                ?? ConstructionMaterials.Find(_settings.Materials, ConstructionMaterials.Concrete);
+            if (material is null || !material.HasHatch || !_hatchPatterns.Contains(material.Hatch))
+            {
+                return (null, 0);
+            }
+
+            return (material, HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _settings.DrawingScale, material.HatchScale));
+        }
 
         private string TypeCode(Column column) => ColumnRules.Find(ColumnTypes(), column.TypeId)?.Code ?? string.Empty;
 
         private List<ColumnType> ColumnTypes() => _types ??= ColumnTypeStore.Read(_tr, _db, out _);
 
-        private void Fill(ObjectId blockId, Column column)
+        private void Fill(ObjectId blockId, Column column, MaterialDefinition? material, double scale)
         {
             var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite);
             List<Vector2> outline = LocalOutline(column);
 
-            // Hatch trước để nét biên nằm trên.
-            if (column.Hatch)
+            // Hatch trước để nét biên nằm trên; hatch nằm trên layer "Hatch vật liệu" như tường (người dùng chốt 07/11).
+            if (material != null)
             {
-                string pattern = string.IsNullOrWhiteSpace(column.HatchPattern) ? "SOLID" : column.HatchPattern.Trim();
-                if (!_hatchPatterns.Contains(pattern))
+                try
                 {
-                    Warnings.Add($"Cột {Describe(column)}: không có mẫu hatch '{pattern}' — vẽ không hatch.");
+                    _tr.AppendHatch(block, new[] { (IReadOnlyList<Vector2>)outline }, material.Hatch, scale, Layer(LayerIds.WallHatch));
                 }
-                else
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
                 {
-                    try
-                    {
-                        _tr.AppendHatch(block, new[] { (IReadOnlyList<Vector2>)outline }, pattern, HatchScaleOf(pattern), Layer(LayerIds.Column));
-                    }
-                    catch (Autodesk.AutoCAD.Runtime.Exception ex)
-                    {
-                        Warnings.Add($"Cột {Describe(column)}: không tạo được hatch ({ex.ErrorStatus}) — vẽ không hatch.");
-                    }
+                    Warnings.Add($"Cột {Describe(column)}: không tạo được hatch ({ex.ErrorStatus}) — vẽ không hatch.");
+                }
+            }
+            else if (column.Hatch)
+            {
+                MaterialDefinition? wanted = ConstructionMaterials.Find(_settings.Materials, column.MaterialId)
+                    ?? ConstructionMaterials.Find(_settings.Materials, ConstructionMaterials.Concrete);
+                if (wanted != null && wanted.HasHatch)
+                {
+                    Warnings.Add($"Cột {Describe(column)}: máy chưa có mẫu hatch '{wanted.Hatch}' — vẽ không hatch.");
                 }
             }
 

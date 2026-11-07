@@ -53,6 +53,7 @@
 | Người dùng nói | Tên trong code | Ở đâu |
 | --- | --- | --- |
 | Cột, kiểu cột | `Column`, `ColumnType` | Core `Components/`, spec `components/columns.md` |
+| Cột và tường chồng nhau → tường dừng ở mặt cột | `WallColumnCut`, `WallCutters` | Core `Walls/WallColumnCut.cs`, spec `components/columns.md` |
 | Dầm, kiểu dầm | `Beam`, `BeamType` | spec `components/beams.md` |
 | Sàn, kiểu sàn | `Slab`, `SlabType` | spec `components/slabs.md` |
 | Phòng | `Room` | Core `Interior/`, spec `interior/rooms.md` |

@@ -9,7 +9,7 @@ using TPArch.UI.Mvvm;
 namespace TPArch.Module.Components.ViewModels
 {
     /// <summary>
-    /// Bảng "Kiểu cột" (R3a): trái = danh sách kiểu, phải = mã / mô tả / tiết diện / hatch / bê tông + hình xem trước.
+    /// Bảng "Kiểu cột" (R3a): trái = danh sách kiểu, phải = mã / mô tả / tiết diện / bê tông / vật liệu (hatch) + hình xem trước.
     /// Kiểu đang có cột dùng thì không xóa được. OK → <see cref="TryBuild"/> (lệnh TPA_COLUMN_TYPES ghi + vẽ lại cột).
     /// </summary>
     public sealed class ColumnTypesDialogViewModel : ObservableObject
@@ -17,7 +17,7 @@ namespace TPArch.Module.Components.ViewModels
         private ColumnTypeRowViewModel? _selected;
         private string _error = string.Empty;
 
-        internal ColumnTypesDialogViewModel(IEnumerable<ColumnType> types, IReadOnlyDictionary<string, int> usage, IEnumerable<string> hatchPatterns,
+        internal ColumnTypesDialogViewModel(IEnumerable<ColumnType> types, IReadOnlyDictionary<string, int> usage, IEnumerable<OptionItem> materials,
             string selectId)
         {
             foreach (ColumnType type in types ?? Enumerable.Empty<ColumnType>())
@@ -25,7 +25,7 @@ namespace TPArch.Module.Components.ViewModels
                 Rows.Add(new ColumnTypeRowViewModel(type, usage != null && usage.TryGetValue(type.Id, out int n) ? n : 0));
             }
 
-            HatchPatterns = (hatchPatterns ?? Enumerable.Empty<string>()).ToList();
+            Materials = (materials ?? Enumerable.Empty<OptionItem>()).ToList();
             AddCommand = new RelayCommand(Add);
             RemoveCommand = new RelayCommand(Remove, () => _selected != null && _selected.Usage == 0 && Rows.Count > 1);
             Selected = Rows.FirstOrDefault(r => r.Id == selectId) ?? Rows.FirstOrDefault();
@@ -65,7 +65,8 @@ namespace TPArch.Module.Components.ViewModels
 
         public IReadOnlyList<string> Concretes { get; } = new[] { "B15", "B20", "B22.5", "B25", "B30" };
 
-        public IReadOnlyList<string> HatchPatterns { get; }
+        /// <summary>Vật liệu của bản vẽ (⚙ Tiêu chuẩn) — hatch cột theo vật liệu.</summary>
+        public IReadOnlyList<OptionItem> Materials { get; }
 
         public string Error
         {

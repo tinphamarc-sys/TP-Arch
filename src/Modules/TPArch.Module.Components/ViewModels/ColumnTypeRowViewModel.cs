@@ -1,5 +1,6 @@
 using System.Globalization;
 using TPArch.Core.Components;
+using TPArch.Core.Settings;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Components.ViewModels
@@ -15,6 +16,7 @@ namespace TPArch.Module.Components.ViewModels
         private bool _hatch;
         private string _hatchPattern;
         private string _concrete;
+        private string _materialId;
 
         internal ColumnTypeRowViewModel(ColumnType type, int usage)
         {
@@ -28,6 +30,7 @@ namespace TPArch.Module.Components.ViewModels
             _hatch = type.Hatch;
             _hatchPattern = type.HatchPattern;
             _concrete = type.Concrete;
+            _materialId = type.MaterialId;
         }
 
         public string Id { get; }
@@ -101,10 +104,11 @@ namespace TPArch.Module.Components.ViewModels
             set => SetProperty(ref _hatch, value);
         }
 
-        public string HatchPattern
+        /// <summary>Vật liệu ⚙ Tiêu chuẩn (id) — hatch + mật độ mặt cắt lấy theo vật liệu (người dùng chốt 07/11).</summary>
+        public string MaterialId
         {
-            get => _hatchPattern;
-            set => SetProperty(ref _hatchPattern, (value ?? string.Empty).Trim());
+            get => _materialId;
+            set => SetProperty(ref _materialId, (value ?? string.Empty).Trim());
         }
 
         public string Concrete
@@ -126,6 +130,7 @@ namespace TPArch.Module.Components.ViewModels
             Hatch = _hatch,
             HatchPattern = _hatchPattern.Length == 0 ? "SOLID" : _hatchPattern,
             Concrete = _concrete,
+            MaterialId = _materialId.Length == 0 ? ConstructionMaterials.Concrete : _materialId,
         };
     }
 }

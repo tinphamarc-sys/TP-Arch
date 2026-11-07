@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Cột: tường dừng đúng ở mặt cột (mép, hatch tường không còn chạy xuyên qua cột); đặt / dời / xóa cột là tường quanh đó tự vẽ lại.
+- Cột theo bảng công ty: nét cột layer A_Structure slab, hatch theo vật liệu (mặc định Bê tông cốt thép BT-01, đúng mật độ theo tỷ lệ bản vẽ) trên layer A_Hatch; bảng Kiểu cột chọn Vật liệu thay cho mẫu hatch.
 - Layer mặc định theo bảng layer công ty (A_Wall, A_structure wall, A_Structure slab, A_Grid, A_Door and Window, A_Hatch, A_Dim, A_Text…), đủ màu, kiểu nét, độ dày nét, độ trong suốt; tường BTCT tự vào layer tường kết cấu. Bản vẽ cũ giữ layer cũ — bấm Gốc ở Tiêu chuẩn để chuyển.
 - Dim ảo khi chọn / vẽ tường tự né: không đè lên tường khác, số không dính nhau, các dim cùng phương ưu tiên thẳng hàng; phòng kín không hiện dim trùng.
 - Bộ vật liệu mới theo bảng hatch công ty: tường gạch, tường chịu lửa, tấm tường / panel, BTCT (BT-01), BT lót, đá (GRAVEL), thảm cỏ, đất, tôn nền, gỗ, tôn, ngói.

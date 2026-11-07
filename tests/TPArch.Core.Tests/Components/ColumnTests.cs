@@ -192,6 +192,29 @@ namespace TPArch.Core.Tests.Components
         }
 
         [Fact]
+        public void Old_Column_Data_Gets_Concrete_Material()
+        {
+            Column column = JsonCodec.Deserialize<Column>("{\"id\":\"x\",\"width\":220,\"depth\":220,\"hatchPattern\":\"ANSI31\"}");
+            ColumnType type = JsonCodec.Deserialize<ColumnType>("{\"id\":\"t\",\"code\":\"C220\",\"hatchPattern\":\"AR-CONC\"}");
+
+            Assert.Equal(TPArch.Core.Settings.ConstructionMaterials.Concrete, column.MaterialId);
+            Assert.Equal(TPArch.Core.Settings.ConstructionMaterials.Concrete, type.MaterialId);
+            Assert.All(ColumnRules.Defaults(), t => Assert.Equal(TPArch.Core.Settings.ConstructionMaterials.Concrete, t.MaterialId));
+        }
+
+        [Fact]
+        public void ApplyTo_Copies_Material()
+        {
+            ColumnType type = ColumnRules.Defaults()[0];
+            type.MaterialId = "stone";
+            var column = new Column { TypeId = type.Id };
+
+            Assert.True(ColumnRules.ApplyTo(type, column));
+            Assert.Equal("stone", column.MaterialId);
+            Assert.Equal("stone", JsonCodec.Deserialize<Column>(JsonCodec.Serialize(column)).MaterialId);
+        }
+
+        [Fact]
         public void NormalizeAngle_And_Degrees()
         {
             Assert.Equal(0, ColumnRules.NormalizeAngle(2 * Math.PI), 9);
