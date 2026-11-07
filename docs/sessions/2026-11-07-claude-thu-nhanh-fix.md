@@ -24,9 +24,16 @@
   không freeze được, đổi chế độ luôn đổi đủ. `SectionSwatch` đổi `Clone()` → `CloneCurrentValue()`.
 - Ghi chú vào `docs/specs/ui/design-system.md` mục 1. Thử: F 736–738.
 
+### Quy tắc mới từ superpowers (github.com/obra/superpowers)
+
+- Người dùng hỏi plugin superpowers giúp gì → không cài (dự án đã có spec → duyệt → test → review; plugin chỉ Claude dùng được, worktree / tự đề nghị merge
+  vướng quy trình, nhiều subagent tốn). Lấy 2 ý vào `AGENTS.md` mục "Trước khi báo xong": chạy thử thật đủ trường hợp; sửa lỗi phải tìm gốc trước.
+
 ## Kiểm tra
 
 - `dotnet test tests/TPArch.Core.Tests`: 1023 xanh.
+- `THU-NHANH` chạy thử bằng `pwsh` 7.4 trên Linux (GitHub thay bằng bản sao bare qua `url.insteadOf`): tải ZIP lần đầu, `.git` có nhưng 0 commit,
+  clone + file sửa tay → cả 3 lấy đúng nhánh (bước 2/3 xong, tình huống 3 cất stash). Bước 3/3 build / cài lỗi như dự kiến (chỉ chạy trên Windows).
 - Biên dịch thử `TpaPalette.cs` + `ThemeColors.cs` trên Linux với gói tham chiếu net48 (WPF): sạch, không cảnh báo. Chạy thật chỉ kiểm được trong AutoCAD.
 
 ## Nhánh

@@ -13,6 +13,13 @@ Các AI không đọc được cuộc trò chuyện của nhau — **repo là tr
 2. Lấy code mới nhất của `main`; làm trên **nhánh mới** tên `<công-cụ>/<việc>` (vd. `codex/g1a-grid-core`).
    Không bao giờ sửa thẳng `main`.
 
+**Trước khi báo xong** (người dùng chốt 07/11, ý từ superpowers — sau khi THU-NHANH phải sửa 3 lần):
+1. **Chạy thử thật, đủ trường hợp** rồi mới báo xong: Core → `dotnet test`; script `tools/*.ps1` / `.bat` → chạy bằng `pwsh` trên Linux
+   (`dotnet tool install --global PowerShell`) với thư mục giả lập (máy đã clone, tải ZIP lần đầu, lần chạy sau khi lần trước hỏng…; bước build / cài chỉ chạy được
+   trên Windows). Phần chỉ kiểm được trong AutoCAD → NÓI RÕ "chưa kiểm", kèm mục F để người dùng thử.
+2. **Sửa lỗi = tìm gốc trước**: đọc code liên quan, tái hiện / đo (vd. đo màu điểm ảnh trong ảnh chụp) trước khi sửa, không vá từng triệu chứng. Một lỗi phải sửa
+   lần thứ hai → dừng, liệt kê mọi trường hợp còn lại, sửa một lần cho hết. Lưu ý: script cũ trên máy người dùng chạy TRƯỚC khi lấy bản sửa về.
+
 **Cuối phiên** (kể cả khi làm dở):
 1. Cập nhật `docs/HANDOFF.md` (trạng thái, việc tiếp theo, chỗ chờ người dùng thử) và bảng chặng trong `docs/plan.md`. Thêm 1–3 dòng NGẮN cho người dùng tool
    vào mục `## Chưa phát hành` của `docs/CHANGELOG.md` — đây là "có gì mới" hiện trong bảng cập nhật trên máy người dùng (ADR-0014). Đã có tag phát hành mới
