@@ -115,6 +115,7 @@ namespace TPArch.Plugin.Palette
                       | PaletteSetStyles.ShowCloseButton,
                 MinimumSize = new System.Drawing.Size(300, 480),
                 DockEnabled = DockSides.Left | DockSides.Right,
+                KeepFocus = true,
             };
 
             var headerItems = new List<object>();
