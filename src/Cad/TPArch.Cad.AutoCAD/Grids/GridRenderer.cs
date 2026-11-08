@@ -230,10 +230,11 @@ namespace TPArch.Cad.AutoCAD.Grids
                 : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
                     ? new Circle(Local(curve.Center), Vector3d.ZAxis, curve.Radius) // cung khép kín (lưới tròn)
                     : (Entity)new Arc(Local(curve.Center), curve.Radius, curve.StartAngle, curve.EndAngle);
-            Add(block, drawn, axisLayer);
+            double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
+            Add(block, drawn, axisLayer, ltScale);
             foreach (Segment2 leader in axis.Leaders)
             {
-                Add(block, new Line(Local(leader.Start), Local(leader.End)), axisLayer); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
+                Add(block, new Line(Local(leader.Start), Local(leader.End)), axisLayer, ltScale); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
             }
 
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -261,12 +262,16 @@ namespace TPArch.Cad.AutoCAD.Grids
             return values;
         }
 
-        private void Add(BlockTableRecord block, Entity entity, ObjectId layer)
+        private void Add(BlockTableRecord block, Entity entity, ObjectId layer, double? linetypeScale = null)
         {
             entity.SetDatabaseDefaults(_db);
             entity.LayerId = layer;
             _tr.AppendTo(block, entity);
             entity.SetByLayer();
+            if (linetypeScale.HasValue && linetypeScale.Value > 0)
+            {
+                entity.LinetypeScale = linetypeScale.Value;
+            }
         }
 
         private ObjectId Layer(string id)

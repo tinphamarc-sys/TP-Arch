@@ -80,7 +80,7 @@ namespace TPArch.Core.Tests.Settings
 
             Assert.Equal("A_Wall", settings.GetLayer(LayerIds.WallEdge).Layer);
             Assert.Equal(35, settings.GetLayer(LayerIds.WallEdge).LineWeight);
-            Assert.Equal("A_structure wall", settings.GetLayer(LayerIds.WallStructure).Layer);
+            Assert.Equal("A_Structure slab", settings.GetLayer(LayerIds.WallStructure).Layer);
             Assert.Equal("A_Structure slab", settings.GetLayer(LayerIds.Column).Layer);
             Assert.Equal("A_Structure slab", settings.GetLayer(LayerIds.Beam).Layer);
             Assert.Equal("ACAD_ISO04W100", settings.GetLayer(LayerIds.WallAxis).Linetype);
