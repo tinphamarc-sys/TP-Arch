@@ -11,11 +11,20 @@ namespace TPArch.Core.Abstractions
     /// </summary>
     public interface IRoomBuilder
     {
-        /// <summary>Tạo phòng biên cố định (toạ độ thật). Chỗ đó đã có phòng / biên lỗi → false + lý do.</summary>
+        /// <summary>
+        /// Tạo phòng (toạ độ thật) — biên cố định theo <see cref="Room.FixedBoundary"/> bên gọi đặt (polyline = cố định; bấm điểm = theo tường). Chỗ đó đã có phòng /
+        /// biên lỗi → false + lý do.
+        /// </summary>
         bool CreateRoom(Room room, out string error);
 
         /// <summary>Ghi lại thông số phòng có sẵn (tên, số, cao trần, hạ cos, dày lớp sàn / trần…) theo <see cref="Room.Id"/>.</summary>
         bool SaveRoom(Room room, out string error);
+
+        /// <summary>
+        /// Biên thông thủy quanh điểm bấm (toạ độ thật): vùng kín nhỏ nhất của mặt tường cùng tầng — cùng cách dò với Đặt phòng (R4a). null = tầng chưa có tường
+        /// hoặc tường chưa khép kín quanh điểm (<paramref name="error"/> nói lý do). Workflow triển khai v2 (bấm 1 điểm trong phòng).
+        /// </summary>
+        IReadOnlyList<Vector2>? FindBoundary(Vector2 point, string levelId, out string error);
     }
 
     /// <summary>Module Tường cho bảng Triển khai phòng (TK3): tường bao quanh biên, sửa cửa trong phòng. Gọi trong lệnh, ngoài transaction.</summary>

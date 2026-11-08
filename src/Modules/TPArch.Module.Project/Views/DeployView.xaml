@@ -19,76 +19,67 @@
           </DataTrigger>
         </Style.Triggers>
       </Style>
+      <!-- Nút xóa chỉ ở dòng mẫu thật (dòng "Thiết lập lần trước" không xóa được) -->
+      <Style x:Key="DeleteButton" TargetType="Button" BasedOn="{StaticResource Tpa.IconButton}">
+        <Setter Property="Focusable" Value="False" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsPreset}" Value="False">
+            <Setter Property="Visibility" Value="Collapsed" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
   <!--
-    Tab "Triển khai" (TK3, ADR-0015, spec docs/specs/project/room-deploy.md): một nút chính Triển khai phòng (bảng giữa màn hình có xem trước); icon Phòng từ polyline,
-    Tường bao, Cập nhật (⟳ mọi khung nhìn + bộ triển khai). Mẫu triển khai (TK5) lưu trên máy: đặt mẫu cho phòng mới, xóa — tạo / sửa mẫu trong bảng.
+    Tab "Triển khai" (TK3, ADR-0015; workflow v2 08/11, spec docs/specs/project/room-deploy.md mục "Workflow v2"): chọn mẫu (một chạm) → Triển khai phòng → bấm vào
+    trong phòng → bấm chỗ đặt. Icon ⟳ cạnh tên tab = cập nhật mọi khung nhìn + bộ triển khai. Lưu / nhập / xuất mẫu trong bảng (gõ B trong lệnh).
   -->
   <shell:TabHeader.Actions>
-    <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding UpdateCommand}" ToolTip="Cập nhật bộ triển khai">
+    <Button Style="{DynamicResource Tpa.IconButton}" Command="{Binding UpdateCommand}" ToolTip="Cập nhật theo mô hình" Focusable="False">
       <Path Style="{DynamicResource Tpa.Icon}" Data="{DynamicResource Tpa.Icon.Update}" />
     </Button>
   </shell:TabHeader.Actions>
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="12,4,12,12">
       <!-- Gợi ý lần đầu (Quy chuẩn UI v2 F1): bấm × là không hiện lại -->
-      <c:HintBar HintId="deploy.start" Text="Polyline kín quanh phòng → Triển khai." />
+      <c:HintBar HintId="deploy.quick" Text="Chọn mẫu → Triển khai → bấm vào trong phòng." />
       <Expander Style="{StaticResource Tpa.Section}" Header="Phòng" b:ExpanderMemory.Key="deploy.room" IsExpanded="True">
         <StackPanel>
-          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding DeployCommand}" HorizontalAlignment="Stretch"
-                  ToolTip="Chọn tag phòng, polyline kín hoặc khung triển khai → bảng có xem trước: mặt bằng + 4 mặt đứng">
+          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding DeployCommand}" HorizontalAlignment="Stretch" Focusable="False"
+                  ToolTip="Triển khai theo mẫu">
             <StackPanel Orientation="Horizontal">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Plan}" />
               <TextBlock Text="Triển khai phòng" Margin="6,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-            <Button Style="{StaticResource Tpa.Button}" Command="{Binding RoomFromPolylineCommand}" Margin="0,0,6,0"
-                    ToolTip="Polyline kín (mặt trong tường) → phòng có biên cố định">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.LineToWall}" />
-                <TextBlock Text="Phòng" Margin="5,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <Button Style="{StaticResource Tpa.Button}" Command="{Binding WallAroundCommand}"
-                    ToolTip="Polyline kín → tường bao phía ngoài (kiểu tường đang chọn)">
-              <StackPanel Orientation="Horizontal">
-                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Wall}" />
-                <TextBlock Text="Tường bao" Margin="5,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-          <TextBlock Text="Sửa phòng / tường / cửa rồi bấm ⟳ là bộ triển khai vẽ lại." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
+          <TextBlock Text="{Binding ActiveText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,8,2,0" />
         </StackPanel>
       </Expander>
 
       <Expander Style="{StaticResource Tpa.Section}" Header="Mẫu" b:ExpanderMemory.Key="deploy.presets" IsExpanded="True">
         <StackPanel>
           <DockPanel Margin="0,0,0,4">
-            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ReloadCommand}" ToolTip="Đọc lại">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ReloadCommand}" ToolTip="Đọc lại" Focusable="False">
               <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
             </Button>
-            <TextBlock Text="Lưu / nhập / xuất mẫu trong bảng Triển khai." Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="Bấm một mẫu để dùng." Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" TextWrapping="Wrap" />
           </DockPanel>
-          <ItemsControl ItemsSource="{Binding Presets}">
-            <ItemsControl.ItemTemplate>
+          <ListBox Style="{StaticResource Tpa.ListBox}" ItemsSource="{Binding Presets}" SelectedItem="{Binding ActivePreset}">
+            <ListBox.ItemTemplate>
               <DataTemplate>
-                <DockPanel Margin="0,1">
-                  <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource DeleteButton}" ToolTip="Xóa mẫu" CommandParameter="{Binding}"
                           Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                     <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
                   </Button>
-                  <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" ToolTip="Mẫu cho phòng mới" CommandParameter="{Binding}" Tag="{Binding IsDefault}"
-                          Command="{Binding DataContext.DefaultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Check}" />
-                  </Button>
-                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Tpa.Text}" />
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding RoomName}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center"
+                             Margin="6,0" MaxWidth="110" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Tpa.Text}" />
                 </DockPanel>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Text="Chưa có mẫu." Style="{StaticResource EmptyNote}" />
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Text="Chưa có mẫu — gõ B khi triển khai để mở bảng và lưu mẫu." Style="{StaticResource EmptyNote}" Margin="2,4,2,0" />
           <TextBlock Text="{Binding Message}" Foreground="{DynamicResource Tpa.Danger}" TextWrapping="Wrap" />
         </StackPanel>
       </Expander>

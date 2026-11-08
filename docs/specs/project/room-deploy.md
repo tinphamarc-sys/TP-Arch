@@ -1,6 +1,7 @@
 # Triển khai phòng (Room BIM Generator) — tab "Triển khai"
 
-Trạng thái: TK1–TK5 đã code (02/11); làm lại TK6–TK12 theo review của người dùng (03/11, ADR-0016), chờ thử một lần trên AutoCAD (F 695–706). ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
+Trạng thái: TK1–TK5 đã code (02/11); làm lại TK6–TK12 theo review của người dùng (03/11, ADR-0016), chờ thử một lần trên AutoCAD (F 695–706).
+Workflow v2 (08/11, mục cuối file): V1–V2 bấm 1 điểm trong phòng đã code, chờ thử F 760–767; V3–V5 chưa làm. ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
 
 ## Người dùng chốt (02/11)
 
@@ -186,3 +187,41 @@ mỗi hình một khung giấy = ô chọn, mặc định bật.
   `TPA_TK_DIM_<tỷ lệ>` (chữ 2 mm, tick 0,8, màu theo layer).
 - **Xem trước**: góc bo đúng chiều (sửa lỗi bulge), hatch có mẫu (gạch chéo / chấm bê tông), ký hiệu block, nhiều tờ giấy.
 
+
+## Workflow v2 — bấm 1 điểm trong phòng (08/11)
+
+Người dùng gửi kế hoạch "Room BIM Generator v2" (08/11): chọn Mẫu → Triển khai phòng → bấm một điểm trong phòng, tool tự lấy thông thủy; mặt bằng gốc chỉ có 4 thành
+phần (tag phòng, ký hiệu hướng nhìn 4 hướng, nét đứt bao phòng tách khỏi thông thủy, ký hiệu trích đoạn có leader); 3 mini panel sửa nhanh; bản vẽ chi tiết sinh theo mẫu.
+
+### Người dùng chốt (08/11, hỏi từng câu)
+
+1. **Bấm điểm → không mở bảng lớn**; trong lệnh gõ **B** = bật / tắt mở bảng (nhớ trên máy), **C** = chọn tag / polyline / khung như cũ (luôn mở bảng).
+2. **Tên phòng mới lấy từ ô "Tên phòng mới" của Mẫu** (trống = "Phòng"). Bấm vào chỗ đã có phòng → giữ tên phòng đó.
+3. **Vẫn bấm thêm một chỗ đặt** cho bộ triển khai (như trước), không tự đặt.
+
+### Chặng
+
+| Chặng | Nội dung |
+| --- | --- |
+| V1 | Tab gọn: bỏ nút Phòng / Tường bao (còn ở ribbon + phím C); danh sách Mẫu chọn một chạm (dòng chọn = mẫu đang dùng, dòng đầu "Thiết lập lần trước") — **đã code 08/11** |
+| V2 | Bấm điểm → phòng có sẵn hoặc tự dò thông thủy + phòng mới tên theo mẫu → bộ theo mẫu không bảng → bấm chỗ đặt — **đã code 08/11** |
+| V3 | Mặt bằng gốc 4 thành phần: tag, ký hiệu hướng nhìn, nét đứt bao phòng (`CalloutBox`: cách, bo góc, nét, layer — độc lập thông thủy), ký hiệu trích đoạn + leader |
+| V4 | 3 mini panel: ký hiệu hướng nhìn (kiểu, bật / tắt hướng), nét đứt (cách, bo góc, nét, layer), trích đoạn (số chi tiết / bản vẽ, chỗ leader) |
+| V5 | Bản vẽ chi tiết theo mẫu (bố trí nội thất, lát sàn / trần đèn, kích thước) + mặt đứng theo hướng nhìn đã bật |
+
+V3–V5 cần hỏi thêm trước khi code (kiểu ký hiệu, số hiệu trích đoạn lấy từ đâu, nét đứt mặc định…).
+
+### V1–V2 (đã code 08/11)
+
+- **Mẫu**: `RoomDeployPreset.RoomName` (khóa `roomName`, file mẫu cũ thiếu → rỗng); `RoomDeployPresetRules.NewRoomName(preset)` → tên phòng mới (trống / không mẫu =
+  `DefaultRoomName` "Phòng"); `FromDeploy(…, roomName)`. Áp mẫu (`Apply`) KHÔNG đổi tên phòng. Bảng: ô "Tên phòng mới" trong thẻ Mẫu, lưu cùng mẫu.
+- **Mẫu đang dùng** = `RoomDeployPresetSet.DefaultName` (trước là "mẫu cho phòng mới") — tab Triển khai chọn dòng là ghi ngay file mẫu; dòng chữ mờ dưới nút chính
+  nói mẫu sẽ áp.
+- **Lệnh `TPA_ROOM_DEPLOY`**: `Bấm vào trong phòng (mẫu "…"[, mở bảng]) [Bảng (B)/Chọn (C)]`; Enter / Space / Esc thoát. Điểm theo UCS → WCS.
+  - Chỗ có phòng (cùng tầng đang vẽ) → dùng phòng đó; mẫu chỉ áp phần thiết lập bộ, KHÔNG đổi cao trần / lớp sàn / trần của phòng khi không mở bảng
+    (không ghi đè im lặng). Cấu tạo thiếu vẫn điền ⚙ Tiêu chuẩn như TK7.
+  - Chưa có phòng → `IRoomBuilder.FindBoundary(point, levelId)` (module Nội thất, cùng cách dò với Đặt phòng: mặt tường cùng tầng → `RegionFinder`) → phòng nháp
+    tên theo mẫu, **biên theo tường** (`FixedBoundary = false`, ⟳ tìm lại khi tường đổi); polyline (C) vẫn biên cố định. Không thấy vùng kín → báo lý do + hỏi lại.
+  - Không bảng: dùng chính `RoomDeployDialogViewModel` (không hiện cửa sổ) → `TryBuild()` → cùng kết quả bảng sẽ cho; lỗi → báo "chạy lại lệnh, gõ B". Phòng chưa có
+    tường quanh (chỉ xảy ra với C / polyline) → luôn mở bảng (hỏi tường bao).
+  - Thiết lập nhớ: `deploy.quick.dialog` (B). Chế độ không bảng không ghi đè các khóa `deploy.*` của bảng.

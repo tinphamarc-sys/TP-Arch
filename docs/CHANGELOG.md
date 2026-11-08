@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng nhanh: chọn mẫu trên tab Triển khai (bấm một chạm), bấm Triển khai phòng rồi bấm một điểm trong phòng — tool tự lấy thông thủy theo tường, tạo phòng (tên theo mẫu) và bộ bản vẽ, không cần mở bảng. Gõ B trong lệnh để mở bảng như cũ, C để chọn tag / polyline.
+- Mẫu triển khai có thêm ô "Tên phòng mới" (vd. mẫu Phòng ngủ → phòng mới tên "Phòng ngủ").
 - Kiểu mặc định theo quy chuẩn mới: tường không trát T100 / T200, tường có trát T110 (15 + 80 + 15) và T230 (15 + 200 + 15); cột 200×200 → 300×400, dầm 200×300 → 300×600 (bước 50 mm); sàn 100 / 120 / 150 / 200.
 - Cột: tường dừng đúng ở mặt cột (mép, hatch tường không còn chạy xuyên qua cột); đặt / dời / xóa cột là tường quanh đó tự vẽ lại.
 - Cột theo bảng công ty: nét cột layer A_Structure slab, hatch theo vật liệu (mặc định Bê tông cốt thép BT-01, đúng mật độ theo tỷ lệ bản vẽ) trên layer A_Hatch; bảng Kiểu cột chọn Vật liệu thay cho mẫu hatch.

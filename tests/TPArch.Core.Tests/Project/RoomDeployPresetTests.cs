@@ -153,5 +153,35 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(12, other.CeilingThickness);
             Assert.Equal(120, other.SkirtingHeight);
         }
+
+        [Fact]
+        public void New_Room_Name_Uses_Preset_Room_Name_Or_Default()
+        {
+            Assert.Equal("Phòng", RoomDeployPresetRules.NewRoomName(null));
+            Assert.Equal("Phòng", RoomDeployPresetRules.NewRoomName(new RoomDeployPreset { Name = "Hồ sơ 1:50", RoomName = "  " }));
+            Assert.Equal("Phòng ngủ", RoomDeployPresetRules.NewRoomName(new RoomDeployPreset { Name = "PHÒNG NGỦ", RoomName = " Phòng ngủ " }));
+        }
+
+        [Fact]
+        public void Room_Name_Survives_Json_And_Old_File_Defaults_Empty()
+        {
+            var deploy = new RoomDeploy();
+            RoomDeployPreset preset = RoomDeployPresetRules.FromDeploy("Ngủ", deploy, null, false, Templates, " Phòng ngủ ");
+            Assert.Equal("Phòng ngủ", preset.RoomName);
+
+            RoomDeployPreset back = RoomDeployPresetRules.FromJson(RoomDeployPresetRules.ToJson(new RoomDeployPresetSet { Presets = { preset } })).Presets.Single();
+            Assert.Equal("Phòng ngủ", back.RoomName);
+            Assert.Equal("Phòng ngủ", back.Clone().RoomName);
+
+            // File mẫu cũ (trước 08/11) không có "roomName" → rỗng = "Phòng".
+            RoomDeployPreset old = RoomDeployPresetRules.FromJson("{\"presets\":[{\"name\":\"Cũ\",\"scale\":50}],\"default\":\"Cũ\"}").Presets.Single();
+            Assert.Equal(string.Empty, old.RoomName);
+            Assert.Equal("Phòng", RoomDeployPresetRules.NewRoomName(old));
+
+            // Áp mẫu KHÔNG đổi tên phòng có sẵn.
+            var room = new Room { Name = "Bếp" };
+            RoomDeployPresetRules.Apply(back, new RoomDeploy(), room, Templates);
+            Assert.Equal("Bếp", room.Name);
+        }
     }
 }

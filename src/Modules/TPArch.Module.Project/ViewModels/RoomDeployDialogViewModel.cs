@@ -381,11 +381,12 @@ namespace TPArch.Module.Project.ViewModels
         private DeployChoice? _wallType;
         private string? _selectedPreset;
         private string _presetName = string.Empty;
+        private string _presetRoomName = string.Empty;
         private string? _selectedSource;
 
         public RoomDeployDialogViewModel(RoomDeployInput input, RoomDeploy deploy, Room room, double paperTextHeight, bool isNew, bool needsWalls,
             IEnumerable<(string Id, string Name)> templates, IEnumerable<WallType> wallTypes, string currentWallTypeId, bool withSheet,
-            IRoomDeployPresetStore? store = null, IRoomDeployFiles? files = null, ConstructionSettings? construction = null)
+            IRoomDeployPresetStore? store = null, IRoomDeployFiles? files = null, ConstructionSettings? construction = null, bool presetToRoom = true)
         {
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _deploy = (deploy ?? throw new ArgumentNullException(nameof(deploy))).Clone();
@@ -456,15 +457,16 @@ namespace TPArch.Module.Project.ViewModels
             AddCeilingLayerCommand = new RelayCommand(() => AddLayer(CeilingLayers));
             RemoveLayerCommand = new RelayCommand(p => RemoveLayer(p as DeployLayerRow));
 
-            // Phòng mới + có mẫu mặc định → áp mẫu đó luôn.
+            // Bộ mới + có mẫu đang dùng → áp mẫu đó luôn (presetToRoom = false: chỉ thiết lập bộ, giữ thông số phòng có sẵn — triển khai không bảng, workflow v2).
             if (isNew && RoomDeployPresetRules.Find(_presets, _presets.DefaultName) is RoomDeployPreset preset)
             {
-                ApplyPreset(preset);
+                ApplyPreset(preset, presetToRoom);
             }
             else
             {
                 _selectedPreset = PresetNames.FirstOrDefault(n => string.Equals(n, _deploy.Preset, StringComparison.OrdinalIgnoreCase));
                 _presetName = _selectedPreset ?? RoomDeployPresetRules.SuggestName(_presets);
+                _presetRoomName = RoomDeployPresetRules.Find(_presets, _selectedPreset)?.RoomName ?? string.Empty;
             }
 
             Refresh();
@@ -811,6 +813,13 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _presetName, value ?? string.Empty);
         }
 
+        /// <summary>Tên phòng mới của mẫu (workflow v2: bấm vào chỗ chưa có phòng → phòng tên này; trống = "Phòng"). Lưu cùng mẫu.</summary>
+        public string PresetRoomName
+        {
+            get => _presetRoomName;
+            set => SetProperty(ref _presetRoomName, value ?? string.Empty);
+        }
+
         public bool IsDefaultPreset => _selectedPreset != null && string.Equals(_selectedPreset, _presets.DefaultName, StringComparison.OrdinalIgnoreCase);
 
         public ICommand SavePresetCommand { get; }
@@ -1115,13 +1124,13 @@ namespace TPArch.Module.Project.ViewModels
 
         // ---------- Mẫu ----------
 
-        private void ApplyPreset(RoomDeployPreset preset)
+        private void ApplyPreset(RoomDeployPreset preset, bool toRoom = true)
         {
             _loading = true;
             try
             {
                 Room room = CurrentRoom();
-                RoomDeployPresetRules.Apply(preset, _deploy, room, _templates);
+                RoomDeployPresetRules.Apply(preset, _deploy, toRoom ? room : null, _templates);
                 _room.CeilingHeight = room.CeilingHeight;
                 _room.FloorLayers = room.FloorLayers;
                 _room.CeilingLayers = room.CeilingLayers;
@@ -1139,6 +1148,7 @@ namespace TPArch.Module.Project.ViewModels
                 WithSheet = preset.WithSheet;
                 SetProperty(ref _selectedPreset, PresetNames.FirstOrDefault(n => string.Equals(n, preset.Name, StringComparison.OrdinalIgnoreCase)), nameof(SelectedPreset));
                 PresetName = preset.Name;
+                PresetRoomName = preset.RoomName;
             }
             finally
             {
@@ -1160,7 +1170,7 @@ namespace TPArch.Module.Project.ViewModels
                 RoomDeployPresetRules.Rename(_presets, _selectedPreset!, name); // sửa ô Tên rồi Lưu = đổi tên mẫu đang chọn
             }
 
-            RoomDeployPresetRules.Save(_presets, RoomDeployPresetRules.FromDeploy(name, CurrentDeploy(), CurrentRoom(), _withSheet, _templates));
+            RoomDeployPresetRules.Save(_presets, RoomDeployPresetRules.FromDeploy(name, CurrentDeploy(), CurrentRoom(), _withSheet, _templates, _presetRoomName));
             Persist($"Đã lưu mẫu \"{name}\".", name);
         }
 
@@ -1261,6 +1271,7 @@ namespace TPArch.Module.Project.ViewModels
 
                 SetProperty(ref _selectedPreset, PresetNames.FirstOrDefault(n => string.Equals(n, select, StringComparison.OrdinalIgnoreCase)), nameof(SelectedPreset));
                 PresetName = _selectedPreset ?? RoomDeployPresetRules.SuggestName(_presets);
+                PresetRoomName = RoomDeployPresetRules.Find(_presets, _selectedPreset)?.RoomName ?? string.Empty;
             }
             finally
             {

@@ -93,6 +93,12 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sheetPerView", Order = 21)]
         public bool SheetPerView { get; set; }
 
+        /// <summary>
+        /// Tên phòng mới khi triển khai bằng bấm điểm vào chỗ chưa có phòng (workflow v2, người dùng chốt 08/11); rỗng = "Phòng". Phòng có sẵn giữ tên của nó.
+        /// </summary>
+        [DataMember(Name = "roomName", Order = 22)]
+        public string RoomName { get; set; } = null!;
+
         public RoomDeployPreset Clone()
         {
             var copy = (RoomDeployPreset)MemberwiseClone();
@@ -121,6 +127,7 @@ namespace TPArch.Core.Project
             Frame ??= new DeployFrameSettings();
             FloorLayers = FloorLayers?.Where(l => l != null && l.Thickness > 0).ToList();
             CeilingLayers = CeilingLayers?.Where(l => l != null && l.Thickness > 0).ToList();
+            RoomName = (RoomName ?? string.Empty).Trim();
         }
 
         private void SetDefaults()
@@ -146,6 +153,7 @@ namespace TPArch.Core.Project
             CeilingLayers = null;
             SkirtingHeight = -1;
             SheetPerView = true;
+            RoomName = string.Empty;
         }
     }
 
@@ -177,6 +185,13 @@ namespace TPArch.Core.Project
     public static class RoomDeployPresetRules
     {
         public const string NamePrefix = "Mẫu ";
+
+        /// <summary>Tên phòng mới khi mẫu không ghi tên (như Đặt phòng).</summary>
+        public const string DefaultRoomName = "Phòng";
+
+        /// <summary>Tên cho phòng tạo mới khi triển khai: tên phòng của mẫu; không có mẫu / ô trống → "Phòng".</summary>
+        public static string NewRoomName(RoomDeployPreset? preset) =>
+            string.IsNullOrWhiteSpace(preset?.RoomName) ? DefaultRoomName : preset!.RoomName.Trim();
 
         /// <summary>Mẫu theo tên (không phân biệt hoa thường).</summary>
         public static RoomDeployPreset? Find(RoomDeployPresetSet set, string? name) =>
@@ -321,7 +336,8 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>Mẫu từ thiết lập đang dùng của bộ triển khai + phòng (tên kịch bản theo <paramref name="templates"/>).</summary>
-        public static RoomDeployPreset FromDeploy(string name, RoomDeploy deploy, Room? room, bool withSheet, IEnumerable<(string Id, string Name)>? templates)
+        public static RoomDeployPreset FromDeploy(string name, RoomDeploy deploy, Room? room, bool withSheet, IEnumerable<(string Id, string Name)>? templates,
+            string? roomName = null)
         {
             List<(string Id, string Name)> list = (templates ?? Enumerable.Empty<(string Id, string Name)>()).ToList();
             return new RoomDeployPreset
@@ -347,6 +363,7 @@ namespace TPArch.Core.Project
                 CeilingLayers = room != null && room.CeilingLayers.Count > 0 ? room.CeilingLayers.Select(l => l.Clone()).ToList() : null,
                 SkirtingHeight = room?.SkirtingHeight ?? -1,
                 SheetPerView = deploy.SheetPerView,
+                RoomName = (roomName ?? string.Empty).Trim(),
             };
         }
 
