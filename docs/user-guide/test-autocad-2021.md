@@ -862,6 +862,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 773 | Kéo grip một đỉnh nét đứt rồi ⟳; sau đó Triển khai › Cập nhật bảng (gõ C chọn neo) tick "Vẽ lại cả nét sửa tay" | ⟳ giữ nét đứt đã kéo; Vẽ lại cả nét sửa tay → nét đứt, ký hiệu về chỗ tự, số về "0x" |
 | 774 | Bấm chọn ký hiệu trích đoạn / hướng nhìn / nét đứt (không lệnh) | Chọn đúng đối tượng đó (không nhảy sang tường / phòng), MOVE / grip được; Ctrl+Z, ESC như AutoCAD thường |
 | 775 | Mở bản vẽ có bộ triển khai CŨ (trước bản này), bấm ⟳ | Bộ cũ có thêm nét đứt + ký hiệu trên mặt bằng gốc, số trích đoạn đánh tiếp 01, 02… |
+| 776 | Mở bản vẽ đã thử bản V3 trước (ký hiệu chỉ còn chữ, như ảnh 08/11), bấm ⟳ | Vòng tròn + mũi tên của ký hiệu hướng nhìn, vòng tròn + vạch chia của trích đoạn hiện lại; tag / ký hiệu mặt cắt / cos trên mặt bằng triển khai đủ nét; ký hiệu hướng nhìn P1 không đè giường |
 
 ## G. Gửi kết quả cho Claude
 

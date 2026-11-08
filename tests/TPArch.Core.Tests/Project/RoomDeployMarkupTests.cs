@@ -267,5 +267,21 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("02", DeployMarkupRules.DetailOf(markup));
             Assert.Equal("KT-01", DeployMarkupRules.SheetOf(markup, "KT-01"));
         }
+
+        [Fact]
+        public void Elevation_Symbol_Avoids_Furniture_Below_Tag()
+        {
+            // Ảnh 08/11: ký hiệu đè lên giường ngay dưới tag.
+            DeployMarkupInput input = Input(Square(4000));
+            input.TagAt = new Vector2(2000, 2600);
+            var bed = new[] { new Vector2(800, 200), new Vector2(3200, 200), new Vector2(3200, 2000), new Vector2(800, 2000) };
+            input.Obstacles.Add(bed);
+
+            DeploySymbol elev = DeployMarkupRules.Build(input, new DeployMarkup()).View.Symbols.Single(s => s.Kind == DeploySymbolKinds.Elevation);
+            (Vector2 min, Vector2 max) = elev.LocalBounds();
+
+            bool overlaps = elev.At.X + min.X < 3200 && elev.At.X + max.X > 800 && elev.At.Y + min.Y < 2000 && elev.At.Y + max.Y > 200;
+            Assert.False(overlaps, $"Ký hiệu tại {elev.At} đè giường");
+        }
     }
 }

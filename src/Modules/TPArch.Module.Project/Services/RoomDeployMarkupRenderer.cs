@@ -149,6 +149,11 @@ namespace TPArch.Module.Project.Services
                 TextHeight = _settings.PaperTextHeightMm * scale,
                 AutoSheet = SheetNumberOf(deploy),
             };
+            foreach (DeployFurniture item in source.Input.Furniture.Where(f => f.Footprint.Count >= 3))
+            {
+                input.Obstacles.Add(item.Footprint.Select(source.ToWorld).ToList()); // ký hiệu hướng nhìn không đè giường / tủ (ảnh 08/11)
+            }
+
             foreach (RoomDeployElevation elevation in DeployMarkupRules.Shown(deploy.Elevations))
             {
                 input.Elevations.Add((elevation.Name, elevation.LookAngle + source.ModelAngle)); // hướng nhìn trong toạ độ lưới → toạ độ thật
@@ -167,7 +172,8 @@ namespace TPArch.Module.Project.Services
                 || (blocksOnly && !id.ObjectClass.IsDerivedFrom(BlockReferenceClass)) // lọc trước khi mở (bộ theo dõi gọi lúc rảnh)
                 || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity)
                 || !(DeployRepresentation.Read(entity) is DeployTag tag)
-                || tag.DeployId != deploy.Id || tag.SourceKind != DeployMarkupRules.SourceKind)
+                || tag.DeployId != deploy.Id || tag.SourceKind != DeployMarkupRules.SourceKind
+                || !IsLoose(entity)) // nét trong định nghĩa block (bản vẽ lỗi trước 08/11) — bỏ qua
             {
                 return null;
             }

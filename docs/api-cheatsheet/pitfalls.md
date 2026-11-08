@@ -78,3 +78,6 @@
   người dùng bỏ chọn, mini panel tắt. Sau khi vẽ lại: `ed.SetImpliedSelection(new[] { idMới })` (lệnh cần `CommandFlags.UsePickSet | Redraw` hoặc `Redraw`).
   Lệnh tự gửi bằng `SendStringToExecute` ngay sau (vd. cập nhật bảng) cũng xóa lựa chọn nếu thiếu `UsePickSet | Redraw` — và thêm một bước UNDO: làm luôn trong lệnh chính.
 
+- 2026-11-08 — Bộ gom "nét vừa vẽ" (`ViewRenderer._capture`, `Add()` thêm mọi entity vào danh sách) đang bật khi dựng ĐỊNH NGHĨA block lần đầu → nét trong block bị
+  gắn XData + lưu handle như nét rời → lần ⟳ sau "xóa nét cũ" xóa luôn nét trong định nghĩa block (ký hiệu chỉ còn chữ thuộc tính). Dựng block definition phải tắt
+  bộ gom (`EnsureSymbolBlock`), và mọi chỗ xóa theo handle phải kiểm tra entity nằm thẳng trong layout (`BlockTableRecord.IsLayout` của `OwnerId`).

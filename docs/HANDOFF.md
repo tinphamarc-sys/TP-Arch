@@ -296,7 +296,7 @@ và leader; nhánh `claude/room-deploy-v3`, từ `main` sau PR #49 — V1 + V2 �
 
 ## Chờ người dùng thử trong AutoCAD
 
-- **Triển khai phòng workflow v2 — V3** (08/11, nhánh `claude/room-deploy-v3`) — F 768–775: trên MẶT BẰNG GỐC bộ triển khai vẽ nét đứt bo góc ôm hình phòng (ngoài tường
+- **Triển khai phòng workflow v2 — V3** (08/11, nhánh `claude/room-deploy-v3`) — F 768–776: trên MẶT BẰNG GỐC bộ triển khai vẽ nét đứt bo góc ôm hình phòng (ngoài tường
   300), ký hiệu hướng nhìn chung dưới tag (tag = tag Nội thất), ký hiệu trích đoạn "01 / số khung" + leader. Dời / EATTEDIT → ⟳ giữ (sửa chữ hướng nhìn = đổi tên mặt cắt).
   Bộ cũ có ký hiệu sau ⟳ đầu. Spec room-deploy mục "V3". **Việc tiếp theo**: V4 3 mini panel (hướng nhìn: bật / tắt hướng; nét đứt: cách, bo góc; trích đoạn: số, chỗ
   leader), V5 bản vẽ chi tiết theo mẫu — hỏi từng câu trước khi code.

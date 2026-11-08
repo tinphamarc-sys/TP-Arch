@@ -1,7 +1,7 @@
 # Triển khai phòng (Room BIM Generator) — tab "Triển khai"
 
 Trạng thái: TK1–TK5 đã code (02/11); làm lại TK6–TK12 theo review của người dùng (03/11, ADR-0016), chờ thử một lần trên AutoCAD (F 695–706).
-Workflow v2 (08/11, mục cuối file): V1–V2 bấm 1 điểm trong phòng + V3 ký hiệu mặt bằng gốc đã code, chờ thử F 760–775; V4–V5 chưa làm. ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
+Workflow v2 (08/11, mục cuối file): V1–V2 bấm 1 điểm trong phòng + V3 ký hiệu mặt bằng gốc đã code, chờ thử F 760–776; V4–V5 chưa làm. ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
 
 ## Người dùng chốt (02/11)
 
