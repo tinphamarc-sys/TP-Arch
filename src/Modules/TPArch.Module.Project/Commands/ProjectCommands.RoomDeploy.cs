@@ -408,8 +408,20 @@ namespace TPArch.Module.Project.Commands
             return target;
         }
 
-        /// <summary>Bộ mới theo thiết lập lần trước trên máy này (quy tắc 22).</summary>
-        private static RoomDeploy NewDeploy(string roomId) => new RoomDeploy
+        /// <summary>Bộ mới theo thiết lập lần trước trên máy này (quy tắc 22) + kiểu ký hiệu mặt bằng gốc chung (V4).</summary>
+        private static RoomDeploy NewDeploy(string roomId)
+        {
+            RoomDeploy deploy = NewDeployCore(roomId);
+            DeployMarkupRules.ApplyStyle(deploy.Markup, MarkupStyle());
+            return deploy;
+        }
+
+        /// <summary>Kiểu chung ký hiệu mặt bằng gốc (mini panel — nhớ trên máy).</summary>
+        internal static DeployMarkupStyle MarkupStyle() => ToolState.GetObject<DeployMarkupStyle>(MarkupStyleKey) ?? new DeployMarkupStyle();
+
+        internal const string MarkupStyleKey = "deploy.markup.style";
+
+        private static RoomDeploy NewDeployCore(string roomId) => new RoomDeploy
         {
             RoomId = roomId,
             Layout = RoomDeployLayouts.Normalize(ToolState.GetString("deploy.layout", RoomDeployLayouts.Around)),

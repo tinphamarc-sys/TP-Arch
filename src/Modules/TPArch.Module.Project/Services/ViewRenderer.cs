@@ -578,6 +578,15 @@ namespace TPArch.Module.Project.Services
             {
                 SymbolBlocks.Ensure(db, project.LevelMarkerBlock, ProjectRuntime.MarkLibrary.BlockFile(project.LevelMarkerBlock), warnings);
             }
+
+            // Mẫu ký hiệu mặt bằng gốc tự vẽ (V4): bản vẽ chưa có block → chép từ thư viện trên máy (thiếu file → ký hiệu mẫu của tool + báo).
+            List<string> markupBlocks = db.Run(tr => ViewReader.All(tr, db).RoomDeploys
+                .SelectMany(d => new[] { d.Deploy.Markup.ElevSymbol, d.Deploy.Markup.CalloutSymbol })
+                .Where(b => !string.IsNullOrEmpty(b)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+            foreach (string block in markupBlocks)
+            {
+                SymbolBlocks.Ensure(db, block, ProjectRuntime.DeploySymbols.BlockFile(block), warnings);
+            }
         }
 
         /// <summary>Tên bản vẽ / ký hiệu có chữ (thuộc tính) đối tác sửa mà chưa quét — vẽ lại sẽ ghi đè (ADR-0011 nguyên tắc 4).</summary>

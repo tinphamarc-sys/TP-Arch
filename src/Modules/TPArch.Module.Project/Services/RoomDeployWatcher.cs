@@ -5,9 +5,11 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using TPArch.Cad.AutoCAD;
+using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
+using TPArch.Module.Project.ViewModels;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Module.Project.Services
@@ -23,7 +25,10 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal sealed class RoomDeployWatcher : IDisposable
     {
-        private static readonly string[] SkipCommands = { "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy };
+        private static readonly string[] SkipCommands =
+        {
+            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup,
+        };
 
         private readonly ProjectService _service;
         private readonly HashSet<Document> _attached = new HashSet<Document>();
@@ -33,6 +38,7 @@ namespace TPArch.Module.Project.Services
         private ObjectId _pendingEntity;
         private Document? _pendingSync;
         private ObjectId _redirectTarget;
+        private Document? _pendingMarkup;
         private bool _idleHooked;
         private bool _disposed;
 
@@ -47,6 +53,7 @@ namespace TPArch.Module.Project.Services
 
             documents.DocumentCreated += OnDocumentCreated;
             documents.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
+            documents.DocumentActivated += OnDocumentActivated;
         }
 
         public void Dispose()
@@ -61,6 +68,7 @@ namespace TPArch.Module.Project.Services
             {
                 AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
                 AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
+                AcApp.DocumentManager.DocumentActivated -= OnDocumentActivated;
                 foreach (Document doc in _attached.ToList())
                 {
                     Detach(doc);
@@ -80,6 +88,16 @@ namespace TPArch.Module.Project.Services
         }
 
         private void OnDocumentCreated(object sender, DocumentCollectionEventArgs e) => Attach(e.Document);
+
+        /// <summary>Đổi bản vẽ → đóng mini panel ký hiệu của bản vẽ cũ (handle bộ chỉ đúng trong bản vẽ đó).</summary>
+        private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
+        {
+            DeployMarkupPanelHost? panel = ProjectRuntime.MarkupPanel;
+            if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
+            {
+                panel.Hide();
+            }
+        }
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
         {
@@ -138,6 +156,12 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
+            if (name == ProjectCommandNames.RoomDeployMarkup)
+            {
+                _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
+                HookIdle();
+            }
+
             if (SkipCommands.Contains(name))
             {
                 _dirty.Remove(doc.Database);
@@ -171,6 +195,8 @@ namespace TPArch.Module.Project.Services
 
                 ClearHighlight(doc);
                 _redirectTarget = ObjectId.Null;
+                _pendingMarkup = doc; // mini panel ký hiệu mặt bằng gốc (V4): xét lúc rảnh — chọn / bỏ chọn
+                HookIdle();
                 if (ids.Length != 1)
                 {
                     return;
@@ -202,11 +228,18 @@ namespace TPArch.Module.Project.Services
             Document? select = _pendingSelect;
             ObjectId entity = _pendingEntity;
             Document? sync = _pendingSync;
+            Document? markup = _pendingMarkup;
             _pendingSelect = null;
             _pendingEntity = ObjectId.Null;
             _pendingSync = null;
+            _pendingMarkup = null;
             try
             {
+                if (markup != null && ReferenceEquals(markup, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(markup.CommandInProgress))
+                {
+                    ShowMarkupPanel(markup);
+                }
+
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync))
                 {
                     sync.SendStringToExecute("_" + ProjectCommandNames.RoomDeploySync + " ", true, false, false);
@@ -222,6 +255,90 @@ namespace TPArch.Module.Project.Services
             {
                 ProjectRuntime.Logger?.Error("Lỗi bộ theo dõi triển khai phòng.", ex);
             }
+        }
+
+        /// <summary>
+        /// Vùng chọn chỉ gồm MỘT loại ký hiệu mặt bằng gốc (nét đứt / hướng nhìn / trích đoạn) của các bộ triển khai → mini panel loại đó (nhiều bộ = áp cả); khác → ẩn panel.
+        /// Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowMarkupPanel(Document doc)
+        {
+            DeployMarkupPanelHost? panel = ProjectRuntime.MarkupPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = _service.GetCurrent();
+            (DeployMarkupInfo? info, List<long> anchors) = doc.ReadOnly(tr =>
+            {
+                string kind = string.Empty;
+                var deployIds = new List<string>();
+                foreach (ObjectId id in ids)
+                {
+                    if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !(DeployRepresentation.Read(entity) is DeployTag tag)
+                        || tag.SourceKind != DeployMarkupRules.SourceKind || (kind.Length > 0 && tag.SourceId != kind))
+                    {
+                        return ((DeployMarkupInfo?)null, new List<long>());
+                    }
+
+                    kind = tag.SourceId;
+                    if (!deployIds.Contains(tag.DeployId))
+                    {
+                        deployIds.Add(tag.DeployId);
+                    }
+                }
+
+                if (kind.Length == 0)
+                {
+                    return (null, new List<long>()); // không chọn ký hiệu nào: khỏi quét bản vẽ (Esc / bỏ chọn — lúc rảnh)
+                }
+
+                List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys.Where(d => deployIds.Contains(d.Deploy.Id)).ToList();
+                if (deploys.Count == 0)
+                {
+                    return (null, new List<long>());
+                }
+
+                RoomDeploy first = deploys[0].Deploy;
+                DeployMarkup markup = first.Markup;
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                Room? room = renderer.ReadRoom(first.RoomId);
+                var data = new DeployMarkupInfo
+                {
+                    Kind = kind,
+                    Title = deploys.Count > 1 ? $"{deploys.Count} phòng" : room is null ? string.Empty : RoomDeployRules.RoomTitle(room, first),
+                    OffsetPaper = markup.OffsetPaper,
+                    RadiusPaper = markup.RadiusPaper,
+                    BoxHidden = markup.BoxHidden,
+                    OnlyThis = deploys.All(d => d.Deploy.Markup.Custom),
+                    Detail = DeployMarkupRules.DetailOf(markup),
+                    DetailAuto = markup.DetailText.Length == 0,
+                    Sheet = markup.LastSheet,
+                    SheetAuto = markup.SheetText.Length == 0,
+                    Symbol = kind == DeployMarkupRules.ElevId ? markup.ElevSymbol : markup.CalloutSymbol,
+                };
+                foreach (RoomDeployElevation? e in DeployMarkupRules.SlotsByName(markup.LastSlots, first.Elevations))
+                {
+                    data.Slots.Add((e?.Name ?? string.Empty, e?.Enabled == true));
+                }
+
+                string libraryKind = kind == DeployMarkupRules.ElevId ? DeploySymbolKinds.Elevation : DeploySymbolKinds.Callout;
+                data.Library.AddRange(ProjectRuntime.DeploySymbols.Load().Items.Where(i => i.Kind == libraryKind).Select(i => i.Block));
+                return (data, deploys.Select(d => d.Id.Handle.Value).ToList());
+            });
+
+            if (info is null)
+            {
+                panel.Hide();
+                return;
+            }
+
+            panel.ShowEdit(doc, info, anchors);
         }
 
         private bool NeedsSync(Document doc)

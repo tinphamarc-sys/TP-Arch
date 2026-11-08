@@ -519,8 +519,23 @@ namespace TPArch.Module.Project.Services
         private Entity InsertSymbol(BlockTableRecord space, DeploySymbol symbol, Vector2 o)
         {
             ObjectId layer = DeployLayer(DeployLayers.Text);
-            ObjectId blockId = EnsureSymbolBlock(symbol, layer);
-            var reference = new BlockReference((symbol.At + o).ToPoint3d(), blockId);
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            BlockReference reference;
+            if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
+            {
+                // Block người dùng tự vẽ (V4): tâm hình rơi vào chỗ đặt, co giãn theo tỷ lệ bản vẽ, xoay theo phòng.
+                double k = symbol.CustomScale > 0 ? symbol.CustomScale : 1;
+                double c = Math.Cos(symbol.Rotation);
+                double s = Math.Sin(symbol.Rotation);
+                Vector2 center = symbol.CustomCenter * k;
+                Vector2 at = symbol.At + o - new Vector2((center.X * c) - (center.Y * s), (center.X * s) + (center.Y * c));
+                reference = new BlockReference(at.ToPoint3d(), table[symbol.CustomBlock]) { Rotation = symbol.Rotation, ScaleFactors = new Scale3d(k) };
+            }
+            else
+            {
+                reference = new BlockReference((symbol.At + o).ToPoint3d(), EnsureSymbolBlock(symbol, layer)) { Rotation = symbol.Rotation };
+            }
+
             Append(space, reference, layer);
             var values = symbol.Attributes.ToDictionary(a => a.Tag, a => a.Value, StringComparer.OrdinalIgnoreCase);
             ToolBlocks.SetAttributes(_tr, reference, values);
@@ -599,7 +614,7 @@ namespace TPArch.Module.Project.Services
 
             foreach (ObjectId entityId in block)
             {
-                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition))
+                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition) && !(entity is Hatch)) // vùng tô giữ xám (V4)
                 {
                     entity.ColorIndex = 0; // ByBlock
                 }
@@ -611,6 +626,20 @@ namespace TPArch.Module.Project.Services
         /// <summary>Nét của ký hiệu (đường, vòng tròn, vùng tô) vào định nghĩa block — layer 0, màu ByBlock. Không gom vào nét rời.</summary>
         private void AddSymbolGeometry(BlockTableRecord block, DeploySymbol symbol, ObjectId zero)
         {
+            if (symbol.HatchLoops.Count > 0)
+            {
+                // Vùng tô có đảo (V4: hình thoi trừ vòng tròn) — thêm TRƯỚC để nét vẽ đè lên. Xám đậm cố định như mẫu người dùng gửi (08/11).
+                try
+                {
+                    Hatch hatch = _tr.AppendHatch(block, symbol.HatchLoops.Select(l => (IReadOnlyList<Vector2>)l).ToList(), "SOLID", 1, zero);
+                    hatch.ColorIndex = 251;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Không tô được: ký hiệu vẫn đủ nét.
+                }
+            }
+
             var added = new List<Entity>();
             foreach (Segment2 line in symbol.Lines)
             {

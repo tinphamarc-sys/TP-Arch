@@ -1,7 +1,7 @@
 # Triển khai phòng (Room BIM Generator) — tab "Triển khai"
 
 Trạng thái: TK1–TK5 đã code (02/11); làm lại TK6–TK12 theo review của người dùng (03/11, ADR-0016), chờ thử một lần trên AutoCAD (F 695–706).
-Workflow v2 (08/11, mục cuối file): V1–V2 bấm 1 điểm trong phòng + V3 ký hiệu mặt bằng gốc đã code, chờ thử F 760–776; V4–V5 chưa làm. ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
+Workflow v2 (08/11, mục cuối file): V1–V2 bấm 1 điểm trong phòng + V3 ký hiệu mặt bằng gốc + V4 mini panel đã code, chờ thử F 760–790; V5 chưa làm. ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
 
 ## Người dùng chốt (02/11)
 
@@ -206,10 +206,10 @@ phần (tag phòng, ký hiệu hướng nhìn 4 hướng, nét đứt bao phòng
 | V1 | Tab gọn: bỏ nút Phòng / Tường bao (còn ở ribbon + phím C); danh sách Mẫu chọn một chạm (dòng chọn = mẫu đang dùng, dòng đầu "Thiết lập lần trước") — **đã code 08/11** |
 | V2 | Bấm điểm → phòng có sẵn hoặc tự dò thông thủy + phòng mới tên theo mẫu → bộ theo mẫu không bảng → bấm chỗ đặt — **đã code 08/11** |
 | V3 | Mặt bằng gốc 4 thành phần: tag (của tab Nội thất), ký hiệu hướng nhìn, nét đứt bao phòng (`DeployMarkup`: cách, bo góc — độc lập thông thủy), ký hiệu trích đoạn + leader — **đã code 08/11** |
-| V4 | 3 mini panel: ký hiệu hướng nhìn (kiểu, bật / tắt hướng), nét đứt (cách, bo góc, nét, layer), trích đoạn (số chi tiết / bản vẽ, chỗ leader) |
+| V4 | Mini panel: hướng nhìn (bật / tắt = cả mặt cắt, mẫu), nét đứt (cách, bo góc mm giấy, ẩn, chỉ nét này), trích đoạn (số, mẫu, đánh số lại); ký hiệu hướng nhìn hình thoi; mẫu tự vẽ — **đã code 08/11** |
 | V5 | Bản vẽ chi tiết theo mẫu (bố trí nội thất, lát sàn / trần đèn, kích thước) + mặt đứng theo hướng nhìn đã bật |
 
-V4–V5 cần hỏi thêm trước khi code (mini panel sửa gì, bản vẽ chi tiết theo mẫu gồm những hình nào…).
+V5 cần hỏi thêm trước khi code (bản vẽ chi tiết theo mẫu gồm những hình nào…).
 
 ### V1–V2 (đã code 08/11)
 
@@ -247,3 +247,36 @@ Cách làm:
 - Cad `Services/RoomDeployMarkupRenderer.cs` (partial ViewRenderer): `DrawMarkup` (tạo / ⟳, đánh số lần đầu), `AdoptMarkup` (TRƯỚC khi dựng hình — tên mặt cắt mới vào bộ),
   `MarkupChanged` (bộ theo dõi: ký hiệu bị dời / sửa chữ / số khung đổi → ⟳ tự), `RedrawMarkup` (sau khi lệnh đặt khung bản vẽ — có số hiệu khung). Nét đứt layer viền
   (`DeployStroke.Frame`, DASHED). Bộ theo dõi: bấm ký hiệu markup KHÔNG chuyển sang cấu kiện gốc (để MOVE / grip / EATTEDIT); sửa thuộc tính cũng kích hoạt ⟳ tự.
+
+### Sau ảnh thử V3 (08/11)
+
+- Ảnh: ký hiệu chỉ còn chữ (mất vòng tròn / mũi tên) → lỗi gom nét trong định nghĩa block, đã sửa tận gốc (nhật ký `docs/sessions/2026-11-08-claude-trien-khai-v3.md`).
+- Nét đứt hai phòng cạnh nhau chồng sang phòng bên: người dùng chốt **giữ như hiện tại** (chỉnh tay bằng grip / mini panel khi cần).
+
+### V4 — mini panel + ký hiệu hướng nhìn mới (đã code 08/11)
+
+Người dùng chốt (08/11, hỏi từng câu + 2 ảnh mẫu):
+1. **Tắt một hướng trên panel = tắt CẢ mặt cắt đó** (ô trên ký hiệu để trống, khung mặt cắt trong bộ bỏ theo) — một nguồn.
+2. **Ký hiệu hướng nhìn theo mẫu người dùng gửi**: HÌNH THOI 4 đỉnh chỉ 4 hướng, vòng tròn nội tiếp, 2 đường chéo chia 4 ô, phần giữa thoi và vòng tròn tô xám đậm; 4 thuộc tính
+   1 trên / 2 phải / 3 dưới / 4 trái (tag HUONG1…4) — ô của mặt cắt tắt để trống, hình giữ nguyên. Xoay theo phương phòng.
+3. **Panel có ô đổi sang mẫu ký hiệu do người dùng tự vẽ** (block có thuộc tính): **thư viện trên máy + chép vào bản vẽ**.
+4. **Nét đứt**: Cách tường · Bo góc (mm GIẤY — mỗi bản vẽ tự nhân tỷ lệ, bo / thưa nét đúng ở mọi tỷ lệ) · Ẩn. Mặc định đổi là áp **mọi bộ triển khai**;
+   ô **"Chỉ nét này"** → chỉ nét đang chọn (đặt riêng — đổi chung sau không đè).
+5. **Trích đoạn**: Số chi tiết · Số bản vẽ (mỗi ô có ↺ về tự động) · Mẫu (như hướng nhìn) · Đánh số lại tất cả.
+
+Cách làm:
+- Core `Project/RoomDeployMarkup.cs`: `DeployMarkup` đổi sang `OffsetPaper` / `RadiusPaper` (mm giấy, mặc định 6 / 6 = 300 ở 1:50; khóa mới `offsetPaper` / `radiusPaper`), thêm
+  `BoxHidden`, `Custom`, `ElevSymbol` / `CalloutSymbol` (tên block mẫu), `ElevItem` / `CalloutItem` (BẢN SAO thông tin mẫu lưu trong bản vẽ — máy khác / đối tác không có
+  thư viện vẫn vẽ đúng, ADR-0011), `LastSlots` (mặt cắt ở 4 ô lần vẽ trước). `DeployMarkupStyle` (kiểu chung, ToolState `deploy.markup.style`) + `ApplyStyle` / `StyleOf`.
+  4 ô: `SlotOf` / `Slots` (hướng nhìn → ô gần nhất theo phương phòng `AxisOf`), `SlotTexts`, `SlotsByName`, `AdoptElevationNames(slots…)`. `ElevationSymbol` hình thoi
+  (`DeploySymbol.HatchLoops` tô có đảo, `Rotation`), `CustomSymbol` (`DeploySymbol.CustomBlock / CustomScale / CustomCenter`), `Renumber`, `ResolveItem`.
+- Core `Project/RoomDeploySymbols.cs`: `DeploySymbolItem` (loại, block, tag theo vai trò, tỷ lệ lúc chọn, bán kính, tâm), `DeploySymbolLibraryData`, `DeploySymbolRules`
+  (`MapElevation` — 4 thuộc tính theo phía quanh tâm các thuộc tính; `MapCallout` — cao nhất = số chi tiết, thấp nhất = số bản vẽ; Upsert / Find / Remove).
+- Cad: `Services/DeploySymbolLibrary` (`%AppData%\TPArch\Symbols\deploy-symbols.json` + `<block>.dwg`, file hỏng → `.bak`), `ViewUpdater.Prepare` chép block mẫu từ thư viện vào
+  bản vẽ (ngoài transaction), `InsertSymbol` chèn block tự vẽ (tâm, tỷ lệ, xoay) / block mẫu xoay, `AddSymbolGeometry` tô SOLID xám (ACI 251) có đảo.
+- Mini panel: `ViewModels/DeployMarkupQuickViewModel` (+ `DeployMarkupPatch`, `DeployMarkupInfo`), `Views/DeployMarkupQuickPanel`, `Services/DeployMarkupPanelHost` (hàng đợi
+  thay đổi — gõ số rồi bấm ô khác không mất), `RoomDeployWatcher.ShowMarkupPanel` (vùng chọn chỉ gồm một loại ký hiệu → panel; nhiều bộ = áp cả; đổi bản vẽ → đóng).
+- Lệnh `TPA_ROOM_DEPLOY_MARKUP` (`Commands/ProjectCommands.DeployMarkup.cs`, `UsePickSet | Redraw`, một bước UNDO): ô hướng nhìn → `UpdateRoomDeploy` cả bộ; còn lại →
+  `RedrawMarkup` (đổi số trên panel bỏ nét đứt đã kéo tay); "Chọn block trong bản vẽ…" → `PickMarkupSymbol` (block có tên, không ẩn danh / xref / mẫu của tool) → thư viện +
+  `.dwg` (Wblock). Xong chọn lại ký hiệu của mọi bộ → panel nạp lại.
+- Chưa làm: bật / tắt mặt cắt không thêm / bớt KHUNG BẢN VẼ của mỗi hình (khi "mỗi hình một khung") — khung thừa / thiếu xóa / đặt tay.

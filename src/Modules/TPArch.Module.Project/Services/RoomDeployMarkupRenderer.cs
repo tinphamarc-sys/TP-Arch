@@ -21,6 +21,9 @@ namespace TPArch.Module.Project.Services
     {
         private static readonly RXClass BlockReferenceClass = RXObject.GetClass(typeof(BlockReference));
 
+        /// <summary>Thư viện mẫu tự vẽ (đọc một lần cho mỗi lần vẽ).</summary>
+        private DeploySymbolLibraryData? _symbolLibrary;
+
         /// <summary>
         /// Trước khi vẽ lại: đọc chỗ / chữ người dùng đã đổi trên ký hiệu hướng nhìn + trích đoạn vào <paramref name="deploy"/>, rồi XÓA hai ký hiệu đó (vẽ lại ở chỗ mới, không
         /// coi là nét sửa tay). <paramref name="discardEdits"/> ("Vẽ lại cả nét sửa tay") → bỏ chỗ / chữ đã sửa. Ký hiệu đã tắt → xóa mọi nét markup kể cả nét đã sửa tay.
@@ -49,7 +52,7 @@ namespace TPArch.Module.Project.Services
 
                 if (symbol || !deploy.Markup.Enabled)
                 {
-                    entity.UpgradeOpen();
+                    entity = (Entity)_tr.GetObject(entity.ObjectId, OpenMode.ForWrite, false, true); // layer khóa vẫn xóa được
                     entity.Erase();
                     removed.Add(handle);
                 }
@@ -65,7 +68,7 @@ namespace TPArch.Module.Project.Services
         /// Chỉ vẽ lại ký hiệu mặt bằng gốc (giữ chỗ / chữ người dùng đã sửa, nét đứt đã kéo grip) rồi ghi lại bộ — dùng ngay sau khi lệnh đặt khung bản vẽ (số hiệu khung có sau
         /// khi tạo bộ).
         /// </summary>
-        internal void RedrawMarkup(BlockReference reference, RoomDeploy deploy)
+        internal void RedrawMarkup(BlockReference reference, RoomDeploy deploy, bool discardBox = false)
         {
             RoomDeploySource? source = ReadDeploySource(deploy);
             if (source is null)
@@ -84,13 +87,13 @@ namespace TPArch.Module.Project.Services
                 }
 
                 (Entity entity, DeployTag tag) = found;
-                if (tag.Fingerprint != DeployRepresentation.Fingerprint(entity))
+                if (tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !(discardBox && tag.SourceId == DeployMarkupRules.BoxId)) // đổi số trên panel → bỏ nét kéo tay
                 {
                     kept[tag.Key] = handle; // nét đứt đã kéo grip → giữ (TK6)
                     continue;
                 }
 
-                entity.UpgradeOpen();
+                entity = (Entity)_tr.GetObject(entity.ObjectId, OpenMode.ForWrite, false, true);
                 entity.Erase();
                 stale.Add(handle);
             }
@@ -139,7 +142,9 @@ namespace TPArch.Module.Project.Services
                 markup.Number = DeployMarkupRules.NextNumber(ViewReader.All(_tr, _db).RoomDeploys.Where(d => d.Deploy.Id != deploy.Id).Select(d => d.Deploy.Markup.Number));
             }
 
-            double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
+            double scale = MarkupScale;
+            double axis = DeployMarkupRules.AxisOf(room.Points);
+            RoomDeployElevation?[] slots = DeployMarkupRules.Slots(deploy.Elevations, source.ModelAngle, axis); // hướng nhìn toạ độ lưới → toạ độ thật
             var input = new DeployMarkupInput
             {
                 Room = room.Points.ToList(),
@@ -147,22 +152,38 @@ namespace TPArch.Module.Project.Services
                 TagAt = room.Label,
                 TagLines = RoomRules.TagLines(room),
                 TextHeight = _settings.PaperTextHeightMm * scale,
+                Scale = scale,
+                AxisAngle = axis,
+                ElevSlots = DeployMarkupRules.SlotTexts(slots),
                 AutoSheet = SheetNumberOf(deploy),
+                ElevItem = MarkupItem(markup, DeploySymbolKinds.Elevation),
+                CalloutItem = MarkupItem(markup, DeploySymbolKinds.Callout),
             };
             foreach (DeployFurniture item in source.Input.Furniture.Where(f => f.Footprint.Count >= 3))
             {
                 input.Obstacles.Add(item.Footprint.Select(source.ToWorld).ToList()); // ký hiệu hướng nhìn không đè giường / tủ (ảnh 08/11)
             }
 
-            foreach (RoomDeployElevation elevation in DeployMarkupRules.Shown(deploy.Elevations))
-            {
-                input.Elevations.Add((elevation.Name, elevation.LookAngle + source.ModelAngle)); // hướng nhìn trong toạ độ lưới → toạ độ thật
-            }
-
+            markup.LastSlots = slots.Select(e => e?.Name ?? string.Empty).ToList();
             DeployMarkupDrawing result = DeployMarkupRules.Build(input, markup);
             var space = (BlockTableRecord)_tr.GetObject(ownerId, OpenMode.ForWrite);
             DrawView(space, result.View, deploy, scale, Vector2.Zero, kept, handles, source);
             return handles;
+        }
+
+        /// <summary>Ký hiệu mặt bằng gốc vừa vẽ của bộ (nét đứt: polyline; hướng nhìn / trích đoạn: block) — để chọn lại sau khi mini panel vẽ lại.</summary>
+        internal ObjectId MarkupEntity(RoomDeploy deploy, string kind)
+        {
+            foreach (long handle in deploy.Handles)
+            {
+                if (OpenMarkup(deploy, handle, blocksOnly: false) is { } found && found.Tag.SourceId == kind
+                    && (kind == DeployMarkupRules.BoxId ? found.Entity is Polyline : found.Entity is BlockReference))
+                {
+                    return found.Entity.ObjectId;
+                }
+            }
+
+            return ObjectId.Null;
         }
 
         /// <summary>Nét markup của bộ này theo handle (mở được cả trên layer khóa); không phải → null.</summary>
@@ -184,18 +205,15 @@ namespace TPArch.Module.Project.Services
         /// <summary>Đọc một ký hiệu (chỗ + chữ thuộc tính) vào <paramref name="deploy"/>. true = người dùng đã đổi gì đó.</summary>
         private bool ReadMarkupSymbol(RoomDeploy deploy, BlockReference reference, DeployTag tag)
         {
-            var at = new Vector2(reference.Position.X, reference.Position.Y);
             Dictionary<string, string> values = Attributes(reference);
             if (tag.SourceId == DeployMarkupRules.ElevId)
             {
-                var names = new List<string?>();
-                for (int i = 1; i <= DeployMarkupRules.Shown(deploy.Elevations).Count; i++)
-                {
-                    names.Add(values.TryGetValue("HUONG" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), out string? name) ? name : null);
-                }
-
-                bool renamed = DeployMarkupRules.AdoptElevationNames(deploy.Elevations, names); // sửa chữ A → A1 = đổi tên mặt cắt
-                return DeployMarkupRules.AdoptElevation(deploy.Markup, at) | renamed;
+                DeploySymbolItem? item = ItemOf(reference, DeploySymbolKinds.Elevation, deploy.Markup);
+                IReadOnlyList<string> tags = item?.Tags ?? DeployMarkupRules.SlotTags;
+                var texts = tags.Select(t => values.TryGetValue(t, out string? text) ? text : null).ToList();
+                RoomDeployElevation?[] slots = DeployMarkupRules.SlotsByName(deploy.Markup.LastSlots, deploy.Elevations);
+                bool renamed = DeployMarkupRules.AdoptElevationNames(slots, deploy.Elevations, texts); // sửa chữ A → A1 = đổi tên mặt cắt
+                return DeployMarkupRules.AdoptElevation(deploy.Markup, CenterOf(reference, item)) | renamed;
             }
 
             if (tag.SourceId != DeployMarkupRules.CalloutId)
@@ -203,9 +221,59 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
-            values.TryGetValue(DeployMarkupRules.DetailTag, out string? detail);
-            values.TryGetValue(DeployMarkupRules.SheetTag, out string? sheet);
-            return DeployMarkupRules.AdoptCallout(deploy.Markup, at, detail, sheet);
+            DeploySymbolItem? callout = ItemOf(reference, DeploySymbolKinds.Callout, deploy.Markup);
+            string detailTag = callout?.Tags.ElementAtOrDefault(0) ?? DeployMarkupRules.DetailTag;
+            string sheetTag = callout?.Tags.ElementAtOrDefault(1) ?? DeployMarkupRules.SheetTag;
+            values.TryGetValue(detailTag, out string? detail);
+            values.TryGetValue(sheetTag, out string? sheet);
+            return DeployMarkupRules.AdoptCallout(deploy.Markup, CenterOf(reference, callout), detail, sheet);
+        }
+
+        /// <summary>Tỷ lệ mặt bằng gốc (⚙ Tiêu chuẩn).</summary>
+        private double MarkupScale => _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
+
+        /// <summary>Mẫu tự vẽ đang dùng — chỉ khi block đã có trong bản vẽ (ViewUpdater.Prepare nạp từ thư viện); không → null (mẫu của tool).</summary>
+        private DeploySymbolItem? MarkupItem(DeployMarkup markup, string kind)
+        {
+            string block = kind == DeploySymbolKinds.Elevation ? markup.ElevSymbol : markup.CalloutSymbol;
+            if (string.IsNullOrEmpty(block) || !((BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead)).Has(block))
+            {
+                return null;
+            }
+
+            // Bản sao lưu trong bộ (bản vẽ) trước; chưa có → thư viện trên máy rồi ghi bản sao vào bộ (ADR-0011: máy khác / đối tác vẫn vẽ đúng).
+            _symbolLibrary ??= ProjectRuntime.DeploySymbols.Load();
+            return DeployMarkupRules.ResolveItem(markup, kind, _symbolLibrary);
+        }
+
+        /// <summary>Mẫu tự vẽ của block reference đang có (tên block — block động: tên định nghĩa gốc — khớp mẫu đang dùng); không → null.</summary>
+        private DeploySymbolItem? ItemOf(BlockReference reference, string kind, DeployMarkup markup)
+        {
+            string block = kind == DeploySymbolKinds.Elevation ? markup.ElevSymbol : markup.CalloutSymbol;
+            if (string.IsNullOrEmpty(block))
+            {
+                return null;
+            }
+
+            ObjectId recordId = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
+            var record = (BlockTableRecord)_tr.GetObject(recordId, OpenMode.ForRead);
+            return string.Equals(record.Name, block, StringComparison.OrdinalIgnoreCase) ? MarkupItem(markup, kind) : null;
+        }
+
+        /// <summary>Tâm hình của ký hiệu (mẫu của tool: điểm chèn; block tự vẽ: điểm chèn + tâm hình đã xoay / co giãn).</summary>
+        private static Vector2 CenterOf(BlockReference reference, DeploySymbolItem? item)
+        {
+            var at = new Vector2(reference.Position.X, reference.Position.Y);
+            if (item is null)
+            {
+                return at;
+            }
+
+            double k = reference.ScaleFactors.X;
+            double c = Math.Cos(reference.Rotation);
+            double s = Math.Sin(reference.Rotation);
+            var center = new Vector2(item.CenterX * k, item.CenterY * k);
+            return at + new Vector2((center.X * c) - (center.Y * s), (center.X * s) + (center.Y * c));
         }
 
         private Dictionary<string, string> Attributes(BlockReference reference)

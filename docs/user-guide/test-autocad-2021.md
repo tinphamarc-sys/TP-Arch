@@ -863,6 +863,20 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 774 | Bấm chọn ký hiệu trích đoạn / hướng nhìn / nét đứt (không lệnh) | Chọn đúng đối tượng đó (không nhảy sang tường / phòng), MOVE / grip được; Ctrl+Z, ESC như AutoCAD thường |
 | 775 | Mở bản vẽ có bộ triển khai CŨ (trước bản này), bấm ⟳ | Bộ cũ có thêm nét đứt + ký hiệu trên mặt bằng gốc, số trích đoạn đánh tiếp 01, 02… |
 | 776 | Mở bản vẽ đã thử bản V3 trước (ký hiệu chỉ còn chữ, như ảnh 08/11), bấm ⟳ | Vòng tròn + mũi tên của ký hiệu hướng nhìn, vòng tròn + vạch chia của trích đoạn hiện lại; tag / ký hiệu mặt cắt / cos trên mặt bằng triển khai đủ nét; ký hiệu hướng nhìn P1 không đè giường |
+| 777 | Triển khai một phòng (hoặc ⟳ bản vẽ đã có bộ) — nhìn ký hiệu hướng nhìn trên mặt bằng gốc | Hình thoi + vòng tròn + 2 đường chéo, phần ngoài vòng tròn tô xám đậm; ô trên / phải / dưới / trái ghi tên mặt cắt A / B / C / D (như ảnh mẫu 08/11) |
+| 778 | Bấm chọn ký hiệu hướng nhìn (không lệnh) | Hiện mini panel "Ký hiệu hướng nhìn": 4 ô A / B / C / D xếp chữ thập + ô Mẫu; ô phía không có cạnh phòng mờ, không bấm được |
+| 779 | Trên panel bỏ tick D | Ô trái của ký hiệu thành trống (hình giữ nguyên), khung MẶT CẮT D trong bộ bỏ đi; tick lại D → mặt cắt D vẽ lại. Bỏ tick ô cuối cùng → báo "Cần ít nhất một mặt cắt". U một lần lùi được |
+| 780 | Bấm chọn nét đứt bao phòng | Panel "Nét đứt bao phòng": Cách tường 6, Bo góc 6 (mm giấy), Ẩn nét đứt, Chỉ nét này; chữ mờ "Áp mọi bộ triển khai." |
+| 781 | Gõ Cách tường 10 → Enter (không tick Chỉ nét này) | MỌI bộ triển khai trong bản vẽ đổi nét đứt (ở 1:50 cách mặt ngoài tường 500); triển khai phòng mới cũng dùng 10 (nhớ trên máy) |
+| 782 | Tick Chỉ nét này, gõ Bo góc 0 → Enter; rồi chọn nét đứt phòng khác, gõ Cách tường 4 | Phòng đầu góc nhọn, giữ riêng; lần đổi chung sau KHÔNG đè phòng đầu. Bỏ tick Chỉ nét này ở phòng đầu → về kiểu chung |
+| 783 | Gõ số sai (chữ, số âm) vào ô Cách tường → Enter; gõ Cách tường rồi bấm ngay ô Bo góc gõ tiếp | Báo "Nhập số từ 0 đến 1000", ô trả số cũ. Số vừa gõ ở ô đầu không mất, ô Bo góc gõ tiếp được |
+| 784 | Đổi tỷ lệ bản vẽ (⚙ Tiêu chuẩn) 1:50 → 1:100, bấm ⟳ | Nét đứt cách tường / bo góc gấp đôi theo tỷ lệ (cùng mm trên giấy); ký hiệu to theo |
+| 785 | Bấm chọn ký hiệu trích đoạn → đổi Số chi tiết "5a" Enter; bấm ↺; đổi Số bản vẽ "NT-01"; bấm ↺ | Ký hiệu đổi theo; ↺ về số tự (01…) / số khung bản vẽ ("—" khi chưa có khung) |
+| 786 | Panel trích đoạn → Đánh số lại (bản vẽ có 3 bộ đã xóa bớt / sửa số) | Mọi trích đoạn đánh lại 01, 02, 03 theo thứ tự tạo |
+| 787 | Vẽ một block có 4 thuộc tính (trên / phải / dưới / trái) như ảnh mẫu, chèn vào bản vẽ; panel hướng nhìn → Mẫu → "Chọn block trong bản vẽ…" → bấm block đó | Dòng lệnh báo đã thêm mẫu; MỌI ký hiệu hướng nhìn đổi sang block của bạn (đúng chỗ, xoay theo phòng, chữ đúng ô); file `%AppData%\TPArch\Symbols\deploy-symbols.json` + `<tên block>.dwg` có |
+| 788 | Chọn block chỉ có 2 / 3 thuộc tính làm mẫu hướng nhìn; chọn block ẩn danh / ký hiệu mẫu của tool | Báo lý do (cần 4 thuộc tính / chọn block có tên), không đổi gì |
+| 789 | Mở bản vẽ KHÁC, triển khai phòng; rồi gửi file cho máy không có thư viện (hoặc đổi tên thư mục Symbols), mở, bấm ⟳ | Bản vẽ khác dùng luôn mẫu tự vẽ (chép từ thư viện); máy không có thư viện vẫn vẽ đúng block của bạn (thông tin mẫu lưu trong bản vẽ) |
+| 790 | Panel trích đoạn → Mẫu → chọn block trích đoạn tự vẽ (2 thuộc tính trên / dưới); chọn 2 phòng cùng lúc rồi sửa số | Mọi trích đoạn đổi mẫu, leader vẫn chạm nét đứt; sửa số áp cho cả 2 phòng, panel vẫn mở sau khi sửa |
 
 ## G. Gửi kết quả cho Claude
 

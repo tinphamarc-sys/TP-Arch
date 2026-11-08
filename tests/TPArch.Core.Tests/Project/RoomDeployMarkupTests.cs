@@ -29,7 +29,8 @@ namespace TPArch.Core.Tests.Project
             TagAt = new Vector2(1500, 1500),
             TagLines = new[] { "PHÒNG NGỦ", "P1 · 9.00 m²", "+0.000" },
             TextHeight = 125,
-            Elevations = { ("A", Math.PI / 2), ("B", 0), ("C", -Math.PI / 2), ("D", Math.PI) },
+            ElevSlots = new[] { "A", "B", "C", "D" },
+            Scale = 50,
         };
 
         [Fact]
@@ -69,7 +70,7 @@ namespace TPArch.Core.Tests.Project
         [Fact]
         public void Build_Box_Follows_Room_Shape_Outside_Walls()
         {
-            DeployMarkupDrawing drawing = DeployMarkupRules.Build(Input(LShape()), new DeployMarkup { Radius = 0 });
+            DeployMarkupDrawing drawing = DeployMarkupRules.Build(Input(LShape()), new DeployMarkup { RadiusPaper = 0 });
 
             DeployPolyline box = drawing.View.Polylines.Single();
             Assert.Equal(DeployStroke.Frame, box.Kind);
@@ -85,7 +86,7 @@ namespace TPArch.Core.Tests.Project
             List<Vector2> clockwise = Square(3000);
             clockwise.Reverse();
 
-            DeployPolyline box = DeployMarkupRules.Build(Input(clockwise), new DeployMarkup { Radius = 0 }).View.Polylines.Single();
+            DeployPolyline box = DeployMarkupRules.Build(Input(clockwise), new DeployMarkup { RadiusPaper = 0 }).View.Polylines.Single();
 
             Assert.Equal(-500, box.Points.Min(p => p.X), 6);
             Assert.Equal(3500, box.Points.Max(p => p.X), 6);
@@ -110,7 +111,7 @@ namespace TPArch.Core.Tests.Project
         public void Build_No_Elevation_Symbol_When_No_Section_Enabled()
         {
             DeployMarkupInput input = Input(Square(3000));
-            input.Elevations.Clear();
+            input.ElevSlots = new[] { "", "", "", "" };
 
             DeployMarkupDrawing drawing = DeployMarkupRules.Build(input, new DeployMarkup());
 
@@ -121,7 +122,7 @@ namespace TPArch.Core.Tests.Project
         [Fact]
         public void Build_Callout_Outside_Box_With_Leader_Ending_On_Box()
         {
-            var markup = new DeployMarkup { Number = 3, Radius = 0 };
+            var markup = new DeployMarkup { Number = 3, RadiusPaper = 0 };
             DeployMarkupInput input = Input(Square(3000));
             input.AutoSheet = "KT-08";
             DeployMarkupDrawing drawing = DeployMarkupRules.Build(input, markup);
@@ -228,32 +229,175 @@ namespace TPArch.Core.Tests.Project
             // Bộ trước 08/11 không có "markup" → mặc định bật, cách 300, bo 300.
             RoomDeploy old = JsonCodec.Deserialize<RoomDeploy>("{\"id\":\"x\",\"roomId\":\"r\",\"scale\":50}");
             Assert.True(old.Markup.Enabled);
-            Assert.Equal(DeployMarkup.DefaultOffset, old.Markup.Offset);
-            Assert.Equal(DeployMarkup.DefaultRadius, old.Markup.Radius);
+            Assert.Equal(DeployMarkup.DefaultOffsetPaper, old.Markup.OffsetPaper);
+            Assert.Equal(DeployMarkup.DefaultRadiusPaper, old.Markup.RadiusPaper);
             Assert.False(old.Markup.Drawn);
         }
 
         [Fact]
-        public void Edited_Elevation_Letters_Rename_Sections_But_Not_To_Duplicates()
+        public void Elevations_Go_To_Slots_By_Look_Direction_And_Off_Ones_Are_Blank()
         {
             var elevations = new List<RoomDeployElevation>
             {
-                new RoomDeployElevation { Name = "A", Enabled = true },
-                new RoomDeployElevation { Name = "B", Enabled = false }, // tắt → không có trên ký hiệu
-                new RoomDeployElevation { Name = "C", Enabled = true },
+                new RoomDeployElevation { Name = "A", Enabled = true, LookAngle = Math.PI / 2 },
+                new RoomDeployElevation { Name = "B", Enabled = true, LookAngle = 0 },
+                new RoomDeployElevation { Name = "C", Enabled = false, LookAngle = -Math.PI / 2 }, // tắt → ô dưới trống
+                new RoomDeployElevation { Name = "D", Enabled = true, LookAngle = Math.PI },
             };
-            Assert.Equal(new[] { "A", "C" }, DeployMarkupRules.Shown(elevations).Select(e => e.Name));
 
-            Assert.False(DeployMarkupRules.AdoptElevationNames(elevations, new[] { "A", "C" }));
-            Assert.True(DeployMarkupRules.AdoptElevationNames(elevations, new[] { "A1", "c" }));
-            Assert.Equal("A1", elevations[0].Name);
-            Assert.Equal("c", elevations[2].Name);
+            RoomDeployElevation?[] slots = DeployMarkupRules.Slots(elevations, 0, 0);
+            Assert.Equal(new[] { "A", "B", "", "D" }, DeployMarkupRules.SlotTexts(slots));
 
-            // Trùng tên mặt cắt khác (kể cả đang tắt) hoặc trống → bỏ qua.
-            Assert.False(DeployMarkupRules.AdoptElevationNames(elevations, new[] { "B", " " }));
-            Assert.Equal("A1", elevations[0].Name);
-            Assert.Equal("c", elevations[2].Name);
+            // Phòng xoay 30° (lưới xoay): hướng nhìn + phương phòng cùng xoay → vẫn đúng ô.
+            double turn = Math.PI / 6;
+            Assert.Equal(new[] { "A", "B", "", "D" }, DeployMarkupRules.SlotTexts(DeployMarkupRules.Slots(elevations, turn, turn)));
         }
+
+        [Fact]
+        public void Edited_Slot_Text_Renames_Section_But_Not_To_Duplicates()
+        {
+            var elevations = new List<RoomDeployElevation>
+            {
+                new RoomDeployElevation { Name = "A", Enabled = true, LookAngle = Math.PI / 2 },
+                new RoomDeployElevation { Name = "B", Enabled = false, LookAngle = 0 },
+                new RoomDeployElevation { Name = "C", Enabled = true, LookAngle = -Math.PI / 2 },
+            };
+            RoomDeployElevation?[] slots = DeployMarkupRules.Slots(elevations, 0, 0);
+
+            Assert.False(DeployMarkupRules.AdoptElevationNames(slots, elevations, new[] { "A", "", "C", "" }));
+            Assert.True(DeployMarkupRules.AdoptElevationNames(slots, elevations, new[] { "A1", "x", "c", "y" })); // ô tắt / ô trống: bỏ qua
+            Assert.Equal("A1", elevations[0].Name);
+            Assert.Equal("B", elevations[1].Name);
+            Assert.Equal("c", elevations[2].Name);
+
+            // Trùng tên mặt cắt khác (kể cả đang tắt) hoặc xóa trắng → bỏ qua.
+            Assert.False(DeployMarkupRules.AdoptElevationNames(slots, elevations, new[] { "B", null, " ", null }));
+            Assert.Equal("A1", elevations[0].Name);
+        }
+
+        [Fact]
+        public void Diamond_Symbol_Has_Four_Slot_Attributes_Hatch_And_Rotation()
+        {
+            DeploySymbol symbol = DeployMarkupRules.ElevationSymbol(new Vector2(10, 20), new[] { "1", "2", "", "4" }, 100, 0.3);
+
+            Assert.Equal(new[] { "HUONG1", "HUONG2", "HUONG3", "HUONG4" }, symbol.Attributes.Select(a => a.Tag));
+            Assert.Equal(new[] { "1", "2", "", "4" }, symbol.Attributes.Select(a => a.Value));
+            Assert.True(symbol.Attributes[0].Position.Y > 0 && symbol.Attributes[1].Position.X > 0); // 1 trên, 2 phải
+            Assert.Equal(6, symbol.Lines.Count); // 4 cạnh thoi + 2 đường chéo
+            Assert.Single(symbol.Circles);
+            Assert.Equal(2, symbol.HatchLoops.Count); // thoi + đảo tròn
+            Assert.Equal(0.3, symbol.Rotation);
+            Assert.StartsWith("TPA_TK_HUONG_", symbol.BlockName);
+
+            // Tắt / bật mặt cắt chỉ đổi chữ → cùng một định nghĩa block.
+            Assert.Equal(symbol.BlockName, DeployMarkupRules.ElevationSymbol(Vector2.Zero, new[] { "A", "B", "C", "D" }, 100, 0).BlockName);
+        }
+
+        [Fact]
+        public void Box_Uses_Paper_Units_Times_Scale_And_Can_Be_Hidden()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            input.Scale = 100;
+            var markup = new DeployMarkup { OffsetPaper = 5, RadiusPaper = 0 };
+
+            DeployPolyline box = DeployMarkupRules.Build(input, markup).View.Polylines.Single();
+            Assert.Equal(-700, box.Points.Min(p => p.X), 6); // tường 200 + 5 mm × 100
+
+            markup.BoxHidden = true;
+            DeployMarkupDrawing hidden = DeployMarkupRules.Build(input, markup);
+            Assert.Empty(hidden.View.Polylines);
+            Assert.NotEmpty(hidden.View.Lines); // leader vẫn có
+        }
+
+        [Fact]
+        public void Style_Applies_To_All_But_Custom_Keeps_Its_Box()
+        {
+            var style = new DeployMarkupStyle { OffsetPaper = 8, RadiusPaper = 2, BoxHidden = true, ElevSymbol = "KH_HUONG", CalloutSymbol = "KH_TRICH" };
+            var shared = new DeployMarkup();
+            var custom = new DeployMarkup { Custom = true, OffsetPaper = 3 };
+
+            DeployMarkupRules.ApplyStyle(shared, style);
+            DeployMarkupRules.ApplyStyle(custom, style);
+
+            Assert.Equal(8, shared.OffsetPaper);
+            Assert.True(shared.BoxHidden);
+            Assert.Equal(3, custom.OffsetPaper);
+            Assert.False(custom.BoxHidden);
+            Assert.Equal("KH_HUONG", custom.ElevSymbol); // mẫu ký hiệu luôn theo kiểu chung
+            Assert.Equal("KH_TRICH", DeployMarkupRules.StyleOf(shared).CalloutSymbol);
+        }
+
+        [Fact]
+        public void Renumber_Follows_Creation_Order_And_Clears_Hand_Edits()
+        {
+            var a = new DeployMarkup { Number = 5 };
+            var b = new DeployMarkup { Number = 2, DetailText = "7a" };
+            var c = new DeployMarkup { Number = 0 };
+
+            DeployMarkupRules.Renumber(new[] { a, b, c });
+
+            Assert.Equal(1, b.Number);
+            Assert.Equal(2, a.Number);
+            Assert.Equal(3, c.Number);
+            Assert.Equal("01", DeployMarkupRules.DetailOf(b));
+        }
+
+        [Fact]
+        public void Custom_Elevation_Block_Is_Inserted_With_Mapped_Tags_And_Scaled()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            input.Scale = 100;
+            input.ElevItem = new DeploySymbolItem { Kind = DeploySymbolKinds.Elevation, Block = "KH_HUONG", Tags = { "T", "R", "B", "L" }, CaptureScale = 50, Radius = 300 };
+
+            DeploySymbol elev = DeployMarkupRules.Build(input, new DeployMarkup()).View.Symbols.Single(s => s.Kind == DeploySymbolKinds.Elevation);
+
+            Assert.Equal("KH_HUONG", elev.CustomBlock);
+            Assert.Equal(2, elev.CustomScale); // vẽ ở 1:50, dùng ở 1:100
+            Assert.Equal(new[] { "T", "R", "B", "L" }, elev.Attributes.Select(a => a.Tag));
+            Assert.Equal(new[] { "A", "B", "C", "D" }, elev.Attributes.Select(a => a.Value));
+        }
+
+        [Fact]
+        public void Map_Elevation_Block_By_Attribute_Position()
+        {
+            // Như block người dùng gửi 08/11: tag "1".."4" ở trên / phải / dưới / trái, gốc block lệch góc.
+            var attributes = new List<(string, Vector2)>
+            {
+                ("3", new Vector2(500, 200)), ("2", new Vector2(800, 500)), ("4", new Vector2(200, 500)), ("1", new Vector2(500, 800)),
+            };
+
+            Assert.Equal(new[] { "1", "2", "3", "4" }, DeploySymbolRules.MapElevation(attributes, out string error));
+            Assert.Equal(string.Empty, error);
+
+            Assert.Null(DeploySymbolRules.MapElevation(attributes.Take(3).ToList(), out error));
+            Assert.Contains("4 thuộc tính", error);
+        }
+
+        [Fact]
+        public void Map_Callout_Block_Top_Is_Detail_Bottom_Is_Sheet()
+        {
+            Assert.Equal(new[] { "SO", "BV" }, DeploySymbolRules.MapCallout(new List<(string, Vector2)> { ("BV", new Vector2(0, -100)), ("SO", new Vector2(0, 100)) }, out _));
+            Assert.Null(DeploySymbolRules.MapCallout(new List<(string, Vector2)> { ("X", new Vector2(0, 0)) }, out string error));
+            Assert.Contains("2 thuộc tính", error);
+        }
+
+        [Fact]
+        public void Library_Upsert_Find_Remove_And_Json()
+        {
+            var data = new DeploySymbolLibraryData();
+            DeploySymbolRules.Upsert(data, new DeploySymbolItem { Kind = DeploySymbolKinds.Elevation, Block = "KH", Tags = { "1", "2", "3", "4" } });
+            DeploySymbolRules.Upsert(data, new DeploySymbolItem { Kind = DeploySymbolKinds.Elevation, Block = "kh", Tags = { "a", "b", "c", "d" } }); // thay
+
+            Assert.Single(data.Items);
+            Assert.Equal("a", DeploySymbolRules.Find(data, DeploySymbolKinds.Elevation, "KH")!.Tags[0]);
+            Assert.Null(DeploySymbolRules.Find(data, DeploySymbolKinds.Callout, "KH"));
+
+            DeploySymbolLibraryData back = JsonCodec.Deserialize<DeploySymbolLibraryData>(JsonCodec.Serialize(data));
+            Assert.Equal("kh", back.Items.Single().Block);
+            Assert.True(DeploySymbolRules.Remove(back, DeploySymbolKinds.Elevation, "KH"));
+            Assert.Empty(back.Items);
+        }
+
 
         [Fact]
         public void Reset_Edits_Returns_Symbols_To_Auto()
@@ -282,6 +426,47 @@ namespace TPArch.Core.Tests.Project
 
             bool overlaps = elev.At.X + min.X < 3200 && elev.At.X + max.X > 800 && elev.At.Y + min.Y < 2000 && elev.At.Y + max.Y > 200;
             Assert.False(overlaps, $"Ký hiệu tại {elev.At} đè giường");
+        }
+
+        [Fact]
+        public void Custom_Symbol_Info_Is_Copied_Into_Drawing_And_Used_Without_Library()
+        {
+            var library = new DeploySymbolLibraryData();
+            DeploySymbolRules.Upsert(library, new DeploySymbolItem { Kind = DeploySymbolKinds.Elevation, Block = "KH", Tags = { "1", "2", "3", "4" }, Radius = 400 });
+            var markup = new DeployMarkup();
+            DeployMarkupRules.ApplyStyle(markup, new DeployMarkupStyle { ElevSymbol = "KH" });
+
+            // Lần đầu: lấy từ thư viện trên máy, ghi bản sao vào bộ.
+            Assert.Equal(400, DeployMarkupRules.ResolveItem(markup, DeploySymbolKinds.Elevation, library)!.Radius);
+            Assert.NotNull(markup.ElevItem);
+
+            // Máy khác / đối tác không có thư viện: vẫn dùng bản sao trong bản vẽ (JSON của bộ).
+            RoomDeploy deploy = new RoomDeploy { Markup = markup };
+            RoomDeploy back = JsonCodec.Deserialize<RoomDeploy>(JsonCodec.Serialize(deploy));
+            Assert.Equal(new[] { "1", "2", "3", "4" }, DeployMarkupRules.ResolveItem(back.Markup, DeploySymbolKinds.Elevation, new DeploySymbolLibraryData())!.Tags);
+
+            // Đổi về mẫu của tool → bỏ bản sao.
+            DeployMarkupRules.ApplyStyle(back.Markup, new DeployMarkupStyle());
+            Assert.Null(back.Markup.ElevItem);
+            Assert.Null(DeployMarkupRules.ResolveItem(back.Markup, DeploySymbolKinds.Elevation, library));
+        }
+
+        [Fact]
+        public void Slots_By_Name_Follow_Last_Draw_Even_When_Section_Turned_Off()
+        {
+            var elevations = new List<RoomDeployElevation>
+            {
+                new RoomDeployElevation { Name = "A", Enabled = false },
+                new RoomDeployElevation { Name = "B", Enabled = true },
+            };
+
+            RoomDeployElevation?[] slots = DeployMarkupRules.SlotsByName(new[] { "A", "B", "", "X" }, elevations);
+
+            Assert.Same(elevations[0], slots[0]);
+            Assert.Same(elevations[1], slots[1]);
+            Assert.Null(slots[2]);
+            Assert.Null(slots[3]); // mặt cắt đã đổi tên / xóa
+            Assert.Equal(new[] { "", "B", "", "" }, DeployMarkupRules.SlotTexts(slots));
         }
     }
 }
