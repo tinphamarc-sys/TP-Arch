@@ -192,6 +192,7 @@ namespace TPArch.Module.Project.Services
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, values);
             deploy.Handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, new Dictionary<string, long>(), source);
+            deploy.Handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, new Dictionary<string, long>()));
             Stamp(deploy, at, source);
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
             return id;
@@ -209,6 +210,8 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
+            // Ký hiệu mặt bằng gốc bị dời / sửa chữ → nhớ (chỗ, số trích đoạn, TÊN MẶT CẮT) TRƯỚC khi dựng hình, rồi vẽ lại ở chỗ mới (V3).
+            AdoptMarkup(deploy, discardEdits);
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
             Remember(deploy, drawing);
             Vector2 anchorLocal = AnchorLocal(drawing);
@@ -235,6 +238,7 @@ namespace TPArch.Module.Project.Services
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values);
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
             handles.AddRange(kept.Values);
             deploy.Handles = handles;
             Stamp(deploy, anchorAt, source);
@@ -254,7 +258,8 @@ namespace TPArch.Module.Project.Services
             var warnings = Warnings.Count;
             RoomDeploySource? source = ReadDeploySource(deploy);
             Warnings.RemoveRange(warnings, Warnings.Count - warnings);
-            return source != null && !string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal);
+            // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
+            return source != null && (!string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy));
         }
 
         /// <summary>Gốc hình → chỗ đặt neo: tâm tên mặt bằng (đã xếp chỗ); không có tên → góc trái dưới mặt bằng.</summary>
@@ -313,9 +318,9 @@ namespace TPArch.Module.Project.Services
                 }
 
                 DeployTag? tag = DeployRepresentation.Read(entity);
-                if (tag is null || tag.DeployId != deploy.Id)
+                if (tag is null || tag.DeployId != deploy.Id || !IsLoose(entity))
                 {
-                    continue; // không phải nét của bộ này (đã đổi / dán từ chỗ khác)
+                    continue; // không phải nét của bộ này (đã đổi / dán từ chỗ khác), hoặc nét TRONG định nghĩa block (bản vẽ bị lỗi trước 08/11) — không xóa
                 }
 
                 if (!discardEdits && tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !kept.ContainsKey(tag.Key))
@@ -330,6 +335,10 @@ namespace TPArch.Module.Project.Services
 
             return kept;
         }
+
+        /// <summary>Đối tượng nằm thẳng trong Model / Layout (không phải nét trong định nghĩa block).</summary>
+        private bool IsLoose(Entity entity) =>
+            !entity.OwnerId.IsNull && _tr.GetObject(entity.OwnerId, OpenMode.ForRead) is BlockTableRecord owner && owner.IsLayout;
 
         /// <summary>Vẽ mọi hình thành đối tượng rời ở <paramref name="ownerId"/>, gắn thẻ nguồn; bỏ qua khóa đang giữ (sửa tay). Trả handle mới.</summary>
         private List<long> DrawLoose(RoomDeployDrawing drawing, RoomDeploy deploy, Vector2 origin, ObjectId ownerId, Dictionary<string, long> kept, RoomDeploySource source)
@@ -510,8 +519,23 @@ namespace TPArch.Module.Project.Services
         private Entity InsertSymbol(BlockTableRecord space, DeploySymbol symbol, Vector2 o)
         {
             ObjectId layer = DeployLayer(DeployLayers.Text);
-            ObjectId blockId = EnsureSymbolBlock(symbol, layer);
-            var reference = new BlockReference((symbol.At + o).ToPoint3d(), blockId);
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            BlockReference reference;
+            if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
+            {
+                // Block người dùng tự vẽ (V4): tâm hình rơi vào chỗ đặt, co giãn theo tỷ lệ bản vẽ, xoay theo phòng.
+                double k = symbol.CustomScale > 0 ? symbol.CustomScale : 1;
+                double c = Math.Cos(symbol.Rotation);
+                double s = Math.Sin(symbol.Rotation);
+                Vector2 center = symbol.CustomCenter * k;
+                Vector2 at = symbol.At + o - new Vector2((center.X * c) - (center.Y * s), (center.X * s) + (center.Y * c));
+                reference = new BlockReference(at.ToPoint3d(), table[symbol.CustomBlock]) { Rotation = symbol.Rotation, ScaleFactors = new Scale3d(k) };
+            }
+            else
+            {
+                reference = new BlockReference((symbol.At + o).ToPoint3d(), EnsureSymbolBlock(symbol, layer)) { Rotation = symbol.Rotation };
+            }
+
             Append(space, reference, layer);
             var values = symbol.Attributes.ToDictionary(a => a.Tag, a => a.Value, StringComparer.OrdinalIgnoreCase);
             ToolBlocks.SetAttributes(_tr, reference, values);
@@ -520,31 +544,43 @@ namespace TPArch.Module.Project.Services
 
         private ObjectId EnsureSymbolBlock(DeploySymbol symbol, ObjectId layer)
         {
+            // Nét TRONG định nghĩa block không phải nét rời của bộ: tắt gom (_capture) khi dựng block. Lỗi 08/11 (ảnh: ký hiệu chỉ còn chữ) — nét trong block bị gắn thẻ
+            // TPA_REPR + lưu handle → ⟳ sau xóa mất vòng tròn / mũi tên khỏi định nghĩa block.
+            List<Entity>? capture = _capture;
+            _capture = null;
+            try
+            {
+                return EnsureSymbolBlockCore(symbol);
+            }
+            finally
+            {
+                _capture = capture;
+            }
+        }
+
+        private ObjectId EnsureSymbolBlockCore(DeploySymbol symbol)
+        {
             string name = symbol.BlockName;
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            ObjectId zero = SymbolTables.EnsureLayer(_tr, _db, "0", 7);
             if (table.Has(name))
             {
-                return table[name];
+                // Block đã bị lỗi trên mất hết nét (chỉ còn thuộc tính) → vẽ lại nét vào chính định nghĩa đó (mọi ký hiệu đang chèn tự hiện lại).
+                ObjectId existing = table[name];
+                var current = (BlockTableRecord)_tr.GetObject(existing, OpenMode.ForRead);
+                bool hasGeometry = current.Cast<ObjectId>().Any(e => !e.IsErased && !(_tr.GetObject(e, OpenMode.ForRead) is AttributeDefinition));
+                if (!hasGeometry && (symbol.Lines.Count > 0 || symbol.Circles.Count > 0 || symbol.Fills.Count > 0))
+                {
+                    current.UpgradeOpen();
+                    AddSymbolGeometry(current, symbol, zero);
+                }
+
+                return existing;
             }
 
             ObjectId id = ToolBlocks.Create(_tr, _db, name, "TP-Arch: ký hiệu triển khai phòng (block có thuộc tính — sửa chữ bằng EATTEDIT)");
             var block = (BlockTableRecord)_tr.GetObject(id, OpenMode.ForWrite);
-            ObjectId zero = SymbolTables.EnsureLayer(_tr, _db, "0", 7);
-            foreach (Segment2 line in symbol.Lines)
-            {
-                Add(block, EntityFactory.CreateLine(line), zero);
-            }
-
-            foreach ((Vector2 center, double radius) in symbol.Circles)
-            {
-                Add(block, new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius), zero);
-            }
-
-            foreach (List<Vector2> fill in symbol.Fills.Where(f => f.Count >= 3))
-            {
-                Point3d d = (fill.Count > 3 ? fill[3] : fill[2]).ToPoint3d();
-                Add(block, new Solid(fill[0].ToPoint3d(), fill[1].ToPoint3d(), d, fill[2].ToPoint3d()), zero);
-            }
+            AddSymbolGeometry(block, symbol, zero);
 
             foreach (DeployAttribute attribute in symbol.Attributes)
             {
@@ -578,13 +614,56 @@ namespace TPArch.Module.Project.Services
 
             foreach (ObjectId entityId in block)
             {
-                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition))
+                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition) && !(entity is Hatch)) // vùng tô giữ xám (V4)
                 {
                     entity.ColorIndex = 0; // ByBlock
                 }
             }
 
             return id;
+        }
+
+        /// <summary>Nét của ký hiệu (đường, vòng tròn, vùng tô) vào định nghĩa block — layer 0, màu ByBlock. Không gom vào nét rời.</summary>
+        private void AddSymbolGeometry(BlockTableRecord block, DeploySymbol symbol, ObjectId zero)
+        {
+            if (symbol.HatchLoops.Count > 0)
+            {
+                // Vùng tô có đảo (V4: hình thoi trừ vòng tròn) — thêm TRƯỚC để nét vẽ đè lên. Xám đậm cố định như mẫu người dùng gửi (08/11).
+                try
+                {
+                    Hatch hatch = _tr.AppendHatch(block, symbol.HatchLoops.Select(l => (IReadOnlyList<Vector2>)l).ToList(), "SOLID", 1, zero);
+                    hatch.ColorIndex = 251;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Không tô được: ký hiệu vẫn đủ nét.
+                }
+            }
+
+            var added = new List<Entity>();
+            foreach (Segment2 line in symbol.Lines)
+            {
+                added.Add(EntityFactory.CreateLine(line));
+            }
+
+            foreach ((Vector2 center, double radius) in symbol.Circles)
+            {
+                added.Add(new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius));
+            }
+
+            foreach (List<Vector2> fill in symbol.Fills.Where(f => f.Count >= 3))
+            {
+                Point3d d = (fill.Count > 3 ? fill[3] : fill[2]).ToPoint3d();
+                added.Add(new Solid(fill[0].ToPoint3d(), fill[1].ToPoint3d(), d, fill[2].ToPoint3d()));
+            }
+
+            foreach (Entity entity in added)
+            {
+                entity.SetDatabaseDefaults(_db);
+                entity.LayerId = zero;
+                _tr.AppendTo(block, entity);
+                entity.ColorIndex = 0; // ByBlock
+            }
         }
 
         /// <summary>
@@ -634,7 +713,7 @@ namespace TPArch.Module.Project.Services
         private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale)
         {
             Append(space, entity, DeployLayer(kind.ToString()));
-            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis)
+            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3)
             {
                 entity.LinetypeScale = Math.Max(1, scale * 0.5);
             }

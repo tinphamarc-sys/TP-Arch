@@ -20,5 +20,11 @@ namespace TPArch.Module.Project
 
         /// <summary>Thư viện ký hiệu cos cá nhân (%AppData%\TPArch\Symbols).</summary>
         public static LevelMarkLibrary MarkLibrary { get; } = new LevelMarkLibrary();
+
+        /// <summary>Thư viện mẫu ký hiệu mặt bằng gốc tự vẽ (hướng nhìn, trích đoạn — V4).</summary>
+        public static DeploySymbolLibrary DeploySymbols { get; } = new DeploySymbolLibrary();
+
+        /// <summary>Mini panel ký hiệu mặt bằng gốc của bộ triển khai (V4).</summary>
+        public static DeployMarkupPanelHost? MarkupPanel { get; set; }
     }
 }

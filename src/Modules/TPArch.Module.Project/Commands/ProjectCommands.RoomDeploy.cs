@@ -222,6 +222,26 @@ namespace TPArch.Module.Project.Commands
             });
         }
 
+        /// <summary>Ghi bộ sau khi đặt khung bản vẽ + vẽ lại ký hiệu mặt bằng gốc để ký hiệu trích đoạn có số hiệu khung vừa đặt (V3).</summary>
+        private static void SaveWithSheets(Database db, ProjectModel project, ProjectSettings settings, ObjectId id, RoomDeploy deploy, List<string> warnings)
+        {
+            db.Run(tr => EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), RoomDeployStorage.Serializer.Wrap(deploy))); // khung đã đặt: ghi trước, chắc chắn
+            try
+            {
+                db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    renderer.RedrawMarkup((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy);
+                    warnings.AddRange(renderer.Warnings);
+                });
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Không vẽ lại được ký hiệu trích đoạn sau khi đặt khung.", ex);
+                warnings.Add("Ký hiệu trích đoạn chưa có số khung bản vẽ — bấm ⟳ để cập nhật.");
+            }
+        }
+
         /// <summary>Đối tượng người dùng chọn → bộ triển khai (mới / có sẵn) + phòng (có sẵn hoặc phòng nháp từ polyline).</summary>
         private sealed class DeployTarget
         {
@@ -388,8 +408,20 @@ namespace TPArch.Module.Project.Commands
             return target;
         }
 
-        /// <summary>Bộ mới theo thiết lập lần trước trên máy này (quy tắc 22).</summary>
-        private static RoomDeploy NewDeploy(string roomId) => new RoomDeploy
+        /// <summary>Bộ mới theo thiết lập lần trước trên máy này (quy tắc 22) + kiểu ký hiệu mặt bằng gốc chung (V4).</summary>
+        private static RoomDeploy NewDeploy(string roomId)
+        {
+            RoomDeploy deploy = NewDeployCore(roomId);
+            DeployMarkupRules.ApplyStyle(deploy.Markup, MarkupStyle());
+            return deploy;
+        }
+
+        /// <summary>Kiểu chung ký hiệu mặt bằng gốc (mini panel — nhớ trên máy).</summary>
+        internal static DeployMarkupStyle MarkupStyle() => ToolState.GetObject<DeployMarkupStyle>(MarkupStyleKey) ?? new DeployMarkupStyle();
+
+        internal const string MarkupStyleKey = "deploy.markup.style";
+
+        private static RoomDeploy NewDeployCore(string roomId) => new RoomDeploy
         {
             RoomId = roomId,
             Layout = RoomDeployLayouts.Normalize(ToolState.GetString("deploy.layout", RoomDeployLayouts.Around)),
@@ -565,7 +597,7 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     deploy.SheetHandle = deploy.SheetHandles.FirstOrDefault();
-                    db.Run(tr => EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), RoomDeployStorage.Serializer.Wrap(deploy)));
+                    SaveWithSheets(db, project, settings, id, deploy, warnings);
                 }
             }
             else if (fit != null)
@@ -576,7 +608,7 @@ namespace TPArch.Module.Project.Commands
                 if (sheetHandle != 0)
                 {
                     deploy.SheetHandle = sheetHandle;
-                    db.Run(tr => EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), RoomDeployStorage.Serializer.Wrap(deploy)));
+                    SaveWithSheets(db, project, settings, id, deploy, warnings);
                 }
                 else
                 {

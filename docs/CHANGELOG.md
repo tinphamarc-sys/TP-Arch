@@ -6,6 +6,10 @@
 
 ## Chưa phát hành
 
+- Ký hiệu hướng nhìn mới dạng hình thoi 4 ô (1 trên, 2 phải, 3 dưới, 4 trái); tắt mặt cắt nào thì ô đó để trống. Bấm vào ký hiệu / nét đứt / trích đoạn trên mặt bằng là hiện bảng nhỏ để sửa: bật tắt mặt cắt, cách tường và bo góc nét đứt (áp mọi phòng hoặc chỉ nét đang chọn), số trích đoạn, đánh số lại.
+- Dùng được ký hiệu hướng nhìn / trích đoạn do bạn tự vẽ (block có thuộc tính): chọn block trong bản vẽ là tool tự nhận, lưu vào thư viện trên máy, gửi file cho đối tác vẫn hiện đúng.
+- Sửa lỗi ký hiệu của bộ triển khai (tag, ký hiệu mặt cắt, cos, hướng nhìn, trích đoạn) mất vòng tròn / mũi tên sau khi cập nhật, chỉ còn chữ — bấm ⟳ là tự hiện lại.
+- Triển khai phòng vẽ thêm ký hiệu lên mặt bằng gốc: nét đứt bo góc ôm theo hình phòng (ngoài tường), ký hiệu hướng nhìn A/B/C/D cạnh tag phòng, ký hiệu trích đoạn (số chi tiết / số bản vẽ) có leader. Dời ký hiệu bằng MOVE thì leader tự nối lại; sửa chữ bằng bấm đúp được giữ (sửa A thành A1 là đổi tên mặt cắt). Bộ triển khai cũ có ký hiệu sau lần ⟳ đầu.
 - Triển khai phòng nhanh: chọn mẫu trên tab Triển khai (bấm một chạm), bấm Triển khai phòng rồi bấm một điểm trong phòng — tool tự lấy thông thủy theo tường, tạo phòng (tên theo mẫu) và bộ bản vẽ, không cần mở bảng. Gõ B trong lệnh để mở bảng như cũ, C để chọn tag / polyline.
 - Mẫu triển khai có thêm ô "Tên phòng mới" (vd. mẫu Phòng ngủ → phòng mới tên "Phòng ngủ").
 - Kiểu mặc định theo quy chuẩn mới: tường không trát T100 / T200, tường có trát T110 (15 + 80 + 15) và T230 (15 + 200 + 15); cột 200×200 → 300×400, dầm 200×300 → 300×600 (bước 50 mm); sàn 100 / 120 / 150 / 200.

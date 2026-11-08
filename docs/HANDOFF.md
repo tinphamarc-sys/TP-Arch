@@ -3,8 +3,8 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-08 — Claude Code (T3 Code trên PC), **triển khai phòng workflow v2 — V1 + V2: chọn mẫu một chạm, bấm 1 điểm trong phòng** (nhánh `claude/room-deploy-v2`,
-đặt trên `claude/jolly-feynman-2xr104` / PR #48 — merge PR #48 TRƯỚC). Trước đó 07/11: bộ hatch vật liệu theo bảng công ty (ADR-0018), sửa màu kẹt sáng / tối, THU-NHANH.
+Cập nhật: 2026-11-08 — Claude Code (T3 Code trên PC), **triển khai phòng workflow v2 — V3 + V4: ký hiệu trên mặt bằng gốc + mini panel** (ký hiệu hướng nhìn
+hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR #49 — V1 + V2 đã merge). Trước đó 07/11: bộ hatch vật liệu theo bảng công ty (ADR-0018).
 
 ## Đã phát hành
 
@@ -296,11 +296,14 @@ Cập nhật: 2026-11-08 — Claude Code (T3 Code trên PC), **triển khai phò
 
 ## Chờ người dùng thử trong AutoCAD
 
-- **Triển khai phòng workflow v2 — V1 + V2** (08/11, nhánh `claude/room-deploy-v2`) — F 760–767: tab Triển khai bỏ nút Phòng / Tường bao, Mẫu chọn một chạm (= mẫu đang
+- **Triển khai phòng workflow v2 — V3 + V4** (08/11, nhánh `claude/room-deploy-v3`) — F 768–790: trên MẶT BẰNG GỐC bộ triển khai vẽ nét đứt bo góc ôm hình phòng,
+  ký hiệu hướng nhìn HÌNH THOI 4 ô (mẫu người dùng gửi; ô mặt cắt tắt để trống) dưới tag, ký hiệu trích đoạn "01 / số khung" + leader. Bấm ký hiệu → mini panel
+  (`TPA_ROOM_DEPLOY_MARKUP`): tắt hướng = tắt cả mặt cắt; nét đứt cách / bo góc mm giấy áp mọi bộ hoặc "Chỉ nét này"; số trích đoạn, đánh số lại; mẫu tự vẽ (block có
+  thuộc tính → thư viện `%AppData%\TPArch\Symbols` + bản sao trong bản vẽ). Dời / EATTEDIT → ⟳ giữ. Đã sửa lỗi ký hiệu mất nét sau ⟳ (ảnh thử V3). Spec room-deploy
+  mục "V3", "V4". **Việc tiếp theo**: V5 bản vẽ chi tiết theo mẫu (hỏi từng câu); khung bản vẽ khi bật / tắt mặt cắt (mỗi hình một khung) chưa tự thêm / bớt.
+- **Triển khai phòng workflow v2 — V1 + V2** (08/11, PR #49 đã merge) — F 760–767: tab Triển khai bỏ nút Phòng / Tường bao, Mẫu chọn một chạm (= mẫu đang
   dùng); `TPA_ROOM_DEPLOY` hỏi "Bấm vào trong phòng [Bảng (B)/Chọn (C)]" → phòng có sẵn hoặc tự dò thông thủy (`IRoomBuilder.FindBoundary`, như Đặt phòng) + phòng mới tên
   theo ô "Tên phòng mới" của mẫu → bộ theo mẫu KHÔNG mở bảng → bấm chỗ đặt. Phòng có sẵn: mẫu không đổi cao trần / lớp của phòng. Spec room-deploy mục "Workflow v2".
-  **Việc tiếp theo**: V3 mặt bằng gốc 4 thành phần (nét đứt bao phòng tách khỏi thông thủy + ký hiệu trích đoạn có leader), V4 3 mini panel, V5 bản vẽ chi tiết theo
-  mẫu — hỏi từng câu trước khi code (kiểu ký hiệu, số hiệu trích đoạn, nét đứt mặc định).
 
 - **Quy chuẩn tiết diện mặc định** (07/11, PR #48) — F 758–759: tường T100 / T200 không trát, T110 = 15 + 80 + 15, T230 = 15 + 200 + 15 (mã = bề dày tổng,
   Id mới `wt-default-t…`); cột / dầm bước 50 mm (200 → 400); sàn 100 / 120 / 150 / 200. Chỉ đổi bộ MẶC ĐỊNH — bản vẽ đã lưu kiểu giữ nguyên. Test dùng bộ

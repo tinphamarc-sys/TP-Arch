@@ -174,11 +174,19 @@ namespace TPArch.Core.Project
 
         public const string Code = "code";
 
+        /// <summary>Ký hiệu hướng nhìn trên mặt bằng gốc (workflow v2 V3).</summary>
+        public const string Elevation = "elev";
+
+        /// <summary>Ký hiệu trích đoạn trên mặt bằng gốc (workflow v2 V3).</summary>
+        public const string Callout = "callout";
+
         public static string Prefix(string kind) => kind switch
         {
             RoomTag => "TPA_TK_TAG_",
             Marker => "TPA_TK_KHMC_",
             Level => "TPA_TK_COS_",
+            Elevation => "TPA_TK_HUONG_",
+            Callout => "TPA_TK_TRICH_",
             _ => "TPA_TK_MA_",
         };
     }
@@ -211,6 +219,21 @@ namespace TPArch.Core.Project
 
         public List<DeployAttribute> Attributes { get; } = new List<DeployAttribute>();
 
+        /// <summary>Một vùng tô đặc có lỗ (vòng đầu = biên ngoài, các vòng sau = đảo) — vd. hình thoi trừ vòng tròn của ký hiệu hướng nhìn (V4).</summary>
+        public List<List<Vector2>> HatchLoops { get; } = new List<List<Vector2>>();
+
+        /// <summary>Góc xoay khi chèn (radian) — ký hiệu hướng nhìn xoay theo phương phòng.</summary>
+        public double Rotation { get; set; }
+
+        /// <summary>Block người dùng tự vẽ (thư viện, V4); rỗng = block dựng từ hình ở trên.</summary>
+        public string CustomBlock { get; set; } = string.Empty;
+
+        /// <summary>Hệ số co giãn khi chèn block tự vẽ.</summary>
+        public double CustomScale { get; set; } = 1;
+
+        /// <summary>Tâm hình của block tự vẽ trong toạ độ block (chèn sao cho tâm này rơi vào <see cref="At"/>).</summary>
+        public Vector2 CustomCenter { get; set; }
+
         /// <summary>Tên block: tiền tố theo loại + băm hình học / vị trí thuộc tính (không gồm giá trị).</summary>
         public string BlockName
         {
@@ -220,6 +243,7 @@ namespace TPArch.Core.Project
                 numbers.AddRange(Lines.SelectMany(l => new[] { l.Start.X, l.Start.Y, l.End.X, l.End.Y }));
                 numbers.AddRange(Circles.SelectMany(c => new[] { c.Center.X, c.Center.Y, c.Radius }));
                 numbers.AddRange(Fills.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
+                numbers.AddRange(HatchLoops.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
                 numbers.AddRange(Attributes.SelectMany(a => new[] { a.Position.X, a.Position.Y, a.Height, a.Centered ? 1.0 : 0.0 }));
                 string tags = string.Join(",", Attributes.Select(a => a.Tag));
                 return DeploySymbolKinds.Prefix(Kind) + DeployFingerprint.Of(Kind, string.Empty, numbers, tags).Substring(0, 8);
@@ -233,6 +257,7 @@ namespace TPArch.Core.Project
             points.AddRange(Lines.SelectMany(l => new[] { l.Start, l.End }));
             points.AddRange(Circles.SelectMany(c => new[] { c.Center - new Vector2(c.Radius, c.Radius), c.Center + new Vector2(c.Radius, c.Radius) }));
             points.AddRange(Fills.SelectMany(f => f));
+            points.AddRange(HatchLoops.SelectMany(f => f));
             foreach (DeployAttribute a in Attributes)
             {
                 double w = ViewRules.EstimateWidth(a.Value, a.Height);
@@ -418,6 +443,9 @@ namespace TPArch.Core.Project
         public const string ElevationKind = "elevation";
 
         public const string ScenarioKind = "scenario";
+
+        /// <summary>Ký hiệu trên MẶT BẰNG GỐC (nét đứt, hướng nhìn, trích đoạn — workflow v2 V3); toạ độ thật, không dời theo neo.</summary>
+        public const string MarkupKind = "markup";
 
         public string Kind { get; set; } = PlanKind;
 

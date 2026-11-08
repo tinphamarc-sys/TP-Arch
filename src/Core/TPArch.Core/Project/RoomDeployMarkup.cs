@@ -1,0 +1,869 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Components;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// Ký hiệu của bộ triển khai trên MẶT BẰNG GỐC (workflow v2 V3 + V4, người dùng chốt 08/11 — spec room-deploy mục "V3", "V4"): nét đứt bao phòng ÔM THEO HÌNH PHÒNG
+    /// (cách mặt ngoài tường <see cref="OffsetPaper"/>, bo góc <see cref="RadiusPaper"/> — mm GIẤY × tỷ lệ bản vẽ; độc lập thông thủy), ký hiệu hướng nhìn (hình thoi 4 ô
+    /// trên / phải / dưới / trái, ô của mặt cắt tắt để trống — hoặc block người dùng tự vẽ), ký hiệu trích đoạn (số thứ tự / số hiệu khung) + leader. Tag phòng = tag Nội thất.
+    /// Người dùng dời ký hiệu / sửa chữ thuộc tính → ⟳ giữ. Kiểu chung (<see cref="DeployMarkupStyle"/>) áp mọi bộ, trừ bộ đặt riêng (<see cref="Custom"/>).
+    /// </summary>
+    [DataContract]
+    public sealed class DeployMarkup
+    {
+        /// <summary>Cách mặt ngoài tường mặc định: 6 mm giấy (= 300 ở 1:50).</summary>
+        public const double DefaultOffsetPaper = 6;
+
+        /// <summary>Bo góc mặc định: 6 mm giấy (= R300 ở 1:50).</summary>
+        public const double DefaultRadiusPaper = 6;
+
+        public DeployMarkup()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>Vẽ ký hiệu lên mặt bằng gốc.</summary>
+        [DataMember(Name = "enabled", Order = 1)]
+        public bool Enabled { get; set; }
+
+        /// <summary>Nét đứt cách MẶT NGOÀI tường quanh phòng (mm giấy — nhân tỷ lệ bản vẽ).</summary>
+        [DataMember(Name = "offsetPaper", Order = 2)]
+        public double OffsetPaper { get; set; }
+
+        /// <summary>Bán kính bo góc nét đứt (mm giấy); 0 = góc nhọn.</summary>
+        [DataMember(Name = "radiusPaper", Order = 3)]
+        public double RadiusPaper { get; set; }
+
+        /// <summary>Số thứ tự trích đoạn trong bản vẽ (01, 02…); 0 = chưa đánh.</summary>
+        [DataMember(Name = "number", Order = 4)]
+        public int Number { get; set; }
+
+        /// <summary>Số chi tiết người dùng sửa tay (EATTEDIT / mini panel); rỗng = tự (<see cref="Number"/>).</summary>
+        [DataMember(Name = "detailText", Order = 5)]
+        public string DetailText { get; set; } = null!;
+
+        /// <summary>Số bản vẽ người dùng sửa tay; rỗng = tự (số hiệu khung bản vẽ chứa mặt bằng triển khai).</summary>
+        [DataMember(Name = "sheetText", Order = 6)]
+        public string SheetText { get; set; } = null!;
+
+        /// <summary>Người dùng đã dời ký hiệu hướng nhìn → giữ chỗ <see cref="ElevX"/>, <see cref="ElevY"/>.</summary>
+        [DataMember(Name = "elevPinned", Order = 7)]
+        public bool ElevPinned { get; set; }
+
+        /// <summary>Chỗ chèn ký hiệu hướng nhìn lần vẽ trước (toạ độ thật).</summary>
+        [DataMember(Name = "elevX", Order = 8)]
+        public double ElevX { get; set; }
+
+        [DataMember(Name = "elevY", Order = 9)]
+        public double ElevY { get; set; }
+
+        [DataMember(Name = "calloutPinned", Order = 10)]
+        public bool CalloutPinned { get; set; }
+
+        /// <summary>Chỗ chèn ký hiệu trích đoạn lần vẽ trước (toạ độ thật).</summary>
+        [DataMember(Name = "calloutX", Order = 11)]
+        public double CalloutX { get; set; }
+
+        [DataMember(Name = "calloutY", Order = 12)]
+        public double CalloutY { get; set; }
+
+        /// <summary>Chữ đã ghi lần vẽ trước (biết người dùng sửa thuộc tính chưa).</summary>
+        [DataMember(Name = "lastDetail", Order = 13)]
+        public string LastDetail { get; set; } = null!;
+
+        [DataMember(Name = "lastSheet", Order = 14)]
+        public string LastSheet { get; set; } = null!;
+
+        /// <summary>Đã vẽ ít nhất một lần (chỗ lần trước có nghĩa).</summary>
+        [DataMember(Name = "drawn", Order = 15)]
+        public bool Drawn { get; set; }
+
+        /// <summary>Ẩn nét đứt (ký hiệu vẫn vẽ).</summary>
+        [DataMember(Name = "boxHidden", Order = 16)]
+        public bool BoxHidden { get; set; }
+
+        /// <summary>Nét đứt đặt riêng ("Chỉ nét này" trên mini panel) — đổi kiểu chung không đè cách / bo / ẩn của bộ này.</summary>
+        [DataMember(Name = "custom", Order = 17)]
+        public bool Custom { get; set; }
+
+        /// <summary>Block ký hiệu hướng nhìn tự vẽ (thư viện); rỗng = mẫu của tool (hình thoi).</summary>
+        [DataMember(Name = "elevSymbol", Order = 18)]
+        public string ElevSymbol { get; set; } = null!;
+
+        /// <summary>Block ký hiệu trích đoạn tự vẽ; rỗng = mẫu của tool (vòng tròn chia đôi).</summary>
+        [DataMember(Name = "calloutSymbol", Order = 19)]
+        public string CalloutSymbol { get; set; } = null!;
+
+        /// <summary>Tên mặt cắt ở 4 ô (trên / phải / dưới / trái) lần vẽ trước, kể cả mặt cắt đang tắt; rỗng = ô không có — đọc lại chữ người dùng sửa đúng mặt cắt.</summary>
+        [DataMember(Name = "lastSlots", Order = 20)]
+        public List<string> LastSlots { get; set; } = null!;
+
+        /// <summary>Bản sao mẫu hướng nhìn tự vẽ (tag, tâm, tỷ lệ) LƯU TRONG BẢN VẼ — máy khác / đối tác không có thư viện vẫn vẽ đúng (ADR-0011).</summary>
+        [DataMember(Name = "elevItem", Order = 21, EmitDefaultValue = false)]
+        public DeploySymbolItem? ElevItem { get; set; }
+
+        /// <summary>Bản sao mẫu trích đoạn tự vẽ lưu trong bản vẽ.</summary>
+        [DataMember(Name = "calloutItem", Order = 22, EmitDefaultValue = false)]
+        public DeploySymbolItem? CalloutItem { get; set; }
+
+        public Vector2 Elev => new Vector2(ElevX, ElevY);
+
+        public Vector2 Callout => new Vector2(CalloutX, CalloutY);
+
+        public DeployMarkup Clone()
+        {
+            var copy = (DeployMarkup)MemberwiseClone();
+            copy.LastSlots = LastSlots.ToList();
+            copy.ElevItem = ElevItem?.Clone();
+            copy.CalloutItem = CalloutItem?.Clone();
+            return copy;
+        }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            DetailText = (DetailText ?? string.Empty).Trim();
+            SheetText = (SheetText ?? string.Empty).Trim();
+            LastDetail ??= string.Empty;
+            LastSheet ??= string.Empty;
+            ElevSymbol ??= string.Empty;
+            CalloutSymbol ??= string.Empty;
+            LastSlots = (LastSlots ?? new List<string>()).Select(s => s ?? string.Empty).ToList();
+            OffsetPaper = Math.Max(0, OffsetPaper);
+            RadiusPaper = Math.Max(0, RadiusPaper);
+        }
+
+        private void SetDefaults()
+        {
+            Enabled = true;
+            OffsetPaper = DefaultOffsetPaper;
+            RadiusPaper = DefaultRadiusPaper;
+            Number = 0;
+            DetailText = string.Empty;
+            SheetText = string.Empty;
+            LastDetail = string.Empty;
+            LastSheet = string.Empty;
+            ElevSymbol = string.Empty;
+            CalloutSymbol = string.Empty;
+            LastSlots = new List<string>();
+        }
+    }
+
+    /// <summary>
+    /// Kiểu CHUNG của ký hiệu mặt bằng gốc (mini panel — mặc định áp MỌI bộ triển khai, người dùng chốt 08/11): cách / bo góc nét đứt (mm giấy — mỗi bản vẽ tự nhân tỷ lệ của
+    /// nó), ẩn nét đứt, mẫu ký hiệu. Nhớ trên máy (ToolState <c>deploy.markup.style</c>) cho bộ mới.
+    /// </summary>
+    [DataContract]
+    public sealed class DeployMarkupStyle
+    {
+        public DeployMarkupStyle()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "offsetPaper", Order = 1)]
+        public double OffsetPaper { get; set; }
+
+        [DataMember(Name = "radiusPaper", Order = 2)]
+        public double RadiusPaper { get; set; }
+
+        [DataMember(Name = "boxHidden", Order = 3)]
+        public bool BoxHidden { get; set; }
+
+        [DataMember(Name = "elevSymbol", Order = 4)]
+        public string ElevSymbol { get; set; } = null!;
+
+        [DataMember(Name = "calloutSymbol", Order = 5)]
+        public string CalloutSymbol { get; set; } = null!;
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            OffsetPaper = Math.Max(0, OffsetPaper);
+            RadiusPaper = Math.Max(0, RadiusPaper);
+            ElevSymbol ??= string.Empty;
+            CalloutSymbol ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            OffsetPaper = DeployMarkup.DefaultOffsetPaper;
+            RadiusPaper = DeployMarkup.DefaultRadiusPaper;
+            BoxHidden = false;
+            ElevSymbol = string.Empty;
+            CalloutSymbol = string.Empty;
+        }
+    }
+
+    /// <summary>Đầu vào dựng ký hiệu mặt bằng gốc — mọi toạ độ là toạ độ THẬT của bản vẽ.</summary>
+    public sealed class DeployMarkupInput
+    {
+        /// <summary>Biên thông thủy phòng (đa giác, chiều bất kỳ).</summary>
+        public List<Vector2> Room { get; set; } = new List<Vector2>();
+
+        /// <summary>Bề dày tường lớn nhất sát phòng (mặt ngoài tường cách thông thủy).</summary>
+        public double WallMargin { get; set; }
+
+        /// <summary>Điểm tag phòng (tab Nội thất) + các dòng chữ để ước khung tag.</summary>
+        public Vector2 TagAt { get; set; }
+
+        public IReadOnlyList<string> TagLines { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Chữ 4 ô ký hiệu hướng nhìn theo thứ tự trên / phải / dưới / trái (khung phòng — <see cref="DeployMarkupRules.Slots"/>): tên mặt cắt đang bật, rỗng = tắt / không có.
+        /// Cả 4 rỗng → không vẽ ký hiệu hướng nhìn.
+        /// </summary>
+        public string[] ElevSlots { get; set; } = { string.Empty, string.Empty, string.Empty, string.Empty };
+
+        /// <summary>Phương chính của phòng (radian, toạ độ thật) — ký hiệu hướng nhìn xoay theo.</summary>
+        public double AxisAngle { get; set; }
+
+        /// <summary>Tỷ lệ mặt bằng gốc (mm giấy → mm thật).</summary>
+        public double Scale { get; set; } = 50;
+
+        /// <summary>Cao chữ trên mặt bằng gốc (chữ giấy × tỷ lệ bản vẽ).</summary>
+        public double TextHeight { get; set; } = 125;
+
+        /// <summary>Vật cản (đồ nội thất, ký hiệu khác) — ký hiệu hướng nhìn / trích đoạn né.</summary>
+        public List<IReadOnlyList<Vector2>> Obstacles { get; } = new List<IReadOnlyList<Vector2>>();
+
+        /// <summary>Số bản vẽ tự (số hiệu khung bản vẽ); rỗng = chưa đặt khung → "—".</summary>
+        public string AutoSheet { get; set; } = string.Empty;
+
+        /// <summary>Mẫu hướng nhìn tự vẽ (đã nạp vào bản vẽ); null = mẫu của tool.</summary>
+        public DeploySymbolItem? ElevItem { get; set; }
+
+        /// <summary>Mẫu trích đoạn tự vẽ (đã nạp vào bản vẽ); null = mẫu của tool.</summary>
+        public DeploySymbolItem? CalloutItem { get; set; }
+    }
+
+    /// <summary>Kết quả: một "hình" kiểu <see cref="RoomViewDrawing.MarkupKind"/> (toạ độ thật) + chữ đã ghi.</summary>
+    public sealed class DeployMarkupDrawing
+    {
+        public RoomViewDrawing View { get; } = new RoomViewDrawing { Kind = RoomViewDrawing.MarkupKind, Key = DeployMarkupRules.ViewKey };
+
+        public Vector2 Elev { get; set; }
+
+        public bool HasElev { get; set; }
+
+        public Vector2 Callout { get; set; }
+
+        public string Detail { get; set; } = string.Empty;
+
+        public string Sheet { get; set; } = string.Empty;
+    }
+
+    /// <summary>Quy tắc ký hiệu mặt bằng gốc (thuần — test <c>RoomDeployMarkupTests</c>).</summary>
+    public static class DeployMarkupRules
+    {
+        public const string ViewKey = "markup";
+
+        /// <summary>Nguồn của ký hiệu (thẻ TPA_REPR) — bộ vẽ tìm lại để đọc chỗ / chữ người dùng sửa.</summary>
+        public const string SourceKind = "markup";
+
+        public const string ElevId = "elev";
+
+        public const string CalloutId = "callout";
+
+        public const string BoxId = "box";
+
+        public const string DetailTag = "SO_CT";
+
+        public const string SheetTag = "SO_BV";
+
+        public const string NoSheet = "—";
+
+        /// <summary>Lệch chỗ dưới mức này (mm) coi như chưa dời.</summary>
+        public const double MoveTolerance = 0.5;
+
+        private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+        /// <summary>"Vẽ lại cả nét sửa tay": bỏ chỗ / chữ người dùng đã sửa, ký hiệu về chỗ tự đặt.</summary>
+        public static void ResetEdits(DeployMarkup markup)
+        {
+            markup.ElevPinned = false;
+            markup.CalloutPinned = false;
+            markup.DetailText = string.Empty;
+            markup.SheetText = string.Empty;
+        }
+
+        /// <summary>Số thứ tự kế tiếp (lớn nhất đang dùng + 1).</summary>
+        public static int NextNumber(IEnumerable<int> used) => (used ?? Enumerable.Empty<int>()).DefaultIfEmpty(0).Max() + 1;
+
+        /// <summary>Số chi tiết hiện: sửa tay → giữ; không → "01", "02"….</summary>
+        public static string DetailOf(DeployMarkup markup) =>
+            markup.DetailText.Length > 0 ? markup.DetailText : Math.Max(1, markup.Number).ToString("00", Invariant);
+
+        /// <summary>Số bản vẽ hiện: sửa tay → giữ; không → số hiệu khung; chưa có khung → "—".</summary>
+        public static string SheetOf(DeployMarkup markup, string? autoSheet) =>
+            markup.SheetText.Length > 0 ? markup.SheetText : string.IsNullOrWhiteSpace(autoSheet) ? NoSheet : autoSheet!.Trim();
+
+        /// <summary>Ký hiệu hướng nhìn đang nằm ở <paramref name="at"/>: khác chỗ lần vẽ trước → người dùng đã dời → giữ chỗ mới. true = có đổi.</summary>
+        public static bool AdoptElevation(DeployMarkup markup, Vector2 at)
+        {
+            if (!markup.Drawn || at.DistanceTo(markup.Elev) <= MoveTolerance)
+            {
+                return false;
+            }
+
+            markup.ElevPinned = true;
+            markup.ElevX = at.X;
+            markup.ElevY = at.Y;
+            return true;
+        }
+
+        /// <summary>Tag 4 ô ký hiệu hướng nhìn mẫu của tool — 1 trên, 2 phải, 3 dưới, 4 trái (như mẫu người dùng gửi 08/11).</summary>
+        public static readonly IReadOnlyList<string> SlotTags = new[] { "HUONG1", "HUONG2", "HUONG3", "HUONG4" };
+
+        /// <summary>Tên ô cho người dùng (mini panel, lời nhắc thuộc tính).</summary>
+        public static readonly IReadOnlyList<string> SlotNames = new[] { "Trên", "Phải", "Dưới", "Trái" };
+
+        /// <summary>Hướng của 4 ô trong khung phòng (radian, so với phương chính): trên, phải, dưới, trái.</summary>
+        private static readonly double[] SlotAngles = { Math.PI / 2, 0, -Math.PI / 2, Math.PI };
+
+        /// <summary>Phương chính của phòng (radian) — ký hiệu hướng nhìn xoay theo, 4 ô theo phương này.</summary>
+        public static double AxisOf(IReadOnlyList<Vector2> room) =>
+            room is null || room.Count < 3 ? 0 : RoomGeometry.Analyze(CounterClockwise(room)).AxisAngle;
+
+        /// <summary>Ô (0 trên, 1 phải, 2 dưới, 3 trái) gần hướng nhìn <paramref name="look"/> nhất, trong khung phòng phương <paramref name="axis"/>.</summary>
+        public static int SlotOf(double look, double axis)
+        {
+            int best = 0;
+            double bestGap = double.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                double gap = Math.Abs(Math.IEEERemainder(look - axis - SlotAngles[i], 2 * Math.PI));
+                if (gap < bestGap)
+                {
+                    bestGap = gap;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// Mặt cắt của bộ (bật hay tắt) xếp vào 4 ô theo hướng nhìn (toạ độ thật = <c>LookAngle + lookOffset</c>); hai mặt cắt cùng ô → giữ mặt cắt đầu. Ô trống = null.
+        /// </summary>
+        public static RoomDeployElevation?[] Slots(IEnumerable<RoomDeployElevation>? elevations, double lookOffset, double axis)
+        {
+            var slots = new RoomDeployElevation?[4];
+            foreach (RoomDeployElevation e in (elevations ?? Enumerable.Empty<RoomDeployElevation>()).Where(e => e != null && !string.IsNullOrEmpty(e.Name)))
+            {
+                int slot = SlotOf(e.LookAngle + lookOffset, axis);
+                slots[slot] ??= e;
+            }
+
+            return slots;
+        }
+
+        /// <summary>4 ô theo tên mặt cắt đã ghi lần vẽ trước (<see cref="DeployMarkup.LastSlots"/>) — để đọc chữ người dùng sửa trước khi dựng lại hình.</summary>
+        public static RoomDeployElevation?[] SlotsByName(IReadOnlyList<string>? lastSlots, IEnumerable<RoomDeployElevation>? elevations)
+        {
+            List<RoomDeployElevation> list = (elevations ?? Enumerable.Empty<RoomDeployElevation>()).Where(e => e != null).ToList();
+            var slots = new RoomDeployElevation?[4];
+            for (int i = 0; i < 4 && i < (lastSlots?.Count ?? 0); i++)
+            {
+                string name = lastSlots![i] ?? string.Empty;
+                slots[i] = name.Length == 0 ? null : list.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.Ordinal));
+            }
+
+            return slots;
+        }
+
+        /// <summary>Chữ 4 ô: tên mặt cắt ĐANG BẬT, ô tắt / trống → rỗng (người dùng chốt 08/11 — tắt mặt cắt thì ô để trống, hình giữ nguyên).</summary>
+        public static string[] SlotTexts(RoomDeployElevation?[] slots) =>
+            (slots ?? new RoomDeployElevation?[4]).Select(e => e != null && e.Enabled ? e.Name : string.Empty).ToArray();
+
+        /// <summary>
+        /// Chữ người dùng sửa trên 4 ô ký hiệu hướng nhìn (EATTEDIT; null = không đọc được) → ĐỔI TÊN mặt cắt của ô đó (hai chiều, không ghi đè im lặng). Bỏ qua ô trống / ô của
+        /// mặt cắt đang tắt / chữ trùng tên mặt cắt khác. true = có đổi.
+        /// </summary>
+        public static bool AdoptElevationNames(RoomDeployElevation?[] slots, IEnumerable<RoomDeployElevation>? all, IReadOnlyList<string?> values)
+        {
+            List<RoomDeployElevation> list = (all ?? Enumerable.Empty<RoomDeployElevation>()).Where(e => e != null).ToList();
+            bool changed = false;
+            for (int i = 0; i < 4 && i < (slots?.Length ?? 0) && i < (values?.Count ?? 0); i++)
+            {
+                RoomDeployElevation? target = slots![i];
+                string name = (values![i] ?? string.Empty).Trim();
+                if (target is null || !target.Enabled || name.Length == 0 || string.Equals(name, target.Name, StringComparison.Ordinal)
+                    || list.Any(e => !ReferenceEquals(e, target) && string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                target.Name = name;
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        /// <summary>Kiểu chung → một bộ. Bộ đặt riêng (<see cref="DeployMarkup.Custom"/>) giữ cách / bo / ẩn của nó; mẫu ký hiệu luôn theo kiểu chung.</summary>
+        public static void ApplyStyle(DeployMarkup markup, DeployMarkupStyle style)
+        {
+            if (markup is null || style is null)
+            {
+                return;
+            }
+
+            if (!markup.Custom)
+            {
+                markup.OffsetPaper = style.OffsetPaper;
+                markup.RadiusPaper = style.RadiusPaper;
+                markup.BoxHidden = style.BoxHidden;
+            }
+
+            markup.ElevSymbol = style.ElevSymbol ?? string.Empty;
+            markup.CalloutSymbol = style.CalloutSymbol ?? string.Empty;
+            if (markup.ElevItem != null && !string.Equals(markup.ElevItem.Block, markup.ElevSymbol, StringComparison.OrdinalIgnoreCase))
+            {
+                markup.ElevItem = null; // đổi mẫu → bỏ bản sao cũ (bộ vẽ lấy lại từ thư viện)
+            }
+
+            if (markup.CalloutItem != null && !string.Equals(markup.CalloutItem.Block, markup.CalloutSymbol, StringComparison.OrdinalIgnoreCase))
+            {
+                markup.CalloutItem = null;
+            }
+        }
+
+        /// <summary>
+        /// Mẫu tự vẽ dùng để vẽ: bản sao trong bản vẽ (<see cref="DeployMarkup.ElevItem"/>) nếu đúng block; không → lấy từ thư viện trên máy rồi GHI bản sao vào bộ (lần sau máy khác
+        /// / đối tác vẫn vẽ đúng). Mẫu của tool → null.
+        /// </summary>
+        public static DeploySymbolItem? ResolveItem(DeployMarkup markup, string kind, DeploySymbolLibraryData? library)
+        {
+            bool elevation = kind == DeploySymbolKinds.Elevation;
+            string block = elevation ? markup.ElevSymbol : markup.CalloutSymbol;
+            if (string.IsNullOrEmpty(block))
+            {
+                return null;
+            }
+
+            DeploySymbolItem? stored = elevation ? markup.ElevItem : markup.CalloutItem;
+            if (stored != null && string.Equals(stored.Block, block, StringComparison.OrdinalIgnoreCase))
+            {
+                return stored;
+            }
+
+            DeploySymbolItem? found = DeploySymbolRules.Find(library, kind, block)?.Clone();
+            if (elevation)
+            {
+                markup.ElevItem = found;
+            }
+            else
+            {
+                markup.CalloutItem = found;
+            }
+
+            return found;
+        }
+
+        /// <summary>Kiểu của một bộ (để nạp mini panel / làm kiểu chung mới).</summary>
+        public static DeployMarkupStyle StyleOf(DeployMarkup markup) => new DeployMarkupStyle
+        {
+            OffsetPaper = markup.OffsetPaper,
+            RadiusPaper = markup.RadiusPaper,
+            BoxHidden = markup.BoxHidden,
+            ElevSymbol = markup.ElevSymbol,
+            CalloutSymbol = markup.CalloutSymbol,
+        };
+
+        /// <summary>Đánh số lại trích đoạn 1, 2, 3… theo số cũ (thứ tự tạo), bỏ số sửa tay.</summary>
+        public static void Renumber(IEnumerable<DeployMarkup> markups)
+        {
+            int n = 1;
+            foreach (DeployMarkup markup in (markups ?? Enumerable.Empty<DeployMarkup>()).Where(m => m != null).OrderBy(m => m.Number <= 0 ? int.MaxValue : m.Number).ToList())
+            {
+                markup.Number = n++;
+                markup.DetailText = string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// Ký hiệu trích đoạn ở <paramref name="at"/> với chữ <paramref name="detail"/> / <paramref name="sheet"/> (null = không đọc được): dời → giữ chỗ; chữ khác lần vẽ trước →
+        /// thành chữ sửa tay (⟳ không đè). true = có đổi.
+        /// </summary>
+        public static bool AdoptCallout(DeployMarkup markup, Vector2 at, string? detail, string? sheet)
+        {
+            if (!markup.Drawn)
+            {
+                return false;
+            }
+
+            bool changed = false;
+            if (at.DistanceTo(markup.Callout) > MoveTolerance)
+            {
+                markup.CalloutPinned = true;
+                markup.CalloutX = at.X;
+                markup.CalloutY = at.Y;
+                changed = true;
+            }
+
+            if (detail != null && !string.Equals(detail.Trim(), markup.LastDetail, StringComparison.Ordinal))
+            {
+                markup.DetailText = detail.Trim();
+                changed = true;
+            }
+
+            if (sheet != null && !string.Equals(sheet.Trim(), markup.LastSheet, StringComparison.Ordinal))
+            {
+                markup.SheetText = sheet.Trim();
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        /// <summary>Dựng nét đứt + ký hiệu hướng nhìn + trích đoạn + leader. Ghi lại chỗ / chữ đã vẽ vào <paramref name="markup"/>.</summary>
+        public static DeployMarkupDrawing Build(DeployMarkupInput input, DeployMarkup markup)
+        {
+            if (input is null)
+            {
+                throw new ArgumentNullException(nameof(input));
+            }
+
+            if (markup is null)
+            {
+                throw new ArgumentNullException(nameof(markup));
+            }
+
+            var result = new DeployMarkupDrawing();
+            List<Vector2> room = CounterClockwise(input.Room);
+            if (room.Count < 3)
+            {
+                return result;
+            }
+
+            double t = input.TextHeight > 0 ? input.TextHeight : 125;
+            double scale = input.Scale > 0 ? input.Scale : 50;
+            RoomViewDrawing view = result.View;
+
+            // 1. Nét đứt ôm theo hình phòng, ngoài mặt tường, bo góc — số theo mm giấy × tỷ lệ (người dùng chốt 08/11).
+            double distance = Math.Max(0, input.WallMargin) + (markup.OffsetPaper * scale);
+            List<Vector2> outline = distance > Tolerance.Length ? Polyline2.Offset(room, true, -distance, distance * 4) : room;
+            if (!markup.BoxHidden)
+            {
+                DeployPolyline box = Rounded(outline, markup.RadiusPaper * scale);
+                box.Kind = DeployStroke.Frame;
+                box.Source = new DeploySource(SourceKind, BoxId);
+                view.Polylines.Add(box);
+            }
+
+            // 2. Ký hiệu hướng nhìn cạnh tag (né tag + vật cản), chỗ người dùng đã dời thì giữ.
+            var obstacles = new List<IReadOnlyList<Vector2>>(input.Obstacles);
+            obstacles.Add(TagBox(input, t));
+            string[] slots = Normalize(input.ElevSlots);
+            if (slots.Any(s => s.Length > 0))
+            {
+                double size = ElevationSize(input, t);
+                Vector2 at = markup.ElevPinned
+                    ? markup.Elev
+                    : LabelPlacement.Find(room, size, size, obstacles, input.TagAt - new Vector2(0, (TagHeight(input, t) / 2) + (size / 2) + (t * 0.5)));
+                view.Symbols.Add(input.ElevItem is DeploySymbolItem item
+                    ? CustomSymbol(DeploySymbolKinds.Elevation, ElevId, at, item, slots, scale, input.AxisAngle)
+                    : ElevationSymbol(at, slots, t, input.AxisAngle));
+                obstacles.Add(Square(at, size));
+                result.Elev = at;
+                result.HasElev = true;
+                markup.ElevX = at.X;
+                markup.ElevY = at.Y;
+            }
+
+            // 3. Ký hiệu trích đoạn ngoài góc nét đứt + leader gãy một lần.
+            double rc = input.CalloutItem is DeploySymbolItem calloutItem ? Math.Max(t, calloutItem.Radius * ItemScale(calloutItem, scale)) : t * 2.0;
+            Vector2 callout = markup.CalloutPinned ? markup.Callout : CalloutPlace(outline, rc, obstacles);
+            result.Detail = DetailOf(markup);
+            result.Sheet = SheetOf(markup, input.AutoSheet);
+            view.Symbols.Add(input.CalloutItem is DeploySymbolItem custom
+                ? CustomSymbol(DeploySymbolKinds.Callout, CalloutId, callout, custom, new[] { result.Detail, result.Sheet }, scale, 0)
+                : CalloutSymbol(callout, result.Detail, result.Sheet, rc, t));
+            foreach (Segment2 segment in Leader(callout, rc, outline))
+            {
+                view.Lines.Add(new DeployLine(segment, DeployStroke.Thin, new DeploySource(SourceKind, CalloutId)));
+            }
+
+            result.Callout = callout;
+            markup.CalloutX = callout.X;
+            markup.CalloutY = callout.Y;
+            markup.LastDetail = result.Detail;
+            markup.LastSheet = result.Sheet;
+            markup.Drawn = true;
+            return result;
+        }
+
+        /// <summary>Hệ số chèn block tự vẽ: vẽ ở tỷ lệ lúc chọn → bản vẽ tỷ lệ khác thì to / nhỏ theo.</summary>
+        public static double ItemScale(DeploySymbolItem item, double scale) => item.CaptureScale > 0 && scale > 0 ? scale / item.CaptureScale : 1;
+
+        private static double ElevationSize(DeployMarkupInput input, double t) =>
+            input.ElevItem is DeploySymbolItem item ? Math.Max(t, 2 * item.Radius * ItemScale(item, input.Scale > 0 ? input.Scale : 50)) : 2 * DiamondHalf(t);
+
+        private static string[] Normalize(string[]? slots)
+        {
+            var result = new string[4];
+            for (int i = 0; i < 4; i++)
+            {
+                result[i] = slots != null && i < slots.Length ? (slots[i] ?? string.Empty).Trim() : string.Empty;
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Bo góc mọi đỉnh của đa giác kín bằng cung bán kính <paramref name="radius"/> (cạnh ngắn → bán kính tự nhỏ lại, không vượt nửa cạnh). Góc lồi và góc lõm đều bo
+        /// (bulge âm ở góc lõm). Bán kính 0 → giữ góc nhọn.
+        /// </summary>
+        public static DeployPolyline Rounded(IReadOnlyList<Vector2> polygon, double radius)
+        {
+            var result = new DeployPolyline { Closed = true };
+            int n = polygon?.Count ?? 0;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 prev = polygon![(i - 1 + n) % n];
+                Vector2 cur = polygon[i];
+                Vector2 next = polygon[(i + 1) % n];
+                Vector2 toPrev = prev - cur;
+                Vector2 toNext = next - cur;
+                double lenPrev = toPrev.Length;
+                double lenNext = toNext.Length;
+                double turn = (cur - prev).Cross(next - cur);
+                if (radius <= Tolerance.Length || lenPrev <= Tolerance.Length || lenNext <= Tolerance.Length || Math.Abs(turn) <= Tolerance.Length * Math.Max(lenPrev, lenNext))
+                {
+                    result.Points.Add(cur);
+                    result.Bulges.Add(0);
+                    continue;
+                }
+
+                Vector2 d1 = toPrev / lenPrev;
+                Vector2 d2 = toNext / lenNext;
+                double inner = Math.Acos(Math.Max(-1, Math.Min(1, d1.Dot(d2)))); // góc giữa hai cạnh tại đỉnh
+                double tangent = radius / Math.Tan(inner / 2);
+                tangent = Math.Min(tangent, Math.Min(lenPrev, lenNext) / 2);
+                if (tangent <= Tolerance.Length)
+                {
+                    result.Points.Add(cur);
+                    result.Bulges.Add(0);
+                    continue;
+                }
+
+                double sweep = Math.PI - inner;
+                double bulge = Math.Tan(sweep / 4) * Math.Sign(turn);
+                result.Points.Add(cur + (d1 * tangent));
+                result.Bulges.Add(bulge);
+                result.Points.Add(cur + (d2 * tangent));
+                result.Bulges.Add(0);
+            }
+
+            return result;
+        }
+
+        /// <summary>Nửa đường chéo hình thoi (tâm → đỉnh) của ký hiệu hướng nhìn mẫu.</summary>
+        public static double DiamondHalf(double t) => t * 1.5 * Math.Sqrt(2);
+
+        /// <summary>
+        /// Ký hiệu hướng nhìn mẫu của tool (người dùng gửi ảnh 08/11): HÌNH THOI 4 đỉnh chỉ 4 hướng, vòng tròn nội tiếp, hai đường chéo chia 4 ô (trên / phải / dưới / trái), phần
+        /// giữa hình thoi và vòng tròn tô xám đậm; mỗi ô một thuộc tính HUONG1…4 — tên mặt cắt đang bật, ô tắt để trống (hình giữ nguyên). Xoay theo phương phòng.
+        /// </summary>
+        public static DeploySymbol ElevationSymbol(Vector2 at, IReadOnlyList<string> slots, double t, double rotation)
+        {
+            var symbol = new DeploySymbol(DeploySymbolKinds.Elevation, at) { Source = new DeploySource(SourceKind, ElevId), Rotation = rotation };
+            double r = t * 1.5;
+            double d = DiamondHalf(t);
+            var diamond = new List<Vector2> { new Vector2(0, d), new Vector2(-d, 0), new Vector2(0, -d), new Vector2(d, 0) };
+            for (int i = 0; i < 4; i++)
+            {
+                symbol.Lines.Add(new Segment2(diamond[i], diamond[(i + 1) % 4]));
+            }
+
+            double a = r / Math.Sqrt(2); // tiếp điểm vòng tròn với cạnh hình thoi (hướng 45°)
+            symbol.Lines.Add(new Segment2(new Vector2(-a, -a), new Vector2(a, a)));
+            symbol.Lines.Add(new Segment2(new Vector2(-a, a), new Vector2(a, -a)));
+            symbol.Circles.Add((Vector2.Zero, r));
+            var circle = new List<Vector2>();
+            for (int i = 0; i < 48; i++)
+            {
+                double angle = 2 * Math.PI * i / 48;
+                circle.Add(new Vector2(r * Math.Cos(angle), r * Math.Sin(angle)));
+            }
+
+            symbol.HatchLoops.Add(diamond);
+            symbol.HatchLoops.Add(circle); // đảo — chỉ tô phần ngoài vòng tròn
+            for (int i = 0; i < 4; i++)
+            {
+                var dir = new Vector2(Math.Cos(SlotAngles[i]), Math.Sin(SlotAngles[i]));
+                string value = slots != null && i < slots.Count ? slots[i] ?? string.Empty : string.Empty;
+                symbol.Attributes.Add(new DeployAttribute(SlotTags[i], "Mặt cắt hướng " + SlotNames[i].ToLowerInvariant(), value, dir * (r * 0.55), t * 0.95));
+            }
+
+            return symbol;
+        }
+
+        /// <summary>Vòng tròn chia đôi: trên = số chi tiết (SO_CT), dưới = số bản vẽ (SO_BV).</summary>
+        public static DeploySymbol CalloutSymbol(Vector2 at, string detail, string sheet, double radius, double t)
+        {
+            var symbol = new DeploySymbol(DeploySymbolKinds.Callout, at) { Source = new DeploySource(SourceKind, CalloutId) };
+            symbol.Circles.Add((Vector2.Zero, radius));
+            symbol.Lines.Add(new Segment2(new Vector2(-radius, 0), new Vector2(radius, 0)));
+            symbol.Attributes.Add(new DeployAttribute(DetailTag, "Số chi tiết", detail, new Vector2(0, radius * 0.45), t * 0.85));
+            symbol.Attributes.Add(new DeployAttribute(SheetTag, "Số bản vẽ", sheet, new Vector2(0, -radius * 0.45), t * 0.65));
+            return symbol;
+        }
+
+        /// <summary>
+        /// Ký hiệu bằng block người dùng tự vẽ (thư viện): chèn block có sẵn, tâm hình đặt tại <paramref name="at"/>, co giãn theo tỷ lệ, chữ theo thứ tự tag của mẫu (hướng nhìn:
+        /// trên / phải / dưới / trái; trích đoạn: số chi tiết / số bản vẽ).
+        /// </summary>
+        public static DeploySymbol CustomSymbol(string kind, string sourceId, Vector2 at, DeploySymbolItem item, IReadOnlyList<string> values, double scale, double rotation)
+        {
+            var symbol = new DeploySymbol(kind, at)
+            {
+                Source = new DeploySource(SourceKind, sourceId),
+                Rotation = rotation,
+                CustomBlock = item.Block,
+                CustomScale = ItemScale(item, scale),
+                CustomCenter = new Vector2(item.CenterX, item.CenterY),
+            };
+            for (int i = 0; i < item.Tags.Count; i++)
+            {
+                symbol.Attributes.Add(new DeployAttribute(item.Tags[i], item.Tags[i], values != null && i < values.Count ? values[i] ?? string.Empty : string.Empty, Vector2.Zero, 0));
+            }
+
+            return symbol;
+        }
+
+        /// <summary>
+        /// Chỗ ký hiệu trích đoạn: ngoài góc khung bao nét đứt theo phương chính của phòng — thử trên-phải, trên-trái, dưới-phải, dưới-trái; chỗ đầu tiên không chạm vật cản.
+        /// </summary>
+        public static Vector2 CalloutPlace(IReadOnlyList<Vector2> outline, double radius, IReadOnlyList<IReadOnlyList<Vector2>> obstacles)
+        {
+            double angle = RoomGeometry.Analyze(outline.ToList()).AxisAngle;
+            var u = new Vector2(Math.Cos(angle), Math.Sin(angle));
+            Vector2 v = u.PerpendicularLeft();
+            Vector2 o = outline[0];
+            double a0 = outline.Min(p => (p - o).Dot(u));
+            double a1 = outline.Max(p => (p - o).Dot(u));
+            double b0 = outline.Min(p => (p - o).Dot(v));
+            double b1 = outline.Max(p => (p - o).Dot(v));
+            var candidates = new List<Vector2>();
+            foreach ((double a, double b, double sa, double sb) in new[] { (a1, b1, 1.0, 1.0), (a0, b1, -1.0, 1.0), (a1, b0, 1.0, -1.0), (a0, b0, -1.0, -1.0) })
+            {
+                candidates.Add(o + (u * (a + (sa * radius * 2.5))) + (v * (b + (sb * radius * 1.5))));
+            }
+
+            foreach (Vector2 c in candidates)
+            {
+                IReadOnlyList<Vector2> square = Square(c, radius * 2.4);
+                if (!(obstacles ?? Array.Empty<IReadOnlyList<Vector2>>()).Any(ob => Overlaps(square, ob)))
+                {
+                    return c;
+                }
+            }
+
+            return candidates[0];
+        }
+
+        /// <summary>Leader gãy một lần: đoạn ngang (theo phía nét đứt) từ mép vòng tròn, rồi xiên tới điểm gần nhất trên nét đứt.</summary>
+        public static List<Segment2> Leader(Vector2 callout, double radius, IReadOnlyList<Vector2> outline)
+        {
+            var result = new List<Segment2>();
+            if (outline is null || outline.Count < 2)
+            {
+                return result;
+            }
+
+            Vector2 target = Nearest(outline, callout);
+            double side = target.X >= callout.X ? 1 : -1;
+            Vector2 start = callout + new Vector2(side * radius, 0);
+            Vector2 elbow = start + new Vector2(side * radius, 0);
+            Vector2 end = Nearest(outline, elbow);
+            result.Add(new Segment2(start, elbow));
+            if (end.DistanceTo(elbow) > Tolerance.Length)
+            {
+                result.Add(new Segment2(elbow, end));
+            }
+
+            return result;
+        }
+
+        /// <summary>Điểm gần nhất trên đa giác kín.</summary>
+        public static Vector2 Nearest(IReadOnlyList<Vector2> polygon, Vector2 point)
+        {
+            Vector2 best = polygon[0];
+            double bestDistance = double.MaxValue;
+            foreach (Segment2 segment in Polyline2.Segments(polygon, true))
+            {
+                double length = segment.Vector.Length;
+                if (length <= Tolerance.Length)
+                {
+                    continue;
+                }
+
+                double p = Math.Max(0, Math.Min(1, segment.ProjectParameter(point)));
+                Vector2 q = segment.PointAt(p);
+                double d = q.DistanceTo(point);
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = q;
+                }
+            }
+
+            return best;
+        }
+
+        private static List<Vector2> CounterClockwise(IReadOnlyList<Vector2>? points)
+        {
+            List<Vector2> list = (points ?? Array.Empty<Vector2>()).ToList();
+            if (list.Count > 3 && list[0].DistanceTo(list[list.Count - 1]) <= Tolerance.Length)
+            {
+                list.RemoveAt(list.Count - 1);
+            }
+
+            if (list.Count >= 3 && Polyline2.SignedArea(list) < 0)
+            {
+                list.Reverse();
+            }
+
+            return list;
+        }
+
+        private static double TagHeight(DeployMarkupInput input, double t) => Math.Max(1, input.TagLines.Count) * t * 1.6;
+
+        /// <summary>Khung ước của tag phòng (căn giữa tại điểm tag).</summary>
+        private static IReadOnlyList<Vector2> TagBox(DeployMarkupInput input, double t)
+        {
+            double width = input.TagLines.Count == 0 ? t * 6 : input.TagLines.Max(l => ViewRules.EstimateWidth(l, t));
+            double height = TagHeight(input, t);
+            Vector2 c = input.TagAt;
+            return new[]
+            {
+                c + new Vector2(-width / 2, -height / 2), c + new Vector2(width / 2, -height / 2),
+                c + new Vector2(width / 2, height / 2), c + new Vector2(-width / 2, height / 2),
+            };
+        }
+
+        private static IReadOnlyList<Vector2> Square(Vector2 c, double size) => new[]
+        {
+            c + new Vector2(-size / 2, -size / 2), c + new Vector2(size / 2, -size / 2), c + new Vector2(size / 2, size / 2), c + new Vector2(-size / 2, size / 2),
+        };
+
+        private static bool Overlaps(IReadOnlyList<Vector2> a, IReadOnlyList<Vector2> b) =>
+            b != null && b.Count > 0 && a.Min(p => p.X) < b.Max(p => p.X) && b.Min(p => p.X) < a.Max(p => p.X)
+            && a.Min(p => p.Y) < b.Max(p => p.Y) && b.Min(p => p.Y) < a.Max(p => p.Y);
+    }
+}
