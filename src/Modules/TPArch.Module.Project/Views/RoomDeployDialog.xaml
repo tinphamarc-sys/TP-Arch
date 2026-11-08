@@ -94,8 +94,15 @@
                 <ColumnDefinition Width="6" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
               <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}" ToolTip="Chọn mẫu = áp ngay" />
               <TextBox Grid.Column="2" Style="{StaticResource Field}" Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Tên mẫu khi lưu" />
+              <TextBlock Grid.Row="1" Text="Tên phòng mới" Style="{StaticResource FieldLabel}" />
+              <TextBox Grid.Row="1" Grid.Column="2" Style="{StaticResource Field}" Text="{Binding PresetRoomName, UpdateSourceTrigger=PropertyChanged}"
+                       ToolTip="Bấm vào chỗ chưa có phòng → phòng tên này (trống = Phòng). Lưu cùng mẫu." />
             </Grid>
           </DockPanel>
         </Border>

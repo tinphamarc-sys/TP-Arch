@@ -5,65 +5,88 @@ using System.Windows.Input;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Project;
 using TPArch.Module.Project.Services;
+using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Project.ViewModels
 {
-    /// <summary>Một mẫu trên tab: tên + là mẫu cho phòng mới.</summary>
+    /// <summary>Một dòng mẫu trên tab: tên mẫu (rỗng = "Thiết lập lần trước") + tên phòng mới của mẫu.</summary>
     public sealed class DeployPresetItem
     {
-        public DeployPresetItem(string name, bool isDefault)
+        public DeployPresetItem(string name, string roomName)
         {
             Name = name;
-            IsDefault = isDefault;
+            RoomName = roomName;
         }
 
+        /// <summary>Tên mẫu; rỗng = không dùng mẫu (thiết lập lần trước trên máy).</summary>
         public string Name { get; }
 
-        public bool IsDefault { get; }
+        public bool IsPreset => Name.Length > 0;
+
+        public string Label => IsPreset ? Name : "Thiết lập lần trước";
+
+        /// <summary>Chữ mờ bên phải: tên phòng mới của mẫu.</summary>
+        public string RoomName { get; }
     }
 
     /// <summary>
-    /// Tab "Triển khai" (TK3): nút chính Triển khai phòng; icon Phòng từ polyline / Tường bao / Cập nhật; danh sách mẫu triển khai trên máy (TK5 — đặt mặc định,
-    /// xóa). Nút chỉ gửi lệnh TPA_*; mẫu đọc / ghi file cá nhân qua <see cref="IRoomDeployPresetStore"/>.
+    /// Tab "Triển khai" (TK3; workflow v2 08/11): nút chính Triển khai phòng (bấm vào trong phòng → bộ theo mẫu đang chọn); danh sách mẫu chọn MỘT CHẠM — dòng
+    /// chọn = mẫu đang dùng (<see cref="RoomDeployPresetSet.DefaultName"/>, ghi ngay vào file mẫu trên máy); xóa mẫu. Nút chỉ gửi lệnh TPA_*; mẫu đọc / ghi qua
+    /// <see cref="IRoomDeployPresetStore"/>. Phòng từ polyline / Tường bao bỏ khỏi tab (còn trên ribbon; trong lệnh gõ C để chọn polyline).
     /// </summary>
     public sealed class DeployTabViewModel : ObservableObject
     {
         private readonly ICommandSender _commands;
         private readonly IRoomDeployPresetStore _store;
         private string _message = string.Empty;
+        private DeployPresetItem? _active;
+        private bool _loading;
 
         public DeployTabViewModel(ICommandSender commands, IRoomDeployPresetStore store)
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _store = store ?? throw new ArgumentNullException(nameof(store));
             DeployCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.RoomDeploy));
-            RoomFromPolylineCommand = new RelayCommand(() => _commands.Send(TpaCommandNames.RoomFromPolyline));
-            WallAroundCommand = new RelayCommand(() => _commands.Send(TpaCommandNames.WallAround));
             UpdateCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ViewUpdate));
             ReloadCommand = new RelayCommand(Reload);
-            DefaultCommand = new RelayCommand(p => ToggleDefault(p as DeployPresetItem));
             DeleteCommand = new RelayCommand(p => Delete(p as DeployPresetItem));
             Reload();
         }
 
         public ICommand DeployCommand { get; }
 
-        public ICommand RoomFromPolylineCommand { get; }
-
-        public ICommand WallAroundCommand { get; }
-
         public ICommand UpdateCommand { get; }
 
         public ICommand ReloadCommand { get; }
 
-        public ICommand DefaultCommand { get; }
-
         public ICommand DeleteCommand { get; }
 
+        /// <summary>Dòng đầu "Thiết lập lần trước" + các mẫu trên máy.</summary>
         public ObservableCollection<DeployPresetItem> Presets { get; } = new ObservableCollection<DeployPresetItem>();
 
-        public bool HasPresets => Presets.Count > 0;
+        public bool HasPresets => Presets.Any(p => p.IsPreset);
+
+        /// <summary>Mẫu đang dùng — chọn dòng = đổi mẫu ngay (ghi file mẫu).</summary>
+        public DeployPresetItem? ActivePreset
+        {
+            get => _active;
+            set
+            {
+                if (!SetProperty(ref _active, value) || _loading || value is null)
+                {
+                    return;
+                }
+
+                OnPropertyChanged(nameof(ActiveText));
+                Change(set => set.DefaultName = value.Name, reload: false); // dòng đang chọn giữ nguyên, không dựng lại danh sách
+            }
+        }
+
+        /// <summary>Dòng mờ dưới nút chính: mẫu sẽ áp khi bấm vào trong phòng.</summary>
+        public string ActiveText => _active is null || !_active.IsPreset
+            ? "Theo thiết lập lần trước."
+            : $"Mẫu \"{_active.Name}\"" + (_active.RoomName.Length > 0 ? $" · phòng mới: {_active.RoomName}." : ".");
 
         public string Message
         {
@@ -74,35 +97,38 @@ namespace TPArch.Module.Project.ViewModels
         public void Reload()
         {
             RoomDeployPresetSet set = _store.Load();
-            Presets.Clear();
-            foreach (RoomDeployPreset preset in set.Presets)
+            _loading = true;
+            try
             {
-                Presets.Add(new DeployPresetItem(preset.Name, string.Equals(preset.Name, set.DefaultName, StringComparison.OrdinalIgnoreCase)));
+                Presets.Clear();
+                Presets.Add(new DeployPresetItem(string.Empty, string.Empty));
+                foreach (RoomDeployPreset preset in set.Presets)
+                {
+                    Presets.Add(new DeployPresetItem(preset.Name, preset.RoomName));
+                }
+
+                ActivePreset = Presets.FirstOrDefault(p => p.IsPreset && string.Equals(p.Name, set.DefaultName, StringComparison.OrdinalIgnoreCase)) ?? Presets[0];
+            }
+            finally
+            {
+                _loading = false;
             }
 
             OnPropertyChanged(nameof(HasPresets));
-        }
-
-        private void ToggleDefault(DeployPresetItem? item)
-        {
-            if (item is null)
-            {
-                return;
-            }
-
-            Change(set => set.DefaultName = item.IsDefault ? string.Empty : item.Name);
+            OnPropertyChanged(nameof(ActiveText));
         }
 
         private void Delete(DeployPresetItem? item)
         {
-            if (item != null)
+            if (item != null && item.IsPreset && Change(set => RoomDeployPresetRules.Delete(set, item.Name)))
             {
-                Change(set => RoomDeployPresetRules.Delete(set, item.Name));
+                Toasts.Success($"Đã xóa mẫu \"{item.Name}\"");
             }
         }
 
-        private void Change(Action<RoomDeployPresetSet> change)
+        private bool Change(Action<RoomDeployPresetSet> change, bool reload = true)
         {
+            bool ok = true;
             try
             {
                 RoomDeployPresetSet set = _store.Load();
@@ -113,9 +139,15 @@ namespace TPArch.Module.Project.ViewModels
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
                 Message = "Không lưu được mẫu: " + ex.Message;
+                ok = false;
             }
 
-            Reload();
+            if (reload || !ok)
+            {
+                Reload();
+            }
+
+            return ok;
         }
     }
 }

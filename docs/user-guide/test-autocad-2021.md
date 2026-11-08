@@ -846,6 +846,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 757 | Tab Cấu kiện › Kiểu cột: xem ô Vật liệu; mở bản vẽ cũ có cột chồng tường, bấm ⟳ | Ô Vật liệu mặc định "Bê tông cốt thép", đổi được; bản vẽ cũ sau ⟳ tường dừng ở mặt cột, cột hatch BTCT |
 | 758 | Bản vẽ MỚI: tab Tường xem danh sách kiểu; vẽ một tường mỗi kiểu | T100, T110, T200, T230; T110 vẽ ra lõi 80 + trát 15 mỗi mặt (dim tổng 110), T230 lõi 200 + trong / ngoài 15; T100 / T200 không có nét vữa |
 | 759 | Bản vẽ MỚI: tab Cấu kiện xem kiểu cột / dầm / sàn; mở bảng Kiểu cột, Kiểu dầm | Cột C200, C200x300, C250, C300, C300x400, D300; dầm DM200x300 … DM300x600; sàn S100, S120, S150, S200; ô kích thước gợi ý bước 50 (200, 250, 300…) |
+| 760 | Tab Triển khai: xem nhóm Phòng và Mẫu | Không còn nút Phòng / Tường bao; danh sách Mẫu có dòng đầu "Thiết lập lần trước" + các mẫu (tên phòng mờ bên phải); dưới nút chính có dòng "Mẫu …" / "Theo thiết lập lần trước" |
+| 761 | Bấm một mẫu khác trong danh sách, tắt / mở AutoCAD | Dòng bấm sáng cam, chữ dưới nút chính đổi ngay; mở lại AutoCAD vẫn chọn mẫu đó |
+| 762 | Có tường khép kín một phòng CHƯA có tag: chọn mẫu → Triển khai phòng → bấm vào giữa phòng → bấm chỗ đặt | Không hiện bảng; tạo tag phòng (tên theo ô Tên phòng mới của mẫu, trống = "Phòng") + bộ triển khai theo mẫu (tỷ lệ, khổ, viền…). U một lần → mất cả phòng lẫn bộ |
+| 763 | Như 762 nhưng bấm vào phòng ĐÃ có tag (cao trần khác mẫu) | Dùng phòng đó, giữ tên + cao trần của phòng (không đổi theo mẫu); bộ theo thiết lập mẫu |
+| 764 | Triển khai phòng → bấm ra ngoài nhà / chỗ tường hở | Dòng lệnh + thông báo nhỏ "không thấy vùng kín…"; lệnh hỏi lại điểm (không thoát) |
+| 765 | Triển khai phòng → gõ B → bấm trong phòng; lần sau chạy lệnh lại | Bảng lớn mở như cũ (đã áp mẫu); lời nhắc hiện "mở bảng"; lần sau vẫn mở bảng tới khi gõ B lần nữa |
+| 766 | Triển khai phòng → gõ C → chọn polyline kín / tag / khung có sẵn | Như trước: luôn mở bảng; polyline chưa có tường vẫn hỏi dựng tường bao |
+| 767 | Mở bảng (B), ô "Tên phòng mới" trong thẻ Mẫu: gõ "Phòng ngủ" → Lưu mẫu; bấm vào phòng trống mới | Mẫu lưu tên phòng; phòng mới tên "Phòng ngủ". Sau đó dời / sửa tường quanh phòng rồi ⟳ → biên phòng theo tường mới |
 
 ## G. Gửi kết quả cho Claude
 

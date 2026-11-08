@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Settings;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -43,7 +45,7 @@ namespace TPArch.Module.Interior.Services
                     room.Number = RoomRules.NextNumber(existing.Select(r => r.Number));
                 }
 
-                room.FixedBoundary = true;
+                // Biên cố định do bên gọi đặt: polyline (TK1) = cố định; bấm điểm (workflow v2) = theo tường như Đặt phòng.
                 new RoomRenderer(tr, db, settings).Create(room);
                 RoomScheduleRenderer.UpdateAll(tr, db, settings);
                 return true;
@@ -94,6 +96,33 @@ namespace TPArch.Module.Interior.Services
             }
 
             return ok;
+        }
+
+        public IReadOnlyList<Vector2>? FindBoundary(Vector2 point, string levelId, out string error)
+        {
+            error = string.Empty;
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null)
+            {
+                error = "Không có bản vẽ đang mở.";
+                return null;
+            }
+
+            Database db = doc.Database;
+            (List<Segment2> lines, double extend) = db.Run(tr => RoomRenderer.FaceLines(tr, db, levelId ?? string.Empty));
+            if (lines.Count == 0)
+            {
+                error = "tầng đang vẽ chưa có tường — vẽ tường khép kín, hoặc gõ C để chọn polyline kín.";
+                return null;
+            }
+
+            List<Vector2>? boundary = RoomRules.FindBoundary(lines, extend, point);
+            if (boundary is null)
+            {
+                error = "không thấy vùng kín quanh điểm này — tường cùng tầng chưa khép kín (gõ C để chọn polyline kín).";
+            }
+
+            return boundary;
         }
     }
 }

@@ -69,6 +69,8 @@
 | Mặt đứng (công trình) | lệnh `TPA_ELEVATION_VIEW` | module `Project` |
 | Trích đoạn, chi tiết | `DetailView` | Core `Project/DetailViews.cs` |
 | Triển khai phòng (mặt bằng + mặt cắt A–D một phòng) | `RoomDeploy` | spec `project/room-deploy.md`, lệnh `TPA_ROOM_DEPLOY` |
+| Mẫu triển khai, mẫu đang dùng (chọn trên tab Triển khai) | `RoomDeployPreset`, `RoomDeployPresetSet.DefaultName` | spec `project/room-deploy.md` mục "Workflow v2" |
+| Thông thủy phòng (mép trong tường hoàn thiện) | biên `Room.Boundary`, dò bằng `IRoomBuilder.FindBoundary` / `RoomRules.FindBoundary` | spec `project/room-deploy.md` |
 | Khung bản vẽ, khổ giấy | `SheetFrame`, `SheetPapers` | Core `Sheets/`, lệnh `TPA_SHEET_NEW` |
 | Danh mục bản vẽ | `SheetIndex` | lệnh `TPA_SHEET_INDEX` |
 | Tag (tường, cửa, phòng) | `TagSymbol`, `TagSymbolSettings` | spec `project/tags-v2.md`, lệnh `TPA_TAG` |
