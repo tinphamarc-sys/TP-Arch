@@ -157,20 +157,7 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Chỗ ghi số của dim (WCS) — cũng là chỗ đặt ô nhập số.</summary>
-        public static Vector2 LabelPoint(TempDim dim, double textHeight) => dim.Mid + (UpNormal(dim) * textHeight * 0.9);
-
-        /// <summary>Pháp tuyến của nét dim hướng LÊN (hoặc sang TRÁI khi dim đứng) — mọi số nằm cùng một phía, không lệch nhau.</summary>
-        private static Vector2 UpNormal(TempDim dim)
-        {
-            Vector2 along = dim.To - dim.From;
-            if (along.Length < 1e-6)
-            {
-                return Vector2.UnitY;
-            }
-
-            Vector2 n = along.Normalized().PerpendicularLeft();
-            return n.Y < -1e-9 || (Math.Abs(n.Y) <= 1e-9 && n.X > 0) ? -n : n;
-        }
+        public static Vector2 LabelPoint(TempDim dim, double textHeight) => dim.LabelPoint(textHeight);
 
         /// <summary>Nét đứt: gạch dài 0,6 × cao chữ, hở 0,4 × cao chữ.</summary>
         private static void Dashed(Action<Entity, short> add, Vector2 from, Vector2 to, double textHeight, short color)

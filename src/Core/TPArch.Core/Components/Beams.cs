@@ -249,12 +249,15 @@ namespace TPArch.Core.Components
         /// <summary>Sai số "nằm trên biên" khi trim (mm): nét trùng mặt cột / mặt dầm khác coi là bị che.</summary>
         public const double ClipTolerance = 0.5;
 
-        /// <summary>Bộ kiểu mặc định: DM220x300, DM220x400, DM220x500, DM300x600.</summary>
+        /// <summary>
+        /// Bộ kiểu mặc định — tiết diện thông dụng nhà ở Việt Nam, bước 50 mm (người dùng chốt 07/11): 200×300, 200×400, 250×400, 250×500, 300×600.
+        /// </summary>
         public static List<BeamType> Defaults() => new List<BeamType>
         {
-            Make(220, 300, "Dầm phụ 220×300"),
-            Make(220, 400, "Dầm 220×400"),
-            Make(220, 500, "Dầm 220×500"),
+            Make(200, 300, "Dầm phụ 200×300"),
+            Make(200, 400, "Dầm 200×400"),
+            Make(250, 400, "Dầm 250×400"),
+            Make(250, 500, "Dầm 250×500"),
             Make(300, 600, "Dầm chính 300×600"),
         };
 
@@ -306,7 +309,7 @@ namespace TPArch.Core.Components
                 string name = type.Code.Trim().Length == 0 ? "(chưa có mã)" : type.Code.Trim();
                 if (type.Code.Trim().Length == 0)
                 {
-                    errors.Add("Có kiểu dầm chưa có mã (vd. DM220x400).");
+                    errors.Add("Có kiểu dầm chưa có mã (vd. DM200x400).");
                 }
 
                 if (!(type.Width > 0) || !(type.Depth > 0))
@@ -565,97 +568,15 @@ namespace TPArch.Core.Components
         /// Đoạn <paramref name="segment"/> trừ đi phần nằm trong các đa giác LỒI <paramref name="obstacles"/> (nới <paramref name="tolerance"/> mm;
         /// mặc định <see cref="ClipTolerance"/> để nét trùng biên cũng bị che).
         /// </summary>
-        public static List<Segment2> VisibleParts(Segment2 segment, IEnumerable<IReadOnlyList<Vector2>> obstacles, double tolerance = ClipTolerance)
-        {
-            double length = segment.Length;
-            var result = new List<Segment2>();
-            if (length < MinPiece)
-            {
-                return result;
-            }
-
-            var hidden = new List<(double From, double To)>();
-            foreach (IReadOnlyList<Vector2> polygon in obstacles ?? Enumerable.Empty<IReadOnlyList<Vector2>>())
-            {
-                if (polygon != null && polygon.Count >= 3 && TryClip(segment, polygon, tolerance, out double t0, out double t1)
-                    && (t1 - t0) * length > Tolerance.Length)
-                {
-                    hidden.Add((t0, t1));
-                }
-            }
-
-            double cursor = 0;
-            foreach ((double from, double to) in hidden.OrderBy(h => h.From))
-            {
-                if (from > cursor && (from - cursor) * length >= MinPiece)
-                {
-                    result.Add(new Segment2(segment.PointAt(cursor), segment.PointAt(from)));
-                }
-
-                cursor = Math.Max(cursor, to);
-            }
-
-            if ((1 - cursor) * length >= MinPiece)
-            {
-                result.Add(new Segment2(segment.PointAt(cursor), segment.End));
-            }
-
-            return result;
-        }
+        public static List<Segment2> VisibleParts(Segment2 segment, IEnumerable<IReadOnlyList<Vector2>> obstacles, double tolerance = ClipTolerance) =>
+            ConvexClip.Outside(segment, obstacles, tolerance, MinPiece);
 
         /// <summary>
         /// Cyrus–Beck: phần tham số [t0, t1] ⊂ [0, 1] của đoạn nằm trong đa giác lồi (nới ra <paramref name="tolerance"/> mm — nét trên
         /// biên coi là nằm trong). false nếu không giao.
         /// </summary>
-        public static bool TryClip(Segment2 segment, IReadOnlyList<Vector2> polygon, double tolerance, out double t0, out double t1)
-        {
-            t0 = 0;
-            t1 = 1;
-            int n = polygon.Count;
-            bool ccw = Polyline2.SignedArea(polygon) > 0;
-            Vector2 d = segment.Vector;
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 a = polygon[i];
-                Vector2 b = polygon[(i + 1) % n];
-                Vector2 e = b - a;
-                if (e.Length < Tolerance.Length)
-                {
-                    continue;
-                }
-
-                // Pháp tuyến hướng RA NGOÀI.
-                Vector2 outward = (ccw ? new Vector2(e.Y, -e.X) : new Vector2(-e.Y, e.X)).Normalized();
-                double distance = (segment.Start - a).Dot(outward) - tolerance; // > 0: điểm đầu ở ngoài cạnh này
-                double rate = d.Dot(outward);
-                if (Math.Abs(rate) < 1e-12)
-                {
-                    if (distance > 0)
-                    {
-                        return false; // song song và nằm ngoài
-                    }
-
-                    continue;
-                }
-
-                double t = -distance / rate;
-                if (rate < 0)
-                {
-                    t0 = Math.Max(t0, t); // đi vào
-                }
-                else
-                {
-                    t1 = Math.Min(t1, t); // đi ra
-                }
-
-                if (t0 > t1)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
+        public static bool TryClip(Segment2 segment, IReadOnlyList<Vector2> polygon, double tolerance, out double t0, out double t1) =>
+            ConvexClip.TryClip(segment, polygon, tolerance, out t0, out t1);
 
         /// <summary>Chiều dài thông thủy (mm): trục dầm trừ phần nằm trong cột (dầm cong: tỷ lệ dây cung còn lại × dài cung thật).</summary>
         public static double ClearLength(Beam beam, IEnumerable<IReadOnlyList<Vector2>> columns)

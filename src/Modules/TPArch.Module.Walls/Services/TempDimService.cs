@@ -16,7 +16,7 @@ namespace TPArch.Module.Walls.Services
             WallCandidate? selected = all.FirstOrDefault(c => c.Id.Handle.Value == handle);
             return selected is null
                 ? new List<TempDim>()
-                : TempDimRules.WallDims(selected.Wall, all.Where(c => !ReferenceEquals(c, selected)).Select(c => c.Wall));
+                : TempDimRules.WallDims(selected.Wall, all.Where(c => !ReferenceEquals(c, selected)).Select(c => c.Wall), TempDimDisplay.DefaultTextHeight());
         }
 
         /// <summary>Dim của cửa (nách đầu, nách cuối) + khoảng trống chứa cửa. Null nếu không tìm thấy.</summary>

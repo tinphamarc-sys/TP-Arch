@@ -12,6 +12,16 @@ Các AI không đọc được cuộc trò chuyện của nhau — **repo là tr
 1. Đọc file này → `docs/HANDOFF.md` (đang làm gì, việc tiếp theo) → phần đầu `docs/plan.md`.
 2. Lấy code mới nhất của `main`; làm trên **nhánh mới** tên `<công-cụ>/<việc>` (vd. `codex/g1a-grid-core`).
    Không bao giờ sửa thẳng `main`.
+3. **Chức năng / chặng MỚI chưa có spec** (người dùng chốt 07/11, ý `grill-me` của mattpocock/skills): trước khi viết spec, hỏi người dùng TỪNG câu một — mỗi câu
+   một lựa chọn thiết kế, kèm phương án đề xuất + lý do, tiếng Việt dễ hiểu (có thể kèm hình phác) — tới khi không còn điểm mơ hồ; ghi các lựa chọn vào spec rồi
+   mới code. Sửa nhỏ / sửa lỗi theo ảnh thử thì không hỏi. Dùng từ trong `docs/glossary.md`; người dùng dùng từ mới → thêm vào đó.
+
+**Trước khi báo xong** (người dùng chốt 07/11, ý từ superpowers — sau khi THU-NHANH phải sửa 3 lần):
+1. **Chạy thử thật, đủ trường hợp** rồi mới báo xong: Core → `dotnet test`; script `tools/*.ps1` / `.bat` → chạy bằng `pwsh` trên Linux
+   (`dotnet tool install --global PowerShell`) với thư mục giả lập (máy đã clone, tải ZIP lần đầu, lần chạy sau khi lần trước hỏng…; bước build / cài chỉ chạy được
+   trên Windows). Phần chỉ kiểm được trong AutoCAD → NÓI RÕ "chưa kiểm", kèm mục F để người dùng thử.
+2. **Sửa lỗi = tìm gốc trước**: đọc code liên quan, tái hiện / đo (vd. đo màu điểm ảnh trong ảnh chụp) trước khi sửa, không vá từng triệu chứng. Một lỗi phải sửa
+   lần thứ hai → dừng, liệt kê mọi trường hợp còn lại, sửa một lần cho hết. Lưu ý: script cũ trên máy người dùng chạy TRƯỚC khi lấy bản sửa về.
 
 **Cuối phiên** (kể cả khi làm dở):
 1. Cập nhật `docs/HANDOFF.md` (trạng thái, việc tiếp theo, chỗ chờ người dùng thử) và bảng chặng trong `docs/plan.md`. Thêm 1–3 dòng NGẮN cho người dùng tool
@@ -211,6 +221,7 @@ Host tự tìm `TPArch.Module.*.dll` trong thư mục output → module mới KH
 ## Tìm kiến thức ở đâu (đọc đúng file, không đọc cả repo)
 
 - Trạng thái hiện tại + việc tiếp theo: `docs/HANDOFF.md`; lịch sử các phiên: `docs/sessions/`
+- Thuật ngữ (người dùng nói ↔ tên trong code ↔ spec): `docs/glossary.md`
 - Quy tắc chi tiết theo loại file (đọc trước khi sửa): `.claude/rules/cad-api.md` (src/Cad, Host, Modules),
   `core-purity.md` (Core, tests), `data-schema.md` (Domain, Persistence), `wpf-mvvm.md` (XAML, ViewModels, UI)
 - Quy chuẩn giao diện (token, control dùng chung, phản hồi, checklist): `docs/specs/ui/design-system.md` (ADR-0017)

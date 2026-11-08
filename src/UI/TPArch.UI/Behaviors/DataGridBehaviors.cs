@@ -32,9 +32,26 @@ namespace TPArch.UI.Behaviors
             }
 
             grid.PreviewMouseLeftButtonDown -= OnPreviewMouseLeftButtonDown;
+            grid.PreparingCellForEdit -= OnPreparingCellForEdit;
             if ((bool)e.NewValue)
             {
                 grid.PreviewMouseLeftButtonDown += OnPreviewMouseLeftButtonDown;
+                grid.PreparingCellForEdit += OnPreparingCellForEdit;
+            }
+        }
+
+        /// <summary>
+        /// Ô nhập khi đang sửa (DataGridTextColumn tự tạo TextBox với style riêng → không nhận style Tpa) mặc định NỀN TRẮNG của Windows — lạc tông (AGENTS 15).
+        /// Gán màu theme cho mọi ô nhập của bảng Tpa.DataGrid, một chỗ cho mọi bảng.
+        /// </summary>
+        private static void OnPreparingCellForEdit(object sender, DataGridPreparingCellForEditEventArgs e)
+        {
+            if (e.EditingElement is TextBox box)
+            {
+                box.SetResourceReference(Control.BackgroundProperty, "Tpa.Background");
+                box.SetResourceReference(Control.ForegroundProperty, "Tpa.Text");
+                box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Tpa.Accent");
+                box.SetResourceReference(TextBoxBase.SelectionBrushProperty, "Tpa.Accent");
             }
         }
 

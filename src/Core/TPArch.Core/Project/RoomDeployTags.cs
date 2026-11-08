@@ -144,6 +144,27 @@ namespace TPArch.Core.Project
             [Text] = new DeployLayerStyle("TPA_TK_CHU", 7, 18, string.Empty, previousColor: 2),
         };
 
+        /// <summary>
+        /// Vai trò nét → layer trong ⚙ Tiêu chuẩn (bảng layer công ty, 07/11): bản vẽ có layer đó thì nét triển khai vẽ lên layer chuẩn; chưa có (bản vẽ cũ) → layer
+        /// TPA_TK_* ở trên. Viền bao (Frame) giữ layer riêng người dùng chọn trong bảng Triển khai.
+        /// </summary>
+        private static readonly Dictionary<string, string> SettingsLayers = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [nameof(DeployStroke.Cut)] = Settings.LayerIds.WallEdge,
+            [nameof(DeployStroke.Outline)] = Settings.LayerIds.WallEdge,
+            [nameof(DeployStroke.Visible)] = Settings.LayerIds.Seen,
+            [nameof(DeployStroke.Thin)] = Settings.LayerIds.Illustrator,
+            [nameof(DeployStroke.Hidden)] = Settings.LayerIds.Hidden,
+            [nameof(DeployStroke.Furniture)] = Settings.LayerIds.Furniture,
+            [nameof(DeployStroke.Axis)] = Settings.LayerIds.WallAxis,
+            [Hatch] = Settings.LayerIds.WallHatch,
+            [Dim] = Settings.LayerIds.Dim,
+            [Text] = Settings.LayerIds.Text,
+        };
+
+        /// <summary>Id layer chuẩn cho vai trò (null = không có, dùng layer TPA_TK_*).</summary>
+        public static string? SettingsLayerFor(string role) => SettingsLayers.TryGetValue(role ?? string.Empty, out string? id) ? id : null;
+
         public static DeployLayerStyle For(DeployStroke stroke) => Styles[stroke.ToString()];
 
         public static DeployLayerStyle For(string role) => Styles.TryGetValue(role ?? string.Empty, out DeployLayerStyle? style) ? style : Styles[Text];

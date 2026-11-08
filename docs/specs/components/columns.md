@@ -11,10 +11,10 @@ Phạm vi: cột kiến trúc trên mặt bằng + khối lượng bê tông / v
 | Mô tả | Tự do |
 | Tiết diện | `rect` (B × H) hoặc `round` (D) |
 | B / H | mm; B theo trục X CỦA CỘT, H theo trục Y. Cột tròn: D = B |
-| Hatch + mẫu | Mặc định SOLID (tô đặc như bản vẽ kiến trúc); mẫu không có trong AutoCAD → vẽ không hatch + cảnh báo |
+| Hatch + vật liệu | (người dùng chốt 07/11) Ô **Vật liệu** chọn từ vật liệu ⚙ Tiêu chuẩn, mặc định **Bê tông cốt thép** (BT-01); hatch + mật độ lấy theo vật liệu (tỉ lệ tự tính theo tỷ lệ bản vẽ, ADR-0018) — đổi "Mật độ" vật liệu là cột đổi theo. Mẫu máy chưa có → vẽ không hatch + cảnh báo. Ô mẫu hatch riêng của kiểu (SOLID…) đã bỏ: dữ liệu cũ thiếu vật liệu → BTCT |
 | Bê tông | Mác (B20…) — cho thống kê |
 
-- Lưu NOD `TPA_COLUMNTYPES` (`tpa.columntypes` v1). Bản vẽ chưa lưu → bộ mặc định C220, C220x300, C300, D300 (Id cố định
+- Lưu NOD `TPA_COLUMNTYPES` (`tpa.columntypes` v1). Bản vẽ chưa lưu → bộ mặc định tiết diện thông dụng nhà ở Việt Nam, bước 50 mm (người dùng chốt 07/11): C200, C200x300, C250, C300, C300x400, D300 (Id cố định
   `ct-default-…`).
 - Bảng kiểu `TPA_COLUMN_TYPES`: trái danh sách (số cột đang dùng), phải thông số + hình tiết diện. Kiểu đang dùng không xóa được.
   Lưu → mọi cột thuộc kiểu vừa sửa vẽ lại (giữ tâm, góc, cao) — một bước UNDO.
@@ -24,7 +24,19 @@ Phạm vi: cột kiến trúc trên mặt bằng + khối lượng bê tông / v
 Id, Mark (tên giao trục "1-A", rỗng nếu đặt tự do), TypeId, X, Y (tâm), Rotation (radian), tiết diện + hatch + bê tông (chép từ kiểu),
 LevelId, BaseElevation, Height, HeightByLevel.
 
-- BlockReference ĐẶT TẠI TÂM, xoay theo góc cột; block `*U` vẽ tiết diện ở toạ độ cục bộ (polyline / circle + hatch, layer `column`).
+- BlockReference ĐẶT TẠI TÂM, xoay theo góc cột; block vẽ tiết diện ở toạ độ cục bộ: nét biên layer `column` (bảng công ty: **A_Structure slab**, chung dầm / sàn
+  — chốt 07/11), hatch layer `wall-hatch` (**A_Hatch**, "Hatch vật liệu" — cùng layer hatch tường).
+- `materialId` (07/11, trường có mặc định, không tăng version) chép từ kiểu; `hatchPattern` cũ chỉ còn để đọc file cũ.
+
+## Tường dừng ở mặt cột (người dùng chốt 07/11 — như Revit)
+
+- Tường CÙNG TẦNG (hoặc một bên chưa gắn tầng) trong cùng không gian: mép, trát, nắp, má cửa và hatch tường bỏ phần nằm trong tiết diện cột; nét tường trùng mặt
+  cột cũng bỏ (nét cột đã vẽ biên). Nét tim tường giữ. Chỉ là hình vẽ — dữ liệu, khối lượng tường không đổi (khối lượng tường CHƯA trừ cột).
+- Core `WallColumnCut` (+ `Geometry/ConvexClip`: cắt đoạn / trừ vùng theo đa giác lồi; cột tròn = 48 cạnh ngoại tiếp). Hai module không tham chiếu nhau:
+  sổ `TPArch.Cad.AutoCAD.Interop.WallCutters` — Cấu kiện cung cấp tiết diện cột (`ColumnCutterSource`), Tường vẽ lại tường chạm cột (`WallColumnRefresher`).
+- Đặt / sửa / dời (cả MOVE / ROTATE / COPY của AutoCAD qua đồng bộ) / xóa cột bằng lệnh tool → tường chạm chỗ cũ + chỗ mới vẽ lại trong cùng lệnh (một bước UNDO).
+  Cột không đổi chỗ / tiết diện / tầng (⟳, đổi vật liệu) → không vẽ lại tường. Xóa cột bằng ERASE của AutoCAD → tường liền lại ở lần ⟳ tường.
+- Chưa làm: mặt cắt / triển khai phòng / 3D chưa cắt tường theo cột; trát bọc quanh cột.
 - MOVE / ROTATE / COPY của AutoCAD dùng được: khi đọc, tâm = Position, góc = Rotation của BlockReference. COPY dùng chung block →
   lần vẽ lại đầu tiên tách block riêng.
 - Cao theo tầng (mặc định): chân = cos tầng đang vẽ, cao = cos sàn tầng trên − cos tầng (khung công trình ADR-0006; không có module

@@ -122,11 +122,11 @@ namespace TPArch.Core.Settings
 
         public static readonly IReadOnlyList<MaterialDefinition> Builtin = new[]
         {
-            new MaterialDefinition { Id = Concrete, Name = "Bê tông cốt thép", Code = "BTCT", Hatch = "AR-CONC", HatchScale = 2 },
-            new MaterialDefinition { Id = Screed, Name = "Vữa xi măng", Code = "VXM", Hatch = "AR-SAND", HatchScale = 1 },
-            new MaterialDefinition { Id = Plaster, Name = "Vữa trát", Code = "VT", Hatch = "AR-SAND", HatchScale = 1 },
-            new MaterialDefinition { Id = Tile, Name = "Gạch lát / ốp", Code = "G", Hatch = "ANSI37", HatchScale = 5 },
-            new MaterialDefinition { Id = Gypsum, Name = "Tấm thạch cao", Code = "TC", Hatch = "ANSI31", HatchScale = 3 },
+            new MaterialDefinition { Id = Concrete, Name = "Bê tông cốt thép", Code = "BTCT", Hatch = "BT-01", HatchScale = 2, HatchSpacing = 2 },
+            new MaterialDefinition { Id = Screed, Name = "Vữa xi măng", Code = "VXM", Hatch = "AR-SAND", HatchScale = 1, HatchSpacing = 1.5 },
+            new MaterialDefinition { Id = Plaster, Name = "Vữa trát", Code = "VT", Hatch = "AR-SAND", HatchScale = 1, HatchSpacing = 1.5 },
+            new MaterialDefinition { Id = Tile, Name = "Gạch lát / ốp", Code = "G", Hatch = "ANSI37", HatchScale = 5, HatchSpacing = 2 },
+            new MaterialDefinition { Id = Gypsum, Name = "Tấm thạch cao", Code = "TC", Hatch = "ANSI31", HatchScale = 3, HatchSpacing = 2 },
         };
 
         /// <summary>Vật liệu theo mã: danh sách của bản vẽ trước, rồi vật liệu dùng sẵn.</summary>

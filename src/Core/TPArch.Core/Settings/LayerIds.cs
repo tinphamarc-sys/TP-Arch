@@ -37,6 +37,42 @@ namespace TPArch.Core.Settings
 
         public static readonly LayerDefinition FurnitureFallback = new LayerDefinition(Furniture, "Đồ nội thất", "TPA_NOITHAT", 8);
 
+        // Layer theo tiêu chuẩn công ty (07/11). Không nằm trong All: bản vẽ cũ chưa có → dùng layer cũ tương ứng (xem chú thích từng id).
+
+        /// <summary>Tường BTCT (vật liệu bê tông) — thiếu → mép tường.</summary>
+        public const string WallStructure = "wall-structure";
+
+        /// <summary>Khung bản vẽ / khung tên — thiếu → text.</summary>
+        public const string Sheet = "sheet";
+
+        /// <summary>Nét thấy (mặt cắt / mặt đứng triển khai) — thiếu → layer triển khai cũ.</summary>
+        public const string Seen = "seen";
+
+        /// <summary>Nét khuất — thiếu → layer triển khai cũ.</summary>
+        public const string Hidden = "hidden";
+
+        /// <summary>Nét mảnh, diễn họa, nét phụ — thiếu → layer triển khai cũ.</summary>
+        public const string Illustrator = "illustrator";
+
+        /// <summary>Layer tiêu chuẩn chưa có đối tượng tool (tạo sẵn khi lưu Tiêu chuẩn để người dùng vẽ tay).</summary>
+        public const string Border = "border";
+
+        public const string Setback = "setback";
+
+        public const string Elec = "elec";
+
+        public const string Green = "green";
+
+        public const string Water = "water";
+
+        public const string Wood = "wood";
+
+        /// <summary>Layer mép tường cho tường dùng vật liệu <paramref name="materialId"/>: bê tông → tường BTCT (nếu bản vẽ có layer đó), còn lại → mép tường.</summary>
+        public static string WallEdgeFor(ProjectSettings settings, string? materialId) =>
+            string.Equals(materialId, ConstructionMaterials.Concrete, System.StringComparison.Ordinal) && settings?.FindLayer(WallStructure) != null
+                ? WallStructure
+                : WallEdge;
+
         public static readonly IReadOnlyList<string> All = new[]
         {
             WallAxis, WallEdge, FinishInner, FinishOuter, WallHatch, WallTag, Door, DoorTag, Column, Text, Dim, Beam,

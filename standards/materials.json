@@ -1,76 +1,24 @@
 {
   "schemaVersion": 1,
-  "note": "Người dùng sửa / thêm ở tab Cài đặt: bấm ô Ký hiệu để gõ, bấm ô Hatch để mở hộp chọn mẫu hatch của AutoCAD. code / hatch rỗng = chưa chọn (tường vẽ không hatch).",
+  "note": "Bảng hatch vật liệu theo tiêu chuẩn công ty (người dùng chốt 07/11). hatchSpacing = mật độ: khoảng nét khi in (mm) — tỉ lệ hatch tự tính theo tỷ lệ bản vẽ (ADR-0018); hatchScale chỉ là dự phòng khi không đọc được mẫu. Vật liệu ĐẦU là vật liệu của kiểu tường mặc định. Mẫu riêng (BT-01, WOOD7, WOOD2) phải có trên máy — thiếu thì cài ở ⚙ Tiêu chuẩn › bảng chọn hatch › Thêm thư viện.",
   "materials": [
-    {
-      "id": "brick-fired",
-      "name": "Gạch đất sét nung",
-      "code": "GDN",
-      "hatch": "ANSI31",
-      "hatchScale": 200
-    },
-    {
-      "id": "brick-unfired",
-      "name": "Gạch không nung",
-      "code": "GKN",
-      "hatch": "CROSS",
-      "hatchScale": 200
-    },
-    {
-      "id": "aac",
-      "name": "Gạch bê tông khí chưng áp",
-      "code": "AAC",
-      "hatch": "NET3",
-      "hatchScale": 200
-    },
-    {
-      "id": "wall-panel",
-      "name": "Tấm tường",
-      "code": "",
-      "hatch": "",
-      "hatchScale": 200
-    },
-    {
-      "id": "panel",
-      "name": "Panel",
-      "code": "",
-      "hatch": "",
-      "hatchScale": 200
-    },
-    {
-      "id": "concrete",
-      "name": "Bê tông cốt thép",
-      "code": "BTCT",
-      "hatch": "AR-CONC",
-      "hatchScale": 2
-    },
-    {
-      "id": "screed",
-      "name": "Vữa xi măng",
-      "code": "VXM",
-      "hatch": "AR-SAND",
-      "hatchScale": 1
-    },
-    {
-      "id": "plaster",
-      "name": "Vữa trát",
-      "code": "VT",
-      "hatch": "AR-SAND",
-      "hatchScale": 1
-    },
-    {
-      "id": "tile",
-      "name": "Gạch lát / ốp",
-      "code": "G",
-      "hatch": "ANSI37",
-      "hatchScale": 5
-    },
-    {
-      "id": "gypsum",
-      "name": "Tấm thạch cao",
-      "code": "TC",
-      "hatch": "ANSI31",
-      "hatchScale": 3
-    }
+    { "id": "brick-fired", "name": "Tường gạch", "code": "TG", "hatch": "ANSI31", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "fire-wall", "name": "Tường chịu lửa", "code": "TCL", "hatch": "ANSI38", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "wall-panel", "name": "Tấm tường / panel", "code": "TT", "hatch": "", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "concrete", "name": "Bê tông cốt thép", "code": "BTCT", "hatch": "BT-01", "hatchScale": 2, "hatchSpacing": 2 },
+    { "id": "lean-concrete", "name": "BT lót (gạch vỡ, đá)", "code": "BTL", "hatch": "GOST_GLASS", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "stone", "name": "Đá", "code": "DA", "hatch": "GRAVEL", "hatchScale": 200, "hatchSpacing": 3 },
+    { "id": "grass", "name": "Thảm cỏ, cây xanh", "code": "CX", "hatch": "CROSS", "hatchScale": 200, "hatchSpacing": 3 },
+    { "id": "earth", "name": "Đất tự nhiên (san nền)", "code": "DAT", "hatch": "HOUND", "hatchScale": 200, "hatchSpacing": 3 },
+    { "id": "fill", "name": "Lớp tôn nền", "code": "TN", "hatch": "DOTS", "hatchScale": 200, "hatchSpacing": 1.5 },
+    { "id": "wood", "name": "Gỗ", "code": "GO", "hatch": "WOOD7", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "wood-cut", "name": "Gỗ cắt qua", "code": "GOC", "hatch": "WOOD2", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "metal-sheet", "name": "Tôn sóng", "code": "TS", "hatch": "ANSI33", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "metal-tile", "name": "Tôn giả ngói", "code": "TGN", "hatch": "PLAST", "hatchScale": 200, "hatchSpacing": 2 },
+    { "id": "roof-tile", "name": "Ngói", "code": "NG", "hatch": "AR-RSHKE", "hatchScale": 1, "hatchSpacing": 3 },
+    { "id": "screed", "name": "Vữa xi măng", "code": "VXM", "hatch": "AR-SAND", "hatchScale": 1, "hatchSpacing": 1.5 },
+    { "id": "plaster", "name": "Vữa trát", "code": "VT", "hatch": "AR-SAND", "hatchScale": 1, "hatchSpacing": 1.5 },
+    { "id": "tile", "name": "Gạch lát / ốp", "code": "G", "hatch": "ANSI37", "hatchScale": 5, "hatchSpacing": 2 },
+    { "id": "gypsum", "name": "Tấm thạch cao", "code": "TC", "hatch": "ANSI31", "hatchScale": 3, "hatchSpacing": 2 }
   ]
 }

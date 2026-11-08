@@ -37,6 +37,9 @@ namespace TPArch.Module.Walls.Services
         private List<WallType>? _wallTypes;
         private bool _purged;
 
+        /// <summary>Cột theo không gian (đọc một lần mỗi renderer — một lệnh).</summary>
+        private readonly Dictionary<ObjectId, IReadOnlyList<ColumnCutter>> _columns = new Dictionary<ObjectId, IReadOnlyList<ColumnCutter>>();
+
         public WallRenderer(Transaction tr, Database db, ProjectSettings settings)
         {
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
@@ -54,7 +57,7 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Tạo tường mới trong <paramref name="spaceId"/> (Null = không gian hiện tại).</summary>
         public ObjectId Create(Wall wall, ObjectId spaceId)
         {
-            WallShape shape = Compute(wall);
+            WallShape shape = Compute(wall, spaceId.IsNull ? _db.CurrentSpaceId : spaceId);
             string code = TypeCode(wall);
             ObjectId blockId = CreateBlock(WallObjects.BlockName(wall, code));
             Fill(blockId, wall, shape);
@@ -62,7 +65,7 @@ namespace TPArch.Module.Walls.Services
 
             var reference = new BlockReference(Point3d.Origin, blockId);
             reference.SetDatabaseDefaults(_db);
-            reference.LayerId = Layer(LayerIds.WallEdge);
+            reference.LayerId = Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId));
             ObjectId id = spaceId.IsNull
                 ? _tr.AppendToCurrentSpace(_db, reference)
                 : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
@@ -92,7 +95,7 @@ namespace TPArch.Module.Walls.Services
                 WallObjects.MakeCopy(wall);
             }
 
-            WallShape shape = Compute(wall);
+            WallShape shape = Compute(wall, reference.OwnerId);
             string code = TypeCode(wall);
             string name = WallObjects.BlockName(wall, code);
             var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
@@ -128,7 +131,7 @@ namespace TPArch.Module.Walls.Services
             reference.Position = Point3d.Origin;
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
-            reference.LayerId = Layer(LayerIds.WallEdge);
+            reference.LayerId = Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId));
             SetAttributes(reference, wall, code);
             EraseOpenings(reference, wall);
             RenderOpenings(reference, wall, shape);
@@ -304,9 +307,27 @@ namespace TPArch.Module.Walls.Services
 
         private List<WallType> WallTypes() => _wallTypes ??= WallTypeStore.Read(_tr, _db, _settings, out _);
 
-        /// <summary>Hình học tường + ký hiệu cửa theo kiểu trong Cài đặt (loại cửa không còn → đoán theo id).</summary>
-        private WallShape Compute(Wall wall) =>
-            WallGeometry.Compute(wall, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
+        /// <summary>
+        /// Hình học tường + ký hiệu cửa theo kiểu trong Cài đặt (loại cửa không còn → đoán theo id); tường DỪNG Ở MẶT CỘT cùng tầng trong cùng không gian
+        /// (người dùng chốt 07/11 — Core <see cref="WallColumnCut"/>; cột do module Cấu kiện cung cấp qua <see cref="WallCutters"/>).
+        /// </summary>
+        private WallShape Compute(Wall wall, ObjectId spaceId)
+        {
+            WallShape shape = WallGeometry.Compute(wall, doorTypeId => _settings.FindDoorType(doorTypeId)?.Symbol ?? DoorSymbol.Guess(doorTypeId));
+            WallColumnCut.Apply(shape, ColumnsIn(spaceId).Where(c => WallColumnCut.SameLevel(wall.LevelId, c.LevelId)).Select(c => c.Outline));
+            return shape;
+        }
+
+        private IReadOnlyList<ColumnCutter> ColumnsIn(ObjectId spaceId)
+        {
+            if (!_columns.TryGetValue(spaceId, out IReadOnlyList<ColumnCutter>? columns))
+            {
+                columns = WallCutters.Columns(_tr, _db, spaceId);
+                _columns[spaceId] = columns;
+            }
+
+            return columns;
+        }
 
         private void Fill(ObjectId blockId, Wall wall, WallShape shape)
         {
@@ -315,14 +336,16 @@ namespace TPArch.Module.Walls.Services
             // Hatch trước để các nét nằm trên.
             AddHatch(block, wall, shape);
 
+            // Tường BTCT → layer tường kết cấu (bảng layer công ty, 07/11), còn lại → mép tường.
+            string edge = LayerIds.WallEdgeFor(_settings, wall.MaterialId);
             foreach (WallPiece piece in shape.LeftEdgePieces.Concat(shape.RightEdgePieces))
             {
-                AddPolyline(block, piece.Points, piece.Closed, LayerIds.WallEdge);
+                AddPolyline(block, piece.Points, piece.Closed, edge);
             }
 
             foreach (Segment2 cap in shape.EndCaps.Concat(shape.Jambs))
             {
-                Add(block, EntityFactory.CreateLine(cap), LayerIds.WallEdge);
+                Add(block, EntityFactory.CreateLine(cap), edge);
             }
 
             AddPolyline(block, shape.Axis, shape.Closed, LayerIds.WallAxis);
@@ -608,11 +631,13 @@ namespace TPArch.Module.Walls.Services
                 return;
             }
 
+            // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ bản vẽ (ADR-0018), không dùng số cố định.
+            double scale = HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _settings.DrawingScale, material.HatchScale);
             foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in shape.HatchRegions)
             {
                 try
                 {
-                    _tr.AppendHatch(block, region, material.Hatch, material.HatchScale, Layer(LayerIds.WallHatch));
+                    _tr.AppendHatch(block, region, material.Hatch, scale, Layer(LayerIds.WallHatch));
                 }
                 catch (Autodesk.AutoCAD.Runtime.Exception ex)
                 {
@@ -641,7 +666,7 @@ namespace TPArch.Module.Walls.Services
             if (!_layers.TryGetValue(id, out ObjectId layerId))
             {
                 LayerDefinition definition = _settings.GetLayer(id);
-                layerId = SymbolTables.EnsureLayer(_tr, _db, definition.Layer, definition.Color);
+                layerId = SymbolTables.EnsureLayer(_tr, _db, definition);
                 _layers[id] = layerId;
             }
 

@@ -30,6 +30,9 @@ Tên tường, Vật liệu (danh sách từ Cài đặt), Bề dày, Vẽ từ 
 | Nét trát mặt trái / phải (dời ra ngoài mép một khoảng = dày trát) | finish-inner / finish-outer theo kiểu trát |
 | Hatch theo vật liệu (nếu bật và vật liệu có mẫu hatch) | wall-hatch |
 
+- Tường DỪNG Ở MẶT CỘT cùng tầng (07/11): mép / trát / nắp / má cửa / hatch bỏ phần trong tiết diện cột — spec `docs/specs/components/columns.md` mục
+  "Tường dừng ở mặt cột".
+
 Thêm (khi chạy với lệnh AutoCAD có sẵn):
 
 - MOVE / ROTATE / MIRROR tường bằng lệnh AutoCAD được: lần đọc sau gộp phép biến đổi vào đường vẽ (mirror → đảo thứ tự

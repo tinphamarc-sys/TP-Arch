@@ -77,7 +77,7 @@ namespace TPArch.Module.Walls.ViewModels
             new OptionItem(FinishType.None, "Không trát"),
         };
 
-        public IReadOnlyList<double> ThicknessOptions { get; } = new[] { 100.0, 110, 150, 200, 220, 300 };
+        public IReadOnlyList<double> ThicknessOptions { get; } = new[] { 80.0, 100, 150, 200, 250, 300 };
 
         public string Error
         {

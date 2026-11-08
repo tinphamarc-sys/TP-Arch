@@ -12,7 +12,14 @@
 ## Giá trị mẫu từ palette gốc
 
 - Tỷ lệ 1:50 → cao chữ 125.
-- Vật liệu: Gạch đất sét nung (GDN, ANSI31, 200), Gạch không nung (GKN, CROSS, 200), Gạch bê tông khí chưng áp (AAC, NET3, 200).
+- Vật liệu (bảng hatch công ty, 07/11 — `standards/materials.json`): Tường gạch (TG, ANSI31), Tường chịu lửa (TCL, ANSI38), BTCT (BT-01), BT lót (GOST_GLASS), Đá (GRAVEL), Tấm tường / panel (TT, không hatch),
+  Thảm cỏ (CROSS), Đất tự nhiên (HOUND), Lớp tôn nền (DOTS), Gỗ (WOOD7), Gỗ cắt qua (WOOD2), Tôn sóng (ANSI33), Tôn giả ngói (PLAST), Ngói (AR-RSHKE) + vữa / gạch lát / thạch cao.
+  Mỗi vật liệu có **mật độ** (khoảng nét khi in, mm); tỉ lệ hatch tự tính theo tỷ lệ bản vẽ (ADR-0018).
 - Loại cửa: Cửa sổ W, Vách kính VK, Ô thủng OT, Cửa thép CT, Cửa gỗ CG (+ Cửa đi D theo ghi chú D-1).
 - Cao độ chân tường 0, sàn trên 3600, cao dầm 400 → chiều cao tường 3200.
-- 11 layer: tim tường 8, mép tường 32, trát trong 4, trát ngoài 6, hatch nền 8, ghi chú 3, cửa 2, ghi chú cửa 2, cột 1, text 7, dim 8.
+- Layer theo bảng layer công ty (07/11, `standards/layers.json`; mỗi layer có màu ACI / RGB, kiểu nét, độ dày nét, độ trong suốt):
+  tường → A_Wall (4, 0.35); tường BTCT + cột → A_structure wall (đỏ, 0.35); dầm + sàn → A_Structure slab (6, 0.35); trục / tim tường → A_Grid (251, ISO04W100,
+  0.05); trát → A_illustrator (149, 0.05); hatch → A_Hatch (251, 0.05, 20 %); tag tường / cửa / phòng → A_Symbol (56, 0.09); cửa → A_Door and Window (5, 0.09);
+  chữ → A_Text (2, 0.09); dim → A_Dim (9, 0.09); nội thất → A_Furniture (251, 0.09, 20 %); khung tên → A_Khung tên (7, 0.25); triển khai: nét thấy → A_Seen
+  (7, 0.15), nét khuất → A_Hidden Line (251, ISO02W100, 0.05). Tạo sẵn để vẽ tay: A_Border (RGB 179,89,0, ISO05W100, 0.50), A_Setback Line (12, DASHED, 0.50),
+  A_Elec (13), A_Green (103, 20 %), A_Water (151, DASHDOT, 0.20), A_Wood (36).

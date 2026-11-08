@@ -822,6 +822,30 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 733 | Bản vẽ rất lớn: mở tab Dự án, làm vài lệnh | AutoCAD không chậm đi rõ rệt; tab khác đang mở thì không đếm |
 | 734 | Sau khi cập nhật lên bản phát hành tiếp theo (bản có mục này) | Lần mở AutoCAD đầu tiên hiện MỘT lần bảng "Có gì mới · <phiên bản>" (không chặn vẽ), bấm Đã hiểu; mở lại không hiện nữa; tab Trợ giúp vẫn xem được |
 | 735 | Windows: Settings › Accessibility › Visual effects › tắt Animation effects, mở lại AutoCAD | Đổi tab / thông báo hiện ngay không chuyển động |
+| 736 | Palette tối: nhìn thanh icon bên trái, dòng gợi ý xanh đầu tab Cửa, ô "Đường vẽ" trên mini panel tường | Cả ba nền TỐI (không còn xám trắng); chữ gợi ý đọc rõ; ô Đường vẽ thấy đủ "Mép trái · Tim · Mép phải" |
+| 737 | Bấm icon mặt trời / mặt trăng đầu palette 2–3 lần, mở mini panel tường + một bảng giữa màn hình | Mọi phần (thanh icon, gợi ý, thông báo nhỏ, mini panel, bảng) đổi sáng / tối CÙNG lúc, không chỗ nào kẹt màu cũ |
+| 738 | Đóng, mở lại AutoCAD | Palette giữ chế độ sáng / tối đã chọn ở F 737, mọi phần đúng một chế độ |
+| 739 | Bản vẽ MỚI → ⚙ Tiêu chuẩn › Vật liệu | Danh sách theo bảng công ty (Tường gạch ANSI31 đầu tiên, Tường chịu lửa, MỘT dòng "Tấm tường / panel", BTCT BT-01, BT lót, Đá GRAVEL, Thảm cỏ, Đất, Tôn nền, Gỗ, Gỗ cắt qua, Tôn sóng, Tôn giả ngói, Ngói…); cột "Mật độ" thay "Tỉ lệ" |
+| 740 | Vẽ tường 1:50, in thử (hoặc đo trên Model): đổi tỷ lệ 1:100 → Lưu | Nét hatch tường cách nhau ~2 mm trên giấy ở cả hai tỷ lệ (Model: 100 mm ở 1:50, 200 mm ở 1:100) — không dày đặc, không thưa |
+| 741 | Mở bản vẽ hệ inch (MEASUREMENT = 0, vd. từ acad.dwt) và bản vẽ hệ mm, vẽ cùng loại tường | Hatch hai bản vẽ cùng mật độ (trước đây chênh 25 lần) |
+| 742 | Triển khai phòng có khung 1:20 và 1:50 | Hatch sàn / trần / tường trong mọi khung cùng mật độ khi in |
+| 743 | Máy chưa có BT-01 / WOOD7 / WOOD2: vẽ cấu kiện dùng vật liệu đó | Dòng cảnh báo "không có mẫu hatch …"; cài .pat bằng bảng chọn hatch › Thêm thư viện → ⟳ là có hatch đúng mật độ |
+| 744 | ⚙ Tiêu chuẩn › Vật liệu: bấm ô Mã / Tên / Mật độ để sửa; làm tương tự ở bảng Layer, bảng Phím tắt | Ô đang sửa nền tối như bảng, chữ sáng — không còn ô trắng |
+| 745 | Bảng Vật liệu: tên dài ("BT lót (gạch vỡ, đá)", "Đất tự nhiên (san nền)") | Tên dài có "…" khi bị cắt, rê chuột hiện đủ tên |
+| 746 | Máy chưa có một mẫu (vd. BT-01) | Ô hình của vật liệu đó viền cam, rê chuột nhắc cài; trên bảng có dòng cam "Máy chưa có mẫu: BT-01…"; bấm ô › Thêm thư viện → hết viền cam, hết dòng cam |
+| 747 | Chọn tường ngang cắt qua tường đứng, phía trên có tường song song bắt đầu ở góc (như ảnh 07/11) | Dim ảo nằm ở khoảng trống, KHÔNG đè lên tường đứng; số cách tường |
+| 748 | Chọn tường kín (phòng chữ nhật) | Chỉ một dim ngang + một dim đứng (không trùng); hai số không dính nhau (số trượt dọc nét khi vướng) |
+| 749 | Chọn tường chữ U / E, kéo grip dời tường, vẽ tường mới cạnh tường cũ | Các dim cùng phương nằm trên một đường khi được; Tab / bấm số vẫn gõ được đúng dim |
+| 750 | Bản vẽ MỚI: vẽ tường, cửa, cột, dầm, dim, tag; mở Layer Properties (LA) | Layer A_Wall, A_Door and Window, A_structure wall, A_Structure slab, A_Dim, A_Symbol… đúng màu / kiểu nét / độ dày / trong suốt như bảng công ty; tường BTCT nằm A_structure wall |
+| 751 | ⚙ Tiêu chuẩn › Layer & màu: rê chuột ô Layer; đổi màu một dòng → Lưu | Chú thích hiện kiểu nét · độ dày · trong suốt; sau Lưu kiểu nét / độ dày vẫn giữ, chỉ màu đổi |
+| 752 | Bản vẽ CŨ (layer TPA_*): mở, vẽ thêm, Lưu Tiêu chuẩn | Vẫn dùng layer TPA_* cũ, không mất kiểu nét / độ dày đã chỉnh tay; bấm Gốc → chuyển sang bảng A_* |
+| 753 | Bản vẽ mới: triển khai phòng + đặt khung bản vẽ | Nét thấy A_Seen, nét khuất A_Hidden Line, trục A_Grid, hatch A_Hatch, dim A_Dim, chữ A_Text; khung bản vẽ A_Khung tên |
+| 754 | Bản vẽ MỚI: vẽ tường chữ L dày 220, đặt cột C220 đúng góc (như ảnh 07/11) | Mép tường + hatch tường dừng ở mặt cột, không nét nào chạy xuyên cột; trong cột chỉ có hatch BT-01 đều, không to bất thường |
+| 755 | LA: chọn nét cột, chọn hatch cột; rồi ⚙ Tiêu chuẩn › Vật liệu đổi "Mật độ" Bê tông cốt thép → Lưu | Nét cột trên A_Structure slab, hatch cột trên A_Hatch; sau Lưu hatch cột thưa / dày theo mật độ mới |
+| 756 | Dời cột (MOVE hoặc kéo) ra giữa tường, rồi xóa cột bằng nút xóa của tool | Tường liền lại ở góc cũ, bị cắt ở chỗ mới; xóa → tường liền lại. U một lần → hoàn tác cả cột + tường |
+| 757 | Tab Cấu kiện › Kiểu cột: xem ô Vật liệu; mở bản vẽ cũ có cột chồng tường, bấm ⟳ | Ô Vật liệu mặc định "Bê tông cốt thép", đổi được; bản vẽ cũ sau ⟳ tường dừng ở mặt cột, cột hatch BTCT |
+| 758 | Bản vẽ MỚI: tab Tường xem danh sách kiểu; vẽ một tường mỗi kiểu | T100, T110, T200, T230; T110 vẽ ra lõi 80 + trát 15 mỗi mặt (dim tổng 110), T230 lõi 200 + trong / ngoài 15; T100 / T200 không có nét vữa |
+| 759 | Bản vẽ MỚI: tab Cấu kiện xem kiểu cột / dầm / sàn; mở bảng Kiểu cột, Kiểu dầm | Cột C200, C200x300, C250, C300, C300x400, D300; dầm DM200x300 … DM300x600; sàn S100, S120, S150, S200; ô kích thước gợi ý bước 50 (200, 250, 300…) |
 
 ## G. Gửi kết quả cho Claude
 

@@ -146,6 +146,7 @@ namespace TPArch.Module.Walls
             Adopters.Register(new WallLineAdopter());
             host.RegisterService<IWallBuilder>(new Commands.WallBuilderService()); // TK3: bảng Triển khai phòng dựng tường bao / sửa cửa
             TPArch.Cad.AutoCAD.Grids.GridFollowers.Register(new Commands.WallGridFollower()); // G6: tường đã gắn nhịp đi theo lưới
+            TPArch.Cad.AutoCAD.Interop.WallCutters.Register(new WallColumnRefresher()); // 07/11: cột đặt / dời / xóa → tường chạm cột vẽ lại (dừng ở mặt cột)
         }
 
         public void Terminate()

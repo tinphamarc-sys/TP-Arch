@@ -104,7 +104,8 @@ namespace TPArch.Core.Walls
         public const string DefaultIdPrefix = "wt-default-";
 
         /// <summary>
-        /// Bộ kiểu mặc định khi bản vẽ chưa có: T100, T110 (tường ngăn, trát trong 2 mặt), T200, T220 (tường bao: trong trái, ngoài phải).
+        /// Bộ kiểu mặc định khi bản vẽ chưa có (quy chuẩn tiết diện người dùng chốt 07/11): tường KHÔNG trát T100, T200 (lõi 100 / 200); tường có trát T110 =
+        /// 15 + 80 + 15 (tường ngăn, trát trong 2 mặt), T230 = 15 + 200 + 15 (tường bao: trong trái, ngoài phải). Mã = bề dày TỔNG (lõi + trát).
         /// Vật liệu = vật liệu đầu tiên trong Cài đặt.
         /// </summary>
         public static List<WallType> Defaults(ProjectSettings? settings)
@@ -112,12 +113,25 @@ namespace TPArch.Core.Walls
             string material = settings?.Materials.FirstOrDefault()?.Id ?? string.Empty;
             return new List<WallType>
             {
-                Make(100, "Tường 100 trát 2 mặt", material, false),
-                Make(110, "Tường gạch 110 trát 2 mặt", material, false),
-                Make(200, "Tường 200 trong / ngoài", material, true),
-                Make(220, "Tường gạch 220 trong / ngoài", material, true),
+                Make(100, 0, "Tường 100 không trát", material, false),
+                Make(80, 15, "Tường 110 (15 + 80 + 15)", material, false),
+                Make(200, 0, "Tường 200 không trát", material, false),
+                Make(200, 15, "Tường 230 (15 + 200 + 15)", material, true),
             };
         }
+
+        /// <summary>Bề dày tổng của kiểu (mm): lõi + trát hai mặt đứng (mặt nào có trát).</summary>
+        public static double TotalThickness(WallType type)
+        {
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            return type.Thickness + Coat(type.Finishes?.Left) + Coat(type.Finishes?.Right);
+        }
+
+        private static double Coat(WallFinish? finish) => finish is null || !finish.IsApplied || finish.Thickness < 0 ? 0 : finish.Thickness;
 
         public static WallType? Find(IEnumerable<WallType>? types, string? id) =>
             string.IsNullOrEmpty(id) ? null : types?.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
@@ -147,7 +161,7 @@ namespace TPArch.Core.Walls
         {
             WallType copy = (source ?? throw new ArgumentNullException(nameof(source))).Clone();
             copy.Id = Guid.NewGuid().ToString("D");
-            copy.Code = NextCode(types, copy.Thickness);
+            copy.Code = NextCode(types, TotalThickness(copy));
             return copy;
         }
 
@@ -254,22 +268,29 @@ namespace TPArch.Core.Walls
             types?.FirstOrDefault(t => Math.Abs(t.Thickness - wall.Thickness) <= Tolerance.Length
                 && string.Equals(t.MaterialId, wall.MaterialId, StringComparison.Ordinal));
 
-        private static WallType Make(double thickness, string description, string material, bool exterior) => new WallType
+        /// <summary>Kiểu mặc định: lõi <paramref name="core"/> mm, trát <paramref name="coat"/> mm mỗi mặt (0 = không trát); mã + id theo bề dày tổng.</summary>
+        private static WallType Make(double core, double coat, string description, string material, bool exterior)
         {
-            Id = DefaultIdPrefix + thickness.ToString("0", CultureInfo.InvariantCulture),
-            Code = "T" + thickness.ToString("0", CultureInfo.InvariantCulture),
-            Description = description,
-            MaterialId = material,
-            Thickness = thickness,
-            Hatch = true,
-            Finishes = new WallFinishes
+            string total = (core + (2 * coat)).ToString("0", CultureInfo.InvariantCulture);
+            return new WallType
             {
-                Left = new WallFinish(FinishType.Inner, 15, true, 0),
-                Right = exterior ? new WallFinish(FinishType.Outer, 15, true, 0) : new WallFinish(FinishType.Inner, 15, true, 0),
-                Top = WallFinish.None(),
-                Bottom = WallFinish.None(),
-            },
-        };
+                // Id theo MÃ (wt-default-t110) — khác Id bộ cũ (wt-default-110 = lõi 110 + trát): tường cũ không bị đổi nghĩa kiểu.
+                Id = DefaultIdPrefix + "t" + total,
+                Code = "T" + total,
+                Description = description,
+                MaterialId = material,
+                Thickness = core,
+                Hatch = true,
+                Finishes = new WallFinishes
+                {
+                    Left = coat > 0 ? new WallFinish(FinishType.Inner, coat, true, 0) : WallFinish.None(),
+                    Right = coat <= 0 ? WallFinish.None()
+                        : exterior ? new WallFinish(FinishType.Outer, coat, true, 0) : new WallFinish(FinishType.Inner, coat, true, 0),
+                    Top = WallFinish.None(),
+                    Bottom = WallFinish.None(),
+                },
+            };
+        }
 
         private static WallFinishes CloneFinishes(WallFinishes finishes) =>
             JsonCodec.Deserialize<WallFinishes>(JsonCodec.Serialize(finishes ?? new WallFinishes()));

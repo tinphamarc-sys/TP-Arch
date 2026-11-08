@@ -16,7 +16,20 @@ namespace TPArch.Core.Tests.Walls
 
             Assert.Equal(first.Select(t => t.Id), second.Select(t => t.Id));
             Assert.Empty(WallTypeRules.Validate(first));
-            Assert.Contains(first, t => t.Code == "T110" && t.Thickness == 110);
+            // Quy chuẩn 07/11: không trát 100 / 200; có trát 110 = 15 + 80 + 15, 230 = 15 + 200 + 15. Mã = bề dày tổng.
+            Assert.Equal(new[] { "T100", "T110", "T200", "T230" }, first.Select(t => t.Code));
+            Assert.Equal(new[] { 100.0, 110, 200, 230 }, first.Select(WallTypeRules.TotalThickness));
+            Assert.Contains(first, t => t.Code == "T110" && t.Thickness == 80 && t.Finishes.Left.Thickness == 15 && t.Finishes.Right.Type == FinishType.Inner);
+            Assert.Contains(first, t => t.Code == "T230" && t.Thickness == 200 && t.Finishes.Right.Type == FinishType.Outer);
+            Assert.All(first.Where(t => t.Code == "T100" || t.Code == "T200"), t => Assert.False(t.Finishes.Left.IsApplied || t.Finishes.Right.IsApplied));
+        }
+
+        [Fact]
+        public void Duplicate_Code_Uses_Total_Thickness()
+        {
+            var types = WallTypeRules.Defaults(NewSettings());
+
+            Assert.Equal("T110-2", WallTypeRules.Duplicate(types, types[1]).Code);
         }
 
         [Fact]
@@ -49,12 +62,12 @@ namespace TPArch.Core.Tests.Walls
                 .CreateWall(new[] { P(0, 0), P(3000, 0) }, false, NewSettings());
             double centerBefore = wall.CenterOffset;
 
-            bool changed = WallTypeRules.ApplyTo(types.First(t => t.Thickness == 220), wall);
+            bool changed = WallTypeRules.ApplyTo(types.First(t => t.Code == "T230"), wall);
 
             Assert.True(changed);
-            Assert.Equal(220, wall.Thickness, 9);
+            Assert.Equal(200, wall.Thickness, 9);
             Assert.Equal(centerBefore, wall.CenterOffset, 9);
-            Assert.Equal(WallTypeRules.DefaultIdPrefix + "220", wall.TypeId);
+            Assert.Equal(WallTypeRules.DefaultIdPrefix + "t230", wall.TypeId);
         }
 
         [Fact]
@@ -66,7 +79,7 @@ namespace TPArch.Core.Tests.Walls
             WallTypeRules.ApplyTo(type, template);
 
             Assert.Equal(type.Id, template.TypeId);
-            Assert.Equal(220, template.Thickness, 9);
+            Assert.Equal(200, template.Thickness, 9);
             Assert.Equal(WallJustification.Right, template.Justification);
             Assert.Equal(25, template.AxisOffset, 9);
             Assert.True(template.ManualHeight);

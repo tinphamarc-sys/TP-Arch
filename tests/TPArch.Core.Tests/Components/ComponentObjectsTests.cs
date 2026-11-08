@@ -19,7 +19,7 @@ namespace TPArch.Core.Tests.Components
 
         private static Column MakeColumn(ColumnType type) => ColumnRules.Create(type, new Vector2(1000, 2000), 0, "C1");
 
-        private static Beam MakeBeam() => BeamRules.Create(BeamRules.Defaults()[1], new Vector2(0, 0), new Vector2(6000, 0), 50, "B/1-2");
+        private static Beam MakeBeam() => BeamRules.Create(ComponentFixtures.Beams()[1], new Vector2(0, 0), new Vector2(6000, 0), 50, "B/1-2");
 
         private static Slab MakeSlab() => SlabRules.Create(SlabRules.Defaults()[1],
             new[] { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(0, 3000) }, new Vector2(2000, 1500), "S1");
@@ -27,7 +27,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Column_Block_Is_Shared_By_Same_Section_And_Differs_By_Size()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             Column a = MakeColumn(types[0]);
             Column b = MakeColumn(types[0]);
             b.Center = new Vector2(9000, 9000);
@@ -50,7 +50,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Attribute_Values_Follow_Data()
         {
-            Column column = MakeColumn(ColumnRules.Defaults()[1]);
+            Column column = MakeColumn(ComponentFixtures.Columns()[1]);
             column.Height = 3300;
             Dictionary<string, string> values = ComponentObjects.ColumnValues(column, "C1");
 
@@ -65,7 +65,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Column_Size_Edit_Matches_Type_Or_Becomes_Custom()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             Column column = MakeColumn(types[0]);
 
             ComponentSyncResult result = ComponentSync.ApplyColumn(column, new[] { Attr(ComponentAttributeTags.Depth, "300") }, types);
@@ -80,7 +80,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Round_Column_Depth_Follows_Diameter()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             Column column = MakeColumn(types[3]);
 
             ComponentSync.ApplyColumn(column, new[] { Attr(ComponentAttributeTags.Width, "400") }, types);
@@ -91,7 +91,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Column_Type_Mark_Height_Base()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             Column column = MakeColumn(types[0]);
             column.HeightByLevel = true;
 
@@ -114,7 +114,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Bad_Values_Change_Nothing()
         {
-            List<ColumnType> types = ColumnRules.Defaults();
+            List<ColumnType> types = ComponentFixtures.Columns();
             Column column = MakeColumn(types[0]);
             string before = TPArch.Core.Persistence.JsonCodec.Serialize(column);
 
@@ -133,11 +133,11 @@ namespace TPArch.Core.Tests.Components
 
             ComponentSyncResult result = ComponentSync.ApplyBeam(beam,
                 new[] { Attr(ComponentAttributeTags.Height, "600"), Attr(ComponentAttributeTags.Width, "300"), Attr(ComponentAttributeTags.TopElevation, "3550") },
-                BeamRules.Defaults());
+                ComponentFixtures.Beams());
 
             Assert.True(result.Ok);
             Assert.Equal(600, beam.Depth, 6);
-            Assert.Equal(BeamRules.Defaults()[3].Id, beam.TypeId);
+            Assert.Equal(ComponentFixtures.Beams()[3].Id, beam.TypeId);
             Assert.False(beam.TopByLevel);
             Assert.Equal(3550, beam.TopElevation, 6);
         }
@@ -156,7 +156,7 @@ namespace TPArch.Core.Tests.Components
         [Fact]
         public void Move_Column_With_Block_Pose()
         {
-            Column column = MakeColumn(ColumnRules.Defaults()[0]);
+            Column column = MakeColumn(ComponentFixtures.Columns()[0]);
 
             ComponentSyncResult result = ComponentSync.MoveColumn(column, Pose(1000, 2000), Pose(1500, 2000, Math.PI / 2));
 

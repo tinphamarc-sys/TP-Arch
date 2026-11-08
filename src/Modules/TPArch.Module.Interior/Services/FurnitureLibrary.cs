@@ -321,7 +321,7 @@ namespace TPArch.Module.Interior.Services
         public static ObjectId Layer(Transaction tr, Database db, ProjectSettings settings)
         {
             LayerDefinition definition = settings.FindLayer(LayerIds.Furniture) ?? LayerIds.FurnitureFallback;
-            return SymbolTables.EnsureLayer(tr, db, definition.Layer, definition.Color);
+            return SymbolTables.EnsureLayer(tr, db, definition);
         }
 
         public static Furniture? TryRead(Transaction tr, DBObject obj)

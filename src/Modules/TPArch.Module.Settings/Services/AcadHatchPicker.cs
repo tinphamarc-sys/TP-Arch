@@ -25,6 +25,17 @@ namespace TPArch.Module.Settings.Services
             return result == true ? window.SelectedName : null;
         }
 
+        public bool IsAvailable(string pattern)
+        {
+            if (string.IsNullOrWhiteSpace(pattern) || string.Equals(pattern.Trim(), "SOLID", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            var patterns = HatchPreviewCache.Patterns;
+            return patterns.Count == 0 || patterns.Any(p => string.Equals(p.Name, pattern.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
         private static HatchImportResult? Import()
         {
             string folder = ToolState.GetString(FolderKey);

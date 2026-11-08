@@ -29,7 +29,7 @@ namespace TPArch.Standards
         {
             foreach (LayerDefinition layer in settings.Layers)
             {
-                SymbolTables.EnsureLayerWithColor(tr, db, layer.Layer, layer.Color);
+                SymbolTables.EnsureLayer(tr, db, layer, apply: true);
             }
         }
     }

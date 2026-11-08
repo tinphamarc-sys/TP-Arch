@@ -58,7 +58,11 @@ namespace TPArch.Module.Settings.ViewModels
             ResetCommand = new RelayCommand(() => _commands.Send(SettingsCommandNames.Reset));
             UseLevelHeightCommand = new RelayCommand(() => ManualWallHeight = false);
 
-            Materials.CollectionChanged += (sender, args) => OnPropertyChanged(nameof(MaterialsSummary));
+            Materials.CollectionChanged += (sender, args) =>
+            {
+                OnPropertyChanged(nameof(MaterialsSummary));
+                OnPropertyChanged(nameof(MissingPatternsText));
+            };
 
             _service.Changed += (sender, args) => Reload();
             Reload();
@@ -78,15 +82,6 @@ namespace TPArch.Module.Settings.ViewModels
                 if (Change(ref _drawingScale, value))
                 {
                     OnPropertyChanged(nameof(TextHeightText));
-
-                    // Tỉ lệ hatch của vật liệu đổi tỉ lệ thuận theo tỷ lệ bản vẽ (1:50 → 1:100: 200 → 400).
-                    if (!_loading)
-                    {
-                        foreach (MaterialRowViewModel row in Materials)
-                        {
-                            row.ApplyDrawingScale(value);
-                        }
-                    }
                 }
             }
         }
@@ -97,6 +92,27 @@ namespace TPArch.Module.Settings.ViewModels
         public string PaperTextHeightNote => $"{FormatNumber(_paperTextHeight)} mm giấy × tỷ lệ — tag, tên cửa, số dim";
 
         public string MaterialsSummary => Materials.Count + " vật liệu";
+
+        /// <summary>"Máy chưa có mẫu: BT-01, WOOD7" — rỗng = đủ mẫu (dòng ẩn). Vật liệu dùng mẫu thiếu sẽ vẽ không hatch.</summary>
+        public string MissingPatternsText
+        {
+            get
+            {
+                string[] missing = Materials.Where(m => m.HatchMissing).Select(m => m.Hatch).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                return missing.Length == 0 ? string.Empty : "Máy chưa có mẫu: " + string.Join(", ", missing) + " — bấm ô hatch › Thêm thư viện";
+            }
+        }
+
+        /// <summary>Sau khi mở bảng chọn mẫu (có thể vừa Thêm thư viện): đọc lại mẫu thiếu của mọi dòng.</summary>
+        private void RefreshHatchAvailability()
+        {
+            foreach (MaterialRowViewModel row in Materials)
+            {
+                row.RefreshAvailability();
+            }
+
+            OnPropertyChanged(nameof(MissingPatternsText));
+        }
 
         /// <summary>Bản vẽ cũ đặt cao tường cố định ở tab này (nay sửa ở mini panel tường).</summary>
         public string ManualHeightNote => $"Cao tường đang cố định {FormatNumber(_manualWallHeightValue)}";
@@ -244,8 +260,7 @@ namespace TPArch.Module.Settings.ViewModels
                 Materials.Clear();
                 foreach (MaterialDefinition m in _loaded.Materials)
                 {
-                    var row = new MaterialRowViewModel(m, MarkDirty, _hatchPicker);
-                    row.RememberDrawingScale(_loaded.DrawingScale);
+                    var row = new MaterialRowViewModel(m, MarkDirty, _hatchPicker, RefreshHatchAvailability);
                     Materials.Add(row);
                 }
 
@@ -313,8 +328,8 @@ namespace TPArch.Module.Settings.ViewModels
             var row = new MaterialRowViewModel(
                 new MaterialDefinition(NewId("material"), "Vật liệu mới", string.Empty, string.Empty, 200),
                 MarkDirty,
-                _hatchPicker);
-            row.RememberDrawingScale(DrawingScale);
+                _hatchPicker,
+                RefreshHatchAvailability);
             Materials.Add(row);
             SelectedMaterial = row;
             MarkDirty();

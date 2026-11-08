@@ -12,7 +12,7 @@ bằng + khối lượng. KHÔNG bố trí thép, KHÔNG tính kết cấu.
 | b, h | mm; h là chiều cao toàn dầm (gồm sàn) |
 | Bê tông | Mác (B20…) |
 
-- NOD `TPA_BEAMTYPES` (`tpa.beamtypes` v1). Chưa lưu → DM220x300, DM220x400, DM220x500, DM300x600 (Id `bt-default-…`).
+- NOD `TPA_BEAMTYPES` (`tpa.beamtypes` v1). Chưa lưu → bộ tiết diện thông dụng nhà ở, bước 50 mm (người dùng chốt 07/11): DM200x300, DM200x400, DM250x400, DM250x500, DM300x600 (Id `bt-default-…`).
 - Bảng `TPA_BEAM_TYPES`: như bảng kiểu cột (danh sách + số dầm dùng, thông số, mặt cắt b × h). Lưu → dầm cùng kiểu vẽ lại + trim lại.
 
 ## Dữ liệu dầm (`tpa.beam` v1)

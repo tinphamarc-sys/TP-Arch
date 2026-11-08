@@ -79,7 +79,11 @@ namespace TPArch.Core.Project
 
         public string Pattern { get; set; } = string.Empty;
 
+        /// <summary>Tỉ lệ dự phòng (vật liệu cũ) — tỉ lệ thật tự tính từ <see cref="PaperSpacing"/> + tỷ lệ khung nhìn lúc vẽ (ADR-0018).</summary>
         public double Scale { get; set; } = 1;
+
+        /// <summary>Mật độ: khoảng nét khi in (mm) — từ vật liệu.</summary>
+        public double PaperSpacing { get; set; } = Hatching.HatchDensity.DefaultPaperSpacing;
 
         public double Angle { get; set; }
 
@@ -1109,7 +1113,7 @@ namespace TPArch.Core.Project
                 {
                     foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in shape.HatchRegions)
                     {
-                        var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, Source = source };
+                        var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source };
                         foreach (IReadOnlyList<Vector2> loop in region)
                         {
                             List<Vector2> clipped = ClipPoly(loop.Select(local));
@@ -2090,6 +2094,7 @@ namespace TPArch.Core.Project
                 MaterialId = ConstructionMaterials.Concrete,
                 Pattern = concrete?.Hatch ?? string.Empty,
                 Scale = concrete?.HatchScale ?? 1,
+                PaperSpacing = concrete?.HatchSpacing ?? Hatching.HatchDensity.DefaultPaperSpacing,
                 Source = source,
             };
             hatch.Loops.Add(loop);
@@ -2110,7 +2115,7 @@ namespace TPArch.Core.Project
                 return;
             }
 
-            var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, Source = source };
+            var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source };
             hatch.Loops.Add(loop);
             view.Hatches.Add(hatch);
         }

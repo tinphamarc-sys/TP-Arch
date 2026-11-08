@@ -285,7 +285,7 @@ namespace TPArch.Module.Walls.Commands
                 }
             }
 
-            return WallDrawDims.Compute(segment, others);
+            return WallDrawDims.Compute(segment, others, textHeight);
         }
 
         /// <summary>
@@ -600,7 +600,7 @@ namespace TPArch.Module.Walls.Commands
             }
 
             List<WallCandidate> others = all.Where(c => !ReferenceEquals(c, selected)).ToList();
-            List<TempDim> dims = TempDimRules.WallDims(selected.Wall, others.Select(c => c.Wall));
+            List<TempDim> dims = TempDimRules.WallDims(selected.Wall, others.Select(c => c.Wall), TempDimDisplay.DefaultTextHeight());
             if (index < 0 || index >= dims.Count)
             {
                 warnings.Add("Dim tạm đã đổi — chọn lại tường.");

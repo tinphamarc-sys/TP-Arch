@@ -11,7 +11,7 @@ namespace TPArch.Core.Tests.Components
 {
     public class BeamTests
     {
-        private static BeamType T220x400 => BeamRules.Defaults()[1];
+        private static BeamType T220x400 => ComponentFixtures.Beams()[1];
 
         [Fact]
         public void Defaults_Are_Valid_With_Fixed_Ids()
@@ -20,13 +20,14 @@ namespace TPArch.Core.Tests.Components
 
             Assert.Empty(BeamRules.Validate(types));
             Assert.Equal(types.Select(t => t.Id), BeamRules.Defaults().Select(t => t.Id));
-            Assert.Contains(types, t => t.Code == "DM220x400" && t.Depth == 400);
+            // Quy chuẩn 07/11: tiết diện thông dụng nhà ở, bước 50 mm.
+            Assert.Equal(new[] { "DM200x300", "DM200x400", "DM250x400", "DM250x500", "DM300x600" }, types.Select(t => t.Code));
         }
 
         [Fact]
         public void NextCode_And_Validate()
         {
-            List<BeamType> types = BeamRules.Defaults();
+            List<BeamType> types = ComponentFixtures.Beams();
 
             Assert.Equal("DM220x400-2", BeamRules.NextCode(types, 220, 400));
             Assert.Equal("DM250x500", BeamRules.NextCode(types, 250, 500));
@@ -70,7 +71,7 @@ namespace TPArch.Core.Tests.Components
             Assert.Equal(3600, beam.TopElevation);
             Assert.Equal(3200, beam.BottomElevation);
 
-            Assert.True(BeamRules.ApplyTo(BeamRules.Defaults()[3], beam));
+            Assert.True(BeamRules.ApplyTo(ComponentFixtures.Beams()[3], beam));
             Assert.Equal(300, beam.Width);
             Assert.Equal(1000, beam.Length, 6);
 
@@ -114,7 +115,7 @@ namespace TPArch.Core.Tests.Components
         {
             Beam beam = BeamRules.Create(T220x400, new Vector2(0, 0), new Vector2(3600, 0), 0, string.Empty);
             var columns = new[] { new Vector2(0, 0), new Vector2(3600, 0) }
-                .Select(p => (IReadOnlyList<Vector2>)BeamRules.ColumnOutline(ColumnRules.Create(ColumnRules.Defaults()[2], p, 0, string.Empty)))
+                .Select(p => (IReadOnlyList<Vector2>)BeamRules.ColumnOutline(ColumnRules.Create(ComponentFixtures.Columns()[2], p, 0, string.Empty)))
                 .ToList();
 
             double clear = BeamRules.ClearLength(beam, columns);

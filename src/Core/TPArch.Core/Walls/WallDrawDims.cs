@@ -16,7 +16,7 @@ namespace TPArch.Core.Walls
         /// ô ở dim này). Không có dim dài — ô Dynamic Input của AutoCAD đã hiện chiều dài (góp ý 29/10: dim dài chồng lên số dim bên cạnh, khó nhìn).
         /// Tường gấp khúc / cung → trống.
         /// </summary>
-        public static List<TempDim> Compute(Wall tentative, IEnumerable<Wall> others)
+        public static List<TempDim> Compute(Wall tentative, IEnumerable<Wall> others, double textHeight = TempDimRules.DefaultTextHeight)
         {
             if (tentative is null || tentative.Closed || tentative.Path.Any(v => Math.Abs(v.Bulge) > 1e-9)
                 || Polyline2.RemoveDuplicates(tentative.Points, false).Count != 2)
@@ -24,7 +24,7 @@ namespace TPArch.Core.Walls
                 return new List<TempDim>();
             }
 
-            return TempDimRules.WallDims(tentative, others ?? Enumerable.Empty<Wall>()).OrderBy(d => d.Value).ToList();
+            return TempDimRules.WallDims(tentative, others ?? Enumerable.Empty<Wall>(), textHeight).OrderBy(d => d.Value).ToList();
         }
 
         /// <summary>

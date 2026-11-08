@@ -31,26 +31,27 @@ namespace TPArch.Module.Settings.ViewModels
     /// <summary>Một dòng bảng "Danh sách vật liệu".</summary>
     public sealed class MaterialRowViewModel : RowViewModel
     {
+        private readonly IHatchPicker _hatchPicker;
+        private readonly double _hatchScale;
         private string _name;
         private string _code;
         private string _hatch;
-        private double _hatchScale;
-        private double _hatchScaleAtUnit;
-        private double _drawingScale;
+        private double _hatchSpacing;
+        private bool _hatchMissing;
 
-        public MaterialRowViewModel(MaterialDefinition source, Action onChanged, IHatchPicker hatchPicker)
+        /// <param name="afterPick">Gọi sau mỗi lần mở bảng chọn mẫu (có thể đã Thêm thư viện → dòng khác hết thiếu mẫu).</param>
+        public MaterialRowViewModel(MaterialDefinition source, Action onChanged, IHatchPicker hatchPicker, Action? afterPick = null)
             : base(onChanged)
         {
-            if (hatchPicker is null)
-            {
-                throw new ArgumentNullException(nameof(hatchPicker));
-            }
+            _hatchPicker = hatchPicker ?? throw new ArgumentNullException(nameof(hatchPicker));
 
             Id = source.Id;
             _name = source.Name;
             _code = source.Code;
             _hatch = source.Hatch;
-            _hatchScale = source.HatchScale;
+            _hatchScale = source.HatchScale; // giữ nguyên làm dự phòng, không hiện
+            _hatchSpacing = source.HatchSpacing;
+            _hatchMissing = !string.IsNullOrEmpty(_hatch) && !hatchPicker.IsAvailable(_hatch);
 
             // Bấm MỘT LẦN vào ô Hatch → bảng chọn mẫu có ảnh xem trước.
             PickHatchCommand = new RelayCommand(() =>
@@ -60,6 +61,8 @@ namespace TPArch.Module.Settings.ViewModels
                 {
                     Hatch = picked;
                 }
+
+                afterPick?.Invoke();
             });
         }
 
@@ -77,53 +80,41 @@ namespace TPArch.Module.Settings.ViewModels
             {
                 if (Set(ref _hatch, (value ?? string.Empty).Trim().ToUpperInvariant()))
                 {
+                    RefreshAvailability();
                     OnPropertyChanged(nameof(HatchLabel));
                 }
             }
         }
 
-        /// <summary>Chữ hiện trong ô Hatch: tên mẫu, hoặc "(không)".</summary>
-        public string HatchLabel => string.IsNullOrEmpty(_hatch) ? "(không)" : _hatch;
+        /// <summary>Máy chưa có mẫu đã chọn → vẽ sẽ không hatch (ô viền cam, chú thích hướng dẫn cài).</summary>
+        public bool HatchMissing => _hatchMissing;
+
+        /// <summary>Chú thích ô Hatch: tên mẫu, "(không)", hoặc nhắc cài khi máy chưa có mẫu.</summary>
+        public string HatchLabel => string.IsNullOrEmpty(_hatch) ? "(không)"
+            : _hatchMissing ? _hatch + " — máy chưa có mẫu này. Bấm › Thêm thư viện để cài" : _hatch;
+
+        /// <summary>Đọc lại máy có mẫu không (sau khi Thêm thư viện).</summary>
+        public void RefreshAvailability()
+        {
+            bool missing = !string.IsNullOrEmpty(_hatch) && !_hatchPicker.IsAvailable(_hatch);
+            if (missing != _hatchMissing)
+            {
+                _hatchMissing = missing;
+                OnPropertyChanged(nameof(HatchMissing));
+                OnPropertyChanged(nameof(HatchLabel));
+            }
+        }
 
         public ICommand PickHatchCommand { get; }
 
-        /// <summary>Người dùng gõ tay → ghi nhớ lại tỉ lệ gốc theo tỷ lệ bản vẽ hiện tại.</summary>
-        public double HatchScale
+        /// <summary>Mật độ hatch = khoảng nét khi in (mm). Tỉ lệ hatch tự tính theo tỷ lệ bản vẽ lúc vẽ (ADR-0018) — không phải nhân tay.</summary>
+        public double HatchSpacing
         {
-            get => _hatchScale;
-            set
-            {
-                if (Set(ref _hatchScale, value))
-                {
-                    RememberDrawingScale(_drawingScale);
-                }
-            }
+            get => _hatchSpacing;
+            set => Set(ref _hatchSpacing, value);
         }
 
-        /// <summary>
-        /// Ghi nhớ tỉ lệ hatch ứng với tỷ lệ bản vẽ <paramref name="drawingScale"/> (gọi khi nạp cài đặt / người dùng gõ tay).
-        /// Tính từ giá trị GỐC này mỗi lần đổi tỷ lệ → đổi qua lại nhiều lần không bị sai số dồn.
-        /// </summary>
-        public void RememberDrawingScale(double drawingScale)
-        {
-            _drawingScale = drawingScale;
-            _hatchScaleAtUnit = drawingScale > 0 ? _hatchScale / drawingScale : 0;
-        }
-
-        /// <summary>Tỷ lệ bản vẽ đổi → tỉ lệ hatch đổi tỉ lệ thuận (SettingsRules.HatchScaleFor).</summary>
-        public void ApplyDrawingScale(double drawingScale)
-        {
-            if (!(drawingScale > 0) || !(_hatchScaleAtUnit > 0))
-            {
-                return;
-            }
-
-            // Giữ nguyên _hatchScaleAtUnit (không ghi nhớ lại) để đổi qua lại nhiều lần không dồn sai số làm tròn.
-            _drawingScale = drawingScale;
-            Set(ref _hatchScale, SettingsRules.HatchScaleFor(_hatchScaleAtUnit, drawingScale), nameof(HatchScale));
-        }
-
-        public MaterialDefinition ToModel() => new MaterialDefinition(Id, Name.Trim(), Code, Hatch, HatchScale);
+        public MaterialDefinition ToModel() => new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing };
     }
 
     /// <summary>Một dòng bảng "Danh sách loại cửa" (Tên | Ký hiệu | Kiểu ký hiệu vẽ).</summary>
@@ -168,12 +159,14 @@ namespace TPArch.Module.Settings.ViewModels
     /// <summary>Một dòng bảng "Layer &amp; màu". Bấm ô màu → <see cref="PickColorCommand"/>.</summary>
     public sealed class LayerRowViewModel : RowViewModel
     {
+        private readonly LayerDefinition _source;
         private string _layer;
         private short _color;
 
         public LayerRowViewModel(LayerDefinition source, IColorPicker colorPicker, Action onChanged)
             : base(onChanged)
         {
+            _source = source.Clone(); // giữ màu RGB / kiểu nét / độ dày / trong suốt (bảng layer công ty) khi Lưu
             Id = source.Id;
             Name = source.Name;
             _layer = source.Layer;
@@ -199,7 +192,32 @@ namespace TPArch.Module.Settings.ViewModels
 
         public ICommand PickColorCommand { get; }
 
-        public LayerDefinition ToModel() => new LayerDefinition(Id, Name, Layer, Color);
+        /// <summary>Kiểu nét · độ dày · trong suốt — chữ mờ trên chú thích rê chuột ô Layer.</summary>
+        public string StyleText
+        {
+            get
+            {
+                string linetype = string.IsNullOrWhiteSpace(_source.Linetype) ? "Continuous" : _source.Linetype;
+                string weight = _source.LineWeight < 0 ? "Default" : (_source.LineWeight / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " mm";
+                string color = string.IsNullOrWhiteSpace(_source.TrueColor) ? string.Empty : " · RGB " + _source.TrueColor;
+                string transparency = _source.Transparency > 0 ? " · trong suốt " + _source.Transparency + "%" : string.Empty;
+                return linetype + " · " + weight + color + transparency;
+            }
+        }
+
+        /// <summary>Đổi màu ACI trên tab → bỏ màu RGB (người dùng đã chọn màu khác); thuộc tính khác giữ nguyên.</summary>
+        public LayerDefinition ToModel()
+        {
+            LayerDefinition model = _source.Clone();
+            model.Layer = Layer;
+            if (Color != _source.Color)
+            {
+                model.Color = Color;
+                model.TrueColor = string.Empty;
+            }
+
+            return model;
+        }
     }
 
     /// <summary>Lựa chọn cho ComboBox: giá trị lưu + chữ hiển thị.</summary>

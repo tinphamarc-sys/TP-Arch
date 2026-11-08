@@ -4,7 +4,7 @@ Module `TPArch.Module.Components`, tab **Cấu kiện** (mục Sàn). Core `Comp
 
 ## Kiểu sàn
 
-Mã (S100, S120, S150 — đề xuất "S" + dày), mô tả, bề dày (mm), mác bê tông. NOD `TPA_SLABTYPES` (`tpa.slabtypes` v1), Id mặc định
+Mã (S100, S120, S150, S200 — bộ mặc định người dùng chốt 07/11; đề xuất "S" + dày), mô tả, bề dày (mm), mác bê tông. NOD `TPA_SLABTYPES` (`tpa.slabtypes` v1), Id mặc định
 `st-default-…`. Bảng `TPA_SLAB_TYPES`: danh sách + số sàn dùng, mã / mô tả / dày / bê tông; lưu → mọi sàn có kiểu vẽ lại (nhãn đổi mã).
 
 ## Dữ liệu sàn (`tpa.slab` v1)

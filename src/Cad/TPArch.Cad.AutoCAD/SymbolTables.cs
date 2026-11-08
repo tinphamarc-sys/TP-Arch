@@ -1,5 +1,6 @@
 using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Core.Settings;
 
 namespace TPArch.Cad.AutoCAD
 {
@@ -28,18 +29,64 @@ namespace TPArch.Cad.AutoCAD
             return id;
         }
 
-        /// <summary>Tạo layer nếu chưa có; có rồi thì đặt lại màu (dùng khi lưu cài đặt — spec settings-apply).</summary>
-        public static ObjectId EnsureLayerWithColor(Transaction tr, Database db, string name, short colorIndex)
+        /// <summary>
+        /// Layer theo định nghĩa trong ⚙ Tiêu chuẩn (bảng layer công ty, 07/11): tạo nếu chưa có với ĐỦ màu (ACI / RGB), kiểu nét, độ dày nét, độ trong suốt.
+        /// <paramref name="apply"/> = true (lưu Tiêu chuẩn) → layer đã có được đặt lại màu + các thuộc tính ĐÃ KHAI BÁO (kiểu nét khác rỗng, độ dày khác Default,
+        /// trong suốt &gt; 0) — bản vẽ cũ chưa khai báo thì giữ kiểu nét / độ dày người dùng tự đặt; false (vẽ) → layer đã có giữ nguyên.
+        /// </summary>
+        public static ObjectId EnsureLayer(Transaction tr, Database db, LayerDefinition definition, bool apply = false)
         {
-            ObjectId id = EnsureLayer(tr, db, name, colorIndex);
-            var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
-            if (!layer.Color.IsByAci || layer.Color.ColorIndex != colorIndex)
+            var layers = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+            bool existed = layers.Has(definition.Layer);
+            ObjectId id = EnsureLayer(tr, db, definition.Layer, definition.Color);
+            if (existed && !apply)
             {
-                layer.UpgradeOpen();
-                layer.Color = Color.FromColorIndex(ColorMethod.ByAci, colorIndex);
+                return id;
+            }
+
+            var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForWrite);
+            (byte R, byte G, byte B)? rgb = LayerStyles.ParseTrueColor(definition.TrueColor);
+            layer.Color = rgb.HasValue
+                ? Color.FromRgb(rgb.Value.R, rgb.Value.G, rgb.Value.B)
+                : Color.FromColorIndex(ColorMethod.ByAci, definition.Color);
+            if (!existed || !string.IsNullOrWhiteSpace(definition.Linetype))
+            {
+                layer.LinetypeObjectId = Linetype(tr, db, definition.Linetype);
+            }
+
+            if (!existed || definition.LineWeight != LayerStyles.DefaultLineWeight)
+            {
+                layer.LineWeight = (LineWeight)LayerStyles.NearestLineWeight(definition.LineWeight);
+            }
+
+            if (!existed || definition.Transparency > 0)
+            {
+                layer.Transparency = new Transparency(LayerStyles.Alpha(definition.Transparency));
             }
 
             return id;
+        }
+
+        /// <summary>Kiểu nét theo tên (nạp từ acadiso.lin / acad.lin theo MEASUREMENT nếu chưa có); rỗng / Continuous / không nạp được → Continuous.</summary>
+        public static ObjectId Linetype(Transaction tr, Database db, string? name)
+        {
+            string? wanted = LayerStyles.LinetypeToLoad(name);
+            var table = (LinetypeTable)tr.GetObject(db.LinetypeTableId, OpenMode.ForRead);
+            if (wanted != null && !table.Has(wanted))
+            {
+                try
+                {
+                    db.LoadLineTypeFile(wanted, db.Measurement == MeasurementValue.Metric ? "acadiso.lin" : "acad.lin");
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // không có trong file .lin của máy → nét liền
+                }
+
+                table = (LinetypeTable)tr.GetObject(db.LinetypeTableId, OpenMode.ForRead);
+            }
+
+            return wanted != null && table.Has(wanted) ? table[wanted] : db.ContinuousLinetype;
         }
 
         public static void EnsureRegApp(Transaction tr, Database db, string name = RegAppName)

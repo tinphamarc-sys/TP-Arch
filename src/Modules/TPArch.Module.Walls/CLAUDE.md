@@ -245,3 +245,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   CW → Right, Core `RoomGeometry.Validate / Densify`), `AutoJoin`.
 - 02/11 (Triển khai phòng TK3): `Commands/WallCommands.RoomDeploy.cs` — `WallBuilderService` = `IWallBuilder` (đăng ký ở `WallsModule`): `BuildAround` (cùng quy tắc
   `TPA_WALL_AROUND`, kiểu tường chọn trên bảng), `EditOpening` (rộng → `OpeningSync.ResizedCenter` giữ nách gần, cao, bậu), danh sách kiểu tường; mỗi lần gọi `Render` + `AutoJoin`.
+- 07/11: tường DỪNG Ở MẶT CỘT — `WallRenderer.Compute(wall, spaceId)` gọi Core `WallColumnCut.Apply` với cột cùng tầng (`WallCutters.Columns`); `Services/WallColumnRefresher`
+  (đăng ký `WallCutters`) vẽ lại tường chạm cột khi module Cấu kiện đặt / dời / xóa cột. Spec components/columns.md.

@@ -16,7 +16,7 @@ namespace TPArch.Core.Tests.Components
     {
         private const double R = 5000;
 
-        private static BeamType T220x400 => BeamRules.Defaults()[1];
+        private static BeamType T220x400 => ComponentFixtures.Beams()[1];
 
         /// <summary>Dầm cong 90° tâm (0, 0) từ (5000, 0) ngược chiều kim tới (0, 5000).</summary>
         private static Beam Quarter(double offset = 0) =>

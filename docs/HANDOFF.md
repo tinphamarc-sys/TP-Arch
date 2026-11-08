@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-07 — Claude Code (web), **sửa THU-NHANH.bat trên máy chưa clone git** (nhánh `claude/jolly-feynman-2xr104`, PR mới; PR #46 Quy chuẩn UI v2 đã merge, đã phát hành 0.2.8)
+Cập nhật: 2026-11-07 — Claude Code (web), **bộ hatch vật liệu theo bảng công ty + tỉ lệ hatch tự tính (ADR-0018)**, sửa màu kẹt sáng / tối, THU-NHANH (nhánh `claude/jolly-feynman-2xr104`, PR #48)
 
 ## Đã phát hành
 
@@ -295,6 +295,17 @@ Cập nhật: 2026-11-07 — Claude Code (web), **sửa THU-NHANH.bat trên máy
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Quy chuẩn tiết diện mặc định** (07/11, PR #48) — F 758–759: tường T100 / T200 không trát, T110 = 15 + 80 + 15, T230 = 15 + 200 + 15 (mã = bề dày tổng,
+  Id mới `wt-default-t…`); cột / dầm bước 50 mm (200 → 400); sàn 100 / 120 / 150 / 200. Chỉ đổi bộ MẶC ĐỊNH — bản vẽ đã lưu kiểu giữ nguyên. Test dùng bộ
+  kiểu cố định `tests/.../Components/ComponentFixtures.cs` (không phụ thuộc mặc định).
+- **Cột theo ảnh review** (07/11, PR #48) — F 754–757: nét cột A_Structure slab, hatch theo VẬT LIỆU kiểu cột (mặc định BTCT BT-01, mật độ vật liệu) trên A_Hatch;
+  **tường dừng ở mặt cột** (Core `WallColumnCut` + `Geometry/ConvexClip`, sổ Cad `Interop/WallCutters`, `ColumnCutterSource` / `WallColumnRefresher`). Còn để sau:
+  khối lượng tường chưa trừ cột; mặt cắt / triển khai / 3D chưa cắt tường theo cột; trát bọc cột; ERASE cột bằng AutoCAD → tường liền lại ở lần ⟳.
+- **Layer công ty + dim ảo tự né** (07/11, PR #48) — F 747–753: dim ảo không đè tường / không dính chữ / thẳng hàng; layer mặc định A_* đủ thuộc tính.
+- **Hatch vật liệu** (07/11, PR #48) — F 739–743: bộ vật liệu theo bảng công ty, cột "Mật độ", hatch đúng mật độ ở mọi tỷ lệ / bản vẽ inch-mm / khung triển khai.
+  Mẫu riêng BT-01, WOOD7, WOOD2 (đá đổi sang GRAVEL có sẵn) cần có trên máy (Thêm thư viện).
+- **Màu kẹt khi đổi sáng / tối** (07/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 736–738: thanh icon, dòng gợi ý, ô Đường vẽ phải cùng chế độ với palette.
+  `TpaPalette` giờ là brush có binding (không freeze được). Gồm luôn 2 bản sửa THU-NHANH (checkout --force, repo rỗng) đẩy sau khi PR #47 merge.
 - **Quy chuẩn UI v2** (06/11, nhánh `claude/jolly-feynman-2xr104`, PR mới) — F 716–735. Ưu tiên: mở MỌI tab + MỌI bảng một lần (XAML mới chỉ kiểm được trên Windows).
 
 - R6b: dim kiểu VN + tag T1 — mục F 263–272; tag v2 T2–T4 — mục F 273–275; ký hiệu tag 25/10 (`claude/tags-v3-block-attr`) — F 276–286.

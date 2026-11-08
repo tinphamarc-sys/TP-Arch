@@ -53,7 +53,7 @@ namespace TPArch.Module.Components.Views
 
             Brush line = Find("Tpa.Text", Brushes.White);
             Brush border = Find("Tpa.Border", Brushes.Gray);
-            Brush fill = Find("Tpa.TextMuted", Brushes.Gray).Clone();
+            Brush fill = Find("Tpa.TextMuted", Brushes.Gray).CloneCurrentValue();
             fill.Opacity = 0.55;
             var edge = new Pen(line, 1);
             dc.DrawRectangle(Brushes.Transparent, new Pen(border, 1), new Rect(0.5, 0.5, w - 1, h - 1));
