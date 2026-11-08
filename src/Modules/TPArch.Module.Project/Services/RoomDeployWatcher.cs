@@ -115,7 +115,8 @@ namespace TPArch.Module.Project.Services
 
         private void OnObjectChanged(object sender, ObjectEventArgs e)
         {
-            if (sender is Database db && e.DBObject is BlockReference)
+            // AttributeReference: EATTEDIT số trích đoạn / tên mặt cắt trên mặt bằng gốc (V3) chỉ sửa thuộc tính, không đụng BlockReference.
+            if (sender is Database db && (e.DBObject is BlockReference || e.DBObject is AttributeReference))
             {
                 _dirty.Add(db); // chỉ đánh dấu (không đọc gì trong sự kiện)
             }
@@ -247,8 +248,9 @@ namespace TPArch.Module.Project.Services
             Database db = doc.Database;
             (ObjectId source, List<ObjectId> related) = doc.ReadOnly(tr =>
             {
+                // Ký hiệu mặt bằng gốc (nét đứt / hướng nhìn / trích đoạn — V3) không có cấu kiện gốc: để chọn bình thường (MOVE, grip, EATTEDIT).
                 if (entity.IsErased || !(tr.GetObject(entity, OpenMode.ForRead) is Entity picked) || !(DeployRepresentation.Read(picked) is DeployTag tag)
-                    || string.IsNullOrEmpty(tag.SourceId))
+                    || string.IsNullOrEmpty(tag.SourceId) || tag.SourceKind == DeployMarkupRules.SourceKind)
                 {
                     return (ObjectId.Null, new List<ObjectId>());
                 }

@@ -300,6 +300,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sheetHandles", Order = 25)]
         public List<long> SheetHandles { get; set; } = null!;
 
+        /// <summary>Ký hiệu trên mặt bằng gốc: nét đứt bao phòng, hướng nhìn, trích đoạn (workflow v2 V3, 08/11). Bộ cũ thiếu → mặc định (bật).</summary>
+        [DataMember(Name = "markup", Order = 26)]
+        public DeployMarkup Markup { get; set; } = null!;
+
         public RoomDeploy Clone()
         {
             var copy = (RoomDeploy)MemberwiseClone();
@@ -309,6 +313,7 @@ namespace TPArch.Core.Project
             copy.Handles = Handles.ToList();
             copy.Sources = Sources.ToList();
             copy.SheetHandles = SheetHandles.ToList();
+            copy.Markup = Markup.Clone();
             return copy;
         }
 
@@ -331,6 +336,7 @@ namespace TPArch.Core.Project
             SourceHash ??= string.Empty;
             Sources = (Sources ?? new List<string>()).Where(s => !string.IsNullOrEmpty(s)).ToList();
             SheetHandles = (SheetHandles ?? new List<long>()).Where(h => h != 0).ToList();
+            Markup ??= new DeployMarkup();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -362,6 +368,7 @@ namespace TPArch.Core.Project
             Sources = new List<string>();
             SheetPerView = false;
             SheetHandles = new List<long>();
+            Markup = new DeployMarkup();
         }
     }
 

@@ -854,6 +854,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 765 | Triển khai phòng → gõ B → bấm trong phòng; lần sau chạy lệnh lại | Bảng lớn mở như cũ (đã áp mẫu); lời nhắc hiện "mở bảng"; lần sau vẫn mở bảng tới khi gõ B lần nữa |
 | 766 | Triển khai phòng → gõ C → chọn polyline kín / tag / khung có sẵn | Như trước: luôn mở bảng; polyline chưa có tường vẫn hỏi dựng tường bao |
 | 767 | Mở bảng (B), ô "Tên phòng mới" trong thẻ Mẫu: gõ "Phòng ngủ" → Lưu mẫu; bấm vào phòng trống mới | Mẫu lưu tên phòng; phòng mới tên "Phòng ngủ". Sau đó dời / sửa tường quanh phòng rồi ⟳ → biên phòng theo tường mới |
+| 768 | Triển khai một phòng chữ nhật (không đặt khung bản vẽ); nhìn mặt bằng GỐC | Có nét đứt bo góc ôm phòng, nằm ngoài mặt tường ~300; ký hiệu vòng tròn + mũi tên A/B/C/D dưới tag phòng (không đè tag); ký hiệu trích đoạn ngoài góc trên-phải ghi "01" / "—" có leader gãy chạm nét đứt. Tag phòng chỉ có MỘT (của tab Nội thất) |
+| 769 | Triển khai phòng chữ L | Nét đứt chạy theo hình chữ L (không thành chữ nhật), góc lõm cũng bo |
+| 770 | Triển khai phòng thứ hai, có tick "Đặt vào khung bản vẽ" (bảng, gõ B) | Ký hiệu trích đoạn ghi "02" và số hiệu khung bản vẽ của mặt bằng triển khai (vd. KT-08) ngay sau lệnh |
+| 771 | MOVE ký hiệu trích đoạn sang chỗ khác (hoặc kéo grip) | Leader tự nối lại tới chỗ mới (ngay sau lệnh hoặc sau ⟳); ⟳ lần nữa vẫn giữ chỗ mới |
+| 772 | Bấm đúp ký hiệu trích đoạn, đổi số trên thành "5a"; bấm đúp ký hiệu hướng nhìn, đổi "A" thành "A1" | Sau ⟳ giữ "5a"; mặt cắt A của bộ đổi tên thành "MẶT CẮT A1" (khung mặt cắt + ký hiệu trên mặt bằng triển khai) |
+| 773 | Kéo grip một đỉnh nét đứt rồi ⟳; sau đó Triển khai › Cập nhật bảng (gõ C chọn neo) tick "Vẽ lại cả nét sửa tay" | ⟳ giữ nét đứt đã kéo; Vẽ lại cả nét sửa tay → nét đứt, ký hiệu về chỗ tự, số về "0x" |
+| 774 | Bấm chọn ký hiệu trích đoạn / hướng nhìn / nét đứt (không lệnh) | Chọn đúng đối tượng đó (không nhảy sang tường / phòng), MOVE / grip được; Ctrl+Z, ESC như AutoCAD thường |
+| 775 | Mở bản vẽ có bộ triển khai CŨ (trước bản này), bấm ⟳ | Bộ cũ có thêm nét đứt + ký hiệu trên mặt bằng gốc, số trích đoạn đánh tiếp 01, 02… |
 
 ## G. Gửi kết quả cho Claude
 

@@ -70,6 +70,7 @@
 | Trích đoạn, chi tiết | `DetailView` | Core `Project/DetailViews.cs` |
 | Triển khai phòng (mặt bằng + mặt cắt A–D một phòng) | `RoomDeploy` | spec `project/room-deploy.md`, lệnh `TPA_ROOM_DEPLOY` |
 | Mẫu triển khai, mẫu đang dùng (chọn trên tab Triển khai) | `RoomDeployPreset`, `RoomDeployPresetSet.DefaultName` | spec `project/room-deploy.md` mục "Workflow v2" |
+| Nét đứt bao phòng, ký hiệu hướng nhìn, ký hiệu trích đoạn (trên mặt bằng gốc) | `DeployMarkup`, `DeployMarkupRules` (block `TPA_TK_HUONG_…`, `TPA_TK_TRICH_…`) | spec `project/room-deploy.md` mục "V3" |
 | Thông thủy phòng (mép trong tường hoàn thiện) | biên `Room.Boundary`, dò bằng `IRoomBuilder.FindBoundary` / `RoomRules.FindBoundary` | spec `project/room-deploy.md` |
 | Khung bản vẽ, khổ giấy | `SheetFrame`, `SheetPapers` | Core `Sheets/`, lệnh `TPA_SHEET_NEW` |
 | Danh mục bản vẽ | `SheetIndex` | lệnh `TPA_SHEET_INDEX` |

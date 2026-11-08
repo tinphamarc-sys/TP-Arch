@@ -1,7 +1,7 @@
 # Triển khai phòng (Room BIM Generator) — tab "Triển khai"
 
 Trạng thái: TK1–TK5 đã code (02/11); làm lại TK6–TK12 theo review của người dùng (03/11, ADR-0016), chờ thử một lần trên AutoCAD (F 695–706).
-Workflow v2 (08/11, mục cuối file): V1–V2 bấm 1 điểm trong phòng đã code, chờ thử F 760–767; V3–V5 chưa làm. ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
+Workflow v2 (08/11, mục cuối file): V1–V2 bấm 1 điểm trong phòng + V3 ký hiệu mặt bằng gốc đã code, chờ thử F 760–775; V4–V5 chưa làm. ADR-0015, ADR-0016. Kế hoạch gốc: người dùng gửi 02/11 ("PHÁT TRIỂN 1 tab mới… TRIỂN KHAI PHÒNG NHANH").
 
 ## Người dùng chốt (02/11)
 
@@ -205,11 +205,11 @@ phần (tag phòng, ký hiệu hướng nhìn 4 hướng, nét đứt bao phòng
 | --- | --- |
 | V1 | Tab gọn: bỏ nút Phòng / Tường bao (còn ở ribbon + phím C); danh sách Mẫu chọn một chạm (dòng chọn = mẫu đang dùng, dòng đầu "Thiết lập lần trước") — **đã code 08/11** |
 | V2 | Bấm điểm → phòng có sẵn hoặc tự dò thông thủy + phòng mới tên theo mẫu → bộ theo mẫu không bảng → bấm chỗ đặt — **đã code 08/11** |
-| V3 | Mặt bằng gốc 4 thành phần: tag, ký hiệu hướng nhìn, nét đứt bao phòng (`CalloutBox`: cách, bo góc, nét, layer — độc lập thông thủy), ký hiệu trích đoạn + leader |
+| V3 | Mặt bằng gốc 4 thành phần: tag (của tab Nội thất), ký hiệu hướng nhìn, nét đứt bao phòng (`DeployMarkup`: cách, bo góc — độc lập thông thủy), ký hiệu trích đoạn + leader — **đã code 08/11** |
 | V4 | 3 mini panel: ký hiệu hướng nhìn (kiểu, bật / tắt hướng), nét đứt (cách, bo góc, nét, layer), trích đoạn (số chi tiết / bản vẽ, chỗ leader) |
 | V5 | Bản vẽ chi tiết theo mẫu (bố trí nội thất, lát sàn / trần đèn, kích thước) + mặt đứng theo hướng nhìn đã bật |
 
-V3–V5 cần hỏi thêm trước khi code (kiểu ký hiệu, số hiệu trích đoạn lấy từ đâu, nét đứt mặc định…).
+V4–V5 cần hỏi thêm trước khi code (mini panel sửa gì, bản vẽ chi tiết theo mẫu gồm những hình nào…).
 
 ### V1–V2 (đã code 08/11)
 
@@ -225,3 +225,25 @@ V3–V5 cần hỏi thêm trước khi code (kiểu ký hiệu, số hiệu trí
   - Không bảng: dùng chính `RoomDeployDialogViewModel` (không hiện cửa sổ) → `TryBuild()` → cùng kết quả bảng sẽ cho; lỗi → báo "chạy lại lệnh, gõ B". Phòng chưa có
     tường quanh (chỉ xảy ra với C / polyline) → luôn mở bảng (hỏi tường bao).
   - Thiết lập nhớ: `deploy.quick.dialog` (B). Chế độ không bảng không ghi đè các khóa `deploy.*` của bảng.
+
+### V3 — ký hiệu trên mặt bằng gốc (đã code 08/11)
+
+Người dùng chốt (08/11, hỏi từng câu):
+1. **Tag phòng = tag của tab Nội thất** (TÊN · số · m² · cos) — bộ triển khai không vẽ thêm tag.
+2. **Ký hiệu hướng nhìn = một ký hiệu chung**: vòng tròn + mỗi mặt cắt đang bật một mũi tam giác theo hướng nhìn, chữ tên mặt cắt trong mũi; đặt cạnh (dưới) tag, tự né tag.
+3. **Nét đứt bao phòng ÔM THEO HÌNH PHÒNG** (phòng chữ L ra chữ L), cách MẶT NGOÀI tường 300 (= thông thủy + bề dày tường lớn nhất sát phòng + 300), bo góc R 300.
+4. **Ký hiệu trích đoạn**: vòng tròn chia đôi — trên = số thứ tự bộ triển khai trong bản vẽ (01, 02…), dưới = số hiệu khung bản vẽ chứa mặt bằng triển khai (chưa đặt khung → "—");
+   đánh số lại bộ bản vẽ rồi ⟳ là đổi; sửa tay (EATTEDIT) thì giữ.
+5. **Chỗ đặt trích đoạn tự**: ngoài góc nét đứt (trên-phải → trên-trái → dưới-phải → dưới-trái, chỗ đầu tiên không vướng), leader gãy một lần tới điểm gần nhất trên nét đứt;
+   MOVE / grip ký hiệu → leader tự nối lại, ⟳ giữ chỗ mới. Không thêm cú bấm.
+
+Cách làm:
+- Core `Project/RoomDeployMarkup.cs` (test `RoomDeployMarkupTests`): `DeployMarkup` trong `RoomDeploy.Markup` (khóa `markup`, bộ cũ thiếu → mặc định BẬT — lần ⟳ đầu bộ cũ có thêm ký hiệu):
+  bật, cách, bo, số thứ tự, chữ sửa tay (`DetailText` / `SheetText`), chỗ đã ghim (`ElevPinned` / `CalloutPinned`) + chỗ / chữ lần vẽ trước. `DeployMarkupRules.Build` → một
+  `RoomViewDrawing` kiểu `markup` (toạ độ thật): nét đứt `Rounded(Polyline2.Offset(...))` (bo cả góc lõm, bán kính tự nhỏ trên cạnh ngắn), `ElevationSymbol` (block
+  `TPA_TK_HUONG_…`, thuộc tính HUONG1…), `CalloutSymbol` (block `TPA_TK_TRICH_…`, thuộc tính SO_CT / SO_BV), `Leader`. Cao chữ = chữ giấy × tỷ lệ bản vẽ (⚙ Tiêu chuẩn).
+- Sửa tay: `AdoptElevation` / `AdoptCallout` (dời → ghim chỗ; chữ khác lần vẽ trước → chữ sửa tay), `AdoptElevationNames` — **sửa chữ trên ký hiệu hướng nhìn = đổi tên mặt
+  cắt** (hai chiều; trùng / trống → bỏ qua). "Vẽ lại cả nét sửa tay" → `ResetEdits`. Nét đứt kéo grip → giữ như nét sửa tay (TK6).
+- Cad `Services/RoomDeployMarkupRenderer.cs` (partial ViewRenderer): `DrawMarkup` (tạo / ⟳, đánh số lần đầu), `AdoptMarkup` (TRƯỚC khi dựng hình — tên mặt cắt mới vào bộ),
+  `MarkupChanged` (bộ theo dõi: ký hiệu bị dời / sửa chữ / số khung đổi → ⟳ tự), `RedrawMarkup` (sau khi lệnh đặt khung bản vẽ — có số hiệu khung). Nét đứt layer viền
+  (`DeployStroke.Frame`, DASHED). Bộ theo dõi: bấm ký hiệu markup KHÔNG chuyển sang cấu kiện gốc (để MOVE / grip / EATTEDIT); sửa thuộc tính cũng kích hoạt ⟳ tự.

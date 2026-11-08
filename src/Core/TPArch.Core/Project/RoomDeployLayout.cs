@@ -174,11 +174,19 @@ namespace TPArch.Core.Project
 
         public const string Code = "code";
 
+        /// <summary>Ký hiệu hướng nhìn trên mặt bằng gốc (workflow v2 V3).</summary>
+        public const string Elevation = "elev";
+
+        /// <summary>Ký hiệu trích đoạn trên mặt bằng gốc (workflow v2 V3).</summary>
+        public const string Callout = "callout";
+
         public static string Prefix(string kind) => kind switch
         {
             RoomTag => "TPA_TK_TAG_",
             Marker => "TPA_TK_KHMC_",
             Level => "TPA_TK_COS_",
+            Elevation => "TPA_TK_HUONG_",
+            Callout => "TPA_TK_TRICH_",
             _ => "TPA_TK_MA_",
         };
     }
@@ -418,6 +426,9 @@ namespace TPArch.Core.Project
         public const string ElevationKind = "elevation";
 
         public const string ScenarioKind = "scenario";
+
+        /// <summary>Ký hiệu trên MẶT BẰNG GỐC (nét đứt, hướng nhìn, trích đoạn — workflow v2 V3); toạ độ thật, không dời theo neo.</summary>
+        public const string MarkupKind = "markup";
 
         public string Kind { get; set; } = PlanKind;
 

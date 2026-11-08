@@ -192,6 +192,7 @@ namespace TPArch.Module.Project.Services
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, values);
             deploy.Handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, new Dictionary<string, long>(), source);
+            deploy.Handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, new Dictionary<string, long>()));
             Stamp(deploy, at, source);
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
             return id;
@@ -209,6 +210,8 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
+            // Ký hiệu mặt bằng gốc bị dời / sửa chữ → nhớ (chỗ, số trích đoạn, TÊN MẶT CẮT) TRƯỚC khi dựng hình, rồi vẽ lại ở chỗ mới (V3).
+            AdoptMarkup(deploy, discardEdits);
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
             Remember(deploy, drawing);
             Vector2 anchorLocal = AnchorLocal(drawing);
@@ -235,6 +238,7 @@ namespace TPArch.Module.Project.Services
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values);
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
             handles.AddRange(kept.Values);
             deploy.Handles = handles;
             Stamp(deploy, anchorAt, source);
@@ -254,7 +258,8 @@ namespace TPArch.Module.Project.Services
             var warnings = Warnings.Count;
             RoomDeploySource? source = ReadDeploySource(deploy);
             Warnings.RemoveRange(warnings, Warnings.Count - warnings);
-            return source != null && !string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal);
+            // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
+            return source != null && (!string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy));
         }
 
         /// <summary>Gốc hình → chỗ đặt neo: tâm tên mặt bằng (đã xếp chỗ); không có tên → góc trái dưới mặt bằng.</summary>
@@ -634,7 +639,7 @@ namespace TPArch.Module.Project.Services
         private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale)
         {
             Append(space, entity, DeployLayer(kind.ToString()));
-            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis)
+            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3)
             {
                 entity.LinetypeScale = Math.Max(1, scale * 0.5);
             }
