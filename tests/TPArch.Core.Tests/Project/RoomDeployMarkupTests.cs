@@ -285,8 +285,9 @@ namespace TPArch.Core.Tests.Project
             Assert.True(symbol.Attributes[0].Position.Y > 0 && symbol.Attributes[1].Position.X > 0); // 1 trên, 2 phải
             Assert.Equal(6, symbol.Lines.Count); // 4 cạnh thoi + 2 đường chéo
             Assert.Single(symbol.Circles);
-            Assert.Equal(300, symbol.Circles[0].Radius); // Tỷ lệ 1/100: R = 300 (đường kính D = 600)
-            Assert.Equal(200, symbol.Attributes[0].Height); // Tỷ lệ 1/100: chữ cao 200
+            Assert.Equal(3, symbol.Circles[0].Radius); // Block 1:1: R = 3 (D = 6) -> nhân Scale=100 ra D=600
+            Assert.Equal(2, symbol.Attributes[0].Height); // Block 1:1: chữ cao 2 -> nhân Scale=100 ra chữ 200
+            Assert.Equal(100, symbol.Scale); // Tỷ lệ 1/100 -> Scale X/Y/Z = 100
             Assert.Equal(0.8, symbol.Attributes[0].WidthFactor); // Width factor: 0.8
             Assert.True(symbol.Attributes[0].UseCenterJustification); // Justification: Center
             Assert.Equal("Arial", symbol.Attributes[0].TextStyle); // Text Style: Arial
@@ -294,8 +295,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(0.3, symbol.Rotation);
             Assert.StartsWith("TPA_TK_HUONG_", symbol.BlockName);
 
-            // Tắt / bật mặt cắt chỉ đổi chữ → cùng một định nghĩa block.
-            Assert.Equal(symbol.BlockName, DeployMarkupRules.ElevationSymbol(Vector2.Zero, new[] { "A", "B", "C", "D" }, 100, 0).BlockName);
+            // Tắt / bật mặt cắt hoặc đổi tỷ lệ: cùng một định nghĩa block chuẩn 1:1.
+            Assert.Equal(symbol.BlockName, DeployMarkupRules.ElevationSymbol(Vector2.Zero, new[] { "A", "B", "C", "D" }, 50, 0).BlockName);
         }
 
         [Fact]

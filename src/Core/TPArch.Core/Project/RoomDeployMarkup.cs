@@ -677,23 +677,31 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Ký hiệu hướng nhìn mẫu của tool (quy chuẩn 09/11):
-        /// - Tỷ lệ 1/100: đường kính vòng tròn = 600 (R = 300), chiều cao chữ = 200 (2.0 * scale).
+        /// - Block chuẩn 1:1 (mm giấy): đường kính vòng tròn = 6 (R = 3), chữ cao = 2.
+        /// - Khi chèn vào bản vẽ: BlockReference có Scale X/Y/Z = scale (ví dụ tỷ lệ 1/100 thì Scale = 100 -> đường kính thật 600, chữ cao thật 200).
         /// - Font: Arial, Width factor: 0.8, Justification: Center.
         /// - HÌNH THOI 4 đỉnh chỉ 4 hướng, vòng tròn nội tiếp, hai đường chéo chia 4 ô (trên / phải / dưới / trái),
-        ///   phần giữa hình thoi và vòng tròn tô xám đậm; mỗi ô một thuộc tính HUONG1…4 — tên mặt cắt đang bật, ô tắt để trống (hình giữ nguyên). Xoay theo phương phòng.
+        ///   phần giữa hình thoi và vòng tròn tô xám đậm; mỗi ô một thuộc tính HUONG1…4 — tên mặt cắt đang bật, ô tắt để trống. Xoay theo phương phòng.
         /// </summary>
         public static DeploySymbol ElevationSymbol(Vector2 at, IReadOnlyList<string> slots, double scale, double rotation)
         {
-            var symbol = new DeploySymbol(DeploySymbolKinds.Elevation, at) { Source = new DeploySource(SourceKind, ElevId), Rotation = rotation };
-            double r = 3.0 * scale; // tỷ lệ 1/100 -> r = 300 (đường kính D = 600)
-            double d = DiamondHalf(scale);
+            var symbol = new DeploySymbol(DeploySymbolKinds.Elevation, at)
+            {
+                Source = new DeploySource(SourceKind, ElevId),
+                Rotation = rotation,
+                Scale = scale > 0 ? scale : 100,
+            };
+
+            // Kích thước chuẩn trong block (tỷ lệ 1:1, mm giấy): R = 3 (D = 6) -> nhân scale ra đúng kích thước thật (D = 600 tại 1/100)
+            const double r = 3.0;
+            const double d = 3.0 * 1.4142135623730951; // 3.0 * sqrt(2)
             var diamond = new List<Vector2> { new Vector2(0, d), new Vector2(-d, 0), new Vector2(0, -d), new Vector2(d, 0) };
             for (int i = 0; i < 4; i++)
             {
                 symbol.Lines.Add(new Segment2(diamond[i], diamond[(i + 1) % 4]));
             }
 
-            double a = r / Math.Sqrt(2); // tiếp điểm vòng tròn với cạnh hình thoi (hướng 45°)
+            const double a = r / 1.4142135623730951; // tiếp điểm vòng tròn với cạnh hình thoi (hướng 45°)
             symbol.Lines.Add(new Segment2(new Vector2(-a, -a), new Vector2(a, a)));
             symbol.Lines.Add(new Segment2(new Vector2(-a, a), new Vector2(a, -a)));
             symbol.Circles.Add((Vector2.Zero, r));
@@ -706,7 +714,7 @@ namespace TPArch.Core.Project
 
             symbol.HatchLoops.Add(diamond);
             symbol.HatchLoops.Add(circle); // đảo — chỉ tô phần ngoài vòng tròn
-            double textHeight = 2.0 * scale; // tỷ lệ 1/100 -> h = 200
+            const double textHeight = 2.0; // chiều cao chữ chuẩn trong block 1:1 (tại 1/100 Scale = 100 -> ra chữ 200)
             for (int i = 0; i < 4; i++)
             {
                 var dir = new Vector2(Math.Cos(SlotAngles[i]), Math.Sin(SlotAngles[i]));

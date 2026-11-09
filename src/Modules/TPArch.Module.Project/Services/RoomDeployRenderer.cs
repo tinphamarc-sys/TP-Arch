@@ -533,7 +533,12 @@ namespace TPArch.Module.Project.Services
             }
             else
             {
-                reference = new BlockReference((symbol.At + o).ToPoint3d(), EnsureSymbolBlock(symbol, layer)) { Rotation = symbol.Rotation };
+                double s = symbol.Scale > 0 ? symbol.Scale : 1;
+                reference = new BlockReference((symbol.At + o).ToPoint3d(), EnsureSymbolBlock(symbol, layer))
+                {
+                    Rotation = symbol.Rotation,
+                    ScaleFactors = new Scale3d(s)
+                };
             }
 
             Append(space, reference, layer);
@@ -582,6 +587,7 @@ namespace TPArch.Module.Project.Services
 
             ObjectId id = ToolBlocks.Create(_tr, _db, name, "TP-Arch: ký hiệu triển khai phòng (block có thuộc tính — sửa chữ bằng EATTEDIT)");
             var block = (BlockTableRecord)_tr.GetObject(id, OpenMode.ForWrite);
+            block.BlockScaling = BlockScaling.Uniform;
             AddSymbolGeometry(block, symbol, zero);
 
             foreach (DeployAttribute attribute in symbol.Attributes)

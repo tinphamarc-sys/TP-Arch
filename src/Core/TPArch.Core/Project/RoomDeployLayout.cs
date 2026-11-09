@@ -236,6 +236,9 @@ namespace TPArch.Core.Project
         /// <summary>Góc xoay khi chèn (radian) — ký hiệu hướng nhìn xoay theo phương phòng.</summary>
         public double Rotation { get; set; }
 
+        /// <summary>Hệ số co giãn khi chèn (Scale X/Y/Z của block reference = scale của bản vẽ, vd: 1/100 -> Scale = 100).</summary>
+        public double Scale { get; set; } = 1;
+
         /// <summary>Block người dùng tự vẽ (thư viện, V4); rỗng = block dựng từ hình ở trên.</summary>
         public string CustomBlock { get; set; } = string.Empty;
 

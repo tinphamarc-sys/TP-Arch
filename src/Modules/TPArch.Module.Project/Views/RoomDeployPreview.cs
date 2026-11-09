@@ -281,7 +281,8 @@ namespace TPArch.Module.Project.Views
 
             foreach (DeploySymbol symbol in view.Symbols)
             {
-                DrawSymbol(dc, symbol, p => P(symbol.At + p), s, isSelected(symbol.Source));
+                double symScale = symbol.Scale > 0 ? symbol.Scale : 1;
+                DrawSymbol(dc, symbol, p => P(symbol.At + (p * symScale)), s * symScale, isSelected(symbol.Source));
             }
 
             if (view.TitleBlock is DeployTitle title)
