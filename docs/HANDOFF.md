@@ -3,7 +3,8 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-08 — Claude Code (T3 Code trên PC), **triển khai phòng workflow v2 — V3 + V4: ký hiệu trên mặt bằng gốc + mini panel** (ký hiệu hướng nhìn
+Cập nhật: 2026-11-09 — Claude Code (T3 Code trên PC), **thử song song: AutoCAD thử riêng nạp bản vừa build** (`THU-SONG-SONG.bat`, ADR-0019, nhánh
+`claude/thu-song-song`). V5 (bản vẽ chi tiết theo mẫu) đang hỏi người dùng: câu 1 chốt "4 mặt bằng riêng + mặt cắt" (spec room-deploy mục Chặng V5). 08/11: **triển khai phòng workflow v2 — V3 + V4: ký hiệu trên mặt bằng gốc + mini panel** (ký hiệu hướng nhìn
 hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR #49 — V1 + V2 đã merge). Trước đó 07/11: bộ hatch vật liệu theo bảng công ty (ADR-0018).
 
 ## Đã phát hành
@@ -296,6 +297,13 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Thử song song trong AutoCAD thứ hai** (09/11, nhánh `claude/thu-song-song`, ADR-0019) — F 791–793: `THU-SONG-SONG.bat` → `tools/thu-song-song.ps1` (test → build →
+  chép bản build sang `artifacts\thu-song-song\<giờ>` → đóng AutoCAD thử lần trước theo mã tiến trình đã ghi → mở AutoCAD với biến `TPARCH_DEV_BIN`). Gói cài nạp
+  `TPArch.Loader.dll` (cửa vào) thay cho `TPArch.Plugin.dll`. Đã thử thật trên máy người dùng (AutoCAD 2021): mở thường → bản cài; script → bản chép; chạy lại → chỉ
+  AutoCAD thử bị thay. Máy đã cài bản cũ phải cài lại một lần (THU-NHANH). Script cũ `hot-reload.ps1` (Antigravity, chưa commit) bỏ — nó NETLOAD bản build nhưng
+  AutoCAD vẫn chạy bản cài (cùng tên assembly).
+- **Ký hiệu hướng nhìn** (09/11, Antigravity — commit THẲNG vào `main`: 2cc33fc qua PR #51, ee1f067, a55faa7 không qua PR): block chuẩn 1:1 (Ø 6,5 mm giấy, chữ 2 mm Arial
+  0,8, chữ giữa 4 khoang), `BlockScaling.Uniform`, chèn với Scale = tỷ lệ bản vẽ (1:100 → 100, Ø 650); nét `A_Symbol`, chữ `A_Text`. Chưa có nhật ký phiên / F riêng.
 - **Triển khai phòng workflow v2 — V3 + V4** (08/11, nhánh `claude/room-deploy-v3`) — F 768–790: trên MẶT BẰNG GỐC bộ triển khai vẽ nét đứt bo góc ôm hình phòng,
   ký hiệu hướng nhìn HÌNH THOI 4 ô (mẫu người dùng gửi; ô mặt cắt tắt để trống) dưới tag, ký hiệu trích đoạn "01 / số khung" + leader. Bấm ký hiệu → mini panel
   (`TPA_ROOM_DEPLOY_MARKUP`): tắt hướng = tắt cả mặt cắt; nét đứt cách / bo góc mm giấy áp mọi bộ hoặc "Chỉ nét này"; số trích đoạn, đánh số lại; mẫu tự vẽ (block có

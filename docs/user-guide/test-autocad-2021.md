@@ -877,6 +877,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 788 | Chọn block chỉ có 2 / 3 thuộc tính làm mẫu hướng nhìn; chọn block ẩn danh / ký hiệu mẫu của tool | Báo lý do (cần 4 thuộc tính / chọn block có tên), không đổi gì |
 | 789 | Mở bản vẽ KHÁC, triển khai phòng; rồi gửi file cho máy không có thư viện (hoặc đổi tên thư mục Symbols), mở, bấm ⟳ | Bản vẽ khác dùng luôn mẫu tự vẽ (chép từ thư viện); máy không có thư viện vẫn vẽ đúng block của bạn (thông tin mẫu lưu trong bản vẽ) |
 | 790 | Panel trích đoạn → Mẫu → chọn block trích đoạn tự vẽ (2 thuộc tính trên / dưới); chọn 2 phòng cùng lúc rồi sửa số | Mọi trích đoạn đổi mẫu, leader vẫn chạm nét đứt; sửa số áp cho cả 2 phòng, panel vẫn mở sau khi sửa |
+| 791 | Sau khi cài bản có TPArch.Loader (THU-NHANH): mở AutoCAD bình thường | TP-Arch nạp như cũ (palette, lệnh TPA_*); dòng lệnh KHÔNG có chữ "bản thử" |
+| 792 | AutoCAD làm việc đang mở → bấm `THU-SONG-SONG.bat` (lần đầu kéo thả file .dwg thử vào) | Mở AutoCAD thứ hai với file thử, dòng lệnh "TP-Arch bản thử: …"; AutoCAD làm việc vẫn chạy |
+| 793 | AutoCAD thử đang mở → bấm `THU-SONG-SONG.bat` lần nữa | Chỉ AutoCAD thử bị đóng rồi mở lại; AutoCAD làm việc không đổi |
 
 ## G. Gửi kết quả cho Claude
 

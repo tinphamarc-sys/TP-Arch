@@ -30,7 +30,8 @@ if ($Version) {
 $found = 0
 foreach ($version in @('2021', '2025', '2026')) {
     $source = Join-Path $root "artifacts\bin\$Configuration\acad$version"
-    if (-not (Test-Path (Join-Path $source 'TPArch.Plugin.dll'))) {
+    # PackageContents.xml nạp TPArch.Loader.dll (cửa vào) → thiếu nó thì gói không chạy.
+    if (-not (Test-Path (Join-Path $source 'TPArch.Plugin.dll')) -or -not (Test-Path (Join-Path $source 'TPArch.Loader.dll'))) {
         Write-Warning "Thiếu bản build AutoCAD $version ($source) — bỏ qua."
         continue
     }

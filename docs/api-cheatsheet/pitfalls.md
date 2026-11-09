@@ -81,3 +81,6 @@
 - 2026-11-08 — Bộ gom "nét vừa vẽ" (`ViewRenderer._capture`, `Add()` thêm mọi entity vào danh sách) đang bật khi dựng ĐỊNH NGHĨA block lần đầu → nét trong block bị
   gắn XData + lưu handle như nét rời → lần ⟳ sau "xóa nét cũ" xóa luôn nét trong định nghĩa block (ký hiệu chỉ còn chữ thuộc tính). Dựng block definition phải tắt
   bộ gom (`EnsureSymbolBlock`), và mọi chỗ xóa theo handle phải kiểm tra entity nằm thẳng trong layout (`BlockTableRecord.IsLayout` của `OwnerId`).
+- 2026-11-09 — Gói `.bundle` đã nạp `TPArch.Plugin.dll` thì NETLOAD một `TPArch.Plugin.dll` khác đường dẫn (bản build mới) bị bỏ qua êm: .NET trả lại assembly
+  cùng tên đã nạp, lệnh vẫn là bản cũ. Kiểm bằng cách mở file DLL với `FileShare.None` — bản đang chạy bị khóa (module .NET không hiện trong `Process.Modules`).
+  Thử bản build trong AutoCAD thứ hai: cửa vào `TPArch.Loader` + biến `TPARCH_DEV_BIN` (ADR-0019, `tools/thu-song-song.ps1`).

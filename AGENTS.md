@@ -175,12 +175,13 @@ dotnet test tests/TPArch.Core.Tests                      # test Core — chạy 
 dotnet build TPArch.sln -p:AcadVersion=2025              # build cho AutoCAD 2025 (mặc định)
 dotnet build TPArch.sln -p:AcadVersion=2021              # build cho AutoCAD 2021–2024 (net48)
 ./tools/build.ps1 -AcadVersion all                       # build mọi phiên bản
-./tools/start-acad.ps1 -AcadVersion 2025                 # mở AutoCAD và tự NETLOAD bản vừa build
+./tools/start-acad.ps1 -AcadVersion 2025                 # mở AutoCAD và tự NETLOAD bản vừa build (máy chưa cài gói)
+./tools/thu-song-song.ps1                                # = THU-SONG-SONG.bat: AutoCAD thử riêng nạp bản vừa build, AutoCAD đang làm việc giữ nguyên (ADR-0019)
 ./tools/pack-release.ps1 -Version 0.2.0                  # gói cài cho người dùng (GitHub tự làm khi đẩy tag v*, ADR-0008)
 ```
 
 Output của mọi project chạy trong AutoCAD: `artifacts/bin/<Debug|Release>/acad<năm>/`.
-AutoCAD không gỡ được DLL đã nạp → sau mỗi lần build phải **đóng AutoCAD rồi mở lại**.
+AutoCAD không gỡ được DLL đã nạp → sau mỗi lần build phải **đóng AutoCAD rồi mở lại** (hoặc `THU-SONG-SONG.bat`: chỉ đóng / mở AutoCAD thử).
 Vì vậy: đặt logic vào Core và test bằng xUnit trước, chỉ mở AutoCAD để kiểm tra phần giao diện / bản vẽ.
 
 ## Kiến trúc (chi tiết: docs/architecture.md)

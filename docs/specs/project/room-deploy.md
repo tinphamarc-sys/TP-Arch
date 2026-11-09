@@ -209,7 +209,9 @@ phần (tag phòng, ký hiệu hướng nhìn 4 hướng, nét đứt bao phòng
 | V4 | Mini panel: hướng nhìn (bật / tắt = cả mặt cắt, mẫu), nét đứt (cách, bo góc mm giấy, ẩn, chỉ nét này), trích đoạn (số, mẫu, đánh số lại); ký hiệu hướng nhìn hình thoi; mẫu tự vẽ — **đã code 08/11** |
 | V5 | Bản vẽ chi tiết theo mẫu (bố trí nội thất, lát sàn / trần đèn, kích thước) + mặt đứng theo hướng nhìn đã bật |
 
-V5 cần hỏi thêm trước khi code (bản vẽ chi tiết theo mẫu gồm những hình nào…).
+V5 cần hỏi thêm trước khi code. Đã chốt (08/11, câu 1): bộ = **4 mặt bằng có nội dung riêng** — Bố trí nội thất (đồ + tag + dim nội thất), Kích thước
+xây dựng (tường, cửa, dim đủ, không đồ), Lát sàn (hatch gạch theo cỡ viên + ghi chú vật liệu + cos), Trần đèn (cấu tạo trần, cos trần, đèn) — mẫu tick hình nào có
+hình đó; mặt cắt chỉ theo hướng nhìn đang bật. Còn hỏi: mặt bằng phòng hiện có thành hình nào, mặt bằng thêm theo kịch bản giữ / bỏ, gạch lát, đèn…
 
 ### V1–V2 (đã code 08/11)
 
