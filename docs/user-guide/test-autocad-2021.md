@@ -881,6 +881,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 792 | AutoCAD làm việc đang mở → bấm `THU-SONG-SONG.bat` (lần đầu kéo thả file .dwg thử vào) | Mở AutoCAD thứ hai với file thử, dòng lệnh "TP-Arch bản thử: …"; AutoCAD làm việc vẫn chạy |
 | 793 | AutoCAD thử đang mở → bấm `THU-SONG-SONG.bat` lần nữa | Chỉ AutoCAD thử bị đóng rồi mở lại; AutoCAD làm việc không đổi |
 | 794 | Bộ triển khai đã có ở 1:100 → bấm ⟳; triển khai phòng mới | Ký hiệu hướng nhìn vòng tròn Ø 700 (hình thoi to theo), chữ A–D vẫn nằm giữa 4 ô, không chạm viền / đường chéo |
+| 795 | Bản vẽ có lưới cũ → mở bảng Lưới trục, bấm Lưu (hoặc sửa một trục) | Bóng trục đổi sang ký hiệu mới: vòng đậm vàng Ø700 + vòng mảnh Ø800 + 4 vạch (1:100), chữ Arial to; nét trục dừng ở đầu vạch |
+| 796 | Bấm vào một bóng trục → Properties | Block TPA_BONG_TRUC_…, Scale X = tỷ lệ bản vẽ (1:100 → 100), Scale Uniformly; mini panel / grip là của trục đó |
+| 797 | Bấm đúp bóng → sửa tên A thành A1 → OK | Trục đổi tên A1, bóng đầu kia (nếu có) + mặt cắt / trích đoạn / dim theo tên mới |
+| 798 | ERASE riêng một bóng; MOVE riêng một bóng | Sau lệnh, bóng hiện lại / về chỗ cũ (bóng không mang nghĩa BIM riêng) |
+| 799 | Mặt cắt, trích đoạn, bộ triển khai phòng có trục → ⟳ | Bóng trục cùng ký hiệu mới, cỡ theo tỷ lệ khung |
+| 800 | Chọn một trục + bóng của nó → COPY lên 1500 → bấm đúp bóng bản chép, gõ K5 | Sau lệnh có trục mới K5 song song (nét + bóng), bản chép thừa tự dọn |
 
 ## G. Gửi kết quả cho Claude
 

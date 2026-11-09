@@ -84,3 +84,7 @@
 - 2026-11-09 — Gói `.bundle` đã nạp `TPArch.Plugin.dll` thì NETLOAD một `TPArch.Plugin.dll` khác đường dẫn (bản build mới) bị bỏ qua êm: .NET trả lại assembly
   cùng tên đã nạp, lệnh vẫn là bản cũ. Kiểm bằng cách mở file DLL với `FileShare.None` — bản đang chạy bị khóa (module .NET không hiện trong `Process.Modules`).
   Thử bản build trong AutoCAD thứ hai: cửa vào `TPArch.Loader` + biến `TPARCH_DEV_BIN` (ADR-0019, `tools/thu-song-song.ps1`).
+- 2026-11-09 — `BlockTableRecord.GetBlockReferenceIds` KHÔNG thấy block reference tạo trong giao dịch đang mở (cả `forceValidity: true`; `IsNewObject` của block mới cũng
+  = false) → hàm "dọn block không ai dùng" chạy cùng giao dịch xóa luôn block vừa tạo, tham chiếu thành mồ côi (`eWasErased` lần mở sau). Lỗi có từ I9: COPY trục báo
+  "chép trục → trục mới" nhưng trục mới biến mất. Sửa: `ToolBlocks.Create` nhớ block đã tạo theo giao dịch (`ConditionalWeakTable`), `PurgeUnused / PurgeOrphans` bỏ qua.
+  Đo bằng script AutoCAD trong AutoCAD thử (`thu-song-song.ps1 -Script`, LOGFILEMODE ghi dòng lệnh ra file).

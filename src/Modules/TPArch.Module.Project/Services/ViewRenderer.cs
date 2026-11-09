@@ -412,6 +412,15 @@ namespace TPArch.Module.Project.Services
             LayerDefinition definition = _settings.GetLayer(id);
             return SymbolTables.EnsureLayer(_tr, _db, definition);
         }
+
+        /// <summary>Bóng trục trong khung nhìn (mặt cắt, trích đoạn): cùng block bóng với lưới trên mặt bằng (ADR-0020), Scale = tỷ lệ bản vẽ.</summary>
+        private void AddGridBubble(BlockTableRecord block, Vector2 center, string name)
+        {
+            ObjectId bubbleBlock = GridBubbleBlocks.Ensure(_tr, _db, _settings);
+            double scale = GridRenderer.BubbleScale(_settings); // cùng nguồn với khoảng đầu trục → tâm bóng (GridRenderer.BubbleRadius) của bố trí khung
+            BlockReference bubble = GridBubbleBlocks.Insert(_tr, _db, block, bubbleBlock, center, scale, 0, name ?? string.Empty, Layer(LayerIds.WallTag));
+            _capture?.Add(bubble);
+        }
     }
 
     /// <summary>Đọc khung mặt bằng / ký hiệu cos trong Model.</summary>

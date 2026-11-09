@@ -529,7 +529,7 @@ namespace TPArch.Module.Project.Views
 
                 foreach (DeploySymbol symbol in view.Symbols)
                 {
-                    (Vector2 lo, Vector2 hi) = symbol.LocalBounds();
+                    (Vector2 lo, Vector2 hi) = symbol.ScaledBounds();
                     Vector2 q = p - symbol.At;
                     if (q.X >= lo.X && q.X <= hi.X && q.Y >= lo.Y && q.Y <= hi.Y)
                     {

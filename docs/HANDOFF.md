@@ -3,7 +3,7 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-09 — Claude Code (T3 Code trên PC), **thử song song: AutoCAD thử riêng nạp bản vừa build** (`THU-SONG-SONG.bat`, ADR-0019, nhánh
+Cập nhật: 2026-11-09 — Claude Code (T3 Code trên PC), **bóng trục block riêng (ADR-0020) + thử song song: AutoCAD thử riêng nạp bản vừa build** (`THU-SONG-SONG.bat`, ADR-0019, nhánh
 `claude/thu-song-song`). V5 (bản vẽ chi tiết theo mẫu) đang hỏi người dùng: câu 1 chốt "4 mặt bằng riêng + mặt cắt" (spec room-deploy mục Chặng V5). 08/11: **triển khai phòng workflow v2 — V3 + V4: ký hiệu trên mặt bằng gốc + mini panel** (ký hiệu hướng nhìn
 hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR #49 — V1 + V2 đã merge). Trước đó 07/11: bộ hatch vật liệu theo bảng công ty (ADR-0018).
 
@@ -297,6 +297,11 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Bóng trục = block riêng theo quy chuẩn ký hiệu** (09/11, cùng nhánh `claude/thu-song-song`, ADR-0020) — F 795–800: block `TPA_BONG_TRUC_` 1:1 mm giấy, Scale = tỷ lệ
+  (Ø700 đậm / Ø800 mảnh / 4 vạch R500 / chữ 350 Arial 0,8 Middle ở 1:100), sửa chữ bóng = đổi tên trục, xóa / dời bóng → vẽ lại trả về. Mặt cắt / trích đoạn / bộ triển
+  khai dùng cùng block. Đã thử AutoCAD 2021 bằng script tự động (THU-SONG-SONG `-Script`): bản vẽ cũ tách bóng khi đồng bộ, đổi tên ở trục cũ / ở bóng, xóa bóng → hiện
+  lại; COPY trục + bóng gõ tên → trục mới đúng tên (kèm sửa lỗi có từ I9: COPY trục không ra trục mới — `ToolBlocks` dọn nhầm block vừa tạo); ảnh chụp đúng mẫu.
+  Chưa thử: quét file đối tác, mặt cắt / trích đoạn trên ảnh, lưới xiên / cung. F 795–800.
 - **Thử song song trong AutoCAD thứ hai** (09/11, nhánh `claude/thu-song-song`, ADR-0019) — F 791–793: `THU-SONG-SONG.bat` → `tools/thu-song-song.ps1` (test → build →
   chép bản build sang `artifacts\thu-song-song\<giờ>` → đóng AutoCAD thử lần trước theo mã tiến trình đã ghi → mở AutoCAD với biến `TPARCH_DEV_BIN`). Gói cài nạp
   `TPArch.Loader.dll` (cửa vào) thay cho `TPArch.Plugin.dll`. Đã thử thật trên máy người dùng (AutoCAD 2021): mở thường → bản cài; script → bản chép; chạy lại → chỉ

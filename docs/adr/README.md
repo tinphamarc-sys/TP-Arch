@@ -20,3 +20,4 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0016](0016-room-deploy-loose-entities.md) | Bộ triển khai phòng = block neo + đối tượng rời có thẻ nguồn XData `TPA_REPR`; ⟳ giữ nét sửa tay; bấm nét → cấu kiện gốc |
 | [0017](0017-ui-design-system-v2.md) | Quy chuẩn UI v2: một nguồn màu có test tương phản, control dùng chung, thông báo nhỏ + tiến độ, trạng thái trống, gợi ý lần đầu |
 | [0019](0019-bundle-loader-thu-song-song.md) | Gói cài nạp qua cửa vào TPArch.Loader; biến TPARCH_DEV_BIN cho AutoCAD thử song song nạp bản vừa build |
+| [0020](0020-grid-bubble-blocks.md) | Bóng trục là block riêng 1:1 mm giấy (Scale = tỷ lệ, Uniform), sửa chữ bóng = đổi tên trục; block trục chỉ còn nét |

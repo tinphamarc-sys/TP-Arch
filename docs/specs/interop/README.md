@@ -497,3 +497,12 @@ Người dùng chọn "Tách đủ" (27/10) sau khi thấy EATTEDIT của block 
 | Q3 | Đối tác sửa HÌNH tường / sàn | Theo đề xuất (a): dời / copy / xóa / sửa thuộc tính; đoạn tường mới vẽ bằng nét → tool nhận nét CAD → tường (I8) |
 | Q4 | Khi nào quét | **Người dùng chọn file / thư mục đối tác gửi lại rồi quét** (không tự quét khi mở file). So 3 chiều gốc / đối tác / của tôi, áp vào file đang mở |
 | Q5 | Làm khi nào | **Làm ngay**, nâng cấp **mọi đối tượng đã có** trong tool (I1 → I8 trước G1b); mọi phát triển sau luôn theo hướng này |
+
+## Ghi chú bóng trục block riêng (09/11, ADR-0020)
+
+Người dùng: "dùng các quy chuẩn của ký hiệu hướng nhìn hiện tại để áp dụng cho kí hiệu trục cột" + ảnh block AXIS (Ø700 đậm / Ø800 mảnh / vạch tới R500 / chữ 350
+Arial 0,8 Middle ở 1/100), chọn "Bóng là block riêng, Scale = tỷ lệ".
+- Mỗi bóng = block reference `TPA_BONG_TRUC_<băm>` (1:1 mm giấy, Scale Uniformly, Scale = tỷ lệ bản vẽ), thuộc tính `TEN`, envelope `tpa.gridbubble`, vân tay `gridbubble`
+  (`<mã trục>#TEN|TEN_2`). Block trục `TPA_TRUC_…` chỉ còn nét, giữ handle bóng.
+- Sửa chữ bóng (EATTEDIT / file đối tác) → đổi tên trục; xóa / dời / chép riêng bóng → vẽ lại trả về như cũ. Bộ áp đối tác loại `gridbubble` = `GridAxisPartnerApplier`
+  (chỉ nhận sửa chữ). Bóng trong mặt cắt / trích đoạn / bộ triển khai dùng cùng block.

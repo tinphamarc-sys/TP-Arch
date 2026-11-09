@@ -17,8 +17,8 @@ namespace TPArch.Cad.AutoCAD.Grids
     /// <list type="bullet">
     /// <item><b>Block neo</b> <c>TPA_LUOI_…</c> tại gốc toạ độ, KHÔNG có nét, mang dữ liệu <see cref="PlacedGrid"/> (lưới + chỗ đặt + handle các trục) và
     /// vân tay <c>grid</c>. Mọi tham chiếu <c>gridHandle</c> (khung mặt bằng, bộ dim / tag) trỏ vào neo.</item>
-    /// <item><b>Mỗi trục</b> một block reference <c>TPA_TRUC_&lt;tên&gt;_&lt;băm&gt;</c> đặt ở đầu trục: nét trục (layer tim tường) + đường gãy + vòng bóng (layer
-    /// chữ), thuộc tính HIỆN <c>TEN</c> / <c>TEN_2</c> = tên trục; envelope <c>tpa.gridaxis</c>, vân tay <c>gridaxis</c>. Đối tác bấm đúp bóng là sửa
+    /// <item><b>Mỗi trục</b> một block reference <c>TPA_TRUC_&lt;tên&gt;_&lt;băm&gt;</c> đặt ở đầu trục: nét trục (layer tim tường) + đường gãy; MỖI BÓNG một block <c>TPA_BONG_TRUC_…</c> riêng (ADR-0020, Scale = tỷ lệ,
+    /// thuộc tính HIỆN <c>TEN</c> = tên trục, envelope <c>tpa.gridbubble</c>, vân tay <c>gridbubble</c>); block trục: envelope <c>tpa.gridaxis</c>, vân tay <c>gridaxis</c>. Đối tác bấm đúp bóng là sửa
     /// tên đúng trục; MOVE / ERASE / COPY từng trục có nghĩa BIM (đọc lại ở module Công trình).</item>
     /// </list>
     /// Hình tính bằng <see cref="GridLayout"/> (trục thẳng = line, cung = arc). Gọi trong transaction của lệnh.
@@ -75,16 +75,19 @@ namespace TPArch.Cad.AutoCAD.Grids
             reference.RecordGraphicsModified(true);
         }
 
-        /// <summary>Xóa một chỗ đặt lưới: neo + mọi block trục của nó.</summary>
+        /// <summary>Xóa một chỗ đặt lưới: neo + mọi block trục + mọi block bóng của nó.</summary>
         public void Erase(BlockReference reference)
         {
+            string bimId = BimIdOf(reference);
             foreach (long handle in StoredAxisRefs(reference).Values)
             {
-                if (LiveAxis(handle, BimIdOf(reference), null) is BlockReference axis)
+                if (LiveAxis(handle, bimId, null) is BlockReference axis)
                 {
                     EraseAxis(axis);
                 }
             }
+
+            SweepBubbles((BlockTableRecord)_tr.GetObject(reference.OwnerId, OpenMode.ForRead), bimId, new HashSet<long>());
 
             ObjectId blockId = reference.BlockTableRecord;
             reference.UpgradeOpen();
@@ -107,8 +110,13 @@ namespace TPArch.Cad.AutoCAD.Grids
             return GridObjects.NewBimId();
         }
 
-        /// <summary>Bán kính bóng tên = 1,2 × cao chữ (cao chữ = 2,5 mm × tỷ lệ bản vẽ).</summary>
-        public static double BubbleRadius(ProjectSettings settings) => SettingsRules.TextHeight(settings) * 1.2;
+        /// <summary>
+        /// Khoảng đầu nét trục → tâm bóng (ADR-0020): đầu vạch bóng = 5 mm giấy × tỷ lệ bản vẽ (1/100: 500). Dùng cho bố trí lưới, khung bao, bấm chọn bóng.
+        /// </summary>
+        public static double BubbleRadius(ProjectSettings settings) => GridBubble.Reach(settings.DrawingScale);
+
+        /// <summary>Scale của block bóng = tỷ lệ bản vẽ (1/100 → 100).</summary>
+        public static double BubbleScale(ProjectSettings settings) => settings.DrawingScale > 0 ? settings.DrawingScale : 1;
 
         /// <summary>Handle các block trục đang ghi trên neo (dữ liệu thô, chưa gộp tư thế).</summary>
         public Dictionary<string, long> StoredAxisRefs(BlockReference reference)
@@ -140,9 +148,7 @@ namespace TPArch.Cad.AutoCAD.Grids
         /// <summary>Vẽ / cập nhật block của mọi trục; bỏ block của trục không còn. Trả về mã trục → handle.</summary>
         private Dictionary<string, long> RenderAxes(BlockReference anchor, string bimId, PlacedGrid grid, Dictionary<string, long> stored)
         {
-            double textHeight = SettingsRules.TextHeight(_settings);
-            double radius = BubbleRadius(_settings);
-            GridLayoutResult layout = grid.Layout(radius, _settings.Grid);
+            GridLayoutResult layout = grid.Layout(BubbleRadius(_settings), _settings.Grid);
             foreach (string error in layout.Errors)
             {
                 Warnings.Add("Lưới trục: " + error);
@@ -150,11 +156,19 @@ namespace TPArch.Cad.AutoCAD.Grids
 
             var space = (BlockTableRecord)_tr.GetObject(anchor.OwnerId, OpenMode.ForWrite);
             var result = new Dictionary<string, long>(StringComparer.Ordinal);
+            var keptBubbles = new HashSet<long>();
+            ObjectId bubbleBlock = GridBubbleBlocks.Ensure(_tr, _db, _settings);
+            ObjectId bubbleLayer = Layer(LayerIds.WallTag); // layer ký hiệu (A_Symbol) — vòng mảnh + vạch ByBlock
+            double bubbleScale = BubbleScale(_settings);
+            var oldBubbleBlocks = new HashSet<ObjectId>();
             foreach (LaidOutAxis axis in layout.Axes)
             {
                 string axisBimId = GridAxisObjects.BimId(bimId, axis.Id);
                 string name = GridAxisObjects.BlockName(axis.Name, axisBimId);
                 BlockReference? reference = stored.TryGetValue(axis.Id, out long handle) ? LiveAxis(handle, bimId, axis.Id) : null;
+                Dictionary<string, long> oldBubbles = reference != null && GridAxisReader.TryRead(_tr, reference) is GridAxisRef oldData
+                    ? oldData.Bubbles
+                    : new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                 ObjectId blockId;
                 if (reference != null)
                 {
@@ -169,15 +183,47 @@ namespace TPArch.Cad.AutoCAD.Grids
                     _tr.AppendTo(space, reference);
                 }
 
-                Dictionary<string, string> values = FillAxis((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), axis, textHeight, radius);
+                FillAxis((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), axis);
                 reference.Normal = Vector3d.ZAxis;
                 reference.Position = axis.Curve.Start.ToPoint3d();
                 reference.Rotation = 0;
                 reference.ScaleFactors = new Scale3d(1);
                 reference.LayerId = Layer(LayerIds.WallAxis);
                 reference.SetByLayer();
-                ToolBlocks.SetAttributes(_tr, reference, values);
-                EnvelopeStore.Write(_tr, reference, GridAxisObjects.Serializer.Wrap(new GridAxisRef { Grid = bimId, Axis = axis.Id }));
+                ToolBlocks.SetAttributes(_tr, reference, new Dictionary<string, string>()); // bản vẽ cũ: bỏ thuộc tính TEN / TEN_2 trên block trục
+                var data = new GridAxisRef { Grid = bimId, Axis = axis.Id };
+
+                // Bóng (ADR-0020): mỗi bóng một block reference riêng, Scale = tỷ lệ bản vẽ, một vạch trùng phương trục.
+                List<string> tags = GridAxisObjects.BubbleTags(axis);
+                for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
+                {
+                    bool atEnd = tags[i] == GridAxisObjects.EndNameTag;
+                    double rotation = GridBubble.Rotation(axis.Curve.TangentAt(atEnd ? 1 : 0));
+                    BlockReference? bubble = oldBubbles.TryGetValue(tags[i], out long bubbleHandle) ? LiveBubble(bubbleHandle, bimId, axis.Id, tags[i]) : null;
+                    if (bubble != null)
+                    {
+                        bubble.UpgradeOpen();
+                        if (bubble.BlockTableRecord != bubbleBlock)
+                        {
+                            oldBubbleBlocks.Add(bubble.BlockTableRecord);
+                            bubble.BlockTableRecord = bubbleBlock; // quy chuẩn / layer chữ đổi → block bóng mới
+                        }
+
+                        GridBubbleBlocks.Place(_tr, bubble, axis.Bubbles[i], bubbleScale, rotation, axis.Name.Trim(), bubbleLayer);
+                    }
+                    else
+                    {
+                        bubble = GridBubbleBlocks.Insert(_tr, _db, space, bubbleBlock, axis.Bubbles[i], bubbleScale, rotation, axis.Name.Trim(), bubbleLayer);
+                    }
+
+                    EnvelopeStore.Write(_tr, bubble, GridBubble.Serializer.Wrap(new GridBubbleRef { Grid = bimId, Axis = axis.Id, End = tags[i] }));
+                    Fingerprints.Stamp(_tr, bubble, GridBubble.BimId(axisBimId, tags[i]), BimKinds.GridBubble);
+                    bubble.RecordGraphicsModified(true);
+                    data.Bubbles[tags[i]] = bubble.Handle.Value;
+                    keptBubbles.Add(bubble.Handle.Value);
+                }
+
+                EnvelopeStore.Write(_tr, reference, GridAxisObjects.Serializer.Wrap(data));
                 Fingerprints.Stamp(_tr, reference, axisBimId, BimKinds.GridAxis);
                 reference.RecordGraphicsModified(true);
                 result[axis.Id] = reference.Handle.Value;
@@ -191,7 +237,61 @@ namespace TPArch.Cad.AutoCAD.Grids
                 }
             }
 
+            SweepBubbles(space, bimId, keptBubbles); // bóng của trục đã xóa / bản COPY bóng / trục tắt bóng
+            foreach (ObjectId old in oldBubbleBlocks)
+            {
+                ToolBlocks.PurgeUnused(_tr, old, GridBubble.BlockPrefix); // định nghĩa bóng cũ (đổi quy chuẩn / layer chữ) không còn ai dùng
+            }
+
             return result;
+        }
+
+        /// <summary>Block bóng còn sống, đúng chỗ đặt + trục + đầu — không thì null.</summary>
+        private BlockReference? LiveBubble(long handle, string gridBimId, string axisId, string end)
+        {
+            if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
+                || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
+                || !(GridAxisReader.TryReadBubble(_tr, reference) is GridBubbleRef data)
+                || data.Grid != gridBimId || data.Axis != axisId || data.End != GridBubble.Normalize(end))
+            {
+                return null;
+            }
+
+            return reference;
+        }
+
+        /// <summary>Xóa mọi block bóng của chỗ đặt <paramref name="gridBimId"/> (trong cùng không gian) không nằm trong <paramref name="keep"/>.</summary>
+        private void SweepBubbles(BlockTableRecord space, string gridBimId, HashSet<long> keep)
+        {
+            // Chỉ đọc tham chiếu của các định nghĩa bóng (không quét cả Model — UpdateBlocks gọi cho từng neo).
+            var gone = new List<ObjectId>();
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId blockId in table)
+            {
+                var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
+                if (block.IsLayout || block.IsAnonymous || !block.Name.StartsWith(GridBubble.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in block.GetBlockReferenceIds(true, false))
+                {
+                    if (!id.IsErased && !keep.Contains(id.Handle.Value) && _tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+                        && reference.OwnerId == space.ObjectId
+                        && GridAxisReader.TryReadBubble(_tr, reference) is GridBubbleRef data && data.Grid == gridBimId)
+                    {
+                        gone.Add(id);
+                    }
+                }
+            }
+
+            foreach (ObjectId id in gone)
+            {
+                var reference = (BlockReference)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                ObjectId blockId = reference.BlockTableRecord;
+                reference.Erase();
+                ToolBlocks.PurgeUnused(_tr, blockId, GridBubble.BlockPrefix);
+            }
         }
 
         /// <summary>Block trục còn sống, đúng chỗ đặt <paramref name="gridBimId"/> (và đúng trục, nếu có) — không thì null.</summary>
@@ -217,11 +317,10 @@ namespace TPArch.Cad.AutoCAD.Grids
             ToolBlocks.PurgeUnused(_tr, blockId, GridAxisObjects.BlockPrefix);
         }
 
-        /// <summary>Nét một trục (toạ độ cục bộ: gốc = đầu trục) + đường gãy + vòng bóng + thuộc tính tên (căn giữa vòng); trả về giá trị thuộc tính.</summary>
-        private Dictionary<string, string> FillAxis(BlockTableRecord block, LaidOutAxis axis, double textHeight, double radius)
+        /// <summary>Nét một trục (toạ độ cục bộ: gốc = đầu trục) + đường gãy. Bóng là block riêng (ADR-0020).</summary>
+        private void FillAxis(BlockTableRecord block, LaidOutAxis axis)
         {
             ObjectId axisLayer = Layer(LayerIds.WallAxis);
-            ObjectId textLayer = Layer(LayerIds.Text);
             Vector2 origin = axis.Curve.Start;
             Point3d Local(Vector2 p) => (p - origin).ToPoint3d();
             Curve2 curve = axis.Curve;
@@ -236,30 +335,6 @@ namespace TPArch.Cad.AutoCAD.Grids
             {
                 Add(block, new Line(Local(leader.Start), Local(leader.End)), axisLayer, ltScale); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
             }
-
-            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            List<string> tags = GridAxisObjects.BubbleTags(axis);
-            for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
-            {
-                Point3d center = Local(axis.Bubbles[i]);
-                Add(block, new Circle(center, Vector3d.ZAxis, radius), textLayer);
-                var attribute = new AttributeDefinition
-                {
-                    Tag = tags[i],
-                    Prompt = GridAxisObjects.Prompt(tags[i]),
-                    TextString = string.Empty,
-                    Height = textHeight,
-                    LockPositionInBlock = true,
-                    HorizontalMode = TextHorizontalMode.TextCenter,
-                    VerticalMode = TextVerticalMode.TextVerticalMid,
-                };
-                Add(block, attribute, textLayer);
-                attribute.AlignmentPoint = center;
-                attribute.AdjustAlignment(_db);
-                values[tags[i]] = axis.Name.Trim();
-            }
-
-            return values;
         }
 
         private void Add(BlockTableRecord block, Entity entity, ObjectId layer, double? linetypeScale = null)
@@ -372,6 +447,30 @@ namespace TPArch.Cad.AutoCAD.Grids
             }
         }
 
+        /// <summary>Dữ liệu block bóng trục (ADR-0020); không phải bóng → null.</summary>
+        public static GridBubbleRef? TryReadBubble(Transaction tr, DBObject obj)
+        {
+            if (!(obj is BlockReference reference) || reference.ExtensionDictionary.IsNull)
+            {
+                return null;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+            if (!GridBubble.IsBubble(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return GridBubble.Serializer.Unwrap(envelope!);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary>Block neo (cùng không gian) có mã BIM <paramref name="gridBimId"/>; không có → null.</summary>
         public static (ObjectId Id, PlacedGrid Grid)? FindAnchor(Transaction tr, ObjectId spaceId, string gridBimId)
         {
@@ -393,15 +492,18 @@ namespace TPArch.Cad.AutoCAD.Grids
             return null;
         }
 
-        /// <summary>Block trục → (neo, chỗ đặt lưới, mã trục); không phải block trục / mất neo → null.</summary>
+        /// <summary>Block trục / block bóng → (neo, chỗ đặt lưới, mã trục); không phải trục / bóng hoặc mất neo → null.</summary>
         public static (ObjectId Anchor, PlacedGrid Grid, string AxisId)? AnchorOf(Transaction tr, BlockReference reference)
         {
-            if (!(TryRead(tr, reference) is GridAxisRef data) || !(FindAnchor(tr, reference.OwnerId, data.Grid) is (ObjectId, PlacedGrid) anchor))
+            (string Grid, string Axis)? owner = TryRead(tr, reference) is GridAxisRef data ? (data.Grid, data.Axis)
+                : TryReadBubble(tr, reference) is GridBubbleRef bubble ? (bubble.Grid, bubble.Axis)
+                : ((string, string)?)null;
+            if (!(owner is (string grid, string axis)) || !(FindAnchor(tr, reference.OwnerId, grid) is (ObjectId, PlacedGrid) anchor))
             {
                 return null;
             }
 
-            return (anchor.Id, anchor.Grid, data.Axis);
+            return (anchor.Id, anchor.Grid, axis);
         }
     }
 }

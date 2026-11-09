@@ -197,7 +197,7 @@ namespace TPArch.Module.Project.Services
             {
                 using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
                 {
-                    (ObjectId Anchor, PlacedGrid Grid, string AxisId)? owner = GridAxisReader.AnchorOf(tr, reference);
+                    (ObjectId Anchor, PlacedGrid Grid, string AxisId)? owner = GridAxisReader.TryRead(tr, reference) is null ? null : GridAxisReader.AnchorOf(tr, reference); // chỉ block trục — bóng (ADR-0020) giữ grip của chính nó
                     tr.Commit();
                     return owner is null ? ((long, PlacedGrid, string)?)null : (owner.Value.Anchor.Handle.Value, owner.Value.Grid, owner.Value.AxisId);
                 }

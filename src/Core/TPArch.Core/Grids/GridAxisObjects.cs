@@ -17,11 +17,18 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "axis", Order = 2)]
         public string Axis { get; set; } = string.Empty;
 
+        /// <summary>Bóng của trục (ADR-0020): thuộc tính bóng (TEN / TEN_2) → handle block reference bóng. Bản vẽ cũ: rỗng (bóng nằm trong block trục).</summary>
+        [DataMember(Name = "bubbles", Order = 3, EmitDefaultValue = false)]
+        public Dictionary<string, long> Bubbles { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
             Grid ??= string.Empty;
             Axis ??= string.Empty;
+            Bubbles = Bubbles is null
+                ? new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, long>(Bubbles, StringComparer.OrdinalIgnoreCase);
         }
     }
 

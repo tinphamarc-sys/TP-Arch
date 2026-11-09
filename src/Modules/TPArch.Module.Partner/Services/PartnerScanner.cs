@@ -72,6 +72,9 @@ namespace TPArch.Module.Partner.Services
                 result.IndexSavedAt = index?.SavedAt ?? string.Empty;
                 result.Changes.AddRange(ChangeScanner.Compare(theirs, index?.Items ?? new List<BimFingerprint>(), ours));
                 mine.Run(tr => result.Changes.RemoveAll(c => AlreadyMine(tr, mine, c, catalog)));
+                // ADR-0020: bóng trục chỉ mang nghĩa BIM khi sửa chữ (= đổi tên trục) — dời / xóa / chép bóng đi cùng thao tác trên trục, không thành dòng riêng.
+                result.Changes.RemoveAll(c => c.Kind == BimKinds.GridBubble
+                    && !(c.ChangeType == ChangeTypes.Modified && c.Field(ChangeFields.AttributePrefix + GridAxisObjects.NameTag) != null));
                 foreach (PartnerChange change in result.Changes)
                 {
                     change.SourceFile = file;
@@ -195,6 +198,11 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(SymbolObjects.PlanTitlePrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.PlanTitle;
+            }
+
+            if (name.StartsWith(GridBubble.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.GridBubble; // ADR-0020: mỗi bóng trục một block
             }
 
             if (name.StartsWith(GridAxisObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))

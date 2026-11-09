@@ -271,8 +271,7 @@ namespace TPArch.Module.Project.Services
 
             foreach ((Vector2 bubble, string name) in layout.Bubbles)
             {
-                Add(block, new Circle(bubble.ToPoint3d(), Vector3d.ZAxis, layout.BubbleRadius), text);
-                AddText(block, name, bubble, TextHeight, text, centered: true);
+                AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
             }
 
             foreach (DimLine dim in layout.Dims)

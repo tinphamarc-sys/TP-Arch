@@ -32,3 +32,21 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
 - Người dùng gửi ảnh panel ký hiệu hướng nhìn: "tăng đường kính này từ 650 lên 700". `DeployMarkupRules.ElevationRadius` = 3,5 (mm giấy, block 1:1); tâm chữ 4 ô
   tỉ lệ theo R (0,585 R trên / dưới, 0,6 R hai bên), chữ cao giữ 2. Test sửa theo; 1109 xanh. Đã build + mở AutoCAD thử bằng THU-SONG-SONG; người dùng xem bằng ⟳
   (F 794). Tên block băm theo hình → bộ cũ nhận block mới sau ⟳.
+
+## Thêm (cùng phiên): bóng trục theo quy chuẩn ký hiệu (ADR-0020)
+- Người dùng gửi 2 ảnh (bóng trục hiện tại; block AXIS mẫu có dim 700 / 800, EATTEDIT Arial 350 / 0,8 / Middle): "dùng các quy chuẩn của ký hiệu hướng nhìn hiện tại để áp
+  dụng cho kí hiệu trục cột". Đo ảnh: vòng đậm Ø700, vòng mảnh Ø800, 4 vạch tới R500. Hỏi một câu → chọn "Bóng là block riêng, Scale = tỷ lệ".
+- Core `GridBubble` (+ test `GridBubbleTests`), `GridAxisRef.Bubbles`, `BimKinds.GridBubble`, `DeploySymbol.GridBubble` / `ScaledBounds`, ScenarioViews nhận `tpa.gridbubble`.
+  Cad `GridBubbleBlocks`, `GridRenderer` (bóng riêng, `SweepBubbles`, `TryReadBubble`, `AnchorOf` nhận bóng). Module: `GridAxisEditSync`, `GridAxisPartnerApplier` (2 loại),
+  `ViewRenderer.AddGridBubble` (mặt cắt / trích đoạn), `RoomDeployRenderer.InsertSymbol`, `PartnerScanner`.
+- `thu-song-song.ps1 -Script <file.scr>`: AI chạy script AutoCAD trong AutoCAD thử (ghi kết quả ra file, không lưu file thử). Dùng để thử tự động: file thử 1 lưới 6 trục
+  (1:50) + bộ triển khai phòng → sau đồng bộ: 6 bóng lưới + 18 bóng trong mặt bằng bộ triển khai, block trục hết thuộc tính; đổi tên ở trục cũ / ở bóng đúng; xóa bóng → vẽ lại.
+  Ảnh chụp cửa sổ (PrintWindow) đúng mẫu. AutoCAD làm việc của người dùng (mở 22:10) không bị đụng.
+- Test Core 1126 xanh; build 2025 + 2021 0 lỗi, không cảnh báo mới.
+- Soát `cad-api-reviewer` → đã sửa: bảng đối tác bỏ dòng bóng không phải sửa chữ; mục áp sau trong file đang mở không báo lỗi giả; COPY trục + bóng giữ tên gõ ở bóng
+  chép (trong phiên); `NeedsSync` chỉ đọc đối tượng trong phạm vi; `SweepBubbles` tìm bóng qua định nghĩa block; dọn định nghĩa bóng cũ; block bóng mất ATTDEF TEN → thêm lại;
+  chọn bóng không hiện grip trục; Scale bóng trong khung nhìn cùng nguồn với khoảng đầu trục. Chưa xử lý: file đối tác gửi trước khi chuyển (sửa tên ở trục cũ có thể
+  báo xung đột), COPY trục từ file đối tác lấy tên tự đặt.
+- Thử COPY trục bằng script → trục mới không hiện. Chạy cùng script trên code gốc (stash) → lỗi có từ trước. Gắn dòng gỡ lỗi tạm → `ToolBlocks.PurgeOrphans` (cuối
+  `ViewUpdater.UpdateAll`, cùng giao dịch) xóa block trục mới vì `GetBlockReferenceIds` chưa thấy tham chiếu mới (forceValidity / IsNewObject không giúp). Sửa: `ToolBlocks`
+  nhớ block tạo theo giao dịch. Thử lại đủ chuỗi: đổi tên ở trục cũ → xóa bóng → COPY trục + bóng gõ K5 → đổi tên ở bóng A → Q7: đúng hết, không lỗi.

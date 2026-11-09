@@ -12,10 +12,14 @@
   ./tools/thu-song-song.ps1                              # file thử lần trước, AutoCAD mới nhất trên máy
   ./tools/thu-song-song.ps1 'D:\Thu\Test.dwg'            # đổi file thử (nhớ cho lần sau)
   ./tools/thu-song-song.ps1 -SkipTest -AcadVersion 2021
+  ./tools/thu-song-song.ps1 -SkipTest -Script 'C:\Tam\thu.scr'   # AI thử tự động: chạy file script AutoCAD sau khi mở (không lưu file thử)
 #>
 param(
     [Parameter(Position = 0)]
     [string]$Dwg,
+
+    # Script AutoCAD (.scr) chạy ngay sau khi AutoCAD thử mở bản vẽ — để AI chạy lệnh + ghi kết quả ra file mà không cần bấm tay.
+    [string]$Script,
 
     [ValidateSet('', '2021', '2022', '2023', '2024', '2025', '2026')]
     [string]$AcadVersion = '',
@@ -141,12 +145,15 @@ if ($previous) {
 # ------------------------------------------------------------------ 5. Mở AutoCAD thử
 Step "[5/5] Mở AutoCAD $AcadVersion thử..."
 $arguments = @('/nologo')
+$extra = if ($Script) { Get-Content $Script -Raw } else { '' }
 if (-not $installed) {
-    # Máy chưa cài TP-Arch: không có cửa vào → NETLOAD thẳng bản vừa chép.
-    $script = Join-Path $hot 'load.scr'
+    # Máy chưa cài TP-Arch: không có cửa vào → NETLOAD thẳng bản vừa chép (+ script thử nếu có — AutoCAD chỉ nhận một /b).
+    $loader = Join-Path $hot 'load.scr'
     $plugin = (Join-Path $hot 'TPArch.Plugin.dll').Replace('\', '/')
-    [IO.File]::WriteAllText($script, "(command `"_.NETLOAD`" `"$plugin`")`r`n", (New-Object Text.UTF8Encoding($false)))
-    $arguments += @('/b', "`"$script`"")
+    [IO.File]::WriteAllText($loader, "(command `"_.NETLOAD`" `"$plugin`")`r`n$extra", (New-Object Text.UTF8Encoding($false)))
+    $arguments += @('/b', "`"$loader`"")
+} elseif ($Script) {
+    $arguments += @('/b', "`"$Script`"")
 }
 if ($Dwg) {
     $arguments += "`"$Dwg`""

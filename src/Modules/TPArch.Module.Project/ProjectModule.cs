@@ -61,6 +61,7 @@ namespace TPArch.Module.Project
 
             PartnerAppliers.Register(new GridPartnerApplier()); // I7c: chỗ đặt lưới (block neo)
             PartnerAppliers.Register(new GridAxisPartnerApplier()); // I9 (ADR-0012): mỗi trục một block
+            PartnerAppliers.Register(new GridAxisPartnerApplier(BimKinds.GridBubble)); // ADR-0020: mỗi bóng trục một block (sửa chữ = đổi tên trục)
 
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));

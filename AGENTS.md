@@ -177,6 +177,7 @@ dotnet build TPArch.sln -p:AcadVersion=2021              # build cho AutoCAD 202
 ./tools/build.ps1 -AcadVersion all                       # build mọi phiên bản
 ./tools/start-acad.ps1 -AcadVersion 2025                 # mở AutoCAD và tự NETLOAD bản vừa build (máy chưa cài gói)
 ./tools/thu-song-song.ps1                                # = THU-SONG-SONG.bat: AutoCAD thử riêng nạp bản vừa build, AutoCAD đang làm việc giữ nguyên (ADR-0019)
+./tools/thu-song-song.ps1 -SkipTest -Script thu.scr      # AI thử tự động: script AutoCAD chạy lệnh + ghi kết quả ra file (LISP), không lưu file thử
 ./tools/pack-release.ps1 -Version 0.2.0                  # gói cài cho người dùng (GitHub tự làm khi đẩy tag v*, ADR-0008)
 ```
 

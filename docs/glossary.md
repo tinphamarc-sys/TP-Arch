@@ -27,6 +27,7 @@
 | Lưới trục (cả bộ) | `GridSystem` (v2), `AxisGrid` (v1 cũ) | Core `Grids/`, spec `project/grid-v2.md` |
 | Lưới đã đặt trên bản vẽ | `PlacedGrid` | Core `Grids/` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
+| Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |
 | Bảng lưới | lệnh `TPA_GRID_FORM` | module `Project` |
 | Nét CAD → trục | lệnh `TPA_GRID_FROM_CURVES` | spec `project/grid-v2.md` |
 

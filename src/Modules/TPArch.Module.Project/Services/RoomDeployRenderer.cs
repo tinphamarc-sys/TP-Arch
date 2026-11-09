@@ -518,10 +518,21 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private Entity InsertSymbol(BlockTableRecord space, DeploySymbol symbol, Vector2 o)
         {
-            ObjectId layer = DeployLayer(symbol.Kind == DeploySymbolKinds.Elevation || symbol.Kind == DeploySymbolKinds.Callout ? DeployLayers.Symbol : DeployLayers.Text);
+            ObjectId layer = DeployLayer(symbol.Kind == DeploySymbolKinds.Elevation || symbol.Kind == DeploySymbolKinds.Callout || symbol.Kind == DeploySymbolKinds.GridBubble
+                ? DeployLayers.Symbol
+                : DeployLayers.Text);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             BlockReference reference;
-            if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
+            if (symbol.Kind == DeploySymbolKinds.GridBubble)
+            {
+                // Bóng trục (ADR-0020): cùng block bóng với lưới trên mặt bằng, Scale = tỷ lệ của hình.
+                reference = new BlockReference((symbol.At + o).ToPoint3d(), GridBubbleBlocks.Ensure(_tr, _db, _settings))
+                {
+                    Rotation = symbol.Rotation,
+                    ScaleFactors = new Scale3d(symbol.Scale > 0 ? symbol.Scale : 1),
+                };
+            }
+            else if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
             {
                 // Block người dùng tự vẽ (V4): tâm hình rơi vào chỗ đặt, co giãn theo tỷ lệ bản vẽ, xoay theo phòng.
                 double k = symbol.CustomScale > 0 ? symbol.CustomScale : 1;

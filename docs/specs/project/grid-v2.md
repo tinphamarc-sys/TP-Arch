@@ -470,3 +470,9 @@ Nghiệm thu: F 495–500. Test `GridCurveMergeTests`.
 - Bảng `TPArch.UI.Grids.GridDialog` theo mẫu "bảng giữa màn hình" (AGENTS.md mục 19), chi tiết ở spec `README.md` mục "Giao diện làm lại". Nút OK cũ màu xanh
   ("Cập nhật lưới") → nút chính cam có icon Lưu; "Lưu mẫu" không còn bắt gõ tên (Core `PersonalGridLibrary.SuggestName`, test `GridFinishTests`).
 - Ảnh nhỏ tab Trục & Cos: `GridPreview.RenderThumbnail` (không dim, bóng to). Ảnh trong bảng giữ nguyên (`GridPreview.Render`).
+
+## Ghi chú ký hiệu bóng trục (09/11, ADR-0020)
+
+Bóng trục theo quy chuẩn ký hiệu hướng nhìn: block riêng 1:1 mm giấy, Scale = tỷ lệ bản vẽ — vòng đậm Ø7 (layer chữ), vòng mảnh Ø8 + 4 vạch tới R5 (layer ký hiệu),
+chữ 3,5 Arial 0,8 căn Middle (1/100: Ø700 / Ø800 / R500 / chữ 350). Nét trục dừng ở đầu vạch (`GridRenderer.BubbleRadius` = 5 mm × tỷ lệ). Một vạch trùng phương trục
+(trục xiên / lưới xoay: bóng xoay ≤ 45°). Chi tiết đối tác: spec interop "Ghi chú bóng trục block riêng".

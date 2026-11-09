@@ -134,6 +134,9 @@ namespace TPArch.Core.Interop
 
         /// <summary>Một trục của một chỗ đặt lưới — block riêng (ADR-0012).</summary>
         public const string GridAxis = "gridaxis";
+
+        /// <summary>Một bóng tên trục — block riêng 1:1 Scale = tỷ lệ (ADR-0020); sửa chữ = đổi tên trục.</summary>
+        public const string GridBubble = "gridbubble";
         public const string Schedule = "schedule";
         public const string SheetIndex = "sheetindex";
 
@@ -188,6 +191,8 @@ namespace TPArch.Core.Interop
                     return "Lưới trục";
                 case GridAxis:
                     return "Trục lưới";
+                case GridBubble:
+                    return "Bóng trục";
                 case Schedule:
                     return "Bảng thống kê";
                 case SheetIndex:

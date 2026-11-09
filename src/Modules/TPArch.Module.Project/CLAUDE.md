@@ -136,3 +136,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   Hình học Core `RoomDeployLayout.cs` (mặt bằng sinh từ dữ liệu, mặt cắt diện tường, khổ / tỷ lệ tự, viền); `Geometry/PolygonClip.cs` (`PolygonClip`, `LabelPlacement`).
   Bảng chia nhóm (cấu tạo sàn / trần, mặt cắt bật tắt riêng, khổ giấy, viền), `Views/RoomDeployPreview` tương tác (phóng / dời / chọn → `SelectedSource`).
 - TK13 (03/11): ký hiệu triển khai = block thuộc tính (`RoomDeployRenderer.InsertSymbol / EnsureSymbolBlock`, Core `DeploySymbol`), kiểu dim `EnsureDeployDimStyle` (`TPA_TK_DIM_`), cao chữ theo `RoomViewDrawing.Scale`; lệnh đặt một khung bản vẽ / hình khi `RoomDeploy.SheetPerView` (`deploy.SheetHandles`); xem trước nhiều tờ giấy (`SheetsOf`).
+- Bóng trục block riêng (09/11, ADR-0020): Core `Grids/GridBubble.cs` (kích thước mm giấy, `GridBubbleRef` `tpa.gridbubble`), Cad `Grids/GridBubbleBlocks` (block `TPA_BONG_TRUC_`
+  1:1 Uniform, Scale = tỷ lệ). `GridRenderer.RenderAxes` chèn / đặt lại bóng, `SweepBubbles` dọn bóng thừa; `GridAxisRef.Bubbles` giữ handle. Đồng bộ `GridAxisEditSync`
+  (`Names` đọc chữ bóng, `BubblesChanged`), bộ áp `GridAxisPartnerApplier(BimKinds.GridBubble)`. Mặt cắt / trích đoạn `ViewRenderer.AddGridBubble`; bộ triển khai `DeploySymbol.GridBubble`.
