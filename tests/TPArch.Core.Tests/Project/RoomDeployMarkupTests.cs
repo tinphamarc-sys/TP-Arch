@@ -285,9 +285,13 @@ namespace TPArch.Core.Tests.Project
             Assert.True(symbol.Attributes[0].Position.Y > 0 && symbol.Attributes[1].Position.X > 0); // 1 trên, 2 phải
             Assert.Equal(6, symbol.Lines.Count); // 4 cạnh thoi + 2 đường chéo
             Assert.Single(symbol.Circles);
-            Assert.Equal(3, symbol.Circles[0].Radius); // Block 1:1: R = 3 (D = 6) -> nhân Scale=100 ra D=600
+            Assert.Equal(3.25, symbol.Circles[0].Radius); // Block 1:1: R = 3.25 (D = 6.5) -> nhân Scale=100 ra D=650
             Assert.Equal(2, symbol.Attributes[0].Height); // Block 1:1: chữ cao 2 -> nhân Scale=100 ra chữ 200
             Assert.Equal(100, symbol.Scale); // Tỷ lệ 1/100 -> Scale X/Y/Z = 100
+            Assert.Equal(new Vector2(0, 0.90), symbol.Attributes[0].Position);
+            Assert.Equal(new Vector2(1.95, -1.0), symbol.Attributes[1].Position);
+            Assert.Equal(new Vector2(0, -2.90), symbol.Attributes[2].Position);
+            Assert.Equal(new Vector2(-1.95, -1.0), symbol.Attributes[3].Position);
             Assert.Equal(0.8, symbol.Attributes[0].WidthFactor); // Width factor: 0.8
             Assert.True(symbol.Attributes[0].UseCenterJustification); // Justification: Center
             Assert.Equal("Arial", symbol.Attributes[0].TextStyle); // Text Style: Arial

@@ -350,7 +350,7 @@ namespace TPArch.Module.Project.Views
                 Point at = P(attribute.Position);
                 if (attribute.UseCenterJustification)
                 {
-                    at = new Point(at.X, at.Y - (attribute.Height * 0.35 * scale));
+                    at = new Point(at.X, at.Y - (attribute.Height * 0.5 * scale));
                 }
                 else if (!attribute.Centered)
                 {

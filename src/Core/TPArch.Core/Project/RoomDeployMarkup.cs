@@ -672,13 +672,13 @@ namespace TPArch.Core.Project
             return result;
         }
 
-        /// <summary>Nửa đường chéo hình thoi (tâm → đỉnh) của ký hiệu hướng nhìn mẫu: ở tỷ lệ 1/100 là 300 * sqrt(2) ≈ 424.26 (bán kính vòng tròn R = 300, đường kính 600).</summary>
-        public static double DiamondHalf(double scale) => 3.0 * scale * Math.Sqrt(2);
+        /// <summary>Nửa đường chéo hình thoi (tâm → đỉnh) của ký hiệu hướng nhìn mẫu: ở tỷ lệ 1/100 là 325 * sqrt(2) ≈ 459.62 (bán kính vòng tròn R = 325, đường kính 650).</summary>
+        public static double DiamondHalf(double scale) => 3.25 * scale * Math.Sqrt(2);
 
         /// <summary>
         /// Ký hiệu hướng nhìn mẫu của tool (quy chuẩn 09/11):
-        /// - Block chuẩn 1:1 (mm giấy): đường kính vòng tròn = 6 (R = 3), chữ cao = 2.
-        /// - Khi chèn vào bản vẽ: BlockReference có Scale X/Y/Z = scale (ví dụ tỷ lệ 1/100 thì Scale = 100 -> đường kính thật 600, chữ cao thật 200).
+        /// - Block chuẩn 1:1 (mm giấy): đường kính vòng tròn = 6.5 (R = 3.25), chữ cao = 2.
+        /// - Khi chèn vào bản vẽ: BlockReference có Scale X/Y/Z = scale (ví dụ tỷ lệ 1/100 thì Scale = 100 -> đường kính thật 650, chữ cao thật 200).
         /// - Font: Arial, Width factor: 0.8, Justification: Center.
         /// - HÌNH THOI 4 đỉnh chỉ 4 hướng, vòng tròn nội tiếp, hai đường chéo chia 4 ô (trên / phải / dưới / trái),
         ///   phần giữa hình thoi và vòng tròn tô xám đậm; mỗi ô một thuộc tính HUONG1…4 — tên mặt cắt đang bật, ô tắt để trống. Xoay theo phương phòng.
@@ -692,16 +692,16 @@ namespace TPArch.Core.Project
                 Scale = scale > 0 ? scale : 100,
             };
 
-            // Kích thước chuẩn trong block (tỷ lệ 1:1, mm giấy): R = 3 (D = 6) -> nhân scale ra đúng kích thước thật (D = 600 tại 1/100)
-            const double r = 3.0;
-            const double d = 3.0 * 1.4142135623730951; // 3.0 * sqrt(2)
+            // Kích thước chuẩn trong block (tỷ lệ 1:1, mm giấy): R = 3.25 (D = 6.5) -> nhân scale ra đúng kích thước thật (D = 650 tại 1/100)
+            const double r = 3.25;
+            const double d = 3.25 * 1.4142135623730951; // 3.25 * sqrt(2) ≈ 4.596
             var diamond = new List<Vector2> { new Vector2(0, d), new Vector2(-d, 0), new Vector2(0, -d), new Vector2(d, 0) };
             for (int i = 0; i < 4; i++)
             {
                 symbol.Lines.Add(new Segment2(diamond[i], diamond[(i + 1) % 4]));
             }
 
-            const double a = r / 1.4142135623730951; // tiếp điểm vòng tròn với cạnh hình thoi (hướng 45°)
+            const double a = r / 1.4142135623730951; // tiếp điểm vòng tròn với cạnh hình thoi (hướng 45°) ≈ 2.298
             symbol.Lines.Add(new Segment2(new Vector2(-a, -a), new Vector2(a, a)));
             symbol.Lines.Add(new Segment2(new Vector2(-a, a), new Vector2(a, -a)));
             symbol.Circles.Add((Vector2.Zero, r));
@@ -715,13 +715,24 @@ namespace TPArch.Core.Project
             symbol.HatchLoops.Add(diamond);
             symbol.HatchLoops.Add(circle); // đảo — chỉ tô phần ngoài vòng tròn
             const double textHeight = 2.0; // chiều cao chữ chuẩn trong block 1:1 (tại 1/100 Scale = 100 -> ra chữ 200)
+
+            // Vị trí chân chữ (baseline) cho 4 hướng (Justification: Center) để tâm chữ nằm chính giữa khoảng trống:
+            // - Ô trên (0): tâm tại (0, 1.90), chân chữ tại (0, 0.90) -> khoảng hở trên/dưới đều ~30-35mm
+            // - Ô phải (1): tâm tại (1.95, 0), chân chữ tại (1.95, -1.0) -> cân đối trục ngang, hở 2 bên ~35-50mm
+            // - Ô dưới (2): tâm tại (0, -1.90), chân chữ tại (0, -2.90) -> khoảng hở trên/dưới đều ~30-35mm
+            // - Ô trái (3): tâm tại (-1.95, 0), chân chữ tại (-1.95, -1.0) -> cân đối trục ngang, hở 2 bên ~35-50mm
+            var slotPositions = new[]
+            {
+                new Vector2(0, 0.90),
+                new Vector2(1.95, -1.0),
+                new Vector2(0, -2.90),
+                new Vector2(-1.95, -1.0),
+            };
+
             for (int i = 0; i < 4; i++)
             {
-                var dir = new Vector2(Math.Cos(SlotAngles[i]), Math.Sin(SlotAngles[i]));
                 string value = slots != null && i < slots.Count ? slots[i] ?? string.Empty : string.Empty;
-                // Điểm chân chữ (baseline) khi căn Center để tâm chữ nằm tại r * 0.55
-                Vector2 pos = (dir * (r * 0.55)) - new Vector2(0, textHeight * 0.35);
-                var attr = new DeployAttribute(SlotTags[i], "Mặt cắt hướng " + SlotNames[i].ToLowerInvariant(), value, pos, textHeight, centered: true, widthFactor: 0.8, textStyle: "Arial")
+                var attr = new DeployAttribute(SlotTags[i], "Mặt cắt hướng " + SlotNames[i].ToLowerInvariant(), value, slotPositions[i], textHeight, centered: true, widthFactor: 0.8, textStyle: "Arial")
                 {
                     UseCenterJustification = true
                 };
