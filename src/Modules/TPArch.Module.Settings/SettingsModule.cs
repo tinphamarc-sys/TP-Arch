@@ -40,7 +40,7 @@ namespace TPArch.Module.Settings
             host.AddPaletteTab(new PaletteTabRegistration(
                 PaletteTabIds.Standards,
                 "Tiêu chuẩn",
-                "Vật liệu, layer, ký hiệu, đặt tên — hồ sơ công ty.",
+                "Layer, vật liệu, ký hiệu, đặt tên.",
                 PaletteStage.Footer,
                 200,
                 () => new SettingsView(new SettingsViewModel(

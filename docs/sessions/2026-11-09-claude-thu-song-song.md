@@ -50,3 +50,9 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
 - Thử COPY trục bằng script → trục mới không hiện. Chạy cùng script trên code gốc (stash) → lỗi có từ trước. Gắn dòng gỡ lỗi tạm → `ToolBlocks.PurgeOrphans` (cuối
   `ViewUpdater.UpdateAll`, cùng giao dịch) xóa block trục mới vì `GetBlockReferenceIds` chưa thấy tham chiếu mới (forceValidity / IsNewObject không giúp). Sửa: `ToolBlocks`
   nhớ block tạo theo giao dịch. Thử lại đủ chuỗi: đổi tên ở trục cũ → xóa bóng → COPY trục + bóng gõ K5 → đổi tên ở bóng A → Q7: đúng hết, không lỗi.
+
+## Thêm (cùng phiên): palette nhảy khi chọn / bỏ chọn
+- Người dùng gửi 2 ảnh (tab Cửa có / không chip "Ký hiệu hướng nhìn · PHÒNG P1"): "chọn / bỏ chọn … hiện / tắt dòng chỗ mũi tên khiến tool thụt lên thụt xuống".
+- Gốc: mô tả tab (TextBlock xuống dòng, margin 2) và chip ngữ cảnh (viền + đệm) thay nhau hiện, cao khác nhau. Sửa: chung một Grid cao 22, một dòng ("…" + chú thích),
+  chip dùng DockPanel để chữ dài có "…", bo góc `Tpa.Radius.Md`. Rút gọn mô tả 10 tab cho vừa một dòng. Soát `ui-reviewer`: đã sửa đủ.
+- Thử AutoCAD: ảnh chụp tự động chưa bật được chip (chọn từ script không kích hoạt dòng ngữ cảnh) — người dùng thử F 801. Test 1126 xanh, build 2025 + 2021 0 lỗi.

@@ -39,7 +39,7 @@ namespace TPArch.Module.Sheets
             ToolTables.Register(new SheetIndexTableSource()); // I7d: danh mục bản vẽ là AutoCAD Table (sửa ô tên → đổi tên khung)
 
             SheetsViewModel? shared = null;
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Publish, "Xuất bản", "Bộ bản vẽ trên Model — bấm để zoom tới khung.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Publish, "Xuất bản", "Bộ bản vẽ trên Model, bấm để zoom khung.",
                 PaletteStage.Publish, 100, () => new SheetsView(shared ??= new SheetsViewModel(service, host.Commands))));
 
             host.AddRibbonButton(new RibbonButtonRegistration(

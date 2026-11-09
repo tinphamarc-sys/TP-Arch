@@ -887,6 +887,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 798 | ERASE riêng một bóng; MOVE riêng một bóng | Sau lệnh, bóng hiện lại / về chỗ cũ (bóng không mang nghĩa BIM riêng) |
 | 799 | Mặt cắt, trích đoạn, bộ triển khai phòng có trục → ⟳ | Bóng trục cùng ký hiệu mới, cỡ theo tỷ lệ khung |
 | 800 | Chọn một trục + bóng của nó → COPY lên 1500 → bấm đúp bóng bản chép, gõ K5 | Sau lệnh có trục mới K5 song song (nét + bóng), bản chép thừa tự dọn |
+| 801 | Mở tab Cửa (hoặc tab bất kỳ) → bấm chọn ký hiệu / cửa / tường rồi Esc bỏ chọn, lặp vài lần | Dòng dưới tên tab đổi giữa mô tả và "đang chọn …" nhưng nút, danh sách bên dưới đứng yên, không nhảy |
 
 ## G. Gửi kết quả cho Claude
 

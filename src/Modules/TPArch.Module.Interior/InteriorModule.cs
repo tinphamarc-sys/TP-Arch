@@ -50,7 +50,7 @@ namespace TPArch.Module.Interior
             host.RegisterService<IRoomBuilder>(new RoomBuilderService()); // TK3: bảng Triển khai phòng (module Công trình) tạo / ghi phòng
 
             InteriorViewModel? shared = null;
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Interior, "Nội thất", "Phòng: tên, diện tích, hoàn thiện; đồ nội thất áp tường.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Interior, "Nội thất", "Phòng, hoàn thiện; đồ nội thất áp tường.",
                 PaletteStage.Model, 60, () => new InteriorView(shared ??= new InteriorViewModel(host.Commands))));
 
             host.AddRibbonButton(new RibbonButtonRegistration(

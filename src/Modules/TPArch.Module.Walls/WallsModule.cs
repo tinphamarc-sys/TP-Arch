@@ -88,7 +88,7 @@ namespace TPArch.Module.Walls
             }
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Walls, "Tường", "Kiểu tường; vẽ, áp lên lưới, sửa, trim giao.",
                 PaletteStage.Model, 30, () => new WallsPaletteView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Schedules, "Thống kê", "Bảng thống kê tường theo kiểu; cửa, phòng (sắp có).",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Schedules, "Thống kê", "Bảng thống kê tường theo kiểu.",
                 PaletteStage.Drawings, 90, () => new SchedulesView(Shared())));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Doors, "Cửa", "Chèn, sửa, lật cửa kiểu Revit; thư viện cửa.",
                 PaletteStage.Model, 40, () => new DoorsView(Shared())));

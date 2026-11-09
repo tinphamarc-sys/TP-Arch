@@ -39,7 +39,7 @@ namespace TPArch.Module.Partner
             PartnerRuntime.State = state;
 
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Partner, "Đối tác",
-                "Nhận file đối tác sửa bằng AutoCAD thường — quét, áp thay đổi, nhật ký.", PaletteStage.Publish, 110,
+                "Quét file đối tác, áp thay đổi, nhật ký.", PaletteStage.Publish, 110,
                 () => new PartnerView(new PartnerViewModel(state, host.Commands))));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Đối tác", "Quét file đối tác", PartnerCommandNames.Scan,

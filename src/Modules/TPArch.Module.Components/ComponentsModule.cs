@@ -79,7 +79,7 @@ namespace TPArch.Module.Components
             BeamTypeStore beamTypes = _beamTypes;
             SlabTypeStore slabTypes = _slabTypes;
             ComponentsViewModel? shared = null;
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Components, "Cấu kiện", "Cột, dầm, sàn có kiểu tên; giao trục, trim giao, sàn theo vùng tường.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Components, "Cấu kiện", "Cột, dầm, sàn theo kiểu; giao trục, trim.",
                 PaletteStage.Model, 50, () => new ComponentsView(shared ??= new ComponentsViewModel(types, beamTypes, slabTypes, host.Commands))));
 
             host.AddRibbonButton(new RibbonButtonRegistration(

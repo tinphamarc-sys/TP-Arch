@@ -297,6 +297,7 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Palette không nhảy khi chọn / bỏ chọn** (09/11, cùng nhánh) — F 801: `TpaShell.xaml` dòng mô tả tab + chip ngữ cảnh chung một ô cao 22 px, một dòng; rút gọn mô tả tab ≤ ~40 ký tự.
 - **Bóng trục = block riêng theo quy chuẩn ký hiệu** (09/11, cùng nhánh `claude/thu-song-song`, ADR-0020) — F 795–800: block `TPA_BONG_TRUC_` 1:1 mm giấy, Scale = tỷ lệ
   (Ø700 đậm / Ø800 mảnh / 4 vạch R500 / chữ 350 Arial 0,8 Middle ở 1:100), sửa chữ bóng = đổi tên trục, xóa / dời bóng → vẽ lại trả về. Mặt cắt / trích đoạn / bộ triển
   khai dùng cùng block. Đã thử AutoCAD 2021 bằng script tự động (THU-SONG-SONG `-Script`): bản vẽ cũ tách bóng khi đồng bộ, đổi tên ở trục cũ / ở bóng, xóa bóng → hiện
