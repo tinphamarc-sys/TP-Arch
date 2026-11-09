@@ -127,6 +127,9 @@ namespace TPArch.Core.Project
 
         public const string Text = "text";
 
+        /// <summary>Ký hiệu (hướng nhìn, trích đoạn): nét vẽ block trên layer ký hiệu (A_Symbol / A_Room).</summary>
+        public const string Symbol = "symbol";
+
         public static readonly DeployLayerStyle CutStyle = new DeployLayerStyle("TPA_TK_CAT", 7, 50, string.Empty);
 
         private static readonly Dictionary<string, DeployLayerStyle> Styles = new Dictionary<string, DeployLayerStyle>(StringComparer.Ordinal)
@@ -142,6 +145,7 @@ namespace TPArch.Core.Project
             [Hatch] = new DeployLayerStyle("TPA_TK_HATCH", 8, 9, string.Empty),
             [Dim] = new DeployLayerStyle("TPA_TK_DIM", 8, 13, string.Empty, previousColor: 3), // TK13: dim dịu (xám)
             [Text] = new DeployLayerStyle("TPA_TK_CHU", 7, 18, string.Empty, previousColor: 2),
+            [Symbol] = new DeployLayerStyle("TPA_TK_KYHIEU", 56, 9, string.Empty),
         };
 
         /// <summary>
@@ -160,6 +164,7 @@ namespace TPArch.Core.Project
             [Hatch] = Settings.LayerIds.WallHatch,
             [Dim] = Settings.LayerIds.Dim,
             [Text] = Settings.LayerIds.Text,
+            [Symbol] = Settings.LayerIds.WallTag,
         };
 
         /// <summary>Id layer chuẩn cho vai trò (null = không có, dùng layer TPA_TK_*).</summary>

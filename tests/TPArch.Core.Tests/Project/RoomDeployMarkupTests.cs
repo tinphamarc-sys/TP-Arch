@@ -285,6 +285,11 @@ namespace TPArch.Core.Tests.Project
             Assert.True(symbol.Attributes[0].Position.Y > 0 && symbol.Attributes[1].Position.X > 0); // 1 trên, 2 phải
             Assert.Equal(6, symbol.Lines.Count); // 4 cạnh thoi + 2 đường chéo
             Assert.Single(symbol.Circles);
+            Assert.Equal(300, symbol.Circles[0].Radius); // Tỷ lệ 1/100: R = 300 (đường kính D = 600)
+            Assert.Equal(200, symbol.Attributes[0].Height); // Tỷ lệ 1/100: chữ cao 200
+            Assert.Equal(0.8, symbol.Attributes[0].WidthFactor); // Width factor: 0.8
+            Assert.True(symbol.Attributes[0].UseCenterJustification); // Justification: Center
+            Assert.Equal("Arial", symbol.Attributes[0].TextStyle); // Text Style: Arial
             Assert.Equal(2, symbol.HatchLoops.Count); // thoi + đảo tròn
             Assert.Equal(0.3, symbol.Rotation);
             Assert.StartsWith("TPA_TK_HUONG_", symbol.BlockName);

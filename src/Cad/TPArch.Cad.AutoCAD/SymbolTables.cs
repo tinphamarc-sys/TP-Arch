@@ -102,5 +102,37 @@ namespace TPArch.Cad.AutoCAD
             apps.Add(app);
             tr.AddNewlyCreatedDBObject(app, true);
         }
+
+        /// <summary>Kiểu chữ (TextStyle): tạo nếu chưa có (mặc định Arial / arial.ttf); có rồi → dùng.</summary>
+        public static ObjectId EnsureTextStyle(Transaction tr, Database db, string name = "Arial", string fontFileName = "arial.ttf")
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return db.Textstyle;
+            }
+
+            var styles = (TextStyleTable)tr.GetObject(db.TextStyleTableId, OpenMode.ForRead);
+            if (styles.Has(name))
+            {
+                return styles[name];
+            }
+
+            try
+            {
+                styles.UpgradeOpen();
+                var style = new TextStyleTableRecord
+                {
+                    Name = name,
+                    FileName = fontFileName,
+                };
+                ObjectId id = styles.Add(style);
+                tr.AddNewlyCreatedDBObject(style, true);
+                return id;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return db.Textstyle;
+            }
+        }
     }
 }

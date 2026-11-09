@@ -347,7 +347,11 @@ namespace TPArch.Module.Project.Views
             {
                 double size = attribute.Height * scale;
                 Point at = P(attribute.Position);
-                if (!attribute.Centered)
+                if (attribute.UseCenterJustification)
+                {
+                    at = new Point(at.X, at.Y - (attribute.Height * 0.35 * scale));
+                }
+                else if (!attribute.Centered)
                 {
                     double w = ViewRules.EstimateWidth(attribute.Value, attribute.Height) * scale;
                     at = new Point(at.X + (w / 2), at.Y - (size / 2));

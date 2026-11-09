@@ -518,7 +518,7 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private Entity InsertSymbol(BlockTableRecord space, DeploySymbol symbol, Vector2 o)
         {
-            ObjectId layer = DeployLayer(DeployLayers.Text);
+            ObjectId layer = DeployLayer(symbol.Kind == DeploySymbolKinds.Elevation || symbol.Kind == DeploySymbolKinds.Callout ? DeployLayers.Symbol : DeployLayers.Text);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             BlockReference reference;
             if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
@@ -563,6 +563,8 @@ namespace TPArch.Module.Project.Services
             string name = symbol.BlockName;
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             ObjectId zero = SymbolTables.EnsureLayer(_tr, _db, "0", 7);
+            ObjectId textLayer = DeployLayer(DeployLayers.Text);
+            ObjectId arialStyle = SymbolTables.EnsureTextStyle(_tr, _db, "Arial", "arial.ttf");
             if (table.Has(name))
             {
                 // Block đã bị lỗi trên mất hết nét (chỉ còn thuộc tính) → vẽ lại nét vào chính định nghĩa đó (mọi ký hiệu đang chèn tự hiện lại).
@@ -584,28 +586,40 @@ namespace TPArch.Module.Project.Services
 
             foreach (DeployAttribute attribute in symbol.Attributes)
             {
-                var definition = new AttributeDefinition
-                {
-                    Tag = attribute.Tag,
-                    Prompt = attribute.Prompt,
-                    TextString = attribute.Value,
-                    Height = attribute.Height,
-                };
+                var definition = new AttributeDefinition();
                 definition.SetDatabaseDefaults(_db);
+                definition.Tag = attribute.Tag;
+                definition.Prompt = attribute.Prompt;
+                definition.TextString = attribute.Value;
+                definition.Height = attribute.Height;
+                definition.WidthFactor = attribute.WidthFactor > 0 ? attribute.WidthFactor : 0.8;
+                definition.TextStyleId = !string.IsNullOrEmpty(attribute.TextStyle)
+                    ? SymbolTables.EnsureTextStyle(_tr, _db, attribute.TextStyle, "arial.ttf")
+                    : arialStyle;
+                definition.LayerId = textLayer;
+                definition.ColorIndex = 256; // ByLayer theo layer A_Text
+
                 if (attribute.Centered)
                 {
-                    definition.HorizontalMode = TextHorizontalMode.TextCenter;
-                    definition.VerticalMode = TextVerticalMode.TextVerticalMid;
-                    definition.AlignmentPoint = attribute.Position.ToPoint3d();
+                    if (attribute.UseCenterJustification)
+                    {
+                        definition.HorizontalMode = TextHorizontalMode.TextCenter;
+                        definition.VerticalMode = TextVerticalMode.TextBase;
+                        definition.AlignmentPoint = attribute.Position.ToPoint3d();
+                    }
+                    else
+                    {
+                        definition.HorizontalMode = TextHorizontalMode.TextCenter;
+                        definition.VerticalMode = TextVerticalMode.TextVerticalMid;
+                        definition.AlignmentPoint = attribute.Position.ToPoint3d();
+                    }
                 }
                 else
                 {
                     definition.Position = attribute.Position.ToPoint3d();
                 }
 
-                definition.LayerId = zero;
                 _tr.AppendTo(block, definition);
-                definition.ColorIndex = 0; // ByBlock → theo layer của ký hiệu
                 if (attribute.Centered)
                 {
                     definition.AdjustAlignment(_db);
