@@ -880,6 +880,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 791 | Sau khi cài bản có TPArch.Loader (THU-NHANH): mở AutoCAD bình thường | TP-Arch nạp như cũ (palette, lệnh TPA_*); dòng lệnh KHÔNG có chữ "bản thử" |
 | 792 | AutoCAD làm việc đang mở → bấm `THU-SONG-SONG.bat` (lần đầu kéo thả file .dwg thử vào) | Mở AutoCAD thứ hai với file thử, dòng lệnh "TP-Arch bản thử: …"; AutoCAD làm việc vẫn chạy |
 | 793 | AutoCAD thử đang mở → bấm `THU-SONG-SONG.bat` lần nữa | Chỉ AutoCAD thử bị đóng rồi mở lại; AutoCAD làm việc không đổi |
+| 794 | Bộ triển khai đã có ở 1:100 → bấm ⟳; triển khai phòng mới | Ký hiệu hướng nhìn vòng tròn Ø 700 (hình thoi to theo), chữ A–D vẫn nằm giữa 4 ô, không chạm viền / đường chéo |
 
 ## G. Gửi kết quả cho Claude
 

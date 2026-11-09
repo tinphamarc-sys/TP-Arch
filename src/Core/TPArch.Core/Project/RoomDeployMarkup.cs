@@ -672,13 +672,16 @@ namespace TPArch.Core.Project
             return result;
         }
 
-        /// <summary>Nửa đường chéo hình thoi (tâm → đỉnh) của ký hiệu hướng nhìn mẫu: ở tỷ lệ 1/100 là 325 * sqrt(2) ≈ 459.62 (bán kính vòng tròn R = 325, đường kính 650).</summary>
-        public static double DiamondHalf(double scale) => 3.25 * scale * Math.Sqrt(2);
+        /// <summary>Bán kính vòng tròn ký hiệu hướng nhìn trong block 1:1 (mm giấy): 3,5 → đường kính 700 ở 1/100 (người dùng chốt 09/11, trước 650).</summary>
+        public const double ElevationRadius = 3.5;
+
+        /// <summary>Nửa đường chéo hình thoi (tâm → đỉnh) của ký hiệu hướng nhìn mẫu: R × √2 (1/100: 350 × √2 ≈ 494,97).</summary>
+        public static double DiamondHalf(double scale) => ElevationRadius * scale * Math.Sqrt(2);
 
         /// <summary>
         /// Ký hiệu hướng nhìn mẫu của tool (quy chuẩn 09/11):
-        /// - Block chuẩn 1:1 (mm giấy): đường kính vòng tròn = 6.5 (R = 3.25), chữ cao = 2.
-        /// - Khi chèn vào bản vẽ: BlockReference có Scale X/Y/Z = scale (ví dụ tỷ lệ 1/100 thì Scale = 100 -> đường kính thật 650, chữ cao thật 200).
+        /// - Block chuẩn 1:1 (mm giấy): đường kính vòng tròn = 7 (R = <see cref="ElevationRadius"/>), chữ cao = 2.
+        /// - Khi chèn vào bản vẽ: BlockReference có Scale X/Y/Z = scale (ví dụ tỷ lệ 1/100 thì Scale = 100 -> đường kính thật 700, chữ cao thật 200).
         /// - Font: Arial, Width factor: 0.8, Justification: Center.
         /// - HÌNH THOI 4 đỉnh chỉ 4 hướng, vòng tròn nội tiếp, hai đường chéo chia 4 ô (trên / phải / dưới / trái),
         ///   phần giữa hình thoi và vòng tròn tô xám đậm; mỗi ô một thuộc tính HUONG1…4 — tên mặt cắt đang bật, ô tắt để trống. Xoay theo phương phòng.
@@ -692,9 +695,9 @@ namespace TPArch.Core.Project
                 Scale = scale > 0 ? scale : 100,
             };
 
-            // Kích thước chuẩn trong block (tỷ lệ 1:1, mm giấy): R = 3.25 (D = 6.5) -> nhân scale ra đúng kích thước thật (D = 650 tại 1/100)
-            const double r = 3.25;
-            const double d = 3.25 * 1.4142135623730951; // 3.25 * sqrt(2) ≈ 4.596
+            // Kích thước chuẩn trong block (tỷ lệ 1:1, mm giấy): R = 3.5 (D = 7) -> nhân scale ra đúng kích thước thật (D = 700 tại 1/100)
+            const double r = ElevationRadius;
+            const double d = r * 1.4142135623730951; // R * sqrt(2) ≈ 4.950
             var diamond = new List<Vector2> { new Vector2(0, d), new Vector2(-d, 0), new Vector2(0, -d), new Vector2(d, 0) };
             for (int i = 0; i < 4; i++)
             {
@@ -716,17 +719,18 @@ namespace TPArch.Core.Project
             symbol.HatchLoops.Add(circle); // đảo — chỉ tô phần ngoài vòng tròn
             const double textHeight = 2.0; // chiều cao chữ chuẩn trong block 1:1 (tại 1/100 Scale = 100 -> ra chữ 200)
 
-            // Vị trí chân chữ (baseline) cho 4 hướng (Justification: Center) để tâm chữ nằm chính giữa khoảng trống:
-            // - Ô trên (0): tâm tại (0, 1.90), chân chữ tại (0, 0.90) -> khoảng hở trên/dưới đều ~30-35mm
-            // - Ô phải (1): tâm tại (1.95, 0), chân chữ tại (1.95, -1.0) -> cân đối trục ngang, hở 2 bên ~35-50mm
-            // - Ô dưới (2): tâm tại (0, -1.90), chân chữ tại (0, -2.90) -> khoảng hở trên/dưới đều ~30-35mm
-            // - Ô trái (3): tâm tại (-1.95, 0), chân chữ tại (-1.95, -1.0) -> cân đối trục ngang, hở 2 bên ~35-50mm
+            // Vị trí chân chữ (baseline) cho 4 hướng (Justification: Center) để tâm chữ nằm chính giữa khoảng trống — tâm chữ tỉ lệ theo R (chữ cao giữ 2):
+            // - Ô trên / dưới: tâm cách tâm vòng 0,585 R (R = 3,5: 2,05) → chân chữ ±2,05 − 1
+            // - Ô phải / trái: tâm cách tâm vòng 0,6 R (R = 3,5: 2,1), chân chữ thấp hơn tâm nửa chữ
+            double vertical = Math.Round(r * 0.585, 2);
+            double horizontal = Math.Round(r * 0.6, 2);
+            double half = textHeight / 2;
             var slotPositions = new[]
             {
-                new Vector2(0, 0.90),
-                new Vector2(1.95, -1.0),
-                new Vector2(0, -2.90),
-                new Vector2(-1.95, -1.0),
+                new Vector2(0, vertical - half),
+                new Vector2(horizontal, -half),
+                new Vector2(0, -vertical - half),
+                new Vector2(-horizontal, -half),
             };
 
             for (int i = 0; i < 4; i++)

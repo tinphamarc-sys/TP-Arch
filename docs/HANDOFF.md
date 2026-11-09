@@ -303,7 +303,7 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
   AutoCAD thử bị thay. Máy đã cài bản cũ phải cài lại một lần (THU-NHANH). Script cũ `hot-reload.ps1` (Antigravity, chưa commit) bỏ — nó NETLOAD bản build nhưng
   AutoCAD vẫn chạy bản cài (cùng tên assembly).
 - **Ký hiệu hướng nhìn** (09/11, Antigravity — commit THẲNG vào `main`: 2cc33fc qua PR #51, ee1f067, a55faa7 không qua PR): block chuẩn 1:1 (Ø 6,5 mm giấy, chữ 2 mm Arial
-  0,8, chữ giữa 4 khoang), `BlockScaling.Uniform`, chèn với Scale = tỷ lệ bản vẽ (1:100 → 100, Ø 650); nét `A_Symbol`, chữ `A_Text`. Chưa có nhật ký phiên / F riêng.
+  0,8, chữ giữa 4 khoang), `BlockScaling.Uniform`, chèn với Scale = tỷ lệ bản vẽ (1:100 → 100, Ø 650 → người dùng tăng lên Ø 700 ngày 09/11 — `DeployMarkupRules.ElevationRadius` = 3,5 mm giấy, chữ dời theo); nét `A_Symbol`, chữ `A_Text`. Chưa có nhật ký phiên / F riêng.
 - **Triển khai phòng workflow v2 — V3 + V4** (08/11, nhánh `claude/room-deploy-v3`) — F 768–790: trên MẶT BẰNG GỐC bộ triển khai vẽ nét đứt bo góc ôm hình phòng,
   ký hiệu hướng nhìn HÌNH THOI 4 ô (mẫu người dùng gửi; ô mặt cắt tắt để trống) dưới tag, ký hiệu trích đoạn "01 / số khung" + leader. Bấm ký hiệu → mini panel
   (`TPA_ROOM_DEPLOY_MARKUP`): tắt hướng = tắt cả mặt cắt; nét đứt cách / bo góc mm giấy áp mọi bộ hoặc "Chỉ nét này"; số trích đoạn, đánh số lại; mẫu tự vẽ (block có

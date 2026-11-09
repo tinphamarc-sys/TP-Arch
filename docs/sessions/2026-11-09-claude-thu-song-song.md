@@ -27,3 +27,8 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
 ## Còn dở / việc tiếp theo
 - V5 bản vẽ chi tiết theo mẫu: câu 2 (mặt bằng phòng hiện có → Bố trí nội thất? mặt bằng kịch bản giữ / bỏ) — người dùng chưa trả lời.
 - Antigravity commit thẳng vào `main` (ee1f067, a55faa7 — ký hiệu hướng nhìn Ø 650, Scale = tỷ lệ) không qua PR / nhật ký — đã ghi HANDOFF.
+
+## Thêm (cùng phiên): ký hiệu hướng nhìn Ø 650 → Ø 700
+- Người dùng gửi ảnh panel ký hiệu hướng nhìn: "tăng đường kính này từ 650 lên 700". `DeployMarkupRules.ElevationRadius` = 3,5 (mm giấy, block 1:1); tâm chữ 4 ô
+  tỉ lệ theo R (0,585 R trên / dưới, 0,6 R hai bên), chữ cao giữ 2. Test sửa theo; 1109 xanh. Đã build + mở AutoCAD thử bằng THU-SONG-SONG; người dùng xem bằng ⟳
+  (F 794). Tên block băm theo hình → bộ cũ nhận block mới sau ⟳.
