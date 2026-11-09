@@ -137,7 +137,7 @@ namespace TPArch.Core.Project
     /// <summary>Thuộc tính của ký hiệu (block có thuộc tính — đối tác không có TP-Arch sửa được chữ, ADR-0010 / ADR-0011): toạ độ trong block.</summary>
     public sealed class DeployAttribute
     {
-        public DeployAttribute(string tag, string prompt, string value, Vector2 position, double height, bool centered = true)
+        public DeployAttribute(string tag, string prompt, string value, Vector2 position, double height, bool centered = true, double widthFactor = 1.0, string textStyle = "")
         {
             Tag = tag;
             Prompt = prompt;
@@ -145,6 +145,8 @@ namespace TPArch.Core.Project
             Position = position;
             Height = height;
             Centered = centered;
+            WidthFactor = widthFactor > 0 ? widthFactor : 1.0;
+            TextStyle = textStyle ?? string.Empty;
         }
 
         /// <summary>Tên thuộc tính (chữ HOA không dấu).</summary>
@@ -161,6 +163,15 @@ namespace TPArch.Core.Project
 
         /// <summary>true = căn giữa tại <see cref="Position"/>; false = căn trái, chân chữ tại <see cref="Position"/>.</summary>
         public bool Centered { get; }
+
+        /// <summary>Hệ số chiều rộng chữ (Width factor, mặc định 1.0; ký hiệu hướng nhìn chuẩn = 0.8).</summary>
+        public double WidthFactor { get; } = 1.0;
+
+        /// <summary>Kiểu chữ (Text style; rỗng = theo chuẩn chung hoặc Arial).</summary>
+        public string TextStyle { get; } = string.Empty;
+
+        /// <summary>true = Justification Center (AutoCAD: TextCenter + TextBase, chân chữ căn giữa); false = Middle Center (TextCenter + TextVerticalMid).</summary>
+        public bool UseCenterJustification { get; set; }
     }
 
     /// <summary>Loại ký hiệu + tiền tố tên block.</summary>

@@ -571,13 +571,13 @@ namespace TPArch.Core.Project
             string[] slots = Normalize(input.ElevSlots);
             if (slots.Any(s => s.Length > 0))
             {
-                double size = ElevationSize(input, t);
+                double size = ElevationSize(input, scale);
                 Vector2 at = markup.ElevPinned
                     ? markup.Elev
                     : LabelPlacement.Find(room, size, size, obstacles, input.TagAt - new Vector2(0, (TagHeight(input, t) / 2) + (size / 2) + (t * 0.5)));
                 view.Symbols.Add(input.ElevItem is DeploySymbolItem item
                     ? CustomSymbol(DeploySymbolKinds.Elevation, ElevId, at, item, slots, scale, input.AxisAngle)
-                    : ElevationSymbol(at, slots, t, input.AxisAngle));
+                    : ElevationSymbol(at, slots, scale, input.AxisAngle));
                 obstacles.Add(Square(at, size));
                 result.Elev = at;
                 result.HasElev = true;
@@ -610,8 +610,8 @@ namespace TPArch.Core.Project
         /// <summary>Hệ số chèn block tự vẽ: vẽ ở tỷ lệ lúc chọn → bản vẽ tỷ lệ khác thì to / nhỏ theo.</summary>
         public static double ItemScale(DeploySymbolItem item, double scale) => item.CaptureScale > 0 && scale > 0 ? scale / item.CaptureScale : 1;
 
-        private static double ElevationSize(DeployMarkupInput input, double t) =>
-            input.ElevItem is DeploySymbolItem item ? Math.Max(t, 2 * item.Radius * ItemScale(item, input.Scale > 0 ? input.Scale : 50)) : 2 * DiamondHalf(t);
+        private static double ElevationSize(DeployMarkupInput input, double scale) =>
+            input.ElevItem is DeploySymbolItem item ? Math.Max(scale * 2.0, 2 * item.Radius * ItemScale(item, scale)) : 2 * DiamondHalf(scale);
 
         private static string[] Normalize(string[]? slots)
         {
@@ -672,18 +672,21 @@ namespace TPArch.Core.Project
             return result;
         }
 
-        /// <summary>Nửa đường chéo hình thoi (tâm → đỉnh) của ký hiệu hướng nhìn mẫu.</summary>
-        public static double DiamondHalf(double t) => t * 1.5 * Math.Sqrt(2);
+        /// <summary>Nửa đường chéo hình thoi (tâm → đỉnh) của ký hiệu hướng nhìn mẫu: ở tỷ lệ 1/100 là 300 * sqrt(2) ≈ 424.26 (bán kính vòng tròn R = 300, đường kính 600).</summary>
+        public static double DiamondHalf(double scale) => 3.0 * scale * Math.Sqrt(2);
 
         /// <summary>
-        /// Ký hiệu hướng nhìn mẫu của tool (người dùng gửi ảnh 08/11): HÌNH THOI 4 đỉnh chỉ 4 hướng, vòng tròn nội tiếp, hai đường chéo chia 4 ô (trên / phải / dưới / trái), phần
-        /// giữa hình thoi và vòng tròn tô xám đậm; mỗi ô một thuộc tính HUONG1…4 — tên mặt cắt đang bật, ô tắt để trống (hình giữ nguyên). Xoay theo phương phòng.
+        /// Ký hiệu hướng nhìn mẫu của tool (quy chuẩn 09/11):
+        /// - Tỷ lệ 1/100: đường kính vòng tròn = 600 (R = 300), chiều cao chữ = 200 (2.0 * scale).
+        /// - Font: Arial, Width factor: 0.8, Justification: Center.
+        /// - HÌNH THOI 4 đỉnh chỉ 4 hướng, vòng tròn nội tiếp, hai đường chéo chia 4 ô (trên / phải / dưới / trái),
+        ///   phần giữa hình thoi và vòng tròn tô xám đậm; mỗi ô một thuộc tính HUONG1…4 — tên mặt cắt đang bật, ô tắt để trống (hình giữ nguyên). Xoay theo phương phòng.
         /// </summary>
-        public static DeploySymbol ElevationSymbol(Vector2 at, IReadOnlyList<string> slots, double t, double rotation)
+        public static DeploySymbol ElevationSymbol(Vector2 at, IReadOnlyList<string> slots, double scale, double rotation)
         {
             var symbol = new DeploySymbol(DeploySymbolKinds.Elevation, at) { Source = new DeploySource(SourceKind, ElevId), Rotation = rotation };
-            double r = t * 1.5;
-            double d = DiamondHalf(t);
+            double r = 3.0 * scale; // tỷ lệ 1/100 -> r = 300 (đường kính D = 600)
+            double d = DiamondHalf(scale);
             var diamond = new List<Vector2> { new Vector2(0, d), new Vector2(-d, 0), new Vector2(0, -d), new Vector2(d, 0) };
             for (int i = 0; i < 4; i++)
             {
@@ -703,11 +706,18 @@ namespace TPArch.Core.Project
 
             symbol.HatchLoops.Add(diamond);
             symbol.HatchLoops.Add(circle); // đảo — chỉ tô phần ngoài vòng tròn
+            double textHeight = 2.0 * scale; // tỷ lệ 1/100 -> h = 200
             for (int i = 0; i < 4; i++)
             {
                 var dir = new Vector2(Math.Cos(SlotAngles[i]), Math.Sin(SlotAngles[i]));
                 string value = slots != null && i < slots.Count ? slots[i] ?? string.Empty : string.Empty;
-                symbol.Attributes.Add(new DeployAttribute(SlotTags[i], "Mặt cắt hướng " + SlotNames[i].ToLowerInvariant(), value, dir * (r * 0.55), t * 0.95));
+                // Điểm chân chữ (baseline) khi căn Center để tâm chữ nằm tại r * 0.55
+                Vector2 pos = (dir * (r * 0.55)) - new Vector2(0, textHeight * 0.35);
+                var attr = new DeployAttribute(SlotTags[i], "Mặt cắt hướng " + SlotNames[i].ToLowerInvariant(), value, pos, textHeight, centered: true, widthFactor: 0.8, textStyle: "Arial")
+                {
+                    UseCenterJustification = true
+                };
+                symbol.Attributes.Add(attr);
             }
 
             return symbol;
