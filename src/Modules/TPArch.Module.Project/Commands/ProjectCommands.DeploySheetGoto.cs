@@ -16,9 +16,9 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace TPArch.Module.Project.Commands
 {
     /// <summary>
-    /// TPA_DEPLOY_SHEET_GOTO (gõ tắt BV, nút "Đến bản vẽ" ở mini panel trích đoạn — người dùng chốt 10/11): chọn ký hiệu trích đoạn (hoặc bất kỳ nét nào của bộ triển khai)
-    /// → zoom vừa khung bản vẽ ghi trên ký hiệu (số sửa tay → khung số đó, không → khung của bộ); bộ chưa đặt khung → zoom tới hình của bộ. Chỉ đổi khung nhìn
-    /// (không bước UNDO); ZOOM P về chỗ cũ như AutoCAD.
+    /// TPA_DEPLOY_SHEET_GOTO (phím Tab / nút "Đến bản vẽ" ở mini panel trích đoạn — người dùng chốt 10/11): chọn ký hiệu trích đoạn (hoặc bất kỳ nét nào của bộ triển khai)
+    /// → zoom vừa khung bản vẽ ghi trên ký hiệu (số sửa tay → khung số đó, không → khung của bộ); bộ chưa đặt khung → zoom tới hình của bộ. Bấm lần hai (panel báo
+    /// <see cref="DeployMarkupPanelHost.TakeGotoBack"/>) → về ký hiệu trích đoạn + nét đứt. Chỉ đổi khung nhìn; ZOOM P về chỗ cũ như AutoCAD.
     /// </summary>
     public sealed partial class ProjectCommands
     {
@@ -28,44 +28,68 @@ namespace TPArch.Module.Project.Commands
         {
             Run("đến bản vẽ của trích đoạn", (doc, ed, service) =>
             {
-                Database db = doc.Database;
-                IReadOnlyList<long> anchors = PanelAnchors(doc);
-                List<ObjectId>? picked = PickedForGoto(ed, anchors.Count > 0);
-                if (picked is null)
+                DeployMarkupPanelHost? panel = ProjectRuntime.MarkupPanel;
+                bool back = panel?.TakeGotoBack(doc) ?? false; // chiều quyết NGAY đầu lệnh (Tab / nút bấm lần hai = về)
+                bool? landed = null;
+                try
                 {
-                    return; // Esc
+                    landed = GotoSheet(doc, ed, back);
                 }
-
-                (Vector2 Min, Vector2 Max, string Label, bool Sheet)? target = doc.ReadOnly(tr => GotoTarget(tr, db, picked, anchors));
-                if (target is null)
+                finally
                 {
-                    ed.WriteMessage("\nTP-Arch: chọn ký hiệu trích đoạn (hoặc nét của bộ triển khai) rồi gõ lại lệnh.");
-                    TPArch.UI.Feedback.Toasts.Warning("Chưa nhận ra trích đoạn", "deploy.goto");
-                    return;
-                }
-
-                if (Convert.ToInt32(AcApp.GetSystemVariable("TILEMODE"), CultureInfo.InvariantCulture) == 0)
-                {
-                    try
-                    {
-                        AcApp.SetSystemVariable("TILEMODE", 1); // bản vẽ đặt trên Model (nguyên tắc giao diện 7)
-                    }
-                    catch (Autodesk.AutoCAD.Runtime.Exception)
-                    {
-                        ed.WriteMessage("\nTP-Arch: thoát Block Editor / REFEDIT trước rồi gõ lại.");
-                        return;
-                    }
-                }
-
-                (Vector2 min, Vector2 max, string label, bool sheet) = target.Value;
-                Vector2 pad = (max - min) * 0.04;
-                ZoomToBox(ed, min - pad, max + pad);
-                ed.WriteMessage($"\nTP-Arch: {label} — ZOOM P để về chỗ cũ.");
-                if (!sheet)
-                {
-                    TPArch.UI.Feedback.Toasts.Info("Chưa đặt khung bản vẽ — đã zoom tới hình của bộ", "deploy.goto");
+                    panel?.GotoDone(doc, landed); // luôn báo xong (Esc / lỗi → chiều giữ nguyên)
                 }
             });
+        }
+
+        private const string GotoSheetFrame = "sheet";
+
+        private const string GotoDrawing = "drawing";
+
+        private const string GotoBack = "back";
+
+        /// <summary>Zoom đến bản vẽ / về ký hiệu. Trả true = giờ ở bản vẽ (hoặc hình của bộ), false = ở ký hiệu, null = không zoom.</summary>
+        private static bool? GotoSheet(Autodesk.AutoCAD.ApplicationServices.Document doc, Editor ed, bool back)
+        {
+            Database db = doc.Database;
+            IReadOnlyList<long> anchors = PanelAnchors(doc);
+            List<ObjectId>? picked = PickedForGoto(ed, anchors.Count > 0);
+            if (picked is null)
+            {
+                return null; // Esc
+            }
+
+            (Vector2 Min, Vector2 Max, string Label, string Kind)? target = doc.ReadOnly(tr => GotoTarget(tr, db, picked, anchors, back));
+            if (target is null)
+            {
+                ed.WriteMessage("\nTP-Arch: chọn ký hiệu trích đoạn (hoặc nét của bộ triển khai) rồi gõ lại lệnh.");
+                TPArch.UI.Feedback.Toasts.Warning("Chưa nhận ra trích đoạn", "deploy.goto");
+                return null;
+            }
+
+            if (Convert.ToInt32(AcApp.GetSystemVariable("TILEMODE"), CultureInfo.InvariantCulture) == 0)
+            {
+                try
+                {
+                    AcApp.SetSystemVariable("TILEMODE", 1); // bản vẽ đặt trên Model (nguyên tắc giao diện 7)
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    ed.WriteMessage("\nTP-Arch: thoát Block Editor / REFEDIT trước rồi gõ lại.");
+                    return null;
+                }
+            }
+
+            (Vector2 min, Vector2 max, string label, string kind) = target.Value;
+            Vector2 pad = (max - min) * 0.04;
+            ZoomToBox(ed, min - pad, max + pad);
+            ed.WriteMessage($"\nTP-Arch: {label}.");
+            if (kind == GotoDrawing)
+            {
+                TPArch.UI.Feedback.Toasts.Info("Chưa đặt khung bản vẽ — đã zoom tới hình của bộ", "deploy.goto");
+            }
+
+            return kind != GotoBack;
         }
 
         /// <summary>Đối tượng đang chọn; không có mà mini panel đang mở (<paramref name="hasPanel"/>) → rỗng (dùng neo của panel); không → hỏi chọn. Esc → null.</summary>
@@ -95,7 +119,7 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Khung bao cần zoom + chữ báo; không nhận ra bộ triển khai → null. Chỉ đọc.</summary>
-        private static (Vector2 Min, Vector2 Max, string Label, bool Sheet)? GotoTarget(Transaction tr, Database db, IReadOnlyList<ObjectId> picked, IReadOnlyList<long> panelAnchors)
+        private static (Vector2 Min, Vector2 Max, string Label, string Kind)? GotoTarget(Transaction tr, Database db, IReadOnlyList<ObjectId> picked, IReadOnlyList<long> panelAnchors, bool back)
         {
             List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
             (ObjectId Id, RoomDeploy Deploy) found = default;
@@ -125,6 +149,26 @@ namespace TPArch.Module.Project.Commands
             }
 
             RoomDeploy deploy = found.Deploy;
+            if (back)
+            {
+                // Về ký hiệu trích đoạn + nét đứt bao phòng + leader của bộ (vùng đang trích).
+                var markup = new List<ObjectId>();
+                foreach (long handle in deploy.Handles)
+                {
+                    if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity
+                        && DeployRepresentation.Read(entity) is DeployTag tag && tag.View == DeployMarkupRules.ViewKey
+                        && (tag.SourceId == DeployMarkupRules.CalloutId || tag.SourceId == DeployMarkupRules.BoxId))
+                    {
+                        markup.Add(id);
+                    }
+                }
+
+                if (Extents(tr, markup) is { } area)
+                {
+                    return (area.Min, area.Max, "về ký hiệu trích đoạn", GotoBack);
+                }
+            }
+
             var frames = new List<(long Handle, string Number)>();
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
             foreach (ObjectId id in model)
@@ -154,7 +198,7 @@ namespace TPArch.Module.Project.Commands
             if (sheet != 0 && db.TryGetObjectId(new Handle(sheet), out ObjectId sheetId) && !sheetId.IsErased && Extents(tr, new[] { sheetId }) is { } frame)
             {
                 string number = frames.FirstOrDefault(f => f.Handle == sheet).Number;
-                return (frame.Min, frame.Max, string.IsNullOrEmpty(number) ? "đến khung bản vẽ" : "đến bản vẽ " + number, true);
+                return (frame.Min, frame.Max, string.IsNullOrEmpty(number) ? "đến khung bản vẽ" : "đến bản vẽ " + number, GotoSheetFrame);
             }
 
             // Bộ chưa đặt khung (hoặc khung đã xóa): zoom tới hình của bộ — neo + nét rời, trừ ký hiệu trên mặt bằng gốc.
@@ -168,7 +212,7 @@ namespace TPArch.Module.Project.Commands
                 }
             }
 
-            return Extents(tr, parts) is { } box ? (box.Min, box.Max, "bộ chưa đặt khung bản vẽ — zoom tới hình của bộ", false) : ((Vector2, Vector2, string, bool)?)null;
+            return Extents(tr, parts) is { } box ? (box.Min, box.Max, "bộ chưa đặt khung bản vẽ — zoom tới hình của bộ", GotoDrawing) : ((Vector2, Vector2, string, string)?)null;
         }
 
         private static (Vector2 Min, Vector2 Max)? Extents(Transaction tr, IEnumerable<ObjectId> ids)

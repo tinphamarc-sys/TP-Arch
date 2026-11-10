@@ -109,14 +109,25 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
-        public void Version6_Adds_Deploy_Sheet_Goto_Alias_When_Free()
+        public void Version7_Drops_Trial_BV_Alias_And_Sheet_Toggle_Defaults_To_Tab()
         {
-            ShortcutSet v6 = ShortcutRules.Deserialize("{\"version\":6,\"aliases\":[{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
-            ShortcutSet taken = ShortcutRules.Deserialize("{\"version\":6,\"aliases\":[{\"alias\":\"BV\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+            ShortcutSet v7 = ShortcutRules.Deserialize(
+                "{\"version\":7,\"aliases\":[{\"alias\":\"BV\",\"command\":\"TPA_DEPLOY_SHEET_GOTO\"},{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+            ShortcutSet other = ShortcutRules.Deserialize("{\"version\":7,\"aliases\":[{\"alias\":\"BV\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
 
-            Assert.Equal("TPA_DEPLOY_SHEET_GOTO", ShortcutRules.CommandOf(v6, "BV"));
-            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(taken, "BV")); // gõ tắt người dùng đã dùng → giữ
-            Assert.Equal("BV", ShortcutRules.AliasOf(ShortcutRules.Defaults(), "TPA_DEPLOY_SHEET_GOTO"));
+            Assert.Null(ShortcutRules.CommandOf(v7, "BV")); // gõ tắt BV của bản thử → bỏ (đổi sang phím Tab)
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(v7, "TT"));
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(other, "BV")); // BV người dùng đặt cho lệnh khác → giữ
+            Assert.Equal("Tab", ShortcutRules.KeyOf(v7, ToolActions.SheetToggle));
+            Assert.Equal("Tab", ShortcutRules.KeyOf(ShortcutRules.Defaults(), ToolActions.SheetToggle));
+            Assert.Equal(string.Empty, ShortcutRules.AliasOf(ShortcutRules.Defaults(), "TPA_DEPLOY_SHEET_GOTO"));
+
+            // Bấm ngoài lệnh: chỉ Tab — gán chữ sẽ nuốt chữ đầu lệnh AutoCAD → báo lỗi + vẫn dùng Tab.
+            ShortcutSet letter = ShortcutRules.Defaults();
+            letter.Keys.First(k => k.Action == ToolActions.SheetToggle).Key = "L";
+            Assert.Equal("Tab", ShortcutRules.KeyOf(letter, ToolActions.SheetToggle));
+            Assert.Contains(ShortcutRules.Problems(letter), p => p.Contains("chỉ gán được Tab"));
+            Assert.Empty(ShortcutRules.Problems(ShortcutRules.Defaults()));
         }
 
         [Fact]

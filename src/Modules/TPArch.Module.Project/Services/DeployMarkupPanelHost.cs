@@ -25,9 +25,19 @@ namespace TPArch.Module.Project.Services
         private readonly DeployMarkupQuickViewModel _viewModel = new DeployMarkupQuickViewModel();
         private QuickPanelWindow? _window;
 
+        /// <summary>Phím "Đến / về bản vẽ" (mặc định Tab) — chỉ gắn khi panel trích đoạn đang mở.</summary>
+        private readonly CalloutTabHook _tabHook;
+
+        /// <summary>Đang ở khung bản vẽ (lần bấm sau = về ký hiệu + nét đứt).</summary>
+        private bool _atSheet;
+
+        /// <summary>Đã gửi lệnh đến / về bản vẽ, chưa chạy xong — Tab / nút bấm thêm bị bỏ qua (giữ chiều đúng với khung nhìn).</summary>
+        private bool _gotoPending;
+
         public DeployMarkupPanelHost(ICommandSender commands)
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+            _tabHook = new CalloutTabHook(ToggleSheet, CanHandleKey);
             _viewModel.Changed += OnChanged;
             _viewModel.GotoSheetRequested += OnGotoSheet;
             QuickPanelWindow.AnyShown += OnAnyShown;
@@ -58,9 +68,51 @@ namespace TPArch.Module.Project.Services
             return patches;
         }
 
+        /// <summary>Lệnh TPA_DEPLOY_SHEET_GOTO hỏi chiều lúc chạy: true = về ký hiệu trích đoạn + nét đứt (đang ở bản vẽ), false = đến khung bản vẽ.</summary>
+        public bool TakeGotoBack(Document doc) => _atSheet && IsEditing && ReferenceEquals(Owner, doc);
+
+        /// <summary>
+        /// Lệnh báo xong (luôn gọi, kể cả hủy / lỗi): <paramref name="atSheet"/> = khung nhìn giờ ở bản vẽ (true) / ở ký hiệu (false) / không đổi (null). Chiều lần bấm sau +
+        /// dòng nhắc đổi theo — chỉ khi zoom thật.
+        /// </summary>
+        public void GotoDone(Document doc, bool? atSheet)
+        {
+            _gotoPending = false;
+            if (atSheet is bool value && IsEditing && ReferenceEquals(Owner, doc))
+            {
+                _atSheet = value;
+                if (_window != null)
+                {
+                    UpdateGotoHints(_window);
+                }
+            }
+        }
+
+        /// <summary>Tab đến vùng vẽ của đúng bản vẽ có panel đang hiện (không phải Properties / palette / bản vẽ khác).</summary>
+        private bool CanHandleKey(IntPtr hwnd)
+        {
+            Document? active = AcApp.DocumentManager.MdiActiveDocument;
+            if (!IsEditing || _window?.IsVisible != true || active is null || !ReferenceEquals(active, Owner))
+            {
+                return false;
+            }
+
+            IntPtr view = active.Window.Handle;
+            return hwnd == view || IsChild(view, hwnd);
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool IsChild(IntPtr parent, IntPtr window);
+
         public void ShowEdit(Document doc, DeployMarkupInfo info, IReadOnlyList<long> anchors)
         {
             bool wasEditing = IsEditing && _window != null && _window.IsVisible;
+            if (!wasEditing || !ReferenceEquals(Owner, doc) || info.Kind != Kind || !anchors.SequenceEqual(Anchors))
+            {
+                _atSheet = false; // ký hiệu khác → lần bấm đầu là đến bản vẽ
+                _gotoPending = false;
+            }
+
             IsEditing = true;
             Owner = doc;
             Anchors = anchors;
@@ -68,15 +120,16 @@ namespace TPArch.Module.Project.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "deploy.markup";
             window.SetHeader(KindTitle(info.Kind), info.Title, MarkupIcon);
-            ShortcutSet shortcuts = ToolShortcuts.Current;
-            string gotoAlias = ShortcutRules.AliasOf(shortcuts, ProjectCommandNames.DeploySheetGoto);
-            _viewModel.GotoTip = ShortcutRules.Tooltip(shortcuts, ProjectCommandNames.DeploySheetGoto, "Đến bản vẽ");
-            window.SetHints(info.Kind == DeployMarkupRules.BoxId
-                ? new[] { ("Esc", "Bỏ chọn"), (string.Empty, "Ẩn / hiện ở ký hiệu trích đoạn") }
-                : info.Kind == DeployMarkupRules.CalloutId
-                    ? new[] { ("Esc", "Bỏ chọn"), (gotoAlias, gotoAlias.Length > 0 ? "Đến bản vẽ" : string.Empty), (string.Empty, "Bấm đúp sửa chữ") }
-                        .Where(h => h.Item2.Length > 0).ToArray()
-                    : new[] { ("Esc", "Bỏ chọn"), (string.Empty, "MOVE để dời, bấm đúp sửa chữ") });
+            UpdateGotoHints(window);
+            if (info.Kind == DeployMarkupRules.CalloutId)
+            {
+                _tabHook.Attach();
+            }
+            else
+            {
+                _tabHook.Detach();
+            }
+
             _viewModel.Load(info);
             if (!wasEditing)
             {
@@ -106,12 +159,16 @@ namespace TPArch.Module.Project.Services
             Owner = null;
             Anchors = Array.Empty<long>();
             _sent = false;
+            _atSheet = false;
+            _gotoPending = false;
+            _tabHook.Detach();
             _window?.Hide();
         }
 
         public void Dispose()
         {
             QuickPanelWindow.AnyShown -= OnAnyShown;
+            _tabHook.Dispose();
             IsEditing = false;
             try
             {
@@ -164,16 +221,35 @@ namespace TPArch.Module.Project.Services
             return window;
         }
 
-        /// <summary>Nút "Đến bản vẽ": lệnh riêng chỉ đổi khung nhìn (không bước UNDO); ký hiệu vẫn đang chọn → lệnh lấy vùng chọn, mất thì lấy neo của panel.</summary>
-        private void OnGotoSheet(object? sender, EventArgs e)
+        private void OnGotoSheet(object? sender, EventArgs e) => ToggleSheet();
+
+        /// <summary>
+        /// Nút "Đến bản vẽ" / phím Tab (người dùng chốt 10/11): lần đầu zoom tới khung bản vẽ, lần sau về ký hiệu trích đoạn + nét đứt, cứ thế đổi qua lại. Lệnh riêng chỉ đổi khung
+        /// nhìn; ký hiệu vẫn đang chọn (lệnh lấy vùng chọn, mất thì lấy neo của panel).
+        /// </summary>
+        private void ToggleSheet()
         {
-            if (!IsEditing)
+            if (!IsEditing || Kind != DeployMarkupRules.CalloutId || _gotoPending || _window?.IsVisible != true)
             {
                 return;
             }
 
+            _gotoPending = true; // chiều do lệnh quyết lúc chạy (TakeGotoBack), đổi sau khi zoom xong (GotoDone)
             _commands.Send(ProjectCommandNames.DeploySheetGoto);
             QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Chú thích nút + dòng nhắc theo chiều bấm tiếp theo ("Tab Đến bản vẽ" / "Tab Về trích đoạn").</summary>
+        private void UpdateGotoHints(QuickPanelWindow window)
+        {
+            string key = ToolShortcuts.KeyName(ToolActions.SheetToggle);
+            string next = _atSheet ? "Về trích đoạn" : "Đến bản vẽ";
+            _viewModel.GotoTip = key.Length > 0 ? next + " · " + key : next;
+            window.SetHints(Kind == DeployMarkupRules.BoxId
+                ? new[] { ("Esc", "Bỏ chọn"), (string.Empty, "Ẩn / hiện ở ký hiệu trích đoạn") }
+                : Kind == DeployMarkupRules.CalloutId
+                    ? new[] { ("Esc", "Bỏ chọn"), (key, next), (string.Empty, "Bấm đúp sửa chữ") }
+                    : new[] { ("Esc", "Bỏ chọn"), (string.Empty, "MOVE để dời, bấm đúp sửa chữ") });
         }
 
         private void OnChanged(object? sender, DeployMarkupPatch patch)

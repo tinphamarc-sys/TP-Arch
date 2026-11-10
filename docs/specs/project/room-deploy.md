@@ -328,3 +328,10 @@ Người dùng: "khi click vào BV-13 thì khung nhìn làm việc tự move zoo
   một chạm khi đang chọn (ngoài lệnh) — sẽ nuốt chữ người dùng gõ lệnh AutoCAD (vd. chọn rồi gõ M = MOVE), trái AGENTS.md mục 20. Bấm đúp vẫn là EATTEDIT.
 - Lệnh `TPA_DEPLOY_SHEET_GOTO` (`Commands/ProjectCommands.DeploySheetGoto.cs`, UsePickSet, không bước UNDO): ký hiệu (hoặc nét / neo bất kỳ của bộ) → khung bản vẽ: số bản vẽ
   sửa tay → khung có số hiệu đó, không → khung của bộ (`DeployMarkupRules.SheetTarget`); chưa đặt khung → hình của bộ. Đang ở layout → về Model. ZOOM P về chỗ cũ.
+
+**Đổi 10/11 (cùng ngày):** người dùng "đổi lại lệnh tắt BV thành nút Tab — chọn ký hiệu hiện mini panel, bấm Tab chuyển qua vị trí bản vẽ, Tab lại thì zoom quay lại ký hiệu và vùng
+bao đang trích đoạn". Bỏ gõ tắt BV (`ShortcutSet` v8 xóa BV của bản thử). Phím một chạm `ToolActions.SheetToggle` (bảng ⌨ Phím tắt, CHỈ gán được Tab — thao tác ngoài lệnh,
+chữ / số sẽ nuốt chữ đầu lệnh AutoCAD: `ToolActions.OutsideCommand`) qua `Services/CalloutTabHook` — chỉ gắn khi panel trích đoạn mở; chặn Tab trần (không Ctrl / Shift / Alt),
+không lặp khi giữ, phím đến vùng vẽ của đúng bản vẽ có panel, CMDACTIVE = 0 + Editor.IsQuiescent, chưa gõ dở ở dòng lệnh. Tab / nút: lần đầu đến khung bản vẽ, lần sau về
+ký hiệu trích đoạn + nét đứt (khung bao ký hiệu, leader, nét đứt), cứ thế đổi qua lại; chiều do lệnh quyết lúc chạy (`TakeGotoBack`) và chỉ đổi khi zoom xong (`GotoDone`).
+Dòng nhắc panel "Tab Đến bản vẽ" / "Tab Về trích đoạn". Mỗi lần là một bước UNDO như ZOOM của AutoCAD.

@@ -103,3 +103,8 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
 - Soát `cad-api-reviewer`: bỏ NoUndoMarker (đổi TILEMODE phải có mốc UNDO), thêm Redraw (giữ vùng chọn), dùng neo panel trước khi hỏi, Esc êm, khung tối thiểu, TILEMODE
   lỗi (Block Editor) báo ngắn. `ui-reviewer`: toast khi không nhận ra / chưa có khung, dòng nhắc thống nhất, icon cân giữa. Đã sửa hết.
 - AutoCAD 2021 thử (kịch bản): chọn trích đoạn BV-07 → tâm màn hình = tâm khung BV-07 (25710, −10087); BV-04 → (63986, 9241); ZOOM P về lại. Mục F 812–813.
+- Đổi cùng ngày: người dùng "đổi BV thành nút Tab; Tab đến bản vẽ, Tab lại về ký hiệu + vùng bao trích đoạn". Bỏ gõ tắt BV (ShortcutSet v8), thêm `ToolActions.SheetToggle`
+  (chỉ gán Tab — `OutsideCommand`), `Services/CalloutTabHook` (gắn khi panel trích đoạn mở). Lệnh: chiều quyết lúc chạy (`TakeGotoBack`), báo xong `GotoDone` trong finally;
+  chế độ "về" zoom khung bao ký hiệu + leader + nét đứt. Soát `cad-api-reviewer` → đã sửa: Ctrl / Shift / Alt + Tab không chặn, phím lặp không chặn, chỉ vùng vẽ của bản vẽ có
+  panel (Tab trong Properties để nguyên), CMDACTIVE + IsQuiescent (LISP / script), try/catch trong sự kiện, chống bấm dồn (`_gotoPending`), trạng thái chỉ đổi khi zoom thật.
+  Tab thật chưa thử tự động được (kịch bản không mở mini panel) → F 812–813.

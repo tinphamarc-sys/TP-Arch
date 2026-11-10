@@ -898,8 +898,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 809 | Bấm leader của trích đoạn → Properties; phòng có nét đứt bo góc | Loại Leader, Dim style TPA_TK_LEADER_<tỷ lệ>, Arrow = Dot; chấm tròn nằm ĐÚNG trên nét đứt (cả khi gần góc bo); MOVE ký hiệu rồi ⟳ → leader nối lại |
 | 810 | Bấm ký hiệu trích đoạn → mini panel ô "Tên": gõ "CHI TIẾT WC" Enter; rồi bấm ↺ | Chữ trên vai leader đổi, vai dài theo chữ; ↺ về "CHI TIẾT <tên phòng>". EATTEDIT sửa TEN_CT rồi ⟳ → giữ chữ đã sửa |
 | 811 | MOVE ký hiệu trích đoạn sang phía bên kia nét đứt → ⟳ | Tên chi tiết chuyển sang phía nét đứt (luôn nằm giữa ký hiệu và nét đứt), leader nối lại |
-| 812 | Bấm ký hiệu trích đoạn (vd. BV-13) → mini panel bấm icon khung có mũi tên cạnh ô Số bản vẽ (rê chuột: "Đến bản vẽ · BV") | Màn hình zoom vừa khung bản vẽ BV-13; ZOOM P về chỗ cũ; Ctrl+Z không phải bấm thêm lần nào |
-| 813 | Chọn ký hiệu trích đoạn → gõ BV Space; bộ chưa đặt khung → gõ BV | Zoom tới khung bản vẽ; bộ chưa có khung → zoom tới hình của bộ. Số bản vẽ sửa tay thành số khung khác → zoom tới khung đó. Gõ tắt BV có trong ⌨ Phím tắt |
+| 812 | Bấm ký hiệu trích đoạn (vd. BV-13) → mini panel hiện → nhấn Tab | Màn hình zoom vừa khung BV-13, ký hiệu vẫn đang chọn, dòng nhắc panel đổi "Tab Về trích đoạn"; nhấn Tab lần nữa → về ký hiệu + nét đứt bao phòng; Tab tiếp → lại đến bản vẽ |
+| 813 | Panel trích đoạn đang mở: gõ "L" rồi Tab (tự hoàn tất lệnh); Ctrl+Tab; Tab trong ô Properties; bấm icon khung có mũi tên cạnh Số bản vẽ; bộ chưa đặt khung | Tab hoàn tất lệnh / Ctrl+Tab chuyển bản vẽ / Tab trong Properties chạy như AutoCAD bình thường; icon = như Tab; chưa có khung → zoom tới hình của bộ + thông báo. ⌨ Phím tắt có dòng "Đến / về bản vẽ — Tab", không còn gõ tắt BV |
 
 ## G. Gửi kết quả cho Claude
 
