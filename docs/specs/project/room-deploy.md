@@ -293,3 +293,18 @@ chữ lủng củng, sắp xếp không khoa học; thêm nút icon chỉnh chuy
 3. **⚙ cạnh tên panel mở rộng phần "Nét" ngay trong panel** (nhớ mở / đóng trên máy): Độ dày (polyline global width, mm giấy × tỷ lệ, mặc định 0,25), Kiểu nét (theo
    layer / kiểu nét của bản vẽ + chuẩn), Tỉ lệ nét (Tự = theo tỷ lệ bản vẽ, hoặc số), Layer (mặc định layer viền của tool), Màu (theo layer / màu AutoCAD). Theo phạm vi như
    Cách tường / Bo góc. Dữ liệu `DeployLineStyle` (trong `DeployMarkup.Line` + kiểu chung `DeployMarkupStyle.Line`).
+
+### V4c — ký hiệu trích đoạn theo quy chuẩn (10/11)
+
+Người dùng gửi mẫu block "trich2" (3 ảnh): "điều chỉnh kí hiệu trích đoạn theo quy chuẩn giống kí hiệu hướng và theo ảnh". Sửa theo mẫu (không hỏi — chỉnh hình theo ảnh):
+- **Block 1:1 mm giấy, Scale Uniformly, Scale X/Y/Z = tỷ lệ bản vẽ** (như ký hiệu hướng nhìn). 1/100: vòng trong Ø800 (R 4 mm giấy) + vạch ngang chia đôi — layer 0 ByBlock
+  (theo layer ký hiệu); vòng ngoài Ø900 (R 4,5) nét mảnh — layer nét mảnh, màu theo layer; chữ cao 200 (2 mm giấy), Arial, Width factor 0,8, Justification Center, layer chữ;
+  trên = số chi tiết SO_CT (chân chữ cách vạch 0,5), dưới = số bản vẽ SO_BV (đỉnh chữ cách vạch 0,5). Tag giữ nguyên (bản vẽ / đối tác cũ không vỡ).
+- **Leader = đối tượng Leader của AutoCAD** (không còn 2 nét Line): đầu **Dot** cỡ 1 mm giấy (100 ở 1/100) nằm trên nét đứt, gãy một lần, chạm vòng trong; layer ký hiệu; kiểu dim
+  riêng `TPA_TK_LEADER_<tỷ lệ>` (Dimscale = tỷ lệ, Dimasz 1, Dimldrblk `_DOT`, màu theo layer) — đối tác kéo grip / đổi đầu mũi tên bằng Properties như leader vẽ tay.
+  Block `_DOT` chưa có thì cho AutoCAD tự tạo (`TPArch.Cad.AutoCAD.ArrowBlocks`: đặt tạm DIMBLK rồi trả lại).
+- Bản vẽ cũ: ký hiệu mẫu của tool vẽ theo quy chuẩn cũ (`DeployMarkupRules.IsOutdatedBlock` — cùng tiền tố, khác tên băm mẫu hiện tại) → bộ theo dõi coi là cần ⟳ → tự vẽ lại
+  theo mẫu mới (leader cũ dạng Line xóa theo). Block người dùng tự vẽ không đụng.
+- Core: `DeployMarkupRules.CalloutSymbol(at, detail, sheet, scale)`, hằng `CalloutRadius` / `CalloutOuterRadius` / `CalloutTextHeight` / `CalloutTextGap` / `LeaderDotPaper`,
+  `LeaderPoints` (điểm từ đầu chấm), `DeployLeader` + `RoomViewDrawing.Leaders`, `DeploySymbol.ThinCircles`.
+- Lưu ý: chữ số bản vẽ dài (vd. "KT.01.01" — 8 ký tự) sát vòng trong ở hai góc dưới, như mẫu người dùng gửi.

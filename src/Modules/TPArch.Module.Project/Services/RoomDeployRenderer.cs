@@ -118,6 +118,16 @@ namespace TPArch.Module.Project.Services
                     }
 
                     break;
+                case Leader leader:
+                    for (int i = 0; i < leader.NumVertices; i++)
+                    {
+                        Point3d p = leader.VertexAt(i);
+                        numbers.AddRange(new[] { p.X, p.Y });
+                    }
+
+                    numbers.AddRange(new[] { leader.Dimasz, leader.HasArrowHead ? 1.0 : 0.0 });
+                    text = leader.DimensionStyleName + "|" + leader.Dimldrblk.Handle.ToString(); // đổi kiểu dim / đầu mũi tên bằng Properties = sửa tay → ⟳ giữ
+                    break;
                 case RotatedDimension dim:
                     numbers.AddRange(new[] { dim.XLine1Point.X, dim.XLine1Point.Y, dim.XLine2Point.X, dim.XLine2Point.Y, dim.DimLinePoint.X, dim.DimLinePoint.Y });
                     text = dim.DimensionText;
@@ -418,6 +428,13 @@ namespace TPArch.Module.Project.Services
             }
 
             index = 0;
+            foreach (DeployLeader leader in view.Leaders.Where(l => l.Points.Count >= 2))
+            {
+                DeployLeader captured = leader;
+                Put($"{key}/LD/{index++}", leader.Source, DeployLayers.Symbol, () => LeaderEntity(space, captured, o, scale));
+            }
+
+            index = 0;
             foreach (DeployHatch hatch in view.Hatches)
             {
                 DeployHatch captured = hatch;
@@ -586,7 +603,7 @@ namespace TPArch.Module.Project.Services
                 ObjectId existing = table[name];
                 var current = (BlockTableRecord)_tr.GetObject(existing, OpenMode.ForRead);
                 bool hasGeometry = current.Cast<ObjectId>().Any(e => !e.IsErased && !(_tr.GetObject(e, OpenMode.ForRead) is AttributeDefinition));
-                if (!hasGeometry && (symbol.Lines.Count > 0 || symbol.Circles.Count > 0 || symbol.Fills.Count > 0))
+                if (!hasGeometry && (symbol.Lines.Count > 0 || symbol.Circles.Count > 0 || symbol.ThinCircles.Count > 0 || symbol.Fills.Count > 0))
                 {
                     current.UpgradeOpen();
                     AddSymbolGeometry(current, symbol, zero);
@@ -644,7 +661,8 @@ namespace TPArch.Module.Project.Services
 
             foreach (ObjectId entityId in block)
             {
-                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition) && !(entity is Hatch)) // vùng tô giữ xám (V4)
+                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition) && !(entity is Hatch) // vùng tô giữ xám (V4)
+                    && entity.LayerId == zero) // vòng nét mảnh giữ màu layer của nó
                 {
                     entity.ColorIndex = 0; // ByBlock
                 }
@@ -694,6 +712,16 @@ namespace TPArch.Module.Project.Services
                 _tr.AppendTo(block, entity);
                 entity.ColorIndex = 0; // ByBlock
             }
+
+            // Vòng nét mảnh (vòng ngoài ký hiệu trích đoạn): layer nét mảnh, màu theo layer — xám như mẫu người dùng gửi 10/11.
+            foreach ((Vector2 center, double radius) in symbol.ThinCircles)
+            {
+                var circle = new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius);
+                circle.SetDatabaseDefaults(_db);
+                circle.LayerId = DeployLayer(nameof(DeployStroke.Thin));
+                _tr.AppendTo(block, circle);
+                circle.ColorIndex = 256;
+            }
         }
 
         /// <summary>
@@ -735,6 +763,101 @@ namespace TPArch.Module.Project.Services
             table.UpgradeOpen();
             ObjectId id = table.Add(style);
             _tr.AddNewlyCreatedDBObject(style, true);
+            return id;
+        }
+
+        /// <summary>
+        /// Leader chấm tròn (ký hiệu trích đoạn → nét đứt, người dùng chốt 10/11 theo mẫu): đối tượng Leader chuẩn, layer ký hiệu, kiểu dim <c>TPA_TK_LEADER_&lt;tỷ lệ&gt;</c>
+        /// (đầu Dot cỡ <see cref="DeployLeader.ArrowPaper"/> mm giấy × tỷ lệ) — đối tác kéo grip / đổi đầu mũi tên bằng Properties như leader vẽ tay.
+        /// </summary>
+        private Entity LeaderEntity(BlockTableRecord space, DeployLeader leader, Vector2 o, double scale)
+        {
+            var entity = new Leader();
+            foreach (Vector2 p in leader.Points)
+            {
+                entity.AppendVertex((p + o).ToPoint3d());
+            }
+
+            Append(space, entity, DeployLayer(DeployLayers.Symbol));
+            entity.DimensionStyle = EnsureLeaderStyle(scale, leader.ArrowPaper); // SetDatabaseDefaults đặt về kiểu hiện hành
+            entity.HasArrowHead = true;
+            try
+            {
+                entity.EvaluateLeader();
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Leader vẫn đúng điểm; AutoCAD tự tính lại lúc vẽ.
+            }
+
+            return entity;
+        }
+
+        /// <summary>
+        /// Kiểu dim của leader triển khai: đầu Dot cỡ <paramref name="arrowPaper"/> mm giấy, màu theo layer. Có rồi thì dùng nguyên —
+        /// người dùng / đối tác chỉnh kiểu này thì giữ. AutoCAD không tạo được <c>_DOT</c> (bảng block đang mở trong giao dịch, bản vẽ không đang mở) → chấm của tool.
+        /// </summary>
+        private ObjectId EnsureLeaderStyle(double scale, double arrowPaper)
+        {
+            string name = "TPA_TK_LEADER_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
+            var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            ObjectId dot = ArrowBlocks.Get(_tr, _db, ArrowBlocks.Dot);
+            if (dot.IsNull)
+            {
+                dot = FallbackDot();
+            }
+
+            var style = new DimStyleTableRecord
+            {
+                Name = name,
+                Dimscale = scale,
+                Dimasz = arrowPaper,
+                Dimtsz = 0,
+                Dimtxt = 2.0,
+                Dimgap = 0.6,
+                Dimtxsty = _db.Textstyle,
+                Dimclrd = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+                Dimclre = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+                Dimclrt = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+            };
+            if (!dot.IsNull)
+            {
+                style.Dimldrblk = dot;
+            }
+
+            table.UpgradeOpen();
+            ObjectId id = table.Add(style);
+            _tr.AddNewlyCreatedDBObject(style, true);
+            return id;
+        }
+
+        /// <summary>Chấm tròn đặc của tool (block mũi tên tự định nghĩa <c>TPA_TK_CHAM</c>, đường kính 1, layer 0 ByBlock) — dự phòng khi không có <c>_DOT</c>.</summary>
+        private ObjectId FallbackDot()
+        {
+            const string name = "TPA_TK_CHAM";
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            table.UpgradeOpen();
+            var block = new BlockTableRecord { Name = name, Comments = "TP-Arch: đầu leader chấm tròn (dùng khi bản vẽ chưa có mũi tên Dot của AutoCAD)." };
+            ObjectId id = table.Add(block);
+            _tr.AddNewlyCreatedDBObject(block, true);
+            var dot = new Polyline();
+            dot.SetDatabaseDefaults(_db);
+            dot.AddVertexAt(0, new Point2d(-0.25, 0), 1, 0.5, 0.5);
+            dot.AddVertexAt(1, new Point2d(0.25, 0), 1, 0.5, 0.5);
+            dot.Closed = true;
+            dot.LayerId = _db.LayerZero;
+            _tr.AppendTo(block, dot);
+            dot.ColorIndex = 0; // ByBlock
             return id;
         }
 

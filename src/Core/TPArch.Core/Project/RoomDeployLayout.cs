@@ -115,6 +115,27 @@ namespace TPArch.Core.Project
         public DeployLineStyle? Line { get; set; }
     }
 
+    /// <summary>
+    /// Leader (đối tượng Leader của AutoCAD — đối tác kéo grip được): điểm ĐẦU là đầu chấm tròn (nằm trên nét được chỉ), điểm cuối chạm ký hiệu. Chấm
+    /// <see cref="ArrowPaper"/> mm giấy × tỷ lệ bản vẽ (kiểu dim của leader).
+    /// </summary>
+    public sealed class DeployLeader
+    {
+        public DeployLeader(IEnumerable<Vector2> points, double arrowPaper, DeploySource source)
+        {
+            Points = (points ?? Enumerable.Empty<Vector2>()).ToList();
+            ArrowPaper = arrowPaper > 0 ? arrowPaper : 1;
+            Source = source;
+        }
+
+        public List<Vector2> Points { get; }
+
+        /// <summary>Cỡ chấm đầu leader (mm giấy).</summary>
+        public double ArrowPaper { get; }
+
+        public DeploySource Source { get; }
+    }
+
     public sealed class DeployText
     {
         public DeployText(string text, Vector2 at, double height, double rotation = 0)
@@ -232,6 +253,9 @@ namespace TPArch.Core.Project
 
         public List<(Vector2 Center, double Radius)> Circles { get; } = new List<(Vector2 Center, double Radius)>();
 
+        /// <summary>Vòng nét mảnh — layer nét mảnh (xám), không theo màu layer ký hiệu như <see cref="Circles"/> (vòng ngoài ký hiệu trích đoạn).</summary>
+        public List<(Vector2 Center, double Radius)> ThinCircles { get; } = new List<(Vector2 Center, double Radius)>();
+
         /// <summary>Vùng tô đặc (tam giác / mũi tên).</summary>
         public List<List<Vector2>> Fills { get; } = new List<List<Vector2>>();
 
@@ -263,6 +287,7 @@ namespace TPArch.Core.Project
                 var numbers = new List<double>();
                 numbers.AddRange(Lines.SelectMany(l => new[] { l.Start.X, l.Start.Y, l.End.X, l.End.Y }));
                 numbers.AddRange(Circles.SelectMany(c => new[] { c.Center.X, c.Center.Y, c.Radius }));
+                numbers.AddRange(ThinCircles.SelectMany(c => new[] { c.Center.X, c.Center.Y, -c.Radius }));
                 numbers.AddRange(Fills.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
                 numbers.AddRange(HatchLoops.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
                 numbers.AddRange(Attributes.SelectMany(a => new[] { a.Position.X, a.Position.Y, a.Height, a.Centered ? 1.0 : 0.0 }));
@@ -284,7 +309,7 @@ namespace TPArch.Core.Project
         {
             var points = new List<Vector2>();
             points.AddRange(Lines.SelectMany(l => new[] { l.Start, l.End }));
-            points.AddRange(Circles.SelectMany(c => new[] { c.Center - new Vector2(c.Radius, c.Radius), c.Center + new Vector2(c.Radius, c.Radius) }));
+            points.AddRange(Circles.Concat(ThinCircles).SelectMany(c => new[] { c.Center - new Vector2(c.Radius, c.Radius), c.Center + new Vector2(c.Radius, c.Radius) }));
             points.AddRange(Fills.SelectMany(f => f));
             points.AddRange(HatchLoops.SelectMany(f => f));
             foreach (DeployAttribute a in Attributes)
@@ -509,6 +534,9 @@ namespace TPArch.Core.Project
         public int EdgeIndex { get; set; } = -1;
 
         public List<DeployLine> Lines { get; } = new List<DeployLine>();
+
+        /// <summary>Leader có chấm tròn (ký hiệu trích đoạn → nét đứt bao phòng).</summary>
+        public List<DeployLeader> Leaders { get; } = new List<DeployLeader>();
 
         public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
 
@@ -2374,6 +2402,7 @@ namespace TPArch.Core.Project
         {
             var points = new List<Vector2>();
             points.AddRange(view.Lines.SelectMany(l => new[] { l.Line.Start, l.Line.End }));
+            points.AddRange(view.Leaders.SelectMany(l => l.Points));
             points.AddRange(view.Hatches.SelectMany(h => h.Outer));
             points.AddRange(view.Polylines.SelectMany(p => p.Points));
             points.AddRange(view.Footprints.SelectMany(f => f));

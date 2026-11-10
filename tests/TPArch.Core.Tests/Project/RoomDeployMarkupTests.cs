@@ -132,11 +132,14 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("KT-08", callout.Attributes.Single(a => a.Tag == DeployMarkupRules.SheetTag).Value);
             Assert.True(callout.At.X > 3500 && callout.At.Y > 3500); // ngoài góc trên phải
 
-            List<Segment2> leader = drawing.View.Lines.Select(l => l.Line).ToList();
-            Assert.Equal(2, leader.Count);
-            Vector2 end = leader[1].End;
+            DeployLeader leader = drawing.View.Leaders.Single();
+            Assert.Equal(3, leader.Points.Count); // chấm → khuỷu → mép vòng
+            Assert.Equal(DeployMarkupRules.LeaderDotPaper, leader.ArrowPaper);
+            Assert.Equal(DeployMarkupRules.CalloutId, leader.Source.Id);
             List<Vector2> box = drawing.View.Polylines.Single().Points;
-            Assert.Contains(Polyline2.Segments(box, true), s => s.DistanceTo(end) < 1e-6);
+            Assert.Contains(Polyline2.Segments(box, true), s => s.DistanceTo(leader.Points[0]) < 1e-6); // chấm nằm trên nét đứt
+            Assert.Equal(DeployMarkupRules.CalloutRadius * 50, leader.Points[2].DistanceTo(callout.At), 6); // chạm vòng trong (Ø800 ở 1/100)
+            Assert.Empty(drawing.View.Lines);
             Assert.Equal("03", markup.LastDetail);
             Assert.Equal("KT-08", markup.LastSheet);
         }
@@ -190,8 +193,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(movedCallout, second.Callout);
             Assert.Equal("7", second.Detail);
             Assert.Equal("KT-09", second.Sheet); // số bản vẽ chưa sửa tay → theo khung mới
-            Assert.Equal(2, second.View.Lines.Count); // leader nối lại tới chỗ mới
-            Assert.True(second.View.Lines[0].Line.Start.X < -1000);
+            DeployLeader leader = second.View.Leaders.Single(); // leader nối lại tới chỗ mới
+            Assert.True(leader.Points[leader.Points.Count - 1].X < -1000);
         }
 
         [Fact]
@@ -305,6 +308,64 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Callout_Symbol_Is_Paper_Block_Scaled_By_Drawing_Scale()
+        {
+            DeploySymbol symbol = DeployMarkupRules.CalloutSymbol(new Vector2(10, 20), "CT1", "KT.01.01", 100);
+
+            Assert.Equal(100, symbol.Scale); // 1/100 → Scale X/Y/Z = 100
+            Assert.Equal(4.0, symbol.Circles.Single().Radius); // vòng trong Ø8 → Ø800
+            Assert.Equal(4.5, symbol.ThinCircles.Single().Radius); // vòng ngoài nét mảnh Ø9 → Ø900
+            Assert.Equal(new Vector2(-4, 0), symbol.Lines.Single().Start); // vạch ngang chia đôi
+            Assert.Equal(new Vector2(4, 0), symbol.Lines.Single().End);
+            Assert.Equal(new[] { DeployMarkupRules.DetailTag, DeployMarkupRules.SheetTag }, symbol.Attributes.Select(a => a.Tag));
+            Assert.Equal(new[] { "CT1", "KT.01.01" }, symbol.Attributes.Select(a => a.Value));
+            Assert.All(symbol.Attributes, a =>
+            {
+                Assert.Equal(2, a.Height); // 200 ở 1/100
+                Assert.Equal(0.8, a.WidthFactor);
+                Assert.Equal("Arial", a.TextStyle);
+                Assert.True(a.UseCenterJustification);
+            });
+            Assert.True(new Vector2(0, 0.5).DistanceTo(symbol.Attributes[0].Position) < 1e-9); // chân chữ trên cách vạch 0,5
+            Assert.True(new Vector2(0, -2.5).DistanceTo(symbol.Attributes[1].Position) < 1e-9); // đỉnh chữ dưới cách vạch 0,5
+            Assert.StartsWith("TPA_TK_TRICH_", symbol.BlockName);
+            Assert.Equal(symbol.BlockName, DeployMarkupRules.CalloutSymbol(Vector2.Zero, "02", "—", 50).BlockName); // mọi tỷ lệ / chữ: một định nghĩa
+            Assert.Equal(450, symbol.ScaledBounds().Max.Y, 6); // vòng ngoài R 4,5 × 100
+        }
+
+        [Fact]
+        public void Old_Tool_Symbol_Blocks_Are_Outdated_But_Custom_Blocks_Are_Not()
+        {
+            string callout = DeployMarkupRules.CalloutSymbol(Vector2.Zero, "1", "2", 50).BlockName;
+            string elev = DeployMarkupRules.ElevationSymbol(Vector2.Zero, new[] { "A", "", "", "" }, 50, 0).BlockName;
+
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, callout));
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.ElevId, elev));
+            Assert.True(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, "TPA_TK_TRICH_0badc0de")); // mẫu trước 10/11
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, "KH_TRICH")); // block tự vẽ
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.BoxId, "TPA_TK_TRICH_0badc0de"));
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, null));
+        }
+
+        [Fact]
+        public void Leader_Points_Start_On_Box_And_Skip_Elbow_On_Box()
+        {
+            List<Vector2> box = Square(1000);
+
+            List<Vector2> bent = DeployMarkupRules.LeaderPoints(new Vector2(1500, 1300), 100, box);
+            Assert.Equal(3, bent.Count);
+            Assert.True(bent[0].DistanceTo(new Vector2(1000, 1000)) < 1e-9); // góc gần khuỷu nhất
+            Assert.True(bent[1].DistanceTo(new Vector2(1300, 1300)) < 1e-9);
+            Assert.True(bent[2].DistanceTo(new Vector2(1400, 1300)) < 1e-9);
+
+            List<Vector2> straight = DeployMarkupRules.LeaderPoints(new Vector2(1200, 500), 100, box);
+            Assert.Equal(2, straight.Count); // khuỷu nằm trên nét đứt → một đoạn thẳng
+            Assert.True(straight[0].DistanceTo(new Vector2(1000, 500)) < 1e-9);
+
+            Assert.Empty(DeployMarkupRules.LeaderPoints(Vector2.Zero, 100, new List<Vector2>()));
+        }
+
+        [Fact]
         public void Box_Uses_Paper_Units_Times_Scale_And_Can_Be_Hidden()
         {
             DeployMarkupInput input = Input(Square(3000));
@@ -317,7 +378,7 @@ namespace TPArch.Core.Tests.Project
             markup.BoxHidden = true;
             DeployMarkupDrawing hidden = DeployMarkupRules.Build(input, markup);
             Assert.Empty(hidden.View.Polylines);
-            Assert.NotEmpty(hidden.View.Lines); // leader vẫn có
+            Assert.NotEmpty(hidden.View.Leaders); // leader vẫn có
         }
 
         [Fact]

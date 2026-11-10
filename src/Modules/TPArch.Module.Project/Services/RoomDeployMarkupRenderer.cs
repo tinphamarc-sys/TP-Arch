@@ -118,6 +118,8 @@ namespace TPArch.Module.Project.Services
                 if (OpenMarkup(deploy, handle, blocksOnly: true) is { } found && found.Entity is BlockReference reference)
                 {
                     changed |= ReadMarkupSymbol(probe, reference, found.Tag);
+                    var record = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+                    changed |= DeployMarkupRules.IsOutdatedBlock(found.Tag.SourceId, record.Name); // mẫu ký hiệu cũ (vd. trích đoạn trước 10/11) → ⟳ vẽ theo mẫu mới
                 }
             }
 

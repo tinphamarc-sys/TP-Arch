@@ -893,6 +893,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 804 | Bấm nét đứt → panel: nút gạt Mọi phòng / Phòng này; đổi Cách tường ở "Mọi phòng" rồi ở "Phòng này" | Mọi phòng: mọi nét đứt đổi (trừ phòng đặt riêng); Phòng này: chỉ nét đang chọn; bấm lại Mọi phòng = về kiểu chung |
 | 805 | Bấm ⚙ cạnh tên panel → đổi Độ dày 0,5, Kiểu nét HIDDEN, Tỉ lệ nét 10, Layer, Màu 3 | Nét đứt đổi ngay theo phạm vi; ⚙ tô cam khi đang mở; mở lại AutoCAD phần Nét vẫn mở / đóng như lần trước |
 | 806 | Triển khai một phòng mới | Có nét đứt (không còn bị ẩn theo thiết lập cũ), nét theo kiểu chung (độ dày / kiểu nét đã chọn ở "Mọi phòng") |
+| 807 | Bản vẽ có bộ triển khai cũ → chạy một lệnh bất kỳ / bấm ⟳ | Ký hiệu trích đoạn đổi sang mẫu mới: vòng Ø800 + vòng mảnh xám Ø900 (1:100), vạch ngang, chữ trên / dưới Arial cao 200 không chạm vạch |
+| 808 | Bấm ký hiệu trích đoạn → Properties; EATTEDIT | Block TPA_TK_TRICH_…, Scale X = tỷ lệ bản vẽ, Scale Uniformly; chữ: Arial, Height 2 × tỷ lệ, Width factor 0.8, Justification Center |
+| 809 | Bấm leader của trích đoạn → Properties | Loại Leader, Dim style TPA_TK_LEADER_<tỷ lệ>, Arrow = Dot, chấm tròn nằm trên nét đứt; MOVE ký hiệu rồi ⟳ → leader nối lại |
 
 ## G. Gửi kết quả cho Claude
 

@@ -684,17 +684,19 @@ namespace TPArch.Core.Project
                 markup.ElevY = at.Y;
             }
 
-            // 3. Ký hiệu trích đoạn ngoài góc nét đứt + leader gãy một lần.
-            double rc = input.CalloutItem is DeploySymbolItem calloutItem ? Math.Max(t, calloutItem.Radius * ItemScale(calloutItem, scale)) : t * 2.0;
-            Vector2 callout = markup.CalloutPinned ? markup.Callout : CalloutPlace(outline, rc, obstacles);
+            // 3. Ký hiệu trích đoạn ngoài góc nét đứt + leader gãy một lần, chấm tròn trên nét đứt. Mẫu của tool: leader bắt đầu ở vòng trong, né vật cản theo vòng ngoài.
+            double rc = input.CalloutItem is DeploySymbolItem calloutItem ? Math.Max(t, calloutItem.Radius * ItemScale(calloutItem, scale)) : CalloutRadius * scale;
+            double reach = input.CalloutItem is null ? CalloutOuterRadius * scale : rc;
+            Vector2 callout = markup.CalloutPinned ? markup.Callout : CalloutPlace(outline, reach, obstacles);
             result.Detail = DetailOf(markup);
             result.Sheet = SheetOf(markup, input.AutoSheet);
             view.Symbols.Add(input.CalloutItem is DeploySymbolItem custom
                 ? CustomSymbol(DeploySymbolKinds.Callout, CalloutId, callout, custom, new[] { result.Detail, result.Sheet }, scale, 0)
-                : CalloutSymbol(callout, result.Detail, result.Sheet, rc, t));
-            foreach (Segment2 segment in Leader(callout, rc, outline))
+                : CalloutSymbol(callout, result.Detail, result.Sheet, scale));
+            List<Vector2> leader = LeaderPoints(callout, rc, outline);
+            if (leader.Count >= 2)
             {
-                view.Lines.Add(new DeployLine(segment, DeployStroke.Thin, new DeploySource(SourceKind, CalloutId)));
+                view.Leaders.Add(new DeployLeader(leader, LeaderDotPaper, new DeploySource(SourceKind, CalloutId)));
             }
 
             result.Callout = callout;
@@ -704,6 +706,23 @@ namespace TPArch.Core.Project
             markup.LastSheet = result.Sheet;
             markup.Drawn = true;
             return result;
+        }
+
+        private static readonly Lazy<string> ElevBlock = new Lazy<string>(() => ElevationSymbol(Vector2.Zero, new string[4], 1, 0).BlockName);
+
+        private static readonly Lazy<string> CalloutBlock = new Lazy<string>(() => CalloutSymbol(Vector2.Zero, string.Empty, string.Empty, 1).BlockName);
+
+        /// <summary>
+        /// Ký hiệu mẫu của tool vẽ theo quy chuẩn cũ: block cùng tiền tố (TPA_TK_HUONG_ / TPA_TK_TRICH_) mà khác tên mẫu hiện tại (vd. trích đoạn trước 10/11) → ⟳ vẽ lại theo mẫu
+        /// mới. Block người dùng tự vẽ (tên khác tiền tố) không tính.
+        /// </summary>
+        public static bool IsOutdatedBlock(string sourceId, string? blockName)
+        {
+            string name = blockName ?? string.Empty;
+            (string prefix, string current) = sourceId == ElevId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation), ElevBlock.Value)
+                : sourceId == CalloutId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Callout), CalloutBlock.Value)
+                : (string.Empty, string.Empty);
+            return prefix.Length > 0 && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !string.Equals(name, current, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Hệ số chèn block tự vẽ: vẽ ở tỷ lệ lúc chọn → bản vẽ tỷ lệ khác thì to / nhỏ theo.</summary>
@@ -845,14 +864,46 @@ namespace TPArch.Core.Project
             return symbol;
         }
 
-        /// <summary>Vòng tròn chia đôi: trên = số chi tiết (SO_CT), dưới = số bản vẽ (SO_BV).</summary>
-        public static DeploySymbol CalloutSymbol(Vector2 at, string detail, string sheet, double radius, double t)
+        /// <summary>Bán kính vòng trong ký hiệu trích đoạn (mm giấy, block 1:1): 4 → Ø800 ở 1/100 (người dùng chốt 10/11 theo mẫu "trich2").</summary>
+        public const double CalloutRadius = 4.0;
+
+        /// <summary>Bán kính vòng ngoài nét mảnh: 4,5 → Ø900 ở 1/100.</summary>
+        public const double CalloutOuterRadius = 4.5;
+
+        /// <summary>Chữ ký hiệu trích đoạn cao 2 mm giấy (200 ở 1/100), như ký hiệu hướng nhìn.</summary>
+        public const double CalloutTextHeight = 2.0;
+
+        /// <summary>Chữ cách vạch ngang 0,5 mm giấy (chữ trên: chân chữ; chữ dưới: đỉnh chữ).</summary>
+        public const double CalloutTextGap = 0.5;
+
+        /// <summary>Chấm tròn đầu leader 1 mm giấy (100 ở 1/100).</summary>
+        public const double LeaderDotPaper = 1.0;
+
+        /// <summary>
+        /// Ký hiệu trích đoạn mẫu của tool (quy chuẩn như ký hiệu hướng nhìn — người dùng chốt 10/11): block 1:1 mm giấy chèn với Scale X/Y/Z = tỷ lệ bản vẽ
+        /// (1/100 → vòng trong Ø800, vòng ngoài Ø900, chữ 200). Vòng trong + vạch ngang theo layer ký hiệu, vòng ngoài nét mảnh; chữ Arial, Width factor 0,8, Justification
+        /// Center: trên = số chi tiết (SO_CT), dưới = số bản vẽ (SO_BV).
+        /// </summary>
+        public static DeploySymbol CalloutSymbol(Vector2 at, string detail, string sheet, double scale)
         {
-            var symbol = new DeploySymbol(DeploySymbolKinds.Callout, at) { Source = new DeploySource(SourceKind, CalloutId) };
-            symbol.Circles.Add((Vector2.Zero, radius));
-            symbol.Lines.Add(new Segment2(new Vector2(-radius, 0), new Vector2(radius, 0)));
-            symbol.Attributes.Add(new DeployAttribute(DetailTag, "Số chi tiết", detail, new Vector2(0, radius * 0.45), t * 0.85));
-            symbol.Attributes.Add(new DeployAttribute(SheetTag, "Số bản vẽ", sheet, new Vector2(0, -radius * 0.45), t * 0.65));
+            var symbol = new DeploySymbol(DeploySymbolKinds.Callout, at)
+            {
+                Source = new DeploySource(SourceKind, CalloutId),
+                Scale = scale > 0 ? scale : 100,
+            };
+            const double r = CalloutRadius;
+            symbol.Circles.Add((Vector2.Zero, r));
+            symbol.ThinCircles.Add((Vector2.Zero, CalloutOuterRadius));
+            symbol.Lines.Add(new Segment2(new Vector2(-r, 0), new Vector2(r, 0)));
+            const double h = CalloutTextHeight;
+            symbol.Attributes.Add(new DeployAttribute(DetailTag, "Số chi tiết", detail, new Vector2(0, CalloutTextGap), h, centered: true, widthFactor: 0.8, textStyle: "Arial")
+            {
+                UseCenterJustification = true,
+            });
+            symbol.Attributes.Add(new DeployAttribute(SheetTag, "Số bản vẽ", sheet, new Vector2(0, -CalloutTextGap - h), h, centered: true, widthFactor: 0.8, textStyle: "Arial")
+            {
+                UseCenterJustification = true,
+            });
             return symbol;
         }
 
@@ -909,10 +960,13 @@ namespace TPArch.Core.Project
             return candidates[0];
         }
 
-        /// <summary>Leader gãy một lần: đoạn ngang (theo phía nét đứt) từ mép vòng tròn, rồi xiên tới điểm gần nhất trên nét đứt.</summary>
-        public static List<Segment2> Leader(Vector2 callout, double radius, IReadOnlyList<Vector2> outline)
+        /// <summary>
+        /// Điểm leader gãy một lần, từ ĐẦU CHẤM: điểm gần nhất trên nét đứt → khuỷu → mép vòng tròn (đoạn ngang về phía nét đứt dài bằng bán kính). Khuỷu nằm trên nét đứt →
+        /// chỉ hai điểm.
+        /// </summary>
+        public static List<Vector2> LeaderPoints(Vector2 callout, double radius, IReadOnlyList<Vector2> outline)
         {
-            var result = new List<Segment2>();
+            var result = new List<Vector2>();
             if (outline is null || outline.Count < 2)
             {
                 return result;
@@ -923,12 +977,13 @@ namespace TPArch.Core.Project
             Vector2 start = callout + new Vector2(side * radius, 0);
             Vector2 elbow = start + new Vector2(side * radius, 0);
             Vector2 end = Nearest(outline, elbow);
-            result.Add(new Segment2(start, elbow));
             if (end.DistanceTo(elbow) > Tolerance.Length)
             {
-                result.Add(new Segment2(elbow, end));
+                result.Add(end);
             }
 
+            result.Add(elbow);
+            result.Add(start);
             return result;
         }
 

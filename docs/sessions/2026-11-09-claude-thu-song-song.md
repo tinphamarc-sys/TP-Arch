@@ -70,3 +70,16 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
   ẩn theo kiểu chung / xóa tay) → `MarkupChanged` vẽ lại + con mắt báo đang ẩn; chú thích tỷ lệ theo tỷ lệ bản vẽ; layer không có trong bản vẽ → giữ layer viền + cảnh báo;
   xóa nét cũ trên layer khóa; `Plinegen`. Chưa xử lý (ghi lại): bản TP-Arch cũ ghi lại bộ sẽ mất `hideLocal` → phòng ẩn bằng con mắt (không đặt riêng) hiện lại; đổi ở
   "Mọi phòng" lấy kiểu chung nhớ trên máy cho các ô không đổi.
+
+## Thêm (10/11): ký hiệu trích đoạn theo quy chuẩn (V4c)
+- Người dùng gửi 3 ảnh block mẫu "trich2" (EATTEDIT: Arial, Center, cao 200, width 0.8; vòng Ø800 / Ø900; Properties Leader: Dim style D100, Line with arrow, Dot, cỡ 100):
+  "điều chỉnh kí hiệu trích đoạn theo quy chuẩn giống kí hiệu hướng và theo ảnh". Sửa theo ảnh, không hỏi.
+- Core: `CalloutSymbol(at, detail, sheet, scale)` block 1:1 (vòng trong R4 ByBlock + vạch ngang, `DeploySymbol.ThinCircles` R4,5 layer nét mảnh, chữ 2 Arial 0,8 Center cách vạch
+  0,5), Scale = tỷ lệ; `DeployLeader` + `RoomViewDrawing.Leaders`, `LeaderPoints` (đầu chấm trên nét đứt); `IsOutdatedBlock` (mẫu cũ → ⟳ tự vẽ lại). Test +3 (1134 xanh).
+- Cad: `ArrowBlocks` (DIMBLK tạm để có `_DOT`), `RoomDeployRenderer.LeaderEntity` + kiểu `TPA_TK_LEADER_<tỷ lệ>`, vân tay Leader, vòng nét mảnh trong `AddSymbolGeometry`;
+  `MarkupChanged` coi block mẫu cũ là cần vẽ lại.
+- AutoCAD 2021 thử (kịch bản): bản vẽ cũ → ⟳ đổi 2 ký hiệu sang `TPA_TK_TRICH_2CF71A3D` Scale 50, vòng 4 / 4,5, chữ Arial 2 / 0,8; 2 Leader `TPA_TK_LEADER_50` Arrow Dot cỡ 1, 3 điểm;
+  4 Line leader cũ đã xóa; DIMBLK trả lại rỗng; ⟳ lần 2 không đổi. Ảnh phóng: chữ "02" / "BV-07" cách vạch ~0,5, không chạm vòng. Mục F 807–809.
+- Soát `cad-api-reviewer`: không lỗi chắc chắn; đã sửa 2 rủi ro — vân tay Leader gồm kiểu dim + đầu mũi tên + cỡ (đối tác đổi mũi tên bằng Properties → ⟳ giữ); kiểu
+  `TPA_TK_LEADER_` có rồi thì dùng nguyên (không ghi đè), AutoCAD không tạo được `_DOT` (vd. bảng block đang mở trong giao dịch lúc tạo bộ mới) → chấm của tool `TPA_TK_CHAM`.
+  Thử lại AutoCAD 2021: kết quả như trên, ⟳ lần 2 không vẽ lại thừa.
