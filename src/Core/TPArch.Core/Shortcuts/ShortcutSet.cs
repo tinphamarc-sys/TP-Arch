@@ -16,7 +16,7 @@ namespace TPArch.Core.Shortcuts
     public sealed class ShortcutSet
     {
         /// <summary>2 (28/10): gõ tắt bo tường đổi BG → F1 (như FILLET của AutoCAD + 1 — quy tắc AGENTS.md mục 21), thêm BD (bo góc đặc).</summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         [DataMember(Name = "version", Order = 1)]
         public int Version { get; set; } = CurrentVersion;
@@ -190,6 +190,7 @@ namespace TPArch.Core.Shortcuts
             ("VT", "TPA_GRID_AXIS", "Vẽ trục"),
             ("LT", "TPA_LEVEL_UP", "Lên tầng"),
             ("XT", "TPA_LEVEL_DOWN", "Xuống tầng"),
+            ("BV", "TPA_DEPLOY_SHEET_GOTO", "Đến bản vẽ của trích đoạn"),
         };
 
         /// <summary>Phím của một thao tác (chưa gán → mặc định).</summary>
@@ -357,7 +358,8 @@ namespace TPArch.Core.Shortcuts
         /// cho lệnh chưa có gõ tắt, nếu gõ tắt đó còn trống. v3 → v4: tách / gộp theo BREAK / JOIN — TC → BR1, GT → J1 (nếu người dùng chưa đổi và gõ tắt mới còn
         /// trống); bỏ gõ tắt của lệnh bo góc đặc riêng (đã thành tùy chọn T của bo / vát tường). v4 → v5: thêm X1 (tách rời tường như EXPLODE) nếu lệnh chưa có
         /// gõ tắt và X1 còn trống. v5 → v6 (góp ý 29/10: Tab và F khi vẽ tường cùng việc): đổi đường vẽ Tab → F, Tab nhường cho gõ số trên dim tạm (giữ nếu người
-        /// dùng đã đổi phím khác Tab, hoặc đã gán F cho gõ số).
+        /// dùng đã đổi phím khác Tab, hoặc đã gán F cho gõ số). v6 → v7 (10/11): thêm BV (chọn ký hiệu trích đoạn → zoom tới bản vẽ) nếu lệnh chưa có gõ tắt và BV
+        /// còn trống.
         /// </summary>
         private static void Migrate(ShortcutSet set)
         {
@@ -415,6 +417,11 @@ namespace TPArch.Core.Shortcuts
                 {
                     cycle.Key = "F";
                 }
+            }
+
+            if (set.Version < 7 && !set.Aliases.Any(a => string.Equals(a.Command, "TPA_DEPLOY_SHEET_GOTO", StringComparison.OrdinalIgnoreCase)) && !Used("BV"))
+            {
+                set.Aliases.Add(new CommandAlias("BV", "TPA_DEPLOY_SHEET_GOTO"));
             }
 
             set.Version = ShortcutSet.CurrentVersion;

@@ -109,6 +109,17 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Version6_Adds_Deploy_Sheet_Goto_Alias_When_Free()
+        {
+            ShortcutSet v6 = ShortcutRules.Deserialize("{\"version\":6,\"aliases\":[{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+            ShortcutSet taken = ShortcutRules.Deserialize("{\"version\":6,\"aliases\":[{\"alias\":\"BV\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+
+            Assert.Equal("TPA_DEPLOY_SHEET_GOTO", ShortcutRules.CommandOf(v6, "BV"));
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(taken, "BV")); // gõ tắt người dùng đã dùng → giữ
+            Assert.Equal("BV", ShortcutRules.AliasOf(ShortcutRules.Defaults(), "TPA_DEPLOY_SHEET_GOTO"));
+        }
+
+        [Fact]
         public void Tooltip_Shows_Name_And_Current_Alias()
         {
             ShortcutSet set = ShortcutRules.Defaults();
@@ -156,7 +167,7 @@ namespace TPArch.Core.Tests.Shortcuts
         {
             Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);
 
-            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":5,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":" + ShortcutSet.CurrentVersion + ",\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
             Assert.Single(old.Aliases);
             Assert.Equal("Q", ShortcutRules.KeyOf(old, ToolActions.Flip));
             Assert.Equal("V", ShortcutRules.KeyOf(old, ToolActions.Swing));

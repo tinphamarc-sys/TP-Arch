@@ -412,6 +412,21 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Sheet_Target_Follows_Hand_Edited_Number_Then_Own_Sheet()
+        {
+            var frames = new List<(long, string)> { (11, "BV-12"), (22, "bv-13 "), (0, "BV-14") };
+            var markup = new DeployMarkup();
+
+            Assert.Equal(5, DeployMarkupRules.SheetTarget(markup, 5, frames)); // số tự → khung của bộ
+            markup.SheetText = "BV-13";
+            Assert.Equal(22, DeployMarkupRules.SheetTarget(markup, 5, frames)); // số sửa tay → khung số đó
+            markup.SheetText = "BV-99";
+            Assert.Equal(5, DeployMarkupRules.SheetTarget(markup, 5, frames)); // không có khung số đó → khung của bộ
+            markup.SheetText = "BV-14";
+            Assert.Equal(0, DeployMarkupRules.SheetTarget(markup, 0, frames)); // chưa đặt khung
+        }
+
+        [Fact]
         public void Leader_Points_Start_On_Box_And_Skip_Elbow_On_Box()
         {
             List<Vector2> box = Square(1000);

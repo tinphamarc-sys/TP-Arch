@@ -284,6 +284,7 @@ namespace TPArch.Module.Project.ViewModels
             AutoSheetCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Sheet = string.Empty }), () => !_sheetAuto);
             AutoCalloutNameCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { CalloutName = string.Empty }), () => !_calloutNameAuto);
             RenumberCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Renumber = true }));
+            GotoSheetCommand = new RelayCommand(() => GotoSheetRequested?.Invoke(this, EventArgs.Empty));
             CommitWidthCommand = new RelayCommand(p => CommitWidth(IsEnter(p)));
             CommitLinetypeScaleCommand = new RelayCommand(p => CommitLinetypeScale(IsEnter(p)));
             ToggleBoxCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { BoxHidden = !_boxHidden }));
@@ -297,6 +298,18 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         public event EventHandler<DeployMarkupPatch>? Changed;
+
+        /// <summary>Nút "Đến bản vẽ" (trích đoạn): chỉ đổi khung nhìn — không phải thay đổi bản vẽ, host gửi lệnh riêng.</summary>
+        public event EventHandler? GotoSheetRequested;
+
+        private string _gotoTip = "Đến bản vẽ";
+
+        /// <summary>Chú thích nút "Đến bản vẽ": "Tên lệnh · gõ tắt" theo bảng Phím tắt (host gán).</summary>
+        public string GotoTip
+        {
+            get => _gotoTip;
+            set => SetProperty(ref _gotoTip, value ?? string.Empty);
+        }
 
         public string Kind
         {
@@ -512,6 +525,8 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand AutoCalloutNameCommand { get; }
 
         public ICommand RenumberCommand { get; }
+
+        public ICommand GotoSheetCommand { get; }
 
         public ICommand CommitWidthCommand { get; }
 

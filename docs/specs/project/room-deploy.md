@@ -320,3 +320,11 @@ Người dùng: "Số bản vẽ kích thước 150, review lại các lỗi tr�
 - **Tên chi tiết TEN_CT** (thuộc tính thứ 3 của block): tự = "CHI TIẾT " + tên phòng của bộ (`RoomDeployRules.RoomTitle`), cao 200 Arial 0,8, chân chữ cách vai 0,5, cách vòng
   ngoài 1 mm giấy; nằm phía leader rời ký hiệu (phía nét đứt): bên trái căn phải, bên phải căn trái (2 định nghĩa block). Vai ngang leader dài theo chữ (`ShoulderPaper`).
   Sửa bằng EATTEDIT hoặc ô "Tên" ở mini panel trích đoạn (↺ về tự); "Vẽ lại cả nét sửa tay" về tự. Mẫu tự vẽ không có tên.
+
+#### Đến bản vẽ từ ký hiệu trích đoạn (10/11)
+Người dùng: "khi click vào BV-13 thì khung nhìn làm việc tự move zoom vào đúng bản vẽ đó". Hỏi cách bấm → chốt **nút trên mini panel + phím tắt**:
+- Nút icon "Đến bản vẽ" (`Tpa.Icon.Goto`) cạnh ô Số bản vẽ ở mini panel trích đoạn; chú thích "Đến bản vẽ · BV" theo bảng ⌨ Phím tắt; dòng nhắc panel "BV Đến bản vẽ".
+- Phím tắt = **gõ tắt `BV`** (acad.pgp, đổi được ở ⌨ Phím tắt; `ShortcutSet` v7 thêm cho bộ cũ nếu BV còn trống): chọn ký hiệu rồi gõ BV + Space như lệnh AutoCAD. KHÔNG dùng phím
+  một chạm khi đang chọn (ngoài lệnh) — sẽ nuốt chữ người dùng gõ lệnh AutoCAD (vd. chọn rồi gõ M = MOVE), trái AGENTS.md mục 20. Bấm đúp vẫn là EATTEDIT.
+- Lệnh `TPA_DEPLOY_SHEET_GOTO` (`Commands/ProjectCommands.DeploySheetGoto.cs`, UsePickSet, không bước UNDO): ký hiệu (hoặc nét / neo bất kỳ của bộ) → khung bản vẽ: số bản vẽ
+  sửa tay → khung có số hiệu đó, không → khung của bộ (`DeployMarkupRules.SheetTarget`); chưa đặt khung → hình của bộ. Đang ở layout → về Model. ZOOM P về chỗ cũ.

@@ -417,6 +417,27 @@ namespace TPArch.Core.Project
             markup.TitleText = string.Empty;
         }
 
+        /// <summary>
+        /// Khung bản vẽ mà ký hiệu trích đoạn chỉ tới (nút "Đến bản vẽ" / gõ tắt BV — 10/11): số bản vẽ sửa tay → khung có số hiệu đó (không phân biệt hoa thường); không sửa
+        /// hoặc không có khung số đó → khung của bộ (<paramref name="ownSheet"/>). 0 = chưa có khung (lệnh zoom tới hình của bộ).
+        /// </summary>
+        public static long SheetTarget(DeployMarkup markup, long ownSheet, IEnumerable<(long Handle, string Number)>? frames)
+        {
+            string manual = markup?.SheetText ?? string.Empty;
+            if (manual.Length > 0)
+            {
+                foreach ((long handle, string number) in frames ?? Enumerable.Empty<(long, string)>())
+                {
+                    if (handle != 0 && string.Equals((number ?? string.Empty).Trim(), manual, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return handle;
+                    }
+                }
+            }
+
+            return ownSheet;
+        }
+
         /// <summary>Tên chi tiết tự: "CHI TIẾT " + tên phòng của bộ (vd. "CHI TIẾT PHÒNG NGỦ P2"); tên phòng rỗng → rỗng.</summary>
         public static string AutoTitle(string? roomTitle) =>
             string.IsNullOrWhiteSpace(roomTitle) ? string.Empty : "CHI TIẾT " + roomTitle!.Trim();

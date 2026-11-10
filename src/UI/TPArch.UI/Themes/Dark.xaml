@@ -378,6 +378,8 @@
   <Geometry x:Key="Tpa.Icon.Hint">M7.5,15.5 H12.5 M8,13 C6,11.8 5,10.2 5,8.5 A5,5 0 0 1 15,8.5 C15,10.2 14,11.8 12,13 Z M8.5,17.5 H11.5</Geometry>
   <Geometry x:Key="Tpa.Icon.Eye">M2,10 C4.8,5.2 15.2,5.2 18,10 C15.2,14.8 4.8,14.8 2,10 Z M12.5,10 A2.5,2.5 0 1 1 7.5,10 A2.5,2.5 0 1 1 12.5,10 Z</Geometry>
   <Geometry x:Key="Tpa.Icon.EyeOff">M2,10 C4.8,5.2 15.2,5.2 18,10 C15.2,14.8 4.8,14.8 2,10 Z M12.5,10 A2.5,2.5 0 1 1 7.5,10 A2.5,2.5 0 1 1 12.5,10 Z M3.5,16.5 L16.5,3.5</Geometry>
+  <!-- Đến bản vẽ (zoom tới khung bản vẽ): khung + mũi tên vào giữa -->
+  <Geometry x:Key="Tpa.Icon.Goto">M3.5,4.5 H16.5 V15.5 H3.5 Z M7,10 H13 M10.5,7.5 L13,10 L10.5,12.5</Geometry>
 
   <!-- Ô nhập -->
   <Style x:Key="Tpa.TextBox" TargetType="TextBox">

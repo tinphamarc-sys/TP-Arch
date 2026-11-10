@@ -898,6 +898,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 809 | Bấm leader của trích đoạn → Properties; phòng có nét đứt bo góc | Loại Leader, Dim style TPA_TK_LEADER_<tỷ lệ>, Arrow = Dot; chấm tròn nằm ĐÚNG trên nét đứt (cả khi gần góc bo); MOVE ký hiệu rồi ⟳ → leader nối lại |
 | 810 | Bấm ký hiệu trích đoạn → mini panel ô "Tên": gõ "CHI TIẾT WC" Enter; rồi bấm ↺ | Chữ trên vai leader đổi, vai dài theo chữ; ↺ về "CHI TIẾT <tên phòng>". EATTEDIT sửa TEN_CT rồi ⟳ → giữ chữ đã sửa |
 | 811 | MOVE ký hiệu trích đoạn sang phía bên kia nét đứt → ⟳ | Tên chi tiết chuyển sang phía nét đứt (luôn nằm giữa ký hiệu và nét đứt), leader nối lại |
+| 812 | Bấm ký hiệu trích đoạn (vd. BV-13) → mini panel bấm icon khung có mũi tên cạnh ô Số bản vẽ (rê chuột: "Đến bản vẽ · BV") | Màn hình zoom vừa khung bản vẽ BV-13; ZOOM P về chỗ cũ; Ctrl+Z không phải bấm thêm lần nào |
+| 813 | Chọn ký hiệu trích đoạn → gõ BV Space; bộ chưa đặt khung → gõ BV | Zoom tới khung bản vẽ; bộ chưa có khung → zoom tới hình của bộ. Số bản vẽ sửa tay thành số khung khác → zoom tới khung đó. Gõ tắt BV có trong ⌨ Phím tắt |
 
 ## G. Gửi kết quả cho Claude
 

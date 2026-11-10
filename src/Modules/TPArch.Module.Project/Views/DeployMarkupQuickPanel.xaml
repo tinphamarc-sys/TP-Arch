@@ -173,6 +173,9 @@
         <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AutoSheetCommand}" Focusable="False" ToolTip="Theo khung bản vẽ">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
         </Button>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding GotoSheetCommand}" Focusable="False" ToolTip="{Binding GotoTip}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Goto}" />
+        </Button>
         <TextBox Style="{StaticResource Num}" Text="{Binding Sheet, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnSheetLostFocus"
                  ToolTip="Gõ rồi Enter. Để trống: số hiệu khung bản vẽ">
           <TextBox.InputBindings>

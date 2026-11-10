@@ -93,3 +93,13 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
   `DeployMarkup.TitleText` / `LastTitle`, ô "Tên" ở mini panel trích đoạn (`DeployMarkupPatch.CalloutName`). Vai leader `ShoulderPaper` (bề rộng ký tự 0,68 × cao — đo AutoCAD
   0,63). Test +3 (1137 xanh), build 2025 + 2021 0 lỗi. Mục F 807–811.
 - Lỗi phiên: sửa file bằng perl hai lần làm hỏng (một lần thay cả đầu file C# — khôi phục bằng git; một lần hỏng mã hóa tiếng Việt ở mục F — viết lại). Dùng Edit cho file có chữ Việt.
+
+## Thêm (10/11): đến bản vẽ từ ký hiệu trích đoạn
+- Người dùng: "click vào BV-13 thì khung nhìn tự move zoom vào đúng bản vẽ đó". Hỏi 1 câu (cách bấm) → "nút trên mini panel + thêm phím tắt". Phím tắt làm thành gõ tắt BV
+  (không phải phím một chạm: ngoài lệnh, phím một chạm nuốt chữ gõ lệnh AutoCAD — AGENTS.md 20). Ghi spec room-deploy mục "Đến bản vẽ từ ký hiệu trích đoạn".
+- Core: `DeployMarkupRules.SheetTarget` (số sửa tay → khung số đó), `ShortcutSet` v7 + gõ tắt BV (`DefaultAliases`, migration). Test +2 (1139 xanh).
+- Cad: lệnh `TPA_DEPLOY_SHEET_GOTO` (`UsePickSet | Redraw | NoHistory`, như TPA_SHEET_GOTO), `ZoomToBox`; panel: icon `Tpa.Icon.Goto` cạnh ô Số bản vẽ, chú thích
+  "Đến bản vẽ · BV", dòng nhắc "BV Đến bản vẽ"; lệnh dùng neo của panel khi vùng chọn mất.
+- Soát `cad-api-reviewer`: bỏ NoUndoMarker (đổi TILEMODE phải có mốc UNDO), thêm Redraw (giữ vùng chọn), dùng neo panel trước khi hỏi, Esc êm, khung tối thiểu, TILEMODE
+  lỗi (Block Editor) báo ngắn. `ui-reviewer`: toast khi không nhận ra / chưa có khung, dòng nhắc thống nhất, icon cân giữa. Đã sửa hết.
+- AutoCAD 2021 thử (kịch bản): chọn trích đoạn BV-07 → tâm màn hình = tâm khung BV-07 (25710, −10087); BV-04 → (63986, 9241); ZOOM P về lại. Mục F 812–813.

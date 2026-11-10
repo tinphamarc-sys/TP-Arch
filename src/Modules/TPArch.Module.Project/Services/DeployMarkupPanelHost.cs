@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using TPArch.Core.Abstractions;
+using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Project;
+using TPArch.Core.Shortcuts;
 using TPArch.Module.Project.ViewModels;
 using TPArch.Module.Project.Views;
 using TPArch.UI.QuickPanel;
@@ -27,6 +29,7 @@ namespace TPArch.Module.Project.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _viewModel.GotoSheetRequested += OnGotoSheet;
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 
@@ -65,9 +68,15 @@ namespace TPArch.Module.Project.Services
             QuickPanelWindow window = Window();
             window.PositionKey = "deploy.markup";
             window.SetHeader(KindTitle(info.Kind), info.Title, MarkupIcon);
+            ShortcutSet shortcuts = ToolShortcuts.Current;
+            string gotoAlias = ShortcutRules.AliasOf(shortcuts, ProjectCommandNames.DeploySheetGoto);
+            _viewModel.GotoTip = ShortcutRules.Tooltip(shortcuts, ProjectCommandNames.DeploySheetGoto, "Đến bản vẽ");
             window.SetHints(info.Kind == DeployMarkupRules.BoxId
                 ? new[] { ("Esc", "Bỏ chọn"), (string.Empty, "Ẩn / hiện ở ký hiệu trích đoạn") }
-                : new[] { ("Esc", "Bỏ chọn"), (string.Empty, "MOVE để dời, bấm đúp sửa chữ") });
+                : info.Kind == DeployMarkupRules.CalloutId
+                    ? new[] { ("Esc", "Bỏ chọn"), (gotoAlias, gotoAlias.Length > 0 ? "Đến bản vẽ" : string.Empty), (string.Empty, "Bấm đúp sửa chữ") }
+                        .Where(h => h.Item2.Length > 0).ToArray()
+                    : new[] { ("Esc", "Bỏ chọn"), (string.Empty, "MOVE để dời, bấm đúp sửa chữ") });
             _viewModel.Load(info);
             if (!wasEditing)
             {
@@ -153,6 +162,18 @@ namespace TPArch.Module.Project.Services
             };
             _window = window;
             return window;
+        }
+
+        /// <summary>Nút "Đến bản vẽ": lệnh riêng chỉ đổi khung nhìn (không bước UNDO); ký hiệu vẫn đang chọn → lệnh lấy vùng chọn, mất thì lấy neo của panel.</summary>
+        private void OnGotoSheet(object? sender, EventArgs e)
+        {
+            if (!IsEditing)
+            {
+                return;
+            }
+
+            _commands.Send(ProjectCommandNames.DeploySheetGoto);
+            QuickPanelWindow.FocusDrawing();
         }
 
         private void OnChanged(object? sender, DeployMarkupPatch patch)

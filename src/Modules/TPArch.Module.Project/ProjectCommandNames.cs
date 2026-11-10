@@ -28,6 +28,7 @@ namespace TPArch.Module.Project
         public const string ScenarioView = "TPA_SCENARIO_VIEW"; // Bản vẽ theo kịch bản: chép mặt bằng tầng theo hạng mục, đặt vào khung (R5a)
         public const string RoomDeploy = "TPA_ROOM_DEPLOY";     // Triển khai phòng: mặt bằng phòng + mặt đứng nội thất (+ kịch bản) trong một khung, ⟳ vẽ lại (TK2–TK5)
         public const string RoomDeploySync = "TPA_ROOM_DEPLOY_SYNC"; // Vẽ lại bộ triển khai phòng có nguồn đổi / neo dời (bộ theo dõi tự gửi sau lệnh — TK6)
+        public const string DeploySheetGoto = "TPA_DEPLOY_SHEET_GOTO"; // Chọn ký hiệu trích đoạn → zoom tới khung bản vẽ ghi trên đó (gõ tắt BV, nút trên mini panel — 10/11)
         public const string RoomDeployMarkup = "TPA_ROOM_DEPLOY_MARKUP"; // Áp thay đổi từ mini panel ký hiệu mặt bằng gốc (nét đứt / hướng nhìn / trích đoạn — workflow v2 V4)
         public const string ViewTemplates = "TPA_VIEW_TEMPLATES"; // Bảng kịch bản bản vẽ giữa màn hình (R5a)
         public const string ViewUpdate = TpaCommandNames.ViewUpdate;     // Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (P2c-3)
