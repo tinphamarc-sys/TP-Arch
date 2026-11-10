@@ -131,12 +131,13 @@ namespace TPArch.Module.Project.Commands
                         DeployMarkupRules.Renumber(all.Select(d => d.Deploy.Markup));
                         redraw.AddRange(all);
                     }
-                    else if (patch.Detail != null || patch.Sheet != null)
+                    else if (patch.Detail != null || patch.Sheet != null || patch.CalloutName != null)
                     {
                         foreach ((ObjectId id, RoomDeploy deploy) in targets)
                         {
                             deploy.Markup.DetailText = patch.Detail ?? deploy.Markup.DetailText;
                             deploy.Markup.SheetText = patch.Sheet ?? deploy.Markup.SheetText;
+                            deploy.Markup.TitleText = patch.CalloutName ?? deploy.Markup.TitleText;
                             redraw.Add((id, deploy));
                         }
                     }

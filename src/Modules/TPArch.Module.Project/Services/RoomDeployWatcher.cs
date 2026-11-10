@@ -320,6 +320,8 @@ namespace TPArch.Module.Project.Services
                     DetailAuto = markup.DetailText.Length == 0,
                     Sheet = markup.LastSheet,
                     SheetAuto = markup.SheetText.Length == 0,
+                    CalloutName = markup.LastTitle,
+                    CalloutNameAuto = markup.TitleText.Length == 0,
                     Symbol = kind == DeployMarkupRules.ElevId ? markup.ElevSymbol : markup.CalloutSymbol,
                     Line = markup.Line.Clone(),
                     Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100, // nét đứt vẽ theo tỷ lệ bản vẽ (MarkupScale), không theo tỷ lệ bộ

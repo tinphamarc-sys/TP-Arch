@@ -124,6 +124,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "hideLocal", Order = 24)]
         public bool HideLocal { get; set; }
 
+        /// <summary>Tên chi tiết trên vai leader người dùng sửa tay (EATTEDIT / mini panel); rỗng = tự ("CHI TIẾT " + tên phòng — V4c, 10/11).</summary>
+        [DataMember(Name = "titleText", Order = 25)]
+        public string TitleText { get; set; } = null!;
+
+        [DataMember(Name = "lastTitle", Order = 26)]
+        public string LastTitle { get; set; } = null!;
+
         public Vector2 Elev => new Vector2(ElevX, ElevY);
 
         public Vector2 Callout => new Vector2(CalloutX, CalloutY);
@@ -163,6 +170,8 @@ namespace TPArch.Core.Project
             SheetText = (SheetText ?? string.Empty).Trim();
             LastDetail ??= string.Empty;
             LastSheet ??= string.Empty;
+            TitleText = (TitleText ?? string.Empty).Trim();
+            LastTitle ??= string.Empty;
             ElevSymbol ??= string.Empty;
             CalloutSymbol ??= string.Empty;
             LastSlots = (LastSlots ?? new List<string>()).Select(s => s ?? string.Empty).ToList();
@@ -180,6 +189,8 @@ namespace TPArch.Core.Project
             SheetText = string.Empty;
             LastDetail = string.Empty;
             LastSheet = string.Empty;
+            TitleText = string.Empty;
+            LastTitle = string.Empty;
             ElevSymbol = string.Empty;
             CalloutSymbol = string.Empty;
             LastSlots = new List<string>();
@@ -340,6 +351,9 @@ namespace TPArch.Core.Project
         /// <summary>Số bản vẽ tự (số hiệu khung bản vẽ); rỗng = chưa đặt khung → "—".</summary>
         public string AutoSheet { get; set; } = string.Empty;
 
+        /// <summary>Tên chi tiết tự trên vai leader ("CHI TIẾT PHÒNG NGỦ P2" — <see cref="DeployMarkupRules.AutoTitle"/>); rỗng = không ghi.</summary>
+        public string AutoTitle { get; set; } = string.Empty;
+
         /// <summary>Mẫu hướng nhìn tự vẽ (đã nạp vào bản vẽ); null = mẫu của tool.</summary>
         public DeploySymbolItem? ElevItem { get; set; }
 
@@ -361,6 +375,8 @@ namespace TPArch.Core.Project
         public string Detail { get; set; } = string.Empty;
 
         public string Sheet { get; set; } = string.Empty;
+
+        public string Title { get; set; } = string.Empty;
     }
 
     /// <summary>Quy tắc ký hiệu mặt bằng gốc (thuần — test <c>RoomDeployMarkupTests</c>).</summary>
@@ -381,6 +397,9 @@ namespace TPArch.Core.Project
 
         public const string SheetTag = "SO_BV";
 
+        /// <summary>Tên chi tiết trên vai leader (V4c).</summary>
+        public const string TitleTag = "TEN_CT";
+
         public const string NoSheet = "—";
 
         /// <summary>Lệch chỗ dưới mức này (mm) coi như chưa dời.</summary>
@@ -395,7 +414,16 @@ namespace TPArch.Core.Project
             markup.CalloutPinned = false;
             markup.DetailText = string.Empty;
             markup.SheetText = string.Empty;
+            markup.TitleText = string.Empty;
         }
+
+        /// <summary>Tên chi tiết tự: "CHI TIẾT " + tên phòng của bộ (vd. "CHI TIẾT PHÒNG NGỦ P2"); tên phòng rỗng → rỗng.</summary>
+        public static string AutoTitle(string? roomTitle) =>
+            string.IsNullOrWhiteSpace(roomTitle) ? string.Empty : "CHI TIẾT " + roomTitle!.Trim();
+
+        /// <summary>Tên chi tiết hiện: sửa tay → giữ; không → tự.</summary>
+        public static string TitleOf(DeployMarkup markup, string? autoTitle) =>
+            markup.TitleText.Length > 0 ? markup.TitleText : (autoTitle ?? string.Empty).Trim();
 
         /// <summary>Số thứ tự kế tiếp (lớn nhất đang dùng + 1).</summary>
         public static int NextNumber(IEnumerable<int> used) => (used ?? Enumerable.Empty<int>()).DefaultIfEmpty(0).Max() + 1;
@@ -596,7 +624,7 @@ namespace TPArch.Core.Project
         /// Ký hiệu trích đoạn ở <paramref name="at"/> với chữ <paramref name="detail"/> / <paramref name="sheet"/> (null = không đọc được): dời → giữ chỗ; chữ khác lần vẽ trước →
         /// thành chữ sửa tay (⟳ không đè). true = có đổi.
         /// </summary>
-        public static bool AdoptCallout(DeployMarkup markup, Vector2 at, string? detail, string? sheet)
+        public static bool AdoptCallout(DeployMarkup markup, Vector2 at, string? detail, string? sheet, string? title = null)
         {
             if (!markup.Drawn)
             {
@@ -621,6 +649,12 @@ namespace TPArch.Core.Project
             if (sheet != null && !string.Equals(sheet.Trim(), markup.LastSheet, StringComparison.Ordinal))
             {
                 markup.SheetText = sheet.Trim();
+                changed = true;
+            }
+
+            if (title != null && !string.Equals(title.Trim(), markup.LastTitle, StringComparison.Ordinal))
+            {
+                markup.TitleText = title.Trim();
                 changed = true;
             }
 
@@ -654,9 +688,10 @@ namespace TPArch.Core.Project
             // 1. Nét đứt ôm theo hình phòng, ngoài mặt tường, bo góc — số theo mm giấy × tỷ lệ (người dùng chốt 08/11).
             double distance = Math.Max(0, input.WallMargin) + (markup.OffsetPaper * scale);
             List<Vector2> outline = distance > Tolerance.Length ? Polyline2.Offset(room, true, -distance, distance * 4) : room;
+            DeployPolyline box = Rounded(outline, markup.RadiusPaper * scale);
+            List<Vector2> boxPath = Flatten(box, scale * 0.05); // leader chạm đúng nét đứt ĐÃ BO (lỗi 10/11: chấm rơi vào góc nhọn ngoài cung bo)
             if (!markup.BoxHidden)
             {
-                DeployPolyline box = Rounded(outline, markup.RadiusPaper * scale);
                 box.Kind = DeployStroke.Frame;
                 box.Width = markup.Line.Width(scale);
                 box.Line = markup.Line.Clone();
@@ -685,15 +720,19 @@ namespace TPArch.Core.Project
             }
 
             // 3. Ký hiệu trích đoạn ngoài góc nét đứt + leader gãy một lần, chấm tròn trên nét đứt. Mẫu của tool: leader bắt đầu ở vòng trong, né vật cản theo vòng ngoài.
+            //    Mẫu của tool có tên chi tiết trên vai leader (V4c): vai ngang dài theo chữ, chữ nằm phía nét đứt.
             double rc = input.CalloutItem is DeploySymbolItem calloutItem ? Math.Max(t, calloutItem.Radius * ItemScale(calloutItem, scale)) : CalloutRadius * scale;
             double reach = input.CalloutItem is null ? CalloutOuterRadius * scale : rc;
             Vector2 callout = markup.CalloutPinned ? markup.Callout : CalloutPlace(outline, reach, obstacles);
             result.Detail = DetailOf(markup);
             result.Sheet = SheetOf(markup, input.AutoSheet);
+            result.Title = input.CalloutItem is null ? TitleOf(markup, input.AutoTitle) : string.Empty;
+            int side = LeaderSide(callout, boxPath);
+            double shoulder = input.CalloutItem is null ? ShoulderPaper(result.Title) * scale : rc;
             view.Symbols.Add(input.CalloutItem is DeploySymbolItem custom
                 ? CustomSymbol(DeploySymbolKinds.Callout, CalloutId, callout, custom, new[] { result.Detail, result.Sheet }, scale, 0)
-                : CalloutSymbol(callout, result.Detail, result.Sheet, scale));
-            List<Vector2> leader = LeaderPoints(callout, rc, outline);
+                : CalloutSymbol(callout, result.Detail, result.Sheet, scale, result.Title, side));
+            List<Vector2> leader = LeaderPoints(callout, rc, boxPath, shoulder);
             if (leader.Count >= 2)
             {
                 view.Leaders.Add(new DeployLeader(leader, LeaderDotPaper, new DeploySource(SourceKind, CalloutId)));
@@ -704,13 +743,63 @@ namespace TPArch.Core.Project
             markup.CalloutY = callout.Y;
             markup.LastDetail = result.Detail;
             markup.LastSheet = result.Sheet;
+            markup.LastTitle = result.Title;
             markup.Drawn = true;
             return result;
         }
 
+        /// <summary>Polyline có cung → các điểm (cung chia dây cung lệch không quá <paramref name="sagitta"/>) — để tìm điểm gần nhất trên nét bo góc.</summary>
+        public static List<Vector2> Flatten(DeployPolyline polyline, double sagitta)
+        {
+            var result = new List<Vector2>();
+            int n = polyline?.Points.Count ?? 0;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = polyline!.Points[i];
+                result.Add(a);
+                if (!polyline.Closed && i == n - 1)
+                {
+                    break;
+                }
+
+                Vector2 b = polyline.Points[(i + 1) % n];
+                double bulge = i < polyline.Bulges.Count ? polyline.Bulges[i] : 0;
+                if (Math.Abs(bulge) < 1e-9 || a.DistanceTo(b) <= Tolerance.Length)
+                {
+                    continue;
+                }
+
+                List<Vector2> arc = Grids.GridCurves.FromBulge(a, b, bulge).Tessellate(sagitta).ToList();
+                if (bulge < 0)
+                {
+                    arc.Reverse(); // cung luôn quét ngược chiều kim đồng hồ → bulge âm đi từ b về a
+                }
+
+                result.AddRange(arc.Skip(1).Take(arc.Count - 2));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Vai ngang của leader (mm giấy, tính từ mép vòng trong): có tên chi tiết → qua vòng ngoài + khe + bề rộng chữ ước + đuôi; không tên → bằng bán kính vòng trong.
+        /// </summary>
+        public static double ShoulderPaper(string? title)
+        {
+            string text = (title ?? string.Empty).Trim();
+            return text.Length == 0
+                ? CalloutRadius
+                : (CalloutOuterRadius - CalloutRadius) + TitleGap + (text.Length * CalloutTitleHeight * TitleCharWidth) + TitleTail;
+        }
+
         private static readonly Lazy<string> ElevBlock = new Lazy<string>(() => ElevationSymbol(Vector2.Zero, new string[4], 1, 0).BlockName);
 
-        private static readonly Lazy<string> CalloutBlock = new Lazy<string>(() => CalloutSymbol(Vector2.Zero, string.Empty, string.Empty, 1).BlockName);
+        /// <summary>Hai bản mẫu trích đoạn: tên chi tiết bên trái / bên phải.</summary>
+        private static readonly Lazy<string[]> CalloutBlocks = new Lazy<string[]>(() => new[]
+        {
+            CalloutSymbol(Vector2.Zero, string.Empty, string.Empty, 1, string.Empty, -1).BlockName,
+            CalloutSymbol(Vector2.Zero, string.Empty, string.Empty, 1, string.Empty, 1).BlockName,
+        });
 
         /// <summary>
         /// Ký hiệu mẫu của tool vẽ theo quy chuẩn cũ: block cùng tiền tố (TPA_TK_HUONG_ / TPA_TK_TRICH_) mà khác tên mẫu hiện tại (vd. trích đoạn trước 10/11) → ⟳ vẽ lại theo mẫu
@@ -719,10 +808,11 @@ namespace TPArch.Core.Project
         public static bool IsOutdatedBlock(string sourceId, string? blockName)
         {
             string name = blockName ?? string.Empty;
-            (string prefix, string current) = sourceId == ElevId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation), ElevBlock.Value)
-                : sourceId == CalloutId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Callout), CalloutBlock.Value)
-                : (string.Empty, string.Empty);
-            return prefix.Length > 0 && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !string.Equals(name, current, StringComparison.OrdinalIgnoreCase);
+            (string prefix, string[] current) = sourceId == ElevId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation), new[] { ElevBlock.Value })
+                : sourceId == CalloutId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Callout), CalloutBlocks.Value)
+                : (string.Empty, Array.Empty<string>());
+            return prefix.Length > 0 && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && !current.Any(c => string.Equals(name, c, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>Hệ số chèn block tự vẽ: vẽ ở tỷ lệ lúc chọn → bản vẽ tỷ lệ khác thì to / nhỏ theo.</summary>
@@ -870,8 +960,26 @@ namespace TPArch.Core.Project
         /// <summary>Bán kính vòng ngoài nét mảnh: 4,5 → Ø900 ở 1/100.</summary>
         public const double CalloutOuterRadius = 4.5;
 
-        /// <summary>Chữ ký hiệu trích đoạn cao 2 mm giấy (200 ở 1/100), như ký hiệu hướng nhìn.</summary>
+        /// <summary>Chữ số chi tiết cao 2 mm giấy (200 ở 1/100), như ký hiệu hướng nhìn.</summary>
         public const double CalloutTextHeight = 2.0;
+
+        /// <summary>Chữ số bản vẽ cao 1,5 mm giấy (150 ở 1/100 — người dùng chốt 10/11).</summary>
+        public const double CalloutSheetHeight = 1.5;
+
+        /// <summary>Tên chi tiết trên vai leader cao 2 mm giấy.</summary>
+        public const double CalloutTitleHeight = 2.0;
+
+        /// <summary>Khe giữa vòng ngoài và chữ tên chi tiết (mm giấy).</summary>
+        public const double TitleGap = 1.0;
+
+        /// <summary>Đuôi vai leader thò quá đầu chữ tên chi tiết (mm giấy).</summary>
+        public const double TitleTail = 1.0;
+
+        /// <summary>
+        /// Bề rộng ước một ký tự chữ HOA Arial width 0,8 (× cao chữ). Đo AutoCAD 10/11: "CHI TIẾT PHÒNG P2" (17 ký tự, cao 2) rộng 21,5 mm giấy = 0,63 — lấy dư 0,68 để vai luôn
+        /// thò qua đầu chữ.
+        /// </summary>
+        public const double TitleCharWidth = 0.68;
 
         /// <summary>Chữ cách vạch ngang 0,5 mm giấy (chữ trên: chân chữ; chữ dưới: đỉnh chữ).</summary>
         public const double CalloutTextGap = 0.5;
@@ -881,10 +989,11 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Ký hiệu trích đoạn mẫu của tool (quy chuẩn như ký hiệu hướng nhìn — người dùng chốt 10/11): block 1:1 mm giấy chèn với Scale X/Y/Z = tỷ lệ bản vẽ
-        /// (1/100 → vòng trong Ø800, vòng ngoài Ø900, chữ 200). Vòng trong + vạch ngang theo layer ký hiệu, vòng ngoài nét mảnh; chữ Arial, Width factor 0,8, Justification
-        /// Center: trên = số chi tiết (SO_CT), dưới = số bản vẽ (SO_BV).
+        /// (1/100 → vòng trong Ø800, vòng ngoài Ø900). Mọi nét theo layer ký hiệu (layer 0 ByBlock, block đặt trên A_Symbol), chữ trên layer chữ (A_Text) — như ký hiệu hướng
+        /// nhìn. Chữ Arial, Width factor 0,8: trên = số chi tiết SO_CT cao 200, dưới = số bản vẽ SO_BV cao 150 (Justification Center); tên chi tiết TEN_CT cao 200 trên vai
+        /// leader phía <paramref name="side"/> (−1 trái: căn phải sát vòng; +1 phải: căn trái), chân chữ cách vai 0,5.
         /// </summary>
-        public static DeploySymbol CalloutSymbol(Vector2 at, string detail, string sheet, double scale)
+        public static DeploySymbol CalloutSymbol(Vector2 at, string detail, string sheet, double scale, string? title = null, int side = -1)
         {
             var symbol = new DeploySymbol(DeploySymbolKinds.Callout, at)
             {
@@ -893,16 +1002,23 @@ namespace TPArch.Core.Project
             };
             const double r = CalloutRadius;
             symbol.Circles.Add((Vector2.Zero, r));
-            symbol.ThinCircles.Add((Vector2.Zero, CalloutOuterRadius));
+            symbol.Circles.Add((Vector2.Zero, CalloutOuterRadius));
             symbol.Lines.Add(new Segment2(new Vector2(-r, 0), new Vector2(r, 0)));
-            const double h = CalloutTextHeight;
-            symbol.Attributes.Add(new DeployAttribute(DetailTag, "Số chi tiết", detail, new Vector2(0, CalloutTextGap), h, centered: true, widthFactor: 0.8, textStyle: "Arial")
+            symbol.Attributes.Add(new DeployAttribute(DetailTag, "Số chi tiết", detail, new Vector2(0, CalloutTextGap), CalloutTextHeight, centered: true, widthFactor: 0.8,
+                textStyle: "Arial")
             {
                 UseCenterJustification = true,
             });
-            symbol.Attributes.Add(new DeployAttribute(SheetTag, "Số bản vẽ", sheet, new Vector2(0, -CalloutTextGap - h), h, centered: true, widthFactor: 0.8, textStyle: "Arial")
+            symbol.Attributes.Add(new DeployAttribute(SheetTag, "Số bản vẽ", sheet, new Vector2(0, -CalloutTextGap - CalloutSheetHeight), CalloutSheetHeight, centered: true,
+                widthFactor: 0.8, textStyle: "Arial")
             {
                 UseCenterJustification = true,
+            });
+            double x = (side < 0 ? -1 : 1) * (CalloutOuterRadius + TitleGap);
+            symbol.Attributes.Add(new DeployAttribute(TitleTag, "Tên chi tiết", (title ?? string.Empty).Trim(), new Vector2(x, CalloutTextGap), CalloutTitleHeight,
+                centered: false, widthFactor: 0.8, textStyle: "Arial")
+            {
+                RightAligned = side < 0,
             });
             return symbol;
         }
@@ -964,7 +1080,7 @@ namespace TPArch.Core.Project
         /// Điểm leader gãy một lần, từ ĐẦU CHẤM: điểm gần nhất trên nét đứt → khuỷu → mép vòng tròn (đoạn ngang về phía nét đứt dài bằng bán kính). Khuỷu nằm trên nét đứt →
         /// chỉ hai điểm.
         /// </summary>
-        public static List<Vector2> LeaderPoints(Vector2 callout, double radius, IReadOnlyList<Vector2> outline)
+        public static List<Vector2> LeaderPoints(Vector2 callout, double radius, IReadOnlyList<Vector2> outline, double shoulder = -1)
         {
             var result = new List<Vector2>();
             if (outline is null || outline.Count < 2)
@@ -972,10 +1088,9 @@ namespace TPArch.Core.Project
                 return result;
             }
 
-            Vector2 target = Nearest(outline, callout);
-            double side = target.X >= callout.X ? 1 : -1;
+            int side = LeaderSide(callout, outline);
             Vector2 start = callout + new Vector2(side * radius, 0);
-            Vector2 elbow = start + new Vector2(side * radius, 0);
+            Vector2 elbow = start + new Vector2(side * (shoulder >= 0 ? shoulder : radius), 0);
             Vector2 end = Nearest(outline, elbow);
             if (end.DistanceTo(elbow) > Tolerance.Length)
             {
@@ -986,6 +1101,10 @@ namespace TPArch.Core.Project
             result.Add(start);
             return result;
         }
+
+        /// <summary>Phía leader rời ký hiệu: +1 phải / −1 trái — về phía điểm gần nhất của nét đứt (tên chi tiết cũng nằm phía này).</summary>
+        public static int LeaderSide(Vector2 callout, IReadOnlyList<Vector2> outline) =>
+            outline != null && outline.Count >= 2 && Nearest(outline, callout).X < callout.X ? -1 : 1;
 
         /// <summary>Điểm gần nhất trên đa giác kín.</summary>
         public static Vector2 Nearest(IReadOnlyList<Vector2> polygon, Vector2 point)

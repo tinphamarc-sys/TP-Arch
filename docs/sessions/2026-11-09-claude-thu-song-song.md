@@ -83,3 +83,13 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
 - Soát `cad-api-reviewer`: không lỗi chắc chắn; đã sửa 2 rủi ro — vân tay Leader gồm kiểu dim + đầu mũi tên + cỡ (đối tác đổi mũi tên bằng Properties → ⟳ giữ); kiểu
   `TPA_TK_LEADER_` có rồi thì dùng nguyên (không ghi đè), AutoCAD không tạo được `_DOT` (vd. bảng block đang mở trong giao dịch lúc tạo bộ mới) → chấm của tool `TPA_TK_CHAM`.
   Thử lại AutoCAD 2021: kết quả như trên, ⟳ lần 2 không vẽ lại thừa.
+
+## Thêm (10/11): sửa theo ảnh thử V4c
+- Người dùng (2 ảnh): số bản vẽ cao 150; "nút leader không nối vào viền"; "layer chưa đúng quy chuẩn"; thêm tên như ảnh 2 ("CHI TIẾT PHÒNG P2" trên vai leader).
+- Gốc lỗi chấm: `LeaderPoints` tìm điểm gần nhất trên đường bao góc nhọn, nét đứt vẽ ra đã bo → chấm ở góc nhọn ngoài cung. Sửa: `DeployMarkupRules.Flatten` (chia cung
+  bulge) — leader đo trên nét đã bo. AutoCAD: khoảng cách chấm → nét đứt = 0.
+- Layer: vòng ngoài từ A_Illustrator về layer 0 ByBlock (cả ký hiệu theo A_Symbol như hướng nhìn), chữ A_Text. Bỏ `DeploySymbol.ThinCircles`.
+- Tên chi tiết: thuộc tính TEN_CT (căn phải bên trái vòng / căn trái bên phải — 2 định nghĩa, `IsOutdatedBlock` nhận cả hai), tự = "CHI TIẾT " + `RoomTitle`, sửa tay
+  `DeployMarkup.TitleText` / `LastTitle`, ô "Tên" ở mini panel trích đoạn (`DeployMarkupPatch.CalloutName`). Vai leader `ShoulderPaper` (bề rộng ký tự 0,68 × cao — đo AutoCAD
+  0,63). Test +3 (1137 xanh), build 2025 + 2021 0 lỗi. Mục F 807–811.
+- Lỗi phiên: sửa file bằng perl hai lần làm hỏng (một lần thay cả đầu file C# — khôi phục bằng git; một lần hỏng mã hóa tiếng Việt ở mục F — viết lại). Dùng Edit cho file có chữ Việt.

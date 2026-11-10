@@ -72,6 +72,7 @@
 | Triển khai phòng (mặt bằng + mặt cắt A–D một phòng) | `RoomDeploy` | spec `project/room-deploy.md`, lệnh `TPA_ROOM_DEPLOY` |
 | Mẫu triển khai, mẫu đang dùng (chọn trên tab Triển khai) | `RoomDeployPreset`, `RoomDeployPresetSet.DefaultName` | spec `project/room-deploy.md` mục "Workflow v2" |
 | Nét đứt bao phòng, ký hiệu hướng nhìn, ký hiệu trích đoạn (trên mặt bằng gốc) | `DeployMarkup`, `DeployMarkupRules` (block `TPA_TK_HUONG_…`, `TPA_TK_TRICH_…`) | spec `project/room-deploy.md` mục "V3" |
+| Tên chi tiết (chữ "CHI TIẾT PHÒNG …" trên vai leader — đoạn ngang của leader sát ký hiệu trích đoạn), chấm leader | thuộc tính `TEN_CT`, `DeployMarkup.TitleText`, `DeployMarkupRules.ShoulderPaper`, `DeployLeader` | spec `project/room-deploy.md` mục "V4c" |
 | Mini panel ký hiệu (hướng nhìn / nét đứt / trích đoạn), kiểu chung, phạm vi "Mọi phòng / Phòng này" (trước: "Chỉ nét này") | `DeployMarkupPanelHost`, `DeployMarkupStyle`, `DeployMarkup.Custom`, lệnh `TPA_ROOM_DEPLOY_MARKUP` | spec `project/room-deploy.md` mục "V4", "V4b" |
 | Nét của nét đứt bao phòng (độ dày, kiểu nét, tỉ lệ nét, layer, màu — nút ⚙) | `DeployLineStyle` | spec `project/room-deploy.md` mục "V4b" |
 | Mẫu ký hiệu tự vẽ (block của người dùng) | `DeploySymbolItem`, thư viện `DeploySymbolLibrary` (`%AppData%\TPArch\Symbols\deploy-symbols.json`) | spec `project/room-deploy.md` mục "V4" |

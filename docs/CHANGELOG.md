@@ -8,7 +8,7 @@
 
 - Ký hiệu trục mới theo mẫu công ty: vòng đậm Ø700 + vòng mảnh Ø800 + 4 vạch, chữ Arial to (ở 1:100), tự theo tỷ lệ bản vẽ. Mỗi bóng trục là một block riêng (Scale = tỷ lệ) — bấm đúp bóng để đổi tên trục. Bản vẽ cũ đổi khi mở bảng Lưới trục và bấm Lưu.
 - Ký hiệu hướng nhìn to hơn: vòng tròn Ø700 (ở 1:100).
-- Ký hiệu trích đoạn theo mẫu công ty: vòng Ø800 + vòng mảnh Ø900, chữ 200 Arial (ở 1:100), tự theo tỷ lệ bản vẽ; leader là Leader của AutoCAD có chấm tròn trên nét đứt. Bản vẽ cũ tự đổi sau ⟳.
+- Ký hiệu trích đoạn theo mẫu công ty: vòng Ø800 / Ø900, số chi tiết cao 200, số bản vẽ 150 (ở 1:100), tự theo tỷ lệ bản vẽ; tên "CHI TIẾT …" trên vai leader (sửa ở bảng nhỏ); leader là Leader của AutoCAD, chấm tròn nằm đúng trên nét đứt bo góc. Bản vẽ cũ tự đổi sau ⟳.
 - Sửa lỗi COPY một trục lưới bằng lệnh AutoCAD: trước đây tool báo "chép trục → trục mới" nhưng trục mới không hiện; giờ ra trục mới, tên lấy theo chữ gõ ở bóng bản chép.
 - Bảng công cụ không còn nhảy lên xuống khi chọn / bỏ chọn đối tượng (dòng mô tả dưới tên tab và dòng "đang chọn" giờ cùng một chỗ, cùng chiều cao); mô tả các tab ngắn gọn một dòng.
 - Mini panel nét đứt bao phòng làm lại: nút gạt Mọi phòng / Phòng này; nút ⚙ mở phần Nét (độ dày — mặc định 0,25 mm giấy theo tỷ lệ, kiểu nét, tỉ lệ nét, layer, màu). Ẩn / hiện nét đứt bằng icon con mắt ở panel trích đoạn; phòng mới luôn có nét đứt, phòng bị ẩn do thiết lập cũ hiện lại sau ⟳.

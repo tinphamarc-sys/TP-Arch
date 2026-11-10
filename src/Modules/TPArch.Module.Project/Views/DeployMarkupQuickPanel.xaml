@@ -142,26 +142,39 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
-      <TextBlock Grid.Row="0" Text="Số chi tiết" Style="{StaticResource Lbl}" />
+      <TextBlock Grid.Row="0" Text="Tên chi tiết" Style="{StaticResource Lbl}" />
       <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AutoCalloutNameCommand}" Focusable="False" ToolTip="Theo tên phòng">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
+        </Button>
+        <TextBox Style="{StaticResource Num}" Text="{Binding CalloutName, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnCalloutNameLostFocus"
+                 ToolTip="Gõ rồi Enter. Để trống: lấy tên phòng">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding CommitCalloutNameCommand}" CommandParameter="enter" />
+          </TextBox.InputBindings>
+        </TextBox>
+      </DockPanel>
+      <TextBlock Grid.Row="1" Text="Số chi tiết" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
         <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AutoDetailCommand}" Focusable="False" ToolTip="Về số tự động">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
         </Button>
         <TextBox Style="{StaticResource Num}" Text="{Binding Detail, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnDetailLostFocus"
-                 ToolTip="Gõ rồi Enter — trống = số tự động">
+                 ToolTip="Gõ rồi Enter. Để trống: số tự động">
           <TextBox.InputBindings>
             <KeyBinding Key="Enter" Command="{Binding CommitDetailCommand}" CommandParameter="enter" />
           </TextBox.InputBindings>
         </TextBox>
       </DockPanel>
-      <TextBlock Grid.Row="1" Text="Số bản vẽ" Style="{StaticResource Lbl}" />
-      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+      <TextBlock Grid.Row="2" Text="Số bản vẽ" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Cell}">
         <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AutoSheetCommand}" Focusable="False" ToolTip="Theo khung bản vẽ">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" />
         </Button>
         <TextBox Style="{StaticResource Num}" Text="{Binding Sheet, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnSheetLostFocus"
-                 ToolTip="Gõ rồi Enter — trống = số hiệu khung bản vẽ">
+                 ToolTip="Gõ rồi Enter. Để trống: số hiệu khung bản vẽ">
           <TextBox.InputBindings>
             <KeyBinding Key="Enter" Command="{Binding CommitSheetCommand}" CommandParameter="enter" />
           </TextBox.InputBindings>

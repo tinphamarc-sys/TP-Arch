@@ -196,6 +196,9 @@ namespace TPArch.Core.Project
 
         /// <summary>true = Justification Center (AutoCAD: TextCenter + TextBase, chân chữ căn giữa); false = Middle Center (TextCenter + TextVerticalMid).</summary>
         public bool UseCenterJustification { get; set; }
+
+        /// <summary>Chỉ khi <see cref="Centered"/> = false: true = căn PHẢI, chân chữ tại <see cref="Position"/> (Justification Right).</summary>
+        public bool RightAligned { get; set; }
     }
 
     /// <summary>Loại ký hiệu + tiền tố tên block.</summary>
@@ -253,9 +256,6 @@ namespace TPArch.Core.Project
 
         public List<(Vector2 Center, double Radius)> Circles { get; } = new List<(Vector2 Center, double Radius)>();
 
-        /// <summary>Vòng nét mảnh — layer nét mảnh (xám), không theo màu layer ký hiệu như <see cref="Circles"/> (vòng ngoài ký hiệu trích đoạn).</summary>
-        public List<(Vector2 Center, double Radius)> ThinCircles { get; } = new List<(Vector2 Center, double Radius)>();
-
         /// <summary>Vùng tô đặc (tam giác / mũi tên).</summary>
         public List<List<Vector2>> Fills { get; } = new List<List<Vector2>>();
 
@@ -287,7 +287,6 @@ namespace TPArch.Core.Project
                 var numbers = new List<double>();
                 numbers.AddRange(Lines.SelectMany(l => new[] { l.Start.X, l.Start.Y, l.End.X, l.End.Y }));
                 numbers.AddRange(Circles.SelectMany(c => new[] { c.Center.X, c.Center.Y, c.Radius }));
-                numbers.AddRange(ThinCircles.SelectMany(c => new[] { c.Center.X, c.Center.Y, -c.Radius }));
                 numbers.AddRange(Fills.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
                 numbers.AddRange(HatchLoops.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
                 numbers.AddRange(Attributes.SelectMany(a => new[] { a.Position.X, a.Position.Y, a.Height, a.Centered ? 1.0 : 0.0 }));
@@ -309,13 +308,13 @@ namespace TPArch.Core.Project
         {
             var points = new List<Vector2>();
             points.AddRange(Lines.SelectMany(l => new[] { l.Start, l.End }));
-            points.AddRange(Circles.Concat(ThinCircles).SelectMany(c => new[] { c.Center - new Vector2(c.Radius, c.Radius), c.Center + new Vector2(c.Radius, c.Radius) }));
+            points.AddRange(Circles.SelectMany(c => new[] { c.Center - new Vector2(c.Radius, c.Radius), c.Center + new Vector2(c.Radius, c.Radius) }));
             points.AddRange(Fills.SelectMany(f => f));
             points.AddRange(HatchLoops.SelectMany(f => f));
             foreach (DeployAttribute a in Attributes)
             {
                 double w = ViewRules.EstimateWidth(a.Value, a.Height);
-                Vector2 left = a.Centered ? a.Position - new Vector2(w / 2, a.Height / 2) : a.Position;
+                Vector2 left = a.Centered ? a.Position - new Vector2(w / 2, a.Height / 2) : a.RightAligned ? a.Position - new Vector2(w, 0) : a.Position;
                 points.Add(left);
                 points.Add(left + new Vector2(w, a.Height));
             }

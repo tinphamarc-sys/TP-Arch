@@ -603,7 +603,7 @@ namespace TPArch.Module.Project.Services
                 ObjectId existing = table[name];
                 var current = (BlockTableRecord)_tr.GetObject(existing, OpenMode.ForRead);
                 bool hasGeometry = current.Cast<ObjectId>().Any(e => !e.IsErased && !(_tr.GetObject(e, OpenMode.ForRead) is AttributeDefinition));
-                if (!hasGeometry && (symbol.Lines.Count > 0 || symbol.Circles.Count > 0 || symbol.ThinCircles.Count > 0 || symbol.Fills.Count > 0))
+                if (!hasGeometry && (symbol.Lines.Count > 0 || symbol.Circles.Count > 0 || symbol.Fills.Count > 0))
                 {
                     current.UpgradeOpen();
                     AddSymbolGeometry(current, symbol, zero);
@@ -647,13 +647,19 @@ namespace TPArch.Module.Project.Services
                         definition.AlignmentPoint = attribute.Position.ToPoint3d();
                     }
                 }
+                else if (attribute.RightAligned)
+                {
+                    definition.HorizontalMode = TextHorizontalMode.TextRight; // tên chi tiết bên trái vòng: căn phải sát vòng (V4c)
+                    definition.VerticalMode = TextVerticalMode.TextBase;
+                    definition.AlignmentPoint = attribute.Position.ToPoint3d();
+                }
                 else
                 {
                     definition.Position = attribute.Position.ToPoint3d();
                 }
 
                 _tr.AppendTo(block, definition);
-                if (attribute.Centered)
+                if (attribute.Centered || attribute.RightAligned)
                 {
                     definition.AdjustAlignment(_db);
                 }
@@ -661,8 +667,7 @@ namespace TPArch.Module.Project.Services
 
             foreach (ObjectId entityId in block)
             {
-                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition) && !(entity is Hatch) // vùng tô giữ xám (V4)
-                    && entity.LayerId == zero) // vòng nét mảnh giữ màu layer của nó
+                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition) && !(entity is Hatch)) // vùng tô giữ xám (V4)
                 {
                     entity.ColorIndex = 0; // ByBlock
                 }
@@ -711,16 +716,6 @@ namespace TPArch.Module.Project.Services
                 entity.LayerId = zero;
                 _tr.AppendTo(block, entity);
                 entity.ColorIndex = 0; // ByBlock
-            }
-
-            // Vòng nét mảnh (vòng ngoài ký hiệu trích đoạn): layer nét mảnh, màu theo layer — xám như mẫu người dùng gửi 10/11.
-            foreach ((Vector2 center, double radius) in symbol.ThinCircles)
-            {
-                var circle = new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius);
-                circle.SetDatabaseDefaults(_db);
-                circle.LayerId = DeployLayer(nameof(DeployStroke.Thin));
-                _tr.AppendTo(block, circle);
-                circle.ColorIndex = 256;
             }
         }
 

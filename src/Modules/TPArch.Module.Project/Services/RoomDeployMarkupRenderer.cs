@@ -163,6 +163,7 @@ namespace TPArch.Module.Project.Services
                 AxisAngle = axis,
                 ElevSlots = DeployMarkupRules.SlotTexts(slots),
                 AutoSheet = SheetNumberOf(deploy),
+                AutoTitle = DeployMarkupRules.AutoTitle(RoomDeployRules.RoomTitle(room, deploy)),
                 ElevItem = MarkupItem(markup, DeploySymbolKinds.Elevation),
                 CalloutItem = MarkupItem(markup, DeploySymbolKinds.Callout),
             };
@@ -233,7 +234,13 @@ namespace TPArch.Module.Project.Services
             string sheetTag = callout?.Tags.ElementAtOrDefault(1) ?? DeployMarkupRules.SheetTag;
             values.TryGetValue(detailTag, out string? detail);
             values.TryGetValue(sheetTag, out string? sheet);
-            return DeployMarkupRules.AdoptCallout(deploy.Markup, CenterOf(reference, callout), detail, sheet);
+            string? title = null;
+            if (callout is null)
+            {
+                values.TryGetValue(DeployMarkupRules.TitleTag, out title); // mẫu của tool (V4c) — mẫu cũ chưa có tên → null, không nhận
+            }
+
+            return DeployMarkupRules.AdoptCallout(deploy.Markup, CenterOf(reference, callout), detail, sheet, title);
         }
 
         /// <summary>Tỷ lệ mặt bằng gốc (⚙ Tiêu chuẩn).</summary>

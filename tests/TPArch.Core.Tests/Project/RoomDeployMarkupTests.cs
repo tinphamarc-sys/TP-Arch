@@ -310,26 +310,34 @@ namespace TPArch.Core.Tests.Project
         [Fact]
         public void Callout_Symbol_Is_Paper_Block_Scaled_By_Drawing_Scale()
         {
-            DeploySymbol symbol = DeployMarkupRules.CalloutSymbol(new Vector2(10, 20), "CT1", "KT.01.01", 100);
+            DeploySymbol symbol = DeployMarkupRules.CalloutSymbol(new Vector2(10, 20), "CT1", "KT.01.01", 100, "CHI TIẾT PHÒNG P2", -1);
 
             Assert.Equal(100, symbol.Scale); // 1/100 → Scale X/Y/Z = 100
-            Assert.Equal(4.0, symbol.Circles.Single().Radius); // vòng trong Ø8 → Ø800
-            Assert.Equal(4.5, symbol.ThinCircles.Single().Radius); // vòng ngoài nét mảnh Ø9 → Ø900
+            Assert.Equal(new[] { 4.0, 4.5 }, symbol.Circles.Select(c => c.Radius)); // Ø800 + Ø900, cùng layer ký hiệu (ByBlock)
             Assert.Equal(new Vector2(-4, 0), symbol.Lines.Single().Start); // vạch ngang chia đôi
             Assert.Equal(new Vector2(4, 0), symbol.Lines.Single().End);
-            Assert.Equal(new[] { DeployMarkupRules.DetailTag, DeployMarkupRules.SheetTag }, symbol.Attributes.Select(a => a.Tag));
-            Assert.Equal(new[] { "CT1", "KT.01.01" }, symbol.Attributes.Select(a => a.Value));
+            Assert.Equal(new[] { DeployMarkupRules.DetailTag, DeployMarkupRules.SheetTag, DeployMarkupRules.TitleTag }, symbol.Attributes.Select(a => a.Tag));
+            Assert.Equal(new[] { "CT1", "KT.01.01", "CHI TIẾT PHÒNG P2" }, symbol.Attributes.Select(a => a.Value));
+            Assert.Equal(new[] { 2.0, 1.5, 2.0 }, symbol.Attributes.Select(a => a.Height)); // 200 / 150 / 200 ở 1/100
             Assert.All(symbol.Attributes, a =>
             {
-                Assert.Equal(2, a.Height); // 200 ở 1/100
                 Assert.Equal(0.8, a.WidthFactor);
                 Assert.Equal("Arial", a.TextStyle);
-                Assert.True(a.UseCenterJustification);
             });
+            Assert.True(symbol.Attributes[0].UseCenterJustification && symbol.Attributes[1].UseCenterJustification);
             Assert.True(new Vector2(0, 0.5).DistanceTo(symbol.Attributes[0].Position) < 1e-9); // chân chữ trên cách vạch 0,5
-            Assert.True(new Vector2(0, -2.5).DistanceTo(symbol.Attributes[1].Position) < 1e-9); // đỉnh chữ dưới cách vạch 0,5
+            Assert.True(new Vector2(0, -2.0).DistanceTo(symbol.Attributes[1].Position) < 1e-9); // đỉnh chữ dưới (cao 1,5) cách vạch 0,5
+
+            DeployAttribute title = symbol.Attributes[2];
+            Assert.False(title.Centered);
+            Assert.True(title.RightAligned); // bên trái vòng: căn phải sát vòng ngoài
+            Assert.True(new Vector2(-5.5, 0.5).DistanceTo(title.Position) < 1e-9);
+            DeployAttribute right = DeployMarkupRules.CalloutSymbol(Vector2.Zero, "1", "2", 100, "X", 1).Attributes[2];
+            Assert.False(right.RightAligned);
+            Assert.True(new Vector2(5.5, 0.5).DistanceTo(right.Position) < 1e-9);
+
             Assert.StartsWith("TPA_TK_TRICH_", symbol.BlockName);
-            Assert.Equal(symbol.BlockName, DeployMarkupRules.CalloutSymbol(Vector2.Zero, "02", "—", 50).BlockName); // mọi tỷ lệ / chữ: một định nghĩa
+            Assert.Equal(symbol.BlockName, DeployMarkupRules.CalloutSymbol(Vector2.Zero, "02", "—", 50, "", -1).BlockName); // mọi tỷ lệ / chữ: một định nghĩa
             Assert.Equal(450, symbol.ScaledBounds().Max.Y, 6); // vòng ngoài R 4,5 × 100
         }
 
@@ -340,11 +348,67 @@ namespace TPArch.Core.Tests.Project
             string elev = DeployMarkupRules.ElevationSymbol(Vector2.Zero, new[] { "A", "", "", "" }, 50, 0).BlockName;
 
             Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, callout));
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, DeployMarkupRules.CalloutSymbol(Vector2.Zero, "1", "2", 50, "A", 1).BlockName)); // bản tên bên phải
             Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.ElevId, elev));
             Assert.True(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, "TPA_TK_TRICH_0badc0de")); // mẫu trước 10/11
             Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, "KH_TRICH")); // block tự vẽ
             Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.BoxId, "TPA_TK_TRICH_0badc0de"));
             Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, null));
+        }
+
+        [Fact]
+        public void Leader_Dot_Lies_On_Rounded_Box_Not_Sharp_Corner()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            var markup = new DeployMarkup { RadiusPaper = 6 }; // bo R300 ở 1:50
+            DeployMarkupDrawing drawing = DeployMarkupRules.Build(input, markup);
+
+            Vector2 dot = drawing.View.Leaders.Single().Points[0];
+            // Góc nhọn (3500, 3500) nằm NGOÀI cung bo; chấm phải nằm trên cung: cách tâm cung (3200, 3200) đúng R300.
+            Assert.True(dot.DistanceTo(new Vector2(3500, 3500)) > 50);
+            Assert.Equal(300, dot.DistanceTo(new Vector2(3200, 3200)), 0);
+        }
+
+        [Fact]
+        public void Title_Lengthens_Shoulder_And_Edits_Are_Kept()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            input.AutoTitle = DeployMarkupRules.AutoTitle("PHÒNG NGỦ P2");
+            var markup = new DeployMarkup { Number = 1 };
+            DeployMarkupDrawing drawing = DeployMarkupRules.Build(input, markup);
+
+            Assert.Equal("CHI TIẾT PHÒNG NGỦ P2", drawing.Title);
+            DeploySymbol callout = drawing.View.Symbols.Single(s => s.Kind == DeploySymbolKinds.Callout);
+            Assert.Equal("CHI TIẾT PHÒNG NGỦ P2", callout.Value(DeployMarkupRules.TitleTag));
+            List<Vector2> leader = drawing.View.Leaders.Single().Points;
+            Vector2 start = leader[leader.Count - 1];
+            Vector2 elbow = leader[leader.Count - 2];
+            Assert.Equal(DeployMarkupRules.ShoulderPaper(drawing.Title) * 50, start.DistanceTo(elbow), 6); // vai ngang dài theo chữ
+            Assert.True(DeployMarkupRules.ShoulderPaper(drawing.Title) > DeployMarkupRules.ShoulderPaper(""));
+            Assert.Equal(DeployMarkupRules.CalloutRadius, DeployMarkupRules.ShoulderPaper(" "));
+
+            // Sửa chữ tên (EATTEDIT) → giữ khi vẽ lại; "Vẽ lại cả nét sửa tay" → về tự.
+            Assert.False(DeployMarkupRules.AdoptCallout(markup, drawing.Callout, null, null, "CHI TIẾT PHÒNG NGỦ P2"));
+            Assert.True(DeployMarkupRules.AdoptCallout(markup, drawing.Callout, null, null, "CHI TIẾT WC"));
+            Assert.Equal("CHI TIẾT WC", DeployMarkupRules.Build(input, markup).Title);
+            DeployMarkupRules.ResetEdits(markup);
+            Assert.Equal("CHI TIẾT PHÒNG NGỦ P2", DeployMarkupRules.Build(input, markup).Title);
+            Assert.Equal(string.Empty, DeployMarkupRules.AutoTitle(" "));
+        }
+
+        [Fact]
+        public void Flatten_Keeps_Corners_And_Splits_Arcs_In_Order()
+        {
+            DeployPolyline box = DeployMarkupRules.Rounded(Square(1000), 100);
+            List<Vector2> path = DeployMarkupRules.Flatten(box, 1);
+
+            Assert.True(path.Count > box.Points.Count);
+            Assert.All(path, p => Assert.True(p.X >= -1e-6 && p.X <= 1000 + 1e-6 && p.Y >= -1e-6 && p.Y <= 1000 + 1e-6));
+            Assert.All(Polyline2.Segments(path, true), s => Assert.True(s.Vector.Length < 800 + 1e-6)); // đúng thứ tự: không đoạn nào nhảy chéo
+            foreach (Vector2 corner in Square(1000))
+            {
+                Assert.DoesNotContain(path, p => p.DistanceTo(corner) < 40); // góc nhọn không còn — điểm giữa cung cách góc 41,4
+            }
         }
 
         [Fact]

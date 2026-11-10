@@ -308,3 +308,15 @@ Người dùng gửi mẫu block "trich2" (3 ảnh): "điều chỉnh kí hiệu
 - Core: `DeployMarkupRules.CalloutSymbol(at, detail, sheet, scale)`, hằng `CalloutRadius` / `CalloutOuterRadius` / `CalloutTextHeight` / `CalloutTextGap` / `LeaderDotPaper`,
   `LeaderPoints` (điểm từ đầu chấm), `DeployLeader` + `RoomViewDrawing.Leaders`, `DeploySymbol.ThinCircles`.
 - Lưu ý: chữ số bản vẽ dài (vd. "KT.01.01" — 8 ký tự) sát vòng trong ở hai góc dưới, như mẫu người dùng gửi.
+
+#### Sau ảnh thử V4c (10/11)
+Người dùng: "Số bản vẽ kích thước 150, review lại các lỗi trên ảnh như nút leader không nối vào viền, layer chưa đúng quy chuẩn; nâng cấp thêm có text như ảnh 2"
+(ảnh 2: "CHI TIẾT PHÒNG P2" nằm trên vai ngang của leader, sát vòng ngoài).
+- **Số bản vẽ SO_BV cao 150** (1,5 mm giấy); số chi tiết giữ 200.
+- **Chấm leader không chạm nét đứt** — gốc: leader tìm điểm gần nhất trên đường bao GÓC NHỌN, còn nét đứt vẽ ra đã BO GÓC → chấm rơi vào góc nhọn nằm ngoài cung bo. Sửa:
+  điểm gần nhất tìm trên chính nét đứt đã bo (`DeployMarkupRules.Flatten` chia cung).
+- **Layer theo quy chuẩn ký hiệu hướng nhìn**: mọi nét của ký hiệu (2 vòng + vạch) layer 0 ByBlock — block đặt trên layer ký hiệu (A_Symbol); chữ trên layer chữ (A_Text);
+  leader layer ký hiệu. Bỏ vòng ngoài trên layer nét mảnh (A_Illustrator).
+- **Tên chi tiết TEN_CT** (thuộc tính thứ 3 của block): tự = "CHI TIẾT " + tên phòng của bộ (`RoomDeployRules.RoomTitle`), cao 200 Arial 0,8, chân chữ cách vai 0,5, cách vòng
+  ngoài 1 mm giấy; nằm phía leader rời ký hiệu (phía nét đứt): bên trái căn phải, bên phải căn trái (2 định nghĩa block). Vai ngang leader dài theo chữ (`ShoulderPaper`).
+  Sửa bằng EATTEDIT hoặc ô "Tên" ở mini panel trích đoạn (↺ về tự); "Vẽ lại cả nét sửa tay" về tự. Mẫu tự vẽ không có tên.

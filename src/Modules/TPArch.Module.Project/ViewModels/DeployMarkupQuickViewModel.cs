@@ -61,6 +61,9 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Số bản vẽ (rỗng = tự động); null = không đổi.</summary>
         public string? Sheet { get; set; }
 
+        /// <summary>Tên chi tiết trên vai leader (rỗng = theo tên phòng); null = không đổi.</summary>
+        public string? CalloutName { get; set; }
+
         /// <summary>Mẫu ký hiệu (tên block thư viện, rỗng = mẫu của tool); null = không đổi.</summary>
         public string? Symbol { get; set; }
 
@@ -115,6 +118,11 @@ namespace TPArch.Module.Project.ViewModels
         public string Sheet { get; set; } = string.Empty;
 
         public bool SheetAuto { get; set; } = true;
+
+        /// <summary>Tên chi tiết trên vai leader (trích đoạn).</summary>
+        public string CalloutName { get; set; } = string.Empty;
+
+        public bool CalloutNameAuto { get; set; } = true;
 
         /// <summary>Mẫu đang dùng (tên block; rỗng = mẫu của tool) + các mẫu cùng loại trong thư viện.</summary>
         public string Symbol { get; set; } = string.Empty;
@@ -240,6 +248,9 @@ namespace TPArch.Module.Project.ViewModels
         private string _sheetCommitted = string.Empty;
         private bool _detailAuto;
         private bool _sheetAuto;
+        private string _calloutName = string.Empty;
+        private string _calloutNameCommitted = string.Empty;
+        private bool _calloutNameAuto;
         private DeploySymbolChoice? _symbol;
         private bool _lineOpen;
         private string _width = string.Empty;
@@ -264,12 +275,14 @@ namespace TPArch.Module.Project.ViewModels
             CommitRadiusCommand = new RelayCommand(p => CommitRadius(IsEnter(p)));
             CommitDetailCommand = new RelayCommand(p => CommitDetail(IsEnter(p)));
             CommitSheetCommand = new RelayCommand(p => CommitSheet(IsEnter(p)));
+            CommitCalloutNameCommand = new RelayCommand(p => CommitCalloutName(IsEnter(p)));
             for (int i = 0; i < 4; i++)
             {
                 Slots.Add(new DeploySlotItem(i, DeployMarkupRules.SlotNames[i], OnSlotChanged));
             }
             AutoDetailCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Detail = string.Empty }), () => !_detailAuto);
             AutoSheetCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Sheet = string.Empty }), () => !_sheetAuto);
+            AutoCalloutNameCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { CalloutName = string.Empty }), () => !_calloutNameAuto);
             RenumberCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Renumber = true }));
             CommitWidthCommand = new RelayCommand(p => CommitWidth(IsEnter(p)));
             CommitLinetypeScaleCommand = new RelayCommand(p => CommitLinetypeScale(IsEnter(p)));
@@ -444,6 +457,12 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _sheet, value ?? string.Empty);
         }
 
+        public string CalloutName
+        {
+            get => _calloutName;
+            set => SetProperty(ref _calloutName, value ?? string.Empty);
+        }
+
         // ---------- Mẫu ký hiệu ----------
 
         public ObservableCollection<DeploySymbolChoice> Symbols { get; } = new ObservableCollection<DeploySymbolChoice>();
@@ -487,6 +506,10 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand AutoDetailCommand { get; }
 
         public ICommand AutoSheetCommand { get; }
+
+        public ICommand CommitCalloutNameCommand { get; }
+
+        public ICommand AutoCalloutNameCommand { get; }
 
         public ICommand RenumberCommand { get; }
 
@@ -554,6 +577,8 @@ namespace TPArch.Module.Project.ViewModels
                 Sheet = _sheetCommitted = info.Sheet;
                 _detailAuto = info.DetailAuto;
                 _sheetAuto = info.SheetAuto;
+                CalloutName = _calloutNameCommitted = info.CalloutName;
+                _calloutNameAuto = info.CalloutNameAuto;
                 Symbols.Clear();
                 Symbols.Add(new DeploySymbolChoice(string.Empty, IsElevation ? "Mẫu của tool (hình thoi)" : "Mẫu của tool (vòng tròn)"));
                 foreach (string block in info.Library)
@@ -695,6 +720,18 @@ namespace TPArch.Module.Project.ViewModels
 
             _sheetCommitted = text;
             Raise(new DeployMarkupPatch { Sheet = text, Typed = !enter });
+        }
+
+        private void CommitCalloutName(bool enter)
+        {
+            string text = CalloutName.Trim();
+            if (text == _calloutNameCommitted)
+            {
+                return;
+            }
+
+            _calloutNameCommitted = text;
+            Raise(new DeployMarkupPatch { CalloutName = text, Typed = !enter });
         }
 
         private void Raise(DeployMarkupPatch patch)
