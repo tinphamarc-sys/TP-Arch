@@ -193,6 +193,10 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 id = obj.OwnerId;
             }
+            else if (obj is Curve && IsWallCarrier(obj))
+            {
+                id = obj.ObjectId; // nét tim tường nét rời mang dữ liệu (ADR-0021): MOVE / COPY / ERASE bằng lệnh AutoCAD
+            }
             else
             {
                 return;
@@ -211,6 +215,15 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             scope.Add(id.Handle.Value);
+        }
+
+        /// <summary>Chỉ nét tim (XData mốc <see cref="Walls.WallEntities.CarrierApp"/>) — không theo dõi mọi polyline có dictionary (nhẹ, AGENTS.md mục 20).</summary>
+        private static bool IsWallCarrier(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(Walls.WallEntities.CarrierApp))
+            {
+                return data != null;
+            }
         }
 
         private static void OnCommandEnded(object sender, CommandEventArgs e)

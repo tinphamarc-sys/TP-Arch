@@ -66,7 +66,8 @@ namespace TPArch.Module.Walls.Services
             switch (change.ChangeType)
             {
                 case ChangeTypes.Deleted:
-                    renderer.Erase((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true));
+                    renderer.Erase((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true));
+                    renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
                     result.Warnings.AddRange(renderer.Warnings);
                     return result;
                 case ChangeTypes.Copied:
@@ -83,9 +84,10 @@ namespace TPArch.Module.Walls.Services
                 }
             }
 
-            renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+            ObjectId drawn = renderer.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+            renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
             result.Warnings.AddRange(renderer.Warnings);
-            return Verify(tr, item.Id) ?? result;
+            return Verify(tr, drawn) ?? result;
         }
 
         /// <summary>Dời / xoay / lật + thuộc tính; null = áp được (vẽ lại ở ngoài), khác null = dừng với kết quả đó.</summary>
@@ -156,16 +158,17 @@ namespace TPArch.Module.Walls.Services
 
                 // Cửa đi kèm bản sao (bảng đã bỏ dòng của chúng) → xóa; vẽ lại sinh cửa riêng cho tường bản sao.
                 BimFingerprint? copyStored = Fingerprints.Read(tr, tr.GetObject(newId, OpenMode.ForRead));
-                BimFingerprint copyActual = Fingerprints.Capture(tr, (BlockReference)tr.GetObject(newId, OpenMode.ForRead));
-                if (copyStored != null)
+                if (copyStored != null && tr.GetObject(newId, OpenMode.ForRead) is BlockReference copyReference) // tường block cũ; tường nét rời: bộ áp làm ở W4
                 {
+                    BimFingerprint copyActual = Fingerprints.Capture(tr, copyReference);
                     Func<TPArch.Core.Geometry.Vector2, TPArch.Core.Geometry.Vector2> map = BimPose.Map(copyStored, copyActual);
                     bool mirrored = BimPose.MirrorChanged(copyStored, copyActual);
                     EraseDoors(tr, db, d => d.IsCopy && d.Stored != null && d.Link.WallId == copyItem.Wall.Id
                         && BimPose.FollowsMap(map, mirrored, d.Stored, d.Actual, 1.0));
                 }
 
-                renderer.Update((BlockReference)tr.GetObject(newId, OpenMode.ForWrite, false, true), copyItem.Wall);
+                renderer.Update((Entity)tr.GetObject(newId, OpenMode.ForWrite, false, true), copyItem.Wall);
+                renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
             }
             else
             {
@@ -183,6 +186,7 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 newId = renderer.Create(copy, tr.GetObject(item.Id, OpenMode.ForRead).OwnerId);
+                renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
             }
 
             var result = new PartnerApplyResult();

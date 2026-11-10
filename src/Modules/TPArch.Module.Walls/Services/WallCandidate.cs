@@ -64,9 +64,10 @@ namespace TPArch.Module.Walls.Services
             var result = new List<WallCandidate>();
             var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
             foreach (ObjectId id in space)
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {
                     continue;
                 }

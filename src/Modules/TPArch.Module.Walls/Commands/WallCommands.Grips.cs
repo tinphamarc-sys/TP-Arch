@@ -53,7 +53,7 @@ namespace TPArch.Module.Walls.Commands
                                 throw new System.ArgumentException($"tường {candidate.Wall.Name}: {errors[0]}");
                             }
 
-                            r.Update((BlockReference)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true), candidate.Wall);
+                            r.Update((Entity)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true), candidate.Wall);
                             changed++;
                         }
                     }
@@ -84,7 +84,7 @@ namespace TPArch.Module.Walls.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        var reference = (Entity)tr.GetObject(id, OpenMode.ForWrite, false, true);
                         r.Update(reference, item.Wall);
                         changed++;
                     }
@@ -101,6 +101,10 @@ namespace TPArch.Module.Walls.Commands
                 if (changed > 0 && session.IsEditingOpening && ReferenceEquals(session.OpeningOwner, doc))
                 {
                     ReselectDoor(ed, db, session.OpeningWallHandle, session.OpeningId);
+                }
+                else if (changed > 0 && session.IsEditing && ReferenceEquals(session.Owner, doc))
+                {
+                    KeepCarrierSelection(ed, db, session.EditingHandles);
                 }
             });
         }

@@ -11,3 +11,17 @@ Nhánh `claude/tuong-net-roi` (tách từ `claude/thu-song-song`).
 ## Ghi chú cho phiên sau
 - Gộp đa giác viết trong Core (không có sẵn; `PolygonClip` chỉ cắt chữ nhật) — dựa vào việc đa giác tường sau `WallJoiner` chỉ chạm cạnh. Cung: chia đoạn + `ArcFit`.
 - Phạm vi đổi rất rộng (mọi chỗ coi tường = BlockReference) — xem mục "Hệ quả" ADR-0021.
+
+## W1–W3 (người dùng: "đồng ý và làm tới W3 luôn rồi test 1 lần")
+- W1 Core: `WallRegions` (gộp chạm cạnh, cắt chữ T, bỏ cặp cạnh ngược, nối vòng, lỗ), `WallRegionEdits` (hiểu lại — cho W4), `WallRegionStorage`. 15 test, tổng 1155 xanh.
+- W2: `TPArch.Cad.AutoCAD.Walls.WallEntities` (nét tim + mốc XData 1010/1011, `InSpace`, thẻ vùng), `WallRenderer` viết lại (nét tim, `FlushRegions` theo tầng, hatch
+  liên kết, nét trát rời, chuyển block cũ, `Replaced`, `TouchSpace`), `Fingerprints.Stamp(Entity)`, `EditSync` theo dõi nét tim; module Cấu kiện / Nội thất / Công trình
+  + `SelectionCensus` + `ScenarioViews` nhận nét tim / vùng.
+- W3: `WallSelection` (vùng / hatch / nét trát → tường gần điểm bấm), watcher theo con trỏ, grip overrule cả Polyline, chọn lại nét tim sau sửa nhanh / grip, lệnh nét CAD →
+  tường bỏ qua nét của tool.
+- Soát `cad-api-reviewer`: sửa UpgradeOpen hai lần, ERASE nét tim không cửa không dựng lại vùng, id cũ sau khi chuyển tường (Split / Corner / phiên sửa), bản sao nét tim
+  không nhận ra, lệnh nét → tường lấy nhầm nét tool, `EditSync` quá rộng, xóa hatch trước biên, cache hình theo handle. Để W4: đọc lại vùng bị sửa tay (hiện vẽ đè ở lần sau),
+  `CarrierMap` coi biến đổi là cứng (STRETCH / SCALE lệch), PEDIT nét tim chưa đọc lại, hiệu năng `RegionWalls` khi quét nhiều đối tượng.
+- AutoCAD 2021 thử (kịch bản): 5 block tường → 5 nét tim, 10 vùng + 10 hatch liên kết, 35 nét trát, 5 cửa; vẽ lại lần 2 không thừa; MOVE nét tim + đồng bộ → giữ chỗ mới;
+  COPY → 6 nét tim; ERASE → 4 nét tim, vùng + nét trát của tường đó mất. Ảnh: vùng gạch liền ở góc / vách WC, dừng ở mặt cột. Mini panel / grip / lệnh tay chưa thử
+  tự động (kịch bản không mở panel) → F 815–822.

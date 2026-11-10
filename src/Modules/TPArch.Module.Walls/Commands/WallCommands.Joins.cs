@@ -194,7 +194,7 @@ namespace TPArch.Module.Walls.Commands
                     Transaction tr = db.TransactionManager.TopTransaction;
                     foreach (WallItem item in changed)
                     {
-                        r.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                        r.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
                     }
                 });
                 warnings.AddRange(renderer.Warnings);

@@ -142,9 +142,50 @@ namespace TPArch.Module.Walls.Services
                 {
                     return true; // bản sao tường / sửa thuộc tính tường (I4)
                 }
+
+                if (IsCarrierCopy(tr, item))
+                {
+                    return true; // bản sao nét tim (PASTEORIG / COPY tại chỗ, tường không cửa)
+                }
             }
 
-            return false;
+            return scope != null && scope.Any(h => IsErasedCarrier(db, h)); // ERASE nét tim (tường không cửa) → dựng lại vùng gộp
+        }
+
+        /// <summary>Nét tim tường nét rời mang vân tay của handle khác (bản COPY / dán) — ADR-0021.</summary>
+        public static bool IsCarrierCopy(Transaction tr, WallItem item)
+        {
+            DBObject obj = tr.GetObject(item.Id, OpenMode.ForRead);
+            return obj is Curve && Fingerprints.Read(tr, obj) is BimFingerprint stamped && stamped.Handle != item.Id.Handle.Value;
+        }
+
+        /// <summary>Handle là nét tim tường nét rời đã bị xóa (đọc cả đối tượng đã xóa — XData còn).</summary>
+        public static bool IsErasedCarrier(Database db, long handle)
+        {
+            if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || !id.IsErased || !id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve))))
+            {
+                return false;
+            }
+
+            try
+            {
+                using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+                {
+                    DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
+                    bool carrier;
+                    using (ResultBuffer? data = obj.GetXDataForApplication(TPArch.Cad.AutoCAD.Walls.WallEntities.CarrierApp))
+                    {
+                        carrier = data != null;
+                    }
+
+                    tr.Commit();
+                    return carrier;
+                }
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
         }
 
         public static bool InScope(ICollection<long>? scope, long handle) => scope is null || scope.Contains(handle);
@@ -167,8 +208,13 @@ namespace TPArch.Module.Walls.Services
                 .ToList();
 
         /// <summary>Block tường còn biến đổi (MOVE / ROTATE / MIRROR / COPY chưa vẽ lại).</summary>
-        public static bool IsMoved(Transaction tr, WallItem item) =>
-            tr.GetObject(item.Id, OpenMode.ForRead) is BlockReference reference && !reference.BlockTransform.IsEqualTo(Matrix3d.Identity);
+        public static bool IsMoved(Transaction tr, WallItem item)
+        {
+            DBObject obj = tr.GetObject(item.Id, OpenMode.ForRead);
+            return obj is BlockReference reference
+                ? !reference.BlockTransform.IsEqualTo(Matrix3d.Identity)
+                : TPArch.Cad.AutoCAD.Walls.WallEntities.CarrierMap(obj) != null; // nét tim tường nét rời bị dời / xoay / lật (ADR-0021)
+        }
 
         /// <summary>
         /// Tường là BẢN COPY (kể cả PASTEORIG / COPY tại chỗ): <see cref="Wall.OpeningRefs"/> còn trỏ tới block cửa của tường KHÁC → trả handle
@@ -189,7 +235,7 @@ namespace TPArch.Module.Walls.Services
         /// </summary>
         public static bool IsUnreadableWall(Transaction tr, Database db, long handle) =>
             db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
-            && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && !reference.ExtensionDictionary.IsNull;
+            && tr.GetObject(id, OpenMode.ForRead) is Entity entity && (entity is BlockReference || entity is Curve) && !entity.ExtensionDictionary.IsNull;
 
         /// <summary>Lỗ mở có block cửa đã bị xóa (handle không còn / đã xóa) mà vẫn còn trong dữ liệu tường.</summary>
         public static List<string> DeletedOpenings(Database db, Wall wall, ICollection<long>? scope = null) =>

@@ -75,6 +75,29 @@ namespace TPArch.Module.Walls.Commands
         {
             List<WallItem> walls = WallSelection.All(tr, db, messages);
             Dictionary<long, WallItem> byHandle = walls.ToDictionary(w => w.Id.Handle.Value);
+
+            // Nét tim tường nét rời bị ERASE bằng lệnh AutoCAD (ADR-0021) → dựng lại vùng gộp của không gian đó; gõ lệnh tay → mọi không gian.
+            if (scope is null)
+            {
+                var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                foreach (ObjectId blockId in table)
+                {
+                    if (((BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead)).IsLayout)
+                    {
+                        renderer.TouchSpace(blockId);
+                    }
+                }
+            }
+            else
+            {
+                foreach (long handle in scope)
+                {
+                    if (OpeningRefScanner.IsErasedCarrier(db, handle) && db.TryGetObjectId(new Handle(handle), out ObjectId erased))
+                    {
+                        renderer.TouchSpace(tr.GetObject(erased, OpenMode.ForRead, true).OwnerId);
+                    }
+                }
+            }
             Dictionary<long, DoorRefState> doors = OpeningRefScanner.All(tr, db).ToDictionary(d => d.Id.Handle.Value);
             var dirty = new HashSet<long>();
             var erase = new HashSet<ObjectId>();
@@ -89,6 +112,12 @@ namespace TPArch.Module.Walls.Commands
                     copySources.UnionWith(foreign);
                     dirty.Add(item.Id.Handle.Value);
                 }
+            }
+
+            // Bản sao nét tim (COPY tại chỗ / PASTEORIG, tường không cửa): vẽ lại → tường mới (Update gọi MakeCopy).
+            foreach (WallItem item in walls.Where(w => OpeningRefScanner.InScope(scope, w.Id.Handle.Value) && OpeningRefScanner.IsCarrierCopy(tr, w)))
+            {
+                dirty.Add(item.Id.Handle.Value);
             }
 
             var movedWalls = new HashSet<long>(walls
@@ -263,7 +292,7 @@ namespace TPArch.Module.Walls.Commands
             foreach (long handle in dirty)
             {
                 WallItem item = byHandle[handle];
-                renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                renderer.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
             }
 
             return dirty.Count;

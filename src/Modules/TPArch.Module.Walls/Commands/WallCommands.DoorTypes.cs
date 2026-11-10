@@ -102,7 +102,7 @@ namespace TPArch.Module.Walls.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
                         r.Update(reference, wall);
                         updated += count;
                     }

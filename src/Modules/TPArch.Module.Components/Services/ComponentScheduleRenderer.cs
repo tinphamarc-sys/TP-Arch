@@ -78,14 +78,21 @@ namespace TPArch.Module.Components.Services
             var lintels = new List<Lintel>();
             var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            RXClass curveClass = RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim mang dữ liệu (ADR-0021)
             foreach (ObjectId id in space)
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {
                     continue;
                 }
 
-                DataEnvelope? envelope = EnvelopeStore.Read(tr, tr.GetObject(id, OpenMode.ForRead));
+                DBObject candidate = tr.GetObject(id, OpenMode.ForRead);
+                if (candidate.ExtensionDictionary.IsNull)
+                {
+                    continue;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.Read(tr, candidate);
                 if (!WallStorage.IsWall(envelope))
                 {
                     continue;

@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Walls;
+
+namespace TPArch.Cad.AutoCAD.Walls
+{
+    /// <summary>
+    /// Đối tượng tường trên bản vẽ (ADR-0021 — tường nét rời): <b>nét tim</b> (Polyline, layer tim) mang dữ liệu <c>tpa.wall</c> + vân tay; <b>vùng gộp</b> (polyline kín biên
+    /// ngoài / lỗ + hatch liên kết) có XData <see cref="RegionApp"/>. Đọc được cả tường block cũ (I4, <c>TPA_TUONG_…</c> / <c>*U</c>) — mọi module đọc tường qua đây.
+    /// MOVE / ROTATE / MIRROR / SCALE nét tim bằng lệnh AutoCAD: 3 điểm mốc XData kiểu "world position" (1011) đi theo đối tượng, so với điểm gốc (1010) → phép biến đổi,
+    /// gộp vào đường vẽ khi đọc (như BlockTransform của block tường cũ).
+    /// </summary>
+    public static class WallEntities
+    {
+        /// <summary>XData mốc biến đổi trên nét tim.</summary>
+        public const string CarrierApp = "TPA_TUONG";
+
+        /// <summary>XData trên nét / hatch của vùng gộp và nét trát rời: phiên bản, tầng, khóa nhóm, vai trò, mã tường (nét trát).</summary>
+        public const string RegionApp = "TPA_VUNG_TUONG";
+
+        public const string RoleOuter = "outer";
+
+        public const string RoleHole = "hole";
+
+        public const string RoleHatch = "hatch";
+
+        /// <summary>Nét trát / nắp trát rời của một tường (vẽ lại cùng vùng).</summary>
+        public const string RoleFinish = "finish";
+
+        private const string Version = "1";
+
+        private const double MarkLength = 1000;
+
+        /// <summary>Đối tượng mang dữ liệu tường (nét tim mới hoặc block tường cũ) — không giải mã JSON.</summary>
+        public static bool IsWall(Transaction tr, DBObject obj) =>
+            (obj is BlockReference || obj is Curve) && !obj.ExtensionDictionary.IsNull && WallStorage.IsWall(EnvelopeStore.Read(tr, obj));
+
+        /// <summary>Nét tim của tường nét rời (không phải block cũ).</summary>
+        public static bool IsCarrier(Transaction tr, DBObject obj) => obj is Curve && IsWall(tr, obj);
+
+        /// <summary>
+        /// Đọc tường (đường vẽ đã gộp phép dời / xoay / lật của đối tượng). False nếu không phải tường. Ném <see cref="System.IO.InvalidDataException"/> nếu dữ liệu hỏng.
+        /// </summary>
+        public static bool TryRead(Transaction tr, DBObject obj, out Wall wall)
+        {
+            wall = null!;
+            if (!(obj is BlockReference || obj is Curve) || obj.ExtensionDictionary.IsNull)
+            {
+                return false;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+            if (!WallStorage.IsWall(envelope))
+            {
+                return false;
+            }
+
+            wall = WallStorage.Serializer.Unwrap(envelope!);
+            if (obj is BlockReference reference)
+            {
+                Matrix3d transform = reference.BlockTransform;
+                if (!transform.IsEqualTo(Matrix3d.Identity))
+                {
+                    CoordinateSystem3d cs = transform.CoordinateSystem3d;
+                    bool mirrored = cs.Xaxis.CrossProduct(cs.Yaxis).DotProduct(Vector3d.ZAxis) < 0;
+                    WallTransform.Apply(wall, p => new Point3d(p.X, p.Y, 0).TransformBy(transform).ToVector2(), mirrored);
+                }
+            }
+            else if (CarrierMap(obj) is { } map)
+            {
+                WallTransform.Apply(wall, map.Map, map.Mirrored);
+            }
+
+            return true;
+        }
+
+        private static readonly Autodesk.AutoCAD.Runtime.RXClass ReferenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+
+        private static readonly Autodesk.AutoCAD.Runtime.RXClass CurveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
+
+        /// <summary>
+        /// Mọi tường trong một không gian (nét tim mới + block cũ), đường vẽ đã gộp phép dời / xoay / lật; tường hỏng dữ liệu bị bỏ qua. Dùng cho mọi module đọc tường.
+        /// </summary>
+        public static List<(ObjectId Id, Wall Wall)> InSpace(Transaction tr, ObjectId spaceId)
+        {
+            var result = new List<(ObjectId, Wall)>();
+            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
+            foreach (ObjectId id in space)
+            {
+                if (id.IsErased || !(id.ObjectClass.IsDerivedFrom(ReferenceClass) || id.ObjectClass.IsDerivedFrom(CurveClass)))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (TryRead(tr, tr.GetObject(id, OpenMode.ForRead), out Wall wall))
+                    {
+                        result.Add((id, wall));
+                    }
+                }
+                catch (System.Exception)
+                {
+                    // Tường hỏng dữ liệu: bỏ qua.
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Phép biến đổi đã áp lên nét tim từ lần tool vẽ (null = chưa đổi / không có mốc).</summary>
+        public static (Func<Vector2, Vector2> Map, bool Mirrored)? CarrierMap(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(CarrierApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<Point3d> original = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataXCoordinate).Select(v => (Point3d)v.Value).ToList();
+                List<Point3d> current = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataWorldXCoordinate).Select(v => (Point3d)v.Value).ToList();
+                if (original.Count < 3 || current.Count < 3)
+                {
+                    return null;
+                }
+
+                if (original.Zip(current, (a, b) => a.DistanceTo(b)).All(d => d <= 1e-6))
+                {
+                    return null;
+                }
+
+                Vector2 o = original[0].ToVector2();
+                Vector2 c = current[0].ToVector2();
+                Vector2 x = (current[1].ToVector2() - c) / MarkLength;
+                Vector2 y = (current[2].ToVector2() - c) / MarkLength;
+                Vector2 Map(Vector2 p) => c + (x * (p.X - o.X)) + (y * (p.Y - o.Y));
+                return (Map, x.Cross(y) < 0);
+            }
+        }
+
+        /// <summary>Đặt lại mốc biến đổi trên nét tim (sau mỗi lần tool vẽ — đường vẽ trong dữ liệu đã đúng chỗ).</summary>
+        public static void Mark(Transaction tr, Entity carrier, Vector2 origin)
+        {
+            SymbolTables.EnsureRegApp(tr, carrier.Database, CarrierApp);
+            var o = new Point3d(origin.X, origin.Y, 0);
+            var ox = new Point3d(origin.X + MarkLength, origin.Y, 0);
+            var oy = new Point3d(origin.X, origin.Y + MarkLength, 0);
+            using (var buffer = new ResultBuffer(
+                new TypedValue((int)DxfCode.ExtendedDataRegAppName, CarrierApp),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, Version),
+                new TypedValue((int)DxfCode.ExtendedDataXCoordinate, o),
+                new TypedValue((int)DxfCode.ExtendedDataXCoordinate, ox),
+                new TypedValue((int)DxfCode.ExtendedDataXCoordinate, oy),
+                new TypedValue((int)DxfCode.ExtendedDataWorldXCoordinate, o),
+                new TypedValue((int)DxfCode.ExtendedDataWorldXCoordinate, ox),
+                new TypedValue((int)DxfCode.ExtendedDataWorldXCoordinate, oy)))
+            {
+                carrier.XData = buffer;
+            }
+        }
+
+        /// <summary>Thẻ vùng gộp / nét trát rời: (tầng, khóa nhóm, vai trò, mã tường); null nếu không phải.</summary>
+        public static (string Level, string Key, string Role, string WallId)? RegionTag(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(RegionApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<string> values = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataAsciiString).Select(v => v.Value as string ?? string.Empty).ToList();
+                return values.Count >= 4 && values[0] == Version
+                    ? (values[1], values[2], values[3], values.Count > 4 ? values[4] : string.Empty)
+                    : ((string, string, string, string)?)null;
+            }
+        }
+
+        public static void TagRegion(Transaction tr, Entity entity, string level, string key, string role, string wallId = "")
+        {
+            SymbolTables.EnsureRegApp(tr, entity.Database, RegionApp);
+            using (var buffer = new ResultBuffer(
+                new TypedValue((int)DxfCode.ExtendedDataRegAppName, RegionApp),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, Version),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, level ?? string.Empty),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, key ?? string.Empty),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, role ?? string.Empty),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, wallId ?? string.Empty)))
+            {
+                entity.XData = buffer;
+            }
+        }
+
+        /// <summary>Dữ liệu vùng gộp trên polyline biên ngoài (null nếu không có / hỏng).</summary>
+        public static WallRegionData? ReadRegion(Transaction tr, DBObject obj)
+        {
+            if (obj.ExtensionDictionary.IsNull)
+            {
+                return null;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+            if (!WallRegionStorage.IsRegion(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return WallRegionStorage.Serializer.Unwrap(envelope!);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+    }
+}

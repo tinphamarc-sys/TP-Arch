@@ -19,6 +19,9 @@ namespace TPArch.Cad.AutoCAD.Selection
         public const int MaxObjects = 300;
 
         private static readonly RXClass ReferenceClass = RXObject.GetClass(typeof(BlockReference));
+        private static readonly RXClass CurveClass = RXObject.GetClass(typeof(Curve));
+
+        private static readonly RXClass HatchClass = RXObject.GetClass(typeof(Hatch));
 
         /// <summary>Phân loại vùng chọn hiện tại; null = không chọn gì / quá nhiều.</summary>
         public static SelectionMixResult? Read(Document doc)
@@ -51,10 +54,33 @@ namespace TPArch.Cad.AutoCAD.Selection
         /// <summary>Loại dữ liệu TP-Arch của đối tượng (vd. "tpa.wall"); không phải đối tượng tool → null.</summary>
         public static string? TypeOf(Transaction tr, ObjectId id)
         {
-            // Mọi đối tượng tool là block reference — nét / hatch… bỏ qua, không mở dictionary.
-            if (id.IsNull || id.IsErased || !id.ObjectClass.IsDerivedFrom(ReferenceClass))
+            if (id.IsNull || id.IsErased)
             {
                 return null;
+            }
+
+            // Đối tượng tool là block reference; riêng tường nét rời (ADR-0021) là nét tim (Curve có dữ liệu) + vùng gộp / hatch / nét trát (XData).
+            if (!id.ObjectClass.IsDerivedFrom(ReferenceClass))
+            {
+                if (!id.ObjectClass.IsDerivedFrom(CurveClass) && !id.ObjectClass.IsDerivedFrom(HatchClass))
+                {
+                    return null;
+                }
+
+                try
+                {
+                    DBObject loose = tr.GetObject(id, OpenMode.ForRead);
+                    if (TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(loose) != null)
+                    {
+                        return TPArch.Core.Walls.WallStorage.DataType;
+                    }
+
+                    return loose.ExtensionDictionary.IsNull ? null : EnvelopeStore.Read(tr, loose)?.Type;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    return null;
+                }
             }
 
             try

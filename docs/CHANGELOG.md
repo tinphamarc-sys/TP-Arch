@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Tường vẽ ra là **polyline kín + hatch liên kết** (không còn block): các tường nối nhau cùng vật liệu gộp thành một vùng sạch, mỗi tường có nét tim riêng. Người không có tool kéo grip / MOVE / COPY / ERASE như nét vẽ tay. Bản vẽ cũ tự chuyển khi vẽ lại tường (⚙ → Vẽ lại tường hoặc sửa một tường).
 - Ký hiệu trục mới theo mẫu công ty: vòng đậm Ø700 + vòng mảnh Ø800 + 4 vạch, chữ Arial to (ở 1:100), tự theo tỷ lệ bản vẽ. Mỗi bóng trục là một block riêng (Scale = tỷ lệ) — bấm đúp bóng để đổi tên trục. Bản vẽ cũ đổi khi mở bảng Lưới trục và bấm Lưu.
 - Ký hiệu hướng nhìn to hơn: vòng tròn Ø700 (ở 1:100).
 - Ký hiệu trích đoạn theo mẫu công ty: vòng Ø800 / Ø900, số chi tiết cao 200, số bản vẽ 150 (ở 1:100), tự theo tỷ lệ bản vẽ; tên "CHI TIẾT …" trên vai leader (sửa ở bảng nhỏ); leader là Leader của AutoCAD, chấm tròn nằm đúng trên nét đứt bo góc. Bản vẽ cũ tự đổi sau ⟳.

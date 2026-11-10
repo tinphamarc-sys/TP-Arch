@@ -72,7 +72,7 @@ namespace TPArch.Module.Walls.Commands
                         move++;
                     }
 
-                    r.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                    r.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
                 }
             });
 

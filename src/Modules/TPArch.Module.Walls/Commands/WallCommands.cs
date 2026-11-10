@@ -437,9 +437,9 @@ namespace TPArch.Module.Walls.Commands
                     foreach (ObjectId id in selection.Value.GetObjectIds())
                     {
                         var curve = (Curve)tr.GetObject(id, OpenMode.ForRead);
-                        if (!TryGetVertices(curve, out List<WallVertex> vertices, out bool closed))
+                        if (WallSelection.IsToolEntity(tr, curve) || !TryGetVertices(curve, out List<WallVertex> vertices, out bool closed))
                         {
-                            skipped++;
+                            skipped++; // nét tim / vùng gộp của tường có sẵn: không tạo tường chồng
                             continue;
                         }
 
@@ -526,7 +526,7 @@ namespace TPArch.Module.Walls.Commands
                     List<Wall> allWalls = patch.TypeId != null && !patch.Delete
                         ? WallSelection.All(tr, db, new List<string>()).Select(w => w.Wall).ToList()
                         : new List<Wall>();
-                    foreach (long handle in session.EditingHandles)
+                    foreach (long handle in session.EditingHandles.ToList())
                     {
                         if (!db.TryGetObjectId(new Handle(handle), out ObjectId id))
                         {
@@ -539,7 +539,7 @@ namespace TPArch.Module.Walls.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                        var reference = (Entity)tr.GetObject(id, OpenMode.ForWrite, false, true);
                         if (patch.Delete)
                         {
                             r.Erase(reference);
@@ -548,7 +548,7 @@ namespace TPArch.Module.Walls.Commands
                         {
                             int exterior = allWalls.Count > 0 ? WallExterior.ExteriorSideOnLevel(item.Wall, allWalls) : 0;
                             patch.ApplyTo(item.Wall, types, WallsRuntime.SettingsFor(item.Wall, settings, levelCache), exterior);
-                            r.Update(reference, item.Wall);
+                            session.ReplaceHandle(handle, r.Update(reference, item.Wall).Handle.Value); // block cũ → nét tim (handle mới)
                         }
 
                         count++;
@@ -581,9 +581,31 @@ namespace TPArch.Module.Walls.Commands
                             }
                         }
                     });
+                    KeepCarrierSelection(ed, db, session.EditingHandles);
                     WallsRuntime.Panel?.ShowEdit(walls);
                 }
             });
+        }
+
+        /// <summary>
+        /// Tường nét rời (ADR-0021): vùng gộp vẽ lại sau mỗi lần sửa → vùng chọn cũ (vùng / hatch) mất → chọn lại NÉT TIM các tường đang sửa để mini panel + grip giữ
+        /// nguyên. Block tường cũ không cần.
+        /// </summary>
+        private static void KeepCarrierSelection(Editor ed, Database db, IEnumerable<long> handles)
+        {
+            var ids = new List<ObjectId>();
+            foreach (long handle in handles)
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Curve))))
+                {
+                    ids.Add(id);
+                }
+            }
+
+            if (ids.Count > 0)
+            {
+                ed.SetImpliedSelection(ids.ToArray());
+            }
         }
 
         /// <summary>
@@ -618,7 +640,7 @@ namespace TPArch.Module.Walls.Commands
                     throw new ArgumentException($"tường {candidate.Wall.Name}: {errors[0]}");
                 }
 
-                var reference = (BlockReference)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true);
+                var reference = (Entity)tr.GetObject(candidate.Id, OpenMode.ForWrite, false, true);
                 r.Update(reference, candidate.Wall);
                 count++;
             }
@@ -646,7 +668,7 @@ namespace TPArch.Module.Walls.Commands
                     Transaction tr = doc.Database.TransactionManager.TopTransaction;
                     foreach (WallItem item in WallSelection.Prompt(ed, tr, "\nChọn tường cần xóa: ", warnings))
                     {
-                        var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite);
+                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite);
                         r.Erase(reference);
                         deleted++;
                     }
@@ -679,7 +701,7 @@ namespace TPArch.Module.Walls.Commands
                         {
                             // Tường gắn tầng → cao độ của tầng đó (đổi cos tầng ở tab Công trình rồi "Áp dụng lại" là đúng từng tầng).
                             WallTemplate.RefreshFromSettings(item.Wall, WallsRuntime.SettingsFor(item.Wall, settings, levelCache));
-                            var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                            var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
                             r.Update(reference, item.Wall);
                             count++;
                             progress.Step();
@@ -732,6 +754,11 @@ namespace TPArch.Module.Walls.Commands
             {
                 renderer = new WallRenderer(tr, db, settings);
                 work(renderer);
+                renderer.FlushRegions(); // vùng gộp polyline + hatch dựng lại một lần cuối lệnh (ADR-0021)
+                foreach (KeyValuePair<long, long> moved in renderer.Replaced)
+                {
+                    WallsRuntime.Session.ReplaceHandle(moved.Key, moved.Value); // tường block cũ vừa chuyển sang nét tim
+                }
             });
             return renderer!;
         }

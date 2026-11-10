@@ -59,7 +59,7 @@ namespace TPArch.Module.Walls.Commands
                         DBObject obj = tr.GetObject(id, OpenMode.ForRead);
                         switch (obj)
                         {
-                            case Curve curve when curve is Line || curve is Polyline || curve is Arc || curve is Circle:
+                            case Curve curve when (curve is Line || curve is Polyline || curve is Arc || curve is Circle) && !WallSelection.IsToolEntity(tr, curve):
                                 axes.AddRange(CurvesOf(curve));
                                 break;
 

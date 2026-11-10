@@ -97,6 +97,9 @@ namespace TPArch.Module.Walls.Commands
                     };
                     options.SetRejectMessage("\nChỉ chọn tường TP-Arch.");
                     options.AddAllowedClass(typeof(BlockReference), true);
+                    options.AddAllowedClass(typeof(Polyline), true); // tường nét rời: nét tim / vùng gộp (ADR-0021)
+                    options.AddAllowedClass(typeof(Hatch), true);
+                    options.AddAllowedClass(typeof(Line), true);
                     options.Keywords.Add("Size", "Kichthuoc", "Kích thước");
                     options.Keywords.Add("Same", "Cungloai", "thay mọi cửa Cùng loại");
                     options.Keywords.Add("Model", "Model", "đổi Model");
@@ -126,7 +129,7 @@ namespace TPArch.Module.Walls.Commands
                     }
 
                     var warnings = new List<string>();
-                    WallItem? item = db.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings));
+                    WallItem? item = db.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings, result.PickedPoint.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2()));
                     PrintWarnings(ed, warnings);
                     if (item is null)
                     {
@@ -280,7 +283,7 @@ namespace TPArch.Module.Walls.Commands
                     Transaction tr = db.TransactionManager.TopTransaction;
                     foreach (WallItem item in changed)
                     {
-                        r.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                        r.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
                     }
                 });
                 PrintWarnings(ed, renderer.Warnings);

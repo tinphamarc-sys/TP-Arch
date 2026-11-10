@@ -82,3 +82,20 @@ Tường block cũ (`*U` / `TPA_TUONG_…`) → lần vẽ lại đầu (sửa t
 | W3 | Chọn / mini panel / dim tạm / grip trên nét tim; lệnh sửa tường chọn bằng vùng / hatch / tim | Mọi thao tác tường của tool như trước |
 | W4 | Hiểu lại sửa bằng lệnh AutoCAD + file đối tác (EditSync, bộ áp, tab Thay đổi "chưa hiểu") | Kéo grip polyline / STRETCH / MOVE → tường BIM đúng hình mới |
 | W5 | Dọn I4 (thuộc tính tường, block tường), tài liệu, mục F | — |
+
+## Ghi chú W1–W3 (đã code 10/11, người dùng duyệt "làm tới W3 rồi test")
+
+- **Core** `Walls/WallRegions.cs` (`Build`, `KeyOf`, `PieceOf`, vai trò cạnh), `WallRegionEdits.cs` (`Interpret` — dùng ở W4), `WallRegionStorage.cs` (`tpa.wallregion`).
+  Test `WallRegionTests` (15). Ở chỗ chuyển tường thẳng hàng (đầu tường a nối mặt tường b) GIỮ đỉnh — mỗi cạnh một nguồn.
+- **Cad** `Walls/WallEntities.cs`: đọc tường từ nét tim (mốc XData 1010 / 1011 → phép dời / xoay / lật) hoặc block cũ; `InSpace` cho mọi module; thẻ XData vùng
+  `TPA_VUNG_TUONG` (tầng, khóa, vai trò outer / hole / hatch / finish, mã tường). `Fingerprints.Stamp(Entity…)`; `EditSync` theo dõi cả nét tim (chỉ Curve có XData
+  `TPA_TUONG`). `SelectionCensus` / `ScenarioViews` coi vùng gộp là Tường.
+- **Module Tường** `WallRenderer` viết lại: nét tim (`Create` / `Update` đổi đỉnh giữ handle / `Erase`), cửa I3 không đổi (chủ = handle nét tim), `FlushRegions`
+  cuối mỗi lệnh dựng lại theo (không gian, tầng): xóa vùng cũ (hatch trước), chuyển block tường cũ cùng tầng (`Replaced` cũ → mới, phiên sửa đổi theo), gộp,
+  vẽ polyline biên / lỗ (layer mép) + hatch liên kết (layer hatch, dưới cùng) + nét trát rời. `TouchSpace` khi nét tim bị ERASE bằng lệnh AutoCAD.
+  `WallSelection` (nét tim / vùng / hatch / nét trát → tường; bấm = tường gần điểm bấm), `WallSelectionWatcher` (con trỏ), grip overrule cả Polyline (nét tim),
+  `KeepCarrierSelection` sau sửa nhanh / grip, lệnh nét CAD → tường bỏ qua nét của tool. Các module đọc tường (sàn, phòng, lanh tô, mặt cắt, dim, triển khai) nhận nét tim.
+- Thử AutoCAD 2021 (kịch bản): 5 block tường → 5 nét tim, 10 vùng + 10 hatch liên kết, 35 nét trát, 5 cửa giữ; vẽ lại lần 2 không thừa; MOVE nét tim 3000 + đồng bộ →
+  tường giữ chỗ mới, vùng tách đúng.
+- **Chưa (W4 / W5)**: đọc lại vùng gộp / hatch bị kéo grip / STRETCH (hiện vẽ lại theo dữ liệu ở lần sửa sau — ghi F 822); lớp trát chưa thành polyline kín + hatch
+  (vẫn nét rời như trước, trát vốn không hatch); bộ áp đối tác cho tường nét rời (quét vân tay nét tim); sửa đỉnh nét tim bằng PEDIT / Properties chưa đọc lại; dọn code I4.

@@ -901,6 +901,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 812 | Bấm ký hiệu trích đoạn (vd. BV-13) → mini panel hiện → nhấn Tab | Màn hình zoom vừa khung BV-13, ký hiệu vẫn đang chọn, dòng nhắc panel đổi "Tab Về trích đoạn"; nhấn Tab lần nữa → về ký hiệu + nét đứt bao phòng; Tab tiếp → lại đến bản vẽ |
 | 813 | Panel trích đoạn đang mở: gõ "L" rồi Tab (tự hoàn tất lệnh); Ctrl+Tab; Tab trong ô Properties; bấm icon khung có mũi tên cạnh Số bản vẽ; bộ chưa đặt khung | Tab hoàn tất lệnh / Ctrl+Tab chuyển bản vẽ / Tab trong Properties chạy như AutoCAD bình thường; icon = như Tab; chưa có khung → zoom tới hình của bộ + thông báo. ⌨ Phím tắt có dòng "Đến / về bản vẽ — Tab", không còn gõ tắt BV |
 | 814 | Bấm ký hiệu hướng nhìn → rê chuột vào ô B (phải) → Tab; Tab lần nữa; rê vào ô C → Tab | Zoom vừa hình mặt cắt B (cả tên hình); Tab → về ký hiệu hướng nhìn + nét đứt; ô C → mặt cắt C. Ô trống / mặt cắt đang tắt → thông báo, màn hình đứng yên. Phòng xoay: ô theo đúng hướng của ký hiệu |
+| 815 | Bản vẽ có tường cũ → tab Cài đặt "Vẽ lại tường" (TPA_WALL_REGEN) | Tường thành polyline kín + hatch; LIST một hatch: Associative; không còn block TPA_TUONG_…; cửa giữ nguyên |
+| 816 | Nhìn chỗ các tường gạch nối nhau (góc L, chữ T, vách WC) | Một vùng liền, không có đường nối giữa hai tường; tường khác vật liệu (BTCT) là vùng riêng; tường dừng ở mặt cột |
+| 817 | Bấm vào hatch / viền tường (vùng gộp) | Mini panel tường của tường GẦN CHỖ BẤM; đổi Kiểu trên panel → tường đổi, panel vẫn mở (nét tim được chọn lại) |
+| 818 | Bấm nét tim tường (bật layer tim nếu tắt) → kéo grip đầu tường / grip dời giữa tường | Như trước: tường dài ra / dời, vùng gộp + hatch vẽ lại đúng, tường nối theo |
+| 819 | MOVE / COPY / ERASE một nét tim bằng lệnh AutoCAD | Sau lệnh: tường dời / thêm tường mới / tường mất, vùng gộp + hatch + nét trát vẽ lại đúng; U hoàn tác được |
+| 820 | Vẽ tường mới (TT), F1 bo, TR1, O1, BR1 tách, J1 gộp, X1 trên tường đã chuyển | Mọi lệnh chạy như trước; chọn tường bằng bấm vào hatch / viền được |
+| 821 | Mặt cắt / trích đoạn / bản vẽ kịch bản / triển khai phòng → ⟳ | Tường vẫn có trong mặt cắt, khối lượng, phòng, sàn; bản vẽ kịch bản chép cả vùng + hatch tường |
+| 822 | Lưu file → mở bằng AutoCAD không có TP-Arch, kéo grip polyline tường | Hatch chạy theo polyline (liên kết). Ghi chú: tool CHƯA đọc lại sửa trên vùng gộp (W4) — ⟳ / sửa tường sau đó vẽ lại theo dữ liệu |
 
 ## G. Gửi kết quả cho Claude
 

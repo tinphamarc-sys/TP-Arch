@@ -1320,14 +1320,15 @@ namespace TPArch.Module.Project.Services
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim (ADR-0021)
             foreach (ObjectId id in model)
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {
                     continue;
                 }
 
-                var reference = (BlockReference)_tr.GetObject(id, OpenMode.ForRead);
+                var reference = (Entity)_tr.GetObject(id, OpenMode.ForRead);
                 if (reference.ExtensionDictionary.IsNull)
                 {
                     continue;

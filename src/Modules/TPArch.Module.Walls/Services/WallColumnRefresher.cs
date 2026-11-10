@@ -29,11 +29,12 @@ namespace TPArch.Module.Walls.Services
 
             var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
             var hits = new List<WallItem>();
             var ignored = new List<string>();
             foreach (ObjectId id in space)
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass) || !(WallSelection.TryRead(tr, id, ignored) is WallItem item))
+                if (!(id.ObjectClass.IsDerivedFrom(referenceClass) || id.ObjectClass.IsDerivedFrom(curveClass)) || !(WallSelection.TryRead(tr, id, ignored) is WallItem item))
                 {
                     continue;
                 }
@@ -61,8 +62,10 @@ namespace TPArch.Module.Walls.Services
             var renderer = new WallRenderer(tr, db, settings);
             foreach (WallItem item in hits)
             {
-                renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                renderer.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
             }
+
+            renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
 
             foreach (string warning in renderer.Warnings)
             {

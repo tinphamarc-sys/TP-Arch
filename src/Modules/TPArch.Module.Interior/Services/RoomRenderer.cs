@@ -97,43 +97,15 @@ namespace TPArch.Module.Interior.Services
         {
             var lines = new List<Segment2>();
             double extend = 0;
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
-            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
-            foreach (ObjectId id in space)
+            // Tường nét rời (nét tim, ADR-0021) + block tường cũ — phép dời / xoay đã gộp vào đường vẽ khi đọc.
+            foreach ((ObjectId _, Wall wall) in TPArch.Cad.AutoCAD.Walls.WallEntities.InSpace(tr, db.CurrentSpaceId))
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
-                {
-                    continue;
-                }
-
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
-                if (!WallStorage.IsWall(envelope))
-                {
-                    continue;
-                }
-
-                Wall wall;
-                try
-                {
-                    wall = WallStorage.Serializer.Unwrap(envelope!);
-                }
-                catch (System.Exception)
-                {
-                    continue;
-                }
-
                 if (wall.LevelId.Length > 0 && levelId.Length > 0 && wall.LevelId != levelId)
                 {
                     continue;
                 }
 
-                Matrix3d transform = reference.BlockTransform;
-                foreach (Segment2 line in RoomRules.FaceLines(wall))
-                {
-                    lines.Add(transform.IsEqualTo(Matrix3d.Identity) ? line : new Segment2(Apply(line.Start, transform), Apply(line.End, transform)));
-                }
-
+                lines.AddRange(RoomRules.FaceLines(wall));
                 extend = Math.Max(extend, wall.Thickness);
             }
 
@@ -144,29 +116,9 @@ namespace TPArch.Module.Interior.Services
         public static List<Wall> AllWalls(Transaction tr, Database db)
         {
             var result = new List<Wall>();
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
-            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
-            foreach (ObjectId id in space)
+            foreach ((ObjectId _, Wall wall) in TPArch.Cad.AutoCAD.Walls.WallEntities.InSpace(tr, db.CurrentSpaceId))
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
-                {
-                    continue;
-                }
-
-                DataEnvelope? envelope = EnvelopeStore.Read(tr, tr.GetObject(id, OpenMode.ForRead));
-                if (!WallStorage.IsWall(envelope))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    result.Add(WallStorage.Serializer.Unwrap(envelope!));
-                }
-                catch (System.Exception)
-                {
-                    // Tường hỏng dữ liệu: bỏ qua.
-                }
+                result.Add(wall); // nét tim mới + block cũ (ADR-0021)
             }
 
             return result;

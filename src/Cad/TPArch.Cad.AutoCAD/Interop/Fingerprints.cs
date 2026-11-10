@@ -95,6 +95,40 @@ namespace TPArch.Cad.AutoCAD.Interop
             EnvelopeStore.WriteKey(tr, reference, InteropStorage.FingerprintKey, InteropStorage.Fingerprints.Wrap(fingerprint));
         }
 
+        /// <summary>
+        /// Đóng vân tay cho đối tượng không phải block (nét tim tường — ADR-0021): mã + loại + handle + layer + điểm đầu. Đủ để nhận ra bản COPY (handle khác); quét đối tác
+        /// cho tường nét rời làm ở W4.
+        /// </summary>
+        public static void Stamp(Transaction tr, Entity entity, string bimId, string kind)
+        {
+            if (entity is BlockReference reference)
+            {
+                Stamp(tr, reference, bimId, kind);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(bimId))
+            {
+                throw new ArgumentException("Thiếu mã BIM của đối tượng.", nameof(bimId));
+            }
+
+            var fingerprint = new BimFingerprint
+            {
+                BimId = bimId,
+                Kind = kind ?? string.Empty,
+                Handle = entity.Handle.Value,
+                Layer = entity.Layer,
+                WrittenAt = InteropStorage.Stamp(DateTime.UtcNow),
+            };
+            if (entity is Curve curve)
+            {
+                fingerprint.X = curve.StartPoint.X;
+                fingerprint.Y = curve.StartPoint.Y;
+            }
+
+            EnvelopeStore.WriteKey(tr, entity, InteropStorage.FingerprintKey, InteropStorage.Fingerprints.Wrap(fingerprint));
+        }
+
         /// <summary>Vân tay đã lưu trên đối tượng; null nếu không có / hỏng / bản mới hơn.</summary>
         public static BimFingerprint? Read(Transaction tr, DBObject owner)
         {

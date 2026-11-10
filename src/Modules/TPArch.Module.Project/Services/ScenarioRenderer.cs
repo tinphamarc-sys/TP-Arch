@@ -187,7 +187,8 @@ namespace TPArch.Module.Project.Services
                 string? category = ViewCategories.ForDataType(envelope?.Type);
                 if (category is null)
                 {
-                    category = EntityCategory(entity);
+                    // Tường nét rời (ADR-0021): lỗ / hatch / nét trát của vùng gộp không mang dữ liệu riêng — nhận qua thẻ XData.
+                    category = TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(entity) != null ? ViewCategories.Walls : EntityCategory(entity);
                 }
 
                 if (category.Length == 0 || !template.Includes(category))

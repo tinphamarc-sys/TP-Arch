@@ -98,21 +98,32 @@ namespace TPArch.Module.Components.Services
             double extend = 0;
             var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
             foreach (ObjectId id in space)
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                bool isReference = id.ObjectClass.IsDerivedFrom(referenceClass);
+                if (!isReference && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {
                     continue;
                 }
 
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+                var entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
+                if (entity.ExtensionDictionary.IsNull)
+                {
+                    continue;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.Read(tr, entity);
                 if (WallStorage.IsWall(envelope))
                 {
                     Wall wall;
                     try
                     {
-                        wall = WallStorage.Serializer.Unwrap(envelope!);
+                        // Tường nét rời (nét tim, ADR-0021) hoặc block tường cũ — phép dời / xoay đã gộp vào đường vẽ.
+                        if (!TPArch.Cad.AutoCAD.Walls.WallEntities.TryRead(tr, entity, out wall))
+                        {
+                            continue;
+                        }
                     }
                     catch (System.Exception)
                     {
@@ -124,7 +135,7 @@ namespace TPArch.Module.Components.Services
                         continue;
                     }
 
-                    List<Vector2> path = Transform(Polyline2.RemoveDuplicates(wall.Points, wall.Closed), reference.BlockTransform);
+                    List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
                     if (path.Count < 2)
                     {
                         continue;
@@ -134,7 +145,7 @@ namespace TPArch.Module.Components.Services
                     lines.AddRange(Polyline2.Segments(center, wall.Closed));
                     extend = Math.Max(extend, wall.Thickness);
                 }
-                else if (BeamStorage.IsBeam(envelope) && BeamReader.TryRead(tr, reference) is Beam beam && beam.LevelId == levelId)
+                else if (isReference && BeamStorage.IsBeam(envelope) && BeamReader.TryRead(tr, (BlockReference)entity) is Beam beam && beam.LevelId == levelId)
                 {
                     lines.AddRange(Polyline2.Segments(BeamRules.AxisPoints(beam, beam.Offset), false)); // dầm cong: dây cung (G5b)
                     extend = Math.Max(extend, beam.Width);
