@@ -25,3 +25,16 @@ Nhánh `claude/tuong-net-roi` (tách từ `claude/thu-song-song`).
 - AutoCAD 2021 thử (kịch bản): 5 block tường → 5 nét tim, 10 vùng + 10 hatch liên kết, 35 nét trát, 5 cửa; vẽ lại lần 2 không thừa; MOVE nét tim + đồng bộ → giữ chỗ mới;
   COPY → 6 nét tim; ERASE → 4 nét tim, vùng + nét trát của tường đó mất. Ảnh: vùng gạch liền ở góc / vách WC, dừng ở mặt cột. Mini panel / grip / lệnh tay chưa thử
   tự động (kịch bản không mở panel) → F 815–822.
+
+## Ctrl+Z một lần (người dùng: "xóa tim tường … ctrl z lại thì chỉ tường xuất hiện, ctrl lần 2 mới xuất hiện tim")
+- Gốc: lệnh đồng bộ tự chạy (`TPA_OPENING_SYNC_AUTO`, `TPA_ROOM_DEPLOY_SYNC`…) là bước UNDO riêng. Có từ trước (ADR-0016 ghi "cần hai lần"), áp cho mọi đối tượng.
+- Sửa chung: Core `Interop/UndoGroups` (13 test) + `EditSync` theo dõi lệnh / LISP / khung nhìn từng bản vẽ; lệnh tự chạy gửi bằng `EditSync.SendFollowUp`
+  (bảng thống kê tường / cấu kiện, phòng, áp grip tường / trục, triển khai phòng, vẽ lại tag) → U lùi bước tự chạy thì tự gửi thêm U; MREDO tương tự.
+  An toàn: U / MREDO sửa khác điều sổ chờ, sửa ngoài lệnh, LISP có sửa, UNDO có số, UNDOCTL tắt / nhóm → quên sổ (lùi như AutoCAD thường, không lùi quá tay).
+- Đo trong AutoCAD 2021 (ghi ở pitfalls): mọi lệnh có bước trừ NoUndoMarker; cuộn chuột = bước INTELLIZOOM không có sự kiện; phần đuôi sau CommandEnded.
+- Thử AutoCAD 2021 qua COM: ERASE nét tim → 1 U trả đủ (5 nét tim, 10 vùng); MOVE + 2 lệnh tự chạy → cuộn → U lùi cuộn, U nữa lùi cả 3 bước; LINE thường U / MREDO
+  như cũ. Ctrl+Y sau khi lùi tường: AutoCAD báo "Nothing to redo" (cả với leader vẽ tay, không do tool) → sổ tự quên. Chưa thử bằng tay → F 823–825.
+- Soát `cad-api-reviewer`, đã sửa: U không sửa gì mà thao tác có nhiều bước → không nối (có thể là lần cuộn về đúng chỗ cũ); bộ đếm U / MREDO đã gửi tự xóa
+  khi có lệnh mới / lỗi gửi; MREDO n / All / Last → quên (đọc số qua `Editor.PromptedForInteger`, đo: Ctrl+Y = 1); đuôi lệnh chỉ bỏ qua Hatch / Leader / MLeader /
+  DrawOrderTable / DimStyle; try/catch mọi sự kiện + `SendFollowUp`; quét lệnh NoUndoMarker chịu lỗi DLL; lúc rảnh gỡ trạng thái lệnh / LISP kẹt; nghe thêm
+  Unappended / Reappended. Còn để F: lệnh AutoCAD khác có thể không ghi bước (PROPERTIES, QSAVE…) — nếu lệch thì sổ tự quên (lùi như cũ, không lùi quá).

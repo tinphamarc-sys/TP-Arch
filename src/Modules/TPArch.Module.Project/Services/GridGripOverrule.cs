@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Geometry;
@@ -273,7 +274,7 @@ namespace TPArch.Module.Project.Services
             Preview.Clear();
             if (Pending.Count > 0 && sender is Document doc)
             {
-                doc.SendStringToExecute("_" + ProjectCommandNames.GridGripApply + " ", true, false, false);
+                EditSync.SendFollowUp(doc, ProjectCommandNames.GridGripApply);
             }
         }
 

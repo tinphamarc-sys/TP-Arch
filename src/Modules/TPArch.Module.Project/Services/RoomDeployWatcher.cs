@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
@@ -242,7 +243,7 @@ namespace TPArch.Module.Project.Services
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync))
                 {
-                    sync.SendStringToExecute("_" + ProjectCommandNames.RoomDeploySync + " ", true, false, false);
+                    EditSync.SendFollowUp(sync, ProjectCommandNames.RoomDeploySync);
                     return;
                 }
 

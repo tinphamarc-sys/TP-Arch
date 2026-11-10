@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
@@ -353,7 +354,7 @@ namespace TPArch.Module.Walls.Services
             if (Pending.Count > 0 && sender is Document doc)
             {
                 // Lệnh grip của AutoCAD xong → áp thay đổi bằng lệnh của TP-Arch (một bước UNDO, vẽ lại + trim).
-                doc.SendStringToExecute("_" + WallCommandNames.GripApply + " ", true, false, false);
+                EditSync.SendFollowUp(doc, WallCommandNames.GripApply);
             }
         }
 

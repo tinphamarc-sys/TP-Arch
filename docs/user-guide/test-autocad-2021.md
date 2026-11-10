@@ -909,6 +909,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 820 | Vẽ tường mới (TT), F1 bo, TR1, O1, BR1 tách, J1 gộp, X1 trên tường đã chuyển | Mọi lệnh chạy như trước; chọn tường bằng bấm vào hatch / viền được |
 | 821 | Mặt cắt / trích đoạn / bản vẽ kịch bản / triển khai phòng → ⟳ | Tường vẫn có trong mặt cắt, khối lượng, phòng, sàn; bản vẽ kịch bản chép cả vùng + hatch tường |
 | 822 | Lưu file → mở bằng AutoCAD không có TP-Arch, kéo grip polyline tường | Hatch chạy theo polyline (liên kết). Ghi chú: tool CHƯA đọc lại sửa trên vùng gộp (W4) — ⟳ / sửa tường sau đó vẽ lại theo dữ liệu |
+| 823 | ERASE nét tim một tường (bật layer tim) → chờ 1 giây → Ctrl+Z MỘT lần | Tường, nét tim, vùng gộp + hatch hiện lại đủ ngay lần đầu (trước đây phải Ctrl+Z hai lần) |
+| 824 | MOVE một cửa / cột / nét tim → cuộn chuột phóng to → Ctrl+Z hai lần | Lần 1 chỉ trả lại khung nhìn (như AutoCAD); lần 2 trả lại cả đối tượng + phần tool tự vẽ lại |
+| 825 | Vẽ LINE / xóa nét thường → Ctrl+Z, Ctrl+Y; kéo grip tường → Ctrl+Z | Nét thường y như AutoCAD (không lùi thêm bước nào); kéo grip tường: một Ctrl+Z trả tường về chỗ cũ |
 
 ## G. Gửi kết quả cho Claude
 

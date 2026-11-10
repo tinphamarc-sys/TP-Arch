@@ -96,3 +96,9 @@
   nhấn đầu (đo bằng ghi vết khi người dùng bấm thật, AutoCAD 2021) → lọc phím lặp bằng bit này làm Tab không bao giờ chạy (AutoCAD nhảy vào dòng lệnh). Chống lặp khi giữ
   phím bằng cách tự theo dõi WM_KEYUP (+ hết hạn 1 s) — `CalloutTabHook`. Kịch bản AutoCAD không mở được mini panel (chọn lúc script chạy → bộ theo dõi bỏ qua; PostMessage
   chuột không được nhận) → thử phím phải nhờ người dùng bấm thật + ghi vết tạm.
+- 2026-11-10 — Xóa nét tim tường bằng ERASE rồi Ctrl+Z: lần 1 chỉ hiện vùng tường, lần 2 mới hiện nét tim — lệnh đồng bộ tự chạy (SendStringToExecute lúc rảnh) là
+  một bước UNDO riêng. Đo trên AutoCAD 2021: MỌI lệnh đều ghi một bước (cả ID, ZOOM, REGEN, lệnh TPA_ không đổi gì) trừ lệnh có `NoUndoMarker`; Ctrl+Z = `_u`,
+  Ctrl+Y = `_mredo 1`; cuộn chuột ghi bước INTELLIZOOM KHÔNG qua sự kiện lệnh / khóa (nhận ra bằng VIEWCTR / VIEWSIZE đổi giữa hai lệnh); hatch liên kết / leader /
+  DrawOrderTable được AutoCAD cập nhật SAU CommandEnded (vẫn thuộc bước của lệnh — đừng coi là sửa ngoài lệnh); script chạy trong nhóm UNDO (UNDOCTL bit 8) → U lùi
+  cả nhóm. Sửa: lệnh tự chạy gửi bằng `EditSync.SendFollowUp`; `EditSync` + Core `UndoGroups` nhớ thao tác, U lùi bước tự chạy thì gửi thêm U; U / MREDO sửa khác
+  điều sổ chờ → quên sổ (không bao giờ lùi quá tay). Leader + hatch liên kết: sau U, AutoCAD có khi báo "Nothing to redo" (cả leader vẽ tay) — không do tool.

@@ -100,6 +100,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    - không chặn phím / chuột ngoài lúc lệnh TP-Arch đang chạy (trừ khi người dùng đang sửa đối tượng của tool); không chặn Space / Enter / Esc / Ctrl+…;
    - đổi biến hệ thống → trả lại trong `finally`; không đè lệnh / gõ tắt AutoCAD mà không cảnh báo;
    - việc chạy nền lúc rảnh phải nhẹ, có giới hạn tần suất, lỗi chỉ ghi log — không làm chậm, không in rác ra dòng lệnh;
+   - lệnh tool TỰ gửi ngay sau thao tác người dùng (đồng bộ, cập nhật bảng, áp grip…) → gửi bằng `EditSync.SendFollowUp` (không `SendStringToExecute` trần) để
+     Ctrl+Z / Ctrl+Y MỘT lần lùi / làm lại cả thao tác (người dùng chốt 10/11);
    - tính năng mới nào chạy tự động (sự kiện / Idle): thử U, Ctrl+Z, REDO, ESC, Space, Tab, chọn đối tượng, grip ngay sau đó — phải y như không có TP-Arch.
 21. **Lệnh sửa đối tượng của tool đi ĐÚNG NHỊP lệnh AutoCAD tương ứng** (người dùng chốt 28/10: "thao tác vẽ tường như đang vẽ nét trong AutoCAD" — người
    quen CAD dùng ngay, không phải học lại; spec `docs/specs/ui/shortcuts.md` mục "Lệnh theo nhịp AutoCAD"):
