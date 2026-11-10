@@ -101,7 +101,7 @@ namespace TPArch.Core.Shortcuts
             (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa"),
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
-            (SheetToggle, "Đến / về bản vẽ", "Tab", "Trích đoạn"),
+            (SheetToggle, "Đến / về bản vẽ", "Tab", "Trích đoạn, hướng nhìn"),
         };
 
         /// <summary>Thao tác chạy trong cùng một lệnh (phím không được trùng nhau).</summary>

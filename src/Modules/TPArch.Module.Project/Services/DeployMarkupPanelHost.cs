@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.EditorInput;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Geometry;
 using TPArch.Cad.AutoCAD.Shortcuts;
 using TPArch.Core.Project;
 using TPArch.Core.Shortcuts;
@@ -121,7 +123,7 @@ namespace TPArch.Module.Project.Services
             window.PositionKey = "deploy.markup";
             window.SetHeader(KindTitle(info.Kind), info.Title, MarkupIcon);
             UpdateGotoHints(window);
-            if (info.Kind == DeployMarkupRules.CalloutId)
+            if (info.Kind == DeployMarkupRules.CalloutId || info.Kind == DeployMarkupRules.ElevId)
             {
                 _tabHook.Attach();
             }
@@ -129,6 +131,8 @@ namespace TPArch.Module.Project.Services
             {
                 _tabHook.Detach();
             }
+
+            WatchCursor(info.Kind == DeployMarkupRules.ElevId ? doc : null); // hướng nhìn: Tab = mặt cắt của ô dưới con trỏ
 
             _viewModel.Load(info);
             if (!wasEditing)
@@ -162,6 +166,7 @@ namespace TPArch.Module.Project.Services
             _atSheet = false;
             _gotoPending = false;
             _tabHook.Detach();
+            WatchCursor(null);
             _window?.Hide();
         }
 
@@ -169,6 +174,7 @@ namespace TPArch.Module.Project.Services
         {
             QuickPanelWindow.AnyShown -= OnAnyShown;
             _tabHook.Dispose();
+            WatchCursor(null);
             IsEditing = false;
             try
             {
@@ -224,32 +230,81 @@ namespace TPArch.Module.Project.Services
         private void OnGotoSheet(object? sender, EventArgs e) => ToggleSheet();
 
         /// <summary>
-        /// Nút "Đến bản vẽ" / phím Tab (người dùng chốt 10/11): lần đầu zoom tới khung bản vẽ, lần sau về ký hiệu trích đoạn + nét đứt, cứ thế đổi qua lại. Lệnh riêng chỉ đổi khung
-        /// nhìn; ký hiệu vẫn đang chọn (lệnh lấy vùng chọn, mất thì lấy neo của panel).
+        /// Nút "Đến bản vẽ" / phím Tab (người dùng chốt 10/11): trích đoạn — lần đầu zoom tới khung bản vẽ; hướng nhìn — zoom tới mặt cắt của ô dưới con trỏ (A / B / C / D); lần sau
+        /// về ký hiệu + nét đứt, cứ thế đổi qua lại. Lệnh riêng chỉ đổi khung nhìn; ký hiệu vẫn đang chọn (lệnh lấy vùng chọn, mất thì lấy neo của panel).
         /// </summary>
         private void ToggleSheet()
         {
-            if (!IsEditing || Kind != DeployMarkupRules.CalloutId || _gotoPending || _window?.IsVisible != true)
+            if (!IsEditing || (Kind != DeployMarkupRules.CalloutId && Kind != DeployMarkupRules.ElevId) || _gotoPending || _window?.IsVisible != true)
             {
                 return;
             }
 
             _gotoPending = true; // chiều do lệnh quyết lúc chạy (TakeGotoBack), đổi sau khi zoom xong (GotoDone)
+            _gotoCursor = _cursor;
             _commands.Send(ProjectCommandNames.DeploySheetGoto);
             QuickPanelWindow.FocusDrawing();
         }
 
-        /// <summary>Chú thích nút + dòng nhắc theo chiều bấm tiếp theo ("Tab Đến bản vẽ" / "Tab Về trích đoạn").</summary>
+        /// <summary>Chú thích nút + dòng nhắc theo chiều bấm tiếp theo ("Tab Đến bản vẽ" / "Tab Về trích đoạn" / "Tab Mặt cắt dưới con trỏ").</summary>
         private void UpdateGotoHints(QuickPanelWindow window)
         {
             string key = ToolShortcuts.KeyName(ToolActions.SheetToggle);
-            string next = _atSheet ? "Về trích đoạn" : "Đến bản vẽ";
+            string next = _atSheet ? (Kind == DeployMarkupRules.ElevId ? "Về ký hiệu" : "Về trích đoạn") : "Đến bản vẽ";
             _viewModel.GotoTip = key.Length > 0 ? next + " · " + key : next;
             window.SetHints(Kind == DeployMarkupRules.BoxId
                 ? new[] { ("Esc", "Bỏ chọn"), (string.Empty, "Ẩn / hiện ở ký hiệu trích đoạn") }
                 : Kind == DeployMarkupRules.CalloutId
                     ? new[] { ("Esc", "Bỏ chọn"), (key, next), (string.Empty, "Bấm đúp sửa chữ") }
-                    : new[] { ("Esc", "Bỏ chọn"), (string.Empty, "MOVE để dời, bấm đúp sửa chữ") });
+                    : new[] { ("Esc", "Bỏ chọn"), (key, _atSheet ? "Về ký hiệu" : "Mặt cắt ở ô dưới chuột") });
+        }
+
+        // ---------- Con trỏ (hướng nhìn: Tab = mặt cắt của ô dưới con trỏ) ----------
+
+        private Editor? _watched;
+
+        /// <summary>Điểm con trỏ gần nhất trên bản vẽ (WCS).</summary>
+        private Vector2? _cursor;
+
+        /// <summary>Điểm con trỏ lúc bấm Tab (lệnh lấy ra).</summary>
+        private Vector2? _gotoCursor;
+
+        /// <summary>Điểm con trỏ lúc bấm Tab — lệnh đến mặt cắt dùng để chọn ô.</summary>
+        public Vector2? GotoCursor(Document doc) => IsEditing && ReferenceEquals(Owner, doc) ? _gotoCursor : null;
+
+        /// <summary>Theo dõi con trỏ (PointMonitor — chỉ đọc điểm) trên bản vẽ <paramref name="doc"/>; null = thôi theo dõi.</summary>
+        private void WatchCursor(Document? doc)
+        {
+            Editor? editor = doc?.Editor;
+            if (ReferenceEquals(editor, _watched))
+            {
+                return;
+            }
+
+            if (_watched != null)
+            {
+                try
+                {
+                    _watched.PointMonitor -= OnPointMonitor;
+                }
+                catch (System.Exception)
+                {
+                    // Bản vẽ đã đóng.
+                }
+            }
+
+            _watched = editor;
+            _cursor = null;
+            if (editor != null)
+            {
+                editor.PointMonitor += OnPointMonitor;
+            }
+        }
+
+        private void OnPointMonitor(object sender, PointMonitorEventArgs e)
+        {
+            Autodesk.AutoCAD.Geometry.Point3d p = e.Context.RawPoint;
+            _cursor = new Vector2(p.X, p.Y);
         }
 
         private void OnChanged(object? sender, DeployMarkupPatch patch)

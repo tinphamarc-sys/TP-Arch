@@ -335,3 +335,9 @@ chữ / số sẽ nuốt chữ đầu lệnh AutoCAD: `ToolActions.OutsideComman
 không lặp khi giữ, phím đến vùng vẽ của đúng bản vẽ có panel, CMDACTIVE = 0 + Editor.IsQuiescent, chưa gõ dở ở dòng lệnh. Tab / nút: lần đầu đến khung bản vẽ, lần sau về
 ký hiệu trích đoạn + nét đứt (khung bao ký hiệu, leader, nét đứt), cứ thế đổi qua lại; chiều do lệnh quyết lúc chạy (`TakeGotoBack`) và chỉ đổi khi zoom xong (`GotoDone`).
 Dòng nhắc panel "Tab Đến bản vẽ" / "Tab Về trích đoạn". Mỗi lần là một bước UNDO như ZOOM của AutoCAD.
+
+#### Tab ở ký hiệu hướng nhìn (10/11)
+Người dùng: "phát triển tương tự Tab ký hiệu zoom tới bản vẽ đối với ký hiệu hướng nhìn". Hỏi 1 câu → chốt **ô mặt cắt gần con trỏ**: chọn ký hiệu hướng nhìn,
+rê chuột vào ô A / B / C / D rồi Tab → zoom tới HÌNH mặt cắt của ô đó (nét có thẻ View = tên mặt cắt, kèm tên hình); Tab lần nữa → về ký hiệu hướng nhìn + nét đứt. Ô trống /
+mặt cắt tắt / chưa vẽ → thông báo, không zoom. Con trỏ lấy bằng `Editor.PointMonitor` (chỉ đọc điểm) khi panel hướng nhìn mở; ô theo hướng từ tâm ký hiệu, có tính góc xoay
+(`DeployMarkupRules.SlotAt`). Cùng phím `ToolActions.SheetToggle`, cùng lệnh `TPA_DEPLOY_SHEET_GOTO` (`SectionTarget`). Dòng nhắc panel "Tab Mặt cắt ở ô dưới chuột" / "Tab Về ký hiệu".

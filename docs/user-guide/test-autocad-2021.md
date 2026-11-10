@@ -900,6 +900,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 811 | MOVE ký hiệu trích đoạn sang phía bên kia nét đứt → ⟳ | Tên chi tiết chuyển sang phía nét đứt (luôn nằm giữa ký hiệu và nét đứt), leader nối lại |
 | 812 | Bấm ký hiệu trích đoạn (vd. BV-13) → mini panel hiện → nhấn Tab | Màn hình zoom vừa khung BV-13, ký hiệu vẫn đang chọn, dòng nhắc panel đổi "Tab Về trích đoạn"; nhấn Tab lần nữa → về ký hiệu + nét đứt bao phòng; Tab tiếp → lại đến bản vẽ |
 | 813 | Panel trích đoạn đang mở: gõ "L" rồi Tab (tự hoàn tất lệnh); Ctrl+Tab; Tab trong ô Properties; bấm icon khung có mũi tên cạnh Số bản vẽ; bộ chưa đặt khung | Tab hoàn tất lệnh / Ctrl+Tab chuyển bản vẽ / Tab trong Properties chạy như AutoCAD bình thường; icon = như Tab; chưa có khung → zoom tới hình của bộ + thông báo. ⌨ Phím tắt có dòng "Đến / về bản vẽ — Tab", không còn gõ tắt BV |
+| 814 | Bấm ký hiệu hướng nhìn → rê chuột vào ô B (phải) → Tab; Tab lần nữa; rê vào ô C → Tab | Zoom vừa hình mặt cắt B (cả tên hình); Tab → về ký hiệu hướng nhìn + nét đứt; ô C → mặt cắt C. Ô trống / mặt cắt đang tắt → thông báo, màn hình đứng yên. Phòng xoay: ô theo đúng hướng của ký hiệu |
 
 ## G. Gửi kết quả cho Claude
 

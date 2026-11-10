@@ -110,3 +110,10 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
   Tab thật chưa thử tự động được (kịch bản không mở mini panel) → F 812–813.
 - Người dùng thử: "bấm Tab chỉ sáng dòng command". Ghi vết tạm + nhờ người dùng bấm thật → mọi điều kiện đạt nhưng cờ lặp (bit 30 lParam) luôn bật kể cả lần đầu → Tab bị bỏ
   qua. Sửa: tự theo dõi WM_KEYUP (giữ Tab không lặp, hết hạn 1 s), Tab của tool luôn `Handled`. Gỡ ghi vết. Bài học ở pitfalls.
+
+## Thêm (10/11): Tab ở ký hiệu hướng nhìn
+- Người dùng: "phát triển tương tự Tab … đối với ký hiệu hướng nhìn". Hỏi 1 câu → "ô mặt cắt gần con trỏ". Core `DeployMarkupRules.SlotAt` (+ test, 1140 xanh); host gắn
+  `CalloutTabHook` cho cả panel hướng nhìn, theo dõi con trỏ bằng `Editor.PointMonitor` khi panel hướng nhìn mở; lệnh `SectionTarget` (hình mặt cắt = nét có thẻ View = tên
+  mặt cắt; về = ký hiệu + nét đứt; ô trống / tắt / chưa vẽ → thông báo).
+- AutoCAD thử (kịch bản): 2 bộ, nét thẻ View A/B/C/D đủ (91–105 nét / hình), ký hiệu HUONG1..4 = A/B/C/D đúng thứ tự ô. Tab + con trỏ thật chưa thử tự động được (PointMonitor
+  lúc rảnh chỉ kiểm được khi người dùng rê chuột thật) → F 814.

@@ -412,6 +412,21 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Slot_At_Cursor_Follows_Direction_From_Symbol_Center_And_Rotation()
+        {
+            var c = new Vector2(1000, 2000);
+            Assert.Equal(0, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(10, 200))); // trên
+            Assert.Equal(1, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(200, -10))); // phải
+            Assert.Equal(2, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(0, -5))); // dưới
+            Assert.Equal(3, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(-300, 40))); // trái
+            Assert.Equal(-1, DeployMarkupRules.SlotAt(c, 0, c)); // đúng tâm
+
+            // Ký hiệu xoay 90° (phòng xoay): ô "trên" của ký hiệu nằm phía trái thật.
+            Assert.Equal(0, DeployMarkupRules.SlotAt(c, Math.PI / 2, c + new Vector2(-200, 0)));
+            Assert.Equal(1, DeployMarkupRules.SlotAt(c, Math.PI / 2, c + new Vector2(0, 200)));
+        }
+
+        [Fact]
         public void Sheet_Target_Follows_Hand_Edited_Number_Then_Own_Sheet()
         {
             var frames = new List<(long, string)> { (11, "BV-12"), (22, "bv-13 "), (0, "BV-14") };

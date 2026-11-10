@@ -48,6 +48,11 @@ namespace TPArch.Module.Project.Commands
 
         private const string GotoBack = "back";
 
+        private const string GotoSection = "section";
+
+        /// <summary>Không zoom — <c>Label</c> là lời báo (ô trống, mặt cắt tắt…).</summary>
+        private const string GotoNone = "none";
+
         /// <summary>Zoom đến bản vẽ / về ký hiệu. Trả true = giờ ở bản vẽ (hoặc hình của bộ), false = ở ký hiệu, null = không zoom.</summary>
         private static bool? GotoSheet(Autodesk.AutoCAD.ApplicationServices.Document doc, Editor ed, bool back)
         {
@@ -59,11 +64,21 @@ namespace TPArch.Module.Project.Commands
                 return null; // Esc
             }
 
-            (Vector2 Min, Vector2 Max, string Label, string Kind)? target = doc.ReadOnly(tr => GotoTarget(tr, db, picked, anchors, back));
+            DeployMarkupPanelHost? panel = ProjectRuntime.MarkupPanel;
+            string panelKind = panel != null && panel.IsEditing && ReferenceEquals(panel.Owner, doc) ? panel.Kind : string.Empty;
+            Vector2? cursor = panel?.GotoCursor(doc);
+            (Vector2 Min, Vector2 Max, string Label, string Kind)? target = doc.ReadOnly(tr => GotoTarget(tr, db, picked, anchors, back, panelKind, cursor));
             if (target is null)
             {
-                ed.WriteMessage("\nTP-Arch: chọn ký hiệu trích đoạn (hoặc nét của bộ triển khai) rồi gõ lại lệnh.");
-                TPArch.UI.Feedback.Toasts.Warning("Chưa nhận ra trích đoạn", "deploy.goto");
+                ed.WriteMessage("\nTP-Arch: chọn ký hiệu trích đoạn / hướng nhìn (hoặc nét của bộ triển khai) rồi gõ lại lệnh.");
+                TPArch.UI.Feedback.Toasts.Warning("Chưa nhận ra ký hiệu", "deploy.goto");
+                return null;
+            }
+
+            if (target.Value.Kind == GotoNone)
+            {
+                ed.WriteMessage($"\nTP-Arch: {target.Value.Label}.");
+                TPArch.UI.Feedback.Toasts.Info(target.Value.Label, "deploy.goto");
                 return null;
             }
 
@@ -119,10 +134,12 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Khung bao cần zoom + chữ báo; không nhận ra bộ triển khai → null. Chỉ đọc.</summary>
-        private static (Vector2 Min, Vector2 Max, string Label, string Kind)? GotoTarget(Transaction tr, Database db, IReadOnlyList<ObjectId> picked, IReadOnlyList<long> panelAnchors, bool back)
+        private static (Vector2 Min, Vector2 Max, string Label, string Kind)? GotoTarget(Transaction tr, Database db, IReadOnlyList<ObjectId> picked, IReadOnlyList<long> panelAnchors,
+            bool back, string panelKind, Vector2? cursor)
         {
             List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
             (ObjectId Id, RoomDeploy Deploy) found = default;
+            string source = string.Empty;
             foreach (ObjectId id in picked.Where(i => !i.IsErased))
             {
                 if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity))
@@ -130,10 +147,12 @@ namespace TPArch.Module.Project.Commands
                     continue;
                 }
 
-                string? deployId = DeployRepresentation.Read(entity)?.DeployId;
+                DeployTag? tag = DeployRepresentation.Read(entity);
+                string? deployId = tag?.DeployId;
                 found = deploys.FirstOrDefault(d => d.Id == id || (deployId != null && d.Deploy.Id == deployId)); // nét của bộ hoặc chính neo
                 if (!found.Id.IsNull)
                 {
+                    source = tag?.SourceId ?? string.Empty;
                     break;
                 }
             }
@@ -141,6 +160,7 @@ namespace TPArch.Module.Project.Commands
             if (found.Id.IsNull && panelAnchors.Count > 0)
             {
                 found = deploys.FirstOrDefault(d => d.Id.Handle.Value == panelAnchors[0]);
+                source = panelKind;
             }
 
             if (found.Id.IsNull)
@@ -149,6 +169,10 @@ namespace TPArch.Module.Project.Commands
             }
 
             RoomDeploy deploy = found.Deploy;
+            if (source == DeployMarkupRules.ElevId)
+            {
+                return SectionTarget(tr, db, deploy, back, cursor);
+            }
             if (back)
             {
                 // Về ký hiệu trích đoạn + nét đứt bao phòng + leader của bộ (vùng đang trích).
@@ -213,6 +237,76 @@ namespace TPArch.Module.Project.Commands
             }
 
             return Extents(tr, parts) is { } box ? (box.Min, box.Max, "bộ chưa đặt khung bản vẽ — zoom tới hình của bộ", GotoDrawing) : ((Vector2, Vector2, string, string)?)null;
+        }
+
+        /// <summary>
+        /// Ký hiệu hướng nhìn (người dùng chốt 10/11 — "ô mặt cắt gần con trỏ"): đến = hình mặt cắt của ô A / B / C / D dưới con trỏ (tên mặt cắt lần vẽ trước
+        /// <see cref="DeployMarkup.LastSlots"/> → nét của hình có thẻ View = tên đó); về = ký hiệu hướng nhìn + nét đứt bao phòng.
+        /// </summary>
+        private static (Vector2 Min, Vector2 Max, string Label, string Kind)? SectionTarget(Transaction tr, Database db, RoomDeploy deploy, bool back, Vector2? cursor)
+        {
+            var markup = new List<ObjectId>();
+            BlockReference? symbol = null;
+            foreach (long handle in deploy.Handles)
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity
+                    && DeployRepresentation.Read(entity) is DeployTag tag && tag.View == DeployMarkupRules.ViewKey
+                    && (tag.SourceId == DeployMarkupRules.ElevId || tag.SourceId == DeployMarkupRules.BoxId))
+                {
+                    markup.Add(id);
+                    symbol ??= tag.SourceId == DeployMarkupRules.ElevId ? entity as BlockReference : null;
+                }
+            }
+
+            if (back)
+            {
+                return Extents(tr, markup) is { } area ? (area.Min, area.Max, "về ký hiệu hướng nhìn", GotoBack) : ((Vector2, Vector2, string, string)?)null;
+            }
+
+            if (symbol is null)
+            {
+                return null;
+            }
+
+            // Tâm ký hiệu: mẫu của tool = điểm chèn; block tự vẽ = tâm khung bao.
+            var record = (BlockTableRecord)tr.GetObject(symbol.IsDynamicBlock ? symbol.DynamicBlockTableRecord : symbol.BlockTableRecord, OpenMode.ForRead);
+            var center = new Vector2(symbol.Position.X, symbol.Position.Y);
+            if (!record.Name.StartsWith(DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation), StringComparison.OrdinalIgnoreCase) && Extents(tr, new[] { symbol.ObjectId }) is { } box)
+            {
+                center = (box.Min + box.Max) / 2;
+            }
+
+            int slot = cursor is Vector2 at ? DeployMarkupRules.SlotAt(center, symbol.Rotation, at) : -1;
+            if (slot < 0)
+            {
+                return (Vector2.Zero, Vector2.Zero, "Rê chuột vào ô A / B / C / D của ký hiệu rồi nhấn Tab", GotoNone);
+            }
+
+            string name = slot < deploy.Markup.LastSlots.Count ? deploy.Markup.LastSlots[slot] : string.Empty;
+            if (name.Length == 0)
+            {
+                return (Vector2.Zero, Vector2.Zero, $"Ô {DeployMarkupRules.SlotNames[slot].ToLowerInvariant()} không có mặt cắt", GotoNone);
+            }
+
+            RoomDeployElevation? elevation = deploy.Elevations.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.Ordinal));
+            if (elevation != null && !elevation.Enabled)
+            {
+                return (Vector2.Zero, Vector2.Zero, $"Mặt cắt {name} đang tắt", GotoNone);
+            }
+
+            var parts = new List<ObjectId>();
+            foreach (long handle in deploy.Handles)
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity
+                    && DeployRepresentation.Read(entity) is DeployTag tag && string.Equals(tag.View, name, StringComparison.Ordinal))
+                {
+                    parts.Add(id);
+                }
+            }
+
+            return Extents(tr, parts) is { } view
+                ? (view.Min, view.Max, "đến mặt cắt " + name, GotoSection)
+                : (Vector2.Zero, Vector2.Zero, $"Chưa có hình mặt cắt {name} — bấm ⟳", GotoNone);
         }
 
         private static (Vector2 Min, Vector2 Max)? Extents(Transaction tr, IEnumerable<ObjectId> ids)

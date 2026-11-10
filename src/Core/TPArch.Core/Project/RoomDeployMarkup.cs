@@ -484,6 +484,16 @@ namespace TPArch.Core.Project
         public static double AxisOf(IReadOnlyList<Vector2> room) =>
             room is null || room.Count < 3 ? 0 : RoomGeometry.Analyze(CounterClockwise(room)).AxisAngle;
 
+        /// <summary>
+        /// Ô của ký hiệu hướng nhìn (0 trên, 1 phải, 2 dưới, 3 trái) dưới con trỏ <paramref name="point"/> — theo hướng từ tâm ký hiệu, ký hiệu xoay <paramref name="rotation"/>
+        /// (Tab "đến mặt cắt", người dùng chốt 10/11). Con trỏ trùng tâm → −1.
+        /// </summary>
+        public static int SlotAt(Vector2 center, double rotation, Vector2 point)
+        {
+            Vector2 d = point - center;
+            return d.Length <= Tolerance.Length ? -1 : SlotOf(Math.Atan2(d.Y, d.X), rotation);
+        }
+
         /// <summary>Ô (0 trên, 1 phải, 2 dưới, 3 trái) gần hướng nhìn <paramref name="look"/> nhất, trong khung phòng phương <paramref name="axis"/>.</summary>
         public static int SlotOf(double look, double axis)
         {
