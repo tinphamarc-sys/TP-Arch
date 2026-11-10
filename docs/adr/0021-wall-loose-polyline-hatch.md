@@ -1,0 +1,35 @@
+# ADR-0021: Tường = nét tim mang dữ liệu + polyline kín / hatch liên kết theo vật liệu (thay block tường)
+
+Trạng thái: Đề xuất (2026-11-10, người dùng chốt 5 câu — chờ duyệt kế hoạch W1–W5). Thay phần "tường" của ADR-0011 / I4 (block `TPA_TUONG_…`). Spec
+`docs/specs/walls/wall-loose.md`.
+
+## Bối cảnh
+
+I4 (25/10) vẽ mỗi tường thành MỘT block có tên `TPA_TUONG_<kiểu>_<băm>` (hatch, mép, tim, trát + thuộc tính ẩn MA_KIEU, DAY, CAO, CAO_DO_CHAN). Người dùng
+(10/11): "tường block thuộc tính rất khó điều chỉnh cho người không dùng tool" — đối tác chỉ dời / xoay / xóa được cả khối, muốn sửa hình phải vào Block Editor.
+Muốn tường vẽ ra là polyline kín + hatch như người ta tự vẽ tay.
+
+## Quyết định (người dùng chốt từng câu 10/11)
+
+1. **Mỗi lớp cấu tạo = polyline kín + hatch LIÊN KẾT (associative)** trên layer của lớp (lõi, trát trong, trát ngoài…). Đối tác kéo grip polyline → hatch chạy theo.
+2. **Gộp tường cùng vật liệu**: các tường nối nhau cùng lớp / vật liệu / layer / mẫu hatch → MỘT vùng (polyline ngoài + polyline lỗ) + một hatch — bản vẽ sạch, không
+   đường nối giữa các tường. Vùng gộp trên cùng tầng (cùng không gian, cùng `LevelId`).
+3. **Nét tim mỗi tường riêng** (Line / Polyline có cung theo đường vẽ, layer tim — tắt được theo layer) là **vật mang dữ liệu BIM**: envelope `tpa.wall` (XRecord) + vân
+   tay kind `wall` (ADR-0011). COPY / xóa / dời nét tim = copy / xóa / dời tường (như block tường trước đây).
+4. **Đọc lại sửa của đối tác = hiểu lại thành tường**: vùng gộp nhớ mỗi cạnh là mặt / đầu của tường nào (bảng cạnh trong XRecord của polyline vùng). Cạnh dời song
+   song → mặt tường đó dời (cả hai mặt dời bằng nhau = tường dời; một mặt = đổi bề dày → kiểu tường cùng cấu tạo có bề dày đó, không có → báo); cạnh đầu tường kéo
+   dọc → tường dài / ngắn lại; hình không hiểu được (cạnh mới xiên, răng cưa) → GIỮ hình đối tác, báo ở tab Thay đổi để áp / bỏ. Tool vẽ lại vùng + góc nối sau khi hiểu.
+5. **Thông số (mã kiểu, cao, cao độ chân) chỉ sửa bằng tool** — không còn thuộc tính tường cho đối tác (tag tường vẫn là block thuộc tính như cũ).
+
+Tự chọn (theo cách thông thường, ghi spec): gộp đa giác viết trong Core (các tường sau khi làm sạch góc chỉ CHẠM CẠNH, không chồng → gộp = bỏ cạnh trùng ngược
+chiều + nối lại vòng; cung chia đoạn rồi `ArcFit` gộp lại thành cung) — không thêm thư viện; người dùng tool bấm vùng gộp / hatch → chọn tường gần chỗ bấm nhất (mini
+panel, grip, lệnh F1 / TR1… như cũ); tường block cũ tự chuyển ở lần vẽ lại đầu.
+
+## Hệ quả
+
+- Đối tác sửa tường như vẽ tay (grip, STRETCH, MOVE nét, hatch tự theo). Tool đọc lại → tường BIM (khối lượng, mặt cắt, 3D, thống kê đúng hình mới).
+- Mọi chỗ coi "tường = BlockReference" phải đổi: vẽ (`WallRenderer`), đọc (`WallReader`, `WallSelection`), chọn / mini panel / grip (`WallSelectionWatcher`,
+  `WallGripOverrule` → trên nét tim), đồng bộ sau lệnh AutoCAD (EditSync), bộ áp đối tác, nhận nuôi, mặt cắt / trích đoạn / kịch bản / 3D / triển khai phòng (đọc
+  `tpa.wall` từ nét tim), thống kê. Vùng gộp vẽ lại khi bất kỳ tường trong vùng đổi (vùng nhiều tường → mỗi lần sửa vẽ lại vài vùng, không phải cả tầng).
+- Mất: đối tác không đổi được mã kiểu / cao bằng EATTEDIT (người dùng chấp nhận — câu 5).
+- Dữ liệu tường giữ nguyên `tpa.wall` (không đổi schema) — chỉ đổi đối tượng mang nó; vùng gộp có envelope mới `tpa.wallregion` (bảng cạnh, mã tường, vân tay hình).

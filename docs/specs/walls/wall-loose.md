@@ -1,0 +1,84 @@
+# Tường nét rời: polyline kín + hatch theo vật liệu (W1–W5, ADR-0021)
+
+Người dùng (10/11): "tường vẽ ra từ tool sẽ là nét polyline kín và hatch, để người dùng không có tool vẫn có thể chỉnh tường dễ dàng chứ không phải là tường block
+att như hiện tại rất khó điều chỉnh cho người không dùng tool". Thay block tường `TPA_TUONG_…` của I4 (spec `interop/README.md` "Ghi chú I4").
+
+## Người dùng chốt (hỏi từng câu 10/11)
+
+| # | Câu hỏi | Chốt |
+| --- | --- | --- |
+| 1 | Mỗi tường gồm nét gì | **Mỗi lớp cấu tạo một polyline kín + hatch liên kết** (associative) trên layer của lớp; nét tim = line riêng |
+| 2 | Đối tác kéo grip polyline rồi gửi lại | **Hiểu lại thành tường**: dải song song → tính lại tim / dài / bề dày, vẽ lại trát + góc + cửa; hình lạ → giữ hình, báo tab Thay đổi |
+| 3 | Chỗ tường nối nhau | **Gộp tường cùng vật liệu** thành một polyline / hatch (không đường nối) |
+| 4 | Vùng gộp bị sửa | **Dò cạnh → tường**: mỗi cạnh vùng nhớ là mặt / đầu tường nào; dời cạnh → mặt tường đó dời; kéo cạnh đầu → tường dài ra; cạnh lạ → báo |
+| 5 | Thông số (mã kiểu, cao, cao độ chân) | **Chỉ sửa bằng tool** — đối tác chỉ sửa hình |
+
+## Hình vẽ ra trên bản vẽ
+
+```
+Tầng 1, 3 tường gạch T220 trát 2 mặt nối chữ U:
+
+  ┌──────────────────────────────┐   polyline TRÁT NGOÀI (vùng gộp) + hatch trát      layer finish-outer
+  │┌────────────────────────────┐│   polyline LÕI GẠCH (vùng gộp 3 tường) + hatch gạch layer wall-edge / hatch layer wall-hatch
+  ││╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲││
+  ││╲╲╲┌──────────────────────┐╲╲││
+  ││╲╲╲│                      │╲╲││   polyline TRÁT TRONG (vùng gộp) + hatch trát       layer finish-inner
+  └┘───┘                      └──┘┘
+   - - - - tim T1 - - - -  (line / polyline riêng mỗi tường, layer tim — mang dữ liệu BIM)
+```
+
+- **Nét tim** (mỗi tường một nét, theo đường vẽ có cung): envelope `tpa.wall` (không đổi schema) + vân tay kind `wall`, BimId = mã tường. Layer `LayerIds.WallAxis`.
+  Là "đối tượng BIM" của tường: COPY nét tim = tường mới (`WallObjects.MakeCopy` như I4), ERASE = xóa tường, MOVE / ROTATE / MIRROR = dời tường (`WallTransform`).
+- **Vùng gộp** (mỗi lớp cấu tạo × vật liệu × layer × mẫu hatch, mỗi nhóm tường chạm nhau trên cùng tầng / không gian): polyline kín biên ngoài + polyline kín mỗi lỗ,
+  layer của lớp; **hatch liên kết** các polyline đó (mẫu / tỉ lệ / góc theo vật liệu, mật độ ADR-0018). Envelope mới `tpa.wallregion` trên polyline biên ngoài:
+  mã các tường trong vùng, **bảng cạnh** (mỗi đoạn: mã tường, vai trò `left | right | start | end | join`, lớp), vân tay hình lúc vẽ. Polyline lỗ + hatch có
+  XData trỏ về vùng. Vân tay kind `wallregion` (không phải đối tượng BIM riêng — đối tác sửa vùng = sửa các tường của nó).
+- **Cửa**: block cửa riêng như I3 (không đổi); vùng gộp khoét chỗ cửa (biên đi vòng qua lỗ mở).
+- **Nét trát trên / dưới, ký hiệu đầu tường…** có trong block cũ: theo lớp tương ứng (polyline vùng của lớp đó).
+
+## Gộp vùng (Core — W1)
+
+1. Mỗi tường → đa giác từng lớp sau khi làm sạch góc (`WallGeometry` + `WallJoiner` hiện có — đã cho đa giác không chồng nhau, chỉ chạm cạnh).
+2. Nhóm theo khóa (tầng, lớp / vật liệu, layer, mẫu hatch) → gộp các đa giác chạm cạnh: chia cung thành đoạn, cắt cạnh tại đỉnh của đa giác khác nằm trên nó (chữ T),
+   bỏ các cặp cạnh trùng ngược chiều, nối cạnh còn lại thành vòng (vòng ngoài ngược chiều kim đồng hồ, lỗ cùng chiều), gộp đoạn thẳng liền thẳng hàng, `ArcFit` gộp
+   lại thành cung. Mỗi đoạn kết quả giữ nguồn (mã tường + vai trò) → bảng cạnh. Không thêm thư viện (ADR-0004).
+3. Thuần, có test: chữ L, T, X, U kín (có lỗ), tường cong, hai vật liệu gặp nhau (hai vùng chung biên), cửa khoét, tường đơn.
+
+## Hiểu lại sửa của đối tác / sửa bằng lệnh AutoCAD (Core — W1, nối vào EditSync W4)
+
+So hình vùng hiện tại với bảng cạnh lúc vẽ (vân tay khác = có sửa):
+
+| Đối tác làm | Tool hiểu |
+| --- | --- |
+| Kéo grip / STRETCH cạnh mặt tường song song d | Mặt đó dời d. Cả hai mặt cùng dời → tường dời (tim theo). Một mặt → bề dày mới → kiểu tường cùng cấu tạo có bề dày đó; không có → báo "chưa có kiểu dày X" |
+| Kéo cạnh đầu tường dọc tim | Tường dài / ngắn lại (cửa giữ vị trí từ đầu kia như grip R2e) |
+| MOVE / ROTATE cả vùng | Mọi tường trong vùng dời / xoay theo |
+| MOVE / COPY / ERASE nét tim | Dời / chép / xóa tường (như block tường I4) |
+| ERASE vùng | Không xóa tường (vùng vẽ lại) — muốn xóa tường thì xóa nét tim; báo một lần ở tab Thay đổi |
+| Thêm đỉnh, cạnh xiên, răng cưa, cạnh không khớp mặt nào | GIỮ hình đối tác (không vẽ đè), mục "chưa hiểu" ở tab Thay đổi: Áp (vẽ lại theo dữ liệu) / Bỏ qua |
+| Polyline kín mới vẽ tay trên layer tường | Nhận nuôi "nét CAD → tường" (I8b) như hiện có |
+
+Sau khi hiểu: cập nhật `tpa.wall`, tự trim (`AutoJoin`), vẽ lại các vùng chứa tường đó + cửa + thống kê. Một lệnh = một bước UNDO (như EditSync hiện có).
+
+## Người dùng tool
+
+- Bấm vùng gộp / hatch / nét tim → chọn **tường gần chỗ bấm nhất** (PointMonitor như chọn cửa) → mini panel tường, dim tạm, grip như R2b / R2e / R2f. Grip tool đặt
+  trên **nét tim** (đầu / góc / tâm cửa); grip gốc của polyline vùng để nguyên (kéo bằng grip gốc = như đối tác sửa → hiểu lại ở trên).
+- Lệnh F1 / CHA1 / TR1 / EX1 / O1 / CO1 / AR1 / BR1 / J1 / X1: chọn tường bằng cách bấm vùng / hatch / tim → tường gần chỗ bấm.
+- Mặt cắt, trích đoạn, kịch bản, 3D, triển khai phòng, thống kê, khối lượng: đọc `tpa.wall` từ nét tim (bỏ đọc block tường). Trích đoạn / kịch bản chép vùng + hatch
+  + tim như nét thường (lọc theo vùng chép).
+
+## Chuyển đổi
+
+Tường block cũ (`*U` / `TPA_TUONG_…`) → lần vẽ lại đầu (sửa tường, ⟳, `TPA_WALL_REGEN`, mở bản vẽ rồi lệnh bất kỳ đụng tường): xóa block reference, tạo nét tim
+(chép envelope + vân tay) + vẽ vùng; dọn định nghĩa block không ai dùng. Không đổi `tpa.wall`.
+
+## Chặng
+
+| Chặng | Nội dung | Nghiệm thu |
+| --- | --- | --- |
+| W1 | Core: gộp vùng theo vật liệu + bảng cạnh (`WallRegions`), hiểu lại vùng sửa (`WallRegionEdits`), test đủ hình (L, T, X, U, cong, 2 vật liệu, cửa) | `dotnet test` xanh |
+| W2 | Vẽ: nét tim mang dữ liệu + vùng + hatch liên kết (`WallRenderer`), đọc tường từ nét tim (`WallReader` / `WallSelection`), chuyển tường cũ; các module đọc tường (mặt cắt, trích đoạn, kịch bản, 3D, triển khai, thống kê) | Bản vẽ cũ ⟳ → tường thành polyline + hatch, mọi bản vẽ phụ đúng như trước |
+| W3 | Chọn / mini panel / dim tạm / grip trên nét tim; lệnh sửa tường chọn bằng vùng / hatch / tim | Mọi thao tác tường của tool như trước |
+| W4 | Hiểu lại sửa bằng lệnh AutoCAD + file đối tác (EditSync, bộ áp, tab Thay đổi "chưa hiểu") | Kéo grip polyline / STRETCH / MOVE → tường BIM đúng hình mới |
+| W5 | Dọn I4 (thuộc tính tường, block tường), tài liệu, mục F | — |
