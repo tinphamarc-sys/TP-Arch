@@ -39,3 +39,4 @@ Nhánh `claude/tuong-net-roi` (tách từ `claude/thu-song-song`).
   DrawOrderTable / DimStyle; try/catch mọi sự kiện + `SendFollowUp`; quét lệnh NoUndoMarker chịu lỗi DLL; lúc rảnh gỡ trạng thái lệnh / LISP kẹt; nghe thêm
   Unappended / Reappended. Còn để F: lệnh AutoCAD khác có thể không ghi bước (PROPERTIES, QSAVE…) — nếu lệch thì sổ tự quên (lùi như cũ, không lùi quá).
 - Người dùng thử trên PC: "test oke rồi" — Ctrl+Z một lần đạt (F 823–825).
+- Người dùng: "w1 -3 đã test oke" — tường nét rời W1–W3 đạt (F 815–822). Việc tiếp: W4 / W5.
