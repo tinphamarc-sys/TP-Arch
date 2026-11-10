@@ -297,6 +297,9 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Mini panel nét đứt làm lại (V4b)** (10/11, cùng nhánh) — F 802–806: người dùng thử P3 không có nét đứt (kiểu chung "Ẩn" cũ). Hỏi 3 câu → con mắt ở panel trích đoạn (ẩn chỉ
+  theo phòng, `DeployMarkup.HideLocal` chuyển dữ liệu cũ), nút gạt [Mọi phòng | Phòng này], ⚙ phần Nét (`DeployLineStyle`: độ dày 0,25 mm giấy, kiểu nét, tỉ lệ nét, layer, màu).
+  Spec room-deploy mục V4b. Đã thử AutoCAD bằng kịch bản: ⟳ → nét đứt độ dày 12,5 ở 1:50. Chưa thử: giao diện panel (kịch bản không bật được panel).
 - **Palette không nhảy khi chọn / bỏ chọn** (09/11, cùng nhánh) — F 801: `TpaShell.xaml` dòng mô tả tab + chip ngữ cảnh chung một ô cao 22 px, một dòng; rút gọn mô tả tab ≤ ~40 ký tự.
 - **Bóng trục = block riêng theo quy chuẩn ký hiệu** (09/11, cùng nhánh `claude/thu-song-song`, ADR-0020) — F 795–800: block `TPA_BONG_TRUC_` 1:1 mm giấy, Scale = tỷ lệ
   (Ø700 đậm / Ø800 mảnh / 4 vạch R500 / chữ 350 Arial 0,8 Middle ở 1:100), sửa chữ bóng = đổi tên trục, xóa / dời bóng → vẽ lại trả về. Mặt cắt / trích đoạn / bộ triển

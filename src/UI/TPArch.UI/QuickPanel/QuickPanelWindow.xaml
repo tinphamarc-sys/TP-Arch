@@ -40,7 +40,9 @@
             </ControlTemplate>
           </Button.Template>
         </Button>
-        <TextBlock DockPanel.Dock="Right" x:Name="SubtitleText" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11"
+        <!-- Nút riêng của bảng (vd. ⚙ phần "Nét" của panel nét đứt) — SetHeaderActions -->
+        <ContentPresenter DockPanel.Dock="Right" x:Name="HeaderActions" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <TextBlock DockPanel.Dock="Right" x:Name="SubtitleText" Foreground="{DynamicResource Tpa.TextMuted}" FontSize="11" MaxWidth="90" TextTrimming="CharacterEllipsis"
                    VerticalAlignment="Center" Margin="6,0,6,0" />
         <Path x:Name="IconPath" Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource Tpa.Accent}" StrokeThickness="1.5"
               StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,7,0" />

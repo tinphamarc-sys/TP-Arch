@@ -888,6 +888,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 799 | Mặt cắt, trích đoạn, bộ triển khai phòng có trục → ⟳ | Bóng trục cùng ký hiệu mới, cỡ theo tỷ lệ khung |
 | 800 | Chọn một trục + bóng của nó → COPY lên 1500 → bấm đúp bóng bản chép, gõ K5 | Sau lệnh có trục mới K5 song song (nét + bóng), bản chép thừa tự dọn |
 | 801 | Mở tab Cửa (hoặc tab bất kỳ) → bấm chọn ký hiệu / cửa / tường rồi Esc bỏ chọn, lặp vài lần | Dòng dưới tên tab đổi giữa mô tả và "đang chọn …" nhưng nút, danh sách bên dưới đứng yên, không nhảy |
+| 802 | Bản vẽ có phòng bị mất nét đứt (như P3) → bấm ⟳ | Nét đứt hiện lại; mọi nét đứt dày hơn chút (0,25 mm giấy — 12,5 ở 1:50) |
+| 803 | Bấm ký hiệu trích đoạn của một phòng → bấm nút con mắt "Nét đứt" | Nét đứt phòng đó ẩn, icon đổi mắt gạch; bấm lại → hiện; phòng khác không đổi |
+| 804 | Bấm nét đứt → panel: nút gạt Mọi phòng / Phòng này; đổi Cách tường ở "Mọi phòng" rồi ở "Phòng này" | Mọi phòng: mọi nét đứt đổi (trừ phòng đặt riêng); Phòng này: chỉ nét đang chọn; bấm lại Mọi phòng = về kiểu chung |
+| 805 | Bấm ⚙ cạnh tên panel → đổi Độ dày 0,5, Kiểu nét HIDDEN, Tỉ lệ nét 10, Layer, Màu 3 | Nét đứt đổi ngay theo phạm vi; ⚙ tô cam khi đang mở; mở lại AutoCAD phần Nét vẫn mở / đóng như lần trước |
+| 806 | Triển khai một phòng mới | Có nét đứt (không còn bị ẩn theo thiết lập cũ), nét theo kiểu chung (độ dày / kiểu nét đã chọn ở "Mọi phòng") |
 
 ## G. Gửi kết quả cho Claude
 

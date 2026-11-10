@@ -323,7 +323,9 @@ namespace TPArch.Core.Tests.Project
         [Fact]
         public void Style_Applies_To_All_But_Custom_Keeps_Its_Box()
         {
-            var style = new DeployMarkupStyle { OffsetPaper = 8, RadiusPaper = 2, BoxHidden = true, ElevSymbol = "KH_HUONG", CalloutSymbol = "KH_TRICH" };
+            var style = new DeployMarkupStyle { OffsetPaper = 8, RadiusPaper = 2, ElevSymbol = "KH_HUONG", CalloutSymbol = "KH_TRICH" };
+            style.Line.WidthPaper = 0.35;
+            style.Line.Linetype = "HIDDEN";
             var shared = new DeployMarkup();
             var custom = new DeployMarkup { Custom = true, OffsetPaper = 3 };
 
@@ -331,11 +333,89 @@ namespace TPArch.Core.Tests.Project
             DeployMarkupRules.ApplyStyle(custom, style);
 
             Assert.Equal(8, shared.OffsetPaper);
-            Assert.True(shared.BoxHidden);
+            Assert.Equal(0.35, shared.Line.WidthPaper);
+            Assert.Equal("HIDDEN", shared.Line.Linetype);
+            Assert.NotSame(style.Line, shared.Line); // bản sao — sửa riêng sau này không đổi kiểu chung
             Assert.Equal(3, custom.OffsetPaper);
-            Assert.False(custom.BoxHidden);
+            Assert.Equal(DeployLineStyle.DefaultWidthPaper, custom.Line.WidthPaper);
             Assert.Equal("KH_HUONG", custom.ElevSymbol); // mẫu ký hiệu luôn theo kiểu chung
             Assert.Equal("KH_TRICH", DeployMarkupRules.StyleOf(shared).CalloutSymbol);
+            Assert.Equal("HIDDEN", DeployMarkupRules.StyleOf(shared).Line.Linetype);
+        }
+
+        [Fact]
+        public void Style_Never_Hides_Or_Shows_Box_Hide_Is_Per_Room()
+        {
+            var hidden = new DeployMarkup { BoxHidden = true };
+            var shown = new DeployMarkup();
+
+            DeployMarkupRules.ApplyStyle(hidden, new DeployMarkupStyle());
+            DeployMarkupRules.ApplyStyle(shown, new DeployMarkupStyle());
+
+            Assert.True(hidden.BoxHidden);
+            Assert.False(shown.BoxHidden);
+        }
+
+        [Fact]
+        public void Old_Data_Hidden_By_Shared_Style_Shows_Again_Custom_Hide_Kept()
+        {
+            // Trước V4b: "Ẩn nét đứt" là kiểu chung → bộ không đặt riêng bị ẩn (lỗi 09/11: phòng mới không có nét đứt, không bấm được để hiện lại).
+            DeployMarkup shared = JsonCodec.Deserialize<DeployMarkup>("{\"boxHidden\":true,\"custom\":false}");
+            DeployMarkup custom = JsonCodec.Deserialize<DeployMarkup>("{\"boxHidden\":true,\"custom\":true}");
+            DeployMarkup current = JsonCodec.Deserialize<DeployMarkup>(JsonCodec.Serialize(new DeployMarkup { BoxHidden = true }));
+
+            Assert.False(shared.BoxHidden);
+            Assert.True(custom.BoxHidden);
+            Assert.True(current.BoxHidden); // ẩn riêng bằng con mắt (dữ liệu mới) giữ nguyên
+            Assert.True(shared.HideLocal);
+            Assert.Equal(DeployLineStyle.DefaultWidthPaper, shared.Line.WidthPaper); // dữ liệu cũ nhận nét mặc định
+        }
+
+        [Fact]
+        public void Old_Shared_Style_With_BoxHidden_Is_Ignored()
+        {
+            DeployMarkupStyle style = JsonCodec.Deserialize<DeployMarkupStyle>("{\"offsetPaper\":6,\"radiusPaper\":6,\"boxHidden\":true}");
+            var markup = new DeployMarkup();
+
+            DeployMarkupRules.ApplyStyle(markup, style);
+
+            Assert.False(markup.BoxHidden);
+            Assert.Equal(DeployLineStyle.DefaultWidthPaper, style.Line.WidthPaper);
+        }
+
+        [Fact]
+        public void Box_Carries_Width_In_Paper_Times_Scale_And_Line_Style()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            input.Scale = 50;
+            var markup = new DeployMarkup();
+            markup.Line.Linetype = "DASHED2";
+            markup.Line.Layer = "A_Symbol";
+            markup.Line.Color = 3;
+            markup.Line.LinetypeScale = 12;
+
+            DeployPolyline box = DeployMarkupRules.Build(input, markup).View.Polylines.Single();
+
+            Assert.Equal(12.5, box.Width, 6); // 0,25 mm giấy × 50
+            Assert.NotNull(box.Line);
+            Assert.Equal("DASHED2", box.Line!.Linetype);
+            Assert.Equal("A_Symbol", box.Line.Layer);
+            Assert.Equal(3, box.Line.Color);
+            Assert.Equal(12, box.Line.LinetypeScale);
+        }
+
+        [Fact]
+        public void Line_Style_Normalizes_Bad_Values()
+        {
+            DeployLineStyle line = JsonCodec.Deserialize<DeployLineStyle>("{\"widthPaper\":-1,\"linetype\":\" HIDDEN \",\"linetypeScale\":-5,\"layer\":null,\"color\":999}");
+
+            Assert.Equal(0, line.WidthPaper);
+            Assert.Equal("HIDDEN", line.Linetype);
+            Assert.Equal(0, line.LinetypeScale);
+            Assert.Equal(string.Empty, line.Layer);
+            Assert.Equal(DeployLineStyle.ByLayer, line.Color);
+            Assert.Equal(0, new DeployLineStyle { WidthPaper = 0 }.Width(100));
+            Assert.Equal(25, new DeployLineStyle().Width(100), 6);
         }
 
         [Fact]

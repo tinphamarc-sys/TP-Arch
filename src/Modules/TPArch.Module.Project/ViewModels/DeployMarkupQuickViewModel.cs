@@ -7,6 +7,7 @@ using System.Windows.Input;
 using TPArch.Core.Project;
 using TPArch.UI.Feedback;
 using TPArch.UI.Mvvm;
+using TPArch.UI.State;
 
 namespace TPArch.Module.Project.ViewModels
 {
@@ -27,13 +28,32 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Bo góc (mm giấy).</summary>
         public double? RadiusPaper { get; set; }
 
+        /// <summary>Ẩn / hiện nét đứt của phòng đang chọn (icon con mắt ở panel trích đoạn — V4b, luôn chỉ áp phòng đang chọn).</summary>
         public bool? BoxHidden { get; set; }
 
-        /// <summary>Ô "Chỉ nét này": true = đặt riêng cho bộ đang chọn; false = về kiểu chung.</summary>
+        /// <summary>Nút gạt phạm vi: true = "Phòng này" (đặt riêng); false = "Mọi phòng" (về kiểu chung).</summary>
         public bool? OnlyThis { get; set; }
 
-        /// <summary>Đang ở chế độ chỉ nét này (thay đổi cách / bo / ẩn chỉ áp bộ đang chọn).</summary>
+        /// <summary>Đang ở phạm vi "Phòng này" (thay đổi cách / bo / nét chỉ áp phòng đang chọn).</summary>
         public bool Local { get; set; }
+
+        /// <summary>Nét (⚙): độ dày mm giấy; null = không đổi.</summary>
+        public double? WidthPaper { get; set; }
+
+        /// <summary>Kiểu nét (rỗng = theo layer); null = không đổi.</summary>
+        public string? Linetype { get; set; }
+
+        /// <summary>Tỷ lệ nét (0 = tự theo tỷ lệ bản vẽ); null = không đổi.</summary>
+        public double? LinetypeScale { get; set; }
+
+        /// <summary>Layer (rỗng = layer viền của tool); null = không đổi.</summary>
+        public string? Layer { get; set; }
+
+        /// <summary>Màu ACI (256 = theo layer); null = không đổi.</summary>
+        public short? Color { get; set; }
+
+        /// <summary>Có đổi nét đứt (cách, bo góc, nét) — áp theo phạm vi.</summary>
+        public bool ChangesBox => OffsetPaper.HasValue || RadiusPaper.HasValue || WidthPaper.HasValue || Linetype != null || LinetypeScale.HasValue || Layer != null || Color.HasValue;
 
         /// <summary>Số chi tiết (rỗng = tự động); null = không đổi.</summary>
         public string? Detail { get; set; }
@@ -74,6 +94,19 @@ namespace TPArch.Module.Project.ViewModels
         public bool BoxHidden { get; set; }
 
         public bool OnlyThis { get; set; }
+
+        /// <summary>Nét của nét đứt (⚙).</summary>
+        public DeployLineStyle Line { get; set; } = new DeployLineStyle();
+
+        /// <summary>Layer viền mặc định của tool (dòng "Mặc định" của ô Layer).</summary>
+        public string DefaultLayer { get; set; } = string.Empty;
+
+        /// <summary>Tỷ lệ bản vẽ (ghi ở "Tự (1:50)").</summary>
+        public double Scale { get; set; } = 50;
+
+        public List<string> Layers { get; } = new List<string>();
+
+        public List<string> Linetypes { get; } = new List<string>();
 
         public string Detail { get; set; } = string.Empty;
 
@@ -148,6 +181,22 @@ namespace TPArch.Module.Project.ViewModels
         }
     }
 
+    /// <summary>Một lựa chọn trong ô chọn của phần "Nét" (kiểu nét, layer, màu): giá trị ghi vào dữ liệu + chữ hiện.</summary>
+    public sealed class DeployOption
+    {
+        public DeployOption(string value, string label)
+        {
+            Value = value;
+            Label = label;
+        }
+
+        public string Value { get; }
+
+        public string Label { get; }
+
+        public override string ToString() => Label;
+    }
+
     /// <summary>Một lựa chọn mẫu ký hiệu trong ô Mẫu.</summary>
     public sealed class DeploySymbolChoice
     {
@@ -170,8 +219,8 @@ namespace TPArch.Module.Project.ViewModels
     /// Mini panel ký hiệu mặt bằng gốc (workflow v2 V4, người dùng chốt 08/11) — một panel, nội dung theo ký hiệu đang chọn:
     /// <list type="bullet">
     /// <item>Hướng nhìn: 4 ô bật / tắt (tắt = bỏ cả mặt cắt, ô để trống) + mẫu ký hiệu (mẫu của tool / block tự vẽ trong thư viện / chọn block…).</item>
-    /// <item>Nét đứt: cách tường + bo góc (mm giấy, mỗi bản vẽ nhân tỷ lệ của nó), ẩn; mặc định áp MỌI bộ — tick "Chỉ nét này" thì chỉ áp nét đang chọn.</item>
-    /// <item>Trích đoạn: số chi tiết / số bản vẽ (↺ về tự động), mẫu ký hiệu, đánh số lại tất cả.</item>
+    /// <item>Nét đứt (V4b): nút gạt phạm vi [Mọi phòng | Phòng này], cách tường + bo góc (mm giấy × tỷ lệ), ⚙ phần "Nét" (độ dày, kiểu nét, tỉ lệ nét, layer, màu).</item>
+    /// <item>Trích đoạn: số chi tiết / số bản vẽ (↺ về tự động), mẫu ký hiệu, đánh số lại tất cả, icon con mắt hiện / ẩn nét đứt của phòng.</item>
     /// </list>
     /// Mỗi thay đổi → <see cref="Changed"/> (bảng nhỏ không lấy focus: ô số áp khi Enter / rời ô).
     /// </summary>
@@ -192,6 +241,21 @@ namespace TPArch.Module.Project.ViewModels
         private bool _detailAuto;
         private bool _sheetAuto;
         private DeploySymbolChoice? _symbol;
+        private bool _lineOpen;
+        private string _width = string.Empty;
+        private string _widthCommitted = string.Empty;
+        private string _ltScale = string.Empty;
+        private string _ltScaleCommitted = string.Empty;
+        private double _scale = 50;
+        private DeployOption? _linetype;
+        private DeployOption? _layer;
+        private DeployOption? _color;
+
+        /// <summary>ToolState: phần "Nét" của panel nét đứt đang mở.</summary>
+        public const string LineOpenKey = "deploy.markup.lineOpen";
+
+        /// <summary>Chữ của ô Tỷ lệ nét khi tự theo tỷ lệ bản vẽ.</summary>
+        public const string AutoText = "Tự";
 
         public DeployMarkupQuickViewModel()
         {
@@ -207,6 +271,16 @@ namespace TPArch.Module.Project.ViewModels
             AutoDetailCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Detail = string.Empty }), () => !_detailAuto);
             AutoSheetCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Sheet = string.Empty }), () => !_sheetAuto);
             RenumberCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { Renumber = true }));
+            CommitWidthCommand = new RelayCommand(p => CommitWidth(IsEnter(p)));
+            CommitLinetypeScaleCommand = new RelayCommand(p => CommitLinetypeScale(IsEnter(p)));
+            ToggleBoxCommand = new RelayCommand(() => Raise(new DeployMarkupPatch { BoxHidden = !_boxHidden }));
+            ToggleLineCommand = new RelayCommand(() => LineOpen = !LineOpen);
+            _lineOpen = ToolState.GetFlag(LineOpenKey, false);
+            Colors.Add(new DeployOption("256", "Theo layer"));
+            foreach ((short aci, string name) in new[] { ((short)1, "Đỏ"), ((short)2, "Vàng"), ((short)3, "Lục"), ((short)4, "Lam lơ"), ((short)5, "Lam"), ((short)6, "Tím"), ((short)7, "Trắng"), ((short)8, "Xám"), ((short)9, "Xám nhạt") })
+            {
+                Colors.Add(new DeployOption(aci.ToString(CultureInfo.InvariantCulture), aci.ToString(CultureInfo.InvariantCulture) + " · " + name));
+            }
         }
 
         public event EventHandler<DeployMarkupPatch>? Changed;
@@ -252,38 +326,109 @@ namespace TPArch.Module.Project.ViewModels
             set => SetProperty(ref _radius, value ?? string.Empty);
         }
 
-        public bool BoxHidden
+        /// <summary>Nét đứt của phòng đang chọn đang hiện (icon con mắt ở panel trích đoạn — V4b).</summary>
+        public bool BoxVisible => !_boxHidden;
+
+        public string BoxVisibleTip => _boxHidden ? "Hiện nét đứt" : "Ẩn nét đứt";
+
+        /// <summary>Phạm vi "Mọi phòng" (kiểu chung) — nút gạt trên đầu panel nét đứt.</summary>
+        public bool IsAllRooms
         {
-            get => _boxHidden;
+            get => !_onlyThis;
             set
             {
-                if (SetProperty(ref _boxHidden, value) && !_loading)
+                if (value)
                 {
-                    Raise(new DeployMarkupPatch { BoxHidden = value });
+                    SetScope(false);
                 }
             }
         }
 
-        /// <summary>Tick = thay đổi chỉ áp nét đứt đang chọn; bỏ tick = nét đó về kiểu chung.</summary>
-        public bool OnlyThis
+        /// <summary>Phạm vi "Phòng này" (đặt riêng phòng đang chọn).</summary>
+        public bool IsThisRoom
         {
             get => _onlyThis;
             set
             {
-                if (!SetProperty(ref _onlyThis, value))
+                if (value)
                 {
-                    return;
-                }
-
-                OnPropertyChanged(nameof(ScopeText));
-                if (!_loading)
-                {
-                    Raise(new DeployMarkupPatch { OnlyThis = value });
+                    SetScope(true);
                 }
             }
         }
 
-        public string ScopeText => _onlyThis ? "Chỉ nét đang chọn." : "Áp mọi bộ triển khai.";
+        // ---------- Nét (⚙) ----------
+
+        /// <summary>Phần "Nét" đang mở (nhớ trên máy).</summary>
+        public bool LineOpen
+        {
+            get => _lineOpen;
+            set
+            {
+                if (SetProperty(ref _lineOpen, value))
+                {
+                    ToolState.SetFlag(LineOpenKey, value);
+                }
+            }
+        }
+
+        public string Width
+        {
+            get => _width;
+            set => SetProperty(ref _width, value ?? string.Empty);
+        }
+
+        /// <summary>Tỷ lệ nét — "Tự" (hoặc trống) = theo tỷ lệ bản vẽ.</summary>
+        public string LinetypeScale
+        {
+            get => _ltScale;
+            set => SetProperty(ref _ltScale, value ?? string.Empty);
+        }
+
+        public string LinetypeScaleTip => $"Tự = theo tỷ lệ bản vẽ (1:{_scale:0} → {Math.Max(1, _scale * 0.5):0.##})";
+
+        public ObservableCollection<DeployOption> Linetypes { get; } = new ObservableCollection<DeployOption>();
+
+        public DeployOption? Linetype
+        {
+            get => _linetype;
+            set
+            {
+                if (SetProperty(ref _linetype, value) && !_loading && value != null)
+                {
+                    Raise(new DeployMarkupPatch { Linetype = value.Value });
+                }
+            }
+        }
+
+        public ObservableCollection<DeployOption> Layers { get; } = new ObservableCollection<DeployOption>();
+
+        public DeployOption? Layer
+        {
+            get => _layer;
+            set
+            {
+                if (SetProperty(ref _layer, value) && !_loading && value != null)
+                {
+                    Raise(new DeployMarkupPatch { Layer = value.Value });
+                }
+            }
+        }
+
+        public ObservableCollection<DeployOption> Colors { get; } = new ObservableCollection<DeployOption>();
+
+        public DeployOption? Color
+        {
+            get => _color;
+            set
+            {
+                if (SetProperty(ref _color, value) && !_loading && value != null
+                    && short.TryParse(value.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out short aci))
+                {
+                    Raise(new DeployMarkupPatch { Color = aci });
+                }
+            }
+        }
 
         // ---------- Trích đoạn ----------
 
@@ -345,6 +490,16 @@ namespace TPArch.Module.Project.ViewModels
 
         public ICommand RenumberCommand { get; }
 
+        public ICommand CommitWidthCommand { get; }
+
+        public ICommand CommitLinetypeScaleCommand { get; }
+
+        /// <summary>Icon con mắt: hiện / ẩn nét đứt của phòng đang chọn.</summary>
+        public ICommand ToggleBoxCommand { get; }
+
+        /// <summary>⚙: mở / đóng phần "Nét".</summary>
+        public ICommand ToggleLineCommand { get; }
+
         /// <summary>Nạp từ bản vẽ (không bắn <see cref="Changed"/>).</summary>
         public void Load(DeployMarkupInfo info)
         {
@@ -360,9 +515,41 @@ namespace TPArch.Module.Project.ViewModels
 
                 Offset = _offsetCommitted = Format(info.OffsetPaper);
                 Radius = _radiusCommitted = Format(info.RadiusPaper);
-                BoxHidden = info.BoxHidden;
-                OnlyThis = info.OnlyThis;
-                OnPropertyChanged(nameof(ScopeText));
+                _boxHidden = info.BoxHidden;
+                _onlyThis = info.OnlyThis;
+                OnPropertyChanged(nameof(BoxVisible));
+                OnPropertyChanged(nameof(BoxVisibleTip));
+                OnPropertyChanged(nameof(IsAllRooms));
+                OnPropertyChanged(nameof(IsThisRoom));
+                _scale = info.Scale > 0 ? info.Scale : 50;
+                Width = _widthCommitted = Format(info.Line.WidthPaper);
+                LinetypeScale = _ltScaleCommitted = info.Line.LinetypeScale > 0 ? Format(info.Line.LinetypeScale) : AutoText;
+                OnPropertyChanged(nameof(LinetypeScaleTip));
+                Linetypes.Clear();
+                Linetypes.Add(new DeployOption(string.Empty, "Theo layer"));
+                foreach (string name in info.Linetypes.Concat(new[] { info.Line.Linetype }).Where(n => n.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
+                {
+                    Linetypes.Add(new DeployOption(name, name));
+                }
+
+                Linetype = Linetypes.FirstOrDefault(o => string.Equals(o.Value, info.Line.Linetype, StringComparison.OrdinalIgnoreCase)) ?? Linetypes[0];
+                Layers.Clear();
+                Layers.Add(new DeployOption(string.Empty, info.DefaultLayer.Length > 0 ? $"Mặc định ({info.DefaultLayer})" : "Mặc định"));
+                foreach (string name in info.Layers.Concat(new[] { info.Line.Layer }).Where(n => n.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
+                {
+                    Layers.Add(new DeployOption(name, name));
+                }
+
+                Layer = Layers.FirstOrDefault(o => string.Equals(o.Value, info.Line.Layer, StringComparison.OrdinalIgnoreCase)) ?? Layers[0];
+                string color = info.Line.Color.ToString(CultureInfo.InvariantCulture);
+                if (Colors.All(o => o.Value != color))
+                {
+                    Colors.Add(new DeployOption(color, color)); // màu khác 1–9 (đặt bằng Properties) vẫn hiện đúng
+                }
+
+                Color = Colors.First(o => o.Value == color);
                 Detail = _detailCommitted = info.Detail;
                 Sheet = _sheetCommitted = info.Sheet;
                 _detailAuto = info.DetailAuto;
@@ -403,6 +590,64 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         private static bool IsEnter(object? parameter) => parameter is string s && s == "enter";
+
+        /// <summary>Nút gạt phạm vi: "Phòng này" = đặt riêng; "Mọi phòng" = phòng đang chọn về kiểu chung.</summary>
+        private void SetScope(bool onlyThis)
+        {
+            if (_onlyThis == onlyThis)
+            {
+                return;
+            }
+
+            _onlyThis = onlyThis;
+            OnPropertyChanged(nameof(IsAllRooms));
+            OnPropertyChanged(nameof(IsThisRoom));
+            if (!_loading)
+            {
+                Raise(new DeployMarkupPatch { OnlyThis = onlyThis });
+            }
+        }
+
+        private void CommitWidth(bool enter)
+        {
+            string text = Width.Trim();
+            if (text == _widthCommitted)
+            {
+                return;
+            }
+
+            if (!double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) || value < 0 || value > 10)
+            {
+                Width = _widthCommitted;
+                Toasts.Warning("Độ dày nhập số từ 0 đến 10 (mm giấy)");
+                return;
+            }
+
+            _widthCommitted = text;
+            Raise(new DeployMarkupPatch { WidthPaper = value, Typed = !enter });
+        }
+
+        private void CommitLinetypeScale(bool enter)
+        {
+            string text = LinetypeScale.Trim();
+            if (text == _ltScaleCommitted)
+            {
+                return;
+            }
+
+            double value = 0;
+            if (text.Length > 0 && !string.Equals(text, "Tự", StringComparison.OrdinalIgnoreCase)
+                && (!double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value) || value <= 0 || value > 100000))
+            {
+                LinetypeScale = _ltScaleCommitted;
+                Toasts.Warning("Tỷ lệ nét nhập số lớn hơn 0, hoặc Tự");
+                return;
+            }
+
+            _ltScaleCommitted = value > 0 ? text : AutoText;
+            LinetypeScale = _ltScaleCommitted;
+            Raise(new DeployMarkupPatch { LinetypeScale = value, Typed = !enter });
+        }
 
         private void CommitOffset(bool enter) => CommitNumber(ref _offset, ref _offsetCommitted, v => new DeployMarkupPatch { OffsetPaper = v, Typed = !enter }, nameof(Offset));
 

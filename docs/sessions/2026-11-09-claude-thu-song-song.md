@@ -56,3 +56,17 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
 - Gốc: mô tả tab (TextBlock xuống dòng, margin 2) và chip ngữ cảnh (viền + đệm) thay nhau hiện, cao khác nhau. Sửa: chung một Grid cao 22, một dòng ("…" + chú thích),
   chip dùng DockPanel để chữ dài có "…", bo góc `Tpa.Radius.Md`. Rút gọn mô tả 10 tab cho vừa một dòng. Soát `ui-reviewer`: đã sửa đủ.
 - Thử AutoCAD: ảnh chụp tự động chưa bật được chip (chọn từ script không kích hoạt dòng ngữ cảnh) — người dùng thử F 801. Test 1126 xanh, build 2025 + 2021 0 lỗi.
+
+## Thêm (10/11): mini panel nét đứt làm lại (V4b)
+- Người dùng: F 801 đạt; "triển khai phòng P3 (WC) không thấy viền bao". Gốc: `state.json` `deploy.markup.style` có `boxHidden: true` (thử "Ẩn nét đứt" ở "Mọi bộ" trước đó)
+  → bộ mới nhận kiểu chung ẩn; leader trích đoạn vẫn trỏ đúng chỗ. Người dùng góp ý thêm: ẩn rồi không hiện lại được, "Chỉ nét này" lủng củng, cần ⚙ chỉnh độ dày / layer /
+  linetype. Hỏi 3 câu (spec room-deploy V4b): con mắt ở panel trích đoạn; nút gạt [Mọi phòng | Phòng này]; ⚙ mở phần "Nét" trong panel.
+- Core: `DeployLineStyle` (`DeployMarkup.Line`, `DeployMarkupStyle.Line`), `HideLocal` (dữ liệu cũ ẩn do kiểu chung → hiện lại), `ApplyStyle` không còn ẩn / hiện, `DeployPolyline.Line`;
+  test +6 (1131 xanh). Renderer `Styled()` (độ dày, kiểu nét, tỉ lệ nét, layer, màu). Watcher đọc layer + kiểu nét cho panel. Lệnh: con mắt = theo phòng; cách / bo / nét theo phạm vi.
+  UI: `QuickPanelWindow.SetHeaderActions`, `DeployMarkupHeaderActions` (⚙), icon `Tpa.Icon.Eye / EyeOff`.
+- AutoCAD (kịch bản): ⟳ → 2 nét đứt độ dày 12,5 (0,25 × 50). Panel chưa chụp được (chọn từ kịch bản không bật panel) → F 802–806.
+- Soát `ui-reviewer` + `cad-api-reviewer` → đã sửa: ô Tỷ lệ nét hiện "Tự" (bỏ "trống = tự"); chữ / chú thích ngắn; nút con mắt mờ khi đang ẩn; ⚙ dùng `Tag` của
+  `Tpa.IconButton`, cỡ 22 × 20; phụ đề mini panel dài → "…" + chú thích; gợi ý "Ẩn / hiện ở ký hiệu trích đoạn"; Continuous chọn được; nét đứt bị thiếu (dữ liệu cũ
+  ẩn theo kiểu chung / xóa tay) → `MarkupChanged` vẽ lại + con mắt báo đang ẩn; chú thích tỷ lệ theo tỷ lệ bản vẽ; layer không có trong bản vẽ → giữ layer viền + cảnh báo;
+  xóa nét cũ trên layer khóa; `Plinegen`. Chưa xử lý (ghi lại): bản TP-Arch cũ ghi lại bộ sẽ mất `hideLocal` → phòng ẩn bằng con mắt (không đặt riêng) hiện lại; đổi ở
+  "Mọi phòng" lấy kiểu chung nhớ trên máy cho các ô không đổi.

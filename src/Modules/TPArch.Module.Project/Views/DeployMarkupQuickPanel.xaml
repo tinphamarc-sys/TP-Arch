@@ -45,7 +45,7 @@
                 IsChecked="{Binding IsOn}" IsEnabled="{Binding HasSection}" ToolTip="{Binding Tip}" />
     </Grid>
 
-    <!-- Nét đứt bao phòng -->
+    <!-- Nét đứt bao phòng (V4b): phạm vi trên đầu → cách / bo góc → phần "Nét" (⚙ cạnh tên panel). Ẩn / hiện ở panel trích đoạn (icon con mắt). -->
     <Grid Visibility="{Binding IsBox, Converter={StaticResource BoolToVisibility}}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="84" />
@@ -57,8 +57,16 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
-      <TextBlock Grid.Row="0" Text="Cách tường" Style="{StaticResource Lbl}" />
-      <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
+      <Border Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6">
+        <UniformGrid Columns="2">
+          <RadioButton GroupName="deployBoxScope" Content="Mọi phòng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsAllRooms}"
+                       ToolTip="Mọi phòng, trừ phòng đặt riêng" />
+          <RadioButton GroupName="deployBoxScope" Content="Phòng này" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsThisRoom}"
+                       ToolTip="Chỉ phòng đang chọn" />
+        </UniformGrid>
+      </Border>
+      <TextBlock Grid.Row="1" Text="Cách tường" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
         <TextBlock DockPanel.Dock="Right" Text="mm giấy" Style="{StaticResource Tpa.Field.Unit}" />
         <TextBox Style="{StaticResource Num}" Text="{Binding Offset, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnOffsetLostFocus"
                  ToolTip="Từ mặt ngoài tường tới nét đứt, mm trên giấy (6 = 300 ở 1:50)">
@@ -67,8 +75,8 @@
           </TextBox.InputBindings>
         </TextBox>
       </DockPanel>
-      <TextBlock Grid.Row="1" Text="Bo góc" Style="{StaticResource Lbl}" />
-      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+      <TextBlock Grid.Row="2" Text="Bo góc" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Cell}">
         <TextBlock DockPanel.Dock="Right" Text="mm giấy" Style="{StaticResource Tpa.Field.Unit}" />
         <TextBox Style="{StaticResource Num}" Text="{Binding Radius, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnRadiusLostFocus"
                  ToolTip="Bán kính bo góc, mm trên giấy (0 = góc nhọn)">
@@ -77,12 +85,52 @@
           </TextBox.InputBindings>
         </TextBox>
       </DockPanel>
-      <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0">
-        <CheckBox Content="Ẩn nét đứt" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding BoxHidden}" Focusable="False" Margin="0,0,14,0" />
-        <CheckBox Content="Chỉ nét này" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding OnlyThis}" Focusable="False"
-                  ToolTip="Chỉ đổi nét đang chọn" />
-      </StackPanel>
-      <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding ScopeText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+      <!-- Phần "Nét" (⚙): độ dày polyline, kiểu nét, tỉ lệ nét, layer, màu — theo phạm vi ở trên -->
+      <Grid Grid.Row="3" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding LineOpen, Converter={StaticResource BoolToVisibility}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Border Grid.ColumnSpan="2" BorderBrush="{DynamicResource Tpa.SurfaceAlt}" BorderThickness="0,1,0,0" Padding="0,6,0,2">
+          <TextBlock Text="Nét" Style="{StaticResource Tpa.Text.Muted}" />
+        </Border>
+        <TextBlock Grid.Row="1" Text="Độ dày" Style="{StaticResource Lbl}" />
+        <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+          <TextBlock DockPanel.Dock="Right" Text="mm giấy" Style="{StaticResource Tpa.Field.Unit}" />
+          <TextBox Style="{StaticResource Num}" Text="{Binding Width, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnWidthLostFocus"
+                   ToolTip="Bề rộng nét, mm giấy (0.25 → 12.5 ở 1:50; 0 = nét mảnh)">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding CommitWidthCommand}" CommandParameter="enter" />
+            </TextBox.InputBindings>
+          </TextBox>
+        </DockPanel>
+        <TextBlock Grid.Row="2" Text="Kiểu nét" Style="{StaticResource Lbl}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Linetypes}" SelectedItem="{Binding Linetype}"
+                  DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" ToolTip="Kiểu nét — Theo layer = kiểu nét của layer" />
+        <TextBlock Grid.Row="3" Text="Tỷ lệ nét" Style="{StaticResource Lbl}" />
+        <DockPanel Grid.Row="3" Grid.Column="1" Style="{StaticResource Cell}">
+          <TextBox Style="{StaticResource Num}" Text="{Binding LinetypeScale, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnLinetypeScaleLostFocus"
+                   ToolTip="{Binding LinetypeScaleTip}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding CommitLinetypeScaleCommand}" CommandParameter="enter" />
+            </TextBox.InputBindings>
+          </TextBox>
+        </DockPanel>
+        <TextBlock Grid.Row="4" Text="Layer" Style="{StaticResource Lbl}" />
+        <ComboBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Layers}" SelectedItem="{Binding Layer}"
+                  DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" ToolTip="Layer của nét đứt" />
+        <TextBlock Grid.Row="5" Text="Màu" Style="{StaticResource Lbl}" />
+        <ComboBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Colors}" SelectedItem="{Binding Color}"
+                  DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" ToolTip="Màu AutoCAD — Theo layer = màu của layer" />
+      </Grid>
     </Grid>
 
     <!-- Trích đoạn -->
@@ -132,12 +180,42 @@
                 DropDownClosed="OnDropDownClosed" ToolTip="Mẫu ký hiệu cho mọi bộ — chọn block trong bản vẽ để thêm mẫu tự vẽ" />
     </Grid>
 
-    <Button Style="{StaticResource Tpa.Button}" Command="{Binding RenumberCommand}" Focusable="False" HorizontalAlignment="Left" Margin="0,6,0,0"
-            Visibility="{Binding IsCallout, Converter={StaticResource BoolToVisibility}}" ToolTip="01, 02… theo thứ tự tạo, bỏ số sửa tay">
-      <StackPanel Orientation="Horizontal">
-        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Update}" />
-        <TextBlock Text="Đánh số lại" Margin="5,0,0,0" VerticalAlignment="Center" />
-      </StackPanel>
-    </Button>
+    <!-- Trích đoạn: hiện / ẩn nét đứt của phòng (V4b — nét đứt ẩn thì không bấm được, nên bật lại từ đây) + đánh số lại -->
+    <DockPanel Margin="0,6,0,0" Visibility="{Binding IsCallout, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Left" Command="{Binding ToggleBoxCommand}" Focusable="False" Margin="0,0,6,0"
+              VerticalAlignment="Center" ToolTip="{Binding BoxVisibleTip}">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource Tpa.Button}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding BoxVisible}" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource Tpa.TextMuted}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Button.Style>
+        <StackPanel Orientation="Horizontal">
+          <Path>
+            <Path.Style>
+              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding BoxVisible}" Value="False">
+                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Path.Style>
+          </Path>
+          <TextBlock Text="Nét đứt" Margin="5,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button Style="{StaticResource Tpa.Button}" Command="{Binding RenumberCommand}" Focusable="False" HorizontalAlignment="Left" Margin="0" VerticalAlignment="Center"
+              ToolTip="01, 02… theo thứ tự tạo, bỏ số sửa tay">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Update}" />
+          <TextBlock Text="Đánh số lại" Margin="5,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </DockPanel>
   </StackPanel>
 </UserControl>

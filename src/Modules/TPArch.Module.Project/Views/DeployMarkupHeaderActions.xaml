@@ -1,0 +1,17 @@
+<UserControl x:Class="TPArch.Module.Project.Views.DeployMarkupHeaderActions"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Nút ⚙ cạnh tên mini panel nét đứt (V4b): mở / đóng phần "Nét" (độ dày, kiểu nét, tỷ lệ nét, layer, màu). DataContext = DeployMarkupQuickViewModel.
+       Cỡ 22 × 20 (như nút đóng) để dòng tên các panel cao bằng nhau; Tag = đang mở → Tpa.IconButton tô màu nhấn. -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleLineCommand}" Tag="{Binding LineOpen}" Focusable="False" Cursor="Hand"
+          Width="22" Height="20" Visibility="{Binding IsBox, Converter={StaticResource BoolToVisibility}}" ToolTip="Chỉnh nét">
+    <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Settings}" />
+  </Button>
+</UserControl>

@@ -85,11 +85,11 @@ namespace TPArch.Core.Project
         [DataMember(Name = "drawn", Order = 15)]
         public bool Drawn { get; set; }
 
-        /// <summary>Ẩn nét đứt (ký hiệu vẫn vẽ).</summary>
+        /// <summary>Ẩn nét đứt của RIÊNG phòng này (icon con mắt ở panel trích đoạn — V4b); ký hiệu vẫn vẽ. Kiểu chung không ẩn / hiện.</summary>
         [DataMember(Name = "boxHidden", Order = 16)]
         public bool BoxHidden { get; set; }
 
-        /// <summary>Nét đứt đặt riêng ("Chỉ nét này" trên mini panel) — đổi kiểu chung không đè cách / bo / ẩn của bộ này.</summary>
+        /// <summary>Nét đứt đặt riêng (phạm vi "Phòng này" trên mini panel) — đổi kiểu chung không đè cách / bo / nét của bộ này.</summary>
         [DataMember(Name = "custom", Order = 17)]
         public bool Custom { get; set; }
 
@@ -113,6 +113,17 @@ namespace TPArch.Core.Project
         [DataMember(Name = "calloutItem", Order = 22, EmitDefaultValue = false)]
         public DeploySymbolItem? CalloutItem { get; set; }
 
+        /// <summary>Nét của nét đứt bao phòng (V4b): độ dày, kiểu nét, tỉ lệ nét, layer, màu.</summary>
+        [DataMember(Name = "line", Order = 23)]
+        public DeployLineStyle Line { get; set; } = null!;
+
+        /// <summary>
+        /// Ẩn nét đứt đã là của riêng phòng (V4b). Dữ liệu trước V4b không có trường này: ẩn do KIỂU CHUNG (bộ không đặt riêng) → hiện lại — kiểu chung không còn ẩn
+        /// (lỗi 09/11: phòng mới triển khai không có nét đứt mà không bấm vào để hiện lại được).
+        /// </summary>
+        [DataMember(Name = "hideLocal", Order = 24)]
+        public bool HideLocal { get; set; }
+
         public Vector2 Elev => new Vector2(ElevX, ElevY);
 
         public Vector2 Callout => new Vector2(CalloutX, CalloutY);
@@ -123,15 +134,31 @@ namespace TPArch.Core.Project
             copy.LastSlots = LastSlots.ToList();
             copy.ElevItem = ElevItem?.Clone();
             copy.CalloutItem = CalloutItem?.Clone();
+            copy.Line = Line.Clone();
             return copy;
         }
 
         [OnDeserializing]
-        private void OnDeserializing(StreamingContext context) => SetDefaults();
+        private void OnDeserializing(StreamingContext context)
+        {
+            SetDefaults();
+            HideLocal = false; // dữ liệu cũ không có trường → chuyển ở OnDeserialized
+        }
 
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
+            if (!HideLocal)
+            {
+                if (!Custom)
+                {
+                    BoxHidden = false; // ẩn do kiểu chung cũ
+                }
+
+                HideLocal = true;
+            }
+
+            Line ??= new DeployLineStyle();
             DetailText = (DetailText ?? string.Empty).Trim();
             SheetText = (SheetText ?? string.Empty).Trim();
             LastDetail ??= string.Empty;
@@ -156,6 +183,74 @@ namespace TPArch.Core.Project
             ElevSymbol = string.Empty;
             CalloutSymbol = string.Empty;
             LastSlots = new List<string>();
+            Line = new DeployLineStyle();
+            HideLocal = true;
+        }
+    }
+
+    /// <summary>
+    /// Nét của nét đứt bao phòng (V4b, người dùng chốt 09/11 — ⚙ trên mini panel): độ dày polyline (mm giấy × tỷ lệ), kiểu nét, tỉ lệ nét, layer, màu. Rỗng / 0 / 256 = theo
+    /// mặc định của tool (layer viền, kiểu nét của layer, tỉ lệ nét tự theo tỷ lệ bản vẽ, màu theo layer).
+    /// </summary>
+    [DataContract]
+    public sealed class DeployLineStyle
+    {
+        /// <summary>Độ dày mặc định 0,25 mm giấy (polyline global width — 12,5 ở 1:50).</summary>
+        public const double DefaultWidthPaper = 0.25;
+
+        /// <summary>Màu theo layer (ACI 256).</summary>
+        public const short ByLayer = 256;
+
+        public DeployLineStyle()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>Độ dày (mm giấy); 0 = nét mảnh (không bề rộng).</summary>
+        [DataMember(Name = "widthPaper", Order = 1)]
+        public double WidthPaper { get; set; }
+
+        /// <summary>Tên kiểu nét; rỗng = theo layer.</summary>
+        [DataMember(Name = "linetype", Order = 2)]
+        public string Linetype { get; set; } = null!;
+
+        /// <summary>Tỉ lệ nét; 0 = tự theo tỷ lệ bản vẽ.</summary>
+        [DataMember(Name = "linetypeScale", Order = 3)]
+        public double LinetypeScale { get; set; }
+
+        /// <summary>Tên layer; rỗng = layer viền của tool.</summary>
+        [DataMember(Name = "layer", Order = 4)]
+        public string Layer { get; set; } = null!;
+
+        /// <summary>Màu ACI 1–255; 256 = theo layer.</summary>
+        [DataMember(Name = "color", Order = 5)]
+        public short Color { get; set; }
+
+        public DeployLineStyle Clone() => (DeployLineStyle)MemberwiseClone();
+
+        /// <summary>Độ dày thật (đơn vị bản vẽ) ở tỷ lệ <paramref name="scale"/>.</summary>
+        public double Width(double scale) => Math.Max(0, WidthPaper) * (scale > 0 ? scale : 1);
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Linetype = (Linetype ?? string.Empty).Trim();
+            Layer = (Layer ?? string.Empty).Trim();
+            WidthPaper = Math.Max(0, WidthPaper);
+            LinetypeScale = Math.Max(0, LinetypeScale);
+            Color = Color >= 1 && Color <= 255 ? Color : ByLayer;
+        }
+
+        private void SetDefaults()
+        {
+            WidthPaper = DefaultWidthPaper;
+            Linetype = string.Empty;
+            LinetypeScale = 0;
+            Layer = string.Empty;
+            Color = ByLayer;
         }
     }
 
@@ -177,14 +272,15 @@ namespace TPArch.Core.Project
         [DataMember(Name = "radiusPaper", Order = 2)]
         public double RadiusPaper { get; set; }
 
-        [DataMember(Name = "boxHidden", Order = 3)]
-        public bool BoxHidden { get; set; }
-
         [DataMember(Name = "elevSymbol", Order = 4)]
         public string ElevSymbol { get; set; } = null!;
 
         [DataMember(Name = "calloutSymbol", Order = 5)]
         public string CalloutSymbol { get; set; } = null!;
+
+        /// <summary>Nét chung của nét đứt (V4b). "boxHidden" cũ bỏ qua — kiểu chung không còn ẩn nét đứt.</summary>
+        [DataMember(Name = "line", Order = 6)]
+        public DeployLineStyle Line { get; set; } = null!;
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -196,13 +292,14 @@ namespace TPArch.Core.Project
             RadiusPaper = Math.Max(0, RadiusPaper);
             ElevSymbol ??= string.Empty;
             CalloutSymbol ??= string.Empty;
+            Line ??= new DeployLineStyle();
         }
 
         private void SetDefaults()
         {
             OffsetPaper = DeployMarkup.DefaultOffsetPaper;
             RadiusPaper = DeployMarkup.DefaultRadiusPaper;
-            BoxHidden = false;
+            Line = new DeployLineStyle();
             ElevSymbol = string.Empty;
             CalloutSymbol = string.Empty;
         }
@@ -426,7 +523,7 @@ namespace TPArch.Core.Project
             {
                 markup.OffsetPaper = style.OffsetPaper;
                 markup.RadiusPaper = style.RadiusPaper;
-                markup.BoxHidden = style.BoxHidden;
+                markup.Line = (style.Line ?? new DeployLineStyle()).Clone();
             }
 
             markup.ElevSymbol = style.ElevSymbol ?? string.Empty;
@@ -479,7 +576,7 @@ namespace TPArch.Core.Project
         {
             OffsetPaper = markup.OffsetPaper,
             RadiusPaper = markup.RadiusPaper,
-            BoxHidden = markup.BoxHidden,
+            Line = markup.Line.Clone(),
             ElevSymbol = markup.ElevSymbol,
             CalloutSymbol = markup.CalloutSymbol,
         };
@@ -561,6 +658,8 @@ namespace TPArch.Core.Project
             {
                 DeployPolyline box = Rounded(outline, markup.RadiusPaper * scale);
                 box.Kind = DeployStroke.Frame;
+                box.Width = markup.Line.Width(scale);
+                box.Line = markup.Line.Clone();
                 box.Source = new DeploySource(SourceKind, BoxId);
                 view.Polylines.Add(box);
             }

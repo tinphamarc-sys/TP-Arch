@@ -110,6 +110,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Bề dày đều (global width) theo đơn vị bản vẽ; 0 = nét theo layer.</summary>
         public double Width { get; set; }
+
+        /// <summary>Kiểu nét / tỉ lệ nét / layer / màu riêng (nét đứt bao phòng — V4b); null = theo loại nét <see cref="Kind"/>.</summary>
+        public DeployLineStyle? Line { get; set; }
     }
 
     public sealed class DeployText

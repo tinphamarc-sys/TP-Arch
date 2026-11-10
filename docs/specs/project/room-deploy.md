@@ -282,3 +282,14 @@ Cách làm:
   `RedrawMarkup` (đổi số trên panel bỏ nét đứt đã kéo tay); "Chọn block trong bản vẽ…" → `PickMarkupSymbol` (block có tên, không ẩn danh / xref / mẫu của tool) → thư viện +
   `.dwg` (Wblock). Xong chọn lại ký hiệu của mọi bộ → panel nạp lại.
 - Chưa làm: bật / tắt mặt cắt không thêm / bớt KHUNG BẢN VẼ của mỗi hình (khi "mỗi hình một khung") — khung thừa / thiếu xóa / đặt tay.
+
+### V4b — làm lại mini panel nét đứt (09/11)
+
+Người dùng thử V4: phòng P3 mới triển khai không có nét đứt (kiểu chung "Ẩn nét đứt" đang bật từ lần thử trước) — "ẩn rồi không biết cách hiện lên; 'Chỉ nét này' câu
+chữ lủng củng, sắp xếp không khoa học; thêm nút icon chỉnh chuyên sâu: độ dày global width (mặc định hợp tỷ lệ), layer, linetype…". Chốt (hỏi từng câu):
+1. **Hiện / ẩn nét đứt = icon con mắt ở panel TRÍCH ĐOẠN** (ký hiệu luôn thấy, leader trỏ vào nét đứt). Ẩn chỉ áp phòng đang chọn; panel nét đứt bỏ ô "Ẩn"; phòng
+   mới luôn có nét đứt. Bộ đang bị ẩn do kiểu chung cũ (không đặt riêng) → hiện lại ở lần vẽ lại (`DeployMarkup.HideLocal`).
+2. **Phạm vi = nút gạt 2 ô trên đầu panel nét đứt: [Mọi phòng | Phòng này]** (thay ô "Chỉ nét này"). Phòng đã đặt riêng hiện sẵn "Phòng này"; bấm "Mọi phòng" = về kiểu chung.
+3. **⚙ cạnh tên panel mở rộng phần "Nét" ngay trong panel** (nhớ mở / đóng trên máy): Độ dày (polyline global width, mm giấy × tỷ lệ, mặc định 0,25), Kiểu nét (theo
+   layer / kiểu nét của bản vẽ + chuẩn), Tỉ lệ nét (Tự = theo tỷ lệ bản vẽ, hoặc số), Layer (mặc định layer viền của tool), Màu (theo layer / màu AutoCAD). Theo phạm vi như
+   Cách tường / Bo góc. Dữ liệu `DeployLineStyle` (trong `DeployMarkup.Line` + kiểu chung `DeployMarkupStyle.Line`).

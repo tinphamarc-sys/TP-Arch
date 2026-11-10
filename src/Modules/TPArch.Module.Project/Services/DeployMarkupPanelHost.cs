@@ -66,7 +66,7 @@ namespace TPArch.Module.Project.Services
             window.PositionKey = "deploy.markup";
             window.SetHeader(KindTitle(info.Kind), info.Title, MarkupIcon);
             window.SetHints(info.Kind == DeployMarkupRules.BoxId
-                ? new[] { ("Esc", "Bỏ chọn"), (string.Empty, "Kéo grip để chỉnh tay") }
+                ? new[] { ("Esc", "Bỏ chọn"), (string.Empty, "Ẩn / hiện ở ký hiệu trích đoạn") }
                 : new[] { ("Esc", "Bỏ chọn"), (string.Empty, "MOVE để dời, bấm đúp sửa chữ") });
             _viewModel.Load(info);
             if (!wasEditing)
@@ -136,6 +136,7 @@ namespace TPArch.Module.Project.Services
 
             var window = new QuickPanelWindow { PanelWidth = 268 };
             window.SetBody(new DeployMarkupQuickPanel(_viewModel));
+            window.SetHeaderActions(new DeployMarkupHeaderActions(_viewModel)); // ⚙ phần "Nét" (V4b) — chỉ hiện khi đang sửa nét đứt
             window.CloseRequested += (sender, args) =>
             {
                 try

@@ -121,6 +121,11 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            if (!deploy.Markup.BoxHidden && MarkupEntity(deploy, DeployMarkupRules.BoxId).IsNull)
+            {
+                return true; // phải có nét đứt mà chưa có (dữ liệu trước V4b ẩn theo kiểu chung, hoặc nét bị xóa tay) → vẽ lại
+            }
+
             DeployMarkup markup = probe.Markup;
             return changed || (markup.Drawn && markup.SheetText.Length == 0
                 && !string.Equals(DeployMarkupRules.SheetOf(markup, SheetNumberOf(deploy)), markup.LastSheet, StringComparison.Ordinal));

@@ -10,6 +10,7 @@
 - Ký hiệu hướng nhìn to hơn: vòng tròn Ø700 (ở 1:100).
 - Sửa lỗi COPY một trục lưới bằng lệnh AutoCAD: trước đây tool báo "chép trục → trục mới" nhưng trục mới không hiện; giờ ra trục mới, tên lấy theo chữ gõ ở bóng bản chép.
 - Bảng công cụ không còn nhảy lên xuống khi chọn / bỏ chọn đối tượng (dòng mô tả dưới tên tab và dòng "đang chọn" giờ cùng một chỗ, cùng chiều cao); mô tả các tab ngắn gọn một dòng.
+- Mini panel nét đứt bao phòng làm lại: nút gạt Mọi phòng / Phòng này; nút ⚙ mở phần Nét (độ dày — mặc định 0,25 mm giấy theo tỷ lệ, kiểu nét, tỉ lệ nét, layer, màu). Ẩn / hiện nét đứt bằng icon con mắt ở panel trích đoạn; phòng mới luôn có nét đứt, phòng bị ẩn do thiết lập cũ hiện lại sau ⟳.
 - Ký hiệu hướng nhìn mới dạng hình thoi 4 ô (1 trên, 2 phải, 3 dưới, 4 trái); tắt mặt cắt nào thì ô đó để trống. Bấm vào ký hiệu / nét đứt / trích đoạn trên mặt bằng là hiện bảng nhỏ để sửa: bật tắt mặt cắt, cách tường và bo góc nét đứt (áp mọi phòng hoặc chỉ nét đang chọn), số trích đoạn, đánh số lại.
 - Dùng được ký hiệu hướng nhìn / trích đoạn do bạn tự vẽ (block có thuộc tính): chọn block trong bản vẽ là tool tự nhận, lưu vào thư viện trên máy, gửi file cho đối tác vẫn hiện đúng.
 - Sửa lỗi ký hiệu của bộ triển khai (tag, ký hiệu mặt cắt, cos, hướng nhìn, trích đoạn) mất vòng tròn / mũi tên sau khi cập nhật, chỉ còn chữ — bấm ⟳ là tự hiện lại.

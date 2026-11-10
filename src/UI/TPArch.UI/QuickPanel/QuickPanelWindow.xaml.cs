@@ -93,6 +93,7 @@ namespace TPArch.UI.QuickPanel
         {
             TitleText.Text = title ?? string.Empty;
             SubtitleText.Text = subtitle ?? string.Empty;
+            SubtitleText.ToolTip = string.IsNullOrEmpty(subtitle) ? null : subtitle; // dài quá 90 px bị "…"
             PublishContext();
             try
             {
@@ -105,6 +106,9 @@ namespace TPArch.UI.QuickPanel
         }
 
         public void SetBody(object? content) => Body.Content = content;
+
+        /// <summary>Nút riêng của bảng trên dòng tên, cạnh nút đóng (vd. ⚙ mở phần chỉnh chuyên sâu); null = không có.</summary>
+        public void SetHeaderActions(object? content) => HeaderActions.Content = content;
 
         /// <summary>Host báo vùng chọn vừa đổi → mọi mini panel đang hiện cập nhật hàng chip + dòng ngữ cảnh palette.</summary>
         public static void SetSelectionMix(SelectionMixResult? mix)

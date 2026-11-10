@@ -329,8 +329,7 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                entity.UpgradeOpen();
-                entity.Erase();
+                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // cả nét trên layer khóa (V4b: nét đứt có thể ở layer người dùng chọn)
             }
 
             return kept;
@@ -429,7 +428,7 @@ namespace TPArch.Module.Project.Services
             foreach (DeployPolyline polyline in view.Polylines)
             {
                 DeployPolyline captured = polyline;
-                Put($"{key}/P/{index++}", polyline.Source, polyline.Kind.ToString(), () => Stroke(space, Poly(captured, o), captured.Kind, scale));
+                Put($"{key}/P/{index++}", polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale), captured));
             }
 
             if (view.Frame != null)
@@ -789,6 +788,60 @@ namespace TPArch.Module.Project.Services
                 Warnings.Add($"Không hatch được vật liệu \"{hatch.MaterialId}\" (mẫu \"{hatch.Pattern}\" không có trong máy hoặc vùng lỗi) — chỉ vẽ viền.");
                 return null;
             }
+        }
+
+        /// <summary>Độ dày + nét riêng của polyline (nét đứt bao phòng — V4b ⚙): rỗng / 0 / 256 = giữ theo loại nét (layer viền, tỉ lệ nét tự).</summary>
+        private Entity Styled(Entity entity, DeployPolyline source)
+        {
+            if (entity is Polyline polyline && source.Width > 0)
+            {
+                polyline.ConstantWidth = source.Width;
+            }
+
+            if (!(source.Line is DeployLineStyle line))
+            {
+                return entity;
+            }
+
+            if (entity is Polyline curve)
+            {
+                curve.Plinegen = true; // mẫu nét chạy liền qua đỉnh / cung bo góc
+            }
+
+            if (line.Layer.Length > 0)
+            {
+                // Chỉ layer CÓ trong bản vẽ (kiểu chung nhớ trên máy có thể mang tên layer của bản vẽ khác) — không có → giữ layer viền, không tự tạo layer nét liền.
+                var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
+                if (layers.Has(line.Layer) && !layers[line.Layer].IsErased)
+                {
+                    entity.LayerId = layers[line.Layer];
+                }
+                else
+                {
+                    Warnings.Add($"Nét đứt bao phòng: bản vẽ không có layer \"{line.Layer}\" — dùng layer viền mặc định.");
+                }
+            }
+
+            if (string.Equals(line.Linetype, "Continuous", StringComparison.OrdinalIgnoreCase))
+            {
+                entity.LinetypeId = SymbolUtilityServices.GetLinetypeContinuousId(_db);
+            }
+            else if (line.Linetype.Length > 0 && EnsureLinetype(line.Linetype) is ObjectId linetype)
+            {
+                entity.LinetypeId = linetype;
+            }
+
+            if (line.LinetypeScale > 0)
+            {
+                entity.LinetypeScale = line.LinetypeScale;
+            }
+
+            if (line.Color != DeployLineStyle.ByLayer)
+            {
+                entity.Color = Color.FromColorIndex(ColorMethod.ByAci, line.Color);
+            }
+
+            return entity;
         }
 
         private static Polyline Poly(DeployPolyline source, Vector2 o)
