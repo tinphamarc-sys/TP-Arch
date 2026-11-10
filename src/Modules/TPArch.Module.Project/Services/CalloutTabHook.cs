@@ -16,6 +16,7 @@ namespace TPArch.Module.Project.Services
     internal sealed class CalloutTabHook : IDisposable
     {
         private const int WmKeyDown = 0x0100;
+        private const int WmKeyUp = 0x0101;
         private const int WmLButtonDown = 0x0201;
         private const int VkBack = 0x08;
         private const int VkReturn = 0x0D;
@@ -31,6 +32,15 @@ namespace TPArch.Module.Project.Services
         /// <summary>Số ký tự đang gõ dở ở dòng lệnh (&gt; 0 → để phím cho AutoCAD). Về 0 khi Enter / Space / Esc / bấm chuột.</summary>
         private int _typed;
         private bool _attached;
+
+        /// <summary>
+        /// Đã xử lý Tab, chưa thấy nhả phím — giữ Tab không lặp đến / về. KHÔNG dùng cờ lặp (bit 30 lParam) của Windows: đo 10/11 trong AutoCAD, Tab tới đây
+        /// với cờ đó luôn bật kể cả lần nhấn đầu (lỗi "bấm Tab chỉ sáng dòng lệnh"). Không thấy nhả phím (phím nhả ở cửa sổ khác) → sau <see cref="HeldTimeout"/> nhận lại.
+        /// </summary>
+        private bool _held;
+        private DateTime _heldAt;
+
+        private static readonly TimeSpan HeldTimeout = TimeSpan.FromSeconds(1);
 
         /// <param name="toggle">Đến / về bản vẽ.</param>
         /// <param name="canHandle">Cửa sổ nhận phím thuộc vùng vẽ của bản vẽ có panel đang mở.</param>
@@ -48,6 +58,7 @@ namespace TPArch.Module.Project.Services
             }
 
             _typed = 0;
+            _held = false;
             AcApp.PreTranslateMessage += OnPreTranslateMessage;
             _attached = true;
         }
@@ -83,6 +94,12 @@ namespace TPArch.Module.Project.Services
         private void Handle(PreTranslateMessageEventArgs e)
         {
             int message = e.Message.message;
+            if (message == WmKeyUp && e.Message.wParam.ToInt32() == ToolShortcuts.KeyOf(ToolActions.SheetToggle))
+            {
+                _held = false;
+                return;
+            }
+
             if (message == WmLButtonDown)
             {
                 _typed = 0;
@@ -115,11 +132,17 @@ namespace TPArch.Module.Project.Services
                 return; // chữ / số luôn để cho dòng lệnh
             }
 
-            bool repeat = ((long)e.Message.lParam & 0x40000000L) != 0; // giữ phím → Windows lặp WM_KEYDOWN
-            if (_typed == 0 && !repeat && key == ToolShortcuts.KeyOf(ToolActions.SheetToggle) && !Pressed(VkControl) && !Pressed(VkShift) && !Pressed(VkMenu)
+            if (_typed == 0 && key == ToolShortcuts.KeyOf(ToolActions.SheetToggle) && !Pressed(VkControl) && !Pressed(VkShift) && !Pressed(VkMenu)
                 && _canHandle(e.Message.hwnd) && Idle())
             {
-                e.Handled = true;
+                e.Handled = true; // Tab của tool: không để AutoCAD nhảy vào dòng lệnh
+                if (_held && DateTime.UtcNow - _heldAt < HeldTimeout)
+                {
+                    return; // đang giữ Tab: không đến / về liên tục
+                }
+
+                _held = true;
+                _heldAt = DateTime.UtcNow;
                 _toggle();
             }
         }

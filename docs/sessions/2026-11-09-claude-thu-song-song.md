@@ -108,3 +108,5 @@ Nhánh / PR: `claude/thu-song-song` (từ `main` a55faa7).
   chế độ "về" zoom khung bao ký hiệu + leader + nét đứt. Soát `cad-api-reviewer` → đã sửa: Ctrl / Shift / Alt + Tab không chặn, phím lặp không chặn, chỉ vùng vẽ của bản vẽ có
   panel (Tab trong Properties để nguyên), CMDACTIVE + IsQuiescent (LISP / script), try/catch trong sự kiện, chống bấm dồn (`_gotoPending`), trạng thái chỉ đổi khi zoom thật.
   Tab thật chưa thử tự động được (kịch bản không mở mini panel) → F 812–813.
+- Người dùng thử: "bấm Tab chỉ sáng dòng command". Ghi vết tạm + nhờ người dùng bấm thật → mọi điều kiện đạt nhưng cờ lặp (bit 30 lParam) luôn bật kể cả lần đầu → Tab bị bỏ
+  qua. Sửa: tự theo dõi WM_KEYUP (giữ Tab không lặp, hết hạn 1 s), Tab của tool luôn `Handled`. Gỡ ghi vết. Bài học ở pitfalls.

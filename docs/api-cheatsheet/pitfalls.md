@@ -92,3 +92,7 @@
   `Application.SetSystemVariable("DIMBLK", "_DOT")` (AutoCAD tự tạo block) rồi TRẢ LẠI giá trị cũ (rỗng → "." = Closed filled) — `TPArch.Cad.AutoCAD.ArrowBlocks.Get`.
   Chỉ tác động bản vẽ đang mở. Gán `DimStyleTableRecord.Dimldrblk` = id `_DOT`; `Leader.DimensionStyle` gán SAU khi append (SetDatabaseDefaults đặt kiểu hiện hành).
   Leader dùng `Dimasz × Dimscale` cho cỡ chấm (không theo DIMTSZ). Đã thử AutoCAD 2021: ArrowheadType = 3 (Dot), DIMBLK trả lại rỗng.
+- 2026-11-10 — Bắt phím ngoài lệnh bằng `Application.PreTranslateMessage`: WM_KEYDOWN của Tab tới đây với cờ "phím đã nhấn trước" (bit 30 lParam) LUÔN bật, kể cả lần
+  nhấn đầu (đo bằng ghi vết khi người dùng bấm thật, AutoCAD 2021) → lọc phím lặp bằng bit này làm Tab không bao giờ chạy (AutoCAD nhảy vào dòng lệnh). Chống lặp khi giữ
+  phím bằng cách tự theo dõi WM_KEYUP (+ hết hạn 1 s) — `CalloutTabHook`. Kịch bản AutoCAD không mở được mini panel (chọn lúc script chạy → bộ theo dõi bỏ qua; PostMessage
+  chuột không được nhận) → thử phím phải nhờ người dùng bấm thật + ghi vết tạm.
