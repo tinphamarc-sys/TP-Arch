@@ -185,6 +185,139 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
+        /// Vùng TRÁT bị sửa (W5b — người dùng chốt 11/11: kéo grip mặt trát = đổi bề dày trát): cạnh mặt trát (vai trò trái / phải) dời d → lớp trát mặt đó dày thêm d
+        /// (dương = ra ngoài); kiểu tường cùng lõi + cùng hai lớp trát nếu có, không → thông số riêng. Dời / xoay riêng lớp trát, kéo đầu / mép lõi / cột, trát mỏng hơn
+        /// 1 mm → không hiểu (giữ hình). Mặt trát còn mảnh ở vùng trát khác chưa sửa (<paramref name="shared"/> = "mã tường|trái / phải") → không hiểu.
+        /// </summary>
+        /// <param name="ignore">Tường đã đổi LÕI trong cùng lần đồng bộ (STRETCH bắt cả lõi lẫn trát ở đầu tường): tầng vẽ lại theo dữ liệu → bỏ qua cạnh của các tường này
+        /// và cạnh phía lõi; chỉ áp mặt trát của tường KHÁC.</param>
+        public static WallRegionApplyResult ApplyFinish(WallRegionData data, IReadOnlyList<IReadOnlyList<BulgePoint>?> current, IReadOnlyDictionary<string, Wall> walls,
+            IReadOnlyList<WallType>? types, IReadOnlyCollection<string>? shared = null, IReadOnlyCollection<string>? ignore = null)
+        {
+            bool lenient = ignore != null && ignore.Count > 0;
+            if (data is null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            var result = new WallRegionApplyResult();
+            var edits = new List<WallRegionEdit>();
+            for (int i = 0; i < data.Loops.Count; i++)
+            {
+                IReadOnlyList<BulgePoint>? loop = current != null && i < current.Count ? current[i] : null;
+                WallRegionEdit edit = loop is null ? new WallRegionEdit { Unchanged = true } : WallRegionEdits.InterpretDrawn(data.Loops[i].ToLoop(), loop);
+                if (edit.Unknown)
+                {
+                    if (lenient)
+                    {
+                        result.Unchanged = true; // tường trong vùng đã đổi lõi → tầng vẽ lại, hình trát này về theo dữ liệu
+                        return result;
+                    }
+
+                    result.Reason = edit.Reason;
+                    return result;
+                }
+
+                edits.Add(edit);
+            }
+
+            if (edits.All(e => e.Unchanged))
+            {
+                result.Unchanged = true;
+                return result;
+            }
+
+            if (edits.Any(e => e.Moved))
+            {
+                if (lenient)
+                {
+                    result.Unchanged = true;
+                    return result;
+                }
+
+                result.Reason = "Lớp trát bị dời / xoay riêng — chỉ hiểu kéo mặt trát (đổi bề dày trát).";
+                return result;
+            }
+
+            var copies = new Dictionary<string, Wall>(StringComparer.Ordinal);
+            var faces = new Dictionary<(string, string), double>();
+            foreach (WallRegionShift shift in edits.SelectMany(e => e.Shifts))
+            {
+                if (lenient && (shift.WallId.Length == 0 || ignore!.Contains(shift.WallId)))
+                {
+                    continue; // cạnh của tường đã đổi lõi / cạnh phía lõi — vẽ lại theo dữ liệu
+                }
+
+                if (shift.Role != WallRegionRoles.Left && shift.Role != WallRegionRoles.Right)
+                {
+                    result.Reason = "Đầu / mép lõi của lớp trát bị kéo — chưa hiểu (muốn đổi tường thì kéo vùng lõi hoặc nét tim).";
+                    return result;
+                }
+
+                if (walls is null || !walls.TryGetValue(shift.WallId, out Wall? wall))
+                {
+                    result.Reason = "Cạnh vùng trát thuộc tường không còn trên bản vẽ.";
+                    return result;
+                }
+
+                if (IsShared(shared, WallRegionRoles.Source(shift.WallId, shift.Role)))
+                {
+                    result.Reason = Partial(walls, shift.WallId); // mặt trát này còn mảnh ở vùng trát khác chưa sửa
+                    return result;
+                }
+
+                if (faces.TryGetValue((shift.WallId, shift.Role), out double earlier) && Math.Abs(earlier - shift.Distance) > WallRegionEdits.Tolerance)
+                {
+                    result.Reason = $"Tường {wall.Name}: một mặt trát bị dời khác nhau ở hai vòng của vùng.";
+                    return result;
+                }
+
+                faces[(shift.WallId, shift.Role)] = shift.Distance;
+                if (!copies.ContainsKey(shift.WallId))
+                {
+                    copies[shift.WallId] = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(wall));
+                }
+            }
+
+            foreach (KeyValuePair<(string WallId, string Role), double> face in faces)
+            {
+                Wall wall = copies[face.Key.WallId];
+                bool left = face.Key.Role == WallRegionRoles.Left;
+                WallFinish finish = left ? wall.Finishes.Left : wall.Finishes.Right;
+                double thickness = finish.Thickness + face.Value;
+                if (thickness < 1)
+                {
+                    result.Reason = $"Tường {wall.Name}: lớp trát mỏng hơn 1 mm.";
+                    return result;
+                }
+
+                result.Notes.Add($"tường {wall.Name}: trát {(left ? "trái" : "phải")} {finish.Thickness:0.#} → {thickness:0.#}");
+                finish.Thickness = thickness;
+            }
+
+            foreach (Wall wall in copies.Values)
+            {
+                bool Fits(WallType t) => Math.Abs(t.Thickness - wall.Thickness) <= Tolerance.Length
+                    && string.Equals(t.MaterialId, wall.MaterialId, StringComparison.Ordinal)
+                    && SameFinish(t.Finishes?.Left, wall.Finishes.Left) && SameFinish(t.Finishes?.Right, wall.Finishes.Right);
+                IReadOnlyList<WallType> list = types ?? Array.Empty<WallType>();
+                WallType? match = list.FirstOrDefault(t => t.Id == wall.TypeId && Fits(t)) ?? list.FirstOrDefault(Fits); // kiểu hiện tại còn khớp → giữ
+                if (match?.Id != wall.TypeId)
+                {
+                    wall.TypeId = match?.Id ?? string.Empty;
+                    result.Notes.Add(match is null ? $"tường {wall.Name}: chưa có kiểu với lớp trát này — tường thành thông số riêng" : $"tường {wall.Name}: → kiểu {match.Code}");
+                }
+            }
+
+            return Finish(result, copies);
+        }
+
+        private static bool SameFinish(WallFinish? a, WallFinish b) =>
+            a != null && string.Equals(a.Type, b.Type, StringComparison.Ordinal)
+            && (!b.IsApplied || (Math.Abs(a.Thickness - b.Thickness) <= Tolerance.Length && a.FullHeight == b.FullHeight
+                && (b.FullHeight || Math.Abs(a.Height - b.Height) <= Tolerance.Length)));
+
+        /// <summary>
         /// Hai kết quả cho cùng một tường khớp nhau (tường ở nhiều vùng cùng bị sửa — vd. dời cả tầng): giống hệt, trừ số lệch dưới 0,001 (sai số dấu phẩy động khi
         /// mỗi vùng tự tính phép dời).
         /// </summary>

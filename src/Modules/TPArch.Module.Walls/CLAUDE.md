@@ -254,3 +254,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `WallRegionBatch.Decide`; không hiểu → `WallRenderer.Keep` (giữ hình). ERASE / COPY vùng → `TouchLevel`.
 - W4b: `Services/WallRegionPartner.cs` — `WallRegionPartnerSource` (`IPartnerChangeSource`: dòng tường có `Payload` = `WallRegionPatch`, dòng `BimKinds.WallRegion`),
   `WallRegionPartnerApplier`; `WallPartnerApplier.ApplyRegionPatch` (Merge → vẽ lại → `WallCommands.JoinChanges` tự trim cùng không gian).
+- W5a: sửa đỉnh nét tim (grip / PEDIT) → `OpeningRefScanner.AxisEdit` (Cad `WallEntities.VertexEdit`, Core `WallAxisEdits`), bước 0b của TPA_OPENING_SYNC; dòng nét tim ở
+  `WallRegionPartnerSource`. W5b: lớp trát = vùng kín không hatch — `WallRenderer.RebuildRegions` vẽ `WallRegions.BuildFinishes` (Core `PolygonBoolean`) trước lõi; đọc lại
+  `WallRegionApply.ApplyFinish`; đồng bộ / quét đối tác hai lượt (lõi rồi trát).

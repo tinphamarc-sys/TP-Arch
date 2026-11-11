@@ -116,6 +116,10 @@ namespace TPArch.Core.Walls
 
         public const string Length = "wall:length";
 
+        public const string FinishLeft = "wall:finish-left";
+
+        public const string FinishRight = "wall:finish-right";
+
         /// <summary>Trường của dòng "Vùng tường" chưa hiểu / bị xóa / bị chép.</summary>
         public const string Region = "wall:region";
 
@@ -144,6 +148,22 @@ namespace TPArch.Core.Walls
                     Before = Number(before.Thickness),
                     After = Number(after.Thickness) + (type != null ? $" (kiểu {type.Code})" : string.IsNullOrEmpty(after.TypeId) ? " (thông số riêng)" : string.Empty),
                 });
+            }
+
+            foreach (bool left in new[] { true, false })
+            {
+                WallFinish? was = left ? before.Finishes?.Left : before.Finishes?.Right;
+                WallFinish? now = left ? after.Finishes?.Left : after.Finishes?.Right;
+                if (was != null && now != null && Math.Abs(now.Thickness - was.Thickness) > WallRegionEdits.Tolerance)
+                {
+                    fields.Add(new FieldChange
+                    {
+                        Field = left ? FinishLeft : FinishRight,
+                        Label = left ? "Trát trái" : "Trát phải",
+                        Before = Number(was.Thickness),
+                        After = Number(now.Thickness),
+                    });
+                }
             }
 
             double lengthBefore = LengthOf(before);

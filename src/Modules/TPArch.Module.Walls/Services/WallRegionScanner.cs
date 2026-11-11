@@ -34,7 +34,10 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Handle polyline biên ngoài (<see cref="RegionChange.Edited"/>) / polyline bị xóa / bản chép (vòng đầu tiên tìm thấy).</summary>
         public long Outer { get; }
 
-        /// <summary>Vùng khác cùng không gian + tầng: handle biên ngoài → mã tường (tường bị cửa / cột chia thành nhiều vùng).</summary>
+        /// <summary>
+        /// Vùng khác CÙNG LOẠI cùng không gian + tầng: handle biên ngoài → mã tường (vùng lõi — tường bị cửa / cột chia thành nhiều vùng) hoặc mặt trát "mã tường|trái / phải"
+        /// (vùng trát — W5b).
+        /// </summary>
         public Dictionary<long, IReadOnlyList<string>> Neighbours { get; } = new Dictionary<long, IReadOnlyList<string>>();
 
         public RegionChange Change { get; }
@@ -102,7 +105,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             var spaceLoops = new Dictionary<ObjectId, List<(ObjectId Id, (long Self, long Outer, int Index) Tag)>>();
-            var spaceRegions = new Dictionary<ObjectId, Dictionary<long, (string Level, IReadOnlyList<string> WallIds)>>();
+            var spaceRegions = new Dictionary<ObjectId, Dictionary<long, (string Level, bool Finish, IReadOnlyList<string> WallIds)>>();
             foreach (long handle in outers)
             {
                 if (!db.TryGetObjectId(new Handle(handle), out ObjectId outerId))
@@ -159,9 +162,9 @@ namespace TPArch.Module.Walls.Services
                     spaceRegions[outer.OwnerId] = others;
                 }
 
-                foreach (KeyValuePair<long, (string Level, IReadOnlyList<string> WallIds)> other in others)
+                foreach (KeyValuePair<long, (string Level, bool Finish, IReadOnlyList<string> WallIds)> other in others)
                 {
-                    if (other.Key != handle && other.Value.Level == level)
+                    if (other.Key != handle && other.Value.Level == level && other.Value.Finish == WallRegions.IsFinishKey(data.Key)) // cùng loại: lõi với lõi, trát với trát (W5b)
                     {
                         state.Neighbours[other.Key] = other.Value.WallIds;
                     }
@@ -180,7 +183,8 @@ namespace TPArch.Module.Walls.Services
         public static Dictionary<string, HashSet<string>> WallIdsByLevel(Transaction tr, ObjectId spaceId)
         {
             var byLevel = new Dictionary<string, HashSet<string>>(System.StringComparer.Ordinal);
-            foreach ((string level, IReadOnlyList<string> wallIds) in RegionsIn(tr, LoopsIn(tr, spaceId)).Values)
+            // Vùng lõi góp mã tường; vùng trát góp mặt trát "mã tường|trái / phải" (W5b) — hai dạng khác nhau, chung một tập.
+            foreach ((string level, bool _, IReadOnlyList<string> wallIds) in RegionsIn(tr, LoopsIn(tr, spaceId)).Values)
             {
                 if (!byLevel.TryGetValue(level, out HashSet<string>? ids))
                 {
@@ -210,7 +214,7 @@ namespace TPArch.Module.Walls.Services
                     continue;
                 }
 
-                foreach ((string level, IReadOnlyList<string> wallIds) in RegionsIn(tr, LoopsIn(tr, blockId)).Values)
+                foreach ((string level, bool _, IReadOnlyList<string> wallIds) in RegionsIn(tr, LoopsIn(tr, blockId)).Values)
                 {
                     if (wallIds.Contains(wallId) && !levels.Contains((blockId, level)))
                     {
@@ -223,10 +227,10 @@ namespace TPArch.Module.Walls.Services
         }
 
         /// <summary>Mọi vùng của không gian (đọc envelope một lần): handle biên ngoài → tầng + mã tường.</summary>
-        private static Dictionary<long, (string Level, IReadOnlyList<string> WallIds)> RegionsIn(Transaction tr,
+        private static Dictionary<long, (string Level, bool Finish, IReadOnlyList<string> WallIds)> RegionsIn(Transaction tr,
             List<(ObjectId Id, (long Self, long Outer, int Index) Tag)> loops)
         {
-            var regions = new Dictionary<long, (string, IReadOnlyList<string>)>();
+            var regions = new Dictionary<long, (string, bool, IReadOnlyList<string>)>();
             foreach ((ObjectId id, (long Self, long Outer, int Index) tag) in loops)
             {
                 if (tag.Index != 0)
@@ -237,7 +241,12 @@ namespace TPArch.Module.Walls.Services
                 DBObject outer = tr.GetObject(id, OpenMode.ForRead);
                 if (WallEntities.ReadRegion(tr, outer) is WallRegionData data)
                 {
-                    regions[tag.Self] = (WallEntities.RegionTag(outer)?.Level ?? string.Empty, data.WallIds);
+                    // Vùng trát (W5b): ghi các MẶT trát ("mã tường|trái / phải") — đổi trát một mặt không đụng mặt kia của cùng tường.
+                    bool finish = WallRegions.IsFinishKey(data.Key);
+                    IReadOnlyList<string> members = finish
+                        ? data.Loops.SelectMany(l => l.Sources).Where(s => WallRegionRoles.Parse(s).Role != WallRegionRoles.End && WallRegionRoles.Parse(s).WallId.Length > 0).Distinct().ToList()
+                        : (IReadOnlyList<string>)data.WallIds;
+                    regions[tag.Self] = (WallEntities.RegionTag(outer)?.Level ?? string.Empty, finish, members);
                 }
             }
 

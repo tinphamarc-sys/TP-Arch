@@ -177,6 +177,22 @@ Chia hai phần (phần trát lớn — dựng dải trát cho mọi trường h
   quét file đối tác có nét tim bị kéo đỉnh → dòng "Dài: 6000 → 7000", Áp hết → tường dài 7000. Sau review: MIRROR / REVERSE không báo gì, SCALE 1.5 → báo + trả về,
   đẩy mặt vùng rồi gõ đồng bộ tay → chỉ "theo vùng" (dày 130), nét tim không kéo ngược.
 
-### W5b (chưa làm)
-- Lớp trát thành vùng kín không hatch (Core dựng dải trát từng tường → gộp theo loại trát + tầng như lõi, layer trát trong / ngoài) + đọc lại khi đối tác kéo mặt trát
-  (bề dày trát mới).
+### W5b (đã code 11/11)
+- Cách dựng: dải trát tách theo từng tường KHÔNG đúng ở góc / chữ T (ô vuông nhỏ góc trong thuộc cả hai tường) → **vùng trát = hợp "nửa vỏ trát" cùng loại − mọi lõi
+  tường − cột**. Nửa vỏ (`WallShape.LeftFinishShell`) = từ tim (hoặc mặt kia nếu chỉ một mặt trát) tới nét trát, theo station của nét trát (đầu hở kéo ra lớp vữa bọc,
+  đầu nối cắt theo đường cắt trát), trừ ô cửa. Phép hợp / trừ đa giác tổng quát Core `Geometry/PolygonBoolean` (chia cạnh tại giao điểm, xét số vòng quấn hai bên mỗi
+  đoạn, giữ nguồn cạnh) — test `PolygonBooleanTests` (7). `WallRegions.BuildFinishes`: khóa `tầng|finish:<loại>`; cạnh trên nét trát → vai trò mặt (trái / phải); cạnh
+  lõi / cột → "đầu" (không mã tường). Test `WallFinishRegionsTests` (13: tường tự do = vòng quanh lõi, trong / ngoài tách vùng, một mặt trát nhận cả vữa đầu, cửa,
+  góc L, chữ T, cột, kéo mặt trát, kiểu khớp, dời riêng / kéo mép lõi, theo mặt).
+- Vẽ (`WallRenderer.RebuildRegions`): vùng trát VẼ TRƯỚC lõi (nét lõi nằm trên chỗ trùng), layer trát ngoài / trong, không hatch, thẻ vòng + dữ liệu vùng như lõi
+  (`DrawLoops`). Tường bo góc đặc có trát → nét trát rời như cũ (`FinishRegionsUnsupported`).
+- Đọc lại (`WallRegionApply.ApplyFinish`): cạnh mặt trát dời d → trát mặt đó dày thêm d; kiểu cùng lõi + cùng hai lớp trát nếu có, không → thông số riêng + ghi chú;
+  dời / xoay riêng lớp trát, kéo đầu / mép lõi / cột, trát < 1 mm, mặt trát còn mảnh ở vùng trát khác chưa sửa (xét THEO MẶT "mã tường|trái / phải") → không hiểu
+  (giữ hình). Đồng bộ trong phiên + quét đối tác chạy HAI LƯỢT: vùng lõi trước, rồi vùng trát — bỏ vùng trát có tường đã đổi lõi (STRETCH bắt cả lõi lẫn trát ở đầu
+  tường: lõi quyết định, trát vẽ lại). Vùng lân cận chỉ xét cùng loại (lõi với lõi, trát với trát). Bảng đối tác: "Trát trái: 15 → 20".
+- Thử AutoCAD 2021 (kịch bản): ⟳ → 12 vùng trát, không còn nét trát rời, hình đúng (ảnh); đồng bộ tay sau ⟳ không báo; đẩy mặt trát tường bị cửa chia → giữ hình
+  + báo; bỏ hết cửa, đẩy đều vòng trát ngoài tường kín 5 → "trát trái 15 → 20", thông số riêng; MOVE mọi vùng → tường dời, không báo trát; quét file đang mở → dòng
+  "Trát trái: 15 → 20", Áp hết đúng.
+- An toàn: phép trừ không dựng trọn (vòng hở / lỗ lạc) → loại trát đó vẽ nét rời + cảnh báo (không vẽ hình sai); STRETCH bắt đầu tường A + mặt trát tường B → A theo
+  lõi, mặt trát B vẫn áp (`ApplyFinish(ignore)`); quét file đang mở báo cả vùng trát bị xóa (theo mặt). Tốc độ: 840 tường ≈ 0,3 s.
+- Chưa: trát của tường bo góc đặc (vẫn nét rời); kéo trát một đoạn của mặt bị cửa / tường khác chia (giữ hình — muốn đổi thì sửa bằng tool).

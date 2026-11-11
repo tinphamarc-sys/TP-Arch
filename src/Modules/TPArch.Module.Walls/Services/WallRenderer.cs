@@ -437,6 +437,7 @@ namespace TPArch.Module.Walls.Services
             }
             var pieces = new List<WallRegionPiece>();
             var sample = new Dictionary<string, Wall>(StringComparer.Ordinal);
+            var computed = new List<(Wall Wall, WallShape Shape)>();
             foreach ((ObjectId carrierId, Wall wall) in walls)
             {
                 WallShape shape;
@@ -457,7 +458,31 @@ namespace TPArch.Module.Walls.Services
                     sample[piece.Key] = wall;
                 }
 
-                DrawFinishes(space, wall, shape, level);
+                computed.Add((wall, shape));
+                if (shape.FinishRegionsUnsupported)
+                {
+                    DrawFinishes(space, wall, shape, level); // bo góc đặc có trát: nét trát rời như trước
+                }
+            }
+
+            // Lớp trát = vùng kín không hatch (W5b, người dùng chốt 11/11): vỏ trát − lõi − cột; vẽ TRƯỚC lõi để nét lõi nằm trên chỗ trùng.
+            IEnumerable<IReadOnlyList<Vector2>> columns = ColumnsIn(spaceId).Where(c => WallColumnCut.SameLevel(level, c.LevelId)).Select(c => c.Outline);
+            var fallback = new HashSet<string>(StringComparer.Ordinal);
+            List<WallRegion> finishes = WallRegions.BuildFinishes(computed, columns, fallback);
+            if (fallback.Count > 0)
+            {
+                // Phép trừ đa giác không dựng trọn (hình lạ) → nét trát rời như trước cho các tường đó, không vẽ vùng sai.
+                foreach ((Wall wall, WallShape shape) in computed.Where(c => fallback.Contains(c.Wall.Id) && !c.Shape.FinishRegionsUnsupported))
+                {
+                    DrawFinishes(space, wall, shape, level);
+                }
+
+                Warnings.Add($"Lớp trát tầng {level}: chưa dựng được vùng kín cho {fallback.Count} tường — vẽ nét trát rời.");
+            }
+
+            foreach (WallRegion region in finishes)
+            {
+                DrawLoops(space, region, Layer(WallRegions.FinishTypeOf(region.Key) == FinishType.Outer ? LayerIds.FinishOuter : LayerIds.FinishInner), level);
             }
 
             foreach (WallRegion region in WallRegions.Build(pieces))
@@ -475,10 +500,11 @@ namespace TPArch.Module.Walls.Services
         private static readonly Autodesk.AutoCAD.Runtime.RXClass HatchClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Hatch));
         private static readonly Autodesk.AutoCAD.Runtime.RXClass ReferenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
 
-        /// <summary>Một vùng gộp: polyline kín biên ngoài (mang dữ liệu vùng) + polyline lỗ trên layer mép, hatch liên kết các polyline đó (dưới cùng).</summary>
-        private void DrawRegion(BlockTableRecord space, WallRegion region, Wall wall, string level)
+        /// <summary>
+        /// Polyline kín các vòng của một vùng gộp trên <paramref name="layerId"/>: thẻ vòng (handle chính nó + biên ngoài + số vòng — W4), dữ liệu vùng trên biên ngoài.
+        /// </summary>
+        private List<ObjectId> DrawLoops(BlockTableRecord space, WallRegion region, ObjectId layerId, string level)
         {
-            ObjectId edgeLayer = Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId));
             var loopIds = new List<ObjectId>();
             long outer = 0;
             for (int index = 0; index < region.Loops.Count; index++)
@@ -486,7 +512,7 @@ namespace TPArch.Module.Walls.Services
                 WallRegionLoop loop = region.Loops[index];
                 Polyline polyline = EntityFactory.CreateArcPolyline(loop.Points, true);
                 polyline.SetDatabaseDefaults(_db);
-                polyline.LayerId = edgeLayer;
+                polyline.LayerId = layerId;
                 loopIds.Add(_tr.AppendTo(space, polyline));
                 polyline.SetByLayer();
                 if (index == 0)
@@ -502,6 +528,13 @@ namespace TPArch.Module.Walls.Services
                 }
             }
 
+            return loopIds;
+        }
+
+        /// <summary>Một vùng gộp: polyline kín biên ngoài (mang dữ liệu vùng) + polyline lỗ trên layer mép, hatch liên kết các polyline đó (dưới cùng).</summary>
+        private void DrawRegion(BlockTableRecord space, WallRegion region, Wall wall, string level)
+        {
+            List<ObjectId> loopIds = DrawLoops(space, region, Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId)), level);
             if (!wall.Hatch)
             {
                 return;
