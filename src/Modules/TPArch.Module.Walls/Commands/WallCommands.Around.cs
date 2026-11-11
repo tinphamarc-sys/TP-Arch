@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Walls;
+using TPArch.Module.Walls.Services;
 
 namespace TPArch.Module.Walls.Commands
 {
@@ -40,9 +41,9 @@ namespace TPArch.Module.Walls.Commands
                     {
                         index++;
                         var curve = (Curve)tr.GetObject(id, OpenMode.ForRead);
-                        if (!TryGetVertices(curve, out List<WallVertex> vertices, out bool closed))
+                        if (WallSelection.IsToolEntity(tr, curve) || !TryGetVertices(curve, out List<WallVertex> vertices, out bool closed))
                         {
-                            continue;
+                            continue; // nét tim / vùng gộp của tường có sẵn (ADR-0021)
                         }
 
                         if (vertices.Count > 3 && new Vector2(vertices[0].X, vertices[0].Y).IsEqualTo(new Vector2(vertices[vertices.Count - 1].X, vertices[vertices.Count - 1].Y), 1))

@@ -80,7 +80,8 @@ namespace TPArch.Module.Walls.Services
             }
 
             var renderer = new WallRenderer(tr, db, settings);
-            renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+            renderer.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+            renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
             var result = new PartnerApplyResult();
             result.Warnings.AddRange(added.Notes);
             result.Warnings.AddRange(renderer.Warnings);
@@ -142,6 +143,7 @@ namespace TPArch.Module.Walls.Services
 
             var renderer = new WallRenderer(tr, db, settings);
             ObjectId id = space.IsNull ? renderer.Create(wall) : renderer.Create(wall, space);
+            renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
             var result = new PartnerApplyResult();
             result.Warnings.AddRange(renderer.Warnings);
             result.Warnings.Add($"Tường mới theo kiểu đang chọn (dày {wall.Thickness:0}) — chỗ nối với tường khác cập nhật khi bấm ⟳ / Trim giao.");

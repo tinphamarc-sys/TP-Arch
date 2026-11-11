@@ -3,7 +3,9 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-Cập nhật: 2026-11-08 — Claude Code (T3 Code trên PC), **triển khai phòng workflow v2 — V3 + V4: ký hiệu trên mặt bằng gốc + mini panel** (ký hiệu hướng nhìn
+Cập nhật: 2026-11-11 — Claude Code (T3 Code trên PC), **tường nét rời W4: sửa vùng gộp bằng grip / STRETCH / MOVE / ROTATE / ERASE / COPY → tường BIM (Core `WallRegionApply`, `Services/WallRegionScanner`, bước 0 của TPA_OPENING_SYNC; không hiểu → giữ hình + cảnh báo) — đã code, người dùng thử OK 11/11 (F 826–833), nhánh `claude/tuong-net-roi-w4`; W4b file đối tác gửi lại (quét nét tim + vùng gộp, mỗi tường một dòng, "Áp hết" gồm dòng chưa hiểu — người dùng chốt 11/11) đã code + thử bằng kịch bản, nhánh `claude/tuong-net-roi-w4b`, chờ thử F 834–839; W5 (người dùng chốt 11/11: trát = vùng kín không hatch; sửa đỉnh nét tim = đường vẽ mới, cửa giữ chỗ) — **W5a** (sửa đỉnh nét tim trong phiên + file đối tác, dọn I4) đã code + thử bằng kịch bản, nhánh `claude/tuong-net-roi-w5`, chờ thử F 840–845; việc tiếp: **W5b** lớp trát thành vùng kín**; **Ctrl+Z một lần cho lệnh tự chạy (EditSync + Core `UndoGroups`, `EditSync.SendFollowUp` — người dùng thử OK 10/11 (F 823–825))**; **tường nét rời W1–W3 (ADR-0021, spec `docs/specs/walls/wall-loose.md`, nhánh `claude/tuong-net-roi`) — đã code, người dùng thử OK 10/11 (F 815–822); việc tiếp: W4 đọc lại vùng gộp bị sửa (Core `WallRegionEdits` đã có) + W5**; **ký hiệu trích đoạn theo quy chuẩn (V4c: block 1:1 Ø800 / Ø900, tên "CHI TIẾT …" trên vai, Leader chấm tròn, Tab đến / về bản vẽ (trích đoạn + hướng nhìn) — chờ thử F 807–814)**, mini panel nét
+đứt làm lại (V4b — chờ thử F 802–806), **bóng trục block riêng (ADR-0020) + thử song song: AutoCAD thử riêng nạp bản vừa build** (`THU-SONG-SONG.bat`, ADR-0019, nhánh
+`claude/thu-song-song`). V5 (bản vẽ chi tiết theo mẫu) đang hỏi người dùng: câu 1 chốt "4 mặt bằng riêng + mặt cắt" (spec room-deploy mục Chặng V5). 08/11: **triển khai phòng workflow v2 — V3 + V4: ký hiệu trên mặt bằng gốc + mini panel** (ký hiệu hướng nhìn
 hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR #49 — V1 + V2 đã merge). Trước đó 07/11: bộ hatch vật liệu theo bảng công ty (ADR-0018).
 
 ## Đã phát hành
@@ -296,6 +298,22 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Mini panel nét đứt làm lại (V4b)** (10/11, cùng nhánh) — F 802–806: người dùng thử P3 không có nét đứt (kiểu chung "Ẩn" cũ). Hỏi 3 câu → con mắt ở panel trích đoạn (ẩn chỉ
+  theo phòng, `DeployMarkup.HideLocal` chuyển dữ liệu cũ), nút gạt [Mọi phòng | Phòng này], ⚙ phần Nét (`DeployLineStyle`: độ dày 0,25 mm giấy, kiểu nét, tỉ lệ nét, layer, màu).
+  Spec room-deploy mục V4b. Đã thử AutoCAD bằng kịch bản: ⟳ → nét đứt độ dày 12,5 ở 1:50. Chưa thử: giao diện panel (kịch bản không bật được panel).
+- **Palette không nhảy khi chọn / bỏ chọn** (09/11, cùng nhánh) — F 801: `TpaShell.xaml` dòng mô tả tab + chip ngữ cảnh chung một ô cao 22 px, một dòng; rút gọn mô tả tab ≤ ~40 ký tự.
+- **Bóng trục = block riêng theo quy chuẩn ký hiệu** (09/11, cùng nhánh `claude/thu-song-song`, ADR-0020) — F 795–800: block `TPA_BONG_TRUC_` 1:1 mm giấy, Scale = tỷ lệ
+  (Ø700 đậm / Ø800 mảnh / 4 vạch R500 / chữ 350 Arial 0,8 Middle ở 1:100), sửa chữ bóng = đổi tên trục, xóa / dời bóng → vẽ lại trả về. Mặt cắt / trích đoạn / bộ triển
+  khai dùng cùng block. Đã thử AutoCAD 2021 bằng script tự động (THU-SONG-SONG `-Script`): bản vẽ cũ tách bóng khi đồng bộ, đổi tên ở trục cũ / ở bóng, xóa bóng → hiện
+  lại; COPY trục + bóng gõ tên → trục mới đúng tên (kèm sửa lỗi có từ I9: COPY trục không ra trục mới — `ToolBlocks` dọn nhầm block vừa tạo); ảnh chụp đúng mẫu.
+  Chưa thử: quét file đối tác, mặt cắt / trích đoạn trên ảnh, lưới xiên / cung. F 795–800.
+- **Thử song song trong AutoCAD thứ hai** (09/11, nhánh `claude/thu-song-song`, ADR-0019) — F 791–793: `THU-SONG-SONG.bat` → `tools/thu-song-song.ps1` (test → build →
+  chép bản build sang `artifacts\thu-song-song\<giờ>` → đóng AutoCAD thử lần trước theo mã tiến trình đã ghi → mở AutoCAD với biến `TPARCH_DEV_BIN`). Gói cài nạp
+  `TPArch.Loader.dll` (cửa vào) thay cho `TPArch.Plugin.dll`. Đã thử thật trên máy người dùng (AutoCAD 2021): mở thường → bản cài; script → bản chép; chạy lại → chỉ
+  AutoCAD thử bị thay. Máy đã cài bản cũ phải cài lại một lần (THU-NHANH). Script cũ `hot-reload.ps1` (Antigravity, chưa commit) bỏ — nó NETLOAD bản build nhưng
+  AutoCAD vẫn chạy bản cài (cùng tên assembly).
+- **Ký hiệu hướng nhìn** (09/11, Antigravity — commit THẲNG vào `main`: 2cc33fc qua PR #51, ee1f067, a55faa7 không qua PR): block chuẩn 1:1 (Ø 6,5 mm giấy, chữ 2 mm Arial
+  0,8, chữ giữa 4 khoang), `BlockScaling.Uniform`, chèn với Scale = tỷ lệ bản vẽ (1:100 → 100, Ø 650 → người dùng tăng lên Ø 700 ngày 09/11 — `DeployMarkupRules.ElevationRadius` = 3,5 mm giấy, chữ dời theo); nét `A_Symbol`, chữ `A_Text`. Chưa có nhật ký phiên / F riêng.
 - **Triển khai phòng workflow v2 — V3 + V4** (08/11, nhánh `claude/room-deploy-v3`) — F 768–790: trên MẶT BẰNG GỐC bộ triển khai vẽ nét đứt bo góc ôm hình phòng,
   ký hiệu hướng nhìn HÌNH THOI 4 ô (mẫu người dùng gửi; ô mặt cắt tắt để trống) dưới tag, ký hiệu trích đoạn "01 / số khung" + leader. Bấm ký hiệu → mini panel
   (`TPA_ROOM_DEPLOY_MARKUP`): tắt hướng = tắt cả mặt cắt; nét đứt cách / bo góc mm giấy áp mọi bộ hoặc "Chỉ nét này"; số trích đoạn, đánh số lại; mẫu tự vẽ (block có

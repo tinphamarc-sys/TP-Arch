@@ -215,6 +215,9 @@ namespace TPArch.Module.Walls.Commands
                     };
                     options.SetRejectMessage("\nChỉ chọn tường TP-Arch.");
                     options.AddAllowedClass(typeof(BlockReference), true);
+                    options.AddAllowedClass(typeof(Polyline), true); // tường nét rời: nét tim / vùng gộp (ADR-0021)
+                    options.AddAllowedClass(typeof(Hatch), true);
+                    options.AddAllowedClass(typeof(Line), true);
                     options.Keywords.Add("Hinge", "Banle", "Bản lề");
                     options.Keywords.Add("Swing", "Huongmo", "Hướng mở");
 
@@ -231,7 +234,7 @@ namespace TPArch.Module.Walls.Commands
                     }
 
                     var warnings = new List<string>();
-                    WallItem? item = doc.Database.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings));
+                    WallItem? item = doc.Database.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings, result.PickedPoint.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2()));
                     if (item is null)
                     {
                         continue;
@@ -1000,6 +1003,9 @@ namespace TPArch.Module.Walls.Commands
                 };
                 options.SetRejectMessage("\nChỉ chọn tường TP-Arch.");
                 options.AddAllowedClass(typeof(BlockReference), true);
+                options.AddAllowedClass(typeof(Polyline), true); // tường nét rời: nét tim / vùng gộp (ADR-0021)
+                options.AddAllowedClass(typeof(Hatch), true);
+                options.AddAllowedClass(typeof(Line), true);
                 if (allowPlacementKeywords)
                 {
                     options.Keywords.Add(OpeningPlacement.Center, "Giua", "Giữa");
@@ -1021,7 +1027,7 @@ namespace TPArch.Module.Walls.Commands
 
                 var warnings = new List<string>();
                 Database db = ed.Document.Database;
-                WallItem? item = db.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings));
+                WallItem? item = db.Run(tr => WallSelection.TryReadPicked(tr, result.ObjectId, warnings, result.PickedPoint.TransformBy(ed.CurrentUserCoordinateSystem).ToVector2()));
                 PrintWarnings(ed, warnings);
                 if (item is null)
                 {
@@ -1055,7 +1061,7 @@ namespace TPArch.Module.Walls.Commands
             WallRenderer renderer = Render(db, settings, r =>
             {
                 Transaction tr = db.TransactionManager.TopTransaction;
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                var reference = (Entity)tr.GetObject(id, OpenMode.ForWrite, false, true);
                 r.Update(reference, wall);
             });
             return renderer.Warnings;

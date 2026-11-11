@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+
+namespace TPArch.Core.Walls
+{
+    /// <summary>Kết quả áp vùng gộp bị sửa vào các tường của nó.</summary>
+    public sealed class WallRegionApplyResult
+    {
+        /// <summary>Vùng không đổi (không làm gì).</summary>
+        public bool Unchanged { get; set; }
+
+        /// <summary>Không hiểu → GIỮ hình người dùng vẽ, không đổi tường (người dùng chốt 10/11 — ADR-0021).</summary>
+        public string Reason { get; set; } = string.Empty;
+
+        public bool Unknown => Reason.Length > 0;
+
+        /// <summary>Tường đã đổi (bản sao đã sửa — người gọi chép đè vào dữ liệu thật), theo mã tường.</summary>
+        public Dictionary<string, Wall> Updated { get; } = new Dictionary<string, Wall>(StringComparer.Ordinal);
+
+        public List<string> Notes { get; } = new List<string>();
+    }
+
+    /// <summary>
+    /// Áp vùng gộp bị sửa bằng lệnh AutoCAD / đối tác vào tường (ADR-0021, spec walls/wall-loose.md "Hiểu lại"): dời / xoay cả vùng → mọi tường của vùng dời / xoay; mặt
+    /// tường dời → tường dời (hai mặt cùng dời) hoặc đổi bề dày (một mặt — kiểu tường cùng vật liệu có bề dày đó, không có → thông số riêng); đầu tường kéo dọc tim → tường
+    /// dài / ngắn (cửa giữ chỗ). Cạnh má cửa / chỗ nối, cạnh xiên, thêm đỉnh, cung bị sửa → không hiểu (giữ hình). Kiểm tra hết trước: lỗi thì không đổi tường nào.
+    /// Thuần — test <c>WallRegionApplyTests</c>.
+    /// </summary>
+    public static class WallRegionApply
+    {
+        /// <param name="data">Vùng lúc tool vẽ (envelope trên polyline biên ngoài).</param>
+        /// <param name="current">Polyline hiện tại từng vòng, cùng thứ tự <see cref="WallRegionData.Loops"/>; null = không đọc được (coi như không đổi).</param>
+        /// <param name="walls">Tường hiện tại theo mã (không bị sửa — kết quả là bản sao).</param>
+        /// <param name="shared">Tường còn mảnh ở vùng KHÔNG bị sửa (cửa / cột chia tường thành nhiều vùng): dời / đổi mặt tường đó → không hiểu (giữ hình); kéo đầu thì được.</param>
+        public static WallRegionApplyResult Apply(WallRegionData data, IReadOnlyList<IReadOnlyList<BulgePoint>?> current, IReadOnlyDictionary<string, Wall> walls,
+            IReadOnlyList<WallType>? types, IReadOnlyCollection<string>? shared = null)
+        {
+            if (data is null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            var result = new WallRegionApplyResult();
+            var edits = new List<WallRegionEdit>();
+            for (int i = 0; i < data.Loops.Count; i++)
+            {
+                IReadOnlyList<BulgePoint>? loop = current != null && i < current.Count ? current[i] : null;
+                WallRegionEdit edit = loop is null ? new WallRegionEdit { Unchanged = true } : WallRegionEdits.InterpretDrawn(data.Loops[i].ToLoop(), loop);
+                if (edit.Unknown)
+                {
+                    result.Reason = edit.Reason;
+                    return result;
+                }
+
+                edits.Add(edit);
+            }
+
+            if (edits.All(e => e.Unchanged))
+            {
+                result.Unchanged = true;
+                return result;
+            }
+
+            var copies = new Dictionary<string, Wall>(StringComparer.Ordinal);
+            Wall? Copy(string id)
+            {
+                if (copies.TryGetValue(id, out Wall? copy))
+                {
+                    return copy;
+                }
+
+                if (walls is null || !walls.TryGetValue(id, out Wall? wall))
+                {
+                    return null;
+                }
+
+                copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(wall));
+                copies[id] = copy;
+                return copy;
+            }
+
+            WallRegionEdit outer = edits[0];
+            if (edits.Any(e => e.Moved))
+            {
+                // Dời / xoay cả vùng: biên ngoài dời, lỗ dời cùng phép (hoặc để nguyên — vẽ lại theo tường).
+                if (!outer.Moved || edits.Skip(1).Any(e => !e.Unchanged && !(e.Moved && SameMap(e, outer))))
+                {
+                    result.Reason = "Biên ngoài và lỗ của vùng tường bị dời khác nhau.";
+                    return result;
+                }
+
+                if (data.WallIds.FirstOrDefault(id => IsShared(shared, id)) is string partial)
+                {
+                    result.Reason = Partial(walls, partial);
+                    return result;
+                }
+
+                foreach (string id in data.WallIds)
+                {
+                    if (Copy(id) is Wall wall)
+                    {
+                        WallTransform.Apply(wall, outer.Map, false);
+                    }
+                }
+
+                return Finish(result, copies);
+            }
+
+            var faces = new Dictionary<string, (double Left, double Right)>(StringComparer.Ordinal);
+            foreach (WallRegionShift shift in edits.SelectMany(e => e.Shifts))
+            {
+                Wall? wall = Copy(shift.WallId);
+                if (wall is null)
+                {
+                    result.Reason = "Cạnh vùng thuộc tường không còn trên bản vẽ.";
+                    return result;
+                }
+
+                switch (shift.Role)
+                {
+                    case WallRegionRoles.Left:
+                    case WallRegionRoles.Right:
+                        if (IsShared(shared, shift.WallId))
+                        {
+                            result.Reason = Partial(walls, shift.WallId);
+                            return result;
+                        }
+
+                        faces.TryGetValue(shift.WallId, out (double Left, double Right) face);
+                        double earlier = shift.Role == WallRegionRoles.Left ? face.Left : face.Right;
+                        if (Math.Abs(earlier) > WallRegionEdits.Tolerance && Math.Abs(earlier - shift.Distance) > WallRegionEdits.Tolerance)
+                        {
+                            result.Reason = $"Tường {wall.Name}: một mặt bị dời khác nhau ở hai vòng của vùng.";
+                            return result;
+                        }
+
+                        faces[shift.WallId] = shift.Role == WallRegionRoles.Left ? (shift.Distance, face.Right) : (face.Left, shift.Distance);
+                        break;
+                    case WallRegionRoles.End:
+                        if (ExtendEnd(wall, shift) is string error)
+                        {
+                            result.Reason = error;
+                            return result;
+                        }
+
+                        break;
+                    default:
+                        result.Reason = "Cạnh vùng không rõ thuộc mặt / đầu tường nào.";
+                        return result;
+                }
+            }
+
+            foreach (KeyValuePair<string, (double Left, double Right)> face in faces)
+            {
+                Wall wall = copies[face.Key];
+                double left = wall.LeftFaceOffset + face.Value.Left;
+                double right = wall.LeftFaceOffset - wall.Thickness - face.Value.Right;
+                double thickness = left - right;
+                if (thickness <= Tolerance.Length)
+                {
+                    result.Reason = $"Tường {wall.Name}: hai mặt chạm / vượt nhau.";
+                    return result;
+                }
+
+                bool thicker = Math.Abs(thickness - wall.Thickness) > Tolerance.Length;
+                wall.Justification = WallJustification.Center;
+                wall.AxisOffset = (left + right) / 2;
+                wall.Thickness = thickness;
+                if (thicker)
+                {
+                    WallType? match = WallTypeRules.Match(types ?? Array.Empty<WallType>(), wall);
+                    wall.TypeId = match?.Id ?? string.Empty;
+                    result.Notes.Add(match is null
+                        ? $"tường {wall.Name}: chưa có kiểu dày {thickness:0.#} — tường thành thông số riêng"
+                        : $"tường {wall.Name}: dày {thickness:0.#} → kiểu {match.Code}");
+                }
+            }
+
+            return Finish(result, copies);
+        }
+
+        /// <summary>
+        /// Hai kết quả cho cùng một tường khớp nhau (tường ở nhiều vùng cùng bị sửa — vd. dời cả tầng): giống hệt, trừ số lệch dưới 0,001 (sai số dấu phẩy động khi
+        /// mỗi vùng tự tính phép dời).
+        /// </summary>
+        public static bool SameResult(Wall a, Wall b)
+        {
+            if (a is null || b is null)
+            {
+                return ReferenceEquals(a, b);
+            }
+
+            string left = JsonCodec.Serialize(a);
+            string right = JsonCodec.Serialize(b);
+            if (left == right)
+            {
+                return true;
+            }
+
+            MatchCollection x = NumberPattern.Matches(left);
+            MatchCollection y = NumberPattern.Matches(right);
+            if (x.Count != y.Count || NumberPattern.Replace(left, "#") != NumberPattern.Replace(right, "#"))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < x.Count; i++)
+            {
+                if (x[i].Value == y[i].Value)
+                {
+                    continue; // giống hệt (kể cả mẩu số trong mã GUID — vd. "5e412" tràn số khi đọc)
+                }
+
+                if (!double.TryParse(x[i].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double p)
+                    || !double.TryParse(y[i].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double q)
+                    || Math.Abs(p - q) > 1e-3)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static readonly Regex NumberPattern = new Regex(@"-?\d+(\.\d+)?([eE][+-]?\d+)?", RegexOptions.CultureInvariant);
+
+        private static WallRegionApplyResult Finish(WallRegionApplyResult result, Dictionary<string, Wall> copies)
+        {
+            foreach (Wall wall in copies.Values)
+            {
+                IReadOnlyList<string> errors = WallValidator.Validate(wall);
+                if (errors.Count > 0)
+                {
+                    result.Reason = $"Tường {wall.Name}: {errors[0]}";
+                    result.Notes.Clear();
+                    return result;
+                }
+            }
+
+            foreach (KeyValuePair<string, Wall> copy in copies)
+            {
+                result.Updated[copy.Key] = copy.Value;
+            }
+
+            result.Unchanged = result.Updated.Count == 0;
+            return result;
+        }
+
+        /// <summary>Kéo cạnh đầu tường dọc tim: dời đỉnh đầu / cuối đường vẽ (cửa giữ chỗ như grip R2e). Cạnh không ở đầu tường (má cửa, chỗ nối) → lỗi.</summary>
+        private static string? ExtendEnd(Wall wall, WallRegionShift shift)
+        {
+            if (wall.Closed || wall.Path.Count < 2)
+            {
+                return $"Tường {wall.Name}: cạnh má cửa / chỗ nối bị kéo — chưa hiểu.";
+            }
+
+            WallPathFrame frame = WallGripRules.FrameOf(wall);
+            Vector2 middle = (shift.Edge.Start + shift.Edge.End) / 2;
+            double station = frame.Project(middle, out _);
+            double reach = Math.Max(wall.Thickness, 1);
+            bool atStart = station <= reach;
+            bool atEnd = station >= frame.Total - reach;
+            if (atStart == atEnd)
+            {
+                return $"Tường {wall.Name}: cạnh má cửa / chỗ nối bị kéo — chưa hiểu.";
+            }
+
+            int index = atStart ? 0 : wall.Path.Count - 1;
+            int neighbour = atStart ? 1 : wall.Path.Count - 2;
+            WallVertex end = wall.Path[index];
+            WallVertex next = wall.Path[neighbour];
+            double bulge = atStart ? end.Bulge : next.Bulge;
+            if (Math.Abs(bulge) > 1e-9)
+            {
+                return $"Tường {wall.Name}: đầu tường cong — chưa hiểu kéo dài.";
+            }
+
+            var tip = new Vector2(end.X, end.Y);
+            Vector2 outward = tip - new Vector2(next.X, next.Y);
+            if (outward.Length <= Tolerance.Length)
+            {
+                return $"Tường {wall.Name}: đoạn đầu tường quá ngắn.";
+            }
+
+            // Cạnh đầu xiên (không vuông góc tim) → khoảng dọc tim = khoảng vuông góc cạnh / cos góc lệch.
+            double along = shift.Distance / Math.Max(Math.Abs(outward.Normalized().Dot(-shift.Edge.LeftNormal)), 0.1);
+            if (frame.Total + along <= Tolerance.Length * 10)
+            {
+                return $"Tường {wall.Name}: kéo đầu tường quá dài về phía kia.";
+            }
+
+            WallGripRules.MoveVertex(wall, index, tip + (outward.Normalized() * along));
+            return null;
+        }
+
+        private static bool IsShared(IReadOnlyCollection<string>? shared, string id) => shared != null && shared.Contains(id);
+
+        private static string Partial(IReadOnlyDictionary<string, Wall> walls, string id) =>
+            $"Tường {(walls != null && walls.TryGetValue(id, out Wall? wall) ? wall.Name : id)} còn đoạn khác (cửa / cột chia tường) không sửa cùng — chưa hiểu.";
+
+        private static bool SameMap(WallRegionEdit a, WallRegionEdit b)
+        {
+            foreach (Vector2 probe in new[] { new Vector2(0, 0), new Vector2(10000, 0), new Vector2(0, 10000) })
+            {
+                if (a.Map(probe).DistanceTo(b.Map(probe)) > WallRegionEdits.Tolerance * 4)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+}

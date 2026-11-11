@@ -124,7 +124,8 @@ namespace TPArch.Module.Walls.Services
             }
 
             var renderer = new WallRenderer(tr, db, settings);
-            renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+            renderer.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+            renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
             result.Warnings.AddRange(renderer.Warnings);
 
             // Kiểm tra sau: mọi lỗ mở của tường có block cửa đọc được vân tay (không thì bộ chạy hoàn tác).
@@ -155,7 +156,8 @@ namespace TPArch.Module.Walls.Services
 
                 item.Wall.OpeningRefs.Remove(openingId);
                 var renderer = new WallRenderer(tr, db, WallsRuntime.Settings.GetCurrent());
-                renderer.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                renderer.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
+                renderer.FlushRegions(); // vùng gộp polyline + hatch (ADR-0021)
                 var result = new PartnerApplyResult();
                 result.Warnings.AddRange(renderer.Warnings);
                 return result;

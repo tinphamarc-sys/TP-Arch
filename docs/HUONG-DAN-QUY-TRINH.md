@@ -43,6 +43,21 @@ Không cần đợi GitHub build: máy bạn tự build (lần đầu tải .NET
 3. File tải về là **zip trong zip** → giải nén 2 lần → ra thư mục có `CAI-DAT.bat`.
 4. **Đóng AutoCAD** → bấm đúp `CAI-DAT.bat` → mở AutoCAD → thử chức năng mới.
 
+### Cách C — `THU-SONG-SONG.bat` (KHÔNG phải tắt AutoCAD đang làm việc)
+
+Dùng khi AI làm ngay trên PC này (thư mục `D:\Vide code\TP-Arch`) và bạn đang mở AutoCAD làm việc. Script mở **một AutoCAD thử riêng**
+nạp đúng bản vừa sửa; AutoCAD làm việc vẫn chạy bản đã cài, không bị đụng.
+
+**Chuẩn bị một lần:** tắt hết AutoCAD → `THU-NHANH.bat` một lần (để bản cài có "cửa vào" cho AutoCAD thử) → kéo thả file bản vẽ thử
+(vd. `Test_TP_Arch.dwg`) vào **`THU-SONG-SONG.bat`** — tool nhớ file này cho các lần sau.
+
+**Mỗi lần thử:** bấm đúp **`THU-SONG-SONG.bat`** → script test + build (~1 phút) → đóng AutoCAD thử lần trước (chỉ cái do nó mở) →
+mở AutoCAD thử mới với file thử. Dòng lệnh AutoCAD thử hiện **"TP-Arch bản thử: …"** là đúng bản mới.
+- Muốn giữ thay đổi trong file thử: **Ctrl+S** trong AutoCAD thử trước khi bấm lại (AutoCAD thử bị đóng ngang, không hỏi lưu).
+- Test / build lỗi → script dừng, AutoCAD thử cũ vẫn mở; chụp chữ đỏ gửi AI.
+- File thử đang mở trong AutoCAD làm việc → AutoCAD thử mở dạng chỉ đọc; dùng file thử riêng.
+- Thiết lập tool (`%AppData%\TPArch`) dùng chung hai AutoCAD — đổi thiết lập trong AutoCAD thử là AutoCAD làm việc cũng thấy ở lần mở sau.
+
 ## ③ Thử ổn → merge → phát hành bản nâng cấp
 
 ### Merge pull request (đưa thay đổi vào bản chính `main`) — từng bước

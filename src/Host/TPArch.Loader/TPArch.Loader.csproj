@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Cửa vào của gói cài TPArch.bundle (PackageContents.xml trỏ vào DLL này). Chỉ chọn bản TPArch.Plugin.dll để nạp:
+      - bình thường: bản cạnh DLL này (trong gói cài);
+      - AutoCAD thử song song (tools/thu-song-song.ps1 đặt biến TPARCH_DEV_BIN): bản vừa build.
+    KHÔNG tham chiếu project TP-Arch nào — nạp Plugin trước khi biết dùng bản nào sẽ khóa nhầm bản (cùng tên assembly).
+  -->
+  <Import Project="$(RepoRoot)build\AutoCAD.props" />
+
+  <PropertyGroup>
+    <RootNamespace>TPArch.Loader</RootNamespace>
+    <AssemblyName>TPArch.Loader</AssemblyName>
+  </PropertyGroup>
+</Project>

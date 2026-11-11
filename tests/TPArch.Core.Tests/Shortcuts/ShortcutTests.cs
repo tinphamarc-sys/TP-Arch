@@ -109,6 +109,28 @@ namespace TPArch.Core.Tests.Shortcuts
         }
 
         [Fact]
+        public void Version7_Drops_Trial_BV_Alias_And_Sheet_Toggle_Defaults_To_Tab()
+        {
+            ShortcutSet v7 = ShortcutRules.Deserialize(
+                "{\"version\":7,\"aliases\":[{\"alias\":\"BV\",\"command\":\"TPA_DEPLOY_SHEET_GOTO\"},{\"alias\":\"TT\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+            ShortcutSet other = ShortcutRules.Deserialize("{\"version\":7,\"aliases\":[{\"alias\":\"BV\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[]}");
+
+            Assert.Null(ShortcutRules.CommandOf(v7, "BV")); // gõ tắt BV của bản thử → bỏ (đổi sang phím Tab)
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(v7, "TT"));
+            Assert.Equal("TPA_WALL_DRAW", ShortcutRules.CommandOf(other, "BV")); // BV người dùng đặt cho lệnh khác → giữ
+            Assert.Equal("Tab", ShortcutRules.KeyOf(v7, ToolActions.SheetToggle));
+            Assert.Equal("Tab", ShortcutRules.KeyOf(ShortcutRules.Defaults(), ToolActions.SheetToggle));
+            Assert.Equal(string.Empty, ShortcutRules.AliasOf(ShortcutRules.Defaults(), "TPA_DEPLOY_SHEET_GOTO"));
+
+            // Bấm ngoài lệnh: chỉ Tab — gán chữ sẽ nuốt chữ đầu lệnh AutoCAD → báo lỗi + vẫn dùng Tab.
+            ShortcutSet letter = ShortcutRules.Defaults();
+            letter.Keys.First(k => k.Action == ToolActions.SheetToggle).Key = "L";
+            Assert.Equal("Tab", ShortcutRules.KeyOf(letter, ToolActions.SheetToggle));
+            Assert.Contains(ShortcutRules.Problems(letter), p => p.Contains("chỉ gán được Tab"));
+            Assert.Empty(ShortcutRules.Problems(ShortcutRules.Defaults()));
+        }
+
+        [Fact]
         public void Tooltip_Shows_Name_And_Current_Alias()
         {
             ShortcutSet set = ShortcutRules.Defaults();
@@ -156,7 +178,7 @@ namespace TPArch.Core.Tests.Shortcuts
         {
             Assert.Equal(ShortcutRules.Defaults().Aliases.Count, ShortcutRules.Deserialize("không phải json").Aliases.Count);
 
-            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":5,\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
+            ShortcutSet old = ShortcutRules.Deserialize("{\"version\":" + ShortcutSet.CurrentVersion + ",\"aliases\":[{\"alias\":\"W\",\"command\":\"TPA_WALL_DRAW\"}],\"keys\":[{\"action\":\"flip\",\"key\":\"Q\"}]}");
             Assert.Single(old.Aliases);
             Assert.Equal("Q", ShortcutRules.KeyOf(old, ToolActions.Flip));
             Assert.Equal("V", ShortcutRules.KeyOf(old, ToolActions.Swing));

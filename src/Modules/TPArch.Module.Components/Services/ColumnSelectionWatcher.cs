@@ -207,6 +207,13 @@ namespace TPArch.Module.Components.Services
                 {
                     if (!id.ObjectClass.IsDerivedFrom(referenceClass))
                     {
+                        // Tường nét rời (ADR-0021): nét tim / vùng gộp / hatch → nhường bảng tường.
+                        DBObject loose = tr.GetObject(id, OpenMode.ForRead);
+                        if (TPArch.Cad.AutoCAD.Walls.WallEntities.IsWall(tr, loose) || TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(loose) != null)
+                        {
+                            result.HasWalls = true;
+                        }
+
                         continue;
                     }
 

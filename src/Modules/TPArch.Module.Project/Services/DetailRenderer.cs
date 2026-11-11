@@ -64,7 +64,7 @@ namespace TPArch.Module.Project.Services
             var rect = EntityFactory.CreatePolyline(
                 new[] { new Vector2(-w, -h), new Vector2(w, -h), new Vector2(w, h), new Vector2(-w, h) }, true);
             Add(block, rect, layer);
-            double r = GridRenderer.BubbleRadius(_settings);
+            double r = TextHeight * 1.2; // vòng tên trích đoạn (cỡ cũ — bóng trục đổi riêng, ADR-0020)
             Vector2 label = DetailRules.LabelCenter(callout.Width, callout.Height, r);
             Add(block, new Circle(label.ToPoint3d(), Vector3d.ZAxis, r), layer);
             AddAttribute(block, ViewSymbolAttributeTags.CalloutName, "Ký hiệu trích đoạn", label, TextHeight, layer, centered: true);
@@ -201,8 +201,7 @@ namespace TPArch.Module.Project.Services
 
             foreach ((Vector2 bubble, string name) in layout.Bubbles)
             {
-                Add(block, new Circle(bubble.ToPoint3d(), Vector3d.ZAxis, layout.BubbleRadius), text);
-                AddText(block, name, bubble, TextHeight, text, centered: true);
+                AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
             }
 
             foreach (DimLine dim in layout.Dims)

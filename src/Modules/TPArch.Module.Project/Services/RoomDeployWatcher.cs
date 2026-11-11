@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
@@ -242,7 +243,7 @@ namespace TPArch.Module.Project.Services
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync))
                 {
-                    sync.SendStringToExecute("_" + ProjectCommandNames.RoomDeploySync + " ", true, false, false);
+                    EditSync.SendFollowUp(sync, ProjectCommandNames.RoomDeploySync);
                     return;
                 }
 
@@ -314,14 +315,46 @@ namespace TPArch.Module.Project.Services
                     Title = deploys.Count > 1 ? $"{deploys.Count} phòng" : room is null ? string.Empty : RoomDeployRules.RoomTitle(room, first),
                     OffsetPaper = markup.OffsetPaper,
                     RadiusPaper = markup.RadiusPaper,
-                    BoxHidden = markup.BoxHidden,
+                    BoxHidden = markup.BoxHidden || renderer.MarkupEntity(first, DeployMarkupRules.BoxId).IsNull, // chưa có nét đứt trên bản vẽ = đang ẩn (con mắt bấm là hiện)
                     OnlyThis = deploys.All(d => d.Deploy.Markup.Custom),
                     Detail = DeployMarkupRules.DetailOf(markup),
                     DetailAuto = markup.DetailText.Length == 0,
                     Sheet = markup.LastSheet,
                     SheetAuto = markup.SheetText.Length == 0,
+                    CalloutName = markup.LastTitle,
+                    CalloutNameAuto = markup.TitleText.Length == 0,
                     Symbol = kind == DeployMarkupRules.ElevId ? markup.ElevSymbol : markup.CalloutSymbol,
+                    Line = markup.Line.Clone(),
+                    Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100, // nét đứt vẽ theo tỷ lệ bản vẽ (MarkupScale), không theo tỷ lệ bộ
+                    DefaultLayer = DeployLayers.SettingsLayerFor(nameof(DeployStroke.Frame)) is string frameId && settings.FindLayer(frameId) is LayerDefinition standard
+                        ? standard.Layer
+                        : DeployLayers.For(nameof(DeployStroke.Frame)).Name,
                 };
+                if (kind == DeployMarkupRules.BoxId)
+                {
+                    // Phần "Nét" (⚙ — V4b): layer + kiểu nét của bản vẽ (chỉ đọc) + kiểu nét đứt chuẩn (tải từ acadiso.lin khi chọn).
+                    foreach (ObjectId id in (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead))
+                    {
+                        var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                        if (!layer.IsErased && !layer.Name.Contains("|"))
+                        {
+                            data.Layers.Add(layer.Name);
+                        }
+                    }
+
+                    foreach (ObjectId id in (LinetypeTable)tr.GetObject(db.LinetypeTableId, OpenMode.ForRead))
+                    {
+                        var linetype = (LinetypeTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                        if (!linetype.IsErased && !linetype.Name.Contains("|")
+                            && !string.Equals(linetype.Name, "ByLayer", StringComparison.OrdinalIgnoreCase)
+                            && !string.Equals(linetype.Name, "ByBlock", StringComparison.OrdinalIgnoreCase))
+                        {
+                            data.Linetypes.Add(linetype.Name);
+                        }
+                    }
+
+                    data.Linetypes.AddRange(new[] { "DASHED", "DASHED2", "DASHEDX2", "HIDDEN", "HIDDEN2", "ACAD_ISO02W100", "ACAD_ISO03W100", "DASHDOT", "CENTER", "PHANTOM" });
+                }
                 foreach (RoomDeployElevation? e in DeployMarkupRules.SlotsByName(markup.LastSlots, first.Elevations))
                 {
                     data.Slots.Add((e?.Name ?? string.Empty, e?.Enabled == true));

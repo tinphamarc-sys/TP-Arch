@@ -53,22 +53,23 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
+                ObjectId mergedId = walls[0].Id;
                 WallRenderer renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
-                    r.Update((BlockReference)tr.GetObject(walls[0].Id, OpenMode.ForWrite, false, true), result.Wall!);
+                    mergedId = r.Update((Entity)tr.GetObject(walls[0].Id, OpenMode.ForWrite, false, true), result.Wall!); // block cũ → nét tim: id mới
                     foreach (WallItem joined in walls.Skip(1).Where(w => result.Joined.Contains(w.Wall.Id)))
                     {
                         if (!joined.Id.IsErased)
                         {
-                            r.Erase((BlockReference)tr.GetObject(joined.Id, OpenMode.ForWrite, false, true));
+                            r.Erase((Entity)tr.GetObject(joined.Id, OpenMode.ForWrite, false, true));
                         }
                     }
                 });
 
                 PrintWarnings(ed, result.Notes.Concat(renderer.Warnings));
                 AutoJoin(ed, db, settings);
-                SelectForEdit(doc, ed, db, walls[0].Id, warnings);
+                SelectForEdit(doc, ed, db, mergedId, warnings);
                 string skipped = result.Skipped > 0 ? $", {result.Skipped} tường không chạm đầu / khác kiểu giữ nguyên" : string.Empty;
                 ed.WriteMessage($"\nTP-Arch: đã nối {result.Joined.Count} tường vào tường gốc{skipped} (U để hoàn tác).");
             });
@@ -305,7 +306,7 @@ namespace TPArch.Module.Walls.Commands
                 Transaction tr = db.TransactionManager.TopTransaction;
                 if (result.Merged != null && same)
                 {
-                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.Merged);
+                    r.Update((Entity)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.Merged);
                 }
                 else if (result.Merged != null)
                 {
@@ -313,8 +314,8 @@ namespace TPArch.Module.Walls.Commands
                 }
                 else
                 {
-                    r.Update((BlockReference)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.First!);
-                    r.Update((BlockReference)tr.GetObject(wb.Id, OpenMode.ForWrite, false, true), result.Second!);
+                    r.Update((Entity)tr.GetObject(wa.Id, OpenMode.ForWrite, false, true), result.First!);
+                    r.Update((Entity)tr.GetObject(wb.Id, OpenMode.ForWrite, false, true), result.Second!);
                 }
             });
             PrintWarnings(ed, result.Notes.Concat(renderer.Warnings));
@@ -372,7 +373,7 @@ namespace TPArch.Module.Walls.Commands
             WallRenderer renderer = Render(db, settings, r =>
             {
                 Transaction tr = db.TransactionManager.TopTransaction;
-                r.Update((BlockReference)tr.GetObject(stem, OpenMode.ForWrite, false, true), result.Filled);
+                r.Update((Entity)tr.GetObject(stem, OpenMode.ForWrite, false, true), result.Filled);
             });
             PrintWarnings(ed, renderer.Warnings);
             AutoJoin(ed, db, settings);
@@ -408,20 +409,21 @@ namespace TPArch.Module.Walls.Commands
             }
 
             ObjectId other = ObjectId.Null;
+            ObjectId keptId = wall.Id;
             WallRenderer renderer = Render(db, settings, r =>
             {
                 Transaction tr = db.TransactionManager.TopTransaction;
-                var reference = (BlockReference)tr.GetObject(wall.Id, OpenMode.ForWrite, false, true);
+                var reference = (Entity)tr.GetObject(wall.Id, OpenMode.ForWrite, false, true);
                 Wall kept = split.Pieces[split.KeepIndex];
                 kept.OpeningRefs = new Dictionary<string, long>(wall.Wall.OpeningRefs, StringComparer.Ordinal);
-                r.Update(reference, kept);
+                keptId = r.Update(reference, kept); // block cũ → nét tim: id mới
                 other = r.Create(split.Pieces[1 - split.KeepIndex], reference.OwnerId);
             });
             PrintWarnings(ed, split.Notes.Concat(renderer.Warnings));
             AutoJoin(ed, db, settings);
 
             var warnings = new List<string>();
-            WallItem? first = db.Run(tr => WallSelection.TryRead(tr, wall.Id, warnings));
+            WallItem? first = db.Run(tr => WallSelection.TryRead(tr, keptId, warnings));
             WallItem? second = db.Run(tr => WallSelection.TryRead(tr, other, warnings));
             if (first is null || second is null)
             {
@@ -548,10 +550,10 @@ namespace TPArch.Module.Walls.Commands
         /// <summary>Tường gộp vẽ lên block của <paramref name="first"/>; <paramref name="second"/> (đã gộp vào) xóa cùng block cửa của nó.</summary>
         private static void ApplyMerged(Transaction tr, WallRenderer r, ObjectId first, ObjectId second, Wall merged)
         {
-            r.Update((BlockReference)tr.GetObject(first, OpenMode.ForWrite, false, true), merged);
+            r.Update((Entity)tr.GetObject(first, OpenMode.ForWrite, false, true), merged);
             if (!second.IsErased)
             {
-                r.Erase((BlockReference)tr.GetObject(second, OpenMode.ForWrite, false, true));
+                r.Erase((Entity)tr.GetObject(second, OpenMode.ForWrite, false, true));
             }
         }
 

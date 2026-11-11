@@ -97,7 +97,7 @@ namespace TPArch.Module.Walls.Commands
 
                 opening.Height = height;
                 opening.SillHeight = sill;
-                r.Update((BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite), item.Wall);
+                r.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite), item.Wall);
                 found = true;
             });
 

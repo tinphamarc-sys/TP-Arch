@@ -118,7 +118,14 @@ namespace TPArch.Module.Project.Services
                 if (OpenMarkup(deploy, handle, blocksOnly: true) is { } found && found.Entity is BlockReference reference)
                 {
                     changed |= ReadMarkupSymbol(probe, reference, found.Tag);
+                    var record = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+                    changed |= DeployMarkupRules.IsOutdatedBlock(found.Tag.SourceId, record.Name); // mẫu ký hiệu cũ (vd. trích đoạn trước 10/11) → ⟳ vẽ theo mẫu mới
                 }
+            }
+
+            if (!deploy.Markup.BoxHidden && MarkupEntity(deploy, DeployMarkupRules.BoxId).IsNull)
+            {
+                return true; // phải có nét đứt mà chưa có (dữ liệu trước V4b ẩn theo kiểu chung, hoặc nét bị xóa tay) → vẽ lại
             }
 
             DeployMarkup markup = probe.Markup;
@@ -156,6 +163,7 @@ namespace TPArch.Module.Project.Services
                 AxisAngle = axis,
                 ElevSlots = DeployMarkupRules.SlotTexts(slots),
                 AutoSheet = SheetNumberOf(deploy),
+                AutoTitle = DeployMarkupRules.AutoTitle(RoomDeployRules.RoomTitle(room, deploy)),
                 ElevItem = MarkupItem(markup, DeploySymbolKinds.Elevation),
                 CalloutItem = MarkupItem(markup, DeploySymbolKinds.Callout),
             };
@@ -226,7 +234,13 @@ namespace TPArch.Module.Project.Services
             string sheetTag = callout?.Tags.ElementAtOrDefault(1) ?? DeployMarkupRules.SheetTag;
             values.TryGetValue(detailTag, out string? detail);
             values.TryGetValue(sheetTag, out string? sheet);
-            return DeployMarkupRules.AdoptCallout(deploy.Markup, CenterOf(reference, callout), detail, sheet);
+            string? title = null;
+            if (callout is null)
+            {
+                values.TryGetValue(DeployMarkupRules.TitleTag, out title); // mẫu của tool (V4c) — mẫu cũ chưa có tên → null, không nhận
+            }
+
+            return DeployMarkupRules.AdoptCallout(deploy.Markup, CenterOf(reference, callout), detail, sheet, title);
         }
 
         /// <summary>Tỷ lệ mặt bằng gốc (⚙ Tiêu chuẩn).</summary>

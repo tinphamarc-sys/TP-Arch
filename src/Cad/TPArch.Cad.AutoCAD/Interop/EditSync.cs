@@ -1,8 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using CommandFlags = Autodesk.AutoCAD.Runtime.CommandFlags;
+using CommandMethodAttribute = Autodesk.AutoCAD.Runtime.CommandMethodAttribute;
+using TPArch.Core.Interop;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace TPArch.Cad.AutoCAD.Interop
@@ -14,6 +20,8 @@ namespace TPArch.Cad.AutoCAD.Interop
     /// không" → gửi lệnh của đăng ký đó; lệnh lấy phạm vi bằng <see cref="TakeScope"/> (không còn phạm vi = lệnh gửi trùng → bỏ qua).
     /// <list type="bullet">
     /// <item>Sau U / UNDO / REDO: bỏ danh sách (U lùi được cả bước đồng bộ, không bị đồng bộ lại).</item>
+    /// <item>Ctrl+Z / Ctrl+Y một lần = cả thao tác: lệnh tool tự chạy sau lệnh người dùng (lệnh đồng bộ, <see cref="SendFollowUp"/>) gộp vào thao tác đó
+    /// (Core <see cref="UndoGroups"/>) — U lùi bước tự chạy thì gửi thêm U lùi lệnh người dùng; MREDO tương tự.</item>
     /// <item>Chỉ sửa TRONG PHIÊN: mở file đối tác sửa sẵn không tự áp — tab Đối tác › "Quét file đang mở".</item>
     /// </list>
     /// Chỉ chạy trên luồng chính của AutoCAD.
@@ -22,12 +30,17 @@ namespace TPArch.Cad.AutoCAD.Interop
     {
         private static readonly string[] UndoCommands = { "U", "UNDO", "REDO", "MREDO", "OOPS" };
 
+        /// <summary>Lệnh tool tự gửi mà quá lâu chưa chạy → không còn coi là lệnh theo sau.</summary>
+        private static readonly TimeSpan FollowUpTimeout = TimeSpan.FromSeconds(10);
+
         /// <summary>Lệnh gửi rồi mà quá lâu chưa chạy (bị hủy?) → cho gửi lại.</summary>
         private static readonly TimeSpan QueueTimeout = TimeSpan.FromSeconds(10);
 
         private static readonly List<Registration> Registrations = new List<Registration>();
         private static readonly Dictionary<Database, HashSet<long>> Pending = new Dictionary<Database, HashSet<long>>();
-        private static readonly HashSet<Document> Attached = new HashSet<Document>();
+        private static readonly Dictionary<Database, DocState> Attached = new Dictionary<Database, DocState>();
+        private static HashSet<string>? _toolCommands;
+        private static HashSet<string>? _noUndoCommands;
         private static bool _running;
 
         /// <summary>
@@ -68,6 +81,29 @@ namespace TPArch.Cad.AutoCAD.Interop
             return entry.Scope;
         }
 
+        /// <summary>
+        /// Gửi lệnh tool tự chạy NGAY SAU thao tác của người dùng (cập nhật bảng, phòng, áp grip…) — Ctrl+Z / Ctrl+Y coi nó cùng thao tác vừa
+        /// rồi (một lần bấm lùi / làm lại cả hai). Lệnh người dùng tự bấm (nút ⟳…) thì gửi như thường, KHÔNG qua đây.
+        /// </summary>
+        public static void SendFollowUp(Document doc, string commandName, bool activate = true)
+        {
+            if (doc is null || string.IsNullOrEmpty(commandName))
+            {
+                return;
+            }
+
+            Attached.TryGetValue(doc.Database, out DocState? state);
+            try
+            {
+                state?.Expected.Add((commandName, DateTime.UtcNow));
+                doc.SendStringToExecute("_" + commandName + " ", activate, false, false);
+            }
+            catch (System.Exception)
+            {
+                state?.Expected.RemoveAll(x => string.Equals(x.Command, commandName, StringComparison.OrdinalIgnoreCase)); // AutoCAD đang đóng bản vẽ
+            }
+        }
+
         private static void Start()
         {
             if (_running)
@@ -99,9 +135,9 @@ namespace TPArch.Cad.AutoCAD.Interop
                 AcApp.Idle -= OnIdle;
                 AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
                 AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
-                foreach (Document doc in Attached.ToList())
+                foreach (DocState state in Attached.Values.ToList())
                 {
-                    Detach(doc);
+                    Detach(state.Doc);
                 }
             }
             catch (System.Exception)
@@ -115,20 +151,31 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         private static void Attach(Document? doc)
         {
-            if (doc is null || !Attached.Add(doc))
+            if (doc is null || Attached.ContainsKey(doc.Database))
             {
                 return;
             }
 
+            Attached[doc.Database] = new DocState(doc);
             doc.Database.ObjectModified += OnObjectChanged;
             doc.Database.ObjectAppended += OnObjectChanged;
             doc.Database.ObjectErased += OnObjectErased;
+            doc.Database.ObjectUnappended += OnObjectChanged;
+            doc.Database.ObjectReappended += OnObjectChanged;
+            doc.Editor.PromptedForInteger += OnPromptedForInteger;
+            doc.Editor.PromptedForKeyword += OnPromptedForKeyword;
+            doc.CommandWillStart += OnCommandWillStart;
             doc.CommandEnded += OnCommandEnded;
+            doc.CommandCancelled += OnCommandEnded;
+            doc.CommandFailed += OnCommandEnded;
+            doc.LispWillStart += OnLispWillStart;
+            doc.LispEnded += OnLispEnded;
+            doc.LispCancelled += OnLispEnded;
         }
 
         private static void Detach(Document doc)
         {
-            if (!Attached.Remove(doc))
+            if (!Attached.Remove(doc.Database))
             {
                 return;
             }
@@ -136,7 +183,17 @@ namespace TPArch.Cad.AutoCAD.Interop
             doc.Database.ObjectModified -= OnObjectChanged;
             doc.Database.ObjectAppended -= OnObjectChanged;
             doc.Database.ObjectErased -= OnObjectErased;
+            doc.Database.ObjectUnappended -= OnObjectChanged;
+            doc.Database.ObjectReappended -= OnObjectChanged;
+            doc.Editor.PromptedForInteger -= OnPromptedForInteger;
+            doc.Editor.PromptedForKeyword -= OnPromptedForKeyword;
+            doc.CommandWillStart -= OnCommandWillStart;
             doc.CommandEnded -= OnCommandEnded;
+            doc.CommandCancelled -= OnCommandEnded;
+            doc.CommandFailed -= OnCommandEnded;
+            doc.LispWillStart -= OnLispWillStart;
+            doc.LispEnded -= OnLispEnded;
+            doc.LispCancelled -= OnLispEnded;
             Pending.Remove(doc.Database);
             foreach (Registration registration in Registrations)
             {
@@ -154,9 +211,53 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        private static void OnObjectChanged(object sender, ObjectEventArgs e) => SafeMark(sender as Database, e.DBObject);
+        private static void OnObjectChanged(object sender, ObjectEventArgs e)
+        {
+            NoteChange(sender as Database, e.DBObject);
+            SafeMark(sender as Database, e.DBObject);
+        }
 
-        private static void OnObjectErased(object sender, ObjectErasedEventArgs e) => SafeMark(sender as Database, e.DBObject);
+        private static void OnObjectErased(object sender, ObjectErasedEventArgs e)
+        {
+            NoteChange(sender as Database, e.DBObject);
+            SafeMark(sender as Database, e.DBObject);
+        }
+
+        /// <summary>Sửa bản vẽ NGOÀI lệnh (palette, Properties, LISP…) = bước UNDO sổ không biết → quên sổ (lùi như AutoCAD thường).</summary>
+        private static void NoteChange(Database? db, DBObject? obj)
+        {
+            try
+            {
+                if (db is null || !Attached.TryGetValue(db, out DocState? state))
+                {
+                    return;
+                }
+
+                if (state.Depth > 0)
+                {
+                    state.CommandChanged = true;
+                    return;
+                }
+
+                if (state.CommandTail && (obj is Hatch || obj is Leader || obj is MLeader || obj is DrawOrderTable || obj is DimStyleTableRecord))
+                {
+                    return; // AutoCAD tự cập nhật sau CommandEnded (đo 10/11) — thuộc bước của lệnh vừa xong
+                }
+
+                if (state.InLisp)
+                {
+                    state.LispChanged = true;
+                }
+                else if (string.IsNullOrEmpty(state.Doc.CommandInProgress))
+                {
+                    state.Groups.Forget();
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
+            }
+        }
 
         /// <summary>Sự kiện của AutoCAD: không bao giờ để lỗi thoát ra (đọc đối tượng lúc COPY / UNDO có thể ném lỗi).</summary>
         private static void SafeMark(Database? db, DBObject? obj)
@@ -174,7 +275,15 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>Chỉ ghi handle (rẻ) — kiểm tra thật lúc rảnh. Bỏ qua thay đổi do lệnh TP-Arch và block không có dữ liệu.</summary>
         private static void Mark(Database? db, DBObject? obj)
         {
-            if (db is null || obj is null)
+            if (db is null || obj is null || !(obj is BlockReference || obj is AttributeReference || obj is Curve))
+            {
+                return;
+            }
+
+            // Lệnh TP-Arch tự vẽ lại → bỏ qua TRƯỚC khi đọc XData (lệnh tool sửa hàng trăm đối tượng — nhẹ, AGENTS.md mục 20).
+            Document? doc = AcApp.DocumentManager.GetDocument(db);
+            string command = doc?.CommandInProgress ?? string.Empty;
+            if (command.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -193,14 +302,17 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 id = obj.OwnerId;
             }
+            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null))
+            {
+                // Nét tim tường nét rời mang dữ liệu (ADR-0021): MOVE / COPY / ERASE; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
+                id = obj.ObjectId;
+            }
             else
             {
                 return;
             }
 
-            Document? doc = AcApp.DocumentManager.GetDocument(db);
-            string command = doc?.CommandInProgress ?? string.Empty;
-            if (id.IsNull || command.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
+            if (id.IsNull)
             {
                 return;
             }
@@ -213,13 +325,353 @@ namespace TPArch.Cad.AutoCAD.Interop
             scope.Add(id.Handle.Value);
         }
 
+        /// <summary>Chỉ nét tim (XData mốc <see cref="Walls.WallEntities.CarrierApp"/>) — không theo dõi mọi polyline có dictionary (nhẹ, AGENTS.md mục 20).</summary>
+        private static bool IsWallCarrier(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(Walls.WallEntities.CarrierApp))
+            {
+                return data != null;
+            }
+        }
+
+        private static void OnCommandWillStart(object sender, CommandEventArgs e)
+        {
+            try
+            {
+                if (!(sender is Document doc) || !Attached.TryGetValue(doc.Database, out DocState? state))
+                {
+                    return;
+                }
+
+                if (state.Depth == 0)
+                {
+                    state.CommandChanged = false;
+                    state.RedoSteps = 0;
+                    if (!state.InLisp && ViewMoved(state))
+                    {
+                        // Cuộn chuột / pan từ lệnh trước tới giờ: AutoCAD ghi một bước (INTELLIZOOM), không qua sự kiện lệnh.
+                        if ((UndoControl() & UndoCombineZoom) != 0)
+                        {
+                            state.Groups.View();
+                        }
+                        else
+                        {
+                            state.Groups.Forget(); // mỗi nấc cuộn một bước — không đếm được
+                        }
+                    }
+                }
+
+                state.Depth++;
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
+            }
+        }
+
+        private const int UndoOn = 1;
+        private const int UndoOneCommand = 2;
+        private const int UndoGroupActive = 8;
+        private const int UndoCombineZoom = 16;
+
+        private static int UndoControl()
+        {
+            try
+            {
+                return Convert.ToInt32(AcApp.GetSystemVariable("UNDOCTL"));
+            }
+            catch (System.Exception)
+            {
+                return 0;
+            }
+        }
+
+        /// <summary>Tâm / cỡ khung nhìn của bản vẽ đang mở (VIEWCTR, VIEWSIZE); null nếu không phải bản vẽ đang mở.</summary>
+        private static double[]? CurrentView(DocState state)
+        {
+            if (!ReferenceEquals(AcApp.DocumentManager.MdiActiveDocument, state.Doc))
+            {
+                return null;
+            }
+
+            var center = (Point3d)AcApp.GetSystemVariable("VIEWCTR");
+            return new[] { center.X, center.Y, Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE")) };
+        }
+
+        private static bool ViewMoved(DocState state)
+        {
+            double[]? now = CurrentView(state);
+            double[]? last = state.LastView;
+            if (now is null || last is null)
+            {
+                return false;
+            }
+
+            double tolerance = Math.Max(Math.Abs(last[2]), 1) * 1e-6;
+            return Math.Abs(now[0] - last[0]) > tolerance || Math.Abs(now[1] - last[1]) > tolerance || Math.Abs(now[2] - last[2]) > tolerance;
+        }
+
+        /// <summary>Lệnh xong / hủy / lỗi (AutoCAD vẫn ghi bước UNDO cho lệnh hủy giữa chừng).</summary>
         private static void OnCommandEnded(object sender, CommandEventArgs e)
         {
             try
             {
-                if (sender is Document doc && UndoCommands.Contains((e.GlobalCommandName ?? string.Empty).ToUpperInvariant()))
+                if (!(sender is Document doc))
+                {
+                    return;
+                }
+
+                string name = (e.GlobalCommandName ?? string.Empty).ToUpperInvariant();
+                if (UndoCommands.Contains(name))
                 {
                     Pending.Remove(doc.Database);
+                }
+
+                if (Attached.TryGetValue(doc.Database, out DocState? state))
+                {
+                    state.CommandTail = true; // AutoCAD còn cập nhật hatch liên kết / leader / thứ tự vẽ SAU CommandEnded — vẫn thuộc bước của lệnh
+                    try
+                    {
+                        TrackUndo(state, name);
+                    }
+                    catch (System.Exception)
+                    {
+                        state.Groups.ClearChain(); // lỗi giữa chừng → sổ có thể lệch: quên, lùi như AutoCAD thường
+                        state.Groups.Forget();
+                    }
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
+            }
+        }
+
+        /// <summary>Ghi sổ <see cref="UndoGroups"/>; U / MREDO lùi / làm lại dở thao tác → gửi nốt.</summary>
+        private static void TrackUndo(DocState state, string name)
+        {
+            state.Depth = Math.Max(0, state.Depth - 1);
+            bool followUp = TakeExpected(state, name) || Registrations.Any(r => string.Equals(r.Command, name, StringComparison.OrdinalIgnoreCase));
+            if (state.InLisp)
+            {
+                state.LispChanged = true; // lệnh gọi từ LISP — không biết AutoCAD gộp mấy bước
+                return;
+            }
+
+            if (state.Depth > 0)
+            {
+                return; // lệnh lồng (gõ xuyên lệnh) thuộc bước của lệnh ngoài
+            }
+
+            bool changed = state.CommandChanged;
+            int control = UndoControl();
+            // UNDO tắt / chỉ một bước / đang mở nhóm UNDO BEgin (script…) — AutoCAD không ghi từng lệnh → không nối, quên sổ.
+            bool plain = (control & UndoOn) == 0 || (control & (UndoOneCommand | UndoGroupActive)) != 0;
+            string? send = null;
+            switch (name)
+            {
+                case "U":
+                    int undo = state.Groups.Undo(changed); // luôn qua sổ: U do sổ gửi phải được trừ
+                    if (undo > 0)
+                    {
+                        send = string.Concat(Enumerable.Repeat("_U ", undo));
+                    }
+
+                    break;
+                case "REDO":
+                case "MREDO":
+                    // Ctrl+Y = MREDO 1; MREDO n / All / Last không biết làm lại mấy bước → quên. REDO luôn một lần U.
+                    int redo = state.Groups.Redo(changed, name == "REDO" ? 1 : state.RedoSteps);
+                    if (redo > 0)
+                    {
+                        send = "_MREDO " + redo + " ";
+                    }
+
+                    break;
+                case "UNDO":
+                    state.Groups.Forget(); // UNDO có số / Back / Mark — không biết lùi mấy bước
+                    break;
+                default:
+                    if (!IsNoUndoCommand(name))
+                    {
+                        state.Groups.Step(followUp, changed);
+                    }
+
+                    break;
+            }
+
+            if (plain)
+            {
+                state.Groups.ClearChain();
+                state.Groups.Forget();
+            }
+            else if (send != null)
+            {
+                try
+                {
+                    state.Doc.SendStringToExecute(send, true, false, false);
+                }
+                catch (System.Exception)
+                {
+                    state.Groups.ClearChain();
+                    state.Groups.Forget();
+                }
+            }
+
+            state.LastView = CurrentView(state) ?? state.LastView;
+        }
+
+        /// <summary>Số bước người dùng nhập cho MREDO (Ctrl+Y gửi "_mredo 1"); All / Last = không biết.</summary>
+        private static void OnPromptedForInteger(object sender, PromptIntegerResultEventArgs e)
+        {
+            try
+            {
+                if (sender is Editor ed && Attached.TryGetValue(ed.Document.Database, out DocState? state) && IsRedoPrompt(state))
+                {
+                    state.RedoSteps = e.Result.Status == PromptStatus.OK ? e.Result.Value : 0;
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
+            }
+        }
+
+        private static void OnPromptedForKeyword(object sender, PromptStringResultEventArgs e)
+        {
+            try
+            {
+                if (sender is Editor ed && Attached.TryGetValue(ed.Document.Database, out DocState? state) && IsRedoPrompt(state))
+                {
+                    state.RedoSteps = int.TryParse(e.Result.StringResult, out int steps) ? steps : 0;
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
+            }
+        }
+
+        private static bool IsRedoPrompt(DocState state) =>
+            string.Equals(state.Doc.CommandInProgress, "MREDO", StringComparison.OrdinalIgnoreCase);
+
+        private static bool TakeExpected(DocState state, string name)
+        {
+            DateTime now = DateTime.UtcNow;
+            state.Expected.RemoveAll(x => now - x.SentAt > FollowUpTimeout);
+            int index = state.Expected.FindIndex(x => string.Equals(x.Command, name, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                return false;
+            }
+
+            state.Expected.RemoveAt(index);
+            return true;
+        }
+
+        /// <summary>Lệnh TPA_* có cờ NoUndoMarker không ghi bước UNDO (đo 10/11: mọi lệnh khác, kể cả ID / ZOOM / lệnh rỗng, đều ghi).</summary>
+        private static bool IsNoUndoCommand(string name)
+        {
+            if (!name.StartsWith("TPA_", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (_toolCommands is null || !_toolCommands.Contains(name))
+            {
+                ScanToolCommands(); // module nạp sau lần quét trước
+                _toolCommands!.Add(name); // không tìm thấy thì thôi, không quét lại mỗi lần
+            }
+
+            return _noUndoCommands!.Contains(name);
+        }
+
+        private static void ScanToolCommands()
+        {
+            var all = new HashSet<string>(_toolCommands ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            var noUndo = new HashSet<string>(_noUndoCommands ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            _toolCommands = all;
+            _noUndoCommands = noUndo;
+            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (!(assembly.GetName().Name ?? string.Empty).StartsWith("TPArch.", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                Type?[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException ex)
+                {
+                    types = ex.Types;
+                }
+                catch (System.Exception)
+                {
+                    continue;
+                }
+
+                foreach (Type? type in types)
+                {
+                    if (type is null)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static))
+                        {
+                            foreach (CommandMethodAttribute command in method.GetCustomAttributes(typeof(CommandMethodAttribute), false).OfType<CommandMethodAttribute>())
+                            {
+                                all.Add(command.GlobalName);
+                                if ((command.Flags & CommandFlags.NoUndoMarker) != 0)
+                                {
+                                    noUndo.Add(command.GlobalName);
+                                }
+                            }
+                        }
+                    }
+                    catch (System.Exception)
+                    {
+                        // Lớp thiếu DLL phụ thuộc — bỏ qua.
+                    }
+                }
+            }
+        }
+
+        private static void OnLispWillStart(object sender, LispWillStartEventArgs e)
+        {
+            try
+            {
+                if (sender is Document doc && Attached.TryGetValue(doc.Database, out DocState? state) && state.Depth == 0)
+                {
+                    state.InLisp = true;
+                    state.LispChanged = false;
+                }
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
+            }
+        }
+
+        /// <summary>Hàm / lệnh LISP có sửa bản vẽ: không biết AutoCAD ghi mấy bước → quên sổ. LISP chỉ đọc (getvar, đếm…) không ảnh hưởng.</summary>
+        private static void OnLispEnded(object? sender, EventArgs e)
+        {
+            try
+            {
+                if (sender is Document doc && Attached.TryGetValue(doc.Database, out DocState? state) && state.InLisp)
+                {
+                    state.InLisp = false;
+                    if (state.LispChanged)
+                    {
+                        state.Groups.Forget();
+                    }
+
+                    state.LastView = CurrentView(state) ?? state.LastView; // LISP đổi khung nhìn không phải lần cuộn chuột
                 }
             }
             catch (System.Exception)
@@ -232,6 +684,18 @@ namespace TPArch.Cad.AutoCAD.Interop
         {
             try
             {
+                foreach (DocState state in Attached.Values)
+                {
+                    state.CommandTail = false;
+                    if ((state.Depth != 0 || state.InLisp) && string.IsNullOrEmpty(state.Doc.CommandInProgress))
+                    {
+                        // Lệnh / LISP bắt đầu mà không thấy kết thúc → sổ không chắc nữa.
+                        state.Depth = 0;
+                        state.InLisp = false;
+                        state.Groups.Forget();
+                    }
+                }
+
                 CheckPending();
             }
             catch (System.Exception)
@@ -283,7 +747,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     if (needed)
                     {
                         registration.Queued[db] = (mine, DateTime.UtcNow);
-                        doc.SendStringToExecute("_" + registration.Command + " ", true, false, false);
+                        SendFollowUp(doc, registration.Command);
                     }
                 }
                 catch (System.Exception ex)
@@ -291,6 +755,42 @@ namespace TPArch.Cad.AutoCAD.Interop
                     registration.OnError?.Invoke("Lỗi khi kiểm tra đối tượng cần đồng bộ (" + registration.Command + ").", ex);
                 }
             }
+        }
+
+        private sealed class DocState
+        {
+            public DocState(Document doc)
+            {
+                Doc = doc;
+            }
+
+            public Document Doc { get; }
+
+            public UndoGroups Groups { get; } = new UndoGroups();
+
+            /// <summary>Lệnh đang chạy lồng nhau (0 = không lệnh nào).</summary>
+            public int Depth { get; set; }
+
+            /// <summary>Đang chạy biểu thức / lệnh LISP ở dòng lệnh.</summary>
+            public bool InLisp { get; set; }
+
+            /// <summary>LISP đang chạy đã sửa bản vẽ / gọi lệnh.</summary>
+            public bool LispChanged { get; set; }
+
+            /// <summary>Lệnh vừa xong, chưa tới lúc rảnh: sửa bản vẽ lúc này là phần đuôi của lệnh (hatch liên kết…), không phải sửa ngoài lệnh.</summary>
+            public bool CommandTail { get; set; }
+
+            /// <summary>Lệnh đang chạy (cấp ngoài cùng) đã sửa đối tượng.</summary>
+            public bool CommandChanged { get; set; }
+
+            /// <summary>Khung nhìn lúc lệnh cuối xong (X, Y tâm, cỡ) — khác lúc lệnh sau bắt đầu = đã cuộn / pan.</summary>
+            public double[]? LastView { get; set; }
+
+            /// <summary>Số bước MREDO đang chạy (0 = không biết / All / Last).</summary>
+            public int RedoSteps { get; set; }
+
+            /// <summary>Lệnh tự chạy đã gửi, chưa chạy xong.</summary>
+            public List<(string Command, DateTime SentAt)> Expected { get; } = new List<(string Command, DateTime SentAt)>();
         }
 
         private sealed class Registration

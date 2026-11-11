@@ -118,6 +118,16 @@ namespace TPArch.Module.Project.Services
                     }
 
                     break;
+                case Leader leader:
+                    for (int i = 0; i < leader.NumVertices; i++)
+                    {
+                        Point3d p = leader.VertexAt(i);
+                        numbers.AddRange(new[] { p.X, p.Y });
+                    }
+
+                    numbers.AddRange(new[] { leader.Dimasz, leader.HasArrowHead ? 1.0 : 0.0 });
+                    text = leader.DimensionStyleName + "|" + leader.Dimldrblk.Handle.ToString(); // đổi kiểu dim / đầu mũi tên bằng Properties = sửa tay → ⟳ giữ
+                    break;
                 case RotatedDimension dim:
                     numbers.AddRange(new[] { dim.XLine1Point.X, dim.XLine1Point.Y, dim.XLine2Point.X, dim.XLine2Point.Y, dim.DimLinePoint.X, dim.DimLinePoint.Y });
                     text = dim.DimensionText;
@@ -329,8 +339,7 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                entity.UpgradeOpen();
-                entity.Erase();
+                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // cả nét trên layer khóa (V4b: nét đứt có thể ở layer người dùng chọn)
             }
 
             return kept;
@@ -419,6 +428,13 @@ namespace TPArch.Module.Project.Services
             }
 
             index = 0;
+            foreach (DeployLeader leader in view.Leaders.Where(l => l.Points.Count >= 2))
+            {
+                DeployLeader captured = leader;
+                Put($"{key}/LD/{index++}", leader.Source, DeployLayers.Symbol, () => LeaderEntity(space, captured, o, scale));
+            }
+
+            index = 0;
             foreach (DeployHatch hatch in view.Hatches)
             {
                 DeployHatch captured = hatch;
@@ -429,7 +445,7 @@ namespace TPArch.Module.Project.Services
             foreach (DeployPolyline polyline in view.Polylines)
             {
                 DeployPolyline captured = polyline;
-                Put($"{key}/P/{index++}", polyline.Source, polyline.Kind.ToString(), () => Stroke(space, Poly(captured, o), captured.Kind, scale));
+                Put($"{key}/P/{index++}", polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale), captured));
             }
 
             if (view.Frame != null)
@@ -518,10 +534,21 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private Entity InsertSymbol(BlockTableRecord space, DeploySymbol symbol, Vector2 o)
         {
-            ObjectId layer = DeployLayer(symbol.Kind == DeploySymbolKinds.Elevation || symbol.Kind == DeploySymbolKinds.Callout ? DeployLayers.Symbol : DeployLayers.Text);
+            ObjectId layer = DeployLayer(symbol.Kind == DeploySymbolKinds.Elevation || symbol.Kind == DeploySymbolKinds.Callout || symbol.Kind == DeploySymbolKinds.GridBubble
+                ? DeployLayers.Symbol
+                : DeployLayers.Text);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             BlockReference reference;
-            if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
+            if (symbol.Kind == DeploySymbolKinds.GridBubble)
+            {
+                // Bóng trục (ADR-0020): cùng block bóng với lưới trên mặt bằng, Scale = tỷ lệ của hình.
+                reference = new BlockReference((symbol.At + o).ToPoint3d(), GridBubbleBlocks.Ensure(_tr, _db, _settings))
+                {
+                    Rotation = symbol.Rotation,
+                    ScaleFactors = new Scale3d(symbol.Scale > 0 ? symbol.Scale : 1),
+                };
+            }
+            else if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
             {
                 // Block người dùng tự vẽ (V4): tâm hình rơi vào chỗ đặt, co giãn theo tỷ lệ bản vẽ, xoay theo phòng.
                 double k = symbol.CustomScale > 0 ? symbol.CustomScale : 1;
@@ -620,13 +647,19 @@ namespace TPArch.Module.Project.Services
                         definition.AlignmentPoint = attribute.Position.ToPoint3d();
                     }
                 }
+                else if (attribute.RightAligned)
+                {
+                    definition.HorizontalMode = TextHorizontalMode.TextRight; // tên chi tiết bên trái vòng: căn phải sát vòng (V4c)
+                    definition.VerticalMode = TextVerticalMode.TextBase;
+                    definition.AlignmentPoint = attribute.Position.ToPoint3d();
+                }
                 else
                 {
                     definition.Position = attribute.Position.ToPoint3d();
                 }
 
                 _tr.AppendTo(block, definition);
-                if (attribute.Centered)
+                if (attribute.Centered || attribute.RightAligned)
                 {
                     definition.AdjustAlignment(_db);
                 }
@@ -728,6 +761,101 @@ namespace TPArch.Module.Project.Services
             return id;
         }
 
+        /// <summary>
+        /// Leader chấm tròn (ký hiệu trích đoạn → nét đứt, người dùng chốt 10/11 theo mẫu): đối tượng Leader chuẩn, layer ký hiệu, kiểu dim <c>TPA_TK_LEADER_&lt;tỷ lệ&gt;</c>
+        /// (đầu Dot cỡ <see cref="DeployLeader.ArrowPaper"/> mm giấy × tỷ lệ) — đối tác kéo grip / đổi đầu mũi tên bằng Properties như leader vẽ tay.
+        /// </summary>
+        private Entity LeaderEntity(BlockTableRecord space, DeployLeader leader, Vector2 o, double scale)
+        {
+            var entity = new Leader();
+            foreach (Vector2 p in leader.Points)
+            {
+                entity.AppendVertex((p + o).ToPoint3d());
+            }
+
+            Append(space, entity, DeployLayer(DeployLayers.Symbol));
+            entity.DimensionStyle = EnsureLeaderStyle(scale, leader.ArrowPaper); // SetDatabaseDefaults đặt về kiểu hiện hành
+            entity.HasArrowHead = true;
+            try
+            {
+                entity.EvaluateLeader();
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Leader vẫn đúng điểm; AutoCAD tự tính lại lúc vẽ.
+            }
+
+            return entity;
+        }
+
+        /// <summary>
+        /// Kiểu dim của leader triển khai: đầu Dot cỡ <paramref name="arrowPaper"/> mm giấy, màu theo layer. Có rồi thì dùng nguyên —
+        /// người dùng / đối tác chỉnh kiểu này thì giữ. AutoCAD không tạo được <c>_DOT</c> (bảng block đang mở trong giao dịch, bản vẽ không đang mở) → chấm của tool.
+        /// </summary>
+        private ObjectId EnsureLeaderStyle(double scale, double arrowPaper)
+        {
+            string name = "TPA_TK_LEADER_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
+            var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            ObjectId dot = ArrowBlocks.Get(_tr, _db, ArrowBlocks.Dot);
+            if (dot.IsNull)
+            {
+                dot = FallbackDot();
+            }
+
+            var style = new DimStyleTableRecord
+            {
+                Name = name,
+                Dimscale = scale,
+                Dimasz = arrowPaper,
+                Dimtsz = 0,
+                Dimtxt = 2.0,
+                Dimgap = 0.6,
+                Dimtxsty = _db.Textstyle,
+                Dimclrd = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+                Dimclre = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+                Dimclrt = Color.FromColorIndex(ColorMethod.ByLayer, 256),
+            };
+            if (!dot.IsNull)
+            {
+                style.Dimldrblk = dot;
+            }
+
+            table.UpgradeOpen();
+            ObjectId id = table.Add(style);
+            _tr.AddNewlyCreatedDBObject(style, true);
+            return id;
+        }
+
+        /// <summary>Chấm tròn đặc của tool (block mũi tên tự định nghĩa <c>TPA_TK_CHAM</c>, đường kính 1, layer 0 ByBlock) — dự phòng khi không có <c>_DOT</c>.</summary>
+        private ObjectId FallbackDot()
+        {
+            const string name = "TPA_TK_CHAM";
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            if (table.Has(name))
+            {
+                return table[name];
+            }
+
+            table.UpgradeOpen();
+            var block = new BlockTableRecord { Name = name, Comments = "TP-Arch: đầu leader chấm tròn (dùng khi bản vẽ chưa có mũi tên Dot của AutoCAD)." };
+            ObjectId id = table.Add(block);
+            _tr.AddNewlyCreatedDBObject(block, true);
+            var dot = new Polyline();
+            dot.SetDatabaseDefaults(_db);
+            dot.AddVertexAt(0, new Point2d(-0.25, 0), 1, 0.5, 0.5);
+            dot.AddVertexAt(1, new Point2d(0.25, 0), 1, 0.5, 0.5);
+            dot.Closed = true;
+            dot.LayerId = _db.LayerZero;
+            _tr.AppendTo(block, dot);
+            dot.ColorIndex = 0; // ByBlock
+            return id;
+        }
+
         private static Segment2 Shift(Segment2 s, Vector2 o) => new Segment2(s.Start + o, s.End + o);
 
         private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale)
@@ -778,6 +906,60 @@ namespace TPArch.Module.Project.Services
                 Warnings.Add($"Không hatch được vật liệu \"{hatch.MaterialId}\" (mẫu \"{hatch.Pattern}\" không có trong máy hoặc vùng lỗi) — chỉ vẽ viền.");
                 return null;
             }
+        }
+
+        /// <summary>Độ dày + nét riêng của polyline (nét đứt bao phòng — V4b ⚙): rỗng / 0 / 256 = giữ theo loại nét (layer viền, tỉ lệ nét tự).</summary>
+        private Entity Styled(Entity entity, DeployPolyline source)
+        {
+            if (entity is Polyline polyline && source.Width > 0)
+            {
+                polyline.ConstantWidth = source.Width;
+            }
+
+            if (!(source.Line is DeployLineStyle line))
+            {
+                return entity;
+            }
+
+            if (entity is Polyline curve)
+            {
+                curve.Plinegen = true; // mẫu nét chạy liền qua đỉnh / cung bo góc
+            }
+
+            if (line.Layer.Length > 0)
+            {
+                // Chỉ layer CÓ trong bản vẽ (kiểu chung nhớ trên máy có thể mang tên layer của bản vẽ khác) — không có → giữ layer viền, không tự tạo layer nét liền.
+                var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
+                if (layers.Has(line.Layer) && !layers[line.Layer].IsErased)
+                {
+                    entity.LayerId = layers[line.Layer];
+                }
+                else
+                {
+                    Warnings.Add($"Nét đứt bao phòng: bản vẽ không có layer \"{line.Layer}\" — dùng layer viền mặc định.");
+                }
+            }
+
+            if (string.Equals(line.Linetype, "Continuous", StringComparison.OrdinalIgnoreCase))
+            {
+                entity.LinetypeId = SymbolUtilityServices.GetLinetypeContinuousId(_db);
+            }
+            else if (line.Linetype.Length > 0 && EnsureLinetype(line.Linetype) is ObjectId linetype)
+            {
+                entity.LinetypeId = linetype;
+            }
+
+            if (line.LinetypeScale > 0)
+            {
+                entity.LinetypeScale = line.LinetypeScale;
+            }
+
+            if (line.Color != DeployLineStyle.ByLayer)
+            {
+                entity.Color = Color.FromColorIndex(ColorMethod.ByAci, line.Color);
+            }
+
+            return entity;
         }
 
         private static Polyline Poly(DeployPolyline source, Vector2 o)
@@ -1138,14 +1320,15 @@ namespace TPArch.Module.Project.Services
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim (ADR-0021)
             foreach (ObjectId id in model)
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {
                     continue;
                 }
 
-                var reference = (BlockReference)_tr.GetObject(id, OpenMode.ForRead);
+                var reference = (Entity)_tr.GetObject(id, OpenMode.ForRead);
                 if (reference.ExtensionDictionary.IsNull)
                 {
                     continue;

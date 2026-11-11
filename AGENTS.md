@@ -100,6 +100,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    - không chặn phím / chuột ngoài lúc lệnh TP-Arch đang chạy (trừ khi người dùng đang sửa đối tượng của tool); không chặn Space / Enter / Esc / Ctrl+…;
    - đổi biến hệ thống → trả lại trong `finally`; không đè lệnh / gõ tắt AutoCAD mà không cảnh báo;
    - việc chạy nền lúc rảnh phải nhẹ, có giới hạn tần suất, lỗi chỉ ghi log — không làm chậm, không in rác ra dòng lệnh;
+   - lệnh tool TỰ gửi ngay sau thao tác người dùng (đồng bộ, cập nhật bảng, áp grip…) → gửi bằng `EditSync.SendFollowUp` (không `SendStringToExecute` trần) để
+     Ctrl+Z / Ctrl+Y MỘT lần lùi / làm lại cả thao tác (người dùng chốt 10/11);
    - tính năng mới nào chạy tự động (sự kiện / Idle): thử U, Ctrl+Z, REDO, ESC, Space, Tab, chọn đối tượng, grip ngay sau đó — phải y như không có TP-Arch.
 21. **Lệnh sửa đối tượng của tool đi ĐÚNG NHỊP lệnh AutoCAD tương ứng** (người dùng chốt 28/10: "thao tác vẽ tường như đang vẽ nét trong AutoCAD" — người
    quen CAD dùng ngay, không phải học lại; spec `docs/specs/ui/shortcuts.md` mục "Lệnh theo nhịp AutoCAD"):
@@ -175,12 +177,14 @@ dotnet test tests/TPArch.Core.Tests                      # test Core — chạy 
 dotnet build TPArch.sln -p:AcadVersion=2025              # build cho AutoCAD 2025 (mặc định)
 dotnet build TPArch.sln -p:AcadVersion=2021              # build cho AutoCAD 2021–2024 (net48)
 ./tools/build.ps1 -AcadVersion all                       # build mọi phiên bản
-./tools/start-acad.ps1 -AcadVersion 2025                 # mở AutoCAD và tự NETLOAD bản vừa build
+./tools/start-acad.ps1 -AcadVersion 2025                 # mở AutoCAD và tự NETLOAD bản vừa build (máy chưa cài gói)
+./tools/thu-song-song.ps1                                # = THU-SONG-SONG.bat: AutoCAD thử riêng nạp bản vừa build, AutoCAD đang làm việc giữ nguyên (ADR-0019)
+./tools/thu-song-song.ps1 -SkipTest -Script thu.scr      # AI thử tự động: script AutoCAD chạy lệnh + ghi kết quả ra file (LISP), không lưu file thử
 ./tools/pack-release.ps1 -Version 0.2.0                  # gói cài cho người dùng (GitHub tự làm khi đẩy tag v*, ADR-0008)
 ```
 
 Output của mọi project chạy trong AutoCAD: `artifacts/bin/<Debug|Release>/acad<năm>/`.
-AutoCAD không gỡ được DLL đã nạp → sau mỗi lần build phải **đóng AutoCAD rồi mở lại**.
+AutoCAD không gỡ được DLL đã nạp → sau mỗi lần build phải **đóng AutoCAD rồi mở lại** (hoặc `THU-SONG-SONG.bat`: chỉ đóng / mở AutoCAD thử).
 Vì vậy: đặt logic vào Core và test bằng xUnit trước, chỉ mở AutoCAD để kiểm tra phần giao diện / bản vẽ.
 
 ## Kiến trúc (chi tiết: docs/architecture.md)

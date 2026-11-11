@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Geometry;
@@ -197,7 +198,7 @@ namespace TPArch.Module.Project.Services
             {
                 using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
                 {
-                    (ObjectId Anchor, PlacedGrid Grid, string AxisId)? owner = GridAxisReader.AnchorOf(tr, reference);
+                    (ObjectId Anchor, PlacedGrid Grid, string AxisId)? owner = GridAxisReader.TryRead(tr, reference) is null ? null : GridAxisReader.AnchorOf(tr, reference); // chỉ block trục — bóng (ADR-0020) giữ grip của chính nó
                     tr.Commit();
                     return owner is null ? ((long, PlacedGrid, string)?)null : (owner.Value.Anchor.Handle.Value, owner.Value.Grid, owner.Value.AxisId);
                 }
@@ -273,7 +274,7 @@ namespace TPArch.Module.Project.Services
             Preview.Clear();
             if (Pending.Count > 0 && sender is Document doc)
             {
-                doc.SendStringToExecute("_" + ProjectCommandNames.GridGripApply + " ", true, false, false);
+                EditSync.SendFollowUp(doc, ProjectCommandNames.GridGripApply);
             }
         }
 

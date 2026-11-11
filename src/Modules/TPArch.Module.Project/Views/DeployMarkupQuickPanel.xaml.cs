@@ -26,6 +26,12 @@ namespace TPArch.Module.Project.Views
 
         private void OnDetailLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitDetailCommand.Execute(null);
 
+        private void OnCalloutNameLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitCalloutNameCommand.Execute(null);
+
         private void OnSheetLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitSheetCommand.Execute(null);
+
+        private void OnWidthLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitWidthCommand.Execute(null);
+
+        private void OnLinetypeScaleLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.CommitLinetypeScaleCommand.Execute(null);
     }
 }

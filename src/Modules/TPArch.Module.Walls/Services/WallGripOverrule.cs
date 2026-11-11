@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
@@ -44,6 +45,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             AddOverrule(RXObject.GetClass(typeof(BlockReference)), this, false);
+            AddOverrule(RXObject.GetClass(typeof(Polyline)), this, false); // tường nét rời: grip tool trên nét tim (ADR-0021)
             Overruling = true;
             _registered = true;
             DocumentCollection documents = AcApp.DocumentManager;
@@ -67,6 +69,7 @@ namespace TPArch.Module.Walls.Services
             try
             {
                 RemoveOverrule(RXObject.GetClass(typeof(BlockReference)), this);
+                RemoveOverrule(RXObject.GetClass(typeof(Polyline)), this);
                 AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
                 AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
                 foreach (Document doc in _attached.ToList())
@@ -257,7 +260,8 @@ namespace TPArch.Module.Walls.Services
 
         private static Wall? ReadWall(Entity entity)
         {
-            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null)
+            // Block tường cũ (I4) hoặc nét tim tường nét rời (ADR-0021); vùng gộp / polyline thường → grip gốc của AutoCAD.
+            if (!(entity is BlockReference || entity is Polyline) || entity.ExtensionDictionary.IsNull || entity.Database is null)
             {
                 return null;
             }
@@ -266,7 +270,7 @@ namespace TPArch.Module.Walls.Services
             {
                 using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
                 {
-                    bool ok = WallReader.TryRead(tr, reference, out Wall wall);
+                    bool ok = WallReader.TryRead(tr, entity, out Wall wall);
                     tr.Commit();
                     return ok ? wall : null;
                 }
@@ -350,7 +354,7 @@ namespace TPArch.Module.Walls.Services
             if (Pending.Count > 0 && sender is Document doc)
             {
                 // Lệnh grip của AutoCAD xong → áp thay đổi bằng lệnh của TP-Arch (một bước UNDO, vẽ lại + trim).
-                doc.SendStringToExecute("_" + WallCommandNames.GripApply + " ", true, false, false);
+                EditSync.SendFollowUp(doc, WallCommandNames.GripApply);
             }
         }
 

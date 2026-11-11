@@ -1,0 +1,182 @@
+# Tường nét rời: polyline kín + hatch theo vật liệu (W1–W5, ADR-0021)
+
+Người dùng (10/11): "tường vẽ ra từ tool sẽ là nét polyline kín và hatch, để người dùng không có tool vẫn có thể chỉnh tường dễ dàng chứ không phải là tường block
+att như hiện tại rất khó điều chỉnh cho người không dùng tool". Thay block tường `TPA_TUONG_…` của I4 (spec `interop/README.md` "Ghi chú I4").
+
+## Người dùng chốt (hỏi từng câu 10/11)
+
+| # | Câu hỏi | Chốt |
+| --- | --- | --- |
+| 1 | Mỗi tường gồm nét gì | **Mỗi lớp cấu tạo một polyline kín + hatch liên kết** (associative) trên layer của lớp; nét tim = line riêng |
+| 2 | Đối tác kéo grip polyline rồi gửi lại | **Hiểu lại thành tường**: dải song song → tính lại tim / dài / bề dày, vẽ lại trát + góc + cửa; hình lạ → giữ hình, báo tab Thay đổi |
+| 3 | Chỗ tường nối nhau | **Gộp tường cùng vật liệu** thành một polyline / hatch (không đường nối) |
+| 4 | Vùng gộp bị sửa | **Dò cạnh → tường**: mỗi cạnh vùng nhớ là mặt / đầu tường nào; dời cạnh → mặt tường đó dời; kéo cạnh đầu → tường dài ra; cạnh lạ → báo |
+| 5 | Thông số (mã kiểu, cao, cao độ chân) | **Chỉ sửa bằng tool** — đối tác chỉ sửa hình |
+
+## Hình vẽ ra trên bản vẽ
+
+```
+Tầng 1, 3 tường gạch T220 trát 2 mặt nối chữ U:
+
+  ┌──────────────────────────────┐   polyline TRÁT NGOÀI (vùng gộp) + hatch trát      layer finish-outer
+  │┌────────────────────────────┐│   polyline LÕI GẠCH (vùng gộp 3 tường) + hatch gạch layer wall-edge / hatch layer wall-hatch
+  ││╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲╲││
+  ││╲╲╲┌──────────────────────┐╲╲││
+  ││╲╲╲│                      │╲╲││   polyline TRÁT TRONG (vùng gộp) + hatch trát       layer finish-inner
+  └┘───┘                      └──┘┘
+   - - - - tim T1 - - - -  (line / polyline riêng mỗi tường, layer tim — mang dữ liệu BIM)
+```
+
+- **Nét tim** (mỗi tường một nét, theo đường vẽ có cung): envelope `tpa.wall` (không đổi schema) + vân tay kind `wall`, BimId = mã tường. Layer `LayerIds.WallAxis`.
+  Là "đối tượng BIM" của tường: COPY nét tim = tường mới (`WallObjects.MakeCopy` như I4), ERASE = xóa tường, MOVE / ROTATE / MIRROR = dời tường (`WallTransform`).
+- **Vùng gộp** (mỗi lớp cấu tạo × vật liệu × layer × mẫu hatch, mỗi nhóm tường chạm nhau trên cùng tầng / không gian): polyline kín biên ngoài + polyline kín mỗi lỗ,
+  layer của lớp; **hatch liên kết** các polyline đó (mẫu / tỉ lệ / góc theo vật liệu, mật độ ADR-0018). Envelope mới `tpa.wallregion` trên polyline biên ngoài:
+  mã các tường trong vùng, **bảng cạnh** (mỗi đoạn: mã tường, vai trò `left | right | start | end | join`, lớp), vân tay hình lúc vẽ. Polyline lỗ + hatch có
+  XData trỏ về vùng. Vân tay kind `wallregion` (không phải đối tượng BIM riêng — đối tác sửa vùng = sửa các tường của nó).
+- **Cửa**: block cửa riêng như I3 (không đổi); vùng gộp khoét chỗ cửa (biên đi vòng qua lỗ mở).
+- **Nét trát trên / dưới, ký hiệu đầu tường…** có trong block cũ: theo lớp tương ứng (polyline vùng của lớp đó).
+
+## Gộp vùng (Core — W1)
+
+1. Mỗi tường → đa giác từng lớp sau khi làm sạch góc (`WallGeometry` + `WallJoiner` hiện có — đã cho đa giác không chồng nhau, chỉ chạm cạnh).
+2. Nhóm theo khóa (tầng, lớp / vật liệu, layer, mẫu hatch) → gộp các đa giác chạm cạnh: chia cung thành đoạn, cắt cạnh tại đỉnh của đa giác khác nằm trên nó (chữ T),
+   bỏ các cặp cạnh trùng ngược chiều, nối cạnh còn lại thành vòng (vòng ngoài ngược chiều kim đồng hồ, lỗ cùng chiều), gộp đoạn thẳng liền thẳng hàng, `ArcFit` gộp
+   lại thành cung. Mỗi đoạn kết quả giữ nguồn (mã tường + vai trò) → bảng cạnh. Không thêm thư viện (ADR-0004).
+3. Thuần, có test: chữ L, T, X, U kín (có lỗ), tường cong, hai vật liệu gặp nhau (hai vùng chung biên), cửa khoét, tường đơn.
+
+## Hiểu lại sửa của đối tác / sửa bằng lệnh AutoCAD (Core — W1, nối vào EditSync W4)
+
+So hình vùng hiện tại với bảng cạnh lúc vẽ (vân tay khác = có sửa):
+
+| Đối tác làm | Tool hiểu |
+| --- | --- |
+| Kéo grip / STRETCH cạnh mặt tường song song d | Mặt đó dời d. Cả hai mặt cùng dời → tường dời (tim theo). Một mặt → bề dày mới → kiểu tường cùng cấu tạo có bề dày đó; không có → báo "chưa có kiểu dày X" |
+| Kéo cạnh đầu tường dọc tim | Tường dài / ngắn lại (cửa giữ vị trí từ đầu kia như grip R2e) |
+| MOVE / ROTATE cả vùng | Mọi tường trong vùng dời / xoay theo |
+| MOVE / COPY / ERASE nét tim | Dời / chép / xóa tường (như block tường I4) |
+| ERASE vùng | Không xóa tường (vùng vẽ lại) — muốn xóa tường thì xóa nét tim; báo một lần ở tab Thay đổi |
+| Thêm đỉnh, cạnh xiên, răng cưa, cạnh không khớp mặt nào | GIỮ hình đối tác (không vẽ đè), mục "chưa hiểu" ở tab Thay đổi: Áp (vẽ lại theo dữ liệu) / Bỏ qua |
+| Polyline kín mới vẽ tay trên layer tường | Nhận nuôi "nét CAD → tường" (I8b) như hiện có |
+
+Sau khi hiểu: cập nhật `tpa.wall`, tự trim (`AutoJoin`), vẽ lại các vùng chứa tường đó + cửa + thống kê. Một lệnh = một bước UNDO (như EditSync hiện có).
+
+## Người dùng tool
+
+- Bấm vùng gộp / hatch / nét tim → chọn **tường gần chỗ bấm nhất** (PointMonitor như chọn cửa) → mini panel tường, dim tạm, grip như R2b / R2e / R2f. Grip tool đặt
+  trên **nét tim** (đầu / góc / tâm cửa); grip gốc của polyline vùng để nguyên (kéo bằng grip gốc = như đối tác sửa → hiểu lại ở trên).
+- Lệnh F1 / CHA1 / TR1 / EX1 / O1 / CO1 / AR1 / BR1 / J1 / X1: chọn tường bằng cách bấm vùng / hatch / tim → tường gần chỗ bấm.
+- Mặt cắt, trích đoạn, kịch bản, 3D, triển khai phòng, thống kê, khối lượng: đọc `tpa.wall` từ nét tim (bỏ đọc block tường). Trích đoạn / kịch bản chép vùng + hatch
+  + tim như nét thường (lọc theo vùng chép).
+
+## Chuyển đổi
+
+Tường block cũ (`*U` / `TPA_TUONG_…`) → lần vẽ lại đầu (sửa tường, ⟳, `TPA_WALL_REGEN`, mở bản vẽ rồi lệnh bất kỳ đụng tường): xóa block reference, tạo nét tim
+(chép envelope + vân tay) + vẽ vùng; dọn định nghĩa block không ai dùng. Không đổi `tpa.wall`.
+
+## Chặng
+
+| Chặng | Nội dung | Nghiệm thu |
+| --- | --- | --- |
+| W1 | Core: gộp vùng theo vật liệu + bảng cạnh (`WallRegions`), hiểu lại vùng sửa (`WallRegionEdits`), test đủ hình (L, T, X, U, cong, 2 vật liệu, cửa) | `dotnet test` xanh |
+| W2 | Vẽ: nét tim mang dữ liệu + vùng + hatch liên kết (`WallRenderer`), đọc tường từ nét tim (`WallReader` / `WallSelection`), chuyển tường cũ; các module đọc tường (mặt cắt, trích đoạn, kịch bản, 3D, triển khai, thống kê) | Bản vẽ cũ ⟳ → tường thành polyline + hatch, mọi bản vẽ phụ đúng như trước |
+| W3 | Chọn / mini panel / dim tạm / grip trên nét tim; lệnh sửa tường chọn bằng vùng / hatch / tim | Mọi thao tác tường của tool như trước |
+| W4 | Hiểu lại sửa bằng lệnh AutoCAD + file đối tác (EditSync, bộ áp, tab Thay đổi "chưa hiểu") | Kéo grip polyline / STRETCH / MOVE → tường BIM đúng hình mới |
+| W5 | Dọn I4 (thuộc tính tường, block tường), tài liệu, mục F | — |
+
+## Ghi chú W1–W3 (đã code 10/11, người dùng duyệt "làm tới W3 rồi test")
+
+- **Core** `Walls/WallRegions.cs` (`Build`, `KeyOf`, `PieceOf`, vai trò cạnh), `WallRegionEdits.cs` (`Interpret` — dùng ở W4), `WallRegionStorage.cs` (`tpa.wallregion`).
+  Test `WallRegionTests` (15). Ở chỗ chuyển tường thẳng hàng (đầu tường a nối mặt tường b) GIỮ đỉnh — mỗi cạnh một nguồn.
+- **Cad** `Walls/WallEntities.cs`: đọc tường từ nét tim (mốc XData 1010 / 1011 → phép dời / xoay / lật) hoặc block cũ; `InSpace` cho mọi module; thẻ XData vùng
+  `TPA_VUNG_TUONG` (tầng, khóa, vai trò outer / hole / hatch / finish, mã tường). `Fingerprints.Stamp(Entity…)`; `EditSync` theo dõi cả nét tim (chỉ Curve có XData
+  `TPA_TUONG`). `SelectionCensus` / `ScenarioViews` coi vùng gộp là Tường.
+- **Module Tường** `WallRenderer` viết lại: nét tim (`Create` / `Update` đổi đỉnh giữ handle / `Erase`), cửa I3 không đổi (chủ = handle nét tim), `FlushRegions`
+  cuối mỗi lệnh dựng lại theo (không gian, tầng): xóa vùng cũ (hatch trước), chuyển block tường cũ cùng tầng (`Replaced` cũ → mới, phiên sửa đổi theo), gộp,
+  vẽ polyline biên / lỗ (layer mép) + hatch liên kết (layer hatch, dưới cùng) + nét trát rời. `TouchSpace` khi nét tim bị ERASE bằng lệnh AutoCAD.
+  `WallSelection` (nét tim / vùng / hatch / nét trát → tường; bấm = tường gần điểm bấm), `WallSelectionWatcher` (con trỏ), grip overrule cả Polyline (nét tim),
+  `KeepCarrierSelection` sau sửa nhanh / grip, lệnh nét CAD → tường bỏ qua nét của tool. Các module đọc tường (sàn, phòng, lanh tô, mặt cắt, dim, triển khai) nhận nét tim.
+- Thử AutoCAD 2021 (kịch bản): 5 block tường → 5 nét tim, 10 vùng + 10 hatch liên kết, 35 nét trát, 5 cửa giữ; vẽ lại lần 2 không thừa; MOVE nét tim 3000 + đồng bộ →
+  tường giữ chỗ mới, vùng tách đúng.
+- **Chưa (W4 / W5)**: đọc lại vùng gộp / hatch bị kéo grip / STRETCH (hiện vẽ lại theo dữ liệu ở lần sửa sau — ghi F 822); lớp trát chưa thành polyline kín + hatch
+  (vẫn nét rời như trước, trát vốn không hatch); bộ áp đối tác cho tường nét rời (quét vân tay nét tim); sửa đỉnh nét tim bằng PEDIT / Properties chưa đọc lại; dọn code I4.
+
+## Ghi chú W4 (đã code 11/11 — sửa bằng lệnh AutoCAD trong phiên)
+
+- **Core** `WallRegionEdits` thêm: `Drawn` (vòng như tool vẽ — `ArcFit.Compress` gom cung, giữ nguồn từng đỉnh), `InterpretDrawn` (so cả bulge; vòng có cung chỉ hiểu
+  dời / xoay cả vòng), dời / xoay cả vòng (`Moved` + `Map`). Mặt tường: MỌI cạnh cùng nguồn phải dời bằng nhau (cạnh không dời = 0) — mặt bị chữ T / cột chia mà chỉ
+  kéo một đoạn → không hiểu. `WallRegionApply.Apply` (vùng + polyline hiện tại + tường → bản sao tường đã sửa): dời / xoay cả vùng → `WallTransform`; một mặt dời →
+  bề dày mới, tim giữa hai mặt (`Justification = Center`), kiểu cùng vật liệu có bề dày đó (`WallTypeRules.Match`), không có → tường thành **thông số riêng** + ghi chú
+  "chưa có kiểu dày X"; hai mặt dời bằng nhau → tường dời ngang; cạnh đầu tường → `WallGripRules.MoveVertex` (cửa giữ chỗ, như grip R2e); cạnh má cửa / chỗ nối, mặt
+  chạm nhau, kết quả không hợp lệ (`WallValidator`) → không hiểu. Tường còn mảnh ở vùng KHÔNG bị sửa (cửa / cột chia tường thành nhiều vùng — tham số `shared`):
+  dời / đổi mặt → không hiểu, kéo đầu thì được. `SameResult`: một tường ở nhiều vùng cùng bị sửa (STRETCH qua cửa, dời cả tầng) — các vùng phải cho cùng kết quả
+  (lệch số &lt; 0,001), khác → không hiểu. Test `WallRegionApplyTests` (17).
+- **Cad** thẻ vòng `TPA_VUNG_TUONG` thêm handle chính nó + handle biên ngoài + số thứ tự vòng (`WallEntities.TagRegion` / `RegionLoopTag`): COPY giữ chuỗi handle cũ →
+  nhận ra bản sao. `EditSync.Mark` theo dõi cả vòng vùng (bỏ qua ngay khi lệnh TPA_ đang chạy, trước khi đọc XData). `CarrierMap` coi phép biến đổi không cứng
+  (STRETCH bắt một phần mốc 1011, SCALE) là "không dời".
+- **Module Tường** `Services/WallRegionScanner` (chỉ Model / Layout): vòng bị ERASE → vẽ lại; bản COPY → bỏ (vẽ lại); vòng bị sửa → `RegionState` (dữ liệu vùng, polyline
+  từng vòng, vùng láng giềng cùng tầng). `TPA_OPENING_SYNC(_AUTO)` bước 0 `SyncRegions`: nét tim của tường trong vùng cũng dời / chép → theo nét tim (vẽ lại vùng);
+  tính mọi vùng rồi mới áp; vùng không áp được (không hiểu / xung đột / nét tim dời) → vùng khác đổi CÙNG tường đó cũng không áp (lặp tới khi ổn định — một mảnh
+  không được dời cả tường làm mất hình mảnh kia); hiểu → tường cập nhật + vẽ lại + tự trim; **không hiểu → GIỮ hình người dùng vẽ** (`WallRenderer.Keep`: lệnh đó không
+  dựng lại tầng trừ khi tầng phải vẽ lại — tường đổi, vùng bị xóa / chép, nét tim bị xóa (`TouchLevel`, `TouchSpace(force)`); cảnh báo nói đúng giữ hay đã vẽ lại) +
+  cảnh báo (thông báo nhỏ + dòng lệnh); lần sau tường tầng đó được vẽ lại (sửa tường, ⟳ Vẽ lại tường) → vùng về theo dữ liệu.
+- Thử AutoCAD 2021 (kịch bản): tường mới không cửa — đẩy mặt 50 → dày 80 → 130, tim giữa, ghi chú "chưa có kiểu dày 130"; MOVE vùng 1000 → tường dời 1000; MOVE
+  mọi vùng của tầng 500 → mọi nét tim dời đúng 500 (cột đứng yên nên tường cắt ở mặt cột cũ — đúng); mảnh tường bị cửa chia: MOVE / đẩy mặt / ROTATE → giữ hình +
+  cảnh báo; ERASE / COPY vùng → vẽ lại; kéo lệch một đỉnh → giữ hình qua hai lần đồng bộ; ⟳ Vẽ lại tường → về theo dữ liệu.
+- Người dùng thử OK 11/11 (F 826–833). Một tường bị cửa chia thành nhiều vùng: muốn dời / đổi dày phải sửa CẢ các vùng (hoặc dùng tool / nét tim).
+
+## Ghi chú W4b (đã code 11/11 — file đối tác gửi lại)
+
+Người dùng chốt 11/11 (hỏi từng câu):
+1. **Mỗi tường một dòng** ở bảng Thay đổi: "Tường (T1) — Dày: 80 → 130 (kiểu T130 / thông số riêng)", "Dài", "Vị trí: dời …", "Góc xoay" — áp từng tường được. Vùng
+   không hiểu → một dòng "Vùng tường (tên tường) — Chưa hiểu: lý do".
+2. **"Áp hết" gồm cả dòng chưa hiểu**: quét file đang mở → vẽ lại vùng theo tường (bỏ hình đã sửa); quét file đối tác → tường của bạn giữ nguyên (không có gì để áp).
+   Không chọn dòng đó = giữ hình (file đang mở).
+
+Cách làm:
+- **Nét tim** có vân tay từ W2 → `Fingerprints.ScanModel` quét cả nét tim (`CaptureCarrier`: vị trí / góc / lật suy từ mốc XData 1010 / 1011) → MOVE / ROTATE / MIRROR /
+  COPY / ERASE nét tim thành dòng "Tường" như block tường I4 (bộ áp `WallPartnerApplier` có sẵn: `WallSync.ApplyPose`); mục lục `TPA_INDEX` có nét tim → biết tường bị xóa.
+- **Vùng gộp** không có vân tay → nguồn thay đổi thêm `IPartnerChangeSource` (`PartnerChangeSources`, lớp Cad; module Đối tác gọi trong `Scan` / `ScanSelf`) — module Tường
+  cài `WallRegionPartnerSource`: `WallRegionScanner.Find` trên bản vẽ đó → `WallRegionApply` (tường đọc từ nét tim trong CHÍNH file đó = lúc gửi) → Core
+  `WallRegionBatch.Decide` (chung với `TPA_OPENING_SYNC`: không hiểu / xung đột / chặn lan) → dòng tường (`PartnerChange.Payload` = `WallRegionPatch` trước / sau) hoặc
+  dòng "Vùng tường" (`BimKinds.WallRegion`). Tường có nét tim cũng dời / chép → bỏ dòng vùng (dòng nét tim lo).
+- **Ghép với file của bạn** (`Resolve`): tường theo mã; không còn → xung đột; dữ liệu tường của bạn khác lúc gửi (`WallRegionChanges.SameShape`) → xung đột "Bạn cũng đã sửa
+  tường này sau khi gửi" (không tự áp — nguyên tắc 4 ADR-0011).
+- **Áp** dòng tường: `WallRegionChanges.Merge` (hình đối tác + mã / liên kết cửa của bạn) → kiểm tra hợp lệ → vẽ lại + tự trim các tường cùng không gian
+  (`WallCommands.JoinChanges`) → kiểm tra còn đọc được. Dòng "Vùng tường" (file đang mở): `TouchLevel` → vẽ lại vùng của tầng.
+- **File đang mở**: vòng bị ERASE không còn trong file đã lưu → tường (nét tim không dời) không thuộc vùng nào của tầng = vùng bị xóa → một dòng mỗi tầng; nét tim bị xóa →
+  vẽ lại vùng các tầng có vùng chứa tường đó (`WallRegionScanner.LevelsOf`, mọi Model / Layout). Xung đột so TOÀN BỘ dữ liệu tường của bạn với lúc gửi (trừ chỗ
+  nối / handle cửa) — bạn thêm cửa, đổi cao / kiểu sau khi gửi → không tự áp.
+- Thử AutoCAD 2021 (kịch bản + UI Automation bấm bảng): quét file đang mở — đẩy mặt + kéo lệch → 2 dòng, Áp hết → dày 130 + vùng lệch vẽ lại; quét file đối tác (SAVEAS
+  bản đối tác, sửa, lưu; UNDO về trước khi sửa, SAVEAS bản của tôi) — MOVE nét tim 300 + đẩy mặt + kéo lệch → 3 dòng, Áp hết → tường dời 300, dày 130, tường kia giữ.
+- **Chưa (W5)**: sửa đỉnh nét tim (PEDIT / grip trên nét tim của đối tác), lớp trát thành polyline kín, dọn I4.
+
+## Ghi chú W5 (người dùng chốt 11/11 — "làm w5")
+
+Người dùng chốt (hỏi từng câu):
+1. **Lớp trát = vùng kín, KHÔNG hatch** — polyline kín gộp theo loại trát (trong / ngoài) như lõi tường; bản vẽ nhìn như hiện nay; đối tác kéo grip mặt trát → tool hiểu
+   thành đổi bề dày trát.
+2. **Sửa đỉnh nét tim** (grip / PEDIT / Properties bằng AutoCAD thường) → **nét tim mới = đường vẽ tường** (kể cả thêm / bớt đỉnh, cung); cửa giữ đúng chỗ trên bản
+   vẽ (chiếu lên nét mới, như grip R2e); cửa rời khỏi thân tường / tường không hợp lệ → trả nét tim về như cũ + báo.
+
+Chia hai phần (phần trát lớn — dựng dải trát cho mọi trường hợp góc / chữ T / cửa vữa bọc má / đầu tường bọc vữa / bo góc + đọc lại):
+
+### W5a (đã code 11/11)
+- Core `WallAxisEdits` (`Drawn` = nét tim như tool vẽ, `Apply`): nét tim vẽ ở đường TIM (đường vẽ lệch `CenterOffset`) → đường vẽ = nét tim lệch ngược (đoạn thẳng);
+  tường cong vẽ lệch tim → chuyển thành vẽ từ tim (hình không đổi, có ghi chú). Tâm cửa trên đường tim cũ chiếu lên đường mới; lệch quá nửa bề dày → không áp. Chỗ nối giữ
+  nguyên — tự trim tính lại (như grip). Test `WallAxisEditsTests` (10).
+- Nhận ra SỬA ĐỈNH (`WallAxisEdits.Matches`, Cad `WallEntities.VertexEdit`): so nét tim với nét tim tool vẽ từ dữ liệu GỐC (chưa gộp phép dời) qua phép dời / xoay / lật của mốc
+  — MOVE / ROTATE / MIRROR (giữ thứ tự đỉnh, đổi dấu bulge) / REVERSE / tường kín bắt đầu ở đỉnh khác KHÔNG tính; SCALE → không áp ("tường không co giãn được"),
+  trả về như cũ; STRETCH bắt cả mốc → đọc trên dữ liệu gốc (cửa ở chỗ cũ). Vân tay nét tim bị sửa đỉnh không báo dời (tránh hai dòng một tường).
+- Trong phiên: `TPA_OPENING_SYNC` bước 0b (sau vùng gộp — STRETCH bắt cả hai thì vùng áp trước) + `OpeningRefScanner.AxisEdit` / `NeedsSync`; lỗi → vẽ lại (nét tim về
+  như cũ) + báo. `WallEntities.CarrierVertices`.
+- File đối tác / file đang mở: `WallRegionPartnerSource` đọc nét tim bị sửa đỉnh TRƯỚC vùng → dòng tường "Dài / Đường vẽ: 2 → 3 đỉnh…" (`Payload` như W4b); không áp được
+  → dòng "Chưa hiểu" (áp = vẽ lại tường theo dữ liệu). Vùng của tường đó bỏ dòng riêng.
+- Dọn I4: bỏ `WallObjects.BlockName` / `AttributeValues` / `WallAttributeTags`, `WallSync.ApplyAttributes` (+ test). Block tường CŨ chưa chuyển bị sửa thuộc tính → không áp
+  (ADR-0021: thông số chỉ sửa bằng tool): đồng bộ vẽ lại (chuyển sang nét rời) + báo; bộ áp đối tác bỏ qua + báo. Nhận ra block `TPA_TUONG_…` cũ vẫn giữ (chuyển đổi).
+- Thử AutoCAD 2021 (kịch bản): đồng bộ tay ngay sau ⟳ không báo sai tường nào; kéo đỉnh cuối 6000 → 7000, thêm đỉnh (gấp khúc), dồn đỉnh về một điểm (trả về + báo);
+  quét file đối tác có nét tim bị kéo đỉnh → dòng "Dài: 6000 → 7000", Áp hết → tường dài 7000. Sau review: MIRROR / REVERSE không báo gì, SCALE 1.5 → báo + trả về,
+  đẩy mặt vùng rồi gõ đồng bộ tay → chỉ "theo vùng" (dày 130), nét tim không kéo ngược.
+
+### W5b (chưa làm)
+- Lớp trát thành vùng kín không hatch (Core dựng dải trát từng tường → gộp theo loại trát + tầng như lõi, layer trát trong / ngoài) + đọc lại khi đối tác kéo mặt trát
+  (bề dày trát mới).

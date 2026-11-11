@@ -132,11 +132,14 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("KT-08", callout.Attributes.Single(a => a.Tag == DeployMarkupRules.SheetTag).Value);
             Assert.True(callout.At.X > 3500 && callout.At.Y > 3500); // ngoài góc trên phải
 
-            List<Segment2> leader = drawing.View.Lines.Select(l => l.Line).ToList();
-            Assert.Equal(2, leader.Count);
-            Vector2 end = leader[1].End;
+            DeployLeader leader = drawing.View.Leaders.Single();
+            Assert.Equal(3, leader.Points.Count); // chấm → khuỷu → mép vòng
+            Assert.Equal(DeployMarkupRules.LeaderDotPaper, leader.ArrowPaper);
+            Assert.Equal(DeployMarkupRules.CalloutId, leader.Source.Id);
             List<Vector2> box = drawing.View.Polylines.Single().Points;
-            Assert.Contains(Polyline2.Segments(box, true), s => s.DistanceTo(end) < 1e-6);
+            Assert.Contains(Polyline2.Segments(box, true), s => s.DistanceTo(leader.Points[0]) < 1e-6); // chấm nằm trên nét đứt
+            Assert.Equal(DeployMarkupRules.CalloutRadius * 50, leader.Points[2].DistanceTo(callout.At), 6); // chạm vòng trong (Ø800 ở 1/100)
+            Assert.Empty(drawing.View.Lines);
             Assert.Equal("03", markup.LastDetail);
             Assert.Equal("KT-08", markup.LastSheet);
         }
@@ -190,8 +193,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(movedCallout, second.Callout);
             Assert.Equal("7", second.Detail);
             Assert.Equal("KT-09", second.Sheet); // số bản vẽ chưa sửa tay → theo khung mới
-            Assert.Equal(2, second.View.Lines.Count); // leader nối lại tới chỗ mới
-            Assert.True(second.View.Lines[0].Line.Start.X < -1000);
+            DeployLeader leader = second.View.Leaders.Single(); // leader nối lại tới chỗ mới
+            Assert.True(leader.Points[leader.Points.Count - 1].X < -1000);
         }
 
         [Fact]
@@ -285,13 +288,14 @@ namespace TPArch.Core.Tests.Project
             Assert.True(symbol.Attributes[0].Position.Y > 0 && symbol.Attributes[1].Position.X > 0); // 1 trên, 2 phải
             Assert.Equal(6, symbol.Lines.Count); // 4 cạnh thoi + 2 đường chéo
             Assert.Single(symbol.Circles);
-            Assert.Equal(3.25, symbol.Circles[0].Radius); // Block 1:1: R = 3.25 (D = 6.5) -> nhân Scale=100 ra D=650
+            Assert.Equal(3.5, symbol.Circles[0].Radius); // Block 1:1: R = 3.5 (D = 7) -> nhân Scale=100 ra D=700
             Assert.Equal(2, symbol.Attributes[0].Height); // Block 1:1: chữ cao 2 -> nhân Scale=100 ra chữ 200
             Assert.Equal(100, symbol.Scale); // Tỷ lệ 1/100 -> Scale X/Y/Z = 100
-            Assert.Equal(new Vector2(0, 0.90), symbol.Attributes[0].Position);
-            Assert.Equal(new Vector2(1.95, -1.0), symbol.Attributes[1].Position);
-            Assert.Equal(new Vector2(0, -2.90), symbol.Attributes[2].Position);
-            Assert.Equal(new Vector2(-1.95, -1.0), symbol.Attributes[3].Position);
+            Assert.True(new Vector2(0, 1.05).DistanceTo(symbol.Attributes[0].Position) < 1e-9);
+            Assert.True(new Vector2(2.1, -1.0).DistanceTo(symbol.Attributes[1].Position) < 1e-9);
+            Assert.True(new Vector2(0, -3.05).DistanceTo(symbol.Attributes[2].Position) < 1e-9);
+            Assert.True(new Vector2(-2.1, -1.0).DistanceTo(symbol.Attributes[3].Position) < 1e-9);
+            Assert.True(Math.Abs((DeployMarkupRules.DiamondHalf(100) / 100) - (3.5 * Math.Sqrt(2))) < 1e-9);
             Assert.Equal(0.8, symbol.Attributes[0].WidthFactor); // Width factor: 0.8
             Assert.True(symbol.Attributes[0].UseCenterJustification); // Justification: Center
             Assert.Equal("Arial", symbol.Attributes[0].TextStyle); // Text Style: Arial
@@ -301,6 +305,158 @@ namespace TPArch.Core.Tests.Project
 
             // Tắt / bật mặt cắt hoặc đổi tỷ lệ: cùng một định nghĩa block chuẩn 1:1.
             Assert.Equal(symbol.BlockName, DeployMarkupRules.ElevationSymbol(Vector2.Zero, new[] { "A", "B", "C", "D" }, 50, 0).BlockName);
+        }
+
+        [Fact]
+        public void Callout_Symbol_Is_Paper_Block_Scaled_By_Drawing_Scale()
+        {
+            DeploySymbol symbol = DeployMarkupRules.CalloutSymbol(new Vector2(10, 20), "CT1", "KT.01.01", 100, "CHI TIẾT PHÒNG P2", -1);
+
+            Assert.Equal(100, symbol.Scale); // 1/100 → Scale X/Y/Z = 100
+            Assert.Equal(new[] { 4.0, 4.5 }, symbol.Circles.Select(c => c.Radius)); // Ø800 + Ø900, cùng layer ký hiệu (ByBlock)
+            Assert.Equal(new Vector2(-4, 0), symbol.Lines.Single().Start); // vạch ngang chia đôi
+            Assert.Equal(new Vector2(4, 0), symbol.Lines.Single().End);
+            Assert.Equal(new[] { DeployMarkupRules.DetailTag, DeployMarkupRules.SheetTag, DeployMarkupRules.TitleTag }, symbol.Attributes.Select(a => a.Tag));
+            Assert.Equal(new[] { "CT1", "KT.01.01", "CHI TIẾT PHÒNG P2" }, symbol.Attributes.Select(a => a.Value));
+            Assert.Equal(new[] { 2.0, 1.5, 2.0 }, symbol.Attributes.Select(a => a.Height)); // 200 / 150 / 200 ở 1/100
+            Assert.All(symbol.Attributes, a =>
+            {
+                Assert.Equal(0.8, a.WidthFactor);
+                Assert.Equal("Arial", a.TextStyle);
+            });
+            Assert.True(symbol.Attributes[0].UseCenterJustification && symbol.Attributes[1].UseCenterJustification);
+            Assert.True(new Vector2(0, 0.5).DistanceTo(symbol.Attributes[0].Position) < 1e-9); // chân chữ trên cách vạch 0,5
+            Assert.True(new Vector2(0, -2.0).DistanceTo(symbol.Attributes[1].Position) < 1e-9); // đỉnh chữ dưới (cao 1,5) cách vạch 0,5
+
+            DeployAttribute title = symbol.Attributes[2];
+            Assert.False(title.Centered);
+            Assert.True(title.RightAligned); // bên trái vòng: căn phải sát vòng ngoài
+            Assert.True(new Vector2(-5.5, 0.5).DistanceTo(title.Position) < 1e-9);
+            DeployAttribute right = DeployMarkupRules.CalloutSymbol(Vector2.Zero, "1", "2", 100, "X", 1).Attributes[2];
+            Assert.False(right.RightAligned);
+            Assert.True(new Vector2(5.5, 0.5).DistanceTo(right.Position) < 1e-9);
+
+            Assert.StartsWith("TPA_TK_TRICH_", symbol.BlockName);
+            Assert.Equal(symbol.BlockName, DeployMarkupRules.CalloutSymbol(Vector2.Zero, "02", "—", 50, "", -1).BlockName); // mọi tỷ lệ / chữ: một định nghĩa
+            Assert.Equal(450, symbol.ScaledBounds().Max.Y, 6); // vòng ngoài R 4,5 × 100
+        }
+
+        [Fact]
+        public void Old_Tool_Symbol_Blocks_Are_Outdated_But_Custom_Blocks_Are_Not()
+        {
+            string callout = DeployMarkupRules.CalloutSymbol(Vector2.Zero, "1", "2", 50).BlockName;
+            string elev = DeployMarkupRules.ElevationSymbol(Vector2.Zero, new[] { "A", "", "", "" }, 50, 0).BlockName;
+
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, callout));
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, DeployMarkupRules.CalloutSymbol(Vector2.Zero, "1", "2", 50, "A", 1).BlockName)); // bản tên bên phải
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.ElevId, elev));
+            Assert.True(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, "TPA_TK_TRICH_0badc0de")); // mẫu trước 10/11
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, "KH_TRICH")); // block tự vẽ
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.BoxId, "TPA_TK_TRICH_0badc0de"));
+            Assert.False(DeployMarkupRules.IsOutdatedBlock(DeployMarkupRules.CalloutId, null));
+        }
+
+        [Fact]
+        public void Leader_Dot_Lies_On_Rounded_Box_Not_Sharp_Corner()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            var markup = new DeployMarkup { RadiusPaper = 6 }; // bo R300 ở 1:50
+            DeployMarkupDrawing drawing = DeployMarkupRules.Build(input, markup);
+
+            Vector2 dot = drawing.View.Leaders.Single().Points[0];
+            // Góc nhọn (3500, 3500) nằm NGOÀI cung bo; chấm phải nằm trên cung: cách tâm cung (3200, 3200) đúng R300.
+            Assert.True(dot.DistanceTo(new Vector2(3500, 3500)) > 50);
+            Assert.Equal(300, dot.DistanceTo(new Vector2(3200, 3200)), 0);
+        }
+
+        [Fact]
+        public void Title_Lengthens_Shoulder_And_Edits_Are_Kept()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            input.AutoTitle = DeployMarkupRules.AutoTitle("PHÒNG NGỦ P2");
+            var markup = new DeployMarkup { Number = 1 };
+            DeployMarkupDrawing drawing = DeployMarkupRules.Build(input, markup);
+
+            Assert.Equal("CHI TIẾT PHÒNG NGỦ P2", drawing.Title);
+            DeploySymbol callout = drawing.View.Symbols.Single(s => s.Kind == DeploySymbolKinds.Callout);
+            Assert.Equal("CHI TIẾT PHÒNG NGỦ P2", callout.Value(DeployMarkupRules.TitleTag));
+            List<Vector2> leader = drawing.View.Leaders.Single().Points;
+            Vector2 start = leader[leader.Count - 1];
+            Vector2 elbow = leader[leader.Count - 2];
+            Assert.Equal(DeployMarkupRules.ShoulderPaper(drawing.Title) * 50, start.DistanceTo(elbow), 6); // vai ngang dài theo chữ
+            Assert.True(DeployMarkupRules.ShoulderPaper(drawing.Title) > DeployMarkupRules.ShoulderPaper(""));
+            Assert.Equal(DeployMarkupRules.CalloutRadius, DeployMarkupRules.ShoulderPaper(" "));
+
+            // Sửa chữ tên (EATTEDIT) → giữ khi vẽ lại; "Vẽ lại cả nét sửa tay" → về tự.
+            Assert.False(DeployMarkupRules.AdoptCallout(markup, drawing.Callout, null, null, "CHI TIẾT PHÒNG NGỦ P2"));
+            Assert.True(DeployMarkupRules.AdoptCallout(markup, drawing.Callout, null, null, "CHI TIẾT WC"));
+            Assert.Equal("CHI TIẾT WC", DeployMarkupRules.Build(input, markup).Title);
+            DeployMarkupRules.ResetEdits(markup);
+            Assert.Equal("CHI TIẾT PHÒNG NGỦ P2", DeployMarkupRules.Build(input, markup).Title);
+            Assert.Equal(string.Empty, DeployMarkupRules.AutoTitle(" "));
+        }
+
+        [Fact]
+        public void Flatten_Keeps_Corners_And_Splits_Arcs_In_Order()
+        {
+            DeployPolyline box = DeployMarkupRules.Rounded(Square(1000), 100);
+            List<Vector2> path = DeployMarkupRules.Flatten(box, 1);
+
+            Assert.True(path.Count > box.Points.Count);
+            Assert.All(path, p => Assert.True(p.X >= -1e-6 && p.X <= 1000 + 1e-6 && p.Y >= -1e-6 && p.Y <= 1000 + 1e-6));
+            Assert.All(Polyline2.Segments(path, true), s => Assert.True(s.Vector.Length < 800 + 1e-6)); // đúng thứ tự: không đoạn nào nhảy chéo
+            foreach (Vector2 corner in Square(1000))
+            {
+                Assert.DoesNotContain(path, p => p.DistanceTo(corner) < 40); // góc nhọn không còn — điểm giữa cung cách góc 41,4
+            }
+        }
+
+        [Fact]
+        public void Slot_At_Cursor_Follows_Direction_From_Symbol_Center_And_Rotation()
+        {
+            var c = new Vector2(1000, 2000);
+            Assert.Equal(0, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(10, 200))); // trên
+            Assert.Equal(1, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(200, -10))); // phải
+            Assert.Equal(2, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(0, -5))); // dưới
+            Assert.Equal(3, DeployMarkupRules.SlotAt(c, 0, c + new Vector2(-300, 40))); // trái
+            Assert.Equal(-1, DeployMarkupRules.SlotAt(c, 0, c)); // đúng tâm
+
+            // Ký hiệu xoay 90° (phòng xoay): ô "trên" của ký hiệu nằm phía trái thật.
+            Assert.Equal(0, DeployMarkupRules.SlotAt(c, Math.PI / 2, c + new Vector2(-200, 0)));
+            Assert.Equal(1, DeployMarkupRules.SlotAt(c, Math.PI / 2, c + new Vector2(0, 200)));
+        }
+
+        [Fact]
+        public void Sheet_Target_Follows_Hand_Edited_Number_Then_Own_Sheet()
+        {
+            var frames = new List<(long, string)> { (11, "BV-12"), (22, "bv-13 "), (0, "BV-14") };
+            var markup = new DeployMarkup();
+
+            Assert.Equal(5, DeployMarkupRules.SheetTarget(markup, 5, frames)); // số tự → khung của bộ
+            markup.SheetText = "BV-13";
+            Assert.Equal(22, DeployMarkupRules.SheetTarget(markup, 5, frames)); // số sửa tay → khung số đó
+            markup.SheetText = "BV-99";
+            Assert.Equal(5, DeployMarkupRules.SheetTarget(markup, 5, frames)); // không có khung số đó → khung của bộ
+            markup.SheetText = "BV-14";
+            Assert.Equal(0, DeployMarkupRules.SheetTarget(markup, 0, frames)); // chưa đặt khung
+        }
+
+        [Fact]
+        public void Leader_Points_Start_On_Box_And_Skip_Elbow_On_Box()
+        {
+            List<Vector2> box = Square(1000);
+
+            List<Vector2> bent = DeployMarkupRules.LeaderPoints(new Vector2(1500, 1300), 100, box);
+            Assert.Equal(3, bent.Count);
+            Assert.True(bent[0].DistanceTo(new Vector2(1000, 1000)) < 1e-9); // góc gần khuỷu nhất
+            Assert.True(bent[1].DistanceTo(new Vector2(1300, 1300)) < 1e-9);
+            Assert.True(bent[2].DistanceTo(new Vector2(1400, 1300)) < 1e-9);
+
+            List<Vector2> straight = DeployMarkupRules.LeaderPoints(new Vector2(1200, 500), 100, box);
+            Assert.Equal(2, straight.Count); // khuỷu nằm trên nét đứt → một đoạn thẳng
+            Assert.True(straight[0].DistanceTo(new Vector2(1000, 500)) < 1e-9);
+
+            Assert.Empty(DeployMarkupRules.LeaderPoints(Vector2.Zero, 100, new List<Vector2>()));
         }
 
         [Fact]
@@ -316,13 +472,15 @@ namespace TPArch.Core.Tests.Project
             markup.BoxHidden = true;
             DeployMarkupDrawing hidden = DeployMarkupRules.Build(input, markup);
             Assert.Empty(hidden.View.Polylines);
-            Assert.NotEmpty(hidden.View.Lines); // leader vẫn có
+            Assert.NotEmpty(hidden.View.Leaders); // leader vẫn có
         }
 
         [Fact]
         public void Style_Applies_To_All_But_Custom_Keeps_Its_Box()
         {
-            var style = new DeployMarkupStyle { OffsetPaper = 8, RadiusPaper = 2, BoxHidden = true, ElevSymbol = "KH_HUONG", CalloutSymbol = "KH_TRICH" };
+            var style = new DeployMarkupStyle { OffsetPaper = 8, RadiusPaper = 2, ElevSymbol = "KH_HUONG", CalloutSymbol = "KH_TRICH" };
+            style.Line.WidthPaper = 0.35;
+            style.Line.Linetype = "HIDDEN";
             var shared = new DeployMarkup();
             var custom = new DeployMarkup { Custom = true, OffsetPaper = 3 };
 
@@ -330,11 +488,89 @@ namespace TPArch.Core.Tests.Project
             DeployMarkupRules.ApplyStyle(custom, style);
 
             Assert.Equal(8, shared.OffsetPaper);
-            Assert.True(shared.BoxHidden);
+            Assert.Equal(0.35, shared.Line.WidthPaper);
+            Assert.Equal("HIDDEN", shared.Line.Linetype);
+            Assert.NotSame(style.Line, shared.Line); // bản sao — sửa riêng sau này không đổi kiểu chung
             Assert.Equal(3, custom.OffsetPaper);
-            Assert.False(custom.BoxHidden);
+            Assert.Equal(DeployLineStyle.DefaultWidthPaper, custom.Line.WidthPaper);
             Assert.Equal("KH_HUONG", custom.ElevSymbol); // mẫu ký hiệu luôn theo kiểu chung
             Assert.Equal("KH_TRICH", DeployMarkupRules.StyleOf(shared).CalloutSymbol);
+            Assert.Equal("HIDDEN", DeployMarkupRules.StyleOf(shared).Line.Linetype);
+        }
+
+        [Fact]
+        public void Style_Never_Hides_Or_Shows_Box_Hide_Is_Per_Room()
+        {
+            var hidden = new DeployMarkup { BoxHidden = true };
+            var shown = new DeployMarkup();
+
+            DeployMarkupRules.ApplyStyle(hidden, new DeployMarkupStyle());
+            DeployMarkupRules.ApplyStyle(shown, new DeployMarkupStyle());
+
+            Assert.True(hidden.BoxHidden);
+            Assert.False(shown.BoxHidden);
+        }
+
+        [Fact]
+        public void Old_Data_Hidden_By_Shared_Style_Shows_Again_Custom_Hide_Kept()
+        {
+            // Trước V4b: "Ẩn nét đứt" là kiểu chung → bộ không đặt riêng bị ẩn (lỗi 09/11: phòng mới không có nét đứt, không bấm được để hiện lại).
+            DeployMarkup shared = JsonCodec.Deserialize<DeployMarkup>("{\"boxHidden\":true,\"custom\":false}");
+            DeployMarkup custom = JsonCodec.Deserialize<DeployMarkup>("{\"boxHidden\":true,\"custom\":true}");
+            DeployMarkup current = JsonCodec.Deserialize<DeployMarkup>(JsonCodec.Serialize(new DeployMarkup { BoxHidden = true }));
+
+            Assert.False(shared.BoxHidden);
+            Assert.True(custom.BoxHidden);
+            Assert.True(current.BoxHidden); // ẩn riêng bằng con mắt (dữ liệu mới) giữ nguyên
+            Assert.True(shared.HideLocal);
+            Assert.Equal(DeployLineStyle.DefaultWidthPaper, shared.Line.WidthPaper); // dữ liệu cũ nhận nét mặc định
+        }
+
+        [Fact]
+        public void Old_Shared_Style_With_BoxHidden_Is_Ignored()
+        {
+            DeployMarkupStyle style = JsonCodec.Deserialize<DeployMarkupStyle>("{\"offsetPaper\":6,\"radiusPaper\":6,\"boxHidden\":true}");
+            var markup = new DeployMarkup();
+
+            DeployMarkupRules.ApplyStyle(markup, style);
+
+            Assert.False(markup.BoxHidden);
+            Assert.Equal(DeployLineStyle.DefaultWidthPaper, style.Line.WidthPaper);
+        }
+
+        [Fact]
+        public void Box_Carries_Width_In_Paper_Times_Scale_And_Line_Style()
+        {
+            DeployMarkupInput input = Input(Square(3000));
+            input.Scale = 50;
+            var markup = new DeployMarkup();
+            markup.Line.Linetype = "DASHED2";
+            markup.Line.Layer = "A_Symbol";
+            markup.Line.Color = 3;
+            markup.Line.LinetypeScale = 12;
+
+            DeployPolyline box = DeployMarkupRules.Build(input, markup).View.Polylines.Single();
+
+            Assert.Equal(12.5, box.Width, 6); // 0,25 mm giấy × 50
+            Assert.NotNull(box.Line);
+            Assert.Equal("DASHED2", box.Line!.Linetype);
+            Assert.Equal("A_Symbol", box.Line.Layer);
+            Assert.Equal(3, box.Line.Color);
+            Assert.Equal(12, box.Line.LinetypeScale);
+        }
+
+        [Fact]
+        public void Line_Style_Normalizes_Bad_Values()
+        {
+            DeployLineStyle line = JsonCodec.Deserialize<DeployLineStyle>("{\"widthPaper\":-1,\"linetype\":\" HIDDEN \",\"linetypeScale\":-5,\"layer\":null,\"color\":999}");
+
+            Assert.Equal(0, line.WidthPaper);
+            Assert.Equal("HIDDEN", line.Linetype);
+            Assert.Equal(0, line.LinetypeScale);
+            Assert.Equal(string.Empty, line.Layer);
+            Assert.Equal(DeployLineStyle.ByLayer, line.Color);
+            Assert.Equal(0, new DeployLineStyle { WidthPaper = 0 }.Width(100));
+            Assert.Equal(25, new DeployLineStyle().Width(100), 6);
         }
 
         [Fact]

@@ -50,6 +50,15 @@ namespace TPArch.Module.Walls.Services
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Tường block cũ vừa chuyển sang nét tim (ADR-0021 — handle mới): giữ phiên sửa trỏ đúng tường.</summary>
+        public void ReplaceHandle(long old, long fresh)
+        {
+            if (old != fresh && _handles.Contains(old))
+            {
+                _handles = _handles.Select(h => h == old ? fresh : h).Distinct().ToList();
+            }
+        }
+
         // ------------------------------------------------------------------ Cửa (spec opening.md)
 
         /// <summary>Tab gán: thông số cửa đang hiện ở nhóm 4.</summary>

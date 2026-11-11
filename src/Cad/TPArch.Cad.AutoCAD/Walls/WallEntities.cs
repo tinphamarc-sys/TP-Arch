@@ -1,0 +1,395 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Walls;
+
+namespace TPArch.Cad.AutoCAD.Walls
+{
+    /// <summary>
+    /// Đối tượng tường trên bản vẽ (ADR-0021 — tường nét rời): <b>nét tim</b> (Polyline, layer tim) mang dữ liệu <c>tpa.wall</c> + vân tay; <b>vùng gộp</b> (polyline kín biên
+    /// ngoài / lỗ + hatch liên kết) có XData <see cref="RegionApp"/>. Đọc được cả tường block cũ (I4, <c>TPA_TUONG_…</c> / <c>*U</c>) — mọi module đọc tường qua đây.
+    /// MOVE / ROTATE / MIRROR / SCALE nét tim bằng lệnh AutoCAD: 3 điểm mốc XData kiểu "world position" (1011) đi theo đối tượng, so với điểm gốc (1010) → phép biến đổi,
+    /// gộp vào đường vẽ khi đọc (như BlockTransform của block tường cũ).
+    /// </summary>
+    public static class WallEntities
+    {
+        /// <summary>XData mốc biến đổi trên nét tim.</summary>
+        public const string CarrierApp = "TPA_TUONG";
+
+        /// <summary>XData trên nét / hatch của vùng gộp và nét trát rời: phiên bản, tầng, khóa nhóm, vai trò, mã tường (nét trát).</summary>
+        public const string RegionApp = "TPA_VUNG_TUONG";
+
+        public const string RoleOuter = "outer";
+
+        public const string RoleHole = "hole";
+
+        public const string RoleHatch = "hatch";
+
+        /// <summary>Nét trát / nắp trát rời của một tường (vẽ lại cùng vùng).</summary>
+        public const string RoleFinish = "finish";
+
+        private const string Version = "1";
+
+        private const double MarkLength = 1000;
+
+        /// <summary>Đối tượng mang dữ liệu tường (nét tim mới hoặc block tường cũ) — không giải mã JSON.</summary>
+        public static bool IsWall(Transaction tr, DBObject obj) =>
+            (obj is BlockReference || obj is Curve) && !obj.ExtensionDictionary.IsNull && WallStorage.IsWall(EnvelopeStore.Read(tr, obj));
+
+        /// <summary>Nét tim của tường nét rời (không phải block cũ).</summary>
+        public static bool IsCarrier(Transaction tr, DBObject obj) => obj is Curve && IsWall(tr, obj);
+
+        /// <summary>
+        /// Đọc tường (đường vẽ đã gộp phép dời / xoay / lật của đối tượng). False nếu không phải tường. Ném <see cref="System.IO.InvalidDataException"/> nếu dữ liệu hỏng.
+        /// </summary>
+        public static bool TryRead(Transaction tr, DBObject obj, out Wall wall)
+        {
+            wall = null!;
+            if (!(obj is BlockReference || obj is Curve) || obj.ExtensionDictionary.IsNull)
+            {
+                return false;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+            if (!WallStorage.IsWall(envelope))
+            {
+                return false;
+            }
+
+            wall = WallStorage.Serializer.Unwrap(envelope!);
+            if (obj is BlockReference reference)
+            {
+                Matrix3d transform = reference.BlockTransform;
+                if (!transform.IsEqualTo(Matrix3d.Identity))
+                {
+                    CoordinateSystem3d cs = transform.CoordinateSystem3d;
+                    bool mirrored = cs.Xaxis.CrossProduct(cs.Yaxis).DotProduct(Vector3d.ZAxis) < 0;
+                    WallTransform.Apply(wall, p => new Point3d(p.X, p.Y, 0).TransformBy(transform).ToVector2(), mirrored);
+                }
+            }
+            else if (CarrierMap(obj) is { } map)
+            {
+                WallTransform.Apply(wall, map.Map, map.Mirrored);
+            }
+
+            return true;
+        }
+
+        private static readonly Autodesk.AutoCAD.Runtime.RXClass ReferenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+
+        private static readonly Autodesk.AutoCAD.Runtime.RXClass CurveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
+
+        /// <summary>
+        /// Mọi tường trong một không gian (nét tim mới + block cũ), đường vẽ đã gộp phép dời / xoay / lật; tường hỏng dữ liệu bị bỏ qua. Dùng cho mọi module đọc tường.
+        /// </summary>
+        public static List<(ObjectId Id, Wall Wall)> InSpace(Transaction tr, ObjectId spaceId)
+        {
+            var result = new List<(ObjectId, Wall)>();
+            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
+            foreach (ObjectId id in space)
+            {
+                if (id.IsErased || !(id.ObjectClass.IsDerivedFrom(ReferenceClass) || id.ObjectClass.IsDerivedFrom(CurveClass)))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (TryRead(tr, tr.GetObject(id, OpenMode.ForRead), out Wall wall))
+                    {
+                        result.Add((id, wall));
+                    }
+                }
+                catch (System.Exception)
+                {
+                    // Tường hỏng dữ liệu: bỏ qua.
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Đỉnh + bulge của nét tim (polyline phẳng trên mặt XY; pháp tuyến −Z → đổi dấu bulge) — so với đường tim tool vẽ để biết bị sửa đỉnh (W5a). Null nếu không
+        /// phải polyline 2D.
+        /// </summary>
+        public static List<BulgePoint>? CarrierVertices(DBObject obj, out bool closed)
+        {
+            closed = false;
+            if (!(obj is Polyline polyline) || !polyline.Normal.IsParallelTo(Vector3d.ZAxis))
+            {
+                return null;
+            }
+
+            closed = polyline.Closed;
+            bool flipped = polyline.Normal.Z < 0;
+            var points = new List<BulgePoint>();
+            for (int i = 0; i < polyline.NumberOfVertices; i++)
+            {
+                Point3d point = polyline.GetPoint3dAt(i);
+                double bulge = polyline.GetBulgeAt(i);
+                points.Add(new BulgePoint(new Vector2(point.X, point.Y), flipped ? -bulge : bulge));
+            }
+
+            return points;
+        }
+
+        /// <summary>
+        /// Nét tim polyline bị SỬA ĐỈNH (grip / PEDIT / Properties / STRETCH một phần) hoặc bị SCALE (W5a) — so với nét tim tool vẽ từ dữ liệu gốc qua phép dời / xoay /
+        /// lật của mốc (<see cref="WallAxisEdits.Matches"/>: MOVE / ROTATE / MIRROR / REVERSE không tính). Null = không phải nét tim / chưa bị sửa đỉnh.
+        /// </summary>
+        public static CarrierVertexEdit? VertexEdit(Transaction tr, DBObject obj)
+        {
+            if (!(obj is Polyline) || !(ReadRaw(tr, obj) is Wall raw) || !(CarrierVertices(obj, out bool closed) is List<BulgePoint> vertices))
+            {
+                return null;
+            }
+
+            double? scale = CarrierScale(obj);
+            (Func<Vector2, Vector2> Map, bool Mirrored)? map = CarrierMap(obj);
+            if (scale is null)
+            {
+                try
+                {
+                    if (WallAxisEdits.Matches(raw, vertices, closed, map?.Map, map?.Mirrored ?? false))
+                    {
+                        return null;
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    return null; // dữ liệu tường không hợp lệ — vẽ lại sẽ báo
+                }
+            }
+
+            return new CarrierVertexEdit(raw, vertices, closed, scale, map != null);
+        }
+
+        /// <summary>Dữ liệu tường trên nét tim như tool ghi (CHƯA gộp phép dời của mốc) — null nếu không phải tường / dữ liệu hỏng.</summary>
+        public static Wall? ReadRaw(Transaction tr, DBObject obj)
+        {
+            if (!(obj is Curve) || obj.ExtensionDictionary.IsNull)
+            {
+                return null;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+            if (!WallStorage.IsWall(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return WallStorage.Serializer.Unwrap(envelope!);
+            }
+            catch (System.IO.InvalidDataException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Nét tim bị SCALE (mốc vẫn vuông góc, cùng tỷ lệ khác 1) → tỷ lệ; tường không co giãn được (W5a). Null = không bị SCALE.</summary>
+        public static double? CarrierScale(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(CarrierApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<Point3d> current = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataWorldXCoordinate).Select(v => (Point3d)v.Value).ToList();
+                if (current.Count < 3)
+                {
+                    return null;
+                }
+
+                Vector2 c = current[0].ToVector2();
+                Vector2 x = (current[1].ToVector2() - c) / MarkLength;
+                Vector2 y = (current[2].ToVector2() - c) / MarkLength;
+                bool uniform = Math.Abs(x.Length - y.Length) <= 1e-3 * Math.Max(x.Length, 1) && Math.Abs(x.Dot(y)) <= 1e-3 * Math.Max(x.Length * y.Length, 1);
+                return uniform && Math.Abs(x.Length - 1) > 1e-3 && x.Length > 1e-6 ? x.Length : (double?)null;
+            }
+        }
+
+        /// <summary>Phép biến đổi đã áp lên nét tim từ lần tool vẽ (null = chưa đổi / không có mốc).</summary>
+        public static (Func<Vector2, Vector2> Map, bool Mirrored)? CarrierMap(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(CarrierApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<Point3d> original = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataXCoordinate).Select(v => (Point3d)v.Value).ToList();
+                List<Point3d> current = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataWorldXCoordinate).Select(v => (Point3d)v.Value).ToList();
+                if (original.Count < 3 || current.Count < 3)
+                {
+                    return null;
+                }
+
+                if (original.Zip(current, (a, b) => a.DistanceTo(b)).All(d => d <= 1e-6))
+                {
+                    return null;
+                }
+
+                Vector2 o = original[0].ToVector2();
+                Vector2 c = current[0].ToVector2();
+                Vector2 x = (current[1].ToVector2() - c) / MarkLength;
+                Vector2 y = (current[2].ToVector2() - c) / MarkLength;
+                if (Math.Abs(x.Length - 1) > 1e-3 || Math.Abs(y.Length - 1) > 1e-3 || Math.Abs(x.Dot(y)) > 1e-3)
+                {
+                    // Không cứng: STRETCH bắt một phần mốc (XData 1011 đi theo STRETCH) hoặc SCALE → coi như không dời (tường không co giãn;
+                    // vùng gộp bị kéo theo thì đọc theo vùng — W4). Tool vẽ lại sẽ đặt lại mốc.
+                    return null;
+                }
+
+                Vector2 Map(Vector2 p) => c + (x * (p.X - o.X)) + (y * (p.Y - o.Y));
+                return (Map, x.Cross(y) < 0);
+            }
+        }
+
+        /// <summary>Đặt lại mốc biến đổi trên nét tim (sau mỗi lần tool vẽ — đường vẽ trong dữ liệu đã đúng chỗ).</summary>
+        public static void Mark(Transaction tr, Entity carrier, Vector2 origin)
+        {
+            SymbolTables.EnsureRegApp(tr, carrier.Database, CarrierApp);
+            var o = new Point3d(origin.X, origin.Y, 0);
+            var ox = new Point3d(origin.X + MarkLength, origin.Y, 0);
+            var oy = new Point3d(origin.X, origin.Y + MarkLength, 0);
+            using (var buffer = new ResultBuffer(
+                new TypedValue((int)DxfCode.ExtendedDataRegAppName, CarrierApp),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, Version),
+                new TypedValue((int)DxfCode.ExtendedDataXCoordinate, o),
+                new TypedValue((int)DxfCode.ExtendedDataXCoordinate, ox),
+                new TypedValue((int)DxfCode.ExtendedDataXCoordinate, oy),
+                new TypedValue((int)DxfCode.ExtendedDataWorldXCoordinate, o),
+                new TypedValue((int)DxfCode.ExtendedDataWorldXCoordinate, ox),
+                new TypedValue((int)DxfCode.ExtendedDataWorldXCoordinate, oy)))
+            {
+                carrier.XData = buffer;
+            }
+        }
+
+        /// <summary>Thẻ vùng gộp / nét trát rời: (tầng, khóa nhóm, vai trò, mã tường); null nếu không phải.</summary>
+        public static (string Level, string Key, string Role, string WallId)? RegionTag(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(RegionApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<string> values = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataAsciiString).Select(v => v.Value as string ?? string.Empty).ToList();
+                return values.Count >= 4 && values[0] == Version
+                    ? (values[1], values[2], values[3], values.Count > 4 ? values[4] : string.Empty)
+                    : ((string, string, string, string)?)null;
+            }
+        }
+
+        /// <param name="outer">Vòng vùng gộp (outer / hole): handle polyline biên ngoài (chính nó nếu là biên ngoài) — để tìm dữ liệu vùng.</param>
+        /// <param name="index">Vòng thứ mấy trong <see cref="WallRegionData.Loops"/> (0 = biên ngoài); −1 = không phải vòng.</param>
+        public static void TagRegion(Transaction tr, Entity entity, string level, string key, string role, string wallId = "", long outer = 0, int index = -1)
+        {
+            SymbolTables.EnsureRegApp(tr, entity.Database, RegionApp);
+            var values = new List<TypedValue>
+            {
+                new TypedValue((int)DxfCode.ExtendedDataRegAppName, RegionApp),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, Version),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, level ?? string.Empty),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, key ?? string.Empty),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, role ?? string.Empty),
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, wallId ?? string.Empty),
+            };
+            if (index >= 0)
+            {
+                // Handle lúc vẽ ghi bằng chữ (COPY giữ nguyên chữ → nhận ra bản sao), handle biên ngoài, số thứ tự vòng (W4).
+                values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, entity.Handle.Value.ToString("X", CultureInfo.InvariantCulture)));
+                values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, outer.ToString("X", CultureInfo.InvariantCulture)));
+                values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, index.ToString(CultureInfo.InvariantCulture)));
+            }
+
+            using (var buffer = new ResultBuffer(values.ToArray()))
+            {
+                entity.XData = buffer;
+            }
+        }
+
+        /// <summary>Vòng vùng gộp: (handle lúc vẽ, handle biên ngoài, số thứ tự vòng); null nếu không phải / vẽ trước W4.</summary>
+        public static (long Self, long Outer, int Index)? RegionLoopTag(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(RegionApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<string> values = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataAsciiString).Select(v => v.Value as string ?? string.Empty).ToList();
+                return values.Count >= 8 && values[0] == Version
+                    && long.TryParse(values[5], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long self)
+                    && long.TryParse(values[6], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long outer)
+                    && int.TryParse(values[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out int index)
+                    ? (self, outer, index)
+                    : ((long, long, int)?)null;
+            }
+        }
+
+        /// <summary>Dữ liệu vùng gộp trên polyline biên ngoài (null nếu không có / hỏng).</summary>
+        public static WallRegionData? ReadRegion(Transaction tr, DBObject obj)
+        {
+            if (obj.ExtensionDictionary.IsNull)
+            {
+                return null;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+            if (!WallRegionStorage.IsRegion(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return WallRegionStorage.Serializer.Unwrap(envelope!);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>Nét tim bị sửa đỉnh / SCALE (<see cref="WallEntities.VertexEdit"/>).</summary>
+    public sealed class CarrierVertexEdit
+    {
+        public CarrierVertexEdit(Wall raw, List<BulgePoint> vertices, bool closed, double? scale, bool moved)
+        {
+            Raw = raw;
+            Vertices = vertices;
+            Closed = closed;
+            Scale = scale;
+            Moved = moved;
+        }
+
+        /// <summary>Dữ liệu tường như tool ghi (chưa gộp phép dời) — nền để đọc nét tim mới (cửa ở chỗ cũ trên bản vẽ).</summary>
+        public Wall Raw { get; }
+
+        public List<BulgePoint> Vertices { get; }
+
+        public bool Closed { get; }
+
+        /// <summary>Bị SCALE (tỷ lệ) → không áp: tường không co giãn được.</summary>
+        public double? Scale { get; }
+
+        /// <summary>Mốc cũng bị dời (STRETCH bắt cả mốc / MOVE rồi sửa đỉnh).</summary>
+        public bool Moved { get; }
+    }
+}

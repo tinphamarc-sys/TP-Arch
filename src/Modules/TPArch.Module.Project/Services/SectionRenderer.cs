@@ -271,8 +271,7 @@ namespace TPArch.Module.Project.Services
 
             foreach ((Vector2 bubble, string name) in layout.Bubbles)
             {
-                Add(block, new Circle(bubble.ToPoint3d(), Vector3d.ZAxis, layout.BubbleRadius), text);
-                AddText(block, name, bubble, TextHeight, text, centered: true);
+                AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
             }
 
             foreach (DimLine dim in layout.Dims)
@@ -353,15 +352,16 @@ namespace TPArch.Module.Project.Services
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim (ADR-0021)
             var result = new List<List<SectionSolid>>();
             foreach (ObjectId id in model)
             {
-                if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {
                     continue;
                 }
 
-                var reference = (BlockReference)_tr.GetObject(id, OpenMode.ForRead);
+                var reference = (Entity)_tr.GetObject(id, OpenMode.ForRead);
                 if (reference.ExtensionDictionary.IsNull || !reference.Visible)
                 {
                     continue;

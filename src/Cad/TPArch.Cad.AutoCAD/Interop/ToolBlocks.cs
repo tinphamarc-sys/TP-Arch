@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Interop;
@@ -14,6 +15,14 @@ namespace TPArch.Cad.AutoCAD.Interop
     /// </summary>
     public static class ToolBlocks
     {
+        /// <summary>
+        /// Block tool tạo trong từng giao dịch: GetBlockReferenceIds KHÔNG thấy tham chiếu tạo trong giao dịch đang mở (kể cả forceValidity; IsNewObject = false) → hàm dọn
+        /// coi block mới là mồ côi và xóa (lỗi 09/11: COPY trục báo "chép trục → trục mới" nhưng trục mới biến mất). Dọn bỏ qua block có trong danh sách này.
+        /// </summary>
+        private static readonly ConditionalWeakTable<Transaction, HashSet<ObjectId>> Created = new ConditionalWeakTable<Transaction, HashSet<ObjectId>>();
+
+        private static bool CreatedIn(Transaction tr, ObjectId id) => Created.TryGetValue(tr, out HashSet<ObjectId>? made) && made.Contains(id);
+
         public static int CountLiveReferences(BlockTableRecord block) =>
             block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
 
@@ -33,6 +42,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             var block = new BlockTableRecord { Name = FreeName(tr, db, name, ObjectId.Null), Origin = Point3d.Origin, Comments = comment };
             ObjectId id = table.Add(block);
             tr.AddNewlyCreatedDBObject(block, true);
+            Created.GetOrCreateValue(tr).Add(id);
             return id;
         }
 
@@ -104,7 +114,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-            if ((block.IsAnonymous || block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
+            if (!CreatedIn(tr, blockId) && (block.IsAnonymous || block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
             {
                 block.UpgradeOpen();
                 block.Erase();
@@ -123,7 +133,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                if (prefixes.Any(p => block.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
+                if (!CreatedIn(tr, id) && prefixes.Any(p => block.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
                 {
                     block.UpgradeOpen();
                     block.Erase();

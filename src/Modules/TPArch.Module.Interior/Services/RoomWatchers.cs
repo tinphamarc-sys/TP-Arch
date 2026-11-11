@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
@@ -147,7 +148,7 @@ namespace TPArch.Module.Interior.Services
 
                     if (any)
                     {
-                        doc.SendStringToExecute(InteriorCommandNames.RoomUpdate + "\n", false, false, false);
+                        EditSync.SendFollowUp(doc, InteriorCommandNames.RoomUpdate, false);
                     }
                 }
                 catch (System.Exception ex)

@@ -110,6 +110,30 @@ namespace TPArch.Core.Project
 
         /// <summary>Bề dày đều (global width) theo đơn vị bản vẽ; 0 = nét theo layer.</summary>
         public double Width { get; set; }
+
+        /// <summary>Kiểu nét / tỉ lệ nét / layer / màu riêng (nét đứt bao phòng — V4b); null = theo loại nét <see cref="Kind"/>.</summary>
+        public DeployLineStyle? Line { get; set; }
+    }
+
+    /// <summary>
+    /// Leader (đối tượng Leader của AutoCAD — đối tác kéo grip được): điểm ĐẦU là đầu chấm tròn (nằm trên nét được chỉ), điểm cuối chạm ký hiệu. Chấm
+    /// <see cref="ArrowPaper"/> mm giấy × tỷ lệ bản vẽ (kiểu dim của leader).
+    /// </summary>
+    public sealed class DeployLeader
+    {
+        public DeployLeader(IEnumerable<Vector2> points, double arrowPaper, DeploySource source)
+        {
+            Points = (points ?? Enumerable.Empty<Vector2>()).ToList();
+            ArrowPaper = arrowPaper > 0 ? arrowPaper : 1;
+            Source = source;
+        }
+
+        public List<Vector2> Points { get; }
+
+        /// <summary>Cỡ chấm đầu leader (mm giấy).</summary>
+        public double ArrowPaper { get; }
+
+        public DeploySource Source { get; }
     }
 
     public sealed class DeployText
@@ -172,6 +196,9 @@ namespace TPArch.Core.Project
 
         /// <summary>true = Justification Center (AutoCAD: TextCenter + TextBase, chân chữ căn giữa); false = Middle Center (TextCenter + TextVerticalMid).</summary>
         public bool UseCenterJustification { get; set; }
+
+        /// <summary>Chỉ khi <see cref="Centered"/> = false: true = căn PHẢI, chân chữ tại <see cref="Position"/> (Justification Right).</summary>
+        public bool RightAligned { get; set; }
     }
 
     /// <summary>Loại ký hiệu + tiền tố tên block.</summary>
@@ -191,6 +218,9 @@ namespace TPArch.Core.Project
         /// <summary>Ký hiệu trích đoạn trên mặt bằng gốc (workflow v2 V3).</summary>
         public const string Callout = "callout";
 
+        /// <summary>Bóng trục trong mặt bằng bộ triển khai — chèn block bóng dùng chung với lưới (ADR-0020).</summary>
+        public const string GridBubble = "gridbubble";
+
         public static string Prefix(string kind) => kind switch
         {
             RoomTag => "TPA_TK_TAG_",
@@ -198,6 +228,7 @@ namespace TPArch.Core.Project
             Level => "TPA_TK_COS_",
             Elevation => "TPA_TK_HUONG_",
             Callout => "TPA_TK_TRICH_",
+            GridBubble => TPArch.Core.Grids.GridBubble.BlockPrefix,
             _ => "TPA_TK_MA_",
         };
     }
@@ -264,6 +295,14 @@ namespace TPArch.Core.Project
             }
         }
 
+        /// <summary>Khung bao quanh <see cref="At"/> đã nhân <see cref="Scale"/> (block 1:1 chèn với Scale = tỷ lệ) — dùng cho khung bao hình, bấm chọn.</summary>
+        public (Vector2 Min, Vector2 Max) ScaledBounds()
+        {
+            (Vector2 min, Vector2 max) = LocalBounds();
+            double k = CustomBlock.Length == 0 && Scale > 0 ? Scale : 1;
+            return (min * k, max * k);
+        }
+
         /// <summary>Khung bao trong toạ độ block (chữ ước bề rộng theo giá trị).</summary>
         public (Vector2 Min, Vector2 Max) LocalBounds()
         {
@@ -275,7 +314,7 @@ namespace TPArch.Core.Project
             foreach (DeployAttribute a in Attributes)
             {
                 double w = ViewRules.EstimateWidth(a.Value, a.Height);
-                Vector2 left = a.Centered ? a.Position - new Vector2(w / 2, a.Height / 2) : a.Position;
+                Vector2 left = a.Centered ? a.Position - new Vector2(w / 2, a.Height / 2) : a.RightAligned ? a.Position - new Vector2(w, 0) : a.Position;
                 points.Add(left);
                 points.Add(left + new Vector2(w, a.Height));
             }
@@ -290,6 +329,22 @@ namespace TPArch.Core.Project
 
         /// <summary>Giá trị thuộc tính theo tên (rỗng nếu không có).</summary>
         public string Value(string tag) => Attributes.FirstOrDefault(a => a.Tag == tag)?.Value ?? string.Empty;
+
+        /// <summary>
+        /// Bóng trục (ADR-0020, <see cref="TPArch.Core.Grids.GridBubble"/>): hình 1:1 mm giấy (vòng Ø7 / Ø8 + 4 vạch, chữ 3,5 căn Middle), Scale = tỷ lệ của hình.
+        /// Bản vẽ chèn block bóng dùng chung với lưới; hình ở đây cho xem trước + khung bao.
+        /// </summary>
+        public static DeploySymbol GridBubble(Vector2 at, string name, double scale)
+        {
+            var symbol = new DeploySymbol(DeploySymbolKinds.GridBubble, at) { Scale = scale > 0 ? scale : 1 };
+            symbol.Circles.Add((Vector2.Zero, TPArch.Core.Grids.GridBubble.InnerRadius));
+            symbol.Circles.Add((Vector2.Zero, TPArch.Core.Grids.GridBubble.OuterRadius));
+            symbol.Lines.AddRange(TPArch.Core.Grids.GridBubble.Ticks());
+            symbol.Attributes.Add(new DeployAttribute(TPArch.Core.Grids.GridAxisObjects.NameTag, "Tên trục", (name ?? string.Empty).Trim(), Vector2.Zero,
+                TPArch.Core.Grids.GridBubble.TextHeight, centered: true, widthFactor: TPArch.Core.Grids.GridBubble.WidthFactor,
+                textStyle: TPArch.Core.Grids.GridBubble.TextStyle));
+            return symbol;
+        }
 
         /// <summary>Ký hiệu cos: tam giác mũi xuống tại gốc + gạch ngang + thuộc tính COS (căn trái phía trên).</summary>
         public static DeploySymbol LevelMark(Vector2 at, string cos, double t)
@@ -478,6 +533,9 @@ namespace TPArch.Core.Project
         public int EdgeIndex { get; set; } = -1;
 
         public List<DeployLine> Lines { get; } = new List<DeployLine>();
+
+        /// <summary>Leader có chấm tròn (ký hiệu trích đoạn → nét đứt bao phòng).</summary>
+        public List<DeployLeader> Leaders { get; } = new List<DeployLeader>();
 
         public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
 
@@ -823,7 +881,7 @@ namespace TPArch.Core.Project
             string scaleText = ViewRules.ScaleText(scale);
             Describe(input, drawing);
 
-            drawing.Views.Add(Plan(input, analysis, deploy, drawing.Elevations, t, scaleText, null, null));
+            drawing.Views.Add(Plan(input, analysis, deploy, drawing.Elevations, t, scale, scaleText, null, null));
             foreach (RoomDeployElevation e in drawing.Elevations.Where(e => e.Enabled))
             {
                 drawing.Views.Add(Section(input, analysis, deploy, e, t, scaleText));
@@ -838,7 +896,7 @@ namespace TPArch.Core.Project
                     continue;
                 }
 
-                drawing.Views.Add(Plan(input, analysis, deploy, drawing.Elevations, t, scaleText, template.Id, template.Name));
+                drawing.Views.Add(Plan(input, analysis, deploy, drawing.Elevations, t, scale, scaleText, template.Id, template.Name));
             }
 
             foreach (RoomViewDrawing view in drawing.Views)
@@ -1049,7 +1107,7 @@ namespace TPArch.Core.Project
 
         // ---------- Mặt bằng (sinh từ dữ liệu, cắt theo khung chữ nhật — TK9) ----------
 
-        private static RoomViewDrawing Plan(RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, IReadOnlyList<RoomDeployElevation> elevations, double t,
+        private static RoomViewDrawing Plan(RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, IReadOnlyList<RoomDeployElevation> elevations, double t, double scale,
             string scaleText, string? templateId, string? templateName)
         {
             Room room = input.Room;
@@ -1294,7 +1352,7 @@ namespace TPArch.Core.Project
             // Trục: cắt theo khung, bóng ngoài chuỗi dim.
             if (input.Grid != null)
             {
-                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, gap + (deploy.ShowDims && main ? t * 5.5 : t), t);
+                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, gap + (deploy.ShowDims && main ? t * 5.5 : t), scale);
             }
 
             // Viền bao TOÀN BỘ hình (cả dim, trục, tag) — không cắt ngang đường gióng (TK13); tên hình ở dưới viền.
@@ -1446,7 +1504,7 @@ namespace TPArch.Core.Project
             }
         }
 
-        private static void PlanAxes(RoomViewDrawing view, GridSystem grid, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double a1, double b1, double reach, double t)
+        private static void PlanAxes(RoomViewDrawing view, GridSystem grid, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double a1, double b1, double reach, double scale)
         {
             GridLayoutResult layout;
             try
@@ -1458,7 +1516,8 @@ namespace TPArch.Core.Project
                 return;
             }
 
-            double r = t * 1.1;
+            // Bóng (ADR-0020): block 1:1 mm giấy × tỷ lệ của hình; nét trục dừng ở đầu vạch (tâm bóng cách đầu nét = đầu vạch).
+            double tick = TPArch.Core.Grids.GridBubble.Reach(scale);
             foreach (LaidOutAxis axis in layout.Axes.Where(a => !a.Curve.IsArc))
             {
                 Vector2 p = axis.Curve.Start - o;
@@ -1466,11 +1525,10 @@ namespace TPArch.Core.Project
                 var s = new Segment2(new Vector2(p.Dot(u), p.Dot(v)), new Vector2(q.Dot(u), q.Dot(v)));
                 Vector2 d = s.Direction;
                 bool alongV = Math.Abs(d.Y) >= Math.Abs(d.X);
-                double ext = reach + (2 * r);
 
                 // Kéo dài trục qua khung ở phía có bóng (dưới / trái), cắt theo khung nới.
                 var longSeg = new Segment2(s.Start - (d * 1e6), s.End + (d * 1e6));
-                Segment2? clipped = PolygonClip.Segment(longSeg, alongV ? a0 : a0 - ext, alongV ? b0 - ext : b0, a1, b1);
+                Segment2? clipped = PolygonClip.Segment(longSeg, alongV ? a0 : a0 - reach, alongV ? b0 - reach : b0, a1, b1);
                 if (clipped is null)
                 {
                     continue;
@@ -1484,9 +1542,8 @@ namespace TPArch.Core.Project
                 }
 
                 view.Lines.Add(new DeployLine(new Segment2((u * c.Start.X) + (v * c.Start.Y), (u * c.End.X) + (v * c.End.Y)), DeployStroke.Axis));
-                Vector2 bubble = alongV ? (u * coord) + (v * (b0 - ext + r)) : (u * (a0 - ext + r)) + (v * coord);
-                view.Circles.Add((bubble, r));
-                view.Texts.Add(new DeployText(axis.Name, bubble, t));
+                Vector2 bubble = alongV ? (u * coord) + (v * (b0 - reach - tick)) : (u * (a0 - reach - tick)) + (v * coord);
+                view.Symbols.Add(DeploySymbol.GridBubble(bubble, axis.Name, scale));
             }
         }
 
@@ -2344,6 +2401,7 @@ namespace TPArch.Core.Project
         {
             var points = new List<Vector2>();
             points.AddRange(view.Lines.SelectMany(l => new[] { l.Line.Start, l.Line.End }));
+            points.AddRange(view.Leaders.SelectMany(l => l.Points));
             points.AddRange(view.Hatches.SelectMany(h => h.Outer));
             points.AddRange(view.Polylines.SelectMany(p => p.Points));
             points.AddRange(view.Footprints.SelectMany(f => f));
@@ -2375,7 +2433,7 @@ namespace TPArch.Core.Project
 
             foreach (DeploySymbol symbol in view.Symbols)
             {
-                (Vector2 min, Vector2 max) = symbol.LocalBounds();
+                (Vector2 min, Vector2 max) = symbol.ScaledBounds();
                 points.Add(symbol.At + min);
                 points.Add(symbol.At + max);
             }

@@ -877,6 +877,61 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 788 | Chọn block chỉ có 2 / 3 thuộc tính làm mẫu hướng nhìn; chọn block ẩn danh / ký hiệu mẫu của tool | Báo lý do (cần 4 thuộc tính / chọn block có tên), không đổi gì |
 | 789 | Mở bản vẽ KHÁC, triển khai phòng; rồi gửi file cho máy không có thư viện (hoặc đổi tên thư mục Symbols), mở, bấm ⟳ | Bản vẽ khác dùng luôn mẫu tự vẽ (chép từ thư viện); máy không có thư viện vẫn vẽ đúng block của bạn (thông tin mẫu lưu trong bản vẽ) |
 | 790 | Panel trích đoạn → Mẫu → chọn block trích đoạn tự vẽ (2 thuộc tính trên / dưới); chọn 2 phòng cùng lúc rồi sửa số | Mọi trích đoạn đổi mẫu, leader vẫn chạm nét đứt; sửa số áp cho cả 2 phòng, panel vẫn mở sau khi sửa |
+| 791 | Sau khi cài bản có TPArch.Loader (THU-NHANH): mở AutoCAD bình thường | TP-Arch nạp như cũ (palette, lệnh TPA_*); dòng lệnh KHÔNG có chữ "bản thử" |
+| 792 | AutoCAD làm việc đang mở → bấm `THU-SONG-SONG.bat` (lần đầu kéo thả file .dwg thử vào) | Mở AutoCAD thứ hai với file thử, dòng lệnh "TP-Arch bản thử: …"; AutoCAD làm việc vẫn chạy |
+| 793 | AutoCAD thử đang mở → bấm `THU-SONG-SONG.bat` lần nữa | Chỉ AutoCAD thử bị đóng rồi mở lại; AutoCAD làm việc không đổi |
+| 794 | Bộ triển khai đã có ở 1:100 → bấm ⟳; triển khai phòng mới | Ký hiệu hướng nhìn vòng tròn Ø 700 (hình thoi to theo), chữ A–D vẫn nằm giữa 4 ô, không chạm viền / đường chéo |
+| 795 | Bản vẽ có lưới cũ → mở bảng Lưới trục, bấm Lưu (hoặc sửa một trục) | Bóng trục đổi sang ký hiệu mới: vòng đậm vàng Ø700 + vòng mảnh Ø800 + 4 vạch (1:100), chữ Arial to; nét trục dừng ở đầu vạch |
+| 796 | Bấm vào một bóng trục → Properties | Block TPA_BONG_TRUC_…, Scale X = tỷ lệ bản vẽ (1:100 → 100), Scale Uniformly; mini panel / grip là của trục đó |
+| 797 | Bấm đúp bóng → sửa tên A thành A1 → OK | Trục đổi tên A1, bóng đầu kia (nếu có) + mặt cắt / trích đoạn / dim theo tên mới |
+| 798 | ERASE riêng một bóng; MOVE riêng một bóng | Sau lệnh, bóng hiện lại / về chỗ cũ (bóng không mang nghĩa BIM riêng) |
+| 799 | Mặt cắt, trích đoạn, bộ triển khai phòng có trục → ⟳ | Bóng trục cùng ký hiệu mới, cỡ theo tỷ lệ khung |
+| 800 | Chọn một trục + bóng của nó → COPY lên 1500 → bấm đúp bóng bản chép, gõ K5 | Sau lệnh có trục mới K5 song song (nét + bóng), bản chép thừa tự dọn |
+| 801 | Mở tab Cửa (hoặc tab bất kỳ) → bấm chọn ký hiệu / cửa / tường rồi Esc bỏ chọn, lặp vài lần | Dòng dưới tên tab đổi giữa mô tả và "đang chọn …" nhưng nút, danh sách bên dưới đứng yên, không nhảy |
+| 802 | Bản vẽ có phòng bị mất nét đứt (như P3) → bấm ⟳ | Nét đứt hiện lại; mọi nét đứt dày hơn chút (0,25 mm giấy — 12,5 ở 1:50) |
+| 803 | Bấm ký hiệu trích đoạn của một phòng → bấm nút con mắt "Nét đứt" | Nét đứt phòng đó ẩn, icon đổi mắt gạch; bấm lại → hiện; phòng khác không đổi |
+| 804 | Bấm nét đứt → panel: nút gạt Mọi phòng / Phòng này; đổi Cách tường ở "Mọi phòng" rồi ở "Phòng này" | Mọi phòng: mọi nét đứt đổi (trừ phòng đặt riêng); Phòng này: chỉ nét đang chọn; bấm lại Mọi phòng = về kiểu chung |
+| 805 | Bấm ⚙ cạnh tên panel → đổi Độ dày 0,5, Kiểu nét HIDDEN, Tỉ lệ nét 10, Layer, Màu 3 | Nét đứt đổi ngay theo phạm vi; ⚙ tô cam khi đang mở; mở lại AutoCAD phần Nét vẫn mở / đóng như lần trước |
+| 806 | Triển khai một phòng mới | Có nét đứt (không còn bị ẩn theo thiết lập cũ), nét theo kiểu chung (độ dày / kiểu nét đã chọn ở "Mọi phòng") |
+| 807 | Bản vẽ có bộ triển khai cũ → chạy một lệnh bất kỳ / bấm ⟳ | Ký hiệu trích đoạn đổi sang mẫu mới: vòng Ø800 + Ø900 (1:100) cùng màu layer ký hiệu, vạch ngang, số chi tiết cao 200, số bản vẽ cao 150, tên "CHI TIẾT …" trên vai leader |
+| 808 | Bấm ký hiệu trích đoạn → Properties; EATTEDIT | Block TPA_TK_TRICH_…, Scale X = tỷ lệ bản vẽ, Scale Uniformly; chữ: Arial, Height 2 × tỷ lệ, Width factor 0.8, Justification Center |
+| 809 | Bấm leader của trích đoạn → Properties; phòng có nét đứt bo góc | Loại Leader, Dim style TPA_TK_LEADER_<tỷ lệ>, Arrow = Dot; chấm tròn nằm ĐÚNG trên nét đứt (cả khi gần góc bo); MOVE ký hiệu rồi ⟳ → leader nối lại |
+| 810 | Bấm ký hiệu trích đoạn → mini panel ô "Tên": gõ "CHI TIẾT WC" Enter; rồi bấm ↺ | Chữ trên vai leader đổi, vai dài theo chữ; ↺ về "CHI TIẾT <tên phòng>". EATTEDIT sửa TEN_CT rồi ⟳ → giữ chữ đã sửa |
+| 811 | MOVE ký hiệu trích đoạn sang phía bên kia nét đứt → ⟳ | Tên chi tiết chuyển sang phía nét đứt (luôn nằm giữa ký hiệu và nét đứt), leader nối lại |
+| 812 | Bấm ký hiệu trích đoạn (vd. BV-13) → mini panel hiện → nhấn Tab | Màn hình zoom vừa khung BV-13, ký hiệu vẫn đang chọn, dòng nhắc panel đổi "Tab Về trích đoạn"; nhấn Tab lần nữa → về ký hiệu + nét đứt bao phòng; Tab tiếp → lại đến bản vẽ |
+| 813 | Panel trích đoạn đang mở: gõ "L" rồi Tab (tự hoàn tất lệnh); Ctrl+Tab; Tab trong ô Properties; bấm icon khung có mũi tên cạnh Số bản vẽ; bộ chưa đặt khung | Tab hoàn tất lệnh / Ctrl+Tab chuyển bản vẽ / Tab trong Properties chạy như AutoCAD bình thường; icon = như Tab; chưa có khung → zoom tới hình của bộ + thông báo. ⌨ Phím tắt có dòng "Đến / về bản vẽ — Tab", không còn gõ tắt BV |
+| 814 | Bấm ký hiệu hướng nhìn → rê chuột vào ô B (phải) → Tab; Tab lần nữa; rê vào ô C → Tab | Zoom vừa hình mặt cắt B (cả tên hình); Tab → về ký hiệu hướng nhìn + nét đứt; ô C → mặt cắt C. Ô trống / mặt cắt đang tắt → thông báo, màn hình đứng yên. Phòng xoay: ô theo đúng hướng của ký hiệu |
+| 815 | Bản vẽ có tường cũ → tab Cài đặt "Vẽ lại tường" (TPA_WALL_REGEN) | Tường thành polyline kín + hatch; LIST một hatch: Associative; không còn block TPA_TUONG_…; cửa giữ nguyên |
+| 816 | Nhìn chỗ các tường gạch nối nhau (góc L, chữ T, vách WC) | Một vùng liền, không có đường nối giữa hai tường; tường khác vật liệu (BTCT) là vùng riêng; tường dừng ở mặt cột |
+| 817 | Bấm vào hatch / viền tường (vùng gộp) | Mini panel tường của tường GẦN CHỖ BẤM; đổi Kiểu trên panel → tường đổi, panel vẫn mở (nét tim được chọn lại) |
+| 818 | Bấm nét tim tường (bật layer tim nếu tắt) → kéo grip đầu tường / grip dời giữa tường | Như trước: tường dài ra / dời, vùng gộp + hatch vẽ lại đúng, tường nối theo |
+| 819 | MOVE / COPY / ERASE một nét tim bằng lệnh AutoCAD | Sau lệnh: tường dời / thêm tường mới / tường mất, vùng gộp + hatch + nét trát vẽ lại đúng; U hoàn tác được |
+| 820 | Vẽ tường mới (TT), F1 bo, TR1, O1, BR1 tách, J1 gộp, X1 trên tường đã chuyển | Mọi lệnh chạy như trước; chọn tường bằng bấm vào hatch / viền được |
+| 821 | Mặt cắt / trích đoạn / bản vẽ kịch bản / triển khai phòng → ⟳ | Tường vẫn có trong mặt cắt, khối lượng, phòng, sàn; bản vẽ kịch bản chép cả vùng + hatch tường |
+| 822 | Lưu file → mở bằng AutoCAD không có TP-Arch, kéo grip polyline tường | Hatch chạy theo polyline (liên kết). Ghi chú: tool CHƯA đọc lại sửa trên vùng gộp (W4) — ⟳ / sửa tường sau đó vẽ lại theo dữ liệu |
+| 823 | ERASE nét tim một tường (bật layer tim) → chờ 1 giây → Ctrl+Z MỘT lần | Tường, nét tim, vùng gộp + hatch hiện lại đủ ngay lần đầu (trước đây phải Ctrl+Z hai lần) |
+| 824 | MOVE một cửa / cột / nét tim → cuộn chuột phóng to → Ctrl+Z hai lần | Lần 1 chỉ trả lại khung nhìn (như AutoCAD); lần 2 trả lại cả đối tượng + phần tool tự vẽ lại |
+| 825 | Vẽ LINE / xóa nét thường → Ctrl+Z, Ctrl+Y; kéo grip tường → Ctrl+Z | Nét thường y như AutoCAD (không lùi thêm bước nào); kéo grip tường: một Ctrl+Z trả tường về chỗ cũ |
+| 826 | Vẽ một tường gạch KHÔNG cửa (vd. dày 110). Bấm viền vùng tường (polyline, không phải nét tim) → kéo grip giữa cạnh mặt dài ra ngoài 50 (hoặc STRETCH chỉ bắt một mặt) | Sau khoảng 1 giây: tường dày 160, nét tim nằm giữa hai mặt mới; có kiểu dày 160 → tường lấy kiểu đó, không có → thông báo "chưa có kiểu dày 160 — tường thành thông số riêng"; hatch + nét trát + chỗ nối vẽ lại đúng |
+| 827 | Cùng tường: STRETCH bắt cả hai mặt (cửa sổ chọn cắt ngang tường theo chiều dài) kéo vuông góc 300 | Tường dời 300, bề dày giữ nguyên, tường nối theo |
+| 828 | STRETCH bắt đầu tường (cửa sổ chọn chỉ chứa cạnh đầu) kéo dọc tường 500 ra ngoài / vào trong | Tường dài / ngắn 500 ở đầu đó; cửa trên tường (nếu có) giữ chỗ tính từ đầu kia |
+| 829 | MOVE / ROTATE cả vùng tường (chọn viền vùng) của một tường không cửa | Tường dời / xoay theo; nét tim đi theo |
+| 830 | Tường có cửa (vùng bị cửa chia làm hai): MOVE hoặc kéo mặt của MỘT mảnh | Mảnh đó GIỮ hình bạn vừa sửa + thông báo "… còn đoạn khác (cửa / cột chia tường) không sửa cùng — chưa hiểu — giữ hình…"; tường không đổi. ⟳ Vẽ lại tường → vùng về theo tường |
+| 831 | Kéo grip một đỉnh vùng lệch xiên (không song song mặt tường) | Giữ hình + thông báo "Có cạnh bị kéo xiên…"; gõ TPA_OPENING_SYNC lần nữa → vẫn giữ hình; sửa tường đó bằng tool / ⟳ → về theo tường |
+| 832 | ERASE viền vùng tường; COPY viền vùng tường sang chỗ khác | ERASE: vùng + hatch tự vẽ lại, tường KHÔNG mất (báo "muốn xóa tường thì xóa nét tim"); COPY: bản chép bị bỏ (báo "muốn chép tường thì COPY nét tim") |
+| 833 | Sau mỗi dòng 826–832: Ctrl+Z MỘT lần | Tường + vùng về đúng như trước thao tác |
+| 834 | Lưu file có tường nét rời (Ctrl+S). Chép file → "doi-tac.dwg". Mở doi-tac.dwg bằng AutoCAD KHÔNG có TP-Arch (hoặc máy khác): kéo grip mặt một tường ra 50, MOVE nét tim một tường khác 300 (bật layer tim), kéo lệch một đỉnh vùng của tường thứ ba; lưu | — (chuẩn bị) |
+| 835 | Mở lại file của bạn (bản gốc) → tab Đối tác → Quét file đối tác → chọn doi-tac.dwg | Bảng Thay đổi có: "Tường (tên) — Dày: … → …", "Tường — Vị trí … dời 300 mm", "Vùng tường (tên) — Chưa hiểu: …"; cột Trạng thái "Áp được" |
+| 836 | Bấm Áp hết | Tường thứ nhất dày thêm 50, tường thứ hai dời 300, tường thứ ba giữ nguyên; vùng + hatch + chỗ nối vẽ lại đúng; Ctrl+Z một lần trả lại hết |
+| 837 | Trước khi quét: tự sửa tường thứ nhất bằng tool (đổi kiểu) → quét lại doi-tac.dwg | Dòng tường thứ nhất là XUNG ĐỘT "Bạn cũng đã sửa tường này sau khi gửi", Áp hết bỏ qua dòng đó |
+| 838 | Mở thẳng doi-tac.dwg bằng TP-Arch → tab Đối tác → Quét file đang mở → Áp hết | Như 835–836 nhưng ngay trong file đó; dòng "Vùng tường … Chưa hiểu" áp = vùng lệch vẽ lại theo tường. Bỏ chọn dòng đó rồi "Áp mục đã chọn" → vùng lệch giữ nguyên |
+| 839 | Trong doi-tac.dwg (không TP-Arch): ERASE viền vùng một tường → lưu → mở bằng TP-Arch → Quét file đang mở | Dòng "Vùng tường — đã xóa"; áp → vùng + hatch vẽ lại, tường không mất |
+| 840 | Bật layer tim tường. Bấm nét tim một tường (không cửa) → Properties: sửa tọa độ đỉnh cuối cho dài thêm 1000 (hoặc PEDIT → Edit vertex) | Sau khoảng 1 giây tường dài thêm 1000, vùng + hatch + trát + chỗ nối vẽ lại đúng; dòng lệnh "cập nhật tường … theo nét tim đã sửa" |
+| 841 | PEDIT nét tim → thêm một đỉnh (Insert) kéo ra ngoài | Tường thành gấp khúc theo nét tim mới |
+| 842 | Tường có cửa: Properties kéo đỉnh ĐẦU nét tim dài thêm 500 | Tường dài ra phía đầu, cửa ĐỨNG YÊN trên bản vẽ |
+| 843 | Tường có cửa: sửa đỉnh làm nét tim xoay đi chỗ khác (cửa không còn trên tường) | Báo "Cửa … không còn nằm trên tường … — trả nét tim về như cũ"; nét tim về như cũ |
+| 844 | Đối tác (AutoCAD không TP-Arch) kéo grip đỉnh nét tim một tường, lưu → bạn Quét file đối tác | Dòng "Tường (tên) — Dài: … → …" (hoặc "Đường vẽ: 2 → 3 đỉnh"); Áp hết → tường theo nét tim mới |
+| 845 | Bản vẽ cũ còn tường block (chưa ⟳): EATTEDIT sửa DAY của block tường | Báo "thông số tường chỉ sửa bằng tool…"; tường chuyển sang dạng nét rời, bề dày giữ như cũ |
 
 ## G. Gửi kết quả cho Claude
 

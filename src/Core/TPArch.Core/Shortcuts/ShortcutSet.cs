@@ -16,7 +16,7 @@ namespace TPArch.Core.Shortcuts
     public sealed class ShortcutSet
     {
         /// <summary>2 (28/10): gõ tắt bo tường đổi BG → F1 (như FILLET của AutoCAD + 1 — quy tắc AGENTS.md mục 21), thêm BD (bo góc đặc).</summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 8;
 
         [DataMember(Name = "version", Order = 1)]
         public int Version { get; set; } = CurrentVersion;
@@ -90,6 +90,7 @@ namespace TPArch.Core.Shortcuts
         public const string Distance = "distance"; // Gõ số ngay trên dim tạm: tường đang vẽ → tường bên cạnh / dài; cửa → nách
         public const string Center = "center";     // Cửa: bật / tắt hút vào giữa
         public const string Params = "params";     // Cửa: thông số riêng
+        public const string SheetToggle = "sheet"; // Ký hiệu trích đoạn đang chọn: đến khung bản vẽ ↔ về ký hiệu (10/11)
 
         /// <summary>(mã, tên hiện, phím mặc định, lệnh dùng) — thứ tự hiện trên bảng Phím tắt.</summary>
         public static readonly IReadOnlyList<(string Id, string Name, string Default, string Tool)> All = new[]
@@ -100,6 +101,7 @@ namespace TPArch.Core.Shortcuts
             (Distance, "Gõ số trên dim tạm", "Tab", "Tường, Cửa"),
             (Center, "Hút giữa", "G", "Cửa"),
             (Params, "Thông số riêng", "T", "Cửa"),
+            (SheetToggle, "Đến / về bản vẽ", "Tab", "Trích đoạn, hướng nhìn"),
         };
 
         /// <summary>Thao tác chạy trong cùng một lệnh (phím không được trùng nhau).</summary>
@@ -107,7 +109,13 @@ namespace TPArch.Core.Shortcuts
         {
             new[] { Cycle, Distance },
             new[] { Flip, Swing, Distance, Center, Params },
+            new[] { SheetToggle },
         };
+
+        /// <summary>
+        /// Thao tác bấm khi KHÔNG có lệnh (đang chọn đối tượng của tool): chỉ Tab — chữ / số sẽ nuốt chữ đầu của lệnh AutoCAD người dùng gõ (AGENTS.md mục 20). Gán khác → dùng Tab.
+        /// </summary>
+        public static readonly IReadOnlyCollection<string> OutsideCommand = new[] { SheetToggle };
     }
 
     /// <summary>Quy tắc phím tắt: mặc định, kiểm tra, tra cứu, mã phím, khối acad.pgp. Thuần — test <c>ShortcutTests</c>.</summary>
@@ -196,7 +204,7 @@ namespace TPArch.Core.Shortcuts
         public static string KeyOf(ShortcutSet? set, string action)
         {
             ToolKey? key = set?.Keys.FirstOrDefault(k => string.Equals(k.Action, action, StringComparison.Ordinal));
-            if (key != null && IsAssignableKey(key.Key))
+            if (key != null && IsAssignableKey(key.Key) && (!ToolActions.OutsideCommand.Contains(action) || NormalizeKey(key.Key) == "Tab"))
             {
                 return NormalizeKey(key.Key);
             }
@@ -262,6 +270,12 @@ namespace TPArch.Core.Shortcuts
             foreach (ToolKey key in set.Keys.Where(k => !IsAssignableKey(k.Key)))
             {
                 problems.Add($"Phím \"{key.Key}\" không gán được (chỉ chữ, số, Tab; Space = xong).");
+            }
+
+            foreach (ToolKey key in set.Keys.Where(k => ToolActions.OutsideCommand.Contains(k.Action) && IsAssignableKey(k.Key) && NormalizeKey(k.Key) != "Tab"))
+            {
+                string name = ToolActions.All.First(x => x.Id == key.Action).Name;
+                problems.Add($"\"{name}\" chỉ gán được Tab — chữ / số sẽ chặn gõ lệnh AutoCAD.");
             }
 
             foreach (string[] group in ToolActions.Groups)
@@ -357,7 +371,8 @@ namespace TPArch.Core.Shortcuts
         /// cho lệnh chưa có gõ tắt, nếu gõ tắt đó còn trống. v3 → v4: tách / gộp theo BREAK / JOIN — TC → BR1, GT → J1 (nếu người dùng chưa đổi và gõ tắt mới còn
         /// trống); bỏ gõ tắt của lệnh bo góc đặc riêng (đã thành tùy chọn T của bo / vát tường). v4 → v5: thêm X1 (tách rời tường như EXPLODE) nếu lệnh chưa có
         /// gõ tắt và X1 còn trống. v5 → v6 (góp ý 29/10: Tab và F khi vẽ tường cùng việc): đổi đường vẽ Tab → F, Tab nhường cho gõ số trên dim tạm (giữ nếu người
-        /// dùng đã đổi phím khác Tab, hoặc đã gán F cho gõ số).
+        /// dùng đã đổi phím khác Tab, hoặc đã gán F cho gõ số). v6 → v7 (10/11, bản thử): từng thêm gõ tắt BV cho "đến bản vẽ"; v7 → v8: người dùng đổi sang phím Tab (thao tác
+        /// <see cref="ToolActions.SheetToggle"/>) → bỏ gõ tắt BV của lệnh đó (gõ tắt người dùng tự đặt khác BV thì giữ).
         /// </summary>
         private static void Migrate(ShortcutSet set)
         {
@@ -415,6 +430,12 @@ namespace TPArch.Core.Shortcuts
                 {
                     cycle.Key = "F";
                 }
+            }
+
+            if (set.Version < 8)
+            {
+                set.Aliases.RemoveAll(a => string.Equals(NormalizeAlias(a.Alias), "BV", StringComparison.Ordinal)
+                    && string.Equals(a.Command, "TPA_DEPLOY_SHEET_GOTO", StringComparison.OrdinalIgnoreCase));
             }
 
             set.Version = ShortcutSet.CurrentVersion;

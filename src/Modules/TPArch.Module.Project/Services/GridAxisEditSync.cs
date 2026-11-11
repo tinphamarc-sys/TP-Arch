@@ -68,12 +68,27 @@ namespace TPArch.Module.Project.Services
         /// <summary>Có block trục (trong phạm vi) bị dời / sửa tên / COPY / xóa so với lúc tool vẽ.</summary>
         public static bool NeedsSync(Transaction tr, Database db, ICollection<long>? scope)
         {
-            foreach ((BlockReference axis, GridAxisRef _) in AxisRefs(tr, db))
+            // Chạy lúc rảnh sau mỗi lệnh có sửa: có phạm vi (thường vài handle) → chỉ đọc đúng các đối tượng đó; có đối tượng bị xóa → quét đủ bên dưới.
+            if (scope != null && ScopeOnly(tr, db, scope) is bool quick)
             {
-                if ((scope is null || scope.Contains(axis.Handle.Value)) && Fingerprints.Read(tr, axis) is BimFingerprint stamped
-                    && (stamped.Handle != axis.Handle.Value || Changed(tr, axis, stamped)))
+                return quick;
+            }
+
+            foreach ((BlockReference axis, GridAxisRef data) in AxisRefs(tr, db))
+            {
+                if (InScope(scope, axis, data) && Fingerprints.Read(tr, axis) is BimFingerprint stamped
+                    && (stamped.Handle != axis.Handle.Value || Changed(tr, axis, stamped) || BubblesChanged(tr, db, data)))
                 {
                     return true;
+                }
+            }
+
+            foreach (BlockReference bubble in BubbleRefs(tr, db))
+            {
+                if ((scope is null || scope.Contains(bubble.Handle.Value)) && Fingerprints.Read(tr, bubble) is BimFingerprint stamped
+                    && stamped.Handle != bubble.Handle.Value)
+                {
+                    return true; // bản COPY bóng → vẽ lại lưới sẽ dọn
                 }
             }
 
@@ -92,12 +107,59 @@ namespace TPArch.Module.Project.Services
             return false;
         }
 
+        /// <summary>
+        /// Kiểm nhanh theo phạm vi: block trục / bóng trong phạm vi có dời / sửa chữ / là bản COPY → true; không có gì → false; có handle đã xóa → null (người gọi quét đủ:
+        /// trục xóa, bóng xóa).
+        /// </summary>
+        private static bool? ScopeOnly(Transaction tr, Database db, ICollection<long> scope)
+        {
+            bool erased = false;
+            foreach (long handle in scope)
+            {
+                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id))
+                {
+                    continue;
+                }
+
+                if (id.IsErased)
+                {
+                    erased = true;
+                    continue;
+                }
+
+                if (!id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)))
+                    || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || !(Fingerprints.Read(tr, reference) is BimFingerprint stamped))
+                {
+                    continue;
+                }
+
+                if (GridAxisReader.TryRead(tr, reference) is GridAxisRef data)
+                {
+                    if (stamped.Handle != handle || Changed(tr, reference, stamped) || BubblesChanged(tr, db, data))
+                    {
+                        return true;
+                    }
+                }
+                else if (GridAxisReader.TryReadBubble(tr, reference) != null)
+                {
+                    BimFingerprint actual = Fingerprints.Capture(tr, reference, stamped.BimId, stamped.Kind);
+                    if (stamped.Handle != handle || ToolBlocks.RelevantChanges(stamped, actual).Count > 0 || GridSync.Tilted(stamped, actual))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return erased ? (bool?)null : false;
+        }
+
         /// <summary>Hiện trạng block trục trong bản vẽ đang mở, theo từng neo có sửa (phạm vi null = mọi neo).</summary>
         public static List<AxisObservationSet> Observe(Transaction tr, Database db, ICollection<long>? scope)
         {
             var result = new List<AxisObservationSet>();
             var renderer = new GridRenderer(tr, db, new ProjectSettings());
             List<(BlockReference Axis, GridAxisRef Data)> axes = AxisRefs(tr, db).ToList();
+            List<BlockReference> bubbles = BubbleRefs(tr, db).ToList();
             foreach ((ObjectId anchorId, PlacedGrid placed) in GridReader.InModel(tr, db))
             {
                 var anchor = (BlockReference)tr.GetObject(anchorId, OpenMode.ForRead);
@@ -125,10 +187,23 @@ namespace TPArch.Module.Project.Services
                         continue;
                     }
 
+                    GridAxisRef? data = GridAxisReader.TryRead(tr, axis);
+                    inScope |= data != null && InScope(scope, axis, data);
                     BimFingerprint actual = Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind);
                     AxisObservation o = set.For(entry.Key);
                     Describe(o, stamped, actual, Names(tr, axis));
-                    touched |= inScope && Changed(tr, axis, stamped);
+                    touched |= inScope && (Changed(tr, axis, stamped) || (data != null && BubblesChanged(tr, db, data)));
+                }
+
+                // Bản COPY bóng (chép riêng bóng) → vẽ lại chỗ đặt dọn đi.
+                foreach (BlockReference bubble in bubbles)
+                {
+                    if ((scope is null || scope.Contains(bubble.Handle.Value)) && GridAxisReader.TryReadBubble(tr, bubble) is GridBubbleRef bubbleData
+                        && bubbleData.Grid == anchorStamp.BimId && Fingerprints.Read(tr, bubble) is BimFingerprint bubbleStamp
+                        && bubbleStamp.Handle != bubble.Handle.Value)
+                    {
+                        touched = true;
+                    }
                 }
 
                 // Bản COPY: block trục cùng chỗ đặt nhưng không phải block tool đang giữ.
@@ -140,8 +215,9 @@ namespace TPArch.Module.Project.Services
                         continue;
                     }
 
-                    (string? name, string? end) = Names(tr, axis);
-                    set.For(data.Axis).Copies.Add((BimPose.Map(stamped, Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind)), name ?? end));
+                    Func<Vector2, Vector2> map = BimPose.Map(stamped, Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind));
+                    (string? name, string? end) = data.Bubbles.Count > 0 ? CopyNames(tr, db, data, map, bubbles) : Names(tr, axis);
+                    set.For(data.Axis).Copies.Add((map, name ?? end));
                     set.Copies.Add(axis.ObjectId);
                     touched |= scope is null || scope.Contains(axis.Handle.Value);
                 }
@@ -267,20 +343,57 @@ namespace TPArch.Module.Project.Services
             var renderer = new GridRenderer(tr, db, new ProjectSettings());
             foreach (long handle in renderer.StoredAxisRefs(anchor).Values)
             {
-                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
-                    && ViewUpdater.HasPendingText(tr, (BlockReference)tr.GetObject(id, OpenMode.ForRead)))
+                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased)
+                {
+                    continue;
+                }
+
+                var axis = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                if (ViewUpdater.HasPendingText(tr, axis))
                 {
                     return true;
+                }
+
+                if (GridAxisReader.TryRead(tr, axis) is GridAxisRef data
+                    && data.Bubbles.Values.Any(b => LiveBubble(tr, db, b) is BlockReference bubble && ViewUpdater.HasPendingText(tr, bubble)))
+                {
+                    return true; // chữ bóng (ADR-0020) sửa chưa quét
                 }
             }
 
             return false;
         }
 
-        /// <summary>Chữ đang ghi ở bóng đầu (TEN) / bóng cuối (TEN_2); bóng không có → null.</summary>
+        /// <summary>
+        /// Chữ đang ghi ở bóng đầu (TEN) / bóng cuối (TEN_2); bóng không có → null. Bóng là block riêng (ADR-0020) → đọc chữ TEN của block bóng; bản vẽ cũ (bóng
+        /// nằm trong block trục) → đọc thuộc tính của block trục.
+        /// </summary>
         public static (string? Name, string? End) Names(Transaction tr, BlockReference axis)
         {
             string? name = null, end = null;
+            if (GridAxisReader.TryRead(tr, axis) is GridAxisRef data && data.Bubbles.Count > 0)
+            {
+                foreach (KeyValuePair<string, long> bubble in data.Bubbles)
+                {
+                    if (!(LiveBubble(tr, axis.Database, bubble.Value) is BlockReference reference))
+                    {
+                        continue;
+                    }
+
+                    string? text = Text(tr, reference, GridAxisObjects.NameTag);
+                    if (GridBubble.Normalize(bubble.Key) == GridAxisObjects.EndNameTag)
+                    {
+                        end = text;
+                    }
+                    else
+                    {
+                        name = text;
+                    }
+                }
+
+                return (name, end);
+            }
+
             foreach (ObjectId id in axis.AttributeCollection)
             {
                 if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute))
@@ -299,6 +412,98 @@ namespace TPArch.Module.Project.Services
             }
 
             return (name, end);
+        }
+
+        /// <summary>Có bóng của trục bị xóa / dời / sửa chữ so với lúc tool vẽ (ADR-0020) → vẽ lại (sửa chữ = đổi tên trục, còn lại trả về như cũ).</summary>
+        public static bool BubblesChanged(Transaction tr, Database db, GridAxisRef data)
+        {
+            foreach (long handle in data.Bubbles.Values)
+            {
+                if (!(LiveBubble(tr, db, handle) is BlockReference bubble) || !(Fingerprints.Read(tr, bubble) is BimFingerprint stamped))
+                {
+                    return true;
+                }
+
+                BimFingerprint actual = Fingerprints.Capture(tr, bubble, stamped.BimId, stamped.Kind);
+                if (stamped.Handle != bubble.Handle.Value || ToolBlocks.RelevantChanges(stamped, actual).Count > 0 || GridSync.Tilted(stamped, actual))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Tên ở bóng của bản COPY trục (ADR-0020): bản COPY mang handle bóng của trục GỐC → tìm bóng chép (cùng trục + đầu, nằm đúng chỗ bóng gốc dời theo phép COPY) và đọc
+        /// chữ của nó. Chép riêng nét trục (không có bóng chép) → null (tên tự đặt).
+        /// </summary>
+        private static (string? Name, string? End) CopyNames(Transaction tr, Database db, GridAxisRef data, Func<Vector2, Vector2> map, List<BlockReference> bubbles)
+        {
+            string? name = null, end = null;
+            foreach (KeyValuePair<string, long> original in data.Bubbles)
+            {
+                if (!(LiveBubble(tr, db, original.Value) is BlockReference source))
+                {
+                    continue;
+                }
+
+                string role = GridBubble.Normalize(original.Key);
+                Vector2 expected = map(new Vector2(source.Position.X, source.Position.Y));
+                double tolerance = Math.Max(1.0, Math.Abs(source.ScaleFactors.X) * 0.5);
+                BlockReference? copy = bubbles.FirstOrDefault(b => b.Handle != source.Handle && !b.IsErased
+                    && GridAxisReader.TryReadBubble(tr, b) is GridBubbleRef d && d.Grid == data.Grid && d.Axis == data.Axis && d.End == role
+                    && new Vector2(b.Position.X, b.Position.Y).DistanceTo(expected) <= tolerance);
+                string? text = copy is null ? null : Text(tr, copy, GridAxisObjects.NameTag);
+                if (role == GridAxisObjects.EndNameTag)
+                {
+                    end = text;
+                }
+                else
+                {
+                    name = text;
+                }
+            }
+
+            return (name, end);
+        }
+
+        /// <summary>Block trục hoặc một bóng của nó nằm trong phạm vi sửa.</summary>
+        private static bool InScope(ICollection<long>? scope, BlockReference axis, GridAxisRef data) =>
+            scope is null || scope.Contains(axis.Handle.Value) || data.Bubbles.Values.Any(scope.Contains);
+
+        private static BlockReference? LiveBubble(Transaction tr, Database db, long handle) =>
+            handle != 0 && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
+                && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && GridAxisReader.TryReadBubble(tr, reference) != null
+                ? reference
+                : null;
+
+        private static string? Text(Transaction tr, BlockReference reference, string tag)
+        {
+            foreach (ObjectId id in reference.AttributeCollection)
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute
+                    && string.Equals(attribute.Tag, tag, StringComparison.OrdinalIgnoreCase))
+                {
+                    return attribute.TextString;
+                }
+            }
+
+            return null;
+        }
+
+        private static IEnumerable<BlockReference> BubbleRefs(Transaction tr, Database db)
+        {
+            var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in model)
+            {
+                if (!id.IsErased && id.ObjectClass.IsDerivedFrom(referenceClass) && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+                    && GridAxisReader.TryReadBubble(tr, reference) != null)
+                {
+                    yield return reference;
+                }
+            }
         }
 
         private static IEnumerable<(BlockReference Axis, GridAxisRef Data)> AxisRefs(Transaction tr, Database db)

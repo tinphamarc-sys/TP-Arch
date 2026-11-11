@@ -129,7 +129,7 @@ namespace TPArch.Module.Walls.Services
 
             try
             {
-                List<(long Handle, Wall Wall)> walls = SelectedWalls(doc, out string? pickedOpening);
+                List<(long Handle, Wall Wall)> walls = SelectedWalls(doc, _lastPoint, out string? pickedOpening);
                 if (walls.Count == 0)
                 {
                     if (_session.IsEditing && ReferenceEquals(_session.Owner, doc))
@@ -266,9 +266,9 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>
         /// Tường đang chọn. Chọn MỘT block cửa (không kèm tường nào) → tường chứa cửa đó + <paramref name="openingId"/>; chọn lẫn tường và cửa →
-        /// chỉ lấy tường.
+        /// chỉ lấy tường. Bấm vùng gộp / hatch / nét trát (tường nét rời, ADR-0021) → tường gần con trỏ <paramref name="cursor"/> nhất; handle = nét tim.
         /// </summary>
-        private static List<(long Handle, Wall Wall)> SelectedWalls(Document doc, out string? openingId)
+        private static List<(long Handle, Wall Wall)> SelectedWalls(Document doc, Point3d? cursor, out string? openingId)
         {
             openingId = null;
             var result = new List<(long, Wall)>();
@@ -280,21 +280,33 @@ namespace TPArch.Module.Walls.Services
             }
 
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            RXClass curveClass = RXObject.GetClass(typeof(Curve));
+            RXClass hatchClass = RXObject.GetClass(typeof(Hatch));
             var warnings = new List<string>();
             var doors = new List<(WallItem Item, string OpeningId)>();
+            var seen = new HashSet<long>();
+            Vector2? at = cursor.HasValue ? new Vector2(cursor.Value.X, cursor.Value.Y) : (Vector2?)null;
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 foreach (ObjectId id in selection.Value.GetObjectIds())
                 {
-                    if (!id.ObjectClass.IsDerivedFrom(referenceClass))
+                    if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass) && !id.ObjectClass.IsDerivedFrom(hatchClass))
                     {
                         continue;
                     }
 
                     WallItem? item = WallSelection.TryRead(tr, id, warnings);
+                    if (item is null && !id.ObjectClass.IsDerivedFrom(referenceClass))
+                    {
+                        item = WallSelection.RegionWalls(tr, id, warnings, at).FirstOrDefault(); // vùng gộp / hatch / nét trát → tường gần con trỏ
+                    }
+
                     if (item != null)
                     {
-                        result.Add((id.Handle.Value, item.Wall));
+                        if (seen.Add(item.Id.Handle.Value))
+                        {
+                            result.Add((item.Id.Handle.Value, item.Wall));
+                        }
                     }
                     else
                     {

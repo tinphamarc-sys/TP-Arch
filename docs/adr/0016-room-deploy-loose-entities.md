@@ -27,6 +27,7 @@ Người dùng chốt: bấm một đối tượng → mở panel cấu kiện g
 ## Hệ quả
 
 - Người dùng / đối tác chọn, sửa, xóa từng nét như CAD thường; ⟳ không phá sửa tay.
-- Ctrl+Z sau khi sửa cấu kiện cần hai lần (bước tự vẽ lại + bước sửa) — như EditSync.
+- ~~Ctrl+Z sau khi sửa cấu kiện cần hai lần (bước tự vẽ lại + bước sửa) — như EditSync.~~ Đã sửa 10/11: `EditSync` gộp lệnh tự chạy vào thao tác của người dùng
+  (Core `UndoGroups`, `EditSync.SendFollowUp`) — một Ctrl+Z lùi cả hai.
 - Nhiều đối tượng hơn trong Model; ⟳ chỉ vẽ lại bộ có nguồn đổi (so `SourceHash`) khi tự chạy.
 - Grip sửa trực tiếp trên hình triển khai (đổi cửa bằng grip trên mặt cắt…) là chặng sau; hiện grip chỉ sửa như nét CAD (được giữ như sửa tay).

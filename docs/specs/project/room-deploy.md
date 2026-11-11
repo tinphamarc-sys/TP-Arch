@@ -209,7 +209,9 @@ phần (tag phòng, ký hiệu hướng nhìn 4 hướng, nét đứt bao phòng
 | V4 | Mini panel: hướng nhìn (bật / tắt = cả mặt cắt, mẫu), nét đứt (cách, bo góc mm giấy, ẩn, chỉ nét này), trích đoạn (số, mẫu, đánh số lại); ký hiệu hướng nhìn hình thoi; mẫu tự vẽ — **đã code 08/11** |
 | V5 | Bản vẽ chi tiết theo mẫu (bố trí nội thất, lát sàn / trần đèn, kích thước) + mặt đứng theo hướng nhìn đã bật |
 
-V5 cần hỏi thêm trước khi code (bản vẽ chi tiết theo mẫu gồm những hình nào…).
+V5 cần hỏi thêm trước khi code. Đã chốt (08/11, câu 1): bộ = **4 mặt bằng có nội dung riêng** — Bố trí nội thất (đồ + tag + dim nội thất), Kích thước
+xây dựng (tường, cửa, dim đủ, không đồ), Lát sàn (hatch gạch theo cỡ viên + ghi chú vật liệu + cos), Trần đèn (cấu tạo trần, cos trần, đèn) — mẫu tick hình nào có
+hình đó; mặt cắt chỉ theo hướng nhìn đang bật. Còn hỏi: mặt bằng phòng hiện có thành hình nào, mặt bằng thêm theo kịch bản giữ / bỏ, gạch lát, đèn…
 
 ### V1–V2 (đã code 08/11)
 
@@ -280,3 +282,62 @@ Cách làm:
   `RedrawMarkup` (đổi số trên panel bỏ nét đứt đã kéo tay); "Chọn block trong bản vẽ…" → `PickMarkupSymbol` (block có tên, không ẩn danh / xref / mẫu của tool) → thư viện +
   `.dwg` (Wblock). Xong chọn lại ký hiệu của mọi bộ → panel nạp lại.
 - Chưa làm: bật / tắt mặt cắt không thêm / bớt KHUNG BẢN VẼ của mỗi hình (khi "mỗi hình một khung") — khung thừa / thiếu xóa / đặt tay.
+
+### V4b — làm lại mini panel nét đứt (09/11)
+
+Người dùng thử V4: phòng P3 mới triển khai không có nét đứt (kiểu chung "Ẩn nét đứt" đang bật từ lần thử trước) — "ẩn rồi không biết cách hiện lên; 'Chỉ nét này' câu
+chữ lủng củng, sắp xếp không khoa học; thêm nút icon chỉnh chuyên sâu: độ dày global width (mặc định hợp tỷ lệ), layer, linetype…". Chốt (hỏi từng câu):
+1. **Hiện / ẩn nét đứt = icon con mắt ở panel TRÍCH ĐOẠN** (ký hiệu luôn thấy, leader trỏ vào nét đứt). Ẩn chỉ áp phòng đang chọn; panel nét đứt bỏ ô "Ẩn"; phòng
+   mới luôn có nét đứt. Bộ đang bị ẩn do kiểu chung cũ (không đặt riêng) → hiện lại ở lần vẽ lại (`DeployMarkup.HideLocal`).
+2. **Phạm vi = nút gạt 2 ô trên đầu panel nét đứt: [Mọi phòng | Phòng này]** (thay ô "Chỉ nét này"). Phòng đã đặt riêng hiện sẵn "Phòng này"; bấm "Mọi phòng" = về kiểu chung.
+3. **⚙ cạnh tên panel mở rộng phần "Nét" ngay trong panel** (nhớ mở / đóng trên máy): Độ dày (polyline global width, mm giấy × tỷ lệ, mặc định 0,25), Kiểu nét (theo
+   layer / kiểu nét của bản vẽ + chuẩn), Tỉ lệ nét (Tự = theo tỷ lệ bản vẽ, hoặc số), Layer (mặc định layer viền của tool), Màu (theo layer / màu AutoCAD). Theo phạm vi như
+   Cách tường / Bo góc. Dữ liệu `DeployLineStyle` (trong `DeployMarkup.Line` + kiểu chung `DeployMarkupStyle.Line`).
+
+### V4c — ký hiệu trích đoạn theo quy chuẩn (10/11)
+
+Người dùng gửi mẫu block "trich2" (3 ảnh): "điều chỉnh kí hiệu trích đoạn theo quy chuẩn giống kí hiệu hướng và theo ảnh". Sửa theo mẫu (không hỏi — chỉnh hình theo ảnh):
+- **Block 1:1 mm giấy, Scale Uniformly, Scale X/Y/Z = tỷ lệ bản vẽ** (như ký hiệu hướng nhìn). 1/100: vòng trong Ø800 (R 4 mm giấy) + vạch ngang chia đôi — layer 0 ByBlock
+  (theo layer ký hiệu); vòng ngoài Ø900 (R 4,5) nét mảnh — layer nét mảnh, màu theo layer; chữ cao 200 (2 mm giấy), Arial, Width factor 0,8, Justification Center, layer chữ;
+  trên = số chi tiết SO_CT (chân chữ cách vạch 0,5), dưới = số bản vẽ SO_BV (đỉnh chữ cách vạch 0,5). Tag giữ nguyên (bản vẽ / đối tác cũ không vỡ).
+- **Leader = đối tượng Leader của AutoCAD** (không còn 2 nét Line): đầu **Dot** cỡ 1 mm giấy (100 ở 1/100) nằm trên nét đứt, gãy một lần, chạm vòng trong; layer ký hiệu; kiểu dim
+  riêng `TPA_TK_LEADER_<tỷ lệ>` (Dimscale = tỷ lệ, Dimasz 1, Dimldrblk `_DOT`, màu theo layer) — đối tác kéo grip / đổi đầu mũi tên bằng Properties như leader vẽ tay.
+  Block `_DOT` chưa có thì cho AutoCAD tự tạo (`TPArch.Cad.AutoCAD.ArrowBlocks`: đặt tạm DIMBLK rồi trả lại).
+- Bản vẽ cũ: ký hiệu mẫu của tool vẽ theo quy chuẩn cũ (`DeployMarkupRules.IsOutdatedBlock` — cùng tiền tố, khác tên băm mẫu hiện tại) → bộ theo dõi coi là cần ⟳ → tự vẽ lại
+  theo mẫu mới (leader cũ dạng Line xóa theo). Block người dùng tự vẽ không đụng.
+- Core: `DeployMarkupRules.CalloutSymbol(at, detail, sheet, scale)`, hằng `CalloutRadius` / `CalloutOuterRadius` / `CalloutTextHeight` / `CalloutTextGap` / `LeaderDotPaper`,
+  `LeaderPoints` (điểm từ đầu chấm), `DeployLeader` + `RoomViewDrawing.Leaders`, `DeploySymbol.ThinCircles`.
+- Lưu ý: chữ số bản vẽ dài (vd. "KT.01.01" — 8 ký tự) sát vòng trong ở hai góc dưới, như mẫu người dùng gửi.
+
+#### Sau ảnh thử V4c (10/11)
+Người dùng: "Số bản vẽ kích thước 150, review lại các lỗi trên ảnh như nút leader không nối vào viền, layer chưa đúng quy chuẩn; nâng cấp thêm có text như ảnh 2"
+(ảnh 2: "CHI TIẾT PHÒNG P2" nằm trên vai ngang của leader, sát vòng ngoài).
+- **Số bản vẽ SO_BV cao 150** (1,5 mm giấy); số chi tiết giữ 200.
+- **Chấm leader không chạm nét đứt** — gốc: leader tìm điểm gần nhất trên đường bao GÓC NHỌN, còn nét đứt vẽ ra đã BO GÓC → chấm rơi vào góc nhọn nằm ngoài cung bo. Sửa:
+  điểm gần nhất tìm trên chính nét đứt đã bo (`DeployMarkupRules.Flatten` chia cung).
+- **Layer theo quy chuẩn ký hiệu hướng nhìn**: mọi nét của ký hiệu (2 vòng + vạch) layer 0 ByBlock — block đặt trên layer ký hiệu (A_Symbol); chữ trên layer chữ (A_Text);
+  leader layer ký hiệu. Bỏ vòng ngoài trên layer nét mảnh (A_Illustrator).
+- **Tên chi tiết TEN_CT** (thuộc tính thứ 3 của block): tự = "CHI TIẾT " + tên phòng của bộ (`RoomDeployRules.RoomTitle`), cao 200 Arial 0,8, chân chữ cách vai 0,5, cách vòng
+  ngoài 1 mm giấy; nằm phía leader rời ký hiệu (phía nét đứt): bên trái căn phải, bên phải căn trái (2 định nghĩa block). Vai ngang leader dài theo chữ (`ShoulderPaper`).
+  Sửa bằng EATTEDIT hoặc ô "Tên" ở mini panel trích đoạn (↺ về tự); "Vẽ lại cả nét sửa tay" về tự. Mẫu tự vẽ không có tên.
+
+#### Đến bản vẽ từ ký hiệu trích đoạn (10/11)
+Người dùng: "khi click vào BV-13 thì khung nhìn làm việc tự move zoom vào đúng bản vẽ đó". Hỏi cách bấm → chốt **nút trên mini panel + phím tắt**:
+- Nút icon "Đến bản vẽ" (`Tpa.Icon.Goto`) cạnh ô Số bản vẽ ở mini panel trích đoạn; chú thích "Đến bản vẽ · BV" theo bảng ⌨ Phím tắt; dòng nhắc panel "BV Đến bản vẽ".
+- Phím tắt = **gõ tắt `BV`** (acad.pgp, đổi được ở ⌨ Phím tắt; `ShortcutSet` v7 thêm cho bộ cũ nếu BV còn trống): chọn ký hiệu rồi gõ BV + Space như lệnh AutoCAD. KHÔNG dùng phím
+  một chạm khi đang chọn (ngoài lệnh) — sẽ nuốt chữ người dùng gõ lệnh AutoCAD (vd. chọn rồi gõ M = MOVE), trái AGENTS.md mục 20. Bấm đúp vẫn là EATTEDIT.
+- Lệnh `TPA_DEPLOY_SHEET_GOTO` (`Commands/ProjectCommands.DeploySheetGoto.cs`, UsePickSet, không bước UNDO): ký hiệu (hoặc nét / neo bất kỳ của bộ) → khung bản vẽ: số bản vẽ
+  sửa tay → khung có số hiệu đó, không → khung của bộ (`DeployMarkupRules.SheetTarget`); chưa đặt khung → hình của bộ. Đang ở layout → về Model. ZOOM P về chỗ cũ.
+
+**Đổi 10/11 (cùng ngày):** người dùng "đổi lại lệnh tắt BV thành nút Tab — chọn ký hiệu hiện mini panel, bấm Tab chuyển qua vị trí bản vẽ, Tab lại thì zoom quay lại ký hiệu và vùng
+bao đang trích đoạn". Bỏ gõ tắt BV (`ShortcutSet` v8 xóa BV của bản thử). Phím một chạm `ToolActions.SheetToggle` (bảng ⌨ Phím tắt, CHỈ gán được Tab — thao tác ngoài lệnh,
+chữ / số sẽ nuốt chữ đầu lệnh AutoCAD: `ToolActions.OutsideCommand`) qua `Services/CalloutTabHook` — chỉ gắn khi panel trích đoạn mở; chặn Tab trần (không Ctrl / Shift / Alt),
+không lặp khi giữ, phím đến vùng vẽ của đúng bản vẽ có panel, CMDACTIVE = 0 + Editor.IsQuiescent, chưa gõ dở ở dòng lệnh. Tab / nút: lần đầu đến khung bản vẽ, lần sau về
+ký hiệu trích đoạn + nét đứt (khung bao ký hiệu, leader, nét đứt), cứ thế đổi qua lại; chiều do lệnh quyết lúc chạy (`TakeGotoBack`) và chỉ đổi khi zoom xong (`GotoDone`).
+Dòng nhắc panel "Tab Đến bản vẽ" / "Tab Về trích đoạn". Mỗi lần là một bước UNDO như ZOOM của AutoCAD.
+
+#### Tab ở ký hiệu hướng nhìn (10/11)
+Người dùng: "phát triển tương tự Tab ký hiệu zoom tới bản vẽ đối với ký hiệu hướng nhìn". Hỏi 1 câu → chốt **ô mặt cắt gần con trỏ**: chọn ký hiệu hướng nhìn,
+rê chuột vào ô A / B / C / D rồi Tab → zoom tới HÌNH mặt cắt của ô đó (nét có thẻ View = tên mặt cắt, kèm tên hình); Tab lần nữa → về ký hiệu hướng nhìn + nét đứt. Ô trống /
+mặt cắt tắt / chưa vẽ → thông báo, không zoom. Con trỏ lấy bằng `Editor.PointMonitor` (chỉ đọc điểm) khi panel hướng nhìn mở; ô theo hướng từ tâm ký hiệu, có tính góc xoay
+(`DeployMarkupRules.SlotAt`). Cùng phím `ToolActions.SheetToggle`, cùng lệnh `TPA_DEPLOY_SHEET_GOTO` (`SectionTarget`). Dòng nhắc panel "Tab Mặt cắt ở ô dưới chuột" / "Tab Về ký hiệu".

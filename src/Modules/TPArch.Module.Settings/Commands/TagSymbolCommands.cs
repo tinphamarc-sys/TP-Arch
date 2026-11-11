@@ -2,6 +2,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Settings;
@@ -52,7 +53,7 @@ namespace TPArch.Module.Settings.Commands
 
                 service.RaiseChanged();
                 ed.WriteMessage("\nTP-Arch: đã lưu ký hiệu tag vào bản vẽ — vẽ lại các bộ tag…");
-                doc.SendStringToExecute("_" + TpaCommandNames.ViewUpdate + " ", true, false, false);
+                EditSync.SendFollowUp(doc, TpaCommandNames.ViewUpdate); // cùng thao tác với bảng ký hiệu (Ctrl+Z một lần)
             }
             catch (System.Exception ex)
             {

@@ -194,7 +194,7 @@ namespace TPArch.Module.Walls.Commands
                         return;
                     }
 
-                    var reference = (BlockReference)tr.GetObject(wallId, OpenMode.ForWrite, false, true);
+                    var reference = (Entity)tr.GetObject(wallId, OpenMode.ForWrite, false, true);
                     ObjectId space = reference.OwnerId;
 
                     // Xóa đoạn giữa (như BREAK): đoạn giữ mã cũ mà bị xóa → một đoạn còn lại nhận mã cũ (vẽ lên block cũ).
@@ -208,7 +208,7 @@ namespace TPArch.Module.Walls.Commands
                     // Đoạn giữ mã cũ vẽ lại lên block cũ TRƯỚC (xóa mọi block cửa cũ của tường, nhớ tham số động) → các đoạn mới vẽ sau.
                     Wall kept = result.Pieces[keep];
                     kept.OpeningRefs = new Dictionary<string, long>(item.Wall.OpeningRefs, System.StringComparer.Ordinal);
-                    r.Update(reference, kept);
+                    ObjectId keptId = r.Update(reference, kept); // tường block cũ → nét tim mới (ADR-0021): id đổi
                     for (int k = 0; k < result.Pieces.Count; k++)
                     {
                         if (eraseMiddle && k == result.SelectedIndex)
@@ -216,7 +216,7 @@ namespace TPArch.Module.Walls.Commands
                             continue;
                         }
 
-                        ObjectId id = k == keep ? wallId : r.Create(result.Pieces[k], space);
+                        ObjectId id = k == keep ? keptId : r.Create(result.Pieces[k], space);
                         if (k == result.SelectedIndex)
                         {
                             selectedId = id;

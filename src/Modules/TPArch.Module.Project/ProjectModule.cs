@@ -61,6 +61,7 @@ namespace TPArch.Module.Project
 
             PartnerAppliers.Register(new GridPartnerApplier()); // I7c: chỗ đặt lưới (block neo)
             PartnerAppliers.Register(new GridAxisPartnerApplier()); // I9 (ADR-0012): mỗi trục một block
+            PartnerAppliers.Register(new GridAxisPartnerApplier(BimKinds.GridBubble)); // ADR-0020: mỗi bóng trục một block (sửa chữ = đổi tên trục)
 
             EditSync.Register(ProjectCommandNames.SymbolSyncAuto, (tr, db, scope) => SymbolEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ProjectRuntime.Logger?.Error(message, ex));
@@ -98,11 +99,11 @@ namespace TPArch.Module.Project
             };
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Project, "Dự án", "Thông tin và hồ sơ dự án.",
                 PaletteStage.Setup, 10, () => new ProjectInfoView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Tầng, cao độ, lưới trục chung, mặt bằng các tầng.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Levels, "Trục & Cos", "Tầng, cao độ, lưới trục, mặt bằng tầng.",
                 PaletteStage.Setup, 20, () => new LevelsGridView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Views, "Khung nhìn", "Bản vẽ theo kịch bản (kiến trúc, nội thất, lát sàn, trần…), trích đoạn, mặt cắt, mặt đứng, 3D.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Views, "Khung nhìn", "Kịch bản, trích đoạn, mặt cắt, mặt đứng, 3D.",
                 PaletteStage.Drawings, 70, () => new ViewsView(Shared())));
-            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Deploy, "Triển khai", "Mặt bằng + mặt đứng nội thất từng phòng, mẫu triển khai.",
+            host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Deploy, "Triển khai", "Mặt bằng, mặt cắt phòng theo mẫu.",
                 PaletteStage.Drawings, 75, () => new DeployView(new DeployTabViewModel(host.Commands, FileRoomDeployPresetStore.Default))));
             host.AddPaletteTab(new PaletteTabRegistration(PaletteTabIds.Annotate, "Chú thích", "Cos, dim, tag và ký hiệu tag.",
                 PaletteStage.Drawings, 80, () => new AnnotateView(Shared())));

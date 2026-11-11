@@ -67,8 +67,10 @@ namespace TPArch.Core.Project
             {
                 case "tpa.grid":
                 case "tpa.gridaxis": // ADR-0012: mỗi trục một block
+                case "tpa.gridbubble": // ADR-0020: mỗi bóng trục một block
                     return Grid;
                 case "tpa.wall":
+                case "tpa.wallregion": // vùng gộp tường nét rời (ADR-0021)
                 case "tpa.opening": // block cửa riêng (ADR-0011 I3)
                     return Walls;
                 case "tpa.column":

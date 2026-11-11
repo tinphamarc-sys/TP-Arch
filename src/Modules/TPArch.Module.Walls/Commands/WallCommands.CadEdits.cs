@@ -498,11 +498,11 @@ namespace TPArch.Module.Walls.Commands
                 if (result.Updated != null)
                 {
                     result.Updated.OpeningRefs = new Dictionary<string, long>(target.Wall.OpeningRefs, StringComparer.Ordinal);
-                    r.Update((BlockReference)tr.GetObject(target.Id, OpenMode.ForWrite, false, true), result.Updated);
+                    r.Update((Entity)tr.GetObject(target.Id, OpenMode.ForWrite, false, true), result.Updated);
                 }
                 else if (result.Added.Count == 0)
                 {
-                    r.Erase((BlockReference)tr.GetObject(target.Id, OpenMode.ForWrite, false, true));
+                    r.Erase((Entity)tr.GetObject(target.Id, OpenMode.ForWrite, false, true));
                 }
 
                 foreach (Wall added in result.Added)
@@ -544,7 +544,7 @@ namespace TPArch.Module.Walls.Commands
                             continue;
                         }
 
-                        var reference = (BlockReference)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
+                        var reference = (Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true);
                         ObjectId space = reference.OwnerId;
                         Wall kept = result.Pieces[result.KeepIndex];
                         kept.OpeningRefs = new Dictionary<string, long>(item.Wall.OpeningRefs, StringComparer.Ordinal);

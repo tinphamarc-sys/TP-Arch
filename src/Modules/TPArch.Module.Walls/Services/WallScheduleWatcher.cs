@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using TPArch.Cad.AutoCAD.Interop;
 
 namespace TPArch.Module.Walls.Services
 {
@@ -94,7 +95,7 @@ namespace TPArch.Module.Walls.Services
 
                 if (any)
                 {
-                    doc.SendStringToExecute(WallCommandNames.ScheduleUpdate + "\n", false, false, false);
+                    EditSync.SendFollowUp(doc, WallCommandNames.ScheduleUpdate, false);
                 }
             }
             catch (System.Exception ex)

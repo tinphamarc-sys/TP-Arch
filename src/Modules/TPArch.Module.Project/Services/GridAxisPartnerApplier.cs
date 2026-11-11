@@ -18,12 +18,37 @@ namespace TPArch.Module.Project.Services
     /// "Áp hết": <see cref="Prepare"/> gom theo lưới) — mục đầu áp cả nhóm, mục sau báo đã áp. Áp từng mục → chỉ mục đó (dời cả lưới phải "Áp hết").
     /// Lưới đổi + bật "cấu kiện đi theo" → cấu kiện gắn lưới dời theo trong cùng giao dịch con (G6).
     /// </summary>
+    /// <remarks>
+    /// Một instance cho mỗi loại: <see cref="BimKinds.GridAxis"/> (block trục) và <see cref="BimKinds.GridBubble"/> (block bóng — ADR-0020: chỉ nhận SỬA CHỮ = đổi tên
+    /// trục; xóa / dời / chép bóng không có nghĩa BIM, vẽ lại trả về như cũ).
+    /// </remarks>
     internal sealed class GridAxisPartnerApplier : IPartnerApplier, IPartnerApplierPreparation
     {
         private readonly Dictionary<string, List<PartnerChange>> _batch = new Dictionary<string, List<PartnerChange>>(StringComparer.Ordinal);
         private readonly HashSet<string> _applied = new HashSet<string>(StringComparer.Ordinal);
 
-        public string Kind => BimKinds.GridAxis;
+        public GridAxisPartnerApplier(string kind = BimKinds.GridAxis)
+        {
+            Kind = kind;
+        }
+
+        public string Kind { get; }
+
+        private bool Bubbles => Kind == BimKinds.GridBubble;
+
+        /// <summary>Mã chỗ đặt lưới + mã trục (+ đầu bóng khi là bóng) của một mục.</summary>
+        private bool TryParse(string? bimId, out string grid, out string axis, out string end)
+        {
+            end = string.Empty;
+            string axisBimId = bimId ?? string.Empty;
+            if (Bubbles && !GridBubble.TryParseBimId(bimId, out axisBimId, out end))
+            {
+                grid = axis = string.Empty;
+                return false;
+            }
+
+            return GridAxisObjects.TryParseBimId(axisBimId, out grid, out axis);
+        }
 
         public void Prepare(Database db, IReadOnlyList<PartnerChange> changes, ICollection<string> warnings)
         {
@@ -31,7 +56,7 @@ namespace TPArch.Module.Project.Services
             _applied.Clear();
             foreach (PartnerChange change in changes.Where(c => !ApplyStatuses.IsDone(c.ApplyStatus)))
             {
-                if (GridAxisObjects.TryParseBimId(change.BimId, out string grid, out _))
+                if (TryParse(change.BimId, out string grid, out _, out _))
                 {
                     if (!_batch.TryGetValue(grid, out List<PartnerChange>? group))
                     {
@@ -45,9 +70,14 @@ namespace TPArch.Module.Project.Services
 
         public PartnerApplyResult Apply(Transaction tr, Database db, PartnerChange change)
         {
-            if (change.ChangeType == ChangeTypes.Added || !GridAxisObjects.TryParseBimId(change.BimId, out string gridId, out _))
+            if (change.ChangeType == ChangeTypes.Added || !TryParse(change.BimId, out string gridId, out _, out _))
             {
                 return PartnerApplyResult.NotSupported("Trục đối tác chèn thêm chưa có dữ liệu BIM — thêm trục bằng tool (Trục & Cos › Lưới trục) hoặc COPY một trục có sẵn.");
+            }
+
+            if (Bubbles && (change.ChangeType != ChangeTypes.Modified || Text(change, GridAxisObjects.NameTag) is null))
+            {
+                return PartnerApplyResult.NotSupported("Bóng trục chỉ nhận sửa tên — xóa / dời / chép bóng không đổi lưới (vẽ lại trả về như cũ).");
             }
 
             if (_applied.Contains(gridId) && _batch.TryGetValue(gridId, out List<PartnerChange>? done) && done.Contains(change))
@@ -86,6 +116,14 @@ namespace TPArch.Module.Project.Services
 
             if (sets.Count == 0)
             {
+                if (group.Any(c => c.InOpenFile))
+                {
+                    // File đang mở: block trục / bóng của lưới này không còn sửa nào chưa áp — mục cùng lưới (loại trục hoặc bóng, bộ áp kia) đã áp hết.
+                    var appliedTogether = new PartnerApplyResult();
+                    appliedTogether.Warnings.Add("Đã áp cùng lúc với các mục khác của lưới này.");
+                    return appliedTogether;
+                }
+
                 return PartnerApplyResult.NotSupported("Không có thay đổi nào áp được.");
             }
 
@@ -114,14 +152,34 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Một mục của file đối tác (ngoài file đang mở) → hiện trạng trục; lỗi → lý do.</summary>
-        private static string? Observe(AxisObservationSet set, PartnerChange change)
+        private string? Observe(AxisObservationSet set, PartnerChange change)
         {
-            if (!GridAxisObjects.TryParseBimId(change.BimId, out _, out string axisId) || set.Placed.System.FindAxis(axisId) is null)
+            if (!TryParse(change.BimId, out _, out string axisId, out string bubbleEnd) || set.Placed.System.FindAxis(axisId) is null)
             {
                 return "Trục này không còn trong lưới chung của bạn.";
             }
 
             AxisObservation o = set.For(axisId);
+            if (Bubbles)
+            {
+                // Bóng (ADR-0020): chữ TEN của block bóng = tên trục ở đầu đó; dời / xoay bóng bỏ qua.
+                if (change.ChangeType != ChangeTypes.Modified || !(Text(change, GridAxisObjects.NameTag) is string typed))
+                {
+                    return null;
+                }
+
+                if (bubbleEnd == GridAxisObjects.EndNameTag)
+                {
+                    o.EndName = typed;
+                }
+                else
+                {
+                    o.Name = typed;
+                }
+
+                return null;
+            }
+
             if (change.ChangeType == ChangeTypes.Deleted)
             {
                 o.Erased = true;

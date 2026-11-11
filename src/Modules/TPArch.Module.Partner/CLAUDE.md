@@ -28,3 +28,6 @@ Spec: `docs/specs/interop/README.md`. Quyết định: ADR-0011 (+ ADR-0010). Ng
 - Nhận nuôi (I8b): bộ quét dùng `Adopters.Catalog` / `ScanCurves` (lớp Cad) nhận block thư viện / nét tim tường chưa có dữ liệu → dòng "thêm mới";
   `PartnerApplyRunner` chuyển dòng thêm mới cho bộ nhận nuôi (`IAdopter`, đăng ký ở module vẽ loại đó); lệnh `TPA_ADOPT` (`Commands/AdoptCommands`,
   nút "Nhận nuôi…" trên tab).
+- ADR-0020: block `TPA_BONG_TRUC_…` → loại `gridbubble` (bộ áp ở module Công trình, chỉ nhận sửa chữ = đổi tên trục).
+- W4b (tường nét rời, ADR-0021): `Fingerprints.ScanModel` quét cả nét tim tường (vân tay trên Curve). Thứ không có vân tay (vùng gộp tường) → nguồn thay đổi thêm
+  `IPartnerChangeSource` (`PartnerChangeSources`, lớp Cad) do module vẽ đăng ký; `PartnerScanner` gọi `Scan` (trong giao dịch bản vẽ đó) rồi `Resolve` (với file đang mở).

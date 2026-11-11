@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using TPArch.Cad.AutoCAD.Interop;
 
 namespace TPArch.Module.Components.Services
 {
@@ -92,7 +93,7 @@ namespace TPArch.Module.Components.Services
 
                 if (any)
                 {
-                    doc.SendStringToExecute(ComponentCommandNames.ScheduleUpdate + "\n", false, false, false);
+                    EditSync.SendFollowUp(doc, ComponentCommandNames.ScheduleUpdate, false);
                 }
             }
             catch (System.Exception ex)

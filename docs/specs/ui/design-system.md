@@ -85,7 +85,7 @@ Bo góc `Tpa.Radius.Sm` 4 (ô, nút) · `Md` 6 (nhóm, gợi ý) · `Lg` 8 (thô
 | Thông báo nhỏ | `TPArch.UI.Feedback.Toasts.Success / Info / Warning / Error(text, group)` | xem mục 3 |
 | Thanh tiến độ lệnh dài | `TPArch.Cad.AutoCAD.Feedback.CadProgress` (`using`, `Step()`) | thanh trạng thái AutoCAD; < 25 việc thì không hiện |
 | Chuyển động | `TPArch.UI.Controls.Motion` (FadeIn, SlideUp) | 100–150 ms; Windows tắt hiệu ứng / Remote Desktop → không chuyển động |
-| Dòng ngữ cảnh dưới tên tab | tự có từ tiêu đề mini panel (`QuickPanelWindow.SetHeader`); nguồn khác: `TPArch.UI.Shell.ShellContext.Set(owner, text)` | thay dòng mô tả, không đẩy nội dung |
+| Dòng ngữ cảnh dưới tên tab | tự có từ tiêu đề mini panel (`QuickPanelWindow.SetHeader`); nguồn khác: `TPArch.UI.Shell.ShellContext.Set(owner, text)` | thay dòng mô tả, không đẩy nội dung — cả hai chung MỘT ô cao cố định 22 px, một dòng ("…" + chú thích); mô tả tab ≤ ~40 ký tự (09/11: chọn / bỏ chọn làm tab nhảy) |
 | Chọn nhiều loại | tự có: hàng chip "Chỉ chọn" trên mini panel (Host `MixedSelectionWatcher`, lệnh `TPA_SELECT_ONLY`) | mini panel mới chỉ cần dùng `QuickPanelWindow` |
 | Mở tab từ code | `ITpaHost.ShowPaletteTab(PaletteTabIds.X)` | |
 

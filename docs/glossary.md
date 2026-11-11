@@ -27,6 +27,7 @@
 | Lưới trục (cả bộ) | `GridSystem` (v2), `AxisGrid` (v1 cũ) | Core `Grids/`, spec `project/grid-v2.md` |
 | Lưới đã đặt trên bản vẽ | `PlacedGrid` | Core `Grids/` |
 | Một trục (block `TPA_TRUC_…`) | `GridAxisObjects` | ADR-0012, lệnh `TPA_GRID_AXIS` |
+| Bóng trục, ký hiệu trục (vòng tròn tên trục) | `GridBubble` (Core), `GridBubbleBlocks` (block `TPA_BONG_TRUC_…`) | ADR-0020 |
 | Bảng lưới | lệnh `TPA_GRID_FORM` | module `Project` |
 | Nét CAD → trục | lệnh `TPA_GRID_FROM_CURVES` | spec `project/grid-v2.md` |
 
@@ -71,7 +72,11 @@
 | Triển khai phòng (mặt bằng + mặt cắt A–D một phòng) | `RoomDeploy` | spec `project/room-deploy.md`, lệnh `TPA_ROOM_DEPLOY` |
 | Mẫu triển khai, mẫu đang dùng (chọn trên tab Triển khai) | `RoomDeployPreset`, `RoomDeployPresetSet.DefaultName` | spec `project/room-deploy.md` mục "Workflow v2" |
 | Nét đứt bao phòng, ký hiệu hướng nhìn, ký hiệu trích đoạn (trên mặt bằng gốc) | `DeployMarkup`, `DeployMarkupRules` (block `TPA_TK_HUONG_…`, `TPA_TK_TRICH_…`) | spec `project/room-deploy.md` mục "V3" |
-| Mini panel ký hiệu (hướng nhìn / nét đứt / trích đoạn), kiểu chung, "Chỉ nét này" | `DeployMarkupPanelHost`, `DeployMarkupStyle`, `DeployMarkup.Custom`, lệnh `TPA_ROOM_DEPLOY_MARKUP` | spec `project/room-deploy.md` mục "V4" |
+| Tên chi tiết (chữ "CHI TIẾT PHÒNG …" trên vai leader — đoạn ngang của leader sát ký hiệu trích đoạn), chấm leader | thuộc tính `TEN_CT`, `DeployMarkup.TitleText`, `DeployMarkupRules.ShoulderPaper`, `DeployLeader` | spec `project/room-deploy.md` mục "V4c" |
+| Tường nét rời, vùng gộp (polyline kín + hatch của các tường cùng vật liệu), nét tim mang dữ liệu | `WallRegions`, envelope `tpa.wallregion`, nét tim `tpa.wall` | spec `walls/wall-loose.md`, ADR-0021 |
+| Đến / về bản vẽ (chọn ký hiệu trích đoạn, Tab → zoom tới khung bản vẽ BV-13; ký hiệu hướng nhìn: rê chuột vào ô A/B/C/D, Tab → hình mặt cắt đó; Tab lần nữa → về ký hiệu + nét đứt) | lệnh `TPA_DEPLOY_SHEET_GOTO`, `ToolActions.SheetToggle`, `CalloutTabHook`, `DeployMarkupRules.SheetTarget` | spec `project/room-deploy.md` mục "Đến bản vẽ từ ký hiệu trích đoạn" |
+| Mini panel ký hiệu (hướng nhìn / nét đứt / trích đoạn), kiểu chung, phạm vi "Mọi phòng / Phòng này" (trước: "Chỉ nét này") | `DeployMarkupPanelHost`, `DeployMarkupStyle`, `DeployMarkup.Custom`, lệnh `TPA_ROOM_DEPLOY_MARKUP` | spec `project/room-deploy.md` mục "V4", "V4b" |
+| Nét của nét đứt bao phòng (độ dày, kiểu nét, tỉ lệ nét, layer, màu — nút ⚙) | `DeployLineStyle` | spec `project/room-deploy.md` mục "V4b" |
 | Mẫu ký hiệu tự vẽ (block của người dùng) | `DeploySymbolItem`, thư viện `DeploySymbolLibrary` (`%AppData%\TPArch\Symbols\deploy-symbols.json`) | spec `project/room-deploy.md` mục "V4" |
 | Thông thủy phòng (mép trong tường hoàn thiện) | biên `Room.Boundary`, dò bằng `IRoomBuilder.FindBoundary` / `RoomRules.FindBoundary` | spec `project/room-deploy.md` |
 | Khung bản vẽ, khổ giấy | `SheetFrame`, `SheetPapers` | Core `Sheets/`, lệnh `TPA_SHEET_NEW` |

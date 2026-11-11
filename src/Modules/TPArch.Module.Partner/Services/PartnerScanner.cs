@@ -53,6 +53,7 @@ namespace TPArch.Module.Partner.Services
             {
                 List<ScannedObject> theirs;
                 BimIndex? index;
+                List<(IPartnerChangeSource Source, List<PartnerChange> Changes)> extra;
                 AdoptionCatalog catalog = mine.Run(tr => Adopters.Catalog(tr, mine));
                 using (var side = new Database(false, true))
                 {
@@ -63,6 +64,7 @@ namespace TPArch.Module.Partner.Services
                         theirs = Fingerprints.ScanModel(tr, side, (t, r) => KindOfUnstamped(t, r, catalog));
                         theirs.AddRange(Adopters.ScanCurves(tr, side, catalog)); // nét trên layer tim tường (I8b)
                         index = ReadIndex(tr, side);
+                        extra = ScanSources(tr, side, inOpenFile: false); // vùng gộp tường bị sửa (W4b)
                         tr.Commit();
                     }
                 }
@@ -72,6 +74,11 @@ namespace TPArch.Module.Partner.Services
                 result.IndexSavedAt = index?.SavedAt ?? string.Empty;
                 result.Changes.AddRange(ChangeScanner.Compare(theirs, index?.Items ?? new List<BimFingerprint>(), ours));
                 mine.Run(tr => result.Changes.RemoveAll(c => AlreadyMine(tr, mine, c, catalog)));
+                mine.Run(tr => ResolveSources(tr, mine, extra));
+                result.Changes.AddRange(extra.SelectMany(e => e.Changes));
+                // ADR-0020: bóng trục chỉ mang nghĩa BIM khi sửa chữ (= đổi tên trục) — dời / xóa / chép bóng đi cùng thao tác trên trục, không thành dòng riêng.
+                result.Changes.RemoveAll(c => c.Kind == BimKinds.GridBubble
+                    && !(c.ChangeType == ChangeTypes.Modified && c.Field(ChangeFields.AttributePrefix + GridAxisObjects.NameTag) != null));
                 foreach (PartnerChange change in result.Changes)
                 {
                     change.SourceFile = file;
@@ -93,11 +100,14 @@ namespace TPArch.Module.Partner.Services
         public static PartnerScanResult ScanSelf(Database db, string name)
         {
             var result = new PartnerScanResult { File = name, IsSelf = true };
+            List<(IPartnerChangeSource Source, List<PartnerChange> Changes)> extra = new List<(IPartnerChangeSource, List<PartnerChange>)>();
             (List<ScannedObject> actual, BimIndex? index) = db.Run(tr =>
             {
                 AdoptionCatalog catalog = Adopters.Catalog(tr, db);
                 List<ScannedObject> scanned = Fingerprints.ScanModel(tr, db, (t, r) => KindOfUnstamped(t, r, catalog));
                 scanned.AddRange(Adopters.ScanCurves(tr, db, catalog)); // nét trên layer tim tường chưa thành tường (I8b)
+                extra = ScanSources(tr, db, inOpenFile: true); // vùng gộp tường bị sửa ngay trong file (W4b)
+                ResolveSources(tr, db, extra);
                 return (scanned, ReadIndex(tr, db));
             });
             List<BimFingerprint> baseline = index?.Items ?? new List<BimFingerprint>();
@@ -117,6 +127,7 @@ namespace TPArch.Module.Partner.Services
             result.HasIndex = index != null;
             result.IndexSavedAt = index?.SavedAt ?? string.Empty;
             result.Changes.AddRange(ChangeScanner.Compare(actual, baseline, mine.Values, detectPartnerTool: false));
+            result.Changes.AddRange(extra.SelectMany(e => e.Changes));
             foreach (PartnerChange change in result.Changes)
             {
                 change.SourceFile = name;
@@ -124,6 +135,41 @@ namespace TPArch.Module.Partner.Services
             }
 
             return result;
+        }
+
+        /// <summary>Nguồn thay đổi thêm của các module (vùng gộp tường — W4b); lỗi một nguồn chỉ ghi log, không hỏng cả lần quét.</summary>
+        private static List<(IPartnerChangeSource Source, List<PartnerChange> Changes)> ScanSources(Transaction tr, Database db, bool inOpenFile)
+        {
+            var found = new List<(IPartnerChangeSource, List<PartnerChange>)>();
+            foreach (IPartnerChangeSource source in PartnerChangeSources.All)
+            {
+                try
+                {
+                    found.Add((source, source.Scan(tr, db, inOpenFile).ToList()));
+                }
+                catch (System.Exception ex)
+                {
+                    PartnerRuntime.Logger?.Error("Lỗi khi quét thay đổi thêm của đối tác (" + source.GetType().Name + ").", ex);
+                }
+            }
+
+            return found;
+        }
+
+        private static void ResolveSources(Transaction tr, Database mine, List<(IPartnerChangeSource Source, List<PartnerChange> Changes)> found)
+        {
+            foreach ((IPartnerChangeSource source, List<PartnerChange> changes) in found)
+            {
+                try
+                {
+                    source.Resolve(tr, mine, changes);
+                }
+                catch (System.Exception ex)
+                {
+                    changes.Clear();
+                    PartnerRuntime.Logger?.Error("Lỗi khi ghép thay đổi thêm của đối tác với file đang mở (" + source.GetType().Name + ").", ex);
+                }
+            }
         }
 
         /// <summary>
@@ -195,6 +241,11 @@ namespace TPArch.Module.Partner.Services
             if (name.StartsWith(SymbolObjects.PlanTitlePrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.PlanTitle;
+            }
+
+            if (name.StartsWith(GridBubble.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return BimKinds.GridBubble; // ADR-0020: mỗi bóng trục một block
             }
 
             if (name.StartsWith(GridAxisObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))

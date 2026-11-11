@@ -6,6 +6,20 @@
 
 ## Chưa phát hành
 
+- Sửa nét tim tường bằng AutoCAD thường (kéo đỉnh trong Properties, PEDIT thêm / bớt đỉnh — cả file đối tác gửi lại): tường chạy theo nét tim mới, cửa đứng yên đúng chỗ. Sửa làm cửa rơi khỏi tường thì nét tim tự trả về như cũ và báo. Thông số tường (kiểu, dày, cao) chỉ sửa bằng tool — sửa thuộc tính trên block tường cũ không còn được áp.
+
+- File đối tác gửi lại: tab Đối tác → Quét đọc được cả tường đối tác sửa bằng AutoCAD thường (kéo mặt tường, MOVE / chép / xóa nét tim, kéo vùng tường) — mỗi tường một dòng "Dày 80 → 130", "dời 300 mm"…; vùng sửa lạ có dòng "chưa hiểu" (Áp hết = vẽ lại theo tường của bạn). Tường bạn cũng đã sửa sau khi gửi → báo xung đột, không tự áp.
+- Sửa tường bằng lệnh AutoCAD thường ngay trên vùng tường (polyline + hatch): kéo grip / STRETCH một mặt tường → tường dày / mỏng theo (tìm kiểu tường có bề dày đó); kéo hai mặt hoặc MOVE / ROTATE cả vùng → tường dời / xoay; kéo đầu tường → tường dài / ngắn. Sửa lạ tool chưa hiểu thì giữ nguyên hình bạn vẽ và báo; xóa / chép vùng thì tường không mất, vùng tự vẽ lại.
+- Ctrl+Z một lần là đủ: xóa / dời tường, cửa, cột… bằng lệnh AutoCAD rồi Ctrl+Z → đối tượng và phần tool tự vẽ lại cùng trở về (trước đây phải bấm hai lần).
+- Tường vẽ ra là **polyline kín + hatch liên kết** (không còn block): các tường nối nhau cùng vật liệu gộp thành một vùng sạch, mỗi tường có nét tim riêng. Người không có tool kéo grip / MOVE / COPY / ERASE như nét vẽ tay. Bản vẽ cũ tự chuyển khi vẽ lại tường (⚙ → Vẽ lại tường hoặc sửa một tường).
+- Ký hiệu trục mới theo mẫu công ty: vòng đậm Ø700 + vòng mảnh Ø800 + 4 vạch, chữ Arial to (ở 1:100), tự theo tỷ lệ bản vẽ. Mỗi bóng trục là một block riêng (Scale = tỷ lệ) — bấm đúp bóng để đổi tên trục. Bản vẽ cũ đổi khi mở bảng Lưới trục và bấm Lưu.
+- Ký hiệu hướng nhìn to hơn: vòng tròn Ø700 (ở 1:100).
+- Ký hiệu trích đoạn theo mẫu công ty: vòng Ø800 / Ø900, số chi tiết cao 200, số bản vẽ 150 (ở 1:100), tự theo tỷ lệ bản vẽ; tên "CHI TIẾT …" trên vai leader (sửa ở bảng nhỏ); leader là Leader của AutoCAD, chấm tròn nằm đúng trên nét đứt bo góc. Bản vẽ cũ tự đổi sau ⟳.
+- Đến bản vẽ từ ký hiệu trích đoạn: bấm ký hiệu rồi nhấn Tab (hoặc nút trên bảng nhỏ) — màn hình zoom vừa khung bản vẽ ghi trên ký hiệu; nhấn Tab lần nữa là về lại ký hiệu và nét đứt bao phòng.
+- Ký hiệu hướng nhìn cũng vậy: bấm ký hiệu, rê chuột vào ô A / B / C / D rồi nhấn Tab — zoom tới đúng hình mặt cắt đó; Tab lần nữa về lại ký hiệu.
+- Sửa lỗi COPY một trục lưới bằng lệnh AutoCAD: trước đây tool báo "chép trục → trục mới" nhưng trục mới không hiện; giờ ra trục mới, tên lấy theo chữ gõ ở bóng bản chép.
+- Bảng công cụ không còn nhảy lên xuống khi chọn / bỏ chọn đối tượng (dòng mô tả dưới tên tab và dòng "đang chọn" giờ cùng một chỗ, cùng chiều cao); mô tả các tab ngắn gọn một dòng.
+- Mini panel nét đứt bao phòng làm lại: nút gạt Mọi phòng / Phòng này; nút ⚙ mở phần Nét (độ dày — mặc định 0,25 mm giấy theo tỷ lệ, kiểu nét, tỉ lệ nét, layer, màu). Ẩn / hiện nét đứt bằng icon con mắt ở panel trích đoạn; phòng mới luôn có nét đứt, phòng bị ẩn do thiết lập cũ hiện lại sau ⟳.
 - Ký hiệu hướng nhìn mới dạng hình thoi 4 ô (1 trên, 2 phải, 3 dưới, 4 trái); tắt mặt cắt nào thì ô đó để trống. Bấm vào ký hiệu / nét đứt / trích đoạn trên mặt bằng là hiện bảng nhỏ để sửa: bật tắt mặt cắt, cách tường và bo góc nét đứt (áp mọi phòng hoặc chỉ nét đang chọn), số trích đoạn, đánh số lại.
 - Dùng được ký hiệu hướng nhìn / trích đoạn do bạn tự vẽ (block có thuộc tính): chọn block trong bản vẽ là tool tự nhận, lưu vào thư viện trên máy, gửi file cho đối tác vẫn hiện đúng.
 - Sửa lỗi ký hiệu của bộ triển khai (tag, ký hiệu mặt cắt, cos, hướng nhìn, trích đoạn) mất vòng tròn / mũi tên sau khi cập nhật, chỉ còn chữ — bấm ⟳ là tự hiện lại.

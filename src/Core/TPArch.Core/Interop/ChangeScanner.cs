@@ -154,6 +154,12 @@ namespace TPArch.Core.Interop
 
         public string ApplyMessage { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Dữ liệu riêng của bộ quét thêm (<c>IPartnerChangeSource</c>) cho bộ áp cùng loại — vd. tường trước / sau khi hiểu vùng gộp bị sửa (JSON
+        /// <c>WallRegionPatch</c>, W4b). Rỗng với dòng so vân tay.
+        /// </summary>
+        public string Payload { get; set; } = string.Empty;
+
         /// <summary>Trường có tên <paramref name="field"/> (null nếu không đổi).</summary>
         public FieldChange? Field(string field) => Fields.FirstOrDefault(f => string.Equals(f.Field, field, StringComparison.OrdinalIgnoreCase));
 

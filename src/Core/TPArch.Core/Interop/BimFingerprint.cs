@@ -134,11 +134,20 @@ namespace TPArch.Core.Interop
 
         /// <summary>Một trục của một chỗ đặt lưới — block riêng (ADR-0012).</summary>
         public const string GridAxis = "gridaxis";
+
+        /// <summary>Một bóng tên trục — block riêng 1:1 Scale = tỷ lệ (ADR-0020); sửa chữ = đổi tên trục.</summary>
+        public const string GridBubble = "gridbubble";
         public const string Schedule = "schedule";
         public const string SheetIndex = "sheetindex";
 
         /// <summary>Nét CAD thường (line / polyline) trên layer tường — đề xuất chuyển thành tường (nhận nuôi, I8b). Không có vân tay.</summary>
         public const string WallLine = "wallline";
+
+        /// <summary>
+        /// Vùng gộp tường nét rời (ADR-0021) bị sửa kiểu tool chưa hiểu / bị xóa / bị chép — dòng riêng của bảng thay đổi (W4b); vùng sửa hiểu được thành dòng
+        /// của từng tường. Không có vân tay (dữ liệu vùng nằm trên polyline biên ngoài).
+        /// </summary>
+        public const string WallRegion = "wallregion";
 
         /// <summary>
         /// Loại sinh ra từ mô hình (tag, bảng thống kê / danh mục): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối
@@ -188,12 +197,16 @@ namespace TPArch.Core.Interop
                     return "Lưới trục";
                 case GridAxis:
                     return "Trục lưới";
+                case GridBubble:
+                    return "Bóng trục";
                 case Schedule:
                     return "Bảng thống kê";
                 case SheetIndex:
                     return "Danh mục bản vẽ";
                 case WallLine:
                     return "Nét tường";
+                case WallRegion:
+                    return "Vùng tường";
                 default:
                     return "Đối tượng";
             }

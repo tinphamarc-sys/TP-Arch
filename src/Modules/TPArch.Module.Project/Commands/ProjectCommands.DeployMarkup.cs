@@ -131,12 +131,13 @@ namespace TPArch.Module.Project.Commands
                         DeployMarkupRules.Renumber(all.Select(d => d.Deploy.Markup));
                         redraw.AddRange(all);
                     }
-                    else if (patch.Detail != null || patch.Sheet != null)
+                    else if (patch.Detail != null || patch.Sheet != null || patch.CalloutName != null)
                     {
                         foreach ((ObjectId id, RoomDeploy deploy) in targets)
                         {
                             deploy.Markup.DetailText = patch.Detail ?? deploy.Markup.DetailText;
                             deploy.Markup.SheetText = patch.Sheet ?? deploy.Markup.SheetText;
+                            deploy.Markup.TitleText = patch.CalloutName ?? deploy.Markup.TitleText;
                             redraw.Add((id, deploy));
                         }
                     }
@@ -154,7 +155,17 @@ namespace TPArch.Module.Project.Commands
                             redraw.Add((id, deploy));
                         }
                     }
-                    else if (patch.OffsetPaper.HasValue || patch.RadiusPaper.HasValue || patch.BoxHidden.HasValue)
+                    else if (patch.BoxHidden is bool hidden)
+                    {
+                        // Icon con mắt (panel trích đoạn — V4b): chỉ phòng đang chọn, không đổi kiểu chung / phạm vi.
+                        discardBox = true;
+                        foreach ((ObjectId id, RoomDeploy deploy) in targets)
+                        {
+                            deploy.Markup.BoxHidden = hidden;
+                            redraw.Add((id, deploy));
+                        }
+                    }
+                    else if (patch.ChangesBox)
                     {
                         discardBox = true;
                         if (patch.Local)
@@ -171,7 +182,7 @@ namespace TPArch.Module.Project.Commands
                             // Mặc định: áp MỌI bộ (mm giấy — mỗi bản vẽ tự nhân tỷ lệ), trừ bộ đặt riêng.
                             style.OffsetPaper = patch.OffsetPaper ?? style.OffsetPaper;
                             style.RadiusPaper = patch.RadiusPaper ?? style.RadiusPaper;
-                            style.BoxHidden = patch.BoxHidden ?? style.BoxHidden;
+                            ApplyLine(style.Line, patch);
                             styleChanged = true;
                             foreach ((ObjectId id, RoomDeploy deploy) in all)
                             {
@@ -211,7 +222,17 @@ namespace TPArch.Module.Project.Commands
         {
             markup.OffsetPaper = patch.OffsetPaper ?? markup.OffsetPaper;
             markup.RadiusPaper = patch.RadiusPaper ?? markup.RadiusPaper;
-            markup.BoxHidden = patch.BoxHidden ?? markup.BoxHidden;
+            ApplyLine(markup.Line, patch);
+        }
+
+        /// <summary>Ô phần "Nét" (⚙ — V4b) vào nét đứt (của phòng hoặc kiểu chung).</summary>
+        private static void ApplyLine(DeployLineStyle line, DeployMarkupPatch patch)
+        {
+            line.WidthPaper = patch.WidthPaper ?? line.WidthPaper;
+            line.Linetype = patch.Linetype ?? line.Linetype;
+            line.LinetypeScale = patch.LinetypeScale ?? line.LinetypeScale;
+            line.Layer = patch.Layer ?? line.Layer;
+            line.Color = patch.Color ?? line.Color;
         }
 
         /// <summary>Chọn lại ký hiệu cùng loại của MỌI bộ đang sửa (đối tượng cũ đã xóa + vẽ lại) → mini panel nạp lại, vẫn áp cho cả nhóm.</summary>

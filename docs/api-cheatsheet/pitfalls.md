@@ -81,3 +81,31 @@
 - 2026-11-08 — Bộ gom "nét vừa vẽ" (`ViewRenderer._capture`, `Add()` thêm mọi entity vào danh sách) đang bật khi dựng ĐỊNH NGHĨA block lần đầu → nét trong block bị
   gắn XData + lưu handle như nét rời → lần ⟳ sau "xóa nét cũ" xóa luôn nét trong định nghĩa block (ký hiệu chỉ còn chữ thuộc tính). Dựng block definition phải tắt
   bộ gom (`EnsureSymbolBlock`), và mọi chỗ xóa theo handle phải kiểm tra entity nằm thẳng trong layout (`BlockTableRecord.IsLayout` của `OwnerId`).
+- 2026-11-09 — Gói `.bundle` đã nạp `TPArch.Plugin.dll` thì NETLOAD một `TPArch.Plugin.dll` khác đường dẫn (bản build mới) bị bỏ qua êm: .NET trả lại assembly
+  cùng tên đã nạp, lệnh vẫn là bản cũ. Kiểm bằng cách mở file DLL với `FileShare.None` — bản đang chạy bị khóa (module .NET không hiện trong `Process.Modules`).
+  Thử bản build trong AutoCAD thứ hai: cửa vào `TPArch.Loader` + biến `TPARCH_DEV_BIN` (ADR-0019, `tools/thu-song-song.ps1`).
+- 2026-11-09 — `BlockTableRecord.GetBlockReferenceIds` KHÔNG thấy block reference tạo trong giao dịch đang mở (cả `forceValidity: true`; `IsNewObject` của block mới cũng
+  = false) → hàm "dọn block không ai dùng" chạy cùng giao dịch xóa luôn block vừa tạo, tham chiếu thành mồ côi (`eWasErased` lần mở sau). Lỗi có từ I9: COPY trục báo
+  "chép trục → trục mới" nhưng trục mới biến mất. Sửa: `ToolBlocks.Create` nhớ block đã tạo theo giao dịch (`ConditionalWeakTable`), `PurgeUnused / PurgeOrphans` bỏ qua.
+  Đo bằng script AutoCAD trong AutoCAD thử (`thu-song-song.ps1 -Script`, LOGFILEMODE ghi dòng lệnh ra file).
+- 2026-11-10 — Leader đầu chấm tròn: block mũi tên `_DOT` chỉ có trong bản vẽ khi đã dùng; .NET không có API tạo block mũi tên có sẵn. Cách dùng: đặt tạm
+  `Application.SetSystemVariable("DIMBLK", "_DOT")` (AutoCAD tự tạo block) rồi TRẢ LẠI giá trị cũ (rỗng → "." = Closed filled) — `TPArch.Cad.AutoCAD.ArrowBlocks.Get`.
+  Chỉ tác động bản vẽ đang mở. Gán `DimStyleTableRecord.Dimldrblk` = id `_DOT`; `Leader.DimensionStyle` gán SAU khi append (SetDatabaseDefaults đặt kiểu hiện hành).
+  Leader dùng `Dimasz × Dimscale` cho cỡ chấm (không theo DIMTSZ). Đã thử AutoCAD 2021: ArrowheadType = 3 (Dot), DIMBLK trả lại rỗng.
+- 2026-11-10 — Bắt phím ngoài lệnh bằng `Application.PreTranslateMessage`: WM_KEYDOWN của Tab tới đây với cờ "phím đã nhấn trước" (bit 30 lParam) LUÔN bật, kể cả lần
+  nhấn đầu (đo bằng ghi vết khi người dùng bấm thật, AutoCAD 2021) → lọc phím lặp bằng bit này làm Tab không bao giờ chạy (AutoCAD nhảy vào dòng lệnh). Chống lặp khi giữ
+  phím bằng cách tự theo dõi WM_KEYUP (+ hết hạn 1 s) — `CalloutTabHook`. Kịch bản AutoCAD không mở được mini panel (chọn lúc script chạy → bộ theo dõi bỏ qua; PostMessage
+  chuột không được nhận) → thử phím phải nhờ người dùng bấm thật + ghi vết tạm.
+- 2026-11-10 — Xóa nét tim tường bằng ERASE rồi Ctrl+Z: lần 1 chỉ hiện vùng tường, lần 2 mới hiện nét tim — lệnh đồng bộ tự chạy (SendStringToExecute lúc rảnh) là
+  một bước UNDO riêng. Đo trên AutoCAD 2021: MỌI lệnh đều ghi một bước (cả ID, ZOOM, REGEN, lệnh TPA_ không đổi gì) trừ lệnh có `NoUndoMarker`; Ctrl+Z = `_u`,
+  Ctrl+Y = `_mredo 1`; cuộn chuột ghi bước INTELLIZOOM KHÔNG qua sự kiện lệnh / khóa (nhận ra bằng VIEWCTR / VIEWSIZE đổi giữa hai lệnh); hatch liên kết / leader /
+  DrawOrderTable được AutoCAD cập nhật SAU CommandEnded (vẫn thuộc bước của lệnh — đừng coi là sửa ngoài lệnh); script chạy trong nhóm UNDO (UNDOCTL bit 8) → U lùi
+  cả nhóm. Sửa: lệnh tự chạy gửi bằng `EditSync.SendFollowUp`; `EditSync` + Core `UndoGroups` nhớ thao tác, U lùi bước tự chạy thì gửi thêm U; U / MREDO sửa khác
+  điều sổ chờ → quên sổ (không bao giờ lùi quá tay). Leader + hatch liên kết: sau U, AutoCAD có khi báo "Nothing to redo" (cả leader vẽ tay) — không do tool.
+- 2026-11-11 — COPY polyline mang XData của tool → bản chép giữ nguyên chuỗi XData (cả handle tool ghi) — cách nhận ra bản sao: ghi handle chính nó vào XData lúc
+  vẽ, đọc lại thấy khác handle thật = bản COPY. Mốc XData 1011 (điểm thế giới) đi theo STRETCH chỉ khi cửa sổ chọn bắt đúng đỉnh đó → phép biến đổi suy ra từ hai
+  mốc có thể không cứng; kiểm tra trục x / y vẫn đơn vị + vuông góc trước khi dùng. Thử tự động: KHÔNG dùng COM `GetActiveObject("AutoCAD.Application")` — có thể
+  bắt vào AutoCAD người dùng đang làm việc thay vì AutoCAD thử; chỉ chạy bằng script (`thu-song-song.ps1 -Script`). Script: dòng trống = Enter = lặp lệnh trước.
+- 2026-11-11 — Thử tự động bảng WPF modal của tool (vd. bảng Thay đổi đối tác) khi script AutoCAD đang chạy: script dừng ở bảng; dùng UI Automation
+  (`System.Windows.Automation`, lọc theo `ProcessIdProperty` = PID AutoCAD THỬ) đọc dòng `DataItem` + `InvokePattern` bấm nút theo tên. Script .ps1 có chữ tiếng Việt
+  chạy bằng Windows PowerShell 5.1 phải lưu UTF-8 CÓ BOM (không thì lỗi cú pháp). Lệnh chọn file (`GetFileNameForOpen`) nhận đường dẫn gõ khi FILEDIA = 0.
