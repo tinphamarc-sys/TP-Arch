@@ -11,10 +11,11 @@ using TPArch.Core.Walls;
 namespace TPArch.Module.Walls.Services
 {
     /// <summary>
-    /// Bộ áp thay đổi của đối tác cho TƯỜNG (block <c>TPA_TUONG_…</c>, ADR-0011 I4):
+    /// Bộ áp thay đổi của đối tác cho TƯỜNG (nét tim tường nét rời ADR-0021; block tường cũ <c>TPA_TUONG_…</c> của I4 chưa chuyển):
     /// <list type="bullet">
-    /// <item>dời / xoay / lật cả block → phép biến đổi gốc → đối tác áp vào đường vẽ tường của bạn (cửa, chỗ nối đi theo);</item>
-    /// <item>sửa thuộc tính MA_KIEU / DAY / CAO / CAO_DO_CHAN → dữ liệu tường (<see cref="WallSync"/>);</item>
+    /// <item>dời / xoay / lật nét tim / block → phép biến đổi gốc → đối tác áp vào đường vẽ tường của bạn (cửa, chỗ nối đi theo);</item>
+    /// <item>dòng có <see cref="PartnerChange.Payload"/> (vùng gộp bị kéo — W4b, đỉnh nét tim bị sửa — W5a) → hình tường mới (<see cref="ApplyRegionPatch"/>);</item>
+    /// <item>sửa thuộc tính block tường cũ → bỏ qua + báo (thông số tường chỉ sửa bằng tool — W5 dọn I4);</item>
     /// <item>xóa → xóa tường (cả block cửa của nó); bản sao → tường mới (mã mới);</item>
     /// <item>block tường đối tác chèn thêm (không vân tay) / sửa nét bên trong block → chưa hỗ trợ (nhận nuôi: I8).</item>
     /// </list>
@@ -136,21 +137,10 @@ namespace TPArch.Module.Walls.Services
                 changed = true; // file đang mở: đã gộp khi đọc tường
             }
 
-            List<FieldChange> edits = change.Fields
-                .Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (edits.Count > 0)
+            if (change.Fields.Any(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)))
             {
-                var warnings = new List<string>();
-                List<Wall> all = WallSelection.All(tr, db, warnings).Select(w => w.Wall).ToList();
-                List<WallType> types = WallTypeStore.Read(tr, db, WallsRuntime.Settings.GetCurrent(), out _);
-                WallSyncResult edited = WallSync.ApplyAttributes(item.Wall, edits, types, WallExterior.ExteriorSideOnLevel(item.Wall, all));
-                if (!edited.Ok)
-                {
-                    return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
-                }
-
-                result.Warnings.AddRange(edited.Notes);
-                changed |= edited.Changed;
+                // Block tường CŨ (I4) bị sửa thuộc tính: ADR-0021 — thông số tường chỉ sửa bằng tool (W5 dọn I4).
+                result.Warnings.Add("Bỏ qua sửa thuộc tính tường (MA_KIEU / DAY / CAO…) — thông số tường chỉ sửa bằng tool.");
             }
 
             foreach (FieldChange field in change.Fields.Where(f => f.Field == ChangeFields.Layer || f.Field == ChangeFields.Block))
@@ -181,7 +171,7 @@ namespace TPArch.Module.Walls.Services
                 BimFingerprint? copyStored = Fingerprints.Read(tr, copyObject);
                 BimFingerprint? copyActual = copyStored is null ? null
                     : copyObject is BlockReference copyReference ? Fingerprints.Capture(tr, copyReference) // tường block cũ
-                    : copyObject is Curve copyCarrier ? Fingerprints.CaptureCarrier(copyCarrier, copyStored) // tường nét rời (W4b)
+                    : copyObject is Curve copyCarrier ? Fingerprints.CaptureCarrier(tr, copyCarrier, copyStored) // tường nét rời (W4b)
                     : null;
                 if (copyStored != null && copyActual != null)
                 {

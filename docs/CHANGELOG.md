@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Sửa nét tim tường bằng AutoCAD thường (kéo đỉnh trong Properties, PEDIT thêm / bớt đỉnh — cả file đối tác gửi lại): tường chạy theo nét tim mới, cửa đứng yên đúng chỗ. Sửa làm cửa rơi khỏi tường thì nét tim tự trả về như cũ và báo. Thông số tường (kiểu, dày, cao) chỉ sửa bằng tool — sửa thuộc tính trên block tường cũ không còn được áp.
+
 - File đối tác gửi lại: tab Đối tác → Quét đọc được cả tường đối tác sửa bằng AutoCAD thường (kéo mặt tường, MOVE / chép / xóa nét tim, kéo vùng tường) — mỗi tường một dòng "Dày 80 → 130", "dời 300 mm"…; vùng sửa lạ có dòng "chưa hiểu" (Áp hết = vẽ lại theo tường của bạn). Tường bạn cũng đã sửa sau khi gửi → báo xung đột, không tự áp.
 - Sửa tường bằng lệnh AutoCAD thường ngay trên vùng tường (polyline + hatch): kéo grip / STRETCH một mặt tường → tường dày / mỏng theo (tìm kiểu tường có bề dày đó); kéo hai mặt hoặc MOVE / ROTATE cả vùng → tường dời / xoay; kéo đầu tường → tường dài / ngắn. Sửa lạ tool chưa hiểu thì giữ nguyên hình bạn vẽ và báo; xóa / chép vùng thì tường không mất, vùng tự vẽ lại.
 - Ctrl+Z một lần là đủ: xóa / dời tường, cửa, cột… bằng lệnh AutoCAD rồi Ctrl+Z → đối tượng và phần tool tự vẽ lại cùng trở về (trước đây phải bấm hai lần).

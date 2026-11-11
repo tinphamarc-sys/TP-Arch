@@ -40,6 +40,67 @@ namespace TPArch.Module.Walls.Services
             var results = new List<(RegionState Region, List<Carrier> Owners, WallRegionApplyResult Result)>();
             var blocked = new HashSet<string>(StringComparer.Ordinal);
             var reported = new HashSet<(ObjectId, string)>(); // tầng đã có dòng xóa / chép — dòng "vùng bị xóa" bên dưới không lặp lại
+
+            // W5a: nét tim bị sửa đỉnh (grip / PEDIT / Properties) — nét tim mới = đường vẽ, cửa giữ chỗ (người dùng chốt 11/11). Đọc TRƯỚC vùng: tường đã có dòng
+            // nét tim thì bỏ dòng vùng của nó (áp xong vùng vẽ lại theo tường).
+            CarriersIn(SymbolUtilityServices.GetBlockModelSpaceId(db));
+            foreach (ObjectId space in regions.Select(r => r.Space).Distinct())
+            {
+                CarriersIn(space);
+            }
+
+            foreach (Carrier carrier in spaces.Values.SelectMany(c => c).Where(c => c.Edit != null))
+            {
+                CarrierVertexEdit vertexEdit = carrier.Edit!;
+                WallAxisEditResult edit;
+                if (vertexEdit.Scale is double scale)
+                {
+                    edit = new WallAxisEditResult { Reason = $"Tường không co giãn được (SCALE {scale:0.###}) — chỉ dời / xoay / lật." };
+                }
+                else
+                {
+                    try
+                    {
+                        edit = WallAxisEdits.Apply(vertexEdit.Raw, vertexEdit.Vertices, vertexEdit.Closed); // nền = dữ liệu gốc (cửa ở chỗ cũ)
+                    }
+                    catch (ArgumentException)
+                    {
+                        continue; // dữ liệu tường không hợp lệ
+                    }
+                }
+
+                if (edit.Unchanged)
+                {
+                    continue;
+                }
+
+                blocked.Add(carrier.Wall.Id);
+                var change = new PartnerChange
+                {
+                    BimId = carrier.Wall.Id,
+                    Kind = BimKinds.Wall,
+                    ChangeType = ChangeTypes.Modified,
+                    Block = carrier.Wall.Name ?? string.Empty,
+                    TheirHandle = carrier.Handle,
+                    InOpenFile = inOpenFile,
+                    Payload = new WallRegionPatch { Before = vertexEdit.Raw, After = edit.Updated ?? vertexEdit.Raw }.ToJson(),
+                };
+                if (edit.Failed)
+                {
+                    change.Fields.Add(new FieldChange { Field = WallRegionChanges.Region, Label = "Chưa hiểu", Before = "nét tim tool vẽ", After = edit.Reason.TrimEnd('.') });
+                    change.Note = inOpenFile
+                        ? "Áp = trả nét tim về như cũ (vẽ lại theo dữ liệu); không áp = giữ nét tim đã sửa."
+                        : "Tường của bạn giữ nguyên — đối tác sửa nét tim kiểu tool chưa hiểu.";
+                }
+                else
+                {
+                    change.Fields.AddRange(WallRegionChanges.Describe(vertexEdit.Raw, edit.Updated!, types));
+                    change.Note = string.Join("; ", edit.Notes);
+                }
+
+                changes.Add(change);
+            }
+
             foreach (RegionState region in regions)
             {
                 if (region.Change != RegionChange.Edited)
@@ -61,9 +122,9 @@ namespace TPArch.Module.Walls.Services
 
                 var ids = new HashSet<string>(region.Data.WallIds, StringComparer.Ordinal);
                 List<Carrier> owners = CarriersIn(region.Space).Where(c => ids.Contains(c.Wall.Id) && (c.Wall.LevelId ?? string.Empty) == region.Level).ToList();
-                if (owners.Any(c => c.Moved))
+                if (owners.Any(c => c.Moved || blocked.Contains(c.Wall.Id)))
                 {
-                    blocked.UnionWith(ids); // nét tim dời / chép cùng lúc → dòng nét tim (tường theo nét tim)
+                    blocked.UnionWith(ids); // nét tim dời / chép / sửa đỉnh cùng lúc → dòng nét tim (tường theo nét tim, vùng vẽ lại)
                     continue;
                 }
 
@@ -199,7 +260,9 @@ namespace TPArch.Module.Walls.Services
                     continue;
                 }
 
-                list.Add(new Carrier(curve.Handle.Value, wall, IsCopy(tr, curve) || WallEntities.CarrierMap(curve) != null));
+                bool copy = IsCopy(tr, curve);
+                CarrierVertexEdit? edit = copy ? null : WallEntities.VertexEdit(tr, curve); // sửa đỉnh / SCALE (W5a) — MOVE / ROTATE / MIRROR không tính
+                list.Add(new Carrier(curve.Handle.Value, wall, copy || edit != null || WallEntities.CarrierMap(curve) != null, edit));
             }
 
             return list;
@@ -221,11 +284,12 @@ namespace TPArch.Module.Walls.Services
 
         private sealed class Carrier
         {
-            public Carrier(long handle, Wall wall, bool moved)
+            public Carrier(long handle, Wall wall, bool moved, CarrierVertexEdit? edit)
             {
                 Handle = handle;
                 Wall = wall;
                 Moved = moved;
+                Edit = edit;
             }
 
             public long Handle { get; }
@@ -233,6 +297,9 @@ namespace TPArch.Module.Walls.Services
             public Wall Wall { get; }
 
             public bool Moved { get; }
+
+            /// <summary>Nét tim bị sửa đỉnh / SCALE (null = không).</summary>
+            public CarrierVertexEdit? Edit { get; }
         }
     }
 

@@ -149,3 +149,34 @@ Cách làm:
 - Thử AutoCAD 2021 (kịch bản + UI Automation bấm bảng): quét file đang mở — đẩy mặt + kéo lệch → 2 dòng, Áp hết → dày 130 + vùng lệch vẽ lại; quét file đối tác (SAVEAS
   bản đối tác, sửa, lưu; UNDO về trước khi sửa, SAVEAS bản của tôi) — MOVE nét tim 300 + đẩy mặt + kéo lệch → 3 dòng, Áp hết → tường dời 300, dày 130, tường kia giữ.
 - **Chưa (W5)**: sửa đỉnh nét tim (PEDIT / grip trên nét tim của đối tác), lớp trát thành polyline kín, dọn I4.
+
+## Ghi chú W5 (người dùng chốt 11/11 — "làm w5")
+
+Người dùng chốt (hỏi từng câu):
+1. **Lớp trát = vùng kín, KHÔNG hatch** — polyline kín gộp theo loại trát (trong / ngoài) như lõi tường; bản vẽ nhìn như hiện nay; đối tác kéo grip mặt trát → tool hiểu
+   thành đổi bề dày trát.
+2. **Sửa đỉnh nét tim** (grip / PEDIT / Properties bằng AutoCAD thường) → **nét tim mới = đường vẽ tường** (kể cả thêm / bớt đỉnh, cung); cửa giữ đúng chỗ trên bản
+   vẽ (chiếu lên nét mới, như grip R2e); cửa rời khỏi thân tường / tường không hợp lệ → trả nét tim về như cũ + báo.
+
+Chia hai phần (phần trát lớn — dựng dải trát cho mọi trường hợp góc / chữ T / cửa vữa bọc má / đầu tường bọc vữa / bo góc + đọc lại):
+
+### W5a (đã code 11/11)
+- Core `WallAxisEdits` (`Drawn` = nét tim như tool vẽ, `Apply`): nét tim vẽ ở đường TIM (đường vẽ lệch `CenterOffset`) → đường vẽ = nét tim lệch ngược (đoạn thẳng);
+  tường cong vẽ lệch tim → chuyển thành vẽ từ tim (hình không đổi, có ghi chú). Tâm cửa trên đường tim cũ chiếu lên đường mới; lệch quá nửa bề dày → không áp. Chỗ nối giữ
+  nguyên — tự trim tính lại (như grip). Test `WallAxisEditsTests` (10).
+- Nhận ra SỬA ĐỈNH (`WallAxisEdits.Matches`, Cad `WallEntities.VertexEdit`): so nét tim với nét tim tool vẽ từ dữ liệu GỐC (chưa gộp phép dời) qua phép dời / xoay / lật của mốc
+  — MOVE / ROTATE / MIRROR (giữ thứ tự đỉnh, đổi dấu bulge) / REVERSE / tường kín bắt đầu ở đỉnh khác KHÔNG tính; SCALE → không áp ("tường không co giãn được"),
+  trả về như cũ; STRETCH bắt cả mốc → đọc trên dữ liệu gốc (cửa ở chỗ cũ). Vân tay nét tim bị sửa đỉnh không báo dời (tránh hai dòng một tường).
+- Trong phiên: `TPA_OPENING_SYNC` bước 0b (sau vùng gộp — STRETCH bắt cả hai thì vùng áp trước) + `OpeningRefScanner.AxisEdit` / `NeedsSync`; lỗi → vẽ lại (nét tim về
+  như cũ) + báo. `WallEntities.CarrierVertices`.
+- File đối tác / file đang mở: `WallRegionPartnerSource` đọc nét tim bị sửa đỉnh TRƯỚC vùng → dòng tường "Dài / Đường vẽ: 2 → 3 đỉnh…" (`Payload` như W4b); không áp được
+  → dòng "Chưa hiểu" (áp = vẽ lại tường theo dữ liệu). Vùng của tường đó bỏ dòng riêng.
+- Dọn I4: bỏ `WallObjects.BlockName` / `AttributeValues` / `WallAttributeTags`, `WallSync.ApplyAttributes` (+ test). Block tường CŨ chưa chuyển bị sửa thuộc tính → không áp
+  (ADR-0021: thông số chỉ sửa bằng tool): đồng bộ vẽ lại (chuyển sang nét rời) + báo; bộ áp đối tác bỏ qua + báo. Nhận ra block `TPA_TUONG_…` cũ vẫn giữ (chuyển đổi).
+- Thử AutoCAD 2021 (kịch bản): đồng bộ tay ngay sau ⟳ không báo sai tường nào; kéo đỉnh cuối 6000 → 7000, thêm đỉnh (gấp khúc), dồn đỉnh về một điểm (trả về + báo);
+  quét file đối tác có nét tim bị kéo đỉnh → dòng "Dài: 6000 → 7000", Áp hết → tường dài 7000. Sau review: MIRROR / REVERSE không báo gì, SCALE 1.5 → báo + trả về,
+  đẩy mặt vùng rồi gõ đồng bộ tay → chỉ "theo vùng" (dày 130), nét tim không kéo ngược.
+
+### W5b (chưa làm)
+- Lớp trát thành vùng kín không hatch (Core dựng dải trát từng tường → gộp theo loại trát + tầng như lõi, layer trát trong / ngoài) + đọc lại khi đối tác kéo mặt trát
+  (bề dày trát mới).

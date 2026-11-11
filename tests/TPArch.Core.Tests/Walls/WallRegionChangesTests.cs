@@ -121,6 +121,10 @@ namespace TPArch.Core.Tests.Walls
 
             Wall turned = Line("a", 0, 0, 0, 6000);
             Assert.Contains(WallRegionChanges.Describe(before, turned, null), f => f.Field == ChangeFields.Rotation && f.After == "90°");
+
+            Wall bent = Clone(before);
+            bent.Path.Add(new WallVertex(6000, 3000));
+            Assert.Contains(WallRegionChanges.Describe(before, bent, null), f => f.Label == "Đường vẽ" && f.Before == "2 đỉnh" && f.After == "3 đỉnh");
         }
 
         [Fact]

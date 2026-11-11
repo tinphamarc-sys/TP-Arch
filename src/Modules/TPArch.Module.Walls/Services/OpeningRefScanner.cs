@@ -147,6 +147,11 @@ namespace TPArch.Module.Walls.Services
                 {
                     return true; // bản sao nét tim (PASTEORIG / COPY tại chỗ, tường không cửa)
                 }
+
+                if (AxisEdit(tr, item) is WallAxisEditResult edit && !edit.Unchanged)
+                {
+                    return true; // nét tim bị sửa đỉnh (grip / PEDIT / Properties — W5a)
+                }
             }
 
             if (scope != null && scope.Any(h => IsErasedCarrier(db, h)))
@@ -155,6 +160,39 @@ namespace TPArch.Module.Walls.Services
             }
 
             return scope != null && WallRegionScanner.Find(tr, db, scope).Any(r => r.Changed); // vùng gộp bị sửa / xóa / chép (W4)
+        }
+
+        /// <summary>
+        /// Nét tim tường nét rời (không phải bản COPY) so với đường tim tool vẽ theo dữ liệu (W5a): null = không phải nét tim polyline / dữ liệu hỏng; <c>Unchanged</c> =
+        /// không bị sửa đỉnh.
+        /// </summary>
+        public static WallAxisEditResult? AxisEdit(Transaction tr, WallItem item)
+        {
+            DBObject obj = tr.GetObject(item.Id, OpenMode.ForRead);
+            if (!(obj is Polyline) || IsCarrierCopy(tr, item))
+            {
+                return null;
+            }
+
+            if (!(TPArch.Cad.AutoCAD.Walls.WallEntities.VertexEdit(tr, obj) is TPArch.Cad.AutoCAD.Walls.CarrierVertexEdit edit))
+            {
+                return new WallAxisEditResult { Unchanged = true }; // chưa sửa đỉnh (kể cả MOVE / ROTATE / MIRROR / REVERSE — bước dời tường lo)
+            }
+
+            if (edit.Scale is double scale)
+            {
+                return new WallAxisEditResult { Reason = $"Tường {item.Wall.Name} không co giãn được (SCALE {scale:0.###}) — chỉ dời / xoay / lật; muốn đổi dài thì kéo đỉnh nét tim." };
+            }
+
+            try
+            {
+                // Mốc cũng bị dời (STRETCH bắt cả mốc): nền là dữ liệu GỐC (cửa ở chỗ cũ trên bản vẽ); không thì dữ liệu hiện tại (có thể đã nhận sửa vùng gộp ở bước 0).
+                return WallAxisEdits.Apply(edit.Moved ? edit.Raw : item.Wall, edit.Vertices, edit.Closed);
+            }
+            catch (ArgumentException)
+            {
+                return null; // dữ liệu tường không hợp lệ (vẽ lại sẽ báo)
+            }
         }
 
         /// <summary>Nét tim tường nét rời mang vân tay của handle khác (bản COPY / dán) — ADR-0021.</summary>

@@ -114,6 +114,110 @@ namespace TPArch.Cad.AutoCAD.Walls
             return result;
         }
 
+        /// <summary>
+        /// Đỉnh + bulge của nét tim (polyline phẳng trên mặt XY; pháp tuyến −Z → đổi dấu bulge) — so với đường tim tool vẽ để biết bị sửa đỉnh (W5a). Null nếu không
+        /// phải polyline 2D.
+        /// </summary>
+        public static List<BulgePoint>? CarrierVertices(DBObject obj, out bool closed)
+        {
+            closed = false;
+            if (!(obj is Polyline polyline) || !polyline.Normal.IsParallelTo(Vector3d.ZAxis))
+            {
+                return null;
+            }
+
+            closed = polyline.Closed;
+            bool flipped = polyline.Normal.Z < 0;
+            var points = new List<BulgePoint>();
+            for (int i = 0; i < polyline.NumberOfVertices; i++)
+            {
+                Point3d point = polyline.GetPoint3dAt(i);
+                double bulge = polyline.GetBulgeAt(i);
+                points.Add(new BulgePoint(new Vector2(point.X, point.Y), flipped ? -bulge : bulge));
+            }
+
+            return points;
+        }
+
+        /// <summary>
+        /// Nét tim polyline bị SỬA ĐỈNH (grip / PEDIT / Properties / STRETCH một phần) hoặc bị SCALE (W5a) — so với nét tim tool vẽ từ dữ liệu gốc qua phép dời / xoay /
+        /// lật của mốc (<see cref="WallAxisEdits.Matches"/>: MOVE / ROTATE / MIRROR / REVERSE không tính). Null = không phải nét tim / chưa bị sửa đỉnh.
+        /// </summary>
+        public static CarrierVertexEdit? VertexEdit(Transaction tr, DBObject obj)
+        {
+            if (!(obj is Polyline) || !(ReadRaw(tr, obj) is Wall raw) || !(CarrierVertices(obj, out bool closed) is List<BulgePoint> vertices))
+            {
+                return null;
+            }
+
+            double? scale = CarrierScale(obj);
+            (Func<Vector2, Vector2> Map, bool Mirrored)? map = CarrierMap(obj);
+            if (scale is null)
+            {
+                try
+                {
+                    if (WallAxisEdits.Matches(raw, vertices, closed, map?.Map, map?.Mirrored ?? false))
+                    {
+                        return null;
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    return null; // dữ liệu tường không hợp lệ — vẽ lại sẽ báo
+                }
+            }
+
+            return new CarrierVertexEdit(raw, vertices, closed, scale, map != null);
+        }
+
+        /// <summary>Dữ liệu tường trên nét tim như tool ghi (CHƯA gộp phép dời của mốc) — null nếu không phải tường / dữ liệu hỏng.</summary>
+        public static Wall? ReadRaw(Transaction tr, DBObject obj)
+        {
+            if (!(obj is Curve) || obj.ExtensionDictionary.IsNull)
+            {
+                return null;
+            }
+
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+            if (!WallStorage.IsWall(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return WallStorage.Serializer.Unwrap(envelope!);
+            }
+            catch (System.IO.InvalidDataException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Nét tim bị SCALE (mốc vẫn vuông góc, cùng tỷ lệ khác 1) → tỷ lệ; tường không co giãn được (W5a). Null = không bị SCALE.</summary>
+        public static double? CarrierScale(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(CarrierApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<Point3d> current = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataWorldXCoordinate).Select(v => (Point3d)v.Value).ToList();
+                if (current.Count < 3)
+                {
+                    return null;
+                }
+
+                Vector2 c = current[0].ToVector2();
+                Vector2 x = (current[1].ToVector2() - c) / MarkLength;
+                Vector2 y = (current[2].ToVector2() - c) / MarkLength;
+                bool uniform = Math.Abs(x.Length - y.Length) <= 1e-3 * Math.Max(x.Length, 1) && Math.Abs(x.Dot(y)) <= 1e-3 * Math.Max(x.Length * y.Length, 1);
+                return uniform && Math.Abs(x.Length - 1) > 1e-3 && x.Length > 1e-6 ? x.Length : (double?)null;
+            }
+        }
+
         /// <summary>Phép biến đổi đã áp lên nét tim từ lần tool vẽ (null = chưa đổi / không có mốc).</summary>
         public static (Func<Vector2, Vector2> Map, bool Mirrored)? CarrierMap(DBObject obj)
         {
@@ -261,5 +365,31 @@ namespace TPArch.Cad.AutoCAD.Walls
                 return null;
             }
         }
+    }
+
+    /// <summary>Nét tim bị sửa đỉnh / SCALE (<see cref="WallEntities.VertexEdit"/>).</summary>
+    public sealed class CarrierVertexEdit
+    {
+        public CarrierVertexEdit(Wall raw, List<BulgePoint> vertices, bool closed, double? scale, bool moved)
+        {
+            Raw = raw;
+            Vertices = vertices;
+            Closed = closed;
+            Scale = scale;
+            Moved = moved;
+        }
+
+        /// <summary>Dữ liệu tường như tool ghi (chưa gộp phép dời) — nền để đọc nét tim mới (cửa ở chỗ cũ trên bản vẽ).</summary>
+        public Wall Raw { get; }
+
+        public List<BulgePoint> Vertices { get; }
+
+        public bool Closed { get; }
+
+        /// <summary>Bị SCALE (tỷ lệ) → không áp: tường không co giãn được.</summary>
+        public double? Scale { get; }
+
+        /// <summary>Mốc cũng bị dời (STRETCH bắt cả mốc / MOVE rồi sửa đỉnh).</summary>
+        public bool Moved { get; }
     }
 }

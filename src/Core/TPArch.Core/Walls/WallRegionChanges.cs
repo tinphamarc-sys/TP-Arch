@@ -178,9 +178,20 @@ namespace TPArch.Core.Walls
                 }
             }
 
+            if (before.Path.Count != after.Path.Count || before.Closed != after.Closed)
+            {
+                fields.Add(new FieldChange
+                {
+                    Field = ChangeFields.Geometry,
+                    Label = "Đường vẽ",
+                    Before = $"{before.Path.Count} đỉnh{(before.Closed ? " kín" : string.Empty)}",
+                    After = $"{after.Path.Count} đỉnh{(after.Closed ? " kín" : string.Empty)}",
+                });
+            }
+
             if (fields.Count == 0)
             {
-                fields.Add(new FieldChange { Field = ChangeFields.Geometry, Label = "Hình", Before = "cũ", After = "theo vùng đối tác sửa" });
+                fields.Add(new FieldChange { Field = ChangeFields.Geometry, Label = "Hình", Before = "cũ", After = "theo hình đối tác sửa" });
             }
 
             return fields;

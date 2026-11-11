@@ -926,6 +926,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 837 | Trước khi quét: tự sửa tường thứ nhất bằng tool (đổi kiểu) → quét lại doi-tac.dwg | Dòng tường thứ nhất là XUNG ĐỘT "Bạn cũng đã sửa tường này sau khi gửi", Áp hết bỏ qua dòng đó |
 | 838 | Mở thẳng doi-tac.dwg bằng TP-Arch → tab Đối tác → Quét file đang mở → Áp hết | Như 835–836 nhưng ngay trong file đó; dòng "Vùng tường … Chưa hiểu" áp = vùng lệch vẽ lại theo tường. Bỏ chọn dòng đó rồi "Áp mục đã chọn" → vùng lệch giữ nguyên |
 | 839 | Trong doi-tac.dwg (không TP-Arch): ERASE viền vùng một tường → lưu → mở bằng TP-Arch → Quét file đang mở | Dòng "Vùng tường — đã xóa"; áp → vùng + hatch vẽ lại, tường không mất |
+| 840 | Bật layer tim tường. Bấm nét tim một tường (không cửa) → Properties: sửa tọa độ đỉnh cuối cho dài thêm 1000 (hoặc PEDIT → Edit vertex) | Sau khoảng 1 giây tường dài thêm 1000, vùng + hatch + trát + chỗ nối vẽ lại đúng; dòng lệnh "cập nhật tường … theo nét tim đã sửa" |
+| 841 | PEDIT nét tim → thêm một đỉnh (Insert) kéo ra ngoài | Tường thành gấp khúc theo nét tim mới |
+| 842 | Tường có cửa: Properties kéo đỉnh ĐẦU nét tim dài thêm 500 | Tường dài ra phía đầu, cửa ĐỨNG YÊN trên bản vẽ |
+| 843 | Tường có cửa: sửa đỉnh làm nét tim xoay đi chỗ khác (cửa không còn trên tường) | Báo "Cửa … không còn nằm trên tường … — trả nét tim về như cũ"; nét tim về như cũ |
+| 844 | Đối tác (AutoCAD không TP-Arch) kéo grip đỉnh nét tim một tường, lưu → bạn Quét file đối tác | Dòng "Tường (tên) — Dài: … → …" (hoặc "Đường vẽ: 2 → 3 đỉnh"); Áp hết → tường theo nét tim mới |
+| 845 | Bản vẽ cũ còn tường block (chưa ⟳): EATTEDIT sửa DAY của block tường | Báo "thông số tường chỉ sửa bằng tool…"; tường chuyển sang dạng nét rời, bề dày giữ như cũ |
 
 ## G. Gửi kết quả cho Claude
 

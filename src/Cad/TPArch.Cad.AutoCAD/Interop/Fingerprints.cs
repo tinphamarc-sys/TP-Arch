@@ -133,7 +133,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// Hiện trạng nét tim tường nét rời (ADR-0021, W4b): vị trí / góc / lật suy từ mốc XData 1010 / 1011 (<see cref="Walls.WallEntities.CarrierMap"/>) — ảnh của điểm
         /// đầu lúc tool ghi + hướng trục X. MOVE / ROTATE / MIRROR nét tim → đổi vị trí / góc / lật như block; sửa đỉnh nét tim (PEDIT, grip) chưa đọc (W5).
         /// </summary>
-        public static BimFingerprint CaptureCarrier(Curve carrier, BimFingerprint stored)
+        public static BimFingerprint CaptureCarrier(Transaction tr, Curve carrier, BimFingerprint stored)
         {
             if (carrier is null)
             {
@@ -151,7 +151,8 @@ namespace TPArch.Cad.AutoCAD.Interop
             actual.Rotation = 0;
             actual.ScaleX = 1;
             actual.ScaleY = 1;
-            if (Walls.WallEntities.CarrierMap(carrier) is { } map)
+            // Nét tim bị sửa đỉnh / SCALE (W5a): tư thế mốc không còn ý nghĩa (dòng tường riêng của nguồn vùng gộp lo) — không báo dời.
+            if (Walls.WallEntities.CarrierMap(carrier) is { } map && Walls.WallEntities.VertexEdit(tr, carrier) is null)
             {
                 var origin = new TPArch.Core.Geometry.Vector2(stored.X, stored.Y);
                 TPArch.Core.Geometry.Vector2 moved = map.Map(origin);
@@ -207,7 +208,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                     // Nét tim tường nét rời (ADR-0021) mang vân tay riêng — quét như block để biết MOVE / COPY / ERASE tường (W4b).
                     if (Read(tr, carrier) is BimFingerprint carried && carried.Kind == BimKinds.Wall)
                     {
-                        result.Add(new ScannedObject(CaptureCarrier(carrier, carried), carried));
+                        result.Add(new ScannedObject(CaptureCarrier(tr, carrier, carried), carried));
                     }
 
                     continue;

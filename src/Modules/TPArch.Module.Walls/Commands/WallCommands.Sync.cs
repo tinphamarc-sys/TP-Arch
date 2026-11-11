@@ -17,8 +17,8 @@ namespace TPArch.Module.Walls.Commands
         /// <summary>
         /// TPA_OPENING_SYNC — đưa dữ liệu tường theo các block cửa / tường người dùng vừa sửa bằng lệnh AutoCAD (ADR-0011 I3, I4): cửa — dời /
         /// xoay / lật / sửa thuộc tính MA_KIEU · RONG · CAO · CAO_DO, COPY (thêm cửa), ERASE (bỏ cửa), block cửa mồ côi (xóa); tường — dời / copy
-        /// (vẽ lại, cửa đi theo, bản sao thành tường mới), sửa thuộc tính MA_KIEU · DAY · CAO · CAO_DO_CHAN. Sửa
-        /// không hợp lệ → cửa về như cũ + báo. <see cref="OpeningSyncWatcher"/> tự gửi bản _AUTO lúc rảnh (chỉ đồng bộ đối tượng vừa sửa trong
+        /// (vẽ lại, cửa đi theo, bản sao thành tường mới), sửa đỉnh nét tim (W5a), vùng gộp bị kéo (W4); thông số tường chỉ sửa bằng tool (ADR-0021). Sửa
+        /// không hợp lệ → về như cũ + báo. <see cref="OpeningSyncWatcher"/> tự gửi bản _AUTO lúc rảnh (chỉ đồng bộ đối tượng vừa sửa trong
         /// phiên); gõ tay = đồng bộ cả bản vẽ (kể cả sửa sẵn trong file đối tác — muốn xem trước thì dùng tab Đối tác → "Quét file đang mở").
         /// </summary>
         [CommandMethod(WallCommandNames.OpeningSync, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
@@ -83,6 +83,27 @@ namespace TPArch.Module.Walls.Commands
 
             // 0. Vùng gộp tường bị kéo grip / STRETCH / MOVE / ROTATE / ERASE / COPY bằng lệnh AutoCAD (W4, ADR-0021).
             SyncRegions(tr, db, renderer, scope, walls, dirty, messages, ref wallTypes);
+
+            // 0b. Nét tim bị sửa đỉnh bằng grip / PEDIT / Properties (W5a — người dùng chốt 11/11: nét tim mới = đường vẽ, cửa giữ chỗ). Sau vùng gộp: STRETCH bắt cả
+            // vùng lẫn nét tim → vùng áp trước, nét tim còn khác mới áp tiếp. Không áp được → vẽ lại đưa nét tim về như cũ + báo.
+            foreach (WallItem item in walls.Where(w => OpeningRefScanner.InScope(scope, w.Id.Handle.Value)))
+            {
+                if (!(OpeningRefScanner.AxisEdit(tr, item) is WallAxisEditResult edit) || edit.Unchanged)
+                {
+                    continue;
+                }
+
+                dirty.Add(item.Id.Handle.Value);
+                if (edit.Failed)
+                {
+                    messages.Add($"{edit.Reason.TrimEnd('.')} — trả nét tim về như cũ");
+                    continue;
+                }
+
+                item.Wall = edit.Updated!;
+                messages.Add($"cập nhật tường {item.Wall.Name} theo nét tim đã sửa");
+                messages.AddRange(edit.Notes);
+            }
 
             // Nét tim tường nét rời bị ERASE bằng lệnh AutoCAD (ADR-0021) → dựng lại vùng gộp của không gian đó; gõ lệnh tay → mọi không gian (tầng có vùng sửa tay
             // chưa hiểu vẫn giữ hình — renderer.Keep).
@@ -149,7 +170,8 @@ namespace TPArch.Module.Walls.Commands
                 }
             }
 
-            // 1b. Block tường vừa sửa (I4): bản COPY → tường mới; sửa thuộc tính MA_KIEU / DAY / CAO / CAO_DO_CHAN → dữ liệu tường.
+            // 1b. Block tường CŨ (I4, bản vẽ chưa chuyển): bản COPY → tường mới; sửa thuộc tính MA_KIEU / DAY / CAO / CAO_DO_CHAN → KHÔNG áp nữa (ADR-0021: thông số tường
+            // chỉ sửa bằng tool — W5 dọn I4) — vẽ lại chuyển tường sang nét tim + vùng gộp, thuộc tính về như dữ liệu.
             foreach (WallItem item in walls.Where(w => OpeningRefScanner.InScope(scope, w.Id.Handle.Value)))
             {
                 (BimFingerprint Stored, BimFingerprint Actual)? state = OpeningRefScanner.WallState(tr, item);
@@ -158,28 +180,17 @@ namespace TPArch.Module.Walls.Commands
                     continue;
                 }
 
-                BimFingerprint stored = state.Value.Stored;
-                BimFingerprint actual = state.Value.Actual;
-
-                if (stored.Handle != actual.Handle)
+                if (state.Value.Stored.Handle != state.Value.Actual.Handle)
                 {
                     dirty.Add(item.Id.Handle.Value); // WallRenderer.Update cấp mã mới cho bản sao
                     continue;
                 }
 
-                List<FieldChange> edits = OpeningRefScanner.WallAttributeChanges(stored, actual);
-                if (edits.Count == 0)
+                if (OpeningRefScanner.WallAttributeChanges(state.Value.Stored, state.Value.Actual).Count > 0)
                 {
-                    continue;
+                    dirty.Add(item.Id.Handle.Value);
+                    messages.Add($"tường {item.Wall.Name}: thông số tường chỉ sửa bằng tool (bảng sửa tường) — thuộc tính trả về như cũ, tường chuyển sang dạng nét rời");
                 }
-
-                wallTypes ??= WallTypeStore.Read(tr, db, WallsRuntime.Settings.GetCurrent(), out _);
-                int exterior = WallExterior.ExteriorSideOnLevel(item.Wall, walls.Select(w => w.Wall));
-                WallSyncResult result = WallSync.ApplyAttributes(item.Wall, edits, wallTypes, exterior);
-                dirty.Add(item.Id.Handle.Value); // lỗi → vẽ lại đưa thuộc tính về như cũ
-                messages.AddRange(result.Ok
-                    ? new[] { $"cập nhật tường {item.Wall.Name}" }.Concat(result.Notes)
-                    : result.Errors.Select(e => $"tường {item.Wall.Name}: {e} — trả về như cũ"));
             }
 
             // 2. Từng block cửa vừa sửa.
