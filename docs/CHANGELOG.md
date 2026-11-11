@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.3.1 — 2026-11-11
+
 - Bấm một kiểu tường / kiểu cửa trong danh sách ở tab Tường / Cửa là vẽ tường / đặt cửa luôn theo kiểu đó (không cần bấm thêm nút Vẽ tường / Đặt cửa); nhấp đúp vẫn mở bảng sửa kiểu.
 - Sửa lỗi: bấm Vẽ tường / Đặt cửa (và mọi nút trên bảng công cụ) xong chuột bị khựng, phải bấm vào bản vẽ một lần mới vẽ được — giờ vẽ được ngay.
 
