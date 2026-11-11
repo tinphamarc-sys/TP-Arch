@@ -396,18 +396,17 @@ namespace TPArch.Cad.AutoCAD.Grids
         }
 
         /// <summary>Mọi lưới trục trong không gian hiện tại (để chọn lưới khi mở form).</summary>
-        public static List<(ObjectId Id, PlacedGrid Grid)> All(Transaction tr, Database db) => In(tr, db.CurrentSpaceId);
+        public static List<(ObjectId Id, PlacedGrid Grid)> All(Transaction tr, Database db) => In(tr, db, db.CurrentSpaceId);
 
         /// <summary>Mọi lưới trục trong Model (đồng bộ / bộ áp đối tác — không phụ thuộc đang ở layout nào).</summary>
         public static List<(ObjectId Id, PlacedGrid Grid)> InModel(Transaction tr, Database db) =>
-            In(tr, SymbolUtilityServices.GetBlockModelSpaceId(db));
+            In(tr, db, SymbolUtilityServices.GetBlockModelSpaceId(db));
 
-        private static List<(ObjectId Id, PlacedGrid Grid)> In(Transaction tr, ObjectId spaceId)
+        private static List<(ObjectId Id, PlacedGrid Grid)> In(Transaction tr, Database db, ObjectId spaceId)
         {
             var result = new List<(ObjectId, PlacedGrid)>();
-            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, db, spaceId)) // + block nhóm Hệ trục (ADR-0022)
             {
                 if (id.ObjectClass.IsDerivedFrom(referenceClass) && TryRead(tr, tr.GetObject(id, OpenMode.ForRead)) is PlacedGrid grid)
                 {

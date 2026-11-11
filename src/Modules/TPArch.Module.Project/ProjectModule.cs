@@ -144,6 +144,12 @@ namespace TPArch.Module.Project
                 "Công trình", "Triển khai phòng", ProjectCommandNames.RoomDeploy,
                 "Chọn tag phòng / polyline kín → bảng có xem trước: mặt bằng phòng + 4 mặt đứng nội thất (+ mặt bằng kịch bản, khung bản vẽ), ⟳ vẽ lại"));
             host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Đóng block tầng", ProjectCommandNames.GroupPack,
+                "Bấm vào mặt bằng → tường / trục / vật dụng thành 3 block có tên"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Trả block tầng", ProjectCommandNames.GroupUnpack,
+                "Chọn block tầng → tách tường / trục / vật dụng ra như trước"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Bản vẽ kịch bản", ProjectCommandNames.ScenarioView,
                 "Chép mặt bằng tầng theo kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu), đặt sẵn vào khung bản vẽ"));
             host.AddRibbonButton(new RibbonButtonRegistration(

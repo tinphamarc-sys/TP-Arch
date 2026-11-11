@@ -187,6 +187,10 @@ namespace TPArch.Module.Walls.Services
                     }
 
                     RebuildRegions(space, level);
+                    if (GroupBlockSpaces.IsGroup(_tr, space))
+                    {
+                        GroupBlockSpaces.RefreshReferences(_tr, space); // vùng trong block nhóm (ADR-0022): bản chèn vẽ lại ngay
+                    }
                 }
 
                 foreach (((ObjectId, string) key, string reason) in _keptReasons)
@@ -230,9 +234,10 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        /// <summary>Không gian Model / Layout (không phải định nghĩa block — vùng trong block chép từ bản vẽ khác không dựng lại).</summary>
-        private bool IsLayout(ObjectId spaceId) =>
-            !spaceId.IsNull && !spaceId.IsErased && _tr.GetObject(spaceId, OpenMode.ForRead) is BlockTableRecord space && space.IsLayout;
+        /// <summary>
+        /// Không gian Model / Layout hoặc định nghĩa block nhóm (ADR-0022 — mặt bằng gốc đã đóng block); định nghĩa block khác (chép từ bản vẽ khác) không dựng lại.
+        /// </summary>
+        private bool IsLayout(ObjectId spaceId) => GroupBlockSpaces.IsModelSpace(_tr, spaceId);
 
         /// <summary>
         /// Đánh dấu mọi tầng có vùng gộp trong không gian <paramref name="spaceId"/> cần dựng lại. <paramref name="force"/> = nét tim bị ERASE (tường thật sự mất — vẽ lại

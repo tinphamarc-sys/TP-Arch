@@ -96,10 +96,9 @@ namespace TPArch.Module.Components.Services
         {
             var lines = new List<Segment2>();
             double extend = 0;
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, db, db.CurrentSpaceId)) // + block nhóm (ADR-0022)
             {
                 bool isReference = id.ObjectClass.IsDerivedFrom(referenceClass);
                 if (!isReference && !id.ObjectClass.IsDerivedFrom(curveClass))
@@ -279,8 +278,7 @@ namespace TPArch.Module.Components.Services
         public static List<SlabItem> All(Transaction tr, Database db)
         {
             var result = new List<SlabItem>();
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, db, db.CurrentSpaceId)) // + block nhóm (ADR-0022)
             {
                 if (TryRead(tr, id) is SlabItem item)
                 {

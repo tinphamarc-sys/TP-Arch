@@ -282,12 +282,11 @@ namespace TPArch.Module.Project.Services
             return null;
         }
 
+        /// <summary>Block lưới ở Model + trong block nhóm Hệ trục (ADR-0022 — định nghĩa giữ toạ độ thật).</summary>
         private IEnumerable<(ObjectId Id, PlacedGrid Grid)> AllGrids()
         {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
-            foreach (ObjectId id in model)
+            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db))
             {
                 if (id.ObjectClass.IsDerivedFrom(referenceClass) && GridReader.TryRead(_tr, _tr.GetObject(id, OpenMode.ForRead)) is PlacedGrid grid)
                 {

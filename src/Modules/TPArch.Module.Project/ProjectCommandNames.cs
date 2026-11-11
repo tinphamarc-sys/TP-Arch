@@ -40,5 +40,7 @@ namespace TPArch.Module.Project
         public const string GridAxis = "TPA_GRID_AXIS";         // Vẽ trục trên bản vẽ: song song cách / vuông góc / xoay quanh nút / đường / cung (G3)
         public const string GridAxisEdit = "TPA_GRID_AXIS_EDIT"; // Mini panel trục gửi: áp một thay đổi cho trục đang sửa (G3)
         public const string GridGripApply = "TPA_GRID_GRIPAPPLY"; // Grip thân / đầu trục vừa kéo → lưới chung (G3)
+        public const string GroupPack = "TPA_GROUP_PACK";     // Đóng block tầng: tường / trục / vật dụng của mặt bằng → 3 block nhóm có tên (ADR-0022, B2)
+        public const string GroupUnpack = "TPA_GROUP_UNPACK"; // Trả block tầng về đối tượng rời (ADR-0022, B2)
     }
 }

@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.Serialization;
 using System.Text;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
 
 namespace TPArch.Core.Project
 {
@@ -22,6 +24,15 @@ namespace TPArch.Core.Project
         public const string Furniture = "VATDUNG";
 
         public static readonly IReadOnlyList<string> All = new[] { Walls, Grid, Furniture };
+
+        /// <summary>Hạng mục kịch bản bản vẽ (<see cref="ViewCategories"/>) của cả block nhóm — bản vẽ kịch bản chép NGUYÊN bản chèn block nhóm.</summary>
+        public static string? ViewCategory(string? group) => group switch
+        {
+            Walls => ViewCategories.Walls,
+            Grid => ViewCategories.Grid,
+            Furniture => ViewCategories.Furniture,
+            _ => null,
+        };
 
         /// <summary>
         /// Nhóm của một đối tượng BIM theo loại vân tay (<see cref="BimKinds"/>); null = chú thích / khung nhìn → ở NGOÀI block (dim, tag, cos, ký hiệu, khung, bảng…).
@@ -93,6 +104,22 @@ namespace TPArch.Core.Project
             string key = Clean(viewKey);
             string room = Clean(roomCode);
             return "MC" + key + (room.Length > 0 ? "-" + room : string.Empty);
+        }
+
+        /// <summary>Mẫu tên thiếu phần phân biệt → câu báo ngắn (3 block / các tầng sẽ trùng tên, tool phải thêm hậu tố); mẫu trống (= mặc định) hoặc đủ → null.</summary>
+        public static string? PatternProblem(string? pattern)
+        {
+            if (string.IsNullOrWhiteSpace(pattern))
+            {
+                return null;
+            }
+
+            if (pattern!.IndexOf("{NHOM}", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return "Thiếu {NHOM} — 3 block sẽ trùng tên";
+            }
+
+            return pattern.IndexOf("{VITRI}", StringComparison.OrdinalIgnoreCase) < 0 ? "Thiếu {VITRI} — các tầng sẽ trùng tên" : null;
         }
 
         /// <summary>Ghép tên theo mẫu; mẫu trống → mặc định. Ký tự cấm trong tên block bị bỏ, dấu nối thừa (phần trống) bị gộp.</summary>
@@ -185,6 +212,47 @@ namespace TPArch.Core.Project
         }
     }
 
+    /// <summary>Chọn thành viên khi đóng block tầng (ADR-0022).</summary>
+    public static class GroupBlockMembers
+    {
+        private static readonly System.Text.RegularExpressions.Regex LevelPattern =
+            new System.Text.RegularExpressions.Regex("\"levelId\"\\s*:\\s*\"([^\"]*)\"", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>Mã tầng ghi trong dữ liệu JSON của đối tượng (trường <c>levelId</c> đầu tiên); không có / trống → null (không lọc theo tầng).</summary>
+        public static string? LevelIdOf(string? payload)
+        {
+            if (string.IsNullOrEmpty(payload))
+            {
+                return null;
+            }
+
+            System.Text.RegularExpressions.Match match = LevelPattern.Match(payload);
+            return match.Success && match.Groups[1].Value.Length > 0 ? match.Groups[1].Value : null;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex HostPattern =
+            new System.Text.RegularExpressions.Regex("\"wallHandle\"\\s*:\\s*(\\d+)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>Handle tường chủ ghi trong dữ liệu cửa (<c>wallHandle</c>); không có → 0. Cửa đi theo tường chủ khi đóng block (không theo vị trí riêng).</summary>
+        public static long HostHandleOf(string? payload)
+        {
+            if (string.IsNullOrEmpty(payload))
+            {
+                return 0;
+            }
+
+            System.Text.RegularExpressions.Match match = HostPattern.Match(payload);
+            return match.Success && long.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long handle) ? handle : 0;
+        }
+
+        /// <summary>Đối tượng thuộc tầng đang đóng: không ghi tầng (đồ, cửa, lưới) → theo vị trí; có ghi → phải đúng tầng.</summary>
+        public static bool OnLevel(string? payload, string levelId)
+        {
+            string? own = LevelIdOf(payload);
+            return own is null || string.Equals(own, levelId, StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>Gốc block nhóm (ADR-0022): giao trục đầu của hai nhóm trục đầu tiên (vd. 1-A).</summary>
     public static class GroupBlockOrigin
     {
@@ -229,5 +297,72 @@ namespace TPArch.Core.Project
 
             return placed.Origin;
         }
+    }
+
+    /// <summary>
+    /// Dữ liệu một block nhóm (ADR-0022) — envelope <c>tpa.groupblock</c> trên ĐỊNH NGHĨA block (khóa <see cref="GroupBlockStorage.Key"/>). Nội dung định nghĩa giữ
+    /// TOẠ ĐỘ THẬT (điểm gốc block = <see cref="OriginX"/>, <see cref="OriginY"/>; bản chèn gốc đặt đúng điểm đó) → bộ đọc mô hình đọc thẳng, không cần biến đổi.
+    /// </summary>
+    [DataContract]
+    public sealed class GroupBlockData
+    {
+        public GroupBlockData()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "levelId", Order = 1)]
+        public string LevelId { get; set; } = null!;
+
+        /// <summary><see cref="GroupBlockGroups"/>: TUONG / TRUC / VATDUNG.</summary>
+        [DataMember(Name = "group", Order = 2)]
+        public string Group { get; set; } = null!;
+
+        /// <summary>Vị trí trong tên (MBT1…), để đặt lại tên khi đổi mã dự án / mẫu tên.</summary>
+        [DataMember(Name = "location", Order = 3)]
+        public string Location { get; set; } = null!;
+
+        /// <summary>Handle block lưới (neo TPA_LUOI_) của mặt bằng lúc đóng — 0 = không có lưới.</summary>
+        [DataMember(Name = "gridHandle", Order = 4)]
+        public long GridHandle { get; set; }
+
+        [DataMember(Name = "originX", Order = 5)]
+        public double OriginX { get; set; }
+
+        [DataMember(Name = "originY", Order = 6)]
+        public double OriginY { get; set; }
+
+        public Vector2 Origin => new Vector2(OriginX, OriginY);
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            LevelId ??= string.Empty;
+            Group ??= string.Empty;
+            Location ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            LevelId = string.Empty;
+            Group = string.Empty;
+            Location = string.Empty;
+        }
+    }
+
+    public static class GroupBlockStorage
+    {
+        public const string DataType = "tpa.groupblock";
+
+        /// <summary>Khóa XRecord trên định nghĩa block (riêng, không lẫn TPA_DATA của đối tượng).</summary>
+        public const string Key = "TPA_GROUPBLOCK";
+
+        public static readonly EnvelopeSerializer<GroupBlockData> Serializer = new EnvelopeSerializer<GroupBlockData>(DataType, 1);
+
+        public static bool IsGroupBlock(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
     }
 }

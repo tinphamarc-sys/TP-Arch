@@ -387,3 +387,28 @@ theo đúng quy trình đó, để người không có tool xem / sửa dễ: s�
 | B5 | Mặt cắt / mặt đứng = block nhóm dựng từ mô hình; block sửa tay → giữ + báo |
 | B6 | Tự chọn tỷ lệ + khổ giấy (ưu tiên cùng tỷ lệ); mini panel khung tên đổi khổ / tỷ lệ từng bản vẽ |
 | B7 | Đối tác: quét sửa trong block nhóm (file gửi lại) như W4b |
+
+Người dùng duyệt kế hoạch 11/11 ("làm đi") → làm B1 + B2 trước.
+
+### Ghi chú B1 + B2 (đã code 11/11)
+
+- B1 Core `Project/GroupBlocks.cs`: `GroupBlockNames` (mẫu, `ProjectCode` — ô Mã dự án hoặc rút từ tên ≤ 12 ký tự, `LevelLocation` Tầng 1 → MBT1 / Tầng hầm 1 → MBTH1 /
+  Mái → MBMAI, `SectionLocation` → MCA-P1, `Compose` bỏ ký tự cấm + gộp dấu nối thừa), `GroupBlockGroups.Of(kind)` + `ViewCategory`, `GroupBlockOrigin.Of` (nút trục
+  đầu × trục đầu nhóm cắt nó; không có → góc khung bao lưới), `GroupBlockMembers` (lọc tầng theo `levelId` trong JSON), `GroupBlockData` (`tpa.groupblock`, khóa
+  `TPA_GROUPBLOCK` trên định nghĩa). `ProjectInfo.Code`, `NamingSettings.GroupBlock` (naming.json `groupBlock`); tab Dự án ô Mã dự án; ⚙ Đặt tên ô Block nhóm + ví dụ.
+- B2 Cad `GroupBlockSpaces`: định nghĩa block nhóm giữ TOẠ ĐỘ THẬT (`BlockTableRecord.Origin` = gốc 1-A, bản chèn gốc tại đúng điểm đó) → bộ đọc đọc thẳng không biến
+  đổi; `IsModelSpace` / `ModelEntities` / `SpaceEntities` (Model + mọi định nghĩa block nhóm); `Pack` (`AssumeOwnershipOf`, giữ handle) / `Unpack`. Lệnh `TPA_GROUP_PACK`
+  (Đóng block tầng — bấm vào mặt bằng: lưới tại đó, tầng theo khung mặt bằng của lưới, thành viên trong khung bao lưới + đúng tầng; đóng lại = thêm đối tượng rời mới
+  vào block có sẵn) và `TPA_GROUP_UNPACK` (Trả block tầng). Bộ đọc đọc cả block nhóm: tường / cửa / vùng (module Tường), cột / dầm / sàn / lanh tô, đồ, lưới, dim tự
+  động, mặt cắt + 3D, triển khai phòng, bản vẽ kịch bản (bản chèn block nhóm theo hạng mục), trích đoạn (chép bản chèn).
+- Đã thử AutoCAD 2021 (file thử): đóng giữ handle (nét tim 546, cửa EAA vào DA-MBT1-TUONG), ⟳ + Dim tự động ra y hệt trước khi đóng (28 dim tự động, 54 dim + 496 nét
+  triển khai), Vẽ lại tường dựng vùng trong định nghĩa, trả về rời đủ đối tượng + đúng handle.
+- Chọn thành viên (sau soát code): hệ trục theo QUAN HỆ (neo lưới + trục trong `AxisRefs` + bóng của từng trục — neo là block rỗng ở gốc, không theo vị trí); vùng
+  gộp / hatch / nét trát lọc theo tầng trên thẻ XData; cửa đi theo tường chủ (`wallHandle`); còn lại theo khung bao lưới + `levelId`. Giữ thứ tự vẽ (hatch dưới nét),
+  layer khóa mở tạm, bản chèn gốc luôn ở Model, không tìm được tầng → báo (không lấy tầng đầu). Bộ quét vân tay đối tác (`Fingerprints.ScanModel`) và đọc tường của
+  phòng (`WallEntities.InSpace`) cũng đọc block nhóm; `GroupBlockSpaces` nhớ kết quả theo giao dịch, bỏ qua block xref.
+- Giới hạn biết trước (làm ở chặng sau): bản chèn gốc bị MOVE / ROTATE / EXPLODE / ERASE → bộ đọc vẫn coi nội dung là toạ độ thật (B3 cảnh báo); tường mới vẽ ở
+  Model chưa nối / gộp vùng / bị cột cắt cùng tường trong block (B3: lệnh tool ghi thẳng vào block đang mở); bản vẽ kịch bản hạng mục Tường chép nguyên block TUONG
+  (gồm cả cột / dầm / sàn); đồng bộ trong phiên (sửa bằng lệnh AutoCAD) với đối tượng trong block, theo dõi REFEDIT / BEDIT → B3; quét đối tác chi tiết → B7.
+- CHƯA (B3): bấm / sửa tường bằng tool khi tầng đã đóng (đối tượng nằm trong block) — tạm thời: Trả block tầng → sửa → Đóng lại, hoặc REFEDIT. Vì vậy Triển khai
+  phòng CHƯA tự đóng block (câu chốt 8 làm cùng B3). Tường / cửa vẽ mới khi tầng đã đóng nằm rời ở Model tới lần Đóng block tầng sau.

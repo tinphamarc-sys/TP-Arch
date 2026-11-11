@@ -139,3 +139,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Bóng trục block riêng (09/11, ADR-0020): Core `Grids/GridBubble.cs` (kích thước mm giấy, `GridBubbleRef` `tpa.gridbubble`), Cad `Grids/GridBubbleBlocks` (block `TPA_BONG_TRUC_`
   1:1 Uniform, Scale = tỷ lệ). `GridRenderer.RenderAxes` chèn / đặt lại bóng, `SweepBubbles` dọn bóng thừa; `GridAxisRef.Bubbles` giữ handle. Đồng bộ `GridAxisEditSync`
   (`Names` đọc chữ bóng, `BubblesChanged`), bộ áp `GridAxisPartnerApplier(BimKinds.GridBubble)`. Mặt cắt / trích đoạn `ViewRenderer.AddGridBubble`; bộ triển khai `DeploySymbol.GridBubble`.
+- Block nhóm B1 + B2 (11/11, ADR-0022, spec room-deploy "Ghi chú B1 + B2"): lệnh `TPA_GROUP_PACK` / `TPA_GROUP_UNPACK` (`Commands/ProjectCommands.GroupBlocks.cs`,
+  `Services/GroupBlockPacker`); Cad `GroupBlockSpaces` (định nghĩa giữ toạ độ thật). Bộ đọc mô hình MỚI phải duyệt `GroupBlockSpaces.ModelEntities` / `SpaceEntities` /
+  `IsModelSpace`, không chỉ Model / IsLayout. Chú thích (khung, dim, tag, ký hiệu) vẫn ở Model.

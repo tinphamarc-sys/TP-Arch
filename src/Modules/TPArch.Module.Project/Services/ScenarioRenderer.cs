@@ -184,7 +184,8 @@ namespace TPArch.Module.Project.Services
                 }
 
                 DataEnvelope? envelope = entity.ExtensionDictionary.IsNull ? null : EnvelopeStore.Read(_tr, entity);
-                string? category = ViewCategories.ForDataType(envelope?.Type);
+                string? category = ViewCategories.ForDataType(envelope?.Type)
+                    ?? (entity is BlockReference grouped ? GroupBlockGroups.ViewCategory(GroupBlockSpaces.Read(_tr, grouped.BlockTableRecord)?.Group) : null); // block nhóm (ADR-0022)
                 if (category is null)
                 {
                     // Tường nét rời (ADR-0021): lỗ / hatch / nét trát của vùng gộp không mang dữ liệu riêng — nhận qua thẻ XData.

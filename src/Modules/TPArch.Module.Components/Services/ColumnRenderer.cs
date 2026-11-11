@@ -377,8 +377,7 @@ namespace TPArch.Module.Components.Services
         public static List<ColumnItem> All(Transaction tr, Database db)
         {
             var result = new List<ColumnItem>();
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, db, db.CurrentSpaceId)) // + block nhóm (ADR-0022)
             {
                 if (TryRead(tr, id) is ColumnItem item)
                 {

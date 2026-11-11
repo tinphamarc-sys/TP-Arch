@@ -109,7 +109,7 @@
           <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
           <TextBlock Text="Mã dự án" Style="{StaticResource FieldLabel}" />
           <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Code, UpdateSourceTrigger=LostFocus}"
-                   ToolTip="Viết tắt, không dấu (vd. KIMTON) — đặt tên block nhóm. Trống = lấy từ tên công trình" />
+                   ToolTip="Viết tắt không dấu, vd. KIMTON. Để trống: lấy từ tên công trình" />
           <TextBlock Text="Chủ đầu tư" Style="{StaticResource FieldLabel}" />
           <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Owner, UpdateSourceTrigger=LostFocus}" />
           <TextBlock Text="Địa điểm" Style="{StaticResource FieldLabel}" />

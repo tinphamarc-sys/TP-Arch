@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Mặt bằng tầng đóng thành block có tên theo quy trình triển khai (vd. KIMTON-MBT1-TUONG / -TRUC / -VATDUNG, gốc tại giao trục 1-A): Ribbon › Đóng block tầng / Trả block tầng; ô Mã dự án ở tab Dự án, mẫu tên ở ⚙ Tiêu chuẩn › Đặt tên. Dim tự động, mặt cắt, triển khai, thống kê vẫn đọc đúng sau khi đóng.
+
 ## 0.3.1 — 2026-11-11
 
 - Bấm một kiểu tường / kiểu cửa trong danh sách ở tab Tường / Cửa là vẽ tường / đặt cửa luôn theo kiểu đó (không cần bấm thêm nút Vẽ tường / Đặt cửa); nhấp đúp vẫn mở bảng sửa kiểu.

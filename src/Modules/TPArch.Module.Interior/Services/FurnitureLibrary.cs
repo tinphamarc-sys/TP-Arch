@@ -90,7 +90,7 @@ namespace TPArch.Module.Interior.Services
                         foreach (ObjectId id in table)
                         {
                             var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                            if (block.IsLayout || block.IsAnonymous || block.IsFromExternalReference || block.IsDependent
+                            if (block.IsLayout || block.IsAnonymous || block.IsFromExternalReference || block.IsDependent || GroupBlockSpaces.IsGroup(tr, id)
                                 || block.Name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) || block.Name.StartsWith("A$", StringComparison.Ordinal)
                                 || block.Name.StartsWith("_", StringComparison.Ordinal))
                             {
@@ -350,9 +350,8 @@ namespace TPArch.Module.Interior.Services
         public static List<FurnitureItem> All(Transaction tr, Database db)
         {
             var result = new List<FurnitureItem>();
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, db, db.CurrentSpaceId)) // + block nhóm (ADR-0022)
             {
                 if (!id.ObjectClass.IsDerivedFrom(referenceClass))
                 {

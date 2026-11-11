@@ -204,12 +204,16 @@ namespace TPArch.Module.Settings.ViewModels
                 if (Change(ref _groupBlockPattern, value ?? string.Empty))
                 {
                     OnPropertyChanged(nameof(GroupBlockSample));
+                    OnPropertyChanged(nameof(GroupBlockPatternError));
                 }
             }
         }
 
         /// <summary>Ví dụ tên theo mẫu đang gõ (chữ mờ).</summary>
         public string GroupBlockSample => "Vd. " + GroupBlockNames.Compose(_groupBlockPattern, "KIMTON", GroupBlockNames.LevelLocation("Tầng 1"), GroupBlockGroups.Walls);
+
+        /// <summary>Lỗi theo ô mẫu tên block nhóm (thiếu {NHOM} / {VITRI}); trống = không lỗi.</summary>
+        public string GroupBlockPatternError => GroupBlockNames.PatternProblem(_groupBlockPattern) ?? string.Empty;
 
         /// <summary>"→ Chiều cao tường: 3200".</summary>
         public string ComputedWallHeightText => FormatNumber(SettingsRules.WallHeight(BuildSettings()));

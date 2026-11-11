@@ -942,6 +942,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 853 | Tab Tường: bấm nút Vẽ tường, rê chuột vào bản vẽ (KHÔNG bấm trước) | Hình tạm tường chạy theo chuột ngay, bấm điểm đầu là vẽ được — không khựng, không phải bấm thêm một lần. Tương tự nút Đặt cửa ở tab Cửa |
 | 854 | Tab Tường: bấm MỘT LẦN vào kiểu T200 trong danh sách Kiểu tường | Kiểu T200 được chọn và lệnh vẽ tường bắt đầu ngay theo T200 (rê chuột vào bản vẽ là vẽ); ESC hủy. Nhấp đúp vào kiểu → mở bảng sửa kiểu |
 | 855 | Tab Cửa: bấm MỘT LẦN vào một kiểu cửa | Chọn kiểu đó và vào lệnh đặt cửa ngay (bóng cửa bám tường); nhấp đúp → bảng sửa kiểu cửa |
+| 860 | Tab Dự án: gõ Mã dự án (vd. KIMTON), Lưu. ⚙ Tiêu chuẩn › Đặt tên: ô Block nhóm | Ô Block nhóm hiện {DA}-{VITRI}-{NHOM}, dòng mờ "Vd. KIMTON-MBT1-TUONG"; sửa mẫu → dòng ví dụ đổi theo |
+| 861 | Ribbon › Công trình › Đóng block tầng, bấm vào mặt bằng Tầng 1 | Dòng lệnh báo 3 block KIMTON-MBT1-TUONG / -TRUC / -VATDUNG; hình trên màn hình KHÔNG đổi chỗ; bấm vào tường → chọn cả block TUONG (Properties: Block Reference, tên block đúng). BLOCK / INSERT: điểm gốc block = giao trục 1-A |
+| 862 | Sau khi đóng: ⟳ Cập nhật, Dim tự động, Vẽ lại tường, cập nhật phòng, thống kê tường / cửa, mặt cắt, 3D | Mọi thứ ra y như trước khi đóng (đủ tường, cửa, đồ, dim, diện tích phòng, số liệu bảng); hatch tường vẫn nằm dưới nét |
+| 863 | Không có tool (hoặc tắt TP-Arch): REFEDIT / BEDIT block KIMTON-MBT1-TUONG, dời một vách, lưu | Mặt bằng gốc đổi theo |
+| 864 | Ribbon › Trả block tầng, chọn một block tầng | Cả 3 block biến mất, tường / trục / đồ thành đối tượng rời như cũ (bấm tường lại có mini panel) |
+| 865 | Đóng block tầng lần 2 sau khi vẽ thêm tường mới (rời) | Tường mới được thêm vào block TUONG đã có (không tạo block mới) |
 
 ## G. Gửi kết quả cho Claude
 

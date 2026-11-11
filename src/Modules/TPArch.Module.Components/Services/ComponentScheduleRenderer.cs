@@ -76,10 +76,9 @@ namespace TPArch.Module.Components.Services
             List<Slab> slabs = SlabReader.All(tr, db).Select(s => s.Slab).ToList();
             LintelSettings lintelSettings = ReadLintelSettings(tr, db);
             var lintels = new List<Lintel>();
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
             RXClass curveClass = RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim mang dữ liệu (ADR-0021)
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, db, db.CurrentSpaceId)) // + block nhóm (ADR-0022)
             {
                 if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {

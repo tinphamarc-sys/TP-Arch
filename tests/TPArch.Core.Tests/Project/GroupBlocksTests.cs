@@ -65,6 +65,18 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(expected, GroupBlockNames.Compose(pattern, "KIMTON", "MBT1", GroupBlockGroups.Walls));
         }
 
+        [Theory]
+        [InlineData(null, null)]
+        [InlineData("", null)]
+        [InlineData("{DA}-{VITRI}-{NHOM}", null)]
+        [InlineData("{da}_{vitri}_{nhom}", null)]
+        [InlineData("{DA}-{VITRI}", "Thiếu {NHOM} — 3 block sẽ trùng tên")]
+        [InlineData("{DA}-{NHOM}", "Thiếu {VITRI} — các tầng sẽ trùng tên")]
+        public void PatternProblem_Flags_Missing_Parts(string? pattern, string? expected)
+        {
+            Assert.Equal(expected, GroupBlockNames.PatternProblem(pattern));
+        }
+
         [Fact]
         public void Compose_Collapses_Empty_Parts()
         {
@@ -98,6 +110,17 @@ namespace TPArch.Core.Tests.Project
         public void Groups_By_Bim_Kind(string? kind, string? expected)
         {
             Assert.Equal(expected, GroupBlockGroups.Of(kind));
+        }
+
+        [Theory]
+        [InlineData(GroupBlockGroups.Walls, ViewCategories.Walls)]
+        [InlineData(GroupBlockGroups.Grid, ViewCategories.Grid)]
+        [InlineData(GroupBlockGroups.Furniture, ViewCategories.Furniture)]
+        [InlineData("X", null)]
+        [InlineData(null, null)]
+        public void ViewCategory_Of_Group(string? group, string? expected)
+        {
+            Assert.Equal(expected, GroupBlockGroups.ViewCategory(group));
         }
 
         [Fact]
@@ -172,6 +195,52 @@ namespace TPArch.Core.Tests.Project
             ProjectInfo copy = JsonCodec.Deserialize<ProjectInfo>(json);
 
             Assert.Equal(string.Empty, copy.Code);
+        }
+
+        [Theory]
+        [InlineData("{\"id\":\"w1\",\"levelId\":\"L1\",\"x\":1}", "L1")]
+        [InlineData("{\"levelId\" : \"tầng-2\"}", "tầng-2")]
+        [InlineData("{\"levelId\":\"\"}", null)]
+        [InlineData("{\"id\":\"f1\"}", null)]
+        [InlineData("", null)]
+        [InlineData(null, null)]
+        public void LevelIdOf_Reads_First_Level(string? payload, string? expected)
+        {
+            Assert.Equal(expected, GroupBlockMembers.LevelIdOf(payload));
+        }
+
+        [Theory]
+        [InlineData("{\"openingId\":\"o1\",\"wallHandle\":1350}", 1350)]
+        [InlineData("{\"wallHandle\" : 7}", 7)]
+        [InlineData("{\"id\":\"f1\"}", 0)]
+        [InlineData(null, 0)]
+        public void HostHandleOf_Reads_Door_Wall(string? payload, long expected)
+        {
+            Assert.Equal(expected, GroupBlockMembers.HostHandleOf(payload));
+        }
+
+        [Fact]
+        public void OnLevel_Without_Level_Follows_Position()
+        {
+            Assert.True(GroupBlockMembers.OnLevel("{\"id\":\"door\"}", "L1"));
+            Assert.True(GroupBlockMembers.OnLevel("{\"levelId\":\"L1\"}", "L1"));
+            Assert.False(GroupBlockMembers.OnLevel("{\"levelId\":\"L2\"}", "L1"));
+        }
+
+        [Fact]
+        public void GroupBlockData_Round_Trips()
+        {
+            var data = new GroupBlockData { LevelId = "L1", Group = GroupBlockGroups.Walls, Location = "MBT1", GridHandle = 0x2A, OriginX = 10, OriginY = -5 };
+
+            GroupBlockData copy = GroupBlockStorage.Serializer.Unwrap(GroupBlockStorage.Serializer.Wrap(data));
+
+            Assert.Equal("L1", copy.LevelId);
+            Assert.Equal(GroupBlockGroups.Walls, copy.Group);
+            Assert.Equal("MBT1", copy.Location);
+            Assert.Equal(0x2A, copy.GridHandle);
+            Assert.Equal(new Vector2(10, -5), copy.Origin);
+            Assert.True(GroupBlockStorage.IsGroupBlock(GroupBlockStorage.Serializer.Wrap(data)));
+            Assert.False(GroupBlockStorage.IsGroupBlock(null));
         }
 
         private static Vector2 NodeOf(PlacedGrid placed, string a, string b)

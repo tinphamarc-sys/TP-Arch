@@ -768,6 +768,7 @@ namespace TPArch.Module.Project.Services
             // Sau cùng (kể cả bản chép trong khung nhìn đã vẽ lại): block ký hiệu / khung không còn ai dùng → dọn.
             ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix, SymbolObjects.SectionCutPrefix,
                 SymbolObjects.SectionPrefix, SymbolObjects.CalloutPrefix, SymbolObjects.DetailPrefix, GridObjects.BlockPrefix, GridAxisObjects.BlockPrefix, RoomDeployStorage.BlockPrefix);
+            GroupBlockSpaces.RefreshAll(tr, db); // block nhóm có nội dung vừa vẽ lại (ADR-0022)
             foreach (string warning in renderer.Warnings.Distinct())
             {
                 warnings.Add(warning);

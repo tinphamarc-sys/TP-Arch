@@ -24,6 +24,21 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   trình tự `pt "_O" "_A"` rồi `"_N"` nếu còn hỏi thuộc tính; `wcmatch` coi `[` `]` là ký tự đặc biệt.
 - ADR-0022, spec room-deploy mục "Workflow v3 — block gốc" (chốt + thiết kế + chặng B1–B7), plan, glossary, HANDOFF.
 
+## B1 + B2 (người dùng: "làm đi")
+- B1: Core `GroupBlocks.cs` (tên, mã dự án, vị trí MBT1 / MCA-P1, nhóm theo loại BIM, gốc 1-A, lọc tầng, `GroupBlockData`) + test 70; ô Mã dự án (tab Dự án), ô Block
+  nhóm + ví dụ (⚙ Đặt tên), naming.json `groupBlock`.
+- B2: Cad `GroupBlockSpaces`, lệnh Đóng / Trả block tầng, mọi bộ đọc mô hình đọc cả block nhóm (danh sách trong spec "Ghi chú B1 + B2").
+- Thử AutoCAD 2021 (kịch bản, không lưu file): đóng giữ handle; ⟳ + Dim tự động y hệt trước / sau khi đóng; Vẽ lại tường dựng vùng trong block; trả về đủ.
+
+## Soát code
+- cad-api-reviewer: sửa 5 lỗi (neo lưới không vào TRUC → chọn hệ trục theo quan hệ; bản chèn gốc vào Model chứ không không gian hiện hành; quét vân tay đối tác + đọc
+  tường của phòng chỉ Model; Unpack hỏng với bản chèn trên layer khóa / đã xóa) + rủi ro (thứ tự vẽ, lọc vùng theo tầng, cửa theo tường chủ, nhớ kết quả theo giao dịch, bỏ
+  qua xref, chỉ đếm bản chèn ở Model, vẽ lại bản chèn sau khi sửa nội dung, layer khóa). Ghi nhận cho B3 / B7: bản chèn gốc bị dời / nổ / xóa, tường mới ở Model không
+  nối với tường trong block, đồng bộ trong phiên với đối tượng trong block, REFEDIT / BEDIT.
+- ui-reviewer: không lỗi bắt buộc; đã sửa chữ chú thích / mô tả nút / thông báo ngắn, lỗi theo ô khi mẫu tên thiếu {NHOM} / {VITRI} (Core `PatternProblem`).
+- Thử lại AutoCAD 2021 sau sửa: neo lưới vào DA-MBT1-TRUC; ⟳ + Dim tự động + cập nhật phòng + Vẽ lại tường y hệt trước / sau khi đóng; tách đủ. Test Core 1292 xanh;
+  build 2021 + 2025 xanh.
+
 ## Việc tiếp theo
-- Chờ người dùng duyệt kế hoạch B1–B7 rồi code B1 (Core: mẫu tên, mã dự án, gốc 1-A, phân loại nhóm). B4 dùng kiểu dim mẫu của nhánh `claude/kieu-dim-mau` → merge nhánh đó
-  trước.
+- B3: mở block tại chỗ (REFEDIT) + thanh "Đang sửa … ✓ Lưu", lệnh tool trên tầng đã đóng tự mở, tra mã BIM trong lúc mở; rồi bật tự đóng khi Triển khai phòng.
+- B4 dùng kiểu dim mẫu của nhánh `claude/kieu-dim-mau` → merge nhánh đó trước.
