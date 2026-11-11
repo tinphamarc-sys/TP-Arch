@@ -128,6 +128,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "note", Order = 7)]
         public string Note { get; set; } = null!;
 
+        /// <summary>Mã dự án viết tắt (không dấu) — phần {DA} của tên block nhóm (ADR-0022); trống → rút từ <see cref="Name"/>.</summary>
+        [DataMember(Name = "code", Order = 8)]
+        public string Code { get; set; } = null!;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -141,6 +145,7 @@ namespace TPArch.Core.Project
             Company ??= string.Empty;
             Author ??= string.Empty;
             Note ??= string.Empty;
+            Code ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -152,6 +157,7 @@ namespace TPArch.Core.Project
             Company = string.Empty;
             Author = string.Empty;
             Note = string.Empty;
+            Code = string.Empty;
         }
     }
 

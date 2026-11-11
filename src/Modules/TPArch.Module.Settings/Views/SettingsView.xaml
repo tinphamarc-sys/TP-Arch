@@ -232,6 +232,11 @@
 
       <!-- Đặt tên (spec naming-rules.md) -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Đặt tên" b:ExpanderMemory.Key="settings.naming">
+        <StackPanel>
+        <TextBlock Text="Block nhóm" Style="{StaticResource FieldLabel}" Margin="2,0,0,3" />
+        <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding GroupBlockPattern, UpdateSourceTrigger=PropertyChanged}"
+                 ToolTip="{}{DA} mã dự án · {VITRI} MBT1, MCA-P1… · {NHOM} TUONG / TRUC / VATDUNG" />
+        <TextBlock Text="{Binding GroupBlockSample}" Style="{StaticResource Tpa.Text.Muted}" FontSize="11" Margin="2,2,0,8" />
         <ItemsControl ItemsSource="{Binding NamingRules}" Focusable="False">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
@@ -271,6 +276,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </StackPanel>
       </Expander>
 
       <!-- Khung tên — hồ sơ công ty / người vẽ -->

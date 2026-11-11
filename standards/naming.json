@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
   "note": "Quy tắc đặt tên mặc định — người dùng sửa ở tab Cài đặt > Quy tắc đặt tên. Spec: docs/specs/settings/naming-rules.md",
+  "groupBlockNote": "Tên block nhóm (ADR-0022): {DA} = mã dự án, {VITRI} = vị trí (MBT1 mặt bằng tầng 1, MCA-P1 mặt cắt A phòng P1…), {NHOM} = TUONG / TRUC / VATDUNG",
+  "groupBlock": "{DA}-{VITRI}-{NHOM}",
   "rules": [
     {
       "objectType": "wall",

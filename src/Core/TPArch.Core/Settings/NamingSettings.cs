@@ -15,14 +15,26 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "rules", Order = 1)]
         public List<NamingRule> Rules { get; set; }
 
+        /// <summary>Mẫu tên block nhóm (ADR-0022): {DA} mã dự án, {VITRI} vị trí (MBT1, MCA-P1…), {NHOM} TUONG / TRUC / VATDUNG. Trống = mặc định.</summary>
+        [DataMember(Name = "groupBlock", Order = 2)]
+        public string GroupBlock { get; set; } = TPArch.Core.Project.GroupBlockNames.DefaultPattern;
+
         [OnDeserializing]
-        private void OnDeserializing(StreamingContext context) => Rules = new List<NamingRule>();
+        private void OnDeserializing(StreamingContext context)
+        {
+            Rules = new List<NamingRule>();
+            GroupBlock = TPArch.Core.Project.GroupBlockNames.DefaultPattern;
+        }
 
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
             Rules ??= new List<NamingRule>();
             Rules.RemoveAll(r => r is null);
+            if (string.IsNullOrWhiteSpace(GroupBlock))
+            {
+                GroupBlock = TPArch.Core.Project.GroupBlockNames.DefaultPattern;
+            }
         }
     }
 

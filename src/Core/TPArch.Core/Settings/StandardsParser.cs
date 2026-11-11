@@ -49,9 +49,11 @@ namespace TPArch.Core.Settings
             settings.Materials = TryRead<MaterialsFileDto>(readFile, MaterialsFile)?.Materials ?? new List<MaterialDefinition>();
             settings.DoorTypes = TryRead<DoorTypesFileDto>(readFile, DoorTypesFile)?.DoorTypes ?? new List<DoorTypeDefinition>();
             settings.Layers = TryRead<LayersFileDto>(readFile, LayersFile)?.Layers ?? new List<LayerDefinition>();
+            NamingFileDto? naming = TryRead<NamingFileDto>(readFile, NamingFile);
             settings.Naming = new NamingSettings
             {
-                Rules = TryRead<NamingFileDto>(readFile, NamingFile)?.Rules ?? new List<NamingRule>(),
+                Rules = naming?.Rules ?? new List<NamingRule>(),
+                GroupBlock = string.IsNullOrWhiteSpace(naming?.GroupBlock) ? TPArch.Core.Project.GroupBlockNames.DefaultPattern : naming!.GroupBlock!,
             };
 
             settings.TagSymbols = TryRead<SymbolsFileDto>(readFile, SymbolsFile)?.TagSymbols ?? new TagSymbolSettings();
@@ -142,6 +144,9 @@ namespace TPArch.Core.Settings
         {
             [DataMember(Name = "rules")]
             public List<NamingRule>? Rules { get; set; }
+
+            [DataMember(Name = "groupBlock")]
+            public string? GroupBlock { get; set; }
         }
 
         [DataContract]
