@@ -109,3 +109,7 @@
 - 2026-11-11 — Thử tự động bảng WPF modal của tool (vd. bảng Thay đổi đối tác) khi script AutoCAD đang chạy: script dừng ở bảng; dùng UI Automation
   (`System.Windows.Automation`, lọc theo `ProcessIdProperty` = PID AutoCAD THỬ) đọc dòng `DataItem` + `InvokePattern` bấm nút theo tên. Script .ps1 có chữ tiếng Việt
   chạy bằng Windows PowerShell 5.1 phải lưu UTF-8 CÓ BOM (không thì lỗi cú pháp). Lệnh chọn file (`GetFileNameForOpen`) nhận đường dẫn gõ khi FILEDIA = 0.
+- 2026-11-11 — Mini panel tường tắt sau mỗi lần sửa trên panel (bản vẽ có phòng / bộ triển khai): lệnh TỰ CHẠY sau lệnh tường (`TPA_ROOM_UPDATE`,
+  `TPA_ROOM_DEPLOY_SYNC`, `TPA_COMPONENT_SCHEDULE_UPDATE`, `TPA_VIEW_UPDATE`) khai báo thiếu `CommandFlags.UsePickSet | CommandFlags.Redraw` → AutoCAD xóa lựa chọn (pickfirst)
+  khi lệnh chạy → bộ theo dõi lựa chọn thấy không còn tường → ẩn panel. Mọi lệnh tự gửi (`EditSync.SendFollowUp` / `EditSync.Register`) PHẢI có hai cờ đó (kiểm bằng
+  LISP: `sssetfirst` rồi chạy lệnh, `(ssget "I")` còn hay mất).

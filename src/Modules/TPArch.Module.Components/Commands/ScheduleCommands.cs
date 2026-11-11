@@ -67,7 +67,7 @@ namespace TPArch.Module.Components.Commands
             }, updateSchedules: false);
         }
 
-        [CommandMethod(ComponentCommandNames.ScheduleUpdate)]
+        [CommandMethod(ComponentCommandNames.ScheduleUpdate, CommandFlags.UsePickSet | CommandFlags.Redraw)] // tự chạy sau lệnh tường: giữ lựa chọn (mini panel tường không tắt)
         public void UpdateSchedule()
         {
             Run("cập nhật bảng thống kê cấu kiện", (doc, ed, settings) =>

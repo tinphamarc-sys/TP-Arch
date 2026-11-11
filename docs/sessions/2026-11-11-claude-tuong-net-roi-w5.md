@@ -43,3 +43,10 @@ Nhánh / PR: `claude/tuong-net-roi-w5` (tách từ `claude/tuong-net-roi-w4b` 26
   hai hình chạm góc); nhanh hơn: một lần dò mỗi đoạn + dải Y xếp theo X, chỉ lõi / cột trong khung bao vỏ (840 tường: 706 → 307 ms); vùng trát có tường đã đổi lõi
   không bỏ cả vùng — bỏ cạnh của tường đó (`ApplyFinish(ignore)`), vẫn áp mặt trát tường khác; quét file đang mở báo vùng TRÁT bị xóa (theo mặt); kiểu tường giữ kiểu
   hiện tại nếu còn khớp, so cả chiều cao trát. Test Core 1222 xanh.
+
+## Sửa lỗi: bảng mini tường tắt sau mỗi lần đổi (người dùng báo 11/11)
+- Gốc (tái hiện bằng LISP `sssetfirst` + lệnh + `(ssget "I")`): sau lệnh tường, các lệnh TỰ CHẠY `TPA_ROOM_UPDATE`, `TPA_ROOM_DEPLOY_SYNC`,
+  `TPA_COMPONENT_SCHEDULE_UPDATE`, `TPA_VIEW_UPDATE` thiếu `CommandFlags.UsePickSet | CommandFlags.Redraw` → AutoCAD xóa lựa chọn → `WallSelectionWatcher` thấy không còn
+  tường → ẩn panel. Bản vẽ có phòng / bộ triển khai mới lộ (bản vẽ thử W1–W3 không có). Thêm hai cờ cho cả bốn lệnh (không lệnh nào hỏi chọn); ghi quy tắc ở
+  `EditSync.SendFollowUp` + pitfalls.
+- Thử AutoCAD 2021: trước sửa 2 lệnh làm MẤT chọn; sau sửa cả 4 CÒN chọn; UI Automation bấm "Lật phía" trên bảng mini 2 lần → bảng vẫn hiện. Người dùng thử F 852.

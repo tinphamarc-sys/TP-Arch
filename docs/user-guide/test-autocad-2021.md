@@ -938,6 +938,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 849 | MOVE / kéo mép phía lõi của vùng trát | Giữ hình + báo; ⟳ → về theo tường |
 | 850 | STRETCH bắt đầu tường có trát (cả lõi lẫn trát) kéo dài 500 | Tường dài 500, lớp trát vẽ lại theo, KHÔNG báo gì về trát |
 | 851 | Đối tác kéo mặt trát rồi gửi file → Quét file đối tác | Dòng "Tường (tên) — Trát trái / phải: … → …"; Áp hết → đúng |
+| 852 | Bản vẽ có phòng (và bộ triển khai phòng): bấm một tường → bảng mini; đổi kiểu, bấm Lật phía, sửa Cao… nhiều lần liên tiếp | Bảng mini KHÔNG tắt sau mỗi lần đổi, tường vẫn đang chọn; phòng / bộ triển khai vẫn tự cập nhật theo |
 
 ## G. Gửi kết quả cho Claude
 

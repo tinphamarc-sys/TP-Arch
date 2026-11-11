@@ -154,7 +154,7 @@ namespace TPArch.Module.Interior.Commands
         }
 
         /// <summary>Tính lại biên + cos mọi phòng theo tường / khung công trình hiện tại, vẽ lại bảng (sau lệnh tường, nút ⟳).</summary>
-        [CommandMethod(InteriorCommandNames.RoomUpdate)]
+        [CommandMethod(InteriorCommandNames.RoomUpdate, CommandFlags.UsePickSet | CommandFlags.Redraw)] // tự chạy sau lệnh tường: giữ lựa chọn (mini panel tường không tắt)
         public void UpdateRooms()
         {
             Run("cập nhật phòng", (doc, ed, settings) =>

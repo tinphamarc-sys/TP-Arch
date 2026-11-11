@@ -468,7 +468,7 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Cập nhật mọi khung mặt bằng (bám lưới, tên theo tầng) + ký hiệu cos (chữ theo cos tầng, kiểu ký hiệu).</summary>
-        [CommandMethod(ProjectCommandNames.ViewUpdate)]
+        [CommandMethod(ProjectCommandNames.ViewUpdate, CommandFlags.UsePickSet | CommandFlags.Redraw)] // tự chạy sau đổi thiết lập: giữ lựa chọn
         public void ViewUpdateCommand()
         {
             Run("cập nhật khung nhìn", (doc, ed, service) =>
