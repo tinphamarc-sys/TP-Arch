@@ -136,7 +136,6 @@ namespace TPArch.Cad.AutoCAD
             }
 
             var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
-            EnvelopeStore.WriteKey(tr, record, GroupBlockStorage.Key, GroupBlockStorage.Serializer.Wrap(data));
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
             if (ids.Count > 0)
             {
@@ -145,7 +144,8 @@ namespace TPArch.Cad.AutoCAD
                 Reorder(tr, record, ordered, toBottom: false);
             }
 
-            if (!HasModelReference(tr, record, modelId))
+            ObjectId source = SourceReference(tr, db, record, data);
+            if (source.IsNull)
             {
                 var reference = new BlockReference(record.Origin, blockId);
                 reference.SetDatabaseDefaults(db);
@@ -155,10 +155,12 @@ namespace TPArch.Cad.AutoCAD
                 }
 
                 var model = (BlockTableRecord)tr.GetObject(modelId, OpenMode.ForWrite);
-                model.AppendEntity(reference);
+                source = model.AppendEntity(reference);
                 tr.AddNewlyCreatedDBObject(reference, true);
             }
 
+            data.SourceHandle = source.Handle.Value;
+            EnvelopeStore.WriteKey(tr, record, GroupBlockStorage.Key, GroupBlockStorage.Serializer.Wrap(data));
             Caches.Remove(tr);
             RefreshReferences(tr, blockId);
             return blockId;
@@ -169,7 +171,7 @@ namespace TPArch.Cad.AutoCAD
         {
             Caches.Remove(tr);
             var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
-            ObjectIdCollection ids = InDrawOrder(tr, blockId, new ObjectIdCollection(record.Cast<ObjectId>().Where(i => !i.IsErased).ToArray()));
+            ObjectIdCollection ids = InDrawOrder(tr, blockId, Live(record));
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
             if (ids.Count > 0)
             {
@@ -189,6 +191,21 @@ namespace TPArch.Cad.AutoCAD
             record.Erase();
             Caches.Remove(tr);
             return ids.Count;
+        }
+
+        /// <summary>Đối tượng còn sống của một không gian (ObjectIdCollection từ mảng rỗng ném lỗi — thêm từng cái).</summary>
+        private static ObjectIdCollection Live(BlockTableRecord record)
+        {
+            var ids = new ObjectIdCollection();
+            foreach (ObjectId id in record)
+            {
+                if (!id.IsErased)
+                {
+                    ids.Add(id);
+                }
+            }
+
+            return ids;
         }
 
         /// <summary>Bản chèn của block nhóm vẽ lại ngay (nội dung định nghĩa vừa đổi trong lệnh tool — không chờ REGEN).</summary>
@@ -217,9 +234,186 @@ namespace TPArch.Cad.AutoCAD
             }
         }
 
-        private static bool HasModelReference(Transaction tr, BlockTableRecord record, ObjectId modelId) =>
-            record.GetBlockReferenceIds(true, false).Cast<ObjectId>()
-                .Any(id => !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference && reference.OwnerId == modelId);
+        /// <summary>
+        /// Bản chèn GỐC (mặt bằng gốc) của block nhóm: handle ghi trong dữ liệu; chưa ghi → bản chèn ở Model đặt tại điểm gốc block. Không có → Null.
+        /// </summary>
+        public static ObjectId SourceReference(Transaction tr, Database db, BlockTableRecord record, GroupBlockData data)
+        {
+            ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
+            if (data.SourceHandle != 0 && db.TryGetObjectId(new Handle(data.SourceHandle), out ObjectId id) && !id.IsErased
+                && tr.GetObject(id, OpenMode.ForRead) is BlockReference stored && stored.OwnerId == modelId && stored.BlockTableRecord == record.ObjectId)
+            {
+                return id;
+            }
+
+            foreach (ObjectId referenceId in record.GetBlockReferenceIds(true, false))
+            {
+                if (!referenceId.IsErased && tr.GetObject(referenceId, OpenMode.ForRead) is BlockReference reference && reference.OwnerId == modelId
+                    && reference.Position.DistanceTo(record.Origin) < 1e-3)
+                {
+                    return referenceId;
+                }
+            }
+
+            return ObjectId.Null;
+        }
+
+        /// <summary>
+        /// Mở block nhóm để sửa bằng tool (B3): chụp nội dung sang block <see cref="GroupBlockData.SnapshotName"/> và cho mọi bản chèn KHÁC bản gốc (trích đoạn) trỏ tạm sang
+        /// bản chụp; chuyển nội dung về Model (giữ handle — tool sửa như đối tượng rời); ghi trạng thái đang sửa. Đang sửa rồi → không làm gì. Trả số đối tượng.
+        /// </summary>
+        public static int Open(Transaction tr, Database db, ObjectId blockId)
+        {
+            Caches.Remove(tr);
+            GroupBlockData? data = Read(tr, blockId);
+            if (data is null || data.Editing)
+            {
+                return 0;
+            }
+
+            var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
+            ObjectId source = SourceReference(tr, db, record, data);
+            ObjectIdCollection ids = InDrawOrder(tr, blockId, Live(record));
+
+            // Bản chụp cho trích đoạn (hình cũ tới khi Lưu).
+            string snapshotName = GroupBlockData.SnapshotName(record.Name);
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForWrite);
+            ObjectId snapshotId;
+            if (table.Has(snapshotName))
+            {
+                snapshotId = table[snapshotName]; // còn sót (lần trước lỗi / đối tác sửa) → xóa nội dung cũ, chụp lại
+                foreach (ObjectId old in (BlockTableRecord)tr.GetObject(snapshotId, OpenMode.ForRead))
+                {
+                    if (!old.IsErased)
+                    {
+                        tr.GetObject(old, OpenMode.ForWrite, false, true).Erase();
+                    }
+                }
+            }
+            else
+            {
+                var snapshot = new BlockTableRecord { Name = snapshotName, Origin = record.Origin, Comments = "TP-Arch: hình tạm của " + record.Name + " trong lúc sửa — tự xóa khi Lưu." };
+                snapshotId = table.Add(snapshot);
+                tr.AddNewlyCreatedDBObject(snapshot, true);
+            }
+
+            if (ids.Count > 0)
+            {
+                using var mapping = new IdMapping();
+                db.DeepCloneObjects(ids, snapshotId, mapping, false);
+                var clones = new ObjectIdCollection();
+                foreach (ObjectId original in ids)
+                {
+                    if (mapping.Contains(original) && mapping[original] is IdPair pair && pair.IsCloned && !pair.Value.IsNull)
+                    {
+                        clones.Add(pair.Value);
+                        // Bản chụp chỉ để nhìn: bỏ dữ liệu tool (không bị đọc nhầm thành tường / cửa thứ hai) — giữ dữ liệu AutoCAD (block động, XCLIP).
+                        if (tr.GetObject(pair.Value, OpenMode.ForWrite) is Entity clone && !clone.ExtensionDictionary.IsNull)
+                        {
+                            StripData(tr, clone);
+                        }
+                    }
+                }
+
+                Reorder(tr, (BlockTableRecord)tr.GetObject(snapshotId, OpenMode.ForRead), clones, toBottom: false); // thứ tự vẽ như định nghĩa
+            }
+
+            foreach (ObjectId referenceId in record.GetBlockReferenceIds(true, false))
+            {
+                if (referenceId != source && !referenceId.IsErased && tr.GetObject(referenceId, OpenMode.ForWrite, false, true) is BlockReference other)
+                {
+                    other.BlockTableRecord = snapshotId;
+                }
+            }
+
+            if (ids.Count > 0)
+            {
+                var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
+                Move(tr, model, ids);
+                Reorder(tr, model, ids, toBottom: true);
+            }
+
+            data.Editing = true;
+            data.Snapshot = snapshotName;
+            data.Members = ids.Cast<ObjectId>().Select(i => i.Handle.Value).ToList(); // Lưu gom lại đủ (B3)
+            data.SourceHandle = source.IsNull ? data.SourceHandle : source.Handle.Value;
+            EnvelopeStore.WriteKey(tr, record, GroupBlockStorage.Key, GroupBlockStorage.Serializer.Wrap(data));
+            Caches.Remove(tr);
+            RefreshReferences(tr, blockId);
+            return ids.Count;
+        }
+
+        /// <summary>
+        /// Kết thúc sửa (sau khi đối tượng đã đóng lại vào định nghĩa — <see cref="Pack"/>): bản chèn trích đoạn trỏ lại định nghĩa, xóa bản chụp, bỏ trạng thái đang sửa.
+        /// </summary>
+        public static void Close(Transaction tr, Database db, ObjectId blockId)
+        {
+            Caches.Remove(tr);
+            GroupBlockData? data = Read(tr, blockId);
+            if (data is null || !data.Editing)
+            {
+                return;
+            }
+
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            if (data.Snapshot.Length > 0 && table.Has(data.Snapshot))
+            {
+                var snapshot = (BlockTableRecord)tr.GetObject(table[data.Snapshot], OpenMode.ForWrite);
+                foreach (ObjectId referenceId in snapshot.GetBlockReferenceIds(true, false))
+                {
+                    if (!referenceId.IsErased && tr.GetObject(referenceId, OpenMode.ForWrite, false, true) is BlockReference view)
+                    {
+                        view.BlockTableRecord = blockId;
+                    }
+                }
+
+                snapshot.Erase();
+            }
+
+            var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
+            data.Editing = false;
+            data.Snapshot = string.Empty;
+            EnvelopeStore.WriteKey(tr, record, GroupBlockStorage.Key, GroupBlockStorage.Serializer.Wrap(data));
+            Caches.Remove(tr);
+            RefreshReferences(tr, blockId);
+        }
+
+        /// <summary>
+        /// Bỏ dữ liệu tool (mục <c>TPA*</c> trong extension dictionary) của một bản sao chỉ để nhìn; giữ mục của AutoCAD (block động, XCLIP). Dictionary hết mục → gỡ (gỡ khi
+        /// còn mục → eContainerNotEmpty).
+        /// </summary>
+        private static void StripData(Transaction tr, Entity clone)
+        {
+            try
+            {
+                ObjectId dictionaryId = clone.ExtensionDictionary;
+                var dictionary = (DBDictionary)tr.GetObject(dictionaryId, OpenMode.ForWrite);
+                var entries = new List<(string Key, ObjectId Value)>();
+                foreach (DBDictionaryEntry entry in dictionary)
+                {
+                    entries.Add((entry.Key, entry.Value));
+                }
+
+                foreach ((string key, ObjectId value) in entries.Where(e => e.Key.StartsWith("TPA", System.StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (!value.IsErased)
+                    {
+                        tr.GetObject(value, OpenMode.ForWrite).Erase();
+                    }
+
+                    dictionary.Remove(key);
+                }
+
+                if (dictionary.Count == 0)
+                {
+                    clone.ReleaseExtensionDictionary();
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Không gỡ được: bản chụp vẫn đúng hình; nằm trong block thường nên bộ đọc mô hình không đọc tới.
+            }
+        }
 
         /// <summary>Chuyển chủ (giữ handle); đối tượng trên layer khóa → mở khóa tạm, khóa lại sau.</summary>
         private static void Move(Transaction tr, BlockTableRecord target, ObjectIdCollection ids)
@@ -252,6 +446,11 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>Sắp <paramref name="ids"/> theo thứ tự vẽ ở không gian nguồn (dưới → trên).</summary>
         private static ObjectIdCollection InDrawOrder(Transaction tr, ObjectId spaceId, ObjectIdCollection ids)
         {
+            if (ids.Count == 0)
+            {
+                return ids; // ObjectIdCollection từ mảng rỗng ném lỗi
+            }
+
             try
             {
                 var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);

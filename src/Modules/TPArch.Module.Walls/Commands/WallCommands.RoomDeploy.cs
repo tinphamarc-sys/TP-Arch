@@ -119,8 +119,11 @@ namespace TPArch.Module.Walls.Commands
 
         public IReadOnlyList<WallType> WallTypes() => WallsRuntime.Types?.Types ?? new List<WallType>();
 
-        public bool BuildAround(IReadOnlyList<Vector2> points, IReadOnlyList<double> bulges, string wallTypeId, out string error) =>
-            WallCommands.BuildAroundFor(points, bulges, wallTypeId, out error);
+        public bool BuildAround(IReadOnlyList<Vector2> points, IReadOnlyList<double> bulges, string wallTypeId, out string error)
+        {
+            WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đã đóng block → mở để tường mới vào block khi Lưu
+            return WallCommands.BuildAroundFor(points, bulges, wallTypeId, out error);
+        }
 
         public bool EditOpening(string wallId, string openingId, double width, double height, double sill, out string error) =>
             WallCommands.EditOpeningFor(wallId, openingId, width, height, sill, out error);

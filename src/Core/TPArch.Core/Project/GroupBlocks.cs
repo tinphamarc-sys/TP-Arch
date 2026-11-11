@@ -332,7 +332,29 @@ namespace TPArch.Core.Project
         [DataMember(Name = "originY", Order = 6)]
         public double OriginY { get; set; }
 
+        /// <summary>Handle bản chèn GỐC ở Model (mặt bằng gốc) — 0 = block đóng trước khi có trường này (tìm bản chèn ở Model đặt tại gốc).</summary>
+        [DataMember(Name = "sourceHandle", Order = 7)]
+        public long SourceHandle { get; set; }
+
+        /// <summary>Đang mở để sửa bằng tool (B3): nội dung tạm ở Model (giữ handle), định nghĩa trống; trích đoạn trỏ tạm sang bản chụp <see cref="Snapshot"/>.</summary>
+        [DataMember(Name = "editing", Order = 8)]
+        public bool Editing { get; set; }
+
+        /// <summary>Tên block bản chụp hình cũ lúc mở sửa (trích đoạn hiện tạm) — trống khi không sửa.</summary>
+        [DataMember(Name = "snapshot", Order = 9)]
+        public string Snapshot { get; set; } = null!;
+
+        /// <summary>
+        /// Handle các đối tượng của block lúc Mở để sửa (B3) — Lưu gom lại ĐỦ các đối tượng này (còn sống ở Model) + đối tượng mới theo quy tắc chọn; nét người dùng / đối
+        /// tác vẽ thêm trong block, tường bị dời ra ngoài khung lưới không bị rơi ra ngoài.
+        /// </summary>
+        [DataMember(Name = "members", Order = 10)]
+        public List<long> Members { get; set; } = null!;
+
         public Vector2 Origin => new Vector2(OriginX, OriginY);
+
+        /// <summary>Tên block bản chụp cho định nghĩa <paramref name="name"/> (ký tự <c>$</c> — không trùng tên block nhóm).</summary>
+        public static string SnapshotName(string name) => name + "$TAM";
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -343,6 +365,8 @@ namespace TPArch.Core.Project
             LevelId ??= string.Empty;
             Group ??= string.Empty;
             Location ??= string.Empty;
+            Snapshot ??= string.Empty;
+            Members ??= new List<long>();
         }
 
         private void SetDefaults()
@@ -350,7 +374,47 @@ namespace TPArch.Core.Project
             LevelId = string.Empty;
             Group = string.Empty;
             Location = string.Empty;
+            Snapshot = string.Empty;
+            Members = new List<long>();
         }
+    }
+
+    /// <summary>
+    /// Tầng / lưới người dùng đã TÁCH block (Trả block tầng) — Triển khai phòng không tự đóng lại (câu chốt 8: chỉ "lần đầu"). Lưu trong NOD (khóa
+    /// <see cref="GroupBlockStorage.OptOutKey"/>); Đóng block tầng bằng tay xóa khỏi danh sách.
+    /// </summary>
+    [DataContract]
+    public sealed class GroupBlockOptOut
+    {
+        [DataMember(Name = "keys", Order = 1)]
+        public List<string> Keys { get; set; } = new List<string>();
+
+        /// <summary>Khóa một mặt bằng: mã tầng + handle block lưới.</summary>
+        public static string KeyOf(string levelId, long gridHandle) =>
+            (levelId ?? string.Empty) + "|" + gridHandle.ToString(CultureInfo.InvariantCulture);
+
+        public bool Contains(string levelId, long gridHandle) => Keys.Contains(KeyOf(levelId, gridHandle));
+
+        /// <summary>Thêm (<paramref name="off"/>) / bỏ khóa; trả true khi danh sách đổi.</summary>
+        public bool Set(string levelId, long gridHandle, bool off)
+        {
+            string key = KeyOf(levelId, gridHandle);
+            if (off)
+            {
+                if (Keys.Contains(key))
+                {
+                    return false;
+                }
+
+                Keys.Add(key);
+                return true;
+            }
+
+            return Keys.Remove(key);
+        }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Keys ??= new List<string>();
     }
 
     public static class GroupBlockStorage
@@ -361,6 +425,11 @@ namespace TPArch.Core.Project
         public const string Key = "TPA_GROUPBLOCK";
 
         public static readonly EnvelopeSerializer<GroupBlockData> Serializer = new EnvelopeSerializer<GroupBlockData>(DataType, 1);
+
+        /// <summary>Khóa NOD danh sách mặt bằng đã tách block (<see cref="GroupBlockOptOut"/>).</summary>
+        public const string OptOutKey = "TPA_GROUPBLOCK_OFF";
+
+        public static readonly EnvelopeSerializer<GroupBlockOptOut> OptOut = new EnvelopeSerializer<GroupBlockOptOut>("tpa.groupblock.off", 1);
 
         public static bool IsGroupBlock(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);

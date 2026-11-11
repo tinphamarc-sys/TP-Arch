@@ -32,6 +32,20 @@ namespace TPArch.Module.Project.Services
     {
         public static GroupPackResult Pack(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ObjectId gridId, PlacedGrid placed, BuildingLevel level)
         {
+            // Tầng đang mở sửa (B3) → kết thúc sửa trước (trích đoạn trỏ lại block, bỏ bản chụp), rồi đóng lại như thường.
+            long gridHandle = gridId.IsNull ? 0 : gridId.Handle.Value;
+            var kept = new Dictionary<string, List<long>>(StringComparer.Ordinal); // thành viên lúc Mở → Lưu gom lại đủ (nét đối tác thêm, tường dời ra ngoài khung)
+            foreach ((ObjectId blockId, GroupBlockData open) in GroupBlockSpaces.Definitions(tr, db).ToList())
+            {
+                if (open.Editing && open.LevelId == level.Id && open.GridHandle == gridHandle)
+                {
+                    kept[open.Group] = open.Members.ToList();
+                    GroupBlockSpaces.Close(tr, db, blockId);
+                }
+            }
+
+            SetOptOut(tr, db, level.Id, gridHandle, off: false); // đóng (lại) bằng tay / lưu → bỏ dấu "đã tách"
+
             Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(settings));
             var buckets = new Dictionary<string, ObjectIdCollection>(StringComparer.Ordinal);
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
@@ -71,11 +85,27 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            if (kept.TryGetValue(GroupBlockGroups.Walls, out List<long>? keptWalls))
+            {
+                walls.UnionWith(keptWalls); // cửa của tường cũ bị dời ra ngoài khung vẫn đi theo tường
+            }
+
             foreach ((ObjectId id, long host) in doors)
             {
                 if (walls.Contains(host))
                 {
                     Add(buckets, GroupBlockGroups.Walls, id);
+                }
+            }
+
+            foreach (KeyValuePair<string, List<long>> members in kept)
+            {
+                foreach (long handle in members.Value)
+                {
+                    if (InModel(tr, db, modelId, handle) is ObjectId memberId)
+                    {
+                        Add(buckets, members.Key, memberId);
+                    }
                 }
             }
 
@@ -135,6 +165,7 @@ namespace TPArch.Module.Project.Services
                     name = ((BlockTableRecord)tr.GetObject(same.Id, OpenMode.ForRead)).Name;
                     data.OriginX = same.Data.OriginX;
                     data.OriginY = same.Data.OriginY;
+                    data.SourceHandle = same.Data.SourceHandle;
                 }
                 else
                 {
@@ -148,6 +179,88 @@ namespace TPArch.Module.Project.Services
             return result;
         }
 
+        /// <summary>Tầng / lưới của các block nhóm đang mở để sửa (B3) — kèm tên block để hiện trên thanh "Đang sửa".</summary>
+        public static List<(string LevelId, long GridHandle, string Location, List<string> Names)> EditingLevels(Transaction tr, Database db)
+        {
+            var result = new List<(string, long, string, List<string>)>();
+            foreach (var group in GroupBlockSpaces.Definitions(tr, db).Where(d => d.Data.Editing).GroupBy(d => (d.Data.LevelId, d.Data.GridHandle)))
+            {
+                List<string> names = group.Select(d => ((BlockTableRecord)tr.GetObject(d.Id, OpenMode.ForRead)).Name).ToList();
+                result.Add((group.Key.LevelId, group.Key.GridHandle, group.First().Data.Location, names));
+            }
+
+            return result;
+        }
+
+        /// <summary>Các block nhóm (tầng + lưới) của bản chèn / định nghĩa <paramref name="blockId"/>; không phải block nhóm → null.</summary>
+        public static (string LevelId, long GridHandle)? LevelOf(Transaction tr, ObjectId blockId) =>
+            GroupBlockSpaces.Read(tr, blockId) is GroupBlockData data ? (data.LevelId, data.GridHandle) : ((string, long)?)null;
+
+        /// <summary>
+        /// Mở mọi block nhóm của tầng / lưới để sửa bằng tool (B3, ADR-0022): nội dung về Model giữ handle, trích đoạn hiện hình cũ tới khi Lưu. Trả số đối tượng đã mở
+        /// (0 = không có block / đang mở rồi).
+        /// </summary>
+        public static int OpenLevel(Transaction tr, Database db, string levelId, long gridHandle)
+        {
+            int count = 0;
+            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(tr, db).ToList())
+            {
+                if (data.LevelId == levelId && data.GridHandle == gridHandle && !data.Editing)
+                {
+                    count += GroupBlockSpaces.Open(tr, db, id);
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Lưu tầng đang sửa: trích đoạn trỏ lại block, rồi đóng lại theo đúng quy tắc chọn của Đóng block tầng — đối tượng cũ + tường / cửa / đồ mới vẽ trong khung
+        /// lưới về block (giữ handle). Lưới đã bị xóa → không lưu được (giữ đang sửa) + <paramref name="problem"/>.
+        /// </summary>
+        public static GroupPackResult? SaveLevel(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, string levelId, long gridHandle, out string? problem)
+        {
+            problem = null;
+            BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == levelId);
+            ObjectId gridId = ObjectId.Null;
+            PlacedGrid? placed = null;
+            if (gridHandle != 0 && db.TryGetObjectId(new Handle(gridHandle), out ObjectId id) && !id.IsErased)
+            {
+                gridId = id;
+                placed = GridReader.TryRead(tr, tr.GetObject(id, OpenMode.ForRead));
+            }
+
+            if (level is null || placed is null)
+            {
+                problem = level is null ? "tầng của block đã bị xóa khỏi công trình" : "lưới trục của mặt bằng đã bị xóa";
+                return null;
+            }
+
+            return Pack(tr, db, project, settings, gridId, placed, level); // Pack tự kết thúc sửa (trích đoạn trỏ lại, bản chụp xóa) + gom đủ thành viên lúc Mở
+        }
+
+        /// <summary>
+        /// Triển khai phòng lần đầu trên một tầng (người dùng chốt 11/11, câu 8): mặt bằng chứa <paramref name="at"/> CHƯA từng đóng block → đóng (Tường / Hệ trục / Vật
+        /// dụng). Đã đóng (kể cả đang mở sửa) hoặc không có lưới ở đó → không làm gì (null).
+        /// </summary>
+        public static GroupPackResult? PackFirstTime(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, Vector2 at, string levelId)
+        {
+            BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == levelId);
+            var hit = new ViewRenderer(tr, db, settings, project).GridAt(at);
+            if (level is null || hit is null)
+            {
+                return null;
+            }
+
+            long grid = hit.Value.Id.Handle.Value;
+            if (GroupBlockSpaces.Definitions(tr, db).Any(d => d.Data.LevelId == levelId && d.Data.GridHandle == grid) || ReadOptOut(tr, db).Contains(levelId, grid))
+            {
+                return null; // đã đóng, hoặc người dùng đã tách tay
+            }
+
+            return Pack(tr, db, project, settings, hit.Value.Id, hit.Value.Grid, level);
+        }
+
         /// <summary>Trả mọi block nhóm của tầng / lưới chứa <paramref name="blockId"/> về Model. Trả số đối tượng.</summary>
         public static int Unpack(Transaction tr, Database db, ObjectId blockId)
         {
@@ -158,15 +271,48 @@ namespace TPArch.Module.Project.Services
             }
 
             int count = 0;
-            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(tr, db))
+            ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
+            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(tr, db).ToList())
             {
-                if (data.LevelId == picked.LevelId && data.GridHandle == picked.GridHandle)
+                if (data.LevelId != picked.LevelId || data.GridHandle != picked.GridHandle)
                 {
-                    count += GroupBlockSpaces.Unpack(tr, db, id);
+                    continue;
                 }
+
+                if (data.Editing)
+                {
+                    // Đang mở sửa: đối tượng đã ở Model — chỉ trả trích đoạn về block rồi bỏ block (không để bản chụp mồ côi).
+                    count += data.Members.Count(h => InModel(tr, db, modelId, h) != null);
+                    GroupBlockSpaces.Close(tr, db, id);
+                }
+
+                count += GroupBlockSpaces.Unpack(tr, db, id);
             }
 
+            SetOptOut(tr, db, picked.LevelId, picked.GridHandle, off: true); // Triển khai phòng không tự đóng lại
             return count;
+        }
+
+        private static GroupBlockOptOut ReadOptOut(Transaction tr, Database db)
+        {
+            try
+            {
+                DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, GroupBlockStorage.OptOutKey);
+                return envelope is null ? new GroupBlockOptOut() : GroupBlockStorage.OptOut.Unwrap(envelope);
+            }
+            catch (System.Exception)
+            {
+                return new GroupBlockOptOut();
+            }
+        }
+
+        private static void SetOptOut(Transaction tr, Database db, string levelId, long gridHandle, bool off)
+        {
+            GroupBlockOptOut list = ReadOptOut(tr, db);
+            if (list.Set(levelId, gridHandle, off))
+            {
+                EnvelopeStore.WriteNamed(tr, db, GroupBlockStorage.OptOutKey, GroupBlockStorage.OptOut.Wrap(list));
+            }
         }
 
         /// <summary>Nhóm của đối tượng: theo vân tay (loại BIM) hoặc XData vùng tường; null = không đóng (chú thích, nét tay…).</summary>

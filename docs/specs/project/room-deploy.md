@@ -410,5 +410,25 @@ Người dùng duyệt kế hoạch 11/11 ("làm đi") → làm B1 + B2 trước
 - Giới hạn biết trước (làm ở chặng sau): bản chèn gốc bị MOVE / ROTATE / EXPLODE / ERASE → bộ đọc vẫn coi nội dung là toạ độ thật (B3 cảnh báo); tường mới vẽ ở
   Model chưa nối / gộp vùng / bị cột cắt cùng tường trong block (B3: lệnh tool ghi thẳng vào block đang mở); bản vẽ kịch bản hạng mục Tường chép nguyên block TUONG
   (gồm cả cột / dầm / sàn); đồng bộ trong phiên (sửa bằng lệnh AutoCAD) với đối tượng trong block, theo dõi REFEDIT / BEDIT → B3; quét đối tác chi tiết → B7.
-- CHƯA (B3): bấm / sửa tường bằng tool khi tầng đã đóng (đối tượng nằm trong block) — tạm thời: Trả block tầng → sửa → Đóng lại, hoặc REFEDIT. Vì vậy Triển khai
+### Ghi chú B3 (đã code 11/11 — người dùng: "LÀM TIẾP")
+
+- Thay cho REFEDIT (đã thử: REFEDIT chép đối tượng ra với handle MỚI → quan hệ lưu bằng handle trong JSON đứt trong lúc sửa), tool tự mở / lưu:
+  - **Mở để sửa** (`TPA_GROUP_EDIT`, Ribbon › Mở block tầng; bấm chọn bản chèn block tầng → thông báo nhỏ "Block tầng MBT1" có nút "Sửa"): cả 3 block của tầng — chụp nội dung sang
+    block `<tên>$TAM` (bỏ dữ liệu tool, chỉ để nhìn), mọi bản chèn KHÁC bản gốc (trích đoạn) trỏ tạm sang bản chụp → hình cũ tới khi Lưu; nội dung về Model bằng
+    `AssumeOwnershipOf` (GIỮ handle) → mọi công cụ tool dùng y như đối tượng rời. Dữ liệu block ghi `editing` + `snapshot` (lưu file giữa chừng vẫn biết đang sửa).
+  - **✓ Lưu** (`TPA_GROUP_SAVE`, nút Lưu (icon) ở đầu palette, chú thích "Lưu block tầng MBT1", Ribbon › Lưu block tầng): trích đoạn trỏ lại block, xóa bản chụp, rồi
+    đóng lại đúng quy tắc chọn của Đóng block tầng → đối tượng cũ + tường / cửa / đồ mới vẽ trong khung lưới vào block, handle giữ.
+  - **Tự mở** (câu chốt 8): đầu lệnh Vẽ tường, Nét CAD → tường, Đặt cửa, Tường bao phòng, Vẽ dầm, Đặt cột, Đặt đồ nội thất gọi `IGroupBlockEditor.OpenWorkingLevel`
+    (Abstractions; module Công trình đăng ký `GroupBlockEditService`) → tầng đang vẽ đã đóng + chưa mở thì mở + báo "Lưu".
+  - **Tự đóng khi triển khai** (câu chốt 8): Triển khai phòng xong, mặt bằng chứa phòng chưa từng đóng block → đóng (`GroupBlockPacker.PackFirstTime`).
+- Đã thử AutoCAD 2021 (kịch bản): mở → 57 đối tượng về Model đúng handle, bản chèn giả trích đoạn sang bản chụp (61 đối tượng); Vẽ lại tường lúc mở; Lưu → về block, bản
+  chụp xóa, trích đoạn trỏ lại; TPA_WALL_DRAW tự mở; Lưu lần 2 đúng.
+- Sau soát code: Mở ghi danh sách thành viên (`members`) → Lưu gom lại ĐỦ (nét đối tác vẽ thêm trong block, tường dời ra ngoài khung) + đối tượng mới theo quy tắc;
+  Lưu xong bản vẽ có trích đoạn / kịch bản → tự ⟳ một lần (bản chép không trùng nét rời chép lúc đang sửa) + REGEN (bản chèn lồng); Trả block khi đang sửa → trả trích
+  đoạn về block, không để bản chụp mồ côi; bản chụp còn sót → xóa nội dung cũ rồi chụp lại; bản chụp chỉ bỏ mục `TPA*` (giữ block động / XCLIP); tự mở bắt lỗi (lệnh vẽ
+  vẫn chạy); gợi ý "Sửa" một lần mỗi block mỗi phiên; thêm tự mở cho Cột / Dầm theo lưới, Tạo sàn, Vẽ trục, tường bao của Triển khai phòng; Trả block tầng ghi "đã tách"
+  (NOD `TPA_GROUPBLOCK_OFF`) → Triển khai phòng không tự đóng lại, Đóng bằng tay bỏ dấu. Biết trước: lệnh tự mở ngay đầu lệnh — Esc ở lời nhắc đầu vẫn để tầng mở (nút
+  Lưu hiện ở đầu palette); lưu file khi đang sửa vẫn an toàn (trạng thái nằm trong DWG) nhưng chưa nhắc.
+- Còn lại (B4–B7): trích đoạn mặt bằng = bản chèn 3 block + XCLIP; mặt cắt block nhóm; tỷ lệ / khổ + mini panel khung tên; quét đối tác trong block.
+- (Trước B3) CHƯA: bấm / sửa tường bằng tool khi tầng đã đóng (đối tượng nằm trong block) — tạm thời: Trả block tầng → sửa → Đóng lại, hoặc REFEDIT. Vì vậy Triển khai
   phòng CHƯA tự đóng block (câu chốt 8 làm cùng B3). Tường / cửa vẽ mới khi tầng đã đóng nằm rời ở Model tới lần Đóng block tầng sau.

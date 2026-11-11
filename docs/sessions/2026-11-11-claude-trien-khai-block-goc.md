@@ -39,6 +39,21 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử lại AutoCAD 2021 sau sửa: neo lưới vào DA-MBT1-TRUC; ⟳ + Dim tự động + cập nhật phòng + Vẽ lại tường y hệt trước / sau khi đóng; tách đủ. Test Core 1292 xanh;
   build 2021 + 2025 xanh.
 
+## B3 (người dùng: "LÀM TIẾP")
+- Tìm API: `LongTransactionManager` (CheckOut / CheckIn, `LongTransaction.ActiveIdMap` / `OriginObject` / `AddToWorkSet`) — để dành; chọn cách tự mở / lưu bằng
+  `AssumeOwnershipOf` (giữ handle) + bản chụp `<tên>$TAM` cho trích đoạn.
+- Cad `GroupBlockSpaces.Open / Close / SourceReference / StripData`; Project `GroupBlockPacker.OpenLevel / SaveLevel / EditingLevels / PackFirstTime`, lệnh
+  `TPA_GROUP_EDIT` / `TPA_GROUP_SAVE`, `GroupBlockEditService` (gợi ý mở khi chọn block, thanh Đang sửa, `IGroupBlockEditor`), thanh `GroupEditBar`; 7 lệnh vẽ / đặt tự mở;
+  Triển khai phòng tự đóng block lần đầu.
+- Lỗi gặp khi thử: gỡ extension dictionary còn mục → eContainerNotEmpty; duyệt `DBDictionary` bằng `Cast<DBDictionaryEntry>` → InvalidCast (enumerator
+  không generic) — sửa bằng foreach có kiểu.
+
+- Soát code B3: cad-api-reviewer — lỗi chính Lưu xếp lại theo quy tắc (mất nét đối tác / tường dời ra ngoài khung) → nhớ `members` lúc Mở; kèm REGEN, tự ⟳ sau Lưu,
+  Trả khi đang sửa, bản chụp sót / chỉ bỏ mục TPA, bắt lỗi tự mở, gợi ý một lần, thêm tự mở cho lệnh lưới / sàn / trục / tường bao, nhớ "đã tách". ui-reviewer — thanh
+  đầu palette quá cao / bị cắt → nút icon Lưu 26 × 26 kiểu UpdateChip, chữ ngắn hơn, thông báo Success.
+- Thử lại AutoCAD 2021: dời nét tim ra ngoài khung lúc sửa → Lưu vẫn vào block (61); Trả khi đang sửa → dọn sạch 3 block + bản chụp; mở / lưu / tự mở như trước.
+  Lỗi gặp: `new ObjectIdCollection(mảng rỗng)` ném IndexOutOfRange; Lưu tự Close trước Pack làm mất `members`.
+
 ## Việc tiếp theo
-- B3: mở block tại chỗ (REFEDIT) + thanh "Đang sửa … ✓ Lưu", lệnh tool trên tầng đã đóng tự mở, tra mã BIM trong lúc mở; rồi bật tự đóng khi Triển khai phòng.
+- B4: trích đoạn mặt bằng = bản chèn 3 block + XCLIP theo nét đứt (cách chỉnh ở mini panel), dim / bóng trục cách đều d; bộ cũ tự chuyển ở ⟳.
 - B4 dùng kiểu dim mẫu của nhánh `claude/kieu-dim-mau` → merge nhánh đó trước.

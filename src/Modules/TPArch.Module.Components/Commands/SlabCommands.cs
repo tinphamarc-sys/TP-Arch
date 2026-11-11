@@ -33,6 +33,7 @@ namespace TPArch.Module.Components.Commands
         {
             Run("tạo sàn", (doc, ed, settings) =>
             {
+                ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 SlabType current = ComponentsRuntime.SlabTypes?.Current ?? SlabRules.Defaults()[1];
                 LevelSpan level = ComponentsRuntime.CurrentLevel();

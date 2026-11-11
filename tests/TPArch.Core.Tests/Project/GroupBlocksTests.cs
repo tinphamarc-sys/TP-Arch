@@ -239,8 +239,49 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("MBT1", copy.Location);
             Assert.Equal(0x2A, copy.GridHandle);
             Assert.Equal(new Vector2(10, -5), copy.Origin);
+            Assert.False(copy.Editing);
+            Assert.Equal(string.Empty, copy.Snapshot);
             Assert.True(GroupBlockStorage.IsGroupBlock(GroupBlockStorage.Serializer.Wrap(data)));
             Assert.False(GroupBlockStorage.IsGroupBlock(null));
+        }
+
+        [Fact]
+        public void GroupBlockData_Keeps_Edit_State()
+        {
+            var data = new GroupBlockData { Group = GroupBlockGroups.Walls, SourceHandle = 99, Editing = true, Snapshot = GroupBlockData.SnapshotName("KT-MBT1-TUONG") };
+
+            GroupBlockData copy = GroupBlockStorage.Serializer.Unwrap(GroupBlockStorage.Serializer.Wrap(data));
+
+            Assert.True(copy.Editing);
+            Assert.Equal(99, copy.SourceHandle);
+            Assert.Equal("KT-MBT1-TUONG$TAM", copy.Snapshot);
+        }
+
+        [Fact]
+        public void GroupBlockData_Keeps_Members()
+        {
+            var data = new GroupBlockData { Members = new System.Collections.Generic.List<long> { 0x546, 0xEAA } };
+
+            GroupBlockData copy = GroupBlockStorage.Serializer.Unwrap(GroupBlockStorage.Serializer.Wrap(data));
+
+            Assert.Equal(new long[] { 0x546, 0xEAA }, copy.Members);
+            Assert.Empty(new GroupBlockData().Members);
+        }
+
+        [Fact]
+        public void OptOut_Adds_Removes_And_Round_Trips()
+        {
+            var off = new GroupBlockOptOut();
+
+            Assert.True(off.Set("L1", 809, true));
+            Assert.False(off.Set("L1", 809, true));
+            Assert.True(off.Contains("L1", 809));
+            Assert.False(off.Contains("L1", 810));
+            GroupBlockOptOut copy = GroupBlockStorage.OptOut.Unwrap(GroupBlockStorage.OptOut.Wrap(off));
+            Assert.True(copy.Contains("L1", 809));
+            Assert.True(copy.Set("L1", 809, false));
+            Assert.False(copy.Contains("L1", 809));
+            Assert.Equal("L1|809", GroupBlockOptOut.KeyOf("L1", 809));
         }
 
         private static Vector2 NodeOf(PlacedGrid placed, string a, string b)

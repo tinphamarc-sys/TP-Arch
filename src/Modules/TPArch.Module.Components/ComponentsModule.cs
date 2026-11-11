@@ -31,6 +31,7 @@ namespace TPArch.Module.Components
         public void Initialize(ITpaHost host)
         {
             ComponentsRuntime.Logger = host.Logger;
+            ComponentsRuntime.Host = host;
             ComponentsRuntime.Settings = host.GetService<ISettingsService>();
             ComponentsRuntime.Project = host.GetService<IProjectService>();
             if (ComponentsRuntime.Settings is null)

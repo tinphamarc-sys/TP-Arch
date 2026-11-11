@@ -1,3 +1,4 @@
+using System.Linq;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
 using TPArch.Core.Abstractions;
@@ -17,6 +18,7 @@ namespace TPArch.Module.Project
         private ProjectService? _service;
         private PlanSelectionWatcher? _planWatcher;
         private RoomDeployWatcher? _deployWatcher;
+        private GroupBlockEditService? _groupEdit;
         private WorkflowWatcher? _workflowWatcher;
         private GridSelectionWatcher? _gridWatcher;
         private GridGripOverrule? _gridGrips;
@@ -79,6 +81,14 @@ namespace TPArch.Module.Project
             _levelPane = new LevelStatusPane(service, follower, host.Commands);
             AttachStatusPaneWhenIdle();
             host.AddPaletteHeaderItem(() => new LevelSwitcher(new LevelSwitcherViewModel(service, host.Commands, follower)));
+
+            // Block tầng (ADR-0022, B3): thanh "Đang sửa · Lưu" ở đầu palette, gợi ý mở khi chọn block tầng, lệnh vẽ của module khác tự mở tầng đang vẽ.
+            var groupEdit = new GroupBlockEditService(service);
+            _groupEdit = groupEdit;
+            ProjectRuntime.GroupEdit = groupEdit;
+            host.RegisterService<IGroupBlockEditor>(groupEdit);
+            host.AddPaletteHeaderItem(() => new GroupEditBar(new GroupEditBarViewModel(
+                () => GroupEditBarViewModel.Describe(groupEdit.Editing().Select(e => e.Location)), handler => groupEdit.Changed += handler, host.Commands)));
 
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
             ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
@@ -147,6 +157,12 @@ namespace TPArch.Module.Project
                 "Công trình", "Đóng block tầng", ProjectCommandNames.GroupPack,
                 "Bấm vào mặt bằng → tường / trục / vật dụng thành 3 block có tên"));
             host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Mở block tầng", ProjectCommandNames.GroupEdit,
+                "Mở block tầng để sửa bằng tool — xong bấm Lưu"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Lưu block tầng", ProjectCommandNames.GroupSave,
+                "Gom tầng đang sửa lại vào block, trích đoạn cập nhật"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Trả block tầng", ProjectCommandNames.GroupUnpack,
                 "Chọn block tầng → tách tường / trục / vật dụng ra như trước"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -177,6 +193,9 @@ namespace TPArch.Module.Project
             EditSync.Unregister(ProjectCommandNames.SymbolSyncAuto);
             _planWatcher?.Dispose();
             _deployWatcher?.Dispose();
+            _groupEdit?.Dispose();
+            _groupEdit = null;
+            ProjectRuntime.GroupEdit = null;
             _workflowWatcher?.Dispose();
             _planWatcher = null;
             _gridGrips?.Unregister();

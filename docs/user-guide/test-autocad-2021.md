@@ -948,6 +948,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 863 | Không có tool (hoặc tắt TP-Arch): REFEDIT / BEDIT block KIMTON-MBT1-TUONG, dời một vách, lưu | Mặt bằng gốc đổi theo |
 | 864 | Ribbon › Trả block tầng, chọn một block tầng | Cả 3 block biến mất, tường / trục / đồ thành đối tượng rời như cũ (bấm tường lại có mini panel) |
 | 865 | Đóng block tầng lần 2 sau khi vẽ thêm tường mới (rời) | Tường mới được thêm vào block TUONG đã có (không tạo block mới) |
+| 866 | Tầng đã đóng block: bấm một lần vào mặt bằng (chọn block TUONG) | Thông báo nhỏ "Block tầng MBT1" có nút Sửa |
+| 867 | Bấm Sửa trên thông báo (hoặc Ribbon › Mở block tầng) | Đầu palette hiện nút Lưu màu cam (rê chuột: "Lưu block tầng MBT1"); bấm tường → mini panel như thường; grip, F1, TR1… dùng được; trích đoạn có block tầng vẫn hiện hình cũ |
+| 868 | Đang sửa: vẽ thêm một tường, đặt một cửa, rồi bấm nút Lưu ở đầu palette | Nút Lưu biến mất; tường / cửa mới nằm trong block TUONG; trích đoạn cập nhật hình mới; bấm tường lại chọn cả block |
+| 869 | Tầng đã đóng, KHÔNG mở: bấm Vẽ tường ở tab Tường | Tool tự mở block tầng đang vẽ (thông báo + nút Lưu ở đầu palette), vẽ được ngay; xong bấm Lưu |
+| 870 | Tầng CHƯA đóng block: Triển khai phòng lần đầu | Sau khi đặt bộ triển khai, dòng lệnh báo đã đóng block tầng (3 block); lần triển khai sau trên cùng tầng không đóng lại |
+| 871 | Đang sửa: Ctrl+Z ngay sau Mở để sửa | Về lại trạng thái đã đóng (nút Lưu ở đầu palette tắt) |
 
 ## G. Gửi kết quả cho Claude
 

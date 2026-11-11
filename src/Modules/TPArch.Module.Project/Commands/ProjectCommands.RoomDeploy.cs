@@ -623,7 +623,33 @@ namespace TPArch.Module.Project.Commands
                 + ", 1:" + scale.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
                 + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
             TPArch.UI.Feedback.Toasts.Success($"Đã triển khai {result.Room.Number} {result.Room.Name}".Trim());
+            PackLevelFirstTime(ed, db, project, settings, result.Room, warnings);
             PrintWarnings(ed, warnings);
+        }
+
+        /// <summary>Triển khai lần đầu trên tầng → đóng block tầng (ADR-0022, câu chốt 8). Lỗi chỉ thành cảnh báo — bộ triển khai đã tạo xong.</summary>
+        private static void PackLevelFirstTime(Editor ed, Database db, ProjectModel project, ProjectSettings settings, Room room, List<string> warnings)
+        {
+            if (room.Boundary.Count == 0)
+            {
+                return;
+            }
+
+            var center = new Vector2(room.Boundary.Average(v => v.X), room.Boundary.Average(v => v.Y));
+            try
+            {
+                GroupPackResult? packed = db.Run(tr => GroupBlockPacker.PackFirstTime(tr, db, project, settings, center, room.LevelId ?? string.Empty));
+                if (packed != null && packed.Total > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: lần đầu triển khai trên tầng này — đã đóng block tầng: {string.Join(", ", packed.Packed.Keys)}. Sửa tường: bấm block tầng → Sửa.");
+                    ProjectRuntime.GroupEdit?.RaiseChanged();
+                }
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Đóng block tầng sau triển khai phòng.", ex);
+                warnings.Add("Chưa đóng được block tầng (" + ex.Message + ") — bộ triển khai vẫn tạo; dùng Ribbon › Đóng block tầng.");
+            }
         }
     }
 }

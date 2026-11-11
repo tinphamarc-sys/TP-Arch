@@ -33,6 +33,9 @@ một chỗ không lan sang hình khác, và nhiều bản chép làm file nặn
   → định nghĩa giữ **nguyên handle gốc** (AutoCAD ánh xạ ngược). ⇒ Quan hệ lưu bằng handle (cửa ↔ tường `OpeningRefs`, trục ↔ lưới, nguồn bộ triển khai) đúng sau khi
   đóng; TRONG lúc mở tool phải tra theo mã BIM (envelope `id` / `openingId`) — mỗi phiên mở dựng bảng mã BIM → handle tạm.
 - Đóng block bằng .NET dùng `BlockTableRecord.AssumeOwnershipOf` (chuyển đối tượng giữ nguyên handle) — KHÔNG dùng `-BLOCK` (chép, đổi handle).
+- B3 (11/11): tool KHÔNG dùng REFEDIT để sửa (handle tạm khác trong lúc mở). "Mở để sửa" = `AssumeOwnershipOf` nội dung về Model (giữ handle) + bản chụp hình cũ
+  `<tên>$TAM` cho trích đoạn; "Lưu" = đóng lại theo quy tắc chọn của Đóng block tầng. Đối tác không có tool vẫn dùng REFEDIT / BEDIT của AutoCAD. (`LongTransactionManager`
+  có `CheckOut` / `ActiveIdMap` / `OriginObject` nếu sau này cần theo dõi REFEDIT.)
 
 ## Hệ quả
 

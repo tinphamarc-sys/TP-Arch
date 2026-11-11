@@ -36,6 +36,7 @@ namespace TPArch.Module.Project.Commands
         {
             Run("vẽ trục", (doc, ed, service) =>
             {
+                ProjectRuntime.GroupEdit?.OpenWorkingLevel(); // hệ trục tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var options = new GridLayoutOptions { Tolerances = settings.Grid };

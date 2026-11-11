@@ -35,6 +35,7 @@ namespace TPArch.Module.Walls.Commands
         {
             Run("vẽ tường", (doc, ed, settings) =>
             {
+                WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 WallTemplate template = WallsRuntime.CurrentTemplate(settings);
                 Matrix3d ucs = ed.CurrentUserCoordinateSystem;
                 var picked = new List<Point3d>(); // toạ độ UCS (để làm điểm gốc dây cao su)
@@ -419,6 +420,7 @@ namespace TPArch.Module.Walls.Commands
         {
             Run("chuyển line / polyline thành tường", (doc, ed, settings) =>
             {
+                WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 var options = new PromptSelectionOptions { MessageForAdding = "\nChọn line / polyline / cung / đường tròn để chuyển thành tường: " };
                 var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE,LWPOLYLINE,ARC,CIRCLE") });
                 PromptSelectionResult selection = ed.GetSelection(options, filter);

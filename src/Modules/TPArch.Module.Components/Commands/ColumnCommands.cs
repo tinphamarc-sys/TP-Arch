@@ -33,6 +33,7 @@ namespace TPArch.Module.Components.Commands
         {
             Run("đặt cột", (doc, ed, settings) =>
             {
+                ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 ColumnType current = ComponentsRuntime.ColumnTypes?.Current ?? ColumnRules.Defaults()[0];
                 List<GridNode> nodes = db.Run(tr => AllNodes(tr, db));
@@ -125,6 +126,7 @@ namespace TPArch.Module.Components.Commands
         {
             Run("đặt cột theo lưới trục", (doc, ed, settings) =>
             {
+                ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 List<GridNode> nodes = db.Run(tr => AllNodes(tr, db));
                 if (nodes.Count == 0)

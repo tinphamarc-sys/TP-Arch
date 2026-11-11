@@ -37,6 +37,7 @@ namespace TPArch.Module.Walls
         public void Initialize(ITpaHost host)
         {
             WallsRuntime.Logger = host.Logger;
+            WallsRuntime.Host = host;
             ISettingsService? settings = host.GetService<ISettingsService>();
             if (settings is null)
             {

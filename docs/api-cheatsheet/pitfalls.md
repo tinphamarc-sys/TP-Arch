@@ -113,3 +113,7 @@
   `TPA_ROOM_DEPLOY_SYNC`, `TPA_COMPONENT_SCHEDULE_UPDATE`, `TPA_VIEW_UPDATE`) khai báo thiếu `CommandFlags.UsePickSet | CommandFlags.Redraw` → AutoCAD xóa lựa chọn (pickfirst)
   khi lệnh chạy → bộ theo dõi lựa chọn thấy không còn tường → ẩn panel. Mọi lệnh tự gửi (`EditSync.SendFollowUp` / `EditSync.Register`) PHẢI có hai cờ đó (kiểm bằng
   LISP: `sssetfirst` rồi chạy lệnh, `(ssget "I")` còn hay mất).
+- 2026-11-11 — Duyệt `DBDictionary` bằng LINQ `Cast<DBDictionaryEntry>()` → InvalidCastException (enumerator không generic trả DictionaryEntry) — dùng `foreach (DBDictionaryEntry e in dict)`.
+  `ReleaseExtensionDictionary` khi dictionary còn mục → eContainerNotEmpty — xóa / Remove từng mục trước. REFEDIT chép đối tượng ra Model với handle MỚI (REFCLOSE ánh xạ
+  ngược về handle gốc) — quan hệ lưu bằng handle trong JSON đứt trong lúc mở; muốn giữ handle thì `BlockTableRecord.AssumeOwnershipOf`.
+- 2026-11-11 — `new ObjectIdCollection(new ObjectId[0])` (mảng rỗng) ném IndexOutOfRangeException — tạo rỗng rồi `Add` từng cái.

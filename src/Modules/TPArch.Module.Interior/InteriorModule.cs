@@ -26,6 +26,7 @@ namespace TPArch.Module.Interior
         public void Initialize(ITpaHost host)
         {
             InteriorRuntime.Logger = host.Logger;
+            InteriorRuntime.Host = host;
             InteriorRuntime.Settings = host.GetService<ISettingsService>();
             InteriorRuntime.Project = host.GetService<IProjectService>();
             if (TPArch.UI.QuickPanel.QuickPanelWindow.ReturnFocus is null)

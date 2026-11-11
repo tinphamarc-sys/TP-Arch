@@ -16,6 +16,9 @@ namespace TPArch.Module.Walls
 
         public static ITpaLogger? Logger { get; set; }
 
+        /// <summary>Host — lấy dịch vụ module khác lúc chạy lệnh (vd. <c>IGroupBlockEditor</c>: tự mở block tầng, ADR-0022 B3).</summary>
+        public static ITpaHost? Host { get; set; }
+
         public static WallEditSession Session { get; } = new WallEditSession();
 
         private static bool _autoJoin = TPArch.UI.State.ToolState.GetFlag("walls.autoJoin", true);
