@@ -6,6 +6,13 @@
 
 ## Chưa phát hành
 
+- Bấm một kiểu tường / kiểu cửa trong danh sách ở tab Tường / Cửa là vẽ tường / đặt cửa luôn theo kiểu đó (không cần bấm thêm nút Vẽ tường / Đặt cửa); nhấp đúp vẫn mở bảng sửa kiểu.
+- Sửa lỗi: bấm Vẽ tường / Đặt cửa (và mọi nút trên bảng công cụ) xong chuột bị khựng, phải bấm vào bản vẽ một lần mới vẽ được — giờ vẽ được ngay.
+
+- Sửa lỗi: đổi gì trên bảng mini tường (kiểu, lật, cao…) thì bảng tắt, phải chọn lại tường — gặp ở bản vẽ có phòng / bộ triển khai phòng. Giờ bảng giữ nguyên.
+
+- Lớp trát giờ là vùng kín (polyline kín, không hatch) gộp theo loại trát như lõi tường — người không có tool kéo grip mặt trát là trát dày / mỏng theo (tìm kiểu có lớp trát đó, không thì thông số riêng). Bản vẽ cũ đổi khi vẽ lại tường.
+
 ## 0.3.0 — 2026-11-11
 
 - Sửa nét tim tường bằng AutoCAD thường (kéo đỉnh trong Properties, PEDIT thêm / bớt đỉnh — cả file đối tác gửi lại): tường chạy theo nét tim mới, cửa đứng yên đúng chỗ. Sửa làm cửa rơi khỏi tường thì nét tim tự trả về như cũ và báo. Thông số tường (kiểu, dày, cao) chỉ sửa bằng tool — sửa thuộc tính trên block tường cũ không còn được áp.

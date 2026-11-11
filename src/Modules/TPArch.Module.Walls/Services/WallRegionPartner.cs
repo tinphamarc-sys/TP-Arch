@@ -37,7 +37,6 @@ namespace TPArch.Module.Walls.Services
             ProjectSettings settings = WallsRuntime.Settings.GetCurrent();
             List<WallType> types = WallTypeStore.Read(tr, db, settings, out _);
             var edited = new HashSet<long>(regions.Where(r => r.Change == RegionChange.Edited && r.Data != null && r.Changed).Select(r => r.Outer));
-            var results = new List<(RegionState Region, List<Carrier> Owners, WallRegionApplyResult Result)>();
             var blocked = new HashSet<string>(StringComparer.Ordinal);
             var reported = new HashSet<(ObjectId, string)>(); // tầng đã có dòng xóa / chép — dòng "vùng bị xóa" bên dưới không lặp lại
 
@@ -101,71 +100,74 @@ namespace TPArch.Module.Walls.Services
                 changes.Add(change);
             }
 
-            foreach (RegionState region in regions)
+            foreach (RegionState region in regions.Where(r => r.Change != RegionChange.Edited))
             {
-                if (region.Change != RegionChange.Edited)
+                if (inOpenFile && reported.Add((region.Space, region.Level)))
                 {
-                    if (inOpenFile && reported.Add((region.Space, region.Level)))
-                    {
-                        // File đối tác: tường của bạn không đổi → không có dòng. File đang mở: Áp = vẽ lại vùng (bỏ bản chép).
-                        changes.Add(RegionRow(region.Outer, region.Change == RegionChange.Copy ? ChangeTypes.Copied : ChangeTypes.Deleted, string.Empty,
-                            new List<string>(), "Tường không đổi — áp = vẽ lại vùng theo tường."));
-                    }
-
-                    continue;
+                    // File đối tác: tường của bạn không đổi → không có dòng. File đang mở: Áp = vẽ lại vùng (bỏ bản chép).
+                    changes.Add(RegionRow(region.Outer, region.Change == RegionChange.Copy ? ChangeTypes.Copied : ChangeTypes.Deleted, string.Empty,
+                        new List<string>(), "Tường không đổi — áp = vẽ lại vùng theo tường."));
                 }
-
-                if (region.Data is null || !edited.Contains(region.Outer))
-                {
-                    continue;
-                }
-
-                var ids = new HashSet<string>(region.Data.WallIds, StringComparer.Ordinal);
-                List<Carrier> owners = CarriersIn(region.Space).Where(c => ids.Contains(c.Wall.Id) && (c.Wall.LevelId ?? string.Empty) == region.Level).ToList();
-                if (owners.Any(c => c.Moved || blocked.Contains(c.Wall.Id)))
-                {
-                    blocked.UnionWith(ids); // nét tim dời / chép / sửa đỉnh cùng lúc → dòng nét tim (tường theo nét tim, vùng vẽ lại)
-                    continue;
-                }
-
-                var shared = new HashSet<string>(region.Neighbours.Where(n => !edited.Contains(n.Key)).SelectMany(n => n.Value), StringComparer.Ordinal);
-                Dictionary<string, Wall> byId = owners.GroupBy(c => c.Wall.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Wall, StringComparer.Ordinal);
-                results.Add((region, owners, WallRegionApply.Apply(region.Data, region.Current, byId, types, shared)));
             }
 
-            string?[] reasons = WallRegionBatch.Decide(results.Select(r => r.Result).ToList(),
-                results.Select(r => (IReadOnlyCollection<string>)r.Region.Data!.WallIds).ToList(), blocked);
+            // Lượt 1: vùng LÕI; lượt 2: vùng TRÁT (W5b — kéo mặt trát = đổi bề dày trát), bỏ vùng trát có tường đã đổi lõi (vẽ lại theo dữ liệu).
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = 0; i < results.Count; i++)
+            foreach (bool finishPass in new[] { false, true })
             {
-                (RegionState region, List<Carrier> owners, WallRegionApplyResult result) = results[i];
-                if (reasons[i] is string reason)
+                var results = new List<(RegionState Region, List<Carrier> Owners, WallRegionApplyResult Result)>();
+                foreach (RegionState region in regions.Where(r => r.Change == RegionChange.Edited && r.Data != null && edited.Contains(r.Outer)
+                    && WallRegions.IsFinishKey(r.Data!.Key) == finishPass))
                 {
-                    changes.Add(RegionRow(region.Outer, ChangeTypes.Modified, reason, region.Data!.WallIds.ToList(), inOpenFile
-                        ? "Áp = vẽ lại vùng theo tường (bỏ hình đã sửa); không áp = giữ hình tới lần tường tầng này được vẽ lại (áp dòng khác cùng tầng cũng vẽ lại)."
-                        : "Tường của bạn giữ nguyên — đối tác sửa vùng kiểu tool chưa hiểu (xem file đối tác, sửa bằng tool nếu cần).", owners));
-                    continue;
-                }
-
-                foreach (KeyValuePair<string, Wall> updated in result.Updated)
-                {
-                    if (!seen.Add(updated.Key) || !(owners.FirstOrDefault(c => c.Wall.Id == updated.Key) is Carrier owner))
+                    var ids = new HashSet<string>(region.Data!.WallIds, StringComparer.Ordinal);
+                    List<Carrier> owners = CarriersIn(region.Space).Where(c => ids.Contains(c.Wall.Id) && (c.Wall.LevelId ?? string.Empty) == region.Level).ToList();
+                    if (owners.Any(c => c.Moved || blocked.Contains(c.Wall.Id)))
                     {
+                        blocked.UnionWith(ids); // nét tim dời / chép / sửa đỉnh cùng lúc → dòng nét tim (tường theo nét tim, vùng vẽ lại)
                         continue;
                     }
 
-                    var change = new PartnerChange
+                    var shared = new HashSet<string>(region.Neighbours.Where(n => !edited.Contains(n.Key)).SelectMany(n => n.Value), StringComparer.Ordinal);
+                    Dictionary<string, Wall> byId = owners.GroupBy(c => c.Wall.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Wall, StringComparer.Ordinal);
+                    List<string> changedCore = region.Data.WallIds.Where(seen.Contains).ToList();
+                    results.Add((region, owners, finishPass
+                        ? WallRegionApply.ApplyFinish(region.Data, region.Current, byId, types, shared, changedCore)
+                        : WallRegionApply.Apply(region.Data, region.Current, byId, types, shared)));
+                }
+
+                string?[] reasons = WallRegionBatch.Decide(results.Select(r => r.Result).ToList(),
+                    results.Select(r => (IReadOnlyCollection<string>)r.Region.Data!.WallIds).ToList(), blocked);
+                for (int i = 0; i < results.Count; i++)
+                {
+                    (RegionState region, List<Carrier> owners, WallRegionApplyResult result) = results[i];
+                    if (reasons[i] is string reason)
                     {
-                        BimId = updated.Key,
-                        Kind = BimKinds.Wall,
-                        ChangeType = ChangeTypes.Modified,
-                        Block = owner.Wall.Name ?? string.Empty,
-                        TheirHandle = owner.Handle,
-                        InOpenFile = inOpenFile,
-                        Payload = new WallRegionPatch { Before = owner.Wall, After = updated.Value }.ToJson(),
-                    };
-                    change.Fields.AddRange(WallRegionChanges.Describe(owner.Wall, updated.Value, types));
-                    changes.Add(change);
+                        blocked.UnionWith(region.Data!.WallIds);
+                        changes.Add(RegionRow(region.Outer, ChangeTypes.Modified, reason, region.Data!.WallIds.ToList(), inOpenFile
+                            ? "Áp = vẽ lại vùng theo tường (bỏ hình đã sửa); không áp = giữ hình tới lần tường tầng này được vẽ lại (áp dòng khác cùng tầng cũng vẽ lại)."
+                            : "Tường của bạn giữ nguyên — đối tác sửa vùng kiểu tool chưa hiểu (xem file đối tác, sửa bằng tool nếu cần).", owners));
+                        continue;
+                    }
+
+                    foreach (KeyValuePair<string, Wall> updated in result.Updated)
+                    {
+                        if (!seen.Add(updated.Key) || !(owners.FirstOrDefault(c => c.Wall.Id == updated.Key) is Carrier owner))
+                        {
+                            continue;
+                        }
+
+                        var change = new PartnerChange
+                        {
+                            BimId = updated.Key,
+                            Kind = BimKinds.Wall,
+                            ChangeType = ChangeTypes.Modified,
+                            Block = owner.Wall.Name ?? string.Empty,
+                            TheirHandle = owner.Handle,
+                            InOpenFile = inOpenFile,
+                            Payload = new WallRegionPatch { Before = owner.Wall, After = updated.Value }.ToJson(),
+                        };
+                        change.Fields.AddRange(WallRegionChanges.Describe(owner.Wall, updated.Value, types));
+                        changes.Add(change);
+                    }
                 }
             }
 
@@ -176,8 +178,22 @@ namespace TPArch.Module.Walls.Services
                 foreach (KeyValuePair<ObjectId, List<Carrier>> space in spaces.ToList())
                 {
                     Dictionary<string, HashSet<string>> covered = WallRegionScanner.WallIdsByLevel(tr, space.Key);
+                    bool Covered(Carrier c)
+                    {
+                        if (!covered.TryGetValue(c.Wall.LevelId ?? string.Empty, out HashSet<string>? ids) || !ids.Contains(c.Wall.Id))
+                        {
+                            return false; // vùng lõi bị xóa
+                        }
+
+                        // Vùng trát bị xóa (W5b): mặt có trát không thuộc vùng trát nào (tường bo góc đặc vẽ trát nét rời — bỏ qua).
+                        bool fills = c.Wall.CornerFills != null && c.Wall.CornerFills.Count > 0;
+                        return fills
+                            || ((!c.Wall.Finishes.Left.IsApplied || ids.Contains(WallRegionRoles.Source(c.Wall.Id, WallRegionRoles.Left)))
+                                && (!c.Wall.Finishes.Right.IsApplied || ids.Contains(WallRegionRoles.Source(c.Wall.Id, WallRegionRoles.Right))));
+                    }
+
                     IEnumerable<IGrouping<string, Carrier>> missing = space.Value
-                        .Where(c => !c.Moved && !(covered.TryGetValue(c.Wall.LevelId ?? string.Empty, out HashSet<string>? ids) && ids.Contains(c.Wall.Id)))
+                        .Where(c => !c.Moved && !Covered(c))
                         .GroupBy(c => c.Wall.LevelId ?? string.Empty, StringComparer.Ordinal);
                     foreach (IGrouping<string, Carrier> level in missing.Where(g => !reported.Contains((space.Key, g.Key))))
                     {

@@ -98,8 +98,9 @@
       <!-- Kiểu tường: hình cấu tạo + mã + bề dày; bấm = vẽ theo kiểu, nhấp đúp = sửa kiểu -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Kiểu tường" b:ExpanderMemory.Key="walls.types" IsExpanded="True">
         <StackPanel>
+          <c:HintBar HintId="walls.typeclick" Text="Bấm kiểu để vẽ ngay · nhấp đúp để sửa kiểu." />
           <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
-            <ListBox ItemsSource="{Binding WallTypes}" SelectedItem="{Binding SelectedType}" ItemContainerStyle="{StaticResource TypeItem}"
+            <ListBox ItemsSource="{Binding WallTypes}" SelectedItem="{Binding SelectedType}" ItemContainerStyle="{StaticResource TypeItem}" PreviewMouseLeftButtonDown="OnTypeClicked"
                      Background="Transparent" BorderThickness="0" MaxHeight="260"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemTemplate>

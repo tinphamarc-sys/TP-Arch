@@ -135,6 +135,7 @@ namespace TPArch.Core.Walls
             }
 
             AddCaps(shape, layout);
+            AddFinishRegions(shape, layout, openings);
 
             foreach (WallOpening opening in openings)
             {
@@ -334,6 +335,90 @@ namespace TPArch.Core.Walls
                 var a = ring[i];
                 var b = i + 1 < ring.Count ? ring[i + 1] : (LF: ring[0].LF + total, LT: ring[0].LT + total, RF: ring[0].RF + total, RT: ring[0].RT + total);
                 AddRegion(a.LT, b.LF, a.RT, b.RF);
+            }
+        }
+
+        /// <summary>
+        /// Nửa vỏ trát từng mặt có trát (W5b): vùng giữa tim (hai mặt cùng trát) hoặc mặt kia (chỉ một mặt trát) và mặt trát, theo station của nét trát (đầu hở kéo ra lớp
+        /// vữa bọc, đầu nối cắt theo đường cắt trát), trừ ô cửa — KHÔNG trừ lõi / chỗ tường khác chạm vào. Vùng trát thật = hợp nửa vỏ cùng loại trát − mọi lõi tường − cột
+        /// (<see cref="WallRegions.BuildFinishes"/>) — đúng cả ở góc / chữ T / chữ X, vữa bọc đầu tường / má cửa. Bo góc đặc có trát → không dựng
+        /// (<see cref="WallShape.FinishRegionsUnsupported"/>).
+        /// </summary>
+        private static void AddFinishRegions(WallShape shape, WallLayout layout, List<WallOpening> openings)
+        {
+            if (!layout.HasLeftFinish && !layout.HasRightFinish)
+            {
+                return;
+            }
+
+            foreach (bool atStart in new[] { true, false })
+            {
+                foreach (bool left in new[] { true, false })
+                {
+                    if (layout.FillShape(atStart, left, finish: false) != null)
+                    {
+                        shape.FinishRegionsUnsupported = true;
+                        return;
+                    }
+                }
+            }
+
+            WallPathFrame frame = layout.Frame;
+            bool both = layout.HasLeftFinish && layout.HasRightFinish;
+            var cuts = openings.Select(o => (o.Start, o.End)).ToList();
+            foreach (bool left in new[] { true, false })
+            {
+                double side = left ? 1 : -1;
+                if (!layout.HasFinishOn(side))
+                {
+                    continue;
+                }
+
+                List<IReadOnlyList<IReadOnlyList<Vector2>>> target = left ? shape.LeftFinishShell : shape.RightFinishShell;
+                double outerOffset = layout.FaceOn(side, finish: true);
+                double innerOffset = both ? layout.Center : layout.FaceOn(-side, finish: true);
+                List<Vector2> outerLine = layout.Polyline(outerOffset, finish: true);
+                List<Vector2> innerLine = layout.Polyline(innerOffset, finish: true);
+                if (layout.Closed && cuts.Count == 0)
+                {
+                    bool outerFirst = Math.Abs(Polyline2.SignedArea(outerLine)) >= Math.Abs(Polyline2.SignedArea(innerLine));
+                    target.Add(outerFirst ? new IReadOnlyList<Vector2>[] { outerLine, innerLine } : new IReadOnlyList<Vector2>[] { innerLine, outerLine });
+                    continue;
+                }
+
+                double from = layout.StartStation(outerOffset, finish: true);
+                double to = layout.EndStation(outerOffset, finish: true);
+                double innerFrom = layout.StartStation(innerOffset, finish: true);
+                double innerTo = layout.EndStation(innerOffset, finish: true);
+                foreach ((double a, double b) in LineIntervals(frame, from, to, cuts))
+                {
+                    double ia = !layout.Closed && Math.Abs(a - from) <= Tolerance.Length ? innerFrom : a;
+                    double ib = !layout.Closed && Math.Abs(b - to) <= Tolerance.Length ? innerTo : b;
+                    AddBand(target, frame, outerLine, outerOffset, a, b, innerLine, innerOffset, ia, ib);
+                }
+            }
+        }
+
+        /// <summary>Một mảnh: đường thứ nhất từ a → b, đường thứ hai từ b2 → a2 (ngược lại), khép kín.</summary>
+        private static void AddBand(List<IReadOnlyList<IReadOnlyList<Vector2>>> target, WallPathFrame frame, IReadOnlyList<Vector2> first, double firstOffset,
+            double a, double b, IReadOnlyList<Vector2> second, double secondOffset, double a2, double b2)
+        {
+            if (b - a <= Tolerance.Length && b2 - a2 <= Tolerance.Length)
+            {
+                return;
+            }
+
+            var loop = new List<Vector2>(frame.Extract(first, firstOffset, a, b));
+            List<Vector2> back = frame.Extract(second, secondOffset, a2, b2);
+            for (int i = back.Count - 1; i >= 0; i--)
+            {
+                loop.Add(back[i]);
+            }
+
+            loop = Polyline2.RemoveDuplicates(loop, true);
+            if (loop.Count >= 3 && Math.Abs(Polyline2.SignedArea(loop)) > 1)
+            {
+                target.Add(new IReadOnlyList<Vector2>[] { loop });
             }
         }
 
@@ -631,6 +716,18 @@ namespace TPArch.Core.Walls
 
         /// <summary>Các vùng hatch; mỗi vùng là danh sách vòng (vòng đầu là biên ngoài).</summary>
         public List<IReadOnlyList<IReadOnlyList<Vector2>>> HatchRegions { get; } = new List<IReadOnlyList<IReadOnlyList<Vector2>>>();
+
+        /// <summary>
+        /// Nửa vỏ trát mặt trái (W5b — người dùng chốt 11/11: trát = vùng kín, không hatch): giữa tim (hoặc mặt kia nếu chỉ mặt này trát) và mặt trát, đầu tường theo nét
+        /// trát, trừ ô cửa. Vùng trát = hợp các nửa vỏ cùng loại − lõi − cột (<see cref="WallRegions.BuildFinishes"/>). Mỗi vùng là danh sách vòng (vòng đầu là biên
+        /// ngoài). Rỗng = mặt đó không trát.
+        /// </summary>
+        public List<IReadOnlyList<IReadOnlyList<Vector2>>> LeftFinishShell { get; } = new List<IReadOnlyList<IReadOnlyList<Vector2>>>();
+
+        public List<IReadOnlyList<IReadOnlyList<Vector2>>> RightFinishShell { get; } = new List<IReadOnlyList<IReadOnlyList<Vector2>>>();
+
+        /// <summary>Không dựng được dải trát (bo góc đặc có trát) → vẽ nét trát rời như trước (<see cref="LeftFinishPieces"/>, <see cref="FinishCaps"/>).</summary>
+        public bool FinishRegionsUnsupported { get; set; }
 
         /// <summary>Ký hiệu cửa (cánh, cung, nét cửa sổ...).</summary>
         public List<OpeningSymbol> Symbols { get; } = new List<OpeningSymbol>();

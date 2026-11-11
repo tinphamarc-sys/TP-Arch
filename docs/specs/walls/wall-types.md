@@ -23,7 +23,8 @@ gõ lại bề dày / vật liệu / trát.
 
 ## Thao tác
 
-- Tab Tường › **Kiểu tường**: danh sách kiểu. Bấm = kiểu để vẽ (Vẽ tường, Line → Tường, Áp lên lưới dùng kiểu này).
+- Tab Tường › **Kiểu tường**: danh sách kiểu. **Bấm = chọn kiểu + vẽ tường NGAY** (người dùng chốt 11/11 — không phải bấm thêm nút Vẽ tường; lệnh chờ qua khoảng
+  nhấp đúp của Windows để nhấp đúp không vẽ); chọn bằng phím mũi tên chỉ đổi kiểu. Line → Tường, Áp lên lưới dùng kiểu đang chọn.
   Nhấp đúp / ⚙ Kiểu tường… = bảng giữa màn hình (`TPA_WALLTYPES`).
 - Bảng kiểu tường: trái danh sách (mã, mô tả, số tường đang dùng); phải mã / bề dày / mô tả / vật liệu / hatch / trát + hình xem
   trước mặt bằng (lõi + lớp trát, ghi bề dày). "+ Kiểu mới" chép kiểu đang chọn (mã chưa trùng T110-2…). Kiểu đang có tường dùng

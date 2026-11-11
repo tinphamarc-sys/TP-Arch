@@ -932,6 +932,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 843 | Tường có cửa: sửa đỉnh làm nét tim xoay đi chỗ khác (cửa không còn trên tường) | Báo "Cửa … không còn nằm trên tường … — trả nét tim về như cũ"; nét tim về như cũ |
 | 844 | Đối tác (AutoCAD không TP-Arch) kéo grip đỉnh nét tim một tường, lưu → bạn Quét file đối tác | Dòng "Tường (tên) — Dài: … → …" (hoặc "Đường vẽ: 2 → 3 đỉnh"); Áp hết → tường theo nét tim mới |
 | 845 | Bản vẽ cũ còn tường block (chưa ⟳): EATTEDIT sửa DAY của block tường | Báo "thông số tường chỉ sửa bằng tool…"; tường chuyển sang dạng nét rời, bề dày giữ như cũ |
+| 846 | Mở bản vẽ có tường trát → ⚙ Vẽ lại tường; zoom góc L, chữ T, cửa, đầu tường tự do | Lớp trát là vùng kín (bấm vào thấy một polyline kín), KHÔNG hatch, hình như trước (góc, chữ T, vữa bọc đầu tường / má cửa liền, không hở / không chồng); nét lõi vẫn rõ |
+| 847 | Tường có trát KHÔNG cửa (vd. vẽ tường mới kiểu có trát): bấm vùng trát, kéo grip giữa cạnh mặt trát ra ngoài 10 (cạnh xa tường) | Trát mặt đó dày thêm 10 (dòng lệnh "trát … 15 → 25"), kiểu có trát đó → nhận kiểu, không → "thông số riêng" |
+| 848 | Kéo cạnh mặt trát của tường bị cửa chia làm hai (chỉ một đoạn) | Giữ hình + báo "còn đoạn khác… chưa hiểu"; ⟳ → về theo tường |
+| 849 | MOVE / kéo mép phía lõi của vùng trát | Giữ hình + báo; ⟳ → về theo tường |
+| 850 | STRETCH bắt đầu tường có trát (cả lõi lẫn trát) kéo dài 500 | Tường dài 500, lớp trát vẽ lại theo, KHÔNG báo gì về trát |
+| 851 | Đối tác kéo mặt trát rồi gửi file → Quét file đối tác | Dòng "Tường (tên) — Trát trái / phải: … → …"; Áp hết → đúng |
+| 852 | Bản vẽ có phòng (và bộ triển khai phòng): bấm một tường → bảng mini; đổi kiểu, bấm Lật phía, sửa Cao… nhiều lần liên tiếp | Bảng mini KHÔNG tắt sau mỗi lần đổi, tường vẫn đang chọn; phòng / bộ triển khai vẫn tự cập nhật theo |
+| 853 | Tab Tường: bấm nút Vẽ tường, rê chuột vào bản vẽ (KHÔNG bấm trước) | Hình tạm tường chạy theo chuột ngay, bấm điểm đầu là vẽ được — không khựng, không phải bấm thêm một lần. Tương tự nút Đặt cửa ở tab Cửa |
+| 854 | Tab Tường: bấm MỘT LẦN vào kiểu T200 trong danh sách Kiểu tường | Kiểu T200 được chọn và lệnh vẽ tường bắt đầu ngay theo T200 (rê chuột vào bản vẽ là vẽ); ESC hủy. Nhấp đúp vào kiểu → mở bảng sửa kiểu |
+| 855 | Tab Cửa: bấm MỘT LẦN vào một kiểu cửa | Chọn kiểu đó và vào lệnh đặt cửa ngay (bóng cửa bám tường); nhấp đúp → bảng sửa kiểu cửa |
 
 ## G. Gửi kết quả cho Claude
 

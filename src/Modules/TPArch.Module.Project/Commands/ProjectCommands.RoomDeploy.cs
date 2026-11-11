@@ -181,7 +181,7 @@ namespace TPArch.Module.Project.Commands
         /// TPA_ROOM_DEPLOY_SYNC (TK6): vẽ lại các bộ triển khai có dữ liệu nguồn đổi (phòng, tường, cửa, dầm, đồ, cấu tạo…) hoặc neo bị dời — giữ nét sửa tay. Bộ theo dõi
         /// <see cref="RoomDeployWatcher"/> tự gửi sau lệnh sửa mô hình; gõ tay cũng được. Một lệnh = một bước UNDO.
         /// </summary>
-        [CommandMethod(ProjectCommandNames.RoomDeploySync, CommandFlags.NoHistory)]
+        [CommandMethod(ProjectCommandNames.RoomDeploySync, CommandFlags.UsePickSet | CommandFlags.Redraw | CommandFlags.NoHistory)] // tự chạy: giữ lựa chọn
         public void RoomDeploySyncCommand()
         {
             Run("vẽ lại bộ triển khai phòng", (doc, ed, service) =>

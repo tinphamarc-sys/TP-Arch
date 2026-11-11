@@ -83,7 +83,8 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>
         /// Gửi lệnh tool tự chạy NGAY SAU thao tác của người dùng (cập nhật bảng, phòng, áp grip…) — Ctrl+Z / Ctrl+Y coi nó cùng thao tác vừa
-        /// rồi (một lần bấm lùi / làm lại cả hai). Lệnh người dùng tự bấm (nút ⟳…) thì gửi như thường, KHÔNG qua đây.
+        /// rồi (một lần bấm lùi / làm lại cả hai). Lệnh người dùng tự bấm (nút ⟳…) thì gửi như thường, KHÔNG qua đây. Lệnh gửi qua đây (và lệnh <see cref="Register"/>)
+        /// PHẢI có <c>CommandFlags.UsePickSet | CommandFlags.Redraw</c> — không thì AutoCAD xóa lựa chọn của người dùng và mini panel tắt (lỗi 11/11).
         /// </summary>
         public static void SendFollowUp(Document doc, string commandName, bool activate = true)
         {

@@ -28,3 +28,25 @@ Nhánh / PR: `claude/tuong-net-roi-w5` (tách từ `claude/tuong-net-roi-w4b` 26
 
 ## Còn dở / việc tiếp theo
 - W5b: lớp trát thành vùng kín không hatch + đọc lại khi kéo mặt trát.
+
+## W5b (người dùng: "đã thử, bạn làm tiếp" — W5a thử OK F 840–845)
+- Lần đầu dựng dải trát tách theo từng tường → test góc L hở ô vuông góc trong / góc ngoài (phần trát thuộc cả hai tường) → đổi cách: vùng trát = hợp nửa vỏ trát cùng
+  loại − mọi lõi − cột, viết Core `Geometry/PolygonBoolean` (hợp / trừ đa giác tổng quát theo số vòng quấn, giữ nguồn cạnh). `WallRegions.BuildFinishes`,
+  `WallShape.LeftFinishShell / RightFinishShell`, `WallRegionApply.ApplyFinish`, `WallRegionChanges.Describe` (trát trái / phải).
+- Module: `WallRenderer` (`DrawLoops`, vùng trát vẽ trước lõi, không hatch), `WallRegionScanner` (lân cận cùng loại; vùng trát ghi theo MẶT), `SyncRegions` +
+  `WallRegionPartnerSource` hai lượt (lõi rồi trát).
+- Thử AutoCAD: lần đầu đẩy "cạnh dài nhất" của vùng trát → báo "mép lõi bị kéo" — đúng (cạnh đó là phía lõi), sửa kịch bản chọn cạnh xa tim; mặt trát của tường
+  kín bị chặn vì mặt trong cùng tường ở vùng khác → sửa: xét "còn mảnh ở vùng khác" theo MẶT trát. Kết quả: xem spec "Ghi chú W5" / W5b.
+- Test Core 1219 xanh. Người dùng thử F 846–851.
+- Reviewer W5b — đã sửa: `PolygonBoolean` trả vòng chưa khép / lỗ lạc → nay báo "không dựng trọn" (`TryDifference`), tường của loại trát đó vẽ nét rời dự phòng
+  (+ cảnh báo) thay vì hình sai; số vòng quấn tính trên chính các đoạn đã chia (cạnh gần trùng không lệch phía), bỏ vệt mỏng hơn nửa sai số; nối vòng rẽ TRÁI nhất (test
+  hai hình chạm góc); nhanh hơn: một lần dò mỗi đoạn + dải Y xếp theo X, chỉ lõi / cột trong khung bao vỏ (840 tường: 706 → 307 ms); vùng trát có tường đã đổi lõi
+  không bỏ cả vùng — bỏ cạnh của tường đó (`ApplyFinish(ignore)`), vẫn áp mặt trát tường khác; quét file đang mở báo vùng TRÁT bị xóa (theo mặt); kiểu tường giữ kiểu
+  hiện tại nếu còn khớp, so cả chiều cao trát. Test Core 1222 xanh.
+
+## Sửa lỗi: bảng mini tường tắt sau mỗi lần đổi (người dùng báo 11/11)
+- Gốc (tái hiện bằng LISP `sssetfirst` + lệnh + `(ssget "I")`): sau lệnh tường, các lệnh TỰ CHẠY `TPA_ROOM_UPDATE`, `TPA_ROOM_DEPLOY_SYNC`,
+  `TPA_COMPONENT_SCHEDULE_UPDATE`, `TPA_VIEW_UPDATE` thiếu `CommandFlags.UsePickSet | CommandFlags.Redraw` → AutoCAD xóa lựa chọn → `WallSelectionWatcher` thấy không còn
+  tường → ẩn panel. Bản vẽ có phòng / bộ triển khai mới lộ (bản vẽ thử W1–W3 không có). Thêm hai cờ cho cả bốn lệnh (không lệnh nào hỏi chọn); ghi quy tắc ở
+  `EditSync.SendFollowUp` + pitfalls.
+- Thử AutoCAD 2021: trước sửa 2 lệnh làm MẤT chọn; sau sửa cả 4 CÒN chọn; UI Automation bấm "Lật phía" trên bảng mini 2 lần → bảng vẫn hiện. Người dùng thử F 852.
