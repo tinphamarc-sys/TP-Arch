@@ -942,6 +942,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 853 | Tab Tường: bấm nút Vẽ tường, rê chuột vào bản vẽ (KHÔNG bấm trước) | Hình tạm tường chạy theo chuột ngay, bấm điểm đầu là vẽ được — không khựng, không phải bấm thêm một lần. Tương tự nút Đặt cửa ở tab Cửa |
 | 854 | Tab Tường: bấm MỘT LẦN vào kiểu T200 trong danh sách Kiểu tường | Kiểu T200 được chọn và lệnh vẽ tường bắt đầu ngay theo T200 (rê chuột vào bản vẽ là vẽ); ESC hủy. Nhấp đúp vào kiểu → mở bảng sửa kiểu |
 | 855 | Tab Cửa: bấm MỘT LẦN vào một kiểu cửa | Chọn kiểu đó và vào lệnh đặt cửa ngay (bóng cửa bám tường); nhấp đúp → bảng sửa kiểu cửa |
+| 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
+| 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
+| 858 | File MỚI (chưa có kiểu M-Dim): Triển khai phòng tỷ lệ 1/50 | Tool tự tạo kiểu M-Dim_1.50 cùng mẫu (in ra dim cùng cỡ với 1/100); số dim phía dưới không chạm mép sàn |
+| 859 | File có sẵn kiểu M-Dim_1.100 bạn đã chỉnh (vd. đổi màu chữ): ⊢ Dim tự động | Tool dùng nguyên kiểu của bạn, KHÔNG sửa lại thông số |
 
 ## G. Gửi kết quả cho Claude
 

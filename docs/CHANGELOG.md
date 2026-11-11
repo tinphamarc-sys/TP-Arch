@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Dim của tool (dim tự động mặt bằng, dim triển khai phòng) dùng kiểu dim mẫu M-Dim_1.<tỷ lệ> theo kiểu M-Dim_1.100 của bạn: chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám. Bản vẽ đã có kiểu cùng tên thì tool dùng nguyên; bản vẽ cũ đổi sau khi bấm ⟳.
+
 ## 0.3.1 — 2026-11-11
 
 - Bấm một kiểu tường / kiểu cửa trong danh sách ở tab Tường / Cửa là vẽ tường / đặt cửa luôn theo kiểu đó (không cần bấm thêm nút Vẽ tường / Đặt cửa); nhấp đúp vẫn mở bảng sửa kiểu.

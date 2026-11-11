@@ -83,6 +83,7 @@
 | Danh mục bản vẽ | `SheetIndex` | lệnh `TPA_SHEET_INDEX` |
 | Tag (tường, cửa, phòng) | `TagSymbol`, `TagSymbolSettings` | spec `project/tags-v2.md`, lệnh `TPA_TAG` |
 | Dim tự động | lệnh `TPA_DIM_AUTO` | spec `project/annotations.md` |
+| Kiểu dim mẫu, M-Dim_1.100 | `DimStyleSpec` (Core), `DimStyles` (Cad), kiểu `M-Dim_1.<tỷ lệ>` | spec `project/annotations.md` "Kiểu dim mẫu" |
 | Bảng thống kê | `ToolTables` (AutoCAD Table) | lệnh `TPA_*_SCHEDULE` |
 
 ## Đối tác, dữ liệu

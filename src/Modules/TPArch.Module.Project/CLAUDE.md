@@ -33,7 +33,7 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   `LocalSolids` dùng chung với mặt cắt), `Commands/ProjectCommands.Model3d.cs` (`TPA_3D_BUILD`, `TPA_3D_VIEW`: lưu góc nhìn 2D theo
   Document, đổi kiểu hiển thị bằng `VSCURRENT` qua SendStringToExecute). `ViewSet.Models`; ⟳ dựng lại sau cùng.
 - R6b (đã viết code, chờ build): dim + tag tự động — spec `docs/specs/project/annotations.md`. Core `Annotations.cs`;
-  `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim TPA_DIM_<tỷ lệ>; gán DimensionStyle SAU Add vì SetDatabaseDefaults
+  `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim mẫu M-Dim_1.<tỷ lệ> (trước 11/11: TPA_DIM_<tỷ lệ>); gán DimensionStyle SAU Add vì SetDatabaseDefaults
   đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_WALL`, `TPA_TAG_DOOR`; `TPA_TAG_AUTO` cũ =
   cả hai). `ViewSet.DimSets / TagSets`; ⟳ vẽ lại trước trích đoạn + bản vẽ kịch bản. 24/10: dim kiểu VN trong bóng trục, tag v2 T1
   (spec `tags-v2.md`); khung mặt bằng đọc bộ dim của lưới (`BottomDimReserve`); bản vẽ kịch bản chép bộ dim / tag theo gridHandle. Tag v2 T3 (25/10, ADR-0010): mỗi tag
@@ -124,7 +124,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   ký hiệu tag `ViewModels/TagTilesViewModel` đọc `ISettingsService`, bấm = `TpaCommandNames.TagSymbols`). Ký hiệu tag chuyển từ tab Tiêu chuẩn.
 - Triển khai phòng TK2–TK5 (02/11, ADR-0015, spec `docs/specs/project/room-deploy.md`): Core `Project/RoomDeploy.cs` (`tpa.roomdeploy`, block `TPA_TK_PHONG_`, không vân tay),
   `RoomDeployLayout.cs` (`RoomDeployRules.Build` → `RoomDeployDrawing`, dùng chung bản vẽ + xem trước), `RoomDeployPresets.cs`. `Services/RoomDeployRenderer.cs` (partial ViewRenderer:
-  `ReadDeploySource` gom phòng / khối `LocalSolids` / cửa / cos tầng trên, `AddPlanCopy` chép + XCLIP + lớp phủ kịch bản, `DrawDeployView` dim thật `TPA_DIM_<tỷ lệ>`;
+  `ReadDeploySource` gom phòng / khối `LocalSolids` / cửa / cos tầng trên, `AddPlanCopy` chép + XCLIP + lớp phủ kịch bản, `DrawDeployView` dim thật (kiểu dim mẫu M-Dim_1.<tỷ lệ> từ 11/11);
   `_textHeightOverride` = cao chữ theo tỷ lệ của bộ). `ViewSet.RoomDeploys`, ⟳ sau kịch bản. `Commands/ProjectCommands.RoomDeploy.cs` (`TPA_ROOM_DEPLOY`): tag phòng /
   polyline (phòng nháp) / khung → `Views/RoomDeployDialog` (+ `ViewModels/RoomDeployDialogViewModel`, `Views/RoomDeployPreview`) → dịch vụ `IWallBuilder` / `IRoomBuilder`
   (Abstractions, module Tường / Nội thất đăng ký) → khung (+ `ISheetPlacer`). Tab `Views/DeployView` + `DeployTabViewModel` (ô `PaletteTabIds.Deploy`). Mẫu:
@@ -135,7 +135,9 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `Services/RoomDeployWatcher` (bấm nét → tô sáng + chọn cấu kiện gốc; sau lệnh đổi block → `TPA_ROOM_DEPLOY_SYNC`). Chép trích đoạn / kịch bản bỏ qua nét `TPA_REPR`.
   Hình học Core `RoomDeployLayout.cs` (mặt bằng sinh từ dữ liệu, mặt cắt diện tường, khổ / tỷ lệ tự, viền); `Geometry/PolygonClip.cs` (`PolygonClip`, `LabelPlacement`).
   Bảng chia nhóm (cấu tạo sàn / trần, mặt cắt bật tắt riêng, khổ giấy, viền), `Views/RoomDeployPreview` tương tác (phóng / dời / chọn → `SelectedSource`).
-- TK13 (03/11): ký hiệu triển khai = block thuộc tính (`RoomDeployRenderer.InsertSymbol / EnsureSymbolBlock`, Core `DeploySymbol`), kiểu dim `EnsureDeployDimStyle` (`TPA_TK_DIM_`), cao chữ theo `RoomViewDrawing.Scale`; lệnh đặt một khung bản vẽ / hình khi `RoomDeploy.SheetPerView` (`deploy.SheetHandles`); xem trước nhiều tờ giấy (`SheetsOf`).
+- TK13 (03/11): ký hiệu triển khai = block thuộc tính (`RoomDeployRenderer.InsertSymbol / EnsureSymbolBlock`, Core `DeploySymbol`), kiểu dim `TPA_TK_DIM_` (11/11: bỏ, dùng kiểu dim mẫu chung — dòng cuối file), cao chữ theo `RoomViewDrawing.Scale`; lệnh đặt một khung bản vẽ / hình khi `RoomDeploy.SheetPerView` (`deploy.SheetHandles`); xem trước nhiều tờ giấy (`SheetsOf`).
 - Bóng trục block riêng (09/11, ADR-0020): Core `Grids/GridBubble.cs` (kích thước mm giấy, `GridBubbleRef` `tpa.gridbubble`), Cad `Grids/GridBubbleBlocks` (block `TPA_BONG_TRUC_`
   1:1 Uniform, Scale = tỷ lệ). `GridRenderer.RenderAxes` chèn / đặt lại bóng, `SweepBubbles` dọn bóng thừa; `GridAxisRef.Bubbles` giữ handle. Đồng bộ `GridAxisEditSync`
   (`Names` đọc chữ bóng, `BubblesChanged`), bộ áp `GridAxisPartnerApplier(BimKinds.GridBubble)`. Mặt cắt / trích đoạn `ViewRenderer.AddGridBubble`; bộ triển khai `DeploySymbol.GridBubble`.
+- Kiểu dim mẫu (11/11, spec annotations.md "Kiểu dim mẫu"): `AnnotationRenderer.EnsureDimStyle` = `TPArch.Cad.AutoCAD.DimStyles.Ensure` (Core `DimStyleSpec`, `settings.Dim.Style`) cho MỌI dim
+  (dim tự động + triển khai); kiểu có sẵn cùng tên dùng nguyên. `DimStyles.PurgeLegacy` cuối ⟳ (`UpdateAll`) + `TPA_DIM_AUTO`. Dim triển khai phía dưới lùi `RoomDeployRules.BottomDimTextRoom`.

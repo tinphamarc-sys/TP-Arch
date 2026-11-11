@@ -167,6 +167,11 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
+                    if (dims)
+                    {
+                        DimStyles.PurgeLegacy(tr, db); // dim vừa vẽ lại theo kiểu mẫu → kiểu cũ TPA_DIM_ hết dùng thì xóa
+                    }
+
                     overhangNeed = renderer.DimOverhangNeeds;
                     warnings.AddRange(renderer.Warnings);
                     return true;

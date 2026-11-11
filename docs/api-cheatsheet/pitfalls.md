@@ -113,3 +113,6 @@
   `TPA_ROOM_DEPLOY_SYNC`, `TPA_COMPONENT_SCHEDULE_UPDATE`, `TPA_VIEW_UPDATE`) khai báo thiếu `CommandFlags.UsePickSet | CommandFlags.Redraw` → AutoCAD xóa lựa chọn (pickfirst)
   khi lệnh chạy → bộ theo dõi lựa chọn thấy không còn tường → ẩn panel. Mọi lệnh tự gửi (`EditSync.SendFollowUp` / `EditSync.Register`) PHẢI có hai cờ đó (kiểm bằng
   LISP: `sssetfirst` rồi chạy lệnh, `(ssget "I")` còn hay mất).
+- 2026-11-11 — Kiểu dim mẫu cần đầu `_ARCHTICK` mà bản vẽ chưa có block — đặt tạm DIMBLK = "_ARCHTICK" (`ArrowBlocks.Get`) NGAY TRONG giao dịch ⟳ vẫn tạo được block
+  (đã thử AutoCAD 2021 trên bản sao đã PURGE), trả DIMBLK cũ trong finally không để override. Dự phòng: không tạo được → DIMTSZ + XData `TPA_DIM_NOARROW`, lần sau
+  `DimStyles.Ensure` gắn lại. Xóa kiểu dim hết dùng: `db.Purge(ids)` trong cùng giao dịch đã xóa dim cũ — dim đã Erase không còn giữ kiểu.

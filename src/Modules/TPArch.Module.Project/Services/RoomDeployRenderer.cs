@@ -471,7 +471,7 @@ namespace TPArch.Module.Project.Services
 
             if (view.Dims.Count > 0)
             {
-                ObjectId style = EnsureDeployDimStyle(scale);
+                ObjectId style = EnsureDimStyle(scale); // kiểu dim mẫu chung (11/11), không còn kiểu riêng TPA_TK_DIM_
                 index = 0;
                 foreach (DimLine dim in view.Dims)
                 {
@@ -717,48 +717,6 @@ namespace TPArch.Module.Project.Services
                 _tr.AppendTo(block, entity);
                 entity.ColorIndex = 0; // ByBlock
             }
-        }
-
-        /// <summary>
-        /// Kiểu dim riêng của triển khai phòng (TK13 — người dùng 03/11: dim quá nổi): chữ 2 mm, tick 0,8 mm, gióng cách hình 1 mm, màu theo layer TPA_TK_DIM (xám).
-        /// Tên <c>TPA_TK_DIM_&lt;tỷ lệ&gt;</c> — không đụng kiểu dim chung TPA_DIM_ của mặt bằng tầng.
-        /// </summary>
-        private ObjectId EnsureDeployDimStyle(double scale)
-        {
-            string name = "TPA_TK_DIM_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
-            var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
-            if (table.Has(name))
-            {
-                return table[name];
-            }
-
-            var style = new DimStyleTableRecord
-            {
-                Name = name,
-                Dimscale = scale,
-                Dimtxt = 2.0,
-                Dimtsz = 0.8,
-                Dimasz = 0.8,
-                Dimdle = 0.8,
-                Dimexo = 1.0,
-                Dimexe = 1.0,
-                Dimgap = 0.6,
-                Dimdec = 0,
-                Dimtad = 1,
-                Dimtix = true,
-                Dimtih = false,
-                Dimtoh = false,
-                Dimlunit = 2,
-                Dimzin = 8,
-                Dimtxsty = _db.Textstyle,
-                Dimclrd = Color.FromColorIndex(ColorMethod.ByLayer, 256),
-                Dimclre = Color.FromColorIndex(ColorMethod.ByLayer, 256),
-                Dimclrt = Color.FromColorIndex(ColorMethod.ByLayer, 256),
-            };
-            table.UpgradeOpen();
-            ObjectId id = table.Add(style);
-            _tr.AddNewlyCreatedDBObject(style, true);
-            return id;
         }
 
         /// <summary>

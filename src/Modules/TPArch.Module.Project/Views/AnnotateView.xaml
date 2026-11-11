@@ -98,7 +98,7 @@
               </StackPanel>
             </Button>
             <TextBlock Text="Sửa tường / cửa rồi bấm ⟳ là dim vẽ lại." Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,6,2,0"
-                       ToolTip="Dim AutoCAD thật (kiểu TPA_DIM_tỷ lệ) nằm trong bóng trục; đoạn thò trục ngắn thì tool báo" />
+                       ToolTip="Dim AutoCAD thật (kiểu M-Dim_1.tỷ lệ) nằm trong bóng trục; đoạn thò trục ngắn thì tool báo" />
           </StackPanel>
         </Expander>
 

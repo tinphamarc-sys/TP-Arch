@@ -27,7 +27,27 @@
   "dim": {
     "note": "Dim tự động: dimspace = khoảng giữa hai lớp dim (mm bản vẽ); lớp trong cách tường 1,5 × dimspace, lớp ngoài cách bóng trục 0,5 × dimspace. Tỷ lệ không có trong spacingByScale: spacingPaper (mm giấy) × tỷ lệ",
     "spacingPaper": 7,
-    "spacingByScale": { "100": 700 }
+    "spacingByScale": { "100": 700 },
+    "style": {
+      "note": "Kiểu dim mẫu cho mọi dim tool vẽ (theo kiểu M-Dim_1.100 của người dùng, chốt 11/11). name: {0} = mẫu số tỷ lệ. Số đo = mm giấy, DIMSCALE = tỷ lệ. Bản vẽ đã có kiểu cùng tên → dùng nguyên. Màu ACI (256 = ByLayer)",
+      "name": "M-Dim_1.{0}",
+      "textStyle": "Arial",
+      "font": "arial.ttf",
+      "textWidth": 0.8,
+      "textHeight": 2.5,
+      "arrow": "_ARCHTICK",
+      "arrowSize": 0.9,
+      "dimLineExtend": 1,
+      "baselineSpacing": 7,
+      "extensionOffset": 1,
+      "extensionExtend": 1,
+      "fixedExtension": 7,
+      "textGap": 1,
+      "lineColor": 253,
+      "extensionColor": 253,
+      "textColor": 2,
+      "centerMark": 1.5
+    }
   },
   "construction": {
     "note": "Cấu tạo mặc định cho Triển khai phòng (mặt cắt diện tường) khi mô hình chưa có: lớp sàn từ mặt hoàn thiện đi xuống, lớp trần từ mặt dưới trần đi lên. material = mã vật liệu (materials.json hoặc concrete / screed / plaster / tile / gypsum dùng sẵn)",

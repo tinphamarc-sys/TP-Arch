@@ -184,7 +184,7 @@ mỗi hình một khung giấy = ô chọn, mặc định bật.
   hình vừa vùng vẽ khổ chọn; không tự = tỷ lệ bộ, khổ chọn / nhỏ nhất vừa; khung xếp hàng từ trái (cách 20 mm giấy), hình giữa vùng vẽ. Renderer cao chữ + kiểu dim theo tỷ
   lệ từng hình; lệnh tạo một khung bản vẽ / hình (`ISheetPlacer`). Bố trí (quanh / hàng / lưới) chỉ dùng khi gộp.
 - **Màu / dim**: layer TPA_TK_DIM, TPA_TK_NOITHAT xám (8), TPA_TK_CHU trắng (7) — layer còn màu mặc định cũ tự đổi (`DeployLayerStyle.PreviousColor`); kiểu dim riêng
-  `TPA_TK_DIM_<tỷ lệ>` (chữ 2 mm, tick 0,8, màu theo layer).
+  `TPA_TK_DIM_<tỷ lệ>` (chữ 2 mm, tick 0,8, màu theo layer) — 11/11 thay bằng kiểu dim mẫu chung `M-Dim_1.<tỷ lệ>` (spec annotations.md "Kiểu dim mẫu").
 - **Xem trước**: góc bo đúng chiều (sửa lỗi bulge), hatch có mẫu (gạch chéo / chấm bê tông), ký hiệu block, nhiều tờ giấy.
 
 
