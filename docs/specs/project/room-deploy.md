@@ -341,3 +341,49 @@ Người dùng: "phát triển tương tự Tab ký hiệu zoom tới bản vẽ
 rê chuột vào ô A / B / C / D rồi Tab → zoom tới HÌNH mặt cắt của ô đó (nét có thẻ View = tên mặt cắt, kèm tên hình); Tab lần nữa → về ký hiệu hướng nhìn + nét đứt. Ô trống /
 mặt cắt tắt / chưa vẽ → thông báo, không zoom. Con trỏ lấy bằng `Editor.PointMonitor` (chỉ đọc điểm) khi panel hướng nhìn mở; ô theo hướng từ tâm ký hiệu, có tính góc xoay
 (`DeployMarkupRules.SlotAt`). Cùng phím `ToolActions.SheetToggle`, cùng lệnh `TPA_DEPLOY_SHEET_GOTO` (`SectionTarget`). Dòng nhắc panel "Tab Mặt cắt ở ô dưới chuột" / "Tab Về ký hiệu".
+
+## Workflow v3 — block gốc (người dùng chốt 11/11, ADR-0022)
+
+Người dùng mô tả cách triển khai khi không có tool (ảnh: mặt bằng phòng P1 trong khung BV-01 + mặt bằng tầng có nét đứt đỏ bao phòng) và muốn file tool tạo ra
+theo đúng quy trình đó, để người không có tool xem / sửa dễ: sửa một lần trong block → mọi trích đoạn chứa block đổi theo.
+
+### Người dùng chốt (11/11, hỏi từng câu)
+
+1. **Mặt bằng gốc CHÍNH LÀ block**; mọi trích đoạn là bản chèn của chính định nghĩa đó (một định nghĩa duy nhất). Người không có tool: mở block (REFEDIT / BEDIT) sửa.
+2. **Tool sửa = mở block tại chỗ** (như REFEDIT): mọi công cụ tool (vẽ tường, grip, mini panel, F1, TR1…) dùng như hiện nay; ✓ Lưu → mọi trích đoạn cập nhật.
+3. **Mỗi tầng 3 block**: Tường (tường, cửa, cột, dầm, sàn) · Hệ trục (lưới trục) · Vật dụng (đồ nội thất). Chú thích ở NGOÀI block.
+4. **Tên block mẫu chỉnh được** ở ⚙ Tiêu chuẩn › Đặt tên; mặc định `{DA}-{VITRI}-{NHOM}` → KIMTON-MBT1-TUONG / -TRUC / -VATDUNG. `{DA}` = ô mới "Mã dự án" (tab Dự án;
+   trống → rút từ tên dự án: không dấu, hoa, bỏ khoảng trắng). `{VITRI}`: MBT1, MBT2… (mặt bằng tầng theo tên tầng), MCA-P1 (mặt cắt A phòng P1), MĐ… `{NHOM}`: TUONG,
+   TRUC, VATDUNG. Chữ không dấu.
+5. **Trích đoạn = XCLIP 3 block theo đường bao nét đứt bo góc**. Từ mặt ngoài tường ra: đường bao cách 1d (**chỉnh được ở mini panel nét đứt hiện có**) → lớp dim 1
+   cách thêm 1d → mỗi lớp dim sau +1d → bóng trục cách lớp dim ngoài cùng 1d. d = dimspace theo tỷ lệ (7 mm giấy). Chỉ có dim phía có nội dung. Wipeout không dùng
+   (chỉ che, không cắt).
+6. **Tỷ lệ + khổ giấy tool tự chọn** theo trích đoạn — ưu tiên mặt bằng và mặt cắt / mặt đứng của phòng cùng tỷ lệ (dãy 1/20, 1/25, 1/30, 1/50, 1/75, 1/100);
+   **bấm khung tên → mini panel đổi khổ giấy / tỷ lệ** riêng từng bản vẽ.
+7. **Mặt cắt / mặt đứng cũng là block nhóm** (Tường + Vật dụng mỗi mặt cắt), tool dựng từ mô hình; dim, cos, ghi chú cấu tạo ở ngoài. Block bị sửa tay (đối tác) →
+   tool không ghi đè, báo ở tab Đối tác; chỉ dựng lại khi mô hình đổi và block chưa bị sửa tay.
+8. **Đóng block tự động khi Triển khai phòng lần đầu trên một tầng** (có nút "Đóng block tầng" để làm trước). Lệnh tool trên tầng đã đóng → tool tự mở block tại chỗ;
+   thanh nhỏ "Đang sửa KIMTON-MBT1-TUONG · ✓ Lưu" để đóng lại.
+
+### Thiết kế kỹ thuật (ADR-0022)
+
+- **Gốc block** = giao 2 trục đầu của lưới tầng (trục số đầu × trục chữ đầu, vd. 1-A); không có lưới → góc trái dưới khung bao tầng. Bản chèn gốc đặt đúng chỗ đó,
+  góc 0, tỷ lệ 1 → toạ độ thật không đổi.
+- **Đóng block** (.NET): `BlockTableRecord.AssumeOwnershipOf` chuyển đối tượng của tầng vào định nghĩa (GIỮ handle) + dời về gốc; KHÔNG dùng `-BLOCK` (đổi handle).
+- **Mở / lưu**: dùng REFEDIT của AutoCAD (đã thử 11/11: lúc mở đối tượng chép ra Model với handle MỚI; Lưu → định nghĩa giữ handle GỐC). Trong lúc mở tool tra quan
+  hệ theo mã BIM (envelope `id` / `openingId`), không theo handle lưu trong JSON.
+- **Đọc mô hình**: mọi bộ đọc đang quét Model cấp ngoài cùng đọc thêm nội dung block nhóm qua bản chèn GỐC của tầng (biến đổi theo bản chèn) — một lớp đọc chung.
+- Trích đoạn: 3 bản chèn (TUONG, TRUC, VATDUNG — theo loại bản vẽ) cùng điểm gốc, `SpatialFilter` (XCLIP) theo đường bao; đường bao nét đứt + dim + bóng trục + tag là đối
+  tượng rời có thẻ `TPA_REPR` như ADR-0016.
+
+### Chặng (chờ người dùng duyệt)
+
+| Chặng | Nội dung |
+| --- | --- |
+| B1 | Core: mẫu tên `{DA}-{VITRI}-{NHOM}` (⚙ Đặt tên), "Mã dự án" + rút mã từ tên, gốc 1-A từ lưới, phân loại đối tượng → TUONG / TRUC / VATDUNG — có test |
+| B2 | Đóng block tầng (`AssumeOwnershipOf`, giữ handle) + lớp đọc chung: thống kê, mặt cắt, 3D, nối tường, triển khai, vân tay / đối tác đọc được nội dung block nhóm |
+| B3 | Mở / lưu block tại chỗ (REFEDIT) + thanh "Đang sửa … ✓ Lưu"; lệnh tool trên tầng đã đóng tự mở; tra mã BIM trong lúc mở |
+| B4 | Trích đoạn mặt bằng = 3 bản chèn + XCLIP theo đường bao (cách chỉnh ở mini panel nét đứt), dim / bóng trục cách đều d; bộ cũ tự chuyển ở ⟳ |
+| B5 | Mặt cắt / mặt đứng = block nhóm dựng từ mô hình; block sửa tay → giữ + báo |
+| B6 | Tự chọn tỷ lệ + khổ giấy (ưu tiên cùng tỷ lệ); mini panel khung tên đổi khổ / tỷ lệ từng bản vẽ |
+| B7 | Đối tác: quét sửa trong block nhóm (file gửi lại) như W4b |

@@ -83,6 +83,9 @@
 | Danh mục bản vẽ | `SheetIndex` | lệnh `TPA_SHEET_INDEX` |
 | Tag (tường, cửa, phòng) | `TagSymbol`, `TagSymbolSettings` | spec `project/tags-v2.md`, lệnh `TPA_TAG` |
 | Dim tự động | lệnh `TPA_DIM_AUTO` | spec `project/annotations.md` |
+| Block gốc, block nhóm (block tường / hệ trục / vật dụng của tầng) | tên `{DA}-{VITRI}-{NHOM}` (vd. KIMTON-MBT1-TUONG) | ADR-0022, spec `project/room-deploy.md` "Workflow v3" |
+| Mã dự án | `{DA}` trong tên block nhóm | ADR-0022 |
+| Mở block tại chỗ, đóng block tầng | REFEDIT / `AssumeOwnershipOf` | ADR-0022 |
 | Bảng thống kê | `ToolTables` (AutoCAD Table) | lệnh `TPA_*_SCHEDULE` |
 
 ## Đối tác, dữ liệu
