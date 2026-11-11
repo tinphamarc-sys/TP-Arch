@@ -144,6 +144,12 @@ namespace TPArch.Core.Interop
         public const string WallLine = "wallline";
 
         /// <summary>
+        /// Vùng gộp tường nét rời (ADR-0021) bị sửa kiểu tool chưa hiểu / bị xóa / bị chép — dòng riêng của bảng thay đổi (W4b); vùng sửa hiểu được thành dòng
+        /// của từng tường. Không có vân tay (dữ liệu vùng nằm trên polyline biên ngoài).
+        /// </summary>
+        public const string WallRegion = "wallregion";
+
+        /// <summary>
         /// Loại sinh ra từ mô hình (tag, bảng thống kê / danh mục): tool vẽ lại theo mô hình nên vân tay mới bên đối tác không có nghĩa là đối
         /// tác sửa tay — chỉ so chỗ sửa tay (vân tay ↔ hiện trạng).
         /// </summary>
@@ -199,6 +205,8 @@ namespace TPArch.Core.Interop
                     return "Danh mục bản vẽ";
                 case WallLine:
                     return "Nét tường";
+                case WallRegion:
+                    return "Vùng tường";
                 default:
                     return "Đối tượng";
             }

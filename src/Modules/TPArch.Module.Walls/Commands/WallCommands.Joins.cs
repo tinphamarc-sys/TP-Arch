@@ -158,33 +158,12 @@ namespace TPArch.Module.Walls.Commands
                     }
                 }
 
-                WallJoinResult result = WallJoiner.Compute(items.Select(i => i.Wall).ToList());
+                WallJoinResult result = JoinChanges(items, modified, changed, warnings);
                 corners += result.Corners;
                 tees += result.Tees;
                 crosses += result.Crosses;
                 butts += result.Butts;
                 off += result.Off.Count;
-                foreach (WallItem item in items.Where(i => result.Invalid.ContainsKey(i.Wall.Id)))
-                {
-                    warnings.Add($"Tường {item.Wall.Name} không nối được với tường khác: {result.Invalid[item.Wall.Id]}");
-                }
-
-                foreach (WallItem item in items)
-                {
-                    if (!result.Joins.TryGetValue(item.Wall.Id, out WallJoins? joins))
-                    {
-                        continue;
-                    }
-
-                    WallJoins old = item.Wall.Joins ?? new WallJoins();
-                    if (old.SameAs(joins) && !modified.Contains(item))
-                    {
-                        continue;
-                    }
-
-                    item.Wall.Joins = FitOpenings(item.Wall, joins, warnings);
-                    changed.Add(item);
-                }
             }
 
             if (changed.Count > 0)
@@ -208,6 +187,38 @@ namespace TPArch.Module.Walls.Commands
             }
 
             PrintWarnings(ed, warnings.Distinct());
+        }
+
+        /// <summary>
+        /// Tính lại chỗ giao cho các tường cùng MỘT không gian; tường có chỗ nối đổi (hoặc trong <paramref name="modified"/>) được gán chỗ nối mới và thêm vào
+        /// <paramref name="changed"/> — người gọi vẽ lại. Dùng chung cho <see cref="Rejoin"/> và bộ áp đối tác (W4b, trong giao dịch con).
+        /// </summary>
+        internal static WallJoinResult JoinChanges(IReadOnlyList<WallItem> items, ICollection<WallItem> modified, List<WallItem> changed, List<string> warnings)
+        {
+            WallJoinResult result = WallJoiner.Compute(items.Select(i => i.Wall).ToList());
+            foreach (WallItem item in items.Where(i => result.Invalid.ContainsKey(i.Wall.Id)))
+            {
+                warnings.Add($"Tường {item.Wall.Name} không nối được với tường khác: {result.Invalid[item.Wall.Id]}");
+            }
+
+            foreach (WallItem item in items)
+            {
+                if (!result.Joins.TryGetValue(item.Wall.Id, out WallJoins? joins))
+                {
+                    continue;
+                }
+
+                WallJoins old = item.Wall.Joins ?? new WallJoins();
+                if (old.SameAs(joins) && !modified.Contains(item))
+                {
+                    continue;
+                }
+
+                item.Wall.Joins = FitOpenings(item.Wall, joins, warnings);
+                changed.Add(item);
+            }
+
+            return result;
         }
 
         /// <summary>

@@ -106,3 +106,6 @@
   vẽ, đọc lại thấy khác handle thật = bản COPY. Mốc XData 1011 (điểm thế giới) đi theo STRETCH chỉ khi cửa sổ chọn bắt đúng đỉnh đó → phép biến đổi suy ra từ hai
   mốc có thể không cứng; kiểm tra trục x / y vẫn đơn vị + vuông góc trước khi dùng. Thử tự động: KHÔNG dùng COM `GetActiveObject("AutoCAD.Application")` — có thể
   bắt vào AutoCAD người dùng đang làm việc thay vì AutoCAD thử; chỉ chạy bằng script (`thu-song-song.ps1 -Script`). Script: dòng trống = Enter = lặp lệnh trước.
+- 2026-11-11 — Thử tự động bảng WPF modal của tool (vd. bảng Thay đổi đối tác) khi script AutoCAD đang chạy: script dừng ở bảng; dùng UI Automation
+  (`System.Windows.Automation`, lọc theo `ProcessIdProperty` = PID AutoCAD THỬ) đọc dòng `DataItem` + `InvokePattern` bấm nút theo tên. Script .ps1 có chữ tiếng Việt
+  chạy bằng Windows PowerShell 5.1 phải lưu UTF-8 CÓ BOM (không thì lỗi cú pháp). Lệnh chọn file (`GetFileNameForOpen`) nhận đường dẫn gõ khi FILEDIA = 0.

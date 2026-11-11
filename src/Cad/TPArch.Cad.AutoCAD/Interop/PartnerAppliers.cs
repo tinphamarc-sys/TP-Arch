@@ -51,6 +51,53 @@ namespace TPArch.Cad.AutoCAD.Interop
         void Prepare(Database db, IReadOnlyList<PartnerChange> changes, ICollection<string> warnings);
     }
 
+    /// <summary>
+    /// Nguồn thay đổi THÊM ngoài so vân tay (W4b — vd. vùng gộp tường nét rời bị kéo grip / STRETCH: không có vân tay, đọc bằng dữ liệu vùng). Module cài và đăng ký ở
+    /// <c>Initialize</c> (<see cref="PartnerChangeSources.Register"/>); module Đối tác gọi khi quét. Chỉ đọc.
+    /// </summary>
+    public interface IPartnerChangeSource
+    {
+        /// <summary>
+        /// Thay đổi trong bản vẽ <paramref name="db"/> (file đối tác đọc ngầm, hoặc chính file đang mở khi <paramref name="inOpenFile"/>) so với lúc tool ghi. Dòng trả về
+        /// có <see cref="PartnerChange.TheirHandle"/> trong <paramref name="db"/>; <see cref="Resolve"/> ghép với file của bạn.
+        /// </summary>
+        IEnumerable<PartnerChange> Scan(Transaction tr, Database db, bool inOpenFile);
+
+        /// <summary>Ghép các dòng của nguồn này với bản vẽ đang mở <paramref name="mine"/>: <see cref="PartnerChange.MyHandle"/>, xung đột (bạn cũng đã sửa sau khi gửi).</summary>
+        void Resolve(Transaction tr, Database mine, IReadOnlyList<PartnerChange> changes);
+    }
+
+    /// <summary>Danh bạ nguồn thay đổi thêm (tĩnh, như <see cref="PartnerAppliers"/>).</summary>
+    public static class PartnerChangeSources
+    {
+        private static readonly List<IPartnerChangeSource> Registered = new List<IPartnerChangeSource>();
+
+        public static void Register(IPartnerChangeSource source)
+        {
+            if (source is null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            lock (Registered)
+            {
+                Registered.RemoveAll(s => s.GetType() == source.GetType());
+                Registered.Add(source);
+            }
+        }
+
+        public static IReadOnlyList<IPartnerChangeSource> All
+        {
+            get
+            {
+                lock (Registered)
+                {
+                    return Registered.ToList();
+                }
+            }
+        }
+    }
+
     /// <summary>Danh bạ bộ áp theo loại (tĩnh — module nạp trong cùng tiến trình AutoCAD; module Đối tác chỉ tra cứu).</summary>
     public static class PartnerAppliers
     {

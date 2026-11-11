@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Cad.AutoCAD.Walls;
+using TPArch.Core.Interop;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+
+namespace TPArch.Module.Walls.Services
+{
+    /// <summary>
+    /// Vùng gộp tường nét rời (ADR-0021) bị sửa trong file đối tác / file đang mở (W4b, spec walls/wall-loose.md "Ghi chú W4b"): không có vân tay → đọc bằng dữ liệu vùng.
+    /// Vùng hiểu được → MỖI TƯỜNG MỘT DÒNG (người dùng chốt 11/11) loại <see cref="BimKinds.Wall"/>, <see cref="PartnerChange.Payload"/> = tường trước / sau
+    /// (<see cref="WallRegionPatch"/>, bộ áp <see cref="WallPartnerApplier"/>); không hiểu / vùng bị xóa / bị chép → dòng <see cref="BimKinds.WallRegion"/>
+    /// (<see cref="WallRegionPartnerApplier"/>). Tường có nét tim cũng dời / chép → bỏ (dòng nét tim lo). Chỉ đọc.
+    /// </summary>
+    internal sealed class WallRegionPartnerSource : IPartnerChangeSource
+    {
+        public IEnumerable<PartnerChange> Scan(Transaction tr, Database db, bool inOpenFile)
+        {
+            var changes = new List<PartnerChange>();
+            List<RegionState> regions = WallRegionScanner.Find(tr, db, null);
+            var spaces = new Dictionary<ObjectId, List<Carrier>>();
+            List<Carrier> CarriersIn(ObjectId space)
+            {
+                if (!spaces.TryGetValue(space, out List<Carrier>? list))
+                {
+                    spaces[space] = list = Carriers(tr, space);
+                }
+
+                return list;
+            }
+
+            ProjectSettings settings = WallsRuntime.Settings.GetCurrent();
+            List<WallType> types = WallTypeStore.Read(tr, db, settings, out _);
+            var edited = new HashSet<long>(regions.Where(r => r.Change == RegionChange.Edited && r.Data != null && r.Changed).Select(r => r.Outer));
+            var results = new List<(RegionState Region, List<Carrier> Owners, WallRegionApplyResult Result)>();
+            var blocked = new HashSet<string>(StringComparer.Ordinal);
+            var reported = new HashSet<(ObjectId, string)>(); // tầng đã có dòng xóa / chép — dòng "vùng bị xóa" bên dưới không lặp lại
+            foreach (RegionState region in regions)
+            {
+                if (region.Change != RegionChange.Edited)
+                {
+                    if (inOpenFile && reported.Add((region.Space, region.Level)))
+                    {
+                        // File đối tác: tường của bạn không đổi → không có dòng. File đang mở: Áp = vẽ lại vùng (bỏ bản chép).
+                        changes.Add(RegionRow(region.Outer, region.Change == RegionChange.Copy ? ChangeTypes.Copied : ChangeTypes.Deleted, string.Empty,
+                            new List<string>(), "Tường không đổi — áp = vẽ lại vùng theo tường."));
+                    }
+
+                    continue;
+                }
+
+                if (region.Data is null || !edited.Contains(region.Outer))
+                {
+                    continue;
+                }
+
+                var ids = new HashSet<string>(region.Data.WallIds, StringComparer.Ordinal);
+                List<Carrier> owners = CarriersIn(region.Space).Where(c => ids.Contains(c.Wall.Id) && (c.Wall.LevelId ?? string.Empty) == region.Level).ToList();
+                if (owners.Any(c => c.Moved))
+                {
+                    blocked.UnionWith(ids); // nét tim dời / chép cùng lúc → dòng nét tim (tường theo nét tim)
+                    continue;
+                }
+
+                var shared = new HashSet<string>(region.Neighbours.Where(n => !edited.Contains(n.Key)).SelectMany(n => n.Value), StringComparer.Ordinal);
+                Dictionary<string, Wall> byId = owners.GroupBy(c => c.Wall.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Wall, StringComparer.Ordinal);
+                results.Add((region, owners, WallRegionApply.Apply(region.Data, region.Current, byId, types, shared)));
+            }
+
+            string?[] reasons = WallRegionBatch.Decide(results.Select(r => r.Result).ToList(),
+                results.Select(r => (IReadOnlyCollection<string>)r.Region.Data!.WallIds).ToList(), blocked);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < results.Count; i++)
+            {
+                (RegionState region, List<Carrier> owners, WallRegionApplyResult result) = results[i];
+                if (reasons[i] is string reason)
+                {
+                    changes.Add(RegionRow(region.Outer, ChangeTypes.Modified, reason, region.Data!.WallIds.ToList(), inOpenFile
+                        ? "Áp = vẽ lại vùng theo tường (bỏ hình đã sửa); không áp = giữ hình tới lần tường tầng này được vẽ lại (áp dòng khác cùng tầng cũng vẽ lại)."
+                        : "Tường của bạn giữ nguyên — đối tác sửa vùng kiểu tool chưa hiểu (xem file đối tác, sửa bằng tool nếu cần).", owners));
+                    continue;
+                }
+
+                foreach (KeyValuePair<string, Wall> updated in result.Updated)
+                {
+                    if (!seen.Add(updated.Key) || !(owners.FirstOrDefault(c => c.Wall.Id == updated.Key) is Carrier owner))
+                    {
+                        continue;
+                    }
+
+                    var change = new PartnerChange
+                    {
+                        BimId = updated.Key,
+                        Kind = BimKinds.Wall,
+                        ChangeType = ChangeTypes.Modified,
+                        Block = owner.Wall.Name ?? string.Empty,
+                        TheirHandle = owner.Handle,
+                        InOpenFile = inOpenFile,
+                        Payload = new WallRegionPatch { Before = owner.Wall, After = updated.Value }.ToJson(),
+                    };
+                    change.Fields.AddRange(WallRegionChanges.Describe(owner.Wall, updated.Value, types));
+                    changes.Add(change);
+                }
+            }
+
+            if (inOpenFile)
+            {
+                // File đã lưu không còn vòng bị ERASE: tường (nét tim không dời) không thuộc vùng nào của tầng → vùng đã bị xóa (một dòng mỗi tầng).
+                CarriersIn(SymbolUtilityServices.GetBlockModelSpaceId(db));
+                foreach (KeyValuePair<ObjectId, List<Carrier>> space in spaces.ToList())
+                {
+                    Dictionary<string, HashSet<string>> covered = WallRegionScanner.WallIdsByLevel(tr, space.Key);
+                    IEnumerable<IGrouping<string, Carrier>> missing = space.Value
+                        .Where(c => !c.Moved && !(covered.TryGetValue(c.Wall.LevelId ?? string.Empty, out HashSet<string>? ids) && ids.Contains(c.Wall.Id)))
+                        .GroupBy(c => c.Wall.LevelId ?? string.Empty, StringComparer.Ordinal);
+                    foreach (IGrouping<string, Carrier> level in missing.Where(g => !reported.Contains((space.Key, g.Key))))
+                    {
+                        List<Carrier> walls = level.ToList();
+                        changes.Add(RegionRow(walls[0].Handle, ChangeTypes.Deleted, string.Empty, walls.Select(c => c.Wall.Id).ToList(),
+                            "Tường không đổi — áp = vẽ lại vùng theo tường.", walls));
+                    }
+                }
+            }
+
+            return changes;
+        }
+
+        public void Resolve(Transaction tr, Database mine, IReadOnlyList<PartnerChange> changes)
+        {
+            Dictionary<string, WallItem>? walls = null;
+            foreach (PartnerChange change in changes)
+            {
+                if (change.InOpenFile)
+                {
+                    change.MyHandle = change.TheirHandle; // cùng file
+                    continue;
+                }
+
+                walls ??= WallSelection.All(tr, mine, new List<string>()).GroupBy(w => w.Wall.Id, StringComparer.Ordinal)
+                    .ToDictionary(g => g.Key, g => g.OrderBy(w => w.Id.Handle.Value).First(), StringComparer.Ordinal);
+                WallRegionPatch? patch = WallRegionPatch.FromJson(change.Payload);
+                if (change.Kind == BimKinds.WallRegion)
+                {
+                    string? first = patch?.WallIds?.FirstOrDefault(walls.ContainsKey);
+                    change.MyHandle = first != null ? walls[first].Id.Handle.Value : 0;
+                    continue;
+                }
+
+                if (patch?.Before is null || !walls.TryGetValue(change.BimId, out WallItem? item))
+                {
+                    change.Conflict = true;
+                    change.ConflictReason = "Không còn tường này trong file của bạn.";
+                    continue;
+                }
+
+                change.MyHandle = item.Id.Handle.Value;
+                if (!WallRegionChanges.SameShape(item.Wall, patch.Before))
+                {
+                    change.Conflict = true;
+                    change.ConflictReason = "Bạn cũng đã sửa tường này sau khi gửi — không tự áp; sửa bằng tool nếu cần.";
+                }
+            }
+        }
+
+        /// <summary>Dòng "Vùng tường" — chưa hiểu (lý do), bị xóa, bị chép.</summary>
+        private static PartnerChange RegionRow(long handle, string changeType, string reason, List<string> wallIds, string note, List<Carrier>? owners = null)
+        {
+            var change = new PartnerChange
+            {
+                BimId = "region:" + handle.ToString("X", CultureInfo.InvariantCulture),
+                Kind = BimKinds.WallRegion,
+                ChangeType = changeType,
+                Block = owners is null ? string.Empty : string.Join(", ", owners.Select(o => o.Wall.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(4)),
+                TheirHandle = handle,
+                Note = note,
+                Payload = new WallRegionPatch { WallIds = wallIds }.ToJson(),
+            };
+            if (reason.Length > 0)
+            {
+                change.Fields.Add(new FieldChange { Field = WallRegionChanges.Region, Label = "Chưa hiểu", Before = "hình tool vẽ", After = reason.TrimEnd('.') });
+            }
+
+            return change;
+        }
+
+        /// <summary>Nét tim tường nét rời trong không gian (block tường cũ không có vùng — bỏ). Moved = nét tim đã dời / xoay (mốc XData) hoặc là bản COPY.</summary>
+        private static List<Carrier> Carriers(Transaction tr, ObjectId spaceId)
+        {
+            var list = new List<Carrier>();
+            foreach ((ObjectId id, Wall wall) in WallEntities.InSpace(tr, spaceId))
+            {
+                if (!(tr.GetObject(id, OpenMode.ForRead) is Curve curve))
+                {
+                    continue;
+                }
+
+                list.Add(new Carrier(curve.Handle.Value, wall, IsCopy(tr, curve) || WallEntities.CarrierMap(curve) != null));
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Bản COPY chưa đồng bộ: vân tay ghi handle khác VÀ bản gốc còn trong bản vẽ, cùng mã BIM (dán cả bản vẽ sang file mới làm đổi handle mọi thứ — không phải bản sao).
+        /// </summary>
+        private static bool IsCopy(Transaction tr, Curve curve)
+        {
+            if (!(Fingerprints.Read(tr, curve) is BimFingerprint stamped) || stamped.Handle == curve.Handle.Value
+                || !curve.Database.TryGetObjectId(new Handle(stamped.Handle), out ObjectId original) || original.IsErased)
+            {
+                return false;
+            }
+
+            return Fingerprints.Read(tr, tr.GetObject(original, OpenMode.ForRead)) is BimFingerprint source && source.BimId == stamped.BimId;
+        }
+
+        private sealed class Carrier
+        {
+            public Carrier(long handle, Wall wall, bool moved)
+            {
+                Handle = handle;
+                Wall = wall;
+                Moved = moved;
+            }
+
+            public long Handle { get; }
+
+            public Wall Wall { get; }
+
+            public bool Moved { get; }
+        }
+    }
+
+    /// <summary>
+    /// Bộ áp dòng "Vùng tường" (W4b): file đang mở → vẽ lại vùng của tầng theo tường (bỏ hình đã sửa / bản chép, vẽ lại vùng bị xóa); file đối tác → tường của bạn giữ
+    /// nguyên (không có gì để áp — người dùng chốt 11/11: Áp hết gồm cả dòng này).
+    /// </summary>
+    internal sealed class WallRegionPartnerApplier : IPartnerApplier
+    {
+        public string Kind => BimKinds.WallRegion;
+
+        public PartnerApplyResult Apply(Transaction tr, Database db, PartnerChange change)
+        {
+            if (!change.InOpenFile)
+            {
+                return new PartnerApplyResult(); // tường của bạn vốn vẽ theo dữ liệu — giữ nguyên
+            }
+
+            if (change.TheirHandle == 0 || !db.TryGetObjectId(new Handle(change.TheirHandle), out ObjectId id))
+            {
+                return PartnerApplyResult.Failed("Không còn vùng / tường này trong file — quét lại.");
+            }
+
+            DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
+            string? level = WallEntities.RegionTag(obj)?.Level;
+            if (level is null)
+            {
+                try
+                {
+                    level = WallEntities.TryRead(tr, obj, out Wall wall) ? wall.LevelId ?? string.Empty : null;
+                }
+                catch (System.IO.InvalidDataException)
+                {
+                    level = null;
+                }
+            }
+
+            if (level is null)
+            {
+                return PartnerApplyResult.Failed("Không đọc được tầng của vùng tường này.");
+            }
+
+            var renderer = new WallRenderer(tr, db, WallsRuntime.Settings.GetCurrent());
+            renderer.TouchLevel(obj.OwnerId, level);
+            renderer.FlushRegions();
+            var result = new PartnerApplyResult();
+            result.Warnings.AddRange(renderer.Warnings);
+            return result;
+        }
+    }
+}

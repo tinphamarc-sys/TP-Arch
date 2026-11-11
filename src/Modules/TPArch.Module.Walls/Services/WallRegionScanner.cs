@@ -31,7 +31,7 @@ namespace TPArch.Module.Walls.Services
             Outer = outer;
         }
 
-        /// <summary>Handle polyline biên ngoài (chỉ <see cref="RegionChange.Edited"/>).</summary>
+        /// <summary>Handle polyline biên ngoài (<see cref="RegionChange.Edited"/>) / polyline bị xóa / bản chép (vòng đầu tiên tìm thấy).</summary>
         public long Outer { get; }
 
         /// <summary>Vùng khác cùng không gian + tầng: handle biên ngoài → mã tường (tường bị cửa / cột chia thành nhiều vùng).</summary>
@@ -70,11 +70,11 @@ namespace TPArch.Module.Walls.Services
             var outers = new HashSet<long>();
             var touched = new HashSet<(ObjectId, string, RegionChange)>();
 
-            void Add(RegionChange change, ObjectId space, string level)
+            void Add(RegionChange change, ObjectId space, string level, long handle)
             {
                 if (touched.Add((space, level, change)))
                 {
-                    result.Add(new RegionState(change, space, level));
+                    result.Add(new RegionState(change, space, level, handle));
                 }
             }
 
@@ -89,11 +89,11 @@ namespace TPArch.Module.Walls.Services
 
                 if (erased)
                 {
-                    Add(RegionChange.Erased, obj.OwnerId, tag.Level);
+                    Add(RegionChange.Erased, obj.OwnerId, tag.Level, obj.Handle.Value);
                 }
                 else if (loop.Self != obj.Handle.Value)
                 {
-                    Add(RegionChange.Copy, obj.OwnerId, tag.Level);
+                    Add(RegionChange.Copy, obj.OwnerId, tag.Level, obj.Handle.Value);
                 }
                 else
                 {
@@ -119,7 +119,7 @@ namespace TPArch.Module.Walls.Services
                 string level = WallEntities.RegionTag(outer)?.Level ?? string.Empty;
                 if (outerId.IsErased)
                 {
-                    Add(RegionChange.Erased, outer.OwnerId, level);
+                    Add(RegionChange.Erased, outer.OwnerId, level, handle);
                     continue;
                 }
 
@@ -144,7 +144,7 @@ namespace TPArch.Module.Walls.Services
 
                 if (state.Current.Skip(1).Any(c => c is null))
                 {
-                    Add(RegionChange.Erased, outer.OwnerId, level); // lỗ bị xóa
+                    Add(RegionChange.Erased, outer.OwnerId, level, handle); // lỗ bị xóa
                     continue;
                 }
 
@@ -171,6 +171,55 @@ namespace TPArch.Module.Walls.Services
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Mã tường có vùng gộp theo tầng trong không gian <paramref name="spaceId"/> — file đã lưu không còn vòng bị ERASE nên vùng bị xóa chỉ nhận ra qua tường không còn
+        /// vùng nào (W4b, quét file đang mở).
+        /// </summary>
+        public static Dictionary<string, HashSet<string>> WallIdsByLevel(Transaction tr, ObjectId spaceId)
+        {
+            var byLevel = new Dictionary<string, HashSet<string>>(System.StringComparer.Ordinal);
+            foreach ((string level, IReadOnlyList<string> wallIds) in RegionsIn(tr, LoopsIn(tr, spaceId)).Values)
+            {
+                if (!byLevel.TryGetValue(level, out HashSet<string>? ids))
+                {
+                    byLevel[level] = ids = new HashSet<string>(System.StringComparer.Ordinal);
+                }
+
+                ids.UnionWith(wallIds);
+            }
+
+            return byLevel;
+        }
+
+        /// <summary>(Không gian Model / Layout, tầng) có vùng gộp chứa tường <paramref name="wallId"/> — dựng lại khi nét tim của tường đó đã bị xóa (W4b).</summary>
+        public static List<(ObjectId Space, string Level)> LevelsOf(Transaction tr, Database db, string wallId)
+        {
+            var levels = new List<(ObjectId, string)>();
+            if (string.IsNullOrEmpty(wallId))
+            {
+                return levels;
+            }
+
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId blockId in table)
+            {
+                if (!((BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead)).IsLayout)
+                {
+                    continue;
+                }
+
+                foreach ((string level, IReadOnlyList<string> wallIds) in RegionsIn(tr, LoopsIn(tr, blockId)).Values)
+                {
+                    if (wallIds.Contains(wallId) && !levels.Contains((blockId, level)))
+                    {
+                        levels.Add((blockId, level));
+                    }
+                }
+            }
+
+            return levels;
         }
 
         /// <summary>Mọi vùng của không gian (đọc envelope một lần): handle biên ngoài → tầng + mã tường.</summary>

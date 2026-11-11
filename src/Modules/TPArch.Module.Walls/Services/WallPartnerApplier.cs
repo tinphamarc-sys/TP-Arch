@@ -32,13 +32,33 @@ namespace TPArch.Module.Walls.Services
                 return PartnerApplyResult.NotSupported("Tường đối tác chèn thêm chưa có dữ liệu BIM — vẽ bằng tool (nhận nuôi nét / block: bước I8).");
             }
 
+            if (change.Payload.Length > 0)
+            {
+                return ApplyRegionPatch(tr, db, change); // vùng gộp bị sửa → hình tường mới (W4b)
+            }
+
             var warnings = new List<string>();
             ObjectId myId = Live(db, change.MyHandle);
             if (myId.IsNull && change.InOpenFile)
             {
                 if (change.ChangeType == ChangeTypes.Deleted)
                 {
-                    return EraseOrphanDoors(tr, db, change.MyHandle);
+                    PartnerApplyResult orphans = EraseOrphanDoors(tr, db, change.MyHandle);
+                    // Nét tim tường nét rời đã bị xóa trong file (file đã lưu không còn đối tượng) → dựng lại vùng của tầng có vùng chứa tường đó (mọi Model / Layout).
+                    List<(ObjectId Space, string Level)> levels = WallRegionScanner.LevelsOf(tr, db, change.BimId);
+                    if (levels.Count > 0)
+                    {
+                        var cleaner = new WallRenderer(tr, db, WallsRuntime.Settings.GetCurrent());
+                        foreach ((ObjectId space, string level) in levels)
+                        {
+                            cleaner.TouchLevel(space, level);
+                        }
+
+                        cleaner.FlushRegions();
+                        orphans.Warnings.AddRange(cleaner.Warnings);
+                    }
+
+                    return orphans;
                 }
 
                 myId = Live(db, change.TheirHandle); // quét file đang mở: bản gốc đã bị thay bằng bản mới
@@ -157,10 +177,14 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 // Cửa đi kèm bản sao (bảng đã bỏ dòng của chúng) → xóa; vẽ lại sinh cửa riêng cho tường bản sao.
-                BimFingerprint? copyStored = Fingerprints.Read(tr, tr.GetObject(newId, OpenMode.ForRead));
-                if (copyStored != null && tr.GetObject(newId, OpenMode.ForRead) is BlockReference copyReference) // tường block cũ; tường nét rời: bộ áp làm ở W4
+                DBObject copyObject = tr.GetObject(newId, OpenMode.ForRead);
+                BimFingerprint? copyStored = Fingerprints.Read(tr, copyObject);
+                BimFingerprint? copyActual = copyStored is null ? null
+                    : copyObject is BlockReference copyReference ? Fingerprints.Capture(tr, copyReference) // tường block cũ
+                    : copyObject is Curve copyCarrier ? Fingerprints.CaptureCarrier(copyCarrier, copyStored) // tường nét rời (W4b)
+                    : null;
+                if (copyStored != null && copyActual != null)
                 {
-                    BimFingerprint copyActual = Fingerprints.Capture(tr, copyReference);
                     Func<TPArch.Core.Geometry.Vector2, TPArch.Core.Geometry.Vector2> map = BimPose.Map(copyStored, copyActual);
                     bool mirrored = BimPose.MirrorChanged(copyStored, copyActual);
                     EraseDoors(tr, db, d => d.IsCopy && d.Stored != null && d.Link.WallId == copyItem.Wall.Id
@@ -192,6 +216,65 @@ namespace TPArch.Module.Walls.Services
             var result = new PartnerApplyResult();
             result.Warnings.AddRange(renderer.Warnings);
             return Verify(tr, newId) ?? result;
+        }
+
+        /// <summary>
+        /// Vùng gộp bị sửa (W4b): tường của bạn nhận hình đối tác sửa (<see cref="WallRegionPatch"/>) — kiểm tra trước: tường còn, chưa bị sửa từ lúc gửi / lúc quét;
+        /// sau: hợp lệ, vẽ lại + tự trim các tường cùng không gian, còn đọc được.
+        /// </summary>
+        private static PartnerApplyResult ApplyRegionPatch(Transaction tr, Database db, PartnerChange change)
+        {
+            WallRegionPatch? patch = WallRegionPatch.FromJson(change.Payload);
+            if (patch?.After is null || patch.Before is null)
+            {
+                return PartnerApplyResult.Failed("Dữ liệu dòng này hỏng — quét lại.");
+            }
+
+            var warnings = new List<string>();
+            ObjectId myId = Live(db, change.MyHandle);
+            WallItem? item = myId.IsNull ? null : WallSelection.TryRead(tr, myId, warnings);
+            if (item is null)
+            {
+                return PartnerApplyResult.Failed("Không còn tường này trong file của bạn.");
+            }
+
+            if (!WallRegionChanges.SameShape(item.Wall, patch.Before))
+            {
+                return PartnerApplyResult.Failed(change.InOpenFile
+                    ? "Tường đã đổi sau lần quét — quét lại."
+                    : "Bạn cũng đã sửa tường này sau khi gửi — không tự áp; sửa bằng tool nếu cần.");
+            }
+
+            Wall merged = WallRegionChanges.Merge(item.Wall, patch.After);
+            IReadOnlyList<string> errors = WallValidator.Validate(merged);
+            if (errors.Count > 0)
+            {
+                return PartnerApplyResult.Failed($"Tường {merged.Name}: {errors[0]}");
+            }
+
+            var renderer = new WallRenderer(tr, db, WallsRuntime.Settings.GetCurrent());
+            ObjectId drawn = renderer.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), merged);
+
+            // Tự trim các tường cùng không gian (dày / dời / dài ra đổi chỗ giao) — như sau lệnh sửa tường.
+            ObjectId space = tr.GetObject(drawn, OpenMode.ForRead).OwnerId;
+            // Bản COPY nét tim chưa đồng bộ trùng mã tường → chỉ giữ bản gốc (vân tay đúng handle), không thì hai tường nhận chung chỗ nối.
+            List<WallItem> neighbours = WallSelection.All(tr, db, new List<string>())
+                .Where(w => tr.GetObject(w.Id, OpenMode.ForRead).OwnerId == space)
+                .GroupBy(w => w.Wall.Id, StringComparer.Ordinal)
+                .Select(g => g.OrderBy(w => Fingerprints.Read(tr, tr.GetObject(w.Id, OpenMode.ForRead))?.Handle == w.Id.Handle.Value ? 0 : 1)
+                    .ThenBy(w => w.Id.Handle.Value).First())
+                .ToList();
+            var rejoined = new List<WallItem>();
+            Commands.WallCommands.JoinChanges(neighbours, new HashSet<WallItem>(), rejoined, warnings);
+            foreach (WallItem other in rejoined)
+            {
+                renderer.Update((Entity)tr.GetObject(other.Id, OpenMode.ForWrite, false, true), other.Wall);
+            }
+
+            renderer.FlushRegions();
+            var result = new PartnerApplyResult();
+            result.Warnings.AddRange(warnings.Concat(renderer.Warnings).Distinct());
+            return Verify(tr, drawn) ?? result;
         }
 
         private static void EraseDoors(Transaction tr, Database db, Func<DoorRefState, bool> match)

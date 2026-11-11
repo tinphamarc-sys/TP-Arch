@@ -360,55 +360,14 @@ namespace TPArch.Module.Walls.Commands
                 results.Add((region, owners, WallRegionApply.Apply(region.Data, region.Current, byId, wallTypes, shared)));
             }
 
-            // Một tường ở nhiều vùng cùng bị sửa (STRETCH qua cửa): các vùng phải cho cùng một kết quả, khác → không hiểu cả các vùng đó.
-            var outcome = new Dictionary<string, Wall>(StringComparer.Ordinal);
-            var conflicts = new HashSet<string>(StringComparer.Ordinal);
-            foreach ((_, _, WallRegionApplyResult result) in results.Where(r => !r.Result.Unknown))
-            {
-                foreach (KeyValuePair<string, Wall> updated in result.Updated)
-                {
-                    if (outcome.TryGetValue(updated.Key, out Wall? earlier) && !WallRegionApply.SameResult(earlier, updated.Value))
-                    {
-                        conflicts.Add(updated.Key);
-                    }
-
-                    outcome[updated.Key] = updated.Value;
-                }
-            }
-
-            // Vùng không áp được (không hiểu / xung đột / nét tim dời) → mọi vùng khác đổi cùng tường đó cũng không áp (một mảnh dời cả tường sẽ làm mất hình mảnh kia);
-            // lặp tới khi không loại thêm vùng nào.
-            var reasons = new Dictionary<int, string>();
-            bool more = true;
-            while (more)
-            {
-                more = false;
-                for (int i = 0; i < results.Count; i++)
-                {
-                    if (reasons.ContainsKey(i))
-                    {
-                        continue;
-                    }
-
-                    WallRegionApplyResult result = results[i].Result;
-                    string? reason = result.Unknown ? result.Reason
-                        : result.Updated.Keys.Any(conflicts.Contains) ? "Một tường bị sửa khác nhau ở hai vùng."
-                        : result.Updated.Keys.Any(blocked.Contains) ? "Tường còn mảnh ở vùng khác chưa hiểu được."
-                        : null;
-                    if (reason != null)
-                    {
-                        reasons[i] = reason;
-                        blocked.UnionWith(results[i].Region.Data!.WallIds);
-                        more = true;
-                    }
-                }
-            }
-
+            // Nhiều vùng cùng bị sửa: không hiểu / xung đột / tường đang bị chặn → không áp, chặn lan (Core WallRegionBatch).
+            string?[] reasons = WallRegionBatch.Decide(results.Select(r => r.Result).ToList(),
+                results.Select(r => (IReadOnlyCollection<string>)r.Region.Data!.WallIds).ToList(), blocked);
             var applied = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < results.Count; i++)
             {
                 (RegionState region, List<WallItem> owners, WallRegionApplyResult result) = results[i];
-                if (reasons.TryGetValue(i, out string? reason))
+                if (reasons[i] is string reason)
                 {
                     // Giữ hình người dùng sửa (không vẽ đè) tới lần tường tầng này được vẽ lại (sửa bằng tool / ⟳ Vẽ lại tường).
                     string names = string.Join(", ", owners.Select(w => w.Wall.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(4));

@@ -129,6 +129,43 @@ namespace TPArch.Cad.AutoCAD.Interop
             EnvelopeStore.WriteKey(tr, entity, InteropStorage.FingerprintKey, InteropStorage.Fingerprints.Wrap(fingerprint));
         }
 
+        /// <summary>
+        /// Hiện trạng nét tim tường nét rời (ADR-0021, W4b): vị trí / góc / lật suy từ mốc XData 1010 / 1011 (<see cref="Walls.WallEntities.CarrierMap"/>) — ảnh của điểm
+        /// đầu lúc tool ghi + hướng trục X. MOVE / ROTATE / MIRROR nét tim → đổi vị trí / góc / lật như block; sửa đỉnh nét tim (PEDIT, grip) chưa đọc (W5).
+        /// </summary>
+        public static BimFingerprint CaptureCarrier(Curve carrier, BimFingerprint stored)
+        {
+            if (carrier is null)
+            {
+                throw new ArgumentNullException(nameof(carrier));
+            }
+
+            if (stored is null)
+            {
+                throw new ArgumentNullException(nameof(stored));
+            }
+
+            BimFingerprint actual = stored.Clone();
+            actual.Handle = carrier.Handle.Value;
+            actual.Layer = carrier.Layer;
+            actual.Rotation = 0;
+            actual.ScaleX = 1;
+            actual.ScaleY = 1;
+            if (Walls.WallEntities.CarrierMap(carrier) is { } map)
+            {
+                var origin = new TPArch.Core.Geometry.Vector2(stored.X, stored.Y);
+                TPArch.Core.Geometry.Vector2 moved = map.Map(origin);
+                TPArch.Core.Geometry.Vector2 axis = map.Map(origin + new TPArch.Core.Geometry.Vector2(1000, 0)) - moved;
+                double angle = Math.Atan2(axis.Y, axis.X);
+                actual.X = moved.X;
+                actual.Y = moved.Y;
+                actual.Rotation = angle < 0 ? angle + (2 * Math.PI) : angle;
+                actual.ScaleY = map.Mirrored ? -1 : 1;
+            }
+
+            return actual;
+        }
+
         /// <summary>Vân tay đã lưu trên đối tượng; null nếu không có / hỏng / bản mới hơn.</summary>
         public static BimFingerprint? Read(Transaction tr, DBObject owner)
         {
@@ -149,7 +186,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>
-        /// Mọi block reference cấp ngoài cùng trong Model có vân tay, kèm hiện trạng. Block không có vân
+        /// Mọi block reference cấp ngoài cùng trong Model có vân tay (và nét tim tường nét rời — <see cref="CaptureCarrier"/>), kèm hiện trạng. Block không có vân
         /// tay mà <paramref name="kindOfUnstamped"/> trả về loại (vd. tên bắt đầu "TPA_" — đối tác chèn thêm / dán từ file khác) → <see cref="ScannedObject.Stored"/> = null.
         /// </summary>
         public static List<ScannedObject> ScanModel(Transaction tr, Database db, Func<Transaction, BlockReference, string?>? kindOfUnstamped = null)
@@ -159,7 +196,24 @@ namespace TPArch.Cad.AutoCAD.Interop
             var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             foreach (ObjectId id in model)
             {
-                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference))
+                if (id.IsErased)
+                {
+                    continue;
+                }
+
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                if (obj is Curve carrier && !carrier.ExtensionDictionary.IsNull)
+                {
+                    // Nét tim tường nét rời (ADR-0021) mang vân tay riêng — quét như block để biết MOVE / COPY / ERASE tường (W4b).
+                    if (Read(tr, carrier) is BimFingerprint carried && carried.Kind == BimKinds.Wall)
+                    {
+                        result.Add(new ScannedObject(CaptureCarrier(carrier, carried), carried));
+                    }
+
+                    continue;
+                }
+
+                if (!(obj is BlockReference reference))
                 {
                     continue;
                 }

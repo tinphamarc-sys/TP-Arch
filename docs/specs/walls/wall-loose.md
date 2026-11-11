@@ -122,5 +122,30 @@ Tường block cũ (`*U` / `TPA_TUONG_…`) → lần vẽ lại đầu (sửa t
 - Thử AutoCAD 2021 (kịch bản): tường mới không cửa — đẩy mặt 50 → dày 80 → 130, tim giữa, ghi chú "chưa có kiểu dày 130"; MOVE vùng 1000 → tường dời 1000; MOVE
   mọi vùng của tầng 500 → mọi nét tim dời đúng 500 (cột đứng yên nên tường cắt ở mặt cột cũ — đúng); mảnh tường bị cửa chia: MOVE / đẩy mặt / ROTATE → giữ hình +
   cảnh báo; ERASE / COPY vùng → vẽ lại; kéo lệch một đỉnh → giữ hình qua hai lần đồng bộ; ⟳ Vẽ lại tường → về theo dữ liệu.
-- **Chưa (W4b)**: file đối tác gửi lại (tab Đối tác → "Quét file đang mở", bộ áp `WallPartnerApplier` cho vùng gộp) + mục "chưa hiểu" ở tab Thay đổi (Áp / Bỏ qua) — hiện
-  chỉ cảnh báo. Một tường bị cửa chia thành nhiều vùng: muốn dời / đổi dày phải sửa CẢ các vùng (hoặc dùng tool / nét tim).
+- Người dùng thử OK 11/11 (F 826–833). Một tường bị cửa chia thành nhiều vùng: muốn dời / đổi dày phải sửa CẢ các vùng (hoặc dùng tool / nét tim).
+
+## Ghi chú W4b (đã code 11/11 — file đối tác gửi lại)
+
+Người dùng chốt 11/11 (hỏi từng câu):
+1. **Mỗi tường một dòng** ở bảng Thay đổi: "Tường (T1) — Dày: 80 → 130 (kiểu T130 / thông số riêng)", "Dài", "Vị trí: dời …", "Góc xoay" — áp từng tường được. Vùng
+   không hiểu → một dòng "Vùng tường (tên tường) — Chưa hiểu: lý do".
+2. **"Áp hết" gồm cả dòng chưa hiểu**: quét file đang mở → vẽ lại vùng theo tường (bỏ hình đã sửa); quét file đối tác → tường của bạn giữ nguyên (không có gì để áp).
+   Không chọn dòng đó = giữ hình (file đang mở).
+
+Cách làm:
+- **Nét tim** có vân tay từ W2 → `Fingerprints.ScanModel` quét cả nét tim (`CaptureCarrier`: vị trí / góc / lật suy từ mốc XData 1010 / 1011) → MOVE / ROTATE / MIRROR /
+  COPY / ERASE nét tim thành dòng "Tường" như block tường I4 (bộ áp `WallPartnerApplier` có sẵn: `WallSync.ApplyPose`); mục lục `TPA_INDEX` có nét tim → biết tường bị xóa.
+- **Vùng gộp** không có vân tay → nguồn thay đổi thêm `IPartnerChangeSource` (`PartnerChangeSources`, lớp Cad; module Đối tác gọi trong `Scan` / `ScanSelf`) — module Tường
+  cài `WallRegionPartnerSource`: `WallRegionScanner.Find` trên bản vẽ đó → `WallRegionApply` (tường đọc từ nét tim trong CHÍNH file đó = lúc gửi) → Core
+  `WallRegionBatch.Decide` (chung với `TPA_OPENING_SYNC`: không hiểu / xung đột / chặn lan) → dòng tường (`PartnerChange.Payload` = `WallRegionPatch` trước / sau) hoặc
+  dòng "Vùng tường" (`BimKinds.WallRegion`). Tường có nét tim cũng dời / chép → bỏ dòng vùng (dòng nét tim lo).
+- **Ghép với file của bạn** (`Resolve`): tường theo mã; không còn → xung đột; dữ liệu tường của bạn khác lúc gửi (`WallRegionChanges.SameShape`) → xung đột "Bạn cũng đã sửa
+  tường này sau khi gửi" (không tự áp — nguyên tắc 4 ADR-0011).
+- **Áp** dòng tường: `WallRegionChanges.Merge` (hình đối tác + mã / liên kết cửa của bạn) → kiểm tra hợp lệ → vẽ lại + tự trim các tường cùng không gian
+  (`WallCommands.JoinChanges`) → kiểm tra còn đọc được. Dòng "Vùng tường" (file đang mở): `TouchLevel` → vẽ lại vùng của tầng.
+- **File đang mở**: vòng bị ERASE không còn trong file đã lưu → tường (nét tim không dời) không thuộc vùng nào của tầng = vùng bị xóa → một dòng mỗi tầng; nét tim bị xóa →
+  vẽ lại vùng các tầng có vùng chứa tường đó (`WallRegionScanner.LevelsOf`, mọi Model / Layout). Xung đột so TOÀN BỘ dữ liệu tường của bạn với lúc gửi (trừ chỗ
+  nối / handle cửa) — bạn thêm cửa, đổi cao / kiểu sau khi gửi → không tự áp.
+- Thử AutoCAD 2021 (kịch bản + UI Automation bấm bảng): quét file đang mở — đẩy mặt + kéo lệch → 2 dòng, Áp hết → dày 130 + vùng lệch vẽ lại; quét file đối tác (SAVEAS
+  bản đối tác, sửa, lưu; UNDO về trước khi sửa, SAVEAS bản của tôi) — MOVE nét tim 300 + đẩy mặt + kéo lệch → 3 dòng, Áp hết → tường dời 300, dày 130, tường kia giữ.
+- **Chưa (W5)**: sửa đỉnh nét tim (PEDIT / grip trên nét tim của đối tác), lớp trát thành polyline kín, dọn I4.

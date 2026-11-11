@@ -506,3 +506,9 @@ Arial 0,8 Middle ở 1/100), chọn "Bóng là block riêng, Scale = tỷ lệ".
   (`<mã trục>#TEN|TEN_2`). Block trục `TPA_TRUC_…` chỉ còn nét, giữ handle bóng.
 - Sửa chữ bóng (EATTEDIT / file đối tác) → đổi tên trục; xóa / dời / chép riêng bóng → vẽ lại trả về như cũ. Bộ áp đối tác loại `gridbubble` = `GridAxisPartnerApplier`
   (chỉ nhận sửa chữ). Bóng trong mặt cắt / trích đoạn / bộ triển khai dùng cùng block.
+
+## Ghi chú tường nét rời W4b (11/11, ADR-0021)
+
+- Tường không còn là block (ADR-0021): nét tim mang vân tay (`Fingerprints.CaptureCarrier` — vị trí / góc / lật suy từ mốc XData) → quét như block; vùng gộp (polyline +
+  hatch) không có vân tay → **nguồn thay đổi thêm** `IPartnerChangeSource` (`PartnerChangeSources`) do module vẽ đăng ký, bộ quét gọi `Scan` rồi `Resolve`. Loại mới
+  `wallregion` ("Vùng tường"). Chi tiết + quyết định người dùng: spec `docs/specs/walls/wall-loose.md` "Ghi chú W4b".

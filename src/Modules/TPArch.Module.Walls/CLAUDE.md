@@ -247,3 +247,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `TPA_WALL_AROUND`, kiểu tường chọn trên bảng), `EditOpening` (rộng → `OpeningSync.ResizedCenter` giữ nách gần, cao, bậu), danh sách kiểu tường; mỗi lần gọi `Render` + `AutoJoin`.
 - 07/11: tường DỪNG Ở MẶT CỘT — `WallRenderer.Compute(wall, spaceId)` gọi Core `WallColumnCut.Apply` với cột cùng tầng (`WallCutters.Columns`); `Services/WallColumnRefresher`
   (đăng ký `WallCutters`) vẽ lại tường chạm cột khi module Cấu kiện đặt / dời / xóa cột. Spec components/columns.md.
+
+## Tường nét rời W4 / W4b (ADR-0021, đã code 11/11 — spec walls/wall-loose.md "Ghi chú W4", "Ghi chú W4b")
+
+- W4: `Services/WallRegionScanner` + `WallCommands.Sync.cs` `SyncRegions` (bước 0 của TPA_OPENING_SYNC): vùng gộp bị grip / STRETCH / MOVE / ROTATE → Core `WallRegionApply` +
+  `WallRegionBatch.Decide`; không hiểu → `WallRenderer.Keep` (giữ hình). ERASE / COPY vùng → `TouchLevel`.
+- W4b: `Services/WallRegionPartner.cs` — `WallRegionPartnerSource` (`IPartnerChangeSource`: dòng tường có `Payload` = `WallRegionPatch`, dòng `BimKinds.WallRegion`),
+  `WallRegionPartnerApplier`; `WallPartnerApplier.ApplyRegionPatch` (Merge → vẽ lại → `WallCommands.JoinChanges` tự trim cùng không gian).

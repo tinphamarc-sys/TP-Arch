@@ -920,6 +920,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 831 | Kéo grip một đỉnh vùng lệch xiên (không song song mặt tường) | Giữ hình + thông báo "Có cạnh bị kéo xiên…"; gõ TPA_OPENING_SYNC lần nữa → vẫn giữ hình; sửa tường đó bằng tool / ⟳ → về theo tường |
 | 832 | ERASE viền vùng tường; COPY viền vùng tường sang chỗ khác | ERASE: vùng + hatch tự vẽ lại, tường KHÔNG mất (báo "muốn xóa tường thì xóa nét tim"); COPY: bản chép bị bỏ (báo "muốn chép tường thì COPY nét tim") |
 | 833 | Sau mỗi dòng 826–832: Ctrl+Z MỘT lần | Tường + vùng về đúng như trước thao tác |
+| 834 | Lưu file có tường nét rời (Ctrl+S). Chép file → "doi-tac.dwg". Mở doi-tac.dwg bằng AutoCAD KHÔNG có TP-Arch (hoặc máy khác): kéo grip mặt một tường ra 50, MOVE nét tim một tường khác 300 (bật layer tim), kéo lệch một đỉnh vùng của tường thứ ba; lưu | — (chuẩn bị) |
+| 835 | Mở lại file của bạn (bản gốc) → tab Đối tác → Quét file đối tác → chọn doi-tac.dwg | Bảng Thay đổi có: "Tường (tên) — Dày: … → …", "Tường — Vị trí … dời 300 mm", "Vùng tường (tên) — Chưa hiểu: …"; cột Trạng thái "Áp được" |
+| 836 | Bấm Áp hết | Tường thứ nhất dày thêm 50, tường thứ hai dời 300, tường thứ ba giữ nguyên; vùng + hatch + chỗ nối vẽ lại đúng; Ctrl+Z một lần trả lại hết |
+| 837 | Trước khi quét: tự sửa tường thứ nhất bằng tool (đổi kiểu) → quét lại doi-tac.dwg | Dòng tường thứ nhất là XUNG ĐỘT "Bạn cũng đã sửa tường này sau khi gửi", Áp hết bỏ qua dòng đó |
+| 838 | Mở thẳng doi-tac.dwg bằng TP-Arch → tab Đối tác → Quét file đang mở → Áp hết | Như 835–836 nhưng ngay trong file đó; dòng "Vùng tường … Chưa hiểu" áp = vùng lệch vẽ lại theo tường. Bỏ chọn dòng đó rồi "Áp mục đã chọn" → vùng lệch giữ nguyên |
+| 839 | Trong doi-tac.dwg (không TP-Arch): ERASE viền vùng một tường → lưu → mở bằng TP-Arch → Quét file đang mở | Dòng "Vùng tường — đã xóa"; áp → vùng + hatch vẽ lại, tường không mất |
 
 ## G. Gửi kết quả cho Claude
 

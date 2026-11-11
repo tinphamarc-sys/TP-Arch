@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- File đối tác gửi lại: tab Đối tác → Quét đọc được cả tường đối tác sửa bằng AutoCAD thường (kéo mặt tường, MOVE / chép / xóa nét tim, kéo vùng tường) — mỗi tường một dòng "Dày 80 → 130", "dời 300 mm"…; vùng sửa lạ có dòng "chưa hiểu" (Áp hết = vẽ lại theo tường của bạn). Tường bạn cũng đã sửa sau khi gửi → báo xung đột, không tự áp.
 - Sửa tường bằng lệnh AutoCAD thường ngay trên vùng tường (polyline + hatch): kéo grip / STRETCH một mặt tường → tường dày / mỏng theo (tìm kiểu tường có bề dày đó); kéo hai mặt hoặc MOVE / ROTATE cả vùng → tường dời / xoay; kéo đầu tường → tường dài / ngắn. Sửa lạ tool chưa hiểu thì giữ nguyên hình bạn vẽ và báo; xóa / chép vùng thì tường không mất, vùng tự vẽ lại.
 - Ctrl+Z một lần là đủ: xóa / dời tường, cửa, cột… bằng lệnh AutoCAD rồi Ctrl+Z → đối tượng và phần tool tự vẽ lại cùng trở về (trước đây phải bấm hai lần).
 - Tường vẽ ra là **polyline kín + hatch liên kết** (không còn block): các tường nối nhau cùng vật liệu gộp thành một vùng sạch, mỗi tường có nét tim riêng. Người không có tool kéo grip / MOVE / COPY / ERASE như nét vẽ tay. Bản vẽ cũ tự chuyển khi vẽ lại tường (⚙ → Vẽ lại tường hoặc sửa một tường).
