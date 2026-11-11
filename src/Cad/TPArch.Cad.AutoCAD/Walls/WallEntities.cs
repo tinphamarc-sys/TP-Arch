@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
@@ -139,6 +140,13 @@ namespace TPArch.Cad.AutoCAD.Walls
                 Vector2 c = current[0].ToVector2();
                 Vector2 x = (current[1].ToVector2() - c) / MarkLength;
                 Vector2 y = (current[2].ToVector2() - c) / MarkLength;
+                if (Math.Abs(x.Length - 1) > 1e-3 || Math.Abs(y.Length - 1) > 1e-3 || Math.Abs(x.Dot(y)) > 1e-3)
+                {
+                    // Không cứng: STRETCH bắt một phần mốc (XData 1011 đi theo STRETCH) hoặc SCALE → coi như không dời (tường không co giãn;
+                    // vùng gộp bị kéo theo thì đọc theo vùng — W4). Tool vẽ lại sẽ đặt lại mốc.
+                    return null;
+                }
+
                 Vector2 Map(Vector2 p) => c + (x * (p.X - o.X)) + (y * (p.Y - o.Y));
                 return (Map, x.Cross(y) < 0);
             }
@@ -182,18 +190,51 @@ namespace TPArch.Cad.AutoCAD.Walls
             }
         }
 
-        public static void TagRegion(Transaction tr, Entity entity, string level, string key, string role, string wallId = "")
+        /// <param name="outer">Vòng vùng gộp (outer / hole): handle polyline biên ngoài (chính nó nếu là biên ngoài) — để tìm dữ liệu vùng.</param>
+        /// <param name="index">Vòng thứ mấy trong <see cref="WallRegionData.Loops"/> (0 = biên ngoài); −1 = không phải vòng.</param>
+        public static void TagRegion(Transaction tr, Entity entity, string level, string key, string role, string wallId = "", long outer = 0, int index = -1)
         {
             SymbolTables.EnsureRegApp(tr, entity.Database, RegionApp);
-            using (var buffer = new ResultBuffer(
+            var values = new List<TypedValue>
+            {
                 new TypedValue((int)DxfCode.ExtendedDataRegAppName, RegionApp),
                 new TypedValue((int)DxfCode.ExtendedDataAsciiString, Version),
                 new TypedValue((int)DxfCode.ExtendedDataAsciiString, level ?? string.Empty),
                 new TypedValue((int)DxfCode.ExtendedDataAsciiString, key ?? string.Empty),
                 new TypedValue((int)DxfCode.ExtendedDataAsciiString, role ?? string.Empty),
-                new TypedValue((int)DxfCode.ExtendedDataAsciiString, wallId ?? string.Empty)))
+                new TypedValue((int)DxfCode.ExtendedDataAsciiString, wallId ?? string.Empty),
+            };
+            if (index >= 0)
+            {
+                // Handle lúc vẽ ghi bằng chữ (COPY giữ nguyên chữ → nhận ra bản sao), handle biên ngoài, số thứ tự vòng (W4).
+                values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, entity.Handle.Value.ToString("X", CultureInfo.InvariantCulture)));
+                values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, outer.ToString("X", CultureInfo.InvariantCulture)));
+                values.Add(new TypedValue((int)DxfCode.ExtendedDataAsciiString, index.ToString(CultureInfo.InvariantCulture)));
+            }
+
+            using (var buffer = new ResultBuffer(values.ToArray()))
             {
                 entity.XData = buffer;
+            }
+        }
+
+        /// <summary>Vòng vùng gộp: (handle lúc vẽ, handle biên ngoài, số thứ tự vòng); null nếu không phải / vẽ trước W4.</summary>
+        public static (long Self, long Outer, int Index)? RegionLoopTag(DBObject obj)
+        {
+            using (ResultBuffer? data = obj.GetXDataForApplication(RegionApp))
+            {
+                if (data is null)
+                {
+                    return null;
+                }
+
+                List<string> values = data.AsArray().Where(v => v.TypeCode == (short)DxfCode.ExtendedDataAsciiString).Select(v => v.Value as string ?? string.Empty).ToList();
+                return values.Count >= 8 && values[0] == Version
+                    && long.TryParse(values[5], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long self)
+                    && long.TryParse(values[6], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long outer)
+                    && int.TryParse(values[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out int index)
+                    ? (self, outer, index)
+                    : ((long, long, int)?)null;
             }
         }
 

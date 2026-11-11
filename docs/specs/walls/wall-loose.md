@@ -99,3 +99,28 @@ Tường block cũ (`*U` / `TPA_TUONG_…`) → lần vẽ lại đầu (sửa t
   tường giữ chỗ mới, vùng tách đúng.
 - **Chưa (W4 / W5)**: đọc lại vùng gộp / hatch bị kéo grip / STRETCH (hiện vẽ lại theo dữ liệu ở lần sửa sau — ghi F 822); lớp trát chưa thành polyline kín + hatch
   (vẫn nét rời như trước, trát vốn không hatch); bộ áp đối tác cho tường nét rời (quét vân tay nét tim); sửa đỉnh nét tim bằng PEDIT / Properties chưa đọc lại; dọn code I4.
+
+## Ghi chú W4 (đã code 11/11 — sửa bằng lệnh AutoCAD trong phiên)
+
+- **Core** `WallRegionEdits` thêm: `Drawn` (vòng như tool vẽ — `ArcFit.Compress` gom cung, giữ nguồn từng đỉnh), `InterpretDrawn` (so cả bulge; vòng có cung chỉ hiểu
+  dời / xoay cả vòng), dời / xoay cả vòng (`Moved` + `Map`). Mặt tường: MỌI cạnh cùng nguồn phải dời bằng nhau (cạnh không dời = 0) — mặt bị chữ T / cột chia mà chỉ
+  kéo một đoạn → không hiểu. `WallRegionApply.Apply` (vùng + polyline hiện tại + tường → bản sao tường đã sửa): dời / xoay cả vùng → `WallTransform`; một mặt dời →
+  bề dày mới, tim giữa hai mặt (`Justification = Center`), kiểu cùng vật liệu có bề dày đó (`WallTypeRules.Match`), không có → tường thành **thông số riêng** + ghi chú
+  "chưa có kiểu dày X"; hai mặt dời bằng nhau → tường dời ngang; cạnh đầu tường → `WallGripRules.MoveVertex` (cửa giữ chỗ, như grip R2e); cạnh má cửa / chỗ nối, mặt
+  chạm nhau, kết quả không hợp lệ (`WallValidator`) → không hiểu. Tường còn mảnh ở vùng KHÔNG bị sửa (cửa / cột chia tường thành nhiều vùng — tham số `shared`):
+  dời / đổi mặt → không hiểu, kéo đầu thì được. `SameResult`: một tường ở nhiều vùng cùng bị sửa (STRETCH qua cửa, dời cả tầng) — các vùng phải cho cùng kết quả
+  (lệch số &lt; 0,001), khác → không hiểu. Test `WallRegionApplyTests` (17).
+- **Cad** thẻ vòng `TPA_VUNG_TUONG` thêm handle chính nó + handle biên ngoài + số thứ tự vòng (`WallEntities.TagRegion` / `RegionLoopTag`): COPY giữ chuỗi handle cũ →
+  nhận ra bản sao. `EditSync.Mark` theo dõi cả vòng vùng (bỏ qua ngay khi lệnh TPA_ đang chạy, trước khi đọc XData). `CarrierMap` coi phép biến đổi không cứng
+  (STRETCH bắt một phần mốc 1011, SCALE) là "không dời".
+- **Module Tường** `Services/WallRegionScanner` (chỉ Model / Layout): vòng bị ERASE → vẽ lại; bản COPY → bỏ (vẽ lại); vòng bị sửa → `RegionState` (dữ liệu vùng, polyline
+  từng vòng, vùng láng giềng cùng tầng). `TPA_OPENING_SYNC(_AUTO)` bước 0 `SyncRegions`: nét tim của tường trong vùng cũng dời / chép → theo nét tim (vẽ lại vùng);
+  tính mọi vùng rồi mới áp; vùng không áp được (không hiểu / xung đột / nét tim dời) → vùng khác đổi CÙNG tường đó cũng không áp (lặp tới khi ổn định — một mảnh
+  không được dời cả tường làm mất hình mảnh kia); hiểu → tường cập nhật + vẽ lại + tự trim; **không hiểu → GIỮ hình người dùng vẽ** (`WallRenderer.Keep`: lệnh đó không
+  dựng lại tầng trừ khi tầng phải vẽ lại — tường đổi, vùng bị xóa / chép, nét tim bị xóa (`TouchLevel`, `TouchSpace(force)`); cảnh báo nói đúng giữ hay đã vẽ lại) +
+  cảnh báo (thông báo nhỏ + dòng lệnh); lần sau tường tầng đó được vẽ lại (sửa tường, ⟳ Vẽ lại tường) → vùng về theo dữ liệu.
+- Thử AutoCAD 2021 (kịch bản): tường mới không cửa — đẩy mặt 50 → dày 80 → 130, tim giữa, ghi chú "chưa có kiểu dày 130"; MOVE vùng 1000 → tường dời 1000; MOVE
+  mọi vùng của tầng 500 → mọi nét tim dời đúng 500 (cột đứng yên nên tường cắt ở mặt cột cũ — đúng); mảnh tường bị cửa chia: MOVE / đẩy mặt / ROTATE → giữ hình +
+  cảnh báo; ERASE / COPY vùng → vẽ lại; kéo lệch một đỉnh → giữ hình qua hai lần đồng bộ; ⟳ Vẽ lại tường → về theo dữ liệu.
+- **Chưa (W4b)**: file đối tác gửi lại (tab Đối tác → "Quét file đang mở", bộ áp `WallPartnerApplier` cho vùng gộp) + mục "chưa hiểu" ở tab Thay đổi (Áp / Bỏ qua) — hiện
+  chỉ cảnh báo. Một tường bị cửa chia thành nhiều vùng: muốn dời / đổi dày phải sửa CẢ các vùng (hoặc dùng tool / nét tim).

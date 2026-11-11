@@ -149,7 +149,12 @@ namespace TPArch.Module.Walls.Services
                 }
             }
 
-            return scope != null && scope.Any(h => IsErasedCarrier(db, h)); // ERASE nét tim (tường không cửa) → dựng lại vùng gộp
+            if (scope != null && scope.Any(h => IsErasedCarrier(db, h)))
+            {
+                return true; // ERASE nét tim (tường không cửa) → dựng lại vùng gộp
+            }
+
+            return scope != null && WallRegionScanner.Find(tr, db, scope).Any(r => r.Changed); // vùng gộp bị sửa / xóa / chép (W4)
         }
 
         /// <summary>Nét tim tường nét rời mang vân tay của handle khác (bản COPY / dán) — ADR-0021.</summary>

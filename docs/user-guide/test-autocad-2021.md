@@ -912,6 +912,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 823 | ERASE nét tim một tường (bật layer tim) → chờ 1 giây → Ctrl+Z MỘT lần | Tường, nét tim, vùng gộp + hatch hiện lại đủ ngay lần đầu (trước đây phải Ctrl+Z hai lần) |
 | 824 | MOVE một cửa / cột / nét tim → cuộn chuột phóng to → Ctrl+Z hai lần | Lần 1 chỉ trả lại khung nhìn (như AutoCAD); lần 2 trả lại cả đối tượng + phần tool tự vẽ lại |
 | 825 | Vẽ LINE / xóa nét thường → Ctrl+Z, Ctrl+Y; kéo grip tường → Ctrl+Z | Nét thường y như AutoCAD (không lùi thêm bước nào); kéo grip tường: một Ctrl+Z trả tường về chỗ cũ |
+| 826 | Vẽ một tường gạch KHÔNG cửa (vd. dày 110). Bấm viền vùng tường (polyline, không phải nét tim) → kéo grip giữa cạnh mặt dài ra ngoài 50 (hoặc STRETCH chỉ bắt một mặt) | Sau khoảng 1 giây: tường dày 160, nét tim nằm giữa hai mặt mới; có kiểu dày 160 → tường lấy kiểu đó, không có → thông báo "chưa có kiểu dày 160 — tường thành thông số riêng"; hatch + nét trát + chỗ nối vẽ lại đúng |
+| 827 | Cùng tường: STRETCH bắt cả hai mặt (cửa sổ chọn cắt ngang tường theo chiều dài) kéo vuông góc 300 | Tường dời 300, bề dày giữ nguyên, tường nối theo |
+| 828 | STRETCH bắt đầu tường (cửa sổ chọn chỉ chứa cạnh đầu) kéo dọc tường 500 ra ngoài / vào trong | Tường dài / ngắn 500 ở đầu đó; cửa trên tường (nếu có) giữ chỗ tính từ đầu kia |
+| 829 | MOVE / ROTATE cả vùng tường (chọn viền vùng) của một tường không cửa | Tường dời / xoay theo; nét tim đi theo |
+| 830 | Tường có cửa (vùng bị cửa chia làm hai): MOVE hoặc kéo mặt của MỘT mảnh | Mảnh đó GIỮ hình bạn vừa sửa + thông báo "… còn đoạn khác (cửa / cột chia tường) không sửa cùng — chưa hiểu — giữ hình…"; tường không đổi. ⟳ Vẽ lại tường → vùng về theo tường |
+| 831 | Kéo grip một đỉnh vùng lệch xiên (không song song mặt tường) | Giữ hình + thông báo "Có cạnh bị kéo xiên…"; gõ TPA_OPENING_SYNC lần nữa → vẫn giữ hình; sửa tường đó bằng tool / ⟳ → về theo tường |
+| 832 | ERASE viền vùng tường; COPY viền vùng tường sang chỗ khác | ERASE: vùng + hatch tự vẽ lại, tường KHÔNG mất (báo "muốn xóa tường thì xóa nét tim"); COPY: bản chép bị bỏ (báo "muốn chép tường thì COPY nét tim") |
+| 833 | Sau mỗi dòng 826–832: Ctrl+Z MỘT lần | Tường + vùng về đúng như trước thao tác |
 
 ## G. Gửi kết quả cho Claude
 

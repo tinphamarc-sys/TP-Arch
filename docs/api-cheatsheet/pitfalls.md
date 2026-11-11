@@ -102,3 +102,7 @@
   DrawOrderTable được AutoCAD cập nhật SAU CommandEnded (vẫn thuộc bước của lệnh — đừng coi là sửa ngoài lệnh); script chạy trong nhóm UNDO (UNDOCTL bit 8) → U lùi
   cả nhóm. Sửa: lệnh tự chạy gửi bằng `EditSync.SendFollowUp`; `EditSync` + Core `UndoGroups` nhớ thao tác, U lùi bước tự chạy thì gửi thêm U; U / MREDO sửa khác
   điều sổ chờ → quên sổ (không bao giờ lùi quá tay). Leader + hatch liên kết: sau U, AutoCAD có khi báo "Nothing to redo" (cả leader vẽ tay) — không do tool.
+- 2026-11-11 — COPY polyline mang XData của tool → bản chép giữ nguyên chuỗi XData (cả handle tool ghi) — cách nhận ra bản sao: ghi handle chính nó vào XData lúc
+  vẽ, đọc lại thấy khác handle thật = bản COPY. Mốc XData 1011 (điểm thế giới) đi theo STRETCH chỉ khi cửa sổ chọn bắt đúng đỉnh đó → phép biến đổi suy ra từ hai
+  mốc có thể không cứng; kiểm tra trục x / y vẫn đơn vị + vuông góc trước khi dùng. Thử tự động: KHÔNG dùng COM `GetActiveObject("AutoCAD.Application")` — có thể
+  bắt vào AutoCAD người dùng đang làm việc thay vì AutoCAD thử; chỉ chạy bằng script (`thu-song-song.ps1 -Script`). Script: dòng trống = Enter = lặp lệnh trước.

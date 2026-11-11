@@ -45,6 +45,13 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Tầng (theo không gian) cần dựng lại vùng gộp ở <see cref="FlushRegions"/>.</summary>
         private readonly HashSet<(ObjectId Space, string Level)> _dirty = new HashSet<(ObjectId, string)>();
 
+        /// <summary>Tầng giữ nguyên vùng người dùng sửa (không hiểu — W4) trừ khi có tường của tầng đó thật sự đổi trong lệnh này (<see cref="_changed"/>).</summary>
+        private readonly HashSet<(ObjectId Space, string Level)> _kept = new HashSet<(ObjectId, string)>();
+
+        private readonly HashSet<(ObjectId Space, string Level)> _changed = new HashSet<(ObjectId, string)>();
+
+        private readonly List<((ObjectId Space, string Level) Key, string Reason)> _keptReasons = new List<((ObjectId, string), string)>();
+
         /// <summary>Hình vừa tính của tường (handle nét tim → hình) — dựng vùng không tính lại. Theo handle: bản COPY chưa đồng bộ trùng mã tường.</summary>
         private readonly Dictionary<long, WallShape> _shapes = new Dictionary<long, WallShape>();
 
@@ -115,7 +122,7 @@ namespace TPArch.Module.Walls.Services
 
             try
             {
-                Dirty(polyline.OwnerId, WallEntities.TryRead(_tr, polyline, out Wall before) ? before.LevelId : wall.LevelId); // tầng cũ (đổi tầng → dựng lại cả hai)
+                WallChanged(polyline.OwnerId, WallEntities.TryRead(_tr, polyline, out Wall before) ? before.LevelId : wall.LevelId); // tầng cũ (đổi tầng → dựng lại cả hai)
             }
             catch (System.IO.InvalidDataException)
             {
@@ -139,7 +146,7 @@ namespace TPArch.Module.Walls.Services
                 if (WallEntities.TryRead(_tr, carrier, out Wall wall))
                 {
                     EraseOpenings(carrier.Handle.Value, wall);
-                    Dirty(carrier.OwnerId, wall.LevelId);
+                    WallChanged(carrier.OwnerId, wall.LevelId);
                 }
             }
             catch (System.IO.InvalidDataException)
@@ -174,8 +181,22 @@ namespace TPArch.Module.Walls.Services
                 {
                     (ObjectId space, string level) = _dirty.First();
                     _dirty.Remove((space, level));
+                    if (_kept.Contains((space, level)) && !_changed.Contains((space, level)))
+                    {
+                        continue; // giữ hình người dùng sửa (không hiểu) — chỉ vẽ lại khi tường tầng này đổi
+                    }
+
                     RebuildRegions(space, level);
                 }
+
+                foreach (((ObjectId, string) key, string reason) in _keptReasons)
+                {
+                    Warnings.Add(_changed.Contains(key)
+                        ? $"{reason} — tầng này vừa phải vẽ lại nên vùng đã về theo tường."
+                        : $"{reason} — giữ hình đã sửa tới lần tường tầng này được vẽ lại.");
+                }
+
+                _keptReasons.Clear();
             }
             finally
             {
@@ -183,10 +204,43 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        /// <summary>Đánh dấu mọi tầng có vùng gộp trong không gian <paramref name="spaceId"/> cần dựng lại (nét tim bị ERASE bằng lệnh AutoCAD).</summary>
-        public void TouchSpace(ObjectId spaceId)
+        /// <summary>
+        /// Dựng lại vùng gộp của một tầng trong không gian (vùng bị xóa / chép, nét tim bị xóa / dời bằng lệnh AutoCAD — W4) — kể cả tầng đang giữ hình
+        /// (<see cref="Keep"/>): hình trên bản vẽ đã khác dữ liệu, phải vẽ lại.
+        /// </summary>
+        public void TouchLevel(ObjectId spaceId, string level)
         {
-            if (spaceId.IsNull || spaceId.IsErased)
+            if (IsLayout(spaceId))
+            {
+                WallChanged(spaceId, level);
+            }
+        }
+
+        /// <summary>
+        /// Giữ vùng gộp người dùng sửa của tầng (không hiểu — W4): lệnh này không dựng lại tầng đó trừ khi có tường của tầng thật sự đổi. Lệnh sau dựng lại tầng (tường
+        /// tầng đó vẽ lại, ⟳ Vẽ lại tường) → vùng về theo dữ liệu.
+        /// </summary>
+        public void Keep(ObjectId spaceId, string level, string reason)
+        {
+            if (!spaceId.IsNull)
+            {
+                (ObjectId, string) key = (spaceId, level ?? string.Empty);
+                _kept.Add(key);
+                _keptReasons.Add((key, reason));
+            }
+        }
+
+        /// <summary>Không gian Model / Layout (không phải định nghĩa block — vùng trong block chép từ bản vẽ khác không dựng lại).</summary>
+        private bool IsLayout(ObjectId spaceId) =>
+            !spaceId.IsNull && !spaceId.IsErased && _tr.GetObject(spaceId, OpenMode.ForRead) is BlockTableRecord space && space.IsLayout;
+
+        /// <summary>
+        /// Đánh dấu mọi tầng có vùng gộp trong không gian <paramref name="spaceId"/> cần dựng lại. <paramref name="force"/> = nét tim bị ERASE (tường thật sự mất — vẽ lại
+        /// cả tầng đang giữ hình); không = gõ đồng bộ tay quét cả bản vẽ (tầng đang giữ hình <see cref="Keep"/> vẫn giữ).
+        /// </summary>
+        public void TouchSpace(ObjectId spaceId, bool force = false)
+        {
+            if (!IsLayout(spaceId))
             {
                 return;
             }
@@ -197,7 +251,14 @@ namespace TPArch.Module.Walls.Services
                 if (!id.IsErased && (id.ObjectClass.IsDerivedFrom(CurveClass) || id.ObjectClass.IsDerivedFrom(HatchClass))
                     && WallEntities.RegionTag(_tr.GetObject(id, OpenMode.ForRead)) is { } tag)
                 {
-                    Dirty(spaceId, tag.Level);
+                    if (force)
+                    {
+                        WallChanged(spaceId, tag.Level);
+                    }
+                    else
+                    {
+                        Dirty(spaceId, tag.Level);
+                    }
                 }
             }
         }
@@ -210,7 +271,7 @@ namespace TPArch.Module.Walls.Services
             Fingerprints.Stamp(_tr, carrier, WallObjects.BimId(wall), BimKinds.Wall);
             WallEntities.Mark(_tr, carrier, shape.Axis.Count > 0 ? shape.Axis[0] : Vector2.Zero);
             _shapes[carrier.Handle.Value] = shape;
-            Dirty(carrier.OwnerId, wall.LevelId);
+            WallChanged(carrier.OwnerId, wall.LevelId);
         }
 
         /// <summary>Đổi đỉnh polyline giữ nguyên handle: thêm đỉnh mới ở cuối rồi bỏ đỉnh cũ.</summary>
@@ -259,6 +320,15 @@ namespace TPArch.Module.Walls.Services
             if (!space.IsNull)
             {
                 _dirty.Add((space, level ?? string.Empty));
+            }
+        }
+
+        private void WallChanged(ObjectId space, string? level)
+        {
+            Dirty(space, level);
+            if (!space.IsNull)
+            {
+                _changed.Add((space, level ?? string.Empty));
             }
         }
 
@@ -410,14 +480,22 @@ namespace TPArch.Module.Walls.Services
         {
             ObjectId edgeLayer = Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId));
             var loopIds = new List<ObjectId>();
-            foreach (WallRegionLoop loop in region.Loops)
+            long outer = 0;
+            for (int index = 0; index < region.Loops.Count; index++)
             {
+                WallRegionLoop loop = region.Loops[index];
                 Polyline polyline = EntityFactory.CreateArcPolyline(loop.Points, true);
                 polyline.SetDatabaseDefaults(_db);
                 polyline.LayerId = edgeLayer;
                 loopIds.Add(_tr.AppendTo(space, polyline));
                 polyline.SetByLayer();
-                WallEntities.TagRegion(_tr, polyline, level, region.Key, loop.IsHole ? WallEntities.RoleHole : WallEntities.RoleOuter);
+                if (index == 0)
+                {
+                    outer = polyline.Handle.Value;
+                }
+
+                // Vòng thứ index + handle biên ngoài: đọc lại vùng bị kéo grip / STRETCH / MOVE bằng lệnh AutoCAD (W4).
+                WallEntities.TagRegion(_tr, polyline, level, region.Key, loop.IsHole ? WallEntities.RoleHole : WallEntities.RoleOuter, string.Empty, outer, index);
                 if (!loop.IsHole)
                 {
                     EnvelopeStore.Write(_tr, polyline, WallRegionStorage.Serializer.Wrap(WallRegionData.From(region, level)));

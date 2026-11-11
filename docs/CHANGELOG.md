@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Sửa tường bằng lệnh AutoCAD thường ngay trên vùng tường (polyline + hatch): kéo grip / STRETCH một mặt tường → tường dày / mỏng theo (tìm kiểu tường có bề dày đó); kéo hai mặt hoặc MOVE / ROTATE cả vùng → tường dời / xoay; kéo đầu tường → tường dài / ngắn. Sửa lạ tool chưa hiểu thì giữ nguyên hình bạn vẽ và báo; xóa / chép vùng thì tường không mất, vùng tự vẽ lại.
 - Ctrl+Z một lần là đủ: xóa / dời tường, cửa, cột… bằng lệnh AutoCAD rồi Ctrl+Z → đối tượng và phần tool tự vẽ lại cùng trở về (trước đây phải bấm hai lần).
 - Tường vẽ ra là **polyline kín + hatch liên kết** (không còn block): các tường nối nhau cùng vật liệu gộp thành một vùng sạch, mỗi tường có nét tim riêng. Người không có tool kéo grip / MOVE / COPY / ERASE như nét vẽ tay. Bản vẽ cũ tự chuyển khi vẽ lại tường (⚙ → Vẽ lại tường hoặc sửa một tường).
 - Ký hiệu trục mới theo mẫu công ty: vòng đậm Ø700 + vòng mảnh Ø800 + 4 vạch, chữ Arial to (ở 1:100), tự theo tỷ lệ bản vẽ. Mỗi bóng trục là một block riêng (Scale = tỷ lệ) — bấm đúp bóng để đổi tên trục. Bản vẽ cũ đổi khi mở bảng Lưới trục và bấm Lưu.

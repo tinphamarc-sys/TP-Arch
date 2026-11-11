@@ -275,7 +275,15 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>Chỉ ghi handle (rẻ) — kiểm tra thật lúc rảnh. Bỏ qua thay đổi do lệnh TP-Arch và block không có dữ liệu.</summary>
         private static void Mark(Database? db, DBObject? obj)
         {
-            if (db is null || obj is null)
+            if (db is null || obj is null || !(obj is BlockReference || obj is AttributeReference || obj is Curve))
+            {
+                return;
+            }
+
+            // Lệnh TP-Arch tự vẽ lại → bỏ qua TRƯỚC khi đọc XData (lệnh tool sửa hàng trăm đối tượng — nhẹ, AGENTS.md mục 20).
+            Document? doc = AcApp.DocumentManager.GetDocument(db);
+            string command = doc?.CommandInProgress ?? string.Empty;
+            if (command.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -294,18 +302,17 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 id = obj.OwnerId;
             }
-            else if (obj is Curve && IsWallCarrier(obj))
+            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null))
             {
-                id = obj.ObjectId; // nét tim tường nét rời mang dữ liệu (ADR-0021): MOVE / COPY / ERASE bằng lệnh AutoCAD
+                // Nét tim tường nét rời mang dữ liệu (ADR-0021): MOVE / COPY / ERASE; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
+                id = obj.ObjectId;
             }
             else
             {
                 return;
             }
 
-            Document? doc = AcApp.DocumentManager.GetDocument(db);
-            string command = doc?.CommandInProgress ?? string.Empty;
-            if (id.IsNull || command.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
+            if (id.IsNull)
             {
                 return;
             }

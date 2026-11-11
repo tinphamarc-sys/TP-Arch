@@ -76,16 +76,22 @@ namespace TPArch.Module.Walls.Commands
             List<WallItem> walls = WallSelection.All(tr, db, messages);
             Dictionary<long, WallItem> byHandle = walls.ToDictionary(w => w.Id.Handle.Value);
 
-            // Nét tim tường nét rời bị ERASE bằng lệnh AutoCAD (ADR-0021) → dựng lại vùng gộp của không gian đó; gõ lệnh tay → mọi không gian.
+            Dictionary<long, DoorRefState> doors = OpeningRefScanner.All(tr, db).ToDictionary(d => d.Id.Handle.Value);
+            var dirty = new HashSet<long>();
+            var erase = new HashSet<ObjectId>();
+            List<WallType>? wallTypes = null;
+
+            // 0. Vùng gộp tường bị kéo grip / STRETCH / MOVE / ROTATE / ERASE / COPY bằng lệnh AutoCAD (W4, ADR-0021).
+            SyncRegions(tr, db, renderer, scope, walls, dirty, messages, ref wallTypes);
+
+            // Nét tim tường nét rời bị ERASE bằng lệnh AutoCAD (ADR-0021) → dựng lại vùng gộp của không gian đó; gõ lệnh tay → mọi không gian (tầng có vùng sửa tay
+            // chưa hiểu vẫn giữ hình — renderer.Keep).
             if (scope is null)
             {
                 var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                 foreach (ObjectId blockId in table)
                 {
-                    if (((BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead)).IsLayout)
-                    {
-                        renderer.TouchSpace(blockId);
-                    }
+                    renderer.TouchSpace(blockId);
                 }
             }
             else
@@ -94,14 +100,10 @@ namespace TPArch.Module.Walls.Commands
                 {
                     if (OpeningRefScanner.IsErasedCarrier(db, handle) && db.TryGetObjectId(new Handle(handle), out ObjectId erased))
                     {
-                        renderer.TouchSpace(tr.GetObject(erased, OpenMode.ForRead, true).OwnerId);
+                        renderer.TouchSpace(tr.GetObject(erased, OpenMode.ForRead, true).OwnerId, force: true);
                     }
                 }
             }
-            Dictionary<long, DoorRefState> doors = OpeningRefScanner.All(tr, db).ToDictionary(d => d.Id.Handle.Value);
-            var dirty = new HashSet<long>();
-            var erase = new HashSet<ObjectId>();
-
             // COPY tường (kể cả kèm cửa / dán tại chỗ): tường bản sao tự sinh cửa khi vẽ lại; bản sao cửa của tường gốc → chỉ xóa.
             var copySources = new HashSet<long>();
             foreach (WallItem item in walls.Where(w => OpeningRefScanner.InScope(scope, w.Id.Handle.Value)))
@@ -148,7 +150,6 @@ namespace TPArch.Module.Walls.Commands
             }
 
             // 1b. Block tường vừa sửa (I4): bản COPY → tường mới; sửa thuộc tính MA_KIEU / DAY / CAO / CAO_DO_CHAN → dữ liệu tường.
-            List<WallType>? wallTypes = null;
             foreach (WallItem item in walls.Where(w => OpeningRefScanner.InScope(scope, w.Id.Handle.Value)))
             {
                 (BimFingerprint Stored, BimFingerprint Actual)? state = OpeningRefScanner.WallState(tr, item);
@@ -296,6 +297,138 @@ namespace TPArch.Module.Walls.Commands
             }
 
             return dirty.Count;
+        }
+
+        /// <summary>
+        /// Vùng gộp bị sửa (W4): kéo grip / STRETCH / MOVE / ROTATE → tường theo hình mới (Core <see cref="WallRegionApply"/>); không hiểu → GIỮ hình, cảnh báo (người dùng
+        /// chốt 10/11); ERASE / COPY vùng → vẽ lại vùng từ tường (tường không đổi). Nét tim dời cùng lúc → theo nét tim (vùng vẽ lại).
+        /// </summary>
+        private static void SyncRegions(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<WallItem> walls,
+            HashSet<long> dirty, List<string> messages, ref List<WallType>? wallTypes)
+        {
+            List<RegionState> regions = WallRegionScanner.Find(tr, db, scope);
+            if (regions.Count == 0)
+            {
+                return;
+            }
+
+            // Tường theo không gian + tầng (vùng chỉ gồm tường cùng không gian, cùng tầng — mã tường trùng ở không gian khác / bản COPY chưa đồng bộ không lẫn).
+            var owner = new Dictionary<long, ObjectId>();
+            foreach (WallItem item in walls)
+            {
+                owner[item.Id.Handle.Value] = tr.GetObject(item.Id, OpenMode.ForRead).OwnerId;
+            }
+
+            var edited = new HashSet<long>(regions.Where(r => r.Change == RegionChange.Edited && r.Data != null && r.Changed).Select(r => r.Outer));
+            var results = new List<(RegionState Region, List<WallItem> Owners, WallRegionApplyResult Result)>();
+            var blocked = new HashSet<string>(StringComparer.Ordinal); // tường có mảnh vùng không áp được — vùng khác không được đổi tường đó
+            foreach (RegionState region in regions)
+            {
+                if (region.Change == RegionChange.Erased)
+                {
+                    renderer.TouchLevel(region.Space, region.Level);
+                    messages.Add("vùng tường bị xóa — đã vẽ lại (muốn xóa tường thì xóa nét tim)");
+                    continue;
+                }
+
+                if (region.Change == RegionChange.Copy)
+                {
+                    renderer.TouchLevel(region.Space, region.Level);
+                    messages.Add("bỏ bản sao vùng tường (muốn chép tường thì COPY nét tim)");
+                    continue;
+                }
+
+                if (region.Data is null || !edited.Contains(region.Outer))
+                {
+                    continue;
+                }
+
+                var ids = new HashSet<string>(region.Data.WallIds, StringComparer.Ordinal);
+                List<WallItem> owners = walls.Where(w => ids.Contains(w.Wall.Id) && owner[w.Id.Handle.Value] == region.Space
+                    && (w.Wall.LevelId ?? string.Empty) == region.Level).ToList();
+                if (owners.Any(w => OpeningRefScanner.IsMoved(tr, w) || OpeningRefScanner.IsCarrierCopy(tr, w)))
+                {
+                    renderer.TouchLevel(region.Space, region.Level); // nét tim dời / chép cùng lúc → tường theo nét tim
+                    blocked.UnionWith(region.Data.WallIds);
+                    continue;
+                }
+
+                // Tường còn mảnh ở vùng khác KHÔNG bị sửa (cửa / cột chia tường) → chỉ kéo đầu được.
+                var shared = new HashSet<string>(region.Neighbours.Where(n => !edited.Contains(n.Key)).SelectMany(n => n.Value), StringComparer.Ordinal);
+                wallTypes ??= WallTypeStore.Read(tr, db, WallsRuntime.Settings.GetCurrent(), out _);
+                Dictionary<string, Wall> byId = owners.GroupBy(w => w.Wall.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Wall, StringComparer.Ordinal);
+                results.Add((region, owners, WallRegionApply.Apply(region.Data, region.Current, byId, wallTypes, shared)));
+            }
+
+            // Một tường ở nhiều vùng cùng bị sửa (STRETCH qua cửa): các vùng phải cho cùng một kết quả, khác → không hiểu cả các vùng đó.
+            var outcome = new Dictionary<string, Wall>(StringComparer.Ordinal);
+            var conflicts = new HashSet<string>(StringComparer.Ordinal);
+            foreach ((_, _, WallRegionApplyResult result) in results.Where(r => !r.Result.Unknown))
+            {
+                foreach (KeyValuePair<string, Wall> updated in result.Updated)
+                {
+                    if (outcome.TryGetValue(updated.Key, out Wall? earlier) && !WallRegionApply.SameResult(earlier, updated.Value))
+                    {
+                        conflicts.Add(updated.Key);
+                    }
+
+                    outcome[updated.Key] = updated.Value;
+                }
+            }
+
+            // Vùng không áp được (không hiểu / xung đột / nét tim dời) → mọi vùng khác đổi cùng tường đó cũng không áp (một mảnh dời cả tường sẽ làm mất hình mảnh kia);
+            // lặp tới khi không loại thêm vùng nào.
+            var reasons = new Dictionary<int, string>();
+            bool more = true;
+            while (more)
+            {
+                more = false;
+                for (int i = 0; i < results.Count; i++)
+                {
+                    if (reasons.ContainsKey(i))
+                    {
+                        continue;
+                    }
+
+                    WallRegionApplyResult result = results[i].Result;
+                    string? reason = result.Unknown ? result.Reason
+                        : result.Updated.Keys.Any(conflicts.Contains) ? "Một tường bị sửa khác nhau ở hai vùng."
+                        : result.Updated.Keys.Any(blocked.Contains) ? "Tường còn mảnh ở vùng khác chưa hiểu được."
+                        : null;
+                    if (reason != null)
+                    {
+                        reasons[i] = reason;
+                        blocked.UnionWith(results[i].Region.Data!.WallIds);
+                        more = true;
+                    }
+                }
+            }
+
+            var applied = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < results.Count; i++)
+            {
+                (RegionState region, List<WallItem> owners, WallRegionApplyResult result) = results[i];
+                if (reasons.TryGetValue(i, out string? reason))
+                {
+                    // Giữ hình người dùng sửa (không vẽ đè) tới lần tường tầng này được vẽ lại (sửa bằng tool / ⟳ Vẽ lại tường).
+                    string names = string.Join(", ", owners.Select(w => w.Wall.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(4));
+                    renderer.Keep(region.Space, region.Level, $"Vùng tường {names}: {reason.TrimEnd('.')}");
+                    continue;
+                }
+
+                foreach (KeyValuePair<string, Wall> updated in result.Updated)
+                {
+                    WallItem item = owners.First(w => w.Wall.Id == updated.Key);
+                    item.Wall = updated.Value;
+                    dirty.Add(item.Id.Handle.Value);
+                    if (applied.Add(updated.Key))
+                    {
+                        messages.Add($"cập nhật tường {updated.Value.Name} theo vùng đã sửa");
+                    }
+                }
+
+                messages.AddRange(result.Notes);
+            }
         }
 
         /// <summary>

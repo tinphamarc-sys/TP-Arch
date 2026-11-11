@@ -22,7 +22,7 @@ namespace TPArch.Module.Walls.Services
 
         public ObjectId Id { get; }
 
-        public Wall Wall { get; }
+        public Wall Wall { get; set; }
     }
 
     /// <summary>

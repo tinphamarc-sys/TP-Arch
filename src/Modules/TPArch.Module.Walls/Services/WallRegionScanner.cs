@@ -1,0 +1,273 @@
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using TPArch.Cad.AutoCAD.Walls;
+using TPArch.Core.Geometry;
+using TPArch.Core.Walls;
+
+namespace TPArch.Module.Walls.Services
+{
+    /// <summary>Vùng gộp tường bị đổi bằng lệnh AutoCAD (W4).</summary>
+    internal enum RegionChange
+    {
+        /// <summary>Vòng bị kéo grip / STRETCH / MOVE / ROTATE — đọc lại thành tường.</summary>
+        Edited,
+
+        /// <summary>Biên ngoài / lỗ bị ERASE → vẽ lại (tường không bị xóa).</summary>
+        Erased,
+
+        /// <summary>Bản COPY của vòng vùng → bỏ, vẽ lại (muốn chép tường thì chép nét tim).</summary>
+        Copy,
+    }
+
+    internal sealed class RegionState
+    {
+        public RegionState(RegionChange change, ObjectId space, string level, long outer = 0)
+        {
+            Change = change;
+            Space = space;
+            Level = level;
+            Outer = outer;
+        }
+
+        /// <summary>Handle polyline biên ngoài (chỉ <see cref="RegionChange.Edited"/>).</summary>
+        public long Outer { get; }
+
+        /// <summary>Vùng khác cùng không gian + tầng: handle biên ngoài → mã tường (tường bị cửa / cột chia thành nhiều vùng).</summary>
+        public Dictionary<long, IReadOnlyList<string>> Neighbours { get; } = new Dictionary<long, IReadOnlyList<string>>();
+
+        public RegionChange Change { get; }
+
+        public ObjectId Space { get; }
+
+        public string Level { get; }
+
+        /// <summary>Dữ liệu vùng lúc vẽ (chỉ <see cref="RegionChange.Edited"/>).</summary>
+        public WallRegionData? Data { get; set; }
+
+        /// <summary>Polyline hiện tại từng vòng (cùng thứ tự <see cref="WallRegionData.Loops"/>).</summary>
+        public List<IReadOnlyList<BulgePoint>?> Current { get; } = new List<IReadOnlyList<BulgePoint>?>();
+
+        /// <summary>Có vòng khác lúc vẽ.</summary>
+        public bool Changed =>
+            Change != RegionChange.Edited
+            || (Data != null && Data.Loops.Select((loop, i) => i < Current.Count && Current[i] != null
+                && !WallRegionEdits.InterpretDrawn(loop.ToLoop(), Current[i]!).Unchanged).Any(changed => changed));
+    }
+
+    /// <summary>
+    /// Tìm vùng gộp tường (ADR-0021) bị sửa bằng lệnh AutoCAD: polyline biên ngoài / lỗ có thẻ vòng (<see cref="WallEntities.RegionLoopTag"/>). Phạm vi = handle EditSync nhớ;
+    /// null = cả bản vẽ (gõ TPA_OPENING_SYNC). Chỉ đọc.
+    /// </summary>
+    internal static class WallRegionScanner
+    {
+        private static readonly Autodesk.AutoCAD.Runtime.RXClass CurveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
+
+        public static List<RegionState> Find(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var result = new List<RegionState>();
+            var outers = new HashSet<long>();
+            var touched = new HashSet<(ObjectId, string, RegionChange)>();
+
+            void Add(RegionChange change, ObjectId space, string level)
+            {
+                if (touched.Add((space, level, change)))
+                {
+                    result.Add(new RegionState(change, space, level));
+                }
+            }
+
+            IEnumerable<(ObjectId Id, bool Erased)> candidates = scope is null ? AllLoops(tr, db) : ScopeLoops(db, scope);
+            foreach ((ObjectId id, bool erased) in candidates)
+            {
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
+                if (!(obj is Curve) || !(WallEntities.RegionLoopTag(obj) is { } loop) || !(WallEntities.RegionTag(obj) is { } tag) || !IsLayout(tr, obj.OwnerId))
+                {
+                    continue; // vùng trong định nghĩa block (chép từ bản vẽ khác) — không phải vùng tool quản lý
+                }
+
+                if (erased)
+                {
+                    Add(RegionChange.Erased, obj.OwnerId, tag.Level);
+                }
+                else if (loop.Self != obj.Handle.Value)
+                {
+                    Add(RegionChange.Copy, obj.OwnerId, tag.Level);
+                }
+                else
+                {
+                    outers.Add(loop.Outer);
+                }
+            }
+
+            var spaceLoops = new Dictionary<ObjectId, List<(ObjectId Id, (long Self, long Outer, int Index) Tag)>>();
+            var spaceRegions = new Dictionary<ObjectId, Dictionary<long, (string Level, IReadOnlyList<string> WallIds)>>();
+            foreach (long handle in outers)
+            {
+                if (!db.TryGetObjectId(new Handle(handle), out ObjectId outerId))
+                {
+                    continue;
+                }
+
+                DBObject outer = tr.GetObject(outerId, OpenMode.ForRead, true);
+                if (!IsLayout(tr, outer.OwnerId) || !(WallEntities.RegionLoopTag(outer) is { } outerTag) || outerTag.Index != 0)
+                {
+                    continue;
+                }
+
+                string level = WallEntities.RegionTag(outer)?.Level ?? string.Empty;
+                if (outerId.IsErased)
+                {
+                    Add(RegionChange.Erased, outer.OwnerId, level);
+                    continue;
+                }
+
+                WallRegionData? data = WallEntities.ReadRegion(tr, outer);
+                if (data is null || data.Loops.Count == 0)
+                {
+                    continue;
+                }
+
+                if (!spaceLoops.TryGetValue(outer.OwnerId, out var loops))
+                {
+                    loops = LoopsIn(tr, outer.OwnerId);
+                    spaceLoops[outer.OwnerId] = loops;
+                }
+
+                var state = new RegionState(RegionChange.Edited, outer.OwnerId, level, handle) { Data = data };
+                for (int i = 0; i < data.Loops.Count; i++)
+                {
+                    ObjectId loopId = loops.FirstOrDefault(l => l.Tag.Outer == handle && l.Tag.Index == i).Id;
+                    state.Current.Add(loopId.IsNull ? null : Vertices(tr.GetObject(loopId, OpenMode.ForRead)));
+                }
+
+                if (state.Current.Skip(1).Any(c => c is null))
+                {
+                    Add(RegionChange.Erased, outer.OwnerId, level); // lỗ bị xóa
+                    continue;
+                }
+
+                if (state.Current[0] is null)
+                {
+                    continue; // biên ngoài không phải polyline (EXPLODE…) — để bước vẽ lại sau
+                }
+
+                if (!spaceRegions.TryGetValue(outer.OwnerId, out var others))
+                {
+                    others = RegionsIn(tr, loops);
+                    spaceRegions[outer.OwnerId] = others;
+                }
+
+                foreach (KeyValuePair<long, (string Level, IReadOnlyList<string> WallIds)> other in others)
+                {
+                    if (other.Key != handle && other.Value.Level == level)
+                    {
+                        state.Neighbours[other.Key] = other.Value.WallIds;
+                    }
+                }
+
+                result.Add(state);
+            }
+
+            return result;
+        }
+
+        /// <summary>Mọi vùng của không gian (đọc envelope một lần): handle biên ngoài → tầng + mã tường.</summary>
+        private static Dictionary<long, (string Level, IReadOnlyList<string> WallIds)> RegionsIn(Transaction tr,
+            List<(ObjectId Id, (long Self, long Outer, int Index) Tag)> loops)
+        {
+            var regions = new Dictionary<long, (string, IReadOnlyList<string>)>();
+            foreach ((ObjectId id, (long Self, long Outer, int Index) tag) in loops)
+            {
+                if (tag.Index != 0)
+                {
+                    continue;
+                }
+
+                DBObject outer = tr.GetObject(id, OpenMode.ForRead);
+                if (WallEntities.ReadRegion(tr, outer) is WallRegionData data)
+                {
+                    regions[tag.Self] = (WallEntities.RegionTag(outer)?.Level ?? string.Empty, data.WallIds);
+                }
+            }
+
+            return regions;
+        }
+
+        private static bool IsLayout(Transaction tr, ObjectId spaceId) =>
+            !spaceId.IsNull && !spaceId.IsErased && tr.GetObject(spaceId, OpenMode.ForRead) is BlockTableRecord space && space.IsLayout;
+
+        /// <summary>Đỉnh + bulge của polyline phẳng (null nếu không phải polyline 2D trên mặt XY).</summary>
+        private static IReadOnlyList<BulgePoint>? Vertices(DBObject obj)
+        {
+            if (!(obj is Polyline polyline) || !polyline.Normal.IsParallelTo(Vector3d.ZAxis))
+            {
+                return null;
+            }
+
+            bool flipped = polyline.Normal.Z < 0; // OCS ngược (MIRROR3D…): đổi dấu x, bulge
+            var points = new List<BulgePoint>();
+            for (int i = 0; i < polyline.NumberOfVertices; i++)
+            {
+                Point3d point = polyline.GetPoint3dAt(i);
+                points.Add(new BulgePoint(new Vector2(point.X, point.Y), flipped ? -polyline.GetBulgeAt(i) : polyline.GetBulgeAt(i)));
+            }
+
+            return points;
+        }
+
+        private static IEnumerable<(ObjectId, bool)> ScopeLoops(Database db, ICollection<long> scope)
+        {
+            foreach (long handle in scope)
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && id.ObjectClass.IsDerivedFrom(CurveClass))
+                {
+                    yield return (id, id.IsErased);
+                }
+            }
+        }
+
+        private static IEnumerable<(ObjectId, bool)> AllLoops(Transaction tr, Database db)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId blockId in table)
+            {
+                var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
+                if (!block.IsLayout)
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in block)
+                {
+                    if (!id.IsErased && id.ObjectClass.IsDerivedFrom(CurveClass) && WallEntities.RegionLoopTag(tr.GetObject(id, OpenMode.ForRead)) != null)
+                    {
+                        yield return (id, false); // cả bản sao (handle lúc vẽ khác) — Find nhận ra
+                    }
+                }
+            }
+        }
+
+        private static List<(ObjectId Id, (long Self, long Outer, int Index) Tag)> LoopsIn(Transaction tr, ObjectId spaceId)
+        {
+            var list = new List<(ObjectId, (long, long, int))>();
+            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
+            foreach (ObjectId id in space)
+            {
+                if (id.IsErased || !id.ObjectClass.IsDerivedFrom(CurveClass))
+                {
+                    continue;
+                }
+
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                if (WallEntities.RegionLoopTag(obj) is { } tag && tag.Self == obj.Handle.Value)
+                {
+                    list.Add((id, tag));
+                }
+            }
+
+            return list;
+        }
+    }
+}
