@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
+using System.Windows.Threading;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
@@ -108,8 +109,41 @@ namespace TPArch.Module.Walls.ViewModels
             CancelOpeningEditCommand = new RelayCommand(() => _session.EndOpeningEdit(), () => _session.IsEditingOpening);
 
             TypesCommand = Send(WallCommandNames.Types);
+
+            // Bấm một kiểu trong danh sách = chọn kiểu đó + vẽ / đặt LUÔN (người dùng chốt 11/11 — không phải bấm thêm nút Vẽ tường / Đặt cửa); nhấp đúp = sửa kiểu.
+            // Lệnh vẽ chờ qua khoảng nhấp đúp của Windows: nhấp đúp hủy lệnh chờ (không để tên lệnh sửa kiểu bị gõ vào lời nhắc lệnh vẽ).
+            _clickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(DoubleClickMilliseconds()) };
+            _clickTimer.Tick += (sender, args) =>
+            {
+                _clickTimer.Stop();
+                string? command = _pendingClick;
+                _pendingClick = null;
+                if (command != null)
+                {
+                    _commands.Send(command);
+                }
+            };
+            DrawTypeCommand = new RelayCommand(p =>
+            {
+                if (p is WallTypeItem item)
+                {
+                    SelectedType = item;
+                }
+
+                QueueAfterDoubleClick(WallCommandNames.Draw);
+            });
+            PlaceDoorTypeCommand = new RelayCommand(p =>
+            {
+                if (p is DoorTypeItem item)
+                {
+                    SelectedDoorType = item;
+                }
+
+                QueueAfterDoubleClick(WallCommandNames.OpeningAdd);
+            });
             EditTypeCommand = new RelayCommand(p =>
             {
+                CancelQueuedClick(); // nhấp đúp: không vẽ
                 if (_types != null && p is WallTypeItem item)
                 {
                     _types.PendingSelect = item.Id;
@@ -125,6 +159,7 @@ namespace TPArch.Module.Walls.ViewModels
             DoorCategoriesCommand = Send(TpaCommandNames.DoorCategories);
             EditDoorTypeCommand = new RelayCommand(p =>
             {
+                CancelQueuedClick(); // nhấp đúp: không đặt cửa
                 if (_doorTypes != null && p is DoorTypeItem item)
                 {
                     _doorTypes.PendingSelect = item.Id;
@@ -270,7 +305,7 @@ namespace TPArch.Module.Walls.ViewModels
         }
 
         /// <summary>Gợi ý dưới danh sách kiểu.</summary>
-        public string TypeHint => "Tường mới vẽ theo kiểu đang chọn. Nhấp đúp để sửa kiểu (mọi tường cùng kiểu đổi theo). "
+        public string TypeHint => "Bấm kiểu để vẽ tường theo kiểu đó ngay. Nhấp đúp để sửa kiểu (mọi tường cùng kiểu đổi theo). "
             + "Bấm chọn tường trên bản vẽ → bảng nhỏ để đổi kiểu / sửa.";
 
         public ICommand TypesCommand { get; } = null!;
@@ -307,6 +342,12 @@ namespace TPArch.Module.Walls.ViewModels
         public ICommand EditDoorTypeCommand { get; } = null!;
 
         public ICommand EditTypeCommand { get; } = null!;
+
+        /// <summary>Bấm một kiểu tường = chọn kiểu + vẽ tường luôn.</summary>
+        public ICommand DrawTypeCommand { get; } = null!;
+
+        /// <summary>Bấm một kiểu cửa = chọn kiểu + đặt cửa luôn.</summary>
+        public ICommand PlaceDoorTypeCommand { get; } = null!;
 
         public string Name
         {
@@ -639,6 +680,37 @@ namespace TPArch.Module.Walls.ViewModels
         }
 
         private ICommand Send(string commandName) => new RelayCommand(() => _commands.Send(commandName));
+
+        private readonly DispatcherTimer _clickTimer;
+        private string? _pendingClick;
+
+        private void QueueAfterDoubleClick(string command)
+        {
+            _pendingClick = command;
+            _clickTimer.Stop();
+            _clickTimer.Start();
+        }
+
+        private void CancelQueuedClick()
+        {
+            _clickTimer.Stop();
+            _pendingClick = null;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetDoubleClickTime();
+
+        private static double DoubleClickMilliseconds()
+        {
+            try
+            {
+                return Math.Max(GetDoubleClickTime(), 200);
+            }
+            catch (Exception)
+            {
+                return 500;
+            }
+        }
 
         private void ReloadDoorTypes()
         {

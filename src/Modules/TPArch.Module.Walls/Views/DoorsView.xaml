@@ -64,11 +64,12 @@
         </StackPanel>
       </DockPanel>
 
-      <!-- Kiểu cửa (R2c): bấm = kiểu để đặt, nhấp đúp = sửa kiểu (TPA_DOORTYPES). Mã → ký hiệu (bám phải) → kích thước; mô tả khi rê chuột -->
+      <!-- Kiểu cửa (R2c): bấm = chọn kiểu + đặt cửa luôn (11/11), nhấp đúp = sửa kiểu (TPA_DOORTYPES). Mã → ký hiệu (bám phải) → kích thước; mô tả khi rê chuột -->
       <Expander Style="{StaticResource Tpa.Section}" Header="Kiểu cửa" b:ExpanderMemory.Key="doors.types" IsExpanded="True">
         <StackPanel>
+          <c:HintBar HintId="doors.typeclick" Text="Bấm kiểu để đặt cửa ngay · nhấp đúp để sửa kiểu." />
           <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="3">
-            <ListBox ItemsSource="{Binding DoorTypeItems}" SelectedItem="{Binding SelectedDoorType}" ItemContainerStyle="{StaticResource TypeItem}"
+            <ListBox ItemsSource="{Binding DoorTypeItems}" SelectedItem="{Binding SelectedDoorType}" ItemContainerStyle="{StaticResource TypeItem}" PreviewMouseLeftButtonDown="OnTypeClicked"
                      Background="Transparent" BorderThickness="0" MaxHeight="260" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemTemplate>
                 <DataTemplate>

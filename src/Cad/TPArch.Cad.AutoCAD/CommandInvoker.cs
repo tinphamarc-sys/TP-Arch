@@ -30,6 +30,17 @@ namespace TPArch.Cad.AutoCAD
 
             // "_" = dùng tên lệnh gốc (không bị dịch theo ngôn ngữ AutoCAD); dấu cách cuối = Enter.
             doc.SendStringToExecute(prefix + "_" + commandName.Trim() + " ", true, false, false);
+
+            // Palette giữ tiêu điểm (PaletteSet.KeepFocus — để ô nhập không mất chữ) → sau khi bấm nút, phím / chuột vẫn bám palette, lần bấm đầu vào bản vẽ chỉ để lấy lại
+            // tiêu điểm ("chuột khựng, không vẽ được" — người dùng báo 11/11). Trả tiêu điểm về vùng vẽ ngay để lệnh vẽ / đặt nhận chuột luôn.
+            try
+            {
+                doc.Window.Focus();
+            }
+            catch (System.Exception)
+            {
+                // Không có cửa sổ bản vẽ (đang đóng) — bỏ qua.
+            }
         }
     }
 }

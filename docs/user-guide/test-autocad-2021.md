@@ -939,6 +939,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 850 | STRETCH bắt đầu tường có trát (cả lõi lẫn trát) kéo dài 500 | Tường dài 500, lớp trát vẽ lại theo, KHÔNG báo gì về trát |
 | 851 | Đối tác kéo mặt trát rồi gửi file → Quét file đối tác | Dòng "Tường (tên) — Trát trái / phải: … → …"; Áp hết → đúng |
 | 852 | Bản vẽ có phòng (và bộ triển khai phòng): bấm một tường → bảng mini; đổi kiểu, bấm Lật phía, sửa Cao… nhiều lần liên tiếp | Bảng mini KHÔNG tắt sau mỗi lần đổi, tường vẫn đang chọn; phòng / bộ triển khai vẫn tự cập nhật theo |
+| 853 | Tab Tường: bấm nút Vẽ tường, rê chuột vào bản vẽ (KHÔNG bấm trước) | Hình tạm tường chạy theo chuột ngay, bấm điểm đầu là vẽ được — không khựng, không phải bấm thêm một lần. Tương tự nút Đặt cửa ở tab Cửa |
+| 854 | Tab Tường: bấm MỘT LẦN vào kiểu T200 trong danh sách Kiểu tường | Kiểu T200 được chọn và lệnh vẽ tường bắt đầu ngay theo T200 (rê chuột vào bản vẽ là vẽ); ESC hủy. Nhấp đúp vào kiểu → mở bảng sửa kiểu |
+| 855 | Tab Cửa: bấm MỘT LẦN vào một kiểu cửa | Chọn kiểu đó và vào lệnh đặt cửa ngay (bóng cửa bám tường); nhấp đúp → bảng sửa kiểu cửa |
 
 ## G. Gửi kết quả cho Claude
 

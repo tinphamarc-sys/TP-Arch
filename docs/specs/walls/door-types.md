@@ -21,7 +21,7 @@ Mã kiểu = số hiệu ghi trên cửa (`WallOpening.Name`) → thống kê c�
 
 ## Thao tác
 
-- Tab Cửa › **Kiểu cửa**: bấm = kiểu để đặt; nhấp đúp / ⚙ Kiểu cửa… = bảng `TPA_DOORTYPES` (danh sách + mã / mô tả + tóm tắt;
+- Tab Cửa › **Kiểu cửa**: **bấm = chọn kiểu + đặt cửa NGAY** (người dùng chốt 11/11, lệnh chờ qua khoảng nhấp đúp); nhấp đúp / ⚙ Kiểu cửa… = bảng `TPA_DOORTYPES` (danh sách + mã / mô tả + tóm tắt;
   "Thông số cửa…" mở lại bảng Thông tin cửa có sẵn). Kiểu đang có cửa dùng không xóa được. Lưu → mọi cửa cùng kiểu cập nhật trong một
   transaction; đổi bề rộng giữ khoảng cách tới nách gần (`ResizedCenter`); tường không còn hợp lệ → bỏ qua tường đó, báo trên dòng lệnh.
 - **Chèn cửa**: KHÔNG còn bảng Thông tin cửa lúc đầu — mini panel cạnh con trỏ (ô kiểu + dòng B × H, phím Space / ↑↓ / K / G / T / Enter);
