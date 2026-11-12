@@ -117,3 +117,6 @@
   `ReleaseExtensionDictionary` khi dictionary còn mục → eContainerNotEmpty — xóa / Remove từng mục trước. REFEDIT chép đối tượng ra Model với handle MỚI (REFCLOSE ánh xạ
   ngược về handle gốc) — quan hệ lưu bằng handle trong JSON đứt trong lúc mở; muốn giữ handle thì `BlockTableRecord.AssumeOwnershipOf`.
 - 2026-11-11 — `new ObjectIdCollection(new ObjectId[0])` (mảng rỗng) ném IndexOutOfRangeException — tạo rỗng rồi `Add` từng cái.
+- 2026-11-11 — Kiểu dim mẫu cần đầu `_ARCHTICK` mà bản vẽ chưa có block — đặt tạm DIMBLK = "_ARCHTICK" (`ArrowBlocks.Get`) NGAY TRONG giao dịch ⟳ vẫn tạo được block
+  (đã thử AutoCAD 2021 trên bản sao đã PURGE), trả DIMBLK cũ trong finally không để override. Dự phòng: không tạo được → DIMTSZ + XData `TPA_DIM_NOARROW`, lần sau
+  `DimStyles.Ensure` gắn lại. Xóa kiểu dim hết dùng: `db.Purge(ids)` trong cùng giao dịch đã xóa dim cũ — dim đã Erase không còn giữ kiểu.

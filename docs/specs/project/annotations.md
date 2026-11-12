@@ -51,8 +51,26 @@ số sau nhích lên một hàng (1,2 × chữ). Module đặt `Dimtmove = 2` + 
 
 Dim AutoCAD thật (`RotatedDimension`), **chân đường gióng dài 1 × dimspace** về phía công trình (người dùng 24/10 lần 5), `Dimtix = true`
 (số luôn giữa hai đường gióng — trước đó AutoCAD tự đẩy số đoạn hẹp ra ngoài), `RecomputeDimensionBlock(true)` sau khi đặt (bản vẽ kịch bản
-chép bộ dim trong cùng lượt ⟳). Kiểu dim `TPA_DIM_<tỷ lệ>` tạo khi cần: DIMSCALE =
-tỷ lệ bản vẽ, chữ 2,5, gạch chéo 1 (DIMTSZ), DIMDLE 1, DIMEXO 0,6, DIMEXE 1,2, DIMGAP 0,8, số nguyên mm, chữ trên đường dim, kiểu chữ hiện hành.
+chép bộ dim trong cùng lượt ⟳). Kiểu dim: **kiểu dim mẫu** `M-Dim_1.<tỷ lệ>` (mục dưới; trước 11/11 là `TPA_DIM_<tỷ lệ>` riêng của tool).
+
+### Kiểu dim mẫu (người dùng chốt 11/11)
+
+Người dùng lấy kiểu dim **M-Dim_1.100** trong file thử của mình làm chuẩn. Các lựa chọn đã chốt (hỏi từng câu):
+
+1. **Áp cho MỌI dim tool vẽ**: dim tự động mặt bằng (`TPA_DIM_AUTO`) và dim trong bộ triển khai phòng — bỏ kiểu riêng `TPA_TK_DIM_` (chữ 2 mm xám, TK13).
+2. **Tên theo cách đặt của người dùng** `M-Dim_1.<tỷ lệ>` (M-Dim_1.100, M-Dim_1.50…). Bản vẽ đã có kiểu cùng tên (template công ty, tự chỉnh) → tool
+   dùng nguyên, KHÔNG ghi đè; chưa có → tạo theo mẫu.
+3. **Tỷ lệ khác cùng mẫu**: số đo trên giấy giống hệt, chỉ DIMSCALE = tỷ lệ.
+4. **Bản vẽ cũ đổi khi vẽ lại**: ⟳ / chạy lại Dim tự động → dim của tool sang kiểu mẫu; kiểu cũ `TPA_DIM_…` / `TPA_TK_DIM_…` hết dim dùng → tự xóa
+   (`DimStyles.PurgeLegacy`; kiểu leader `TPA_TK_LEADER_` giữ). Dim triển khai người dùng đã sửa tay (giữ qua ⟳) vẫn kiểu cũ → kiểu cũ còn đó.
+
+Thông số mẫu (đọc từ file thử 11/11, khai ở `standards/project-defaults.json` mục `dim.style`, Core `DimStyleSpec`): chữ kiểu **Arial** (arial.ttf, rộng 0,8 —
+tạo nếu thiếu) cao 2,5 mm, màu vàng (2); đầu **Architectural tick** (`_ARCHTICK`) 0,9 mm (bản vẽ không tạo được block → gạch chéo DIMTSZ cùng cỡ); đường dim + gióng
+xám 253; DIMDLE 1, DIMDLI 7, DIMEXO 1, DIMEXE 1, **gióng cố định 7 mm** (DIMFXLON), DIMGAP 1, DIMCEN 1,5; chữ trên đường dim (DIMTAD 1), số trong gióng (DIMTIX,
+DIMTOFL), DIMATFIT 3, DIMTMOVE 2, số nguyên mm (DIMDEC 0, DIMZIN 12). Cad `TPArch.Cad.AutoCAD.DimStyles.Ensure`.
+
+Dim triển khai phía dưới hình: số nằm giữa đường dim và hình → đường dim lùi thêm 0,5 × cao chữ (`RoomDeployRules.BottomDimTextRoom`, chữ 2,5 + hở 1 mm
+không chạm mép sàn).
 
 **Tên bản vẽ** (khung mặt bằng): dim lòi khỏi bóng trục (đoạn thò ngắn) → tên + tỷ lệ đặt dưới đường dim ngoài cùng 3 × chữ
 (`AnnotationRules.BottomReserve`, `ViewRules.PlanTitleLayout(…, bottomReserve)`); dim nằm gọn trong bóng trục → tên ở chỗ cũ. Tạo / cập nhật

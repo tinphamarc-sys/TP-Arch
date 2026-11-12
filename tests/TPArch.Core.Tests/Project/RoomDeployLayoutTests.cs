@@ -144,6 +144,22 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Bottom_Dims_Leave_Room_For_Text_Between_Line_And_Drawing()
+        {
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy());
+            double t = 2.5 * drawing.Scale;
+
+            // Số dim phía dưới nằm giữa đường dim và hình: đường dim cách hình ≥ 2 × cao chữ (chữ 2,5 + hở 1 mm của kiểu dim mẫu, 11/11).
+            foreach (RoomViewDrawing view in new[] { drawing.Views[0], View(drawing, "A") })
+            {
+                List<DimLine> bottom = view.Dims.Where(d => !d.Vertical).ToList();
+                Assert.NotEmpty(bottom);
+                double top = bottom.Max(d => Math.Max(d.A.Y, d.B.Y));
+                Assert.True(view.BodyMin.Y - top >= (2 * t) - 1e-6, $"{view.Key}: {view.BodyMin.Y - top} < {2 * t}");
+            }
+        }
+
+        [Fact]
         public void Section_Shows_Window_Code_Detail_Dims_And_Levels()
         {
             RoomDeployInput input = Box();
