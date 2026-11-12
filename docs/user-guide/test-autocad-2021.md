@@ -954,6 +954,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 869 | Tầng đã đóng, KHÔNG mở: bấm Vẽ tường ở tab Tường | Tool tự mở block tầng đang vẽ (thông báo + nút Lưu ở đầu palette), vẽ được ngay; xong bấm Lưu |
 | 870 | Tầng CHƯA đóng block: Triển khai phòng lần đầu | Sau khi đặt bộ triển khai, dòng lệnh báo đã đóng block tầng (3 block); lần triển khai sau trên cùng tầng không đóng lại |
 | 871 | Đang sửa: Ctrl+Z ngay sau Mở để sửa | Về lại trạng thái đã đóng (nút Lưu ở đầu palette tắt) |
+| 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
+| 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
+| 858 | File MỚI (chưa có kiểu M-Dim): Triển khai phòng tỷ lệ 1/50 | Tool tự tạo kiểu M-Dim_1.50 cùng mẫu (in ra dim cùng cỡ với 1/100); số dim phía dưới không chạm mép sàn |
+| 859 | File có sẵn kiểu M-Dim_1.100 bạn đã chỉnh (vd. đổi màu chữ): ⊢ Dim tự động | Tool dùng nguyên kiểu của bạn, KHÔNG sửa lại thông số |
 
 ## G. Gửi kết quả cho Claude
 

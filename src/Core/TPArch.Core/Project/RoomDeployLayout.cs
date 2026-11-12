@@ -657,6 +657,12 @@ namespace TPArch.Core.Project
         /// <summary>Lệch hướng cạnh cũ so với hướng nhìn đã lưu tối đa để giữ cạnh (độ).</summary>
         public const double KeepAngle = 20;
 
+        /// <summary>
+        /// Dim phía dưới hình: số nằm GIỮA đường dim và hình (DIMTAD = trên) → đường dim lùi thêm (× cao chữ) cho chữ 2,5 mm + khoảng hở 1 mm của kiểu dim mẫu
+        /// M-Dim (người dùng chốt 11/11) không chạm mép hình. Dim bên trái chữ quay ra ngoài, không cần.
+        /// </summary>
+        public const double BottomDimTextRoom = 0.5;
+
         /// <summary>Chiều cao mặt cắt mặt bằng phòng (trên sàn hoàn thiện).</summary>
         public const double PlanCutHeight = 1000;
 
@@ -1457,7 +1463,7 @@ namespace TPArch.Core.Project
                 }
             }
 
-            double row = b0 - gap;
+            double row = b0 - gap - (t * BottomDimTextRoom);
             Rows(view, Distinct(bottomStations), new List<double> { leftOuter, ra0, ra1, rightOuter }, s => (u * s) + (v * row), v * -1, t, analysis.AxisAngle);
 
             // Phía trái (theo v).
@@ -1787,7 +1793,7 @@ namespace TPArch.Core.Project
                 upper.HasValue ? slabAbove : 0, upper.HasValue ? Y(upper.Value) : double.NaN, t);
 
             // 7. Dim phân cấp (TK13): trong = chi tiết (cửa, bậu), ngoài = tổng thể; phía dưới: tường cắt · thông thủy · cửa → tổng.
-            double dimBottom = view.BodyMin.Y - gap;
+            double dimBottom = view.BodyMin.Y - gap - (t * BottomDimTextRoom);
             if (deploy.ShowDims && e.ShowDims)
             {
                 Chain(view, Distinct(xs), x => new Vector2(x, dimBottom), new Vector2(0, -1), t, 0, total: true);

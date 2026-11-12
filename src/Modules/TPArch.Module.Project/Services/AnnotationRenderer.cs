@@ -19,7 +19,7 @@ namespace TPArch.Module.Project.Services
 {
     /// <summary>
     /// Chú thích tự động của một mặt bằng (R6b, spec docs/specs/project/annotations.md): bộ dim (3 lớp mỗi phía, dim AutoCAD thật theo
-    /// kiểu dim TPA_DIM_&lt;tỷ lệ&gt;) và bộ tag (mã kiểu tường có khung, mã kiểu cửa). Block đặt tại gốc + góc của lưới, nội dung toạ độ lưới,
+    /// kiểu dim mẫu M-Dim_1.&lt;tỷ lệ&gt;) và bộ tag (mã kiểu tường có khung, mã kiểu cửa). Block đặt tại gốc + góc của lưới, nội dung toạ độ lưới,
     /// đọc tường thuộc lưới đó (tâm nằm trong khung bao lưới). ⟳ = vẽ lại, bám lưới nếu người dùng dời mặt bằng.
     /// </summary>
     internal sealed partial class ViewRenderer
@@ -114,7 +114,7 @@ namespace TPArch.Module.Project.Services
             ObjectId style = EnsureDimStyle(scale);
             ObjectId layer = Layer(LayerIds.Dim);
             double foot = space; // chân đường gióng dài 1 × dimspace về phía công trình (người dùng 24/10)
-            double t = TextHeight;
+            double t = DimStyles.TextHeight(_tr, style, TextHeight); // cỡ chữ THẬT của kiểu dim (kiểu có sẵn trong bản vẽ có thể khác mẫu)
             GridOverhangNeeds need = AnnotationRules.RequiredAxisOverhangs(local, chains, space, options);
             AnnotationRules.RequiredFanOverhangs(local, fans, space, need, options);
             DimOverhangNeeds.Raise(need);
@@ -407,41 +407,8 @@ namespace TPArch.Module.Project.Services
             return blockId;
         }
 
-        /// <summary>Kiểu dim của tool theo tỷ lệ: chữ 2,5 mm trên đường dim, gạch chéo 1 mm, số nguyên mm, chữ theo kiểu chữ hiện hành.</summary>
-        private ObjectId EnsureDimStyle(double scale)
-        {
-            string name = "TPA_DIM_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
-            var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
-            if (table.Has(name))
-            {
-                return table[name];
-            }
-
-            var style = new DimStyleTableRecord
-            {
-                Name = name,
-                Dimscale = scale,
-                Dimtxt = 2.5,
-                Dimtsz = 1.0,
-                Dimasz = 1.0,
-                Dimdle = 1.0,
-                Dimexo = 0.6,
-                Dimexe = 1.2,
-                Dimgap = 0.8,
-                Dimdec = 0,
-                Dimtad = 1,
-                Dimtix = true,
-                Dimtih = false,
-                Dimtoh = false,
-                Dimlunit = 2,
-                Dimzin = 8,
-                Dimtxsty = _db.Textstyle,
-            };
-            table.UpgradeOpen();
-            ObjectId id = table.Add(style);
-            _tr.AddNewlyCreatedDBObject(style, true);
-            return id;
-        }
+        /// <summary>Kiểu dim mẫu theo tỷ lệ (M-Dim_1.&lt;tỷ lệ&gt; — người dùng chốt 11/11); bản vẽ có sẵn kiểu cùng tên → dùng nguyên.</summary>
+        private ObjectId EnsureDimStyle(double scale) => DimStyles.Ensure(_tr, _db, _settings.Dim?.Style ?? new DimStyleSpec(), scale);
 
         /// <summary>Tường có tâm (đoạn đầu) nằm trong khung bao của lưới — đổi sang toạ độ lưới.</summary>
         private List<Wall> PlanWalls(PlacedGrid placed)
