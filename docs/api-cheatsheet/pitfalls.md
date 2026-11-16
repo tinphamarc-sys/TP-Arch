@@ -120,3 +120,7 @@
 - 2026-11-11 — Kiểu dim mẫu cần đầu `_ARCHTICK` mà bản vẽ chưa có block — đặt tạm DIMBLK = "_ARCHTICK" (`ArrowBlocks.Get`) NGAY TRONG giao dịch ⟳ vẫn tạo được block
   (đã thử AutoCAD 2021 trên bản sao đã PURGE), trả DIMBLK cũ trong finally không để override. Dự phòng: không tạo được → DIMTSZ + XData `TPA_DIM_NOARROW`, lần sau
   `DimStyles.Ensure` gắn lại. Xóa kiểu dim hết dùng: `db.Purge(ids)` trong cùng giao dịch đã xóa dim cũ — dim đã Erase không còn giữ kiểu.
+- 2026-11-12 — XCLIP bằng .NET cho bản chèn CẤP NGOÀI CÙNG vừa tạo trong cùng giao dịch: `SpatialFilter` gán `Definition` trước khi vào bản vẽ → dữ liệu DXF đúng nhưng
+  không cắt trong phiên (REGEN / entmod không giúp; COPY của nó thì cắt). Gán `Definition` SAU khi bộ lọc vào bản vẽ → AutoCAD tự ghi ma trận ngược của bản chèn (đường cắt
+  phải theo toạ độ không gian chứa) và cắt, nhưng AutoCAD 2021 sập thất thường. Cách dùng: XCLIP như cũ (toạ độ định nghĩa, ma trận đơn vị) rồi `db.DeepCloneObjects` một bản
+  vào cùng không gian và xóa bản gốc (`DetailRenderer.CloneClipped`). `BlockTableRecord` mới có `Units` = inch → INSERT tay vào bản vẽ mm phóng 25,4: đặt `Units = db.Insunits`.

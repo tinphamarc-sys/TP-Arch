@@ -44,3 +44,10 @@ một chỗ không lan sang hình khác, và nhiều bản chép làm file nặn
   (biến đổi theo bản chèn GỐC của tầng). Đây là phần việc lớn nhất (B2).
 - Grip / mini panel / F1… chỉ dùng khi block đang mở (chốt câu 2); sửa xuyên block để sau nếu người dùng cần.
 - Bộ triển khai cũ (ADR-0016, nét rời) tự chuyển sang bản chèn + XCLIP ở lần ⟳ đầu sau khi tầng đã đóng block.
+
+## Ghi chú B4 (12/11)
+
+- Mặt bằng triển khai = bản chèn block nhóm cấp ngoài cùng ở Model + XCLIP. Bộ lọc `SpatialFilter` tạo mới cho bản chèn mới trong cùng giao dịch không có hiệu lực trong
+  phiên (dữ liệu DXF đúng; bản COPY thì cắt) → XCLIP rồi `DeepCloneObjects` một bản, xóa bản gốc (`DetailRenderer.CloneClipped`). Gán `Definition` sau khi bộ lọc vào
+  bản vẽ cũng cắt (AutoCAD tự ghi ma trận ngược của bản chèn, đường cắt khi đó theo toạ độ không gian chứa) nhưng làm AutoCAD 2021 sập thất thường — không dùng.
+- Đơn vị `BlockTableRecord.Units` của block nhóm = `Insunits` của bản vẽ.

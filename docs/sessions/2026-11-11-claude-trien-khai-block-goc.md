@@ -54,6 +54,19 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử lại AutoCAD 2021: dời nét tim ra ngoài khung lúc sửa → Lưu vẫn vào block (61); Trả khi đang sửa → dọn sạch 3 block + bản chụp; mở / lưu / tự mở như trước.
   Lỗi gặp: `new ObjectIdCollection(mảng rỗng)` ném IndexOutOfRange; Lưu tự Close trước Pack làm mất `members`.
 
+## B4 (12/11, người dùng: "lam tiep")
+- Gộp nhánh `claude/kieu-dim-mau` vào (B4 dùng kiểu dim mẫu); xung đột tài liệu giữ cả hai.
+- Core: `RoomDeployInput.GroupBlocks`, `RoomViewDrawing.Clip / Groups`, `DeployHatch.PreviewOnly`, `RoomDeployRules.LayerSpacingPaper` (d = 7), `NearestCrossing`;
+  `DeployMarkupRules.BoundaryOutline / Boundary` dùng chung với nét đứt; `Plan` theo block nhóm (nét chỉ xem trước, dim / trục cách đều d). 4 test mới (1318 xanh).
+- Cad / Project: `RoomDeployRenderer.ReadGroupBlocks / GroupInsert / DropReplacedEdits`, dấu nguồn có tên block nhóm; `DetailRenderer.GridEntryAt / CloneClipped`; đóng block
+  tầng lần đầu SAU khi bấm chỗ đặt rồi dựng lại hình; `GroupBlockSpaces.Pack` đặt `Units`.
+- Lỗi tìm được khi thử AutoCAD 2021 (tìm gốc, không vá triệu chứng): bản chèn mới + SpatialFilter mới trong cùng giao dịch → không cắt dù dữ liệu đúng (so DXF với XCLIP tay và
+  với bản COPY; REGEN / entmod không giúp); gán Definition sau → cắt nhưng sập 2/4 lần → chép bản chèn (DeepCloneObjects) rồi xóa bản gốc. Block nhóm đơn vị inch → INSERT
+  tay phóng 25,4.
+- Soát code (cad-api-reviewer): bản gốc đã xóa vẫn vào `_capture` → khóa `….1` + vẽ trùng khi sửa tay → append không qua `Add`; bắt lỗi khi chèn / cắt; đóng block
+  trước khi bấm chỗ đặt → Esc vẫn đóng → dời ra sau; nét sửa tay của bộ cũ chồng bản chèn → bỏ + cảnh báo; sai số chia cung chung với Core.
+- Thử AutoCAD 2021 sau sửa: ⟳ 1, 2; Mở / Lưu; Trả; dời riêng bản chèn + ⟳ — đúng (spec "Ghi chú B4"). Chưa thử bằng kịch bản: Triển khai phòng mới (máy bật mở bảng).
+
 ## Việc tiếp theo
-- B4: trích đoạn mặt bằng = bản chèn 3 block + XCLIP theo nét đứt (cách chỉnh ở mini panel), dim / bóng trục cách đều d; bộ cũ tự chuyển ở ⟳.
-- B4 dùng kiểu dim mẫu của nhánh `claude/kieu-dim-mau` → merge nhánh đó trước.
+- Người dùng thử F 860–878.
+- B5: mặt cắt / mặt đứng = block nhóm dựng từ mô hình; block sửa tay → giữ + báo.

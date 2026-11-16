@@ -549,6 +549,19 @@ namespace TPArch.Module.Project.Commands
                 return;
             }
 
+            // Lần đầu triển khai trên tầng → đóng block tầng TRƯỚC khi vẽ bộ (ADR-0022 câu 8; B4: mặt bằng triển khai là bản chèn block tầng cắt theo đường bao) — sau khi
+            // bấm chỗ đặt (Esc ở trên thì không đóng). Dựng lại hình để chỗ đặt / khung theo đúng hình sẽ vẽ (khổ, tỷ lệ giữ như đã chọn).
+            if (PackLevelFirstTime(ed, db, project, settings, result.Room, warnings) && drawing != null)
+            {
+                drawing = db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    RoomDeploySource? source = renderer.ReadDeploySource(deploy);
+                    return source is null ? null : renderer.BuildDeploy(source, deploy.Clone());
+                }) ?? drawing;
+                perView = perView && drawing.Sheets.Count > 0;
+            }
+
             Point3d picked = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
             var sheetOrigin = new Vector2(picked.X, picked.Y);
             Vector2 at = sheetOrigin;
@@ -623,16 +636,17 @@ namespace TPArch.Module.Project.Commands
                 + ", 1:" + scale.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
                 + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
             TPArch.UI.Feedback.Toasts.Success($"Đã triển khai {result.Room.Number} {result.Room.Name}".Trim());
-            PackLevelFirstTime(ed, db, project, settings, result.Room, warnings);
             PrintWarnings(ed, warnings);
         }
 
-        /// <summary>Triển khai lần đầu trên tầng → đóng block tầng (ADR-0022, câu chốt 8). Lỗi chỉ thành cảnh báo — bộ triển khai đã tạo xong.</summary>
-        private static void PackLevelFirstTime(Editor ed, Database db, ProjectModel project, ProjectSettings settings, Room room, List<string> warnings)
+        /// <summary>
+        /// Triển khai lần đầu trên tầng → đóng block tầng (ADR-0022, câu chốt 8) trước khi vẽ bộ. Lỗi chỉ thành cảnh báo — bộ vẫn tạo (vẽ nét như cũ). Trả true khi vừa đóng.
+        /// </summary>
+        private static bool PackLevelFirstTime(Editor ed, Database db, ProjectModel project, ProjectSettings settings, Room room, List<string> warnings)
         {
             if (room.Boundary.Count == 0)
             {
-                return;
+                return false;
             }
 
             var center = new Vector2(room.Boundary.Average(v => v.X), room.Boundary.Average(v => v.Y));
@@ -643,6 +657,7 @@ namespace TPArch.Module.Project.Commands
                 {
                     ed.WriteMessage($"\nTP-Arch: lần đầu triển khai trên tầng này — đã đóng block tầng: {string.Join(", ", packed.Packed.Keys)}. Sửa tường: bấm block tầng → Sửa.");
                     ProjectRuntime.GroupEdit?.RaiseChanged();
+                    return true;
                 }
             }
             catch (System.Exception ex)
@@ -650,6 +665,8 @@ namespace TPArch.Module.Project.Commands
                 ProjectRuntime.Logger?.Error("Đóng block tầng sau triển khai phòng.", ex);
                 warnings.Add("Chưa đóng được block tầng (" + ex.Message + ") — bộ triển khai vẫn tạo; dùng Ribbon › Đóng block tầng.");
             }
+
+            return false;
         }
     }
 }

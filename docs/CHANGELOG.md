@@ -7,6 +7,7 @@
 ## Chưa phát hành
 
 - Mặt bằng tầng đóng thành block có tên theo quy trình triển khai (vd. KIMTON-MBT1-TUONG / -TRUC / -VATDUNG, gốc tại giao trục 1-A): Ribbon › Đóng block tầng / Trả block tầng; ô Mã dự án ở tab Dự án, mẫu tên ở ⚙ Tiêu chuẩn › Đặt tên. Dim tự động, mặt cắt, triển khai, thống kê vẫn đọc đúng sau khi đóng.
+- Mặt bằng trong bộ triển khai phòng nay là bản chèn của chính block tầng (Tường / Hệ trục / Vật dụng), cắt theo đường bao ôm phòng — sửa block tầng là mặt bằng triển khai đổi theo; dim và bóng trục xếp cách đều 7 mm giấy ngoài đường bao. Bộ cũ tự chuyển khi bấm ⟳.
 - Sửa mặt bằng đã đóng block bằng tool: bấm block tầng → Sửa (hoặc cứ bấm Vẽ tường / Đặt cửa / cột / đồ — tool tự mở), sửa như thường, xong bấm nút Lưu ở đầu palette. Triển khai phòng lần đầu trên một tầng tự đóng block tầng đó.
 - Dim của tool (dim tự động mặt bằng, dim triển khai phòng) dùng kiểu dim mẫu M-Dim_1.<tỷ lệ> theo kiểu M-Dim_1.100 của bạn: chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám. Bản vẽ đã có kiểu cùng tên thì tool dùng nguyên; bản vẽ cũ đổi sau khi bấm ⟳.
 

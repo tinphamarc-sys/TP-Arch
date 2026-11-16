@@ -268,14 +268,17 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Lưới trục (block lưới trong Model) có khung bao chứa tâm vùng trích.</summary>
-        private PlacedGrid? PlacedGridAt(Vector2 point)
+        private PlacedGrid? PlacedGridAt(Vector2 point) => GridEntryAt(point)?.Grid;
+
+        /// <summary>Như <see cref="PlacedGridAt"/>, kèm id block lưới (neo) — tra block nhóm của lưới (ADR-0022).</summary>
+        private (ObjectId Id, PlacedGrid Grid)? GridEntryAt(Vector2 point)
         {
             double radius = GridRenderer.BubbleRadius(_settings);
             foreach (var entry in AllGrids())
             {
                 if (ViewRules.Contains(entry.Grid, radius, point))
                 {
-                    return entry.Grid;
+                    return entry;
                 }
             }
 
@@ -295,7 +298,6 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>XCLIP block lồng theo đa giác (toạ độ định nghĩa block = toạ độ thật của mặt bằng).</summary>
         /// <summary>
         /// Khung XCLIP của bản chép (trích đoạn, bản vẽ kịch bản) ẩn hẳn — không hiện, không in (người dùng chốt 24/10: XCLIPFRAME = 0).
         /// Cố ý KHÔNG trả lại giá trị cũ: XCLIPFRAME lưu theo bản vẽ, là thiết lập hiển thị người dùng chọn; chỉ đặt khi khác 0.
@@ -309,6 +311,7 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>XCLIP block lồng theo đa giác (toạ độ định nghĩa block — bộ lọc có ma trận đơn vị). Bản chèn cấp ngoài cùng: thêm <see cref="CloneClipped"/>.</summary>
         private void Clip(BlockReference nested, IReadOnlyList<Vector2> polygon)
         {
             HideClipFrame();
@@ -320,6 +323,30 @@ namespace TPArch.Module.Project.Services
 
             var definition = new SpatialFilterDefinition(points, Vector3d.ZAxis, 0.0, 0.0, 0.0, true);
             var filter = new SpatialFilter { Definition = definition };
+            AttachFilter(nested, filter);
+        }
+
+        /// <summary>
+        /// Bản chèn CẤP NGOÀI CÙNG vừa XCLIP (<see cref="Clip"/>) → chép một bản (như lệnh COPY) rồi xóa bản vừa tạo; trả bản chép (mở để ghi).
+        /// Đã thử AutoCAD 2021 (12/11, mặt bằng triển khai theo block nhóm — ADR-0022 B4): bộ lọc tạo mới trong phiên có dữ liệu ĐÚNG nhưng bản chèn không cắt (REGEN,
+        /// entmod cũng không); bản COPY của nó thì cắt (bộ lọc được chép qua bộ ghi / đọc như lúc mở file). Gán <c>Definition</c> sau khi bộ lọc vào bản vẽ thì cắt được
+        /// nhưng AutoCAD thỉnh thoảng sập — không dùng. Block lồng trong block ẩn danh (trích đoạn, kịch bản) không bị (bản chèn ngoài vẽ lại từ đầu).
+        /// </summary>
+        private Entity CloneClipped(BlockTableRecord space, BlockReference reference)
+        {
+            var ids = new ObjectIdCollection();
+            ids.Add(reference.ObjectId);
+            using (var map = new IdMapping())
+            {
+                _db.DeepCloneObjects(ids, space.ObjectId, map, false);
+                ObjectId cloneId = map[reference.ObjectId].Value;
+                reference.Erase();
+                return (Entity)_tr.GetObject(cloneId, OpenMode.ForWrite);
+            }
+        }
+
+        private void AttachFilter(BlockReference nested, SpatialFilter filter)
+        {
             if (nested.ExtensionDictionary.IsNull)
             {
                 nested.CreateExtensionDictionary();

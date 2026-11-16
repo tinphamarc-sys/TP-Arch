@@ -954,6 +954,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 869 | Tầng đã đóng, KHÔNG mở: bấm Vẽ tường ở tab Tường | Tool tự mở block tầng đang vẽ (thông báo + nút Lưu ở đầu palette), vẽ được ngay; xong bấm Lưu |
 | 870 | Tầng CHƯA đóng block: Triển khai phòng lần đầu | Sau khi đặt bộ triển khai, dòng lệnh báo đã đóng block tầng (3 block); lần triển khai sau trên cùng tầng không đóng lại |
 | 871 | Đang sửa: Ctrl+Z ngay sau Mở để sửa | Về lại trạng thái đã đóng (nút Lưu ở đầu palette tắt) |
+| 872 | File có bộ triển khai phòng cũ: Đóng block tầng của tầng đó, bấm ⟳ | Mặt bằng phòng của bộ chỉ còn đúng phòng đó (phòng bên cạnh biến mất), cắt theo đường bao bo góc ôm phòng (không thấy đường bao); bấm vào tường trong mặt bằng triển khai → chọn cả block …-MBT1-TUONG |
+| 873 | Như 872: nhìn dim + bóng trục | Hàng dim 1 cách mép cắt 7 mm giấy, hàng 2 cách thêm 7 mm; nét trục từ mép cắt ra, bóng trục ngoài hàng dim ngoài cùng; không còn bóng trục đôi |
+| 874 | Mini panel nét đứt (bấm nét đứt ở mặt bằng gốc): đổi Cách tường từ 6 lên 10 | Vùng cắt của mặt bằng triển khai rộng ra theo, dim / bóng trục lùi ra theo |
+| 875 | Tầng chưa đóng block: Triển khai phòng mới (bấm trong phòng, bấm chỗ đặt) | Dòng lệnh báo đã đóng block tầng; mặt bằng của bộ mới là bản chèn block cắt theo đường bao (như 872). Thử lại trên tầng khác nhưng Esc ở bước bấm chỗ đặt → tầng KHÔNG bị đóng block |
+| 876 | Tầng đã đóng: Mở block tầng (hoặc REFEDIT), dời một vách trong phòng, Lưu | Mặt bằng gốc VÀ mặt bằng triển khai đổi theo (cùng một block) |
+| 877 | Ribbon › Trả block tầng, rồi ⟳ | Mặt bằng triển khai vẽ lại bằng nét như trước |
+| 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
 | 858 | File MỚI (chưa có kiểu M-Dim): Triển khai phòng tỷ lệ 1/50 | Tool tự tạo kiểu M-Dim_1.50 cùng mẫu (in ra dim cùng cỡ với 1/100); số dim phía dưới không chạm mép sàn |

@@ -261,6 +261,94 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(new Vector2(2000, 1500), plan.ModelOrigin);
         }
 
+        /// <summary>Box + lưới chữ nhật (trục 1 … 5 cách 3600 tại x = 0, trục A … D cách 3000 tại y = 0) + đủ 3 block nhóm của tầng (ADR-0022 B4).</summary>
+        private static RoomDeployInput Grouped()
+        {
+            RoomDeployInput input = Box();
+            input.Grid = TPArch.Core.Tests.Grids.GridTestData.Rectangle();
+            input.GroupBlocks = new List<string> { GroupBlockGroups.Walls, GroupBlockGroups.Grid, GroupBlockGroups.Furniture };
+            var bed = new DeployFurniture { Id = "f1", Name = "Giường" };
+            bed.Footprint.AddRange(new[] { new Vector2(1000, 500), new Vector2(3000, 500), new Vector2(3000, 2500), new Vector2(1000, 2500) });
+            bed.Position = new Vector2(2000, 1500);
+            input.Furniture.Add(bed);
+            return input;
+        }
+
+        [Fact]
+        public void Grouped_Plan_Inserts_Group_Blocks_Clipped_By_Room_Boundary()
+        {
+            RoomViewDrawing plan = RoomDeployRules.Build(Grouped(), new RoomDeploy()).Views[0];
+
+            Assert.Equal(new[] { GroupBlockGroups.Walls, GroupBlockGroups.Grid, GroupBlockGroups.Furniture }, plan.Groups);
+            Assert.NotNull(plan.Clip);
+            Assert.True(plan.Clip!.Closed);
+            // Đường bao = mặt ngoài tường (200) + 6 mm giấy × 50 = 500 quanh lòng phòng 4000 × 3000 (cục bộ: tâm phòng là gốc).
+            List<Vector2> path = DeployMarkupRules.Flatten(plan.Clip, 1);
+            Assert.Equal(-2500, path.Min(p => p.X), 0);
+            Assert.Equal(2500, path.Max(p => p.X), 0);
+            Assert.Equal(-2000, path.Min(p => p.Y), 0);
+            Assert.Equal(2000, path.Max(p => p.Y), 0);
+            // Tường / cột / đồ nằm trong block → nét chỉ để xem trước, không chèn lại đồ.
+            Assert.All(plan.Lines.Where(l => l.Source.Kind == SolidKinds.Wall || l.Source.Kind == "opening"), l => Assert.True(l.PreviewOnly));
+            Assert.All(plan.Hatches, h => Assert.True(h.PreviewOnly));
+            Assert.Empty(plan.Blocks);
+            Assert.Single(plan.Footprints);
+        }
+
+        [Fact]
+        public void Grouped_Plan_Without_Grid_Or_Furniture_Template_Skips_Those_Groups()
+        {
+            RoomDeployInput input = Grouped();
+            input.Grid = null;
+            var deploy = new RoomDeploy();
+            deploy.PlanTemplateIds.Add("t1");
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy, new[] { ("t1", "Lát sàn") });
+
+            Assert.Equal(new[] { GroupBlockGroups.Walls, GroupBlockGroups.Furniture }, drawing.Views[0].Groups);
+            RoomViewDrawing floor = drawing.Views.Single(v => v.Kind == RoomViewDrawing.ScenarioKind);
+            Assert.Equal(new[] { GroupBlockGroups.Walls }, floor.Groups);
+            Assert.NotNull(floor.Clip);
+        }
+
+        [Fact]
+        public void Grouped_Plan_Spaces_Boundary_Dims_And_Bubbles_By_D()
+        {
+            RoomViewDrawing plan = RoomDeployRules.Build(Grouped(), new RoomDeploy()).Views[0];
+            double d = RoomDeployRules.LayerSpacingPaper * 50;
+            double boundaryBottom = DeployMarkupRules.Flatten(plan.Clip!, 1).Min(p => p.Y);
+
+            // Hàng dim dưới: hàng 1 cách đường bao 1d, mỗi hàng sau +1d.
+            List<double> rows = plan.Dims.Where(x => !x.Vertical).Select(x => Math.Round(x.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
+            Assert.True(rows.Count >= 2);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                Assert.Equal(boundaryBottom - (d * (i + 1)), rows[i], 3);
+            }
+
+            // Trục dọc: đoạn từ đường bao ra đầu nét, đầu nét cách hàng dim ngoài cùng 1d; trong đường bao không vẽ (nằm trong block TRUC).
+            List<DeployLine> vertical = plan.Lines.Where(l => l.Kind == DeployStroke.Axis && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6).ToList();
+            Assert.Equal(2, vertical.Count); // trục 1 (x = 0) và 2 (x = 3600) cắt đường bao −500 … 4500
+            foreach (DeployLine axis in vertical)
+            {
+                double top = Math.Max(axis.Line.Start.Y, axis.Line.End.Y);
+                double bottom = Math.Min(axis.Line.Start.Y, axis.Line.End.Y);
+                Assert.Equal(boundaryBottom, top, 3);
+                Assert.Equal(rows.Last() - d, bottom, 3);
+            }
+
+            Assert.Equal(plan.Lines.Count(l => l.Kind == DeployStroke.Axis), plan.Symbols.Count(y => y.Kind == DeploySymbolKinds.GridBubble));
+        }
+
+        [Fact]
+        public void Nearest_Crossing_Finds_Entry_Closest_To_Segment_Start()
+        {
+            var square = new List<Vector2> { new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10) };
+
+            Assert.Equal(new Vector2(5, 0), RoomDeployRules.NearestCrossing(new Segment2(new Vector2(5, -5), new Vector2(5, 20)), square));
+            Assert.Null(RoomDeployRules.NearestCrossing(new Segment2(new Vector2(20, -5), new Vector2(20, 20)), square));
+        }
+
         [Fact]
         public void Room_Tag_Avoids_Furniture()
         {

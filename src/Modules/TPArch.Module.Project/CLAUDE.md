@@ -144,3 +144,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `IsModelSpace`, không chỉ Model / IsLayout. Chú thích (khung, dim, tag, ký hiệu) vẫn ở Model.
 - Kiểu dim mẫu (11/11, spec annotations.md "Kiểu dim mẫu"): `AnnotationRenderer.EnsureDimStyle` = `TPArch.Cad.AutoCAD.DimStyles.Ensure` (Core `DimStyleSpec`, `settings.Dim.Style`) cho MỌI dim
   (dim tự động + triển khai); kiểu có sẵn cùng tên dùng nguyên. `DimStyles.PurgeLegacy` cuối ⟳ (`UpdateAll`) + `TPA_DIM_AUTO`. Dim triển khai phía dưới lùi `RoomDeployRules.BottomDimTextRoom`.
+- Block nhóm B4 (12/11, spec room-deploy "Ghi chú B4"): mặt bằng triển khai theo block nhóm — `RoomDeployRenderer.ReadGroupBlocks` (tầng phòng + lưới chứa phòng; đang sửa →
+  bản chụp), `GroupInsert` (biến đổi như hình, XCLIP + `DetailRenderer.CloneClipped` — bản chèn cấp ngoài cùng PHẢI chép lại mới cắt trong phiên), Core `RoomViewDrawing.Clip / Groups`.

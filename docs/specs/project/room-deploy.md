@@ -430,5 +430,26 @@ Người dùng duyệt kế hoạch 11/11 ("làm đi") → làm B1 + B2 trước
   (NOD `TPA_GROUPBLOCK_OFF`) → Triển khai phòng không tự đóng lại, Đóng bằng tay bỏ dấu. Biết trước: lệnh tự mở ngay đầu lệnh — Esc ở lời nhắc đầu vẫn để tầng mở (nút
   Lưu hiện ở đầu palette); lưu file khi đang sửa vẫn an toàn (trạng thái nằm trong DWG) nhưng chưa nhắc.
 - Còn lại (B4–B7): trích đoạn mặt bằng = bản chèn 3 block + XCLIP; mặt cắt block nhóm; tỷ lệ / khổ + mini panel khung tên; quét đối tác trong block.
+
+### Ghi chú B4 (đã code 12/11 — người dùng: "lam tiep")
+
+- **Mặt bằng triển khai theo block nhóm**: tầng của phòng đã đóng block (trên đúng lưới chứa phòng) → mặt bằng phòng của bộ (và mặt bằng kịch bản trong bộ) KHÔNG vẽ lại nét
+  tường / cửa / cột / đồ nữa mà chèn block nhóm: Tường luôn, Hệ trục khi có lưới, Vật dụng khi hình có đồ (kịch bản tên có "lát" / "trần" không chèn Vật dụng). Bản chèn cùng
+  biến đổi với hình (thật → mô hình theo lưới → cục bộ → chỗ đặt), layer 0, XCLIP theo **đường bao cắt** = hình phòng nới ra mặt ngoài tường + "Cách tường" của mini panel nét
+  đứt (mm giấy × tỷ lệ của bộ), bo góc theo "Bo góc" (Core `DeployMarkupRules.Boundary` — dùng chung với nét đứt mặt bằng gốc). Đường bao không vẽ (XCLIPFRAME = 0).
+  Tầng chưa đóng / đã Trả block → vẽ nét như cũ. Đang Mở để sửa → bản chèn trỏ bản chụp `$TAM`, Lưu trỏ lại.
+- **Các lớp cách đều d = 7 mm giấy** (`RoomDeployRules.LayerSpacingPaper`, = DIMDLI kiểu dim mẫu): hàng dim 1 cách đường bao 1d, mỗi hàng sau +1d; nét trục chỉ vẽ đoạn từ
+  đường bao ra (phần trong nằm ở block TRUC), đầu nét cách hàng dim ngoài cùng 1d, rồi bóng. Trục không cắt đường bao (phòng chữ L) → bỏ. Chỉ dim phía dưới + trái (như cũ).
+- **Bộ cũ tự chuyển ở ⟳**: dấu nguồn của bộ có thêm tên block nhóm → đóng / trả block tầng là bộ cần vẽ lại. Nét tường / cửa / cột / đồ đã sửa tay của bộ cũ (đang giữ) bị bỏ
+  khi chuyển (nay nằm trong block) + cảnh báo; nét trục / dim / ký hiệu sửa tay vẫn giữ. Dời / xoay riêng bản chèn block nhóm của bộ = sửa tay → ⟳ giữ (khóa `plan/G/TUONG`…).
+- **Triển khai lần đầu**: đóng block tầng SAU khi bấm chỗ đặt (Esc trước đó không đóng), dựng lại hình rồi mới vẽ bộ → bộ đầu tiên đã theo block nhóm.
+- **XCLIP bản chèn cấp ngoài cùng** (đã thử AutoCAD 2021): bộ lọc gán `Definition` trước khi vào bản vẽ (như trích đoạn cũ) có dữ liệu ĐÚNG nhưng bản chèn mới trong cùng
+  giao dịch không cắt (REGEN, entmod không giúp) còn bản COPY của nó thì cắt; gán sau khi vào bản vẽ thì cắt nhưng AutoCAD thỉnh thoảng sập. → `DetailRenderer.CloneClipped`:
+  XCLIP như cũ rồi `DeepCloneObjects` một bản và xóa bản vừa tạo. Block lồng trong block ẩn danh (trích đoạn, kịch bản) không bị.
+- Block nhóm nay có đơn vị = đơn vị bản vẽ (trước: inch → đối tác INSERT tay bị phóng 25,4 lần); block đóng trước bản này đổi ở lần Đóng / Lưu sau.
+- Đã thử AutoCAD 2021 (kịch bản, file thử không lưu): Đóng + ⟳ → 3 bản chèn cắt đúng phòng P1, phòng bên cạnh biến mất, dim 2 hàng cách 1d, bóng 1 / 2 / A / B ngoài; ⟳ lần 2
+  không thừa; Mở sửa → bản chụp, Lưu → block; Trả + ⟳ → nét như cũ (496 nét); dời riêng bản chèn TUONG + ⟳ → giữ, không trùng. CHƯA thử bằng kịch bản: Triển khai phòng mới
+  (lệnh mở bảng) và lưới xoay / nút 1-A xa gốc.
+- Còn lại: B5 mặt cắt / mặt đứng block nhóm; B6 tỷ lệ / khổ + mini panel khung tên; B7 quét đối tác trong block.
 - (Trước B3) CHƯA: bấm / sửa tường bằng tool khi tầng đã đóng (đối tượng nằm trong block) — tạm thời: Trả block tầng → sửa → Đóng lại, hoặc REFEDIT. Vì vậy Triển khai
   phòng CHƯA tự đóng block (câu chốt 8 làm cùng B3). Tường / cửa vẽ mới khi tầng đã đóng nằm rời ở Model tới lần Đóng block tầng sau.

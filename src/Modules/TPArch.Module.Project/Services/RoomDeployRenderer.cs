@@ -36,6 +36,14 @@ namespace TPArch.Module.Project.Services
         /// <summary>Đồ nội thất → định nghĩa block để chèn lại trên mặt bằng triển khai.</summary>
         public Dictionary<string, ObjectId> FurnitureBlocks { get; } = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
 
+        /// <summary>
+        /// Block nhóm đã đóng của tầng phòng (ADR-0022 B4): nhóm (TUONG / TRUC / VATDUNG) → định nghĩa để chèn (đang mở sửa → bản chụp hình cũ; Lưu trỏ lại block thật).
+        /// </summary>
+        public Dictionary<string, ObjectId> GroupBlocks { get; } = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
+
+        /// <summary>Tên block nhóm theo nhóm — vào dấu nguồn (đóng / trả block tầng → bộ vẽ lại).</summary>
+        public SortedDictionary<string, string> GroupNames { get; } = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
         public double ModelAngle => Grid?.Angle ?? 0;
 
         public Vector2 ToModel(Vector2 world) => Grid is null ? world : ViewRendererMath.ToLocal(world, Grid.Origin, Grid.Angle);
@@ -171,6 +179,9 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal sealed partial class ViewRenderer
     {
+        /// <summary>Thẻ nguồn của bản chèn block nhóm trong mặt bằng triển khai (ADR-0022 B4).</summary>
+        internal const string GroupSourceKind = "group";
+
         private const string DeployComment = "TP-Arch: neo bộ triển khai phòng — dời neo rồi ⟳ là cả bộ dời theo; các nét của bộ là đối tượng rời có thẻ TPA_REPR";
 
         /// <summary>Thực thể vừa thêm (để gắn thẻ ký hiệu nhiều nét như ký hiệu cos); null = không ghi.</summary>
@@ -228,6 +239,12 @@ namespace TPArch.Module.Project.Services
             var anchorAt = new Vector2(reference.Position.X, reference.Position.Y);
             Vector2 origin = anchorAt - anchorLocal;
             Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits);
+            int replaced = DropReplacedEdits(drawing, kept);
+            if (replaced > 0)
+            {
+                Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: mặt bằng nay là bản chèn block tầng — bỏ {replaced} nét tường / đồ đã sửa tay (sửa trong block tầng).");
+            }
+
             if (kept.Count > 0)
             {
                 Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: giữ {kept.Count} nét đã sửa tay (Triển khai phòng › Cập nhật › \"Vẽ lại cả nét sửa tay\" để bỏ).");
@@ -420,6 +437,13 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            // Block nhóm trước (nằm dưới dim / ký hiệu).
+            foreach (string group in view.Groups)
+            {
+                string captured = group;
+                Put($"{key}/G/{group}", new DeploySource(GroupSourceKind, group), GroupSourceKind, () => GroupInsert(space, view, captured, o, source, scale));
+            }
+
             int index = 0;
             foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly))
             {
@@ -435,7 +459,7 @@ namespace TPArch.Module.Project.Services
             }
 
             index = 0;
-            foreach (DeployHatch hatch in view.Hatches)
+            foreach (DeployHatch hatch in view.Hatches.Where(h => !h.PreviewOnly))
             {
                 DeployHatch captured = hatch;
                 Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, () => Fill(space, captured, o, scale));
@@ -1061,8 +1085,14 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            PlacedGrid? grid = PlacedGridAt(world.Label);
+            (ObjectId Id, PlacedGrid Grid)? gridEntry = GridEntryAt(world.Label);
+            PlacedGrid? grid = gridEntry?.Grid;
             var source = new RoomDeploySource { Room = world, Grid = grid };
+            if (gridEntry != null)
+            {
+                ReadGroupBlocks(source, world, gridEntry.Value.Id.Handle.Value);
+            }
+
             Room model = world.Clone();
             model.Boundary = world.Boundary.Select(v => source.ToModel(new Vector2(v.X, v.Y))).Select(p => new RoomVertex(p.X, p.Y)).ToList();
             Vector2 label = source.ToModel(world.Label);
@@ -1109,11 +1139,107 @@ namespace TPArch.Module.Project.Services
                 UpperLevelElevation = above,
                 WallMargin = WallMargin(world, allWalls),
                 LevelName = level?.Name ?? string.Empty,
+                GroupBlocks = source.GroupBlocks.Keys.ToList(),
             };
 
             source.TemplateList = ViewTemplateStore.Read(_tr, _db, out _);
             source.Templates = source.TemplateList.Select(t => (t.Id, t.Name)).ToList();
             return source;
+        }
+
+        /// <summary>Block nhóm của tầng phòng trên lưới <paramref name="gridHandle"/> (ADR-0022 B4); đang mở sửa → bản chụp (nếu còn).</summary>
+        private void ReadGroupBlocks(RoomDeploySource source, Room world, long gridHandle)
+        {
+            if (string.IsNullOrEmpty(world.LevelId))
+            {
+                return;
+            }
+
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            foreach ((ObjectId id, GroupBlockData data) in GroupBlockSpaces.Definitions(_tr, _db))
+            {
+                if (data.GridHandle != gridHandle || !string.Equals(data.LevelId, world.LevelId, StringComparison.Ordinal) || string.IsNullOrEmpty(data.Group))
+                {
+                    continue;
+                }
+
+                ObjectId target = id;
+                if (data.Editing && !string.IsNullOrEmpty(data.Snapshot) && table.Has(data.Snapshot) && !table[data.Snapshot].IsErased)
+                {
+                    target = table[data.Snapshot];
+                }
+
+                source.GroupBlocks[data.Group] = target;
+                source.GroupNames[data.Group] = ((BlockTableRecord)_tr.GetObject(id, OpenMode.ForRead)).Name;
+            }
+        }
+
+        /// <summary>
+        /// Bản chèn block nhóm vào mặt bằng triển khai (ADR-0022 B4): cùng biến đổi với nét của hình (thật → mô hình theo lưới → cục bộ → chỗ đặt), XCLIP theo đường bao.
+        /// Người không có tool sửa trong block (REFEDIT / BEDIT) → hình này đổi theo.
+        /// </summary>
+        private Entity? GroupInsert(BlockTableRecord space, RoomViewDrawing view, string group, Vector2 o, RoomDeploySource source, double scale)
+        {
+            if (view.Clip is null || !source.GroupBlocks.TryGetValue(group, out ObjectId blockId) || blockId.IsErased)
+            {
+                return null;
+            }
+
+            var record = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
+            Vector2 baseModel = source.ToModel(new Vector2(record.Origin.X, record.Origin.Y));
+            Vector2 at = o - view.ModelOrigin + baseModel;
+            var reference = new BlockReference(at.ToPoint3d(), blockId) { Rotation = -source.ModelAngle };
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = _db.LayerZero;
+            _tr.AppendTo(space, reference); // không qua Add → không vào _capture (bản này bị thay bằng bản chép bên dưới)
+            reference.SetByLayer();
+            try
+            {
+                Matrix3d toBlock = reference.BlockTransform.Inverse();
+                Clip(reference, DeployMarkupRules.Flatten(view.Clip, scale * 0.05).Select(p => // cùng sai số với đầu nét trục ở Core
+                {
+                    Point3d q = (p + o).ToPoint3d().TransformBy(toBlock);
+                    return new Vector2(q.X, q.Y);
+                }).ToList());
+                return CloneClipped(space, reference);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
+            {
+                // Không để lại bản chèn KHÔNG cắt (cả mặt bằng tầng) trong bộ.
+                if (!reference.IsErased)
+                {
+                    reference.Erase();
+                }
+
+                Warnings.Add($"Chưa chèn được block {group} vào mặt bằng triển khai ({ex.ErrorStatus}).");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Mặt bằng chuyển sang block nhóm (B4) mà bộ cũ còn nét tường / cửa / cột / đồ sửa tay (đang giữ) → nét đó nay nằm trong block, giữ lại sẽ chồng lên bản chèn → xóa,
+        /// trả số nét bỏ. Nét trục / dim / ký hiệu sửa tay vẫn giữ.
+        /// </summary>
+        private int DropReplacedEdits(RoomDeployDrawing drawing, Dictionary<string, long> kept)
+        {
+            var modelKinds = new HashSet<string>(StringComparer.Ordinal) { SolidKinds.Wall, SolidKinds.Column, "opening", "furniture" };
+            int dropped = 0;
+            foreach (RoomViewDrawing view in drawing.Views.Where(v => v.Groups.Count > 0))
+            {
+                string[] prefixes = { view.Key + "/L/", view.Key + "/H/", view.Key + "/B/" };
+                foreach (KeyValuePair<string, long> item in kept.Where(k => prefixes.Any(p => k.Key.StartsWith(p, StringComparison.Ordinal))).ToList())
+                {
+                    if (_db.TryGetObjectId(new Handle(item.Value), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForWrite, false, true) is Entity entity
+                        && DeployRepresentation.Read(entity) is DeployTag tag && modelKinds.Contains(tag.SourceKind))
+                    {
+                        entity.Erase();
+                        kept.Remove(item.Key);
+                        dropped++;
+                    }
+                }
+            }
+
+            return dropped;
         }
 
         /// <summary>Đồ nội thất quanh phòng: khung bao (toạ độ mô hình) + cách chèn lại block.</summary>
@@ -1225,6 +1351,11 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
+            foreach (KeyValuePair<string, string> group in source.GroupNames)
+            {
+                sb.Append("|g:").Append(group.Key).Append('=').Append(group.Value); // đóng / trả block tầng → vẽ lại theo cách mới (B4)
+            }
+
             return DeployFingerprint.Hash(sb.ToString());
         }
 

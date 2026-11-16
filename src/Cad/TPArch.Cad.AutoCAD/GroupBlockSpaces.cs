@@ -136,6 +136,12 @@ namespace TPArch.Cad.AutoCAD
             }
 
             var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
+            // Đơn vị block = đơn vị bản vẽ (mặc định của định nghĩa mới là inch → đối tác INSERT tay bị phóng 25,4 lần — thấy khi thử 12/11).
+            if (record.Units != db.Insunits)
+            {
+                record.Units = db.Insunits;
+            }
+
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);
             if (ids.Count > 0)
             {
@@ -292,7 +298,10 @@ namespace TPArch.Cad.AutoCAD
             }
             else
             {
-                var snapshot = new BlockTableRecord { Name = snapshotName, Origin = record.Origin, Comments = "TP-Arch: hình tạm của " + record.Name + " trong lúc sửa — tự xóa khi Lưu." };
+                var snapshot = new BlockTableRecord
+                {
+                    Name = snapshotName, Origin = record.Origin, Units = record.Units, Comments = "TP-Arch: hình tạm của " + record.Name + " trong lúc sửa — tự xóa khi Lưu.",
+                };
                 snapshotId = table.Add(snapshot);
                 tr.AddNewlyCreatedDBObject(snapshot, true);
             }
