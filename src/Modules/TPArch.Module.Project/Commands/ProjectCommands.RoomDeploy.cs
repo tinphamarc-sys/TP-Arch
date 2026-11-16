@@ -169,6 +169,11 @@ namespace TPArch.Module.Project.Commands
                         SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                         return ok;
                     });
+                    if (done)
+                    {
+                        DeploySheetSync.Sync(db, new[] { deploy.Id }); // tỷ lệ / khổ đổi → khung tên đi theo (B6b)
+                    }
+
                     ed.WriteMessage(done ? "\nTP-Arch: đã cập nhật bộ triển khai phòng." : "\nTP-Arch: chưa cập nhật được bộ triển khai.");
                     PrintWarnings(ed, warnings);
                     return;
@@ -198,6 +203,7 @@ namespace TPArch.Module.Project.Commands
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var warnings = new List<string>();
                 ViewUpdater.Prepare(db, project, warnings);
+                var redrawn = new List<string>();
                 int updated = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
@@ -214,6 +220,7 @@ namespace TPArch.Module.Project.Commands
                         if (renderer.UpdateRoomDeploy(reference, deploy))
                         {
                             count++;
+                            redrawn.Add(deploy.Id);
                         }
                     }
 
@@ -223,6 +230,7 @@ namespace TPArch.Module.Project.Commands
                 });
                 if (updated > 0)
                 {
+                    DeploySheetSync.Sync(db, redrawn); // khung tên đi theo tỷ lệ chung mới (B6) — chỉ bộ vừa vẽ lại: khung dời tay của bộ khác không bị kéo về
                     ed.WriteMessage($"\nTP-Arch: đã vẽ lại {updated} bộ triển khai phòng theo mô hình.");
                 }
 
@@ -233,6 +241,7 @@ namespace TPArch.Module.Project.Commands
         /// <summary>Ghi bộ sau khi đặt khung bản vẽ + vẽ lại ký hiệu mặt bằng gốc để ký hiệu trích đoạn có số hiệu khung vừa đặt (V3).</summary>
         private static void SaveWithSheets(Database db, ProjectModel project, ProjectSettings settings, ObjectId id, RoomDeploy deploy, List<string> warnings)
         {
+            RoomDeployRules.AttachSheetHandles(deploy); // khung vừa đặt → khung cần có (B6b)
             db.Run(tr => EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), RoomDeployStorage.Serializer.Wrap(deploy))); // khung đã đặt: ghi trước, chắc chắn
             try
             {
@@ -442,7 +451,7 @@ namespace TPArch.Module.Project.Commands
             PlanTemplateIds = ToolState.GetObject<List<string>>("deploy.templates") ?? new List<string>(),
             Paper = SheetPapers.Normalize(ToolState.GetString("deploy.paper", string.Empty)),
             Landscape = ToolState.GetFlag("deploy.landscape", true),
-            AutoScale = ToolState.GetFlag("deploy.autoScale", false),
+            AutoScale = ToolState.GetFlag("deploy.autoScale", true), // B6a: mặc định Tự (khổ chuẩn A3, tỷ lệ chung)
             Frame = ToolState.GetObject<DeployFrameSettings>("deploy.frame") ?? new DeployFrameSettings(),
             SheetPerView = ToolState.GetFlag("deploy.sheetPerView", true),
         };
@@ -614,6 +623,7 @@ namespace TPArch.Module.Project.Commands
                         if (handle != 0)
                         {
                             deploy.SheetHandles.Add(handle);
+                            deploy.SheetKeys.Add(view.Key); // khung nào của hình nào (B6b — mini panel khung tên)
                         }
                     }
 

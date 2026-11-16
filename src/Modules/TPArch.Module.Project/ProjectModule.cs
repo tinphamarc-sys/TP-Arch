@@ -166,6 +166,7 @@ namespace TPArch.Module.Project
                 "Công trình", "Trả block tầng", ProjectCommandNames.GroupUnpack,
                 "Chọn block tầng → tách tường / trục / vật dụng ra như trước"));
             // Vẽ lại chú thích tự chạy: hoãn khi đang REFEDIT / BEDIT (nét mới lọt vào block đang sửa — thấy 16/11).
+            host.RegisterService<ISheetContent>(new DeploySheetContent()); // B6b: mini panel khung tên của bộ triển khai
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.RoomDeploySync);
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewUpdate);
             host.AddRibbonButton(new RibbonButtonRegistration(

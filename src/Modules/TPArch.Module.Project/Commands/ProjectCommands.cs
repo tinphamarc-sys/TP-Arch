@@ -265,6 +265,7 @@ namespace TPArch.Module.Project.Commands
                 ProjectService.Write(tr, db, project);
                 return ViewUpdater.UpdateAll(tr, db, project, settings, warnings);
             });
+            DeploySheetSync.Sync(db); // cao trần / tầng đổi → tỷ lệ chung của bộ triển khai đổi → khung đi theo (B6)
 
             if (plans + marks > 0)
             {

@@ -967,6 +967,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 883 | Như 880 nhưng Cho khớp → gõ B | Mặt cắt dựng lại theo mặt bằng (bỏ phần kéo tay), cao trần phòng không đổi |
 | 884 | Đang REFEDIT block tường của tầng: sửa một vách, bấm ⟳ | Dòng lệnh "đang sửa block (REFEDIT / BEDIT) — đóng xong… rồi chạy lại", không vẽ gì; REFCLOSE lưu → bộ triển khai tự vẽ lại; block tường KHÔNG chứa nét dim / ký hiệu triển khai (BEDIT xem thử) |
 | 885 | Mặt cắt đã sửa tay, rồi đổi cao trần ở mặt bằng (tab Nội thất) | Mặt cắt giữ phần sửa tay + báo không khớp; Cho khớp B → mặt cắt theo cao trần mới |
+| 886 | Bộ triển khai cũ (mỗi hình một khung): bấm ⟳ | Mọi khung của bộ cùng khổ A3 và cùng một tỷ lệ (vd. mặt cắt trước ở 1:25 nay 1:50 như mặt bằng); khung xếp lại thành hàng, hình nằm giữa khung |
+| 887 | Triển khai phòng mới (bảng: khổ "Tự chọn", ô Tự bật) | Các khung A3 ngang, cùng một tỷ lệ chi tiết nhất mà mọi hình vừa |
+| 888 | Bấm chọn một khung bản vẽ của bộ | Bảng nhỏ "Khung bản vẽ BV-…" hiện: ô "Tự chọn khổ và tỷ lệ" đang bật, Khổ / Hướng / Tỷ lệ mờ |
+| 889 | Bỏ Tự, chọn Tỷ lệ 1:20 | Hình trong khung vẽ lại ở 1:20 (chữ / dim / ký hiệu đúng cỡ), khung đổi cỡ (A3 không vừa → khổ lớn hơn), các khung sau dời ra cho khỏi chồng |
+| 890 | Bật lại Tự | Hình và khung về khổ chuẩn + tỷ lệ chung của bộ |
+| 891 | Bấm chọn một khung bản vẽ KHÔNG thuộc bộ triển khai (khung đặt tay), đổi Khổ A2 | Khung đổi cỡ, giữ góc trái dưới; không có ô Tự |
+| 892 | Ctrl+Z một lần sau khi đổi ở bảng nhỏ | Khung + hình về như trước |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

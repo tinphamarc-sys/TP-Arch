@@ -210,6 +210,10 @@ namespace TPArch.Module.Project.Commands
                     SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                     return rebuild.Count + redraw.Count;
                 });
+                if (changed > 0)
+                {
+                    DeploySheetSync.Sync(db); // lề / cỡ chú thích đổi → hình đổi cỡ → khung tên đi theo (B6)
+                }
 
                 if (styleChanged)
                 {

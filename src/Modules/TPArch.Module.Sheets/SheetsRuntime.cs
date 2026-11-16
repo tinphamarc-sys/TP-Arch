@@ -13,5 +13,10 @@ namespace TPArch.Module.Sheets
         public static IProjectService? Project { get; set; }
 
         public static ITpaLogger? Logger { get; set; }
+
+        public static ITpaHost? Host { get; set; }
+
+        /// <summary>Mini panel khung bản vẽ (B6b).</summary>
+        public static SheetPanelHost? Panel { get; set; }
     }
 }

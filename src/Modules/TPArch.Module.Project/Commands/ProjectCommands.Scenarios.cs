@@ -239,6 +239,7 @@ namespace TPArch.Module.Project.Commands
                     ViewTemplateStore.Write(tr, db, result);
                     return ViewUpdater.UpdateAll(tr, db, project, settings, warnings).Plans;
                 });
+                DeploySheetSync.Sync(db); // khung tên bộ triển khai đi theo hình (B6)
 
                 ed.WriteMessage($"\nTP-Arch: đã lưu {result.Count} kịch bản, vẽ lại {views} khung nhìn.");
                 PrintWarnings(ed, warnings);

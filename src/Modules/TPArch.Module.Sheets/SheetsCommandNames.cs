@@ -14,5 +14,6 @@ namespace TPArch.Module.Sheets
         public const string Sync = "TPA_SHEET_SYNC";          // Đồng bộ khung tên sửa bằng lệnh AutoCAD — cả Model (ADR-0011 I7)
         public const string SyncAuto = "TPA_SHEET_SYNC_AUTO"; // Như trên, chỉ khung vừa sửa trong phiên (EditSync tự gửi)
         public const string Update = TpaCommandNames.SheetUpdate; // Vẽ lại khung tên + danh mục theo thông tin dự án
+        public const string Setup = "TPA_SHEET_SETUP";        // Đổi khổ / hướng / tỷ lệ khung từ mini panel khung tên (B6b)
     }
 }

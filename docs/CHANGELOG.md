@@ -7,6 +7,8 @@
 ## Chưa phát hành
 
 - Mặt bằng tầng đóng thành block có tên theo quy trình triển khai (vd. KIMTON-MBT1-TUONG / -TRUC / -VATDUNG, gốc tại giao trục 1-A): Ribbon › Đóng block tầng / Trả block tầng; ô Mã dự án ở tab Dự án, mẫu tên ở ⚙ Tiêu chuẩn › Đặt tên. Dim tự động, mặt cắt, triển khai, thống kê vẫn đọc đúng sau khi đóng.
+- Bộ triển khai phòng tự chọn tỷ lệ: khổ chuẩn A3 (đổi ở Mẫu), cả bộ một tỷ lệ chi tiết nhất mà mọi hình đều vừa; không vừa ở 1:100 thì lên khổ lớn hơn.
+- Bấm chọn một khung bản vẽ → bảng nhỏ đổi Khổ / Hướng / Tỷ lệ riêng bản vẽ đó (ô Tự để về tự chọn); hình của bộ triển khai vẽ lại theo tỷ lệ mới, các khung tự xếp lại.
 - Mặt cắt A–D của bộ triển khai phòng nay là block có tên (vd. KIMTON-MCA-P1-TUONG): sửa block (REFEDIT / BEDIT) mà lệch mặt bằng → thông báo "không khớp" có nút Cho khớp — chọn sửa mặt bằng theo mặt cắt (cao trần, lớp sàn / trần, cửa) hoặc dựng lại mặt cắt theo mặt bằng.
 - Sửa lỗi: đang REFEDIT / BEDIT mà tool tự vẽ lại bộ triển khai làm nét chú thích lọt vào block đang sửa — nay tool đợi đóng REFEDIT rồi mới vẽ lại.
 - Mặt bằng trong bộ triển khai phòng nay là bản chèn của chính block tầng (Tường / Hệ trục / Vật dụng), cắt theo đường bao ôm phòng — sửa block tầng là mặt bằng triển khai đổi theo; dim và bóng trục xếp cách đều 7 mm giấy ngoài đường bao. Bộ cũ tự chuyển khi bấm ⟳.

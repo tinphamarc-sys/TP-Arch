@@ -24,3 +24,7 @@ Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên 
 - Số hiệu KHÔNG gõ tay: tiền tố nhóm + 2 chữ số theo thứ tự trong nhóm (`SheetRules.Renumber`).
 - Khung tên lấy thông tin qua `IProjectService.GetCurrent()` (Tên, Chủ đầu tư, Địa điểm, Đơn vị thiết kế, Người vẽ — tab Dự án).
 - Không mở layout / viewport (layout làm sau bản 1, ADR-0007). `TPA_SHEET_GOTO` đưa về Model (TILEMODE = 1) trước khi zoom.
+
+- B6b (16/11, spec room-deploy "B6"): mini panel khung tên — `Services/SheetPanelHost` (vùng chọn một khung → `Views/SheetQuickPanel` / `ViewModels/SheetQuickViewModel`), lệnh
+  `TPA_SHEET_SETUP` (`Commands/SheetsCommands.Setup.cs`: hỏi `ISheetContent` của module sở hữu hình — bộ triển khai — không có thì `UpdateDirect` đổi khung giữ góc). `SheetPlacer.UpdateSheet`
+  cho module khác dời / đổi cỡ khung. `SheetService` xét vùng chọn lúc rảnh nếu đang có lệnh / LISP, quét khung khi danh sách rỗng.

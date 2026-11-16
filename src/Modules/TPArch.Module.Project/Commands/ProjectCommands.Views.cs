@@ -485,6 +485,7 @@ namespace TPArch.Module.Project.Commands
                 var warnings = new List<string>();
                 ViewUpdater.Prepare(db, project, warnings);
                 (int plans, int marks) = db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
+                DeploySheetSync.Sync(db); // khung tên của bộ triển khai đi theo khổ / tỷ lệ mới (B6)
                 ed.WriteMessage($"\nTP-Arch: đã cập nhật {plans} khung nhìn (mặt bằng / trích đoạn), {marks} ký hiệu cos theo khung công trình.");
                 TPArch.UI.Feedback.Toasts.Success($"Đã cập nhật {plans} khung nhìn, {marks} cos", "refresh");
                 PrintWarnings(ed, warnings);

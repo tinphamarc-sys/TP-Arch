@@ -494,3 +494,38 @@ Thiết kế:
   giữ; sửa trần → B → về theo mô hình; REFEDIT block tường + ⟳ → từ chối, block không thêm nét; Cho khớp cuối → "đang khớp".
 - Biết trước: mặt cắt chưa có VATDUNG (đồ trong mặt cắt — V5); sửa nét trong block bằng Properties (đổi layer / màu) = sửa tay không đọc được → chỉ báo khi mô hình đổi;
   nét đo bị xóa → thông số đó không đọc được; thông báo hiện trong giao dịch ⟳.
+
+### B6 — tỷ lệ + khổ giấy (người dùng chốt 16/11, hỏi từng câu)
+
+1. **Khổ chuẩn cố định, tool tìm tỷ lệ**: khổ chuẩn của công ty (mặc định A3 ngang, đổi ở Mẫu triển khai); tool chọn tỷ lệ CHI TIẾT NHẤT trong dãy 1/20, 1/25, 1/30, 1/50,
+   1/75, 1/100 mà mặt bằng VÀ mọi mặt cắt đều vừa khổ đó → cả bộ cùng tỷ lệ, cùng khổ. 1/100 vẫn không vừa → lên khổ lớn hơn.
+2. **Một hình quá dài → cả bộ xuống tỷ lệ mà MỌI hình đều vừa** (ưu tiên cùng tỷ lệ); muốn riêng hình nào chi tiết hơn → đổi ở mini panel khung tên của bản vẽ đó.
+3. **Mini panel khi bấm khung tên áp cho MỌI khung bản vẽ** (Khổ / Hướng / Tỷ lệ riêng bản vẽ đó, ô "Tự" về tự chọn) và **vẽ lại đủ cho mọi loại** (hỏi thêm 3b: chữ, dim,
+   bóng trục, ký hiệu theo tỷ lệ của khung — không chỉ đổi cỡ khung).
+
+Chặng con:
+| Chặng | Nội dung |
+| --- | --- |
+| B6a | Bộ triển khai: khổ chuẩn (Mẫu, mặc định A3 ngang) + tỷ lệ chung chi tiết nhất mọi hình vừa; không vừa ở 1/100 → khổ lớn hơn; bộ mới mặc định Tự |
+| B6b | Mini panel khung tên của bộ triển khai: Khổ / Hướng / Tỷ lệ / Tự riêng từng hình → hình vẽ lại theo tỷ lệ mới, khung đổi cỡ |
+| B6c | Mini panel cho mọi khung khác (mặt bằng tầng, kịch bản, mặt cắt công trình, trích đoạn): khung nhìn có tỷ lệ riêng thật (chữ / dim / bóng trục / ký hiệu theo tỷ lệ khung) |
+
+### Ghi chú B6a + B6b (đã code 16/11)
+
+- **B6a** Core: `RoomDeploy.AutoScale` mặc định bật (bộ + mẫu mới; bảng nhớ trên máy mặc định Tự), `RoomDeploy.DefaultPaper` = A3; `RoomDeployRules.CommonSheet` (khổ chuẩn → khổ lớn
+  hơn; mỗi khổ thử 1/20 → 1/100, lấy tỷ lệ đầu tiên mà mọi hình không có giá trị riêng đều vừa) — `BuildPerSheet` mọi hình cùng tỷ lệ; khung chung (không tách) Tự mà
+  chưa chọn khổ → A3. Ô "Tự" ở bảng Triển khai không còn cần chọn khổ trước.
+- **B6b** Core: `RoomDeploy.ViewSheets` (khổ / hướng / tỷ lệ riêng từng hình), `SheetKeys` (khung ↔ hình), `SheetLayout` (khung cần có sau lần vẽ — `RoomDeployRules.SheetPlaces`,
+  `AttachSheetHandles`, `ViewKeys` / `SheetKey` cho bộ cũ chưa có khóa: thứ tự mặt bằng → mặt cắt bật → kịch bản). Abstractions `ISheetPlacer.UpdateSheet`, `ISheetContent`.
+  Module Bộ bản vẽ: `SheetPanelHost` + `SheetQuickPanel` (bấm chọn MỘT khung → Khổ / Hướng / Tỷ lệ + "Tự chọn khổ và tỷ lệ" nếu hình có cách tự chọn), lệnh
+  `TPA_SHEET_SETUP`, `SheetsCommands.UpdateDirect`; `SheetService` xét lại vùng chọn lúc rảnh nếu đang có lệnh / LISP. Module Công trình: `DeploySheetContent` (ghi giá trị riêng
+  / bỏ khi Tự → vẽ lại bộ), `DeploySheetSync.Sync` sau ⟳, đồng bộ bộ, cập nhật bộ, Cho khớp — khung dời / đổi cỡ theo hình (khung đã khớp không đụng).
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu): ⟳ → 5 khung A3 cùng 1:50 (trước B6 mặt cắt D ở 1:25 — mỗi hình tỷ lệ riêng); chọn khung mặt cắt D → panel hiện (kể cả
+  khi chọn bằng LISP); bỏ Tự → giữ giá trị khung; chọn 1:20 → "Mặt cắt D → A2 ngang 1:20" (A3 không vừa → A2), mọi khung xếp lại hàng; bật lại Tự → A3 1:50.
+- Biết trước: khung của bộ bị dời tay sẽ về lại chỗ theo bộ ở lần ⟳ sau (dời cả bộ: dời neo); B6c (khung khác) chưa làm — panel hiện cho mọi khung nhưng khung không thuộc
+  bộ triển khai chỉ đổi cỡ khung, hình bên trong chưa đổi tỷ lệ.
+- Sau soát (16/11): khung có sửa của đối tác chưa quét → KHÔNG đổi / dời (báo "chạy TPA_SHEET_SYNC trước", ADR-0011 nguyên tắc 4); vẽ lại bộ lỗi → báo vàng, không báo
+  xong; đang REFEDIT / BEDIT → không đổi; panel chỉ hiện khi chọn ĐÚNG một khung, ẩn khi đổi bản vẽ, đổi hai ô liền tay = một lệnh; bộ cũ chưa có khóa khung mà số khung ≠
+  số hình (đã bật / tắt mặt cắt sau khi đặt) → không ghép khung (khung đứng yên, panel chỉ đổi cỡ khung) thay vì dời nhầm; khung hai bộ cùng trỏ (COPY cả bộ) → không dời;
+  khung đi theo cả sau Lưu dự án / bảng tầng, kịch bản, block tầng, đổi lưới, chú thích triển khai; lệnh tự đồng bộ chỉ dời khung của bộ vừa vẽ lại. Mỗi khung cần đổi
+  vẫn là một giao dịch riêng (vẽ lại mọi khung + danh mục) — chậm ở bản vẽ rất nhiều khung, gom một giao dịch để sau.

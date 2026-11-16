@@ -875,6 +875,12 @@ namespace TPArch.Core.Project
             }
 
             double paper = paperTextHeight > 0 ? paperTextHeight : 2.5;
+            if (deploy.AutoScale && deploy.Paper.Length == 0)
+            {
+                deploy = deploy.Clone(); // Tự mà chưa chọn khổ → khổ chuẩn A3 (B6a), không đổi bộ của bên gọi
+                deploy.Paper = RoomDeploy.DefaultPaper;
+            }
+
             if (deploy.SheetPerView)
             {
                 return BuildPerSheet(input, deploy, templates, paper);
@@ -992,11 +998,21 @@ namespace TPArch.Core.Project
         /// </summary>
         private static RoomDeployDrawing BuildPerSheet(RoomDeployInput input, RoomDeploy deploy, IReadOnlyList<(string Id, string Name)>? templates, double paper)
         {
-            List<double> scales = deploy.AutoScale && deploy.Paper.Length > 0
-                ? StandardScales.ToList()
-                : new List<double> { deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale };
-            List<RoomDeployDrawing> builds = scales.Select(scale => BuildAt(input, deploy, templates, paper, scale)).ToList();
-            RoomDeployDrawing basis = builds[0];
+            var builds = new Dictionary<double, RoomDeployDrawing>();
+            RoomDeployDrawing At(double s)
+            {
+                if (!builds.TryGetValue(s, out RoomDeployDrawing? built))
+                {
+                    built = BuildAt(input, deploy, templates, paper, s);
+                    builds[s] = built;
+                }
+
+                return built;
+            }
+
+            // B6a (người dùng chốt 16/11): khổ chuẩn cố định, tỷ lệ CHUNG chi tiết nhất mà mọi hình (trừ hình có khổ / tỷ lệ riêng) đều vừa; không vừa ở 1/100 → khổ lớn hơn.
+            (string commonPaper, double common, bool commonFits) = CommonSheet(deploy, At);
+            RoomDeployDrawing basis = At(common);
             var result = new RoomDeployDrawing { Layout = RoomDeployLayouts.Normalize(deploy.Layout) };
             result.Elevations.AddRange(basis.Elevations);
             result.Warnings.AddRange(basis.Warnings);
@@ -1005,21 +1021,20 @@ namespace TPArch.Core.Project
                 result.Sources[source.Key] = source.Value;
             }
 
+            if (!commonFits)
+            {
+                result.Warnings.Add($"Bộ triển khai lớn hơn khổ A0 ở 1:{common:0} — đổi tỷ lệ / khổ ở khung tên từng bản vẽ.");
+            }
+
             double cursor = 0;
             for (int i = 0; i < basis.Views.Count; i++)
             {
-                RoomViewDrawing view = basis.Views[i];
-                DeploySheet sheet = FitView(view, deploy, builds[0].Scale);
-                foreach (RoomDeployDrawing build in builds)
-                {
-                    view = build.Views[i];
-                    sheet = FitView(view, deploy, build.Scale);
-                    if (sheet.Fits)
-                    {
-                        break;
-                    }
-                }
-
+                DeployViewSheet? own = deploy.ViewSheet(basis.Views[i].Key);
+                double viewScale = own?.Scale > 0 ? own.Scale : common;
+                RoomViewDrawing view = At(viewScale).Views[i];
+                DeploySheet sheet = own is null
+                    ? FitView(view, commonPaper, deploy.Landscape, viewScale)
+                    : FitView(view, own.Paper.Length > 0 ? own.Paper : commonPaper, own.Paper.Length > 0 ? own.Landscape : deploy.Landscape, viewScale);
                 double scale = view.Scale;
                 (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(sheet.PlacePaper, sheet.PlaceLandscape, scale);
                 (double w, double h) = SheetRules.Size(new SheetFrame { Paper = sheet.PlacePaper, Landscape = sheet.PlaceLandscape, Scale = scale });
@@ -1044,7 +1059,7 @@ namespace TPArch.Core.Project
                 cursor += w + (20 * scale);
             }
 
-            result.Scale = result.Views.Count > 0 ? result.Views[0].Scale : basis.Scale;
+            result.Scale = common; // tỷ lệ chung của bộ (hình có tỷ lệ riêng ghi ở ViewSheets)
             result.Sheet = result.Sheets.Count > 0 ? result.Sheets[0] : basis.Sheet;
             if (result.Sheets.Count > 0)
             {
@@ -1055,15 +1070,179 @@ namespace TPArch.Core.Project
             return result;
         }
 
+        /// <summary>
+        /// Khổ + tỷ lệ chung của bộ (B6a): Tự → khổ chuẩn (khổ của bộ, trống = A3) rồi khổ lớn hơn; mỗi khổ thử tỷ lệ chi tiết nhất trước (1/20 → 1/100), lấy cái đầu tiên mà
+        /// MỌI hình theo bộ (không có khổ / tỷ lệ riêng) đều vừa. Không Tự → khổ / tỷ lệ của bộ. Trả thêm "vừa" (false = lớn hơn A0 ở 1/100).
+        /// </summary>
+        public static (string Paper, double Scale, bool Fits) CommonSheet(RoomDeploy deploy, Func<double, RoomDeployDrawing> buildAt)
+        {
+            if (deploy is null || buildAt is null)
+            {
+                throw new ArgumentNullException(deploy is null ? nameof(deploy) : nameof(buildAt));
+            }
+
+            if (!deploy.AutoScale)
+            {
+                return (deploy.Paper, deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale, true);
+            }
+
+            string start = deploy.Paper.Length > 0 ? deploy.Paper : RoomDeploy.DefaultPaper;
+            foreach (string paper in SheetPapers.All.SkipWhile(p => p != start))
+            {
+                foreach (double scale in StandardScales)
+                {
+                    RoomDeployDrawing drawing = buildAt(scale);
+                    if (drawing.Views.Where(v => deploy.ViewSheet(v.Key) is null).All(v => Fits(v, paper, deploy.Landscape, scale)))
+                    {
+                        return (paper, scale, true);
+                    }
+                }
+            }
+
+            return (SheetPapers.All.Last(), StandardScales.Last(), false);
+        }
+
+        /// <summary>
+        /// Khung tên cần có cho bộ đã dựng đặt tại <paramref name="origin"/> (gốc hình) — B6b: mỗi hình một khung → khung theo <see cref="RoomDeployDrawing.Sheets"/>; gộp → một
+        /// khung (khóa rỗng) chứa cả bộ ở giữa vùng vẽ (như lúc đặt). Gắn handle theo <see cref="RoomDeploy.SheetKeys"/> (thiếu khóa → theo thứ tự hình).
+        /// </summary>
+        public static List<DeploySheetPlace> SheetPlaces(RoomDeployDrawing drawing, RoomDeploy deploy, Vector2 origin)
+        {
+            if (drawing is null || deploy is null)
+            {
+                throw new ArgumentNullException(drawing is null ? nameof(drawing) : nameof(deploy));
+            }
+
+            var result = new List<DeploySheetPlace>();
+            if (drawing.Sheets.Count > 0)
+            {
+                for (int i = 0; i < drawing.Sheets.Count; i++)
+                {
+                    DeploySheet sheet = drawing.Sheets[i];
+                    RoomViewDrawing? view = drawing.Views.FirstOrDefault(v => v.Key == sheet.Key);
+                    int at = SheetIndex(deploy, sheet.Key);
+                    result.Add(new DeploySheetPlace
+                    {
+                        Handle = at >= 0 && at < deploy.SheetHandles.Count ? deploy.SheetHandles[at] : 0,
+                        Key = sheet.Key,
+                        Paper = sheet.PlacePaper,
+                        Landscape = sheet.PlaceLandscape,
+                        Scale = view?.Scale > 0 ? view.Scale : drawing.Scale,
+                        X = origin.X + sheet.Origin.X,
+                        Y = origin.Y + sheet.Origin.Y,
+                    });
+                }
+
+                return result;
+            }
+
+            DeploySheet one = drawing.Sheet;
+            if (one.PlacePaper.Length == 0)
+            {
+                return result;
+            }
+
+            (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(one.PlacePaper, one.PlaceLandscape, drawing.Scale);
+            Vector2 corner = origin + ((drawing.Min + drawing.Max) / 2) - ((areaMin + areaMax) / 2); // ngược với chỗ đặt lúc tạo (bộ giữa vùng vẽ)
+            result.Add(new DeploySheetPlace
+            {
+                Handle = deploy.SheetHandle,
+                Key = string.Empty,
+                Paper = one.PlacePaper,
+                Landscape = one.PlaceLandscape,
+                Scale = drawing.Scale,
+                X = corner.X,
+                Y = corner.Y,
+            });
+            return result;
+        }
+
+        /// <summary>
+        /// Thứ tự hình của bộ như lúc dựng (mặt bằng → mặt cắt đang bật → mặt bằng kịch bản) — tra khung của bộ cũ chưa có <see cref="RoomDeploy.SheetKeys"/> (khung đặt theo
+        /// đúng thứ tự này).
+        /// </summary>
+        public static List<string> ViewKeys(RoomDeploy deploy)
+        {
+            if (deploy is null)
+            {
+                throw new ArgumentNullException(nameof(deploy));
+            }
+
+            var keys = new List<string> { "plan" };
+            keys.AddRange(deploy.Elevations.Where(e => e.Enabled).Select(e => e.Name));
+            keys.AddRange(deploy.PlanTemplateIds);
+            return keys;
+        }
+
+        /// <summary>Hình của khung thứ <paramref name="index"/> trong <see cref="RoomDeploy.SheetHandles"/> (có <see cref="RoomDeploy.SheetKeys"/> → theo đó; không → <see cref="ViewKeys"/>).</summary>
+        public static string SheetKey(RoomDeploy deploy, int index)
+        {
+            if (deploy is null)
+            {
+                throw new ArgumentNullException(nameof(deploy));
+            }
+
+            if (index >= 0 && index < deploy.SheetKeys.Count)
+            {
+                return deploy.SheetKeys[index];
+            }
+
+            List<string> keys = LegacyKeys(deploy);
+            return index >= 0 && index < keys.Count ? keys[index] : string.Empty;
+        }
+
+        /// <summary>Chỗ của khung hình <paramref name="key"/> trong <see cref="RoomDeploy.SheetHandles"/> (-1 = không biết).</summary>
+        private static int SheetIndex(RoomDeploy deploy, string key) =>
+            deploy.SheetKeys.Count > 0 ? deploy.SheetKeys.IndexOf(key) : LegacyKeys(deploy).IndexOf(key);
+
+        /// <summary>
+        /// Bộ cũ chưa có <see cref="RoomDeploy.SheetKeys"/>: chỉ ghép khung theo thứ tự hình khi số khung = số hình. Lệch (đã bật / tắt mặt cắt sau khi đặt, có hình không đặt được
+        /// khung) → không ghép (rỗng): thà khung đứng yên còn hơn dời / đổi nhầm khung của hình khác.
+        /// </summary>
+        private static List<string> LegacyKeys(RoomDeploy deploy)
+        {
+            List<string> keys = ViewKeys(deploy);
+            return keys.Count == deploy.SheetHandles.Count ? keys : new List<string>();
+        }
+
+        /// <summary>Gắn handle khung vừa đặt vào <see cref="RoomDeploy.SheetLayout"/> (theo khóa hình; khung chung = <see cref="RoomDeploy.SheetHandle"/>).</summary>
+        public static void AttachSheetHandles(RoomDeploy deploy)
+        {
+            if (deploy is null)
+            {
+                throw new ArgumentNullException(nameof(deploy));
+            }
+
+            for (int i = 0; i < deploy.SheetLayout.Count; i++)
+            {
+                DeploySheetPlace place = deploy.SheetLayout[i];
+                if (place.Key.Length == 0)
+                {
+                    place.Handle = deploy.SheetHandle;
+                    continue;
+                }
+
+                int at = SheetIndex(deploy, place.Key);
+                place.Handle = at >= 0 && at < deploy.SheetHandles.Count ? deploy.SheetHandles[at] : 0;
+            }
+        }
+
+        /// <summary>Hình vừa vùng vẽ của khổ ở tỷ lệ (kích thước hình là mm thật).</summary>
+        public static bool Fits(RoomViewDrawing view, string paper, bool landscape, double scale)
+        {
+            (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, landscape, scale);
+            return max.X - min.X >= view.Max.X - view.Min.X && max.Y - min.Y >= view.Max.Y - view.Min.Y;
+        }
+
         /// <summary>Khổ cho một hình ở tỷ lệ <paramref name="scale"/>: khổ chọn → kiểm tra vừa (+ gợi ý khổ lớn hơn); không chọn → khổ nhỏ nhất vừa.</summary>
-        private static DeploySheet FitView(RoomViewDrawing view, RoomDeploy deploy, double scale)
+        private static DeploySheet FitView(RoomViewDrawing view, string chosenPaper, bool landscape, double scale)
         {
             double w = view.Max.X - view.Min.X;
             double h = view.Max.Y - view.Min.Y;
-            var sheet = new DeploySheet { Landscape = deploy.Landscape, Scale = scale, ContentWidth = w / scale, ContentHeight = h / scale };
-            foreach (string paper in deploy.Paper.Length > 0 ? new[] { deploy.Paper } : SheetPapers.All)
+            var sheet = new DeploySheet { Landscape = landscape, Scale = scale, ContentWidth = w / scale, ContentHeight = h / scale };
+            foreach (string paper in chosenPaper.Length > 0 ? new[] { chosenPaper } : SheetPapers.All)
             {
-                (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, deploy.Landscape, scale);
+                (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, landscape, scale);
                 sheet.Paper = paper;
                 if (max.X - min.X >= w && max.Y - min.Y >= h)
                 {
@@ -1072,15 +1251,15 @@ namespace TPArch.Core.Project
                 }
             }
 
-            foreach (bool landscape in new[] { deploy.Landscape, !deploy.Landscape })
+            foreach (bool orientation in new[] { landscape, !landscape })
             {
                 foreach (string paper in SheetPapers.All)
                 {
-                    (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, landscape, scale);
+                    (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, orientation, scale);
                     if (max.X - min.X >= w && max.Y - min.Y >= h)
                     {
                         sheet.SuggestedPaper = paper;
-                        sheet.SuggestedLandscape = landscape;
+                        sheet.SuggestedLandscape = orientation;
                         return sheet;
                     }
                 }

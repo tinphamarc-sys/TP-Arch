@@ -204,6 +204,9 @@ namespace TPArch.Core.Project
     {
         public const double DefaultScale = 50;
 
+        /// <summary>Khổ chuẩn khi bộ Tự chọn tỷ lệ mà chưa chọn khổ (người dùng chốt B6 16/11: A3 ngang).</summary>
+        public const string DefaultPaper = "A3";
+
         public RoomDeploy()
         {
             SetDefaults();
@@ -264,7 +267,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "landscape", Order = 16)]
         public bool Landscape { get; set; }
 
-        /// <summary>Tự chọn tỷ lệ chuẩn lớn nhất vừa khổ (cần chọn khổ).</summary>
+        /// <summary>
+        /// Tự chọn tỷ lệ (B6, người dùng chốt 16/11): khổ chuẩn (<see cref="Paper"/>, trống = <see cref="DefaultPaper"/>), tỷ lệ chi tiết nhất mà MỌI hình đều vừa (cả bộ
+        /// cùng tỷ lệ); 1/100 vẫn không vừa → khổ lớn hơn. Bộ mới mặc định bật.
+        /// </summary>
         [DataMember(Name = "autoScale", Order = 17)]
         public bool AutoScale { get; set; }
 
@@ -304,6 +310,21 @@ namespace TPArch.Core.Project
         [DataMember(Name = "markup", Order = 26)]
         public DeployMarkup Markup { get; set; } = null!;
 
+        /// <summary>Khổ / hướng / tỷ lệ riêng của từng hình (mini panel khung tên — B6b); không có = theo bộ ("Tự"). Thêm trường có mặc định → không tăng phiên bản.</summary>
+        [DataMember(Name = "viewSheets", Order = 27, EmitDefaultValue = false)]
+        public List<DeployViewSheet> ViewSheets { get; set; } = null!;
+
+        /// <summary>Hình của từng khung trong <see cref="SheetHandles"/> (cùng thứ tự) — B6b; bộ cũ thiếu → theo thứ tự hình lúc tạo.</summary>
+        [DataMember(Name = "sheetKeys", Order = 28, EmitDefaultValue = false)]
+        public List<string> SheetKeys { get; set; } = null!;
+
+        /// <summary>Khung cần có sau lần vẽ gần nhất (khổ / hướng / tỷ lệ / góc trái dưới) — lệnh đồng bộ khung tên cho khớp (B6b).</summary>
+        [DataMember(Name = "sheetLayout", Order = 29, EmitDefaultValue = false)]
+        public List<DeploySheetPlace> SheetLayout { get; set; } = null!;
+
+        /// <summary>Khổ / tỷ lệ riêng của hình <paramref name="key"/>; null = theo bộ.</summary>
+        public DeployViewSheet? ViewSheet(string key) => ViewSheets.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal));
+
         public RoomDeploy Clone()
         {
             var copy = (RoomDeploy)MemberwiseClone();
@@ -314,6 +335,9 @@ namespace TPArch.Core.Project
             copy.Sources = Sources.ToList();
             copy.SheetHandles = SheetHandles.ToList();
             copy.Markup = Markup.Clone();
+            copy.ViewSheets = ViewSheets.Select(v => v.Clone()).ToList();
+            copy.SheetKeys = SheetKeys.ToList();
+            copy.SheetLayout = SheetLayout.Select(p => p.Clone()).ToList();
             return copy;
         }
 
@@ -337,6 +361,9 @@ namespace TPArch.Core.Project
             Sources = (Sources ?? new List<string>()).Where(s => !string.IsNullOrEmpty(s)).ToList();
             SheetHandles = (SheetHandles ?? new List<long>()).Where(h => h != 0).ToList();
             Markup ??= new DeployMarkup();
+            ViewSheets = (ViewSheets ?? new List<DeployViewSheet>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key) && v.Scale > 0).ToList();
+            SheetKeys = (SheetKeys ?? new List<string>()).Select(k => k ?? string.Empty).ToList();
+            SheetLayout = (SheetLayout ?? new List<DeploySheetPlace>()).Where(p => p != null).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -361,7 +388,7 @@ namespace TPArch.Core.Project
             Preset = string.Empty;
             Paper = string.Empty;
             Landscape = true;
-            AutoScale = false;
+            AutoScale = true;
             Frame = new DeployFrameSettings();
             Handles = new List<long>();
             SourceHash = string.Empty;
@@ -369,7 +396,61 @@ namespace TPArch.Core.Project
             SheetPerView = false;
             SheetHandles = new List<long>();
             Markup = new DeployMarkup();
+            ViewSheets = new List<DeployViewSheet>();
+            SheetKeys = new List<string>();
+            SheetLayout = new List<DeploySheetPlace>();
         }
+    }
+
+    /// <summary>Khung tên của một hình (hoặc cả bộ khi gộp một khung): khổ / hướng / tỷ lệ / góc trái dưới (toạ độ thật) — B6b.</summary>
+    [DataContract]
+    public sealed class DeploySheetPlace
+    {
+        /// <summary>Handle khung bản vẽ (0 = chưa gắn khung).</summary>
+        [DataMember(Name = "handle", Order = 1)]
+        public long Handle { get; set; }
+
+        /// <summary>Hình của khung ("plan", "A"…); rỗng = khung chung của bộ.</summary>
+        [DataMember(Name = "key", Order = 2)]
+        public string Key { get; set; } = string.Empty;
+
+        [DataMember(Name = "paper", Order = 3)]
+        public string Paper { get; set; } = string.Empty;
+
+        [DataMember(Name = "landscape", Order = 4)]
+        public bool Landscape { get; set; } = true;
+
+        [DataMember(Name = "scale", Order = 5)]
+        public double Scale { get; set; }
+
+        [DataMember(Name = "x", Order = 6)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 7)]
+        public double Y { get; set; }
+
+        public DeploySheetPlace Clone() => (DeploySheetPlace)MemberwiseClone();
+    }
+
+    /// <summary>Khổ / hướng / tỷ lệ riêng của một hình trong bộ (B6b — mini panel khung tên; "Tự" = xóa mục này).</summary>
+    [DataContract]
+    public sealed class DeployViewSheet
+    {
+        /// <summary>Hình: "plan", tên mặt cắt (A…), mã kịch bản.</summary>
+        [DataMember(Name = "key", Order = 1)]
+        public string Key { get; set; } = string.Empty;
+
+        /// <summary>Khổ A4 … A0; rỗng = khổ của bộ.</summary>
+        [DataMember(Name = "paper", Order = 2)]
+        public string Paper { get; set; } = string.Empty;
+
+        [DataMember(Name = "landscape", Order = 3)]
+        public bool Landscape { get; set; } = true;
+
+        [DataMember(Name = "scale", Order = 4)]
+        public double Scale { get; set; }
+
+        public DeployViewSheet Clone() => (DeployViewSheet)MemberwiseClone();
     }
 
     /// <summary>Khổ giấy cho bộ triển khai.</summary>

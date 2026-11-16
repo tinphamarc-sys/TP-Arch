@@ -230,6 +230,7 @@ namespace TPArch.Module.Project.Commands
             var warnings = new List<string>();
             ViewUpdater.Prepare(db, project, warnings);
             db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
+            DeploySheetSync.Sync(db); // khung tên bộ triển khai đi theo hình (B6)
             problems.AddRange(warnings.Select(w => "cập nhật khung nhìn: " + w));
         }
 

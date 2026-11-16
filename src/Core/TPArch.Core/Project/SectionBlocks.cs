@@ -320,7 +320,6 @@ namespace TPArch.Core.Project
             bool Moved(SectionReading r) => Math.Abs(r.Actual - r.Expected) > tolerance;
             SectionReading? Find(string target) => all.FirstOrDefault(r => r.Target == target);
             double Actual(string target, double fallback) => Find(target)?.Actual ?? fallback;
-            double ExpectedOf(string target, double fallback) => Find(target)?.Expected ?? fallback;
 
             // Cao trần: đường trần hoặc đáy lớp trần đầu.
             SectionReading? ceiling = Find(SectionMeasures.Ceiling) ?? Find(SectionMeasures.CeilingLayer(0) + ":" + SectionMeasures.Bottom);

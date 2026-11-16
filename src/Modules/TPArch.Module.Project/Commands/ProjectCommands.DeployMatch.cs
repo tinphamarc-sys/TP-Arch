@@ -111,6 +111,7 @@ namespace TPArch.Module.Project.Commands
                     warnings.AddRange(renderer.Warnings.Distinct());
                 });
 
+                DeploySheetSync.Sync(db, deployIds);
                 ed.Regen();
                 ed.WriteMessage($"\nTP-Arch: đã cho khớp {rebuild.Count} mặt cắt" + (toModel > 0 ? $" ({toModel} theo mặt cắt — mô hình đã sửa)." : " theo mặt bằng."));
                 TPArch.UI.Feedback.Toasts.Success(toModel > 0 ? "Đã sửa mặt bằng theo mặt cắt" : "Đã dựng lại mặt cắt theo mặt bằng", MatchToast);

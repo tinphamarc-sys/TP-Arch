@@ -202,6 +202,7 @@ namespace TPArch.Module.Project.Services
 
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
             Remember(deploy, drawing);
+            deploy.SheetLayout = RoomDeployRules.SheetPlaces(drawing, deploy, origin); // khung tên đi theo hình (B6b)
             Vector2 anchorLocal = AnchorLocal(drawing);
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(RoomDeployStorage.BlockPrefix, deploy.Id), DeployComment);
             Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing);
@@ -238,6 +239,7 @@ namespace TPArch.Module.Project.Services
             Vector2 anchorLocal = AnchorLocal(drawing);
             var anchorAt = new Vector2(reference.Position.X, reference.Position.Y);
             Vector2 origin = anchorAt - anchorLocal;
+            deploy.SheetLayout = RoomDeployRules.SheetPlaces(drawing, deploy, origin); // khung tên đi theo hình (B6b) — lệnh đồng bộ khung sau giao dịch
             if (discardEdits)
             {
                 // "Vẽ lại cả nét sửa tay" → cả block mặt cắt đã sửa tay của bộ cũng dựng lại (B5).

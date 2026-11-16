@@ -87,3 +87,20 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 ## Việc tiếp theo
 - Người dùng thử F 879–885 (và F 860–878); lấy lại file thử sạch.
 - B6: tự chọn tỷ lệ + khổ (ưu tiên mặt bằng và mặt cắt cùng tỷ lệ), mini panel khung tên đổi khổ / tỷ lệ.
+
+## B6a + B6b (16/11, người dùng: "tiếp tục")
+- Hỏi 3 câu + 1 câu làm rõ (spec "B6"): khổ chuẩn cố định → tìm tỷ lệ; hình quá dài → cả bộ xuống tỷ lệ mọi hình vừa; mini panel cho MỌI khung, vẽ lại đủ mọi loại → chia
+  B6a / B6b / B6c.
+- B6a Core `CommonSheet` + `BuildPerSheet` cùng tỷ lệ; mặc định Tự (bộ, mẫu, bảng). B6b: `ViewSheets / SheetKeys / SheetLayout`, `SheetPlaces`, `ISheetContent` +
+  `ISheetPlacer.UpdateSheet`, mini panel ở module Bộ bản vẽ, `DeploySheetSync`. Test Core 1342 xanh.
+- Thử AutoCAD 2021 bằng kịch bản + UI Automation (panel là cửa sổ có chủ — tìm theo handle tiến trình): lỗi tìm được — (1) panel không hiện khi chọn bằng LISP (sự kiện chọn
+  lúc đang có lệnh bị bỏ) → xét lại lúc rảnh; danh sách khung chưa quét khi palette chưa mở → quét khi cần; (2) bộ cũ chưa có khóa khung → khung mặt cắt bị coi là khung
+  chung → tra theo thứ tự hình (`ViewKeys`). Người dùng tự khôi phục file thử từ .bak (16/11).
+- Soát (agent soát AutoCAD + giao diện) → sửa: không ghi đè khung có sửa đối tác chưa quét; `ISheetContent.Apply` trả `SheetContentResult` (báo vàng khi vẽ lại lỗi), chặn
+  lúc REFEDIT; panel theo bản vẽ + chỉ khi chọn một khung + gộp hai lần đổi; bộ cũ lệch số khung → không ghép (test mới, 1343 xanh); `Sync` đọc nhanh từng khung, bỏ khung
+  hai bộ cùng trỏ, gọi thêm sau Lưu dự án / kịch bản / block tầng / đổi lưới / chú thích; thông báo dùng khổ / tỷ lệ thật. Thử lại AutoCAD 2021: panel → 1:20 → A2, Tự → A3 1:50.
+- Lưu ý thử: `(setvar "LOGFILEPATH" …)` trong script thử GHI VÀO HỒ SƠ AutoCAD chung với bản của người dùng → đã trả về thư mục mặc định; lần sau không đổi LOGFILEPATH.
+
+## Việc tiếp theo
+- Người dùng thử F 886–892.
+- B6c: khung nhìn khác (mặt bằng tầng, kịch bản, mặt cắt công trình, trích đoạn) có tỷ lệ riêng thật — chữ / dim / bóng trục / ký hiệu theo tỷ lệ khung; `ISheetContent` cho các loại đó.

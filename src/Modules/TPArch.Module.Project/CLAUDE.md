@@ -148,3 +148,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   bản chụp), `GroupInsert` (biến đổi như hình, XCLIP + `DetailRenderer.CloneClipped` — bản chèn cấp ngoài cùng PHẢI chép lại mới cắt trong phiên), Core `RoomViewDrawing.Clip / Groups`.
 - Block nhóm B5 (16/11, spec room-deploy "Ghi chú B5"): mặt cắt phòng = block `viewKind = section` (`Services/SectionBlockRenderer`, Core `SectionBlocks.cs`) — `GroupBlockSpaces.Read`
   KHÔNG trả block mặt cắt (dùng `SectionDefinitions` / `ReadAny`). Lệch → `SectionMatchNotice` + `TPA_DEPLOY_MATCH`. Lệnh tự vẽ lại chú thích mới → `EditSync.DeferDuringBlockEdit`.
+- B6a / B6b (16/11, spec room-deploy "Ghi chú B6a + B6b"): bộ triển khai Tự = khổ chuẩn + tỷ lệ chung (Core `CommonSheet`); khung tên đi theo hình — `RoomDeploy.SheetLayout` ghi mỗi lần vẽ,
+  lệnh gọi `Services/DeploySheets.DeploySheetSync.Sync` SAU giao dịch; `DeploySheetContent` (ISheetContent) cho mini panel khung tên. Lệnh mới vẽ lại bộ → nhớ gọi Sync.

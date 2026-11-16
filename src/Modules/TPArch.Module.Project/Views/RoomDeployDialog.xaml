@@ -330,19 +330,19 @@
               <TextBlock Text="Khổ · hướng" Style="{StaticResource FieldLabel}" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,2">
                 <ComboBox Width="96" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Papers}" SelectedItem="{Binding Paper}"
-                          ToolTip="Tự chọn = khổ nhỏ nhất vừa bộ" />
+                          ToolTip="Khổ chuẩn của bộ; Tự chọn: A3 khi tỷ lệ Tự, không thì khổ nhỏ nhất vừa" />
                 <ComboBox Width="80" Margin="6,0,0,0" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding Orientations}" SelectedItem="{Binding Orientation}" />
               </StackPanel>
               <TextBlock Grid.Row="1" Text="Tỷ lệ 1:" Style="{StaticResource FieldLabel}" />
               <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
                 <TextBox Style="{StaticResource NumField}" Text="{Binding Scale}" IsEnabled="{Binding ScaleEditable}"
                          ToolTip="Cỡ chữ / dim theo tỷ lệ này, hình vẽ đúng kích thước thật" />
-                <CheckBox Style="{StaticResource Check}" Content="Tự" IsChecked="{Binding AutoScale}" IsEnabled="{Binding HasPaper}" Margin="10,3,0,3"
-                          ToolTip="Tỷ lệ chuẩn lớn nhất vừa khổ đã chọn (1:20 … 1:100)" />
+                <CheckBox Style="{StaticResource Check}" Content="Tự" IsChecked="{Binding AutoScale}" Margin="10,3,0,3"
+                          ToolTip="Một tỷ lệ chung cho cả bộ, chi tiết nhất vừa khổ" />
               </StackPanel>
             </Grid>
             <CheckBox Style="{StaticResource Check}" Content="Mỗi hình một khung" IsChecked="{Binding SheetPerView}" Margin="0,6,0,0"
-                      ToolTip="Mặt bằng và mỗi mặt cắt một khung giấy riêng; tick Tự = mỗi hình tự chọn tỷ lệ lớn nhất vừa khổ" />
+                      ToolTip="Mặt bằng và mỗi mặt cắt một khung riêng" />
             <CheckBox Style="{StaticResource Check}" Content="Đặt vào khung bản vẽ" IsChecked="{Binding WithSheet}" IsEnabled="{Binding IsNew}" Margin="0,2,0,0"
                       ToolTip="Tạo khung bản vẽ + khung tên (tab Xuất bản), bộ nằm giữa vùng vẽ" />
             <TextBlock Text="{Binding SheetText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />

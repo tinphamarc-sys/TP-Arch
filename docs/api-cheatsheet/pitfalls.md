@@ -88,6 +88,8 @@
   = false) → hàm "dọn block không ai dùng" chạy cùng giao dịch xóa luôn block vừa tạo, tham chiếu thành mồ côi (`eWasErased` lần mở sau). Lỗi có từ I9: COPY trục báo
   "chép trục → trục mới" nhưng trục mới biến mất. Sửa: `ToolBlocks.Create` nhớ block đã tạo theo giao dịch (`ConditionalWeakTable`), `PurgeUnused / PurgeOrphans` bỏ qua.
   Đo bằng script AutoCAD trong AutoCAD thử (`thu-song-song.ps1 -Script`, LOGFILEMODE ghi dòng lệnh ra file).
+  (16/11) KHÔNG `(setvar "LOGFILEPATH" …)` trong script thử: biến lưu trong HỒ SƠ AutoCAD (registry `…\Profiles\<hồ sơ>\Editor Configuration\LogFilePath`) — AutoCAD thử dùng
+  chung hồ sơ với AutoCAD của người dùng → log của người dùng đổi chỗ. Đọc file log ở thư mục mặc định (`%LOCALAPPDATA%\Autodesk\AutoCAD <năm>\R<x>\enu`) thay vì đổi.
 - 2026-11-10 — Leader đầu chấm tròn: block mũi tên `_DOT` chỉ có trong bản vẽ khi đã dùng; .NET không có API tạo block mũi tên có sẵn. Cách dùng: đặt tạm
   `Application.SetSystemVariable("DIMBLK", "_DOT")` (AutoCAD tự tạo block) rồi TRẢ LẠI giá trị cũ (rỗng → "." = Closed filled) — `TPArch.Cad.AutoCAD.ArrowBlocks.Get`.
   Chỉ tác động bản vẽ đang mở. Gán `DimStyleTableRecord.Dimldrblk` = id `_DOT`; `Leader.DimensionStyle` gán SAU khi append (SetDatabaseDefaults đặt kiểu hiện hành).

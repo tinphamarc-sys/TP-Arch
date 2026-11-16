@@ -147,7 +147,7 @@ namespace TPArch.Core.Project
             CeilingThickness = -1;
             Paper = string.Empty;
             Landscape = true;
-            AutoScale = false;
+            AutoScale = true; // B6a: mẫu mới mặc định Tự
             Frame = new DeployFrameSettings();
             FloorLayers = null;
             CeilingLayers = null;
