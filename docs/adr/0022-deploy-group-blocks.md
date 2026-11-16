@@ -51,3 +51,11 @@ một chỗ không lan sang hình khác, và nhiều bản chép làm file nặn
   phiên (dữ liệu DXF đúng; bản COPY thì cắt) → XCLIP rồi `DeepCloneObjects` một bản, xóa bản gốc (`DetailRenderer.CloneClipped`). Gán `Definition` sau khi bộ lọc vào
   bản vẽ cũng cắt (AutoCAD tự ghi ma trận ngược của bản chèn, đường cắt khi đó theo toạ độ không gian chứa) nhưng làm AutoCAD 2021 sập thất thường — không dùng.
 - Đơn vị `BlockTableRecord.Units` của block nhóm = `Insunits` của bản vẽ.
+
+## Ghi chú B5 (16/11)
+
+- Mặt cắt phòng = block nhóm KHÁC LOẠI (`viewKind = section`): nội dung là HÌNH (toạ độ hình − gốc trục × cos sàn), không phải mô hình → `GroupBlockSpaces.Read` /
+  bộ đọc mô hình bỏ qua. Sửa tay được phát hiện bằng băm vân tay nội dung; đọc ngược qua nét đo có khóa "&lt;đích&gt;@&lt;giá trị lúc vẽ&gt;"; hai chiều qua `TPA_DEPLOY_MATCH`.
+- AutoCAD đưa mọi đối tượng tạo trong phiên REFEDIT vào block đang sửa → lệnh tool tạo nét chú thích phải hoãn khi `REFEDITNAME` ≠ "" / `BLOCKEDITOR` = 1
+  (`EditSync.DeferDuringBlockEdit`).
+- `BlockTableRecord.GetBlockReferenceIds` bỏ sót bản chèn tạo trong cùng giao dịch → xác định block còn dùng bằng cách quét bản chèn.

@@ -769,6 +769,8 @@ namespace TPArch.Module.Project.Services
             ToolBlocks.PurgeOrphans(tr, db, SymbolObjects.LevelMarkPrefix, SymbolObjects.PlanTitlePrefix, SymbolObjects.SectionCutPrefix,
                 SymbolObjects.SectionPrefix, SymbolObjects.CalloutPrefix, SymbolObjects.DetailPrefix, GridObjects.BlockPrefix, GridAxisObjects.BlockPrefix, RoomDeployStorage.BlockPrefix);
             GroupBlockSpaces.RefreshAll(tr, db); // block nhóm có nội dung vừa vẽ lại (ADR-0022)
+            ViewRenderer.PurgeUnusedSections(tr, db); // block mặt cắt phòng không còn bản chèn (B5)
+            SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
             DimStyles.PurgeLegacy(tr, db); // dim đã chuyển sang kiểu mẫu M-Dim_1.<tỷ lệ> (11/11) → kiểu cũ TPA_DIM_ / TPA_TK_DIM_ hết dùng thì xóa
             foreach (string warning in renderer.Warnings.Distinct())
             {

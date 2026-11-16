@@ -41,5 +41,11 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Đổi rộng (giữ khoảng tới nách gần), cao, bậu của một cửa.</summary>
         bool EditOpening(string wallId, string openingId, double width, double height, double sill, out string error);
+
+        /// <summary>
+        /// Đặt lại một cửa theo mặt cắt sửa tay (B5): tâm = chiếu <paramref name="center"/> (toạ độ thật) lên tim tường, rộng / cao / bậu như cho. Gọi trong lệnh, ngoài
+        /// transaction.
+        /// </summary>
+        bool PlaceOpening(string wallId, string openingId, Vector2 center, double width, double height, double sill, out string error);
     }
 }

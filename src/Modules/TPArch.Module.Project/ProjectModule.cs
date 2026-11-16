@@ -165,6 +165,12 @@ namespace TPArch.Module.Project
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Trả block tầng", ProjectCommandNames.GroupUnpack,
                 "Chọn block tầng → tách tường / trục / vật dụng ra như trước"));
+            // Vẽ lại chú thích tự chạy: hoãn khi đang REFEDIT / BEDIT (nét mới lọt vào block đang sửa — thấy 16/11).
+            TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.RoomDeploySync);
+            TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewUpdate);
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Cho khớp mặt cắt", ProjectCommandNames.DeployMatch,
+                "Mặt cắt phòng đã sửa tay lệch mặt bằng → sửa theo một bên"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Bản vẽ kịch bản", ProjectCommandNames.ScenarioView,
                 "Chép mặt bằng tầng theo kịch bản (kiến trúc / kích thước / nội thất / lát sàn / trần / kết cấu), đặt sẵn vào khung bản vẽ"));

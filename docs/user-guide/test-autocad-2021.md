@@ -960,6 +960,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 875 | Tầng chưa đóng block: Triển khai phòng mới (bấm trong phòng, bấm chỗ đặt) | Dòng lệnh báo đã đóng block tầng; mặt bằng của bộ mới là bản chèn block cắt theo đường bao (như 872). Thử lại trên tầng khác nhưng Esc ở bước bấm chỗ đặt → tầng KHÔNG bị đóng block |
 | 876 | Tầng đã đóng: Mở block tầng (hoặc REFEDIT), dời một vách trong phòng, Lưu | Mặt bằng gốc VÀ mặt bằng triển khai đổi theo (cùng một block) |
 | 877 | Ribbon › Trả block tầng, rồi ⟳ | Mặt bằng triển khai vẽ lại bằng nét như trước |
+| 879 | Tầng đã đóng block có bộ triển khai phòng: bấm ⟳ | Mỗi mặt cắt A–D thành block …-MCA-P1-TUONG… (bấm nét tường trong mặt cắt → chọn cả block); dim, cos, ghi chú cấu tạo, trục vẫn là nét rời; hình y như trước |
+| 880 | REFEDIT block mặt cắt A, kéo nét trần xuống 100, REFCLOSE lưu | Thông báo nhỏ "Mặt cắt A – P1 không khớp mặt bằng" có nút Cho khớp; dòng lệnh ghi "Cao trần … → …"; mặt cắt GIỮ nét đã kéo |
+| 881 | Bấm Cho khớp, Enter (Mặt bằng theo mặt cắt) | Cao trần của phòng đổi theo (tab Nội thất / tag phòng); mặt cắt dựng lại khớp; bấm Cho khớp lần nữa → "đang khớp" |
+| 882 | REFEDIT block mặt cắt có cửa sổ, kéo mép phải ô cửa ra 100, lưu → Cho khớp → C | Cửa sổ trong mặt bằng rộng thêm 100, mép trái giữ chỗ; mặt cắt + mặt bằng triển khai khớp |
+| 883 | Như 880 nhưng Cho khớp → gõ B | Mặt cắt dựng lại theo mặt bằng (bỏ phần kéo tay), cao trần phòng không đổi |
+| 884 | Đang REFEDIT block tường của tầng: sửa một vách, bấm ⟳ | Dòng lệnh "đang sửa block (REFEDIT / BEDIT) — đóng xong… rồi chạy lại", không vẽ gì; REFCLOSE lưu → bộ triển khai tự vẽ lại; block tường KHÔNG chứa nét dim / ký hiệu triển khai (BEDIT xem thử) |
+| 885 | Mặt cắt đã sửa tay, rồi đổi cao trần ở mặt bằng (tab Nội thất) | Mặt cắt giữ phần sửa tay + báo không khớp; Cho khớp B → mặt cắt theo cao trần mới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

@@ -351,6 +351,38 @@ namespace TPArch.Core.Project
         [DataMember(Name = "members", Order = 10)]
         public List<long> Members { get; set; } = null!;
 
+        /// <summary>
+        /// Loại block nhóm: rỗng = mặt bằng tầng (B1–B4, nội dung là MÔ HÌNH, toạ độ thật); <see cref="SectionBlockRules.Kind"/> = mặt cắt phòng (B5 — hình vẽ của một bộ
+        /// triển khai, toạ độ = hình − gốc; bộ đọc mô hình bỏ qua). Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "viewKind", Order = 11, EmitDefaultValue = false)]
+        public string ViewKind { get; set; } = null!;
+
+        /// <summary>Mặt cắt phòng: mã bộ triển khai + tên hình (A, B…).</summary>
+        [DataMember(Name = "deployId", Order = 12, EmitDefaultValue = false)]
+        public string DeployId { get; set; } = null!;
+
+        [DataMember(Name = "viewKey", Order = 13, EmitDefaultValue = false)]
+        public string ViewKey { get; set; } = null!;
+
+        /// <summary>Mặt cắt phòng: băm vân tay nội dung lúc tool vẽ — khác = bị sửa tay.</summary>
+        [DataMember(Name = "contentHash", Order = 14, EmitDefaultValue = false)]
+        public string ContentHash { get; set; } = null!;
+
+        /// <summary>Mặt cắt phòng: băm hình sinh từ mô hình lúc vẽ (<see cref="SectionBlockRules.GeneratedHash"/>) — khác = mô hình đã đổi.</summary>
+        [DataMember(Name = "modelHash", Order = 15, EmitDefaultValue = false)]
+        public string ModelHash { get; set; } = null!;
+
+        /// <summary>Mặt cắt phòng bị sửa tay: băm nội dung đã báo "không khớp" (không báo lặp sau mỗi lệnh).</summary>
+        [DataMember(Name = "seenHash", Order = 16, EmitDefaultValue = false)]
+        public string SeenHash { get; set; } = null!;
+
+        /// <summary>Mặt cắt phòng: ánh xạ hình ↔ mô hình lúc vẽ (đọc ngược vị trí cửa).</summary>
+        [DataMember(Name = "mapping", Order = 17, EmitDefaultValue = false)]
+        public SectionMapping? Mapping { get; set; }
+
+        public bool IsSection => string.Equals(ViewKind, SectionBlockRules.Kind, StringComparison.Ordinal);
+
         public Vector2 Origin => new Vector2(OriginX, OriginY);
 
         /// <summary>Tên block bản chụp cho định nghĩa <paramref name="name"/> (ký tự <c>$</c> — không trùng tên block nhóm).</summary>
@@ -367,6 +399,12 @@ namespace TPArch.Core.Project
             Location ??= string.Empty;
             Snapshot ??= string.Empty;
             Members ??= new List<long>();
+            ViewKind ??= string.Empty;
+            DeployId ??= string.Empty;
+            ViewKey ??= string.Empty;
+            ContentHash ??= string.Empty;
+            ModelHash ??= string.Empty;
+            SeenHash ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -376,6 +414,12 @@ namespace TPArch.Core.Project
             Location = string.Empty;
             Snapshot = string.Empty;
             Members = new List<long>();
+            ViewKind = string.Empty;
+            DeployId = string.Empty;
+            ViewKey = string.Empty;
+            ContentHash = string.Empty;
+            ModelHash = string.Empty;
+            SeenHash = string.Empty;
         }
     }
 

@@ -146,3 +146,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   (dim tự động + triển khai); kiểu có sẵn cùng tên dùng nguyên. `DimStyles.PurgeLegacy` cuối ⟳ (`UpdateAll`) + `TPA_DIM_AUTO`. Dim triển khai phía dưới lùi `RoomDeployRules.BottomDimTextRoom`.
 - Block nhóm B4 (12/11, spec room-deploy "Ghi chú B4"): mặt bằng triển khai theo block nhóm — `RoomDeployRenderer.ReadGroupBlocks` (tầng phòng + lưới chứa phòng; đang sửa →
   bản chụp), `GroupInsert` (biến đổi như hình, XCLIP + `DetailRenderer.CloneClipped` — bản chèn cấp ngoài cùng PHẢI chép lại mới cắt trong phiên), Core `RoomViewDrawing.Clip / Groups`.
+- Block nhóm B5 (16/11, spec room-deploy "Ghi chú B5"): mặt cắt phòng = block `viewKind = section` (`Services/SectionBlockRenderer`, Core `SectionBlocks.cs`) — `GroupBlockSpaces.Read`
+  KHÔNG trả block mặt cắt (dùng `SectionDefinitions` / `ReadAny`). Lệch → `SectionMatchNotice` + `TPA_DEPLOY_MATCH`. Lệnh tự vẽ lại chú thích mới → `EditSync.DeferDuringBlockEdit`.

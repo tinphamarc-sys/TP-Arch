@@ -451,5 +451,46 @@ Người dùng duyệt kế hoạch 11/11 ("làm đi") → làm B1 + B2 trước
   không thừa; Mở sửa → bản chụp, Lưu → block; Trả + ⟳ → nét như cũ (496 nét); dời riêng bản chèn TUONG + ⟳ → giữ, không trùng. CHƯA thử bằng kịch bản: Triển khai phòng mới
   (lệnh mở bảng) và lưới xoay / nút 1-A xa gốc.
 - Còn lại: B5 mặt cắt / mặt đứng block nhóm; B6 tỷ lệ / khổ + mini panel khung tên; B7 quét đối tác trong block.
+
+### B5 — mặt cắt phòng thành block nhóm (người dùng chốt 16/11, hỏi từng câu)
+
+1. **Phạm vi**: mặt cắt A–D của bộ Triển khai phòng trước; mặt cắt / mặt đứng công trình (đường cắt cả nhà) để chặng sau.
+2. **Gốc block** = trục đầu tiên (bên trái) cắt qua mặt cắt × cos sàn hoàn thiện ±0.000 của phòng; không có trục cắt qua → mép trái thông thủy × cos sàn.
+3. **Mặt bằng / mặt cắt lệch nhau → thông báo "không khớp" + nút cập nhật, HAI CHIỀU, làm trong B5** (câu trả lời người dùng: "khi mặt bằng/cắt bị đối tác sửa, sẽ hiện
+   thông báo mặt bằng/cắt đó đang không khớp với nhau để người dùng tool bấm nút cập nhật thì mặt bằng/cắt sẽ sửa lại khớp … và ngược lại"; hỏi lại → "Làm cả hai chiều
+   trong B5"). Chiều mặt cắt → mô hình chỉ đọc được thứ có nghĩa: cao trần, dày từng lớp sàn / trần, rộng + cao + bậu + vị trí cửa dọc tường; nét vẽ thêm tự do không hiểu
+   (giữ nguyên trong block, không báo lệch vì nó).
+
+Thiết kế:
+- Block `{DA}-MC<hướng>-<số phòng>-TUONG` (vd. KIMTON-MCA-P1-TUONG — `GroupBlockNames.SectionLocation`), chỉ khi tầng của phòng đã đóng block (cùng điều kiện B4); tầng chưa
+  đóng → vẽ nét như cũ. Trong block: nét cắt / nhìn / khuất / mảnh + hatch vật liệu (tường cắt, sàn, lớp sàn / trần, dầm, cửa, lanh tô, len, phào). Ngoài block (đối tượng rời
+  `TPA_REPR`): dim, ký hiệu cos, mã cửa, ghi chú cấu tạo, trục + bóng, tên hình, viền. VATDUNG mặt cắt chưa có (mặt cắt chưa vẽ đồ — V5).
+- Mỗi nét trong block có thẻ `TPA_REPR` (vân tay). Nét đo được (đáy / đỉnh từng lớp sàn / trần, đường trần, 4 mép ô cửa) có khóa `<hình>/M/<đích>@<giá trị lúc vẽ>`
+  (Core `SectionMeasures`) → đọc ngược = so toạ độ hiện tại với giá trị lúc vẽ (Core `SectionReadBack`, thuần, có test).
+- Dữ liệu block (`GroupBlockData`, thêm trường, kiểu `section`): bộ + hình, ánh xạ X mặt cắt ↔ mô hình (`SectionMapping`), băm nội dung tool vẽ (`ContentHash`), băm hình
+  sinh từ mô hình (`ModelHash`), băm đã báo (`SeenHash`). Block mặt cắt KHÔNG phải mô hình — bộ đọc mô hình bỏ qua (`GroupBlockSpaces.ModelEntities`).
+- ⟳ / tự đồng bộ: block chưa bị sửa tay → mô hình đổi thì dựng lại nội dung (mọi bản chèn đổi theo); bị sửa tay (băm nội dung khác) → GIỮ, báo "Mặt cắt A – P1 không khớp
+  mặt bằng" (thông báo nhỏ, nút "Cho khớp" = lệnh `TPA_DEPLOY_MATCH`). Lệnh hỏi từng mặt cắt lệch: `[Mặt bằng theo mặt cắt (C)/Mặt cắt theo mặt bằng (B)]` — C ghi cao trần /
+  lớp / cửa đọc được vào mô hình (`IRoomBuilder.SaveRoom`, `IWallBuilder.PlaceOpening`) rồi dựng lại mặt cắt; B dựng lại mặt cắt theo mô hình (bỏ phần sửa tay). Không đọc
+  được gì → chỉ có B. Một lệnh = một bước UNDO.
 - (Trước B3) CHƯA: bấm / sửa tường bằng tool khi tầng đã đóng (đối tượng nằm trong block) — tạm thời: Trả block tầng → sửa → Đóng lại, hoặc REFEDIT. Vì vậy Triển khai
   phòng CHƯA tự đóng block (câu chốt 8 làm cùng B3). Tường / cửa vẽ mới khi tầng đã đóng nằm rời ở Model tới lần Đóng block tầng sau.
+
+### Ghi chú B5 (đã code 16/11)
+
+- Core `Project/SectionBlocks.cs` (test `SectionBlocksTests`): `SectionMapping`, `SectionMeasures` (khóa đo), `SectionBlockRules` (phần vào block, `GeneratedHash`,
+  `ContentHash`), `SectionReadBack` (đọc ngược: cao trần = đáy lớp trần / đường trần; lớp theo chồng từ gốc — dời mép xa = đổi dày, dời đáy trần = hạ trần, lớp giữ dày;
+  cửa: rộng / dời dọc tường / bậu / cao; nét trùng khóa lấy nét đầu). `RoomDeployLayout`: `DeployLine.Measure`, `RoomViewDrawing.Mapping / BlockOrigin`.
+  `GroupBlockData` thêm `viewKind` … `mapping` (thêm trường có mặc định, chưa phát hành → không tăng phiên bản).
+- Cad: `GroupBlockSpaces.Read` chỉ trả block mặt bằng (bộ đọc mô hình không thấy block mặt cắt); `ReadAny / IsAnyGroup / SectionDefinitions / Write`. Project
+  `Services/SectionBlockRenderer` (`PrepareSectionBlock` chạy MỖI lần vẽ, kể cả khi bản chèn bị dời tay; block sửa tay → chèn theo gốc lúc vẽ; `MarkUnhandledSections`;
+  `PurgeUnusedSections` cuối ⟳ quét bản chèn ở mọi không gian + định nghĩa), `SectionMatchNotice`, lệnh `TPA_DEPLOY_MATCH` (Ribbon › Công trình › Cho khớp mặt cắt; C chỉ
+  dựng lại khi ghi mô hình thành công), `IWallBuilder.PlaceOpening` (tâm chiếu lên tim tường, kẹp trong chiều dài tường). "Vẽ lại cả nét sửa tay" dựng lại cả block mặt cắt.
+- **Chặn lúc REFEDIT / BEDIT** (lỗi thấy 16/11 trên file thử: block tường chứa 566 nét triển khai + bản chèn block nhóm lồng nhau — AutoCAD đưa MỌI đối tượng tạo trong
+  phiên REFEDIT vào block đang sửa, kể cả nét tool tự vẽ lại): `BlockEditState` (`REFEDITNAME` / `BLOCKEDITOR`); `EditSync.DeferDuringBlockEdit` — lệnh vẽ lại chú thích
+  (TPA_ROOM_DEPLOY_SYNC, TPA_VIEW_UPDATE) hoãn tới khi REFCLOSE / BCLOSE; ⟳, đồng bộ triển khai, Cho khớp từ chối + nhắc. Lệnh grip / đồng bộ tường vẫn chạy.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu): đóng + ⟳ → 4 block DA-MCA…D-P1-TUONG, ⟳ lần 2 giữ nguyên (cùng handle); hạ nét trần 100 → đồng bộ giữ + báo "Mặt
+  cắt A – P1 … Cao trần 3200 → 3100" → Cho khớp C → phòng 3100, mặt cắt dựng lại; mép phải cửa sổ S1 +100 → "S1: rộng 1200 → 1300; S1: dời 50" → C → cửa đổi, mép trái
+  giữ; sửa trần → B → về theo mô hình; REFEDIT block tường + ⟳ → từ chối, block không thêm nét; Cho khớp cuối → "đang khớp".
+- Biết trước: mặt cắt chưa có VATDUNG (đồ trong mặt cắt — V5); sửa nét trong block bằng Properties (đổi layer / màu) = sửa tay không đọc được → chỉ báo khi mô hình đổi;
+  nét đo bị xóa → thông số đó không đọc được; thông báo hiện trong giao dịch ⟳.

@@ -166,6 +166,7 @@ namespace TPArch.Module.Project.Commands
                         var renderer = new ViewRenderer(tr, db, settings, project);
                         bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Frame, OpenMode.ForWrite), deploy, result.DiscardEdits);
                         warnings.AddRange(renderer.Warnings);
+                        SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                         return ok;
                     });
                     ed.WriteMessage(done ? "\nTP-Arch: đã cập nhật bộ triển khai phòng." : "\nTP-Arch: chưa cập nhật được bộ triển khai.");
@@ -186,6 +187,12 @@ namespace TPArch.Module.Project.Commands
         {
             Run("vẽ lại bộ triển khai phòng", (doc, ed, service) =>
             {
+                if (TPArch.Cad.AutoCAD.BlockEditState.IsEditing())
+                {
+                    ed.WriteMessage("\nTP-Arch: " + TPArch.Cad.AutoCAD.BlockEditState.Message + ".");
+                    return; // nét tool vẽ lúc REFEDIT / BEDIT sẽ lọt vào block đang sửa (16/11)
+                }
+
                 Database db = doc.Database;
                 ProjectModel project = service.GetCurrent();
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
@@ -211,6 +218,7 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     warnings.AddRange(renderer.Warnings.Distinct());
+                    SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                     return count;
                 });
                 if (updated > 0)

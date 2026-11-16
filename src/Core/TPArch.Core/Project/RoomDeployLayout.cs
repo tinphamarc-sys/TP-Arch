@@ -68,6 +68,11 @@ namespace TPArch.Core.Project
 
         /// <summary>Chỉ vẽ ở ô xem trước.</summary>
         public bool PreviewOnly { get; }
+
+        /// <summary>
+        /// Nét đo được của mặt cắt phòng (B5, <see cref="SectionMeasures"/>): "&lt;đích&gt;@&lt;toạ độ lúc vẽ&gt;" — đọc ngược sửa tay (cao trần, lớp, ô cửa); rỗng = không.
+        /// </summary>
+        public string Measure { get; set; } = string.Empty;
     }
 
     /// <summary>Vùng hatch kín (một lớp cấu tạo / một vật liệu): vòng đầu là biên ngoài, các vòng sau là lỗ. Mẫu rỗng = chỉ viền (vật liệu chưa có hatch).</summary>
@@ -574,6 +579,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Nhóm block tầng chèn vào hình (TUONG, TRUC, VATDUNG — theo loại hình); rỗng = không chèn.</summary>
         public List<string> Groups { get; } = new List<string>();
+
+        /// <summary>Mặt cắt phòng: ánh xạ X / Y của hình ↔ mô hình (B5 — đọc ngược sửa tay); null = mặt bằng.</summary>
+        public SectionMapping? Mapping { get; set; }
+
+        /// <summary>Mặt cắt phòng: gốc block mặt cắt (cục bộ) = trục đầu tiên bên trái × cos sàn hoàn thiện (Y = 0); không trục → mép trái thông thủy (B5).</summary>
+        public Vector2 BlockOrigin { get; set; }
 
         public DeployTitle? TitleBlock { get; set; }
 
@@ -1724,6 +1735,8 @@ namespace TPArch.Core.Project
             double xMin = 0;
             double xMax = length;
             Func<double, double> Y = z => z - floor;
+            view.Mapping = new SectionMapping(linePoint, u, lo, length, floor);
+            view.BlockOrigin = new Vector2(xr0, 0);
 
             foreach (var cut in wallCuts)
             {
@@ -1744,11 +1757,12 @@ namespace TPArch.Core.Project
             AddHatch(view, input, slab, ConstructionMaterials.Concrete, roomSource);
             AddRect(view, slab, DeployStroke.Cut, roomSource);
             double z = floor;
+            int floorIndex = 0;
             foreach (ConstructionLayer layer in FloorLayers(room))
             {
                 List<Vector2> rect = Rect(xr0, Y(z - layer.Thickness), xr1, Y(z));
                 AddHatch(view, input, rect, layer.MaterialId, roomSource);
-                AddRect(view, rect, DeployStroke.Thin, roomSource);
+                AddRect(view, rect, DeployStroke.Thin, roomSource, SectionMeasures.FloorLayer(floorIndex++), left: false, right: false);
                 z -= layer.Thickness;
             }
 
@@ -1758,17 +1772,21 @@ namespace TPArch.Core.Project
             double ceilingTop = ceiling;
             if (e.ShowCeiling)
             {
+                int ceilingIndex = 0;
                 foreach (ConstructionLayer layer in CeilingLayers(room))
                 {
                     List<Vector2> rect = Rect(xr0, ceilingTop, xr1, ceilingTop + layer.Thickness);
                     AddHatch(view, input, rect, layer.MaterialId, roomSource);
-                    AddRect(view, rect, DeployStroke.Cut, roomSource);
+                    AddRect(view, rect, DeployStroke.Cut, roomSource, SectionMeasures.CeilingLayer(ceilingIndex++), left: false, right: false);
                     ceilingTop += layer.Thickness;
                 }
 
                 if (ceilingTop <= ceiling + 0.5)
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, ceiling), new Vector2(xr1, ceiling)), DeployStroke.Cut, roomSource));
+                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, ceiling), new Vector2(xr1, ceiling)), DeployStroke.Cut, roomSource)
+                    {
+                        Measure = SectionMeasures.Format(SectionMeasures.Ceiling, ceiling),
+                    });
                 }
             }
 
@@ -1877,7 +1895,11 @@ namespace TPArch.Core.Project
 
                 if (e.ShowOpenings)
                 {
-                    DrawOpening(view, input, opening, left, right, bottom, top, xa <= xb, t);
+                    // Mép bị cắt theo lòng phòng / trần không đo được (B5): đọc ngược chỉ các mép thật của ô cửa.
+                    bool leftTrue = Math.Abs(left - Math.Min(xa, xb)) < 0.5;
+                    bool rightTrue = Math.Abs(right - Math.Max(xa, xb)) < 0.5;
+                    bool topTrue = Math.Abs(top - Y(opening.Top)) < 0.5;
+                    DrawOpening(view, input, opening, left, right, bottom, top, xa <= xb, t, leftTrue && rightTrue, topTrue);
                 }
 
                 if (deploy.ShowOpeningCodes && opening.Code.Length > 0)
@@ -1957,6 +1979,12 @@ namespace TPArch.Core.Project
             if (input.Grid != null)
             {
                 IReadOnlyList<AxisCrossing> crossings = SectionRules.AxisCrossings(new PlacedGrid(input.Grid, 0, 0, 0), linePoint + (u * lo), linePoint + (u * hi), extendAxes: true);
+                List<double> axisXs = crossings.Select(c => length - c.Station).Where(x => x >= xMin - 1 && x <= xMax + 1).ToList();
+                if (axisXs.Count > 0)
+                {
+                    view.BlockOrigin = new Vector2(axisXs.Min(), 0); // gốc block mặt cắt = trục đầu bên trái × cos sàn (B5)
+                }
+
                 double r = t * 1.1;
                 double bubbleY = dimBottom - (deploy.ShowDims && e.ShowDims ? t * 5.5 : t) - r;
                 foreach (AxisCrossing crossing in crossings)
@@ -2047,10 +2075,11 @@ namespace TPArch.Core.Project
 
         /// <summary>Cửa / cửa sổ trên mặt tường nhìn thấy: ô (nét nhìn thấy), khuôn (nếu có bề rộng khuôn), cánh mở (nét khuất về phía bản lề), bậu, lanh tô.</summary>
         private static void DrawOpening(RoomViewDrawing view, RoomDeployInput input, RoomOpening opening, double left, double right, double bottom, double top, bool aLeft,
-            double t)
+            double t, bool sidesTrue = true, bool topTrue = true)
         {
             var source = new DeploySource("opening", opening.OpeningId);
-            AddRect(view, Rect(left, bottom, right, top), DeployStroke.Visible, source);
+            AddRect(view, Rect(left, bottom, right, top), DeployStroke.Visible, source, SectionMeasures.Opening(opening.OpeningId), left: sidesTrue, right: sidesTrue,
+                top: topTrue);
             double f = opening.FrameWidth;
             double il = left;
             double ir = right;
@@ -2346,14 +2375,34 @@ namespace TPArch.Core.Project
             view.Hatches.Add(hatch);
         }
 
-        private static void AddRect(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source)
+        private static void AddRect(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source) => AddRect(view, rect, kind, source, null);
+
+        /// <summary>
+        /// Hình chữ nhật (<see cref="Rect"/>: cạnh dưới → phải → trên → trái) thành 4 nét; <paramref name="measure"/> ≠ null → mỗi cạnh được bật là nét đo được
+        /// "&lt;measure&gt;:bottom|right|top|left@toạ độ" (B5).
+        /// </summary>
+        private static void AddRect(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source, string? measure, bool bottom = true, bool right = true,
+            bool top = true, bool left = true)
         {
-            foreach (Segment2 edge in Polyline2.Segments(rect, true))
+            string[] names = { SectionMeasures.Bottom, SectionMeasures.Right, SectionMeasures.Top, SectionMeasures.Left };
+            bool[] on = { bottom, right, top, left };
+            List<Segment2> edges = Polyline2.Segments(rect, true);
+            for (int i = 0; i < edges.Count; i++)
             {
-                if (edge.Length > 0.5)
+                Segment2 edge = edges[i];
+                if (edge.Length <= 0.5)
                 {
-                    view.Lines.Add(new DeployLine(edge, kind, source));
+                    continue;
                 }
+
+                var line = new DeployLine(edge, kind, source);
+                if (measure != null && i < 4 && on[i])
+                {
+                    bool horizontal = i == 0 || i == 2;
+                    line.Measure = SectionMeasures.Format(measure + ":" + names[i], horizontal ? edge.Start.Y : edge.Start.X);
+                }
+
+                view.Lines.Add(line);
             }
         }
 

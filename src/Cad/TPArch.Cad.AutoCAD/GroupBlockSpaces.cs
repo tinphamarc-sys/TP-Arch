@@ -18,8 +18,32 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>Kết quả đọc theo giao dịch (bộ đọc gọi cho từng đối tượng — không mở dictionary / giải JSON lặp lại). Pack / Unpack xóa.</summary>
         private static readonly ConditionalWeakTable<Transaction, Cache> Caches = new ConditionalWeakTable<Transaction, Cache>();
 
-        /// <summary>Dữ liệu block nhóm của định nghĩa <paramref name="blockId"/>; không phải block nhóm (kể cả block của xref, dữ liệu hỏng) → null.</summary>
-        public static GroupBlockData? Read(Transaction tr, ObjectId blockId)
+        /// <summary>
+        /// Dữ liệu block nhóm MẶT BẰNG (chứa mô hình) của định nghĩa <paramref name="blockId"/>; không phải block nhóm (kể cả block của xref, dữ liệu hỏng) hoặc là block mặt cắt
+        /// phòng (B5 — hình vẽ, không phải mô hình: <see cref="ReadAny"/>) → null.
+        /// </summary>
+        public static GroupBlockData? Read(Transaction tr, ObjectId blockId) => ReadAny(tr, blockId) is GroupBlockData data && !data.IsSection ? data : null;
+
+        /// <summary>Block nhóm của tool bất kể loại (mặt bằng tầng / mặt cắt phòng) — để loại khỏi danh sách block người dùng chọn.</summary>
+        public static bool IsAnyGroup(Transaction tr, ObjectId blockId) => ReadAny(tr, blockId) != null;
+
+        /// <summary>Mọi block mặt cắt phòng (B5) của bản vẽ.</summary>
+        public static List<(ObjectId Id, GroupBlockData Data)> SectionDefinitions(Transaction tr, Database db)
+        {
+            var result = new List<(ObjectId, GroupBlockData)>();
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                if (ReadAny(tr, id) is GroupBlockData data && data.IsSection)
+                {
+                    result.Add((id, data));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Dữ liệu block nhóm mọi loại (đọc một lần mỗi giao dịch); không phải → null.</summary>
+        public static GroupBlockData? ReadAny(Transaction tr, ObjectId blockId)
         {
             if (blockId.IsNull || blockId.IsErased)
             {
@@ -52,6 +76,14 @@ namespace TPArch.Cad.AutoCAD
         }
 
         public static bool IsGroup(Transaction tr, ObjectId blockId) => Read(tr, blockId) != null;
+
+        /// <summary>Ghi lại dữ liệu block nhóm (mọi loại) + bỏ nhớ của giao dịch.</summary>
+        public static void Write(Transaction tr, ObjectId blockId, GroupBlockData data)
+        {
+            Caches.Remove(tr);
+            var record = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
+            EnvelopeStore.WriteKey(tr, record, GroupBlockStorage.Key, GroupBlockStorage.Serializer.Wrap(data));
+        }
 
         /// <summary>Không gian chứa đối tượng mô hình: layout (Model / Paper) hoặc định nghĩa block nhóm.</summary>
         public static bool IsModelSpace(Transaction tr, ObjectId spaceId) =>

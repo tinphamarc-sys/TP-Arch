@@ -238,8 +238,17 @@ namespace TPArch.Module.Project.Services
             Vector2 anchorLocal = AnchorLocal(drawing);
             var anchorAt = new Vector2(reference.Position.X, reference.Position.Y);
             Vector2 origin = anchorAt - anchorLocal;
+            if (discardEdits)
+            {
+                // "Vẽ lại cả nét sửa tay" → cả block mặt cắt đã sửa tay của bộ cũng dựng lại (B5).
+                foreach ((ObjectId _, GroupBlockData data) in GroupBlockSpaces.SectionDefinitions(_tr, _db).Where(d => d.Data.DeployId == deploy.Id))
+                {
+                    RebuildSections.Add(SectionKey(deploy.Id, data.ViewKey));
+                }
+            }
+
             Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits);
-            int replaced = DropReplacedEdits(drawing, kept);
+            int replaced = DropReplacedEdits(drawing, kept, source);
             if (replaced > 0)
             {
                 Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: mặt bằng nay là bản chèn block tầng — bỏ {replaced} nét tường / đồ đã sửa tay (sửa trong block tầng).");
@@ -265,6 +274,7 @@ namespace TPArch.Module.Project.Services
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values);
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            MarkUnhandledSections(deploy);
             handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
             handles.AddRange(kept.Values);
             deploy.Handles = handles;
@@ -286,7 +296,7 @@ namespace TPArch.Module.Project.Services
             RoomDeploySource? source = ReadDeploySource(deploy);
             Warnings.RemoveRange(warnings, Warnings.Count - warnings);
             // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
-            return source != null && (!string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy));
+            return source != null && (!string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy) || HasUnseenSectionEdits(deploy));
         }
 
         /// <summary>Gốc hình → chỗ đặt neo: tâm tên mặt bằng (đã xếp chỗ); không có tên → góc trái dưới mặt bằng.</summary>
@@ -444,8 +454,17 @@ namespace TPArch.Module.Project.Services
                 Put($"{key}/G/{group}", new DeploySource(GroupSourceKind, group), GroupSourceKind, () => GroupInsert(space, view, captured, o, source, scale));
             }
 
+            // Mặt cắt phòng theo block nhóm (B5): nét cắt / nhìn + hatch nằm trong block, ở đây chỉ chú thích.
+            bool sectionBlock = UsesSectionBlock(view, source);
+            if (sectionBlock)
+            {
+                // Định nghĩa cập nhật MỖI lần (kể cả khi bản chèn bị dời tay → Put giữ, không chèn lại).
+                (ObjectId sectionId, Vector2 sectionOrigin) = PrepareSectionBlock(view, deploy, source, scale);
+                Put($"{key}/G/section", new DeploySource(GroupSourceKind, "section"), GroupSourceKind, () => SectionInsert(space, sectionId, sectionOrigin, o));
+            }
+
             int index = 0;
-            foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly))
+            foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly && !(sectionBlock && SectionBlockRules.InBlock(l))))
             {
                 DeployLine captured = line;
                 Put($"{key}/L/{index++}", line.Source, line.Kind.ToString(), () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale));
@@ -459,14 +478,14 @@ namespace TPArch.Module.Project.Services
             }
 
             index = 0;
-            foreach (DeployHatch hatch in view.Hatches.Where(h => !h.PreviewOnly))
+            foreach (DeployHatch hatch in view.Hatches.Where(h => !h.PreviewOnly && !(sectionBlock && SectionBlockRules.InBlock(h))))
             {
                 DeployHatch captured = hatch;
                 Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, () => Fill(space, captured, o, scale));
             }
 
             index = 0;
-            foreach (DeployPolyline polyline in view.Polylines)
+            foreach (DeployPolyline polyline in view.Polylines.Where(p => !(sectionBlock && SectionBlockRules.InBlock(p))))
             {
                 DeployPolyline captured = polyline;
                 Put($"{key}/P/{index++}", polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale), captured));
@@ -1220,17 +1239,19 @@ namespace TPArch.Module.Project.Services
         /// Mặt bằng chuyển sang block nhóm (B4) mà bộ cũ còn nét tường / cửa / cột / đồ sửa tay (đang giữ) → nét đó nay nằm trong block, giữ lại sẽ chồng lên bản chèn → xóa,
         /// trả số nét bỏ. Nét trục / dim / ký hiệu sửa tay vẫn giữ.
         /// </summary>
-        private int DropReplacedEdits(RoomDeployDrawing drawing, Dictionary<string, long> kept)
+        private int DropReplacedEdits(RoomDeployDrawing drawing, Dictionary<string, long> kept, RoomDeploySource source)
         {
             var modelKinds = new HashSet<string>(StringComparer.Ordinal) { SolidKinds.Wall, SolidKinds.Column, "opening", "furniture" };
             int dropped = 0;
-            foreach (RoomViewDrawing view in drawing.Views.Where(v => v.Groups.Count > 0))
+            foreach (RoomViewDrawing view in drawing.Views.Where(v => v.Groups.Count > 0 || UsesSectionBlock(v, source)))
             {
-                string[] prefixes = { view.Key + "/L/", view.Key + "/H/", view.Key + "/B/" };
+                bool section = UsesSectionBlock(view, source); // mặt cắt (B5): mọi nét / hatch (trừ trục) nay trong block
+                string[] prefixes = { view.Key + "/L/", view.Key + "/H/", view.Key + "/B/", view.Key + "/P/" };
                 foreach (KeyValuePair<string, long> item in kept.Where(k => prefixes.Any(p => k.Key.StartsWith(p, StringComparison.Ordinal))).ToList())
                 {
                     if (_db.TryGetObjectId(new Handle(item.Value), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForWrite, false, true) is Entity entity
-                        && DeployRepresentation.Read(entity) is DeployTag tag && modelKinds.Contains(tag.SourceKind))
+                        && DeployRepresentation.Read(entity) is DeployTag tag
+                        && (section ? tag.Role != nameof(DeployStroke.Axis) && tag.Role != nameof(DeployStroke.Frame) : modelKinds.Contains(tag.SourceKind) && !item.Key.StartsWith(view.Key + "/P/", StringComparison.Ordinal)))
                     {
                         entity.Erase();
                         kept.Remove(item.Key);

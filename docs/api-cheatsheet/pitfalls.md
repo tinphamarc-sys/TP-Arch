@@ -124,3 +124,6 @@
   không cắt trong phiên (REGEN / entmod không giúp; COPY của nó thì cắt). Gán `Definition` SAU khi bộ lọc vào bản vẽ → AutoCAD tự ghi ma trận ngược của bản chèn (đường cắt
   phải theo toạ độ không gian chứa) và cắt, nhưng AutoCAD 2021 sập thất thường. Cách dùng: XCLIP như cũ (toạ độ định nghĩa, ma trận đơn vị) rồi `db.DeepCloneObjects` một bản
   vào cùng không gian và xóa bản gốc (`DetailRenderer.CloneClipped`). `BlockTableRecord` mới có `Units` = inch → INSERT tay vào bản vẽ mm phóng 25,4: đặt `Units = db.Insunits`.
+- 2026-11-16 — `BlockTableRecord.GetBlockReferenceIds` bỏ sót bản chèn tạo trong CÙNG giao dịch → bước "xóa block không dùng" xóa nhầm block vừa tạo. Xác định block còn
+  dùng bằng cách quét bản chèn ở mọi BTR (layout + định nghĩa block). Trong REFEDIT, AutoCAD đưa MỌI đối tượng tạo mới (cả do lệnh tool tự chạy) vào block đang sửa —
+  kiểm `REFEDITNAME` / `BLOCKEDITOR` trước khi tool tự vẽ lại (`BlockEditState`). LISP `wcmatch`: `@` = một chữ cái, `#` = một số — tìm khóa có "@" phải viết `` `@ `` (dấu huyền trước @).

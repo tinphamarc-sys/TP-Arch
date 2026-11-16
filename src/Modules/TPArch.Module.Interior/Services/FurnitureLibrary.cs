@@ -90,7 +90,7 @@ namespace TPArch.Module.Interior.Services
                         foreach (ObjectId id in table)
                         {
                             var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                            if (block.IsLayout || block.IsAnonymous || block.IsFromExternalReference || block.IsDependent || GroupBlockSpaces.IsGroup(tr, id)
+                            if (block.IsLayout || block.IsAnonymous || block.IsFromExternalReference || block.IsDependent || GroupBlockSpaces.IsAnyGroup(tr, id)
                                 || block.Name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) || block.Name.StartsWith("A$", StringComparison.Ordinal)
                                 || block.Name.StartsWith("_", StringComparison.Ordinal))
                             {

@@ -207,6 +207,7 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     warnings.AddRange(renderer.Warnings.Distinct());
+                    SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                     return rebuild.Count + redraw.Count;
                 });
 
@@ -275,7 +276,7 @@ namespace TPArch.Module.Project.Commands
                 ObjectId recordId = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
                 var record = (BlockTableRecord)tr.GetObject(recordId, OpenMode.ForRead);
                 if (record.IsAnonymous || record.IsFromExternalReference || record.IsLayout || record.Name.StartsWith("TPA_TK_", StringComparison.OrdinalIgnoreCase)
-                    || GroupBlockSpaces.IsGroup(tr, recordId))
+                    || GroupBlockSpaces.IsAnyGroup(tr, recordId))
                 {
                     error = "Chọn block CÓ TÊN do bạn vẽ (không chọn block ẩn danh, xref hay ký hiệu mẫu của tool).";
                     return ((DeploySymbolItem?)null, ObjectId.Null);

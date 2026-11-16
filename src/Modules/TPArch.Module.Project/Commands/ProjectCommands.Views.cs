@@ -473,6 +473,12 @@ namespace TPArch.Module.Project.Commands
         {
             Run("cập nhật khung nhìn", (doc, ed, service) =>
             {
+                if (TPArch.Cad.AutoCAD.BlockEditState.IsEditing())
+                {
+                    ed.WriteMessage("\nTP-Arch: " + TPArch.Cad.AutoCAD.BlockEditState.Message + ".");
+                    return; // nét tool vẽ lúc REFEDIT / BEDIT sẽ lọt vào block đang sửa (16/11)
+                }
+
                 ProjectModel project = service.GetCurrent();
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();

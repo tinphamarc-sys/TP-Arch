@@ -70,3 +70,20 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 ## Việc tiếp theo
 - Người dùng thử F 860–878.
 - B5: mặt cắt / mặt đứng = block nhóm dựng từ mô hình; block sửa tay → giữ + báo.
+
+## B5 (16/11, người dùng: "tiếp tục")
+- Hỏi 3 câu (spec room-deploy "B5"): mặt cắt Triển khai phòng trước; gốc = trục đầu × cos sàn; lệch → thông báo + nút, HAI CHIỀU ngay trong B5 (người dùng trả lời tự do,
+  hỏi lại để chốt phạm vi chiều đọc ngược).
+- Core `SectionBlocks.cs` + đo trong `RoomDeployLayout` (19 test mới, 1334 xanh); Cad / Project `SectionBlockRenderer`, `SectionMatchNotice`, `TPA_DEPLOY_MATCH`,
+  `IWallBuilder.PlaceOpening`, `BlockEditState` + `EditSync.DeferDuringBlockEdit`.
+- Lỗi tìm khi thử (tìm gốc): (1) block vừa tạo bị xóa bởi bước dọn — `GetBlockReferenceIds` bỏ sót bản chèn cùng giao dịch → quét bản chèn; (2) dời mỗi đáy trần bị hiểu là lớp
+  trần dày thêm → lớp đi theo gốc; (3) FILE THỬ của người dùng (lưu 10:37 16/11 — kịch bản không lưu, thu-song-song tắt tiến trình không lưu) có block tường chứa 566 nét
+  triển khai + bản chèn TRUC / VATDUNG lồng → nguyên nhân khả dĩ: đồng bộ tự chạy lúc REFEDIT (đối tượng mới tự vào block đang sửa) → chặn. Tường trong file đó mất cửa.
+  Thử tiếp trên BẢN SAO của Test_TP_Arch.bak (đường dẫn file thử trong %AppData% trả lại như cũ).
+- Soát code (cad-api-reviewer): nét đo trùng khóa làm ToDictionary ném lỗi (sập ⟳ + đồng bộ lặp) → GroupBy; dọn bỏ sót bản chèn lồng; chặn REFEDIT quá rộng (mất grip) → chỉ lệnh
+  vẽ lại chú thích; bản chèn dời tay làm block không cập nhật → chuẩn bị block tách khỏi Put; thông báo thiếu ở cập nhật bộ / ký hiệu; C lỗi vẫn dựng lại → chỉ khi ghi được;
+  dựng dở; gốc chèn khi giữ block sửa tay; đọc đầu nét lệch nhiều; kẹp vị trí cửa hai đầu.
+
+## Việc tiếp theo
+- Người dùng thử F 879–885 (và F 860–878); lấy lại file thử sạch.
+- B6: tự chọn tỷ lệ + khổ (ưu tiên mặt bằng và mặt cắt cùng tỷ lệ), mini panel khung tên đổi khổ / tỷ lệ.
