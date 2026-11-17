@@ -83,7 +83,7 @@ namespace TPArch.Module.Project.Commands
                 Vector3d x = Vector3d.XAxis.TransformBy(ucs);
                 double angle = Math.Atan2(x.Y, x.X);
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                double step = ViewRules.PlanStep(project.Grid, GridRenderer.BubbleRadius(settings));
+                double step = ViewRules.PlanStep(project.Grid, GridBubble.Reach(project.Levels.Select(l => LevelScales.Of(project, settings, l.Id)).DefaultIfEmpty(LevelScales.Default(settings)).Max())); // tầng tỷ lệ lớn không chồng tầng bên cạnh (B6c)
                 List<BuildingLevel> levels = all ? ProjectRules.Sorted(project.Levels) : new List<BuildingLevel> { level };
 
                 var warnings = new List<string>();
@@ -96,7 +96,10 @@ namespace TPArch.Module.Project.Commands
                     for (int i = 0; i < levels.Count; i++)
                     {
                         var origin = new Vector2(o.X + (Math.Cos(angle) * step * i), o.Y + (Math.Sin(angle) * step * i));
-                        ObjectId gridId = grids.Create(new PlacedGrid(project.Grid.Clone(), origin.X, origin.Y, angle));
+                        ObjectId gridId = grids.Create(new PlacedGrid(project.Grid.Clone(), origin.X, origin.Y, angle)
+                        {
+                            Scale = LevelScales.Own(project, levels[i].Id), // B6c: bóng trục theo tỷ lệ tầng
+                        });
 
                         var view = new PlanView
                         {

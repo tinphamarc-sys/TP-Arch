@@ -24,15 +24,44 @@ namespace TPArch.Module.Project.Services
     {
         private readonly Transaction _tr;
         private readonly Database _db;
-        private readonly ProjectSettings _settings;
+        private readonly ProjectSettings _base;
         private readonly ProjectModel _project;
+
+        /// <summary>Cài đặt đang dùng — tỷ lệ bản vẽ = tỷ lệ của hình đang vẽ (<see cref="AtScale"/>: tầng / lưới có tỷ lệ riêng — B6c), ngoài đó = Cài đặt.</summary>
+        private ProjectSettings _settings;
 
         public ViewRenderer(Transaction tr, Database db, ProjectSettings settings, ProjectModel project)
         {
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
             _db = db ?? throw new ArgumentNullException(nameof(db));
-            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _base = settings ?? throw new ArgumentNullException(nameof(settings));
+            _settings = _base;
             _project = project ?? throw new ArgumentNullException(nameof(project));
+        }
+
+        /// <summary>Vẽ ở tỷ lệ <paramref name="scale"/> (cao chữ, bóng trục, kiểu dim…) tới khi Dispose; ≤ 0 / bằng Cài đặt → như cũ.</summary>
+        private IDisposable AtScale(double scale)
+        {
+            var restore = new ScaleRestore(this, _settings);
+            _settings = LevelScales.With(_base, scale);
+            return restore;
+        }
+
+        /// <summary>Tỷ lệ chú thích tại điểm: lưới mặt bằng chứa điểm (tỷ lệ tầng), không có → Cài đặt.</summary>
+        private double ScaleAt(Vector2 point) => GridAt(point)?.Grid.ScaleOr(LevelScales.Default(_base)) ?? LevelScales.Default(_base);
+
+        private sealed class ScaleRestore : IDisposable
+        {
+            private readonly ViewRenderer _owner;
+            private readonly ProjectSettings _saved;
+
+            public ScaleRestore(ViewRenderer owner, ProjectSettings saved)
+            {
+                _owner = owner;
+                _saved = saved;
+            }
+
+            public void Dispose() => _owner._settings = _saved;
         }
 
         public List<string> Warnings { get; } = new List<string>();
@@ -91,11 +120,23 @@ namespace TPArch.Module.Project.Services
         /// <summary>Nét gạch chân + thuộc tính TEN_BAN_VE / TY_LE (căn giữa); trả về giá trị thuộc tính.</summary>
         private Dictionary<string, string> FillPlan(BlockTableRecord block, PlanView view)
         {
-            double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
-            PlanTitleLayout layout = ViewRules.PlanTitleLayout(
-                _project.Grid, GridRenderer.BubbleRadius(_settings), TextHeight, ViewRules.PlanTitle(_project, view), ViewRules.ScaleText(scale),
-                BottomDimReserve(view.GridHandle)); // dim tự động lòi khỏi bóng trục phía dưới → tên bản vẽ xuống dưới dim
-            return AddTitle(block, layout, Layer(LayerIds.Text));
+            // B6c: tên + "TL" theo tỷ lệ của tầng; tầng chưa đặt riêng → tỷ lệ ghi riêng trên khung (bản vẽ cũ) → Cài đặt. Bóng trục theo lưới thật (lưới có sửa chưa quét
+            // được giữ nguyên tỷ lệ cũ — tên không lệch bóng).
+            double scale = LevelScales.Plan(_project, _base, view.LevelId, view.Scale);
+            if (LevelScales.Own(_project, view.LevelId) > 0)
+            {
+                view.Scale = scale; // sửa chữ TY_LE sau đó so với số này (SymbolEditSync)
+            }
+
+            PlacedGrid? grid = view.GridHandle != 0 ? GridByHandle(view.GridHandle) : null;
+            using (AtScale(scale))
+            {
+                PlanTitleLayout layout = ViewRules.PlanTitleLayout(
+                    _project.Grid, grid is null ? GridRenderer.BubbleRadius(_settings) : GridRenderer.BubbleRadius(_base, grid), TextHeight, ViewRules.PlanTitle(_project, view),
+                    ViewRules.ScaleText(scale),
+                    BottomDimReserve(view.GridHandle)); // dim tự động lòi khỏi bóng trục phía dưới → tên bản vẽ xuống dưới dim
+                return AddTitle(block, layout, Layer(LayerIds.Text));
+            }
         }
 
         /// <summary>Tên bản vẽ dưới khung (mặt bằng / mặt cắt / trích đoạn): nét gạch chân đôi + thuộc tính TEN_BAN_VE / TY_LE (căn giữa).</summary>
@@ -122,7 +163,7 @@ namespace TPArch.Module.Project.Services
                 mark.Id = Guid.NewGuid().ToString("D");
             }
 
-            (ObjectId blockId, double scale, Dictionary<string, string> values) = MarkTarget(null, mark);
+            (ObjectId blockId, double scale, Dictionary<string, string> values) = MarkAtScale(null, mark, new Vector2(position.X, position.Y));
             var reference = new BlockReference(position, blockId) { Rotation = rotation, ScaleFactors = new Scale3d(scale) };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
@@ -146,7 +187,7 @@ namespace TPArch.Module.Project.Services
             }
 
             ObjectId oldId = reference.BlockTableRecord;
-            (ObjectId blockId, double scale, Dictionary<string, string> values) = MarkTarget(reference, mark);
+            (ObjectId blockId, double scale, Dictionary<string, string> values) = MarkAtScale(reference, mark, new Vector2(reference.Position.X, reference.Position.Y));
 
             // Block động (ký hiệu cos của công ty, I8c): reference trỏ tới block ẩn danh theo trạng thái tham số — so với định nghĩa gốc, gán lại
             // sẽ đưa mọi tham số (vị trí chữ, lật…) về mặc định.
@@ -172,6 +213,15 @@ namespace TPArch.Module.Project.Services
         /// Block cho ký hiệu (tự vẽ của công trình hoặc mẫu tool <c>TPA_COS_…</c>) + tỷ lệ chèn + giá trị thuộc tính. <paramref name="reference"/>
         /// null = tạo mới; khác null = vẽ lại (block mẫu tool riêng của nó được xóa nội dung / đổi tên tại chỗ).
         /// </summary>
+        /// <summary>Ký hiệu cos theo tỷ lệ của mặt bằng chứa nó (B6c — tỷ lệ tầng).</summary>
+        private (ObjectId Block, double Scale, Dictionary<string, string> Values) MarkAtScale(BlockReference? reference, LevelMark mark, Vector2 at)
+        {
+            using (AtScale(ScaleAt(at)))
+            {
+                return MarkTarget(reference, mark);
+            }
+        }
+
         private (ObjectId Block, double Scale, Dictionary<string, string> Values) MarkTarget(BlockReference? reference, LevelMark mark)
         {
             string? cos = ViewRules.MarkText(_project, mark);
@@ -537,10 +587,10 @@ namespace TPArch.Module.Project.Services
         /// <summary>Tầng của khung mặt bằng chứa điểm <paramref name="point"/> (toàn cục); null nếu điểm nằm ngoài mọi khung.</summary>
         public static string? LevelAt(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, Vector2 point)
         {
-            double radius = GridRenderer.BubbleRadius(settings);
             foreach (var entry in All(tr, db).Plans)
             {
                 PlanView view = entry.View;
+                double radius = GridBubble.Reach(LevelScales.Plan(project, settings, view.LevelId, view.Scale)); // khung bao theo tỷ lệ tầng (B6c)
                 if (ViewRules.Contains(project.Grid, radius, new Vector2(view.OriginX, view.OriginY), view.Angle, point))
                 {
                     return view.LevelId;
@@ -640,8 +690,9 @@ namespace TPArch.Module.Project.Services
 
         public static (int Plans, int Marks) UpdateAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ICollection<string> warnings)
         {
-            var renderer = new ViewRenderer(tr, db, settings, project);
             ViewSet set = ViewReader.All(tr, db);
+            GridSync.FollowLevelScales(tr, db, project, set, settings, warnings); // B6c: lưới theo tỷ lệ tầng trước — tên bản vẽ / dim / tag đọc tỷ lệ từ lưới
+            var renderer = new ViewRenderer(tr, db, settings, project);
             int total = set.Plans.Count + set.Marks.Count + set.Cuts.Count + set.Sections.Count + set.DimSets.Count + set.TagSets.Count
                 + set.Callouts.Count + set.Details.Count + set.Scenarios.Count + set.RoomDeploys.Count + set.Models.Count;
             using var progress = new TPArch.Cad.AutoCAD.Feedback.CadProgress("TP-Arch: cập nhật khung nhìn", total);

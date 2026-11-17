@@ -214,12 +214,12 @@ namespace TPArch.Module.Project.Services
             }
 
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-            GridLayoutResult layout = placed.Layout(GridRenderer.BubbleRadius(settings), settings.Grid);
+            GridLayoutResult layout = placed.Layout(GridRenderer.BubbleRadius(settings, placed), settings.Grid);
             Point3d p = _lastPoint ?? Point3d.Origin;
             var at = new Vector2(p.X, p.Y);
 
             // Gần thân trục hoặc bóng tên của trục.
-            double radius = GridRenderer.BubbleRadius(settings);
+            double radius = GridRenderer.BubbleRadius(settings, placed);
             LaidOutAxis? byBubble = layout.Axes.FirstOrDefault(a => a.Bubbles.Any(b => b.DistanceTo(at) <= radius));
             return byBubble?.Id ?? GridAxisEdits.NearestAxis(layout, at, double.MaxValue);
         }

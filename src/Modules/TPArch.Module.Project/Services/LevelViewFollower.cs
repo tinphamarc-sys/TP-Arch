@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.UI.Shell;
@@ -192,9 +193,9 @@ namespace TPArch.Module.Project.Services
             if (frames.Count > 0)
             {
                 ProjectSettings? settings = ProjectRuntime.Settings?.GetCurrent();
-                double radius = settings is null ? 0 : GridRenderer.BubbleRadius(settings);
                 foreach (var frame in frames)
                 {
+                    double radius = settings is null ? 0 : GridBubble.Reach(LevelScales.Of(project, settings, frame.LevelId)); // khung bao theo tỷ lệ tầng (B6c)
                     if (ViewRules.Contains(project.Grid, radius, frame.Origin, frame.Angle, point))
                     {
                         frameLevel = frame.LevelId;

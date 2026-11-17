@@ -35,6 +35,7 @@ namespace TPArch.Module.Project.Commands
             {
                 // Không có bản nháp (gõ lệnh tay) → lưu khung đang dùng (vd. tạo từ cao độ ở Cài đặt) vào bản vẽ.
                 ProjectModel project = service.Pending ?? service.GetCurrent();
+                LevelScales.KeepStored(project.Levels, service.GetCurrent().Levels); // tỷ lệ tầng chỉ đổi ở bảng nhỏ khung / tên bản vẽ (B6c)
                 IReadOnlyList<string> errors = ProjectRules.Validate(project);
                 if (errors.Count > 0)
                 {
@@ -291,7 +292,9 @@ namespace TPArch.Module.Project.Commands
 
         private static void ApplyLevels(ProjectModel target, ProjectModel source)
         {
+            List<BuildingLevel> before = target.Levels;
             target.Levels = source.Levels.Select(l => l.Clone()).ToList();
+            LevelScales.KeepStored(target.Levels, before); // bảng tầng không sửa tỷ lệ tầng (B6c)
             target.DefaultBeamDepth = source.DefaultBeamDepth;
             target.CurrentLevelId = source.CurrentLevelId;
         }

@@ -150,3 +150,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   KHÔNG trả block mặt cắt (dùng `SectionDefinitions` / `ReadAny`). Lệch → `SectionMatchNotice` + `TPA_DEPLOY_MATCH`. Lệnh tự vẽ lại chú thích mới → `EditSync.DeferDuringBlockEdit`.
 - B6a / B6b (16/11, spec room-deploy "Ghi chú B6a + B6b"): bộ triển khai Tự = khổ chuẩn + tỷ lệ chung (Core `CommonSheet`); khung tên đi theo hình — `RoomDeploy.SheetLayout` ghi mỗi lần vẽ,
   lệnh gọi `Services/DeploySheets.DeploySheetSync.Sync` SAU giao dịch; `DeploySheetContent` (ISheetContent) cho mini panel khung tên. Lệnh mới vẽ lại bộ → nhớ gọi Sync.
+- B6c1 (17/11, spec room-deploy "Ghi chú B6c1"): mỗi tầng một tỷ lệ — Core `LevelScales`, `BuildingLevel.Scale`, `PlacedGrid.Scale`. Vẽ chú thích của một hình theo tỷ lệ riêng:
+  `using (AtScale(s))` trong ViewRenderer (đổi `_settings`, `_base` = Cài đặt gốc); bán kính bóng của một lưới = `GridRenderer.BubbleRadius(settings, placed)` — KHÔNG dùng
+  `BubbleRadius(settings)` cho lưới đã đặt. `GridSync.FollowLevelScales` đầu `UpdateAll`. ISheetContent đăng ký là `Services/PlanSheetContent.ProjectSheetContent` (bộ triển khai →
+  mặt bằng tầng). Ghi danh sách tầng từ tab / bảng tầng → `LevelScales.KeepStored`.

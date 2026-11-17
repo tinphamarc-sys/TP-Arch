@@ -27,10 +27,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Lưới có khung bao chứa điểm (toàn cục), kèm id block lưới.</summary>
         public (ObjectId Id, PlacedGrid Grid)? GridAt(Vector2 point)
         {
-            double radius = GridRenderer.BubbleRadius(_settings);
             foreach (var entry in AllGrids())
             {
-                if (ViewRules.Contains(entry.Grid, radius, point))
+                if (ViewRules.Contains(entry.Grid, GridRenderer.BubbleRadius(_base, entry.Grid), point))
                 {
                     return entry;
                 }
@@ -86,6 +85,14 @@ namespace TPArch.Module.Project.Services
         }
 
         private void FillAnnotation(BlockTableRecord block, AnnotationSet set, bool dims, PlacedGrid placed)
+        {
+            using (AtScale(placed.Scale)) // B6c: dim / tag theo tỷ lệ của lưới (= tỷ lệ tầng)
+            {
+                FillAnnotationAtScale(block, set, dims, placed);
+            }
+        }
+
+        private void FillAnnotationAtScale(BlockTableRecord block, AnnotationSet set, bool dims, PlacedGrid placed)
         {
             List<Wall> walls = PlanWalls(placed);
             if (dims)
@@ -414,7 +421,7 @@ namespace TPArch.Module.Project.Services
         private List<Wall> PlanWalls(PlacedGrid placed)
         {
             var result = new List<Wall>();
-            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(_settings)); // khung bao tính một lần
+            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(_base, placed)); // khung bao tính một lần
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim (ADR-0021)
             foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db)) // + block nhóm (ADR-0022)

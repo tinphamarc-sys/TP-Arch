@@ -31,13 +31,14 @@ namespace TPArch.Module.Sheets.ViewModels
     public sealed class SheetQuickViewModel : ObservableObject
     {
         /// <summary>Tỷ lệ chọn được (dãy chuẩn triển khai + 1:150, 1:200 cho mặt bằng tầng).</summary>
-        public static readonly IReadOnlyList<double> ScaleValues = RoomDeployRules.StandardScales.Concat(new[] { 150.0, 200.0 }).ToList();
+        public static readonly IReadOnlyList<double> ScaleValues = LevelScales.SheetScales;
 
         private SheetChoice _paper;
         private bool _landscape = true;
         private SheetChoice _scale;
         private bool _auto;
         private bool _canAuto;
+        private string _hint = string.Empty;
         private bool _loading;
 
         public SheetQuickViewModel()
@@ -120,16 +121,32 @@ namespace TPArch.Module.Sheets.ViewModels
             private set => SetProperty(ref _canAuto, value);
         }
 
+        /// <summary>Dòng nhắc vàng (hình không vừa khổ…); rỗng = ẩn.</summary>
+        public string Hint
+        {
+            get => _hint;
+            private set
+            {
+                if (SetProperty(ref _hint, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(HasHint));
+                }
+            }
+        }
+
+        public bool HasHint => _hint.Length > 0;
+
         public string Paper => _paper.Id;
 
         public double Scale => double.Parse(_scale.Id, CultureInfo.InvariantCulture);
 
         /// <summary>Nạp giá trị khung đang chọn (không phát <see cref="Changed"/>).</summary>
-        public void Load(string paper, bool landscape, double scale, bool auto, bool canAuto)
+        public void Load(string paper, bool landscape, double scale, bool auto, bool canAuto, string hint = "")
         {
             _loading = true;
             try
             {
+                Hint = hint;
                 SelectedPaper = PaperChoice(paper);
                 IsLandscape = landscape;
                 SelectedScale = ScaleOf(scale);

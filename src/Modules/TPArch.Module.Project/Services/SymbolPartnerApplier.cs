@@ -158,10 +158,17 @@ namespace TPArch.Module.Project.Services
                     return PartnerApplyResult.NotSupported("Khung mặt bằng mới tạo bằng tool (Khung nhìn › Mặt bằng tầng).");
                 }
 
+                double scaleBefore = view.Scale;
                 SymbolSyncResult edited = SymbolObjects.ApplyPlanTitle(view, edits, project);
                 if (!edited.Ok)
                 {
                     return PartnerApplyResult.Failed(string.Join(" ", edited.Errors));
+                }
+
+                if (GridSync.AdoptPlanScale(tr, db, project, settings, view, scaleBefore))
+                {
+                    // Đối tác sửa TY_LE = đổi tỷ lệ tầng (B6c) — tên vẽ lại ngay, lưới / dim / tag của tầng theo ở lần ⟳ sau.
+                    result.Warnings.Add("Tỷ lệ tầng đổi theo tên bản vẽ — bấm ⟳ để bóng trục / dim / tag vẽ lại theo tỷ lệ mới.");
                 }
 
                 if (moved)

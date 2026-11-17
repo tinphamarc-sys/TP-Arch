@@ -59,8 +59,8 @@ namespace TPArch.Module.Project.Services
         {
             string levelName = _project.Levels.FirstOrDefault(l => l.Id == view.LevelId)?.Name ?? string.Empty;
             string title = ScenarioRules.Title(view, template, levelName);
-            double radius = GridRenderer.BubbleRadius(_settings);
             PlacedGrid? source = ScenarioSource(view, out long gridHandle);
+            double radius = GridRenderer.BubbleRadius(_base, source); // vùng chép ôm bóng trục của mặt bằng nguồn (tỷ lệ tầng — B6c)
             GridSystem grid = source?.System ?? _project.Grid;
 
             if (levelName.Length == 0)

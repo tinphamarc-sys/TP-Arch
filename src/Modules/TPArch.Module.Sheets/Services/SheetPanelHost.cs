@@ -171,7 +171,8 @@ namespace TPArch.Module.Sheets.Services
                 SheetsRuntime.Logger?.Error("Đọc hình trong khung bản vẽ.", ex);
             }
 
-            _viewModel.Load(item.Frame.Paper, item.Frame.Landscape, item.Frame.Scale, info?.Auto ?? false, info?.CanAuto ?? false);
+            double scale = info != null && info.Scale > 0 ? info.Scale : item.Frame.Scale; // mặt bằng tầng: tỷ lệ tầng (đổi khổ không lặng lẽ đổi tỷ lệ tầng — B6c)
+            _viewModel.Load(item.Frame.Paper, item.Frame.Landscape, scale, info?.Auto ?? false, info?.CanAuto ?? false, info?.Hint ?? string.Empty);
             QuickPanelWindow window = Window();
             window.PositionKey = "sheet.setup";
             string title = info != null && info.Title.Length > 0 ? info.Title : item.Frame.Name;

@@ -508,7 +508,7 @@ Chặng con:
 | --- | --- |
 | B6a | Bộ triển khai: khổ chuẩn (Mẫu, mặc định A3 ngang) + tỷ lệ chung chi tiết nhất mọi hình vừa; không vừa ở 1/100 → khổ lớn hơn; bộ mới mặc định Tự |
 | B6b | Mini panel khung tên của bộ triển khai: Khổ / Hướng / Tỷ lệ / Tự riêng từng hình → hình vẽ lại theo tỷ lệ mới, khung đổi cỡ |
-| B6c | Mini panel cho mọi khung khác (mặt bằng tầng, kịch bản, mặt cắt công trình, trích đoạn): khung nhìn có tỷ lệ riêng thật (chữ / dim / bóng trục / ký hiệu theo tỷ lệ khung) |
+| B6c | Mini panel cho mọi khung khác (mặt bằng tầng, kịch bản, mặt cắt công trình, trích đoạn): khung nhìn có tỷ lệ riêng thật (chữ / dim / bóng trục / ký hiệu theo tỷ lệ khung) — chia B6c1–B6c3 ở mục "B6c" dưới |
 
 ### Ghi chú B6a + B6b (đã code 16/11)
 
@@ -529,3 +529,43 @@ Chặng con:
   số hình (đã bật / tắt mặt cắt sau khi đặt) → không ghép khung (khung đứng yên, panel chỉ đổi cỡ khung) thay vì dời nhầm; khung hai bộ cùng trỏ (COPY cả bộ) → không dời;
   khung đi theo cả sau Lưu dự án / bảng tầng, kịch bản, block tầng, đổi lưới, chú thích triển khai; lệnh tự đồng bộ chỉ dời khung của bộ vừa vẽ lại. Mỗi khung cần đổi
   vẫn là một giao dịch riêng (vẽ lại mọi khung + danh mục) — chậm ở bản vẽ rất nhiều khung, gom một giao dịch để sau.
+
+### B6c — tỷ lệ riêng cho khung khác (người dùng chốt 17/11, hỏi từng câu)
+
+1. **Mặt bằng tầng: MỖI TẦNG MỘT TỶ LỆ** — đổi tỷ lệ ở bảng nhỏ khung mặt bằng tầng = đổi tỷ lệ của tầng đó; chỉ chú thích của tầng đó vẽ lại theo tỷ lệ mới (tag
+   tường / cửa, dim tự động, bóng trục, cos, tên phòng, chữ sàn, hatch vật liệu, nét đứt dầm, tên bản vẽ); tầng khác giữ. Tầng chưa đặt riêng = tỷ lệ bản vẽ ở ⚙ Cài đặt.
+2. **Kịch bản có tỷ lệ riêng** — hình giữ kích thước thật; chữ, dim, tag, bóng trục, cos, hatch TRONG bản chép phóng / thu theo tỷ lệ kịch bản ÷ tỷ lệ tầng nguồn
+   (vd. tầng 1:100, mặt bằng lát sàn 1:50 → chữ nhỏ còn một nửa). Chưa đặt riêng = tỷ lệ tầng. Tầng gốc không đổi.
+3. **Trích đoạn giữ cách PHÓNG TO** (người dùng viết: "phóng to hình và dùng cùng dimstyle với khung và dùng thông số dimlfac để số dim hiện đúng kích thước thật dù đã
+   phóng to") — hình trích đoạn phóng (tỷ lệ khung ÷ tỷ lệ trích đoạn), chữ / dim cùng kiểu dim của khung (cỡ như mặt bằng), dim đặt DIMLFAC = 1 ÷ độ phóng → số đúng
+   kích thước thật.
+4. **Tỷ lệ khung = tỷ lệ HÌNH CHÍNH trong khung** — tool tự tìm hình nằm trong khung (tâm hình trong khung); hình chính = mặt bằng tầng / kịch bản / mặt cắt công trình.
+   Đổi tỷ lệ → hình chính vẽ lại chú thích; trích đoạn trong khung GIỮ tỷ lệ trích đoạn (vd. 1:25), độ phóng tính lại theo tỷ lệ khung mới. Khung đổi cỡ quanh TÂM hình
+   chính (hình vẫn giữa khung). Khung chỉ có trích đoạn → tỷ lệ khung = tỷ lệ mặt bằng lúc tạo trích đoạn (độ phóng tính lại).
+5. **Không có ô "Tự"** cho khung mặt bằng tầng / kịch bản / mặt cắt — Khổ / Hướng / Tỷ lệ luôn sáng; hình không vừa khổ → dòng nhắc vàng
+   (có icon: "Không vừa khổ — chọn A2 hoặc 1:75"), không tự đổi.
+
+Chặng con (mỗi chặng một PR, thử được riêng):
+
+| Chặng | Nội dung |
+| --- | --- |
+| B6c1 | Nền: tỷ lệ tầng (`BuildingLevel.Scale`, 0 = Cài đặt; Core `LevelScales`); khung ↔ hình chính (tìm theo chỗ); `ISheetContent` cho khung mặt bằng tầng → đổi tỷ lệ tầng; module Công trình vẽ theo tỷ lệ tầng: tên bản vẽ, bóng trục của lưới mặt bằng, cos, dim tự động + tag (bộ chú thích theo tầng) |
+| B6c2 | Module Tường / Cấu kiện / Nội thất vẽ theo tỷ lệ tầng của đối tượng: hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng, chữ ký hiệu cửa; dim tạm / hình tạm khi vẽ theo tầng đang vẽ |
+| B6c3 | Kịch bản tỷ lệ riêng (phóng chú thích trong bản chép), mặt cắt công trình tỷ lệ riêng (chữ / dim / bóng trục theo tỷ lệ mặt cắt), trích đoạn: độ phóng theo tỷ lệ khung + DIMLFAC; bảng nhỏ cho các khung đó |
+
+### Ghi chú B6c1 (đã code 17/11)
+
+- Core `Project/LevelScales.cs` (test `LevelScalesTests`): `BuildingLevel.Scale` (0 = Cài đặt), `LevelScales.Own / Of / Plan` (tỷ lệ mặt bằng = tầng → tỷ lệ ghi riêng trên
+  khung mặt bằng của bản vẽ cũ → Cài đặt), `With` (bản sao cài đặt có tỷ lệ bản vẽ khác — bộ vẽ cũ dùng nguyên), `KeepStored` (tab / bảng tầng không xóa tỷ lệ tầng),
+  `Suggest / FitHint` (dòng nhắc vàng), `SheetViews.Inside / Main / CornerAround` (khung ↔ hình chính, đặt khung quanh tâm hình). `PlacedGrid.Scale` (lưới của mặt bằng
+  tầng mang tỷ lệ tầng — bóng trục, dim / tag bám lưới đọc từ đây; Clone / With / Transform giữ).
+- Cad `GridRenderer`: vẽ mỗi chỗ đặt lưới theo `grid.Scale`; `BubbleRadius(settings, grid)`. Module Công trình: `ViewRenderer.AtScale` (vẽ trong tỷ lệ của hình), tên bản
+  vẽ theo tỷ lệ mặt bằng, ký hiệu cos theo lưới chứa nó, bộ dim / tag theo lưới; `GridSync.FollowLevelScales` đầu mỗi ⟳ (lưới lệch tỷ lệ tầng → vẽ lại; lưới có tên trục sửa
+  chưa quét → giữ + báo); `Services/PlanSheetContent` (`ProjectSheetContent` = bộ triển khai → mặt bằng tầng): bảng nhỏ khung mặt bằng hiện tỷ lệ TẦNG, đổi → ghi tầng +
+  ⟳ + khung đổi cỡ quanh mặt bằng (khung bao gồm lưới + bóng, tên bản vẽ, bộ dim / tag); khung có sửa đối tác chưa quét → không đổi. Sửa chữ TY_LE trên tên mặt bằng
+  (bấm đúp / file đối tác) = đổi tỷ lệ tầng (`GridSync.AdoptPlanScale`).
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu): khung chép bao mặt bằng tầng mới → bảng nhỏ 1:100 → tên "TL 1:100", bóng trục Scale 100, khung A3 1:100 giữa mặt bằng
+  (cả tên); ⟳ giữ; UNDO 2 (⟳ + đổi) về như cũ.
+- Biết trước: chữ tường / cửa / phòng, hatch vật liệu, nét đứt dầm của tầng vẫn theo Cài đặt tới B6c2; lưới đã đóng vào block tầng vẽ lại trong block (như sửa lưới
+  thường); bản chèn block tầng bị dời / xoay → khung bao tính theo toạ độ trong block.
+

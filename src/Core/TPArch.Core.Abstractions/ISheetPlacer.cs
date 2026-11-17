@@ -28,6 +28,12 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Có ô "Tự" (hình có cách tự chọn).</summary>
         public bool CanAuto { get; set; }
+
+        /// <summary>Tỷ lệ của hình (vd. tỷ lệ tầng của mặt bằng) — bảng nhỏ hiện số này thay tỷ lệ ghi trên khung; 0 = theo khung.</summary>
+        public double Scale { get; set; }
+
+        /// <summary>Dòng nhắc vàng dưới các ô (vd. "Hình không vừa A3 ở 1:50 — cần A2 hoặc 1:75"); rỗng = không nhắc.</summary>
+        public string Hint { get; set; } = string.Empty;
     }
 
     /// <summary>Kết quả <see cref="ISheetContent.Apply"/> khi khung là của module.</summary>

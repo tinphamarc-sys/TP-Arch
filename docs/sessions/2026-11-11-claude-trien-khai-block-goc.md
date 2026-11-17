@@ -101,6 +101,16 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   hai bộ cùng trỏ, gọi thêm sau Lưu dự án / kịch bản / block tầng / đổi lưới / chú thích; thông báo dùng khổ / tỷ lệ thật. Thử lại AutoCAD 2021: panel → 1:20 → A2, Tự → A3 1:50.
 - Lưu ý thử: `(setvar "LOGFILEPATH" …)` trong script thử GHI VÀO HỒ SƠ AutoCAD chung với bản của người dùng → đã trả về thư mục mặc định; lần sau không đổi LOGFILEPATH.
 
+## B6c1 (17/11, người dùng: "lam tiep")
+- Hỏi 5 câu (spec "B6c"): mặt bằng tầng — MỖI TẦNG MỘT TỶ LỆ (người dùng chọn, không theo đề xuất "một tỷ lệ mọi tầng"); kịch bản tỷ lệ riêng; trích đoạn giữ phóng to + cùng
+  kiểu dim khung + DIMLFAC (người dùng tự viết); tỷ lệ khung = hình chính; không ô Tự (nhắc vàng khi không vừa). Chia B6c1–B6c3.
+- B6c1: Core `LevelScales` + `BuildingLevel.Scale` + `PlacedGrid.Scale`; `GridRenderer` / `ViewRenderer.AtScale` vẽ theo tỷ lệ lưới / tầng; `GridSync.FollowLevelScales`;
+  `PlanSheetContent`; sửa TY_LE = đổi tỷ lệ tầng. Test Core 1358 xanh. Soát AutoCAD → sửa: bảng nhỏ hiện tỷ lệ tầng (không phải số trên khung), TY_LE không bị ghi đè,
+  Transform giữ tỷ lệ, Sync khung bộ triển khai, khung có sửa đối tác → không đổi tầng, khung bao gồm tên + dim, các chỗ còn dùng bóng trục theo Cài đặt, tab / bảng tầng giữ tỷ lệ.
+- Thử AutoCAD 2021 (script tạo mặt bằng tầng ở x = 60000, chép khung bao quanh, reactor lệnh ghi kết quả — KHÔNG đổi LOGFILEPATH): 1:100 → tên TL 1:100, bóng Scale 100,
+  khung A3 1:100 giữa mặt bằng; ⟳ giữ; UNDO 2 về như cũ.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–892.
-- B6c: khung nhìn khác (mặt bằng tầng, kịch bản, mặt cắt công trình, trích đoạn) có tỷ lệ riêng thật — chữ / dim / bóng trục / ký hiệu theo tỷ lệ khung; `ISheetContent` cho các loại đó.
+- Người dùng thử F 886–899.
+- B6c2: module Tường / Cấu kiện / Nội thất vẽ chú thích theo tỷ lệ tầng của đối tượng (hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng, chữ ký hiệu cửa, dim tạm).
+- B6c3: kịch bản / mặt cắt công trình / trích đoạn có tỷ lệ riêng + bảng nhỏ.

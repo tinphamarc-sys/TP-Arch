@@ -46,7 +46,7 @@ namespace TPArch.Module.Project.Services
 
             SetOptOut(tr, db, level.Id, gridHandle, off: false); // đóng (lại) bằng tay / lưu → bỏ dấu "đã tách"
 
-            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(settings));
+            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(settings, placed));
             var buckets = new Dictionary<string, ObjectIdCollection>(StringComparer.Ordinal);
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
             ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(db);

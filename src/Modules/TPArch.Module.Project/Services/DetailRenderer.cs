@@ -273,10 +273,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Như <see cref="PlacedGridAt"/>, kèm id block lưới (neo) — tra block nhóm của lưới (ADR-0022).</summary>
         private (ObjectId Id, PlacedGrid Grid)? GridEntryAt(Vector2 point)
         {
-            double radius = GridRenderer.BubbleRadius(_settings);
             foreach (var entry in AllGrids())
             {
-                if (ViewRules.Contains(entry.Grid, radius, point))
+                if (ViewRules.Contains(entry.Grid, GridRenderer.BubbleRadius(_base, entry.Grid), point))
                 {
                     return entry;
                 }

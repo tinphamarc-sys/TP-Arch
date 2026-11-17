@@ -23,6 +23,69 @@ namespace TPArch.Module.Project.Services
     internal static class GridSync
     {
         /// <summary>
+        /// Chữ TY_LE trên tên mặt bằng tầng vừa sửa (bấm đúp / file đối tác) → đó là tỷ lệ của TẦNG (B6c): ghi vào khung công trình để chú thích của tầng vẽ lại theo, không
+        /// bị tên bản vẽ ghi đè im lặng. Trả true nếu tầng đổi tỷ lệ (người gọi vẽ lại khung nhìn). Gọi trong transaction, sau <c>SymbolObjects.ApplyPlanTitle</c>.
+        /// </summary>
+        public static bool AdoptPlanScale(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, PlanView view, double scaleBefore)
+        {
+            double was = LevelScales.Plan(project, settings, view.LevelId, scaleBefore);
+            BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == view.LevelId);
+            if (level is null || !(view.Scale > 0) || Math.Abs(view.Scale - was) < 1e-9)
+            {
+                return false;
+            }
+
+            level.Scale = view.Scale;
+            ProjectService.Write(tr, db, project);
+            return true;
+        }
+
+        /// <summary>
+        /// Lưới của mỗi mặt bằng tầng mang tỷ lệ của tầng (B6c — bóng trục, dim / tag bám lưới vẽ theo đó): lệch → vẽ lại lưới đó. Lưới có chữ bóng sửa chưa quét / bản
+        /// COPY → giữ + báo. Trả số lưới đã vẽ lại. Gọi trong transaction, TRƯỚC khi vẽ lại khung nhìn / bộ chú thích.
+        /// </summary>
+        public static int FollowLevelScales(Transaction tr, Database db, ProjectModel project, ViewSet set, ProjectSettings settings, ICollection<string> warnings)
+        {
+            GridRenderer? renderer = null;
+            int count = 0;
+            var done = new HashSet<long>();
+            foreach ((ObjectId _, PlanView view) in set.Plans)
+            {
+                if (view.GridHandle == 0 || !done.Add(view.GridHandle) || !db.TryGetObjectId(new Handle(view.GridHandle), out ObjectId gridId) || gridId.IsErased
+                    || !(tr.GetObject(gridId, OpenMode.ForRead) is BlockReference reference) || !(GridReader.TryRead(tr, reference) is PlacedGrid placed))
+                {
+                    continue;
+                }
+
+                double want = LevelScales.PlanGrid(project, view.LevelId, view.Scale);
+                if (Math.Abs(placed.Scale - want) < 1e-9)
+                {
+                    continue;
+                }
+
+                if (ViewUpdater.HasPendingText(tr, reference) || GridAxisEditSync.HasPendingAxisText(tr, db, reference)
+                    || ToolBlocks.IsCopy(tr, db, reference, o => GridReader.TryRead(tr, o) != null))
+                {
+                    warnings.Add("Lưới trục của một mặt bằng có tên trục sửa chưa quét — chưa đổi theo tỷ lệ tầng; tab Đối tác › Quét file đang mở rồi áp.");
+                    continue;
+                }
+
+                placed.Scale = want;
+                reference.UpgradeOpen();
+                renderer ??= new GridRenderer(tr, db, settings);
+                renderer.Update(reference, placed);
+                count++;
+            }
+
+            foreach (string error in renderer?.Warnings.Distinct() ?? Enumerable.Empty<string>())
+            {
+                warnings.Add(error);
+            }
+
+            return count;
+        }
+
+        /// <summary>
         /// Vẽ lại mọi block lưới theo lưới chung (giữ gốc + góc riêng của từng block) + nhớ lưới dùng lần cuối. Block có chữ bóng sửa chưa quét
         /// (file đối tác) hoặc bản COPY chưa đồng bộ → giữ nguyên + báo (ADR-0011 nguyên tắc 4).
         /// </summary>

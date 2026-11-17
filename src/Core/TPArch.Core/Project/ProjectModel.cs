@@ -194,6 +194,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "beamDepth", Order = 4)]
         public double BeamDepth { get; set; }
 
+        /// <summary>
+        /// Tỷ lệ riêng của tầng 1:n (B6c — chú thích mặt bằng tầng vẽ theo tỷ lệ này); 0 = tỷ lệ bản vẽ ở Cài đặt (<see cref="LevelScales"/>). Thêm trường có mặc định
+        /// → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "scale", Order = 5, EmitDefaultValue = false)]
+        public double Scale { get; set; }
+
         public BuildingLevel Clone() => (BuildingLevel)MemberwiseClone();
 
         [OnDeserializing]

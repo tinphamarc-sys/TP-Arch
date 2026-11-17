@@ -974,6 +974,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 890 | Bật lại Tự | Hình và khung về khổ chuẩn + tỷ lệ chung của bộ |
 | 891 | Bấm chọn một khung bản vẽ KHÔNG thuộc bộ triển khai (khung đặt tay), đổi Khổ A2 | Khung đổi cỡ, giữ góc trái dưới; không có ô Tự |
 | 892 | Ctrl+Z một lần sau khi đổi ở bảng nhỏ | Khung + hình về như trước |
+| 893 | Đặt (hoặc chép) một khung bản vẽ bao quanh mặt bằng một tầng, bấm chọn khung | Bảng nhỏ hiện tên "Mặt bằng Tầng …", ô Tỷ lệ = tỷ lệ của tầng; KHÔNG có ô Tự |
+| 894 | Đổi Tỷ lệ 1:100 ở bảng nhỏ đó | Tên bản vẽ ghi TL 1:100 và chữ to gấp đôi (nếu trước là 1:50), bóng trục / cos / dim / tag tự động của tầng đó to theo; tầng khác giữ nguyên; khung A3 1:100 nằm giữa mặt bằng (bọc cả tên) |
+| 895 | Bấm ⟳ | Tầng đó vẫn 1:100 |
+| 896 | Chọn lại khung, chọn Khổ A4 (hoặc tỷ lệ chi tiết hơn) mà hình không vừa | Dòng nhắc vàng có icon "Không vừa khổ — chọn …" dưới các ô (xem cả chế độ sáng / tối); tool không tự đổi khổ / tỷ lệ |
+| 897 | Bấm đúp tên bản vẽ của mặt bằng, sửa TY_LE thành TL 1:75 | Tầng đổi tỷ lệ 1:75: bóng trục / dim / cos vẽ lại theo |
+| 898 | Mở bảng tầng (⚙ Tầng & cao độ), đổi tên một tầng rồi Lưu | Tỷ lệ riêng của các tầng giữ nguyên |
+| 899 | Ctrl+Z một lần sau khi đổi tỷ lệ ở bảng nhỏ | Tầng + khung về như trước |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

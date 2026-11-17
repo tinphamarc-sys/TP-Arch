@@ -46,6 +46,7 @@ namespace TPArch.Module.Project.Services
             var gridEdits = new List<FieldChange>();
             var messages = new List<string>();
             var renderer = new ViewRenderer(tr, db, settings, project);
+            bool levelScaled = false;
             foreach (BlockReference item in Items(tr, db, scope).ToList())
             {
                 if (item.IsErased || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
@@ -93,11 +94,17 @@ namespace TPArch.Module.Project.Services
                         continue;
                     }
 
+                    double scaleBefore = view.Scale;
                     SymbolSyncResult result = SymbolObjects.ApplyPlanTitle(view, edits, project);
                     Report(messages, result, "tên bản vẽ", edits.Count > 0);
                     if (!result.Ok)
                     {
                         view = ViewReader.TryReadPlan(tr, reference) ?? view;
+                    }
+                    else if (GridSync.AdoptPlanScale(tr, db, project, settings, view, scaleBefore))
+                    {
+                        levelScaled = true; // sửa TY_LE = đổi tỷ lệ tầng (B6c)
+                        messages.Add($"tỷ lệ tầng → 1:{view.Scale.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
                     }
 
                     if (edits.Count > 0)
@@ -112,6 +119,11 @@ namespace TPArch.Module.Project.Services
             }
 
             axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages);
+            if (levelScaled)
+            {
+                ViewUpdater.UpdateAll(tr, db, project, settings, messages); // lưới + dim / tag + cos của tầng theo tỷ lệ mới (block cos tự vẽ đã nạp ở RunSymbolSync)
+            }
+
 
             // Đổi tên trục MỘT lần sau khi mọi block lưới đã xong (vẽ lại hàng loạt không ghi đè block chưa tới lượt).
             gridRenames = GridSync.Finish(tr, db, settings, project, gridEdits, messages).Renamed;

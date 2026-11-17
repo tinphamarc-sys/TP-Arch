@@ -8,6 +8,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 
 namespace TPArch.Cad.AutoCAD.Grids
@@ -27,13 +28,17 @@ namespace TPArch.Cad.AutoCAD.Grids
     {
         private readonly Transaction _tr;
         private readonly Database _db;
-        private readonly ProjectSettings _settings;
+        private readonly ProjectSettings _base;
+
+        /// <summary>Cài đặt của chỗ đặt đang vẽ — tỷ lệ bản vẽ = tỷ lệ riêng của lưới (<see cref="PlacedGrid.Scale"/>, B6c), không có → Cài đặt.</summary>
+        private ProjectSettings _settings;
 
         public GridRenderer(Transaction tr, Database db, ProjectSettings settings)
         {
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
             _db = db ?? throw new ArgumentNullException(nameof(db));
-            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _base = settings ?? throw new ArgumentNullException(nameof(settings));
+            _settings = _base;
         }
 
         private const string Comment = "TP-Arch: neo chỗ đặt lưới trục (dữ liệu BIM trên block reference; nét trục ở các block TPA_TRUC_…)";
@@ -43,6 +48,7 @@ namespace TPArch.Cad.AutoCAD.Grids
         /// <param name="spaceId">Không gian chèn (null = không gian hiện tại; đồng bộ / bộ áp đối tác chèn thẳng vào Model).</param>
         public ObjectId Create(PlacedGrid grid, ObjectId? spaceId = null)
         {
+            _settings = LevelScales.With(_base, grid.Scale);
             string bimId = GridObjects.NewBimId();
             ObjectId blockId = ToolBlocks.Create(_tr, _db, GridObjects.BlockName(bimId), Comment);
             var reference = new BlockReference(Point3d.Origin, blockId);
@@ -62,6 +68,7 @@ namespace TPArch.Cad.AutoCAD.Grids
         /// </summary>
         public void Update(BlockReference reference, PlacedGrid grid)
         {
+            _settings = LevelScales.With(_base, grid.Scale);
             string bimId = BimIdOf(reference);
             Dictionary<string, long> stored = StoredAxisRefs(reference);
             // Bản chép lồng trong khung nhìn (trích đoạn, kịch bản) phải giữ block cũ tới khi khung nhìn vẽ lại → Prepare tạo block mới nếu còn người dùng.
@@ -115,6 +122,10 @@ namespace TPArch.Cad.AutoCAD.Grids
         /// </summary>
         public static double BubbleRadius(ProjectSettings settings) => GridBubble.Reach(settings.DrawingScale);
 
+        /// <summary>Như <see cref="BubbleRadius(ProjectSettings)"/>, theo tỷ lệ riêng của chỗ đặt lưới (B6c — lưới của mặt bằng tầng mang tỷ lệ tầng).</summary>
+        public static double BubbleRadius(ProjectSettings settings, PlacedGrid? grid) =>
+            GridBubble.Reach(grid is null ? settings.DrawingScale : grid.ScaleOr(settings.DrawingScale));
+
         /// <summary>Scale của block bóng = tỷ lệ bản vẽ (1/100 → 100).</summary>
         public static double BubbleScale(ProjectSettings settings) => settings.DrawingScale > 0 ? settings.DrawingScale : 1;
 
@@ -140,7 +151,7 @@ namespace TPArch.Cad.AutoCAD.Grids
 
         private void WriteAnchor(BlockReference reference, string bimId, PlacedGrid grid, Dictionary<string, long> axisRefs)
         {
-            var data = new PlacedGrid(grid.System.Clone(), grid.OriginX, grid.OriginY, grid.Angle) { AxisRefs = axisRefs };
+            var data = new PlacedGrid(grid.System.Clone(), grid.OriginX, grid.OriginY, grid.Angle) { AxisRefs = axisRefs, Scale = grid.Scale };
             EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(data));
             Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
         }
