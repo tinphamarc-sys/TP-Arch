@@ -110,7 +110,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD 2021 (script tạo mặt bằng tầng ở x = 60000, chép khung bao quanh, reactor lệnh ghi kết quả — KHÔNG đổi LOGFILEPATH): 1:100 → tên TL 1:100, bóng Scale 100,
   khung A3 1:100 giữa mặt bằng; ⟳ giữ; UNDO 2 về như cũ.
 
+## B6c2 (17/11, người dùng: "tiếp tục")
+- Không hỏi thêm (câu 1 của B6c đã chốt "mỗi tầng tỷ lệ riêng"). Core `LevelScales.ForLevel / Working` (test 1360 xanh); Cad `LevelAnnotationScale` + `LevelScaleFollowers`;
+  bộ vẽ tường / cột / dầm / sàn / phòng theo tỷ lệ tầng của đối tượng; dim tạm theo tầng của tường; ba bộ "theo tỷ lệ tầng" gọi từ `PlanSheetContent` / `SymbolEditSync` /
+  `SymbolPartnerApplier`.
+- Soát AutoCAD → sửa: dời cửa dùng tầng của tường; file đối tác sửa TY_LE cũng vẽ lại; vùng tường có sửa chưa đồng bộ giữ; cột dời chưa đồng bộ bỏ qua (vẽ lại cột kéo theo tường
+  đọc cài đặt lồng vào bản ghi khung đang ghi); đọc khung hỏng không làm hỏng lệnh vẽ; grip đọc khung một lần.
+- Thử AutoCAD 2021: sửa TY_LE 1:50 → 1:100 + TPA_SYMBOL_SYNC → hatch tường 31 → 63, cột 57 → 110, nét đứt dầm 12,5 → 25, tag phòng 125 → 250; UNDO 1 về; ⟳ giữ.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–899.
-- B6c2: module Tường / Cấu kiện / Nội thất vẽ chú thích theo tỷ lệ tầng của đối tượng (hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng, chữ ký hiệu cửa, dim tạm).
+- Người dùng thử F 886–904.
 - B6c3: kịch bản / mặt cắt công trình / trích đoạn có tỷ lệ riêng + bảng nhỏ.

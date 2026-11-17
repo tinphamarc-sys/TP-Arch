@@ -566,6 +566,21 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   (bấm đúp / file đối tác) = đổi tỷ lệ tầng (`GridSync.AdoptPlanScale`).
 - Đã thử AutoCAD 2021 (bản sao file thử, không lưu): khung chép bao mặt bằng tầng mới → bảng nhỏ 1:100 → tên "TL 1:100", bóng trục Scale 100, khung A3 1:100 giữa mặt bằng
   (cả tên); ⟳ giữ; UNDO 2 (⟳ + đổi) về như cũ.
-- Biết trước: chữ tường / cửa / phòng, hatch vật liệu, nét đứt dầm của tầng vẫn theo Cài đặt tới B6c2; lưới đã đóng vào block tầng vẽ lại trong block (như sửa lưới
+- Biết trước: chữ tường / cửa / phòng, hatch vật liệu, nét đứt dầm của tầng vẫn theo Cài đặt tới B6c2 (đã làm — xem dưới); lưới đã đóng vào block tầng vẽ lại trong block (như sửa lưới
   thường); bản chèn block tầng bị dời / xoay → khung bao tính theo toạ độ trong block.
+
+### Ghi chú B6c2 (đã code 17/11)
+
+- Core `LevelScales.ForLevel` (cài đặt theo tỷ lệ tầng của đối tượng) / `Working` (tầng đang vẽ — hình tạm). Cad `LevelAnnotationScale` (đọc khung công trình TRONG giao
+  dịch đang chạy — thấy tỷ lệ tầng vừa ghi; không đọc qua `IProjectService`) + `ILevelScaleFollower` / `LevelScaleFollowers` (module vẽ đối tượng đăng ký; module Công trình gọi
+  trong giao dịch đổi tỷ lệ → một bước UNDO).
+- Theo tỷ lệ tầng của đối tượng: hatch vùng gộp tường (`WallRenderer.DrawRegion`), hatch cột (khóa block tiết diện có tỷ lệ hatch → mỗi tỷ lệ một block), nét đứt dầm, chữ
+  sàn, tag phòng (block `TPA_PHONG_<cỡ chữ>`). Ký hiệu cửa không có chữ hiện theo tỷ lệ (thuộc tính ẩn) — không đổi. Dim tạm / chữ hình tạm: tầng của tường / cửa đang sửa
+  (`TempDimDisplay.DefaultTextHeight(levelId)`), lúc vẽ / đặt mới theo tầng đang vẽ.
+- Đổi tỷ lệ tầng (bảng nhỏ khung mặt bằng, sửa TY_LE bấm đúp / file đối tác) → `LevelScaleFollowers.Redraw`: tường (dựng lại vùng gộp của tầng — vùng có sửa chưa đồng bộ giữ +
+  báo), cột / dầm / sàn (theo dữ liệu đang có; sửa đối tác chưa quét / cột dời chưa đồng bộ → giữ + báo), phòng (tag; sửa chưa quét → giữ + báo). ⟳ vẽ lại tường / cấu kiện /
+  phòng cũng theo tỷ lệ tầng.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script đặt mặt bằng + cột + dầm, sửa TY_LE 1:50 → 1:100 + TPA_SYMBOL_SYNC): hatch tường / cột, nét đứt dầm, chữ tag phòng
+  gấp đôi; UNDO 1 về như cũ; ⟳ (vẽ lại tường / cấu kiện / phòng) giữ 1:100. Chưa thử: chữ sàn, đổi khi đang mở Layout (bộ đọc cột / dầm / sàn / phòng chỉ quét không gian
+  hiện hành — như ⟳).
 

@@ -39,7 +39,7 @@ namespace TPArch.Module.Components.Commands
                 List<GridNode> nodes = db.Run(tr => SnapNodes(tr, db));
                 List<(Vector2 Start, Vector2 End)> axes = db.Run(tr => BeamReader.All(tr, db).Select(b => (b.Beam.Start, b.Beam.End)).ToList());
                 LevelSpan level = ComponentsRuntime.CurrentLevel();
-                double textHeight = SettingsRules.TextHeight(settings);
+                double textHeight = SettingsRules.TextHeight(ComponentsRuntime.Working(settings)); // tỷ lệ tầng đang vẽ (B6c2)
                 double offset = 0;
                 BeamJig? jig = null;
                 BeamQuickPanelHost? panel = ComponentsRuntime.BeamPanel;

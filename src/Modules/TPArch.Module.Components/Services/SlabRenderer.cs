@@ -24,6 +24,7 @@ namespace TPArch.Module.Components.Services
         private readonly Transaction _tr;
         private readonly Database _db;
         private readonly ProjectSettings _settings;
+        private readonly LevelAnnotationScale _scales;
         private readonly IReadOnlyList<SlabType> _types;
         private ObjectId _layer;
 
@@ -32,6 +33,7 @@ namespace TPArch.Module.Components.Services
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _scales = new LevelAnnotationScale(tr, db);
             _types = types ?? Array.Empty<SlabType>();
         }
 
@@ -174,7 +176,7 @@ namespace TPArch.Module.Components.Services
             Polyline outline = EntityFactory.CreateArcPolyline(slab.Points, true); // biên theo tường / dầm cong: cung thật (G5b)
             Add(block, outline);
 
-            double height = SettingsRules.TextHeight(_settings);
+            double height = SettingsRules.TextHeight(_scales.Settings(_settings, slab.LevelId)); // tỷ lệ tầng (B6c2)
             string code = SlabRules.Find(_types, slab.TypeId)?.Code ?? string.Empty;
             var text = new DBText();
             Add(block, text);

@@ -115,6 +115,7 @@ namespace TPArch.Module.Project.Services
                 db.Run(tr =>
                 {
                     ProjectService.Write(tr, db, project);
+                    LevelScaleFollowers.Redraw(tr, db, settings, level.Id, warnings); // hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng của tầng (B6c2) — trước khi chép khung nhìn
                     ViewUpdater.UpdateAll(tr, db, project, settings, warnings);
                 });
                 DeploySheetSync.Sync(db); // ⟳ vẽ lại cả bộ triển khai → khung của bộ đi theo (B6b)

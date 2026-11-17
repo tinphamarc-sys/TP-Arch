@@ -54,7 +54,7 @@ namespace TPArch.Module.Walls.Commands
 
                 int placed = 0;
                 using (var jig = new OpeningPlacementJig(
-                    walls, template, WallsRuntime.SymbolOf(settings, template), SettingsRules.TextHeight(settings), PickTolerance())
+                    walls, template, WallsRuntime.SymbolOf(settings, template), TempDimDisplay.DefaultTextHeight(), PickTolerance()) // tỷ lệ tầng đang vẽ (B6c2)
                 {
                     BlockLookup = BlockLookupFor(db),
                     Prompt = "\nBấm để đặt cửa (" + DoorKeyHint() + ")",
@@ -719,7 +719,7 @@ namespace TPArch.Module.Walls.Commands
             PrintWarnings(ed, blockWarnings);
 
             using (var jig = new OpeningPlacementJig(
-                walls, template, WallsRuntime.SymbolOf(settings, template), SettingsRules.TextHeight(settings), PickTolerance())
+                walls, template, WallsRuntime.SymbolOf(settings, template), TempDimDisplay.DefaultTextHeight(home.Wall.LevelId), PickTolerance()) // tầng của tường chứa cửa (B6c2)
             {
                 EditMode = true,
                 Prompt = "\nRê để dời cửa, bấm để đặt; Space = giữ chỗ (" + DoorKeyHint() + ")",

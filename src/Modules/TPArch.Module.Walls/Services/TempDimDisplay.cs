@@ -76,11 +76,23 @@ namespace TPArch.Module.Walls.Services
                 textHeight,
                 active);
 
-        /// <summary>Chiều cao chữ dim tạm theo cài đặt chữ của bản vẽ (như dim tạm khi chọn tường).</summary>
-        public static double DefaultTextHeight()
+        /// <summary>
+        /// Chiều cao chữ dim tạm theo cài đặt chữ + tỷ lệ TẦNG (B6c2): <paramref name="levelId"/> = tầng của tường / cửa đang sửa; null = tầng đang vẽ.
+        /// </summary>
+        public static double DefaultTextHeight(string? levelId = null)
         {
-            double height = TPArch.Core.Settings.SettingsRules.TextHeight(WallsRuntime.Settings.GetCurrent());
-            return height > 0 ? height : 250;
+            try
+            {
+                TPArch.Core.Settings.ProjectSettings settings = WallsRuntime.Settings is LevelAwareSettings levels
+                    ? levels.ForAnnotation(levelId)
+                    : WallsRuntime.Settings.GetCurrent();
+                double height = TPArch.Core.Settings.SettingsRules.TextHeight(settings);
+                return height > 0 ? height : 250;
+            }
+            catch (System.Exception)
+            {
+                return 250;
+            }
         }
 
         private static void Draw(Action<Entity, short> add, IEnumerable<TempDim> dims, double textHeight, int active)

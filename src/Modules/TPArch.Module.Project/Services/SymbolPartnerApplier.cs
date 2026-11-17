@@ -167,7 +167,8 @@ namespace TPArch.Module.Project.Services
 
                 if (GridSync.AdoptPlanScale(tr, db, project, settings, view, scaleBefore))
                 {
-                    // Đối tác sửa TY_LE = đổi tỷ lệ tầng (B6c) — tên vẽ lại ngay, lưới / dim / tag của tầng theo ở lần ⟳ sau.
+                    // Đối tác sửa TY_LE = đổi tỷ lệ tầng (B6c) — tên vẽ lại ngay; hatch / chữ / nét đứt của tầng ngay (B6c2); lưới / dim / tag của tầng ở lần ⟳ sau.
+                    TPArch.Cad.AutoCAD.LevelScaleFollowers.Redraw(tr, db, settings, view.LevelId, result.Warnings);
                     result.Warnings.Add("Tỷ lệ tầng đổi theo tên bản vẽ — bấm ⟳ để bóng trục / dim / tag vẽ lại theo tỷ lệ mới.");
                 }
 

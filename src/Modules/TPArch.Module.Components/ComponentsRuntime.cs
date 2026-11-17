@@ -52,6 +52,19 @@ namespace TPArch.Module.Components
             }
         }
 
+        /// <summary>Cài đặt theo tỷ lệ của tầng đang vẽ — chữ hình tạm khi đặt cột / dầm (B6c2).</summary>
+        public static ProjectSettings Working(ProjectSettings settings)
+        {
+            try
+            {
+                return LevelScales.Working(settings, Project?.GetCurrent());
+            }
+            catch (Exception)
+            {
+                return settings;
+            }
+        }
+
         /// <summary>Tầng đang vẽ: id, cos chân (cos tầng), cos sàn tầng trên. Không có module Công trình → theo Cài đặt.</summary>
         public static LevelSpan CurrentLevel()
         {

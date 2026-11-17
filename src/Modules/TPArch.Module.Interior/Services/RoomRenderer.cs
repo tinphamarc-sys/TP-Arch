@@ -25,6 +25,7 @@ namespace TPArch.Module.Interior.Services
         private readonly Transaction _tr;
         private readonly Database _db;
         private readonly ProjectSettings _settings;
+        private readonly LevelAnnotationScale _scales;
         private ObjectId _layer;
 
         public RoomRenderer(Transaction tr, Database db, ProjectSettings settings)
@@ -32,6 +33,7 @@ namespace TPArch.Module.Interior.Services
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _scales = new LevelAnnotationScale(tr, db);
         }
 
         public ObjectId Create(Room room) => Create(room, ObjectId.Null);
@@ -39,7 +41,7 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Tạo phòng trong <paramref name="spaceId"/> (Null = không gian hiện tại): block tag dùng chung đặt tại điểm tag.</summary>
         public ObjectId Create(Room room, ObjectId spaceId)
         {
-            var reference = new BlockReference(room.Label.ToPoint3d(), EnsureBlock());
+            var reference = new BlockReference(room.Label.ToPoint3d(), EnsureBlock(room.LevelId));
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer();
             ObjectId id = spaceId.IsNull
@@ -63,7 +65,7 @@ namespace TPArch.Module.Interior.Services
                 room.Id = Guid.NewGuid().ToString("D");
             }
 
-            ObjectId blockId = EnsureBlock();
+            ObjectId blockId = EnsureBlock(room.LevelId);
             ObjectId oldId = reference.BlockTableRecord;
             if (oldId != blockId)
             {
@@ -134,9 +136,9 @@ namespace TPArch.Module.Interior.Services
         /// Block tag phòng dùng chung theo cỡ chữ + layer: 3 thuộc tính HIỆN căn giữa quanh gốc (= điểm tag; cỡ như cách vẽ cũ) + thông số ẩn.
         /// Nét trên layer 0 (theo layer của block reference).
         /// </summary>
-        private ObjectId EnsureBlock()
+        private ObjectId EnsureBlock(string? levelId)
         {
-            double h = SettingsRules.TextHeight(_settings);
+            double h = SettingsRules.TextHeight(_scales.Settings(_settings, levelId)); // cỡ chữ theo tỷ lệ tầng của phòng (B6c2)
             if (!(h > 0))
             {
                 h = 250;

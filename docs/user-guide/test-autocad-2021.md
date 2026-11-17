@@ -981,6 +981,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 897 | Bấm đúp tên bản vẽ của mặt bằng, sửa TY_LE thành TL 1:75 | Tầng đổi tỷ lệ 1:75: bóng trục / dim / cos vẽ lại theo |
 | 898 | Mở bảng tầng (⚙ Tầng & cao độ), đổi tên một tầng rồi Lưu | Tỷ lệ riêng của các tầng giữ nguyên |
 | 899 | Ctrl+Z một lần sau khi đổi tỷ lệ ở bảng nhỏ | Tầng + khung về như trước |
+| 900 | Tầng có tường, cột, dầm, sàn, phòng: đổi tỷ lệ tầng 1:50 → 1:100 ở bảng nhỏ khung mặt bằng | Hatch tường / cột thưa gấp đôi, nét đứt dầm dài gấp đôi, chữ sàn + tag phòng to gấp đôi; tầng khác giữ nguyên |
+| 901 | Ctrl+Z một lần | Hatch / nét đứt / chữ về như trước cùng tỷ lệ tầng |
+| 902 | Đổi lại 1:100, bấm ⟳ | Hatch / chữ vẫn theo 1:100 |
+| 903 | Chọn một tường của tầng 1:100 (đang vẽ ở tầng khác 1:50) | Dim tạm chữ cỡ theo 1:100; vẽ tường / đặt cột mới ở tầng đang vẽ → chữ hình tạm theo 1:50 |
+| 904 | Dời một cột bằng MOVE (chưa bấm gì khác) rồi đổi tỷ lệ tầng đó | Thông báo vàng "… cấu kiện có sửa chưa đồng bộ — giữ nguyên"; cột không mất, bấm ⟳ thì cột theo tỷ lệ mới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

@@ -129,3 +129,5 @@
 - 2026-11-16 — `BlockTableRecord.GetBlockReferenceIds` bỏ sót bản chèn tạo trong CÙNG giao dịch → bước "xóa block không dùng" xóa nhầm block vừa tạo. Xác định block còn
   dùng bằng cách quét bản chèn ở mọi BTR (layout + định nghĩa block). Trong REFEDIT, AutoCAD đưa MỌI đối tượng tạo mới (cả do lệnh tool tự chạy) vào block đang sửa —
   kiểm `REFEDITNAME` / `BLOCKEDITOR` trước khi tool tự vẽ lại (`BlockEditState`). LISP `wcmatch`: `@` = một chữ cái, `#` = một số — tìm khóa có "@" phải viết `` `@ `` (dấu huyền trước @).
+- 2026-11-17 — Đã ghi một bản ghi NOD (vd. khung công trình) trong giao dịch của lệnh mà còn ĐỌC lại qua dịch vụ dùng `doc.ReadOnly` (OpenCloseTransaction) → bản ghi đang mở ghi:
+  có thể lỗi eWasOpenedForWrite hoặc dịch vụ nuốt lỗi rồi trả dữ liệu mặc định. Trong giao dịch, đọc bằng CHÍNH `tr` (`EnvelopeStore.ReadNamed(tr, …)` — thấy cả giá trị vừa ghi), vd. `LevelAnnotationScale`.

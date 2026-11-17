@@ -624,7 +624,7 @@ namespace TPArch.Module.Walls.Commands
             }
 
             List<WallCandidate> others = all.Where(c => !ReferenceEquals(c, selected)).ToList();
-            List<TempDim> dims = TempDimRules.WallDims(selected.Wall, others.Select(c => c.Wall), TempDimDisplay.DefaultTextHeight());
+            List<TempDim> dims = TempDimRules.WallDims(selected.Wall, others.Select(c => c.Wall), TempDimDisplay.DefaultTextHeight(selected.Wall.LevelId));
             if (index < 0 || index >= dims.Count)
             {
                 warnings.Add("Dim tạm đã đổi — chọn lại tường.");

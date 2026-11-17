@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Interop;
@@ -46,7 +47,7 @@ namespace TPArch.Module.Project.Services
             var gridEdits = new List<FieldChange>();
             var messages = new List<string>();
             var renderer = new ViewRenderer(tr, db, settings, project);
-            bool levelScaled = false;
+            var scaledLevels = new HashSet<string>(StringComparer.Ordinal);
             foreach (BlockReference item in Items(tr, db, scope).ToList())
             {
                 if (item.IsErased || !(Fingerprints.Read(tr, item) is BimFingerprint stored))
@@ -103,7 +104,7 @@ namespace TPArch.Module.Project.Services
                     }
                     else if (GridSync.AdoptPlanScale(tr, db, project, settings, view, scaleBefore))
                     {
-                        levelScaled = true; // sửa TY_LE = đổi tỷ lệ tầng (B6c)
+                        scaledLevels.Add(view.LevelId); // sửa TY_LE = đổi tỷ lệ tầng (B6c)
                         messages.Add($"tỷ lệ tầng → 1:{view.Scale.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
                     }
 
@@ -119,8 +120,13 @@ namespace TPArch.Module.Project.Services
             }
 
             axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages);
-            if (levelScaled)
+            if (scaledLevels.Count > 0)
             {
+                foreach (string levelId in scaledLevels)
+                {
+                    LevelScaleFollowers.Redraw(tr, db, settings, levelId, messages); // hatch / chữ / nét đứt của tầng theo tỷ lệ mới (B6c2)
+                }
+
                 ViewUpdater.UpdateAll(tr, db, project, settings, messages); // lưới + dim / tag + cos của tầng theo tỷ lệ mới (block cos tự vẽ đã nạp ở RunSymbolSync)
             }
 

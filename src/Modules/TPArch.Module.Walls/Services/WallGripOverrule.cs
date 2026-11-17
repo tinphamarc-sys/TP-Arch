@@ -133,7 +133,7 @@ namespace TPArch.Module.Walls.Services
                 grips.Add(new WallGrip(handle, wall, MoveGrip, null, mid.ToPoint3d())
                 {
                     Others = ReadOthers(entity, handle),
-                    TextHeight = TextHeight(),
+                    TextHeight = TempDimDisplay.DefaultTextHeight(wall.LevelId), // tỷ lệ tầng của tường (B6c2)
                 });
             }
         }
@@ -147,19 +147,6 @@ namespace TPArch.Module.Walls.Services
         public static int ArcGrip(int segment) => ArcGripBase - segment;
 
         public static bool IsArcGrip(int vertexIndex) => vertexIndex <= ArcGripBase;
-
-        private static double TextHeight()
-        {
-            try
-            {
-                double h = TPArch.Core.Settings.SettingsRules.TextHeight(WallsRuntime.Settings.GetCurrent());
-                return h > 0 ? h : 250;
-            }
-            catch (System.Exception)
-            {
-                return 250;
-            }
-        }
 
         /// <summary>Các tường khác trong không gian hiện tại (để vẽ dim tạm khi kéo).</summary>
         private static List<Wall> ReadOthers(Entity entity, long handle)

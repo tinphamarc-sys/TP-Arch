@@ -30,6 +30,7 @@ namespace TPArch.Module.Components.Services
         private readonly Transaction _tr;
         private readonly Database _db;
         private readonly ProjectSettings _settings;
+        private readonly LevelAnnotationScale _scales;
         private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
         private readonly HashSet<string> _hatchPatterns;
         private List<ColumnType>? _types;
@@ -39,6 +40,7 @@ namespace TPArch.Module.Components.Services
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _scales = new LevelAnnotationScale(tr, db);
             _hatchPatterns = new HashSet<string>(HatchPatternCatalog.GetNames(db), StringComparer.OrdinalIgnoreCase);
         }
 
@@ -112,6 +114,16 @@ namespace TPArch.Module.Components.Services
                 before.Add(after);
                 RefreshWalls(reference.OwnerId, before);
             }
+        }
+
+        /// <summary>
+        /// Cột bị MOVE / ROTATE / đổi tầng chưa đồng bộ (chỗ trên bản vẽ khác dữ liệu lưu) — vẽ lại cột này sẽ kéo theo vẽ lại tường quanh nó. Bộ theo tỷ lệ tầng (B6c2) bỏ qua
+        /// cột như vậy (đồng bộ / ⟳ sau sẽ vẽ đúng).
+        /// </summary>
+        public bool HasUnsyncedMove(BlockReference reference, Column column)
+        {
+            List<IReadOnlyList<Vector2>> before = OldOutlines(reference, out string level);
+            return before.Count != 1 || !SameOutline(before[0], WorldOutline(column)) || !string.Equals(level, column.LevelId, StringComparison.Ordinal);
         }
 
         /// <summary>Xóa cột (BlockReference mở ForWrite) và block của nó nếu không còn ai dùng.</summary>
@@ -243,7 +255,7 @@ namespace TPArch.Module.Components.Services
                 return (null, 0);
             }
 
-            return (material, HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _settings.DrawingScale, material.HatchScale));
+            return (material, HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _scales.Scale(_settings, column.LevelId), material.HatchScale)); // tỷ lệ tầng (B6c2)
         }
 
         private string TypeCode(Column column) => ColumnRules.Find(ColumnTypes(), column.TypeId)?.Code ?? string.Empty;

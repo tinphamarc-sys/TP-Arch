@@ -44,7 +44,7 @@ namespace TPArch.Module.Components.Commands
                     ed.WriteMessage("\nTP-Arch: bản vẽ chưa có lưới trục (TPA_GRID_FORM) — cột đặt tự do theo con trỏ.");
                 }
 
-                var jig = new ColumnJig(current, nodes, SettingsRules.TextHeight(settings), Point3d.Origin);
+                var jig = new ColumnJig(current, nodes, SettingsRules.TextHeight(ComponentsRuntime.Working(settings)), Point3d.Origin); // tỷ lệ tầng đang vẽ (B6c2)
                 ColumnQuickPanelHost? panel = ComponentsRuntime.ColumnPanel;
                 var warnings = new List<string>();
                 int placed = 0;

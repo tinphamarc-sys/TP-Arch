@@ -59,6 +59,15 @@ namespace TPArch.Module.Walls.Services
             return settings;
         }
 
+        /// <summary>
+        /// Cài đặt để vẽ CHÚ THÍCH (dim tạm, chữ hình tạm) theo tỷ lệ tầng (B6c2): <paramref name="levelId"/> = tầng của đối tượng đang sửa; null = tầng đang vẽ.
+        /// </summary>
+        public ProjectSettings ForAnnotation(string? levelId)
+        {
+            ProjectModel project = _project.GetCurrent(); // đọc một lần (gọi thường xuyên từ grip / dim tạm); cao độ tầng không cần cho chữ
+            return LevelScales.ForLevel(_inner.GetCurrent(), project, levelId ?? project.CurrentLevelId);
+        }
+
         /// <summary>Tên tầng đang vẽ (để tab Shop Tường ghi "theo Tầng 2").</summary>
         public string CurrentLevelName => _project.GetCurrent().CurrentLevel?.Name ?? string.Empty;
     }

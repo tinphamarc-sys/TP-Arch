@@ -75,6 +75,12 @@ namespace TPArch.Core.Project
             }
         }
 
+        /// <summary>Cài đặt để vẽ chú thích của một đối tượng thuộc tầng <paramref name="levelId"/> (hatch, chữ, nét đứt — B6c2): tầng có tỷ lệ riêng → bản sao theo tỷ lệ đó.</summary>
+        public static ProjectSettings ForLevel(ProjectSettings settings, ProjectModel? project, string? levelId) => With(settings, Own(project, levelId));
+
+        /// <summary>Cài đặt theo tỷ lệ của TẦNG ĐANG VẼ (hình tạm, dim tạm lúc vẽ / sửa — B6c2).</summary>
+        public static ProjectSettings Working(ProjectSettings settings, ProjectModel? project) => ForLevel(settings, project, project?.CurrentLevelId);
+
         /// <summary>Tỷ lệ bản vẽ ở Cài đặt (không có → 1:100).</summary>
         public static double Default(ProjectSettings? settings) => settings != null && settings.DrawingScale > 0 ? settings.DrawingScale : Fallback;
 

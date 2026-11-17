@@ -154,3 +154,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `using (AtScale(s))` trong ViewRenderer (đổi `_settings`, `_base` = Cài đặt gốc); bán kính bóng của một lưới = `GridRenderer.BubbleRadius(settings, placed)` — KHÔNG dùng
   `BubbleRadius(settings)` cho lưới đã đặt. `GridSync.FollowLevelScales` đầu `UpdateAll`. ISheetContent đăng ký là `Services/PlanSheetContent.ProjectSheetContent` (bộ triển khai →
   mặt bằng tầng). Ghi danh sách tầng từ tab / bảng tầng → `LevelScales.KeepStored`.
+- B6c2 (17/11): chỗ nào ĐỔI tỷ lệ tầng phải gọi `TPArch.Cad.AutoCAD.LevelScaleFollowers.Redraw(tr, db, settings, levelId, warnings)` trong cùng giao dịch, SAU khi ghi khung
+  công trình, TRƯỚC `ViewUpdater.UpdateAll` (hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng của tầng).

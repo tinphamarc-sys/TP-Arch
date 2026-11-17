@@ -116,6 +116,33 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void For_Level_Uses_Level_Scale_Else_Same_Settings()
+        {
+            ProjectModel project = Project(100);
+            project.Levels.Add(new BuildingLevel("Tầng 2", 3600));
+            var settings = new ProjectSettings { DrawingScale = 50 };
+
+            Assert.Equal(100, LevelScales.ForLevel(settings, project, project.Levels[0].Id).DrawingScale);
+            Assert.Same(settings, LevelScales.ForLevel(settings, project, project.Levels[1].Id));
+            Assert.Same(settings, LevelScales.ForLevel(settings, project, string.Empty));
+            Assert.Same(settings, LevelScales.ForLevel(settings, null, project.Levels[0].Id));
+        }
+
+        [Fact]
+        public void Working_Uses_Current_Level_Scale()
+        {
+            ProjectModel project = Project(100);
+            project.Levels.Add(new BuildingLevel("Tầng 2", 3600));
+            var settings = new ProjectSettings { DrawingScale = 50 };
+
+            project.CurrentLevelId = project.Levels[0].Id;
+            Assert.Equal(100, LevelScales.Working(settings, project).DrawingScale);
+            project.CurrentLevelId = project.Levels[1].Id;
+            Assert.Same(settings, LevelScales.Working(settings, project));
+            Assert.Same(settings, LevelScales.Working(settings, null));
+        }
+
+        [Fact]
         public void Placed_Grid_Keeps_Scale_Through_Clone_With_And_Json()
         {
             var grid = new PlacedGrid(new GridSystem(), 10, 20, 0) { Scale = 100 };
