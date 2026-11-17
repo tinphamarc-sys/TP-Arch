@@ -118,6 +118,15 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   đọc cài đặt lồng vào bản ghi khung đang ghi); đọc khung hỏng không làm hỏng lệnh vẽ; grip đọc khung một lần.
 - Thử AutoCAD 2021: sửa TY_LE 1:50 → 1:100 + TPA_SYMBOL_SYNC → hatch tường 31 → 63, cột 57 → 110, nét đứt dầm 12,5 → 25, tag phòng 125 → 250; UNDO 1 về; ⟳ giữ.
 
+## B6c3a (17/11, người dùng: "TIEP")
+- Chia B6c3 thành a (kịch bản) / b (mặt cắt công trình) / c (trích đoạn). Không hỏi thêm (câu 2 + 4 + 5 của B6c đã chốt).
+- Kịch bản tỷ lệ riêng: Core `ScenarioRules.ScaleOf / AnnotationRatio` (test 1362 xanh); `ScenarioRenderer` vẽ lại hệ trục + bộ dim "chỉ hình" theo tỷ lệ kịch bản, chép nội dung
+  block nhóm TUONG, phóng / thu chú thích chép; `GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims`; bảng nhỏ khung kịch bản (`PlanSheetContent` nhận cả kịch bản).
+- Soát AutoCAD → sửa: rò block ẩn danh mỗi ⟳ (dọn đệ quy), chữ căn giữa phóng lệch, bản chép nhóm giữ layer / màu, Leader cũ, hatch lỗi trả lại / bỏ chuyển màu / _USER,
+  đoạn thò trục theo dim ở tỷ lệ kịch bản, kịch bản nhiều tầng ghi tỷ lệ riêng = tỷ lệ khung, bảng nhỏ tìm mặt bằng nguồn theo handle như bộ vẽ.
+- Thử AutoCAD 2021 (script + UI Automation): tường rời và tầng đã Đóng block (+ Dim tự động) — 1:50 → 1:100 đúng; ⟳ giữ, block ẩn danh không tăng; UNDO 2 về. Một lần thử thấy
+  TPA_SHEET_SETUP tự chạy khi chọn khung — đo bằng log tạm (call stack) lần sau không tái hiện; nghi do lần chạy dở khi phiên bị ngắt.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–904.
-- B6c3: kịch bản / mặt cắt công trình / trích đoạn có tỷ lệ riêng + bảng nhỏ.
+- Người dùng thử F 886–909.
+- B6c3b: mặt cắt công trình tỷ lệ riêng + bảng nhỏ; B6c3c: trích đoạn độ phóng theo tỷ lệ khung + DIMLFAC.

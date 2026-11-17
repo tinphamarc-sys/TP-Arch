@@ -106,9 +106,13 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                double textHeight = SettingsRules.TextHeight(settings);
-                double radius = GridRenderer.BubbleRadius(settings);
-                double scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100;
+                // Kịch bản mới theo tỷ lệ tầng nguồn (B6c3 — chưa đặt riêng); nhiều tầng → tỷ lệ thô nhất để ô / khung đủ chỗ cho mọi bản.
+                double LevelScaleOf((BuildingLevel Level, long PlanHandle) s) =>
+                    LevelScales.Plan(project, settings, s.Level.Id, plans.FirstOrDefault(p => p.Id.Handle.Value == s.PlanHandle).View?.Scale ?? 0);
+                double scale = sources.Max(LevelScaleOf);
+                ProjectSettings scaled = LevelScales.With(settings, scale);
+                double textHeight = SettingsRules.TextHeight(scaled);
+                double radius = GridRenderer.BubbleRadius(scaled);
                 (Vector2 min, Vector2 max) = ScenarioRules.ContentBounds(project.Grid, radius, textHeight, textHeight * 2);
                 double width = max.X - min.X;
                 double height = max.Y - min.Y;
@@ -123,7 +127,7 @@ namespace TPArch.Module.Project.Commands
                     cellHeight = fit.Height + (30 * scale);
                     if (!fit.Fits)
                     {
-                        warnings.Add($"Bản vẽ lớn hơn vùng vẽ khổ A0 ở 1:{scale:0} — khung A0 đặt giữa bản vẽ, nên đổi tỷ lệ ở Cài đặt.");
+                        warnings.Add($"Bản vẽ lớn hơn vùng vẽ khổ A0 ở 1:{scale:0} — khung A0 đặt giữa bản vẽ; bấm chọn khung rồi đổi tỷ lệ ở bảng nhỏ.");
                     }
                 }
                 else
@@ -161,6 +165,7 @@ namespace TPArch.Module.Project.Commands
                                 TemplateId = chosen[row].Id,
                                 LevelId = sources[column].Level.Id,
                                 PlanHandle = sources[column].PlanHandle,
+                                Scale = Math.Abs(LevelScaleOf(sources[column]) - scale) < 1e-9 ? 0 : scale, // tầng khác tỷ lệ chung của ô / khung → tỷ lệ riêng = tỷ lệ khung
                             };
                             ObjectId id = renderer.CreateScenario(view, chosen[row], gridAt.ToPoint3d());
                             created.Add((id, view, chosen[row], sources[column].Level.Name, cell));

@@ -986,6 +986,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 902 | Đổi lại 1:100, bấm ⟳ | Hatch / chữ vẫn theo 1:100 |
 | 903 | Chọn một tường của tầng 1:100 (đang vẽ ở tầng khác 1:50) | Dim tạm chữ cỡ theo 1:100; vẽ tường / đặt cột mới ở tầng đang vẽ → chữ hình tạm theo 1:50 |
 | 904 | Dời một cột bằng MOVE (chưa bấm gì khác) rồi đổi tỷ lệ tầng đó | Thông báo vàng "… cấu kiện có sửa chưa đồng bộ — giữ nguyên"; cột không mất, bấm ⟳ thì cột theo tỷ lệ mới |
+| 905 | Tạo bản vẽ kịch bản (vd. Mặt bằng lát sàn) có khung; bấm chọn khung đó | Bảng nhỏ hiện tên bản vẽ kịch bản, Tỷ lệ = tỷ lệ của tầng; không có ô Tự |
+| 906 | Đổi Tỷ lệ chi tiết hơn tầng (tầng 1:100 → 1:50) | Chữ tên, dim, bóng trục, tag phòng, ký hiệu cos, hatch tường trong bản vẽ kịch bản nhỏ còn một nửa; tường / cửa giữ đúng cỡ; khung đổi cỡ giữa hình; mặt bằng tầng gốc KHÔNG đổi |
+| 907 | Bấm ⟳ | Bản vẽ kịch bản vẫn 1:50 |
+| 908 | Ctrl+Z một lần sau khi đổi | Bản vẽ kịch bản + khung về như trước |
+| 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

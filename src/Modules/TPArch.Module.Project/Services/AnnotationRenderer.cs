@@ -54,6 +54,35 @@ namespace TPArch.Module.Project.Services
             return id;
         }
 
+        /// <summary>
+        /// Bộ dim CHỈ HÌNH (không dữ liệu bộ dim) vẽ vào <paramref name="owner"/> theo tỷ lệ <see cref="PlacedGrid.Scale"/> của <paramref name="placed"/> — bản chép có tỷ lệ
+        /// riêng (kịch bản B6c3). Trả đoạn thò trục cần cho dim ở tỷ lệ đó (người gọi vẽ lưới chỉ hình theo) — không cảnh báo "chạy lại Dim tự động".
+        /// </summary>
+        internal GridOverhangNeeds AddPlainDims(BlockTableRecord owner, AnnotationSet set, PlacedGrid placed)
+        {
+            BlockTableRecord block = NewBlock();
+            var reference = new BlockReference(placed.Origin.ToPoint3d(), block.ObjectId) { Rotation = placed.Angle };
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = Layer(LayerIds.Dim);
+            _tr.AppendTo(owner, reference);
+            reference.SetByLayer();
+            var needs = new GridOverhangNeeds();
+            _plainDimNeeds = needs;
+            try
+            {
+                FillAnnotation(block, set, true, placed);
+            }
+            finally
+            {
+                _plainDimNeeds = null;
+            }
+
+            return needs;
+        }
+
+        /// <summary>Đang vẽ bộ dim chỉ hình (<see cref="AddPlainDims"/>): đoạn thò cần ghi vào đây, không vào <see cref="DimOverhangNeeds"/>, không cảnh báo.</summary>
+        private GridOverhangNeeds? _plainDimNeeds;
+
         /// <summary>Vẽ lại theo mô hình + bám vị trí / góc lưới. Lưới đã xóa → giữ nguyên + cảnh báo.</summary>
         public void UpdateAnnotation(BlockReference reference, AnnotationSet set, bool dims)
         {
@@ -124,8 +153,16 @@ namespace TPArch.Module.Project.Services
             double t = DimStyles.TextHeight(_tr, style, TextHeight); // cỡ chữ THẬT của kiểu dim (kiểu có sẵn trong bản vẽ có thể khác mẫu)
             GridOverhangNeeds need = AnnotationRules.RequiredAxisOverhangs(local, chains, space, options);
             AnnotationRules.RequiredFanOverhangs(local, fans, space, need, options);
-            DimOverhangNeeds.Raise(need);
-            if (need.Short(local, AnnotationRules.Merge))
+            if (_plainDimNeeds != null)
+            {
+                _plainDimNeeds.Raise(need);
+            }
+            else
+            {
+                DimOverhangNeeds.Raise(need);
+            }
+
+            if (_plainDimNeeds is null && need.Short(local, AnnotationRules.Merge))
             {
                 Warnings.Add("Dim tự động: đoạn thò trục chưa đủ để dim nằm trong bóng trục — chạy lại ⊢ Dim tự động để tool tự chỉnh đoạn thò.");
             }

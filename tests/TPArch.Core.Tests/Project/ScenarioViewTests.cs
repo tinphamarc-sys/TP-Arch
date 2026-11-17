@@ -12,6 +12,27 @@ namespace TPArch.Core.Tests.Project
     public class ScenarioViewTests
     {
         [Fact]
+        public void Scenario_Without_Own_Scale_Follows_Level_Scale()
+        {
+            var view = new ScenarioView();
+
+            Assert.Equal(100, ScenarioRules.ScaleOf(view, 100));
+            Assert.Equal(1, ScenarioRules.AnnotationRatio(view, 100), 9);
+            Assert.Equal(100, ScenarioRules.ScaleOf(view, 0));
+        }
+
+        [Fact]
+        public void Scenario_Own_Scale_Gives_Ratio_To_Level_Scale()
+        {
+            var view = new ScenarioView { Scale = 50 };
+
+            Assert.Equal(50, ScenarioRules.ScaleOf(view, 100));
+            Assert.Equal(0.5, ScenarioRules.AnnotationRatio(view, 100), 9);
+            Assert.Equal(2, ScenarioRules.AnnotationRatio(new ScenarioView { Scale = 200 }, 100), 9);
+            Assert.Equal(1, ScenarioRules.AnnotationRatio(view, 0), 9);
+        }
+
+        [Fact]
         public void Default_Templates_Are_Valid_And_Filter_Furniture()
         {
             var templates = ScenarioRules.Defaults();

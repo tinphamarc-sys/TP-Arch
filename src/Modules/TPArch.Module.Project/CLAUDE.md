@@ -156,3 +156,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   mặt bằng tầng). Ghi danh sách tầng từ tab / bảng tầng → `LevelScales.KeepStored`.
 - B6c2 (17/11): chỗ nào ĐỔI tỷ lệ tầng phải gọi `TPArch.Cad.AutoCAD.LevelScaleFollowers.Redraw(tr, db, settings, levelId, warnings)` trong cùng giao dịch, SAU khi ghi khung
   công trình, TRƯỚC `ViewUpdater.UpdateAll` (hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng của tầng).
+- B6c3a (17/11): bản chép có tỷ lệ riêng (kịch bản) — chú thích sinh từ dữ liệu VẼ LẠI "chỉ hình" (`GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims`), chú thích chép
+  phóng / thu (`ScenarioRenderer.ScaleCopiedAnnotations`); KHÔNG sửa định nghĩa block dùng chung (block nhóm → chép nội dung vào block con). Block ẩn danh lồng nhiều tầng phải dọn
+  đệ quy khi vẽ lại (`DetailRenderer.EraseAnonymous`). `PlanSheetContent` = bảng nhỏ cho khung có hình chính là mặt bằng tầng HOẶC kịch bản.

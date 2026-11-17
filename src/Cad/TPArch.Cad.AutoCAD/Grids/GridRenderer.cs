@@ -328,6 +328,50 @@ namespace TPArch.Cad.AutoCAD.Grids
             ToolBlocks.PurgeUnused(_tr, blockId, GridAxisObjects.BlockPrefix);
         }
 
+        /// <summary>
+        /// Vẽ lưới CHỈ HÌNH (nét trục + đường gãy + bóng, không dữ liệu BIM / vân tay / block có tên riêng) vào <paramref name="owner"/> theo tỷ lệ <see cref="PlacedGrid.Scale"/>
+        /// — cho bản chép có tỷ lệ riêng (kịch bản B6c3: bóng trục theo tỷ lệ kịch bản). Toạ độ = toạ độ thật của lưới.
+        /// </summary>
+        public void DrawPlain(BlockTableRecord owner, PlacedGrid grid)
+        {
+            ProjectSettings before = _settings;
+            _settings = LevelScales.With(_base, grid.Scale);
+            try
+            {
+                GridLayoutResult layout = grid.Layout(BubbleRadius(_settings), _settings.Grid);
+                ObjectId axisLayer = Layer(LayerIds.WallAxis);
+                ObjectId bubbleBlock = GridBubbleBlocks.Ensure(_tr, _db, _settings);
+                ObjectId bubbleLayer = Layer(LayerIds.WallTag);
+                double bubbleScale = BubbleScale(_settings);
+                double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
+                foreach (LaidOutAxis axis in layout.Axes)
+                {
+                    Curve2 curve = axis.Curve;
+                    Entity drawn = !curve.IsArc
+                        ? new Line(curve.Start.ToPoint3d(), curve.End.ToPoint3d())
+                        : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
+                            ? new Circle(curve.Center.ToPoint3d(), Vector3d.ZAxis, curve.Radius)
+                            : (Entity)new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle);
+                    Add(owner, drawn, axisLayer, ltScale);
+                    foreach (Segment2 leader in axis.Leaders)
+                    {
+                        Add(owner, new Line(leader.Start.ToPoint3d(), leader.End.ToPoint3d()), axisLayer, ltScale);
+                    }
+
+                    List<string> tags = GridAxisObjects.BubbleTags(axis);
+                    for (int i = 0; i < axis.Bubbles.Count && i < tags.Count; i++)
+                    {
+                        double rotation = GridBubble.Rotation(axis.Curve.TangentAt(tags[i] == GridAxisObjects.EndNameTag ? 1 : 0));
+                        GridBubbleBlocks.Insert(_tr, _db, owner, bubbleBlock, axis.Bubbles[i], bubbleScale, rotation, axis.Name.Trim(), bubbleLayer);
+                    }
+                }
+            }
+            finally
+            {
+                _settings = before;
+            }
+        }
+
         /// <summary>Nét một trục (toạ độ cục bộ: gốc = đầu trục) + đường gãy. Bóng là block riêng (ADR-0020).</summary>
         private void FillAxis(BlockTableRecord block, LaidOutAxis axis)
         {

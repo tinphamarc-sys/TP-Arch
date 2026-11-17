@@ -385,21 +385,39 @@ namespace TPArch.Module.Project.Services
 
             foreach (ObjectId content in contents.Distinct())
             {
-                var record = (BlockTableRecord)_tr.GetObject(content, OpenMode.ForWrite);
-                if (record.IsAnonymous && !record.IsErased)
+                EraseAnonymous(content);
+            }
+        }
+
+        /// <summary>
+        /// Xóa block ẩn danh không còn ai dùng cùng các block ẩn danh lồng bên trong (bản chép kịch bản tỷ lệ riêng có block con: nội dung block nhóm, bộ dim chỉ hình —
+        /// B6c3). Còn tham chiếu khác (vd. bản chép đối tác EXPLODE ra Model, bộ dim của Model) / block có tên → giữ.
+        /// </summary>
+        private void EraseAnonymous(ObjectId recordId)
+        {
+            var record = (BlockTableRecord)_tr.GetObject(recordId, OpenMode.ForRead);
+            if (!record.IsAnonymous || record.IsErased || record.IsLayout || ToolBlocks.CountLiveReferences(record) > 0)
+            {
+                return;
+            }
+
+            record.UpgradeOpen();
+            var nested = new List<ObjectId>();
+            foreach (ObjectId inner in record)
+            {
+                DBObject obj = _tr.GetObject(inner, OpenMode.ForWrite, false, true);
+                if (obj is BlockReference reference)
                 {
-                    if (ToolBlocks.CountLiveReferences(record) > 0)
-                    {
-                        continue; // còn tham chiếu khác (vd. bản chép đối tác EXPLODE ra Model) → giữ
-                    }
-
-                    foreach (ObjectId inner in record)
-                    {
-                        _tr.GetObject(inner, OpenMode.ForWrite, false, true).Erase();
-                    }
-
-                    record.Erase();
+                    nested.Add(reference.BlockTableRecord);
                 }
+
+                obj.Erase();
+            }
+
+            record.Erase();
+            foreach (ObjectId child in nested.Distinct())
+            {
+                EraseAnonymous(child);
             }
         }
 

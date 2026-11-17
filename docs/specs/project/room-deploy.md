@@ -551,7 +551,7 @@ Chặng con (mỗi chặng một PR, thử được riêng):
 | --- | --- |
 | B6c1 | Nền: tỷ lệ tầng (`BuildingLevel.Scale`, 0 = Cài đặt; Core `LevelScales`); khung ↔ hình chính (tìm theo chỗ); `ISheetContent` cho khung mặt bằng tầng → đổi tỷ lệ tầng; module Công trình vẽ theo tỷ lệ tầng: tên bản vẽ, bóng trục của lưới mặt bằng, cos, dim tự động + tag (bộ chú thích theo tầng) |
 | B6c2 | Module Tường / Cấu kiện / Nội thất vẽ theo tỷ lệ tầng của đối tượng: hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng, chữ ký hiệu cửa; dim tạm / hình tạm khi vẽ theo tầng đang vẽ |
-| B6c3 | Kịch bản tỷ lệ riêng (phóng chú thích trong bản chép), mặt cắt công trình tỷ lệ riêng (chữ / dim / bóng trục theo tỷ lệ mặt cắt), trích đoạn: độ phóng theo tỷ lệ khung + DIMLFAC; bảng nhỏ cho các khung đó |
+| B6c3 | Kịch bản tỷ lệ riêng (phóng chú thích trong bản chép), mặt cắt công trình tỷ lệ riêng (chữ / dim / bóng trục theo tỷ lệ mặt cắt), trích đoạn: độ phóng theo tỷ lệ khung + DIMLFAC; bảng nhỏ cho các khung đó — chia B6c3a (kịch bản), B6c3b (mặt cắt công trình), B6c3c (trích đoạn) |
 
 ### Ghi chú B6c1 (đã code 17/11)
 
@@ -568,6 +568,22 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   (cả tên); ⟳ giữ; UNDO 2 (⟳ + đổi) về như cũ.
 - Biết trước: chữ tường / cửa / phòng, hatch vật liệu, nét đứt dầm của tầng vẫn theo Cài đặt tới B6c2 (đã làm — xem dưới); lưới đã đóng vào block tầng vẽ lại trong block (như sửa lưới
   thường); bản chèn block tầng bị dời / xoay → khung bao tính theo toạ độ trong block.
+
+### Ghi chú B6c3a — kịch bản tỷ lệ riêng (đã code 17/11)
+
+- Core `ScenarioRules.ScaleOf` (riêng → tỷ lệ tầng nguồn → 1:100) / `AnnotationRatio` (tỷ lệ kịch bản ÷ tỷ lệ tầng); `ScenarioView.Scale` = 0 nghĩa là theo tầng (trước B6c: Cài
+  đặt — bản vẽ cũ chưa có tỷ lệ tầng riêng nên y như cũ). Kịch bản mới: tỷ lệ tầng nguồn (nhiều tầng → tỷ lệ thô nhất, tầng khác → tỷ lệ riêng = tỷ lệ khung).
+- `ScenarioRenderer`: vẽ trong `AtScale(tỷ lệ kịch bản)` (tên bản vẽ, vùng chép); tỷ lệ khác tầng → hệ trục (lưới rời / block nhóm TRUC) và bộ dim tự động KHÔNG chép mà vẽ lại
+  "chỉ hình" theo tỷ lệ kịch bản (`GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims` — không dữ liệu BIM; đoạn thò trục theo dim ở tỷ lệ kịch bản); block nhóm TUONG chép
+  NỘI DUNG vào block con (không sửa định nghĩa dùng chung) rồi phóng / thu; chú thích chép (`ScaleCopiedAnnotations`): hatch (trừ SOLID / chuyển màu; _USER theo khoảng nét),
+  dim tay (Dimscale), chữ / MText / MLeader / Leader, tag phòng / tag tường cửa / ký hiệu cos phóng quanh điểm chèn, nét đứt (LinetypeScale). Vẽ lại dọn đệ quy block ẩn danh
+  con không ai dùng (`DetailRenderer.EraseAnonymous`).
+- Bảng nhỏ (`PlanSheetContent`): khung có hình chính là kịch bản → tên "Mặt bằng kiến trúc tầng 1", Tỷ lệ = tỷ lệ kịch bản; đổi → ghi tỷ lệ riêng (bằng tỷ lệ tầng → bỏ, theo
+  tầng về sau) + vẽ lại kịch bản + khung đổi cỡ quanh tâm hình; tầng gốc không đổi.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation trên tiến trình thử): tường rời và tầng đã Đóng block (+ Dim tự động) — 1:50 → 1:100: tên TL 1:100 chữ
+  gấp đôi, hatch tường 31 → 62, tag phòng ×2, bóng trục + 28 dim vẽ lại theo 1:100, khung A3 1:100 giữa hình; ⟳ giữ, số block ẩn danh không tăng; UNDO 2 về như cũ.
+- Biết trước: hatch cột / nét đứt dầm / chữ sàn trong bản chép giữ tỷ lệ tầng (nằm trong định nghĩa block cột / dầm / sàn dùng chung); lưới khác (không phải lưới mặt bằng
+  nguồn) trong vùng chép không vẽ khi kịch bản có tỷ lệ riêng; mặt bằng nguồn không có block lưới (lưới dựng từ khung công trình) → dim chép nguyên.
 
 ### Ghi chú B6c2 (đã code 17/11)
 
