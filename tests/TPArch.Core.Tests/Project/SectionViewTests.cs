@@ -53,6 +53,23 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Scale_Of_Uses_Own_Else_Default_Else_100()
+        {
+            Assert.Equal(50, SectionRules.ScaleOf(new SectionView { Scale = 50 }, 100), 6);
+            Assert.Equal(75, SectionRules.ScaleOf(new SectionView(), 75), 6);
+            Assert.Equal(100, SectionRules.ScaleOf(new SectionView(), 0), 6);
+        }
+
+        [Fact]
+        public void Own_Scale_Is_Zero_When_Equal_To_Default()
+        {
+            Assert.Equal(0, SectionRules.OwnScale(100, 100), 6);
+            Assert.Equal(50, SectionRules.OwnScale(50, 100), 6);
+            Assert.Equal(0, SectionRules.OwnScale(100, 0), 6);
+            Assert.Equal(0, SectionRules.OwnScale(0, 100), 6);
+        }
+
+        [Fact]
         public void Names_And_Round_Trip()
         {
             Assert.Equal("A", SectionRules.NextName(new string[0]));

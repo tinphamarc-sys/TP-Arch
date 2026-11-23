@@ -230,8 +230,19 @@ namespace TPArch.Module.Project.Services
             return found.IsNull ? null : (BlockReference)_tr.GetObject(found, OpenMode.ForRead);
         }
 
-        /// <summary>Vẽ nội dung khung; tên bản vẽ / tỷ lệ là thuộc tính HIỆN TEN_BAN_VE / TY_LE (đối tác bấm đúp sửa được) — trả về giá trị.</summary>
+        /// <summary>
+        /// Vẽ nội dung khung; tên bản vẽ / tỷ lệ là thuộc tính HIỆN TEN_BAN_VE / TY_LE (đối tác bấm đúp sửa được) — trả về giá trị. B6c3b: chữ, dim, bóng trục, ký hiệu cos
+        /// vẽ theo tỷ lệ của mặt cắt (<see cref="SectionRules.ScaleOf"/>: riêng → Cài đặt); cấu kiện giữ kích thước thật.
+        /// </summary>
         private Dictionary<string, string> FillSection(BlockTableRecord block, SectionView view)
+        {
+            using (AtScale(SectionRules.ScaleOf(view, LevelScales.Default(_base))))
+            {
+                return FillSectionAtScale(block, view);
+            }
+        }
+
+        private Dictionary<string, string> FillSectionAtScale(BlockTableRecord block, SectionView view)
         {
             Vector2 middle = (view.Start + view.End) * 0.5;
             PlacedGrid? placed = PlacedGridAt(middle) ?? PlacedGridAt(view.Start) ?? PlacedGridAt(view.End)
@@ -249,7 +260,7 @@ namespace TPArch.Module.Project.Services
                 DrawSolids(block, view, placed);
             }
 
-            double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
+            double scale = _settings.DrawingScale; // = tỷ lệ mặt cắt (AtScale)
             SectionLayout layout = SectionRules.Layout(view, crossings, _project.Levels, TextHeight,
                 GridRenderer.BubbleRadius(_settings), ViewRules.ScaleText(scale));
             ObjectId text = Layer(LayerIds.Text);
@@ -402,13 +413,12 @@ namespace TPArch.Module.Project.Services
         /// <summary>Lưới có tâm khung bao gần điểm nhất (mặt đứng đặt ngoài lưới).</summary>
         private PlacedGrid? NearestGrid(Vector2 point)
         {
-            double radius = GridRenderer.BubbleRadius(_settings);
             PlacedGrid? best = null;
             double bestDistance = double.MaxValue;
             foreach (var entry in AllGrids())
             {
                 PlacedGrid grid = entry.Grid;
-                (Vector2 min, Vector2 max) = ViewRules.GridBounds(grid.System, radius);
+                (Vector2 min, Vector2 max) = ViewRules.GridBounds(grid.System, GridRenderer.BubbleRadius(_base, grid)); // theo tỷ lệ của lưới (B6c1): vẽ và tên tự đặt chọn cùng lưới
                 double distance = ToWorld((min + max) / 2, grid.Origin, grid.Angle).DistanceTo(point);
                 if (distance < bestDistance)
                 {

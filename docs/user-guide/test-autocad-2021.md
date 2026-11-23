@@ -990,6 +990,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 906 | Đổi Tỷ lệ chi tiết hơn tầng (tầng 1:100 → 1:50) | Chữ tên, dim, bóng trục, tag phòng, ký hiệu cos, hatch tường trong bản vẽ kịch bản nhỏ còn một nửa; tường / cửa giữ đúng cỡ; khung đổi cỡ giữa hình; mặt bằng tầng gốc KHÔNG đổi |
 | 907 | Bấm ⟳ | Bản vẽ kịch bản vẫn 1:50 |
 | 908 | Ctrl+Z một lần sau khi đổi | Bản vẽ kịch bản + khung về như trước |
+| 910 | Tạo mặt cắt (hoặc mặt đứng) công trình, đặt / chép một khung bản vẽ bao quanh nó, bấm chọn khung | Bảng nhỏ hiện tên "Mặt cắt a-a" (hoặc mặt đứng), Tỷ lệ = tỷ lệ mặt cắt (chưa đặt = ⚙ Cài đặt); không có ô Tự |
+| 911 | Đổi Tỷ lệ (vd. 1:50 → 1:100) | Tên TL 1:100, chữ cos / tên tầng / dim / bóng trục to gấp đôi; tường / sàn / dầm bị cắt giữ đúng cỡ; khung đổi cỡ quanh mặt cắt |
+| 912 | Bấm ⟳ | Mặt cắt vẫn 1:100 |
+| 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
+| 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
 | 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

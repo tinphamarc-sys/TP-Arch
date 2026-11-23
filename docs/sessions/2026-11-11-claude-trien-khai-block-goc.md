@@ -127,6 +127,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD 2021 (script + UI Automation): tường rời và tầng đã Đóng block (+ Dim tự động) — 1:50 → 1:100 đúng; ⟳ giữ, block ẩn danh không tăng; UNDO 2 về. Một lần thử thấy
   TPA_SHEET_SETUP tự chạy khi chọn khung — đo bằng log tạm (call stack) lần sau không tái hiện; nghi do lần chạy dở khi phiên bị ngắt.
 
+## B6c3b (23/11, người dùng: "tiếp tục")
+- Không hỏi thêm (câu 4 + 5 của B6c đã chốt: tỷ lệ khung = hình chính, không ô Tự). Mặt cắt chưa đặt tỷ lệ riêng = ⚙ Cài đặt (mặt cắt không thuộc một tầng).
+- Core `SectionRules.ScaleOf / OwnScale` (+ test, 1364 xanh); `SectionRenderer.FillSection` trong `AtScale`; `PlanSheetContent` nhận khung mặt cắt / mặt đứng.
+- Soát AutoCAD (cad-api-reviewer): không lỗi chắc chắn; sửa 2 rủi ro — mặt đứng ngoài lưới chọn lưới theo bán kính bóng của từng lưới (trước dùng bán kính theo tỷ lệ đang vẽ →
+  tên tự đặt có thể lệch lưới), câu nhắc tách khung tên chưa quét (TPA_SHEET_SYNC) / mặt cắt chưa quét (TPA_SYMBOL_SYNC); chú thích Core đặt đúng chỗ.
+- Thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation trên tiến trình thử): 1:50 → 1:100 chữ ×2, bóng trục ×2, khung A3 1:100; ⟳ giữ; UNDO 2 về như cũ.
+- Dụng cụ thử trong scratchpad bị dọn giữa hai phiên — chép lại `shot-pid.ps1` / `uia-sheet.ps1` từ nhật ký trò chuyện.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–909.
-- B6c3b: mặt cắt công trình tỷ lệ riêng + bảng nhỏ; B6c3c: trích đoạn độ phóng theo tỷ lệ khung + DIMLFAC.
+- Người dùng thử F 886–914.
+- B6c3c: trích đoạn độ phóng theo tỷ lệ khung + DIMLFAC + bảng nhỏ khung trích đoạn.

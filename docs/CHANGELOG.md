@@ -9,6 +9,7 @@
 - Mỗi tầng một tỷ lệ: bấm chọn khung bản vẽ bao mặt bằng tầng → đổi Tỷ lệ ở bảng nhỏ → tên bản vẽ, bóng trục, cos, dim và tag tự động của tầng đó vẽ lại theo tỷ lệ mới, khung đổi cỡ quanh mặt bằng; hình không vừa khổ thì bảng nhắc khổ / tỷ lệ cần đổi.
 - Hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng và dim tạm cũng theo tỷ lệ của tầng chứa chúng — đổi tỷ lệ tầng là vẽ lại ngay, Ctrl+Z một lần về như cũ.
 - Bản vẽ kịch bản có tỷ lệ riêng: bấm chọn khung của bản vẽ kịch bản → đổi Tỷ lệ ở bảng nhỏ → chữ, dim, bóng trục, tag, hatch trong bản vẽ đó phóng / thu theo, mặt bằng tầng gốc giữ nguyên.
+- Mặt cắt / mặt đứng công trình có tỷ lệ riêng thật: đổi Tỷ lệ ở bảng nhỏ khung (hoặc sửa TL dưới tên) → chữ cos, tên tầng, dim, bóng trục vẽ lại theo tỷ lệ đó. Mặt cắt đã ghi TL riêng từ trước sẽ đổi cỡ chữ theo TL đó ở lần ⟳ tới.
 - Mặt bằng tầng đóng thành block có tên theo quy trình triển khai (vd. KIMTON-MBT1-TUONG / -TRUC / -VATDUNG, gốc tại giao trục 1-A): Ribbon › Đóng block tầng / Trả block tầng; ô Mã dự án ở tab Dự án, mẫu tên ở ⚙ Tiêu chuẩn › Đặt tên. Dim tự động, mặt cắt, triển khai, thống kê vẫn đọc đúng sau khi đóng.
 - Bộ triển khai phòng tự chọn tỷ lệ: khổ chuẩn A3 (đổi ở Mẫu), cả bộ một tỷ lệ chi tiết nhất mà mọi hình đều vừa; không vừa ở 1:100 thì lên khổ lớn hơn.
 - Bấm chọn một khung bản vẽ → bảng nhỏ đổi Khổ / Hướng / Tỷ lệ riêng bản vẽ đó (ô Tự để về tự chọn); hình của bộ triển khai vẽ lại theo tỷ lệ mới, các khung tự xếp lại.

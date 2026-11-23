@@ -20,7 +20,7 @@ namespace TPArch.Module.Project.Services
 {
     /// <summary>
     /// Mini panel khung tên cho các khung của module Công trình (B6b + B6c): khung của bộ triển khai → <see cref="DeploySheetContent"/>; khung có hình chính là mặt bằng
-    /// tầng / bản vẽ kịch bản → <see cref="PlanSheetContent"/>. Khác → null (module Bộ bản vẽ tự đổi khung).
+    /// tầng / bản vẽ kịch bản / mặt cắt công trình → <see cref="PlanSheetContent"/>. Khác → null (module Bộ bản vẽ tự đổi khung).
     /// </summary>
     internal sealed class ProjectSheetContent : ISheetContent
     {
@@ -38,7 +38,8 @@ namespace TPArch.Module.Project.Services
     /// Khung có hình chính là MẶT BẰNG TẦNG (B6c1) hoặc BẢN VẼ KỊCH BẢN (B6c3) — người dùng chốt 17/11 câu 1, 2, 4, 5:
     /// <list type="bullet">
     /// <item>mặt bằng tầng: tỷ lệ khung = tỷ lệ của tầng — đổi → tầng mang tỷ lệ mới, chú thích của tầng vẽ lại;</item>
-    /// <item>kịch bản: tỷ lệ khung = tỷ lệ riêng của kịch bản (chưa đặt = tỷ lệ tầng) — đổi → chú thích trong bản chép phóng / thu, tầng gốc không đổi.</item>
+    /// <item>kịch bản: tỷ lệ khung = tỷ lệ riêng của kịch bản (chưa đặt = tỷ lệ tầng) — đổi → chú thích trong bản chép phóng / thu, tầng gốc không đổi;</item>
+    /// <item>mặt cắt / mặt đứng công trình (B6c3b): tỷ lệ riêng của mặt cắt (chưa đặt = Cài đặt) — đổi → chữ / dim / bóng trục / cos vẽ lại, cấu kiện giữ cỡ thật.</item>
     /// </list>
     /// Khung đổi cỡ quanh tâm hình chính. Không có ô "Tự"; hình không vừa khổ → dòng nhắc vàng, không tự đổi.
     /// </summary>
@@ -87,21 +88,24 @@ namespace TPArch.Module.Project.Services
             Database db = doc.Database;
             ProjectModel project = service.GetCurrent();
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-            (Hit? hit, bool pending) = doc.ReadOnly(tr =>
+            (Hit? hit, bool pending, bool sectionPending) = doc.ReadOnly(tr =>
             {
                 Hit? found = Find(tr, db, project, settings, sheetHandle, null);
                 bool edits = found != null && tr.GetObject(found.FrameId, OpenMode.ForRead) is BlockReference frame && ToolBlocks.HasPendingEdits(tr, frame);
-                return (found, edits);
+                bool section = found?.Section != null && tr.GetObject(found.ViewObjectId, OpenMode.ForRead) is BlockReference sectionRef
+                    && (ViewUpdater.HasPendingText(tr, sectionRef) || ViewUpdater.HasPendingTilt(tr, sectionRef)); // tên / tỷ lệ mặt cắt sửa chưa quét → không đè
+                return (found, edits, section);
             });
             BuildingLevel? level = hit is null ? null : project.Levels.FirstOrDefault(l => l.Id == hit.LevelId);
             if (hit is null || (hit.Plan != null && level is null))
             {
-                return null; // không phải khung mặt bằng tầng / kịch bản → module Bộ bản vẽ tự đổi khung
+                return null; // không phải khung mặt bằng tầng / kịch bản / mặt cắt → module Bộ bản vẽ tự đổi khung
             }
 
-            if (pending)
+            if (pending || sectionPending)
             {
-                return new SheetContentResult { Message = hit.Title + ": " + PartnerEdits, Warning = true }; // không đổi hình nửa chừng (ADR-0011 nguyên tắc 4)
+                string why = pending ? PartnerEdits : "mặt cắt có sửa chưa đồng bộ — chạy TPA_SYMBOL_SYNC trước rồi đổi lại";
+                return new SheetContentResult { Message = hit.Title + ": " + why, Warning = true }; // không đổi hình nửa chừng (ADR-0011 nguyên tắc 4)
             }
 
             string normalized = SheetPapers.Normalize(paper);
@@ -131,6 +135,18 @@ namespace TPArch.Module.Project.Services
                     }
 
                     service.RaiseChanged();
+                }
+                else if (hit.Section != null)
+                {
+                    // Mặt cắt / mặt đứng đổi tỷ lệ riêng (B6c3b): chữ / dim / bóng trục / cos của khung vẽ lại; bằng Cài đặt → bỏ giá trị riêng (theo Cài đặt về sau).
+                    SectionView view = hit.Section;
+                    view.Scale = SectionRules.OwnScale(scale, LevelScales.Default(settings));
+                    db.Run(tr =>
+                    {
+                        var renderer = new ViewRenderer(tr, db, settings, project);
+                        renderer.UpdateSection((BlockReference)tr.GetObject(hit.ViewObjectId, OpenMode.ForWrite), view);
+                        warnings.AddRange(renderer.Warnings);
+                    });
                 }
                 else
                 {
@@ -211,6 +227,8 @@ namespace TPArch.Module.Project.Services
 
             public ScenarioView? Scenario { get; set; }
 
+            public SectionView? Section { get; set; }
+
             public string LevelId => Plan?.LevelId ?? Scenario?.LevelId ?? string.Empty;
 
             public string ViewId => Main.Id;
@@ -270,6 +288,13 @@ namespace TPArch.Module.Project.Services
                 return new Hit(id, frame, main, scenarioId, Sentence(title), ScenarioRules.ScaleOf(scenario, levelScale), levelScale) { Scenario = scenario };
             }
 
+            if (main.Kind == SheetViewKinds.Section && set.Sections.FirstOrDefault(s => s.View.Id == main.Id) is (ObjectId sectionId, SectionView section) && section != null)
+            {
+                double fallback = LevelScales.Default(settings);
+                string drawn = !string.IsNullOrWhiteSpace(section.Title) ? section.Title : new ViewRenderer(tr, db, settings, project).SectionAutoTitle(section);
+                return new Hit(id, frame, main, sectionId, Sentence(drawn), SectionRules.ScaleOf(section, fallback), fallback) { Section = section };
+            }
+
             return null;
         }
 
@@ -309,6 +334,14 @@ namespace TPArch.Module.Project.Services
                 if (!string.IsNullOrEmpty(view.Id) && Extents(tr, scenarioId) is (Vector2 a, Vector2 b))
                 {
                     result.Add(new SheetViewCandidate(SheetViewKinds.Scenario, view.Id, a, b));
+                }
+            }
+
+            foreach ((ObjectId sectionId, SectionView view) in set.Sections)
+            {
+                if (!string.IsNullOrEmpty(view.Id) && Extents(tr, sectionId) is (Vector2 a, Vector2 b))
+                {
+                    result.Add(new SheetViewCandidate(SheetViewKinds.Section, view.Id, a, b)); // khung mặt cắt / mặt đứng công trình (B6c3b)
                 }
             }
 

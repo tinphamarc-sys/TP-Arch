@@ -585,6 +585,21 @@ Chặng con (mỗi chặng một PR, thử được riêng):
 - Biết trước: hatch cột / nét đứt dầm / chữ sàn trong bản chép giữ tỷ lệ tầng (nằm trong định nghĩa block cột / dầm / sàn dùng chung); lưới khác (không phải lưới mặt bằng
   nguồn) trong vùng chép không vẽ khi kịch bản có tỷ lệ riêng; mặt bằng nguồn không có block lưới (lưới dựng từ khung công trình) → dim chép nguyên.
 
+### Ghi chú B6c3b — mặt cắt / mặt đứng công trình tỷ lệ riêng (đã code 23/11)
+
+- Core `SectionRules.ScaleOf` (riêng → Cài đặt → 1:100) / `OwnScale` (chọn bằng Cài đặt → 0 = theo Cài đặt về sau). `SectionView.Scale` vốn có (0 = Cài đặt) — trước B6c3b
+  chỉ đổi chữ TL; nay `FillSection` vẽ trong `AtScale(tỷ lệ mặt cắt)`: cao chữ, ký hiệu cos, tên tầng, dim nét, bóng trục (block bóng Scale = tỷ lệ), đoạn thò đường mặt
+  đất theo tỷ lệ mặt cắt; cấu kiện bị cắt / phía sau giữ kích thước thật. Mặt đứng ngoài lưới chọn lưới gần nhất theo bán kính bóng của TỪNG lưới (vẽ và tên tự đặt chọn
+  cùng lưới).
+- Bảng nhỏ (`PlanSheetContent`): khung có hình chính là mặt cắt / mặt đứng (khung bao bản chèn `TPA_MAT_CAT_`) → tên "Mặt cắt a-a", Tỷ lệ = tỷ lệ mặt cắt; đổi → ghi tỷ lệ
+  riêng + `UpdateSection` + khung đổi cỡ quanh tâm hình (một lệnh, một bước UNDO). Khung tên có sửa chưa quét → báo TPA_SHEET_SYNC; mặt cắt có chữ / xoay sửa chưa quét →
+  báo TPA_SYMBOL_SYNC; không đổi.
+- Sửa TY_LE dưới tên (bấm đúp / file đối tác) ghi đúng số gõ vào tỷ lệ riêng — gõ bằng Cài đặt vẫn GHIM (cố ý: người dùng gõ tay là muốn số đó); chỉ bảng nhỏ bỏ tỷ lệ
+  riêng khi chọn bằng Cài đặt.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation): Cài đặt 1:50, mặt cắt A-A qua lưới — bảng nhỏ 1:50 → 1:100: TL 1:100, chữ 125 → 250 (9 chữ),
+  bóng trục Scale 50 → 100, khung A3 1:100 quanh mặt cắt; ⟳ giữ; UNDO 2 (⟳ + đổi) về như cũ.
+- Biết trước: mặt cắt đã ghi TL riêng từ trước (sửa tay chữ TL) sẽ đổi cỡ chữ theo TL đó ở lần ⟳ tới.
+
 ### Ghi chú B6c2 (đã code 17/11)
 
 - Core `LevelScales.ForLevel` (cài đặt theo tỷ lệ tầng của đối tượng) / `Working` (tầng đang vẽ — hình tạm). Cad `LevelAnnotationScale` (đọc khung công trình TRONG giao

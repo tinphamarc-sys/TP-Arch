@@ -159,3 +159,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - B6c3a (17/11): bản chép có tỷ lệ riêng (kịch bản) — chú thích sinh từ dữ liệu VẼ LẠI "chỉ hình" (`GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims`), chú thích chép
   phóng / thu (`ScenarioRenderer.ScaleCopiedAnnotations`); KHÔNG sửa định nghĩa block dùng chung (block nhóm → chép nội dung vào block con). Block ẩn danh lồng nhiều tầng phải dọn
   đệ quy khi vẽ lại (`DetailRenderer.EraseAnonymous`). `PlanSheetContent` = bảng nhỏ cho khung có hình chính là mặt bằng tầng HOẶC kịch bản.
+- B6c3b (23/11): mặt cắt / mặt đứng công trình vẽ chú thích trong `AtScale(SectionRules.ScaleOf(view, Cài đặt))` (`SectionRenderer.FillSection`); `PlanSheetContent` nhận cả khung mặt
+  cắt (đổi → `SectionView.Scale` qua `SectionRules.OwnScale` + `UpdateSection`). Lưới đã đặt: bán kính bóng LUÔN `GridRenderer.BubbleRadius(_base, grid)`, không `(_settings)`.
