@@ -84,5 +84,44 @@ namespace TPArch.Core.Tests.Sheets
             Assert.Contains("DANH MỤC BẢN VẼ", names);
             Assert.Equal(4 * 700, d.Height, 6); // tiêu đề + đầu bảng + 2 dòng, mỗi dòng 7 mm × 100
         }
+
+        [Fact]
+        public void Paper_Frame_Times_Scale_Equals_Real_Frame()
+        {
+            // Block khung cỡ giấy, bản chèn Scale = tỷ lệ (người dùng chốt 23/11): hình cỡ giấy × 25 = hình ở 1:25.
+            var sheet = new SheetFrame { Paper = "A3", Landscape = true, Scale = 25, Name = "MB" };
+            SheetDrawing real = SheetRules.Frame(sheet, new TitleInfo());
+            SheetDrawing paper = SheetRules.PaperFrame(sheet, new TitleInfo());
+            Assert.Equal(25, sheet.Scale, 6); // không đổi khung của bên gọi
+            Assert.Equal(420, paper.Width, 6);
+            Assert.Equal(297, paper.Height, 6);
+            Assert.Equal(real.Thick.Count, paper.Thick.Count);
+            for (int k = 0; k < real.Thick.Count; k++)
+            {
+                Assert.Equal(real.Thick[k].Start.X, paper.Thick[k].Start.X * 25, 6);
+                Assert.Equal(real.Thick[k].End.Y, paper.Thick[k].End.Y * 25, 6);
+            }
+
+            Assert.Equal(real.Texts.Count, paper.Texts.Count);
+            Assert.All(real.Texts.Zip(paper.Texts, (a, b) => (a, b)), t => Assert.Equal(t.a.Height, t.b.Height * 25, 6));
+        }
+
+        [Fact]
+        public void Block_Name_Is_Paper_And_Orientation_Only()
+        {
+            Assert.Equal("TPA_KHUNG_A1N", SheetObjects.BlockName(new SheetFrame { Paper = "A1", Landscape = true, Scale = 100 }));
+            Assert.Equal("TPA_KHUNG_A1N", SheetObjects.BlockName(new SheetFrame { Paper = "A1", Landscape = true, Scale = 50 }));
+            Assert.True(SheetObjects.IsPaperBlock("TPA_KHUNG_A3D"));
+            Assert.False(SheetObjects.IsPaperBlock("TPA_KHUNG_A3N_25"));
+            Assert.False(SheetObjects.IsPaperBlock("TPA_TEN_BV_x"));
+        }
+
+        [Fact]
+        public void Scale_From_Insert_Reads_Scale_X()
+        {
+            Assert.Equal(50, SheetObjects.ScaleFromInsert("TPA_KHUNG_A3N", 25, 50), 6);
+            Assert.Equal(50, SheetObjects.ScaleFromInsert("TPA_KHUNG_A3N", 25, -50), 6);
+            Assert.Equal(50, SheetObjects.ScaleFromInsert("TPA_KHUNG_A3N_25", 25, 2), 6); // block cỡ thật cũ: Scale 2 = gấp đôi
+        }
     }
 }

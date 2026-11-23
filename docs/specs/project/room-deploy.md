@@ -551,6 +551,10 @@ Chặng con:
    - khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ: KHÔNG chặn nữa — trong lệnh đổi ở bảng nhỏ (`TPA_SHEET_SETUP`) tool NHẬN chữ sửa trước (như TPA_SHEET_SYNC /
      TPA_SYMBOL_SYNC cho riêng đối tượng đó, không ghi đè im lặng) rồi đổi, kèm câu "đã nhận chữ sửa tay …". Lệnh tự chạy (⟳, đồng bộ bộ triển khai) vẫn không tự nhận — sửa của
      đối tác đi qua tab Thay đổi (ADR-0011). Bản COPY chưa đồng bộ của mặt cắt / trích đoạn vẫn bỏ qua (trùng mã với bản gốc).
+7. **Khung tên theo quy chuẩn ký hiệu** (người dùng chốt 23/11, ảnh Properties ký hiệu hướng nhìn Scale X = 50: "thiết lập khung tên có tỉ lệ theo quy chuẩn như kí hiệu đã được
+   trao đổi lần trước") — block khung `TPA_KHUNG_A3N` vẽ cỡ giấy (420 × 297), bản chèn Scale X = Y = Z = tỷ lệ (1:25 → 25), co giãn đều; sửa Scale X = đổi tỷ lệ khung (hình bên
+   trong vẽ lại theo, như bảng nhỏ). Spec interop "Khung bản vẽ". Đã thử AutoCAD 2021: ⟳ chuyển 5 khung cũ sang `TPA_KHUNG_A3N` Scale 25 / 50 (cỡ, chữ giữ nguyên, block cũ
+   xóa); SCALE ×2 (quanh góc trái dưới / góc phải trên) khung 1:50 của bộ triển khai → 1:100, bộ vẽ lại.
 
 Chặng con (mỗi chặng một PR, thử được riêng):
 

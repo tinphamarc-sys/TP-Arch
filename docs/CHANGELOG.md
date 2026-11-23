@@ -10,6 +10,7 @@
 - Hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng và dim tạm cũng theo tỷ lệ của tầng chứa chúng — đổi tỷ lệ tầng là vẽ lại ngay, Ctrl+Z một lần về như cũ.
 - Bản vẽ kịch bản có tỷ lệ riêng: bấm chọn khung của bản vẽ kịch bản → đổi Tỷ lệ ở bảng nhỏ → chữ, dim, bóng trục, tag, hatch trong bản vẽ đó phóng / thu theo, mặt bằng tầng gốc giữ nguyên.
 - Mặt cắt / mặt đứng công trình có tỷ lệ riêng thật: đổi Tỷ lệ ở bảng nhỏ khung (hoặc sửa TL dưới tên) → chữ cos, tên tầng, dim, bóng trục vẽ lại theo tỷ lệ đó. Mặt cắt đã ghi TL riêng từ trước sẽ đổi cỡ chữ theo TL đó ở lần ⟳ tới.
+- Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
 - Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).
 - Trích đoạn: hình phóng theo tỷ lệ khung ÷ tỷ lệ trích đoạn; chữ, tag, bóng trục giữ cỡ như khung; dim là dim AutoCAD thật cùng kiểu dim với khung, DIMLFAC tự đặt nên số đúng kích thước thật. Đổi tỷ lệ ở bảng nhỏ khung → trích đoạn trong khung tính lại độ phóng.
 - Mặt bằng tầng đóng thành block có tên theo quy trình triển khai (vd. KIMTON-MBT1-TUONG / -TRUC / -VATDUNG, gốc tại giao trục 1-A): Ribbon › Đóng block tầng / Trả block tầng; ô Mã dự án ở tab Dự án, mẫu tên ở ⚙ Tiêu chuẩn › Đặt tên. Dim tự động, mặt cắt, triển khai, thống kê vẫn đọc đúng sau khi đóng.

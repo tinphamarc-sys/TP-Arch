@@ -45,7 +45,11 @@ namespace TPArch.Core.Sheets
     {
         public const string BlockPrefix = "TPA_KHUNG_";
 
-        /// <summary>Block khung DÙNG CHUNG theo khổ giấy + hướng + tỷ lệ (nét + nhãn ô; giá trị là thuộc tính của từng khung).</summary>
+        /// <summary>
+        /// Block khung DÙNG CHUNG theo khổ giấy + hướng, vẽ đúng CỠ GIẤY (mm) — bản chèn có Scale X = Y = Z = tỷ lệ (người dùng chốt 23/11: "khung tên có tỉ lệ theo quy chuẩn
+        /// như kí hiệu", như ký hiệu hướng nhìn / bóng trục). Nét + nhãn ô trong block; giá trị là thuộc tính của từng khung. Trước 23/11: <c>TPA_KHUNG_A3N_25</c> (mỗi tỷ lệ một
+        /// block cỡ thật, Scale 1) — vẽ lại (⟳) đổi sang block mới.
+        /// </summary>
         public static string BlockName(SheetFrame sheet)
         {
             if (sheet is null)
@@ -54,8 +58,22 @@ namespace TPArch.Core.Sheets
             }
 
             string paper = new string((sheet.Paper ?? string.Empty).ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
-            string scale = (sheet.Scale > 0 ? sheet.Scale : 1).ToString("0.##", CultureInfo.InvariantCulture).Replace('.', '_');
-            return BlockPrefix + (paper.Length > 0 ? paper : "A") + (sheet.Landscape ? "N" : "D") + "_" + scale;
+            return BlockPrefix + (paper.Length > 0 ? paper : "A") + (sheet.Landscape ? "N" : "D");
+        }
+
+        /// <summary>Block khung cỡ giấy (bản chèn Scale = tỷ lệ) — false = block cỡ thật của bản vẽ trước 23/11 (tên có "_tỷ lệ").</summary>
+        public static bool IsPaperBlock(string? name) =>
+            name != null && name.StartsWith(BlockPrefix, StringComparison.OrdinalIgnoreCase) && name.IndexOf('_', BlockPrefix.Length) < 0;
+
+        /// <summary>
+        /// Tỷ lệ khung theo Scale X của bản chèn (người dùng sửa Scale trong Properties / lệnh SCALE = đổi tỷ lệ khung): block cỡ giấy → Scale X; block cỡ thật cũ → tỷ lệ cũ × Scale X.
+        /// Làm tròn 2 chữ số.
+        /// </summary>
+        public static double ScaleFromInsert(string? blockName, double frameScale, double insertScaleX)
+        {
+            double x = Math.Abs(insertScaleX);
+            double value = IsPaperBlock(blockName) ? x : (frameScale > 0 ? frameScale : 1) * x;
+            return Math.Round(value, 2);
         }
 
         /// <summary>Giá trị thuộc tính = chữ giá trị các ô có <see cref="SheetText.Key"/> trong hình khung.</summary>

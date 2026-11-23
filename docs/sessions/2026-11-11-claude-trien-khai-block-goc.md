@@ -153,6 +153,16 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   nhỏ (⟳ không nhận sửa của đối tác), báo cả chữ không nhận được, KeepChosen chỉ khi có khổ chọn.
 - Thử AutoCAD 2021 (bản sao file thử, không lưu): khung một hình của bộ triển khai, sửa tay TEN_BAN_VE → bỏ Tự, A4, 1:20 → khung A4 1:20 (hình tràn), tên sửa tay giữ.
 
+## Khung tên theo quy chuẩn ký hiệu (23/11)
+- Người dùng gửi ảnh Properties khung (TPA_KHUNG_A3N_25, Scale 1): "xem lại quy chuẩn tỉ lệ khung tên"; hỏi 1 câu (3 phương án) → người dùng trả lời bằng ảnh ký hiệu hướng
+  nhìn Scale X = 50: "thiết lập khung tên có tỉ lệ theo quy chuẩn như kí hiệu". → block cỡ giấy `TPA_KHUNG_A3N`, Scale = tỷ lệ, co giãn đều; sửa Scale = đổi tỷ lệ (phương án đề xuất).
+- Core `SheetRules.PaperFrame`, `SheetObjects.BlockName` (bỏ tỷ lệ) / `IsPaperBlock` / `ScaleFromInsert` (+ 3 test, 1370 xanh). Sheets: `SheetRenderer` chèn Scale = tỷ lệ; `SheetEditSync`
+  Scale sửa tay → tỷ lệ mới (đồng bộ tự chạy sau SCALE / Properties) → `ISheetContent.Apply` vẽ lại hình bên trong.
+- Soát AutoCAD → sửa: giữ dấu Scale (khung MIRROR không nhảy chỗ), ghi tỷ lệ mới ngay trong `Rewrite` (SCALE quanh góc khác vẫn tìm đúng hình), `Rewrite` không đặt lại Scale sửa
+  tay chưa quét, bộ áp đối tác: file đang mở nhận tỷ lệ theo Scale X / file đối tác báo, lỗi từng khung có Toast.
+- Thử AutoCAD 2021: ⟳ chuyển 5 khung (A3N_25 ×4, A3N_50) → `TPA_KHUNG_A3N` Scale 25 / 50, cỡ + chữ giữ, block cũ xóa; SCALE ×2 quanh góc trái dưới và quanh góc phải trên → 1:100, bộ
+  triển khai vẽ lại. Chưa thử: khung MIRROR, sửa Scale X trong Properties (cùng đường với SCALE), Ctrl+Z.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–924.
+- Người dùng thử F 886–928.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

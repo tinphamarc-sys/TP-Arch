@@ -26,7 +26,7 @@ namespace TPArch.Core.Tests.Project
         {
             Assert.StartsWith("TPA_KHCOS_", SymbolObjects.BlockName(SymbolObjects.LevelMarkPrefix, "a"));
             Assert.NotEqual(SymbolObjects.BlockName(SymbolObjects.PlanTitlePrefix, "a"), SymbolObjects.BlockName(SymbolObjects.PlanTitlePrefix, "b"));
-            Assert.Equal("TPA_KHUNG_A1N_100", SheetObjects.BlockName(new SheetFrame { Paper = "A1", Landscape = true, Scale = 100 }));
+            Assert.Equal("TPA_KHUNG_A1N", SheetObjects.BlockName(new SheetFrame { Paper = "A1", Landscape = true, Scale = 100 }));
         }
 
         [Fact]

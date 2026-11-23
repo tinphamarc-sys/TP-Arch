@@ -306,7 +306,7 @@ namespace TPArch.Module.Sheets.Commands
 
             // Khung tên đối tác sửa chưa quét: lệnh thường (applied = null) DỪNG + báo — đánh số / sửa mà bỏ sót khung đó sẽ lệch số hiệu, danh mục;
             // đồng bộ / bộ áp (applied có giá trị) thì bỏ qua khung khác đang chờ.
-            int pending = sheets.Count(s => ToolBlocks.HasPendingEdits(tr, s.Reference) && (applied is null || !applied.Contains(s.Reference.Handle.Value)));
+            int pending = sheets.Count(s => Pending(tr, s.Reference) && (applied is null || !applied.Contains(s.Reference.Handle.Value)));
             if (pending > 0 && applied is null)
             {
                 throw new ArgumentException($"có {pending} khung tên đối tác sửa chưa quét — tab Đối tác › Quét file đang mở rồi áp, sau đó làm lại.");
@@ -321,9 +321,9 @@ namespace TPArch.Module.Sheets.Commands
             SheetRenderer renderer = Renderer(tr, db);
             foreach ((BlockReference reference, SheetFrame frame) in sheets)
             {
-                if (ToolBlocks.HasPendingEdits(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
+                if (Pending(tr, reference) && (applied is null || !applied.Contains(reference.Handle.Value)))
                 {
-                    continue; // sửa khung tên của đối tác chưa quét
+                    continue; // sửa khung tên của đối tác chưa quét (chữ, chỗ, Scale = tỷ lệ)
                 }
 
                 BlockReference writable = reference.IsWriteEnabled ? reference : (BlockReference)tr.GetObject(reference.ObjectId, OpenMode.ForWrite, false, true);
@@ -346,6 +346,10 @@ namespace TPArch.Module.Sheets.Commands
             ToolTables.ReportSkipped(db, skipped);
             return frames.Count;
         }
+
+        /// <summary>Khung có sửa chưa đồng bộ: chữ / chỗ / lật, hoặc Scale (= tỷ lệ — 23/11).</summary>
+        private static bool Pending(Transaction tr, BlockReference reference) =>
+            ToolBlocks.HasPendingEdits(tr, reference) || SheetEditSync.HasScaleEdit(tr, reference);
 
         /// <summary>Mọi khung + bảng danh mục trong Model (Table, hoặc block *U của bản vẽ trước I7d).</summary>
         internal static (List<(BlockReference Reference, SheetFrame Frame)> Sheets, List<(BlockReference Reference, SheetIndex Index)> Indexes) Collect(

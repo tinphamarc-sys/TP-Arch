@@ -246,6 +246,22 @@ namespace TPArch.Core.Sheets
         }
 
         /// <summary>
+        /// Khung + khung tên vẽ CỠ GIẤY (mm, tỷ lệ 1) — hình của block khung dùng chung (bản chèn Scale = tỷ lệ, 23/11). Hình <see cref="Frame"/> ở tỷ lệ s = hình này × s
+        /// (mọi kích thước tỉ lệ thuận với tỷ lệ). Giá trị ô (TY_LE…) lấy từ <see cref="Frame"/> của khung thật, không từ hình này.
+        /// </summary>
+        public static SheetDrawing PaperFrame(SheetFrame sheet, TitleInfo info)
+        {
+            if (sheet is null)
+            {
+                throw new ArgumentNullException(nameof(sheet));
+            }
+
+            SheetFrame paper = JsonCodec.Deserialize<SheetFrame>(JsonCodec.Serialize(sheet));
+            paper.Scale = 1;
+            return Frame(paper, info);
+        }
+
+        /// <summary>
         /// Khung giấy + khung tên mẫu của tool (toạ độ cục bộ, đơn vị bản vẽ): viền tờ giấy (mảnh), khung trong lề 25 / 10 (đậm),
         /// khung tên 170 × 46 mm góc phải dưới: Công trình · Chủ đầu tư | Địa điểm · Tên bản vẽ · Thiết kế | Người vẽ · Số hiệu | Tỷ lệ | Ngày.
         /// </summary>

@@ -4,6 +4,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Abstractions;
 using TPArch.Core.Interop;
 using TPArch.Core.Sheets;
 using TPArch.Module.Sheets.Services;
@@ -36,20 +37,57 @@ namespace TPArch.Module.Sheets.Commands
             {
                 Database db = doc.Database;
                 var messages = new List<string>();
+                var scaled = new List<(long Handle, string Id, string Paper, bool Landscape, double Scale)>();
                 db.Run(tr =>
                 {
                     (Dictionary<string, List<FieldChange>> edits, HashSet<long> handles) = SheetEditSync.Collect(tr, db, scope);
-                    if (handles.Count == 0)
+                    scaled.AddRange(SheetEditSync.ScaleEdits(tr, db, scope)); // đọc TRƯỚC khi vẽ lại (vẽ lại đặt Scale về tỷ lệ cũ)
+                    if (handles.Count == 0 && scaled.Count == 0)
                     {
                         return;
                     }
 
+                    handles.UnionWith(scaled.Select(x => x.Handle));
                     Rewrite(tr, db, frames =>
                     {
+                        foreach (SheetFrame frame in frames)
+                        {
+                            if (scaled.FirstOrDefault(x => x.Id == frame.Id) is var hit && hit.Id != null)
+                            {
+                                frame.Scale = hit.Scale; // vẽ lại khung ĐÚNG cỡ + chỗ người dùng thấy (SCALE quanh góc khác cũng đúng), rồi hình bên trong theo ở dưới
+                            }
+                        }
+
                         messages.AddRange(SheetEditSync.Apply(frames, edits));
                         return SheetRules.Renumber(frames) + 1; // bản sao → đánh số lại
                     }, handles);
                 });
+
+                // Scale X sửa tay = đổi tỷ lệ khung (23/11): đi đúng đường của bảng nhỏ — module sở hữu hình (mặt bằng / bộ triển khai…) vẽ lại hình, không thì đổi riêng khung.
+                var failed = new List<string>();
+                foreach ((long handle, string _, string paper, bool landscape, double scale) in scaled)
+                {
+                    string text = "1:" + scale.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                    try
+                    {
+                        SheetContentResult? owned = SheetsRuntime.Host?.GetService<ISheetContent>()?.Apply(handle, paper, landscape, scale, false);
+                        messages.Add(owned?.Message ?? $"khung bản vẽ → tỷ lệ {text} (theo Scale X)");
+                        if (owned?.Warning == true)
+                        {
+                            failed.Add(owned.Message);
+                        }
+                    }
+                    catch (System.Exception ex)
+                    {
+                        SheetsRuntime.Logger?.Error("Đổi tỷ lệ khung theo Scale X.", ex);
+                        failed.Add($"khung → {text}: hình bên trong chưa vẽ lại được");
+                    }
+                }
+
+                if (failed.Count > 0)
+                {
+                    TPArch.UI.Feedback.Toasts.Warning("Khung bản vẽ: " + failed[0], "sheet.sync");
+                }
 
                 foreach (string message in messages.Distinct())
                 {
