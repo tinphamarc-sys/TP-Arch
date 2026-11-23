@@ -996,6 +996,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
 | 858 | File MỚI (chưa có kiểu M-Dim): Triển khai phòng tỷ lệ 1/50 | Tool tự tạo kiểu M-Dim_1.50 cùng mẫu (in ra dim cùng cỡ với 1/100); số dim phía dưới không chạm mép sàn |
 | 859 | File có sẵn kiểu M-Dim_1.100 bạn đã chỉnh (vd. đổi màu chữ): ⊢ Dim tự động | Tool dùng nguyên kiểu của bạn, KHÔNG sửa lại thông số |
+| 910 | Bản vẽ có lưới trục bị chồng (chọn một trục ra "Block Reference (16)" như ảnh 23/11): bấm ⟳ Cập nhật | Dòng lệnh / thông báo "Đã gộp … lưới trục nằm chồng"; chọn lại một trục → chỉ còn 1 block trục + mỗi đầu 1 bóng; khung mặt bằng, dim, tag vẫn đúng chỗ, không còn dim / tag chồng |
+| 911 | Sau F 910: COPY một trục rồi dán ĐÚNG CHỖ (điểm gốc = điểm đích), hoặc COPY cả lưới (neo + trục) không dời | Tool bỏ bản chép thừa, KHÔNG sinh thêm lưới; số block trục giữ nguyên |
+| 912 | COPY cả lưới (neo + mọi trục + bóng) sang chỗ khác cách 30 m | Ra đúng MỘT lưới mới ở chỗ dán (không phải hai lưới chồng nhau); U một lần hoàn tác |
 
 ## G. Gửi kết quả cho Claude
 

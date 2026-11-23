@@ -159,3 +159,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - B6c3a (17/11): bản chép có tỷ lệ riêng (kịch bản) — chú thích sinh từ dữ liệu VẼ LẠI "chỉ hình" (`GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims`), chú thích chép
   phóng / thu (`ScenarioRenderer.ScaleCopiedAnnotations`); KHÔNG sửa định nghĩa block dùng chung (block nhóm → chép nội dung vào block con). Block ẩn danh lồng nhiều tầng phải dọn
   đệ quy khi vẽ lại (`DetailRenderer.EraseAnonymous`). `PlanSheetContent` = bảng nhỏ cho khung có hình chính là mặt bằng tầng HOẶC kịch bản.
+- Lưới chồng (23/11, spec grid-v2 "Ghi chú lưới chồng"): KHÔNG tạo chỗ đặt lưới đè lên chỗ đặt có sẵn (Core `GridStacking.AnyAt`); ⟳ gộp chỗ đặt chồng (`GridSync.RemoveStacked`
+  đầu `ViewUpdater.UpdateAll`, trỏ khung / bộ dim / bộ tag / block nhóm sang chỗ giữ lại). Bản chép trục đè đúng chỗ bị bỏ (Core `GridAxisSync.StackedCopiesRemoved`).
+

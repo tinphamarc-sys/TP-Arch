@@ -102,6 +102,57 @@ namespace TPArch.Cad.AutoCAD.Grids
             ToolBlocks.PurgeUnused(_tr, blockId, GridObjects.BlockPrefix);
         }
 
+        /// <summary>
+        /// Xóa một chỗ đặt lưới nằm CHỒNG đúng chỗ chỗ đặt khác (gộp lưới chồng — ảnh 23/11): neo + block trục + bóng nó giữ, TRỪ handle trong
+        /// <paramref name="keep"/> (block của chỗ đặt giữ lại — bản COPY neo trỏ chung block trục với bản gốc). Không quét theo mã BIM (bản COPY trùng mã với chỗ giữ lại).
+        /// </summary>
+        public void EraseStacked(BlockReference reference, ISet<long> keep)
+        {
+            foreach (long handle in StoredAxisRefs(reference).Values)
+            {
+                if (keep.Contains(handle) || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
+                    || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference axis) || !(GridAxisReader.TryRead(_tr, axis) is GridAxisRef data))
+                {
+                    continue;
+                }
+
+                foreach (long bubbleHandle in data.Bubbles.Values)
+                {
+                    if (!keep.Contains(bubbleHandle) && _db.TryGetObjectId(new Handle(bubbleHandle), out ObjectId bubbleId) && !bubbleId.IsErased
+                        && _tr.GetObject(bubbleId, OpenMode.ForWrite, false, true) is BlockReference bubble && GridAxisReader.TryReadBubble(_tr, bubble) != null)
+                    {
+                        ObjectId bubbleBlock = bubble.BlockTableRecord;
+                        bubble.Erase();
+                        ToolBlocks.PurgeUnused(_tr, bubbleBlock, GridBubble.BlockPrefix);
+                    }
+                }
+
+                EraseAxis(axis);
+            }
+
+            ObjectId blockId = reference.BlockTableRecord;
+            reference.UpgradeOpen();
+            reference.Erase();
+            ToolBlocks.PurgeUnused(_tr, blockId, GridObjects.BlockPrefix);
+        }
+
+        /// <summary>Handle mọi block trục + bóng mà neo <paramref name="reference"/> đang giữ.</summary>
+        public HashSet<long> HeldHandles(BlockReference reference)
+        {
+            var result = new HashSet<long>();
+            foreach (long handle in StoredAxisRefs(reference).Values)
+            {
+                result.Add(handle);
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is BlockReference axis
+                    && GridAxisReader.TryRead(_tr, axis) is GridAxisRef data)
+                {
+                    result.UnionWith(data.Bubbles.Values);
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Lỗi dựng lưới (vòng lặp gắn, nút gắn không cắt nhau…) — người gọi in ra dòng lệnh.</summary>
         public List<string> Warnings { get; } = new List<string>();
 
@@ -248,6 +299,7 @@ namespace TPArch.Cad.AutoCAD.Grids
                 }
             }
 
+            SweepStackedAxes(space, bimId, result); // block trục thừa nằm đè đúng chỗ trục đang giữ (ảnh 23/11: 16 lớp chồng)
             SweepBubbles(space, bimId, keptBubbles); // bóng của trục đã xóa / bản COPY bóng / trục tắt bóng
             foreach (ObjectId old in oldBubbleBlocks)
             {
@@ -302,6 +354,58 @@ namespace TPArch.Cad.AutoCAD.Grids
                 ObjectId blockId = reference.BlockTableRecord;
                 reference.Erase();
                 ToolBlocks.PurgeUnused(_tr, blockId, GridBubble.BlockPrefix);
+            }
+        }
+
+        /// <summary>
+        /// Xóa block trục của chỗ đặt <paramref name="gridBimId"/> (cùng không gian) mà neo KHÔNG giữ nhưng nằm ĐÈ ĐÚNG CHỖ block trục đang giữ của cùng trục (cùng điểm
+        /// chèn, cùng góc, tỷ lệ 1) — bản thừa không có ý nghĩa (COPY không dời / trục vẽ lại mà bản cũ không dọn). Bản chép ở chỗ KHÁC giữ nguyên: đó là sửa của người
+        /// dùng chờ đồng bộ (<c>GridAxisEditSync</c>).
+        /// </summary>
+        private void SweepStackedAxes(BlockTableRecord space, string gridBimId, Dictionary<string, long> held)
+        {
+            var heldPose = new Dictionary<string, (Point3d Position, double Rotation)>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, long> entry in held)
+            {
+                if (_db.TryGetObjectId(new Handle(entry.Value), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is BlockReference kept)
+                {
+                    heldPose[entry.Key] = (kept.Position, kept.Rotation);
+                }
+            }
+
+            var heldHandles = new HashSet<long>(held.Values);
+            var gone = new List<ObjectId>();
+            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId blockId in table)
+            {
+                var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
+                if (block.IsLayout || block.IsAnonymous || !block.Name.StartsWith(GridAxisObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                foreach (ObjectId id in block.GetBlockReferenceIds(true, false))
+                {
+                    if (id.IsErased || heldHandles.Contains(id.Handle.Value) || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
+                        || reference.OwnerId != space.ObjectId || !(GridAxisReader.TryRead(_tr, reference) is GridAxisRef data) || data.Grid != gridBimId
+                        || !heldPose.TryGetValue(data.Axis, out (Point3d Position, double Rotation) pose))
+                    {
+                        continue;
+                    }
+
+                    bool stacked = reference.Position.DistanceTo(pose.Position) <= GridStacking.OriginTolerance
+                        && Math.Abs(Angles.Near(reference.Rotation, pose.Rotation) - pose.Rotation) <= GridStacking.AngleTolerance
+                        && Math.Abs(reference.ScaleFactors.X - 1) < 1e-9 && Math.Abs(reference.ScaleFactors.Y - 1) < 1e-9;
+                    if (stacked)
+                    {
+                        gone.Add(id);
+                    }
+                }
+            }
+
+            foreach (ObjectId id in gone)
+            {
+                EraseAxis((BlockReference)_tr.GetObject(id, OpenMode.ForWrite, false, true));
             }
         }
 
