@@ -135,6 +135,16 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation trên tiến trình thử): 1:50 → 1:100 chữ ×2, bóng trục ×2, khung A3 1:100; ⟳ giữ; UNDO 2 về như cũ.
 - Dụng cụ thử trong scratchpad bị dọn giữa hai phiên — chép lại `shot-pid.ps1` / `uia-sheet.ps1` từ nhật ký trò chuyện.
 
+## B6c3c (23/11, người dùng: "tiếp tục")
+- Không hỏi thêm (câu 3 + 4 của B6c đã chốt). `DetailView.PlanScale` đổi nghĩa thành tỷ lệ khung (giữ tên JSON). Core `DetailRules.FrameScale / DimLengthFactor / CopyRatio`
+  (+ test, 1367 xanh). Trích đoạn: chú thích theo tỷ lệ khung, dim thật kiểu dim khung + DIMLFAC, chú thích chép thu trước khi phóng, bỏ chép lưới / trục / bóng; lúc tạo tỷ lệ
+  khung = tỷ lệ lưới tại vùng (trước: Cài đặt). Bảng nhỏ khung trích đoạn + trích đoạn trong khung khác tính lại độ phóng.
+- Soát AutoCAD → sửa: bỏ qua bản COPY chưa đồng bộ (trùng mã) khi tìm / vẽ lại trích đoạn, mở ghi trên layer khóa (cả mặt cắt / kịch bản), khung bao trích đoạn không theo
+  bản chép XCLIP, lưới / trục / bóng không chép vào trích đoạn, tỷ lệ khung lúc tạo theo lưới. Để lại (ghi spec): bộ dim tự động / hatch trong block dùng chung bị phóng;
+  sửa TY_LE mặt bằng không tính lại trích đoạn cùng khung.
+- Thử AutoCAD 2021: lần đầu khung không đổi — log `%LocalAppData%\TP-Arch\logs` báo eWasErased ở `DetailExtents` (duyệt block vừa vẽ lại) → kiểm `IsErased`; chạy lại đúng:
+  1:25 → 1:100 phóng ×4, DIMLFAC 0,25, số 4000, khung đổi; ⟳ giữ; UNDO 2 về.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–914.
-- B6c3c: trích đoạn độ phóng theo tỷ lệ khung + DIMLFAC + bảng nhỏ khung trích đoạn.
+- Người dùng thử F 886–920.
+- B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

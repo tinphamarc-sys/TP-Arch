@@ -989,13 +989,19 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 905 | Tạo bản vẽ kịch bản (vd. Mặt bằng lát sàn) có khung; bấm chọn khung đó | Bảng nhỏ hiện tên bản vẽ kịch bản, Tỷ lệ = tỷ lệ của tầng; không có ô Tự |
 | 906 | Đổi Tỷ lệ chi tiết hơn tầng (tầng 1:100 → 1:50) | Chữ tên, dim, bóng trục, tag phòng, ký hiệu cos, hatch tường trong bản vẽ kịch bản nhỏ còn một nửa; tường / cửa giữ đúng cỡ; khung đổi cỡ giữa hình; mặt bằng tầng gốc KHÔNG đổi |
 | 907 | Bấm ⟳ | Bản vẽ kịch bản vẫn 1:50 |
+| 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
 | 908 | Ctrl+Z một lần sau khi đổi | Bản vẽ kịch bản + khung về như trước |
 | 910 | Tạo mặt cắt (hoặc mặt đứng) công trình, đặt / chép một khung bản vẽ bao quanh nó, bấm chọn khung | Bảng nhỏ hiện tên "Mặt cắt a-a" (hoặc mặt đứng), Tỷ lệ = tỷ lệ mặt cắt (chưa đặt = ⚙ Cài đặt); không có ô Tự |
 | 911 | Đổi Tỷ lệ (vd. 1:50 → 1:100) | Tên TL 1:100, chữ cos / tên tầng / dim / bóng trục to gấp đôi; tường / sàn / dầm bị cắt giữ đúng cỡ; khung đổi cỡ quanh mặt cắt |
 | 912 | Bấm ⟳ | Mặt cắt vẫn 1:100 |
 | 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
 | 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
-| 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
+| 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |
+| 916 | Chọn một dim trong trích đoạn, xem Properties | Kiểu dim của khung (M-Dim_1.50), Dim scale linear (DIMLFAC) = 0,5 |
+| 917 | Đặt / chép một khung bản vẽ chỉ bao trích đoạn, bấm chọn khung, đổi Tỷ lệ 1:100 | Trích đoạn phóng ×4 (vẫn ghi TL 1:25), chữ / bóng / dim theo cỡ 1:100, dim kiểu M-Dim_1.100, DIMLFAC 0,25, số dim không đổi; khung đổi cỡ quanh trích đoạn |
+| 918 | Bấm ⟳ rồi Ctrl+Z một lần | ⟳ giữ độ phóng; Ctrl+Z về như trước ⟳ |
+| 919 | Khung có mặt bằng tầng + trích đoạn cạnh nhau: đổi Tỷ lệ khung ở bảng nhỏ | Mặt bằng đổi tỷ lệ tầng; trích đoạn trong khung tính lại độ phóng theo tỷ lệ mới (vẫn TL 1:25) |
+| 920 | Trích đoạn cũ (tạo trước bản này): bấm ⟳ | Chữ / tag trong trích đoạn nhỏ lại bằng cỡ mặt bằng, trục không còn vẽ hai lần, dim thành dim AutoCAD thật |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

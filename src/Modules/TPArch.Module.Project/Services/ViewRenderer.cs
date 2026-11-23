@@ -47,6 +47,9 @@ namespace TPArch.Module.Project.Services
             return restore;
         }
 
+        /// <summary>Tỷ lệ chú thích tại điểm (lệnh dùng — vd. tỷ lệ khung lúc tạo trích đoạn).</summary>
+        public double ScaleAtPoint(Vector2 point) => ScaleAt(point);
+
         /// <summary>Tỷ lệ chú thích tại điểm: lưới mặt bằng chứa điểm (tỷ lệ tầng), không có → Cài đặt.</summary>
         private double ScaleAt(Vector2 point) => GridAt(point)?.Grid.ScaleOr(LevelScales.Default(_base)) ?? LevelScales.Default(_base);
 
@@ -658,6 +661,18 @@ namespace TPArch.Module.Project.Services
         /// Khung khung nhìn (I7b) vẽ lại được không: bản COPY chưa đồng bộ → không (trùng mã); chữ sửa chưa quét → không; khung mặt cắt / trích
         /// đoạn bị xoay / lật / co giãn chưa quét → không (⟳ dựng thẳng lại sẽ ghi đè im lặng). Trả block reference mở để ghi, hoặc null.
         /// </summary>
+        /// <summary>Như <see cref="Writable(Transaction, Database, ObjectId, string, ref int, ref int)"/> cho MỘT khung (bảng nhỏ khung tên — B6c3).</summary>
+        internal static BlockReference? WritableFrame(Transaction tr, Database db, ObjectId id, string kind)
+        {
+            int pending = 0;
+            int copies = 0;
+            return Writable(tr, db, id, kind, ref pending, ref copies);
+        }
+
+        /// <summary>Khung COPY chưa đồng bộ / chữ / xoay sửa chưa quét (chỉ đọc — dùng được trong <c>doc.ReadOnly</c>).</summary>
+        internal static bool IsBlockedFrame(Transaction tr, Database db, BlockReference reference, string kind) =>
+            ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind) || HasPendingText(tr, reference) || HasPendingTilt(tr, reference);
+
         private static BlockReference? Writable(Transaction tr, Database db, ObjectId id, string kind, ref int pending, ref int copies)
         {
             var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);

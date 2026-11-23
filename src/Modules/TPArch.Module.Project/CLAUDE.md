@@ -161,3 +161,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   đệ quy khi vẽ lại (`DetailRenderer.EraseAnonymous`). `PlanSheetContent` = bảng nhỏ cho khung có hình chính là mặt bằng tầng HOẶC kịch bản.
 - B6c3b (23/11): mặt cắt / mặt đứng công trình vẽ chú thích trong `AtScale(SectionRules.ScaleOf(view, Cài đặt))` (`SectionRenderer.FillSection`); `PlanSheetContent` nhận cả khung mặt
   cắt (đổi → `SectionView.Scale` qua `SectionRules.OwnScale` + `UpdateSection`). Lưới đã đặt: bán kính bóng LUÔN `GridRenderer.BubbleRadius(_base, grid)`, không `(_settings)`.
+- B6c3c (23/11): `DetailView.PlanScale` = tỷ lệ KHUNG; `FillDetail` trong `AtScale(DetailRules.FrameScale)`, dim trục = `AddDetailDim` (dim thật kiểu dim của khung, `Dimlfac` = 1/k),
+  chú thích chép thu `DetailRules.CopyRatio` qua `ScaleCopiedAnnotations`; `CollectSources` bỏ lưới / trục / bóng. `PlanSheetContent` nhận khung trích đoạn + tính lại trích đoạn trong
+  khung khi đổi tỷ lệ (`RescaleDetails`, mở ghi qua `ViewUpdater.WritableFrame` — bỏ bản COPY / sửa chưa quét). Khung bao trích đoạn: `DetailExtents` (bỏ bản chép lồng đã XCLIP).

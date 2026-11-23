@@ -131,5 +131,8 @@
   kiểm `REFEDITNAME` / `BLOCKEDITOR` trước khi tool tự vẽ lại (`BlockEditState`). LISP `wcmatch`: `@` = một chữ cái, `#` = một số — tìm khóa có "@" phải viết `` `@ `` (dấu huyền trước @).
 - 2026-11-17 — Đã ghi một bản ghi NOD (vd. khung công trình) trong giao dịch của lệnh mà còn ĐỌC lại qua dịch vụ dùng `doc.ReadOnly` (OpenCloseTransaction) → bản ghi đang mở ghi:
   có thể lỗi eWasOpenedForWrite hoặc dịch vụ nuốt lỗi rồi trả dữ liệu mặc định. Trong giao dịch, đọc bằng CHÍNH `tr` (`EnvelopeStore.ReadNamed(tr, …)` — thấy cả giá trị vừa ghi), vd. `LevelAnnotationScale`.
+- 2026-11-23 — `GeometricExtents` của block reference chứa bản chèn đã XCLIP (trích đoạn) vẫn tính CẢ phần bị cắt → khung bao phình (khung bản vẽ đặt lệch). Tính khung
+  bao từ các nét khác trong block, bỏ bản chèn đã cắt. Duyệt định nghĩa block VỪA vẽ lại trong cùng lệnh (đã `Erase` nét cũ) → `GetObject` lỗi eWasErased: kiểm
+  `id.IsErased` trước (cả `BlockReference.BlockTableRecord` của bản chèn lồng).
 - 2026-11-17 — Bản chép trong block ẩn danh có block ẩn danh CON (nội dung block nhóm chép ra, bộ dim chỉ hình): vẽ lại mà chỉ xóa một tầng → block con mồ côi còn đủ nét + dữ liệu
   BIM, bản chèn trong đó làm `CountLiveReferences` của block khác > 0 (dọn block không được). Dọn đệ quy: block ẩn danh không còn tham chiếu sống → xóa nội dung, rồi xét block con.

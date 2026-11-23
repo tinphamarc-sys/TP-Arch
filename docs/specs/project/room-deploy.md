@@ -600,6 +600,24 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   bóng trục Scale 50 → 100, khung A3 1:100 quanh mặt cắt; ⟳ giữ; UNDO 2 (⟳ + đổi) về như cũ.
 - Biết trước: mặt cắt đã ghi TL riêng từ trước (sửa tay chữ TL) sẽ đổi cỡ chữ theo TL đó ở lần ⟳ tới.
 
+### Ghi chú B6c3c — trích đoạn theo tỷ lệ khung (đã code 23/11)
+
+- `DetailView.PlanScale` nay là TỶ LỆ KHUNG chứa trích đoạn (tên JSON giữ "planScale" — bản vẽ cũ độ phóng không đổi); lúc tạo = tỷ lệ mặt bằng chứa vùng (lưới — tỷ lệ
+  tầng), trước B6c3c là ⚙ Cài đặt. Core `DetailRules.FrameScale` / `DimLengthFactor` (1 ÷ độ phóng) / `CopyRatio` (thu chú thích chép = tỷ lệ khung ÷ (tỷ lệ nguồn × độ phóng)).
+- `DetailRenderer.FillDetail` vẽ trong `AtScale(tỷ lệ khung)`: tên, bóng trục, trục theo cỡ khung; dim chuỗi trục = `RotatedDimension` thật kiểu dim mẫu của khung
+  (M-Dim_1.<tỷ lệ khung>), `Dimlfac` = 1 ÷ độ phóng (người dùng chốt câu 3). Chú thích chép từ mặt bằng (chữ, MText, tag phòng / tag / cos, hatch, dim tay, nét đứt) thu
+  `CopyRatio` TRƯỚC khi phóng (`ScaleCopiedAnnotations` của kịch bản) → sau phóng cỡ như khung. Lưới / trục / bóng trục KHÔNG chép nữa (trích đoạn tự vẽ trục — trước
+  đây hiện hai lần, bóng chép bị phóng). Vòng tên vùng trích trên mặt bằng theo tỷ lệ mặt bằng chứa nó.
+- Bảng nhỏ (`PlanSheetContent`): khung chỉ có trích đoạn → tên "Trích đoạn tđ1", Tỷ lệ = tỷ lệ khung; đổi → độ phóng tính lại, trích đoạn giữ TL riêng (vd. 1:25), khung đổi
+  cỡ quanh trích đoạn. Khung có hình chính khác (mặt bằng / kịch bản / mặt cắt) + trích đoạn → đổi tỷ lệ khung thì trích đoạn trong khung cũng tính lại (câu 4). Trích
+  đoạn bản COPY chưa đồng bộ / có sửa chưa quét → giữ + báo. Khung bao trích đoạn tính theo viền + trục + dim + tên, KHÔNG theo bản chép lồng (GeometricExtents của block
+  đã XCLIP vẫn tính cả phần bị cắt).
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation): tầng 1:50, trích đoạn 1:25 → phóng ×2, dim M-Dim_1.50 DIMLFAC 0,5 số 4000, tag phòng ×0,5 trong
+  bản chép; khung chỉ có trích đoạn A3 1:25 → 1:100: phóng ×4, dim M-Dim_1.100 DIMLFAC 0,25 số 4000, khung A3 1:100; ⟳ giữ; UNDO 2 về như cũ.
+- Biết trước: sửa TY_LE trên tên mặt bằng (bấm đúp / file đối tác) đổi tỷ lệ tầng nhưng KHÔNG tính lại trích đoạn cùng khung (chỉ bảng nhỏ khung làm); trong bản chép, bộ
+  dim tự động, hatch / nét trong block cột / dầm / block nhóm giữ cỡ mặt bằng rồi bị phóng (định nghĩa block dùng chung — như kịch bản B6c3a); dim tay người dùng vẽ thêm
+  trong khung trích đoạn phải tự đặt DIMLFAC. Chưa thử trên AutoCAD: khung có mặt bằng + trích đoạn (F 919), trích đoạn cũ (F 920).
+
 ### Ghi chú B6c2 (đã code 17/11)
 
 - Core `LevelScales.ForLevel` (cài đặt theo tỷ lệ tầng của đối tượng) / `Working` (tầng đang vẽ — hình tạm). Cad `LevelAnnotationScale` (đọc khung công trình TRONG giao

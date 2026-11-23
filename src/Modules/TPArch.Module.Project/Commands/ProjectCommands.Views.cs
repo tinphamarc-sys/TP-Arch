@@ -255,7 +255,10 @@ namespace TPArch.Module.Project.Commands
                 var center = new Vector2(c.X, c.Y);
 
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                double planScale = settings.DrawingScale > 0 ? settings.DrawingScale : 100;
+                Database db = doc.Database;
+                ProjectModel project = service.GetCurrent();
+                string? levelId = db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, center)) ?? project.CurrentLevel?.Id;
+                double planScale = db.Run(tr => new ViewRenderer(tr, db, settings, project).ScaleAtPoint(center)); // tỷ lệ khung lúc tạo = tỷ lệ mặt bằng chứa vùng (lưới — B6c)
                 PromptIntegerResult scale = ed.GetInteger(new PromptIntegerOptions($"\nTỷ lệ trích đoạn 1: (mặt bằng 1:{planScale:0}) ")
                 {
                     DefaultValue = (int)Math.Max(1, Math.Round(planScale / 4)),
@@ -268,8 +271,6 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                Database db = doc.Database;
-                ProjectModel project = service.GetCurrent();
                 ViewSet existing = db.Run(tr => ViewReader.All(tr, db));
                 string suggested = DetailRules.NextName(existing.Details.Select(d => d.View.Name).Concat(existing.Callouts.Select(x => x.Callout.Name)));
                 PromptResult name = ed.GetString(new PromptStringOptions($"\nKý hiệu trích đoạn <{suggested}>: ") { AllowSpaces = false });
@@ -286,7 +287,6 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 Point3d position = place.Value.TransformBy(ucs);
-                string? levelId = db.Run(tr => ViewReader.LevelAt(tr, db, project, settings, center)) ?? project.CurrentLevel?.Id;
                 var view = new DetailView
                 {
                     Name = label,

@@ -10,17 +10,19 @@ using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Core.Sheets;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using Matrix3d = Autodesk.AutoCAD.Geometry.Matrix3d;
 
 namespace TPArch.Module.Project.Services
 {
     /// <summary>
     /// Mini panel khung tên cho các khung của module Công trình (B6b + B6c): khung của bộ triển khai → <see cref="DeploySheetContent"/>; khung có hình chính là mặt bằng
-    /// tầng / bản vẽ kịch bản / mặt cắt công trình → <see cref="PlanSheetContent"/>. Khác → null (module Bộ bản vẽ tự đổi khung).
+    /// tầng / bản vẽ kịch bản / mặt cắt công trình / trích đoạn → <see cref="PlanSheetContent"/>. Khác → null (module Bộ bản vẽ tự đổi khung).
     /// </summary>
     internal sealed class ProjectSheetContent : ISheetContent
     {
@@ -39,7 +41,9 @@ namespace TPArch.Module.Project.Services
     /// <list type="bullet">
     /// <item>mặt bằng tầng: tỷ lệ khung = tỷ lệ của tầng — đổi → tầng mang tỷ lệ mới, chú thích của tầng vẽ lại;</item>
     /// <item>kịch bản: tỷ lệ khung = tỷ lệ riêng của kịch bản (chưa đặt = tỷ lệ tầng) — đổi → chú thích trong bản chép phóng / thu, tầng gốc không đổi;</item>
-    /// <item>mặt cắt / mặt đứng công trình (B6c3b): tỷ lệ riêng của mặt cắt (chưa đặt = Cài đặt) — đổi → chữ / dim / bóng trục / cos vẽ lại, cấu kiện giữ cỡ thật.</item>
+    /// <item>mặt cắt / mặt đứng công trình (B6c3b): tỷ lệ riêng của mặt cắt (chưa đặt = Cài đặt) — đổi → chữ / dim / bóng trục / cos vẽ lại, cấu kiện giữ cỡ thật;</item>
+    /// <item>trích đoạn (B6c3c): tỷ lệ khung = tỷ lệ khung ghi trên trích đoạn (lúc tạo = tỷ lệ mặt bằng) — đổi → độ phóng = tỷ lệ khung ÷ tỷ lệ trích đoạn. Trích đoạn nằm cạnh
+    /// hình chính khác trong cùng khung cũng tính lại độ phóng theo tỷ lệ khung mới.</item>
     /// </list>
     /// Khung đổi cỡ quanh tâm hình chính. Không có ô "Tự"; hình không vừa khổ → dòng nhắc vàng, không tự đổi.
     /// </summary>
@@ -92,19 +96,19 @@ namespace TPArch.Module.Project.Services
             {
                 Hit? found = Find(tr, db, project, settings, sheetHandle, null);
                 bool edits = found != null && tr.GetObject(found.FrameId, OpenMode.ForRead) is BlockReference frame && ToolBlocks.HasPendingEdits(tr, frame);
-                bool section = found?.Section != null && tr.GetObject(found.ViewObjectId, OpenMode.ForRead) is BlockReference sectionRef
-                    && (ViewUpdater.HasPendingText(tr, sectionRef) || ViewUpdater.HasPendingTilt(tr, sectionRef)); // tên / tỷ lệ mặt cắt sửa chưa quét → không đè
+                bool section = (found?.Section != null || found?.Detail != null) && tr.GetObject(found.ViewObjectId, OpenMode.ForRead) is BlockReference sectionRef
+                    && ViewUpdater.IsBlockedFrame(tr, db, sectionRef, found.Detail != null ? BimKinds.Detail : BimKinds.Section); // bản COPY / sửa chưa quét → không đè
                 return (found, edits, section);
             });
             BuildingLevel? level = hit is null ? null : project.Levels.FirstOrDefault(l => l.Id == hit.LevelId);
             if (hit is null || (hit.Plan != null && level is null))
             {
-                return null; // không phải khung mặt bằng tầng / kịch bản / mặt cắt → module Bộ bản vẽ tự đổi khung
+                return null; // không phải khung mặt bằng tầng / kịch bản / mặt cắt / trích đoạn → module Bộ bản vẽ tự đổi khung
             }
 
             if (pending || sectionPending)
             {
-                string why = pending ? PartnerEdits : "mặt cắt có sửa chưa đồng bộ — chạy TPA_SYMBOL_SYNC trước rồi đổi lại";
+                string why = pending ? PartnerEdits : (hit.Detail != null ? "trích đoạn" : "mặt cắt") + " có sửa chưa đồng bộ — chạy TPA_SYMBOL_SYNC trước rồi đổi lại";
                 return new SheetContentResult { Message = hit.Title + ": " + why, Warning = true }; // không đổi hình nửa chừng (ADR-0011 nguyên tắc 4)
             }
 
@@ -136,6 +140,10 @@ namespace TPArch.Module.Project.Services
 
                     service.RaiseChanged();
                 }
+                else if (hit.Detail != null)
+                {
+                    // Khung chỉ có trích đoạn: tỷ lệ khung đổi → độ phóng tính lại (trích đoạn giữ tỷ lệ riêng) — làm ở RescaleDetails ngay dưới.
+                }
                 else if (hit.Section != null)
                 {
                     // Mặt cắt / mặt đứng đổi tỷ lệ riêng (B6c3b): chữ / dim / bóng trục / cos của khung vẽ lại; bằng Cài đặt → bỏ giá trị riêng (theo Cài đặt về sau).
@@ -144,7 +152,7 @@ namespace TPArch.Module.Project.Services
                     db.Run(tr =>
                     {
                         var renderer = new ViewRenderer(tr, db, settings, project);
-                        renderer.UpdateSection((BlockReference)tr.GetObject(hit.ViewObjectId, OpenMode.ForWrite), view);
+                        renderer.UpdateSection((BlockReference)tr.GetObject(hit.ViewObjectId, OpenMode.ForWrite, false, true), view); // layer khóa vẫn vẽ lại (như ⟳)
                         warnings.AddRange(renderer.Warnings);
                     });
                 }
@@ -156,11 +164,13 @@ namespace TPArch.Module.Project.Services
                     db.Run(tr =>
                     {
                         var renderer = new ViewRenderer(tr, db, settings, project);
-                        renderer.UpdateScenario((BlockReference)tr.GetObject(hit.ViewObjectId, OpenMode.ForWrite), view,
+                        renderer.UpdateScenario((BlockReference)tr.GetObject(hit.ViewObjectId, OpenMode.ForWrite, false, true), view,
                             ScenarioRules.Find(ViewTemplateStore.Read(tr, db, out _), view.TemplateId));
                         warnings.AddRange(renderer.Warnings);
                     });
                 }
+
+                RescaleDetails(db, project, settings, hit, scale, warnings);
             }
 
             // Khung đổi cỡ quanh tâm hình chính (đọc lại: bóng trục / tên / dim đã theo tỷ lệ mới).
@@ -229,6 +239,12 @@ namespace TPArch.Module.Project.Services
 
             public SectionView? Section { get; set; }
 
+            /// <summary>Hình chính là trích đoạn (khung chỉ có trích đoạn — B6c3c).</summary>
+            public DetailView? Detail { get; set; }
+
+            /// <summary>Trích đoạn KHÁC hình chính có tâm trong khung: đổi tỷ lệ khung → độ phóng tính lại (giữ tỷ lệ trích đoạn — B6c câu 4).</summary>
+            public List<(ObjectId Id, DetailView View)> Details { get; } = new List<(ObjectId Id, DetailView View)>();
+
             public string LevelId => Plan?.LevelId ?? Scenario?.LevelId ?? string.Empty;
 
             public string ViewId => Main.Id;
@@ -255,22 +271,32 @@ namespace TPArch.Module.Project.Services
             SheetFrame frame = SheetStorage.Sheets.Unwrap(envelope!);
             ViewSet set = ViewReader.All(tr, db);
             List<SheetViewCandidate> candidates = Candidates(tr, db, set, settings);
-            SheetViewCandidate? main;
-            if (viewId != null)
-            {
-                main = candidates.FirstOrDefault(p => p.Id == viewId);
-            }
-            else
-            {
-                (double w, double h) = SheetRules.Size(frame);
-                var min = new Vector2(reference.Position.X, reference.Position.Y);
-                main = SheetViews.Main(min, min + new Vector2(w, h), candidates);
-            }
-
+            (double w, double h) = SheetRules.Size(frame);
+            var min = new Vector2(reference.Position.X, reference.Position.Y);
+            List<SheetViewCandidate> inside = SheetViews.Inside(min, min + new Vector2(w, h), candidates);
+            SheetViewCandidate? main = viewId != null ? candidates.FirstOrDefault(p => p.Id == viewId) : inside.FirstOrDefault();
             if (main is null)
             {
                 return null;
             }
+
+            Hit? hit = MainHit(tr, db, project, settings, id, frame, main, set);
+            if (hit != null)
+            {
+                foreach (SheetViewCandidate other in inside.Where(c => c.Kind == SheetViewKinds.Detail && c.Id != main.Id))
+                {
+                    if (set.Details.FirstOrDefault(d => d.View.Id == other.Id) is (ObjectId detailId, DetailView detail) && detail != null)
+                    {
+                        hit.Details.Add((detailId, detail));
+                    }
+                }
+            }
+
+            return hit;
+        }
+
+        private static Hit? MainHit(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ObjectId id, SheetFrame frame, SheetViewCandidate main, ViewSet set)
+        {
 
             if (main.Kind == SheetViewKinds.Plan && set.Plans.FirstOrDefault(p => p.View.Id == main.Id) is (ObjectId planId, PlanView plan) && plan != null)
             {
@@ -293,6 +319,12 @@ namespace TPArch.Module.Project.Services
                 double fallback = LevelScales.Default(settings);
                 string drawn = !string.IsNullOrWhiteSpace(section.Title) ? section.Title : new ViewRenderer(tr, db, settings, project).SectionAutoTitle(section);
                 return new Hit(id, frame, main, sectionId, Sentence(drawn), SectionRules.ScaleOf(section, fallback), fallback) { Section = section };
+            }
+
+            if (main.Kind == SheetViewKinds.Detail && set.Details.FirstOrDefault(d => d.View.Id == main.Id) is (ObjectId detailId, DetailView detail) && detail != null)
+            {
+                double fallback = LevelScales.Default(settings);
+                return new Hit(id, frame, main, detailId, Sentence(DetailRules.Title(detail)), DetailRules.FrameScale(detail, fallback), fallback) { Detail = detail };
             }
 
             return null;
@@ -339,13 +371,122 @@ namespace TPArch.Module.Project.Services
 
             foreach ((ObjectId sectionId, SectionView view) in set.Sections)
             {
-                if (!string.IsNullOrEmpty(view.Id) && Extents(tr, sectionId) is (Vector2 a, Vector2 b))
+                if (!string.IsNullOrEmpty(view.Id) && !IsCopy(tr, db, sectionId, BimKinds.Section) && Extents(tr, sectionId) is (Vector2 a, Vector2 b))
                 {
                     result.Add(new SheetViewCandidate(SheetViewKinds.Section, view.Id, a, b)); // khung mặt cắt / mặt đứng công trình (B6c3b)
                 }
             }
 
+            foreach ((ObjectId detailId, DetailView view) in set.Details)
+            {
+                if (!string.IsNullOrEmpty(view.Id) && !IsCopy(tr, db, detailId, BimKinds.Detail) && DetailExtents(tr, detailId) is (Vector2 a, Vector2 b))
+                {
+                    result.Add(new SheetViewCandidate(SheetViewKinds.Detail, view.Id, a, b)); // khung trích đoạn (B6c3c) — luôn xếp sau hình chính khác
+                }
+            }
+
             return result;
+        }
+
+        /// <summary>
+        /// Tỷ lệ khung đổi → mọi trích đoạn trong khung (hình chính là trích đoạn + trích đoạn cạnh hình chính) ghi tỷ lệ khung mới, độ phóng tính lại, vẽ lại (cùng lệnh → một
+        /// bước UNDO). Trích đoạn có sửa chưa quét → giữ + báo.
+        /// </summary>
+        private static void RescaleDetails(Database db, ProjectModel project, ProjectSettings settings, Hit hit, double scale, List<string> warnings)
+        {
+            var details = new List<(ObjectId Id, DetailView View)>(hit.Details);
+            if (hit.Detail != null)
+            {
+                details.Insert(0, (hit.ViewObjectId, hit.Detail));
+            }
+
+            if (details.Count == 0)
+            {
+                return;
+            }
+
+            db.Run(tr =>
+            {
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                foreach ((ObjectId detailId, DetailView view) in details)
+                {
+                    if (detailId.IsErased)
+                    {
+                        continue;
+                    }
+
+                    if (!(ViewUpdater.WritableFrame(tr, db, detailId, BimKinds.Detail) is BlockReference reference))
+                    {
+                        warnings.Add($"Trích đoạn {view.Name}: bản chép / có sửa chưa đồng bộ — giữ độ phóng cũ");
+                        continue;
+                    }
+
+                    view.PlanScale = scale;
+                    renderer.UpdateDetail(reference, view);
+                }
+
+                warnings.AddRange(renderer.Warnings);
+            });
+        }
+
+        /// <summary>Bản COPY chưa đồng bộ (trùng mã với bản gốc) — không làm hình chính / không đổi theo khung (bản gốc ở khung khác).</summary>
+        private static bool IsCopy(Transaction tr, Database db, ObjectId id, string kind) =>
+            !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference reference
+            && ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind);
+
+        /// <summary>
+        /// Khung bao trích đoạn KHÔNG tính bản chép lồng (block ẩn danh đã XCLIP — khung bao của nó là cả phần bị cắt): viền + trục + bóng + dim + tên (thuộc tính).
+        /// </summary>
+        private static (Vector2, Vector2)? DetailExtents(Transaction tr, ObjectId id)
+        {
+            if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference))
+            {
+                return null;
+            }
+
+            var points = new List<Vector2>();
+            void Take(Entity entity, Matrix3d transform)
+            {
+                try
+                {
+                    Extents3d box = entity.GeometricExtents;
+                    box.TransformBy(transform);
+                    points.Add(new Vector2(box.MinPoint.X, box.MinPoint.Y));
+                    points.Add(new Vector2(box.MaxPoint.X, box.MaxPoint.Y));
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // không có khung bao
+                }
+            }
+
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            foreach (ObjectId child in block)
+            {
+                if (child.IsErased || !(tr.GetObject(child, OpenMode.ForRead) is Entity entity) || entity is AttributeDefinition)
+                {
+                    continue; // vẽ lại trong cùng lệnh: nét cũ đã xóa vẫn nằm trong định nghĩa (eWasErased — ảnh thử B6c3c)
+                }
+
+                if (entity is BlockReference nested
+                    && (nested.BlockTableRecord.IsErased || ((BlockTableRecord)tr.GetObject(nested.BlockTableRecord, OpenMode.ForRead)).IsAnonymous))
+                {
+                    continue; // bản chép từ mặt bằng (đã cắt theo viền — viền đã tính)
+                }
+
+                Take(entity, reference.BlockTransform);
+            }
+
+            foreach (ObjectId attributeId in reference.AttributeCollection)
+            {
+                if (!attributeId.IsErased && tr.GetObject(attributeId, OpenMode.ForRead) is AttributeReference attribute && !attribute.Invisible)
+                {
+                    Take(attribute, Matrix3d.Identity);
+                }
+            }
+
+            return points.Count == 0 ? (Extents(tr, id))
+                : (new Vector2(points.Min(p => p.X), points.Min(p => p.Y)), new Vector2(points.Max(p => p.X), points.Max(p => p.Y)));
         }
 
         private static (Vector2, Vector2)? Extents(Transaction tr, ObjectId id)

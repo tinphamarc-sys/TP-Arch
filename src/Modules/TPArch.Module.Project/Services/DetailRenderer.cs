@@ -32,7 +32,7 @@ namespace TPArch.Module.Project.Services
         public ObjectId CreateCallout(CalloutBoundary callout, Vector2 center, double angle)
         {
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId), CalloutComment);
-            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout);
+            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout, center);
             var reference = new BlockReference(center.ToPoint3d(), blockId) { Rotation = angle };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = Layer(LayerIds.Text);
@@ -49,14 +49,24 @@ namespace TPArch.Module.Project.Services
         {
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(SymbolObjects.CalloutPrefix, callout.DetailId),
                 SymbolObjects.CalloutPrefix, CalloutComment, ignoreNestedCopies: true);
-            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout);
+            Dictionary<string, string> values = FillCallout((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), callout,
+                new Vector2(reference.Position.X, reference.Position.Y));
             ToolBlocks.SetAttributes(_tr, reference, values);
             EnvelopeStore.Write(_tr, reference, DetailStorage.Callouts.Wrap(callout));
             Fingerprints.Stamp(_tr, reference, SymbolObjects.CalloutBimId(callout.DetailId), BimKinds.Callout);
             reference.RecordGraphicsModified(true);
         }
 
-        private Dictionary<string, string> FillCallout(BlockTableRecord block, CalloutBoundary callout)
+        /// <summary>Khung vùng trích nằm trên mặt bằng → vòng tên theo tỷ lệ của mặt bằng chứa nó (tỷ lệ tầng — B6c).</summary>
+        private Dictionary<string, string> FillCallout(BlockTableRecord block, CalloutBoundary callout, Vector2 at)
+        {
+            using (AtScale(ScaleAt(at)))
+            {
+                return FillCalloutAtScale(block, callout);
+            }
+        }
+
+        private Dictionary<string, string> FillCalloutAtScale(BlockTableRecord block, CalloutBoundary callout)
         {
             ObjectId layer = Layer(LayerIds.Text);
             double w = callout.Width / 2;
@@ -142,7 +152,19 @@ namespace TPArch.Module.Project.Services
             return found.IsNull ? null : (BlockReference)_tr.GetObject(found, OpenMode.ForRead);
         }
 
+        /// <summary>
+        /// B6c3c (người dùng chốt 17/11 câu 3 + 4): hình phóng k = tỷ lệ khung ÷ tỷ lệ trích đoạn; chữ / bóng trục / dim vẽ theo TỶ LỆ KHUNG (cùng kiểu dim với khung), dim
+        /// DIMLFAC = 1 ÷ k → số đúng kích thước thật; chú thích chép từ mặt bằng thu trước khi phóng để sau phóng có cỡ như khung.
+        /// </summary>
         private Dictionary<string, string> FillDetail(BlockTableRecord block, DetailView view, ObjectId self)
+        {
+            using (AtScale(DetailRules.FrameScale(view, LevelScales.Default(_base))))
+            {
+                return FillDetailAtScale(block, view, self);
+            }
+        }
+
+        private Dictionary<string, string> FillDetailAtScale(BlockTableRecord block, DetailView view, ObjectId self)
         {
             double k = view.Magnification;
             Vector2 center = view.Center;
@@ -155,6 +177,11 @@ namespace TPArch.Module.Project.Services
                 using (var mapping = new IdMapping())
                 {
                     _db.DeepCloneObjects(sources, content.ObjectId, mapping, false);
+                    double ratio = DetailRules.CopyRatio(view, ScaleAt(center)); // chú thích của mặt bằng nguồn (tỷ lệ tầng) → cỡ như khung sau khi phóng
+                    if (Math.Abs(ratio - 1) > 1e-9)
+                    {
+                        ScaleCopiedAnnotations(mapping, ratio);
+                    }
                 }
 
                 var nested = new BlockReference(Point3d.Origin, content.ObjectId);
@@ -204,12 +231,28 @@ namespace TPArch.Module.Project.Services
                 AddGridBubble(block, bubble, name); // ADR-0020: cùng ký hiệu bóng với lưới mặt bằng
             }
 
-            foreach (DimLine dim in layout.Dims)
+            if (layout.Dims.Count > 0)
             {
-                AddDim(block, dim, dimLayer);
+                ObjectId style = EnsureDimStyle(_settings.DrawingScale); // kiểu dim của khung (M-Dim_1.<tỷ lệ khung>)
+                double factor = DetailRules.DimLengthFactor(view);
+                foreach (DimLine dim in layout.Dims)
+                {
+                    AddDetailDim(block, dim, dimLayer, style, factor);
+                }
             }
 
             return AddTitle(block, layout.Title, text);
+        }
+
+        /// <summary>Dim AutoCAD thật trên hình đã phóng: kiểu dim của khung, DIMLFAC = 1 ÷ độ phóng (số = kích thước thật).</summary>
+        private void AddDetailDim(BlockTableRecord block, DimLine dim, ObjectId layer, ObjectId style, double lengthFactor)
+        {
+            var dimension = new RotatedDimension((dim.B - dim.A).Angle, dim.A.ToPoint3d(), dim.B.ToPoint3d(), dim.A.ToPoint3d(), string.Empty, style);
+            Add(block, dimension, layer);
+            dimension.DimensionStyle = style; // SetDatabaseDefaults (trong Add) đặt về kiểu hiện hành
+            dimension.Dimlfac = lengthFactor;
+            dimension.Dimtix = true;
+            dimension.RecomputeDimensionBlock(true);
         }
 
         /// <summary>Mọi đối tượng Model giao vùng trích (theo khung bao), trừ lưới / khung tên / trích đoạn / khung vùng trích.</summary>
@@ -230,9 +273,10 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                if (entity is BlockReference reference && ViewReader.IsFrameObject(EnvelopeStore.Read(_tr, reference)))
+                if (entity is BlockReference reference && EnvelopeStore.Read(_tr, reference) is DataEnvelope data
+                    && (ViewReader.IsFrameObject(data) || ViewCategories.ForDataType(data.Type) == ViewCategories.Grid))
                 {
-                    continue;
+                    continue; // lưới / trục / bóng trục: trích đoạn tự vẽ trục + bóng theo tỷ lệ khung (B6c3c — trước đây chép thêm một bản bị phóng k)
                 }
 
                 if (DeployRepresentation.IsRepresentation(entity))
