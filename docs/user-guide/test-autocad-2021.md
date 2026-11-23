@@ -989,8 +989,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 905 | Tạo bản vẽ kịch bản (vd. Mặt bằng lát sàn) có khung; bấm chọn khung đó | Bảng nhỏ hiện tên bản vẽ kịch bản, Tỷ lệ = tỷ lệ của tầng; không có ô Tự |
 | 906 | Đổi Tỷ lệ chi tiết hơn tầng (tầng 1:100 → 1:50) | Chữ tên, dim, bóng trục, tag phòng, ký hiệu cos, hatch tường trong bản vẽ kịch bản nhỏ còn một nửa; tường / cửa giữ đúng cỡ; khung đổi cỡ giữa hình; mặt bằng tầng gốc KHÔNG đổi |
 | 907 | Bấm ⟳ | Bản vẽ kịch bản vẫn 1:50 |
-| 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
 | 908 | Ctrl+Z một lần sau khi đổi | Bản vẽ kịch bản + khung về như trước |
+| 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
 | 910 | Tạo mặt cắt (hoặc mặt đứng) công trình, đặt / chép một khung bản vẽ bao quanh nó, bấm chọn khung | Bảng nhỏ hiện tên "Mặt cắt a-a" (hoặc mặt đứng), Tỷ lệ = tỷ lệ mặt cắt (chưa đặt = ⚙ Cài đặt); không có ô Tự |
 | 911 | Đổi Tỷ lệ (vd. 1:50 → 1:100) | Tên TL 1:100, chữ cos / tên tầng / dim / bóng trục to gấp đôi; tường / sàn / dầm bị cắt giữ đúng cỡ; khung đổi cỡ quanh mặt cắt |
 | 912 | Bấm ⟳ | Mặt cắt vẫn 1:100 |
