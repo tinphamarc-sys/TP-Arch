@@ -145,6 +145,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD 2021: lần đầu khung không đổi — log `%LocalAppData%\TP-Arch\logs` báo eWasErased ở `DetailExtents` (duyệt block vừa vẽ lại) → kiểm `IsErased`; chạy lại đúng:
   1:25 → 1:100 phóng ×4, DIMLFAC 0,25, số 4000, khung đổi; ⟳ giữ; UNDO 2 về.
 
+## Đổi khổ / tỷ lệ tự do (23/11, người dùng gửi ảnh khung bộ triển khai)
+- Người dùng: "cho phép người dùng có thể tự do chuyển đổi khổ, tỷ lệ, cho dù khung tên bị dính, chỉ hiện cảnh báo chứ không được tự nghiêm cấm". Hai chỗ đang chặn / tự đổi:
+  (1) Core `DeploySheet.PlacePaper` — hình không vừa khổ chọn → khung dùng khổ gợi ý; (2) khung / mặt cắt / trích đoạn có chữ sửa chưa đồng bộ → từ chối "chạy TPA_SHEET_SYNC trước".
+- Sửa: `DeploySheet.KeepChosen` (khổ người dùng chọn giữ đúng, chỉ cảnh báo; Tự vẫn tự chọn); `UpdateDirect` nhận chữ sửa tay trong `TPA_SHEET_SETUP` rồi đổi; `PlanSheetContent` nhận sửa mặt cắt
+  / trích đoạn bằng `SymbolEditSync.Sync` phạm vi một đối tượng rồi đổi. Soát AutoCAD → sửa: câu báo bảng triển khai / lệnh triển khai, layer khóa, chỉ tự nhận trong lệnh đổi ở bảng
+  nhỏ (⟳ không nhận sửa của đối tác), báo cả chữ không nhận được, KeepChosen chỉ khi có khổ chọn.
+- Thử AutoCAD 2021 (bản sao file thử, không lưu): khung một hình của bộ triển khai, sửa tay TEN_BAN_VE → bỏ Tự, A4, 1:20 → khung A4 1:20 (hình tràn), tên sửa tay giữ.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–920.
+- Người dùng thử F 886–924.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

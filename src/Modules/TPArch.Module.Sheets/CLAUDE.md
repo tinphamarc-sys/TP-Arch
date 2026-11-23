@@ -28,3 +28,6 @@ Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên 
 - B6b (16/11, spec room-deploy "B6"): mini panel khung tên — `Services/SheetPanelHost` (vùng chọn một khung → `Views/SheetQuickPanel` / `ViewModels/SheetQuickViewModel`), lệnh
   `TPA_SHEET_SETUP` (`Commands/SheetsCommands.Setup.cs`: hỏi `ISheetContent` của module sở hữu hình — bộ triển khai — không có thì `UpdateDirect` đổi khung giữ góc). `SheetPlacer.UpdateSheet`
   cho module khác dời / đổi cỡ khung. `SheetService` xét vùng chọn lúc rảnh nếu đang có lệnh / LISP, quét khung khi danh sách rỗng.
+- Tự do đổi khổ / tỷ lệ (người dùng chốt 23/11): `TPA_SHEET_SETUP` bật `SheetsRuntime.AdoptPendingEdits` (try/finally) → `UpdateDirect` gặp khung có chữ sửa tay chưa đồng bộ thì nhận
+  (`SheetEditSync.Collect/Apply` + `Rewrite` giới hạn khung đó, như TPA_SHEET_SYNC) rồi đổi, trả `adopted`; ngoài lệnh này (⟳, đồng bộ bộ triển khai) vẫn không tự nhận. Không thêm
+  đường từ chối mới cho khổ / tỷ lệ — chỉ cảnh báo.

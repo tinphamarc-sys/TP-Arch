@@ -658,7 +658,7 @@ namespace TPArch.Module.Project.ViewModels
                 if (_drawing != null && _drawing.Sheets.Count > 0)
                 {
                     IEnumerable<string> parts = _drawing.Sheets.Zip(_drawing.Views, (x, v) =>
-                        $"{(v.Key == "plan" ? "MB" : v.Key)} {x.PlacePaper} 1:{v.Scale:0}{(x.Fits ? string.Empty : " (đổi khổ)")}");
+                        $"{(v.Key == "plan" ? "MB" : v.Key)} {x.PlacePaper} 1:{v.Scale:0}{(x.Fits ? string.Empty : x.PlacePaper == x.Paper ? " (tràn khung)" : " (đổi khổ)")}");
                     return $"{_drawing.Sheets.Count} khung · " + string.Join(" · ", parts);
                 }
 
@@ -670,7 +670,9 @@ namespace TPArch.Module.Project.ViewModels
                 DeploySheet sheet = _drawing.Sheet;
                 return $"{sheet.Paper} {(sheet.Landscape ? "ngang" : "dọc")} · 1:{sheet.Scale:0} · nội dung {sheet.ContentWidth:0}×{sheet.ContentHeight:0} mm giấy · "
                     + (sheet.Fits ? "vừa khổ"
-                        : sheet.SuggestedPaper.Length > 0 ? $"KHÔNG ĐỦ — khung sẽ dùng {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}" : "VƯỢT KHỔ A0")
+                        : sheet.SuggestedPaper.Length == 0 ? "VƯỢT KHỔ A0"
+                        : sheet.KeepChosen ? $"KHÔNG ĐỦ — hình tràn khung, nên chọn {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}"
+                        : $"KHÔNG ĐỦ — khung sẽ dùng {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}")
                     + (_drawing.Layout != RoomDeployLayouts.Normalize(_deploy.Layout) ? $" · bố trí {RoomDeployRules.LayoutName(_drawing.Layout)}" : string.Empty);
             }
         }

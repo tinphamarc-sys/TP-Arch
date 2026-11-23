@@ -483,11 +483,13 @@ namespace TPArch.Core.Tests.Project
             Assert.True(auto.Sheet.Fits);
             Assert.Equal("A3", auto.Sheet.PlacePaper);
 
+            // Người dùng tự chọn khổ + tỷ lệ (bỏ Tự): giữ đúng khổ đã chọn dù hình tràn — chỉ cảnh báo, gợi ý khổ vừa (người dùng chốt 23/11).
             RoomDeployDrawing tight = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false, Paper = "A4", Landscape = true, Scale = 50 });
             Assert.False(tight.Sheet.Fits);
             Assert.NotEqual(string.Empty, tight.Sheet.SuggestedPaper);
-            Assert.Equal(tight.Sheet.SuggestedPaper, tight.Sheet.PlacePaper);
-            (Vector2 min, Vector2 max) = TPArch.Core.Sheets.SheetFit.DrawingArea(tight.Sheet.PlacePaper, tight.Sheet.PlaceLandscape, tight.Scale);
+            Assert.Equal("A4", tight.Sheet.PlacePaper);
+            Assert.True(tight.Sheet.PlaceLandscape);
+            (Vector2 min, Vector2 max) = TPArch.Core.Sheets.SheetFit.DrawingArea(tight.Sheet.SuggestedPaper, tight.Sheet.SuggestedLandscape, tight.Scale);
             Assert.True(max.X - min.X >= tight.Max.X - tight.Min.X);
             Assert.True(max.Y - min.Y >= tight.Max.Y - tight.Min.Y);
             Assert.Contains(tight.Warnings, w => w.Contains("A4") && w.Contains(tight.Sheet.SuggestedPaper));
@@ -575,6 +577,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(20, plan.Scale);
             Assert.Equal("A2", planSheet.Paper);
             Assert.False(planSheet.Landscape);
+            Assert.Equal("A2", planSheet.PlacePaper); // khổ riêng người dùng chọn: giữ đúng kể cả khi không vừa (23/11)
+            Assert.False(planSheet.PlaceLandscape);
             Assert.All(drawing.Views.Where(v => v.Key != "plan"), v => Assert.Equal(drawing.Scale, v.Scale));
 
             RoomDeploy back = RoomDeployStorage.Serializer.Unwrap(RoomDeployStorage.Serializer.Wrap(deploy));

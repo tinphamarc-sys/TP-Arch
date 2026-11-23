@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Interop;
 using TPArch.Core.Sheets;
 using TPArch.Module.Sheets.Services;
 
@@ -30,6 +31,9 @@ namespace TPArch.Module.Sheets.Commands
     {
         /// <summary>Lời nhắc khi khung có sửa của đối tác chưa quét (không ghi đè — ADR-0011 nguyên tắc 4).</summary>
         internal const string PartnerEditsMessage = "khung tên có sửa chưa đồng bộ — chạy TPA_SHEET_SYNC trước rồi đổi lại";
+
+        /// <summary>Khung có chữ sửa tay chưa đồng bộ: đổi khổ / tỷ lệ vẫn làm, chữ sửa được nhận trước (người dùng chốt 23/11 — chỉ cảnh báo, không chặn).</summary>
+        internal const string AdoptedEditsMessage = "đã nhận chữ sửa tay trên khung tên trước khi đổi";
 
         [CommandMethod(SheetsCommandNames.Setup, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void SetupSheet()
@@ -55,6 +59,27 @@ namespace TPArch.Module.Sheets.Commands
                     return; // nét vẽ lại lúc REFEDIT / BEDIT lọt vào block đang sửa (16/11)
                 }
 
+                AdoptPendingEdits = true; // chỉ trong lệnh này: khung có chữ sửa tay → nhận rồi đổi (23/11)
+                try
+                {
+                    SetupPatch(doc, ed, service, patch);
+                }
+                finally
+                {
+                    AdoptPendingEdits = false;
+                }
+            });
+        }
+
+        private static bool AdoptPendingEdits
+        {
+            get => SheetsRuntime.AdoptPendingEdits;
+            set => SheetsRuntime.AdoptPendingEdits = value;
+        }
+
+        private static void SetupPatch(Autodesk.AutoCAD.ApplicationServices.Document doc, Autodesk.AutoCAD.EditorInput.Editor ed, SheetService service, SheetSetupPatch patch)
+        {
+            {
                 string label = patch.Auto ? "tự chọn" : $"{patch.Paper} {(patch.Landscape ? "ngang" : "dọc")} 1:{patch.Scale.ToString("0.##", CultureInfo.InvariantCulture)}";
                 ISheetContent? content = SheetsRuntime.Host?.GetService<ISheetContent>();
                 SheetContentResult? owned = content?.Apply(patch.Handle, patch.Paper, patch.Landscape, patch.Scale, patch.Auto);
@@ -70,12 +95,12 @@ namespace TPArch.Module.Sheets.Commands
                 }
                 else
                 {
-                    SheetUpdateResult result = UpdateDirect(doc.Database, patch.Handle, patch.Paper, patch.Landscape, patch.Scale, null);
+                    SheetUpdateResult result = UpdateDirect(doc.Database, patch.Handle, patch.Paper, patch.Landscape, patch.Scale, null, out List<string>? adopted);
                     done = result == SheetUpdateResult.Changed;
-                    warn = result == SheetUpdateResult.PartnerEdits || result == SheetUpdateResult.Missing;
+                    warn = result == SheetUpdateResult.PartnerEdits || result == SheetUpdateResult.Missing || adopted != null;
                     message = result == SheetUpdateResult.PartnerEdits ? PartnerEditsMessage
                         : result == SheetUpdateResult.Missing ? "không còn khung này trong bản vẽ"
-                        : label;
+                        : label + (adopted != null ? " — " + AdoptedEditsMessage + (adopted.Count > 0 ? " (" + string.Join("; ", adopted) + ")" : string.Empty) : string.Empty);
                 }
 
                 service.Refresh();
@@ -94,22 +119,46 @@ namespace TPArch.Module.Sheets.Commands
                 {
                     TPArch.UI.Feedback.Toasts.Success("Khung bản vẽ " + message, "sheet.setup");
                 }
-            });
+            }
         }
 
         /// <summary>
         /// Đổi khổ / hướng / tỷ lệ (và góc trái dưới nếu có) của một khung rồi vẽ lại mọi khung + danh mục; giống hệt → không làm gì. Khung có sửa của đối tác chưa quét →
         /// KHÔNG ghi đè (ADR-0011 nguyên tắc 4). Mở giao dịch riêng.
         /// </summary>
-        internal static SheetUpdateResult UpdateDirect(Database db, long handle, string paper, bool landscape, double scale, Point3d? origin)
+        internal static SheetUpdateResult UpdateDirect(Database db, long handle, string paper, bool landscape, double scale, Point3d? origin) =>
+            UpdateDirect(db, handle, paper, landscape, scale, origin, out _);
+
+        /// <param name="adopted">Đang trong <c>TPA_SHEET_SETUP</c> mà khung có chữ sửa tay chưa đồng bộ → đã nhận vào dữ liệu khung (như TPA_SHEET_SYNC cho riêng khung này) rồi mới
+        /// đổi; danh sách = thông báo của bước nhận (chữ không nhận được → trả về như cũ). null = không phải nhận gì.</param>
+        internal static SheetUpdateResult UpdateDirect(Database db, long handle, string paper, bool landscape, double scale, Point3d? origin, out List<string>? adopted)
         {
             SheetUpdateResult result = SheetUpdateResult.Missing;
+            List<string>? took = null;
             db.Run(tr =>
             {
                 (BlockReference Reference, SheetFrame Frame) hit = Collect(tr, db).Sheets.FirstOrDefault(s => s.Reference.Handle.Value == handle);
                 if (hit.Reference is null)
                 {
                     return;
+                }
+
+                if (AdoptPendingEdits && ToolBlocks.HasPendingEdits(tr, hit.Reference))
+                {
+                    // Người dùng chốt 23/11: đổi khổ / tỷ lệ không bị chặn — nhận chữ sửa tay của khung này trước (không ghi đè im lặng, ADR-0011), rồi đổi như thường.
+                    (Dictionary<string, List<FieldChange>> edits, HashSet<long> handles) = SheetEditSync.Collect(tr, db, new[] { handle });
+                    var notes = new List<string>();
+                    Rewrite(tr, db, frames =>
+                    {
+                        notes.AddRange(SheetEditSync.Apply(frames, edits).Where(m => !m.StartsWith("cập nhật khung", StringComparison.Ordinal)));
+                        return SheetRules.Renumber(frames) + 1;
+                    }, handles);
+                    took = notes;
+                    hit = Collect(tr, db).Sheets.FirstOrDefault(s => s.Reference.Handle.Value == handle);
+                    if (hit.Reference is null)
+                    {
+                        return;
+                    }
                 }
 
                 result = SheetUpdateResult.Unchanged;
@@ -133,7 +182,7 @@ namespace TPArch.Module.Sheets.Commands
                 frame.Paper = normalized;
                 frame.Landscape = landscape;
                 frame.Scale = value;
-                var reference = (BlockReference)tr.GetObject(hit.Reference.ObjectId, OpenMode.ForWrite);
+                var reference = (BlockReference)tr.GetObject(hit.Reference.ObjectId, OpenMode.ForWrite, false, true); // layer khóa vẫn đổi được
                 if (origin.HasValue)
                 {
                     reference.Position = origin.Value;
@@ -143,6 +192,7 @@ namespace TPArch.Module.Sheets.Commands
                 Rewrite(tr, db, null, new List<long> { handle }); // khung khác của đối tác còn sửa chưa quét → bỏ qua khung đó, không dừng
                 result = SheetUpdateResult.Changed;
             });
+            adopted = took;
             return result;
         }
     }

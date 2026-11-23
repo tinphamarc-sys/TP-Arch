@@ -49,8 +49,6 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal sealed class PlanSheetContent
     {
-        private const string PartnerEdits = "khung tên có sửa chưa đồng bộ — chạy TPA_SHEET_SYNC trước rồi đổi lại";
-
         public SheetContentInfo? Describe(long sheetHandle)
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -92,13 +90,12 @@ namespace TPArch.Module.Project.Services
             Database db = doc.Database;
             ProjectModel project = service.GetCurrent();
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-            (Hit? hit, bool pending, bool sectionPending) = doc.ReadOnly(tr =>
+            (Hit? hit, bool sectionPending) = doc.ReadOnly(tr =>
             {
                 Hit? found = Find(tr, db, project, settings, sheetHandle, null);
-                bool edits = found != null && tr.GetObject(found.FrameId, OpenMode.ForRead) is BlockReference frame && ToolBlocks.HasPendingEdits(tr, frame);
                 bool section = (found?.Section != null || found?.Detail != null) && tr.GetObject(found.ViewObjectId, OpenMode.ForRead) is BlockReference sectionRef
-                    && ViewUpdater.IsBlockedFrame(tr, db, sectionRef, found.Detail != null ? BimKinds.Detail : BimKinds.Section); // bản COPY / sửa chưa quét → không đè
-                return (found, edits, section);
+                    && IsPending(tr, sectionRef);
+                return (found, section);
             });
             BuildingLevel? level = hit is null ? null : project.Levels.FirstOrDefault(l => l.Id == hit.LevelId);
             if (hit is null || (hit.Plan != null && level is null))
@@ -106,10 +103,19 @@ namespace TPArch.Module.Project.Services
                 return null; // không phải khung mặt bằng tầng / kịch bản / mặt cắt / trích đoạn → module Bộ bản vẽ tự đổi khung
             }
 
-            if (pending || sectionPending)
+            var warnings = new List<string>();
+            if (sectionPending)
             {
-                string why = pending ? PartnerEdits : (hit.Detail != null ? "trích đoạn" : "mặt cắt") + " có sửa chưa đồng bộ — chạy TPA_SYMBOL_SYNC trước rồi đổi lại";
-                return new SheetContentResult { Message = hit.Title + ": " + why, Warning = true }; // không đổi hình nửa chừng (ADR-0011 nguyên tắc 4)
+                // Người dùng chốt 23/11: không chặn đổi khổ / tỷ lệ — chữ / xoay sửa tay chưa đồng bộ của mặt cắt / trích đoạn được NHẬN trước (như TPA_SYMBOL_SYNC
+                // cho riêng nó — không ghi đè im lặng, ADR-0011), rồi đổi như thường. Khung tên sửa tay: module Bộ bản vẽ nhận lúc dời khung (UpdateSheet).
+                long viewHandle = hit.ViewObjectId.Handle.Value;
+                db.Run(tr => warnings.AddRange(SymbolEditSync.Sync(tr, db, settings, project, new[] { viewHandle }, out _, out _)));
+                warnings.Insert(0, "đã nhận sửa tay trên " + (hit.Detail != null ? "trích đoạn" : "mặt cắt") + " trước khi đổi");
+                hit = doc.ReadOnly(tr => Find(tr, db, project, settings, sheetHandle, null));
+                if (hit is null)
+                {
+                    return new SheetContentResult { Message = warnings[0], Warning = true };
+                }
             }
 
             string normalized = SheetPapers.Normalize(paper);
@@ -118,7 +124,6 @@ namespace TPArch.Module.Project.Services
                 normalized = RoomDeploy.DefaultPaper;
             }
 
-            var warnings = new List<string>();
             if (Math.Abs(hit.Scale - scale) > 1e-9)
             {
                 ViewUpdater.Prepare(db, project, warnings);
@@ -189,12 +194,18 @@ namespace TPArch.Module.Project.Services
                 && Math.Abs(after.Frame.Scale - scale) < 1e-9;
             if (!moved && !sameFrame)
             {
-                note = "khung chưa đổi (" + PartnerEdits + ")";
+                note = "khung chưa đổi (không còn khung này / khung bị khóa)";
             }
 
             if (note.Length == 0)
             {
                 note = warnings.Distinct().FirstOrDefault() ?? string.Empty;
+            }
+
+            string? adoptedNote = sectionPending ? warnings.FirstOrDefault(w => w.StartsWith("đã nhận", StringComparison.Ordinal)) : null;
+            if (adoptedNote != null && note != adoptedNote)
+            {
+                note = adoptedNote + (note.Length > 0 ? "; " + note : string.Empty); // câu nhận sửa tay luôn tới người dùng (23/11)
             }
 
             string text = $"{hit.Title} → {normalized} {(landscape ? "ngang" : "dọc")} 1:{scale.ToString("0.##", CultureInfo.InvariantCulture)}";
@@ -415,19 +426,43 @@ namespace TPArch.Module.Project.Services
                         continue;
                     }
 
-                    if (!(ViewUpdater.WritableFrame(tr, db, detailId, BimKinds.Detail) is BlockReference reference))
+                    if (IsCopy(tr, db, detailId, BimKinds.Detail))
                     {
-                        warnings.Add($"Trích đoạn {view.Name}: bản chép / có sửa chưa đồng bộ — giữ độ phóng cũ");
+                        warnings.Add($"Trích đoạn {view.Name}: bản chép chưa đồng bộ — giữ độ phóng cũ"); // trùng mã với bản gốc ở khung khác
                         continue;
                     }
 
-                    view.PlanScale = scale;
-                    renderer.UpdateDetail(reference, view);
+                    DetailView current = view;
+                    if (IsPending(tr, (BlockReference)tr.GetObject(detailId, OpenMode.ForRead)))
+                    {
+                        // Chữ / xoay sửa tay chưa đồng bộ → nhận trước rồi đổi (23/11 — không chặn); đọc lại dữ liệu (TY_LE sửa tay đổi tỷ lệ trích đoạn).
+                        warnings.AddRange(SymbolEditSync.Sync(tr, db, settings, project, new[] { detailId.Handle.Value }, out _, out _));
+                        warnings.Add($"Trích đoạn {view.Name}: đã nhận sửa tay trước khi đổi");
+                        if (detailId.IsErased || !(EnvelopeStore.Read(tr, (BlockReference)tr.GetObject(detailId, OpenMode.ForRead)) is DataEnvelope data)
+                            || !DetailStorage.IsDetail(data))
+                        {
+                            continue;
+                        }
+
+                        current = DetailStorage.Details.Unwrap(data);
+                    }
+
+                    if (!(ViewUpdater.WritableFrame(tr, db, detailId, BimKinds.Detail) is BlockReference reference))
+                    {
+                        warnings.Add($"Trích đoạn {current.Name}: chưa vẽ lại được — giữ độ phóng cũ");
+                        continue;
+                    }
+
+                    current.PlanScale = scale;
+                    renderer.UpdateDetail(reference, current);
                 }
 
                 warnings.AddRange(renderer.Warnings);
             });
         }
+
+        private static bool IsPending(Transaction tr, BlockReference reference) =>
+            ViewUpdater.HasPendingText(tr, reference) || ViewUpdater.HasPendingTilt(tr, reference);
 
         /// <summary>Bản COPY chưa đồng bộ (trùng mã với bản gốc) — không làm hình chính / không đổi theo khung (bản gốc ở khung khác).</summary>
         private static bool IsCopy(Transaction tr, Database db, ObjectId id, string kind) =>

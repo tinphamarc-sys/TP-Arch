@@ -16,6 +16,12 @@ namespace TPArch.Module.Sheets
 
         public static ITpaHost? Host { get; set; }
 
+        /// <summary>
+        /// Đang chạy <c>TPA_SHEET_SETUP</c> (người dùng đổi khổ / tỷ lệ ở bảng nhỏ): khung có chữ sửa tay chưa đồng bộ → nhận rồi đổi (23/11). Lệnh tự chạy (⟳, đồng bộ bộ
+        /// triển khai) KHÔNG tự nhận — sửa của đối tác vẫn qua tab Thay đổi (ADR-0011).
+        /// </summary>
+        public static bool AdoptPendingEdits { get; set; }
+
         /// <summary>Mini panel khung bản vẽ (B6b).</summary>
         public static SheetPanelHost? Panel { get; set; }
     }

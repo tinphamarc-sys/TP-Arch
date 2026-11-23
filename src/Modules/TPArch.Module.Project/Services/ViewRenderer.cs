@@ -669,10 +669,6 @@ namespace TPArch.Module.Project.Services
             return Writable(tr, db, id, kind, ref pending, ref copies);
         }
 
-        /// <summary>Khung COPY chưa đồng bộ / chữ / xoay sửa chưa quét (chỉ đọc — dùng được trong <c>doc.ReadOnly</c>).</summary>
-        internal static bool IsBlockedFrame(Transaction tr, Database db, BlockReference reference, string kind) =>
-            ToolBlocks.IsCopy(tr, db, reference, o => ViewFrameSync.KindOf(tr, o) == kind) || HasPendingText(tr, reference) || HasPendingTilt(tr, reference);
-
         private static BlockReference? Writable(Transaction tr, Database db, ObjectId id, string kind, ref int pending, ref int copies)
         {
             var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);

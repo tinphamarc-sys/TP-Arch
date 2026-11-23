@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Abstractions;
@@ -46,7 +47,13 @@ namespace TPArch.Module.Sheets.Services
                 return false;
             }
 
-            SheetUpdateResult result = SheetsCommands.UpdateDirect(doc.Database, handle, paper, landscape, scale, new Point3d(originX, originY, 0));
+            SheetUpdateResult result = SheetsCommands.UpdateDirect(doc.Database, handle, paper, landscape, scale, new Point3d(originX, originY, 0), out List<string>? adopted);
+            if (adopted != null)
+            {
+                doc.Editor.WriteMessage("\nTP-Arch: khung bản vẽ — " + SheetsCommands.AdoptedEditsMessage + (adopted.Count > 0 ? " (" + string.Join("; ", adopted) + ")" : string.Empty) + ".");
+                TPArch.UI.Feedback.Toasts.Warning("Đã nhận chữ sửa tay trên khung tên", "sheet.sync");
+            }
+
             if (result == SheetUpdateResult.PartnerEdits)
             {
                 doc.Editor.WriteMessage("\nTP-Arch: chưa dời khung bản vẽ theo hình — " + SheetsCommands.PartnerEditsMessage + ".");

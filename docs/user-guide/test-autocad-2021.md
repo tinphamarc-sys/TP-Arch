@@ -1002,6 +1002,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 918 | Bấm ⟳ rồi Ctrl+Z một lần | ⟳ giữ độ phóng; Ctrl+Z về như trước ⟳ |
 | 919 | Khung có mặt bằng tầng + trích đoạn cạnh nhau: đổi Tỷ lệ khung ở bảng nhỏ | Mặt bằng đổi tỷ lệ tầng; trích đoạn trong khung tính lại độ phóng theo tỷ lệ mới (vẫn TL 1:25) |
 | 920 | Trích đoạn cũ (tạo trước bản này): bấm ⟳ | Chữ / tag trong trích đoạn nhỏ lại bằng cỡ mặt bằng, trục không còn vẽ hai lần, dim thành dim AutoCAD thật |
+| 921 | Bộ triển khai mỗi hình một khung: chọn khung một hình, bỏ Tự, chọn khổ nhỏ (vd. A4 1:20) mà hình không vừa | Khung đổi ĐÚNG A4 1:20 (hình tràn khung), bảng nhắc vàng "không vừa khổ … nên chọn …"; tool không tự đổi sang khổ khác |
+| 922 | Bấm đúp khung tên đó, sửa Tên bản vẽ bằng tay; rồi đổi khổ / tỷ lệ ở bảng nhỏ | Đổi được ngay (không còn câu "chạy TPA_SHEET_SYNC trước"); thông báo "đã nhận chữ sửa tay trên khung tên"; tên vừa sửa giữ nguyên |
+| 923 | Bấm đúp tên mặt cắt (hoặc trích đoạn), sửa TL; rồi chọn khung của nó, đổi tỷ lệ | Đổi được, thông báo "đã nhận sửa tay trên mặt cắt / trích đoạn trước khi đổi" |
+| 924 | Mở file đối tác đã sửa chữ trên khung tên, bấm ⟳ (không đổi gì ở bảng nhỏ) | Tool KHÔNG tự nhận — khung đó vẫn hiện ở tab Thay đổi để bạn xem / áp |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

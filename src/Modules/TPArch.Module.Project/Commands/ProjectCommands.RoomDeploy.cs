@@ -550,9 +550,9 @@ namespace TPArch.Module.Project.Commands
             bool landscape = fit?.PlaceLandscape ?? true;
             if (fit != null && !perView && !fit.Fits)
             {
-                warnings.Add(fit.SuggestedPaper.Length > 0
-                    ? $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — đặt khung {paper} {(landscape ? "ngang" : "dọc")} để không đè hình (đổi khổ / tick Tự ở bảng rồi Cập nhật nếu cần)."
-                    : $"Bộ triển khai lớn hơn khổ A0 ở 1:{scale:0} — đổi tỷ lệ của bộ.");
+                warnings.Add(fit.SuggestedPaper.Length == 0 ? $"Bộ triển khai lớn hơn khổ A0 ở 1:{scale:0} — đổi tỷ lệ của bộ."
+                    : fit.KeepChosen ? $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — hình tràn khung, nên chọn {fit.SuggestedPaper} {(fit.SuggestedLandscape ? "ngang" : "dọc")}."
+                    : $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — đặt khung {paper} {(landscape ? "ngang" : "dọc")} để không đè hình (đổi khổ / tick Tự ở bảng rồi Cập nhật nếu cần).");
             }
 
             string message = perView

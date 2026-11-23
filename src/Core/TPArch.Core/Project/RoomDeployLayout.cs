@@ -634,10 +634,16 @@ namespace TPArch.Core.Project
 
         public double Height { get; set; }
 
-        /// <summary>Khổ đặt khung bản vẽ: khổ chọn nếu vừa, không thì khổ gợi ý (khung không đè hình).</summary>
-        public string PlacePaper => Fits || SuggestedPaper.Length == 0 ? Paper : SuggestedPaper;
+        /// <summary>
+        /// Người dùng TỰ CHỌN khổ / tỷ lệ (bỏ "Tự", hoặc khổ riêng của hình): khung dùng đúng khổ đã chọn kể cả khi hình không vừa / đè khung tên — chỉ cảnh báo, không tự
+        /// đổi (người dùng chốt 23/11: "tự do chuyển đổi khổ, tỷ lệ … chỉ hiện cảnh báo chứ không được tự nghiêm cấm").
+        /// </summary>
+        public bool KeepChosen { get; set; }
 
-        public bool PlaceLandscape => Fits || SuggestedPaper.Length == 0 ? Landscape : SuggestedLandscape;
+        /// <summary>Khổ đặt khung bản vẽ: khổ chọn nếu vừa hoặc người dùng tự chọn; còn lại (Tự) khổ gợi ý (khung không đè hình).</summary>
+        public string PlacePaper => Fits || KeepChosen || SuggestedPaper.Length == 0 ? Paper : SuggestedPaper;
+
+        public bool PlaceLandscape => Fits || KeepChosen || SuggestedPaper.Length == 0 ? Landscape : SuggestedLandscape;
 
         /// <summary>Kích thước nội dung (mm giấy).</summary>
         public double ContentWidth { get; set; }
@@ -903,9 +909,10 @@ namespace TPArch.Core.Project
             if (chosen != null && !chosen.Sheet.Fits && deploy.Paper.Length > 0)
             {
                 DeploySheet sheet = chosen.Sheet;
-                string suggestion = sheet.SuggestedPaper.Length > 0
-                    ? $" — khung bản vẽ sẽ dùng {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}"
-                    : string.Empty;
+                sheet.KeepChosen = !deploy.AutoScale; // người dùng tự chọn khổ + tỷ lệ → giữ đúng, chỉ cảnh báo (23/11)
+                string suggestion = sheet.SuggestedPaper.Length == 0 ? string.Empty
+                    : sheet.KeepChosen ? $" — hình tràn khung, nên chọn {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}"
+                    : $" — khung bản vẽ sẽ dùng {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}";
                 chosen.Warnings.Insert(0, $"Khổ {deploy.Paper} {(deploy.Landscape ? "ngang" : "dọc")} không đủ ở 1:{chosen.Scale:0}{suggestion}. Chọn khổ lớn hơn hoặc tick Tự (tỷ lệ).");
             }
             else if (chosen != null && chosen.Layout != RoomDeployLayouts.Normalize(deploy.Layout))
@@ -1035,6 +1042,7 @@ namespace TPArch.Core.Project
                 DeploySheet sheet = own is null
                     ? FitView(view, commonPaper, deploy.Landscape, viewScale)
                     : FitView(view, own.Paper.Length > 0 ? own.Paper : commonPaper, own.Paper.Length > 0 ? own.Landscape : deploy.Landscape, viewScale);
+                sheet.KeepChosen = own != null ? own.Paper.Length > 0 : !deploy.AutoScale && commonPaper.Length > 0; // khổ người dùng chọn: giữ đúng, không vừa → chỉ cảnh báo (23/11)
                 double scale = view.Scale;
                 (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(sheet.PlacePaper, sheet.PlaceLandscape, scale);
                 (double w, double h) = SheetRules.Size(new SheetFrame { Paper = sheet.PlacePaper, Landscape = sheet.PlaceLandscape, Scale = scale });
@@ -1052,7 +1060,9 @@ namespace TPArch.Core.Project
                 if (!sheet.Fits)
                 {
                     result.Warnings.Add(sheet.SuggestedPaper.Length > 0
-                        ? $"{view.Title}: khổ {sheet.Paper} không đủ ở 1:{scale:0} — khung dùng {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}."
+                        ? sheet.KeepChosen
+                            ? $"{view.Title}: không vừa khổ {sheet.Paper} ở 1:{scale:0} (hình tràn khung) — nên chọn {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}."
+                            : $"{view.Title}: khổ {sheet.Paper} không đủ ở 1:{scale:0} — khung dùng {sheet.SuggestedPaper} {(sheet.SuggestedLandscape ? "ngang" : "dọc")}."
                         : $"{view.Title}: lớn hơn khổ A0 ở 1:{scale:0} — chọn tỷ lệ nhỏ hơn.");
                 }
 

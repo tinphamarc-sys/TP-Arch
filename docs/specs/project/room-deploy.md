@@ -544,6 +544,13 @@ Chặng con:
    chính (hình vẫn giữa khung). Khung chỉ có trích đoạn → tỷ lệ khung = tỷ lệ mặt bằng lúc tạo trích đoạn (độ phóng tính lại).
 5. **Không có ô "Tự"** cho khung mặt bằng tầng / kịch bản / mặt cắt — Khổ / Hướng / Tỷ lệ luôn sáng; hình không vừa khổ → dòng nhắc vàng
    (có icon: "Không vừa khổ — chọn A2 hoặc 1:75"), không tự đổi.
+6. **Tự do đổi khổ / tỷ lệ, chỉ cảnh báo** (người dùng chốt 23/11, kèm ảnh khung bộ triển khai: "cho phép người dùng có thể tự do chuyển đổi khổ, tỷ lệ, cho dù khung
+   tên bị dính, chỉ hiện cảnh báo chứ không được tự nghiêm cấm") — áp cho MỌI khung (bộ triển khai, mặt bằng tầng, kịch bản, mặt cắt, trích đoạn, khung thường):
+   - khổ / tỷ lệ người dùng chọn (bỏ "Tự", khổ riêng của một hình) được giữ ĐÚNG kể cả khi hình tràn / đè khung tên — chỉ báo vàng "không vừa khổ … nên chọn A2"; chỉ khi
+     tick "Tự" tool mới tự chọn khổ (thay quyết định 03/11 "khổ chọn không đủ → khung dùng khổ lớn hơn" cho khổ người dùng tự chọn);
+   - khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ: KHÔNG chặn nữa — trong lệnh đổi ở bảng nhỏ (`TPA_SHEET_SETUP`) tool NHẬN chữ sửa trước (như TPA_SHEET_SYNC /
+     TPA_SYMBOL_SYNC cho riêng đối tượng đó, không ghi đè im lặng) rồi đổi, kèm câu "đã nhận chữ sửa tay …". Lệnh tự chạy (⟳, đồng bộ bộ triển khai) vẫn không tự nhận — sửa của
+     đối tác đi qua tab Thay đổi (ADR-0011). Bản COPY chưa đồng bộ của mặt cắt / trích đoạn vẫn bỏ qua (trùng mã với bản gốc).
 
 Chặng con (mỗi chặng một PR, thử được riêng):
 
