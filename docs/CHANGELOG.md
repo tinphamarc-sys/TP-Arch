@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.3.2 — 2026-11-23
+
 ## 0.3.1 — 2026-11-11
 
 - Bấm một kiểu tường / kiểu cửa trong danh sách ở tab Tường / Cửa là vẽ tường / đặt cửa luôn theo kiểu đó (không cần bấm thêm nút Vẽ tường / Đặt cửa); nhấp đúp vẫn mở bảng sửa kiểu.
