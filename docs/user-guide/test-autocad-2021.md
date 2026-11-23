@@ -942,6 +942,63 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 853 | Tab Tường: bấm nút Vẽ tường, rê chuột vào bản vẽ (KHÔNG bấm trước) | Hình tạm tường chạy theo chuột ngay, bấm điểm đầu là vẽ được — không khựng, không phải bấm thêm một lần. Tương tự nút Đặt cửa ở tab Cửa |
 | 854 | Tab Tường: bấm MỘT LẦN vào kiểu T200 trong danh sách Kiểu tường | Kiểu T200 được chọn và lệnh vẽ tường bắt đầu ngay theo T200 (rê chuột vào bản vẽ là vẽ); ESC hủy. Nhấp đúp vào kiểu → mở bảng sửa kiểu |
 | 855 | Tab Cửa: bấm MỘT LẦN vào một kiểu cửa | Chọn kiểu đó và vào lệnh đặt cửa ngay (bóng cửa bám tường); nhấp đúp → bảng sửa kiểu cửa |
+| 860 | Tab Dự án: gõ Mã dự án (vd. KIMTON), Lưu. ⚙ Tiêu chuẩn › Đặt tên: ô Block nhóm | Ô Block nhóm hiện {DA}-{VITRI}-{NHOM}, dòng mờ "Vd. KIMTON-MBT1-TUONG"; sửa mẫu → dòng ví dụ đổi theo |
+| 861 | Ribbon › Công trình › Đóng block tầng, bấm vào mặt bằng Tầng 1 | Dòng lệnh báo 3 block KIMTON-MBT1-TUONG / -TRUC / -VATDUNG; hình trên màn hình KHÔNG đổi chỗ; bấm vào tường → chọn cả block TUONG (Properties: Block Reference, tên block đúng). BLOCK / INSERT: điểm gốc block = giao trục 1-A |
+| 862 | Sau khi đóng: ⟳ Cập nhật, Dim tự động, Vẽ lại tường, cập nhật phòng, thống kê tường / cửa, mặt cắt, 3D | Mọi thứ ra y như trước khi đóng (đủ tường, cửa, đồ, dim, diện tích phòng, số liệu bảng); hatch tường vẫn nằm dưới nét |
+| 863 | Không có tool (hoặc tắt TP-Arch): REFEDIT / BEDIT block KIMTON-MBT1-TUONG, dời một vách, lưu | Mặt bằng gốc đổi theo |
+| 864 | Ribbon › Trả block tầng, chọn một block tầng | Cả 3 block biến mất, tường / trục / đồ thành đối tượng rời như cũ (bấm tường lại có mini panel) |
+| 865 | Đóng block tầng lần 2 sau khi vẽ thêm tường mới (rời) | Tường mới được thêm vào block TUONG đã có (không tạo block mới) |
+| 866 | Tầng đã đóng block: bấm một lần vào mặt bằng (chọn block TUONG) | Thông báo nhỏ "Block tầng MBT1" có nút Sửa |
+| 867 | Bấm Sửa trên thông báo (hoặc Ribbon › Mở block tầng) | Đầu palette hiện nút Lưu màu cam (rê chuột: "Lưu block tầng MBT1"); bấm tường → mini panel như thường; grip, F1, TR1… dùng được; trích đoạn có block tầng vẫn hiện hình cũ |
+| 868 | Đang sửa: vẽ thêm một tường, đặt một cửa, rồi bấm nút Lưu ở đầu palette | Nút Lưu biến mất; tường / cửa mới nằm trong block TUONG; trích đoạn cập nhật hình mới; bấm tường lại chọn cả block |
+| 869 | Tầng đã đóng, KHÔNG mở: bấm Vẽ tường ở tab Tường | Tool tự mở block tầng đang vẽ (thông báo + nút Lưu ở đầu palette), vẽ được ngay; xong bấm Lưu |
+| 870 | Tầng CHƯA đóng block: Triển khai phòng lần đầu | Sau khi đặt bộ triển khai, dòng lệnh báo đã đóng block tầng (3 block); lần triển khai sau trên cùng tầng không đóng lại |
+| 871 | Đang sửa: Ctrl+Z ngay sau Mở để sửa | Về lại trạng thái đã đóng (nút Lưu ở đầu palette tắt) |
+| 872 | File có bộ triển khai phòng cũ: Đóng block tầng của tầng đó, bấm ⟳ | Mặt bằng phòng của bộ chỉ còn đúng phòng đó (phòng bên cạnh biến mất), cắt theo đường bao bo góc ôm phòng (không thấy đường bao); bấm vào tường trong mặt bằng triển khai → chọn cả block …-MBT1-TUONG |
+| 873 | Như 872: nhìn dim + bóng trục | Hàng dim 1 cách mép cắt 7 mm giấy, hàng 2 cách thêm 7 mm; nét trục từ mép cắt ra, bóng trục ngoài hàng dim ngoài cùng; không còn bóng trục đôi |
+| 874 | Mini panel nét đứt (bấm nét đứt ở mặt bằng gốc): đổi Cách tường từ 6 lên 10 | Vùng cắt của mặt bằng triển khai rộng ra theo, dim / bóng trục lùi ra theo |
+| 875 | Tầng chưa đóng block: Triển khai phòng mới (bấm trong phòng, bấm chỗ đặt) | Dòng lệnh báo đã đóng block tầng; mặt bằng của bộ mới là bản chèn block cắt theo đường bao (như 872). Thử lại trên tầng khác nhưng Esc ở bước bấm chỗ đặt → tầng KHÔNG bị đóng block |
+| 876 | Tầng đã đóng: Mở block tầng (hoặc REFEDIT), dời một vách trong phòng, Lưu | Mặt bằng gốc VÀ mặt bằng triển khai đổi theo (cùng một block) |
+| 877 | Ribbon › Trả block tầng, rồi ⟳ | Mặt bằng triển khai vẽ lại bằng nét như trước |
+| 879 | Tầng đã đóng block có bộ triển khai phòng: bấm ⟳ | Mỗi mặt cắt A–D thành block …-MCA-P1-TUONG… (bấm nét tường trong mặt cắt → chọn cả block); dim, cos, ghi chú cấu tạo, trục vẫn là nét rời; hình y như trước |
+| 880 | REFEDIT block mặt cắt A, kéo nét trần xuống 100, REFCLOSE lưu | Thông báo nhỏ "Mặt cắt A – P1 không khớp mặt bằng" có nút Cho khớp; dòng lệnh ghi "Cao trần … → …"; mặt cắt GIỮ nét đã kéo |
+| 881 | Bấm Cho khớp, Enter (Mặt bằng theo mặt cắt) | Cao trần của phòng đổi theo (tab Nội thất / tag phòng); mặt cắt dựng lại khớp; bấm Cho khớp lần nữa → "đang khớp" |
+| 882 | REFEDIT block mặt cắt có cửa sổ, kéo mép phải ô cửa ra 100, lưu → Cho khớp → C | Cửa sổ trong mặt bằng rộng thêm 100, mép trái giữ chỗ; mặt cắt + mặt bằng triển khai khớp |
+| 883 | Như 880 nhưng Cho khớp → gõ B | Mặt cắt dựng lại theo mặt bằng (bỏ phần kéo tay), cao trần phòng không đổi |
+| 884 | Đang REFEDIT block tường của tầng: sửa một vách, bấm ⟳ | Dòng lệnh "đang sửa block (REFEDIT / BEDIT) — đóng xong… rồi chạy lại", không vẽ gì; REFCLOSE lưu → bộ triển khai tự vẽ lại; block tường KHÔNG chứa nét dim / ký hiệu triển khai (BEDIT xem thử) |
+| 885 | Mặt cắt đã sửa tay, rồi đổi cao trần ở mặt bằng (tab Nội thất) | Mặt cắt giữ phần sửa tay + báo không khớp; Cho khớp B → mặt cắt theo cao trần mới |
+| 886 | Bộ triển khai cũ (mỗi hình một khung): bấm ⟳ | Mọi khung của bộ cùng khổ A3 và cùng một tỷ lệ (vd. mặt cắt trước ở 1:25 nay 1:50 như mặt bằng); khung xếp lại thành hàng, hình nằm giữa khung |
+| 887 | Triển khai phòng mới (bảng: khổ "Tự chọn", ô Tự bật) | Các khung A3 ngang, cùng một tỷ lệ chi tiết nhất mà mọi hình vừa |
+| 888 | Bấm chọn một khung bản vẽ của bộ | Bảng nhỏ "Khung bản vẽ BV-…" hiện: ô "Tự chọn khổ và tỷ lệ" đang bật, Khổ / Hướng / Tỷ lệ mờ |
+| 889 | Bỏ Tự, chọn Tỷ lệ 1:20 | Hình trong khung vẽ lại ở 1:20 (chữ / dim / ký hiệu đúng cỡ), khung đổi cỡ (A3 không vừa → khổ lớn hơn), các khung sau dời ra cho khỏi chồng |
+| 890 | Bật lại Tự | Hình và khung về khổ chuẩn + tỷ lệ chung của bộ |
+| 891 | Bấm chọn một khung bản vẽ KHÔNG thuộc bộ triển khai (khung đặt tay), đổi Khổ A2 | Khung đổi cỡ, giữ góc trái dưới; không có ô Tự |
+| 892 | Ctrl+Z một lần sau khi đổi ở bảng nhỏ | Khung + hình về như trước |
+| 893 | Đặt (hoặc chép) một khung bản vẽ bao quanh mặt bằng một tầng, bấm chọn khung | Bảng nhỏ hiện tên "Mặt bằng Tầng …", ô Tỷ lệ = tỷ lệ của tầng; KHÔNG có ô Tự |
+| 894 | Đổi Tỷ lệ 1:100 ở bảng nhỏ đó | Tên bản vẽ ghi TL 1:100 và chữ to gấp đôi (nếu trước là 1:50), bóng trục / cos / dim / tag tự động của tầng đó to theo; tầng khác giữ nguyên; khung A3 1:100 nằm giữa mặt bằng (bọc cả tên) |
+| 895 | Bấm ⟳ | Tầng đó vẫn 1:100 |
+| 896 | Chọn lại khung, chọn Khổ A4 (hoặc tỷ lệ chi tiết hơn) mà hình không vừa | Dòng nhắc vàng có icon "Không vừa khổ — chọn …" dưới các ô (xem cả chế độ sáng / tối); tool không tự đổi khổ / tỷ lệ |
+| 897 | Bấm đúp tên bản vẽ của mặt bằng, sửa TY_LE thành TL 1:75 | Tầng đổi tỷ lệ 1:75: bóng trục / dim / cos vẽ lại theo |
+| 898 | Mở bảng tầng (⚙ Tầng & cao độ), đổi tên một tầng rồi Lưu | Tỷ lệ riêng của các tầng giữ nguyên |
+| 899 | Ctrl+Z một lần sau khi đổi tỷ lệ ở bảng nhỏ | Tầng + khung về như trước |
+| 900 | Tầng có tường, cột, dầm, sàn, phòng: đổi tỷ lệ tầng 1:50 → 1:100 ở bảng nhỏ khung mặt bằng | Hatch tường / cột thưa gấp đôi, nét đứt dầm dài gấp đôi, chữ sàn + tag phòng to gấp đôi; tầng khác giữ nguyên |
+| 901 | Ctrl+Z một lần | Hatch / nét đứt / chữ về như trước cùng tỷ lệ tầng |
+| 902 | Đổi lại 1:100, bấm ⟳ | Hatch / chữ vẫn theo 1:100 |
+| 903 | Chọn một tường của tầng 1:100 (đang vẽ ở tầng khác 1:50) | Dim tạm chữ cỡ theo 1:100; vẽ tường / đặt cột mới ở tầng đang vẽ → chữ hình tạm theo 1:50 |
+| 904 | Dời một cột bằng MOVE (chưa bấm gì khác) rồi đổi tỷ lệ tầng đó | Thông báo vàng "… cấu kiện có sửa chưa đồng bộ — giữ nguyên"; cột không mất, bấm ⟳ thì cột theo tỷ lệ mới |
+| 905 | Tạo bản vẽ kịch bản (vd. Mặt bằng lát sàn) có khung; bấm chọn khung đó | Bảng nhỏ hiện tên bản vẽ kịch bản, Tỷ lệ = tỷ lệ của tầng; không có ô Tự |
+| 906 | Đổi Tỷ lệ chi tiết hơn tầng (tầng 1:100 → 1:50) | Chữ tên, dim, bóng trục, tag phòng, ký hiệu cos, hatch tường trong bản vẽ kịch bản nhỏ còn một nửa; tường / cửa giữ đúng cỡ; khung đổi cỡ giữa hình; mặt bằng tầng gốc KHÔNG đổi |
+| 907 | Bấm ⟳ | Bản vẽ kịch bản vẫn 1:50 |
+| 908 | Ctrl+Z một lần sau khi đổi | Bản vẽ kịch bản + khung về như trước |
+| 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
+| 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
+| 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
+| 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
+| 858 | File MỚI (chưa có kiểu M-Dim): Triển khai phòng tỷ lệ 1/50 | Tool tự tạo kiểu M-Dim_1.50 cùng mẫu (in ra dim cùng cỡ với 1/100); số dim phía dưới không chạm mép sàn |
+| 859 | File có sẵn kiểu M-Dim_1.100 bạn đã chỉnh (vd. đổi màu chữ): ⊢ Dim tự động | Tool dùng nguyên kiểu của bạn, KHÔNG sửa lại thông số |
+| 910 | Bản vẽ có lưới trục bị chồng (chọn một trục ra "Block Reference (16)" như ảnh 23/11): bấm ⟳ Cập nhật | Dòng lệnh / thông báo "Đã gộp … lưới trục nằm chồng"; chọn lại một trục → chỉ còn 1 block trục + mỗi đầu 1 bóng; khung mặt bằng, dim, tag vẫn đúng chỗ, không còn dim / tag chồng |
+| 911 | Sau F 910: COPY một trục rồi dán ĐÚNG CHỖ (điểm gốc = điểm đích), hoặc COPY cả lưới (neo + trục) không dời | Tool bỏ bản chép thừa, KHÔNG sinh thêm lưới; số block trục giữ nguyên |
+| 912 | COPY cả lưới (neo + mọi trục + bóng) sang chỗ khác cách 30 m | Ra đúng MỘT lưới mới ở chỗ dán (không phải hai lưới chồng nhau); U một lần hoàn tác |
 
 ## G. Gửi kết quả cho Claude
 

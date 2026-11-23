@@ -88,6 +88,8 @@
   = false) → hàm "dọn block không ai dùng" chạy cùng giao dịch xóa luôn block vừa tạo, tham chiếu thành mồ côi (`eWasErased` lần mở sau). Lỗi có từ I9: COPY trục báo
   "chép trục → trục mới" nhưng trục mới biến mất. Sửa: `ToolBlocks.Create` nhớ block đã tạo theo giao dịch (`ConditionalWeakTable`), `PurgeUnused / PurgeOrphans` bỏ qua.
   Đo bằng script AutoCAD trong AutoCAD thử (`thu-song-song.ps1 -Script`, LOGFILEMODE ghi dòng lệnh ra file).
+  (16/11) KHÔNG `(setvar "LOGFILEPATH" …)` trong script thử: biến lưu trong HỒ SƠ AutoCAD (registry `…\Profiles\<hồ sơ>\Editor Configuration\LogFilePath`) — AutoCAD thử dùng
+  chung hồ sơ với AutoCAD của người dùng → log của người dùng đổi chỗ. Đọc file log ở thư mục mặc định (`%LOCALAPPDATA%\Autodesk\AutoCAD <năm>\R<x>\enu`) thay vì đổi.
 - 2026-11-10 — Leader đầu chấm tròn: block mũi tên `_DOT` chỉ có trong bản vẽ khi đã dùng; .NET không có API tạo block mũi tên có sẵn. Cách dùng: đặt tạm
   `Application.SetSystemVariable("DIMBLK", "_DOT")` (AutoCAD tự tạo block) rồi TRẢ LẠI giá trị cũ (rỗng → "." = Closed filled) — `TPArch.Cad.AutoCAD.ArrowBlocks.Get`.
   Chỉ tác động bản vẽ đang mở. Gán `DimStyleTableRecord.Dimldrblk` = id `_DOT`; `Leader.DimensionStyle` gán SAU khi append (SetDatabaseDefaults đặt kiểu hiện hành).
@@ -113,3 +115,21 @@
   `TPA_ROOM_DEPLOY_SYNC`, `TPA_COMPONENT_SCHEDULE_UPDATE`, `TPA_VIEW_UPDATE`) khai báo thiếu `CommandFlags.UsePickSet | CommandFlags.Redraw` → AutoCAD xóa lựa chọn (pickfirst)
   khi lệnh chạy → bộ theo dõi lựa chọn thấy không còn tường → ẩn panel. Mọi lệnh tự gửi (`EditSync.SendFollowUp` / `EditSync.Register`) PHẢI có hai cờ đó (kiểm bằng
   LISP: `sssetfirst` rồi chạy lệnh, `(ssget "I")` còn hay mất).
+- 2026-11-11 — Duyệt `DBDictionary` bằng LINQ `Cast<DBDictionaryEntry>()` → InvalidCastException (enumerator không generic trả DictionaryEntry) — dùng `foreach (DBDictionaryEntry e in dict)`.
+  `ReleaseExtensionDictionary` khi dictionary còn mục → eContainerNotEmpty — xóa / Remove từng mục trước. REFEDIT chép đối tượng ra Model với handle MỚI (REFCLOSE ánh xạ
+  ngược về handle gốc) — quan hệ lưu bằng handle trong JSON đứt trong lúc mở; muốn giữ handle thì `BlockTableRecord.AssumeOwnershipOf`.
+- 2026-11-11 — `new ObjectIdCollection(new ObjectId[0])` (mảng rỗng) ném IndexOutOfRangeException — tạo rỗng rồi `Add` từng cái.
+- 2026-11-11 — Kiểu dim mẫu cần đầu `_ARCHTICK` mà bản vẽ chưa có block — đặt tạm DIMBLK = "_ARCHTICK" (`ArrowBlocks.Get`) NGAY TRONG giao dịch ⟳ vẫn tạo được block
+  (đã thử AutoCAD 2021 trên bản sao đã PURGE), trả DIMBLK cũ trong finally không để override. Dự phòng: không tạo được → DIMTSZ + XData `TPA_DIM_NOARROW`, lần sau
+  `DimStyles.Ensure` gắn lại. Xóa kiểu dim hết dùng: `db.Purge(ids)` trong cùng giao dịch đã xóa dim cũ — dim đã Erase không còn giữ kiểu.
+- 2026-11-12 — XCLIP bằng .NET cho bản chèn CẤP NGOÀI CÙNG vừa tạo trong cùng giao dịch: `SpatialFilter` gán `Definition` trước khi vào bản vẽ → dữ liệu DXF đúng nhưng
+  không cắt trong phiên (REGEN / entmod không giúp; COPY của nó thì cắt). Gán `Definition` SAU khi bộ lọc vào bản vẽ → AutoCAD tự ghi ma trận ngược của bản chèn (đường cắt
+  phải theo toạ độ không gian chứa) và cắt, nhưng AutoCAD 2021 sập thất thường. Cách dùng: XCLIP như cũ (toạ độ định nghĩa, ma trận đơn vị) rồi `db.DeepCloneObjects` một bản
+  vào cùng không gian và xóa bản gốc (`DetailRenderer.CloneClipped`). `BlockTableRecord` mới có `Units` = inch → INSERT tay vào bản vẽ mm phóng 25,4: đặt `Units = db.Insunits`.
+- 2026-11-16 — `BlockTableRecord.GetBlockReferenceIds` bỏ sót bản chèn tạo trong CÙNG giao dịch → bước "xóa block không dùng" xóa nhầm block vừa tạo. Xác định block còn
+  dùng bằng cách quét bản chèn ở mọi BTR (layout + định nghĩa block). Trong REFEDIT, AutoCAD đưa MỌI đối tượng tạo mới (cả do lệnh tool tự chạy) vào block đang sửa —
+  kiểm `REFEDITNAME` / `BLOCKEDITOR` trước khi tool tự vẽ lại (`BlockEditState`). LISP `wcmatch`: `@` = một chữ cái, `#` = một số — tìm khóa có "@" phải viết `` `@ `` (dấu huyền trước @).
+- 2026-11-17 — Đã ghi một bản ghi NOD (vd. khung công trình) trong giao dịch của lệnh mà còn ĐỌC lại qua dịch vụ dùng `doc.ReadOnly` (OpenCloseTransaction) → bản ghi đang mở ghi:
+  có thể lỗi eWasOpenedForWrite hoặc dịch vụ nuốt lỗi rồi trả dữ liệu mặc định. Trong giao dịch, đọc bằng CHÍNH `tr` (`EnvelopeStore.ReadNamed(tr, …)` — thấy cả giá trị vừa ghi), vd. `LevelAnnotationScale`.
+- 2026-11-17 — Bản chép trong block ẩn danh có block ẩn danh CON (nội dung block nhóm chép ra, bộ dim chỉ hình): vẽ lại mà chỉ xóa một tầng → block con mồ côi còn đủ nét + dữ liệu
+  BIM, bản chèn trong đó làm `CountLiveReferences` của block khác > 0 (dọn block không được). Dọn đệ quy: block ẩn danh không còn tham chiếu sống → xóa nội dung, rồi xét block con.

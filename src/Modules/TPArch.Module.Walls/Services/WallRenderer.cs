@@ -33,6 +33,7 @@ namespace TPArch.Module.Walls.Services
         private readonly ProjectSettings _settings;
         private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
         private readonly HashSet<string> _hatchPatterns;
+        private readonly LevelAnnotationScale _scales;
         private List<DoorType>? _doorTypes;
 
         /// <summary>Tham số động của block cửa động vừa xóa (mã lỗ mở → tên → giá trị) — giữ tham số ngoài bảng ánh xạ khi vẽ lại (I8c).</summary>
@@ -69,6 +70,7 @@ namespace TPArch.Module.Walls.Services
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _hatchPatterns = new HashSet<string>(HatchPatternCatalog.GetNames(db), StringComparer.OrdinalIgnoreCase);
+            _scales = new LevelAnnotationScale(tr, db);
         }
 
         /// <summary>Cảnh báo không chặn việc vẽ (vật liệu không còn, mẫu hatch không có...). Lệnh in ra dòng lệnh.</summary>
@@ -187,6 +189,10 @@ namespace TPArch.Module.Walls.Services
                     }
 
                     RebuildRegions(space, level);
+                    if (GroupBlockSpaces.IsGroup(_tr, space))
+                    {
+                        GroupBlockSpaces.RefreshReferences(_tr, space); // vùng trong block nhóm (ADR-0022): bản chèn vẽ lại ngay
+                    }
                 }
 
                 foreach (((ObjectId, string) key, string reason) in _keptReasons)
@@ -230,9 +236,10 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        /// <summary>Không gian Model / Layout (không phải định nghĩa block — vùng trong block chép từ bản vẽ khác không dựng lại).</summary>
-        private bool IsLayout(ObjectId spaceId) =>
-            !spaceId.IsNull && !spaceId.IsErased && _tr.GetObject(spaceId, OpenMode.ForRead) is BlockTableRecord space && space.IsLayout;
+        /// <summary>
+        /// Không gian Model / Layout hoặc định nghĩa block nhóm (ADR-0022 — mặt bằng gốc đã đóng block); định nghĩa block khác (chép từ bản vẽ khác) không dựng lại.
+        /// </summary>
+        private bool IsLayout(ObjectId spaceId) => GroupBlockSpaces.IsModelSpace(_tr, spaceId);
 
         /// <summary>
         /// Đánh dấu mọi tầng có vùng gộp trong không gian <paramref name="spaceId"/> cần dựng lại. <paramref name="force"/> = nét tim bị ERASE (tường thật sự mất — vẽ lại
@@ -558,8 +565,8 @@ namespace TPArch.Module.Walls.Services
                 return;
             }
 
-            // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ bản vẽ (ADR-0018), không dùng số cố định.
-            double scale = HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _settings.DrawingScale, material.HatchScale);
+            // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ của TẦNG (ADR-0018, B6c2), không dùng số cố định.
+            double scale = HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _scales.Scale(_settings, level), material.HatchScale);
             var hatch = new Hatch();
             hatch.SetDatabaseDefaults(_db);
             hatch.LayerId = Layer(LayerIds.WallHatch);

@@ -90,8 +90,7 @@ namespace TPArch.Cad.AutoCAD.Walls
         public static List<(ObjectId Id, Wall Wall)> InSpace(Transaction tr, ObjectId spaceId)
         {
             var result = new List<(ObjectId, Wall)>();
-            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, spaceId.Database, spaceId)) // Model → + block nhóm (ADR-0022)
             {
                 if (id.IsErased || !(id.ObjectClass.IsDerivedFrom(ReferenceClass) || id.ObjectClass.IsDerivedFrom(CurveClass)))
                 {

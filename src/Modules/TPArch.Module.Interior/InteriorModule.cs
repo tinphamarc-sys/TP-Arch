@@ -26,6 +26,7 @@ namespace TPArch.Module.Interior
         public void Initialize(ITpaHost host)
         {
             InteriorRuntime.Logger = host.Logger;
+            InteriorRuntime.Host = host;
             InteriorRuntime.Settings = host.GetService<ISettingsService>();
             InteriorRuntime.Project = host.GetService<IProjectService>();
             if (TPArch.UI.QuickPanel.QuickPanelWindow.ReturnFocus is null)
@@ -43,6 +44,7 @@ namespace TPArch.Module.Interior
             EditSync.Register(InteriorCommandNames.SyncAuto, (tr, db, scope) => InteriorEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => InteriorRuntime.Logger?.Error(message, ex));
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Room));
+            TPArch.Cad.AutoCAD.LevelScaleFollowers.Register(new RoomLevelScaleFollower()); // B6c2: tỷ lệ tầng đổi → tag phòng của tầng
             PartnerAppliers.Register(new InteriorPartnerApplier(BimKinds.Furniture));
             ToolTables.Register(new RoomTableSource()); // I7d: bảng thống kê phòng / nội thất là AutoCAD Table
             ToolTables.Register(new FurnitureTableSource());

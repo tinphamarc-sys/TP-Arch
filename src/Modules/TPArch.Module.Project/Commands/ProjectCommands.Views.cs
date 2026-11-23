@@ -83,7 +83,7 @@ namespace TPArch.Module.Project.Commands
                 Vector3d x = Vector3d.XAxis.TransformBy(ucs);
                 double angle = Math.Atan2(x.Y, x.X);
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                double step = ViewRules.PlanStep(project.Grid, GridRenderer.BubbleRadius(settings));
+                double step = ViewRules.PlanStep(project.Grid, GridBubble.Reach(project.Levels.Select(l => LevelScales.Of(project, settings, l.Id)).DefaultIfEmpty(LevelScales.Default(settings)).Max())); // tầng tỷ lệ lớn không chồng tầng bên cạnh (B6c)
                 List<BuildingLevel> levels = all ? ProjectRules.Sorted(project.Levels) : new List<BuildingLevel> { level };
 
                 var warnings = new List<string>();
@@ -96,7 +96,10 @@ namespace TPArch.Module.Project.Commands
                     for (int i = 0; i < levels.Count; i++)
                     {
                         var origin = new Vector2(o.X + (Math.Cos(angle) * step * i), o.Y + (Math.Sin(angle) * step * i));
-                        ObjectId gridId = grids.Create(new PlacedGrid(project.Grid.Clone(), origin.X, origin.Y, angle));
+                        ObjectId gridId = grids.Create(new PlacedGrid(project.Grid.Clone(), origin.X, origin.Y, angle)
+                        {
+                            Scale = LevelScales.Own(project, levels[i].Id), // B6c: bóng trục theo tỷ lệ tầng
+                        });
 
                         var view = new PlanView
                         {
@@ -473,12 +476,19 @@ namespace TPArch.Module.Project.Commands
         {
             Run("cập nhật khung nhìn", (doc, ed, service) =>
             {
+                if (TPArch.Cad.AutoCAD.BlockEditState.IsEditing())
+                {
+                    ed.WriteMessage("\nTP-Arch: " + TPArch.Cad.AutoCAD.BlockEditState.Message + ".");
+                    return; // nét tool vẽ lúc REFEDIT / BEDIT sẽ lọt vào block đang sửa (16/11)
+                }
+
                 ProjectModel project = service.GetCurrent();
                 Database db = doc.Database;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var warnings = new List<string>();
                 ViewUpdater.Prepare(db, project, warnings);
                 (int plans, int marks) = db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
+                DeploySheetSync.Sync(db); // khung tên của bộ triển khai đi theo khổ / tỷ lệ mới (B6)
                 ed.WriteMessage($"\nTP-Arch: đã cập nhật {plans} khung nhìn (mặt bằng / trích đoạn), {marks} ký hiệu cos theo khung công trình.");
                 TPArch.UI.Feedback.Toasts.Success($"Đã cập nhật {plans} khung nhìn, {marks} cos", "refresh");
                 PrintWarnings(ed, warnings);

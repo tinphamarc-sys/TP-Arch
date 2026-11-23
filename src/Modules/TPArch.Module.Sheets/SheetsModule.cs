@@ -13,6 +13,7 @@ namespace TPArch.Module.Sheets
     public sealed class SheetsModule : ITpaModule
     {
         private SheetService? _service;
+        private SheetPanelHost? _panel;
 
         public string Id => "sheets";
 
@@ -30,7 +31,10 @@ namespace TPArch.Module.Sheets
             SheetsRuntime.Settings = host.GetService<ISettingsService>();
             SheetsRuntime.Project = host.GetService<IProjectService>();
             SheetsRuntime.Logger = host.Logger;
+            SheetsRuntime.Host = host;
             host.RegisterService<ISheetPlacer>(new SheetPlacer(service));
+            _panel = new SheetPanelHost(host, service); // B6b: bấm chọn khung → mini panel Khổ / Hướng / Tỷ lệ
+            SheetsRuntime.Panel = _panel;
 
             // ADR-0011 I7: khung tên là block có thuộc tính → sửa bằng lệnh AutoCAD thì đồng bộ; bộ áp file đối tác.
             EditSync.Register(SheetsCommandNames.SyncAuto, (tr, db, scope) => SheetEditSync.NeedsSync(tr, db, scope),
@@ -53,6 +57,8 @@ namespace TPArch.Module.Sheets
         public void Terminate()
         {
             EditSync.Unregister(SheetsCommandNames.SyncAuto);
+            _panel?.Dispose();
+            _panel = null;
             _service?.Dispose();
             _service = null;
         }

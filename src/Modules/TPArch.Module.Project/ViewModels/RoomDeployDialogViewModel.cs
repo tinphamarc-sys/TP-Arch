@@ -622,14 +622,7 @@ namespace TPArch.Module.Project.ViewModels
         public DeployChoice Paper
         {
             get => Papers.FirstOrDefault(p => p.Id == SheetPapers.Normalize(_deploy.Paper)) ?? Papers[0];
-            set => SetDeploy(() =>
-            {
-                _deploy.Paper = SheetPapers.Normalize(value?.Id);
-                if (_deploy.Paper.Length == 0)
-                {
-                    _deploy.AutoScale = false;
-                }
-            });
+            set => SetDeploy(() => _deploy.Paper = SheetPapers.Normalize(value?.Id)); // Tự + khổ "Tự chọn" = khổ chuẩn A3 (B6a)
         }
 
         public IReadOnlyList<DeployChoice> Orientations { get; }
@@ -640,11 +633,11 @@ namespace TPArch.Module.Project.ViewModels
             set => SetDeploy(() => _deploy.Landscape = value is null || value.Id == "1");
         }
 
-        /// <summary>Tự chọn tỷ lệ chuẩn lớn nhất vừa khổ — chỉ khi đã chọn khổ.</summary>
+        /// <summary>Tự chọn tỷ lệ chung chi tiết nhất mà mọi hình vừa khổ chuẩn (khổ chọn; "Tự chọn" = A3) — B6a, người dùng chốt 16/11.</summary>
         public bool AutoScale
         {
             get => _deploy.AutoScale;
-            set => SetDeploy(() => _deploy.AutoScale = value && _deploy.Paper.Length > 0);
+            set => SetDeploy(() => _deploy.AutoScale = value);
         }
 
         public bool HasPaper => _deploy.Paper.Length > 0;

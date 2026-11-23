@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.UI.Mvvm;
 
@@ -37,6 +38,7 @@ namespace TPArch.Module.Settings.ViewModels
         private double _manualWallHeightValue;
         private string _titleCompany = string.Empty;
         private string _titleAuthor = string.Empty;
+        private string _groupBlockPattern = GroupBlockNames.DefaultPattern;
         private MaterialRowViewModel? _selectedMaterial;
 
         public SettingsViewModel(
@@ -193,6 +195,26 @@ namespace TPArch.Module.Settings.ViewModels
             set => Change(ref _titleAuthor, value ?? string.Empty);
         }
 
+        /// <summary>Mẫu tên block nhóm (ADR-0022): {DA} {VITRI} {NHOM}; trống = mặc định.</summary>
+        public string GroupBlockPattern
+        {
+            get => _groupBlockPattern;
+            set
+            {
+                if (Change(ref _groupBlockPattern, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(GroupBlockSample));
+                    OnPropertyChanged(nameof(GroupBlockPatternError));
+                }
+            }
+        }
+
+        /// <summary>Ví dụ tên theo mẫu đang gõ (chữ mờ).</summary>
+        public string GroupBlockSample => "Vd. " + GroupBlockNames.Compose(_groupBlockPattern, "KIMTON", GroupBlockNames.LevelLocation("Tầng 1"), GroupBlockGroups.Walls);
+
+        /// <summary>Lỗi theo ô mẫu tên block nhóm (thiếu {NHOM} / {VITRI}); trống = không lỗi.</summary>
+        public string GroupBlockPatternError => GroupBlockNames.PatternProblem(_groupBlockPattern) ?? string.Empty;
+
         /// <summary>"→ Chiều cao tường: 3200".</summary>
         public string ComputedWallHeightText => FormatNumber(SettingsRules.WallHeight(BuildSettings()));
 
@@ -256,6 +278,7 @@ namespace TPArch.Module.Settings.ViewModels
                 ManualWallHeightValue = _loaded.WallHeight.ManualValue;
                 TitleCompany = _loaded.TitleBlock.Company;
                 TitleAuthor = _loaded.TitleBlock.Author;
+                GroupBlockPattern = _loaded.Naming.GroupBlock;
 
                 Materials.Clear();
                 foreach (MaterialDefinition m in _loaded.Materials)
@@ -303,6 +326,7 @@ namespace TPArch.Module.Settings.ViewModels
             settings.Materials = Materials.Select(m => m.ToModel()).ToList();
             settings.Layers = Layers.Select(l => l.ToModel()).ToList();
             settings.Naming.Rules = NamingRules.Select(r => r.ToModel()).ToList();
+            settings.Naming.GroupBlock = string.IsNullOrWhiteSpace(GroupBlockPattern) ? GroupBlockNames.DefaultPattern : GroupBlockPattern.Trim();
             settings.TitleBlock.Company = TitleCompany.Trim();
             settings.TitleBlock.Author = TitleAuthor.Trim();
             return settings;

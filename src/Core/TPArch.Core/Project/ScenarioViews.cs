@@ -238,7 +238,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "title", Order = 5)]
         public string Title { get; set; } = null!;
 
-        /// <summary>Tỷ lệ ghi dưới tên; 0 = tỷ lệ bản vẽ ở Cài đặt.</summary>
+        /// <summary>Tỷ lệ riêng của bản vẽ kịch bản (B6c3: chú thích trong bản chép phóng / thu theo); 0 = tỷ lệ tầng nguồn.</summary>
         [DataMember(Name = "scale", Order = 6)]
         public double Scale { get; set; }
 
@@ -294,6 +294,16 @@ namespace TPArch.Core.Project
         private static readonly Regex TileRegex = new Regex(@"(\d{2,4})\s*[x×*]\s*(\d{2,4})", RegexOptions.CultureInvariant);
 
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+        /// <summary>Tỷ lệ của bản vẽ kịch bản (B6c3, người dùng chốt 17/11 câu 2): riêng của kịch bản → tỷ lệ tầng nguồn → 1:100.</summary>
+        public static double ScaleOf(ScenarioView view, double levelScale) =>
+            view != null && view.Scale > 0 ? view.Scale : levelScale > 0 ? levelScale : 100;
+
+        /// <summary>
+        /// Hệ số phóng chú thích trong bản chép = tỷ lệ kịch bản ÷ tỷ lệ tầng nguồn (tầng 1:100, kịch bản 1:50 → 0,5: chữ / bóng / dim nhỏ còn một nửa); 1 = chép nguyên.
+        /// </summary>
+        public static double AnnotationRatio(ScenarioView view, double levelScale) =>
+            levelScale > 0 ? ScaleOf(view, levelScale) / levelScale : 1;
 
         /// <summary>
         /// Bộ kịch bản mặc định (Id cố định — bản vẽ chưa lưu kịch bản vẫn trỏ đúng): kiến trúc, kích thước, bố trí nội thất, lát sàn,

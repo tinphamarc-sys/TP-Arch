@@ -1,0 +1,132 @@
+# 2026-11-11 — Claude Code (Opus 5.5) — Triển khai theo block gốc: hỏi thiết kế + spec + ADR-0022
+
+Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu, chưa code.
+
+## Người dùng yêu cầu
+- Ảnh: khung BV-01 "MẶT BẰNG PHÒNG P1" + mặt bằng tầng có nét đứt đỏ bao phòng. "Quy trình cho tool để tạo ra các bản vẽ triển khai phòng sẽ như cách tôi mô tả công việc
+  triển khai khi không có tool…": block tường / cửa / trục / cột thành một block nhóm gốc 1-A, tên theo dự án → mặt bằng / mc / mđ → nhóm; vật dụng một block nhóm;
+  trích đoạn = đường bao nét đứt cắt block, xếp vào khung tên, dim, ghi chú; đường bao cách đều tường ngoài → lớp dim → bóng trục, cách đều theo dimspace; tỷ lệ tự
+  tính, ưu tiên mặt bằng và mặt cắt cùng tỷ lệ.
+
+## Người dùng chốt (hỏi từng câu)
+1. Gốc là block; mọi trích đoạn là bản chèn của chính block đó (một định nghĩa); tool có thể sửa xuyên block / hoặc mở block sửa bằng tool.
+2. Sửa = mở block tại chỗ (REFEDIT).
+3. 3 block mỗi tầng: Tường, Hệ trục, Vật dụng; chú thích ở ngoài.
+4. Tên theo mẫu chỉnh được (mặc định `{DA}-{VITRI}-{NHOM}`).
+5. XCLIP theo nét đứt, các lớp cách đều d; khoảng cách nét đứt → tường chỉnh ở mini panel nét đứt hiện có.
+6. Tool tự chọn tỷ lệ + khổ giấy theo trích đoạn; bấm khung tên → mini panel đổi khổ / tỷ lệ từng bản vẽ.
+7. Mặt cắt / mặt đứng cũng là block nhóm (Tường + Vật dụng mỗi mặt cắt).
+8. Tự đóng block khi triển khai lần đầu, tự mở khi dùng lệnh tool sửa.
+
+## Đã làm
+- Thử kỹ thuật trong AutoCAD 2021 thử (LISP, không lưu file): `-BLOCK` 25 đối tượng tường → handle đổi (tool sẽ dùng `AssumeOwnershipOf`); `-REFEDIT` → đối tượng chép
+  ra Model với handle MỚI; MOVE một vùng rồi `REFCLOSE` Lưu → định nghĩa giữ handle GỐC. Mẹo kịch bản: chọn bản chèn cho -REFEDIT bằng ĐIỂM (không bằng tên đối tượng),
+  trình tự `pt "_O" "_A"` rồi `"_N"` nếu còn hỏi thuộc tính; `wcmatch` coi `[` `]` là ký tự đặc biệt.
+- ADR-0022, spec room-deploy mục "Workflow v3 — block gốc" (chốt + thiết kế + chặng B1–B7), plan, glossary, HANDOFF.
+
+## B1 + B2 (người dùng: "làm đi")
+- B1: Core `GroupBlocks.cs` (tên, mã dự án, vị trí MBT1 / MCA-P1, nhóm theo loại BIM, gốc 1-A, lọc tầng, `GroupBlockData`) + test 70; ô Mã dự án (tab Dự án), ô Block
+  nhóm + ví dụ (⚙ Đặt tên), naming.json `groupBlock`.
+- B2: Cad `GroupBlockSpaces`, lệnh Đóng / Trả block tầng, mọi bộ đọc mô hình đọc cả block nhóm (danh sách trong spec "Ghi chú B1 + B2").
+- Thử AutoCAD 2021 (kịch bản, không lưu file): đóng giữ handle; ⟳ + Dim tự động y hệt trước / sau khi đóng; Vẽ lại tường dựng vùng trong block; trả về đủ.
+
+## Soát code
+- cad-api-reviewer: sửa 5 lỗi (neo lưới không vào TRUC → chọn hệ trục theo quan hệ; bản chèn gốc vào Model chứ không không gian hiện hành; quét vân tay đối tác + đọc
+  tường của phòng chỉ Model; Unpack hỏng với bản chèn trên layer khóa / đã xóa) + rủi ro (thứ tự vẽ, lọc vùng theo tầng, cửa theo tường chủ, nhớ kết quả theo giao dịch, bỏ
+  qua xref, chỉ đếm bản chèn ở Model, vẽ lại bản chèn sau khi sửa nội dung, layer khóa). Ghi nhận cho B3 / B7: bản chèn gốc bị dời / nổ / xóa, tường mới ở Model không
+  nối với tường trong block, đồng bộ trong phiên với đối tượng trong block, REFEDIT / BEDIT.
+- ui-reviewer: không lỗi bắt buộc; đã sửa chữ chú thích / mô tả nút / thông báo ngắn, lỗi theo ô khi mẫu tên thiếu {NHOM} / {VITRI} (Core `PatternProblem`).
+- Thử lại AutoCAD 2021 sau sửa: neo lưới vào DA-MBT1-TRUC; ⟳ + Dim tự động + cập nhật phòng + Vẽ lại tường y hệt trước / sau khi đóng; tách đủ. Test Core 1292 xanh;
+  build 2021 + 2025 xanh.
+
+## B3 (người dùng: "LÀM TIẾP")
+- Tìm API: `LongTransactionManager` (CheckOut / CheckIn, `LongTransaction.ActiveIdMap` / `OriginObject` / `AddToWorkSet`) — để dành; chọn cách tự mở / lưu bằng
+  `AssumeOwnershipOf` (giữ handle) + bản chụp `<tên>$TAM` cho trích đoạn.
+- Cad `GroupBlockSpaces.Open / Close / SourceReference / StripData`; Project `GroupBlockPacker.OpenLevel / SaveLevel / EditingLevels / PackFirstTime`, lệnh
+  `TPA_GROUP_EDIT` / `TPA_GROUP_SAVE`, `GroupBlockEditService` (gợi ý mở khi chọn block, thanh Đang sửa, `IGroupBlockEditor`), thanh `GroupEditBar`; 7 lệnh vẽ / đặt tự mở;
+  Triển khai phòng tự đóng block lần đầu.
+- Lỗi gặp khi thử: gỡ extension dictionary còn mục → eContainerNotEmpty; duyệt `DBDictionary` bằng `Cast<DBDictionaryEntry>` → InvalidCast (enumerator
+  không generic) — sửa bằng foreach có kiểu.
+
+- Soát code B3: cad-api-reviewer — lỗi chính Lưu xếp lại theo quy tắc (mất nét đối tác / tường dời ra ngoài khung) → nhớ `members` lúc Mở; kèm REGEN, tự ⟳ sau Lưu,
+  Trả khi đang sửa, bản chụp sót / chỉ bỏ mục TPA, bắt lỗi tự mở, gợi ý một lần, thêm tự mở cho lệnh lưới / sàn / trục / tường bao, nhớ "đã tách". ui-reviewer — thanh
+  đầu palette quá cao / bị cắt → nút icon Lưu 26 × 26 kiểu UpdateChip, chữ ngắn hơn, thông báo Success.
+- Thử lại AutoCAD 2021: dời nét tim ra ngoài khung lúc sửa → Lưu vẫn vào block (61); Trả khi đang sửa → dọn sạch 3 block + bản chụp; mở / lưu / tự mở như trước.
+  Lỗi gặp: `new ObjectIdCollection(mảng rỗng)` ném IndexOutOfRange; Lưu tự Close trước Pack làm mất `members`.
+
+## B4 (12/11, người dùng: "lam tiep")
+- Gộp nhánh `claude/kieu-dim-mau` vào (B4 dùng kiểu dim mẫu); xung đột tài liệu giữ cả hai.
+- Core: `RoomDeployInput.GroupBlocks`, `RoomViewDrawing.Clip / Groups`, `DeployHatch.PreviewOnly`, `RoomDeployRules.LayerSpacingPaper` (d = 7), `NearestCrossing`;
+  `DeployMarkupRules.BoundaryOutline / Boundary` dùng chung với nét đứt; `Plan` theo block nhóm (nét chỉ xem trước, dim / trục cách đều d). 4 test mới (1318 xanh).
+- Cad / Project: `RoomDeployRenderer.ReadGroupBlocks / GroupInsert / DropReplacedEdits`, dấu nguồn có tên block nhóm; `DetailRenderer.GridEntryAt / CloneClipped`; đóng block
+  tầng lần đầu SAU khi bấm chỗ đặt rồi dựng lại hình; `GroupBlockSpaces.Pack` đặt `Units`.
+- Lỗi tìm được khi thử AutoCAD 2021 (tìm gốc, không vá triệu chứng): bản chèn mới + SpatialFilter mới trong cùng giao dịch → không cắt dù dữ liệu đúng (so DXF với XCLIP tay và
+  với bản COPY; REGEN / entmod không giúp); gán Definition sau → cắt nhưng sập 2/4 lần → chép bản chèn (DeepCloneObjects) rồi xóa bản gốc. Block nhóm đơn vị inch → INSERT
+  tay phóng 25,4.
+- Soát code (cad-api-reviewer): bản gốc đã xóa vẫn vào `_capture` → khóa `….1` + vẽ trùng khi sửa tay → append không qua `Add`; bắt lỗi khi chèn / cắt; đóng block
+  trước khi bấm chỗ đặt → Esc vẫn đóng → dời ra sau; nét sửa tay của bộ cũ chồng bản chèn → bỏ + cảnh báo; sai số chia cung chung với Core.
+- Thử AutoCAD 2021 sau sửa: ⟳ 1, 2; Mở / Lưu; Trả; dời riêng bản chèn + ⟳ — đúng (spec "Ghi chú B4"). Chưa thử bằng kịch bản: Triển khai phòng mới (máy bật mở bảng).
+
+## Việc tiếp theo
+- Người dùng thử F 860–878.
+- B5: mặt cắt / mặt đứng = block nhóm dựng từ mô hình; block sửa tay → giữ + báo.
+
+## B5 (16/11, người dùng: "tiếp tục")
+- Hỏi 3 câu (spec room-deploy "B5"): mặt cắt Triển khai phòng trước; gốc = trục đầu × cos sàn; lệch → thông báo + nút, HAI CHIỀU ngay trong B5 (người dùng trả lời tự do,
+  hỏi lại để chốt phạm vi chiều đọc ngược).
+- Core `SectionBlocks.cs` + đo trong `RoomDeployLayout` (19 test mới, 1334 xanh); Cad / Project `SectionBlockRenderer`, `SectionMatchNotice`, `TPA_DEPLOY_MATCH`,
+  `IWallBuilder.PlaceOpening`, `BlockEditState` + `EditSync.DeferDuringBlockEdit`.
+- Lỗi tìm khi thử (tìm gốc): (1) block vừa tạo bị xóa bởi bước dọn — `GetBlockReferenceIds` bỏ sót bản chèn cùng giao dịch → quét bản chèn; (2) dời mỗi đáy trần bị hiểu là lớp
+  trần dày thêm → lớp đi theo gốc; (3) FILE THỬ của người dùng (lưu 10:37 16/11 — kịch bản không lưu, thu-song-song tắt tiến trình không lưu) có block tường chứa 566 nét
+  triển khai + bản chèn TRUC / VATDUNG lồng → nguyên nhân khả dĩ: đồng bộ tự chạy lúc REFEDIT (đối tượng mới tự vào block đang sửa) → chặn. Tường trong file đó mất cửa.
+  Thử tiếp trên BẢN SAO của Test_TP_Arch.bak (đường dẫn file thử trong %AppData% trả lại như cũ).
+- Soát code (cad-api-reviewer): nét đo trùng khóa làm ToDictionary ném lỗi (sập ⟳ + đồng bộ lặp) → GroupBy; dọn bỏ sót bản chèn lồng; chặn REFEDIT quá rộng (mất grip) → chỉ lệnh
+  vẽ lại chú thích; bản chèn dời tay làm block không cập nhật → chuẩn bị block tách khỏi Put; thông báo thiếu ở cập nhật bộ / ký hiệu; C lỗi vẫn dựng lại → chỉ khi ghi được;
+  dựng dở; gốc chèn khi giữ block sửa tay; đọc đầu nét lệch nhiều; kẹp vị trí cửa hai đầu.
+
+## Việc tiếp theo
+- Người dùng thử F 879–885 (và F 860–878); lấy lại file thử sạch.
+- B6: tự chọn tỷ lệ + khổ (ưu tiên mặt bằng và mặt cắt cùng tỷ lệ), mini panel khung tên đổi khổ / tỷ lệ.
+
+## B6a + B6b (16/11, người dùng: "tiếp tục")
+- Hỏi 3 câu + 1 câu làm rõ (spec "B6"): khổ chuẩn cố định → tìm tỷ lệ; hình quá dài → cả bộ xuống tỷ lệ mọi hình vừa; mini panel cho MỌI khung, vẽ lại đủ mọi loại → chia
+  B6a / B6b / B6c.
+- B6a Core `CommonSheet` + `BuildPerSheet` cùng tỷ lệ; mặc định Tự (bộ, mẫu, bảng). B6b: `ViewSheets / SheetKeys / SheetLayout`, `SheetPlaces`, `ISheetContent` +
+  `ISheetPlacer.UpdateSheet`, mini panel ở module Bộ bản vẽ, `DeploySheetSync`. Test Core 1342 xanh.
+- Thử AutoCAD 2021 bằng kịch bản + UI Automation (panel là cửa sổ có chủ — tìm theo handle tiến trình): lỗi tìm được — (1) panel không hiện khi chọn bằng LISP (sự kiện chọn
+  lúc đang có lệnh bị bỏ) → xét lại lúc rảnh; danh sách khung chưa quét khi palette chưa mở → quét khi cần; (2) bộ cũ chưa có khóa khung → khung mặt cắt bị coi là khung
+  chung → tra theo thứ tự hình (`ViewKeys`). Người dùng tự khôi phục file thử từ .bak (16/11).
+- Soát (agent soát AutoCAD + giao diện) → sửa: không ghi đè khung có sửa đối tác chưa quét; `ISheetContent.Apply` trả `SheetContentResult` (báo vàng khi vẽ lại lỗi), chặn
+  lúc REFEDIT; panel theo bản vẽ + chỉ khi chọn một khung + gộp hai lần đổi; bộ cũ lệch số khung → không ghép (test mới, 1343 xanh); `Sync` đọc nhanh từng khung, bỏ khung
+  hai bộ cùng trỏ, gọi thêm sau Lưu dự án / kịch bản / block tầng / đổi lưới / chú thích; thông báo dùng khổ / tỷ lệ thật. Thử lại AutoCAD 2021: panel → 1:20 → A2, Tự → A3 1:50.
+- Lưu ý thử: `(setvar "LOGFILEPATH" …)` trong script thử GHI VÀO HỒ SƠ AutoCAD chung với bản của người dùng → đã trả về thư mục mặc định; lần sau không đổi LOGFILEPATH.
+
+## B6c1 (17/11, người dùng: "lam tiep")
+- Hỏi 5 câu (spec "B6c"): mặt bằng tầng — MỖI TẦNG MỘT TỶ LỆ (người dùng chọn, không theo đề xuất "một tỷ lệ mọi tầng"); kịch bản tỷ lệ riêng; trích đoạn giữ phóng to + cùng
+  kiểu dim khung + DIMLFAC (người dùng tự viết); tỷ lệ khung = hình chính; không ô Tự (nhắc vàng khi không vừa). Chia B6c1–B6c3.
+- B6c1: Core `LevelScales` + `BuildingLevel.Scale` + `PlacedGrid.Scale`; `GridRenderer` / `ViewRenderer.AtScale` vẽ theo tỷ lệ lưới / tầng; `GridSync.FollowLevelScales`;
+  `PlanSheetContent`; sửa TY_LE = đổi tỷ lệ tầng. Test Core 1358 xanh. Soát AutoCAD → sửa: bảng nhỏ hiện tỷ lệ tầng (không phải số trên khung), TY_LE không bị ghi đè,
+  Transform giữ tỷ lệ, Sync khung bộ triển khai, khung có sửa đối tác → không đổi tầng, khung bao gồm tên + dim, các chỗ còn dùng bóng trục theo Cài đặt, tab / bảng tầng giữ tỷ lệ.
+- Thử AutoCAD 2021 (script tạo mặt bằng tầng ở x = 60000, chép khung bao quanh, reactor lệnh ghi kết quả — KHÔNG đổi LOGFILEPATH): 1:100 → tên TL 1:100, bóng Scale 100,
+  khung A3 1:100 giữa mặt bằng; ⟳ giữ; UNDO 2 về như cũ.
+
+## B6c2 (17/11, người dùng: "tiếp tục")
+- Không hỏi thêm (câu 1 của B6c đã chốt "mỗi tầng tỷ lệ riêng"). Core `LevelScales.ForLevel / Working` (test 1360 xanh); Cad `LevelAnnotationScale` + `LevelScaleFollowers`;
+  bộ vẽ tường / cột / dầm / sàn / phòng theo tỷ lệ tầng của đối tượng; dim tạm theo tầng của tường; ba bộ "theo tỷ lệ tầng" gọi từ `PlanSheetContent` / `SymbolEditSync` /
+  `SymbolPartnerApplier`.
+- Soát AutoCAD → sửa: dời cửa dùng tầng của tường; file đối tác sửa TY_LE cũng vẽ lại; vùng tường có sửa chưa đồng bộ giữ; cột dời chưa đồng bộ bỏ qua (vẽ lại cột kéo theo tường
+  đọc cài đặt lồng vào bản ghi khung đang ghi); đọc khung hỏng không làm hỏng lệnh vẽ; grip đọc khung một lần.
+- Thử AutoCAD 2021: sửa TY_LE 1:50 → 1:100 + TPA_SYMBOL_SYNC → hatch tường 31 → 63, cột 57 → 110, nét đứt dầm 12,5 → 25, tag phòng 125 → 250; UNDO 1 về; ⟳ giữ.
+
+## B6c3a (17/11, người dùng: "TIEP")
+- Chia B6c3 thành a (kịch bản) / b (mặt cắt công trình) / c (trích đoạn). Không hỏi thêm (câu 2 + 4 + 5 của B6c đã chốt).
+- Kịch bản tỷ lệ riêng: Core `ScenarioRules.ScaleOf / AnnotationRatio` (test 1362 xanh); `ScenarioRenderer` vẽ lại hệ trục + bộ dim "chỉ hình" theo tỷ lệ kịch bản, chép nội dung
+  block nhóm TUONG, phóng / thu chú thích chép; `GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims`; bảng nhỏ khung kịch bản (`PlanSheetContent` nhận cả kịch bản).
+- Soát AutoCAD → sửa: rò block ẩn danh mỗi ⟳ (dọn đệ quy), chữ căn giữa phóng lệch, bản chép nhóm giữ layer / màu, Leader cũ, hatch lỗi trả lại / bỏ chuyển màu / _USER,
+  đoạn thò trục theo dim ở tỷ lệ kịch bản, kịch bản nhiều tầng ghi tỷ lệ riêng = tỷ lệ khung, bảng nhỏ tìm mặt bằng nguồn theo handle như bộ vẽ.
+- Thử AutoCAD 2021 (script + UI Automation): tường rời và tầng đã Đóng block (+ Dim tự động) — 1:50 → 1:100 đúng; ⟳ giữ, block ẩn danh không tăng; UNDO 2 về. Một lần thử thấy
+  TPA_SHEET_SETUP tự chạy khi chọn khung — đo bằng log tạm (call stack) lần sau không tái hiện; nghi do lần chạy dở khi phiên bị ngắt.
+
+## Việc tiếp theo
+- Người dùng thử F 886–909.
+- B6c3b: mặt cắt công trình tỷ lệ riêng + bảng nhỏ; B6c3c: trích đoạn độ phóng theo tỷ lệ khung + DIMLFAC.

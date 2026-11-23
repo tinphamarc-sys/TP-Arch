@@ -23,6 +23,184 @@ namespace TPArch.Module.Project.Services
     internal static class GridSync
     {
         /// <summary>
+        /// Chữ TY_LE trên tên mặt bằng tầng vừa sửa (bấm đúp / file đối tác) → đó là tỷ lệ của TẦNG (B6c): ghi vào khung công trình để chú thích của tầng vẽ lại theo, không
+        /// bị tên bản vẽ ghi đè im lặng. Trả true nếu tầng đổi tỷ lệ (người gọi vẽ lại khung nhìn). Gọi trong transaction, sau <c>SymbolObjects.ApplyPlanTitle</c>.
+        /// </summary>
+        public static bool AdoptPlanScale(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, PlanView view, double scaleBefore)
+        {
+            double was = LevelScales.Plan(project, settings, view.LevelId, scaleBefore);
+            BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == view.LevelId);
+            if (level is null || !(view.Scale > 0) || Math.Abs(view.Scale - was) < 1e-9)
+            {
+                return false;
+            }
+
+            level.Scale = view.Scale;
+            ProjectService.Write(tr, db, project);
+            return true;
+        }
+
+        /// <summary>
+        /// Gộp các chỗ đặt lưới nằm CHỒNG đúng chỗ nhau (ảnh 23/11: chọn một trục ra "Block Reference (16)"). Mỗi cụm giữ MỘT chỗ đặt (khung mặt bằng trỏ tới → bộ dim /
+        /// tag / block nhóm trỏ tới → cũ nhất), trỏ khung mặt bằng / bộ dim / bộ tag / block nhóm đang dùng chỗ đặt bị bỏ sang chỗ giữ lại (bộ dim / tag thừa thì bỏ), xóa
+        /// neo + trục + bóng thừa rồi vẽ lại chỗ giữ lại (dọn block trục / bóng thừa cùng mã). Cụm có chữ bóng sửa chưa quét → giữ nguyên + báo. Gọi đầu ⟳, trong
+        /// transaction. Trả số chỗ đặt đã bỏ.
+        /// </summary>
+        public static int RemoveStacked(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ViewSet set, ViewRenderer views,
+            ICollection<string> warnings)
+        {
+            List<(ObjectId Id, PlacedGrid Grid)> grids = GridReader.InModel(tr, db);
+            if (grids.Count < 2)
+            {
+                return 0;
+            }
+
+            var planRefs = new HashSet<long>(set.Plans.Select(p => p.View.GridHandle));
+            List<(ObjectId Id, GroupBlockData Data)> groups = GroupBlockSpaces.Definitions(tr, db);
+            var otherRefs = new HashSet<long>(set.DimSets.Select(d => d.Set.GridHandle).Concat(set.TagSets.Select(t => t.Set.GridHandle))
+                .Concat(groups.Select(g => g.Data.GridHandle)));
+            GridRenderer? renderer = null;
+            int removed = 0;
+            int pending = 0;
+            foreach (IGrouping<ObjectId, (ObjectId Id, PlacedGrid Grid)> space in grids.GroupBy(g => tr.GetObject(g.Id, OpenMode.ForRead).OwnerId))
+            {
+                List<(ObjectId Id, PlacedGrid Grid)> list = space.ToList();
+                foreach (List<int> cluster in GridStacking.Clusters(list.Select(g => g.Grid).ToList()))
+                {
+                    if (cluster.Any(i => ViewUpdater.HasPendingText(tr, (BlockReference)tr.GetObject(list[i].Id, OpenMode.ForRead))
+                        || GridAxisEditSync.HasPendingAxisText(tr, db, (BlockReference)tr.GetObject(list[i].Id, OpenMode.ForRead))))
+                    {
+                        pending++;
+                        continue;
+                    }
+
+                    List<long> handles = cluster.Select(i => list[i].Id.Handle.Value).ToList();
+                    int keepAt = GridStacking.Keeper(handles, planRefs, otherRefs);
+                    long keep = handles[keepAt];
+                    renderer ??= new GridRenderer(tr, db, settings);
+                    var keeper = (BlockReference)tr.GetObject(list[cluster[keepAt]].Id, OpenMode.ForWrite, false, true);
+                    HashSet<long> held = renderer.HeldHandles(keeper);
+                    for (int k = 0; k < cluster.Count; k++)
+                    {
+                        if (k == keepAt)
+                        {
+                            continue;
+                        }
+
+                        long dup = handles[k];
+                        Repoint(tr, db, set, groups, views, dup, keep);
+                        renderer.EraseStacked((BlockReference)tr.GetObject(list[cluster[k]].Id, OpenMode.ForWrite, false, true), held);
+                        removed++;
+                    }
+
+                    renderer.Update(keeper, list[cluster[keepAt]].Grid.With(project.Grid)); // dọn block trục / bóng thừa cùng mã (bản COPY neo)
+                }
+            }
+
+            if (removed > 0)
+            {
+                warnings.Add($"Đã gộp {removed} lưới trục nằm chồng đúng chỗ lưới khác (giữ lưới khung mặt bằng đang dùng).");
+            }
+
+            if (pending > 0)
+            {
+                warnings.Add($"{pending} chỗ lưới trục chồng nhau có tên trục sửa chưa quét — chưa gộp; tab Đối tác › Quét file đang mở rồi áp, sau đó ⟳.");
+            }
+
+            return removed;
+        }
+
+        /// <summary>Khung mặt bằng / bộ dim / bộ tag / block nhóm đang trỏ chỗ đặt <paramref name="from"/> → trỏ <paramref name="to"/> (bộ dim / tag trùng loại thì bỏ).</summary>
+        private static void Repoint(Transaction tr, Database db, ViewSet set, List<(ObjectId Id, GroupBlockData Data)> groups, ViewRenderer views, long from, long to)
+        {
+            foreach ((ObjectId id, PlanView view) in set.Plans.Where(p => p.View.GridHandle == from))
+            {
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (EnvelopeStore.Read(tr, reference) is DataEnvelope envelope && ViewStorage.IsPlanView(envelope))
+                {
+                    PlanView raw = ViewStorage.PlanViews.Unwrap(envelope);
+                    raw.GridHandle = to;
+                    EnvelopeStore.Write(tr, reference, ViewStorage.PlanViews.Wrap(raw));
+                }
+
+                view.GridHandle = to;
+            }
+
+            RepointSets(tr, set.DimSets, views, from, to, dims: true);
+            RepointSets(tr, set.TagSets, views, from, to, dims: false);
+
+            foreach ((ObjectId id, GroupBlockData data) in groups.Where(g => g.Data.GridHandle == from))
+            {
+                data.GridHandle = to;
+                GroupBlockSpaces.Write(tr, id, data);
+            }
+        }
+
+        private static void RepointSets(Transaction tr, List<(ObjectId Id, AnnotationSet Set)> sets, ViewRenderer views, long from, long to, bool dims)
+        {
+            bool keeperHasOne = sets.Any(s => s.Set.GridHandle == to);
+            foreach ((ObjectId id, AnnotationSet annotation) in sets.Where(s => s.Set.GridHandle == from).ToList())
+            {
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (keeperHasOne)
+                {
+                    views.DropAnnotation(reference, annotation, dims); // lưới giữ lại đã có bộ cùng loại → bộ thứ hai sẽ vẽ chồng
+                    sets.RemoveAll(s => s.Id == id);
+                    continue;
+                }
+
+                annotation.GridHandle = to;
+                EnvelopeStore.Write(tr, reference, (dims ? AnnotationStorage.DimSets : AnnotationStorage.TagSets).Wrap(annotation));
+                keeperHasOne = true;
+            }
+        }
+
+        /// <summary>
+        /// Lưới của mỗi mặt bằng tầng mang tỷ lệ của tầng (B6c — bóng trục, dim / tag bám lưới vẽ theo đó): lệch → vẽ lại lưới đó. Lưới có chữ bóng sửa chưa quét / bản
+        /// COPY → giữ + báo. Trả số lưới đã vẽ lại. Gọi trong transaction, TRƯỚC khi vẽ lại khung nhìn / bộ chú thích.
+        /// </summary>
+        public static int FollowLevelScales(Transaction tr, Database db, ProjectModel project, ViewSet set, ProjectSettings settings, ICollection<string> warnings)
+        {
+            GridRenderer? renderer = null;
+            int count = 0;
+            var done = new HashSet<long>();
+            foreach ((ObjectId _, PlanView view) in set.Plans)
+            {
+                if (view.GridHandle == 0 || !done.Add(view.GridHandle) || !db.TryGetObjectId(new Handle(view.GridHandle), out ObjectId gridId) || gridId.IsErased
+                    || !(tr.GetObject(gridId, OpenMode.ForRead) is BlockReference reference) || !(GridReader.TryRead(tr, reference) is PlacedGrid placed))
+                {
+                    continue;
+                }
+
+                double want = LevelScales.PlanGrid(project, view.LevelId, view.Scale);
+                if (Math.Abs(placed.Scale - want) < 1e-9)
+                {
+                    continue;
+                }
+
+                if (ViewUpdater.HasPendingText(tr, reference) || GridAxisEditSync.HasPendingAxisText(tr, db, reference)
+                    || ToolBlocks.IsCopy(tr, db, reference, o => GridReader.TryRead(tr, o) != null))
+                {
+                    warnings.Add("Lưới trục của một mặt bằng có tên trục sửa chưa quét — chưa đổi theo tỷ lệ tầng; tab Đối tác › Quét file đang mở rồi áp.");
+                    continue;
+                }
+
+                placed.Scale = want;
+                reference.UpgradeOpen();
+                renderer ??= new GridRenderer(tr, db, settings);
+                renderer.Update(reference, placed);
+                count++;
+            }
+
+            foreach (string error in renderer?.Warnings.Distinct() ?? Enumerable.Empty<string>())
+            {
+                warnings.Add(error);
+            }
+
+            return count;
+        }
+
+        /// <summary>
         /// Vẽ lại mọi block lưới theo lưới chung (giữ gốc + góc riêng của từng block) + nhớ lưới dùng lần cuối. Block có chữ bóng sửa chưa quét
         /// (file đối tác) hoặc bản COPY chưa đồng bộ → giữ nguyên + báo (ADR-0011 nguyên tắc 4).
         /// </summary>

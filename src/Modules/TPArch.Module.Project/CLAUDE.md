@@ -33,7 +33,7 @@ thông tin chung, tầng & cao độ, lưới trục chung, (sắp có) khung nh
   `LocalSolids` dùng chung với mặt cắt), `Commands/ProjectCommands.Model3d.cs` (`TPA_3D_BUILD`, `TPA_3D_VIEW`: lưu góc nhìn 2D theo
   Document, đổi kiểu hiển thị bằng `VSCURRENT` qua SendStringToExecute). `ViewSet.Models`; ⟳ dựng lại sau cùng.
 - R6b (đã viết code, chờ build): dim + tag tự động — spec `docs/specs/project/annotations.md`. Core `Annotations.cs`;
-  `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim TPA_DIM_<tỷ lệ>; gán DimensionStyle SAU Add vì SetDatabaseDefaults
+  `Services/AnnotationRenderer.cs` (RotatedDimension + kiểu dim mẫu M-Dim_1.<tỷ lệ> (trước 11/11: TPA_DIM_<tỷ lệ>); gán DimensionStyle SAU Add vì SetDatabaseDefaults
   đặt về kiểu hiện hành), `Commands/ProjectCommands.Annotations.cs` (`TPA_DIM_AUTO`, `TPA_TAG_WALL`, `TPA_TAG_DOOR`; `TPA_TAG_AUTO` cũ =
   cả hai). `ViewSet.DimSets / TagSets`; ⟳ vẽ lại trước trích đoạn + bản vẽ kịch bản. 24/10: dim kiểu VN trong bóng trục, tag v2 T1
   (spec `tags-v2.md`); khung mặt bằng đọc bộ dim của lưới (`BottomDimReserve`); bản vẽ kịch bản chép bộ dim / tag theo gridHandle. Tag v2 T3 (25/10, ADR-0010): mỗi tag
@@ -124,7 +124,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   ký hiệu tag `ViewModels/TagTilesViewModel` đọc `ISettingsService`, bấm = `TpaCommandNames.TagSymbols`). Ký hiệu tag chuyển từ tab Tiêu chuẩn.
 - Triển khai phòng TK2–TK5 (02/11, ADR-0015, spec `docs/specs/project/room-deploy.md`): Core `Project/RoomDeploy.cs` (`tpa.roomdeploy`, block `TPA_TK_PHONG_`, không vân tay),
   `RoomDeployLayout.cs` (`RoomDeployRules.Build` → `RoomDeployDrawing`, dùng chung bản vẽ + xem trước), `RoomDeployPresets.cs`. `Services/RoomDeployRenderer.cs` (partial ViewRenderer:
-  `ReadDeploySource` gom phòng / khối `LocalSolids` / cửa / cos tầng trên, `AddPlanCopy` chép + XCLIP + lớp phủ kịch bản, `DrawDeployView` dim thật `TPA_DIM_<tỷ lệ>`;
+  `ReadDeploySource` gom phòng / khối `LocalSolids` / cửa / cos tầng trên, `AddPlanCopy` chép + XCLIP + lớp phủ kịch bản, `DrawDeployView` dim thật (kiểu dim mẫu M-Dim_1.<tỷ lệ> từ 11/11);
   `_textHeightOverride` = cao chữ theo tỷ lệ của bộ). `ViewSet.RoomDeploys`, ⟳ sau kịch bản. `Commands/ProjectCommands.RoomDeploy.cs` (`TPA_ROOM_DEPLOY`): tag phòng /
   polyline (phòng nháp) / khung → `Views/RoomDeployDialog` (+ `ViewModels/RoomDeployDialogViewModel`, `Views/RoomDeployPreview`) → dịch vụ `IWallBuilder` / `IRoomBuilder`
   (Abstractions, module Tường / Nội thất đăng ký) → khung (+ `ISheetPlacer`). Tab `Views/DeployView` + `DeployTabViewModel` (ô `PaletteTabIds.Deploy`). Mẫu:
@@ -135,7 +135,30 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `Services/RoomDeployWatcher` (bấm nét → tô sáng + chọn cấu kiện gốc; sau lệnh đổi block → `TPA_ROOM_DEPLOY_SYNC`). Chép trích đoạn / kịch bản bỏ qua nét `TPA_REPR`.
   Hình học Core `RoomDeployLayout.cs` (mặt bằng sinh từ dữ liệu, mặt cắt diện tường, khổ / tỷ lệ tự, viền); `Geometry/PolygonClip.cs` (`PolygonClip`, `LabelPlacement`).
   Bảng chia nhóm (cấu tạo sàn / trần, mặt cắt bật tắt riêng, khổ giấy, viền), `Views/RoomDeployPreview` tương tác (phóng / dời / chọn → `SelectedSource`).
-- TK13 (03/11): ký hiệu triển khai = block thuộc tính (`RoomDeployRenderer.InsertSymbol / EnsureSymbolBlock`, Core `DeploySymbol`), kiểu dim `EnsureDeployDimStyle` (`TPA_TK_DIM_`), cao chữ theo `RoomViewDrawing.Scale`; lệnh đặt một khung bản vẽ / hình khi `RoomDeploy.SheetPerView` (`deploy.SheetHandles`); xem trước nhiều tờ giấy (`SheetsOf`).
+- TK13 (03/11): ký hiệu triển khai = block thuộc tính (`RoomDeployRenderer.InsertSymbol / EnsureSymbolBlock`, Core `DeploySymbol`), kiểu dim `TPA_TK_DIM_` (11/11: bỏ, dùng kiểu dim mẫu chung — dòng cuối file), cao chữ theo `RoomViewDrawing.Scale`; lệnh đặt một khung bản vẽ / hình khi `RoomDeploy.SheetPerView` (`deploy.SheetHandles`); xem trước nhiều tờ giấy (`SheetsOf`).
 - Bóng trục block riêng (09/11, ADR-0020): Core `Grids/GridBubble.cs` (kích thước mm giấy, `GridBubbleRef` `tpa.gridbubble`), Cad `Grids/GridBubbleBlocks` (block `TPA_BONG_TRUC_`
   1:1 Uniform, Scale = tỷ lệ). `GridRenderer.RenderAxes` chèn / đặt lại bóng, `SweepBubbles` dọn bóng thừa; `GridAxisRef.Bubbles` giữ handle. Đồng bộ `GridAxisEditSync`
   (`Names` đọc chữ bóng, `BubblesChanged`), bộ áp `GridAxisPartnerApplier(BimKinds.GridBubble)`. Mặt cắt / trích đoạn `ViewRenderer.AddGridBubble`; bộ triển khai `DeploySymbol.GridBubble`.
+- Block nhóm B1 + B2 (11/11, ADR-0022, spec room-deploy "Ghi chú B1 + B2"): lệnh `TPA_GROUP_PACK` / `TPA_GROUP_UNPACK` (`Commands/ProjectCommands.GroupBlocks.cs`,
+  `Services/GroupBlockPacker`); Cad `GroupBlockSpaces` (định nghĩa giữ toạ độ thật). Bộ đọc mô hình MỚI phải duyệt `GroupBlockSpaces.ModelEntities` / `SpaceEntities` /
+  `IsModelSpace`, không chỉ Model / IsLayout. Chú thích (khung, dim, tag, ký hiệu) vẫn ở Model.
+- Kiểu dim mẫu (11/11, spec annotations.md "Kiểu dim mẫu"): `AnnotationRenderer.EnsureDimStyle` = `TPArch.Cad.AutoCAD.DimStyles.Ensure` (Core `DimStyleSpec`, `settings.Dim.Style`) cho MỌI dim
+  (dim tự động + triển khai); kiểu có sẵn cùng tên dùng nguyên. `DimStyles.PurgeLegacy` cuối ⟳ (`UpdateAll`) + `TPA_DIM_AUTO`. Dim triển khai phía dưới lùi `RoomDeployRules.BottomDimTextRoom`.
+- Block nhóm B4 (12/11, spec room-deploy "Ghi chú B4"): mặt bằng triển khai theo block nhóm — `RoomDeployRenderer.ReadGroupBlocks` (tầng phòng + lưới chứa phòng; đang sửa →
+  bản chụp), `GroupInsert` (biến đổi như hình, XCLIP + `DetailRenderer.CloneClipped` — bản chèn cấp ngoài cùng PHẢI chép lại mới cắt trong phiên), Core `RoomViewDrawing.Clip / Groups`.
+- Block nhóm B5 (16/11, spec room-deploy "Ghi chú B5"): mặt cắt phòng = block `viewKind = section` (`Services/SectionBlockRenderer`, Core `SectionBlocks.cs`) — `GroupBlockSpaces.Read`
+  KHÔNG trả block mặt cắt (dùng `SectionDefinitions` / `ReadAny`). Lệch → `SectionMatchNotice` + `TPA_DEPLOY_MATCH`. Lệnh tự vẽ lại chú thích mới → `EditSync.DeferDuringBlockEdit`.
+- B6a / B6b (16/11, spec room-deploy "Ghi chú B6a + B6b"): bộ triển khai Tự = khổ chuẩn + tỷ lệ chung (Core `CommonSheet`); khung tên đi theo hình — `RoomDeploy.SheetLayout` ghi mỗi lần vẽ,
+  lệnh gọi `Services/DeploySheets.DeploySheetSync.Sync` SAU giao dịch; `DeploySheetContent` (ISheetContent) cho mini panel khung tên. Lệnh mới vẽ lại bộ → nhớ gọi Sync.
+- B6c1 (17/11, spec room-deploy "Ghi chú B6c1"): mỗi tầng một tỷ lệ — Core `LevelScales`, `BuildingLevel.Scale`, `PlacedGrid.Scale`. Vẽ chú thích của một hình theo tỷ lệ riêng:
+  `using (AtScale(s))` trong ViewRenderer (đổi `_settings`, `_base` = Cài đặt gốc); bán kính bóng của một lưới = `GridRenderer.BubbleRadius(settings, placed)` — KHÔNG dùng
+  `BubbleRadius(settings)` cho lưới đã đặt. `GridSync.FollowLevelScales` đầu `UpdateAll`. ISheetContent đăng ký là `Services/PlanSheetContent.ProjectSheetContent` (bộ triển khai →
+  mặt bằng tầng). Ghi danh sách tầng từ tab / bảng tầng → `LevelScales.KeepStored`.
+- B6c2 (17/11): chỗ nào ĐỔI tỷ lệ tầng phải gọi `TPArch.Cad.AutoCAD.LevelScaleFollowers.Redraw(tr, db, settings, levelId, warnings)` trong cùng giao dịch, SAU khi ghi khung
+  công trình, TRƯỚC `ViewUpdater.UpdateAll` (hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng của tầng).
+- B6c3a (17/11): bản chép có tỷ lệ riêng (kịch bản) — chú thích sinh từ dữ liệu VẼ LẠI "chỉ hình" (`GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims`), chú thích chép
+  phóng / thu (`ScenarioRenderer.ScaleCopiedAnnotations`); KHÔNG sửa định nghĩa block dùng chung (block nhóm → chép nội dung vào block con). Block ẩn danh lồng nhiều tầng phải dọn
+  đệ quy khi vẽ lại (`DetailRenderer.EraseAnonymous`). `PlanSheetContent` = bảng nhỏ cho khung có hình chính là mặt bằng tầng HOẶC kịch bản.
+- Lưới chồng (23/11, spec grid-v2 "Ghi chú lưới chồng"): KHÔNG tạo chỗ đặt lưới đè lên chỗ đặt có sẵn (Core `GridStacking.AnyAt`); ⟳ gộp chỗ đặt chồng (`GridSync.RemoveStacked`
+  đầu `ViewUpdater.UpdateAll`, trỏ khung / bộ dim / bộ tag / block nhóm sang chỗ giữ lại). Bản chép trục đè đúng chỗ bị bỏ (Core `GridAxisSync.StackedCopiesRemoved`).
+

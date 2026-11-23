@@ -19,7 +19,7 @@ namespace TPArch.Module.Project.Services
 {
     /// <summary>
     /// Chú thích tự động của một mặt bằng (R6b, spec docs/specs/project/annotations.md): bộ dim (3 lớp mỗi phía, dim AutoCAD thật theo
-    /// kiểu dim TPA_DIM_&lt;tỷ lệ&gt;) và bộ tag (mã kiểu tường có khung, mã kiểu cửa). Block đặt tại gốc + góc của lưới, nội dung toạ độ lưới,
+    /// kiểu dim mẫu M-Dim_1.&lt;tỷ lệ&gt;) và bộ tag (mã kiểu tường có khung, mã kiểu cửa). Block đặt tại gốc + góc của lưới, nội dung toạ độ lưới,
     /// đọc tường thuộc lưới đó (tâm nằm trong khung bao lưới). ⟳ = vẽ lại, bám lưới nếu người dùng dời mặt bằng.
     /// </summary>
     internal sealed partial class ViewRenderer
@@ -27,10 +27,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Lưới có khung bao chứa điểm (toàn cục), kèm id block lưới.</summary>
         public (ObjectId Id, PlacedGrid Grid)? GridAt(Vector2 point)
         {
-            double radius = GridRenderer.BubbleRadius(_settings);
             foreach (var entry in AllGrids())
             {
-                if (ViewRules.Contains(entry.Grid, radius, point))
+                if (ViewRules.Contains(entry.Grid, GridRenderer.BubbleRadius(_base, entry.Grid), point))
                 {
                     return entry;
                 }
@@ -54,6 +53,35 @@ namespace TPArch.Module.Project.Services
             EnvelopeStore.Write(_tr, reference, (dims ? AnnotationStorage.DimSets : AnnotationStorage.TagSets).Wrap(set));
             return id;
         }
+
+        /// <summary>
+        /// Bộ dim CHỈ HÌNH (không dữ liệu bộ dim) vẽ vào <paramref name="owner"/> theo tỷ lệ <see cref="PlacedGrid.Scale"/> của <paramref name="placed"/> — bản chép có tỷ lệ
+        /// riêng (kịch bản B6c3). Trả đoạn thò trục cần cho dim ở tỷ lệ đó (người gọi vẽ lưới chỉ hình theo) — không cảnh báo "chạy lại Dim tự động".
+        /// </summary>
+        internal GridOverhangNeeds AddPlainDims(BlockTableRecord owner, AnnotationSet set, PlacedGrid placed)
+        {
+            BlockTableRecord block = NewBlock();
+            var reference = new BlockReference(placed.Origin.ToPoint3d(), block.ObjectId) { Rotation = placed.Angle };
+            reference.SetDatabaseDefaults(_db);
+            reference.LayerId = Layer(LayerIds.Dim);
+            _tr.AppendTo(owner, reference);
+            reference.SetByLayer();
+            var needs = new GridOverhangNeeds();
+            _plainDimNeeds = needs;
+            try
+            {
+                FillAnnotation(block, set, true, placed);
+            }
+            finally
+            {
+                _plainDimNeeds = null;
+            }
+
+            return needs;
+        }
+
+        /// <summary>Đang vẽ bộ dim chỉ hình (<see cref="AddPlainDims"/>): đoạn thò cần ghi vào đây, không vào <see cref="DimOverhangNeeds"/>, không cảnh báo.</summary>
+        private GridOverhangNeeds? _plainDimNeeds;
 
         /// <summary>Vẽ lại theo mô hình + bám vị trí / góc lưới. Lưới đã xóa → giữ nguyên + cảnh báo.</summary>
         public void UpdateAnnotation(BlockReference reference, AnnotationSet set, bool dims)
@@ -87,6 +115,14 @@ namespace TPArch.Module.Project.Services
 
         private void FillAnnotation(BlockTableRecord block, AnnotationSet set, bool dims, PlacedGrid placed)
         {
+            using (AtScale(placed.Scale)) // B6c: dim / tag theo tỷ lệ của lưới (= tỷ lệ tầng)
+            {
+                FillAnnotationAtScale(block, set, dims, placed);
+            }
+        }
+
+        private void FillAnnotationAtScale(BlockTableRecord block, AnnotationSet set, bool dims, PlacedGrid placed)
+        {
             List<Wall> walls = PlanWalls(placed);
             if (dims)
             {
@@ -114,11 +150,19 @@ namespace TPArch.Module.Project.Services
             ObjectId style = EnsureDimStyle(scale);
             ObjectId layer = Layer(LayerIds.Dim);
             double foot = space; // chân đường gióng dài 1 × dimspace về phía công trình (người dùng 24/10)
-            double t = TextHeight;
+            double t = DimStyles.TextHeight(_tr, style, TextHeight); // cỡ chữ THẬT của kiểu dim (kiểu có sẵn trong bản vẽ có thể khác mẫu)
             GridOverhangNeeds need = AnnotationRules.RequiredAxisOverhangs(local, chains, space, options);
             AnnotationRules.RequiredFanOverhangs(local, fans, space, need, options);
-            DimOverhangNeeds.Raise(need);
-            if (need.Short(local, AnnotationRules.Merge))
+            if (_plainDimNeeds != null)
+            {
+                _plainDimNeeds.Raise(need);
+            }
+            else
+            {
+                DimOverhangNeeds.Raise(need);
+            }
+
+            if (_plainDimNeeds is null && need.Short(local, AnnotationRules.Merge))
             {
                 Warnings.Add("Dim tự động: đoạn thò trục chưa đủ để dim nằm trong bóng trục — chạy lại ⊢ Dim tự động để tool tự chỉnh đoạn thò.");
             }
@@ -216,6 +260,18 @@ namespace TPArch.Module.Project.Services
                     InsertTag(set, placed, door, doorLayer, symbols.For(kind), values);
                 }
             }
+        }
+
+        /// <summary>Bỏ hẳn một bộ dim / tag (vd. bộ thứ hai trên lưới chồng vừa gộp): tag của bộ + block reference bộ.</summary>
+        internal void DropAnnotation(BlockReference reference, AnnotationSet set, bool dims)
+        {
+            if (!dims)
+            {
+                EraseTags(set);
+            }
+
+            reference.UpgradeOpen();
+            reference.Erase();
         }
 
         /// <summary>Xóa các tag bộ này vẽ lần trước (chỉ đối tượng còn đúng là tag của bộ này — handle cũ có thể đã thành thứ khác).</summary>
@@ -407,52 +463,17 @@ namespace TPArch.Module.Project.Services
             return blockId;
         }
 
-        /// <summary>Kiểu dim của tool theo tỷ lệ: chữ 2,5 mm trên đường dim, gạch chéo 1 mm, số nguyên mm, chữ theo kiểu chữ hiện hành.</summary>
-        private ObjectId EnsureDimStyle(double scale)
-        {
-            string name = "TPA_DIM_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
-            var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
-            if (table.Has(name))
-            {
-                return table[name];
-            }
-
-            var style = new DimStyleTableRecord
-            {
-                Name = name,
-                Dimscale = scale,
-                Dimtxt = 2.5,
-                Dimtsz = 1.0,
-                Dimasz = 1.0,
-                Dimdle = 1.0,
-                Dimexo = 0.6,
-                Dimexe = 1.2,
-                Dimgap = 0.8,
-                Dimdec = 0,
-                Dimtad = 1,
-                Dimtix = true,
-                Dimtih = false,
-                Dimtoh = false,
-                Dimlunit = 2,
-                Dimzin = 8,
-                Dimtxsty = _db.Textstyle,
-            };
-            table.UpgradeOpen();
-            ObjectId id = table.Add(style);
-            _tr.AddNewlyCreatedDBObject(style, true);
-            return id;
-        }
+        /// <summary>Kiểu dim mẫu theo tỷ lệ (M-Dim_1.&lt;tỷ lệ&gt; — người dùng chốt 11/11); bản vẽ có sẵn kiểu cùng tên → dùng nguyên.</summary>
+        private ObjectId EnsureDimStyle(double scale) => DimStyles.Ensure(_tr, _db, _settings.Dim?.Style ?? new DimStyleSpec(), scale);
 
         /// <summary>Tường có tâm (đoạn đầu) nằm trong khung bao của lưới — đổi sang toạ độ lưới.</summary>
         private List<Wall> PlanWalls(PlacedGrid placed)
         {
             var result = new List<Wall>();
-            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(_settings)); // khung bao tính một lần
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            Func<Vector2, bool> inside = ViewRules.Containment(placed, GridRenderer.BubbleRadius(_base, placed)); // khung bao tính một lần
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim (ADR-0021)
-            foreach (ObjectId id in model)
+            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db)) // + block nhóm (ADR-0022)
             {
                 if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {

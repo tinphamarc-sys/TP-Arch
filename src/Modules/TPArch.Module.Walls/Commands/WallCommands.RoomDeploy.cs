@@ -61,6 +61,56 @@ namespace TPArch.Module.Walls.Commands
             return true;
         }
 
+        /// <summary>Đặt lại cửa: tâm chiếu lên tim tường (B5 — cho khớp theo mặt cắt), rộng / cao / bậu như cho.</summary>
+        internal static bool PlaceOpeningFor(string wallId, string openingId, Vector2 center, double width, double height, double sill, out string error)
+        {
+            error = string.Empty;
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null)
+            {
+                return false;
+            }
+
+            if (!(width > 0) || !(height > 0) || sill < 0)
+            {
+                error = "rộng / cao phải dương, bậu ≥ 0.";
+                return false;
+            }
+
+            ProjectSettings settings = WallsRuntime.Settings.GetCurrent();
+            var warnings = new List<string>();
+            bool found = false;
+            Render(doc.Database, settings, r =>
+            {
+                Transaction tr = doc.Database.TransactionManager.TopTransaction;
+                WallItem? item = WallSelection.All(tr, doc.Database, warnings).FirstOrDefault(i => i.Wall.Id == wallId);
+                WallOpening? opening = item?.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
+                List<Vector2> path = item is null ? new List<Vector2>() : Polyline2.RemoveDuplicates(item.Wall.Points, item.Wall.Closed);
+                if (item is null || opening is null || path.Count < 2)
+                {
+                    return;
+                }
+
+                var frame = new WallPathFrame(path, item.Wall.Closed);
+                double station = frame.Project(center, out _);
+                opening.Station = frame.Total > width ? Math.Min(frame.Total - (width / 2), Math.Max(width / 2, station)) : frame.Total / 2; // trong chiều dài tường
+                opening.Width = width;
+                opening.Height = height;
+                opening.SillHeight = sill;
+                r.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite), item.Wall);
+                found = true;
+            });
+
+            if (!found)
+            {
+                error = "không thấy cửa / tường (đã xóa?).";
+                return false;
+            }
+
+            AutoJoin(doc.Editor, doc.Database, settings);
+            return true;
+        }
+
         internal static bool EditOpeningFor(string wallId, string openingId, double width, double height, double sill, out string error)
         {
             error = string.Empty;
@@ -119,10 +169,16 @@ namespace TPArch.Module.Walls.Commands
 
         public IReadOnlyList<WallType> WallTypes() => WallsRuntime.Types?.Types ?? new List<WallType>();
 
-        public bool BuildAround(IReadOnlyList<Vector2> points, IReadOnlyList<double> bulges, string wallTypeId, out string error) =>
-            WallCommands.BuildAroundFor(points, bulges, wallTypeId, out error);
+        public bool BuildAround(IReadOnlyList<Vector2> points, IReadOnlyList<double> bulges, string wallTypeId, out string error)
+        {
+            WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đã đóng block → mở để tường mới vào block khi Lưu
+            return WallCommands.BuildAroundFor(points, bulges, wallTypeId, out error);
+        }
 
         public bool EditOpening(string wallId, string openingId, double width, double height, double sill, out string error) =>
             WallCommands.EditOpeningFor(wallId, openingId, width, height, sill, out error);
+
+        public bool PlaceOpening(string wallId, string openingId, Vector2 center, double width, double height, double sill, out string error) =>
+            WallCommands.PlaceOpeningFor(wallId, openingId, center, width, height, sill, out error);
     }
 }

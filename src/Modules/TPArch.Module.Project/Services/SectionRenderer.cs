@@ -349,12 +349,10 @@ namespace TPArch.Module.Project.Services
         /// <summary>Khối đứng của mọi tường / cột / dầm / sàn cấp ngoài cùng trong Model (mỗi cấu kiện một nhóm, toạ độ thật).</summary>
         private IEnumerable<List<SectionSolid>> ReadSolids()
         {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
             Autodesk.AutoCAD.Runtime.RXClass curveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve)); // tường nét rời: nét tim (ADR-0021)
             var result = new List<List<SectionSolid>>();
-            foreach (ObjectId id in model)
+            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db)) // + block nhóm (ADR-0022)
             {
                 if (!id.ObjectClass.IsDerivedFrom(referenceClass) && !id.ObjectClass.IsDerivedFrom(curveClass))
                 {

@@ -188,31 +188,32 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        private static double TextHeight() => TempDimDisplay.DefaultTextHeight();
-
         /// <summary>Dim tạm tới tường song song hai phía (chỉ khi chọn MỘT tường thẳng).</summary>
         private static void ShowWallDims(Document doc, long handle)
         {
             List<TempDim> dims = new List<TempDim>();
+            string? level = null;
             if (handle != 0)
             {
                 using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
                 {
+                    level = TempDimService.LevelOf(tr, doc.Database, handle);
                     dims = TempDimService.ForWall(tr, doc.Database, handle);
                     tr.Commit();
                 }
             }
 
-            TempDimDisplay.Show(dims, TextHeight());
+            TempDimDisplay.Show(dims, TempDimDisplay.DefaultTextHeight(level)); // cỡ chữ theo tỷ lệ tầng của tường (B6c2)
         }
 
         /// <summary>Dim tạm từ hai mép cửa tới nách / vật cản gần nhất.</summary>
         private static void ShowDoorDims(Document doc, long wallHandle, string openingId)
         {
-            double textHeight = TextHeight();
+            double textHeight;
             List<TempDim> dims;
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
+                textHeight = TempDimDisplay.DefaultTextHeight(TempDimService.LevelOf(tr, doc.Database, wallHandle)); // tỷ lệ tầng của tường (B6c2)
                 dims = TempDimService.ForDoor(tr, doc.Database, wallHandle, openingId, textHeight)?.Dims ?? new List<TempDim>();
                 tr.Commit();
             }

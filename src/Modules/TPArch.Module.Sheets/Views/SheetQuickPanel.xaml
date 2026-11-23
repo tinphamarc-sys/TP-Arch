@@ -1,0 +1,63 @@
+<UserControl x:Class="TPArch.Module.Sheets.Views.SheetQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Mini panel khung bản vẽ (B6b, spec docs/specs/project/room-deploy.md mục "B6"). DataContext = SheetQuickViewModel.
+    Khổ / Hướng / Tỷ lệ riêng bản vẽ đang chọn; "Tự" (chỉ khi hình có cách tự chọn) làm mờ ba ô. Đổi ô = áp ngay.
+    Khung mặt bằng tầng / kịch bản / mặt cắt KHÔNG có ô Tự (người dùng chốt 17/11, B6c): hình không vừa → dòng nhắc vàng có icon, tool không tự đổi.
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="84" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <CheckBox Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource Tpa.CheckBox}" Focusable="False" Content="Tự chọn khổ và tỷ lệ"
+              IsChecked="{Binding Auto}" Margin="0,0,0,6"
+              Visibility="{Binding CanAuto, Converter={StaticResource BoolToVisibility}}"
+              ToolTip="Theo bộ: khổ chuẩn, tỷ lệ chung" />
+
+    <TextBlock Grid.Row="1" Text="Khổ" Style="{StaticResource Lbl}" />
+    <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Focusable="False" ItemsSource="{Binding Papers}"
+              SelectedItem="{Binding SelectedPaper}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed" />
+
+    <TextBlock Grid.Row="2" Text="Hướng" Style="{StaticResource Lbl}" />
+    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6" IsEnabled="{Binding Manual}">
+      <UniformGrid Columns="2">
+        <RadioButton GroupName="sheetOrientation" Content="Ngang" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsLandscape}" />
+        <RadioButton GroupName="sheetOrientation" Content="Dọc" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsPortrait}" />
+      </UniformGrid>
+    </Border>
+
+    <TextBlock Grid.Row="3" Text="Tỷ lệ" Style="{StaticResource Lbl}" />
+    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Focusable="False" ItemsSource="{Binding Scales}"
+              SelectedItem="{Binding SelectedScale}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed" />
+
+    <!-- Hình không vừa khổ → nhắc, không tự đổi (B6c câu 5) -->
+    <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
+      <Path DockPanel.Dock="Left" Width="20" Height="20" Stretch="None" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            VerticalAlignment="Top" Margin="-4,-4,-2,-4" RenderTransformOrigin="0.5,0.5" Data="{StaticResource Tpa.Icon.Warn}" Stroke="{DynamicResource Tpa.Warn}">
+        <Path.RenderTransform>
+          <ScaleTransform ScaleX="0.65" ScaleY="0.65" />
+        </Path.RenderTransform>
+      </Path>
+      <TextBlock Style="{StaticResource Tpa.Text.Base}" FontSize="11" Foreground="{DynamicResource Tpa.Warn}" TextWrapping="Wrap" Text="{Binding Hint}" />
+    </DockPanel>
+  </Grid>
+</UserControl>

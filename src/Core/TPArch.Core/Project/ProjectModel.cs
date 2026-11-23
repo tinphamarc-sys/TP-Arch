@@ -128,6 +128,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "note", Order = 7)]
         public string Note { get; set; } = null!;
 
+        /// <summary>Mã dự án viết tắt (không dấu) — phần {DA} của tên block nhóm (ADR-0022); trống → rút từ <see cref="Name"/>.</summary>
+        [DataMember(Name = "code", Order = 8)]
+        public string Code { get; set; } = null!;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -141,6 +145,7 @@ namespace TPArch.Core.Project
             Company ??= string.Empty;
             Author ??= string.Empty;
             Note ??= string.Empty;
+            Code ??= string.Empty;
         }
 
         private void SetDefaults()
@@ -152,6 +157,7 @@ namespace TPArch.Core.Project
             Company = string.Empty;
             Author = string.Empty;
             Note = string.Empty;
+            Code = string.Empty;
         }
     }
 
@@ -187,6 +193,13 @@ namespace TPArch.Core.Project
         /// <summary>Cao dầm riêng của tầng (mm); &lt; 0 = theo cao dầm mặc định của công trình.</summary>
         [DataMember(Name = "beamDepth", Order = 4)]
         public double BeamDepth { get; set; }
+
+        /// <summary>
+        /// Tỷ lệ riêng của tầng 1:n (B6c — chú thích mặt bằng tầng vẽ theo tỷ lệ này); 0 = tỷ lệ bản vẽ ở Cài đặt (<see cref="LevelScales"/>). Thêm trường có mặc định
+        /// → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "scale", Order = 5, EmitDefaultValue = false)]
+        public double Scale { get; set; }
 
         public BuildingLevel Clone() => (BuildingLevel)MemberwiseClone();
 

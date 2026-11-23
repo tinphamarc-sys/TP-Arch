@@ -37,6 +37,7 @@ namespace TPArch.Module.Walls
         public void Initialize(ITpaHost host)
         {
             WallsRuntime.Logger = host.Logger;
+            WallsRuntime.Host = host;
             ISettingsService? settings = host.GetService<ISettingsService>();
             if (settings is null)
             {
@@ -140,6 +141,7 @@ namespace TPArch.Module.Walls
             // ADR-0011 I3: cửa là block riêng → sửa bằng lệnh AutoCAD thì đồng bộ vào tường; bộ áp file đối tác cho cửa.
             _syncWatcher = new OpeningSyncWatcher();
             PartnerAppliers.Register(new DoorPartnerApplier());
+            TPArch.Cad.AutoCAD.LevelScaleFollowers.Register(new WallLevelScaleFollower()); // B6c2: tỷ lệ tầng đổi → hatch tường của tầng vẽ lại
             PartnerAppliers.Register(new WallPartnerApplier()); // I4: tường là block có tên + thuộc tính; W4b: + dòng tường từ vùng gộp bị sửa
             PartnerAppliers.Register(new WallRegionPartnerApplier()); // W4b: dòng "Vùng tường" chưa hiểu / bị xóa / bị chép
             PartnerChangeSources.Register(new WallRegionPartnerSource()); // W4b: quét vùng gộp bị sửa (không có vân tay)

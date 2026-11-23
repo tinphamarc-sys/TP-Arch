@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD.Walls;
 using TPArch.Core.Geometry;
@@ -209,7 +210,7 @@ namespace TPArch.Module.Walls.Services
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
             foreach (ObjectId blockId in table)
             {
-                if (!((BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead)).IsLayout)
+                if (!GroupBlockSpaces.IsModelSpace(tr, blockId)) // Model / Layout + block nhóm (ADR-0022)
                 {
                     continue;
                 }
@@ -253,8 +254,8 @@ namespace TPArch.Module.Walls.Services
             return regions;
         }
 
-        private static bool IsLayout(Transaction tr, ObjectId spaceId) =>
-            !spaceId.IsNull && !spaceId.IsErased && tr.GetObject(spaceId, OpenMode.ForRead) is BlockTableRecord space && space.IsLayout;
+        /// <summary>Model / Layout hoặc định nghĩa block nhóm (ADR-0022).</summary>
+        private static bool IsLayout(Transaction tr, ObjectId spaceId) => GroupBlockSpaces.IsModelSpace(tr, spaceId);
 
         /// <summary>Đỉnh + bulge của polyline phẳng (null nếu không phải polyline 2D trên mặt XY).</summary>
         private static IReadOnlyList<BulgePoint>? Vertices(DBObject obj)
@@ -292,7 +293,7 @@ namespace TPArch.Module.Walls.Services
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-                if (!block.IsLayout)
+                if (!block.IsLayout && !GroupBlockSpaces.IsGroup(tr, blockId)) // + block nhóm (ADR-0022)
                 {
                     continue;
                 }

@@ -26,6 +26,10 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "spacingByScale", Order = 2)]
         public Dictionary<string, double> SpacingByScale { get; set; } = null!;
 
+        /// <summary>Kiểu dim mẫu (M-Dim_1.&lt;tỷ lệ&gt;) cho mọi dim tool vẽ.</summary>
+        [DataMember(Name = "style", Order = 3)]
+        public DimStyleSpec Style { get; set; } = null!;
+
         /// <summary>dimspace (mm bản vẽ) cho tỷ lệ 1:<paramref name="scale"/>.</summary>
         public double Spacing(double scale)
         {
@@ -42,12 +46,17 @@ namespace TPArch.Core.Settings
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => SpacingByScale ??= new Dictionary<string, double>();
+        private void OnDeserialized(StreamingContext context)
+        {
+            SpacingByScale ??= new Dictionary<string, double>();
+            Style ??= new DimStyleSpec();
+        }
 
         private void SetDefaults()
         {
             SpacingPaper = 7;
             SpacingByScale = new Dictionary<string, double> { ["100"] = 700 };
+            Style = new DimStyleSpec();
         }
     }
 }

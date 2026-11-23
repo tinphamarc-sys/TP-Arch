@@ -27,6 +27,7 @@ namespace TPArch.Module.Interior.Commands
         {
             RoomCommands.RunShared("đặt đồ nội thất", (doc, ed, settings) =>
             {
+                InteriorRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 (string Id, string Name, double Bottom, double Top) level = InteriorRuntime.CurrentLevel();
                 List<Segment2> faces = db.Run(tr => RoomRenderer.FaceLines(tr, db, level.Id).Lines);

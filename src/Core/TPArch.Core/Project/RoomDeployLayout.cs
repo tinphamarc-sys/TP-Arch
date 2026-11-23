@@ -68,6 +68,11 @@ namespace TPArch.Core.Project
 
         /// <summary>Chỉ vẽ ở ô xem trước.</summary>
         public bool PreviewOnly { get; }
+
+        /// <summary>
+        /// Nét đo được của mặt cắt phòng (B5, <see cref="SectionMeasures"/>): "&lt;đích&gt;@&lt;toạ độ lúc vẽ&gt;" — đọc ngược sửa tay (cao trần, lớp, ô cửa); rỗng = không.
+        /// </summary>
+        public string Measure { get; set; } = string.Empty;
     }
 
     /// <summary>Vùng hatch kín (một lớp cấu tạo / một vật liệu): vòng đầu là biên ngoài, các vòng sau là lỗ. Mẫu rỗng = chỉ viền (vật liệu chưa có hatch).</summary>
@@ -91,6 +96,9 @@ namespace TPArch.Core.Project
         public bool Solid { get; set; }
 
         public DeploySource Source { get; set; }
+
+        /// <summary>Chỉ vẽ ở ô xem trước (mặt bằng theo block nhóm — hatch tường nằm trong block, ADR-0022 B4).</summary>
+        public bool PreviewOnly { get; set; }
 
         public IReadOnlyList<Vector2> Outer => Loops.Count > 0 ? Loops[0] : (IReadOnlyList<Vector2>)Array.Empty<Vector2>();
     }
@@ -502,6 +510,12 @@ namespace TPArch.Core.Project
         public double WallMargin { get; set; } = 250;
 
         public string LevelName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Nhóm block tầng đã đóng của tầng phòng (<see cref="GroupBlockGroups"/>: TUONG / TRUC / VATDUNG — ADR-0022 B4). Có → mặt bằng triển khai = bản chèn các block này
+        /// cắt theo đường bao (<see cref="RoomViewDrawing.Clip"/>), nét tường / đồ chỉ để xem trước; rỗng = vẽ nét như cũ.
+        /// </summary>
+        public List<string> GroupBlocks { get; set; } = new List<string>();
     }
 
     /// <summary>Một hình trong khung triển khai (toạ độ cục bộ; vị trí trong khung = điểm + <see cref="Offset"/>).</summary>
@@ -559,6 +573,18 @@ namespace TPArch.Core.Project
         public Dictionary<int, Segment2> EdgeSegments { get; } = new Dictionary<int, Segment2>();
 
         public DeployPolyline? Frame { get; set; }
+
+        /// <summary>Đường bao cắt (cục bộ, bo góc) của mặt bằng theo block nhóm (ADR-0022 B4) — XCLIP các bản chèn <see cref="Groups"/>; null = mặt bằng vẽ nét.</summary>
+        public DeployPolyline? Clip { get; set; }
+
+        /// <summary>Nhóm block tầng chèn vào hình (TUONG, TRUC, VATDUNG — theo loại hình); rỗng = không chèn.</summary>
+        public List<string> Groups { get; } = new List<string>();
+
+        /// <summary>Mặt cắt phòng: ánh xạ X / Y của hình ↔ mô hình (B5 — đọc ngược sửa tay); null = mặt bằng.</summary>
+        public SectionMapping? Mapping { get; set; }
+
+        /// <summary>Mặt cắt phòng: gốc block mặt cắt (cục bộ) = trục đầu tiên bên trái × cos sàn hoàn thiện (Y = 0); không trục → mép trái thông thủy (B5).</summary>
+        public Vector2 BlockOrigin { get; set; }
 
         public DeployTitle? TitleBlock { get; set; }
 
@@ -657,8 +683,20 @@ namespace TPArch.Core.Project
         /// <summary>Lệch hướng cạnh cũ so với hướng nhìn đã lưu tối đa để giữ cạnh (độ).</summary>
         public const double KeepAngle = 20;
 
+        /// <summary>
+        /// Dim phía dưới hình: số nằm GIỮA đường dim và hình (DIMTAD = trên) → đường dim lùi thêm (× cao chữ) cho chữ 2,5 mm + khoảng hở 1 mm của kiểu dim mẫu
+        /// M-Dim (người dùng chốt 11/11) không chạm mép hình. Dim bên trái chữ quay ra ngoài, không cần.
+        /// </summary>
+        public const double BottomDimTextRoom = 0.5;
+
         /// <summary>Chiều cao mặt cắt mặt bằng phòng (trên sàn hoàn thiện).</summary>
         public const double PlanCutHeight = 1000;
+
+        /// <summary>
+        /// Khoảng đều d giữa các lớp quanh mặt bằng theo block nhóm (mm giấy, = khoảng hàng dim DIMDLI của kiểu dim mẫu): mặt ngoài tường → đường bao (chỉnh ở mini panel
+        /// nét đứt) → hàng dim 1 cách 1d → mỗi hàng sau +1d → đầu nét trục (bóng) cách hàng dim ngoài cùng 1d (người dùng chốt 11/11, ADR-0022 câu 5).
+        /// </summary>
+        public const double LayerSpacingPaper = 7;
 
         /// <summary>Tỷ lệ chuẩn thử khi tự chọn tỷ lệ (lớn → nhỏ).</summary>
         public static readonly IReadOnlyList<double> StandardScales = new double[] { 20, 25, 30, 50, 75, 100 };
@@ -837,6 +875,12 @@ namespace TPArch.Core.Project
             }
 
             double paper = paperTextHeight > 0 ? paperTextHeight : 2.5;
+            if (deploy.AutoScale && deploy.Paper.Length == 0)
+            {
+                deploy = deploy.Clone(); // Tự mà chưa chọn khổ → khổ chuẩn A3 (B6a), không đổi bộ của bên gọi
+                deploy.Paper = RoomDeploy.DefaultPaper;
+            }
+
             if (deploy.SheetPerView)
             {
                 return BuildPerSheet(input, deploy, templates, paper);
@@ -954,11 +998,21 @@ namespace TPArch.Core.Project
         /// </summary>
         private static RoomDeployDrawing BuildPerSheet(RoomDeployInput input, RoomDeploy deploy, IReadOnlyList<(string Id, string Name)>? templates, double paper)
         {
-            List<double> scales = deploy.AutoScale && deploy.Paper.Length > 0
-                ? StandardScales.ToList()
-                : new List<double> { deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale };
-            List<RoomDeployDrawing> builds = scales.Select(scale => BuildAt(input, deploy, templates, paper, scale)).ToList();
-            RoomDeployDrawing basis = builds[0];
+            var builds = new Dictionary<double, RoomDeployDrawing>();
+            RoomDeployDrawing At(double s)
+            {
+                if (!builds.TryGetValue(s, out RoomDeployDrawing? built))
+                {
+                    built = BuildAt(input, deploy, templates, paper, s);
+                    builds[s] = built;
+                }
+
+                return built;
+            }
+
+            // B6a (người dùng chốt 16/11): khổ chuẩn cố định, tỷ lệ CHUNG chi tiết nhất mà mọi hình (trừ hình có khổ / tỷ lệ riêng) đều vừa; không vừa ở 1/100 → khổ lớn hơn.
+            (string commonPaper, double common, bool commonFits) = CommonSheet(deploy, At);
+            RoomDeployDrawing basis = At(common);
             var result = new RoomDeployDrawing { Layout = RoomDeployLayouts.Normalize(deploy.Layout) };
             result.Elevations.AddRange(basis.Elevations);
             result.Warnings.AddRange(basis.Warnings);
@@ -967,21 +1021,20 @@ namespace TPArch.Core.Project
                 result.Sources[source.Key] = source.Value;
             }
 
+            if (!commonFits)
+            {
+                result.Warnings.Add($"Bộ triển khai lớn hơn khổ A0 ở 1:{common:0} — đổi tỷ lệ / khổ ở khung tên từng bản vẽ.");
+            }
+
             double cursor = 0;
             for (int i = 0; i < basis.Views.Count; i++)
             {
-                RoomViewDrawing view = basis.Views[i];
-                DeploySheet sheet = FitView(view, deploy, builds[0].Scale);
-                foreach (RoomDeployDrawing build in builds)
-                {
-                    view = build.Views[i];
-                    sheet = FitView(view, deploy, build.Scale);
-                    if (sheet.Fits)
-                    {
-                        break;
-                    }
-                }
-
+                DeployViewSheet? own = deploy.ViewSheet(basis.Views[i].Key);
+                double viewScale = own?.Scale > 0 ? own.Scale : common;
+                RoomViewDrawing view = At(viewScale).Views[i];
+                DeploySheet sheet = own is null
+                    ? FitView(view, commonPaper, deploy.Landscape, viewScale)
+                    : FitView(view, own.Paper.Length > 0 ? own.Paper : commonPaper, own.Paper.Length > 0 ? own.Landscape : deploy.Landscape, viewScale);
                 double scale = view.Scale;
                 (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(sheet.PlacePaper, sheet.PlaceLandscape, scale);
                 (double w, double h) = SheetRules.Size(new SheetFrame { Paper = sheet.PlacePaper, Landscape = sheet.PlaceLandscape, Scale = scale });
@@ -1006,7 +1059,7 @@ namespace TPArch.Core.Project
                 cursor += w + (20 * scale);
             }
 
-            result.Scale = result.Views.Count > 0 ? result.Views[0].Scale : basis.Scale;
+            result.Scale = common; // tỷ lệ chung của bộ (hình có tỷ lệ riêng ghi ở ViewSheets)
             result.Sheet = result.Sheets.Count > 0 ? result.Sheets[0] : basis.Sheet;
             if (result.Sheets.Count > 0)
             {
@@ -1017,15 +1070,179 @@ namespace TPArch.Core.Project
             return result;
         }
 
+        /// <summary>
+        /// Khổ + tỷ lệ chung của bộ (B6a): Tự → khổ chuẩn (khổ của bộ, trống = A3) rồi khổ lớn hơn; mỗi khổ thử tỷ lệ chi tiết nhất trước (1/20 → 1/100), lấy cái đầu tiên mà
+        /// MỌI hình theo bộ (không có khổ / tỷ lệ riêng) đều vừa. Không Tự → khổ / tỷ lệ của bộ. Trả thêm "vừa" (false = lớn hơn A0 ở 1/100).
+        /// </summary>
+        public static (string Paper, double Scale, bool Fits) CommonSheet(RoomDeploy deploy, Func<double, RoomDeployDrawing> buildAt)
+        {
+            if (deploy is null || buildAt is null)
+            {
+                throw new ArgumentNullException(deploy is null ? nameof(deploy) : nameof(buildAt));
+            }
+
+            if (!deploy.AutoScale)
+            {
+                return (deploy.Paper, deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale, true);
+            }
+
+            string start = deploy.Paper.Length > 0 ? deploy.Paper : RoomDeploy.DefaultPaper;
+            foreach (string paper in SheetPapers.All.SkipWhile(p => p != start))
+            {
+                foreach (double scale in StandardScales)
+                {
+                    RoomDeployDrawing drawing = buildAt(scale);
+                    if (drawing.Views.Where(v => deploy.ViewSheet(v.Key) is null).All(v => Fits(v, paper, deploy.Landscape, scale)))
+                    {
+                        return (paper, scale, true);
+                    }
+                }
+            }
+
+            return (SheetPapers.All.Last(), StandardScales.Last(), false);
+        }
+
+        /// <summary>
+        /// Khung tên cần có cho bộ đã dựng đặt tại <paramref name="origin"/> (gốc hình) — B6b: mỗi hình một khung → khung theo <see cref="RoomDeployDrawing.Sheets"/>; gộp → một
+        /// khung (khóa rỗng) chứa cả bộ ở giữa vùng vẽ (như lúc đặt). Gắn handle theo <see cref="RoomDeploy.SheetKeys"/> (thiếu khóa → theo thứ tự hình).
+        /// </summary>
+        public static List<DeploySheetPlace> SheetPlaces(RoomDeployDrawing drawing, RoomDeploy deploy, Vector2 origin)
+        {
+            if (drawing is null || deploy is null)
+            {
+                throw new ArgumentNullException(drawing is null ? nameof(drawing) : nameof(deploy));
+            }
+
+            var result = new List<DeploySheetPlace>();
+            if (drawing.Sheets.Count > 0)
+            {
+                for (int i = 0; i < drawing.Sheets.Count; i++)
+                {
+                    DeploySheet sheet = drawing.Sheets[i];
+                    RoomViewDrawing? view = drawing.Views.FirstOrDefault(v => v.Key == sheet.Key);
+                    int at = SheetIndex(deploy, sheet.Key);
+                    result.Add(new DeploySheetPlace
+                    {
+                        Handle = at >= 0 && at < deploy.SheetHandles.Count ? deploy.SheetHandles[at] : 0,
+                        Key = sheet.Key,
+                        Paper = sheet.PlacePaper,
+                        Landscape = sheet.PlaceLandscape,
+                        Scale = view?.Scale > 0 ? view.Scale : drawing.Scale,
+                        X = origin.X + sheet.Origin.X,
+                        Y = origin.Y + sheet.Origin.Y,
+                    });
+                }
+
+                return result;
+            }
+
+            DeploySheet one = drawing.Sheet;
+            if (one.PlacePaper.Length == 0)
+            {
+                return result;
+            }
+
+            (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(one.PlacePaper, one.PlaceLandscape, drawing.Scale);
+            Vector2 corner = origin + ((drawing.Min + drawing.Max) / 2) - ((areaMin + areaMax) / 2); // ngược với chỗ đặt lúc tạo (bộ giữa vùng vẽ)
+            result.Add(new DeploySheetPlace
+            {
+                Handle = deploy.SheetHandle,
+                Key = string.Empty,
+                Paper = one.PlacePaper,
+                Landscape = one.PlaceLandscape,
+                Scale = drawing.Scale,
+                X = corner.X,
+                Y = corner.Y,
+            });
+            return result;
+        }
+
+        /// <summary>
+        /// Thứ tự hình của bộ như lúc dựng (mặt bằng → mặt cắt đang bật → mặt bằng kịch bản) — tra khung của bộ cũ chưa có <see cref="RoomDeploy.SheetKeys"/> (khung đặt theo
+        /// đúng thứ tự này).
+        /// </summary>
+        public static List<string> ViewKeys(RoomDeploy deploy)
+        {
+            if (deploy is null)
+            {
+                throw new ArgumentNullException(nameof(deploy));
+            }
+
+            var keys = new List<string> { "plan" };
+            keys.AddRange(deploy.Elevations.Where(e => e.Enabled).Select(e => e.Name));
+            keys.AddRange(deploy.PlanTemplateIds);
+            return keys;
+        }
+
+        /// <summary>Hình của khung thứ <paramref name="index"/> trong <see cref="RoomDeploy.SheetHandles"/> (có <see cref="RoomDeploy.SheetKeys"/> → theo đó; không → <see cref="ViewKeys"/>).</summary>
+        public static string SheetKey(RoomDeploy deploy, int index)
+        {
+            if (deploy is null)
+            {
+                throw new ArgumentNullException(nameof(deploy));
+            }
+
+            if (index >= 0 && index < deploy.SheetKeys.Count)
+            {
+                return deploy.SheetKeys[index];
+            }
+
+            List<string> keys = LegacyKeys(deploy);
+            return index >= 0 && index < keys.Count ? keys[index] : string.Empty;
+        }
+
+        /// <summary>Chỗ của khung hình <paramref name="key"/> trong <see cref="RoomDeploy.SheetHandles"/> (-1 = không biết).</summary>
+        private static int SheetIndex(RoomDeploy deploy, string key) =>
+            deploy.SheetKeys.Count > 0 ? deploy.SheetKeys.IndexOf(key) : LegacyKeys(deploy).IndexOf(key);
+
+        /// <summary>
+        /// Bộ cũ chưa có <see cref="RoomDeploy.SheetKeys"/>: chỉ ghép khung theo thứ tự hình khi số khung = số hình. Lệch (đã bật / tắt mặt cắt sau khi đặt, có hình không đặt được
+        /// khung) → không ghép (rỗng): thà khung đứng yên còn hơn dời / đổi nhầm khung của hình khác.
+        /// </summary>
+        private static List<string> LegacyKeys(RoomDeploy deploy)
+        {
+            List<string> keys = ViewKeys(deploy);
+            return keys.Count == deploy.SheetHandles.Count ? keys : new List<string>();
+        }
+
+        /// <summary>Gắn handle khung vừa đặt vào <see cref="RoomDeploy.SheetLayout"/> (theo khóa hình; khung chung = <see cref="RoomDeploy.SheetHandle"/>).</summary>
+        public static void AttachSheetHandles(RoomDeploy deploy)
+        {
+            if (deploy is null)
+            {
+                throw new ArgumentNullException(nameof(deploy));
+            }
+
+            for (int i = 0; i < deploy.SheetLayout.Count; i++)
+            {
+                DeploySheetPlace place = deploy.SheetLayout[i];
+                if (place.Key.Length == 0)
+                {
+                    place.Handle = deploy.SheetHandle;
+                    continue;
+                }
+
+                int at = SheetIndex(deploy, place.Key);
+                place.Handle = at >= 0 && at < deploy.SheetHandles.Count ? deploy.SheetHandles[at] : 0;
+            }
+        }
+
+        /// <summary>Hình vừa vùng vẽ của khổ ở tỷ lệ (kích thước hình là mm thật).</summary>
+        public static bool Fits(RoomViewDrawing view, string paper, bool landscape, double scale)
+        {
+            (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, landscape, scale);
+            return max.X - min.X >= view.Max.X - view.Min.X && max.Y - min.Y >= view.Max.Y - view.Min.Y;
+        }
+
         /// <summary>Khổ cho một hình ở tỷ lệ <paramref name="scale"/>: khổ chọn → kiểm tra vừa (+ gợi ý khổ lớn hơn); không chọn → khổ nhỏ nhất vừa.</summary>
-        private static DeploySheet FitView(RoomViewDrawing view, RoomDeploy deploy, double scale)
+        private static DeploySheet FitView(RoomViewDrawing view, string chosenPaper, bool landscape, double scale)
         {
             double w = view.Max.X - view.Min.X;
             double h = view.Max.Y - view.Min.Y;
-            var sheet = new DeploySheet { Landscape = deploy.Landscape, Scale = scale, ContentWidth = w / scale, ContentHeight = h / scale };
-            foreach (string paper in deploy.Paper.Length > 0 ? new[] { deploy.Paper } : SheetPapers.All)
+            var sheet = new DeploySheet { Landscape = landscape, Scale = scale, ContentWidth = w / scale, ContentHeight = h / scale };
+            foreach (string paper in chosenPaper.Length > 0 ? new[] { chosenPaper } : SheetPapers.All)
             {
-                (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, deploy.Landscape, scale);
+                (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, landscape, scale);
                 sheet.Paper = paper;
                 if (max.X - min.X >= w && max.Y - min.Y >= h)
                 {
@@ -1034,15 +1251,15 @@ namespace TPArch.Core.Project
                 }
             }
 
-            foreach (bool landscape in new[] { deploy.Landscape, !deploy.Landscape })
+            foreach (bool orientation in new[] { landscape, !landscape })
             {
                 foreach (string paper in SheetPapers.All)
                 {
-                    (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, landscape, scale);
+                    (Vector2 min, Vector2 max) = SheetFit.DrawingArea(paper, orientation, scale);
                     if (max.X - min.X >= w && max.Y - min.Y >= h)
                     {
                         sheet.SuggestedPaper = paper;
-                        sheet.SuggestedLandscape = landscape;
+                        sheet.SuggestedLandscape = orientation;
                         return sheet;
                     }
                 }
@@ -1126,13 +1343,28 @@ namespace TPArch.Core.Project
             Func<Vector2, (double A, double B)> ab = p => ((p - o).Dot(u), (p - o).Dot(v));
             Func<double, double, Vector2> fromAb = (a, b) => (u * a) + (v * b);
 
-            // Khung cắt: hình chữ nhật theo trục phòng, nới ra ngoài mặt tường.
+            // Khung cắt: hình chữ nhật theo trục phòng, nới ra ngoài mặt tường. Theo block nhóm (B4): khung bao của đường bao cắt ôm hình phòng.
             double margin = Math.Max(0, input.WallMargin) + 150;
             List<(double A, double B)> roomAb = analysis.Points.Select(ab).ToList();
             double a0 = roomAb.Min(p => p.A) - margin;
             double a1 = roomAb.Max(p => p.A) + margin;
             double b0 = roomAb.Min(p => p.B) - margin;
             double b1 = roomAb.Max(p => p.B) + margin;
+            bool grouped = input.GroupBlocks.Count > 0;
+            double spacing = LayerSpacingPaper * scale;
+            var clipPath = new List<Vector2>();
+            if (grouped)
+            {
+                DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
+                view.Clip = DeployMarkupRules.Boundary(analysis.Points.Select(local).ToList(), input.WallMargin, markup.OffsetPaper * scale, markup.RadiusPaper * scale);
+                view.Clip.Kind = DeployStroke.Frame;
+                clipPath = DeployMarkupRules.Flatten(view.Clip, scale * 0.05);
+                List<(double A, double B)> clipAb = clipPath.Select(p => (p.Dot(u), p.Dot(v))).ToList();
+                a0 = clipAb.Min(p => p.A);
+                a1 = clipAb.Max(p => p.A);
+                b0 = clipAb.Min(p => p.B);
+                b1 = clipAb.Max(p => p.B);
+            }
             List<Vector2> ClipPoly(IEnumerable<Vector2> polygonLocal)
             {
                 List<Vector2> inAb = polygonLocal.Select(p => new Vector2(p.Dot(u), p.Dot(v))).ToList();
@@ -1144,7 +1376,7 @@ namespace TPArch.Core.Project
                 var s = new Segment2(new Vector2(segLocal.Start.Dot(u), segLocal.Start.Dot(v)), new Vector2(segLocal.End.Dot(u), segLocal.End.Dot(v)));
                 if (PolygonClip.Segment(s, a0, b0, a1, b1, 0.5) is Segment2 c)
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(fromAb(c.Start.X, c.Start.Y), fromAb(c.End.X, c.End.Y)), kind, source));
+                    view.Lines.Add(new DeployLine(new Segment2(fromAb(c.Start.X, c.Start.Y), fromAb(c.End.X, c.End.Y)), kind, source, previewOnly: grouped));
                 }
             }
 
@@ -1213,7 +1445,10 @@ namespace TPArch.Core.Project
                 {
                     foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in shape.HatchRegions)
                     {
-                        var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source };
+                        var hatch = new DeployHatch
+                        {
+                            MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source, PreviewOnly = grouped,
+                        };
                         foreach (IReadOnlyList<Vector2> loop in region)
                         {
                             List<Vector2> clipped = ClipPoly(loop.Select(local));
@@ -1281,7 +1516,9 @@ namespace TPArch.Core.Project
                     }
 
                     var source = new DeploySource(SolidKinds.Column, solid.SourceId);
-                    view.Hatches.Add(ConcreteHatch(input, clipped, source));
+                    DeployHatch concrete = ConcreteHatch(input, clipped, source);
+                    concrete.PreviewOnly = grouped;
+                    view.Hatches.Add(concrete);
                     AddPolyline(solid.Footprint, true, DeployStroke.Cut, source);
                     obstacles.Add(clipped);
                 }
@@ -1305,14 +1542,18 @@ namespace TPArch.Core.Project
                         continue;
                     }
 
-                    view.Blocks.Add(new DeployBlock
+                    if (!grouped)
                     {
-                        Source = new DeploySource("furniture", item.Id),
-                        Position = local(item.Position),
-                        Rotation = item.Rotation,
-                        ScaleX = item.ScaleX,
-                        ScaleY = item.ScaleY,
-                    });
+                        view.Blocks.Add(new DeployBlock
+                        {
+                            Source = new DeploySource("furniture", item.Id),
+                            Position = local(item.Position),
+                            Rotation = item.Rotation,
+                            ScaleX = item.ScaleX,
+                            ScaleY = item.ScaleY,
+                        });
+                    }
+
                     view.Footprints.Add(footprint);
                     obstacles.Add(footprint);
                 }
@@ -1343,16 +1584,41 @@ namespace TPArch.Core.Project
                 PlaceElevationMarker(view, elevations.Where(e => e.Enabled).ToList(), roomLocal, obstacles, t);
             }
 
-            // Dim: chuỗi chi tiết (mép ngoài → mép trong → cửa → … ) + tổng, phía dưới và phía trái, ngoài viền.
-            if (deploy.ShowDims && main)
+            // Block nhóm (B4): chèn nhóm theo loại hình — Tường luôn, Hệ trục khi có lưới, Vật dụng khi hình có đồ.
+            if (grouped)
             {
-                PlanDims(view, input, analysis, u, v, o, a0, b0, gap, t);
+                foreach (string group in new[] { GroupBlockGroups.Walls, GroupBlockGroups.Grid, GroupBlockGroups.Furniture })
+                {
+                    bool wanted = group == GroupBlockGroups.Walls || (group == GroupBlockGroups.Grid && input.Grid != null) || (group == GroupBlockGroups.Furniture && furniture);
+                    if (wanted && input.GroupBlocks.Contains(group))
+                    {
+                        view.Groups.Add(group);
+                    }
+                }
             }
 
-            // Trục: cắt theo khung, bóng ngoài chuỗi dim.
+            // Dim: chuỗi chi tiết (mép ngoài → mép trong → cửa → … ) + tổng, phía dưới và phía trái, ngoài viền. Theo block nhóm: hàng đầu cách đường bao 1d, mỗi hàng +1d.
+            (int bottomRows, int leftRows) = (0, 0);
+            if (deploy.ShowDims && main)
+            {
+                (bottomRows, leftRows) = grouped
+                    ? PlanDims(view, input, analysis, u, v, o, a0, b0, spacing, spacing, spacing, t)
+                    : PlanDims(view, input, analysis, u, v, o, a0, b0, gap + (t * BottomDimTextRoom), gap, t * 2.8, t);
+            }
+
+            // Trục: cắt theo khung, bóng ngoài chuỗi dim. Theo block nhóm: nét trục trong đường bao nằm trong block TRUC — chỉ vẽ đoạn từ đường bao ra bóng, đầu nét cách
+            // hàng dim ngoài cùng 1d.
             if (input.Grid != null)
             {
-                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, gap + (deploy.ShowDims && main ? t * 5.5 : t), scale);
+                if (grouped)
+                {
+                    PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, spacing * (bottomRows + 1), spacing * (leftRows + 1), scale, clipPath);
+                }
+                else
+                {
+                    double reach = gap + (deploy.ShowDims && main ? t * 5.5 : t);
+                    PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, reach, reach, scale, null);
+                }
             }
 
             // Viền bao TOÀN BỘ hình (cả dim, trục, tag) — không cắt ngang đường gióng (TK13); tên hình ở dưới viền.
@@ -1433,7 +1699,12 @@ namespace TPArch.Core.Project
             obstacles.Add(new[] { c + new Vector2(-size / 2, -size / 2), c + new Vector2(size / 2, -size / 2), c + new Vector2(size / 2, size / 2), c + new Vector2(-size / 2, size / 2) });
         }
 
-        private static void PlanDims(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double gap, double t)
+        /// <summary>
+        /// Dim phía dưới + phía trái; hàng đầu cách khung <paramref name="bottomGap"/> / <paramref name="leftGap"/>, các hàng cách nhau <paramref name="spacing"/>. Trả số hàng
+        /// mỗi phía.
+        /// </summary>
+        private static (int Bottom, int Left) PlanDims(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, Vector2 u, Vector2 v, Vector2 o, double a0, double b0,
+            double bottomGap, double leftGap, double spacing, double t)
         {
             List<(double A, double B)> roomAb = analysis.Points.Select(p => ((p - o).Dot(u), (p - o).Dot(v))).ToList();
             double ra0 = roomAb.Min(p => p.A);
@@ -1457,8 +1728,9 @@ namespace TPArch.Core.Project
                 }
             }
 
-            double row = b0 - gap;
-            Rows(view, Distinct(bottomStations), new List<double> { leftOuter, ra0, ra1, rightOuter }, s => (u * s) + (v * row), v * -1, t, analysis.AxisAngle);
+            double row = b0 - bottomGap;
+            int bottom = Rows(view, Distinct(bottomStations), new List<double> { leftOuter, ra0, ra1, rightOuter }, s => (u * s) + (v * row), v * -1, t, analysis.AxisAngle,
+                spacing);
 
             // Phía trái (theo v).
             double bottomOuter = rb0 - LayerDepth(shapes, o + (v * rb0) + (u * ((ra0 + ra1) / 2)), -v);
@@ -1475,14 +1747,16 @@ namespace TPArch.Core.Project
                 }
             }
 
-            double column = a0 - gap;
-            Rows(view, Distinct(leftStations), new List<double> { bottomOuter, rb0, rb1, topOuter }, s => (u * column) + (v * s), u * -1, t, analysis.AxisAngle + (Math.PI / 2));
+            double column = a0 - leftGap;
+            int left = Rows(view, Distinct(leftStations), new List<double> { bottomOuter, rb0, rb1, topOuter }, s => (u * column) + (v * s), u * -1, t,
+                analysis.AxisAngle + (Math.PI / 2), spacing);
+            return (bottom, left);
         }
 
         /// <summary>
         /// Các hàng dim từ trong ra ngoài: chi tiết (có cửa) → thông thủy (mép ngoài · mép trong · mép trong · mép ngoài) → tổng. Hàng trùng hàng trước bị bỏ.
         /// </summary>
-        private static void Rows(RoomViewDrawing view, List<double> detail, List<double> structure, Func<double, Vector2> at, Vector2 outward, double t, double angle)
+        private static int Rows(RoomViewDrawing view, List<double> detail, List<double> structure, Func<double, Vector2> at, Vector2 outward, double t, double angle, double spacing)
         {
             List<double> clear = Distinct(structure);
             var rows = new List<List<double>>();
@@ -1499,12 +1773,19 @@ namespace TPArch.Core.Project
 
             for (int i = 0; i < rows.Count; i++)
             {
-                Vector2 shift = outward * (t * 2.8 * i);
+                Vector2 shift = outward * (spacing * i);
                 Chain(view, rows[i], s => at(s) + shift, outward, t, angle, total: false);
             }
+
+            return rows.Count;
         }
 
-        private static void PlanAxes(RoomViewDrawing view, GridSystem grid, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double a1, double b1, double reach, double scale)
+        /// <summary>
+        /// Trục qua khung + bóng phía dưới (trục dọc, đầu nét cách khung <paramref name="reachBottom"/>) / phía trái (<paramref name="reachLeft"/>). <paramref name="clip"/> (đường
+        /// bao cắt, cục bộ) ≠ null → chỉ vẽ đoạn từ đường bao ra đầu nét (phần trong nằm ở block TRUC); trục không cắt đường bao thì bỏ.
+        /// </summary>
+        private static void PlanAxes(RoomViewDrawing view, GridSystem grid, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double a1, double b1, double reachBottom,
+            double reachLeft, double scale, IReadOnlyList<Vector2>? clip)
         {
             GridLayoutResult layout;
             try
@@ -1528,6 +1809,7 @@ namespace TPArch.Core.Project
 
                 // Kéo dài trục qua khung ở phía có bóng (dưới / trái), cắt theo khung nới.
                 var longSeg = new Segment2(s.Start - (d * 1e6), s.End + (d * 1e6));
+                double reach = alongV ? reachBottom : reachLeft;
                 Segment2? clipped = PolygonClip.Segment(longSeg, alongV ? a0 : a0 - reach, alongV ? b0 - reach : b0, a1, b1);
                 if (clipped is null)
                 {
@@ -1541,10 +1823,45 @@ namespace TPArch.Core.Project
                     continue; // trục không đi qua khung
                 }
 
-                view.Lines.Add(new DeployLine(new Segment2((u * c.Start.X) + (v * c.Start.Y), (u * c.End.X) + (v * c.End.Y)), DeployStroke.Axis));
+                Vector2 start = (u * c.Start.X) + (v * c.Start.Y);
+                Vector2 end = (u * c.End.X) + (v * c.End.Y);
+                if (clip != null)
+                {
+                    // Đầu phía bóng = đầu có toạ độ nhỏ hơn (dưới / trái); điểm vào đường bao gần đầu đó nhất.
+                    bool startIsTip = alongV ? c.Start.Y <= c.End.Y : c.Start.X <= c.End.X;
+                    Vector2 tip = startIsTip ? start : end;
+                    Vector2? entry = NearestCrossing(new Segment2(tip, startIsTip ? end : start), clip);
+                    if (entry is null)
+                    {
+                        continue; // trục không đi qua đường bao (phòng chữ L…)
+                    }
+
+                    (start, end) = (entry.Value, tip);
+                }
+
+                view.Lines.Add(new DeployLine(new Segment2(start, end), DeployStroke.Axis));
                 Vector2 bubble = alongV ? (u * coord) + (v * (b0 - reach - tick)) : (u * (a0 - reach - tick)) + (v * coord);
                 view.Symbols.Add(DeploySymbol.GridBubble(bubble, axis.Name, scale));
             }
+        }
+
+        /// <summary>Giao gần đầu <c>segment.Start</c> nhất của đoạn với đa giác kín; null = không giao.</summary>
+        public static Vector2? NearestCrossing(Segment2 segment, IReadOnlyList<Vector2> polygon)
+        {
+            Vector2? best = null;
+            double bestT = double.MaxValue;
+            int n = polygon?.Count ?? 0;
+            for (int i = 0; i < n; i++)
+            {
+                var edge = new Segment2(polygon![i], polygon[(i + 1) % n]);
+                if (segment.TryIntersectLines(edge, out Vector2 hit, out double t, out double e) && t >= -1e-9 && t <= 1 + 1e-9 && e >= -1e-9 && e <= 1 + 1e-9 && t < bestT)
+                {
+                    bestT = t;
+                    best = hit;
+                }
+            }
+
+            return best;
         }
 
         // ---------- Mặt cắt diện tường (TK7) ----------
@@ -1597,6 +1914,8 @@ namespace TPArch.Core.Project
             double xMin = 0;
             double xMax = length;
             Func<double, double> Y = z => z - floor;
+            view.Mapping = new SectionMapping(linePoint, u, lo, length, floor);
+            view.BlockOrigin = new Vector2(xr0, 0);
 
             foreach (var cut in wallCuts)
             {
@@ -1617,11 +1936,12 @@ namespace TPArch.Core.Project
             AddHatch(view, input, slab, ConstructionMaterials.Concrete, roomSource);
             AddRect(view, slab, DeployStroke.Cut, roomSource);
             double z = floor;
+            int floorIndex = 0;
             foreach (ConstructionLayer layer in FloorLayers(room))
             {
                 List<Vector2> rect = Rect(xr0, Y(z - layer.Thickness), xr1, Y(z));
                 AddHatch(view, input, rect, layer.MaterialId, roomSource);
-                AddRect(view, rect, DeployStroke.Thin, roomSource);
+                AddRect(view, rect, DeployStroke.Thin, roomSource, SectionMeasures.FloorLayer(floorIndex++), left: false, right: false);
                 z -= layer.Thickness;
             }
 
@@ -1631,17 +1951,21 @@ namespace TPArch.Core.Project
             double ceilingTop = ceiling;
             if (e.ShowCeiling)
             {
+                int ceilingIndex = 0;
                 foreach (ConstructionLayer layer in CeilingLayers(room))
                 {
                     List<Vector2> rect = Rect(xr0, ceilingTop, xr1, ceilingTop + layer.Thickness);
                     AddHatch(view, input, rect, layer.MaterialId, roomSource);
-                    AddRect(view, rect, DeployStroke.Cut, roomSource);
+                    AddRect(view, rect, DeployStroke.Cut, roomSource, SectionMeasures.CeilingLayer(ceilingIndex++), left: false, right: false);
                     ceilingTop += layer.Thickness;
                 }
 
                 if (ceilingTop <= ceiling + 0.5)
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, ceiling), new Vector2(xr1, ceiling)), DeployStroke.Cut, roomSource));
+                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, ceiling), new Vector2(xr1, ceiling)), DeployStroke.Cut, roomSource)
+                    {
+                        Measure = SectionMeasures.Format(SectionMeasures.Ceiling, ceiling),
+                    });
                 }
             }
 
@@ -1750,7 +2074,11 @@ namespace TPArch.Core.Project
 
                 if (e.ShowOpenings)
                 {
-                    DrawOpening(view, input, opening, left, right, bottom, top, xa <= xb, t);
+                    // Mép bị cắt theo lòng phòng / trần không đo được (B5): đọc ngược chỉ các mép thật của ô cửa.
+                    bool leftTrue = Math.Abs(left - Math.Min(xa, xb)) < 0.5;
+                    bool rightTrue = Math.Abs(right - Math.Max(xa, xb)) < 0.5;
+                    bool topTrue = Math.Abs(top - Y(opening.Top)) < 0.5;
+                    DrawOpening(view, input, opening, left, right, bottom, top, xa <= xb, t, leftTrue && rightTrue, topTrue);
                 }
 
                 if (deploy.ShowOpeningCodes && opening.Code.Length > 0)
@@ -1787,7 +2115,7 @@ namespace TPArch.Core.Project
                 upper.HasValue ? slabAbove : 0, upper.HasValue ? Y(upper.Value) : double.NaN, t);
 
             // 7. Dim phân cấp (TK13): trong = chi tiết (cửa, bậu), ngoài = tổng thể; phía dưới: tường cắt · thông thủy · cửa → tổng.
-            double dimBottom = view.BodyMin.Y - gap;
+            double dimBottom = view.BodyMin.Y - gap - (t * BottomDimTextRoom);
             if (deploy.ShowDims && e.ShowDims)
             {
                 Chain(view, Distinct(xs), x => new Vector2(x, dimBottom), new Vector2(0, -1), t, 0, total: true);
@@ -1830,6 +2158,12 @@ namespace TPArch.Core.Project
             if (input.Grid != null)
             {
                 IReadOnlyList<AxisCrossing> crossings = SectionRules.AxisCrossings(new PlacedGrid(input.Grid, 0, 0, 0), linePoint + (u * lo), linePoint + (u * hi), extendAxes: true);
+                List<double> axisXs = crossings.Select(c => length - c.Station).Where(x => x >= xMin - 1 && x <= xMax + 1).ToList();
+                if (axisXs.Count > 0)
+                {
+                    view.BlockOrigin = new Vector2(axisXs.Min(), 0); // gốc block mặt cắt = trục đầu bên trái × cos sàn (B5)
+                }
+
                 double r = t * 1.1;
                 double bubbleY = dimBottom - (deploy.ShowDims && e.ShowDims ? t * 5.5 : t) - r;
                 foreach (AxisCrossing crossing in crossings)
@@ -1920,10 +2254,11 @@ namespace TPArch.Core.Project
 
         /// <summary>Cửa / cửa sổ trên mặt tường nhìn thấy: ô (nét nhìn thấy), khuôn (nếu có bề rộng khuôn), cánh mở (nét khuất về phía bản lề), bậu, lanh tô.</summary>
         private static void DrawOpening(RoomViewDrawing view, RoomDeployInput input, RoomOpening opening, double left, double right, double bottom, double top, bool aLeft,
-            double t)
+            double t, bool sidesTrue = true, bool topTrue = true)
         {
             var source = new DeploySource("opening", opening.OpeningId);
-            AddRect(view, Rect(left, bottom, right, top), DeployStroke.Visible, source);
+            AddRect(view, Rect(left, bottom, right, top), DeployStroke.Visible, source, SectionMeasures.Opening(opening.OpeningId), left: sidesTrue, right: sidesTrue,
+                top: topTrue);
             double f = opening.FrameWidth;
             double il = left;
             double ir = right;
@@ -2219,14 +2554,34 @@ namespace TPArch.Core.Project
             view.Hatches.Add(hatch);
         }
 
-        private static void AddRect(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source)
+        private static void AddRect(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source) => AddRect(view, rect, kind, source, null);
+
+        /// <summary>
+        /// Hình chữ nhật (<see cref="Rect"/>: cạnh dưới → phải → trên → trái) thành 4 nét; <paramref name="measure"/> ≠ null → mỗi cạnh được bật là nét đo được
+        /// "&lt;measure&gt;:bottom|right|top|left@toạ độ" (B5).
+        /// </summary>
+        private static void AddRect(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source, string? measure, bool bottom = true, bool right = true,
+            bool top = true, bool left = true)
         {
-            foreach (Segment2 edge in Polyline2.Segments(rect, true))
+            string[] names = { SectionMeasures.Bottom, SectionMeasures.Right, SectionMeasures.Top, SectionMeasures.Left };
+            bool[] on = { bottom, right, top, left };
+            List<Segment2> edges = Polyline2.Segments(rect, true);
+            for (int i = 0; i < edges.Count; i++)
             {
-                if (edge.Length > 0.5)
+                Segment2 edge = edges[i];
+                if (edge.Length <= 0.5)
                 {
-                    view.Lines.Add(new DeployLine(edge, kind, source));
+                    continue;
                 }
+
+                var line = new DeployLine(edge, kind, source);
+                if (measure != null && i < 4 && on[i])
+                {
+                    bool horizontal = i == 0 || i == 2;
+                    line.Measure = SectionMeasures.Format(measure + ":" + names[i], horizontal ? edge.Start.Y : edge.Start.X);
+                }
+
+                view.Lines.Add(line);
             }
         }
 

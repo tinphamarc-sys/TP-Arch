@@ -53,6 +53,7 @@ namespace TPArch.Module.Project.Commands
                     axes = axisOutcome;
                     return result;
                 });
+                DeploySheetSync.Sync(db); // đổi lưới → bộ triển khai vẽ lại → khung tên đi theo (B6)
                 foreach (string message in messages.Distinct())
                 {
                     ed.WriteMessage("\nTP-Arch: " + message.TrimEnd('.') + ".");

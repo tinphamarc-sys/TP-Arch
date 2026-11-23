@@ -92,3 +92,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
   (A_Structure slab). Bảng Kiểu cột: ô Vật liệu.
 - `Services/ColumnCutterSource` (đăng ký `WallCutters`) cho module Tường cắt tường theo cột; `ColumnRenderer.Create / Update / Erase` gọi `WallCutters.Refresh` cho
   chỗ cũ + mới (cùng transaction). Spec columns.md mục "Tường dừng ở mặt cột".
+
+## B6c2 — tỷ lệ tầng (17/11, spec room-deploy "Ghi chú B6c2")
+
+- Chú thích theo tỷ lệ (hatch, chữ, nét đứt) vẽ theo tầng CỦA ĐỐI TƯỢNG: `new LevelAnnotationScale(tr, db)` trong bộ vẽ → `.Scale(settings, levelId)` / `.Settings(settings, levelId)`.
+  KHÔNG dùng `settings.DrawingScale` / `SettingsRules.TextHeight(settings)` cho đối tượng thuộc tầng (bảng thống kê không thuộc tầng thì vẫn được). Hình tạm lúc vẽ mới
+  = tầng đang vẽ. Bộ "theo tỷ lệ tầng" của module (`ILevelScaleFollower`) đăng ký ở Initialize.
+- Cấu kiện: `ComponentLevelScaleFollower` (cột / dầm `RetrimAll(null, level)` / sàn; cột dời chưa đồng bộ `HasUnsyncedMove` → bỏ qua), chữ jig `ComponentsRuntime.Working(settings)`.

@@ -103,8 +103,8 @@ namespace TPArch.Cad.AutoCAD
             tr.AddNewlyCreatedDBObject(app, true);
         }
 
-        /// <summary>Kiểu chữ (TextStyle): tạo nếu chưa có (mặc định Arial / arial.ttf); có rồi → dùng.</summary>
-        public static ObjectId EnsureTextStyle(Transaction tr, Database db, string name = "Arial", string fontFileName = "arial.ttf")
+        /// <summary>Kiểu chữ (TextStyle): tạo nếu chưa có (mặc định Arial / arial.ttf, hệ số rộng <paramref name="widthFactor"/>); có rồi → dùng nguyên.</summary>
+        public static ObjectId EnsureTextStyle(Transaction tr, Database db, string name = "Arial", string fontFileName = "arial.ttf", double widthFactor = 1.0)
         {
             if (string.IsNullOrWhiteSpace(name))
             {
@@ -124,6 +124,7 @@ namespace TPArch.Cad.AutoCAD
                 {
                     Name = name,
                     FileName = fontFileName,
+                    XScale = widthFactor > 0 ? widthFactor : 1.0,
                 };
                 ObjectId id = styles.Add(style);
                 tr.AddNewlyCreatedDBObject(style, true);

@@ -31,7 +31,11 @@ namespace TPArch.Module.Project.ViewModels
             _name = level.Name ?? string.Empty;
             _elevation = level.Elevation;
             _beamText = level.BeamDepth >= 0 ? level.BeamDepth.ToString("0", CultureInfo.InvariantCulture) : string.Empty;
+            _scale = level.Scale;
         }
+
+        /// <summary>Tỷ lệ riêng của tầng (B6c — đổi ở bảng nhỏ khung mặt bằng) — bảng tầng không sửa, chỉ giữ khi lưu.</summary>
+        private readonly double _scale;
 
         public string Id { get; }
 
@@ -123,7 +127,7 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Hiện trong ô chọn "Tầng đang vẽ".</summary>
         public string Display => $"{Name}  ({CosText})";
 
-        public BuildingLevel ToLevel() => new BuildingLevel(Name.Trim(), Elevation, ParseBeam(BeamText)) { Id = Id };
+        public BuildingLevel ToLevel() => new BuildingLevel(Name.Trim(), Elevation, ParseBeam(BeamText)) { Id = Id, Scale = _scale };
 
         internal static double ParseBeam(string text) =>
             double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value >= 0

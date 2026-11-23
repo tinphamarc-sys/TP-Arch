@@ -6,6 +6,19 @@
 
 ## Chưa phát hành
 
+- Sửa lỗi lưới trục / bóng trục bị tạo chồng nhiều lớp đúng một chỗ: tool không sinh thêm lưới khi gặp block trục thừa nằm đè; bấm ⟳ là lưới đang chồng tự gộp còn một (khung mặt bằng, dim, tag giữ nguyên).
+- Mỗi tầng một tỷ lệ: bấm chọn khung bản vẽ bao mặt bằng tầng → đổi Tỷ lệ ở bảng nhỏ → tên bản vẽ, bóng trục, cos, dim và tag tự động của tầng đó vẽ lại theo tỷ lệ mới, khung đổi cỡ quanh mặt bằng; hình không vừa khổ thì bảng nhắc khổ / tỷ lệ cần đổi.
+- Hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng và dim tạm cũng theo tỷ lệ của tầng chứa chúng — đổi tỷ lệ tầng là vẽ lại ngay, Ctrl+Z một lần về như cũ.
+- Bản vẽ kịch bản có tỷ lệ riêng: bấm chọn khung của bản vẽ kịch bản → đổi Tỷ lệ ở bảng nhỏ → chữ, dim, bóng trục, tag, hatch trong bản vẽ đó phóng / thu theo, mặt bằng tầng gốc giữ nguyên.
+- Mặt bằng tầng đóng thành block có tên theo quy trình triển khai (vd. KIMTON-MBT1-TUONG / -TRUC / -VATDUNG, gốc tại giao trục 1-A): Ribbon › Đóng block tầng / Trả block tầng; ô Mã dự án ở tab Dự án, mẫu tên ở ⚙ Tiêu chuẩn › Đặt tên. Dim tự động, mặt cắt, triển khai, thống kê vẫn đọc đúng sau khi đóng.
+- Bộ triển khai phòng tự chọn tỷ lệ: khổ chuẩn A3 (đổi ở Mẫu), cả bộ một tỷ lệ chi tiết nhất mà mọi hình đều vừa; không vừa ở 1:100 thì lên khổ lớn hơn.
+- Bấm chọn một khung bản vẽ → bảng nhỏ đổi Khổ / Hướng / Tỷ lệ riêng bản vẽ đó (ô Tự để về tự chọn); hình của bộ triển khai vẽ lại theo tỷ lệ mới, các khung tự xếp lại.
+- Mặt cắt A–D của bộ triển khai phòng nay là block có tên (vd. KIMTON-MCA-P1-TUONG): sửa block (REFEDIT / BEDIT) mà lệch mặt bằng → thông báo "không khớp" có nút Cho khớp — chọn sửa mặt bằng theo mặt cắt (cao trần, lớp sàn / trần, cửa) hoặc dựng lại mặt cắt theo mặt bằng.
+- Sửa lỗi: đang REFEDIT / BEDIT mà tool tự vẽ lại bộ triển khai làm nét chú thích lọt vào block đang sửa — nay tool đợi đóng REFEDIT rồi mới vẽ lại.
+- Mặt bằng trong bộ triển khai phòng nay là bản chèn của chính block tầng (Tường / Hệ trục / Vật dụng), cắt theo đường bao ôm phòng — sửa block tầng là mặt bằng triển khai đổi theo; dim và bóng trục xếp cách đều 7 mm giấy ngoài đường bao. Bộ cũ tự chuyển khi bấm ⟳.
+- Sửa mặt bằng đã đóng block bằng tool: bấm block tầng → Sửa (hoặc cứ bấm Vẽ tường / Đặt cửa / cột / đồ — tool tự mở), sửa như thường, xong bấm nút Lưu ở đầu palette. Triển khai phòng lần đầu trên một tầng tự đóng block tầng đó.
+- Dim của tool (dim tự động mặt bằng, dim triển khai phòng) dùng kiểu dim mẫu M-Dim_1.<tỷ lệ> theo kiểu M-Dim_1.100 của bạn: chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám. Bản vẽ đã có kiểu cùng tên thì tool dùng nguyên; bản vẽ cũ đổi sau khi bấm ⟳.
+
 ## 0.3.2 — 2026-11-23
 
 ## 0.3.1 — 2026-11-11

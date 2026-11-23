@@ -268,26 +268,27 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Lưới trục (block lưới trong Model) có khung bao chứa tâm vùng trích.</summary>
-        private PlacedGrid? PlacedGridAt(Vector2 point)
+        private PlacedGrid? PlacedGridAt(Vector2 point) => GridEntryAt(point)?.Grid;
+
+        /// <summary>Như <see cref="PlacedGridAt"/>, kèm id block lưới (neo) — tra block nhóm của lưới (ADR-0022).</summary>
+        private (ObjectId Id, PlacedGrid Grid)? GridEntryAt(Vector2 point)
         {
-            double radius = GridRenderer.BubbleRadius(_settings);
             foreach (var entry in AllGrids())
             {
-                if (ViewRules.Contains(entry.Grid, radius, point))
+                if (ViewRules.Contains(entry.Grid, GridRenderer.BubbleRadius(_base, entry.Grid), point))
                 {
-                    return entry.Grid;
+                    return entry;
                 }
             }
 
             return null;
         }
 
+        /// <summary>Block lưới ở Model + trong block nhóm Hệ trục (ADR-0022 — định nghĩa giữ toạ độ thật).</summary>
         private IEnumerable<(ObjectId Id, PlacedGrid Grid)> AllGrids()
         {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            var model = (BlockTableRecord)_tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
-            foreach (ObjectId id in model)
+            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(_tr, _db))
             {
                 if (id.ObjectClass.IsDerivedFrom(referenceClass) && GridReader.TryRead(_tr, _tr.GetObject(id, OpenMode.ForRead)) is PlacedGrid grid)
                 {
@@ -296,7 +297,6 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>XCLIP block lồng theo đa giác (toạ độ định nghĩa block = toạ độ thật của mặt bằng).</summary>
         /// <summary>
         /// Khung XCLIP của bản chép (trích đoạn, bản vẽ kịch bản) ẩn hẳn — không hiện, không in (người dùng chốt 24/10: XCLIPFRAME = 0).
         /// Cố ý KHÔNG trả lại giá trị cũ: XCLIPFRAME lưu theo bản vẽ, là thiết lập hiển thị người dùng chọn; chỉ đặt khi khác 0.
@@ -310,6 +310,7 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>XCLIP block lồng theo đa giác (toạ độ định nghĩa block — bộ lọc có ma trận đơn vị). Bản chèn cấp ngoài cùng: thêm <see cref="CloneClipped"/>.</summary>
         private void Clip(BlockReference nested, IReadOnlyList<Vector2> polygon)
         {
             HideClipFrame();
@@ -321,6 +322,30 @@ namespace TPArch.Module.Project.Services
 
             var definition = new SpatialFilterDefinition(points, Vector3d.ZAxis, 0.0, 0.0, 0.0, true);
             var filter = new SpatialFilter { Definition = definition };
+            AttachFilter(nested, filter);
+        }
+
+        /// <summary>
+        /// Bản chèn CẤP NGOÀI CÙNG vừa XCLIP (<see cref="Clip"/>) → chép một bản (như lệnh COPY) rồi xóa bản vừa tạo; trả bản chép (mở để ghi).
+        /// Đã thử AutoCAD 2021 (12/11, mặt bằng triển khai theo block nhóm — ADR-0022 B4): bộ lọc tạo mới trong phiên có dữ liệu ĐÚNG nhưng bản chèn không cắt (REGEN,
+        /// entmod cũng không); bản COPY của nó thì cắt (bộ lọc được chép qua bộ ghi / đọc như lúc mở file). Gán <c>Definition</c> sau khi bộ lọc vào bản vẽ thì cắt được
+        /// nhưng AutoCAD thỉnh thoảng sập — không dùng. Block lồng trong block ẩn danh (trích đoạn, kịch bản) không bị (bản chèn ngoài vẽ lại từ đầu).
+        /// </summary>
+        private Entity CloneClipped(BlockTableRecord space, BlockReference reference)
+        {
+            var ids = new ObjectIdCollection();
+            ids.Add(reference.ObjectId);
+            using (var map = new IdMapping())
+            {
+                _db.DeepCloneObjects(ids, space.ObjectId, map, false);
+                ObjectId cloneId = map[reference.ObjectId].Value;
+                reference.Erase();
+                return (Entity)_tr.GetObject(cloneId, OpenMode.ForWrite);
+            }
+        }
+
+        private void AttachFilter(BlockReference nested, SpatialFilter filter)
+        {
             if (nested.ExtensionDictionary.IsNull)
             {
                 nested.CreateExtensionDictionary();
@@ -360,21 +385,39 @@ namespace TPArch.Module.Project.Services
 
             foreach (ObjectId content in contents.Distinct())
             {
-                var record = (BlockTableRecord)_tr.GetObject(content, OpenMode.ForWrite);
-                if (record.IsAnonymous && !record.IsErased)
+                EraseAnonymous(content);
+            }
+        }
+
+        /// <summary>
+        /// Xóa block ẩn danh không còn ai dùng cùng các block ẩn danh lồng bên trong (bản chép kịch bản tỷ lệ riêng có block con: nội dung block nhóm, bộ dim chỉ hình —
+        /// B6c3). Còn tham chiếu khác (vd. bản chép đối tác EXPLODE ra Model, bộ dim của Model) / block có tên → giữ.
+        /// </summary>
+        private void EraseAnonymous(ObjectId recordId)
+        {
+            var record = (BlockTableRecord)_tr.GetObject(recordId, OpenMode.ForRead);
+            if (!record.IsAnonymous || record.IsErased || record.IsLayout || ToolBlocks.CountLiveReferences(record) > 0)
+            {
+                return;
+            }
+
+            record.UpgradeOpen();
+            var nested = new List<ObjectId>();
+            foreach (ObjectId inner in record)
+            {
+                DBObject obj = _tr.GetObject(inner, OpenMode.ForWrite, false, true);
+                if (obj is BlockReference reference)
                 {
-                    if (ToolBlocks.CountLiveReferences(record) > 0)
-                    {
-                        continue; // còn tham chiếu khác (vd. bản chép đối tác EXPLODE ra Model) → giữ
-                    }
-
-                    foreach (ObjectId inner in record)
-                    {
-                        _tr.GetObject(inner, OpenMode.ForWrite, false, true).Erase();
-                    }
-
-                    record.Erase();
+                    nested.Add(reference.BlockTableRecord);
                 }
+
+                obj.Erase();
+            }
+
+            record.Erase();
+            foreach (ObjectId child in nested.Distinct())
+            {
+                EraseAnonymous(child);
             }
         }
 

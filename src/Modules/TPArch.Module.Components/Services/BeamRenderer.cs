@@ -28,6 +28,7 @@ namespace TPArch.Module.Components.Services
         private readonly Transaction _tr;
         private readonly Database _db;
         private readonly ProjectSettings _settings;
+        private readonly LevelAnnotationScale _scales;
         private ObjectId _layer;
         private bool? _hasDashed;
         private List<BeamType>? _types;
@@ -37,6 +38,7 @@ namespace TPArch.Module.Components.Services
             _tr = tr ?? throw new ArgumentNullException(nameof(tr));
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _scales = new LevelAnnotationScale(tr, db);
         }
 
         /// <summary>Tạo dầm mới (chưa trim — gọi <see cref="RetrimAll"/> sau khi thêm xong).</summary>
@@ -100,9 +102,10 @@ namespace TPArch.Module.Components.Services
 
         /// <summary>
         /// Trim lại MỌI dầm trong không gian hiện tại: vật che của một dầm = thân các dầm khác + tiết diện cột CÙNG TẦNG. Dầm đã có
-        /// dữ liệu mới trong <paramref name="changed"/> (theo handle) thì ghi dữ liệu đó. Trả về số dầm vẽ lại.
+        /// dữ liệu mới trong <paramref name="changed"/> (theo handle) thì ghi dữ liệu đó. <paramref name="onlyLevel"/> ≠ null → chỉ vẽ lại dầm của tầng đó (dầm khác vẫn là
+        /// vật che — B6c2 tỷ lệ tầng đổi); <paramref name="onPending"/> gọi cho mỗi dầm bỏ qua vì sửa của đối tác chưa quét. Trả về số dầm xét (lọc tầng: số dầm vẽ lại).
         /// </summary>
-        public int RetrimAll(IReadOnlyDictionary<long, Beam>? changed = null)
+        public int RetrimAll(IReadOnlyDictionary<long, Beam>? changed = null, string? onlyLevel = null, Action? onPending = null)
         {
             List<BeamItem> beams = BeamReader.All(_tr, _db);
             if (changed != null)
@@ -122,9 +125,15 @@ namespace TPArch.Module.Components.Services
             var columnOutlines = columns.Select(c => (Level: c.Column.LevelId, Outline: (IReadOnlyList<Vector2>)BeamRules.ColumnOutline(c.Column)))
                 .Select(c => (c.Level, c.Outline, Box: Box(c.Outline))).ToList();
 
+            int redrawn = 0;
             foreach (var current in outlines)
             {
                 string level = current.Item.Beam.LevelId;
+                if (onlyLevel != null && level != onlyLevel)
+                {
+                    continue;
+                }
+
                 var obstacles = new List<IReadOnlyList<Vector2>>();
                 foreach (var other in outlines)
                 {
@@ -146,15 +155,17 @@ namespace TPArch.Module.Components.Services
                 bool pending = (changed is null || !changed.ContainsKey(current.Item.Handle)) && ComponentBlocks.HasPendingEdits(_tr, reference);
                 if (pending)
                 {
+                    onPending?.Invoke();
                     continue; // sửa của đối tác chưa quét / chưa đồng bộ → không ghi đè (ADR-0011 nguyên tắc 4)
                 }
 
                 Update(reference, current.Item.Beam, BeamRules.VisibleEdges(current.Item.Beam, obstacles));
+                redrawn++;
             }
 
             ComponentBlocks.PurgeOrphans(_tr, _db, ComponentObjects.BeamPrefix, ComponentObjects.ColumnPrefix, ComponentObjects.SlabPrefix);
 
-            return beams.Count;
+            return onlyLevel is null ? beams.Count : redrawn;
         }
 
         /// <summary>Vật che dùng để tính dài thông thủy của dầm: tiết diện cột cùng tầng.</summary>
@@ -179,7 +190,7 @@ namespace TPArch.Module.Components.Services
             Vector2 origin = beam.Start;
             Vector2 Local(Vector2 p) => ColumnRules.Rotate(p - origin, -beam.Angle);
             bool dashed = HasDashed();
-            double scale = DashPaperFactor * Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
+            double scale = DashPaperFactor * Math.Max(1, _scales.Scale(_settings, beam.LevelId)) / Math.Max(1e-6, _db.Ltscale); // tỷ lệ tầng (B6c2)
             if (beam.IsCurved)
             {
                 // Dầm cong (G5b): các dây cung liền nhau → MỘT polyline có cung thật, nét đứt chạy liền (không vụn theo từng dây cung).
@@ -323,8 +334,7 @@ namespace TPArch.Module.Components.Services
         public static List<BeamItem> All(Transaction tr, Database db)
         {
             var result = new List<BeamItem>();
-            var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
-            foreach (ObjectId id in space)
+            foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(tr, db, db.CurrentSpaceId)) // + block nhóm (ADR-0022)
             {
                 if (TryRead(tr, id) is BeamItem item)
                 {

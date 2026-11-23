@@ -57,10 +57,22 @@ namespace TPArch.Module.Project.Services
 
         private void FillScenario(BlockTableRecord block, ScenarioView view, ViewTemplate? template, ObjectId self)
         {
+            PlacedGrid? source = ScenarioSource(view, out long gridHandle);
+            double levelScale = source != null && source.Scale > 0 ? source.Scale : LevelScales.Of(_project, _base, view.LevelId);
+            double scale = ScenarioRules.ScaleOf(view, levelScale);
+            using (AtScale(scale)) // tên bản vẽ + vùng chép theo tỷ lệ kịch bản (B6c3)
+            {
+                FillScenarioAtScale(block, view, template, self, source, gridHandle, scale, ScenarioRules.AnnotationRatio(view, levelScale));
+            }
+        }
+
+        private void FillScenarioAtScale(BlockTableRecord block, ScenarioView view, ViewTemplate? template, ObjectId self, PlacedGrid? source, long gridHandle,
+            double scale, double ratio)
+        {
             string levelName = _project.Levels.FirstOrDefault(l => l.Id == view.LevelId)?.Name ?? string.Empty;
             string title = ScenarioRules.Title(view, template, levelName);
-            double radius = GridRenderer.BubbleRadius(_settings);
-            PlacedGrid? source = ScenarioSource(view, out long gridHandle);
+            bool own = Math.Abs(ratio - 1) > 1e-9; // kịch bản tỷ lệ riêng khác tầng → chú thích trong bản chép phóng / thu
+            double radius = own ? GridRenderer.BubbleRadius(_settings) : GridRenderer.BubbleRadius(_base, source); // vùng chép ôm bóng trục (tỷ lệ của hình — B6c)
             GridSystem grid = source?.System ?? _project.Grid;
 
             if (levelName.Length == 0)
@@ -89,13 +101,23 @@ namespace TPArch.Module.Project.Services
                     AddRoomOverlay(content, view, template.Overlay, origin, angle, min, max);
                 }
 
-                ObjectIdCollection ids = CollectScenarioSources(template, origin, angle, min, max, self, gridHandle);
+                var redraw = own ? new ScenarioRedraw() : null;
+                ObjectIdCollection ids = CollectScenarioSources(template, origin, angle, min, max, self, gridHandle, redraw);
                 if (ids.Count > 0)
                 {
                     using (var mapping = new IdMapping())
                     {
                         _db.DeepCloneObjects(ids, content.ObjectId, mapping, false);
+                        if (own)
+                        {
+                            ScaleCopiedAnnotations(mapping, ratio);
+                        }
                     }
+                }
+
+                if (redraw != null)
+                {
+                    AddScenarioRedraw(content, redraw, source, scale, ratio);
                 }
 
                 var nested = new BlockReference(Point3d.Origin, content.ObjectId);
@@ -107,7 +129,6 @@ namespace TPArch.Module.Project.Services
                 Clip(nested, corners);
             }
 
-            double scale = view.Scale > 0 ? view.Scale : _settings.DrawingScale;
             PlanTitleLayout layout = ViewRules.PlanTitleLayout(grid, radius, TextHeight, title, ViewRules.ScaleText(scale));
             ObjectId text = Layer(LayerIds.Text);
             AddText(block, layout.Title, layout.TitleCenter, layout.TitleHeight, text, centered: true);
@@ -171,7 +192,12 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Đối tượng Model (cấp ngoài cùng) thuộc hạng mục kịch bản chọn, khung bao giao vùng chép.</summary>
         /// <param name="gridHandle">Block lưới của mặt bằng nguồn (0 = không có): bộ dim / tag tự động chọn theo lưới, không theo khung bao.</param>
-        private ObjectIdCollection CollectScenarioSources(ViewTemplate template, Vector2 origin, double angle, Vector2 min, Vector2 max, ObjectId self, long gridHandle)
+        /// <param name="redraw">
+        /// Kịch bản tỷ lệ riêng (B6c3; null = chép nguyên): hệ trục + bộ dim tự động KHÔNG chép mà ghi vào đây để vẽ lại theo tỷ lệ kịch bản; block nhóm TUONG ghi vào đây để
+        /// chép nội dung (hatch trong block theo tỷ lệ kịch bản — không sửa định nghĩa dùng chung).
+        /// </param>
+        private ObjectIdCollection CollectScenarioSources(ViewTemplate template, Vector2 origin, double angle, Vector2 min, Vector2 max, ObjectId self, long gridHandle,
+            ScenarioRedraw? redraw)
         {
             var ids = new ObjectIdCollection();
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
@@ -184,7 +210,8 @@ namespace TPArch.Module.Project.Services
                 }
 
                 DataEnvelope? envelope = entity.ExtensionDictionary.IsNull ? null : EnvelopeStore.Read(_tr, entity);
-                string? category = ViewCategories.ForDataType(envelope?.Type);
+                string? category = ViewCategories.ForDataType(envelope?.Type)
+                    ?? (entity is BlockReference grouped ? GroupBlockGroups.ViewCategory(GroupBlockSpaces.Read(_tr, grouped.BlockTableRecord)?.Group) : null); // block nhóm (ADR-0022)
                 if (category is null)
                 {
                     // Tường nét rời (ADR-0021): lỗ / hatch / nét trát của vùng gộp không mang dữ liệu riêng — nhận qua thẻ XData.
@@ -196,50 +223,252 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
+                if (redraw != null && category == ViewCategories.Grid)
+                {
+                    redraw.Grid = true; // lưới rời / block nhóm TRUC: vẽ lại một lần theo tỷ lệ kịch bản
+                    continue;
+                }
+
+                if (redraw != null && entity is BlockReference group && GroupBlockSpaces.Read(_tr, group.BlockTableRecord)?.Group == GroupBlockGroups.Walls)
+                {
+                    if (Overlaps(entity, origin, angle, min, max))
+                    {
+                        redraw.Groups.Add(id);
+                    }
+
+                    continue;
+                }
+
                 // Bộ dim / tag tự động của ĐÚNG mặt bằng nguồn: lấy theo lưới — khung bao của bộ vừa vẽ lại trong cùng lượt ⟳ có thể chưa có
                 // (người dùng 24/10: dời bản vẽ kịch bản rồi ⟳ → mất dim). Bộ của mặt bằng khác: bỏ.
                 if (gridHandle != 0 && (AnnotationStorage.IsDimSet(envelope) || AnnotationStorage.IsTagSet(envelope) || AnnotationStorage.IsTagItem(envelope)))
                 {
                     if (SetGrid(envelope!) == gridHandle)
                     {
-                        ids.Add(id);
+                        if (redraw != null && AnnotationStorage.IsDimSet(envelope))
+                        {
+                            redraw.DimSets.Add(AnnotationStorage.DimSets.Unwrap(envelope!)); // vẽ lại theo tỷ lệ kịch bản
+                        }
+                        else
+                        {
+                            ids.Add(id);
+                        }
                     }
 
                     continue;
                 }
 
-                Extents3d? bounds;
-                try
+                if (Overlaps(entity, origin, angle, min, max))
                 {
-                    bounds = entity.Bounds;
+                    ids.Add(id);
                 }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    continue;
-                }
-
-                if (!bounds.HasValue)
-                {
-                    continue;
-                }
-
-                Extents3d e = bounds.Value;
-                Vector2[] local =
-                {
-                    ToLocal(new Vector2(e.MinPoint.X, e.MinPoint.Y), origin, angle),
-                    ToLocal(new Vector2(e.MaxPoint.X, e.MinPoint.Y), origin, angle),
-                    ToLocal(new Vector2(e.MaxPoint.X, e.MaxPoint.Y), origin, angle),
-                    ToLocal(new Vector2(e.MinPoint.X, e.MaxPoint.Y), origin, angle),
-                };
-                if (local.Max(p => p.X) < min.X || local.Min(p => p.X) > max.X || local.Max(p => p.Y) < min.Y || local.Min(p => p.Y) > max.Y)
-                {
-                    continue;
-                }
-
-                ids.Add(id);
             }
 
             return ids;
+        }
+
+        /// <summary>Khung bao đối tượng giao vùng chép (toạ độ lưới nguồn).</summary>
+        private static bool Overlaps(Entity entity, Vector2 origin, double angle, Vector2 min, Vector2 max)
+        {
+            Extents3d? bounds;
+            try
+            {
+                bounds = entity.Bounds;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return false;
+            }
+
+            if (!bounds.HasValue)
+            {
+                return false;
+            }
+
+            Extents3d e = bounds.Value;
+            Vector2[] local =
+            {
+                ToLocal(new Vector2(e.MinPoint.X, e.MinPoint.Y), origin, angle),
+                ToLocal(new Vector2(e.MaxPoint.X, e.MinPoint.Y), origin, angle),
+                ToLocal(new Vector2(e.MaxPoint.X, e.MaxPoint.Y), origin, angle),
+                ToLocal(new Vector2(e.MinPoint.X, e.MaxPoint.Y), origin, angle),
+            };
+            return !(local.Max(p => p.X) < min.X || local.Min(p => p.X) > max.X || local.Max(p => p.Y) < min.Y || local.Min(p => p.Y) > max.Y);
+        }
+
+        /// <summary>Phần bản chép kịch bản phải VẼ LẠI theo tỷ lệ kịch bản (B6c3) thay vì chép nguyên.</summary>
+        private sealed class ScenarioRedraw
+        {
+            /// <summary>Kịch bản có hạng mục Hệ trục.</summary>
+            public bool Grid { get; set; }
+
+            /// <summary>Bộ dim tự động của mặt bằng nguồn.</summary>
+            public List<AnnotationSet> DimSets { get; } = new List<AnnotationSet>();
+
+            /// <summary>Bản chèn block nhóm TUONG (ADR-0022) — chép NỘI DUNG để hatch theo tỷ lệ kịch bản.</summary>
+            public List<ObjectId> Groups { get; } = new List<ObjectId>();
+        }
+
+        /// <summary>
+        /// Kịch bản tỷ lệ riêng (B6c3): hệ trục (chỉ hình) + bộ dim tự động vẽ lại theo tỷ lệ kịch bản; block nhóm tường chép nội dung vào block con (biến đổi như bản chèn)
+        /// rồi phóng / thu hatch. Toạ độ thật như bản chép.
+        /// </summary>
+        private void AddScenarioRedraw(BlockTableRecord content, ScenarioRedraw redraw, PlacedGrid source, double scale, double ratio)
+        {
+            foreach (ObjectId groupId in redraw.Groups)
+            {
+                var group = (BlockReference)_tr.GetObject(groupId, OpenMode.ForRead);
+                var definition = (BlockTableRecord)_tr.GetObject(group.BlockTableRecord, OpenMode.ForRead);
+                var inner = new ObjectIdCollection();
+                foreach (ObjectId id in definition)
+                {
+                    if (!id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is Entity entity && entity.Visible && !DeployRepresentation.IsRepresentation(entity))
+                    {
+                        inner.Add(id);
+                    }
+                }
+
+                if (inner.Count == 0)
+                {
+                    continue;
+                }
+
+                BlockTableRecord copy = NewBlock();
+                using (var mapping = new IdMapping())
+                {
+                    _db.DeepCloneObjects(inner, copy.ObjectId, mapping, false);
+                    ScaleCopiedAnnotations(mapping, ratio);
+                }
+
+                var nested = new BlockReference(Point3d.Origin, copy.ObjectId);
+                nested.SetDatabaseDefaults(_db);
+                nested.SetPropertiesFrom(group); // layer / màu / nét như bản chèn nhóm (nét ByBlock, đóng băng layer nhóm)
+                nested.TransformBy(group.BlockTransform);
+                _tr.AppendTo(content, nested);
+            }
+
+            PlacedGrid scaled = source.Clone();
+            scaled.Scale = scale;
+            var needs = new GridOverhangNeeds();
+            foreach (AnnotationSet set in redraw.DimSets)
+            {
+                needs.Raise(AddPlainDims(content, set, scaled));
+            }
+
+            if (redraw.Grid)
+            {
+                if (redraw.DimSets.Count > 0 && needs.Apply(scaled.System) is GridSystem fitted)
+                {
+                    scaled = scaled.With(fitted); // đoạn thò trục theo dim ở tỷ lệ kịch bản (dim không chồng bóng trục)
+                }
+
+                var grids = new GridRenderer(_tr, _db, _base);
+                grids.DrawPlain(content, scaled);
+                Warnings.AddRange(grids.Warnings);
+            }
+        }
+
+        /// <summary>
+        /// Chú thích CHÉP trong bản chép kịch bản phóng / thu theo <paramref name="ratio"/> (B6c3): hatch (trừ SOLID) theo mật độ, chữ / dim / ghi chú tại chỗ, tag phòng /
+        /// tag / ký hiệu cos phóng quanh điểm chèn, nét đứt theo tỷ lệ. Hình (tường, cửa, đồ…) giữ kích thước thật.
+        /// </summary>
+        private void ScaleCopiedAnnotations(IdMapping mapping, double ratio)
+        {
+            foreach (IdPair pair in mapping)
+            {
+                if (!pair.IsCloned || !pair.IsPrimary || pair.Value.IsErased || !(_tr.GetObject(pair.Value, OpenMode.ForRead) is Entity copy))
+                {
+                    continue;
+                }
+
+                if (copy is BlockReference && !ScalesAtPoint(copy))
+                {
+                    continue; // tường / cửa / cột / đồ…: hình thật, không phóng
+                }
+
+                if (copy is Hatch skipped && (skipped.IsGradient || (skipped.PatternType == HatchPatternType.PreDefined
+                    && string.Equals(skipped.PatternName, "SOLID", StringComparison.OrdinalIgnoreCase))))
+                {
+                    continue; // tô đặc / chuyển màu: không có mật độ
+                }
+
+                copy.UpgradeOpen();
+                try
+                {
+                    switch (copy)
+                    {
+                        case Hatch hatch:
+                            ScaleHatch(hatch, ratio);
+                            break;
+                        case Dimension dimension:
+                            dimension.Dimscale = (dimension.Dimscale > 0 ? dimension.Dimscale : 1) * ratio;
+                            dimension.RecomputeDimensionBlock(true);
+                            break;
+                        case DBText text:
+                            copy.TransformBy(Matrix3d.Scaling(ratio, text.Justify == AttachmentPoint.BaseLeft ? text.Position : text.AlignmentPoint));
+                            break;
+                        case MText text:
+                            copy.TransformBy(Matrix3d.Scaling(ratio, text.Location));
+                            break;
+                        case MLeader mleader:
+                            mleader.Scale *= ratio;
+                            break;
+                        case Leader leader:
+                            leader.Dimscale = (leader.Dimscale > 0 ? leader.Dimscale : 1) * ratio; // cỡ mũi tên / chấm = Dimasz × Dimscale
+                            break;
+                        case BlockReference reference:
+                            copy.TransformBy(Matrix3d.Scaling(ratio, reference.Position));
+                            break;
+                        case Curve curve:
+                            curve.LinetypeScale *= ratio;
+                            break;
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // đối tượng lạ không đổi được — giữ như bản chép
+                }
+            }
+        }
+
+        /// <summary>Hatch theo mật độ phóng / thu; mẫu không dựng lại được (quá dày…) → trả về như bản chép.</summary>
+        private static void ScaleHatch(Hatch hatch, double ratio)
+        {
+            double scale = hatch.PatternScale;
+            double space = hatch.PatternSpace;
+            try
+            {
+                if (hatch.PatternType == HatchPatternType.UserDefined)
+                {
+                    hatch.PatternSpace = space * ratio; // _USER: khoảng nét, không theo PatternScale
+                }
+                else
+                {
+                    hatch.PatternScale = scale * ratio;
+                }
+
+                hatch.SetHatchPattern(hatch.PatternType, hatch.PatternName);
+                hatch.EvaluateHatch(true);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                hatch.PatternScale = scale;
+                hatch.PatternSpace = space;
+                hatch.SetHatchPattern(hatch.PatternType, hatch.PatternName);
+                hatch.EvaluateHatch(true);
+            }
+        }
+
+        /// <summary>Ký hiệu đặt tại một điểm (tag phòng, tag tường / cửa, ký hiệu cos): cả block phóng / thu quanh điểm chèn. Bản chép mang dữ liệu như bản gốc.</summary>
+        private bool ScalesAtPoint(Entity copy)
+        {
+            if (copy.ExtensionDictionary.IsNull)
+            {
+                return false;
+            }
+
+            string? type = EnvelopeStore.Read(_tr, copy)?.Type;
+            return type == RoomStorage.DataType || type == ViewStorage.LevelMarkType || type == AnnotationStorage.TagItemType;
         }
 
         private static long SetGrid(DataEnvelope envelope)

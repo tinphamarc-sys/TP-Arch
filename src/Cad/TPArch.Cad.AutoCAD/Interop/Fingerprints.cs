@@ -193,9 +193,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static List<ScannedObject> ScanModel(Transaction tr, Database db, Func<Transaction, BlockReference, string?>? kindOfUnstamped = null)
         {
             var result = new List<ScannedObject>();
-            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-            var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
-            foreach (ObjectId id in model)
+            foreach (ObjectId id in GroupBlockSpaces.ModelEntities(tr, db)) // + nội dung block nhóm (ADR-0022): đối tác sửa trong block vẫn quét được
             {
                 if (id.IsErased)
                 {

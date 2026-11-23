@@ -476,3 +476,16 @@ Nghiệm thu: F 495–500. Test `GridCurveMergeTests`.
 Bóng trục theo quy chuẩn ký hiệu hướng nhìn: block riêng 1:1 mm giấy, Scale = tỷ lệ bản vẽ — vòng đậm Ø7 (layer chữ), vòng mảnh Ø8 + 4 vạch tới R5 (layer ký hiệu),
 chữ 3,5 Arial 0,8 căn Middle (1/100: Ø700 / Ø800 / R500 / chữ 350). Nét trục dừng ở đầu vạch (`GridRenderer.BubbleRadius` = 5 mm × tỷ lệ). Một vạch trùng phương trục
 (trục xiên / lưới xoay: bóng xoay ≤ 45°). Chi tiết đối tác: spec interop "Ghi chú bóng trục block riêng".
+
+## Ghi chú lưới chồng (ảnh 23/11 — chọn một trục ra "Block Reference (16)")
+
+- Gốc: bộ đồng bộ trục (`GridAxisEditSync` → Core `GridAxisSync`) coi block trục mà neo KHÔNG giữ là bản chép của người dùng; bản chép nằm ĐÈ ĐÚNG CHỖ (phép đồng nhất)
+  của mọi trục bị hiểu là "chép cả lưới" → tạo một chỗ đặt lưới mới tại đúng chỗ đó. `GridRenderer` chỉ dọn bóng thừa, không dọn block trục thừa → mỗi lần như vậy
+  lưới chồng thêm một lớp (mỗi lớp mã BIM khác → tên block khác, Properties hiện `*VARIES*`).
+- Sửa: Core `GridAxisSync` bỏ bản chép đồng nhất (`StackedCopiesRemoved`, không thành chỗ đặt / trục mới; bản chép ở chỗ khác vẫn như cũ); Core `GridStacking`
+  (`SamePlace` = cùng gốc ≤ 1 mm, cùng góc, cùng tỷ lệ riêng; `Clusters`; `Keeper`) — KHÔNG bao giờ tạo chỗ đặt mới đè lên chỗ đặt có sẵn (`GridAxisEditSync.Apply`,
+  `GridPartnerApplier`). `GridRenderer.SweepStackedAxes`: vẽ lại một chỗ đặt xóa block trục cùng mã nằm đè đúng chỗ block trục đang giữ.
+- Dọn file đã hỏng: đầu ⟳ (`ViewUpdater.UpdateAll` → `GridSync.RemoveStacked`) gộp chỗ đặt chồng nhau trong cùng không gian — giữ chỗ đặt khung mặt bằng trỏ tới → bộ dim /
+  tag / block nhóm trỏ tới → cũ nhất; trỏ khung mặt bằng / bộ dim / bộ tag / block nhóm sang chỗ giữ lại (bộ dim / tag thứ hai cùng loại bỏ đi), xóa neo + trục + bóng
+  thừa (`GridRenderer.EraseStacked`, không đụng block chỗ giữ lại đang giữ), vẽ lại chỗ giữ lại. Cụm có tên trục sửa chưa quét → giữ + báo. F 910–912.
+

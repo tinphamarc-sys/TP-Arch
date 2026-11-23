@@ -49,12 +49,23 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "axisRefs", Order = 5, EmitDefaultValue = false)]
         public Dictionary<string, long>? AxisRefs { get; set; }
 
+        /// <summary>
+        /// Tỷ lệ chú thích của chỗ đặt (bóng trục, dim / tag bám lưới) — lưới của mặt bằng tầng mang tỷ lệ của tầng (B6c); 0 = tỷ lệ bản vẽ ở Cài đặt. Thêm trường có
+        /// mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "scale", Order = 6, EmitDefaultValue = false)]
+        public double Scale { get; set; }
+
         public Vector2 Origin => new Vector2(OriginX, OriginY);
 
-        public PlacedGrid Clone() => new PlacedGrid(System.Clone(), OriginX, OriginY, Angle);
+        public PlacedGrid Clone() => new PlacedGrid(System.Clone(), OriginX, OriginY, Angle) { Scale = Scale };
 
-        /// <summary>Cùng chỗ đặt, lưới khác (vd. lưới chung vừa sửa).</summary>
-        public PlacedGrid With(GridSystem system) => new PlacedGrid((system ?? throw new ArgumentNullException(nameof(system))).Clone(), OriginX, OriginY, Angle);
+        /// <summary>Cùng chỗ đặt (và tỷ lệ), lưới khác (vd. lưới chung vừa sửa).</summary>
+        public PlacedGrid With(GridSystem system) =>
+            new PlacedGrid((system ?? throw new ArgumentNullException(nameof(system))).Clone(), OriginX, OriginY, Angle) { Scale = Scale };
+
+        /// <summary>Tỷ lệ chú thích thật: riêng của chỗ đặt, không có → <paramref name="drawingScale"/>.</summary>
+        public double ScaleOr(double drawingScale) => Scale > 0 ? Scale : drawingScale;
 
         /// <summary>Chỗ đặt lưới v1 (<see cref="AxisGrid"/> mang gốc + góc): lưới chung = v1 về gốc 0, góc 0 → v2 (mã trục tất định).</summary>
         public static PlacedGrid FromAxisGrid(AxisGrid grid)
@@ -171,7 +182,7 @@ namespace TPArch.Core.Grids
 
             Vector2 origin = map(Origin);
             Vector2 x = map(Origin + new Vector2(Math.Cos(Angle) * 1000, Math.Sin(Angle) * 1000)) - origin;
-            return new PlacedGrid(System.Clone(), origin.X, origin.Y, Math.Atan2(x.Y, x.X));
+            return new PlacedGrid(System.Clone(), origin.X, origin.Y, Math.Atan2(x.Y, x.X)) { Scale = Scale }; // MOVE / ROTATE giữ tỷ lệ chú thích (B6c)
         }
 
         private static void MoveAnchor(GridAnchor? anchor, Func<Vector2, Vector2> point)

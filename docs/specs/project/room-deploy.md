@@ -184,7 +184,7 @@ mỗi hình một khung giấy = ô chọn, mặc định bật.
   hình vừa vùng vẽ khổ chọn; không tự = tỷ lệ bộ, khổ chọn / nhỏ nhất vừa; khung xếp hàng từ trái (cách 20 mm giấy), hình giữa vùng vẽ. Renderer cao chữ + kiểu dim theo tỷ
   lệ từng hình; lệnh tạo một khung bản vẽ / hình (`ISheetPlacer`). Bố trí (quanh / hàng / lưới) chỉ dùng khi gộp.
 - **Màu / dim**: layer TPA_TK_DIM, TPA_TK_NOITHAT xám (8), TPA_TK_CHU trắng (7) — layer còn màu mặc định cũ tự đổi (`DeployLayerStyle.PreviousColor`); kiểu dim riêng
-  `TPA_TK_DIM_<tỷ lệ>` (chữ 2 mm, tick 0,8, màu theo layer).
+  `TPA_TK_DIM_<tỷ lệ>` (chữ 2 mm, tick 0,8, màu theo layer) — 11/11 thay bằng kiểu dim mẫu chung `M-Dim_1.<tỷ lệ>` (spec annotations.md "Kiểu dim mẫu").
 - **Xem trước**: góc bo đúng chiều (sửa lỗi bulge), hatch có mẫu (gạch chéo / chấm bê tông), ký hiệu block, nhiều tờ giấy.
 
 
@@ -341,3 +341,262 @@ Người dùng: "phát triển tương tự Tab ký hiệu zoom tới bản vẽ
 rê chuột vào ô A / B / C / D rồi Tab → zoom tới HÌNH mặt cắt của ô đó (nét có thẻ View = tên mặt cắt, kèm tên hình); Tab lần nữa → về ký hiệu hướng nhìn + nét đứt. Ô trống /
 mặt cắt tắt / chưa vẽ → thông báo, không zoom. Con trỏ lấy bằng `Editor.PointMonitor` (chỉ đọc điểm) khi panel hướng nhìn mở; ô theo hướng từ tâm ký hiệu, có tính góc xoay
 (`DeployMarkupRules.SlotAt`). Cùng phím `ToolActions.SheetToggle`, cùng lệnh `TPA_DEPLOY_SHEET_GOTO` (`SectionTarget`). Dòng nhắc panel "Tab Mặt cắt ở ô dưới chuột" / "Tab Về ký hiệu".
+
+## Workflow v3 — block gốc (người dùng chốt 11/11, ADR-0022)
+
+Người dùng mô tả cách triển khai khi không có tool (ảnh: mặt bằng phòng P1 trong khung BV-01 + mặt bằng tầng có nét đứt đỏ bao phòng) và muốn file tool tạo ra
+theo đúng quy trình đó, để người không có tool xem / sửa dễ: sửa một lần trong block → mọi trích đoạn chứa block đổi theo.
+
+### Người dùng chốt (11/11, hỏi từng câu)
+
+1. **Mặt bằng gốc CHÍNH LÀ block**; mọi trích đoạn là bản chèn của chính định nghĩa đó (một định nghĩa duy nhất). Người không có tool: mở block (REFEDIT / BEDIT) sửa.
+2. **Tool sửa = mở block tại chỗ** (như REFEDIT): mọi công cụ tool (vẽ tường, grip, mini panel, F1, TR1…) dùng như hiện nay; ✓ Lưu → mọi trích đoạn cập nhật.
+3. **Mỗi tầng 3 block**: Tường (tường, cửa, cột, dầm, sàn) · Hệ trục (lưới trục) · Vật dụng (đồ nội thất). Chú thích ở NGOÀI block.
+4. **Tên block mẫu chỉnh được** ở ⚙ Tiêu chuẩn › Đặt tên; mặc định `{DA}-{VITRI}-{NHOM}` → KIMTON-MBT1-TUONG / -TRUC / -VATDUNG. `{DA}` = ô mới "Mã dự án" (tab Dự án;
+   trống → rút từ tên dự án: không dấu, hoa, bỏ khoảng trắng). `{VITRI}`: MBT1, MBT2… (mặt bằng tầng theo tên tầng), MCA-P1 (mặt cắt A phòng P1), MĐ… `{NHOM}`: TUONG,
+   TRUC, VATDUNG. Chữ không dấu.
+5. **Trích đoạn = XCLIP 3 block theo đường bao nét đứt bo góc**. Từ mặt ngoài tường ra: đường bao cách 1d (**chỉnh được ở mini panel nét đứt hiện có**) → lớp dim 1
+   cách thêm 1d → mỗi lớp dim sau +1d → bóng trục cách lớp dim ngoài cùng 1d. d = dimspace theo tỷ lệ (7 mm giấy). Chỉ có dim phía có nội dung. Wipeout không dùng
+   (chỉ che, không cắt).
+6. **Tỷ lệ + khổ giấy tool tự chọn** theo trích đoạn — ưu tiên mặt bằng và mặt cắt / mặt đứng của phòng cùng tỷ lệ (dãy 1/20, 1/25, 1/30, 1/50, 1/75, 1/100);
+   **bấm khung tên → mini panel đổi khổ giấy / tỷ lệ** riêng từng bản vẽ.
+7. **Mặt cắt / mặt đứng cũng là block nhóm** (Tường + Vật dụng mỗi mặt cắt), tool dựng từ mô hình; dim, cos, ghi chú cấu tạo ở ngoài. Block bị sửa tay (đối tác) →
+   tool không ghi đè, báo ở tab Đối tác; chỉ dựng lại khi mô hình đổi và block chưa bị sửa tay.
+8. **Đóng block tự động khi Triển khai phòng lần đầu trên một tầng** (có nút "Đóng block tầng" để làm trước). Lệnh tool trên tầng đã đóng → tool tự mở block tại chỗ;
+   thanh nhỏ "Đang sửa KIMTON-MBT1-TUONG · ✓ Lưu" để đóng lại.
+
+### Thiết kế kỹ thuật (ADR-0022)
+
+- **Gốc block** = giao 2 trục đầu của lưới tầng (trục số đầu × trục chữ đầu, vd. 1-A); không có lưới → góc trái dưới khung bao tầng. Bản chèn gốc đặt đúng chỗ đó,
+  góc 0, tỷ lệ 1 → toạ độ thật không đổi.
+- **Đóng block** (.NET): `BlockTableRecord.AssumeOwnershipOf` chuyển đối tượng của tầng vào định nghĩa (GIỮ handle) + dời về gốc; KHÔNG dùng `-BLOCK` (đổi handle).
+- **Mở / lưu**: dùng REFEDIT của AutoCAD (đã thử 11/11: lúc mở đối tượng chép ra Model với handle MỚI; Lưu → định nghĩa giữ handle GỐC). Trong lúc mở tool tra quan
+  hệ theo mã BIM (envelope `id` / `openingId`), không theo handle lưu trong JSON.
+- **Đọc mô hình**: mọi bộ đọc đang quét Model cấp ngoài cùng đọc thêm nội dung block nhóm qua bản chèn GỐC của tầng (biến đổi theo bản chèn) — một lớp đọc chung.
+- Trích đoạn: 3 bản chèn (TUONG, TRUC, VATDUNG — theo loại bản vẽ) cùng điểm gốc, `SpatialFilter` (XCLIP) theo đường bao; đường bao nét đứt + dim + bóng trục + tag là đối
+  tượng rời có thẻ `TPA_REPR` như ADR-0016.
+
+### Chặng (chờ người dùng duyệt)
+
+| Chặng | Nội dung |
+| --- | --- |
+| B1 | Core: mẫu tên `{DA}-{VITRI}-{NHOM}` (⚙ Đặt tên), "Mã dự án" + rút mã từ tên, gốc 1-A từ lưới, phân loại đối tượng → TUONG / TRUC / VATDUNG — có test |
+| B2 | Đóng block tầng (`AssumeOwnershipOf`, giữ handle) + lớp đọc chung: thống kê, mặt cắt, 3D, nối tường, triển khai, vân tay / đối tác đọc được nội dung block nhóm |
+| B3 | Mở / lưu block tại chỗ (REFEDIT) + thanh "Đang sửa … ✓ Lưu"; lệnh tool trên tầng đã đóng tự mở; tra mã BIM trong lúc mở |
+| B4 | Trích đoạn mặt bằng = 3 bản chèn + XCLIP theo đường bao (cách chỉnh ở mini panel nét đứt), dim / bóng trục cách đều d; bộ cũ tự chuyển ở ⟳ |
+| B5 | Mặt cắt / mặt đứng = block nhóm dựng từ mô hình; block sửa tay → giữ + báo |
+| B6 | Tự chọn tỷ lệ + khổ giấy (ưu tiên cùng tỷ lệ); mini panel khung tên đổi khổ / tỷ lệ từng bản vẽ |
+| B7 | Đối tác: quét sửa trong block nhóm (file gửi lại) như W4b |
+
+Người dùng duyệt kế hoạch 11/11 ("làm đi") → làm B1 + B2 trước.
+
+### Ghi chú B1 + B2 (đã code 11/11)
+
+- B1 Core `Project/GroupBlocks.cs`: `GroupBlockNames` (mẫu, `ProjectCode` — ô Mã dự án hoặc rút từ tên ≤ 12 ký tự, `LevelLocation` Tầng 1 → MBT1 / Tầng hầm 1 → MBTH1 /
+  Mái → MBMAI, `SectionLocation` → MCA-P1, `Compose` bỏ ký tự cấm + gộp dấu nối thừa), `GroupBlockGroups.Of(kind)` + `ViewCategory`, `GroupBlockOrigin.Of` (nút trục
+  đầu × trục đầu nhóm cắt nó; không có → góc khung bao lưới), `GroupBlockMembers` (lọc tầng theo `levelId` trong JSON), `GroupBlockData` (`tpa.groupblock`, khóa
+  `TPA_GROUPBLOCK` trên định nghĩa). `ProjectInfo.Code`, `NamingSettings.GroupBlock` (naming.json `groupBlock`); tab Dự án ô Mã dự án; ⚙ Đặt tên ô Block nhóm + ví dụ.
+- B2 Cad `GroupBlockSpaces`: định nghĩa block nhóm giữ TOẠ ĐỘ THẬT (`BlockTableRecord.Origin` = gốc 1-A, bản chèn gốc tại đúng điểm đó) → bộ đọc đọc thẳng không biến
+  đổi; `IsModelSpace` / `ModelEntities` / `SpaceEntities` (Model + mọi định nghĩa block nhóm); `Pack` (`AssumeOwnershipOf`, giữ handle) / `Unpack`. Lệnh `TPA_GROUP_PACK`
+  (Đóng block tầng — bấm vào mặt bằng: lưới tại đó, tầng theo khung mặt bằng của lưới, thành viên trong khung bao lưới + đúng tầng; đóng lại = thêm đối tượng rời mới
+  vào block có sẵn) và `TPA_GROUP_UNPACK` (Trả block tầng). Bộ đọc đọc cả block nhóm: tường / cửa / vùng (module Tường), cột / dầm / sàn / lanh tô, đồ, lưới, dim tự
+  động, mặt cắt + 3D, triển khai phòng, bản vẽ kịch bản (bản chèn block nhóm theo hạng mục), trích đoạn (chép bản chèn).
+- Đã thử AutoCAD 2021 (file thử): đóng giữ handle (nét tim 546, cửa EAA vào DA-MBT1-TUONG), ⟳ + Dim tự động ra y hệt trước khi đóng (28 dim tự động, 54 dim + 496 nét
+  triển khai), Vẽ lại tường dựng vùng trong định nghĩa, trả về rời đủ đối tượng + đúng handle.
+- Chọn thành viên (sau soát code): hệ trục theo QUAN HỆ (neo lưới + trục trong `AxisRefs` + bóng của từng trục — neo là block rỗng ở gốc, không theo vị trí); vùng
+  gộp / hatch / nét trát lọc theo tầng trên thẻ XData; cửa đi theo tường chủ (`wallHandle`); còn lại theo khung bao lưới + `levelId`. Giữ thứ tự vẽ (hatch dưới nét),
+  layer khóa mở tạm, bản chèn gốc luôn ở Model, không tìm được tầng → báo (không lấy tầng đầu). Bộ quét vân tay đối tác (`Fingerprints.ScanModel`) và đọc tường của
+  phòng (`WallEntities.InSpace`) cũng đọc block nhóm; `GroupBlockSpaces` nhớ kết quả theo giao dịch, bỏ qua block xref.
+- Giới hạn biết trước (làm ở chặng sau): bản chèn gốc bị MOVE / ROTATE / EXPLODE / ERASE → bộ đọc vẫn coi nội dung là toạ độ thật (B3 cảnh báo); tường mới vẽ ở
+  Model chưa nối / gộp vùng / bị cột cắt cùng tường trong block (B3: lệnh tool ghi thẳng vào block đang mở); bản vẽ kịch bản hạng mục Tường chép nguyên block TUONG
+  (gồm cả cột / dầm / sàn); đồng bộ trong phiên (sửa bằng lệnh AutoCAD) với đối tượng trong block, theo dõi REFEDIT / BEDIT → B3; quét đối tác chi tiết → B7.
+### Ghi chú B3 (đã code 11/11 — người dùng: "LÀM TIẾP")
+
+- Thay cho REFEDIT (đã thử: REFEDIT chép đối tượng ra với handle MỚI → quan hệ lưu bằng handle trong JSON đứt trong lúc sửa), tool tự mở / lưu:
+  - **Mở để sửa** (`TPA_GROUP_EDIT`, Ribbon › Mở block tầng; bấm chọn bản chèn block tầng → thông báo nhỏ "Block tầng MBT1" có nút "Sửa"): cả 3 block của tầng — chụp nội dung sang
+    block `<tên>$TAM` (bỏ dữ liệu tool, chỉ để nhìn), mọi bản chèn KHÁC bản gốc (trích đoạn) trỏ tạm sang bản chụp → hình cũ tới khi Lưu; nội dung về Model bằng
+    `AssumeOwnershipOf` (GIỮ handle) → mọi công cụ tool dùng y như đối tượng rời. Dữ liệu block ghi `editing` + `snapshot` (lưu file giữa chừng vẫn biết đang sửa).
+  - **✓ Lưu** (`TPA_GROUP_SAVE`, nút Lưu (icon) ở đầu palette, chú thích "Lưu block tầng MBT1", Ribbon › Lưu block tầng): trích đoạn trỏ lại block, xóa bản chụp, rồi
+    đóng lại đúng quy tắc chọn của Đóng block tầng → đối tượng cũ + tường / cửa / đồ mới vẽ trong khung lưới vào block, handle giữ.
+  - **Tự mở** (câu chốt 8): đầu lệnh Vẽ tường, Nét CAD → tường, Đặt cửa, Tường bao phòng, Vẽ dầm, Đặt cột, Đặt đồ nội thất gọi `IGroupBlockEditor.OpenWorkingLevel`
+    (Abstractions; module Công trình đăng ký `GroupBlockEditService`) → tầng đang vẽ đã đóng + chưa mở thì mở + báo "Lưu".
+  - **Tự đóng khi triển khai** (câu chốt 8): Triển khai phòng xong, mặt bằng chứa phòng chưa từng đóng block → đóng (`GroupBlockPacker.PackFirstTime`).
+- Đã thử AutoCAD 2021 (kịch bản): mở → 57 đối tượng về Model đúng handle, bản chèn giả trích đoạn sang bản chụp (61 đối tượng); Vẽ lại tường lúc mở; Lưu → về block, bản
+  chụp xóa, trích đoạn trỏ lại; TPA_WALL_DRAW tự mở; Lưu lần 2 đúng.
+- Sau soát code: Mở ghi danh sách thành viên (`members`) → Lưu gom lại ĐỦ (nét đối tác vẽ thêm trong block, tường dời ra ngoài khung) + đối tượng mới theo quy tắc;
+  Lưu xong bản vẽ có trích đoạn / kịch bản → tự ⟳ một lần (bản chép không trùng nét rời chép lúc đang sửa) + REGEN (bản chèn lồng); Trả block khi đang sửa → trả trích
+  đoạn về block, không để bản chụp mồ côi; bản chụp còn sót → xóa nội dung cũ rồi chụp lại; bản chụp chỉ bỏ mục `TPA*` (giữ block động / XCLIP); tự mở bắt lỗi (lệnh vẽ
+  vẫn chạy); gợi ý "Sửa" một lần mỗi block mỗi phiên; thêm tự mở cho Cột / Dầm theo lưới, Tạo sàn, Vẽ trục, tường bao của Triển khai phòng; Trả block tầng ghi "đã tách"
+  (NOD `TPA_GROUPBLOCK_OFF`) → Triển khai phòng không tự đóng lại, Đóng bằng tay bỏ dấu. Biết trước: lệnh tự mở ngay đầu lệnh — Esc ở lời nhắc đầu vẫn để tầng mở (nút
+  Lưu hiện ở đầu palette); lưu file khi đang sửa vẫn an toàn (trạng thái nằm trong DWG) nhưng chưa nhắc.
+- Còn lại (B4–B7): trích đoạn mặt bằng = bản chèn 3 block + XCLIP; mặt cắt block nhóm; tỷ lệ / khổ + mini panel khung tên; quét đối tác trong block.
+
+### Ghi chú B4 (đã code 12/11 — người dùng: "lam tiep")
+
+- **Mặt bằng triển khai theo block nhóm**: tầng của phòng đã đóng block (trên đúng lưới chứa phòng) → mặt bằng phòng của bộ (và mặt bằng kịch bản trong bộ) KHÔNG vẽ lại nét
+  tường / cửa / cột / đồ nữa mà chèn block nhóm: Tường luôn, Hệ trục khi có lưới, Vật dụng khi hình có đồ (kịch bản tên có "lát" / "trần" không chèn Vật dụng). Bản chèn cùng
+  biến đổi với hình (thật → mô hình theo lưới → cục bộ → chỗ đặt), layer 0, XCLIP theo **đường bao cắt** = hình phòng nới ra mặt ngoài tường + "Cách tường" của mini panel nét
+  đứt (mm giấy × tỷ lệ của bộ), bo góc theo "Bo góc" (Core `DeployMarkupRules.Boundary` — dùng chung với nét đứt mặt bằng gốc). Đường bao không vẽ (XCLIPFRAME = 0).
+  Tầng chưa đóng / đã Trả block → vẽ nét như cũ. Đang Mở để sửa → bản chèn trỏ bản chụp `$TAM`, Lưu trỏ lại.
+- **Các lớp cách đều d = 7 mm giấy** (`RoomDeployRules.LayerSpacingPaper`, = DIMDLI kiểu dim mẫu): hàng dim 1 cách đường bao 1d, mỗi hàng sau +1d; nét trục chỉ vẽ đoạn từ
+  đường bao ra (phần trong nằm ở block TRUC), đầu nét cách hàng dim ngoài cùng 1d, rồi bóng. Trục không cắt đường bao (phòng chữ L) → bỏ. Chỉ dim phía dưới + trái (như cũ).
+- **Bộ cũ tự chuyển ở ⟳**: dấu nguồn của bộ có thêm tên block nhóm → đóng / trả block tầng là bộ cần vẽ lại. Nét tường / cửa / cột / đồ đã sửa tay của bộ cũ (đang giữ) bị bỏ
+  khi chuyển (nay nằm trong block) + cảnh báo; nét trục / dim / ký hiệu sửa tay vẫn giữ. Dời / xoay riêng bản chèn block nhóm của bộ = sửa tay → ⟳ giữ (khóa `plan/G/TUONG`…).
+- **Triển khai lần đầu**: đóng block tầng SAU khi bấm chỗ đặt (Esc trước đó không đóng), dựng lại hình rồi mới vẽ bộ → bộ đầu tiên đã theo block nhóm.
+- **XCLIP bản chèn cấp ngoài cùng** (đã thử AutoCAD 2021): bộ lọc gán `Definition` trước khi vào bản vẽ (như trích đoạn cũ) có dữ liệu ĐÚNG nhưng bản chèn mới trong cùng
+  giao dịch không cắt (REGEN, entmod không giúp) còn bản COPY của nó thì cắt; gán sau khi vào bản vẽ thì cắt nhưng AutoCAD thỉnh thoảng sập. → `DetailRenderer.CloneClipped`:
+  XCLIP như cũ rồi `DeepCloneObjects` một bản và xóa bản vừa tạo. Block lồng trong block ẩn danh (trích đoạn, kịch bản) không bị.
+- Block nhóm nay có đơn vị = đơn vị bản vẽ (trước: inch → đối tác INSERT tay bị phóng 25,4 lần); block đóng trước bản này đổi ở lần Đóng / Lưu sau.
+- Đã thử AutoCAD 2021 (kịch bản, file thử không lưu): Đóng + ⟳ → 3 bản chèn cắt đúng phòng P1, phòng bên cạnh biến mất, dim 2 hàng cách 1d, bóng 1 / 2 / A / B ngoài; ⟳ lần 2
+  không thừa; Mở sửa → bản chụp, Lưu → block; Trả + ⟳ → nét như cũ (496 nét); dời riêng bản chèn TUONG + ⟳ → giữ, không trùng. CHƯA thử bằng kịch bản: Triển khai phòng mới
+  (lệnh mở bảng) và lưới xoay / nút 1-A xa gốc.
+- Còn lại: B5 mặt cắt / mặt đứng block nhóm; B6 tỷ lệ / khổ + mini panel khung tên; B7 quét đối tác trong block.
+
+### B5 — mặt cắt phòng thành block nhóm (người dùng chốt 16/11, hỏi từng câu)
+
+1. **Phạm vi**: mặt cắt A–D của bộ Triển khai phòng trước; mặt cắt / mặt đứng công trình (đường cắt cả nhà) để chặng sau.
+2. **Gốc block** = trục đầu tiên (bên trái) cắt qua mặt cắt × cos sàn hoàn thiện ±0.000 của phòng; không có trục cắt qua → mép trái thông thủy × cos sàn.
+3. **Mặt bằng / mặt cắt lệch nhau → thông báo "không khớp" + nút cập nhật, HAI CHIỀU, làm trong B5** (câu trả lời người dùng: "khi mặt bằng/cắt bị đối tác sửa, sẽ hiện
+   thông báo mặt bằng/cắt đó đang không khớp với nhau để người dùng tool bấm nút cập nhật thì mặt bằng/cắt sẽ sửa lại khớp … và ngược lại"; hỏi lại → "Làm cả hai chiều
+   trong B5"). Chiều mặt cắt → mô hình chỉ đọc được thứ có nghĩa: cao trần, dày từng lớp sàn / trần, rộng + cao + bậu + vị trí cửa dọc tường; nét vẽ thêm tự do không hiểu
+   (giữ nguyên trong block, không báo lệch vì nó).
+
+Thiết kế:
+- Block `{DA}-MC<hướng>-<số phòng>-TUONG` (vd. KIMTON-MCA-P1-TUONG — `GroupBlockNames.SectionLocation`), chỉ khi tầng của phòng đã đóng block (cùng điều kiện B4); tầng chưa
+  đóng → vẽ nét như cũ. Trong block: nét cắt / nhìn / khuất / mảnh + hatch vật liệu (tường cắt, sàn, lớp sàn / trần, dầm, cửa, lanh tô, len, phào). Ngoài block (đối tượng rời
+  `TPA_REPR`): dim, ký hiệu cos, mã cửa, ghi chú cấu tạo, trục + bóng, tên hình, viền. VATDUNG mặt cắt chưa có (mặt cắt chưa vẽ đồ — V5).
+- Mỗi nét trong block có thẻ `TPA_REPR` (vân tay). Nét đo được (đáy / đỉnh từng lớp sàn / trần, đường trần, 4 mép ô cửa) có khóa `<hình>/M/<đích>@<giá trị lúc vẽ>`
+  (Core `SectionMeasures`) → đọc ngược = so toạ độ hiện tại với giá trị lúc vẽ (Core `SectionReadBack`, thuần, có test).
+- Dữ liệu block (`GroupBlockData`, thêm trường, kiểu `section`): bộ + hình, ánh xạ X mặt cắt ↔ mô hình (`SectionMapping`), băm nội dung tool vẽ (`ContentHash`), băm hình
+  sinh từ mô hình (`ModelHash`), băm đã báo (`SeenHash`). Block mặt cắt KHÔNG phải mô hình — bộ đọc mô hình bỏ qua (`GroupBlockSpaces.ModelEntities`).
+- ⟳ / tự đồng bộ: block chưa bị sửa tay → mô hình đổi thì dựng lại nội dung (mọi bản chèn đổi theo); bị sửa tay (băm nội dung khác) → GIỮ, báo "Mặt cắt A – P1 không khớp
+  mặt bằng" (thông báo nhỏ, nút "Cho khớp" = lệnh `TPA_DEPLOY_MATCH`). Lệnh hỏi từng mặt cắt lệch: `[Mặt bằng theo mặt cắt (C)/Mặt cắt theo mặt bằng (B)]` — C ghi cao trần /
+  lớp / cửa đọc được vào mô hình (`IRoomBuilder.SaveRoom`, `IWallBuilder.PlaceOpening`) rồi dựng lại mặt cắt; B dựng lại mặt cắt theo mô hình (bỏ phần sửa tay). Không đọc
+  được gì → chỉ có B. Một lệnh = một bước UNDO.
+- (Trước B3) CHƯA: bấm / sửa tường bằng tool khi tầng đã đóng (đối tượng nằm trong block) — tạm thời: Trả block tầng → sửa → Đóng lại, hoặc REFEDIT. Vì vậy Triển khai
+  phòng CHƯA tự đóng block (câu chốt 8 làm cùng B3). Tường / cửa vẽ mới khi tầng đã đóng nằm rời ở Model tới lần Đóng block tầng sau.
+
+### Ghi chú B5 (đã code 16/11)
+
+- Core `Project/SectionBlocks.cs` (test `SectionBlocksTests`): `SectionMapping`, `SectionMeasures` (khóa đo), `SectionBlockRules` (phần vào block, `GeneratedHash`,
+  `ContentHash`), `SectionReadBack` (đọc ngược: cao trần = đáy lớp trần / đường trần; lớp theo chồng từ gốc — dời mép xa = đổi dày, dời đáy trần = hạ trần, lớp giữ dày;
+  cửa: rộng / dời dọc tường / bậu / cao; nét trùng khóa lấy nét đầu). `RoomDeployLayout`: `DeployLine.Measure`, `RoomViewDrawing.Mapping / BlockOrigin`.
+  `GroupBlockData` thêm `viewKind` … `mapping` (thêm trường có mặc định, chưa phát hành → không tăng phiên bản).
+- Cad: `GroupBlockSpaces.Read` chỉ trả block mặt bằng (bộ đọc mô hình không thấy block mặt cắt); `ReadAny / IsAnyGroup / SectionDefinitions / Write`. Project
+  `Services/SectionBlockRenderer` (`PrepareSectionBlock` chạy MỖI lần vẽ, kể cả khi bản chèn bị dời tay; block sửa tay → chèn theo gốc lúc vẽ; `MarkUnhandledSections`;
+  `PurgeUnusedSections` cuối ⟳ quét bản chèn ở mọi không gian + định nghĩa), `SectionMatchNotice`, lệnh `TPA_DEPLOY_MATCH` (Ribbon › Công trình › Cho khớp mặt cắt; C chỉ
+  dựng lại khi ghi mô hình thành công), `IWallBuilder.PlaceOpening` (tâm chiếu lên tim tường, kẹp trong chiều dài tường). "Vẽ lại cả nét sửa tay" dựng lại cả block mặt cắt.
+- **Chặn lúc REFEDIT / BEDIT** (lỗi thấy 16/11 trên file thử: block tường chứa 566 nét triển khai + bản chèn block nhóm lồng nhau — AutoCAD đưa MỌI đối tượng tạo trong
+  phiên REFEDIT vào block đang sửa, kể cả nét tool tự vẽ lại): `BlockEditState` (`REFEDITNAME` / `BLOCKEDITOR`); `EditSync.DeferDuringBlockEdit` — lệnh vẽ lại chú thích
+  (TPA_ROOM_DEPLOY_SYNC, TPA_VIEW_UPDATE) hoãn tới khi REFCLOSE / BCLOSE; ⟳, đồng bộ triển khai, Cho khớp từ chối + nhắc. Lệnh grip / đồng bộ tường vẫn chạy.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu): đóng + ⟳ → 4 block DA-MCA…D-P1-TUONG, ⟳ lần 2 giữ nguyên (cùng handle); hạ nét trần 100 → đồng bộ giữ + báo "Mặt
+  cắt A – P1 … Cao trần 3200 → 3100" → Cho khớp C → phòng 3100, mặt cắt dựng lại; mép phải cửa sổ S1 +100 → "S1: rộng 1200 → 1300; S1: dời 50" → C → cửa đổi, mép trái
+  giữ; sửa trần → B → về theo mô hình; REFEDIT block tường + ⟳ → từ chối, block không thêm nét; Cho khớp cuối → "đang khớp".
+- Biết trước: mặt cắt chưa có VATDUNG (đồ trong mặt cắt — V5); sửa nét trong block bằng Properties (đổi layer / màu) = sửa tay không đọc được → chỉ báo khi mô hình đổi;
+  nét đo bị xóa → thông số đó không đọc được; thông báo hiện trong giao dịch ⟳.
+
+### B6 — tỷ lệ + khổ giấy (người dùng chốt 16/11, hỏi từng câu)
+
+1. **Khổ chuẩn cố định, tool tìm tỷ lệ**: khổ chuẩn của công ty (mặc định A3 ngang, đổi ở Mẫu triển khai); tool chọn tỷ lệ CHI TIẾT NHẤT trong dãy 1/20, 1/25, 1/30, 1/50,
+   1/75, 1/100 mà mặt bằng VÀ mọi mặt cắt đều vừa khổ đó → cả bộ cùng tỷ lệ, cùng khổ. 1/100 vẫn không vừa → lên khổ lớn hơn.
+2. **Một hình quá dài → cả bộ xuống tỷ lệ mà MỌI hình đều vừa** (ưu tiên cùng tỷ lệ); muốn riêng hình nào chi tiết hơn → đổi ở mini panel khung tên của bản vẽ đó.
+3. **Mini panel khi bấm khung tên áp cho MỌI khung bản vẽ** (Khổ / Hướng / Tỷ lệ riêng bản vẽ đó, ô "Tự" về tự chọn) và **vẽ lại đủ cho mọi loại** (hỏi thêm 3b: chữ, dim,
+   bóng trục, ký hiệu theo tỷ lệ của khung — không chỉ đổi cỡ khung).
+
+Chặng con:
+| Chặng | Nội dung |
+| --- | --- |
+| B6a | Bộ triển khai: khổ chuẩn (Mẫu, mặc định A3 ngang) + tỷ lệ chung chi tiết nhất mọi hình vừa; không vừa ở 1/100 → khổ lớn hơn; bộ mới mặc định Tự |
+| B6b | Mini panel khung tên của bộ triển khai: Khổ / Hướng / Tỷ lệ / Tự riêng từng hình → hình vẽ lại theo tỷ lệ mới, khung đổi cỡ |
+| B6c | Mini panel cho mọi khung khác (mặt bằng tầng, kịch bản, mặt cắt công trình, trích đoạn): khung nhìn có tỷ lệ riêng thật (chữ / dim / bóng trục / ký hiệu theo tỷ lệ khung) — chia B6c1–B6c3 ở mục "B6c" dưới |
+
+### Ghi chú B6a + B6b (đã code 16/11)
+
+- **B6a** Core: `RoomDeploy.AutoScale` mặc định bật (bộ + mẫu mới; bảng nhớ trên máy mặc định Tự), `RoomDeploy.DefaultPaper` = A3; `RoomDeployRules.CommonSheet` (khổ chuẩn → khổ lớn
+  hơn; mỗi khổ thử 1/20 → 1/100, lấy tỷ lệ đầu tiên mà mọi hình không có giá trị riêng đều vừa) — `BuildPerSheet` mọi hình cùng tỷ lệ; khung chung (không tách) Tự mà
+  chưa chọn khổ → A3. Ô "Tự" ở bảng Triển khai không còn cần chọn khổ trước.
+- **B6b** Core: `RoomDeploy.ViewSheets` (khổ / hướng / tỷ lệ riêng từng hình), `SheetKeys` (khung ↔ hình), `SheetLayout` (khung cần có sau lần vẽ — `RoomDeployRules.SheetPlaces`,
+  `AttachSheetHandles`, `ViewKeys` / `SheetKey` cho bộ cũ chưa có khóa: thứ tự mặt bằng → mặt cắt bật → kịch bản). Abstractions `ISheetPlacer.UpdateSheet`, `ISheetContent`.
+  Module Bộ bản vẽ: `SheetPanelHost` + `SheetQuickPanel` (bấm chọn MỘT khung → Khổ / Hướng / Tỷ lệ + "Tự chọn khổ và tỷ lệ" nếu hình có cách tự chọn), lệnh
+  `TPA_SHEET_SETUP`, `SheetsCommands.UpdateDirect`; `SheetService` xét lại vùng chọn lúc rảnh nếu đang có lệnh / LISP. Module Công trình: `DeploySheetContent` (ghi giá trị riêng
+  / bỏ khi Tự → vẽ lại bộ), `DeploySheetSync.Sync` sau ⟳, đồng bộ bộ, cập nhật bộ, Cho khớp — khung dời / đổi cỡ theo hình (khung đã khớp không đụng).
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu): ⟳ → 5 khung A3 cùng 1:50 (trước B6 mặt cắt D ở 1:25 — mỗi hình tỷ lệ riêng); chọn khung mặt cắt D → panel hiện (kể cả
+  khi chọn bằng LISP); bỏ Tự → giữ giá trị khung; chọn 1:20 → "Mặt cắt D → A2 ngang 1:20" (A3 không vừa → A2), mọi khung xếp lại hàng; bật lại Tự → A3 1:50.
+- Biết trước: khung của bộ bị dời tay sẽ về lại chỗ theo bộ ở lần ⟳ sau (dời cả bộ: dời neo); B6c (khung khác) chưa làm — panel hiện cho mọi khung nhưng khung không thuộc
+  bộ triển khai chỉ đổi cỡ khung, hình bên trong chưa đổi tỷ lệ.
+- Sau soát (16/11): khung có sửa của đối tác chưa quét → KHÔNG đổi / dời (báo "chạy TPA_SHEET_SYNC trước", ADR-0011 nguyên tắc 4); vẽ lại bộ lỗi → báo vàng, không báo
+  xong; đang REFEDIT / BEDIT → không đổi; panel chỉ hiện khi chọn ĐÚNG một khung, ẩn khi đổi bản vẽ, đổi hai ô liền tay = một lệnh; bộ cũ chưa có khóa khung mà số khung ≠
+  số hình (đã bật / tắt mặt cắt sau khi đặt) → không ghép khung (khung đứng yên, panel chỉ đổi cỡ khung) thay vì dời nhầm; khung hai bộ cùng trỏ (COPY cả bộ) → không dời;
+  khung đi theo cả sau Lưu dự án / bảng tầng, kịch bản, block tầng, đổi lưới, chú thích triển khai; lệnh tự đồng bộ chỉ dời khung của bộ vừa vẽ lại. Mỗi khung cần đổi
+  vẫn là một giao dịch riêng (vẽ lại mọi khung + danh mục) — chậm ở bản vẽ rất nhiều khung, gom một giao dịch để sau.
+
+### B6c — tỷ lệ riêng cho khung khác (người dùng chốt 17/11, hỏi từng câu)
+
+1. **Mặt bằng tầng: MỖI TẦNG MỘT TỶ LỆ** — đổi tỷ lệ ở bảng nhỏ khung mặt bằng tầng = đổi tỷ lệ của tầng đó; chỉ chú thích của tầng đó vẽ lại theo tỷ lệ mới (tag
+   tường / cửa, dim tự động, bóng trục, cos, tên phòng, chữ sàn, hatch vật liệu, nét đứt dầm, tên bản vẽ); tầng khác giữ. Tầng chưa đặt riêng = tỷ lệ bản vẽ ở ⚙ Cài đặt.
+2. **Kịch bản có tỷ lệ riêng** — hình giữ kích thước thật; chữ, dim, tag, bóng trục, cos, hatch TRONG bản chép phóng / thu theo tỷ lệ kịch bản ÷ tỷ lệ tầng nguồn
+   (vd. tầng 1:100, mặt bằng lát sàn 1:50 → chữ nhỏ còn một nửa). Chưa đặt riêng = tỷ lệ tầng. Tầng gốc không đổi.
+3. **Trích đoạn giữ cách PHÓNG TO** (người dùng viết: "phóng to hình và dùng cùng dimstyle với khung và dùng thông số dimlfac để số dim hiện đúng kích thước thật dù đã
+   phóng to") — hình trích đoạn phóng (tỷ lệ khung ÷ tỷ lệ trích đoạn), chữ / dim cùng kiểu dim của khung (cỡ như mặt bằng), dim đặt DIMLFAC = 1 ÷ độ phóng → số đúng
+   kích thước thật.
+4. **Tỷ lệ khung = tỷ lệ HÌNH CHÍNH trong khung** — tool tự tìm hình nằm trong khung (tâm hình trong khung); hình chính = mặt bằng tầng / kịch bản / mặt cắt công trình.
+   Đổi tỷ lệ → hình chính vẽ lại chú thích; trích đoạn trong khung GIỮ tỷ lệ trích đoạn (vd. 1:25), độ phóng tính lại theo tỷ lệ khung mới. Khung đổi cỡ quanh TÂM hình
+   chính (hình vẫn giữa khung). Khung chỉ có trích đoạn → tỷ lệ khung = tỷ lệ mặt bằng lúc tạo trích đoạn (độ phóng tính lại).
+5. **Không có ô "Tự"** cho khung mặt bằng tầng / kịch bản / mặt cắt — Khổ / Hướng / Tỷ lệ luôn sáng; hình không vừa khổ → dòng nhắc vàng
+   (có icon: "Không vừa khổ — chọn A2 hoặc 1:75"), không tự đổi.
+
+Chặng con (mỗi chặng một PR, thử được riêng):
+
+| Chặng | Nội dung |
+| --- | --- |
+| B6c1 | Nền: tỷ lệ tầng (`BuildingLevel.Scale`, 0 = Cài đặt; Core `LevelScales`); khung ↔ hình chính (tìm theo chỗ); `ISheetContent` cho khung mặt bằng tầng → đổi tỷ lệ tầng; module Công trình vẽ theo tỷ lệ tầng: tên bản vẽ, bóng trục của lưới mặt bằng, cos, dim tự động + tag (bộ chú thích theo tầng) |
+| B6c2 | Module Tường / Cấu kiện / Nội thất vẽ theo tỷ lệ tầng của đối tượng: hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng, chữ ký hiệu cửa; dim tạm / hình tạm khi vẽ theo tầng đang vẽ |
+| B6c3 | Kịch bản tỷ lệ riêng (phóng chú thích trong bản chép), mặt cắt công trình tỷ lệ riêng (chữ / dim / bóng trục theo tỷ lệ mặt cắt), trích đoạn: độ phóng theo tỷ lệ khung + DIMLFAC; bảng nhỏ cho các khung đó — chia B6c3a (kịch bản), B6c3b (mặt cắt công trình), B6c3c (trích đoạn) |
+
+### Ghi chú B6c1 (đã code 17/11)
+
+- Core `Project/LevelScales.cs` (test `LevelScalesTests`): `BuildingLevel.Scale` (0 = Cài đặt), `LevelScales.Own / Of / Plan` (tỷ lệ mặt bằng = tầng → tỷ lệ ghi riêng trên
+  khung mặt bằng của bản vẽ cũ → Cài đặt), `With` (bản sao cài đặt có tỷ lệ bản vẽ khác — bộ vẽ cũ dùng nguyên), `KeepStored` (tab / bảng tầng không xóa tỷ lệ tầng),
+  `Suggest / FitHint` (dòng nhắc vàng), `SheetViews.Inside / Main / CornerAround` (khung ↔ hình chính, đặt khung quanh tâm hình). `PlacedGrid.Scale` (lưới của mặt bằng
+  tầng mang tỷ lệ tầng — bóng trục, dim / tag bám lưới đọc từ đây; Clone / With / Transform giữ).
+- Cad `GridRenderer`: vẽ mỗi chỗ đặt lưới theo `grid.Scale`; `BubbleRadius(settings, grid)`. Module Công trình: `ViewRenderer.AtScale` (vẽ trong tỷ lệ của hình), tên bản
+  vẽ theo tỷ lệ mặt bằng, ký hiệu cos theo lưới chứa nó, bộ dim / tag theo lưới; `GridSync.FollowLevelScales` đầu mỗi ⟳ (lưới lệch tỷ lệ tầng → vẽ lại; lưới có tên trục sửa
+  chưa quét → giữ + báo); `Services/PlanSheetContent` (`ProjectSheetContent` = bộ triển khai → mặt bằng tầng): bảng nhỏ khung mặt bằng hiện tỷ lệ TẦNG, đổi → ghi tầng +
+  ⟳ + khung đổi cỡ quanh mặt bằng (khung bao gồm lưới + bóng, tên bản vẽ, bộ dim / tag); khung có sửa đối tác chưa quét → không đổi. Sửa chữ TY_LE trên tên mặt bằng
+  (bấm đúp / file đối tác) = đổi tỷ lệ tầng (`GridSync.AdoptPlanScale`).
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu): khung chép bao mặt bằng tầng mới → bảng nhỏ 1:100 → tên "TL 1:100", bóng trục Scale 100, khung A3 1:100 giữa mặt bằng
+  (cả tên); ⟳ giữ; UNDO 2 (⟳ + đổi) về như cũ.
+- Biết trước: chữ tường / cửa / phòng, hatch vật liệu, nét đứt dầm của tầng vẫn theo Cài đặt tới B6c2 (đã làm — xem dưới); lưới đã đóng vào block tầng vẽ lại trong block (như sửa lưới
+  thường); bản chèn block tầng bị dời / xoay → khung bao tính theo toạ độ trong block.
+
+### Ghi chú B6c3a — kịch bản tỷ lệ riêng (đã code 17/11)
+
+- Core `ScenarioRules.ScaleOf` (riêng → tỷ lệ tầng nguồn → 1:100) / `AnnotationRatio` (tỷ lệ kịch bản ÷ tỷ lệ tầng); `ScenarioView.Scale` = 0 nghĩa là theo tầng (trước B6c: Cài
+  đặt — bản vẽ cũ chưa có tỷ lệ tầng riêng nên y như cũ). Kịch bản mới: tỷ lệ tầng nguồn (nhiều tầng → tỷ lệ thô nhất, tầng khác → tỷ lệ riêng = tỷ lệ khung).
+- `ScenarioRenderer`: vẽ trong `AtScale(tỷ lệ kịch bản)` (tên bản vẽ, vùng chép); tỷ lệ khác tầng → hệ trục (lưới rời / block nhóm TRUC) và bộ dim tự động KHÔNG chép mà vẽ lại
+  "chỉ hình" theo tỷ lệ kịch bản (`GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims` — không dữ liệu BIM; đoạn thò trục theo dim ở tỷ lệ kịch bản); block nhóm TUONG chép
+  NỘI DUNG vào block con (không sửa định nghĩa dùng chung) rồi phóng / thu; chú thích chép (`ScaleCopiedAnnotations`): hatch (trừ SOLID / chuyển màu; _USER theo khoảng nét),
+  dim tay (Dimscale), chữ / MText / MLeader / Leader, tag phòng / tag tường cửa / ký hiệu cos phóng quanh điểm chèn, nét đứt (LinetypeScale). Vẽ lại dọn đệ quy block ẩn danh
+  con không ai dùng (`DetailRenderer.EraseAnonymous`).
+- Bảng nhỏ (`PlanSheetContent`): khung có hình chính là kịch bản → tên "Mặt bằng kiến trúc tầng 1", Tỷ lệ = tỷ lệ kịch bản; đổi → ghi tỷ lệ riêng (bằng tỷ lệ tầng → bỏ, theo
+  tầng về sau) + vẽ lại kịch bản + khung đổi cỡ quanh tâm hình; tầng gốc không đổi.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation trên tiến trình thử): tường rời và tầng đã Đóng block (+ Dim tự động) — 1:50 → 1:100: tên TL 1:100 chữ
+  gấp đôi, hatch tường 31 → 62, tag phòng ×2, bóng trục + 28 dim vẽ lại theo 1:100, khung A3 1:100 giữa hình; ⟳ giữ, số block ẩn danh không tăng; UNDO 2 về như cũ.
+- Biết trước: hatch cột / nét đứt dầm / chữ sàn trong bản chép giữ tỷ lệ tầng (nằm trong định nghĩa block cột / dầm / sàn dùng chung); lưới khác (không phải lưới mặt bằng
+  nguồn) trong vùng chép không vẽ khi kịch bản có tỷ lệ riêng; mặt bằng nguồn không có block lưới (lưới dựng từ khung công trình) → dim chép nguyên.
+
+### Ghi chú B6c2 (đã code 17/11)
+
+- Core `LevelScales.ForLevel` (cài đặt theo tỷ lệ tầng của đối tượng) / `Working` (tầng đang vẽ — hình tạm). Cad `LevelAnnotationScale` (đọc khung công trình TRONG giao
+  dịch đang chạy — thấy tỷ lệ tầng vừa ghi; không đọc qua `IProjectService`) + `ILevelScaleFollower` / `LevelScaleFollowers` (module vẽ đối tượng đăng ký; module Công trình gọi
+  trong giao dịch đổi tỷ lệ → một bước UNDO).
+- Theo tỷ lệ tầng của đối tượng: hatch vùng gộp tường (`WallRenderer.DrawRegion`), hatch cột (khóa block tiết diện có tỷ lệ hatch → mỗi tỷ lệ một block), nét đứt dầm, chữ
+  sàn, tag phòng (block `TPA_PHONG_<cỡ chữ>`). Ký hiệu cửa không có chữ hiện theo tỷ lệ (thuộc tính ẩn) — không đổi. Dim tạm / chữ hình tạm: tầng của tường / cửa đang sửa
+  (`TempDimDisplay.DefaultTextHeight(levelId)`), lúc vẽ / đặt mới theo tầng đang vẽ.
+- Đổi tỷ lệ tầng (bảng nhỏ khung mặt bằng, sửa TY_LE bấm đúp / file đối tác) → `LevelScaleFollowers.Redraw`: tường (dựng lại vùng gộp của tầng — vùng có sửa chưa đồng bộ giữ +
+  báo), cột / dầm / sàn (theo dữ liệu đang có; sửa đối tác chưa quét / cột dời chưa đồng bộ → giữ + báo), phòng (tag; sửa chưa quét → giữ + báo). ⟳ vẽ lại tường / cấu kiện /
+  phòng cũng theo tỷ lệ tầng.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script đặt mặt bằng + cột + dầm, sửa TY_LE 1:50 → 1:100 + TPA_SYMBOL_SYNC): hatch tường / cột, nét đứt dầm, chữ tag phòng
+  gấp đôi; UNDO 1 về như cũ; ⟳ (vẽ lại tường / cấu kiện / phòng) giữ 1:100. Chưa thử: chữ sàn, đổi khi đang mở Layout (bộ đọc cột / dầm / sàn / phòng chỉ quét không gian
+  hiện hành — như ⟳).
+

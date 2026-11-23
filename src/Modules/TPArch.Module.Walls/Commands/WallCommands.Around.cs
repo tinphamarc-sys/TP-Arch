@@ -23,6 +23,7 @@ namespace TPArch.Module.Walls.Commands
         {
             Run("dựng tường bao phòng", (doc, ed, settings) =>
             {
+                WallsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 var options = new PromptSelectionOptions { MessageForAdding = "\nChọn polyline kín (mặt trong phòng) để dựng tường bao phía ngoài: " };
                 var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LWPOLYLINE") });
                 PromptSelectionResult selection = ed.GetSelection(options, filter);

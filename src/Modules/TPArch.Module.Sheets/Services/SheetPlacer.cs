@@ -37,5 +37,28 @@ namespace TPArch.Module.Sheets.Services
             _service.Refresh();
             return handle;
         }
+
+        public bool UpdateSheet(long handle, string paper, bool landscape, double scale, double originX, double originY)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || handle == 0)
+            {
+                return false;
+            }
+
+            SheetUpdateResult result = SheetsCommands.UpdateDirect(doc.Database, handle, paper, landscape, scale, new Point3d(originX, originY, 0));
+            if (result == SheetUpdateResult.PartnerEdits)
+            {
+                doc.Editor.WriteMessage("\nTP-Arch: chưa dời khung bản vẽ theo hình — " + SheetsCommands.PartnerEditsMessage + ".");
+                TPArch.UI.Feedback.Toasts.Warning("Khung bản vẽ có sửa chưa đồng bộ", "sheet.sync");
+            }
+
+            if (result == SheetUpdateResult.Changed)
+            {
+                _service.Refresh();
+            }
+
+            return result == SheetUpdateResult.Changed;
+        }
     }
 }

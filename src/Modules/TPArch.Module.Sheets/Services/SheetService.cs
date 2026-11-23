@@ -43,6 +43,12 @@ namespace TPArch.Module.Sheets.Services
         /// <summary>Người dùng bấm chọn một khung trên bản vẽ (handle).</summary>
         public event EventHandler<long>? Highlighted;
 
+        /// <summary>Vùng chọn (ngoài lệnh) không còn khung bản vẽ nào — mini panel khung tên ẩn (B6b).</summary>
+        public event EventHandler? SelectionLeft;
+
+        /// <summary>Vùng chọn chỉ có MỘT khung (mini panel khung tên — B6b); <see cref="Highlighted"/> vẫn phát khi khung lẫn đối tượng khác (palette).</summary>
+        public event EventHandler<long>? SheetSelected;
+
         public IReadOnlyList<SheetItem> Items => _items;
 
         /// <summary>Khung đang xem (vừa zoom tới).</summary>
@@ -75,6 +81,7 @@ namespace TPArch.Module.Sheets.Services
             {
                 Document? doc = AcApp.DocumentManager.MdiActiveDocument;
                 _items = doc is null ? new List<SheetItem>() : Scan(doc.Database);
+                _stale = false;
             }
             catch (System.Exception ex)
             {
@@ -149,6 +156,12 @@ namespace TPArch.Module.Sheets.Services
             }
 
             _disposed = true;
+            if (_idleHooked)
+            {
+                AcApp.Idle -= OnIdle;
+                _idleHooked = false;
+            }
+
             try
             {
                 AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
@@ -213,14 +226,55 @@ namespace TPArch.Module.Sheets.Services
             {
                 Refresh();
             }
+            else if (name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
+            {
+                _stale = true; // lệnh module khác có thể đặt / dời khung (ISheetPlacer) — quét lại khi cần, không quét mỗi cú click
+            }
         }
+
+        private bool _idleHooked;
+
+        /// <summary>Danh sách khung có thể cũ (lệnh TPA_ module khác vừa chạy) — <see cref="Evaluate"/> quét lại một lần.</summary>
+        private bool _stale;
 
         private void OnImpliedSelectionChanged(object sender, EventArgs e)
         {
-            if (!(sender is Document doc) || !ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument)
-                || !string.IsNullOrEmpty(doc.CommandInProgress) || _items.Count == 0)
+            if (!(sender is Document doc) || !ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument))
             {
                 return;
+            }
+
+            if (!string.IsNullOrEmpty(doc.CommandInProgress))
+            {
+                // Chọn trong lúc lệnh / LISP chạy (sssetfirst, lệnh tool chọn lại) → xét lại khi AutoCAD rảnh (mini panel khung tên — B6b).
+                if (!_idleHooked)
+                {
+                    _idleHooked = true;
+                    AcApp.Idle += OnIdle;
+                }
+
+                return;
+            }
+
+            Evaluate(doc);
+        }
+
+        private void OnIdle(object? sender, EventArgs e)
+        {
+            AcApp.Idle -= OnIdle;
+            _idleHooked = false;
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc != null && string.IsNullOrEmpty(doc.CommandInProgress))
+            {
+                Evaluate(doc);
+            }
+        }
+
+        private void Evaluate(Document doc)
+        {
+            if (_stale)
+            {
+                Refresh(); // module khác vừa đặt / đổi khung — mini panel khung tên cần danh sách mới
             }
 
             try
@@ -228,6 +282,7 @@ namespace TPArch.Module.Sheets.Services
                 PromptSelectionResult selection = doc.Editor.SelectImplied();
                 if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > 50)
                 {
+                    SelectionLeft?.Invoke(this, EventArgs.Empty);
                     return;
                 }
 
@@ -237,9 +292,20 @@ namespace TPArch.Module.Sheets.Services
                     if (_items.Any(i => i.Handle == handle))
                     {
                         Highlighted?.Invoke(this, handle);
+                        if (selection.Value.Count == 1)
+                        {
+                            SheetSelected?.Invoke(this, handle);
+                        }
+                        else
+                        {
+                            SelectionLeft?.Invoke(this, EventArgs.Empty); // quét cả tờ để MOVE… → không hiện mini panel
+                        }
+
                         return;
                     }
                 }
+
+                SelectionLeft?.Invoke(this, EventArgs.Empty);
             }
             catch (System.Exception ex)
             {

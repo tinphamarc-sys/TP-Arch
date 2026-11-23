@@ -31,6 +31,7 @@ namespace TPArch.Module.Components
         public void Initialize(ITpaHost host)
         {
             ComponentsRuntime.Logger = host.Logger;
+            ComponentsRuntime.Host = host;
             ComponentsRuntime.Settings = host.GetService<ISettingsService>();
             ComponentsRuntime.Project = host.GetService<IProjectService>();
             if (ComponentsRuntime.Settings is null)
@@ -69,6 +70,7 @@ namespace TPArch.Module.Components
             EditSync.Register(ComponentCommandNames.SyncAuto, (tr, db, scope) => ComponentEditSync.NeedsSync(tr, db, scope),
                 (message, ex) => ComponentsRuntime.Logger?.Error(message, ex));
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Column));
+            TPArch.Cad.AutoCAD.LevelScaleFollowers.Register(new ComponentLevelScaleFollower()); // B6c2: tỷ lệ tầng đổi → hatch cột / nét đứt dầm / chữ sàn
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Beam));
             PartnerAppliers.Register(new ComponentPartnerApplier(BimKinds.Slab));
             ToolTables.Register(new ComponentTableSource()); // I7d: bảng thống kê cấu kiện là AutoCAD Table

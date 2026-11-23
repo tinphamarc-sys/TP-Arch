@@ -33,6 +33,7 @@ namespace TPArch.Module.Components.Commands
         {
             Run("đặt cột", (doc, ed, settings) =>
             {
+                ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 ColumnType current = ComponentsRuntime.ColumnTypes?.Current ?? ColumnRules.Defaults()[0];
                 List<GridNode> nodes = db.Run(tr => AllNodes(tr, db));
@@ -43,7 +44,7 @@ namespace TPArch.Module.Components.Commands
                     ed.WriteMessage("\nTP-Arch: bản vẽ chưa có lưới trục (TPA_GRID_FORM) — cột đặt tự do theo con trỏ.");
                 }
 
-                var jig = new ColumnJig(current, nodes, SettingsRules.TextHeight(settings), Point3d.Origin);
+                var jig = new ColumnJig(current, nodes, SettingsRules.TextHeight(ComponentsRuntime.Working(settings)), Point3d.Origin); // tỷ lệ tầng đang vẽ (B6c2)
                 ColumnQuickPanelHost? panel = ComponentsRuntime.ColumnPanel;
                 var warnings = new List<string>();
                 int placed = 0;
@@ -125,6 +126,7 @@ namespace TPArch.Module.Components.Commands
         {
             Run("đặt cột theo lưới trục", (doc, ed, settings) =>
             {
+                ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 List<GridNode> nodes = db.Run(tr => AllNodes(tr, db));
                 if (nodes.Count == 0)

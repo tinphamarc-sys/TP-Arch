@@ -717,8 +717,7 @@ namespace TPArch.Core.Project
             RoomViewDrawing view = result.View;
 
             // 1. Nét đứt ôm theo hình phòng, ngoài mặt tường, bo góc — số theo mm giấy × tỷ lệ (người dùng chốt 08/11).
-            double distance = Math.Max(0, input.WallMargin) + (markup.OffsetPaper * scale);
-            List<Vector2> outline = distance > Tolerance.Length ? Polyline2.Offset(room, true, -distance, distance * 4) : room;
+            List<Vector2> outline = BoundaryOutline(room, input.WallMargin, markup.OffsetPaper * scale);
             DeployPolyline box = Rounded(outline, markup.RadiusPaper * scale);
             List<Vector2> boxPath = Flatten(box, scale * 0.05); // leader chạm đúng nét đứt ĐÃ BO (lỗi 10/11: chấm rơi vào góc nhọn ngoài cung bo)
             if (!markup.BoxHidden)
@@ -778,6 +777,21 @@ namespace TPArch.Core.Project
             markup.Drawn = true;
             return result;
         }
+
+        /// <summary>
+        /// Đường bao ôm hình phòng (góc nhọn): biên thông thủy <paramref name="room"/> nới ra mặt ngoài tường (<paramref name="wallMargin"/>) + <paramref name="offset"/>
+        /// (đơn vị bản vẽ). Dùng chung cho nét đứt mặt bằng gốc và đường bao cắt mặt bằng triển khai (ADR-0022 B4).
+        /// </summary>
+        public static List<Vector2> BoundaryOutline(IReadOnlyList<Vector2> room, double wallMargin, double offset)
+        {
+            List<Vector2> ccw = CounterClockwise(room);
+            double distance = Math.Max(0, wallMargin) + Math.Max(0, offset);
+            return distance > Tolerance.Length && ccw.Count >= 3 ? Polyline2.Offset(ccw, true, -distance, distance * 4) : ccw;
+        }
+
+        /// <summary>Đường bao bo góc (<see cref="BoundaryOutline"/> + <see cref="Rounded"/>) — toạ độ như <paramref name="room"/>.</summary>
+        public static DeployPolyline Boundary(IReadOnlyList<Vector2> room, double wallMargin, double offset, double radius) =>
+            Rounded(BoundaryOutline(room, wallMargin, offset), Math.Max(0, radius));
 
         /// <summary>Polyline có cung → các điểm (cung chia dây cung lệch không quá <paramref name="sagitta"/>) — để tìm điểm gần nhất trên nét bo góc.</summary>
         public static List<Vector2> Flatten(DeployPolyline polyline, double sagitta)

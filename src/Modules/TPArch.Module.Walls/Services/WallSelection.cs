@@ -73,7 +73,7 @@ namespace TPArch.Module.Walls.Services
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-                if (!block.IsLayout)
+                if (!block.IsLayout && !GroupBlockSpaces.IsGroup(tr, blockId)) // + block nhóm (ADR-0022)
                 {
                     continue;
                 }

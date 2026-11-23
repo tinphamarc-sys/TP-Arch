@@ -9,5 +9,56 @@ namespace TPArch.Core.Abstractions
     {
         /// <summary>Tạo khung tại góc trái dưới (<paramref name="originX"/>, <paramref name="originY"/>) — trả handle khung (0 = lỗi).</summary>
         long CreateSheet(string name, string group, string paper, bool landscape, double scale, double originX, double originY);
+
+        /// <summary>
+        /// Đổi khổ / hướng / tỷ lệ / góc trái dưới của khung có sẵn (B6b — khung theo hình bên trong); giống hệt → không làm gì. Trả true nếu có đổi. Gọi trong lệnh, NGOÀI
+        /// transaction.
+        /// </summary>
+        bool UpdateSheet(long handle, string paper, bool landscape, double scale, double originX, double originY);
+    }
+
+    /// <summary>Thông tin hình bên trong một khung bản vẽ (mini panel khung tên — B6).</summary>
+    public sealed class SheetContentInfo
+    {
+        /// <summary>"Mặt bằng phòng P1"… — dòng ngữ cảnh của mini panel.</summary>
+        public string Title { get; set; } = string.Empty;
+
+        /// <summary>Hình đang tự chọn khổ / tỷ lệ (không có giá trị riêng).</summary>
+        public bool Auto { get; set; }
+
+        /// <summary>Có ô "Tự" (hình có cách tự chọn).</summary>
+        public bool CanAuto { get; set; }
+
+        /// <summary>Tỷ lệ của hình (vd. tỷ lệ tầng của mặt bằng) — bảng nhỏ hiện số này thay tỷ lệ ghi trên khung; 0 = theo khung.</summary>
+        public double Scale { get; set; }
+
+        /// <summary>Dòng nhắc vàng dưới các ô (vd. "Hình không vừa A3 ở 1:50 — cần A2 hoặc 1:75"); rỗng = không nhắc.</summary>
+        public string Hint { get; set; } = string.Empty;
+    }
+
+    /// <summary>Kết quả <see cref="ISheetContent.Apply"/> khi khung là của module.</summary>
+    public sealed class SheetContentResult
+    {
+        /// <summary>Câu báo ngắn (hình → khổ / tỷ lệ thật) hoặc lý do chưa làm được.</summary>
+        public string Message { get; set; } = string.Empty;
+
+        /// <summary>Chưa làm được / có cảnh báo → thông báo vàng thay vì xong.</summary>
+        public bool Warning { get; set; }
+    }
+
+    /// <summary>
+    /// Module sở hữu hình trong khung bản vẽ (bộ triển khai phòng…) — module Bộ bản vẽ hỏi khi người dùng đổi khổ / tỷ lệ ở mini panel khung tên (B6b): hình vẽ lại theo tỷ lệ
+    /// mới, khung đổi theo. Gọi trong lệnh, NGOÀI transaction.
+    /// </summary>
+    public interface ISheetContent
+    {
+        /// <summary>Khung <paramref name="sheetHandle"/> chứa hình của module → thông tin; không phải → null.</summary>
+        SheetContentInfo? Describe(long sheetHandle);
+
+        /// <summary>
+        /// Đổi khổ / hướng / tỷ lệ hình trong khung (<paramref name="auto"/> = về tự chọn), vẽ lại hình, cập nhật khung (qua <see cref="ISheetPlacer.UpdateSheet"/>).
+        /// null = không phải khung của module (bên gọi tự đổi khung).
+        /// </summary>
+        SheetContentResult? Apply(long sheetHandle, string paper, bool landscape, double scale, bool auto);
     }
 }

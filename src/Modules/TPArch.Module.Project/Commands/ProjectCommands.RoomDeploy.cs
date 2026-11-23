@@ -166,8 +166,14 @@ namespace TPArch.Module.Project.Commands
                         var renderer = new ViewRenderer(tr, db, settings, project);
                         bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Frame, OpenMode.ForWrite), deploy, result.DiscardEdits);
                         warnings.AddRange(renderer.Warnings);
+                        SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                         return ok;
                     });
+                    if (done)
+                    {
+                        DeploySheetSync.Sync(db, new[] { deploy.Id }); // tỷ lệ / khổ đổi → khung tên đi theo (B6b)
+                    }
+
                     ed.WriteMessage(done ? "\nTP-Arch: đã cập nhật bộ triển khai phòng." : "\nTP-Arch: chưa cập nhật được bộ triển khai.");
                     PrintWarnings(ed, warnings);
                     return;
@@ -186,11 +192,18 @@ namespace TPArch.Module.Project.Commands
         {
             Run("vẽ lại bộ triển khai phòng", (doc, ed, service) =>
             {
+                if (TPArch.Cad.AutoCAD.BlockEditState.IsEditing())
+                {
+                    ed.WriteMessage("\nTP-Arch: " + TPArch.Cad.AutoCAD.BlockEditState.Message + ".");
+                    return; // nét tool vẽ lúc REFEDIT / BEDIT sẽ lọt vào block đang sửa (16/11)
+                }
+
                 Database db = doc.Database;
                 ProjectModel project = service.GetCurrent();
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var warnings = new List<string>();
                 ViewUpdater.Prepare(db, project, warnings);
+                var redrawn = new List<string>();
                 int updated = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
@@ -207,14 +220,17 @@ namespace TPArch.Module.Project.Commands
                         if (renderer.UpdateRoomDeploy(reference, deploy))
                         {
                             count++;
+                            redrawn.Add(deploy.Id);
                         }
                     }
 
                     warnings.AddRange(renderer.Warnings.Distinct());
+                    SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                     return count;
                 });
                 if (updated > 0)
                 {
+                    DeploySheetSync.Sync(db, redrawn); // khung tên đi theo tỷ lệ chung mới (B6) — chỉ bộ vừa vẽ lại: khung dời tay của bộ khác không bị kéo về
                     ed.WriteMessage($"\nTP-Arch: đã vẽ lại {updated} bộ triển khai phòng theo mô hình.");
                 }
 
@@ -225,6 +241,7 @@ namespace TPArch.Module.Project.Commands
         /// <summary>Ghi bộ sau khi đặt khung bản vẽ + vẽ lại ký hiệu mặt bằng gốc để ký hiệu trích đoạn có số hiệu khung vừa đặt (V3).</summary>
         private static void SaveWithSheets(Database db, ProjectModel project, ProjectSettings settings, ObjectId id, RoomDeploy deploy, List<string> warnings)
         {
+            RoomDeployRules.AttachSheetHandles(deploy); // khung vừa đặt → khung cần có (B6b)
             db.Run(tr => EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite), RoomDeployStorage.Serializer.Wrap(deploy))); // khung đã đặt: ghi trước, chắc chắn
             try
             {
@@ -434,7 +451,7 @@ namespace TPArch.Module.Project.Commands
             PlanTemplateIds = ToolState.GetObject<List<string>>("deploy.templates") ?? new List<string>(),
             Paper = SheetPapers.Normalize(ToolState.GetString("deploy.paper", string.Empty)),
             Landscape = ToolState.GetFlag("deploy.landscape", true),
-            AutoScale = ToolState.GetFlag("deploy.autoScale", false),
+            AutoScale = ToolState.GetFlag("deploy.autoScale", true), // B6a: mặc định Tự (khổ chuẩn A3, tỷ lệ chung)
             Frame = ToolState.GetObject<DeployFrameSettings>("deploy.frame") ?? new DeployFrameSettings(),
             SheetPerView = ToolState.GetFlag("deploy.sheetPerView", true),
         };
@@ -549,6 +566,19 @@ namespace TPArch.Module.Project.Commands
                 return;
             }
 
+            // Lần đầu triển khai trên tầng → đóng block tầng TRƯỚC khi vẽ bộ (ADR-0022 câu 8; B4: mặt bằng triển khai là bản chèn block tầng cắt theo đường bao) — sau khi
+            // bấm chỗ đặt (Esc ở trên thì không đóng). Dựng lại hình để chỗ đặt / khung theo đúng hình sẽ vẽ (khổ, tỷ lệ giữ như đã chọn).
+            if (PackLevelFirstTime(ed, db, project, settings, result.Room, warnings) && drawing != null)
+            {
+                drawing = db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    RoomDeploySource? source = renderer.ReadDeploySource(deploy);
+                    return source is null ? null : renderer.BuildDeploy(source, deploy.Clone());
+                }) ?? drawing;
+                perView = perView && drawing.Sheets.Count > 0;
+            }
+
             Point3d picked = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
             var sheetOrigin = new Vector2(picked.X, picked.Y);
             Vector2 at = sheetOrigin;
@@ -593,6 +623,7 @@ namespace TPArch.Module.Project.Commands
                         if (handle != 0)
                         {
                             deploy.SheetHandles.Add(handle);
+                            deploy.SheetKeys.Add(view.Key); // khung nào của hình nào (B6b — mini panel khung tên)
                         }
                     }
 
@@ -624,6 +655,36 @@ namespace TPArch.Module.Project.Commands
                 + ". Bấm một nét = mở cấu kiện gốc; sửa mô hình là bộ tự vẽ lại.");
             TPArch.UI.Feedback.Toasts.Success($"Đã triển khai {result.Room.Number} {result.Room.Name}".Trim());
             PrintWarnings(ed, warnings);
+        }
+
+        /// <summary>
+        /// Triển khai lần đầu trên tầng → đóng block tầng (ADR-0022, câu chốt 8) trước khi vẽ bộ. Lỗi chỉ thành cảnh báo — bộ vẫn tạo (vẽ nét như cũ). Trả true khi vừa đóng.
+        /// </summary>
+        private static bool PackLevelFirstTime(Editor ed, Database db, ProjectModel project, ProjectSettings settings, Room room, List<string> warnings)
+        {
+            if (room.Boundary.Count == 0)
+            {
+                return false;
+            }
+
+            var center = new Vector2(room.Boundary.Average(v => v.X), room.Boundary.Average(v => v.Y));
+            try
+            {
+                GroupPackResult? packed = db.Run(tr => GroupBlockPacker.PackFirstTime(tr, db, project, settings, center, room.LevelId ?? string.Empty));
+                if (packed != null && packed.Total > 0)
+                {
+                    ed.WriteMessage($"\nTP-Arch: lần đầu triển khai trên tầng này — đã đóng block tầng: {string.Join(", ", packed.Packed.Keys)}. Sửa tường: bấm block tầng → Sửa.");
+                    ProjectRuntime.GroupEdit?.RaiseChanged();
+                    return true;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Đóng block tầng sau triển khai phòng.", ex);
+                warnings.Add("Chưa đóng được block tầng (" + ex.Message + ") — bộ triển khai vẫn tạo; dùng Ribbon › Đóng block tầng.");
+            }
+
+            return false;
         }
     }
 }

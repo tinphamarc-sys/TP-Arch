@@ -24,6 +24,9 @@ namespace TPArch.Module.Project
         /// <summary>Thư viện mẫu ký hiệu mặt bằng gốc tự vẽ (hướng nhìn, trích đoạn — V4).</summary>
         public static DeploySymbolLibrary DeploySymbols { get; } = new DeploySymbolLibrary();
 
+        /// <summary>Sửa block tầng (B3): thanh "Đang sửa", gợi ý mở, tự mở cho lệnh vẽ.</summary>
+        public static GroupBlockEditService? GroupEdit { get; set; }
+
         /// <summary>Mini panel ký hiệu mặt bằng gốc của bộ triển khai (V4).</summary>
         public static DeployMarkupPanelHost? MarkupPanel { get; set; }
     }

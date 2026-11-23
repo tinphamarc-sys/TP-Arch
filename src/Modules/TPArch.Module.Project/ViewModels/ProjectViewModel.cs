@@ -34,6 +34,7 @@ namespace TPArch.Module.Project.ViewModels
         private string _address = string.Empty;
         private string _note = string.Empty;
         private string _owner = string.Empty;
+        private string _code = string.Empty;
         private LevelRowViewModel? _workingLevel;
         private ImageSource? _elevationPreview;
         private ImageSource? _gridPreview;
@@ -155,6 +156,13 @@ namespace TPArch.Module.Project.ViewModels
         {
             get => _note;
             set => Edit(ref _note, value ?? string.Empty);
+        }
+
+        /// <summary>Mã dự án viết tắt — đặt tên block nhóm (ADR-0022); trống = rút từ tên công trình.</summary>
+        public string Code
+        {
+            get => _code;
+            set => Edit(ref _code, value ?? string.Empty);
         }
 
         /// <summary>Chủ đầu tư — tự điền vào khung tên.</summary>
@@ -306,6 +314,7 @@ namespace TPArch.Module.Project.ViewModels
             model.Info.Address = _address.Trim();
             model.Info.Note = _note.Trim();
             model.Info.Owner = _owner.Trim();
+            model.Info.Code = _code.Trim();
             model.CurrentLevelId = _workingLevel?.Id ?? model.CurrentLevelId;
             return model;
         }
@@ -344,6 +353,7 @@ namespace TPArch.Module.Project.ViewModels
                     _address = project.Info.Address;
                     _note = project.Info.Note;
                     _owner = project.Info.Owner;
+                    _code = project.Info.Code;
                     _isDirty = false;
                     RelayCommand.RaiseCanExecuteChanged();
                     Message = string.Empty;

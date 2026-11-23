@@ -257,3 +257,10 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - W5a: sửa đỉnh nét tim (grip / PEDIT) → `OpeningRefScanner.AxisEdit` (Cad `WallEntities.VertexEdit`, Core `WallAxisEdits`), bước 0b của TPA_OPENING_SYNC; dòng nét tim ở
   `WallRegionPartnerSource`. W5b: lớp trát = vùng kín không hatch — `WallRenderer.RebuildRegions` vẽ `WallRegions.BuildFinishes` (Core `PolygonBoolean`) trước lõi; đọc lại
   `WallRegionApply.ApplyFinish`; đồng bộ / quét đối tác hai lượt (lõi rồi trát).
+
+## B6c2 — tỷ lệ tầng (17/11, spec room-deploy "Ghi chú B6c2")
+
+- Chú thích theo tỷ lệ (hatch, chữ, nét đứt) vẽ theo tầng CỦA ĐỐI TƯỢNG: `new LevelAnnotationScale(tr, db)` trong bộ vẽ → `.Scale(settings, levelId)` / `.Settings(settings, levelId)`.
+  KHÔNG dùng `settings.DrawingScale` / `SettingsRules.TextHeight(settings)` cho đối tượng thuộc tầng (bảng thống kê không thuộc tầng thì vẫn được). Hình tạm lúc vẽ mới
+  = tầng đang vẽ. Bộ "theo tỷ lệ tầng" của module (`ILevelScaleFollower`) đăng ký ở Initialize.
+- Tường: `WallLevelScaleFollower` (dựng lại vùng gộp tầng; vùng sửa chưa đồng bộ giữ), dim tạm `TempDimDisplay.DefaultTextHeight(levelId)` (null = tầng đang vẽ).

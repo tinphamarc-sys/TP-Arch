@@ -39,6 +39,12 @@ namespace TPArch.Cad.AutoCAD.Interop
         private static readonly List<Registration> Registrations = new List<Registration>();
         private static readonly Dictionary<Database, HashSet<long>> Pending = new Dictionary<Database, HashSet<long>>();
         private static readonly Dictionary<Database, DocState> Attached = new Dictionary<Database, DocState>();
+
+        /// <summary>Lệnh vẽ lại chú thích (tạo đối tượng mới) — hoãn khi đang REFEDIT / BEDIT (đối tượng mới lọt vào block đang sửa, thấy 16/11).</summary>
+        private static readonly HashSet<string> BlockEditDeferred = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Phạm vi của đăng ký bị hoãn lúc đang sửa block — gộp lại vào <see cref="Pending"/> khi đóng.</summary>
+        private static readonly Dictionary<Database, HashSet<long>> Deferred = new Dictionary<Database, HashSet<long>>();
         private static HashSet<string>? _toolCommands;
         private static HashSet<string>? _noUndoCommands;
         private static bool _running;
@@ -57,6 +63,18 @@ namespace TPArch.Cad.AutoCAD.Interop
             Registrations.RemoveAll(r => string.Equals(r.Command, commandName, StringComparison.OrdinalIgnoreCase));
             Registrations.Add(new Registration(commandName, needsSync ?? throw new ArgumentNullException(nameof(needsSync)), onError));
             Start();
+        }
+
+        /// <summary>
+        /// Khai báo lệnh tool tự chạy phải HOÃN khi đang REFEDIT / BEDIT (vẽ lại chú thích: đối tượng mới sẽ bị AutoCAD đưa vào block đang sửa). Lệnh khác (áp grip, đồng
+        /// bộ tường…) vẫn chạy — sửa đúng đối tượng trong block.
+        /// </summary>
+        public static void DeferDuringBlockEdit(string commandName)
+        {
+            if (!string.IsNullOrEmpty(commandName))
+            {
+                BlockEditDeferred.Add(commandName);
+            }
         }
 
         public static void Unregister(string commandName)
@@ -88,9 +106,9 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// </summary>
         public static void SendFollowUp(Document doc, string commandName, bool activate = true)
         {
-            if (doc is null || string.IsNullOrEmpty(commandName))
+            if (doc is null || string.IsNullOrEmpty(commandName) || (BlockEditDeferred.Contains(commandName) && BlockEditState.IsEditing()))
             {
-                return;
+                return; // đang REFEDIT / BEDIT: nét tool vẽ lại sẽ lọt vào block đang sửa — bên gọi kiểm lại sau lệnh kế (REFCLOSE)
             }
 
             Attached.TryGetValue(doc.Database, out DocState? state);
@@ -708,6 +726,19 @@ namespace TPArch.Cad.AutoCAD.Interop
         private static void CheckPending()
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            bool editing = BlockEditDeferred.Count > 0 && doc != null && BlockEditState.IsEditing();
+            if (doc != null && !editing && Deferred.TryGetValue(doc.Database, out HashSet<long>? later))
+            {
+                // Đã đóng REFEDIT / BEDIT → chạy các đăng ký bị hoãn.
+                Deferred.Remove(doc.Database);
+                if (!Pending.TryGetValue(doc.Database, out HashSet<long>? merged))
+                {
+                    Pending[doc.Database] = merged = new HashSet<long>();
+                }
+
+                merged.UnionWith(later);
+            }
+
             if (doc is null || !Pending.TryGetValue(doc.Database, out HashSet<long>? scope) || scope.Count == 0
                 || !string.IsNullOrEmpty(doc.CommandInProgress))
             {
@@ -718,6 +749,17 @@ namespace TPArch.Cad.AutoCAD.Interop
             Pending.Remove(db);
             foreach (Registration registration in Registrations.ToList())
             {
+                if (editing && BlockEditDeferred.Contains(registration.Command))
+                {
+                    if (!Deferred.TryGetValue(db, out HashSet<long>? hold))
+                    {
+                        Deferred[db] = hold = new HashSet<long>();
+                    }
+
+                    hold.UnionWith(scope); // giữ tới khi đóng REFEDIT / BEDIT
+                    continue;
+                }
+
                 if (registration.Queued.TryGetValue(db, out (HashSet<long> Scope, DateTime SentAt) waiting))
                 {
                     waiting.Scope.UnionWith(scope); // lệnh đã gửi, chưa chạy → gộp, không gửi trùng

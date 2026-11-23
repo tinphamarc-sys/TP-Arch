@@ -73,7 +73,7 @@ kịch bản nào). Gõ lệnh trực tiếp: liệt kê kịch bản → "1,3" 
 4. Bấm **một điểm** = góc trái dưới ô đầu. Xếp bảng: cột = tầng (dưới → trên, sang phải), hàng = kịch bản (xuống dưới).
    Bước ô: có khung = khổ giấy + 30 mm × tỷ lệ; không khung = khung bao + max(5000, 30 %).
 5. Mỗi ô: block bản vẽ (layer chữ), dữ liệu `tpa.scenarioview` v1 { id, templateId, levelId, planHandle, title (rỗng = tự),
-   scale (0 = Cài đặt), sheetHandle }. Có khung → `ISheetPlacer.CreateSheet` (module Bộ bản vẽ): tên "Mặt bằng kiến trúc tầng 1",
+   scale (0 = tỷ lệ tầng nguồn — từ B6c3; trước B6c = Cài đặt), sheetHandle }. Có khung → `ISheetPlacer.CreateSheet` (module Bộ bản vẽ): tên "Mặt bằng kiến trúc tầng 1",
    nhóm theo kịch bản, cuối nhóm, đánh số lại cả bộ; handle khung ghi vào bản vẽ. Không có module Bộ bản vẽ → cảnh báo, bản vẽ vẫn tạo.
 
 ## Nội dung bản vẽ (`ScenarioRenderer`)

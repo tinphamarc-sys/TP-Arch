@@ -33,12 +33,13 @@ namespace TPArch.Module.Components.Commands
         {
             Run("vẽ dầm", (doc, ed, settings) =>
             {
+                ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 BeamType current = ComponentsRuntime.BeamTypes?.Current ?? BeamRules.Defaults()[1];
                 List<GridNode> nodes = db.Run(tr => SnapNodes(tr, db));
                 List<(Vector2 Start, Vector2 End)> axes = db.Run(tr => BeamReader.All(tr, db).Select(b => (b.Beam.Start, b.Beam.End)).ToList());
                 LevelSpan level = ComponentsRuntime.CurrentLevel();
-                double textHeight = SettingsRules.TextHeight(settings);
+                double textHeight = SettingsRules.TextHeight(ComponentsRuntime.Working(settings)); // tỷ lệ tầng đang vẽ (B6c2)
                 double offset = 0;
                 BeamJig? jig = null;
                 BeamQuickPanelHost? panel = ComponentsRuntime.BeamPanel;
@@ -216,6 +217,7 @@ namespace TPArch.Module.Components.Commands
         {
             Run("đặt dầm theo lưới trục", (doc, ed, settings) =>
             {
+                ComponentsRuntime.Host?.GetService<TPArch.Core.Abstractions.IGroupBlockEditor>()?.OpenWorkingLevel(); // tầng đang vẽ đã đóng block → tự mở để sửa (ADR-0022 B3)
                 Database db = doc.Database;
                 List<(Vector2 Start, Vector2 End)> axes = db.Run(tr => BeamReader.All(tr, db).Select(b => (b.Beam.Start, b.Beam.End)).ToList());
                 BeamType type = ComponentsRuntime.BeamTypes?.Current ?? BeamRules.Defaults()[1];
