@@ -136,3 +136,9 @@
   `id.IsErased` trước (cả `BlockReference.BlockTableRecord` của bản chèn lồng).
 - 2026-11-17 — Bản chép trong block ẩn danh có block ẩn danh CON (nội dung block nhóm chép ra, bộ dim chỉ hình): vẽ lại mà chỉ xóa một tầng → block con mồ côi còn đủ nét + dữ liệu
   BIM, bản chèn trong đó làm `CountLiveReferences` của block khác > 0 (dọn block không được). Dọn đệ quy: block ẩn danh không còn tham chiếu sống → xóa nội dung, rồi xét block con.
+
+- 2026-11-24 — Gán `BlockReference.Position` KHÔNG dời các AttributeReference của nó (chữ ở lại chỗ cũ); `TransformBy(Matrix3d.Displacement(…))` thì dời cả thuộc tính.
+  Tính vị trí thuộc tính "trong block" (BlockTransform.Inverse) sau khi gán Position → sai hẳn (chữ văng ra ngoài khung khi đổi tỷ lệ). ATTDEF `LockPositionInBlock = true` →
+  thuộc tính không có grip riêng, MOVE không chọn riêng được; `SetAttributeFromBlock` chép cờ này sang bản chèn.
+- 2026-11-24 — LISP thử: `ssget "_W"` / `"_C"` theo điểm chỉ chọn trong vùng ĐANG HIỆN trên màn hình → dùng `ssget "X"` rồi lọc theo khung bao. Lệnh tool tự gửi sau lệnh
+  (`EditSync.SendFollowUp`) chen vào giữa script → các dòng script sau đó bị bỏ; trong script dời bằng `vla-move` rồi gọi lệnh đồng bộ tường minh.

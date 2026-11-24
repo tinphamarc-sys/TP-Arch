@@ -13,36 +13,36 @@ namespace TPArch.Core.Tests.Sheets
             new SheetFrame { Name = name, Group = group, SortIndex = sort };
 
         [Fact]
-        public void Place_Keeping_User_Offset_Follows_Want_Until_User_Moves_Frame()
+        public void Place_Keeping_User_Offset_Leaves_Frame_Still_Unless_Frame_Is_Resized()
         {
             var frame = new SheetFrame();
 
-            // Lần đầu (chưa ghi chỗ đặt): đặt đúng chỗ module muốn, ghi lại.
-            Assert.Equal(new Vector2(100, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(0, 0), new Vector2(100, 200)));
+            // Lần đầu đổi cỡ (chưa ghi chỗ đặt): đặt đúng chỗ module muốn, ghi lại.
+            Assert.Equal(new Vector2(100, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(0, 0), new Vector2(100, 200), resized: true));
             Assert.True(frame.Placed);
             Assert.Equal(100, frame.PlacedX);
 
-            // Khung vẫn ở chỗ tool đặt, hình đổi → khung đi theo.
-            Assert.Equal(new Vector2(150, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(100, 200), new Vector2(150, 200)));
+            // Người dùng dời cả mặt bằng (hình muốn khung ở chỗ mới), khung không đổi cỡ → khung ĐỨNG YÊN (24/11), chỗ đặt ghi theo hình.
+            Assert.Equal(new Vector2(100, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(100, 200), new Vector2(2100, 200), resized: false));
+            Assert.Equal(2100, frame.PlacedX);
 
-            // Người dùng dời khung +3000 → tool đặt lại giữ độ lệch, kể cả khi hình đổi chỗ.
-            Assert.Equal(new Vector2(3150, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3150, 200), new Vector2(150, 200)));
-            Assert.Equal(new Vector2(3250, 250), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3150, 200), new Vector2(250, 250)));
-            Assert.Equal(250, frame.PlacedX);
+            // Người dùng dời khung, khung không đổi cỡ → đứng yên.
+            Assert.Equal(new Vector2(5000, 0), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(5000, 0), new Vector2(2100, 200), resized: false));
             Assert.Throws<System.ArgumentNullException>(() => SheetRules.PlaceKeepingUserOffset(null!, Vector2.Zero, Vector2.Zero));
         }
 
         [Fact]
-        public void Place_Keeping_User_Offset_Keeps_Old_Frame_Where_It_Is_When_Only_Moving()
+        public void Place_Keeping_User_Offset_Resized_Frame_Follows_Figure_With_User_Offset()
         {
-            // Khung vẽ trước 24/11 (chưa ghi chỗ đặt), có thể người dùng đã dời: chỉ dời (khổ / tỷ lệ không đổi) → giữ chỗ, ghi độ lệch cho lần sau.
-            var frame = new SheetFrame();
-            Assert.Equal(new Vector2(3000, 0), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3000, 0), new Vector2(0, 0), keepUnknown: true));
-            Assert.Equal(new Vector2(3100, 0), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3000, 0), new Vector2(100, 0), keepUnknown: true));
+            var frame = new SheetFrame { Placed = true, PlacedX = 150, PlacedY = 200 };
 
-            // Đổi khổ / tỷ lệ khung cũ chưa ghi → đặt đúng chỗ hình muốn.
-            var resized = new SheetFrame();
-            Assert.Equal(new Vector2(-500, 10), SheetRules.PlaceKeepingUserOffset(resized, new Vector2(3000, 0), new Vector2(-500, 10)));
+            // Khung đang lệch +3000 so với chỗ tool đặt; đổi tỷ lệ → hình muốn khung ở (250, 250) → giữ độ lệch.
+            Assert.Equal(new Vector2(3250, 250), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3150, 200), new Vector2(250, 250), resized: true));
+            Assert.Equal(250, frame.PlacedX);
+
+            // Khung vẽ trước 24/11 (chưa ghi chỗ đặt) đổi cỡ → đúng chỗ hình muốn.
+            var old = new SheetFrame();
+            Assert.Equal(new Vector2(-500, 10), SheetRules.PlaceKeepingUserOffset(old, new Vector2(3000, 0), new Vector2(-500, 10), resized: true));
         }
 
         [Fact]

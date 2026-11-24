@@ -13,7 +13,7 @@
 - Mặt bằng phòng triển khai: viền nét đứt giống hệt nét đứt trên mặt bằng gốc, nằm sát tường; dim ở ngoài viền rồi tới bóng trục; phòng có 2 trục chỉ còn 2 hàng dim.
 - Bấm viền mặt bằng phòng là mở bảng nhỏ đổi khổ / tỷ lệ.
 - Dim mặt bằng phòng: đường gióng kéo tới viền / hàng trước như dim tự động.
-- Dời khung bản vẽ, chữ trong khung tên, dim, viền… tự do: tool giữ chỗ bạn dời, không kéo về.
+- Dời khung bản vẽ, chữ trong khung tên, dim, viền… tự do: tool giữ chỗ bạn dời, không kéo về. Dời cả mặt bằng thì khung bản vẽ đứng yên.
 - Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
 - Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).
 - Trích đoạn: hình phóng theo tỷ lệ khung ÷ tỷ lệ trích đoạn; chữ, tag, bóng trục giữ cỡ như khung; dim là dim AutoCAD thật cùng kiểu dim với khung, DIMLFAC tự đặt nên số đúng kích thước thật. Đổi tỷ lệ ở bảng nhỏ khung → trích đoạn trong khung tính lại độ phóng.

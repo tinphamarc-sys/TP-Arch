@@ -33,7 +33,8 @@ Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên 
   đường từ chối mới cho khổ / tỷ lệ — chỉ cảnh báo.
 - Bấm viền hình (24/11): `SheetService.Evaluate` — chọn MỘT đối tượng không phải khung → `ISheetContent.IsViewBorder` (module sở hữu, chỉ đọc) → khung chứa tâm viền →
   `SheetSelected` (`PickedBorder`); `TPA_SHEET_SETUP` đổi xong chọn lại khung (viền bị vẽ lại) để bảng nhỏ không đóng.
-- Tự do dời (24/11): `UpdateDirect` với chỗ đặt của module → Core `SheetRules.PlaceKeepingUserOffset` (giữ độ lệch người dùng dời, ghi `SheetFrame.Placed` — trường thêm, vẫn
+- Tự do dời (24/11, AGENTS.md mục 29): `UpdateDirect` với chỗ đặt của module → Core `SheetRules.PlaceKeepingUserOffset` (khung không đổi cỡ → ĐỨNG YÊN dù hình dời; đổi cỡ → theo
+  hình + giữ độ lệch người dùng dời; ghi `SheetFrame.Placed` — trường thêm, vẫn
   schema 1 để bản cài cũ đọc được); dời khung bằng `TransformBy(Displacement)` (KHÔNG gán `Position` — thuộc tính không đi theo). Ô khung tên không khóa vị trí (`Unlock` block
   có sẵn); `UpdateSheet` giữ chữ dời tay (`ToolBlocks.MovedAttributes`), bỏ khi chuyển từ block cỡ thật cũ.
 - Khung tên theo quy chuẩn ký hiệu (23/11): block `TPA_KHUNG_<khổ><N/D>` cỡ giấy (`SheetRules.PaperFrame`), `BlockScaling.Uniform`, bản chèn Scale = tỷ lệ (giữ dấu lật) — `SheetRenderer`.

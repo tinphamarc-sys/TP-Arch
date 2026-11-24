@@ -141,6 +141,26 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 28. **Chuyển động nhẹ, có ý nghĩa** (`TPArch.UI.Controls.Motion`, 100–150 ms: chuyển tab, thông báo); tắt theo Windows. Mini panel mới chỉ cần `QuickPanelWindow` là tự có
    dòng ngữ cảnh dưới tên tab + chip "Chỉ chọn" khi chọn nhiều loại; mở tab từ code bằng `ITpaHost.ShowPaletteTab`.
 
+**Tự do vẽ + quy chuẩn dim** (người dùng chốt 24/11 — "đưa thành quy chuẩn chung cho việc vibe code tool"; áp cho MỌI tính năng mới và khi sửa tính năng cũ):
+
+29. **Tool KHÔNG khóa, KHÔNG hoàn lại thao tác của người dùng** ("tự do move … không được khóa hoặc tự phục hồi thao tác làm cứng nhắc trong việc vẽ"). Người dùng dời / sửa
+   bằng lệnh AutoCAD (MOVE, grip, Properties…) bất cứ đối tượng nào tool vẽ — nét, dim, viền, chữ, thuộc tính trong block, khung bản vẽ — thì tool GIỮ đúng như vậy:
+   - vẽ lại (⟳, đồng bộ sau lệnh, đổi tỷ lệ / khổ) không đặt lại chỗ người dùng đã dời: nét sửa tay giữ theo vân tay (TK6 `RemoveLoose`); thuộc tính đã dời giữ độ lệch so
+     với ATTDEF (`ToolBlocks.MovedAttributes` → `SetAttributes(…, moved)`, đọc TRƯỚC khi đổi block / Scale); chỉ vẽ lại phần người dùng VỪA chủ động đổi (vd. đổi kiểu
+     nét đứt → viền theo kiểu mới);
+   - ATTDEF hiện mà người dùng có thể muốn dời: `LockPositionInBlock = false` (kéo grip từng ô được). Dời bản chèn có thuộc tính bằng `TransformBy(Displacement)`, KHÔNG gán
+     `Position` (thuộc tính không đi theo);
+   - đối tượng "đi theo" đối tượng khác (khung bản vẽ theo hình…) chỉ đổi chỗ khi CHÍNH nó phải đổi cỡ, và giữ độ lệch người dùng đã tạo; người dùng dời cái này không kéo
+     cái kia (dời cả mặt bằng → khung đứng yên; dời khung → hình đứng yên) — mẫu: Core `SheetRules.PlaceKeepingUserOffset`;
+   - không dùng khóa layer / khóa vị trí / tự hoàn tác (UNDO, đặt lại toạ độ trong sự kiện) để "bảo vệ" hình của tool. Chỗ dữ liệu tool lệch hình người dùng sửa → đọc lại
+     sửa đó (ADR-0011) hoặc báo, không ghi đè im lặng;
+   - mỗi tính năng mới vẽ hình phải có ca thử: MOVE / grip / Properties đối tượng của nó rồi ⟳, đồng bộ sau lệnh, đổi tỷ lệ — phải còn nguyên chỗ người dùng sửa.
+30. **Quy chuẩn dim chung cho MỌI dim tool vẽ** (dim tự động 24/10, triển khai phòng 24/11 — chi tiết `docs/specs/project/annotations.md` mục "Dim", `room-deploy.md` câu 8–9 mục B6c):
+   dim AutoCAD thật (`RotatedDimension`, kiểu dim mẫu `M-Dim_1.<tỷ lệ>`), **chân đường gióng = 1 khoảng hàng về phía hình** (gốc gióng không nằm trên đường dim: hàng đầu
+   chạm viền / mặt ngoài, hàng sau chạm hàng trước); hàng từ trong ra **chi tiết → trục → tổng** (tổng = trục đầu → trục cuối; chỉ 2 trục → bỏ tổng = 2 hàng; không trục →
+   mặt ngoài → mặt ngoài); các lớp cách đều theo dimspace (7 mm giấy × tỷ lệ); thứ tự từ tường ra **viền (nếu có) → các hàng dim → bóng trục**; số dim luôn giữa đoạn
+   (`Dimtix`). Dim mới ở chỗ khác (mặt cắt, trích đoạn…) dùng lại luật Core có sẵn (`AnnotationRules`, `RoomDeployRules.DimRows`), không tự đặt luật riêng.
+
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
 Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì

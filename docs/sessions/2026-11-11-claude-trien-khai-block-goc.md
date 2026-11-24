@@ -184,6 +184,12 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD 2021: chân gióng đúng; khung / dim / viền / chữ dời giữ qua đồng bộ + ⟳; 1:100 → khung = chỗ tool + 3000, chữ đúng chỗ tương đối; khung cũ dời trước ⟳ giữ.
   Chưa thử: kéo grip ô khung tên bằng tay, khung MIRROR, đổi khổ A3 → A2 với chữ đã dời.
 
+## Khung đứng yên khi dời hình + luật chung (24/11)
+- Người dùng: "move cả mặt bằng trích đoạn thì khung bản vẽ tự động move theo" → `PlaceKeepingUserOffset(resized)`: khung không đổi cỡ → đứng yên. Thử AutoCAD: dời 99 đối
+  tượng mặt bằng phòng +5000 → đồng bộ + ⟳ → khung đứng nguyên.
+- Người dùng: đưa quy chuẩn dim + tự do vẽ thành quy chuẩn chung → `AGENTS.md` mục 29 (tự do vẽ, không khóa / không hoàn lại thao tác) + 30 (quy chuẩn dim); annotations.md
+  ghi luật dim là luật chung; `.claude/rules/cad-api.md` thêm dòng; pitfalls: gán Position không dời thuộc tính, LISP ssget theo vùng màn hình.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–937.
+- Người dùng thử F 886–938.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

@@ -176,9 +176,9 @@ namespace TPArch.Module.Sheets.Commands
                 bool sameSize = string.Equals(frame.Paper, normalized, StringComparison.OrdinalIgnoreCase) && frame.Landscape == landscape && Math.Abs(frame.Scale - value) < 1e-6;
                 if (origin.HasValue)
                 {
-                    // Module đặt khung theo hình: khung người dùng đã dời → giữ độ lệch (24/11 — không kéo khung về). Khung cũ chưa ghi chỗ đặt + chỉ dời → giữ chỗ hiện tại.
+                    // Module đặt khung theo hình (24/11): khung không đổi cỡ → đứng yên (người dùng dời hình / dời khung đều không kéo khung); đổi cỡ → theo hình + giữ độ lệch đã dời.
                     Vector2 at = SheetRules.PlaceKeepingUserOffset(frame, new Vector2(hit.Reference.Position.X, hit.Reference.Position.Y), new Vector2(origin.Value.X, origin.Value.Y),
-                        keepUnknown: sameSize);
+                        resized: !sameSize);
                     origin = new Point3d(at.X, at.Y, hit.Reference.Position.Z);
                 }
 

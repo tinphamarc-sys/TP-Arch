@@ -27,3 +27,5 @@ Mẫu code chi tiết: `docs/api-cheatsheet/` (đọc `pitfalls.md` đầu tiên
 - Code chỉ chạy trên một phiên bản: `#if ACAD2021` / `#if NET8_0_OR_GREATER`. Ưu tiên API có trên cả 2021 và 2026.
 - Logic tính toán (hình học, khối lượng, đặt tên) KHÔNG viết ở đây — đưa vào `src/Core` và viết test.
 - Sửa được một lỗi AutoCAD khó → thêm một dòng vào mục "Bài học" của `docs/api-cheatsheet/pitfalls.md`.
+- Tự do vẽ (AGENTS.md mục 29): vẽ lại KHÔNG đặt lại chỗ người dùng đã dời — thuộc tính: `ToolBlocks.MovedAttributes` trước khi đổi rồi `SetAttributes(…, moved)`; ATTDEF hiện
+  `LockPositionInBlock = false`; dời bản chèn có thuộc tính bằng `TransformBy(Matrix3d.Displacement(…))`, không gán `Position`. Dim: AGENTS.md mục 30.

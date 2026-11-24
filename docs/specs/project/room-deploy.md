@@ -577,7 +577,11 @@ Chặng con:
      khung vẽ trước bản này chưa ghi chỗ đặt: chỉ dời → giữ chỗ hiện tại;
    - chữ trong khung tên, tên hình / tỷ lệ, chữ cos: ô KHÔNG còn khóa vị trí (kéo grip từng ô được); vẽ lại giữ độ lệch so với ô (`ToolBlocks.MovedAttributes`), đổi tỷ lệ / khổ
      vẫn đúng chỗ tương đối. Khung đang lật (MIRROR) và lần chuyển khung cũ cỡ thật → block cỡ giấy: đặt lại theo ô (một lần);
-   - nét của bộ (dim, viền, chữ, ký hiệu) dời tay → giữ như trước (TK6); viền dời tay chỉ vẽ lại khi người dùng đổi chính nó (kiểu nét đứt ở mini panel, tỷ lệ khung).
+   - nét của bộ (dim, viền, chữ, ký hiệu) dời tay → giữ như trước (TK6); viền dời tay chỉ vẽ lại khi người dùng đổi chính nó (kiểu nét đứt ở mini panel, tỷ lệ khung);
+   - (người dùng nói thêm 24/11: "khi tôi move cả mặt bằng trích đoạn thì khung bản vẽ tự động move theo" — không muốn) khung bản vẽ CHỈ đổi chỗ khi chính khung đổi cỡ (khổ /
+     hướng / tỷ lệ); dời cả hình → khung đứng yên (thay "khung tên đi theo hình" của B6b về CHỖ ĐẶT; cỡ khung vẫn theo hình). Đã thử: dời 99 đối tượng của mặt bằng phòng +5000
+     (neo, viền, dim, bóng) → đồng bộ bộ triển khai + ⟳ → khung đứng nguyên.
+   Luật chung cho mọi tính năng: `AGENTS.md` mục 29 (tự do vẽ) và 30 (quy chuẩn dim).
    Đã thử AutoCAD 2021 (bản sao Test_B6m): chân gióng hàng 1 tại viền, hàng 2 tại hàng 1; dời khung +3000 / dim / viền / chữ TEN_BAN_VE → giữ qua TPA_SHEET_SYNC,
    TPA_ROOM_DEPLOY_SYNC, ⟳; đổi 1:100 → khung = chỗ tool đặt + 3000, chữ đúng chỗ tương đối; khung cũ dời trước ⟳ đầu → giữ; ô khung tên mở khóa sau đồng bộ.
 

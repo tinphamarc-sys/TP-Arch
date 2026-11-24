@@ -144,12 +144,16 @@ namespace TPArch.Core.Sheets
     public static class SheetRules
     {
         /// <summary>
-        /// Chỗ đặt khung khi module sở hữu hình muốn khung ở (<paramref name="wantX"/>, <paramref name="wantY"/>) — người dùng 24/11: "tự do move … kể cả khung tên, không được
-        /// khóa hoặc tự phục hồi". Khung đã có chỗ module đặt lần trước mà nay nằm lệch (người dùng dời) → giữ độ lệch đó; chưa có → đặt đúng chỗ muốn. Ghi chỗ muốn vào
-        /// <see cref="SheetFrame.PlacedX"/> / <see cref="SheetFrame.PlacedY"/> (lần sau so tiếp). Lệch dưới 0,5 coi như không dời. Khung CHƯA ghi chỗ đặt (bản vẽ trước 24/11):
-        /// <paramref name="keepUnknown"/> (khổ / tỷ lệ không đổi — chỉ dời) → giữ chỗ hiện tại, coi độ lệch là của người dùng; không → đặt đúng chỗ muốn.
+        /// Chỗ đặt khung khi module sở hữu hình muốn khung ở <paramref name="want"/> (người dùng 24/11: "tự do move … kể cả khung tên, không được khóa hoặc tự phục hồi"; "move cả
+        /// mặt bằng trích đoạn thì khung bản vẽ tự động move theo" — không muốn):
+        /// <list type="bullet">
+        /// <item>khung KHÔNG đổi cỡ (<paramref name="resized"/> = false — cùng khổ / hướng / tỷ lệ): khung ĐỨNG YÊN, dù hình đã dời hay khung đã bị người dùng dời;</item>
+        /// <item>khung đổi cỡ: đặt theo hình, giữ độ lệch người dùng đã tạo so với chỗ module đặt lần trước (<see cref="SheetFrame.PlacedX"/> / <see cref="SheetFrame.PlacedY"/>);
+        /// chưa ghi chỗ đặt (bản vẽ trước 24/11) → đúng chỗ muốn.</item>
+        /// </list>
+        /// Luôn ghi <paramref name="want"/> làm chỗ đặt mới (lệch dưới 0,5 coi như không dời).
         /// </summary>
-        public static Vector2 PlaceKeepingUserOffset(SheetFrame frame, Vector2 current, Vector2 want, bool keepUnknown = false)
+        public static Vector2 PlaceKeepingUserOffset(SheetFrame frame, Vector2 current, Vector2 want, bool resized = true)
         {
             if (frame is null)
             {
@@ -157,7 +161,7 @@ namespace TPArch.Core.Sheets
             }
 
             Vector2 target = want;
-            if (!frame.Placed && keepUnknown)
+            if (!resized)
             {
                 target = current;
             }
