@@ -205,6 +205,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Script thu-song-song.ps1 đóng "AutoCAD thử lần trước" mà nó ghi nhớ — hôm nay vài lần đóng AutoCAD không do phiên này mở (8556, 6456, 18956, 25468): có thể là AutoCAD thử của
   người dùng. Đã báo người dùng.
 
+## Dim tới mặt vữa + ký hiệu đồng bộ (24/11)
+- Người dùng (ảnh góc P1): dim lớp vữa không dim lõi; ký hiệu giữa các bản vẽ đồng bộ trước, sau mới bấm chọn kiểu. Sửa theo ảnh (phần chọn kiểu = chặng sau, sẽ hỏi).
+- Gốc dim: biên phòng = mặt lõi (`RoomRules.FaceLines`), dim tự động dùng khối lõi. Sửa: `FinishInset` (mặt bằng phòng), lớp cắt vữa trong (mặt cắt phòng),
+  `SectionSolids.FromWallFinished` (dim tự động). Ký hiệu: hướng nhìn = `DeployMarkupRules.ElevationSymbol` / ký hiệu tự vẽ, tag phòng = `TagLayout` + `TagLines`.
+  + 4 test (1393 xanh). AGENTS.md mục 30 thêm luật vữa, mục 31 mới (ký hiệu đồng bộ).
+- Thử AutoCAD (Test_B6c3b — bản sao Test_B6m trong thư mục tạm đã không còn): hướng nhìn cùng block TPA_TK_HUONG_AC0FF954, tag cùng cỡ, dim 230 / 4470.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–943.
+- Người dùng thử F 886–946.
+- Bấm ký hiệu chọn kiểu / thiết lập riêng (AGENTS.md mục 31) — hỏi người dùng từng câu trước.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

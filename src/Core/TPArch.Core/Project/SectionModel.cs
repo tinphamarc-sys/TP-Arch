@@ -541,7 +541,25 @@ namespace TPArch.Core.Project
         /// Tường: mỗi đoạn thẳng một khối (bốn góc mặt lõi trái / phải, đã vát góc nối), lỗ mở theo station dọc đường vẽ. Đoạn cung (G5): mỗi dây
         /// cung một khối mang khóa cung (<see cref="SectionSolid.Arc"/>).
         /// </summary>
-        public static List<SectionSolid> FromWall(Wall wall)
+        /// <summary>
+        /// Khối đứng của tường TÍNH CẢ LỚP VỮA (trát) hai mặt — dùng cho dim: tường có vữa thì dim tới mặt vữa, không tới lõi (người dùng 24/11, AGENTS.md mục 30). Không trát →
+        /// như <see cref="FromWall"/>.
+        /// </summary>
+        public static List<SectionSolid> FromWallFinished(Wall wall)
+        {
+            if (wall is null)
+            {
+                return new List<SectionSolid>();
+            }
+
+            var layout = new TPArch.Core.Walls.WallLayout(wall, useJoins: false);
+            return FromWall(wall, layout.LeftFinish, -layout.RightFinish);
+        }
+
+        public static List<SectionSolid> FromWall(Wall wall) => FromWall(wall, wall?.LeftFaceOffset ?? 0, (wall?.Thickness ?? 0) - (wall?.LeftFaceOffset ?? 0));
+
+        /// <summary>Khối đứng giữa mặt trái (dời <paramref name="left"/>) và mặt phải (dời −<paramref name="right"/>) so với đường tường.</summary>
+        private static List<SectionSolid> FromWall(Wall wall, double left, double right)
         {
             var result = new List<SectionSolid>();
             if (wall is null || wall.Thickness <= 0 || wall.Height <= 0)
@@ -555,9 +573,7 @@ namespace TPArch.Core.Project
                 return result;
             }
 
-            double t = wall.Thickness;
-            double left = wall.LeftFaceOffset;
-            double right = t - left;
+            double t = left + right;
             double miter = 4 * t;
             List<Vector2> leftEdge = Polyline2.Offset(path, wall.Closed, left, miter);
             List<Vector2> rightEdge = Polyline2.Offset(path, wall.Closed, -right, miter);

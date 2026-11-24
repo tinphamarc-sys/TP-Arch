@@ -22,6 +22,8 @@ Tường (`tpa.wall`, cấp ngoài cùng Model) có tâm đoạn đầu nằm tr
 
 > **Quy chuẩn chung** (người dùng chốt 24/11): các luật dưới đây (lớp chi tiết → trục → tổng, 2 trục = 2 lớp, chân gióng 1 × dimspace về phía hình, các lớp cách đều, bóng trục
 > ngoài cùng) áp cho MỌI dim tool vẽ — dim tự động, bộ triển khai phòng (`RoomDeployRules.DimRows`, `DimLine.Foot`), mặt cắt, trích đoạn. Ghi ở `AGENTS.md` mục 30.
+> **Tường có lớp vữa** (người dùng 24/11: "đối với tường có lớp vữa thì sẽ dim lớp vữa, không dim lõi tường"): mọi điểm dim theo mặt tường lấy MẶT LỚP VỮA (hoàn thiện) — dim
+> tự động dùng khối `SectionSolids.FromWallFinished` (lõi + vữa hai mặt); không trát → mặt lõi như cũ.
 
 **Kiểu bản vẽ kiến trúc Việt Nam** (người dùng chốt 24/10 theo bản vẽ mẫu): mỗi phía (B dưới, T trên, L trái, R phải) tối đa 3 chuỗi
 nằm **giữa nhà và bóng tên trục**; từ trong ra: chi tiết, trục, tổng. Không có tường: tính từ trục biên. Chuỗi bị bỏ (dưới) không chừa chỗ.

@@ -863,8 +863,11 @@ namespace TPArch.Core.Project
         /// <summary>Hệ số chèn block tự vẽ: vẽ ở tỷ lệ lúc chọn → bản vẽ tỷ lệ khác thì to / nhỏ theo.</summary>
         public static double ItemScale(DeploySymbolItem item, double scale) => item.CaptureScale > 0 && scale > 0 ? scale / item.CaptureScale : 1;
 
-        private static double ElevationSize(DeployMarkupInput input, double scale) =>
-            input.ElevItem is DeploySymbolItem item ? Math.Max(scale * 2.0, 2 * item.Radius * ItemScale(item, scale)) : 2 * DiamondHalf(scale);
+        private static double ElevationSize(DeployMarkupInput input, double scale) => ElevationSymbolSize(input.ElevItem, scale);
+
+        /// <summary>Cỡ (cạnh ô vuông bao) ký hiệu hướng nhìn ở tỷ lệ <paramref name="scale"/>: mẫu của tool hoặc ký hiệu tự vẽ <paramref name="item"/>.</summary>
+        public static double ElevationSymbolSize(DeploySymbolItem? item, double scale) =>
+            item is DeploySymbolItem custom ? Math.Max(scale * 2.0, 2 * custom.Radius * ItemScale(custom, scale)) : 2 * DiamondHalf(scale);
 
         private static string[] Normalize(string[]? slots)
         {

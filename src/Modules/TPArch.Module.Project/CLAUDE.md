@@ -172,3 +172,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Bố cục bộ triển khai (24/11, spec room-deploy câu 10 mục B6c): gốc từng hình = `RoomDeploy.ViewOrigin` (ghim / theo neo / bù chung) — MỌI chỗ tính toạ độ thật của một hình phải
   dùng nó (không `origin + view.Offset`). `Put` ghi `DeployTag.Ref`; `UpdateRoomDeploy` → `ViewMoves` → Core `DeployViewShifts.Apply` → `RemoveLoose(movedViews)` (`MovedOnly` dịch
   ngược tạm NGAY trên nét — Clone ngoài bản vẽ cho vân tay sai: thuộc tính block / khung bao hatch).
+- Dim tới mặt lớp vữa (24/11, AGENTS.md mục 30): dim tự động lấy khối `SectionSolids.FromWallFinished` (`AnnotationRenderer`); biên phòng là mặt lõi → mặt bằng phòng lùi điểm
+  trong `RoomDeployRules.FinishInset`. Ký hiệu đồng bộ (mục 31): `RoomDeployInput.ElevItem` = ký hiệu hướng nhìn tự vẽ của bộ (`MarkupItem`).

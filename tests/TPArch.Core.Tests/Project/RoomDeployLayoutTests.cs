@@ -246,7 +246,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2, plan.Dims.Where(d => d.Vertical).Select(d => Math.Round(d.A.X, 3)).Distinct().Count());
             DeploySymbol tag = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.RoomTag);
             Assert.Equal("PHÒNG NGỦ", tag.Value("TEN_PHONG"));
-            Assert.StartsWith("P1 · 12.00", tag.Value("SO_DT"), StringComparison.Ordinal);
+            Assert.StartsWith("P1 · 12.00", tag.Value("DIEN_TICH"), StringComparison.Ordinal); // cùng thuộc tính với tag mặt bằng gốc (24/11)
+            Assert.Equal("+0.000", tag.Value("COS"));
             Assert.Equal("room", tag.Source.Kind);
             // Ba dòng tag không chồng nhau (người dùng 03/11).
             List<DeployAttribute> lines = tag.Attributes.OrderByDescending(x => x.Position.Y).ToList();
@@ -255,10 +256,12 @@ namespace TPArch.Core.Tests.Project
                 Assert.True(lines[i - 1].Position.Y - (lines[i - 1].Height / 2) > lines[i].Position.Y + (lines[i].Height / 2));
             }
 
-            DeploySymbol marker = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.Marker);
-            Assert.Single(marker.Circles);
-            Assert.Equal(4, marker.Fills.Count); // 4 mũi tên mặt cắt
-            Assert.Equal(new[] { "A", "B", "C", "D" }, marker.Attributes.Select(x => x.Value).OrderBy(x => x));
+            // Ký hiệu hướng nhìn = cùng ký hiệu hình thoi 4 ô của mặt bằng gốc (24/11), không phải ký hiệu riêng của hình.
+            Assert.DoesNotContain(plan.Symbols, y => y.Kind == DeploySymbolKinds.Marker);
+            DeploySymbol marker = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.Elevation);
+            Assert.Equal(new[] { "A", "B", "C", "D" }, marker.Attributes.Select(x => x.Value).Where(x => x.Length > 0).OrderBy(x => x));
+            Assert.Equal("room", marker.Source.Kind);
+            Assert.Equal(50, marker.Scale); // block mm giấy × tỷ lệ hình
             Assert.Equal(4, plan.EdgeSegments.Count);
             Assert.Equal(new Vector2(2000, 1500), plan.ModelOrigin);
         }
@@ -583,6 +586,62 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(50, a.Scale);
             Assert.Equal(25, deploy.ViewSheet("B")!.Scale);
             Assert.Equal(2, deploy.ViewSheets.Count);
+        }
+
+        /// <summary>Box với mọi tường trát 15 mm hai mặt (biên phòng vẫn là mặt lõi 0..4000 × 0..3000).</summary>
+        private static RoomDeployInput Plastered()
+        {
+            RoomDeployInput input = Box();
+            foreach (Wall wall in input.Walls)
+            {
+                wall.Finishes.Left = new WallFinish(FinishType.Inner, 15, true, 0);
+                wall.Finishes.Right = new WallFinish(FinishType.Outer, 15, true, 0);
+            }
+
+            input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
+            return input;
+        }
+
+        [Fact]
+        public void Plan_Dims_Measure_To_Plaster_Faces_Not_Wall_Core()
+        {
+            RoomViewDrawing plan = RoomDeployRules.Build(Plastered(), new RoomDeploy { AutoScale = false }).Views[0];
+
+            // Trái (không cửa): vữa ngoài + lõi + vữa trong = 230, thông thủy giữa hai mặt vữa = 3000 − 30 = 2970, tổng mặt vữa ngoài = 3430 (24/11).
+            List<string> left = plan.Dims.Where(d => d.Vertical).Select(d => d.Text).ToList();
+            Assert.Contains("230", left);
+            Assert.Contains("2970", left);
+            Assert.Contains("3430", left);
+            Assert.DoesNotContain("3000", left); // không dim lõi tường
+            Assert.DoesNotContain("215", left);
+        }
+
+        [Fact]
+        public void Finish_Inset_Finds_Nearest_Plaster_Line_Inside_Room()
+        {
+            var finishes = new List<Segment2> { new Segment2(new Vector2(15, -100), new Vector2(15, 4000)), new Segment2(new Vector2(500, -100), new Vector2(500, 4000)) };
+
+            Assert.Equal(15, RoomDeployRules.FinishInset(finishes, new Vector2(0, 1500), new Vector2(1, 0)), 6);
+            Assert.Equal(0, RoomDeployRules.FinishInset(finishes, new Vector2(0, 1500), new Vector2(-1, 0)), 6); // phía ngoài: không tính
+            Assert.Equal(0, RoomDeployRules.FinishInset(new List<Segment2>(), new Vector2(0, 0), new Vector2(1, 0)), 6);
+        }
+
+        [Fact]
+        public void Wall_Solid_With_Finish_Spans_Plaster_Faces_For_Dims()
+        {
+            Wall wall = MakeWall(0, 0, 4000, 0);
+            wall.Finishes.Left = new WallFinish(FinishType.Inner, 15, true, 0);
+            wall.Finishes.Right = new WallFinish(FinishType.Outer, 20, true, 0);
+
+            SectionSolid core = SectionSolids.FromWall(wall).Single();
+            SectionSolid finished = SectionSolids.FromWallFinished(wall).Single();
+
+            Assert.Equal(200, core.Footprint.Max(p => p.Y) - core.Footprint.Min(p => p.Y), 6);
+            Assert.Equal(115, finished.Footprint.Max(p => p.Y), 6);  // lõi 100 + vữa trái 15
+            Assert.Equal(-120, finished.Footprint.Min(p => p.Y), 6); // lõi −100 − vữa phải 20
+
+            Wall bare = MakeWall(0, 0, 4000, 0);
+            Assert.Equal(200, SectionSolids.FromWallFinished(bare).Single().Footprint.Max(p => p.Y) * 2, 6); // không trát → như lõi
         }
 
         [Fact]
@@ -995,7 +1054,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("t1", scenario.Key);
             Assert.StartsWith("MẶT BẰNG LÁT SÀN", scenario.Title);
             Assert.Contains(drawing.Warnings, w => w.Contains("kịch bản"));
-            Assert.Equal(3, drawing.Views[0].Symbols.Single(y => y.Kind == DeploySymbolKinds.Marker).Fills.Count);
+            Assert.Equal(3, drawing.Views[0].Symbols.Single(y => y.Kind == DeploySymbolKinds.Elevation).Attributes.Count(x => x.Value.Length > 0)); // ô mặt cắt tắt để trống
         }
 
         [Fact]

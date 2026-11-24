@@ -1271,6 +1271,7 @@ namespace TPArch.Module.Project.Services
                 LevelName = level?.Name ?? string.Empty,
                 GroupBlocks = source.GroupBlocks.Keys.ToList(),
                 MarkupScale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100, // = RoomDeployMarkupRenderer.MarkupScale (nét đứt mặt bằng gốc)
+                ElevItem = MarkupItem(deploy.Markup, DeploySymbolKinds.Elevation), // ký hiệu hướng nhìn giống mặt bằng gốc (24/11)
             };
 
             source.TemplateList = ViewTemplateStore.Read(_tr, _db, out _);

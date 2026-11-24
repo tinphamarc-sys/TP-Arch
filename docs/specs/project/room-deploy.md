@@ -596,6 +596,16 @@ Chặng con:
      gốc: đổi khung mặt bằng → tỷ lệ chung "Tự" tính lại cho hình khác + bố cục tự xếp theo cỡ mặt bằng mới dời mặt cắt khỏi khung) → đổi khổ / tỷ lệ MỘT khung: các hình khác
      đang "Tự" nhận khổ / tỷ lệ đang có làm riêng (`RoomDeploy.KeepOtherSheets`); mọi hình trừ mặt bằng được GHIM ở chỗ vẽ lần đầu (tool chỉ tự xếp khi hình mới xuất hiện).
      Đã thử: khung mặt bằng 1:50 → 1:100 → 4 khung khác + mặt cắt A–D giữ nguyên chỗ và 1:50.
+11. **Dim tới mặt lớp vữa + ký hiệu đồng bộ** (người dùng 24/11, ảnh góc phòng P1: "1/ … đối với tường có lớp vữa thì sẽ dim lớp vữa, không dim lõi tường. 2/ … kí hiệu giữa các
+   bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để chọn kiểu/thiết lập riêng"):
+   - gốc: biên phòng = mặt LÕI tường (`RoomRules.FaceLines`) → điểm dim phía trong ở mặt lõi; dim tự động dùng khối lõi. Sửa: mặt bằng phòng lùi điểm trong đúng bề dày vữa
+     (`RoomDeployRules.FinishInset`), mặt cắt phòng lấy mặt lớp cắt vữa trong, dim tự động dùng `SectionSolids.FromWallFinished`;
+   - ký hiệu hướng nhìn của mặt bằng phòng = CÙNG block hình thoi 4 ô (hoặc ký hiệu tự vẽ của bộ) của mặt bằng gốc, Scale = tỷ lệ hình; tag phòng = cùng thuộc tính TEN_PHONG /
+     DIEN_TICH / COS, cùng chữ, cùng bố cục với tag `TPA_PHONG_` (thay vòng tròn 4 mũi tên + tag riêng trước đây). Nguồn ký hiệu trên hình = "room" (không lẫn với ký hiệu mặt
+     bằng gốc khi đọc ngược / mở mini panel nét đứt);
+   - bấm ký hiệu → chọn kiểu / thiết lập riêng: CHƯA làm — chặng sau, hỏi người dùng từng câu trước.
+   Đã thử AutoCAD 2021 (bản sao Test_B6c3b): hướng nhìn mặt bằng phòng = TPA_TK_HUONG_AC0FF954 sx 50 như mặt bằng gốc; tag 150 / 125 / 106 như TPA_PHONG_125; dim tường 230
+   (15 + 200 + 15), thông thủy 4470, mặt cắt A 230 / 4470 / 110. Chưa thử: dim tự động trên mặt bằng gốc với tường trát.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

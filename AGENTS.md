@@ -164,8 +164,15 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    dim AutoCAD thật (`RotatedDimension`, kiểu dim mẫu `M-Dim_1.<tỷ lệ>`), **chân đường gióng = 1 khoảng hàng về phía hình** (gốc gióng không nằm trên đường dim: hàng đầu
    chạm viền / mặt ngoài, hàng sau chạm hàng trước); hàng từ trong ra **chi tiết → trục → tổng** (tổng = trục đầu → trục cuối; chỉ 2 trục → bỏ tổng = 2 hàng; không trục →
    mặt ngoài → mặt ngoài); các lớp cách đều theo dimspace (7 mm giấy × tỷ lệ); thứ tự từ tường ra **viền (nếu có) → các hàng dim → bóng trục**, đầu nét trục (chỗ gắn bóng)
-   cách hàng dim ngoài cùng **½ dimspace** (24/11); số dim luôn giữa đoạn
+   cách hàng dim ngoài cùng **½ dimspace** (24/11); **tường có lớp vữa → dim tới MẶT LỚP VỮA (mặt hoàn thiện), không dim lõi tường** (24/11 — khối dim
+   `SectionSolids.FromWallFinished`, mặt bằng phòng `RoomDeployRules.FinishInset`); số dim luôn giữa đoạn
    (`Dimtix`). Dim mới ở chỗ khác (mặt cắt, trích đoạn…) dùng lại luật Core có sẵn (`AnnotationRules`, `RoomDeployRules.DimRows`), không tự đặt luật riêng.
+
+31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
+   chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +
+   thuộc tính + chữ) với bản gốc trên mặt bằng, chỉ cỡ theo tỷ lệ bản vẽ (block mm giấy × tỷ lệ). Không vẽ ký hiệu riêng cho từng loại bản vẽ. Mẫu: hướng nhìn mặt bằng phòng
+   = `DeployMarkupRules.ElevationSymbol` / ký hiệu tự vẽ của bộ; tag phòng = bố cục `InteriorObjects.TagLayout` + `RoomRules.TagLines`. Bước sau (chưa làm — hỏi người dùng
+   từng câu trước khi làm): bấm ký hiệu → chọn kiểu / thiết lập riêng.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

@@ -522,6 +522,9 @@ namespace TPArch.Core.Project
         /// 0 = không biết (giữ nguyên số tay).
         /// </summary>
         public double MarkupScale { get; set; }
+
+        /// <summary>Ký hiệu hướng nhìn tự vẽ của bộ (như trên mặt bằng gốc); null = mẫu của tool.</summary>
+        public DeploySymbolItem? ElevItem { get; set; }
     }
 
     /// <summary>Một hình trong khung triển khai (toạ độ cục bộ; vị trí trong khung = điểm + <see cref="Offset"/>).</summary>
@@ -1634,7 +1637,7 @@ namespace TPArch.Core.Project
 
             if (main)
             {
-                PlaceElevationMarker(view, elevations.Where(e => e.Enabled).ToList(), roomLocal, obstacles, t);
+                PlaceElevationMarker(view, elevations, roomLocal, obstacles, scale, DeployMarkupRules.AxisOf(analysis.Points), input.ElevItem);
             }
 
             // Block nhóm (B4): chèn nhóm theo loại hình — Tường luôn, Hệ trục khi có lưới, Vật dụng khi hình có đồ.
@@ -1684,63 +1687,72 @@ namespace TPArch.Core.Project
 
         private static void PlaceRoomTag(RoomViewDrawing view, Room room, List<Vector2> roomLocal, List<IReadOnlyList<Vector2>> obstacles, double t, bool level)
         {
-            string line1 = (room.Name ?? string.Empty).Trim().ToUpper(new CultureInfo("vi-VN"));
-            string line2 = ((room.Number ?? string.Empty) + " · " + RoomRules.Area(room).ToString("0.00", Invariant) + " m²").Trim(' ', '·');
-            string cos = ProjectRules.FormatCos(room.FloorElevation);
-            double width = Math.Max(Math.Max(ViewRules.EstimateWidth(line1, t * 1.2), ViewRules.EstimateWidth(line2, t)), ViewRules.EstimateWidth(cos, t * 0.9) + (t * 2)) + t;
-            double height = t * (level ? 5.2 : 3.4);
+            DeploySymbol tag = RoomTagSymbol(Vector2.Zero, room, t, level, new DeploySource("room", room.Id));
+            (double width, double height) = RoomTagSize(room, t);
             Vector2 at = LabelPlacement.Find(roomLocal, width, height, obstacles, RoomGeometry.LabelPoint(roomLocal));
-            view.Symbols.Add(RoomTagSymbol(at, line1, line2, level ? cos : null, t, new DeploySource("room", room.Id)));
+            view.Symbols.Add(RoomTagSymbol(at, room, t, level, tag.Source));
             Vector2 hw = new Vector2(width / 2, height / 2);
             obstacles.Add(new[] { at - hw, at + new Vector2(hw.X, -hw.Y), at + hw, at + new Vector2(-hw.X, hw.Y) });
         }
 
-        /// <summary>
-        /// Tag phòng (block thuộc tính TEN_PHONG / SO_DT / COS): ba dòng tách nhau đủ khoảng (người dùng 03/11: dòng số phòng đè dòng cos), cos có tam giác nhỏ bên trái.
-        /// Tâm khối chữ tại <paramref name="at"/>.
-        /// </summary>
-        public static DeploySymbol RoomTagSymbol(Vector2 at, string name, string numberArea, string? cos, double t, DeploySource source)
+        /// <summary>Khối chữ tag phòng (rộng, cao) — theo cùng bố cục với tag trên mặt bằng gốc.</summary>
+        private static (double Width, double Height) RoomTagSize(Room room, double t)
         {
-            var symbol = new DeploySymbol(DeploySymbolKinds.RoomTag, at) { Source = source };
-            double top = cos is null ? t * 1.6 : t * 2.5;
-            symbol.Attributes.Add(new DeployAttribute("TEN_PHONG", "Tên phòng", name, new Vector2(0, top - (t * 0.7)), t * 1.2));
-            symbol.Attributes.Add(new DeployAttribute("SO_DT", "Số phòng · diện tích", numberArea, new Vector2(0, top - (t * 2.4)), t));
-            if (cos != null)
+            IReadOnlyList<string> lines = RoomRules.TagLines(room);
+            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(t, RoomAttributeTags.Visible.Count);
+            double width = Enumerable.Range(0, layout.Count).Max(i => ViewRules.EstimateWidth(i < lines.Count ? lines[i] : string.Empty, layout[i].Height)) + t;
+            double height = (layout[0].OffsetY + (layout[0].Height / 2)) - (layout[layout.Count - 1].OffsetY - (layout[layout.Count - 1].Height / 2));
+            return (width, height);
+        }
+
+        /// <summary>
+        /// Tag phòng GIỐNG HỆT tag trên mặt bằng gốc (người dùng 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau"): cùng thuộc tính TEN_PHONG / DIEN_TICH /
+        /// COS, cùng chữ (<see cref="RoomRules.TagLines"/>), cùng bố cục (<see cref="InteriorObjects.TagLayout"/>) — chỉ cỡ chữ <paramref name="t"/> theo tỷ lệ hình. Không
+        /// <paramref name="level"/> → dòng cos để trống. Tâm khối chữ tại <paramref name="at"/>.
+        /// </summary>
+        public static DeploySymbol RoomTagSymbol(Vector2 at, Room room, double t, bool level, DeploySource source)
+        {
+            if (room is null)
             {
-                double y = top - (t * 4.0);
-                double h = t * 0.9;
-                symbol.Attributes.Add(new DeployAttribute("COS", "Cao độ sàn", cos, new Vector2(t * 0.6, y), h));
-                double tip = -(ViewRules.EstimateWidth(cos, h) / 2) - (t * 0.2);
-                symbol.Fills.Add(new List<Vector2> { new Vector2(tip, y - (h * 0.45)), new Vector2(tip + (h * 0.5), y + (h * 0.4)), new Vector2(tip - (h * 0.5), y + (h * 0.4)) });
+                throw new ArgumentNullException(nameof(room));
+            }
+
+            var symbol = new DeploySymbol(DeploySymbolKinds.RoomTag, at) { Source = source };
+            Dictionary<string, string> values = InteriorObjects.RoomValues(room);
+            if (!level)
+            {
+                values[RoomAttributeTags.Level] = string.Empty;
+            }
+
+            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(t, RoomAttributeTags.Visible.Count);
+            for (int i = 0; i < RoomAttributeTags.Visible.Count && i < layout.Count; i++)
+            {
+                (string tag, string prompt) = RoomAttributeTags.Visible[i];
+                symbol.Attributes.Add(new DeployAttribute(tag, prompt, values.TryGetValue(tag, out string? value) ? value : string.Empty, new Vector2(0, layout[i].OffsetY), layout[i].Height));
             }
 
             return symbol;
         }
 
-        /// <summary>Ký hiệu mặt cắt diện tường: vòng tròn + mũi tên tô đặc theo hướng nhìn + chữ A/B/C/D, đặt chỗ trống (không trùng tag).</summary>
-        private static void PlaceElevationMarker(RoomViewDrawing view, List<RoomDeployElevation> shown, List<Vector2> roomLocal, List<IReadOnlyList<Vector2>> obstacles,
-            double t)
+        /// <summary>
+        /// Ký hiệu hướng nhìn GIỐNG HỆT ký hiệu trên mặt bằng gốc (người dùng 24/11): cùng block hình thoi 4 ô (<see cref="DeployMarkupRules.ElevationSymbol"/>) hoặc ký hiệu tự vẽ
+        /// của bộ (<paramref name="item"/>), cùng chữ 4 ô, xoay theo phương phòng — cỡ theo tỷ lệ hình. Đặt chỗ trống (không trùng tag / đồ).
+        /// </summary>
+        private static void PlaceElevationMarker(RoomViewDrawing view, IReadOnlyList<RoomDeployElevation> elevations, List<Vector2> roomLocal,
+            List<IReadOnlyList<Vector2>> obstacles, double scale, double axis, DeploySymbolItem? item)
         {
-            if (shown.Count == 0)
+            string[] slots = DeployMarkupRules.SlotTexts(DeployMarkupRules.Slots(elevations, 0, axis));
+            if (slots.All(x => x.Length == 0))
             {
                 return;
             }
 
-            double r = t * 1.6;
-            double size = r * 4;
+            double size = DeployMarkupRules.ElevationSymbolSize(item, scale);
             Vector2 c = LabelPlacement.Find(roomLocal, size, size, obstacles, RoomGeometry.LabelPoint(roomLocal));
-            var symbol = new DeploySymbol(DeploySymbolKinds.Marker, c) { Source = new DeploySource("room", string.Empty) };
-            symbol.Circles.Add((Vector2.Zero, r));
-            int index = 1;
-            foreach (RoomDeployElevation e in shown)
-            {
-                var look = new Vector2(Math.Cos(e.LookAngle), Math.Sin(e.LookAngle));
-                Vector2 side = look.PerpendicularLeft();
-                symbol.Fills.Add(new List<Vector2> { look * (r * 1.8), (look * (r * 0.95)) + (side * (r * 0.7)), (look * (r * 0.95)) - (side * (r * 0.7)) });
-                symbol.Attributes.Add(new DeployAttribute("MC" + index.ToString(Invariant), "Tên mặt cắt " + index.ToString(Invariant), e.Name, look * (r * 0.5), t * 0.8));
-                index++;
-            }
-
+            DeploySymbol symbol = item is DeploySymbolItem custom
+                ? DeployMarkupRules.CustomSymbol(DeploySymbolKinds.Elevation, DeployMarkupRules.ElevId, c, custom, slots, scale, axis)
+                : DeployMarkupRules.ElevationSymbol(c, slots, scale, axis);
+            symbol.Source = new DeploySource("room", string.Empty); // ký hiệu của HÌNH, không phải ký hiệu mặt bằng gốc (bộ đọc ngược / mini panel nét đứt không lấy nhầm)
             view.Symbols.Add(symbol);
             obstacles.Add(new[] { c + new Vector2(-size / 2, -size / 2), c + new Vector2(size / 2, -size / 2), c + new Vector2(size / 2, size / 2), c + new Vector2(-size / 2, size / 2) });
         }
@@ -1758,11 +1770,15 @@ namespace TPArch.Core.Project
             double rb0 = roomAb.Min(p => p.B);
             double rb1 = roomAb.Max(p => p.B);
             List<Polyline2Shape> shapes = WallLines(input);
+            List<Segment2> finishes = FinishLines(input);
 
-            // Phía dưới (theo u): dày tường trái / phải + cửa trên cạnh dưới.
+            // Phía dưới (theo u): dày tường trái / phải + cửa trên cạnh dưới. Tường có lớp vữa → dim tới MẶT LỚP VỮA, không tới lõi (người dùng 24/11): mép trong = biên phòng
+            // (mặt lõi) lùi vào phòng đúng bề dày vữa; mép ngoài = nét ngoài cùng (vữa ngoài nếu có).
             double leftOuter = ra0 - LayerDepth(shapes, o + (u * ra0) + (v * ((rb0 + rb1) / 2)), -u);
             double rightOuter = ra1 + LayerDepth(shapes, o + (u * ra1) + (v * ((rb0 + rb1) / 2)), u);
-            var bottomStations = new List<double> { leftOuter, ra0, ra1, rightOuter };
+            double leftInner = ra0 + FinishInset(finishes, o + (u * ra0) + (v * ((rb0 + rb1) / 2)), u);
+            double rightInner = ra1 - FinishInset(finishes, o + (u * ra1) + (v * ((rb0 + rb1) / 2)), -u);
+            var bottomStations = new List<double> { leftOuter, leftInner, rightInner, rightOuter };
             foreach (RoomOpening op in input.Openings)
             {
                 Vector2 dir = (op.B - op.A).Normalized();
@@ -1775,13 +1791,15 @@ namespace TPArch.Core.Project
             }
 
             double row = b0 - bottomGap;
-            int bottom = Rows(view, Distinct(bottomStations), new List<double> { leftOuter, ra0, ra1, rightOuter }, axisU, s => (u * s) + (v * row), v * -1, t,
+            int bottom = Rows(view, Distinct(bottomStations), new List<double> { leftOuter, leftInner, rightInner, rightOuter }, axisU, s => (u * s) + (v * row), v * -1, t,
                 analysis.AxisAngle, spacing);
 
             // Phía trái (theo v).
             double bottomOuter = rb0 - LayerDepth(shapes, o + (v * rb0) + (u * ((ra0 + ra1) / 2)), -v);
             double topOuter = rb1 + LayerDepth(shapes, o + (v * rb1) + (u * ((ra0 + ra1) / 2)), v);
-            var leftStations = new List<double> { bottomOuter, rb0, rb1, topOuter };
+            double bottomInner = rb0 + FinishInset(finishes, o + (v * rb0) + (u * ((ra0 + ra1) / 2)), v);
+            double topInner = rb1 - FinishInset(finishes, o + (v * rb1) + (u * ((ra0 + ra1) / 2)), -v);
+            var leftStations = new List<double> { bottomOuter, bottomInner, topInner, topOuter };
             foreach (RoomOpening op in input.Openings)
             {
                 Vector2 dir = (op.B - op.A).Normalized();
@@ -1794,7 +1812,7 @@ namespace TPArch.Core.Project
             }
 
             double column = a0 - leftGap;
-            int left = Rows(view, Distinct(leftStations), new List<double> { bottomOuter, rb0, rb1, topOuter }, axisV, s => (u * column) + (v * s), u * -1, t,
+            int left = Rows(view, Distinct(leftStations), new List<double> { bottomOuter, bottomInner, topInner, topOuter }, axisV, s => (u * column) + (v * s), u * -1, t,
                 analysis.AxisAngle + (Math.PI / 2), spacing);
             return (bottom, left);
         }
@@ -2178,7 +2196,25 @@ namespace TPArch.Core.Project
             }
 
             // 5. Mặt tường nhìn thấy: cửa / cửa sổ chi tiết, lanh tô, len, phào.
-            var xs = new List<double> { outerLeft, xr0, xr1, outerRight };
+            // Tường có lớp vữa → dim tới mặt vữa trong, không tới lõi (người dùng 24/11): lớp cắt không phải lõi, bắt đầu ở mặt lõi và dày ≤ 100.
+            double innerLeft = xr0;
+            double innerRight = xr1;
+            foreach (var cut in wallCuts.Where(c => !c.Core))
+            {
+                double x0 = X(cut.S1);
+                double x1 = X(cut.S0);
+                if (Math.Abs(x0 - xr0) <= 1 && x1 - xr0 <= 100)
+                {
+                    innerLeft = Math.Max(innerLeft, x1);
+                }
+
+                if (Math.Abs(x1 - xr1) <= 1 && xr1 - x0 <= 100)
+                {
+                    innerRight = Math.Min(innerRight, x0);
+                }
+            }
+
+            var xs = new List<double> { outerLeft, innerLeft, innerRight, outerRight };
             var ys = new List<double> { Y(ssl - slabBelow), Y(ssl), 0, ceiling };
             if (e.ShowCeiling && ceilingTop > ceiling + 0.5)
             {
@@ -2977,6 +3013,51 @@ namespace TPArch.Core.Project
         private sealed class Polyline2Shape
         {
             public List<Segment2> Lines { get; } = new List<Segment2>();
+        }
+
+        /// <summary>Nét lớp vữa (trát) của các tường cùng tầng phòng — để dim tới mặt vữa.</summary>
+        private static List<Segment2> FinishLines(RoomDeployInput input)
+        {
+            var result = new List<Segment2>();
+            foreach (Wall wall in input.Walls.Where(w => SameLevel(input.Room, w)))
+            {
+                try
+                {
+                    WallShape shape = WallGeometry.Compute(wall);
+                    foreach (IReadOnlyList<Vector2>? line in new[] { shape.LeftFinish, shape.RightFinish })
+                    {
+                        if (line != null)
+                        {
+                            result.AddRange(Polyline2.Segments(line, shape.Closed));
+                        }
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    // Tường lỗi: bỏ qua.
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Bề dày lớp vữa phía trong tại điểm <paramref name="from"/> trên biên phòng (biên phòng = mặt LÕI tường): nét vữa gần nhất theo hướng vào phòng
+        /// <paramref name="inward"/>, trong 0,5 … 100 mm; không có → 0 (dim tới mặt lõi như cũ).
+        /// </summary>
+        public static double FinishInset(IReadOnlyList<Segment2> finishLines, Vector2 from, Vector2 inward)
+        {
+            var ray = new Segment2(from, from + inward);
+            double best = 0;
+            foreach (Segment2 line in finishLines ?? Array.Empty<Segment2>())
+            {
+                if (ray.TryIntersectLines(line, out _, out double tr, out double tl) && tr > 0.5 && tr <= 100 && tl >= -1e-9 && tl <= 1 + 1e-9 && (best == 0 || tr < best))
+                {
+                    best = tr;
+                }
+            }
+
+            return best;
         }
 
         private static List<Polyline2Shape> WallLines(RoomDeployInput input)
