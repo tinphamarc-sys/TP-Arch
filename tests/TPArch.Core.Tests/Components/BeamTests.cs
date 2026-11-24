@@ -158,6 +158,22 @@ namespace TPArch.Core.Tests.Components
         }
 
         [Fact]
+        public void SpansInArea_Takes_Bays_Through_Room_Not_Neighbour_Corners()
+        {
+            List<GridSpan> spans = BeamRules.GridSpans(AxisGrid.Default()); // trục dọc x = 0, 3600…; trục ngang y = 0, 4500…
+
+            // Phòng lòng 115…3485 × 115…4385 (tường 230 tim trùng trục): 4 nhịp quanh ô A-B / 1-2; nhịp ô bên cạnh chỉ chạm góc → không.
+            var room = new List<Vector2> { new Vector2(115, 115), new Vector2(3485, 115), new Vector2(3485, 4385), new Vector2(115, 4385) };
+            List<GridSpan> picked = BeamRules.SpansInArea(spans, room, 230);
+            Assert.Equal(new[] { "1/A-B", "2/A-B", "A/1-2", "B/1-2" }, picked.Select(s => s.Name).OrderBy(n => n, StringComparer.Ordinal));
+
+            // Phòng rộng qua trục 2 (trục giữa phòng như ảnh người dùng 24/11): trục 2 có dầm chạy qua phòng.
+            var wide = new List<Vector2> { new Vector2(115, 115), new Vector2(5000, 115), new Vector2(5000, 4385), new Vector2(115, 4385) };
+            Assert.Contains(BeamRules.SpansInArea(spans, wide, 230), s => s.Name == "2/A-B");
+            Assert.Empty(BeamRules.SpansInArea(spans, new List<Vector2>(), 230));
+        }
+
+        [Fact]
         public void MarkBetween_Uses_Shared_Axis()
         {
             Assert.Equal("A/1-2", BeamRules.MarkBetween("1-A", "2-A"));

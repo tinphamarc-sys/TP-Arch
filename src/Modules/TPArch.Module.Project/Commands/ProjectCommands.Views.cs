@@ -487,6 +487,7 @@ namespace TPArch.Module.Project.Commands
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
                 var warnings = new List<string>();
                 ViewUpdater.Prepare(db, project, warnings);
+                DeployBeams.EnsureAll(db, project, warnings); // 24/11: tầng của bộ triển khai chưa có dầm → dầm theo trục lưới (mỗi bộ một lần)
                 (int plans, int marks) = db.Run(tr => ViewUpdater.UpdateAll(tr, db, project, settings, warnings));
                 DeploySheetSync.Sync(db); // khung tên của bộ triển khai đi theo khổ / tỷ lệ mới (B6)
                 ed.WriteMessage($"\nTP-Arch: đã cập nhật {plans} khung nhìn (mặt bằng / trích đoạn), {marks} ký hiệu cos theo khung công trình.");

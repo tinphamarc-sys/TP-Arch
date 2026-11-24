@@ -76,6 +76,7 @@ namespace TPArch.Module.Components
             ToolTables.Register(new ComponentTableSource()); // I7d: bảng thống kê cấu kiện là AutoCAD Table
             TPArch.Cad.AutoCAD.Grids.GridFollowers.Register(new ComponentGridFollower()); // G6: cột / dầm đã gắn lưới đi theo lưới
             WallCutters.Register(new ColumnCutterSource()); // 07/11: tường dừng ở mặt cột
+            host.RegisterService<TPArch.Core.Abstractions.IBeamBuilder>(new BeamBuilderService()); // 24/11: triển khai phòng — tầng chưa có dầm → dầm theo trục lưới
 
             ColumnTypeStore types = _columnTypes;
             BeamTypeStore beamTypes = _beamTypes;

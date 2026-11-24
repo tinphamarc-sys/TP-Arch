@@ -632,6 +632,21 @@ Chặng con:
    xử lý ở bước ký hiệu vật liệu + bảng ghi chú (dưới).
    **Bước sau** (người dùng 24/11, làm SAU khi mặt cắt hoàn thiện): ký hiệu vật liệu trên mặt cắt theo kiểu ký hiệu bản vẽ kiến trúc + **bảng ghi chú ký hiệu vật liệu** — chặng
    mới, hỏi người dùng từng câu trước khi viết spec.
+14. **Mặt cắt lượt 2** (người dùng 24/11, kèm ảnh mặt cắt A + bảng Layer & màu + ảnh hatch ANSI31 góc 45 tỉ lệ 50 — 8 mục). Hỏi 2 câu (dầm): "Tạo dầm thật" + "Theo trục
+   lưới" (dầm 200×400 trên mọi nhịp trục đi qua phòng, đỉnh = sàn tầng trên). Đã làm:
+   | Mục người dùng | Làm |
+   | --- | --- |
+   | 1. Layer chưa đúng thiết lập | Nét có vai trò (`DeployLine.Role`, `DeployLayers.Slab / Beam / Column / Door / Room`) → layer bảng ⚙ Tiêu chuẩn: sàn / dầm / cột / lanh tô → layer kết cấu, cửa → layer cửa (nét khuất cánh giữ layer nét khuất), viền → `LayerIds.Border`, mọi ký hiệu → layer ký hiệu, tag phòng → layer phòng. Áp cả mặt bằng phòng (`AssignRoles`) |
+   | 2. Viền chưa đúng quy chuẩn | Viền mặt cắt = `Border` y hệt mặt bằng phòng (nét đứt bao phòng: layer, kiểu nét, màu, độ dày, bo góc), cách mặt ngoài tường cắt / đáy sàn dưới / đỉnh sàn trên đúng "cách tường"; nét / hatch ngoài viền cắt bỏ (`ClipToBorder`); viền TK11 (nhóm "Viền bao" trong bảng Triển khai) bỏ — code `FrameAround`, `FrameEntity`, thuộc tính Frame* của VM không dùng từ 24/11 |
+   | 3. Bỏ hatch lớp vữa, trần… | Trát tường, lớp hoàn thiện sàn, lớp trần chỉ nét (ký hiệu vật liệu + bảng ghi chú ở bước sau) |
+   | 4. Sàn dư qua trục 1 | `SlabSpans`: sàn thật của mô hình cắt theo đường cắt; chưa có sàn → mặt ngoài tường → mặt ngoài tường |
+   | 5. Thiếu dầm | `IBeamBuilder` (module Cấu kiện): tầng chưa có dầm nào → dầm thật 200×400 trên nhịp trục qua phòng (`BeamRules.SpansInArea`: đoạn trong phòng nới dày tường > 2 × dày tường), gắn lưới, trim. Mỗi bộ xét MỘT lần (`RoomDeploy.AutoBeams`) ở lần triển khai / ⟳ — xóa dầm sau đó không bị thêm lại; phòng chưa xét cùng tầng xét chung; layout giấy / REFEDIT / tầng khác đang đóng block → để lần sau |
+   | 6. Thiếu trục cao độ | Nét trục ngang ở cos tầng này + sàn tầng trên, từ mép trái viền tới mũi cos; hạ cos → thêm cos tầng |
+   | 7. Cửa / lỗ trống không thấy, thiếu lanh tô | Tường cắt qua cửa → lõi + trát hở đúng khoảng cao lỗ, lanh tô bê tông cắt trên đỉnh lỗ (layer kết cấu); lanh tô nhìn thấy (nét khuất) luôn có — thiết lập lanh tô chưa có → mặc định cao 150 gối 200; mã cửa đặt trên lanh tô |
+   | 8. Lớp cấu tạo trần | Trần có lớp thạch cao: tấm (bề dày theo lớp trần của phòng) → nét khung xương cách mặt trên tấm 30 → hatch ty treo ANSI31 xoay 45° (khoảng in 6,35 mm = tỉ lệ 50 ở 1:25) tới đáy sàn trên, chừa dầm |
+   Bộ cũ tự vẽ lại ở ⟳ (dấu `|matcat2411b`). Biết trước: dầm tự thêm chỉ khi tầng CHƯA có dầm nào — phòng triển khai sau trên tầng đã có dầm (kể cả dầm tự thêm cho phòng khác) không
+   thêm (dùng Dầm theo lưới); tấm thạch cao dày theo dữ liệu phòng (mẫu cũ 9, người dùng nói 10 — sửa lớp trần trong bảng Triển khai); hai số dim ngắn liền nhau (100 / 400 ở
+   đầu dầm) có thể chồng chữ (dim AutoCAD Dimtix). Chưa thử AutoCAD (AutoCAD thử của người dùng đang mở): F 956–965.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

@@ -1037,6 +1037,16 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 953 | Xem bóng trục mặt cắt, bấm vào bóng | Bóng giống hệt bóng lưới trên mặt bằng (block `TPA_BONG_TRUC_`); đầu nét trục cách hàng dim ngoài cùng ½ khoảng hàng (3,5 mm giấy) |
 | 954 | Xem dim đứng bên trái | Hàng trong: sàn · bậu · đầu cửa · trần · sàn trên; hàng ngoài: sàn → sàn tầng trên; các hàng cách đều 7 mm giấy |
 | 955 | Xem ghi chú cấu tạo sàn / trần | Chữ cỡ như số dim, các dòng thẳng mép trái, chữ nằm TRÊN gạch ngang (cả ghi chú trần), không đè cửa / mã cửa khi đoạn tường trống đủ rộng |
+| 956 | Bấm ⟳ bộ triển khai; chọn nét sàn / dầm / tường / cửa / viền / cos của mặt cắt, xem layer | Sàn, dầm, lanh tô → layer kết cấu (A_Structure slab); tường → A_Wall; cửa → A_Door and Window; viền → layer nét đứt bao phòng (hoặc A_Border); cos, bóng → A_Symbol; dim → A_Dim; trục → A_Grid |
+| 957 | So viền mặt cắt với viền mặt bằng phòng | Cùng kiểu nét, màu, độ dày, bo góc; viền cách mặt ngoài tường / đáy sàn đúng "cách tường"; không nét nào thò ra ngoài viền |
+| 958 | Xem tường / sàn / trần trong mặt cắt | Chỉ lõi tường, sàn BTCT, dầm, lanh tô có hatch; lớp vữa, gạch lát, vữa lót, tấm trần không hatch |
+| 959 | Mặt bằng không có sàn ngoài tường | Sàn kết cấu trong mặt cắt dừng ở mặt ngoài tường, không chạy quá trục |
+| 960 | Tầng chưa có dầm nào: triển khai phòng mới (hoặc bấm ⟳ bộ cũ lần đầu) | Dòng lệnh báo đã thêm N dầm 200×400; mặt bằng tầng có dầm (nét đứt) trên các trục qua phòng; mặt cắt có dầm cắt / dầm nhìn thấy dưới sàn trên |
+| 961 | Xóa một dầm vừa thêm, bấm ⟳ | Dầm KHÔNG bị thêm lại |
+| 962 | Xem mặt cắt | Có nét trục cao độ (gạch chấm) ở ±0.000 và sàn tầng trên, chạy tới mũi ký hiệu cos |
+| 963 | Đặt đường cắt (ký hiệu hướng nhìn) để mặt cắt đi qua một cửa trên tường bên | Tường cắt hở đúng chỗ cửa, có lanh tô hatch bê tông trên đỉnh cửa |
+| 964 | Mặt cắt nhìn vào tường có cửa / cửa sổ | Thấy ô cửa (layer cửa), cánh mở nét khuất, lanh tô nét khuất trên đỉnh, mã cửa nằm trên lanh tô |
+| 965 | Phòng có trần thạch cao: xem phần trần | Tấm trần, nét khung xương cách 30 phía trên tấm, vùng trên tới đáy sàn là hatch nét đứng (ANSI31 góc 45°, ở 1:25 tỉ lệ 50), không đè lên dầm |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

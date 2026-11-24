@@ -169,6 +169,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    (`Dimtix`). Dim mới ở chỗ khác (mặt cắt, trích đoạn…) dùng lại luật Core có sẵn (`AnnotationRules`, `RoomDeployRules.DimRows`), không tự đặt luật riêng.
    MẶT CẮT cũng vậy (24/11 — "nâng cấp toàn diện mặt cắt theo các quy chuẩn đã thống nhất"): viền bao PHẦN HÌNH (+ ghi chú lớp) → hàng dim → bóng; dim đứng: chi tiết (sàn ·
    bậu · đầu cửa · trần · dầm · sàn trên) → cos tầng (sàn → sàn trên) → tổng; cos đặt ngoài viền bên phải; ghi chú lớp chữ 2,5 mm giấy, căn trái, NẰM TRÊN gạch ngang, né cửa.
+   Mặt cắt (người dùng 24/11, lượt 2): viền = CÙNG nét đứt bao phòng như mặt bằng phòng (cách mặt ngoài tường / sàn "cách tường"), nét ra ngoài viền cắt bỏ; nét lên ĐÚNG layer
+   bảng ⚙ Tiêu chuẩn theo cấu kiện (sàn / dầm / cột → layer kết cấu, cửa → layer cửa, viền → A_Border — `DeployLine.Role`); lớp vữa / hoàn thiện / trần KHÔNG hatch; sàn chỉ vẽ
+   chỗ mô hình có sàn; tường cắt qua cửa → hở + lanh tô; có trục cao độ (sàn tầng này + tầng trên); trần thạch cao = tấm + nét khung xương 30 + hatch ty treo (ANSI31 xoay 45°).
 
 31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
    chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +

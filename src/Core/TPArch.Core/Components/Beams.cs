@@ -731,6 +731,39 @@ namespace TPArch.Core.Components
             return (spans ?? Enumerable.Empty<GridSpan>()).Where(s => Inside(s.Start) && Inside(s.End)).ToList();
         }
 
+        /// <summary>
+        /// Nhịp trục đi QUA một phòng (dầm tự thêm khi triển khai phòng — người dùng chốt 24/11: "theo trục lưới"): phần nằm trong biên phòng nới ra <paramref name="margin"/>
+        /// (mặt ngoài tường) dài hơn 2 × <paramref name="margin"/>. Trục trùng mặt ngoài tường bao vẫn tính; nhịp cung xét theo dây cung.
+        /// </summary>
+        public static List<GridSpan> SpansInArea(IEnumerable<GridSpan> spans, IReadOnlyList<Vector2> area, double margin)
+        {
+            var result = new List<GridSpan>();
+            if (area is null || area.Count < 3)
+            {
+                return result;
+            }
+
+            List<Vector2> region = area.ToList();
+            if (margin > 0)
+            {
+                List<Vector2> a = Polyline2.Offset(area, true, margin, margin * 4);
+                List<Vector2> b = Polyline2.Offset(area, true, -margin, margin * 4);
+                region = Math.Abs(Polyline2.SignedArea(a)) >= Math.Abs(Polyline2.SignedArea(b)) ? a : b; // phía nở ra
+            }
+
+            foreach (GridSpan span in spans ?? Enumerable.Empty<GridSpan>())
+            {
+                // Nhịp ô bên cạnh chỉ thò vào góc phòng một đoạn ≤ dày tường → bỏ (phải đi qua phòng dài hơn 2 × dày tường).
+                double inside = PolygonClip.SegmentInPolygon(new Segment2(span.Start, span.End), region, 1).Sum(s => s.Length);
+                if (inside > Math.Max(1, 2 * margin))
+                {
+                    result.Add(span);
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Đã có dầm trùng trục này chưa (hai đầu trùng, bất kể chiều).</summary>
         public static bool Exists(IEnumerable<(Vector2 Start, Vector2 End)> axes, Vector2 start, Vector2 end) =>
             (axes ?? Enumerable.Empty<(Vector2, Vector2)>()).Any(a =>

@@ -130,7 +130,7 @@ namespace TPArch.Core.Tests.Project
 
             input.Grid = TPArch.Core.Tests.Grids.GridTestData.Rectangle(); // trục 1 x = 0, trục 2 x = 3600
             RoomViewDrawing withGrid = WindowSection(input);
-            List<double> axisXs = withGrid.Lines.Where(l => l.Kind == DeployStroke.Axis).Select(l => l.Line.Start.X).ToList();
+            List<double> axisXs = withGrid.Lines.Where(l => l.Kind == DeployStroke.Axis && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6).Select(l => l.Line.Start.X).ToList(); // trục đứng
             Assert.NotEmpty(axisXs);
             Assert.Equal(axisXs.Min(), withGrid.BlockOrigin.X, 6);
             Assert.Equal(0, withGrid.BlockOrigin.Y, 6);

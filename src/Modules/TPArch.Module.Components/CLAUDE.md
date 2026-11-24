@@ -9,6 +9,8 @@ Cột, dầm, sàn, lanh tô có KIỂU tên (như Revit). Spec `docs/specs/comp
 - R3b (build OK 20/10): kiểu dầm `TPA_BEAMTYPES`, dầm `tpa.beam`, lệnh TPA_BEAM_DRAW / GRID / TYPES / QUICKEDIT, trim giao
   tự động, mini panel dầm; ⟳ vẽ lại cả dầm.
 - R3c (build OK 20/10): kiểu sàn `TPA_SLABTYPES`, sàn `tpa.slab`, TPA_SLAB_PICK / TYPES / QUICKEDIT, mini panel sàn.
+- Dầm tự thêm cho Triển khai phòng (24/11): `Services/BeamBuilderService` (= `IBeamBuilder`, đăng ký ở Initialize) — tầng chưa có dầm → dầm kiểu 200×400 trên nhịp trục qua phòng
+  (Core `BeamRules.SpansInArea`), đọc trước rồi mới `OpenWorkingLevel` (chỉ khi có dầm để thêm); layout giấy / REFEDIT / tầng khác đang đóng block → `BeamBuilderResults.NotNow`.
 - R3d (đã viết code, chờ build): lanh tô tính theo cửa (`TPA_LINTELS`, TPA_LINTEL_SETTINGS), bảng thống kê cấu kiện
   `tpa.componentschedule` (TPA_COMPONENT_SCHEDULE / _UPDATE).
 

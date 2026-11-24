@@ -285,7 +285,7 @@ namespace TPArch.Module.Project.Services
 
                 foreach (DeployLine line in view.Lines.Where(SectionBlockRules.InBlock))
                 {
-                    Tag(Stroke(record, EntityFactory.CreateLine(Shift(line.Line, o)), line.Kind, scale), line.Kind.ToString(), line.Source, line.Measure);
+                    Tag(Stroke(record, EntityFactory.CreateLine(Shift(line.Line, o)), line.Kind, scale, line.LayerRole), line.Kind.ToString(), line.Source, line.Measure);
                 }
 
                 foreach (DeployPolyline polyline in view.Polylines.Where(SectionBlockRules.InBlock))

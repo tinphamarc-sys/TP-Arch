@@ -27,6 +27,27 @@ namespace TPArch.Core.Abstractions
         IReadOnlyList<Vector2>? FindBoundary(Vector2 point, string levelId, out string error);
     }
 
+    /// <summary>
+    /// Module Cấu kiện cho Triển khai phòng (24/11 — người dùng chốt: tầng chưa có dầm → tool tạo dầm THẬT theo trục lưới qua phòng, kiểu 200×400, đỉnh = sàn tầng trên).
+    /// Gọi trong lệnh, NGOÀI transaction (tự mở transaction + trim lại dầm).
+    /// </summary>
+    public interface IBeamBuilder
+    {
+        /// <summary>
+        /// Tầng <paramref name="levelId"/> chưa có dầm nào → tạo dầm trên mọi nhịp trục đi qua các phòng <paramref name="areas"/> (biên phòng, toạ độ thật) nới
+        /// <paramref name="margin"/> (dày tường). Trả số dầm đã tạo (0 = tầng đã có dầm / không có lưới / không nhịp nào qua phòng — đã xét xong); <see cref="NotNow"/> = chưa xét được
+        /// lúc này (đang ở layout giấy, đang REFEDIT / BEDIT, tầng khác đang đóng block) — để lần sau; lỗi → −1 + <paramref name="error"/>.
+        /// </summary>
+        int AddGridBeams(string levelId, IReadOnlyList<IReadOnlyList<Vector2>> areas, double margin, out string error);
+    }
+
+    /// <summary>Mã trả của <see cref="IBeamBuilder.AddGridBeams"/>.</summary>
+    public static class BeamBuilderResults
+    {
+        /// <summary>Chưa xét được lúc này — không ghi cờ "đã xét", thử lại lần sau.</summary>
+        public const int NotNow = -2;
+    }
+
     /// <summary>Module Tường cho bảng Triển khai phòng (TK3): tường bao quanh biên, sửa cửa trong phòng. Gọi trong lệnh, ngoài transaction.</summary>
     public interface IWallBuilder
     {

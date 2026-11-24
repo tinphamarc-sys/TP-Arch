@@ -229,7 +229,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   2,5 × tỷ lệ khi hình không có chữ (đã sửa). +3 test (1397 xanh), build 2021 / 2025 xanh.
 - KHÔNG chạy thử AutoCAD: AutoCAD thử của người dùng (PID 29388, Test_TP_Arch.dwg) đang mở.
 
+## Mặt cắt lượt 2 (24–25/11)
+- Người dùng (ảnh mặt cắt A trong AutoCAD + bảng Layer & màu + ảnh hatch ANSI31 45° tỉ lệ 50): 8 mục — layer, viền, bỏ hatch vữa / trần, sàn dư qua trục 1, thiếu dầm, thiếu
+  trục cao độ, cửa / lanh tô, cấu tạo trần thạch cao. Hỏi 2 câu về dầm → "Tạo dầm thật", "Theo trục lưới". Làm hết (spec câu 14).
+- cad-api-reviewer: 2 lỗi chắc chắn đã sửa (⟳ ở layout giấy đánh cờ "đã xét dầm" mà không tạo; mở block tầng trước khi biết có dầm để thêm) + rủi ro đã sửa (bắt mọi
+  lỗi, phòng cùng tầng xét chung, REFEDIT, tầng khác đang đóng block, tầng không còn). ui-reviewer: bỏ nhóm "Viền bao" ổn; code Frame* để lại (ghi chú không dùng).
+- +3 test (1399 xanh), build 2021 / 2025 xanh. Soát hình bằng SVG xuất từ Core. KHÔNG chạy AutoCAD: AutoCAD thử của người dùng (Test_TP_Arch.dwg) đang mở.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–955.
+- Người dùng thử F 886–965.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

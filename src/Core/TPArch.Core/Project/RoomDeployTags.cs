@@ -158,6 +158,17 @@ namespace TPArch.Core.Project
         /// <summary>Ký hiệu (hướng nhìn, trích đoạn): nét vẽ block trên layer ký hiệu (A_Symbol / A_Room).</summary>
         public const string Symbol = "symbol";
 
+        /// <summary>Vai trò nét theo loại cấu kiện (24/11 — "Layer chưa đúng theo thiết lập"): sàn / dầm / cột (A_Structure slab), cửa (A_Door and Window), tag phòng.</summary>
+        public const string Slab = "slab";
+
+        public const string Beam = "beam";
+
+        public const string Column = "column";
+
+        public const string Door = "door";
+
+        public const string Room = "room";
+
         public static readonly DeployLayerStyle CutStyle = new DeployLayerStyle("TPA_TK_CAT", 7, 50, string.Empty);
 
         private static readonly Dictionary<string, DeployLayerStyle> Styles = new Dictionary<string, DeployLayerStyle>(StringComparer.Ordinal)
@@ -174,11 +185,16 @@ namespace TPArch.Core.Project
             [Dim] = new DeployLayerStyle("TPA_TK_DIM", 8, 13, string.Empty, previousColor: 3), // TK13: dim dịu (xám)
             [Text] = new DeployLayerStyle("TPA_TK_CHU", 7, 18, string.Empty, previousColor: 2),
             [Symbol] = new DeployLayerStyle("TPA_TK_KYHIEU", 56, 9, string.Empty),
+            [Slab] = new DeployLayerStyle("TPA_TK_SAN", 6, 50, string.Empty), // chỉ khi bản vẽ chưa có bảng layer công ty
+            [Beam] = new DeployLayerStyle("TPA_TK_DAM", 6, 50, string.Empty),
+            [Column] = new DeployLayerStyle("TPA_TK_COT", 6, 50, string.Empty),
+            [Door] = new DeployLayerStyle("TPA_TK_CUA", 5, 25, string.Empty),
+            [Room] = new DeployLayerStyle("TPA_TK_PHONG", 56, 9, string.Empty),
         };
 
         /// <summary>
         /// Vai trò nét → layer trong ⚙ Tiêu chuẩn (bảng layer công ty, 07/11): bản vẽ có layer đó thì nét triển khai vẽ lên layer chuẩn; chưa có (bản vẽ cũ) → layer
-        /// TPA_TK_* ở trên. Viền bao (Frame) giữ layer riêng người dùng chọn trong bảng Triển khai.
+        /// TPA_TK_* ở trên.
         /// </summary>
         private static readonly Dictionary<string, string> SettingsLayers = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -193,6 +209,12 @@ namespace TPArch.Core.Project
             [Dim] = Settings.LayerIds.Dim,
             [Text] = Settings.LayerIds.Text,
             [Symbol] = Settings.LayerIds.WallTag,
+            [nameof(DeployStroke.Frame)] = Settings.LayerIds.Border, // viền = đường bao (A_Border); nét đứt bao phòng có layer riêng thì theo nó
+            [Slab] = Settings.LayerIds.Slab,
+            [Beam] = Settings.LayerIds.Beam,
+            [Column] = Settings.LayerIds.Column,
+            [Door] = Settings.LayerIds.Door,
+            [Room] = Settings.LayerIds.Room,
         };
 
         /// <summary>Id layer chuẩn cho vai trò (null = không có, dùng layer TPA_TK_*).</summary>

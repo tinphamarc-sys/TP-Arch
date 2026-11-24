@@ -331,6 +331,13 @@ namespace TPArch.Core.Project
         public List<DeployViewShift> ViewShifts { get; set; } = null!;
 
         /// <summary>
+        /// Đã xét dầm tự thêm cho phòng này (24/11 — tầng chưa có dầm → tool tạo dầm thật theo trục lưới qua phòng). Chỉ làm MỘT lần: người dùng xóa / sửa dầm sau đó thì tool
+        /// không thêm lại (AGENTS.md mục 29). Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "autoBeams", Order = 31, EmitDefaultValue = false)]
+        public bool AutoBeams { get; set; }
+
+        /// <summary>
         /// Người dùng đổi khổ / tỷ lệ khung của hình <paramref name="key"/> (24/11: "khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
         /// lệch khung"): mọi hình KHÁC đang theo bộ ("Tự") nhận khổ / hướng / tỷ lệ đang có (<see cref="SheetLayout"/> lần vẽ trước) làm riêng — tỷ lệ chung tính lại không kéo theo.
         /// </summary>

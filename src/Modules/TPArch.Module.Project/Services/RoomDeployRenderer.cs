@@ -630,7 +630,7 @@ namespace TPArch.Module.Project.Services
             foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly && !(sectionBlock && SectionBlockRules.InBlock(l))))
             {
                 DeployLine captured = line;
-                Put($"{key}/L/{index++}", line.Source, line.Kind.ToString(), () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale));
+                Put($"{key}/L/{index++}", line.Source, line.Kind.ToString(), () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale, captured.LayerRole));
             }
 
             index = 0;
@@ -743,9 +743,8 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private Entity InsertSymbol(BlockTableRecord space, DeploySymbol symbol, Vector2 o)
         {
-            ObjectId layer = DeployLayer(symbol.Kind == DeploySymbolKinds.Elevation || symbol.Kind == DeploySymbolKinds.Callout || symbol.Kind == DeploySymbolKinds.GridBubble
-                ? DeployLayers.Symbol
-                : DeployLayers.Text);
+            // Ký hiệu lên layer ký hiệu của bảng ⚙ Tiêu chuẩn (24/11 — "Layer chưa đúng theo thiết lập"): tag phòng → layer phòng; cos, mã cửa, hướng nhìn, bóng… → layer ký hiệu.
+            ObjectId layer = DeployLayer(symbol.Kind == DeploySymbolKinds.RoomTag ? DeployLayers.Room : DeployLayers.Symbol);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             BlockReference reference;
             if (symbol.Kind == DeploySymbolKinds.GridBubble)
@@ -1025,9 +1024,10 @@ namespace TPArch.Module.Project.Services
 
         private static Segment2 Shift(Segment2 s, Vector2 o) => new Segment2(s.Start + o, s.End + o);
 
-        private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale)
+        /// <param name="role">Vai trò layer (<see cref="DeployLine.LayerRole"/>: sàn / dầm / cửa… theo bảng ⚙ Tiêu chuẩn); null = theo loại nét.</param>
+        private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale, string? role = null)
         {
-            Append(space, entity, DeployLayer(kind.ToString()));
+            Append(space, entity, DeployLayer(role ?? kind.ToString()));
             if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3)
             {
                 entity.LinetypeScale = Math.Max(1, scale * 0.5);
@@ -1064,7 +1064,7 @@ namespace TPArch.Module.Project.Services
             {
                 // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ RIÊNG của khung nhìn (1:20 / 1:50…) — ADR-0018.
                 double hatchScale = HatchPatternCatalog.ScaleFor(_db, hatch.Pattern, hatch.PaperSpacing, viewScale, hatch.Scale > 0 ? hatch.Scale : 1);
-                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch));
+                Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch), hatch.Angle); // góc: hatch ty treo trần xoay 45° (24/11)
                 _capture?.Add(h);
                 return h;
             }
@@ -1540,7 +1540,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2411"); // mặt cắt theo quy chuẩn chung (24/11: viền → dim → bóng block chung, ghi chú căn trái) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2411b"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

@@ -349,69 +349,7 @@
           </StackPanel>
         </Expander>
 
-        <!-- Viền bao (TK11) -->
-        <Expander Style="{StaticResource Tpa.Section}" Header="Viền bao" b:ExpanderMemory.Key="deploy.dialog.frame" IsExpanded="False">
-          <StackPanel>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="110" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="Kiểu" Style="{StaticResource FieldLabel}" />
-              <ComboBox Grid.Column="1" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding FrameStyles}" SelectedItem="{Binding FrameStyle}" Margin="0,2" />
-            </Grid>
-            <StackPanel>
-              <StackPanel.Visibility>
-                <Binding Path="HasFrame" Converter="{StaticResource BoolToVisibility}" />
-              </StackPanel.Visibility>
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="110" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Text="Nét" Style="{StaticResource FieldLabel}" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,2">
-                  <ComboBox Width="110" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding FrameLinetypes}" SelectedItem="{Binding FrameLinetype}" />
-                  <ComboBox Width="64" Margin="6,0,0,0" Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding LineWeights}" SelectedItem="{Binding FrameLineWeight}"
-                            ToolTip="Nét in (mm)" />
-                </StackPanel>
-                <TextBlock Grid.Row="1" Text="Cách · bo · dày" Style="{StaticResource FieldLabel}" />
-                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-                  <TextBox Style="{StaticResource NumField}" Width="50" Text="{Binding FrameOffset}" ToolTip="Khoảng từ hình (cả dim, cos) tới viền" />
-                  <TextBox Style="{StaticResource NumField}" Width="50" Margin="6,2,0,2" Text="{Binding FrameRadius}" IsEnabled="{Binding IsRoundedFrame}" ToolTip="Bán kính bo góc" />
-                  <TextBox Style="{StaticResource NumField}" Width="50" Margin="6,2,0,2" Text="{Binding FrameWidth}" ToolTip="Bề dày nét (global width), đồng bộ tỷ lệ bản vẽ" />
-                  <TextBlock Text="mm giấy" Style="{StaticResource Unit}" />
-                </StackPanel>
-                <TextBlock Grid.Row="2" Text="Layer" Style="{StaticResource FieldLabel}" />
-                <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Field}" Text="{Binding FrameLayer}" />
-                <TextBlock Grid.Row="3" Text="Màu · tỷ lệ nét" Style="{StaticResource FieldLabel}" />
-                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
-                  <TextBox Style="{StaticResource NumField}" Width="50" Text="{Binding FrameColor}" ToolTip="Mã màu AutoCAD 1–255" />
-                  <TextBox Style="{StaticResource NumField}" Margin="6,2,0,2" Text="{Binding FrameLinetypeScale}" ToolTip="0 = theo tỷ lệ bộ" />
-                </StackPanel>
-              </Grid>
-              <ItemsControl ItemsSource="{Binding FrameTargets}" Margin="0,4,0,0">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <CheckBox Style="{StaticResource Tpa.CheckBox}" Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,3,14,3" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </StackPanel>
-        </Expander>
+        <!-- Viền bao TK11 bỏ (24/11): viền mặt bằng phòng + mặt cắt = nét đứt bao phòng của mặt bằng gốc (chỉnh ở mini panel nét đứt), AGENTS.md mục 30. -->
 
         <!-- Cửa trong phòng -->
         <Expander Style="{StaticResource Tpa.Section}" Header="Cửa trong phòng" b:ExpanderMemory.Key="deploy.dialog.openings" IsExpanded="False">

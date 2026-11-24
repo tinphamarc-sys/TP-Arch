@@ -179,3 +179,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   tìm ký hiệu markup PHẢI xét `tag.View`. Mini panel: `DeployMarkupInfo.InDrawing`, patch `InDrawing` / `DrawingOnly`.
 - Mặt cắt phòng theo quy chuẩn chung (24/11, spec room-deploy câu 13): viền (`view.Frame`) bao phần hình TRƯỚC dim; dim qua `DimRows`; bóng = `DeploySymbol.GridBubble` (không còn
   `view.Circles` / `Texts` cho bóng); ghi chú lớp `DeployText.LeftAligned` → DBText Middle Left (`RoomDeployRenderer.Text(…, left)`). Đổi cách vẽ bộ → thêm dấu vào `SourceHash`.
+- Mặt cắt lượt 2 (24/11, spec room-deploy câu 14): layer theo cấu kiện = `DeployLine.Role` / `LayerRole` → `Stroke(…, role)` (cả `SectionBlockRenderer`); viền mặt cắt = `RoomDeployRules.Border`
+  (không còn `view.Frame` — `FrameEntity` / nhóm "Viền bao" bảng Triển khai không dùng); hatch có góc (`DeployHatch.Angle` → `AppendHatch(…, angle)`). Dầm tự thêm: `Services/DeployBeams`
+  (`EnsureAll` ở ⟳ — TPA_VIEW_UPDATE, `Ensure` trong TPA_ROOM_DEPLOY sau WriteModel) gọi `IBeamBuilder` (module Cấu kiện), cờ `RoomDeploy.AutoBeams`.

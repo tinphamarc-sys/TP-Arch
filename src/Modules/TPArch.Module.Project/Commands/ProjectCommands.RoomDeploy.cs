@@ -158,6 +158,13 @@ namespace TPArch.Module.Project.Commands
 
                 deploy.RoomId = result.Room.Id;
 
+                // Tầng chưa có dầm → dầm thật theo trục lưới qua phòng (24/11), trước khi cắt mặt cắt; mỗi bộ một lần.
+                if (!deploy.AutoBeams && ProjectRuntime.Host?.GetService<IBeamBuilder>() is IBeamBuilder beams
+                    && DeployBeams.Ensure(beams, new[] { result.Room.Points }, source.Input.WallMargin, result.Room.LevelId ?? string.Empty, warnings))
+                {
+                    deploy.AutoBeams = true;
+                }
+
                 // 2. Khung triển khai: sửa tại chỗ hoặc tạo mới (+ khung bản vẽ).
                 if (!target.Frame.IsNull)
                 {

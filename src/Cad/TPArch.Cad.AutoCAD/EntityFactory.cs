@@ -62,7 +62,8 @@ namespace TPArch.Cad.AutoCAD
             IReadOnlyList<IReadOnlyList<Vector2>> loops,
             string pattern,
             double scale,
-            ObjectId layerId)
+            ObjectId layerId,
+            double angle = 0)
         {
             var hatch = new Hatch();
             hatch.SetDatabaseDefaults(owner.Database);
@@ -73,7 +74,7 @@ namespace TPArch.Cad.AutoCAD
 
             try
             {
-                FillHatch(hatch, loops, pattern, scale);
+                FillHatch(hatch, loops, pattern, scale, angle);
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
@@ -96,9 +97,10 @@ namespace TPArch.Cad.AutoCAD
             entity.LineWeight = LineWeight.ByLayer;
         }
 
-        private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale)
+        private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle = 0)
         {
             hatch.PatternScale = scale > 0 ? scale : 1;
+            hatch.PatternAngle = angle; // radian, đặt TRƯỚC SetHatchPattern (như PatternScale)
             hatch.SetHatchPattern(HatchPatternCatalog.TypeOf(pattern), pattern); // mẫu người dùng (file riêng) = CustomDefined
             hatch.Associative = false;
 

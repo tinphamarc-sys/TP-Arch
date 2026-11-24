@@ -399,8 +399,8 @@ namespace TPArch.Core.Project
             return result;
         }
 
-        /// <summary>Khoảng cao độ của các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng.</summary>
-        private static IEnumerable<(double Lo, double Hi)> OpeningsAt(SectionSolid solid, Vector2 point)
+        /// <summary>Khoảng cao độ của các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng — mặt cắt hở tường ở cửa (cả mặt cắt phòng, 24/11).</summary>
+        public static IEnumerable<(double Lo, double Hi)> OpeningsAt(SectionSolid solid, Vector2 point)
         {
             foreach (SolidOpening opening in solid.Openings)
             {
