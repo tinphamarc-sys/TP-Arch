@@ -221,7 +221,15 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD: A → A1 trên trích đoạn, A1 → A2 trên mặt bằng gốc khi ký hiệu trích đoạn đã dời — đúng, không quay về.
 - SỰ CỐ: thu-song-song.ps1 đóng AutoCAD thử của người dùng (PID 24732, Test_TP_Arch.dwg) — đã báo; từ nay kiểm Get-Process trước khi chạy.
 
+## Mặt cắt theo quy chuẩn chung (24/11)
+- Người dùng (ảnh MẶT CẮT A 1:25): review + nâng cấp toàn diện mặt cắt theo quy chuẩn đã thống nhất; ký hiệu vật liệu + bảng ghi chú là bước SAU.
+- Soát ảnh + code `RoomDeployRules.Section`: viền bao cả dim (ngược mục 30), không có hàng trục, dim đứng tự đặt, bóng = vòng + chữ rời (ngược mục 31), ghi chú lớp chữ nhỏ /
+  so le / trần treo dưới gạch / đè cửa. Sửa hết (spec câu 13). Xuất hình mặt cắt từ Core ra SVG → PNG (Edge headless) để soát bằng mắt thay AutoCAD.
+- cad-api-reviewer: không lỗi chắc chắn; rủi ro bóng cũ (vòng / chữ) đã bị sửa tay sẽ được giữ cạnh bóng mới (chấp nhận — mục 29 giữ sửa tay); ô xem trước cỡ số dim rơi về
+  2,5 × tỷ lệ khi hình không có chữ (đã sửa). +3 test (1397 xanh), build 2021 / 2025 xanh.
+- KHÔNG chạy thử AutoCAD: AutoCAD thử của người dùng (PID 29388, Test_TP_Arch.dwg) đang mở.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–950.
+- Người dùng thử F 886–955.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

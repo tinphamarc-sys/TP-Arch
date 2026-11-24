@@ -617,6 +617,21 @@ Chặng con:
    S1 đã thử AutoCAD 2021 (bản sao Test_B6c3b): sửa A → A1 trên trích đoạn → mặt bằng gốc + tên hình A1; dời ký hiệu trích đoạn, sửa A1 → A2 trên mặt bằng gốc → trích đoạn A2,
    đồng bộ + ⟳ thêm không quay về. Chưa thử (cần chuột): bấm ký hiệu trích đoạn mở mini panel, nút gạt Riêng, Tab tới mặt cắt từ trích đoạn. Biết trước: đổi màu / layer ký
    hiệu trích đoạn (không dời) bị vẽ lại theo mẫu; sửa cùng một ô ở cả hai nơi trước một lần ⟳ → bên trích đoạn thắng, không báo.
+13. **Mặt cắt theo quy chuẩn chung** (người dùng 24/11, kèm ảnh MẶT CẮT A 1:25: "review và nâng cấp toàn diện mặt cắt do tool tạo ra theo các quy chuẩn đã thống nhất"). Soát
+   ảnh → lệch quy chuẩn ở 5 chỗ, đã sửa (Core `RoomDeployRules.Section`, test `Rounded_Section_Frame_…`, `Section_Dims_Follow_Common_Rows…`, `Section_Layer_Notes…`, `Note_X…`):
+   | Trước | Sau (quy chuẩn) |
+   | --- | --- |
+   | Viền bao cả dim + bóng + cos | Viền bao PHẦN HÌNH (+ ghi chú lớp) → hàng dim (hàng 1 cách viền 1d, chân gióng chạm viền) → đầu nét trục ½d → bóng (AGENTS.md mục 30) |
+   | Dim dưới: chi tiết → tổng mặt ngoài → mặt ngoài, không có hàng trục | `DimRows`: chi tiết (tường cắt tới mặt vữa · thông thủy · cửa) → trục → tổng; 2 trục → 2 hàng |
+   | Dim đứng: hàng riêng tự đặt (khoảng 2,8 chữ, hàng đầu cách 1,5 chữ) | `DimRows`: chi tiết (sàn · bậu · đầu cửa · trần · dầm · sàn trên) → cos tầng (sàn → sàn trên) → tổng; cách đều 1d |
+   | Bóng trục = vòng tròn + chữ rời, cách dim ~1 khoảng | Block bóng dùng chung với lưới (`DeploySymbol.GridBubble`, mục 31), đầu nét ½d ngoài hàng ngoài cùng |
+   | Ghi chú lớp: chữ 0,85 cỡ, căn giữa theo bề rộng ước lượng (dòng so le), ghi chú trần treo DƯỚI gạch ngang, đè cửa | Chữ 2,5 mm giấy, căn trái thẳng mép (`DeployText.LeftAligned`), chữ NẰM TRÊN gạch ngang cả sàn lẫn trần, đường dẫn tránh ô cửa / mã cửa (`RoomDeployRules.NoteX`) |
+   Cos: ngoài viền bên phải, cách 1d. Bộ cũ tự vẽ lại một lần ở ⟳ (dấu `|matcat2411`). Giữ như cũ: cao tường theo mô hình (tường thấp hơn đáy sàn trên thì có khe — đúng mô
+   hình); sàn trên / dưới vẽ chạy quá tường cắt 100 mm. Cao trần (thông thủy) đọc ở cos trần, không còn dim riêng khi có cửa (theo hàng chi tiết → cos tầng).
+   Chưa thử AutoCAD (AutoCAD thử của người dùng đang mở — không chạy đè): F 951–955. Biết trước: ghi chú trần dài hơn đoạn tường trống cạnh cửa thì vẫn đè (chưa chỗ vừa) —
+   xử lý ở bước ký hiệu vật liệu + bảng ghi chú (dưới).
+   **Bước sau** (người dùng 24/11, làm SAU khi mặt cắt hoàn thiện): ký hiệu vật liệu trên mặt cắt theo kiểu ký hiệu bản vẽ kiến trúc + **bảng ghi chú ký hiệu vật liệu** — chặng
+   mới, hỏi người dùng từng câu trước khi viết spec.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

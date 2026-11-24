@@ -271,7 +271,7 @@ namespace TPArch.Module.Project.Views
 
             foreach (DeployText text in view.Texts)
             {
-                DrawText(dc, text.Text, P(text.At), text.Height * s, isSelected(text.Source) ? Accent : TextBrush, text.Rotation);
+                DrawText(dc, text.Text, P(text.At), text.Height * s, isSelected(text.Source) ? Accent : TextBrush, text.Rotation, text.LeftAligned);
             }
 
             foreach (DimLine dim in view.Dims)
@@ -396,9 +396,9 @@ namespace TPArch.Module.Project.Views
 
         /// <summary>Cao chữ của hình (cao chữ tỷ lệ / chữ đầu tiên) — số dim, cos.</summary>
         private static double TextHeightOf(RoomViewDrawing view) =>
-            view.TitleBlock?.ScaleHeight ?? view.Texts.Select(t => t.Height).DefaultIfEmpty(100).First();
+            view.TitleBlock?.ScaleHeight ?? view.Texts.Select(t => t.Height).DefaultIfEmpty(view.Scale > 0 ? 2.5 * view.Scale : 100).First();
 
-        private static void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, double rotation)
+        private static void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, double rotation, bool left = false)
         {
             if (string.IsNullOrEmpty(text) || size < 3)
             {
@@ -418,7 +418,7 @@ namespace TPArch.Module.Project.Views
 
             var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, 1.0);
             dc.PushTransform(new RotateTransform(-r * 180 / Math.PI, center.X, center.Y));
-            dc.DrawText(formatted, new Point(center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
+            dc.DrawText(formatted, new Point(left ? center.X : center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
             dc.Pop();
         }
 

@@ -673,7 +673,7 @@ namespace TPArch.Module.Project.Services
             foreach (DeployText label in view.Texts)
             {
                 DeployText captured = label;
-                Put($"{key}/T/{index++}", label.Source, DeployLayers.Text, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation));
+                Put($"{key}/T/{index++}", label.Source, DeployLayers.Text, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation, captured.LeftAligned));
             }
 
             if (view.Dims.Count > 0)
@@ -1164,14 +1164,14 @@ namespace TPArch.Module.Project.Services
             return polyline;
         }
 
-        private Entity Text(BlockTableRecord space, string value, Vector2 at, double height, double rotation)
+        private Entity Text(BlockTableRecord space, string value, Vector2 at, double height, double rotation, bool left = false)
         {
             var text = new DBText
             {
                 TextString = value,
                 Height = height,
                 Rotation = rotation,
-                HorizontalMode = TextHorizontalMode.TextCenter,
+                HorizontalMode = left ? TextHorizontalMode.TextLeft : TextHorizontalMode.TextCenter,
                 VerticalMode = TextVerticalMode.TextVerticalMid,
             };
             Append(space, text, DeployLayer(DeployLayers.Text));
@@ -1540,6 +1540,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
+            sb.Append("|matcat2411"); // mặt cắt theo quy chuẩn chung (24/11: viền → dim → bóng block chung, ghi chú căn trái) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

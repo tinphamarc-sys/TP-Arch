@@ -1032,6 +1032,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 948 | Trên ký hiệu của mặt bằng phòng: sửa chữ A thành A1 (bấm đúp); hoặc đổi Mẫu ở mini panel (đang Đồng bộ) | Mặt cắt đổi tên A1, ký hiệu trên mặt bằng gốc cũng A1 / đổi mẫu theo |
 | 949 | Mini panel từ mặt bằng phòng: bấm Riêng rồi đổi Mẫu | Chỉ ký hiệu trên mặt bằng phòng đổi mẫu; mặt bằng gốc giữ mẫu cũ. Bấm Đồng bộ → về cùng mẫu |
 | 950 | Rê chuột vào ô A của ký hiệu trên mặt bằng phòng, Tab | Zoom tới mặt cắt A (như ký hiệu gốc); Tab lần nữa → về ký hiệu |
+| 951 | Mở bộ triển khai cũ, bấm ⟳; xem mặt cắt có viền bo góc | Viền chỉ bao phần hình (+ ghi chú lớp); dim, bóng trục, cos nằm NGOÀI viền; hàng dim đầu cách viền 7 mm giấy, chân đường gióng chạm viền |
+| 952 | Mặt cắt có 2 trục: đếm hàng dim phía dưới | 2 hàng: chi tiết (dày tường tới mặt vữa · thông thủy · cửa) rồi trục 1 → 2; không còn hàng tổng mặt ngoài → mặt ngoài |
+| 953 | Xem bóng trục mặt cắt, bấm vào bóng | Bóng giống hệt bóng lưới trên mặt bằng (block `TPA_BONG_TRUC_`); đầu nét trục cách hàng dim ngoài cùng ½ khoảng hàng (3,5 mm giấy) |
+| 954 | Xem dim đứng bên trái | Hàng trong: sàn · bậu · đầu cửa · trần · sàn trên; hàng ngoài: sàn → sàn tầng trên; các hàng cách đều 7 mm giấy |
+| 955 | Xem ghi chú cấu tạo sàn / trần | Chữ cỡ như số dim, các dòng thẳng mép trái, chữ nằm TRÊN gạch ngang (cả ghi chú trần), không đè cửa / mã cửa khi đoạn tường trống đủ rộng |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

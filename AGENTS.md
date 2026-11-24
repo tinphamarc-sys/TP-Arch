@@ -167,6 +167,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    cách hàng dim ngoài cùng **½ dimspace** (24/11); **tường có lớp vữa → dim tới MẶT LỚP VỮA (mặt hoàn thiện), không dim lõi tường** (24/11 — khối dim
    `SectionSolids.FromWallFinished`, mặt bằng phòng `RoomDeployRules.FinishInset`); số dim luôn giữa đoạn
    (`Dimtix`). Dim mới ở chỗ khác (mặt cắt, trích đoạn…) dùng lại luật Core có sẵn (`AnnotationRules`, `RoomDeployRules.DimRows`), không tự đặt luật riêng.
+   MẶT CẮT cũng vậy (24/11 — "nâng cấp toàn diện mặt cắt theo các quy chuẩn đã thống nhất"): viền bao PHẦN HÌNH (+ ghi chú lớp) → hàng dim → bóng; dim đứng: chi tiết (sàn ·
+   bậu · đầu cửa · trần · dầm · sàn trên) → cos tầng (sàn → sàn trên) → tổng; cos đặt ngoài viền bên phải; ghi chú lớp chữ 2,5 mm giấy, căn trái, NẰM TRÊN gạch ngang, né cửa.
 
 31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
    chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +

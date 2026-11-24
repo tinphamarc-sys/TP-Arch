@@ -177,3 +177,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Ký hiệu hướng nhìn trên trích đoạn (S1, 24/11): thẻ nguồn markup / elev nhưng hình = "plan" → `OpenMarkup` (chỗ / chữ ký hiệu mặt bằng gốc) LỌC `View == ViewKey`; ký hiệu
   trích đoạn đọc riêng (`DrawingElevSymbols`, `ReadDrawingElevNames` theo `DrawingSlots`), bị dời tay thì giữ + `RefreshKeptDrawingElev`. Chỗ mới duyệt `deploy.Handles`
   tìm ký hiệu markup PHẢI xét `tag.View`. Mini panel: `DeployMarkupInfo.InDrawing`, patch `InDrawing` / `DrawingOnly`.
+- Mặt cắt phòng theo quy chuẩn chung (24/11, spec room-deploy câu 13): viền (`view.Frame`) bao phần hình TRƯỚC dim; dim qua `DimRows`; bóng = `DeploySymbol.GridBubble` (không còn
+  `view.Circles` / `Texts` cho bóng); ghi chú lớp `DeployText.LeftAligned` → DBText Middle Left (`RoomDeployRenderer.Text(…, left)`). Đổi cách vẽ bộ → thêm dấu vào `SourceHash`.
