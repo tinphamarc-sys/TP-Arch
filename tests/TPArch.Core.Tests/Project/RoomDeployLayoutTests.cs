@@ -432,6 +432,14 @@ namespace TPArch.Core.Tests.Project
             List<IGrouping<double, DimLine>> left = plan.Dims.Where(d => d.Vertical).GroupBy(d => Math.Round(d.A.X, 3)).OrderByDescending(g => g.Key).ToList();
             Assert.Equal(2, left.Count);
             Assert.Equal(new[] { "3000" }, left[1].Select(d => d.Text)); // trục A → B
+
+            // Chân gióng theo quy chuẩn dim tự động: 1 khoảng hàng (d) về phía hình — hàng 1 chạm viền, hàng 2 chạm hàng 1.
+            double d0 = RoomDeployRules.LayerSpacingPaper * 50;
+            double borderBottom = DeployMarkupRules.Flatten(plan.Clip!, 1).Min(p => p.Y);
+            Assert.All(bottom.SelectMany(g => g), d => Assert.Equal(new Vector2(0, d0), d.Foot));
+            Assert.All(bottom[0], d => Assert.Equal(borderBottom, d.A.Y + d.Foot.Y, 3));
+            Assert.All(bottom[1], d => Assert.Equal(bottom[0].Key, d.A.Y + d.Foot.Y, 3));
+            Assert.All(left.SelectMany(g => g), d => Assert.Equal(new Vector2(d0, 0), d.Foot));
         }
 
         [Fact]

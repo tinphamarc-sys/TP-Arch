@@ -166,6 +166,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Góc chữ (radian) cho dim xiên (G4); null = theo <see cref="Vertical"/>.</summary>
         public double? TextRotation { get; set; }
+
+        /// <summary>
+        /// Chân đường gióng: gốc gióng = <see cref="A"/> / <see cref="B"/> + vectơ này (về phía hình) — quy chuẩn dim tự động 24/10 ("chân đường gióng dài 1 × dimspace về phía
+        /// công trình"), người dùng nhắc 24/11 cho dim triển khai. Zero = gốc gióng nằm trên đường dim (cũ).
+        /// </summary>
+        public Vector2 Foot { get; set; }
     }
 
     /// <summary>Hình khung trích đoạn (toạ độ cục bộ khung: tâm vùng = 0, đã phóng).</summary>

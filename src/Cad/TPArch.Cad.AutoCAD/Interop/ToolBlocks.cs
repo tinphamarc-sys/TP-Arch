@@ -190,8 +190,53 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        /// <summary>AttributeReference trên block reference: xóa cái cũ, thêm theo ATTDEF của block, giá trị từ <paramref name="values"/>.</summary>
-        public static void SetAttributes(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values)
+        /// <summary>
+        /// Thuộc tính người dùng đã dời (grip / MOVE) trên bản chèn: tag → độ lệch so với ATTDEF cùng tag, theo toạ độ TRONG block. Đọc TRƯỚC khi vẽ lại (đổi định nghĩa / Scale /
+        /// chỗ), đưa vào <see cref="SetAttributes"/> để giữ — người dùng 24/11: "tự do move các đối tượng trong khung tên … không được tự phục hồi". Bản chèn đang lật (MIRROR): AutoCAD
+        /// tự đặt lại chữ cho đọc xuôi → không đo được, bỏ qua.
+        /// </summary>
+        public static Dictionary<string, Vector3d> MovedAttributes(Transaction tr, BlockReference reference)
+        {
+            var result = new Dictionary<string, Vector3d>(StringComparer.OrdinalIgnoreCase);
+            if (reference is null || Mirrored(reference))
+            {
+                return result;
+            }
+
+            var definitions = new Dictionary<string, Point3d>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId entityId in (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead))
+            {
+                if (tr.GetObject(entityId, OpenMode.ForRead) is AttributeDefinition definition && !definition.Constant && !definitions.ContainsKey(definition.Tag))
+                {
+                    definitions[definition.Tag] = Anchor(definition.Justify, definition.Position, definition.AlignmentPoint);
+                }
+            }
+
+            Matrix3d toBlock = reference.BlockTransform.Inverse();
+            foreach (ObjectId id in reference.AttributeCollection)
+            {
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute) || !definitions.TryGetValue(attribute.Tag, out Point3d expected))
+                {
+                    continue;
+                }
+
+                Vector3d offset = Anchor(attribute.Justify, attribute.Position, attribute.AlignmentPoint).TransformBy(toBlock) - expected;
+                if (offset.Length > MovedTolerance)
+                {
+                    result[attribute.Tag] = offset;
+                }
+            }
+
+            return result;
+        }
+
+        private static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
+
+        /// <summary>
+        /// AttributeReference trên block reference: xóa cái cũ, thêm theo ATTDEF của block, giá trị từ <paramref name="values"/>. <paramref name="moved"/> (từ
+        /// <see cref="MovedAttributes"/>, đọc trước khi vẽ lại) → thuộc tính đó đặt ở ATTDEF + độ lệch người dùng đã dời (đổi tỷ lệ / khổ / ATTDEF vẫn đúng chỗ tương đối).
+        /// </summary>
+        public static void SetAttributes(Transaction tr, BlockReference reference, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, Vector3d>? moved = null)
         {
             // Thuộc tính không do tool quản lý (không có trong values) giữ chữ cũ.
             var old = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -204,6 +249,8 @@ namespace TPArch.Cad.AutoCAD.Interop
                     existing.Erase();
                 }
             }
+
+            bool keep = moved != null && moved.Count > 0 && !Mirrored(reference);
 
             var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
             foreach (ObjectId entityId in block)
@@ -219,12 +266,32 @@ namespace TPArch.Cad.AutoCAD.Interop
                     : old.TryGetValue(definition.Tag, out string? kept) ? kept : definition.TextString;
                 reference.AttributeCollection.AppendAttribute(attribute);
                 tr.AddNewlyCreatedDBObject(attribute, true);
+                if (keep && moved!.TryGetValue(definition.Tag, out Vector3d offset))
+                {
+                    Point3d at = (Anchor(definition.Justify, definition.Position, definition.AlignmentPoint) + offset).TransformBy(reference.BlockTransform); // người dùng đã dời ô này → giữ
+                    if (attribute.Justify == AttachmentPoint.BaseLeft)
+                    {
+                        attribute.Position = at;
+                    }
+                    else
+                    {
+                        attribute.AlignmentPoint = at;
+                    }
+                }
+
                 if (attribute.Justify != AttachmentPoint.BaseLeft)
                 {
                     attribute.AdjustAlignment(reference.Database); // chữ căn giữa: tính lại điểm đặt theo chữ mới
                 }
             }
         }
+
+        /// <summary>Lệch tối thiểu (đơn vị trong block) để coi thuộc tính đã bị dời tay.</summary>
+        private const double MovedTolerance = 0.01;
+
+        /// <summary>Điểm neo của chữ: căn trái dưới → Position, kiểu căn khác → AlignmentPoint.</summary>
+        private static Point3d Anchor(AttachmentPoint justify, Point3d position, Point3d alignment) =>
+            justify == AttachmentPoint.BaseLeft ? position : alignment;
 
         /// <summary>
         /// Bản COPY của AutoCAD: vân tay ghi handle khác VÀ bản gốc (handle đó) còn sống, cùng loại dữ liệu → cần mã mới. Gốc không còn (MIRROR

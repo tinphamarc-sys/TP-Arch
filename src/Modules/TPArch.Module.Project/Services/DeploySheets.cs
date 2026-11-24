@@ -86,9 +86,10 @@ namespace TPArch.Module.Project.Services
             }
 
             SheetFrame frame = SheetStorage.Sheets.Unwrap(envelope!);
+            // Chỗ so là chỗ module đã đặt lần trước (SheetFrame.Placed — 24/11), KHÔNG phải chỗ khung đang nằm: người dùng dời khung thì tool không kéo về. Chưa ghi → gọi để ghi.
             return string.Equals(frame.Paper, place.Paper, StringComparison.OrdinalIgnoreCase) && frame.Landscape == place.Landscape
                 && Math.Abs(frame.Scale - place.Scale) < 1e-6
-                && Math.Abs(reference.Position.X - place.X) < 0.5 && Math.Abs(reference.Position.Y - place.Y) < 0.5;
+                && frame.Placed && Math.Abs(frame.PlacedX - place.X) < 0.5 && Math.Abs(frame.PlacedY - place.Y) < 0.5;
         }
     }
 
@@ -189,7 +190,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.Value.AnchorId, OpenMode.ForWrite), deploy);
+                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.Value.AnchorId, OpenMode.ForWrite), deploy, discardBorder: true); // đổi tỷ lệ: viền theo cỡ mới
                 warnings.AddRange(renderer.Warnings.Distinct());
                 SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                 if (!ok)

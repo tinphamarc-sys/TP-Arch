@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Geometry;
 using TPArch.Core.Interop;
 using TPArch.Core.Sheets;
 using TPArch.Module.Sheets.Services;
@@ -171,10 +172,26 @@ namespace TPArch.Module.Sheets.Commands
                 SheetFrame frame = hit.Frame;
                 string normalized = string.IsNullOrWhiteSpace(paper) ? frame.Paper : paper;
                 double value = scale > 0 ? scale : frame.Scale;
+                bool hadPlace = frame.Placed && origin.HasValue && Math.Abs(frame.PlacedX - origin.Value.X) < 0.5 && Math.Abs(frame.PlacedY - origin.Value.Y) < 0.5;
+                bool sameSize = string.Equals(frame.Paper, normalized, StringComparison.OrdinalIgnoreCase) && frame.Landscape == landscape && Math.Abs(frame.Scale - value) < 1e-6;
+                if (origin.HasValue)
+                {
+                    // Module đặt khung theo hình: khung người dùng đã dời → giữ độ lệch (24/11 — không kéo khung về). Khung cũ chưa ghi chỗ đặt + chỉ dời → giữ chỗ hiện tại.
+                    Vector2 at = SheetRules.PlaceKeepingUserOffset(frame, new Vector2(hit.Reference.Position.X, hit.Reference.Position.Y), new Vector2(origin.Value.X, origin.Value.Y),
+                        keepUnknown: sameSize);
+                    origin = new Point3d(at.X, at.Y, hit.Reference.Position.Z);
+                }
+
                 bool samePlace = origin is null || hit.Reference.Position.DistanceTo(origin.Value) < 0.5;
                 if (string.Equals(frame.Paper, normalized, StringComparison.OrdinalIgnoreCase) && frame.Landscape == landscape && Math.Abs(frame.Scale - value) < 1e-6
                     && samePlace)
                 {
+                    if (origin.HasValue && !hadPlace)
+                    {
+                        // Chỗ module đặt chưa ghi / đã khác → ghi lại (chỉ dữ liệu, hình không đổi) để lần người dùng dời sau tool biết mà giữ.
+                        EnvelopeStore.Write(tr, tr.GetObject(hit.Reference.ObjectId, OpenMode.ForWrite, false, true), SheetStorage.Sheets.Wrap(frame));
+                    }
+
                     return;
                 }
 
@@ -190,7 +207,8 @@ namespace TPArch.Module.Sheets.Commands
                 var reference = (BlockReference)tr.GetObject(hit.Reference.ObjectId, OpenMode.ForWrite, false, true); // layer khóa vẫn đổi được
                 if (origin.HasValue)
                 {
-                    reference.Position = origin.Value;
+                    // Dời bằng phép dời (không gán Position): thuộc tính đi theo bản chèn — chữ người dùng đã dời giữ đúng chỗ tương đối khi vẽ lại (24/11).
+                    reference.TransformBy(Matrix3d.Displacement(origin.Value - reference.Position));
                 }
 
                 EnvelopeStore.Write(tr, reference, SheetStorage.Sheets.Wrap(frame));

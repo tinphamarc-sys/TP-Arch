@@ -55,6 +55,20 @@ namespace TPArch.Core.Sheets
         [DataMember(Name = "date", Order = 9)]
         public string Date { get; set; } = null!;
 
+        /// <summary>
+        /// Có <see cref="PlacedX"/> / <see cref="PlacedY"/>: góc trái dưới mà module sở hữu hình đặt khung lần gần nhất (bộ triển khai, mặt bằng… — <c>ISheetPlacer</c>). Khung đang
+        /// nằm chỗ khác = người dùng đã dời → module đặt lại thì GIỮ độ lệch đó (người dùng 24/11: tự do dời khung, tool không kéo về). Trường THÊM, tùy chọn: dữ liệu cũ đọc ra
+        /// false; vẫn schema 1 — tăng lên 2 thì bản TP-Arch đã cài (chưa cập nhật) không đọc được khung nữa.
+        /// </summary>
+        [DataMember(Name = "placed", Order = 10, EmitDefaultValue = false)]
+        public bool Placed { get; set; }
+
+        [DataMember(Name = "placedX", Order = 11, EmitDefaultValue = false)]
+        public double PlacedX { get; set; }
+
+        [DataMember(Name = "placedY", Order = 12, EmitDefaultValue = false)]
+        public double PlacedY { get; set; }
+
         public SheetFrame Clone() => (SheetFrame)MemberwiseClone();
 
         [OnDeserializing]
@@ -129,6 +143,39 @@ namespace TPArch.Core.Sheets
     /// <summary>Quy tắc bộ bản vẽ (thuần, có test <c>SheetRulesTests</c>).</summary>
     public static class SheetRules
     {
+        /// <summary>
+        /// Chỗ đặt khung khi module sở hữu hình muốn khung ở (<paramref name="wantX"/>, <paramref name="wantY"/>) — người dùng 24/11: "tự do move … kể cả khung tên, không được
+        /// khóa hoặc tự phục hồi". Khung đã có chỗ module đặt lần trước mà nay nằm lệch (người dùng dời) → giữ độ lệch đó; chưa có → đặt đúng chỗ muốn. Ghi chỗ muốn vào
+        /// <see cref="SheetFrame.PlacedX"/> / <see cref="SheetFrame.PlacedY"/> (lần sau so tiếp). Lệch dưới 0,5 coi như không dời. Khung CHƯA ghi chỗ đặt (bản vẽ trước 24/11):
+        /// <paramref name="keepUnknown"/> (khổ / tỷ lệ không đổi — chỉ dời) → giữ chỗ hiện tại, coi độ lệch là của người dùng; không → đặt đúng chỗ muốn.
+        /// </summary>
+        public static Vector2 PlaceKeepingUserOffset(SheetFrame frame, Vector2 current, Vector2 want, bool keepUnknown = false)
+        {
+            if (frame is null)
+            {
+                throw new ArgumentNullException(nameof(frame));
+            }
+
+            Vector2 target = want;
+            if (!frame.Placed && keepUnknown)
+            {
+                target = current;
+            }
+            else if (frame.Placed)
+            {
+                Vector2 offset = current - new Vector2(frame.PlacedX, frame.PlacedY);
+                if (offset.Length >= 0.5)
+                {
+                    target = want + offset;
+                }
+            }
+
+            frame.Placed = true;
+            frame.PlacedX = want.X;
+            frame.PlacedY = want.Y;
+            return target;
+        }
+
         /// <summary>Nhóm bản vẽ theo thứ tự đánh số, kèm tiền tố số hiệu.</summary>
         public static readonly IReadOnlyList<(string Name, string Prefix)> Groups = new[]
         {

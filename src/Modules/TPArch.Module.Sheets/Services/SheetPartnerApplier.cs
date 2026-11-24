@@ -94,7 +94,7 @@ namespace TPArch.Module.Sheets.Services
                 }
 
                 Vector2 at = BimPose.Map(change.Base, change.Theirs)(new Vector2(reference.Position.X, reference.Position.Y));
-                reference.Position = new Point3d(at.X, at.Y, 0);
+                reference.TransformBy(Matrix3d.Displacement(new Point3d(at.X, at.Y, 0) - reference.Position)); // thuộc tính đi theo (chữ dời tay giữ chỗ tương đối)
             }
 
             if (!(moved || edited.Changed || change.InOpenFile || partnerScale != null))

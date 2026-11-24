@@ -206,8 +206,8 @@ namespace TPArch.Module.Project.Commands
                         renderer.RedrawMarkup((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), deploy, discardBox);
                         if (discardBox)
                         {
-                            // Viền + đường cắt của mặt bằng triển khai lấy cách / bo / nét / ẩn của nét đứt này (24/11) → vẽ lại bộ (nét đứt vừa vẽ mới — không còn sửa tay để giữ).
-                            renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), deploy);
+                            // Viền + đường cắt của mặt bằng triển khai lấy cách / bo / nét / ẩn của nét đứt này (24/11) → vẽ lại bộ; viền đã dời tay theo kiểu mới (bạn vừa đổi nó).
+                            renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), deploy, discardBorder: true);
                         }
                     }
 

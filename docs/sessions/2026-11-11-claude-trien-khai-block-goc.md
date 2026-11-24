@@ -173,6 +173,17 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD 2021 (bản sao Test_B6m, tầng chưa đóng): viền như nét đứt gốc, dim 2 hàng / phía (chi tiết + trục 5000 / 4000), bóng ngoài; bấm viền → bảng BV-01 → 1:100 vẽ lại,
   bảng vẫn mở. Chưa thử: tầng đã đóng block, đổi nét đứt ở mini panel, phòng chữ L.
 
+## Chân dim theo quy chuẩn + tự do dời trong khung (24/11)
+- Người dùng gửi ảnh góc A-1 (gióng dim chỉ là gạch ngắn): "đồng bộ chân dim theo quy chuẩn … tự do move … kể cả khung tên, không được khóa hoặc tự phục hồi". Sửa theo ảnh thử —
+  không hỏi; ghi câu 9 trong spec (mục B6c).
+- Tái hiện trước khi sửa (AutoCAD thử): dời khung → `DeploySheetSync` kéo về ở lần vẽ lại sau; chữ khung tên dời → `SetAttributes` đặt lại theo ATTDEF (ATTDEF lại khóa vị trí
+  nên grip không dời được); viền: lượt trước cho "luôn vẽ lại" = tự phục hồi.
+- Sửa: `DimLine.Foot`; `SheetFrame.Placed` + `SheetRules.PlaceKeepingUserOffset` (+ 3 test, 1383 xanh); `ToolBlocks.MovedAttributes` / `SetAttributes(moved)`; ATTDEF khung tên + tên
+  hình mở khóa; dời khung bằng TransformBy; viền sửa tay giữ, bỏ khi đổi nét đứt / tỷ lệ.
+- Soát AutoCAD → sửa: ATTDEF khóa (grip không dời được), khung cũ chưa ghi chỗ đặt bị kéo về một lần, khung lật, ATTDEF đổi (lệch tính theo ATTDEF), Matches so chỗ đã ghi.
+- Thử AutoCAD 2021: chân gióng đúng; khung / dim / viền / chữ dời giữ qua đồng bộ + ⟳; 1:100 → khung = chỗ tool + 3000, chữ đúng chỗ tương đối; khung cũ dời trước ⟳ giữ.
+  Chưa thử: kéo grip ô khung tên bằng tay, khung MIRROR, đổi khổ A3 → A2 với chữ đã dời.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–933.
+- Người dùng thử F 886–937.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

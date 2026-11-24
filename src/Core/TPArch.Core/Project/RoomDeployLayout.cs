@@ -1785,7 +1785,7 @@ namespace TPArch.Core.Project
             for (int i = 0; i < rows.Count; i++)
             {
                 Vector2 shift = outward * (spacing * i);
-                Chain(view, rows[i], s => at(s) + shift, outward, t, angle, total: false);
+                Chain(view, rows[i], s => at(s) + shift, outward, t, angle, total: false, foot: spacing); // hàng 1: chân tới viền; hàng sau: tới hàng trước
             }
 
             return rows.Count;
@@ -2256,7 +2256,7 @@ namespace TPArch.Core.Project
             double dimBottom = view.BodyMin.Y - gap - (t * BottomDimTextRoom);
             if (deploy.ShowDims && e.ShowDims)
             {
-                Chain(view, Distinct(xs), x => new Vector2(x, dimBottom), new Vector2(0, -1), t, 0, total: true);
+                Chain(view, Distinct(xs), x => new Vector2(x, dimBottom), new Vector2(0, -1), t, 0, total: true, foot: gap + (t * BottomDimTextRoom));
                 double leftX = view.BodyMin.X - gap;
                 List<double> detail = Distinct(detailYs);
                 var overall = new List<double> { 0, ceiling };
@@ -2274,11 +2274,11 @@ namespace TPArch.Core.Project
                 bool twoRows = detail.Count > 2 && !detail.SequenceEqual(overall);
                 if (twoRows)
                 {
-                    Chain(view, detail, y => new Vector2(leftX, y), new Vector2(-1, 0), t, Math.PI / 2, total: false);
+                    Chain(view, detail, y => new Vector2(leftX, y), new Vector2(-1, 0), t, Math.PI / 2, total: false, foot: gap);
                 }
 
                 double outerX = twoRows ? leftX - (t * 2.8) : leftX;
-                Chain(view, overall, y => new Vector2(outerX, y), new Vector2(-1, 0), t, Math.PI / 2, total: overall.Count > 2);
+                Chain(view, overall, y => new Vector2(outerX, y), new Vector2(-1, 0), t, Math.PI / 2, total: overall.Count > 2, foot: twoRows ? t * 2.8 : gap);
             }
 
             if (deploy.ShowLevels)
@@ -2793,7 +2793,8 @@ namespace TPArch.Core.Project
             }
         }
 
-        private static void Chain(RoomViewDrawing view, List<double> stations, Func<double, Vector2> at, Vector2 outward, double t, double angle, bool total)
+        /// <param name="foot">Chân đường gióng (về phía hình, đơn vị bản vẽ): tới viền / mép hình (hàng đầu) hoặc tới hàng trước — hàng tổng thêm trong hàm có chân 2,8 × chữ.</param>
+        private static void Chain(RoomViewDrawing view, List<double> stations, Func<double, Vector2> at, Vector2 outward, double t, double angle, bool total, double foot = 0)
         {
             if (stations.Count < 2)
             {
@@ -2804,7 +2805,7 @@ namespace TPArch.Core.Project
             int smallRun = 0;
             for (int i = 0; i + 1 < stations.Count; i++)
             {
-                DimLine dim = Dim(at(stations[i]), at(stations[i + 1]), outward, t, rotation);
+                DimLine dim = Dim(at(stations[i]), at(stations[i + 1]), outward, t, rotation, foot);
                 double length = dim.A.DistanceTo(dim.B);
                 double need = ViewRules.EstimateWidth(dim.Text, t) + (t * 0.6);
                 if (length < need && length > 1e-6)
@@ -2826,12 +2827,13 @@ namespace TPArch.Core.Project
             if (total && stations.Count > 2)
             {
                 Vector2 shift = outward * (t * 2.8);
-                view.Dims.Add(Dim(at(stations[0]) + shift, at(stations[stations.Count - 1]) + shift, outward, t, rotation));
+                view.Dims.Add(Dim(at(stations[0]) + shift, at(stations[stations.Count - 1]) + shift, outward, t, rotation, t * 2.8));
             }
         }
 
-        private static DimLine Dim(Vector2 a, Vector2 b, Vector2 outward, double t, double rotation) => new DimLine
+        private static DimLine Dim(Vector2 a, Vector2 b, Vector2 outward, double t, double rotation, double foot = 0) => new DimLine
         {
+            Foot = outward * -Math.Max(0, foot),
             A = a,
             B = b,
             Text = Math.Round(a.DistanceTo(b)).ToString("0", Invariant),

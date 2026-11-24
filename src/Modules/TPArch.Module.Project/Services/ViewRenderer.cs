@@ -322,7 +322,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Thuộc tính HIỆN (ATTDEF) trên layer chữ, căn giữa hoặc chân trái.</summary>
         private void AddAttribute(BlockTableRecord block, string tag, string prompt, Vector2 at, double height, ObjectId layer, bool centered)
         {
-            var attribute = new AttributeDefinition { Tag = tag, Prompt = prompt, TextString = string.Empty, Height = height, LockPositionInBlock = true };
+            var attribute = new AttributeDefinition { Tag = tag, Prompt = prompt, TextString = string.Empty, Height = height, LockPositionInBlock = false }; // dời riêng được (24/11)
             attribute.SetDatabaseDefaults(_db);
             attribute.LayerId = layer;
             if (centered)

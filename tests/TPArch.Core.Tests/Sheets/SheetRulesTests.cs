@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TPArch.Core.Geometry;
 using TPArch.Core.Sheets;
 using Xunit;
 
@@ -10,6 +11,53 @@ namespace TPArch.Core.Tests.Sheets
     {
         private static SheetFrame Sheet(string name, string group, int sort) =>
             new SheetFrame { Name = name, Group = group, SortIndex = sort };
+
+        [Fact]
+        public void Place_Keeping_User_Offset_Follows_Want_Until_User_Moves_Frame()
+        {
+            var frame = new SheetFrame();
+
+            // Lần đầu (chưa ghi chỗ đặt): đặt đúng chỗ module muốn, ghi lại.
+            Assert.Equal(new Vector2(100, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(0, 0), new Vector2(100, 200)));
+            Assert.True(frame.Placed);
+            Assert.Equal(100, frame.PlacedX);
+
+            // Khung vẫn ở chỗ tool đặt, hình đổi → khung đi theo.
+            Assert.Equal(new Vector2(150, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(100, 200), new Vector2(150, 200)));
+
+            // Người dùng dời khung +3000 → tool đặt lại giữ độ lệch, kể cả khi hình đổi chỗ.
+            Assert.Equal(new Vector2(3150, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3150, 200), new Vector2(150, 200)));
+            Assert.Equal(new Vector2(3250, 250), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3150, 200), new Vector2(250, 250)));
+            Assert.Equal(250, frame.PlacedX);
+            Assert.Throws<System.ArgumentNullException>(() => SheetRules.PlaceKeepingUserOffset(null!, Vector2.Zero, Vector2.Zero));
+        }
+
+        [Fact]
+        public void Place_Keeping_User_Offset_Keeps_Old_Frame_Where_It_Is_When_Only_Moving()
+        {
+            // Khung vẽ trước 24/11 (chưa ghi chỗ đặt), có thể người dùng đã dời: chỉ dời (khổ / tỷ lệ không đổi) → giữ chỗ, ghi độ lệch cho lần sau.
+            var frame = new SheetFrame();
+            Assert.Equal(new Vector2(3000, 0), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3000, 0), new Vector2(0, 0), keepUnknown: true));
+            Assert.Equal(new Vector2(3100, 0), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3000, 0), new Vector2(100, 0), keepUnknown: true));
+
+            // Đổi khổ / tỷ lệ khung cũ chưa ghi → đặt đúng chỗ hình muốn.
+            var resized = new SheetFrame();
+            Assert.Equal(new Vector2(-500, 10), SheetRules.PlaceKeepingUserOffset(resized, new Vector2(3000, 0), new Vector2(-500, 10)));
+        }
+
+        [Fact]
+        public void Sheet_Frame_Placed_Is_Optional_In_Old_Data_And_Round_Trips()
+        {
+            SheetFrame old = SheetStorage.Sheets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(SheetStorage.SheetType, 1, "{\"id\":\"a\",\"paper\":\"A3\",\"scale\":50}"));
+            Assert.False(old.Placed);
+
+            var frame = new SheetFrame { Placed = true, PlacedX = 12.5, PlacedY = -3 };
+            SheetFrame back = SheetStorage.Sheets.Unwrap(SheetStorage.Sheets.Wrap(frame));
+            Assert.True(back.Placed);
+            Assert.Equal(12.5, back.PlacedX);
+            Assert.Equal(-3, back.PlacedY);
+            Assert.Equal(1, SheetStorage.Sheets.CurrentVersion); // trường thêm tùy chọn — không tăng schema (bản cài cũ vẫn đọc được)
+        }
 
         [Fact]
         public void Size_Is_Paper_Times_Scale()

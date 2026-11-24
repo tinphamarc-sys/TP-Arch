@@ -164,6 +164,8 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - B6c3c (23/11): `DetailView.PlanScale` = tỷ lệ KHUNG; `FillDetail` trong `AtScale(DetailRules.FrameScale)`, dim trục = `AddDetailDim` (dim thật kiểu dim của khung, `Dimlfac` = 1/k),
   chú thích chép thu `DetailRules.CopyRatio` qua `ScaleCopiedAnnotations`; `CollectSources` bỏ lưới / trục / bóng. `PlanSheetContent` nhận khung trích đoạn + tính lại trích đoạn trong
   khung khi đổi tỷ lệ (`RescaleDetails`, mở ghi qua `ViewUpdater.WritableFrame` — bỏ bản COPY / sửa chưa quét). Khung bao trích đoạn: `DetailExtents` (bỏ bản chép lồng đã XCLIP).
-- Viền mặt bằng phòng (24/11, spec room-deploy câu 8 mục B6c): Core `RoomDeployRules.Border` (nguồn `BorderSourceKind`, khóa `{hình}/B`, không giữ như nét sửa tay — `RemoveLoose`),
+- Viền mặt bằng phòng (24/11, spec room-deploy câu 8 mục B6c): Core `RoomDeployRules.Border` (nguồn `BorderSourceKind`, khóa `{hình}/B`; sửa tay giữ, chỉ bỏ khi `UpdateRoomDeploy(discardBorder)` — đổi nét đứt / tỷ lệ),
   đường cắt = `DeployMarkupRules.Boundary` cả khi tầng chưa đóng (nét cắt `PolygonClip.SegmentInPolygon`), hàng dim `RoomDeployRules.DimRows`. Đổi nét đứt ở mini panel →
   `UpdateRoomDeploy` sau `RedrawMarkup`. `DeploySheetContent.IsViewBorder` cho module Bộ bản vẽ mở bảng khổ / tỷ lệ khi bấm viền.
+- Tự do dời (24/11): dim triển khai gốc gióng = `DimLine.Foot`; ATTDEF hiện của `ViewRenderer.AddAttribute` KHÔNG khóa vị trí; vẽ lại block có thuộc tính người dùng có thể dời → đọc
+  `ToolBlocks.MovedAttributes` TRƯỚC khi đổi block / Scale rồi truyền vào `SetAttributes`. `DeploySheetSync.Matches` so với `SheetFrame.Placed` (chỗ tool đặt), không với chỗ khung đang nằm.

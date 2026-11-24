@@ -224,7 +224,8 @@ namespace TPArch.Module.Project.Services
         /// Vẽ lại tại chỗ neo (dời neo → cả bộ dời). Nét người dùng sửa tay (vân tay khác) được giữ, trừ khi <paramref name="discardEdits"/>. Bộ cũ (một block — TK2) tự chuyển
         /// sang neo + nét rời. Phòng đã xóa → giữ hình cũ + cảnh báo.
         /// </summary>
-        public bool UpdateRoomDeploy(BlockReference reference, RoomDeploy deploy, bool discardEdits = false)
+        /// <param name="discardBorder">Người dùng vừa đổi chính viền (kiểu nét đứt, tỷ lệ khung) → viền dời / sửa tay vẽ lại theo cái mới; nét sửa tay khác vẫn giữ.</param>
+        public bool UpdateRoomDeploy(BlockReference reference, RoomDeploy deploy, bool discardEdits = false, bool discardBorder = false)
         {
             RoomDeploySource? source = ReadDeploySource(deploy);
             if (source is null)
@@ -249,7 +250,7 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits);
+            Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits, discardBorder);
             int replaced = DropReplacedEdits(drawing, kept, source);
             if (replaced > 0)
             {
@@ -260,6 +261,8 @@ namespace TPArch.Module.Project.Services
             {
                 Warnings.Add($"{RoomDeployRules.RoomTitle(source.Room, deploy)}: giữ {kept.Count} nét đã sửa tay (Triển khai phòng › Cập nhật › \"Vẽ lại cả nét sửa tay\" để bỏ).");
             }
+
+            Dictionary<string, Autodesk.AutoCAD.Geometry.Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // tên / tỷ lệ người dùng dời riêng → giữ (24/11)
 
             // Bộ cũ (TK2: cả bộ trong block) hoặc block dùng chung → block neo riêng, sạch.
             var current = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
@@ -274,7 +277,7 @@ namespace TPArch.Module.Project.Services
             Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing);
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
-            ToolBlocks.SetAttributes(_tr, reference, values);
+            ToolBlocks.SetAttributes(_tr, reference, values, moved);
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
             MarkUnhandledSections(deploy);
             handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
@@ -346,7 +349,7 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Xóa các nét cũ của bộ; nét đã sửa tay (vân tay khác) → giữ, trả khóa → handle.</summary>
-        private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits)
+        private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits, bool discardBorder = false)
         {
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
             foreach (long handle in deploy.Handles)
@@ -362,8 +365,9 @@ namespace TPArch.Module.Project.Services
                     continue; // không phải nét của bộ này (đã đổi / dán từ chỗ khác), hoặc nét TRONG định nghĩa block (bản vẽ bị lỗi trước 08/11) — không xóa
                 }
 
-                // Viền trích đoạn: luôn vẽ lại (lỡ kéo grip lúc bấm mở bảng khổ / tỷ lệ không được giữ viền sai cỡ — 24/11).
-                if (!discardEdits && tag.SourceKind != RoomDeployRules.BorderSourceKind && tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !kept.ContainsKey(tag.Key))
+                // Mọi nét sửa tay (kể cả viền mặt bằng) giữ — người dùng 24/11: tự do dời, tool không tự phục hồi.
+                if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind)
+                    && tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !kept.ContainsKey(tag.Key))
                 {
                     kept[tag.Key] = handle;
                     continue;
@@ -527,7 +531,8 @@ namespace TPArch.Module.Project.Services
                     {
                         Vector2 a = captured.A + o;
                         Vector2 b = captured.B + o;
-                        var dimension = new RotatedDimension((b - a).Angle, a.ToPoint3d(), b.ToPoint3d(), ((a + b) / 2).ToPoint3d(), string.Empty, style);
+                        // Gốc gióng ở chân (về phía hình — quy chuẩn dim tự động, 24/11); đường dim vẫn ở hàng của nó.
+                        var dimension = new RotatedDimension((b - a).Angle, (a + captured.Foot).ToPoint3d(), (b + captured.Foot).ToPoint3d(), ((a + b) / 2).ToPoint3d(), string.Empty, style);
                         Append(space, dimension, DeployLayer(DeployLayers.Dim));
                         dimension.DimensionStyle = style; // SetDatabaseDefaults đặt về kiểu hiện hành
                         dimension.Dimtix = true;
@@ -1377,7 +1382,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|vien2411:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
+            sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
                 sb.Append("|g:").Append(group.Key).Append('=').Append(group.Value); // đóng / trả block tầng → vẽ lại theo cách mới (B4)

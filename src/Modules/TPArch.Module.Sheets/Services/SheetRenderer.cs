@@ -70,15 +70,24 @@ namespace TPArch.Module.Sheets.Services
             SheetDrawing drawing = SheetRules.Frame(sheet, _info);
             ObjectId blockId = EnsureSheetBlock(sheet);
             ObjectId oldId = reference.BlockTableRecord;
+            Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // chữ khung tên người dùng đã dời → giữ (24/11), đọc TRƯỚC khi đổi block / Scale
             if (oldId != blockId)
             {
+                // Độ lệch đo theo đơn vị trong block: block cỡ thật cũ (TPA_KHUNG_A3N_25) khác đơn vị block cỡ giấy → chuyển block lần đầu đặt lại chữ theo ô; đổi khổ / hướng
+                // giữa hai block cỡ giấy (cùng mm giấy) thì giữ.
+                string oldName = ((BlockTableRecord)_tr.GetObject(oldId, OpenMode.ForRead)).Name;
+                if (!SheetObjects.IsPaperBlock(oldName))
+                {
+                    moved.Clear();
+                }
+
                 reference.BlockTableRecord = blockId;
                 ToolBlocks.PurgeUnused(_tr, oldId, SheetObjects.BlockPrefix); // block cỡ thật cũ (TPA_KHUNG_A3N_25) không còn ai dùng → xóa
             }
 
             reference.ScaleFactors = InsertScale(sheet, reference.ScaleFactors); // Scale = tỷ lệ, giữ dấu lật — trước SetAttributes (thuộc tính theo biến đổi bản chèn)
 
-            ToolBlocks.SetAttributes(_tr, reference, SheetObjects.Values(drawing));
+            ToolBlocks.SetAttributes(_tr, reference, SheetObjects.Values(drawing), moved);
             EnvelopeStore.Write(_tr, reference, SheetStorage.Sheets.Wrap(sheet));
             Fingerprints.Stamp(_tr, reference, sheet.Id, BimKinds.Sheet);
             reference.RecordGraphicsModified(true);
@@ -106,6 +115,7 @@ namespace TPArch.Module.Sheets.Services
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             if (table.Has(name) && !table[name].IsErased)
             {
+                Unlock(table[name]); // block khung vẽ trước 24/11: ô khóa vị trí → mở để dời được
                 return table[name];
             }
 
@@ -171,6 +181,19 @@ namespace TPArch.Module.Sheets.Services
             }
         }
 
+        /// <summary>Mở khóa vị trí các ô (ATTDEF) của block khung có sẵn — bản chèn tạo sau nhận cờ mới; bản chèn cũ nhận khi vẽ lại (SetAttributes chép từ ATTDEF).</summary>
+        private void Unlock(ObjectId blockId)
+        {
+            foreach (ObjectId id in (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead))
+            {
+                if (_tr.GetObject(id, OpenMode.ForRead) is AttributeDefinition definition && definition.LockPositionInBlock)
+                {
+                    definition.UpgradeOpen();
+                    definition.LockPositionInBlock = false;
+                }
+            }
+        }
+
         /// <summary>Ô giá trị khung tên → thuộc tính HIỆN (chân trái hoặc căn giữa như chữ cũ).</summary>
         private void AddAttribute(BlockTableRecord block, SheetText item, ObjectId layer)
         {
@@ -180,7 +203,7 @@ namespace TPArch.Module.Sheets.Services
                 Prompt = SheetAttributeTags.Prompt(item.Key),
                 TextString = string.Empty,
                 Height = item.Height,
-                LockPositionInBlock = true,
+                LockPositionInBlock = false, // người dùng kéo grip / MOVE riêng từng ô được (24/11) — tool giữ chỗ dời
             };
             attribute.SetDatabaseDefaults(_db);
             attribute.LayerId = layer;

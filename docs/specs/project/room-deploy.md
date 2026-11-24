@@ -569,6 +569,17 @@ Chặng con:
    Đã thử AutoCAD 2021 (bản sao Test_B6m, tầng chưa đóng): ⟳ → viền layer TPA_TK_VIEN DASHED tỉ lệ nét 10 dày 12,5 như nét đứt gốc, dim hàng 1 cách viền 350, hàng 2 = trục (5000 /
    4000), bóng ngoài, mỗi phía 2 hàng; bấm viền → bảng "Khung bản vẽ BV-01" → 1:100 → vẽ lại đúng thứ tự, bảng vẫn mở. Chưa thử: tầng đã đóng block, đổi nét đứt ở mini panel,
    phòng chữ L.
+9. **Chân dim theo quy chuẩn + tự do dời trong khung** (người dùng 24/11, ảnh góc trục A-1 mặt bằng phòng: "đồng bộ chân dim theo quy chuẩn, yêu cầu tool cho phép người dùng tự do
+   move tự do các đối tượng trong khung tên, kể cả khung tên, không được khóa hoặc tự phục hồi thao tác làm cứng nhắc trong việc vẽ của người dùng"):
+   - chân đường gióng như dim tự động (24/10): gốc gióng lùi 1 khoảng hàng về phía hình — hàng 1 chạm viền, hàng sau chạm hàng trước (Core `DimLine.Foot`); mặt cắt: hàng đầu
+     chạm mép hình;
+   - khung bản vẽ: dời tay thì giữ — module đặt lại khung (hình đổi cỡ / tỷ lệ) giữ ĐỘ LỆCH người dùng đã dời (`SheetFrame.Placed`, Core `SheetRules.PlaceKeepingUserOffset`);
+     khung vẽ trước bản này chưa ghi chỗ đặt: chỉ dời → giữ chỗ hiện tại;
+   - chữ trong khung tên, tên hình / tỷ lệ, chữ cos: ô KHÔNG còn khóa vị trí (kéo grip từng ô được); vẽ lại giữ độ lệch so với ô (`ToolBlocks.MovedAttributes`), đổi tỷ lệ / khổ
+     vẫn đúng chỗ tương đối. Khung đang lật (MIRROR) và lần chuyển khung cũ cỡ thật → block cỡ giấy: đặt lại theo ô (một lần);
+   - nét của bộ (dim, viền, chữ, ký hiệu) dời tay → giữ như trước (TK6); viền dời tay chỉ vẽ lại khi người dùng đổi chính nó (kiểu nét đứt ở mini panel, tỷ lệ khung).
+   Đã thử AutoCAD 2021 (bản sao Test_B6m): chân gióng hàng 1 tại viền, hàng 2 tại hàng 1; dời khung +3000 / dim / viền / chữ TEN_BAN_VE → giữ qua TPA_SHEET_SYNC,
+   TPA_ROOM_DEPLOY_SYNC, ⟳; đổi 1:100 → khung = chỗ tool đặt + 3000, chữ đúng chỗ tương đối; khung cũ dời trước ⟳ đầu → giữ; ô khung tên mở khóa sau đồng bộ.
 
 Chặng con (mỗi chặng một PR, thử được riêng):
 

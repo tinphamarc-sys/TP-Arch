@@ -33,6 +33,9 @@ namespace TPArch.Module.Sheets.Services
                 Paper = paper,
                 Landscape = landscape,
                 Scale = scale > 0 ? scale : 100,
+                Placed = true, // chỗ module đặt — người dùng dời khung sau đó thì tool giữ độ lệch (24/11)
+                PlacedX = originX,
+                PlacedY = originY,
             };
             long handle = SheetsCommands.CreateDirect(doc.Database, sheet, new Point3d(originX, originY, 0));
             _service.Refresh();
