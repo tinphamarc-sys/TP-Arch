@@ -555,6 +555,20 @@ Chặng con:
    trao đổi lần trước") — block khung `TPA_KHUNG_A3N` vẽ cỡ giấy (420 × 297), bản chèn Scale X = Y = Z = tỷ lệ (1:25 → 25), co giãn đều; sửa Scale X = đổi tỷ lệ khung (hình bên
    trong vẽ lại theo, như bảng nhỏ). Spec interop "Khung bản vẽ". Đã thử AutoCAD 2021: ⟳ chuyển 5 khung cũ sang `TPA_KHUNG_A3N` Scale 25 / 50 (cỡ, chữ giữ nguyên, block cũ
    xóa); SCALE ×2 (quanh góc trái dưới / góc phải trên) khung 1:50 của bộ triển khai → 1:100, bộ vẽ lại.
+8. **Viền trích đoạn mặt bằng phòng = nét đứt mặt bằng gốc** (người dùng 24/11, ảnh mặt bằng phòng P1 có viền nét đứt bo góc bao NGOÀI cả dim + bóng trục: "Viền yêu cầu có
+   các thông số y chang với viền của mặt bằng gốc, chỉ thay đổi độ dày, khoàng hở theo tỉ lệ, tỉ lệ từng khung trích đoạn có thể được tự thay đổi khi click vào viền bao trích
+   đoạn, thứ tự theo quy tắc đã thống nhất, viền bao cách tường sau đó tới các lớp dim, tới bóng trục, trường hợp chỉ có 2 lưới cột thì chỉ cần 2 lớp dim"):
+   - viền nằm ĐÚNG đường bao cắt = nét đứt bao phòng của mặt bằng gốc (cùng "Cách tường", bo góc, layer, kiểu nét, màu); độ dày = mm giấy × tỷ lệ hình, tỉ lệ nét "Tự" theo
+     tỷ lệ hình (số gõ tay × tỷ lệ hình ÷ tỷ lệ nét đứt gốc). Nét đứt gốc ẩn → viền ẩn. Đổi nét đứt ở mini panel → mặt bằng triển khai vẽ lại theo. Viền bao toàn hình (TK11)
+     không còn cho mặt bằng / mặt bằng kịch bản (bảng Triển khai chỉ còn chọn viền cho mặt cắt). Áp cả mặt bằng theo block nhóm (XCLIP) lẫn tầng chưa đóng block (nét cắt theo
+     đường bao — trước: khung chữ nhật nới 150; hatch vẫn theo khung bao của đường bao, đồ theo tâm trong đường bao);
+   - thứ tự từ tường ra: viền → hàng dim 1 cách 1d → mỗi hàng +1d → đầu nét trục cách hàng ngoài cùng 1d → bóng (d = 7 mm giấy, như B4 — nay cả khi tầng chưa đóng block);
+   - hàng dim theo quy tắc dim tự động 24/10: chi tiết (mặt tường · mép trong · cửa) → trục → tổng (trục đầu → cuối); chỉ 2 trục → bỏ hàng tổng (2 hàng); không trục → chi tiết
+     + tổng mặt ngoài. Bỏ hàng thông thủy riêng (chi tiết đã có mép trong);
+   - bấm viền → bảng nhỏ khổ / tỷ lệ của khung chứa hình (như bấm khung tên); đổi xong khung được chọn lại, bảng giữ mở. Khung chung nhiều hình → đổi cả khung (như cũ).
+   Đã thử AutoCAD 2021 (bản sao Test_B6m, tầng chưa đóng): ⟳ → viền layer TPA_TK_VIEN DASHED tỉ lệ nét 10 dày 12,5 như nét đứt gốc, dim hàng 1 cách viền 350, hàng 2 = trục (5000 /
+   4000), bóng ngoài, mỗi phía 2 hàng; bấm viền → bảng "Khung bản vẽ BV-01" → 1:100 → vẽ lại đúng thứ tự, bảng vẫn mở. Chưa thử: tầng đã đóng block, đổi nét đứt ở mini panel,
+   phòng chữ L.
 
 Chặng con (mỗi chặng một PR, thử được riêng):
 

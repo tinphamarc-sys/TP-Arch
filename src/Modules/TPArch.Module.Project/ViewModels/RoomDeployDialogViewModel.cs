@@ -1044,9 +1044,9 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Danh sách hình chọn viền theo các hình đang có (giữ dấu chọn theo khóa).</summary>
         private void SyncFrameTargets()
         {
-            var wanted = new List<(string Key, string Name)> { ("plan", "Mặt bằng") };
+            // Mặt bằng (và mặt bằng kịch bản) không còn viền bao toàn hình: viền = nét đứt tại đường bao cắt, như mặt bằng gốc (24/11).
+            var wanted = new List<(string Key, string Name)>();
             wanted.AddRange(Elevations.Where(e => e.Enabled && e.Name.Length > 0).Select(e => (e.Name, "Mặt cắt " + e.Name)));
-            wanted.AddRange(PlanTemplates.Where(t => t.IsChecked).Select(t => (t.Id, t.Name)));
             if (wanted.Select(w => w.Key).SequenceEqual(FrameTargets.Select(t => t.Key)))
             {
                 return;

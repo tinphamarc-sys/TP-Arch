@@ -125,6 +125,22 @@ namespace TPArch.Module.Project.Services
             });
         }
 
+        /// <summary>Viền trích đoạn mặt bằng của bộ (nét có thẻ nguồn <see cref="RoomDeployRules.BorderSourceKind"/> — 24/11). Chỉ đọc (OpenCloseTransaction, không khóa).</summary>
+        public bool IsViewBorder(long entityHandle)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || entityHandle == 0)
+            {
+                return false;
+            }
+
+            Database db = doc.Database;
+            return doc.ReadOnly(tr =>
+                db.TryGetObjectId(new Handle(entityHandle), out ObjectId id) && !id.IsErased
+                && tr.GetObject(id, OpenMode.ForRead) is Curve curve
+                && DeployRepresentation.Read(curve) is DeployTag tag && tag.SourceKind == RoomDeployRules.BorderSourceKind);
+        }
+
         public SheetContentResult? Apply(long sheetHandle, string paper, bool landscape, double scale, bool auto)
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;

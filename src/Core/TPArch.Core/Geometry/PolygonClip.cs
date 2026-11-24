@@ -22,6 +22,106 @@ namespace TPArch.Core.Geometry
             return result.Count >= 3 && Math.Abs(Polyline2.SignedArea(result)) > 1e-6 ? result : new List<Vector2>();
         }
 
+        /// <summary>
+        /// Các phần đoạn thẳng nằm trong đa giác đơn BẤT KỲ (lồi / lõm — đường bao bo góc của phòng chữ L…): cắt tại giao với từng cạnh, giữ khúc có trung điểm ở trong
+        /// (chẵn lẻ) hoặc nằm đúng trên cạnh (trong <see cref="Tolerance.Length"/>), khúc liền nhau gộp lại, bỏ khúc ngắn hơn <paramref name="minLength"/>. Đa giác &lt; 3 đỉnh
+        /// → rỗng.
+        /// </summary>
+        public static List<Segment2> SegmentInPolygon(Segment2 segment, IReadOnlyList<Vector2> polygon, double minLength = 1e-6)
+        {
+            var result = new List<Segment2>();
+            int n = polygon?.Count ?? 0;
+            if (n < 3)
+            {
+                return result;
+            }
+
+            var ts = new List<double> { 0, 1 };
+            for (int i = 0; i < n; i++)
+            {
+                var edge = new Segment2(polygon![i], polygon[(i + 1) % n]);
+                if (segment.TryIntersectLines(edge, out Vector2 _, out double t, out double e) && t > 0 && t < 1 && e >= -1e-9 && e <= 1 + 1e-9)
+                {
+                    ts.Add(t);
+                }
+            }
+
+            ts.Sort();
+            Vector2 d = segment.Vector;
+            double? openT = null;
+            double lastT = 0;
+            for (int i = 0; i + 1 < ts.Count; i++)
+            {
+                double t0 = ts[i];
+                double t1 = ts[i + 1];
+                if (t1 - t0 < 1e-12)
+                {
+                    continue;
+                }
+
+                Vector2 mid = segment.Start + (d * ((t0 + t1) / 2));
+                bool inside = Contains(polygon!, mid) || OnEdge(polygon!, mid);
+                if (inside && openT is null)
+                {
+                    openT = t0;
+                }
+                else if (!inside && openT is double start)
+                {
+                    Add(start, t0);
+                    openT = null;
+                }
+
+                lastT = t1;
+            }
+
+            if (openT is double open)
+            {
+                Add(open, lastT);
+            }
+
+            return result;
+
+            void Add(double a, double b)
+            {
+                var piece = new Segment2(segment.Start + (d * a), segment.Start + (d * b));
+                if (piece.Length >= minLength)
+                {
+                    result.Add(piece);
+                }
+            }
+        }
+
+        private static bool OnEdge(IReadOnlyList<Vector2> polygon, Vector2 p)
+        {
+            for (int i = 0; i < polygon.Count; i++)
+            {
+                if (new Segment2(polygon[i], polygon[(i + 1) % polygon.Count]).DistanceTo(p) <= Tolerance.Length)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Điểm nằm trong đa giác đơn (tia ngang, chẵn lẻ). Điểm đúng trên cạnh: không xác định.</summary>
+        public static bool Contains(IReadOnlyList<Vector2> polygon, Vector2 p)
+        {
+            bool inside = false;
+            int n = polygon?.Count ?? 0;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                Vector2 a = polygon![i];
+                Vector2 b = polygon[j];
+                if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < ((b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y)) + a.X)
+                {
+                    inside = !inside;
+                }
+            }
+
+            return inside;
+        }
+
         /// <summary>Phần đoạn thẳng nằm trong khung (Liang–Barsky); null = ngoài hẳn hoặc còn quá ngắn.</summary>
         public static Segment2? Segment(Segment2 segment, double x0, double y0, double x1, double y1, double minLength = 1e-6)
         {

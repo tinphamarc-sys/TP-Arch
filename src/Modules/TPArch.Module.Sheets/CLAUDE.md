@@ -31,6 +31,8 @@ Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên 
 - Tự do đổi khổ / tỷ lệ (người dùng chốt 23/11): `TPA_SHEET_SETUP` bật `SheetsRuntime.AdoptPendingEdits` (try/finally) → `UpdateDirect` gặp khung có chữ sửa tay chưa đồng bộ thì nhận
   (`SheetEditSync.Collect/Apply` + `Rewrite` giới hạn khung đó, như TPA_SHEET_SYNC) rồi đổi, trả `adopted`; ngoài lệnh này (⟳, đồng bộ bộ triển khai) vẫn không tự nhận. Không thêm
   đường từ chối mới cho khổ / tỷ lệ — chỉ cảnh báo.
+- Bấm viền hình (24/11): `SheetService.Evaluate` — chọn MỘT đối tượng không phải khung → `ISheetContent.IsViewBorder` (module sở hữu, chỉ đọc) → khung chứa tâm viền →
+  `SheetSelected` (`PickedBorder`); `TPA_SHEET_SETUP` đổi xong chọn lại khung (viền bị vẽ lại) để bảng nhỏ không đóng.
 - Khung tên theo quy chuẩn ký hiệu (23/11): block `TPA_KHUNG_<khổ><N/D>` cỡ giấy (`SheetRules.PaperFrame`), `BlockScaling.Uniform`, bản chèn Scale = tỷ lệ (giữ dấu lật) — `SheetRenderer`.
   KHÔNG đọc kích thước khung từ block / extents — luôn từ dữ liệu (`SheetRules.Size`). Scale sửa tay = tỷ lệ mới: `SheetEditSync.ScaleEdits / HasScaleEdit` (Core
   `SheetObjects.ScaleFromInsert`), `RunSheetSync` ghi tỷ lệ mới trong `Rewrite` rồi gọi `ISheetContent.Apply` cho hình bên trong; `Rewrite` coi Scale sửa tay chưa quét là sửa chờ.

@@ -104,6 +104,11 @@ namespace TPArch.Module.Sheets.Commands
                 }
 
                 service.Refresh();
+                if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId frameId) && !frameId.IsErased)
+                {
+                    ed.SetImpliedSelection(new[] { frameId }); // mở từ viền hình: viền vừa vẽ lại (đối tượng mới) → giữ panel bằng cách chọn khung (24/11)
+                }
+
                 SheetsRuntime.Panel?.Reload();
                 if (!done && !warn)
                 {

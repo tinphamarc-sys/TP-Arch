@@ -362,7 +362,8 @@ namespace TPArch.Module.Project.Services
                     continue; // không phải nét của bộ này (đã đổi / dán từ chỗ khác), hoặc nét TRONG định nghĩa block (bản vẽ bị lỗi trước 08/11) — không xóa
                 }
 
-                if (!discardEdits && tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !kept.ContainsKey(tag.Key))
+                // Viền trích đoạn: luôn vẽ lại (lỡ kéo grip lúc bấm mở bảng khổ / tỷ lệ không được giữ viền sai cỡ — 24/11).
+                if (!discardEdits && tag.SourceKind != RoomDeployRules.BorderSourceKind && tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !kept.ContainsKey(tag.Key))
                 {
                     kept[tag.Key] = handle;
                     continue;
@@ -490,7 +491,8 @@ namespace TPArch.Module.Project.Services
             foreach (DeployPolyline polyline in view.Polylines.Where(p => !(sectionBlock && SectionBlockRules.InBlock(p))))
             {
                 DeployPolyline captured = polyline;
-                Put($"{key}/P/{index++}", polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale), captured));
+                string itemKey = polyline.Source.Kind == RoomDeployRules.BorderSourceKind ? $"{key}/B" : $"{key}/P/{index++}"; // viền: khóa cố định (không theo thứ tự)
+                Put(itemKey, polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale), captured));
             }
 
             if (view.Frame != null)
@@ -1161,6 +1163,7 @@ namespace TPArch.Module.Project.Services
                 WallMargin = WallMargin(world, allWalls),
                 LevelName = level?.Name ?? string.Empty,
                 GroupBlocks = source.GroupBlocks.Keys.ToList(),
+                MarkupScale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100, // = RoomDeployMarkupRenderer.MarkupScale (nét đứt mặt bằng gốc)
             };
 
             source.TemplateList = ViewTemplateStore.Read(_tr, _db, out _);
@@ -1374,6 +1377,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
+            sb.Append("|vien2411:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
                 sb.Append("|g:").Append(group.Key).Append('=').Append(group.Value); // đóng / trả block tầng → vẽ lại theo cách mới (B4)

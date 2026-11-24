@@ -516,6 +516,12 @@ namespace TPArch.Core.Project
         /// cắt theo đường bao (<see cref="RoomViewDrawing.Clip"/>), nét tường / đồ chỉ để xem trước; rỗng = vẽ nét như cũ.
         /// </summary>
         public List<string> GroupBlocks { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Tỷ lệ nét đứt bao phòng trên mặt bằng gốc (tỷ lệ bản vẽ ở ⚙ Cài đặt) — viền trích đoạn theo block nhóm mang tỉ lệ nét tay của nét đứt đổi theo tỷ lệ hình (24/11);
+        /// 0 = không biết (giữ nguyên số tay).
+        /// </summary>
+        public double MarkupScale { get; set; }
     }
 
     /// <summary>Một hình trong khung triển khai (toạ độ cục bộ; vị trí trong khung = điểm + <see cref="Offset"/>).</summary>
@@ -703,6 +709,12 @@ namespace TPArch.Core.Project
         /// nét đứt) → hàng dim 1 cách 1d → mỗi hàng sau +1d → đầu nét trục (bóng) cách hàng dim ngoài cùng 1d (người dùng chốt 11/11, ADR-0022 câu 5).
         /// </summary>
         public const double LayerSpacingPaper = 7;
+
+        /// <summary>
+        /// Nguồn (<see cref="DeploySource.Kind"/>) của viền trích đoạn mặt bằng theo block nhóm — nét đứt y hệt nét đứt bao phòng trên mặt bằng gốc, nằm ĐÚNG đường bao cắt
+        /// (người dùng 24/11). Bấm nét này = mở bảng nhỏ khổ / tỷ lệ của khung chứa hình (<c>ISheetContent.IsViewBorder</c>).
+        /// </summary>
+        public const string BorderSourceKind = "border";
 
         /// <summary>Tỷ lệ chuẩn thử khi tự chọn tỷ lệ (lớn → nhỏ).</summary>
         public static readonly IReadOnlyList<double> StandardScales = new double[] { 20, 25, 30, 50, 75, 100 };
@@ -1353,28 +1365,24 @@ namespace TPArch.Core.Project
             Func<Vector2, (double A, double B)> ab = p => ((p - o).Dot(u), (p - o).Dot(v));
             Func<double, double, Vector2> fromAb = (a, b) => (u * a) + (v * b);
 
-            // Khung cắt: hình chữ nhật theo trục phòng, nới ra ngoài mặt tường. Theo block nhóm (B4): khung bao của đường bao cắt ôm hình phòng.
-            double margin = Math.Max(0, input.WallMargin) + 150;
-            List<(double A, double B)> roomAb = analysis.Points.Select(ab).ToList();
-            double a0 = roomAb.Min(p => p.A) - margin;
-            double a1 = roomAb.Max(p => p.A) + margin;
-            double b0 = roomAb.Min(p => p.B) - margin;
-            double b1 = roomAb.Max(p => p.B) + margin;
+            // Đường bao cắt = nét đứt bao phòng của mặt bằng gốc (hình phòng nới ra mặt ngoài tường + "Cách tường", bo góc — mm giấy × tỷ lệ hình). Theo block nhóm (B4):
+            // XCLIP các bản chèn; vẽ nét (tầng chưa đóng): nét cắt theo đường bao (24/11 — trước: khung chữ nhật nới 150), hatch theo khung bao của nó.
             bool grouped = input.GroupBlocks.Count > 0;
             double spacing = LayerSpacingPaper * scale;
-            var clipPath = new List<Vector2>();
+            DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
+            DeployPolyline boundary = DeployMarkupRules.Boundary(analysis.Points.Select(local).ToList(), input.WallMargin, markup.OffsetPaper * scale, markup.RadiusPaper * scale);
+            boundary.Kind = DeployStroke.Frame;
+            List<Vector2> clipPath = DeployMarkupRules.Flatten(boundary, scale * 0.05);
             if (grouped)
             {
-                DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
-                view.Clip = DeployMarkupRules.Boundary(analysis.Points.Select(local).ToList(), input.WallMargin, markup.OffsetPaper * scale, markup.RadiusPaper * scale);
-                view.Clip.Kind = DeployStroke.Frame;
-                clipPath = DeployMarkupRules.Flatten(view.Clip, scale * 0.05);
-                List<(double A, double B)> clipAb = clipPath.Select(p => (p.Dot(u), p.Dot(v))).ToList();
-                a0 = clipAb.Min(p => p.A);
-                a1 = clipAb.Max(p => p.A);
-                b0 = clipAb.Min(p => p.B);
-                b1 = clipAb.Max(p => p.B);
+                view.Clip = boundary;
             }
+
+            List<(double A, double B)> clipAb = clipPath.Select(p => (p.Dot(u), p.Dot(v))).ToList();
+            double a0 = clipAb.Min(p => p.A);
+            double a1 = clipAb.Max(p => p.A);
+            double b0 = clipAb.Min(p => p.B);
+            double b1 = clipAb.Max(p => p.B);
             List<Vector2> ClipPoly(IEnumerable<Vector2> polygonLocal)
             {
                 List<Vector2> inAb = polygonLocal.Select(p => new Vector2(p.Dot(u), p.Dot(v))).ToList();
@@ -1384,9 +1392,21 @@ namespace TPArch.Core.Project
             void AddSeg(Segment2 segLocal, DeployStroke kind, DeploySource source)
             {
                 var s = new Segment2(new Vector2(segLocal.Start.Dot(u), segLocal.Start.Dot(v)), new Vector2(segLocal.End.Dot(u), segLocal.End.Dot(v)));
-                if (PolygonClip.Segment(s, a0, b0, a1, b1, 0.5) is Segment2 c)
+                if (!(PolygonClip.Segment(s, a0, b0, a1, b1, 0.5) is Segment2 c))
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(fromAb(c.Start.X, c.Start.Y), fromAb(c.End.X, c.End.Y)), kind, source, previewOnly: grouped));
+                    return;
+                }
+
+                var inBox = new Segment2(fromAb(c.Start.X, c.Start.Y), fromAb(c.End.X, c.End.Y));
+                if (grouped)
+                {
+                    view.Lines.Add(new DeployLine(inBox, kind, source, previewOnly: true)); // xem trước — XCLIP lo phần cắt
+                    return;
+                }
+
+                foreach (Segment2 piece in PolygonClip.SegmentInPolygon(inBox, clipPath, 0.5))
+                {
+                    view.Lines.Add(new DeployLine(piece, kind, source));
                 }
             }
 
@@ -1547,9 +1567,9 @@ namespace TPArch.Core.Project
 
                     Vector2 c = Polyline2.Centroid(footprint);
                     (double ca, double cb) = (c.Dot(u), c.Dot(v));
-                    if (ca < a0 || ca > a1 || cb < b0 || cb > b1)
+                    if (ca < a0 || ca > a1 || cb < b0 || cb > b1 || !PolygonClip.Contains(clipPath, c))
                     {
-                        continue;
+                        continue; // tâm ngoài đường bao (phòng chữ L, góc bo) — không chèn
                     }
 
                     if (!grouped)
@@ -1579,8 +1599,7 @@ namespace TPArch.Core.Project
             Vector2[] rect = { fromAb(a0, b0), fromAb(a1, b0), fromAb(a1, b1), fromAb(a0, b1) };
             view.BodyMin = new Vector2(rect.Min(p => p.X), rect.Min(p => p.Y));
             view.BodyMax = new Vector2(rect.Max(p => p.X), rect.Max(p => p.Y));
-            bool framed = deploy.Frame.Applies(view.Key) || (!main && deploy.Frame.Applies("plan"));
-            double gap = t * 1.5;
+            // Viền bao toàn hình (TK11) KHÔNG dùng cho mặt bằng phòng nữa (người dùng 24/11): viền = nét đứt tại đường bao cắt, dim + bóng ở NGOÀI viền.
 
             // Tag phòng + ký hiệu mặt cắt diện tường: né đồ / cửa / cột, không chồng nhau (TK9).
             List<Vector2> roomLocal = analysis.Points.Select(local).ToList();
@@ -1607,34 +1626,26 @@ namespace TPArch.Core.Project
                 }
             }
 
-            // Dim: chuỗi chi tiết (mép ngoài → mép trong → cửa → … ) + tổng, phía dưới và phía trái, ngoài viền. Theo block nhóm: hàng đầu cách đường bao 1d, mỗi hàng +1d.
+            // Thứ tự từ tường ra (ADR-0022 câu 5, người dùng nhắc lại 24/11): viền (đường bao) → hàng dim 1 cách 1d → mỗi hàng +1d → đầu nét trục cách hàng ngoài cùng 1d → bóng.
+            // d = 7 mm giấy. Hàng: chi tiết → trục → tổng (quy tắc dim tự động 24/10); 2 trục → chỉ 2 hàng. Chỉ phía dưới + trái.
             (int bottomRows, int leftRows) = (0, 0);
             if (deploy.ShowDims && main)
             {
-                (bottomRows, leftRows) = grouped
-                    ? PlanDims(view, input, analysis, u, v, o, a0, b0, spacing, spacing, spacing, t)
-                    : PlanDims(view, input, analysis, u, v, o, a0, b0, gap + (t * BottomDimTextRoom), gap, t * 2.8, t);
+                (List<double> axisU, List<double> axisV) = AxisStations(input.Grid, u, v, o, a0, b0, a1, b1, clipPath);
+                (bottomRows, leftRows) = PlanDims(view, input, analysis, u, v, o, a0, b0, spacing, spacing, spacing, t, axisU, axisV);
             }
 
-            // Trục: cắt theo khung, bóng ngoài chuỗi dim. Theo block nhóm: nét trục trong đường bao nằm trong block TRUC — chỉ vẽ đoạn từ đường bao ra bóng, đầu nét cách
-            // hàng dim ngoài cùng 1d.
+            // Trục: bóng ngoài hàng dim. Block nhóm: nét trục trong đường bao nằm trong block TRUC — chỉ vẽ đoạn từ đường bao ra; vẽ nét: cả trục trong khung.
             if (input.Grid != null)
             {
-                if (grouped)
-                {
-                    PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, spacing * (bottomRows + 1), spacing * (leftRows + 1), scale, clipPath);
-                }
-                else
-                {
-                    double reach = gap + (deploy.ShowDims && main ? t * 5.5 : t);
-                    PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, reach, reach, scale, null);
-                }
+                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, spacing * (bottomRows + 1), spacing * (leftRows + 1), scale, clipPath, grouped);
             }
 
-            // Viền bao TOÀN BỘ hình (cả dim, trục, tag) — không cắt ngang đường gióng (TK13); tên hình ở dưới viền.
-            if (framed)
+            // Viền (24/11): ĐÚNG đường bao cắt, nét y hệt nét đứt bao phòng mặt bằng gốc (layer, kiểu nét, màu, bo góc, cách tường) — chỉ độ dày + khoảng hở nét đổi theo
+            // tỷ lệ hình. Nét đứt gốc đang ẩn → viền cũng ẩn.
+            if (!markup.BoxHidden)
             {
-                view.Frame = FrameAround(view, deploy.Frame, t, p => (p.Dot(u), p.Dot(v)), fromAb);
+                view.Polylines.Add(Border(boundary, markup.Line, scale, input.MarkupScale));
             }
 
             if (deploy.ShowTitles)
@@ -1714,7 +1725,7 @@ namespace TPArch.Core.Project
         /// mỗi phía.
         /// </summary>
         private static (int Bottom, int Left) PlanDims(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, Vector2 u, Vector2 v, Vector2 o, double a0, double b0,
-            double bottomGap, double leftGap, double spacing, double t)
+            double bottomGap, double leftGap, double spacing, double t, IReadOnlyList<double> axisU, IReadOnlyList<double> axisV)
         {
             List<(double A, double B)> roomAb = analysis.Points.Select(p => ((p - o).Dot(u), (p - o).Dot(v))).ToList();
             double ra0 = roomAb.Min(p => p.A);
@@ -1739,8 +1750,8 @@ namespace TPArch.Core.Project
             }
 
             double row = b0 - bottomGap;
-            int bottom = Rows(view, Distinct(bottomStations), new List<double> { leftOuter, ra0, ra1, rightOuter }, s => (u * s) + (v * row), v * -1, t, analysis.AxisAngle,
-                spacing);
+            int bottom = Rows(view, Distinct(bottomStations), new List<double> { leftOuter, ra0, ra1, rightOuter }, axisU, s => (u * s) + (v * row), v * -1, t,
+                analysis.AxisAngle, spacing);
 
             // Phía trái (theo v).
             double bottomOuter = rb0 - LayerDepth(shapes, o + (v * rb0) + (u * ((ra0 + ra1) / 2)), -v);
@@ -1758,28 +1769,18 @@ namespace TPArch.Core.Project
             }
 
             double column = a0 - leftGap;
-            int left = Rows(view, Distinct(leftStations), new List<double> { bottomOuter, rb0, rb1, topOuter }, s => (u * column) + (v * s), u * -1, t,
+            int left = Rows(view, Distinct(leftStations), new List<double> { bottomOuter, rb0, rb1, topOuter }, axisV, s => (u * column) + (v * s), u * -1, t,
                 analysis.AxisAngle + (Math.PI / 2), spacing);
             return (bottom, left);
         }
 
         /// <summary>
-        /// Các hàng dim từ trong ra ngoài: chi tiết (có cửa) → thông thủy (mép ngoài · mép trong · mép trong · mép ngoài) → tổng. Hàng trùng hàng trước bị bỏ.
+        /// Các hàng dim từ trong ra ngoài theo quy tắc dim tự động (người dùng chốt 24/10, nhắc lại 24/11) — <see cref="DimRows"/>.
         /// </summary>
-        private static int Rows(RoomViewDrawing view, List<double> detail, List<double> structure, Func<double, Vector2> at, Vector2 outward, double t, double angle, double spacing)
+        private static int Rows(RoomViewDrawing view, List<double> detail, List<double> structure, IReadOnlyList<double> axes, Func<double, Vector2> at, Vector2 outward,
+            double t, double angle, double spacing)
         {
-            List<double> clear = Distinct(structure);
-            var rows = new List<List<double>>();
-            if (detail.Count > clear.Count)
-            {
-                rows.Add(detail);
-            }
-
-            rows.Add(clear);
-            if (clear.Count > 2)
-            {
-                rows.Add(new List<double> { clear[0], clear[clear.Count - 1] });
-            }
+            List<List<double>> rows = DimRows(detail, structure, axes);
 
             for (int i = 0; i < rows.Count; i++)
             {
@@ -1791,11 +1792,135 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Hàng dim mặt bằng triển khai (thuần, từ trong ra): chi tiết → trục → tổng. <paramref name="detail"/> = mọi điểm (mặt ngoài tường, mép trong, mép cửa),
+        /// <paramref name="structure"/> = mặt ngoài · mép trong · mép trong · mặt ngoài (chi tiết khi không có cửa), <paramref name="axes"/> = toạ độ trục thẳng góc phía đó
+        /// (đã lọc theo khung). Trục: ≥ 2 trục. Tổng: trục đầu → trục cuối, bỏ khi chỉ 2 trục (trùng hàng trục — người dùng 24/11: "chỉ có 2 lưới cột thì chỉ cần 2 lớp dim");
+        /// chưa đủ 2 trục: mặt ngoài → mặt ngoài.
+        /// </summary>
+        public static List<List<double>> DimRows(IReadOnlyList<double> detail, IReadOnlyList<double> structure, IReadOnlyList<double> axes)
+        {
+            List<double> clear = Distinct(structure ?? Array.Empty<double>());
+            List<double> all = Distinct(detail ?? Array.Empty<double>());
+            List<double> first = all.Count > clear.Count ? all : clear;
+            List<double> grid = Distinct(axes ?? Array.Empty<double>());
+            var rows = new List<List<double>>();
+            if (first.Count >= 2)
+            {
+                rows.Add(first);
+            }
+
+            if (grid.Count >= 2)
+            {
+                rows.Add(grid);
+                if (grid.Count > 2)
+                {
+                    rows.Add(new List<double> { grid[0], grid[grid.Count - 1] });
+                }
+            }
+            else if (first.Count > 2)
+            {
+                rows.Add(new List<double> { first[0], first[first.Count - 1] });
+            }
+
+            return rows;
+        }
+
+        /// <summary>
+        /// Toạ độ (theo khung u / v của hình) các trục THẲNG GÓC cạnh hình đi qua khung: U = trục dọc (dim phía dưới), V = trục ngang (dim bên trái). <paramref name="clip"/>
+        /// ≠ null → trục phải cắt đường bao (như bóng của <see cref="PlanAxes"/>). Trục cung / xiên bỏ.
+        /// </summary>
+        private static (List<double> U, List<double> V) AxisStations(GridSystem? grid, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double a1, double b1,
+            IReadOnlyList<Vector2>? clip)
+        {
+            var us = new List<double>();
+            var vs = new List<double>();
+            if (grid is null)
+            {
+                return (us, vs);
+            }
+
+            GridLayoutResult layout;
+            try
+            {
+                layout = GridLayout.Compute(grid);
+            }
+            catch (ArgumentException)
+            {
+                return (us, vs);
+            }
+
+            const double square = 1e-3; // lệch hướng tối đa (sin) để coi là thẳng góc cạnh hình
+            foreach (LaidOutAxis axis in layout.Axes.Where(a => !a.Curve.IsArc))
+            {
+                Vector2 p = axis.Curve.Start - o;
+                Vector2 q = axis.Curve.End - o;
+                var s = new Segment2(new Vector2(p.Dot(u), p.Dot(v)), new Vector2(q.Dot(u), q.Dot(v)));
+                Vector2 d = s.Direction;
+                bool alongV = Math.Abs(d.Y) >= Math.Abs(d.X);
+                if ((alongV ? Math.Abs(d.X) : Math.Abs(d.Y)) > square)
+                {
+                    continue;
+                }
+
+                double coord = alongV ? s.Start.X : s.Start.Y;
+                if (alongV ? (coord < a0 || coord > a1) : (coord < b0 || coord > b1))
+                {
+                    continue;
+                }
+
+                if (clip != null)
+                {
+                    Vector2 far0 = s.Start - (d * 1e6);
+                    Vector2 far1 = s.Start + (d * 1e6);
+                    var longSeg = new Segment2((u * far0.X) + (v * far0.Y), (u * far1.X) + (v * far1.Y));
+                    if (NearestCrossing(longSeg, clip) is null)
+                    {
+                        continue; // như bóng: trục không qua đường bao thì không có
+                    }
+                }
+
+                (alongV ? us : vs).Add(coord);
+            }
+
+            return (us, vs);
+        }
+
+        /// <summary>
+        /// Viền trích đoạn (24/11): bản sao đường bao cắt <paramref name="clip"/>, nét như nét đứt bao phòng (<paramref name="line"/>: layer, kiểu nét, màu) — độ dày = mm giấy ×
+        /// <paramref name="scale"/>; tỉ lệ nét gõ tay đổi theo tỷ lệ hình (× tỷ lệ hình ÷ <paramref name="markupScale"/> của nét đứt gốc), "Tự" giữ Tự (theo tỷ lệ hình).
+        /// </summary>
+        public static DeployPolyline Border(DeployPolyline clip, DeployLineStyle? line, double scale, double markupScale)
+        {
+            if (clip is null)
+            {
+                throw new ArgumentNullException(nameof(clip));
+            }
+
+            DeployLineStyle style = (line ?? new DeployLineStyle()).Clone();
+            if (style.LinetypeScale > 0 && markupScale > 0 && scale > 0)
+            {
+                style.LinetypeScale *= scale / markupScale;
+            }
+
+            var border = new DeployPolyline
+            {
+                Closed = true,
+                Kind = DeployStroke.Frame,
+                Source = new DeploySource(BorderSourceKind, string.Empty),
+                Width = style.Width(scale),
+                Line = style,
+            };
+            border.Points.AddRange(clip.Points);
+            border.Bulges.AddRange(clip.Bulges);
+            return border;
+        }
+
+        /// <summary>
         /// Trục qua khung + bóng phía dưới (trục dọc, đầu nét cách khung <paramref name="reachBottom"/>) / phía trái (<paramref name="reachLeft"/>). <paramref name="clip"/> (đường
         /// bao cắt, cục bộ) ≠ null → chỉ vẽ đoạn từ đường bao ra đầu nét (phần trong nằm ở block TRUC); trục không cắt đường bao thì bỏ.
         /// </summary>
         private static void PlanAxes(RoomViewDrawing view, GridSystem grid, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double a1, double b1, double reachBottom,
-            double reachLeft, double scale, IReadOnlyList<Vector2>? clip)
+            double reachLeft, double scale, IReadOnlyList<Vector2>? clip, bool inBlock = true)
         {
             GridLayoutResult layout;
             try
@@ -1840,13 +1965,16 @@ namespace TPArch.Core.Project
                     // Đầu phía bóng = đầu có toạ độ nhỏ hơn (dưới / trái); điểm vào đường bao gần đầu đó nhất.
                     bool startIsTip = alongV ? c.Start.Y <= c.End.Y : c.Start.X <= c.End.X;
                     Vector2 tip = startIsTip ? start : end;
-                    Vector2? entry = NearestCrossing(new Segment2(tip, startIsTip ? end : start), clip);
+                    Vector2 far = startIsTip ? end : start;
+                    Vector2? entry = NearestCrossing(new Segment2(tip, far), clip);
                     if (entry is null)
                     {
                         continue; // trục không đi qua đường bao (phòng chữ L…)
                     }
 
-                    (start, end) = (entry.Value, tip);
+                    // Block nhóm: phần trong đường bao nằm ở block TRUC → chỉ đoạn đường bao → đầu nét. Vẽ nét (tầng chưa đóng, 24/11): cả trục trong đường bao.
+                    Vector2 from = inBlock ? entry.Value : NearestCrossing(new Segment2(far, tip), clip) ?? entry.Value;
+                    (start, end) = (from, tip);
                 }
 
                 view.Lines.Add(new DeployLine(new Segment2(start, end), DeployStroke.Axis));

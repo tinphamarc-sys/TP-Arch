@@ -1010,6 +1010,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 926 | Khung mới (Xuất bản › Khung bản vẽ, hoặc triển khai phòng) | Scale X = tỷ lệ của khung; block khung vẽ cỡ giấy |
 | 927 | Sửa Scale X của một khung trong Properties (vd. 25 → 50) | Khung thành 1:50 (TY_LE đổi theo); khung của mặt bằng / bộ triển khai: hình bên trong vẽ lại theo 1:50 |
 | 928 | Lệnh SCALE một khung hệ số 2 (điểm gốc bất kỳ); rồi Ctrl+Z một lần | Khung + hình theo tỷ lệ gấp đôi; Ctrl+Z về như cũ |
+| 929 | Bộ triển khai có sẵn: bấm ⟳, xem mặt bằng phòng | Viền nét đứt nằm sát tường như nét đứt trên mặt bằng gốc (cùng màu / kiểu nét / bo góc); dim ở ngoài viền, bóng trục ngoài cùng; không còn viền bao ngoài cả dim |
+| 930 | Phòng nằm giữa 2 trục mỗi phía | Mỗi phía 2 hàng dim: chi tiết (tường, cửa) rồi trục; không có hàng tổng trùng hàng trục |
+| 931 | Bấm chọn viền nét đứt của mặt bằng phòng | Bảng nhỏ khổ / tỷ lệ của khung chứa nó hiện ra; đổi 1:50 → 1:100: viền, dim, bóng vẽ lại theo, bảng vẫn mở |
+| 932 | Chọn nét đứt trên mặt bằng gốc, đổi "Cách tường" / bo góc / màu ở mini panel; rồi bấm con mắt ẩn | Viền ở mặt bằng phòng đổi theo ngay; ẩn nét đứt gốc → viền cũng ẩn |
+| 933 | Tầng đã đóng block (mặt bằng phòng là bản chèn block cắt XCLIP) | Như 929–931; đường cắt trùng viền |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

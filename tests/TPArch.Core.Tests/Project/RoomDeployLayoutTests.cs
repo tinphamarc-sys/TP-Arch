@@ -238,10 +238,12 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Contains(plan.Lines, l => l.Kind == DeployStroke.Cut && l.Source.Kind == SolidKinds.Wall);
             Assert.Contains(plan.Lines, l => l.Source.Kind == "opening"); // ký hiệu cửa (cánh, cung)
-            Assert.Contains(plan.Dims, d => d.Text == "4000");
-            Assert.Contains(plan.Dims, d => d.Text == "3000");
+            Assert.Contains(plan.Dims, d => d.Text == "3000"); // trái: không cửa → chi tiết = mặt tường · thông thủy
             Assert.Contains(plan.Dims, d => d.Text == "200");
             Assert.Contains(plan.Dims, d => d.Text == "4400");
+            // Không lưới: chi tiết (có cửa D1) → tổng mặt ngoài — 2 hàng mỗi phía (24/11: bỏ hàng thông thủy riêng, chi tiết đã có mép trong).
+            Assert.Equal(2, plan.Dims.Where(d => !d.Vertical).Select(d => Math.Round(d.A.Y, 3)).Distinct().Count());
+            Assert.Equal(2, plan.Dims.Where(d => d.Vertical).Select(d => Math.Round(d.A.X, 3)).Distinct().Count());
             DeploySymbol tag = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.RoomTag);
             Assert.Equal("PHÒNG NGỦ", tag.Value("TEN_PHONG"));
             Assert.StartsWith("P1 · 12.00", tag.Value("SO_DT"), StringComparison.Ordinal);
@@ -341,6 +343,135 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Grouped_Plan_Border_Is_The_Clip_Drawn_Like_Plan_Box_And_Replaces_Outer_Frame()
+        {
+            var deploy = new RoomDeploy { AutoScale = false };
+            deploy.Frame.Style = DeployFrameStyles.Rounded; // viền bao TK11 — theo block nhóm không dùng (dim / bóng nằm ngoài viền)
+            deploy.Markup.Line.WidthPaper = 0.4;
+            deploy.Markup.Line.Layer = "A-VIEN";
+            deploy.Markup.Line.Linetype = "DASHED2";
+            deploy.Markup.Line.LinetypeScale = 50;
+            RoomDeployInput input = Grouped();
+            input.MarkupScale = 100;
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, deploy).Views[0];
+
+            Assert.Null(plan.Frame);
+            DeployPolyline border = plan.Polylines.Single(p => p.Source.Kind == RoomDeployRules.BorderSourceKind);
+            Assert.Equal(DeployStroke.Frame, border.Kind);
+            Assert.True(border.Closed);
+            Assert.Equal(plan.Clip!.Points, border.Points);
+            Assert.Equal(plan.Clip.Bulges, border.Bulges);
+            Assert.Equal(0.4 * 50, border.Width, 6); // độ dày mm giấy × tỷ lệ hình (1:50)
+            Assert.Equal("A-VIEN", border.Line!.Layer);
+            Assert.Equal("DASHED2", border.Line.Linetype);
+            Assert.Equal(25, border.Line.LinetypeScale, 6); // tỉ lệ nét tay 50 ở 1:100 → 25 ở 1:50
+            Assert.Equal(50, deploy.Markup.Line.LinetypeScale); // không đổi nét đứt gốc
+
+            // Thứ tự từ tường ra: viền → các hàng dim → bóng trục.
+            double borderBottom = DeployMarkupRules.Flatten(border, 1).Min(p => p.Y);
+            Assert.All(plan.Dims.Where(d => !d.Vertical), d => Assert.True(d.A.Y < borderBottom));
+            double lowestDim = plan.Dims.Where(d => !d.Vertical).Min(d => d.A.Y);
+            Assert.All(plan.Symbols.Where(y => y.Kind == DeploySymbolKinds.GridBubble && Math.Abs(y.At.X) < 3000 && y.At.Y < borderBottom), y => Assert.True(y.At.Y < lowestDim));
+        }
+
+        [Fact]
+        public void Drawn_Plan_Is_Cut_By_Markup_Boundary_With_Border_Then_Dims_Then_Bubbles()
+        {
+            RoomDeployInput input = Box();
+            input.Grid = TPArch.Core.Tests.Grids.GridTestData.Rectangle();
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            Assert.Null(plan.Clip); // tầng chưa đóng block: vẽ nét, không XCLIP
+            DeployPolyline border = plan.Polylines.Single(p => p.Source.Kind == RoomDeployRules.BorderSourceKind);
+            List<Vector2> path = DeployMarkupRules.Flatten(border, 1);
+            Assert.Equal(-2500, path.Min(p => p.X), 0); // mặt ngoài tường 200 + 6 mm giấy × 50
+            // Nét tường / cửa không ra ngoài viền (cắt theo đường bao, kể cả góc bo).
+            Assert.All(plan.Lines.Where(l => l.Kind != DeployStroke.Axis), l =>
+            {
+                Vector2 mid = (l.Line.Start + l.Line.End) / 2;
+                Assert.True(PolygonClip.Contains(path, mid) || DistanceToPath(path, mid) < 2);
+            });
+            double borderBottom = path.Min(p => p.Y);
+            List<double> rows = plan.Dims.Where(d => !d.Vertical).Select(d => Math.Round(d.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
+            double d0 = RoomDeployRules.LayerSpacingPaper * 50;
+            Assert.Equal(2, rows.Count); // chi tiết + trục (2 trục)
+            Assert.Equal(borderBottom - d0, rows[0], 3);
+            Assert.Equal(borderBottom - (2 * d0), rows[1], 3);
+            // Trục vẽ cả trong viền (không có block TRUC), đầu nét cách hàng dim ngoài cùng 1d.
+            List<DeployLine> vertical = plan.Lines.Where(l => l.Kind == DeployStroke.Axis && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6).ToList();
+            Assert.Equal(2, vertical.Count);
+            Assert.All(vertical, l => Assert.Equal(rows[1] - d0, Math.Min(l.Line.Start.Y, l.Line.End.Y), 3));
+            Assert.All(vertical, l => Assert.True(Math.Max(l.Line.Start.Y, l.Line.End.Y) > 1500));
+        }
+
+        private static double DistanceToPath(List<Vector2> path, Vector2 p) =>
+            Enumerable.Range(0, path.Count).Min(i => new Segment2(path[i], path[(i + 1) % path.Count]).DistanceTo(p));
+
+        [Fact]
+        public void Grouped_Plan_Border_Hidden_With_Plan_Box()
+        {
+            var deploy = new RoomDeploy { AutoScale = false };
+            deploy.Markup.BoxHidden = true;
+
+            RoomViewDrawing plan = RoomDeployRules.Build(Grouped(), deploy).Views[0];
+
+            Assert.DoesNotContain(plan.Polylines, p => p.Source.Kind == RoomDeployRules.BorderSourceKind);
+            Assert.NotNull(plan.Clip);
+        }
+
+        [Fact]
+        public void Grouped_Plan_With_Two_Axes_Each_Side_Has_Two_Dim_Rows_Detail_And_Axes()
+        {
+            RoomViewDrawing plan = RoomDeployRules.Build(Grouped(), new RoomDeploy { AutoScale = false }).Views[0];
+
+            List<IGrouping<double, DimLine>> bottom = plan.Dims.Where(d => !d.Vertical).GroupBy(d => Math.Round(d.A.Y, 3)).OrderByDescending(g => g.Key).ToList();
+            Assert.Equal(2, bottom.Count);
+            Assert.Equal(new[] { "3600" }, bottom[1].Select(d => d.Text)); // hàng trục 1 → 2; không có hàng tổng (trùng hàng trục)
+            List<IGrouping<double, DimLine>> left = plan.Dims.Where(d => d.Vertical).GroupBy(d => Math.Round(d.A.X, 3)).OrderByDescending(g => g.Key).ToList();
+            Assert.Equal(2, left.Count);
+            Assert.Equal(new[] { "3000" }, left[1].Select(d => d.Text)); // trục A → B
+        }
+
+        [Fact]
+        public void Dim_Rows_Are_Detail_Axes_Then_Total_Only_From_Three_Axes()
+        {
+            var detail = new List<double> { -200, 0, 1000, 1900, 4000, 4200 };
+            var structure = new List<double> { -200, 0, 4000, 4200 };
+
+            List<List<double>> three = RoomDeployRules.DimRows(detail, structure, new List<double> { -100, 2000, 4100 });
+            Assert.Equal(3, three.Count);
+            Assert.Equal(detail, three[0]);
+            Assert.Equal(new[] { -100.0, 2000, 4100 }, three[1]);
+            Assert.Equal(new[] { -100.0, 4100 }, three[2]);
+
+            List<List<double>> two = RoomDeployRules.DimRows(detail, structure, new List<double> { -100, 4100 });
+            Assert.Equal(2, two.Count);
+            Assert.Equal(new[] { -100.0, 4100 }, two[1]);
+
+            List<List<double>> none = RoomDeployRules.DimRows(structure, structure, new List<double>());
+            Assert.Equal(2, none.Count);
+            Assert.Equal(structure, none[0]);
+            Assert.Equal(new[] { -200.0, 4200 }, none[1]);
+
+            Assert.Equal(2, RoomDeployRules.DimRows(detail, structure, new List<double> { 500 }).Count); // một trục: chưa có hàng trục → tổng mặt ngoài
+        }
+
+        [Fact]
+        public void Border_Keeps_Auto_Linetype_Scale_And_Copies_Clip()
+        {
+            DeployPolyline clip = DeployMarkupRules.Boundary(new List<Vector2> { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 800), new Vector2(0, 800) }, 100, 200, 150);
+
+            DeployPolyline border = RoomDeployRules.Border(clip, new DeployLineStyle(), 20, 100);
+
+            Assert.Equal(0, border.Line!.LinetypeScale); // Tự → theo tỷ lệ hình lúc vẽ
+            Assert.Equal(DeployLineStyle.DefaultWidthPaper * 20, border.Width, 6);
+            Assert.Equal(clip.Points, border.Points);
+            Assert.Throws<ArgumentNullException>(() => RoomDeployRules.Border(null!, null, 20, 100));
+        }
+
+        [Fact]
         public void Nearest_Crossing_Finds_Entry_Closest_To_Segment_Start()
         {
             var square = new List<Vector2> { new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10) };
@@ -380,20 +511,20 @@ namespace TPArch.Core.Tests.Project
 
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), deploy);
 
+            // Mặt bằng phòng (24/11): không viền bao toàn hình — viền là nét đứt tại đường bao cắt, dim ở ngoài.
             RoomViewDrawing plan = drawing.Views[0];
-            Assert.NotNull(plan.Frame);
-            Assert.True(plan.Frame!.Closed);
-            Assert.Equal(8, plan.Frame.Points.Count);
-            Assert.Equal(4, plan.Frame.Bulges.Count(b => Near(b, Math.Tan(Math.PI / 8), 1e-9)));
-            Assert.True(Polyline2.SignedArea(plan.Frame.Points) > 0); // ngược kim + bulge dương = góc bo lồi
-            Assert.Equal(0.3 * drawing.Scale, plan.Frame.Width, 6);
-            // Viền bao cả dim (TK13: đường gióng không cắt ngang viền) — tên hình nằm dưới viền.
-            double frameBottom = plan.Frame.Points.Min(p => p.Y);
-            double frameLeft = plan.Frame.Points.Min(p => p.X);
-            Assert.All(plan.Dims, d => Assert.True(Math.Min(d.A.Y, d.B.Y) > frameBottom && Math.Min(d.A.X, d.B.X) > frameLeft));
-            Assert.True(plan.TitleBlock!.Center.Y < frameBottom);
+            Assert.Null(plan.Frame);
             RoomViewDrawing a = View(drawing, "A");
             Assert.NotNull(a.Frame);
+            Assert.True(a.Frame!.Closed);
+            Assert.Equal(8, a.Frame.Points.Count);
+            Assert.Equal(4, a.Frame.Bulges.Count(b => Near(b, Math.Tan(Math.PI / 8), 1e-9)));
+            Assert.True(Polyline2.SignedArea(a.Frame.Points) > 0); // ngược kim + bulge dương = góc bo lồi
+            Assert.Equal(0.3 * drawing.Scale, a.Frame.Width, 6);
+            // Viền bao cả dim (TK13: đường gióng không cắt ngang viền) — tên hình nằm dưới viền.
+            double frameBottom = a.Frame.Points.Min(p => p.Y);
+            Assert.All(a.Dims, d => Assert.True(Math.Min(d.A.Y, d.B.Y) > frameBottom));
+            Assert.True(a.TitleBlock!.Center.Y < frameBottom);
             double aLeft = a.Frame!.Points.Min(p => p.X);
             double aRight = a.Frame.Points.Max(p => p.X);
             Assert.All(a.Dims, d => Assert.True(Math.Min(d.A.X, d.B.X) > aLeft));

@@ -60,5 +60,11 @@ namespace TPArch.Core.Abstractions
         /// null = không phải khung của module (bên gọi tự đổi khung).
         /// </summary>
         SheetContentResult? Apply(long sheetHandle, string paper, bool landscape, double scale, bool auto);
+
+        /// <summary>
+        /// Đối tượng <paramref name="entityHandle"/> là viền của một hình của module (viền trích đoạn mặt bằng triển khai — 24/11) → bấm chọn nó cũng mở mini panel khổ / tỷ lệ
+        /// của khung bản vẽ chứa hình. Gọi NGOÀI lệnh khi vùng chọn đổi — chỉ đọc, nhẹ.
+        /// </summary>
+        bool IsViewBorder(long entityHandle);
     }
 }

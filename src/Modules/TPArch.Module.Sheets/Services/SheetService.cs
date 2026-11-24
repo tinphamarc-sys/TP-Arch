@@ -51,6 +51,9 @@ namespace TPArch.Module.Sheets.Services
 
         public IReadOnlyList<SheetItem> Items => _items;
 
+        /// <summary>Mini panel khung tên đang mở do bấm VIỀN một hình (không phải khung) — đổi xong lệnh chọn lại khung để panel không đóng (viền cũ bị xóa khi vẽ lại).</summary>
+        public bool PickedBorder { get; private set; }
+
         /// <summary>Khung đang xem (vừa zoom tới).</summary>
         public long CurrentHandle { get; set; }
 
@@ -270,6 +273,26 @@ namespace TPArch.Module.Sheets.Services
             }
         }
 
+        /// <summary>Đối tượng là viền hình của module khác (<see cref="ISheetContent.IsViewBorder"/>) nằm trong một khung → handle khung; không → null. Chỉ đọc.</summary>
+        private long? BorderFrame(Document doc, ObjectId id)
+        {
+            if (_items.Count == 0 || id.IsErased || !(SheetsRuntime.Host?.GetService<ISheetContent>() is ISheetContent content) || !content.IsViewBorder(id.Handle.Value))
+            {
+                return null;
+            }
+
+            Vector2? center = doc.ReadOnly(tr =>
+            {
+                if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !(entity.Bounds is Autodesk.AutoCAD.DatabaseServices.Extents3d box))
+                {
+                    return (Vector2?)null;
+                }
+
+                return new Vector2((box.MinPoint.X + box.MaxPoint.X) / 2, (box.MinPoint.Y + box.MaxPoint.Y) / 2);
+            });
+            return center is Vector2 c ? _items.FirstOrDefault(i => i.Contains(c))?.Handle : null;
+        }
+
         private void Evaluate(Document doc)
         {
             if (_stale)
@@ -291,6 +314,7 @@ namespace TPArch.Module.Sheets.Services
                     long handle = id.Handle.Value;
                     if (_items.Any(i => i.Handle == handle))
                     {
+                        PickedBorder = false;
                         Highlighted?.Invoke(this, handle);
                         if (selection.Value.Count == 1)
                         {
@@ -303,6 +327,14 @@ namespace TPArch.Module.Sheets.Services
 
                         return;
                     }
+                }
+
+                // Bấm viền một hình (viền trích đoạn mặt bằng triển khai — 24/11) → mini panel khổ / tỷ lệ của khung chứa hình.
+                if (selection.Value.Count == 1 && BorderFrame(doc, selection.Value.GetObjectIds()[0]) is long frame)
+                {
+                    PickedBorder = true;
+                    SheetSelected?.Invoke(this, frame);
+                    return;
                 }
 
                 SelectionLeft?.Invoke(this, EventArgs.Empty);

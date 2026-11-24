@@ -163,6 +163,16 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD 2021: ⟳ chuyển 5 khung (A3N_25 ×4, A3N_50) → `TPA_KHUNG_A3N` Scale 25 / 50, cỡ + chữ giữ, block cũ xóa; SCALE ×2 quanh góc trái dưới và quanh góc phải trên → 1:100, bộ
   triển khai vẽ lại. Chưa thử: khung MIRROR, sửa Scale X trong Properties (cùng đường với SCALE), Ctrl+Z.
 
+## Viền mặt bằng phòng = nét đứt mặt bằng gốc (24/11)
+- Người dùng gửi ảnh (viền nét đứt bao NGOÀI dim + bóng, 3 hàng dim với 2 trục): viền y hệt nét đứt mặt bằng gốc (chỉ độ dày / khoảng hở theo tỷ lệ), bấm viền đổi tỷ lệ, thứ tự
+  viền → dim → bóng, 2 trục = 2 hàng dim. Sửa theo ảnh thử — không hỏi; ghi câu 8 trong spec (mục B6c).
+- Core: `RoomDeployRules.Border` / `DimRows` / `AxisStations`, `RoomDeployInput.MarkupScale`, `PolygonClip.SegmentInPolygon` / `Contains`; mặt bằng tầng chưa đóng cũng cắt theo
+  đường bao + cách đều d; bỏ viền TK11 cho mặt bằng (+ 9 test, 1380 xanh). Abstractions `ISheetContent.IsViewBorder`; Sheets mở bảng khi bấm viền, chọn lại khung sau khi đổi.
+- Soát AutoCAD → sửa: đổi nét đứt ở mini panel vẽ lại bộ, viền khóa cố định + không giữ như nét sửa tay, đoạn nằm trên đường bao giữ (Cách tường 0), đồ lọc theo đường bao, bảng
+  Triển khai bỏ chọn viền cho mặt bằng, dấu nguồn thêm mục → bộ cũ vẽ lại một lần ở ⟳.
+- Thử AutoCAD 2021 (bản sao Test_B6m, tầng chưa đóng): viền như nét đứt gốc, dim 2 hàng / phía (chi tiết + trục 5000 / 4000), bóng ngoài; bấm viền → bảng BV-01 → 1:100 vẽ lại,
+  bảng vẫn mở. Chưa thử: tầng đã đóng block, đổi nét đứt ở mini panel, phòng chữ L.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–928.
+- Người dùng thử F 886–933.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.
