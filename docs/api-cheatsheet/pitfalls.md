@@ -142,3 +142,5 @@
   thuộc tính không có grip riêng, MOVE không chọn riêng được; `SetAttributeFromBlock` chép cờ này sang bản chèn.
 - 2026-11-24 — LISP thử: `ssget "_W"` / `"_C"` theo điểm chỉ chọn trong vùng ĐANG HIỆN trên màn hình → dùng `ssget "X"` rồi lọc theo khung bao. Lệnh tool tự gửi sau lệnh
   (`EditSync.SendFollowUp`) chen vào giữa script → các dòng script sau đó bị bỏ; trong script dời bằng `vla-move` rồi gọi lệnh đồng bộ tường minh.
+- 2026-11-24 — `Entity.Clone()` (bản chép KHÔNG nằm trong bản vẽ) để thử "dịch ngược rồi so vân tay": BlockReference chép không có AttributeCollection, hatch có thể không tính được
+  GeometricExtents, còn đọc layer / thuộc tính có thể ném InvalidCastException → so sai. Muốn thử biến đổi rồi so: TransformBy tạm ngay trên đối tượng (ForWrite) rồi trả lại.

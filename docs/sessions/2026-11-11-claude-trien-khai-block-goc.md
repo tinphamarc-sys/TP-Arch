@@ -190,6 +190,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Người dùng: đưa quy chuẩn dim + tự do vẽ thành quy chuẩn chung → `AGENTS.md` mục 29 (tự do vẽ, không khóa / không hoàn lại thao tác) + 30 (quy chuẩn dim); annotations.md
   ghi luật dim là luật chung; `.claude/rules/cad-api.md` thêm dòng; pitfalls: gán Position không dời thuộc tính, LISP ssget theo vùng màn hình.
 
+## Bóng trục ½ khoảng dim + bố cục tự do (24/11)
+- Người dùng (ảnh 1:25): bóng trục cách dim ngoài cùng ½ khoảng; dời mặt bằng thì mặt cắt không được dời theo; bố cục / sắp xếp bản vẽ tự do. Sửa theo ảnh — không hỏi; spec câu 10.
+- Lần 1: độ dời so với chỗ tự xếp + khung bao gộp. Soát AutoCAD chỉ ra: xoay / phóng bị coi là dời, bố cục tự xếp đổi làm hình đã dời nhảy, dời nguyên hình làm mất sửa tay
+  khác, khung chung không tính chỗ dời, "Vẽ lại cả nét sửa tay" bỏ qua bố cục. → Làm lại: điểm mốc từng nét (`DeployTag.Ref`), lệch CÙNG vectơ mới là dời nguyên, GHIM gốc hình
+  tuyệt đối, bù chung cho hình chưa ghim khi neo dời, `MovedOnly` giữ nét có sửa khác, `PlacedBounds` cho khung chung, Apply chạy cả khi bỏ sửa tay, dọn mục hình đã tắt.
+- Thử AutoCAD: lần đầu `MovedOnly` dùng Clone → InvalidCastException trong Fingerprint + vân tay sai (thuộc tính / hatch) → đổi sang dịch tạm trên nét thật. Kết quả: ½d đúng
+  (175 = ½ × 350); A dời nguyên + mặt bằng dời → vẽ lại mới đúng chỗ; B xoay → giữ; khung đứng yên. Core 1389 xanh.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–938.
+- Người dùng thử F 886–942.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

@@ -239,6 +239,17 @@ namespace TPArch.Module.Project.Services
             Remember(deploy, drawing);
             Vector2 anchorLocal = AnchorLocal(drawing);
             var anchorAt = new Vector2(reference.Position.X, reference.Position.Y);
+
+            // Bố cục do người dùng sắp (24/11, AGENTS.md mục 29): neo chỉ kéo MẶT BẰNG, hình khác đứng yên; hình bị dời nguyên → ghi độ dời riêng, vẽ lại ở chỗ mới.
+            // Chạy cả khi "Vẽ lại cả nét sửa tay": bố cục không phải nét sửa tay.
+            (Vector2 anchorExtra, Dictionary<string, Vector2> movedViews) = DeployViewShifts.Apply(deploy, drawing.Views[0].Key,
+                anchorAt - new Vector2(deploy.AnchorX, deploy.AnchorY), ViewMoves(deploy, drawing), drawing.Views.Select(v => v.Key));
+            if (anchorExtra.Length > 0)
+            {
+                reference.TransformBy(Matrix3d.Displacement(new Vector3d(anchorExtra.X, anchorExtra.Y, 0))); // nét mặt bằng dời mà neo chưa theo → neo theo
+                anchorAt += anchorExtra;
+            }
+
             Vector2 origin = anchorAt - anchorLocal;
             deploy.SheetLayout = RoomDeployRules.SheetPlaces(drawing, deploy, origin); // khung tên đi theo hình (B6b) — lệnh đồng bộ khung sau giao dịch
             if (discardEdits)
@@ -250,7 +261,7 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits, discardBorder);
+            Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits, discardBorder, movedViews);
             int replaced = DropReplacedEdits(drawing, kept, source);
             if (replaced > 0)
             {
@@ -349,7 +360,7 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Xóa các nét cũ của bộ; nét đã sửa tay (vân tay khác) → giữ, trả khóa → handle.</summary>
-        private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits, bool discardBorder = false)
+        private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits, bool discardBorder = false, IReadOnlyDictionary<string, Vector2>? movedViews = null)
         {
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
             foreach (long handle in deploy.Handles)
@@ -365,9 +376,23 @@ namespace TPArch.Module.Project.Services
                     continue; // không phải nét của bộ này (đã đổi / dán từ chỗ khác), hoặc nét TRONG định nghĩa block (bản vẽ bị lỗi trước 08/11) — không xóa
                 }
 
-                // Mọi nét sửa tay (kể cả viền mặt bằng) giữ — người dùng 24/11: tự do dời, tool không tự phục hồi.
-                if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind)
-                    && tag.Fingerprint != DeployRepresentation.Fingerprint(entity) && !kept.ContainsKey(tag.Key))
+                // Mọi nét sửa tay (kể cả viền mặt bằng) giữ — người dùng 24/11: tự do dời, tool không tự phục hồi. Hình bị dời nguyên (movedViews): nét CHỈ bị dời → vẽ lại ở
+                // chỗ mới của hình (vẫn cập nhật theo mô hình); nét còn sửa khác (chữ, layer…) → giữ, điểm mốc dời theo để lần sau còn nhận ra dời nguyên.
+                string fingerprint = DeployRepresentation.Fingerprint(entity);
+                bool edited = tag.Fingerprint != fingerprint;
+                if (edited && movedViews != null && movedViews.TryGetValue(tag.View, out Vector2 viewMove))
+                {
+                    if (MovedOnly(id, tag, viewMove))
+                    {
+                        edited = false; // chỉ dời theo hình → không phải sửa tay
+                    }
+                    else if (tag.Ref is Vector2 at)
+                    {
+                        DeployRepresentation.Write((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true), tag.WithRef(at + viewMove));
+                    }
+                }
+
+                if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind) && edited && !kept.ContainsKey(tag.Key))
                 {
                     kept[tag.Key] = handle;
                     continue;
@@ -378,6 +403,71 @@ namespace TPArch.Module.Project.Services
 
             return kept;
         }
+
+        /// <summary>
+        /// Người dùng đã dời NGUYÊN hình nào (trước khi vẽ lại): mọi nét đo được của hình lệch CÙNG một vectơ so với điểm mốc lúc vẽ (<see cref="DeployTag.Ref"/>). Nét trên layer
+        /// khóa / tắt / đóng băng (MOVE không dời được) và nét chưa có điểm mốc (bộ trước 24/11) không tính. Xoay / phóng / lật / sửa riêng vài nét → lệch khác nhau → không phải dời
+        /// nguyên. Chỉ đọc.
+        /// </summary>
+        private List<DeployViewMove> ViewMoves(RoomDeploy deploy, RoomDeployDrawing drawing)
+        {
+            var keys = new HashSet<string>(drawing.Views.Select(v => v.Key), StringComparer.Ordinal);
+            var deltas = new Dictionary<string, List<Vector2>>(StringComparer.Ordinal);
+            foreach (long handle in deploy.Handles)
+            {
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity)
+                    || !IsLoose(entity) || !(DeployRepresentation.Read(entity) is DeployTag tag) || tag.DeployId != deploy.Id || !keys.Contains(tag.View)
+                    || !(tag.Ref is Vector2 at) || !Movable(entity) || !(RefPoint(entity) is Vector2 now))
+                {
+                    continue;
+                }
+
+                if (!deltas.TryGetValue(tag.View, out List<Vector2>? list))
+                {
+                    deltas[tag.View] = list = new List<Vector2>();
+                }
+
+                list.Add(now - at);
+            }
+
+            return deltas.Select(d => DeployViewShifts.Uniform(d.Value) is Vector2 moved
+                ? new DeployViewMove(d.Key, true, moved)
+                : new DeployViewMove(d.Key, false, Vector2.Zero)).ToList();
+        }
+
+        /// <summary>
+        /// Nét CHỈ bị dời <paramref name="move"/> (không sửa gì khác): dịch ngược tạm NGAY trên nét (bản chép ngoài bản vẽ không có thuộc tính / khung bao hatch → vân tay sai),
+        /// đúng vân tay lúc vẽ → true (nét để nguyên chỗ cũ — bên gọi xóa rồi vẽ lại); không → dịch trả lại, false.
+        /// </summary>
+        private bool MovedOnly(ObjectId id, DeployTag tag, Vector2 move)
+        {
+            var entity = (Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+            entity.TransformBy(Matrix3d.Displacement(new Vector3d(-move.X, -move.Y, 0)));
+            if (DeployRepresentation.Fingerprint(entity) == tag.Fingerprint)
+            {
+                return true;
+            }
+
+            entity.TransformBy(Matrix3d.Displacement(new Vector3d(move.X, move.Y, 0)));
+            return false;
+        }
+
+        /// <summary>Điểm mốc của nét: góc trái dưới khung bao (null = không có khung bao).</summary>
+        internal static Vector2? RefPoint(Entity entity)
+        {
+            try
+            {
+                return entity.Bounds is Extents3d box ? new Vector2(box.MinPoint.X, box.MinPoint.Y) : (Vector2?)null;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Nét nằm trên layer người dùng dời được (không khóa / tắt / đóng băng).</summary>
+        private bool Movable(Entity entity) =>
+            _tr.GetObject(entity.LayerId, OpenMode.ForRead) is LayerTableRecord layer && !layer.IsLocked && !layer.IsOff && !layer.IsFrozen;
 
         /// <summary>Đối tượng nằm thẳng trong Model / Layout (không phải nét trong định nghĩa block).</summary>
         private bool IsLoose(Entity entity) =>
@@ -396,7 +486,12 @@ namespace TPArch.Module.Project.Services
                 {
                     double scale = view.Scale > 0 ? view.Scale : drawing.Scale; // mỗi hình một khung: tỷ lệ riêng (TK13)
                     _textHeightOverride = _settings.PaperTextHeightMm * scale;
-                    DrawView(space, view, deploy, scale, origin + view.Offset, kept, handles, source);
+                    Vector2 at = deploy.ViewOrigin(view.Key, ReferenceEquals(view, drawing.Views[0]), origin, view.Offset); // bố cục người dùng sắp (24/11)
+                    DeployViewShift entry = deploy.ShiftEntry(view.Key);
+                    entry.Drawn = true;
+                    entry.DrawnX = at.X;
+                    entry.DrawnY = at.Y;
+                    DrawView(space, view, deploy, scale, at, kept, handles, source);
                 }
             }
             finally
@@ -449,7 +544,7 @@ namespace TPArch.Module.Project.Services
                         SourceId = src.Id,
                         Key = entities.Count == 1 ? itemKey : itemKey + "." + i.ToString(CultureInfo.InvariantCulture),
                     };
-                    DeployRepresentation.Write(entity, tag.WithFingerprint(DeployRepresentation.Fingerprint(entity)));
+                    DeployRepresentation.Write(entity, tag.WithFingerprint(DeployRepresentation.Fingerprint(entity)).WithRef(RefPoint(entity))); // điểm mốc: nhận ra dời nguyên hình (24/11)
                     handles.Add(entity.Handle.Value);
                 }
             }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using TPArch.Core.Geometry;
 
 namespace TPArch.Core.Project
 {
@@ -32,8 +33,17 @@ namespace TPArch.Core.Project
 
         public string Fingerprint { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Điểm mốc của nét lúc tool vẽ (góc trái dưới khung bao, toạ độ thật — 24/11): mọi nét của một hình lệch CÙNG một vectơ = người dùng dời nguyên hình (sắp bố cục).
+        /// null = thẻ cũ / chưa ghi. Giá trị XData thứ 9 — bản cũ chỉ đọc 8 giá trị đầu.
+        /// </summary>
+        public Vector2? Ref { get; set; }
+
         /// <summary>Giá trị chuỗi để ghi XData (sau tên ứng dụng).</summary>
-        public IReadOnlyList<string> ToValues() => new[] { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
+        public IReadOnlyList<string> ToValues() => Ref is Vector2 r
+            ? new[] { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint,
+                r.X.ToString("R", CultureInfo.InvariantCulture) + ";" + r.Y.ToString("R", CultureInfo.InvariantCulture) }
+            : new[] { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
 
         /// <summary>Đọc lại từ chuỗi XData; sai dạng → null.</summary>
         public static DeployTag? FromValues(IReadOnlyList<string>? values)
@@ -52,7 +62,25 @@ namespace TPArch.Core.Project
                 SourceId = values[5],
                 Key = values[6],
                 Fingerprint = values[7],
+                Ref = values.Count > 8 ? ParseRef(values[8]) : null,
             };
+        }
+
+        private static Vector2? ParseRef(string? text)
+        {
+            string[] parts = (text ?? string.Empty).Split(';');
+            return parts.Length == 2
+                && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+                && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y)
+                ? new Vector2(x, y)
+                : (Vector2?)null;
+        }
+
+        public DeployTag WithRef(Vector2? point)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.Ref = point;
+            return copy;
         }
 
         public DeployTag WithFingerprint(string fingerprint)

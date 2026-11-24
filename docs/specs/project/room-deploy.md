@@ -356,7 +356,7 @@ theo đúng quy trình đó, để người không có tool xem / sửa dễ: s�
    trống → rút từ tên dự án: không dấu, hoa, bỏ khoảng trắng). `{VITRI}`: MBT1, MBT2… (mặt bằng tầng theo tên tầng), MCA-P1 (mặt cắt A phòng P1), MĐ… `{NHOM}`: TUONG,
    TRUC, VATDUNG. Chữ không dấu.
 5. **Trích đoạn = XCLIP 3 block theo đường bao nét đứt bo góc**. Từ mặt ngoài tường ra: đường bao cách 1d (**chỉnh được ở mini panel nét đứt hiện có**) → lớp dim 1
-   cách thêm 1d → mỗi lớp dim sau +1d → bóng trục cách lớp dim ngoài cùng 1d. d = dimspace theo tỷ lệ (7 mm giấy). Chỉ có dim phía có nội dung. Wipeout không dùng
+   cách thêm 1d → mỗi lớp dim sau +1d → bóng trục cách lớp dim ngoài cùng 1d (24/11: ½d — câu 10 mục B6c). d = dimspace theo tỷ lệ (7 mm giấy). Chỉ có dim phía có nội dung. Wipeout không dùng
    (chỉ che, không cắt).
 6. **Tỷ lệ + khổ giấy tool tự chọn** theo trích đoạn — ưu tiên mặt bằng và mặt cắt / mặt đứng của phòng cùng tỷ lệ (dãy 1/20, 1/25, 1/30, 1/50, 1/75, 1/100);
    **bấm khung tên → mini panel đổi khổ giấy / tỷ lệ** riêng từng bản vẽ.
@@ -582,6 +582,20 @@ Chặng con:
      hướng / tỷ lệ); dời cả hình → khung đứng yên (thay "khung tên đi theo hình" của B6b về CHỖ ĐẶT; cỡ khung vẫn theo hình). Đã thử: dời 99 đối tượng của mặt bằng phòng +5000
      (neo, viền, dim, bóng) → đồng bộ bộ triển khai + ⟳ → khung đứng nguyên.
    Luật chung cho mọi tính năng: `AGENTS.md` mục 29 (tự do vẽ) và 30 (quy chuẩn dim).
+10. **Bóng trục sát dim + bố cục tự do** (người dùng 24/11, ảnh mặt bằng phòng P1 1:25: "quy chuẩn bóng trục dời sát vào cách lớp dim ngoài cùng chỉ 1/2 khoảng cách dim. Hiện tại
+   tôi không muốn việc dời mặt bằng trích đoạn thì các mặt cắt cũng dời theo, các quy chuẩn về việc move để sắp xếp bố cục, nội dung bảng vẽ phải được tự do cho người dùng tool,
+   tool không được phép ràng buộc việc đó"):
+   - đầu nét trục cách hàng dim ngoài cùng **½d** (trước: 1d) — như dim tự động (BubbleGap 0,5 × dimspace);
+   - neo (tên mặt bằng) chỉ kéo MẶT BẰNG; mặt cắt / mặt bằng kịch bản đứng yên (bù chung `RoomDeploy.OthersKey`);
+   - mỗi nét ghi điểm mốc lúc vẽ (`DeployTag.Ref` — giá trị XData thứ 9, bản cũ bỏ qua); người dùng dời NGUYÊN một hình (mọi nét đo được lệch cùng vectơ, sai số 1 mm; nét trên
+     layer khóa / tắt / đóng băng không tính) → GHIM gốc hình (`DeployViewShift.Pinned`) — không theo bố cục tự xếp nữa — và vẽ lại hình ở đó (cập nhật theo mô hình như
+     thường). Nét chỉ bị dời → vẽ lại; nét có sửa khác → giữ, điểm mốc dời theo. Xoay / phóng / lật / dời riêng vài nét → giữ như nét sửa tay. Dời nguyên mặt bằng mà không
+     dời neo → neo đi theo. Khung của từng hình / khung chung tính theo chỗ thật của hình (`RoomDeployRules.PlacedBounds`) khi phải đổi cỡ. Bỏ mục của hình đã tắt;
+   - "Vẽ lại cả nét sửa tay" vẫn giữ bố cục (bố cục không phải nét sửa tay).
+   Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
+   → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
+   + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được
+   ghim ở lần vẽ lại sau (trước đó các nét vẫn giữ nguyên chỗ bạn dời); ô xem trước của bảng Triển khai vẽ theo bố cục tự xếp; chưa có nút "Xếp lại bố cục".
    Đã thử AutoCAD 2021 (bản sao Test_B6m): chân gióng hàng 1 tại viền, hàng 2 tại hàng 1; dời khung +3000 / dim / viền / chữ TEN_BAN_VE → giữ qua TPA_SHEET_SYNC,
    TPA_ROOM_DEPLOY_SYNC, ⟳; đổi 1:100 → khung = chỗ tool đặt + 3000, chữ đúng chỗ tương đối; khung cũ dời trước ⟳ đầu → giữ; ô khung tên mở khóa sau đồng bộ.
 

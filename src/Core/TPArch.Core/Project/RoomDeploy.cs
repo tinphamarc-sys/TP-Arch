@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
 
 namespace TPArch.Core.Project
@@ -322,8 +323,52 @@ namespace TPArch.Core.Project
         [DataMember(Name = "sheetLayout", Order = 29, EmitDefaultValue = false)]
         public List<DeploySheetPlace> SheetLayout { get; set; } = null!;
 
+        /// <summary>
+        /// Chỗ riêng của từng hình do người dùng sắp bố cục (24/11: "dời mặt bằng trích đoạn thì các mặt cắt cũng dời theo" — không muốn; "việc move để sắp xếp bố cục … phải được tự
+        /// do"): độ dời so với chỗ tự xếp + khung bao lúc vẽ (để nhận ra người dùng dời nguyên hình). Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "viewShifts", Order = 30, EmitDefaultValue = false)]
+        public List<DeployViewShift> ViewShifts { get; set; } = null!;
+
         /// <summary>Khổ / tỷ lệ riêng của hình <paramref name="key"/>; null = theo bộ.</summary>
         public DeployViewSheet? ViewSheet(string key) => ViewSheets.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal));
+
+        /// <summary>Khóa mục bù chung của các hình không phải mặt bằng chưa ghim (dời neo → các hình đó đứng yên).</summary>
+        public const string OthersKey = "*";
+
+        /// <summary>
+        /// Gốc (toạ độ thật) đặt hình <paramref name="key"/>: hình người dùng đã dời nguyên → chỗ ghim; mặt bằng → theo neo (<paramref name="origin"/> + <paramref name="offset"/>);
+        /// hình khác → theo neo + bù chung (dời neo không kéo theo).
+        /// </summary>
+        public Vector2 ViewOrigin(string key, bool isPlan, Vector2 origin, Vector2 offset)
+        {
+            DeployViewShift? own = ViewShifts.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal));
+            if (!isPlan && own != null && own.Pinned)
+            {
+                return new Vector2(own.X, own.Y);
+            }
+
+            if (isPlan)
+            {
+                return origin + offset;
+            }
+
+            DeployViewShift? others = ViewShifts.FirstOrDefault(v => v.Key == OthersKey);
+            return origin + offset + (others is null ? Vector2.Zero : new Vector2(others.X, others.Y));
+        }
+
+        /// <summary>Mục độ dời của hình <paramref name="key"/> (tạo nếu chưa có).</summary>
+        public DeployViewShift ShiftEntry(string key)
+        {
+            DeployViewShift? entry = ViewShifts.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal));
+            if (entry is null)
+            {
+                entry = new DeployViewShift { Key = key ?? string.Empty };
+                ViewShifts.Add(entry);
+            }
+
+            return entry;
+        }
 
         public RoomDeploy Clone()
         {
@@ -338,6 +383,7 @@ namespace TPArch.Core.Project
             copy.ViewSheets = ViewSheets.Select(v => v.Clone()).ToList();
             copy.SheetKeys = SheetKeys.ToList();
             copy.SheetLayout = SheetLayout.Select(p => p.Clone()).ToList();
+            copy.ViewShifts = ViewShifts.Select(v => v.Clone()).ToList();
             return copy;
         }
 
@@ -364,6 +410,7 @@ namespace TPArch.Core.Project
             ViewSheets = (ViewSheets ?? new List<DeployViewSheet>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key) && v.Scale > 0).ToList();
             SheetKeys = (SheetKeys ?? new List<string>()).Select(k => k ?? string.Empty).ToList();
             SheetLayout = (SheetLayout ?? new List<DeploySheetPlace>()).Where(p => p != null).ToList();
+            ViewShifts = (ViewShifts ?? new List<DeployViewShift>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key)).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -399,6 +446,7 @@ namespace TPArch.Core.Project
             ViewSheets = new List<DeployViewSheet>();
             SheetKeys = new List<string>();
             SheetLayout = new List<DeploySheetPlace>();
+            ViewShifts = new List<DeployViewShift>();
         }
     }
 
@@ -430,6 +478,143 @@ namespace TPArch.Core.Project
         public double Y { get; set; }
 
         public DeploySheetPlace Clone() => (DeploySheetPlace)MemberwiseClone();
+    }
+
+    /// <summary>
+    /// Chỗ của một hình trong bộ (24/11). Mục hình: <see cref="Pinned"/> → gốc hình ghim tại (<see cref="X"/>, <see cref="Y"/>) toạ độ thật (người dùng đã dời nguyên hình — không
+    /// theo bố cục tự xếp nữa); <see cref="DrawnX"/> / <see cref="DrawnY"/> = gốc hình lần vẽ gần nhất. Mục <see cref="RoomDeploy.OthersKey"/>: (X, Y) = bù chung cho hình chưa ghim.
+    /// </summary>
+    [DataContract]
+    public sealed class DeployViewShift
+    {
+        /// <summary>Hình: "plan", tên mặt cắt (A…), mã kịch bản; "*" = bù chung.</summary>
+        [DataMember(Name = "key", Order = 1)]
+        public string Key { get; set; } = string.Empty;
+
+        [DataMember(Name = "x", Order = 2)]
+        public double X { get; set; }
+
+        [DataMember(Name = "y", Order = 3)]
+        public double Y { get; set; }
+
+        /// <summary>Đã ghi gốc hình lần vẽ gần nhất (<see cref="DrawnX"/>, <see cref="DrawnY"/>).</summary>
+        [DataMember(Name = "drawn", Order = 4, EmitDefaultValue = false)]
+        public bool Drawn { get; set; }
+
+        [DataMember(Name = "drawnX", Order = 5, EmitDefaultValue = false)]
+        public double DrawnX { get; set; }
+
+        [DataMember(Name = "drawnY", Order = 6, EmitDefaultValue = false)]
+        public double DrawnY { get; set; }
+
+        /// <summary>Người dùng đã dời nguyên hình → gốc ghim tại (X, Y).</summary>
+        [DataMember(Name = "pinned", Order = 7, EmitDefaultValue = false)]
+        public bool Pinned { get; set; }
+
+        public DeployViewShift Clone() => (DeployViewShift)MemberwiseClone();
+    }
+
+    /// <summary>Một hình lúc vẽ lại: người dùng đã dời nguyên hình chưa (mọi nét đo được lệch CÙNG <see cref="Moved"/> so với điểm mốc lúc vẽ — <see cref="DeployViewShifts.Uniform"/>).</summary>
+    public sealed class DeployViewMove
+    {
+        public DeployViewMove(string key, bool allEdited, Vector2 moved)
+        {
+            Key = key ?? string.Empty;
+            AllEdited = allEdited;
+            Moved = moved;
+        }
+
+        public string Key { get; }
+
+        /// <summary>Mọi nét đo được cùng lệch <see cref="Moved"/>.</summary>
+        public bool AllEdited { get; }
+
+        public Vector2 Moved { get; }
+
+        /// <summary>Người dùng dời NGUYÊN hình (mọi nét lệch cùng một vectơ ≥ 0,5).</summary>
+        public bool WholeMoved => AllEdited && Moved.Length >= 0.5;
+    }
+
+    /// <summary>Bố cục bộ triển khai do người dùng sắp (24/11, AGENTS.md mục 29) — thuần, test <c>RoomDeployLayoutTests</c>.</summary>
+    public static class DeployViewShifts
+    {
+        /// <summary>Sai số (mm) để coi các nét lệch cùng một vectơ.</summary>
+        public const double SameMoveTolerance = 1;
+
+        /// <summary>
+        /// Các độ lệch (điểm hiện tại − điểm mốc lúc vẽ) của những nét đo được trong một hình → vectơ chung nếu MỌI nét lệch cùng một vectơ (sai số
+        /// <see cref="SameMoveTolerance"/>); khác nhau (xoay, phóng, sửa riêng vài nét) hoặc rỗng → null.
+        /// </summary>
+        public static Vector2? Uniform(IReadOnlyList<Vector2> deltas)
+        {
+            if (deltas is null || deltas.Count == 0)
+            {
+                return null;
+            }
+
+            Vector2 first = deltas[0];
+            return deltas.All(d => (d - first).Length <= SameMoveTolerance) ? new Vector2(deltas.Average(d => d.X), deltas.Average(d => d.Y)) : (Vector2?)null;
+        }
+
+        /// <summary>
+        /// Cập nhật bố cục trước khi vẽ lại. Neo (tên mặt bằng) chỉ thuộc MẶT BẰNG: dời neo <paramref name="anchorDelta"/> → mặt bằng theo, hình khác ĐỨNG YÊN (bù chung). Hình bị
+        /// dời nguyên → GHIM gốc hình tại gốc lần vẽ trước + độ dời (không theo bố cục tự xếp nữa); mặt bằng bị dời nguyên mà neo chưa theo → trả độ dời thêm cho neo. Mục của hình
+        /// không còn trong bộ (<paramref name="viewKeys"/>) bị bỏ. Trả (dời thêm cho neo, hình bị dời nguyên → độ dời).
+        /// </summary>
+        public static (Vector2 AnchorExtra, Dictionary<string, Vector2> Moved) Apply(RoomDeploy deploy, string planKey, Vector2 anchorDelta, IEnumerable<DeployViewMove> moves,
+            IEnumerable<string>? viewKeys = null)
+        {
+            if (deploy is null)
+            {
+                throw new ArgumentNullException(nameof(deploy));
+            }
+
+            var moved = new Dictionary<string, Vector2>(StringComparer.Ordinal);
+            List<DeployViewMove> list = (moves ?? Enumerable.Empty<DeployViewMove>()).Where(m => m.WholeMoved).ToList();
+            Vector2 planMove = anchorDelta;
+            if (list.FirstOrDefault(m => m.Key == planKey) is DeployViewMove plan)
+            {
+                planMove = plan.Moved;
+                moved[plan.Key] = plan.Moved;
+            }
+
+            Vector2 anchorExtra = planMove - anchorDelta;
+            if (anchorExtra.Length < 0.5)
+            {
+                anchorExtra = Vector2.Zero;
+                planMove = anchorDelta;
+            }
+
+            // Hình chưa ghim: gốc mới = gốc cũ + planMove → bù chung −planMove để đứng yên.
+            if (planMove.Length >= 1e-9)
+            {
+                DeployViewShift others = deploy.ShiftEntry(RoomDeploy.OthersKey);
+                others.X -= planMove.X;
+                others.Y -= planMove.Y;
+            }
+
+            foreach (DeployViewMove move in list.Where(m => m.Key != planKey))
+            {
+                DeployViewShift entry = deploy.ShiftEntry(move.Key);
+                if (!entry.Drawn)
+                {
+                    continue; // chưa biết gốc lần vẽ trước — không ghim được (nét giữ như sửa tay)
+                }
+
+                entry.Pinned = true;
+                entry.X = entry.DrawnX + move.Moved.X;
+                entry.Y = entry.DrawnY + move.Moved.Y;
+                moved[move.Key] = move.Moved;
+            }
+
+            if (viewKeys != null)
+            {
+                var keep = new HashSet<string>(viewKeys, StringComparer.Ordinal) { RoomDeploy.OthersKey };
+                deploy.ViewShifts.RemoveAll(v => !keep.Contains(v.Key));
+            }
+
+            return (anchorExtra, moved);
+        }
     }
 
     /// <summary>Khổ / hướng / tỷ lệ riêng của một hình trong bộ (B6b — mini panel khung tên; "Tự" = xóa mục này).</summary>

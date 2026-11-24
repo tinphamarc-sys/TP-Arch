@@ -169,3 +169,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `UpdateRoomDeploy` sau `RedrawMarkup`. `DeploySheetContent.IsViewBorder` cho module Bộ bản vẽ mở bảng khổ / tỷ lệ khi bấm viền.
 - Tự do dời (24/11): dim triển khai gốc gióng = `DimLine.Foot`; ATTDEF hiện của `ViewRenderer.AddAttribute` KHÔNG khóa vị trí; vẽ lại block có thuộc tính người dùng có thể dời → đọc
   `ToolBlocks.MovedAttributes` TRƯỚC khi đổi block / Scale rồi truyền vào `SetAttributes`. `DeploySheetSync.Matches` so với `SheetFrame.Placed` (chỗ tool đặt), không với chỗ khung đang nằm.
+- Bố cục bộ triển khai (24/11, spec room-deploy câu 10 mục B6c): gốc từng hình = `RoomDeploy.ViewOrigin` (ghim / theo neo / bù chung) — MỌI chỗ tính toạ độ thật của một hình phải
+  dùng nó (không `origin + view.Offset`). `Put` ghi `DeployTag.Ref`; `UpdateRoomDeploy` → `ViewMoves` → Core `DeployViewShifts.Apply` → `RemoveLoose(movedViews)` (`MovedOnly` dịch
+  ngược tạm NGAY trên nét — Clone ngoài bản vẽ cho vân tay sai: thuộc tính block / khung bao hatch).

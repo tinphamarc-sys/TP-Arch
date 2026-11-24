@@ -152,13 +152,17 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      `Position` (thuộc tính không đi theo);
    - đối tượng "đi theo" đối tượng khác (khung bản vẽ theo hình…) chỉ đổi chỗ khi CHÍNH nó phải đổi cỡ, và giữ độ lệch người dùng đã tạo; người dùng dời cái này không kéo
      cái kia (dời cả mặt bằng → khung đứng yên; dời khung → hình đứng yên) — mẫu: Core `SheetRules.PlaceKeepingUserOffset`;
+   - **bố cục bản vẽ do người dùng sắp** ("việc move để sắp xếp bố cục, nội dung bảng vẽ phải được tự do… tool không được phép ràng buộc"): tool chỉ tự xếp lúc TẠO; dời một hình
+     không kéo hình khác (dời mặt bằng → mặt cắt đứng yên); người dùng dời NGUYÊN một hình (mọi nét lệch cùng một vectơ so với điểm mốc lúc vẽ) → tool ghim hình ở chỗ mới và vẽ
+     lại nó ở đó (vẫn cập nhật theo mô hình); xoay / phóng / sửa riêng vài nét → giữ như nét sửa tay — mẫu: `DeployTag.Ref`, Core `DeployViewShifts`, `RoomDeploy.ViewOrigin`;
    - không dùng khóa layer / khóa vị trí / tự hoàn tác (UNDO, đặt lại toạ độ trong sự kiện) để "bảo vệ" hình của tool. Chỗ dữ liệu tool lệch hình người dùng sửa → đọc lại
      sửa đó (ADR-0011) hoặc báo, không ghi đè im lặng;
    - mỗi tính năng mới vẽ hình phải có ca thử: MOVE / grip / Properties đối tượng của nó rồi ⟳, đồng bộ sau lệnh, đổi tỷ lệ — phải còn nguyên chỗ người dùng sửa.
 30. **Quy chuẩn dim chung cho MỌI dim tool vẽ** (dim tự động 24/10, triển khai phòng 24/11 — chi tiết `docs/specs/project/annotations.md` mục "Dim", `room-deploy.md` câu 8–9 mục B6c):
    dim AutoCAD thật (`RotatedDimension`, kiểu dim mẫu `M-Dim_1.<tỷ lệ>`), **chân đường gióng = 1 khoảng hàng về phía hình** (gốc gióng không nằm trên đường dim: hàng đầu
    chạm viền / mặt ngoài, hàng sau chạm hàng trước); hàng từ trong ra **chi tiết → trục → tổng** (tổng = trục đầu → trục cuối; chỉ 2 trục → bỏ tổng = 2 hàng; không trục →
-   mặt ngoài → mặt ngoài); các lớp cách đều theo dimspace (7 mm giấy × tỷ lệ); thứ tự từ tường ra **viền (nếu có) → các hàng dim → bóng trục**; số dim luôn giữa đoạn
+   mặt ngoài → mặt ngoài); các lớp cách đều theo dimspace (7 mm giấy × tỷ lệ); thứ tự từ tường ra **viền (nếu có) → các hàng dim → bóng trục**, đầu nét trục (chỗ gắn bóng)
+   cách hàng dim ngoài cùng **½ dimspace** (24/11); số dim luôn giữa đoạn
    (`Dimtix`). Dim mới ở chỗ khác (mặt cắt, trích đoạn…) dùng lại luật Core có sẵn (`AnnotationRules`, `RoomDeployRules.DimRows`), không tự đặt luật riêng.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)

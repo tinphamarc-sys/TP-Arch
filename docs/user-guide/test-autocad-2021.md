@@ -1020,6 +1020,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 936 | Chọn khung, kéo grip ô "Tên bản vẽ" (hoặc ô khác) của khung tên sang chỗ khác; bấm ⟳ / đổi tỷ lệ | Ô kéo được riêng; giữ chỗ bạn kéo (đổi tỷ lệ vẫn đúng chỗ trong khung tên) |
 | 937 | MOVE một dim / viền / chữ trong mặt bằng phòng; bấm ⟳ | Giữ nguyên chỗ bạn dời |
 | 938 | Quét chọn CẢ mặt bằng phòng (tên hình, viền, dim, bóng trục) — không chọn khung — MOVE sang chỗ khác; đợi tool tự đồng bộ, bấm ⟳ | Mặt bằng ở chỗ mới, khung bản vẽ ĐỨNG YÊN |
+| 939 | Bấm ⟳, xem bóng trục mặt bằng phòng | Đầu nét trục (chỗ gắn bóng) cách hàng dim ngoài cùng ½ khoảng giữa hai hàng dim |
+| 940 | MOVE cả mặt bằng phòng (gồm tên hình) sang chỗ khác | Các mặt cắt A–D ĐỨNG YÊN |
+| 941 | Quét chọn nguyên một mặt cắt, MOVE sang chỗ khác; rồi sửa tường / cao trần làm bộ vẽ lại (hoặc ⟳ sau khi dời neo) | Mặt cắt vẽ lại theo mô hình mới NGAY CHỖ bạn đã dời, không nhảy về |
+| 942 | ROTATE nguyên một mặt cắt; ⟳ | Mặt cắt giữ nguyên như bạn xoay (không bị tool coi là dời rồi vẽ lại thẳng) |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

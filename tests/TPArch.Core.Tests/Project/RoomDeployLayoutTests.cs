@@ -328,7 +328,7 @@ namespace TPArch.Core.Tests.Project
                 Assert.Equal(boundaryBottom - (d * (i + 1)), rows[i], 3);
             }
 
-            // Trục dọc: đoạn từ đường bao ra đầu nét, đầu nét cách hàng dim ngoài cùng 1d; trong đường bao không vẽ (nằm trong block TRUC).
+            // Trục dọc: đoạn từ đường bao ra đầu nét, đầu nét cách hàng dim ngoài cùng ½d (24/11); trong đường bao không vẽ (nằm trong block TRUC).
             List<DeployLine> vertical = plan.Lines.Where(l => l.Kind == DeployStroke.Axis && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6).ToList();
             Assert.Equal(2, vertical.Count); // trục 1 (x = 0) và 2 (x = 3600) cắt đường bao −500 … 4500
             foreach (DeployLine axis in vertical)
@@ -336,7 +336,7 @@ namespace TPArch.Core.Tests.Project
                 double top = Math.Max(axis.Line.Start.Y, axis.Line.End.Y);
                 double bottom = Math.Min(axis.Line.Start.Y, axis.Line.End.Y);
                 Assert.Equal(boundaryBottom, top, 3);
-                Assert.Equal(rows.Last() - d, bottom, 3);
+                Assert.Equal(rows.Last() - (d / 2), bottom, 3);
             }
 
             Assert.Equal(plan.Lines.Count(l => l.Kind == DeployStroke.Axis), plan.Symbols.Count(y => y.Kind == DeploySymbolKinds.GridBubble));
@@ -399,10 +399,10 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2, rows.Count); // chi tiết + trục (2 trục)
             Assert.Equal(borderBottom - d0, rows[0], 3);
             Assert.Equal(borderBottom - (2 * d0), rows[1], 3);
-            // Trục vẽ cả trong viền (không có block TRUC), đầu nét cách hàng dim ngoài cùng 1d.
+            // Trục vẽ cả trong viền (không có block TRUC), đầu nét cách hàng dim ngoài cùng ½d.
             List<DeployLine> vertical = plan.Lines.Where(l => l.Kind == DeployStroke.Axis && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6).ToList();
             Assert.Equal(2, vertical.Count);
-            Assert.All(vertical, l => Assert.Equal(rows[1] - d0, Math.Min(l.Line.Start.Y, l.Line.End.Y), 3));
+            Assert.All(vertical, l => Assert.Equal(rows[1] - (d0 / 2), Math.Min(l.Line.Start.Y, l.Line.End.Y), 3));
             Assert.All(vertical, l => Assert.True(Math.Max(l.Line.Start.Y, l.Line.End.Y) > 1500));
         }
 
@@ -477,6 +477,121 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(DeployLineStyle.DefaultWidthPaper * 20, border.Width, 6);
             Assert.Equal(clip.Points, border.Points);
             Assert.Throws<ArgumentNullException>(() => RoomDeployRules.Border(null!, null, 20, 100));
+        }
+
+        private static readonly Vector2 Origin0 = new Vector2(1000, 2000);
+
+        [Fact]
+        public void Moving_Anchor_Moves_Plan_Only_Other_Views_Stay()
+        {
+            var deploy = new RoomDeploy();
+            Vector2 a0 = deploy.ViewOrigin("A", false, Origin0, new Vector2(8000, 0));
+
+            // Dời neo (tên mặt bằng) +5000: mặt bằng theo neo, mặt cắt (chưa ghim) bù chung → đứng yên (24/11).
+            (Vector2 extra, Dictionary<string, Vector2> moved) = DeployViewShifts.Apply(deploy, "plan", new Vector2(5000, 0), new DeployViewMove[0]);
+
+            Vector2 origin1 = Origin0 + new Vector2(5000, 0);
+            Assert.Equal(Vector2.Zero, extra);
+            Assert.Empty(moved);
+            Assert.Equal(a0, deploy.ViewOrigin("A", false, origin1, new Vector2(8000, 0)));
+            Assert.Equal(origin1 + new Vector2(0, 10), deploy.ViewOrigin("plan", true, origin1, new Vector2(0, 10)));
+        }
+
+        [Fact]
+        public void Moving_A_Whole_View_Pins_It_Even_When_Layout_Changes()
+        {
+            var deploy = new RoomDeploy();
+            DeployViewShift a = deploy.ShiftEntry("A");
+            a.Drawn = true;
+            a.DrawnX = 9000;
+            a.DrawnY = 2000;
+
+            // Dời nguyên mặt cắt A (0, −3000) → ghim gốc A tại (9000, −1000); B không dời nguyên → không ghim.
+            var moves = new[] { new DeployViewMove("A", true, new Vector2(0, -3000)), new DeployViewMove("B", false, new Vector2(10, 0)) };
+            (Vector2 extra, Dictionary<string, Vector2> moved) = DeployViewShifts.Apply(deploy, "plan", Vector2.Zero, moves, new[] { "plan", "A", "B" });
+
+            Assert.Equal(Vector2.Zero, extra);
+            Assert.Equal(new[] { "A" }, moved.Keys);
+            Assert.Equal(new Vector2(9000, -1000), deploy.ViewOrigin("A", false, Origin0, new Vector2(8000, 0)));
+            // Bố cục tự xếp đổi (Offset khác), neo dời → A vẫn ghim nguyên chỗ.
+            Assert.Equal(new Vector2(9000, -1000), deploy.ViewOrigin("A", false, Origin0 + new Vector2(777, 0), new Vector2(12000, 500)));
+
+            // Xoay / phóng / sửa riêng vài nét → các nét lệch khác nhau → không phải dời nguyên.
+            Assert.Null(DeployViewShifts.Uniform(new[] { new Vector2(100, 0), new Vector2(100, 0), new Vector2(140, 20) }));
+            Vector2 same = DeployViewShifts.Uniform(new[] { new Vector2(100, -3000), new Vector2(100.4, -3000) })!.Value;
+            Assert.Equal(100.2, same.X, 6);
+            Assert.Equal(-3000, same.Y, 6);
+            Assert.Null(DeployViewShifts.Uniform(new Vector2[0]));
+            Assert.False(new DeployViewMove("C", true, new Vector2(0.2, 0)).WholeMoved);
+        }
+
+        [Fact]
+        public void Moving_Whole_Plan_Without_Anchor_Moves_Anchor_And_Keeps_Sections()
+        {
+            var deploy = new RoomDeploy();
+            Vector2 a0 = deploy.ViewOrigin("A", false, Origin0, new Vector2(8000, 0));
+
+            // Quét chọn nét mặt bằng (không gồm neo) dời +2000: neo phải dời theo +2000, mặt cắt đứng yên.
+            (Vector2 extra, Dictionary<string, Vector2> moved) = DeployViewShifts.Apply(deploy, "plan", Vector2.Zero,
+                new[] { new DeployViewMove("plan", true, new Vector2(2000, 0)) });
+            Assert.Equal(new Vector2(2000, 0), extra);
+            Assert.True(moved.ContainsKey("plan"));
+            Assert.Equal(a0, deploy.ViewOrigin("A", false, Origin0 + new Vector2(2000, 0), new Vector2(8000, 0)));
+
+            // Cả mặt bằng lẫn neo cùng dời +2000 → neo đã đúng chỗ, không dời thêm.
+            var again = new RoomDeploy();
+            (Vector2 extra2, Dictionary<string, Vector2> moved2) = DeployViewShifts.Apply(again, "plan", new Vector2(2000, 0),
+                new[] { new DeployViewMove("plan", true, new Vector2(2000, 0)) });
+            Assert.Equal(Vector2.Zero, extra2);
+            Assert.True(moved2.ContainsKey("plan"));
+        }
+
+        [Fact]
+        public void View_Shifts_Round_Trip_And_Drop_Removed_Views()
+        {
+            var deploy = new RoomDeploy();
+            DeployViewShift a = deploy.ShiftEntry("A");
+            a.X = -5000;
+            a.Pinned = true;
+            deploy.ShiftEntry("C").Pinned = true;
+
+            RoomDeploy back = RoomDeployStorage.Serializer.Unwrap(RoomDeployStorage.Serializer.Wrap(deploy));
+            Assert.Equal(new Vector2(-5000, 0), back.ViewOrigin("A", false, Origin0, Vector2.Zero));
+            Assert.Equal(new Vector2(-5000, 0), deploy.Clone().ViewOrigin("A", false, Origin0, Vector2.Zero));
+
+            DeployViewShifts.Apply(deploy, "plan", Vector2.Zero, new DeployViewMove[0], new[] { "plan", "A" }); // mặt cắt C đã tắt → bỏ mục
+            Assert.DoesNotContain(deploy.ViewShifts, v => v.Key == "C");
+
+            RoomDeploy old = RoomDeployStorage.Serializer.Unwrap(new TPArch.Core.Persistence.DataEnvelope(RoomDeployStorage.Serializer.Type, RoomDeployStorage.Serializer.CurrentVersion, "{\"id\":\"x\"}"));
+            Assert.Empty(old.ViewShifts);
+        }
+
+        [Fact]
+        public void Deploy_Tag_Ref_Is_Optional_Ninth_Value()
+        {
+            var tag = new DeployTag { DeployId = "d", View = "A", Key = "A/L/0", Fingerprint = "f" };
+            Assert.Equal(8, tag.ToValues().Count);
+            DeployTag withRef = tag.WithRef(new Vector2(12.5, -3));
+            Assert.Equal(9, withRef.ToValues().Count);
+            Assert.Equal(new Vector2(12.5, -3), DeployTag.FromValues(withRef.ToValues())!.Ref);
+            Assert.Null(DeployTag.FromValues(tag.ToValues())!.Ref);
+        }
+
+        [Fact]
+        public void Placed_Bounds_Follow_Pinned_Views()
+        {
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false });
+            var deploy = new RoomDeploy();
+            (Vector2 min0, Vector2 max0) = RoomDeployRules.PlacedBounds(deploy, drawing, Vector2.Zero);
+            RoomViewDrawing a = View(drawing, "A");
+            DeployViewShift pin = deploy.ShiftEntry("A");
+            pin.Pinned = true;
+            pin.X = a.Offset.X;
+            pin.Y = a.Offset.Y - 100000; // dời A xuống rất xa
+            (Vector2 min1, Vector2 _) = RoomDeployRules.PlacedBounds(deploy, drawing, Vector2.Zero);
+            Assert.Equal(a.Offset.Y - 100000 + a.Min.Y, min1.Y, 6); // A ghim thấp nhất
+            Assert.True(min1.Y < min0.Y);
+            Assert.Equal(max0.X, RoomDeployRules.PlacedBounds(new RoomDeploy(), drawing, Vector2.Zero).Max.X, 6);
         }
 
         [Fact]

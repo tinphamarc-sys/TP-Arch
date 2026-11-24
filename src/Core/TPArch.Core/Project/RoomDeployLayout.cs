@@ -706,7 +706,7 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Khoảng đều d giữa các lớp quanh mặt bằng theo block nhóm (mm giấy, = khoảng hàng dim DIMDLI của kiểu dim mẫu): mặt ngoài tường → đường bao (chỉnh ở mini panel
-        /// nét đứt) → hàng dim 1 cách 1d → mỗi hàng sau +1d → đầu nét trục (bóng) cách hàng dim ngoài cùng 1d (người dùng chốt 11/11, ADR-0022 câu 5).
+        /// nét đứt) → hàng dim 1 cách 1d → mỗi hàng sau +1d → đầu nét trục (bóng) cách hàng dim ngoài cùng ½d (người dùng chốt 11/11, ADR-0022 câu 5; ½d từ 24/11).
         /// </summary>
         public const double LayerSpacingPaper = 7;
 
@@ -1128,6 +1128,29 @@ namespace TPArch.Core.Project
         /// Khung tên cần có cho bộ đã dựng đặt tại <paramref name="origin"/> (gốc hình) — B6b: mỗi hình một khung → khung theo <see cref="RoomDeployDrawing.Sheets"/>; gộp → một
         /// khung (khóa rỗng) chứa cả bộ ở giữa vùng vẽ (như lúc đặt). Gắn handle theo <see cref="RoomDeploy.SheetKeys"/> (thiếu khóa → theo thứ tự hình).
         /// </summary>
+        /// <summary>Góc khung của một hình: góc tự xếp (<paramref name="sheetOrigin"/>, cục bộ) dời theo chỗ thật của hình (<see cref="RoomDeploy.ViewOrigin"/>).</summary>
+        private static Vector2 SheetCorner(RoomDeploy deploy, RoomDeployDrawing drawing, RoomViewDrawing? view, Vector2 origin, Vector2 sheetOrigin) =>
+            view is null ? origin + sheetOrigin : deploy.ViewOrigin(view.Key, ReferenceEquals(view, drawing.Views[0]), origin, view.Offset) + (sheetOrigin - view.Offset);
+
+        /// <summary>Khung bao (toạ độ thật) mọi hình theo chỗ đặt thật (bố cục người dùng).</summary>
+        public static (Vector2 Min, Vector2 Max) PlacedBounds(RoomDeploy deploy, RoomDeployDrawing drawing, Vector2 origin)
+        {
+            if (deploy is null || drawing is null || drawing.Views.Count == 0)
+            {
+                return (origin, origin);
+            }
+
+            var points = new List<Vector2>();
+            foreach (RoomViewDrawing view in drawing.Views)
+            {
+                Vector2 o = deploy.ViewOrigin(view.Key, ReferenceEquals(view, drawing.Views[0]), origin, view.Offset);
+                points.Add(o + view.Min);
+                points.Add(o + view.Max);
+            }
+
+            return (new Vector2(points.Min(p => p.X), points.Min(p => p.Y)), new Vector2(points.Max(p => p.X), points.Max(p => p.Y)));
+        }
+
         public static List<DeploySheetPlace> SheetPlaces(RoomDeployDrawing drawing, RoomDeploy deploy, Vector2 origin)
         {
             if (drawing is null || deploy is null)
@@ -1150,8 +1173,8 @@ namespace TPArch.Core.Project
                         Paper = sheet.PlacePaper,
                         Landscape = sheet.PlaceLandscape,
                         Scale = view?.Scale > 0 ? view.Scale : drawing.Scale,
-                        X = origin.X + sheet.Origin.X,
-                        Y = origin.Y + sheet.Origin.Y,
+                        X = SheetCorner(deploy, drawing, view, origin, sheet.Origin).X, // hình người dùng dời riêng → khung của nó theo chỗ đó (24/11)
+                        Y = SheetCorner(deploy, drawing, view, origin, sheet.Origin).Y,
                     });
                 }
 
@@ -1165,7 +1188,8 @@ namespace TPArch.Core.Project
             }
 
             (Vector2 areaMin, Vector2 areaMax) = SheetFit.DrawingArea(one.PlacePaper, one.PlaceLandscape, drawing.Scale);
-            Vector2 corner = origin + ((drawing.Min + drawing.Max) / 2) - ((areaMin + areaMax) / 2); // ngược với chỗ đặt lúc tạo (bộ giữa vùng vẽ)
+            (Vector2 placedMin, Vector2 placedMax) = PlacedBounds(deploy, drawing, origin); // theo chỗ thật từng hình (người dùng sắp bố cục — 24/11)
+            Vector2 corner = ((placedMin + placedMax) / 2) - ((areaMin + areaMax) / 2); // ngược với chỗ đặt lúc tạo (bộ giữa vùng vẽ)
             result.Add(new DeploySheetPlace
             {
                 Handle = deploy.SheetHandle,
@@ -1626,7 +1650,7 @@ namespace TPArch.Core.Project
                 }
             }
 
-            // Thứ tự từ tường ra (ADR-0022 câu 5, người dùng nhắc lại 24/11): viền (đường bao) → hàng dim 1 cách 1d → mỗi hàng +1d → đầu nét trục cách hàng ngoài cùng 1d → bóng.
+            // Thứ tự từ tường ra (ADR-0022 câu 5, người dùng nhắc lại 24/11): viền (đường bao) → hàng dim 1 cách 1d → mỗi hàng +1d → đầu nét trục cách hàng ngoài cùng ½d (24/11) → bóng.
             // d = 7 mm giấy. Hàng: chi tiết → trục → tổng (quy tắc dim tự động 24/10); 2 trục → chỉ 2 hàng. Chỉ phía dưới + trái.
             (int bottomRows, int leftRows) = (0, 0);
             if (deploy.ShowDims && main)
@@ -1638,7 +1662,8 @@ namespace TPArch.Core.Project
             // Trục: bóng ngoài hàng dim. Block nhóm: nét trục trong đường bao nằm trong block TRUC — chỉ vẽ đoạn từ đường bao ra; vẽ nét: cả trục trong khung.
             if (input.Grid != null)
             {
-                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, spacing * (bottomRows + 1), spacing * (leftRows + 1), scale, clipPath, grouped);
+                // Đầu nét trục cách hàng dim ngoài cùng ½ khoảng hàng (người dùng 24/11 — như dim tự động BubbleGap 0,5 × dimspace); không dim → ½ khoảng từ viền.
+                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, spacing * (bottomRows + 0.5), spacing * (leftRows + 0.5), scale, clipPath, grouped);
             }
 
             // Viền (24/11): ĐÚNG đường bao cắt, nét y hệt nét đứt bao phòng mặt bằng gốc (layer, kiểu nét, màu, bo góc, cách tường) — chỉ độ dày + khoảng hở nét đổi theo
