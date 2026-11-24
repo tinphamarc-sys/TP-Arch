@@ -19,6 +19,7 @@
 - Đổi khổ / tỷ lệ một khung bản vẽ: các khung và hình khác không bị vẽ lại lệch.
 - Tường có lớp vữa: dim tới mặt vữa, không tới lõi tường.
 - Ký hiệu hướng nhìn và tag phòng trên mặt bằng phòng giống hệt mặt bằng gốc.
+- Ký hiệu hướng nhìn trên mặt bằng phòng có cùng mini panel, Tab, sửa chữ như trên mặt bằng gốc; sửa ở đâu cũng đồng bộ, chọn "Riêng" để dùng mẫu riêng.
 - Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
 - Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).
 - Trích đoạn: hình phóng theo tỷ lệ khung ÷ tỷ lệ trích đoạn; chữ, tag, bóng trục giữ cỡ như khung; dim là dim AutoCAD thật cùng kiểu dim với khung, DIMLFAC tự đặt nên số đúng kích thước thật. Đổi tỷ lệ ở bảng nhỏ khung → trích đoạn trong khung tính lại độ phóng.

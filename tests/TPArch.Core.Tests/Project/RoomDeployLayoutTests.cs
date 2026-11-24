@@ -260,7 +260,8 @@ namespace TPArch.Core.Tests.Project
             Assert.DoesNotContain(plan.Symbols, y => y.Kind == DeploySymbolKinds.Marker);
             DeploySymbol marker = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.Elevation);
             Assert.Equal(new[] { "A", "B", "C", "D" }, marker.Attributes.Select(x => x.Value).Where(x => x.Length > 0).OrderBy(x => x));
-            Assert.Equal("room", marker.Source.Kind);
+            Assert.Equal(DeployMarkupRules.SourceKind, marker.Source.Kind); // cùng nguồn với ký hiệu mặt bằng gốc → cùng mini panel (AGENTS.md mục 31)
+            Assert.Equal(DeployMarkupRules.ElevId, marker.Source.Id);
             Assert.Equal(50, marker.Scale); // block mm giấy × tỷ lệ hình
             Assert.Equal(4, plan.EdgeSegments.Count);
             Assert.Equal(new Vector2(2000, 1500), plan.ModelOrigin);

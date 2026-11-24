@@ -193,8 +193,18 @@
       </Grid.ColumnDefinitions>
       <TextBlock Text="Mẫu" Style="{StaticResource Lbl}" />
       <ComboBox Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" ItemsSource="{Binding Symbols}" SelectedItem="{Binding Symbol}" DisplayMemberPath="Label"
-                DropDownClosed="OnDropDownClosed" ToolTip="Mẫu ký hiệu cho mọi bộ — chọn block trong bản vẽ để thêm mẫu tự vẽ" />
+                DropDownClosed="OnDropDownClosed" ToolTip="{Binding SymbolTip}" />
     </Grid>
+
+    <!-- Ký hiệu trên mặt bằng phòng: mặc định đồng bộ mặt bằng gốc; "Riêng" = mẫu riêng cho hình này (người dùng chốt 24/11) -->
+    <Border Style="{StaticResource Tpa.SegmentBar}" Margin="84,6,0,0" Visibility="{Binding IsInDrawing, Converter={StaticResource BoolToVisibility}}">
+      <UniformGrid Columns="2">
+        <RadioButton GroupName="deployElevScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}"
+                     ToolTip="Cùng mẫu với mặt bằng gốc" />
+        <RadioButton GroupName="deployElevScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding DrawingOnly}"
+                     ToolTip="Mẫu riêng cho hình này" />
+      </UniformGrid>
+    </Border>
 
     <!-- Trích đoạn: hiện / ẩn nét đứt của phòng (V4b — nét đứt ẩn thì không bấm được, nên bật lại từ đây) + đánh số lại -->
     <DockPanel Margin="0,6,0,0" Visibility="{Binding IsCallout, Converter={StaticResource BoolToVisibility}}">

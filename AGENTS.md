@@ -171,8 +171,12 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
    chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +
    thuộc tính + chữ) với bản gốc trên mặt bằng, chỉ cỡ theo tỷ lệ bản vẽ (block mm giấy × tỷ lệ). Không vẽ ký hiệu riêng cho từng loại bản vẽ. Mẫu: hướng nhìn mặt bằng phòng
-   = `DeployMarkupRules.ElevationSymbol` / ký hiệu tự vẽ của bộ; tag phòng = bố cục `InteriorObjects.TagLayout` + `RoomRules.TagLines`. Bước sau (chưa làm — hỏi người dùng
-   từng câu trước khi làm): bấm ký hiệu → chọn kiểu / thiết lập riêng.
+   = `DeployMarkupRules.ElevationSymbol` / ký hiệu tự vẽ của bộ; tag phòng = bố cục `InteriorObjects.TagLayout` + `RoomRules.TagLines`.
+   **Cùng CHỨC NĂNG, đồng bộ hai chiều** (người dùng chốt 24/11: "các kí hiệu, hay bất cứ thứ gì phải có chức năng đồng bộ nhau"; hỏi 1 câu → "Đồng bộ + thiết lập riêng"):
+   ký hiệu ở bản vẽ nào cũng có CÙNG mini panel / phím (Tab…) / đọc ngược sửa tay như bản gốc (cùng thẻ nguồn — phân biệt bằng thẻ hình); sửa ở bất kỳ bản vẽ nào (đổi kiểu,
+   đổi chữ, đổi tên…) → mọi bản vẽ cùng đổi; mini panel có nút gạt **[Đồng bộ | Riêng]** để một hình dùng kiểu riêng. Dời chỗ vẫn tự do từng bản vẽ (mục 29). Mẫu:
+   ký hiệu hướng nhìn của mặt bằng phòng (`DeployMarkup.DrawingElevOwn` / `DrawingSlots`, `RoomDeployMarkupRenderer.DrawingElevSymbols`). Loại ký hiệu mới phải làm đủ
+   cả hai chiều ngay từ đầu.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

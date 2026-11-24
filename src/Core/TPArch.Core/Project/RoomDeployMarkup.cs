@@ -131,6 +131,25 @@ namespace TPArch.Core.Project
         [DataMember(Name = "lastTitle", Order = 26)]
         public string LastTitle { get; set; } = null!;
 
+        /// <summary>
+        /// Ký hiệu hướng nhìn trên mặt bằng TRÍCH ĐOẠN (mặt bằng phòng) đặt kiểu riêng — ô "Chỉ bản vẽ này" của mini panel (người dùng chốt 24/11: mặc định đồng bộ mọi bản vẽ, ô
+        /// "Chỉ bản vẽ này" để đặt riêng). false = cùng mẫu với mặt bằng gốc (<see cref="ElevSymbol"/>).
+        /// </summary>
+        [DataMember(Name = "drawingElevOwn", Order = 27, EmitDefaultValue = false)]
+        public bool DrawingElevOwn { get; set; }
+
+        /// <summary>Mẫu hướng nhìn riêng của trích đoạn (khi <see cref="DrawingElevOwn"/>); rỗng = mẫu của tool.</summary>
+        [DataMember(Name = "drawingElevSymbol", Order = 28, EmitDefaultValue = false)]
+        public string DrawingElevSymbol { get; set; } = null!;
+
+        /// <summary>Bản sao mẫu riêng của trích đoạn lưu trong bản vẽ (như <see cref="ElevItem"/>).</summary>
+        [DataMember(Name = "drawingElevItem", Order = 29, EmitDefaultValue = false)]
+        public DeploySymbolItem? DrawingElevItem { get; set; }
+
+        /// <summary>Tên mặt cắt ở 4 ô ký hiệu hướng nhìn của TRÍCH ĐOẠN lần vẽ trước — đọc chữ người dùng sửa trên ký hiệu đó đúng mặt cắt (đồng bộ hai chiều).</summary>
+        [DataMember(Name = "drawingSlots", Order = 30, EmitDefaultValue = false)]
+        public List<string> DrawingSlots { get; set; } = null!;
+
         public Vector2 Elev => new Vector2(ElevX, ElevY);
 
         public Vector2 Callout => new Vector2(CalloutX, CalloutY);
@@ -141,6 +160,8 @@ namespace TPArch.Core.Project
             copy.LastSlots = LastSlots.ToList();
             copy.ElevItem = ElevItem?.Clone();
             copy.CalloutItem = CalloutItem?.Clone();
+            copy.DrawingElevItem = DrawingElevItem?.Clone();
+            copy.DrawingSlots = DrawingSlots.ToList();
             copy.Line = Line.Clone();
             return copy;
         }
@@ -174,6 +195,8 @@ namespace TPArch.Core.Project
             LastTitle ??= string.Empty;
             ElevSymbol ??= string.Empty;
             CalloutSymbol ??= string.Empty;
+            DrawingElevSymbol ??= string.Empty;
+            DrawingSlots = (DrawingSlots ?? new List<string>()).Select(s => s ?? string.Empty).ToList();
             LastSlots = (LastSlots ?? new List<string>()).Select(s => s ?? string.Empty).ToList();
             OffsetPaper = Math.Max(0, OffsetPaper);
             RadiusPaper = Math.Max(0, RadiusPaper);
@@ -193,6 +216,8 @@ namespace TPArch.Core.Project
             LastTitle = string.Empty;
             ElevSymbol = string.Empty;
             CalloutSymbol = string.Empty;
+            DrawingElevSymbol = string.Empty;
+            DrawingSlots = new List<string>();
             LastSlots = new List<string>();
             Line = new DeployLineStyle();
             HideLocal = true;

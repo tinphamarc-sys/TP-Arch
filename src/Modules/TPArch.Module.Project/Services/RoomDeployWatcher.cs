@@ -278,6 +278,7 @@ namespace TPArch.Module.Project.Services
             (DeployMarkupInfo? info, List<long> anchors) = doc.ReadOnly(tr =>
             {
                 string kind = string.Empty;
+                bool inDrawing = false;
                 var deployIds = new List<string>();
                 foreach (ObjectId id in ids)
                 {
@@ -288,6 +289,7 @@ namespace TPArch.Module.Project.Services
                     }
 
                     kind = tag.SourceId;
+                    inDrawing |= tag.View != DeployMarkupRules.ViewKey; // ký hiệu trên trích đoạn (cùng chức năng, đồng bộ — AGENTS.md mục 31)
                     if (!deployIds.Contains(tag.DeployId))
                     {
                         deployIds.Add(tag.DeployId);
@@ -323,7 +325,9 @@ namespace TPArch.Module.Project.Services
                     SheetAuto = markup.SheetText.Length == 0,
                     CalloutName = markup.LastTitle,
                     CalloutNameAuto = markup.TitleText.Length == 0,
-                    Symbol = kind == DeployMarkupRules.ElevId ? markup.ElevSymbol : markup.CalloutSymbol,
+                    Symbol = kind == DeployMarkupRules.ElevId ? (inDrawing && markup.DrawingElevOwn ? markup.DrawingElevSymbol : markup.ElevSymbol) : markup.CalloutSymbol,
+                    InDrawing = inDrawing && kind == DeployMarkupRules.ElevId,
+                    DrawingOwn = deploys.All(d => d.Deploy.Markup.DrawingElevOwn),
                     Line = markup.Line.Clone(),
                     Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100, // nét đứt vẽ theo tỷ lệ bản vẽ (MarkupScale), không theo tỷ lệ bộ
                     DefaultLayer = DeployLayers.SettingsLayerFor(nameof(DeployStroke.Frame)) is string frameId && settings.FindLayer(frameId) is LayerDefinition standard
@@ -355,7 +359,7 @@ namespace TPArch.Module.Project.Services
 
                     data.Linetypes.AddRange(new[] { "DASHED", "DASHED2", "DASHEDX2", "HIDDEN", "HIDDEN2", "ACAD_ISO02W100", "ACAD_ISO03W100", "DASHDOT", "CENTER", "PHANTOM" });
                 }
-                foreach (RoomDeployElevation? e in DeployMarkupRules.SlotsByName(markup.LastSlots, first.Elevations))
+                foreach (RoomDeployElevation? e in DeployMarkupRules.SlotsByName(inDrawing ? markup.DrawingSlots : markup.LastSlots, first.Elevations))
                 {
                     data.Slots.Add((e?.Name ?? string.Empty, e?.Enabled == true));
                 }

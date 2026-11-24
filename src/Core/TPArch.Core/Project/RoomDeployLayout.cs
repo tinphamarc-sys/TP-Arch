@@ -1752,7 +1752,9 @@ namespace TPArch.Core.Project
             DeploySymbol symbol = item is DeploySymbolItem custom
                 ? DeployMarkupRules.CustomSymbol(DeploySymbolKinds.Elevation, DeployMarkupRules.ElevId, c, custom, slots, scale, axis)
                 : DeployMarkupRules.ElevationSymbol(c, slots, scale, axis);
-            symbol.Source = new DeploySource("room", string.Empty); // ký hiệu của HÌNH, không phải ký hiệu mặt bằng gốc (bộ đọc ngược / mini panel nét đứt không lấy nhầm)
+            // Cùng nguồn với ký hiệu mặt bằng gốc → bấm vào mở CÙNG mini panel, Tab tới mặt cắt, sửa chữ = đổi tên mặt cắt (AGENTS.md mục 31). Thẻ hình = "plan" — bộ đọc ngược
+            // chỗ ký hiệu mặt bằng gốc chỉ lấy hình "markup".
+            symbol.Source = new DeploySource(DeployMarkupRules.SourceKind, DeployMarkupRules.ElevId);
             view.Symbols.Add(symbol);
             obstacles.Add(new[] { c + new Vector2(-size / 2, -size / 2), c + new Vector2(size / 2, -size / 2), c + new Vector2(size / 2, size / 2), c + new Vector2(-size / 2, size / 2) });
         }

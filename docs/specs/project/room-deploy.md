@@ -606,6 +606,17 @@ Chặng con:
    - bấm ký hiệu → chọn kiểu / thiết lập riêng: CHƯA làm — chặng sau, hỏi người dùng từng câu trước.
    Đã thử AutoCAD 2021 (bản sao Test_B6c3b): hướng nhìn mặt bằng phòng = TPA_TK_HUONG_AC0FF954 sx 50 như mặt bằng gốc; tag 150 / 125 / 106 như TPA_PHONG_125; dim tường 230
    (15 + 200 + 15), thông thủy 4470, mặt cắt A 230 / 4470 / 110. Chưa thử: dim tự động trên mặt bằng gốc với tường trát.
+12. **Ký hiệu cùng chức năng, đồng bộ hai chiều** (người dùng 24/11: "phải đưa vào quy chuẩn và điều chỉnh các chức năng tool/mini tab của kí hiệu,... trên mặt bằng trích đoạn phải
+   giống với mặt bằng gốc, tóm lại các kí hiệu, hay bất cứ thứ gì phải có chức năng đồng bộ nhau"; hỏi 1 câu "sửa ở trích đoạn áp vào đâu?" → **"Đồng bộ + thiết lập riêng"**:
+   mặc định sửa ở đâu mọi bản vẽ cùng đổi; mini panel có lựa chọn riêng cho một hình). Luật chung: `AGENTS.md` mục 31. Chặng:
+   | Chặng | Nội dung |
+   | --- | --- |
+   | S1 (24/11 — xong) | Hướng nhìn trên mặt bằng phòng: cùng thẻ nguồn (markup / elev, hình "plan") → cùng mini panel, Tab tới mặt cắt (ô theo `DrawingSlots`), sửa chữ = đổi tên mặt cắt cả hai nơi; đổi mẫu chung → ký hiệu trích đoạn đổi theo; nút gạt [Đồng bộ \| Riêng] (`DrawingElevOwn` / `DrawingElevSymbol`); ký hiệu trích đoạn bị dời tay giữ chỗ, chữ ghi lại theo tên mới |
+   | S2 | Tag phòng trên mặt bằng phòng: bấm → cùng mini panel phòng tại chỗ (không nhảy sang tag gốc), sửa chữ / tên đồng bộ, [Đồng bộ \| Riêng] cho kiểu tag |
+   | S3 | Bóng trục, tên hình / tỷ lệ, cos, ký hiệu khác trên mọi hình (mặt cắt, kịch bản, trích đoạn) — cùng chức năng + đồng bộ |
+   S1 đã thử AutoCAD 2021 (bản sao Test_B6c3b): sửa A → A1 trên trích đoạn → mặt bằng gốc + tên hình A1; dời ký hiệu trích đoạn, sửa A1 → A2 trên mặt bằng gốc → trích đoạn A2,
+   đồng bộ + ⟳ thêm không quay về. Chưa thử (cần chuột): bấm ký hiệu trích đoạn mở mini panel, nút gạt Riêng, Tab tới mặt cắt từ trích đoạn. Biết trước: đổi màu / layer ký
+   hiệu trích đoạn (không dời) bị vẽ lại theo mẫu; sửa cùng một ô ở cả hai nơi trước một lần ⟳ → bên trích đoạn thắng, không báo.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

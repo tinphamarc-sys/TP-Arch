@@ -173,4 +173,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   dùng nó (không `origin + view.Offset`). `Put` ghi `DeployTag.Ref`; `UpdateRoomDeploy` → `ViewMoves` → Core `DeployViewShifts.Apply` → `RemoveLoose(movedViews)` (`MovedOnly` dịch
   ngược tạm NGAY trên nét — Clone ngoài bản vẽ cho vân tay sai: thuộc tính block / khung bao hatch).
 - Dim tới mặt lớp vữa (24/11, AGENTS.md mục 30): dim tự động lấy khối `SectionSolids.FromWallFinished` (`AnnotationRenderer`); biên phòng là mặt lõi → mặt bằng phòng lùi điểm
-  trong `RoomDeployRules.FinishInset`. Ký hiệu đồng bộ (mục 31): `RoomDeployInput.ElevItem` = ký hiệu hướng nhìn tự vẽ của bộ (`MarkupItem`).
+  trong `RoomDeployRules.FinishInset`. Ký hiệu đồng bộ (mục 31): `RoomDeployInput.ElevItem` = `DrawingElevItemOrShared` (mẫu chung hoặc mẫu "Riêng").
+- Ký hiệu hướng nhìn trên trích đoạn (S1, 24/11): thẻ nguồn markup / elev nhưng hình = "plan" → `OpenMarkup` (chỗ / chữ ký hiệu mặt bằng gốc) LỌC `View == ViewKey`; ký hiệu
+  trích đoạn đọc riêng (`DrawingElevSymbols`, `ReadDrawingElevNames` theo `DrawingSlots`), bị dời tay thì giữ + `RefreshKeptDrawingElev`. Chỗ mới duyệt `deploy.Handles`
+  tìm ký hiệu markup PHẢI xét `tag.View`. Mini panel: `DeployMarkupInfo.InDrawing`, patch `InDrawing` / `DrawingOnly`.

@@ -643,7 +643,7 @@ namespace TPArch.Module.Project.Services
 
             // Mẫu ký hiệu mặt bằng gốc tự vẽ (V4): bản vẽ chưa có block → chép từ thư viện trên máy (thiếu file → ký hiệu mẫu của tool + báo).
             List<string> markupBlocks = db.Run(tr => ViewReader.All(tr, db).RoomDeploys
-                .SelectMany(d => new[] { d.Deploy.Markup.ElevSymbol, d.Deploy.Markup.CalloutSymbol })
+                .SelectMany(d => new[] { d.Deploy.Markup.ElevSymbol, d.Deploy.Markup.CalloutSymbol, d.Deploy.Markup.DrawingElevOwn ? d.Deploy.Markup.DrawingElevSymbol : string.Empty })
                 .Where(b => !string.IsNullOrEmpty(b)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
             foreach (string block in markupBlocks)
             {

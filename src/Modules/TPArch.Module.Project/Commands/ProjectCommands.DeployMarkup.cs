@@ -48,13 +48,14 @@ namespace TPArch.Module.Project.Commands
                 int changed = 0;
                 var anchors = new HashSet<long>();
                 string kind = patches[patches.Count - 1].Kind;
+                bool inDrawing = patches[patches.Count - 1].InDrawing;
                 foreach (DeployMarkupPatch patch in patches) // các ô đổi liên tiếp trước khi lệnh chạy: áp lần lượt, cùng một bước UNDO
                 {
                     anchors.UnionWith(patch.Anchors);
                     changed += ApplyMarkupPatch(ed, db, project, settings, patch, warnings);
                 }
 
-                Reselect(ed, db, settings, project, anchors, kind);
+                Reselect(ed, db, settings, project, anchors, kind, inDrawing);
                 if (changed > 0)
                 {
                     TPArch.UI.Feedback.Toasts.Success(changed > 1 ? $"Đã cập nhật {changed} bộ triển khai" : "Đã cập nhật ký hiệu", "deploy.markup");
@@ -103,12 +104,36 @@ namespace TPArch.Module.Project.Commands
                     {
                         foreach ((ObjectId id, RoomDeploy deploy) in targets)
                         {
-                            if (DeployMarkupRules.SlotsByName(deploy.Markup.LastSlots, deploy.Elevations)[slot] is RoomDeployElevation elevation
+                            if (DeployMarkupRules.SlotsByName(patch.InDrawing ? deploy.Markup.DrawingSlots : deploy.Markup.LastSlots, deploy.Elevations)[slot] is RoomDeployElevation elevation
                                 && elevation.Enabled != patch.SlotOn)
                             {
                                 elevation.Enabled = patch.SlotOn; // tắt hướng = tắt cả mặt cắt (người dùng chốt 08/11)
                                 rebuild.Add((id, deploy));
                             }
+                        }
+                    }
+                    else if (patch.DrawingOnly is bool own)
+                    {
+                        // Ô "Chỉ bản vẽ này" (24/11): bật = mẫu riêng cho trích đoạn (bắt đầu từ mẫu đang dùng); tắt = về đồng bộ với mặt bằng gốc.
+                        foreach ((ObjectId id, RoomDeploy deploy) in targets)
+                        {
+                            deploy.Markup.DrawingElevOwn = own;
+                            if (own)
+                            {
+                                deploy.Markup.DrawingElevSymbol = deploy.Markup.ElevSymbol;
+                                deploy.Markup.DrawingElevItem = deploy.Markup.ElevItem?.Clone();
+                            }
+
+                            rebuild.Add((id, deploy));
+                        }
+                    }
+                    else if (patch.Symbol != null && patch.InDrawing && patch.Kind == DeployMarkupRules.ElevId && targets.All(d => d.Deploy.Markup.DrawingElevOwn))
+                    {
+                        foreach ((ObjectId id, RoomDeploy deploy) in targets)
+                        {
+                            deploy.Markup.DrawingElevSymbol = patch.Symbol;
+                            deploy.Markup.DrawingElevItem = null; // nạp lại bản sao theo mẫu mới
+                            rebuild.Add((id, deploy));
                         }
                     }
                     else if (patch.Symbol != null)
@@ -124,7 +149,15 @@ namespace TPArch.Module.Project.Commands
 
                         styleChanged = true;
                         all.ForEach(d => DeployMarkupRules.ApplyStyle(d.Deploy.Markup, style));
-                        redraw.AddRange(all);
+                        if (patch.Kind == DeployMarkupRules.ElevId)
+                        {
+                            rebuild.AddRange(all.Where(d => !d.Deploy.Markup.DrawingElevOwn)); // mẫu đổi → ký hiệu trên trích đoạn đổi theo (đồng bộ)
+                            redraw.AddRange(all.Where(d => d.Deploy.Markup.DrawingElevOwn)); // trích đoạn đặt "Riêng": chỉ ký hiệu mặt bằng gốc
+                        }
+                        else
+                        {
+                            redraw.AddRange(all);
+                        }
                     }
                     else if (patch.Renumber)
                     {
@@ -246,13 +279,13 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Chọn lại ký hiệu cùng loại của MỌI bộ đang sửa (đối tượng cũ đã xóa + vẽ lại) → mini panel nạp lại, vẫn áp cho cả nhóm.</summary>
-        private static void Reselect(Editor ed, Database db, ProjectSettings settings, ProjectModel project, HashSet<long> anchors, string kind)
+        private static void Reselect(Editor ed, Database db, ProjectSettings settings, ProjectModel project, HashSet<long> anchors, string kind, bool inDrawing = false)
         {
             List<ObjectId> targets = db.Run(tr =>
             {
                 var renderer = new ViewRenderer(tr, db, settings, project);
                 return ViewReader.All(tr, db).RoomDeploys.Where(d => anchors.Contains(d.Id.Handle.Value))
-                    .Select(d => renderer.MarkupEntity(d.Deploy, kind)).Where(id => !id.IsNull).ToList();
+                    .Select(d => inDrawing ? renderer.DrawingElevEntity(d.Deploy) : renderer.MarkupEntity(d.Deploy, kind)).Where(id => !id.IsNull).ToList(); // đang sửa từ trích đoạn → chọn lại ký hiệu trên trích đoạn
             });
             if (targets.Count > 0)
             {

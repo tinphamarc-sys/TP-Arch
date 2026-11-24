@@ -1028,6 +1028,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 944 | Tường có lớp vữa: bấm ⟳, xem dim mặt bằng phòng + mặt cắt | Dày tường = vữa + lõi + vữa (vd. 230), thông thủy giữa hai mặt vữa (vd. 4470) — không còn số tới mặt lõi |
 | 945 | ⊢ Dim tự động trên mặt bằng gốc có tường trát | Dim tới mặt lớp vữa (chi tiết, tổng mặt ngoài) |
 | 946 | Bấm ⟳, so ký hiệu hướng nhìn + tag phòng trên mặt bằng phòng với mặt bằng gốc | Giống hệt (cùng hình thoi 4 ô, cùng 3 dòng tag, cùng cỡ chữ ở cùng tỷ lệ) |
+| 947 | Bấm ký hiệu hướng nhìn trên mặt bằng phòng | Hiện CÙNG mini panel như bấm ký hiệu trên mặt bằng gốc, có thêm nút gạt [Đồng bộ \| Riêng] dưới ô Mẫu |
+| 948 | Trên ký hiệu của mặt bằng phòng: sửa chữ A thành A1 (bấm đúp); hoặc đổi Mẫu ở mini panel (đang Đồng bộ) | Mặt cắt đổi tên A1, ký hiệu trên mặt bằng gốc cũng A1 / đổi mẫu theo |
+| 949 | Mini panel từ mặt bằng phòng: bấm Riêng rồi đổi Mẫu | Chỉ ký hiệu trên mặt bằng phòng đổi mẫu; mặt bằng gốc giữ mẫu cũ. Bấm Đồng bộ → về cùng mẫu |
+| 950 | Rê chuột vào ô A của ký hiệu trên mặt bằng phòng, Tab | Zoom tới mặt cắt A (như ký hiệu gốc); Tab lần nữa → về ký hiệu |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

@@ -70,6 +70,12 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Chọn block trong bản vẽ làm mẫu mới.</summary>
         public bool PickSymbol { get; set; }
 
+        /// <summary>Panel đang mở từ ký hiệu trên mặt bằng TRÍCH ĐOẠN (không phải mặt bằng gốc).</summary>
+        public bool InDrawing { get; set; }
+
+        /// <summary>Ô "Chỉ bản vẽ này": true = mẫu riêng cho trích đoạn; false = về đồng bộ; null = không đổi.</summary>
+        public bool? DrawingOnly { get; set; }
+
         /// <summary>Đánh số lại mọi trích đoạn.</summary>
         public bool Renumber { get; set; }
 
@@ -126,6 +132,12 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Mẫu đang dùng (tên block; rỗng = mẫu của tool) + các mẫu cùng loại trong thư viện.</summary>
         public string Symbol { get; set; } = string.Empty;
+
+        /// <summary>Mở từ ký hiệu hướng nhìn trên trích đoạn → hiện ô "Chỉ bản vẽ này".</summary>
+        public bool InDrawing { get; set; }
+
+        /// <summary>Trích đoạn đang đặt mẫu riêng.</summary>
+        public bool DrawingOwn { get; set; }
 
         public List<string> Library { get; } = new List<string>();
     }
@@ -480,6 +492,52 @@ namespace TPArch.Module.Project.ViewModels
 
         public ObservableCollection<DeploySymbolChoice> Symbols { get; } = new ObservableCollection<DeploySymbolChoice>();
 
+        private bool _inDrawing;
+        private bool _drawingOnly;
+
+        /// <summary>Panel mở từ ký hiệu hướng nhìn trên mặt bằng trích đoạn → hiện ô "Chỉ bản vẽ này".</summary>
+        public bool IsInDrawing => _inDrawing && IsElevation;
+
+        /// <summary>Nút gạt "Riêng" (người dùng chốt 24/11): mặc định đồng bộ mọi bản vẽ; Riêng = mẫu riêng cho hình (mặt bằng phòng) này.</summary>
+        public bool DrawingOnly
+        {
+            get => _drawingOnly;
+            set
+            {
+                if (_drawingOnly == value)
+                {
+                    return;
+                }
+
+                _drawingOnly = value;
+                OnPropertyChanged(nameof(DrawingOnly));
+                OnPropertyChanged(nameof(IsShared));
+                OnPropertyChanged(nameof(SymbolTip));
+                if (!_loading)
+                {
+                    Raise(new DeployMarkupPatch { DrawingOnly = value });
+                }
+            }
+        }
+
+        /// <summary>Nút gạt "Đồng bộ" (cùng mẫu với mặt bằng gốc).</summary>
+        public bool IsShared
+        {
+            get => !_drawingOnly;
+            set
+            {
+                if (value)
+                {
+                    DrawingOnly = false;
+                }
+            }
+        }
+
+        /// <summary>Chú thích ô Mẫu: mẫu chung (cả mặt bằng gốc) hoặc mẫu riêng của hình này.</summary>
+        public string SymbolTip => _inDrawing && _drawingOnly
+            ? "Mẫu riêng cho hình này"
+            : "Mẫu chung cho mọi bộ, kể cả mặt bằng gốc — chọn block trong bản vẽ để thêm mẫu tự vẽ";
+
         public DeploySymbolChoice? Symbol
         {
             get => _symbol;
@@ -602,6 +660,12 @@ namespace TPArch.Module.Project.ViewModels
                 }
 
                 Symbols.Add(new DeploySymbolChoice(DeploySymbolChoice.PickKey, "Chọn block trong bản vẽ…"));
+                _inDrawing = info.InDrawing;
+                _drawingOnly = info.DrawingOwn;
+                OnPropertyChanged(nameof(IsInDrawing));
+                OnPropertyChanged(nameof(DrawingOnly));
+                OnPropertyChanged(nameof(IsShared));
+                OnPropertyChanged(nameof(SymbolTip));
                 Symbol = Symbols.FirstOrDefault(s => string.Equals(s.Block, info.Symbol, StringComparison.OrdinalIgnoreCase)) ?? Symbols[0];
                 RelayCommand.RaiseCanExecuteChanged();
             }
@@ -753,6 +817,7 @@ namespace TPArch.Module.Project.ViewModels
         {
             patch.Kind = _kind;
             patch.Local = _onlyThis;
+            patch.InDrawing = _inDrawing;
             Changed?.Invoke(this, patch);
         }
 

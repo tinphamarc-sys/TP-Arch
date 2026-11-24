@@ -52,6 +52,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Handle neo các bộ triển khai đang chọn.</summary>
         public IReadOnlyList<long> Anchors { get; private set; } = Array.Empty<long>();
 
+        /// <summary>Panel mở từ ký hiệu hướng nhìn trên mặt bằng trích đoạn (Tab dùng chính ký hiệu đó).</summary>
+        public bool InDrawing { get; private set; }
+
         /// <summary>Loại ký hiệu đang sửa (<see cref="DeployMarkupRules.BoxId"/>…).</summary>
         public string Kind { get; private set; } = string.Empty;
 
@@ -109,7 +112,7 @@ namespace TPArch.Module.Project.Services
         public void ShowEdit(Document doc, DeployMarkupInfo info, IReadOnlyList<long> anchors)
         {
             bool wasEditing = IsEditing && _window != null && _window.IsVisible;
-            if (!wasEditing || !ReferenceEquals(Owner, doc) || info.Kind != Kind || !anchors.SequenceEqual(Anchors))
+            if (!wasEditing || !ReferenceEquals(Owner, doc) || info.Kind != Kind || !anchors.SequenceEqual(Anchors) || info.InDrawing != InDrawing)
             {
                 _atSheet = false; // ký hiệu khác → lần bấm đầu là đến bản vẽ
                 _gotoPending = false;
@@ -118,6 +121,7 @@ namespace TPArch.Module.Project.Services
             IsEditing = true;
             Owner = doc;
             Anchors = anchors;
+            InDrawing = info.InDrawing;
             Kind = info.Kind;
             QuickPanelWindow window = Window();
             window.PositionKey = "deploy.markup";

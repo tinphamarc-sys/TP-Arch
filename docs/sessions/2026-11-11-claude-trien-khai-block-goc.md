@@ -212,7 +212,16 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   + 4 test (1393 xanh). AGENTS.md mục 30 thêm luật vữa, mục 31 mới (ký hiệu đồng bộ).
 - Thử AutoCAD (Test_B6c3b — bản sao Test_B6m trong thư mục tạm đã không còn): hướng nhìn cùng block TPA_TK_HUONG_AC0FF954, tag cùng cỡ, dim 230 / 4470.
 
+## Ký hiệu cùng chức năng, đồng bộ hai chiều — S1 (24/11)
+- Người dùng: ký hiệu trên trích đoạn phải có chức năng / mini panel như mặt bằng gốc, mọi thứ đồng bộ. Hỏi 1 câu (phạm vi sửa) → "Đồng bộ + Chỉ bản vẽ này" → chặng S1–S3
+  (spec câu 12). AGENTS.md mục 31 bổ sung.
+- S1: ký hiệu hướng nhìn trích đoạn cùng thẻ nguồn → cùng mini panel, Tab, đọc ngược chữ; [Đồng bộ | Riêng]. Soát AutoCAD → sửa: tên đổi bị hoàn lại khi ký hiệu trích đoạn
+  bị giữ (ghi lại chữ), sửa chữ dài bị coi là dời (điểm mốc bản chèn = điểm chèn), MarkupChanged khi tắt ký hiệu gốc, nạp mẫu riêng, Tab qua neo panel, khóa `/S/elev`, đổi
+  mẫu chung chỉ vẽ lại bộ đồng bộ. Soát UI → ô đánh dấu đổi thành nút gạt như phần nét đứt. +1 test (1394 xanh).
+- Thử AutoCAD: A → A1 trên trích đoạn, A1 → A2 trên mặt bằng gốc khi ký hiệu trích đoạn đã dời — đúng, không quay về.
+- SỰ CỐ: thu-song-song.ps1 đóng AutoCAD thử của người dùng (PID 24732, Test_TP_Arch.dwg) — đã báo; từ nay kiểm Get-Process trước khi chạy.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–946.
-- Bấm ký hiệu chọn kiểu / thiết lập riêng (AGENTS.md mục 31) — hỏi người dùng từng câu trước.
+- Người dùng thử F 886–950.
+- S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

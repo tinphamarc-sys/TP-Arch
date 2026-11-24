@@ -531,7 +531,7 @@ namespace TPArch.Module.Project.Views
                 {
                     (Vector2 lo, Vector2 hi) = symbol.ScaledBounds();
                     Vector2 q = p - symbol.At;
-                    if (q.X >= lo.X && q.X <= hi.X && q.Y >= lo.Y && q.Y <= hi.Y)
+                    if (q.X >= lo.X && q.X <= hi.X && q.Y >= lo.Y && q.Y <= hi.Y && symbol.Source.Kind != DeployMarkupRules.SourceKind) // ký hiệu hướng nhìn: không phải cấu kiện
                     {
                         Consider(symbol.Source, tolerance * 0.5);
                     }

@@ -16,6 +16,27 @@ namespace TPArch.Core.Tests.Project
             new Vector2(0, 0), new Vector2(size, 0), new Vector2(size, size), new Vector2(0, size),
         };
 
+        [Fact]
+        public void Drawing_Elevation_Fields_Default_From_Old_Data_And_Clone_Deeply()
+        {
+            // Dữ liệu trước 24/11 không có các trường ký hiệu trích đoạn → đồng bộ (không riêng), danh sách ô rỗng.
+            DeployMarkup old = JsonCodec.Deserialize<DeployMarkup>("{\"enabled\":true,\"elevSymbol\":\"MY_ELEV\"}");
+            Assert.False(old.DrawingElevOwn);
+            Assert.Equal(string.Empty, old.DrawingElevSymbol);
+            Assert.Empty(old.DrawingSlots);
+
+            var markup = new DeployMarkup { DrawingElevOwn = true, DrawingElevSymbol = "OWN" };
+            markup.DrawingSlots.AddRange(new[] { "A", "B", string.Empty, "D" });
+            DeployMarkup copy = markup.Clone();
+            copy.DrawingSlots[0] = "A1";
+            Assert.Equal("A", markup.DrawingSlots[0]); // sao chép sâu
+
+            DeployMarkup back = JsonCodec.Deserialize<DeployMarkup>(JsonCodec.Serialize(markup));
+            Assert.True(back.DrawingElevOwn);
+            Assert.Equal("OWN", back.DrawingElevSymbol);
+            Assert.Equal(new[] { "A", "B", string.Empty, "D" }, back.DrawingSlots);
+        }
+
         /// <summary>Chữ L: 6000 × 4000 bỏ góc trên phải 3000 × 2000.</summary>
         private static List<Vector2> LShape() => new List<Vector2>
         {
