@@ -592,6 +592,10 @@ Chặng con:
      thường). Nét chỉ bị dời → vẽ lại; nét có sửa khác → giữ, điểm mốc dời theo. Xoay / phóng / lật / dời riêng vài nét → giữ như nét sửa tay. Dời nguyên mặt bằng mà không
      dời neo → neo đi theo. Khung của từng hình / khung chung tính theo chỗ thật của hình (`RoomDeployRules.PlacedBounds`) khi phải đổi cỡ. Bỏ mục của hình đã tắt;
    - "Vẽ lại cả nét sửa tay" vẫn giữ bố cục (bố cục không phải nét sửa tay).
+   - (người dùng nói thêm 24/11, ảnh trước / sau đổi khung BV-01: "khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm lệch khung" —
+     gốc: đổi khung mặt bằng → tỷ lệ chung "Tự" tính lại cho hình khác + bố cục tự xếp theo cỡ mặt bằng mới dời mặt cắt khỏi khung) → đổi khổ / tỷ lệ MỘT khung: các hình khác
+     đang "Tự" nhận khổ / tỷ lệ đang có làm riêng (`RoomDeploy.KeepOtherSheets`); mọi hình trừ mặt bằng được GHIM ở chỗ vẽ lần đầu (tool chỉ tự xếp khi hình mới xuất hiện).
+     Đã thử: khung mặt bằng 1:50 → 1:100 → 4 khung khác + mặt cắt A–D giữ nguyên chỗ và 1:50.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

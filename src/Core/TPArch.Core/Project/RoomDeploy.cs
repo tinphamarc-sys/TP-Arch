@@ -330,6 +330,21 @@ namespace TPArch.Core.Project
         [DataMember(Name = "viewShifts", Order = 30, EmitDefaultValue = false)]
         public List<DeployViewShift> ViewShifts { get; set; } = null!;
 
+        /// <summary>
+        /// Người dùng đổi khổ / tỷ lệ khung của hình <paramref name="key"/> (24/11: "khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
+        /// lệch khung"): mọi hình KHÁC đang theo bộ ("Tự") nhận khổ / hướng / tỷ lệ đang có (<see cref="SheetLayout"/> lần vẽ trước) làm riêng — tỷ lệ chung tính lại không kéo theo.
+        /// </summary>
+        public void KeepOtherSheets(string key)
+        {
+            foreach (DeploySheetPlace place in SheetLayout.Where(p => p.Key.Length > 0 && !string.Equals(p.Key, key, StringComparison.Ordinal) && p.Scale > 0))
+            {
+                if (ViewSheet(place.Key) is null)
+                {
+                    ViewSheets.Add(new DeployViewSheet { Key = place.Key, Paper = SheetPapers.Normalize(place.Paper), Landscape = place.Landscape, Scale = place.Scale });
+                }
+            }
+        }
+
         /// <summary>Khổ / tỷ lệ riêng của hình <paramref name="key"/>; null = theo bộ.</summary>
         public DeployViewSheet? ViewSheet(string key) => ViewSheets.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal));
 

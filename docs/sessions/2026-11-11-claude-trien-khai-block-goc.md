@@ -198,6 +198,13 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thử AutoCAD: lần đầu `MovedOnly` dùng Clone → InvalidCastException trong Fingerprint + vân tay sai (thuộc tính / hatch) → đổi sang dịch tạm trên nét thật. Kết quả: ½d đúng
   (175 = ½ × 350); A dời nguyên + mặt bằng dời → vẽ lại mới đúng chỗ; B xoay → giữ; khung đứng yên. Core 1389 xanh.
 
+## Đổi một khung không kéo khung khác (24/11)
+- Người dùng (ảnh trước / sau): đổi khung BV-01 thì khung mặt cắt bị vẽ lại lệch. Gốc: tỷ lệ chung "Tự" của bộ tính lại khi mặt bằng có tỷ lệ riêng + bố cục tự xếp theo cỡ mặt bằng
+  mới. Sửa: `RoomDeploy.KeepOtherSheets` (+ test, 1390 xanh), ghim mọi hình trừ mặt bằng ở chỗ vẽ (DrawLoose). AGENTS.md mục 29 thêm "thay đổi trên MỘT đối tượng chỉ ảnh hưởng
+  đối tượng đó". Thử AutoCAD: 160D 1:50 → 1:100 → 4 khung khác + A–D đứng nguyên.
+- Script thu-song-song.ps1 đóng "AutoCAD thử lần trước" mà nó ghi nhớ — hôm nay vài lần đóng AutoCAD không do phiên này mở (8556, 6456, 18956, 25468): có thể là AutoCAD thử của
+  người dùng. Đã báo người dùng.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–942.
+- Người dùng thử F 886–943.
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

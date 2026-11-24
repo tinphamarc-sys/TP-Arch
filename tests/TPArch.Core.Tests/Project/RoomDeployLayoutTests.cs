@@ -567,6 +567,25 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Changing_One_Sheet_Keeps_Other_Views_Paper_And_Scale()
+        {
+            var deploy = new RoomDeploy();
+            deploy.SheetLayout.Add(new DeploySheetPlace { Key = "plan", Paper = "A3", Landscape = true, Scale = 50 });
+            deploy.SheetLayout.Add(new DeploySheetPlace { Key = "A", Paper = "A3", Landscape = true, Scale = 50 });
+            deploy.SheetLayout.Add(new DeploySheetPlace { Key = "B", Paper = "A3", Landscape = false, Scale = 50 });
+            deploy.ViewSheets.Add(new DeployViewSheet { Key = "B", Paper = "A2", Landscape = true, Scale = 25 }); // B đã đặt riêng → giữ nguyên
+
+            deploy.KeepOtherSheets("plan");
+
+            Assert.Null(deploy.ViewSheet("plan"));
+            DeployViewSheet a = deploy.ViewSheet("A")!;
+            Assert.Equal("A3", a.Paper);
+            Assert.Equal(50, a.Scale);
+            Assert.Equal(25, deploy.ViewSheet("B")!.Scale);
+            Assert.Equal(2, deploy.ViewSheets.Count);
+        }
+
+        [Fact]
         public void Deploy_Tag_Ref_Is_Optional_Ninth_Value()
         {
             var tag = new DeployTag { DeployId = "d", View = "A", Key = "A/L/0", Fingerprint = "f" };

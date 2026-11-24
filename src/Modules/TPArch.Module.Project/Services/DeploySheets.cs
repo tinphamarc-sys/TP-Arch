@@ -170,7 +170,8 @@ namespace TPArch.Module.Project.Services
                 string key = hit.Value.Item.Key;
                 if (key.Length > 0)
                 {
-                    // Mỗi hình một khung: khổ / tỷ lệ riêng của hình (B6b) — "Tự" = theo bộ.
+                    // Mỗi hình một khung: khổ / tỷ lệ riêng của hình (B6b) — "Tự" = theo bộ. Khung khác giữ nguyên khổ / tỷ lệ đang có (24/11 — không vẽ lại làm lệch khung).
+                    deploy.KeepOtherSheets(key);
                     deploy.ViewSheets.RemoveAll(v => v.Key == key);
                     if (!auto)
                     {

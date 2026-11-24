@@ -491,6 +491,13 @@ namespace TPArch.Module.Project.Services
                     entry.Drawn = true;
                     entry.DrawnX = at.X;
                     entry.DrawnY = at.Y;
+                    if (!ReferenceEquals(view, drawing.Views[0]))
+                    {
+                        // Tool chỉ tự xếp lúc hình xuất hiện lần đầu; sau đó hình ở yên chỗ đó (AGENTS.md mục 29) — đổi tỷ lệ / cỡ hình khác không kéo nó đi.
+                        entry.Pinned = true;
+                        entry.X = at.X;
+                        entry.Y = at.Y;
+                    }
                     DrawView(space, view, deploy, scale, at, kept, handles, source);
                 }
             }

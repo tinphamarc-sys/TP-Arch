@@ -155,6 +155,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    - **bố cục bản vẽ do người dùng sắp** ("việc move để sắp xếp bố cục, nội dung bảng vẽ phải được tự do… tool không được phép ràng buộc"): tool chỉ tự xếp lúc TẠO; dời một hình
      không kéo hình khác (dời mặt bằng → mặt cắt đứng yên); người dùng dời NGUYÊN một hình (mọi nét lệch cùng một vectơ so với điểm mốc lúc vẽ) → tool ghim hình ở chỗ mới và vẽ
      lại nó ở đó (vẫn cập nhật theo mô hình); xoay / phóng / sửa riêng vài nét → giữ như nét sửa tay — mẫu: `DeployTag.Ref`, Core `DeployViewShifts`, `RoomDeploy.ViewOrigin`;
+   - **thay đổi người dùng làm trên MỘT đối tượng chỉ ảnh hưởng đối tượng đó** ("khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
+     lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ);
    - không dùng khóa layer / khóa vị trí / tự hoàn tác (UNDO, đặt lại toạ độ trong sự kiện) để "bảo vệ" hình của tool. Chỗ dữ liệu tool lệch hình người dùng sửa → đọc lại
      sửa đó (ADR-0011) hoặc báo, không ghi đè im lặng;
    - mỗi tính năng mới vẽ hình phải có ca thử: MOVE / grip / Properties đối tượng của nó rồi ⟳, đồng bộ sau lệnh, đổi tỷ lệ — phải còn nguyên chỗ người dùng sửa.
