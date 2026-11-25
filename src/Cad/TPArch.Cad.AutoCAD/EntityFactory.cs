@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
@@ -100,8 +101,15 @@ namespace TPArch.Cad.AutoCAD
         private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle = 0)
         {
             hatch.PatternScale = scale > 0 ? scale : 1;
-            hatch.PatternAngle = angle; // radian, đặt TRƯỚC SetHatchPattern (như PatternScale)
-            hatch.SetHatchPattern(HatchPatternCatalog.TypeOf(pattern), pattern); // mẫu người dùng (file riêng) = CustomDefined
+            HatchPatternType patternType = HatchPatternCatalog.TypeOf(pattern);
+            hatch.SetHatchPattern(patternType, pattern); // mẫu người dùng (file riêng) = CustomDefined
+            if (Math.Abs(angle) > TPArch.Core.Geometry.Tolerance.Unit)
+            {
+                // Góc (radian) CHỈ đặt SAU khi hatch đã có mẫu — đặt trước → eInvalidInput (25/11: mọi hatch mặt cắt mất), rồi gán lại mẫu để AutoCAD dựng nét theo góc.
+                hatch.PatternAngle = angle;
+                hatch.SetHatchPattern(patternType, pattern);
+            }
+
             hatch.Associative = false;
 
             for (int i = 0; i < loops.Count; i++)

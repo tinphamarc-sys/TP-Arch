@@ -182,3 +182,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Mặt cắt lượt 2 (24/11, spec room-deploy câu 14): layer theo cấu kiện = `DeployLine.Role` / `LayerRole` → `Stroke(…, role)` (cả `SectionBlockRenderer`); viền mặt cắt = `RoomDeployRules.Border`
   (không còn `view.Frame` — `FrameEntity` / nhóm "Viền bao" bảng Triển khai không dùng); hatch có góc (`DeployHatch.Angle` → `AppendHatch(…, angle)`). Dầm tự thêm: `Services/DeployBeams`
   (`EnsureAll` ở ⟳ — TPA_VIEW_UPDATE, `Ensure` trong TPA_ROOM_DEPLOY sau WriteModel) gọi `IBeamBuilder` (module Cấu kiện), cờ `RoomDeploy.AutoBeams`.
+- Mặt cắt lượt 3 (25/11, spec room-deploy câu 15): hatch có góc → `EntityFactory.FillHatch` đặt `PatternAngle` SAU `SetHatchPattern` (đặt trước = mất mọi hatch); ô cửa bị cắt vẽ
+  khung / kính / cánh (`RoomDeployRules.CutOpeningShapes`, loại cửa qua `SolidOpening.Id`); dầm nhìn thấy = nét thấy. Dấu `SourceHash` `|matcat2511`.

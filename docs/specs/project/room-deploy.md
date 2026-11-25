@@ -647,6 +647,17 @@ Chặng con:
    Bộ cũ tự vẽ lại ở ⟳ (dấu `|matcat2411b`). Biết trước: dầm tự thêm chỉ khi tầng CHƯA có dầm nào — phòng triển khai sau trên tầng đã có dầm (kể cả dầm tự thêm cho phòng khác) không
    thêm (dùng Dầm theo lưới); tấm thạch cao dày theo dữ liệu phòng (mẫu cũ 9, người dùng nói 10 — sửa lớp trần trong bảng Triển khai); hai số dim ngắn liền nhau (100 / 400 ở
    đầu dầm) có thể chồng chữ (dim AutoCAD Dimtix). Chưa thử AutoCAD (AutoCAD thử của người dùng đang mở): F 956–965.
+15. **Mặt cắt lượt 3** (người dùng 25/11, ảnh mặt cắt A 1:25 sau lượt 2: "review kết quả, điều chỉnh nâng cấp theo quy chuẩn và đề xuất"). Soát ảnh (đo điểm ảnh) + code:
+   | Thấy trên ảnh | Gốc | Làm |
+   | --- | --- | --- |
+   | MỌI hatch mất (lõi tường, sàn, dầm, lanh tô, ty treo) — ảnh lượt trước còn | Lượt 2 đặt `PatternAngle` TRƯỚC `SetHatchPattern` → eInvalidInput (theo diễn đàn Autodesk; tool bắt lỗi, xóa hatch dở) | `EntityFactory.FillHatch`: mẫu trước, góc ≠ 0 mới đặt góc rồi gán lại mẫu; góc 0 = y hệt trước lượt 2 |
+   | Tường cắt qua cửa sổ chỉ là khoảng trống | Lượt 2 chỉ hở tường + lanh tô | Ô cửa bị cắt (`SolidOpening.Id` → loại cửa `WallOpening.Symbol` / `RoomDeployInput.SymbolOf`): cửa sổ / vách kính = khung sâu ≤ 60 giữa lõi + nét kính; cửa đi = khuôn trên (sâu ≤ 100, cao 50) + cánh đóng dày 40; lỗ thủng để trống — layer cửa (`RoomDeployRules.CutOpeningShapes`) |
+   | Dim đứng thiếu bậu / đầu cửa sổ bị cắt | Hàng chi tiết chỉ lấy cửa trên tường nhìn thấy | Bậu + đầu ô cửa bị cắt vào hàng chi tiết |
+   | Đáy dầm nhìn thấy phía sau vẽ màu kết cấu như dầm cắt | Lượt 2 gán vai trò dầm cho nét nhìn thấy | Dầm / cột nhìn thấy = nét thấy (A_Seen); chỉ phần CẮT lên layer kết cấu |
+   Bộ cũ tự vẽ lại ở ⟳ (dấu `|matcat2511`). Đề xuất chờ người dùng chốt (không tự làm): (a) tường không nằm dưới dầm mà thấp hơn đáy sàn trên (ảnh: tường 110 bên phải
+   đỉnh 3200, sàn trên đáy 3480) — tự kéo tường lên tới đáy sàn / đáy dầm trong mô hình hay chỉ trong mặt cắt; (b) hình vượt ra ngoài trục cuối (ảnh: phần phòng qua trục 2) —
+   thêm hàng tổng mặt ngoài → mặt ngoài dù chỉ 2 trục; (c) ghi chú trần thêm dòng "Khung xương 30" + "Ty treo" (hay để bảng ghi chú vật liệu). Chưa thử AutoCAD (AutoCAD thử của
+   người dùng đang mở): F 966–970.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

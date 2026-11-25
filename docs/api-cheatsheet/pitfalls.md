@@ -144,3 +144,5 @@
   (`EditSync.SendFollowUp`) chen vào giữa script → các dòng script sau đó bị bỏ; trong script dời bằng `vla-move` rồi gọi lệnh đồng bộ tường minh.
 - 2026-11-24 — `Entity.Clone()` (bản chép KHÔNG nằm trong bản vẽ) để thử "dịch ngược rồi so vân tay": BlockReference chép không có AttributeCollection, hatch có thể không tính được
   GeometricExtents, còn đọc layer / thuộc tính có thể ném InvalidCastException → so sai. Muốn thử biến đổi rồi so: TransformBy tạm ngay trên đối tượng (ForWrite) rồi trả lại.
+- 2026-11-25 — Hatch mẫu có sẵn / mẫu riêng (PreDefined / CustomDefined): đặt `PatternAngle` TRƯỚC `SetHatchPattern` trên hatch mới → eInvalidInput (cả góc 0; theo diễn đàn Autodesk + ảnh thử 25/11, chờ kiểm F 966) — mặt cắt phòng mất
+  MỌI hatch (bộ vẽ bắt lỗi, xóa hatch dở). Đúng: `PatternScale` → `SetHatchPattern` → (góc ≠ 0) `PatternAngle` → `SetHatchPattern` lần nữa (`EntityFactory.FillHatch`).

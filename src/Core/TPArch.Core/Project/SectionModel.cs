@@ -48,7 +48,10 @@ namespace TPArch.Core.Project
 
         public double Top { get; }
 
-        public SolidOpening Map(Func<Vector2, Vector2> map) => new SolidOpening(map(A), map(B), Bottom, Top);
+        /// <summary>Id cửa trong tường (<c>WallOpening.Id</c>) — mặt cắt phòng vẽ khung / kính / cánh theo loại cửa (25/11). Rỗng = không rõ.</summary>
+        public string Id { get; set; } = string.Empty;
+
+        public SolidOpening Map(Func<Vector2, Vector2> map) => new SolidOpening(map(A), map(B), Bottom, Top) { Id = Id };
     }
 
     /// <summary>
@@ -400,7 +403,10 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>Khoảng cao độ của các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng — mặt cắt hở tường ở cửa (cả mặt cắt phòng, 24/11).</summary>
-        public static IEnumerable<(double Lo, double Hi)> OpeningsAt(SectionSolid solid, Vector2 point)
+        public static IEnumerable<(double Lo, double Hi)> OpeningsAt(SectionSolid solid, Vector2 point) => OpeningsHit(solid, point).Select(o => (o.Bottom, o.Top));
+
+        /// <summary>Các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng — kèm Id cửa.</summary>
+        public static IEnumerable<SolidOpening> OpeningsHit(SectionSolid solid, Vector2 point)
         {
             foreach (SolidOpening opening in solid.Openings)
             {
@@ -414,7 +420,7 @@ namespace TPArch.Core.Project
                 double t = (point - opening.A).Dot(ab) / len2;
                 if (t > 0 && t < 1)
                 {
-                    yield return (opening.Bottom, opening.Top);
+                    yield return opening;
                 }
             }
         }
@@ -618,7 +624,7 @@ namespace TPArch.Core.Project
                         segment.Start + (dir * (a - s0)) + axisShift,
                         segment.Start + (dir * (b - s0)) + axisShift,
                         ob,
-                        Math.Min(top, ob + opening.Height)));
+                        Math.Min(top, ob + opening.Height)) { Id = opening.Id ?? string.Empty });
                 }
 
                 var footprint = new List<Vector2> { rightEdge[k], rightEdge[k1], leftEdge[k1], leftEdge[k] };

@@ -477,6 +477,61 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Through_Window_And_Door_Draws_Frame_Glass_Leaf_And_Dims_Sill_Head()
+        {
+            // 25/11 (ảnh thử: tường cắt qua cửa sổ chỉ thấy khoảng trống): cửa sổ bị cắt → khung + nét kính 900…2300; cửa đi (dời D1 về tâm x = 2000) → khuôn trên + cánh đóng;
+            // bậu / đầu cửa sổ vào hàng dim chi tiết đứng. Mọi nét lên layer cửa.
+            RoomDeployInput input = Box();
+            input.Walls[0].Openings[0].Station = 2100;
+            input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
+            RoomViewDrawing view = drawing.Views.First(v => v.Kind == RoomViewDrawing.ElevationKind
+                && v.Hatches.Any(h => h.Source.Kind == SolidKinds.Wall && h.MaterialId == ConstructionMaterials.Concrete));
+
+            List<DeployLine> cut = view.Lines.Where(l => l.Source.Kind == "opening" && l.Role == DeployLayers.Door).ToList();
+            bool Vertical(DeployLine l, double y0, double y1) => Near(l.Line.Start.X, l.Line.End.X, 1e-6)
+                && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), y0, 1e-6) && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), y1, 1e-6);
+            Assert.Contains(cut, l => l.Kind == DeployStroke.Thin && Vertical(l, 900, 2300)); // kính cửa sổ
+            Assert.Contains(cut, l => l.Kind == DeployStroke.Cut && Vertical(l, 900, 2300)); // khung cửa sổ
+            Assert.Contains(cut, l => l.Kind == DeployStroke.Cut && Vertical(l, 2150, 2200)); // khuôn trên cửa đi (cao 50)
+            Assert.Contains(cut, l => l.Kind == DeployStroke.Cut && Vertical(l, 10, 2150)); // cánh đóng
+
+            List<double> dimYs = view.Dims.Where(d => d.Vertical).SelectMany(d => new[] { d.A.Y, d.B.Y }).ToList();
+            Assert.Contains(dimYs, y => Near(y, 900, 1e-6));
+            Assert.Contains(dimYs, y => Near(y, 2300, 1e-6));
+        }
+
+        [Fact]
+        public void Cut_Opening_Shapes_Window_Frame_Glass_Door_Head_Leaf()
+        {
+            List<(List<Vector2> Rect, DeployStroke Kind)> window = RoomDeployRules.CutOpeningShapes(0, 200, 900, 2300, window: true);
+            Assert.Equal(2, window.Count);
+            Assert.Equal(70, window[0].Rect.Min(p => p.X), 6); // khung sâu 60 giữa lõi
+            Assert.Equal(130, window[0].Rect.Max(p => p.X), 6);
+            Assert.Equal(2, window[1].Rect.Count); // nét kính
+            Assert.Equal(100, window[1].Rect[0].X, 6);
+
+            List<(List<Vector2> Rect, DeployStroke Kind)> door = RoomDeployRules.CutOpeningShapes(0, 110, 0, 2200, window: false);
+            Assert.Equal(2, door.Count);
+            Assert.Equal(100, door[0].Rect.Max(p => p.X) - door[0].Rect.Min(p => p.X), 6); // khuôn sâu tối đa 100 (tường 110)
+            Assert.Equal(2150, door[0].Rect.Min(p => p.Y), 6);
+            Assert.Equal(40, door[1].Rect.Max(p => p.X) - door[1].Rect.Min(p => p.X), 6); // cánh dày 40
+
+            Assert.Empty(RoomDeployRules.CutOpeningShapes(0, 0.5, 0, 2200, window: false));
+        }
+
+        [Fact]
+        public void Section_Seen_Beams_Are_Seen_Lines_Only_Cut_Parts_On_Structure_Layer()
+        {
+            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(withBeam: true), new RoomDeploy { AutoScale = false });
+            List<DeployLine> lines = drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).SelectMany(v => v.Lines).ToList();
+
+            Assert.Contains(lines, l => l.Kind == DeployStroke.Cut && l.Role == DeployLayers.Beam); // dầm cắt → layer kết cấu
+            Assert.DoesNotContain(lines, l => l.Kind == DeployStroke.Visible && l.Role == DeployLayers.Beam); // dầm nhìn thấy → nét thấy
+        }
+
+        [Fact]
         public void Section_Layer_Notes_Are_Left_Aligned_Above_Their_Shelf()
         {
             RoomDeployInput input = Box();

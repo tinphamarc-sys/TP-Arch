@@ -22,6 +22,7 @@
 - Ký hiệu hướng nhìn trên mặt bằng phòng có cùng mini panel, Tab, sửa chữ như trên mặt bằng gốc; sửa ở đâu cũng đồng bộ, chọn "Riêng" để dùng mẫu riêng.
 - Mặt cắt phòng theo quy chuẩn chung: viền bao hình, dim và bóng trục bên ngoài, hàng dim chi tiết → trục, bóng trục giống mặt bằng, ghi chú lớp thẳng hàng, không đè cửa.
 - Mặt cắt: layer theo bảng Tiêu chuẩn, viền giống mặt bằng phòng, có trục cao độ, cửa + lanh tô trên tường cắt, trần thạch cao có khung xương + ty treo; bỏ hatch lớp vữa / hoàn thiện.
+- Mặt cắt: sửa lỗi mất hết hatch vật liệu; chỗ tường bị cắt qua cửa có khung + kính (cửa sổ) hoặc khuôn + cánh (cửa đi); dim đứng có bậu và đầu cửa sổ; dầm nhìn thấy phía sau vẽ bằng nét thấy.
 - Tầng chưa có dầm: triển khai phòng tự thêm dầm 200×400 theo trục lưới qua phòng (sửa / xóa được như dầm thường).
 - Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
 - Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).

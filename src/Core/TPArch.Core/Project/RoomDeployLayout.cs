@@ -2111,10 +2111,11 @@ namespace TPArch.Core.Project
             // thiếu đà lanh tô"). Thiết lập lanh tô chưa có trong bản vẽ → mặc định (cao 150, gối 200).
             LintelSettings lintel = input.Lintel ?? new LintelSettings();
             var wallCuts = new List<(double S0, double S1, string Material, DeploySource Source, bool Core, double Y0, double Y1, string Role)>();
+            var openingCuts = new List<OpeningCut>();
             foreach (Wall wall in input.Walls.Where(w => SameLevel(room, w)))
             {
                 CutWall(wall, linePoint, u, n, rlo, rhi, Math.Max(0, input.WallMargin) + 100, ssl, floor, ceiling,
-                    upper.HasValue ? upper.Value - slabAbove : (double?)null, lintel, wallCuts);
+                    upper.HasValue ? upper.Value - slabAbove : (double?)null, lintel, input.SymbolOf, wallCuts, openingCuts);
             }
 
             double lo = Math.Min(rlo - Math.Max(0, input.WallMargin), wallCuts.Count > 0 ? wallCuts.Min(c => c.S0) : rlo) - 100;
@@ -2140,6 +2141,29 @@ namespace TPArch.Core.Project
                 }
 
                 AddRectRole(view, rect, cut.Core ? DeployStroke.Cut : DeployStroke.Thin, cut.Source, cut.Role);
+            }
+
+            // Ô cửa bị cắt: khung + kính (cửa sổ) / khuôn + cánh (cửa đi) trên layer cửa; bậu + đầu cửa vào hàng dim chi tiết đứng (25/11).
+            var cutOpeningYs = new List<double>();
+            foreach (OpeningCut cut in openingCuts)
+            {
+                var source = new DeploySource("opening", cut.OpeningId);
+                double y0 = Y(cut.Bottom);
+                double y1 = Y(cut.Top);
+                foreach ((List<Vector2> shape, DeployStroke kind) in CutOpeningShapes(X(cut.S1), X(cut.S0), y0, y1, cut.Window))
+                {
+                    if (shape.Count == 2)
+                    {
+                        view.Lines.Add(new DeployLine(new Segment2(shape[0], shape[1]), kind, source) { Role = DeployLayers.Door });
+                    }
+                    else
+                    {
+                        AddRectRole(view, shape, kind, source, DeployLayers.Door);
+                    }
+                }
+
+                cutOpeningYs.Add(y0);
+                cutOpeningYs.Add(y1);
             }
 
             // Mép ngoài tường cắt (dim dày tường).
@@ -2233,7 +2257,7 @@ namespace TPArch.Core.Project
                     var l = new Segment2(new Vector2(line.Start.X, Y(line.Start.Y)), new Vector2(line.End.X, Y(line.End.Y)));
                     if (PolygonClip.Segment(l, xr0, 0, xr1, topCut, 0.5) is Segment2 c)
                     {
-                        view.Lines.Add(new DeployLine(c, DeployStroke.Visible) { Role = DeployLayers.Beam });
+                        view.Lines.Add(new DeployLine(c, DeployStroke.Visible)); // dầm / cột NHÌN THẤY phía sau = nét thấy (A_Seen), chỉ phần CẮT lên layer kết cấu (25/11)
                     }
                 }
             }
@@ -2309,6 +2333,7 @@ namespace TPArch.Core.Project
             var openingSpans = new List<(double X0, double X1)>();
             var openingBoxes = new List<(double X0, double Y0, double X1, double Y1)>(); // ô cửa + mã cửa / lanh tô phía trên — ghi chú lớp né
             var detailYs = new List<double> { 0, ceiling };
+            detailYs.AddRange(cutOpeningYs.Where(y => y > 1 && y < ceiling - 1));
             foreach (RoomOpening opening in input.Openings)
             {
                 Vector2 dir = (opening.B - opening.A).Normalized();
@@ -2582,13 +2607,71 @@ namespace TPArch.Core.Project
             return merged;
         }
 
+        /// <summary>Ô cửa bị đường cắt đi qua (station lõi tường, cao độ tuyệt đối) — vẽ khung / kính / cánh cắt.</summary>
+        private sealed class OpeningCut
+        {
+            public OpeningCut(double s0, double s1, double bottom, double top, bool window, string openingId)
+            {
+                S0 = s0;
+                S1 = s1;
+                Bottom = bottom;
+                Top = top;
+                Window = window;
+                OpeningId = openingId ?? string.Empty;
+            }
+
+            public double S0 { get; }
+
+            public double S1 { get; }
+
+            public double Bottom { get; }
+
+            public double Top { get; }
+
+            public bool Window { get; }
+
+            public string OpeningId { get; }
+        }
+
+        /// <summary>
+        /// Khung / kính / cánh cửa ở chỗ tường bị cắt qua ô cửa (25/11 — mặt cắt chỉ thấy khoảng trống): cửa sổ = khung cắt (sâu ≤ 60, giữa lõi tường) + nét kính giữa; cửa đi =
+        /// khuôn trên (sâu ≤ 100, cao 50) + cánh đóng dày 40. Layer cửa. <paramref name="x0"/> &lt; <paramref name="x1"/> = mép lõi tường trên hình cắt.
+        /// </summary>
+        public static List<(List<Vector2> Rect, DeployStroke Kind)> CutOpeningShapes(double x0, double x1, double y0, double y1, bool window)
+        {
+            var shapes = new List<(List<Vector2>, DeployStroke)>();
+            double w = x1 - x0;
+            double h = y1 - y0;
+            if (w <= 1 || h <= 1)
+            {
+                return shapes;
+            }
+
+            double cx = (x0 + x1) / 2;
+            if (window)
+            {
+                double f = Math.Min(60, w * 0.6);
+                shapes.Add((Rect(cx - (f / 2), y0, cx + (f / 2), y1), DeployStroke.Cut));
+                shapes.Add((new List<Vector2> { new Vector2(cx, y0), new Vector2(cx, y1) }, DeployStroke.Thin)); // kính
+                return shapes;
+            }
+
+            double depth = Math.Min(100, w);
+            double head = Math.Min(50, h * 0.1);
+            double leaf = Math.Min(40, w * 0.5);
+            shapes.Add((Rect(cx - (depth / 2), y1 - head, cx + (depth / 2), y1), DeployStroke.Cut)); // khuôn trên
+            shapes.Add((Rect(cx - (leaf / 2), y0 + Math.Min(10, h * 0.05), cx + (leaf / 2), y1 - head), DeployStroke.Cut)); // cánh đóng
+            return shapes;
+        }
+
         /// <summary>
         /// Cắt một tường bằng đường cắt: mỗi đoạn tường cắt được → lõi (vật liệu tường) + trát hai phía (vữa trát) — khoảng station + cao độ. Cửa / lỗ mở tại chỗ cắt (24/11) →
         /// lõi + trát hở đúng khoảng cao của lỗ; trên đỉnh lỗ là lanh tô bê tông (<paramref name="lintel"/>: cao, bật / tắt) nếu còn đủ chỗ dưới đỉnh tường.
         /// </summary>
         private static void CutWall(Wall wall, Vector2 linePoint, Vector2 u, Vector2 n, double rlo, double rhi, double reach, double ssl, double floor, double ceiling,
-            double? topLimit, LintelSettings lintel,
-            List<(double S0, double S1, string Material, DeploySource Source, bool Core, double Y0, double Y1, string Role)> result)
+            double? topLimit, LintelSettings lintel, Func<string, string>? symbolOf,
+            List<(double S0, double S1, string Material, DeploySource Source, bool Core, double Y0, double Y1, string Role)> result,
+            List<OpeningCut> openingCuts)
         {
             var source = new DeploySource(SolidKinds.Wall, wall.Id);
             double wallTop = wall.BaseElevation + Math.Max(0, wall.Height);
@@ -2610,7 +2693,20 @@ namespace TPArch.Core.Project
                     }
 
                     // Lỗ mở tại chỗ cắt (giữa đoạn) + lanh tô trên đỉnh lỗ.
-                    List<(double Lo, double Hi)> gaps = SectionCutter.OpeningsAt(solid, linePoint + (u * ((s0 + s1) / 2))).ToList();
+                    List<SolidOpening> hits = SectionCutter.OpeningsHit(solid, linePoint + (u * ((s0 + s1) / 2))).ToList();
+                    List<(double Lo, double Hi)> gaps = hits.Select(o => (o.Bottom, o.Top)).ToList();
+                    foreach (SolidOpening hit in hits)
+                    {
+                        // Loại cửa (25/11 — tường cắt qua cửa chỉ thấy khoảng trống): cửa sổ (có bậu / ký hiệu cửa sổ) → khung + kính; cửa đi → khuôn + cánh; lỗ thủng → trống.
+                        WallOpening? wo = wall.Openings?.FirstOrDefault(o => string.Equals(o.Id, hit.Id, StringComparison.Ordinal));
+                        string symbol = wo is null ? string.Empty : !string.IsNullOrEmpty(wo.Symbol) ? wo.Symbol : symbolOf?.Invoke(wo.DoorTypeId ?? string.Empty) ?? string.Empty;
+                        bool window = symbol == DoorSymbol.Window || symbol == DoorSymbol.Glass || (symbol.Length == 0 && hit.Bottom - wall.BaseElevation > 1);
+                        if (symbol != DoorSymbol.Hole)
+                        {
+                            openingCuts.Add(new OpeningCut(s0, s1, hit.Bottom, hit.Top, window, wo?.Id ?? hit.Id));
+                        }
+                    }
+
                     var lintels = new List<(double Lo, double Hi)>();
                     if (lintel.Enabled && lintel.Height > 0)
                     {

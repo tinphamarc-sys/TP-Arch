@@ -236,7 +236,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   lỗi, phòng cùng tầng xét chung, REFEDIT, tầng khác đang đóng block, tầng không còn). ui-reviewer: bỏ nhóm "Viền bao" ổn; code Frame* để lại (ghi chú không dùng).
 - +3 test (1399 xanh), build 2021 / 2025 xanh. Soát hình bằng SVG xuất từ Core. KHÔNG chạy AutoCAD: AutoCAD thử của người dùng (Test_TP_Arch.dwg) đang mở.
 
+## Mặt cắt lượt 3 (25/11)
+- Người dùng (ảnh mặt cắt A 1:25 sau lượt 2): review + nâng cấp theo quy chuẩn + đề xuất. Đo điểm ảnh: không còn hatch nào (ảnh lượt trước còn) → gốc: lượt 2 đặt
+  `PatternAngle` trước `SetHatchPattern` (eInvalidInput theo diễn đàn Autodesk; bắt lỗi → xóa hatch). cad-api-reviewer: thứ tự mới đúng cả 2021 / 2025, nhưng NHẮC: hatch lát
+  sàn kịch bản (UserDefined) vẫn đặt góc trước mà chạy → gốc chưa chắc 100 % — góc 0 nay y hệt trước lượt 2; nếu vẫn mất hatch thì xem `ClipToBorder` / layer.
+- Thêm: khung / kính / khuôn / cánh ở ô cửa bị cắt, dim bậu / đầu cửa cắt, dầm nhìn thấy = nét thấy. 3 đề xuất chờ chốt (spec câu 15). +3 test (1402 xanh), build 2021 / 2025
+  xanh. KHÔNG chạy AutoCAD: AutoCAD thử của người dùng (PID 2820, Test_TP_Arch.dwg) đang mở.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–965.
+- Người dùng thử F 886–970.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.
