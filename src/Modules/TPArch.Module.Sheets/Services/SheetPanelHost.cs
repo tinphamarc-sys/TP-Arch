@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using TPArch.Core.Abstractions;
@@ -34,6 +35,31 @@ namespace TPArch.Module.Sheets.Services
         public double Scale { get; }
 
         public bool Auto { get; }
+
+        /// <summary>Nút mắt đã bấm chưa chạy (R3 — phần của hình → đang hiện); gộp nhiều lần bấm liền tay.</summary>
+        public Dictionary<string, bool> Toggles { get; } = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        /// <summary>Có đổi khổ / hướng / tỷ lệ (không chỉ bấm mắt).</summary>
+        public bool SizeChanged { get; set; } = true;
+
+        /// <summary>Bản mới giữ các nút mắt đang chờ của <paramref name="previous"/>.</summary>
+        public SheetSetupPatch Carry(SheetSetupPatch? previous)
+        {
+            if (previous != null && ReferenceEquals(previous.Document, Document) && previous.Handle == Handle)
+            {
+                foreach (KeyValuePair<string, bool> toggle in previous.Toggles)
+                {
+                    if (!Toggles.ContainsKey(toggle.Key))
+                    {
+                        Toggles[toggle.Key] = toggle.Value;
+                    }
+                }
+
+                SizeChanged |= previous.SizeChanged;
+            }
+
+            return this;
+        }
     }
 
     /// <summary>
@@ -57,6 +83,7 @@ namespace TPArch.Module.Sheets.Services
             _commands = host.Commands;
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _viewModel.Changed += OnChanged;
+            _viewModel.ToggleChanged += OnToggleChanged;
             _service.SheetSelected += OnHighlighted;
             _service.SelectionLeft += OnSelectionLeft;
             QuickPanelWindow.AnyShown += OnAnyShown;
@@ -173,6 +200,7 @@ namespace TPArch.Module.Sheets.Services
 
             double scale = info != null && info.Scale > 0 ? info.Scale : item.Frame.Scale; // mặt bằng tầng: tỷ lệ tầng (đổi khổ không lặng lẽ đổi tỷ lệ tầng — B6c)
             _viewModel.Load(item.Frame.Paper, item.Frame.Landscape, scale, info?.Auto ?? false, info?.CanAuto ?? false, info?.Hint ?? string.Empty);
+            _viewModel.LoadToggles(info?.Toggles.Select(t => (t.Id, t.Label, t.On)) ?? Enumerable.Empty<(string, string, bool)>());
             QuickPanelWindow window = Window();
             window.PositionKey = "sheet.setup";
             string title = info != null && info.Title.Length > 0 ? info.Title : item.Frame.Name;
@@ -198,7 +226,28 @@ namespace TPArch.Module.Sheets.Services
 
             // Đổi hai ô liền tay trước khi lệnh kịp chạy → một lệnh lấy thay đổi mới nhất (không xếp hai lệnh, lệnh sau không còn gì để làm).
             bool queued = _pending != null;
-            _pending = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto);
+            _pending = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto).Carry(_pending);
+            if (!queued)
+            {
+                _commands.Send(SheetsCommandNames.Setup);
+            }
+
+            QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Nút mắt (R3): một lệnh TPA_SHEET_SETUP mang phần ẩn / hiện — module sở hữu hình vẽ lại.</summary>
+        private void OnToggleChanged(object? sender, (string Id, bool On) toggle)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (Handle == 0 || Owner is null || !ReferenceEquals(Owner, doc))
+            {
+                return;
+            }
+
+            bool queued = _pending != null;
+            var patch = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto) { SizeChanged = false };
+            patch.Toggles[toggle.Id] = toggle.On;
+            _pending = patch.Carry(_pending); // bấm liền tay nhiều nút / vừa đổi khổ → một lệnh làm hết
             if (!queued)
             {
                 _commands.Send(SheetsCommandNames.Setup);

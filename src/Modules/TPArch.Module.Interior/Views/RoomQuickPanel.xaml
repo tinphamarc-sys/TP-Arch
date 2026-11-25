@@ -7,7 +7,6 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
-      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
       <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
       <Style x:Key="Cell" TargetType="DockPanel" BasedOn="{StaticResource Tpa.Panel.Cell}" />
       <Style x:Key="Edit" TargetType="ComboBox" BasedOn="{StaticResource Tpa.ComboBox}">
@@ -83,8 +82,22 @@
       <TextBlock Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
     </DockPanel>
 
-    <TextBlock Grid.Row="7" Text="Cos" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
-    <DockPanel Grid.Row="7" Grid.Column="1" Style="{StaticResource Cell}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+    <TextBlock Grid.Row="2" Text="Sàn" Style="{StaticResource Lbl}" />
+    <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding FloorFinishes}"
+              Text="{Binding FloorFinish, UpdateSourceTrigger=Explicit}" ToolTip="Hoàn thiện sàn" />
+    <TextBlock Grid.Row="3" Text="Tường" Style="{StaticResource Lbl}" />
+    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding WallFinishes}"
+              Text="{Binding WallFinish, UpdateSourceTrigger=Explicit}" ToolTip="Hoàn thiện tường trong phòng" />
+    <TextBlock Grid.Row="4" Text="Trần" Style="{StaticResource Lbl}" />
+    <ComboBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding CeilingFinishes}"
+              Text="{Binding CeilingFinish, UpdateSourceTrigger=Explicit}" ToolTip="Hoàn thiện trần" />
+
+    <TextBlock Grid.Row="5" Text="Hạ cos (mm)" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding FloorOffset, UpdateSourceTrigger=Explicit}"
+             LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}"
+             ToolTip="Cos sàn hoàn thiện so với cos tầng, vd. −20 cho WC / ban công" />
+    <TextBlock Grid.Row="6" Text="Cos" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <DockPanel Grid.Row="6" Grid.Column="1" Style="{StaticResource Cell}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleLevelCommand}" Focusable="False" ToolTip="{Binding ShowLevelTip}">
         <Path>
           <Path.Style>
@@ -102,22 +115,8 @@
       <TextBlock Text="{Binding Cos}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" ToolTip="Cos sàn hoàn thiện" />
     </DockPanel>
 
-    <TextBlock Grid.Row="2" Text="Sàn" Style="{StaticResource Lbl}" />
-    <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding FloorFinishes}"
-              Text="{Binding FloorFinish, UpdateSourceTrigger=Explicit}" ToolTip="Hoàn thiện sàn" />
-    <TextBlock Grid.Row="3" Text="Tường" Style="{StaticResource Lbl}" />
-    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding WallFinishes}"
-              Text="{Binding WallFinish, UpdateSourceTrigger=Explicit}" ToolTip="Hoàn thiện tường trong phòng" />
-    <TextBlock Grid.Row="4" Text="Trần" Style="{StaticResource Lbl}" />
-    <ComboBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding CeilingFinishes}"
-              Text="{Binding CeilingFinish, UpdateSourceTrigger=Explicit}" ToolTip="Hoàn thiện trần" />
-
-    <TextBlock Grid.Row="5" Text="Hạ cos (mm)" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
-    <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding FloorOffset, UpdateSourceTrigger=Explicit}"
-             LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}"
-             ToolTip="Cos sàn hoàn thiện so với cos tầng, vd. −20 cho WC / ban công" />
-    <TextBlock Grid.Row="6" Text="Cao trần (mm)" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
-    <TextBox Grid.Row="6" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding CeilingHeight, UpdateSourceTrigger=Explicit}"
+    <TextBlock Grid.Row="7" Text="Cao trần (mm)" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <TextBox Grid.Row="7" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding CeilingHeight, UpdateSourceTrigger=Explicit}"
              LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}"
              ToolTip="Cao thông thủy từ sàn hoàn thiện tới trần — tính diện tích tường" />
 

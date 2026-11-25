@@ -81,6 +81,40 @@ namespace TPArch.Module.Sheets.Commands
         private static void SetupPatch(Autodesk.AutoCAD.ApplicationServices.Document doc, Autodesk.AutoCAD.EditorInput.Editor ed, SheetService service, SheetSetupPatch patch)
         {
             {
+                if (patch.Toggles.Count > 0)
+                {
+                    // Nút mắt (R3): phần của hình ẩn / hiện — module sở hữu hình vẽ lại; khung giữ nguyên. Đổi khổ cùng lúc → làm tiếp bên dưới.
+                    SheetContentResult? toggled = null;
+                    foreach (KeyValuePair<string, bool> toggle in patch.Toggles)
+                    {
+                        toggled = SheetsRuntime.Host?.GetService<ISheetContent>()?.Toggle(patch.Handle, toggle.Key, toggle.Value) ?? toggled;
+                    }
+
+                    service.Refresh();
+                    if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId toggledFrame) && !toggledFrame.IsErased)
+                    {
+                        ed.SetImpliedSelection(new[] { toggledFrame });
+                    }
+
+                    SheetsRuntime.Panel?.Reload();
+                    if (toggled != null && toggled.Message.Length > 0)
+                    {
+                        if (toggled.Warning)
+                        {
+                            TPArch.UI.Feedback.Toasts.Warning(toggled.Message, "sheet.setup");
+                        }
+                        else
+                        {
+                            TPArch.UI.Feedback.Toasts.Success(toggled.Message, "sheet.setup");
+                        }
+                    }
+
+                    if (!patch.SizeChanged)
+                    {
+                        return;
+                    }
+                }
+
                 string label = patch.Auto ? "tự chọn" : $"{patch.Paper} {(patch.Landscape ? "ngang" : "dọc")} 1:{patch.Scale.ToString("0.##", CultureInfo.InvariantCulture)}";
                 ISheetContent? content = SheetsRuntime.Host?.GetService<ISheetContent>();
                 SheetContentResult? owned = content?.Apply(patch.Handle, patch.Paper, patch.Landscape, patch.Scale, patch.Auto);

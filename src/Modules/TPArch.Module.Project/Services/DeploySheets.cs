@@ -117,12 +117,20 @@ namespace TPArch.Module.Project.Services
 
                 RoomDeploy deploy = found.Value.Deploy;
                 string key = found.Value.Key;
-                return new SheetContentInfo
+                var info = new SheetContentInfo
                 {
                     Title = Title(deploy, key),
                     CanAuto = true,
                     Auto = key.Length > 0 ? deploy.AutoScale && deploy.ViewSheet(key) is null : deploy.AutoScale,
                 };
+                if (key == PlanKey || key.Length == 0) // khung riêng của mặt bằng / khung chung của bộ (chứa mặt bằng)
+                {
+                    // R3 (spec câu 23): ẩn / hiện riêng hình mặt bằng phòng — tag phòng, cos mặt bằng.
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.TagPart, "Tag phòng", !deploy.PartHidden(PlanKey, RoomDeployRules.TagPart)));
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.LevelPart, "Cos", !deploy.PartHidden(PlanKey, RoomDeployRules.LevelPart)));
+                }
+
+                return info;
             });
         }
 
@@ -140,6 +148,69 @@ namespace TPArch.Module.Project.Services
                 db.TryGetObjectId(new Handle(entityHandle), out ObjectId id) && !id.IsErased
                 && tr.GetObject(id, OpenMode.ForRead) is Curve curve
                 && DeployRepresentation.Read(curve) is DeployTag tag && tag.SourceKind == RoomDeployRules.BorderSourceKind);
+        }
+
+        /// <summary>Khóa hình mặt bằng phòng của bộ (<c>RoomViewDrawing.Key</c> của mặt bằng chính).</summary>
+        private const string PlanKey = "plan";
+
+        /// <summary>Nút mắt trên mini panel khung / viền mặt bằng phòng (R3): ẩn / hiện tag phòng hoặc cos của RIÊNG hình này, vẽ lại bộ.</summary>
+        public SheetContentResult? Toggle(long sheetHandle, string id, bool on)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || sheetHandle == 0)
+            {
+                return null;
+            }
+
+            Database db = doc.Database;
+            ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            string? deployId = null;
+            bool owned = false;
+            string text = string.Empty;
+            var warnings = new List<string>();
+            db.Run(tr =>
+            {
+                var hit = Find(tr, db, sheetHandle);
+                if (hit is null || (hit.Value.Item.Key != PlanKey && hit.Value.Item.Key.Length > 0))
+                {
+                    return;
+                }
+
+                owned = true;
+                RoomDeploy deploy = hit.Value.Item.Deploy;
+                if (!deploy.SetPartHidden(PlanKey, id, !on))
+                {
+                    return;
+                }
+
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.Value.AnchorId, OpenMode.ForWrite), deploy);
+                warnings.AddRange(renderer.Warnings.Distinct());
+                SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
+                if (!ok)
+                {
+                    text = Title(deploy, PlanKey) + " — chưa vẽ lại được bộ";
+                    return;
+                }
+
+                deployId = deploy.Id;
+                string part = id == RoomDeployRules.TagPart ? "tag phòng" : "cos";
+                text = Title(deploy, PlanKey) + ": " + (on ? "hiện " : "ẩn ") + part;
+            });
+
+            if (!owned)
+            {
+                return null;
+            }
+
+            if (deployId is null)
+            {
+                return new SheetContentResult { Message = text, Warning = text.Length > 0 };
+            }
+
+            DeploySheetSync.Sync(db, new[] { deployId });
+            return new SheetContentResult { Message = text + (warnings.Count > 0 ? " — " + warnings[0] : string.Empty), Warning = warnings.Count > 0 };
         }
 
         public SheetContentResult? Apply(long sheetHandle, string paper, bool landscape, double scale, bool auto)

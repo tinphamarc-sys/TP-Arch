@@ -1107,6 +1107,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1023 | EATTEDIT sửa số cos thành "+0.020 (TCN)", rồi TPA_ROOM_UPDATE / ⟳; bấm vào ký hiệu cos | Chữ bạn sửa được giữ; bấm cos → mini panel của phòng đó |
 | 1024 | Mặt bằng phòng của bộ triển khai (⟳) | Dưới tag có cos tròn chia 4 căn giữa; bấm cos → mini panel cos ("· Mặt bằng"): đổi Mẫu = Tam giác → chỉ cos mặt bằng đổi, mặt cắt A–D giữ tam giác như cũ |
 | 1025 | Tắt nút mắt Cos của phòng | Cos dưới tag mất ở cả mặt bằng gốc và mặt bằng triển khai |
+| 1026 | TPA_ROOM_UPDATE rồi ⟳ bộ triển khai; so tag phòng trên mặt bằng gốc và mặt bằng triển khai | Cả hai tag: chữ cùng layer chữ (A_Text — cùng màu), hệ số rộng 0,8; dòng diện tích cách tên rõ hơn trước |
+| 1027 | Bấm ký hiệu cos trên mặt cắt phòng, EATTEDIT thuộc tính TEN | Tên tầng dưới vạch cao bằng số cos (62,5 ở 1/25, 250 ở 1/100), hệ số rộng 0,8 |
+| 1028 | Bấm viền nét đứt của mặt bằng phòng (bộ triển khai) | Bảng khung bản vẽ hiện thêm hai hàng "Tag phòng" và "Cos", mỗi hàng chữ mờ "Đang hiện" + nút mắt bên phải |
+| 1029 | Bấm mắt "Tag phòng", rồi mắt "Cos" thật nhanh liền tay | Chỉ mặt bằng của bộ này mất tag và cos (mặt bằng gốc, bộ khác giữ nguyên); một lần Ctrl+Z lùi cả hai lần bấm; bấm lại → hiện lại |
+| 1030 | MOVE tag phòng trên mặt bằng triển khai sang chỗ khác, rồi bấm mắt ẩn tag, bấm lại hiện | Tag ẩn đi rồi hiện lại ĐÚNG chỗ bạn đã dời |
+| 1031 | Trên mặt bằng gốc, MOVE ký hiệu hướng nhìn (hình thoi A/B/C/D) sát cửa sổ một bên phòng | Sau lệnh, mặt cắt A–D của bộ vẽ lại: mặt cắt song song cạnh đó cắt qua đúng chỗ ký hiệu (thấy cửa sổ khi đường cắt đi qua cửa, không thấy khi không qua) |
+| 1032 | Kéo ký hiệu hướng nhìn ra ngoài phòng | Mặt cắt vẫn cắt trong phòng (sát mép, không lỗi) |
+| 1033 | Bấm nét đứt bao phòng → mini panel → "Vẽ lại cả nét sửa tay" | Ký hiệu về chỗ tự đặt, mặt cắt về cắt giữa phòng |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

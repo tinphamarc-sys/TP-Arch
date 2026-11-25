@@ -26,6 +26,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <CheckBox Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource Tpa.CheckBox}" Focusable="False" Content="Tự chọn khổ và tỷ lệ"
@@ -49,8 +50,41 @@
     <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Focusable="False" ItemsSource="{Binding Scales}"
               SelectedItem="{Binding SelectedScale}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed" />
 
+    <!-- Phần của hình ẩn / hiện riêng (R3, spec room-deploy câu 23): mỗi phần một hàng — nhãn + nút mắt. -->
+    <ItemsControl Grid.Row="4" Grid.ColumnSpan="2" ItemsSource="{Binding Toggles}" Focusable="False"
+                  Visibility="{Binding HasToggles, Converter={StaticResource BoolToVisibility}}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="84" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Label}" Style="{StaticResource Lbl}" />
+            <DockPanel Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
+              <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleCommand}" Focusable="False" ToolTip="{Binding Tip}">
+                <Path>
+                  <Path.Style>
+                    <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                      <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding On}" Value="False">
+                          <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Path.Style>
+                </Path>
+              </Button>
+              <TextBlock Text="{Binding State}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
     <!-- Hình không vừa khổ → nhắc, không tự đổi (B6c câu 5) -->
-    <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel Grid.Row="5" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
       <Path DockPanel.Dock="Left" Width="20" Height="20" Stretch="None" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
             VerticalAlignment="Top" Margin="-4,-4,-2,-4" RenderTransformOrigin="0.5,0.5" Data="{StaticResource Tpa.Icon.Warn}" Stroke="{DynamicResource Tpa.Warn}">
         <Path.RenderTransform>

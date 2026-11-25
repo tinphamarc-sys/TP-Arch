@@ -776,6 +776,17 @@ Chặng con:
      ẩn cos (`TagHideLevel`), tool không tự vẽ lại; nút mắt "Cos" trên mini panel phòng bật / tắt (mọi hình); cắt / dán, MIRROR, COPY nhận đúng cos chép theo; xóa tag bằng
      ERASE → TPA_ROOM_UPDATE dọn cos mồ côi; bấm cos → mini panel của phòng. Mini panel cos đầy đủ (mẫu, gõ số) cho cos mặt bằng GỐC → C2. Dấu `SourceHash` bỏ handle cos.
      F 1019–1025.
+   **Sau ảnh thử R1 (25/11):** "đồng bộ, layer, factor theo quy chuẩn, diện tích đang hơi sát tên phòng … cho size chữ tên phòng ở kí hiệu cao độ bằng với size chữ cote" →
+   tag gốc + tag triển khai: block trên layer phòng, CHỮ trên layer chữ chuẩn (⚙ Tiêu chuẩn "text"; chưa có → TPA_TK_* như bộ triển khai), hệ số rộng 0,8, khe tên ↔ diện tích
+   0,6 × cỡ chữ (trước 0,4; block tag `v3|`); tên dưới vạch ký hiệu cos = 2,5 mm giấy (bằng số cos). Dấu `|tagv3`. F 1026–1027.
+   **R3 đã làm (ẩn / hiện riêng hình):** bấm viền mặt bằng phòng (hoặc khung của nó) → bảng khung có thêm hàng "Tag phòng", "Cos" với nút mắt (`ISheetContent.Toggle`,
+   `SheetContentInfo.Toggles`); dữ liệu `RoomDeploy.HiddenParts` ("plan/tag", "plan/level"). Tag / cos đã dời tay cũng ẩn (Visible) và hiện lại đúng chỗ đã dời. Bấm liền
+   tay nhiều nút / vừa đổi khổ → một lệnh làm hết. **Tỷ lệ riêng phóng như trích đoạn → R3b (chưa làm):** phải biến đổi cả hình (nét, hatch, ký hiệu, dim + DIMLFAC, ghi chú,
+   bản chèn block nhóm XCLIP) + cách khung tự chọn tỷ lệ + các bộ đọc ngược sửa tay — làm riêng một chặng, có test. F 1028–1030.
+   **R4 đã làm:** ký hiệu hướng nhìn trên MẶT BẰNG GỐC đã bị dời (ghim) → mặt cắt A–D cắt qua tâm ký hiệu, song song cạnh nhìn, kẹp trong 5–95 % chiều sâu phòng
+   (`RoomDeployRules.CutDepth`); dấu nguồn của bộ ghép `CutKey` → dời ký hiệu = bộ vẽ lại mặt cắt. "Vẽ lại cả nét sửa tay" bỏ ghim → về nửa chiều sâu. Bộ cũ đã dời ký hiệu
+   trước đây sẽ cắt lại một lần theo chỗ ký hiệu. Chưa: dời ký hiệu hướng nhìn trên mặt bằng TRIỂN KHAI không đổi đường cắt (chỉ ký hiệu trên mặt bằng gốc điều khiển).
+   F 1031–1033.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

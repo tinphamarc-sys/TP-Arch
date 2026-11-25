@@ -24,6 +24,40 @@ namespace TPArch.Module.Sheets.ViewModels
         public override string ToString() => Label;
     }
 
+    /// <summary>Nút mắt một phần của hình (R3 — tag phòng, cos): bấm đổi ngay, báo <see cref="SheetQuickViewModel.ToggleChanged"/>.</summary>
+    public sealed class SheetToggleViewModel : ObservableObject
+    {
+        private bool _on;
+
+        public SheetToggleViewModel(string id, string label, bool on, Action<SheetToggleViewModel> changed)
+        {
+            Id = id;
+            Label = label;
+            _on = on;
+            ToggleCommand = new RelayCommand(() =>
+            {
+                _on = !_on; // đổi ngay (bấm liên tiếp trước khi lệnh chạy vẫn đúng)
+                OnPropertyChanged(nameof(On));
+                OnPropertyChanged(nameof(Tip));
+                OnPropertyChanged(nameof(State));
+                changed(this);
+            });
+        }
+
+        public string Id { get; }
+
+        public string Label { get; }
+
+        public bool On => _on;
+
+        public string Tip => (_on ? "Ẩn " : "Hiện ") + Label.ToLowerInvariant() + " trên hình";
+
+        /// <summary>Chữ mờ cạnh nút: đang hiện / đang ẩn.</summary>
+        public string State => _on ? "Đang hiện" : "Đang ẩn";
+
+        public System.Windows.Input.ICommand ToggleCommand { get; }
+    }
+
     /// <summary>
     /// Mini panel khung bản vẽ (B6b, người dùng chốt 16/11): Khổ / Hướng / Tỷ lệ riêng bản vẽ đó + "Tự" (hình có cách tự chọn — bộ triển khai). Đổi ô = áp ngay
     /// (<see cref="Changed"/> → lệnh <c>TPA_SHEET_SETUP</c>). Không gọi AutoCAD.
@@ -51,6 +85,26 @@ namespace TPArch.Module.Sheets.ViewModels
 
         /// <summary>Người dùng đổi một ô (không phát khi đang nạp).</summary>
         public event EventHandler? Changed;
+
+        /// <summary>Người dùng bấm nút mắt (id, đang hiện).</summary>
+        public event EventHandler<(string Id, bool On)>? ToggleChanged;
+
+        /// <summary>Nút ẩn / hiện riêng của hình trong khung (R3); rỗng = không hiện hàng.</summary>
+        public ObservableCollection<SheetToggleViewModel> Toggles { get; } = new ObservableCollection<SheetToggleViewModel>();
+
+        public bool HasToggles => Toggles.Count > 0;
+
+        /// <summary>Nạp nút mắt của hình (không phát sự kiện).</summary>
+        public void LoadToggles(IEnumerable<(string Id, string Label, bool On)> toggles)
+        {
+            Toggles.Clear();
+            foreach ((string id, string label, bool on) in toggles ?? Enumerable.Empty<(string, string, bool)>())
+            {
+                Toggles.Add(new SheetToggleViewModel(id, label, on, t => ToggleChanged?.Invoke(this, (t.Id, t.On))));
+            }
+
+            OnPropertyChanged(nameof(HasToggles));
+        }
 
         public ObservableCollection<SheetChoice> Papers { get; }
 

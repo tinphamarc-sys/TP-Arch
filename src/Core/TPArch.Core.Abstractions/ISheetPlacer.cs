@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace TPArch.Core.Abstractions
 {
     /// <summary>
@@ -34,6 +36,28 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Dòng nhắc vàng dưới các ô (vd. "Hình không vừa A3 ở 1:50 — cần A2 hoặc 1:75"); rỗng = không nhắc.</summary>
         public string Hint { get; set; } = string.Empty;
+
+        /// <summary>Nút ẩn / hiện riêng của hình (R3 — vd. tag phòng, cos trên mặt bằng phòng); rỗng = không có.</summary>
+        public List<SheetContentToggle> Toggles { get; } = new List<SheetContentToggle>();
+    }
+
+    /// <summary>Một nút mắt trên mini panel khung (phần của hình ẩn / hiện).</summary>
+    public sealed class SheetContentToggle
+    {
+        public SheetContentToggle(string id, string label, bool on)
+        {
+            Id = id;
+            Label = label;
+            On = on;
+        }
+
+        public string Id { get; }
+
+        /// <summary>Nhãn ngắn ("Tag phòng", "Cos").</summary>
+        public string Label { get; }
+
+        /// <summary>Đang hiện.</summary>
+        public bool On { get; }
     }
 
     /// <summary>Kết quả <see cref="ISheetContent.Apply"/> khi khung là của module.</summary>
@@ -66,5 +90,9 @@ namespace TPArch.Core.Abstractions
         /// của khung bản vẽ chứa hình. Gọi NGOÀI lệnh khi vùng chọn đổi — chỉ đọc, nhẹ.
         /// </summary>
         bool IsViewBorder(long entityHandle);
+
+        /// <summary>Ẩn / hiện phần <paramref name="id"/> của hình trong khung (nút mắt — <see cref="SheetContentInfo.Toggles"/>), vẽ lại hình. null = không phải khung của module.
+        /// Gọi trong lệnh, NGOÀI transaction.</summary>
+        SheetContentResult? Toggle(long sheetHandle, string id, bool on);
     }
 }

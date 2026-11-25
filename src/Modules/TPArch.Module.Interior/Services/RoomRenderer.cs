@@ -282,11 +282,18 @@ namespace TPArch.Module.Interior.Services
             return count;
         }
 
-        /// <summary>Layer chuẩn của bảng ⚙ Tiêu chuẩn cho vai trò (ký hiệu / chữ); chưa có → layer phòng.</summary>
-        private ObjectId StandardLayer(string role) =>
-            DeployLayers.SettingsLayerFor(role) is string id && _settings.FindLayer(id) is LayerDefinition definition
-                ? SymbolTables.EnsureLayer(_tr, _db, definition)
-                : Layer();
+        /// <summary>Layer chuẩn của bảng ⚙ Tiêu chuẩn cho vai trò (ký hiệu / chữ).</summary>
+        /// Chưa có trong bảng → CÙNG layer TPA_TK_* mà bộ triển khai dùng (tag / cos ở hai nơi không lệch layer — mục 31).
+        private ObjectId StandardLayer(string role)
+        {
+            if (DeployLayers.SettingsLayerFor(role) is string id && _settings.FindLayer(id) is LayerDefinition definition)
+            {
+                return SymbolTables.EnsureLayer(_tr, _db, definition);
+            }
+
+            DeployLayerStyle style = DeployLayers.For(role);
+            return SymbolTables.EnsureLayer(_tr, _db, style.Name, style.Color);
+        }
 
         /// <summary>Ẩn / hiện thật trên bản chèn → cờ của phòng (chỉ block tag có tên TPA_PHONG_…; tag *U rất cũ bỏ qua).</summary>
         public static void AdoptVisibility(Transaction tr, BlockReference reference, Room room)
@@ -365,7 +372,7 @@ namespace TPArch.Module.Interior.Services
 
         /// <summary>
         /// Block tag phòng dùng chung theo cỡ chữ + layer (tag v2, 25/11): tên (đậm, Arial Bold) + diện tích HIỆN căn giữa quanh gốc (= điểm tag) + thông số ẩn (cos
-        /// sàn là thuộc tính ẩn — cos mặt bằng là ký hiệu riêng). Nét trên layer 0 (theo layer của block reference). Ô chữ kéo grip được (mục 29).
+        /// sàn là thuộc tính ẩn — cos mặt bằng là ký hiệu riêng). Chữ trên layer chữ chuẩn (cùng tag của bộ triển khai), hệ số rộng 0,8. Ô chữ kéo grip được (mục 29).
         /// </summary>
         private ObjectId EnsureBlock(string? levelId)
         {
@@ -376,7 +383,8 @@ namespace TPArch.Module.Interior.Services
             }
 
             LayerDefinition definition = _settings.FindLayer(LayerIds.Room) ?? LayerIds.RoomFallback;
-            string name = InteriorObjects.RoomBlockName(h, definition.Layer);
+            string textLayer = _settings.FindLayer(LayerIds.Text)?.Layer ?? string.Empty;
+            string name = InteriorObjects.RoomBlockName(h, definition.Layer + "|" + textLayer); // đổi layer chữ chuẩn → định nghĩa mới
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             if (table.Has(name) && !table[name].IsErased)
             {
@@ -401,7 +409,9 @@ namespace TPArch.Module.Interior.Services
                 attribute.SetDatabaseDefaults(_db);
                 string style = RoomAttributeTags.StyleOf(tag);
                 attribute.TextStyleId = SymbolTables.EnsureTextStyle(_tr, _db, style, RoomAttributeTags.FontFor(style));
-                attribute.LayerId = _db.LayerZero;
+                attribute.WidthFactor = InteriorObjects.WidthFactor;
+                attribute.LayerId = StandardLayer(DeployLayers.Text); // chữ tag lên layer chữ chuẩn — CÙNG layer với tag trên bộ triển khai (người dùng 25/11 "đồng bộ, layer")
+                attribute.ColorIndex = 256;
                 attribute.HorizontalMode = TextHorizontalMode.TextCenter;
                 attribute.VerticalMode = TextVerticalMode.TextVerticalMid;
                 attribute.Position = at;

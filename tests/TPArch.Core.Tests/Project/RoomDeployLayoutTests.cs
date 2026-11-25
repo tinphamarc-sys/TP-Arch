@@ -154,6 +154,55 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Plan_Can_Hide_Tag_Or_Level_Mark_Of_This_View_Only()
+        {
+            // R3 (25/11): nút mắt trên mini panel khung / viền mặt bằng phòng — ẩn riêng hình đó.
+            RoomDeployInput input = Box();
+            var deploy = new RoomDeploy { AutoScale = false };
+            Assert.True(deploy.SetPartHidden("plan", RoomDeployRules.TagPart, true));
+            Assert.False(deploy.SetPartHidden("plan", RoomDeployRules.TagPart, true)); // đã ẩn → không đổi
+            RoomViewDrawing plan = RoomDeployRules.Build(input, deploy).Views[0];
+            Assert.DoesNotContain(plan.Symbols, y => y.Kind == DeploySymbolKinds.RoomTag);
+            Assert.Single(plan.Symbols, y => y.Kind == DeploySymbolKinds.Level); // cos vẫn còn, đứng chỗ tag
+            deploy.SetPartHidden("plan", RoomDeployRules.LevelPart, true);
+            plan = RoomDeployRules.Build(input, deploy).Views[0];
+            Assert.DoesNotContain(plan.Symbols, y => y.Kind == DeploySymbolKinds.Level || y.Kind == DeploySymbolKinds.RoomTag);
+            deploy.SetPartHidden("plan", RoomDeployRules.TagPart, false);
+            plan = RoomDeployRules.Build(input, deploy).Views[0];
+            Assert.Single(plan.Symbols, y => y.Kind == DeploySymbolKinds.RoomTag);
+            Assert.DoesNotContain(plan.Symbols, y => y.Kind == DeploySymbolKinds.Level);
+            RoomDeploy copy = TPArch.Core.Persistence.JsonCodec.Deserialize<RoomDeploy>(TPArch.Core.Persistence.JsonCodec.Serialize(deploy));
+            Assert.True(copy.PartHidden("plan", RoomDeployRules.LevelPart));
+        }
+
+        [Fact]
+        public void Section_Cut_Line_Follows_Moved_Elevation_Symbol()
+        {
+            // R4 (25/11): dời ký hiệu hướng nhìn trên mặt bằng gốc → mặt cắt cắt qua tâm ký hiệu (song song cạnh nhìn); chưa dời → nửa chiều sâu phòng.
+            RoomDeployInput input = Box();
+            var deploy = new RoomDeploy { AutoScale = false };
+            SectionMapping before = View(RoomDeployRules.Build(input, deploy), "A").Mapping!;
+            RoomAnalysis analysis = RoomGeometry.Analyze(input.Room.Points);
+            RoomEdge edge = analysis.Edges[View(RoomDeployRules.Build(input, deploy), "A").EdgeIndex];
+            Vector2 mid = (edge.Start + edge.End) / 2;
+            Vector2 symbol = mid - (edge.Outward * 600) + (edge.Direction * 300); // 600 vào trong từ cạnh nhìn
+            deploy.Markup.ElevPinned = true;
+            deploy.Markup.ElevX = symbol.X;
+            deploy.Markup.ElevY = symbol.Y;
+            SectionMapping after = View(RoomDeployRules.Build(input, deploy), "A").Mapping!;
+
+            double depthAfter = (mid - new Vector2(after.LineX, after.LineY)).Dot(edge.Outward);
+            Assert.Equal(600, depthAfter, 6);
+            Assert.NotEqual(before.LineX + before.LineY, after.LineX + after.LineY, 3);
+            Assert.NotEqual(string.Empty, RoomDeployRules.CutKey(deploy)); // dời ký hiệu → dấu nguồn đổi → bộ vẽ lại
+            deploy.Markup.ElevPinned = false;
+            Assert.Equal(string.Empty, RoomDeployRules.CutKey(deploy));
+            // Ký hiệu kéo ra ngoài phòng → vẫn cắt trong phòng (kẹp 5–95 % chiều sâu).
+            Assert.True(RoomDeployRules.CutDepth(new RoomDeploy { Markup = { ElevPinned = true, ElevX = mid.X + (edge.Outward.X * 5000), ElevY = mid.Y + (edge.Outward.Y * 5000) } },
+                mid, edge.Outward, 4000) >= 200 - 1e-9);
+        }
+
+        [Fact]
         public void Bottom_Dims_Leave_Room_For_Text_Between_Line_And_Drawing()
         {
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false });

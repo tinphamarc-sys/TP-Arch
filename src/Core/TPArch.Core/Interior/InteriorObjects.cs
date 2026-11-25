@@ -99,7 +99,7 @@ namespace TPArch.Core.Interior
         /// <summary>Block tag phòng DÙNG CHUNG (chỉ có thuộc tính, toạ độ cục bộ quanh điểm tag): theo cỡ chữ + layer.</summary>
         public static string RoomBlockName(double textHeight, string? layer)
         {
-            string key = "v2|" + Number(textHeight) + "|" + (layer ?? string.Empty); // v2 (25/11): 2 dòng, tên đậm, cos ẩn → định nghĩa mới, tag cũ đổi block ở lần cập nhật sau
+            string key = "v3|" + Number(textHeight) + "|" + (layer ?? string.Empty); // v2 (25/11): 2 dòng, tên đậm, cos ẩn; v3: chữ layer chữ chuẩn + hệ số rộng 0,8 + khe 0,6 → định nghĩa mới
             uint hash = 2166136261; // FNV-1a 32 bit
             foreach (char c in key)
             {
@@ -113,11 +113,14 @@ namespace TPArch.Core.Interior
         /// <summary>Cỡ dòng diện tích so với dòng tên (2,0 / 2,5 mm giấy — người dùng chốt 25/11).</summary>
         public const double AreaRatio = 0.8;
 
-        /// <summary>Khe giữa hai dòng (× cỡ chữ tên).</summary>
-        public const double LineGap = 0.4;
+        /// <summary>Khe giữa hai dòng (× cỡ chữ tên) — 0,6 (người dùng 25/11: "diện tích đang hơi sát tên phòng"; trước 0,4).</summary>
+        public const double LineGap = 0.6;
+
+        /// <summary>Hệ số rộng chữ tag theo quy chuẩn ký hiệu (0,8 như cos / hướng nhìn — người dùng 25/11 "factor theo quy chuẩn").</summary>
+        public const double WidthFactor = 0.8;
 
         /// <summary>
-        /// Vị trí (so với điểm tag) + cỡ chữ các dòng tag v2: tên = <paramref name="textHeight"/> (2,5 mm giấy × tỷ lệ), diện tích = 0,8 ×, cách 0,4 ×, cụm chữ giữa điểm tag.
+        /// Vị trí (so với điểm tag) + cỡ chữ các dòng tag v2: tên = <paramref name="textHeight"/> (2,5 mm giấy × tỷ lệ), diện tích = 0,8 ×, cách 0,6 ×, cụm chữ giữa điểm tag.
         /// </summary>
         public static List<(double OffsetY, double Height)> TagLayout(double textHeight, int lines = 2)
         {

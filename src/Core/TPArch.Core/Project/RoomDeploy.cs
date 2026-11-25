@@ -351,6 +351,37 @@ namespace TPArch.Core.Project
         [DataMember(Name = "levelMarks", Order = 33, EmitDefaultValue = false)]
         public List<DeployLevelMarkSetting> LevelMarks { get; set; } = null!;
 
+        /// <summary>
+        /// Phần ẩn riêng từng hình (R3, spec room-deploy câu 23 — mini panel viền / khung của hình): "&lt;hình&gt;/tag" = tag phòng, "&lt;hình&gt;/level" = cos mặt bằng. Thêm trường có
+        /// mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "hiddenParts", Order = 34, EmitDefaultValue = false)]
+        public List<string> HiddenParts { get; set; } = null!;
+
+        /// <summary>Phần <paramref name="part"/> của hình <paramref name="view"/> đang ẩn.</summary>
+        public bool PartHidden(string view, string part) => HiddenParts.Contains((view ?? string.Empty) + "/" + part);
+
+        /// <summary>Ẩn / hiện phần <paramref name="part"/> của hình <paramref name="view"/>; trả true nếu đổi.</summary>
+        public bool SetPartHidden(string view, string part, bool hidden)
+        {
+            string key = (view ?? string.Empty) + "/" + part;
+            if (HiddenParts.Contains(key) == hidden)
+            {
+                return false;
+            }
+
+            if (hidden)
+            {
+                HiddenParts.Add(key);
+            }
+            else
+            {
+                HiddenParts.RemoveAll(k => k == key);
+            }
+
+            return true;
+        }
+
         /// <summary>Thiết lập của ghi chú <paramref name="id"/> trên hình <paramref name="view"/> (null = chưa có).</summary>
         public DeployNoteSetting? Note(string view, string id) =>
             Notes.FirstOrDefault(n => string.Equals(n.Key, DeployNoteRules.Key(view, id), StringComparison.Ordinal));
@@ -440,6 +471,7 @@ namespace TPArch.Core.Project
             copy.ViewShifts = ViewShifts.Select(v => v.Clone()).ToList();
             copy.Notes = Notes.Select(n => n.Clone()).ToList();
             copy.LevelMarks = LevelMarks.Select(n => n.Clone()).ToList();
+            copy.HiddenParts = HiddenParts.ToList();
             return copy;
         }
 
@@ -469,6 +501,7 @@ namespace TPArch.Core.Project
             ViewShifts = (ViewShifts ?? new List<DeployViewShift>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key)).ToList();
             Notes = (Notes ?? new List<DeployNoteSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
             LevelMarks = (LevelMarks ?? new List<DeployLevelMarkSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
+            HiddenParts = (HiddenParts ?? new List<string>()).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -507,6 +540,7 @@ namespace TPArch.Core.Project
             ViewShifts = new List<DeployViewShift>();
             Notes = new List<DeployNoteSetting>();
             LevelMarks = new List<DeployLevelMarkSetting>();
+            HiddenParts = new List<string>();
         }
     }
 

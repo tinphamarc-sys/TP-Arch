@@ -35,6 +35,8 @@ namespace TPArch.Module.Project.Services
             _deploy.Apply(sheetHandle, paper, landscape, scale, auto) ?? _plan.Apply(sheetHandle, paper, landscape, scale);
 
         public bool IsViewBorder(long entityHandle) => _deploy.IsViewBorder(entityHandle);
+
+        public SheetContentResult? Toggle(long sheetHandle, string id, bool on) => _deploy.Toggle(sheetHandle, id, on);
     }
 
 

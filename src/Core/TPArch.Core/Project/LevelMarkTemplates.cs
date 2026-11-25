@@ -29,7 +29,7 @@ namespace TPArch.Core.Project
         /// </summary>
         public const double CosTextPaper = 2.5;
 
-        public const double NameTextPaper = 2.0;
+        public const double NameTextPaper = 2.5; // 25/11 lượt 3 (người dùng: "size chữ tên ... ở kí hiệu cao độ bằng với size chữ cote") — trước 2,0
 
         public const double TextWidthFactor = 0.8;
 

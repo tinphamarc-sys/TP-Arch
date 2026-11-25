@@ -328,7 +328,7 @@ namespace TPArch.Module.Project.Services
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
             RefreshKeptNoteTexts(kept);
             RefreshKeptDrawingElev(deploy, kept);
-            RefreshKeptRoomTags(source.Input.Room, kept);
+            RefreshKeptRoomTags(source.Input.Room, deploy, kept);
             MarkUnhandledSections(deploy);
             handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
             handles.AddRange(kept.Values);
@@ -351,7 +351,8 @@ namespace TPArch.Module.Project.Services
             RoomDeploySource? source = ReadDeploySource(deploy);
             Warnings.RemoveRange(warnings, Warnings.Count - warnings);
             // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
-            return source != null && (!string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy) || HasUnseenSectionEdits(deploy)
+            return source != null && (!string.Equals(SourceHash(source) + RoomDeployRules.CutKey(deploy), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy)
+                || HasUnseenSectionEdits(deploy)
                 || NotesDisconnected(deploy)); // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
         }
 
@@ -375,7 +376,7 @@ namespace TPArch.Module.Project.Services
         {
             deploy.AnchorX = anchorAt.X;
             deploy.AnchorY = anchorAt.Y;
-            deploy.SourceHash = SourceHash(source);
+            deploy.SourceHash = SourceHash(source) + RoomDeployRules.CutKey(deploy); // dời ký hiệu hướng nhìn (đã ghim) → mặt cắt cắt lại (R4)
             deploy.Sources = SourceIds(source);
         }
 
@@ -532,15 +533,32 @@ namespace TPArch.Module.Project.Services
         /// <summary>
         /// Tag phòng của bộ đang được giữ (người dùng dời tay) → ẩn / hiện tên + diện tích theo phòng (nút mắt mini panel phòng — Đồng bộ mọi hình, spec câu 23), giữ chỗ + vân tay.
         /// </summary>
-        private void RefreshKeptRoomTags(Room room, Dictionary<string, long> kept)
+        /// Tag / cos mặt bằng đã dời tay cũng theo nút mắt riêng hình (R3): ẩn = Visible false (giữ chỗ đã dời — bật lại hiện đúng chỗ đó).
+        private void RefreshKeptRoomTags(Room room, RoomDeploy deploy, Dictionary<string, long> kept)
         {
             IReadOnlyCollection<string> hidden = RoomAttributeTags.HiddenLines(room);
             foreach (long handle in kept.Values)
             {
-                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference reference
-                    && DeployRepresentation.Read(reference) is DeployTag tag && tag.SourceKind == "room" && tag.SourceId == room.Id)
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference reference)
+                    || !(DeployRepresentation.Read(reference) is DeployTag tag))
+                {
+                    continue;
+                }
+
+                bool? visible = null;
+                if (tag.SourceKind == "room" && tag.SourceId == room.Id)
                 {
                     ToolBlocks.SetHidden(_tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag), hidden);
+                    visible = !deploy.PartHidden(tag.View, RoomDeployRules.TagPart);
+                }
+                else if (tag.SourceKind == DeploySymbolKinds.Level && tag.SourceId == LevelMarkRules.Plan)
+                {
+                    visible = !deploy.PartHidden(tag.View, RoomDeployRules.LevelPart) && !room.TagHideLevel;
+                }
+
+                if (visible is bool show && reference.Visible != show)
+                {
+                    ((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true)).Visible = show;
                 }
             }
         }
@@ -1891,7 +1909,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv2"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

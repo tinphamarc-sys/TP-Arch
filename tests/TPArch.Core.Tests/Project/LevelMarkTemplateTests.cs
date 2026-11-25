@@ -23,9 +23,9 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("TẦNG 2", name.Value);
             Assert.True(cos.Position.Y > h); // trên vạch
             Assert.True(name.Position.Y + name.Height < h); // dưới vạch
-            // Kích thước đo từ bản chèn mẫu của người dùng (25/11): 1/25 chữ cos 62,5 / tên 50 factor 0,8 = 2,5 / 2,0 mm giấy, Arial.
+            // Kích thước đo từ bản chèn mẫu của người dùng (25/11): 1/25 chữ cos 62,5 factor 0,8 = 2,5 mm giấy, Arial; tên cùng cỡ.
             Assert.Equal(2.5, cos.Height, 6);
-            Assert.Equal(2.0, name.Height, 6);
+            Assert.Equal(2.5, name.Height, 6); // 25/11 lượt 3: tên dưới vạch cao bằng số cos
             Assert.Equal(0.8, cos.WidthFactor, 6);
             Assert.Equal(0.8, name.WidthFactor, 6);
             Assert.Equal("Arial", cos.TextStyle);

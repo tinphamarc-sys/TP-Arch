@@ -1724,7 +1724,7 @@ namespace TPArch.Core.Project
             List<Vector2> roomLocal = analysis.Points.Select(local).ToList();
             if (main || deploy.ShowLevels)
             {
-                PlaceRoomTag(view, room, roomLocal, obstacles, t, main && deploy.ShowLevels, deploy, scale);
+                PlaceRoomTag(view, room, roomLocal, obstacles, t, main && deploy.ShowLevels, deploy, scale); // ẩn riêng hình (R3): trong PlaceRoomTag
             }
 
             if (main)
@@ -1783,18 +1783,38 @@ namespace TPArch.Core.Project
             RoomDeploy deploy, double scale)
         {
             var source = new DeploySource("room", room.Id);
-            (double width, double height) = RoomTagSize(room, t);
+            bool showTag = !deploy.PartHidden(view.Key, RoomDeployRules.TagPart); // nút mắt trên mini panel viền / khung của hình (R3)
+            level = level && !deploy.PartHidden(view.Key, RoomDeployRules.LevelPart);
+            (double width, double height) = showTag ? RoomTagSize(room, t) : (0.0, 0.0);
+            if (!showTag && !level)
+            {
+                return;
+            }
+
             // Cos mặt bằng (R2, người dùng 25/11: "dưới tên phòng căn giữa là kí hiệu cote mặt bằng"): ký hiệu cos chung (mẫu tròn chia 4, mini panel cos) căn giữa dưới tag,
-            // cách tag 0,4 × cỡ chữ. Tìm chỗ trống cho CẢ cụm tag + cos.
+            // cách tag 0,6 × cỡ chữ. Tìm chỗ trống cho CẢ cụm tag + cos.
             DeploySymbol? mark = level && !room.TagHideLevel ? PlanLevelMark(view.Key, room, deploy, scale) : null; // nút mắt Cos của phòng — Đồng bộ
             (Vector2 markMin, Vector2 markMax) = mark?.ScaledBounds() ?? (Vector2.Zero, Vector2.Zero);
             double gap = t * InteriorObjects.LineGap;
             double markHeight = mark is null ? 0 : markMax.Y - markMin.Y;
             double groupWidth = Math.Max(width, markMax.X - markMin.X);
-            double groupHeight = height + (mark is null ? 0 : gap + markHeight);
+            double groupHeight = height + (mark is null ? 0 : (showTag ? gap : 0) + markHeight);
+            if (!(groupHeight > 0))
+            {
+                return;
+            }
+
             Vector2 center = LabelPlacement.Find(roomLocal, groupWidth, groupHeight, obstacles, RoomGeometry.LabelPoint(roomLocal));
             Vector2 at = center + new Vector2(0, (groupHeight - height) / 2);
-            view.Symbols.Add(RoomTagSymbol(at, room, t, level, source));
+            if (showTag)
+            {
+                view.Symbols.Add(RoomTagSymbol(at, room, t, level, source));
+            }
+            else
+            {
+                gap = 0; // không có tag: cos ngay chỗ tag
+            }
+
             if (mark != null)
             {
                 view.Symbols.Add(PlanLevelMark(view.Key, room, deploy, scale, LevelMarkTemplates.UnderTag(mark, at, height, gap))!);
@@ -1846,7 +1866,7 @@ namespace TPArch.Core.Project
             {
                 (string tag, string prompt) = RoomAttributeTags.Visible[i];
                 symbol.Attributes.Add(new DeployAttribute(tag, prompt, values.TryGetValue(tag, out string? value) ? value : string.Empty, new Vector2(0, layout[i].OffsetY),
-                    layout[i].Height, textStyle: RoomAttributeTags.StyleOf(tag))
+                    layout[i].Height, widthFactor: InteriorObjects.WidthFactor, textStyle: RoomAttributeTags.StyleOf(tag))
                 {
                     Invisible = hidden.Contains(tag),
                 });
@@ -2178,6 +2198,32 @@ namespace TPArch.Core.Project
 
         // ---------- Mặt cắt diện tường (TK7) ----------
 
+        /// <summary>Phần ẩn được riêng từng hình (<see cref="RoomDeploy.HiddenParts"/>): tag phòng / cos mặt bằng.</summary>
+        public const string TagPart = "tag";
+
+        public const string LevelPart = "level";
+
+        /// <summary>
+        /// Khoảng từ cạnh nhìn vào đường cắt (mm, theo pháp tuyến vào phòng): ký hiệu hướng nhìn đã ghim (<see cref="DeployMarkup.ElevPinned"/>) → qua tâm ký hiệu, kẹp trong
+        /// 5–95 % chiều sâu (ký hiệu dời ra ngoài phòng vẫn cắt trong phòng); không → nửa chiều sâu.
+        /// </summary>
+        public static double CutDepth(RoomDeploy deploy, Vector2 edgeMid, Vector2 outward, double depth)
+        {
+            if (deploy?.Markup is DeployMarkup markup && markup.ElevPinned && depth > 0)
+            {
+                double d = (edgeMid - markup.Elev).Dot(outward);
+                return Math.Max(depth * 0.05, Math.Min(depth * 0.95, d));
+            }
+
+            return depth / 2;
+        }
+
+        /// <summary>Khóa đường cắt của bộ (ghép vào dấu nguồn): ký hiệu hướng nhìn đã ghim → toạ độ (làm tròn mm); dời ký hiệu → bộ cần vẽ lại mặt cắt.</summary>
+        public static string CutKey(RoomDeploy deploy) =>
+            deploy?.Markup is DeployMarkup markup && markup.ElevPinned
+                ? "|cut:" + Math.Round(markup.ElevX).ToString(CultureInfo.InvariantCulture) + "," + Math.Round(markup.ElevY).ToString(CultureInfo.InvariantCulture)
+                : string.Empty;
+
         private static RoomViewDrawing Section(RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, RoomDeployElevation e, double t, double scale, string scaleText)
         {
             Room room = input.Room;
@@ -2193,10 +2239,11 @@ namespace TPArch.Core.Project
                 EdgeIndex = e.EdgeIndex,
             };
 
-            // Đường cắt song song cạnh, ở nửa chiều sâu phòng tính từ giữa cạnh, nhìn ra cạnh.
+            // Đường cắt song song cạnh, nhìn ra cạnh: mặc định ở nửa chiều sâu phòng; người dùng đã DỜI ký hiệu hướng nhìn trên mặt bằng gốc → cắt qua tâm ký hiệu (R4, spec câu 23 —
+            // "move kí hiệu cắt thì mặt cắt cũng tự bim lại"; AGENTS.md mục 32: ký hiệu là tay cầm của hình).
             Vector2 mid = (edge.Start + edge.End) / 2;
             double depth = InwardDepth(analysis.Points, mid, n);
-            Vector2 linePoint = mid - (n * (depth / 2));
+            Vector2 linePoint = mid - (n * CutDepth(deploy, mid, n, depth));
             List<double> roomStations = analysis.Points.Select(p => (p - linePoint).Dot(u)).ToList();
             double rlo = roomStations.Min();
             double rhi = roomStations.Max();

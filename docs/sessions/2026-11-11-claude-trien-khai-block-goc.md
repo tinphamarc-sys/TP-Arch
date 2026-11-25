@@ -319,8 +319,17 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   `ResolveLevelMark` (handle → tìm theo mã phòng / mã gốc khi COPY, mở ghi), `AdoptVisibility` nhận cos bị xóa, `EraseOrphanMarks` cuối TPA_ROOM_UPDATE, băm bỏ handle.
 - Đã kiểm: tag phòng + cos luôn ở ngoài block nhóm (`GroupBlockGroups.Of` = null cho phòng) → dọn mồ côi không xóa nhầm. 1424 test xanh, build 2021 / 2025 xanh.
 
+## Ảnh thử R1 + R3 + R4 (25/11 tối)
+- Ảnh: tag gốc vàng nhỏ, tag triển khai vàng sẫm (khác layer chữ) → đồng bộ: chữ tag lên layer chữ chuẩn ở cả hai nơi, hệ số rộng 0,8, khe 0,6; tên dưới vạch cos = 2,5 mm.
+- Ảnh chưa thấy cos dưới tag; file thử đã lưu lúc 16:49 (trước R1) nên không đọc được trạng thái — chờ người dùng thử lại.
+- R3: nút mắt "Tag phòng" / "Cos" trên bảng khung (bấm viền / khung mặt bằng phòng) qua `ISheetContent.Toggle`; R3b tỷ lệ riêng để chặng riêng (phạm vi lớn — xem spec câu 23).
+- R4: đường cắt mặt cắt A–D qua tâm ký hiệu hướng nhìn đã ghim trên mặt bằng gốc (`CutDepth`, `CutKey`).
+- Bộ soát AutoCAD: tag / cos dời tay không ẩn (sửa: Visible theo nút mắt), bấm liền tay mất lần bấm (sửa: gộp trong một lệnh), khung chung (sửa), layer dự phòng lệch (sửa:
+  TPA_TK_* như bộ triển khai), thiếu báo mặt cắt lệch (sửa). Bộ soát UI: nút mắt sang phải + chữ mờ trạng thái, hàng Cos ngay dưới Hạ cos, bỏ converter trùng.
+- 1426 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD.
+
 ## Việc tiếp theo
-- R3 mini panel viền → R4 đường cắt qua tâm ký hiệu → R5 cửa / lanh tô → R6 tường / dầm / sàn
+- R3b tỷ lệ riêng (phóng như trích đoạn) → R5 cửa / lanh tô → R6 tường / dầm / sàn
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
