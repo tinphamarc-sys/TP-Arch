@@ -58,6 +58,23 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Circle_Quarter_Fill_Stays_A_Quarter_When_Chords_Become_Arcs_With_Paper_Tolerance()
+        {
+            // 25/11 (ảnh người dùng: ô tô thành đốm tràn ra ngoài vòng): ký hiệu vẽ theo mm giấy (R1,667) → sai số gộp cung mặc định 0,6 mm làm tâm quạt "nằm trên cung".
+            DeploySymbol mark = LevelMarkTemplates.Build(LevelMarkTemplates.Circle, Vector2.Zero, "±0.000", "TẦNG 1", true, false, 100);
+            List<Vector2> quarter = mark.HatchLoops[0];
+
+            List<BulgePoint> fitted = ArcFit.Compress(quarter, true, 0.01);
+            Assert.Equal(3, fitted.Count); // tâm → cung 90° → về tâm
+            Assert.Equal(System.Math.Tan(System.Math.PI / 8), fitted.Max(p => System.Math.Abs(p.Bulge)), 6);
+            double area = System.Math.Abs(ArcFit.SignedArea(fitted));
+            Assert.Equal(System.Math.PI * LevelMarkTemplates.CircleInner * LevelMarkTemplates.CircleInner / 4, area, 6); // đúng ¼ vòng trong
+
+            double wrong = System.Math.Abs(ArcFit.SignedArea(ArcFit.Compress(quarter, true)));
+            Assert.NotEqual(area, wrong, 3); // sai số mặc định (mm thật) không dùng được cho hình mm giấy
+        }
+
+        [Fact]
         public void Resolve_Uses_Shared_Template_Elevation_Text_Then_Own_Mark()
         {
             var settings = new List<DeployLevelMarkSetting>

@@ -297,6 +297,13 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   Console, dùng entget) cho `level_sec1` Scale 1,736 ở 1/25 → tam giác to gấp 1,44. `level_elev` (*U158) đúng Scale 10. Chữ trên bản chèn đã bị dời so với ATTDEF → lấy chỗ chữ theo bản chèn.
 - `LevelMarkTemplates`: số tam giác mới, chữ 2,5 / 2,0 factor 0,8, vùng tô chuyển sang `HatchLoops` (hatch SOLID xám 251 như ký hiệu hướng nhìn). 1419 xanh, build 2021 / 2025 xanh.
 
+## Ô tô cos tròn tràn vòng + quy tắc mini panel (25/11)
+- Ảnh người dùng: ô tô cos tròn thành hai đốm tràn ra ngoài. Gốc: `ArcFit.Compress` sai số 0,6 mm (mm thật) trên hình mm giấy R1,667 → tâm quạt lọt sai số, vòng gộp
+  thành cung sai. `EntityFactory.AppendHatch` thêm `arcTolerance`; ký hiệu dùng 0,01. Test tái hiện (diện tích ¼ vòng; sai số mặc định ra diện tích khác). 1420 xanh.
+- Người dùng gửi 7 mục: (1) cos tròn — đã sửa; (7) quy tắc "mọi đối tượng tool vẽ có mini panel" → AGENTS.md mục 32; (2)–(6) tag phòng 1 dòng + diện tích, cos mặt bằng
+  dưới tên, mini panel viền trích đoạn (ẩn / hiện tên + cos, tỷ lệ riêng), sửa cấu kiện ngay trên hình triển khai, dời ký hiệu cắt → mặt cắt cắt lại = chức năng mới →
+  hỏi người dùng từng câu (ghi vào spec room-deploy câu 23+).
+
 ## Việc tiếp theo
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.

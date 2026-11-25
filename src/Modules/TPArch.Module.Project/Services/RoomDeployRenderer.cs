@@ -972,6 +972,9 @@ namespace TPArch.Module.Project.Services
             return id;
         }
 
+        /// <summary>Sai số gộp dây cung → cung cho vùng tô của ký hiệu (toạ độ mm giấy, vài mm) — sai số mặc định 0,6 mm làm cả tâm quạt lọt vào cung.</summary>
+        private const double SymbolArcTolerance = 0.01;
+
         /// <summary>Nét của ký hiệu (đường, vòng tròn, vùng tô) vào định nghĩa block — layer 0, màu ByBlock. Không gom vào nét rời.</summary>
         private void AddSymbolGeometry(BlockTableRecord block, DeploySymbol symbol, ObjectId zero)
         {
@@ -980,7 +983,8 @@ namespace TPArch.Module.Project.Services
                 // Vùng tô có đảo (V4: hình thoi trừ vòng tròn) — thêm TRƯỚC để nét vẽ đè lên. Xám đậm cố định như mẫu người dùng gửi (08/11).
                 try
                 {
-                    Hatch hatch = _tr.AppendHatch(block, symbol.HatchLoops.Select(l => (IReadOnlyList<Vector2>)l).ToList(), "SOLID", 1, zero);
+                    Hatch hatch = _tr.AppendHatch(block, symbol.HatchLoops.Select(l => (IReadOnlyList<Vector2>)l).ToList(), "SOLID", 1, zero, 0,
+                        SymbolArcTolerance); // hình mm giấy: sai số gộp cung nhỏ (ô quạt R1,667 của cos tròn)
                     hatch.ColorIndex = 251;
                 }
                 catch (Autodesk.AutoCAD.Runtime.Exception)

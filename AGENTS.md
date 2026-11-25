@@ -189,6 +189,18 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    cả hai chiều ngay từ đầu. Ký hiệu cao độ (25/11, spec room-deploy câu 22): mẫu tool tam giác (mặt cắt) / tròn chia 4 (mặt bằng), thuộc tính COS + TEN, mini panel
    mẫu · số cos · tên · phía · Đồng bộ | Riêng — C1 mặt cắt phòng xong, C2 mặt bằng / mặt cắt công trình.
 
+**Chỉnh trực quan bằng mini panel** (người dùng chốt 25/11: "tôi muốn tool phát triển theo hướng vẽ và chỉnh sửa nhanh tiện nhất cho người dùng, tiết kiệm thao tác bằng
+cách có thể điều chỉnh, thiết lập thông số… trực quan tất cả các đối tượng tool vẽ ra bằng minitab" — AI trước hay để "sau" phần này):
+
+32. **MỌI đối tượng tool vẽ ra đều có mini panel**: bấm chọn đối tượng (không có lệnh đang chạy) → `QuickPanelWindow` đúng loại hiện ngay với thông số hay sửa — ẩn / hiện
+   từng phần (tên, diện tích, cos…), mẫu / kiểu, tỷ lệ riêng, chữ, Đồng bộ | Riêng (mục 31). Đổi ô = áp ngay lên bản vẽ, không bắt mở palette, bảng giữa màn hình hay gõ lệnh.
+   - Tính năng mới vẽ loại đối tượng nào thì làm mini panel cho loại đó TRONG CÙNG lượt (không để "chặng sau"); phần nào chưa kịp → ghi rõ vào `docs/plan.md` + HANDOFF.
+   - Hình chép của mô hình (mặt bằng / mặt cắt triển khai, trích đoạn) cũng vậy: bấm cấu kiện trên hình (tường, sàn, dầm, cửa, lanh tô…) → mini panel của cấu kiện, sửa
+     thẳng MÔ HÌNH, mọi hình cập nhật (dữ liệu là nguồn chuẩn — quy tắc bất biến 5).
+   - Ký hiệu điều khiển hình (đường cắt, hướng nhìn, viền trích đoạn…) là "tay cầm" của hình: dời / sửa ký hiệu → hình đi theo (vd. dời ký hiệu cắt → mặt cắt cắt lại
+     đúng chỗ mới), không chỉ là chữ vẽ đè.
+   - Thiết lập trên mini panel nhớ theo mục 22; mini panel không lấy focus của AutoCAD (mục 27), Esc / bấm ra ngoài là đóng.
+
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
 Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì

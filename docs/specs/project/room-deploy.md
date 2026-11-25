@@ -740,6 +740,9 @@ Chặng con:
    hai mẫu). Tam giác: cao 1,634, rộng 4,902, vạch cao độ ±1,225, gạch đứng 6,046, vạch cos y = 2,778 từ −2,451 → 12,053, cos (3,24; 3,76), tên (3,24; −0,39) — chỗ chữ
    theo bản chèn (người dùng đã dời chữ so với định nghĩa block). Tròn: chữ x = 3,0. Vùng tô = hatch SOLID **xám 251** (như hatch layer A_Hatch của mẫu), không còn
    Solid ByBlock (ăn màu vàng của layer ký hiệu). Dấu `|matcat2511h`. F 1012 sửa.
+   **Lỗi ô tô cos tròn** (25/11, ảnh: hai "đốm" xám tràn ra ngoài vòng): bộ vẽ hatch gộp dây cung thành cung bằng sai số 0,6 mm (mm thật), mà ký hiệu vẽ theo mm GIẤY
+   (vòng trong R1,667) → cả tâm quạt cũng "nằm trên cung", vòng bị gộp sai. Sửa gốc: `AppendHatch(…, arcTolerance)`, vùng tô ký hiệu dùng 0,01 → ô quạt = tâm + cung 90°
+   thật (test so diện tích = ¼ vòng trong). Ký hiệu hướng nhìn không đổi (vòng R3,5 vẫn gộp đúng, hình thoi giữ cạnh thẳng). F 1013.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

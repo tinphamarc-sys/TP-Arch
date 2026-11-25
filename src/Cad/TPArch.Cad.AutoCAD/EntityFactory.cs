@@ -56,6 +56,8 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>
         /// Thêm hatch KHÔNG liên kết (associative = false) vào <paramref name="owner"/>, biên là các vòng điểm.
         /// Thứ tự gọi theo đúng yêu cầu của AutoCAD: append → PatternScale → SetHatchPattern → AppendLoop → EvaluateHatch.
+        /// <paramref name="arcTolerance"/>: sai số gộp dây cung thành cung (mm của toạ độ vòng) — hình nhỏ (ký hiệu vẽ theo mm GIẤY, R vài mm) phải truyền số nhỏ, nếu
+        /// không cả tâm cũng "nằm trên cung" và vòng bị gộp thành cung sai (25/11: ô tô của ký hiệu cos tròn thành đốm tràn ra ngoài vòng).
         /// </summary>
         public static Hatch AppendHatch(
             this Transaction tr,
@@ -64,7 +66,8 @@ namespace TPArch.Cad.AutoCAD
             string pattern,
             double scale,
             ObjectId layerId,
-            double angle = 0)
+            double angle = 0,
+            double arcTolerance = ArcFit.DefaultTolerance)
         {
             var hatch = new Hatch();
             hatch.SetDatabaseDefaults(owner.Database);
@@ -75,7 +78,7 @@ namespace TPArch.Cad.AutoCAD
 
             try
             {
-                FillHatch(hatch, loops, pattern, scale, angle);
+                FillHatch(hatch, loops, pattern, scale, angle, arcTolerance);
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
@@ -98,7 +101,8 @@ namespace TPArch.Cad.AutoCAD
             entity.LineWeight = LineWeight.ByLayer;
         }
 
-        private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle = 0)
+        private static void FillHatch(Hatch hatch, IReadOnlyList<IReadOnlyList<Vector2>> loops, string pattern, double scale, double angle = 0,
+            double arcTolerance = ArcFit.DefaultTolerance)
         {
             hatch.PatternScale = scale > 0 ? scale : 1;
             HatchPatternType patternType = HatchPatternCatalog.TypeOf(pattern);
@@ -115,7 +119,7 @@ namespace TPArch.Cad.AutoCAD
             for (int i = 0; i < loops.Count; i++)
             {
                 // Biên đi theo tường cong (G5b): dây cung gộp lại thành cung thật.
-                List<BulgePoint> loop = ArcFit.Compress(loops[i], true);
+                List<BulgePoint> loop = ArcFit.Compress(loops[i], true, arcTolerance);
                 var vertices = new Point2dCollection();
                 var bulges = new DoubleCollection();
                 foreach (BulgePoint p in loop)

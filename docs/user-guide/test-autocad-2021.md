@@ -1094,6 +1094,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1010 | Bấm "Riêng", đổi mẫu / ẩn tên | Chỉ ký hiệu này đổi; bấm "Đồng bộ" → về như các mặt cắt khác; bật Riêng lại → giữ cách riêng cũ |
 | 1011 | Sửa chữ cos bằng bấm đúp (EATTEDIT), rồi đổi một ô ở panel | Chữ bạn gõ được giữ (đọc vào panel) và áp theo; ký hiệu đã dời chỗ thì giữ nguyên chỗ |
 | 1012 | ⟳ mặt cắt phòng 1/25 rồi đặt level_sec1 của bạn (Scale 1,736 như bản đang có) chồng lên cos của tool; đổi Mẫu = Tròn chia 4 để so với level_elev (1/100: Scale 10) | Tam giác cùng cỡ mẫu, chữ cos 62,5 / tên 50 (1/25) hệ số rộng 0,8, vùng tô màu xám như mẫu (không vàng); ở 1/50, 1/100 ký hiệu vẫn đúng cỡ trên giấy |
+| 1013 | Đổi Mẫu cos = Tròn chia 4 (mini panel cos) trên mặt cắt phòng 1/25 và 1/100 | Hai ô tô xám nằm GỌN trong vòng trong (ô trên-trái + dưới-phải, mép là cung tròn thật), không tràn ra ngoài vòng |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
