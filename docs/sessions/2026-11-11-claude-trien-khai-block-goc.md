@@ -243,7 +243,13 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Thêm: khung / kính / khuôn / cánh ở ô cửa bị cắt, dim bậu / đầu cửa cắt, dầm nhìn thấy = nét thấy. 3 đề xuất chờ chốt (spec câu 15). +3 test (1402 xanh), build 2021 / 2025
   xanh. KHÔNG chạy AutoCAD: AutoCAD thử của người dùng (PID 2820, Test_TP_Arch.dwg) đang mở.
 
+## Mặt cắt lượt 4 (25/11)
+- Ảnh thử lượt 3: hatch đã hiện lại (xác nhận gốc = đặt góc trước mẫu). Người dùng: thiếu nét vữa, sàn lòi ra so với trục / dầm, lanh tô mặc định 100, vữa bọc trên dưới cửa;
+  ghi chú vật liệu bằng leader + chữ ra ngoài viền (chức năng mới — hỏi từng câu).
+- Sửa (spec câu 16): sàn tới mặt kết cấu, vữa nối lên mặt dầm / mép sàn, vữa trong tới đỉnh tường, vữa bọc ô cửa, lanh tô 100. +1 test (1403 xanh), soát hình SVG từ Core,
+  build 2021 / 2025 xanh. KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
+
 ## Việc tiếp theo
-- Người dùng thử F 886–970.
+- Người dùng thử F 886–974.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

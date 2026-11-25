@@ -101,7 +101,7 @@ namespace TPArch.Core.Tests.Walls
             double withLintel = WallScheduleRules.Rows(new[] { wall }, types, null, new LintelSettings()).Single().Masonry;
             double disabled = WallScheduleRules.Rows(new[] { wall }, types, null, new LintelSettings { Enabled = false }).Single().Masonry;
 
-            Assert.Equal(1.4 * 0.2 * 0.15, plain - withLintel, 6); // lanh tô 1000 + 2 × 200 gối, dày tường 200, cao 150
+            Assert.Equal(1.4 * 0.2 * 0.1, plain - withLintel, 6); // lanh tô 1000 + 2 × 200 gối, dày tường 200, cao 100 (mặc định 25/11)
             Assert.Equal(plain, disabled, 9);
         }
 

@@ -658,6 +658,14 @@ Chặng con:
    đỉnh 3200, sàn trên đáy 3480) — tự kéo tường lên tới đáy sàn / đáy dầm trong mô hình hay chỉ trong mặt cắt; (b) hình vượt ra ngoài trục cuối (ảnh: phần phòng qua trục 2) —
    thêm hàng tổng mặt ngoài → mặt ngoài dù chỉ 2 trục; (c) ghi chú trần thêm dòng "Khung xương 30" + "Ty treo" (hay để bảng ghi chú vật liệu). Chưa thử AutoCAD (AutoCAD thử của
    người dùng đang mở): F 966–970.
+16. **Mặt cắt lượt 4** (người dùng 25/11, ảnh góc trên trái mặt cắt A sau lượt 3 — hatch đã hiện lại): "thiếu nét vữa, sàn bị lòi ra so với trục và dầm, lanh tô cửa cao ban
+   đầu 100mm, trường hợp tường có lớp vữa thì trên dưới cửa phải có lớp vữa". Đã làm:
+   - Sàn chưa có trong mô hình dừng ở MẶT KẾT CẤU ngoài (mặt lõi tường = mặt dầm / trục), không ra tới mặt vữa.
+   - Vữa mặt tường: trong phòng chạy tới đỉnh tường (không dừng ở trần); dầm / cột BẰNG mặt tường ngay trên đỉnh tường → vữa chạy tiếp lên mặt dầm; phía ngoài, sàn dừng ở
+     đúng mặt đó → vữa bọc luôn mép sàn trên / dưới. Trần, khung xương, ty treo chạy giữa hai mặt vữa trong.
+   - Tường có vữa → ô cửa bị cắt bọc vữa dưới lanh tô + trên bậu (dày = lớp vữa dày nhất của tường); khung / kính / cánh nằm giữa hai mặt vữa; dim bậu / đầu cửa tới mặt vữa.
+   - Lanh tô mặc định cao 100 (trước 150) — `LintelSettings`; bản vẽ đã lưu thiết lập lanh tô giữ số đã lưu.
+   Dấu `|matcat2511b`. Chưa thử AutoCAD: F 971–974. Phần ghi chú leader (cùng tin nhắn) = chức năng mới → hỏi từng câu, ghi ở câu 17.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

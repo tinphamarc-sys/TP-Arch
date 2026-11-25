@@ -192,8 +192,8 @@ namespace TPArch.Core.Tests.Project
             // Ghi chú cấu tạo sàn (thay dim lớp mỏng).
             Assert.Contains(a.Texts, t => t.Text.StartsWith("Sàn BTCT", StringComparison.Ordinal));
 
-            // Lanh tô 150 trên đỉnh cửa sổ (2300), gối 200 mỗi bên — nét khuất.
-            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, 2450) && Near(l.Line.End.Y, 2450) && Near(l.Line.Length, 1600));
+            // Lanh tô 100 (mặc định 25/11) trên đỉnh cửa sổ (2300), gối 200 mỗi bên — nét khuất.
+            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, 2400) && Near(l.Line.End.Y, 2400) && Near(l.Line.Length, 1600));
             // Bậu cửa sổ.
             Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Thin && l.Source.Kind == "opening" && l.Line.Start.Y < 900 && l.Line.End.Y < 900);
         }
@@ -459,7 +459,7 @@ namespace TPArch.Core.Tests.Project
         public void Section_Through_Window_Wall_Shows_Gap_And_Cut_Lintel()
         {
             // Đường cắt mặt cắt B / D ở giữa phòng (x = 2000) đi qua cửa sổ S1 (x 1400…2600, bậu 900, cao 1400) của tường trên (24/11: "mặt bằng có cửa / lỗ trống nhưng mặt
-            // cắt không thấy, thiếu đà lanh tô"): tường cắt hở 900…2300, lanh tô bê tông 2300…2450 (mặc định cao 150) trên layer kết cấu.
+            // cắt không thấy, thiếu đà lanh tô"): tường cắt hở 900…2300, lanh tô bê tông 2300…2400 (mặc định cao 100, 25/11) trên layer kết cấu.
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false });
             List<RoomViewDrawing> cutting = drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind
                 && v.Hatches.Any(h => h.Source.Kind == SolidKinds.Wall && h.MaterialId == ConstructionMaterials.Concrete)).ToList();
@@ -467,7 +467,7 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing view = cutting[0];
             DeployHatch lintel = view.Hatches.First(h => h.Source.Kind == SolidKinds.Wall && h.MaterialId == ConstructionMaterials.Concrete);
             Assert.Equal(2300, lintel.Outer.Min(p => p.Y), 6);
-            Assert.Equal(2450, lintel.Outer.Max(p => p.Y), 6);
+            Assert.Equal(2400, lintel.Outer.Max(p => p.Y), 6);
             Assert.Contains(view.Lines, l => l.Role == DeployLayers.Beam && l.Source.Kind == SolidKinds.Wall);
             double lx0 = lintel.Outer.Min(p => p.X);
             double lx1 = lintel.Outer.Max(p => p.X);
@@ -762,6 +762,39 @@ namespace TPArch.Core.Tests.Project
 
             input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
             return input;
+        }
+
+        [Fact]
+        public void Section_Plaster_Wraps_Opening_Runs_Up_Flush_Beam_And_Slab_Stops_At_Structure()
+        {
+            // 25/11 (ảnh thử): tường trát → vữa bọc dưới lanh tô + trên bậu, khung cửa giữa hai mặt vữa; dầm bằng mặt tường ngay trên đỉnh tường → vữa chạy tiếp lên mặt
+            // dầm, phía ngoài bọc luôn mép sàn trên; sàn (chưa có trong mô hình) dừng ở mặt kết cấu, không lòi ra mặt vữa.
+            RoomDeployInput input = Plastered();
+            Wall top = input.Walls[2];
+            top.Height = 2900;
+            input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
+            var beam = new List<Vector2> { new Vector2(-100, 3000), new Vector2(4100, 3000), new Vector2(4100, 3200), new Vector2(-100, 3200) };
+            input.Solids.Add(new SectionSolid(SolidKinds.Beam, beam, 2900, 3300).From(SolidKinds.Beam, "b-top"));
+
+            RoomViewDrawing view = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.First(v => v.Kind == RoomViewDrawing.ElevationKind
+                && v.Lines.Any(l => l.Source.Kind == "opening" && l.Role == DeployLayers.Door && l.Kind == DeployStroke.Cut)); // hình cắt qua cửa sổ tường trên
+            List<DeployLine> plaster = view.Lines.Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Thin).ToList();
+            bool Horizontal(DeployLine l, double y) => Near(l.Line.Start.Y, y, 1e-6) && Near(l.Line.End.Y, y, 1e-6) && Near(l.Line.Length, 200, 1e-6);
+
+            Assert.Contains(plaster, l => Horizontal(l, 2285)); // vữa dưới lanh tô (2285…2300)
+            Assert.Contains(plaster, l => Horizontal(l, 915)); // vữa trên bậu (900…915)
+            Assert.Contains(view.Lines, l => l.Source.Kind == "opening" && l.Kind == DeployStroke.Thin && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 915, 1e-6)
+                && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2285, 1e-6)); // kính giữa hai mặt vữa
+
+            // Vữa ngoài chạy lên tới mặt sàn trên (3300), vữa trong lên tới đáy sàn (qua mặt dầm, trên đỉnh tường 2900).
+            List<double> tops = plaster.Where(l => Near(l.Line.Start.X, l.Line.End.X, 1e-6)).Select(l => Math.Max(l.Line.Start.Y, l.Line.End.Y)).ToList();
+            Assert.Contains(tops, y => Near(y, 3300, 1e-6));
+            Assert.Contains(tops, y => y > 2901 && y < 3300 - 1);
+
+            // Sàn trên dừng ở mặt kết cấu: không chồng lên lớp vữa ngoài.
+            double plasterOuter = plaster.Min(l => Math.Min(l.Line.Start.X, l.Line.End.X));
+            DeployHatch slab = view.Hatches.First(h => h.Source.Kind == "room" && Near(h.Outer.Max(p => p.Y), 3300, 1e-6));
+            Assert.True(slab.Outer.Min(p => p.X) > plasterOuter + 10);
         }
 
         [Fact]

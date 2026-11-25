@@ -4,7 +4,7 @@ Module `TPArch.Module.Components`, tab **Cấu kiện** (mục "Lanh tô & thố
 
 ## Lanh tô theo cửa (không lưu riêng)
 
-- Thiết lập của bản vẽ: NOD `TPA_LINTELS` (`tpa.lintels` v1) — Tính lanh tô (bật), cao tiết diện (150), gối mỗi bên (200), bê tông (B20),
+- Thiết lập của bản vẽ: NOD `TPA_LINTELS` (`tpa.lintels` v1) — Tính lanh tô (bật), cao tiết diện (100 — 25/11, trước 150), gối mỗi bên (200), bê tông (B20),
   bỏ lỗ hẹp hơn (0). Bảng `TPA_LINTEL_SETTINGS`.
 - Mỗi lỗ mở trên tường → một lanh tô (`LintelRules.ForWall`): dài = rộng lỗ + 2 × gối (cắt ở đầu tường), rộng = bề dày lõi tường, đáy = chân
   tường + bậu + cao lỗ. Bỏ khi đỉnh lỗ + cao lanh tô > cao tường (dầm / sàn làm lanh tô) hoặc lỗ hẹp hơn ngưỡng.

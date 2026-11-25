@@ -49,7 +49,7 @@ namespace TPArch.Core.Components
         private void SetDefaults()
         {
             Enabled = true;
-            Height = 150;
+            Height = 100; // người dùng 25/11: lanh tô mặc định cao 100
             Bearing = 200;
             Concrete = "B20";
             MinOpeningWidth = 0;

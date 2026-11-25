@@ -1052,6 +1052,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 968 | Mặt cắt đi qua cửa đi / lỗ thủng | Cửa đi: khuôn trên + cánh đóng dày 40 giữa tường, layer cửa; lỗ thủng (L1) để trống |
 | 969 | Xem dim đứng bên trái của mặt cắt qua cửa sổ | Hàng chi tiết có thêm bậu và đầu cửa sổ (vd. 900 · 1400 · 500 …) |
 | 970 | Chọn nét đáy dầm nhìn thấy phía sau (nét ngang dưới sàn trên) | Layer nét thấy (A_Seen), nét mảnh; chỉ dầm bị cắt mới ở layer kết cấu |
+| 971 | Xem góc mặt cắt chỗ tường trục 1 + dầm + sàn trên | Sàn dừng bằng mặt dầm / trục (không lòi ra); vữa ngoài chạy liền từ tường lên mặt dầm tới mặt sàn trên; vữa trong lên tới đáy dầm |
+| 972 | Mặt cắt qua cửa sổ trên tường có vữa | Có lớp vữa dưới lanh tô và trên bậu; khung + kính nằm giữa hai lớp vữa; dim bậu / đầu cửa tới mặt vữa |
+| 973 | Bản vẽ chưa lưu thiết lập lanh tô: xem lanh tô trong mặt cắt / bảng thống kê | Lanh tô cao 100 |
+| 974 | Trần thạch cao trong mặt cắt | Tấm trần, khung xương, hatch ty treo chạy giữa hai mặt vữa trong (không chồng lên lớp vữa) |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
