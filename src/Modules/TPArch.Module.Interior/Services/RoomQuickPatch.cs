@@ -26,6 +26,9 @@ namespace TPArch.Module.Interior.Services
 
         public bool? HideArea { get; set; }
 
+        /// <summary>Ẩn ký hiệu cos mặt bằng dưới tag (mọi hình).</summary>
+        public bool? HideLevel { get; set; }
+
         internal void ApplyTo(Room room, bool single)
         {
             if (Name != null && Name.Trim().Length > 0)
@@ -59,6 +62,11 @@ namespace TPArch.Module.Interior.Services
             if (HideArea.HasValue)
             {
                 room.TagHideArea = HideArea.Value;
+            }
+
+            if (HideLevel.HasValue)
+            {
+                room.TagHideLevel = HideLevel.Value;
             }
         }
     }

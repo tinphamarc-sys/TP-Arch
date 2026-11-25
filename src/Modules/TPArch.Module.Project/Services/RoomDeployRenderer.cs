@@ -908,138 +908,8 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        private ObjectId EnsureSymbolBlockCore(DeploySymbol symbol)
-        {
-            string name = symbol.BlockName;
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            ObjectId zero = SymbolTables.EnsureLayer(_tr, _db, "0", 7);
-            ObjectId textLayer = DeployLayer(DeployLayers.Text);
-            ObjectId arialStyle = SymbolTables.EnsureTextStyle(_tr, _db, "Arial", "arial.ttf");
-            if (table.Has(name))
-            {
-                // Block đã bị lỗi trên mất hết nét (chỉ còn thuộc tính) → vẽ lại nét vào chính định nghĩa đó (mọi ký hiệu đang chèn tự hiện lại).
-                ObjectId existing = table[name];
-                var current = (BlockTableRecord)_tr.GetObject(existing, OpenMode.ForRead);
-                bool hasGeometry = current.Cast<ObjectId>().Any(e => !e.IsErased && !(_tr.GetObject(e, OpenMode.ForRead) is AttributeDefinition));
-                if (!hasGeometry && (symbol.Lines.Count > 0 || symbol.Circles.Count > 0 || symbol.Fills.Count > 0))
-                {
-                    current.UpgradeOpen();
-                    AddSymbolGeometry(current, symbol, zero);
-                }
-
-                return existing;
-            }
-
-            ObjectId id = ToolBlocks.Create(_tr, _db, name, "TP-Arch: ký hiệu triển khai phòng (block có thuộc tính — sửa chữ bằng EATTEDIT)");
-            var block = (BlockTableRecord)_tr.GetObject(id, OpenMode.ForWrite);
-            block.BlockScaling = BlockScaling.Uniform;
-            AddSymbolGeometry(block, symbol, zero);
-
-            foreach (DeployAttribute attribute in symbol.Attributes)
-            {
-                var definition = new AttributeDefinition();
-                definition.SetDatabaseDefaults(_db);
-                definition.Tag = attribute.Tag;
-                definition.Prompt = attribute.Prompt;
-                definition.TextString = attribute.Value;
-                definition.Height = attribute.Height;
-                definition.WidthFactor = attribute.WidthFactor > 0 ? attribute.WidthFactor : 0.8;
-                definition.TextStyleId = !string.IsNullOrEmpty(attribute.TextStyle)
-                    ? SymbolTables.EnsureTextStyle(_tr, _db, attribute.TextStyle, RoomAttributeTags.FontFor(attribute.TextStyle)) // "Arial Bold" → arialbd.ttf (tên phòng đậm)
-                    : arialStyle;
-                definition.LayerId = textLayer;
-                definition.ColorIndex = 256; // ByLayer theo layer A_Text
-
-                if (attribute.Centered)
-                {
-                    if (attribute.UseCenterJustification)
-                    {
-                        definition.HorizontalMode = TextHorizontalMode.TextCenter;
-                        definition.VerticalMode = TextVerticalMode.TextBase;
-                        definition.AlignmentPoint = attribute.Position.ToPoint3d();
-                    }
-                    else
-                    {
-                        definition.HorizontalMode = TextHorizontalMode.TextCenter;
-                        definition.VerticalMode = TextVerticalMode.TextVerticalMid;
-                        definition.AlignmentPoint = attribute.Position.ToPoint3d();
-                    }
-                }
-                else if (attribute.RightAligned)
-                {
-                    definition.HorizontalMode = TextHorizontalMode.TextRight; // tên chi tiết bên trái vòng: căn phải sát vòng (V4c)
-                    definition.VerticalMode = TextVerticalMode.TextBase;
-                    definition.AlignmentPoint = attribute.Position.ToPoint3d();
-                }
-                else
-                {
-                    definition.Position = attribute.Position.ToPoint3d();
-                }
-
-                _tr.AppendTo(block, definition);
-                if (attribute.Centered || attribute.RightAligned)
-                {
-                    definition.AdjustAlignment(_db);
-                }
-            }
-
-            foreach (ObjectId entityId in block)
-            {
-                if (_tr.GetObject(entityId, OpenMode.ForWrite) is Entity entity && !(entity is AttributeDefinition) && !(entity is Hatch)) // vùng tô giữ xám (V4)
-                {
-                    entity.ColorIndex = 0; // ByBlock
-                }
-            }
-
-            return id;
-        }
-
-        /// <summary>Sai số gộp dây cung → cung cho vùng tô của ký hiệu (toạ độ mm giấy, vài mm) — sai số mặc định 0,6 mm làm cả tâm quạt lọt vào cung.</summary>
-        private const double SymbolArcTolerance = 0.01;
-
-        /// <summary>Nét của ký hiệu (đường, vòng tròn, vùng tô) vào định nghĩa block — layer 0, màu ByBlock. Không gom vào nét rời.</summary>
-        private void AddSymbolGeometry(BlockTableRecord block, DeploySymbol symbol, ObjectId zero)
-        {
-            if (symbol.HatchLoops.Count > 0)
-            {
-                // Vùng tô có đảo (V4: hình thoi trừ vòng tròn) — thêm TRƯỚC để nét vẽ đè lên. Xám đậm cố định như mẫu người dùng gửi (08/11).
-                try
-                {
-                    Hatch hatch = _tr.AppendHatch(block, symbol.HatchLoops.Select(l => (IReadOnlyList<Vector2>)l).ToList(), "SOLID", 1, zero, 0,
-                        SymbolArcTolerance); // hình mm giấy: sai số gộp cung nhỏ (ô quạt R1,667 của cos tròn)
-                    hatch.ColorIndex = 251;
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception)
-                {
-                    // Không tô được: ký hiệu vẫn đủ nét.
-                }
-            }
-
-            var added = new List<Entity>();
-            foreach (Segment2 line in symbol.Lines)
-            {
-                added.Add(EntityFactory.CreateLine(line));
-            }
-
-            foreach ((Vector2 center, double radius) in symbol.Circles)
-            {
-                added.Add(new Circle(center.ToPoint3d(), Vector3d.ZAxis, radius));
-            }
-
-            foreach (List<Vector2> fill in symbol.Fills.Where(f => f.Count >= 3))
-            {
-                Point3d d = (fill.Count > 3 ? fill[3] : fill[2]).ToPoint3d();
-                added.Add(new Solid(fill[0].ToPoint3d(), fill[1].ToPoint3d(), d, fill[2].ToPoint3d()));
-            }
-
-            foreach (Entity entity in added)
-            {
-                entity.SetDatabaseDefaults(_db);
-                entity.LayerId = zero;
-                _tr.AppendTo(block, entity);
-                entity.ColorIndex = 0; // ByBlock
-            }
-        }
+        /// <summary>Định nghĩa block ký hiệu — dùng chung với mặt bằng gốc (<see cref="TPArch.Cad.AutoCAD.Interop.SymbolBlocks"/>), thuộc tính trên layer chữ của bộ.</summary>
+        private ObjectId EnsureSymbolBlockCore(DeploySymbol symbol) => TPArch.Cad.AutoCAD.Interop.SymbolBlocks.Ensure(_tr, _db, symbol, DeployLayer(DeployLayers.Text));
 
         /// <summary>
         /// Leader chấm tròn (ký hiệu trích đoạn → nét đứt, người dùng chốt 10/11 theo mẫu): đối tượng Leader chuẩn, layer ký hiệu, kiểu dim <c>TPA_TK_LEADER_&lt;tỷ lệ&gt;</c>
@@ -1988,7 +1858,9 @@ namespace TPArch.Module.Project.Services
         {
             RoomDeployInput input = source.Input;
             var sb = new StringBuilder();
-            sb.Append(JsonCodec.Serialize(input.Room));
+            Room hashed = JsonCodec.Deserialize<Room>(JsonCodec.Serialize(input.Room));
+            hashed.LevelMarkHandle = string.Empty; // handle cos mặt bằng gốc đổi không làm bộ triển khai cũ
+            sb.Append(JsonCodec.Serialize(hashed));
             foreach (Wall wall in input.Walls)
             {
                 sb.Append(JsonCodec.Serialize(wall));

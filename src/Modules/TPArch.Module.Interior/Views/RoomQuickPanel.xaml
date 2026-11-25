@@ -38,6 +38,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0" Text="Tên" Style="{StaticResource Lbl}" />
@@ -82,6 +83,25 @@
       <TextBlock Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
     </DockPanel>
 
+    <TextBlock Grid.Row="7" Text="Cos" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <DockPanel Grid.Row="7" Grid.Column="1" Style="{StaticResource Cell}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleLevelCommand}" Focusable="False" ToolTip="{Binding ShowLevelTip}">
+        <Path>
+          <Path.Style>
+            <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+              <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowLevel}" Value="False">
+                  <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Path.Style>
+        </Path>
+      </Button>
+      <TextBlock Text="{Binding Cos}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" ToolTip="Cos sàn hoàn thiện" />
+    </DockPanel>
+
     <TextBlock Grid.Row="2" Text="Sàn" Style="{StaticResource Lbl}" />
     <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding FloorFinishes}"
               Text="{Binding FloorFinish, UpdateSourceTrigger=Explicit}" ToolTip="Hoàn thiện sàn" />
@@ -101,7 +121,7 @@
              LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}"
              ToolTip="Cao thông thủy từ sàn hoàn thiện tới trần — tính diện tích tường" />
 
-    <Button Grid.Row="7" Grid.ColumnSpan="2" Content="Xóa phòng" Style="{StaticResource Tpa.Button.Danger}" Margin="0,2,0,0" Height="28"
+    <Button Grid.Row="8" Grid.ColumnSpan="2" Content="Xóa phòng" Style="{StaticResource Tpa.Button.Danger}" Margin="0,2,0,0" Height="28"
             Command="{Binding DeleteCommand}" Focusable="False" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
   </Grid>
 </UserControl>

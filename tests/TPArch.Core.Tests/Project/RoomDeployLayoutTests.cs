@@ -270,6 +270,15 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2, tag.Attributes.Count); // tên + diện tích; cos mặt bằng là ký hiệu riêng (spec câu 23)
             Assert.Equal("Arial Bold", tag.Attributes[0].TextStyle); // tên đậm
             Assert.Equal(0.8 * tag.Attributes[0].Height, tag.Attributes[1].Height, 6); // diện tích 2,0 / tên 2,5 mm giấy
+            // Cos mặt bằng (R2, 25/11): ký hiệu cos tròn chia 4 căn giữa DƯỚI tag, bấm → mini panel cos (nguồn level/plan).
+            DeploySymbol planMark = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.Level);
+            Assert.Equal(LevelMarkRules.Plan, planMark.Source.Id);
+            Assert.Equal(2, planMark.Circles.Count);
+            Assert.Equal("±0.000", planMark.Value(LevelMarkTemplates.CosTag));
+            (Vector2 markMin, Vector2 markMax) = planMark.ScaledBounds();
+            Assert.Equal(tag.At.X, planMark.At.X + ((markMin.X + markMax.X) / 2), 3); // căn giữa
+            double tagBottom = tag.At.Y + tag.Attributes.Min(x => x.Position.Y - (x.Height / 2));
+            Assert.True(planMark.At.Y + markMax.Y < tagBottom); // nằm dưới dòng diện tích
             Assert.Equal("room", tag.Source.Kind);
             // Ba dòng tag không chồng nhau (người dùng 03/11).
             List<DeployAttribute> lines = tag.Attributes.OrderByDescending(x => x.Position.Y).ToList();

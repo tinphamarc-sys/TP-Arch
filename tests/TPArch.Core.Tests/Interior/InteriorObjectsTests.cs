@@ -69,6 +69,51 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
+        public void Level_Mark_Sits_Centred_Under_Tag_And_Mark_Data_Round_Trips()
+        {
+            // Cos mặt bằng gốc (R2, 25/11): ký hiệu cos tròn căn giữa dưới tag, cách 0,4 × cỡ chữ.
+            Room room = MakeRoom();
+            (double width, double height) = InteriorObjects.TagSize(room, 250);
+            Assert.True(width > 0 && height > 250);
+            TPArch.Core.Project.DeploySymbol mark = TPArch.Core.Project.LevelMarkTemplates.Build(TPArch.Core.Project.LevelMarkTemplates.Circle, TPArch.Core.Geometry.Vector2.Zero, "±0.000", string.Empty, false, false, 100);
+            TPArch.Core.Geometry.Vector2 at = TPArch.Core.Project.LevelMarkTemplates.UnderTag(mark, new TPArch.Core.Geometry.Vector2(1000, 2000), height, 100);
+            (TPArch.Core.Geometry.Vector2 min, TPArch.Core.Geometry.Vector2 max) = mark.ScaledBounds();
+            Assert.Equal(1000, at.X + ((min.X + max.X) / 2), 6);
+            Assert.Equal(2000 - (height / 2) - 100, at.Y + max.Y, 6);
+            TPArch.Core.Persistence.DataEnvelope envelope = RoomLevelMarkStorage.Serializer.Wrap(new RoomLevelMark { RoomId = "r1", LabelX = 5, LabelY = 6 });
+            RoomLevelMark? read = RoomLevelMarkStorage.TryRead(envelope);
+            Assert.Equal("r1", read!.RoomId);
+            Assert.Null(RoomLevelMarkStorage.TryRead(RoomStorage.Serializer.Wrap(room)));
+        }
+
+        [Fact]
+        public void Level_Mark_Follows_Tag_Without_Double_Move_And_Keeps_User_Place_And_Text()
+        {
+            var data = new RoomLevelMark { RoomId = "r", LabelX = 0, LabelY = 0, MarkX = 0, MarkY = -300 };
+            var home = new TPArch.Core.Geometry.Vector2(10, -320); // tỷ lệ / chữ đổi → chỗ căn mới
+            // MOVE tag (cos đứng yên), chưa dời riêng → về chỗ căn giữa dưới tag mới.
+            (TPArch.Core.Geometry.Vector2 t1, bool u1) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(0, -300), data, new TPArch.Core.Geometry.Vector2(500, 0), home + new TPArch.Core.Geometry.Vector2(500, 0));
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(510, -320), t1);
+            Assert.False(u1);
+            // MOVE cả tag lẫn cos cùng vectơ → không dời thêm lần nữa.
+            (TPArch.Core.Geometry.Vector2 t2, _) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(500, -300), data, new TPArch.Core.Geometry.Vector2(500, 0), new TPArch.Core.Geometry.Vector2(500, -300));
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(500, -300), t2);
+            // Người dùng dời riêng cos → giữ đúng chỗ, đánh dấu đặt riêng.
+            (TPArch.Core.Geometry.Vector2 t3, bool u3) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(900, 900), data, TPArch.Core.Geometry.Vector2.Zero, home);
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(900, 900), t3);
+            Assert.True(u3);
+            // Đã đặt riêng, sau đó MOVE tag → cos đi theo, giữ độ lệch.
+            var placed = new RoomLevelMark { MarkX = 900, MarkY = 900, UserPlaced = true };
+            (TPArch.Core.Geometry.Vector2 t4, bool u4) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(900, 900), placed, new TPArch.Core.Geometry.Vector2(100, 0), home);
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(1000, 900), t4);
+            Assert.True(u4);
+            // Chữ: người dùng sửa (EATTEDIT) → giữ; chưa sửa → theo mô hình.
+            var written = new RoomLevelMark { Cos = "±0.000" };
+            Assert.Equal("+0.020 (TCN)", RoomLevelMarkRules.CosText("+0.020 (TCN)", written, "−0.020"));
+            Assert.Equal("−0.020", RoomLevelMarkRules.CosText("±0.000", written, "−0.020"));
+        }
+
+        [Fact]
         public void Room_Values_Show_Tag_Lines_And_Hidden_Data()
         {
             Dictionary<string, string> values = InteriorObjects.RoomValues(MakeRoom());

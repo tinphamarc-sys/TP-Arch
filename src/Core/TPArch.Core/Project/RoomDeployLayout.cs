@@ -1724,7 +1724,7 @@ namespace TPArch.Core.Project
             List<Vector2> roomLocal = analysis.Points.Select(local).ToList();
             if (main || deploy.ShowLevels)
             {
-                PlaceRoomTag(view, room, roomLocal, obstacles, t, main && deploy.ShowLevels);
+                PlaceRoomTag(view, room, roomLocal, obstacles, t, main && deploy.ShowLevels, deploy, scale);
             }
 
             if (main)
@@ -1779,25 +1779,47 @@ namespace TPArch.Core.Project
             return view;
         }
 
-        private static void PlaceRoomTag(RoomViewDrawing view, Room room, List<Vector2> roomLocal, List<IReadOnlyList<Vector2>> obstacles, double t, bool level)
+        private static void PlaceRoomTag(RoomViewDrawing view, Room room, List<Vector2> roomLocal, List<IReadOnlyList<Vector2>> obstacles, double t, bool level,
+            RoomDeploy deploy, double scale)
         {
-            DeploySymbol tag = RoomTagSymbol(Vector2.Zero, room, t, level, new DeploySource("room", room.Id));
+            var source = new DeploySource("room", room.Id);
             (double width, double height) = RoomTagSize(room, t);
-            Vector2 at = LabelPlacement.Find(roomLocal, width, height, obstacles, RoomGeometry.LabelPoint(roomLocal));
-            view.Symbols.Add(RoomTagSymbol(at, room, t, level, tag.Source));
-            Vector2 hw = new Vector2(width / 2, height / 2);
-            obstacles.Add(new[] { at - hw, at + new Vector2(hw.X, -hw.Y), at + hw, at + new Vector2(-hw.X, hw.Y) });
+            // Cos mặt bằng (R2, người dùng 25/11: "dưới tên phòng căn giữa là kí hiệu cote mặt bằng"): ký hiệu cos chung (mẫu tròn chia 4, mini panel cos) căn giữa dưới tag,
+            // cách tag 0,4 × cỡ chữ. Tìm chỗ trống cho CẢ cụm tag + cos.
+            DeploySymbol? mark = level && !room.TagHideLevel ? PlanLevelMark(view.Key, room, deploy, scale) : null; // nút mắt Cos của phòng — Đồng bộ
+            (Vector2 markMin, Vector2 markMax) = mark?.ScaledBounds() ?? (Vector2.Zero, Vector2.Zero);
+            double gap = t * InteriorObjects.LineGap;
+            double markHeight = mark is null ? 0 : markMax.Y - markMin.Y;
+            double groupWidth = Math.Max(width, markMax.X - markMin.X);
+            double groupHeight = height + (mark is null ? 0 : gap + markHeight);
+            Vector2 center = LabelPlacement.Find(roomLocal, groupWidth, groupHeight, obstacles, RoomGeometry.LabelPoint(roomLocal));
+            Vector2 at = center + new Vector2(0, (groupHeight - height) / 2);
+            view.Symbols.Add(RoomTagSymbol(at, room, t, level, source));
+            if (mark != null)
+            {
+                view.Symbols.Add(PlanLevelMark(view.Key, room, deploy, scale, LevelMarkTemplates.UnderTag(mark, at, height, gap))!);
+            }
+
+            Vector2 hw = new Vector2(groupWidth / 2, groupHeight / 2);
+            obstacles.Add(new[] { center - hw, center + new Vector2(hw.X, -hw.Y), center + hw, center + new Vector2(-hw.X, hw.Y) });
+        }
+
+        /// <summary>
+        /// Ký hiệu cos mặt bằng của phòng (cos sàn hoàn thiện) tại <paramref name="at"/> — thiết lập mini panel cos (<see cref="LevelMarkRules.Plan"/>: mẫu chung "*mb", mặc định tròn chia 4;
+        /// tên dưới vạch mặc định trống — cos dưới tên phòng, không lặp tên tầng).
+        /// </summary>
+        private static DeploySymbol? PlanLevelMark(string viewKey, Room room, RoomDeploy deploy, double scale, Vector2 at = default)
+        {
+            double elevation = room.FloorElevation;
+            LevelMarkLook look = LevelMarkRules.Resolve(deploy.LevelMarks, viewKey, LevelMarkRules.Plan, elevation, ProjectRules.FormatCos(elevation), string.Empty);
+            DeploySymbol mark = LevelMarkTemplates.Build(look.Template, at, look.Cos, look.Name, look.ShowName, LevelMarkRules.LeftSide(deploy.LevelMarks, viewKey,
+                LevelMarkRules.Plan), scale);
+            mark.Source = new DeploySource(DeploySymbolKinds.Level, LevelMarkRules.Plan); // bấm → mini panel cos
+            return mark;
         }
 
         /// <summary>Khối chữ tag phòng (rộng, cao) — theo cùng bố cục với tag trên mặt bằng gốc (dòng ẩn vẫn giữ chỗ — bật lại không phải xếp lại).</summary>
-        private static (double Width, double Height) RoomTagSize(Room room, double t)
-        {
-            IReadOnlyList<string> lines = RoomRules.TagLines(room);
-            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(t, RoomAttributeTags.Visible.Count);
-            double width = Enumerable.Range(0, layout.Count).Max(i => ViewRules.EstimateWidth(i < lines.Count ? lines[i] : string.Empty, layout[i].Height)) + t;
-            double height = (layout[0].OffsetY + (layout[0].Height / 2)) - (layout[layout.Count - 1].OffsetY - (layout[layout.Count - 1].Height / 2));
-            return (width, height);
-        }
+        private static (double Width, double Height) RoomTagSize(Room room, double t) => InteriorObjects.TagSize(room, t);
 
         /// <summary>
         /// Tag phòng GIỐNG HỆT tag trên mặt bằng gốc (người dùng 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau"): cùng thuộc tính TEN_PHONG (đậm) /

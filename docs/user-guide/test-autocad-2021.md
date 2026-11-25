@@ -1100,6 +1100,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1016 | Dời tay tag phòng trên mặt bằng triển khai (MOVE), rồi bấm nút mắt ẩn diện tích ở tag gốc | Tag đã dời vẫn ở chỗ mới nhưng cũng ẩn dòng diện tích |
 | 1017 | Chọn tag phòng gốc → Properties → thuộc tính DIEN_TICH đặt Invisible = Yes (hoặc kéo grip dòng tên sang chỗ khác), rồi TPA_ROOM_UPDATE | Tool giữ nguyên dòng đã ẩn / chỗ đã kéo; mở mini panel thấy nút mắt diện tích ở trạng thái ẩn |
 | 1018 | Mở file trên AutoCAD không cài TP-Arch (hoặc EATTEDIT) | Tag là block có thuộc tính TEN_PHONG / DIEN_TICH hiện, COS / SO_PHONG / vật liệu ẩn — sửa được chữ |
+| 1019 | Mặt bằng gốc: TPA_ROOM_UPDATE (hoặc đặt phòng mới) | Dưới dòng diện tích có ký hiệu cos tròn chia 4 (±0.000…), căn giữa tag; ô tô xám gọn trong vòng; ở 1/50 và 1/100 cỡ đúng mm giấy |
+| 1020 | MOVE riêng tag phòng; rồi MOVE cả tag + cos cùng lúc; rồi MOVE riêng cos; mỗi lần sau đó TPA_ROOM_UPDATE | Dời tag → cos đi theo; dời cả hai → không bị dời thêm; dời riêng cos → cos giữ đúng chỗ bạn đặt, lần dời tag sau cos đi theo giữ độ lệch đó |
+| 1021 | Xóa ký hiệu cos (ERASE), rồi TPA_ROOM_UPDATE; bấm tag → nút mắt Cos | Cos không tự hiện lại; nút mắt Cos ở trạng thái ẩn, bấm → cos hiện lại dưới tag |
+| 1022 | COPY tag + cos sang chỗ khác; CUT tag + cos rồi PASTE; ERASE chỉ tag | Bản chép có đúng một cos của nó (không chồng hai cos); dán lại vẫn giữ cos; xóa tag → lần cập nhật sau cos mồ côi được dọn |
+| 1023 | EATTEDIT sửa số cos thành "+0.020 (TCN)", rồi TPA_ROOM_UPDATE / ⟳; bấm vào ký hiệu cos | Chữ bạn sửa được giữ; bấm cos → mini panel của phòng đó |
+| 1024 | Mặt bằng phòng của bộ triển khai (⟳) | Dưới tag có cos tròn chia 4 căn giữa; bấm cos → mini panel cos ("· Mặt bằng"): đổi Mẫu = Tam giác → chỉ cos mặt bằng đổi, mặt cắt A–D giữ tam giác như cũ |
+| 1025 | Tắt nút mắt Cos của phòng | Cos dưới tag mất ở cả mặt bằng gốc và mặt bằng triển khai |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

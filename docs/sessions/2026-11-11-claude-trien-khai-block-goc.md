@@ -311,8 +311,16 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   của đối tác (sửa: AdoptVisibility), tag giữ không nhận ẩn (sửa: RefreshKeptRoomTags), băm tên block thiếu kiểu chữ (sửa). Bộ soát UI: nút mắt lệch 3 px (sửa).
 - 1421 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD (F 1014–1018).
 
+## Cos mặt bằng dưới tag — R2 (25/11)
+- Bộ triển khai: ký hiệu cos loại `plan` dưới tag (mini panel cos, mục chung `*mb`). Mặt bằng gốc: block cos riêng mỗi phòng (`tpa.roomcos`), tách phần dựng block ký hiệu
+  sang `TPArch.Cad.AutoCAD.Interop.SymbolBlocks` để module Nội thất dùng chung.
+- Bộ soát AutoCAD lượt 1 chỉ ra 11 ca (dời hai lần khi MOVE cả tag + cos, cos đã xóa tự hiện lại khi sửa ở panel, cắt / dán bị hiểu là xóa, COPY ra hai cos, layer khóa,
+  chữ EATTEDIT bị đè, đổi tỷ lệ đè chữ, bộ triển khai vẽ lại thừa do handle, cos mồ côi, quét chậm ở bộ chọn) → viết lại: Core `RoomLevelMarkRules.Place / CosText` (test),
+  `ResolveLevelMark` (handle → tìm theo mã phòng / mã gốc khi COPY, mở ghi), `AdoptVisibility` nhận cos bị xóa, `EraseOrphanMarks` cuối TPA_ROOM_UPDATE, băm bỏ handle.
+- Đã kiểm: tag phòng + cos luôn ở ngoài block nhóm (`GroupBlockGroups.Of` = null cho phòng) → dọn mồ côi không xóa nhầm. 1424 test xanh, build 2021 / 2025 xanh.
+
 ## Việc tiếp theo
-- R2 cos mặt bằng dưới tag (C2a) → R3 mini panel viền → R4 đường cắt qua tâm ký hiệu → R5 cửa / lanh tô → R6 tường / dầm / sàn
+- R3 mini panel viền → R4 đường cắt qua tâm ký hiệu → R5 cửa / lanh tô → R6 tường / dầm / sàn
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).

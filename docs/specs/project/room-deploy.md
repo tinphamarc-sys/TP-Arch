@@ -767,6 +767,15 @@ Chặng con:
    mắt trên mini panel phòng, cạnh ô tên / dòng diện tích) → `AttributeReference.Invisible` trên tag mặt bằng gốc + tag mọi bộ triển khai (kể cả tag đã dời tay —
    `RefreshKeptRoomTags`); ẩn / hiện đổi bằng Properties được đọc ngược vào cờ (`RoomRenderer.AdoptVisibility`). Tên block ký hiệu tính cả kiểu chữ / hệ số rộng. Dấu
    `|tagv2`. Riêng từng hình (ẩn tag cả hình) → R3. F 1014–1018.
+   **R2 đã làm (25/11):** cos mặt bằng = ký hiệu cos chung (`LevelMarkTemplates`, mẫu tròn chia 4) căn giữa dưới tag (`LevelMarkTemplates.UnderTag`, cách 0,4 × cỡ chữ).
+   - Bộ triển khai: mặt bằng phòng thêm ký hiệu loại `LevelMarkRules.Plan` (bấm → mini panel cos như mặt cắt; mục chung riêng `*mb` — đổi mẫu cos mặt bằng không đổi mặt cắt;
+     tên dưới vạch mặc định trống). Tìm chỗ trống cho cả cụm tag + cos.
+   - Mặt bằng gốc: mỗi phòng một block cos riêng (cùng định nghĩa block — `TPArch.Cad.AutoCAD.Interop.SymbolBlocks` dùng chung với bộ triển khai), dữ liệu `tpa.roomcos`
+     (mã phòng, điểm tag + chỗ cos lúc ghi, đặt riêng, chữ cos đã ghi), handle lưu ở `Room.LevelMarkHandle`. Core `RoomLevelMarkRules.Place`: MOVE tag → cos đi theo (MOVE cả
+     hai không dời hai lần); dời riêng cos → giữ chỗ người dùng; chưa dời riêng → tự căn lại khi đổi tỷ lệ / chữ. `CosText`: chữ sửa bằng EATTEDIT giữ. Xóa cos tay → phòng
+     ẩn cos (`TagHideLevel`), tool không tự vẽ lại; nút mắt "Cos" trên mini panel phòng bật / tắt (mọi hình); cắt / dán, MIRROR, COPY nhận đúng cos chép theo; xóa tag bằng
+     ERASE → TPA_ROOM_UPDATE dọn cos mồ côi; bấm cos → mini panel của phòng. Mini panel cos đầy đủ (mẫu, gõ số) cho cos mặt bằng GỐC → C2. Dấu `SourceHash` bỏ handle cos.
+     F 1019–1025.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

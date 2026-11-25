@@ -75,6 +75,23 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Plan_Marks_Default_To_Circle_And_Have_Their_Own_Shared_Template()
+        {
+            var settings = new List<DeployLevelMarkSetting>();
+            Assert.Equal(LevelMarkTemplates.Circle, LevelMarkRules.Resolve(settings, "plan", LevelMarkRules.Plan, 0, "±0.000", string.Empty).Template);
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "A", LevelMarkRules.Floor, 0, "±0.000", string.Empty).Template);
+            // Đồng bộ đổi mẫu cos mặt bằng → chỉ mục "*mb", mặt cắt giữ tam giác.
+            LevelMarkRules.Apply(settings, new[] { settings }, new LevelMarkEdit { View = "plan", Kind = LevelMarkRules.Plan, Template = LevelMarkTemplates.Triangle });
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "plan", LevelMarkRules.Plan, 0, "±0.000", string.Empty).Template);
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "A", LevelMarkRules.Floor, 0, "±0.000", string.Empty).Template);
+            LevelMarkRules.Apply(settings, new[] { settings }, new LevelMarkEdit { View = "A", Kind = LevelMarkRules.Floor, Template = LevelMarkTemplates.Circle });
+            Assert.Equal(LevelMarkTemplates.Triangle, LevelMarkRules.Resolve(settings, "plan", LevelMarkRules.Plan, 0, "±0.000", string.Empty).Template);
+            LevelMarkRules.Apply(settings, new[] { settings }, new LevelMarkEdit { View = "plan", Kind = LevelMarkRules.Plan, Left = true });
+            Assert.True(LevelMarkRules.LeftSide(settings, "plan", LevelMarkRules.Plan));
+            Assert.False(LevelMarkRules.LeftSide(settings, "A", LevelMarkRules.Floor));
+        }
+
+        [Fact]
         public void Resolve_Uses_Shared_Template_Elevation_Text_Then_Own_Mark()
         {
             var settings = new List<DeployLevelMarkSetting>

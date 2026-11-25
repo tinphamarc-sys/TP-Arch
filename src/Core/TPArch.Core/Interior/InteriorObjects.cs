@@ -138,6 +138,16 @@ namespace TPArch.Core.Interior
             return result;
         }
 
+        /// <summary>Khối chữ tag (rộng, cao — mm bản vẽ) với cỡ chữ tên <paramref name="textHeight"/> (dòng ẩn vẫn giữ chỗ).</summary>
+        public static (double Width, double Height) TagSize(Room room, double textHeight)
+        {
+            IReadOnlyList<string> lines = RoomRules.TagLines(room);
+            List<(double OffsetY, double Height)> layout = TagLayout(textHeight, RoomAttributeTags.Visible.Count);
+            double width = Enumerable.Range(0, layout.Count).Max(i => TPArch.Core.Project.ViewRules.EstimateWidth(i < lines.Count ? lines[i] : string.Empty, layout[i].Height)) + textHeight;
+            double height = (layout[0].OffsetY + (layout[0].Height / 2)) - (layout[layout.Count - 1].OffsetY - (layout[layout.Count - 1].Height / 2));
+            return (width, height);
+        }
+
         public static Dictionary<string, string> RoomValues(Room room)
         {
             if (room is null)

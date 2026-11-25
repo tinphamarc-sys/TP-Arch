@@ -167,6 +167,11 @@ namespace TPArch.Module.Project.Commands
                 return ProjectRules.Above(project, level)?.Name ?? string.Empty;
             }
 
+            if (kind == LevelMarkRules.Plan)
+            {
+                return string.Empty; // cos mặt bằng dưới tên phòng: không lặp tên tầng (gõ tay được)
+            }
+
             return kind == LevelMarkRules.Floor && Math.Abs(room.LevelElevation - room.FloorElevation) > 0.5 ? string.Empty : level.Name;
         }
     }

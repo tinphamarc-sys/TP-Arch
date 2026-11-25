@@ -26,6 +26,8 @@ namespace TPArch.Module.Interior.ViewModels
         private string _info = string.Empty;
         private bool _showName = true;
         private bool _showArea = true;
+        private bool _showLevel = true;
+        private string _cos = string.Empty;
 
         public RoomQuickViewModel()
         {
@@ -36,6 +38,13 @@ namespace TPArch.Module.Interior.ViewModels
                 OnPropertyChanged(nameof(ShowName));
                 OnPropertyChanged(nameof(ShowNameTip));
                 Raise(new RoomQuickPatch { HideName = !_showName });
+            });
+            ToggleLevelCommand = new RelayCommand(() =>
+            {
+                _showLevel = !_showLevel;
+                OnPropertyChanged(nameof(ShowLevel));
+                OnPropertyChanged(nameof(ShowLevelTip));
+                Raise(new RoomQuickPatch { HideLevel = !_showLevel });
             });
             ToggleAreaCommand = new RelayCommand(() =>
             {
@@ -168,6 +177,19 @@ namespace TPArch.Module.Interior.ViewModels
 
         public ICommand ToggleAreaCommand { get; }
 
+        public ICommand ToggleLevelCommand { get; }
+
+        public bool ShowLevel => _showLevel;
+
+        public string ShowLevelTip => _showLevel ? "Ẩn cos dưới tag" : "Hiện cos dưới tag";
+
+        /// <summary>Cos sàn hoàn thiện của phòng (chữ mờ cạnh nút mắt Cos).</summary>
+        public string Cos
+        {
+            get => _cos;
+            private set => SetProperty(ref _cos, value);
+        }
+
         public bool ShowName => _showName;
 
         public bool ShowArea => _showArea;
@@ -177,7 +199,7 @@ namespace TPArch.Module.Interior.ViewModels
         public string ShowAreaTip => _showArea ? "Ẩn diện tích trên tag" : "Hiện diện tích trên tag";
 
         internal void Load(bool isEdit, string name, string number, string floor, string wall, string ceiling, double offset, double ceilingHeight,
-            string info, bool showName = true, bool showArea = true)
+            string info, bool showName = true, bool showArea = true, bool showLevel = true, string cos = "")
         {
             _loading = true;
             try
@@ -193,7 +215,9 @@ namespace TPArch.Module.Interior.ViewModels
                 Info = info ?? string.Empty;
                 _showName = showName;
                 _showArea = showArea;
-                foreach (string property in new[] { nameof(ShowName), nameof(ShowNameTip), nameof(ShowArea), nameof(ShowAreaTip) })
+                _showLevel = showLevel;
+                Cos = cos ?? string.Empty;
+                foreach (string property in new[] { nameof(ShowName), nameof(ShowNameTip), nameof(ShowArea), nameof(ShowAreaTip), nameof(ShowLevel), nameof(ShowLevelTip) })
                 {
                     OnPropertyChanged(property);
                 }

@@ -548,10 +548,10 @@ namespace TPArch.Module.Project.Services
                 {
                     Kind = tag.SourceId,
                     View = tag.View,
-                    Title = RoomDeployRules.RoomTitle(room, found.Deploy) + " · Mặt cắt " + tag.View,
+                    Title = RoomDeployRules.RoomTitle(room, found.Deploy) + (tag.SourceId == LevelMarkRules.Plan ? " · Mặt bằng" : " · Mặt cắt " + tag.View),
                     Elevation = elevation,
                     Look = look,
-                    Left = LevelMarkRules.LeftSide(found.Deploy.LevelMarks, tag.View),
+                    Left = LevelMarkRules.LeftSide(found.Deploy.LevelMarks, tag.View, tag.SourceId),
                 };
                 return (data, found.Id.Handle.Value);
             });

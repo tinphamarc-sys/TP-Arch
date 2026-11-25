@@ -210,6 +210,7 @@ namespace TPArch.Module.Interior.Services
             }
 
             RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            Dictionary<string, RoomItem>? byRoom = null;
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 foreach (ObjectId id in selection.Value.GetObjectIds())
@@ -233,6 +234,19 @@ namespace TPArch.Module.Interior.Services
                     }
 
                     DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
+                    if (RoomLevelMarkStorage.TryRead(envelope) is RoomLevelMark mark)
+                    {
+                        // Bấm ký hiệu cos dưới tag → mini panel của phòng đó (AGENTS.md mục 32; nút mắt Cos ở đó).
+                        byRoom ??= RoomReader.All(tr, doc.Database).GroupBy(r => r.Room.Id).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal); // đọc một lần
+                        byRoom.TryGetValue(mark.RoomId, out RoomItem? owner);
+                        if (owner != null && result.All(r => r.Item1 != owner.Handle))
+                        {
+                            result.Add((owner.Handle, owner.Room));
+                        }
+
+                        continue;
+                    }
+
                     if (envelope != null && envelope.Type.StartsWith("tpa.", StringComparison.Ordinal)
                         && !envelope.Type.EndsWith("schedule", StringComparison.Ordinal))
                     {
@@ -243,7 +257,7 @@ namespace TPArch.Module.Interior.Services
                 tr.Commit();
             }
 
-            return result;
+            return result.GroupBy(r => r.Item1).Select(g => g.First()).ToList(); // chọn cả tag lẫn cos của cùng phòng → một mục
         }
     }
 }

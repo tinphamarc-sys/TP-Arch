@@ -114,6 +114,17 @@ namespace TPArch.Core.Project
             return symbol;
         }
 
+        /// <summary>
+        /// Điểm đặt ký hiệu cos (dựng tại gốc: <paramref name="markAtOrigin"/>) để cả ký hiệu CĂN GIỮA dưới khối chữ tag tâm <paramref name="tagCenter"/>, cao <paramref name="tagHeight"/>,
+        /// cách <paramref name="gap"/> (spec room-deploy câu 23: "dưới tên phòng căn giữa là kí hiệu cote mặt bằng").
+        /// </summary>
+        public static Vector2 UnderTag(DeploySymbol markAtOrigin, Vector2 tagCenter, double tagHeight, double gap)
+        {
+            (Vector2 min, Vector2 max) = markAtOrigin.ScaledBounds();
+            double top = tagCenter.Y - (tagHeight / 2) - gap;
+            return new Vector2(tagCenter.X - ((min.X + max.X) / 2), top - max.Y);
+        }
+
         /// <summary>Bề ngang ký hiệu (mm thật) — chỗ cho cột ghi chú phía ngoài.</summary>
         public static double Width(string template, double scale) =>
             (Normalize(template) == Circle ? CircleTick + CircleLineEnd : TriangleHalf + TriangleLineEnd) * (scale > 0 ? scale : 1);
@@ -241,6 +252,18 @@ namespace TPArch.Core.Project
 
         public const string Upper = "upper";
 
+        /// <summary>Cos mặt bằng dưới tag phòng (spec room-deploy câu 23 — R2): mẫu mặc định tròn chia 4, mục chung riêng <see cref="SharedPlan"/> (đổi mẫu mặt bằng không đổi mặt cắt).</summary>
+        public const string Plan = "plan";
+
+        /// <summary>Mục chung (Đồng bộ) của cos mặt bằng.</summary>
+        public const string SharedPlan = "*mb";
+
+        /// <summary>Mục chung theo loại ký hiệu: mặt bằng → <see cref="SharedPlan"/>, mặt cắt → <see cref="Shared"/>.</summary>
+        public static string SharedKey(string? kind) => kind == Plan ? SharedPlan : Shared;
+
+        /// <summary>Mẫu mặc định theo loại (chốt 25/11: mặt bằng tròn chia 4, mặt cắt tam giác).</summary>
+        public static string DefaultTemplate(string? kind) => kind == Plan ? LevelMarkTemplates.Circle : LevelMarkTemplates.Triangle;
+
         public static string MarkKey(string view, string kind) => (view ?? string.Empty) + "/" + (kind ?? string.Empty);
 
         public static string ViewKey(string view) => (view ?? string.Empty) + "/*";
@@ -258,13 +281,13 @@ namespace TPArch.Core.Project
         {
             DeployLevelMarkSetting? own = Find(settings, MarkKey(view, kind));
             bool isOwn = own != null && own.Own;
-            DeployLevelMarkSetting? shared = Find(settings, Shared);
+            DeployLevelMarkSetting? shared = Find(settings, SharedKey(kind));
             DeployLevelMarkSetting? level = Find(settings, ElevationKey(elevation));
             DeployLevelMarkSetting? text = isOwn ? own : level;
             string template = isOwn && own!.Template.Length > 0 ? own.Template : shared?.Template ?? string.Empty;
             return new LevelMarkLook
             {
-                Template = LevelMarkTemplates.Normalize(template),
+                Template = template.Length == 0 ? DefaultTemplate(kind) : LevelMarkTemplates.Normalize(template),
                 Cos = text?.Cos ?? autoCos ?? string.Empty,
                 CosManual = text?.Cos != null,
                 Name = text?.Name ?? autoName ?? string.Empty,
@@ -274,8 +297,8 @@ namespace TPArch.Core.Project
             };
         }
 
-        /// <summary>Phía các ký hiệu cos của một hình: riêng của hình ("&lt;hình&gt;/*" có Own) → chung "*" → phải.</summary>
-        public static bool LeftSide(IReadOnlyList<DeployLevelMarkSetting>? settings, string view)
+        /// <summary>Phía các ký hiệu cos của một hình: riêng của hình ("&lt;hình&gt;/*" có Own) → chung theo loại ("*" / "*mb") → phải.</summary>
+        public static bool LeftSide(IReadOnlyList<DeployLevelMarkSetting>? settings, string view, string? kind = null)
         {
             DeployLevelMarkSetting? own = Find(settings, ViewKey(view));
             if (own != null && own.Own && own.Left.HasValue)
@@ -283,7 +306,7 @@ namespace TPArch.Core.Project
                 return own.Left.Value;
             }
 
-            return Find(settings, Shared)?.Left ?? false;
+            return Find(settings, SharedKey(kind))?.Left ?? false;
         }
 
         /// <summary>
@@ -298,7 +321,7 @@ namespace TPArch.Core.Project
             if (edit.Own is bool turnOwn)
             {
                 LevelMarkLook current = Resolve(target, edit.View, edit.Kind, edit.Elevation, string.Empty, string.Empty);
-                bool left = LeftSide(target, edit.View);
+                bool left = LeftSide(target, edit.View, edit.Kind);
                 DeployLevelMarkSetting own = GetOrAdd(target, markKey);
                 DeployLevelMarkSetting side = GetOrAdd(target, viewKey);
                 bool fresh = own.Template.Length == 0 && own.Name == null && own.Cos == null && !own.NameHidden;
@@ -326,12 +349,12 @@ namespace TPArch.Core.Project
             {
                 if (edit.Template != null)
                 {
-                    GetOrAdd(settings, edit.OwnMode ? markKey : Shared).Template = LevelMarkTemplates.Normalize(edit.Template);
+                    GetOrAdd(settings, edit.OwnMode ? markKey : SharedKey(edit.Kind)).Template = LevelMarkTemplates.Normalize(edit.Template);
                 }
 
                 if (edit.Left is bool toLeft)
                 {
-                    GetOrAdd(settings, edit.OwnMode ? viewKey : Shared).Left = toLeft;
+                    GetOrAdd(settings, edit.OwnMode ? viewKey : SharedKey(edit.Kind)).Left = toLeft;
                 }
 
                 if (edit.Name == null && !edit.AutoName && edit.Cos == null && !edit.AutoCos && !edit.NameHidden.HasValue)

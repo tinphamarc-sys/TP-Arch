@@ -167,6 +167,7 @@ namespace TPArch.Module.Interior.Commands
                 db.Run(tr =>
                 {
                     List<RoomItem> rooms = RoomReader.All(tr, db);
+                    RoomRenderer.EraseOrphanMarks(tr, db.CurrentSpaceId, new HashSet<string>(rooms.Select(r => r.Room.Id), StringComparer.Ordinal)); // cos của tag đã ERASE
                     if (rooms.Count == 0)
                     {
                         RoomScheduleRenderer.UpdateAll(tr, db, settings);
