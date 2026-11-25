@@ -66,7 +66,7 @@ namespace TPArch.Core.Tests.Interior
             Assert.Equal(12 * 2.8, RoomRules.Volume(room), 9);
             IReadOnlyList<string> tag = RoomRules.TagLines(room);
             Assert.Equal("PHÒNG NGỦ", tag[0]);
-            Assert.Equal("P1 · 12.00 m²", tag[1]);
+            Assert.Equal("12.00 m²", tag[1]);
             Assert.Equal("+3.580", tag[2]);
         }
 

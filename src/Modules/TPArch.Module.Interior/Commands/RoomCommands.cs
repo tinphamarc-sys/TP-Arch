@@ -134,8 +134,9 @@ namespace TPArch.Module.Interior.Commands
                         }
                         else
                         {
+                            RoomRenderer.AdoptVisibility(tr, reference, item.Room); // ẩn / hiện đã đổi bằng Properties → giữ, rồi mới áp nút mắt / ô của panel
                             patch.ApplyTo(item.Room, single);
-                            renderer.Update(reference, item.Room);
+                            renderer.Update(reference, item.Room, false);
                         }
 
                         count++;

@@ -266,8 +266,10 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2, plan.Dims.Where(d => d.Vertical && d.A.X > plan.BodyMax.X).Select(d => Math.Round(d.A.X, 3)).Distinct().Count());
             DeploySymbol tag = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.RoomTag);
             Assert.Equal("PHÒNG NGỦ", tag.Value("TEN_PHONG"));
-            Assert.StartsWith("P1 · 12.00", tag.Value("DIEN_TICH"), StringComparison.Ordinal); // cùng thuộc tính với tag mặt bằng gốc (24/11)
-            Assert.Equal("+0.000", tag.Value("COS"));
+            Assert.Equal("12.00 m²", tag.Value("DIEN_TICH")); // cùng thuộc tính với tag mặt bằng gốc (24/11); tag v2 (25/11): chỉ diện tích
+            Assert.Equal(2, tag.Attributes.Count); // tên + diện tích; cos mặt bằng là ký hiệu riêng (spec câu 23)
+            Assert.Equal("Arial Bold", tag.Attributes[0].TextStyle); // tên đậm
+            Assert.Equal(0.8 * tag.Attributes[0].Height, tag.Attributes[1].Height, 6); // diện tích 2,0 / tên 2,5 mm giấy
             Assert.Equal("room", tag.Source.Kind);
             // Ba dòng tag không chồng nhau (người dùng 03/11).
             List<DeployAttribute> lines = tag.Attributes.OrderByDescending(x => x.Position.Y).ToList();

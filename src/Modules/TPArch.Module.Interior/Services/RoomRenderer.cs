@@ -49,6 +49,7 @@ namespace TPArch.Module.Interior.Services
                 : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room));
+            ToolBlocks.SetHidden(_tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag), RoomAttributeTags.HiddenLines(room));
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
             Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
             return id;
@@ -58,13 +59,26 @@ namespace TPArch.Module.Interior.Services
         /// Vẽ lại phòng: block tag DÙNG CHUNG <c>TPA_PHONG_&lt;cỡ chữ&gt;_&lt;băm&gt;</c> (chỉ có thuộc tính: 3 dòng hiện + thông số ẩn, ADR-0011 I6) đặt tại
         /// điểm tag; bản COPY của AutoCAD → phòng mới (mã mới). Tag cũ (block *U tại gốc) chuyển ở lần vẽ lại đầu.
         /// </summary>
-        public void Update(BlockReference reference, Room room)
+        public void Update(BlockReference reference, Room room) => Update(reference, room, true);
+
+        /// <summary>
+        /// Vẽ lại phòng. <paramref name="adoptVisibility"/> = true: dòng tên / diện tích người dùng / đối tác đã ẩn / hiện bằng Properties (AttributeReference.Invisible khác cờ
+        /// của phòng) được nhận vào phòng trước khi vẽ (AGENTS.md mục 29, ADR-0011 — không đè im lặng). Nút mắt trên mini panel gọi <see cref="AdoptVisibility"/> TRƯỚC khi áp
+        /// thay đổi của panel rồi vẽ với false.
+        /// </summary>
+        public void Update(BlockReference reference, Room room, bool adoptVisibility)
         {
+            if (adoptVisibility)
+            {
+                AdoptVisibility(_tr, reference, room);
+            }
+
             if (ToolBlocks.IsCopy(_tr, _db, reference, o => RoomReader.TryRead(_tr, o) != null))
             {
                 room.Id = Guid.NewGuid().ToString("D");
             }
 
+            Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // dòng tên / diện tích người dùng đã kéo grip → giữ (AGENTS.md mục 29)
             ObjectId blockId = EnsureBlock(room.LevelId);
             ObjectId oldId = reference.BlockTableRecord;
             if (oldId != blockId)
@@ -78,10 +92,25 @@ namespace TPArch.Module.Interior.Services
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             reference.LayerId = Layer();
-            ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room));
+            ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room), moved);
+            ToolBlocks.SetHidden(_tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag), RoomAttributeTags.HiddenLines(room)); // nút mắt mini panel phòng
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
             Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
             reference.RecordGraphicsModified(true);
+        }
+
+        /// <summary>Ẩn / hiện thật trên bản chèn → cờ của phòng (chỉ block tag có tên TPA_PHONG_…; tag *U rất cũ bỏ qua).</summary>
+        public static void AdoptVisibility(Transaction tr, BlockReference reference, Room room)
+        {
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            if (!block.Name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.Ordinal) || reference.AttributeCollection.Count == 0)
+            {
+                return;
+            }
+
+            HashSet<string> hidden = ToolBlocks.HiddenTags(tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag));
+            room.TagHideName = hidden.Contains(RoomAttributeTags.Name);
+            room.TagHideArea = hidden.Contains(RoomAttributeTags.AreaLine);
         }
 
         public void Erase(BlockReference reference)
@@ -133,8 +162,8 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>
-        /// Block tag phòng dùng chung theo cỡ chữ + layer: 3 thuộc tính HIỆN căn giữa quanh gốc (= điểm tag; cỡ như cách vẽ cũ) + thông số ẩn.
-        /// Nét trên layer 0 (theo layer của block reference).
+        /// Block tag phòng dùng chung theo cỡ chữ + layer (tag v2, 25/11): tên (đậm, Arial Bold) + diện tích HIỆN căn giữa quanh gốc (= điểm tag) + thông số ẩn (cos
+        /// sàn là thuộc tính ẩn — cos mặt bằng là ký hiệu riêng). Nét trên layer 0 (theo layer của block reference). Ô chữ kéo grip được (mục 29).
         /// </summary>
         private ObjectId EnsureBlock(string? levelId)
         {
@@ -165,9 +194,11 @@ namespace TPArch.Module.Interior.Services
                     Prompt = prompt,
                     TextString = string.Empty,
                     Height = layout[i].Height,
-                    LockPositionInBlock = true,
+                    LockPositionInBlock = false,
                 };
                 attribute.SetDatabaseDefaults(_db);
+                string style = RoomAttributeTags.StyleOf(tag);
+                attribute.TextStyleId = SymbolTables.EnsureTextStyle(_tr, _db, style, RoomAttributeTags.FontFor(style));
                 attribute.LayerId = _db.LayerZero;
                 attribute.HorizontalMode = TextHorizontalMode.TextCenter;
                 attribute.VerticalMode = TextVerticalMode.TextVerticalMid;

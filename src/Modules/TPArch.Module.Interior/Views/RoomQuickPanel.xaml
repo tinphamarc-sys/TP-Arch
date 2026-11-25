@@ -42,13 +42,45 @@
 
     <TextBlock Grid.Row="0" Text="Tên" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="0" Grid.Column="1">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleNameCommand}" Focusable="False" ToolTip="{Binding ShowNameTip}"
+              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,6">
+        <Path>
+          <Path.Style>
+            <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+              <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowName}" Value="False">
+                  <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Path.Style>
+        </Path>
+      </Button>
       <TextBox DockPanel.Dock="Right" Width="54" Style="{StaticResource Num}" Margin="4,0,0,6" Text="{Binding Number, UpdateSourceTrigger=Explicit}"
                LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="Số phòng (P1, P2…)"
                Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
       <ComboBox Style="{StaticResource Edit}" ItemsSource="{Binding Names}" Text="{Binding RoomName, UpdateSourceTrigger=Explicit}"
                 ToolTip="Tên phòng — chọn hoặc gõ rồi Enter" />
     </DockPanel>
-    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+    <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleAreaCommand}" Focusable="False" ToolTip="{Binding ShowAreaTip}"
+              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+        <Path>
+          <Path.Style>
+            <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+              <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowArea}" Value="False">
+                  <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Path.Style>
+        </Path>
+      </Button>
+      <TextBlock Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </DockPanel>
 
     <TextBlock Grid.Row="2" Text="Sàn" Style="{StaticResource Lbl}" />
     <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding FloorFinishes}"

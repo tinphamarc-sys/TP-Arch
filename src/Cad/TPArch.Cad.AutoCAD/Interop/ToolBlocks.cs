@@ -230,6 +230,47 @@ namespace TPArch.Cad.AutoCAD.Interop
             return result;
         }
 
+        /// <summary>
+        /// Ẩn / hiện thuộc tính trên bản chèn (AttributeReference.Invisible — chữ vẫn còn, đối tác bật lại bằng Properties): thuộc tính có tên trong <paramref name="managed"/>
+        /// → ẩn nếu có trong <paramref name="hidden"/>, ngược lại hiện; thuộc tính khác giữ nguyên. Gọi SAU <see cref="SetAttributes"/>.
+        /// </summary>
+        public static void SetHidden(Transaction tr, BlockReference reference, IEnumerable<string> managed, IEnumerable<string> hidden)
+        {
+            var managedSet = new HashSet<string>(managed ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            var hiddenSet = new HashSet<string>(hidden ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId id in reference.AttributeCollection.Cast<ObjectId>().ToList())
+            {
+                // Mở GHI thẳng (thuộc tính vừa tạo ở SetAttributes đã mở ghi trong cùng giao dịch — UpgradeOpen sẽ báo eWasOpenForWrite; layer khóa vẫn ghi được).
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForWrite, false, true) is AttributeReference attribute) || !managedSet.Contains(attribute.Tag))
+                {
+                    continue;
+                }
+
+                bool invisible = hiddenSet.Contains(attribute.Tag);
+                if (attribute.Invisible != invisible)
+                {
+                    attribute.Invisible = invisible;
+                }
+            }
+        }
+
+        /// <summary>Thuộc tính đang ẩn (Invisible) trên bản chèn, trong số <paramref name="managed"/> — đọc ngược ẩn / hiện người dùng / đối tác đã đổi bằng Properties.</summary>
+        public static HashSet<string> HiddenTags(Transaction tr, BlockReference reference, IEnumerable<string> managed)
+        {
+            var managedSet = new HashSet<string>(managed ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId id in reference.AttributeCollection.Cast<ObjectId>().ToList())
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is AttributeReference attribute && managedSet.Contains(attribute.Tag)
+                    && attribute.Invisible)
+                {
+                    result.Add(attribute.Tag);
+                }
+            }
+
+            return result;
+        }
+
         private static bool Mirrored(BlockReference reference) => reference.ScaleFactors.X * reference.ScaleFactors.Y * reference.ScaleFactors.Z < 0;
 
         /// <summary>

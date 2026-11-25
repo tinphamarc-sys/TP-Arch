@@ -84,7 +84,7 @@ namespace TPArch.Module.Interior.Services
             double wall = rooms.Sum(r => RoomRules.WallArea(r.Room, walls));
             string info = $"S = {N(area)} m² · chu vi {N(perimeter)} m · tường {N(wall)} m²";
             _viewModel.Load(true, first.Name, first.Number, first.FloorFinish, first.WallFinish, first.CeilingFinish, first.FloorOffset,
-                first.CeilingHeight, info);
+                first.CeilingHeight, info, !first.TagHideName, !first.TagHideArea);
             RoomHighlight.Show(rooms.Select(r => r.Room));
             if (!wasEditing)
             {

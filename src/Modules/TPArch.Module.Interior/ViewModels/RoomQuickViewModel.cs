@@ -24,10 +24,26 @@ namespace TPArch.Module.Interior.ViewModels
         private string _offset = "0";
         private string _ceilingHeight = string.Empty;
         private string _info = string.Empty;
+        private bool _showName = true;
+        private bool _showArea = true;
 
         public RoomQuickViewModel()
         {
             DeleteCommand = new RelayCommand(() => Raise(new RoomQuickPatch { Delete = true }), () => _isEdit);
+            ToggleNameCommand = new RelayCommand(() =>
+            {
+                _showName = !_showName; // đổi ngay (bấm liên tiếp trước khi lệnh chạy vẫn đúng)
+                OnPropertyChanged(nameof(ShowName));
+                OnPropertyChanged(nameof(ShowNameTip));
+                Raise(new RoomQuickPatch { HideName = !_showName });
+            });
+            ToggleAreaCommand = new RelayCommand(() =>
+            {
+                _showArea = !_showArea;
+                OnPropertyChanged(nameof(ShowArea));
+                OnPropertyChanged(nameof(ShowAreaTip));
+                Raise(new RoomQuickPatch { HideArea = !_showArea });
+            });
         }
 
         public event EventHandler<RoomQuickPatch>? Changed;
@@ -147,8 +163,21 @@ namespace TPArch.Module.Interior.ViewModels
 
         public ICommand DeleteCommand { get; }
 
+        /// <summary>Nút mắt: ẩn / hiện dòng tên / diện tích trên tag (mọi hình của phòng).</summary>
+        public ICommand ToggleNameCommand { get; }
+
+        public ICommand ToggleAreaCommand { get; }
+
+        public bool ShowName => _showName;
+
+        public bool ShowArea => _showArea;
+
+        public string ShowNameTip => _showName ? "Ẩn tên trên tag" : "Hiện tên trên tag";
+
+        public string ShowAreaTip => _showArea ? "Ẩn diện tích trên tag" : "Hiện diện tích trên tag";
+
         internal void Load(bool isEdit, string name, string number, string floor, string wall, string ceiling, double offset, double ceilingHeight,
-            string info)
+            string info, bool showName = true, bool showArea = true)
         {
             _loading = true;
             try
@@ -162,6 +191,12 @@ namespace TPArch.Module.Interior.ViewModels
                 FloorOffset = offset.ToString("0.#", CultureInfo.InvariantCulture);
                 CeilingHeight = ceilingHeight > 0 ? ceilingHeight.ToString("0.#", CultureInfo.InvariantCulture) : string.Empty;
                 Info = info ?? string.Empty;
+                _showName = showName;
+                _showArea = showArea;
+                foreach (string property in new[] { nameof(ShowName), nameof(ShowNameTip), nameof(ShowArea), nameof(ShowAreaTip) })
+                {
+                    OnPropertyChanged(property);
+                }
             }
             finally
             {

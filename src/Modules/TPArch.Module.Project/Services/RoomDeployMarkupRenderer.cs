@@ -170,7 +170,7 @@ namespace TPArch.Module.Project.Services
                 Room = room.Points.ToList(),
                 WallMargin = source.Input.WallMargin,
                 TagAt = room.Label,
-                TagLines = RoomRules.TagLines(room),
+                TagLines = RoomRules.TagLines(room).Take(RoomAttributeTags.Visible.Count).ToList(), // tag v2: tên + diện tích
                 TextHeight = _settings.PaperTextHeightMm * scale,
                 Scale = scale,
                 AxisAngle = axis,

@@ -328,6 +328,7 @@ namespace TPArch.Module.Project.Services
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
             RefreshKeptNoteTexts(kept);
             RefreshKeptDrawingElev(deploy, kept);
+            RefreshKeptRoomTags(source.Input.Room, kept);
             MarkUnhandledSections(deploy);
             handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
             handles.AddRange(kept.Values);
@@ -524,6 +525,22 @@ namespace TPArch.Module.Project.Services
                             attribute.TextString = texts[slot];
                         }
                     }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Tag phòng của bộ đang được giữ (người dùng dời tay) → ẩn / hiện tên + diện tích theo phòng (nút mắt mini panel phòng — Đồng bộ mọi hình, spec câu 23), giữ chỗ + vân tay.
+        /// </summary>
+        private void RefreshKeptRoomTags(Room room, Dictionary<string, long> kept)
+        {
+            IReadOnlyCollection<string> hidden = RoomAttributeTags.HiddenLines(room);
+            foreach (long handle in kept.Values)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference reference
+                    && DeployRepresentation.Read(reference) is DeployTag tag && tag.SourceKind == "room" && tag.SourceId == room.Id)
+                {
+                    ToolBlocks.SetHidden(_tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag), hidden);
                 }
             }
         }
@@ -867,6 +884,11 @@ namespace TPArch.Module.Project.Services
             Append(space, reference, layer);
             var values = symbol.Attributes.ToDictionary(a => a.Tag, a => a.Value, StringComparer.OrdinalIgnoreCase);
             ToolBlocks.SetAttributes(_tr, reference, values);
+            if (symbol.Attributes.Any(a => a.Invisible))
+            {
+                ToolBlocks.SetHidden(_tr, reference, symbol.Attributes.Select(a => a.Tag), symbol.Attributes.Where(a => a.Invisible).Select(a => a.Tag)); // tag phòng ẩn tên / diện tích
+            }
+
             return reference;
         }
 
@@ -923,7 +945,7 @@ namespace TPArch.Module.Project.Services
                 definition.Height = attribute.Height;
                 definition.WidthFactor = attribute.WidthFactor > 0 ? attribute.WidthFactor : 0.8;
                 definition.TextStyleId = !string.IsNullOrEmpty(attribute.TextStyle)
-                    ? SymbolTables.EnsureTextStyle(_tr, _db, attribute.TextStyle, "arial.ttf")
+                    ? SymbolTables.EnsureTextStyle(_tr, _db, attribute.TextStyle, RoomAttributeTags.FontFor(attribute.TextStyle)) // "Arial Bold" → arialbd.ttf (tên phòng đậm)
                     : arialStyle;
                 definition.LayerId = textLayer;
                 definition.ColorIndex = 256; // ByLayer theo layer A_Text
@@ -1997,7 +2019,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv2"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

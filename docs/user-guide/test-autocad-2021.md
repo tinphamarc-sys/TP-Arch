@@ -1095,6 +1095,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1011 | Sửa chữ cos bằng bấm đúp (EATTEDIT), rồi đổi một ô ở panel | Chữ bạn gõ được giữ (đọc vào panel) và áp theo; ký hiệu đã dời chỗ thì giữ nguyên chỗ |
 | 1012 | ⟳ mặt cắt phòng 1/25 rồi đặt level_sec1 của bạn (Scale 1,736 như bản đang có) chồng lên cos của tool; đổi Mẫu = Tròn chia 4 để so với level_elev (1/100: Scale 10) | Tam giác cùng cỡ mẫu, chữ cos 62,5 / tên 50 (1/25) hệ số rộng 0,8, vùng tô màu xám như mẫu (không vàng); ở 1/50, 1/100 ký hiệu vẫn đúng cỡ trên giấy |
 | 1013 | Đổi Mẫu cos = Tròn chia 4 (mini panel cos) trên mặt cắt phòng 1/25 và 1/100 | Hai ô tô xám nằm GỌN trong vòng trong (ô trên-trái + dưới-phải, mép là cung tròn thật), không tràn ra ngoài vòng |
+| 1014 | Mở bản vẽ có phòng cũ, gõ TPA_ROOM_UPDATE (hoặc ⟳) | Tag phòng còn 2 dòng: tên CHỮ HOA ĐẬM (250 ở 1/100), dưới là "20.70 m²" (200 ở 1/100); không còn dòng "P1 ·" và dòng cos trên tag |
+| 1015 | Bấm tag phòng → mini panel phòng: bấm nút mắt cạnh ô tên, rồi nút mắt ở dòng diện tích | Dòng tên / diện tích ẩn ngay trên mặt bằng gốc VÀ trên mặt bằng phòng của bộ triển khai; bấm lại hiện lại; Ctrl+Z một lần lùi một lần bấm |
+| 1016 | Dời tay tag phòng trên mặt bằng triển khai (MOVE), rồi bấm nút mắt ẩn diện tích ở tag gốc | Tag đã dời vẫn ở chỗ mới nhưng cũng ẩn dòng diện tích |
+| 1017 | Chọn tag phòng gốc → Properties → thuộc tính DIEN_TICH đặt Invisible = Yes (hoặc kéo grip dòng tên sang chỗ khác), rồi TPA_ROOM_UPDATE | Tool giữ nguyên dòng đã ẩn / chỗ đã kéo; mở mini panel thấy nút mắt diện tích ở trạng thái ẩn |
+| 1018 | Mở file trên AutoCAD không cài TP-Arch (hoặc EATTEDIT) | Tag là block có thuộc tính TEN_PHONG / DIEN_TICH hiện, COS / SO_PHONG / vật liệu ẩn — sửa được chữ |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

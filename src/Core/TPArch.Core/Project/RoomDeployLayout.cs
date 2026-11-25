@@ -257,6 +257,9 @@ namespace TPArch.Core.Project
         /// <summary>Hệ số chiều rộng chữ (Width factor, mặc định 1.0; ký hiệu hướng nhìn chuẩn = 0.8).</summary>
         public double WidthFactor { get; } = 1.0;
 
+        /// <summary>Ẩn trên bản chèn (AttributeReference.Invisible — chữ vẫn còn, đối tác bật lại được; vd. tag phòng ẩn tên / diện tích).</summary>
+        public bool Invisible { get; set; }
+
         /// <summary>Kiểu chữ (Text style; rỗng = theo chuẩn chung hoặc Arial).</summary>
         public string TextStyle { get; } = string.Empty;
 
@@ -356,7 +359,9 @@ namespace TPArch.Core.Project
                 numbers.AddRange(Fills.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
                 numbers.AddRange(HatchLoops.SelectMany(f => f.SelectMany(p => new[] { p.X, p.Y })));
                 numbers.AddRange(Attributes.SelectMany(a => new[] { a.Position.X, a.Position.Y, a.Height, a.Centered ? 1.0 : 0.0 }));
-                string tags = string.Join(",", Attributes.Select(a => a.Tag));
+                // Kiểu chữ / hệ số rộng của ATTDEF (25/11): đổi chỉ kiểu chữ (vd. tên phòng đậm) cũng ra định nghĩa mới — không dùng lại block cũ với kiểu chữ cũ.
+                numbers.AddRange(Attributes.Where(a => Math.Abs(a.WidthFactor - 1.0) > 1e-9).Select(a => a.WidthFactor));
+                string tags = string.Join(",", Attributes.Select(a => a.TextStyle.Length > 0 ? a.Tag + "@" + a.TextStyle : a.Tag));
                 return DeploySymbolKinds.Prefix(Kind) + DeployFingerprint.Of(Kind, string.Empty, numbers, tags).Substring(0, 8);
             }
         }
@@ -1784,7 +1789,7 @@ namespace TPArch.Core.Project
             obstacles.Add(new[] { at - hw, at + new Vector2(hw.X, -hw.Y), at + hw, at + new Vector2(-hw.X, hw.Y) });
         }
 
-        /// <summary>Khối chữ tag phòng (rộng, cao) — theo cùng bố cục với tag trên mặt bằng gốc.</summary>
+        /// <summary>Khối chữ tag phòng (rộng, cao) — theo cùng bố cục với tag trên mặt bằng gốc (dòng ẩn vẫn giữ chỗ — bật lại không phải xếp lại).</summary>
         private static (double Width, double Height) RoomTagSize(Room room, double t)
         {
             IReadOnlyList<string> lines = RoomRules.TagLines(room);
@@ -1795,8 +1800,8 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Tag phòng GIỐNG HỆT tag trên mặt bằng gốc (người dùng 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau"): cùng thuộc tính TEN_PHONG / DIEN_TICH /
-        /// COS, cùng chữ (<see cref="RoomRules.TagLines"/>), cùng bố cục (<see cref="InteriorObjects.TagLayout"/>) — chỉ cỡ chữ <paramref name="t"/> theo tỷ lệ hình. Không
+        /// Tag phòng GIỐNG HỆT tag trên mặt bằng gốc (người dùng 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau"): cùng thuộc tính TEN_PHONG (đậm) /
+        /// DIEN_TICH (tag v2 25/11 — cos mặt bằng là ký hiệu riêng), cùng chữ (<see cref="RoomRules.TagLines"/>), cùng bố cục (<see cref="InteriorObjects.TagLayout"/>) — chỉ cỡ chữ <paramref name="t"/> theo tỷ lệ hình. Không
         /// <paramref name="level"/> → dòng cos để trống. Tâm khối chữ tại <paramref name="at"/>.
         /// </summary>
         public static DeploySymbol RoomTagSymbol(Vector2 at, Room room, double t, bool level, DeploySource source)
@@ -1814,10 +1819,15 @@ namespace TPArch.Core.Project
             }
 
             List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(t, RoomAttributeTags.Visible.Count);
+            IReadOnlyCollection<string> hidden = RoomAttributeTags.HiddenLines(room); // nút mắt mini panel phòng — Đồng bộ mọi hình (spec câu 23)
             for (int i = 0; i < RoomAttributeTags.Visible.Count && i < layout.Count; i++)
             {
                 (string tag, string prompt) = RoomAttributeTags.Visible[i];
-                symbol.Attributes.Add(new DeployAttribute(tag, prompt, values.TryGetValue(tag, out string? value) ? value : string.Empty, new Vector2(0, layout[i].OffsetY), layout[i].Height));
+                symbol.Attributes.Add(new DeployAttribute(tag, prompt, values.TryGetValue(tag, out string? value) ? value : string.Empty, new Vector2(0, layout[i].OffsetY),
+                    layout[i].Height, textStyle: RoomAttributeTags.StyleOf(tag))
+                {
+                    Invisible = hidden.Contains(tag),
+                });
             }
 
             return symbol;

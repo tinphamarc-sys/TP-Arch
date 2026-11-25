@@ -35,15 +35,37 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
-        public void Tag_Layout_Centres_Three_Lines_On_Label()
+        public void Tag_Layout_Centres_Name_And_Area_On_Label()
         {
-            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(100);
+            // Tag v2 (người dùng 25/11): tên 2,5 mm giấy (250 ở 1/100), diện tích 2,0 mm giấy, cụm chữ giữa điểm tag.
+            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(250);
 
-            Assert.Equal(3, layout.Count);
-            Assert.Equal(120, layout[0].Height, 6);
+            Assert.Equal(2, layout.Count);
+            Assert.Equal(250, layout[0].Height, 6);
+            Assert.Equal(200, layout[1].Height, 6);
             double top = layout[0].OffsetY + (layout[0].Height / 2);
-            double bottom = layout[2].OffsetY - (layout[2].Height / 2);
+            double bottom = layout[1].OffsetY - (layout[1].Height / 2);
             Assert.Equal(top, -bottom, 6);
+            Assert.Equal(2, RoomAttributeTags.Visible.Count);
+            Assert.Contains(RoomAttributeTags.Hidden, h => h.Tag == RoomAttributeTags.Level); // cos sàn vẫn là thuộc tính (ẩn) cho đối tác / bảng
+            Assert.Equal("Arial Bold", RoomAttributeTags.StyleOf(RoomAttributeTags.Name));
+            Assert.Equal("arialbd.ttf", RoomAttributeTags.FontFor(RoomAttributeTags.NameStyle));
+            Assert.Equal("arial.ttf", RoomAttributeTags.FontFor(RoomAttributeTags.StyleOf(RoomAttributeTags.AreaLine)));
+        }
+
+        [Fact]
+        public void Hidden_Lines_Follow_Room_Flags_And_Block_Name_Changes_For_V2()
+        {
+            Room room = MakeRoom();
+            Assert.Empty(RoomAttributeTags.HiddenLines(room));
+            room.TagHideArea = true;
+            Assert.Equal(new[] { RoomAttributeTags.AreaLine }, RoomAttributeTags.HiddenLines(room));
+            room.TagHideName = true;
+            Assert.Equal(2, RoomAttributeTags.HiddenLines(room).Count);
+            Room copy = TPArch.Core.Persistence.JsonCodec.Deserialize<Room>(TPArch.Core.Persistence.JsonCodec.Serialize(room));
+            Assert.True(copy.TagHideName && copy.TagHideArea);
+            TPArch.Core.Project.DeploySymbol tag = TPArch.Core.Project.RoomDeployRules.RoomTagSymbol(TPArch.Core.Geometry.Vector2.Zero, room, 250, true, default);
+            Assert.All(tag.Attributes, x => Assert.True(x.Invisible)); // hình triển khai ẩn theo phòng (Đồng bộ)
         }
 
         [Fact]
@@ -52,7 +74,7 @@ namespace TPArch.Core.Tests.Interior
             Dictionary<string, string> values = InteriorObjects.RoomValues(MakeRoom());
 
             Assert.Equal("PHÒNG NGỦ", values[RoomAttributeTags.Name]);
-            Assert.Contains("12.00 m²", values[RoomAttributeTags.AreaLine]);
+            Assert.Equal("12.00 m²", values[RoomAttributeTags.AreaLine]); // v2: chỉ diện tích (số phòng ở thuộc tính ẩn)
             Assert.Equal("P1", values[RoomAttributeTags.Number]);
             Assert.Equal("3000", values[RoomAttributeTags.CeilingHeight]);
         }

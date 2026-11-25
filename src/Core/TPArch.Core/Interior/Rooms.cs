@@ -127,6 +127,14 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "corniceHeight", Order = 21, EmitDefaultValue = false)]
         public double CorniceHeight { get; set; }
 
+        /// <summary>Ẩn dòng tên trên tag (nút mắt mini panel phòng — mọi hình; thuộc tính vẫn có, chỉ ẩn).</summary>
+        [DataMember(Name = "tagHideName", Order = 22, EmitDefaultValue = false)]
+        public bool TagHideName { get; set; }
+
+        /// <summary>Ẩn dòng diện tích trên tag.</summary>
+        [DataMember(Name = "tagHideArea", Order = 23, EmitDefaultValue = false)]
+        public bool TagHideArea { get; set; }
+
         public IReadOnlyList<Vector2> Points => Boundary.Select(v => new Vector2(v.X, v.Y)).ToList();
 
         public Vector2 Label
@@ -409,7 +417,7 @@ namespace TPArch.Core.Interior
             return "P" + (max + 1).ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Ba dòng tag: "PHÒNG NGỦ", "P2 · 12.50 m²", "+0.000".</summary>
+        /// <summary>Chữ tag: "PHÒNG NGỦ", "12.50 m²", "+0.000" — 2 dòng đầu hiện trên tag (v2, 25/11); cos hiện bằng ký hiệu cos mặt bằng riêng.</summary>
         public static IReadOnlyList<string> TagLines(Room room)
         {
             string cos = (room.FloorElevation >= 0 ? "+" : "−") + (Math.Abs(room.FloorElevation) / 1000).ToString("0.000", CultureInfo.InvariantCulture);
@@ -417,7 +425,7 @@ namespace TPArch.Core.Interior
             return new[]
             {
                 room.Name.ToUpperInvariant(),
-                (room.Number.Length > 0 ? room.Number + " · " : string.Empty) + area,
+                area,
                 cos,
             };
         }

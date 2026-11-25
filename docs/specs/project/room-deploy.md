@@ -743,6 +743,30 @@ Chặng con:
    **Lỗi ô tô cos tròn** (25/11, ảnh: hai "đốm" xám tràn ra ngoài vòng): bộ vẽ hatch gộp dây cung thành cung bằng sai số 0,6 mm (mm thật), mà ký hiệu vẽ theo mm GIẤY
    (vòng trong R1,667) → cả tâm quạt cũng "nằm trên cung", vòng bị gộp sai. Sửa gốc: `AppendHatch(…, arcTolerance)`, vùng tô ký hiệu dùng 0,01 → ô quạt = tâm + cung 90°
    thật (test so diện tích = ¼ vòng trong). Ký hiệu hướng nhìn không đổi (vòng R3,5 vẫn gộp đúng, hình thoi giữ cạnh thẳng). F 1013.
+23. **Tag phòng v2, cos mặt bằng, mini panel viền, đường cắt theo ký hiệu, sửa cấu kiện trên hình** (người dùng 25/11, 2 ảnh mặt bằng phòng 1/100 + 7 mục; mục 1 = lỗi ô tô
+   cos tròn — xong ở câu 22; mục 7 = quy tắc chung → AGENTS.md mục 32). Lời người dùng: "Tên phòng 1 dòng size 250 in đậm, dưới tên phòng là diện tích m2, tên phòng và
+   diện tích là block att, click vào có minitab, có thể ẩn diện tích hoặc ẩn tên phòng. Dưới tên phòng căn giữa là kí hiệu cote mặt bằng. Khi chọn vào đường bao trích
+   đoạn có minitab … ẩn hiện phần tên phòng và cote, điều chỉnh tỉ lệ … riêng của trích đoạn (khác với tỉ lệ khung tên). Khi chọn vào mặt bằng hoặc mặt cắt trích đoạn có
+   thể sửa được các cấu kiện luôn như tường sàn dầm, cửa, đà, lanh tô … bằng minitab. Khi move kí hiệu cắt trên các mặt bằng thì mặt cắt cũng tự bim lại". Hỏi 8 câu:
+   | Câu | Chốt |
+   | --- | --- |
+   | Tag phòng mới áp ở đâu | **Mọi nơi, đồng bộ** (mục 31): mặt bằng gốc + mặt bằng triển khai cùng block, cùng bố cục; ẩn tên / diện tích theo Đồng bộ (phòng) \| Riêng (hình) |
+   | Cỡ chữ | Tên phòng 1 dòng, chữ HOA, **đậm** (kiểu chữ Arial Bold), **2,5 mm giấy** (250 ở 1/100); diện tích "20.70 m²" **2,0 mm giấy** chữ thường |
+   | Cos dưới tên | **Block cos riêng, mẫu tròn chia 4** (cùng block + mini panel cos câu 22 — đây là C2 phần mặt bằng), căn giữa dưới diện tích, dời riêng được |
+   | Dời ký hiệu → mặt cắt | **Cắt qua tâm ký hiệu**: đường cắt mặt cắt A–D song song cạnh nhìn, đi qua tâm ký hiệu hướng nhìn; MOVE / grip ký hiệu → sau lệnh vẽ lại mặt cắt (thay cách cũ: luôn cắt ở nửa chiều sâu phòng) |
+   | Tỷ lệ riêng của hình | **Phóng như trích đoạn** (B6c3c): hình vẽ ở tỷ lệ riêng trong khung tỷ lệ khác, chữ / dim / ký hiệu theo tỷ lệ hình, số dim đúng thật (DIMLFAC) |
+   | Ẩn / hiện trên panel viền | **Tag phòng (tên + diện tích)** và **cos mặt bằng** — riêng hình đó (không có dim / hướng nhìn) |
+   | Sửa cấu kiện trên hình | **Sửa thẳng mô hình**: bấm cấu kiện trên hình triển khai → CÙNG mini panel như trên mặt bằng gốc; đổi số → mô hình đổi, mọi hình vẽ lại |
+   | Làm loại nào trước | **Cửa + lanh tô** (kiểu, rộng, cao, bậu, lanh tô cao / gối), rồi tường, dầm, sàn |
+   Chặng: **R1** tag phòng v2 (2 dòng, đậm, ẩn tên / diện tích — mini panel phòng + Đồng bộ \| Riêng trên hình) · **R2** cos mặt bằng dưới tag (C2a) · **R3** mini panel viền mặt
+   bằng phòng: ẩn / hiện tag + cos, tỷ lệ riêng phóng như trích đoạn · **R4** đường cắt qua tâm ký hiệu hướng nhìn · **R5** bấm cửa / lanh tô trên hình triển khai → mini panel
+   cửa sửa mô hình · **R6** tường, dầm, sàn.
+   **R1 đã làm (25/11):** `RoomAttributeTags.Visible` = TEN_PHONG (kiểu chữ "Arial Bold" / arialbd.ttf) + DIEN_TICH ("20.70 m²" — số phòng chỉ còn ở thuộc tính ẩn SO_PHONG);
+   COS chuyển sang thuộc tính ẩn. `TagLayout`: tên = cỡ chữ tầng (2,5 mm giấy × tỷ lệ), diện tích 0,8 ×, khe 0,4 ×. Block tag tên mới (`v2|` trong băm) → tag cũ đổi block ở lần
+   cập nhật phòng sau (TPA_ROOM_UPDATE / ⟳). Ô chữ kéo grip được (`LockPositionInBlock = false`), chỗ đã kéo giữ khi vẽ lại. Phòng có cờ `tagHideName` / `tagHideArea` (nút
+   mắt trên mini panel phòng, cạnh ô tên / dòng diện tích) → `AttributeReference.Invisible` trên tag mặt bằng gốc + tag mọi bộ triển khai (kể cả tag đã dời tay —
+   `RefreshKeptRoomTags`); ẩn / hiện đổi bằng Properties được đọc ngược vào cờ (`RoomRenderer.AdoptVisibility`). Tên block ký hiệu tính cả kiểu chữ / hệ số rộng. Dấu
+   `|tagv2`. Riêng từng hình (ẩn tag cả hình) → R3. F 1014–1018.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

@@ -304,7 +304,15 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   dưới tên, mini panel viền trích đoạn (ẩn / hiện tên + cos, tỷ lệ riêng), sửa cấu kiện ngay trên hình triển khai, dời ký hiệu cắt → mặt cắt cắt lại = chức năng mới →
   hỏi người dùng từng câu (ghi vào spec room-deploy câu 23+).
 
+## Tag phòng v2 — R1 (25/11)
+- Hỏi 8 câu (2 lượt) cho mục 2–6 → spec room-deploy câu 23, chặng R1–R6.
+- R1: tag 2 dòng (tên Arial Bold 2,5 mm giấy, diện tích 2,0), COS thành thuộc tính ẩn, cờ ẩn tên / diện tích trên phòng + nút mắt mini panel phòng, Invisible trên mọi tag
+  (gốc + triển khai, cả tag đã dời tay); đọc ngược ẩn / hiện đổi bằng Properties. Bộ soát AutoCAD: UpgradeOpen trên thuộc tính đã mở ghi (sửa: mở ForWrite), đè ẩn / hiện
+  của đối tác (sửa: AdoptVisibility), tag giữ không nhận ẩn (sửa: RefreshKeptRoomTags), băm tên block thiếu kiểu chữ (sửa). Bộ soát UI: nút mắt lệch 3 px (sửa).
+- 1421 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD (F 1014–1018).
+
 ## Việc tiếp theo
+- R2 cos mặt bằng dưới tag (C2a) → R3 mini panel viền → R4 đường cắt qua tâm ký hiệu → R5 cửa / lanh tô → R6 tường / dầm / sàn
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).

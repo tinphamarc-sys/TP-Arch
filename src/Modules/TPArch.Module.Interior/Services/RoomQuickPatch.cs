@@ -21,6 +21,11 @@ namespace TPArch.Module.Interior.Services
 
         public bool Delete { get; set; }
 
+        /// <summary>Ẩn dòng tên / diện tích trên tag (nút mắt — mọi hình của phòng, spec room-deploy câu 23).</summary>
+        public bool? HideName { get; set; }
+
+        public bool? HideArea { get; set; }
+
         internal void ApplyTo(Room room, bool single)
         {
             if (Name != null && Name.Trim().Length > 0)
@@ -44,6 +49,16 @@ namespace TPArch.Module.Interior.Services
             if (CeilingHeight.HasValue && CeilingHeight.Value > 0)
             {
                 room.CeilingHeight = CeilingHeight.Value;
+            }
+
+            if (HideName.HasValue)
+            {
+                room.TagHideName = HideName.Value;
+            }
+
+            if (HideArea.HasValue)
+            {
+                room.TagHideArea = HideArea.Value;
             }
         }
     }
