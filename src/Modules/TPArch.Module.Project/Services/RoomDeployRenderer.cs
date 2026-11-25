@@ -721,7 +721,7 @@ namespace TPArch.Module.Project.Services
                 Vector2 end = note.TextAt + o;
                 if (kept.TryGetValue(baseKey + "/T", out long textHandle))
                 {
-                    end = FollowNoteText(textHandle, captured) ?? end;
+                    end = FollowNoteText(textHandle, captured, view, o) ?? end;
                 }
                 else
                 {
@@ -1085,7 +1085,7 @@ namespace TPArch.Module.Project.Services
         /// Chữ ghi chú người dùng đã dời / sửa (giữ chỗ): chữ theo dữ liệu mới TRỪ KHI người dùng đã sửa chữ (so với chữ tool đặt lần trước). Trả đầu ngoài vai theo chỗ chữ đang
         /// nằm (leader nối lại tới đó). null = không đọc được.
         /// </summary>
-        private Vector2? FollowNoteText(long handle, DeployNote note)
+        private Vector2? FollowNoteText(long handle, DeployNote note, RoomViewDrawing view, Vector2 o)
         {
             try
             {
@@ -1093,6 +1093,28 @@ namespace TPArch.Module.Project.Services
                     || !(DeployRepresentation.Read(text) is DeployTag tag))
                 {
                     return null;
+                }
+
+                // Kéo chữ sang phía BÊN KIA chấm (25/11 — "dời chữ ghi chú qua bên cạnh thì tool tự động gióng text chuẩn lại"): đổi canh theo phía mới, đầu ngoài gióng theo cột
+                // phía đó (không đè hàng dim / cos), cao độ chữ giữ chỗ người dùng kéo. Cùng phía → giữ nguyên chỗ (tự do).
+                if (!double.IsNaN(view.NoteLeftColumn) && SideSwitched(text, note.Anchor.X + o.X) is bool toLeft)
+                {
+                    double width = ViewRules.EstimateWidth(text.TextString, text.Height);
+                    double outer = o.X + (toLeft ? Math.Min(view.NoteLeftOuter, view.NoteLeftColumn - width) : Math.Max(view.NoteRightOuter, view.NoteRightColumn + width));
+                    double baseY = (text.HorizontalMode == TextHorizontalMode.TextLeft ? text.Position : text.AlignmentPoint).Y;
+                    text = (DBText)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                    text.VerticalMode = TextVerticalMode.TextBase;
+                    if (toLeft)
+                    {
+                        text.HorizontalMode = TextHorizontalMode.TextLeft;
+                        text.Position = new Point3d(outer, baseY, 0);
+                    }
+                    else
+                    {
+                        text.HorizontalMode = TextHorizontalMode.TextRight;
+                        text.AlignmentPoint = new Point3d(outer, baseY, 0);
+                        text.AdjustAlignment(_db);
+                    }
                 }
 
                 Vector2 end = NoteEnd(text);
@@ -1125,6 +1147,24 @@ namespace TPArch.Module.Project.Services
                 ProjectRuntime.Logger?.Error("Chữ ghi chú " + note.Id + " không đọc được.", ex);
                 return null;
             }
+        }
+
+        /// <summary>Chữ ghi chú nằm phía nào so với chấm: true = vừa sang trái (đang canh phải), false = vừa sang phải (đang canh trái), null = vẫn đúng phía.</summary>
+        private static bool? SideSwitched(DBText text, double anchorX)
+        {
+            Extents3d box;
+            try
+            {
+                box = text.GeometricExtents;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return null;
+            }
+
+            bool justifiedLeft = text.HorizontalMode == TextHorizontalMode.TextLeft;
+            bool nowLeft = (box.MinPoint.X + box.MaxPoint.X) / 2 < anchorX;
+            return nowLeft == justifiedLeft ? (bool?)null : nowLeft;
         }
 
         /// <summary>

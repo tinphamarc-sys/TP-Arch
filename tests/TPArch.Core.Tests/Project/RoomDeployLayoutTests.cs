@@ -573,6 +573,11 @@ namespace TPArch.Core.Tests.Project
             double cosRight = a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Max(y => y.At.X + y.ScaledBounds().Max.X);
             Assert.True(ceiling.TextAt.X - ViewRules.EstimateWidth(ceiling.Text, ceiling.Height) > cosRight - 1e-6);
             Assert.Equal(ceiling.TextAt.X, wall.TextAt.X, 6); // cùng cột
+            // Cột ghi chú của hình (người dùng dời chữ sang phía bên kia → tool gióng lại theo cột đó): đầu ngoài mỗi cột = đầu ngoài các ghi chú phía đó, mép trong ngoài dim / cos.
+            Assert.Equal(floor.TextAt.X, a.NoteLeftOuter, 6);
+            Assert.Equal(ceiling.TextAt.X, a.NoteRightOuter, 6);
+            Assert.True(a.NoteLeftOuter < a.NoteLeftColumn && a.NoteRightOuter > a.NoteRightColumn);
+            Assert.True(double.IsNaN(View(RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false, ShowDims = false }), "A").NoteLeftColumn) == false);
 
             // Cột phải: trần trên, tường dưới, cách nhau ≥ 2,4 cỡ chữ; dòng chữ trần không trùng vạch cos trần.
             Assert.True(ceiling.TextAt.Y - wall.TextAt.Y >= 2.4 * ceiling.Height - 1e-6);

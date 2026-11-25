@@ -275,7 +275,12 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   AlignmentPoint) → sửa đọc Position; đồng bộ có thể lặp → xét "rời leader" theo chỗ nhớ của chữ + ghi lại chỗ nhớ chữ đã sửa không còn trong hình; mở ghi trên layer khóa;
   mũi tên đặc = kiểu dim riêng; EvaluateLeader sau khi dời đỉnh; cờ "chỉ ghi chú" ở bộ theo dõi. +1 test sửa (1412 xanh), build 2021 / 2025 xanh. KHÔNG chạy AutoCAD.
 
+## Gióng chữ ghi chú khi đổi phía + hỏi ký hiệu cos (25/11)
+- Chữ ghi chú kéo sang phía bên kia → đổi canh + gióng đầu ngoài theo cột (spec câu 21). Ký hiệu cos: hỏi 3 câu (cả 3 nơi đồng bộ / tròn mặt bằng + tam giác mặt cắt /
+  mẫu · tên · số cos gõ tay · phía · Đồng bộ|Riêng) — spec câu 22.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–1003.
+- Ký hiệu cos C1 (mặt cắt phòng), C2 (mặt bằng / mặt cắt công trình).
+- Người dùng thử F 886–1004.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

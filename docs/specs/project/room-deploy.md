@@ -713,6 +713,16 @@ Chặng con:
    - Giữ điểm bắt như trích đoạn: kéo chữ (grip / MOVE) → sau lệnh tool nối lại đầu ngoài leader tới chữ (`NotesDisconnected` theo chỗ nhớ của chữ, cờ "chỉ ghi chú" riêng
      ở bộ theo dõi — nhẹ); kéo đỉnh leader → giữ, chấm vẫn theo cấu kiện trừ khi đã kéo chấm. Mini panel áp lên cả chữ + leader.
    Dấu `|matcat2511e`. Chưa thử AutoCAD: F 997–1003.
+21. **Dời chữ ghi chú sang phía bên kia** (người dùng 25/11: "nâng cấp có thể dời chữ ghi chú qua bên cạnh thì tool tự động gióng text chuẩn lại"): chữ kéo qua phía bên kia
+   điểm chấm → ngay sau lệnh tool đổi canh (trái ↔ phải) và gióng đầu ngoài theo cột phía mới (`RoomViewDrawing.NoteLeftColumn / NoteRightColumn / NoteLeftOuter /
+   NoteRightOuter`; chữ không đè hàng dim / cos), cao độ chữ giữ chỗ người dùng kéo, leader nối lại. Cùng phía → giữ nguyên chỗ (tự do, mục 29). F 1004.
+22. **Ký hiệu cao độ (cos) — mini panel + mẫu** (người dùng 25/11, ảnh block "level_elev": ◐ tròn chia 4 ở mặt bằng, ▽ tam giác ở mặt cắt; số cos trên vạch, tên "TẦNG 1"
+   dưới vạch; "hãy tận dụng những kí hiệu tool đã viết trước đó"). Hỏi 3 câu:
+   | Câu | Chốt |
+   | --- | --- |
+   | Phạm vi | **Cả 3 nơi, đồng bộ** (mục 31): Ghi cos / khung mặt bằng tầng, mặt cắt / mặt đứng công trình, mặt cắt phòng của bộ triển khai — cùng block, cùng mini panel. Làm theo chặng: C1 mặt cắt phòng + mẫu; C2 mặt bằng / mặt cắt công trình |
+   | Mẫu mặc định | **Mặt bằng = tròn chia 4, mặt cắt / mặt đứng = tam giác ▽**; block có thuộc tính COS (trên vạch) + TEN (dưới vạch), mm giấy × tỷ lệ; đổi được sang mẫu khác hoặc ký hiệu tự vẽ (thư viện `TPA_LEVELMARK_NEW`) |
+   | Mini panel | **Mẫu · Tên dưới vạch (tự = tên tầng, gõ được, ẩn / hiện) · Số cos (tự theo mô hình, GÕ TAY được — vd. "+3.550 (TCN)") · Phía (trái / phải) · [Đồng bộ \| Riêng]** |
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

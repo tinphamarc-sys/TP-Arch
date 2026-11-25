@@ -28,7 +28,7 @@
 - Mặt bằng phòng và mặt cắt có dim đủ 4 phía; dim cửa khi tường có vữa đúng số của cửa (900, không còn 915); bê tông nằm trên gạch, gạch nằm trên vữa.
 - Mặt cắt: tường không có dầm bên trên vẽ lên tới đáy sàn; ghi chú tường thấy luôn có; leader ghi chú như ký hiệu trích đoạn (chữ trên vai, sàn / trần gãy vuông góc); bỏ lanh tô nét đứt ở tường thấy.
 - Bấm một ghi chú vật liệu trên mặt cắt → bảng nhỏ: sửa chữ (ghi luôn vào ô hoàn thiện của phòng, hoặc Riêng cho ghi chú đó), chọn / lưu mẫu ghi chú của bạn, đổi đầu leader (chấm, mũi tên, gạch) và dáng (thẳng, vuông góc).
-- Mặt cắt: bỏ cos trần và dim dầm; có nét thấy má cửa ở chỗ tường cắt qua cửa sổ; kéo chữ ghi chú thì leader tự nối lại.
+- Mặt cắt: bỏ cos trần và dim dầm; có nét thấy má cửa ở chỗ tường cắt qua cửa sổ; kéo chữ ghi chú thì leader tự nối lại; kéo chữ sang phía bên kia thì chữ tự canh lại theo cột phía đó.
 - Tầng chưa có dầm: triển khai phòng tự thêm dầm 200×400 theo trục lưới qua phòng (sửa / xóa được như dầm thường).
 - Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
 - Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).

@@ -1085,6 +1085,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1001 | Kéo grip chữ ghi chú trần (hoặc MOVE) | Ngay sau lệnh, đầu ngoài leader tự nối tới chữ; chữ ở nguyên chỗ bạn kéo; Ctrl+Z một lần về như cũ |
 | 1002 | Kéo đỉnh gãy của leader sàn, bấm ⟳ | Giữ chỗ bạn kéo; đổi cao trần → đầu chấm trần đi theo |
 | 1003 | Mini panel: Đầu leader = Mũi tên → rồi lại Chấm tròn | Mũi tên đặc đúng; về chấm thì chấm cỡ như cũ (không to ra) |
+| 1004 | Kéo chữ ghi chú trần (cột phải) sang bên trái của điểm chấm, nhả chuột | Ngay sau lệnh: chữ đổi sang canh trái, đầu ngoài gióng thẳng với các ghi chú cột trái (không đè hàng dim), cao độ chữ giữ chỗ bạn kéo, leader nối lại; kéo trong cùng phía thì chữ ở nguyên chỗ |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

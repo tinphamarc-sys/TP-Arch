@@ -621,6 +621,18 @@ namespace TPArch.Core.Project
         /// <summary>Ghi chú vật liệu hoàn thiện (Multileader) — mặt cắt (25/11).</summary>
         public List<DeployNote> Notes { get; } = new List<DeployNote>();
 
+        /// <summary>
+        /// Cột ghi chú (25/11 — người dùng dời chữ sang phía bên kia → tool gióng lại theo cột phía đó): mép trong cột trái / phải (chữ không vượt vào) và đầu ngoài vai đang dùng
+        /// của mỗi cột (cột chưa có ghi chú → theo chữ dài nhất của hình). NaN = hình không có ghi chú.
+        /// </summary>
+        public double NoteLeftColumn { get; set; } = double.NaN;
+
+        public double NoteRightColumn { get; set; } = double.NaN;
+
+        public double NoteLeftOuter { get; set; } = double.NaN;
+
+        public double NoteRightOuter { get; set; } = double.NaN;
+
         public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
 
         public List<DeployPolyline> Polylines { get; } = new List<DeployPolyline>();
@@ -3451,6 +3463,12 @@ namespace TPArch.Core.Project
 
             double middle = (x0 + x1) / 2;
             var source = new DeploySource("room", room.Id);
+            double longestAll = items.Select(n => ViewRules.EstimateWidth(deploy?.Note(view.Key, n.Id) is DeployNoteSetting own && own.Text.Length > 0 ? own.Text : n.Text, t))
+                .DefaultIfEmpty(0).Max();
+            view.NoteLeftColumn = leftColumn;
+            view.NoteRightColumn = rightColumn;
+            view.NoteLeftOuter = leftColumn - longestAll;
+            view.NoteRightOuter = rightColumn + longestAll;
             foreach (bool left in new[] { true, false })
             {
                 // Cao độ vai: trần đi xuống (dưới dải cos trần), sàn đi LÊN vào phòng (không xuyên sàn bê tông), tường thấy = ngang điểm chấm.
@@ -3463,6 +3481,17 @@ namespace TPArch.Core.Project
                 List<string> texts = side.Select(n => deploy?.Note(view.Key, n.Id) is DeployNoteSetting own && own.Text.Length > 0 ? own.Text : n.Text).ToList();
                 double longest = texts.Select(x => ViewRules.EstimateWidth(x, t)).DefaultIfEmpty(0).Max();
                 double outer = left ? leftColumn - longest : rightColumn + longest;
+                if (side.Count > 0)
+                {
+                    if (left)
+                    {
+                        view.NoteLeftOuter = outer;
+                    }
+                    else
+                    {
+                        view.NoteRightOuter = outer;
+                    }
+                }
                 for (int i = 0; i < side.Count; i++)
                 {
                     // Thiết lập riêng (mini panel): chữ riêng, dáng, đầu leader.
