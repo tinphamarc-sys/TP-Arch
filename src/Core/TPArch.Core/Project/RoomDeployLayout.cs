@@ -157,12 +157,13 @@ namespace TPArch.Core.Project
     }
 
     /// <summary>
-    /// Ghi chú vật liệu hoàn thiện trên mặt cắt (25/11 — người dùng chốt: Multileader, một leader một dòng, chữ ra ngoài viền theo phía gần điểm chỉ): đầu chấm ở
-    /// <see cref="Anchor"/> trên cấu kiện, chữ ở <see cref="TextAt"/> (cột ngoài viền; <see cref="Left"/> = cột trái, chữ căn phải). Toạ độ hình.
+    /// Ghi chú vật liệu hoàn thiện trên mặt cắt (25/11 — người dùng chốt: Multileader, một leader một dòng, chữ ra ngoài viền theo phía gần điểm chỉ; giống leader ký hiệu trích
+    /// đoạn: chữ NẰM TRÊN vai ngang, trần / sàn móc vuông góc, tường thấy móc thẳng): chấm ở <see cref="Anchor"/>, gãy ở <see cref="Elbow"/> (null = thẳng), vai ngang ở cao độ
+    /// <see cref="TextAt"/>.Y tới cột chữ <see cref="TextAt"/>.X (cột ngoài viền; <see cref="Left"/> = cột trái, chữ căn phải). Toạ độ hình.
     /// </summary>
     public sealed class DeployNote
     {
-        public DeployNote(string id, string text, Vector2 anchor, Vector2 textAt, bool left, double height, DeploySource source)
+        public DeployNote(string id, string text, Vector2 anchor, Vector2 textAt, bool left, double height, DeploySource source, Vector2? elbow = null)
         {
             Id = id ?? string.Empty;
             Text = text ?? string.Empty;
@@ -171,7 +172,11 @@ namespace TPArch.Core.Project
             Left = left;
             Height = height;
             Source = source;
+            Elbow = elbow;
         }
+
+        /// <summary>Điểm gãy vuông góc (thẳng đứng từ chấm, rồi ngang ra cột chữ); null = leader thẳng.</summary>
+        public Vector2? Elbow { get; }
 
         /// <summary>Khóa ổn định trong hình: <see cref="RoomDeployRules.NoteCeiling"/> / <see cref="RoomDeployRules.NoteWall"/> / <see cref="RoomDeployRules.NoteFloor"/>.</summary>
         public string Id { get; }
@@ -181,7 +186,7 @@ namespace TPArch.Core.Project
         /// <summary>Điểm chấm đầu leader (trên cấu kiện).</summary>
         public Vector2 Anchor { get; }
 
-        /// <summary>Điểm bám chữ (giữa dòng; cột phải = mép trái chữ, cột trái = mép phải chữ).</summary>
+        /// <summary>Điểm đầu dòng chữ trên vai (chân chữ ngay trên vai; cột phải = mép trái chữ, cột trái = mép phải chữ).</summary>
         public Vector2 TextAt { get; }
 
         public bool Left { get; }
@@ -1718,19 +1723,20 @@ namespace TPArch.Core.Project
             }
 
             // Thứ tự từ tường ra (ADR-0022 câu 5, người dùng nhắc lại 24/11): viền (đường bao) → hàng dim 1 cách 1d → mỗi hàng +1d → đầu nét trục cách hàng ngoài cùng ½d (24/11) → bóng.
-            // d = 7 mm giấy. Hàng: chi tiết → trục → tổng (quy tắc dim tự động 24/10); 2 trục → chỉ 2 hàng. Chỉ phía dưới + trái.
-            (int bottomRows, int leftRows) = (0, 0);
+            // d = 7 mm giấy. Hàng: chi tiết → trục → tổng (quy tắc dim tự động 24/10); 2 trục → chỉ 2 hàng. Đủ 4 phía (25/11); bóng trục ở dưới + trái.
+            (int bottomRows, int leftRows, int topRows, int rightRows) = (0, 0, 0, 0);
             if (deploy.ShowDims && main)
             {
                 (List<double> axisU, List<double> axisV) = AxisStations(input.Grid, u, v, o, a0, b0, a1, b1, clipPath);
-                (bottomRows, leftRows) = PlanDims(view, input, analysis, u, v, o, a0, b0, spacing, spacing, spacing, t, axisU, axisV);
+                (bottomRows, leftRows, topRows, rightRows) = PlanDims(view, input, analysis, u, v, o, a0, b0, a1, b1, spacing, spacing, t, axisU, axisV);
             }
 
             // Trục: bóng ngoài hàng dim. Block nhóm: nét trục trong đường bao nằm trong block TRUC — chỉ vẽ đoạn từ đường bao ra; vẽ nét: cả trục trong khung.
             if (input.Grid != null)
             {
                 // Đầu nét trục cách hàng dim ngoài cùng ½ khoảng hàng (người dùng 24/11 — như dim tự động BubbleGap 0,5 × dimspace); không dim → ½ khoảng từ viền.
-                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, spacing * (bottomRows + 0.5), spacing * (leftRows + 0.5), scale, clipPath, grouped);
+                PlanAxes(view, input.Grid, u, v, o, a0, b0, a1, b1, spacing * (bottomRows + 0.5), spacing * (leftRows + 0.5), scale, clipPath, grouped,
+                    topRows > 0 ? spacing * (topRows + 0.5) : 0, rightRows > 0 ? spacing * (rightRows + 0.5) : 0);
             }
 
             // Viền (24/11): ĐÚNG đường bao cắt, nét y hệt nét đứt bao phòng mặt bằng gốc (layer, kiểu nét, màu, bo góc, cách tường) — chỉ độ dày + khoảng hở nét đổi theo
@@ -1825,11 +1831,11 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Dim phía dưới + phía trái; hàng đầu cách khung <paramref name="bottomGap"/> / <paramref name="leftGap"/>, các hàng cách nhau <paramref name="spacing"/>. Trả số hàng
-        /// mỗi phía.
+        /// Dim ĐỦ 4 PHÍA (người dùng 25/11: "cả mặt bằng và mặt cắt đều có dim đủ 4 hướng xung quanh"): mỗi phía chi tiết (dày tường tới mặt vữa · thông thủy · cửa trên cạnh phía
+        /// đó) → trục → tổng; hàng đầu cách khung <paramref name="gap"/>, các hàng cách nhau <paramref name="spacing"/>. Trả số hàng mỗi phía (dưới, trái, trên, phải).
         /// </summary>
-        private static (int Bottom, int Left) PlanDims(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, Vector2 u, Vector2 v, Vector2 o, double a0, double b0,
-            double bottomGap, double leftGap, double spacing, double t, IReadOnlyList<double> axisU, IReadOnlyList<double> axisV)
+        private static (int Bottom, int Left, int Top, int Right) PlanDims(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, Vector2 u, Vector2 v, Vector2 o,
+            double a0, double b0, double a1, double b1, double gap, double spacing, double t, IReadOnlyList<double> axisU, IReadOnlyList<double> axisV)
         {
             List<(double A, double B)> roomAb = analysis.Points.Select(p => ((p - o).Dot(u), (p - o).Dot(v))).ToList();
             double ra0 = roomAb.Min(p => p.A);
@@ -1839,49 +1845,51 @@ namespace TPArch.Core.Project
             List<Polyline2Shape> shapes = WallLines(input);
             List<Segment2> finishes = FinishLines(input);
 
-            // Phía dưới (theo u): dày tường trái / phải + cửa trên cạnh dưới. Tường có lớp vữa → dim tới MẶT LỚP VỮA, không tới lõi (người dùng 24/11): mép trong = biên phòng
-            // (mặt lõi) lùi vào phòng đúng bề dày vữa; mép ngoài = nét ngoài cùng (vữa ngoài nếu có).
+            // Theo u (dưới / trên): dày tường trái / phải + cửa trên cạnh phía đó. Tường có lớp vữa → dim tới MẶT LỚP VỮA, không tới lõi (người dùng 24/11): mép trong = biên
+            // phòng (mặt lõi) lùi vào phòng đúng bề dày vữa; mép ngoài = nét ngoài cùng (vữa ngoài nếu có).
             double leftOuter = ra0 - LayerDepth(shapes, o + (u * ra0) + (v * ((rb0 + rb1) / 2)), -u);
             double rightOuter = ra1 + LayerDepth(shapes, o + (u * ra1) + (v * ((rb0 + rb1) / 2)), u);
             double leftInner = ra0 + FinishInset(finishes, o + (u * ra0) + (v * ((rb0 + rb1) / 2)), u);
             double rightInner = ra1 - FinishInset(finishes, o + (u * ra1) + (v * ((rb0 + rb1) / 2)), -u);
-            var bottomStations = new List<double> { leftOuter, leftInner, rightInner, rightOuter };
-            foreach (RoomOpening op in input.Openings)
-            {
-                Vector2 dir = (op.B - op.A).Normalized();
-                double cb = (op.Center - o).Dot(v);
-                if (Math.Abs(dir.Dot(u)) > 0.9 && cb < rb0 + input.WallMargin + 50)
-                {
-                    bottomStations.Add((op.A - o).Dot(u));
-                    bottomStations.Add((op.B - o).Dot(u));
-                }
-            }
+            var structureU = new List<double> { leftOuter, leftInner, rightInner, rightOuter };
 
-            double row = b0 - bottomGap;
-            int bottom = Rows(view, Distinct(bottomStations), new List<double> { leftOuter, leftInner, rightInner, rightOuter }, axisU, s => (u * s) + (v * row), v * -1, t,
-                analysis.AxisAngle, spacing);
-
-            // Phía trái (theo v).
+            // Theo v (trái / phải).
             double bottomOuter = rb0 - LayerDepth(shapes, o + (v * rb0) + (u * ((ra0 + ra1) / 2)), -v);
             double topOuter = rb1 + LayerDepth(shapes, o + (v * rb1) + (u * ((ra0 + ra1) / 2)), v);
             double bottomInner = rb0 + FinishInset(finishes, o + (v * rb0) + (u * ((ra0 + ra1) / 2)), v);
             double topInner = rb1 - FinishInset(finishes, o + (v * rb1) + (u * ((ra0 + ra1) / 2)), -v);
-            var leftStations = new List<double> { bottomOuter, bottomInner, topInner, topOuter };
-            foreach (RoomOpening op in input.Openings)
+            var structureV = new List<double> { bottomOuter, bottomInner, topInner, topOuter };
+
+            double reach = input.WallMargin + 50;
+            List<double> Stations(List<double> structure, Vector2 along, Vector2 across, Func<double, bool> onSide)
             {
-                Vector2 dir = (op.B - op.A).Normalized();
-                double ca = (op.Center - o).Dot(u);
-                if (Math.Abs(dir.Dot(v)) > 0.9 && ca < ra0 + input.WallMargin + 50)
+                var stations = new List<double>(structure);
+                foreach (RoomOpening op in input.Openings)
                 {
-                    leftStations.Add((op.A - o).Dot(v));
-                    leftStations.Add((op.B - o).Dot(v));
+                    Vector2 dir = (op.B - op.A).Normalized();
+                    if (Math.Abs(dir.Dot(along)) > 0.9 && onSide((op.Center - o).Dot(across)))
+                    {
+                        stations.Add((op.A - o).Dot(along));
+                        stations.Add((op.B - o).Dot(along));
+                    }
                 }
+
+                return Distinct(stations);
             }
 
-            double column = a0 - leftGap;
-            int left = Rows(view, Distinct(leftStations), new List<double> { bottomOuter, bottomInner, topInner, topOuter }, axisV, s => (u * column) + (v * s), u * -1, t,
+            double bottomRow = b0 - gap;
+            double topRow = b1 + gap;
+            double leftColumn = a0 - gap;
+            double rightColumn = a1 + gap;
+            int bottom = Rows(view, Stations(structureU, u, v, cb => cb < rb0 + reach), structureU, axisU, s => (u * s) + (v * bottomRow), v * -1, t,
+                analysis.AxisAngle, spacing);
+            int top = Rows(view, Stations(structureU, u, v, cb => cb > rb1 - reach), structureU, axisU, s => (u * s) + (v * topRow), v, t,
+                analysis.AxisAngle, spacing);
+            int left = Rows(view, Stations(structureV, v, u, ca => ca < ra0 + reach), structureV, axisV, s => (u * leftColumn) + (v * s), u * -1, t,
                 analysis.AxisAngle + (Math.PI / 2), spacing);
-            return (bottom, left);
+            int right = Rows(view, Stations(structureV, v, u, ca => ca > ra1 - reach), structureV, axisV, s => (u * rightColumn) + (v * s), u, t,
+                analysis.AxisAngle + (Math.PI / 2), spacing);
+            return (bottom, left, top, right);
         }
 
         /// <summary>
@@ -2030,7 +2038,7 @@ namespace TPArch.Core.Project
         /// bao cắt, cục bộ) ≠ null → chỉ vẽ đoạn từ đường bao ra đầu nét (phần trong nằm ở block TRUC); trục không cắt đường bao thì bỏ.
         /// </summary>
         private static void PlanAxes(RoomViewDrawing view, GridSystem grid, Vector2 u, Vector2 v, Vector2 o, double a0, double b0, double a1, double b1, double reachBottom,
-            double reachLeft, double scale, IReadOnlyList<Vector2>? clip, bool inBlock = true)
+            double reachLeft, double scale, IReadOnlyList<Vector2>? clip, bool inBlock = true, double reachTop = 0, double reachRight = 0)
         {
             GridLayoutResult layout;
             try
@@ -2055,7 +2063,8 @@ namespace TPArch.Core.Project
                 // Kéo dài trục qua khung ở phía có bóng (dưới / trái), cắt theo khung nới.
                 var longSeg = new Segment2(s.Start - (d * 1e6), s.End + (d * 1e6));
                 double reach = alongV ? reachBottom : reachLeft;
-                Segment2? clipped = PolygonClip.Segment(longSeg, alongV ? a0 : a0 - reach, alongV ? b0 - reach : b0, a1, b1);
+                double farReach = alongV ? reachTop : reachRight; // phía không bóng: nét trục ra ½ khoảng ngoài hàng dim ngoài cùng (dim 4 phía, 25/11)
+                Segment2? clipped = PolygonClip.Segment(longSeg, alongV ? a0 : a0 - reach, alongV ? b0 - reach : b0, alongV ? a1 : a1 + farReach, alongV ? b1 + farReach : b1);
                 if (clipped is null)
                 {
                     continue;
@@ -2083,8 +2092,13 @@ namespace TPArch.Core.Project
                     }
 
                     // Block nhóm: phần trong đường bao nằm ở block TRUC → chỉ đoạn đường bao → đầu nét. Vẽ nét (tầng chưa đóng, 24/11): cả trục trong đường bao.
-                    Vector2 from = inBlock ? entry.Value : NearestCrossing(new Segment2(far, tip), clip) ?? entry.Value;
+                    Vector2 exit = NearestCrossing(new Segment2(far, tip), clip) ?? entry.Value;
+                    Vector2 from = inBlock ? entry.Value : farReach > 0 ? far : exit;
                     (start, end) = (from, tip);
+                    if (inBlock && farReach > 0)
+                    {
+                        view.Lines.Add(new DeployLine(new Segment2(exit, far), DeployStroke.Axis)); // phần ngoài đường bao phía đối diện (qua hàng dim trên / phải)
+                    }
                 }
 
                 view.Lines.Add(new DeployLine(new Segment2(start, end), DeployStroke.Axis));
@@ -2172,7 +2186,7 @@ namespace TPArch.Core.Project
             List<CutRect> cutRects = wallCuts.Select(c => new CutRect(X(c.S1), X(c.S0), Y(c.Y0), Y(c.Y1), c.Material, c.Source, c.Core, c.Role)).ToList();
 
             // Ô cửa bị cắt: khung + kính (cửa sổ) / khuôn + cánh (cửa đi) trên layer cửa; bậu + đầu cửa vào hàng dim chi tiết đứng (25/11).
-            var cutOpeningYs = new List<double>();
+            var cutOpeningYs = new List<(double X, double Y)>(); // theo phía (trái / phải) — dim đứng mỗi bên lấy cửa của tường bên đó
             foreach (OpeningCut cut in openingCuts)
             {
                 var source = new DeploySource("opening", cut.OpeningId);
@@ -2190,8 +2204,9 @@ namespace TPArch.Core.Project
                     }
                 }
 
-                cutOpeningYs.Add(y0);
-                cutOpeningYs.Add(y1);
+                double cx = (X(cut.S1) + X(cut.S0)) / 2;
+                cutOpeningYs.Add((cx, y0));
+                cutOpeningYs.Add((cx, y1));
             }
 
             // Mép ngoài tường cắt (dim dày tường).
@@ -2322,6 +2337,37 @@ namespace TPArch.Core.Project
             // 4a. Khối tường cắt. Vữa mặt tường nối tiếp (25/11 — "thiếu nét vữa"): dầm / cột đặt BẰNG mặt tường ngay trên đỉnh tường → vữa chạy tiếp lên mặt dầm; phía ngoài
             // phòng, sàn dừng đúng mặt kết cấu đó → vữa bọc luôn mép sàn trên / dưới (mặt ngoài liền một lớp).
             List<CutRect> cores = cutRects.Where(c => c.Core).ToList();
+
+            // Tường thấp hơn đáy sàn trên mà KHÔNG có dầm ngay trên (người dùng 25/11: "tường không có dầm bên trên thì kéo lên tới đáy sàn") → mặt cắt vẽ tường lên tới đáy
+            // sàn (dầm ở trên cao hơn đỉnh tường → tới đáy dầm). Chỉ hình cắt, mô hình giữ nguyên. Vữa hai mặt kéo theo.
+            if (upper.HasValue)
+            {
+                double slabBottomY = Y(upper.Value - slabAbove);
+                foreach (IGrouping<(double, double), CutRect> piece in cores.Where(c => c.Role.Length == 0).GroupBy(c => (Math.Round(c.X0, 1), Math.Round(c.X1, 1))))
+                {
+                    CutRect topmost = piece.OrderByDescending(c => c.Y1).First();
+                    if (cores.Any(c => c.Role.Length > 0 && c.X0 < topmost.X1 - 0.5 && c.X1 > topmost.X0 + 0.5 && c.Y0 >= topmost.Y1 - 1))
+                    {
+                        continue; // lanh tô trên đỉnh tường — giữ
+                    }
+
+                    double target = beamRects.Where(b => b.X0 < topmost.X1 - 0.5 && b.X1 > topmost.X0 + 0.5 && b.Y0 >= topmost.Y1 - 1).Select(b => b.Y0)
+                        .DefaultIfEmpty(slabBottomY).Min();
+                    if (target - topmost.Y1 <= 1)
+                    {
+                        continue;
+                    }
+
+                    double old = topmost.Y1;
+                    topmost.Y1 = target;
+                    foreach (CutRect face in cutRects.Where(c => !c.Core && c.Source.Id == topmost.Source.Id && Math.Abs(c.Y1 - old) < 1
+                        && (Math.Abs(c.X1 - topmost.X0) < 0.5 || Math.Abs(c.X0 - topmost.X1) < 0.5)))
+                    {
+                        face.Y1 = target;
+                    }
+                }
+            }
+
             foreach (CutRect r in cutRects.Where(c => !c.Core && !cores.Any(k => c.X0 < k.X1 - 0.5 && c.X1 > k.X0 + 0.5)))
             {
                 double xe = cores.Any(k => Math.Abs(k.X0 - r.X1) < 0.5) ? r.X1 : r.X0; // mép lõi mà lớp vữa áp vào
@@ -2411,7 +2457,10 @@ namespace TPArch.Core.Project
             var openingSpans = new List<(double X0, double X1)>();
             var openingBoxes = new List<(double X0, double Y0, double X1, double Y1)>(); // ô cửa + mã cửa / lanh tô phía trên — ghi chú lớp né
             var detailYs = new List<double> { 0, ceiling };
-            detailYs.AddRange(cutOpeningYs.Where(y => y > 1 && y < ceiling - 1));
+            double middleX = (xr0 + xr1) / 2;
+            detailYs.AddRange(cutOpeningYs.Where(c => c.X < middleX && c.Y > 1 && c.Y < ceiling - 1).Select(c => c.Y));
+            var rightDetailYs = new List<double> { 0, ceiling };
+            rightDetailYs.AddRange(cutOpeningYs.Where(c => c.X >= middleX && c.Y > 1 && c.Y < ceiling - 1).Select(c => c.Y));
             foreach (RoomOpening opening in input.Openings)
             {
                 Vector2 dir = (opening.B - opening.A).Normalized();
@@ -2461,7 +2510,7 @@ namespace TPArch.Core.Project
                 if (deploy.ShowOpeningCodes && opening.Code.Length > 0)
                 {
                     // Mã cửa trên lanh tô (lanh tô mặc định 24/11 — không chồng nét lanh tô).
-                    double above = e.ShowOpenings && lintel.Enabled && lintel.Height > 0 && opening.Width >= lintel.MinOpeningWidth ? lintel.Height : 0;
+                    double above = 0; // mã cửa ngay trên ô cửa (tường nhìn thấy không còn lanh tô nét khuất — 25/11)
                     var code = new DeploySymbol(DeploySymbolKinds.Code, new Vector2((left + right) / 2, top + above + (t * 1.2))) { Source = new DeploySource("opening", opening.OpeningId) };
                     code.Attributes.Add(new DeployAttribute("MA", "Mã cửa", opening.Code, Vector2.Zero, t));
                     view.Symbols.Add(code);
@@ -2523,6 +2572,8 @@ namespace TPArch.Core.Project
             // trái = chi tiết (sàn, bậu, đầu cửa, trần, dầm, sàn trên) → cos tầng (sàn → sàn tầng trên) → tổng.
             int bottomRows = 0;
             int leftRows = 0;
+            int topRows = 0;
+            int rightRows = 0;
             var noteAvoidYs = new List<double>();
             if (deploy.ShowDims && e.ShowDims)
             {
@@ -2535,6 +2586,15 @@ namespace TPArch.Core.Project
                 }
 
                 bottomRows = rowsX.Count;
+
+                // Phía trên (25/11 — "dim đủ 4 hướng"): cùng các hàng phía dưới, lật lên trên viền.
+                for (int i = 0; i < rowsX.Count; i++)
+                {
+                    double y = edgeMax.Y + (spacing * (i + 1));
+                    Chain(view, rowsX[i], x => new Vector2(x, y), new Vector2(0, 1), t, 0, total: false, foot: spacing);
+                }
+
+                topRows = rowsX.Count;
 
                 var overall = new List<double> { 0, ceiling };
                 if (!double.IsNaN(beamBottom) && beamBottom > ceiling + 1)
@@ -2557,10 +2617,20 @@ namespace TPArch.Core.Project
                     double x = edgeMin.X - (spacing * (i + 1));
                     Chain(view, rowsY[i], y => new Vector2(x, y), new Vector2(-1, 0), t, Math.PI / 2, total: false, foot: spacing);
                 }
+
+                // Phía phải: chi tiết của tường phải (bậu / đầu ô cửa bị cắt bên phải) → cos tầng → tổng; cos ra ngoài các hàng này.
+                List<List<double>> rowsRight = DimRows(rightDetailYs.Concat(overall).ToList(), overall, levels);
+                rightRows = rowsRight.Count;
+                noteAvoidYs.AddRange(rowsRight.SelectMany(r => r));
+                for (int i = 0; i < rowsRight.Count; i++)
+                {
+                    double x = edgeMax.X + (spacing * (i + 1));
+                    Chain(view, rowsRight[i], y => new Vector2(x, y), new Vector2(1, 0), t, Math.PI / 2, total: false, foot: spacing);
+                }
             }
 
             // Trục cao độ (24/11 — "thiếu trục cao độ"): nét trục (như trục lưới) ở cos sàn tầng này + sàn tầng trên, chạy từ mép trái viền qua hình tới mũi ký hiệu cos.
-            double markX = edgeMax.X + spacing;
+            double markX = edgeMax.X + (spacing * (rightRows + 1)); // viền → hàng dim phải → cos
             var levelLines = new List<double> { Y(room.LevelElevation) };
             if (upper.HasValue)
             {
@@ -2593,7 +2663,7 @@ namespace TPArch.Core.Project
             foreach (AxisCrossing crossing in crossings)
             {
                 double x = length - crossing.Station;
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(x, tip), new Vector2(x, edgeMax.Y)), DeployStroke.Axis));
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(x, tip), new Vector2(x, edgeMax.Y + (topRows > 0 ? spacing * (topRows + 0.5) : 0))), DeployStroke.Axis));
                 view.Symbols.Add(DeploySymbol.GridBubble(new Vector2(x, tip - tick), crossing.Name, scale));
             }
 
@@ -2610,6 +2680,7 @@ namespace TPArch.Core.Project
             }
 
             AssignRoles(view);
+            OrderSectionLines(view);
             Measure(view, t);
             return view;
         }
@@ -2692,6 +2763,19 @@ namespace TPArch.Core.Project
             }
 
             return merged;
+        }
+
+        /// <summary>
+        /// Thứ tự nét chồng nhau của mặt cắt (người dùng 25/11: "nét bê tông nằm trên nét tường gạch, nét tường gạch nằm trên nét vữa"): vữa / lớp mỏng của tường vẽ trước, rồi lõi
+        /// tường, rồi bê tông (sàn, dầm, cột, lanh tô) — nét vẽ sau nằm trên. Các nét khác giữ thứ tự cũ (sắp xếp ổn định).
+        /// </summary>
+        public static void OrderSectionLines(RoomViewDrawing view)
+        {
+            int Rank(DeployLine l) => l.Role == DeployLayers.Slab || l.Role == DeployLayers.Beam || l.Role == DeployLayers.Column ? 2
+                : l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Thin ? 0 : 1;
+            List<DeployLine> ordered = view.Lines.Select((l, i) => (Line: l, Index: i)).OrderBy(x => Rank(x.Line)).ThenBy(x => x.Index).Select(x => x.Line).ToList();
+            view.Lines.Clear();
+            view.Lines.AddRange(ordered);
         }
 
         /// <summary>Một khối tường cắt trên hình (toạ độ hình) — vữa được nối dài lên mặt dầm / mép sàn trước khi vẽ.</summary>
@@ -2828,11 +2912,11 @@ namespace TPArch.Core.Project
                     // Tường có vữa → lỗ mở được bọc vữa trên (dưới lanh tô) + dưới (trên bậu) (25/11 — "trường hợp tường có lớp vữa thì trên dưới cửa phải có lớp vữa").
                     double wrap = faces.Count > 0 ? faces.Max(f => f.Finish.Thickness) : 0;
                     List<SolidOpening> hits = SectionCutter.OpeningsHit(solid, linePoint + (u * ((s0 + s1) / 2))).ToList();
-                    List<(double Lo, double Hi)> gaps = hits.Select(o => (o.Bottom, o.Top)).ToList();
+                    // Ô cửa của mô hình = ô HOÀN THIỆN (người dùng 25/11: "kích thước khi thêm lớp vữa — vd là 900 chứ không phải 915"): lỗ trong lõi tường rộng hơn mỗi phía
+                    // một lớp vữa (vữa bọc nằm NGOÀI ô cửa), lanh tô đặt trên lớp vữa trên.
+                    List<(double Lo, double Hi)> finished = hits.Select(o => (o.Bottom, o.Top)).ToList();
                     bool HasSill(double lo) => lo - wall.BaseElevation > 1;
-                    List<(double Lo, double Hi)> finished = gaps
-                        .Select(g => (Lo: g.Lo + (HasSill(g.Lo) ? wrap : 0), Hi: g.Hi - wrap))
-                        .Where(g => g.Hi - g.Lo > SectionCutter.Tol).ToList();
+                    List<(double Lo, double Hi)> gaps = finished.Select(g => (Lo: g.Lo - (HasSill(g.Lo) ? wrap : 0), Hi: g.Hi + wrap)).ToList();
                     foreach (SolidOpening hit in hits)
                     {
                         // Loại cửa (25/11 — tường cắt qua cửa chỉ thấy khoảng trống): cửa sổ (có bậu / ký hiệu cửa sổ) → khung + kính; cửa đi → khuôn + cánh; lỗ thủng → trống.
@@ -2840,8 +2924,8 @@ namespace TPArch.Core.Project
                         WallOpening? wo = wall.Openings?.FirstOrDefault(o => string.Equals(o.Id, hit.Id, StringComparison.Ordinal));
                         string symbol = wo is null ? string.Empty : !string.IsNullOrEmpty(wo.Symbol) ? wo.Symbol : symbolOf?.Invoke(wo.DoorTypeId ?? string.Empty) ?? string.Empty;
                         bool window = symbol == DoorSymbol.Window || symbol == DoorSymbol.Glass || (symbol.Length == 0 && HasSill(hit.Bottom));
-                        double lo = hit.Bottom + (HasSill(hit.Bottom) ? wrap : 0);
-                        double hi = hit.Top - wrap;
+                        double lo = hit.Bottom;
+                        double hi = hit.Top;
                         if (symbol != DoorSymbol.Hole && hi - lo > SectionCutter.Tol)
                         {
                             openingCuts.Add(new OpeningCut(s0, s1, lo, hi, window, wo?.Id ?? hit.Id));
@@ -2872,12 +2956,12 @@ namespace TPArch.Core.Project
 
                     if (wrap > 0)
                     {
-                        foreach ((double gapLo, double gapHi) in gaps)
+                        foreach ((double openLo, double openHi) in finished)
                         {
-                            result.Add((s0, s1, ConstructionMaterials.Plaster, source, false, gapHi - wrap, gapHi, string.Empty)); // vữa dưới lanh tô
-                            if (HasSill(gapLo))
+                            result.Add((s0, s1, ConstructionMaterials.Plaster, source, false, openHi, openHi + wrap, string.Empty)); // vữa dưới lanh tô
+                            if (HasSill(openLo))
                             {
-                                result.Add((s0, s1, ConstructionMaterials.Plaster, source, false, gapLo, gapLo + wrap, string.Empty)); // vữa trên bậu
+                                result.Add((s0, s1, ConstructionMaterials.Plaster, source, false, openLo - wrap, openLo, string.Empty)); // vữa trên bậu
                             }
                         }
                     }
@@ -2960,12 +3044,7 @@ namespace TPArch.Core.Project
                 }
             }
 
-            // Lanh tô (nét khuất) — thiết lập lanh tô chưa có trong bản vẽ → mặc định (24/11: "thiếu đà lanh tô cửa").
-            LintelSettings lintel = input.Lintel ?? new LintelSettings();
-            if (lintel.Enabled && lintel.Height > 0 && opening.Width >= lintel.MinOpeningWidth)
-            {
-                AddRectRole(view, Rect(left - lintel.Bearing, top, right + lintel.Bearing, top + lintel.Height), DeployStroke.Hidden, source, string.Empty);
-            }
+            // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
         }
 
         private static IEnumerable<ConstructionLayer> FloorLayers(Room room) =>
@@ -3327,7 +3406,7 @@ namespace TPArch.Core.Project
                 items.Add((NoteCeiling, ceilingText, new Vector2(x0 + (w * 0.75), ceiling)));
             }
 
-            string wallText = FinishText(room.WallFinish, null);
+            string wallText = FinishText(room.WallFinish, DefaultWallFinish); // 25/11: "thiếu ghi chú hoàn thiện tường thấy" — ô trống vẫn ghi (sửa ở mini panel)
             if (wallText.Length > 0 && ceiling > 0)
             {
                 double y = ceiling * 0.55;
@@ -3360,14 +3439,31 @@ namespace TPArch.Core.Project
             var source = new DeploySource("room", room.Id);
             foreach (bool left in new[] { true, false })
             {
-                var side = items.Where(n => (n.Anchor.X < middle) == left).OrderByDescending(n => n.Anchor.Y).ToList();
-                List<double> ys = StackNoteYs(side.Select(n => n.Anchor.Y).ToList(), avoidYs, t);
+                // Cao độ vai: trần đi xuống (dưới dải cos trần), sàn đi LÊN vào phòng (không xuyên sàn bê tông), tường thấy = ngang điểm chấm.
+                var side = items.Where(n => (n.Anchor.X < middle) == left)
+                    .Select(n => (n.Id, n.Text, n.Anchor, Want: n.Id == NoteFloor ? n.Anchor.Y + (3.2 * t) : n.Anchor.Y))
+                    .OrderByDescending(n => n.Want).ToList();
+                List<double> ys = StackNoteYs(side.Select(n => n.Want).ToList(), avoidYs, t);
                 for (int i = 0; i < side.Count; i++)
                 {
-                    view.Notes.Add(new DeployNote(side[i].Id, side[i].Text, side[i].Anchor, new Vector2(left ? leftColumn : rightColumn, ys[i]), left, t, source));
+                    Vector2 anchor = side[i].Anchor;
+                    Vector2? elbow = null;
+                    if (side[i].Id == NoteWall && ys[i] > t && ys[i] < ceiling - t)
+                    {
+                        anchor = new Vector2(anchor.X, ys[i]); // tường thấy: chấm dời theo vai → leader thẳng
+                    }
+                    else if (Math.Abs(ys[i] - anchor.Y) > 1e-6)
+                    {
+                        elbow = new Vector2(anchor.X, ys[i]); // trần / sàn: móc vuông góc
+                    }
+
+                    view.Notes.Add(new DeployNote(side[i].Id, side[i].Text, anchor, new Vector2(left ? leftColumn : rightColumn, ys[i]), left, t, source, elbow));
                 }
             }
         }
+
+        /// <summary>Chữ ghi chú tường nhìn thấy khi phòng chưa có ô hoàn thiện tường.</summary>
+        public const string DefaultWallFinish = "Sơn nước hoàn thiện";
 
         private static string FinishText(string? finish, string? fallback) =>
             !string.IsNullOrWhiteSpace(finish) ? finish!.Trim() : (fallback ?? string.Empty).Trim();
@@ -3570,8 +3666,8 @@ namespace TPArch.Core.Project
             {
                 double width = ViewRules.EstimateWidth(note.Text, note.Height);
                 points.Add(note.Anchor);
-                points.Add(note.TextAt + new Vector2(note.Left ? -width : 0, -note.Height));
-                points.Add(note.TextAt + new Vector2(note.Left ? 0 : width, note.Height));
+                points.Add(note.TextAt + new Vector2(note.Left ? -width : 0, 0));
+                points.Add(note.TextAt + new Vector2(note.Left ? 0 : width, note.Height * 1.6));
             }
 
             foreach (DimLine dim in view.Dims)

@@ -162,7 +162,7 @@ namespace TPArch.Core.Tests.Project
             // Số dim phía dưới nằm giữa đường dim và hình: đường dim cách hình ≥ 2 × cao chữ (chữ 2,5 + hở 1 mm của kiểu dim mẫu, 11/11).
             foreach (RoomViewDrawing view in new[] { drawing.Views[0], View(drawing, "A") })
             {
-                List<DimLine> bottom = view.Dims.Where(d => !d.Vertical).ToList();
+                List<DimLine> bottom = view.Dims.Where(d => !d.Vertical && d.A.Y < view.BodyMin.Y).ToList(); // phía dưới (dim đủ 4 phía — 25/11)
                 Assert.NotEmpty(bottom);
                 double top = bottom.Max(d => Math.Max(d.A.Y, d.B.Y));
                 Assert.True(view.BodyMin.Y - top >= (2 * t) - 1e-6, $"{view.Key}: {view.BodyMin.Y - top} < {2 * t}");
@@ -178,7 +178,9 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Contains(a.Symbols, y => y.Kind == DeploySymbolKinds.Code && y.Value("MA") == "S1" && y.Source.Kind == "opening");
             List<string> dims = a.Dims.Select(d => d.Text).ToList();
-            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400"));
+            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y < a.BodyMin.Y)); // phía dưới
+            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y > a.BodyMax.Y)); // phía trên (dim đủ 4 phía — 25/11)
+            Assert.Contains(a.Dims, d => d.Vertical && d.A.X > a.BodyMax.X); // phía phải
             Assert.Contains("1200", dims);
             Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "200"); // dày tường bên
             Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "4400"); // tổng mép ngoài
@@ -193,8 +195,8 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(a.Notes, n => n.Id == RoomDeployRules.NoteFloor);
             Assert.DoesNotContain(a.Texts, t => t.Text.StartsWith("Sàn BTCT", StringComparison.Ordinal));
 
-            // Lanh tô 100 (mặc định 25/11) trên đỉnh cửa sổ (2300), gối 200 mỗi bên — nét khuất.
-            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, 2400) && Near(l.Line.End.Y, 2400) && Near(l.Line.Length, 1600));
+            // Tường nhìn thấy: KHÔNG vẽ lanh tô nét khuất (người dùng 25/11).
+            Assert.DoesNotContain(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, l.Line.End.Y, 1e-6) && Near(l.Line.Length, 1600));
             // Bậu cửa sổ.
             Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Thin && l.Source.Kind == "opening" && l.Line.Start.Y < 900 && l.Line.End.Y < 900);
         }
@@ -207,7 +209,7 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing c = View(drawing, "C");
             Assert.Contains(c.Symbols, y => y.Value("MA") == "D1");
             Assert.Equal(2, c.Lines.Count(l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening" && Math.Abs(l.Line.Start.X - l.Line.End.X) > 1 && Math.Abs(l.Line.Start.Y - l.Line.End.Y) > 1)); // cánh (xiên)
-            Assert.Contains(c.Lines, l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening" && Near(l.Line.Start.Y, l.Line.End.Y, 1e-6)); // lanh tô mặc định (nét khuất)
+            Assert.DoesNotContain(c.Lines, l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening" && Near(l.Line.Start.Y, l.Line.End.Y, 1e-6)); // không lanh tô nét khuất (25/11)
             Assert.Contains(c.Lines, l => l.Kind == DeployStroke.Visible && l.Source.Kind == "opening" && l.Role == DeployLayers.Door); // nét cửa → layer cửa
             Assert.DoesNotContain(View(drawing, "A").Symbols, y => y.Value("MA") == "D1");
             Assert.DoesNotContain(View(drawing, "B").Symbols, y => y.Value("MA") == "D1" || y.Value("MA") == "S1");
@@ -257,8 +259,11 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(plan.Dims, d => d.Text == "200");
             Assert.Contains(plan.Dims, d => d.Text == "4400");
             // Không lưới: chi tiết (có cửa D1) → tổng mặt ngoài — 2 hàng mỗi phía (24/11: bỏ hàng thông thủy riêng, chi tiết đã có mép trong).
-            Assert.Equal(2, plan.Dims.Where(d => !d.Vertical).Select(d => Math.Round(d.A.Y, 3)).Distinct().Count());
-            Assert.Equal(2, plan.Dims.Where(d => d.Vertical).Select(d => Math.Round(d.A.X, 3)).Distinct().Count());
+            Assert.Equal(2, plan.Dims.Where(d => !d.Vertical && d.A.Y < plan.BodyMin.Y).Select(d => Math.Round(d.A.Y, 3)).Distinct().Count());
+            Assert.Equal(2, plan.Dims.Where(d => d.Vertical && d.A.X < plan.BodyMin.X).Select(d => Math.Round(d.A.X, 3)).Distinct().Count());
+            // Dim đủ 4 phía (người dùng 25/11): trên + phải cũng 2 hàng.
+            Assert.Equal(2, plan.Dims.Where(d => !d.Vertical && d.A.Y > plan.BodyMax.Y).Select(d => Math.Round(d.A.Y, 3)).Distinct().Count());
+            Assert.Equal(2, plan.Dims.Where(d => d.Vertical && d.A.X > plan.BodyMax.X).Select(d => Math.Round(d.A.X, 3)).Distinct().Count());
             DeploySymbol tag = plan.Symbols.Single(y => y.Kind == DeploySymbolKinds.RoomTag);
             Assert.Equal("PHÒNG NGỦ", tag.Value("TEN_PHONG"));
             Assert.StartsWith("P1 · 12.00", tag.Value("DIEN_TICH"), StringComparison.Ordinal); // cùng thuộc tính với tag mặt bằng gốc (24/11)
@@ -340,7 +345,7 @@ namespace TPArch.Core.Tests.Project
             double boundaryBottom = DeployMarkupRules.Flatten(plan.Clip!, 1).Min(p => p.Y);
 
             // Hàng dim dưới: hàng 1 cách đường bao 1d, mỗi hàng sau +1d.
-            List<double> rows = plan.Dims.Where(x => !x.Vertical).Select(x => Math.Round(x.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
+            List<double> rows = plan.Dims.Where(x => !x.Vertical && x.A.Y < plan.BodyMin.Y).Select(x => Math.Round(x.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
             Assert.True(rows.Count >= 2);
             for (int i = 0; i < rows.Count; i++)
             {
@@ -348,7 +353,8 @@ namespace TPArch.Core.Tests.Project
             }
 
             // Trục dọc: đoạn từ đường bao ra đầu nét, đầu nét cách hàng dim ngoài cùng ½d (24/11); trong đường bao không vẽ (nằm trong block TRUC).
-            List<DeployLine> vertical = plan.Lines.Where(l => l.Kind == DeployStroke.Axis && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6).ToList();
+            List<DeployLine> vertical = plan.Lines.Where(l => l.Kind == DeployStroke.Axis && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6
+                && Math.Max(l.Line.Start.Y, l.Line.End.Y) <= boundaryBottom + 1e-3).ToList(); // đoạn phía bóng (phía trên: đoạn qua hàng dim trên — 25/11)
             Assert.Equal(2, vertical.Count); // trục 1 (x = 0) và 2 (x = 3600) cắt đường bao −500 … 4500
             foreach (DeployLine axis in vertical)
             {
@@ -358,7 +364,7 @@ namespace TPArch.Core.Tests.Project
                 Assert.Equal(rows.Last() - (d / 2), bottom, 3);
             }
 
-            Assert.Equal(plan.Lines.Count(l => l.Kind == DeployStroke.Axis), plan.Symbols.Count(y => y.Kind == DeploySymbolKinds.GridBubble));
+            Assert.Equal(plan.Lines.Count(l => l.Kind == DeployStroke.Axis) / 2, plan.Symbols.Count(y => y.Kind == DeploySymbolKinds.GridBubble)); // mỗi trục: đoạn phía bóng + đoạn phía đối diện
         }
 
         [Fact]
@@ -389,7 +395,7 @@ namespace TPArch.Core.Tests.Project
 
             // Thứ tự từ tường ra: viền → các hàng dim → bóng trục.
             double borderBottom = DeployMarkupRules.Flatten(border, 1).Min(p => p.Y);
-            Assert.All(plan.Dims.Where(d => !d.Vertical), d => Assert.True(d.A.Y < borderBottom));
+            Assert.All(plan.Dims.Where(d => !d.Vertical && d.A.Y < plan.BodyMin.Y), d => Assert.True(d.A.Y < borderBottom));
             double lowestDim = plan.Dims.Where(d => !d.Vertical).Min(d => d.A.Y);
             Assert.All(plan.Symbols.Where(y => y.Kind == DeploySymbolKinds.GridBubble && Math.Abs(y.At.X) < 3000 && y.At.Y < borderBottom), y => Assert.True(y.At.Y < lowestDim));
         }
@@ -413,9 +419,10 @@ namespace TPArch.Core.Tests.Project
                 Assert.True(PolygonClip.Contains(path, mid) || DistanceToPath(path, mid) < 2);
             });
             double borderBottom = path.Min(p => p.Y);
-            List<double> rows = plan.Dims.Where(d => !d.Vertical).Select(d => Math.Round(d.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
+            List<double> rows = plan.Dims.Where(d => !d.Vertical && d.A.Y < plan.BodyMin.Y).Select(d => Math.Round(d.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
             double d0 = RoomDeployRules.LayerSpacingPaper * 50;
             Assert.Equal(2, rows.Count); // chi tiết + trục (2 trục)
+            Assert.Equal(2, plan.Dims.Where(d => !d.Vertical && d.A.Y > plan.BodyMax.Y).Select(d => Math.Round(d.A.Y, 3)).Distinct().Count()); // phía trên cũng vậy (25/11)
             Assert.Equal(borderBottom - d0, rows[0], 3);
             Assert.Equal(borderBottom - (2 * d0), rows[1], 3);
             // Trục vẽ cả trong viền (không có block TRUC), đầu nét cách hàng dim ngoài cùng ½d.
@@ -442,7 +449,7 @@ namespace TPArch.Core.Tests.Project
             Assert.DoesNotContain(a.Texts, t => axes.Any(l => Near(t.At.X, l.Line.Start.X, 1e-6)) && t.At.Y < a.BodyMin.Y);
 
             // Hàng dưới: chi tiết → trục (2 trục → bỏ tổng); hàng 1 cách hình 1d.
-            List<double> rows = a.Dims.Where(d => !d.Vertical).Select(d => Math.Round(d.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
+            List<double> rows = a.Dims.Where(d => !d.Vertical && d.A.Y < a.BodyMin.Y).Select(d => Math.Round(d.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
             List<double> axisXs = axes.Select(l => l.Line.Start.X).OrderBy(x => x).ToList();
             Assert.Equal(axisXs.Count > 2 ? 3 : 2, rows.Count);
             double borderBottom = a.Polylines.Single(p => p.Source.Kind == RoomDeployRules.BorderSourceKind).Points.Min(p => p.Y);
@@ -570,6 +577,57 @@ namespace TPArch.Core.Tests.Project
             Assert.True(ceiling.TextAt.Y - wall.TextAt.Y >= 2.4 * ceiling.Height - 1e-6);
             Assert.True(Math.Abs(ceiling.TextAt.Y - 2800) >= 0.8 * ceiling.Height - 1e-6);
             Assert.DoesNotContain(a.Texts, t => t.Text.StartsWith("Gạch", StringComparison.Ordinal)); // bỏ ghi chú cấu tạo trong hình
+
+            // Leader như ký hiệu trích đoạn (25/11): trần / sàn móc vuông góc (gãy thẳng đứng trên chấm), tường thấy thẳng (chấm ngang vai).
+            Assert.NotNull(ceiling.Elbow);
+            Assert.Equal(ceiling.Anchor.X, ceiling.Elbow!.Value.X, 6);
+            Assert.Equal(ceiling.TextAt.Y, ceiling.Elbow.Value.Y, 6);
+            Assert.NotNull(floor.Elbow);
+            Assert.True(floor.Elbow!.Value.Y > 0); // sàn: móc LÊN vào phòng, không xuyên sàn bê tông
+            Assert.Null(wall.Elbow);
+            Assert.Equal(wall.TextAt.Y, wall.Anchor.Y, 6);
+        }
+
+        [Fact]
+        public void Wall_Note_Falls_Back_When_Room_Has_No_Wall_Finish()
+        {
+            RoomViewDrawing a = View(RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false }), "A");
+            Assert.Equal(RoomDeployRules.DefaultWallFinish, a.Notes.Single(n => n.Id == RoomDeployRules.NoteWall).Text); // 25/11: "thiếu ghi chú hoàn thiện tường thấy"
+        }
+
+        [Fact]
+        public void Section_Wall_Without_Beam_Above_Reaches_Slab_Bottom()
+        {
+            // 25/11: "tường không có dầm bên trên thì kéo lên tới đáy sàn" — tường cao 2900 (mô hình), sàn trên đáy 3180 → mặt cắt vẽ lõi tường tới 3180; mô hình giữ nguyên.
+            RoomDeployInput input = Box();
+            foreach (Wall wall in input.Walls)
+            {
+                wall.Height = 2900;
+            }
+
+            input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            double slabBottom = a.Hatches.Where(h => h.Source.Kind == "room" && h.MaterialId == ConstructionMaterials.Concrete).Max(h => h.Outer.Min(p => p.Y));
+            List<DeployLine> cores = a.Lines.Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Cut && Near(l.Line.Start.X, l.Line.End.X, 1e-6)).ToList();
+            Assert.NotEmpty(cores);
+            Assert.Equal(slabBottom, cores.Max(l => Math.Max(l.Line.Start.Y, l.Line.End.Y)), 6);
+            Assert.Equal(2900, input.Walls[0].Height); // mô hình không đổi
+        }
+
+        [Fact]
+        public void Section_Lines_Draw_Plaster_Then_Brick_Then_Concrete()
+        {
+            // 25/11: "nét bê tông nằm trên nét tường gạch, nét tường gạch nằm trên nét vữa" — vẽ sau nằm trên.
+            var view = new RoomViewDrawing();
+            var slab = new DeployLine(new Segment2(new Vector2(0, 0), new Vector2(1, 0)), DeployStroke.Cut) { Role = DeployLayers.Slab };
+            var brick = new DeployLine(new Segment2(new Vector2(0, 1), new Vector2(1, 1)), DeployStroke.Cut, new DeploySource(SolidKinds.Wall, "w"));
+            var plaster = new DeployLine(new Segment2(new Vector2(0, 2), new Vector2(1, 2)), DeployStroke.Thin, new DeploySource(SolidKinds.Wall, "w"));
+            var other = new DeployLine(new Segment2(new Vector2(0, 3), new Vector2(1, 3)), DeployStroke.Thin, new DeploySource("room", "r"));
+            view.Lines.AddRange(new[] { slab, brick, plaster, other });
+
+            RoomDeployRules.OrderSectionLines(view);
+
+            Assert.Equal(new[] { plaster, brick, other, slab }, view.Lines);
         }
 
         [Fact]
@@ -618,10 +676,10 @@ namespace TPArch.Core.Tests.Project
         {
             RoomViewDrawing plan = RoomDeployRules.Build(Grouped(), new RoomDeploy { AutoScale = false }).Views[0];
 
-            List<IGrouping<double, DimLine>> bottom = plan.Dims.Where(d => !d.Vertical).GroupBy(d => Math.Round(d.A.Y, 3)).OrderByDescending(g => g.Key).ToList();
+            List<IGrouping<double, DimLine>> bottom = plan.Dims.Where(d => !d.Vertical && d.A.Y < plan.BodyMin.Y).GroupBy(d => Math.Round(d.A.Y, 3)).OrderByDescending(g => g.Key).ToList();
             Assert.Equal(2, bottom.Count);
             Assert.Equal(new[] { "3600" }, bottom[1].Select(d => d.Text)); // hàng trục 1 → 2; không có hàng tổng (trùng hàng trục)
-            List<IGrouping<double, DimLine>> left = plan.Dims.Where(d => d.Vertical).GroupBy(d => Math.Round(d.A.X, 3)).OrderByDescending(g => g.Key).ToList();
+            List<IGrouping<double, DimLine>> left = plan.Dims.Where(d => d.Vertical && d.A.X < plan.BodyMin.X).GroupBy(d => Math.Round(d.A.X, 3)).OrderByDescending(g => g.Key).ToList();
             Assert.Equal(2, left.Count);
             Assert.Equal(new[] { "3000" }, left[1].Select(d => d.Text)); // trục A → B
 
@@ -808,10 +866,14 @@ namespace TPArch.Core.Tests.Project
             List<DeployLine> plaster = view.Lines.Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Thin).ToList();
             bool Horizontal(DeployLine l, double y) => Near(l.Line.Start.Y, y, 1e-6) && Near(l.Line.End.Y, y, 1e-6) && Near(l.Line.Length, 200, 1e-6);
 
-            Assert.Contains(plaster, l => Horizontal(l, 2285)); // vữa dưới lanh tô (2285…2300)
-            Assert.Contains(plaster, l => Horizontal(l, 915)); // vữa trên bậu (900…915)
-            Assert.Contains(view.Lines, l => l.Source.Kind == "opening" && l.Kind == DeployStroke.Thin && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 915, 1e-6)
-                && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2285, 1e-6)); // kính giữa hai mặt vữa
+            // Ô cửa mô hình = ô hoàn thiện (25/11 — "900 chứ không phải 915"): vữa bọc NGOÀI ô cửa — dưới lanh tô 2300…2315, trên bậu 885…900; kính đúng 900…2300.
+            Assert.Contains(plaster, l => Horizontal(l, 2315));
+            Assert.Contains(plaster, l => Horizontal(l, 885));
+            Assert.Contains(view.Lines, l => l.Source.Kind == "opening" && l.Kind == DeployStroke.Thin && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6)
+                && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2300, 1e-6));
+            Assert.Contains(view.Dims, d => d.Vertical && d.Text == "900"); // dim bậu = 900
+            Assert.Contains(view.Dims, d => d.Vertical && d.Text == "1400"); // cao ô cửa = 1400
+            Assert.Contains(view.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.Source.Kind == SolidKinds.Wall && Near(h.Outer.Min(p => p.Y), 2315, 1e-6)); // lanh tô trên vữa
 
             // Vữa ngoài chạy lên tới mặt sàn trên (3300), vữa trong lên tới đáy sàn (qua mặt dầm, trên đỉnh tường 2900).
             List<double> tops = plaster.Where(l => Near(l.Line.Start.X, l.Line.End.X, 1e-6)).Select(l => Math.Max(l.Line.Start.Y, l.Line.End.Y)).ToList();
@@ -956,16 +1018,19 @@ namespace TPArch.Core.Tests.Project
 
             // Thứ tự từ hình ra: viền → hàng dim (hàng 1 cách viền 1d, chân gióng chạm viền) → cos bên phải ngoài viền.
             double d0 = RoomDeployRules.LayerSpacingPaper * drawing.Scale;
-            List<DimLine> bottom = a.Dims.Where(d => !d.Vertical).ToList();
+            List<DimLine> bottom = a.Dims.Where(d => !d.Vertical && d.A.Y < bBottom).ToList();
             List<double> rows = bottom.Select(d => Math.Round(d.A.Y, 3)).Distinct().OrderByDescending(y => y).ToList();
             Assert.Equal(2, rows.Count); // chi tiết + tổng (không trục)
             Assert.Equal(bBottom - d0, rows[0], 3);
             Assert.Equal(bBottom - (2 * d0), rows[1], 3);
             Assert.All(bottom.Where(d => Near(d.A.Y, rows[0], 1e-3)), d => Assert.Equal(bBottom, d.A.Y + d.Foot.Y, 3)); // chân tới viền
             Assert.All(bottom.Where(d => Near(d.A.Y, rows[1], 1e-3)), d => Assert.Equal(rows[0], d.A.Y + d.Foot.Y, 3)); // chân tới hàng trước
-            List<DimLine> left = a.Dims.Where(d => d.Vertical).ToList();
+            List<DimLine> left = a.Dims.Where(d => d.Vertical && d.A.X < bLeft).ToList();
             Assert.Equal(bLeft - d0, left.Max(d => d.A.X), 3);
-            Assert.All(a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level), y => Assert.True(y.At.X > bRight));
+            // Phải (dim đủ 4 phía — 25/11): hàng dim ngay ngoài viền, cos ra ngoài các hàng đó.
+            List<DimLine> right = a.Dims.Where(d => d.Vertical && d.A.X > bRight).ToList();
+            Assert.Equal(bRight + d0, right.Min(d => d.A.X), 3);
+            Assert.All(a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level), y => Assert.True(y.At.X > right.Max(d => d.A.X)));
             Assert.True(a.TitleBlock!.Center.Y < rows[1]);
 
             // Trục cao độ (24/11): nét trục ngang ở sàn tầng này (0) + sàn tầng trên (3300), từ mép trái viền tới mũi cos.
@@ -1054,9 +1119,10 @@ namespace TPArch.Core.Tests.Project
         public void Chosen_Paper_Tries_Other_Layouts_Then_Suggests_Bigger_Paper()
         {
             // Quanh mặt bằng gần vuông → khổ ngang tự đổi sang lưới / hàng nếu vừa (người dùng 03/11: khung A3 đè lên hình).
-            RoomDeployDrawing auto = RoomDeployRules.Build(Box(), new RoomDeploy { Paper = "A3", Landscape = true, AutoScale = true });
+            // 25/11: dim 4 phía + cột ghi chú vật liệu hai bên làm mỗi mặt cắt rộng thêm ~4 m → bộ mẫu cần A2.
+            RoomDeployDrawing auto = RoomDeployRules.Build(Box(), new RoomDeploy { Paper = "A2", Landscape = true, AutoScale = true });
             Assert.True(auto.Sheet.Fits);
-            Assert.Equal("A3", auto.Sheet.PlacePaper);
+            Assert.Equal("A2", auto.Sheet.PlacePaper);
 
             // Người dùng tự chọn khổ + tỷ lệ (bỏ Tự): giữ đúng khổ đã chọn dù hình tràn — chỉ cảnh báo, gợi ý khổ vừa (người dùng chốt 23/11).
             RoomDeployDrawing tight = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false, Paper = "A4", Landscape = true, Scale = 50 });

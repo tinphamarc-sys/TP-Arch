@@ -1009,8 +1009,10 @@ namespace TPArch.Module.Project.Services
             {
                 leader.MLeaderStyle = style;
                 leader.ContentType = ContentType.MTextContent;
-                // Chữ MLeader AutoCAD lưu canh TRÊN (Top*) → đặt sẵn canh trên, điểm đặt = giữa dòng + ½ cỡ chữ: không bị đổi lúc vẽ lại (vân tay ổn định).
-                Point3d at = (note.TextAt + o + new Vector2(0, note.Height / 2)).ToPoint3d();
+                // Chữ NẰM TRÊN vai (25/11 — "text nằm trên leader như kí hiệu trích đoạn"): gạch chân dòng cuối = vai. AutoCAD lưu chữ MLeader canh TRÊN (Top*) → đặt sẵn canh
+                // trên, điểm đặt = vai + khe + cỡ chữ: không bị đổi lúc vẽ lại (vân tay ổn định).
+                double scale = note.Height / Math.Max(0.1, _settings.PaperTextHeightMm);
+                Point3d at = (note.TextAt + o + new Vector2(0, (NoteGapPaper * scale) + note.Height)).ToPoint3d();
                 using (var content = new MText())
                 {
                     content.SetDatabaseDefaults(_db);
@@ -1022,7 +1024,14 @@ namespace TPArch.Module.Project.Services
                 }
 
                 int line = leader.AddLeaderLine((note.Anchor + o).ToPoint3d());
+                if (note.Elbow is Vector2 elbow)
+                {
+                    leader.AddLastVertex(line, (elbow + o).ToPoint3d()); // trần / sàn: móc vuông góc (thẳng đứng từ chấm rồi ngang)
+                }
+
                 leader.SetDogleg(leader.GetLeaderIndex(line), new Vector3d(note.Left ? -1 : 1, 0, 0));
+                leader.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.LeftLeader);
+                leader.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.RightLeader);
                 leader.TextAlignmentType = note.Left ? TextAlignmentType.RightAlignment : TextAlignmentType.LeftAlignment;
                 leader.TextLocation = at;
                 return leader;
@@ -1090,7 +1099,26 @@ namespace TPArch.Module.Project.Services
             leader.UpgradeOpen();
             if (moveArrow)
             {
+                // Móc vuông góc: điểm gãy đang thẳng đứng trên chấm cũ → đi theo chấm (giữ cao độ vai người dùng đặt).
+                Point3d? bend = null;
+                try
+                {
+                    Point3d second = leader.GetVertex(line, 1);
+                    if (Math.Abs(second.X - first.X) < 1e-3)
+                    {
+                        bend = new Point3d(arrow.X, second.Y, second.Z);
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Leader một đỉnh (tường thấy — thẳng).
+                }
+
                 leader.SetFirstVertex(line, arrow.ToPoint3d());
+                if (bend is Point3d b)
+                {
+                    leader.SetVertex(line, 1, b);
+                }
             }
 
             if (newText)
@@ -1111,7 +1139,13 @@ namespace TPArch.Module.Project.Services
         /// <summary>Chữ thường → nội dung MText (\ { } là mã định dạng).</summary>
         private static string EscapeMText(string text) => (text ?? string.Empty).Replace("\\", "\\\\").Replace("{", "\\{").Replace("}", "\\}");
 
-        /// <summary>Kiểu Multileader ghi chú: đầu chấm 1 mm giấy, chữ <paramref name="height"/>, vai 2 mm, khe 1 mm giấy, màu theo layer. Có rồi → dùng nguyên (người dùng chỉnh thì giữ).</summary>
+        /// <summary>Khe chữ ↔ vai (mm giấy).</summary>
+        private const double NoteGapPaper = 0.8;
+
+        /// <summary>
+        /// Kiểu Multileader ghi chú: đầu chấm 1 mm giấy, chữ <paramref name="height"/>, chữ nằm trên vai (gạch chân dòng cuối), vai 2 mm, màu theo layer. Có rồi → dùng nguyên
+        /// (người dùng chỉnh thì giữ) — trừ kiểu cũ của tool (chữ giữa vai, bản 25/11 sáng) → đổi sang chữ trên vai.
+        /// </summary>
         private ObjectId EnsureNoteStyle(double height)
         {
             double scale = height / Math.Max(0.1, _settings.PaperTextHeightMm);
@@ -1119,7 +1153,17 @@ namespace TPArch.Module.Project.Services
             var dictionary = (DBDictionary)_tr.GetObject(_db.MLeaderStyleDictionaryId, OpenMode.ForRead);
             if (dictionary.Contains(name))
             {
-                return dictionary.GetAt(name);
+                ObjectId existing = dictionary.GetAt(name);
+                var old = (MLeaderStyle)_tr.GetObject(existing, OpenMode.ForRead);
+                if (old.GetTextAttachmentType(LeaderDirectionType.RightLeader) == TextAttachmentType.AttachmentMiddle)
+                {
+                    old.UpgradeOpen();
+                    old.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.LeftLeader);
+                    old.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.RightLeader);
+                    old.LandingGap = NoteGapPaper * scale;
+                }
+
+                return existing;
             }
 
             ObjectId dot = ArrowBlocks.Get(_tr, _db, ArrowBlocks.Dot);
@@ -1134,7 +1178,7 @@ namespace TPArch.Module.Project.Services
                 TextHeight = height,
                 TextStyleId = _db.Textstyle,
                 ArrowSize = DeployMarkupRules.LeaderDotPaper * scale,
-                LandingGap = 1 * scale,
+                LandingGap = NoteGapPaper * scale,
                 DoglegLength = 2 * scale,
                 EnableDogleg = true,
                 EnableLanding = true,
@@ -1147,8 +1191,8 @@ namespace TPArch.Module.Project.Services
                 style.ArrowSymbolId = dot;
             }
 
-            style.SetTextAttachmentType(TextAttachmentType.AttachmentMiddle, LeaderDirectionType.LeftLeader);
-            style.SetTextAttachmentType(TextAttachmentType.AttachmentMiddle, LeaderDirectionType.RightLeader);
+            style.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.LeftLeader); // chữ trên vai (gạch chân dòng cuối)
+            style.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.RightLeader);
             ObjectId id = style.PostMLeaderStyleToDb(_db, name);
             _tr.AddNewlyCreatedDBObject(style, true);
             return id;
@@ -1740,7 +1784,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511c"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511d"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

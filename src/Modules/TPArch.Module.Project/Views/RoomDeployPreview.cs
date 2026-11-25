@@ -274,18 +274,20 @@ namespace TPArch.Module.Project.Views
                 DrawText(dc, text.Text, P(text.At), text.Height * s, isSelected(text.Source) ? Accent : TextBrush, text.Rotation, text.LeftAligned);
             }
 
-            // Ghi chú vật liệu (Multileader trên bản vẽ, 25/11): chấm → vai ngang → chữ ở cột ngoài viền (khe 1, vai 2 mm giấy như kiểu ghi chú).
+            // Ghi chú vật liệu (Multileader trên bản vẽ, 25/11): chấm → (gãy vuông góc) → vai ngang dưới chữ ở cột ngoài viền; chữ NẰM TRÊN vai như ký hiệu trích đoạn.
             foreach (DeployNote note in view.Notes)
             {
                 double k = note.Height / 2.5;
-                double dir = note.Left ? -1 : 1;
-                Vector2 end = note.TextAt - new Vector2(dir * k, 0);
-                Vector2 knee = end - new Vector2(dir * 2 * k, 0);
+                double dir = note.Left ? 1 : -1;
+                double width = Core.Project.ViewRules.EstimateWidth(note.Text, note.Height);
+                Vector2 under = note.TextAt + new Vector2(note.Left ? -width : width, 0);
                 Pen pen = isSelected(note.Source) ? AccentPen : PenFor(DeployStroke.Thin);
-                dc.DrawLine(pen, P(note.Anchor), P(knee));
-                dc.DrawLine(pen, P(knee), P(end));
+                Vector2 bend = note.Elbow ?? note.Anchor;
+                dc.DrawLine(pen, P(note.Anchor), P(bend));
+                dc.DrawLine(pen, P(bend), P(under));
                 dc.DrawEllipse(TextBrush, null, P(note.Anchor), Math.Max(1, 0.5 * k * s), Math.Max(1, 0.5 * k * s));
-                DrawText(dc, note.Text, P(note.TextAt), note.Height * s, isSelected(note.Source) ? Accent : TextBrush, 0, left: !note.Left, right: note.Left);
+                DrawText(dc, note.Text, P(note.TextAt + new Vector2(0, (0.8 * k) + (note.Height / 2))), note.Height * s, isSelected(note.Source) ? Accent : TextBrush, 0,
+                    left: !note.Left, right: note.Left);
             }
 
             foreach (DimLine dim in view.Dims)

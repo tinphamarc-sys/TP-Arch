@@ -681,6 +681,20 @@ Chặng con:
    thẻ `DeployTag.Note` (chỗ chấm + chữ lần tool đặt, XData thứ 10). Không báo "giữ N nét đã sửa tay" cho ghi chú; ghi chú không dùng để nhận ra dời nguyên hình. Xóa ghi chú →
    ⟳ vẽ lại (như nét khác). Biết trước: định dạng MTEDIT (đậm, màu) mất khi ô hoàn thiện đổi chữ; đầu chấm có thể rơi vào giữa chữ dài trên hình nhỏ. Dấu `|matcat2511c`.
    Chưa thử AutoCAD: F 975–980 (cần kiểm chữ đứng đúng giữa vai, vân tay ổn định sau khi lưu / mở lại).
+18. **Mặt cắt lượt 5 + leader như trích đoạn** (người dùng 25/11, ảnh mặt cắt A + ảnh ký hiệu trích đoạn). Đã làm (Core + bản vẽ):
+   | Người dùng | Làm |
+   | --- | --- |
+   | Tường không có dầm bên trên thì kéo lên tới đáy sàn | Mặt cắt: lõi tường thấp hơn đáy sàn trên, không có dầm ngay trên → vẽ tới đáy sàn (dầm cao hơn đỉnh tường → tới đáy dầm), vữa kéo theo. Mô hình GIỮ NGUYÊN (chỉ hình cắt) |
+   | Cả mặt bằng và mặt cắt đều có dim đủ 4 hướng | Mặt bằng phòng: dưới / trên (cửa trên cạnh phía đó) + trái / phải; mặt cắt: trên = như dưới, phải = chi tiết tường phải (bậu / đầu cửa bị cắt bên phải) → cos tầng → tổng; cos ra ngoài hàng dim phải; nét trục ra ½ khoảng ngoài hàng dim phía không bóng (bóng vẫn ở dưới / trái) |
+   | Dim khi có vữa: 900 chứ không phải 915 | Ô cửa của mô hình = ô HOÀN THIỆN: lỗ trong lõi tường rộng hơn mỗi phía một lớp vữa, vữa bọc nằm ngoài ô cửa, lanh tô đặt trên lớp vữa; dim bậu / cao cửa = số của cửa |
+   | Bê tông trên gạch, gạch trên vữa | `RoomDeployRules.OrderSectionLines`: vữa tường → lõi tường (+ nét khác) → bê tông (sàn, dầm, cột, lanh tô) — vẽ sau nằm trên |
+   | Thiếu ghi chú hoàn thiện tường thấy | Ô hoàn thiện tường trống → "Sơn nước hoàn thiện" (`DefaultWallFinish`) — sửa ở mini panel (bước sau) |
+   | Leader gọn: tường thấy thẳng, sàn / trần vuông góc; chữ nằm trên leader như trích đoạn | `DeployNote.Elbow`: trần móc xuống, sàn móc LÊN (không xuyên bê tông), rồi ngang ra cột chữ; tường thấy: chấm dời ngang vai → thẳng. Multileader chữ "gạch chân dòng cuối" (AttachmentBottomLine) — chữ nằm trên vai; kiểu `TPA_TK_GHICHU_<tỷ lệ>` cũ của tool tự đổi sang chữ trên vai |
+   | Không cần lanh tô nét đứt ở tường thấy | Bỏ; mã cửa ngay trên ô cửa. Lanh tô chỉ ở tường bị cắt |
+   Hỏi 3 câu cho mini panel ghi chú (chức năng mới — bước sau): **giữ Multileader** (grip sẵn của AutoCAD: chấm, điểm gãy, vai, chữ); **mẫu nội dung = thư viện trên máy
+   chia nhóm Trần / Tường / Sàn** (%AppData%\TPArch, ô chọn theo loại ghi chú + nút Lưu thành mẫu); **sửa chữ = ghi vào ô hoàn thiện của phòng** (mọi mặt cắt / tag / thống kê
+   cùng đổi) + nút gạt [Đồng bộ | Riêng]. Kiểu leader trong panel (tool tự đặt theo mẫu trích đoạn): đầu (Chấm / Mũi tên / Gạch / Không), dáng (Thẳng / Vuông góc).
+   Biết trước: bộ mẫu rộng thêm (dim 4 phía + cột ghi chú hai bên) → cùng tỷ lệ có thể cần khổ lớn hơn (bộ test: A3 → A2). Dấu `|matcat2511d`. Chưa thử AutoCAD: F 981–989.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

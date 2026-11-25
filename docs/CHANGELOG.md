@@ -25,6 +25,8 @@
 - Mặt cắt: sửa lỗi mất hết hatch vật liệu; chỗ tường bị cắt qua cửa có khung + kính (cửa sổ) hoặc khuôn + cánh (cửa đi); dim đứng có bậu và đầu cửa sổ; dầm nhìn thấy phía sau vẽ bằng nét thấy.
 - Mặt cắt: sàn dừng bằng mặt dầm / trục, vữa tường chạy liền lên mặt dầm và mép sàn, ô cửa có vữa bọc trên / dưới; lanh tô mặc định cao 100.
 - Mặt cắt: ghi chú vật liệu hoàn thiện (trần, tường, sàn) bằng Multileader, chữ ra ngoài viền hai bên, thẳng cột. Dời chữ tự do — đầu chấm vẫn bám cấu kiện khi mô hình đổi.
+- Mặt bằng phòng và mặt cắt có dim đủ 4 phía; dim cửa khi tường có vữa đúng số của cửa (900, không còn 915); bê tông nằm trên gạch, gạch nằm trên vữa.
+- Mặt cắt: tường không có dầm bên trên vẽ lên tới đáy sàn; ghi chú tường thấy luôn có; leader ghi chú như ký hiệu trích đoạn (chữ trên vai, sàn / trần gãy vuông góc); bỏ lanh tô nét đứt ở tường thấy.
 - Tầng chưa có dầm: triển khai phòng tự thêm dầm 200×400 theo trục lưới qua phòng (sửa / xóa được như dầm thường).
 - Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
 - Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).

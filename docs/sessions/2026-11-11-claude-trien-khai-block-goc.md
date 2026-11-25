@@ -257,7 +257,13 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   thì xóa; một ghi chú lỗi không hỏng cả ⟳; vân tay MLeader an toàn khi đối tác đổi loại nội dung) + chỉ mở ghi khi có đổi. +4 test (1406 xanh), build 2021 / 2025 xanh.
   KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
 
+## Mặt cắt lượt 5 + leader như trích đoạn (25/11)
+- Người dùng (ảnh mặt cắt A + ảnh ký hiệu trích đoạn): tường kéo tới đáy sàn, dim 4 phía, dim 900 không 915, thứ tự nét, thiếu ghi chú tường, leader như trích đoạn + mini panel
+  (mẫu nội dung, kiểu leader), bỏ lanh tô nét đứt tường thấy. Hỏi 3 câu: Multileader / mẫu trên máy theo loại / ghi vào phòng + Đồng bộ|Riêng.
+- Làm phần nét / dim / leader (spec câu 18). +4 test (1409 xanh; test khổ A3 → A2 vì bộ rộng thêm), soát hình SVG, build 2021 / 2025 xanh. KHÔNG chạy AutoCAD.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–980.
+- Mini panel ghi chú vật liệu (spec câu 18 cuối).
+- Người dùng thử F 886–989.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

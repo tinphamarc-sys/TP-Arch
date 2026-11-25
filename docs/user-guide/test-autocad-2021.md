@@ -1062,6 +1062,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 978 | Đổi cao trần của phòng (bảng Triển khai), bấm ⟳ | Ghi chú trần bạn đã dời: chữ đứng yên, đầu chấm nhảy theo trần mới |
 | 979 | Kéo đầu chấm ghi chú tường sang chỗ khác + sửa chữ (bấm đúp), bấm ⟳ | Giữ cả chỗ chấm lẫn chữ bạn sửa |
 | 980 | Chọn các ghi chú bên phải → lệnh MLEADERALIGN | Thẳng hàng được như Multileader vẽ tay |
+| 981 | Mặt bằng phòng + mặt cắt: bấm ⟳ | Dim đủ 4 phía (trên / phải giống dưới / trái); nét trục chạy qua hàng dim trên / phải; cos mặt cắt nằm ngoài hàng dim phải |
+| 982 | Mặt cắt qua cửa sổ tường có vữa | Dim bậu = 900, cao cửa = 1400 (đúng số của cửa); vữa bọc nằm ngoài ô cửa, lanh tô trên lớp vữa |
+| 983 | Zoom chỗ sàn / dầm / tường / vữa chồng nhau | Nét bê tông nằm trên nét gạch, nét gạch nằm trên nét vữa |
+| 984 | Tường bên phải (110, không dầm) | Vẽ lên tới đáy sàn trên, vữa kéo theo; mô hình tường không đổi chiều cao |
+| 985 | Phòng chưa nhập ô hoàn thiện tường | Vẫn có ghi chú tường thấy "Sơn nước hoàn thiện" (leader thẳng ngang) |
+| 986 | Xem ghi chú trần / sàn | Leader gãy vuông góc: trần đi xuống rồi ngang, sàn đi lên rồi ngang; chữ NẰM TRÊN vai (gạch chân) như ký hiệu trích đoạn |
+| 987 | Bản vẽ đã có ghi chú kiểu cũ (chữ giữa vai): bấm ⟳ | Kiểu TPA_TK_GHICHU_<tỷ lệ> tự đổi sang chữ trên vai |
+| 988 | Mặt cắt nhìn vào tường có cửa | Không còn lanh tô nét đứt; mã cửa ngay trên ô cửa |
+| 989 | Bấm chọn một ghi chú | Có grip ở chấm, điểm gãy, vai, chữ — kéo từng cái được; ⟳ giữ chỗ bạn kéo |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |
