@@ -279,8 +279,15 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Chữ ghi chú kéo sang phía bên kia → đổi canh + gióng đầu ngoài theo cột (spec câu 21). Ký hiệu cos: hỏi 3 câu (cả 3 nơi đồng bộ / tròn mặt bằng + tam giác mặt cắt /
   mẫu · tên · số cos gõ tay · phía · Đồng bộ|Riêng) — spec câu 22.
 
+## Ký hiệu cos C1 (25/11)
+- Core `LevelMarkTemplates` / `LevelMarkRules` (+ `Apply`, `LevelMarkEdit`), `RoomDeploy.LevelMarks`; mặt cắt dùng mẫu, phía trái / phải; panel + lệnh `TPA_ROOM_DEPLOY_LEVEL`.
+- cad-api-reviewer: bật lại Riêng ghi đè mục riêng cũ + phía riêng của hình bị tắt khi tắt một ký hiệu → sửa ở Core `Apply` (có test); ký hiệu xoay / đổi layer / kéo thuộc tính
+  bị vẽ lại → chỉ vẽ lại khi chỉ sửa chữ; chữ EATTEDIT đọc ngược; không thấy bộ → cảnh báo; bộ không vẽ lại được vẫn lưu thiết lập; lời nhắc bộ khác không in; khung tên chỉ
+  bộ vẽ lại; bộ theo dõi đọc nhẹ. ui-reviewer: nút mắt đổi ngay, nút ↺ cập nhật, Enter không đổi vẫn trả focus, ô trống, chữ gõ dở áp trước khi đổi ô khác.
+- +7 test (1419 xanh), build 2021 / 2025 xanh. KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
+
 ## Việc tiếp theo
-- Ký hiệu cos C1 (mặt cắt phòng), C2 (mặt bằng / mặt cắt công trình).
-- Người dùng thử F 886–1004.
+- Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
+- Người dùng thử F 886–1011.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

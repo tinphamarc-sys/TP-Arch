@@ -32,5 +32,8 @@ namespace TPArch.Module.Project
 
         /// <summary>Mini panel ghi chú vật liệu trên mặt cắt (25/11).</summary>
         public static DeployNotePanelHost? NotePanel { get; set; }
+
+        /// <summary>Mini panel ký hiệu cao độ trên mặt cắt phòng (25/11).</summary>
+        public static DeployLevelPanelHost? LevelPanel { get; set; }
     }
 }

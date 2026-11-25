@@ -186,7 +186,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    ký hiệu ở bản vẽ nào cũng có CÙNG mini panel / phím (Tab…) / đọc ngược sửa tay như bản gốc (cùng thẻ nguồn — phân biệt bằng thẻ hình); sửa ở bất kỳ bản vẽ nào (đổi kiểu,
    đổi chữ, đổi tên…) → mọi bản vẽ cùng đổi; mini panel có nút gạt **[Đồng bộ | Riêng]** để một hình dùng kiểu riêng. Dời chỗ vẫn tự do từng bản vẽ (mục 29). Mẫu:
    ký hiệu hướng nhìn của mặt bằng phòng (`DeployMarkup.DrawingElevOwn` / `DrawingSlots`, `RoomDeployMarkupRenderer.DrawingElevSymbols`). Loại ký hiệu mới phải làm đủ
-   cả hai chiều ngay từ đầu.
+   cả hai chiều ngay từ đầu. Ký hiệu cao độ (25/11, spec room-deploy câu 22): mẫu tool tam giác (mặt cắt) / tròn chia 4 (mặt bằng), thuộc tính COS + TEN, mini panel
+   mẫu · số cos · tên · phía · Đồng bộ | Riêng — C1 mặt cắt phòng xong, C2 mặt bằng / mặt cắt công trình.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

@@ -528,6 +528,28 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>
+        /// Mini panel cos (25/11): ký hiệu đang sửa chỉ bị sửa CHỮ (chưa dời / xoay / đổi layer / kéo riêng thuộc tính; chữ đã được lệnh đọc ngược vào thiết lập) → coi lại là của
+        /// tool (đóng lại vân tay) để lần vẽ ngay sau theo panel; còn lại → giữ (mục 29). Trả true = sẽ vẽ lại.
+        /// </summary>
+        internal bool ReleaseLevelMark(ObjectId id)
+        {
+            if (id.IsNull || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference mark) || !(DeployRepresentation.Read(mark) is DeployTag tag)
+                || MovedFromRef(mark, tag) || Math.Abs(mark.Rotation) > 1e-9 || mark.LayerId != DeployLayer(DeployLayers.Symbol)
+                || Math.Abs(mark.ScaleFactors.X - mark.ScaleFactors.Y) > 1e-9 || ToolBlocks.MovedAttributes(_tr, mark).Count > 0)
+            {
+                return false;
+            }
+
+            string fingerprint = DeployRepresentation.Fingerprint(mark);
+            if (fingerprint != tag.Fingerprint)
+            {
+                DeployRepresentation.Write((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true), tag.WithFingerprint(fingerprint));
+            }
+
+            return true;
+        }
+
         /// <summary>Nét đã bị dời so với điểm mốc lúc vẽ (≥ 0,5); thẻ không có điểm mốc → coi như dời (giữ).</summary>
         private static bool MovedFromRef(Entity entity, DeployTag tag) =>
             !(tag.Ref is Vector2 at && RefPoint(entity) is Vector2 now) || (now - at).Length >= 0.5;
@@ -1754,6 +1776,7 @@ namespace TPArch.Module.Project.Services
                 UpperLevelElevation = above,
                 WallMargin = WallMargin(world, allWalls),
                 LevelName = level?.Name ?? string.Empty,
+                UpperLevelName = level is null ? string.Empty : ProjectRules.Above(_project, level)?.Name ?? string.Empty,
                 GroupBlocks = source.GroupBlocks.Keys.ToList(),
                 MarkupScale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100, // = RoomDeployMarkupRenderer.MarkupScale (nét đứt mặt bằng gốc)
                 ElevItem = DrawingElevItemOrShared(deploy.Markup), // ký hiệu hướng nhìn giống mặt bằng gốc, hoặc mẫu riêng "Chỉ bản vẽ này" (24/11)
@@ -1970,7 +1993,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511e"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511f"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

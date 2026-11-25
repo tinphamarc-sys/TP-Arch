@@ -569,6 +569,9 @@ namespace TPArch.Core.Project
 
         public string LevelName { get; set; } = string.Empty;
 
+        /// <summary>Tên tầng trên (tên dưới vạch của cos sàn tầng trên — 25/11).</summary>
+        public string UpperLevelName { get; set; } = string.Empty;
+
         /// <summary>
         /// Nhóm block tầng đã đóng của tầng phòng (<see cref="GroupBlockGroups"/>: TUONG / TRUC / VATDUNG — ADR-0022 B4). Có → mặt bằng triển khai = bản chèn các block này
         /// cắt theo đường bao (<see cref="RoomViewDrawing.Clip"/>), nét tường / đồ chỉ để xem trước; rỗng = vẽ nét như cũ.
@@ -2647,7 +2650,9 @@ namespace TPArch.Core.Project
             }
 
             // Trục cao độ (24/11 — "thiếu trục cao độ"): nét trục (như trục lưới) ở cos sàn tầng này + sàn tầng trên, chạy từ mép trái viền qua hình tới mũi ký hiệu cos.
-            double markX = edgeMax.X + (spacing * (rightRows + 1)); // viền → hàng dim phải → cos
+            // Ký hiệu cos theo mẫu (25/11 — spec câu 22): tam giác mặc định, phía phải (ngoài hàng dim phải) hoặc trái (ngoài hàng dim trái, lật gương).
+            bool marksLeft = LevelMarkRules.LeftSide(deploy.LevelMarks, view.Key);
+            double markX = marksLeft ? edgeMin.X - (spacing * (leftRows + 1)) : edgeMax.X + (spacing * (rightRows + 1)); // viền → hàng dim → cos
             var levelLines = new List<double> { Y(room.LevelElevation) };
             if (upper.HasValue)
             {
@@ -2656,21 +2661,32 @@ namespace TPArch.Core.Project
 
             foreach (double y in levelLines.Distinct())
             {
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(edgeMin.X, y), new Vector2(deploy.ShowLevels ? markX : edgeMax.X, y)), DeployStroke.Axis));
+                double from = deploy.ShowLevels && marksLeft ? markX : edgeMin.X;
+                double to = deploy.ShowLevels && !marksLeft ? markX : edgeMax.X;
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(from, y), new Vector2(to, y)), DeployStroke.Axis));
             }
 
             if (deploy.ShowLevels)
             {
-                if (Math.Abs(room.LevelElevation - floor) > 0.5)
+                void AddMark(string kind, double y, double elevation, string autoName)
                 {
-                    view.Symbols.Add(DeploySymbol.LevelMark(new Vector2(markX, Y(room.LevelElevation)), ProjectRules.FormatCos(room.LevelElevation), t)); // hạ cos: cos tầng riêng
+                    LevelMarkLook look = LevelMarkRules.Resolve(deploy.LevelMarks, view.Key, kind, elevation, ProjectRules.FormatCos(elevation), autoName);
+                    DeploySymbol mark = LevelMarkTemplates.Build(look.Template, new Vector2(markX, y), look.Cos, look.Name, look.ShowName, marksLeft, scale);
+                    mark.Source = new DeploySource(DeploySymbolKinds.Level, kind); // bấm → mini panel cos
+                    view.Symbols.Add(mark);
                 }
 
-                view.Symbols.Add(DeploySymbol.LevelMark(new Vector2(markX, 0), ProjectRules.FormatCos(floor), t));
+                bool sunken = Math.Abs(room.LevelElevation - floor) > 0.5;
+                if (sunken)
+                {
+                    AddMark(LevelMarkRules.Level, Y(room.LevelElevation), room.LevelElevation, input.LevelName); // hạ cos: cos tầng riêng
+                }
+
+                AddMark(LevelMarkRules.Floor, 0, floor, sunken ? string.Empty : input.LevelName);
                 // Cos trần không ghi (người dùng 25/11: "bỏ kí hiệu cote 2m8 đi") — cao trần đọc ở hàng dim chi tiết.
                 if (upper.HasValue)
                 {
-                    view.Symbols.Add(DeploySymbol.LevelMark(new Vector2(markX, Y(upper.Value)), ProjectRules.FormatCos(upper.Value), t));
+                    AddMark(LevelMarkRules.Upper, Y(upper.Value), upper.Value, input.UpperLevelName);
                 }
             }
 
@@ -2686,10 +2702,12 @@ namespace TPArch.Core.Project
 
             // 8. Ghi chú vật liệu hoàn thiện (25/11 — người dùng chốt: Multileader, một leader một dòng, chữ ra NGOÀI viền theo phía gần điểm chỉ; cột trái ngoài hàng dim
             // đứng ngoài cùng (căn phải), cột phải ngoài ký hiệu cos (căn trái); thẳng cột, không cắt nhau, né vạch cos / gióng dim).
-            double cosRight = view.Symbols.Where(s => s.Kind == DeploySymbolKinds.Level).Select(s => s.At.X + s.ScaledBounds().Max.X).DefaultIfEmpty(edgeMax.X).Max();
-            noteAvoidYs.AddRange(view.Symbols.Where(s => s.Kind == DeploySymbolKinds.Level).Select(s => s.At.Y));
-            MaterialNotes(view, deploy, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, edgeMin.X - (spacing * (leftRows + 1)),
-                Math.Max(cosRight, edgeMax.X) + spacing, noteAvoidYs, t);
+            List<DeploySymbol> cosMarks = view.Symbols.Where(s => s.Kind == DeploySymbolKinds.Level).ToList();
+            double cosRight = cosMarks.Select(s => s.At.X + s.ScaledBounds().Max.X).DefaultIfEmpty(double.NegativeInfinity).Max();
+            double cosLeft = cosMarks.Select(s => s.At.X + s.ScaledBounds().Min.X).DefaultIfEmpty(double.PositiveInfinity).Min();
+            noteAvoidYs.AddRange(cosMarks.Select(s => s.At.Y));
+            MaterialNotes(view, deploy, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, Math.Min(edgeMin.X - (spacing * (leftRows + 1)), cosLeft - spacing),
+                Math.Max(cosRight, edgeMax.X + (spacing * rightRows)) + spacing, noteAvoidYs, t);
 
             if (deploy.ShowTitles)
             {

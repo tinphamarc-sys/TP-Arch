@@ -190,3 +190,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Mini panel ghi chú (25/11, spec room-deploy câu 19): `Services/DeployNotePanelHost` (mở từ `RoomDeployWatcher.ShowNotePanel`; `SelectSource` bỏ qua khóa "/N/"), lệnh `TPA_ROOM_DEPLOY_NOTE`
   (`Commands/ProjectCommands.DeployNote.cs`: Đồng bộ → `IRoomBuilder.SaveRoom` ngoài giao dịch; Riêng / đầu / dáng → `RoomDeploy.Notes` + `ApplyNoteEdit`), mẫu `Services/NotePresetStore`.
   Vân tay MLeader = mọi đỉnh + chỗ chữ + chữ + đầu mũi tên; `LegacyNoteFingerprint` nhận ghi chú vẽ trước đó.
+- Ký hiệu cos C1 (25/11, spec room-deploy câu 22): mẫu Core `LevelMarkTemplates` (thẻ nguồn "level"/<loại>), thiết lập `RoomDeploy.LevelMarks` (luật `LevelMarkRules.Resolve / Apply`),
+  panel `Services/DeployLevelPanelHost` (mở từ `RoomDeployWatcher.ShowLevelPanel` — đọc nhẹ phòng + tầng), lệnh `TPA_ROOM_DEPLOY_LEVEL` (`Commands/ProjectCommands.DeployLevel.cs`: đọc ngược
+  EATTEDIT, `ReleaseLevelMark`, Đồng bộ vẽ lại mọi bộ). Dấu `|matcat2511f`.

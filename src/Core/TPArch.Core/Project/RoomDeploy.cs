@@ -344,6 +344,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "notes", Order = 32, EmitDefaultValue = false)]
         public List<DeployNoteSetting> Notes { get; set; } = null!;
 
+        /// <summary>
+        /// Thiết lập ký hiệu cos trên mặt cắt (mini panel cos, 25/11 — spec room-deploy câu 22): mẫu / phía chung "*", tên / số cos chung theo cao độ "lv:&lt;mm&gt;", riêng từng
+        /// ký hiệu "&lt;hình&gt;/&lt;loại&gt;". Đồng bộ = lệnh ghi cùng mục cho MỌI bộ của bản vẽ. Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "levelMarks", Order = 33, EmitDefaultValue = false)]
+        public List<DeployLevelMarkSetting> LevelMarks { get; set; } = null!;
+
         /// <summary>Thiết lập của ghi chú <paramref name="id"/> trên hình <paramref name="view"/> (null = chưa có).</summary>
         public DeployNoteSetting? Note(string view, string id) =>
             Notes.FirstOrDefault(n => string.Equals(n.Key, DeployNoteRules.Key(view, id), StringComparison.Ordinal));
@@ -432,6 +439,7 @@ namespace TPArch.Core.Project
             copy.SheetLayout = SheetLayout.Select(p => p.Clone()).ToList();
             copy.ViewShifts = ViewShifts.Select(v => v.Clone()).ToList();
             copy.Notes = Notes.Select(n => n.Clone()).ToList();
+            copy.LevelMarks = LevelMarks.Select(n => n.Clone()).ToList();
             return copy;
         }
 
@@ -460,6 +468,7 @@ namespace TPArch.Core.Project
             SheetLayout = (SheetLayout ?? new List<DeploySheetPlace>()).Where(p => p != null).ToList();
             ViewShifts = (ViewShifts ?? new List<DeployViewShift>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key)).ToList();
             Notes = (Notes ?? new List<DeployNoteSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
+            LevelMarks = (LevelMarks ?? new List<DeployLevelMarkSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -497,6 +506,7 @@ namespace TPArch.Core.Project
             SheetLayout = new List<DeploySheetPlace>();
             ViewShifts = new List<DeployViewShift>();
             Notes = new List<DeployNoteSetting>();
+            LevelMarks = new List<DeployLevelMarkSetting>();
         }
     }
 

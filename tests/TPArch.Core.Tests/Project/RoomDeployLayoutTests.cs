@@ -664,6 +664,31 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Level_Marks_Use_Template_And_Move_To_Left_Side_With_Notes_Beyond()
+        {
+            // Ký hiệu cos theo mẫu (25/11): tam giác mặc định, tên dưới vạch = tên tầng; phía trái → cos ngoài hàng dim trái, cột ghi chú trái lùi ra ngoài cos.
+            RoomDeployInput input = Box();
+            input.LevelName = "TẦNG 1";
+            input.UpperLevelName = "TẦNG 2";
+            input.Room.FloorFinish = "Gạch ceramic";
+            RoomViewDrawing right = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            List<DeploySymbol> marks = right.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).ToList();
+            Assert.Equal(new[] { "TẦNG 1", "TẦNG 2" }, marks.Select(y => y.Value(LevelMarkTemplates.NameTag)));
+            Assert.All(marks, y => Assert.Equal(DeploySymbolKinds.Level, y.Source.Kind));
+            Assert.Equal(new[] { LevelMarkRules.Floor, LevelMarkRules.Upper }, marks.Select(y => y.Source.Id));
+            Assert.All(marks, y => Assert.True(y.At.X > right.Dims.Where(d => d.Vertical).Max(d => d.A.X)));
+
+            var deploy = new RoomDeploy { AutoScale = false };
+            deploy.LevelMarks.Add(new DeployLevelMarkSetting { Key = LevelMarkRules.Shared, Left = true, Template = LevelMarkTemplates.Circle });
+            RoomViewDrawing left = View(RoomDeployRules.Build(input, deploy), "A");
+            List<DeploySymbol> leftMarks = left.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).ToList();
+            double leftDims = left.Dims.Where(d => d.Vertical).Min(d => d.A.X);
+            Assert.All(leftMarks, y => Assert.True(y.At.X < leftDims && y.Circles.Count == 1));
+            DeployNote floorNote = left.Notes.Single(n => n.Id == RoomDeployRules.NoteFloor);
+            Assert.True(floorNote.TextAt.X + ViewRules.EstimateWidth(floorNote.Text, floorNote.Height) < leftMarks.Min(y => y.At.X + y.ScaledBounds().Min.X));
+        }
+
+        [Fact]
         public void Wall_Note_Falls_Back_When_Room_Has_No_Wall_Finish()
         {
             RoomViewDrawing a = View(RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false }), "A");

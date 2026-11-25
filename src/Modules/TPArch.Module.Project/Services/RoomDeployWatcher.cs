@@ -28,7 +28,7 @@ namespace TPArch.Module.Project.Services
     {
         private static readonly string[] SkipCommands =
         {
-            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote,
+            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
         };
 
         private readonly ProjectService _service;
@@ -109,6 +109,12 @@ namespace TPArch.Module.Project.Services
             {
                 notes.Hide();
             }
+
+            DeployLevelPanelHost? levels = ProjectRuntime.LevelPanel;
+            if (levels?.IsEditing == true && !ReferenceEquals(levels.Owner, e.Document))
+            {
+                levels.Hide();
+            }
         }
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
@@ -173,7 +179,7 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
-            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote)
+            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel)
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
                 HookIdle();
@@ -265,6 +271,7 @@ namespace TPArch.Module.Project.Services
                 {
                     ShowMarkupPanel(markup);
                     ShowNotePanel(markup);
+                    ShowLevelPanel(markup);
                 }
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
@@ -488,6 +495,76 @@ namespace TPArch.Module.Project.Services
             panel.ShowEdit(doc, info, ids[0].Handle.Value, anchor);
         }
 
+        /// <summary>
+        /// Vùng chọn là MỘT ký hiệu cao độ của mặt cắt phòng (thẻ nguồn "level") → mini panel cos (25/11, chặng C1); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowLevelPanel(Document doc)
+        {
+            DeployLevelPanelHost? panel = ProjectRuntime.LevelPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                return;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = _service.GetCurrent();
+            (DeployLevelInfo? info, long anchor) = doc.ReadOnly(tr =>
+            {
+                if (ids[0].IsErased || !(tr.GetObject(ids[0], OpenMode.ForRead) is BlockReference mark) || !(DeployRepresentation.Read(mark) is DeployTag tag)
+                    || tag.SourceKind != DeploySymbolKinds.Level)
+                {
+                    return ((DeployLevelInfo?)null, 0L);
+                }
+
+                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
+                if (found.Deploy is null)
+                {
+                    return (null, 0L);
+                }
+
+                // Đọc nhẹ (phòng + khung tầng), không dựng cả nguồn bộ — chạy mỗi lần bấm chọn.
+                Room? room = new ViewRenderer(tr, db, settings, project).ReadRoom(found.Deploy.RoomId);
+                if (room is null)
+                {
+                    return (null, 0L);
+                }
+
+                BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == room.LevelId);
+                double elevation = tag.SourceId == LevelMarkRules.Level ? room.LevelElevation
+                    : tag.SourceId == LevelMarkRules.Upper ? (level is null ? null : ProjectRules.Above(project, level)?.Elevation) ?? room.FloorElevation
+                    : room.FloorElevation;
+                string autoName = Commands.ProjectCommands.AutoLevelName(project, room, tag.SourceId);
+                LevelMarkLook look = LevelMarkRules.Resolve(found.Deploy.LevelMarks, tag.View, tag.SourceId, elevation, ProjectRules.FormatCos(elevation), autoName);
+                var data = new DeployLevelInfo
+                {
+                    Kind = tag.SourceId,
+                    View = tag.View,
+                    Title = RoomDeployRules.RoomTitle(room, found.Deploy) + " · Mặt cắt " + tag.View,
+                    Elevation = elevation,
+                    Look = look,
+                    Left = LevelMarkRules.LeftSide(found.Deploy.LevelMarks, tag.View),
+                };
+                return (data, found.Id.Handle.Value);
+            });
+
+            if (info is null)
+            {
+                panel.Hide();
+                return;
+            }
+
+            panel.ShowEdit(doc, info, anchor);
+        }
+
         private bool NeedsSync(Document doc, bool notesOnly = false)
         {
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
@@ -516,7 +593,7 @@ namespace TPArch.Module.Project.Services
             {
                 // Ký hiệu mặt bằng gốc (nét đứt / hướng nhìn / trích đoạn — V3) không có cấu kiện gốc: để chọn bình thường (MOVE, grip, EATTEDIT).
                 if (entity.IsErased || !(tr.GetObject(entity, OpenMode.ForRead) is Entity picked) || !(DeployRepresentation.Read(picked) is DeployTag tag)
-                    || string.IsNullOrEmpty(tag.SourceId) || tag.SourceKind == DeployMarkupRules.SourceKind || tag.Key.Contains("/N/"))
+                    || string.IsNullOrEmpty(tag.SourceId) || tag.SourceKind == DeployMarkupRules.SourceKind || tag.Key.Contains("/N/") || tag.SourceKind == DeploySymbolKinds.Level)
                 {
                     // Ghi chú vật liệu (Multileader, 25/11): để chọn bình thường — grip chấm / vai / chữ + mini panel ghi chú.
                     return (ObjectId.Null, new List<ObjectId>());

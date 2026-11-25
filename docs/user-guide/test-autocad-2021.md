@@ -1086,6 +1086,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1002 | Kéo đỉnh gãy của leader sàn, bấm ⟳ | Giữ chỗ bạn kéo; đổi cao trần → đầu chấm trần đi theo |
 | 1003 | Mini panel: Đầu leader = Mũi tên → rồi lại Chấm tròn | Mũi tên đặc đúng; về chấm thì chấm cỡ như cũ (không to ra) |
 | 1004 | Kéo chữ ghi chú trần (cột phải) sang bên trái của điểm chấm, nhả chuột | Ngay sau lệnh: chữ đổi sang canh trái, đầu ngoài gióng thẳng với các ghi chú cột trái (không đè hàng dim), cao độ chữ giữ chỗ bạn kéo, leader nối lại; kéo trong cùng phía thì chữ ở nguyên chỗ |
+| 1005 | Mặt cắt phòng sau ⟳ | Cos là tam giác ▽ tô nửa, số cos trên vạch, tên tầng (TẦNG 1 / TẦNG 2) dưới vạch, nằm ngoài hàng dim phải |
+| 1006 | Bấm một ký hiệu cos (không lệnh) | Mini panel "Ký hiệu cao độ" (Mẫu, Số cos, Tên + mắt + ↺, Phía, Đồng bộ / Riêng); vùng chọn vẫn là ký hiệu |
+| 1007 | Mẫu = Tròn chia 4 (Đồng bộ) | Mọi cos ở mọi mặt cắt của mọi phòng đổi sang tròn; Ctrl+Z một lần về như cũ |
+| 1008 | Phía = Trái | Cos ra ngoài hàng dim trái (lật gương, chữ canh phải); ghi chú cột trái lùi ra ngoài cos |
+| 1009 | Gõ số cos "+3.550 (TCN)" + Enter; rồi ↺ | Số đổi ở cos cùng cao độ mọi mặt cắt; ↺ về số theo mô hình |
+| 1010 | Bấm "Riêng", đổi mẫu / ẩn tên | Chỉ ký hiệu này đổi; bấm "Đồng bộ" → về như các mặt cắt khác; bật Riêng lại → giữ cách riêng cũ |
+| 1011 | Sửa chữ cos bằng bấm đúp (EATTEDIT), rồi đổi một ô ở panel | Chữ bạn gõ được giữ (đọc vào panel) và áp theo; ký hiệu đã dời chỗ thì giữ nguyên chỗ |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

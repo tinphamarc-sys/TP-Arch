@@ -723,6 +723,14 @@ Chặng con:
    | Phạm vi | **Cả 3 nơi, đồng bộ** (mục 31): Ghi cos / khung mặt bằng tầng, mặt cắt / mặt đứng công trình, mặt cắt phòng của bộ triển khai — cùng block, cùng mini panel. Làm theo chặng: C1 mặt cắt phòng + mẫu; C2 mặt bằng / mặt cắt công trình |
    | Mẫu mặc định | **Mặt bằng = tròn chia 4, mặt cắt / mặt đứng = tam giác ▽**; block có thuộc tính COS (trên vạch) + TEN (dưới vạch), mm giấy × tỷ lệ; đổi được sang mẫu khác hoặc ký hiệu tự vẽ (thư viện `TPA_LEVELMARK_NEW`) |
    | Mini panel | **Mẫu · Tên dưới vạch (tự = tên tầng, gõ được, ẩn / hiện) · Số cos (tự theo mô hình, GÕ TAY được — vd. "+3.550 (TCN)") · Phía (trái / phải) · [Đồng bộ \| Riêng]** |
+   **C1 đã làm (mặt cắt phòng):** Core `LevelMarkTemplates` (tam giác ▽ tô nửa / tròn chia 4 tô 2 ô — mm giấy, thuộc tính COS trên vạch + TEN dưới vạch, phía trái = lật
+   gương, chữ canh phải), `LevelMarkRules` (`Resolve`, `LeftSide`, `Apply`), thiết lập `RoomDeploy.LevelMarks` (`DeployLevelMarkSetting`: "*" mẫu + phía chung, "lv:<mm>" tên / số
+   cos chung theo cao độ, "<hình>/<loại>" riêng, "<hình>/*" phía riêng). Mặt cắt: loại `floor` / `level` (hạ cos) / `upper`, tên tự = tên tầng / tầng trên (`RoomDeployInput.UpperLevelName`);
+   bỏ cos trần (câu 20); phía trái → cos ngoài hàng dim trái, cột ghi chú lùi ra ngoài cos. Panel `Services/DeployLevelPanelHost` + lệnh `TPA_ROOM_DEPLOY_LEVEL`: Đồng bộ ghi cho MỌI
+   bộ của bản vẽ (vẽ lại cả); chữ sửa bằng EATTEDIT đọc ngược vào thiết lập trước khi vẽ lại; ký hiệu đã dời / xoay / đổi layer / kéo thuộc tính → giữ chỗ. Bật Riêng lần đầu
+   chép cách đang thấy, bật lại giữ mục riêng cũ. Dấu `|matcat2511f`. Chưa thử AutoCAD: F 1005–1011.
+   **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
+   ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được
