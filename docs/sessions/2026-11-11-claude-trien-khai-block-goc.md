@@ -249,7 +249,15 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Sửa (spec câu 16): sàn tới mặt kết cấu, vữa nối lên mặt dầm / mép sàn, vữa trong tới đỉnh tường, vữa bọc ô cửa, lanh tô 100. +1 test (1403 xanh), soát hình SVG từ Core,
   build 2021 / 2025 xanh. KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
 
+## Ghi chú vật liệu bằng leader (25/11)
+- Hỏi 3 câu: bố cục → "Theo phía gần"; nội dung → "1 leader 1 dòng, chỉ ghi vật liệu hoàn thiện" (người dùng tự gõ); đối tượng → "Multileader". Giữ điểm bắt: tool quyết theo
+  lời người dùng (chỗ chữ giữ, chấm theo cấu kiện trừ khi đã dời chấm, chữ theo dữ liệu trừ khi đã sửa) — spec câu 17.
+- Core `MaterialNotes` / `StackNoteYs` / `DeployNote` / `DeployNoteRules` / `DeployTag.Note`; Cad `NoteEntity` / `FollowNote` / `EnsureNoteStyle`; ô xem trước vẽ ghi chú. Soát hình SVG.
+- cad-api-reviewer: không lỗi chắc chắn; 5 rủi ro đã sửa (chữ canh trên tránh AutoCAD đổi canh → vân tay sai; ghi chú không dự phần nhận ra dời nguyên hình; ghi chú tạo hỏng
+  thì xóa; một ghi chú lỗi không hỏng cả ⟳; vân tay MLeader an toàn khi đối tác đổi loại nội dung) + chỉ mở ghi khi có đổi. +4 test (1406 xanh), build 2021 / 2025 xanh.
+  KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
+
 ## Việc tiếp theo
-- Người dùng thử F 886–974.
+- Người dùng thử F 886–980.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

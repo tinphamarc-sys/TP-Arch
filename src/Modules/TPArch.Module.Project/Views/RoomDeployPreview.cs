@@ -274,6 +274,20 @@ namespace TPArch.Module.Project.Views
                 DrawText(dc, text.Text, P(text.At), text.Height * s, isSelected(text.Source) ? Accent : TextBrush, text.Rotation, text.LeftAligned);
             }
 
+            // Ghi chú vật liệu (Multileader trên bản vẽ, 25/11): chấm → vai ngang → chữ ở cột ngoài viền (khe 1, vai 2 mm giấy như kiểu ghi chú).
+            foreach (DeployNote note in view.Notes)
+            {
+                double k = note.Height / 2.5;
+                double dir = note.Left ? -1 : 1;
+                Vector2 end = note.TextAt - new Vector2(dir * k, 0);
+                Vector2 knee = end - new Vector2(dir * 2 * k, 0);
+                Pen pen = isSelected(note.Source) ? AccentPen : PenFor(DeployStroke.Thin);
+                dc.DrawLine(pen, P(note.Anchor), P(knee));
+                dc.DrawLine(pen, P(knee), P(end));
+                dc.DrawEllipse(TextBrush, null, P(note.Anchor), Math.Max(1, 0.5 * k * s), Math.Max(1, 0.5 * k * s));
+                DrawText(dc, note.Text, P(note.TextAt), note.Height * s, isSelected(note.Source) ? Accent : TextBrush, 0, left: !note.Left, right: note.Left);
+            }
+
             foreach (DimLine dim in view.Dims)
             {
                 DrawDim(dc, dim, P, textHeight * s);
@@ -398,7 +412,7 @@ namespace TPArch.Module.Project.Views
         private static double TextHeightOf(RoomViewDrawing view) =>
             view.TitleBlock?.ScaleHeight ?? view.Texts.Select(t => t.Height).DefaultIfEmpty(view.Scale > 0 ? 2.5 * view.Scale : 100).First();
 
-        private static void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, double rotation, bool left = false)
+        private static void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, double rotation, bool left = false, bool right = false)
         {
             if (string.IsNullOrEmpty(text) || size < 3)
             {
@@ -418,7 +432,7 @@ namespace TPArch.Module.Project.Views
 
             var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, 1.0);
             dc.PushTransform(new RotateTransform(-r * 180 / Math.PI, center.X, center.Y));
-            dc.DrawText(formatted, new Point(left ? center.X : center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
+            dc.DrawText(formatted, new Point(left ? center.X : right ? center.X - formatted.Width : center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
             dc.Pop();
         }
 

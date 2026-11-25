@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using TPArch.Core.Geometry;
 using TPArch.Core.Project;
 using Xunit;
 
@@ -43,6 +45,39 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal("CENTER", DeployLayers.For(DeployStroke.Axis).Linetype);
             Assert.Equal("TPA_TK_CHU", DeployLayers.For("không có").Name);
             Assert.Equal(DeployLayers.All.Count(), DeployLayers.All.Select(s => s.Name).Distinct().Count());
+        }
+
+        [Fact]
+        public void Tag_Round_Trips_Note_Memory_After_Ref()
+        {
+            var tag = new DeployTag { DeployId = "d1", View = "A", Role = "Text", Key = "A/N/ceiling", Fingerprint = "F" }.WithNote(DeployNoteRules.Memory(new Vector2(10, 20), "Sơn"));
+            IReadOnlyList<string> values = tag.ToValues();
+            Assert.Equal(10, values.Count);
+            Assert.Equal(string.Empty, values[8]); // chưa có điểm mốc → ô 9 rỗng
+            DeployTag back = DeployTag.FromValues(values)!;
+            Assert.Null(back.Ref);
+            Assert.True(DeployNoteRules.TryRead(back.Note, out Vector2 anchor, out string text));
+            Assert.Equal(new Vector2(10, 20), anchor);
+            Assert.Equal("Sơn", text);
+            Assert.Equal(8, new DeployTag { DeployId = "d1" }.ToValues().Count); // thẻ thường không đổi
+        }
+
+        [Fact]
+        public void Note_Follow_Moves_Arrow_And_Text_Unless_User_Changed_Them()
+        {
+            string memory = DeployNoteRules.Memory(new Vector2(100, 100), "Sơn nước");
+            // Người dùng chỉ dời chữ: chấm vẫn ở chỗ tool đặt → đi theo cấu kiện; chữ chưa sửa → theo dữ liệu mới.
+            (Vector2 arrow, string text) = DeployNoteRules.Follow(new Vector2(100, 100.5), "Sơn nước", memory, new Vector2(150, 90), "Sơn bả", 1);
+            Assert.Equal(new Vector2(150, 90), arrow);
+            Assert.Equal("Sơn bả", text);
+            // Người dùng đã dời chấm + sửa chữ → giữ cả hai.
+            (arrow, text) = DeployNoteRules.Follow(new Vector2(300, 40), "Sơn epoxy", memory, new Vector2(150, 90), "Sơn bả", 1);
+            Assert.Equal(new Vector2(300, 40), arrow);
+            Assert.Equal("Sơn epoxy", text);
+            // Không đọc được chỗ nhớ → giữ nguyên.
+            (arrow, text) = DeployNoteRules.Follow(new Vector2(1, 2), "A", string.Empty, new Vector2(5, 5), "B", 1);
+            Assert.Equal(new Vector2(1, 2), arrow);
+            Assert.Equal("A", text);
         }
     }
 }

@@ -156,6 +156,41 @@ namespace TPArch.Core.Project
         public DeploySource Source { get; }
     }
 
+    /// <summary>
+    /// Ghi chú vật liệu hoàn thiện trên mặt cắt (25/11 — người dùng chốt: Multileader, một leader một dòng, chữ ra ngoài viền theo phía gần điểm chỉ): đầu chấm ở
+    /// <see cref="Anchor"/> trên cấu kiện, chữ ở <see cref="TextAt"/> (cột ngoài viền; <see cref="Left"/> = cột trái, chữ căn phải). Toạ độ hình.
+    /// </summary>
+    public sealed class DeployNote
+    {
+        public DeployNote(string id, string text, Vector2 anchor, Vector2 textAt, bool left, double height, DeploySource source)
+        {
+            Id = id ?? string.Empty;
+            Text = text ?? string.Empty;
+            Anchor = anchor;
+            TextAt = textAt;
+            Left = left;
+            Height = height;
+            Source = source;
+        }
+
+        /// <summary>Khóa ổn định trong hình: <see cref="RoomDeployRules.NoteCeiling"/> / <see cref="RoomDeployRules.NoteWall"/> / <see cref="RoomDeployRules.NoteFloor"/>.</summary>
+        public string Id { get; }
+
+        public string Text { get; }
+
+        /// <summary>Điểm chấm đầu leader (trên cấu kiện).</summary>
+        public Vector2 Anchor { get; }
+
+        /// <summary>Điểm bám chữ (giữa dòng; cột phải = mép trái chữ, cột trái = mép phải chữ).</summary>
+        public Vector2 TextAt { get; }
+
+        public bool Left { get; }
+
+        public double Height { get; }
+
+        public DeploySource Source { get; }
+    }
+
     public sealed class DeployText
     {
         public DeployText(string text, Vector2 at, double height, double rotation = 0)
@@ -574,6 +609,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Leader có chấm tròn (ký hiệu trích đoạn → nét đứt bao phòng).</summary>
         public List<DeployLeader> Leaders { get; } = new List<DeployLeader>();
+
+        /// <summary>Ghi chú vật liệu hoàn thiện (Multileader) — mặt cắt (25/11).</summary>
+        public List<DeployNote> Notes { get; } = new List<DeployNote>();
 
         public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
 
@@ -2463,9 +2501,7 @@ namespace TPArch.Core.Project
             view.BodyMin = view.Min;
             view.BodyMax = view.Max;
 
-            // 6. Ghi chú cấu tạo sàn / trần (thay dim từng lớp mỏng — TK13: dim chồng số "9 27 120").
-            LayerNotes(view, room, Subtract(xr0, xr1, openingSpans), openingBoxes, xr1, slabBelow, Y(ssl), ceiling, ceilingTop, e.ShowCeiling,
-                upper.HasValue ? slabAbove : 0, upper.HasValue ? Y(upper.Value) : double.NaN, t);
+            // 6. Ghi chú vật liệu: leader ra ngoài viền (mục 8 dưới) — thay ghi chú cấu tạo trong hình (25/11).
 
             // 7. Thứ tự từ hình ra (AGENTS.md mục 30, như mặt bằng phòng — người dùng 24/11 "nâng cấp toàn diện mặt cắt theo các quy chuẩn đã thống nhất"):
             // viền → hàng dim 1 cách 1d, mỗi hàng sau +1d → đầu nét trục cách hàng ngoài cùng ½d → bóng (block bóng chung, mục 31). Bên phải: cos cách viền 1d. d = 7 mm giấy.
@@ -2486,6 +2522,8 @@ namespace TPArch.Core.Project
             // Hàng dim (quy tắc chung RoomDeployRules.DimRows): dưới = chi tiết (tường cắt tới MẶT VỮA · thông thủy · cửa) → trục → tổng (2 trục → bỏ tổng);
             // trái = chi tiết (sàn, bậu, đầu cửa, trần, dầm, sàn trên) → cos tầng (sàn → sàn tầng trên) → tổng.
             int bottomRows = 0;
+            int leftRows = 0;
+            var noteAvoidYs = new List<double>();
             if (deploy.ShowDims && e.ShowDims)
             {
                 var structureX = new List<double> { outerLeft, innerLeft, innerRight, outerRight };
@@ -2512,6 +2550,8 @@ namespace TPArch.Core.Project
                 }
 
                 List<List<double>> rowsY = DimRows(detailYs.Concat(overall).ToList(), overall, levels);
+                leftRows = rowsY.Count;
+                noteAvoidYs.AddRange(rowsY.SelectMany(r => r));
                 for (int i = 0; i < rowsY.Count; i++)
                 {
                     double x = edgeMin.X - (spacing * (i + 1));
@@ -2556,6 +2596,13 @@ namespace TPArch.Core.Project
                 view.Lines.Add(new DeployLine(new Segment2(new Vector2(x, tip), new Vector2(x, edgeMax.Y)), DeployStroke.Axis));
                 view.Symbols.Add(DeploySymbol.GridBubble(new Vector2(x, tip - tick), crossing.Name, scale));
             }
+
+            // 8. Ghi chú vật liệu hoàn thiện (25/11 — người dùng chốt: Multileader, một leader một dòng, chữ ra NGOÀI viền theo phía gần điểm chỉ; cột trái ngoài hàng dim
+            // đứng ngoài cùng (căn phải), cột phải ngoài ký hiệu cos (căn trái); thẳng cột, không cắt nhau, né vạch cos / gióng dim).
+            double cosRight = view.Symbols.Where(s => s.Kind == DeploySymbolKinds.Level).Select(s => s.At.X + s.ScaledBounds().Max.X).DefaultIfEmpty(edgeMax.X).Max();
+            noteAvoidYs.AddRange(view.Symbols.Where(s => s.Kind == DeploySymbolKinds.Level).Select(s => s.At.Y));
+            MaterialNotes(view, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, edgeMin.X - (spacing * (leftRows + 1)),
+                Math.Max(cosRight, edgeMax.X) + spacing, noteAvoidYs, t);
 
             if (deploy.ShowTitles)
             {
@@ -3250,70 +3297,113 @@ namespace TPArch.Core.Project
         };
 
         /// <summary>Chuỗi dim (+ dim tổng khi ≥ 3 điểm và <paramref name="total"/>) lùi ra ngoài theo <paramref name="outward"/>.</summary>
+        /// <summary>Khóa ghi chú vật liệu trong hình (ổn định giữa các lần vẽ — tool nhận lại ghi chú người dùng đã dời).</summary>
+        public const string NoteCeiling = "ceiling";
+
+        public const string NoteWall = "wall";
+
+        public const string NoteFloor = "floor";
+
         /// <summary>
-        /// Ghi chú cấu tạo (đường dẫn + chữ từng lớp, từ trên xuống) cho sàn và trần trong mặt cắt, đặt ở đoạn tường trống rộng nhất (không vướng cửa). Lớp lấy
-        /// từ cấu tạo phòng (người dùng chốt 03/11: thiếu sàn / trần thật thì vẽ theo cấu tạo phòng).
+        /// Ghi chú vật liệu HOÀN THIỆN của mặt cắt (25/11 — người dùng: "dùng nét leader và text để ghi chú vật liệu cấu tạo hoàn thiện … chỉ và móc ra bên ngoài khỏi viền bao,
+        /// gióng hàng leader text thẳng hàng, ưu tiên 2 bên"; chốt: Multileader, một leader một dòng chỉ ghi vật liệu hoàn thiện, theo phía gần): trần (chấm trên mặt dưới
+        /// trần), tường nhìn thấy (chấm trên mặt tường, né ô cửa), sàn (chấm trong lớp mặt sàn). Chữ = ô hoàn thiện của phòng (trống → tên lớp ngoài cùng; vẫn trống → bỏ).
+        /// Điểm chấm bên nửa trái hình → cột trái (<paramref name="leftColumn"/>, chữ căn phải), còn lại → cột phải.
         /// </summary>
-        private static void LayerNotes(RoomViewDrawing view, Room room, List<(double X0, double X1)> free, List<(double X0, double Y0, double X1, double Y1)> obstacles,
-            double roomRight, double slabBelow, double sslY, double ceiling, double ceilingTop, bool showCeiling, double slabAbove, double upperY, double t)
+        private static void MaterialNotes(RoomViewDrawing view, Room room, double x0, double x1, double ceiling, bool showCeiling,
+            List<(double X0, double Y0, double X1, double Y1)> openings, double leftColumn, double rightColumn, IReadOnlyList<double> avoidYs, double t)
         {
-            (double X0, double X1) span = free.OrderByDescending(f => f.X1 - f.X0).FirstOrDefault();
-            if (span.X1 - span.X0 < t * 8)
+            double w = x1 - x0;
+            if (!(w > 0) || !(t > 0))
             {
                 return;
             }
 
-            var source = new DeploySource("room", room.Id);
-            double h = t; // cỡ chữ ghi chú = cỡ chữ chuẩn 2,5 mm giấy (như số dim)
-            double preferred = span.X0 + Math.Max(t * 2, (span.X1 - span.X0) * 0.12);
-
-            // Ghi chú kiểu bản vẽ kiến trúc (24/11): chấm tại lớp → đường dẫn đứng → gạch ngang; chữ NẰM TRÊN gạch ngang, các dòng thẳng mép trái, dòng đầu = lớp trên cùng.
-            void Note(List<string> lines, double from, double shelf)
+            var items = new List<(string Id, string Text, Vector2 Anchor)>();
+            ConstructionLayer? ceilingLayer = CeilingLayers(room).FirstOrDefault();
+            string ceilingText = FinishText(room.CeilingFinish, ceilingLayer?.Name);
+            if (showCeiling && ceilingText.Length > 0 && ceiling > 0)
             {
-                if (lines.Count == 0)
-                {
-                    return;
-                }
-
-                double width = lines.Max(l => ViewRules.EstimateWidth(l, h)) + (t * 0.6);
-                double top = shelf + (h * 0.9) + ((lines.Count - 1) * h * 1.5) + (h * 0.6);
-                double x = NoteX(free, obstacles, roomRight, preferred, width, shelf - (t * 0.2), top, t);
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(x, from), new Vector2(x, shelf)), DeployStroke.Thin, source));
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(x, shelf), new Vector2(x + width, shelf)), DeployStroke.Thin, source));
-                view.Circles.Add((new Vector2(x, from), t * 0.15));
-                for (int i = 0; i < lines.Count; i++)
-                {
-                    double y = shelf + (h * 0.9) + ((lines.Count - 1 - i) * h * 1.5);
-                    view.Texts.Add(new DeployText(lines[i], new Vector2(x + (t * 0.3), y), h) { Source = source, LeftAligned = true });
-                }
+                items.Add((NoteCeiling, ceilingText, new Vector2(x0 + (w * 0.75), ceiling)));
             }
 
-            var floor = FloorLayers(room).Select(l => $"{l.Name} {l.Thickness:0}").ToList();
-            if (slabBelow > 0)
+            string wallText = FinishText(room.WallFinish, null);
+            if (wallText.Length > 0 && ceiling > 0)
             {
-                floor.Add($"Sàn BTCT {slabBelow:0}");
-            }
-
-            Note(floor, sslY - (slabBelow / 2), t * 1.2);
-
-            if (showCeiling && ceilingTop > ceiling + 0.5)
-            {
-                var ceilingLines = new List<string>();
-                if (!double.IsNaN(upperY) && slabAbove > 0)
+                double y = ceiling * 0.55;
+                double target = x0 + (w * 0.7);
+                double step = w / 40;
+                double x = target;
+                for (int i = 0; i <= 40; i++)
                 {
-                    ceilingLines.Add($"Sàn BTCT {slabAbove:0}");
-                    double plenum = (upperY - slabAbove) - ceilingTop;
-                    if (plenum > 1)
+                    double candidate = target + ((i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * step);
+                    if (candidate > x0 + t && candidate < x1 - t
+                        && !openings.Any(b => candidate > b.X0 - t && candidate < b.X1 + t && y > b.Y0 - t && y < b.Y1 + t))
                     {
-                        ceilingLines.Add($"Khoảng trần {plenum:0}");
+                        x = candidate;
+                        break;
                     }
                 }
 
-                ceilingLines.AddRange(CeilingLayers(room).Reverse().Select(l => $"{l.Name} {l.Thickness:0}"));
-                // Gạch ngang dưới trần đủ chỗ cho khối chữ nằm trên nó (dòng trên cùng cách trần 0,8 chữ).
-                double shelf = ceiling - (t * 0.8) - (h * 1.4) - ((ceilingLines.Count - 1) * h * 1.5);
-                Note(ceilingLines, (ceiling + ceilingTop) / 2, shelf);
+                items.Add((NoteWall, wallText, new Vector2(x, y)));
             }
+
+            ConstructionLayer? floorLayer = FloorLayers(room).FirstOrDefault();
+            string floorText = FinishText(room.FloorFinish, floorLayer?.Name);
+            if (floorText.Length > 0)
+            {
+                double depth = floorLayer != null && floorLayer.Thickness > 0 ? Math.Min(floorLayer.Thickness, 20) / 2 : 0;
+                items.Add((NoteFloor, floorText, new Vector2(x0 + (w * 0.25), -depth)));
+            }
+
+            double middle = (x0 + x1) / 2;
+            var source = new DeploySource("room", room.Id);
+            foreach (bool left in new[] { true, false })
+            {
+                var side = items.Where(n => (n.Anchor.X < middle) == left).OrderByDescending(n => n.Anchor.Y).ToList();
+                List<double> ys = StackNoteYs(side.Select(n => n.Anchor.Y).ToList(), avoidYs, t);
+                for (int i = 0; i < side.Count; i++)
+                {
+                    view.Notes.Add(new DeployNote(side[i].Id, side[i].Text, side[i].Anchor, new Vector2(left ? leftColumn : rightColumn, ys[i]), left, t, source));
+                }
+            }
+        }
+
+        private static string FinishText(string? finish, string? fallback) =>
+            !string.IsNullOrWhiteSpace(finish) ? finish!.Trim() : (fallback ?? string.Empty).Trim();
+
+        /// <summary>
+        /// Cao độ dòng chữ của một cột ghi chú (điểm chấm xếp từ trên xuống): bắt đầu ngang điểm chấm, né dải vạch cos / gióng dim (<paramref name="avoidYs"/>: từ 0,8 cỡ chữ dưới
+        /// tới 2,8 cỡ chữ trên — chỗ ký hiệu cos), các dòng cách nhau ít nhất 2,4 cỡ chữ; chỉ dời XUỐNG → leader không cắt nhau.
+        /// </summary>
+        public static List<double> StackNoteYs(IReadOnlyList<double> anchorYs, IReadOnlyList<double> avoidYs, double t)
+        {
+            var result = new List<double>();
+            double? previous = null;
+            foreach (double anchor in anchorYs ?? Array.Empty<double>())
+            {
+                double y = anchor;
+                for (int guard = 0; guard < 50; guard++)
+                {
+                    if (previous.HasValue && y > previous.Value - (2.4 * t))
+                    {
+                        y = previous.Value - (2.4 * t);
+                    }
+
+                    double? band = (avoidYs ?? Array.Empty<double>()).Where(a => y > a - (0.8 * t) && y < a + (2.8 * t)).Select(a => (double?)a).OrderByDescending(a => a).FirstOrDefault();
+                    if (!band.HasValue)
+                    {
+                        break;
+                    }
+
+                    y = band.Value - (1.6 * t);
+                }
+
+                result.Add(y);
+                previous = y;
+            }
+
+            return result;
         }
 
         /// <summary>
@@ -3474,6 +3564,14 @@ namespace TPArch.Core.Project
                 Vector2 left = text.LeftAligned ? text.At : text.At - new Vector2(width / 2, 0);
                 points.Add(left - new Vector2(0, text.Height));
                 points.Add(left + new Vector2(width, text.Height));
+            }
+
+            foreach (DeployNote note in view.Notes)
+            {
+                double width = ViewRules.EstimateWidth(note.Text, note.Height);
+                points.Add(note.Anchor);
+                points.Add(note.TextAt + new Vector2(note.Left ? -width : 0, -note.Height));
+                points.Add(note.TextAt + new Vector2(note.Left ? 0 : width, note.Height));
             }
 
             foreach (DimLine dim in view.Dims)

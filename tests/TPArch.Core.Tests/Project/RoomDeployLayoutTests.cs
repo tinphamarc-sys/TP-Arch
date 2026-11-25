@@ -189,8 +189,9 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "3300");
             Assert.Equal(new[] { "±0.000", "+2.800", "+3.300" }, a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Select(y => y.Value("COS")));
             Assert.All(a.Symbols, y => Assert.StartsWith("TPA_TK_", y.BlockName, StringComparison.Ordinal));
-            // Ghi chú cấu tạo sàn (thay dim lớp mỏng).
-            Assert.Contains(a.Texts, t => t.Text.StartsWith("Sàn BTCT", StringComparison.Ordinal));
+            // Ghi chú vật liệu hoàn thiện sàn = leader ra ngoài viền (25/11), không còn chữ cấu tạo trong hình.
+            Assert.Contains(a.Notes, n => n.Id == RoomDeployRules.NoteFloor);
+            Assert.DoesNotContain(a.Texts, t => t.Text.StartsWith("Sàn BTCT", StringComparison.Ordinal));
 
             // Lanh tô 100 (mặc định 25/11) trên đỉnh cửa sổ (2300), gối 200 mỗi bên — nét khuất.
             Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, 2400) && Near(l.Line.End.Y, 2400) && Near(l.Line.Length, 1600));
@@ -532,28 +533,54 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Section_Layer_Notes_Are_Left_Aligned_Above_Their_Shelf()
+        public void Section_Material_Notes_Are_Leaders_Out_Of_Border_On_Near_Side_In_Columns()
         {
+            // 25/11 (người dùng chốt): một leader một dòng, chỉ vật liệu hoàn thiện; chữ ra NGOÀI viền theo phía gần điểm chấm — trái ngoài hàng dim đứng (căn phải), phải
+            // ngoài ký hiệu cos (căn trái); cùng cột thẳng hàng, không cắt nhau.
             RoomDeployInput input = Box();
-            input.Room.CeilingLayers.Add(new ConstructionLayer("Trần thạch cao", ConstructionMaterials.Gypsum, 9));
-            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            input.Room.FloorFinish = "Gạch ceramic 600x600";
+            input.Room.WallFinish = "Sơn nước hoàn thiện";
+            input.Room.CeilingFinish = "Trần thạch cao khung chìm";
+            input.Room.CeilingLayers.Add(new ConstructionLayer("Tấm thạch cao", ConstructionMaterials.Gypsum, 9));
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
+            RoomViewDrawing a = View(drawing, "A");
 
-            List<DeployText> notes = a.Texts.Where(t => t.Source.Kind == "room").ToList();
-            Assert.Contains(notes, t => t.Text.StartsWith("Trần thạch cao", StringComparison.Ordinal));
-            Assert.All(notes, t => Assert.True(t.LeftAligned));
-            Assert.Single(notes.Select(t => Math.Round(t.At.X, 3)).Distinct()); // thẳng mép trái
-            double h = notes[0].Height;
-            Assert.Equal(2.5 * RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Scale, h, 6); // cỡ chữ chuẩn 2,5 mm giấy
+            Assert.Equal(3, a.Notes.Count);
+            DeployNote floor = a.Notes.Single(n => n.Id == RoomDeployRules.NoteFloor);
+            DeployNote ceiling = a.Notes.Single(n => n.Id == RoomDeployRules.NoteCeiling);
+            DeployNote wall = a.Notes.Single(n => n.Id == RoomDeployRules.NoteWall);
+            Assert.Equal("Gạch ceramic 600x600", floor.Text);
+            Assert.Equal("Trần thạch cao khung chìm", ceiling.Text);
+            Assert.Equal("Sơn nước hoàn thiện", wall.Text);
+            Assert.True(floor.Left);
+            Assert.False(ceiling.Left);
+            Assert.False(wall.Left);
 
-            // Mỗi khối chữ nằm TRÊN gạch ngang của nó (ghi chú trần cũng vậy — không treo dưới gạch).
-            List<DeployLine> shelves = a.Lines.Where(l => l.Kind == DeployStroke.Thin && l.Source.Kind == "room" && Near(l.Line.Start.Y, l.Line.End.Y, 1e-6)
-                && Math.Abs(Math.Min(l.Line.Start.X, l.Line.End.X) - (notes[0].At.X - (h * 0.3))) < 1e-3).ToList();
-            Assert.Equal(2, shelves.Count);
-            foreach (DeployText note in notes)
-            {
-                double shelf = shelves.Select(s => s.Line.Start.Y).Where(y => y < note.At.Y).Max();
-                Assert.True(note.At.Y - (h / 2) > shelf);
-            }
+            // Điểm chấm trong viền, chữ ngoài viền: trái ngoài mọi dim đứng, phải ngoài mọi ký hiệu cos.
+            DeployPolyline border = a.Polylines.Single(p => p.Source.Kind == RoomDeployRules.BorderSourceKind);
+            double bx0 = border.Points.Min(p => p.X);
+            double bx1 = border.Points.Max(p => p.X);
+            Assert.All(a.Notes, n => Assert.True(n.Anchor.X > bx0 && n.Anchor.X < bx1));
+            Assert.True(floor.TextAt.X < a.Dims.Where(d => d.Vertical).Min(d => Math.Min(d.A.X, d.TextAt.X)));
+            double cosRight = a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Max(y => y.At.X + y.ScaledBounds().Max.X);
+            Assert.True(ceiling.TextAt.X > cosRight);
+            Assert.Equal(ceiling.TextAt.X, wall.TextAt.X, 6); // cùng cột
+
+            // Cột phải: trần trên, tường dưới, cách nhau ≥ 2,4 cỡ chữ; dòng chữ trần không trùng vạch cos trần.
+            Assert.True(ceiling.TextAt.Y - wall.TextAt.Y >= 2.4 * ceiling.Height - 1e-6);
+            Assert.True(Math.Abs(ceiling.TextAt.Y - 2800) >= 0.8 * ceiling.Height - 1e-6);
+            Assert.DoesNotContain(a.Texts, t => t.Text.StartsWith("Gạch", StringComparison.Ordinal)); // bỏ ghi chú cấu tạo trong hình
+        }
+
+        [Fact]
+        public void Stack_Note_Ys_Moves_Down_Past_Level_Bands_And_Keeps_Gap()
+        {
+            // Cỡ chữ 100: dải tránh quanh cos 2800 = 2720…3080 → dòng trần dời xuống 2800 − 160 = 2640; dòng sau cách ≥ 240.
+            List<double> ys = RoomDeployRules.StackNoteYs(new[] { 2800.0, 2700, 1500 }, new[] { 0.0, 2800 }, 100);
+            Assert.Equal(2640, ys[0], 6);
+            Assert.Equal(2400, ys[1], 6);
+            Assert.Equal(1500, ys[2], 6);
+            Assert.Empty(RoomDeployRules.StackNoteYs(new double[0], new[] { 0.0 }, 100));
         }
 
         [Fact]

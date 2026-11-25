@@ -1056,6 +1056,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 972 | Mặt cắt qua cửa sổ trên tường có vữa | Có lớp vữa dưới lanh tô và trên bậu; khung + kính nằm giữa hai lớp vữa; dim bậu / đầu cửa tới mặt vữa |
 | 973 | Bản vẽ chưa lưu thiết lập lanh tô: xem lanh tô trong mặt cắt / bảng thống kê | Lanh tô cao 100 |
 | 974 | Trần thạch cao trong mặt cắt | Tấm trần, khung xương, hatch ty treo chạy giữa hai mặt vữa trong (không chồng lên lớp vữa) |
+| 975 | Phòng có ô hoàn thiện sàn / tường / trần (vd. Gạch ceramic, Sơn nước, Trần thạch cao): bấm ⟳, xem mặt cắt | 3 ghi chú leader một dòng: sàn ra cột TRÁI (ngoài các hàng dim đứng, chữ căn phải), trần + tường ra cột PHẢI (ngoài ký hiệu cos, chữ căn trái); không còn chữ cấu tạo nhiều dòng trong hình |
+| 976 | Bấm chọn một ghi chú | Là Multileader (Properties: kiểu TPA_TK_GHICHU_<tỷ lệ>, layer chữ), đầu chấm nằm trên trần / mặt tường / lớp sàn; chữ đứng giữa vai ngang |
+| 977 | Kéo grip chữ của ghi chú trần ra chỗ khác, bấm ⟳ | Chữ ở NGUYÊN chỗ bạn kéo; đầu chấm vẫn trên trần; dòng lệnh không báo "giữ N nét đã sửa tay" |
+| 978 | Đổi cao trần của phòng (bảng Triển khai), bấm ⟳ | Ghi chú trần bạn đã dời: chữ đứng yên, đầu chấm nhảy theo trần mới |
+| 979 | Kéo đầu chấm ghi chú tường sang chỗ khác + sửa chữ (bấm đúp), bấm ⟳ | Giữ cả chỗ chấm lẫn chữ bạn sửa |
+| 980 | Chọn các ghi chú bên phải → lệnh MLEADERALIGN | Thẳng hàng được như Multileader vẽ tay |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

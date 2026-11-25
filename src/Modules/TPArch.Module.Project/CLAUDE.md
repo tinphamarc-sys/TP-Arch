@@ -184,3 +184,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   (`EnsureAll` ở ⟳ — TPA_VIEW_UPDATE, `Ensure` trong TPA_ROOM_DEPLOY sau WriteModel) gọi `IBeamBuilder` (module Cấu kiện), cờ `RoomDeploy.AutoBeams`.
 - Mặt cắt lượt 3 (25/11, spec room-deploy câu 15): hatch có góc → `EntityFactory.FillHatch` đặt `PatternAngle` SAU `SetHatchPattern` (đặt trước = mất mọi hatch); ô cửa bị cắt vẽ
   khung / kính / cánh (`RoomDeployRules.CutOpeningShapes`, loại cửa qua `SolidOpening.Id`); dầm nhìn thấy = nét thấy. Dấu `SourceHash` `|matcat2511`.
+- Ghi chú vật liệu (25/11, spec room-deploy câu 17): `RoomViewDrawing.Notes` → Multileader (`NoteEntity`, kiểu `EnsureNoteStyle`), khóa `{hình}/N/{id}`; ghi chú đã sửa tay KHÔNG vẽ lại mà
+  `FollowNote` (Core `DeployNoteRules.Follow`, thẻ `DeployTag.Note`). Chữ MLeader đặt canh TRÊN (AutoCAD lưu Top*). Ghi chú không dự phần `ViewMoves`. Dấu `|matcat2511c`.

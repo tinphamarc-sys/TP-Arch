@@ -666,6 +666,21 @@ Chặng con:
    - Tường có vữa → ô cửa bị cắt bọc vữa dưới lanh tô + trên bậu (dày = lớp vữa dày nhất của tường); khung / kính / cánh nằm giữa hai mặt vữa; dim bậu / đầu cửa tới mặt vữa.
    - Lanh tô mặc định cao 100 (trước 150) — `LintelSettings`; bản vẽ đã lưu thiết lập lanh tô giữ số đã lưu.
    Dấu `|matcat2511b`. Chưa thử AutoCAD: F 971–974. Phần ghi chú leader (cùng tin nhắn) = chức năng mới → hỏi từng câu, ghi ở câu 17.
+17. **Ghi chú vật liệu hoàn thiện bằng leader** (người dùng 25/11: "phần ghi chú sẽ dùng nét leader và text để ghi chú vật liệu cấu tạo hoàn thiện trên mặt cắt (trần, tường thấy
+   hoàn thiện, sàn…) … chỉ và móc ra bên ngoài khỏi viền bao thêm text ghi chú, gióng hàng leader text thẳng hàng, trình bày đẹp, ưu tiên 2 bên của mặt cắt, người dùng có thể
+   move tự do, tool cũng có chức năng tự động giữ điểm bắt của leader giống kí hiệu bên ký hiệu trích đoạn nhưng không được ràng buộc tuyệt đối"). Hỏi 3 câu:
+   | Câu | Chốt |
+   | --- | --- |
+   | Bố cục chữ | **Theo phía gần**: điểm chấm ở nửa trái hình → cột trái ngoài hàng dim đứng ngoài cùng (+1 khoảng dim), chữ căn phải; nửa phải → cột phải ngoài ký hiệu cos (+1 khoảng), chữ căn trái. Xếp từ trên xuống theo cao độ điểm chấm, chỉ dời xuống (leader không cắt nhau), cách nhau ≥ 2,4 cỡ chữ, né dải vạch cos / gióng dim |
+   | Nội dung | **Một leader một dòng, chỉ ghi vật liệu hoàn thiện**: ô hoàn thiện trần / tường / sàn của phòng (`Room.CeilingFinish` / `WallFinish` / `FloorFinish`); trống → tên lớp trần dưới cùng / lớp sàn trên cùng; tường trống → không ghi |
+   | Đối tượng | **Multileader** chuẩn AutoCAD, kiểu `TPA_TK_GHICHU_<tỷ lệ>` (đầu chấm 1 mm giấy, chữ 2,5 mm, vai 2, khe 1, màu theo layer), layer chữ — dời chữ thì đầu chấm đứng yên; MLEADERALIGN dùng được |
+   Điểm chấm: trần = mặt dưới trần ở ¾ bề ngang; tường nhìn thấy = 0,55 cao trần, gần 0,7 bề ngang, né ô cửa; sàn = giữa lớp mặt sàn ở ¼ bề ngang. Core `RoomDeployRules.MaterialNotes` /
+   `StackNoteYs` / `DeployNote` (`RoomViewDrawing.Notes`); ghi chú cấu tạo nhiều dòng trong hình (TK13) bỏ.
+   **Giữ điểm bắt, không ràng buộc tuyệt đối** (tool tự quyết theo lời người dùng): ghi chú chưa sửa → vẽ lại như mọi nét; người dùng dời chữ / chấm / sửa chữ → KHÔNG vẽ lại,
+   chỗ chữ giữ, đầu chấm đi theo cấu kiện khi mô hình đổi (trừ khi người dùng đã tự dời chấm), chữ theo ô hoàn thiện mới (trừ khi người dùng đã sửa chữ) — `DeployNoteRules.Follow`,
+   thẻ `DeployTag.Note` (chỗ chấm + chữ lần tool đặt, XData thứ 10). Không báo "giữ N nét đã sửa tay" cho ghi chú; ghi chú không dùng để nhận ra dời nguyên hình. Xóa ghi chú →
+   ⟳ vẽ lại (như nét khác). Biết trước: định dạng MTEDIT (đậm, màu) mất khi ô hoàn thiện đổi chữ; đầu chấm có thể rơi vào giữa chữ dài trên hình nhỏ. Dấu `|matcat2511c`.
+   Chưa thử AutoCAD: F 975–980 (cần kiểm chữ đứng đúng giữa vai, vân tay ổn định sau khi lưu / mở lại).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

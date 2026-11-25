@@ -39,11 +39,28 @@ namespace TPArch.Core.Project
         /// </summary>
         public Vector2? Ref { get; set; }
 
+        /// <summary>
+        /// Ghi chú vật liệu (Multileader, 25/11): điểm chấm + chữ tool đặt lần trước (<see cref="DeployNoteRules.Memory"/>) — lần vẽ sau nhận ra người dùng đã dời đầu chấm / sửa chữ
+        /// chưa. Rỗng = không phải ghi chú. Giá trị XData thứ 10 (thứ 9 = <see cref="Ref"/>, có thể rỗng).
+        /// </summary>
+        public string Note { get; set; } = string.Empty;
+
         /// <summary>Giá trị chuỗi để ghi XData (sau tên ứng dụng).</summary>
-        public IReadOnlyList<string> ToValues() => Ref is Vector2 r
-            ? new[] { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint,
-                r.X.ToString("R", CultureInfo.InvariantCulture) + ";" + r.Y.ToString("R", CultureInfo.InvariantCulture) }
-            : new[] { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
+        public IReadOnlyList<string> ToValues()
+        {
+            var values = new List<string> { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
+            if (Ref.HasValue || Note.Length > 0)
+            {
+                values.Add(Ref is Vector2 r ? r.X.ToString("R", CultureInfo.InvariantCulture) + ";" + r.Y.ToString("R", CultureInfo.InvariantCulture) : string.Empty);
+            }
+
+            if (Note.Length > 0)
+            {
+                values.Add(Note);
+            }
+
+            return values;
+        }
 
         /// <summary>Đọc lại từ chuỗi XData; sai dạng → null.</summary>
         public static DeployTag? FromValues(IReadOnlyList<string>? values)
@@ -63,6 +80,7 @@ namespace TPArch.Core.Project
                 Key = values[6],
                 Fingerprint = values[7],
                 Ref = values.Count > 8 ? ParseRef(values[8]) : null,
+                Note = values.Count > 9 ? values[9] ?? string.Empty : string.Empty,
             };
         }
 
@@ -83,11 +101,63 @@ namespace TPArch.Core.Project
             return copy;
         }
 
+        public DeployTag WithNote(string? note)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.Note = note ?? string.Empty;
+            return copy;
+        }
+
         public DeployTag WithFingerprint(string fingerprint)
         {
             var copy = (DeployTag)MemberwiseClone();
             copy.Fingerprint = fingerprint ?? string.Empty;
             return copy;
+        }
+    }
+
+    /// <summary>
+    /// Ghi chú vật liệu mặt cắt giữ điểm bắt (25/11 — người dùng: "người dùng có thể move tự do, tool cũng có chức năng tự động giữ điểm bắt của leader giống kí hiệu trích đoạn
+    /// nhưng không được ràng buộc tuyệt đối"). Ghi chú người dùng đã sửa (dời chữ / đầu chấm / sửa chữ) gặp lần vẽ lại: CHỖ CHỮ luôn giữ; đầu chấm đi theo cấu kiện (điểm mới)
+    /// trừ khi người dùng đã tự dời đầu chấm khỏi chỗ tool đặt lần trước; chữ theo dữ liệu mới trừ khi người dùng đã sửa chữ.
+    /// </summary>
+    public static class DeployNoteRules
+    {
+        /// <summary>Chuỗi nhớ: điểm chấm (toạ độ thật) + chữ tool đặt.</summary>
+        public static string Memory(Vector2 anchor, string text) =>
+            anchor.X.ToString("R", CultureInfo.InvariantCulture) + ";" + anchor.Y.ToString("R", CultureInfo.InvariantCulture) + ";" + (text ?? string.Empty);
+
+        public static bool TryRead(string? memory, out Vector2 anchor, out string text)
+        {
+            anchor = Vector2.Zero;
+            text = string.Empty;
+            string[] parts = (memory ?? string.Empty).Split(new[] { ';' }, 3);
+            if (parts.Length < 3
+                || !double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+                || !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y))
+            {
+                return false;
+            }
+
+            anchor = new Vector2(x, y);
+            text = parts[2];
+            return true;
+        }
+
+        /// <summary>
+        /// Đầu chấm + chữ mới cho ghi chú người dùng đã sửa: <paramref name="arrow"/> / <paramref name="text"/> = đang có trên bản vẽ; <paramref name="memory"/> = lần tool vẽ trước
+        /// (không đọc được → giữ nguyên hết). Đầu chấm lệch chỗ tool đặt quá <paramref name="tolerance"/> = người dùng đã dời → giữ.
+        /// </summary>
+        public static (Vector2 Arrow, string Text) Follow(Vector2 arrow, string text, string? memory, Vector2 newAnchor, string newText, double tolerance)
+        {
+            if (!TryRead(memory, out Vector2 placed, out string placedText))
+            {
+                return (arrow, text ?? string.Empty);
+            }
+
+            Vector2 nextArrow = (arrow - placed).Length <= Math.Max(tolerance, 1e-6) ? newAnchor : arrow;
+            string nextText = string.Equals((text ?? string.Empty).Trim(), placedText.Trim(), StringComparison.Ordinal) ? newText ?? string.Empty : text ?? string.Empty;
+            return (nextArrow, nextText);
         }
     }
 
