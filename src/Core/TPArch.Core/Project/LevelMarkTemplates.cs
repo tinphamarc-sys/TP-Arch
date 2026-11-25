@@ -23,12 +23,15 @@ namespace TPArch.Core.Project
         public const string NameTag = "TEN";
 
         /// <summary>
-        /// Kích thước theo ký hiệu mẫu của người dùng (25/11 — file thử: block level_elev / level_sec "chuẩn tỉ lệ 1/100", chèn Scale 10 → mm giấy = đơn vị block ÷ 10).
-        /// Cỡ chữ số cos / tên (mm giấy).
+        /// Kích thước theo BẢN CHÈN mẫu của người dùng (25/11 — file thử, đọc bằng Core Console): level_elev chèn Scale 10 ở 1/100 (mm giấy = đơn vị block ÷ 10); level_sec1
+        /// chèn Scale 1,736 ở 1/25 / 6,944 ở 1/100 (mm giấy = đơn vị block ÷ 14,4). Chữ (người dùng: "1/25 thì chữ là 62.5 factor 0.8, tên tầng size 50 factor 0.8"):
+        /// cỡ chữ số cos / tên (mm giấy), hệ số rộng <see cref="TextWidthFactor"/>.
         /// </summary>
-        public const double CosTextPaper = 2.6;
+        public const double CosTextPaper = 2.5;
 
         public const double NameTextPaper = 2.0;
+
+        public const double TextWidthFactor = 0.8;
 
         /// <summary>Mặt bằng: vòng ngoài / vòng trong (tô 2 ô trên-trái + dưới-phải), gạch đứng ±, vạch ngang từ −<see cref="CircleTick"/> tới <see cref="CircleLineEnd"/>.</summary>
         public const double CircleRadius = 2.0;
@@ -40,17 +43,17 @@ namespace TPArch.Core.Project
         public const double CircleLineEnd = 11.689;
 
         /// <summary>Mặt cắt: tam giác ngược (mũi tại điểm đo) cao / nửa rộng, vạch cos ở cao <see cref="TriangleLine"/>, gạch đứng tới <see cref="TriangleStem"/>, vạch cao độ ngắn ±.</summary>
-        public const double TriangleHeight = 2.353;
+        public const double TriangleHeight = 1.634;
 
-        public const double TriangleHalf = 3.53;
+        public const double TriangleHalf = 2.451;
 
-        public const double TriangleLine = 4.0;
+        public const double TriangleLine = 2.778;
 
-        public const double TriangleLineEnd = 18.95;
+        public const double TriangleLineEnd = 12.053;
 
-        public const double TriangleStem = 8.706;
+        public const double TriangleStem = 6.046;
 
-        public const double TriangleLevelTick = 1.765;
+        public const double TriangleLevelTick = 1.225;
 
         public static IReadOnlyList<string> All { get; } = new[] { Triangle, Circle };
 
@@ -72,35 +75,39 @@ namespace TPArch.Core.Project
             Vector2 nameAt;
             if (Normalize(template) == Circle)
             {
-                // level_elev: vòng R2 + vòng R1,667, gạch đứng ±3,333, vạch ngang −3,333 → 11,689; cos (2,5; 1,0), tên (2,5; −3,1).
+                // level_elev (Scale 10 ở 1/100): vòng R2 + vòng R1,667, gạch đứng ±3,333, vạch ngang −3,333 → 11,689; cos (3,0; 1,0), tên (3,0; −3,1); tô xám 2 ô.
                 symbol.Circles.Add((Vector2.Zero, CircleRadius));
                 symbol.Circles.Add((Vector2.Zero, CircleInner));
                 symbol.Lines.Add(new Segment2(new Vector2(0, CircleTick), new Vector2(0, -CircleTick)));
                 symbol.Lines.Add(new Segment2(P(-CircleTick, 0), P(CircleLineEnd, 0)));
-                symbol.Fills.AddRange(Sector(CircleInner, Math.PI / 2, Math.PI, m));        // ô trên-trái
-                symbol.Fills.AddRange(Sector(CircleInner, Math.PI * 1.5, Math.PI * 2, m));  // ô dưới-phải
-                cosAt = P(2.5, 1.0);
-                nameAt = P(2.5, -3.1);
+                symbol.HatchLoops.Add(Sector(CircleInner, Math.PI / 2, Math.PI, m));        // ô trên-trái
+                symbol.HatchLoops.Add(Sector(CircleInner, Math.PI * 1.5, Math.PI * 2, m));  // ô dưới-phải
+                cosAt = P(3.0, 1.0);
+                nameAt = P(3.0, -3.1);
             }
             else
             {
-                // level_sec: tam giác ngược mũi tại điểm đo (cao 2,353, rộng 7,06), tô nửa trái; vạch cao độ ngắn ±1,765; gạch đứng từ mũi lên 8,706; vạch cos y = 4 từ −3,53
-                // → 18,95; cos (3,765; 5,4) trên vạch, tên (3,765; 0,3) giữa vạch cao độ và vạch cos.
+                // level_sec1 (Scale 1,736 ở 1/25): tam giác ngược mũi tại điểm đo (cao 1,634, rộng 4,902), tô xám nửa trái; vạch cao độ ngắn ±1,225; gạch đứng từ mũi lên
+                // 6,046; vạch cos y = 2,778 từ −2,451 → 12,053; cos (3,24; 3,76) trên vạch, tên (3,24; −0,39) dưới vạch cos.
                 double h = TriangleHeight;
                 double w = TriangleHalf;
                 symbol.Lines.Add(new Segment2(Vector2.Zero, P(w, h)));
                 symbol.Lines.Add(new Segment2(Vector2.Zero, P(-w, h)));
                 symbol.Lines.Add(new Segment2(P(-w, h), P(w, h)));
-                symbol.Fills.Add(new List<Vector2> { Vector2.Zero, new Vector2(0, h), P(-w, h) });
+                symbol.HatchLoops.Add(new List<Vector2> { Vector2.Zero, new Vector2(0, h), P(-w, h) });
                 symbol.Lines.Add(new Segment2(Vector2.Zero, new Vector2(0, TriangleStem)));
                 symbol.Lines.Add(new Segment2(P(-TriangleLevelTick, 0), P(TriangleLevelTick, 0)));
                 symbol.Lines.Add(new Segment2(P(-w, TriangleLine), P(TriangleLineEnd, TriangleLine)));
-                cosAt = P(3.765, 5.4);
-                nameAt = P(3.765, 0.3);
+                cosAt = P(3.24, 3.76);
+                nameAt = P(3.24, -0.39);
             }
 
-            symbol.Attributes.Add(new DeployAttribute(CosTag, "Cao độ", cos, cosAt, CosTextPaper, centered: false, textStyle: "Arial") { RightAligned = left });
-            symbol.Attributes.Add(new DeployAttribute(NameTag, "Tên (dưới vạch)", showName ? name : string.Empty, nameAt, NameTextPaper, centered: false, textStyle: "Arial")
+            symbol.Attributes.Add(new DeployAttribute(CosTag, "Cao độ", cos, cosAt, CosTextPaper, centered: false, widthFactor: TextWidthFactor, textStyle: "Arial")
+            {
+                RightAligned = left,
+            });
+            symbol.Attributes.Add(new DeployAttribute(NameTag, "Tên (dưới vạch)", showName ? name : string.Empty, nameAt, NameTextPaper, centered: false,
+                widthFactor: TextWidthFactor, textStyle: "Arial")
             {
                 RightAligned = left,
             });
@@ -111,20 +118,18 @@ namespace TPArch.Core.Project
         public static double Width(string template, double scale) =>
             (Normalize(template) == Circle ? CircleTick + CircleLineEnd : TriangleHalf + TriangleLineEnd) * (scale > 0 ? scale : 1);
 
-        /// <summary>Ô tròn (quạt) = chùm tam giác từ tâm.</summary>
-        private static IEnumerable<List<Vector2>> Sector(double r, double a0, double a1, double mirror)
+        /// <summary>Ô tròn (quạt) = vòng biên tâm → cung (dây cung đều — bộ vẽ hatch gộp lại thành cung thật), tô SOLID xám như hatch của mẫu (layer A_Hatch, màu 251).</summary>
+        private static List<Vector2> Sector(double r, double a0, double a1, double mirror)
         {
-            const int steps = 6;
-            Vector2 At(int i)
+            const int steps = 12;
+            var loop = new List<Vector2> { Vector2.Zero };
+            for (int i = 0; i <= steps; i++)
             {
                 double a = a0 + ((a1 - a0) * i / steps);
-                return new Vector2(Math.Cos(a) * r * mirror, Math.Sin(a) * r);
+                loop.Add(new Vector2(Math.Cos(a) * r * mirror, Math.Sin(a) * r));
             }
 
-            for (int i = 0; i < steps; i++)
-            {
-                yield return new List<Vector2> { Vector2.Zero, At(i), At(i + 1) };
-            }
+            return loop;
         }
     }
 

@@ -291,6 +291,12 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   dùng thu-song-song; đọc BẢN SAO bằng `accoreconsole.exe` + LISP (định nghĩa block, thuộc tính) — bản đã lưu không còn bản chèn, suy Scale 10 từ cỡ chữ 26 / 20.
 - `LevelMarkTemplates` vẽ đúng số đo (mm giấy), test so từng số. 1419 xanh, build 2021 / 2025 xanh.
 
+## Ký hiệu cos lượt 2 — theo bản chèn thật (25/11)
+- Người dùng (ảnh so sánh): tam giác tool vẫn to hơn mẫu; hatch đổi màu như mẫu; 1/25 chữ cos 62,5 / tên 50, factor 0,8.
+- Gốc lỗi: lượt trước suy Scale 10 từ cỡ chữ định nghĩa block; bản chèn thật (đọc lại bản sao bằng Core Console — `vlax-ename->vla-object` không chạy được trong Core
+  Console, dùng entget) cho `level_sec1` Scale 1,736 ở 1/25 → tam giác to gấp 1,44. `level_elev` (*U158) đúng Scale 10. Chữ trên bản chèn đã bị dời so với ATTDEF → lấy chỗ chữ theo bản chèn.
+- `LevelMarkTemplates`: số tam giác mới, chữ 2,5 / 2,0 factor 0,8, vùng tô chuyển sang `HatchLoops` (hatch SOLID xám 251 như ký hiệu hướng nhìn). 1419 xanh, build 2021 / 2025 xanh.
+
 ## Việc tiếp theo
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.

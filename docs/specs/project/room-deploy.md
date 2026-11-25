@@ -734,6 +734,12 @@ Chặng con:
    chèn Scale 10 ở 1/100) → mẫu tool vẽ đúng các số đó theo mm giấy, chèn Scale = tỷ lệ: chữ Arial cos 2,6 / tên 2,0; tròn: R2 + R1,667 (tô ô trên-trái + dưới-phải của vòng
    trong), gạch đứng ±3,333, vạch −3,333 → 11,689, cos (2,5; 1,0), tên (2,5; −3,1); tam giác: mũi tại điểm đo, cao 2,353, rộng 7,06 (tô nửa trái), vạch cao độ ±1,765,
    gạch đứng tới 8,706, vạch cos y = 4 từ −3,53 → 18,95, cos (3,765; 5,4), tên (3,765; 0,3). Bỏ: vành tô gradient giữa hai vòng của level_elev. Dấu `|matcat2511g`. F 1012.
+   **Sửa theo BẢN CHÈN thật** (25/11, ảnh so sánh: "tam giác do tool vẽ vẫn chưa giống kích thước, hatch trong kí hiệu nên chuyển sang màu cho giống mẫu, với tỉ lệ 1/25
+   thì chữ là 62.5 factor 0.8, còn tên tầng là size 50 factor 0.8"): đọc bản chèn trong file đã lưu — `level_sec1` chèn Scale 1,736 ở 1/25 (6,944 ở 1/100) → 1 đơn vị block
+   = 1/14,4 mm giấy (không phải 1/10 như đoán từ cỡ chữ); `level_elev` chèn Scale 10 ở 1/100 (vòng giữ cỡ). Chữ: cos 2,5 / tên 2,0 mm giấy, **width factor 0,8** (cả
+   hai mẫu). Tam giác: cao 1,634, rộng 4,902, vạch cao độ ±1,225, gạch đứng 6,046, vạch cos y = 2,778 từ −2,451 → 12,053, cos (3,24; 3,76), tên (3,24; −0,39) — chỗ chữ
+   theo bản chèn (người dùng đã dời chữ so với định nghĩa block). Tròn: chữ x = 3,0. Vùng tô = hatch SOLID **xám 251** (như hatch layer A_Hatch của mẫu), không còn
+   Solid ByBlock (ăn màu vàng của layer ký hiệu). Dấu `|matcat2511h`. F 1012 sửa.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

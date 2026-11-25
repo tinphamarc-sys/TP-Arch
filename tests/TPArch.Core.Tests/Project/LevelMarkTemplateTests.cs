@@ -16,22 +16,28 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(DeploySymbolKinds.Level, mark.Kind);
             Assert.Equal(25, mark.Scale);
             Assert.Contains(mark.Lines, l => l.Start == Vector2.Zero || l.End == Vector2.Zero); // mũi tam giác tại điểm đo
-            double h = LevelMarkTemplates.TriangleLine; // vạch cos (mẫu level_sec của người dùng: y = 4 mm giấy)
+            double h = LevelMarkTemplates.TriangleLine; // vạch cos (bản chèn level_sec1 của người dùng ở 1/25: y = 2,778 mm giấy)
             DeployAttribute cos = mark.Attributes.Single(a => a.Tag == LevelMarkTemplates.CosTag);
             DeployAttribute name = mark.Attributes.Single(a => a.Tag == LevelMarkTemplates.NameTag);
             Assert.Equal("+3.600", cos.Value);
             Assert.Equal("TẦNG 2", name.Value);
             Assert.True(cos.Position.Y > h); // trên vạch
             Assert.True(name.Position.Y + name.Height < h); // dưới vạch
-            // Kích thước đo từ ký hiệu mẫu 1/100 của người dùng (25/11): chữ cos 2,6 / tên 2,0 mm giấy, Arial; tên ngay trên vạch cao độ.
-            Assert.Equal(2.6, cos.Height, 6);
+            // Kích thước đo từ bản chèn mẫu của người dùng (25/11): 1/25 chữ cos 62,5 / tên 50 factor 0,8 = 2,5 / 2,0 mm giấy, Arial.
+            Assert.Equal(2.5, cos.Height, 6);
             Assert.Equal(2.0, name.Height, 6);
+            Assert.Equal(0.8, cos.WidthFactor, 6);
+            Assert.Equal(0.8, name.WidthFactor, 6);
             Assert.Equal("Arial", cos.TextStyle);
-            Assert.Equal(new Vector2(3.765, 5.4), cos.Position);
-            Assert.Equal(0.3, name.Position.Y, 6);
+            Assert.Equal(new Vector2(3.24, 3.76), cos.Position);
+            Assert.Equal(-0.39, name.Position.Y, 6);
+            Assert.Contains(mark.Lines, l => System.Math.Abs(l.Start.Y - LevelMarkTemplates.TriangleHeight) < 1e-9
+                && System.Math.Abs(System.Math.Abs(l.End.X - l.Start.X) - (2 * LevelMarkTemplates.TriangleHalf)) < 1e-9); // cạnh trên rộng 4,902
+            Assert.Equal(23.5294 * 1.73611, LevelMarkTemplates.TriangleHeight * mark.Scale, 1); // 1/25: tam giác cao như level_sec1 chèn Scale 1,736
             Assert.Contains(mark.Lines, l => l.Start == Vector2.Zero && System.Math.Abs(l.End.Y - LevelMarkTemplates.TriangleStem) < 1e-9); // gạch đứng
             Assert.True(cos.Position.X > 0 && !cos.RightAligned);
-            Assert.NotEmpty(mark.Fills); // tô nửa tam giác
+            Assert.Single(mark.HatchLoops); // tô nửa tam giác = hatch xám (như mẫu), không Solid ByBlock
+            Assert.Empty(mark.Fills);
         }
 
         [Fact]
@@ -41,10 +47,10 @@ namespace TPArch.Core.Tests.Project
             DeploySymbol left = LevelMarkTemplates.Build(LevelMarkTemplates.Circle, Vector2.Zero, "±0.000", "TẦNG 1", false, true, 50);
 
             Assert.Equal(new[] { 2.0, 5.0 / 3 }, right.Circles.Select(c => c.Radius)); // vòng R2 + R1,667 (mẫu level_elev)
-            Assert.Equal(new Vector2(2.5, 1.0), right.Attributes.Single(a => a.Tag == LevelMarkTemplates.CosTag).Position);
-            Assert.Equal(new Vector2(2.5, -3.1), right.Attributes.Single(a => a.Tag == LevelMarkTemplates.NameTag).Position);
-            Assert.Equal(12, right.Fills.Count); // 2 ô × 6 tam giác
-            Assert.All(right.Fills, f => Assert.Equal(3, f.Count)); // vùng tô ký hiệu = Solid ≤ 4 đỉnh
+            Assert.Equal(new Vector2(3.0, 1.0), right.Attributes.Single(a => a.Tag == LevelMarkTemplates.CosTag).Position);
+            Assert.Equal(new Vector2(3.0, -3.1), right.Attributes.Single(a => a.Tag == LevelMarkTemplates.NameTag).Position);
+            Assert.Equal(2, right.HatchLoops.Count); // 2 ô tô xám (hatch như mẫu level_elev)
+            Assert.All(right.HatchLoops, l => Assert.Equal(Vector2.Zero, l[0])); // quạt từ tâm
             Assert.True(left.Attributes.All(a => a.RightAligned && a.Position.X < 0)); // lật sang trái
             Assert.Equal(string.Empty, left.Attributes.Single(a => a.Tag == LevelMarkTemplates.NameTag).Value); // ẩn tên — thuộc tính vẫn có
             Assert.NotEqual(right.BlockName, left.BlockName);
