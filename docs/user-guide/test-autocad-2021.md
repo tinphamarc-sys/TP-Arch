@@ -1115,6 +1115,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1031 | Trên mặt bằng gốc, MOVE ký hiệu hướng nhìn (hình thoi A/B/C/D) sát cửa sổ một bên phòng | Sau lệnh, mặt cắt A–D của bộ vẽ lại: mặt cắt song song cạnh đó cắt qua đúng chỗ ký hiệu (thấy cửa sổ khi đường cắt đi qua cửa, không thấy khi không qua) |
 | 1032 | Kéo ký hiệu hướng nhìn ra ngoài phòng | Mặt cắt vẫn cắt trong phòng (sát mép, không lỗi) |
 | 1033 | Bấm nét đứt bao phòng → mini panel → "Vẽ lại cả nét sửa tay" | Ký hiệu về chỗ tự đặt, mặt cắt về cắt giữa phòng |
+| 1034 | Bấm viền mặt bằng phòng → bảng khung: Tỷ lệ = 1:50, Tỷ lệ hình = 1:25 | Mặt bằng phòng to gấp đôi trong khung 1:50; tên hình ghi TL 1:25; chữ / ký hiệu / bóng trục cỡ như hình 1:25 in ra; số dim vẫn đúng kích thước thật (vd. 4000, không phải 8000) |
+| 1035 | Tầng đã Đóng block (mặt bằng theo block nhóm), làm như 1034 | Tường / cửa / đồ trong bản chèn cũng phóng gấp đôi, phần cắt (XCLIP) vẫn đúng đường bao phòng; nét đứt viền in ra đúng nhịp |
+| 1036 | Đổi Tỷ lệ hình về "Theo khung" | Mặt bằng về cỡ thường; khung các mặt cắt A–D không đổi khổ / tỷ lệ / chỗ |
+| 1037 | Mặt cắt phòng có cửa sổ: bấm vào lanh tô (khối bê tông trên cửa) | Mini panel "Lanh tô": Vẽ (mắt, chữ "Đang vẽ"), Cao 100, Gối … |
+| 1038 | Gõ Cao = 150, Enter | Mọi mặt cắt của mọi bộ vẽ lại lanh tô cao 150; bảng thống kê cấu kiện cập nhật; panel vẫn mở; Ctrl+Z một lần lùi |
+| 1039 | Bấm mắt tắt lanh tô, rồi bấm lại; gõ Cao = abc | Lanh tô mất khỏi mọi mặt cắt (tường lấp lên tới đỉnh lỗ), panel vẫn mở, bấm lại thì có lại; gõ abc → báo vàng, ô trả về số cũ |
+| 1040 | Tầng CHƯA đóng block: bấm nét cửa trên mặt bằng triển khai hoặc mặt cắt | Cửa gốc được chọn sẵn, mini panel cửa hiện như trên mặt bằng gốc; đổi kiểu cửa → mọi hình triển khai vẽ lại |
+| 1041 | Tầng ĐÃ đóng block: bấm vào cửa trên mặt bằng triển khai (bản chèn block nhóm) | Bản chèn vẫn được chọn (MOVE được); hiện thông báo "Cửa trên hình triển khai" với nút Sửa; bấm Sửa → block tầng mở để sửa (thanh "Đang sửa"), cửa được chọn sẵn, mini panel cửa hiện |
+| 1042 | Chọn bản chèn bằng khung chọn (crossing) hoặc từ Properties | Không hiện thông báo nhầm cấu kiện (chỉ bấm trực tiếp mới đoán theo con trỏ) |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

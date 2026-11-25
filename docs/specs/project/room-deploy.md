@@ -787,6 +787,16 @@ Chặng con:
    (`RoomDeployRules.CutDepth`); dấu nguồn của bộ ghép `CutKey` → dời ký hiệu = bộ vẽ lại mặt cắt. "Vẽ lại cả nét sửa tay" bỏ ghim → về nửa chiều sâu. Bộ cũ đã dời ký hiệu
    trước đây sẽ cắt lại một lần theo chỗ ký hiệu. Chưa: dời ký hiệu hướng nhìn trên mặt bằng TRIỂN KHAI không đổi đường cắt (chỉ ký hiệu trên mặt bằng gốc điều khiển).
    F 1031–1033.
+   **R3b đã làm (tỷ lệ hình — phóng như trích đoạn):** bảng khung của mặt bằng phòng có ô "Tỷ lệ hình" (Theo khung / 1:x — `ISheetContent.SetViewScale`). Dữ liệu
+   `RoomDeploy.DetailScales`; `BuildAt` dựng mặt bằng ở tỷ lệ hình rồi Core `DeployMagnify.Apply` phóng × (tỷ lệ khung ÷ tỷ lệ hình) mọi thành phần (nét, hatch, polyline +
+   bề dày + tỉ lệ nét gõ tay, dim, chữ, ghi chú, leader, ký hiệu, đồ, viền / khung cắt, tên hình — tên vẫn ghi TL 1:x); `RoomViewDrawing.Magnify` → dim `Dimlfac` = 1/k (số
+   thật), block nhóm chèn × k (XCLIP theo đường bao đã phóng). Đổi tỷ lệ hình giữ khung hình khác (`KeepOtherSheets`); hình có tỷ lệ hình không dự phần chọn tỷ lệ chung. F 1034–1036.
+   **R5 đã làm (cửa + lanh tô):** (a) bấm cấu kiện trên hình triển khai: nét rời có nguồn → chọn sẵn cấu kiện gốc (như trước); gốc nằm trong block tầng đã đóng, hoặc bấm trúng
+   bản chèn block nhóm / block mặt cắt (tìm cấu kiện dưới con trỏ BÊN TRONG block — nét gần nhất, ưu tiên cửa / lanh tô) → thông báo "Cửa trên hình triển khai" có nút
+   **Sửa** → `TPA_ROOM_DEPLOY_PICK`: mở block tầng (B3, nếu cần) rồi chọn sẵn cấu kiện → mini panel cửa / tường như trên mặt bằng gốc. Không tự mở block khi chỉ bấm (bản
+   chèn vẫn MOVE / grip được — mục 29). (b) lanh tô trên mặt cắt mang nguồn riêng `lintel` (mã = mã cửa); bấm → mini panel **Lanh tô**: Vẽ (nút mắt), Cao (mm), Gối (mm) —
+   thiết lập CHUNG của bản vẽ (NOD `TPA_LINTELS`, cùng bảng Lanh tô tab Cấu kiện), lệnh `TPA_ROOM_DEPLOY_LINTEL` vẽ lại mọi bộ triển khai + bảng thống kê cấu kiện / tường;
+   panel giữ mở sau khi sửa (bật lại được dù đã tắt). Dấu `|lintel2511`. F 1037–1042. Còn: R6 (dầm, sàn, tường — số trên mini panel ngay hình triển khai).
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

@@ -815,6 +815,11 @@ namespace TPArch.Module.Project.Services
                         Append(space, dimension, DeployLayer(DeployLayers.Dim));
                         dimension.DimensionStyle = style; // SetDatabaseDefaults đặt về kiểu hiện hành
                         dimension.Dimtix = true;
+                        if (Math.Abs(view.Magnify - 1) > 1e-9)
+                        {
+                            dimension.Dimlfac = 1 / view.Magnify; // hình phóng (R3b — tỷ lệ hình khác tỷ lệ khung): số dim vẫn là kích thước thật
+                        }
+
                         dimension.RecomputeDimensionBlock(true);
                         return dimension;
                     });
@@ -1741,8 +1746,9 @@ namespace TPArch.Module.Project.Services
 
             var record = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
             Vector2 baseModel = source.ToModel(new Vector2(record.Origin.X, record.Origin.Y));
-            Vector2 at = o - view.ModelOrigin + baseModel;
-            var reference = new BlockReference(at.ToPoint3d(), blockId) { Rotation = -source.ModelAngle };
+            double k = view.Magnify > 0 ? view.Magnify : 1; // hình phóng (R3b): chèn block nhóm × hệ số, gốc mô hình giữ
+            Vector2 at = o + ((baseModel - view.ModelOrigin) * k);
+            var reference = new BlockReference(at.ToPoint3d(), blockId) { Rotation = -source.ModelAngle, ScaleFactors = new Scale3d(k) };
             reference.SetDatabaseDefaults(_db);
             reference.LayerId = _db.LayerZero;
             _tr.AppendTo(space, reference); // không qua Add → không vào _capture (bản này bị thay bằng bản chép bên dưới)
@@ -1909,7 +1915,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

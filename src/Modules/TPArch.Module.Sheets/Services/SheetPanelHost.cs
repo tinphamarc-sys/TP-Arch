@@ -39,6 +39,9 @@ namespace TPArch.Module.Sheets.Services
         /// <summary>Nút mắt đã bấm chưa chạy (R3 — phần của hình → đang hiện); gộp nhiều lần bấm liền tay.</summary>
         public Dictionary<string, bool> Toggles { get; } = new Dictionary<string, bool>(StringComparer.Ordinal);
 
+        /// <summary>Tỷ lệ hình vừa chọn (R3b; 0 = theo khung); null = không đổi.</summary>
+        public double? ViewScale { get; set; }
+
         /// <summary>Có đổi khổ / hướng / tỷ lệ (không chỉ bấm mắt).</summary>
         public bool SizeChanged { get; set; } = true;
 
@@ -56,6 +59,7 @@ namespace TPArch.Module.Sheets.Services
                 }
 
                 SizeChanged |= previous.SizeChanged;
+                ViewScale ??= previous.ViewScale;
             }
 
             return this;
@@ -84,6 +88,7 @@ namespace TPArch.Module.Sheets.Services
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _viewModel.Changed += OnChanged;
             _viewModel.ToggleChanged += OnToggleChanged;
+            _viewModel.ViewScaleChanged += OnViewScaleChanged;
             _service.SheetSelected += OnHighlighted;
             _service.SelectionLeft += OnSelectionLeft;
             QuickPanelWindow.AnyShown += OnAnyShown;
@@ -201,6 +206,7 @@ namespace TPArch.Module.Sheets.Services
             double scale = info != null && info.Scale > 0 ? info.Scale : item.Frame.Scale; // mặt bằng tầng: tỷ lệ tầng (đổi khổ không lặng lẽ đổi tỷ lệ tầng — B6c)
             _viewModel.Load(item.Frame.Paper, item.Frame.Landscape, scale, info?.Auto ?? false, info?.CanAuto ?? false, info?.Hint ?? string.Empty);
             _viewModel.LoadToggles(info?.Toggles.Select(t => (t.Id, t.Label, t.On)) ?? Enumerable.Empty<(string, string, bool)>());
+            _viewModel.LoadViewScale(info?.CanViewScale ?? false, info?.ViewScale ?? 0);
             QuickPanelWindow window = Window();
             window.PositionKey = "sheet.setup";
             string title = info != null && info.Title.Length > 0 ? info.Title : item.Frame.Name;
@@ -248,6 +254,26 @@ namespace TPArch.Module.Sheets.Services
             var patch = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto) { SizeChanged = false };
             patch.Toggles[toggle.Id] = toggle.On;
             _pending = patch.Carry(_pending); // bấm liền tay nhiều nút / vừa đổi khổ → một lệnh làm hết
+            if (!queued)
+            {
+                _commands.Send(SheetsCommandNames.Setup);
+            }
+
+            QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Ô Tỷ lệ hình (R3b): một lệnh TPA_SHEET_SETUP — module sở hữu hình vẽ lại hình ở tỷ lệ đó, phóng theo khung.</summary>
+        private void OnViewScaleChanged(object? sender, double scale)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (Handle == 0 || Owner is null || !ReferenceEquals(Owner, doc))
+            {
+                return;
+            }
+
+            bool queued = _pending != null;
+            var patch = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto) { SizeChanged = false, ViewScale = scale };
+            _pending = patch.Carry(_pending);
             if (!queued)
             {
                 _commands.Send(SheetsCommandNames.Setup);

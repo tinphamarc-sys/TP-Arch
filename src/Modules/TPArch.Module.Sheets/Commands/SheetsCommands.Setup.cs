@@ -81,13 +81,19 @@ namespace TPArch.Module.Sheets.Commands
         private static void SetupPatch(Autodesk.AutoCAD.ApplicationServices.Document doc, Autodesk.AutoCAD.EditorInput.Editor ed, SheetService service, SheetSetupPatch patch)
         {
             {
-                if (patch.Toggles.Count > 0)
+                if (patch.Toggles.Count > 0 || patch.ViewScale.HasValue)
                 {
                     // Nút mắt (R3): phần của hình ẩn / hiện — module sở hữu hình vẽ lại; khung giữ nguyên. Đổi khổ cùng lúc → làm tiếp bên dưới.
                     SheetContentResult? toggled = null;
+                    ISheetContent? owner = SheetsRuntime.Host?.GetService<ISheetContent>();
                     foreach (KeyValuePair<string, bool> toggle in patch.Toggles)
                     {
-                        toggled = SheetsRuntime.Host?.GetService<ISheetContent>()?.Toggle(patch.Handle, toggle.Key, toggle.Value) ?? toggled;
+                        toggled = owner?.Toggle(patch.Handle, toggle.Key, toggle.Value) ?? toggled;
+                    }
+
+                    if (patch.ViewScale is double viewScale)
+                    {
+                        toggled = owner?.SetViewScale(patch.Handle, viewScale) ?? toggled; // tỷ lệ hình (R3b)
                     }
 
                     service.Refresh();

@@ -95,6 +95,7 @@ namespace TPArch.Module.Project
             ProjectRuntime.MarkupPanel = new DeployMarkupPanelHost(host.Commands);
             ProjectRuntime.NotePanel = new DeployNotePanelHost(host.Commands);
             ProjectRuntime.LevelPanel = new DeployLevelPanelHost(host.Commands);
+            ProjectRuntime.LintelPanel = new DeployLintelPanelHost(host.Commands);
             _gridWatcher = new GridSelectionWatcher();
             _gridGrips = new GridGripOverrule();
             _gridGrips.Register();
@@ -219,6 +220,8 @@ namespace TPArch.Module.Project
             ProjectRuntime.NotePanel = null;
             ProjectRuntime.LevelPanel?.Dispose();
             ProjectRuntime.LevelPanel = null;
+            ProjectRuntime.LintelPanel?.Dispose();
+            ProjectRuntime.LintelPanel = null;
             _service?.Dispose();
         }
 

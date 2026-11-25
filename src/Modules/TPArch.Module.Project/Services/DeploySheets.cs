@@ -128,6 +128,8 @@ namespace TPArch.Module.Project.Services
                     // R3 (spec câu 23): ẩn / hiện riêng hình mặt bằng phòng — tag phòng, cos mặt bằng.
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.TagPart, "Tag phòng", !deploy.PartHidden(PlanKey, RoomDeployRules.TagPart)));
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.LevelPart, "Cos", !deploy.PartHidden(PlanKey, RoomDeployRules.LevelPart)));
+                    info.CanViewScale = true; // R3b: tỷ lệ hình riêng (phóng như trích đoạn)
+                    info.ViewScale = deploy.DetailScale(PlanKey);
                 }
 
                 return info;
@@ -197,6 +199,68 @@ namespace TPArch.Module.Project.Services
                 deployId = deploy.Id;
                 string part = id == RoomDeployRules.TagPart ? "tag phòng" : "cos";
                 text = Title(deploy, PlanKey) + ": " + (on ? "hiện " : "ẩn ") + part;
+            });
+
+            if (!owned)
+            {
+                return null;
+            }
+
+            if (deployId is null)
+            {
+                return new SheetContentResult { Message = text, Warning = text.Length > 0 };
+            }
+
+            DeploySheetSync.Sync(db, new[] { deployId });
+            return new SheetContentResult { Message = text + (warnings.Count > 0 ? " — " + warnings[0] : string.Empty), Warning = warnings.Count > 0 };
+        }
+
+        /// <summary>Tỷ lệ hình của mặt bằng phòng (R3b — phóng như trích đoạn): hình dựng ở tỷ lệ này, phóng theo tỷ lệ khung; 0 = theo khung. Vẽ lại bộ (viền theo cỡ mới).</summary>
+        public SheetContentResult? SetViewScale(long sheetHandle, double scale)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || sheetHandle == 0)
+            {
+                return null;
+            }
+
+            Database db = doc.Database;
+            ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            string? deployId = null;
+            bool owned = false;
+            string text = string.Empty;
+            var warnings = new List<string>();
+            db.Run(tr =>
+            {
+                var hit = Find(tr, db, sheetHandle);
+                if (hit is null || (hit.Value.Item.Key != PlanKey && hit.Value.Item.Key.Length > 0))
+                {
+                    return;
+                }
+
+                owned = true;
+                RoomDeploy deploy = hit.Value.Item.Deploy;
+                if (Math.Abs(deploy.DetailScale(PlanKey) - Math.Max(0, scale)) < 1e-9)
+                {
+                    return;
+                }
+
+                deploy.KeepOtherSheets(PlanKey); // khung các hình khác giữ khổ / tỷ lệ đang có (mục 29)
+                deploy.SetDetailScale(PlanKey, scale);
+
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.Value.AnchorId, OpenMode.ForWrite), deploy, discardBorder: true); // đổi cỡ hình: viền theo cỡ mới
+                warnings.AddRange(renderer.Warnings.Distinct());
+                SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
+                if (!ok)
+                {
+                    text = Title(deploy, PlanKey) + " — chưa vẽ lại được bộ";
+                    return;
+                }
+
+                deployId = deploy.Id;
+                text = Title(deploy, PlanKey) + (scale > 0 ? " — tỷ lệ hình 1:" + scale.ToString("0.##", CultureInfo.InvariantCulture) : " — tỷ lệ hình theo khung");
             });
 
             if (!owned)

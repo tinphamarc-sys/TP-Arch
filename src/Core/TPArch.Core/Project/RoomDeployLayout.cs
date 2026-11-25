@@ -315,6 +315,26 @@ namespace TPArch.Core.Project
             At = at;
         }
 
+        /// <summary>Bản sao đặt ở <paramref name="at"/>, cỡ chèn × <paramref name="factor"/> (hình phóng — <see cref="DeployMagnify"/>); hình / thuộc tính trong block giữ nguyên.</summary>
+        public DeploySymbol Placed(Vector2 at, double factor)
+        {
+            var copy = new DeploySymbol(Kind, at)
+            {
+                Source = Source,
+                Rotation = Rotation,
+                Scale = Scale * factor,
+                CustomBlock = CustomBlock,
+                CustomScale = CustomScale * factor,
+                CustomCenter = CustomCenter,
+            };
+            copy.Lines.AddRange(Lines);
+            copy.Circles.AddRange(Circles);
+            copy.Fills.AddRange(Fills);
+            copy.Attributes.AddRange(Attributes);
+            copy.HatchLoops.AddRange(HatchLoops);
+            return copy;
+        }
+
         public string Kind { get; }
 
         public Vector2 At { get; }
@@ -695,6 +715,9 @@ namespace TPArch.Core.Project
         public Vector2 PlacedMin => Min + Offset;
 
         public Vector2 PlacedMax => Max + Offset;
+
+        /// <summary>Hệ số phóng của hình (R3b — tỷ lệ khung ÷ tỷ lệ hình; 1 = không phóng). Dim vẽ với DIMLFAC = 1 / hệ số (số thật); block nhóm chèn × hệ số.</summary>
+        public double Magnify { get; set; } = 1;
     }
 
     /// <summary>Khổ giấy đã chọn cho bộ (TK11).</summary>
@@ -1039,7 +1062,11 @@ namespace TPArch.Core.Project
             string scaleText = ViewRules.ScaleText(scale);
             Describe(input, drawing);
 
-            drawing.Views.Add(Plan(input, analysis, deploy, drawing.Elevations, t, scale, scaleText, null, null));
+            // Tỷ lệ riêng của mặt bằng (R3b — phóng như trích đoạn): dựng ở tỷ lệ hình rồi phóng × tỷ lệ khung ÷ tỷ lệ hình.
+            double detail = deploy.DetailScale(PlanViewKey);
+            drawing.Views.Add(detail > 0 && Math.Abs(detail - scale) > 1e-9
+                ? DeployMagnify.Apply(Plan(input, analysis, deploy, drawing.Elevations, paper * detail, detail, ViewRules.ScaleText(detail), null, null), scale / detail)
+                : Plan(input, analysis, deploy, drawing.Elevations, t, scale, scaleText, null, null));
             foreach (RoomDeployElevation e in drawing.Elevations.Where(e => e.Enabled))
             {
                 drawing.Views.Add(Section(input, analysis, deploy, e, t, scale, scaleText));
@@ -1209,7 +1236,8 @@ namespace TPArch.Core.Project
                 foreach (double scale in StandardScales)
                 {
                     RoomDeployDrawing drawing = buildAt(scale);
-                    if (drawing.Views.Where(v => deploy.ViewSheet(v.Key) is null).All(v => Fits(v, paper, deploy.Landscape, scale)))
+                    // Hình có tỷ lệ hình riêng (R3b — phóng như trích đoạn) cỡ trên giấy ~ không đổi theo tỷ lệ khung → không dùng để chọn tỷ lệ chung.
+                    if (drawing.Views.Where(v => deploy.ViewSheet(v.Key) is null && !(deploy.DetailScale(v.Key) > 0)).All(v => Fits(v, paper, deploy.Landscape, scale)))
                     {
                         return (paper, scale, true);
                     }
@@ -1473,7 +1501,7 @@ namespace TPArch.Core.Project
             var view = new RoomViewDrawing
             {
                 Kind = main ? RoomViewDrawing.PlanKind : RoomViewDrawing.ScenarioKind,
-                Key = main ? "plan" : templateId!,
+                Key = main ? PlanViewKey : templateId!,
                 ModelOrigin = analysis.Centroid,
                 Title = main ? PlanTitle(room, deploy) : ((templateName ?? string.Empty).Trim().ToUpper(new CultureInfo("vi-VN")) + " " + RoomTitle(room, deploy)).Trim(),
             };
@@ -2197,6 +2225,12 @@ namespace TPArch.Core.Project
         }
 
         // ---------- Mặt cắt diện tường (TK7) ----------
+
+        /// <summary>Nguồn của nét / hatch lanh tô trên mặt cắt (mã = mã cửa) — bấm → mini panel lanh tô (R5).</summary>
+        public const string LintelSourceKind = "lintel";
+
+        /// <summary>Khóa hình mặt bằng phòng chính của bộ.</summary>
+        public const string PlanViewKey = "plan";
 
         /// <summary>Phần ẩn được riêng từng hình (<see cref="RoomDeploy.HiddenParts"/>): tag phòng / cos mặt bằng.</summary>
         public const string TagPart = "tag";
@@ -3056,13 +3090,16 @@ namespace TPArch.Core.Project
                     }
 
                     var lintels = new List<(double Lo, double Hi)>();
+                    var lintelOwners = new List<string>(); // mã cửa của từng lanh tô — bấm lanh tô trên hình → mini panel lanh tô (R5)
                     if (lintel.Enabled && lintel.Height > 0)
                     {
-                        foreach ((double gapLo, double gapHi) in gaps)
+                        for (int g = 0; g < gaps.Count; g++)
                         {
+                            (double gapLo, double gapHi) = gaps[g];
                             if (gapHi + lintel.Height <= top + 1e-6)
                             {
                                 lintels.Add((gapHi, gapHi + lintel.Height));
+                                lintelOwners.Add(hits[g].Id);
                             }
                         }
                     }
@@ -3072,9 +3109,10 @@ namespace TPArch.Core.Project
                         result.Add((s0, s1, wall.Hatch ? wall.MaterialId : string.Empty, source, true, y0, y1, string.Empty));
                     }
 
-                    foreach ((double y0, double y1) in lintels)
+                    for (int l = 0; l < lintels.Count; l++)
                     {
-                        result.Add((s0, s1, ConstructionMaterials.Concrete, source, true, y0, y1, DeployLayers.Beam));
+                        (double y0, double y1) = lintels[l];
+                        result.Add((s0, s1, ConstructionMaterials.Concrete, new DeploySource(LintelSourceKind, lintelOwners[l]), true, y0, y1, DeployLayers.Beam));
                     }
 
                     if (wrap > 0)

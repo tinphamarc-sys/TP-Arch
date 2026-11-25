@@ -37,6 +37,12 @@ namespace TPArch.Core.Abstractions
         /// <summary>Dòng nhắc vàng dưới các ô (vd. "Hình không vừa A3 ở 1:50 — cần A2 hoặc 1:75"); rỗng = không nhắc.</summary>
         public string Hint { get; set; } = string.Empty;
 
+        /// <summary>Hình có "tỷ lệ hình" riêng khác tỷ lệ khung (R3b — phóng như trích đoạn): hiện ô Tỷ lệ hình.</summary>
+        public bool CanViewScale { get; set; }
+
+        /// <summary>Tỷ lệ hình đang đặt (mẫu số; 0 = theo khung).</summary>
+        public double ViewScale { get; set; }
+
         /// <summary>Nút ẩn / hiện riêng của hình (R3 — vd. tag phòng, cos trên mặt bằng phòng); rỗng = không có.</summary>
         public List<SheetContentToggle> Toggles { get; } = new List<SheetContentToggle>();
     }
@@ -94,5 +100,8 @@ namespace TPArch.Core.Abstractions
         /// <summary>Ẩn / hiện phần <paramref name="id"/> của hình trong khung (nút mắt — <see cref="SheetContentInfo.Toggles"/>), vẽ lại hình. null = không phải khung của module.
         /// Gọi trong lệnh, NGOÀI transaction.</summary>
         SheetContentResult? Toggle(long sheetHandle, string id, bool on);
+
+        /// <summary>Đặt tỷ lệ hình (R3b — phóng như trích đoạn; 0 = theo khung), vẽ lại hình. null = không phải khung của module. Gọi trong lệnh, NGOÀI transaction.</summary>
+        SheetContentResult? SetViewScale(long sheetHandle, double scale);
     }
 }

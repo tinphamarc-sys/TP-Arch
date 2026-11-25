@@ -358,6 +358,36 @@ namespace TPArch.Core.Project
         [DataMember(Name = "hiddenParts", Order = 34, EmitDefaultValue = false)]
         public List<string> HiddenParts { get; set; } = null!;
 
+        /// <summary>
+        /// Tỷ lệ riêng của HÌNH khác tỷ lệ khung (R3b — phóng như trích đoạn; khóa = hình, Scale = mẫu số tỷ lệ hình). Không có = theo khung. Thêm trường có mặc định → không
+        /// tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "detailScales", Order = 35, EmitDefaultValue = false)]
+        public List<DeployViewSheet> DetailScales { get; set; } = null!;
+
+        /// <summary>Tỷ lệ riêng của hình <paramref name="view"/> (0 = theo khung).</summary>
+        public double DetailScale(string view) =>
+            DetailScales.FirstOrDefault(v => string.Equals(v.Key, view, StringComparison.Ordinal))?.Scale ?? 0;
+
+        /// <summary>Đặt tỷ lệ riêng của hình (≤ 0 = về theo khung); trả true nếu đổi.</summary>
+        public bool SetDetailScale(string view, double scale)
+        {
+            double current = DetailScale(view);
+            double next = scale > 0 ? scale : 0;
+            if (Math.Abs(current - next) < 1e-9)
+            {
+                return false;
+            }
+
+            DetailScales.RemoveAll(v => string.Equals(v.Key, view, StringComparison.Ordinal));
+            if (next > 0)
+            {
+                DetailScales.Add(new DeployViewSheet { Key = view ?? string.Empty, Scale = next });
+            }
+
+            return true;
+        }
+
         /// <summary>Phần <paramref name="part"/> của hình <paramref name="view"/> đang ẩn.</summary>
         public bool PartHidden(string view, string part) => HiddenParts.Contains((view ?? string.Empty) + "/" + part);
 
@@ -472,6 +502,7 @@ namespace TPArch.Core.Project
             copy.Notes = Notes.Select(n => n.Clone()).ToList();
             copy.LevelMarks = LevelMarks.Select(n => n.Clone()).ToList();
             copy.HiddenParts = HiddenParts.ToList();
+            copy.DetailScales = DetailScales.Select(v => v.Clone()).ToList();
             return copy;
         }
 
@@ -502,6 +533,7 @@ namespace TPArch.Core.Project
             Notes = (Notes ?? new List<DeployNoteSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
             LevelMarks = (LevelMarks ?? new List<DeployLevelMarkSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
             HiddenParts = (HiddenParts ?? new List<string>()).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
+            DetailScales = (DetailScales ?? new List<DeployViewSheet>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key) && v.Scale > 0).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -541,6 +573,7 @@ namespace TPArch.Core.Project
             Notes = new List<DeployNoteSetting>();
             LevelMarks = new List<DeployLevelMarkSetting>();
             HiddenParts = new List<string>();
+            DetailScales = new List<DeployViewSheet>();
         }
     }
 

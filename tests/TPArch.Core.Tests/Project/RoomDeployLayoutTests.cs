@@ -154,6 +154,34 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Plan_Detail_Scale_Magnifies_Whole_View_Like_A_Callout()
+        {
+            // R3b (25/11): mặt bằng tỷ lệ hình 1:50 trong khung 1:100 → dựng ở 1:50 rồi phóng × 2: cỡ hình gấp đôi, chữ / ký hiệu đúng cỡ giấy của khung, tên ghi TL 1:50.
+            RoomDeployInput input = Box();
+            RoomViewDrawing at50 = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false, Scale = 50 }).Views[0];
+            var deploy = new RoomDeploy { AutoScale = false, Scale = 100 };
+            Assert.True(deploy.SetDetailScale(RoomDeployRules.PlanViewKey, 50));
+            RoomViewDrawing plan = RoomDeployRules.Build(input, deploy).Views[0];
+
+            Assert.Equal(2, plan.Magnify, 9);
+            Assert.Equal(100, plan.Scale, 9); // tỷ lệ khung (kiểu dim / nét / leader theo khung)
+            Assert.Equal((at50.BodyMax - at50.BodyMin) * 2, plan.BodyMax - plan.BodyMin);
+            Assert.Equal(at50.TitleBlock!.ScaleText, plan.TitleBlock!.ScaleText); // vẫn ghi TL 1:50
+            Assert.Equal(at50.TitleBlock.Height * 2, plan.TitleBlock.Height, 6); // = cỡ chữ giấy × 100
+            Assert.Equal(at50.Dims.Count, plan.Dims.Count);
+            Assert.Equal((at50.Dims[0].B - at50.Dims[0].A) * 2, plan.Dims[0].B - plan.Dims[0].A); // DIMLFAC = 1 / 2 → số thật
+            DeploySymbol tag50 = at50.Symbols.First(y => y.Kind == DeploySymbolKinds.RoomTag);
+            DeploySymbol tag = plan.Symbols.First(y => y.Kind == DeploySymbolKinds.RoomTag);
+            Assert.Equal(tag50.Scale * 2, tag.Scale, 9);
+            Assert.Equal(tag50.At * 2, tag.At);
+            // Về theo khung → không phóng.
+            Assert.True(deploy.SetDetailScale(RoomDeployRules.PlanViewKey, 0));
+            Assert.Equal(1, RoomDeployRules.Build(input, deploy).Views[0].Magnify, 9);
+            RoomDeploy copy = TPArch.Core.Persistence.JsonCodec.Deserialize<RoomDeploy>(TPArch.Core.Persistence.JsonCodec.Serialize(deploy));
+            Assert.Equal(0, copy.DetailScale(RoomDeployRules.PlanViewKey), 9);
+        }
+
+        [Fact]
         public void Plan_Can_Hide_Tag_Or_Level_Mark_Of_This_View_Only()
         {
             // R3 (25/11): nút mắt trên mini panel khung / viền mặt bằng phòng — ẩn riêng hình đó.
@@ -528,15 +556,17 @@ namespace TPArch.Core.Tests.Project
         {
             // Đường cắt mặt cắt B / D ở giữa phòng (x = 2000) đi qua cửa sổ S1 (x 1400…2600, bậu 900, cao 1400) của tường trên (24/11: "mặt bằng có cửa / lỗ trống nhưng mặt
             // cắt không thấy, thiếu đà lanh tô"): tường cắt hở 900…2300, lanh tô bê tông 2300…2400 (mặc định cao 100, 25/11) trên layer kết cấu.
-            RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false });
+            RoomDeployInput boxInput = Box();
+            RoomDeployDrawing drawing = RoomDeployRules.Build(boxInput, new RoomDeploy { AutoScale = false });
             List<RoomViewDrawing> cutting = drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind
-                && v.Hatches.Any(h => h.Source.Kind == SolidKinds.Wall && h.MaterialId == ConstructionMaterials.Concrete)).ToList();
+                && v.Hatches.Any(h => h.Source.Kind == RoomDeployRules.LintelSourceKind && h.MaterialId == ConstructionMaterials.Concrete)).ToList();
             Assert.NotEmpty(cutting);
             RoomViewDrawing view = cutting[0];
-            DeployHatch lintel = view.Hatches.First(h => h.Source.Kind == SolidKinds.Wall && h.MaterialId == ConstructionMaterials.Concrete);
+            DeployHatch lintel = view.Hatches.First(h => h.Source.Kind == RoomDeployRules.LintelSourceKind && h.MaterialId == ConstructionMaterials.Concrete);
             Assert.Equal(2300, lintel.Outer.Min(p => p.Y), 6);
             Assert.Equal(2400, lintel.Outer.Max(p => p.Y), 6);
-            Assert.Contains(view.Lines, l => l.Role == DeployLayers.Beam && l.Source.Kind == SolidKinds.Wall);
+            Assert.Contains(boxInput.Walls, w => (w.Openings ?? new List<WallOpening>()).Any(o => o.Id == lintel.Source.Id)); // lanh tô mang mã cửa → bấm mở mini panel lanh tô (R5)
+            Assert.Contains(view.Lines, l => l.Role == DeployLayers.Beam && l.Source.Kind == RoomDeployRules.LintelSourceKind);
             double lx0 = lintel.Outer.Min(p => p.X);
             double lx1 = lintel.Outer.Max(p => p.X);
             // Không nét lõi tường nào đi qua giữa lỗ (y = 1600) ở chỗ cắt cửa sổ.
@@ -555,7 +585,7 @@ namespace TPArch.Core.Tests.Project
             input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
             RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
             RoomViewDrawing view = drawing.Views.First(v => v.Kind == RoomViewDrawing.ElevationKind
-                && v.Hatches.Any(h => h.Source.Kind == SolidKinds.Wall && h.MaterialId == ConstructionMaterials.Concrete));
+                && v.Hatches.Any(h => h.Source.Kind == RoomDeployRules.LintelSourceKind && h.MaterialId == ConstructionMaterials.Concrete));
 
             List<DeployLine> cut = view.Lines.Where(l => l.Source.Kind == "opening" && l.Role == DeployLayers.Door).ToList();
             bool Vertical(DeployLine l, double y0, double y1) => Near(l.Line.Start.X, l.Line.End.X, 1e-6)
@@ -1033,7 +1063,7 @@ namespace TPArch.Core.Tests.Project
                 && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2300, 1e-6));
             Assert.Contains(view.Dims, d => d.Vertical && d.Text == "900"); // dim bậu = 900
             Assert.Contains(view.Dims, d => d.Vertical && d.Text == "1400"); // cao ô cửa = 1400
-            Assert.Contains(view.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.Source.Kind == SolidKinds.Wall && Near(h.Outer.Min(p => p.Y), 2315, 1e-6)); // lanh tô trên vữa
+            Assert.Contains(view.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.Source.Kind == RoomDeployRules.LintelSourceKind && Near(h.Outer.Min(p => p.Y), 2315, 1e-6)); // lanh tô trên vữa (nguồn lanh tô — R5)
             // Má cửa phía sau mặt cắt: nét thấy ở hai mặt tường hoàn thiện (lõi 200 + vữa 15 × 2 = 230), 900…2300 (25/11 — "thiếu nét thấy cạnh tường chỗ cửa sổ").
             List<double> jambs = view.Lines.Where(l => l.Kind == DeployStroke.Visible && l.Role.Length == 0 && Near(l.Line.Start.X, l.Line.End.X, 1e-6)
                 && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6) && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2300, 1e-6)).Select(l => l.Line.Start.X).OrderBy(x => x).ToList();

@@ -27,6 +27,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <CheckBox Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource Tpa.CheckBox}" Focusable="False" Content="Tự chọn khổ và tỷ lệ"
@@ -47,11 +48,17 @@
     </Border>
 
     <TextBlock Grid.Row="3" Text="Tỷ lệ" Style="{StaticResource Lbl}" />
-    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Focusable="False" ItemsSource="{Binding Scales}"
+    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" Focusable="False" ItemsSource="{Binding Scales}"
               SelectedItem="{Binding SelectedScale}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed" />
 
+    <!-- Tỷ lệ hình khác tỷ lệ khung (R3b — phóng như trích đoạn): hình dựng ở tỷ lệ này, phóng theo khung, số dim vẫn thật. -->
+    <TextBlock Grid.Row="4" Text="Tỷ lệ hình" Style="{StaticResource Lbl}" Visibility="{Binding CanViewScale, Converter={StaticResource BoolToVisibility}}" />
+    <ComboBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" Focusable="False" ItemsSource="{Binding ViewScales}"
+              SelectedItem="{Binding SelectedViewScale}" DropDownClosed="OnDropDownClosed" ToolTip="Phóng hình như trích đoạn"
+              Visibility="{Binding CanViewScale, Converter={StaticResource BoolToVisibility}}" />
+
     <!-- Phần của hình ẩn / hiện riêng (R3, spec room-deploy câu 23): mỗi phần một hàng — nhãn + nút mắt. -->
-    <ItemsControl Grid.Row="4" Grid.ColumnSpan="2" ItemsSource="{Binding Toggles}" Focusable="False"
+    <ItemsControl Grid.Row="5" Grid.ColumnSpan="2" ItemsSource="{Binding Toggles}" Focusable="False"
                   Visibility="{Binding HasToggles, Converter={StaticResource BoolToVisibility}}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
@@ -84,7 +91,7 @@
     </ItemsControl>
 
     <!-- Hình không vừa khổ → nhắc, không tự đổi (B6c câu 5) -->
-    <DockPanel Grid.Row="5" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel Grid.Row="6" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
       <Path DockPanel.Dock="Left" Width="20" Height="20" Stretch="None" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
             VerticalAlignment="Top" Margin="-4,-4,-2,-4" RenderTransformOrigin="0.5,0.5" Data="{StaticResource Tpa.Icon.Warn}" Stroke="{DynamicResource Tpa.Warn}">
         <Path.RenderTransform>

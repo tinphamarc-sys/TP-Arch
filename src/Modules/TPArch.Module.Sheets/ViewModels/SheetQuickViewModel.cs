@@ -89,6 +89,65 @@ namespace TPArch.Module.Sheets.ViewModels
         /// <summary>Người dùng bấm nút mắt (id, đang hiện).</summary>
         public event EventHandler<(string Id, bool On)>? ToggleChanged;
 
+        /// <summary>Người dùng chọn Tỷ lệ hình (mẫu số; 0 = theo khung).</summary>
+        public event EventHandler<double>? ViewScaleChanged;
+
+        private bool _canViewScale;
+        private SheetChoice? _viewScale;
+
+        /// <summary>Ô Tỷ lệ hình (R3b): "Theo khung" + dãy tỷ lệ.</summary>
+        public ObservableCollection<SheetChoice> ViewScales { get; } = new ObservableCollection<SheetChoice>();
+
+        public bool CanViewScale
+        {
+            get => _canViewScale;
+            private set => SetProperty(ref _canViewScale, value);
+        }
+
+        public SheetChoice? SelectedViewScale
+        {
+            get => _viewScale;
+            set
+            {
+                if (value != null && SetProperty(ref _viewScale, value) && !_loading)
+                {
+                    ViewScaleChanged?.Invoke(this, double.Parse(value.Id, CultureInfo.InvariantCulture));
+                }
+            }
+        }
+
+        /// <summary>Nạp ô Tỷ lệ hình (không phát sự kiện).</summary>
+        public void LoadViewScale(bool can, double scale)
+        {
+            _loading = true;
+            try
+            {
+                if (ViewScales.Count == 0)
+                {
+                    ViewScales.Add(new SheetChoice("0", "Theo khung"));
+                    foreach (double s in ScaleValues)
+                    {
+                        ViewScales.Add(ScaleChoice(s));
+                    }
+                }
+
+                CanViewScale = can;
+                SheetChoice? same = ViewScales.FirstOrDefault(c => Math.Abs(double.Parse(c.Id, CultureInfo.InvariantCulture) - (scale > 0 ? scale : 0)) < 1e-6);
+                if (same is null)
+                {
+                    same = ScaleChoice(scale);
+                    int at = 1 + ViewScales.Skip(1).TakeWhile(c => double.Parse(c.Id, CultureInfo.InvariantCulture) < scale).Count(); // "Theo khung" giữ đầu, tỷ lệ tăng dần
+                    ViewScales.Insert(at, same);
+                }
+
+                SelectedViewScale = same;
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
         /// <summary>Nút ẩn / hiện riêng của hình trong khung (R3); rỗng = không hiện hàng.</summary>
         public ObservableCollection<SheetToggleViewModel> Toggles { get; } = new ObservableCollection<SheetToggleViewModel>();
 

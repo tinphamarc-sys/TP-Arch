@@ -133,6 +133,39 @@ namespace TPArch.Core.Components
             return result;
         }
 
+        /// <summary>
+        /// Áp một thay đổi từ mini panel lanh tô (R5 — bấm lanh tô trên mặt cắt triển khai): bật / tắt, cao, gối (mm). Số không hợp lệ (cao ≤ 0, gối &lt; 0) → bỏ qua ô đó.
+        /// Trả true nếu thiết lập đổi.
+        /// </summary>
+        public static bool Apply(LintelSettings settings, bool? enabled, double? height, double? bearing)
+        {
+            if (settings is null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            bool changed = false;
+            if (enabled is bool on && settings.Enabled != on)
+            {
+                settings.Enabled = on;
+                changed = true;
+            }
+
+            if (height is double h && h > 0 && Math.Abs(settings.Height - h) > 1e-9)
+            {
+                settings.Height = h;
+                changed = true;
+            }
+
+            if (bearing is double b && b >= 0 && Math.Abs(settings.Bearing - b) > 1e-9)
+            {
+                settings.Bearing = b;
+                changed = true;
+            }
+
+            return changed;
+        }
+
         public static IReadOnlyList<string> Validate(LintelSettings settings)
         {
             var errors = new List<string>();

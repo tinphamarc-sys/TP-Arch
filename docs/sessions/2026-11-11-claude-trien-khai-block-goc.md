@@ -328,8 +328,17 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   TPA_TK_* như bộ triển khai), thiếu báo mặt cắt lệch (sửa). Bộ soát UI: nút mắt sang phải + chữ mờ trạng thái, hàng Cos ngay dưới Hạ cos, bỏ converter trùng.
 - 1426 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD.
 
+## R3b + R5 (25/11 khuya — người dùng: "r3b xong làm luôn r5")
+- R3b: Core `DeployMagnify` (phóng cả hình), `RoomDeploy.DetailScales`, `BuildAt` dựng mặt bằng ở tỷ lệ hình; renderer `Dimlfac`, block nhóm × k; ô "Tỷ lệ hình" trên bảng khung.
+- R5: bấm cấu kiện trong block nhóm / mặt cắt → tìm dưới con trỏ (PointMonitor theo bản vẽ), thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`; lanh tô nguồn `lintel` + mini panel
+  lanh tô + `TPA_ROOM_DEPLOY_LINTEL` (thiết lập chung, vẽ lại bộ + bảng thống kê).
+- Bộ soát AutoCAD (14 điểm) → sửa: tỉ lệ nét viền phóng, KeepOtherSheets, CommonSheet bỏ hình phóng, bảng thống kê lanh tô, panel lanh tô giữ mở, không tự mở block tầng
+  khi bấm (thông báo nút Sửa), SkipCommands, đo khoảng cách trước khi đọc dữ liệu + nhớ một lượt, tường xiên đo theo nét, điểm con trỏ theo bản vẽ + trong khung bản chèn,
+  chặn REFEDIT / BEDIT, dấu `|lintel2511`, báo không tìm thấy. Bộ soát UI: nhãn "Vẽ" / "Đang vẽ", bỏ dòng lặp, số sai trả lại + cảnh báo, ô tỷ lệ cách đều, xếp tỷ lệ lạ.
+- 1428 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD: XCLIP bản chèn có Scale; mini panel cửa có hiện sau TPA_ROOM_DEPLOY_PICK.
+
 ## Việc tiếp theo
-- R3b tỷ lệ riêng (phóng như trích đoạn) → R5 cửa / lanh tô → R6 tường / dầm / sàn
+- R6 tường / dầm / sàn
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).

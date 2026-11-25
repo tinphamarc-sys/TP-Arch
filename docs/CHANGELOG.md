@@ -33,6 +33,7 @@
 - Tag phòng mới: tên phòng một dòng chữ đậm, dưới là diện tích; bấm tag → nút mắt ẩn / hiện tên hoặc diện tích (mọi bản vẽ cùng đổi).
 - Ký hiệu cos mặt bằng (tròn chia 4) nằm căn giữa dưới tag phòng, trên mặt bằng gốc lẫn bản vẽ triển khai; dời tag thì cos đi theo, ẩn / hiện bằng nút mắt Cos.
 - Bấm viền mặt bằng phòng → bảng khung có nút ẩn / hiện tag phòng và cos riêng hình đó. Dời ký hiệu hướng nhìn trên mặt bằng gốc → mặt cắt A–D cắt lại qua tâm ký hiệu.
+- Mặt bằng phòng có "Tỷ lệ hình" riêng (phóng như trích đoạn, số dim vẫn thật). Bấm lanh tô trên mặt cắt → bảng nhỏ sửa cao / gối; bấm cửa trên hình triển khai → nút "Sửa" mở bảng cửa.
 - Tầng chưa có dầm: triển khai phòng tự thêm dầm 200×400 theo trục lưới qua phòng (sửa / xóa được như dầm thường).
 - Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
 - Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).

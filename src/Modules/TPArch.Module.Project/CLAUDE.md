@@ -193,3 +193,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Ký hiệu cos C1 (25/11, spec room-deploy câu 22): mẫu Core `LevelMarkTemplates` (thẻ nguồn "level"/<loại>), thiết lập `RoomDeploy.LevelMarks` (luật `LevelMarkRules.Resolve / Apply`),
   panel `Services/DeployLevelPanelHost` (mở từ `RoomDeployWatcher.ShowLevelPanel` — đọc nhẹ phòng + tầng), lệnh `TPA_ROOM_DEPLOY_LEVEL` (`Commands/ProjectCommands.DeployLevel.cs`: đọc ngược
   EATTEDIT, `ReleaseLevelMark`, Đồng bộ vẽ lại mọi bộ). Dấu `|matcat2511f`.
+- R3 / R3b / R4 / R5 (25/11, spec room-deploy câu 23): ẩn tag / cos riêng hình `RoomDeploy.HiddenParts` + nút mắt bảng khung (`ISheetContent.Toggle`); tỷ lệ hình `RoomDeploy.DetailScales`
+  → Core `DeployMagnify` (hình phóng: `RoomViewDrawing.Magnify` → dim `Dimlfac`, `GroupInsert` × k — chỗ MỚI tính toạ độ / cỡ của mặt bằng phải nhớ hệ số này); đường cắt qua ký hiệu hướng
+  nhìn đã ghim `RoomDeployRules.CutDepth` + `CutKey` trong dấu nguồn; bấm cấu kiện trong block nhóm / mặt cắt → `RoomDeployWatcher.PickedSource / NestedPick` (PointMonitor theo bản vẽ) →
+  thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`; lanh tô nguồn `RoomDeployRules.LintelSourceKind` → `Services/DeployLintelPanelHost` + `TPA_ROOM_DEPLOY_LINTEL`.
