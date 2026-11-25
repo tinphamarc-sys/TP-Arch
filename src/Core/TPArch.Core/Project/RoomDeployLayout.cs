@@ -178,6 +178,9 @@ namespace TPArch.Core.Project
         /// <summary>Điểm gãy vuông góc (thẳng đứng từ chấm, rồi ngang ra cột chữ); null = leader thẳng.</summary>
         public Vector2? Elbow { get; }
 
+        /// <summary>Đầu leader (<see cref="DeployNoteRules.ArrowDot"/>…) — mini panel.</summary>
+        public string Arrow { get; set; } = DeployNoteRules.ArrowDot;
+
         /// <summary>Khóa ổn định trong hình: <see cref="RoomDeployRules.NoteCeiling"/> / <see cref="RoomDeployRules.NoteWall"/> / <see cref="RoomDeployRules.NoteFloor"/>.</summary>
         public string Id { get; }
 
@@ -2671,7 +2674,7 @@ namespace TPArch.Core.Project
             // đứng ngoài cùng (căn phải), cột phải ngoài ký hiệu cos (căn trái); thẳng cột, không cắt nhau, né vạch cos / gióng dim).
             double cosRight = view.Symbols.Where(s => s.Kind == DeploySymbolKinds.Level).Select(s => s.At.X + s.ScaledBounds().Max.X).DefaultIfEmpty(edgeMax.X).Max();
             noteAvoidYs.AddRange(view.Symbols.Where(s => s.Kind == DeploySymbolKinds.Level).Select(s => s.At.Y));
-            MaterialNotes(view, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, edgeMin.X - (spacing * (leftRows + 1)),
+            MaterialNotes(view, deploy, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, edgeMin.X - (spacing * (leftRows + 1)),
                 Math.Max(cosRight, edgeMax.X) + spacing, noteAvoidYs, t);
 
             if (deploy.ShowTitles)
@@ -3389,7 +3392,7 @@ namespace TPArch.Core.Project
         /// trần), tường nhìn thấy (chấm trên mặt tường, né ô cửa), sàn (chấm trong lớp mặt sàn). Chữ = ô hoàn thiện của phòng (trống → tên lớp ngoài cùng; vẫn trống → bỏ).
         /// Điểm chấm bên nửa trái hình → cột trái (<paramref name="leftColumn"/>, chữ căn phải), còn lại → cột phải.
         /// </summary>
-        private static void MaterialNotes(RoomViewDrawing view, Room room, double x0, double x1, double ceiling, bool showCeiling,
+        private static void MaterialNotes(RoomViewDrawing view, RoomDeploy deploy, Room room, double x0, double x1, double ceiling, bool showCeiling,
             List<(double X0, double Y0, double X1, double Y1)> openings, double leftColumn, double rightColumn, IReadOnlyList<double> avoidYs, double t)
         {
             double w = x1 - x0;
@@ -3446,18 +3449,26 @@ namespace TPArch.Core.Project
                 List<double> ys = StackNoteYs(side.Select(n => n.Want).ToList(), avoidYs, t);
                 for (int i = 0; i < side.Count; i++)
                 {
+                    // Thiết lập riêng (mini panel): chữ riêng, dáng, đầu leader.
+                    DeployNoteSetting? setting = deploy?.Note(view.Key, side[i].Id);
+                    string text = setting != null && setting.Text.Length > 0 ? setting.Text : side[i].Text;
+                    string shape = setting?.Shape ?? DeployNoteRules.ShapeAuto;
                     Vector2 anchor = side[i].Anchor;
                     Vector2? elbow = null;
-                    if (side[i].Id == NoteWall && ys[i] > t && ys[i] < ceiling - t)
+                    bool straight = shape == DeployNoteRules.ShapeStraight || (shape == DeployNoteRules.ShapeAuto && side[i].Id == NoteWall);
+                    if (straight && side[i].Id == NoteWall && ys[i] > t && ys[i] < ceiling - t)
                     {
                         anchor = new Vector2(anchor.X, ys[i]); // tường thấy: chấm dời theo vai → leader thẳng
                     }
-                    else if (Math.Abs(ys[i] - anchor.Y) > 1e-6)
+                    else if (!straight && Math.Abs(ys[i] - anchor.Y) > 1e-6)
                     {
                         elbow = new Vector2(anchor.X, ys[i]); // trần / sàn: móc vuông góc
                     }
 
-                    view.Notes.Add(new DeployNote(side[i].Id, side[i].Text, anchor, new Vector2(left ? leftColumn : rightColumn, ys[i]), left, t, source, elbow));
+                    view.Notes.Add(new DeployNote(side[i].Id, text, anchor, new Vector2(left ? leftColumn : rightColumn, ys[i]), left, t, source, elbow)
+                    {
+                        Arrow = setting?.Arrow ?? DeployNoteRules.ArrowDot,
+                    });
                 }
             }
         }

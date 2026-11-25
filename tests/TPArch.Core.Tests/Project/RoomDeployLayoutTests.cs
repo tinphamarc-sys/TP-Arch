@@ -589,6 +589,75 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Note_Settings_Override_Text_Shape_And_Arrow_Per_View()
+        {
+            // Mini panel ghi chú (25/11): "Riêng" = chữ riêng của ghi chú đó; dáng thẳng cho trần (bỏ gãy); đầu mũi tên. Chỉ hình được chỉnh, hình khác giữ đồng bộ.
+            RoomDeployInput input = Box();
+            input.Room.CeilingFinish = "Trần thạch cao khung chìm";
+            input.Room.CeilingLayers.Add(new ConstructionLayer("Tấm thạch cao", ConstructionMaterials.Gypsum, 9));
+            var deploy = new RoomDeploy { AutoScale = false };
+            DeployNoteSetting setting = deploy.NoteOrNew("A", RoomDeployRules.NoteCeiling);
+            setting.Text = "Trần thạch cao chống ẩm";
+            setting.Shape = DeployNoteRules.ShapeStraight;
+            setting.Arrow = DeployNoteRules.ArrowClosed;
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy);
+            DeployNote a = View(drawing, "A").Notes.Single(n => n.Id == RoomDeployRules.NoteCeiling);
+            DeployNote b = View(drawing, "B").Notes.Single(n => n.Id == RoomDeployRules.NoteCeiling);
+
+            Assert.Equal("Trần thạch cao chống ẩm", a.Text);
+            Assert.Null(a.Elbow);
+            Assert.Equal(DeployNoteRules.ArrowClosed, a.Arrow);
+            Assert.Equal("Trần thạch cao khung chìm", b.Text);
+            Assert.NotNull(b.Elbow);
+            Assert.Equal(DeployNoteRules.ArrowDot, b.Arrow);
+            Assert.Same(setting, deploy.Note("A", RoomDeployRules.NoteCeiling));
+            Assert.Null(deploy.Note("B", RoomDeployRules.NoteCeiling));
+        }
+
+        [Fact]
+        public void Note_Settings_Survive_Json_And_Clone()
+        {
+            var deploy = new RoomDeploy();
+            deploy.NoteOrNew("A", RoomDeployRules.NoteWall).Text = "Sơn hiệu ứng";
+            deploy.NoteOrNew("A", RoomDeployRules.NoteWall).Arrow = DeployNoteRules.ArrowTick;
+
+            RoomDeploy back = TPArch.Core.Persistence.JsonCodec.Deserialize<RoomDeploy>(TPArch.Core.Persistence.JsonCodec.Serialize(deploy));
+            DeployNoteSetting read = back.Note("A", RoomDeployRules.NoteWall)!;
+            Assert.Equal("Sơn hiệu ứng", read.Text);
+            Assert.Equal(DeployNoteRules.ArrowTick, read.Arrow);
+            Assert.Single(back.Notes);
+            Assert.NotSame(deploy.Notes[0], deploy.Clone().Notes[0]);
+            Assert.Empty(TPArch.Core.Persistence.JsonCodec.Deserialize<RoomDeploy>("{}").Notes); // bộ cũ: không có mục ghi chú
+        }
+
+        [Fact]
+        public void Note_Preset_Library_Adds_To_Front_Per_Kind_And_Removes()
+        {
+            NotePresetLibrary library = NotePresetLibrary.Defaults();
+            Assert.Contains(RoomDeployRules.DefaultWallFinish, library.Of(RoomDeployRules.NoteWall));
+            Assert.NotEmpty(library.Of(RoomDeployRules.NoteCeiling));
+            Assert.NotEmpty(library.Of(RoomDeployRules.NoteFloor));
+
+            Assert.True(library.Add(RoomDeployRules.NoteFloor, "  Sàn đá marble  "));
+            Assert.Equal("Sàn đá marble", library.Of(RoomDeployRules.NoteFloor)[0]);
+            Assert.DoesNotContain("Sàn đá marble", library.Of(RoomDeployRules.NoteWall)); // mẫu theo loại
+            int count = library.Of(RoomDeployRules.NoteFloor).Count;
+            Assert.True(library.Add(RoomDeployRules.NoteFloor, "Gạch granite 800x800")); // đã có → lên đầu, không trùng
+            Assert.Equal("Gạch granite 800x800", library.Of(RoomDeployRules.NoteFloor)[0]);
+            Assert.Equal(count, library.Of(RoomDeployRules.NoteFloor).Count);
+            Assert.False(library.Add(RoomDeployRules.NoteFloor, "   "));
+
+            Assert.True(library.Remove(RoomDeployRules.NoteFloor, "Sàn đá marble"));
+            Assert.False(library.Remove(RoomDeployRules.NoteFloor, "Sàn đá marble"));
+            NotePresetLibrary back = TPArch.Core.Persistence.JsonCodec.Deserialize<NotePresetLibrary>(TPArch.Core.Persistence.JsonCodec.Serialize(library));
+            Assert.Equal(library.Of(RoomDeployRules.NoteFloor), back.Of(RoomDeployRules.NoteFloor));
+            Assert.Equal("_DOT", DeployNoteRules.ArrowBlock(DeployNoteRules.ArrowDot));
+            Assert.Equal(string.Empty, DeployNoteRules.ArrowBlock(DeployNoteRules.ArrowClosed));
+            Assert.Equal("A/ceiling", DeployNoteRules.Key("A", RoomDeployRules.NoteCeiling));
+        }
+
+        [Fact]
         public void Wall_Note_Falls_Back_When_Room_Has_No_Wall_Finish()
         {
             RoomViewDrawing a = View(RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false }), "A");

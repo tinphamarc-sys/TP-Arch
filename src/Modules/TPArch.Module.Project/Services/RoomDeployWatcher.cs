@@ -28,7 +28,7 @@ namespace TPArch.Module.Project.Services
     {
         private static readonly string[] SkipCommands =
         {
-            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup,
+            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote,
         };
 
         private readonly ProjectService _service;
@@ -98,6 +98,12 @@ namespace TPArch.Module.Project.Services
             {
                 panel.Hide();
             }
+
+            DeployNotePanelHost? notes = ProjectRuntime.NotePanel;
+            if (notes?.IsEditing == true && !ReferenceEquals(notes.Owner, e.Document))
+            {
+                notes.Hide();
+            }
         }
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
@@ -157,7 +163,7 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
-            if (name == ProjectCommandNames.RoomDeployMarkup)
+            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote)
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
                 HookIdle();
@@ -239,6 +245,7 @@ namespace TPArch.Module.Project.Services
                 if (markup != null && ReferenceEquals(markup, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(markup.CommandInProgress))
                 {
                     ShowMarkupPanel(markup);
+                    ShowNotePanel(markup);
                 }
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync))
@@ -378,6 +385,74 @@ namespace TPArch.Module.Project.Services
             panel.ShowEdit(doc, info, anchors);
         }
 
+        /// <summary>
+        /// Vùng chọn là MỘT ghi chú vật liệu (Multileader của bộ triển khai, khóa "/N/") → mini panel ghi chú (25/11); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowNotePanel(Document doc)
+        {
+            DeployNotePanelHost? panel = ProjectRuntime.NotePanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                return;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = _service.GetCurrent();
+            (DeployNoteInfo? info, long anchor) = doc.ReadOnly(tr =>
+            {
+                if (ids[0].IsErased || !(tr.GetObject(ids[0], OpenMode.ForRead) is MLeader leader) || !(DeployRepresentation.Read(leader) is DeployTag tag)
+                    || !tag.Key.Contains("/N/") || leader.ContentType != ContentType.MTextContent)
+                {
+                    return ((DeployNoteInfo?)null, 0L);
+                }
+
+                string noteId = tag.Key.Substring(tag.Key.LastIndexOf('/') + 1);
+                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
+                if (found.Deploy is null)
+                {
+                    return (null, 0L);
+                }
+
+                Room? room = new ViewRenderer(tr, db, settings, project).ReadRoom(found.Deploy.RoomId);
+                DeployNoteSetting? setting = found.Deploy.Note(tag.View, noteId);
+                string current;
+                using (MText content = leader.MText)
+                {
+                    current = content?.Text ?? string.Empty;
+                }
+
+                var data = new DeployNoteInfo
+                {
+                    Kind = noteId,
+                    View = tag.View,
+                    Title = (room is null ? string.Empty : RoomDeployRules.RoomTitle(room, found.Deploy) + " · ") + "Mặt cắt " + tag.View,
+                    Text = current,
+                    Own = setting != null && setting.Text.Length > 0,
+                    Arrow = setting?.Arrow ?? DeployNoteRules.ArrowDot,
+                    Shape = setting?.Shape ?? DeployNoteRules.ShapeAuto,
+                };
+                data.Presets.AddRange(NotePresetStore.Load().Of(noteId));
+                return (data, found.Id.Handle.Value);
+            });
+
+            if (info is null)
+            {
+                panel.Hide();
+                return;
+            }
+
+            panel.ShowEdit(doc, info, ids[0].Handle.Value, anchor);
+        }
+
         private bool NeedsSync(Document doc)
         {
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
@@ -404,8 +479,9 @@ namespace TPArch.Module.Project.Services
             {
                 // Ký hiệu mặt bằng gốc (nét đứt / hướng nhìn / trích đoạn — V3) không có cấu kiện gốc: để chọn bình thường (MOVE, grip, EATTEDIT).
                 if (entity.IsErased || !(tr.GetObject(entity, OpenMode.ForRead) is Entity picked) || !(DeployRepresentation.Read(picked) is DeployTag tag)
-                    || string.IsNullOrEmpty(tag.SourceId) || tag.SourceKind == DeployMarkupRules.SourceKind)
+                    || string.IsNullOrEmpty(tag.SourceId) || tag.SourceKind == DeployMarkupRules.SourceKind || tag.Key.Contains("/N/"))
                 {
+                    // Ghi chú vật liệu (Multileader, 25/11): để chọn bình thường — grip chấm / vai / chữ + mini panel ghi chú.
                     return (ObjectId.Null, new List<ObjectId>());
                 }
 

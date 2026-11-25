@@ -123,6 +123,28 @@ namespace TPArch.Core.Project
     /// </summary>
     public static class DeployNoteRules
     {
+        /// <summary>Đầu leader: chấm tròn (mặc định, như ký hiệu trích đoạn), mũi tên, gạch chéo, không đầu.</summary>
+        public const string ArrowDot = "";
+
+        public const string ArrowClosed = "arrow";
+
+        public const string ArrowTick = "tick";
+
+        public const string ArrowNone = "none";
+
+        /// <summary>Dáng leader: rỗng = tự (trần / sàn vuông góc, tường thẳng); thẳng; gãy vuông góc.</summary>
+        public const string ShapeAuto = "";
+
+        public const string ShapeStraight = "straight";
+
+        public const string ShapeSquare = "square";
+
+        /// <summary>Khóa thiết lập ghi chú: "&lt;hình&gt;/&lt;ghi chú&gt;".</summary>
+        public static string Key(string view, string id) => (view ?? string.Empty) + "/" + (id ?? string.Empty);
+
+        /// <summary>Tên block mũi tên AutoCAD cho đầu leader (rỗng = mũi tên đặc mặc định).</summary>
+        public static string ArrowBlock(string arrow) => arrow == ArrowClosed ? string.Empty : arrow == ArrowTick ? "_ARCHTICK" : arrow == ArrowNone ? "_NONE" : "_DOT";
+
         /// <summary>Chuỗi nhớ: điểm chấm (toạ độ thật) + chữ tool đặt.</summary>
         public static string Memory(Vector2 anchor, string text) =>
             anchor.X.ToString("R", CultureInfo.InvariantCulture) + ";" + anchor.Y.ToString("R", CultureInfo.InvariantCulture) + ";" + (text ?? string.Empty);

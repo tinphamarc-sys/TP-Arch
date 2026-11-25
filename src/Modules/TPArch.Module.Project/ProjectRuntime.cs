@@ -29,5 +29,8 @@ namespace TPArch.Module.Project
 
         /// <summary>Mini panel ký hiệu mặt bằng gốc của bộ triển khai (V4).</summary>
         public static DeployMarkupPanelHost? MarkupPanel { get; set; }
+
+        /// <summary>Mini panel ghi chú vật liệu trên mặt cắt (25/11).</summary>
+        public static DeployNotePanelHost? NotePanel { get; set; }
     }
 }

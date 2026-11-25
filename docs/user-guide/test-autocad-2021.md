@@ -1071,6 +1071,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 987 | Bản vẽ đã có ghi chú kiểu cũ (chữ giữa vai): bấm ⟳ | Kiểu TPA_TK_GHICHU_<tỷ lệ> tự đổi sang chữ trên vai |
 | 988 | Mặt cắt nhìn vào tường có cửa | Không còn lanh tô nét đứt; mã cửa ngay trên ô cửa |
 | 989 | Bấm chọn một ghi chú | Có grip ở chấm, điểm gãy, vai, chữ — kéo từng cái được; ⟳ giữ chỗ bạn kéo |
+| 990 | Bấm chọn ghi chú trần trên mặt cắt (không lệnh) | Mini panel "Ghi chú trần" hiện (Nội dung, Mẫu, Đầu leader, Dáng, Đồng bộ / Riêng); vùng chọn VẪN là ghi chú (không nhảy sang tag phòng) |
+| 991 | Đồng bộ: gõ "Trần thạch cao chống ẩm" + Enter | Ghi chú đổi; ô hoàn thiện trần của phòng đổi theo; các mặt cắt khác của phòng cũng đổi sau khi vẽ lại; Ctrl+Z một lần về như cũ |
+| 992 | Bấm "Riêng" rồi gõ chữ khác | Chỉ ghi chú này đổi; phòng và mặt cắt khác giữ chữ cũ; bấm "Đồng bộ" → về chữ ô hoàn thiện |
+| 993 | Gõ chữ, bấm icon Lưu; mở ghi chú sàn | Mẫu vừa lưu có trong ô Mẫu của TRẦN (không có ở sàn); đóng / mở AutoCAD vẫn còn; icon thùng rác bỏ được |
+| 994 | Chọn một mẫu trong ô Mẫu | Áp ngay; focus về bản vẽ (gõ lệnh được luôn) |
+| 995 | Đổi Đầu leader = Mũi tên / Gạch chéo / Không đầu | Đầu leader đổi ngay; bấm ⟳ vẫn giữ |
+| 996 | Ghi chú tường: Dáng = Vuông góc; ghi chú trần: Dáng = Thẳng | Leader đổi dáng tại chỗ (chữ không nhảy); ⟳ giữ |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

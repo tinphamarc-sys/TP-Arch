@@ -338,6 +338,31 @@ namespace TPArch.Core.Project
         public bool AutoBeams { get; set; }
 
         /// <summary>
+        /// Thiết lập riêng từng ghi chú vật liệu (mini panel, 25/11): chữ riêng (nút gạt "Riêng"), đầu / dáng leader. Không có mục = đồng bộ ô hoàn thiện của phòng, chấm tròn,
+        /// dáng tự. Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "notes", Order = 32, EmitDefaultValue = false)]
+        public List<DeployNoteSetting> Notes { get; set; } = null!;
+
+        /// <summary>Thiết lập của ghi chú <paramref name="id"/> trên hình <paramref name="view"/> (null = chưa có).</summary>
+        public DeployNoteSetting? Note(string view, string id) =>
+            Notes.FirstOrDefault(n => string.Equals(n.Key, DeployNoteRules.Key(view, id), StringComparison.Ordinal));
+
+        /// <summary>Thiết lập của ghi chú (tạo mới nếu chưa có).</summary>
+        public DeployNoteSetting NoteOrNew(string view, string id)
+        {
+            DeployNoteSetting? found = Note(view, id);
+            if (found != null)
+            {
+                return found;
+            }
+
+            var created = new DeployNoteSetting { Key = DeployNoteRules.Key(view, id) };
+            Notes.Add(created);
+            return created;
+        }
+
+        /// <summary>
         /// Người dùng đổi khổ / tỷ lệ khung của hình <paramref name="key"/> (24/11: "khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
         /// lệch khung"): mọi hình KHÁC đang theo bộ ("Tự") nhận khổ / hướng / tỷ lệ đang có (<see cref="SheetLayout"/> lần vẽ trước) làm riêng — tỷ lệ chung tính lại không kéo theo.
         /// </summary>
@@ -406,6 +431,7 @@ namespace TPArch.Core.Project
             copy.SheetKeys = SheetKeys.ToList();
             copy.SheetLayout = SheetLayout.Select(p => p.Clone()).ToList();
             copy.ViewShifts = ViewShifts.Select(v => v.Clone()).ToList();
+            copy.Notes = Notes.Select(n => n.Clone()).ToList();
             return copy;
         }
 
@@ -433,6 +459,7 @@ namespace TPArch.Core.Project
             SheetKeys = (SheetKeys ?? new List<string>()).Select(k => k ?? string.Empty).ToList();
             SheetLayout = (SheetLayout ?? new List<DeploySheetPlace>()).Where(p => p != null).ToList();
             ViewShifts = (ViewShifts ?? new List<DeployViewShift>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key)).ToList();
+            Notes = (Notes ?? new List<DeployNoteSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -469,6 +496,7 @@ namespace TPArch.Core.Project
             SheetKeys = new List<string>();
             SheetLayout = new List<DeploySheetPlace>();
             ViewShifts = new List<DeployViewShift>();
+            Notes = new List<DeployNoteSetting>();
         }
     }
 
@@ -684,5 +712,114 @@ namespace TPArch.Core.Project
 
         public static bool IsDeploy(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+
+    /// <summary>Thiết lập riêng của một ghi chú vật liệu trên mặt cắt (mini panel ghi chú, 25/11).</summary>
+    [DataContract]
+    public sealed class DeployNoteSetting
+    {
+        /// <summary>"&lt;hình&gt;/&lt;ghi chú&gt;" — <see cref="DeployNoteRules.Key"/>.</summary>
+        [DataMember(Name = "key", Order = 1)]
+        public string Key { get; set; } = string.Empty;
+
+        /// <summary>Chữ riêng (nút gạt "Riêng"); rỗng = đồng bộ ô hoàn thiện của phòng.</summary>
+        [DataMember(Name = "text", Order = 2, EmitDefaultValue = false)]
+        public string Text { get; set; } = string.Empty;
+
+        /// <summary>Đầu leader (<see cref="DeployNoteRules.ArrowDot"/>…); rỗng = chấm tròn.</summary>
+        [DataMember(Name = "arrow", Order = 3, EmitDefaultValue = false)]
+        public string Arrow { get; set; } = string.Empty;
+
+        /// <summary>Dáng leader (<see cref="DeployNoteRules.ShapeStraight"/> / <see cref="DeployNoteRules.ShapeSquare"/>); rỗng = tự (trần / sàn vuông góc, tường thẳng).</summary>
+        [DataMember(Name = "shape", Order = 4, EmitDefaultValue = false)]
+        public string Shape { get; set; } = string.Empty;
+
+        public DeployNoteSetting Clone() => (DeployNoteSetting)MemberwiseClone();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Key ??= string.Empty;
+            Text ??= string.Empty;
+            Arrow ??= string.Empty;
+            Shape ??= string.Empty;
+        }
+    }
+
+    /// <summary>Một mẫu nội dung ghi chú vật liệu (thư viện trên máy, chia nhóm Trần / Tường / Sàn — người dùng chốt 25/11).</summary>
+    [DataContract]
+    public sealed class NotePreset
+    {
+        public NotePreset()
+        {
+        }
+
+        public NotePreset(string kind, string text)
+        {
+            Kind = kind ?? string.Empty;
+            Text = text ?? string.Empty;
+        }
+
+        /// <summary><see cref="RoomDeployRules.NoteCeiling"/> / <see cref="RoomDeployRules.NoteWall"/> / <see cref="RoomDeployRules.NoteFloor"/>.</summary>
+        [DataMember(Name = "kind", Order = 1)]
+        public string Kind { get; set; } = string.Empty;
+
+        [DataMember(Name = "text", Order = 2)]
+        public string Text { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Thư viện mẫu nội dung ghi chú vật liệu của người dùng (%AppData%\TPArch, dùng chung mọi bản vẽ — người dùng chốt 25/11 "Máy + theo loại"). Thuần — lưu / đọc ở module.
+    /// </summary>
+    [DataContract]
+    public sealed class NotePresetLibrary
+    {
+        [DataMember(Name = "items", Order = 1)]
+        public List<NotePreset> Items { get; set; } = new List<NotePreset>();
+
+        /// <summary>Bộ mẫu ban đầu (lần đầu mở, chưa có file).</summary>
+        public static NotePresetLibrary Defaults()
+        {
+            var library = new NotePresetLibrary();
+            foreach (string text in new[] { "Trần thạch cao khung chìm", "Trần thạch cao chống ẩm khung chìm", "Trần thạch cao giật cấp", "Trần bê tông sơn nước" })
+            {
+                library.Items.Add(new NotePreset(RoomDeployRules.NoteCeiling, text));
+            }
+
+            foreach (string text in new[] { RoomDeployRules.DefaultWallFinish, "Ốp gạch men cao 2.4 m", "Sơn hiệu ứng", "Ốp gỗ trang trí" })
+            {
+                library.Items.Add(new NotePreset(RoomDeployRules.NoteWall, text));
+            }
+
+            foreach (string text in new[] { "Gạch ceramic 600x600", "Gạch granite 800x800", "Sàn gỗ công nghiệp", "Gạch chống trơn 300x300" })
+            {
+                library.Items.Add(new NotePreset(RoomDeployRules.NoteFloor, text));
+            }
+
+            return library;
+        }
+
+        /// <summary>Mẫu của một loại ghi chú, theo thứ tự (mới lưu lên đầu).</summary>
+        public List<string> Of(string kind) => Items.Where(i => i.Kind == kind && !string.IsNullOrWhiteSpace(i.Text)).Select(i => i.Text).Distinct(StringComparer.Ordinal).ToList();
+
+        /// <summary>Lưu chữ thành mẫu của loại (đã có → đưa lên đầu). Chữ rỗng → false.</summary>
+        public bool Add(string kind, string text)
+        {
+            string clean = (text ?? string.Empty).Trim();
+            if (clean.Length == 0 || string.IsNullOrEmpty(kind))
+            {
+                return false;
+            }
+
+            Items.RemoveAll(i => i.Kind == kind && string.Equals(i.Text, clean, StringComparison.Ordinal));
+            Items.Insert(0, new NotePreset(kind, clean));
+            return true;
+        }
+
+        /// <summary>Bỏ một mẫu khỏi loại. Trả có bỏ được không.</summary>
+        public bool Remove(string kind, string text) => Items.RemoveAll(i => i.Kind == kind && string.Equals(i.Text, (text ?? string.Empty).Trim(), StringComparison.Ordinal)) > 0;
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Items = (Items ?? new List<NotePreset>()).Where(i => i != null).ToList();
     }
 }

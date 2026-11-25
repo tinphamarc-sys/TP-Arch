@@ -695,6 +695,14 @@ Chặng con:
    chia nhóm Trần / Tường / Sàn** (%AppData%\TPArch, ô chọn theo loại ghi chú + nút Lưu thành mẫu); **sửa chữ = ghi vào ô hoàn thiện của phòng** (mọi mặt cắt / tag / thống kê
    cùng đổi) + nút gạt [Đồng bộ | Riêng]. Kiểu leader trong panel (tool tự đặt theo mẫu trích đoạn): đầu (Chấm / Mũi tên / Gạch / Không), dáng (Thẳng / Vuông góc).
    Biết trước: bộ mẫu rộng thêm (dim 4 phía + cột ghi chú hai bên) → cùng tỷ lệ có thể cần khổ lớn hơn (bộ test: A3 → A2). Dấu `|matcat2511d`. Chưa thử AutoCAD: F 981–989.
+19. **Mini panel ghi chú vật liệu** (người dùng 25/11; 3 câu đã chốt ở câu 18). Bấm chọn MỘT Multileader ghi chú (khóa `{hình}/N/{trần|tường|sàn}`) khi không có lệnh → panel
+   (`Services/DeployNotePanelHost`, `ViewModels/DeployNoteQuickViewModel`, `Views/DeployNoteQuickPanel`); bấm ghi chú KHÔNG chuyển vùng chọn sang tag phòng (grip chấm / điểm gãy /
+   vai / chữ của AutoCAD dùng được ngay). Ô: **Nội dung** (gõ + Enter / rời ô = áp) · **Mẫu** (thư viện trên máy theo loại `NotePresetLibrary`, `%AppData%\TPArch\RoomDeploy\notes.json`,
+   bộ mẫu ban đầu; chọn = áp; icon Lưu thành mẫu / Bỏ mẫu) · **Đầu leader** (Chấm tròn / Mũi tên / Gạch chéo / Không đầu) · **Dáng** (Thẳng / Vuông góc) · nút gạt
+   **[Đồng bộ | Riêng]**. Lệnh `TPA_ROOM_DEPLOY_NOTE` (`Commands/ProjectCommands.DeployNote.cs`, một bước UNDO): chữ Đồng bộ → ô hoàn thiện trần / tường / sàn của phòng
+   (`IRoomBuilder.SaveRoom`, ngoài giao dịch) → mọi mặt cắt / tag cùng đổi; chữ Riêng, đầu, dáng → `RoomDeploy.Notes` (`DeployNoteSetting`, khóa "hình/ghi chú") + áp thẳng lên
+   Multileader đang chọn (`RoomDeployRenderer.ApplyNoteEdit`: giữ chỗ đã kéo); ghi chú chưa kéo thì đóng lại vân tay → ⟳ vẫn vẽ lại từ dữ liệu. Vân tay Multileader tính mọi đỉnh +
+   đầu mũi tên (kéo điểm gãy / đổi đầu bằng Properties = sửa tay → giữ); ghi chú vẽ bằng công thức cũ vẫn nhận là chưa sửa. Chưa thử AutoCAD: F 990–996.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

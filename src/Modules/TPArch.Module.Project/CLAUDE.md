@@ -186,3 +186,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   khung / kính / cánh (`RoomDeployRules.CutOpeningShapes`, loại cửa qua `SolidOpening.Id`); dầm nhìn thấy = nét thấy. Dấu `SourceHash` `|matcat2511`.
 - Ghi chú vật liệu (25/11, spec room-deploy câu 17): `RoomViewDrawing.Notes` → Multileader (`NoteEntity`, kiểu `EnsureNoteStyle`), khóa `{hình}/N/{id}`; ghi chú đã sửa tay KHÔNG vẽ lại mà
   `FollowNote` (Core `DeployNoteRules.Follow`, thẻ `DeployTag.Note`). Chữ MLeader đặt canh TRÊN (AutoCAD lưu Top*). Ghi chú không dự phần `ViewMoves`. Dấu `|matcat2511c`.
+- Mini panel ghi chú (25/11, spec room-deploy câu 19): `Services/DeployNotePanelHost` (mở từ `RoomDeployWatcher.ShowNotePanel`; `SelectSource` bỏ qua khóa "/N/"), lệnh `TPA_ROOM_DEPLOY_NOTE`
+  (`Commands/ProjectCommands.DeployNote.cs`: Đồng bộ → `IRoomBuilder.SaveRoom` ngoài giao dịch; Riêng / đầu / dáng → `RoomDeploy.Notes` + `ApplyNoteEdit`), mẫu `Services/NotePresetStore`.
+  Vân tay MLeader = mọi đỉnh + chỗ chữ + chữ + đầu mũi tên; `LegacyNoteFingerprint` nhận ghi chú vẽ trước đó.

@@ -262,8 +262,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   (mẫu nội dung, kiểu leader), bỏ lanh tô nét đứt tường thấy. Hỏi 3 câu: Multileader / mẫu trên máy theo loại / ghi vào phòng + Đồng bộ|Riêng.
 - Làm phần nét / dim / leader (spec câu 18). +4 test (1409 xanh; test khổ A3 → A2 vì bộ rộng thêm), soát hình SVG, build 2021 / 2025 xanh. KHÔNG chạy AutoCAD.
 
+## Mini panel ghi chú vật liệu (25/11)
+- Panel + lệnh `TPA_ROOM_DEPLOY_NOTE` + thư viện mẫu trên máy + thiết lập ghi chú trong bộ (spec câu 19). +3 test (1412 xanh), build 2021 / 2025 xanh.
+- cad-api-reviewer: không lỗi chắc chắn; đã sửa: ghi chú chưa kéo đổi ở panel vẫn vẽ lại từ dữ liệu (đóng lại vân tay), vân tay Multileader tính mọi đỉnh + đầu mũi tên (giữ
+  công thức cũ để nhận ghi chú cũ), hàng đợi panel xóa khi đổi ghi chú / ẩn, lệnh chỉ áp ghi chú đang sửa, lỗi một ghi chú không hỏng lệnh, không tạo được đầu → giữ đầu cũ +
+  báo, đổi bản vẽ ẩn panel ghi chú. ui-reviewer: Enter trả focus về bản vẽ (trước bị ngược), ô Mẫu giữ giá trị thật (chọn lại cùng mẫu vẫn áp), danh sách trống → ô mờ + nhắc.
+  KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
+
 ## Việc tiếp theo
-- Mini panel ghi chú vật liệu (spec câu 18 cuối).
-- Người dùng thử F 886–989.
+- Người dùng thử F 886–996.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.
