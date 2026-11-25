@@ -60,9 +60,10 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     RoomDeploy deploy = target.Deploy;
-                    foreach (DeployNotePatch patch in patches.Where(p => p.Anchor == last.Anchor && p.Entity == last.Entity)) // chỉ ghi chú đang sửa
+                    string baseKey = last.View + "/N/" + last.Kind;
+                    (ObjectId textId, ObjectId leaderId) = NoteParts(tr, db, deploy, baseKey);
+                    foreach (DeployNotePatch patch in patches.Where(p => p.Anchor == last.Anchor && p.View == last.View && p.Kind == last.Kind)) // chỉ ghi chú đang sửa
                     {
-                        db.TryGetObjectId(new Handle(patch.Entity), out ObjectId entity);
                         DeployNoteSetting setting = deploy.NoteOrNew(patch.View, patch.Kind);
                         string? text = patch.Text;
                         if (patch.Own == false)
@@ -79,7 +80,7 @@ namespace TPArch.Module.Project.Commands
                         setting.Shape = patch.Shape ?? setting.Shape;
                         try
                         {
-                            renderer.ApplyNoteEdit(entity, string.IsNullOrWhiteSpace(text) ? null : text, patch.Arrow, patch.Shape);
+                            renderer.ApplyNoteEdit(textId, leaderId, string.IsNullOrWhiteSpace(text) ? null : text, patch.Arrow, patch.Shape);
                         }
                         catch (Autodesk.AutoCAD.Runtime.Exception ex)
                         {
@@ -92,18 +93,8 @@ namespace TPArch.Module.Project.Commands
                     renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(target.Id, OpenMode.ForWrite, false, true), deploy);
                     warnings.AddRange(renderer.Warnings.Distinct());
 
-                    // Ghi chú vừa sửa (thường giữ handle — đã sửa tay; vẽ lại mới thì tìm theo khóa).
-                    string key = last.View + "/N/" + last.Kind;
-                    foreach (long handle in deploy.Handles)
-                    {
-                        if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is MLeader leader
-                            && DeployRepresentation.Read(leader) is DeployTag tag && tag.Key == key)
-                        {
-                            return id;
-                        }
-                    }
-
-                    return ObjectId.Null;
+                    // Chọn lại chữ ghi chú vừa sửa (đã sửa tay → giữ handle; vẽ lại mới → tìm theo khóa) để mini panel giữ nguyên.
+                    return NoteParts(tr, db, deploy, baseKey).Text;
                 });
 
                 DeploySheetSync.Sync(db);
@@ -115,6 +106,32 @@ namespace TPArch.Module.Project.Commands
                 TPArch.UI.Feedback.Toasts.Success("Đã cập nhật ghi chú", "deploy.note");
                 PrintWarnings(ed, warnings);
             });
+        }
+
+        /// <summary>Chữ + leader của một ghi chú (khóa "&lt;hình&gt;/N/&lt;loại&gt;" + "/T" / "/L") trong các nét của bộ.</summary>
+        private static (ObjectId Text, ObjectId Leader) NoteParts(Transaction tr, Database db, RoomDeploy deploy, string baseKey)
+        {
+            ObjectId text = ObjectId.Null;
+            ObjectId leader = ObjectId.Null;
+            foreach (long handle in deploy.Handles)
+            {
+                if (!db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity)
+                    || !(DeployRepresentation.Read(entity) is DeployTag tag))
+                {
+                    continue;
+                }
+
+                if (tag.Key == baseKey + "/T" && entity is DBText)
+                {
+                    text = id;
+                }
+                else if (tag.Key == baseKey + "/L" && entity is Leader)
+                {
+                    leader = id;
+                }
+            }
+
+            return (text, leader);
         }
 
         /// <summary>Ô hoàn thiện của phòng theo loại ghi chú.</summary>

@@ -189,7 +189,7 @@ namespace TPArch.Core.Tests.Project
             // Đứng (AGENTS.md mục 30): chi tiết (sàn · bậu · đầu cửa · trần · sàn trên) → cos tầng (sàn → sàn trên); cao trần đọc ở cos +2.800.
             Assert.Equal(new[] { "900", "1400", "500", "500" }, a.Dims.Where(d => d.Vertical).Take(4).Select(d => d.Text));
             Assert.Contains(a.Dims, d => d.Vertical && d.Text == "3300");
-            Assert.Equal(new[] { "±0.000", "+2.800", "+3.300" }, a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Select(y => y.Value("COS")));
+            Assert.Equal(new[] { "±0.000", "+3.300" }, a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Select(y => y.Value("COS")));
             Assert.All(a.Symbols, y => Assert.StartsWith("TPA_TK_", y.BlockName, StringComparison.Ordinal));
             // Ghi chú vật liệu hoàn thiện sàn = leader ra ngoài viền (25/11), không còn chữ cấu tạo trong hình.
             Assert.Contains(a.Notes, n => n.Id == RoomDeployRules.NoteFloor);
@@ -243,7 +243,7 @@ namespace TPArch.Core.Tests.Project
 
             Assert.Contains(b.Hatches, h => h.Source.Id == "b1" && h.MaterialId == ConstructionMaterials.Concrete
                 && Near(h.Outer.Min(p => p.Y), 2900) && Near(h.Outer.Max(p => p.Y), 3180) && h.Outer.Max(p => p.X) - h.Outer.Min(p => p.X) < 201);
-            Assert.Contains(b.Dims, d => d.Vertical && d.Text == "100"); // trần 2800 → đáy dầm 2900 (hàng tổng thể)
+            Assert.DoesNotContain(b.Dims, d => d.Vertical && d.Text == "100"); // không dim dầm (người dùng 25/11: "không cần dim dầm")
         }
 
         [Fact]
@@ -568,9 +568,10 @@ namespace TPArch.Core.Tests.Project
             double bx0 = border.Points.Min(p => p.X);
             double bx1 = border.Points.Max(p => p.X);
             Assert.All(a.Notes, n => Assert.True(n.Anchor.X > bx0 && n.Anchor.X < bx1));
-            Assert.True(floor.TextAt.X < a.Dims.Where(d => d.Vertical).Min(d => Math.Min(d.A.X, d.TextAt.X)));
+            // Đầu ngoài vai = TextAt; chữ nằm trên vai sát đầu ngoài, chạy vào phía hình (hình mẫu 25/11) — chữ cột trái không lấn hàng dim đứng.
+            Assert.True(floor.TextAt.X + ViewRules.EstimateWidth(floor.Text, floor.Height) < a.Dims.Where(d => d.Vertical).Min(d => Math.Min(d.A.X, d.TextAt.X)));
             double cosRight = a.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).Max(y => y.At.X + y.ScaledBounds().Max.X);
-            Assert.True(ceiling.TextAt.X > cosRight);
+            Assert.True(ceiling.TextAt.X - ViewRules.EstimateWidth(ceiling.Text, ceiling.Height) > cosRight - 1e-6);
             Assert.Equal(ceiling.TextAt.X, wall.TextAt.X, 6); // cùng cột
 
             // Cột phải: trần trên, tường dưới, cách nhau ≥ 2,4 cỡ chữ; dòng chữ trần không trùng vạch cos trần.
@@ -943,6 +944,11 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(view.Dims, d => d.Vertical && d.Text == "900"); // dim bậu = 900
             Assert.Contains(view.Dims, d => d.Vertical && d.Text == "1400"); // cao ô cửa = 1400
             Assert.Contains(view.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.Source.Kind == SolidKinds.Wall && Near(h.Outer.Min(p => p.Y), 2315, 1e-6)); // lanh tô trên vữa
+            // Má cửa phía sau mặt cắt: nét thấy ở hai mặt tường hoàn thiện (lõi 200 + vữa 15 × 2 = 230), 900…2300 (25/11 — "thiếu nét thấy cạnh tường chỗ cửa sổ").
+            List<double> jambs = view.Lines.Where(l => l.Kind == DeployStroke.Visible && l.Role.Length == 0 && Near(l.Line.Start.X, l.Line.End.X, 1e-6)
+                && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6) && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2300, 1e-6)).Select(l => l.Line.Start.X).OrderBy(x => x).ToList();
+            Assert.Equal(2, jambs.Count);
+            Assert.Equal(230, jambs[1] - jambs[0], 6);
 
             // Vữa ngoài chạy lên tới mặt sàn trên (3300), vữa trong lên tới đáy sàn (qua mặt dầm, trên đỉnh tường 2900).
             List<double> tops = plaster.Where(l => Near(l.Line.Start.X, l.Line.End.X, 1e-6)).Select(l => Math.Max(l.Line.Start.Y, l.Line.End.Y)).ToList();

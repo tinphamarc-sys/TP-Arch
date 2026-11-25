@@ -34,6 +34,11 @@ namespace TPArch.Module.Project.Services
         private readonly ProjectService _service;
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private readonly HashSet<Database> _dirty = new HashSet<Database>();
+
+        /// <summary>Chỉ chữ / leader đổi (có thể là ghi chú vật liệu bị dời) — sau lệnh chỉ xét ghi chú rời leader (nhẹ), không xét cả bộ.</summary>
+        private readonly HashSet<Database> _notesDirty = new HashSet<Database>();
+
+        private bool _pendingNotesOnly;
         private readonly List<ObjectId> _highlighted = new List<ObjectId>();
         private Document? _pendingSelect;
         private ObjectId _pendingEntity;
@@ -141,9 +146,14 @@ namespace TPArch.Module.Project.Services
         private void OnObjectChanged(object sender, ObjectEventArgs e)
         {
             // AttributeReference: EATTEDIT số trích đoạn / tên mặt cắt trên mặt bằng gốc (V3) chỉ sửa thuộc tính, không đụng BlockReference.
+            // DBText / Leader: dời chữ ghi chú vật liệu → leader nối lại ngay sau lệnh (25/11, như ký hiệu trích đoạn).
             if (sender is Database db && (e.DBObject is BlockReference || e.DBObject is AttributeReference))
             {
                 _dirty.Add(db); // chỉ đánh dấu (không đọc gì trong sự kiện)
+            }
+            else if (sender is Database notesDb && (e.DBObject is DBText || e.DBObject is Leader))
+            {
+                _notesDirty.Add(notesDb);
             }
         }
 
@@ -172,12 +182,21 @@ namespace TPArch.Module.Project.Services
             if (SkipCommands.Contains(name))
             {
                 _dirty.Remove(doc.Database);
+                _notesDirty.Remove(doc.Database);
                 return;
             }
 
+            bool notes = _notesDirty.Remove(doc.Database);
             if (_dirty.Remove(doc.Database))
             {
                 _pendingSync = doc;
+                _pendingNotesOnly = false;
+                HookIdle();
+            }
+            else if (notes)
+            {
+                _pendingSync = doc;
+                _pendingNotesOnly = true;
                 HookIdle();
             }
         }
@@ -248,7 +267,7 @@ namespace TPArch.Module.Project.Services
                     ShowNotePanel(markup);
                 }
 
-                if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync))
+                if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
                 {
                     EditSync.SendFollowUp(sync, ProjectCommandNames.RoomDeploySync);
                     return;
@@ -409,13 +428,21 @@ namespace TPArch.Module.Project.Services
             ProjectModel project = _service.GetCurrent();
             (DeployNoteInfo? info, long anchor) = doc.ReadOnly(tr =>
             {
-                if (ids[0].IsErased || !(tr.GetObject(ids[0], OpenMode.ForRead) is MLeader leader) || !(DeployRepresentation.Read(leader) is DeployTag tag)
-                    || !tag.Key.Contains("/N/") || leader.ContentType != ContentType.MTextContent)
+                // Chữ hoặc leader của ghi chú (Leader + chữ như trích đoạn — 25/11): khóa "<hình>/N/<loại>/T|L".
+                if (ids[0].IsErased || !(tr.GetObject(ids[0], OpenMode.ForRead) is Entity picked) || !(picked is DBText || picked is Leader)
+                    || !(DeployRepresentation.Read(picked) is DeployTag tag) || !tag.Key.Contains("/N/"))
                 {
                     return ((DeployNoteInfo?)null, 0L);
                 }
 
-                string noteId = tag.Key.Substring(tag.Key.LastIndexOf('/') + 1);
+                string[] parts = tag.Key.Split('/');
+                if (parts.Length < 4)
+                {
+                    return (null, 0L);
+                }
+
+                string noteId = parts[2];
+                string textKey = string.Join("/", parts.Take(3)) + "/T";
                 (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
                 if (found.Deploy is null)
                 {
@@ -424,10 +451,18 @@ namespace TPArch.Module.Project.Services
 
                 Room? room = new ViewRenderer(tr, db, settings, project).ReadRoom(found.Deploy.RoomId);
                 DeployNoteSetting? setting = found.Deploy.Note(tag.View, noteId);
-                string current;
-                using (MText content = leader.MText)
+                string current = picked is DBText own ? own.TextString : string.Empty;
+                if (current.Length == 0)
                 {
-                    current = content?.Text ?? string.Empty;
+                    foreach (long handle in found.Deploy.Handles)
+                    {
+                        if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is DBText label
+                            && DeployRepresentation.Read(label) is DeployTag labelTag && labelTag.Key == textKey)
+                        {
+                            current = label.TextString;
+                            break;
+                        }
+                    }
                 }
 
                 var data = new DeployNoteInfo
@@ -453,7 +488,7 @@ namespace TPArch.Module.Project.Services
             panel.ShowEdit(doc, info, ids[0].Handle.Value, anchor);
         }
 
-        private bool NeedsSync(Document doc)
+        private bool NeedsSync(Document doc, bool notesOnly = false)
         {
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel project = _service.GetCurrent();
@@ -467,7 +502,9 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                return deploys.Any(d => tr.GetObject(d.Id, OpenMode.ForRead) is BlockReference reference && renderer.NeedsDeployUpdate(reference, d.Deploy));
+                return notesOnly
+                    ? deploys.Any(d => renderer.NotesDisconnected(d.Deploy)) // chỉ chữ / leader đổi: chữ ghi chú bị dời → nối lại leader
+                    : deploys.Any(d => tr.GetObject(d.Id, OpenMode.ForRead) is BlockReference reference && renderer.NeedsDeployUpdate(reference, d.Deploy));
             });
         }
 

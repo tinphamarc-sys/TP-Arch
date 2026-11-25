@@ -184,8 +184,9 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   (`EnsureAll` ở ⟳ — TPA_VIEW_UPDATE, `Ensure` trong TPA_ROOM_DEPLOY sau WriteModel) gọi `IBeamBuilder` (module Cấu kiện), cờ `RoomDeploy.AutoBeams`.
 - Mặt cắt lượt 3 (25/11, spec room-deploy câu 15): hatch có góc → `EntityFactory.FillHatch` đặt `PatternAngle` SAU `SetHatchPattern` (đặt trước = mất mọi hatch); ô cửa bị cắt vẽ
   khung / kính / cánh (`RoomDeployRules.CutOpeningShapes`, loại cửa qua `SolidOpening.Id`); dầm nhìn thấy = nét thấy. Dấu `SourceHash` `|matcat2511`.
-- Ghi chú vật liệu (25/11, spec room-deploy câu 17): `RoomViewDrawing.Notes` → Multileader (`NoteEntity`, kiểu `EnsureNoteStyle`), khóa `{hình}/N/{id}`; ghi chú đã sửa tay KHÔNG vẽ lại mà
-  `FollowNote` (Core `DeployNoteRules.Follow`, thẻ `DeployTag.Note`). Chữ MLeader đặt canh TRÊN (AutoCAD lưu Top*). Ghi chú không dự phần `ViewMoves`. Dấu `|matcat2511c`.
+- Ghi chú vật liệu (25/11, spec room-deploy câu 17, 20): `RoomViewDrawing.Notes` → Leader (`NoteLeader`, kiểu dim `EnsureLeaderStyle`, `_F` = mũi tên đặc) + DBText (`NoteText`), khóa `{hình}/N/{id}/L` + `/T`;
+  ghi chú đã sửa tay → `FollowNoteText` / `FollowNoteLeader` (Core `DeployNoteRules.Follow`, thẻ `DeployTag.Note`); chữ bị dời → `NotesDisconnected` (cờ "chỉ ghi chú" ở
+  `RoomDeployWatcher`) → đồng bộ nối lại leader. Vân tay DBText canh trái + chân dòng đọc `Position`. Ghi chú không dự phần `ViewMoves`. Dấu `|matcat2511e`.
 - Mini panel ghi chú (25/11, spec room-deploy câu 19): `Services/DeployNotePanelHost` (mở từ `RoomDeployWatcher.ShowNotePanel`; `SelectSource` bỏ qua khóa "/N/"), lệnh `TPA_ROOM_DEPLOY_NOTE`
   (`Commands/ProjectCommands.DeployNote.cs`: Đồng bộ → `IRoomBuilder.SaveRoom` ngoài giao dịch; Riêng / đầu / dáng → `RoomDeploy.Notes` + `ApplyNoteEdit`), mẫu `Services/NotePresetStore`.
   Vân tay MLeader = mọi đỉnh + chỗ chữ + chữ + đầu mũi tên; `LegacyNoteFingerprint` nhận ghi chú vẽ trước đó.

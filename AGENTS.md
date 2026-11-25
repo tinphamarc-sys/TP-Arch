@@ -173,10 +173,10 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    bảng ⚙ Tiêu chuẩn theo cấu kiện (sàn / dầm / cột → layer kết cấu, cửa → layer cửa, viền → A_Border — `DeployLine.Role`); lớp vữa / hoàn thiện / trần KHÔNG hatch; sàn chỉ vẽ
    chỗ mô hình có sàn; tường cắt qua cửa → hở + lanh tô + khung / kính (cửa sổ) hoặc khuôn + cánh (cửa đi), bậu / đầu cửa vào dim chi tiết; có trục cao độ (sàn tầng này + tầng trên);
    trần thạch cao = tấm + nét khung xương 30 + hatch ty treo (ANSI31 xoay 45°); cấu kiện CẮT lên layer cấu kiện, cấu kiện NHÌN THẤY phía sau = nét thấy (25/11).
-   Ghi chú vật liệu hoàn thiện trên mặt cắt = Multileader một dòng, chữ RA NGOÀI viền theo phía gần điểm chỉ (trái ngoài dim đứng, phải ngoài cos), thẳng cột; người dùng dời tự do,
+   Ghi chú vật liệu hoàn thiện trên mặt cắt = Leader (đầu chấm, layer ký hiệu) + chữ một dòng (layer chữ) như ký hiệu trích đoạn, chữ RA NGOÀI viền theo phía gần điểm chỉ (trái ngoài dim đứng, phải ngoài cos), đầu ngoài thẳng cột; người dùng dời tự do,
    tool giữ điểm bắt (đầu chấm theo cấu kiện) nhưng không kéo chữ về (25/11, spec room-deploy câu 17). Leader như ký hiệu trích đoạn: chữ NẰM TRÊN vai, trần / sàn móc vuông góc,
    tường thấy móc thẳng. **Dim ĐỦ 4 PHÍA** cho mặt bằng phòng lẫn mặt cắt (25/11); ô cửa của mô hình = ô HOÀN THIỆN (vữa bọc nằm ngoài, dim bậu / cao cửa = số của cửa);
-   thứ tự nét chồng: vữa → gạch → bê tông (vẽ sau nằm trên); tường không có dầm bên trên vẽ tới đáy sàn (chỉ hình cắt); tường thấy không vẽ lanh tô nét đứt (spec câu 18).
+   thứ tự nét chồng: vữa → gạch → bê tông (vẽ sau nằm trên); tường không có dầm bên trên vẽ tới đáy sàn (chỉ hình cắt); tường thấy không vẽ lanh tô nét đứt (spec câu 18). Không ghi cos trần, không dim đáy dầm; má ô cửa sau mặt cắt = nét thấy (spec câu 20).
 
 31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
    chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +

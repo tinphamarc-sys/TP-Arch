@@ -189,7 +189,7 @@ namespace TPArch.Core.Project
         /// <summary>Điểm chấm đầu leader (trên cấu kiện).</summary>
         public Vector2 Anchor { get; }
 
-        /// <summary>Điểm đầu dòng chữ trên vai (chân chữ ngay trên vai; cột phải = mép trái chữ, cột trái = mép phải chữ).</summary>
+        /// <summary>Đầu NGOÀI của vai (leader dừng ở đây); chữ nằm trên vai sát điểm này, chạy vào phía hình (cột trái: mép trái chữ; cột phải: mép phải chữ).</summary>
         public Vector2 TextAt { get; }
 
         public bool Left { get; }
@@ -2210,6 +2210,12 @@ namespace TPArch.Core.Project
                 double cx = (X(cut.S1) + X(cut.S0)) / 2;
                 cutOpeningYs.Add((cx, y0));
                 cutOpeningYs.Add((cx, y1));
+
+                // Mép ô cửa phía sau mặt cắt (má cửa) NHÌN THẤY ở hai mặt tường hoàn thiện (25/11 — "thiếu nét thấy cạnh tường chỗ cửa sổ").
+                foreach (double face in new[] { X(cut.Face0), X(cut.Face1) })
+                {
+                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(face, y0), new Vector2(face, y1)), DeployStroke.Visible));
+                }
             }
 
             // Mép ngoài tường cắt (dim dày tường).
@@ -2599,11 +2605,7 @@ namespace TPArch.Core.Project
 
                 topRows = rowsX.Count;
 
-                var overall = new List<double> { 0, ceiling };
-                if (!double.IsNaN(beamBottom) && beamBottom > ceiling + 1)
-                {
-                    overall.Add(beamBottom);
-                }
+                var overall = new List<double> { 0, ceiling }; // đáy dầm KHÔNG dim (người dùng 25/11: "không cần dim dầm")
 
                 var levels = new List<double> { 0 };
                 if (upper.HasValue)
@@ -2653,7 +2655,7 @@ namespace TPArch.Core.Project
                 }
 
                 view.Symbols.Add(DeploySymbol.LevelMark(new Vector2(markX, 0), ProjectRules.FormatCos(floor), t));
-                view.Symbols.Add(DeploySymbol.LevelMark(new Vector2(markX, ceiling), ProjectRules.FormatCos(room.CeilingElevation), t));
+                // Cos trần không ghi (người dùng 25/11: "bỏ kí hiệu cote 2m8 đi") — cao trần đọc ở hàng dim chi tiết.
                 if (upper.HasValue)
                 {
                     view.Symbols.Add(DeploySymbol.LevelMark(new Vector2(markX, Y(upper.Value)), ProjectRules.FormatCos(upper.Value), t));
@@ -2816,8 +2818,10 @@ namespace TPArch.Core.Project
         /// <summary>Ô cửa bị đường cắt đi qua (station lõi tường, cao độ tuyệt đối) — vẽ khung / kính / cánh cắt.</summary>
         private sealed class OpeningCut
         {
-            public OpeningCut(double s0, double s1, double bottom, double top, bool window, string openingId)
+            public OpeningCut(double s0, double s1, double bottom, double top, bool window, string openingId, double face0 = double.NaN, double face1 = double.NaN)
             {
+                Face0 = double.IsNaN(face0) ? s0 : face0;
+                Face1 = double.IsNaN(face1) ? s1 : face1;
                 S0 = s0;
                 S1 = s1;
                 Bottom = bottom;
@@ -2837,6 +2841,11 @@ namespace TPArch.Core.Project
             public bool Window { get; }
 
             public string OpeningId { get; }
+
+            /// <summary>Mặt hoàn thiện hai phía tường (station, kể cả vữa) — nét thấy mép ô cửa phía sau mặt cắt.</summary>
+            public double Face0 { get; }
+
+            public double Face1 { get; }
         }
 
         /// <summary>
@@ -2931,7 +2940,9 @@ namespace TPArch.Core.Project
                         double hi = hit.Top;
                         if (symbol != DoorSymbol.Hole && hi - lo > SectionCutter.Tol)
                         {
-                            openingCuts.Add(new OpeningCut(s0, s1, lo, hi, window, wo?.Id ?? hit.Id));
+                            double face0 = s0 - faces.Where(x => x.Sign < 0).Select(x => x.Finish.Thickness).DefaultIfEmpty(0).Max();
+                            double face1 = s1 + faces.Where(x => x.Sign > 0).Select(x => x.Finish.Thickness).DefaultIfEmpty(0).Max();
+                            openingCuts.Add(new OpeningCut(s0, s1, lo, hi, window, wo?.Id ?? hit.Id, face0, face1));
                         }
                     }
 
@@ -3444,14 +3455,19 @@ namespace TPArch.Core.Project
             {
                 // Cao độ vai: trần đi xuống (dưới dải cos trần), sàn đi LÊN vào phòng (không xuyên sàn bê tông), tường thấy = ngang điểm chấm.
                 var side = items.Where(n => (n.Anchor.X < middle) == left)
-                    .Select(n => (n.Id, n.Text, n.Anchor, Want: n.Id == NoteFloor ? n.Anchor.Y + (3.2 * t) : n.Anchor.Y))
+                    .Select(n => (n.Id, n.Text, n.Anchor, Want: n.Id == NoteFloor ? n.Anchor.Y + (3.2 * t) : n.Id == NoteCeiling ? n.Anchor.Y - (3.2 * t) : n.Anchor.Y))
                     .OrderByDescending(n => n.Want).ToList();
                 List<double> ys = StackNoteYs(side.Select(n => n.Want).ToList(), avoidYs, t);
+                // Đầu NGOÀI vai của cả cột thẳng hàng (hình mẫu người dùng 25/11): chữ nằm trên vai, sát đầu ngoài, chạy vào phía hình — cột trái: đầu ngoài = mép cột − chữ dài
+                // nhất (chữ không đè hàng dim); cột phải: mép cột + chữ dài nhất.
+                List<string> texts = side.Select(n => deploy?.Note(view.Key, n.Id) is DeployNoteSetting own && own.Text.Length > 0 ? own.Text : n.Text).ToList();
+                double longest = texts.Select(x => ViewRules.EstimateWidth(x, t)).DefaultIfEmpty(0).Max();
+                double outer = left ? leftColumn - longest : rightColumn + longest;
                 for (int i = 0; i < side.Count; i++)
                 {
                     // Thiết lập riêng (mini panel): chữ riêng, dáng, đầu leader.
                     DeployNoteSetting? setting = deploy?.Note(view.Key, side[i].Id);
-                    string text = setting != null && setting.Text.Length > 0 ? setting.Text : side[i].Text;
+                    string text = texts[i];
                     string shape = setting?.Shape ?? DeployNoteRules.ShapeAuto;
                     Vector2 anchor = side[i].Anchor;
                     Vector2? elbow = null;
@@ -3465,7 +3481,7 @@ namespace TPArch.Core.Project
                         elbow = new Vector2(anchor.X, ys[i]); // trần / sàn: móc vuông góc
                     }
 
-                    view.Notes.Add(new DeployNote(side[i].Id, text, anchor, new Vector2(left ? leftColumn : rightColumn, ys[i]), left, t, source, elbow)
+                    view.Notes.Add(new DeployNote(side[i].Id, text, anchor, new Vector2(outer, ys[i]), left, t, source, elbow)
                     {
                         Arrow = setting?.Arrow ?? DeployNoteRules.ArrowDot,
                     });
@@ -3677,8 +3693,8 @@ namespace TPArch.Core.Project
             {
                 double width = ViewRules.EstimateWidth(note.Text, note.Height);
                 points.Add(note.Anchor);
-                points.Add(note.TextAt + new Vector2(note.Left ? -width : 0, 0));
-                points.Add(note.TextAt + new Vector2(note.Left ? 0 : width, note.Height * 1.6));
+                points.Add(note.TextAt);
+                points.Add(note.TextAt + new Vector2(note.Left ? width : -width, note.Height * 1.6));
             }
 
             foreach (DimLine dim in view.Dims)

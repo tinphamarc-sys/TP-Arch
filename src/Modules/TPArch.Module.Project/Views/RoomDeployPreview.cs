@@ -279,15 +279,13 @@ namespace TPArch.Module.Project.Views
             {
                 double k = note.Height / 2.5;
                 double dir = note.Left ? 1 : -1;
-                double width = Core.Project.ViewRules.EstimateWidth(note.Text, note.Height);
-                Vector2 under = note.TextAt + new Vector2(note.Left ? -width : width, 0);
                 Pen pen = isSelected(note.Source) ? AccentPen : PenFor(DeployStroke.Thin);
                 Vector2 bend = note.Elbow ?? note.Anchor;
                 dc.DrawLine(pen, P(note.Anchor), P(bend));
-                dc.DrawLine(pen, P(bend), P(under));
+                dc.DrawLine(pen, P(bend), P(note.TextAt)); // vai tới đầu ngoài (dưới chữ)
                 dc.DrawEllipse(TextBrush, null, P(note.Anchor), Math.Max(1, 0.5 * k * s), Math.Max(1, 0.5 * k * s));
                 DrawText(dc, note.Text, P(note.TextAt + new Vector2(0, (0.8 * k) + (note.Height / 2))), note.Height * s, isSelected(note.Source) ? Accent : TextBrush, 0,
-                    left: !note.Left, right: note.Left);
+                    left: note.Left, right: !note.Left); // chữ sát đầu ngoài, chạy vào phía hình
             }
 
             foreach (DimLine dim in view.Dims)

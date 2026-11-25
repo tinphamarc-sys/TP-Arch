@@ -703,6 +703,16 @@ Chặng con:
    (`IRoomBuilder.SaveRoom`, ngoài giao dịch) → mọi mặt cắt / tag cùng đổi; chữ Riêng, đầu, dáng → `RoomDeploy.Notes` (`DeployNoteSetting`, khóa "hình/ghi chú") + áp thẳng lên
    Multileader đang chọn (`RoomDeployRenderer.ApplyNoteEdit`: giữ chỗ đã kéo); ghi chú chưa kéo thì đóng lại vân tay → ⟳ vẫn vẽ lại từ dữ liệu. Vân tay Multileader tính mọi đỉnh +
    đầu mũi tên (kéo điểm gãy / đổi đầu bằng Properties = sửa tay → giữ); ghi chú vẽ bằng công thức cũ vẫn nhận là chưa sửa. Chưa thử AutoCAD: F 990–996.
+20. **Mặt cắt lượt 6** (người dùng 25/11, 3 ảnh — ảnh thử mặt cắt A, ảnh phóng chỗ cửa sổ, hình mẫu cách trình bày leader + layer): "bỏ kí hiệu cote 2m8; không cần dim dầm;
+   thiếu nét thấy cạnh tường chỗ cửa sổ; hình 3 mô tả cách trình bày các leader và layer theo quy chuẩn". Ảnh thử cho thấy Multileader bị AutoCAD tự xếp lại (mất điểm gãy,
+   chữ ngang vai) và một Multileader chỉ nằm trên MỘT layer → hỏi 1 câu → chốt **"Leader + chữ như trích đoạn"** (đổi lựa chọn Multileader ở câu 18). Đã làm:
+   - Bỏ cos trần (+2.800); bỏ dim đáy dầm ở hàng đứng; mép ô cửa phía sau mặt cắt (má cửa) = nét thấy ở hai mặt tường hoàn thiện, cao đúng ô cửa.
+   - Ghi chú = **Leader** (đầu chấm, layer ký hiệu, kiểu dim `TPA_TK_LEADER_<tỷ lệ>`; mũi tên đặc = kiểu `…_F`) + **chữ** (layer chữ) NẰM TRÊN vai, sát ĐẦU NGOÀI; đầu ngoài
+     cả cột thẳng hàng (cột trái: mép cột − chữ dài nhất, chữ canh trái; cột phải: mép cột + chữ dài nhất, chữ canh phải); trần gãy xuống, sàn gãy lên, tường thấy thẳng.
+     Khóa `{hình}/N/{loại}/L` + `/T`; Multileader ghi chú bản trước tự xóa khi vẽ lại.
+   - Giữ điểm bắt như trích đoạn: kéo chữ (grip / MOVE) → sau lệnh tool nối lại đầu ngoài leader tới chữ (`NotesDisconnected` theo chỗ nhớ của chữ, cờ "chỉ ghi chú" riêng
+     ở bộ theo dõi — nhẹ); kéo đỉnh leader → giữ, chấm vẫn theo cấu kiện trừ khi đã kéo chấm. Mini panel áp lên cả chữ + leader.
+   Dấu `|matcat2511e`. Chưa thử AutoCAD: F 997–1003.
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
    → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
    + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được

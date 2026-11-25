@@ -269,7 +269,13 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   báo, đổi bản vẽ ẩn panel ghi chú. ui-reviewer: Enter trả focus về bản vẽ (trước bị ngược), ô Mẫu giữ giá trị thật (chọn lại cùng mẫu vẫn áp), danh sách trống → ô mờ + nhắc.
   KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
 
+## Mặt cắt lượt 6 — leader + chữ (25/11)
+- Ảnh thử: Multileader mất điểm gãy, chữ ngang vai (AutoCAD tự xếp); hình mẫu người dùng: leader layer ký hiệu + chữ layer chữ. Hỏi 1 câu → "Leader + chữ như trích đoạn".
+- Bỏ cos trần + dim dầm, nét thấy má cửa, ghi chú Leader + DBText (spec câu 20). cad-api-reviewer: chữ cột trái (canh trái) dời bị coi là chưa sửa (vân tay đọc
+  AlignmentPoint) → sửa đọc Position; đồng bộ có thể lặp → xét "rời leader" theo chỗ nhớ của chữ + ghi lại chỗ nhớ chữ đã sửa không còn trong hình; mở ghi trên layer khóa;
+  mũi tên đặc = kiểu dim riêng; EvaluateLeader sau khi dời đỉnh; cờ "chỉ ghi chú" ở bộ theo dõi. +1 test sửa (1412 xanh), build 2021 / 2025 xanh. KHÔNG chạy AutoCAD.
+
 ## Việc tiếp theo
-- Người dùng thử F 886–996.
+- Người dùng thử F 886–1003.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
 - B7 (quét đối tác trong block nhóm) — chặng mới: hỏi người dùng từng câu trước khi code.

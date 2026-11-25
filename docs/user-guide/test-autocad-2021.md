@@ -1078,6 +1078,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 994 | Chọn một mẫu trong ô Mẫu | Áp ngay; focus về bản vẽ (gõ lệnh được luôn) |
 | 995 | Đổi Đầu leader = Mũi tên / Gạch chéo / Không đầu | Đầu leader đổi ngay; bấm ⟳ vẫn giữ |
 | 996 | Ghi chú tường: Dáng = Vuông góc; ghi chú trần: Dáng = Thẳng | Leader đổi dáng tại chỗ (chữ không nhảy); ⟳ giữ |
+| 997 | Mặt cắt sau ⟳ | Không còn cos +2.800; hàng dim đứng không còn mốc đáy dầm (400 / 400 → 800) |
+| 998 | Phóng chỗ tường cắt qua cửa sổ | Có 2 nét thấy dọc ở hai mặt tường (má cửa) từ bậu tới đầu cửa, layer nét thấy |
+| 999 | Xem ghi chú | Leader màu layer ký hiệu (đầu chấm), chữ màu layer chữ nằm TRÊN vai sát đầu ngoài; đầu ngoài các ghi chú cùng bên thẳng hàng; trần gãy xuống, sàn gãy lên, tường thẳng — như hình mẫu |
+| 1000 | Bản vẽ có ghi chú Multileader từ bản trước: bấm ⟳ | Multileader cũ biến mất, thay bằng leader + chữ |
+| 1001 | Kéo grip chữ ghi chú trần (hoặc MOVE) | Ngay sau lệnh, đầu ngoài leader tự nối tới chữ; chữ ở nguyên chỗ bạn kéo; Ctrl+Z một lần về như cũ |
+| 1002 | Kéo đỉnh gãy của leader sàn, bấm ⟳ | Giữ chỗ bạn kéo; đổi cao trần → đầu chấm trần đi theo |
+| 1003 | Mini panel: Đầu leader = Mũi tên → rồi lại Chấm tròn | Mũi tên đặc đúng; về chấm thì chấm cỡ như cũ (không to ra) |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

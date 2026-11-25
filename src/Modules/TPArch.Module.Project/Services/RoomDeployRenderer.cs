@@ -101,40 +101,6 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>Vân tay ghi chú Multileader theo cách tính bản đầu (25/11 sáng: chỉ đỉnh đầu + chỗ chữ + chữ) — ghi chú vẽ lúc đó chưa sửa vẫn được nhận là chưa sửa.</summary>
-        internal static string LegacyNoteFingerprint(MLeader mleader)
-        {
-            var numbers = new List<double>();
-            string? text = null;
-            try
-            {
-                foreach (object cluster in mleader.GetLeaderIndexes())
-                {
-                    foreach (object line in mleader.GetLeaderLineIndexes((int)cluster))
-                    {
-                        Point3d p = mleader.GetFirstVertex((int)line);
-                        numbers.AddRange(new[] { p.X, p.Y });
-                    }
-                }
-
-                if (mleader.ContentType == ContentType.MTextContent)
-                {
-                    numbers.AddRange(new[] { mleader.TextLocation.X, mleader.TextLocation.Y });
-                    using (MText content = mleader.MText)
-                    {
-                        text = content?.Text;
-                    }
-                }
-            }
-            catch (Autodesk.AutoCAD.Runtime.Exception)
-            {
-                return string.Empty;
-            }
-
-            string layer = mleader.Layer;
-            return DeployFingerprint.Of(mleader.GetType().Name, layer, numbers, text);
-        }
-
         /// <summary>Vân tay hình học hiện tại (để biết người dùng đã sửa tay chưa).</summary>
         public static string Fingerprint(Entity entity)
         {
@@ -149,7 +115,9 @@ namespace TPArch.Module.Project.Services
                     numbers.AddRange(new[] { circle.Center.X, circle.Center.Y, circle.Radius });
                     break;
                 case DBText dbText:
-                    numbers.AddRange(new[] { dbText.AlignmentPoint.X, dbText.AlignmentPoint.Y, dbText.Height, dbText.Rotation });
+                    // Canh trái + chân dòng (chữ ghi chú cột trái): AutoCAD đặt bằng Position, AlignmentPoint không dùng → đọc Position (dời chữ = sửa tay).
+                    Point3d textAt = dbText.HorizontalMode == TextHorizontalMode.TextLeft && dbText.VerticalMode == TextVerticalMode.TextBase ? dbText.Position : dbText.AlignmentPoint;
+                    numbers.AddRange(new[] { textAt.X, textAt.Y, dbText.Height, dbText.Rotation });
                     text = dbText.TextString;
                     break;
                 case Polyline polyline:
@@ -358,6 +326,7 @@ namespace TPArch.Module.Project.Services
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values, moved);
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            RefreshKeptNoteTexts(kept);
             RefreshKeptDrawingElev(deploy, kept);
             MarkUnhandledSections(deploy);
             handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
@@ -381,7 +350,8 @@ namespace TPArch.Module.Project.Services
             RoomDeploySource? source = ReadDeploySource(deploy);
             Warnings.RemoveRange(warnings, Warnings.Count - warnings);
             // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
-            return source != null && (!string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy) || HasUnseenSectionEdits(deploy));
+            return source != null && (!string.Equals(SourceHash(source), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy) || HasUnseenSectionEdits(deploy)
+                || NotesDisconnected(deploy)); // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
         }
 
         /// <summary>Gốc hình → chỗ đặt neo: tâm tên mặt bằng (đã xếp chỗ); không có tên → góc trái dưới mặt bằng.</summary>
@@ -448,7 +418,7 @@ namespace TPArch.Module.Project.Services
                 // Mọi nét sửa tay (kể cả viền mặt bằng) giữ — người dùng 24/11: tự do dời, tool không tự phục hồi. Hình bị dời nguyên (movedViews): nét CHỈ bị dời → vẽ lại ở
                 // chỗ mới của hình (vẫn cập nhật theo mô hình); nét còn sửa khác (chữ, layer…) → giữ, điểm mốc dời theo để lần sau còn nhận ra dời nguyên.
                 string fingerprint = DeployRepresentation.Fingerprint(entity);
-                bool edited = tag.Fingerprint != fingerprint && !(entity is MLeader note && tag.Fingerprint == DeployRepresentation.LegacyNoteFingerprint(note));
+                bool edited = tag.Fingerprint != fingerprint && !(entity is MLeader && tag.Key.Contains("/N/")); // ghi chú Multileader của bản trước 25/11 → thay bằng Leader + chữ
                 if (edited && tag.SourceKind == DeployMarkupRules.SourceKind && entity is BlockReference && !MovedFromRef(entity, tag))
                 {
                     edited = false; // ký hiệu hướng nhìn của trích đoạn chỉ đổi chữ: tên mặt cắt đã nhận vào dữ liệu (AdoptMarkup) → vẽ lại theo tên / mẫu mới; dời tay thì giữ
@@ -742,18 +712,34 @@ namespace TPArch.Module.Project.Services
                 Put($"{key}/T/{index++}", label.Source, DeployLayers.Text, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation, captured.LeftAligned));
             }
 
-            // Ghi chú vật liệu (Multileader, 25/11): người dùng đã dời / sửa → không vẽ lại, chỉ cho đầu chấm + chữ đi theo mô hình (DeployNoteRules.Follow) — chỗ chữ giữ.
+            // Ghi chú vật liệu = Leader + chữ như ký hiệu trích đoạn (25/11): chữ người dùng đã dời / sửa → giữ chỗ, leader nối lại tới chữ; leader đã sửa → chấm đi theo cấu kiện
+            // (trừ khi người dùng kéo chấm), đầu ngoài nối tới chữ. Chưa sửa → vẽ lại từ dữ liệu.
             foreach (DeployNote note in view.Notes)
             {
                 DeployNote captured = note;
-                string itemKey = $"{key}/N/{note.Id}";
-                if (kept.TryGetValue(itemKey, out long keptHandle))
+                string baseKey = $"{key}/N/{note.Id}";
+                Vector2 end = note.TextAt + o;
+                if (kept.TryGetValue(baseKey + "/T", out long textHandle))
                 {
-                    FollowNote(keptHandle, captured, o);
-                    continue;
+                    end = FollowNoteText(textHandle, captured) ?? end;
+                }
+                else
+                {
+                    Vector2 placedEnd = end;
+                    Put(baseKey + "/T", note.Source, DeployLayers.Text, () => NoteText(space, captured, placedEnd, scale), DeployNoteRules.Memory(placedEnd, note.Text));
                 }
 
-                Put(itemKey, note.Source, DeployLayers.Text, () => NoteEntity(space, captured, o), DeployNoteRules.Memory(note.Anchor + o, note.Text));
+                Vector2 shoulder = end;
+                Vector2? elbow = note.Elbow.HasValue ? new Vector2(note.Anchor.X + o.X, shoulder.Y) : (Vector2?)null;
+                if (kept.TryGetValue(baseKey + "/L", out long leaderHandle))
+                {
+                    FollowNoteLeader(leaderHandle, captured, o, shoulder);
+                }
+                else
+                {
+                    Put(baseKey + "/L", note.Source, DeployLayers.Symbol, () => NoteLeader(space, captured, o, shoulder, elbow, scale),
+                        DeployNoteRules.Memory(note.Anchor + o, note.Text));
+                }
             }
 
             if (view.Dims.Count > 0)
@@ -1034,319 +1020,345 @@ namespace TPArch.Module.Project.Services
             return entity;
         }
 
+        /// <summary>Khe chân chữ ↔ vai (mm giấy).</summary>
+        private const double NoteGapPaper = 0.8;
+
         /// <summary>
-        /// Ghi chú vật liệu mặt cắt = Multileader chuẩn (25/11 — người dùng chốt): đầu chấm trên cấu kiện, chữ một dòng ở cột ngoài viền (cột trái căn phải, cột phải căn trái),
-        /// layer chữ, kiểu <c>TPA_TK_GHICHU_&lt;tỷ lệ&gt;</c>. Dời chữ bằng grip thì đầu chấm đứng yên (AutoCAD tự nối leader); MLEADERALIGN thẳng hàng được.
+        /// Ghi chú vật liệu mặt cắt — CÙNG cách ký hiệu trích đoạn (người dùng 25/11 chốt "Leader + chữ như trích đoạn", hình mẫu): Leader đầu chấm trên layer ký hiệu (kiểu dim
+        /// <c>TPA_TK_LEADER_&lt;tỷ lệ&gt;</c>), chấm trên cấu kiện → (gãy vuông góc) → vai ngang tới đầu ngoài <paramref name="end"/>. Đỉnh thật của Leader → grip từng đỉnh.
         /// </summary>
-        private Entity? NoteEntity(BlockTableRecord space, DeployNote note, Vector2 o)
+        private Entity NoteLeader(BlockTableRecord space, DeployNote note, Vector2 o, Vector2 end, Vector2? elbow, double scale)
         {
-            ObjectId style = EnsureNoteStyle(note.Height);
-            var leader = new MLeader();
-            Append(space, leader, DeployLayer(DeployLayers.Text)); // SetDatabaseDefaults trong Append → cấu hình SAU
+            var entity = new Leader();
+            entity.AppendVertex((note.Anchor + o).ToPoint3d());
+            if (elbow is Vector2 bend && (bend - end).Length > TPArch.Core.Geometry.Tolerance.Length && (bend - (note.Anchor + o)).Length > TPArch.Core.Geometry.Tolerance.Length)
+            {
+                entity.AppendVertex(bend.ToPoint3d());
+            }
+
+            entity.AppendVertex(end.ToPoint3d());
+            Append(space, entity, DeployLayer(DeployLayers.Symbol));
+            entity.DimensionStyle = EnsureLeaderStyle(scale, DeployMarkupRules.LeaderDotPaper); // SetDatabaseDefaults đặt về kiểu hiện hành
+            SetNoteArrow(entity, note.Arrow);
             try
             {
-                leader.MLeaderStyle = style;
-                leader.ContentType = ContentType.MTextContent;
-                // Chữ NẰM TRÊN vai (25/11 — "text nằm trên leader như kí hiệu trích đoạn"): gạch chân dòng cuối = vai. AutoCAD lưu chữ MLeader canh TRÊN (Top*) → đặt sẵn canh
-                // trên, điểm đặt = vai + khe + cỡ chữ: không bị đổi lúc vẽ lại (vân tay ổn định).
-                double scale = note.Height / Math.Max(0.1, _settings.PaperTextHeightMm);
-                Point3d at = (note.TextAt + o + new Vector2(0, (NoteGapPaper * scale) + note.Height)).ToPoint3d();
-                using (var content = new MText())
-                {
-                    content.SetDatabaseDefaults(_db);
-                    content.Contents = EscapeMText(note.Text);
-                    content.TextHeight = note.Height;
-                    content.Attachment = note.Left ? AttachmentPoint.TopRight : AttachmentPoint.TopLeft;
-                    content.Location = at;
-                    leader.MText = content;
-                }
-
-                int line = leader.AddLeaderLine((note.Anchor + o).ToPoint3d());
-                if (note.Elbow is Vector2 elbow)
-                {
-                    leader.AddLastVertex(line, (elbow + o).ToPoint3d()); // trần / sàn: móc vuông góc (thẳng đứng từ chấm rồi ngang)
-                }
-
-                leader.SetDogleg(leader.GetLeaderIndex(line), new Vector3d(note.Left ? -1 : 1, 0, 0));
-                if (note.Arrow != DeployNoteRules.ArrowDot)
-                {
-                    SetNoteArrow(leader, note.Arrow); // đầu leader riêng (mini panel)
-                }
-
-                leader.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.LeftLeader);
-                leader.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.RightLeader);
-                leader.TextAlignmentType = note.Left ? TextAlignmentType.RightAlignment : TextAlignmentType.LeftAlignment;
-                leader.TextLocation = at;
-                return leader;
+                entity.EvaluateLeader();
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
-                _capture?.Remove(leader);
-                leader.Erase(); // không để Multileader dở (không chữ / không leader) trong bản vẽ
-                Warnings.Add("Không tạo được ghi chú \"" + note.Text + "\" — bỏ qua.");
+                // Leader vẫn đúng điểm; AutoCAD tự tính lại lúc vẽ.
+            }
+
+            return entity;
+        }
+
+        /// <summary>Chữ ghi chú (layer chữ) NẰM TRÊN vai, sát đầu ngoài, chạy vào phía hình: cột trái canh trái, cột phải canh phải; chân chữ cách vai một khe.</summary>
+        private Entity NoteText(BlockTableRecord space, DeployNote note, Vector2 end, double scale)
+        {
+            var text = new DBText { TextString = note.Text, Height = note.Height };
+            Append(space, text, DeployLayer(DeployLayers.Text));
+            Point3d at = (end + new Vector2(0, NoteGapPaper * scale)).ToPoint3d();
+            if (note.Left)
+            {
+                text.Position = at; // canh trái + chân dòng: điểm đặt = Position
+            }
+            else
+            {
+                text.HorizontalMode = TextHorizontalMode.TextRight;
+                text.VerticalMode = TextVerticalMode.TextBase;
+                text.AlignmentPoint = at;
+                text.AdjustAlignment(_db);
+            }
+
+            return text;
+        }
+
+        /// <summary>Đầu ngoài vai suy từ chữ ghi chú đang có (chữ canh trái: điểm đặt; canh phải: điểm canh) trừ khe.</summary>
+        private Vector2 NoteEnd(DBText text)
+        {
+            Point3d at = text.HorizontalMode == TextHorizontalMode.TextLeft ? text.Position : text.AlignmentPoint;
+            double gap = NoteGapPaper * text.Height / (_settings.PaperTextHeightMm > 0 ? _settings.PaperTextHeightMm : 2.5);
+            return new Vector2(at.X, at.Y - gap);
+        }
+
+        /// <summary>
+        /// Chữ ghi chú người dùng đã dời / sửa (giữ chỗ): chữ theo dữ liệu mới TRỪ KHI người dùng đã sửa chữ (so với chữ tool đặt lần trước). Trả đầu ngoài vai theo chỗ chữ đang
+        /// nằm (leader nối lại tới đó). null = không đọc được.
+        /// </summary>
+        private Vector2? FollowNoteText(long handle, DeployNote note)
+        {
+            try
+            {
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is DBText text)
+                    || !(DeployRepresentation.Read(text) is DeployTag tag))
+                {
+                    return null;
+                }
+
+                Vector2 end = NoteEnd(text);
+                string placed = DeployNoteRules.TryRead(tag.Note, out Vector2 _, out string toolText) ? toolText : text.TextString;
+                if (string.Equals(text.TextString.Trim(), placed.Trim(), StringComparison.Ordinal) && !string.Equals(text.TextString, note.Text, StringComparison.Ordinal))
+                {
+                    text = (DBText)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                    text.TextString = note.Text; // người dùng chưa sửa chữ → theo ô hoàn thiện / chữ riêng mới (chỗ chữ giữ)
+                    if (text.HorizontalMode != TextHorizontalMode.TextLeft)
+                    {
+                        text.AdjustAlignment(_db);
+                    }
+                }
+
+                string memory = DeployNoteRules.Memory(end, note.Text);
+                if (!string.Equals(memory, tag.Note, StringComparison.Ordinal))
+                {
+                    if (!text.IsWriteEnabled)
+                    {
+                        text = (DBText)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                    }
+
+                    DeployRepresentation.Write(text, tag.WithNote(memory)); // vân tay cũ giữ → lần sau vẫn là chữ đã dời
+                }
+
+                return end;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Chữ ghi chú " + note.Id + " không đọc được.", ex);
                 return null;
             }
         }
 
-        /// <summary>Ghi chú người dùng đã dời / sửa: đầu chấm theo cấu kiện (trừ khi người dùng tự dời chấm), chữ theo dữ liệu (trừ khi người dùng sửa chữ); chỗ chữ giữ nguyên.</summary>
-        private void FollowNote(long handle, DeployNote note, Vector2 o)
+        /// <summary>
+        /// Leader ghi chú người dùng đã sửa (kéo đỉnh): đầu chấm đi theo cấu kiện TRỪ KHI người dùng đã kéo chấm khỏi chỗ tool đặt; đầu ngoài nối lại tới chữ (<paramref name="end"/>);
+        /// điểm gãy thẳng đứng trên chấm đi theo chấm + cao độ vai. Đỉnh giữa khác người dùng kéo → giữ.
+        /// </summary>
+        private void FollowNoteLeader(long handle, DeployNote note, Vector2 o, Vector2 end)
         {
             try
             {
-                FollowNoteCore(handle, note, o);
-            }
-            catch (Autodesk.AutoCAD.Runtime.Exception ex)
-            {
-                ProjectRuntime.Logger?.Error("Ghi chú vật liệu " + note.Id + " không đi theo được.", ex); // một ghi chú lỗi không làm hỏng cả lần vẽ
-            }
-        }
-
-        private void FollowNoteCore(long handle, DeployNote note, Vector2 o)
-        {
-            if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is MLeader leader)
-                || !(DeployRepresentation.Read(leader) is DeployTag tag) || leader.ContentType != ContentType.MTextContent)
-            {
-                return;
-            }
-
-            System.Collections.ArrayList clusters = leader.GetLeaderIndexes();
-            if (clusters.Count == 0)
-            {
-                return;
-            }
-
-            System.Collections.ArrayList lines = leader.GetLeaderLineIndexes((int)clusters[0]);
-            if (lines.Count == 0)
-            {
-                return;
-            }
-
-            int line = (int)lines[0];
-            Point3d first = leader.GetFirstVertex(line);
-            string current;
-            using (MText content = leader.MText)
-            {
-                current = content?.Text ?? string.Empty;
-            }
-
-            Vector2 anchor = note.Anchor + o;
-            (Vector2 arrow, string text) = DeployNoteRules.Follow(new Vector2(first.X, first.Y), current, tag.Note, anchor, note.Text, 1.0);
-            bool moveArrow = Math.Abs(arrow.X - first.X) > 1e-6 || Math.Abs(arrow.Y - first.Y) > 1e-6;
-            bool newText = !string.Equals(text, current, StringComparison.Ordinal);
-            string memory = DeployNoteRules.Memory(anchor, note.Text);
-            if (!moveArrow && !newText && string.Equals(memory, tag.Note, StringComparison.Ordinal))
-            {
-                return; // không đổi gì → không mở ghi (không thêm bước UNDO / sự kiện sửa)
-            }
-
-            leader.UpgradeOpen();
-            if (moveArrow)
-            {
-                // Móc vuông góc: điểm gãy đang thẳng đứng trên chấm cũ → đi theo chấm (giữ cao độ vai người dùng đặt).
-                Point3d? bend = null;
-                if (leader.VerticesCount(line) > 1)
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Leader leader)
+                    || !(DeployRepresentation.Read(leader) is DeployTag tag) || leader.NumVertices < 2)
                 {
-                    Point3d second = leader.GetVertex(line, 1);
-                    if (Math.Abs(second.X - first.X) < 1e-3)
+                    return;
+                }
+
+                Vector2 anchor = note.Anchor + o;
+                Point3d first = leader.VertexAt(0);
+                Point3d last = leader.VertexAt(leader.NumVertices - 1);
+                (Vector2 arrow, string _) = DeployNoteRules.Follow(new Vector2(first.X, first.Y), note.Text, tag.Note, anchor, note.Text, 1.0);
+                bool moveArrow = (arrow - new Vector2(first.X, first.Y)).Length > 1e-6;
+                bool moveEnd = (end - new Vector2(last.X, last.Y)).Length > 1e-6;
+                string memory = DeployNoteRules.Memory(anchor, note.Text);
+                if (!moveArrow && !moveEnd && string.Equals(memory, tag.Note, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                leader = (Leader)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (leader.NumVertices >= 3)
+                {
+                    Point3d bend = leader.VertexAt(1);
+                    if (Math.Abs(bend.X - first.X) < 1e-3)
                     {
-                        bend = new Point3d(arrow.X, second.Y, second.Z);
+                        leader.SetVertexAt(1, new Point3d(arrow.X, end.Y, bend.Z)); // gãy vuông góc giữ thẳng đứng trên chấm, ngang vai
                     }
                 }
 
-                leader.SetFirstVertex(line, arrow.ToPoint3d());
-                if (bend is Point3d b)
+                if (moveArrow)
                 {
-                    leader.SetVertex(line, 1, b);
+                    leader.SetVertexAt(0, arrow.ToPoint3d());
                 }
-            }
 
-            if (newText)
+                if (moveEnd)
+                {
+                    leader.SetVertexAt(leader.NumVertices - 1, new Point3d(end.X, end.Y, last.Z));
+                }
+
+                try
+                {
+                    leader.EvaluateLeader();
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // AutoCAD tự tính lại lúc vẽ.
+                }
+
+                DeployRepresentation.Write(leader, tag.WithNote(memory)); // vân tay cũ giữ → lần sau vẫn là leader đã sửa
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
-                Point3d location = leader.TextLocation;
-                using (MText content = leader.MText)
-                {
-                    content.Contents = EscapeMText(text);
-                    leader.MText = content;
-                }
-
-                leader.TextLocation = location;
+                ProjectRuntime.Logger?.Error("Leader ghi chú " + note.Id + " không đi theo được.", ex); // một ghi chú lỗi không làm hỏng cả lần vẽ
             }
+        }
 
-            DeployRepresentation.Write(leader, tag.WithNote(memory)); // vân tay cũ giữ → lần sau vẫn là ghi chú đã dời
+        /// <summary>Chữ ghi chú đã sửa tay còn giữ mà hình không còn ghi chú đó (tắt mặt cắt, xóa ô hoàn thiện…): ghi lại chỗ nhớ = chỗ đang nằm → không gửi đồng bộ lặp.</summary>
+        private void RefreshKeptNoteTexts(Dictionary<string, long> kept)
+        {
+            foreach (KeyValuePair<string, long> item in kept.Where(k => k.Key.Contains("/N/") && k.Key.EndsWith("/T", StringComparison.Ordinal)))
+            {
+                try
+                {
+                    if (!_db.TryGetObjectId(new Handle(item.Value), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is DBText text)
+                        || !(DeployRepresentation.Read(text) is DeployTag tag))
+                    {
+                        continue;
+                    }
+
+                    Vector2 end = NoteEnd(text);
+                    string placedText = DeployNoteRules.TryRead(tag.Note, out Vector2 placed, out string toolText) ? toolText : text.TextString;
+                    if (tag.Note.Length == 0 || (end - placed).Length > 1)
+                    {
+                        DeployRepresentation.Write((DBText)_tr.GetObject(id, OpenMode.ForWrite, false, true), tag.WithNote(DeployNoteRules.Memory(end, placedText)));
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    ProjectRuntime.Logger?.Error("Chữ ghi chú " + item.Key + " không ghi lại được chỗ nhớ.", ex);
+                }
+            }
         }
 
         /// <summary>
-        /// Mini panel ghi chú (25/11): áp thẳng lên Multileader đang chọn — chữ (giữ chỗ chữ, chỗ nhớ của tool đổi theo để lần vẽ sau coi là chữ của tool), đầu leader, dáng
-        /// (thẳng / gãy vuông góc). Chỗ chấm / chữ người dùng đã kéo giữ nguyên. Trả false = không phải ghi chú.
+        /// Chữ ghi chú đã dời khỏi đầu leader (kéo chữ bằng grip / MOVE) — bộ theo dõi gửi đồng bộ để leader nối lại ngay sau lệnh. Chỉ đọc.
         /// </summary>
-        internal bool ApplyNoteEdit(ObjectId id, string? text, string? arrow, string? shape)
+        internal bool NotesDisconnected(RoomDeploy deploy)
         {
-            if (id.IsNull || id.IsErased || !(_tr.GetObject(id, OpenMode.ForWrite, false, true) is MLeader leader) || leader.ContentType != ContentType.MTextContent
+            // So với chỗ nhớ của CHÍNH chữ (đầu vai lúc tool đặt / nối lại lần trước) — mỗi lần đồng bộ ghi lại chỗ nhớ → một lần là xong, không lặp kể cả khi nối lại lỗi.
+            foreach (long handle in deploy.Handles)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead, false, true) is DBText text
+                    && DeployRepresentation.Read(text) is DeployTag tag && tag.Key.Contains("/N/") && tag.Key.EndsWith("/T", StringComparison.Ordinal)
+                    && DeployNoteRules.TryRead(tag.Note, out Vector2 placed, out string _) && (NoteEnd(text) - placed).Length > 1)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Mini panel ghi chú (25/11): áp thẳng lên ghi chú đang chọn — chữ (giữ chỗ chữ; chỗ nhớ của tool đổi theo), đầu leader, dáng (thẳng / gãy vuông góc). Ghi chú người dùng
+        /// CHƯA kéo / sửa → đóng lại vân tay sau khi áp: ⟳ vẫn vẽ lại từ dữ liệu (thiết lập đã nằm trong bộ).
+        /// </summary>
+        internal void ApplyNoteEdit(ObjectId textId, ObjectId leaderId, string? text, string? arrow, string? shape)
+        {
+            if (text != null && !textId.IsNull && !textId.IsErased && _tr.GetObject(textId, OpenMode.ForWrite, false, true) is DBText label
+                && DeployRepresentation.Read(label) is DeployTag textTag)
+            {
+                bool untouched = textTag.Fingerprint == DeployRepresentation.Fingerprint(label);
+                label.TextString = text;
+                if (label.HorizontalMode != TextHorizontalMode.TextLeft)
+                {
+                    label.AdjustAlignment(_db);
+                }
+
+                DeployTag next = textTag.WithNote(DeployNoteRules.Memory(NoteEnd(label), text));
+                DeployRepresentation.Write(label, untouched ? next.WithFingerprint(DeployRepresentation.Fingerprint(label)) : next);
+            }
+
+            if ((arrow == null && shape == null) || leaderId.IsNull || leaderId.IsErased || !(_tr.GetObject(leaderId, OpenMode.ForWrite, false, true) is Leader leader)
                 || !(DeployRepresentation.Read(leader) is DeployTag tag))
             {
-                return false;
+                return;
             }
 
-            // Ghi chú người dùng CHƯA kéo / sửa: sau khi áp vẫn là "của tool" (đóng lại vân tay) → ⟳ vẽ lại từ dữ liệu (cỡ chữ, cột, tỷ lệ mới…), thiết lập đã nằm trong bộ.
-            bool untouched = tag.Fingerprint == DeployRepresentation.Fingerprint(leader) || tag.Fingerprint == DeployRepresentation.LegacyNoteFingerprint(leader);
-
-            if (text != null)
-            {
-                Point3d location = leader.TextLocation;
-                using (MText content = leader.MText)
-                {
-                    content.Contents = EscapeMText(text);
-                    leader.MText = content;
-                }
-
-                leader.TextLocation = location;
-                if (DeployNoteRules.TryRead(tag.Note, out Vector2 placed, out string _))
-                {
-                    tag = tag.WithNote(DeployNoteRules.Memory(placed, text));
-                    DeployRepresentation.Write(leader, tag);
-                }
-            }
-
+            bool fresh = tag.Fingerprint == DeployRepresentation.Fingerprint(leader);
             if (arrow != null)
             {
                 SetNoteArrow(leader, arrow);
             }
 
-            System.Collections.ArrayList clusters = leader.GetLeaderIndexes();
-            if (shape != null && clusters.Count > 0 && leader.GetLeaderLineIndexes((int)clusters[0]) is System.Collections.ArrayList lines && lines.Count > 0)
+            if (shape != null && leader.NumVertices >= 2)
             {
-                int line = (int)lines[0];
-                int count = leader.VerticesCount(line);
-                Point3d first = leader.GetFirstVertex(line);
+                Point3d first = leader.VertexAt(0);
+                Point3d end = leader.VertexAt(leader.NumVertices - 1);
                 if (shape == DeployNoteRules.ShapeStraight)
                 {
-                    while (count > 1)
+                    while (leader.NumVertices > 2)
                     {
-                        leader.RemoveLastVertex(line); // bỏ điểm gãy → thẳng từ chấm tới vai
-                        count--;
+                        leader.RemoveLastVertex(); // bỏ điểm gãy → thẳng từ chấm tới đầu ngoài
+                        leader.SetVertexAt(leader.NumVertices - 1, end);
                     }
                 }
-                else if (shape == DeployNoteRules.ShapeSquare && count == 1)
+                else if (shape == DeployNoteRules.ShapeSquare && leader.NumVertices == 2 && Math.Abs(first.Y - end.Y) > TPArch.Core.Geometry.Tolerance.Length
+                    && Math.Abs(first.X - end.X) > TPArch.Core.Geometry.Tolerance.Length)
                 {
-                    double height;
-                    using (MText content = leader.MText)
-                    {
-                        height = content.TextHeight;
-                    }
-
-                    double scale = height / Math.Max(0.1, _settings.PaperTextHeightMm);
-                    double shoulder = leader.TextLocation.Y - (NoteGapPaper * scale) - height; // vai = dưới chữ (chữ nằm trên vai)
-                    if (Math.Abs(shoulder - first.Y) > TPArch.Core.Geometry.Tolerance.Length)
-                    {
-                        leader.AddLastVertex(line, new Point3d(first.X, shoulder, first.Z));
-                    }
+                    leader.SetVertexAt(1, new Point3d(first.X, end.Y, first.Z)); // gãy vuông góc: thẳng đứng từ chấm rồi ngang ra đầu ngoài
+                    leader.AppendVertex(end);
                 }
             }
 
-            if (untouched)
+            try
+            {
+                leader.EvaluateLeader();
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // AutoCAD tự tính lại lúc vẽ.
+            }
+
+            if (fresh)
             {
                 DeployRepresentation.Write(leader, tag.WithFingerprint(DeployRepresentation.Fingerprint(leader)));
             }
-
-            return true;
         }
 
-        /// <summary>Đầu leader của ghi chú: chấm / mũi tên đặc / gạch chéo / không đầu (block mũi tên AutoCAD).</summary>
-        private void SetNoteArrow(MLeader leader, string arrow)
+        /// <summary>Đầu leader ghi chú: chấm (theo kiểu dim TPA_TK_LEADER) / mũi tên đặc / gạch chéo / không đầu — ghi đè trên chính Leader (Properties thấy, đối tác đổi được).</summary>
+        private void SetNoteArrow(Leader leader, string arrow)
         {
-            string block = DeployNoteRules.ArrowBlock(arrow);
-            ObjectId id = block.Length == 0 ? ObjectId.Null : ArrowBlocks.Get(_tr, _db, block);
-            if (block == "_DOT" && id.IsNull)
+            if (arrow != DeployNoteRules.ArrowClosed && leader.DimensionStyleName.EndsWith("_F", StringComparison.Ordinal))
             {
-                id = FallbackDot();
+                leader.DimensionStyle = EnsureLeaderStyle(leader.Dimscale > 0 ? leader.Dimscale : 1, DeployMarkupRules.LeaderDotPaper); // rời mũi tên đặc → về kiểu chấm thường (cỡ đầu 1 mm)
             }
 
-            if (block.Length > 0 && id.IsNull)
+            if (arrow == DeployNoteRules.ArrowNone)
+            {
+                leader.HasArrowHead = false;
+                return;
+            }
+
+            leader.HasArrowHead = true;
+            if (arrow == DeployNoteRules.ArrowDot || string.IsNullOrEmpty(arrow))
+            {
+                ObjectId dot = ArrowBlocks.Get(_tr, _db, ArrowBlocks.Dot);
+                leader.Dimldrblk = dot.IsNull ? FallbackDot() : dot;
+                return;
+            }
+
+            if (arrow == DeployNoteRules.ArrowClosed)
+            {
+                // Mũi tên đặc = kiểu dim riêng không gán đầu (bỏ ghi đè Null có thể chỉ trả về đầu chấm của kiểu chung).
+                leader.DimensionStyle = EnsureLeaderStyle(leader.Dimscale > 0 ? leader.Dimscale : 1, DeployMarkupRules.LeaderDotPaper * 2.5, closed: true);
+                leader.Dimldrblk = ObjectId.Null;
+                return;
+            }
+
+            string block = DeployNoteRules.ArrowBlock(arrow);
+            ObjectId id = ArrowBlocks.Get(_tr, _db, block);
+            if (id.IsNull)
             {
                 Warnings.Add("Không tạo được đầu leader \"" + block + "\" — giữ đầu cũ.");
                 return;
             }
 
-            leader.ArrowSymbolId = id;
-        }
-
-        /// <summary>Chữ thường → nội dung MText (\ { } là mã định dạng).</summary>
-        private static string EscapeMText(string text) => (text ?? string.Empty).Replace("\\", "\\\\").Replace("{", "\\{").Replace("}", "\\}");
-
-        /// <summary>Khe chữ ↔ vai (mm giấy).</summary>
-        private const double NoteGapPaper = 0.8;
-
-        /// <summary>
-        /// Kiểu Multileader ghi chú: đầu chấm 1 mm giấy, chữ <paramref name="height"/>, chữ nằm trên vai (gạch chân dòng cuối), vai 2 mm, màu theo layer. Có rồi → dùng nguyên
-        /// (người dùng chỉnh thì giữ) — trừ kiểu cũ của tool (chữ giữa vai, bản 25/11 sáng) → đổi sang chữ trên vai.
-        /// </summary>
-        private ObjectId EnsureNoteStyle(double height)
-        {
-            double scale = height / Math.Max(0.1, _settings.PaperTextHeightMm);
-            string name = "TPA_TK_GHICHU_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
-            var dictionary = (DBDictionary)_tr.GetObject(_db.MLeaderStyleDictionaryId, OpenMode.ForRead);
-            if (dictionary.Contains(name))
-            {
-                ObjectId existing = dictionary.GetAt(name);
-                var old = (MLeaderStyle)_tr.GetObject(existing, OpenMode.ForRead);
-                if (old.GetTextAttachmentType(LeaderDirectionType.RightLeader) == TextAttachmentType.AttachmentMiddle)
-                {
-                    old.UpgradeOpen();
-                    old.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.LeftLeader);
-                    old.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.RightLeader);
-                    old.LandingGap = NoteGapPaper * scale;
-                }
-
-                return existing;
-            }
-
-            ObjectId dot = ArrowBlocks.Get(_tr, _db, ArrowBlocks.Dot);
-            if (dot.IsNull)
-            {
-                dot = FallbackDot();
-            }
-
-            var style = new MLeaderStyle
-            {
-                ContentType = ContentType.MTextContent,
-                TextHeight = height,
-                TextStyleId = _db.Textstyle,
-                ArrowSize = DeployMarkupRules.LeaderDotPaper * scale,
-                LandingGap = NoteGapPaper * scale,
-                DoglegLength = 2 * scale,
-                EnableDogleg = true,
-                EnableLanding = true,
-                LeaderLineType = LeaderType.StraightLeader,
-                LeaderLineColor = Color.FromColorIndex(ColorMethod.ByLayer, 256),
-                TextColor = Color.FromColorIndex(ColorMethod.ByLayer, 256),
-            };
-            if (!dot.IsNull)
-            {
-                style.ArrowSymbolId = dot;
-            }
-
-            style.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.LeftLeader); // chữ trên vai (gạch chân dòng cuối)
-            style.SetTextAttachmentType(TextAttachmentType.AttachmentBottomLine, LeaderDirectionType.RightLeader);
-            ObjectId id = style.PostMLeaderStyleToDb(_db, name);
-            _tr.AddNewlyCreatedDBObject(style, true);
-            return id;
+            leader.Dimldrblk = id;
         }
 
         /// <summary>
         /// Kiểu dim của leader triển khai: đầu Dot cỡ <paramref name="arrowPaper"/> mm giấy, màu theo layer. Có rồi thì dùng nguyên —
         /// người dùng / đối tác chỉnh kiểu này thì giữ. AutoCAD không tạo được <c>_DOT</c> (bảng block đang mở trong giao dịch, bản vẽ không đang mở) → chấm của tool.
         /// </summary>
-        private ObjectId EnsureLeaderStyle(double scale, double arrowPaper)
+        private ObjectId EnsureLeaderStyle(double scale, double arrowPaper, bool closed = false)
         {
-            string name = "TPA_TK_LEADER_" + scale.ToString("0.##", CultureInfo.InvariantCulture);
+            string name = "TPA_TK_LEADER_" + scale.ToString("0.##", CultureInfo.InvariantCulture) + (closed ? "_F" : string.Empty); // _F: mũi tên đặc (ghi chú vật liệu)
             var table = (DimStyleTable)_tr.GetObject(_db.DimStyleTableId, OpenMode.ForRead);
             if (table.Has(name))
             {
                 return table[name];
             }
 
-            ObjectId dot = ArrowBlocks.Get(_tr, _db, ArrowBlocks.Dot);
-            if (dot.IsNull)
+            ObjectId dot = closed ? ObjectId.Null : ArrowBlocks.Get(_tr, _db, ArrowBlocks.Dot);
+            if (dot.IsNull && !closed)
             {
                 dot = FallbackDot();
             }
@@ -1918,7 +1930,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511d"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511e"); // mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
