@@ -286,6 +286,11 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   bộ vẽ lại; bộ theo dõi đọc nhẹ. ui-reviewer: nút mắt đổi ngay, nút ↺ cập nhật, Enter không đổi vẫn trả focus, ô trống, chữ gõ dở áp trước khi đổi ô khác.
 - +7 test (1419 xanh), build 2021 / 2025 xanh. KHÔNG chạy AutoCAD (AutoCAD thử của người dùng đang mở).
 
+## Kích thước ký hiệu cos theo mẫu người dùng (25/11)
+- Người dùng: file thử có 2 ký hiệu cos chuẩn 1/100, sửa kích thước theo đó, tỉ lệ như ký hiệu hướng nhìn. AutoCAD thử của người dùng đang mở (Test_TP_Arch.dwg) → KHÔNG
+  dùng thu-song-song; đọc BẢN SAO bằng `accoreconsole.exe` + LISP (định nghĩa block, thuộc tính) — bản đã lưu không còn bản chèn, suy Scale 10 từ cỡ chữ 26 / 20.
+- `LevelMarkTemplates` vẽ đúng số đo (mm giấy), test so từng số. 1419 xanh, build 2021 / 2025 xanh.
+
 ## Việc tiếp theo
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.

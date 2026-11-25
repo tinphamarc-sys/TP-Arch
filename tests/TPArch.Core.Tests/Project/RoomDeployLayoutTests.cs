@@ -683,7 +683,7 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing left = View(RoomDeployRules.Build(input, deploy), "A");
             List<DeploySymbol> leftMarks = left.Symbols.Where(y => y.Kind == DeploySymbolKinds.Level).ToList();
             double leftDims = left.Dims.Where(d => d.Vertical).Min(d => d.A.X);
-            Assert.All(leftMarks, y => Assert.True(y.At.X < leftDims && y.Circles.Count == 1));
+            Assert.All(leftMarks, y => Assert.True(y.At.X < leftDims && y.Circles.Count == 2));
             DeployNote floorNote = left.Notes.Single(n => n.Id == RoomDeployRules.NoteFloor);
             Assert.True(floorNote.TextAt.X + ViewRules.EstimateWidth(floorNote.Text, floorNote.Height) < leftMarks.Min(y => y.At.X + y.ScaledBounds().Min.X));
         }

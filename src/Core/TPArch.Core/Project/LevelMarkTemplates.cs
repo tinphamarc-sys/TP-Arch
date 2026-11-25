@@ -22,19 +22,35 @@ namespace TPArch.Core.Project
 
         public const string NameTag = "TEN";
 
-        /// <summary>Cỡ chữ (mm giấy).</summary>
-        public const double TextPaper = 2.5;
+        /// <summary>
+        /// Kích thước theo ký hiệu mẫu của người dùng (25/11 — file thử: block level_elev / level_sec "chuẩn tỉ lệ 1/100", chèn Scale 10 → mm giấy = đơn vị block ÷ 10).
+        /// Cỡ chữ số cos / tên (mm giấy).
+        /// </summary>
+        public const double CosTextPaper = 2.6;
 
-        /// <summary>Dài vạch tính từ mép ký hiệu (mm giấy) — đủ "+12.345" / "TẦNG 12".</summary>
-        public const double LinePaper = 12;
+        public const double NameTextPaper = 2.0;
 
-        /// <summary>Tam giác: cạnh (mm giấy).</summary>
-        public const double TriangleSide = 2.4;
+        /// <summary>Mặt bằng: vòng ngoài / vòng trong (tô 2 ô trên-trái + dưới-phải), gạch đứng ±, vạch ngang từ −<see cref="CircleTick"/> tới <see cref="CircleLineEnd"/>.</summary>
+        public const double CircleRadius = 2.0;
 
-        /// <summary>Tròn: bán kính (mm giấy).</summary>
-        public const double CircleRadius = 1.6;
+        public const double CircleInner = 5.0 / 3;
 
-        private const double Gap = 0.6;
+        public const double CircleTick = 10.0 / 3;
+
+        public const double CircleLineEnd = 11.689;
+
+        /// <summary>Mặt cắt: tam giác ngược (mũi tại điểm đo) cao / nửa rộng, vạch cos ở cao <see cref="TriangleLine"/>, gạch đứng tới <see cref="TriangleStem"/>, vạch cao độ ngắn ±.</summary>
+        public const double TriangleHeight = 2.353;
+
+        public const double TriangleHalf = 3.53;
+
+        public const double TriangleLine = 4.0;
+
+        public const double TriangleLineEnd = 18.95;
+
+        public const double TriangleStem = 8.706;
+
+        public const double TriangleLevelTick = 1.765;
 
         public static IReadOnlyList<string> All { get; } = new[] { Triangle, Circle };
 
@@ -45,50 +61,55 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Ký hiệu cos theo mẫu, mũi / tâm tại <paramref name="at"/> (điểm đo cao độ). <paramref name="left"/> = lật sang trái. <paramref name="showName"/> = false → TEN rỗng (thuộc
-        /// tính vẫn có — đối tác gõ được). Kind = <see cref="DeploySymbolKinds.Level"/>.
+        /// tính vẫn có — đối tác gõ được). Kind = <see cref="DeploySymbolKinds.Level"/>. Hình theo mm giấy (block 1:1, chèn Scale = tỷ lệ — như ký hiệu hướng nhìn).
         /// </summary>
         public static DeploySymbol Build(string template, Vector2 at, string cos, string name, bool showName, bool left, double scale)
         {
             var symbol = new DeploySymbol(DeploySymbolKinds.Level, at) { Scale = scale > 0 ? scale : 1 };
             double m = left ? -1 : 1;
             Vector2 P(double x, double y) => new Vector2(x * m, y);
-            double lineY;
-            double edge;
+            Vector2 cosAt;
+            Vector2 nameAt;
             if (Normalize(template) == Circle)
             {
-                double r = CircleRadius;
-                lineY = 0;
-                edge = r;
-                symbol.Circles.Add((Vector2.Zero, r));
-                symbol.Lines.Add(new Segment2(new Vector2(0, -r), new Vector2(0, r))); // gạch đứng chia 4 (gạch ngang = vạch cos)
-                symbol.Fills.AddRange(Sector(r, 0, Math.PI / 2, m));                      // tô 2 ô đối nhau (chùm tam giác — vùng tô ký hiệu = Solid ≤ 4 đỉnh)
-                symbol.Fills.AddRange(Sector(r, Math.PI, Math.PI * 1.5, m));
-                symbol.Lines.Add(new Segment2(P(-r, 0), P(r + LinePaper, 0)));
+                // level_elev: vòng R2 + vòng R1,667, gạch đứng ±3,333, vạch ngang −3,333 → 11,689; cos (2,5; 1,0), tên (2,5; −3,1).
+                symbol.Circles.Add((Vector2.Zero, CircleRadius));
+                symbol.Circles.Add((Vector2.Zero, CircleInner));
+                symbol.Lines.Add(new Segment2(new Vector2(0, CircleTick), new Vector2(0, -CircleTick)));
+                symbol.Lines.Add(new Segment2(P(-CircleTick, 0), P(CircleLineEnd, 0)));
+                symbol.Fills.AddRange(Sector(CircleInner, Math.PI / 2, Math.PI, m));        // ô trên-trái
+                symbol.Fills.AddRange(Sector(CircleInner, Math.PI * 1.5, Math.PI * 2, m));  // ô dưới-phải
+                cosAt = P(2.5, 1.0);
+                nameAt = P(2.5, -3.1);
             }
             else
             {
-                double s = TriangleSide;
-                double h = s * Math.Sqrt(3) / 2;
-                lineY = h;
-                edge = s / 2;
-                symbol.Lines.Add(new Segment2(Vector2.Zero, P(s / 2, h)));
-                symbol.Lines.Add(new Segment2(Vector2.Zero, P(-s / 2, h)));
-                symbol.Fills.Add(new List<Vector2> { Vector2.Zero, new Vector2(0, h), P(-s / 2, h) }); // tô nửa tam giác phía ngoài vạch
-                symbol.Lines.Add(new Segment2(P(-s / 2, h), P(s / 2 + LinePaper, h)));
+                // level_sec: tam giác ngược mũi tại điểm đo (cao 2,353, rộng 7,06), tô nửa trái; vạch cao độ ngắn ±1,765; gạch đứng từ mũi lên 8,706; vạch cos y = 4 từ −3,53
+                // → 18,95; cos (3,765; 5,4) trên vạch, tên (3,765; 0,3) giữa vạch cao độ và vạch cos.
+                double h = TriangleHeight;
+                double w = TriangleHalf;
+                symbol.Lines.Add(new Segment2(Vector2.Zero, P(w, h)));
+                symbol.Lines.Add(new Segment2(Vector2.Zero, P(-w, h)));
+                symbol.Lines.Add(new Segment2(P(-w, h), P(w, h)));
+                symbol.Fills.Add(new List<Vector2> { Vector2.Zero, new Vector2(0, h), P(-w, h) });
+                symbol.Lines.Add(new Segment2(Vector2.Zero, new Vector2(0, TriangleStem)));
+                symbol.Lines.Add(new Segment2(P(-TriangleLevelTick, 0), P(TriangleLevelTick, 0)));
+                symbol.Lines.Add(new Segment2(P(-w, TriangleLine), P(TriangleLineEnd, TriangleLine)));
+                cosAt = P(3.765, 5.4);
+                nameAt = P(3.765, 0.3);
             }
 
-            var cosAttr = new DeployAttribute(CosTag, "Cao độ", cos, P(edge + Gap, lineY + Gap), TextPaper, centered: false) { RightAligned = left };
-            var nameAttr = new DeployAttribute(NameTag, "Tên (dưới vạch)", showName ? name : string.Empty, P(edge + Gap, lineY - Gap - TextPaper), TextPaper, centered: false)
+            symbol.Attributes.Add(new DeployAttribute(CosTag, "Cao độ", cos, cosAt, CosTextPaper, centered: false, textStyle: "Arial") { RightAligned = left });
+            symbol.Attributes.Add(new DeployAttribute(NameTag, "Tên (dưới vạch)", showName ? name : string.Empty, nameAt, NameTextPaper, centered: false, textStyle: "Arial")
             {
                 RightAligned = left,
-            };
-            symbol.Attributes.Add(cosAttr);
-            symbol.Attributes.Add(nameAttr);
+            });
             return symbol;
         }
 
         /// <summary>Bề ngang ký hiệu (mm thật) — chỗ cho cột ghi chú phía ngoài.</summary>
-        public static double Width(string template, double scale) => ((Normalize(template) == Circle ? CircleRadius : TriangleSide / 2) * 2 + LinePaper) * (scale > 0 ? scale : 1);
+        public static double Width(string template, double scale) =>
+            (Normalize(template) == Circle ? CircleTick + CircleLineEnd : TriangleHalf + TriangleLineEnd) * (scale > 0 ? scale : 1);
 
         /// <summary>Ô tròn (quạt) = chùm tam giác từ tâm.</summary>
         private static IEnumerable<List<Vector2>> Sector(double r, double a0, double a1, double mirror)

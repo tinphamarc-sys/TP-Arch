@@ -729,6 +729,11 @@ Chặng con:
    bỏ cos trần (câu 20); phía trái → cos ngoài hàng dim trái, cột ghi chú lùi ra ngoài cos. Panel `Services/DeployLevelPanelHost` + lệnh `TPA_ROOM_DEPLOY_LEVEL`: Đồng bộ ghi cho MỌI
    bộ của bản vẽ (vẽ lại cả); chữ sửa bằng EATTEDIT đọc ngược vào thiết lập trước khi vẽ lại; ký hiệu đã dời / xoay / đổi layer / kéo thuộc tính → giữ chỗ. Bật Riêng lần đầu
    chép cách đang thấy, bật lại giữ mục riêng cũ. Dấu `|matcat2511f`. Chưa thử AutoCAD: F 1005–1011.
+   **Kích thước theo mẫu người dùng** (25/11 — "file cad test có 2 kí hiệu cote cao độ chuẩn tỉ lệ 1/100… block phải có tỉ lệ đúng theo quy chuẩn như ký hiệu hướng
+   nhìn"): đọc block `level_elev` / `level_sec` trong file thử bằng AutoCAD Core Console (bản sao, không đụng AutoCAD đang mở). Block vẽ theo 1/10 mm giấy (chữ 26 / 20 →
+   chèn Scale 10 ở 1/100) → mẫu tool vẽ đúng các số đó theo mm giấy, chèn Scale = tỷ lệ: chữ Arial cos 2,6 / tên 2,0; tròn: R2 + R1,667 (tô ô trên-trái + dưới-phải của vòng
+   trong), gạch đứng ±3,333, vạch −3,333 → 11,689, cos (2,5; 1,0), tên (2,5; −3,1); tam giác: mũi tại điểm đo, cao 2,353, rộng 7,06 (tô nửa trái), vạch cao độ ±1,765,
+   gạch đứng tới 8,706, vạch cos y = 4 từ −3,53 → 18,95, cos (3,765; 5,4), tên (3,765; 0,3). Bỏ: vành tô gradient giữa hai vòng của level_elev. Dấu `|matcat2511g`. F 1012.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
