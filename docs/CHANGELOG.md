@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.3.4 — 2026-11-26
+
 - Sửa lỗi "Lỗi khi triển khai phòng / cập nhật phòng" khi phòng chưa có cos dưới tag; cos mặt bằng dưới tag nay hiện đúng.
 - Dời ký hiệu hướng nhìn (trên mặt bằng gốc hoặc mặt bằng triển khai) → mặt cắt cắt lại đúng chỗ mới, hai ký hiệu cùng về chỗ đó.
 - Bấm khung bản vẽ → bảng Khổ / Hướng / Tỷ lệ; bấm viền hình triển khai → bảng riêng "Viền hình": Tỷ lệ hình + ẩn / hiện tag phòng, cos.
