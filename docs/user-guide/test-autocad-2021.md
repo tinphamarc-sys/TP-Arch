@@ -1134,6 +1134,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1050 | Bấm sàn bê tông (dải hatch dưới chân) trên mặt cắt phòng → bấm Sửa trên thông báo "Sàn trên hình triển khai" | Sàn gốc được chọn, mini panel sàn hiện; đổi dày sàn → mặt cắt vẽ lại đúng dày mới. Phòng chưa vẽ sàn thật → bấm sàn mở mini panel phòng |
 | 1051 | Bấm dầm trên mặt cắt → Sửa | Dầm gốc được chọn, mini panel dầm hiện; đổi cao dầm → mặt cắt vẽ lại |
 | 1053 | Bộ triển khai đã vẽ TRƯỚC bản này: bấm ⟳ một lần, rồi MOVE ký hiệu hướng nhìn trên mặt bằng triển khai | Mặt cắt cắt lại theo chỗ mới (bộ cũ chưa nhớ chỗ ký hiệu — cần ⟳ một lần trước) |
+| 1054 | Bấm viền nét đứt của MẶT CẮT A (khung riêng hoặc cả bộ chung một khung) | Panel "Viền hình" + "MẶT CẮT A": Cos + Ghi chú (nút mắt), không còn Khổ / Hướng / Tỷ lệ; bấm khung tên → panel "Khung bản vẽ" |
+| 1055 | Trên panel đó bấm mắt Cos, rồi Ghi chú | Mặt cắt A mất ký hiệu cos / ghi chú vật liệu (cả cái đã dời tay); mặt cắt B, C, D giữ nguyên; panel vẫn mở, bấm lại hiện lại |
+| 1056 | Phòng có LỖ THỦNG (kiểu L1) trên tường bị cắt → ⟳ | Mặt cắt qua lỗ: dim đứng phía đó có bậu (vd. 900) + cao lỗ (vd. 1500); hai nét má lỗ nhìn thấy; không vẽ khung / cánh trong lỗ; tổng các dim chi tiết = dim sàn → sàn trên |
+| 1057 | Tab Cửa › Kiểu cửa › sửa S1: gõ Cao độ bậu 900, Chiều cao 1500 | Ô "Cao độ đỉnh cửa" tự thành 2400 |
+| 1059 | Tắt nét đứt bao phòng (mini panel nét đứt — mắt) rồi bấm khung bản vẽ của mặt bằng phòng | Panel khung có thêm Tỷ lệ hình + Tag phòng + Cos dưới các ô khung (không còn viền để bấm) — bật lại được tag / cos đã ẩn |
+| 1058 | Gõ Cao độ đỉnh cửa = 2300, bấm ra ô khác | Chiều cao cửa thành 1400, bậu giữ 900; gõ đỉnh ≤ bậu → ô trả về số cũ |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

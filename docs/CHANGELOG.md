@@ -10,6 +10,8 @@
 - Dời ký hiệu hướng nhìn (trên mặt bằng gốc hoặc mặt bằng triển khai) → mặt cắt cắt lại đúng chỗ mới, hai ký hiệu cùng về chỗ đó.
 - Bấm khung bản vẽ → bảng Khổ / Hướng / Tỷ lệ; bấm viền hình triển khai → bảng riêng "Viền hình": Tỷ lệ hình + ẩn / hiện tag phòng, cos.
 - Bấm tường / cột / dầm / sàn trên mặt bằng hoặc mặt cắt triển khai → mini panel của cấu kiện đó, sửa xong mọi hình vẽ lại.
+- Bấm viền mặt cắt triển khai → bảng "Viền hình" riêng: ẩn / hiện cos, ghi chú của riêng mặt cắt đó.
+- Mặt cắt qua lỗ thủng nay có dim bậu, cao lỗ và nét má lỗ; bảng cửa có ô Cao độ đỉnh cửa tự tính (bậu + cao).
 - Mỗi tầng một tỷ lệ: bấm chọn khung bản vẽ bao mặt bằng tầng → đổi Tỷ lệ ở bảng nhỏ → tên bản vẽ, bóng trục, cos, dim và tag tự động của tầng đó vẽ lại theo tỷ lệ mới, khung đổi cỡ quanh mặt bằng; hình không vừa khổ thì bảng nhắc khổ / tỷ lệ cần đổi.
 - Hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng và dim tạm cũng theo tỷ lệ của tầng chứa chúng — đổi tỷ lệ tầng là vẽ lại ngay, Ctrl+Z một lần về như cũ.
 - Bản vẽ kịch bản có tỷ lệ riêng: bấm chọn khung của bản vẽ kịch bản → đổi Tỷ lệ ở bảng nhỏ → chữ, dim, bóng trục, tag, hatch trong bản vẽ đó phóng / thu theo, mặt bằng tầng gốc giữ nguyên.

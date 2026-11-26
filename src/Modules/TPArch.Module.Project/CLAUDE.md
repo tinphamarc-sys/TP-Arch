@@ -199,3 +199,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`; lanh tô nguồn `RoomDeployRules.LintelSourceKind` → `Services/DeployLintelPanelHost` + `TPA_ROOM_DEPLOY_LINTEL`.
 - Chỗ cắt (26/11): `markup.Elev` là toạ độ THẬT, bộ dựng hình theo toạ độ LƯỚI → luôn qua `RoomDeployInput.CutPoint` (`BuildDeploy` đổi bằng `source.ToModel`). Ký hiệu hướng nhìn trên mặt
   bằng triển khai dời riêng → `AdoptDrawingElevMove` (ghim chung, xóa để vẽ lại). Tìm cấu kiện để CHỌN (SetImpliedSelection) chỉ duyệt Model thật, không `ModelEntities`.
+- Panel viền (26/11): `ISheetContent.BorderView` (mã hình của viền = `tag.View`) + `DescribeView` / `Toggle(…, view, …)` / `SetViewScale(…, view, …)` — phần riêng hình đi theo HÌNH, không theo
+  khung (bộ chung một khung vẫn đúng hình). Phần ẩn được: `RoomDeployRules.TagPart / LevelPart / NotePart`; nét đã dời tay theo nút mắt ở `RefreshKeptRoomTags`. Tỷ lệ hình chỉ mặt bằng.

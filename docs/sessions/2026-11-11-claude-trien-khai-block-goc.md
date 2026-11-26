@@ -353,8 +353,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - R6: đường bấm → cấu kiện gốc của R5 đã đủ cho tường / cột / dầm / sàn; test mới phát hiện sàn trên mặt cắt mang mã PHÒNG → `SlabSpans` trả nguồn sàn gốc từng đoạn. Dấu `|slab2611`.
 - 1431 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD (F 1049–1053).
 
+## Ảnh thử 26/11 lượt 2 ("TÁCH MINITAB VIỀN…", "KIỂM TRA NÉT, DIM KHI CẮT QUA LỖ TRỐNG", "…TỰ TÍNH LẠI ĐỈNH CỬA")
+- Panel viền chỉ có cho mặt bằng → `ISheetContent.BorderView / DescribeView`, Toggle / SetViewScale nhận mã hình; mặt cắt: Cos + Ghi chú (`NotePart`). Tỷ lệ hình mặt cắt để sau
+  (bộ đọc ngược block mặt cắt theo toạ độ).
+- Tái hiện bằng test (ProbeBox: cửa sổ tường trái, lỗ thủng tường phải): phía lỗ thủng chỉ dim 2900 / 700 → `CutWall` thêm lỗ thủng (`OpeningCut.Hole`). Chuỗi dim đủ = 3600.
+- `OpeningDialogViewModel.TopElevation`. 1433 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD (F 1054–1059).
+
 ## Việc tiếp theo
-- C2 cos công trình / B7 (hỏi người dùng)
+- C2 cos công trình / B7 (hỏi người dùng); tỷ lệ hình cho mặt cắt
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
