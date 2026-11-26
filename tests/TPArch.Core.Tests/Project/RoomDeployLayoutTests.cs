@@ -79,6 +79,32 @@ namespace TPArch.Core.Tests.Project
             return input;
         }
 
+        /// <summary>Phòng như ảnh thử 26/11: tường trái có cửa sổ (bậu 900, cao 1400), tường phải có LỖ THỦNG (bậu 900, cao 1500), trần 2900, tầng trên 3600.</summary>
+        internal static RoomDeployInput ProbeBox()
+        {
+            Room room = MakeRoom(0, 0, 4000, 0, 4000, 3000, 0, 3000);
+            room.CeilingHeight = 2900;
+            var walls = new List<Wall> { MakeWall(-100, -100, 4100, -100), MakeWall(4100, -100, 4100, 3100), MakeWall(-100, 3100, 4100, 3100), MakeWall(-100, 3100, -100, -100) };
+            foreach (Wall w in walls)
+            {
+                w.Height = 3600;
+            }
+
+            walls[3].Openings.Add(Opening("S1", 1600, 1200, 900, 1400));
+            WallOpening hole = Opening("L1", 1400, 800, 900, 1500);
+            hole.Symbol = DoorSymbol.Hole;
+            walls[1].Openings.Add(hole);
+            return new RoomDeployInput
+            {
+                Room = room,
+                Walls = walls,
+                Solids = walls.SelectMany(SectionSolids.FromWall).ToList(),
+                Openings = RoomDeployRules.Openings(room, walls),
+                UpperLevelElevation = 3600,
+                WallMargin = 200,
+            };
+        }
+
         private static RoomViewDrawing View(RoomDeployDrawing drawing, string key) => drawing.Views.Single(v => v.Kind == RoomViewDrawing.ElevationKind && v.Key == key);
 
         private static bool Near(double a, double b, double tol = 1) => Math.Abs(a - b) <= tol;
@@ -235,6 +261,44 @@ namespace TPArch.Core.Tests.Project
             // Ký hiệu kéo ra ngoài phòng → vẫn cắt trong phòng (kẹp 5–95 % chiều sâu).
             Assert.True(RoomDeployRules.CutDepth(mid + (edge.Outward * 5000), mid, edge.Outward, 4000) >= 200 - 1e-9);
             Assert.Equal(2000, RoomDeployRules.CutDepth(null, mid, edge.Outward, 4000), 9);
+        }
+
+        [Fact]
+        public void Section_Can_Hide_Level_Marks_And_Notes_Of_This_View_Only()
+        {
+            // 26/11 (panel Viền hình của mặt cắt — người dùng: "tách minitab viền"): nút mắt Cos / Ghi chú ẩn riêng mặt cắt đó; mặt cắt khác giữ nguyên.
+            RoomDeployInput input = ProbeBox();
+            var deploy = new RoomDeploy { AutoScale = false };
+            List<RoomViewDrawing> before = RoomDeployRules.Build(input, deploy).Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).ToList();
+            string first = before[0].Key;
+            Assert.Contains(before[0].Symbols, y => y.Kind == DeploySymbolKinds.Level);
+
+            Assert.True(deploy.SetPartHidden(first, RoomDeployRules.LevelPart, true));
+            Assert.True(deploy.SetPartHidden(first, RoomDeployRules.NotePart, true));
+            List<RoomViewDrawing> after = RoomDeployRules.Build(input, deploy).Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).ToList();
+            Assert.DoesNotContain(after[0].Symbols, y => y.Kind == DeploySymbolKinds.Level);
+            Assert.Empty(after[0].Notes);
+            Assert.Contains(after[1].Symbols, y => y.Kind == DeploySymbolKinds.Level); // hình khác không đổi
+            Assert.Equal(before[1].Notes.Count, after[1].Notes.Count);
+        }
+
+        [Fact]
+        public void Section_Through_Hole_Dims_Sill_And_Head_And_Draws_Jambs()
+        {
+            // 26/11 (ảnh thử — "kiểm tra nét, dim khi cắt qua lỗ trống"): mặt cắt qua LỖ THỦNG trước đó bỏ hẳn lỗ → phía đó chỉ dim 2900 / 700. Nay: dim bậu 900 + cao lỗ 1500,
+            // nét má lỗ nhìn thấy, không vẽ khung / cánh; phía cửa sổ giữ như cũ. Chuỗi chi tiết mỗi phía cộng lại = sàn → sàn trên.
+            RoomDeployInput input = ProbeBox();
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
+            RoomViewDrawing view = drawing.Views.First(v => v.Kind == RoomViewDrawing.ElevationKind
+                && v.Dims.Any(d => d.Vertical && d.Text == "1500") && v.Dims.Any(d => d.Vertical && d.Text == "1400")); // cắt qua cả lỗ (phải / trái) lẫn cửa sổ
+            double holeX = view.Dims.Where(d => d.Vertical && d.Text == "1500").Select(d => d.A.X).Single();
+            List<DimLine> holeSide = view.Dims.Where(d => d.Vertical && System.Math.Abs(d.A.X - holeX) < 1e-6).OrderBy(d => System.Math.Min(d.A.Y, d.B.Y)).ToList();
+            Assert.Equal(new[] { "900", "1500", "500", "700" }, holeSide.Select(d => d.Text).ToArray());
+            Assert.Equal(3600, holeSide.Sum(d => System.Math.Abs(d.B.Y - d.A.Y)), 6);
+            string holeId = input.Walls[1].Openings[0].Id;
+            Assert.DoesNotContain(view.Lines, l => l.Source.Kind == "opening" && l.Source.Id == holeId && l.Role == DeployLayers.Door); // không khung / cánh trong lỗ
+            Assert.True(view.Lines.Count(l => l.Kind == DeployStroke.Visible && Near(System.Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6)
+                && Near(System.Math.Max(l.Line.Start.Y, l.Line.End.Y), 2400, 1e-6)) >= 2); // nét má lỗ hai mặt tường
         }
 
         [Fact]

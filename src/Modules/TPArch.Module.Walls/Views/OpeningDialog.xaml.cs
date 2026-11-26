@@ -34,7 +34,8 @@ namespace TPArch.Module.Walls.Views
 
         private void OnOk(object sender, RoutedEventArgs e)
         {
-            // Đẩy giá trị ô đang gõ vào ViewModel trước khi kiểm tra (ô số dùng UpdateSourceTrigger=PropertyChanged).
+            // Đẩy giá trị ô đang gõ vào ViewModel trước khi kiểm tra: ô Cao độ đỉnh cửa nhận khi rời ô — Enter (nút OK mặc định) không rời ô, số vừa gõ sẽ mất.
+            (System.Windows.Input.Keyboard.FocusedElement as System.Windows.Controls.TextBox)?.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
             Result = _viewModel.TryBuild();
             if (Result != null)
             {

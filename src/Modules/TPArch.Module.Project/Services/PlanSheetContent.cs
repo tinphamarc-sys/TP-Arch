@@ -36,9 +36,13 @@ namespace TPArch.Module.Project.Services
 
         public bool IsViewBorder(long entityHandle) => _deploy.IsViewBorder(entityHandle);
 
-        public SheetContentResult? Toggle(long sheetHandle, string id, bool on) => _deploy.Toggle(sheetHandle, id, on);
+        public string BorderView(long entityHandle) => _deploy.BorderView(entityHandle);
 
-        public SheetContentResult? SetViewScale(long sheetHandle, double scale) => _deploy.SetViewScale(sheetHandle, scale);
+        public SheetContentInfo? DescribeView(long sheetHandle, string view) => _deploy.DescribeView(sheetHandle, view);
+
+        public SheetContentResult? Toggle(long sheetHandle, string view, string id, bool on) => _deploy.Toggle(sheetHandle, view, id, on);
+
+        public SheetContentResult? SetViewScale(long sheetHandle, string view, double scale) => _deploy.SetViewScale(sheetHandle, view, scale);
     }
 
 

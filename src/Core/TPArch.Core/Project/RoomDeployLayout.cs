@@ -2244,6 +2244,9 @@ namespace TPArch.Core.Project
 
         public const string LevelPart = "level";
 
+        /// <summary>Ghi chú vật liệu của mặt cắt (ẩn riêng hình — panel viền, 26/11).</summary>
+        public const string NotePart = "note";
+
         /// <summary>
         /// Khoảng từ cạnh nhìn vào đường cắt (mm, theo pháp tuyến vào phòng): ký hiệu hướng nhìn đã dời (<see cref="RoomDeployInput.CutPoint"/>, cùng hệ toạ độ với cạnh) → qua tâm
         /// ký hiệu, kẹp trong 5–95 % chiều sâu (ký hiệu dời ra ngoài phòng vẫn cắt trong phòng); không → nửa chiều sâu.
@@ -2330,7 +2333,10 @@ namespace TPArch.Core.Project
                 var source = new DeploySource("opening", cut.OpeningId);
                 double y0 = Y(cut.Bottom);
                 double y1 = Y(cut.Top);
-                foreach ((List<Vector2> shape, DeployStroke kind) in CutOpeningShapes(X(cut.S1), X(cut.S0), y0, y1, cut.Window))
+                IEnumerable<(List<Vector2> Rect, DeployStroke Kind)> shapes = cut.Hole
+                    ? Enumerable.Empty<(List<Vector2>, DeployStroke)>() // lỗ thủng: trống, không khung / cánh
+                    : CutOpeningShapes(X(cut.S1), X(cut.S0), y0, y1, cut.Window);
+                foreach ((List<Vector2> shape, DeployStroke kind) in shapes)
                 {
                     if (shape.Count == 2)
                     {
@@ -2781,12 +2787,13 @@ namespace TPArch.Core.Project
 
             foreach (double y in levelLines.Distinct())
             {
-                double from = deploy.ShowLevels && marksLeft ? markX : edgeMin.X;
-                double to = deploy.ShowLevels && !marksLeft ? markX : edgeMax.X;
+                bool marks = deploy.ShowLevels && !deploy.PartHidden(view.Key, LevelPart); // cos ẩn riêng hình → vạch không kéo ra chỗ ký hiệu
+                double from = marks && marksLeft ? markX : edgeMin.X;
+                double to = marks && !marksLeft ? markX : edgeMax.X;
                 view.Lines.Add(new DeployLine(new Segment2(new Vector2(from, y), new Vector2(to, y)), DeployStroke.Axis));
             }
 
-            if (deploy.ShowLevels)
+            if (deploy.ShowLevels && !deploy.PartHidden(view.Key, LevelPart)) // nút mắt Cos trên panel viền của hình (26/11)
             {
                 void AddMark(string kind, double y, double elevation, string autoName)
                 {
@@ -2826,8 +2833,11 @@ namespace TPArch.Core.Project
             double cosRight = cosMarks.Select(s => s.At.X + s.ScaledBounds().Max.X).DefaultIfEmpty(double.NegativeInfinity).Max();
             double cosLeft = cosMarks.Select(s => s.At.X + s.ScaledBounds().Min.X).DefaultIfEmpty(double.PositiveInfinity).Min();
             noteAvoidYs.AddRange(cosMarks.Select(s => s.At.Y));
-            MaterialNotes(view, deploy, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, Math.Min(edgeMin.X - (spacing * (leftRows + 1)), cosLeft - spacing),
-                Math.Max(cosRight, edgeMax.X + (spacing * rightRows)) + spacing, noteAvoidYs, t);
+            if (!deploy.PartHidden(view.Key, NotePart)) // nút mắt Ghi chú trên panel viền của hình (26/11)
+            {
+                MaterialNotes(view, deploy, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, Math.Min(edgeMin.X - (spacing * (leftRows + 1)), cosLeft - spacing),
+                    Math.Max(cosRight, edgeMax.X + (spacing * rightRows)) + spacing, noteAvoidYs, t);
+            }
 
             if (deploy.ShowTitles)
             {
@@ -2996,6 +3006,9 @@ namespace TPArch.Core.Project
 
             public bool Window { get; }
 
+            /// <summary>Lỗ thủng (ký hiệu "Ô thủng"): không khung / cánh, vẫn có dim bậu + đỉnh lỗ và nét má lỗ (26/11).</summary>
+            public bool Hole { get; set; }
+
             public string OpeningId { get; }
 
             /// <summary>Mặt hoàn thiện hai phía tường (station, kể cả vữa) — nét thấy mép ô cửa phía sau mặt cắt.</summary>
@@ -3094,11 +3107,12 @@ namespace TPArch.Core.Project
                         bool window = symbol == DoorSymbol.Window || symbol == DoorSymbol.Glass || (symbol.Length == 0 && HasSill(hit.Bottom));
                         double lo = hit.Bottom;
                         double hi = hit.Top;
-                        if (symbol != DoorSymbol.Hole && hi - lo > SectionCutter.Tol)
+                        if (hi - lo > SectionCutter.Tol)
                         {
+                            // Lỗ thủng cũng vào (26/11 — người dùng: "kiểm tra nét, dim khi cắt qua lỗ trống"): trước đó bỏ hẳn → mặt cắt qua lỗ không dim bậu / đỉnh, không nét má.
                             double face0 = s0 - faces.Where(x => x.Sign < 0).Select(x => x.Finish.Thickness).DefaultIfEmpty(0).Max();
                             double face1 = s1 + faces.Where(x => x.Sign > 0).Select(x => x.Finish.Thickness).DefaultIfEmpty(0).Max();
-                            openingCuts.Add(new OpeningCut(s0, s1, lo, hi, window, wo?.Id ?? hit.Id, face0, face1));
+                            openingCuts.Add(new OpeningCut(s0, s1, lo, hi, window && symbol != DoorSymbol.Hole, wo?.Id ?? hit.Id, face0, face1) { Hole = symbol == DoorSymbol.Hole });
                         }
                     }
 

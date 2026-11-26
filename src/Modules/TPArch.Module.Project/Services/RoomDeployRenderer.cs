@@ -549,24 +549,35 @@ namespace TPArch.Module.Project.Services
             IReadOnlyCollection<string> hidden = RoomAttributeTags.HiddenLines(room);
             foreach (long handle in kept.Values)
             {
-                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference reference)
-                    || !(DeployRepresentation.Read(reference) is DeployTag tag))
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity)
+                    || !(DeployRepresentation.Read(entity) is DeployTag tag))
                 {
                     continue;
                 }
 
                 bool? visible = null;
-                if (tag.SourceKind == "room" && tag.SourceId == room.Id)
+                BlockReference? reference = entity as BlockReference;
+                if (tag.Key.Contains("/N/"))
+                {
+                    visible = !deploy.PartHidden(tag.View, RoomDeployRules.NotePart); // ghi chú vật liệu đã dời tay — nút mắt Ghi chú (26/11)
+                }
+                else if (reference is null)
+                {
+                    continue;
+                }
+                else if (tag.SourceKind == "room" && tag.SourceId == room.Id)
                 {
                     ToolBlocks.SetHidden(_tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag), hidden);
                     visible = !deploy.PartHidden(tag.View, RoomDeployRules.TagPart);
                 }
-                else if (tag.SourceKind == DeploySymbolKinds.Level && tag.SourceId == LevelMarkRules.Plan)
+                else if (tag.SourceKind == DeploySymbolKinds.Level)
                 {
-                    visible = !deploy.PartHidden(tag.View, RoomDeployRules.LevelPart) && !room.TagHideLevel;
+                    // Cos mặt bằng (dưới tag) và cos mặt cắt (26/11 — nút mắt Cos trên panel viền mặt cắt).
+                    visible = !deploy.PartHidden(tag.View, RoomDeployRules.LevelPart) && !(tag.SourceId == LevelMarkRules.Plan && room.TagHideLevel)
+                        && (tag.SourceId == LevelMarkRules.Plan || deploy.ShowLevels); // cos mặt cắt theo cả "Hiện cos" của bộ (như Core)
                 }
 
-                if (visible is bool show && reference.Visible != show)
+                if (visible is bool show && entity.Visible != show)
                 {
                     ((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true)).Visible = show;
                 }
@@ -624,7 +635,8 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Nét nằm trên layer người dùng dời được (không khóa / tắt / đóng băng).</summary>
         private bool Movable(Entity entity) =>
-            _tr.GetObject(entity.LayerId, OpenMode.ForRead) is LayerTableRecord layer && !layer.IsLocked && !layer.IsOff && !layer.IsFrozen;
+            entity.Visible // nét đã ẩn bằng nút mắt (26/11) không chọn được bằng MOVE → không tính khi dò dời nguyên hình
+            && _tr.GetObject(entity.LayerId, OpenMode.ForRead) is LayerTableRecord layer && !layer.IsLocked && !layer.IsOff && !layer.IsFrozen;
 
         /// <summary>Đối tượng nằm thẳng trong Model / Layout (không phải nét trong định nghĩa block).</summary>
         private bool IsLoose(Entity entity) =>
@@ -1925,7 +1937,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611"); // 26/11: sàn mặt cắt mang mã sàn gốc (R6). Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611"); // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

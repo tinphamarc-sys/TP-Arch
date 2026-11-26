@@ -82,9 +82,9 @@ namespace TPArch.Module.Sheets.Commands
         /// Panel mở từ viền hình: lệnh vừa vẽ lại viền (đối tượng mới) → chọn VIỀN mới (26/11 — chọn khung thì người dùng dễ Delete / MOVE nhầm khung); không tìm thấy → chọn
         /// khung và giữ chế độ panel viền cho đúng khung đó.
         /// </summary>
-        private static void ReselectBorder(Autodesk.AutoCAD.ApplicationServices.Document doc, Autodesk.AutoCAD.EditorInput.Editor ed, SheetService service, long frame, ObjectId frameId)
+        private static void ReselectBorder(Autodesk.AutoCAD.ApplicationServices.Document doc, Autodesk.AutoCAD.EditorInput.Editor ed, SheetService service, long frame, string view, ObjectId frameId)
         {
-            ObjectId border = service.BorderIn(doc, frame);
+            ObjectId border = service.BorderIn(doc, frame, view);
             if (!border.IsNull)
             {
                 ed.SetImpliedSelection(new[] { border });
@@ -105,18 +105,18 @@ namespace TPArch.Module.Sheets.Commands
                     ISheetContent? owner = SheetsRuntime.Host?.GetService<ISheetContent>();
                     foreach (KeyValuePair<string, bool> toggle in patch.Toggles)
                     {
-                        toggled = owner?.Toggle(patch.Handle, toggle.Key, toggle.Value) ?? toggled;
+                        toggled = owner?.Toggle(patch.Handle, patch.View, toggle.Key, toggle.Value) ?? toggled;
                     }
 
                     if (patch.ViewScale is double viewScale)
                     {
-                        toggled = owner?.SetViewScale(patch.Handle, viewScale) ?? toggled; // tỷ lệ hình (R3b)
+                        toggled = owner?.SetViewScale(patch.Handle, patch.View, viewScale) ?? toggled; // tỷ lệ hình (R3b)
                     }
 
                     service.Refresh();
                     if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId toggledFrame) && !toggledFrame.IsErased)
                     {
-                        ReselectBorder(doc, ed, service, patch.Handle, toggledFrame); // viền mới vẽ (không có → khung, vẫn panel VIỀN)
+                        ReselectBorder(doc, ed, service, patch.Handle, patch.View, toggledFrame); // viền mới vẽ (không có → khung, vẫn panel VIỀN)
                     }
 
                     SheetsRuntime.Panel?.Reload();
@@ -164,7 +164,7 @@ namespace TPArch.Module.Sheets.Commands
                 service.Refresh();
                 if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId frameId) && !frameId.IsErased)
                 {
-                    ReselectBorder(doc, ed, service, patch.Handle, frameId); // mở từ viền hình: viền vừa vẽ lại (đối tượng mới) → chọn lại để panel không đóng (24/11)
+                    ReselectBorder(doc, ed, service, patch.Handle, patch.View, frameId); // mở từ viền hình: viền vừa vẽ lại (đối tượng mới) → chọn lại để panel không đóng (24/11)
                 }
 
                 SheetsRuntime.Panel?.Reload();

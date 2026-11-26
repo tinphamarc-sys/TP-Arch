@@ -806,6 +806,12 @@ Chặng con:
    kiện); trong block mặt cắt / block tầng → thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`. Sửa thiếu: sàn kết cấu trên mặt cắt mang mã PHÒNG → nay mang mã SÀN gốc của mô hình
    (`SlabSpans` trả nguồn từng đoạn; chưa có sàn trong mô hình → vẫn nguồn phòng = mini panel phòng: dày sàn của phòng); hai sàn chỉ chạm mép giữ hai đoạn riêng. Dấu `|slab2611`.
    F 1049–1053.
+   **Ảnh thử 26/11 lượt 2:** (a) "tách minitab viền như đã làm" — bấm viền MẶT CẮT trước đó vẫn ra panel khung → viền mang mã hình (`ISheetContent.BorderView`), panel "Viền hình"
+   của đúng hình (cả khi cả bộ chung một khung — `DescribeView`): mặt bằng = Tỷ lệ hình + Tag phòng + Cos; mặt cắt = Cos + Ghi chú (`RoomDeployRules.NotePart`, ẩn riêng hình,
+   cả ghi chú / cos đã dời tay). Tỷ lệ hình cho mặt cắt CHƯA làm: block mặt cắt (B5) đọc ngược sửa tay theo toạ độ (`SectionMapping`, `Measure`) — phóng hình sẽ lệch; cần
+   chia hệ số phóng ở bộ đọc ngược trước. (b) "kiểm tra nét, dim khi cắt qua lỗ trống" — `CutWall` bỏ hẳn lỗ thủng → phía đó chỉ dim 2900 / 700; nay lỗ thủng vào danh
+   sách ô bị cắt (`OpeningCut.Hole`: không khung / cánh, có dim bậu + đỉnh, nét má thấy). Dấu `|hole2611`. (c) bảng cửa: ô "Cao độ đỉnh cửa" = bậu + cao (gõ đỉnh → tính lại
+   chiều cao, giữ bậu). F 1054–1059.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

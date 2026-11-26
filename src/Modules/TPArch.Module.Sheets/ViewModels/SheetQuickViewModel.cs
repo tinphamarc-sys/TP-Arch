@@ -291,9 +291,25 @@ namespace TPArch.Module.Sheets.ViewModels
 
         public bool ShowHint => !_border && HasHint;
 
-        public bool ShowViewScale => _border && _canViewScale;
+        public bool ShowViewScale => (_border || _viewParts) && _canViewScale;
 
-        public bool ShowToggles => _border && HasToggles;
+        public bool ShowToggles => (_border || _viewParts) && HasToggles;
+
+        private bool _viewParts;
+
+        /// <summary>Panel KHUNG mà hình không còn viền để bấm (ẩn nét đứt / xóa viền): hiện luôn tỷ lệ hình + nút mắt dưới các ô khung (không mất đường bật lại phần đã ẩn).</summary>
+        public bool ViewPartsInFrame
+        {
+            get => _viewParts;
+            set
+            {
+                if (SetProperty(ref _viewParts, value))
+                {
+                    OnPropertyChanged(nameof(ShowViewScale));
+                    OnPropertyChanged(nameof(ShowToggles));
+                }
+            }
+        }
 
         public string Paper => _paper.Id;
 

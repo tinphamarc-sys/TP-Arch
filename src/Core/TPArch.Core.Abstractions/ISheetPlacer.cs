@@ -43,6 +43,12 @@ namespace TPArch.Core.Abstractions
         /// <summary>Tỷ lệ hình đang đặt (mẫu số; 0 = theo khung).</summary>
         public double ViewScale { get; set; }
 
+        /// <summary>
+        /// Mã hình chính của khung (cùng dạng <see cref="ISheetContent.BorderView"/>) — khung không còn viền để bấm (ẩn nét đứt, xóa viền) thì panel khung hiện luôn phần riêng hình
+        /// của mã này; rỗng = không có.
+        /// </summary>
+        public string View { get; set; } = string.Empty;
+
         /// <summary>Nút ẩn / hiện riêng của hình (R3 — vd. tag phòng, cos trên mặt bằng phòng); rỗng = không có.</summary>
         public List<SheetContentToggle> Toggles { get; } = new List<SheetContentToggle>();
     }
@@ -97,11 +103,21 @@ namespace TPArch.Core.Abstractions
         /// </summary>
         bool IsViewBorder(long entityHandle);
 
-        /// <summary>Ẩn / hiện phần <paramref name="id"/> của hình trong khung (nút mắt — <see cref="SheetContentInfo.Toggles"/>), vẽ lại hình. null = không phải khung của module.
-        /// Gọi trong lệnh, NGOÀI transaction.</summary>
-        SheetContentResult? Toggle(long sheetHandle, string id, bool on);
+        /// <summary>
+        /// Mã hình của viền <paramref name="entityHandle"/> (chuỗi do module sở hữu đặt — gồm cả bộ + hình, vd. "&lt;mã bộ&gt;|A"; bên gọi chỉ so / chuyển lại); không phải viền → rỗng. Bấm viền mở panel VIỀN của đúng hình đó (26/11 — kể cả khi cả bộ chung một
+        /// khung). Chỉ đọc, nhẹ.
+        /// </summary>
+        string BorderView(long entityHandle);
 
-        /// <summary>Đặt tỷ lệ hình (R3b — phóng như trích đoạn; 0 = theo khung), vẽ lại hình. null = không phải khung của module. Gọi trong lệnh, NGOÀI transaction.</summary>
-        SheetContentResult? SetViewScale(long sheetHandle, double scale);
+        /// <summary>Panel VIỀN của hình <paramref name="view"/> trong khung: tỷ lệ hình + nút mắt riêng hình. null = không phải của module / hình không có gì riêng.</summary>
+        SheetContentInfo? DescribeView(long sheetHandle, string view);
+
+        /// <summary>Ẩn / hiện phần <paramref name="id"/> của hình <paramref name="view"/> (nút mắt — <see cref="SheetContentInfo.Toggles"/>), vẽ lại hình. null = không phải khung của
+        /// module. Gọi trong lệnh, NGOÀI transaction.</summary>
+        SheetContentResult? Toggle(long sheetHandle, string view, string id, bool on);
+
+        /// <summary>Đặt tỷ lệ hình <paramref name="view"/> (R3b — phóng như trích đoạn; 0 = theo khung), vẽ lại hình. null = không phải khung của module. Gọi trong lệnh, NGOÀI
+        /// transaction.</summary>
+        SheetContentResult? SetViewScale(long sheetHandle, string view, double scale);
     }
 }
