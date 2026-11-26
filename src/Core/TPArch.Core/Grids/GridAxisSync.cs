@@ -60,12 +60,15 @@ namespace TPArch.Core.Grids
         /// <summary>Chép cả lưới → chỗ đặt mới.</summary>
         public List<PlacedGrid> NewPlacements { get; } = new List<PlacedGrid>();
 
+        /// <summary>Số bản chép trục nằm đè đúng chỗ trục gốc đã bỏ (không thành chỗ đặt / trục mới — người gọi xóa block của chúng).</summary>
+        public int StackedCopiesRemoved { get; set; }
+
         public List<string> Messages { get; } = new List<string>();
 
         /// <summary>Sửa không nhận (trục đó vẽ lại như cũ) — báo dòng lệnh / tab Đối tác.</summary>
         public List<string> Errors { get; } = new List<string>();
 
-        public bool Changed => SystemChanged || PlacementMoved || PlacementRemoved || NewPlacements.Count > 0;
+        public bool Changed => SystemChanged || PlacementMoved || PlacementRemoved || NewPlacements.Count > 0 || StackedCopiesRemoved > 0;
     }
 
     /// <summary>
@@ -141,10 +144,42 @@ namespace TPArch.Core.Grids
 
             // 3. Chép mọi trục cùng một phép → chỗ đặt mới.
             var consumedCopies = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
+
+            // 3a. Bản chép nằm ĐÈ ĐÚNG CHỖ trục gốc (phép đồng nhất — block trục thừa / COPY không dời) không có ý nghĩa: bỏ, KHÔNG thành chỗ đặt / trục mới
+            //     (ảnh 23/11: lưới trục 16 lớp chồng nhau — mỗi lần đồng bộ thấy bộ trục thừa đè chỗ lại sinh thêm một chỗ đặt lưới tại đúng chỗ đó).
+            int stacked = 0;
+            foreach (KeyValuePair<string, AxisObservation> entry in byId)
+            {
+                for (int i = 0; i < entry.Value.Copies.Count; i++)
+                {
+                    if (IsIdentity(entry.Value.Copies[i].Map, probe))
+                    {
+                        if (!consumedCopies.TryGetValue(entry.Key, out HashSet<int>? used))
+                        {
+                            consumedCopies[entry.Key] = used = new HashSet<int>();
+                        }
+
+                        used.Add(i);
+                        stacked++;
+                    }
+                }
+            }
+
+            if (stacked > 0)
+            {
+                result.StackedCopiesRemoved = stacked;
+                result.Messages.Add($"bỏ {stacked} block trục thừa nằm đè đúng chỗ trục gốc");
+            }
+
             if (byId.TryGetValue(axisIds[0], out AxisObservation? head))
             {
                 foreach ((Func<Vector2, Vector2> map, _) in head.Copies)
                 {
+                    if (IsIdentity(map, probe))
+                    {
+                        continue;
+                    }
+
                     var picks = new Dictionary<string, int>(StringComparer.Ordinal);
                     foreach (string id in axisIds)
                     {

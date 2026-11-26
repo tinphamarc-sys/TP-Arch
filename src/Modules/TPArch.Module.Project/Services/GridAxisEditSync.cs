@@ -299,6 +299,12 @@ namespace TPArch.Module.Project.Services
                 placements[set.Anchor] = result.Placement;
                 foreach (PlacedGrid fresh in result.NewPlacements)
                 {
+                    // Không bao giờ đặt lưới mới đè lên chỗ đặt có sẵn (ảnh 23/11: 16 lưới chồng nhau) — vd. COPY cả neo lẫn trục: neo chép đã thành chỗ đặt đó.
+                    if (GridStacking.AnyAt(before.Select(b => b.Grid).Concat(placements.Values), fresh))
+                    {
+                        continue;
+                    }
+
                     placements[renderer.Create(fresh.With(shared), model)] = fresh;
                 }
             }

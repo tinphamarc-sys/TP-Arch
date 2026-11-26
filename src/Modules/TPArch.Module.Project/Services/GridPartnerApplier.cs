@@ -89,8 +89,15 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    target = renderer.Create(placed.Transform(BimPose.Map(change.Base, change.Theirs)).With(project.Grid),
-                        SymbolUtilityServices.GetBlockModelSpaceId(db));
+                    PlacedGrid copy = placed.Transform(BimPose.Map(change.Base, change.Theirs));
+                    if (GridStacking.AnyAt(GridReader.InModel(tr, db).Select(g => g.Grid), copy))
+                    {
+                        var stacked = new PartnerApplyResult();
+                        stacked.Warnings.Add("Bản sao lưới nằm đè đúng chỗ một lưới đang có — không tạo lưới chồng.");
+                        return stacked;
+                    }
+
+                    target = renderer.Create(copy.With(project.Grid), SymbolUtilityServices.GetBlockModelSpaceId(db));
                 }
             }
             else

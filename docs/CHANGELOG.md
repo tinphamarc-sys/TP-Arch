@@ -14,6 +14,10 @@
 - Mặt cắt qua lỗ thủng nay có dim bậu, cao lỗ và nét má lỗ; bảng cửa có ô Cao độ đỉnh cửa tự tính (bậu + cao).
 - Lưới trục dời tự do (MOVE cả lưới hoặc block Hệ trục) không còn bị mất; điểm đặt hệ trục là nút 1-A.
 - Kéo đầu trục như Revit: các đầu thẳng hàng chạy theo, có nét đứt gióng; mini panel trục có ô "Khóa gióng" để kéo riêng một đầu.
+
+## 0.3.3 — 2026-11-23
+
+- Sửa lỗi lưới trục / bóng trục bị tạo chồng nhiều lớp đúng một chỗ: tool không sinh thêm lưới khi gặp block trục thừa nằm đè; bấm ⟳ là lưới đang chồng tự gộp còn một (khung mặt bằng, dim, tag giữ nguyên).
 - Mỗi tầng một tỷ lệ: bấm chọn khung bản vẽ bao mặt bằng tầng → đổi Tỷ lệ ở bảng nhỏ → tên bản vẽ, bóng trục, cos, dim và tag tự động của tầng đó vẽ lại theo tỷ lệ mới, khung đổi cỡ quanh mặt bằng; hình không vừa khổ thì bảng nhắc khổ / tỷ lệ cần đổi.
 - Hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng và dim tạm cũng theo tỷ lệ của tầng chứa chúng — đổi tỷ lệ tầng là vẽ lại ngay, Ctrl+Z một lần về như cũ.
 - Bản vẽ kịch bản có tỷ lệ riêng: bấm chọn khung của bản vẽ kịch bản → đổi Tỷ lệ ở bảng nhỏ → chữ, dim, bóng trục, tag, hatch trong bản vẽ đó phóng / thu theo, mặt bằng tầng gốc giữ nguyên.
@@ -54,6 +58,8 @@
 - Mặt bằng trong bộ triển khai phòng nay là bản chèn của chính block tầng (Tường / Hệ trục / Vật dụng), cắt theo đường bao ôm phòng — sửa block tầng là mặt bằng triển khai đổi theo; dim và bóng trục xếp cách đều 7 mm giấy ngoài đường bao. Bộ cũ tự chuyển khi bấm ⟳.
 - Sửa mặt bằng đã đóng block bằng tool: bấm block tầng → Sửa (hoặc cứ bấm Vẽ tường / Đặt cửa / cột / đồ — tool tự mở), sửa như thường, xong bấm nút Lưu ở đầu palette. Triển khai phòng lần đầu trên một tầng tự đóng block tầng đó.
 - Dim của tool (dim tự động mặt bằng, dim triển khai phòng) dùng kiểu dim mẫu M-Dim_1.<tỷ lệ> theo kiểu M-Dim_1.100 của bạn: chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám. Bản vẽ đã có kiểu cùng tên thì tool dùng nguyên; bản vẽ cũ đổi sau khi bấm ⟳.
+
+## 0.3.2 — 2026-11-23
 
 ## 0.3.1 — 2026-11-11
 

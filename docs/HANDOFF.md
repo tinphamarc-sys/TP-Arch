@@ -298,6 +298,10 @@ hình thoi, mẫu tự vẽ; nhánh `claude/room-deploy-v3`, từ `main` sau PR 
 
 ## Chờ người dùng thử trong AutoCAD
 
+- **Lưới trục chồng nhiều lớp** (23/11, nhánh `claude/jolly-feynman-2xr104`) — F 910–912: Core `GridAxisSync` bỏ bản chép trục đè đúng chỗ (trước đây thành chỗ đặt
+  lưới mới tại chỗ cũ), `GridStacking` (không tạo chỗ đặt đè), `GridRenderer.SweepStackedAxes`, ⟳ gộp lưới đã chồng (`GridSync.RemoveStacked`). Spec grid-v2 "Ghi chú lưới
+  chồng". Chưa thử trong AutoCAD (phiên web, không vào được máy người dùng). Chưa rõ thao tác nào trên máy người dùng sinh ra bộ trục thừa đầu tiên — nhờ người dùng
+  kể lại các bước nếu sau ⟳ vẫn chồng lại.
 - **Mini panel nét đứt làm lại (V4b)** (10/11, cùng nhánh) — F 802–806: người dùng thử P3 không có nét đứt (kiểu chung "Ẩn" cũ). Hỏi 3 câu → con mắt ở panel trích đoạn (ẩn chỉ
   theo phòng, `DeployMarkup.HideLocal` chuyển dữ liệu cũ), nút gạt [Mọi phòng | Phòng này], ⚙ phần Nét (`DeployLineStyle`: độ dày 0,25 mm giấy, kiểu nét, tỉ lệ nét, layer, màu).
   Spec room-deploy mục V4b. Đã thử AutoCAD bằng kịch bản: ⟳ → nét đứt độ dày 12,5 ở 1:50. Chưa thử: giao diện panel (kịch bản không bật được panel).

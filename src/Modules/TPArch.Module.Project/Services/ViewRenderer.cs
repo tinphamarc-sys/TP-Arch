@@ -702,8 +702,9 @@ namespace TPArch.Module.Project.Services
         public static (int Plans, int Marks) UpdateAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ICollection<string> warnings)
         {
             ViewSet set = ViewReader.All(tr, db);
-            GridSync.FollowLevelScales(tr, db, project, set, settings, warnings); // B6c: lưới theo tỷ lệ tầng trước — tên bản vẽ / dim / tag đọc tỷ lệ từ lưới
             var renderer = new ViewRenderer(tr, db, settings, project);
+            GridSync.RemoveStacked(tr, db, project, settings, set, renderer, warnings); // lưới chồng đúng chỗ nhau (ảnh 23/11) → gộp còn một, trước mọi thứ bám lưới
+            GridSync.FollowLevelScales(tr, db, project, set, settings, warnings); // B6c: lưới theo tỷ lệ tầng trước — tên bản vẽ / dim / tag đọc tỷ lệ từ lưới
             int total = set.Plans.Count + set.Marks.Count + set.Cuts.Count + set.Sections.Count + set.DimSets.Count + set.TagSets.Count
                 + set.Callouts.Count + set.Details.Count + set.Scenarios.Count + set.RoomDeploys.Count + set.Models.Count;
             using var progress = new TPArch.Cad.AutoCAD.Feedback.CadProgress("TP-Arch: cập nhật khung nhìn", total);

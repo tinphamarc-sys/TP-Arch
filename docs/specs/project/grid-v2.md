@@ -504,3 +504,15 @@ Kỹ thuật (đã code 26/11):
 - Dữ liệu `tpa.grid` lên v3 (đổi nghĩa vị trí neo): bản tool cũ gặp lưới v3 bỏ qua thay vì vẽ lệch; v2 → v3 giữ nguyên. Khóa gióng (`startFree` / `endFree`) là trường
   thêm có mặc định. Biết trước: Ctrl+A → MOVE cũng dời bản chèn block Tường / Vật dụng nhưng chưa có bộ nhận (như trước 26/11) — cần người dùng chốt; block đóng trước 26/11
   cần ⟳ một lần để MOVE block Hệ trục được nhận + có grip trục.
+## Ghi chú lưới chồng (ảnh 23/11 — chọn một trục ra "Block Reference (16)")
+
+- Gốc: bộ đồng bộ trục (`GridAxisEditSync` → Core `GridAxisSync`) coi block trục mà neo KHÔNG giữ là bản chép của người dùng; bản chép nằm ĐÈ ĐÚNG CHỖ (phép đồng nhất)
+  của mọi trục bị hiểu là "chép cả lưới" → tạo một chỗ đặt lưới mới tại đúng chỗ đó. `GridRenderer` chỉ dọn bóng thừa, không dọn block trục thừa → mỗi lần như vậy
+  lưới chồng thêm một lớp (mỗi lớp mã BIM khác → tên block khác, Properties hiện `*VARIES*`).
+- Sửa: Core `GridAxisSync` bỏ bản chép đồng nhất (`StackedCopiesRemoved`, không thành chỗ đặt / trục mới; bản chép ở chỗ khác vẫn như cũ); Core `GridStacking`
+  (`SamePlace` = cùng gốc ≤ 1 mm, cùng góc, cùng tỷ lệ riêng; `Clusters`; `Keeper`) — KHÔNG bao giờ tạo chỗ đặt mới đè lên chỗ đặt có sẵn (`GridAxisEditSync.Apply`,
+  `GridPartnerApplier`). `GridRenderer.SweepStackedAxes`: vẽ lại một chỗ đặt xóa block trục cùng mã nằm đè đúng chỗ block trục đang giữ.
+- Dọn file đã hỏng: đầu ⟳ (`ViewUpdater.UpdateAll` → `GridSync.RemoveStacked`) gộp chỗ đặt chồng nhau trong cùng không gian — giữ chỗ đặt khung mặt bằng trỏ tới → bộ dim /
+  tag / block nhóm trỏ tới → cũ nhất; trỏ khung mặt bằng / bộ dim / bộ tag / block nhóm sang chỗ giữ lại (bộ dim / tag thứ hai cùng loại bỏ đi), xóa neo + trục + bóng
+  thừa (`GridRenderer.EraseStacked`, không đụng block chỗ giữ lại đang giữ), vẽ lại chỗ giữ lại. Cụm có tên trục sửa chưa quét → giữ + báo. F 910–912.
+

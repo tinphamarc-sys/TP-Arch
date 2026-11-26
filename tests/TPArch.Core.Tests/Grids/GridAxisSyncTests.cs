@@ -157,6 +157,59 @@ namespace TPArch.Core.Tests.Grids
         }
 
         [Fact]
+        public void Stacked_Copies_Of_All_Axes_Do_Not_Make_A_New_Placement()
+        {
+            // Ảnh 23/11: bộ block trục thừa nằm đè đúng chỗ lưới gốc → trước đây mỗi lần đồng bộ sinh thêm một chỗ đặt lưới tại đúng chỗ đó (16 lớp chồng).
+            (GridSystem system, PlacedGrid placed) = Grid(-4500, 13700);
+            List<AxisObservation> all = system.Axes.Select(a =>
+            {
+                var o = new AxisObservation(a.Id);
+                o.Copies.Add((p => p, a.Name));
+                return o;
+            }).ToList();
+
+            GridAxisSyncResult result = GridAxisSync.Apply(system, placed, all);
+
+            Assert.Empty(result.NewPlacements);
+            Assert.False(result.SystemChanged);
+            Assert.Equal(system.Axes.Count, result.StackedCopiesRemoved);
+            Assert.Empty(result.Errors);
+        }
+
+        [Fact]
+        public void Stacked_Copy_Of_One_Axis_Is_Dropped_Without_Error()
+        {
+            (GridSystem system, PlacedGrid placed) = Grid();
+            AxisObservation o = Obs(system, "2");
+            o.Copies.Add((p => p, "2"));
+
+            GridAxisSyncResult result = GridAxisSync.Apply(system, placed, new[] { o });
+
+            Assert.False(result.SystemChanged);
+            Assert.Equal(system.Axes.Count, result.System.Axes.Count);
+            Assert.Empty(result.Errors);
+            Assert.Equal(1, result.StackedCopiesRemoved);
+        }
+
+        [Fact]
+        public void Real_Copy_Still_Works_Next_To_Stacked_Copies()
+        {
+            (GridSystem system, PlacedGrid placed) = Grid();
+            List<AxisObservation> all = system.Axes.Select(a =>
+            {
+                var o = new AxisObservation(a.Id);
+                o.Copies.Add((p => p, a.Name));
+                o.Copies.Add((Shift(30000, 0), a.Name));
+                return o;
+            }).ToList();
+
+            GridAxisSyncResult result = GridAxisSync.Apply(system, placed, all);
+
+            Assert.Equal(30000, Assert.Single(result.NewPlacements).OriginX, 6);
+            Assert.False(result.SystemChanged);
+        }
+
+        [Fact]
         public void Axis_Objects_Names_Tags_And_BimId()
         {
             Assert.Equal("TPA_TRUC_B__", GridAxisObjects.BlockName("B'", "grid:1/x").Substring(0, 12));

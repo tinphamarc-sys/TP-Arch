@@ -262,6 +262,18 @@ namespace TPArch.Module.Project.Services
             }
         }
 
+        /// <summary>Bỏ hẳn một bộ dim / tag (vd. bộ thứ hai trên lưới chồng vừa gộp): tag của bộ + block reference bộ.</summary>
+        internal void DropAnnotation(BlockReference reference, AnnotationSet set, bool dims)
+        {
+            if (!dims)
+            {
+                EraseTags(set);
+            }
+
+            reference.UpgradeOpen();
+            reference.Erase();
+        }
+
         /// <summary>Xóa các tag bộ này vẽ lần trước (chỉ đối tượng còn đúng là tag của bộ này — handle cũ có thể đã thành thứ khác).</summary>
         private void EraseTags(AnnotationSet set)
         {

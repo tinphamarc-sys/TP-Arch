@@ -204,3 +204,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Lưới dời tự do + gióng đầu trục (26/11, spec grid-v2 "Gióng đầu trục"): neo `TPA_LUOI_` đặt tại `PlacedGrid.FirstNode()` (1-A), tư thế ở `AnchorPose` — `GridReader.TryRead` gộp độ dời
   của neo, đồng bộ trục so với `TryReadStored` (không cộng hai lần). Block nhóm Hệ trục bị MOVE → `GroupGridMoveSync` (chỉ lưới dời). Grip đầu trục = Core `GridEndAlignment.MoveEnd`;
   grip trục cả trên bản chèn gốc block Hệ trục (`GridGripOverrule.ReadGroupGrids`, cần dictionary đánh dấu `GroupBlockSpaces.MarkSource`); nét đứt gióng ở `GridSelectionWatcher`.
+- Lưới chồng (23/11, spec grid-v2 "Ghi chú lưới chồng"): KHÔNG tạo chỗ đặt lưới đè lên chỗ đặt có sẵn (Core `GridStacking.AnyAt`); ⟳ gộp chỗ đặt chồng (`GridSync.RemoveStacked`
+  đầu `ViewUpdater.UpdateAll`, trỏ khung / bộ dim / bộ tag / block nhóm sang chỗ giữ lại). Bản chép trục đè đúng chỗ bị bỏ (Core `GridAxisSync.StackedCopiesRemoved`).
+
