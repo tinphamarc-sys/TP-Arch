@@ -198,10 +198,30 @@ namespace TPArch.Cad.AutoCAD
             }
 
             data.SourceHandle = source.Handle.Value;
+            MarkSource(tr, source);
             EnvelopeStore.WriteKey(tr, record, GroupBlockStorage.Key, GroupBlockStorage.Serializer.Wrap(data));
             Caches.Remove(tr);
             RefreshReferences(tr, blockId);
             return blockId;
+        }
+
+        /// <summary>
+        /// Bản chèn GỐC có extension dictionary (rỗng) → bộ theo dõi sửa (<c>EditSync</c>, chỉ ghi block có dictionary) nhận MOVE / ROTATE bản chèn gốc → đồng bộ (block Hệ trục
+        /// dời = lưới dời — người dùng 26/11). Bản chèn trích đoạn không cần.
+        /// </summary>
+        public static void MarkSource(Transaction tr, ObjectId source)
+        {
+            try
+            {
+                if (!source.IsNull && !source.IsErased && tr.GetObject(source, OpenMode.ForRead) is BlockReference reference && reference.ExtensionDictionary.IsNull)
+                {
+                    ((BlockReference)tr.GetObject(source, OpenMode.ForWrite, false, true)).CreateExtensionDictionary(); // cả khi bản chèn ở layer khóa
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Không đánh dấu được (bản vẽ chỉ đọc…): MOVE bản chèn gốc chưa đồng bộ tự động — lệnh đồng bộ tay vẫn nhận.
+            }
         }
 
         /// <summary>Trả mọi đối tượng của block nhóm về Model (giữ handle, xuống dưới cùng thứ tự vẽ — chú thích vẫn nằm trên), xóa mọi bản chèn + định nghĩa.</summary>
@@ -266,9 +286,13 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>Mọi block nhóm vẽ lại (cuối ⟳ / Vẽ lại tường).</summary>
         public static void RefreshAll(Transaction tr, Database db)
         {
-            foreach ((ObjectId id, GroupBlockData _) in Definitions(tr, db))
+            foreach ((ObjectId id, GroupBlockData data) in Definitions(tr, db).ToList())
             {
                 RefreshReferences(tr, id);
+                if (!data.IsSection)
+                {
+                    MarkSource(tr, SourceReference(tr, db, (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead), data)); // block đóng trước 26/11
+                }
             }
         }
 

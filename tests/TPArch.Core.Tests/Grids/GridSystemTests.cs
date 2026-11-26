@@ -21,7 +21,7 @@ namespace TPArch.Core.Tests.Grids
             DataEnvelope envelope = PlacedGridStorage.Serializer.Wrap(new PlacedGrid(original, 0, 0, 0));
             GridSystem copy = PlacedGridStorage.Serializer.Unwrap(envelope).System;
 
-            Assert.Equal(2, envelope.SchemaVersion);
+            Assert.Equal(3, envelope.SchemaVersion); // v3 (26/11): neo tại nút 1-A
             Assert.Equal("tpa.grid", envelope.Type);
             Assert.Equal(original.Groups.Count, copy.Groups.Count);
             Assert.Equal(original.Axes.Select(a => a.Id), copy.Axes.Select(a => a.Id));

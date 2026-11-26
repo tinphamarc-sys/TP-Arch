@@ -56,7 +56,50 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "scale", Order = 6, EmitDefaultValue = false)]
         public double Scale { get; set; }
 
+        /// <summary>
+        /// Tư thế block neo lúc tool ghi [x, y, góc] (người dùng 26/11: điểm đặt hệ trục = giao 2 trục đầu, vd. 1-A — <see cref="FirstNode"/>). Neo bị MOVE / ROTATE
+        /// (vd. Ctrl+A) = độ lệch so với tư thế này. null = bản vẽ trước 26/11: neo ở gốc toạ độ, góc 0. Chỉ block neo mang; thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "anchor", Order = 7, EmitDefaultValue = false)]
+        public List<double>? AnchorPose { get; set; }
+
         public Vector2 Origin => new Vector2(OriginX, OriginY);
+
+        /// <summary>
+        /// Điểm đặt của hệ trục (toạ độ thật): giao của trục ĐẦU nhóm thứ nhất với trục ĐẦU nhóm đầu tiên cắt nó (vd. 1-A); không có nút đó (lưới một nhóm, trục lẻ) →
+        /// góc trái dưới khung bao lưới; lưới trống → gốc đặt lưới. Dùng cho block neo và gốc block nhóm Hệ trục (ADR-0022).
+        /// </summary>
+        public Vector2 FirstNode()
+        {
+            GridLayoutResult layout = GridLayout.Compute(System);
+            foreach (GridGroup first in System.Groups)
+            {
+                GridAxisDef? a = System.AxesOf(first.Id).FirstOrDefault();
+                if (a is null)
+                {
+                    continue;
+                }
+
+                foreach (GridGroup second in System.Groups.Where(g => g.Id != first.Id))
+                {
+                    GridAxisDef? b = System.AxesOf(second.Id).FirstOrDefault();
+                    LaidOutNode? node = b is null ? null : layout.Nodes.FirstOrDefault(n => n.AxisIds.Contains(a.Id) && n.AxisIds.Contains(b.Id));
+                    if (node != null)
+                    {
+                        return ToWorld(node.Point);
+                    }
+                }
+
+                break;
+            }
+
+            if (layout.Bounds is GridBounds bounds)
+            {
+                return ToWorld(bounds.Corners()[0]);
+            }
+
+            return Origin;
+        }
 
         public PlacedGrid Clone() => new PlacedGrid(System.Clone(), OriginX, OriginY, Angle) { Scale = Scale };
 
@@ -213,11 +256,16 @@ namespace TPArch.Core.Grids
     {
         public const string DataType = GridStorage.DataType;
 
-        public const int CurrentVersion = 2;
+        /// <summary>
+        /// v3 (26/11): neo đặt tại nút 1-A + <see cref="PlacedGrid.AnchorPose"/> — đổi NGHĨA vị trí neo, nên tăng version: bản tool cũ gặp v3 bỏ qua lưới (báo bản mới hơn)
+        /// thay vì coi vị trí neo là độ dời rồi vẽ lưới lệch. v2 → v3 giữ nguyên (không có tư thế = neo ở gốc toạ độ như cũ).
+        /// </summary>
+        public const int CurrentVersion = 3;
 
         public static readonly EnvelopeSerializer<PlacedGrid> Serializer =
             new EnvelopeSerializer<PlacedGrid>(DataType, CurrentVersion)
-                .AddMigration(1, json => JsonCodec.Serialize(PlacedGrid.FromAxisGrid(JsonCodec.Deserialize<AxisGrid>(json))));
+                .AddMigration(1, json => JsonCodec.Serialize(PlacedGrid.FromAxisGrid(JsonCodec.Deserialize<AxisGrid>(json))))
+                .AddMigration(2, json => json);
 
         public static bool IsGrid(DataEnvelope? envelope) => GridStorage.IsGrid(envelope);
     }

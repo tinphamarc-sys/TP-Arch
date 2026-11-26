@@ -25,6 +25,11 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool AutoEnds { get; set; }
 
+        /// <summary>Đầu đầu / đầu cuối bỏ khóa gióng (true = kéo riêng) — null = không đổi (26/11, như khóa gióng của Revit).</summary>
+        public bool? StartFree { get; set; }
+
+        public bool? EndFree { get; set; }
+
         public bool AddSub { get; set; }
 
         public bool Delete { get; set; }
@@ -62,6 +67,8 @@ namespace TPArch.Module.Project.ViewModels
         private bool _hasGap;
         private GridChoice? _bubble;
         private bool _manualEnds;
+        private bool _alignStart = true;
+        private bool _alignEnd = true;
         private string _info = string.Empty;
 
         public GridAxisQuickViewModel()
@@ -127,6 +134,31 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
+        /// <summary>Đầu đầu còn khóa gióng: kéo đầu này thì các đầu thẳng hàng chạy theo (bỏ chọn = kéo riêng).</summary>
+        public bool AlignStart
+        {
+            get => _alignStart;
+            set
+            {
+                if (SetProperty(ref _alignStart, value) && !_loading)
+                {
+                    Raise(new GridAxisPatch { StartFree = !value });
+                }
+            }
+        }
+
+        public bool AlignEnd
+        {
+            get => _alignEnd;
+            set
+            {
+                if (SetProperty(ref _alignEnd, value) && !_loading)
+                {
+                    Raise(new GridAxisPatch { EndFree = !value });
+                }
+            }
+        }
+
         public string Info
         {
             get => _info;
@@ -156,6 +188,8 @@ namespace TPArch.Module.Project.ViewModels
                 Gap = _gapCommitted = info.Gap.HasValue ? info.Gap.Value.ToString("0.###", CultureInfo.InvariantCulture) : string.Empty;
                 Bubble = Bubbles.FirstOrDefault(b => b.Value == info.Bubble) ?? Bubbles[0];
                 _manualEnds = info.ManualEnds;
+                AlignStart = !info.StartFree;
+                AlignEnd = !info.EndFree;
                 Info = info.Title + (info.ManualEnds ? " · đầu trục đặt tay" : string.Empty);
                 RelayCommand.RaiseCanExecuteChanged();
             }

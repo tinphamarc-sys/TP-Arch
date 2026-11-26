@@ -201,3 +201,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   bằng triển khai dời riêng → `AdoptDrawingElevMove` (ghim chung, xóa để vẽ lại). Tìm cấu kiện để CHỌN (SetImpliedSelection) chỉ duyệt Model thật, không `ModelEntities`.
 - Panel viền (26/11): `ISheetContent.BorderView` (mã hình của viền = `tag.View`) + `DescribeView` / `Toggle(…, view, …)` / `SetViewScale(…, view, …)` — phần riêng hình đi theo HÌNH, không theo
   khung (bộ chung một khung vẫn đúng hình). Phần ẩn được: `RoomDeployRules.TagPart / LevelPart / NotePart`; nét đã dời tay theo nút mắt ở `RefreshKeptRoomTags`. Tỷ lệ hình chỉ mặt bằng.
+- Lưới dời tự do + gióng đầu trục (26/11, spec grid-v2 "Gióng đầu trục"): neo `TPA_LUOI_` đặt tại `PlacedGrid.FirstNode()` (1-A), tư thế ở `AnchorPose` — `GridReader.TryRead` gộp độ dời
+  của neo, đồng bộ trục so với `TryReadStored` (không cộng hai lần). Block nhóm Hệ trục bị MOVE → `GroupGridMoveSync` (chỉ lưới dời). Grip đầu trục = Core `GridEndAlignment.MoveEnd`;
+  grip trục cả trên bản chèn gốc block Hệ trục (`GridGripOverrule.ReadGroupGrids`, cần dictionary đánh dấu `GroupBlockSpaces.MarkSource`); nét đứt gióng ở `GridSelectionWatcher`.

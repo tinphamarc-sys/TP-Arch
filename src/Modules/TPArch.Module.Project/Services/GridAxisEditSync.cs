@@ -160,7 +160,7 @@ namespace TPArch.Module.Project.Services
             var renderer = new GridRenderer(tr, db, new ProjectSettings());
             List<(BlockReference Axis, GridAxisRef Data)> axes = AxisRefs(tr, db).ToList();
             List<BlockReference> bubbles = BubbleRefs(tr, db).ToList();
-            foreach ((ObjectId anchorId, PlacedGrid placed) in GridReader.InModel(tr, db))
+            foreach ((ObjectId anchorId, PlacedGrid moved) in GridReader.InModel(tr, db))
             {
                 var anchor = (BlockReference)tr.GetObject(anchorId, OpenMode.ForRead);
                 if (!(Fingerprints.Read(tr, anchor) is BimFingerprint anchorStamp))
@@ -168,6 +168,9 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
+                // Chỗ đặt LÚC TOOL GHI (block trục đóng vân tay theo chỗ này) — không gộp độ dời của neo: Ctrl+A → MOVE dời cả neo lẫn trục, gộp vào là dời hai lần
+                // (lưới văng xa gấp đôi, tưởng bị xóa — ảnh thử 26/11).
+                PlacedGrid placed = GridReader.TryReadStored(tr, anchor) ?? moved;
                 Dictionary<string, long> stored = renderer.StoredAxisRefs(anchor);
                 var set = new AxisObservationSet(anchorId, placed);
                 bool touched = false;

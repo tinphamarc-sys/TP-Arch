@@ -26,6 +26,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
@@ -59,7 +60,16 @@
                 DisplayMemberPath="Label" DropDownClosed="OnDropDownClosed" />
     </DockPanel>
 
-    <UniformGrid Grid.Row="5" Grid.ColumnSpan="2" Columns="2" Margin="0,2,0,0">
+    <TextBlock Grid.Row="5" Text="Khóa gióng" Style="{StaticResource Lbl}"
+               ToolTip="Bật: kéo đầu trục thì các đầu thẳng hàng chạy theo. Tắt: kéo riêng đầu đó." />
+    <DockPanel Grid.Row="5" Grid.Column="1" Style="{StaticResource Cell}">
+      <CheckBox Content="Đầu" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AlignStart}" Focusable="False" VerticalAlignment="Center"
+                Margin="0" ToolTip="Khóa gióng đầu trục" />
+      <CheckBox Content="Cuối" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding AlignEnd}" Focusable="False" VerticalAlignment="Center"
+                Margin="12,0,0,0" ToolTip="Khóa gióng cuối trục" />
+    </DockPanel>
+
+    <UniformGrid Grid.Row="6" Grid.ColumnSpan="2" Columns="2" Margin="0,2,0,0">
       <Button Content="+ Trục phụ" Style="{StaticResource Tpa.Button}" Command="{Binding AddSubCommand}" Focusable="False" Height="28"
               ToolTip="Trục 2a song song cách trục này 1200 mm về phía trục sau — sửa khoảng ở mini panel của trục mới" />
       <Button Content="Xóa trục" Style="{StaticResource Tpa.Button.Danger}" Command="{Binding DeleteCommand}" Focusable="False" Height="28"

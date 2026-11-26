@@ -1140,6 +1140,14 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1057 | Tab Cửa › Kiểu cửa › sửa S1: gõ Cao độ bậu 900, Chiều cao 1500 | Ô "Cao độ đỉnh cửa" tự thành 2400 |
 | 1059 | Tắt nét đứt bao phòng (mini panel nét đứt — mắt) rồi bấm khung bản vẽ của mặt bằng phòng | Panel khung có thêm Tỷ lệ hình + Tag phòng + Cos dưới các ô khung (không còn viền để bấm) — bật lại được tag / cos đã ẩn |
 | 1058 | Gõ Cao độ đỉnh cửa = 2300, bấm ra ô khác | Chiều cao cửa thành 1400, bậu giữ 900; gõ đỉnh ≤ bậu → ô trả về số cũ |
+| 1060 | Bản vẽ có block tầng đã đóng (vd. DA-MBT1-TRUC): ⟳ một lần, rồi bấm một trục → MOVE cả block Hệ trục đi 5000 | Lưới ở chỗ mới, không mất; tường / cột đứng yên; khung nhìn, bộ triển khai, dim tự động theo lưới mới; Ctrl+Z một lần về như cũ |
+| 1061 | Sau 1060: chọn block Hệ trục | Grip điểm chèn nằm đúng nút 1-A; có grip thân + hai đầu của mọi trục ngay trên block |
+| 1062 | Lưới rời (không trong block tầng): Ctrl+A → MOVE | Lưới đi đúng khoảng đã dời (trước đây văng gấp đôi, tưởng bị xóa) |
+| 1063 | Bấm chọn trục 2 | Mini panel trục có hàng "Khóa gióng" (Đầu / Cuối đều chọn); nét đứt cam nối các đầu trục thẳng hàng ở hai đầu trục |
+| 1064 | Kéo grip đầu trên của trục 2 lên 1000 | Lúc kéo: hình tạm cả 1–5 cùng dài ra + nét đứt gióng; thả: mọi trục dọc dài ra, bóng trục đi theo; trục ngang không đổi |
+| 1065 | Bỏ chọn "Cuối" của trục 3, kéo đầu trên trục 2 xuống 500 | Trục 3 đứng yên, các trục khác chạy theo; kéo đầu trục 3 → chỉ trục 3 đổi |
+| 1066 | Chọn lại "Cuối" của trục 3 (nay không thẳng hàng), kéo trục 1 | Trục 3 KHÔNG chạy theo (chỉ đầu đang thẳng hàng mới gióng); nét đứt không qua trục 3 |
+| 1067 | Kéo đầu trục trên block Hệ trục đang đóng (không bấm Sửa) | Trục trong block đổi ngay, không mở block tầng; trích đoạn / bộ triển khai cập nhật; Ctrl+Z một lần về như cũ |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

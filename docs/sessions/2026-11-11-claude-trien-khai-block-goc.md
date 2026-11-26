@@ -359,6 +359,13 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Tái hiện bằng test (ProbeBox: cửa sổ tường trái, lỗ thủng tường phải): phía lỗ thủng chỉ dim 2900 / 700 → `CutWall` thêm lỗ thủng (`OpeningCut.Hole`). Chuỗi dim đủ = 3600.
 - `OpeningDialogViewModel.TopElevation`. 1433 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD (F 1054–1059).
 
+## 26/11 lượt 3 — lưới trục dời tự do + gióng đầu trục (người dùng chốt 5 câu)
+- "Tool can thiệp xóa mất hệ trục khi move tự do": đọc bản sao file thử bằng Core Console → lưới nằm trong block DA-MBT1-TRUC, neo `TPA_LUOI_` ở gốc toạ độ. Gốc lỗi:
+  Ctrl+A → MOVE dời cả neo lẫn trục → đồng bộ cộng hai lần (lưới văng gấp đôi); MOVE block Hệ trục không được nhận vào dữ liệu. Sửa: `GridReader.TryReadStored`,
+  `GroupGridMoveSync`, neo đặt tại nút 1-A (`PlacedGrid.FirstNode`, `AnchorPose`).
+- Gióng đầu trục: Core `GridEndAlignment` (+7 test), khóa từng đầu `StartFree / EndFree`, nét đứt gióng khi chọn / kéo, grip trục trên block Hệ trục đang đóng.
+- Build 2021 / 2025 xanh, 1441 test xanh. Chưa thử AutoCAD (F 1060–1067).
+
 ## Việc tiếp theo
 - C2 cos công trình / B7 (hỏi người dùng); tỷ lệ hình cho mặt cắt
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
