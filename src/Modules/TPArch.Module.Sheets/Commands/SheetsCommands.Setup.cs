@@ -78,6 +78,23 @@ namespace TPArch.Module.Sheets.Commands
             set => SheetsRuntime.AdoptPendingEdits = value;
         }
 
+        /// <summary>
+        /// Panel mở từ viền hình: lệnh vừa vẽ lại viền (đối tượng mới) → chọn VIỀN mới (26/11 — chọn khung thì người dùng dễ Delete / MOVE nhầm khung); không tìm thấy → chọn
+        /// khung và giữ chế độ panel viền cho đúng khung đó.
+        /// </summary>
+        private static void ReselectBorder(Autodesk.AutoCAD.ApplicationServices.Document doc, Autodesk.AutoCAD.EditorInput.Editor ed, SheetService service, long frame, ObjectId frameId)
+        {
+            ObjectId border = service.BorderIn(doc, frame);
+            if (!border.IsNull)
+            {
+                ed.SetImpliedSelection(new[] { border });
+                return;
+            }
+
+            service.HoldBorder(frame);
+            ed.SetImpliedSelection(new[] { frameId });
+        }
+
         private static void SetupPatch(Autodesk.AutoCAD.ApplicationServices.Document doc, Autodesk.AutoCAD.EditorInput.Editor ed, SheetService service, SheetSetupPatch patch)
         {
             {
@@ -99,8 +116,7 @@ namespace TPArch.Module.Sheets.Commands
                     service.Refresh();
                     if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId toggledFrame) && !toggledFrame.IsErased)
                     {
-                        service.HoldBorder(); // vẫn là panel VIỀN sau khi chọn lại khung
-                        ed.SetImpliedSelection(new[] { toggledFrame });
+                        ReselectBorder(doc, ed, service, patch.Handle, toggledFrame); // viền mới vẽ (không có → khung, vẫn panel VIỀN)
                     }
 
                     SheetsRuntime.Panel?.Reload();
@@ -148,8 +164,7 @@ namespace TPArch.Module.Sheets.Commands
                 service.Refresh();
                 if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId frameId) && !frameId.IsErased)
                 {
-                    service.HoldBorder();
-                    ed.SetImpliedSelection(new[] { frameId }); // mở từ viền hình: viền vừa vẽ lại (đối tượng mới) → giữ panel bằng cách chọn khung (24/11)
+                    ReselectBorder(doc, ed, service, patch.Handle, frameId); // mở từ viền hình: viền vừa vẽ lại (đối tượng mới) → chọn lại để panel không đóng (24/11)
                 }
 
                 SheetsRuntime.Panel?.Reload();

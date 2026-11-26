@@ -175,7 +175,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Dim tới mặt lớp vữa (24/11, AGENTS.md mục 30): dim tự động lấy khối `SectionSolids.FromWallFinished` (`AnnotationRenderer`); biên phòng là mặt lõi → mặt bằng phòng lùi điểm
   trong `RoomDeployRules.FinishInset`. Ký hiệu đồng bộ (mục 31): `RoomDeployInput.ElevItem` = `DrawingElevItemOrShared` (mẫu chung hoặc mẫu "Riêng").
 - Ký hiệu hướng nhìn trên trích đoạn (S1, 24/11): thẻ nguồn markup / elev nhưng hình = "plan" → `OpenMarkup` (chỗ / chữ ký hiệu mặt bằng gốc) LỌC `View == ViewKey`; ký hiệu
-  trích đoạn đọc riêng (`DrawingElevSymbols`, `ReadDrawingElevNames` theo `DrawingSlots`), bị dời tay thì giữ + `RefreshKeptDrawingElev`. Chỗ mới duyệt `deploy.Handles`
+  trích đoạn đọc riêng (`DrawingElevSymbols`, `ReadDrawingElevNames` theo `DrawingSlots`), bị dời tay: trên MẶT BẰNG triển khai = tay cầm đường cắt (26/11, `AdoptDrawingElevMove` — ghim chung, vẽ lại; mặt bằng không nét nào khác đo được thì giữ như cũ), hình khác giữ + `RefreshKeptDrawingElev`. Chỗ mới duyệt `deploy.Handles`
   tìm ký hiệu markup PHẢI xét `tag.View`. Mini panel: `DeployMarkupInfo.InDrawing`, patch `InDrawing` / `DrawingOnly`.
 - Mặt cắt phòng theo quy chuẩn chung (24/11, spec room-deploy câu 13): viền (`view.Frame`) bao phần hình TRƯỚC dim; dim qua `DimRows`; bóng = `DeploySymbol.GridBubble` (không còn
   `view.Circles` / `Texts` cho bóng); ghi chú lớp `DeployText.LeftAligned` → DBText Middle Left (`RoomDeployRenderer.Text(…, left)`). Đổi cách vẽ bộ → thêm dấu vào `SourceHash`.

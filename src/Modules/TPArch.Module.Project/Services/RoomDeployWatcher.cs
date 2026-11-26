@@ -137,6 +137,11 @@ namespace TPArch.Module.Project.Services
             {
                 Detach(e.Document);
             }
+
+            if (e.Document != null && Commands.ProjectCommands.PendingPick is { } pending && ReferenceEquals(pending.Doc, e.Document))
+            {
+                Commands.ProjectCommands.PendingPick = null; // không giữ bản vẽ đã đóng
+            }
         }
 
         private void Attach(Document? doc)

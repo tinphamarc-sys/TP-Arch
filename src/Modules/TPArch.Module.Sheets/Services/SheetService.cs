@@ -57,9 +57,54 @@ namespace TPArch.Module.Sheets.Services
         /// <summary>
         /// Lệnh vừa chọn lại KHUNG thay cho viền đã vẽ lại → lần xét vùng chọn kế tiếp vẫn coi là bấm viền (panel viền không nhảy sang panel khung — 25/11).
         /// </summary>
-        public void HoldBorder() => _holdBorder = PickedBorder;
+        public void HoldBorder(long frame) => _holdFrame = PickedBorder ? frame : 0;
 
-        private bool _holdBorder;
+        /// <summary>Khung đang giữ chế độ viền (0 = không) — chỉ áp khi vùng chọn đúng là MỘT khung này; vùng chọn đổi sang thứ khác thì bỏ.</summary>
+        private long _holdFrame;
+
+        /// <summary>
+        /// Viền hình (vừa vẽ lại) nằm trong khung <paramref name="frame"/> — chọn lại nó sau lệnh để panel viền không đóng và người dùng không cầm nhầm khung (Delete / MOVE).
+        /// Chỉ xét polyline kín có tâm trong khung, hỏi module sở hữu (<see cref="ISheetContent.IsViewBorder"/>). Không có → Null. Chỉ đọc.
+        /// </summary>
+        public ObjectId BorderIn(Document doc, long frame)
+        {
+            SheetItem? item = _items.FirstOrDefault(i => i.Handle == frame);
+            if (item is null || !(SheetsRuntime.Host?.GetService<ISheetContent>() is ISheetContent content))
+            {
+                return ObjectId.Null;
+            }
+
+            List<ObjectId> candidates = doc.ReadOnly(tr =>
+            {
+                var found = new List<ObjectId>();
+                RXClass polylineClass = RXObject.GetClass(typeof(Polyline));
+                var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(doc.Database), OpenMode.ForRead);
+                foreach (ObjectId id in model)
+                {
+                    if (id.IsErased || !id.ObjectClass.IsDerivedFrom(polylineClass) || !(tr.GetObject(id, OpenMode.ForRead) is Polyline polyline) || !polyline.Closed)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        Extents3d box = polyline.GeometricExtents;
+                        if (item.Contains(new Vector2((box.MinPoint.X + box.MaxPoint.X) / 2, (box.MinPoint.Y + box.MaxPoint.Y) / 2)))
+                        {
+                            found.Add(id);
+                        }
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        // Không có khung bao.
+                    }
+                }
+
+                return found;
+            });
+
+            return candidates.FirstOrDefault(id => content.IsViewBorder(id.Handle.Value));
+        }
 
         /// <summary>Khung đang xem (vừa zoom tới).</summary>
         public long CurrentHandle { get; set; }
@@ -312,7 +357,7 @@ namespace TPArch.Module.Sheets.Services
                 PromptSelectionResult selection = doc.Editor.SelectImplied();
                 if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > 50)
                 {
-                    _holdBorder = false;
+                    _holdFrame = 0;
                     SelectionLeft?.Invoke(this, EventArgs.Empty);
                     return;
                 }
@@ -322,8 +367,12 @@ namespace TPArch.Module.Sheets.Services
                     long handle = id.Handle.Value;
                     if (_items.Any(i => i.Handle == handle))
                     {
-                        PickedBorder = _holdBorder && selection.Value.Count == 1;
-                        _holdBorder = false;
+                        PickedBorder = _holdFrame == handle && selection.Value.Count == 1; // lệnh chọn lại khung thay viền → vẫn panel viền
+                        if (!PickedBorder)
+                        {
+                            _holdFrame = 0;
+                        }
+
                         Highlighted?.Invoke(this, handle);
                         if (selection.Value.Count == 1)
                         {
@@ -342,11 +391,12 @@ namespace TPArch.Module.Sheets.Services
                 if (selection.Value.Count == 1 && BorderFrame(doc, selection.Value.GetObjectIds()[0]) is long frame)
                 {
                     PickedBorder = true;
-                    _holdBorder = false;
+                    _holdFrame = 0;
                     SheetSelected?.Invoke(this, frame);
                     return;
                 }
 
+                _holdFrame = 0;
                 SelectionLeft?.Invoke(this, EventArgs.Empty);
             }
             catch (System.Exception ex)

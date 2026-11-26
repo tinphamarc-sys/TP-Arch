@@ -2364,13 +2364,13 @@ namespace TPArch.Core.Project
             // 2. Sàn kết cấu dưới (chỉ chỗ CÓ sàn — 24/11: "mặt bằng không có sàn ngoài này, mặt cắt sàn kết cấu lại bị dư ra qua trục 1"): sàn thật của mô hình cắt theo
             // đường cắt; chưa có sàn → dưới phòng + tường bao (mặt kết cấu ngoài → mặt kết cấu ngoài). Lớp hoàn thiện (từ FFL đi xuống) không hatch.
             var roomSource = new DeploySource("room", room.Id);
-            List<(double X0, double X1)> lowerSpans = SlabSpans(input, ssl, linePoint, u, n, lo, hi, X, (coreLeft, coreRight));
-            var upperSpans = new List<(double X0, double X1)>();
-            foreach ((double x0, double x1) in lowerSpans)
+            List<(double X0, double X1, DeploySource Source)> lowerSpans = SlabSpans(input, ssl, linePoint, u, n, lo, hi, X, (coreLeft, coreRight), roomSource);
+            var upperSpans = new List<(double X0, double X1, DeploySource Source)>();
+            foreach ((double x0, double x1, DeploySource slabSource) in lowerSpans)
             {
                 List<Vector2> slab = Rect(x0, Y(ssl - slabBelow), x1, Y(ssl));
-                AddHatch(view, input, slab, ConstructionMaterials.Concrete, roomSource);
-                AddRectRole(view, slab, DeployStroke.Cut, roomSource, DeployLayers.Slab);
+                AddHatch(view, input, slab, ConstructionMaterials.Concrete, slabSource);
+                AddRectRole(view, slab, DeployStroke.Cut, slabSource, DeployLayers.Slab);
             }
 
             double z = floor;
@@ -2427,12 +2427,12 @@ namespace TPArch.Core.Project
             double topCut = upper.HasValue ? Y(upper.Value) : ceilingTop + 300;
             if (upper.HasValue)
             {
-                upperSpans = SlabSpans(input, upper.Value, linePoint, u, n, lo, hi, X, (coreLeft, coreRight));
-                foreach ((double x0, double x1) in upperSpans)
+                upperSpans = SlabSpans(input, upper.Value, linePoint, u, n, lo, hi, X, (coreLeft, coreRight), roomSource);
+                foreach ((double x0, double x1, DeploySource slabSource) in upperSpans)
                 {
                     List<Vector2> top = Rect(x0, Y(upper.Value - slabAbove), x1, Y(upper.Value));
-                    AddHatch(view, input, top, ConstructionMaterials.Concrete, roomSource);
-                    AddRectRole(view, top, DeployStroke.Cut, roomSource, DeployLayers.Slab);
+                    AddHatch(view, input, top, ConstructionMaterials.Concrete, slabSource);
+                    AddRectRole(view, top, DeployStroke.Cut, slabSource, DeployLayers.Slab);
                 }
             }
 
@@ -2524,7 +2524,7 @@ namespace TPArch.Core.Project
                 }
 
                 bool outside = r.X1 <= xr0 + 0.5 || r.X0 >= xr1 - 0.5;
-                bool EndsAt(List<(double X0, double X1)> spans) => spans.Any(s => Math.Abs(s.X0 - xe) < 0.5 || Math.Abs(s.X1 - xe) < 0.5);
+                bool EndsAt(List<(double X0, double X1, DeploySource Source)> spans) => spans.Any(s => Math.Abs(s.X0 - xe) < 0.5 || Math.Abs(s.X1 - xe) < 0.5);
                 if (outside && upper.HasValue && Math.Abs(r.Y1 - Y(upper.Value - slabAbove)) < 1 && EndsAt(upperSpans))
                 {
                     r.Y1 = Y(upper.Value);
@@ -2878,43 +2878,49 @@ namespace TPArch.Core.Project
         /// Đoạn sàn kết cấu (toạ độ x hình cắt) ở cos <paramref name="top"/>: sàn THẬT của mô hình (mặt trên ± 60) cắt theo đường cắt; mô hình chưa có sàn ở đó → dưới phòng + tường
         /// bao (<paramref name="fallback"/> = mặt ngoài → mặt ngoài). Không vẽ sàn ở chỗ mặt bằng không có sàn (24/11).
         /// </summary>
-        private static List<(double X0, double X1)> SlabSpans(RoomDeployInput input, double top, Vector2 linePoint, Vector2 u, Vector2 n, double lo, double hi,
-            Func<double, double> x, (double X0, double X1) fallback)
+        /// Mỗi đoạn mang nguồn = SÀN GỐC của mô hình (R6 — bấm sàn trên mặt cắt → mini panel sàn, sửa thẳng mô hình); đoạn dự phòng (chưa có sàn) mang <paramref name="fallbackSource"/>.
+        private static List<(double X0, double X1, DeploySource Source)> SlabSpans(RoomDeployInput input, double top, Vector2 linePoint, Vector2 u, Vector2 n, double lo, double hi,
+            Func<double, double> x, (double X0, double X1) fallback, DeploySource fallbackSource)
         {
-            var spans = new List<(double X0, double X1)>();
+            var spans = new List<(double X0, double X1, DeploySource Source)>();
             foreach (SectionSolid slab in input.Solids.Where(s => s.Kind == SolidKinds.Slab && Math.Abs(s.Top - top) <= 60 && s.Footprint.Count >= 3))
             {
                 double[] depths = slab.Footprint.Select(p => (p - linePoint).Dot(n)).ToArray();
                 double[] stations = slab.Footprint.Select(p => (p - linePoint).Dot(u)).ToArray();
+                var source = new DeploySource(SolidKinds.Slab, slab.SourceId);
                 foreach ((double s0, double s1) in SectionCutter.CutIntervals(slab.Footprint, depths, stations))
                 {
                     double a = Math.Max(lo, s0);
                     double b = Math.Min(hi, s1);
                     if (b - a > SectionCutter.Tol)
                     {
-                        spans.Add((Math.Min(x(a), x(b)), Math.Max(x(a), x(b))));
+                        spans.Add((Math.Min(x(a), x(b)), Math.Max(x(a), x(b)), source));
                     }
                 }
             }
 
             if (spans.Count == 0)
             {
-                spans.Add((Math.Min(fallback.X0, fallback.X1), Math.Max(fallback.X0, fallback.X1)));
+                spans.Add((Math.Min(fallback.X0, fallback.X1), Math.Max(fallback.X0, fallback.X1), fallbackSource));
                 return spans;
             }
 
-            // Gộp đoạn chồng nhau (nhiều sàn liền).
-            var merged = new List<(double X0, double X1)>();
-            foreach ((double a, double b) in spans.OrderBy(sp => sp.X0))
+            // Gộp đoạn cùng sàn liền / chồng, và đoạn của sàn khác chồng lên (nguồn = đoạn trước); hai sàn chỉ chạm mép → giữ riêng (bấm đúng sàn nào ra sàn đó).
+            var merged = new List<(double X0, double X1, DeploySource Source)>();
+            foreach ((double a, double b, DeploySource source) in spans.OrderBy(sp => sp.X0))
             {
-                if (merged.Count > 0 && a <= merged[merged.Count - 1].X1 + 0.5)
+                if (merged.Count > 0)
                 {
-                    merged[merged.Count - 1] = (merged[merged.Count - 1].X0, Math.Max(merged[merged.Count - 1].X1, b));
+                    (double X0, double X1, DeploySource Source) last = merged[merged.Count - 1];
+                    bool same = last.Source.Kind == source.Kind && last.Source.Id == source.Id;
+                    if ((same && a <= last.X1 + 0.5) || a < last.X1 - 0.5)
+                    {
+                        merged[merged.Count - 1] = (last.X0, Math.Max(last.X1, b), last.Source);
+                        continue;
+                    }
                 }
-                else
-                {
-                    merged.Add((a, b));
-                }
+
+                merged.Add((a, b, source));
             }
 
             return merged;

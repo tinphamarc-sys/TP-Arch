@@ -801,7 +801,11 @@ Chặng con:
    cạnh phòng toạ độ lưới → lưới không ở 0,0 là đường cắt kẹp sát mép; (b) ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI cũng là tay cầm: dời riêng nó (không phải dời cả hình —
    `DeployViewShifts.OwnMove`) → chỗ thật mới (`DeployMarkupRules.DrawingElevationMoved`, chia hệ số phóng) → ghim chung → mặt cắt cắt lại, ký hiệu ở mặt bằng gốc và triển khai
    cùng về đó (người dùng: "move kí hiệu cắt không cập nhật đồng bộ"); (c) người dùng: "tách riêng minitab của khung bản vẽ và của khung viền trích đoạn" → bấm khung: Khổ /
-   Hướng / Tỷ lệ; bấm viền: panel "Viền trích đoạn" — Tỷ lệ hình + nút mắt Tag phòng / Cos (chỗ nhớ riêng). F 1043–1048.
+   Hướng / Tỷ lệ; bấm viền: panel "Viền hình" — Tỷ lệ hình + nút mắt Tag phòng / Cos (chỗ nhớ riêng). F 1043–1048.
+   **R6 đã làm (tường / cột / dầm / sàn, 26/11):** cùng đường R5 — nét rời có nguồn → chọn sẵn cấu kiện gốc → mini panel tường (module Tường) / cột / dầm / sàn (module Cấu
+   kiện); trong block mặt cắt / block tầng → thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`. Sửa thiếu: sàn kết cấu trên mặt cắt mang mã PHÒNG → nay mang mã SÀN gốc của mô hình
+   (`SlabSpans` trả nguồn từng đoạn; chưa có sàn trong mô hình → vẫn nguồn phòng = mini panel phòng: dày sàn của phòng); hai sàn chỉ chạm mép giữ hai đoạn riêng. Dấu `|slab2611`.
+   F 1049–1053.
    **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
    ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
    Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000

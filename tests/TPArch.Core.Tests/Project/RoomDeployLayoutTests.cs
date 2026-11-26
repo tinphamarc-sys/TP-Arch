@@ -238,6 +238,26 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Components_Carry_Their_Model_Ids_For_Mini_Panel_Pick()
+        {
+            // R6 (spec câu 23 — "chọn vào mặt cắt có thể sửa được các cấu kiện luôn như tường sàn dầm"): mọi nét / hatch cấu kiện trên mặt cắt mang loại + mã cấu kiện gốc →
+            // bấm vào (nét rời hoặc trong block mặt cắt) tìm đúng tường / dầm / sàn trong mô hình → mini panel của nó.
+            RoomDeployInput input = Box(withBeam: true);
+            var slab = new List<Vector2> { new Vector2(-300, -300), new Vector2(4300, -300), new Vector2(4300, 3300), new Vector2(-300, 3300) };
+            input.Solids.Add(new SectionSolid(SolidKinds.Slab, slab, -150, 0).From(SolidKinds.Slab, "s1"));
+            input.Solids.Add(new SectionSolid(SolidKinds.Slab, slab, 3150, 3300).From(SolidKinds.Slab, "s2"));
+            List<RoomViewDrawing> sections = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).ToList();
+            Assert.NotEmpty(sections);
+
+            IEnumerable<DeploySource> sources = sections.SelectMany(v => v.Lines.Select(l => l.Source).Concat(v.Hatches.Select(h => h.Source))).ToList();
+            Assert.Contains(sources, s => s.Kind == SolidKinds.Beam && s.Id == "b1");
+            Assert.Contains(sources, s => s.Kind == SolidKinds.Slab && (s.Id == "s1" || s.Id == "s2"));
+            HashSet<string> wallIds = new HashSet<string>(input.Walls.Select(w => w.Id));
+            Assert.Contains(sources, s => s.Kind == SolidKinds.Wall && wallIds.Contains(s.Id));
+            Assert.DoesNotContain(sources, s => (s.Kind == SolidKinds.Wall || s.Kind == SolidKinds.Beam || s.Kind == SolidKinds.Slab) && string.IsNullOrEmpty(s.Id)); // không nét cấu kiện mồ côi
+        }
+
+        [Fact]
         public void Moving_Elevation_Symbol_On_Deploy_Plan_Gives_New_Cut_Point()
         {
             // 25/11: dời ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI (có thể đang phóng — tỷ lệ hình) → chỗ thật mới = chỗ cũ + độ dời trên giấy ÷ hệ số phóng.

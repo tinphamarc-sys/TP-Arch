@@ -1130,6 +1130,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1046 | Mặt bằng TRIỂN KHAI (trong khung bản vẽ): MOVE ký hiệu hướng nhìn tới chỗ khác trong phòng | Mặt cắt cắt lại qua chỗ mới; ký hiệu trên mặt bằng gốc cũng dời về đúng chỗ đó trong phòng; Ctrl+Z một lần về như cũ. MOVE cả mặt bằng triển khai (kèm ký hiệu) → mặt cắt KHÔNG đổi |
 | 1047 | Bấm cạnh khung bản vẽ (khung tên) | Panel "Khung bản vẽ …": chỉ Khổ, Hướng, Tỷ lệ (không còn Tỷ lệ hình, Tag phòng, Cos) |
 | 1048 | Bấm viền nét đứt của mặt bằng triển khai | Panel riêng "Viền trích đoạn": Tỷ lệ hình + Tag phòng + Cos (nút mắt); bấm mắt / đổi tỷ lệ hình → panel vẫn là "Viền trích đoạn", không nhảy sang panel khung; panel nhớ chỗ kéo riêng |
+| 1049 | Tầng CHƯA đóng block: bấm nét tường trên mặt bằng triển khai | Tường gốc được chọn sẵn, mini panel tường hiện; đổi kiểu tường → mặt bằng + mặt cắt triển khai vẽ lại |
+| 1050 | Bấm sàn bê tông (dải hatch dưới chân) trên mặt cắt phòng → bấm Sửa trên thông báo "Sàn trên hình triển khai" | Sàn gốc được chọn, mini panel sàn hiện; đổi dày sàn → mặt cắt vẽ lại đúng dày mới. Phòng chưa vẽ sàn thật → bấm sàn mở mini panel phòng |
+| 1051 | Bấm dầm trên mặt cắt → Sửa | Dầm gốc được chọn, mini panel dầm hiện; đổi cao dầm → mặt cắt vẽ lại |
+| 1053 | Bộ triển khai đã vẽ TRƯỚC bản này: bấm ⟳ một lần, rồi MOVE ký hiệu hướng nhìn trên mặt bằng triển khai | Mặt cắt cắt lại theo chỗ mới (bộ cũ chưa nhớ chỗ ký hiệu — cần ⟳ một lần trước) |
+| 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

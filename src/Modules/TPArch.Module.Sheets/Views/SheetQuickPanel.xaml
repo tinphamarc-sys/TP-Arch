@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
     Mini panel khung bản vẽ (B6b, spec docs/specs/project/room-deploy.md mục "B6"). DataContext = SheetQuickViewModel.
+    Hai chế độ (26/11, IsBorder): bấm KHUNG → Khổ / Hướng / Tỷ lệ (+ Tự, dòng nhắc); bấm VIỀN hình → panel "Viền hình": Tỷ lệ hình + nút mắt phần của hình.
     Khổ / Hướng / Tỷ lệ riêng bản vẽ đang chọn; "Tự" (chỉ khi hình có cách tự chọn) làm mờ ba ô. Đổi ô = áp ngay.
     Khung mặt bằng tầng / kịch bản / mặt cắt KHÔNG có ô Tự (người dùng chốt 17/11, B6c): hình không vừa → dòng nhắc vàng có icon, tool không tự đổi.
   -->
@@ -36,7 +37,7 @@
               ToolTip="Theo bộ: khổ chuẩn, tỷ lệ chung" />
 
     <TextBlock Grid.Row="1" Text="Khổ" Style="{StaticResource Lbl}" Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}" />
-    <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Focusable="False" ItemsSource="{Binding Papers}"
+    <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" Focusable="False" ItemsSource="{Binding Papers}"
               SelectedItem="{Binding SelectedPaper}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed"
               Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}" />
 

@@ -131,7 +131,13 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                Vector2 own = DeployViewShifts.OwnMove(move, PlanDeltas(deploy, symbol.ObjectId));
+                List<Vector2> others = PlanDeltas(deploy, symbol.ObjectId);
+                if (others.Count == 0)
+                {
+                    continue; // không nét nào khác của mặt bằng đo được (layer khóa…) → không phân biệt được dời riêng / dời cả hình: giữ như nét sửa tay
+                }
+
+                Vector2 own = DeployViewShifts.OwnMove(move, others);
                 if (!(DeployMarkupRules.DrawingElevationMoved(deploy.Markup, own) is Vector2 model))
                 {
                     continue;

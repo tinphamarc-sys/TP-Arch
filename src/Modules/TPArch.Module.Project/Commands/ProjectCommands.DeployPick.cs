@@ -98,6 +98,9 @@ namespace TPArch.Module.Project.Commands
                 || envelope.Payload.IndexOf("\"openingId\":\"" + id + "\"", StringComparison.Ordinal) >= 0);
         }
 
+        private static bool IsComponent(string type) =>
+            type.StartsWith("tpa.wall", StringComparison.Ordinal) || type == "tpa.opening" || type == "tpa.column" || type == "tpa.beam" || type == "tpa.slab";
+
         /// <summary>Cấu kiện gốc trong Model sau khi mở: ưu tiên block có đúng loại (block cửa riêng) hơn dữ liệu tường chứa mã cửa.</summary>
         private static ObjectId FindInModel(Transaction tr, Database db, string kind, string id)
         {
@@ -111,9 +114,9 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 DataEnvelope? envelope = EnvelopeStore.Read(tr, tr.GetObject(entityId, OpenMode.ForRead));
-                if (envelope is null || RoomDeployStorage.IsDeploy(envelope))
+                if (envelope is null || RoomDeployStorage.IsDeploy(envelope) || !IsComponent(envelope.Type))
                 {
-                    continue;
+                    continue; // chỉ cấu kiện BIM (block nhóm / khung mặt cắt cũng có trường "id" — không chọn nhầm)
                 }
 
                 if (string.Equals(envelope.Type, "tpa.wall", StringComparison.Ordinal) && kind != "wall")

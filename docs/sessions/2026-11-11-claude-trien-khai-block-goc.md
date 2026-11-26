@@ -347,8 +347,14 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
 - Panel khung / viền tách (`SheetQuickViewModel.IsBorder`, `SheetService.HoldBorder`).
 - 1430 test xanh, build 2021 / 2025 xanh. Bộ soát cad-api / ui bị dừng do hết hạn mức API — tự soát; nên chạy lại ở phiên sau. Chưa thử AutoCAD (F 1043–1048).
 
+## R6 + soát lại (26/11 — người dùng: "làm tiếp")
+- Bộ soát UI cho bản tách panel: đổi tên "Viền hình" (thuật ngữ "trích đoạn" là ký hiệu chi tiết trên mặt bằng gốc), ô Khổ thêm khoảng dưới, icon viền cân giữa, panel viền nạp
+  lại mà hình không còn gì riêng → ẩn (không đổi tại chỗ sang panel khung). Giữ chữ "Đang hiện / Đang ẩn" (lượt soát trước yêu cầu thêm).
+- R6: đường bấm → cấu kiện gốc của R5 đã đủ cho tường / cột / dầm / sàn; test mới phát hiện sàn trên mặt cắt mang mã PHÒNG → `SlabSpans` trả nguồn sàn gốc từng đoạn. Dấu `|slab2611`.
+- 1431 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD (F 1049–1053).
+
 ## Việc tiếp theo
-- R6 tường / dầm / sàn
+- C2 cos công trình / B7 (hỏi người dùng)
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).
 - Người dùng thử F 886–1011.
 - S2 tag phòng, S3 bóng trục / tên hình / cos (spec câu 12).
