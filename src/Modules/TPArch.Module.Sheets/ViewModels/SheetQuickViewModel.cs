@@ -24,6 +24,40 @@ namespace TPArch.Module.Sheets.ViewModels
         public override string ToString() => Label;
     }
 
+    /// <summary>Nút mắt một phần của hình (R3 — tag phòng, cos): bấm đổi ngay, báo <see cref="SheetQuickViewModel.ToggleChanged"/>.</summary>
+    public sealed class SheetToggleViewModel : ObservableObject
+    {
+        private bool _on;
+
+        public SheetToggleViewModel(string id, string label, bool on, Action<SheetToggleViewModel> changed)
+        {
+            Id = id;
+            Label = label;
+            _on = on;
+            ToggleCommand = new RelayCommand(() =>
+            {
+                _on = !_on; // đổi ngay (bấm liên tiếp trước khi lệnh chạy vẫn đúng)
+                OnPropertyChanged(nameof(On));
+                OnPropertyChanged(nameof(Tip));
+                OnPropertyChanged(nameof(State));
+                changed(this);
+            });
+        }
+
+        public string Id { get; }
+
+        public string Label { get; }
+
+        public bool On => _on;
+
+        public string Tip => (_on ? "Ẩn " : "Hiện ") + Label.ToLowerInvariant() + " trên hình";
+
+        /// <summary>Chữ mờ cạnh nút: đang hiện / đang ẩn.</summary>
+        public string State => _on ? "Đang hiện" : "Đang ẩn";
+
+        public System.Windows.Input.ICommand ToggleCommand { get; }
+    }
+
     /// <summary>
     /// Mini panel khung bản vẽ (B6b, người dùng chốt 16/11): Khổ / Hướng / Tỷ lệ riêng bản vẽ đó + "Tự" (hình có cách tự chọn — bộ triển khai). Đổi ô = áp ngay
     /// (<see cref="Changed"/> → lệnh <c>TPA_SHEET_SETUP</c>). Không gọi AutoCAD.
@@ -51,6 +85,92 @@ namespace TPArch.Module.Sheets.ViewModels
 
         /// <summary>Người dùng đổi một ô (không phát khi đang nạp).</summary>
         public event EventHandler? Changed;
+
+        /// <summary>Người dùng bấm nút mắt (id, đang hiện).</summary>
+        public event EventHandler<(string Id, bool On)>? ToggleChanged;
+
+        /// <summary>Người dùng chọn Tỷ lệ hình (mẫu số; 0 = theo khung).</summary>
+        public event EventHandler<double>? ViewScaleChanged;
+
+        private bool _canViewScale;
+        private SheetChoice? _viewScale;
+
+        /// <summary>Ô Tỷ lệ hình (R3b): "Theo khung" + dãy tỷ lệ.</summary>
+        public ObservableCollection<SheetChoice> ViewScales { get; } = new ObservableCollection<SheetChoice>();
+
+        public bool CanViewScale
+        {
+            get => _canViewScale;
+            private set
+            {
+                if (SetProperty(ref _canViewScale, value))
+                {
+                    OnPropertyChanged(nameof(ShowViewScale));
+                }
+            }
+        }
+
+        public SheetChoice? SelectedViewScale
+        {
+            get => _viewScale;
+            set
+            {
+                if (value != null && SetProperty(ref _viewScale, value) && !_loading)
+                {
+                    ViewScaleChanged?.Invoke(this, double.Parse(value.Id, CultureInfo.InvariantCulture));
+                }
+            }
+        }
+
+        /// <summary>Nạp ô Tỷ lệ hình (không phát sự kiện).</summary>
+        public void LoadViewScale(bool can, double scale)
+        {
+            _loading = true;
+            try
+            {
+                if (ViewScales.Count == 0)
+                {
+                    ViewScales.Add(new SheetChoice("0", "Theo khung"));
+                    foreach (double s in ScaleValues)
+                    {
+                        ViewScales.Add(ScaleChoice(s));
+                    }
+                }
+
+                CanViewScale = can;
+                SheetChoice? same = ViewScales.FirstOrDefault(c => Math.Abs(double.Parse(c.Id, CultureInfo.InvariantCulture) - (scale > 0 ? scale : 0)) < 1e-6);
+                if (same is null)
+                {
+                    same = ScaleChoice(scale);
+                    int at = 1 + ViewScales.Skip(1).TakeWhile(c => double.Parse(c.Id, CultureInfo.InvariantCulture) < scale).Count(); // "Theo khung" giữ đầu, tỷ lệ tăng dần
+                    ViewScales.Insert(at, same);
+                }
+
+                SelectedViewScale = same;
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        /// <summary>Nút ẩn / hiện riêng của hình trong khung (R3); rỗng = không hiện hàng.</summary>
+        public ObservableCollection<SheetToggleViewModel> Toggles { get; } = new ObservableCollection<SheetToggleViewModel>();
+
+        public bool HasToggles => Toggles.Count > 0;
+
+        /// <summary>Nạp nút mắt của hình (không phát sự kiện).</summary>
+        public void LoadToggles(IEnumerable<(string Id, string Label, bool On)> toggles)
+        {
+            Toggles.Clear();
+            foreach ((string id, string label, bool on) in toggles ?? Enumerable.Empty<(string, string, bool)>())
+            {
+                Toggles.Add(new SheetToggleViewModel(id, label, on, t => ToggleChanged?.Invoke(this, (t.Id, t.On))));
+            }
+
+            OnPropertyChanged(nameof(HasToggles));
+            OnPropertyChanged(nameof(ShowToggles));
+        }
 
         public ObservableCollection<SheetChoice> Papers { get; }
 
@@ -118,7 +238,13 @@ namespace TPArch.Module.Sheets.ViewModels
         public bool CanAuto
         {
             get => _canAuto;
-            private set => SetProperty(ref _canAuto, value);
+            private set
+            {
+                if (SetProperty(ref _canAuto, value))
+                {
+                    OnPropertyChanged(nameof(ShowAuto));
+                }
+            }
         }
 
         /// <summary>Dòng nhắc vàng (hình không vừa khổ…); rỗng = ẩn.</summary>
@@ -130,11 +256,60 @@ namespace TPArch.Module.Sheets.ViewModels
                 if (SetProperty(ref _hint, value ?? string.Empty))
                 {
                     OnPropertyChanged(nameof(HasHint));
+                    OnPropertyChanged(nameof(ShowHint));
                 }
             }
         }
 
         public bool HasHint => _hint.Length > 0;
+
+        private bool _border;
+
+        /// <summary>
+        /// Panel VIỀN hình (bấm viền trích đoạn — người dùng 25/11: "tách riêng minitab của khung bản vẽ và của khung viền trích đoạn"): chỉ Tỷ lệ hình + nút mắt của hình.
+        /// false = panel KHUNG bản vẽ: chỉ Khổ / Hướng / Tỷ lệ (+ Tự, dòng nhắc).
+        /// </summary>
+        public bool IsBorder
+        {
+            get => _border;
+            set
+            {
+                if (SetProperty(ref _border, value))
+                {
+                    OnPropertyChanged(nameof(ShowFrame));
+                    OnPropertyChanged(nameof(ShowViewScale));
+                    OnPropertyChanged(nameof(ShowToggles));
+                    OnPropertyChanged(nameof(ShowHint));
+                    OnPropertyChanged(nameof(ShowAuto));
+                }
+            }
+        }
+
+        public bool ShowFrame => !_border;
+
+        public bool ShowAuto => !_border && _canAuto;
+
+        public bool ShowHint => !_border && HasHint;
+
+        public bool ShowViewScale => (_border || _viewParts) && _canViewScale;
+
+        public bool ShowToggles => (_border || _viewParts) && HasToggles;
+
+        private bool _viewParts;
+
+        /// <summary>Panel KHUNG mà hình không còn viền để bấm (ẩn nét đứt / xóa viền): hiện luôn tỷ lệ hình + nút mắt dưới các ô khung (không mất đường bật lại phần đã ẩn).</summary>
+        public bool ViewPartsInFrame
+        {
+            get => _viewParts;
+            set
+            {
+                if (SetProperty(ref _viewParts, value))
+                {
+                    OnPropertyChanged(nameof(ShowViewScale));
+                    OnPropertyChanged(nameof(ShowToggles));
+                }
+            }
+        }
 
         public string Paper => _paper.Id;
 

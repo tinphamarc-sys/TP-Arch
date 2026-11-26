@@ -30,6 +30,7 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" Text="Loại cửa:" Style="{StaticResource Tpa.Label}" />
@@ -49,6 +50,11 @@
 
       <TextBlock Grid.Row="4" Text="Chiều cao cửa:" Style="{StaticResource Tpa.Label}" />
       <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" />
+
+      <!-- Đỉnh cửa = bậu + cao (26/11): tự tính lại khi gõ bậu / cao; gõ đỉnh → tính lại chiều cao, giữ bậu. Cập nhật khi rời ô (gõ dở "2" không làm nhảy chiều cao). -->
+      <TextBlock Grid.Row="5" Text="Cao độ đỉnh cửa:" Style="{StaticResource Tpa.Label}" />
+      <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Tpa.TextBox}" Text="{Binding TopElevation, UpdateSourceTrigger=LostFocus}"
+               ToolTip="Bậu + cao · gõ để đổi cao" />
     </Grid>
 
     <GroupBox Header="Ký hiệu cánh (mặt bằng)" Foreground="{DynamicResource Tpa.Text}" BorderBrush="{DynamicResource Tpa.Border}"

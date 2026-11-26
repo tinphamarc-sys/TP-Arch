@@ -436,6 +436,19 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "bubble", Order = 14, EmitDefaultValue = false)]
         public string? Bubble { get; set; }
 
+        /// <summary>
+        /// Đầu đầu / đầu cuối BỎ khóa gióng (người dùng chốt 26/11, như khóa gióng của Revit): false (mặc định) = kéo đầu này thì các đầu trục song song đang thẳng hàng
+        /// cùng phía chạy theo, và đầu này chạy theo khi đầu thẳng hàng khác bị kéo; true = đầu này kéo riêng. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "startFree", Order = 17, EmitDefaultValue = false)]
+        public bool StartFree { get; set; }
+
+        [DataMember(Name = "endFree", Order = 18, EmitDefaultValue = false)]
+        public bool EndFree { get; set; }
+
+        /// <summary>Đầu <paramref name="end"/> (false = đầu đầu) đã bỏ khóa gióng.</summary>
+        public bool IsFree(bool end) => end ? EndFree : StartFree;
+
         public bool StartManual => string.Equals(StartMode, ManualMode, StringComparison.Ordinal);
 
         public bool EndManual => string.Equals(EndMode, ManualMode, StringComparison.Ordinal);

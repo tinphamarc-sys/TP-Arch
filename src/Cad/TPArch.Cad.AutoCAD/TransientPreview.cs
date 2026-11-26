@@ -33,14 +33,25 @@ namespace TPArch.Cad.AutoCAD
 
         public void Clear()
         {
-            TransientManager manager = TransientManager.CurrentTransientManager;
-            foreach (Entity entity in _items)
+            try
             {
-                manager.EraseTransient(entity, new IntegerCollection());
-                entity.Dispose();
+                TransientManager manager = TransientManager.CurrentTransientManager;
+                foreach (Entity entity in _items)
+                {
+                    try
+                    {
+                        manager.EraseTransient(entity, new IntegerCollection());
+                    }
+                    finally
+                    {
+                        entity.Dispose();
+                    }
+                }
             }
-
-            _items.Clear();
+            finally
+            {
+                _items.Clear(); // một lần xóa lỗi không làm hỏng mọi lần sau
+            }
         }
 
         public void Dispose() => Clear();

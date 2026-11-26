@@ -6,6 +6,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
@@ -20,8 +21,12 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal sealed class GridSelectionWatcher : IDisposable
     {
+        /// <summary>Nét đứt gióng đầu trục của trục đang chọn (người dùng 26/11: "có nét đứt ảo thể hiện đường gióng, giống trong Revit").</summary>
+        private static readonly TransientPreview Guides = new TransientPreview();
+
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private Point3d? _lastPoint;
+        private (long Anchor, Matrix3d Display)? _guide;
         private bool _disposed;
 
         public GridSelectionWatcher()
@@ -35,6 +40,14 @@ namespace TPArch.Module.Project.Services
             documents.DocumentCreated += OnDocumentCreated;
             documents.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
             documents.DocumentActivated += OnDocumentActivated;
+            documents.DocumentToBeDeactivated += OnDocumentToBeDeactivated;
+        }
+
+        /// <summary>Nét gióng là hình tạm của bản vẽ ĐANG hiện → xóa trước khi chuyển bản vẽ (sau khi chuyển, xóa sẽ nhầm bản vẽ mới).</summary>
+        private void OnDocumentToBeDeactivated(object sender, DocumentCollectionEventArgs e)
+        {
+            HideGuides();
+            _guide = null;
         }
 
         public void Dispose()
@@ -45,11 +58,13 @@ namespace TPArch.Module.Project.Services
             }
 
             _disposed = true;
+            HideGuides();
             try
             {
                 AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
                 AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
                 AcApp.DocumentManager.DocumentActivated -= OnDocumentActivated;
+                AcApp.DocumentManager.DocumentToBeDeactivated -= OnDocumentToBeDeactivated;
                 foreach (Document doc in _attached.ToList())
                 {
                     Detach(doc);
@@ -68,6 +83,7 @@ namespace TPArch.Module.Project.Services
             if (doc != null && _attached.Add(doc))
             {
                 doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
+                doc.CommandWillStart += OnCommandWillStart;
                 doc.CommandEnded += OnCommandEnded;
                 doc.CommandCancelled += OnCommandEnded;
                 doc.Editor.PointMonitor += OnPointMonitor;
@@ -77,15 +93,38 @@ namespace TPArch.Module.Project.Services
         private void Detach(Document doc)
         {
             doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
+            doc.CommandWillStart -= OnCommandWillStart;
             doc.CommandEnded -= OnCommandEnded;
             doc.CommandCancelled -= OnCommandEnded;
             doc.Editor.PointMonitor -= OnPointMonitor;
+        }
+
+        /// <summary>Lệnh bắt đầu (kéo grip có đường gióng riêng của nó, MOVE…) → bỏ nét gióng đang hiện, lệnh xong thì vẽ lại theo lựa chọn.</summary>
+        private static void OnCommandWillStart(object sender, CommandEventArgs e) => HideGuides();
+
+        /// <summary>Tắt nét đứt gióng (bỏ chọn, lệnh bắt đầu, mini panel trục đóng).</summary>
+        internal static void HideGuides()
+        {
+            try
+            {
+                Guides.Clear();
+            }
+            catch (System.Exception)
+            {
+                // AutoCAD đang đóng bản vẽ.
+            }
         }
 
         private void OnDocumentCreated(object sender, DocumentCollectionEventArgs e) => Attach(e.Document);
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
         {
+            if (ReferenceEquals(e.Document, AcApp.DocumentManager.MdiActiveDocument))
+            {
+                HideGuides();
+                _guide = null;
+            }
+
             if (e.Document != null && _attached.Remove(e.Document))
             {
                 Detach(e.Document);
@@ -97,6 +136,7 @@ namespace TPArch.Module.Project.Services
             GridAxisPanelHost? panel = ProjectRuntime.AxisPanel;
             if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
             {
+                HideGuides();
                 panel.Hide();
             }
         }
@@ -150,19 +190,27 @@ namespace TPArch.Module.Project.Services
                     if (GridAxisEdits.Info(shared, panel.AxisId) is GridAxisInfo kept)
                     {
                         panel.ShowEdit(doc, kept);
+                        if (_guide is (long anchor, Matrix3d display))
+                        {
+                            ShowGuides(doc, anchor, kept.Id, display); // vừa kéo / sửa trục: đường gióng theo lưới mới
+                        }
                     }
                     else
                     {
+                        HideGuides();
+                        _guide = null;
                         panel.Hide();
                     }
 
                     return;
                 }
 
-                string? axisId = PickedAxis(doc);
-                GridAxisInfo? info = axisId is null ? null : GridAxisEdits.Info(shared, axisId);
+                (string AxisId, long Anchor, Matrix3d Display)? picked = PickedAxis(doc);
+                GridAxisInfo? info = picked is null ? null : GridAxisEdits.Info(shared, picked.Value.AxisId);
                 if (info is null)
                 {
+                    HideGuides();
+                    _guide = null;
                     if (panel.IsEditing)
                     {
                         panel.Hide();
@@ -172,6 +220,8 @@ namespace TPArch.Module.Project.Services
                 }
 
                 panel.ShowEdit(doc, info);
+                _guide = (picked!.Value.Anchor, picked.Value.Display);
+                ShowGuides(doc, picked.Value.Anchor, info.Id, picked.Value.Display);
             }
             catch (System.Exception ex)
             {
@@ -179,8 +229,11 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>Đúng MỘT đối tượng được chọn: block trục → trục đó; block lưới bản cũ → trục gần chỗ bấm nhất; còn lại → null.</summary>
-        private string? PickedAxis(Document doc)
+        /// <summary>
+        /// Đúng MỘT đối tượng được chọn: block trục → trục đó; block lưới bản cũ / block nhóm Hệ trục đang đóng → trục gần chỗ bấm nhất; còn lại → null. Kèm neo + biến
+        /// đổi toạ độ lưới → màn hình (để vẽ đường gióng).
+        /// </summary>
+        private (string AxisId, long Anchor, Matrix3d Display)? PickedAxis(Document doc)
         {
             PromptSelectionResult selection = doc.Editor.SelectImplied();
             if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count != 1)
@@ -194,34 +247,106 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            PlacedGrid? placed;
+            var candidates = new List<(long Anchor, PlacedGrid Grid, Matrix3d Display)>();
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 DBObject picked = tr.GetObject(id, OpenMode.ForRead);
                 if (picked is BlockReference axis && GridAxisReader.AnchorOf(tr, axis) is (ObjectId, PlacedGrid, string) owner)
                 {
                     tr.Commit();
-                    return owner.AxisId; // ADR-0012: mỗi trục một block → đúng trục được bấm
+                    return (owner.AxisId, owner.Anchor.Handle.Value, Matrix3d.Identity); // ADR-0012: mỗi trục một block → đúng trục được bấm
                 }
 
-                placed = GridReader.TryRead(tr, picked);
+                if (GridReader.TryRead(tr, picked) is PlacedGrid placed)
+                {
+                    candidates.Add((id.Handle.Value, placed, Matrix3d.Identity));
+                }
+
                 tr.Commit();
             }
 
-            if (placed is null)
+            if (candidates.Count == 0 && GroupGrids(id) is List<(long, PlacedGrid, Matrix3d)> group)
             {
-                return null;
+                candidates.AddRange(group); // block nhóm Hệ trục (26/11): bấm trúng trục nào → panel trục đó
             }
 
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-            GridLayoutResult layout = placed.Layout(GridRenderer.BubbleRadius(settings, placed), settings.Grid);
             Point3d p = _lastPoint ?? Point3d.Origin;
-            var at = new Vector2(p.X, p.Y);
+            (string AxisId, long Anchor, Matrix3d Display)? best = null;
+            double bestDistance = double.MaxValue;
+            foreach ((long anchor, PlacedGrid placed, Matrix3d display) in candidates)
+            {
+                Point3d local = p.TransformBy(display.Inverse());
+                var at = new Vector2(local.X, local.Y);
+                double radius = GridRenderer.BubbleRadius(settings, placed);
+                GridLayoutResult layout = placed.Layout(radius, settings.Grid);
 
-            // Gần thân trục hoặc bóng tên của trục.
-            double radius = GridRenderer.BubbleRadius(settings, placed);
-            LaidOutAxis? byBubble = layout.Axes.FirstOrDefault(a => a.Bubbles.Any(b => b.DistanceTo(at) <= radius));
-            return byBubble?.Id ?? GridAxisEdits.NearestAxis(layout, at, double.MaxValue);
+                // Gần thân trục hoặc bóng tên của trục.
+                LaidOutAxis? byBubble = layout.Axes.FirstOrDefault(a => a.Bubbles.Any(b => b.DistanceTo(at) <= radius));
+                string? axisId = byBubble?.Id ?? GridAxisEdits.NearestAxis(layout, at, double.MaxValue);
+                double distance = byBubble != null ? 0 : layout.Axis(axisId ?? string.Empty)?.Curve.DistanceTo(at) ?? double.MaxValue;
+                if (axisId != null && distance < bestDistance)
+                {
+                    best = (axisId, anchor, display);
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private static List<(long, PlacedGrid, Matrix3d)>? GroupGrids(ObjectId id)
+        {
+            try
+            {
+                using (Transaction tr = id.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    Entity entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
+                    List<(long, PlacedGrid, Matrix3d)> grids = GridGripOverrule.ReadGroupGrids(entity);
+                    tr.Commit();
+                    return grids.Count > 0 ? grids : null;
+                }
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Nét đứt gióng (như Revit) qua các đầu thẳng hàng với hai đầu của trục đang chọn; mỗi lần gọi vẽ lại từ đầu.</summary>
+        private static void ShowGuides(Document doc, long anchorHandle, string axisId, Matrix3d display)
+        {
+            HideGuides();
+            try
+            {
+                Database db = doc.Database;
+                if (!db.TryGetObjectId(new Handle(anchorHandle), out ObjectId anchorId) || anchorId.IsErased)
+                {
+                    return;
+                }
+
+                PlacedGrid? placed;
+                using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+                {
+                    placed = GridReader.TryRead(tr, tr.GetObject(anchorId, OpenMode.ForRead));
+                    tr.Commit();
+                }
+
+                if (placed is null)
+                {
+                    return;
+                }
+
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                foreach (Segment2 guide in GridEndAlignment.Guides(placed.Layout(0, settings.Grid), axisId))
+                {
+                    GridGripOverrule.AddGuide(Guides, guide, display);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Lỗi khi vẽ đường gióng đầu trục.", ex);
+            }
         }
     }
 }

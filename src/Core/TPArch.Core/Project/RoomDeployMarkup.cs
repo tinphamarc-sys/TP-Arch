@@ -131,6 +131,39 @@ namespace TPArch.Core.Project
         [DataMember(Name = "lastTitle", Order = 26)]
         public string LastTitle { get; set; } = null!;
 
+        /// <summary>
+        /// Ký hiệu hướng nhìn trên mặt bằng TRÍCH ĐOẠN (mặt bằng phòng) đặt kiểu riêng — ô "Chỉ bản vẽ này" của mini panel (người dùng chốt 24/11: mặc định đồng bộ mọi bản vẽ, ô
+        /// "Chỉ bản vẽ này" để đặt riêng). false = cùng mẫu với mặt bằng gốc (<see cref="ElevSymbol"/>).
+        /// </summary>
+        [DataMember(Name = "drawingElevOwn", Order = 27, EmitDefaultValue = false)]
+        public bool DrawingElevOwn { get; set; }
+
+        /// <summary>Mẫu hướng nhìn riêng của trích đoạn (khi <see cref="DrawingElevOwn"/>); rỗng = mẫu của tool.</summary>
+        [DataMember(Name = "drawingElevSymbol", Order = 28, EmitDefaultValue = false)]
+        public string DrawingElevSymbol { get; set; } = null!;
+
+        /// <summary>Bản sao mẫu riêng của trích đoạn lưu trong bản vẽ (như <see cref="ElevItem"/>).</summary>
+        [DataMember(Name = "drawingElevItem", Order = 29, EmitDefaultValue = false)]
+        public DeploySymbolItem? DrawingElevItem { get; set; }
+
+        /// <summary>Tên mặt cắt ở 4 ô ký hiệu hướng nhìn của TRÍCH ĐOẠN lần vẽ trước — đọc chữ người dùng sửa trên ký hiệu đó đúng mặt cắt (đồng bộ hai chiều).</summary>
+        [DataMember(Name = "drawingSlots", Order = 30, EmitDefaultValue = false)]
+        public List<string> DrawingSlots { get; set; } = null!;
+
+        /// <summary>
+        /// Tâm ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI lần vẽ trước, theo toạ độ lưới của bộ (= hệ toạ độ <see cref="RoomDeployInput.Room"/>) — người dùng dời ký hiệu đó
+        /// (độ dời trên giấy ÷ <see cref="DrawingElevMagnify"/>) → biết chỗ thật mới để cắt lại (R4).
+        /// </summary>
+        [DataMember(Name = "drawingElevX", Order = 31, EmitDefaultValue = false)]
+        public double DrawingElevX { get; set; }
+
+        [DataMember(Name = "drawingElevY", Order = 32, EmitDefaultValue = false)]
+        public double DrawingElevY { get; set; }
+
+        /// <summary>Hệ số phóng của mặt bằng triển khai lần vẽ trước (<see cref="RoomViewDrawing.Magnify"/>); 0 = chưa vẽ ký hiệu đó.</summary>
+        [DataMember(Name = "drawingElevMagnify", Order = 33, EmitDefaultValue = false)]
+        public double DrawingElevMagnify { get; set; }
+
         public Vector2 Elev => new Vector2(ElevX, ElevY);
 
         public Vector2 Callout => new Vector2(CalloutX, CalloutY);
@@ -141,6 +174,8 @@ namespace TPArch.Core.Project
             copy.LastSlots = LastSlots.ToList();
             copy.ElevItem = ElevItem?.Clone();
             copy.CalloutItem = CalloutItem?.Clone();
+            copy.DrawingElevItem = DrawingElevItem?.Clone();
+            copy.DrawingSlots = DrawingSlots.ToList();
             copy.Line = Line.Clone();
             return copy;
         }
@@ -174,6 +209,8 @@ namespace TPArch.Core.Project
             LastTitle ??= string.Empty;
             ElevSymbol ??= string.Empty;
             CalloutSymbol ??= string.Empty;
+            DrawingElevSymbol ??= string.Empty;
+            DrawingSlots = (DrawingSlots ?? new List<string>()).Select(s => s ?? string.Empty).ToList();
             LastSlots = (LastSlots ?? new List<string>()).Select(s => s ?? string.Empty).ToList();
             OffsetPaper = Math.Max(0, OffsetPaper);
             RadiusPaper = Math.Max(0, RadiusPaper);
@@ -193,6 +230,8 @@ namespace TPArch.Core.Project
             LastTitle = string.Empty;
             ElevSymbol = string.Empty;
             CalloutSymbol = string.Empty;
+            DrawingElevSymbol = string.Empty;
+            DrawingSlots = new List<string>();
             LastSlots = new List<string>();
             Line = new DeployLineStyle();
             HideLocal = true;
@@ -469,6 +508,44 @@ namespace TPArch.Core.Project
             markup.ElevX = at.X;
             markup.ElevY = at.Y;
             return true;
+        }
+
+        /// <summary>
+        /// Nhớ tâm ký hiệu hướng nhìn của mặt bằng triển khai <paramref name="plan"/> (toạ độ lưới của bộ) + hệ số phóng — gọi sau mỗi lần dựng hình. Hình không có ký hiệu →
+        /// <see cref="DeployMarkup.DrawingElevMagnify"/> = 0.
+        /// </summary>
+        public static void RememberDrawingElevation(DeployMarkup markup, RoomViewDrawing plan)
+        {
+            DeploySymbol? symbol = plan?.Symbols.FirstOrDefault(s => s.Source.Kind == SourceKind && s.Source.Id == ElevId);
+            if (markup is null || plan is null || symbol is null)
+            {
+                if (markup != null)
+                {
+                    markup.DrawingElevMagnify = 0;
+                }
+
+                return;
+            }
+
+            double k = plan.Magnify > 0 ? plan.Magnify : 1;
+            Vector2 at = plan.ModelOrigin + (symbol.At / k);
+            markup.DrawingElevX = at.X;
+            markup.DrawingElevY = at.Y;
+            markup.DrawingElevMagnify = k;
+        }
+
+        /// <summary>
+        /// Ký hiệu hướng nhìn trên mặt bằng triển khai bị dời <paramref name="sheetMove"/> (trên giấy, ngoài phần dời chung của cả hình) → chỗ thật mới theo toạ độ lưới của bộ
+        /// (tay cầm của mặt cắt — AGENTS.md mục 32). Chưa nhớ chỗ lần trước / dời dưới <see cref="MoveTolerance"/> → null.
+        /// </summary>
+        public static Vector2? DrawingElevationMoved(DeployMarkup markup, Vector2 sheetMove)
+        {
+            if (markup is null || !(markup.DrawingElevMagnify > 0) || sheetMove.Length <= MoveTolerance)
+            {
+                return null;
+            }
+
+            return new Vector2(markup.DrawingElevX, markup.DrawingElevY) + (sheetMove / markup.DrawingElevMagnify);
         }
 
         /// <summary>Tag 4 ô ký hiệu hướng nhìn mẫu của tool — 1 trên, 2 phải, 3 dưới, 4 trái (như mẫu người dùng gửi 08/11).</summary>
@@ -863,8 +940,11 @@ namespace TPArch.Core.Project
         /// <summary>Hệ số chèn block tự vẽ: vẽ ở tỷ lệ lúc chọn → bản vẽ tỷ lệ khác thì to / nhỏ theo.</summary>
         public static double ItemScale(DeploySymbolItem item, double scale) => item.CaptureScale > 0 && scale > 0 ? scale / item.CaptureScale : 1;
 
-        private static double ElevationSize(DeployMarkupInput input, double scale) =>
-            input.ElevItem is DeploySymbolItem item ? Math.Max(scale * 2.0, 2 * item.Radius * ItemScale(item, scale)) : 2 * DiamondHalf(scale);
+        private static double ElevationSize(DeployMarkupInput input, double scale) => ElevationSymbolSize(input.ElevItem, scale);
+
+        /// <summary>Cỡ (cạnh ô vuông bao) ký hiệu hướng nhìn ở tỷ lệ <paramref name="scale"/>: mẫu của tool hoặc ký hiệu tự vẽ <paramref name="item"/>.</summary>
+        public static double ElevationSymbolSize(DeploySymbolItem? item, double scale) =>
+            item is DeploySymbolItem custom ? Math.Max(scale * 2.0, 2 * custom.Radius * ItemScale(custom, scale)) : 2 * DiamondHalf(scale);
 
         private static string[] Normalize(string[]? slots)
         {

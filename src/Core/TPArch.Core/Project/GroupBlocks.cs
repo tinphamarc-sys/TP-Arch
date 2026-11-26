@@ -267,35 +267,7 @@ namespace TPArch.Core.Project
                 throw new ArgumentNullException(nameof(placed));
             }
 
-            GridSystem system = placed.System;
-            GridLayoutResult layout = GridLayout.Compute(system);
-            foreach (GridGroup first in system.Groups)
-            {
-                GridAxisDef? a = system.AxesOf(first.Id).FirstOrDefault();
-                if (a is null)
-                {
-                    continue;
-                }
-
-                foreach (GridGroup second in system.Groups.Where(g => g.Id != first.Id))
-                {
-                    GridAxisDef? b = system.AxesOf(second.Id).FirstOrDefault();
-                    LaidOutNode? node = b is null ? null : layout.Nodes.FirstOrDefault(n => n.AxisIds.Contains(a.Id) && n.AxisIds.Contains(b.Id));
-                    if (node != null)
-                    {
-                        return placed.ToWorld(node.Point);
-                    }
-                }
-
-                break;
-            }
-
-            if (layout.Bounds is GridBounds bounds)
-            {
-                return placed.ToWorld(bounds.Corners()[0]);
-            }
-
-            return placed.Origin;
+            return placed.FirstNode();
         }
     }
 

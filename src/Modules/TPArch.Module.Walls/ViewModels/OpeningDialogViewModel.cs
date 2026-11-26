@@ -283,13 +283,52 @@ namespace TPArch.Module.Walls.ViewModels
         public double Height
         {
             get => _height;
-            set => SetProperty(ref _height, value);
+            set
+            {
+                if (SetProperty(ref _height, value))
+                {
+                    OnPropertyChanged(nameof(TopElevation));
+                }
+            }
         }
 
         public double SillHeight
         {
             get => _sill;
-            set => SetProperty(ref _sill, value);
+            set
+            {
+                if (SetProperty(ref _sill, value))
+                {
+                    OnPropertyChanged(nameof(TopElevation));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Cao độ đỉnh cửa = bậu + chiều cao (người dùng 26/11: "cửa 1500, bậu 900 thì đỉnh là 2400") — tự tính lại khi đổi bậu / cao; gõ thẳng đỉnh → chiều cao = đỉnh − bậu
+        /// (giữ bậu).
+        /// </summary>
+        private const string TopError = "Đỉnh cửa phải cao hơn bậu.";
+
+        public double TopElevation
+        {
+            get => _sill + _height;
+            set
+            {
+                if (value - _sill > 0)
+                {
+                    Height = value - _sill;
+                    if (Error == TopError)
+                    {
+                        Error = string.Empty;
+                    }
+                }
+                else
+                {
+                    Error = TopError; // báo theo ô (không im lặng), ô trả về đỉnh đang có
+                    OnPropertyChanged(nameof(TopElevation));
+                }
+            }
         }
 
         // ---- Nhóm ký hiệu (radio)

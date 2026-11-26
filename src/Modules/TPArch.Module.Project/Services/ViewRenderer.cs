@@ -47,6 +47,9 @@ namespace TPArch.Module.Project.Services
             return restore;
         }
 
+        /// <summary>Tỷ lệ chú thích tại điểm (lệnh dùng — vd. tỷ lệ khung lúc tạo trích đoạn).</summary>
+        public double ScaleAtPoint(Vector2 point) => ScaleAt(point);
+
         /// <summary>Tỷ lệ chú thích tại điểm: lưới mặt bằng chứa điểm (tỷ lệ tầng), không có → Cài đặt.</summary>
         private double ScaleAt(Vector2 point) => GridAt(point)?.Grid.ScaleOr(LevelScales.Default(_base)) ?? LevelScales.Default(_base);
 
@@ -319,7 +322,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Thuộc tính HIỆN (ATTDEF) trên layer chữ, căn giữa hoặc chân trái.</summary>
         private void AddAttribute(BlockTableRecord block, string tag, string prompt, Vector2 at, double height, ObjectId layer, bool centered)
         {
-            var attribute = new AttributeDefinition { Tag = tag, Prompt = prompt, TextString = string.Empty, Height = height, LockPositionInBlock = true };
+            var attribute = new AttributeDefinition { Tag = tag, Prompt = prompt, TextString = string.Empty, Height = height, LockPositionInBlock = false }; // dời riêng được (24/11)
             attribute.SetDatabaseDefaults(_db);
             attribute.LayerId = layer;
             if (centered)
@@ -640,7 +643,7 @@ namespace TPArch.Module.Project.Services
 
             // Mẫu ký hiệu mặt bằng gốc tự vẽ (V4): bản vẽ chưa có block → chép từ thư viện trên máy (thiếu file → ký hiệu mẫu của tool + báo).
             List<string> markupBlocks = db.Run(tr => ViewReader.All(tr, db).RoomDeploys
-                .SelectMany(d => new[] { d.Deploy.Markup.ElevSymbol, d.Deploy.Markup.CalloutSymbol })
+                .SelectMany(d => new[] { d.Deploy.Markup.ElevSymbol, d.Deploy.Markup.CalloutSymbol, d.Deploy.Markup.DrawingElevOwn ? d.Deploy.Markup.DrawingElevSymbol : string.Empty })
                 .Where(b => !string.IsNullOrEmpty(b)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
             foreach (string block in markupBlocks)
             {
@@ -658,6 +661,14 @@ namespace TPArch.Module.Project.Services
         /// Khung khung nhìn (I7b) vẽ lại được không: bản COPY chưa đồng bộ → không (trùng mã); chữ sửa chưa quét → không; khung mặt cắt / trích
         /// đoạn bị xoay / lật / co giãn chưa quét → không (⟳ dựng thẳng lại sẽ ghi đè im lặng). Trả block reference mở để ghi, hoặc null.
         /// </summary>
+        /// <summary>Như <see cref="Writable(Transaction, Database, ObjectId, string, ref int, ref int)"/> cho MỘT khung (bảng nhỏ khung tên — B6c3).</summary>
+        internal static BlockReference? WritableFrame(Transaction tr, Database db, ObjectId id, string kind)
+        {
+            int pending = 0;
+            int copies = 0;
+            return Writable(tr, db, id, kind, ref pending, ref copies);
+        }
+
         private static BlockReference? Writable(Transaction tr, Database db, ObjectId id, string kind, ref int pending, ref int copies)
         {
             var reference = (BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true);

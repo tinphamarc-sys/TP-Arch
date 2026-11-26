@@ -86,9 +86,10 @@ namespace TPArch.Module.Project.Services
             }
 
             SheetFrame frame = SheetStorage.Sheets.Unwrap(envelope!);
+            // Chỗ so là chỗ module đã đặt lần trước (SheetFrame.Placed — 24/11), KHÔNG phải chỗ khung đang nằm: người dùng dời khung thì tool không kéo về. Chưa ghi → gọi để ghi.
             return string.Equals(frame.Paper, place.Paper, StringComparison.OrdinalIgnoreCase) && frame.Landscape == place.Landscape
                 && Math.Abs(frame.Scale - place.Scale) < 1e-6
-                && Math.Abs(reference.Position.X - place.X) < 0.5 && Math.Abs(reference.Position.Y - place.Y) < 0.5;
+                && frame.Placed && Math.Abs(frame.PlacedX - place.X) < 0.5 && Math.Abs(frame.PlacedY - place.Y) < 0.5;
         }
     }
 
@@ -116,13 +117,204 @@ namespace TPArch.Module.Project.Services
 
                 RoomDeploy deploy = found.Value.Deploy;
                 string key = found.Value.Key;
-                return new SheetContentInfo
+                var info = new SheetContentInfo
                 {
                     Title = Title(deploy, key),
                     CanAuto = true,
                     Auto = key.Length > 0 ? deploy.AutoScale && deploy.ViewSheet(key) is null : deploy.AutoScale,
+                    View = ViewId(deploy.Id, key.Length > 0 ? key : PlanKey), // hình chính của khung — không còn viền thì panel khung hiện phần riêng hình
                 };
+                return info; // phần riêng hình (tỷ lệ hình, nút mắt) ở panel VIỀN — DescribeView (26/11: tách panel khung / viền)
             });
+        }
+
+        /// <summary>
+        /// Panel VIỀN (26/11 — người dùng: "tách minitab viền"): mặt bằng phòng = Tỷ lệ hình + Tag phòng + Cos; mặt cắt = Cos + Ghi chú. Tỷ lệ hình mặt cắt chưa có (block mặt cắt
+        /// đọc ngược sửa tay theo toạ độ — phóng sẽ lệch, xem plan.md).
+        /// </summary>
+        public SheetContentInfo? DescribeView(long sheetHandle, string view)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || sheetHandle == 0 || string.IsNullOrEmpty(view))
+            {
+                return null;
+            }
+
+            return doc.ReadOnly(tr =>
+            {
+                if (!(FindView(tr, doc.Database, view) is { } hit))
+                {
+                    return null;
+                }
+
+                RoomDeploy deploy = hit.Deploy;
+                view = hit.View;
+                var info = new SheetContentInfo { Title = Title(deploy, view), View = ViewId(deploy.Id, view) };
+                if (view == PlanKey)
+                {
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.TagPart, "Tag phòng", !deploy.PartHidden(view, RoomDeployRules.TagPart)));
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.LevelPart, "Cos", !deploy.PartHidden(view, RoomDeployRules.LevelPart)));
+                    info.CanViewScale = true; // R3b: tỷ lệ hình riêng (phóng như trích đoạn)
+                    info.ViewScale = deploy.DetailScale(view);
+                }
+                else if (deploy.Elevations.Any(e => e.Name == view))
+                {
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.LevelPart, "Cos", !deploy.PartHidden(view, RoomDeployRules.LevelPart)));
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.NotePart, "Ghi chú", !deploy.PartHidden(view, RoomDeployRules.NotePart)));
+                }
+                else
+                {
+                    return null;
+                }
+
+                return info;
+            });
+        }
+
+        /// <summary>Mã hình của viền (thẻ nguồn <see cref="RoomDeployRules.BorderSourceKind"/>, <c>tag.View</c>); không phải viền → rỗng. Chỉ đọc.</summary>
+        public string BorderView(long entityHandle)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || entityHandle == 0)
+            {
+                return string.Empty;
+            }
+
+            Database db = doc.Database;
+            return doc.ReadOnly(tr =>
+                db.TryGetObjectId(new Handle(entityHandle), out ObjectId id) && !id.IsErased
+                && tr.GetObject(id, OpenMode.ForRead) is Curve curve
+                && DeployRepresentation.Read(curve) is DeployTag tag && tag.SourceKind == RoomDeployRules.BorderSourceKind
+                    ? ViewId(tag.DeployId, tag.View ?? string.Empty)
+                    : string.Empty);
+        }
+
+        /// <summary>Viền trích đoạn mặt bằng của bộ (nét có thẻ nguồn <see cref="RoomDeployRules.BorderSourceKind"/> — 24/11). Chỉ đọc (OpenCloseTransaction, không khóa).</summary>
+        public bool IsViewBorder(long entityHandle) => BorderView(entityHandle).Length > 0;
+
+        /// <summary>Khóa hình mặt bằng phòng của bộ (<c>RoomViewDrawing.Key</c> của mặt bằng chính).</summary>
+        private const string PlanKey = "plan";
+
+        /// <summary>Nút mắt trên mini panel khung / viền mặt bằng phòng (R3): ẩn / hiện tag phòng hoặc cos của RIÊNG hình này, vẽ lại bộ.</summary>
+        public SheetContentResult? Toggle(long sheetHandle, string view, string id, bool on)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || sheetHandle == 0)
+            {
+                return null;
+            }
+
+            Database db = doc.Database;
+            ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            string? deployId = null;
+            bool owned = false;
+            string text = string.Empty;
+            var warnings = new List<string>();
+            db.Run(tr =>
+            {
+                // Bộ + hình theo VIỀN (mã bộ trong mã hình), không theo khung chứa viền (25/11 mục 29: hình bộ này có thể bị dời sang khung bộ khác).
+                if (!(FindView(tr, db, view) is { } hit))
+                {
+                    return;
+                }
+
+                owned = true;
+                RoomDeploy deploy = hit.Deploy;
+                string key = hit.View;
+                if (!deploy.SetPartHidden(key, id, !on))
+                {
+                    return;
+                }
+
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.AnchorId, OpenMode.ForWrite), deploy);
+                warnings.AddRange(renderer.Warnings.Distinct());
+                SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
+                if (!ok)
+                {
+                    text = Title(deploy, key) + " — chưa vẽ lại được bộ";
+                    return;
+                }
+
+                deployId = deploy.Id;
+                string part = id == RoomDeployRules.TagPart ? "tag phòng" : id == RoomDeployRules.NotePart ? "ghi chú" : "cos";
+                text = Title(deploy, key) + ": " + (on ? "hiện " : "ẩn ") + part;
+            });
+
+            if (!owned)
+            {
+                return null;
+            }
+
+            if (deployId is null)
+            {
+                return new SheetContentResult { Message = text, Warning = text.Length > 0 };
+            }
+
+            DeploySheetSync.Sync(db, new[] { deployId });
+            return new SheetContentResult { Message = text + (warnings.Count > 0 ? " — " + warnings[0] : string.Empty), Warning = warnings.Count > 0 };
+        }
+
+        /// <summary>Tỷ lệ hình của mặt bằng phòng (R3b — phóng như trích đoạn): hình dựng ở tỷ lệ này, phóng theo tỷ lệ khung; 0 = theo khung. Vẽ lại bộ (viền theo cỡ mới).</summary>
+        public SheetContentResult? SetViewScale(long sheetHandle, string view, double scale)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || sheetHandle == 0)
+            {
+                return null;
+            }
+
+            Database db = doc.Database;
+            ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            string? deployId = null;
+            bool owned = false;
+            string text = string.Empty;
+            var warnings = new List<string>();
+            db.Run(tr =>
+            {
+                if (!(FindView(tr, db, view) is { } hit) || hit.View != PlanKey) // tỷ lệ hình: hiện chỉ mặt bằng phòng
+                {
+                    return;
+                }
+
+                owned = true;
+                RoomDeploy deploy = hit.Deploy;
+                if (Math.Abs(deploy.DetailScale(PlanKey) - Math.Max(0, scale)) < 1e-9)
+                {
+                    return;
+                }
+
+                deploy.KeepOtherSheets(PlanKey); // khung các hình khác giữ khổ / tỷ lệ đang có (mục 29)
+                deploy.SetDetailScale(PlanKey, scale);
+
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.AnchorId, OpenMode.ForWrite), deploy, discardBorder: true); // đổi cỡ hình: viền theo cỡ mới
+                warnings.AddRange(renderer.Warnings.Distinct());
+                SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
+                if (!ok)
+                {
+                    text = Title(deploy, PlanKey) + " — chưa vẽ lại được bộ";
+                    return;
+                }
+
+                deployId = deploy.Id;
+                text = Title(deploy, PlanKey) + (scale > 0 ? " — tỷ lệ hình 1:" + scale.ToString("0.##", CultureInfo.InvariantCulture) : " — tỷ lệ hình theo khung");
+            });
+
+            if (!owned)
+            {
+                return null;
+            }
+
+            if (deployId is null)
+            {
+                return new SheetContentResult { Message = text, Warning = text.Length > 0 };
+            }
+
+            DeploySheetSync.Sync(db, new[] { deployId });
+            return new SheetContentResult { Message = text + (warnings.Count > 0 ? " — " + warnings[0] : string.Empty), Warning = warnings.Count > 0 };
         }
 
         public SheetContentResult? Apply(long sheetHandle, string paper, bool landscape, double scale, bool auto)
@@ -153,7 +345,8 @@ namespace TPArch.Module.Project.Services
                 string key = hit.Value.Item.Key;
                 if (key.Length > 0)
                 {
-                    // Mỗi hình một khung: khổ / tỷ lệ riêng của hình (B6b) — "Tự" = theo bộ.
+                    // Mỗi hình một khung: khổ / tỷ lệ riêng của hình (B6b) — "Tự" = theo bộ. Khung khác giữ nguyên khổ / tỷ lệ đang có (24/11 — không vẽ lại làm lệch khung).
+                    deploy.KeepOtherSheets(key);
                     deploy.ViewSheets.RemoveAll(v => v.Key == key);
                     if (!auto)
                     {
@@ -173,7 +366,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.Value.AnchorId, OpenMode.ForWrite), deploy);
+                bool ok = renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(hit.Value.AnchorId, OpenMode.ForWrite), deploy, discardBorder: true); // đổi tỷ lệ: viền theo cỡ mới
                 warnings.AddRange(renderer.Warnings.Distinct());
                 SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                 if (!ok)
@@ -223,6 +416,31 @@ namespace TPArch.Module.Project.Services
                 if (deploy.SheetHandle == sheetHandle && deploy.SheetHandles.Count == 0)
                 {
                     return (id, (deploy, string.Empty));
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Mã hình cho module Bộ bản vẽ: "&lt;mã bộ&gt;|&lt;hình&gt;".</summary>
+        private static string ViewId(string deployId, string view) => (deployId ?? string.Empty) + "|" + (view ?? string.Empty);
+
+        /// <summary>Bộ + neo + hình theo mã hình <see cref="ViewId"/>; không có → null.</summary>
+        private static (ObjectId AnchorId, RoomDeploy Deploy, string View)? FindView(Transaction tr, Database db, string viewId)
+        {
+            int bar = (viewId ?? string.Empty).IndexOf('|');
+            if (bar <= 0 || bar >= viewId!.Length - 1)
+            {
+                return null;
+            }
+
+            string deployId = viewId.Substring(0, bar);
+            string view = viewId.Substring(bar + 1);
+            foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
+            {
+                if (deploy.Id == deployId && (view == PlanKey || deploy.Elevations.Any(e => e.Name == view)))
+                {
+                    return (id, deploy, view);
                 }
             }
 

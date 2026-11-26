@@ -48,7 +48,10 @@ namespace TPArch.Core.Project
 
         public double Top { get; }
 
-        public SolidOpening Map(Func<Vector2, Vector2> map) => new SolidOpening(map(A), map(B), Bottom, Top);
+        /// <summary>Id cửa trong tường (<c>WallOpening.Id</c>) — mặt cắt phòng vẽ khung / kính / cánh theo loại cửa (25/11). Rỗng = không rõ.</summary>
+        public string Id { get; set; } = string.Empty;
+
+        public SolidOpening Map(Func<Vector2, Vector2> map) => new SolidOpening(map(A), map(B), Bottom, Top) { Id = Id };
     }
 
     /// <summary>
@@ -399,8 +402,11 @@ namespace TPArch.Core.Project
             return result;
         }
 
-        /// <summary>Khoảng cao độ của các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng.</summary>
-        private static IEnumerable<(double Lo, double Hi)> OpeningsAt(SectionSolid solid, Vector2 point)
+        /// <summary>Khoảng cao độ của các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng — mặt cắt hở tường ở cửa (cả mặt cắt phòng, 24/11).</summary>
+        public static IEnumerable<(double Lo, double Hi)> OpeningsAt(SectionSolid solid, Vector2 point) => OpeningsHit(solid, point).Select(o => (o.Bottom, o.Top));
+
+        /// <summary>Các lỗ mở mà điểm <paramref name="point"/> (trên đường cắt) nằm trong bề rộng — kèm Id cửa.</summary>
+        public static IEnumerable<SolidOpening> OpeningsHit(SectionSolid solid, Vector2 point)
         {
             foreach (SolidOpening opening in solid.Openings)
             {
@@ -414,7 +420,7 @@ namespace TPArch.Core.Project
                 double t = (point - opening.A).Dot(ab) / len2;
                 if (t > 0 && t < 1)
                 {
-                    yield return (opening.Bottom, opening.Top);
+                    yield return opening;
                 }
             }
         }
@@ -541,7 +547,25 @@ namespace TPArch.Core.Project
         /// Tường: mỗi đoạn thẳng một khối (bốn góc mặt lõi trái / phải, đã vát góc nối), lỗ mở theo station dọc đường vẽ. Đoạn cung (G5): mỗi dây
         /// cung một khối mang khóa cung (<see cref="SectionSolid.Arc"/>).
         /// </summary>
-        public static List<SectionSolid> FromWall(Wall wall)
+        /// <summary>
+        /// Khối đứng của tường TÍNH CẢ LỚP VỮA (trát) hai mặt — dùng cho dim: tường có vữa thì dim tới mặt vữa, không tới lõi (người dùng 24/11, AGENTS.md mục 30). Không trát →
+        /// như <see cref="FromWall"/>.
+        /// </summary>
+        public static List<SectionSolid> FromWallFinished(Wall wall)
+        {
+            if (wall is null)
+            {
+                return new List<SectionSolid>();
+            }
+
+            var layout = new TPArch.Core.Walls.WallLayout(wall, useJoins: false);
+            return FromWall(wall, layout.LeftFinish, -layout.RightFinish);
+        }
+
+        public static List<SectionSolid> FromWall(Wall wall) => FromWall(wall, wall?.LeftFaceOffset ?? 0, (wall?.Thickness ?? 0) - (wall?.LeftFaceOffset ?? 0));
+
+        /// <summary>Khối đứng giữa mặt trái (dời <paramref name="left"/>) và mặt phải (dời −<paramref name="right"/>) so với đường tường.</summary>
+        private static List<SectionSolid> FromWall(Wall wall, double left, double right)
         {
             var result = new List<SectionSolid>();
             if (wall is null || wall.Thickness <= 0 || wall.Height <= 0)
@@ -555,9 +579,7 @@ namespace TPArch.Core.Project
                 return result;
             }
 
-            double t = wall.Thickness;
-            double left = wall.LeftFaceOffset;
-            double right = t - left;
+            double t = left + right;
             double miter = 4 * t;
             List<Vector2> leftEdge = Polyline2.Offset(path, wall.Closed, left, miter);
             List<Vector2> rightEdge = Polyline2.Offset(path, wall.Closed, -right, miter);
@@ -602,7 +624,7 @@ namespace TPArch.Core.Project
                         segment.Start + (dir * (a - s0)) + axisShift,
                         segment.Start + (dir * (b - s0)) + axisShift,
                         ob,
-                        Math.Min(top, ob + opening.Height)));
+                        Math.Min(top, ob + opening.Height)) { Id = opening.Id ?? string.Empty });
                 }
 
                 var footprint = new List<Vector2> { rightEdge[k], rightEdge[k1], leftEdge[k1], leftEdge[k] };

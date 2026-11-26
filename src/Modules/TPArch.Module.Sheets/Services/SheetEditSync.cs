@@ -23,13 +23,51 @@ namespace TPArch.Module.Sheets.Services
             {
                 if (Fingerprints.Read(tr, reference) is BimFingerprint stored
                     && (stored.Handle != reference.Handle.Value
-                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0))
+                        || ToolBlocks.RelevantChanges(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Count > 0
+                        || ScaleEdit(tr, reference, stored) != null))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Khung người dùng đổi Scale bằng lệnh AutoCAD (Properties Scale X, SCALE) — 23/11: Scale = tỷ lệ khung → tỷ lệ mới (đổi qua đúng đường của bảng nhỏ: hình bên trong vẽ lại
+        /// theo). Trả (handle, khổ, hướng, tỷ lệ mới) từng khung.
+        /// </summary>
+        public static List<(long Handle, string Id, string Paper, bool Landscape, double Scale)> ScaleEdits(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var result = new List<(long, string, string, bool, double)>();
+            foreach (BlockReference reference in Sheets(tr, db, scope))
+            {
+                if (Fingerprints.Read(tr, reference) is BimFingerprint stored && ScaleEdit(tr, reference, stored) is (string id, string paper, bool landscape, double scale))
+                {
+                    result.Add((reference.Handle.Value, id, paper, landscape, scale));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Khung có Scale sửa tay chưa đồng bộ (= tỷ lệ mới) — vẽ lại hàng loạt không được đặt Scale về cũ im lặng (ADR-0011 nguyên tắc 4).</summary>
+        public static bool HasScaleEdit(Transaction tr, BlockReference reference) =>
+            Fingerprints.Read(tr, reference) is BimFingerprint stored && ScaleEdit(tr, reference, stored) != null;
+
+        private static (string Id, string Paper, bool Landscape, double Scale)? ScaleEdit(Transaction tr, BlockReference reference, BimFingerprint stored)
+        {
+            if (stored.Handle != reference.Handle.Value
+                || !ChangeScanner.Diff(stored, Fingerprints.Capture(tr, reference, stored.BimId, stored.Kind)).Any(f => f.Field == ChangeFields.Scale)
+                || !(EnvelopeStore.Read(tr, reference) is DataEnvelope envelope) || !SheetStorage.IsSheet(envelope))
+            {
+                return null;
+            }
+
+            SheetFrame frame = SheetStorage.Sheets.Unwrap(envelope);
+            string blockName = ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Name;
+            double scale = SheetObjects.ScaleFromInsert(blockName, frame.Scale, reference.ScaleFactors.X);
+            return scale > 0 && Math.Abs(scale - frame.Scale) > 1e-6 ? (frame.Id, frame.Paper, frame.Landscape, scale) : ((string, string, bool, double)?)null;
         }
 
         /// <summary>Sửa của các khung trong phạm vi: mã khung → trường đã đổi; handle các khung đã xét.</summary>

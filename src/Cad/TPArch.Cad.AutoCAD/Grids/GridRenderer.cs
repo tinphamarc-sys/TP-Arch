@@ -58,6 +58,7 @@ namespace TPArch.Cad.AutoCAD.Grids
                 ? _tr.AppendTo((BlockTableRecord)_tr.GetObject(space, OpenMode.ForWrite), reference)
                 : _tr.AppendToCurrentSpace(_db, reference);
             reference.SetByLayer();
+            PlaceAnchor(reference, grid);
             WriteAnchor(reference, bimId, grid, RenderAxes(reference, bimId, grid, new Dictionary<string, long>()));
             return id;
         }
@@ -73,10 +74,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             Dictionary<string, long> stored = StoredAxisRefs(reference);
             // Bản chép lồng trong khung nhìn (trích đoạn, kịch bản) phải giữ block cũ tới khi khung nhìn vẽ lại → Prepare tạo block mới nếu còn người dùng.
             ToolBlocks.Prepare(_tr, _db, reference, GridObjects.BlockName(bimId), GridObjects.BlockPrefix, Comment);
-            reference.Normal = Vector3d.ZAxis;
-            reference.Position = Point3d.Origin;
-            reference.Rotation = 0;
-            reference.ScaleFactors = new Scale3d(1);
+            PlaceAnchor(reference, grid);
             ToolBlocks.SetAttributes(_tr, reference, new Dictionary<string, string>()); // bản vẽ cũ: bỏ thuộc tính bóng TRUC_… trên neo
             WriteAnchor(reference, bimId, grid, RenderAxes(reference, bimId, grid, stored));
             reference.RecordGraphicsModified(true);
@@ -200,9 +198,26 @@ namespace TPArch.Cad.AutoCAD.Grids
             }
         }
 
+        /// <summary>
+        /// Neo đặt tại điểm đặt hệ trục = giao 2 trục đầu (vd. 1-A — người dùng 26/11), xoay theo góc lưới, tỷ lệ 1: grip điểm chèn (Ctrl+A, block nhóm Hệ trục mở BEDIT)
+        /// nằm đúng nút 1-A, không ở gốc toạ độ. Tư thế ghi vào dữ liệu (<see cref="PlacedGrid.AnchorPose"/>) để <see cref="GridReader"/> đo độ dời.
+        /// </summary>
+        private static void PlaceAnchor(BlockReference reference, PlacedGrid grid)
+        {
+            reference.Normal = Vector3d.ZAxis;
+            reference.Position = grid.FirstNode().ToPoint3d();
+            reference.Rotation = grid.Angle;
+            reference.ScaleFactors = new Scale3d(1);
+        }
+
         private void WriteAnchor(BlockReference reference, string bimId, PlacedGrid grid, Dictionary<string, long> axisRefs)
         {
-            var data = new PlacedGrid(grid.System.Clone(), grid.OriginX, grid.OriginY, grid.Angle) { AxisRefs = axisRefs, Scale = grid.Scale };
+            var data = new PlacedGrid(grid.System.Clone(), grid.OriginX, grid.OriginY, grid.Angle)
+            {
+                AxisRefs = axisRefs,
+                Scale = grid.Scale,
+                AnchorPose = new List<double> { reference.Position.X, reference.Position.Y, reference.Rotation },
+            };
             EnvelopeStore.Write(_tr, reference, PlacedGridStorage.Serializer.Wrap(data));
             Fingerprints.Stamp(_tr, reference, bimId, BimKinds.Grid);
         }
@@ -544,14 +559,48 @@ namespace TPArch.Cad.AutoCAD.Grids
                 return null; // dữ liệu hỏng / bản TP-Arch mới hơn: bỏ block này, không làm hỏng cả lệnh
             }
 
-            Matrix3d transform = reference.BlockTransform;
-            return transform.IsEqualTo(Matrix3d.Identity)
+            Matrix3d transform = Shift(reference, grid);
+            return transform.IsEqualTo(Matrix3d.Identity, new Autodesk.AutoCAD.Geometry.Tolerance(1e-9, 1e-6))
                 ? grid
                 : grid.Transform(p =>
                 {
                     Point3d q = new Point3d(p.X, p.Y, 0).TransformBy(transform);
                     return new Vector2(q.X, q.Y);
                 });
+        }
+
+        /// <summary>
+        /// Dữ liệu chỗ đặt lưu trên neo, KHÔNG gộp độ dời của neo (chỗ đặt lúc tool ghi — các block trục được đóng vân tay theo chỗ này). Đồng bộ sau MOVE so trục với
+        /// chỗ này (Ctrl+A dời cả neo lẫn trục không bị cộng hai lần).
+        /// </summary>
+        public static PlacedGrid? TryReadStored(Transaction tr, DBObject obj)
+        {
+            if (!(obj is BlockReference reference) || !(EnvelopeStore.Read(tr, reference) is DataEnvelope envelope) || !GridStorage.IsGrid(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return PlacedGridStorage.Serializer.Unwrap(envelope);
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Độ dời của neo so với tư thế lúc tool ghi (<see cref="PlacedGrid.AnchorPose"/>; bản vẽ cũ: gốc toạ độ, góc 0).</summary>
+        private static Matrix3d Shift(BlockReference reference, PlacedGrid grid)
+        {
+            List<double>? pose = grid.AnchorPose;
+            if (pose is null || pose.Count < 3)
+            {
+                return reference.BlockTransform;
+            }
+
+            Matrix3d written = Matrix3d.Displacement(new Vector3d(pose[0], pose[1], 0)) * Matrix3d.Rotation(pose[2], Vector3d.ZAxis, Point3d.Origin);
+            return reference.BlockTransform * written.Inverse();
         }
 
         /// <summary>Mọi lưới trục trong không gian hiện tại (để chọn lưới khi mở form).</summary>

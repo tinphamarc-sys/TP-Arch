@@ -140,6 +140,7 @@ namespace TPArch.Module.Project.Commands
             List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
             (ObjectId Id, RoomDeploy Deploy) found = default;
             string source = string.Empty;
+            BlockReference? drawingSymbol = null; // ký hiệu hướng nhìn trên TRÍCH ĐOẠN (cùng chức năng Tab — AGENTS.md mục 31)
             foreach (ObjectId id in picked.Where(i => !i.IsErased))
             {
                 if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity))
@@ -153,6 +154,11 @@ namespace TPArch.Module.Project.Commands
                 if (!found.Id.IsNull)
                 {
                     source = tag?.SourceId ?? string.Empty;
+                    if (tag != null && tag.SourceId == DeployMarkupRules.ElevId && tag.View != DeployMarkupRules.ViewKey)
+                    {
+                        drawingSymbol = entity as BlockReference;
+                    }
+
                     break;
                 }
             }
@@ -161,6 +167,10 @@ namespace TPArch.Module.Project.Commands
             {
                 found = deploys.FirstOrDefault(d => d.Id.Handle.Value == panelAnchors[0]);
                 source = panelKind;
+                if (!found.Id.IsNull && ProjectRuntime.MarkupPanel?.InDrawing == true && panelKind == DeployMarkupRules.ElevId)
+                {
+                    drawingSymbol = DrawingElevSymbol(tr, db, found.Deploy); // panel mở từ ký hiệu trên trích đoạn → Tab theo chính ký hiệu đó
+                }
             }
 
             if (found.Id.IsNull)
@@ -171,7 +181,7 @@ namespace TPArch.Module.Project.Commands
             RoomDeploy deploy = found.Deploy;
             if (source == DeployMarkupRules.ElevId)
             {
-                return SectionTarget(tr, db, deploy, back, cursor);
+                return SectionTarget(tr, db, deploy, back, cursor, drawingSymbol);
             }
             if (back)
             {
@@ -243,18 +253,45 @@ namespace TPArch.Module.Project.Commands
         /// Ký hiệu hướng nhìn (người dùng chốt 10/11 — "ô mặt cắt gần con trỏ"): đến = hình mặt cắt của ô A / B / C / D dưới con trỏ (tên mặt cắt lần vẽ trước
         /// <see cref="DeployMarkup.LastSlots"/> → nét của hình có thẻ View = tên đó); về = ký hiệu hướng nhìn + nét đứt bao phòng.
         /// </summary>
-        private static (Vector2 Min, Vector2 Max, string Label, string Kind)? SectionTarget(Transaction tr, Database db, RoomDeploy deploy, bool back, Vector2? cursor)
+        /// <summary>Ký hiệu hướng nhìn trên mặt bằng trích đoạn của bộ; không có → null. Chỉ đọc.</summary>
+        private static BlockReference? DrawingElevSymbol(Transaction tr, Database db, RoomDeploy deploy)
+        {
+            foreach (long handle in deploy.Handles)
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference reference
+                    && DeployRepresentation.Read(reference) is DeployTag tag && tag.SourceKind == DeployMarkupRules.SourceKind && tag.SourceId == DeployMarkupRules.ElevId
+                    && tag.View != DeployMarkupRules.ViewKey)
+                {
+                    return reference;
+                }
+            }
+
+            return null;
+        }
+
+        /// <param name="drawingSymbol">Ký hiệu đang chọn nằm trên mặt bằng TRÍCH ĐOẠN → dùng chính nó (ô theo <see cref="DeployMarkup.DrawingSlots"/>), về = chính nó.</param>
+        private static (Vector2 Min, Vector2 Max, string Label, string Kind)? SectionTarget(Transaction tr, Database db, RoomDeploy deploy, bool back, Vector2? cursor,
+            BlockReference? drawingSymbol = null)
         {
             var markup = new List<ObjectId>();
             BlockReference? symbol = null;
+            if (drawingSymbol != null)
+            {
+                markup.Add(drawingSymbol.ObjectId);
+                symbol = drawingSymbol;
+            }
+
             foreach (long handle in deploy.Handles)
             {
                 if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity
                     && DeployRepresentation.Read(entity) is DeployTag tag && tag.View == DeployMarkupRules.ViewKey
                     && (tag.SourceId == DeployMarkupRules.ElevId || tag.SourceId == DeployMarkupRules.BoxId))
                 {
-                    markup.Add(id);
-                    symbol ??= tag.SourceId == DeployMarkupRules.ElevId ? entity as BlockReference : null;
+                    if (drawingSymbol is null)
+                    {
+                        markup.Add(id);
+                        symbol ??= tag.SourceId == DeployMarkupRules.ElevId ? entity as BlockReference : null;
+                    }
                 }
             }
 
@@ -282,7 +319,8 @@ namespace TPArch.Module.Project.Commands
                 return (Vector2.Zero, Vector2.Zero, "Rê chuột vào ô A / B / C / D của ký hiệu rồi nhấn Tab", GotoNone);
             }
 
-            string name = slot < deploy.Markup.LastSlots.Count ? deploy.Markup.LastSlots[slot] : string.Empty;
+            List<string> names = drawingSymbol != null ? deploy.Markup.DrawingSlots : deploy.Markup.LastSlots;
+            string name = slot < names.Count ? names[slot] : string.Empty;
             if (name.Length == 0)
             {
                 return (Vector2.Zero, Vector2.Zero, $"Ô {DeployMarkupRules.SlotNames[slot].ToLowerInvariant()} không có mặt cắt", GotoNone);

@@ -55,6 +55,20 @@ namespace TPArch.Core.Sheets
         [DataMember(Name = "date", Order = 9)]
         public string Date { get; set; } = null!;
 
+        /// <summary>
+        /// Có <see cref="PlacedX"/> / <see cref="PlacedY"/>: góc trái dưới mà module sở hữu hình đặt khung lần gần nhất (bộ triển khai, mặt bằng… — <c>ISheetPlacer</c>). Khung đang
+        /// nằm chỗ khác = người dùng đã dời → module đặt lại thì GIỮ độ lệch đó (người dùng 24/11: tự do dời khung, tool không kéo về). Trường THÊM, tùy chọn: dữ liệu cũ đọc ra
+        /// false; vẫn schema 1 — tăng lên 2 thì bản TP-Arch đã cài (chưa cập nhật) không đọc được khung nữa.
+        /// </summary>
+        [DataMember(Name = "placed", Order = 10, EmitDefaultValue = false)]
+        public bool Placed { get; set; }
+
+        [DataMember(Name = "placedX", Order = 11, EmitDefaultValue = false)]
+        public double PlacedX { get; set; }
+
+        [DataMember(Name = "placedY", Order = 12, EmitDefaultValue = false)]
+        public double PlacedY { get; set; }
+
         public SheetFrame Clone() => (SheetFrame)MemberwiseClone();
 
         [OnDeserializing]
@@ -129,6 +143,43 @@ namespace TPArch.Core.Sheets
     /// <summary>Quy tắc bộ bản vẽ (thuần, có test <c>SheetRulesTests</c>).</summary>
     public static class SheetRules
     {
+        /// <summary>
+        /// Chỗ đặt khung khi module sở hữu hình muốn khung ở <paramref name="want"/> (người dùng 24/11: "tự do move … kể cả khung tên, không được khóa hoặc tự phục hồi"; "move cả
+        /// mặt bằng trích đoạn thì khung bản vẽ tự động move theo" — không muốn):
+        /// <list type="bullet">
+        /// <item>khung KHÔNG đổi cỡ (<paramref name="resized"/> = false — cùng khổ / hướng / tỷ lệ): khung ĐỨNG YÊN, dù hình đã dời hay khung đã bị người dùng dời;</item>
+        /// <item>khung đổi cỡ: đặt theo hình, giữ độ lệch người dùng đã tạo so với chỗ module đặt lần trước (<see cref="SheetFrame.PlacedX"/> / <see cref="SheetFrame.PlacedY"/>);
+        /// chưa ghi chỗ đặt (bản vẽ trước 24/11) → đúng chỗ muốn.</item>
+        /// </list>
+        /// Luôn ghi <paramref name="want"/> làm chỗ đặt mới (lệch dưới 0,5 coi như không dời).
+        /// </summary>
+        public static Vector2 PlaceKeepingUserOffset(SheetFrame frame, Vector2 current, Vector2 want, bool resized = true)
+        {
+            if (frame is null)
+            {
+                throw new ArgumentNullException(nameof(frame));
+            }
+
+            Vector2 target = want;
+            if (!resized)
+            {
+                target = current;
+            }
+            else if (frame.Placed)
+            {
+                Vector2 offset = current - new Vector2(frame.PlacedX, frame.PlacedY);
+                if (offset.Length >= 0.5)
+                {
+                    target = want + offset;
+                }
+            }
+
+            frame.Placed = true;
+            frame.PlacedX = want.X;
+            frame.PlacedY = want.Y;
+            return target;
+        }
+
         /// <summary>Nhóm bản vẽ theo thứ tự đánh số, kèm tiền tố số hiệu.</summary>
         public static readonly IReadOnlyList<(string Name, string Prefix)> Groups = new[]
         {
@@ -243,6 +294,22 @@ namespace TPArch.Core.Sheets
 
             (group[index].SortIndex, group[target].SortIndex) = (group[target].SortIndex, group[index].SortIndex);
             return true;
+        }
+
+        /// <summary>
+        /// Khung + khung tên vẽ CỠ GIẤY (mm, tỷ lệ 1) — hình của block khung dùng chung (bản chèn Scale = tỷ lệ, 23/11). Hình <see cref="Frame"/> ở tỷ lệ s = hình này × s
+        /// (mọi kích thước tỉ lệ thuận với tỷ lệ). Giá trị ô (TY_LE…) lấy từ <see cref="Frame"/> của khung thật, không từ hình này.
+        /// </summary>
+        public static SheetDrawing PaperFrame(SheetFrame sheet, TitleInfo info)
+        {
+            if (sheet is null)
+            {
+                throw new ArgumentNullException(nameof(sheet));
+            }
+
+            SheetFrame paper = JsonCodec.Deserialize<SheetFrame>(JsonCodec.Serialize(sheet));
+            paper.Scale = 1;
+            return Frame(paper, info);
         }
 
         /// <summary>

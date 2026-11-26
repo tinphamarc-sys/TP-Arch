@@ -158,6 +158,13 @@ namespace TPArch.Module.Project.Commands
 
                 deploy.RoomId = result.Room.Id;
 
+                // Tầng chưa có dầm → dầm thật theo trục lưới qua phòng (24/11), trước khi cắt mặt cắt; mỗi bộ một lần.
+                if (!deploy.AutoBeams && ProjectRuntime.Host?.GetService<IBeamBuilder>() is IBeamBuilder beams
+                    && DeployBeams.Ensure(beams, new[] { result.Room.Points }, source.Input.WallMargin, result.Room.LevelId ?? string.Empty, warnings))
+                {
+                    deploy.AutoBeams = true;
+                }
+
                 // 2. Khung triển khai: sửa tại chỗ hoặc tạo mới (+ khung bản vẽ).
                 if (!target.Frame.IsNull)
                 {
@@ -550,9 +557,9 @@ namespace TPArch.Module.Project.Commands
             bool landscape = fit?.PlaceLandscape ?? true;
             if (fit != null && !perView && !fit.Fits)
             {
-                warnings.Add(fit.SuggestedPaper.Length > 0
-                    ? $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — đặt khung {paper} {(landscape ? "ngang" : "dọc")} để không đè hình (đổi khổ / tick Tự ở bảng rồi Cập nhật nếu cần)."
-                    : $"Bộ triển khai lớn hơn khổ A0 ở 1:{scale:0} — đổi tỷ lệ của bộ.");
+                warnings.Add(fit.SuggestedPaper.Length == 0 ? $"Bộ triển khai lớn hơn khổ A0 ở 1:{scale:0} — đổi tỷ lệ của bộ."
+                    : fit.KeepChosen ? $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — hình tràn khung, nên chọn {fit.SuggestedPaper} {(fit.SuggestedLandscape ? "ngang" : "dọc")}."
+                    : $"Khổ {fit.Paper} không đủ ở 1:{scale:0} — đặt khung {paper} {(landscape ? "ngang" : "dọc")} để không đè hình (đổi khổ / tick Tự ở bảng rồi Cập nhật nếu cần).");
             }
 
             string message = perView

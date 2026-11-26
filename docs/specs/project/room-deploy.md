@@ -356,7 +356,7 @@ theo đúng quy trình đó, để người không có tool xem / sửa dễ: s�
    trống → rút từ tên dự án: không dấu, hoa, bỏ khoảng trắng). `{VITRI}`: MBT1, MBT2… (mặt bằng tầng theo tên tầng), MCA-P1 (mặt cắt A phòng P1), MĐ… `{NHOM}`: TUONG,
    TRUC, VATDUNG. Chữ không dấu.
 5. **Trích đoạn = XCLIP 3 block theo đường bao nét đứt bo góc**. Từ mặt ngoài tường ra: đường bao cách 1d (**chỉnh được ở mini panel nét đứt hiện có**) → lớp dim 1
-   cách thêm 1d → mỗi lớp dim sau +1d → bóng trục cách lớp dim ngoài cùng 1d. d = dimspace theo tỷ lệ (7 mm giấy). Chỉ có dim phía có nội dung. Wipeout không dùng
+   cách thêm 1d → mỗi lớp dim sau +1d → bóng trục cách lớp dim ngoài cùng 1d (24/11: ½d — câu 10 mục B6c). d = dimspace theo tỷ lệ (7 mm giấy). Chỉ có dim phía có nội dung. Wipeout không dùng
    (chỉ che, không cắt).
 6. **Tỷ lệ + khổ giấy tool tự chọn** theo trích đoạn — ưu tiên mặt bằng và mặt cắt / mặt đứng của phòng cùng tỷ lệ (dãy 1/20, 1/25, 1/30, 1/50, 1/75, 1/100);
    **bấm khung tên → mini panel đổi khổ giấy / tỷ lệ** riêng từng bản vẽ.
@@ -544,6 +544,282 @@ Chặng con:
    chính (hình vẫn giữa khung). Khung chỉ có trích đoạn → tỷ lệ khung = tỷ lệ mặt bằng lúc tạo trích đoạn (độ phóng tính lại).
 5. **Không có ô "Tự"** cho khung mặt bằng tầng / kịch bản / mặt cắt — Khổ / Hướng / Tỷ lệ luôn sáng; hình không vừa khổ → dòng nhắc vàng
    (có icon: "Không vừa khổ — chọn A2 hoặc 1:75"), không tự đổi.
+6. **Tự do đổi khổ / tỷ lệ, chỉ cảnh báo** (người dùng chốt 23/11, kèm ảnh khung bộ triển khai: "cho phép người dùng có thể tự do chuyển đổi khổ, tỷ lệ, cho dù khung
+   tên bị dính, chỉ hiện cảnh báo chứ không được tự nghiêm cấm") — áp cho MỌI khung (bộ triển khai, mặt bằng tầng, kịch bản, mặt cắt, trích đoạn, khung thường):
+   - khổ / tỷ lệ người dùng chọn (bỏ "Tự", khổ riêng của một hình) được giữ ĐÚNG kể cả khi hình tràn / đè khung tên — chỉ báo vàng "không vừa khổ … nên chọn A2"; chỉ khi
+     tick "Tự" tool mới tự chọn khổ (thay quyết định 03/11 "khổ chọn không đủ → khung dùng khổ lớn hơn" cho khổ người dùng tự chọn);
+   - khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ: KHÔNG chặn nữa — trong lệnh đổi ở bảng nhỏ (`TPA_SHEET_SETUP`) tool NHẬN chữ sửa trước (như TPA_SHEET_SYNC /
+     TPA_SYMBOL_SYNC cho riêng đối tượng đó, không ghi đè im lặng) rồi đổi, kèm câu "đã nhận chữ sửa tay …". Lệnh tự chạy (⟳, đồng bộ bộ triển khai) vẫn không tự nhận — sửa của
+     đối tác đi qua tab Thay đổi (ADR-0011). Bản COPY chưa đồng bộ của mặt cắt / trích đoạn vẫn bỏ qua (trùng mã với bản gốc).
+7. **Khung tên theo quy chuẩn ký hiệu** (người dùng chốt 23/11, ảnh Properties ký hiệu hướng nhìn Scale X = 50: "thiết lập khung tên có tỉ lệ theo quy chuẩn như kí hiệu đã được
+   trao đổi lần trước") — block khung `TPA_KHUNG_A3N` vẽ cỡ giấy (420 × 297), bản chèn Scale X = Y = Z = tỷ lệ (1:25 → 25), co giãn đều; sửa Scale X = đổi tỷ lệ khung (hình bên
+   trong vẽ lại theo, như bảng nhỏ). Spec interop "Khung bản vẽ". Đã thử AutoCAD 2021: ⟳ chuyển 5 khung cũ sang `TPA_KHUNG_A3N` Scale 25 / 50 (cỡ, chữ giữ nguyên, block cũ
+   xóa); SCALE ×2 (quanh góc trái dưới / góc phải trên) khung 1:50 của bộ triển khai → 1:100, bộ vẽ lại.
+8. **Viền trích đoạn mặt bằng phòng = nét đứt mặt bằng gốc** (người dùng 24/11, ảnh mặt bằng phòng P1 có viền nét đứt bo góc bao NGOÀI cả dim + bóng trục: "Viền yêu cầu có
+   các thông số y chang với viền của mặt bằng gốc, chỉ thay đổi độ dày, khoàng hở theo tỉ lệ, tỉ lệ từng khung trích đoạn có thể được tự thay đổi khi click vào viền bao trích
+   đoạn, thứ tự theo quy tắc đã thống nhất, viền bao cách tường sau đó tới các lớp dim, tới bóng trục, trường hợp chỉ có 2 lưới cột thì chỉ cần 2 lớp dim"):
+   - viền nằm ĐÚNG đường bao cắt = nét đứt bao phòng của mặt bằng gốc (cùng "Cách tường", bo góc, layer, kiểu nét, màu); độ dày = mm giấy × tỷ lệ hình, tỉ lệ nét "Tự" theo
+     tỷ lệ hình (số gõ tay × tỷ lệ hình ÷ tỷ lệ nét đứt gốc). Nét đứt gốc ẩn → viền ẩn. Đổi nét đứt ở mini panel → mặt bằng triển khai vẽ lại theo. Viền bao toàn hình (TK11)
+     không còn cho mặt bằng / mặt bằng kịch bản (bảng Triển khai chỉ còn chọn viền cho mặt cắt). Áp cả mặt bằng theo block nhóm (XCLIP) lẫn tầng chưa đóng block (nét cắt theo
+     đường bao — trước: khung chữ nhật nới 150; hatch vẫn theo khung bao của đường bao, đồ theo tâm trong đường bao);
+   - thứ tự từ tường ra: viền → hàng dim 1 cách 1d → mỗi hàng +1d → đầu nét trục cách hàng ngoài cùng 1d → bóng (d = 7 mm giấy, như B4 — nay cả khi tầng chưa đóng block);
+   - hàng dim theo quy tắc dim tự động 24/10: chi tiết (mặt tường · mép trong · cửa) → trục → tổng (trục đầu → cuối); chỉ 2 trục → bỏ hàng tổng (2 hàng); không trục → chi tiết
+     + tổng mặt ngoài. Bỏ hàng thông thủy riêng (chi tiết đã có mép trong);
+   - bấm viền → bảng nhỏ khổ / tỷ lệ của khung chứa hình (như bấm khung tên); đổi xong khung được chọn lại, bảng giữ mở. Khung chung nhiều hình → đổi cả khung (như cũ).
+   Đã thử AutoCAD 2021 (bản sao Test_B6m, tầng chưa đóng): ⟳ → viền layer TPA_TK_VIEN DASHED tỉ lệ nét 10 dày 12,5 như nét đứt gốc, dim hàng 1 cách viền 350, hàng 2 = trục (5000 /
+   4000), bóng ngoài, mỗi phía 2 hàng; bấm viền → bảng "Khung bản vẽ BV-01" → 1:100 → vẽ lại đúng thứ tự, bảng vẫn mở. Chưa thử: tầng đã đóng block, đổi nét đứt ở mini panel,
+   phòng chữ L.
+9. **Chân dim theo quy chuẩn + tự do dời trong khung** (người dùng 24/11, ảnh góc trục A-1 mặt bằng phòng: "đồng bộ chân dim theo quy chuẩn, yêu cầu tool cho phép người dùng tự do
+   move tự do các đối tượng trong khung tên, kể cả khung tên, không được khóa hoặc tự phục hồi thao tác làm cứng nhắc trong việc vẽ của người dùng"):
+   - chân đường gióng như dim tự động (24/10): gốc gióng lùi 1 khoảng hàng về phía hình — hàng 1 chạm viền, hàng sau chạm hàng trước (Core `DimLine.Foot`); mặt cắt: hàng đầu
+     chạm mép hình;
+   - khung bản vẽ: dời tay thì giữ — module đặt lại khung (hình đổi cỡ / tỷ lệ) giữ ĐỘ LỆCH người dùng đã dời (`SheetFrame.Placed`, Core `SheetRules.PlaceKeepingUserOffset`);
+     khung vẽ trước bản này chưa ghi chỗ đặt: chỉ dời → giữ chỗ hiện tại;
+   - chữ trong khung tên, tên hình / tỷ lệ, chữ cos: ô KHÔNG còn khóa vị trí (kéo grip từng ô được); vẽ lại giữ độ lệch so với ô (`ToolBlocks.MovedAttributes`), đổi tỷ lệ / khổ
+     vẫn đúng chỗ tương đối. Khung đang lật (MIRROR) và lần chuyển khung cũ cỡ thật → block cỡ giấy: đặt lại theo ô (một lần);
+   - nét của bộ (dim, viền, chữ, ký hiệu) dời tay → giữ như trước (TK6); viền dời tay chỉ vẽ lại khi người dùng đổi chính nó (kiểu nét đứt ở mini panel, tỷ lệ khung);
+   - (người dùng nói thêm 24/11: "khi tôi move cả mặt bằng trích đoạn thì khung bản vẽ tự động move theo" — không muốn) khung bản vẽ CHỈ đổi chỗ khi chính khung đổi cỡ (khổ /
+     hướng / tỷ lệ); dời cả hình → khung đứng yên (thay "khung tên đi theo hình" của B6b về CHỖ ĐẶT; cỡ khung vẫn theo hình). Đã thử: dời 99 đối tượng của mặt bằng phòng +5000
+     (neo, viền, dim, bóng) → đồng bộ bộ triển khai + ⟳ → khung đứng nguyên.
+   Luật chung cho mọi tính năng: `AGENTS.md` mục 29 (tự do vẽ) và 30 (quy chuẩn dim).
+10. **Bóng trục sát dim + bố cục tự do** (người dùng 24/11, ảnh mặt bằng phòng P1 1:25: "quy chuẩn bóng trục dời sát vào cách lớp dim ngoài cùng chỉ 1/2 khoảng cách dim. Hiện tại
+   tôi không muốn việc dời mặt bằng trích đoạn thì các mặt cắt cũng dời theo, các quy chuẩn về việc move để sắp xếp bố cục, nội dung bảng vẽ phải được tự do cho người dùng tool,
+   tool không được phép ràng buộc việc đó"):
+   - đầu nét trục cách hàng dim ngoài cùng **½d** (trước: 1d) — như dim tự động (BubbleGap 0,5 × dimspace);
+   - neo (tên mặt bằng) chỉ kéo MẶT BẰNG; mặt cắt / mặt bằng kịch bản đứng yên (bù chung `RoomDeploy.OthersKey`);
+   - mỗi nét ghi điểm mốc lúc vẽ (`DeployTag.Ref` — giá trị XData thứ 9, bản cũ bỏ qua); người dùng dời NGUYÊN một hình (mọi nét đo được lệch cùng vectơ, sai số 1 mm; nét trên
+     layer khóa / tắt / đóng băng không tính) → GHIM gốc hình (`DeployViewShift.Pinned`) — không theo bố cục tự xếp nữa — và vẽ lại hình ở đó (cập nhật theo mô hình như
+     thường). Nét chỉ bị dời → vẽ lại; nét có sửa khác → giữ, điểm mốc dời theo. Xoay / phóng / lật / dời riêng vài nét → giữ như nét sửa tay. Dời nguyên mặt bằng mà không
+     dời neo → neo đi theo. Khung của từng hình / khung chung tính theo chỗ thật của hình (`RoomDeployRules.PlacedBounds`) khi phải đổi cỡ. Bỏ mục của hình đã tắt;
+   - "Vẽ lại cả nét sửa tay" vẫn giữ bố cục (bố cục không phải nét sửa tay).
+   - (người dùng nói thêm 24/11, ảnh trước / sau đổi khung BV-01: "khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm lệch khung" —
+     gốc: đổi khung mặt bằng → tỷ lệ chung "Tự" tính lại cho hình khác + bố cục tự xếp theo cỡ mặt bằng mới dời mặt cắt khỏi khung) → đổi khổ / tỷ lệ MỘT khung: các hình khác
+     đang "Tự" nhận khổ / tỷ lệ đang có làm riêng (`RoomDeploy.KeepOtherSheets`); mọi hình trừ mặt bằng được GHIM ở chỗ vẽ lần đầu (tool chỉ tự xếp khi hình mới xuất hiện).
+     Đã thử: khung mặt bằng 1:50 → 1:100 → 4 khung khác + mặt cắt A–D giữ nguyên chỗ và 1:50.
+11. **Dim tới mặt lớp vữa + ký hiệu đồng bộ** (người dùng 24/11, ảnh góc phòng P1: "1/ … đối với tường có lớp vữa thì sẽ dim lớp vữa, không dim lõi tường. 2/ … kí hiệu giữa các
+   bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để chọn kiểu/thiết lập riêng"):
+   - gốc: biên phòng = mặt LÕI tường (`RoomRules.FaceLines`) → điểm dim phía trong ở mặt lõi; dim tự động dùng khối lõi. Sửa: mặt bằng phòng lùi điểm trong đúng bề dày vữa
+     (`RoomDeployRules.FinishInset`), mặt cắt phòng lấy mặt lớp cắt vữa trong, dim tự động dùng `SectionSolids.FromWallFinished`;
+   - ký hiệu hướng nhìn của mặt bằng phòng = CÙNG block hình thoi 4 ô (hoặc ký hiệu tự vẽ của bộ) của mặt bằng gốc, Scale = tỷ lệ hình; tag phòng = cùng thuộc tính TEN_PHONG /
+     DIEN_TICH / COS, cùng chữ, cùng bố cục với tag `TPA_PHONG_` (thay vòng tròn 4 mũi tên + tag riêng trước đây). Nguồn ký hiệu trên hình = "room" (không lẫn với ký hiệu mặt
+     bằng gốc khi đọc ngược / mở mini panel nét đứt);
+   - bấm ký hiệu → chọn kiểu / thiết lập riêng: CHƯA làm — chặng sau, hỏi người dùng từng câu trước.
+   Đã thử AutoCAD 2021 (bản sao Test_B6c3b): hướng nhìn mặt bằng phòng = TPA_TK_HUONG_AC0FF954 sx 50 như mặt bằng gốc; tag 150 / 125 / 106 như TPA_PHONG_125; dim tường 230
+   (15 + 200 + 15), thông thủy 4470, mặt cắt A 230 / 4470 / 110. Chưa thử: dim tự động trên mặt bằng gốc với tường trát.
+12. **Ký hiệu cùng chức năng, đồng bộ hai chiều** (người dùng 24/11: "phải đưa vào quy chuẩn và điều chỉnh các chức năng tool/mini tab của kí hiệu,... trên mặt bằng trích đoạn phải
+   giống với mặt bằng gốc, tóm lại các kí hiệu, hay bất cứ thứ gì phải có chức năng đồng bộ nhau"; hỏi 1 câu "sửa ở trích đoạn áp vào đâu?" → **"Đồng bộ + thiết lập riêng"**:
+   mặc định sửa ở đâu mọi bản vẽ cùng đổi; mini panel có lựa chọn riêng cho một hình). Luật chung: `AGENTS.md` mục 31. Chặng:
+   | Chặng | Nội dung |
+   | --- | --- |
+   | S1 (24/11 — xong) | Hướng nhìn trên mặt bằng phòng: cùng thẻ nguồn (markup / elev, hình "plan") → cùng mini panel, Tab tới mặt cắt (ô theo `DrawingSlots`), sửa chữ = đổi tên mặt cắt cả hai nơi; đổi mẫu chung → ký hiệu trích đoạn đổi theo; nút gạt [Đồng bộ \| Riêng] (`DrawingElevOwn` / `DrawingElevSymbol`); ký hiệu trích đoạn bị dời tay giữ chỗ, chữ ghi lại theo tên mới |
+   | S2 | Tag phòng trên mặt bằng phòng: bấm → cùng mini panel phòng tại chỗ (không nhảy sang tag gốc), sửa chữ / tên đồng bộ, [Đồng bộ \| Riêng] cho kiểu tag |
+   | S3 | Bóng trục, tên hình / tỷ lệ, cos, ký hiệu khác trên mọi hình (mặt cắt, kịch bản, trích đoạn) — cùng chức năng + đồng bộ |
+   S1 đã thử AutoCAD 2021 (bản sao Test_B6c3b): sửa A → A1 trên trích đoạn → mặt bằng gốc + tên hình A1; dời ký hiệu trích đoạn, sửa A1 → A2 trên mặt bằng gốc → trích đoạn A2,
+   đồng bộ + ⟳ thêm không quay về. Chưa thử (cần chuột): bấm ký hiệu trích đoạn mở mini panel, nút gạt Riêng, Tab tới mặt cắt từ trích đoạn. Biết trước: đổi màu / layer ký
+   hiệu trích đoạn (không dời) bị vẽ lại theo mẫu; sửa cùng một ô ở cả hai nơi trước một lần ⟳ → bên trích đoạn thắng, không báo.
+13. **Mặt cắt theo quy chuẩn chung** (người dùng 24/11, kèm ảnh MẶT CẮT A 1:25: "review và nâng cấp toàn diện mặt cắt do tool tạo ra theo các quy chuẩn đã thống nhất"). Soát
+   ảnh → lệch quy chuẩn ở 5 chỗ, đã sửa (Core `RoomDeployRules.Section`, test `Rounded_Section_Frame_…`, `Section_Dims_Follow_Common_Rows…`, `Section_Layer_Notes…`, `Note_X…`):
+   | Trước | Sau (quy chuẩn) |
+   | --- | --- |
+   | Viền bao cả dim + bóng + cos | Viền bao PHẦN HÌNH (+ ghi chú lớp) → hàng dim (hàng 1 cách viền 1d, chân gióng chạm viền) → đầu nét trục ½d → bóng (AGENTS.md mục 30) |
+   | Dim dưới: chi tiết → tổng mặt ngoài → mặt ngoài, không có hàng trục | `DimRows`: chi tiết (tường cắt tới mặt vữa · thông thủy · cửa) → trục → tổng; 2 trục → 2 hàng |
+   | Dim đứng: hàng riêng tự đặt (khoảng 2,8 chữ, hàng đầu cách 1,5 chữ) | `DimRows`: chi tiết (sàn · bậu · đầu cửa · trần · dầm · sàn trên) → cos tầng (sàn → sàn trên) → tổng; cách đều 1d |
+   | Bóng trục = vòng tròn + chữ rời, cách dim ~1 khoảng | Block bóng dùng chung với lưới (`DeploySymbol.GridBubble`, mục 31), đầu nét ½d ngoài hàng ngoài cùng |
+   | Ghi chú lớp: chữ 0,85 cỡ, căn giữa theo bề rộng ước lượng (dòng so le), ghi chú trần treo DƯỚI gạch ngang, đè cửa | Chữ 2,5 mm giấy, căn trái thẳng mép (`DeployText.LeftAligned`), chữ NẰM TRÊN gạch ngang cả sàn lẫn trần, đường dẫn tránh ô cửa / mã cửa (`RoomDeployRules.NoteX`) |
+   Cos: ngoài viền bên phải, cách 1d. Bộ cũ tự vẽ lại một lần ở ⟳ (dấu `|matcat2411`). Giữ như cũ: cao tường theo mô hình (tường thấp hơn đáy sàn trên thì có khe — đúng mô
+   hình); sàn trên / dưới vẽ chạy quá tường cắt 100 mm. Cao trần (thông thủy) đọc ở cos trần, không còn dim riêng khi có cửa (theo hàng chi tiết → cos tầng).
+   Chưa thử AutoCAD (AutoCAD thử của người dùng đang mở — không chạy đè): F 951–955. Biết trước: ghi chú trần dài hơn đoạn tường trống cạnh cửa thì vẫn đè (chưa chỗ vừa) —
+   xử lý ở bước ký hiệu vật liệu + bảng ghi chú (dưới).
+   **Bước sau** (người dùng 24/11, làm SAU khi mặt cắt hoàn thiện): ký hiệu vật liệu trên mặt cắt theo kiểu ký hiệu bản vẽ kiến trúc + **bảng ghi chú ký hiệu vật liệu** — chặng
+   mới, hỏi người dùng từng câu trước khi viết spec.
+14. **Mặt cắt lượt 2** (người dùng 24/11, kèm ảnh mặt cắt A + bảng Layer & màu + ảnh hatch ANSI31 góc 45 tỉ lệ 50 — 8 mục). Hỏi 2 câu (dầm): "Tạo dầm thật" + "Theo trục
+   lưới" (dầm 200×400 trên mọi nhịp trục đi qua phòng, đỉnh = sàn tầng trên). Đã làm:
+   | Mục người dùng | Làm |
+   | --- | --- |
+   | 1. Layer chưa đúng thiết lập | Nét có vai trò (`DeployLine.Role`, `DeployLayers.Slab / Beam / Column / Door / Room`) → layer bảng ⚙ Tiêu chuẩn: sàn / dầm / cột / lanh tô → layer kết cấu, cửa → layer cửa (nét khuất cánh giữ layer nét khuất), viền → `LayerIds.Border`, mọi ký hiệu → layer ký hiệu, tag phòng → layer phòng. Áp cả mặt bằng phòng (`AssignRoles`) |
+   | 2. Viền chưa đúng quy chuẩn | Viền mặt cắt = `Border` y hệt mặt bằng phòng (nét đứt bao phòng: layer, kiểu nét, màu, độ dày, bo góc), cách mặt ngoài tường cắt / đáy sàn dưới / đỉnh sàn trên đúng "cách tường"; nét / hatch ngoài viền cắt bỏ (`ClipToBorder`); viền TK11 (nhóm "Viền bao" trong bảng Triển khai) bỏ — code `FrameAround`, `FrameEntity`, thuộc tính Frame* của VM không dùng từ 24/11 |
+   | 3. Bỏ hatch lớp vữa, trần… | Trát tường, lớp hoàn thiện sàn, lớp trần chỉ nét (ký hiệu vật liệu + bảng ghi chú ở bước sau) |
+   | 4. Sàn dư qua trục 1 | `SlabSpans`: sàn thật của mô hình cắt theo đường cắt; chưa có sàn → mặt ngoài tường → mặt ngoài tường |
+   | 5. Thiếu dầm | `IBeamBuilder` (module Cấu kiện): tầng chưa có dầm nào → dầm thật 200×400 trên nhịp trục qua phòng (`BeamRules.SpansInArea`: đoạn trong phòng nới dày tường > 2 × dày tường), gắn lưới, trim. Mỗi bộ xét MỘT lần (`RoomDeploy.AutoBeams`) ở lần triển khai / ⟳ — xóa dầm sau đó không bị thêm lại; phòng chưa xét cùng tầng xét chung; layout giấy / REFEDIT / tầng khác đang đóng block → để lần sau |
+   | 6. Thiếu trục cao độ | Nét trục ngang ở cos tầng này + sàn tầng trên, từ mép trái viền tới mũi cos; hạ cos → thêm cos tầng |
+   | 7. Cửa / lỗ trống không thấy, thiếu lanh tô | Tường cắt qua cửa → lõi + trát hở đúng khoảng cao lỗ, lanh tô bê tông cắt trên đỉnh lỗ (layer kết cấu); lanh tô nhìn thấy (nét khuất) luôn có — thiết lập lanh tô chưa có → mặc định cao 150 gối 200; mã cửa đặt trên lanh tô |
+   | 8. Lớp cấu tạo trần | Trần có lớp thạch cao: tấm (bề dày theo lớp trần của phòng) → nét khung xương cách mặt trên tấm 30 → hatch ty treo ANSI31 xoay 45° (khoảng in 6,35 mm = tỉ lệ 50 ở 1:25) tới đáy sàn trên, chừa dầm |
+   Bộ cũ tự vẽ lại ở ⟳ (dấu `|matcat2411b`). Biết trước: dầm tự thêm chỉ khi tầng CHƯA có dầm nào — phòng triển khai sau trên tầng đã có dầm (kể cả dầm tự thêm cho phòng khác) không
+   thêm (dùng Dầm theo lưới); tấm thạch cao dày theo dữ liệu phòng (mẫu cũ 9, người dùng nói 10 — sửa lớp trần trong bảng Triển khai); hai số dim ngắn liền nhau (100 / 400 ở
+   đầu dầm) có thể chồng chữ (dim AutoCAD Dimtix). Chưa thử AutoCAD (AutoCAD thử của người dùng đang mở): F 956–965.
+15. **Mặt cắt lượt 3** (người dùng 25/11, ảnh mặt cắt A 1:25 sau lượt 2: "review kết quả, điều chỉnh nâng cấp theo quy chuẩn và đề xuất"). Soát ảnh (đo điểm ảnh) + code:
+   | Thấy trên ảnh | Gốc | Làm |
+   | --- | --- | --- |
+   | MỌI hatch mất (lõi tường, sàn, dầm, lanh tô, ty treo) — ảnh lượt trước còn | Lượt 2 đặt `PatternAngle` TRƯỚC `SetHatchPattern` → eInvalidInput (theo diễn đàn Autodesk; tool bắt lỗi, xóa hatch dở) | `EntityFactory.FillHatch`: mẫu trước, góc ≠ 0 mới đặt góc rồi gán lại mẫu; góc 0 = y hệt trước lượt 2 |
+   | Tường cắt qua cửa sổ chỉ là khoảng trống | Lượt 2 chỉ hở tường + lanh tô | Ô cửa bị cắt (`SolidOpening.Id` → loại cửa `WallOpening.Symbol` / `RoomDeployInput.SymbolOf`): cửa sổ / vách kính = khung sâu ≤ 60 giữa lõi + nét kính; cửa đi = khuôn trên (sâu ≤ 100, cao 50) + cánh đóng dày 40; lỗ thủng để trống — layer cửa (`RoomDeployRules.CutOpeningShapes`) |
+   | Dim đứng thiếu bậu / đầu cửa sổ bị cắt | Hàng chi tiết chỉ lấy cửa trên tường nhìn thấy | Bậu + đầu ô cửa bị cắt vào hàng chi tiết |
+   | Đáy dầm nhìn thấy phía sau vẽ màu kết cấu như dầm cắt | Lượt 2 gán vai trò dầm cho nét nhìn thấy | Dầm / cột nhìn thấy = nét thấy (A_Seen); chỉ phần CẮT lên layer kết cấu |
+   Bộ cũ tự vẽ lại ở ⟳ (dấu `|matcat2511`). Đề xuất chờ người dùng chốt (không tự làm): (a) tường không nằm dưới dầm mà thấp hơn đáy sàn trên (ảnh: tường 110 bên phải
+   đỉnh 3200, sàn trên đáy 3480) — tự kéo tường lên tới đáy sàn / đáy dầm trong mô hình hay chỉ trong mặt cắt; (b) hình vượt ra ngoài trục cuối (ảnh: phần phòng qua trục 2) —
+   thêm hàng tổng mặt ngoài → mặt ngoài dù chỉ 2 trục; (c) ghi chú trần thêm dòng "Khung xương 30" + "Ty treo" (hay để bảng ghi chú vật liệu). Chưa thử AutoCAD (AutoCAD thử của
+   người dùng đang mở): F 966–970.
+16. **Mặt cắt lượt 4** (người dùng 25/11, ảnh góc trên trái mặt cắt A sau lượt 3 — hatch đã hiện lại): "thiếu nét vữa, sàn bị lòi ra so với trục và dầm, lanh tô cửa cao ban
+   đầu 100mm, trường hợp tường có lớp vữa thì trên dưới cửa phải có lớp vữa". Đã làm:
+   - Sàn chưa có trong mô hình dừng ở MẶT KẾT CẤU ngoài (mặt lõi tường = mặt dầm / trục), không ra tới mặt vữa.
+   - Vữa mặt tường: trong phòng chạy tới đỉnh tường (không dừng ở trần); dầm / cột BẰNG mặt tường ngay trên đỉnh tường → vữa chạy tiếp lên mặt dầm; phía ngoài, sàn dừng ở
+     đúng mặt đó → vữa bọc luôn mép sàn trên / dưới. Trần, khung xương, ty treo chạy giữa hai mặt vữa trong.
+   - Tường có vữa → ô cửa bị cắt bọc vữa dưới lanh tô + trên bậu (dày = lớp vữa dày nhất của tường); khung / kính / cánh nằm giữa hai mặt vữa; dim bậu / đầu cửa tới mặt vữa.
+   - Lanh tô mặc định cao 100 (trước 150) — `LintelSettings`; bản vẽ đã lưu thiết lập lanh tô giữ số đã lưu.
+   Dấu `|matcat2511b`. Chưa thử AutoCAD: F 971–974. Phần ghi chú leader (cùng tin nhắn) = chức năng mới → hỏi từng câu, ghi ở câu 17.
+17. **Ghi chú vật liệu hoàn thiện bằng leader** (người dùng 25/11: "phần ghi chú sẽ dùng nét leader và text để ghi chú vật liệu cấu tạo hoàn thiện trên mặt cắt (trần, tường thấy
+   hoàn thiện, sàn…) … chỉ và móc ra bên ngoài khỏi viền bao thêm text ghi chú, gióng hàng leader text thẳng hàng, trình bày đẹp, ưu tiên 2 bên của mặt cắt, người dùng có thể
+   move tự do, tool cũng có chức năng tự động giữ điểm bắt của leader giống kí hiệu bên ký hiệu trích đoạn nhưng không được ràng buộc tuyệt đối"). Hỏi 3 câu:
+   | Câu | Chốt |
+   | --- | --- |
+   | Bố cục chữ | **Theo phía gần**: điểm chấm ở nửa trái hình → cột trái ngoài hàng dim đứng ngoài cùng (+1 khoảng dim), chữ căn phải; nửa phải → cột phải ngoài ký hiệu cos (+1 khoảng), chữ căn trái. Xếp từ trên xuống theo cao độ điểm chấm, chỉ dời xuống (leader không cắt nhau), cách nhau ≥ 2,4 cỡ chữ, né dải vạch cos / gióng dim |
+   | Nội dung | **Một leader một dòng, chỉ ghi vật liệu hoàn thiện**: ô hoàn thiện trần / tường / sàn của phòng (`Room.CeilingFinish` / `WallFinish` / `FloorFinish`); trống → tên lớp trần dưới cùng / lớp sàn trên cùng; tường trống → không ghi |
+   | Đối tượng | **Multileader** chuẩn AutoCAD, kiểu `TPA_TK_GHICHU_<tỷ lệ>` (đầu chấm 1 mm giấy, chữ 2,5 mm, vai 2, khe 1, màu theo layer), layer chữ — dời chữ thì đầu chấm đứng yên; MLEADERALIGN dùng được |
+   Điểm chấm: trần = mặt dưới trần ở ¾ bề ngang; tường nhìn thấy = 0,55 cao trần, gần 0,7 bề ngang, né ô cửa; sàn = giữa lớp mặt sàn ở ¼ bề ngang. Core `RoomDeployRules.MaterialNotes` /
+   `StackNoteYs` / `DeployNote` (`RoomViewDrawing.Notes`); ghi chú cấu tạo nhiều dòng trong hình (TK13) bỏ.
+   **Giữ điểm bắt, không ràng buộc tuyệt đối** (tool tự quyết theo lời người dùng): ghi chú chưa sửa → vẽ lại như mọi nét; người dùng dời chữ / chấm / sửa chữ → KHÔNG vẽ lại,
+   chỗ chữ giữ, đầu chấm đi theo cấu kiện khi mô hình đổi (trừ khi người dùng đã tự dời chấm), chữ theo ô hoàn thiện mới (trừ khi người dùng đã sửa chữ) — `DeployNoteRules.Follow`,
+   thẻ `DeployTag.Note` (chỗ chấm + chữ lần tool đặt, XData thứ 10). Không báo "giữ N nét đã sửa tay" cho ghi chú; ghi chú không dùng để nhận ra dời nguyên hình. Xóa ghi chú →
+   ⟳ vẽ lại (như nét khác). Biết trước: định dạng MTEDIT (đậm, màu) mất khi ô hoàn thiện đổi chữ; đầu chấm có thể rơi vào giữa chữ dài trên hình nhỏ. Dấu `|matcat2511c`.
+   Chưa thử AutoCAD: F 975–980 (cần kiểm chữ đứng đúng giữa vai, vân tay ổn định sau khi lưu / mở lại).
+18. **Mặt cắt lượt 5 + leader như trích đoạn** (người dùng 25/11, ảnh mặt cắt A + ảnh ký hiệu trích đoạn). Đã làm (Core + bản vẽ):
+   | Người dùng | Làm |
+   | --- | --- |
+   | Tường không có dầm bên trên thì kéo lên tới đáy sàn | Mặt cắt: lõi tường thấp hơn đáy sàn trên, không có dầm ngay trên → vẽ tới đáy sàn (dầm cao hơn đỉnh tường → tới đáy dầm), vữa kéo theo. Mô hình GIỮ NGUYÊN (chỉ hình cắt) |
+   | Cả mặt bằng và mặt cắt đều có dim đủ 4 hướng | Mặt bằng phòng: dưới / trên (cửa trên cạnh phía đó) + trái / phải; mặt cắt: trên = như dưới, phải = chi tiết tường phải (bậu / đầu cửa bị cắt bên phải) → cos tầng → tổng; cos ra ngoài hàng dim phải; nét trục ra ½ khoảng ngoài hàng dim phía không bóng (bóng vẫn ở dưới / trái) |
+   | Dim khi có vữa: 900 chứ không phải 915 | Ô cửa của mô hình = ô HOÀN THIỆN: lỗ trong lõi tường rộng hơn mỗi phía một lớp vữa, vữa bọc nằm ngoài ô cửa, lanh tô đặt trên lớp vữa; dim bậu / cao cửa = số của cửa |
+   | Bê tông trên gạch, gạch trên vữa | `RoomDeployRules.OrderSectionLines`: vữa tường → lõi tường (+ nét khác) → bê tông (sàn, dầm, cột, lanh tô) — vẽ sau nằm trên |
+   | Thiếu ghi chú hoàn thiện tường thấy | Ô hoàn thiện tường trống → "Sơn nước hoàn thiện" (`DefaultWallFinish`) — sửa ở mini panel (bước sau) |
+   | Leader gọn: tường thấy thẳng, sàn / trần vuông góc; chữ nằm trên leader như trích đoạn | `DeployNote.Elbow`: trần móc xuống, sàn móc LÊN (không xuyên bê tông), rồi ngang ra cột chữ; tường thấy: chấm dời ngang vai → thẳng. Multileader chữ "gạch chân dòng cuối" (AttachmentBottomLine) — chữ nằm trên vai; kiểu `TPA_TK_GHICHU_<tỷ lệ>` cũ của tool tự đổi sang chữ trên vai |
+   | Không cần lanh tô nét đứt ở tường thấy | Bỏ; mã cửa ngay trên ô cửa. Lanh tô chỉ ở tường bị cắt |
+   Hỏi 3 câu cho mini panel ghi chú (chức năng mới — bước sau): **giữ Multileader** (grip sẵn của AutoCAD: chấm, điểm gãy, vai, chữ); **mẫu nội dung = thư viện trên máy
+   chia nhóm Trần / Tường / Sàn** (%AppData%\TPArch, ô chọn theo loại ghi chú + nút Lưu thành mẫu); **sửa chữ = ghi vào ô hoàn thiện của phòng** (mọi mặt cắt / tag / thống kê
+   cùng đổi) + nút gạt [Đồng bộ | Riêng]. Kiểu leader trong panel (tool tự đặt theo mẫu trích đoạn): đầu (Chấm / Mũi tên / Gạch / Không), dáng (Thẳng / Vuông góc).
+   Biết trước: bộ mẫu rộng thêm (dim 4 phía + cột ghi chú hai bên) → cùng tỷ lệ có thể cần khổ lớn hơn (bộ test: A3 → A2). Dấu `|matcat2511d`. Chưa thử AutoCAD: F 981–989.
+19. **Mini panel ghi chú vật liệu** (người dùng 25/11; 3 câu đã chốt ở câu 18). Bấm chọn MỘT Multileader ghi chú (khóa `{hình}/N/{trần|tường|sàn}`) khi không có lệnh → panel
+   (`Services/DeployNotePanelHost`, `ViewModels/DeployNoteQuickViewModel`, `Views/DeployNoteQuickPanel`); bấm ghi chú KHÔNG chuyển vùng chọn sang tag phòng (grip chấm / điểm gãy /
+   vai / chữ của AutoCAD dùng được ngay). Ô: **Nội dung** (gõ + Enter / rời ô = áp) · **Mẫu** (thư viện trên máy theo loại `NotePresetLibrary`, `%AppData%\TPArch\RoomDeploy\notes.json`,
+   bộ mẫu ban đầu; chọn = áp; icon Lưu thành mẫu / Bỏ mẫu) · **Đầu leader** (Chấm tròn / Mũi tên / Gạch chéo / Không đầu) · **Dáng** (Thẳng / Vuông góc) · nút gạt
+   **[Đồng bộ | Riêng]**. Lệnh `TPA_ROOM_DEPLOY_NOTE` (`Commands/ProjectCommands.DeployNote.cs`, một bước UNDO): chữ Đồng bộ → ô hoàn thiện trần / tường / sàn của phòng
+   (`IRoomBuilder.SaveRoom`, ngoài giao dịch) → mọi mặt cắt / tag cùng đổi; chữ Riêng, đầu, dáng → `RoomDeploy.Notes` (`DeployNoteSetting`, khóa "hình/ghi chú") + áp thẳng lên
+   Multileader đang chọn (`RoomDeployRenderer.ApplyNoteEdit`: giữ chỗ đã kéo); ghi chú chưa kéo thì đóng lại vân tay → ⟳ vẫn vẽ lại từ dữ liệu. Vân tay Multileader tính mọi đỉnh +
+   đầu mũi tên (kéo điểm gãy / đổi đầu bằng Properties = sửa tay → giữ); ghi chú vẽ bằng công thức cũ vẫn nhận là chưa sửa. Chưa thử AutoCAD: F 990–996.
+20. **Mặt cắt lượt 6** (người dùng 25/11, 3 ảnh — ảnh thử mặt cắt A, ảnh phóng chỗ cửa sổ, hình mẫu cách trình bày leader + layer): "bỏ kí hiệu cote 2m8; không cần dim dầm;
+   thiếu nét thấy cạnh tường chỗ cửa sổ; hình 3 mô tả cách trình bày các leader và layer theo quy chuẩn". Ảnh thử cho thấy Multileader bị AutoCAD tự xếp lại (mất điểm gãy,
+   chữ ngang vai) và một Multileader chỉ nằm trên MỘT layer → hỏi 1 câu → chốt **"Leader + chữ như trích đoạn"** (đổi lựa chọn Multileader ở câu 18). Đã làm:
+   - Bỏ cos trần (+2.800); bỏ dim đáy dầm ở hàng đứng; mép ô cửa phía sau mặt cắt (má cửa) = nét thấy ở hai mặt tường hoàn thiện, cao đúng ô cửa.
+   - Ghi chú = **Leader** (đầu chấm, layer ký hiệu, kiểu dim `TPA_TK_LEADER_<tỷ lệ>`; mũi tên đặc = kiểu `…_F`) + **chữ** (layer chữ) NẰM TRÊN vai, sát ĐẦU NGOÀI; đầu ngoài
+     cả cột thẳng hàng (cột trái: mép cột − chữ dài nhất, chữ canh trái; cột phải: mép cột + chữ dài nhất, chữ canh phải); trần gãy xuống, sàn gãy lên, tường thấy thẳng.
+     Khóa `{hình}/N/{loại}/L` + `/T`; Multileader ghi chú bản trước tự xóa khi vẽ lại.
+   - Giữ điểm bắt như trích đoạn: kéo chữ (grip / MOVE) → sau lệnh tool nối lại đầu ngoài leader tới chữ (`NotesDisconnected` theo chỗ nhớ của chữ, cờ "chỉ ghi chú" riêng
+     ở bộ theo dõi — nhẹ); kéo đỉnh leader → giữ, chấm vẫn theo cấu kiện trừ khi đã kéo chấm. Mini panel áp lên cả chữ + leader.
+   Dấu `|matcat2511e`. Chưa thử AutoCAD: F 997–1003.
+21. **Dời chữ ghi chú sang phía bên kia** (người dùng 25/11: "nâng cấp có thể dời chữ ghi chú qua bên cạnh thì tool tự động gióng text chuẩn lại"): chữ kéo qua phía bên kia
+   điểm chấm → ngay sau lệnh tool đổi canh (trái ↔ phải) và gióng đầu ngoài theo cột phía mới (`RoomViewDrawing.NoteLeftColumn / NoteRightColumn / NoteLeftOuter /
+   NoteRightOuter`; chữ không đè hàng dim / cos), cao độ chữ giữ chỗ người dùng kéo, leader nối lại. Cùng phía → giữ nguyên chỗ (tự do, mục 29). F 1004.
+22. **Ký hiệu cao độ (cos) — mini panel + mẫu** (người dùng 25/11, ảnh block "level_elev": ◐ tròn chia 4 ở mặt bằng, ▽ tam giác ở mặt cắt; số cos trên vạch, tên "TẦNG 1"
+   dưới vạch; "hãy tận dụng những kí hiệu tool đã viết trước đó"). Hỏi 3 câu:
+   | Câu | Chốt |
+   | --- | --- |
+   | Phạm vi | **Cả 3 nơi, đồng bộ** (mục 31): Ghi cos / khung mặt bằng tầng, mặt cắt / mặt đứng công trình, mặt cắt phòng của bộ triển khai — cùng block, cùng mini panel. Làm theo chặng: C1 mặt cắt phòng + mẫu; C2 mặt bằng / mặt cắt công trình |
+   | Mẫu mặc định | **Mặt bằng = tròn chia 4, mặt cắt / mặt đứng = tam giác ▽**; block có thuộc tính COS (trên vạch) + TEN (dưới vạch), mm giấy × tỷ lệ; đổi được sang mẫu khác hoặc ký hiệu tự vẽ (thư viện `TPA_LEVELMARK_NEW`) |
+   | Mini panel | **Mẫu · Tên dưới vạch (tự = tên tầng, gõ được, ẩn / hiện) · Số cos (tự theo mô hình, GÕ TAY được — vd. "+3.550 (TCN)") · Phía (trái / phải) · [Đồng bộ \| Riêng]** |
+   **C1 đã làm (mặt cắt phòng):** Core `LevelMarkTemplates` (tam giác ▽ tô nửa / tròn chia 4 tô 2 ô — mm giấy, thuộc tính COS trên vạch + TEN dưới vạch, phía trái = lật
+   gương, chữ canh phải), `LevelMarkRules` (`Resolve`, `LeftSide`, `Apply`), thiết lập `RoomDeploy.LevelMarks` (`DeployLevelMarkSetting`: "*" mẫu + phía chung, "lv:<mm>" tên / số
+   cos chung theo cao độ, "<hình>/<loại>" riêng, "<hình>/*" phía riêng). Mặt cắt: loại `floor` / `level` (hạ cos) / `upper`, tên tự = tên tầng / tầng trên (`RoomDeployInput.UpperLevelName`);
+   bỏ cos trần (câu 20); phía trái → cos ngoài hàng dim trái, cột ghi chú lùi ra ngoài cos. Panel `Services/DeployLevelPanelHost` + lệnh `TPA_ROOM_DEPLOY_LEVEL`: Đồng bộ ghi cho MỌI
+   bộ của bản vẽ (vẽ lại cả); chữ sửa bằng EATTEDIT đọc ngược vào thiết lập trước khi vẽ lại; ký hiệu đã dời / xoay / đổi layer / kéo thuộc tính → giữ chỗ. Bật Riêng lần đầu
+   chép cách đang thấy, bật lại giữ mục riêng cũ. Dấu `|matcat2511f`. Chưa thử AutoCAD: F 1005–1011.
+   **Kích thước theo mẫu người dùng** (25/11 — "file cad test có 2 kí hiệu cote cao độ chuẩn tỉ lệ 1/100… block phải có tỉ lệ đúng theo quy chuẩn như ký hiệu hướng
+   nhìn"): đọc block `level_elev` / `level_sec` trong file thử bằng AutoCAD Core Console (bản sao, không đụng AutoCAD đang mở). Block vẽ theo 1/10 mm giấy (chữ 26 / 20 →
+   chèn Scale 10 ở 1/100) → mẫu tool vẽ đúng các số đó theo mm giấy, chèn Scale = tỷ lệ: chữ Arial cos 2,6 / tên 2,0; tròn: R2 + R1,667 (tô ô trên-trái + dưới-phải của vòng
+   trong), gạch đứng ±3,333, vạch −3,333 → 11,689, cos (2,5; 1,0), tên (2,5; −3,1); tam giác: mũi tại điểm đo, cao 2,353, rộng 7,06 (tô nửa trái), vạch cao độ ±1,765,
+   gạch đứng tới 8,706, vạch cos y = 4 từ −3,53 → 18,95, cos (3,765; 5,4), tên (3,765; 0,3). Bỏ: vành tô gradient giữa hai vòng của level_elev. Dấu `|matcat2511g`. F 1012.
+   **Sửa theo BẢN CHÈN thật** (25/11, ảnh so sánh: "tam giác do tool vẽ vẫn chưa giống kích thước, hatch trong kí hiệu nên chuyển sang màu cho giống mẫu, với tỉ lệ 1/25
+   thì chữ là 62.5 factor 0.8, còn tên tầng là size 50 factor 0.8"): đọc bản chèn trong file đã lưu — `level_sec1` chèn Scale 1,736 ở 1/25 (6,944 ở 1/100) → 1 đơn vị block
+   = 1/14,4 mm giấy (không phải 1/10 như đoán từ cỡ chữ); `level_elev` chèn Scale 10 ở 1/100 (vòng giữ cỡ). Chữ: cos 2,5 / tên 2,0 mm giấy, **width factor 0,8** (cả
+   hai mẫu). Tam giác: cao 1,634, rộng 4,902, vạch cao độ ±1,225, gạch đứng 6,046, vạch cos y = 2,778 từ −2,451 → 12,053, cos (3,24; 3,76), tên (3,24; −0,39) — chỗ chữ
+   theo bản chèn (người dùng đã dời chữ so với định nghĩa block). Tròn: chữ x = 3,0. Vùng tô = hatch SOLID **xám 251** (như hatch layer A_Hatch của mẫu), không còn
+   Solid ByBlock (ăn màu vàng của layer ký hiệu). Dấu `|matcat2511h`. F 1012 sửa.
+   **Lỗi ô tô cos tròn** (25/11, ảnh: hai "đốm" xám tràn ra ngoài vòng): bộ vẽ hatch gộp dây cung thành cung bằng sai số 0,6 mm (mm thật), mà ký hiệu vẽ theo mm GIẤY
+   (vòng trong R1,667) → cả tâm quạt cũng "nằm trên cung", vòng bị gộp sai. Sửa gốc: `AppendHatch(…, arcTolerance)`, vùng tô ký hiệu dùng 0,01 → ô quạt = tâm + cung 90°
+   thật (test so diện tích = ¼ vòng trong). Ký hiệu hướng nhìn không đổi (vòng R3,5 vẫn gộp đúng, hình thoi giữ cạnh thẳng). F 1013.
+23. **Tag phòng v2, cos mặt bằng, mini panel viền, đường cắt theo ký hiệu, sửa cấu kiện trên hình** (người dùng 25/11, 2 ảnh mặt bằng phòng 1/100 + 7 mục; mục 1 = lỗi ô tô
+   cos tròn — xong ở câu 22; mục 7 = quy tắc chung → AGENTS.md mục 32). Lời người dùng: "Tên phòng 1 dòng size 250 in đậm, dưới tên phòng là diện tích m2, tên phòng và
+   diện tích là block att, click vào có minitab, có thể ẩn diện tích hoặc ẩn tên phòng. Dưới tên phòng căn giữa là kí hiệu cote mặt bằng. Khi chọn vào đường bao trích
+   đoạn có minitab … ẩn hiện phần tên phòng và cote, điều chỉnh tỉ lệ … riêng của trích đoạn (khác với tỉ lệ khung tên). Khi chọn vào mặt bằng hoặc mặt cắt trích đoạn có
+   thể sửa được các cấu kiện luôn như tường sàn dầm, cửa, đà, lanh tô … bằng minitab. Khi move kí hiệu cắt trên các mặt bằng thì mặt cắt cũng tự bim lại". Hỏi 8 câu:
+   | Câu | Chốt |
+   | --- | --- |
+   | Tag phòng mới áp ở đâu | **Mọi nơi, đồng bộ** (mục 31): mặt bằng gốc + mặt bằng triển khai cùng block, cùng bố cục; ẩn tên / diện tích theo Đồng bộ (phòng) \| Riêng (hình) |
+   | Cỡ chữ | Tên phòng 1 dòng, chữ HOA, **đậm** (kiểu chữ Arial Bold), **2,5 mm giấy** (250 ở 1/100); diện tích "20.70 m²" **2,0 mm giấy** chữ thường |
+   | Cos dưới tên | **Block cos riêng, mẫu tròn chia 4** (cùng block + mini panel cos câu 22 — đây là C2 phần mặt bằng), căn giữa dưới diện tích, dời riêng được |
+   | Dời ký hiệu → mặt cắt | **Cắt qua tâm ký hiệu**: đường cắt mặt cắt A–D song song cạnh nhìn, đi qua tâm ký hiệu hướng nhìn; MOVE / grip ký hiệu → sau lệnh vẽ lại mặt cắt (thay cách cũ: luôn cắt ở nửa chiều sâu phòng) |
+   | Tỷ lệ riêng của hình | **Phóng như trích đoạn** (B6c3c): hình vẽ ở tỷ lệ riêng trong khung tỷ lệ khác, chữ / dim / ký hiệu theo tỷ lệ hình, số dim đúng thật (DIMLFAC) |
+   | Ẩn / hiện trên panel viền | **Tag phòng (tên + diện tích)** và **cos mặt bằng** — riêng hình đó (không có dim / hướng nhìn) |
+   | Sửa cấu kiện trên hình | **Sửa thẳng mô hình**: bấm cấu kiện trên hình triển khai → CÙNG mini panel như trên mặt bằng gốc; đổi số → mô hình đổi, mọi hình vẽ lại |
+   | Làm loại nào trước | **Cửa + lanh tô** (kiểu, rộng, cao, bậu, lanh tô cao / gối), rồi tường, dầm, sàn |
+   Chặng: **R1** tag phòng v2 (2 dòng, đậm, ẩn tên / diện tích — mini panel phòng + Đồng bộ \| Riêng trên hình) · **R2** cos mặt bằng dưới tag (C2a) · **R3** mini panel viền mặt
+   bằng phòng: ẩn / hiện tag + cos, tỷ lệ riêng phóng như trích đoạn · **R4** đường cắt qua tâm ký hiệu hướng nhìn · **R5** bấm cửa / lanh tô trên hình triển khai → mini panel
+   cửa sửa mô hình · **R6** tường, dầm, sàn.
+   **R1 đã làm (25/11):** `RoomAttributeTags.Visible` = TEN_PHONG (kiểu chữ "Arial Bold" / arialbd.ttf) + DIEN_TICH ("20.70 m²" — số phòng chỉ còn ở thuộc tính ẩn SO_PHONG);
+   COS chuyển sang thuộc tính ẩn. `TagLayout`: tên = cỡ chữ tầng (2,5 mm giấy × tỷ lệ), diện tích 0,8 ×, khe 0,4 ×. Block tag tên mới (`v2|` trong băm) → tag cũ đổi block ở lần
+   cập nhật phòng sau (TPA_ROOM_UPDATE / ⟳). Ô chữ kéo grip được (`LockPositionInBlock = false`), chỗ đã kéo giữ khi vẽ lại. Phòng có cờ `tagHideName` / `tagHideArea` (nút
+   mắt trên mini panel phòng, cạnh ô tên / dòng diện tích) → `AttributeReference.Invisible` trên tag mặt bằng gốc + tag mọi bộ triển khai (kể cả tag đã dời tay —
+   `RefreshKeptRoomTags`); ẩn / hiện đổi bằng Properties được đọc ngược vào cờ (`RoomRenderer.AdoptVisibility`). Tên block ký hiệu tính cả kiểu chữ / hệ số rộng. Dấu
+   `|tagv2`. Riêng từng hình (ẩn tag cả hình) → R3. F 1014–1018.
+   **R2 đã làm (25/11):** cos mặt bằng = ký hiệu cos chung (`LevelMarkTemplates`, mẫu tròn chia 4) căn giữa dưới tag (`LevelMarkTemplates.UnderTag`, cách 0,4 × cỡ chữ).
+   - Bộ triển khai: mặt bằng phòng thêm ký hiệu loại `LevelMarkRules.Plan` (bấm → mini panel cos như mặt cắt; mục chung riêng `*mb` — đổi mẫu cos mặt bằng không đổi mặt cắt;
+     tên dưới vạch mặc định trống). Tìm chỗ trống cho cả cụm tag + cos.
+   - Mặt bằng gốc: mỗi phòng một block cos riêng (cùng định nghĩa block — `TPArch.Cad.AutoCAD.Interop.SymbolBlocks` dùng chung với bộ triển khai), dữ liệu `tpa.roomcos`
+     (mã phòng, điểm tag + chỗ cos lúc ghi, đặt riêng, chữ cos đã ghi), handle lưu ở `Room.LevelMarkHandle`. Core `RoomLevelMarkRules.Place`: MOVE tag → cos đi theo (MOVE cả
+     hai không dời hai lần); dời riêng cos → giữ chỗ người dùng; chưa dời riêng → tự căn lại khi đổi tỷ lệ / chữ. `CosText`: chữ sửa bằng EATTEDIT giữ. Xóa cos tay → phòng
+     ẩn cos (`TagHideLevel`), tool không tự vẽ lại; nút mắt "Cos" trên mini panel phòng bật / tắt (mọi hình); cắt / dán, MIRROR, COPY nhận đúng cos chép theo; xóa tag bằng
+     ERASE → TPA_ROOM_UPDATE dọn cos mồ côi; bấm cos → mini panel của phòng. Mini panel cos đầy đủ (mẫu, gõ số) cho cos mặt bằng GỐC → C2. Dấu `SourceHash` bỏ handle cos.
+     F 1019–1025.
+   **Sau ảnh thử R1 (25/11):** "đồng bộ, layer, factor theo quy chuẩn, diện tích đang hơi sát tên phòng … cho size chữ tên phòng ở kí hiệu cao độ bằng với size chữ cote" →
+   tag gốc + tag triển khai: block trên layer phòng, CHỮ trên layer chữ chuẩn (⚙ Tiêu chuẩn "text"; chưa có → TPA_TK_* như bộ triển khai), hệ số rộng 0,8, khe tên ↔ diện tích
+   0,6 × cỡ chữ (trước 0,4; block tag `v3|`); tên dưới vạch ký hiệu cos = 2,5 mm giấy (bằng số cos). Dấu `|tagv3`. F 1026–1027.
+   **R3 đã làm (ẩn / hiện riêng hình):** bấm viền mặt bằng phòng (hoặc khung của nó) → bảng khung có thêm hàng "Tag phòng", "Cos" với nút mắt (`ISheetContent.Toggle`,
+   `SheetContentInfo.Toggles`); dữ liệu `RoomDeploy.HiddenParts` ("plan/tag", "plan/level"). Tag / cos đã dời tay cũng ẩn (Visible) và hiện lại đúng chỗ đã dời. Bấm liền
+   tay nhiều nút / vừa đổi khổ → một lệnh làm hết. **Tỷ lệ riêng phóng như trích đoạn → R3b (chưa làm):** phải biến đổi cả hình (nét, hatch, ký hiệu, dim + DIMLFAC, ghi chú,
+   bản chèn block nhóm XCLIP) + cách khung tự chọn tỷ lệ + các bộ đọc ngược sửa tay — làm riêng một chặng, có test. F 1028–1030.
+   **R4 đã làm:** ký hiệu hướng nhìn trên MẶT BẰNG GỐC đã bị dời (ghim) → mặt cắt A–D cắt qua tâm ký hiệu, song song cạnh nhìn, kẹp trong 5–95 % chiều sâu phòng
+   (`RoomDeployRules.CutDepth`); dấu nguồn của bộ ghép `CutKey` → dời ký hiệu = bộ vẽ lại mặt cắt. "Vẽ lại cả nét sửa tay" bỏ ghim → về nửa chiều sâu. Bộ cũ đã dời ký hiệu
+   trước đây sẽ cắt lại một lần theo chỗ ký hiệu. Chưa: dời ký hiệu hướng nhìn trên mặt bằng TRIỂN KHAI không đổi đường cắt (chỉ ký hiệu trên mặt bằng gốc điều khiển).
+   F 1031–1033.
+   **R3b đã làm (tỷ lệ hình — phóng như trích đoạn):** bảng khung của mặt bằng phòng có ô "Tỷ lệ hình" (Theo khung / 1:x — `ISheetContent.SetViewScale`). Dữ liệu
+   `RoomDeploy.DetailScales`; `BuildAt` dựng mặt bằng ở tỷ lệ hình rồi Core `DeployMagnify.Apply` phóng × (tỷ lệ khung ÷ tỷ lệ hình) mọi thành phần (nét, hatch, polyline +
+   bề dày + tỉ lệ nét gõ tay, dim, chữ, ghi chú, leader, ký hiệu, đồ, viền / khung cắt, tên hình — tên vẫn ghi TL 1:x); `RoomViewDrawing.Magnify` → dim `Dimlfac` = 1/k (số
+   thật), block nhóm chèn × k (XCLIP theo đường bao đã phóng). Đổi tỷ lệ hình giữ khung hình khác (`KeepOtherSheets`); hình có tỷ lệ hình không dự phần chọn tỷ lệ chung. F 1034–1036.
+   **R5 đã làm (cửa + lanh tô):** (a) bấm cấu kiện trên hình triển khai: nét rời có nguồn → chọn sẵn cấu kiện gốc (như trước); gốc nằm trong block tầng đã đóng, hoặc bấm trúng
+   bản chèn block nhóm / block mặt cắt (tìm cấu kiện dưới con trỏ BÊN TRONG block — nét gần nhất, ưu tiên cửa / lanh tô) → thông báo "Cửa trên hình triển khai" có nút
+   **Sửa** → `TPA_ROOM_DEPLOY_PICK`: mở block tầng (B3, nếu cần) rồi chọn sẵn cấu kiện → mini panel cửa / tường như trên mặt bằng gốc. Không tự mở block khi chỉ bấm (bản
+   chèn vẫn MOVE / grip được — mục 29). (b) lanh tô trên mặt cắt mang nguồn riêng `lintel` (mã = mã cửa); bấm → mini panel **Lanh tô**: Vẽ (nút mắt), Cao (mm), Gối (mm) —
+   thiết lập CHUNG của bản vẽ (NOD `TPA_LINTELS`, cùng bảng Lanh tô tab Cấu kiện), lệnh `TPA_ROOM_DEPLOY_LINTEL` vẽ lại mọi bộ triển khai + bảng thống kê cấu kiện / tường;
+   panel giữ mở sau khi sửa (bật lại được dù đã tắt). Dấu `|lintel2511`. F 1037–1042. Còn: R6 (dầm, sàn, tường — số trên mini panel ngay hình triển khai).
+   **Sửa theo ảnh thử 26/11:** (a) chỗ cắt = MỘT điểm thật (`DeployMarkup.Elev` khi ghim) đổi sang toạ độ lưới của bộ (`RoomDeployInput.CutPoint`) — trước đó so toạ độ thật với
+   cạnh phòng toạ độ lưới → lưới không ở 0,0 là đường cắt kẹp sát mép; (b) ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI cũng là tay cầm: dời riêng nó (không phải dời cả hình —
+   `DeployViewShifts.OwnMove`) → chỗ thật mới (`DeployMarkupRules.DrawingElevationMoved`, chia hệ số phóng) → ghim chung → mặt cắt cắt lại, ký hiệu ở mặt bằng gốc và triển khai
+   cùng về đó (người dùng: "move kí hiệu cắt không cập nhật đồng bộ"); (c) người dùng: "tách riêng minitab của khung bản vẽ và của khung viền trích đoạn" → bấm khung: Khổ /
+   Hướng / Tỷ lệ; bấm viền: panel "Viền hình" — Tỷ lệ hình + nút mắt Tag phòng / Cos (chỗ nhớ riêng). F 1043–1048.
+   **R6 đã làm (tường / cột / dầm / sàn, 26/11):** cùng đường R5 — nét rời có nguồn → chọn sẵn cấu kiện gốc → mini panel tường (module Tường) / cột / dầm / sàn (module Cấu
+   kiện); trong block mặt cắt / block tầng → thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`. Sửa thiếu: sàn kết cấu trên mặt cắt mang mã PHÒNG → nay mang mã SÀN gốc của mô hình
+   (`SlabSpans` trả nguồn từng đoạn; chưa có sàn trong mô hình → vẫn nguồn phòng = mini panel phòng: dày sàn của phòng); hai sàn chỉ chạm mép giữ hai đoạn riêng. Dấu `|slab2611`.
+   F 1049–1053.
+   **Ảnh thử 26/11 lượt 2:** (a) "tách minitab viền như đã làm" — bấm viền MẶT CẮT trước đó vẫn ra panel khung → viền mang mã hình (`ISheetContent.BorderView`), panel "Viền hình"
+   của đúng hình (cả khi cả bộ chung một khung — `DescribeView`): mặt bằng = Tỷ lệ hình + Tag phòng + Cos; mặt cắt = Cos + Ghi chú (`RoomDeployRules.NotePart`, ẩn riêng hình,
+   cả ghi chú / cos đã dời tay). Tỷ lệ hình cho mặt cắt CHƯA làm: block mặt cắt (B5) đọc ngược sửa tay theo toạ độ (`SectionMapping`, `Measure`) — phóng hình sẽ lệch; cần
+   chia hệ số phóng ở bộ đọc ngược trước. (b) "kiểm tra nét, dim khi cắt qua lỗ trống" — `CutWall` bỏ hẳn lỗ thủng → phía đó chỉ dim 2900 / 700; nay lỗ thủng vào danh
+   sách ô bị cắt (`OpeningCut.Hole`: không khung / cánh, có dim bậu + đỉnh, nét má thấy). Dấu `|hole2611`. (c) bảng cửa: ô "Cao độ đỉnh cửa" = bậu + cao (gõ đỉnh → tính lại
+   chiều cao, giữ bậu). F 1054–1059.
+   **C2 (chưa làm):** cùng block + panel cho Ghi cos / khung mặt bằng tầng (mẫu tròn) và mặt cắt / mặt đứng công trình; ký hiệu tự vẽ trong thư viện cos (`TPA_LEVELMARK_NEW`) vào
+   ô Mẫu; thiết lập chung chuyển về khung công trình (bộ triển khai tạo SAU hiện bắt đầu bằng mặc định, không kế thừa mục chung của bộ khác).
+   Đã thử AutoCAD 2021: đầu nét trục y=16642, hàng dim ngoài cùng y=16817 → cách 175 = ½ × 350; dời nguyên mặt cắt A (0, −4000), xoay nguyên B 30°, dời mặt bằng + neo +5000
+   → đồng bộ: mặt bằng + A vẽ lại mới ở chỗ đã dời (0/99, 0/88 nét cũ còn), B giữ nguyên nét xoay, khung đứng yên, ⟳ giữ. Chưa thử: dời bằng lệnh MOVE thật (thử bằng vla-move
+   + lệnh đồng bộ), dời nguyên hình rồi sửa mô hình (hình vẽ lại ở chỗ ghim), khung chung khi phải đổi cỡ. Biết trước: dời nguyên một mặt cắt chưa tự kích hoạt ⟳ — hình mới chỉ được
+   ghim ở lần vẽ lại sau (trước đó các nét vẫn giữ nguyên chỗ bạn dời); ô xem trước của bảng Triển khai vẽ theo bố cục tự xếp; chưa có nút "Xếp lại bố cục".
+   Đã thử AutoCAD 2021 (bản sao Test_B6m): chân gióng hàng 1 tại viền, hàng 2 tại hàng 1; dời khung +3000 / dim / viền / chữ TEN_BAN_VE → giữ qua TPA_SHEET_SYNC,
+   TPA_ROOM_DEPLOY_SYNC, ⟳; đổi 1:100 → khung = chỗ tool đặt + 3000, chữ đúng chỗ tương đối; khung cũ dời trước ⟳ đầu → giữ; ô khung tên mở khóa sau đồng bộ.
 
 Chặng con (mỗi chặng một PR, thử được riêng):
 
@@ -584,6 +860,39 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   gấp đôi, hatch tường 31 → 62, tag phòng ×2, bóng trục + 28 dim vẽ lại theo 1:100, khung A3 1:100 giữa hình; ⟳ giữ, số block ẩn danh không tăng; UNDO 2 về như cũ.
 - Biết trước: hatch cột / nét đứt dầm / chữ sàn trong bản chép giữ tỷ lệ tầng (nằm trong định nghĩa block cột / dầm / sàn dùng chung); lưới khác (không phải lưới mặt bằng
   nguồn) trong vùng chép không vẽ khi kịch bản có tỷ lệ riêng; mặt bằng nguồn không có block lưới (lưới dựng từ khung công trình) → dim chép nguyên.
+
+### Ghi chú B6c3b — mặt cắt / mặt đứng công trình tỷ lệ riêng (đã code 23/11)
+
+- Core `SectionRules.ScaleOf` (riêng → Cài đặt → 1:100) / `OwnScale` (chọn bằng Cài đặt → 0 = theo Cài đặt về sau). `SectionView.Scale` vốn có (0 = Cài đặt) — trước B6c3b
+  chỉ đổi chữ TL; nay `FillSection` vẽ trong `AtScale(tỷ lệ mặt cắt)`: cao chữ, ký hiệu cos, tên tầng, dim nét, bóng trục (block bóng Scale = tỷ lệ), đoạn thò đường mặt
+  đất theo tỷ lệ mặt cắt; cấu kiện bị cắt / phía sau giữ kích thước thật. Mặt đứng ngoài lưới chọn lưới gần nhất theo bán kính bóng của TỪNG lưới (vẽ và tên tự đặt chọn
+  cùng lưới).
+- Bảng nhỏ (`PlanSheetContent`): khung có hình chính là mặt cắt / mặt đứng (khung bao bản chèn `TPA_MAT_CAT_`) → tên "Mặt cắt a-a", Tỷ lệ = tỷ lệ mặt cắt; đổi → ghi tỷ lệ
+  riêng + `UpdateSection` + khung đổi cỡ quanh tâm hình (một lệnh, một bước UNDO). Khung tên có sửa chưa quét → báo TPA_SHEET_SYNC; mặt cắt có chữ / xoay sửa chưa quét →
+  báo TPA_SYMBOL_SYNC; không đổi.
+- Sửa TY_LE dưới tên (bấm đúp / file đối tác) ghi đúng số gõ vào tỷ lệ riêng — gõ bằng Cài đặt vẫn GHIM (cố ý: người dùng gõ tay là muốn số đó); chỉ bảng nhỏ bỏ tỷ lệ
+  riêng khi chọn bằng Cài đặt.
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation): Cài đặt 1:50, mặt cắt A-A qua lưới — bảng nhỏ 1:50 → 1:100: TL 1:100, chữ 125 → 250 (9 chữ),
+  bóng trục Scale 50 → 100, khung A3 1:100 quanh mặt cắt; ⟳ giữ; UNDO 2 (⟳ + đổi) về như cũ.
+- Biết trước: mặt cắt đã ghi TL riêng từ trước (sửa tay chữ TL) sẽ đổi cỡ chữ theo TL đó ở lần ⟳ tới.
+
+### Ghi chú B6c3c — trích đoạn theo tỷ lệ khung (đã code 23/11)
+
+- `DetailView.PlanScale` nay là TỶ LỆ KHUNG chứa trích đoạn (tên JSON giữ "planScale" — bản vẽ cũ độ phóng không đổi); lúc tạo = tỷ lệ mặt bằng chứa vùng (lưới — tỷ lệ
+  tầng), trước B6c3c là ⚙ Cài đặt. Core `DetailRules.FrameScale` / `DimLengthFactor` (1 ÷ độ phóng) / `CopyRatio` (thu chú thích chép = tỷ lệ khung ÷ (tỷ lệ nguồn × độ phóng)).
+- `DetailRenderer.FillDetail` vẽ trong `AtScale(tỷ lệ khung)`: tên, bóng trục, trục theo cỡ khung; dim chuỗi trục = `RotatedDimension` thật kiểu dim mẫu của khung
+  (M-Dim_1.<tỷ lệ khung>), `Dimlfac` = 1 ÷ độ phóng (người dùng chốt câu 3). Chú thích chép từ mặt bằng (chữ, MText, tag phòng / tag / cos, hatch, dim tay, nét đứt) thu
+  `CopyRatio` TRƯỚC khi phóng (`ScaleCopiedAnnotations` của kịch bản) → sau phóng cỡ như khung. Lưới / trục / bóng trục KHÔNG chép nữa (trích đoạn tự vẽ trục — trước
+  đây hiện hai lần, bóng chép bị phóng). Vòng tên vùng trích trên mặt bằng theo tỷ lệ mặt bằng chứa nó.
+- Bảng nhỏ (`PlanSheetContent`): khung chỉ có trích đoạn → tên "Trích đoạn tđ1", Tỷ lệ = tỷ lệ khung; đổi → độ phóng tính lại, trích đoạn giữ TL riêng (vd. 1:25), khung đổi
+  cỡ quanh trích đoạn. Khung có hình chính khác (mặt bằng / kịch bản / mặt cắt) + trích đoạn → đổi tỷ lệ khung thì trích đoạn trong khung cũng tính lại (câu 4). Trích
+  đoạn bản COPY chưa đồng bộ / có sửa chưa quét → giữ + báo. Khung bao trích đoạn tính theo viền + trục + dim + tên, KHÔNG theo bản chép lồng (GeometricExtents của block
+  đã XCLIP vẫn tính cả phần bị cắt).
+- Đã thử AutoCAD 2021 (bản sao file thử, không lưu; script + UI Automation): tầng 1:50, trích đoạn 1:25 → phóng ×2, dim M-Dim_1.50 DIMLFAC 0,5 số 4000, tag phòng ×0,5 trong
+  bản chép; khung chỉ có trích đoạn A3 1:25 → 1:100: phóng ×4, dim M-Dim_1.100 DIMLFAC 0,25 số 4000, khung A3 1:100; ⟳ giữ; UNDO 2 về như cũ.
+- Biết trước: sửa TY_LE trên tên mặt bằng (bấm đúp / file đối tác) đổi tỷ lệ tầng nhưng KHÔNG tính lại trích đoạn cùng khung (chỉ bảng nhỏ khung làm); trong bản chép, bộ
+  dim tự động, hatch / nét trong block cột / dầm / block nhóm giữ cỡ mặt bằng rồi bị phóng (định nghĩa block dùng chung — như kịch bản B6c3a); dim tay người dùng vẽ thêm
+  trong khung trích đoạn phải tự đặt DIMLFAC. Chưa thử trên AutoCAD: khung có mặt bằng + trích đoạn (F 919), trích đoạn cũ (F 920).
 
 ### Ghi chú B6c2 (đã code 17/11)
 

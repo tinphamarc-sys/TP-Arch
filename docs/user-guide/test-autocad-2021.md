@@ -991,6 +991,164 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 907 | Bấm ⟳ | Bản vẽ kịch bản vẫn 1:50 |
 | 908 | Ctrl+Z một lần sau khi đổi | Bản vẽ kịch bản + khung về như trước |
 | 909 | Chọn lại khung kịch bản, đặt Tỷ lệ bằng đúng tỷ lệ tầng; sau đó đổi tỷ lệ tầng ở khung mặt bằng | Bản vẽ kịch bản đi theo tỷ lệ tầng mới (không còn tỷ lệ riêng) |
+| 910 | Tạo mặt cắt (hoặc mặt đứng) công trình, đặt / chép một khung bản vẽ bao quanh nó, bấm chọn khung | Bảng nhỏ hiện tên "Mặt cắt a-a" (hoặc mặt đứng), Tỷ lệ = tỷ lệ mặt cắt (chưa đặt = ⚙ Cài đặt); không có ô Tự |
+| 911 | Đổi Tỷ lệ (vd. 1:50 → 1:100) | Tên TL 1:100, chữ cos / tên tầng / dim / bóng trục to gấp đôi; tường / sàn / dầm bị cắt giữ đúng cỡ; khung đổi cỡ quanh mặt cắt |
+| 912 | Bấm ⟳ | Mặt cắt vẫn 1:100 |
+| 913 | Ctrl+Z một lần sau khi đổi | Mặt cắt + khung về như trước |
+| 914 | Bấm đúp tên mặt cắt, sửa TY_LE thành TL 1:75 | Chữ / dim / bóng trục của mặt cắt vẽ lại theo 1:75 |
+| 915 | Tạo trích đoạn 1:25 trên mặt bằng tầng 1:50 | Hình phóng ×2; chữ tên, bóng trục, tag phòng trong trích đoạn cỡ NHƯ mặt bằng (không to gấp đôi); dim trục là dim AutoCAD thật kiểu M-Dim_1.50, số = kích thước thật |
+| 916 | Chọn một dim trong trích đoạn, xem Properties | Kiểu dim của khung (M-Dim_1.50), Dim scale linear (DIMLFAC) = 0,5 |
+| 917 | Đặt / chép một khung bản vẽ chỉ bao trích đoạn, bấm chọn khung, đổi Tỷ lệ 1:100 | Trích đoạn phóng ×4 (vẫn ghi TL 1:25), chữ / bóng / dim theo cỡ 1:100, dim kiểu M-Dim_1.100, DIMLFAC 0,25, số dim không đổi; khung đổi cỡ quanh trích đoạn |
+| 918 | Bấm ⟳ rồi Ctrl+Z một lần | ⟳ giữ độ phóng; Ctrl+Z về như trước ⟳ |
+| 919 | Khung có mặt bằng tầng + trích đoạn cạnh nhau: đổi Tỷ lệ khung ở bảng nhỏ | Mặt bằng đổi tỷ lệ tầng; trích đoạn trong khung tính lại độ phóng theo tỷ lệ mới (vẫn TL 1:25) |
+| 920 | Trích đoạn cũ (tạo trước bản này): bấm ⟳ | Chữ / tag trong trích đoạn nhỏ lại bằng cỡ mặt bằng, trục không còn vẽ hai lần, dim thành dim AutoCAD thật |
+| 921 | Bộ triển khai mỗi hình một khung: chọn khung một hình, bỏ Tự, chọn khổ nhỏ (vd. A4 1:20) mà hình không vừa | Khung đổi ĐÚNG A4 1:20 (hình tràn khung), bảng nhắc vàng "không vừa khổ … nên chọn …"; tool không tự đổi sang khổ khác |
+| 922 | Bấm đúp khung tên đó, sửa Tên bản vẽ bằng tay; rồi đổi khổ / tỷ lệ ở bảng nhỏ | Đổi được ngay (không còn câu "chạy TPA_SHEET_SYNC trước"); thông báo "đã nhận chữ sửa tay trên khung tên"; tên vừa sửa giữ nguyên |
+| 923 | Bấm đúp tên mặt cắt (hoặc trích đoạn), sửa TL; rồi chọn khung của nó, đổi tỷ lệ | Đổi được, thông báo "đã nhận sửa tay trên mặt cắt / trích đoạn trước khi đổi" |
+| 924 | Mở file đối tác đã sửa chữ trên khung tên, bấm ⟳ (không đổi gì ở bảng nhỏ) | Tool KHÔNG tự nhận — khung đó vẫn hiện ở tab Thay đổi để bạn xem / áp |
+| 925 | File cũ có khung bản vẽ: bấm ⟳ rồi chọn một khung, xem Properties | Name `TPA_KHUNG_A3N` (không còn `_25`), Scale X = tỷ lệ (vd. 25), Scale Y / Z mờ theo X; khung cỡ, chữ khung tên như cũ |
+| 926 | Khung mới (Xuất bản › Khung bản vẽ, hoặc triển khai phòng) | Scale X = tỷ lệ của khung; block khung vẽ cỡ giấy |
+| 927 | Sửa Scale X của một khung trong Properties (vd. 25 → 50) | Khung thành 1:50 (TY_LE đổi theo); khung của mặt bằng / bộ triển khai: hình bên trong vẽ lại theo 1:50 |
+| 928 | Lệnh SCALE một khung hệ số 2 (điểm gốc bất kỳ); rồi Ctrl+Z một lần | Khung + hình theo tỷ lệ gấp đôi; Ctrl+Z về như cũ |
+| 929 | Bộ triển khai có sẵn: bấm ⟳, xem mặt bằng phòng | Viền nét đứt nằm sát tường như nét đứt trên mặt bằng gốc (cùng màu / kiểu nét / bo góc); dim ở ngoài viền, bóng trục ngoài cùng; không còn viền bao ngoài cả dim |
+| 930 | Phòng nằm giữa 2 trục mỗi phía | Mỗi phía 2 hàng dim: chi tiết (tường, cửa) rồi trục; không có hàng tổng trùng hàng trục |
+| 931 | Bấm chọn viền nét đứt của mặt bằng phòng | Bảng nhỏ khổ / tỷ lệ của khung chứa nó hiện ra; đổi 1:50 → 1:100: viền, dim, bóng vẽ lại theo, bảng vẫn mở |
+| 932 | Chọn nét đứt trên mặt bằng gốc, đổi "Cách tường" / bo góc / màu ở mini panel; rồi bấm con mắt ẩn | Viền ở mặt bằng phòng đổi theo ngay; ẩn nét đứt gốc → viền cũng ẩn |
+| 933 | Tầng đã đóng block (mặt bằng phòng là bản chèn block cắt XCLIP) | Như 929–931; đường cắt trùng viền |
+| 934 | Bấm ⟳, xem dim mặt bằng phòng | Đường gióng hàng dim 1 kéo tới viền, hàng 2 kéo tới hàng 1 (như dim tự động); mặt cắt: hàng đầu chạm mép hình |
+| 935 | MOVE khung bản vẽ chứa mặt bằng phòng sang phải; bấm ⟳; rồi đổi tỷ lệ khung ở bảng nhỏ | Khung không nhảy về; đổi tỷ lệ xong khung vẫn lệch đúng như bạn đã dời |
+| 936 | Chọn khung, kéo grip ô "Tên bản vẽ" (hoặc ô khác) của khung tên sang chỗ khác; bấm ⟳ / đổi tỷ lệ | Ô kéo được riêng; giữ chỗ bạn kéo (đổi tỷ lệ vẫn đúng chỗ trong khung tên) |
+| 937 | MOVE một dim / viền / chữ trong mặt bằng phòng; bấm ⟳ | Giữ nguyên chỗ bạn dời |
+| 938 | Quét chọn CẢ mặt bằng phòng (tên hình, viền, dim, bóng trục) — không chọn khung — MOVE sang chỗ khác; đợi tool tự đồng bộ, bấm ⟳ | Mặt bằng ở chỗ mới, khung bản vẽ ĐỨNG YÊN |
+| 939 | Bấm ⟳, xem bóng trục mặt bằng phòng | Đầu nét trục (chỗ gắn bóng) cách hàng dim ngoài cùng ½ khoảng giữa hai hàng dim |
+| 940 | MOVE cả mặt bằng phòng (gồm tên hình) sang chỗ khác | Các mặt cắt A–D ĐỨNG YÊN |
+| 941 | Quét chọn nguyên một mặt cắt, MOVE sang chỗ khác; rồi sửa tường / cao trần làm bộ vẽ lại (hoặc ⟳ sau khi dời neo) | Mặt cắt vẽ lại theo mô hình mới NGAY CHỖ bạn đã dời, không nhảy về |
+| 942 | ROTATE nguyên một mặt cắt; ⟳ | Mặt cắt giữ nguyên như bạn xoay (không bị tool coi là dời rồi vẽ lại thẳng) |
+| 943 | Bộ triển khai mỗi hình một khung: chọn khung MẶT BẰNG, đổi tỷ lệ (vd. 1:50 → 1:100) hoặc khổ ở bảng nhỏ | Chỉ khung mặt bằng + mặt bằng đổi; khung + hình mặt cắt giữ nguyên chỗ và tỷ lệ |
+| 944 | Tường có lớp vữa: bấm ⟳, xem dim mặt bằng phòng + mặt cắt | Dày tường = vữa + lõi + vữa (vd. 230), thông thủy giữa hai mặt vữa (vd. 4470) — không còn số tới mặt lõi |
+| 945 | ⊢ Dim tự động trên mặt bằng gốc có tường trát | Dim tới mặt lớp vữa (chi tiết, tổng mặt ngoài) |
+| 946 | Bấm ⟳, so ký hiệu hướng nhìn + tag phòng trên mặt bằng phòng với mặt bằng gốc | Giống hệt (cùng hình thoi 4 ô, cùng 3 dòng tag, cùng cỡ chữ ở cùng tỷ lệ) |
+| 947 | Bấm ký hiệu hướng nhìn trên mặt bằng phòng | Hiện CÙNG mini panel như bấm ký hiệu trên mặt bằng gốc, có thêm nút gạt [Đồng bộ \| Riêng] dưới ô Mẫu |
+| 948 | Trên ký hiệu của mặt bằng phòng: sửa chữ A thành A1 (bấm đúp); hoặc đổi Mẫu ở mini panel (đang Đồng bộ) | Mặt cắt đổi tên A1, ký hiệu trên mặt bằng gốc cũng A1 / đổi mẫu theo |
+| 949 | Mini panel từ mặt bằng phòng: bấm Riêng rồi đổi Mẫu | Chỉ ký hiệu trên mặt bằng phòng đổi mẫu; mặt bằng gốc giữ mẫu cũ. Bấm Đồng bộ → về cùng mẫu |
+| 950 | Rê chuột vào ô A của ký hiệu trên mặt bằng phòng, Tab | Zoom tới mặt cắt A (như ký hiệu gốc); Tab lần nữa → về ký hiệu |
+| 951 | Mở bộ triển khai cũ, bấm ⟳; xem mặt cắt có viền bo góc | Viền chỉ bao phần hình (+ ghi chú lớp); dim, bóng trục, cos nằm NGOÀI viền; hàng dim đầu cách viền 7 mm giấy, chân đường gióng chạm viền |
+| 952 | Mặt cắt có 2 trục: đếm hàng dim phía dưới | 2 hàng: chi tiết (dày tường tới mặt vữa · thông thủy · cửa) rồi trục 1 → 2; không còn hàng tổng mặt ngoài → mặt ngoài |
+| 953 | Xem bóng trục mặt cắt, bấm vào bóng | Bóng giống hệt bóng lưới trên mặt bằng (block `TPA_BONG_TRUC_`); đầu nét trục cách hàng dim ngoài cùng ½ khoảng hàng (3,5 mm giấy) |
+| 954 | Xem dim đứng bên trái | Hàng trong: sàn · bậu · đầu cửa · trần · sàn trên; hàng ngoài: sàn → sàn tầng trên; các hàng cách đều 7 mm giấy |
+| 955 | Xem ghi chú cấu tạo sàn / trần | Chữ cỡ như số dim, các dòng thẳng mép trái, chữ nằm TRÊN gạch ngang (cả ghi chú trần), không đè cửa / mã cửa khi đoạn tường trống đủ rộng |
+| 956 | Bấm ⟳ bộ triển khai; chọn nét sàn / dầm / tường / cửa / viền / cos của mặt cắt, xem layer | Sàn, dầm, lanh tô → layer kết cấu (A_Structure slab); tường → A_Wall; cửa → A_Door and Window; viền → layer nét đứt bao phòng (hoặc A_Border); cos, bóng → A_Symbol; dim → A_Dim; trục → A_Grid |
+| 957 | So viền mặt cắt với viền mặt bằng phòng | Cùng kiểu nét, màu, độ dày, bo góc; viền cách mặt ngoài tường / đáy sàn đúng "cách tường"; không nét nào thò ra ngoài viền |
+| 958 | Xem tường / sàn / trần trong mặt cắt | Chỉ lõi tường, sàn BTCT, dầm, lanh tô có hatch; lớp vữa, gạch lát, vữa lót, tấm trần không hatch |
+| 959 | Mặt bằng không có sàn ngoài tường | Sàn kết cấu trong mặt cắt dừng ở mặt ngoài tường, không chạy quá trục |
+| 960 | Tầng chưa có dầm nào: triển khai phòng mới (hoặc bấm ⟳ bộ cũ lần đầu) | Dòng lệnh báo đã thêm N dầm 200×400; mặt bằng tầng có dầm (nét đứt) trên các trục qua phòng; mặt cắt có dầm cắt / dầm nhìn thấy dưới sàn trên |
+| 961 | Xóa một dầm vừa thêm, bấm ⟳ | Dầm KHÔNG bị thêm lại |
+| 962 | Xem mặt cắt | Có nét trục cao độ (gạch chấm) ở ±0.000 và sàn tầng trên, chạy tới mũi ký hiệu cos |
+| 963 | Đặt đường cắt (ký hiệu hướng nhìn) để mặt cắt đi qua một cửa trên tường bên | Tường cắt hở đúng chỗ cửa, có lanh tô hatch bê tông trên đỉnh cửa |
+| 964 | Mặt cắt nhìn vào tường có cửa / cửa sổ | Thấy ô cửa (layer cửa), cánh mở nét khuất, lanh tô nét khuất trên đỉnh, mã cửa nằm trên lanh tô |
+| 965 | Phòng có trần thạch cao: xem phần trần | Tấm trần, nét khung xương cách 30 phía trên tấm, vùng trên tới đáy sàn là hatch nét đứng (ANSI31 góc 45°, ở 1:25 tỉ lệ 50), không đè lên dầm |
+| 966 | Bấm ⟳ bộ triển khai có mặt cắt | Hatch hiện lại: lõi tường, sàn BTCT, dầm, lanh tô có hatch; trần thạch cao có hatch ty treo nét đứng; dòng lệnh không báo "Không hatch được vật liệu" |
+| 967 | Mặt cắt có đường cắt đi qua cửa sổ trên tường bên (vd. mặt cắt A, tường trục 1) | Chỗ tường hở có khung cửa sổ cắt (2 nét giữa tường) + nét kính ở giữa, layer cửa (A_Door and Window) |
+| 968 | Mặt cắt đi qua cửa đi / lỗ thủng | Cửa đi: khuôn trên + cánh đóng dày 40 giữa tường, layer cửa; lỗ thủng (L1) để trống |
+| 969 | Xem dim đứng bên trái của mặt cắt qua cửa sổ | Hàng chi tiết có thêm bậu và đầu cửa sổ (vd. 900 · 1400 · 500 …) |
+| 970 | Chọn nét đáy dầm nhìn thấy phía sau (nét ngang dưới sàn trên) | Layer nét thấy (A_Seen), nét mảnh; chỉ dầm bị cắt mới ở layer kết cấu |
+| 971 | Xem góc mặt cắt chỗ tường trục 1 + dầm + sàn trên | Sàn dừng bằng mặt dầm / trục (không lòi ra); vữa ngoài chạy liền từ tường lên mặt dầm tới mặt sàn trên; vữa trong lên tới đáy dầm |
+| 972 | Mặt cắt qua cửa sổ trên tường có vữa | Có lớp vữa dưới lanh tô và trên bậu; khung + kính nằm giữa hai lớp vữa; dim bậu / đầu cửa tới mặt vữa |
+| 973 | Bản vẽ chưa lưu thiết lập lanh tô: xem lanh tô trong mặt cắt / bảng thống kê | Lanh tô cao 100 |
+| 974 | Trần thạch cao trong mặt cắt | Tấm trần, khung xương, hatch ty treo chạy giữa hai mặt vữa trong (không chồng lên lớp vữa) |
+| 975 | Phòng có ô hoàn thiện sàn / tường / trần (vd. Gạch ceramic, Sơn nước, Trần thạch cao): bấm ⟳, xem mặt cắt | 3 ghi chú leader một dòng: sàn ra cột TRÁI (ngoài các hàng dim đứng, chữ căn phải), trần + tường ra cột PHẢI (ngoài ký hiệu cos, chữ căn trái); không còn chữ cấu tạo nhiều dòng trong hình |
+| 976 | Bấm chọn một ghi chú | Là Multileader (Properties: kiểu TPA_TK_GHICHU_<tỷ lệ>, layer chữ), đầu chấm nằm trên trần / mặt tường / lớp sàn; chữ đứng giữa vai ngang |
+| 977 | Kéo grip chữ của ghi chú trần ra chỗ khác, bấm ⟳ | Chữ ở NGUYÊN chỗ bạn kéo; đầu chấm vẫn trên trần; dòng lệnh không báo "giữ N nét đã sửa tay" |
+| 978 | Đổi cao trần của phòng (bảng Triển khai), bấm ⟳ | Ghi chú trần bạn đã dời: chữ đứng yên, đầu chấm nhảy theo trần mới |
+| 979 | Kéo đầu chấm ghi chú tường sang chỗ khác + sửa chữ (bấm đúp), bấm ⟳ | Giữ cả chỗ chấm lẫn chữ bạn sửa |
+| 980 | Chọn các ghi chú bên phải → lệnh MLEADERALIGN | Thẳng hàng được như Multileader vẽ tay |
+| 981 | Mặt bằng phòng + mặt cắt: bấm ⟳ | Dim đủ 4 phía (trên / phải giống dưới / trái); nét trục chạy qua hàng dim trên / phải; cos mặt cắt nằm ngoài hàng dim phải |
+| 982 | Mặt cắt qua cửa sổ tường có vữa | Dim bậu = 900, cao cửa = 1400 (đúng số của cửa); vữa bọc nằm ngoài ô cửa, lanh tô trên lớp vữa |
+| 983 | Zoom chỗ sàn / dầm / tường / vữa chồng nhau | Nét bê tông nằm trên nét gạch, nét gạch nằm trên nét vữa |
+| 984 | Tường bên phải (110, không dầm) | Vẽ lên tới đáy sàn trên, vữa kéo theo; mô hình tường không đổi chiều cao |
+| 985 | Phòng chưa nhập ô hoàn thiện tường | Vẫn có ghi chú tường thấy "Sơn nước hoàn thiện" (leader thẳng ngang) |
+| 986 | Xem ghi chú trần / sàn | Leader gãy vuông góc: trần đi xuống rồi ngang, sàn đi lên rồi ngang; chữ NẰM TRÊN vai (gạch chân) như ký hiệu trích đoạn |
+| 987 | Bản vẽ đã có ghi chú kiểu cũ (chữ giữa vai): bấm ⟳ | Kiểu TPA_TK_GHICHU_<tỷ lệ> tự đổi sang chữ trên vai |
+| 988 | Mặt cắt nhìn vào tường có cửa | Không còn lanh tô nét đứt; mã cửa ngay trên ô cửa |
+| 989 | Bấm chọn một ghi chú | Có grip ở chấm, điểm gãy, vai, chữ — kéo từng cái được; ⟳ giữ chỗ bạn kéo |
+| 990 | Bấm chọn ghi chú trần trên mặt cắt (không lệnh) | Mini panel "Ghi chú trần" hiện (Nội dung, Mẫu, Đầu leader, Dáng, Đồng bộ / Riêng); vùng chọn VẪN là ghi chú (không nhảy sang tag phòng) |
+| 991 | Đồng bộ: gõ "Trần thạch cao chống ẩm" + Enter | Ghi chú đổi; ô hoàn thiện trần của phòng đổi theo; các mặt cắt khác của phòng cũng đổi sau khi vẽ lại; Ctrl+Z một lần về như cũ |
+| 992 | Bấm "Riêng" rồi gõ chữ khác | Chỉ ghi chú này đổi; phòng và mặt cắt khác giữ chữ cũ; bấm "Đồng bộ" → về chữ ô hoàn thiện |
+| 993 | Gõ chữ, bấm icon Lưu; mở ghi chú sàn | Mẫu vừa lưu có trong ô Mẫu của TRẦN (không có ở sàn); đóng / mở AutoCAD vẫn còn; icon thùng rác bỏ được |
+| 994 | Chọn một mẫu trong ô Mẫu | Áp ngay; focus về bản vẽ (gõ lệnh được luôn) |
+| 995 | Đổi Đầu leader = Mũi tên / Gạch chéo / Không đầu | Đầu leader đổi ngay; bấm ⟳ vẫn giữ |
+| 996 | Ghi chú tường: Dáng = Vuông góc; ghi chú trần: Dáng = Thẳng | Leader đổi dáng tại chỗ (chữ không nhảy); ⟳ giữ |
+| 997 | Mặt cắt sau ⟳ | Không còn cos +2.800; hàng dim đứng không còn mốc đáy dầm (400 / 400 → 800) |
+| 998 | Phóng chỗ tường cắt qua cửa sổ | Có 2 nét thấy dọc ở hai mặt tường (má cửa) từ bậu tới đầu cửa, layer nét thấy |
+| 999 | Xem ghi chú | Leader màu layer ký hiệu (đầu chấm), chữ màu layer chữ nằm TRÊN vai sát đầu ngoài; đầu ngoài các ghi chú cùng bên thẳng hàng; trần gãy xuống, sàn gãy lên, tường thẳng — như hình mẫu |
+| 1000 | Bản vẽ có ghi chú Multileader từ bản trước: bấm ⟳ | Multileader cũ biến mất, thay bằng leader + chữ |
+| 1001 | Kéo grip chữ ghi chú trần (hoặc MOVE) | Ngay sau lệnh, đầu ngoài leader tự nối tới chữ; chữ ở nguyên chỗ bạn kéo; Ctrl+Z một lần về như cũ |
+| 1002 | Kéo đỉnh gãy của leader sàn, bấm ⟳ | Giữ chỗ bạn kéo; đổi cao trần → đầu chấm trần đi theo |
+| 1003 | Mini panel: Đầu leader = Mũi tên → rồi lại Chấm tròn | Mũi tên đặc đúng; về chấm thì chấm cỡ như cũ (không to ra) |
+| 1004 | Kéo chữ ghi chú trần (cột phải) sang bên trái của điểm chấm, nhả chuột | Ngay sau lệnh: chữ đổi sang canh trái, đầu ngoài gióng thẳng với các ghi chú cột trái (không đè hàng dim), cao độ chữ giữ chỗ bạn kéo, leader nối lại; kéo trong cùng phía thì chữ ở nguyên chỗ |
+| 1005 | Mặt cắt phòng sau ⟳ | Cos là tam giác ▽ tô nửa, số cos trên vạch, tên tầng (TẦNG 1 / TẦNG 2) dưới vạch, nằm ngoài hàng dim phải |
+| 1006 | Bấm một ký hiệu cos (không lệnh) | Mini panel "Ký hiệu cao độ" (Mẫu, Số cos, Tên + mắt + ↺, Phía, Đồng bộ / Riêng); vùng chọn vẫn là ký hiệu |
+| 1007 | Mẫu = Tròn chia 4 (Đồng bộ) | Mọi cos ở mọi mặt cắt của mọi phòng đổi sang tròn; Ctrl+Z một lần về như cũ |
+| 1008 | Phía = Trái | Cos ra ngoài hàng dim trái (lật gương, chữ canh phải); ghi chú cột trái lùi ra ngoài cos |
+| 1009 | Gõ số cos "+3.550 (TCN)" + Enter; rồi ↺ | Số đổi ở cos cùng cao độ mọi mặt cắt; ↺ về số theo mô hình |
+| 1010 | Bấm "Riêng", đổi mẫu / ẩn tên | Chỉ ký hiệu này đổi; bấm "Đồng bộ" → về như các mặt cắt khác; bật Riêng lại → giữ cách riêng cũ |
+| 1011 | Sửa chữ cos bằng bấm đúp (EATTEDIT), rồi đổi một ô ở panel | Chữ bạn gõ được giữ (đọc vào panel) và áp theo; ký hiệu đã dời chỗ thì giữ nguyên chỗ |
+| 1012 | ⟳ mặt cắt phòng 1/25 rồi đặt level_sec1 của bạn (Scale 1,736 như bản đang có) chồng lên cos của tool; đổi Mẫu = Tròn chia 4 để so với level_elev (1/100: Scale 10) | Tam giác cùng cỡ mẫu, chữ cos 62,5 / tên 50 (1/25) hệ số rộng 0,8, vùng tô màu xám như mẫu (không vàng); ở 1/50, 1/100 ký hiệu vẫn đúng cỡ trên giấy |
+| 1013 | Đổi Mẫu cos = Tròn chia 4 (mini panel cos) trên mặt cắt phòng 1/25 và 1/100 | Hai ô tô xám nằm GỌN trong vòng trong (ô trên-trái + dưới-phải, mép là cung tròn thật), không tràn ra ngoài vòng |
+| 1014 | Mở bản vẽ có phòng cũ, gõ TPA_ROOM_UPDATE (hoặc ⟳) | Tag phòng còn 2 dòng: tên CHỮ HOA ĐẬM (250 ở 1/100), dưới là "20.70 m²" (200 ở 1/100); không còn dòng "P1 ·" và dòng cos trên tag |
+| 1015 | Bấm tag phòng → mini panel phòng: bấm nút mắt cạnh ô tên, rồi nút mắt ở dòng diện tích | Dòng tên / diện tích ẩn ngay trên mặt bằng gốc VÀ trên mặt bằng phòng của bộ triển khai; bấm lại hiện lại; Ctrl+Z một lần lùi một lần bấm |
+| 1016 | Dời tay tag phòng trên mặt bằng triển khai (MOVE), rồi bấm nút mắt ẩn diện tích ở tag gốc | Tag đã dời vẫn ở chỗ mới nhưng cũng ẩn dòng diện tích |
+| 1017 | Chọn tag phòng gốc → Properties → thuộc tính DIEN_TICH đặt Invisible = Yes (hoặc kéo grip dòng tên sang chỗ khác), rồi TPA_ROOM_UPDATE | Tool giữ nguyên dòng đã ẩn / chỗ đã kéo; mở mini panel thấy nút mắt diện tích ở trạng thái ẩn |
+| 1018 | Mở file trên AutoCAD không cài TP-Arch (hoặc EATTEDIT) | Tag là block có thuộc tính TEN_PHONG / DIEN_TICH hiện, COS / SO_PHONG / vật liệu ẩn — sửa được chữ |
+| 1019 | Mặt bằng gốc: TPA_ROOM_UPDATE (hoặc đặt phòng mới) | Dưới dòng diện tích có ký hiệu cos tròn chia 4 (±0.000…), căn giữa tag; ô tô xám gọn trong vòng; ở 1/50 và 1/100 cỡ đúng mm giấy |
+| 1020 | MOVE riêng tag phòng; rồi MOVE cả tag + cos cùng lúc; rồi MOVE riêng cos; mỗi lần sau đó TPA_ROOM_UPDATE | Dời tag → cos đi theo; dời cả hai → không bị dời thêm; dời riêng cos → cos giữ đúng chỗ bạn đặt, lần dời tag sau cos đi theo giữ độ lệch đó |
+| 1021 | Xóa ký hiệu cos (ERASE), rồi TPA_ROOM_UPDATE; bấm tag → nút mắt Cos | Cos không tự hiện lại; nút mắt Cos ở trạng thái ẩn, bấm → cos hiện lại dưới tag |
+| 1022 | COPY tag + cos sang chỗ khác; CUT tag + cos rồi PASTE; ERASE chỉ tag | Bản chép có đúng một cos của nó (không chồng hai cos); dán lại vẫn giữ cos; xóa tag → lần cập nhật sau cos mồ côi được dọn |
+| 1023 | EATTEDIT sửa số cos thành "+0.020 (TCN)", rồi TPA_ROOM_UPDATE / ⟳; bấm vào ký hiệu cos | Chữ bạn sửa được giữ; bấm cos → mini panel của phòng đó |
+| 1024 | Mặt bằng phòng của bộ triển khai (⟳) | Dưới tag có cos tròn chia 4 căn giữa; bấm cos → mini panel cos ("· Mặt bằng"): đổi Mẫu = Tam giác → chỉ cos mặt bằng đổi, mặt cắt A–D giữ tam giác như cũ |
+| 1025 | Tắt nút mắt Cos của phòng | Cos dưới tag mất ở cả mặt bằng gốc và mặt bằng triển khai |
+| 1026 | TPA_ROOM_UPDATE rồi ⟳ bộ triển khai; so tag phòng trên mặt bằng gốc và mặt bằng triển khai | Cả hai tag: chữ cùng layer chữ (A_Text — cùng màu), hệ số rộng 0,8; dòng diện tích cách tên rõ hơn trước |
+| 1027 | Bấm ký hiệu cos trên mặt cắt phòng, EATTEDIT thuộc tính TEN | Tên tầng dưới vạch cao bằng số cos (62,5 ở 1/25, 250 ở 1/100), hệ số rộng 0,8 |
+| 1028 | Bấm viền nét đứt của mặt bằng phòng (bộ triển khai) | Bảng khung bản vẽ hiện thêm hai hàng "Tag phòng" và "Cos", mỗi hàng chữ mờ "Đang hiện" + nút mắt bên phải |
+| 1029 | Bấm mắt "Tag phòng", rồi mắt "Cos" thật nhanh liền tay | Chỉ mặt bằng của bộ này mất tag và cos (mặt bằng gốc, bộ khác giữ nguyên); một lần Ctrl+Z lùi cả hai lần bấm; bấm lại → hiện lại |
+| 1030 | MOVE tag phòng trên mặt bằng triển khai sang chỗ khác, rồi bấm mắt ẩn tag, bấm lại hiện | Tag ẩn đi rồi hiện lại ĐÚNG chỗ bạn đã dời |
+| 1031 | Trên mặt bằng gốc, MOVE ký hiệu hướng nhìn (hình thoi A/B/C/D) sát cửa sổ một bên phòng | Sau lệnh, mặt cắt A–D của bộ vẽ lại: mặt cắt song song cạnh đó cắt qua đúng chỗ ký hiệu (thấy cửa sổ khi đường cắt đi qua cửa, không thấy khi không qua) |
+| 1032 | Kéo ký hiệu hướng nhìn ra ngoài phòng | Mặt cắt vẫn cắt trong phòng (sát mép, không lỗi) |
+| 1033 | Bấm nét đứt bao phòng → mini panel → "Vẽ lại cả nét sửa tay" | Ký hiệu về chỗ tự đặt, mặt cắt về cắt giữa phòng |
+| 1034 | Bấm viền mặt bằng phòng → bảng khung: Tỷ lệ = 1:50, Tỷ lệ hình = 1:25 | Mặt bằng phòng to gấp đôi trong khung 1:50; tên hình ghi TL 1:25; chữ / ký hiệu / bóng trục cỡ như hình 1:25 in ra; số dim vẫn đúng kích thước thật (vd. 4000, không phải 8000) |
+| 1035 | Tầng đã Đóng block (mặt bằng theo block nhóm), làm như 1034 | Tường / cửa / đồ trong bản chèn cũng phóng gấp đôi, phần cắt (XCLIP) vẫn đúng đường bao phòng; nét đứt viền in ra đúng nhịp |
+| 1036 | Đổi Tỷ lệ hình về "Theo khung" | Mặt bằng về cỡ thường; khung các mặt cắt A–D không đổi khổ / tỷ lệ / chỗ |
+| 1037 | Mặt cắt phòng có cửa sổ: bấm vào lanh tô (khối bê tông trên cửa) | Mini panel "Lanh tô": Vẽ (mắt, chữ "Đang vẽ"), Cao 100, Gối … |
+| 1038 | Gõ Cao = 150, Enter | Mọi mặt cắt của mọi bộ vẽ lại lanh tô cao 150; bảng thống kê cấu kiện cập nhật; panel vẫn mở; Ctrl+Z một lần lùi |
+| 1039 | Bấm mắt tắt lanh tô, rồi bấm lại; gõ Cao = abc | Lanh tô mất khỏi mọi mặt cắt (tường lấp lên tới đỉnh lỗ), panel vẫn mở, bấm lại thì có lại; gõ abc → báo vàng, ô trả về số cũ |
+| 1040 | Tầng CHƯA đóng block: bấm nét cửa trên mặt bằng triển khai hoặc mặt cắt | Cửa gốc được chọn sẵn, mini panel cửa hiện như trên mặt bằng gốc; đổi kiểu cửa → mọi hình triển khai vẽ lại |
+| 1041 | Tầng ĐÃ đóng block: bấm vào cửa trên mặt bằng triển khai (bản chèn block nhóm) | Bản chèn vẫn được chọn (MOVE được); hiện thông báo "Cửa trên hình triển khai" với nút Sửa; bấm Sửa → block tầng mở để sửa (thanh "Đang sửa"), cửa được chọn sẵn, mini panel cửa hiện |
+| 1042 | Chọn bản chèn bằng khung chọn (crossing) hoặc từ Properties | Không hiện thông báo nhầm cấu kiện (chỉ bấm trực tiếp mới đoán theo con trỏ) |
+| 1043 | Tab Triển khai: chọn mẫu → Triển khai phòng → bấm vào trong phòng (phòng chưa có tag); bấm ⟳ / TPA_ROOM_UPDATE trên bản vẽ có phòng cũ | Không còn thông báo đỏ "Lỗi khi triển khai phòng / cập nhật phòng"; dưới tag phòng có ký hiệu cos tròn |
+| 1044 | Tầng ĐÃ đóng block: bấm cửa trên mặt cắt / mặt bằng triển khai → bấm Sửa trên thông báo | Không còn "Lỗi khi mở cấu kiện"; block tầng mở (thanh "Đang sửa"), cửa được chọn sẵn |
+| 1045 | Mặt bằng gốc (lưới KHÔNG đặt ở 0,0): MOVE ký hiệu hướng nhìn hình thoi sang sát tường trái, qua cửa sổ | Mặt cắt nhìn về các cạnh cắt lại qua đúng tâm ký hiệu (mặt cắt thấy / không thấy cửa đúng như đường cắt trên mặt bằng), không kẹp sát mép |
+| 1046 | Mặt bằng TRIỂN KHAI (trong khung bản vẽ): MOVE ký hiệu hướng nhìn tới chỗ khác trong phòng | Mặt cắt cắt lại qua chỗ mới; ký hiệu trên mặt bằng gốc cũng dời về đúng chỗ đó trong phòng; Ctrl+Z một lần về như cũ. MOVE cả mặt bằng triển khai (kèm ký hiệu) → mặt cắt KHÔNG đổi |
+| 1047 | Bấm cạnh khung bản vẽ (khung tên) | Panel "Khung bản vẽ …": chỉ Khổ, Hướng, Tỷ lệ (không còn Tỷ lệ hình, Tag phòng, Cos) |
+| 1048 | Bấm viền nét đứt của mặt bằng triển khai | Panel riêng "Viền trích đoạn": Tỷ lệ hình + Tag phòng + Cos (nút mắt); bấm mắt / đổi tỷ lệ hình → panel vẫn là "Viền trích đoạn", không nhảy sang panel khung; panel nhớ chỗ kéo riêng |
+| 1049 | Tầng CHƯA đóng block: bấm nét tường trên mặt bằng triển khai | Tường gốc được chọn sẵn, mini panel tường hiện; đổi kiểu tường → mặt bằng + mặt cắt triển khai vẽ lại |
+| 1050 | Bấm sàn bê tông (dải hatch dưới chân) trên mặt cắt phòng → bấm Sửa trên thông báo "Sàn trên hình triển khai" | Sàn gốc được chọn, mini panel sàn hiện; đổi dày sàn → mặt cắt vẽ lại đúng dày mới. Phòng chưa vẽ sàn thật → bấm sàn mở mini panel phòng |
+| 1051 | Bấm dầm trên mặt cắt → Sửa | Dầm gốc được chọn, mini panel dầm hiện; đổi cao dầm → mặt cắt vẽ lại |
+| 1053 | Bộ triển khai đã vẽ TRƯỚC bản này: bấm ⟳ một lần, rồi MOVE ký hiệu hướng nhìn trên mặt bằng triển khai | Mặt cắt cắt lại theo chỗ mới (bộ cũ chưa nhớ chỗ ký hiệu — cần ⟳ một lần trước) |
+| 1054 | Bấm viền nét đứt của MẶT CẮT A (khung riêng hoặc cả bộ chung một khung) | Panel "Viền hình" + "MẶT CẮT A": Cos + Ghi chú (nút mắt), không còn Khổ / Hướng / Tỷ lệ; bấm khung tên → panel "Khung bản vẽ" |
+| 1055 | Trên panel đó bấm mắt Cos, rồi Ghi chú | Mặt cắt A mất ký hiệu cos / ghi chú vật liệu (cả cái đã dời tay); mặt cắt B, C, D giữ nguyên; panel vẫn mở, bấm lại hiện lại |
+| 1056 | Phòng có LỖ THỦNG (kiểu L1) trên tường bị cắt → ⟳ | Mặt cắt qua lỗ: dim đứng phía đó có bậu (vd. 900) + cao lỗ (vd. 1500); hai nét má lỗ nhìn thấy; không vẽ khung / cánh trong lỗ; tổng các dim chi tiết = dim sàn → sàn trên |
+| 1057 | Tab Cửa › Kiểu cửa › sửa S1: gõ Cao độ bậu 900, Chiều cao 1500 | Ô "Cao độ đỉnh cửa" tự thành 2400 |
+| 1059 | Tắt nét đứt bao phòng (mini panel nét đứt — mắt) rồi bấm khung bản vẽ của mặt bằng phòng | Panel khung có thêm Tỷ lệ hình + Tag phòng + Cos dưới các ô khung (không còn viền để bấm) — bật lại được tag / cos đã ẩn |
+| 1058 | Gõ Cao độ đỉnh cửa = 2300, bấm ra ô khác | Chiều cao cửa thành 1400, bậu giữ 900; gõ đỉnh ≤ bậu → ô trả về số cũ |
+| 1060 | Bản vẽ có block tầng đã đóng (vd. DA-MBT1-TRUC): ⟳ một lần, rồi bấm một trục → MOVE cả block Hệ trục đi 5000 | Lưới ở chỗ mới, không mất; tường / cột đứng yên; khung nhìn, bộ triển khai, dim tự động theo lưới mới; Ctrl+Z một lần về như cũ |
+| 1061 | Sau 1060: chọn block Hệ trục | Grip điểm chèn nằm đúng nút 1-A; có grip thân + hai đầu của mọi trục ngay trên block |
+| 1062 | Lưới rời (không trong block tầng): Ctrl+A → MOVE | Lưới đi đúng khoảng đã dời (trước đây văng gấp đôi, tưởng bị xóa) |
+| 1063 | Bấm chọn trục 2 | Mini panel trục có hàng "Khóa gióng" (Đầu / Cuối đều chọn); nét đứt cam nối các đầu trục thẳng hàng ở hai đầu trục |
+| 1064 | Kéo grip đầu trên của trục 2 lên 1000 | Lúc kéo: hình tạm cả 1–5 cùng dài ra + nét đứt gióng; thả: mọi trục dọc dài ra, bóng trục đi theo; trục ngang không đổi |
+| 1065 | Bỏ chọn "Cuối" của trục 3, kéo đầu trên trục 2 xuống 500 | Trục 3 đứng yên, các trục khác chạy theo; kéo đầu trục 3 → chỉ trục 3 đổi |
+| 1066 | Chọn lại "Cuối" của trục 3 (nay không thẳng hàng), kéo trục 1 | Trục 3 KHÔNG chạy theo (chỉ đầu đang thẳng hàng mới gióng); nét đứt không qua trục 3 |
+| 1067 | Kéo đầu trục trên block Hệ trục đang đóng (không bấm Sửa) | Trục trong block đổi ngay, không mở block tầng; trích đoạn / bộ triển khai cập nhật; Ctrl+Z một lần về như cũ |
+| 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
 | 857 | Mặt bằng 1/100: ⊢ Dim tự động; chọn một dim xem Properties | Kiểu dim M-Dim_1.100, nhìn giống hệt dim vẽ tay bằng kiểu M-Dim_1.100 của bạn |

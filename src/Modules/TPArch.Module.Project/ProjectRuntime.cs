@@ -29,5 +29,14 @@ namespace TPArch.Module.Project
 
         /// <summary>Mini panel ký hiệu mặt bằng gốc của bộ triển khai (V4).</summary>
         public static DeployMarkupPanelHost? MarkupPanel { get; set; }
+
+        /// <summary>Mini panel ghi chú vật liệu trên mặt cắt (25/11).</summary>
+        public static DeployNotePanelHost? NotePanel { get; set; }
+
+        /// <summary>Mini panel ký hiệu cao độ trên mặt cắt phòng (25/11).</summary>
+        public static DeployLevelPanelHost? LevelPanel { get; set; }
+
+        /// <summary>Mini panel lanh tô (R5 — bấm lanh tô trên mặt cắt triển khai).</summary>
+        public static DeployLintelPanelHost? LintelPanel { get; set; }
     }
 }

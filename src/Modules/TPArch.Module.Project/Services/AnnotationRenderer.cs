@@ -137,7 +137,7 @@ namespace TPArch.Module.Project.Services
         private void FillDims(BlockTableRecord block, AnnotationSet set, GridSystem local, List<Wall> walls)
         {
             double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
-            List<SectionSolid> solids = walls.SelectMany(SectionSolids.FromWall).ToList();
+            List<SectionSolid> solids = walls.SelectMany(SectionSolids.FromWallFinished).ToList(); // dim tới mặt lớp vữa (24/11)
             double space = _settings.Dim.Spacing(scale);
             var options = new GridLayoutOptions { Tolerances = _settings.Grid };
             List<DimChain> chains = AnnotationRules.DimChains(local, solids, space, set.Sides, options);
@@ -543,7 +543,7 @@ namespace TPArch.Module.Project.Services
             }
 
             double radius = GridRenderer.BubbleRadius(_settings);
-            List<SectionSolid> solids = PlanWalls(placed!).SelectMany(SectionSolids.FromWall).ToList();
+            List<SectionSolid> solids = PlanWalls(placed!).SelectMany(SectionSolids.FromWallFinished).ToList(); // dim tới mặt lớp vữa (24/11)
             double scale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100;
             List<DimChain> chains = AnnotationRules.DimChains(placed!.System, solids, _settings.Dim.Spacing(scale), set.Sides,
                 new GridLayoutOptions { Tolerances = _settings.Grid });

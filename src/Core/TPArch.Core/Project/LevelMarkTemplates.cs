@@ -1,0 +1,399 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// Mẫu ký hiệu cao độ (cos) của tool (người dùng 25/11, ảnh block "level_elev"; chốt: mặt bằng = tròn chia 4, mặt cắt / mặt đứng = tam giác ▽ — spec room-deploy câu 22):
+    /// block có thuộc tính COS (số cos, trên vạch) + TEN (tên, dưới vạch), vẽ theo mm GIẤY, chèn với Scale = tỷ lệ hình (như bóng trục / hướng nhìn). Phía trái = lật gương
+    /// (vạch + chữ chạy sang trái, chữ canh phải).
+    /// </summary>
+    public static class LevelMarkTemplates
+    {
+        public const string Triangle = "triangle";
+
+        public const string Circle = "circle";
+
+        /// <summary>Thuộc tính số cos / tên dưới vạch.</summary>
+        public const string CosTag = "COS";
+
+        public const string NameTag = "TEN";
+
+        /// <summary>
+        /// Kích thước theo BẢN CHÈN mẫu của người dùng (25/11 — file thử, đọc bằng Core Console): level_elev chèn Scale 10 ở 1/100 (mm giấy = đơn vị block ÷ 10); level_sec1
+        /// chèn Scale 1,736 ở 1/25 / 6,944 ở 1/100 (mm giấy = đơn vị block ÷ 14,4). Chữ (người dùng: "1/25 thì chữ là 62.5 factor 0.8, tên tầng size 50 factor 0.8"):
+        /// cỡ chữ số cos / tên (mm giấy), hệ số rộng <see cref="TextWidthFactor"/>.
+        /// </summary>
+        public const double CosTextPaper = 2.5;
+
+        public const double NameTextPaper = 2.5; // 25/11 lượt 3 (người dùng: "size chữ tên ... ở kí hiệu cao độ bằng với size chữ cote") — trước 2,0
+
+        public const double TextWidthFactor = 0.8;
+
+        /// <summary>Mặt bằng: vòng ngoài / vòng trong (tô 2 ô trên-trái + dưới-phải), gạch đứng ±, vạch ngang từ −<see cref="CircleTick"/> tới <see cref="CircleLineEnd"/>.</summary>
+        public const double CircleRadius = 2.0;
+
+        public const double CircleInner = 5.0 / 3;
+
+        public const double CircleTick = 10.0 / 3;
+
+        public const double CircleLineEnd = 11.689;
+
+        /// <summary>Mặt cắt: tam giác ngược (mũi tại điểm đo) cao / nửa rộng, vạch cos ở cao <see cref="TriangleLine"/>, gạch đứng tới <see cref="TriangleStem"/>, vạch cao độ ngắn ±.</summary>
+        public const double TriangleHeight = 1.634;
+
+        public const double TriangleHalf = 2.451;
+
+        public const double TriangleLine = 2.778;
+
+        public const double TriangleLineEnd = 12.053;
+
+        public const double TriangleStem = 6.046;
+
+        public const double TriangleLevelTick = 1.225;
+
+        public static IReadOnlyList<string> All { get; } = new[] { Triangle, Circle };
+
+        public static string Label(string template) => template == Circle ? "Tròn chia 4" : "Tam giác";
+
+        /// <summary>Mẫu hợp lệ (rỗng / lạ → tam giác).</summary>
+        public static string Normalize(string? template) => template == Circle ? Circle : Triangle;
+
+        /// <summary>
+        /// Ký hiệu cos theo mẫu, mũi / tâm tại <paramref name="at"/> (điểm đo cao độ). <paramref name="left"/> = lật sang trái. <paramref name="showName"/> = false → TEN rỗng (thuộc
+        /// tính vẫn có — đối tác gõ được). Kind = <see cref="DeploySymbolKinds.Level"/>. Hình theo mm giấy (block 1:1, chèn Scale = tỷ lệ — như ký hiệu hướng nhìn).
+        /// </summary>
+        public static DeploySymbol Build(string template, Vector2 at, string cos, string name, bool showName, bool left, double scale)
+        {
+            var symbol = new DeploySymbol(DeploySymbolKinds.Level, at) { Scale = scale > 0 ? scale : 1 };
+            double m = left ? -1 : 1;
+            Vector2 P(double x, double y) => new Vector2(x * m, y);
+            Vector2 cosAt;
+            Vector2 nameAt;
+            if (Normalize(template) == Circle)
+            {
+                // level_elev (Scale 10 ở 1/100): vòng R2 + vòng R1,667, gạch đứng ±3,333, vạch ngang −3,333 → 11,689; cos (3,0; 1,0), tên (3,0; −3,1); tô xám 2 ô.
+                symbol.Circles.Add((Vector2.Zero, CircleRadius));
+                symbol.Circles.Add((Vector2.Zero, CircleInner));
+                symbol.Lines.Add(new Segment2(new Vector2(0, CircleTick), new Vector2(0, -CircleTick)));
+                symbol.Lines.Add(new Segment2(P(-CircleTick, 0), P(CircleLineEnd, 0)));
+                symbol.HatchLoops.Add(Sector(CircleInner, Math.PI / 2, Math.PI, m));        // ô trên-trái
+                symbol.HatchLoops.Add(Sector(CircleInner, Math.PI * 1.5, Math.PI * 2, m));  // ô dưới-phải
+                cosAt = P(3.0, 1.0);
+                nameAt = P(3.0, -3.1);
+            }
+            else
+            {
+                // level_sec1 (Scale 1,736 ở 1/25): tam giác ngược mũi tại điểm đo (cao 1,634, rộng 4,902), tô xám nửa trái; vạch cao độ ngắn ±1,225; gạch đứng từ mũi lên
+                // 6,046; vạch cos y = 2,778 từ −2,451 → 12,053; cos (3,24; 3,76) trên vạch, tên (3,24; −0,39) dưới vạch cos.
+                double h = TriangleHeight;
+                double w = TriangleHalf;
+                symbol.Lines.Add(new Segment2(Vector2.Zero, P(w, h)));
+                symbol.Lines.Add(new Segment2(Vector2.Zero, P(-w, h)));
+                symbol.Lines.Add(new Segment2(P(-w, h), P(w, h)));
+                symbol.HatchLoops.Add(new List<Vector2> { Vector2.Zero, new Vector2(0, h), P(-w, h) });
+                symbol.Lines.Add(new Segment2(Vector2.Zero, new Vector2(0, TriangleStem)));
+                symbol.Lines.Add(new Segment2(P(-TriangleLevelTick, 0), P(TriangleLevelTick, 0)));
+                symbol.Lines.Add(new Segment2(P(-w, TriangleLine), P(TriangleLineEnd, TriangleLine)));
+                cosAt = P(3.24, 3.76);
+                nameAt = P(3.24, -0.39);
+            }
+
+            symbol.Attributes.Add(new DeployAttribute(CosTag, "Cao độ", cos, cosAt, CosTextPaper, centered: false, widthFactor: TextWidthFactor, textStyle: "Arial")
+            {
+                RightAligned = left,
+            });
+            symbol.Attributes.Add(new DeployAttribute(NameTag, "Tên (dưới vạch)", showName ? name : string.Empty, nameAt, NameTextPaper, centered: false,
+                widthFactor: TextWidthFactor, textStyle: "Arial")
+            {
+                RightAligned = left,
+            });
+            return symbol;
+        }
+
+        /// <summary>
+        /// Điểm đặt ký hiệu cos (dựng tại gốc: <paramref name="markAtOrigin"/>) để cả ký hiệu CĂN GIỮA dưới khối chữ tag tâm <paramref name="tagCenter"/>, cao <paramref name="tagHeight"/>,
+        /// cách <paramref name="gap"/> (spec room-deploy câu 23: "dưới tên phòng căn giữa là kí hiệu cote mặt bằng").
+        /// </summary>
+        public static Vector2 UnderTag(DeploySymbol markAtOrigin, Vector2 tagCenter, double tagHeight, double gap)
+        {
+            (Vector2 min, Vector2 max) = markAtOrigin.ScaledBounds();
+            double top = tagCenter.Y - (tagHeight / 2) - gap;
+            return new Vector2(tagCenter.X - ((min.X + max.X) / 2), top - max.Y);
+        }
+
+        /// <summary>Bề ngang ký hiệu (mm thật) — chỗ cho cột ghi chú phía ngoài.</summary>
+        public static double Width(string template, double scale) =>
+            (Normalize(template) == Circle ? CircleTick + CircleLineEnd : TriangleHalf + TriangleLineEnd) * (scale > 0 ? scale : 1);
+
+        /// <summary>Ô tròn (quạt) = vòng biên tâm → cung (dây cung đều — bộ vẽ hatch gộp lại thành cung thật), tô SOLID xám như hatch của mẫu (layer A_Hatch, màu 251).</summary>
+        private static List<Vector2> Sector(double r, double a0, double a1, double mirror)
+        {
+            const int steps = 12;
+            var loop = new List<Vector2> { Vector2.Zero };
+            for (int i = 0; i <= steps; i++)
+            {
+                double a = a0 + ((a1 - a0) * i / steps);
+                loop.Add(new Vector2(Math.Cos(a) * r * mirror, Math.Sin(a) * r));
+            }
+
+            return loop;
+        }
+    }
+
+    /// <summary>Thiết lập ký hiệu cos trên mặt cắt phòng (mini panel cos, spec room-deploy câu 22).</summary>
+    [DataContract]
+    public sealed class DeployLevelMarkSetting
+    {
+        /// <summary>
+        /// "*" = chung mọi mặt cắt (mẫu, phía — Đồng bộ); "lv:&lt;mm&gt;" = chung theo cao độ (tên, số cos — Đồng bộ); "&lt;hình&gt;/&lt;loại&gt;" = riêng một ký hiệu;
+        /// "&lt;hình&gt;/*" = phía riêng của một hình.
+        /// </summary>
+        [DataMember(Name = "key", Order = 1)]
+        public string Key { get; set; } = string.Empty;
+
+        /// <summary>Mục "&lt;hình&gt;/…" đang dùng (nút gạt Riêng).</summary>
+        [DataMember(Name = "own", Order = 2, EmitDefaultValue = false)]
+        public bool Own { get; set; }
+
+        /// <summary><see cref="LevelMarkTemplates.Triangle"/> / <see cref="LevelMarkTemplates.Circle"/>; rỗng = mặc định.</summary>
+        [DataMember(Name = "template", Order = 3, EmitDefaultValue = false)]
+        public string Template { get; set; } = string.Empty;
+
+        /// <summary>Tên dưới vạch gõ tay; null = tự (tên tầng).</summary>
+        [DataMember(Name = "name", Order = 4, EmitDefaultValue = false)]
+        public string? Name { get; set; }
+
+        [DataMember(Name = "nameHidden", Order = 5, EmitDefaultValue = false)]
+        public bool NameHidden { get; set; }
+
+        /// <summary>Số cos gõ tay (vd. "+3.550 (TCN)"); null = tự theo mô hình.</summary>
+        [DataMember(Name = "cos", Order = 6, EmitDefaultValue = false)]
+        public string? Cos { get; set; }
+
+        /// <summary>Phía trái (null = không đặt ở mục này).</summary>
+        [DataMember(Name = "left", Order = 7, EmitDefaultValue = false)]
+        public bool? Left { get; set; }
+
+        public DeployLevelMarkSetting Clone() => (DeployLevelMarkSetting)MemberwiseClone();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Key ??= string.Empty;
+            Template ??= string.Empty;
+        }
+    }
+
+    /// <summary>Một thay đổi trên mini panel cos (spec câu 22) — <see cref="LevelMarkRules.Apply"/>.</summary>
+    public sealed class LevelMarkEdit
+    {
+        public string View { get; set; } = string.Empty;
+
+        public string Kind { get; set; } = string.Empty;
+
+        /// <summary>Cao độ thật của ký hiệu (mm) — khóa chung theo cao độ.</summary>
+        public double Elevation { get; set; }
+
+        public string? Template { get; set; }
+
+        /// <summary>Tên gõ tay (trống = về tự); null = không đổi.</summary>
+        public string? Name { get; set; }
+
+        public bool AutoName { get; set; }
+
+        public bool? NameHidden { get; set; }
+
+        /// <summary>Số cos gõ tay (trống = về tự); null = không đổi.</summary>
+        public string? Cos { get; set; }
+
+        public bool AutoCos { get; set; }
+
+        public bool? Left { get; set; }
+
+        /// <summary>Nút gạt: true = Riêng; false = Đồng bộ; null = không đổi.</summary>
+        public bool? Own { get; set; }
+
+        /// <summary>Đang ở chế độ Riêng lúc đổi ô.</summary>
+        public bool OwnMode { get; set; }
+    }
+
+    /// <summary>Ký hiệu cos đã giải theo thiết lập (Đồng bộ / Riêng).</summary>
+    public sealed class LevelMarkLook
+    {
+        public string Template { get; set; } = LevelMarkTemplates.Triangle;
+
+        public string Cos { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
+
+        public bool ShowName { get; set; } = true;
+
+        public bool Own { get; set; }
+
+        /// <summary>Tên / số cos đang là gõ tay (không theo mô hình).</summary>
+        public bool NameManual { get; set; }
+
+        public bool CosManual { get; set; }
+    }
+
+    /// <summary>Giải thiết lập ký hiệu cos của mặt cắt phòng (thuần — test được).</summary>
+    public static class LevelMarkRules
+    {
+        public const string Shared = "*";
+
+        /// <summary>Loại ký hiệu cos trên mặt cắt phòng: sàn phòng, cos tầng (khi hạ cos), sàn tầng trên.</summary>
+        public const string Floor = "floor";
+
+        public const string Level = "level";
+
+        public const string Upper = "upper";
+
+        /// <summary>Cos mặt bằng dưới tag phòng (spec room-deploy câu 23 — R2): mẫu mặc định tròn chia 4, mục chung riêng <see cref="SharedPlan"/> (đổi mẫu mặt bằng không đổi mặt cắt).</summary>
+        public const string Plan = "plan";
+
+        /// <summary>Mục chung (Đồng bộ) của cos mặt bằng.</summary>
+        public const string SharedPlan = "*mb";
+
+        /// <summary>Mục chung theo loại ký hiệu: mặt bằng → <see cref="SharedPlan"/>, mặt cắt → <see cref="Shared"/>.</summary>
+        public static string SharedKey(string? kind) => kind == Plan ? SharedPlan : Shared;
+
+        /// <summary>Mẫu mặc định theo loại (chốt 25/11: mặt bằng tròn chia 4, mặt cắt tam giác).</summary>
+        public static string DefaultTemplate(string? kind) => kind == Plan ? LevelMarkTemplates.Circle : LevelMarkTemplates.Triangle;
+
+        public static string MarkKey(string view, string kind) => (view ?? string.Empty) + "/" + (kind ?? string.Empty);
+
+        public static string ViewKey(string view) => (view ?? string.Empty) + "/*";
+
+        /// <summary>Khóa chung theo cao độ (mm, làm tròn).</summary>
+        public static string ElevationKey(double elevation) => "lv:" + Math.Round(elevation).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        public static DeployLevelMarkSetting? Find(IEnumerable<DeployLevelMarkSetting>? settings, string key) =>
+            settings?.FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.Ordinal));
+
+        /// <summary>
+        /// Giải một ký hiệu: Riêng (mục "&lt;hình&gt;/&lt;loại&gt;" có Own) → mục riêng; không → mẫu chung "*", tên / cos chung theo cao độ. Tự: cos theo mô hình, tên = tên tầng.
+        /// </summary>
+        public static LevelMarkLook Resolve(IReadOnlyList<DeployLevelMarkSetting>? settings, string view, string kind, double elevation, string autoCos, string autoName)
+        {
+            DeployLevelMarkSetting? own = Find(settings, MarkKey(view, kind));
+            bool isOwn = own != null && own.Own;
+            DeployLevelMarkSetting? shared = Find(settings, SharedKey(kind));
+            DeployLevelMarkSetting? level = Find(settings, ElevationKey(elevation));
+            DeployLevelMarkSetting? text = isOwn ? own : level;
+            string template = isOwn && own!.Template.Length > 0 ? own.Template : shared?.Template ?? string.Empty;
+            return new LevelMarkLook
+            {
+                Template = template.Length == 0 ? DefaultTemplate(kind) : LevelMarkTemplates.Normalize(template),
+                Cos = text?.Cos ?? autoCos ?? string.Empty,
+                CosManual = text?.Cos != null,
+                Name = text?.Name ?? autoName ?? string.Empty,
+                NameManual = text?.Name != null,
+                ShowName = !(text?.NameHidden ?? false),
+                Own = isOwn,
+            };
+        }
+
+        /// <summary>Phía các ký hiệu cos của một hình: riêng của hình ("&lt;hình&gt;/*" có Own) → chung theo loại ("*" / "*mb") → phải.</summary>
+        public static bool LeftSide(IReadOnlyList<DeployLevelMarkSetting>? settings, string view, string? kind = null)
+        {
+            DeployLevelMarkSetting? own = Find(settings, ViewKey(view));
+            if (own != null && own.Own && own.Left.HasValue)
+            {
+                return own.Left.Value;
+            }
+
+            return Find(settings, SharedKey(kind))?.Left ?? false;
+        }
+
+        /// <summary>
+        /// Áp một thay đổi của mini panel cos (spec câu 22) vào thiết lập của bộ đang sửa (<paramref name="target"/>) và mọi bộ của bản vẽ (<paramref name="all"/>, gồm cả target).
+        /// Bật Riêng lần đầu: chép cách đang thấy vào mục riêng (bật lại giữ mục riêng cũ); phía của hình chỉ về chung khi không còn ký hiệu nào của hình đó đang Riêng.
+        /// Đồng bộ: mẫu / phía → "*", tên / số cos → "lv:&lt;mm&gt;" ở MỌI bộ. Trả true = đổi mục chung (vẽ lại mọi bộ).
+        /// </summary>
+        public static bool Apply(List<DeployLevelMarkSetting> target, IEnumerable<List<DeployLevelMarkSetting>> all, LevelMarkEdit edit)
+        {
+            string markKey = MarkKey(edit.View, edit.Kind);
+            string viewKey = ViewKey(edit.View);
+            if (edit.Own is bool turnOwn)
+            {
+                LevelMarkLook current = Resolve(target, edit.View, edit.Kind, edit.Elevation, string.Empty, string.Empty);
+                bool left = LeftSide(target, edit.View, edit.Kind);
+                DeployLevelMarkSetting own = GetOrAdd(target, markKey);
+                DeployLevelMarkSetting side = GetOrAdd(target, viewKey);
+                bool fresh = own.Template.Length == 0 && own.Name == null && own.Cos == null && !own.NameHidden;
+                if (turnOwn && fresh)
+                {
+                    own.Template = current.Template;
+                    own.Name = current.NameManual ? current.Name : null;
+                    own.Cos = current.CosManual ? current.Cos : null;
+                    own.NameHidden = !current.ShowName;
+                }
+
+                if (turnOwn && !side.Own)
+                {
+                    side.Left = left;
+                }
+
+                own.Own = turnOwn;
+                string prefix = edit.View + "/";
+                side.Own = turnOwn || target.Any(s => s.Own && s.Key.StartsWith(prefix, StringComparison.Ordinal) && s.Key != viewKey && s.Key != markKey);
+                return false;
+            }
+
+            IEnumerable<List<DeployLevelMarkSetting>> scopes = edit.OwnMode ? new[] { target } : all;
+            foreach (List<DeployLevelMarkSetting> settings in scopes)
+            {
+                if (edit.Template != null)
+                {
+                    GetOrAdd(settings, edit.OwnMode ? markKey : SharedKey(edit.Kind)).Template = LevelMarkTemplates.Normalize(edit.Template);
+                }
+
+                if (edit.Left is bool toLeft)
+                {
+                    GetOrAdd(settings, edit.OwnMode ? viewKey : SharedKey(edit.Kind)).Left = toLeft;
+                }
+
+                if (edit.Name == null && !edit.AutoName && edit.Cos == null && !edit.AutoCos && !edit.NameHidden.HasValue)
+                {
+                    continue;
+                }
+
+                DeployLevelMarkSetting text = GetOrAdd(settings, edit.OwnMode ? markKey : ElevationKey(edit.Elevation));
+                if (edit.Name != null || edit.AutoName)
+                {
+                    text.Name = edit.AutoName || string.IsNullOrWhiteSpace(edit.Name) ? null : edit.Name!.Trim(); // tên trống = về tự
+                }
+
+                if (edit.Cos != null || edit.AutoCos)
+                {
+                    text.Cos = edit.AutoCos || string.IsNullOrWhiteSpace(edit.Cos) ? null : edit.Cos!.Trim();
+                }
+
+                if (edit.NameHidden is bool hidden)
+                {
+                    text.NameHidden = hidden;
+                }
+            }
+
+            return !edit.OwnMode;
+        }
+
+        /// <summary>Mục thiết lập theo khóa (tạo nếu chưa có).</summary>
+        public static DeployLevelMarkSetting GetOrAdd(List<DeployLevelMarkSetting> settings, string key)
+        {
+            DeployLevelMarkSetting? found = Find(settings, key);
+            if (found != null)
+            {
+                return found;
+            }
+
+            var created = new DeployLevelMarkSetting { Key = key };
+            settings.Add(created);
+            return created;
+        }
+    }
+}

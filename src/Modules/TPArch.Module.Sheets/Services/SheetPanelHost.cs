@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using TPArch.Core.Abstractions;
@@ -34,6 +35,39 @@ namespace TPArch.Module.Sheets.Services
         public double Scale { get; }
 
         public bool Auto { get; }
+
+        /// <summary>Nút mắt đã bấm chưa chạy (R3 — phần của hình → đang hiện); gộp nhiều lần bấm liền tay.</summary>
+        public Dictionary<string, bool> Toggles { get; } = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        /// <summary>Hình của viền (panel VIỀN — nút mắt / tỷ lệ hình áp cho hình này); rỗng = panel khung.</summary>
+        public string View { get; set; } = string.Empty;
+
+        /// <summary>Tỷ lệ hình vừa chọn (R3b; 0 = theo khung); null = không đổi.</summary>
+        public double? ViewScale { get; set; }
+
+        /// <summary>Có đổi khổ / hướng / tỷ lệ (không chỉ bấm mắt).</summary>
+        public bool SizeChanged { get; set; } = true;
+
+        /// <summary>Bản mới giữ các nút mắt đang chờ của <paramref name="previous"/>.</summary>
+        public SheetSetupPatch Carry(SheetSetupPatch? previous)
+        {
+            if (previous != null && ReferenceEquals(previous.Document, Document) && previous.Handle == Handle)
+            {
+                foreach (KeyValuePair<string, bool> toggle in previous.Toggles)
+                {
+                    if (!Toggles.ContainsKey(toggle.Key))
+                    {
+                        Toggles[toggle.Key] = toggle.Value;
+                    }
+                }
+
+                SizeChanged |= previous.SizeChanged;
+                View = View.Length > 0 ? View : previous.View;
+                ViewScale ??= previous.ViewScale;
+            }
+
+            return this;
+        }
     }
 
     /// <summary>
@@ -43,6 +77,15 @@ namespace TPArch.Module.Sheets.Services
     internal sealed class SheetPanelHost : IDisposable
     {
         private const string SheetIcon = "M2,4 L18,4 L18,16 L2,16 Z M11,12 L18,12 M11,12 L11,16";
+
+        /// <summary>Viền nét đứt quanh hình (đoạn đứt cân giữa lưới 20 × 20).</summary>
+        private const string BorderIcon = "M5,3 L8,3 M12,3 L15,3 M17,5 L17,8 M17,12 L17,15 M15,17 L12,17 M8,17 L5,17 M3,15 L3,12 M3,8 L3,5 M7,7 L13,7 L13,13 L7,13 Z";
+
+        /// <summary>Panel đang mở do bấm viền hình (không phải bấm khung).</summary>
+        private bool _border;
+
+        /// <summary>Hình của viền đang mở panel (vd. "plan", "A").</summary>
+        private string _view = string.Empty;
 
         private readonly ICommandSender _commands;
         private readonly ITpaHost _host;
@@ -57,6 +100,8 @@ namespace TPArch.Module.Sheets.Services
             _commands = host.Commands;
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _viewModel.Changed += OnChanged;
+            _viewModel.ToggleChanged += OnToggleChanged;
+            _viewModel.ViewScaleChanged += OnViewScaleChanged;
             _service.SheetSelected += OnHighlighted;
             _service.SelectionLeft += OnSelectionLeft;
             QuickPanelWindow.AnyShown += OnAnyShown;
@@ -91,7 +136,7 @@ namespace TPArch.Module.Sheets.Services
                 return;
             }
 
-            Load(item);
+            Load(item, reload: true);
         }
 
         public void Hide()
@@ -136,9 +181,17 @@ namespace TPArch.Module.Sheets.Services
                 return;
             }
 
-            bool shown = _window?.IsVisible == true && Handle == handle && ReferenceEquals(Owner, doc);
+            bool border = _service.PickedBorder;
+            bool shown = _window?.IsVisible == true && Handle == handle && ReferenceEquals(Owner, doc) && _border == border && (!border || _view == _service.PickedView);
+            if (_window?.IsVisible == true && !shown)
+            {
+                _window.Hide(); // đổi giữa panel khung và panel viền → hiện lại ở chỗ nhớ của panel kia
+            }
+
             Handle = handle;
             Owner = doc;
+            _border = border;
+            _view = border ? _service.PickedView : string.Empty;
             Load(item);
             if (shown)
             {
@@ -159,12 +212,22 @@ namespace TPArch.Module.Sheets.Services
             Window().ShowNear(owner, x, y);
         }
 
-        private void Load(SheetItem item)
+        /// <param name="reload">Nạp lại sau lệnh: panel viền mà hình không còn gì riêng → ẩn (không tự đổi sang panel khung tại chỗ — lẫn chỗ nhớ của hai panel).</param>
+        private void Load(SheetItem item, bool reload = false)
         {
             SheetContentInfo? info = null;
+            SheetContentInfo? viewInfo = null;
             try
             {
-                info = _host.GetService<ISheetContent>()?.Describe(item.Handle);
+                ISheetContent? content = _host.GetService<ISheetContent>();
+                info = content?.Describe(item.Handle);
+                viewInfo = _border && _view.Length > 0 ? content?.DescribeView(item.Handle, _view) : null; // panel VIỀN của đúng hình được bấm (26/11)
+                if (!_border && info != null && info.View.Length > 0 && Owner != null && _service.BorderIn(Owner, item.Handle, info.View).IsNull)
+                {
+                    // Khung KHÔNG còn viền để bấm (ẩn nét đứt bao phòng / xóa viền): panel khung hiện luôn phần riêng hình — không mất đường bật lại tag / cos đã ẩn.
+                    viewInfo = content?.DescribeView(item.Handle, info.View);
+                    _view = viewInfo != null ? info.View : string.Empty;
+                }
             }
             catch (System.Exception ex)
             {
@@ -173,10 +236,30 @@ namespace TPArch.Module.Sheets.Services
 
             double scale = info != null && info.Scale > 0 ? info.Scale : item.Frame.Scale; // mặt bằng tầng: tỷ lệ tầng (đổi khổ không lặng lẽ đổi tỷ lệ tầng — B6c)
             _viewModel.Load(item.Frame.Paper, item.Frame.Landscape, scale, info?.Auto ?? false, info?.CanAuto ?? false, info?.Hint ?? string.Empty);
+            _viewModel.LoadToggles(viewInfo?.Toggles.Select(t => (t.Id, t.Label, t.On)) ?? Enumerable.Empty<(string, string, bool)>());
+            _viewModel.LoadViewScale(viewInfo?.CanViewScale ?? false, viewInfo?.ViewScale ?? 0);
+            // Bấm viền hình → panel VIỀN (tỷ lệ hình, ẩn / hiện phần của hình); bấm khung → panel KHUNG (khổ, hướng, tỷ lệ). Viền không có gì riêng → panel khung như cũ.
+            bool border = _border && viewInfo != null && (viewInfo.CanViewScale || viewInfo.Toggles.Count > 0);
+            _viewModel.ViewPartsInFrame = !_border && viewInfo != null;
+            if (reload && border != _viewModel.IsBorder)
+            {
+                Hide();
+                return;
+            }
+
+            _viewModel.IsBorder = border;
             QuickPanelWindow window = Window();
-            window.PositionKey = "sheet.setup";
+            window.PositionKey = border ? "sheet.border" : "sheet.setup";
             string title = info != null && info.Title.Length > 0 ? info.Title : item.Frame.Name;
-            window.SetHeader("Khung bản vẽ " + item.Frame.Number, title, SheetIcon);
+            if (border)
+            {
+                window.SetHeader("Viền hình", title, BorderIcon); // dòng dưới = tên hình (vd. MẶT BẰNG PHÒNG P1)
+            }
+            else
+            {
+                window.SetHeader("Khung bản vẽ " + item.Frame.Number, title, SheetIcon);
+            }
+
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
         }
 
@@ -198,7 +281,48 @@ namespace TPArch.Module.Sheets.Services
 
             // Đổi hai ô liền tay trước khi lệnh kịp chạy → một lệnh lấy thay đổi mới nhất (không xếp hai lệnh, lệnh sau không còn gì để làm).
             bool queued = _pending != null;
-            _pending = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto);
+            _pending = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto) { View = _view }.Carry(_pending);
+            if (!queued)
+            {
+                _commands.Send(SheetsCommandNames.Setup);
+            }
+
+            QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Nút mắt (R3): một lệnh TPA_SHEET_SETUP mang phần ẩn / hiện — module sở hữu hình vẽ lại.</summary>
+        private void OnToggleChanged(object? sender, (string Id, bool On) toggle)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (Handle == 0 || Owner is null || !ReferenceEquals(Owner, doc))
+            {
+                return;
+            }
+
+            bool queued = _pending != null;
+            var patch = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto) { View = _view, SizeChanged = false };
+            patch.Toggles[toggle.Id] = toggle.On;
+            _pending = patch.Carry(_pending); // bấm liền tay nhiều nút / vừa đổi khổ → một lệnh làm hết
+            if (!queued)
+            {
+                _commands.Send(SheetsCommandNames.Setup);
+            }
+
+            QuickPanelWindow.FocusDrawing();
+        }
+
+        /// <summary>Ô Tỷ lệ hình (R3b): một lệnh TPA_SHEET_SETUP — module sở hữu hình vẽ lại hình ở tỷ lệ đó, phóng theo khung.</summary>
+        private void OnViewScaleChanged(object? sender, double scale)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (Handle == 0 || Owner is null || !ReferenceEquals(Owner, doc))
+            {
+                return;
+            }
+
+            bool queued = _pending != null;
+            var patch = new SheetSetupPatch(Owner, Handle, _viewModel.Paper, _viewModel.IsLandscape, _viewModel.Scale, _viewModel.Auto) { View = _view, SizeChanged = false, ViewScale = scale };
+            _pending = patch.Carry(_pending);
             if (!queued)
             {
                 _commands.Send(SheetsCommandNames.Setup);

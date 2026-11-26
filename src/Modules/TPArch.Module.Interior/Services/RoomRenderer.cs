@@ -10,6 +10,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 
@@ -49,6 +50,9 @@ namespace TPArch.Module.Interior.Services
                 : _tr.AppendTo((BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite), reference);
             reference.SetByLayer();
             ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room));
+            ToolBlocks.SetHidden(_tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag), RoomAttributeTags.HiddenLines(room));
+            room.LevelMarkHandle = string.Empty; // phòng mới: cos riêng của nó
+            SyncLevelMark(reference, room, null);
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
             Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
             return id;
@@ -58,13 +62,28 @@ namespace TPArch.Module.Interior.Services
         /// Vẽ lại phòng: block tag DÙNG CHUNG <c>TPA_PHONG_&lt;cỡ chữ&gt;_&lt;băm&gt;</c> (chỉ có thuộc tính: 3 dòng hiện + thông số ẩn, ADR-0011 I6) đặt tại
         /// điểm tag; bản COPY của AutoCAD → phòng mới (mã mới). Tag cũ (block *U tại gốc) chuyển ở lần vẽ lại đầu.
         /// </summary>
-        public void Update(BlockReference reference, Room room)
+        public void Update(BlockReference reference, Room room) => Update(reference, room, true);
+
+        /// <summary>
+        /// Vẽ lại phòng. <paramref name="adoptVisibility"/> = true: dòng tên / diện tích người dùng / đối tác đã ẩn / hiện bằng Properties (AttributeReference.Invisible khác cờ
+        /// của phòng) được nhận vào phòng trước khi vẽ (AGENTS.md mục 29, ADR-0011 — không đè im lặng). Nút mắt trên mini panel gọi <see cref="AdoptVisibility"/> TRƯỚC khi áp
+        /// thay đổi của panel rồi vẽ với false.
+        /// </summary>
+        public void Update(BlockReference reference, Room room, bool adoptVisibility)
         {
+            if (adoptVisibility)
+            {
+                AdoptVisibility(_tr, reference, room);
+            }
+
+            string? copiedFrom = null;
             if (ToolBlocks.IsCopy(_tr, _db, reference, o => RoomReader.TryRead(_tr, o) != null))
             {
+                copiedFrom = room.Id;
                 room.Id = Guid.NewGuid().ToString("D");
             }
 
+            Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // dòng tên / diện tích người dùng đã kéo grip → giữ (AGENTS.md mục 29)
             ObjectId blockId = EnsureBlock(room.LevelId);
             ObjectId oldId = reference.BlockTableRecord;
             if (oldId != blockId)
@@ -78,14 +97,234 @@ namespace TPArch.Module.Interior.Services
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             reference.LayerId = Layer();
-            ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room));
+            ToolBlocks.SetAttributes(_tr, reference, InteriorObjects.RoomValues(room), moved);
+            ToolBlocks.SetHidden(_tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag), RoomAttributeTags.HiddenLines(room)); // nút mắt mini panel phòng
+            SyncLevelMark(reference, room, copiedFrom);
             EnvelopeStore.Write(_tr, reference, RoomStorage.Serializer.Wrap(room));
             Fingerprints.Stamp(_tr, reference, room.Id, BimKinds.Room);
             reference.RecordGraphicsModified(true);
         }
 
+        /// <summary>
+        /// Ký hiệu cos mặt bằng dưới tag (R2, spec room-deploy câu 23 — cùng block mẫu tròn chia 4 với bộ triển khai, mục 31): block riêng cạnh tag, căn giữa dưới dòng diện
+        /// tích. Đi theo tag theo Core <see cref="RoomLevelMarkRules.Place"/> (không dời hai lần khi MOVE cả hai; dời riêng → giữ chỗ người dùng). Chữ sửa bằng EATTEDIT giữ
+        /// (<see cref="RoomLevelMarkRules.CosText"/>). Cờ ẩn → xóa cos. <paramref name="copiedFrom"/> = mã phòng gốc khi tag là bản COPY (nhận cos chép theo).
+        /// </summary>
+        private void SyncLevelMark(BlockReference tag, Room room, string? copiedFrom)
+        {
+            if (room.TagHideLevel && string.IsNullOrEmpty(room.LevelMarkHandle) && copiedFrom is null)
+            {
+                return; // ẩn, không còn cos — không quét không gian mỗi lần cập nhật
+            }
+
+            BlockReference? mark = ResolveLevelMark(_tr, _db, tag, room, copiedFrom);
+            if (room.TagHideLevel)
+            {
+                mark?.Erase();
+                room.LevelMarkHandle = string.Empty;
+                return;
+            }
+
+            ProjectSettings levelSettings = _scales.Settings(_settings, room.LevelId);
+            double scale = levelSettings.DrawingScale > 0 ? levelSettings.DrawingScale : 100;
+            double h = SettingsRules.TextHeight(levelSettings);
+            if (!(h > 0))
+            {
+                h = 250;
+            }
+
+            string autoCos = ProjectRules.FormatCos(room.FloorElevation);
+            DeploySymbol symbol = LevelMarkTemplates.Build(LevelMarkTemplates.Circle, Vector2.Zero, autoCos, string.Empty, false, false, scale);
+            ObjectId blockId = SymbolBlocks.Ensure(_tr, _db, symbol, StandardLayer(DeployLayers.Text));
+            (double _, double tagHeight) = InteriorObjects.TagSize(room, h);
+            Vector2 home = room.Label + LevelMarkTemplates.UnderTag(symbol, Vector2.Zero, tagHeight, h * InteriorObjects.LineGap);
+            var values = symbol.Attributes.ToDictionary(a => a.Tag, a => a.Value, StringComparer.OrdinalIgnoreCase);
+            bool userPlaced = false;
+            if (mark is null)
+            {
+                mark = new BlockReference(home.ToPoint3d(), blockId) { ScaleFactors = new Scale3d(scale) };
+                mark.SetDatabaseDefaults(_db);
+                mark.LayerId = StandardLayer(DeployLayers.Symbol);
+                _tr.AppendTo((BlockTableRecord)_tr.GetObject(tag.OwnerId, OpenMode.ForWrite), mark);
+                mark.SetByLayer();
+                ToolBlocks.SetAttributes(_tr, mark, values);
+            }
+            else
+            {
+                RoomLevelMark? last = RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(_tr, mark));
+                Vector2 current = new Vector2(mark.Position.X, mark.Position.Y);
+                (Vector2 target, bool placed) = last is null ? (current, true) : RoomLevelMarkRules.Place(current, last, room.Label, home);
+                userPlaced = placed;
+                if (target.DistanceTo(current) > TPArch.Core.Geometry.Tolerance.Length)
+                {
+                    Vector2 d = target - current;
+                    mark.TransformBy(Matrix3d.Displacement(new Vector3d(d.X, d.Y, 0))); // thuộc tính đi theo (không gán Position — mục 29)
+                }
+
+                values[LevelMarkTemplates.CosTag] = RoomLevelMarkRules.CosText(AttributeText(mark, LevelMarkTemplates.CosTag), last, autoCos);
+                Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, mark);
+                if (mark.BlockTableRecord != blockId)
+                {
+                    mark.BlockTableRecord = blockId;
+                }
+
+                if (Math.Abs(mark.ScaleFactors.X - scale) > 1e-9 && Math.Abs(mark.ScaleFactors.X - mark.ScaleFactors.Y) < 1e-9)
+                {
+                    mark.ScaleFactors = new Scale3d(scale); // đổi tỷ lệ tầng (B6c) — người dùng tự co giãn lệch tỷ lệ X / Y thì giữ
+                }
+
+                ToolBlocks.SetAttributes(_tr, mark, values, moved);
+            }
+
+            EnvelopeStore.Write(_tr, mark, RoomLevelMarkStorage.Serializer.Wrap(new RoomLevelMark
+            {
+                RoomId = room.Id,
+                LabelX = room.Label.X,
+                LabelY = room.Label.Y,
+                MarkX = mark.Position.X,
+                MarkY = mark.Position.Y,
+                UserPlaced = userPlaced,
+                Cos = autoCos,
+            }));
+            room.LevelMarkHandle = mark.Handle.ToString();
+        }
+
+        private string AttributeText(BlockReference reference, string tag)
+        {
+            foreach (ObjectId id in reference.AttributeCollection)
+            {
+                if (!id.IsErased && _tr.GetObject(id, OpenMode.ForRead, false, true) is AttributeReference attribute
+                    && string.Equals(attribute.Tag, tag, StringComparison.OrdinalIgnoreCase))
+                {
+                    return attribute.TextString;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Cos của phòng, mở GHI (layer khóa vẫn được): theo handle lưu trong phòng (đúng mã phòng); không có → tìm trong không gian chứa tag cos mang mã phòng (cắt / dán,
+        /// MIRROR xóa gốc, dán từ bản vẽ khác → handle mới) hoặc mã phòng gốc khi là bản COPY (cos chép theo, trừ cos của phòng gốc) — gần tag nhất.
+        /// </summary>
+        private static BlockReference? ResolveLevelMark(Transaction tr, Database db, BlockReference tag, Room room, string? copiedFrom)
+        {
+            ObjectId own = copiedFrom is null ? HandleMark(tr, db, room.LevelMarkHandle) : ObjectId.Null; // ObjectId là struct: "is ObjectId" luôn đúng — phải xét IsNull
+            if (!own.IsNull && Owner(tr, own) == room.Id)
+            {
+                return (BlockReference)tr.GetObject(own, OpenMode.ForWrite, false, true);
+            }
+
+            string wanted = copiedFrom ?? room.Id;
+            string exclude = copiedFrom != null ? room.LevelMarkHandle : string.Empty;
+            ObjectId best = ObjectId.Null;
+            double bestDistance = double.MaxValue;
+            foreach ((ObjectId id, Vector2 at) in MarksOf(tr, tag.OwnerId, wanted))
+            {
+                double distance = at.DistanceTo(room.Label);
+                if (id.Handle.ToString() != exclude && distance < bestDistance)
+                {
+                    best = id;
+                    bestDistance = distance;
+                }
+            }
+
+            return best.IsNull ? null : (BlockReference)tr.GetObject(best, OpenMode.ForWrite, false, true);
+        }
+
+        /// <summary>Cos (còn sống) theo handle hex; không có → Null.</summary>
+        private static ObjectId HandleMark(Transaction tr, Database db, string handle) =>
+            !string.IsNullOrEmpty(handle) && long.TryParse(handle, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out long value)
+            && db.TryGetObjectId(new Handle(value), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference
+                ? id
+                : ObjectId.Null;
+
+        /// <summary>Mã phòng ghi trên cos (rỗng = không phải cos phòng).</summary>
+        private static string Owner(Transaction tr, ObjectId id) =>
+            !id.IsNull && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference mark && RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(tr, mark)) is RoomLevelMark data
+                ? data.RoomId
+                : string.Empty;
+
+        /// <summary>Các cos phòng trong không gian <paramref name="spaceId"/> (mã phòng <paramref name="roomId"/>; null = mọi cos).</summary>
+        internal static IEnumerable<(ObjectId Id, Vector2 At)> MarksOf(Transaction tr, ObjectId spaceId, string? roomId)
+        {
+            RXClass referenceClass = RXObject.GetClass(typeof(BlockReference));
+            var space = (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead);
+            foreach (ObjectId id in space)
+            {
+                if (id.IsErased || !id.ObjectClass.IsDerivedFrom(referenceClass))
+                {
+                    continue;
+                }
+
+                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead, false, true);
+                if (RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(tr, reference)) is RoomLevelMark data && (roomId is null || data.RoomId == roomId))
+                {
+                    yield return (id, new Vector2(reference.Position.X, reference.Position.Y));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Xóa cos mồ côi trong không gian (phòng đã bị xóa bằng ERASE chỉ tag) — gọi cuối TPA_ROOM_UPDATE. <paramref name="roomIds"/> = mã các phòng còn sống.
+        /// </summary>
+        internal static int EraseOrphanMarks(Transaction tr, ObjectId spaceId, ICollection<string> roomIds)
+        {
+            int count = 0;
+            foreach ((ObjectId id, Vector2 _) in MarksOf(tr, spaceId, null).ToList())
+            {
+                if (!roomIds.Contains(Owner(tr, id)))
+                {
+                    tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>Layer chuẩn của bảng ⚙ Tiêu chuẩn cho vai trò (ký hiệu / chữ).</summary>
+        /// Chưa có trong bảng → CÙNG layer TPA_TK_* mà bộ triển khai dùng (tag / cos ở hai nơi không lệch layer — mục 31).
+        private ObjectId StandardLayer(string role)
+        {
+            if (DeployLayers.SettingsLayerFor(role) is string id && _settings.FindLayer(id) is LayerDefinition definition)
+            {
+                return SymbolTables.EnsureLayer(_tr, _db, definition);
+            }
+
+            DeployLayerStyle style = DeployLayers.For(role);
+            return SymbolTables.EnsureLayer(_tr, _db, style.Name, style.Color);
+        }
+
+        /// <summary>Ẩn / hiện thật trên bản chèn → cờ của phòng (chỉ block tag có tên TPA_PHONG_…; tag *U rất cũ bỏ qua).</summary>
+        public static void AdoptVisibility(Transaction tr, BlockReference reference, Room room)
+        {
+            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            if (!block.Name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.Ordinal) || reference.AttributeCollection.Count == 0)
+            {
+                return;
+            }
+
+            HashSet<string> hidden = ToolBlocks.HiddenTags(tr, reference, RoomAttributeTags.Visible.Select(v => v.Tag));
+            room.TagHideName = hidden.Contains(RoomAttributeTags.Name);
+            room.TagHideArea = hidden.Contains(RoomAttributeTags.AreaLine);
+
+            // Cos dưới tag bị người dùng XÓA (handle còn trong bản vẽ nhưng đã xóa, không còn cos nào mang mã phòng — cắt / dán thì có) → ẩn cos, không tự vẽ lại (mục 29).
+            if (!room.TagHideLevel && !string.IsNullOrEmpty(room.LevelMarkHandle)
+                && long.TryParse(room.LevelMarkHandle, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out long value)
+                && reference.Database.TryGetObjectId(new Handle(value), out ObjectId markId) && markId.IsErased && !MarksOf(tr, reference.OwnerId, room.Id).Any())
+            {
+                room.TagHideLevel = true;
+            }
+        }
+
         public void Erase(BlockReference reference)
         {
+            if (RoomReader.TryRead(_tr, reference) is Room room && ResolveLevelMark(_tr, _db, reference, room, null) is BlockReference mark)
+            {
+                mark.Erase(); // xóa phòng → xóa cos của nó
+            }
+
             ObjectId blockId = reference.BlockTableRecord;
             reference.Erase();
             ToolBlocks.PurgeUnused(_tr, blockId, InteriorObjects.RoomPrefix);
@@ -133,8 +372,8 @@ namespace TPArch.Module.Interior.Services
         }
 
         /// <summary>
-        /// Block tag phòng dùng chung theo cỡ chữ + layer: 3 thuộc tính HIỆN căn giữa quanh gốc (= điểm tag; cỡ như cách vẽ cũ) + thông số ẩn.
-        /// Nét trên layer 0 (theo layer của block reference).
+        /// Block tag phòng dùng chung theo cỡ chữ + layer (tag v2, 25/11): tên (đậm, Arial Bold) + diện tích HIỆN căn giữa quanh gốc (= điểm tag) + thông số ẩn (cos
+        /// sàn là thuộc tính ẩn — cos mặt bằng là ký hiệu riêng). Chữ trên layer chữ chuẩn (cùng tag của bộ triển khai), hệ số rộng 0,8. Ô chữ kéo grip được (mục 29).
         /// </summary>
         private ObjectId EnsureBlock(string? levelId)
         {
@@ -145,7 +384,8 @@ namespace TPArch.Module.Interior.Services
             }
 
             LayerDefinition definition = _settings.FindLayer(LayerIds.Room) ?? LayerIds.RoomFallback;
-            string name = InteriorObjects.RoomBlockName(h, definition.Layer);
+            string textLayer = _settings.FindLayer(LayerIds.Text)?.Layer ?? string.Empty;
+            string name = InteriorObjects.RoomBlockName(h, definition.Layer + "|" + textLayer); // đổi layer chữ chuẩn → định nghĩa mới
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
             if (table.Has(name) && !table[name].IsErased)
             {
@@ -165,10 +405,14 @@ namespace TPArch.Module.Interior.Services
                     Prompt = prompt,
                     TextString = string.Empty,
                     Height = layout[i].Height,
-                    LockPositionInBlock = true,
+                    LockPositionInBlock = false,
                 };
                 attribute.SetDatabaseDefaults(_db);
-                attribute.LayerId = _db.LayerZero;
+                string style = RoomAttributeTags.StyleOf(tag);
+                attribute.TextStyleId = SymbolTables.EnsureTextStyle(_tr, _db, style, RoomAttributeTags.FontFor(style));
+                attribute.WidthFactor = InteriorObjects.WidthFactor;
+                attribute.LayerId = StandardLayer(DeployLayers.Text); // chữ tag lên layer chữ chuẩn — CÙNG layer với tag trên bộ triển khai (người dùng 25/11 "đồng bộ, layer")
+                attribute.ColorIndex = 256;
                 attribute.HorizontalMode = TextHorizontalMode.TextCenter;
                 attribute.VerticalMode = TextVerticalMode.TextVerticalMid;
                 attribute.Position = at;

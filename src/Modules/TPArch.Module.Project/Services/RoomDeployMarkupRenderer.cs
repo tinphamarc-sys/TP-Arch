@@ -35,6 +35,14 @@ namespace TPArch.Module.Project.Services
                 DeployMarkupRules.ResetEdits(deploy.Markup);
             }
 
+            if (!discardEdits)
+            {
+                foreach (BlockReference symbol in DrawingElevSymbols(deploy))
+                {
+                    ReadDrawingElevNames(deploy, symbol); // sửa chữ A → A1 trên ký hiệu của trích đoạn = đổi tên mặt cắt (AGENTS.md mục 31)
+                }
+            }
+
             var removed = new List<long>();
             foreach (long handle in deploy.Handles)
             {
@@ -103,16 +111,91 @@ namespace TPArch.Module.Project.Services
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
         }
 
+        /// <summary>
+        /// Ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI bị người dùng dời riêng (không phải dời cả hình) = tay cầm của mặt cắt (AGENTS.md mục 32, R4): chỗ thật mới → ghim chung
+        /// (<see cref="DeployMarkup.ElevPinned"/>) → mặt cắt cắt qua đó, ký hiệu mặt bằng gốc cũng về đó; xóa ký hiệu cũ để vẽ lại tại chỗ mới (vẫn của tool — đổi tên / mẫu theo
+        /// được). <paramref name="source"/> null = chỉ dò (không ghi). true = có dời.
+        /// </summary>
+        private bool AdoptDrawingElevMove(RoomDeploy deploy, RoomDeploySource? source)
+        {
+            foreach (BlockReference symbol in DrawingElevSymbols(deploy))
+            {
+                if (!(DeployRepresentation.Read(symbol) is DeployTag tag) || tag.View != RoomDeployRules.PlanViewKey || !(tag.Ref is Vector2 at))
+                {
+                    continue;
+                }
+
+                Vector2 move = new Vector2(symbol.Position.X, symbol.Position.Y) - at;
+                if (move.Length <= DeployMarkupRules.MoveTolerance)
+                {
+                    continue;
+                }
+
+                List<Vector2> others = PlanDeltas(deploy, symbol.ObjectId);
+                if (others.Count == 0)
+                {
+                    continue; // không nét nào khác của mặt bằng đo được (layer khóa…) → không phân biệt được dời riêng / dời cả hình: giữ như nét sửa tay
+                }
+
+                Vector2 own = DeployViewShifts.OwnMove(move, others);
+                if (!(DeployMarkupRules.DrawingElevationMoved(deploy.Markup, own) is Vector2 model))
+                {
+                    continue;
+                }
+
+                if (source is null)
+                {
+                    return true;
+                }
+
+                Vector2 world = source.ToWorld(model);
+                deploy.Markup.ElevPinned = true;
+                deploy.Markup.ElevX = world.X;
+                deploy.Markup.ElevY = world.Y;
+                long handle = symbol.Handle.Value;
+                _tr.GetObject(symbol.ObjectId, OpenMode.ForWrite, false, true).Erase(); // layer khóa vẫn xóa được
+                deploy.Handles = deploy.Handles.Where(h => h != handle).ToList();
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Độ lệch (hiện tại − điểm mốc lúc vẽ) của các nét khác trên mặt bằng triển khai — biết cả hình có bị dời theo không. Chỉ đọc.</summary>
+        private List<Vector2> PlanDeltas(RoomDeploy deploy, ObjectId except)
+        {
+            var deltas = new List<Vector2>();
+            foreach (long handle in deploy.Handles)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && id != except && !id.IsErased
+                    && _tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity && IsLoose(entity)
+                    && DeployRepresentation.Read(entity) is DeployTag tag && tag.DeployId == deploy.Id && tag.View == RoomDeployRules.PlanViewKey
+                    && tag.Ref is Vector2 at && Movable(entity) && RefPoint(entity) is Vector2 now)
+                {
+                    deltas.Add(now - at);
+                }
+            }
+
+            return deltas;
+        }
+
         /// <summary>Ký hiệu mặt bằng gốc bị dời / sửa chữ, hoặc số hiệu khung bản vẽ đổi (đánh số lại) → cần vẽ lại. Chỉ đọc (làm trên bản sao).</summary>
         private bool MarkupChanged(RoomDeploy deploy)
         {
-            if (!deploy.Markup.Enabled)
-            {
-                return false;
-            }
-
             RoomDeploy probe = deploy.Clone();
             bool changed = false;
+            foreach (BlockReference symbol in DrawingElevSymbols(deploy))
+            {
+                changed |= ReadDrawingElevNames(probe, symbol); // ký hiệu trên trích đoạn vẽ cả khi tắt ký hiệu mặt bằng gốc
+            }
+
+            changed |= AdoptDrawingElevMove(probe, null); // dời ký hiệu trên mặt bằng triển khai → cắt lại ngay sau lệnh MOVE
+
+            if (!deploy.Markup.Enabled)
+            {
+                return changed;
+            }
+
             foreach (long handle in deploy.Handles)
             {
                 if (OpenMarkup(deploy, handle, blocksOnly: true) is { } found && found.Entity is BlockReference reference)
@@ -157,7 +240,7 @@ namespace TPArch.Module.Project.Services
                 Room = room.Points.ToList(),
                 WallMargin = source.Input.WallMargin,
                 TagAt = room.Label,
-                TagLines = RoomRules.TagLines(room),
+                TagLines = RoomRules.TagLines(room).Take(RoomAttributeTags.Visible.Count).ToList(), // tag v2: tên + diện tích
                 TextHeight = _settings.PaperTextHeightMm * scale,
                 Scale = scale,
                 AxisAngle = axis,
@@ -194,6 +277,9 @@ namespace TPArch.Module.Project.Services
             return ObjectId.Null;
         }
 
+        /// <summary>Ký hiệu hướng nhìn trên mặt bằng trích đoạn của bộ (vừa vẽ lại) — chọn lại sau khi mini panel đổi.</summary>
+        internal ObjectId DrawingElevEntity(RoomDeploy deploy) => DrawingElevSymbols(deploy).Select(r => r.ObjectId).FirstOrDefault();
+
         /// <summary>Nét markup của bộ này theo handle (mở được cả trên layer khóa); không phải → null.</summary>
         private (Entity Entity, DeployTag Tag)? OpenMarkup(RoomDeploy deploy, long handle, bool blocksOnly)
         {
@@ -202,6 +288,7 @@ namespace TPArch.Module.Project.Services
                 || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity)
                 || !(DeployRepresentation.Read(entity) is DeployTag tag)
                 || tag.DeployId != deploy.Id || tag.SourceKind != DeployMarkupRules.SourceKind
+                || tag.View != DeployMarkupRules.ViewKey // ký hiệu hướng nhìn trên TRÍCH ĐOẠN (cùng nguồn, hình "plan") — đọc riêng (DrawingElevSymbols), không lấy chỗ của nó
                 || !IsLoose(entity)) // nét trong định nghĩa block (bản vẽ lỗi trước 08/11) — bỏ qua
             {
                 return null;
@@ -258,6 +345,57 @@ namespace TPArch.Module.Project.Services
             // Bản sao lưu trong bộ (bản vẽ) trước; chưa có → thư viện trên máy rồi ghi bản sao vào bộ (ADR-0011: máy khác / đối tác vẫn vẽ đúng).
             _symbolLibrary ??= ProjectRuntime.DeploySymbols.Load();
             return DeployMarkupRules.ResolveItem(markup, kind, _symbolLibrary);
+        }
+
+        /// <summary>Ký hiệu hướng nhìn trên mặt bằng TRÍCH ĐOẠN của bộ (nguồn markup / elev, hình khác "markup"). Chỉ đọc.</summary>
+        private List<BlockReference> DrawingElevSymbols(RoomDeploy deploy)
+        {
+            var result = new List<BlockReference>();
+            foreach (long handle in deploy.Handles)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && id.ObjectClass.IsDerivedFrom(BlockReferenceClass)
+                    && _tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference reference && IsLoose(reference)
+                    && DeployRepresentation.Read(reference) is DeployTag tag && tag.DeployId == deploy.Id && tag.SourceKind == DeployMarkupRules.SourceKind
+                    && tag.SourceId == DeployMarkupRules.ElevId && tag.View != DeployMarkupRules.ViewKey)
+                {
+                    result.Add(reference);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Chữ người dùng sửa trên 4 ô ký hiệu hướng nhìn của trích đoạn → đổi tên mặt cắt (như ký hiệu mặt bằng gốc). true = có đổi.</summary>
+        private bool ReadDrawingElevNames(RoomDeploy deploy, BlockReference reference)
+        {
+            Dictionary<string, string> values = Attributes(reference);
+            DeploySymbolItem? item = ItemOf(reference, DeploySymbolKinds.Elevation, deploy.Markup) ?? (deploy.Markup.DrawingElevOwn ? DrawingElevItem(deploy.Markup) : null);
+            IReadOnlyList<string> tags = item?.Tags ?? DeployMarkupRules.SlotTags;
+            var texts = tags.Select(t => values.TryGetValue(t, out string? text) ? text : null).ToList();
+            RoomDeployElevation?[] slots = DeployMarkupRules.SlotsByName(deploy.Markup.DrawingSlots, deploy.Elevations);
+            return DeployMarkupRules.AdoptElevationNames(slots, deploy.Elevations, texts);
+        }
+
+        /// <summary>
+        /// Mẫu hướng nhìn cho mặt bằng trích đoạn: ô "Chỉ bản vẽ này" bật → mẫu riêng (<see cref="DeployMarkup.DrawingElevSymbol"/>); không → CÙNG mẫu với mặt bằng gốc (đồng bộ —
+        /// người dùng chốt 24/11). null = mẫu của tool.
+        /// </summary>
+        internal DeploySymbolItem? DrawingElevItemOrShared(DeployMarkup markup) =>
+            markup.DrawingElevOwn ? DrawingElevItem(markup) : MarkupItem(markup, DeploySymbolKinds.Elevation);
+
+        private DeploySymbolItem? DrawingElevItem(DeployMarkup markup)
+        {
+            if (markup.DrawingElevSymbol.Length == 0)
+            {
+                return null;
+            }
+
+            DeployMarkup probe = markup.Clone();
+            probe.ElevSymbol = markup.DrawingElevSymbol;
+            probe.ElevItem = markup.DrawingElevItem;
+            DeploySymbolItem? item = MarkupItem(probe, DeploySymbolKinds.Elevation);
+            markup.DrawingElevItem = probe.ElevItem; // bản sao lưu trong bản vẽ (máy khác / đối tác vẫn vẽ đúng)
+            return item;
         }
 
         /// <summary>Mẫu tự vẽ của block reference đang có (tên block — block động: tên định nghĩa gốc — khớp mẫu đang dùng); không → null.</summary>

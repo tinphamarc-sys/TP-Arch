@@ -33,6 +33,11 @@ namespace TPArch.Core.Grids
 
         /// <summary>Có đầu đặt tay (kéo grip đầu trục).</summary>
         public bool ManualEnds { get; internal set; }
+
+        /// <summary>Đầu đầu / đầu cuối đã bỏ khóa gióng (kéo riêng) — <see cref="GridAxisDef.StartFree"/>.</summary>
+        public bool StartFree { get; internal set; }
+
+        public bool EndFree { get; internal set; }
     }
 
     /// <summary>
@@ -55,6 +60,8 @@ namespace TPArch.Core.Grids
             {
                 Bubble = axis.Bubble ?? string.Empty,
                 ManualEnds = axis.StartManual || axis.EndManual,
+                StartFree = axis.StartFree,
+                EndFree = axis.EndFree,
             };
             GridGroup? group = system!.FindGroup(axis.Group);
             if (group != null)

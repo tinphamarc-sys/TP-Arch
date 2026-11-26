@@ -131,5 +131,22 @@
   kiểm `REFEDITNAME` / `BLOCKEDITOR` trước khi tool tự vẽ lại (`BlockEditState`). LISP `wcmatch`: `@` = một chữ cái, `#` = một số — tìm khóa có "@" phải viết `` `@ `` (dấu huyền trước @).
 - 2026-11-17 — Đã ghi một bản ghi NOD (vd. khung công trình) trong giao dịch của lệnh mà còn ĐỌC lại qua dịch vụ dùng `doc.ReadOnly` (OpenCloseTransaction) → bản ghi đang mở ghi:
   có thể lỗi eWasOpenedForWrite hoặc dịch vụ nuốt lỗi rồi trả dữ liệu mặc định. Trong giao dịch, đọc bằng CHÍNH `tr` (`EnvelopeStore.ReadNamed(tr, …)` — thấy cả giá trị vừa ghi), vd. `LevelAnnotationScale`.
+- 2026-11-23 — `GeometricExtents` của block reference chứa bản chèn đã XCLIP (trích đoạn) vẫn tính CẢ phần bị cắt → khung bao phình (khung bản vẽ đặt lệch). Tính khung
+  bao từ các nét khác trong block, bỏ bản chèn đã cắt. Duyệt định nghĩa block VỪA vẽ lại trong cùng lệnh (đã `Erase` nét cũ) → `GetObject` lỗi eWasErased: kiểm
+  `id.IsErased` trước (cả `BlockReference.BlockTableRecord` của bản chèn lồng).
 - 2026-11-17 — Bản chép trong block ẩn danh có block ẩn danh CON (nội dung block nhóm chép ra, bộ dim chỉ hình): vẽ lại mà chỉ xóa một tầng → block con mồ côi còn đủ nét + dữ liệu
   BIM, bản chèn trong đó làm `CountLiveReferences` của block khác > 0 (dọn block không được). Dọn đệ quy: block ẩn danh không còn tham chiếu sống → xóa nội dung, rồi xét block con.
+
+- 2026-11-24 — Gán `BlockReference.Position` KHÔNG dời các AttributeReference của nó (chữ ở lại chỗ cũ); `TransformBy(Matrix3d.Displacement(…))` thì dời cả thuộc tính.
+  Tính vị trí thuộc tính "trong block" (BlockTransform.Inverse) sau khi gán Position → sai hẳn (chữ văng ra ngoài khung khi đổi tỷ lệ). ATTDEF `LockPositionInBlock = true` →
+  thuộc tính không có grip riêng, MOVE không chọn riêng được; `SetAttributeFromBlock` chép cờ này sang bản chèn.
+- 2026-11-24 — LISP thử: `ssget "_W"` / `"_C"` theo điểm chỉ chọn trong vùng ĐANG HIỆN trên màn hình → dùng `ssget "X"` rồi lọc theo khung bao. Lệnh tool tự gửi sau lệnh
+  (`EditSync.SendFollowUp`) chen vào giữa script → các dòng script sau đó bị bỏ; trong script dời bằng `vla-move` rồi gọi lệnh đồng bộ tường minh.
+- 2026-11-24 — `Entity.Clone()` (bản chép KHÔNG nằm trong bản vẽ) để thử "dịch ngược rồi so vân tay": BlockReference chép không có AttributeCollection, hatch có thể không tính được
+  GeometricExtents, còn đọc layer / thuộc tính có thể ném InvalidCastException → so sai. Muốn thử biến đổi rồi so: TransformBy tạm ngay trên đối tượng (ForWrite) rồi trả lại.
+- 2026-11-25 — Hatch mẫu có sẵn / mẫu riêng (PreDefined / CustomDefined): đặt `PatternAngle` TRƯỚC `SetHatchPattern` trên hatch mới → eInvalidInput (cả góc 0; theo diễn đàn Autodesk + ảnh thử 25/11, chờ kiểm F 966) — mặt cắt phòng mất
+  MỌI hatch (bộ vẽ bắt lỗi, xóa hatch dở). Đúng: `PatternScale` → `SetHatchPattern` → (góc ≠ 0) `PatternAngle` → `SetHatchPattern` lần nữa (`EntityFactory.FillHatch`).
+- 2026-11-26 — `ObjectId` là STRUCT: `if (F() is ObjectId id && …)` LUÔN đúng kể cả `ObjectId.Null` → `GetObject(Null)` ném eNullObjectId (lỗi tạo / cập nhật mọi phòng). Hàm trả `ObjectId`
+  (không nullable) → gán biến rồi xét `!id.IsNull`; chỉ dùng `is ObjectId x` với `ObjectId?`.
+- 2026-11-26 — `Editor.SetImpliedSelection` với đối tượng KHÔNG nằm ở không gian hiện tại (vd. trong định nghĩa block — `GroupBlockSpaces.ModelEntities` gồm cả đối tượng trong
+  block nhóm) → eInvalidInput ở `SelectionSet.GetAdsName`. Tìm để CHỌN thì chỉ duyệt BlockTableRecord Model thật.

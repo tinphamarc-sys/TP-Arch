@@ -298,7 +298,9 @@ trích đoạn, bóng trục, bảng thống kê / danh mục.
   đó; không → lệch so với tầng đang gắn; chữ sai → về như cũ.
 - Tên bản vẽ (khung mặt bằng): block `TPA_TEN_BV_<băm mã>` — **TEN_BAN_VE**, **TY_LE** là thuộc tính hiện (căn giữa như cũ). Sửa tên → tên
   riêng (gõ lại đúng tên tự đặt → bỏ tên riêng); sửa "TL 1:50" → tỷ lệ. Dời → bỏ qua (tên luôn bám lưới).
-- Khung bản vẽ: block DÙNG CHUNG `TPA_KHUNG_<khổ><N/D>_<tỷ lệ>` (nét + nhãn ô); giá trị ô là thuộc tính hiện **SO_HIEU, TY_LE, NGAY,
+- Khung bản vẽ (từ 23/11, người dùng chốt "khung tên có tỉ lệ theo quy chuẩn như kí hiệu"): block DÙNG CHUNG `TPA_KHUNG_<khổ><N/D>` vẽ CỠ GIẤY (mm), co giãn đều, bản chèn
+  **Scale X = tỷ lệ** (A3 1:25 → Scale 25) — như ký hiệu hướng nhìn / bóng trục. Đối tác / người dùng sửa Scale X (Properties, SCALE) = đổi tỷ lệ khung (đồng bộ trong phiên: hình
+  bên trong vẽ lại theo như bảng nhỏ; file đối tác: báo, đổi bằng bảng nhỏ). Bản vẽ trước 23/11: `TPA_KHUNG_<khổ><N/D>_<tỷ lệ>` cỡ thật, Scale 1 — ⟳ chuyển sang block mới. Giá trị ô là thuộc tính hiện **SO_HIEU, TY_LE, NGAY,
   THIET_KE, NGUOI_VE, TEN_BAN_VE, CHU_DAU_TU, DIA_DIEM, CONG_TRINH**. Áp được: TEN_BAN_VE, NGAY; số hiệu (tool tự đánh), tỷ lệ (theo khổ) và
   thông tin dự án (chung mọi khung — sửa ở tab Dự án) → ghi chú. Bảng danh mục vẫn `*U` (I7b).
 - Core `Project/SymbolObjects.cs`, `Sheets/SheetObjects.cs` (+ `SheetText.Key`), `BimKinds.LevelMark / PlanTitle / Sheet`; test `SymbolObjectsTests`.

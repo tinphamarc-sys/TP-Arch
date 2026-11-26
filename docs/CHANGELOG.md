@@ -6,12 +6,50 @@
 
 ## Chưa phát hành
 
+- Sửa lỗi "Lỗi khi triển khai phòng / cập nhật phòng" khi phòng chưa có cos dưới tag; cos mặt bằng dưới tag nay hiện đúng.
+- Dời ký hiệu hướng nhìn (trên mặt bằng gốc hoặc mặt bằng triển khai) → mặt cắt cắt lại đúng chỗ mới, hai ký hiệu cùng về chỗ đó.
+- Bấm khung bản vẽ → bảng Khổ / Hướng / Tỷ lệ; bấm viền hình triển khai → bảng riêng "Viền hình": Tỷ lệ hình + ẩn / hiện tag phòng, cos.
+- Bấm tường / cột / dầm / sàn trên mặt bằng hoặc mặt cắt triển khai → mini panel của cấu kiện đó, sửa xong mọi hình vẽ lại.
+- Bấm viền mặt cắt triển khai → bảng "Viền hình" riêng: ẩn / hiện cos, ghi chú của riêng mặt cắt đó.
+- Mặt cắt qua lỗ thủng nay có dim bậu, cao lỗ và nét má lỗ; bảng cửa có ô Cao độ đỉnh cửa tự tính (bậu + cao).
+- Lưới trục dời tự do (MOVE cả lưới hoặc block Hệ trục) không còn bị mất; điểm đặt hệ trục là nút 1-A.
+- Kéo đầu trục như Revit: các đầu thẳng hàng chạy theo, có nét đứt gióng; mini panel trục có ô "Khóa gióng" để kéo riêng một đầu.
+
 ## 0.3.3 — 2026-11-23
 
 - Sửa lỗi lưới trục / bóng trục bị tạo chồng nhiều lớp đúng một chỗ: tool không sinh thêm lưới khi gặp block trục thừa nằm đè; bấm ⟳ là lưới đang chồng tự gộp còn một (khung mặt bằng, dim, tag giữ nguyên).
 - Mỗi tầng một tỷ lệ: bấm chọn khung bản vẽ bao mặt bằng tầng → đổi Tỷ lệ ở bảng nhỏ → tên bản vẽ, bóng trục, cos, dim và tag tự động của tầng đó vẽ lại theo tỷ lệ mới, khung đổi cỡ quanh mặt bằng; hình không vừa khổ thì bảng nhắc khổ / tỷ lệ cần đổi.
 - Hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng và dim tạm cũng theo tỷ lệ của tầng chứa chúng — đổi tỷ lệ tầng là vẽ lại ngay, Ctrl+Z một lần về như cũ.
 - Bản vẽ kịch bản có tỷ lệ riêng: bấm chọn khung của bản vẽ kịch bản → đổi Tỷ lệ ở bảng nhỏ → chữ, dim, bóng trục, tag, hatch trong bản vẽ đó phóng / thu theo, mặt bằng tầng gốc giữ nguyên.
+- Mặt cắt / mặt đứng công trình có tỷ lệ riêng thật: đổi Tỷ lệ ở bảng nhỏ khung (hoặc sửa TL dưới tên) → chữ cos, tên tầng, dim, bóng trục vẽ lại theo tỷ lệ đó. Mặt cắt đã ghi TL riêng từ trước sẽ đổi cỡ chữ theo TL đó ở lần ⟳ tới.
+- Mặt bằng phòng triển khai: viền nét đứt giống hệt nét đứt trên mặt bằng gốc, nằm sát tường; dim ở ngoài viền rồi tới bóng trục; phòng có 2 trục chỉ còn 2 hàng dim.
+- Bấm viền mặt bằng phòng là mở bảng nhỏ đổi khổ / tỷ lệ.
+- Dim mặt bằng phòng: đường gióng kéo tới viền / hàng trước như dim tự động.
+- Dời khung bản vẽ, chữ trong khung tên, dim, viền… tự do: tool giữ chỗ bạn dời, không kéo về. Dời cả mặt bằng thì khung bản vẽ đứng yên.
+- Bố cục tự do: dời mặt bằng thì các mặt cắt đứng yên; dời nguyên một hình thì hình ở luôn chỗ mới và vẫn cập nhật theo mô hình.
+- Bóng trục sát hàng dim ngoài cùng (½ khoảng dim).
+- Đổi khổ / tỷ lệ một khung bản vẽ: các khung và hình khác không bị vẽ lại lệch.
+- Tường có lớp vữa: dim tới mặt vữa, không tới lõi tường.
+- Ký hiệu hướng nhìn và tag phòng trên mặt bằng phòng giống hệt mặt bằng gốc.
+- Ký hiệu hướng nhìn trên mặt bằng phòng có cùng mini panel, Tab, sửa chữ như trên mặt bằng gốc; sửa ở đâu cũng đồng bộ, chọn "Riêng" để dùng mẫu riêng.
+- Mặt cắt phòng theo quy chuẩn chung: viền bao hình, dim và bóng trục bên ngoài, hàng dim chi tiết → trục, bóng trục giống mặt bằng, ghi chú lớp thẳng hàng, không đè cửa.
+- Mặt cắt: layer theo bảng Tiêu chuẩn, viền giống mặt bằng phòng, có trục cao độ, cửa + lanh tô trên tường cắt, trần thạch cao có khung xương + ty treo; bỏ hatch lớp vữa / hoàn thiện.
+- Mặt cắt: sửa lỗi mất hết hatch vật liệu; chỗ tường bị cắt qua cửa có khung + kính (cửa sổ) hoặc khuôn + cánh (cửa đi); dim đứng có bậu và đầu cửa sổ; dầm nhìn thấy phía sau vẽ bằng nét thấy.
+- Mặt cắt: sàn dừng bằng mặt dầm / trục, vữa tường chạy liền lên mặt dầm và mép sàn, ô cửa có vữa bọc trên / dưới; lanh tô mặc định cao 100.
+- Mặt cắt: ghi chú vật liệu hoàn thiện (trần, tường, sàn) bằng leader + chữ như ký hiệu trích đoạn, chữ ra ngoài viền hai bên, thẳng cột. Dời chữ tự do — đầu chấm vẫn bám cấu kiện khi mô hình đổi.
+- Mặt bằng phòng và mặt cắt có dim đủ 4 phía; dim cửa khi tường có vữa đúng số của cửa (900, không còn 915); bê tông nằm trên gạch, gạch nằm trên vữa.
+- Mặt cắt: tường không có dầm bên trên vẽ lên tới đáy sàn; ghi chú tường thấy luôn có; leader ghi chú như ký hiệu trích đoạn (chữ trên vai, sàn / trần gãy vuông góc); bỏ lanh tô nét đứt ở tường thấy.
+- Bấm một ghi chú vật liệu trên mặt cắt → bảng nhỏ: sửa chữ (ghi luôn vào ô hoàn thiện của phòng, hoặc Riêng cho ghi chú đó), chọn / lưu mẫu ghi chú của bạn, đổi đầu leader (chấm, mũi tên, gạch) và dáng (thẳng, vuông góc).
+- Mặt cắt: bỏ cos trần và dim dầm; có nét thấy má cửa ở chỗ tường cắt qua cửa sổ; kéo chữ ghi chú thì leader tự nối lại; kéo chữ sang phía bên kia thì chữ tự canh lại theo cột phía đó.
+- Ký hiệu cao độ trên mặt cắt phòng: mẫu tam giác / tròn chia 4 có tên tầng dưới vạch; bấm vào ký hiệu → bảng nhỏ đổi mẫu, gõ số cos / tên, ẩn tên, đặt cos bên trái hoặc phải, Đồng bộ mọi mặt cắt hoặc Riêng. Kích thước ký hiệu cos đúng theo mẫu chuẩn của bạn (tam giác nhỏ lại; chữ cos 2,5 mm, tên 2,0 mm giấy, hệ số rộng 0,8; vùng tô xám), tự theo tỷ lệ bản vẽ. Sửa ô tô của ký hiệu cos tròn bị tràn ra ngoài vòng.
+- Tag phòng mới: tên phòng một dòng chữ đậm, dưới là diện tích; bấm tag → nút mắt ẩn / hiện tên hoặc diện tích (mọi bản vẽ cùng đổi).
+- Ký hiệu cos mặt bằng (tròn chia 4) nằm căn giữa dưới tag phòng, trên mặt bằng gốc lẫn bản vẽ triển khai; dời tag thì cos đi theo, ẩn / hiện bằng nút mắt Cos.
+- Bấm viền mặt bằng phòng → bảng khung có nút ẩn / hiện tag phòng và cos riêng hình đó. Dời ký hiệu hướng nhìn trên mặt bằng gốc → mặt cắt A–D cắt lại qua tâm ký hiệu.
+- Mặt bằng phòng có "Tỷ lệ hình" riêng (phóng như trích đoạn, số dim vẫn thật). Bấm lanh tô trên mặt cắt → bảng nhỏ sửa cao / gối; bấm cửa trên hình triển khai → nút "Sửa" mở bảng cửa.
+- Tầng chưa có dầm: triển khai phòng tự thêm dầm 200×400 theo trục lưới qua phòng (sửa / xóa được như dầm thường).
+- Khung tên theo quy chuẩn ký hiệu: block khung vẽ cỡ giấy (TPA_KHUNG_A3N), Scale X = tỷ lệ bản vẽ (1:25 → 25); sửa Scale X trong Properties là đổi tỷ lệ khung. Khung cũ tự chuyển khi bấm ⟳.
+- Bảng nhỏ khung bản vẽ: đổi khổ / tỷ lệ tự do — hình không vừa khổ chỉ cảnh báo, tool không tự đổi sang khổ khác; khung tên / mặt cắt / trích đoạn có chữ sửa tay chưa đồng bộ cũng đổi được (tool nhận chữ sửa trước rồi đổi).
+- Trích đoạn: hình phóng theo tỷ lệ khung ÷ tỷ lệ trích đoạn; chữ, tag, bóng trục giữ cỡ như khung; dim là dim AutoCAD thật cùng kiểu dim với khung, DIMLFAC tự đặt nên số đúng kích thước thật. Đổi tỷ lệ ở bảng nhỏ khung → trích đoạn trong khung tính lại độ phóng.
 - Mặt bằng tầng đóng thành block có tên theo quy trình triển khai (vd. KIMTON-MBT1-TUONG / -TRUC / -VATDUNG, gốc tại giao trục 1-A): Ribbon › Đóng block tầng / Trả block tầng; ô Mã dự án ở tab Dự án, mẫu tên ở ⚙ Tiêu chuẩn › Đặt tên. Dim tự động, mặt cắt, triển khai, thống kê vẫn đọc đúng sau khi đóng.
 - Bộ triển khai phòng tự chọn tỷ lệ: khổ chuẩn A3 (đổi ở Mẫu), cả bộ một tỷ lệ chi tiết nhất mà mọi hình đều vừa; không vừa ở 1:100 thì lên khổ lớn hơn.
 - Bấm chọn một khung bản vẽ → bảng nhỏ đổi Khổ / Hướng / Tỷ lệ riêng bản vẽ đó (ô Tự để về tự chọn); hình của bộ triển khai vẽ lại theo tỷ lệ mới, các khung tự xếp lại.

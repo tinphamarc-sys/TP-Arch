@@ -10,6 +10,7 @@ using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Core.Geometry;
 using TPArch.Core.Grids;
+using TPArch.Core.Project;
 using TPArch.Core.Settings;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -27,6 +28,9 @@ namespace TPArch.Module.Project.Services
         public const double Step = 10;
 
         private const short PreviewColor = 4; // cyan
+
+        /// <summary>Số gạch tối đa của một đường gióng (mỗi gạch một hình tạm).</summary>
+        private const int MaxGuideDashes = 100;
 
         private static readonly Dictionary<string, PendingAxisGrip> Pending = new Dictionary<string, PendingAxisGrip>(StringComparer.Ordinal);
         private static readonly TransientPreview Preview = new TransientPreview();
@@ -98,6 +102,16 @@ namespace TPArch.Module.Project.Services
             }
 
             base.GetGripPoints(entity, grips, curViewUnitSize, gripSize, curViewDir, bitFlags); // điểm chèn + chữ bóng tên như cũ
+
+            // Block nhóm Hệ trục đang đóng (ADR-0022) — người dùng 26/11: grip trục hiện ngay trên block, kéo là sửa thẳng trong block; grip điểm chèn (nút 1-A) vẫn để dời cả lưới.
+            foreach ((long anchor, PlacedGrid inBlock, Matrix3d display) in ReadGroupGrids(entity))
+            {
+                foreach (LaidOutAxis axis in inBlock.Layout(0, Tolerances()).Axes)
+                {
+                    AddAxisGrips(grips, anchor, inBlock, axis, display);
+                }
+            }
+
             PlacedGrid? placed = ReadGrid(entity);
             if (placed is null || entity.ObjectId.IsNull)
             {
@@ -111,30 +125,45 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        private static void AddAxisGrips(GripDataCollection grips, long handle, PlacedGrid placed, LaidOutAxis axis)
+        /// <param name="display">Toạ độ của lưới → toạ độ hiện trên màn hình (lưới trong block nhóm: biến đổi của bản chèn gốc; còn lại: đơn vị).</param>
+        private static void AddAxisGrips(GripDataCollection grips, long handle, PlacedGrid placed, LaidOutAxis axis, Matrix3d? display = null)
         {
+            Matrix3d shown = display ?? Matrix3d.Identity;
             Curve2 body = axis.Core ?? axis.Curve;
-            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Body, body.PointAt(0.5).ToPoint3d()));
-            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Start, axis.Curve.Start.ToPoint3d()));
-            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.End, axis.Curve.End.ToPoint3d()));
+            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Body, body.PointAt(0.5).ToPoint3d(), shown));
+            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.Start, axis.Curve.Start.ToPoint3d(), shown));
+            grips.Add(new AxisGrip(handle, placed, axis.Id, AxisGripKind.End, axis.Curve.End.ToPoint3d(), shown));
         }
 
         public override void MoveGripPointsAt(Entity entity, GripDataCollection grips, Vector3d offset, MoveGripPointsFlags bitFlags)
         {
             List<AxisGrip> ours = grips.OfType<AxisGrip>().ToList();
+            if (ours.Count < grips.Count)
+            {
+                var others = new GripDataCollection();
+                foreach (GripData grip in grips)
+                {
+                    if (!(grip is AxisGrip))
+                    {
+                        others.Add(grip);
+                    }
+                }
+
+                base.MoveGripPointsAt(entity, others, offset, bitFlags); // grip gốc (điểm chèn…) chọn cùng lúc với grip trục vẫn dời như AutoCAD
+            }
+
             if (ours.Count == 0)
             {
-                base.MoveGripPointsAt(entity, grips, offset, bitFlags);
                 return;
             }
 
             foreach (AxisGrip grip in ours)
             {
-                Point3d to = grip.Origin + offset;
+                Point3d to = (grip.Shown + offset).TransformBy(grip.Display.Inverse()); // về toạ độ của lưới (block nhóm: toạ độ trong định nghĩa)
                 Pending[grip.Key] = new PendingAxisGrip(grip.Handle, grip.AxisId, grip.Kind, new Vector2(to.X, to.Y));
             }
 
-            DrawPreview(ours[0].Placed, ours[0].Handle);
+            DrawPreview(ours[0].Placed, ours[0].Handle, ours[0].Display);
         }
 
         /// <summary>Áp các grip đang chờ của MỘT lưới lên lưới chung (toạ độ lưới) — dùng cho xem trước và cho lệnh áp. Một grip lỗi → không đổi gì.</summary>
@@ -144,27 +173,33 @@ namespace TPArch.Module.Project.Services
                 Vector2 local = placed.ToLocal(move.To);
                 return move.Kind == AxisGripKind.Body
                     ? GridAxisEdits.MoveBody(current, move.AxisId, local, options, Step)
-                    : GridAxisEdits.MoveEnd(current, move.AxisId, move.Kind == AxisGripKind.End, local, options);
+                    : GridEndAlignment.MoveEnd(current, move.AxisId, move.Kind == AxisGripKind.End, local, options); // đầu thẳng hàng còn khóa gióng chạy theo (26/11)
             })).ToList());
 
-        private static void DrawPreview(PlacedGrid placed, long handle)
+        private static void DrawPreview(PlacedGrid placed, long handle, Matrix3d display)
         {
             Preview.Clear();
             try
             {
                 GridTolerances tol = Tolerances();
                 var options = new GridLayoutOptions { Tolerances = tol };
-                GridTableResult edited = Apply(placed.System, placed, Pending.Values.Where(p => p.Handle == handle), options);
-                foreach (LaidOutAxis axis in placed.With(edited.System).Layout(0, tol).Axes)
+                List<PendingAxisGrip> moves = Pending.Values.Where(p => p.Handle == handle).ToList();
+                GridTableResult edited = Apply(placed.System, placed, moves, options);
+                GridLayoutResult layout = placed.With(edited.System).Layout(0, tol);
+                foreach (LaidOutAxis axis in layout.Axes)
                 {
                     Curve2 c = axis.Curve;
-                    if (c.IsArc)
+                    Entity shape = c.IsArc ? new Arc(c.Center.ToPoint3d(), c.Radius, c.StartAngle, c.EndAngle) : (Entity)new Line(c.Start.ToPoint3d(), c.End.ToPoint3d());
+                    shape.TransformBy(display);
+                    Preview.Add(shape, PreviewColor);
+                }
+
+                // Đường gióng (nét đứt cam) qua các đầu thẳng hàng với đầu đang kéo — như Revit.
+                foreach (PendingAxisGrip move in moves.Where(m => m.Kind != AxisGripKind.Body))
+                {
+                    if (GridEndAlignment.Guide(layout, move.AxisId, move.Kind == AxisGripKind.End) is Segment2 guide)
                     {
-                        Preview.Add(new Arc(c.Center.ToPoint3d(), c.Radius, c.StartAngle, c.EndAngle), PreviewColor);
-                    }
-                    else
-                    {
-                        Preview.Add(new Line(c.Start.ToPoint3d(), c.End.ToPoint3d()), PreviewColor);
+                        AddGuide(Preview, guide, display);
                     }
                 }
             }
@@ -172,6 +207,46 @@ namespace TPArch.Module.Project.Services
             {
                 // Hình học chưa hợp lệ lúc rê: chỉ không có hình xem trước.
             }
+        }
+
+        /// <summary>Đường gióng nét đứt ảo (màu hình tạm), dài thêm hai đầu một chút; gạch theo cỡ màn hình hiện tại (phóng to / nhỏ vẫn rõ nét đứt).</summary>
+        internal static void AddGuide(TransientPreview preview, Segment2 guide, Matrix3d display)
+        {
+            Vector2 along = guide.End - guide.Start;
+            double length = along.Length;
+            if (length < TPArch.Core.Geometry.Tolerance.Length)
+            {
+                return;
+            }
+
+            double pixel = ViewPixel();
+            Vector2 unit = along / length;
+            Vector2 a = guide.Start - (unit * 12 * pixel), b = guide.End + (unit * 12 * pixel);
+            double period = Math.Max(16 * pixel, (length + (24 * pixel)) / MaxGuideDashes); // phóng sát trên lưới dài: không quá ~100 gạch mỗi lần rê chuột
+            foreach (Segment2 dash in Dashes.Split(new[] { a, b }, false, period * 0.625, period * 0.375))
+            {
+                var line = new Line(dash.Start.ToPoint3d(), dash.End.ToPoint3d());
+                line.TransformBy(display);
+                preview.Add(line, TransientPreview.TentativeColor);
+            }
+        }
+
+        /// <summary>Cỡ một điểm ảnh (đơn vị bản vẽ) của khung nhìn hiện tại.</summary>
+        private static double ViewPixel()
+        {
+            try
+            {
+                if (AcApp.GetSystemVariable("VIEWSIZE") is double height && AcApp.GetSystemVariable("SCREENSIZE") is Point2d screen && screen.Y > 0)
+                {
+                    return height / screen.Y;
+                }
+            }
+            catch (System.Exception)
+            {
+                // Không đọc được biến khung nhìn: dùng cỡ mặc định.
+            }
+
+            return 10;
         }
 
         private static GridTolerances Tolerances()
@@ -229,6 +304,47 @@ namespace TPArch.Module.Project.Services
             {
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Bản chèn GỐC của block nhóm Hệ trục đang đóng → (handle neo, chỗ đặt lưới trong định nghĩa, biến đổi định nghĩa → màn hình) cho mỗi neo; khác → rỗng. Bản chèn
+        /// trích đoạn / kịch bản không có grip trục.
+        /// </summary>
+        internal static List<(long Anchor, PlacedGrid Grid, Matrix3d Display)> ReadGroupGrids(Entity entity)
+        {
+            var result = new List<(long, PlacedGrid, Matrix3d)>();
+            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null || entity.ObjectId.IsNull)
+            {
+                return result; // bản chèn gốc mang dictionary đánh dấu (GroupBlockSpaces.MarkSource)
+            }
+
+            try
+            {
+                using (Transaction tr = entity.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    // Không mở lại chính bản chèn đang được hỏi grip (AutoCAD có thể đang mở nó để ghi): so handle ghi trong dữ liệu block.
+                    if (GroupBlockSpaces.Read(tr, reference.BlockTableRecord) is GroupBlockData data && data.Group == GroupBlockGroups.Grid && !data.Editing
+                        && data.SourceHandle == reference.Handle.Value
+                        && tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record)
+                    {
+                        foreach (ObjectId id in record)
+                        {
+                            if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockReference anchor && GridReader.TryRead(tr, anchor) is PlacedGrid grid)
+                            {
+                                result.Add((anchor.Handle.Value, grid, reference.BlockTransform));
+                            }
+                        }
+                    }
+
+                    tr.Commit();
+                }
+            }
+            catch (System.Exception)
+            {
+                result.Clear();
+            }
+
+            return result;
         }
 
         private void Attach(Document? doc)
@@ -289,14 +405,15 @@ namespace TPArch.Module.Project.Services
 
         private sealed class AxisGrip : GripData
         {
-            public AxisGrip(long handle, PlacedGrid placed, string axisId, AxisGripKind kind, Point3d point)
+            public AxisGrip(long handle, PlacedGrid placed, string axisId, AxisGripKind kind, Point3d point, Matrix3d display)
             {
                 Handle = handle;
                 Placed = placed;
                 AxisId = axisId;
                 Kind = kind;
-                Origin = point;
-                GripPoint = point;
+                Display = display;
+                Shown = point.TransformBy(display);
+                GripPoint = Shown;
             }
 
             public long Handle { get; }
@@ -307,7 +424,11 @@ namespace TPArch.Module.Project.Services
 
             public AxisGripKind Kind { get; }
 
-            public Point3d Origin { get; }
+            /// <summary>Chỗ grip trên màn hình lúc bắt đầu kéo.</summary>
+            public Point3d Shown { get; }
+
+            /// <summary>Toạ độ lưới → màn hình (block nhóm: biến đổi bản chèn gốc; còn lại: đơn vị).</summary>
+            public Matrix3d Display { get; }
 
             public string Key => $"{Handle}|{AxisId}|{Kind}";
         }

@@ -207,6 +207,14 @@ namespace TPArch.Core.Project
                 : ElevationPrefix + view.Name;
         }
 
+        /// <summary>Tỷ lệ của mặt cắt / mặt đứng (B6c3b): riêng → Cài đặt → 1:100. Chữ / dim / bóng trục / cos của khung vẽ theo tỷ lệ này.</summary>
+        public static double ScaleOf(SectionView view, double defaultScale) =>
+            view != null && view.Scale > 0 ? view.Scale : defaultScale > 0 ? defaultScale : 100;
+
+        /// <summary>Giá trị ghi vào <see cref="SectionView.Scale"/> khi người dùng chọn <paramref name="scale"/>: bằng Cài đặt → 0 (theo Cài đặt về sau).</summary>
+        public static double OwnScale(double scale, double defaultScale) =>
+            !(scale > 0) || Math.Abs(scale - (defaultScale > 0 ? defaultScale : 100)) < 1e-9 ? 0 : scale;
+
         /// <summary>Tên khung mặt cắt dọc một trục (G7): "MẶT CẮT DỌC TRỤC B".</summary>
         public static string AxisTitle(string axisName) => TitlePrefix + "DỌC TRỤC " + (axisName ?? string.Empty).Trim();
 

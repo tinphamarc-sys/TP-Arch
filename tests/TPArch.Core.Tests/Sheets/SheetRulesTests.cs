@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TPArch.Core.Geometry;
 using TPArch.Core.Sheets;
 using Xunit;
 
@@ -10,6 +11,53 @@ namespace TPArch.Core.Tests.Sheets
     {
         private static SheetFrame Sheet(string name, string group, int sort) =>
             new SheetFrame { Name = name, Group = group, SortIndex = sort };
+
+        [Fact]
+        public void Place_Keeping_User_Offset_Leaves_Frame_Still_Unless_Frame_Is_Resized()
+        {
+            var frame = new SheetFrame();
+
+            // Lần đầu đổi cỡ (chưa ghi chỗ đặt): đặt đúng chỗ module muốn, ghi lại.
+            Assert.Equal(new Vector2(100, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(0, 0), new Vector2(100, 200), resized: true));
+            Assert.True(frame.Placed);
+            Assert.Equal(100, frame.PlacedX);
+
+            // Người dùng dời cả mặt bằng (hình muốn khung ở chỗ mới), khung không đổi cỡ → khung ĐỨNG YÊN (24/11), chỗ đặt ghi theo hình.
+            Assert.Equal(new Vector2(100, 200), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(100, 200), new Vector2(2100, 200), resized: false));
+            Assert.Equal(2100, frame.PlacedX);
+
+            // Người dùng dời khung, khung không đổi cỡ → đứng yên.
+            Assert.Equal(new Vector2(5000, 0), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(5000, 0), new Vector2(2100, 200), resized: false));
+            Assert.Throws<System.ArgumentNullException>(() => SheetRules.PlaceKeepingUserOffset(null!, Vector2.Zero, Vector2.Zero));
+        }
+
+        [Fact]
+        public void Place_Keeping_User_Offset_Resized_Frame_Follows_Figure_With_User_Offset()
+        {
+            var frame = new SheetFrame { Placed = true, PlacedX = 150, PlacedY = 200 };
+
+            // Khung đang lệch +3000 so với chỗ tool đặt; đổi tỷ lệ → hình muốn khung ở (250, 250) → giữ độ lệch.
+            Assert.Equal(new Vector2(3250, 250), SheetRules.PlaceKeepingUserOffset(frame, new Vector2(3150, 200), new Vector2(250, 250), resized: true));
+            Assert.Equal(250, frame.PlacedX);
+
+            // Khung vẽ trước 24/11 (chưa ghi chỗ đặt) đổi cỡ → đúng chỗ hình muốn.
+            var old = new SheetFrame();
+            Assert.Equal(new Vector2(-500, 10), SheetRules.PlaceKeepingUserOffset(old, new Vector2(3000, 0), new Vector2(-500, 10), resized: true));
+        }
+
+        [Fact]
+        public void Sheet_Frame_Placed_Is_Optional_In_Old_Data_And_Round_Trips()
+        {
+            SheetFrame old = SheetStorage.Sheets.Unwrap(new TPArch.Core.Persistence.DataEnvelope(SheetStorage.SheetType, 1, "{\"id\":\"a\",\"paper\":\"A3\",\"scale\":50}"));
+            Assert.False(old.Placed);
+
+            var frame = new SheetFrame { Placed = true, PlacedX = 12.5, PlacedY = -3 };
+            SheetFrame back = SheetStorage.Sheets.Unwrap(SheetStorage.Sheets.Wrap(frame));
+            Assert.True(back.Placed);
+            Assert.Equal(12.5, back.PlacedX);
+            Assert.Equal(-3, back.PlacedY);
+            Assert.Equal(1, SheetStorage.Sheets.CurrentVersion); // trường thêm tùy chọn — không tăng schema (bản cài cũ vẫn đọc được)
+        }
 
         [Fact]
         public void Size_Is_Paper_Times_Scale()
@@ -83,6 +131,45 @@ namespace TPArch.Core.Tests.Sheets
             Assert.True(names.IndexOf("Mặt bằng tầng 1") < names.IndexOf("Mặt bằng tầng 2"));
             Assert.Contains("DANH MỤC BẢN VẼ", names);
             Assert.Equal(4 * 700, d.Height, 6); // tiêu đề + đầu bảng + 2 dòng, mỗi dòng 7 mm × 100
+        }
+
+        [Fact]
+        public void Paper_Frame_Times_Scale_Equals_Real_Frame()
+        {
+            // Block khung cỡ giấy, bản chèn Scale = tỷ lệ (người dùng chốt 23/11): hình cỡ giấy × 25 = hình ở 1:25.
+            var sheet = new SheetFrame { Paper = "A3", Landscape = true, Scale = 25, Name = "MB" };
+            SheetDrawing real = SheetRules.Frame(sheet, new TitleInfo());
+            SheetDrawing paper = SheetRules.PaperFrame(sheet, new TitleInfo());
+            Assert.Equal(25, sheet.Scale, 6); // không đổi khung của bên gọi
+            Assert.Equal(420, paper.Width, 6);
+            Assert.Equal(297, paper.Height, 6);
+            Assert.Equal(real.Thick.Count, paper.Thick.Count);
+            for (int k = 0; k < real.Thick.Count; k++)
+            {
+                Assert.Equal(real.Thick[k].Start.X, paper.Thick[k].Start.X * 25, 6);
+                Assert.Equal(real.Thick[k].End.Y, paper.Thick[k].End.Y * 25, 6);
+            }
+
+            Assert.Equal(real.Texts.Count, paper.Texts.Count);
+            Assert.All(real.Texts.Zip(paper.Texts, (a, b) => (a, b)), t => Assert.Equal(t.a.Height, t.b.Height * 25, 6));
+        }
+
+        [Fact]
+        public void Block_Name_Is_Paper_And_Orientation_Only()
+        {
+            Assert.Equal("TPA_KHUNG_A1N", SheetObjects.BlockName(new SheetFrame { Paper = "A1", Landscape = true, Scale = 100 }));
+            Assert.Equal("TPA_KHUNG_A1N", SheetObjects.BlockName(new SheetFrame { Paper = "A1", Landscape = true, Scale = 50 }));
+            Assert.True(SheetObjects.IsPaperBlock("TPA_KHUNG_A3D"));
+            Assert.False(SheetObjects.IsPaperBlock("TPA_KHUNG_A3N_25"));
+            Assert.False(SheetObjects.IsPaperBlock("TPA_TEN_BV_x"));
+        }
+
+        [Fact]
+        public void Scale_From_Insert_Reads_Scale_X()
+        {
+            Assert.Equal(50, SheetObjects.ScaleFromInsert("TPA_KHUNG_A3N", 25, 50), 6);
+            Assert.Equal(50, SheetObjects.ScaleFromInsert("TPA_KHUNG_A3N", 25, -50), 6);
+            Assert.Equal(50, SheetObjects.ScaleFromInsert("TPA_KHUNG_A3N_25", 25, 2), 6); // block cỡ thật cũ: Scale 2 = gấp đôi
         }
     }
 }

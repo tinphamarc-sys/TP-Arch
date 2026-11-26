@@ -28,3 +28,15 @@ Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên 
 - B6b (16/11, spec room-deploy "B6"): mini panel khung tên — `Services/SheetPanelHost` (vùng chọn một khung → `Views/SheetQuickPanel` / `ViewModels/SheetQuickViewModel`), lệnh
   `TPA_SHEET_SETUP` (`Commands/SheetsCommands.Setup.cs`: hỏi `ISheetContent` của module sở hữu hình — bộ triển khai — không có thì `UpdateDirect` đổi khung giữ góc). `SheetPlacer.UpdateSheet`
   cho module khác dời / đổi cỡ khung. `SheetService` xét vùng chọn lúc rảnh nếu đang có lệnh / LISP, quét khung khi danh sách rỗng.
+- Tự do đổi khổ / tỷ lệ (người dùng chốt 23/11): `TPA_SHEET_SETUP` bật `SheetsRuntime.AdoptPendingEdits` (try/finally) → `UpdateDirect` gặp khung có chữ sửa tay chưa đồng bộ thì nhận
+  (`SheetEditSync.Collect/Apply` + `Rewrite` giới hạn khung đó, như TPA_SHEET_SYNC) rồi đổi, trả `adopted`; ngoài lệnh này (⟳, đồng bộ bộ triển khai) vẫn không tự nhận. Không thêm
+  đường từ chối mới cho khổ / tỷ lệ — chỉ cảnh báo.
+- Bấm viền hình (24/11): `SheetService.Evaluate` — chọn MỘT đối tượng không phải khung → `ISheetContent.IsViewBorder` (module sở hữu, chỉ đọc) → khung chứa tâm viền →
+  `SheetSelected` (`PickedBorder`); `TPA_SHEET_SETUP` đổi xong chọn lại khung (viền bị vẽ lại) để bảng nhỏ không đóng.
+- Tự do dời (24/11, AGENTS.md mục 29): `UpdateDirect` với chỗ đặt của module → Core `SheetRules.PlaceKeepingUserOffset` (khung không đổi cỡ → ĐỨNG YÊN dù hình dời; đổi cỡ → theo
+  hình + giữ độ lệch người dùng dời; ghi `SheetFrame.Placed` — trường thêm, vẫn
+  schema 1 để bản cài cũ đọc được); dời khung bằng `TransformBy(Displacement)` (KHÔNG gán `Position` — thuộc tính không đi theo). Ô khung tên không khóa vị trí (`Unlock` block
+  có sẵn); `UpdateSheet` giữ chữ dời tay (`ToolBlocks.MovedAttributes`), bỏ khi chuyển từ block cỡ thật cũ.
+- Khung tên theo quy chuẩn ký hiệu (23/11): block `TPA_KHUNG_<khổ><N/D>` cỡ giấy (`SheetRules.PaperFrame`), `BlockScaling.Uniform`, bản chèn Scale = tỷ lệ (giữ dấu lật) — `SheetRenderer`.
+  KHÔNG đọc kích thước khung từ block / extents — luôn từ dữ liệu (`SheetRules.Size`). Scale sửa tay = tỷ lệ mới: `SheetEditSync.ScaleEdits / HasScaleEdit` (Core
+  `SheetObjects.ScaleFromInsert`), `RunSheetSync` ghi tỷ lệ mới trong `Rewrite` rồi gọi `ISheetContent.Apply` cho hình bên trong; `Rewrite` coi Scale sửa tay chưa quét là sửa chờ.

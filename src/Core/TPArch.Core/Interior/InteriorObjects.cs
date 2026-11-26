@@ -8,7 +8,10 @@ using TPArch.Core.Persistence;
 
 namespace TPArch.Core.Interior
 {
-    /// <summary>Thuộc tính trên block tag phòng (ADR-0011, I6): 3 dòng HIỆN (tên / số + diện tích / cos) + thông số ẩn.</summary>
+    /// <summary>
+    /// Thuộc tính trên block tag phòng (ADR-0011, I6): 2 dòng HIỆN — tên (chữ HOA, đậm) + diện tích (tag v2, người dùng 25/11: "Tên phòng 1 dòng size 250 in đậm, dưới tên
+    /// phòng là diện tích m2") — + thông số ẩn (cos sàn chuyển sang ẩn: cos mặt bằng là ký hiệu cos riêng dưới tag, spec room-deploy câu 23).
+    /// </summary>
     public static class RoomAttributeTags
     {
         public const string Name = "TEN_PHONG";
@@ -20,22 +23,51 @@ namespace TPArch.Core.Interior
         public const string CeilingFinish = "VAT_LIEU_TRAN";
         public const string CeilingHeight = "CAO_TRAN";
 
-        /// <summary>Dòng hiện theo thứ tự <see cref="RoomRules.TagLines"/>.</summary>
+        /// <summary>Kiểu chữ dòng tên (đậm) / dòng diện tích — font tương ứng <see cref="FontFor"/>.</summary>
+        public const string NameStyle = "Arial Bold";
+
+        public const string AreaStyle = "Arial";
+
+        /// <summary>Dòng hiện theo thứ tự <see cref="RoomRules.TagLines"/> (2 dòng đầu).</summary>
         public static readonly IReadOnlyList<(string Tag, string Prompt)> Visible = new[]
         {
             (Name, "Tên phòng"),
-            (AreaLine, "Số phòng · diện tích (tool tự tính)"),
-            (Level, "Cos sàn (tool tự tính)"),
+            (AreaLine, "Diện tích (tool tự tính)"),
         };
 
         public static readonly IReadOnlyList<(string Tag, string Prompt)> Hidden = new[]
         {
+            (Level, "Cos sàn (tool tự tính)"),
             (Number, "Số phòng"),
             (FloorFinish, "Vật liệu sàn"),
             (WallFinish, "Vật liệu tường"),
             (CeilingFinish, "Vật liệu trần"),
             (CeilingHeight, "Cao trần (mm)"),
         };
+
+        /// <summary>Kiểu chữ của dòng hiện (tên = đậm).</summary>
+        public static string StyleOf(string tag) => tag == Name ? NameStyle : AreaStyle;
+
+        /// <summary>File font TrueType của kiểu chữ tool dùng ("Arial Bold" → arialbd.ttf; khác → arial.ttf).</summary>
+        public static string FontFor(string? style) =>
+            string.Equals(style, NameStyle, StringComparison.OrdinalIgnoreCase) ? "arialbd.ttf" : "arial.ttf";
+
+        /// <summary>Dòng hiện đang ẩn của phòng (nút mắt trên mini panel phòng — Đồng bộ mọi hình).</summary>
+        public static IReadOnlyCollection<string> HiddenLines(Room room)
+        {
+            var hidden = new List<string>();
+            if (room != null && room.TagHideName)
+            {
+                hidden.Add(Name);
+            }
+
+            if (room != null && room.TagHideArea)
+            {
+                hidden.Add(AreaLine);
+            }
+
+            return hidden;
+        }
     }
 
     /// <summary>Thuộc tính ẩn trên block đồ nội thất DỰNG SẴN (block thư viện / của bạn giữ nguyên, không thêm thuộc tính).</summary>
@@ -67,7 +99,7 @@ namespace TPArch.Core.Interior
         /// <summary>Block tag phòng DÙNG CHUNG (chỉ có thuộc tính, toạ độ cục bộ quanh điểm tag): theo cỡ chữ + layer.</summary>
         public static string RoomBlockName(double textHeight, string? layer)
         {
-            string key = Number(textHeight) + "|" + (layer ?? string.Empty);
+            string key = "v3|" + Number(textHeight) + "|" + (layer ?? string.Empty); // v2 (25/11): 2 dòng, tên đậm, cos ẩn; v3: chữ layer chữ chuẩn + hệ số rộng 0,8 + khe 0,6 → định nghĩa mới
             uint hash = 2166136261; // FNV-1a 32 bit
             foreach (char c in key)
             {
@@ -78,15 +110,23 @@ namespace TPArch.Core.Interior
             return RoomPrefix + Number(textHeight) + "_" + hash.ToString("X8", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Cỡ dòng diện tích so với dòng tên (2,0 / 2,5 mm giấy — người dùng chốt 25/11).</summary>
+        public const double AreaRatio = 0.8;
+
+        /// <summary>Khe giữa hai dòng (× cỡ chữ tên) — 0,6 (người dùng 25/11: "diện tích đang hơi sát tên phòng"; trước 0,4).</summary>
+        public const double LineGap = 0.6;
+
+        /// <summary>Hệ số rộng chữ tag theo quy chuẩn ký hiệu (0,8 như cos / hướng nhìn — người dùng 25/11 "factor theo quy chuẩn").</summary>
+        public const double WidthFactor = 0.8;
+
         /// <summary>
-        /// Vị trí (so với điểm tag) + cỡ chữ của 3 dòng tag, như cách vẽ cũ: dòng 1 = 1,2h, dòng 2 = h, dòng 3 = 0,85h, cách 0,45h, cụm chữ
-        /// giữa điểm tag.
+        /// Vị trí (so với điểm tag) + cỡ chữ các dòng tag v2: tên = <paramref name="textHeight"/> (2,5 mm giấy × tỷ lệ), diện tích = 0,8 ×, cách 0,6 ×, cụm chữ giữa điểm tag.
         /// </summary>
-        public static List<(double OffsetY, double Height)> TagLayout(double textHeight, int lines = 3)
+        public static List<(double OffsetY, double Height)> TagLayout(double textHeight, int lines = 2)
         {
             double h = textHeight > 0 ? textHeight : 250;
-            double[] heights = { h * 1.2, h, h * 0.85 };
-            double gap = h * 0.45;
+            double[] heights = { h, h * AreaRatio };
+            double gap = h * LineGap;
             int count = Math.Max(1, Math.Min(lines, heights.Length));
             double total = heights.Take(count).Sum() + (gap * (count - 1));
             double y = total / 2;
@@ -99,6 +139,16 @@ namespace TPArch.Core.Interior
             }
 
             return result;
+        }
+
+        /// <summary>Khối chữ tag (rộng, cao — mm bản vẽ) với cỡ chữ tên <paramref name="textHeight"/> (dòng ẩn vẫn giữ chỗ).</summary>
+        public static (double Width, double Height) TagSize(Room room, double textHeight)
+        {
+            IReadOnlyList<string> lines = RoomRules.TagLines(room);
+            List<(double OffsetY, double Height)> layout = TagLayout(textHeight, RoomAttributeTags.Visible.Count);
+            double width = Enumerable.Range(0, layout.Count).Max(i => TPArch.Core.Project.ViewRules.EstimateWidth(i < lines.Count ? lines[i] : string.Empty, layout[i].Height)) + textHeight;
+            double height = (layout[0].OffsetY + (layout[0].Height / 2)) - (layout[layout.Count - 1].OffsetY - (layout[layout.Count - 1].Height / 2));
+            return (width, height);
         }
 
         public static Dictionary<string, string> RoomValues(Room room)

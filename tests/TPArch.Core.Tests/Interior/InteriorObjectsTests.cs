@@ -35,15 +35,82 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
-        public void Tag_Layout_Centres_Three_Lines_On_Label()
+        public void Tag_Layout_Centres_Name_And_Area_On_Label()
         {
-            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(100);
+            // Tag v2 (người dùng 25/11): tên 2,5 mm giấy (250 ở 1/100), diện tích 2,0 mm giấy, cụm chữ giữa điểm tag.
+            List<(double OffsetY, double Height)> layout = InteriorObjects.TagLayout(250);
 
-            Assert.Equal(3, layout.Count);
-            Assert.Equal(120, layout[0].Height, 6);
+            Assert.Equal(2, layout.Count);
+            Assert.Equal(250, layout[0].Height, 6);
+            Assert.Equal(200, layout[1].Height, 6);
             double top = layout[0].OffsetY + (layout[0].Height / 2);
-            double bottom = layout[2].OffsetY - (layout[2].Height / 2);
+            double bottom = layout[1].OffsetY - (layout[1].Height / 2);
             Assert.Equal(top, -bottom, 6);
+            Assert.Equal(2, RoomAttributeTags.Visible.Count);
+            Assert.Contains(RoomAttributeTags.Hidden, h => h.Tag == RoomAttributeTags.Level); // cos sàn vẫn là thuộc tính (ẩn) cho đối tác / bảng
+            Assert.Equal("Arial Bold", RoomAttributeTags.StyleOf(RoomAttributeTags.Name));
+            Assert.Equal("arialbd.ttf", RoomAttributeTags.FontFor(RoomAttributeTags.NameStyle));
+            Assert.Equal("arial.ttf", RoomAttributeTags.FontFor(RoomAttributeTags.StyleOf(RoomAttributeTags.AreaLine)));
+        }
+
+        [Fact]
+        public void Hidden_Lines_Follow_Room_Flags_And_Block_Name_Changes_For_V2()
+        {
+            Room room = MakeRoom();
+            Assert.Empty(RoomAttributeTags.HiddenLines(room));
+            room.TagHideArea = true;
+            Assert.Equal(new[] { RoomAttributeTags.AreaLine }, RoomAttributeTags.HiddenLines(room));
+            room.TagHideName = true;
+            Assert.Equal(2, RoomAttributeTags.HiddenLines(room).Count);
+            Room copy = TPArch.Core.Persistence.JsonCodec.Deserialize<Room>(TPArch.Core.Persistence.JsonCodec.Serialize(room));
+            Assert.True(copy.TagHideName && copy.TagHideArea);
+            TPArch.Core.Project.DeploySymbol tag = TPArch.Core.Project.RoomDeployRules.RoomTagSymbol(TPArch.Core.Geometry.Vector2.Zero, room, 250, true, default);
+            Assert.All(tag.Attributes, x => Assert.True(x.Invisible)); // hình triển khai ẩn theo phòng (Đồng bộ)
+        }
+
+        [Fact]
+        public void Level_Mark_Sits_Centred_Under_Tag_And_Mark_Data_Round_Trips()
+        {
+            // Cos mặt bằng gốc (R2, 25/11): ký hiệu cos tròn căn giữa dưới tag, cách 0,4 × cỡ chữ.
+            Room room = MakeRoom();
+            (double width, double height) = InteriorObjects.TagSize(room, 250);
+            Assert.True(width > 0 && height > 250);
+            TPArch.Core.Project.DeploySymbol mark = TPArch.Core.Project.LevelMarkTemplates.Build(TPArch.Core.Project.LevelMarkTemplates.Circle, TPArch.Core.Geometry.Vector2.Zero, "±0.000", string.Empty, false, false, 100);
+            TPArch.Core.Geometry.Vector2 at = TPArch.Core.Project.LevelMarkTemplates.UnderTag(mark, new TPArch.Core.Geometry.Vector2(1000, 2000), height, 100);
+            (TPArch.Core.Geometry.Vector2 min, TPArch.Core.Geometry.Vector2 max) = mark.ScaledBounds();
+            Assert.Equal(1000, at.X + ((min.X + max.X) / 2), 6);
+            Assert.Equal(2000 - (height / 2) - 100, at.Y + max.Y, 6);
+            TPArch.Core.Persistence.DataEnvelope envelope = RoomLevelMarkStorage.Serializer.Wrap(new RoomLevelMark { RoomId = "r1", LabelX = 5, LabelY = 6 });
+            RoomLevelMark? read = RoomLevelMarkStorage.TryRead(envelope);
+            Assert.Equal("r1", read!.RoomId);
+            Assert.Null(RoomLevelMarkStorage.TryRead(RoomStorage.Serializer.Wrap(room)));
+        }
+
+        [Fact]
+        public void Level_Mark_Follows_Tag_Without_Double_Move_And_Keeps_User_Place_And_Text()
+        {
+            var data = new RoomLevelMark { RoomId = "r", LabelX = 0, LabelY = 0, MarkX = 0, MarkY = -300 };
+            var home = new TPArch.Core.Geometry.Vector2(10, -320); // tỷ lệ / chữ đổi → chỗ căn mới
+            // MOVE tag (cos đứng yên), chưa dời riêng → về chỗ căn giữa dưới tag mới.
+            (TPArch.Core.Geometry.Vector2 t1, bool u1) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(0, -300), data, new TPArch.Core.Geometry.Vector2(500, 0), home + new TPArch.Core.Geometry.Vector2(500, 0));
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(510, -320), t1);
+            Assert.False(u1);
+            // MOVE cả tag lẫn cos cùng vectơ → không dời thêm lần nữa.
+            (TPArch.Core.Geometry.Vector2 t2, _) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(500, -300), data, new TPArch.Core.Geometry.Vector2(500, 0), new TPArch.Core.Geometry.Vector2(500, -300));
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(500, -300), t2);
+            // Người dùng dời riêng cos → giữ đúng chỗ, đánh dấu đặt riêng.
+            (TPArch.Core.Geometry.Vector2 t3, bool u3) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(900, 900), data, TPArch.Core.Geometry.Vector2.Zero, home);
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(900, 900), t3);
+            Assert.True(u3);
+            // Đã đặt riêng, sau đó MOVE tag → cos đi theo, giữ độ lệch.
+            var placed = new RoomLevelMark { MarkX = 900, MarkY = 900, UserPlaced = true };
+            (TPArch.Core.Geometry.Vector2 t4, bool u4) = RoomLevelMarkRules.Place(new TPArch.Core.Geometry.Vector2(900, 900), placed, new TPArch.Core.Geometry.Vector2(100, 0), home);
+            Assert.Equal(new TPArch.Core.Geometry.Vector2(1000, 900), t4);
+            Assert.True(u4);
+            // Chữ: người dùng sửa (EATTEDIT) → giữ; chưa sửa → theo mô hình.
+            var written = new RoomLevelMark { Cos = "±0.000" };
+            Assert.Equal("+0.020 (TCN)", RoomLevelMarkRules.CosText("+0.020 (TCN)", written, "−0.020"));
+            Assert.Equal("−0.020", RoomLevelMarkRules.CosText("±0.000", written, "−0.020"));
         }
 
         [Fact]
@@ -52,7 +119,7 @@ namespace TPArch.Core.Tests.Interior
             Dictionary<string, string> values = InteriorObjects.RoomValues(MakeRoom());
 
             Assert.Equal("PHÒNG NGỦ", values[RoomAttributeTags.Name]);
-            Assert.Contains("12.00 m²", values[RoomAttributeTags.AreaLine]);
+            Assert.Equal("12.00 m²", values[RoomAttributeTags.AreaLine]); // v2: chỉ diện tích (số phòng ở thuộc tính ẩn)
             Assert.Equal("P1", values[RoomAttributeTags.Number]);
             Assert.Equal("3000", values[RoomAttributeTags.CeilingHeight]);
         }

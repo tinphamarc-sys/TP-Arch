@@ -58,7 +58,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "detailScale", Order = 10)]
         public double DetailScale { get; set; }
 
-        /// <summary>Tỷ lệ mặt bằng lúc tạo (1:n) — hệ số phóng = PlanScale / DetailScale.</summary>
+        /// <summary>
+        /// Tỷ lệ KHUNG chứa trích đoạn (1:n) — hệ số phóng = PlanScale / DetailScale. Lúc tạo = tỷ lệ mặt bằng; đổi tỷ lệ khung ở bảng nhỏ → ghi lại (B6c3c). Tên JSON giữ
+        /// "planScale" (bản vẽ cũ đọc vẫn đúng: độ phóng không đổi).
+        /// </summary>
         [DataMember(Name = "planScale", Order = 11)]
         public double PlanScale { get; set; }
 
@@ -163,6 +166,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Góc chữ (radian) cho dim xiên (G4); null = theo <see cref="Vertical"/>.</summary>
         public double? TextRotation { get; set; }
+
+        /// <summary>
+        /// Chân đường gióng: gốc gióng = <see cref="A"/> / <see cref="B"/> + vectơ này (về phía hình) — quy chuẩn dim tự động 24/10 ("chân đường gióng dài 1 × dimspace về phía
+        /// công trình"), người dùng nhắc 24/11 cho dim triển khai. Zero = gốc gióng nằm trên đường dim (cũ).
+        /// </summary>
+        public Vector2 Foot { get; set; }
     }
 
     /// <summary>Hình khung trích đoạn (toạ độ cục bộ khung: tâm vùng = 0, đã phóng).</summary>
@@ -194,6 +203,34 @@ namespace TPArch.Core.Project
         /// <summary>Hệ số phóng = tỷ lệ mặt bằng / tỷ lệ trích đoạn (1:100 → 1:25 = 4).</summary>
         public static double Magnification(double planScale, double detailScale) =>
             planScale > 0 && detailScale > 0 ? planScale / detailScale : 1;
+
+        /// <summary>
+        /// Tỷ lệ khung chứa trích đoạn (B6c3c, người dùng chốt 17/11 câu 3 + 4): <see cref="DetailView.PlanScale"/> (lúc tạo = tỷ lệ mặt bằng; đổi tỷ lệ khung → ghi lại) →
+        /// <paramref name="defaultScale"/> → 1:100. Chữ / dim / bóng trục trong khung trích đoạn vẽ theo tỷ lệ này (cùng kiểu dim với khung).
+        /// </summary>
+        public static double FrameScale(DetailView view, double defaultScale) =>
+            view != null && view.PlanScale > 0 ? view.PlanScale : defaultScale > 0 ? defaultScale : 100;
+
+        /// <summary>DIMLFAC của dim trong khung trích đoạn = 1 ÷ độ phóng → số dim đúng kích thước thật dù hình đã phóng.</summary>
+        public static double DimLengthFactor(DetailView view)
+        {
+            double k = view?.Magnification ?? 1;
+            return k > 0 ? 1 / k : 1;
+        }
+
+        /// <summary>
+        /// Hệ số thu chú thích CHÉP từ mặt bằng (chữ, tag, ký hiệu, hatch, dim tay) TRƯỚC khi phóng: sau phóng chú thích có cỡ như vẽ ở tỷ lệ khung
+        /// (= tỷ lệ khung ÷ (tỷ lệ mặt bằng nguồn × độ phóng); thường = tỷ lệ trích đoạn ÷ tỷ lệ mặt bằng, vd. 25 / 100 = 0,25). Thiếu số → 1 (chép nguyên).
+        /// </summary>
+        public static double CopyRatio(DetailView view, double sourceScale)
+        {
+            if (view is null || !(view.PlanScale > 0) || !(view.DetailScale > 0) || !(sourceScale > 0))
+            {
+                return 1;
+            }
+
+            return view.PlanScale / (sourceScale * view.Magnification);
+        }
 
         public static string Title(DetailView view) =>
             string.IsNullOrWhiteSpace(view.Title) ? TitlePrefix + view.Name : view.Title.Trim();

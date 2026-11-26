@@ -7,7 +7,6 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
       </ResourceDictionary.MergedDictionaries>
-      <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
       <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
       <Style x:Key="Cell" TargetType="DockPanel" BasedOn="{StaticResource Tpa.Panel.Cell}" />
       <Style x:Key="Edit" TargetType="ComboBox" BasedOn="{StaticResource Tpa.ComboBox}">
@@ -38,17 +37,50 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0" Text="Tên" Style="{StaticResource Lbl}" />
     <DockPanel Grid.Row="0" Grid.Column="1">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleNameCommand}" Focusable="False" ToolTip="{Binding ShowNameTip}"
+              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,6">
+        <Path>
+          <Path.Style>
+            <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+              <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowName}" Value="False">
+                  <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Path.Style>
+        </Path>
+      </Button>
       <TextBox DockPanel.Dock="Right" Width="54" Style="{StaticResource Num}" Margin="4,0,0,6" Text="{Binding Number, UpdateSourceTrigger=Explicit}"
                LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="Số phòng (P1, P2…)"
                Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
       <ComboBox Style="{StaticResource Edit}" ItemsSource="{Binding Names}" Text="{Binding RoomName, UpdateSourceTrigger=Explicit}"
                 ToolTip="Tên phòng — chọn hoặc gõ rồi Enter" />
     </DockPanel>
-    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+    <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleAreaCommand}" Focusable="False" ToolTip="{Binding ShowAreaTip}"
+              Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+        <Path>
+          <Path.Style>
+            <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+              <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowArea}" Value="False">
+                  <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Path.Style>
+        </Path>
+      </Button>
+      <TextBlock Text="{Binding Info}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </DockPanel>
 
     <TextBlock Grid.Row="2" Text="Sàn" Style="{StaticResource Lbl}" />
     <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Edit}" ItemsSource="{Binding FloorFinishes}"
@@ -64,12 +96,31 @@
     <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding FloorOffset, UpdateSourceTrigger=Explicit}"
              LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}"
              ToolTip="Cos sàn hoàn thiện so với cos tầng, vd. −20 cho WC / ban công" />
-    <TextBlock Grid.Row="6" Text="Cao trần (mm)" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
-    <TextBox Grid.Row="6" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding CeilingHeight, UpdateSourceTrigger=Explicit}"
+    <TextBlock Grid.Row="6" Text="Cos" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <DockPanel Grid.Row="6" Grid.Column="1" Style="{StaticResource Cell}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleLevelCommand}" Focusable="False" ToolTip="{Binding ShowLevelTip}">
+        <Path>
+          <Path.Style>
+            <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+              <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowLevel}" Value="False">
+                  <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Path.Style>
+        </Path>
+      </Button>
+      <TextBlock Text="{Binding Cos}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" ToolTip="Cos sàn hoàn thiện" />
+    </DockPanel>
+
+    <TextBlock Grid.Row="7" Text="Cao trần (mm)" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <TextBox Grid.Row="7" Grid.Column="1" Style="{StaticResource Num}" Margin="0,0,0,6" Text="{Binding CeilingHeight, UpdateSourceTrigger=Explicit}"
              LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}"
              ToolTip="Cao thông thủy từ sàn hoàn thiện tới trần — tính diện tích tường" />
 
-    <Button Grid.Row="7" Grid.ColumnSpan="2" Content="Xóa phòng" Style="{StaticResource Tpa.Button.Danger}" Margin="0,2,0,0" Height="28"
+    <Button Grid.Row="8" Grid.ColumnSpan="2" Content="Xóa phòng" Style="{StaticResource Tpa.Button.Danger}" Margin="0,2,0,0" Height="28"
             Command="{Binding DeleteCommand}" Focusable="False" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
   </Grid>
 </UserControl>

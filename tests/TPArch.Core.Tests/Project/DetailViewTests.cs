@@ -82,5 +82,34 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(77, back.BoundaryHandle);
             Assert.True(DetailStorage.IsDetail(DetailStorage.Details.Wrap(view)));
         }
+
+        [Fact]
+        public void Frame_Scale_Uses_Plan_Scale_Else_Default()
+        {
+            Assert.Equal(100, DetailRules.FrameScale(new DetailView { PlanScale = 100, DetailScale = 25 }, 50), 6);
+            Assert.Equal(50, DetailRules.FrameScale(new DetailView { PlanScale = 0 }, 50), 6);
+            Assert.Equal(100, DetailRules.FrameScale(new DetailView { PlanScale = 0 }, 0), 6);
+        }
+
+        [Fact]
+        public void Dim_Length_Factor_Undoes_Magnification()
+        {
+            Assert.Equal(0.25, DetailRules.DimLengthFactor(new DetailView { PlanScale = 100, DetailScale = 25 }), 6);
+            Assert.Equal(0.5, DetailRules.DimLengthFactor(new DetailView { PlanScale = 50, DetailScale = 25 }), 6);
+            Assert.Equal(1, DetailRules.DimLengthFactor(new DetailView { PlanScale = 0 }), 6);
+        }
+
+        [Fact]
+        public void Copy_Ratio_Makes_Copied_Text_Frame_Sized()
+        {
+            // Mặt bằng 1:100, trích đoạn 1:25 trong khung 1:100: phóng 4 → chữ chép thu 0,25 → cỡ như mặt bằng.
+            var view = new DetailView { PlanScale = 100, DetailScale = 25 };
+            Assert.Equal(0.25, DetailRules.CopyRatio(view, 100), 6);
+            Assert.Equal(1, DetailRules.CopyRatio(view, 100) * view.Magnification, 6);
+
+            // Tầng 1:50 nhưng khung 1:100: chữ chép (cỡ 1:50) sau phóng phải bằng cỡ 1:100.
+            Assert.Equal(2, DetailRules.CopyRatio(view, 50) * view.Magnification, 6);
+            Assert.Equal(1, DetailRules.CopyRatio(new DetailView { PlanScale = 0 }, 100), 6);
+        }
     }
 }

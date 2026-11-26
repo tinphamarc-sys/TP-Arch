@@ -93,6 +93,9 @@ namespace TPArch.Module.Project
             // G3: bấm chọn lưới → mini panel trục; grip thân / đầu trục.
             ProjectRuntime.AxisPanel = new GridAxisPanelHost(host.Commands);
             ProjectRuntime.MarkupPanel = new DeployMarkupPanelHost(host.Commands);
+            ProjectRuntime.NotePanel = new DeployNotePanelHost(host.Commands);
+            ProjectRuntime.LevelPanel = new DeployLevelPanelHost(host.Commands);
+            ProjectRuntime.LintelPanel = new DeployLintelPanelHost(host.Commands);
             _gridWatcher = new GridSelectionWatcher();
             _gridGrips = new GridGripOverrule();
             _gridGrips.Register();
@@ -213,6 +216,12 @@ namespace TPArch.Module.Project
             ProjectRuntime.AxisPanel = null;
             ProjectRuntime.MarkupPanel?.Dispose();
             ProjectRuntime.MarkupPanel = null;
+            ProjectRuntime.NotePanel?.Dispose();
+            ProjectRuntime.NotePanel = null;
+            ProjectRuntime.LevelPanel?.Dispose();
+            ProjectRuntime.LevelPanel = null;
+            ProjectRuntime.LintelPanel?.Dispose();
+            ProjectRuntime.LintelPanel = null;
             _service?.Dispose();
         }
 

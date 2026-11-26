@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
     Mini panel khung bản vẽ (B6b, spec docs/specs/project/room-deploy.md mục "B6"). DataContext = SheetQuickViewModel.
+    Hai chế độ (26/11, IsBorder): bấm KHUNG → Khổ / Hướng / Tỷ lệ (+ Tự, dòng nhắc); bấm VIỀN hình → panel "Viền hình": Tỷ lệ hình + nút mắt phần của hình.
     Khổ / Hướng / Tỷ lệ riêng bản vẽ đang chọn; "Tự" (chỉ khi hình có cách tự chọn) làm mờ ba ô. Đổi ô = áp ngay.
     Khung mặt bằng tầng / kịch bản / mặt cắt KHÔNG có ô Tự (người dùng chốt 17/11, B6c): hình không vừa → dòng nhắc vàng có icon, tool không tự đổi.
   -->
@@ -26,31 +27,76 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <CheckBox Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource Tpa.CheckBox}" Focusable="False" Content="Tự chọn khổ và tỷ lệ"
               IsChecked="{Binding Auto}" Margin="0,0,0,6"
-              Visibility="{Binding CanAuto, Converter={StaticResource BoolToVisibility}}"
+              Visibility="{Binding ShowAuto, Converter={StaticResource BoolToVisibility}}"
               ToolTip="Theo bộ: khổ chuẩn, tỷ lệ chung" />
 
-    <TextBlock Grid.Row="1" Text="Khổ" Style="{StaticResource Lbl}" />
-    <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Focusable="False" ItemsSource="{Binding Papers}"
-              SelectedItem="{Binding SelectedPaper}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed" />
+    <TextBlock Grid.Row="1" Text="Khổ" Style="{StaticResource Lbl}" Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}" />
+    <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" Focusable="False" ItemsSource="{Binding Papers}"
+              SelectedItem="{Binding SelectedPaper}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed"
+              Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}" />
 
-    <TextBlock Grid.Row="2" Text="Hướng" Style="{StaticResource Lbl}" />
-    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6" IsEnabled="{Binding Manual}">
+    <TextBlock Grid.Row="2" Text="Hướng" Style="{StaticResource Lbl}" Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}" />
+    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6" IsEnabled="{Binding Manual}"
+            Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}">
       <UniformGrid Columns="2">
         <RadioButton GroupName="sheetOrientation" Content="Ngang" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsLandscape}" />
         <RadioButton GroupName="sheetOrientation" Content="Dọc" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsPortrait}" />
       </UniformGrid>
     </Border>
 
-    <TextBlock Grid.Row="3" Text="Tỷ lệ" Style="{StaticResource Lbl}" />
-    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Focusable="False" ItemsSource="{Binding Scales}"
-              SelectedItem="{Binding SelectedScale}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed" />
+    <TextBlock Grid.Row="3" Text="Tỷ lệ" Style="{StaticResource Lbl}" Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}" />
+    <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" Focusable="False" ItemsSource="{Binding Scales}"
+              SelectedItem="{Binding SelectedScale}" IsEnabled="{Binding Manual}" DropDownClosed="OnDropDownClosed"
+              Visibility="{Binding ShowFrame, Converter={StaticResource BoolToVisibility}}" />
+
+    <!-- Panel VIỀN (bấm viền trích đoạn — tách khỏi panel khung, người dùng 25/11): chỉ Tỷ lệ hình + nút mắt. Panel KHUNG: chỉ Khổ / Hướng / Tỷ lệ. -->
+    <!-- Tỷ lệ hình khác tỷ lệ khung (R3b — phóng như trích đoạn): hình dựng ở tỷ lệ này, phóng theo khung, số dim vẫn thật. -->
+    <TextBlock Grid.Row="4" Text="Tỷ lệ hình" Style="{StaticResource Lbl}" Visibility="{Binding ShowViewScale, Converter={StaticResource BoolToVisibility}}" />
+    <ComboBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" Focusable="False" ItemsSource="{Binding ViewScales}"
+              SelectedItem="{Binding SelectedViewScale}" DropDownClosed="OnDropDownClosed" ToolTip="Phóng hình như trích đoạn"
+              Visibility="{Binding ShowViewScale, Converter={StaticResource BoolToVisibility}}" />
+
+    <!-- Phần của hình ẩn / hiện riêng (R3, spec room-deploy câu 23): mỗi phần một hàng — nhãn + nút mắt. -->
+    <ItemsControl Grid.Row="5" Grid.ColumnSpan="2" ItemsSource="{Binding Toggles}" Focusable="False"
+                  Visibility="{Binding ShowToggles, Converter={StaticResource BoolToVisibility}}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="84" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Label}" Style="{StaticResource Lbl}" />
+            <DockPanel Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}">
+              <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleCommand}" Focusable="False" ToolTip="{Binding Tip}">
+                <Path>
+                  <Path.Style>
+                    <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                      <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding On}" Value="False">
+                          <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Path.Style>
+                </Path>
+              </Button>
+              <TextBlock Text="{Binding State}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
 
     <!-- Hình không vừa khổ → nhắc, không tự đổi (B6c câu 5) -->
-    <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel Grid.Row="6" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding ShowHint, Converter={StaticResource BoolToVisibility}}">
       <Path DockPanel.Dock="Left" Width="20" Height="20" Stretch="None" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
             VerticalAlignment="Top" Margin="-4,-4,-2,-4" RenderTransformOrigin="0.5,0.5" Data="{StaticResource Tpa.Icon.Warn}" Stroke="{DynamicResource Tpa.Warn}">
         <Path.RenderTransform>

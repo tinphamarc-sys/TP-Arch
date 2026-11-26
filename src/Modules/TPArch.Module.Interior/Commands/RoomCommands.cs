@@ -134,8 +134,9 @@ namespace TPArch.Module.Interior.Commands
                         }
                         else
                         {
+                            RoomRenderer.AdoptVisibility(tr, reference, item.Room); // ẩn / hiện đã đổi bằng Properties → giữ, rồi mới áp nút mắt / ô của panel
                             patch.ApplyTo(item.Room, single);
-                            renderer.Update(reference, item.Room);
+                            renderer.Update(reference, item.Room, false);
                         }
 
                         count++;
@@ -166,6 +167,7 @@ namespace TPArch.Module.Interior.Commands
                 db.Run(tr =>
                 {
                     List<RoomItem> rooms = RoomReader.All(tr, db);
+                    RoomRenderer.EraseOrphanMarks(tr, db.CurrentSpaceId, new HashSet<string>(rooms.Select(r => r.Room.Id), StringComparer.Ordinal)); // cos của tag đã ERASE
                     if (rooms.Count == 0)
                     {
                         RoomScheduleRenderer.UpdateAll(tr, db, settings);

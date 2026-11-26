@@ -113,6 +113,8 @@ namespace TPArch.Module.Project.Commands
                     patch.Delete ? GridAxisEdits.Remove(shared, axisId, options)
                     : patch.AddSub ? GridAxisEdits.AddOffset(shared, axisId, 1200, null, options)
                     : patch.AutoEnds ? GridAxisEdits.AutoEnds(shared, axisId, options)
+                    : patch.StartFree.HasValue ? GridEndAlignment.SetFree(shared, axisId, false, patch.StartFree.Value, options)
+                    : patch.EndFree.HasValue ? GridEndAlignment.SetFree(shared, axisId, true, patch.EndFree.Value, options)
                     : patch.Bubble != null ? GridAxisEdits.SetBubble(shared, axisId, patch.Bubble, options)
                     : patch.Name != null ? GridAxisEdits.Rename(shared, axisId, patch.Name, patch.Renumber, options)
                     : patch.Gap.HasValue ? GridAxisEdits.SetGap(shared, axisId, patch.Gap.Value, options)

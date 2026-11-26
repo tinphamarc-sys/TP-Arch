@@ -68,6 +68,23 @@ namespace TPArch.Module.Sheets.Services
             }
 
             result.Warnings.AddRange(edited.Notes);
+
+            // Scale = tỷ lệ khung (23/11): file đang mở → nhận tỷ lệ theo Scale X; file đối tác gửi lại → báo (đổi bằng bảng nhỏ để hình bên trong vẽ lại theo).
+            double? partnerScale = null;
+            if (change.Fields.Any(f => f.Field == ChangeFields.Scale))
+            {
+                if (change.InOpenFile)
+                {
+                    string blockName = ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Name;
+                    partnerScale = SheetObjects.ScaleFromInsert(blockName, mine.Scale, reference.ScaleFactors.X);
+                    result.Warnings.Add($"Khung nhận tỷ lệ 1:{partnerScale.Value:0.##} theo Scale X — hình bên trong chưa vẽ lại: chọn khung, chọn lại tỷ lệ ở bảng nhỏ.");
+                }
+                else
+                {
+                    result.Warnings.Add("Đối tác đổi Scale (tỷ lệ) khung — chưa áp: đổi tỷ lệ ở bảng nhỏ khung để hình bên trong vẽ lại theo.");
+                }
+            }
+
             bool moved = change.Fields.Any(f => f.Field == ChangeFields.Position) && !change.InOpenFile;
             if (moved)
             {
@@ -77,10 +94,10 @@ namespace TPArch.Module.Sheets.Services
                 }
 
                 Vector2 at = BimPose.Map(change.Base, change.Theirs)(new Vector2(reference.Position.X, reference.Position.Y));
-                reference.Position = new Point3d(at.X, at.Y, 0);
+                reference.TransformBy(Matrix3d.Displacement(new Point3d(at.X, at.Y, 0) - reference.Position)); // thuộc tính đi theo (chữ dời tay giữ chỗ tương đối)
             }
 
-            if (!(moved || edited.Changed || change.InOpenFile))
+            if (!(moved || edited.Changed || change.InOpenFile || partnerScale != null))
             {
                 return PartnerApplyResult.NotSupported(edited.Notes.Count > 0 ? string.Join(" ", edited.Notes) : "Không có thay đổi nào áp được.");
             }
@@ -92,6 +109,10 @@ namespace TPArch.Module.Sheets.Services
                 {
                     target.Name = work.Name;
                     target.Date = work.Date;
+                    if (partnerScale > 0)
+                    {
+                        target.Scale = partnerScale.Value;
+                    }
                 }
 
                 return SheetRules.Renumber(frames) + 1;

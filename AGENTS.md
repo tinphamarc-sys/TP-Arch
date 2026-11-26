@@ -141,6 +141,66 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
 28. **Chuyển động nhẹ, có ý nghĩa** (`TPArch.UI.Controls.Motion`, 100–150 ms: chuyển tab, thông báo); tắt theo Windows. Mini panel mới chỉ cần `QuickPanelWindow` là tự có
    dòng ngữ cảnh dưới tên tab + chip "Chỉ chọn" khi chọn nhiều loại; mở tab từ code bằng `ITpaHost.ShowPaletteTab`.
 
+**Tự do vẽ + quy chuẩn dim** (người dùng chốt 24/11 — "đưa thành quy chuẩn chung cho việc vibe code tool"; áp cho MỌI tính năng mới và khi sửa tính năng cũ):
+
+29. **Tool KHÔNG khóa, KHÔNG hoàn lại thao tác của người dùng** ("tự do move … không được khóa hoặc tự phục hồi thao tác làm cứng nhắc trong việc vẽ"). Người dùng dời / sửa
+   bằng lệnh AutoCAD (MOVE, grip, Properties…) bất cứ đối tượng nào tool vẽ — nét, dim, viền, chữ, thuộc tính trong block, khung bản vẽ — thì tool GIỮ đúng như vậy:
+   - vẽ lại (⟳, đồng bộ sau lệnh, đổi tỷ lệ / khổ) không đặt lại chỗ người dùng đã dời: nét sửa tay giữ theo vân tay (TK6 `RemoveLoose`); thuộc tính đã dời giữ độ lệch so
+     với ATTDEF (`ToolBlocks.MovedAttributes` → `SetAttributes(…, moved)`, đọc TRƯỚC khi đổi block / Scale); chỉ vẽ lại phần người dùng VỪA chủ động đổi (vd. đổi kiểu
+     nét đứt → viền theo kiểu mới);
+   - ATTDEF hiện mà người dùng có thể muốn dời: `LockPositionInBlock = false` (kéo grip từng ô được). Dời bản chèn có thuộc tính bằng `TransformBy(Displacement)`, KHÔNG gán
+     `Position` (thuộc tính không đi theo);
+   - đối tượng "đi theo" đối tượng khác (khung bản vẽ theo hình…) chỉ đổi chỗ khi CHÍNH nó phải đổi cỡ, và giữ độ lệch người dùng đã tạo; người dùng dời cái này không kéo
+     cái kia (dời cả mặt bằng → khung đứng yên; dời khung → hình đứng yên) — mẫu: Core `SheetRules.PlaceKeepingUserOffset`;
+   - **bố cục bản vẽ do người dùng sắp** ("việc move để sắp xếp bố cục, nội dung bảng vẽ phải được tự do… tool không được phép ràng buộc"): tool chỉ tự xếp lúc TẠO; dời một hình
+     không kéo hình khác (dời mặt bằng → mặt cắt đứng yên); người dùng dời NGUYÊN một hình (mọi nét lệch cùng một vectơ so với điểm mốc lúc vẽ) → tool ghim hình ở chỗ mới và vẽ
+     lại nó ở đó (vẫn cập nhật theo mô hình); xoay / phóng / sửa riêng vài nét → giữ như nét sửa tay — mẫu: `DeployTag.Ref`, Core `DeployViewShifts`, `RoomDeploy.ViewOrigin`;
+   - **thay đổi người dùng làm trên MỘT đối tượng chỉ ảnh hưởng đối tượng đó** ("khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
+     lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ);
+   - không dùng khóa layer / khóa vị trí / tự hoàn tác (UNDO, đặt lại toạ độ trong sự kiện) để "bảo vệ" hình của tool. Chỗ dữ liệu tool lệch hình người dùng sửa → đọc lại
+     sửa đó (ADR-0011) hoặc báo, không ghi đè im lặng;
+   - mỗi tính năng mới vẽ hình phải có ca thử: MOVE / grip / Properties đối tượng của nó rồi ⟳, đồng bộ sau lệnh, đổi tỷ lệ — phải còn nguyên chỗ người dùng sửa.
+30. **Quy chuẩn dim chung cho MỌI dim tool vẽ** (dim tự động 24/10, triển khai phòng 24/11 — chi tiết `docs/specs/project/annotations.md` mục "Dim", `room-deploy.md` câu 8–9 mục B6c):
+   dim AutoCAD thật (`RotatedDimension`, kiểu dim mẫu `M-Dim_1.<tỷ lệ>`), **chân đường gióng = 1 khoảng hàng về phía hình** (gốc gióng không nằm trên đường dim: hàng đầu
+   chạm viền / mặt ngoài, hàng sau chạm hàng trước); hàng từ trong ra **chi tiết → trục → tổng** (tổng = trục đầu → trục cuối; chỉ 2 trục → bỏ tổng = 2 hàng; không trục →
+   mặt ngoài → mặt ngoài); các lớp cách đều theo dimspace (7 mm giấy × tỷ lệ); thứ tự từ tường ra **viền (nếu có) → các hàng dim → bóng trục**, đầu nét trục (chỗ gắn bóng)
+   cách hàng dim ngoài cùng **½ dimspace** (24/11); **tường có lớp vữa → dim tới MẶT LỚP VỮA (mặt hoàn thiện), không dim lõi tường** (24/11 — khối dim
+   `SectionSolids.FromWallFinished`, mặt bằng phòng `RoomDeployRules.FinishInset`); số dim luôn giữa đoạn
+   (`Dimtix`). Dim mới ở chỗ khác (mặt cắt, trích đoạn…) dùng lại luật Core có sẵn (`AnnotationRules`, `RoomDeployRules.DimRows`), không tự đặt luật riêng.
+   MẶT CẮT cũng vậy (24/11 — "nâng cấp toàn diện mặt cắt theo các quy chuẩn đã thống nhất"): viền bao PHẦN HÌNH (+ ghi chú lớp) → hàng dim → bóng; dim đứng: chi tiết (sàn ·
+   bậu · đầu cửa · trần · dầm · sàn trên) → cos tầng (sàn → sàn trên) → tổng; cos đặt ngoài viền bên phải; ghi chú lớp chữ 2,5 mm giấy, căn trái, NẰM TRÊN gạch ngang, né cửa.
+   Mặt cắt (người dùng 24/11, lượt 2): viền = CÙNG nét đứt bao phòng như mặt bằng phòng (cách mặt ngoài tường / sàn "cách tường"), nét ra ngoài viền cắt bỏ; nét lên ĐÚNG layer
+   bảng ⚙ Tiêu chuẩn theo cấu kiện (sàn / dầm / cột → layer kết cấu, cửa → layer cửa, viền → A_Border — `DeployLine.Role`); lớp vữa / hoàn thiện / trần KHÔNG hatch; sàn chỉ vẽ
+   chỗ mô hình có sàn; tường cắt qua cửa → hở + lanh tô + khung / kính (cửa sổ) hoặc khuôn + cánh (cửa đi), bậu / đầu cửa vào dim chi tiết; có trục cao độ (sàn tầng này + tầng trên);
+   trần thạch cao = tấm + nét khung xương 30 + hatch ty treo (ANSI31 xoay 45°); cấu kiện CẮT lên layer cấu kiện, cấu kiện NHÌN THẤY phía sau = nét thấy (25/11).
+   Ghi chú vật liệu hoàn thiện trên mặt cắt = Leader (đầu chấm, layer ký hiệu) + chữ một dòng (layer chữ) như ký hiệu trích đoạn, chữ RA NGOÀI viền theo phía gần điểm chỉ (trái ngoài dim đứng, phải ngoài cos), đầu ngoài thẳng cột; người dùng dời tự do,
+   tool giữ điểm bắt (đầu chấm theo cấu kiện) nhưng không kéo chữ về (25/11, spec room-deploy câu 17). Leader như ký hiệu trích đoạn: chữ NẰM TRÊN vai, trần / sàn móc vuông góc,
+   tường thấy móc thẳng. **Dim ĐỦ 4 PHÍA** cho mặt bằng phòng lẫn mặt cắt (25/11); ô cửa của mô hình = ô HOÀN THIỆN (vữa bọc nằm ngoài, dim bậu / cao cửa = số của cửa);
+   thứ tự nét chồng: vữa → gạch → bê tông (vẽ sau nằm trên); tường không có dầm bên trên vẽ tới đáy sàn (chỉ hình cắt); tường thấy không vẽ lanh tô nét đứt (spec câu 18). Không ghi cos trần, không dim đáy dầm; má ô cửa sau mặt cắt = nét thấy (spec câu 20).
+
+31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
+   chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +
+   thuộc tính + chữ) với bản gốc trên mặt bằng, chỉ cỡ theo tỷ lệ bản vẽ (block mm giấy × tỷ lệ). Không vẽ ký hiệu riêng cho từng loại bản vẽ. Mẫu: hướng nhìn mặt bằng phòng
+   = `DeployMarkupRules.ElevationSymbol` / ký hiệu tự vẽ của bộ; tag phòng = bố cục `InteriorObjects.TagLayout` + `RoomRules.TagLines`.
+   **Cùng CHỨC NĂNG, đồng bộ hai chiều** (người dùng chốt 24/11: "các kí hiệu, hay bất cứ thứ gì phải có chức năng đồng bộ nhau"; hỏi 1 câu → "Đồng bộ + thiết lập riêng"):
+   ký hiệu ở bản vẽ nào cũng có CÙNG mini panel / phím (Tab…) / đọc ngược sửa tay như bản gốc (cùng thẻ nguồn — phân biệt bằng thẻ hình); sửa ở bất kỳ bản vẽ nào (đổi kiểu,
+   đổi chữ, đổi tên…) → mọi bản vẽ cùng đổi; mini panel có nút gạt **[Đồng bộ | Riêng]** để một hình dùng kiểu riêng. Dời chỗ vẫn tự do từng bản vẽ (mục 29). Mẫu:
+   ký hiệu hướng nhìn của mặt bằng phòng (`DeployMarkup.DrawingElevOwn` / `DrawingSlots`, `RoomDeployMarkupRenderer.DrawingElevSymbols`). Loại ký hiệu mới phải làm đủ
+   cả hai chiều ngay từ đầu. Ký hiệu cao độ (25/11, spec room-deploy câu 22): mẫu tool tam giác (mặt cắt) / tròn chia 4 (mặt bằng), thuộc tính COS + TEN, mini panel
+   mẫu · số cos · tên · phía · Đồng bộ | Riêng — C1 mặt cắt phòng xong, C2 mặt bằng / mặt cắt công trình.
+
+**Chỉnh trực quan bằng mini panel** (người dùng chốt 25/11: "tôi muốn tool phát triển theo hướng vẽ và chỉnh sửa nhanh tiện nhất cho người dùng, tiết kiệm thao tác bằng
+cách có thể điều chỉnh, thiết lập thông số… trực quan tất cả các đối tượng tool vẽ ra bằng minitab" — AI trước hay để "sau" phần này):
+
+32. **MỌI đối tượng tool vẽ ra đều có mini panel**: bấm chọn đối tượng (không có lệnh đang chạy) → `QuickPanelWindow` đúng loại hiện ngay với thông số hay sửa — ẩn / hiện
+   từng phần (tên, diện tích, cos…), mẫu / kiểu, tỷ lệ riêng, chữ, Đồng bộ | Riêng (mục 31). Đổi ô = áp ngay lên bản vẽ, không bắt mở palette, bảng giữa màn hình hay gõ lệnh.
+   - Tính năng mới vẽ loại đối tượng nào thì làm mini panel cho loại đó TRONG CÙNG lượt (không để "chặng sau"); phần nào chưa kịp → ghi rõ vào `docs/plan.md` + HANDOFF.
+   - Hình chép của mô hình (mặt bằng / mặt cắt triển khai, trích đoạn) cũng vậy: bấm cấu kiện trên hình (tường, sàn, dầm, cửa, lanh tô…) → mini panel của cấu kiện, sửa
+     thẳng MÔ HÌNH, mọi hình cập nhật (dữ liệu là nguồn chuẩn — quy tắc bất biến 5).
+   - Ký hiệu điều khiển hình (đường cắt, hướng nhìn, viền trích đoạn…) là "tay cầm" của hình: dời / sửa ký hiệu → hình đi theo (vd. dời ký hiệu cắt → mặt cắt cắt lại
+     đúng chỗ mới), không chỉ là chữ vẽ đè.
+   - Thiết lập trên mini panel nhớ theo mục 22; mini panel không lấy focus của AutoCAD (mục 27), Esc / bấm ra ngoài là đóng.
+
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
 Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì

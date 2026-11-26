@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using TPArch.Core.Geometry;
 
 namespace TPArch.Core.Project
 {
@@ -32,8 +33,34 @@ namespace TPArch.Core.Project
 
         public string Fingerprint { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Điểm mốc của nét lúc tool vẽ (góc trái dưới khung bao, toạ độ thật — 24/11): mọi nét của một hình lệch CÙNG một vectơ = người dùng dời nguyên hình (sắp bố cục).
+        /// null = thẻ cũ / chưa ghi. Giá trị XData thứ 9 — bản cũ chỉ đọc 8 giá trị đầu.
+        /// </summary>
+        public Vector2? Ref { get; set; }
+
+        /// <summary>
+        /// Ghi chú vật liệu (Multileader, 25/11): điểm chấm + chữ tool đặt lần trước (<see cref="DeployNoteRules.Memory"/>) — lần vẽ sau nhận ra người dùng đã dời đầu chấm / sửa chữ
+        /// chưa. Rỗng = không phải ghi chú. Giá trị XData thứ 10 (thứ 9 = <see cref="Ref"/>, có thể rỗng).
+        /// </summary>
+        public string Note { get; set; } = string.Empty;
+
         /// <summary>Giá trị chuỗi để ghi XData (sau tên ứng dụng).</summary>
-        public IReadOnlyList<string> ToValues() => new[] { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
+        public IReadOnlyList<string> ToValues()
+        {
+            var values = new List<string> { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
+            if (Ref.HasValue || Note.Length > 0)
+            {
+                values.Add(Ref is Vector2 r ? r.X.ToString("R", CultureInfo.InvariantCulture) + ";" + r.Y.ToString("R", CultureInfo.InvariantCulture) : string.Empty);
+            }
+
+            if (Note.Length > 0)
+            {
+                values.Add(Note);
+            }
+
+            return values;
+        }
 
         /// <summary>Đọc lại từ chuỗi XData; sai dạng → null.</summary>
         public static DeployTag? FromValues(IReadOnlyList<string>? values)
@@ -52,7 +79,33 @@ namespace TPArch.Core.Project
                 SourceId = values[5],
                 Key = values[6],
                 Fingerprint = values[7],
+                Ref = values.Count > 8 ? ParseRef(values[8]) : null,
+                Note = values.Count > 9 ? values[9] ?? string.Empty : string.Empty,
             };
+        }
+
+        private static Vector2? ParseRef(string? text)
+        {
+            string[] parts = (text ?? string.Empty).Split(';');
+            return parts.Length == 2
+                && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+                && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y)
+                ? new Vector2(x, y)
+                : (Vector2?)null;
+        }
+
+        public DeployTag WithRef(Vector2? point)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.Ref = point;
+            return copy;
+        }
+
+        public DeployTag WithNote(string? note)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.Note = note ?? string.Empty;
+            return copy;
         }
 
         public DeployTag WithFingerprint(string fingerprint)
@@ -60,6 +113,73 @@ namespace TPArch.Core.Project
             var copy = (DeployTag)MemberwiseClone();
             copy.Fingerprint = fingerprint ?? string.Empty;
             return copy;
+        }
+    }
+
+    /// <summary>
+    /// Ghi chú vật liệu mặt cắt giữ điểm bắt (25/11 — người dùng: "người dùng có thể move tự do, tool cũng có chức năng tự động giữ điểm bắt của leader giống kí hiệu trích đoạn
+    /// nhưng không được ràng buộc tuyệt đối"). Ghi chú người dùng đã sửa (dời chữ / đầu chấm / sửa chữ) gặp lần vẽ lại: CHỖ CHỮ luôn giữ; đầu chấm đi theo cấu kiện (điểm mới)
+    /// trừ khi người dùng đã tự dời đầu chấm khỏi chỗ tool đặt lần trước; chữ theo dữ liệu mới trừ khi người dùng đã sửa chữ.
+    /// </summary>
+    public static class DeployNoteRules
+    {
+        /// <summary>Đầu leader: chấm tròn (mặc định, như ký hiệu trích đoạn), mũi tên, gạch chéo, không đầu.</summary>
+        public const string ArrowDot = "";
+
+        public const string ArrowClosed = "arrow";
+
+        public const string ArrowTick = "tick";
+
+        public const string ArrowNone = "none";
+
+        /// <summary>Dáng leader: rỗng = tự (trần / sàn vuông góc, tường thẳng); thẳng; gãy vuông góc.</summary>
+        public const string ShapeAuto = "";
+
+        public const string ShapeStraight = "straight";
+
+        public const string ShapeSquare = "square";
+
+        /// <summary>Khóa thiết lập ghi chú: "&lt;hình&gt;/&lt;ghi chú&gt;".</summary>
+        public static string Key(string view, string id) => (view ?? string.Empty) + "/" + (id ?? string.Empty);
+
+        /// <summary>Tên block mũi tên AutoCAD cho đầu leader (rỗng = mũi tên đặc mặc định).</summary>
+        public static string ArrowBlock(string arrow) => arrow == ArrowClosed ? string.Empty : arrow == ArrowTick ? "_ARCHTICK" : arrow == ArrowNone ? "_NONE" : "_DOT";
+
+        /// <summary>Chuỗi nhớ: điểm chấm (toạ độ thật) + chữ tool đặt.</summary>
+        public static string Memory(Vector2 anchor, string text) =>
+            anchor.X.ToString("R", CultureInfo.InvariantCulture) + ";" + anchor.Y.ToString("R", CultureInfo.InvariantCulture) + ";" + (text ?? string.Empty);
+
+        public static bool TryRead(string? memory, out Vector2 anchor, out string text)
+        {
+            anchor = Vector2.Zero;
+            text = string.Empty;
+            string[] parts = (memory ?? string.Empty).Split(new[] { ';' }, 3);
+            if (parts.Length < 3
+                || !double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+                || !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y))
+            {
+                return false;
+            }
+
+            anchor = new Vector2(x, y);
+            text = parts[2];
+            return true;
+        }
+
+        /// <summary>
+        /// Đầu chấm + chữ mới cho ghi chú người dùng đã sửa: <paramref name="arrow"/> / <paramref name="text"/> = đang có trên bản vẽ; <paramref name="memory"/> = lần tool vẽ trước
+        /// (không đọc được → giữ nguyên hết). Đầu chấm lệch chỗ tool đặt quá <paramref name="tolerance"/> = người dùng đã dời → giữ.
+        /// </summary>
+        public static (Vector2 Arrow, string Text) Follow(Vector2 arrow, string text, string? memory, Vector2 newAnchor, string newText, double tolerance)
+        {
+            if (!TryRead(memory, out Vector2 placed, out string placedText))
+            {
+                return (arrow, text ?? string.Empty);
+            }
+
+            Vector2 nextArrow = (arrow - placed).Length <= Math.Max(tolerance, 1e-6) ? newAnchor : arrow;
+            string nextText = string.Equals((text ?? string.Empty).Trim(), placedText.Trim(), StringComparison.Ordinal) ? newText ?? string.Empty : text ?? string.Empty;
+            return (nextArrow, nextText);
         }
     }
 
@@ -130,6 +250,17 @@ namespace TPArch.Core.Project
         /// <summary>Ký hiệu (hướng nhìn, trích đoạn): nét vẽ block trên layer ký hiệu (A_Symbol / A_Room).</summary>
         public const string Symbol = "symbol";
 
+        /// <summary>Vai trò nét theo loại cấu kiện (24/11 — "Layer chưa đúng theo thiết lập"): sàn / dầm / cột (A_Structure slab), cửa (A_Door and Window), tag phòng.</summary>
+        public const string Slab = "slab";
+
+        public const string Beam = "beam";
+
+        public const string Column = "column";
+
+        public const string Door = "door";
+
+        public const string Room = "room";
+
         public static readonly DeployLayerStyle CutStyle = new DeployLayerStyle("TPA_TK_CAT", 7, 50, string.Empty);
 
         private static readonly Dictionary<string, DeployLayerStyle> Styles = new Dictionary<string, DeployLayerStyle>(StringComparer.Ordinal)
@@ -146,11 +277,16 @@ namespace TPArch.Core.Project
             [Dim] = new DeployLayerStyle("TPA_TK_DIM", 8, 13, string.Empty, previousColor: 3), // TK13: dim dịu (xám)
             [Text] = new DeployLayerStyle("TPA_TK_CHU", 7, 18, string.Empty, previousColor: 2),
             [Symbol] = new DeployLayerStyle("TPA_TK_KYHIEU", 56, 9, string.Empty),
+            [Slab] = new DeployLayerStyle("TPA_TK_SAN", 6, 50, string.Empty), // chỉ khi bản vẽ chưa có bảng layer công ty
+            [Beam] = new DeployLayerStyle("TPA_TK_DAM", 6, 50, string.Empty),
+            [Column] = new DeployLayerStyle("TPA_TK_COT", 6, 50, string.Empty),
+            [Door] = new DeployLayerStyle("TPA_TK_CUA", 5, 25, string.Empty),
+            [Room] = new DeployLayerStyle("TPA_TK_PHONG", 56, 9, string.Empty),
         };
 
         /// <summary>
         /// Vai trò nét → layer trong ⚙ Tiêu chuẩn (bảng layer công ty, 07/11): bản vẽ có layer đó thì nét triển khai vẽ lên layer chuẩn; chưa có (bản vẽ cũ) → layer
-        /// TPA_TK_* ở trên. Viền bao (Frame) giữ layer riêng người dùng chọn trong bảng Triển khai.
+        /// TPA_TK_* ở trên.
         /// </summary>
         private static readonly Dictionary<string, string> SettingsLayers = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -165,6 +301,12 @@ namespace TPArch.Core.Project
             [Dim] = Settings.LayerIds.Dim,
             [Text] = Settings.LayerIds.Text,
             [Symbol] = Settings.LayerIds.WallTag,
+            [nameof(DeployStroke.Frame)] = Settings.LayerIds.Border, // viền = đường bao (A_Border); nét đứt bao phòng có layer riêng thì theo nó
+            [Slab] = Settings.LayerIds.Slab,
+            [Beam] = Settings.LayerIds.Beam,
+            [Column] = Settings.LayerIds.Column,
+            [Door] = Settings.LayerIds.Door,
+            [Room] = Settings.LayerIds.Room,
         };
 
         /// <summary>Id layer chuẩn cho vai trò (null = không có, dùng layer TPA_TK_*).</summary>

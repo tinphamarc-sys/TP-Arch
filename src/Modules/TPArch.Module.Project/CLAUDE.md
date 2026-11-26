@@ -159,6 +159,51 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - B6c3a (17/11): bản chép có tỷ lệ riêng (kịch bản) — chú thích sinh từ dữ liệu VẼ LẠI "chỉ hình" (`GridRenderer.DrawPlain`, `AnnotationRenderer.AddPlainDims`), chú thích chép
   phóng / thu (`ScenarioRenderer.ScaleCopiedAnnotations`); KHÔNG sửa định nghĩa block dùng chung (block nhóm → chép nội dung vào block con). Block ẩn danh lồng nhiều tầng phải dọn
   đệ quy khi vẽ lại (`DetailRenderer.EraseAnonymous`). `PlanSheetContent` = bảng nhỏ cho khung có hình chính là mặt bằng tầng HOẶC kịch bản.
+- B6c3b (23/11): mặt cắt / mặt đứng công trình vẽ chú thích trong `AtScale(SectionRules.ScaleOf(view, Cài đặt))` (`SectionRenderer.FillSection`); `PlanSheetContent` nhận cả khung mặt
+  cắt (đổi → `SectionView.Scale` qua `SectionRules.OwnScale` + `UpdateSection`). Lưới đã đặt: bán kính bóng LUÔN `GridRenderer.BubbleRadius(_base, grid)`, không `(_settings)`.
+- B6c3c (23/11): `DetailView.PlanScale` = tỷ lệ KHUNG; `FillDetail` trong `AtScale(DetailRules.FrameScale)`, dim trục = `AddDetailDim` (dim thật kiểu dim của khung, `Dimlfac` = 1/k),
+  chú thích chép thu `DetailRules.CopyRatio` qua `ScaleCopiedAnnotations`; `CollectSources` bỏ lưới / trục / bóng. `PlanSheetContent` nhận khung trích đoạn + tính lại trích đoạn trong
+  khung khi đổi tỷ lệ (`RescaleDetails`, mở ghi qua `ViewUpdater.WritableFrame` — bỏ bản COPY / sửa chưa quét). Khung bao trích đoạn: `DetailExtents` (bỏ bản chép lồng đã XCLIP).
+- Viền mặt bằng phòng (24/11, spec room-deploy câu 8 mục B6c): Core `RoomDeployRules.Border` (nguồn `BorderSourceKind`, khóa `{hình}/B`; sửa tay giữ, chỉ bỏ khi `UpdateRoomDeploy(discardBorder)` — đổi nét đứt / tỷ lệ),
+  đường cắt = `DeployMarkupRules.Boundary` cả khi tầng chưa đóng (nét cắt `PolygonClip.SegmentInPolygon`), hàng dim `RoomDeployRules.DimRows`. Đổi nét đứt ở mini panel →
+  `UpdateRoomDeploy` sau `RedrawMarkup`. `DeploySheetContent.IsViewBorder` cho module Bộ bản vẽ mở bảng khổ / tỷ lệ khi bấm viền.
+- Tự do dời (24/11): dim triển khai gốc gióng = `DimLine.Foot`; ATTDEF hiện của `ViewRenderer.AddAttribute` KHÔNG khóa vị trí; vẽ lại block có thuộc tính người dùng có thể dời → đọc
+  `ToolBlocks.MovedAttributes` TRƯỚC khi đổi block / Scale rồi truyền vào `SetAttributes`. `DeploySheetSync.Matches` so với `SheetFrame.Placed` (chỗ tool đặt), không với chỗ khung đang nằm.
+- Bố cục bộ triển khai (24/11, spec room-deploy câu 10 mục B6c): gốc từng hình = `RoomDeploy.ViewOrigin` (ghim / theo neo / bù chung) — MỌI chỗ tính toạ độ thật của một hình phải
+  dùng nó (không `origin + view.Offset`). `Put` ghi `DeployTag.Ref`; `UpdateRoomDeploy` → `ViewMoves` → Core `DeployViewShifts.Apply` → `RemoveLoose(movedViews)` (`MovedOnly` dịch
+  ngược tạm NGAY trên nét — Clone ngoài bản vẽ cho vân tay sai: thuộc tính block / khung bao hatch).
+- Dim tới mặt lớp vữa (24/11, AGENTS.md mục 30): dim tự động lấy khối `SectionSolids.FromWallFinished` (`AnnotationRenderer`); biên phòng là mặt lõi → mặt bằng phòng lùi điểm
+  trong `RoomDeployRules.FinishInset`. Ký hiệu đồng bộ (mục 31): `RoomDeployInput.ElevItem` = `DrawingElevItemOrShared` (mẫu chung hoặc mẫu "Riêng").
+- Ký hiệu hướng nhìn trên trích đoạn (S1, 24/11): thẻ nguồn markup / elev nhưng hình = "plan" → `OpenMarkup` (chỗ / chữ ký hiệu mặt bằng gốc) LỌC `View == ViewKey`; ký hiệu
+  trích đoạn đọc riêng (`DrawingElevSymbols`, `ReadDrawingElevNames` theo `DrawingSlots`), bị dời tay: trên MẶT BẰNG triển khai = tay cầm đường cắt (26/11, `AdoptDrawingElevMove` — ghim chung, vẽ lại; mặt bằng không nét nào khác đo được thì giữ như cũ), hình khác giữ + `RefreshKeptDrawingElev`. Chỗ mới duyệt `deploy.Handles`
+  tìm ký hiệu markup PHẢI xét `tag.View`. Mini panel: `DeployMarkupInfo.InDrawing`, patch `InDrawing` / `DrawingOnly`.
+- Mặt cắt phòng theo quy chuẩn chung (24/11, spec room-deploy câu 13): viền (`view.Frame`) bao phần hình TRƯỚC dim; dim qua `DimRows`; bóng = `DeploySymbol.GridBubble` (không còn
+  `view.Circles` / `Texts` cho bóng); ghi chú lớp `DeployText.LeftAligned` → DBText Middle Left (`RoomDeployRenderer.Text(…, left)`). Đổi cách vẽ bộ → thêm dấu vào `SourceHash`.
+- Mặt cắt lượt 2 (24/11, spec room-deploy câu 14): layer theo cấu kiện = `DeployLine.Role` / `LayerRole` → `Stroke(…, role)` (cả `SectionBlockRenderer`); viền mặt cắt = `RoomDeployRules.Border`
+  (không còn `view.Frame` — `FrameEntity` / nhóm "Viền bao" bảng Triển khai không dùng); hatch có góc (`DeployHatch.Angle` → `AppendHatch(…, angle)`). Dầm tự thêm: `Services/DeployBeams`
+  (`EnsureAll` ở ⟳ — TPA_VIEW_UPDATE, `Ensure` trong TPA_ROOM_DEPLOY sau WriteModel) gọi `IBeamBuilder` (module Cấu kiện), cờ `RoomDeploy.AutoBeams`.
+- Mặt cắt lượt 3 (25/11, spec room-deploy câu 15): hatch có góc → `EntityFactory.FillHatch` đặt `PatternAngle` SAU `SetHatchPattern` (đặt trước = mất mọi hatch); ô cửa bị cắt vẽ
+  khung / kính / cánh (`RoomDeployRules.CutOpeningShapes`, loại cửa qua `SolidOpening.Id`); dầm nhìn thấy = nét thấy. Dấu `SourceHash` `|matcat2511`.
+- Ghi chú vật liệu (25/11, spec room-deploy câu 17, 20): `RoomViewDrawing.Notes` → Leader (`NoteLeader`, kiểu dim `EnsureLeaderStyle`, `_F` = mũi tên đặc) + DBText (`NoteText`), khóa `{hình}/N/{id}/L` + `/T`;
+  ghi chú đã sửa tay → `FollowNoteText` / `FollowNoteLeader` (Core `DeployNoteRules.Follow`, thẻ `DeployTag.Note`); chữ bị dời → `NotesDisconnected` (cờ "chỉ ghi chú" ở
+  `RoomDeployWatcher`) → đồng bộ nối lại leader. Vân tay DBText canh trái + chân dòng đọc `Position`. Ghi chú không dự phần `ViewMoves`. Dấu `|matcat2511e`.
+- Mini panel ghi chú (25/11, spec room-deploy câu 19): `Services/DeployNotePanelHost` (mở từ `RoomDeployWatcher.ShowNotePanel`; `SelectSource` bỏ qua khóa "/N/"), lệnh `TPA_ROOM_DEPLOY_NOTE`
+  (`Commands/ProjectCommands.DeployNote.cs`: Đồng bộ → `IRoomBuilder.SaveRoom` ngoài giao dịch; Riêng / đầu / dáng → `RoomDeploy.Notes` + `ApplyNoteEdit`), mẫu `Services/NotePresetStore`.
+  Vân tay MLeader = mọi đỉnh + chỗ chữ + chữ + đầu mũi tên; `LegacyNoteFingerprint` nhận ghi chú vẽ trước đó.
+- Ký hiệu cos C1 (25/11, spec room-deploy câu 22): mẫu Core `LevelMarkTemplates` (thẻ nguồn "level"/<loại>), thiết lập `RoomDeploy.LevelMarks` (luật `LevelMarkRules.Resolve / Apply`),
+  panel `Services/DeployLevelPanelHost` (mở từ `RoomDeployWatcher.ShowLevelPanel` — đọc nhẹ phòng + tầng), lệnh `TPA_ROOM_DEPLOY_LEVEL` (`Commands/ProjectCommands.DeployLevel.cs`: đọc ngược
+  EATTEDIT, `ReleaseLevelMark`, Đồng bộ vẽ lại mọi bộ). Dấu `|matcat2511f`.
+- R3 / R3b / R4 / R5 (25/11, spec room-deploy câu 23): ẩn tag / cos riêng hình `RoomDeploy.HiddenParts` + nút mắt bảng khung (`ISheetContent.Toggle`); tỷ lệ hình `RoomDeploy.DetailScales`
+  → Core `DeployMagnify` (hình phóng: `RoomViewDrawing.Magnify` → dim `Dimlfac`, `GroupInsert` × k — chỗ MỚI tính toạ độ / cỡ của mặt bằng phải nhớ hệ số này); đường cắt qua ký hiệu hướng
+  nhìn đã ghim `RoomDeployRules.CutDepth` + `CutKey` trong dấu nguồn; bấm cấu kiện trong block nhóm / mặt cắt → `RoomDeployWatcher.PickedSource / NestedPick` (PointMonitor theo bản vẽ) →
+  thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`; lanh tô nguồn `RoomDeployRules.LintelSourceKind` → `Services/DeployLintelPanelHost` + `TPA_ROOM_DEPLOY_LINTEL`.
+- Chỗ cắt (26/11): `markup.Elev` là toạ độ THẬT, bộ dựng hình theo toạ độ LƯỚI → luôn qua `RoomDeployInput.CutPoint` (`BuildDeploy` đổi bằng `source.ToModel`). Ký hiệu hướng nhìn trên mặt
+  bằng triển khai dời riêng → `AdoptDrawingElevMove` (ghim chung, xóa để vẽ lại). Tìm cấu kiện để CHỌN (SetImpliedSelection) chỉ duyệt Model thật, không `ModelEntities`.
+- Panel viền (26/11): `ISheetContent.BorderView` (mã hình của viền = `tag.View`) + `DescribeView` / `Toggle(…, view, …)` / `SetViewScale(…, view, …)` — phần riêng hình đi theo HÌNH, không theo
+  khung (bộ chung một khung vẫn đúng hình). Phần ẩn được: `RoomDeployRules.TagPart / LevelPart / NotePart`; nét đã dời tay theo nút mắt ở `RefreshKeptRoomTags`. Tỷ lệ hình chỉ mặt bằng.
+- Lưới dời tự do + gióng đầu trục (26/11, spec grid-v2 "Gióng đầu trục"): neo `TPA_LUOI_` đặt tại `PlacedGrid.FirstNode()` (1-A), tư thế ở `AnchorPose` — `GridReader.TryRead` gộp độ dời
+  của neo, đồng bộ trục so với `TryReadStored` (không cộng hai lần). Block nhóm Hệ trục bị MOVE → `GroupGridMoveSync` (chỉ lưới dời). Grip đầu trục = Core `GridEndAlignment.MoveEnd`;
+  grip trục cả trên bản chèn gốc block Hệ trục (`GridGripOverrule.ReadGroupGrids`, cần dictionary đánh dấu `GroupBlockSpaces.MarkSource`); nét đứt gióng ở `GridSelectionWatcher`.
 - Lưới chồng (23/11, spec grid-v2 "Ghi chú lưới chồng"): KHÔNG tạo chỗ đặt lưới đè lên chỗ đặt có sẵn (Core `GridStacking.AnyAt`); ⟳ gộp chỗ đặt chồng (`GridSync.RemoveStacked`
   đầu `ViewUpdater.UpdateAll`, trỏ khung / bộ dim / bộ tag / block nhóm sang chỗ giữ lại). Bản chép trục đè đúng chỗ bị bỏ (Core `GridAxisSync.StackedCopiesRemoved`).
 

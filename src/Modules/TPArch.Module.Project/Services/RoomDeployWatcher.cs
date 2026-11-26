@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Interior;
@@ -28,12 +29,24 @@ namespace TPArch.Module.Project.Services
     {
         private static readonly string[] SkipCommands =
         {
-            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup,
+            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
+            ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPick,
         };
 
         private readonly ProjectService _service;
         private readonly HashSet<Document> _attached = new HashSet<Document>();
         private readonly HashSet<Database> _dirty = new HashSet<Database>();
+
+        /// <summary>Chỉ chữ / leader đổi (có thể là ghi chú vật liệu bị dời) — sau lệnh chỉ xét ghi chú rời leader (nhẹ), không xét cả bộ.</summary>
+        private readonly HashSet<Database> _notesDirty = new HashSet<Database>();
+
+        /// <summary>Chỗ con trỏ gần nhất THEO BẢN VẼ (PointMonitor — chỉ đọc điểm): bấm trúng bản chèn block nhóm / mặt cắt → cấu kiện dưới con trỏ (R5).</summary>
+        private readonly Dictionary<Document, Point3d> _lastPoints = new Dictionary<Document, Point3d>();
+
+        /// <summary>Kết quả tìm cấu kiện trong block của lần đọc gần nhất (ShowLintelPanel + SelectSource cùng một lượt rảnh — không quét hai lần).</summary>
+        private (ObjectId Entity, Point3d At, (string Kind, string Id)? Result)? _nestedMemo;
+
+        private bool _pendingNotesOnly;
         private readonly List<ObjectId> _highlighted = new List<ObjectId>();
         private Document? _pendingSelect;
         private ObjectId _pendingEntity;
@@ -98,6 +111,24 @@ namespace TPArch.Module.Project.Services
             {
                 panel.Hide();
             }
+
+            DeployNotePanelHost? notes = ProjectRuntime.NotePanel;
+            if (notes?.IsEditing == true && !ReferenceEquals(notes.Owner, e.Document))
+            {
+                notes.Hide();
+            }
+
+            DeployLevelPanelHost? levels = ProjectRuntime.LevelPanel;
+            if (levels?.IsEditing == true && !ReferenceEquals(levels.Owner, e.Document))
+            {
+                levels.Hide();
+            }
+
+            DeployLintelPanelHost? lintels = ProjectRuntime.LintelPanel;
+            if (lintels?.IsEditing == true && !ReferenceEquals(lintels.Owner, e.Document))
+            {
+                lintels.Hide();
+            }
         }
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
@@ -105,6 +136,11 @@ namespace TPArch.Module.Project.Services
             if (e.Document != null && _attached.Remove(e.Document))
             {
                 Detach(e.Document);
+            }
+
+            if (e.Document != null && Commands.ProjectCommands.PendingPick is { } pending && ReferenceEquals(pending.Doc, e.Document))
+            {
+                Commands.ProjectCommands.PendingPick = null; // không giữ bản vẽ đã đóng
             }
         }
 
@@ -114,6 +150,7 @@ namespace TPArch.Module.Project.Services
             {
                 doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
                 doc.CommandEnded += OnCommandEnded;
+                doc.Editor.PointMonitor += OnPointMonitor;
                 doc.Database.ObjectModified += OnObjectChanged;
                 doc.Database.ObjectAppended += OnObjectChanged;
                 doc.Database.ObjectErased += OnObjectErased;
@@ -124,6 +161,8 @@ namespace TPArch.Module.Project.Services
         {
             doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
             doc.CommandEnded -= OnCommandEnded;
+            doc.Editor.PointMonitor -= OnPointMonitor;
+            _lastPoints.Remove(doc);
             doc.Database.ObjectModified -= OnObjectChanged;
             doc.Database.ObjectAppended -= OnObjectChanged;
             doc.Database.ObjectErased -= OnObjectErased;
@@ -135,9 +174,14 @@ namespace TPArch.Module.Project.Services
         private void OnObjectChanged(object sender, ObjectEventArgs e)
         {
             // AttributeReference: EATTEDIT số trích đoạn / tên mặt cắt trên mặt bằng gốc (V3) chỉ sửa thuộc tính, không đụng BlockReference.
+            // DBText / Leader: dời chữ ghi chú vật liệu → leader nối lại ngay sau lệnh (25/11, như ký hiệu trích đoạn).
             if (sender is Database db && (e.DBObject is BlockReference || e.DBObject is AttributeReference))
             {
                 _dirty.Add(db); // chỉ đánh dấu (không đọc gì trong sự kiện)
+            }
+            else if (sender is Database notesDb && (e.DBObject is DBText || e.DBObject is Leader))
+            {
+                _notesDirty.Add(notesDb);
             }
         }
 
@@ -157,7 +201,7 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
-            if (name == ProjectCommandNames.RoomDeployMarkup)
+            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel)
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
                 HookIdle();
@@ -166,12 +210,21 @@ namespace TPArch.Module.Project.Services
             if (SkipCommands.Contains(name))
             {
                 _dirty.Remove(doc.Database);
+                _notesDirty.Remove(doc.Database);
                 return;
             }
 
+            bool notes = _notesDirty.Remove(doc.Database);
             if (_dirty.Remove(doc.Database))
             {
                 _pendingSync = doc;
+                _pendingNotesOnly = false;
+                HookIdle();
+            }
+            else if (notes)
+            {
+                _pendingSync = doc;
+                _pendingNotesOnly = true;
                 HookIdle();
             }
         }
@@ -239,9 +292,12 @@ namespace TPArch.Module.Project.Services
                 if (markup != null && ReferenceEquals(markup, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(markup.CommandInProgress))
                 {
                     ShowMarkupPanel(markup);
+                    ShowNotePanel(markup);
+                    ShowLevelPanel(markup);
+                    ShowLintelPanel(markup);
                 }
 
-                if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync))
+                if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
                 {
                     EditSync.SendFollowUp(sync, ProjectCommandNames.RoomDeploySync);
                     return;
@@ -278,6 +334,7 @@ namespace TPArch.Module.Project.Services
             (DeployMarkupInfo? info, List<long> anchors) = doc.ReadOnly(tr =>
             {
                 string kind = string.Empty;
+                bool inDrawing = false;
                 var deployIds = new List<string>();
                 foreach (ObjectId id in ids)
                 {
@@ -288,6 +345,7 @@ namespace TPArch.Module.Project.Services
                     }
 
                     kind = tag.SourceId;
+                    inDrawing |= tag.View != DeployMarkupRules.ViewKey; // ký hiệu trên trích đoạn (cùng chức năng, đồng bộ — AGENTS.md mục 31)
                     if (!deployIds.Contains(tag.DeployId))
                     {
                         deployIds.Add(tag.DeployId);
@@ -323,7 +381,9 @@ namespace TPArch.Module.Project.Services
                     SheetAuto = markup.SheetText.Length == 0,
                     CalloutName = markup.LastTitle,
                     CalloutNameAuto = markup.TitleText.Length == 0,
-                    Symbol = kind == DeployMarkupRules.ElevId ? markup.ElevSymbol : markup.CalloutSymbol,
+                    Symbol = kind == DeployMarkupRules.ElevId ? (inDrawing && markup.DrawingElevOwn ? markup.DrawingElevSymbol : markup.ElevSymbol) : markup.CalloutSymbol,
+                    InDrawing = inDrawing && kind == DeployMarkupRules.ElevId,
+                    DrawingOwn = deploys.All(d => d.Deploy.Markup.DrawingElevOwn),
                     Line = markup.Line.Clone(),
                     Scale = settings.DrawingScale > 0 ? settings.DrawingScale : 100, // nét đứt vẽ theo tỷ lệ bản vẽ (MarkupScale), không theo tỷ lệ bộ
                     DefaultLayer = DeployLayers.SettingsLayerFor(nameof(DeployStroke.Frame)) is string frameId && settings.FindLayer(frameId) is LayerDefinition standard
@@ -355,7 +415,7 @@ namespace TPArch.Module.Project.Services
 
                     data.Linetypes.AddRange(new[] { "DASHED", "DASHED2", "DASHEDX2", "HIDDEN", "HIDDEN2", "ACAD_ISO02W100", "ACAD_ISO03W100", "DASHDOT", "CENTER", "PHANTOM" });
                 }
-                foreach (RoomDeployElevation? e in DeployMarkupRules.SlotsByName(markup.LastSlots, first.Elevations))
+                foreach (RoomDeployElevation? e in DeployMarkupRules.SlotsByName(inDrawing ? markup.DrawingSlots : markup.LastSlots, first.Elevations))
                 {
                     data.Slots.Add((e?.Name ?? string.Empty, e?.Enabled == true));
                 }
@@ -374,7 +434,161 @@ namespace TPArch.Module.Project.Services
             panel.ShowEdit(doc, info, anchors);
         }
 
-        private bool NeedsSync(Document doc)
+        /// <summary>
+        /// Vùng chọn là MỘT ghi chú vật liệu (Multileader của bộ triển khai, khóa "/N/") → mini panel ghi chú (25/11); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowNotePanel(Document doc)
+        {
+            DeployNotePanelHost? panel = ProjectRuntime.NotePanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                return;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = _service.GetCurrent();
+            (DeployNoteInfo? info, long anchor) = doc.ReadOnly(tr =>
+            {
+                // Chữ hoặc leader của ghi chú (Leader + chữ như trích đoạn — 25/11): khóa "<hình>/N/<loại>/T|L".
+                if (ids[0].IsErased || !(tr.GetObject(ids[0], OpenMode.ForRead) is Entity picked) || !(picked is DBText || picked is Leader)
+                    || !(DeployRepresentation.Read(picked) is DeployTag tag) || !tag.Key.Contains("/N/"))
+                {
+                    return ((DeployNoteInfo?)null, 0L);
+                }
+
+                string[] parts = tag.Key.Split('/');
+                if (parts.Length < 4)
+                {
+                    return (null, 0L);
+                }
+
+                string noteId = parts[2];
+                string textKey = string.Join("/", parts.Take(3)) + "/T";
+                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
+                if (found.Deploy is null)
+                {
+                    return (null, 0L);
+                }
+
+                Room? room = new ViewRenderer(tr, db, settings, project).ReadRoom(found.Deploy.RoomId);
+                DeployNoteSetting? setting = found.Deploy.Note(tag.View, noteId);
+                string current = picked is DBText own ? own.TextString : string.Empty;
+                if (current.Length == 0)
+                {
+                    foreach (long handle in found.Deploy.Handles)
+                    {
+                        if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is DBText label
+                            && DeployRepresentation.Read(label) is DeployTag labelTag && labelTag.Key == textKey)
+                        {
+                            current = label.TextString;
+                            break;
+                        }
+                    }
+                }
+
+                var data = new DeployNoteInfo
+                {
+                    Kind = noteId,
+                    View = tag.View,
+                    Title = (room is null ? string.Empty : RoomDeployRules.RoomTitle(room, found.Deploy) + " · ") + "Mặt cắt " + tag.View,
+                    Text = current,
+                    Own = setting != null && setting.Text.Length > 0,
+                    Arrow = setting?.Arrow ?? DeployNoteRules.ArrowDot,
+                    Shape = setting?.Shape ?? DeployNoteRules.ShapeAuto,
+                };
+                data.Presets.AddRange(NotePresetStore.Load().Of(noteId));
+                return (data, found.Id.Handle.Value);
+            });
+
+            if (info is null)
+            {
+                panel.Hide();
+                return;
+            }
+
+            panel.ShowEdit(doc, info, ids[0].Handle.Value, anchor);
+        }
+
+        /// <summary>
+        /// Vùng chọn là MỘT ký hiệu cao độ của mặt cắt phòng (thẻ nguồn "level") → mini panel cos (25/11, chặng C1); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowLevelPanel(Document doc)
+        {
+            DeployLevelPanelHost? panel = ProjectRuntime.LevelPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                return;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = _service.GetCurrent();
+            (DeployLevelInfo? info, long anchor) = doc.ReadOnly(tr =>
+            {
+                if (ids[0].IsErased || !(tr.GetObject(ids[0], OpenMode.ForRead) is BlockReference mark) || !(DeployRepresentation.Read(mark) is DeployTag tag)
+                    || tag.SourceKind != DeploySymbolKinds.Level)
+                {
+                    return ((DeployLevelInfo?)null, 0L);
+                }
+
+                (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == tag.DeployId);
+                if (found.Deploy is null)
+                {
+                    return (null, 0L);
+                }
+
+                // Đọc nhẹ (phòng + khung tầng), không dựng cả nguồn bộ — chạy mỗi lần bấm chọn.
+                Room? room = new ViewRenderer(tr, db, settings, project).ReadRoom(found.Deploy.RoomId);
+                if (room is null)
+                {
+                    return (null, 0L);
+                }
+
+                BuildingLevel? level = project.Levels.FirstOrDefault(l => l.Id == room.LevelId);
+                double elevation = tag.SourceId == LevelMarkRules.Level ? room.LevelElevation
+                    : tag.SourceId == LevelMarkRules.Upper ? (level is null ? null : ProjectRules.Above(project, level)?.Elevation) ?? room.FloorElevation
+                    : room.FloorElevation;
+                string autoName = Commands.ProjectCommands.AutoLevelName(project, room, tag.SourceId);
+                LevelMarkLook look = LevelMarkRules.Resolve(found.Deploy.LevelMarks, tag.View, tag.SourceId, elevation, ProjectRules.FormatCos(elevation), autoName);
+                var data = new DeployLevelInfo
+                {
+                    Kind = tag.SourceId,
+                    View = tag.View,
+                    Title = RoomDeployRules.RoomTitle(room, found.Deploy) + (tag.SourceId == LevelMarkRules.Plan ? " · Mặt bằng" : " · Mặt cắt " + tag.View),
+                    Elevation = elevation,
+                    Look = look,
+                    Left = LevelMarkRules.LeftSide(found.Deploy.LevelMarks, tag.View, tag.SourceId),
+                };
+                return (data, found.Id.Handle.Value);
+            });
+
+            if (info is null)
+            {
+                panel.Hide();
+                return;
+            }
+
+            panel.ShowEdit(doc, info, anchor);
+        }
+
+        private bool NeedsSync(Document doc, bool notesOnly = false)
         {
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel project = _service.GetCurrent();
@@ -388,21 +602,299 @@ namespace TPArch.Module.Project.Services
                 }
 
                 var renderer = new ViewRenderer(tr, db, settings, project);
-                return deploys.Any(d => tr.GetObject(d.Id, OpenMode.ForRead) is BlockReference reference && renderer.NeedsDeployUpdate(reference, d.Deploy));
+                return notesOnly
+                    ? deploys.Any(d => renderer.NotesDisconnected(d.Deploy)) // chỉ chữ / leader đổi: chữ ghi chú bị dời → nối lại leader
+                    : deploys.Any(d => tr.GetObject(d.Id, OpenMode.ForRead) is BlockReference reference && renderer.NeedsDeployUpdate(reference, d.Deploy));
             });
         }
+
+        /// <summary>Loại cấu kiện mở được từ hình triển khai khi gốc nằm trong block tầng (R5): cửa trước, rồi tường / cột / dầm / sàn.</summary>
+        private static readonly HashSet<string> PickableKinds = new HashSet<string>(StringComparer.Ordinal) { "opening", "wall", "column", "beam", "slab" };
+
+        private void OnPointMonitor(object sender, PointMonitorEventArgs e)
+        {
+            try
+            {
+                if (sender is Editor editor && editor.Document is Document doc)
+                {
+                    _lastPoints[doc] = e.Context.RawPoint;
+                }
+            }
+            catch (System.Exception)
+            {
+                // Chỉ đọc điểm — lỗi thì thôi.
+            }
+        }
+
+        /// <summary>
+        /// Nguồn của đối tượng được bấm: thẻ nguồn của nét triển khai; bản chèn block nhóm / block mặt cắt (nguồn "group") → cấu kiện dưới con trỏ BÊN TRONG block (R5 — mặt bằng
+        /// theo block nhóm B4, mặt cắt B5). null = không có.
+        /// </summary>
+        private (string Kind, string Id, DeployTag Tag)? PickedSource(Transaction tr, ObjectId entity)
+        {
+            if (entity.IsErased || !(tr.GetObject(entity, OpenMode.ForRead) is Entity picked) || !(DeployRepresentation.Read(picked) is DeployTag tag))
+            {
+                return null;
+            }
+
+            if (tag.SourceKind == ViewRenderer.GroupSourceKind && picked is BlockReference insert && _lastPoints.TryGetValue(AcApp.DocumentManager.MdiActiveDocument, out Point3d at))
+            {
+                (string Kind, string Id)? result;
+                if (_nestedMemo.HasValue && _nestedMemo.Value.Entity == entity && _nestedMemo.Value.At.IsEqualTo(at))
+                {
+                    result = _nestedMemo.Value.Result;
+                }
+                else
+                {
+                    result = NestedPick(tr, insert, at);
+                    _nestedMemo = (entity, at, result);
+                }
+
+                if (result is (string Kind, string Id) nested)
+                {
+                    return (nested.Kind, nested.Id, tag);
+                }
+            }
+
+            return (tag.SourceKind, tag.SourceId, tag);
+        }
+
+        /// <summary>
+        /// Cấu kiện dưới <paramref name="at"/> trong định nghĩa block của <paramref name="insert"/> (sai số = 1 % chiều cao khung nhìn): nét có thẻ nguồn (block mặt cắt) hoặc đối
+        /// tượng có dữ liệu cửa / tường / cột / dầm / sàn (block nhóm tầng). Ưu tiên cửa / lanh tô (nằm trong tường) rồi gần nhất.
+        /// </summary>
+        private static (string Kind, string Id)? NestedPick(Transaction tr, BlockReference insert, Point3d at)
+        {
+            double tolerance;
+            try
+            {
+                tolerance = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), System.Globalization.CultureInfo.InvariantCulture) / 100;
+            }
+            catch (System.Exception)
+            {
+                tolerance = 50;
+            }
+
+            try
+            {
+                Extents3d box = insert.GeometricExtents; // con trỏ không nằm trên bản chèn (chọn bằng khung / Properties / bản vẽ khác) → không đoán
+                if (at.X < box.MinPoint.X - tolerance || at.X > box.MaxPoint.X + tolerance || at.Y < box.MinPoint.Y - tolerance || at.Y > box.MaxPoint.Y + tolerance)
+                {
+                    return null;
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return null;
+            }
+
+            double scale = Math.Abs(insert.ScaleFactors.X) > 1e-9 ? Math.Abs(insert.ScaleFactors.X) : 1;
+            Point3d q = at.TransformBy(insert.BlockTransform.Inverse());
+            double reach = tolerance / scale;
+            (string Kind, string Id)? best = null;
+            int bestRank = int.MaxValue;
+            double bestDistance = double.MaxValue;
+            var block = (BlockTableRecord)tr.GetObject(insert.BlockTableRecord, OpenMode.ForRead);
+            foreach (ObjectId id in block)
+            {
+                if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || entity is Hatch || entity is DBText || entity is AttributeDefinition)
+                {
+                    continue;
+                }
+
+                double distance = DistanceTo(tr, entity, q); // đo trước (rẻ), đọc dữ liệu sau
+                if (distance > reach || !(SourceOf(tr, entity) is (string Kind, string Id) source))
+                {
+                    continue;
+                }
+
+                int rank = source.Kind == RoomDeployRules.LintelSourceKind || source.Kind == "opening" ? 0 : 1;
+                if (rank < bestRank || (rank == bestRank && distance < bestDistance))
+                {
+                    best = source;
+                    bestRank = rank;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Nguồn của một đối tượng trong block: thẻ nguồn (block mặt cắt) hoặc dữ liệu BIM (block nhóm tầng: cửa / tường / cột / dầm / sàn).</summary>
+        private static (string Kind, string Id)? SourceOf(Transaction tr, Entity entity)
+        {
+            if (DeployRepresentation.Read(entity) is DeployTag tag)
+            {
+                return tag.SourceId.Length > 0 && tag.SourceKind != ViewRenderer.GroupSourceKind ? (tag.SourceKind, tag.SourceId) : ((string, string)?)null;
+            }
+
+            if (entity.ExtensionDictionary.IsNull || !(EnvelopeStore.Read(tr, entity) is DataEnvelope envelope))
+            {
+                return null;
+            }
+
+            string kind = envelope.Type == "tpa.opening" ? "opening"
+                : envelope.Type.StartsWith("tpa.wall", StringComparison.Ordinal) ? "wall"
+                : envelope.Type == "tpa.column" ? "column" : envelope.Type == "tpa.beam" ? "beam" : envelope.Type == "tpa.slab" ? "slab" : string.Empty;
+            if (kind.Length == 0)
+            {
+                return null;
+            }
+
+            string id = JsonField(envelope.Payload, kind == "opening" ? "openingId" : "id");
+            if (id.Length == 0)
+            {
+                id = JsonField(envelope.Payload, "id");
+            }
+
+            return id.Length > 0 ? (kind, id) : ((string, string)?)null;
+        }
+
+        /// <summary>Giá trị chuỗi đầu tiên của trường <paramref name="name"/> trong JSON (đọc nhẹ, không giải cả dữ liệu).</summary>
+        private static string JsonField(string json, string name)
+        {
+            string key = "\"" + name + "\":\"";
+            int at = (json ?? string.Empty).IndexOf(key, StringComparison.Ordinal);
+            if (at < 0)
+            {
+                return string.Empty;
+            }
+
+            int start = at + key.Length;
+            int end = json!.IndexOf('"', start);
+            return end > start ? json.Substring(start, end - start) : string.Empty;
+        }
+
+        /// <summary>
+        /// Khoảng cách (toạ độ block) từ <paramref name="q"/> tới đối tượng: nét → điểm gần nhất; block lồng (tường, cửa) → nét gần nhất trong định nghĩa của nó (tường xiên không
+        /// bị khung bao to nuốt điểm); không có nét → khung bao.
+        /// </summary>
+        private static double DistanceTo(Transaction tr, Entity entity, Point3d q)
+        {
+            try
+            {
+                if (entity is Curve curve)
+                {
+                    return curve.GetClosestPointTo(q, false).DistanceTo(q);
+                }
+
+                if (entity is BlockReference nested)
+                {
+                    double scale = Math.Abs(nested.ScaleFactors.X) > 1e-9 ? Math.Abs(nested.ScaleFactors.X) : 1;
+                    Point3d inner = q.TransformBy(nested.BlockTransform.Inverse());
+                    double best = double.MaxValue;
+                    foreach (ObjectId id in (BlockTableRecord)tr.GetObject(nested.BlockTableRecord, OpenMode.ForRead))
+                    {
+                        if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Curve part)
+                        {
+                            best = Math.Min(best, part.GetClosestPointTo(inner, false).DistanceTo(inner) * scale);
+                        }
+                    }
+
+                    if (best < double.MaxValue)
+                    {
+                        return best;
+                    }
+                }
+
+                Extents3d box = entity.GeometricExtents;
+                double dx = Math.Max(0, Math.Max(box.MinPoint.X - q.X, q.X - box.MaxPoint.X));
+                double dy = Math.Max(0, Math.Max(box.MinPoint.Y - q.Y, q.Y - box.MaxPoint.Y));
+                return Math.Sqrt((dx * dx) + (dy * dy));
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return double.MaxValue;
+            }
+        }
+
+        /// <summary>
+        /// Bấm lanh tô trên mặt cắt triển khai (nét / hatch nguồn <see cref="RoomDeployRules.LintelSourceKind"/>, kể cả trong block mặt cắt) → mini panel lanh tô (R5); khác → ẩn.
+        /// Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowLintelPanel(Document doc)
+        {
+            DeployLintelPanelHost? panel = ProjectRuntime.LintelPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length == 0 && panel.HoldOnEmpty && ReferenceEquals(panel.Owner, doc))
+            {
+                return; // vừa sửa ở panel: lệnh vẽ lại xóa nét lanh tô đang chọn (tắt lanh tô → không còn nét) — giữ panel để bật lại được
+            }
+
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                return;
+            }
+
+            Database db = doc.Database;
+            TPArch.Core.Components.LintelSettings? lintel = doc.ReadOnly(tr =>
+            {
+                if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || source.Kind != RoomDeployRules.LintelSourceKind)
+                {
+                    return null;
+                }
+
+                DataEnvelope? envelope = EnvelopeStore.ReadNamed(tr, db, TPArch.Core.Components.LintelStorage.Key);
+                return envelope != null && string.Equals(envelope.Type, TPArch.Core.Components.LintelStorage.DataType, StringComparison.Ordinal)
+                    ? TPArch.Core.Components.LintelStorage.Serializer.Unwrap(envelope)
+                    : new TPArch.Core.Components.LintelSettings();
+            });
+
+            if (lintel is null)
+            {
+                panel.Hide();
+                return;
+            }
+
+            panel.ShowEdit(doc, lintel.Enabled, lintel.Height, lintel.Bearing, "Mọi lanh tô của bản vẽ");
+        }
+
+        private static string PickLabel(string kind) => kind switch
+        {
+            "opening" => "Cửa",
+            "wall" => "Tường",
+            "column" => "Cột",
+            "beam" => "Dầm",
+            "slab" => "Sàn",
+            _ => "Cấu kiện",
+        };
 
         /// <summary>Nét có nguồn → tô sáng mọi nét cùng nguồn + chọn sẵn cấu kiện gốc.</summary>
         private void SelectSource(Document doc, ObjectId entity)
         {
             Database db = doc.Database;
+            string pickKind = string.Empty;
+            string pickId = string.Empty;
             (ObjectId source, List<ObjectId> related) = doc.ReadOnly(tr =>
             {
                 // Ký hiệu mặt bằng gốc (nét đứt / hướng nhìn / trích đoạn — V3) không có cấu kiện gốc: để chọn bình thường (MOVE, grip, EATTEDIT).
-                if (entity.IsErased || !(tr.GetObject(entity, OpenMode.ForRead) is Entity picked) || !(DeployRepresentation.Read(picked) is DeployTag tag)
-                    || string.IsNullOrEmpty(tag.SourceId) || tag.SourceKind == DeployMarkupRules.SourceKind)
+                // Lanh tô → mini panel lanh tô (ShowLintelPanel); bản chèn block nhóm / mặt cắt → cấu kiện dưới con trỏ (R5).
+                if (!(PickedSource(tr, entity) is (string Kind, string Id, DeployTag Tag) picked) || string.IsNullOrEmpty(picked.Id)
+                    || picked.Kind == DeployMarkupRules.SourceKind || picked.Tag.Key.Contains("/N/") || picked.Kind == DeploySymbolKinds.Level
+                    || picked.Kind == RoomDeployRules.LintelSourceKind || picked.Kind == ViewRenderer.GroupSourceKind)
                 {
+                    // Ghi chú vật liệu (Multileader, 25/11): để chọn bình thường — grip chấm / vai / chữ + mini panel ghi chú.
                     return (ObjectId.Null, new List<ObjectId>());
+                }
+
+                string srcKind = picked.Kind;
+                string srcId = picked.Id;
+                if (PickableKinds.Contains(srcKind))
+                {
+                    pickKind = srcKind;
+                    pickId = srcId;
+                }
+
+                if (picked.Tag.SourceKind == ViewRenderer.GroupSourceKind)
+                {
+                    return (ObjectId.Null, new List<ObjectId>()); // bản chèn block nhóm / mặt cắt: giữ chọn bản chèn, chỉ báo (nút Sửa)
                 }
 
                 List<ObjectId> same = new List<ObjectId>();
@@ -410,8 +902,8 @@ namespace TPArch.Module.Project.Services
                 var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                 var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
                 ObjectId fallback = ObjectId.Null;
-                string key = "\"id\":\"" + tag.SourceId + "\"";
-                string openingKey = "\"openingId\":\"" + tag.SourceId + "\""; // block cửa riêng (I3)
+                string key = "\"id\":\"" + srcId + "\"";
+                string openingKey = "\"openingId\":\"" + srcId + "\""; // block cửa riêng (I3)
                 foreach (ObjectId id in model)
                 {
                     if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e))
@@ -421,7 +913,7 @@ namespace TPArch.Module.Project.Services
 
                     if (DeployRepresentation.Read(e) is DeployTag other)
                     {
-                        if (other.SourceId == tag.SourceId)
+                        if (other.SourceId == srcId)
                         {
                             same.Add(id);
                         }
@@ -437,7 +929,7 @@ namespace TPArch.Module.Project.Services
                     DataEnvelope? envelope = EnvelopeStore.Read(tr, e);
                     if (envelope is null || RoomDeployStorage.IsDeploy(envelope) || (envelope.Payload.IndexOf(key, StringComparison.Ordinal) < 0 && envelope.Payload.IndexOf(openingKey, StringComparison.Ordinal) < 0))
                     {
-                        if (tag.SourceKind == "furniture" && e.Handle.ToString() == tag.SourceId)
+                        if (srcKind == "furniture" && e.Handle.ToString() == srcId)
                         {
                             found = id; // đồ chưa có mã → mã = handle
                         }
@@ -447,7 +939,7 @@ namespace TPArch.Module.Project.Services
 
                     // Mã cửa có trong cả dữ liệu tường (danh sách cửa) → ưu tiên block có đúng loại (block cửa riêng).
                     bool wallData = string.Equals(envelope.Type, "tpa.wall", StringComparison.Ordinal);
-                    if (wallData && tag.SourceKind != "wall")
+                    if (wallData && srcKind != "wall")
                     {
                         fallback = fallback.IsNull ? id : fallback;
                         continue;
@@ -461,6 +953,14 @@ namespace TPArch.Module.Project.Services
 
             if (source.IsNull)
             {
+                // Cấu kiện gốc nằm trong block tầng đã đóng, hoặc bấm trúng bản chèn block nhóm / mặt cắt (R5): KHÔNG tự mở / đổi vùng chọn (bản chèn vẫn MOVE / grip được —
+                // mục 29); thông báo có nút → người dùng bấm thì lệnh mở block tầng (nếu cần) rồi chọn sẵn cấu kiện → mini panel của nó (sửa thẳng mô hình).
+                if (pickKind.Length > 0 && pickId.Length > 0)
+                {
+                    Commands.ProjectCommands.PendingPick = (doc, pickKind, pickId);
+                    TPArch.UI.Feedback.Toasts.Show(TPArch.Core.Feedback.NoticeKind.Info, PickLabel(pickKind) + " trên hình triển khai", "deploy.pick", "Sửa", ProjectCommandNames.RoomDeployPick);
+                }
+
                 return;
             }
 

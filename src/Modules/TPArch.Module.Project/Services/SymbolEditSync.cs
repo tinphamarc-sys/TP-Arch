@@ -35,7 +35,8 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            return GridAxisEditSync.NeedsSync(tr, db, scope); // ADR-0012: block trục dời / sửa tên / COPY / xóa
+            return GridAxisEditSync.NeedsSync(tr, db, scope) // ADR-0012: block trục dời / sửa tên / COPY / xóa
+                || GroupGridMoveSync.NeedsSync(tr, db, scope); // block nhóm Hệ trục dời / xoay (26/11)
         }
 
         /// <param name="gridRenames">Trục đổi tên ở bóng lưới (cũ → mới) — người gọi áp vào bản nháp tab SAU giao dịch + nạp lại tab.</param>
@@ -119,7 +120,14 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            // Block nhóm Hệ trục dời (26/11) TRƯỚC khi áp sửa trục: Apply vẽ lại khung nhìn một lần cho cả hai; không có sửa trục → tự vẽ lại ở dưới.
+            bool groupMoved = GroupGridMoveSync.Sync(tr, db, settings, project, scope, messages);
             axisOutcome = GridAxisEditSync.Apply(tr, db, settings, project, axisSets, messages);
+            if (groupMoved && !axisOutcome.Any && scaledLevels.Count == 0)
+            {
+                ViewUpdater.UpdateAll(tr, db, project, settings, messages); // trục trên khung mặt bằng / mặt cắt / trích đoạn, bộ triển khai theo lưới ở chỗ mới
+            }
+
             if (scaledLevels.Count > 0)
             {
                 foreach (string levelId in scaledLevels)

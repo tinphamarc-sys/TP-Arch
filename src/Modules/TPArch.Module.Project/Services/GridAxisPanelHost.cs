@@ -71,6 +71,7 @@ namespace TPArch.Module.Project.Services
             IsEditing = false;
             AxisId = null;
             Owner = null;
+            GridSelectionWatcher.HideGuides(); // nét đứt gióng của trục đang sửa
             _window?.Hide();
         }
 

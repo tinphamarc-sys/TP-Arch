@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace TPArch.Core.Abstractions
 {
     /// <summary>
@@ -34,6 +36,40 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Dòng nhắc vàng dưới các ô (vd. "Hình không vừa A3 ở 1:50 — cần A2 hoặc 1:75"); rỗng = không nhắc.</summary>
         public string Hint { get; set; } = string.Empty;
+
+        /// <summary>Hình có "tỷ lệ hình" riêng khác tỷ lệ khung (R3b — phóng như trích đoạn): hiện ô Tỷ lệ hình.</summary>
+        public bool CanViewScale { get; set; }
+
+        /// <summary>Tỷ lệ hình đang đặt (mẫu số; 0 = theo khung).</summary>
+        public double ViewScale { get; set; }
+
+        /// <summary>
+        /// Mã hình chính của khung (cùng dạng <see cref="ISheetContent.BorderView"/>) — khung không còn viền để bấm (ẩn nét đứt, xóa viền) thì panel khung hiện luôn phần riêng hình
+        /// của mã này; rỗng = không có.
+        /// </summary>
+        public string View { get; set; } = string.Empty;
+
+        /// <summary>Nút ẩn / hiện riêng của hình (R3 — vd. tag phòng, cos trên mặt bằng phòng); rỗng = không có.</summary>
+        public List<SheetContentToggle> Toggles { get; } = new List<SheetContentToggle>();
+    }
+
+    /// <summary>Một nút mắt trên mini panel khung (phần của hình ẩn / hiện).</summary>
+    public sealed class SheetContentToggle
+    {
+        public SheetContentToggle(string id, string label, bool on)
+        {
+            Id = id;
+            Label = label;
+            On = on;
+        }
+
+        public string Id { get; }
+
+        /// <summary>Nhãn ngắn ("Tag phòng", "Cos").</summary>
+        public string Label { get; }
+
+        /// <summary>Đang hiện.</summary>
+        public bool On { get; }
     }
 
     /// <summary>Kết quả <see cref="ISheetContent.Apply"/> khi khung là của module.</summary>
@@ -60,5 +96,28 @@ namespace TPArch.Core.Abstractions
         /// null = không phải khung của module (bên gọi tự đổi khung).
         /// </summary>
         SheetContentResult? Apply(long sheetHandle, string paper, bool landscape, double scale, bool auto);
+
+        /// <summary>
+        /// Đối tượng <paramref name="entityHandle"/> là viền của một hình của module (viền trích đoạn mặt bằng triển khai — 24/11) → bấm chọn nó cũng mở mini panel khổ / tỷ lệ
+        /// của khung bản vẽ chứa hình. Gọi NGOÀI lệnh khi vùng chọn đổi — chỉ đọc, nhẹ.
+        /// </summary>
+        bool IsViewBorder(long entityHandle);
+
+        /// <summary>
+        /// Mã hình của viền <paramref name="entityHandle"/> (chuỗi do module sở hữu đặt — gồm cả bộ + hình, vd. "&lt;mã bộ&gt;|A"; bên gọi chỉ so / chuyển lại); không phải viền → rỗng. Bấm viền mở panel VIỀN của đúng hình đó (26/11 — kể cả khi cả bộ chung một
+        /// khung). Chỉ đọc, nhẹ.
+        /// </summary>
+        string BorderView(long entityHandle);
+
+        /// <summary>Panel VIỀN của hình <paramref name="view"/> trong khung: tỷ lệ hình + nút mắt riêng hình. null = không phải của module / hình không có gì riêng.</summary>
+        SheetContentInfo? DescribeView(long sheetHandle, string view);
+
+        /// <summary>Ẩn / hiện phần <paramref name="id"/> của hình <paramref name="view"/> (nút mắt — <see cref="SheetContentInfo.Toggles"/>), vẽ lại hình. null = không phải khung của
+        /// module. Gọi trong lệnh, NGOÀI transaction.</summary>
+        SheetContentResult? Toggle(long sheetHandle, string view, string id, bool on);
+
+        /// <summary>Đặt tỷ lệ hình <paramref name="view"/> (R3b — phóng như trích đoạn; 0 = theo khung), vẽ lại hình. null = không phải khung của module. Gọi trong lệnh, NGOÀI
+        /// transaction.</summary>
+        SheetContentResult? SetViewScale(long sheetHandle, string view, double scale);
     }
 }

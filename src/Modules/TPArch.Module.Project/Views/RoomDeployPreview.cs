@@ -271,7 +271,21 @@ namespace TPArch.Module.Project.Views
 
             foreach (DeployText text in view.Texts)
             {
-                DrawText(dc, text.Text, P(text.At), text.Height * s, isSelected(text.Source) ? Accent : TextBrush, text.Rotation);
+                DrawText(dc, text.Text, P(text.At), text.Height * s, isSelected(text.Source) ? Accent : TextBrush, text.Rotation, text.LeftAligned);
+            }
+
+            // Ghi chú vật liệu (Multileader trên bản vẽ, 25/11): chấm → (gãy vuông góc) → vai ngang dưới chữ ở cột ngoài viền; chữ NẰM TRÊN vai như ký hiệu trích đoạn.
+            foreach (DeployNote note in view.Notes)
+            {
+                double k = note.Height / 2.5;
+                double dir = note.Left ? 1 : -1;
+                Pen pen = isSelected(note.Source) ? AccentPen : PenFor(DeployStroke.Thin);
+                Vector2 bend = note.Elbow ?? note.Anchor;
+                dc.DrawLine(pen, P(note.Anchor), P(bend));
+                dc.DrawLine(pen, P(bend), P(note.TextAt)); // vai tới đầu ngoài (dưới chữ)
+                dc.DrawEllipse(TextBrush, null, P(note.Anchor), Math.Max(1, 0.5 * k * s), Math.Max(1, 0.5 * k * s));
+                DrawText(dc, note.Text, P(note.TextAt + new Vector2(0, (0.8 * k) + (note.Height / 2))), note.Height * s, isSelected(note.Source) ? Accent : TextBrush, 0,
+                    left: note.Left, right: !note.Left); // chữ sát đầu ngoài, chạy vào phía hình
             }
 
             foreach (DimLine dim in view.Dims)
@@ -396,9 +410,9 @@ namespace TPArch.Module.Project.Views
 
         /// <summary>Cao chữ của hình (cao chữ tỷ lệ / chữ đầu tiên) — số dim, cos.</summary>
         private static double TextHeightOf(RoomViewDrawing view) =>
-            view.TitleBlock?.ScaleHeight ?? view.Texts.Select(t => t.Height).DefaultIfEmpty(100).First();
+            view.TitleBlock?.ScaleHeight ?? view.Texts.Select(t => t.Height).DefaultIfEmpty(view.Scale > 0 ? 2.5 * view.Scale : 100).First();
 
-        private static void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, double rotation)
+        private static void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, double rotation, bool left = false, bool right = false)
         {
             if (string.IsNullOrEmpty(text) || size < 3)
             {
@@ -418,7 +432,7 @@ namespace TPArch.Module.Project.Views
 
             var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, 1.0);
             dc.PushTransform(new RotateTransform(-r * 180 / Math.PI, center.X, center.Y));
-            dc.DrawText(formatted, new Point(center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
+            dc.DrawText(formatted, new Point(left ? center.X : right ? center.X - formatted.Width : center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
             dc.Pop();
         }
 
@@ -531,7 +545,7 @@ namespace TPArch.Module.Project.Views
                 {
                     (Vector2 lo, Vector2 hi) = symbol.ScaledBounds();
                     Vector2 q = p - symbol.At;
-                    if (q.X >= lo.X && q.X <= hi.X && q.Y >= lo.Y && q.Y <= hi.Y)
+                    if (q.X >= lo.X && q.X <= hi.X && q.Y >= lo.Y && q.Y <= hi.Y && symbol.Source.Kind != DeployMarkupRules.SourceKind) // ký hiệu hướng nhìn: không phải cấu kiện
                     {
                         Consider(symbol.Source, tolerance * 0.5);
                     }

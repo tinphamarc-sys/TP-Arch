@@ -127,6 +127,22 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "corniceHeight", Order = 21, EmitDefaultValue = false)]
         public double CorniceHeight { get; set; }
 
+        /// <summary>Ẩn dòng tên trên tag (nút mắt mini panel phòng — mọi hình; thuộc tính vẫn có, chỉ ẩn).</summary>
+        [DataMember(Name = "tagHideName", Order = 22, EmitDefaultValue = false)]
+        public bool TagHideName { get; set; }
+
+        /// <summary>Ẩn dòng diện tích trên tag.</summary>
+        [DataMember(Name = "tagHideArea", Order = 23, EmitDefaultValue = false)]
+        public bool TagHideArea { get; set; }
+
+        /// <summary>Ẩn ký hiệu cos mặt bằng dưới tag (nút mắt; người dùng xóa ký hiệu cos trên mặt bằng gốc = ẩn — tool không tự vẽ lại).</summary>
+        [DataMember(Name = "tagHideLevel", Order = 24, EmitDefaultValue = false)]
+        public bool TagHideLevel { get; set; }
+
+        /// <summary>Handle (hex) của ký hiệu cos mặt bằng gốc của phòng; rỗng = chưa có.</summary>
+        [DataMember(Name = "levelMarkHandle", Order = 25, EmitDefaultValue = false)]
+        public string LevelMarkHandle { get; set; } = string.Empty;
+
         public IReadOnlyList<Vector2> Points => Boundary.Select(v => new Vector2(v.X, v.Y)).ToList();
 
         public Vector2 Label
@@ -409,7 +425,7 @@ namespace TPArch.Core.Interior
             return "P" + (max + 1).ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Ba dòng tag: "PHÒNG NGỦ", "P2 · 12.50 m²", "+0.000".</summary>
+        /// <summary>Chữ tag: "PHÒNG NGỦ", "12.50 m²", "+0.000" — 2 dòng đầu hiện trên tag (v2, 25/11); cos hiện bằng ký hiệu cos mặt bằng riêng.</summary>
         public static IReadOnlyList<string> TagLines(Room room)
         {
             string cos = (room.FloorElevation >= 0 ? "+" : "−") + (Math.Abs(room.FloorElevation) / 1000).ToString("0.000", CultureInfo.InvariantCulture);
@@ -417,7 +433,7 @@ namespace TPArch.Core.Interior
             return new[]
             {
                 room.Name.ToUpperInvariant(),
-                (room.Number.Length > 0 ? room.Number + " · " : string.Empty) + area,
+                area,
                 cos,
             };
         }
@@ -511,6 +527,105 @@ namespace TPArch.Core.Interior
 
         public static bool IsRoom(DataEnvelope? envelope) =>
             envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Dữ liệu trên ký hiệu cos mặt bằng gốc của phòng (R2, spec room-deploy câu 23): phòng chủ + điểm tag lúc vẽ — dời tag thì cos đi theo, GIỮ độ lệch người dùng đã dời
+    /// (AGENTS.md mục 29, như <c>SheetRules.PlaceKeepingUserOffset</c>).
+    /// </summary>
+    [DataContract]
+    public sealed class RoomLevelMark
+    {
+        [DataMember(Name = "roomId", Order = 1)]
+        public string RoomId { get; set; } = string.Empty;
+
+        [DataMember(Name = "labelX", Order = 2)]
+        public double LabelX { get; set; }
+
+        [DataMember(Name = "labelY", Order = 3)]
+        public double LabelY { get; set; }
+
+        /// <summary>Chỗ tool đặt cos lần ghi trước (so với chỗ hiện tại → người dùng đã dời riêng cos chưa).</summary>
+        [DataMember(Name = "markX", Order = 4)]
+        public double MarkX { get; set; }
+
+        [DataMember(Name = "markY", Order = 5)]
+        public double MarkY { get; set; }
+
+        /// <summary>Người dùng đã đặt cos ở chỗ riêng (dời riêng cos) → giữ độ lệch so với tag; false = tool tự căn giữa dưới tag (đổi tỷ lệ / chữ → căn lại).</summary>
+        [DataMember(Name = "userPlaced", Order = 6, EmitDefaultValue = false)]
+        public bool UserPlaced { get; set; }
+
+        /// <summary>Chữ cos tool ghi lần trước — chữ trên bản vẽ khác = người dùng / đối tác sửa (EATTEDIT) → giữ.</summary>
+        [DataMember(Name = "cos", Order = 7, EmitDefaultValue = false)]
+        public string Cos { get; set; } = string.Empty;
+    }
+
+    /// <summary>Cos mặt bằng gốc đi theo tag phòng (thuần — test <c>InteriorObjectsTests</c>).</summary>
+    public static class RoomLevelMarkRules
+    {
+        /// <summary>
+        /// Chỗ đặt cos khi vẽ lại phòng: <paramref name="current"/> = chỗ cos trên bản vẽ, <paramref name="newLabel"/> = điểm tag mới, <paramref name="home"/> = chỗ căn giữa dưới
+        /// tag. Cos đi CÙNG tag (MOVE cả hai) hoặc đứng yên → tool chưa bị dời riêng: tự căn → <paramref name="home"/>; đã đặt riêng trước đó → giữ độ lệch (dời theo tag). Cos bị
+        /// dời riêng → giữ đúng chỗ người dùng (AGENTS.md mục 29). Không dời hai lần khi MOVE cả tag lẫn cos.
+        /// </summary>
+        public static (Vector2 Target, bool UserPlaced) Place(Vector2 current, RoomLevelMark data, Vector2 newLabel, Vector2 home)
+        {
+            if (data is null)
+            {
+                return (home, false);
+            }
+
+            var mark = new Vector2(data.MarkX, data.MarkY);
+            Vector2 shift = newLabel - new Vector2(data.LabelX, data.LabelY);
+            bool followed = current.DistanceTo(mark + shift) <= Tolerance.Length;
+            bool still = current.DistanceTo(mark) <= Tolerance.Length;
+            if (followed || still)
+            {
+                return data.UserPlaced ? (mark + shift, true) : (home, false);
+            }
+
+            return (current, true);
+        }
+
+        /// <summary>Chữ cos: chữ trên bản vẽ khác chữ tool ghi lần trước (người dùng sửa) → giữ; còn lại → cos tự tính.</summary>
+        public static string CosText(string? current, RoomLevelMark? data, string auto)
+        {
+            if (data != null && !string.IsNullOrEmpty(current) && !string.Equals(current, data.Cos, StringComparison.Ordinal) && data.Cos.Length > 0)
+            {
+                return current!;
+            }
+
+            return auto ?? string.Empty;
+        }
+    }
+
+    public static class RoomLevelMarkStorage
+    {
+        public const string DataType = "tpa.roomcos";
+
+        public static readonly EnvelopeSerializer<RoomLevelMark> Serializer = new EnvelopeSerializer<RoomLevelMark>(DataType, 1);
+
+        public static bool IsMark(DataEnvelope? envelope) =>
+            envelope != null && string.Equals(envelope.Type, DataType, StringComparison.Ordinal);
+
+        /// <summary>Dữ liệu cos của phòng; không phải / hỏng → null.</summary>
+        public static RoomLevelMark? TryRead(DataEnvelope? envelope)
+        {
+            if (!IsMark(envelope))
+            {
+                return null;
+            }
+
+            try
+            {
+                return Serializer.Unwrap(envelope!);
+            }
+            catch (System.Exception ex) when (ex is System.IO.InvalidDataException || ex is System.Runtime.Serialization.SerializationException || ex is FormatException)
+            {
+                return null;
+            }
+        }
     }
 
     public static class RoomScheduleStorage

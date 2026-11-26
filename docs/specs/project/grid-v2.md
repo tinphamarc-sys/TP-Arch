@@ -477,6 +477,33 @@ Bóng trục theo quy chuẩn ký hiệu hướng nhìn: block riêng 1:1 mm gi�
 chữ 3,5 Arial 0,8 căn Middle (1/100: Ø700 / Ø800 / R500 / chữ 350). Nét trục dừng ở đầu vạch (`GridRenderer.BubbleRadius` = 5 mm × tỷ lệ). Một vạch trùng phương trục
 (trục xiên / lưới xoay: bóng xoay ≤ 45°). Chi tiết đối tác: spec interop "Ghi chú bóng trục block riêng".
 
+## Gióng đầu trục + dời lưới tự do (người dùng chốt 26/11, hỏi từng câu)
+
+Người dùng: "tôi muốn ở bất cứ trường hợp nào thì hệ lưới cột được vẽ ra đều có thể move tự do được, tool sẽ tự động lưu thông tin để BIM, và người dùng có thể chọn vào
+đầu trục để kéo được trục, các trục cùng phía sẽ gióng chạy theo, có thêm nút kiểm để lựa chọn chỉ có đầu trục đó kéo, có nét đứt ảo thể hiện đường gióng, giống trong
+revit"; trước đó: "điểm đặt của hệ trục cột sẽ là giao điểm của trục đầu tiên ví dụ 1-A".
+
+1. **Dời NGUYÊN hệ trục** (MOVE / ROTATE block nhóm Hệ trục, quét chọn mọi trục, Ctrl+A) → CHỈ lưới dời, tường / cột / dầm đứng yên (như Revit, AGENTS.md mục 29).
+   Chỗ đặt lưới mới ghi vào dữ liệu (BIM), khung nhìn / bộ triển khai vẽ lại theo.
+2. **Kéo grip đầu trục** → các trục song song (cung: cùng tâm) có đầu CÙNG PHÍA đang thẳng hàng với đầu đang kéo chạy theo về đường gióng mới; trục đã lệch trước đó đứng yên.
+3. **Khóa từng đầu như Revit**: mỗi đầu trục có khóa gióng lưu trong bản vẽ (`GridAxisDef.StartFree / EndFree`, mặc định khóa). Mini panel trục: hàng "Khóa gióng" với hai
+   ô "Đầu" / "Cuối" — bỏ chọn = đầu đó kéo riêng và không bị đầu khác kéo theo.
+4. **Nét đứt ảo** (màu hình tạm, nét gạch theo cỡ màn hình) nối các đầu đang gióng: hiện khi chọn một trục và trong lúc kéo; bỏ chọn / bắt đầu lệnh khác là tắt.
+5. **Lưới trong block tầng đang đóng**: chọn block Hệ trục → grip thân + hai đầu của mọi trục hiện ngay trên block, kéo là sửa thẳng trong block (không phải "Sửa" / "Lưu");
+   grip điểm chèn (nút 1-A) vẫn để dời cả lưới. Bấm trúng trục nào → mini panel của trục đó.
+
+Kỹ thuật (đã code 26/11):
+- Điểm đặt = `PlacedGrid.FirstNode()` (giao trục đầu nhóm thứ nhất × trục đầu nhóm cắt nó, vd. 1-A; dùng chung với gốc block nhóm `GroupBlockOrigin.Of`). Block neo
+  `TPA_LUOI_` đặt tại đó, xoay theo góc lưới; tư thế lúc ghi ở `PlacedGrid.AnchorPose` [x, y, góc] → `GridReader` đo độ dời của neo so với tư thế này (bản vẽ cũ không có
+  trường → neo ở gốc toạ độ như trước).
+- Lỗi gốc "MOVE tự do làm mất hệ trục": Ctrl+A → MOVE dời cả neo lẫn trục; đồng bộ cộng độ dời HAI lần (neo + trục) → lưới văng xa gấp đôi, ngoài màn hình. Nay
+  `GridAxisEditSync.Observe` so trục với chỗ đặt lúc ghi (`GridReader.TryReadStored`). Block nhóm Hệ trục bị MOVE trước đây không được nhận (dữ liệu vẫn ở chỗ cũ; lệnh tool
+  mở block tầng làm lưới "nhảy" về chỗ cũ) → `GroupGridMoveSync`: vẽ lại lưới trong định nghĩa ở chỗ mới, gốc block = nút 1-A mới, bản chèn gốc về đúng gốc. Bản chèn gốc
+  mang extension dictionary rỗng (`GroupBlockSpaces.MarkSource`, khi đóng block / ⟳) để bộ theo dõi sửa nhận MOVE.
+- Core `GridEndAlignment` (`Aligned`, `MoveEnd`, `Guide(s)`, `SetFree`) — test `GridEndAlignmentTests`. Trục quạt (không song song, không cùng tâm) không gióng.
+- Dữ liệu `tpa.grid` lên v3 (đổi nghĩa vị trí neo): bản tool cũ gặp lưới v3 bỏ qua thay vì vẽ lệch; v2 → v3 giữ nguyên. Khóa gióng (`startFree` / `endFree`) là trường
+  thêm có mặc định. Biết trước: Ctrl+A → MOVE cũng dời bản chèn block Tường / Vật dụng nhưng chưa có bộ nhận (như trước 26/11) — cần người dùng chốt; block đóng trước 26/11
+  cần ⟳ một lần để MOVE block Hệ trục được nhận + có grip trục.
 ## Ghi chú lưới chồng (ảnh 23/11 — chọn một trục ra "Block Reference (16)")
 
 - Gốc: bộ đồng bộ trục (`GridAxisEditSync` → Core `GridAxisSync`) coi block trục mà neo KHÔNG giữ là bản chép của người dùng; bản chép nằm ĐÈ ĐÚNG CHỖ (phép đồng nhất)
