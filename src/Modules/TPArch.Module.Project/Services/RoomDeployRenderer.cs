@@ -221,8 +221,12 @@ namespace TPArch.Module.Project.Services
         private List<Entity>? _capture;
 
         /// <summary>Dựng hình của bộ từ dữ liệu đã gom.</summary>
-        internal RoomDeployDrawing BuildDeploy(RoomDeploySource source, RoomDeploy deploy) =>
-            RoomDeployRules.Build(source.Input, deploy, source.Templates, _settings.PaperTextHeightMm);
+        internal RoomDeployDrawing BuildDeploy(RoomDeploySource source, RoomDeploy deploy)
+        {
+            // Chỗ ký hiệu hướng nhìn đã dời: toạ độ thật → toạ độ lưới của bộ (cùng hệ với cạnh phòng — trước 25/11 so lệch hệ → đường cắt kẹp sát mép khi lưới không ở 0,0).
+            source.Input.CutPoint = deploy.Markup.ElevPinned ? source.ToModel(deploy.Markup.Elev) : (Vector2?)null;
+            return RoomDeployRules.Build(source.Input, deploy, source.Templates, _settings.PaperTextHeightMm);
+        }
 
         /// <summary>Tạo bộ: gốc hình (điểm cục bộ 0,0 của mặt bằng = tâm phòng) đặt tại <paramref name="origin"/>.</summary>
         public ObjectId CreateRoomDeploy(RoomDeploy deploy, Vector2 origin)
@@ -269,6 +273,11 @@ namespace TPArch.Module.Project.Services
 
             // Ký hiệu mặt bằng gốc bị dời / sửa chữ → nhớ (chỗ, số trích đoạn, TÊN MẶT CẮT) TRƯỚC khi dựng hình, rồi vẽ lại ở chỗ mới (V3).
             AdoptMarkup(deploy, discardEdits);
+            if (!discardEdits)
+            {
+                AdoptDrawingElevMove(deploy, source); // dời ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI → mặt cắt cắt lại, ký hiệu mặt bằng gốc cùng về chỗ đó (R4)
+            }
+
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
             Remember(deploy, drawing);
             Vector2 anchorLocal = AnchorLocal(drawing);
@@ -366,6 +375,7 @@ namespace TPArch.Module.Project.Services
         private static void Remember(RoomDeploy deploy, RoomDeployDrawing drawing)
         {
             deploy.Elevations = drawing.Elevations.Select(e => e.Clone()).ToList();
+            DeployMarkupRules.RememberDrawingElevation(deploy.Markup, drawing.Views[0]); // dời ký hiệu trên mặt bằng triển khai → biết chỗ thật mới (R4)
             if (deploy.AutoScale)
             {
                 deploy.Scale = drawing.Scale;

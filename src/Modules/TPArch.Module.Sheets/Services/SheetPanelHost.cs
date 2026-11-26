@@ -74,6 +74,12 @@ namespace TPArch.Module.Sheets.Services
     {
         private const string SheetIcon = "M2,4 L18,4 L18,16 L2,16 Z M11,12 L18,12 M11,12 L11,16";
 
+        /// <summary>Viền nét đứt bo góc quanh hình.</summary>
+        private const string BorderIcon = "M5,3 L8,3 M11,3 L14,3 M17,5 L17,8 M17,11 L17,14 M14,17 L11,17 M8,17 L5,17 M3,14 L3,11 M3,8 L3,5 M7,7 L13,7 L13,13 L7,13 Z";
+
+        /// <summary>Panel đang mở do bấm viền hình (không phải bấm khung).</summary>
+        private bool _border;
+
         private readonly ICommandSender _commands;
         private readonly ITpaHost _host;
         private readonly SheetService _service;
@@ -168,9 +174,16 @@ namespace TPArch.Module.Sheets.Services
                 return;
             }
 
-            bool shown = _window?.IsVisible == true && Handle == handle && ReferenceEquals(Owner, doc);
+            bool border = _service.PickedBorder;
+            bool shown = _window?.IsVisible == true && Handle == handle && ReferenceEquals(Owner, doc) && _border == border;
+            if (_window?.IsVisible == true && !shown)
+            {
+                _window.Hide(); // đổi giữa panel khung và panel viền → hiện lại ở chỗ nhớ của panel kia
+            }
+
             Handle = handle;
             Owner = doc;
+            _border = border;
             Load(item);
             if (shown)
             {
@@ -207,10 +220,21 @@ namespace TPArch.Module.Sheets.Services
             _viewModel.Load(item.Frame.Paper, item.Frame.Landscape, scale, info?.Auto ?? false, info?.CanAuto ?? false, info?.Hint ?? string.Empty);
             _viewModel.LoadToggles(info?.Toggles.Select(t => (t.Id, t.Label, t.On)) ?? Enumerable.Empty<(string, string, bool)>());
             _viewModel.LoadViewScale(info?.CanViewScale ?? false, info?.ViewScale ?? 0);
+            // Bấm viền hình → panel VIỀN (tỷ lệ hình, ẩn / hiện phần của hình); bấm khung → panel KHUNG (khổ, hướng, tỷ lệ). Viền không có gì riêng → panel khung như cũ.
+            bool border = _border && info != null && (info.CanViewScale || info.Toggles.Count > 0);
+            _viewModel.IsBorder = border;
             QuickPanelWindow window = Window();
-            window.PositionKey = "sheet.setup";
+            window.PositionKey = border ? "sheet.border" : "sheet.setup";
             string title = info != null && info.Title.Length > 0 ? info.Title : item.Frame.Name;
-            window.SetHeader("Khung bản vẽ " + item.Frame.Number, title, SheetIcon);
+            if (border)
+            {
+                window.SetHeader("Viền trích đoạn", title, BorderIcon);
+            }
+            else
+            {
+                window.SetHeader("Khung bản vẽ " + item.Frame.Number, title, SheetIcon);
+            }
+
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
         }
 

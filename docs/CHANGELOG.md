@@ -6,6 +6,9 @@
 
 ## Chưa phát hành
 
+- Sửa lỗi "Lỗi khi triển khai phòng / cập nhật phòng" khi phòng chưa có cos dưới tag; cos mặt bằng dưới tag nay hiện đúng.
+- Dời ký hiệu hướng nhìn (trên mặt bằng gốc hoặc mặt bằng triển khai) → mặt cắt cắt lại đúng chỗ mới, hai ký hiệu cùng về chỗ đó.
+- Bấm khung bản vẽ → bảng Khổ / Hướng / Tỷ lệ; bấm viền trích đoạn → bảng riêng Tỷ lệ hình + ẩn / hiện tag phòng, cos.
 - Mỗi tầng một tỷ lệ: bấm chọn khung bản vẽ bao mặt bằng tầng → đổi Tỷ lệ ở bảng nhỏ → tên bản vẽ, bóng trục, cos, dim và tag tự động của tầng đó vẽ lại theo tỷ lệ mới, khung đổi cỡ quanh mặt bằng; hình không vừa khổ thì bảng nhắc khổ / tỷ lệ cần đổi.
 - Hatch tường / cột, nét đứt dầm, chữ sàn, tag phòng và dim tạm cũng theo tỷ lệ của tầng chứa chúng — đổi tỷ lệ tầng là vẽ lại ngay, Ctrl+Z một lần về như cũ.
 - Bản vẽ kịch bản có tỷ lệ riêng: bấm chọn khung của bản vẽ kịch bản → đổi Tỷ lệ ở bảng nhỏ → chữ, dim, bóng trục, tag, hatch trong bản vẽ đó phóng / thu theo, mặt bằng tầng gốc giữ nguyên.

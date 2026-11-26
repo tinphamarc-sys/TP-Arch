@@ -611,6 +611,12 @@ namespace TPArch.Core.Project
 
         /// <summary>Ký hiệu hướng nhìn tự vẽ của bộ (như trên mặt bằng gốc); null = mẫu của tool.</summary>
         public DeploySymbolItem? ElevItem { get; set; }
+
+        /// <summary>
+        /// Chỗ ký hiệu hướng nhìn người dùng đã dời (mặt bằng gốc HOẶC mặt bằng triển khai — một điểm chung), CÙNG hệ toạ độ với <see cref="Room"/> (toạ độ lưới của bộ, không phải
+        /// toạ độ thật); null = chưa dời. Mặt cắt cắt qua điểm này, ký hiệu trên mặt bằng triển khai đặt tại đây (R4, spec room-deploy câu 23).
+        /// </summary>
+        public Vector2? CutPoint { get; set; }
     }
 
     /// <summary>Một hình trong khung triển khai (toạ độ cục bộ; vị trí trong khung = điểm + <see cref="Offset"/>).</summary>
@@ -1757,7 +1763,8 @@ namespace TPArch.Core.Project
 
             if (main)
             {
-                PlaceElevationMarker(view, elevations, roomLocal, obstacles, scale, DeployMarkupRules.AxisOf(analysis.Points), input.ElevItem);
+                PlaceElevationMarker(view, elevations, roomLocal, obstacles, scale, DeployMarkupRules.AxisOf(analysis.Points), input.ElevItem,
+                    input.CutPoint is Vector2 cutAt ? local(cutAt) : (Vector2?)null); // đã dời (ở mặt bằng gốc hay ở đây) → CÙNG chỗ thật với đường cắt
             }
 
             // Block nhóm (B4): chèn nhóm theo loại hình — Tường luôn, Hệ trục khi có lưới, Vật dụng khi hình có đồ.
@@ -1908,7 +1915,7 @@ namespace TPArch.Core.Project
         /// của bộ (<paramref name="item"/>), cùng chữ 4 ô, xoay theo phương phòng — cỡ theo tỷ lệ hình. Đặt chỗ trống (không trùng tag / đồ).
         /// </summary>
         private static void PlaceElevationMarker(RoomViewDrawing view, IReadOnlyList<RoomDeployElevation> elevations, List<Vector2> roomLocal,
-            List<IReadOnlyList<Vector2>> obstacles, double scale, double axis, DeploySymbolItem? item)
+            List<IReadOnlyList<Vector2>> obstacles, double scale, double axis, DeploySymbolItem? item, Vector2? pinned)
         {
             string[] slots = DeployMarkupRules.SlotTexts(DeployMarkupRules.Slots(elevations, 0, axis));
             if (slots.All(x => x.Length == 0))
@@ -1917,7 +1924,7 @@ namespace TPArch.Core.Project
             }
 
             double size = DeployMarkupRules.ElevationSymbolSize(item, scale);
-            Vector2 c = LabelPlacement.Find(roomLocal, size, size, obstacles, RoomGeometry.LabelPoint(roomLocal));
+            Vector2 c = pinned ?? LabelPlacement.Find(roomLocal, size, size, obstacles, RoomGeometry.LabelPoint(roomLocal));
             DeploySymbol symbol = item is DeploySymbolItem custom
                 ? DeployMarkupRules.CustomSymbol(DeploySymbolKinds.Elevation, DeployMarkupRules.ElevId, c, custom, slots, scale, axis)
                 : DeployMarkupRules.ElevationSymbol(c, slots, scale, axis);
@@ -2238,14 +2245,14 @@ namespace TPArch.Core.Project
         public const string LevelPart = "level";
 
         /// <summary>
-        /// Khoảng từ cạnh nhìn vào đường cắt (mm, theo pháp tuyến vào phòng): ký hiệu hướng nhìn đã ghim (<see cref="DeployMarkup.ElevPinned"/>) → qua tâm ký hiệu, kẹp trong
-        /// 5–95 % chiều sâu (ký hiệu dời ra ngoài phòng vẫn cắt trong phòng); không → nửa chiều sâu.
+        /// Khoảng từ cạnh nhìn vào đường cắt (mm, theo pháp tuyến vào phòng): ký hiệu hướng nhìn đã dời (<see cref="RoomDeployInput.CutPoint"/>, cùng hệ toạ độ với cạnh) → qua tâm
+        /// ký hiệu, kẹp trong 5–95 % chiều sâu (ký hiệu dời ra ngoài phòng vẫn cắt trong phòng); không → nửa chiều sâu.
         /// </summary>
-        public static double CutDepth(RoomDeploy deploy, Vector2 edgeMid, Vector2 outward, double depth)
+        public static double CutDepth(Vector2? cutPoint, Vector2 edgeMid, Vector2 outward, double depth)
         {
-            if (deploy?.Markup is DeployMarkup markup && markup.ElevPinned && depth > 0)
+            if (cutPoint is Vector2 at && depth > 0)
             {
-                double d = (edgeMid - markup.Elev).Dot(outward);
+                double d = (edgeMid - at).Dot(outward);
                 return Math.Max(depth * 0.05, Math.Min(depth * 0.95, d));
             }
 
@@ -2277,7 +2284,7 @@ namespace TPArch.Core.Project
             // "move kí hiệu cắt thì mặt cắt cũng tự bim lại"; AGENTS.md mục 32: ký hiệu là tay cầm của hình).
             Vector2 mid = (edge.Start + edge.End) / 2;
             double depth = InwardDepth(analysis.Points, mid, n);
-            Vector2 linePoint = mid - (n * CutDepth(deploy, mid, n, depth));
+            Vector2 linePoint = mid - (n * CutDepth(input.CutPoint, mid, n, depth));
             List<double> roomStations = analysis.Points.Select(p => (p - linePoint).Dot(u)).ToList();
             double rlo = roomStations.Min();
             double rhi = roomStations.Max();

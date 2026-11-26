@@ -111,6 +111,68 @@ namespace TPArch.Module.Project.Services
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
         }
 
+        /// <summary>
+        /// Ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI bị người dùng dời riêng (không phải dời cả hình) = tay cầm của mặt cắt (AGENTS.md mục 32, R4): chỗ thật mới → ghim chung
+        /// (<see cref="DeployMarkup.ElevPinned"/>) → mặt cắt cắt qua đó, ký hiệu mặt bằng gốc cũng về đó; xóa ký hiệu cũ để vẽ lại tại chỗ mới (vẫn của tool — đổi tên / mẫu theo
+        /// được). <paramref name="source"/> null = chỉ dò (không ghi). true = có dời.
+        /// </summary>
+        private bool AdoptDrawingElevMove(RoomDeploy deploy, RoomDeploySource? source)
+        {
+            foreach (BlockReference symbol in DrawingElevSymbols(deploy))
+            {
+                if (!(DeployRepresentation.Read(symbol) is DeployTag tag) || tag.View != RoomDeployRules.PlanViewKey || !(tag.Ref is Vector2 at))
+                {
+                    continue;
+                }
+
+                Vector2 move = new Vector2(symbol.Position.X, symbol.Position.Y) - at;
+                if (move.Length <= DeployMarkupRules.MoveTolerance)
+                {
+                    continue;
+                }
+
+                Vector2 own = DeployViewShifts.OwnMove(move, PlanDeltas(deploy, symbol.ObjectId));
+                if (!(DeployMarkupRules.DrawingElevationMoved(deploy.Markup, own) is Vector2 model))
+                {
+                    continue;
+                }
+
+                if (source is null)
+                {
+                    return true;
+                }
+
+                Vector2 world = source.ToWorld(model);
+                deploy.Markup.ElevPinned = true;
+                deploy.Markup.ElevX = world.X;
+                deploy.Markup.ElevY = world.Y;
+                long handle = symbol.Handle.Value;
+                _tr.GetObject(symbol.ObjectId, OpenMode.ForWrite, false, true).Erase(); // layer khóa vẫn xóa được
+                deploy.Handles = deploy.Handles.Where(h => h != handle).ToList();
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Độ lệch (hiện tại − điểm mốc lúc vẽ) của các nét khác trên mặt bằng triển khai — biết cả hình có bị dời theo không. Chỉ đọc.</summary>
+        private List<Vector2> PlanDeltas(RoomDeploy deploy, ObjectId except)
+        {
+            var deltas = new List<Vector2>();
+            foreach (long handle in deploy.Handles)
+            {
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && id != except && !id.IsErased
+                    && _tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity && IsLoose(entity)
+                    && DeployRepresentation.Read(entity) is DeployTag tag && tag.DeployId == deploy.Id && tag.View == RoomDeployRules.PlanViewKey
+                    && tag.Ref is Vector2 at && Movable(entity) && RefPoint(entity) is Vector2 now)
+                {
+                    deltas.Add(now - at);
+                }
+            }
+
+            return deltas;
+        }
+
         /// <summary>Ký hiệu mặt bằng gốc bị dời / sửa chữ, hoặc số hiệu khung bản vẽ đổi (đánh số lại) → cần vẽ lại. Chỉ đọc (làm trên bản sao).</summary>
         private bool MarkupChanged(RoomDeploy deploy)
         {
@@ -120,6 +182,8 @@ namespace TPArch.Module.Project.Services
             {
                 changed |= ReadDrawingElevNames(probe, symbol); // ký hiệu trên trích đoạn vẽ cả khi tắt ký hiệu mặt bằng gốc
             }
+
+            changed |= AdoptDrawingElevMove(probe, null); // dời ký hiệu trên mặt bằng triển khai → cắt lại ngay sau lệnh MOVE
 
             if (!deploy.Markup.Enabled)
             {

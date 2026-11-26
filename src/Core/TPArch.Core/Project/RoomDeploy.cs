@@ -684,6 +684,27 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
+        /// Phần dời RIÊNG của một nét so với hình chứa nó: <paramref name="move"/> trừ độ lệch chung của đa số nét khác trong hình (<paramref name="others"/> — nhóm đông nhất cùng
+        /// một vectơ; rỗng → 0). Dời cả hình (ký hiệu đi theo) → 0; chỉ dời ký hiệu → đúng độ dời đó; dời hình rồi dời thêm ký hiệu → phần thêm.
+        /// </summary>
+        public static Vector2 OwnMove(Vector2 move, IReadOnlyList<Vector2> others)
+        {
+            Vector2 common = Vector2.Zero;
+            int best = 0;
+            foreach (Vector2 candidate in others ?? Array.Empty<Vector2>())
+            {
+                int count = others!.Count(d => (d - candidate).Length <= SameMoveTolerance);
+                if (count > best)
+                {
+                    best = count;
+                    common = candidate;
+                }
+            }
+
+            return move - common;
+        }
+
+        /// <summary>
         /// Cập nhật bố cục trước khi vẽ lại. Neo (tên mặt bằng) chỉ thuộc MẶT BẰNG: dời neo <paramref name="anchorDelta"/> → mặt bằng theo, hình khác ĐỨNG YÊN (bù chung). Hình bị
         /// dời nguyên → GHIM gốc hình tại gốc lần vẽ trước + độ dời (không theo bố cục tự xếp nữa); mặt bằng bị dời nguyên mà neo chưa theo → trả độ dời thêm cho neo. Mục của hình
         /// không còn trong bộ (<paramref name="viewKeys"/>) bị bỏ. Trả (dời thêm cho neo, hình bị dời nguyên → độ dời).

@@ -146,3 +146,7 @@
   GeometricExtents, còn đọc layer / thuộc tính có thể ném InvalidCastException → so sai. Muốn thử biến đổi rồi so: TransformBy tạm ngay trên đối tượng (ForWrite) rồi trả lại.
 - 2026-11-25 — Hatch mẫu có sẵn / mẫu riêng (PreDefined / CustomDefined): đặt `PatternAngle` TRƯỚC `SetHatchPattern` trên hatch mới → eInvalidInput (cả góc 0; theo diễn đàn Autodesk + ảnh thử 25/11, chờ kiểm F 966) — mặt cắt phòng mất
   MỌI hatch (bộ vẽ bắt lỗi, xóa hatch dở). Đúng: `PatternScale` → `SetHatchPattern` → (góc ≠ 0) `PatternAngle` → `SetHatchPattern` lần nữa (`EntityFactory.FillHatch`).
+- 2026-11-26 — `ObjectId` là STRUCT: `if (F() is ObjectId id && …)` LUÔN đúng kể cả `ObjectId.Null` → `GetObject(Null)` ném eNullObjectId (lỗi tạo / cập nhật mọi phòng). Hàm trả `ObjectId`
+  (không nullable) → gán biến rồi xét `!id.IsNull`; chỉ dùng `is ObjectId x` với `ObjectId?`.
+- 2026-11-26 — `Editor.SetImpliedSelection` với đối tượng KHÔNG nằm ở không gian hiện tại (vd. trong định nghĩa block — `GroupBlockSpaces.ModelEntities` gồm cả đối tượng trong
+  block nhóm) → eInvalidInput ở `SelectionSet.GetAdsName`. Tìm để CHỌN thì chỉ duyệt BlockTableRecord Model thật.

@@ -337,6 +337,16 @@ Nhánh: `claude/trien-khai-block-goc` (từ `main` 0.3.1) — chỉ tài liệu,
   chặn REFEDIT / BEDIT, dấu `|lintel2511`, báo không tìm thấy. Bộ soát UI: nhãn "Vẽ" / "Đang vẽ", bỏ dòng lặp, số sai trả lại + cảnh báo, ô tỷ lệ cách đều, xếp tỷ lệ lạ.
 - 1428 test xanh, build 2021 / 2025 xanh. Chưa thử AutoCAD: XCLIP bản chèn có Scale; mini panel cửa có hiện sau TPA_ROOM_DEPLOY_PICK.
 
+## Sửa theo ảnh thử (26/11 — người dùng: "Tách riêng minitab của khung bản vẽ và của khung viền trích đoạn", "check các lỗi khi move kí hiệu cắt không cập nhật đồng bộ",
+   ảnh toast "Lỗi khi triển khai phòng / cập nhật phòng / mở cấu kiện")
+- Log %LOCALAPPDATA%\TP-Arch\logs: `RoomRenderer.ResolveLevelMark` — `HandleMark(...) is ObjectId own` luôn đúng (struct) → `GetObject(Null)` eNullObjectId ở MỌI lần tạo / cập nhật
+  phòng chưa có cos → triển khai phòng lỗi, cos dưới tag không bao giờ tạo (giải thích ảnh 25/11 không thấy cos). `TPA_ROOM_DEPLOY_PICK`: `FindInModel` duyệt `ModelEntities` (gồm
+  trong block nhóm) → "thấy" cửa trong block đóng, không mở tầng, `SetImpliedSelection` eInvalidInput.
+- R4 gốc: `CutDepth` so `markup.Elev` (toạ độ thật) với cạnh phòng (toạ độ lưới) → `RoomDeployInput.CutPoint` = `source.ToModel(Elev)`. Ký hiệu trên mặt bằng triển khai: nhớ chỗ
+  (`DeployMarkup.DrawingElevX/Y/Magnify`), dời riêng → ghim chung + vẽ lại (`AdoptDrawingElevMove`, `DeployViewShifts.OwnMove`).
+- Panel khung / viền tách (`SheetQuickViewModel.IsBorder`, `SheetService.HoldBorder`).
+- 1430 test xanh, build 2021 / 2025 xanh. Bộ soát cad-api / ui bị dừng do hết hạn mức API — tự soát; nên chạy lại ở phiên sau. Chưa thử AutoCAD (F 1043–1048).
+
 ## Việc tiếp theo
 - R6 tường / dầm / sàn
 - Ký hiệu cos C2 (mặt bằng / mặt cắt công trình, ký hiệu tự vẽ trong ô Mẫu, thiết lập chung vào khung công trình).

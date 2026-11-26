@@ -99,6 +99,7 @@ namespace TPArch.Module.Sheets.Commands
                     service.Refresh();
                     if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId toggledFrame) && !toggledFrame.IsErased)
                     {
+                        service.HoldBorder(); // vẫn là panel VIỀN sau khi chọn lại khung
                         ed.SetImpliedSelection(new[] { toggledFrame });
                     }
 
@@ -147,6 +148,7 @@ namespace TPArch.Module.Sheets.Commands
                 service.Refresh();
                 if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId frameId) && !frameId.IsErased)
                 {
+                    service.HoldBorder();
                     ed.SetImpliedSelection(new[] { frameId }); // mở từ viền hình: viền vừa vẽ lại (đối tượng mới) → giữ panel bằng cách chọn khung (24/11)
                 }
 

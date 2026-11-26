@@ -197,3 +197,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   → Core `DeployMagnify` (hình phóng: `RoomViewDrawing.Magnify` → dim `Dimlfac`, `GroupInsert` × k — chỗ MỚI tính toạ độ / cỡ của mặt bằng phải nhớ hệ số này); đường cắt qua ký hiệu hướng
   nhìn đã ghim `RoomDeployRules.CutDepth` + `CutKey` trong dấu nguồn; bấm cấu kiện trong block nhóm / mặt cắt → `RoomDeployWatcher.PickedSource / NestedPick` (PointMonitor theo bản vẽ) →
   thông báo nút Sửa → `TPA_ROOM_DEPLOY_PICK`; lanh tô nguồn `RoomDeployRules.LintelSourceKind` → `Services/DeployLintelPanelHost` + `TPA_ROOM_DEPLOY_LINTEL`.
+- Chỗ cắt (26/11): `markup.Elev` là toạ độ THẬT, bộ dựng hình theo toạ độ LƯỚI → luôn qua `RoomDeployInput.CutPoint` (`BuildDeploy` đổi bằng `source.ToModel`). Ký hiệu hướng nhìn trên mặt
+  bằng triển khai dời riêng → `AdoptDrawingElevMove` (ghim chung, xóa để vẽ lại). Tìm cấu kiện để CHỌN (SetImpliedSelection) chỉ duyệt Model thật, không `ModelEntities`.

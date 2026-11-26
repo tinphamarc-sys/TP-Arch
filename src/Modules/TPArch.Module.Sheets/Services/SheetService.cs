@@ -54,6 +54,13 @@ namespace TPArch.Module.Sheets.Services
         /// <summary>Mini panel khung tên đang mở do bấm VIỀN một hình (không phải khung) — đổi xong lệnh chọn lại khung để panel không đóng (viền cũ bị xóa khi vẽ lại).</summary>
         public bool PickedBorder { get; private set; }
 
+        /// <summary>
+        /// Lệnh vừa chọn lại KHUNG thay cho viền đã vẽ lại → lần xét vùng chọn kế tiếp vẫn coi là bấm viền (panel viền không nhảy sang panel khung — 25/11).
+        /// </summary>
+        public void HoldBorder() => _holdBorder = PickedBorder;
+
+        private bool _holdBorder;
+
         /// <summary>Khung đang xem (vừa zoom tới).</summary>
         public long CurrentHandle { get; set; }
 
@@ -305,6 +312,7 @@ namespace TPArch.Module.Sheets.Services
                 PromptSelectionResult selection = doc.Editor.SelectImplied();
                 if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > 50)
                 {
+                    _holdBorder = false;
                     SelectionLeft?.Invoke(this, EventArgs.Empty);
                     return;
                 }
@@ -314,7 +322,8 @@ namespace TPArch.Module.Sheets.Services
                     long handle = id.Handle.Value;
                     if (_items.Any(i => i.Handle == handle))
                     {
-                        PickedBorder = false;
+                        PickedBorder = _holdBorder && selection.Value.Count == 1;
+                        _holdBorder = false;
                         Highlighted?.Invoke(this, handle);
                         if (selection.Value.Count == 1)
                         {
@@ -333,6 +342,7 @@ namespace TPArch.Module.Sheets.Services
                 if (selection.Value.Count == 1 && BorderFrame(doc, selection.Value.GetObjectIds()[0]) is long frame)
                 {
                     PickedBorder = true;
+                    _holdBorder = false;
                     SheetSelected?.Invoke(this, frame);
                     return;
                 }

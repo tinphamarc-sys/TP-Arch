@@ -101,7 +101,13 @@ namespace TPArch.Module.Sheets.ViewModels
         public bool CanViewScale
         {
             get => _canViewScale;
-            private set => SetProperty(ref _canViewScale, value);
+            private set
+            {
+                if (SetProperty(ref _canViewScale, value))
+                {
+                    OnPropertyChanged(nameof(ShowViewScale));
+                }
+            }
         }
 
         public SheetChoice? SelectedViewScale
@@ -163,6 +169,7 @@ namespace TPArch.Module.Sheets.ViewModels
             }
 
             OnPropertyChanged(nameof(HasToggles));
+            OnPropertyChanged(nameof(ShowToggles));
         }
 
         public ObservableCollection<SheetChoice> Papers { get; }
@@ -231,7 +238,13 @@ namespace TPArch.Module.Sheets.ViewModels
         public bool CanAuto
         {
             get => _canAuto;
-            private set => SetProperty(ref _canAuto, value);
+            private set
+            {
+                if (SetProperty(ref _canAuto, value))
+                {
+                    OnPropertyChanged(nameof(ShowAuto));
+                }
+            }
         }
 
         /// <summary>Dòng nhắc vàng (hình không vừa khổ…); rỗng = ẩn.</summary>
@@ -243,11 +256,44 @@ namespace TPArch.Module.Sheets.ViewModels
                 if (SetProperty(ref _hint, value ?? string.Empty))
                 {
                     OnPropertyChanged(nameof(HasHint));
+                    OnPropertyChanged(nameof(ShowHint));
                 }
             }
         }
 
         public bool HasHint => _hint.Length > 0;
+
+        private bool _border;
+
+        /// <summary>
+        /// Panel VIỀN hình (bấm viền trích đoạn — người dùng 25/11: "tách riêng minitab của khung bản vẽ và của khung viền trích đoạn"): chỉ Tỷ lệ hình + nút mắt của hình.
+        /// false = panel KHUNG bản vẽ: chỉ Khổ / Hướng / Tỷ lệ (+ Tự, dòng nhắc).
+        /// </summary>
+        public bool IsBorder
+        {
+            get => _border;
+            set
+            {
+                if (SetProperty(ref _border, value))
+                {
+                    OnPropertyChanged(nameof(ShowFrame));
+                    OnPropertyChanged(nameof(ShowViewScale));
+                    OnPropertyChanged(nameof(ShowToggles));
+                    OnPropertyChanged(nameof(ShowHint));
+                    OnPropertyChanged(nameof(ShowAuto));
+                }
+            }
+        }
+
+        public bool ShowFrame => !_border;
+
+        public bool ShowAuto => !_border && _canAuto;
+
+        public bool ShowHint => !_border && HasHint;
+
+        public bool ShowViewScale => _border && _canViewScale;
+
+        public bool ShowToggles => _border && HasToggles;
 
         public string Paper => _paper.Id;
 

@@ -150,6 +150,20 @@ namespace TPArch.Core.Project
         [DataMember(Name = "drawingSlots", Order = 30, EmitDefaultValue = false)]
         public List<string> DrawingSlots { get; set; } = null!;
 
+        /// <summary>
+        /// Tâm ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI lần vẽ trước, theo toạ độ lưới của bộ (= hệ toạ độ <see cref="RoomDeployInput.Room"/>) — người dùng dời ký hiệu đó
+        /// (độ dời trên giấy ÷ <see cref="DrawingElevMagnify"/>) → biết chỗ thật mới để cắt lại (R4).
+        /// </summary>
+        [DataMember(Name = "drawingElevX", Order = 31, EmitDefaultValue = false)]
+        public double DrawingElevX { get; set; }
+
+        [DataMember(Name = "drawingElevY", Order = 32, EmitDefaultValue = false)]
+        public double DrawingElevY { get; set; }
+
+        /// <summary>Hệ số phóng của mặt bằng triển khai lần vẽ trước (<see cref="RoomViewDrawing.Magnify"/>); 0 = chưa vẽ ký hiệu đó.</summary>
+        [DataMember(Name = "drawingElevMagnify", Order = 33, EmitDefaultValue = false)]
+        public double DrawingElevMagnify { get; set; }
+
         public Vector2 Elev => new Vector2(ElevX, ElevY);
 
         public Vector2 Callout => new Vector2(CalloutX, CalloutY);
@@ -494,6 +508,44 @@ namespace TPArch.Core.Project
             markup.ElevX = at.X;
             markup.ElevY = at.Y;
             return true;
+        }
+
+        /// <summary>
+        /// Nhớ tâm ký hiệu hướng nhìn của mặt bằng triển khai <paramref name="plan"/> (toạ độ lưới của bộ) + hệ số phóng — gọi sau mỗi lần dựng hình. Hình không có ký hiệu →
+        /// <see cref="DeployMarkup.DrawingElevMagnify"/> = 0.
+        /// </summary>
+        public static void RememberDrawingElevation(DeployMarkup markup, RoomViewDrawing plan)
+        {
+            DeploySymbol? symbol = plan?.Symbols.FirstOrDefault(s => s.Source.Kind == SourceKind && s.Source.Id == ElevId);
+            if (markup is null || plan is null || symbol is null)
+            {
+                if (markup != null)
+                {
+                    markup.DrawingElevMagnify = 0;
+                }
+
+                return;
+            }
+
+            double k = plan.Magnify > 0 ? plan.Magnify : 1;
+            Vector2 at = plan.ModelOrigin + (symbol.At / k);
+            markup.DrawingElevX = at.X;
+            markup.DrawingElevY = at.Y;
+            markup.DrawingElevMagnify = k;
+        }
+
+        /// <summary>
+        /// Ký hiệu hướng nhìn trên mặt bằng triển khai bị dời <paramref name="sheetMove"/> (trên giấy, ngoài phần dời chung của cả hình) → chỗ thật mới theo toạ độ lưới của bộ
+        /// (tay cầm của mặt cắt — AGENTS.md mục 32). Chưa nhớ chỗ lần trước / dời dưới <see cref="MoveTolerance"/> → null.
+        /// </summary>
+        public static Vector2? DrawingElevationMoved(DeployMarkup markup, Vector2 sheetMove)
+        {
+            if (markup is null || !(markup.DrawingElevMagnify > 0) || sheetMove.Length <= MoveTolerance)
+            {
+                return null;
+            }
+
+            return new Vector2(markup.DrawingElevX, markup.DrawingElevY) + (sheetMove / markup.DrawingElevMagnify);
         }
 
         /// <summary>Tag 4 ô ký hiệu hướng nhìn mẫu của tool — 1 trên, 2 phải, 3 dưới, 4 trái (như mẫu người dùng gửi 08/11).</summary>

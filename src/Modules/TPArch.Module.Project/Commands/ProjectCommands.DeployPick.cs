@@ -75,6 +75,12 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
+                if (target.Database != db || target.IsErased)
+                {
+                    TPArch.UI.Feedback.Toasts.Warning("Không tìm thấy cấu kiện gốc", "deploy.pick");
+                    return;
+                }
+
                 ed.SetImpliedSelection(new[] { target }); // chọn sẵn → bộ theo dõi của module (Tường / Cửa…) mở mini panel
             });
         }
@@ -96,7 +102,8 @@ namespace TPArch.Module.Project.Commands
         private static ObjectId FindInModel(Transaction tr, Database db, string kind, string id)
         {
             ObjectId fallback = ObjectId.Null;
-            foreach (ObjectId entityId in GroupBlockSpaces.ModelEntities(tr, db))
+            // CHỈ Model thật (ModelEntities gồm cả đối tượng trong định nghĩa block nhóm — chọn chúng bằng SetImpliedSelection → eInvalidInput)
+            foreach (ObjectId entityId in (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead))
             {
                 if (!Mentions(tr, entityId, id))
                 {

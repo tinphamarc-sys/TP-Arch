@@ -217,17 +217,59 @@ namespace TPArch.Core.Tests.Project
             deploy.Markup.ElevPinned = true;
             deploy.Markup.ElevX = symbol.X;
             deploy.Markup.ElevY = symbol.Y;
-            SectionMapping after = View(RoomDeployRules.Build(input, deploy), "A").Mapping!;
+            input.CutPoint = symbol; // bên vẽ đổi chỗ thật → toạ độ lưới của bộ (ở đây trùng nhau)
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy);
+            SectionMapping after = View(drawing, "A").Mapping!;
 
             double depthAfter = (mid - new Vector2(after.LineX, after.LineY)).Dot(edge.Outward);
             Assert.Equal(600, depthAfter, 6);
             Assert.NotEqual(before.LineX + before.LineY, after.LineX + after.LineY, 3);
             Assert.NotEqual(string.Empty, RoomDeployRules.CutKey(deploy)); // dời ký hiệu → dấu nguồn đổi → bộ vẽ lại
+            // Ký hiệu hướng nhìn trên mặt bằng triển khai nằm ĐÚNG chỗ cắt (đồng bộ với mặt bằng gốc).
+            RoomViewDrawing plan = drawing.Views[0];
+            DeploySymbol elev = Assert.Single(plan.Symbols, y => y.Source.Kind == DeployMarkupRules.SourceKind && y.Source.Id == DeployMarkupRules.ElevId);
+            Assert.Equal(symbol.X, plan.ModelOrigin.X + elev.At.X, 6);
+            Assert.Equal(symbol.Y, plan.ModelOrigin.Y + elev.At.Y, 6);
             deploy.Markup.ElevPinned = false;
             Assert.Equal(string.Empty, RoomDeployRules.CutKey(deploy));
             // Ký hiệu kéo ra ngoài phòng → vẫn cắt trong phòng (kẹp 5–95 % chiều sâu).
-            Assert.True(RoomDeployRules.CutDepth(new RoomDeploy { Markup = { ElevPinned = true, ElevX = mid.X + (edge.Outward.X * 5000), ElevY = mid.Y + (edge.Outward.Y * 5000) } },
-                mid, edge.Outward, 4000) >= 200 - 1e-9);
+            Assert.True(RoomDeployRules.CutDepth(mid + (edge.Outward * 5000), mid, edge.Outward, 4000) >= 200 - 1e-9);
+            Assert.Equal(2000, RoomDeployRules.CutDepth(null, mid, edge.Outward, 4000), 9);
+        }
+
+        [Fact]
+        public void Moving_Elevation_Symbol_On_Deploy_Plan_Gives_New_Cut_Point()
+        {
+            // 25/11: dời ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI (có thể đang phóng — tỷ lệ hình) → chỗ thật mới = chỗ cũ + độ dời trên giấy ÷ hệ số phóng.
+            RoomDeployInput input = Box();
+            var deploy = new RoomDeploy { AutoScale = false, Scale = 50 };
+            deploy.SetDetailScale("plan", 25);
+            RoomViewDrawing plan = RoomDeployRules.Build(input, deploy).Views[0];
+            Assert.Equal(2, plan.Magnify, 9);
+            DeployMarkupRules.RememberDrawingElevation(deploy.Markup, plan);
+            DeploySymbol elev = plan.Symbols.Single(y => y.Source.Id == DeployMarkupRules.ElevId && y.Source.Kind == DeployMarkupRules.SourceKind);
+            Vector2 before = plan.ModelOrigin + (elev.At / 2);
+            Assert.Equal(before.X, deploy.Markup.DrawingElevX, 6);
+            Assert.Equal(before.Y, deploy.Markup.DrawingElevY, 6);
+
+            Vector2 moved = DeployMarkupRules.DrawingElevationMoved(deploy.Markup, new Vector2(800, -400))!.Value;
+            Assert.Equal(before.X + 400, moved.X, 6);
+            Assert.Equal(before.Y - 200, moved.Y, 6);
+            Assert.Null(DeployMarkupRules.DrawingElevationMoved(deploy.Markup, new Vector2(0.2, 0))); // rung tay
+            Assert.Null(DeployMarkupRules.DrawingElevationMoved(new DeployMarkup(), new Vector2(800, 0))); // chưa nhớ chỗ (bộ cũ)
+        }
+
+        [Fact]
+        public void Own_Move_Separates_Symbol_Move_From_Whole_View_Move()
+        {
+            var view = new Vector2(1000, 0);
+            var others = new List<Vector2> { view, view, view + new Vector2(0.3, 0), new Vector2(50, 50) }; // một nét sửa tay lệch khác
+            Assert.Equal(0, DeployViewShifts.OwnMove(view, others).Length, 6); // dời cả hình, ký hiệu theo
+            Assert.Equal(300, DeployViewShifts.OwnMove(view + new Vector2(0, 300), others).Y, 6); // dời hình rồi dời thêm ký hiệu
+            Vector2 alone = DeployViewShifts.OwnMove(new Vector2(-200, 100), new List<Vector2> { Vector2.Zero, Vector2.Zero });
+            Assert.Equal(-200, alone.X, 6); // chỉ dời ký hiệu
+            Assert.Equal(100, alone.Y, 6);
+            Assert.Equal(5, DeployViewShifts.OwnMove(new Vector2(5, 0), new List<Vector2>()).X, 6);
         }
 
         [Fact]

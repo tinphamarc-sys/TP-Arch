@@ -209,7 +209,8 @@ namespace TPArch.Module.Interior.Services
         /// </summary>
         private static BlockReference? ResolveLevelMark(Transaction tr, Database db, BlockReference tag, Room room, string? copiedFrom)
         {
-            if (copiedFrom is null && HandleMark(tr, db, room.LevelMarkHandle) is ObjectId own && Owner(tr, own) == room.Id)
+            ObjectId own = copiedFrom is null ? HandleMark(tr, db, room.LevelMarkHandle) : ObjectId.Null; // ObjectId là struct: "is ObjectId" luôn đúng — phải xét IsNull
+            if (!own.IsNull && Owner(tr, own) == room.Id)
             {
                 return (BlockReference)tr.GetObject(own, OpenMode.ForWrite, false, true);
             }
@@ -240,7 +241,7 @@ namespace TPArch.Module.Interior.Services
 
         /// <summary>Mã phòng ghi trên cos (rỗng = không phải cos phòng).</summary>
         private static string Owner(Transaction tr, ObjectId id) =>
-            tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference mark && RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(tr, mark)) is RoomLevelMark data
+            !id.IsNull && !id.IsErased && tr.GetObject(id, OpenMode.ForRead, false, true) is BlockReference mark && RoomLevelMarkStorage.TryRead(EnvelopeStore.Read(tr, mark)) is RoomLevelMark data
                 ? data.RoomId
                 : string.Empty;
 
