@@ -30,7 +30,16 @@ Nhánh `claude/truc-pline-ma-du-an` (từ `main` sau PR #57, bản 0.3.4).
 - Bộ soát cad-api-reviewer: 6 lỗi (xóa nhầm nét trục khi dựng lưới từ nét CAD, đường gãy thành tường / nhận nuôi, đường gãy mồ côi, nét sửa tay không theo lưới,
   xóa nhầm Polyline sau khi dán) + rủi ro — đã sửa. Tự thấy thêm: nét sửa tay bị dời thêm một lần ngay sau khi nhận sửa (xóa mốc `Tool`).
 
+## Lượt 3: ảnh thử triển khai phòng (sửa lỗi)
+
+- Nét đứt bao phòng (trích đoạn WC) không cách đều tường → gốc: `WallMargin` = tường dày nhất cho mọi cạnh. Core `DeployWallFaces` (mặt ngoài hoàn thiện từng tường giáp cạnh)
+  + `DeployMarkupRules.OffsetEdges`; dùng ở nét đứt mặt bằng gốc và đường bao mặt bằng phòng triển khai.
+- Lần triển khai đầu mặt cắt không qua cửa mà đường cắt (qua ký hiệu) đi qua → gốc: chưa dời ký hiệu thì cắt giữa phòng + bộ dựng mặt cắt trước khi vẽ ký hiệu.
+  `PlannedElev` tính chỗ ký hiệu trước; `CutKey` theo chỗ đã vẽ; ô xem trước bảng cũng cắt qua đó.
+- Mặt cắt C không có nét thấy tường → mặt cắt chưa từng vẽ tường KHÔNG bị cắt trong tầm nhìn; thêm hai mép đứng nét thấy.
+- Test `DeployWallFacesTests` (5). Core 1475 đạt, build 2021 + 2025 đạt.
+
 ## Chưa làm / chờ người dùng
 
-- Chưa thử trong AutoCAD: F 1068–1080.
+- Chưa thử trong AutoCAD: F 1068–1083.
 - Block nhóm đang mở sửa (REFEDIT) khi đổi Mã dự án giữ tên cũ (đổi lần lưu Mã sau).

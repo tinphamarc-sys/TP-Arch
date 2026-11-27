@@ -990,6 +990,7 @@ namespace TPArch.Module.Project.ViewModels
                     SymbolOf = _input.SymbolOf,
                     UpperLevelElevation = _input.UpperLevelElevation,
                     WallMargin = _input.WallMargin,
+                    CutPoint = _input.CutPoint, // cắt qua chỗ ký hiệu hướng nhìn (27/11)
                     LevelName = _input.LevelName,
                 };
                 RoomDeploy deploy = CurrentDeploy();

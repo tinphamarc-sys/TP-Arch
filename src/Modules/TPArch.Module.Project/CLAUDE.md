@@ -209,3 +209,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Trục = Polyline (27/11, ADR-0024, spec grid-v2 "Trục = Polyline"): mọi chỗ đọc trục PHẢI nhận cả Polyline (`GridAxisReader.TryRead` / `AnchorOf(Entity)`, lọc lớp bằng `GridAxisCarrier.Is`
   trước khi mở dictionary); đường gãy `GridAxisCarrier.IsLeader` không phải nét CAD / nét tim. Nét `GridAxisRef.Hand` giữ hình người sửa — vẽ lại không vẽ thẳng; lệnh tool
   sửa lưới qua grip → `GridAxisEditSync.ReleaseHand`. Đổi Mã dự án → `ProjectService.Write` đổi tên block tool (`ToolBlocks.RenameAll`) + block nhóm (`GroupBlockSpaces.RenameCode`).
+- Ảnh thử 27/11 (spec room-deploy "Ghi chú ảnh thử 27/11"): đường bao / nét đứt bao phòng = `DeployMarkupRules.Boundary(…, DeployWallFaces)` — chỗ MỚI cần đường bao phòng phải truyền mặt tường,
+  không dùng `WallMargin` đều; mặt cắt cắt qua `PlannedElev` (chỗ ký hiệu hướng nhìn sẽ đặt / đã dời), không còn "giữa phòng khi chưa dời".

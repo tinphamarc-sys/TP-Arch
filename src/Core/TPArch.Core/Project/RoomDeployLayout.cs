@@ -1523,7 +1523,9 @@ namespace TPArch.Core.Project
             bool grouped = input.GroupBlocks.Count > 0;
             double spacing = LayerSpacingPaper * scale;
             DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
-            DeployPolyline boundary = DeployMarkupRules.Boundary(analysis.Points.Select(local).ToList(), input.WallMargin, markup.OffsetPaper * scale, markup.RadiusPaper * scale);
+            // Mỗi cạnh cách đều mặt ngoài ĐÚNG tường giáp cạnh đó (27/11 — trước: mọi cạnh nới bằng tường dày nhất). Đa giác cục bộ = toạ độ lưới − o.
+            var faces = new DeployWallFaces(input.Walls.Where(w => SameLevel(room, w)), p => p + o);
+            DeployPolyline boundary = DeployMarkupRules.Boundary(analysis.Points.Select(local).ToList(), input.WallMargin, markup.OffsetPaper * scale, markup.RadiusPaper * scale, faces);
             boundary.Kind = DeployStroke.Frame;
             List<Vector2> clipPath = DeployMarkupRules.Flatten(boundary, scale * 0.05);
             if (grouped)
@@ -2264,7 +2266,7 @@ namespace TPArch.Core.Project
 
         /// <summary>Khóa đường cắt của bộ (ghép vào dấu nguồn): ký hiệu hướng nhìn đã ghim → toạ độ (làm tròn mm); dời ký hiệu → bộ cần vẽ lại mặt cắt.</summary>
         public static string CutKey(RoomDeploy deploy) =>
-            deploy?.Markup is DeployMarkup markup && markup.ElevPinned
+            deploy?.Markup is DeployMarkup markup && markup.Enabled && (markup.ElevPinned || markup.Drawn) // chưa dời: chỗ tool đặt lần vẽ trước (27/11 — mặt cắt cắt qua ký hiệu)
                 ? "|cut:" + Math.Round(markup.ElevX).ToString(CultureInfo.InvariantCulture) + "," + Math.Round(markup.ElevY).ToString(CultureInfo.InvariantCulture)
                 : string.Empty;
 
@@ -2356,6 +2358,39 @@ namespace TPArch.Core.Project
                 foreach (double face in new[] { X(cut.Face0), X(cut.Face1) })
                 {
                     view.Lines.Add(new DeployLine(new Segment2(new Vector2(face, y0), new Vector2(face, y1)), DeployStroke.Visible));
+                }
+            }
+
+            // Tường KHÔNG bị cắt đứng trong tầm nhìn (giữa đường cắt và mặt tường đối diện: tường ngắn cạnh cửa, tường ngăn, mép tường nhô) → hai mép đứng = nét thấy
+            // (ảnh thử 27/11: "mặt cắt không có nét thấy của tường"). Tường đối diện chạy hết bề rộng phòng → mép nằm sau tường cắt, không vẽ.
+            foreach (Wall wall in input.Walls.Where(w => SameLevel(room, w)))
+            {
+                double wy0 = Math.Max(0, Y(wall.BaseElevation));
+                double wy1 = Math.Min(ceiling, wall.Height > 0 ? Y(wall.BaseElevation + wall.Height) : ceiling);
+                if (wy1 - wy0 < SectionCutter.Tol)
+                {
+                    continue;
+                }
+
+                double sMin = double.MaxValue, sMax = double.MinValue;
+                foreach (SectionSolid solid in SectionSolids.FromWallFinished(wall).Where(s => s.Footprint.Count >= 3))
+                {
+                    double near = solid.Footprint.Min(p => (p - linePoint).Dot(n));
+                    if (near < SectionCutter.Tol || near > roomDepth + SectionCutter.Tol)
+                    {
+                        continue; // bị cắt / sau lưng người nhìn / sau mặt tường đối diện
+                    }
+
+                    sMin = Math.Min(sMin, solid.Footprint.Min(p => (p - linePoint).Dot(u)));
+                    sMax = Math.Max(sMax, solid.Footprint.Max(p => (p - linePoint).Dot(u)));
+                }
+
+                foreach (double s in new[] { sMin, sMax })
+                {
+                    if (s > rlo + SectionCutter.Tol && s < rhi - SectionCutter.Tol)
+                    {
+                        view.Lines.Add(new DeployLine(new Segment2(new Vector2(X(s), wy0), new Vector2(X(s), wy1)), DeployStroke.Visible, new DeploySource(SolidKinds.Wall, wall.Id)));
+                    }
                 }
             }
 

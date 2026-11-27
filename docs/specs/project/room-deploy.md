@@ -909,3 +909,16 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   gấp đôi; UNDO 1 về như cũ; ⟳ (vẽ lại tường / cấu kiện / phòng) giữ 1:100. Chưa thử: chữ sàn, đổi khi đang mở Layout (bộ đọc cột / dầm / sàn / phòng chỉ quét không gian
   hiện hành — như ⟳).
 
+## Ghi chú ảnh thử 27/11 (sửa lỗi — không hỏi)
+
+Người dùng: "trích đoạn vệ sinh nét border không cách đều tường chuẩn; mặt cắt chưa chuẩn ở lần bấm triển khai phòng đầu tiên — trục cắt cắt qua cửa nhưng mặt cắt không
+thấy, phải dời trục cắt mới thấy cập nhật; mặt cắt không có nét thấy của tường".
+
+1. **Nét đứt bao phòng cách đều mặt ngoài TỪNG tường**: gốc — mọi cạnh nới bằng tường DÀY NHẤT quanh phòng (`WallMargin`), cạnh giáp tường mỏng bị đẩy xa, tường dày
+   hơn thì nét đứt cắt vào tường. Nay mỗi cạnh nới tới mặt ngoài HOÀN THIỆN (kể cả vữa) của đúng tường giáp cạnh đó + "Cách tường" (Core `DeployWallFaces`,
+   `DeployMarkupRules.BoundaryOutline(…, faces)` / `OffsetEdges`); cạnh không giáp tường → chỉ "Cách tường". Áp cho nét đứt mặt bằng gốc và đường bao / viền mặt bằng
+   phòng triển khai (cùng một đường).
+2. **Mặt cắt luôn cắt qua tâm ký hiệu hướng nhìn**: gốc — chưa dời ký hiệu thì cắt ở giữa chiều sâu phòng, còn ký hiệu tool tự đặt cạnh tag; lần tạo đầu bộ dựng mặt cắt
+   TRƯỚC khi vẽ ký hiệu. Nay tính trước chỗ ký hiệu sẽ đặt (`ViewRenderer.PlannedElev`) và cắt qua đó (cả ô xem trước của bảng); `CutKey` theo chỗ ký hiệu đã vẽ.
+3. **Nét thấy của tường không bị cắt** đứng giữa đường cắt và mặt tường đối diện (tường ngắn cạnh cửa, tường ngăn, mép tường nhô): hai mép đứng, nét thấy, từ sàn tới
+   trần. Tường đối diện chạy hết bề rộng phòng → mép nằm sau tường cắt, không vẽ. Dấu `SourceHash` `|seen2711|cut2711|edge2711` (bộ cũ vẽ lại ở ⟳). Thử F 1081–1083.

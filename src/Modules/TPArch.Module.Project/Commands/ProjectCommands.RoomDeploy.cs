@@ -103,6 +103,11 @@ namespace TPArch.Module.Project.Commands
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
                     RoomDeploySource? read = renderer.ReadDeploySource(target.Deploy, target.Room);
+                    if (read != null && renderer.PlannedElev(target.Deploy, read) is Vector2 elev)
+                    {
+                        read.Input.CutPoint = read.ToModel(elev); // xem trước cắt đúng chỗ ký hiệu hướng nhìn sẽ đặt (27/11)
+                    }
+
                     bool walls = target.IsDraft && !renderer.HasWallsAround(target.Room);
                     return (read, walls);
                 });

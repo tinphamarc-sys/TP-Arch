@@ -224,7 +224,8 @@ namespace TPArch.Module.Project.Services
         internal RoomDeployDrawing BuildDeploy(RoomDeploySource source, RoomDeploy deploy)
         {
             // Chỗ ký hiệu hướng nhìn đã dời: toạ độ thật → toạ độ lưới của bộ (cùng hệ với cạnh phòng — trước 25/11 so lệch hệ → đường cắt kẹp sát mép khi lưới không ở 0,0).
-            source.Input.CutPoint = deploy.Markup.ElevPinned ? source.ToModel(deploy.Markup.Elev) : (Vector2?)null;
+            // Chưa dời → cắt qua chỗ tool SẼ đặt ký hiệu (27/11), không còn cắt giữa phòng trong khi ký hiệu nằm chỗ khác.
+            source.Input.CutPoint = PlannedElev(deploy, source) is Vector2 elev ? source.ToModel(elev) : (Vector2?)null;
             return RoomDeployRules.Build(source.Input, deploy, source.Templates, _settings.PaperTextHeightMm);
         }
 
@@ -1938,7 +1939,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611"); // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711"); // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

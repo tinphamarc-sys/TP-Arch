@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.
 - Mỗi trục lưới giờ là MỘT Polyline (không còn block): kéo grip đầu / thân như cũ; sửa nét bằng lệnh AutoCAD (STRETCH, kéo đỉnh) là lưới đổi theo; bẻ gãy / kéo lệch thì nét giữ đúng hình bạn vẽ.
 - Đổi Mã dự án → block nhóm (vd. KIMTON-MBT1-TRUC) cũng đổi tên theo.
 - Mọi block tool vẽ (kể cả block thư viện) mang Mã dự án thay "TPA" (vd. KIMTON_TRUC_3_…); bản vẽ cũ / đổi Mã dự án → bấm ⟳ là tự đổi tên hết, block riêng của bạn giữ nguyên.
