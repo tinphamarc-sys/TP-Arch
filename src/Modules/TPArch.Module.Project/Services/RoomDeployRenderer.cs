@@ -906,7 +906,7 @@ namespace TPArch.Module.Project.Services
                     ScaleFactors = new Scale3d(symbol.Scale > 0 ? symbol.Scale : 1),
                 };
             }
-            else if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
+            else if (symbol.CustomBlock.Length > 0 && !TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, symbol.CustomBlock).IsNull)
             {
                 // Block người dùng tự vẽ (V4): tâm hình rơi vào chỗ đặt, co giãn theo tỷ lệ bản vẽ, xoay theo phòng.
                 double k = symbol.CustomScale > 0 ? symbol.CustomScale : 1;
@@ -914,7 +914,7 @@ namespace TPArch.Module.Project.Services
                 double s = Math.Sin(symbol.Rotation);
                 Vector2 center = symbol.CustomCenter * k;
                 Vector2 at = symbol.At + o - new Vector2((center.X * c) - (center.Y * s), (center.X * s) + (center.Y * c));
-                reference = new BlockReference(at.ToPoint3d(), table[symbol.CustomBlock]) { Rotation = symbol.Rotation, ScaleFactors = new Scale3d(k) };
+                reference = new BlockReference(at.ToPoint3d(), TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, symbol.CustomBlock)) { Rotation = symbol.Rotation, ScaleFactors = new Scale3d(k) };
             }
             else
             {
@@ -1395,13 +1395,14 @@ namespace TPArch.Module.Project.Services
         {
             const string name = "TPA_TK_CHAM";
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (table.Has(name))
+            ObjectId found = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
+            if (!found.IsNull)
             {
-                return table[name];
+                return found;
             }
 
             table.UpgradeOpen();
-            var block = new BlockTableRecord { Name = name, Comments = "TP-Arch: đầu leader chấm tròn (dùng khi bản vẽ chưa có mũi tên Dot của AutoCAD)." };
+            var block = new BlockTableRecord { Name = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Real(_tr, _db, name), Comments = "TP-Arch: đầu leader chấm tròn (dùng khi bản vẽ chưa có mũi tên Dot của AutoCAD)." };
             ObjectId id = table.Add(block);
             _tr.AddNewlyCreatedDBObject(block, true);
             var dot = new Polyline();

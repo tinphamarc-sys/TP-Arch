@@ -524,4 +524,4 @@ Người dùng: "chuyển nét trục thành pline … tọa độ điểm đặ
   tan(quét / 4); tròn trọn vòng = 2 nửa cung khép kín; `Plinegen` bật).
 - Mọi block trục đặt tại `PlacedGrid.FirstNode()` (nút 1-A, cùng điểm với block neo), xoay theo góc lưới; nội dung block ở toạ độ lưới tính từ nút đó. Dời / xoay
   trục vẫn đo bằng vân tay (`BimPose`), không dựa vào điểm chèn → bản vẽ cũ đổi khi ⟳ / vẽ lại lưới. F 1068–1070.
-- Chờ người dùng chốt: đổi tiền tố `TPA_` của tên block thành mã ký hiệu dự án (hỏi từng câu).
+- Tên block trục / bóng / lưới theo mã dự án: ADR-0023 (người dùng chốt 27/11).

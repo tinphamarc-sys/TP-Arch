@@ -25,11 +25,11 @@ namespace TPArch.Cad.AutoCAD.Grids
             string name = GridBubble.BlockName(textDefinition.Layer);
             ObjectId textLayer = SymbolTables.EnsureLayer(tr, db, textDefinition);
             ObjectId zero = db.LayerZero;
-            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-            if (table.Has(name) && !table[name].IsErased)
+            ObjectId found = ToolBlocks.Find(tr, db, name); // tên theo mã dự án (27/11)
+            if (!found.IsNull)
             {
                 // Đối tác BEDIT xóa mất nét / thuộc tính TEN → vẽ lại phần thiếu vào đúng định nghĩa đó (mọi bóng đang chèn tự hiện lại).
-                var existing = (BlockTableRecord)tr.GetObject(table[name], OpenMode.ForRead);
+                var existing = (BlockTableRecord)tr.GetObject(found, OpenMode.ForRead);
                 bool hasGeometry = false;
                 bool hasName = false;
                 foreach (ObjectId id in existing)

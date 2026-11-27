@@ -279,14 +279,13 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (!table.Has(_project.LevelMarkerBlock))
+            ObjectId symbolId = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, _project.LevelMarkerBlock); // tên theo mã dự án (27/11)
+            if (symbolId.IsNull)
             {
                 Warnings.Add($"Không thấy block ký hiệu cos \"{_project.LevelMarkerBlock}\" — dùng mẫu của tool.");
                 return null;
             }
 
-            ObjectId symbolId = table[_project.LevelMarkerBlock];
             var symbol = (BlockTableRecord)_tr.GetObject(symbolId, OpenMode.ForRead);
             foreach (ObjectId id in symbol)
             {
@@ -365,14 +364,13 @@ namespace TPArch.Module.Project.Services
         /// <summary>Ký hiệu tự vẽ: chèn block thư viện; thuộc tính COS / TEN (nếu có) điền chữ, không có thì đặt chữ cos phía trên.</summary>
         private bool TryAddCustomMark(BlockTableRecord block, Vector2 at, string cos, string levelName, ObjectId layer)
         {
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (!table.Has(_project.LevelMarkerBlock))
+            ObjectId symbolId = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, _project.LevelMarkerBlock); // tên theo mã dự án (27/11)
+            if (symbolId.IsNull)
             {
                 Warnings.Add($"Không thấy block ký hiệu cos \"{_project.LevelMarkerBlock}\" — dùng mẫu của tool.");
                 return false;
             }
 
-            ObjectId symbolId = table[_project.LevelMarkerBlock];
             double s = LevelMarkSymbol.InsertScale(_project.LevelMarkerScale, _settings.DrawingScale);
             var nested = new BlockReference(at.ToPoint3d(), symbolId) { ScaleFactors = new Scale3d(s) };
             Add(block, nested, layer);
@@ -701,6 +699,7 @@ namespace TPArch.Module.Project.Services
 
         public static (int Plans, int Marks) UpdateAll(Transaction tr, Database db, ProjectModel project, ProjectSettings settings, ICollection<string> warnings)
         {
+            ToolBlocks.RenameAll(tr, db); // không cảnh báo (chạy cả trong đồng bộ tự gửi — không in lặp); block tool mang mã dự án (27/11): bản vẽ cũ TPA_… / mã cũ → đổi hết trước khi vẽ lại
             ViewSet set = ViewReader.All(tr, db);
             var renderer = new ViewRenderer(tr, db, settings, project);
             GridSync.RemoveStacked(tr, db, project, settings, set, renderer, warnings); // lưới chồng đúng chỗ nhau (ảnh 23/11) → gộp còn một, trước mọi thứ bám lưới

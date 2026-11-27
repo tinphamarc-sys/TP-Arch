@@ -929,7 +929,7 @@ namespace TPArch.Core.Project
         /// </summary>
         public static bool IsOutdatedBlock(string sourceId, string? blockName)
         {
-            string name = blockName ?? string.Empty;
+            string name = TPArch.Core.Interop.ToolBlockNames.Canonical(blockName ?? string.Empty);
             (string prefix, string[] current) = sourceId == ElevId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation), new[] { ElevBlock.Value })
                 : sourceId == CalloutId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Callout), CalloutBlocks.Value)
                 : (string.Empty, Array.Empty<string>());

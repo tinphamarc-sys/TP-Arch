@@ -345,7 +345,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-                if (block.IsLayout || block.IsAnonymous || !block.Name.StartsWith(GridBubble.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+                if (block.IsLayout || block.IsAnonymous || !TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, GridBubble.BlockPrefix))
                 {
                     continue;
                 }
@@ -392,7 +392,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-                if (block.IsLayout || block.IsAnonymous || !block.Name.StartsWith(GridAxisObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+                if (block.IsLayout || block.IsAnonymous || !TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, GridAxisObjects.BlockPrefix))
                 {
                     continue;
                 }

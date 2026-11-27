@@ -23,7 +23,7 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
-            if (db.Run(tr => ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Has(blockName)))
+            if (db.Run(tr => !TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(tr, db, blockName).IsNull)) // tên theo mã dự án (27/11)
             {
                 return true;
             }
@@ -40,7 +40,7 @@ namespace TPArch.Module.Project.Services
                 {
                     source.ReadDwgFile(file, FileOpenMode.OpenForReadAndAllShare, true, string.Empty);
                     source.CloseInput(true);
-                    db.Insert(blockName, source, true);
+                    db.Insert(db.Run(tr => TPArch.Cad.AutoCAD.Interop.ToolBlocks.Real(tr, db, blockName)), source, true);
                 }
 
                 return true;
@@ -58,7 +58,7 @@ namespace TPArch.Module.Project.Services
             ObjectId blockId = db.Run(tr =>
             {
                 var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForWrite);
-                var block = new BlockTableRecord { Name = blockName, Origin = Point3d.Origin };
+                var block = new BlockTableRecord { Name = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Real(tr, db, blockName), Origin = Point3d.Origin };
                 table.Add(block);
                 tr.AddNewlyCreatedDBObject(block, true);
                 foreach (ObjectId id in entities)

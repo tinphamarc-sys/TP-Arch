@@ -1151,6 +1151,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1068 | Mở bản vẽ có lưới, bấm ⟳ rồi chọn một trục, xem Properties | Loại đối tượng của nét trục trong block (BEDIT hoặc chọn trong block) là Polyline, không còn Line; lưới tròn / trục cong cũng là Polyline có cung |
 | 1069 | Sau 1068: chọn lần lượt trục 1, trục 3, trục B → xem Position X / Y trong Properties | Mọi trục (và block neo lưới) cùng một toạ độ = giao trục 1 × A; lưới xoay → Rotation của block trục = góc lưới |
 | 1070 | Sau 1069: MOVE một trục / kéo grip đầu trục / Ctrl+Z | Như trước: trục dời đúng chỗ, gióng đầu trục vẫn chạy, Ctrl+Z một lần về như cũ (đổi điểm chèn không làm hỏng sửa trục) |
+| 1071 | Tab Dự án: gõ Mã dự án KIMTON → Lưu; bấm ⟳; chọn một trục, một bóng trục, một cửa, một cột → xem tên block (Properties / BEDIT) | Tên bắt đầu KIMTON_ (KIMTON_TRUC_…, KIMTON_BONG_TRUC_…, KIMTON_CUA_…, KIMTON_COT_…), không còn TPA_; Ctrl+Z một lần trả tên cũ |
+| 1072 | Vẽ sẵn vài block riêng tên CAY_TRUC_DAO, GACH_SAN_01 (không chèn), rồi ⟳ | Hai block vẫn còn, tên giữ nguyên |
+| 1073 | Đổi Mã dự án thành KT2 → Lưu | Mọi block tool đổi sang KT2_… ngay; vẽ thêm trục / cửa → block mới mang KT2_; tab Thay đổi không hiện dòng "Block" vì đổi tên |
+| 1074 | Chèn cửa block động / đồ nội thất từ thư viện, ký hiệu cos tự vẽ | Block nạp vào mang mã dự án; chèn lần hai dùng lại đúng block đó (không tạo bản thứ hai) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

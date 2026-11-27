@@ -37,7 +37,7 @@ namespace TPArch.Module.Walls.Services
         {
             foreach (string name in changes.Where(c => !c.InOpenFile && c.Theirs != null).Select(c => c.Theirs!.Block).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (!name.StartsWith(OpeningObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+                if (!TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(name, OpeningObjects.BlockPrefix))
                 {
                     DoorBlocks.Ensure(db, WallsRuntime.Library, name, warnings);
                 }

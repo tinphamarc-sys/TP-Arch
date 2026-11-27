@@ -91,7 +91,7 @@
 | Tag (tường, cửa, phòng) | `TagSymbol`, `TagSymbolSettings` | spec `project/tags-v2.md`, lệnh `TPA_TAG` |
 | Dim tự động | lệnh `TPA_DIM_AUTO` | spec `project/annotations.md` |
 | Block gốc, block nhóm (block tường / hệ trục / vật dụng của tầng) | tên `{DA}-{VITRI}-{NHOM}` (vd. KIMTON-MBT1-TUONG) | ADR-0022, spec `project/room-deploy.md` "Workflow v3" |
-| Mã dự án | `{DA}` trong tên block nhóm | ADR-0022 |
+| Mã dự án | `{DA}` trong tên block nhóm; thay "TPA" trong tên mọi block tool (`ToolBlockNames`) | ADR-0022, ADR-0023 |
 | Tỷ lệ tầng (mỗi tầng một tỷ lệ), hình chính trong khung | `BuildingLevel.Scale`, `LevelScales`, `PlacedGrid.Scale`, `SheetViews.Main`, `PlanSheetContent`, `LevelAnnotationScale`, `LevelScaleFollowers` | spec `project/room-deploy.md` "B6c" |
 | Khổ chuẩn, tỷ lệ chung, mini panel khung tên | `RoomDeploy.DefaultPaper`, `RoomDeployRules.CommonSheet`, lệnh `TPA_SHEET_SETUP` | spec `project/room-deploy.md` "B6" |
 | Block mặt cắt, cho khớp mặt bằng / mặt cắt | block `…-MCA-P1-TUONG` (`viewKind` section), lệnh `TPA_DEPLOY_MATCH` | spec `project/room-deploy.md` "B5" |

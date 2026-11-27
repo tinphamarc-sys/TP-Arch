@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Grids;
+using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -104,9 +107,27 @@ namespace TPArch.Module.Project.Services
             RaiseChanged();
         }
 
-        /// <summary>Ghi khung công trình vào bản vẽ (gọi trong transaction của lệnh).</summary>
-        public static void Write(Transaction tr, Database db, ProjectModel project) =>
+        /// <summary>
+        /// Ghi khung công trình vào bản vẽ (gọi trong transaction của lệnh). Mã dự án đổi → mọi block tool đổi tên theo mã mới ngay trong giao dịch này (người dùng 27/11:
+        /// "các block đổi tên TPA thành mã kí hiệu dự án", tự đổi hết khi đổi Mã dự án).
+        /// </summary>
+        public static void Write(Transaction tr, Database db, ProjectModel project)
+        {
+            ProjectInfo? old = TPArch.Cad.AutoCAD.LevelAnnotationScale.Read(tr, db)?.Info;
+            string before = ToolBlockNames.CodeOf(old);
+            bool changed = project?.Info != null && !string.Equals(before, ToolBlockNames.CodeOf(project.Info), StringComparison.Ordinal);
+            if (changed)
+            {
+                // Nhớ mã cũ trong bản vẽ: block mang mã cũ (bản chép, file đối tác) vẫn được nhận ra, block người dùng thì không.
+                project!.Info.PastCodes = ToolBlockNames.KnownCodes(old).Where(c => !string.Equals(c, ToolBlockNames.CodeOf(project.Info), StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
             EnvelopeStore.WriteNamed(tr, db, ProjectStorage.Key, ProjectStorage.Serializer.Wrap(project));
+            if (changed)
+            {
+                ToolBlocks.RenameAll(tr, db);
+            }
+        }
 
         public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
@@ -136,7 +157,9 @@ namespace TPArch.Module.Project.Services
             try
             {
                 DataEnvelope? envelope = doc.ReadOnly(tr => EnvelopeStore.ReadNamed(tr, doc.Database, ProjectStorage.Key));
-                return ProjectStorage.IsProject(envelope) ? ProjectStorage.Serializer.Unwrap(envelope!) : null;
+                ProjectModel? stored = ProjectStorage.IsProject(envelope) ? ProjectStorage.Serializer.Unwrap(envelope!) : null;
+                ToolBlockNames.Remember(ToolBlockNames.KnownCodes(stored?.Info)); // tên block theo mã dự án (27/11)
+                return stored;
             }
             catch (InvalidDataException ex)
             {
@@ -166,6 +189,11 @@ namespace TPArch.Module.Project.Services
 
         private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
         {
+            if (e.Document != null)
+            {
+                ReadStored(e.Document); // nhớ mã dự án của bản vẽ (nhận ra block tool theo mã — 27/11)
+            }
+
             Pending = null;
             RaiseChanged();
         }

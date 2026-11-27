@@ -112,11 +112,11 @@ namespace TPArch.Module.Sheets.Services
         private ObjectId EnsureSheetBlock(SheetFrame sheet)
         {
             string name = SheetObjects.BlockName(sheet);
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (table.Has(name) && !table[name].IsErased)
+            ObjectId found = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
+            if (!found.IsNull)
             {
-                Unlock(table[name]); // block khung vẽ trước 24/11: ô khóa vị trí → mở để dời được
-                return table[name];
+                Unlock(found); // block khung vẽ trước 24/11: ô khóa vị trí → mở để dời được
+                return found;
             }
 
             ObjectId blockId = ToolBlocks.Create(_tr, _db, name, "TP-Arch: khung bản vẽ cỡ giấy, Scale = tỷ lệ (thuộc tính khung tên — dữ liệu BIM trên block reference)");

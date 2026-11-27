@@ -77,12 +77,13 @@ namespace TPArch.Cad.AutoCAD.Interop
                 return null;
             }
 
-            if (_blocks.TryGetValue(key, out string? kind))
+            if (_blocks.TryGetValue(key, out string? kind) || _blocks.TryGetValue(ToolBlockNames.Canonical(key), out kind))
             {
-                return kind;
+                return kind; // block thư viện mang mã dự án (27/11) → tra theo tên gốc
             }
 
-            return _prefixes.FirstOrDefault(p => key.StartsWith(p.Prefix, StringComparison.OrdinalIgnoreCase)).Kind;
+            string canonical = ToolBlockNames.Canonical(key);
+            return _prefixes.FirstOrDefault(p => canonical.StartsWith(p.Prefix, StringComparison.OrdinalIgnoreCase)).Kind;
         }
 
         public string? KindOfLayer(string? layer) =>

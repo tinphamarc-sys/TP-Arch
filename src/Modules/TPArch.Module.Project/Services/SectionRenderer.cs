@@ -93,7 +93,7 @@ namespace TPArch.Module.Project.Services
             }
 
             var block = (BlockTableRecord)_tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            return block.IsAnonymous || block.Name.StartsWith(SymbolObjects.SectionCutPrefix, StringComparison.OrdinalIgnoreCase);
+            return block.IsAnonymous || TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, SymbolObjects.SectionCutPrefix);
         }
 
         /// <summary>Đổi kiểu ký hiệu: chiều dài thật + phía nhìn (khung block) → reference mới cùng vị trí / góc / dấu tỷ lệ / layer / không gian.</summary>

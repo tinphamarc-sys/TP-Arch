@@ -22,7 +22,7 @@ namespace TPArch.Core.Interior
         public static Furniture? FromBlock(string? blockName, IReadOnlyDictionary<string, string>? attributes, double width, double depth,
             string? libraryFile = null)
         {
-            string name = (blockName ?? string.Empty).Trim();
+            string name = ToolBlockNames.Canonical((blockName ?? string.Empty).Trim()); // tên theo mã dự án (27/11) → tên gốc
             if (name.Length == 0)
             {
                 return null;
@@ -69,7 +69,7 @@ namespace TPArch.Core.Interior
             width = 0;
             depth = 0;
             const string prefix = "TPA_NT_";
-            string name = blockName ?? string.Empty;
+            string name = ToolBlockNames.Canonical(blockName ?? string.Empty);
             if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || name.StartsWith(FilePrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return false;

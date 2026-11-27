@@ -23,6 +23,168 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         private static bool CreatedIn(Transaction tr, ObjectId id) => Created.TryGetValue(tr, out HashSet<ObjectId>? made) && made.Contains(id);
 
+        /// <summary>Mã dự án dùng trong tên block, đọc một lần mỗi giao dịch (đổi Mã dự án → <see cref="RenameAll"/> đặt lại).</summary>
+        private static readonly ConditionalWeakTable<Transaction, CodeSlot> Codes = new ConditionalWeakTable<Transaction, CodeSlot>();
+
+        private sealed class CodeSlot
+        {
+            public List<string>? Known; // [0] = mã hiện tại, sau đó mã cũ
+        }
+
+        private static List<string> KnownCodes(Transaction tr, Database db)
+        {
+            CodeSlot slot = Codes.GetValue(tr, _ => new CodeSlot());
+            if (slot.Known is null)
+            {
+                slot.Known = ToolBlockNames.KnownCodes(LevelAnnotationScale.Read(tr, db)?.Info);
+                ToolBlockNames.Remember(slot.Known); // nhận ra block mang mã hiện tại / mã cũ, không nhận nhầm block người dùng
+            }
+
+            return slot.Known;
+        }
+
+        /// <summary>
+        /// Mã dự án của bản vẽ cho tên block (người dùng 27/11: block tool mang mã ký hiệu dự án thay "TPA" — <see cref="ToolBlockNames"/>): ô Mã dự án / rút từ tên / "DA".
+        /// </summary>
+        public static string Code(Transaction tr, Database db) => KnownCodes(tr, db)[0];
+
+        /// <summary>Tên gốc <c>TPA_…</c> → tên block trên bản vẽ này (mã dự án). Tên khác giữ nguyên.</summary>
+        public static string Real(Transaction tr, Database db, string name) => ToolBlockNames.Apply(name, Code(tr, db));
+
+        /// <summary>Tên block trên bản vẽ (mã bất kỳ) là block tool loại <paramref name="prefix"/> (tiền tố gốc, vd. <c>TPA_TRUC_</c>).</summary>
+        public static bool Is(string? name, string prefix) => ToolBlockNames.HasPrefix(name, prefix);
+
+        /// <summary>
+        /// Định nghĩa block theo tên gốc <paramref name="name"/>: tên theo mã dự án, chưa có thì tên cũ <c>TPA_…</c> / mã cũ đã biết (bản vẽ chưa ⟳ đổi tên); không có / đã
+        /// xóa → <see cref="ObjectId.Null"/>.
+        /// </summary>
+        public static ObjectId Find(Transaction tr, Database db, string name)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                return ObjectId.Null;
+            }
+
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (string candidate in new[] { Real(tr, db, name), name })
+            {
+                if (table.Has(candidate) && !table[candidate].IsErased)
+                {
+                    return table[candidate];
+                }
+            }
+
+            string canonical = ToolBlockNames.Canonical(name);
+            if (!ToolBlockNames.IsTool(canonical))
+            {
+                return ObjectId.Null;
+            }
+
+            // Mã cũ của dự án (chưa ⟳ sau khi đổi Mã dự án) — chỉ các mã đã lưu, không dò cả bảng block.
+            foreach (string code in KnownCodes(tr, db))
+            {
+                string candidate = ToolBlockNames.Apply(canonical, code);
+                if (table.Has(candidate) && !table[candidate].IsErased)
+                {
+                    return table[candidate];
+                }
+            }
+
+            if (!string.Equals(canonical, name, StringComparison.OrdinalIgnoreCase) && table.Has(canonical) && !table[canonical].IsErased)
+            {
+                return table[canonical];
+            }
+
+            return ObjectId.Null;
+        }
+
+        private static bool Editing()
+        {
+            try
+            {
+                object editor = Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("BLOCKEDITOR");
+                object refedit = Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("REFEDITNAME");
+                return Convert.ToInt32(editor, CultureInfo.InvariantCulture) != 0 || !string.IsNullOrEmpty(refedit as string);
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Block tool vừa nạp / chép từ file khác (tên TPA_… hoặc mã khác) → đổi tên theo mã dự án của bản vẽ này (tên mới đã có → giữ). Trả id.</summary>
+        public static ObjectId Normalize(Transaction tr, Database db, ObjectId blockId)
+        {
+            if (blockId.IsNull || blockId.IsErased || !(tr.GetObject(blockId, OpenMode.ForRead) is BlockTableRecord block) || block.IsLayout || block.IsAnonymous)
+            {
+                return blockId;
+            }
+
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            if (ToolBlockNames.Renamed(block.Name, Code(tr, db)) is string target && !(table.Has(target) && !table[target].IsErased))
+            {
+                block.UpgradeOpen();
+                block.Name = target;
+            }
+
+            return blockId;
+        }
+
+        /// <summary>
+        /// Đổi tên MỌI block tool sang mã dự án hiện tại (người dùng 27/11: tự đổi hết khi ⟳ / đổi Mã dự án) — cả tên <c>TPA_…</c> cũ lẫn mã cũ. Tên mới đã có block khác
+        /// dùng → giữ tên cũ (ghi vào <paramref name="warnings"/>). Trả số block đã đổi. Gọi trong giao dịch ghi.
+        /// </summary>
+        public static int RenameAll(Transaction tr, Database db, ICollection<string>? warnings = null)
+        {
+            if (Editing())
+            {
+                return 0; // đang BEDIT / REFEDIT: không đổi tên block đang mở — ⟳ sau làm
+            }
+
+            if (Codes.TryGetValue(tr, out CodeSlot? slot))
+            {
+                slot.Known = null; // Mã dự án có thể vừa đổi trong giao dịch này
+            }
+
+            string code = Code(tr, db);
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            var plan = new List<(ObjectId Id, string Name)>();
+            foreach (ObjectId id in table)
+            {
+                if (id.IsErased)
+                {
+                    continue;
+                }
+
+                var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (block.IsLayout || block.IsAnonymous || block.IsFromExternalReference || block.IsDependent)
+                {
+                    continue;
+                }
+
+                if (ToolBlockNames.Renamed(block.Name, code) is string target)
+                {
+                    plan.Add((id, target));
+                }
+            }
+
+            int renamed = 0;
+            foreach ((ObjectId id, string target) in plan)
+            {
+                if (table.Has(target) && !table[target].IsErased)
+                {
+                    warnings?.Add("Không đổi tên block sang " + target + ": tên đã có block khác dùng.");
+                    continue;
+                }
+
+                var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForWrite);
+                block.Name = target;
+                renamed++;
+            }
+
+            return renamed;
+        }
+
         public static int CountLiveReferences(BlockTableRecord block) =>
             block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
 
@@ -50,6 +212,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static string FreeName(Transaction tr, Database db, string name, ObjectId self)
         {
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            name = Real(tr, db, name); // tên gốc TPA_… → mã dự án (27/11)
             string candidate = name;
             for (int i = 2; table.Has(candidate); i++)
             {
@@ -83,7 +246,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         {
             var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
             int users = ignoreNestedCopies ? CountTopLevelReferences(tr, block) : CountLiveReferences(block);
-            if (users > 1 || block.IsAnonymous || !block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            if (users > 1 || block.IsAnonymous || !Is(block.Name, prefix))
             {
                 ObjectId oldId = block.ObjectId;
                 reference.BlockTableRecord = Create(tr, db, name, comment);
@@ -97,7 +260,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 tr.GetObject(id, OpenMode.ForWrite, false, true).Erase();
             }
 
-            if (!string.Equals(block.Name, name, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(block.Name, Real(tr, db, name), StringComparison.OrdinalIgnoreCase))
             {
                 block.Name = FreeName(tr, db, name, block.ObjectId);
             }
@@ -114,7 +277,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-            if (!CreatedIn(tr, blockId) && (block.IsAnonymous || block.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
+            if (!CreatedIn(tr, blockId) && (block.IsAnonymous || Is(block.Name, prefix)) && CountLiveReferences(block) == 0)
             {
                 block.UpgradeOpen();
                 block.Erase();
@@ -133,7 +296,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                if (!CreatedIn(tr, id) && prefixes.Any(p => block.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)) && CountLiveReferences(block) == 0)
+                if (!CreatedIn(tr, id) && prefixes.Any(p => Is(block.Name, p)) && CountLiveReferences(block) == 0)
                 {
                     block.UpgradeOpen();
                     block.Erase();

@@ -217,7 +217,8 @@ tool đọc lại thay đổi, chuẩn hóa về BIM, liệt kê ở tab Thay đ
 4. KHÔNG ghi đè im lặng sửa của đối tác. Người dùng chọn file đối tác gửi lại → tool so 3 chiều (gốc / đối tác / file đang mở) →
    bảng thay đổi: áp từng mục / áp hết. Xung đột → cảnh báo, không áp. Mỗi mục một giao dịch, lỗi thì hoàn tác; không bao giờ để file
    hoặc đối tượng mất thông tin BIM.
-5. Tên block, layer, thuộc tính: chữ không dấu theo ⚙ Tiêu chuẩn; lời nhắc thuộc tính tiếng Việt có dấu.
+5. Tên block, layer, thuộc tính: chữ không dấu theo ⚙ Tiêu chuẩn; lời nhắc thuộc tính tiếng Việt có dấu. Tên block tool mang MÃ DỰ ÁN thay "TPA" (27/11, ADR-0023):
+   code viết tên gốc `TPA_<loại>_…`, tạo / tìm / nhận block chỉ qua `ToolBlocks.Create` / `Real` / `Find` / `Is` (loại mới → thêm vào `ToolBlockNames.Kinds`).
 6. Thư viện = DWG block (block động vẽ bằng Block Editor — .NET API không tạo được tham số động) + file ánh xạ thông số.
 7. Mọi đối tượng đang có được nâng cấp theo chuẩn này ngay (chặng I1 → I8, trước G1b). Mỗi đối tượng tool vẽ phải được **đóng vân tay**
    (`TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp`).

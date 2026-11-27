@@ -225,10 +225,10 @@ namespace TPArch.Module.Components.Services
             string hatch = material is null ? "-" : material.Hatch + "@" + scale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             string style = _settings.GetLayer(LayerIds.Column).Layer + "|" + _settings.GetLayer(LayerIds.WallHatch).Layer + "|" + hatch;
             string name = ComponentObjects.ColumnBlockName(column, code, style);
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (table.Has(name) && !table[name].IsErased)
+            ObjectId found = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
+            if (!found.IsNull)
             {
-                return table[name];
+                return found;
             }
 
             ObjectId blockId = ComponentBlocks.Create(_tr, _db, name, "TP-Arch: cột (block có thuộc tính — dữ liệu BIM trên block reference)");

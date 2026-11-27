@@ -13,8 +13,15 @@ Nhánh `claude/truc-pline-ma-du-an` (từ `main` sau PR #57, bản 0.3.4).
 - Block trục đặt tại `PlacedGrid.FirstNode()` (1-A, như block neo), xoay theo góc lưới (`PlaceAxis`); sửa trục vẫn đo bằng vân tay nên không ảnh hưởng đồng bộ.
 - Mục thử F 1068–1070; spec grid-v2 mục "Nét trục = pline".
 
+## Tên block theo mã dự án (người dùng chốt 2 câu: mọi block kể cả thư viện; tự đổi tên hết)
+
+- Core `Interop/ToolBlockNames` (+ test), `ProjectInfo.PastCodes`; Cad `ToolBlocks.Code / Real / Find / Is / Normalize / RenameAll`; ~30 file chuyển sang dùng chúng (tạo, tìm,
+  nhận block; bộ quét đối tác; nhận nuôi; thư viện cửa / đồ / ký hiệu cos). Đổi tên hết ở `ViewRenderer.UpdateAll` (⟳) và `ProjectService.Write` khi Mã dự án đổi. ADR-0023.
+- Bộ soát cad-api-reviewer: bản đầu nhận MỌI mã → sẽ đổi tên / XÓA block người dùng (`CAY_TRUC_DAO`…) — sửa: chỉ `TPA` + mã đã biết; mã có `_` → `-`; `AlreadyMine`,
+  `FurnitureAdopter`, `DoorBlocks.BlockFile` theo tên gốc; không cảnh báo lặp; không đổi tên lúc BEDIT / REFEDIT; bỏ dò cả bảng block. Tự thấy thêm: lưu dự án lần đầu →
+  mã mặc định DA thành mã cũ.
+
 ## Chưa làm / chờ người dùng
 
-- Đổi tiền tố `TPA_` của tên block → mã ký hiệu dự án: ~80 chỗ trong code nhận block theo tiền tố tên (bộ quét đối tác, dọn block, đồng bộ…) → chức năng mới, hỏi
-  người dùng từng câu (AGENTS.md) trước khi làm.
-- Chưa thử trong AutoCAD.
+- Block nhóm `{DA}-{VITRI}-{NHOM}` chưa tự đổi tên khi đổi Mã dự án.
+- Chưa thử trong AutoCAD: F 1068–1074.

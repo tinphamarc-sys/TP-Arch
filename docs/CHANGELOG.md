@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Mọi block tool vẽ (kể cả block thư viện) mang Mã dự án thay "TPA" (vd. KIMTON_TRUC_3_…); bản vẽ cũ / đổi Mã dự án → bấm ⟳ là tự đổi tên hết, block riêng của bạn giữ nguyên.
 - Nét trục lưới nay là Polyline (trục cong / lưới tròn là Polyline có cung); mọi block trục đặt tại giao trục 1 × A như block lưới.
 
 ## 0.3.4 — 2026-11-26

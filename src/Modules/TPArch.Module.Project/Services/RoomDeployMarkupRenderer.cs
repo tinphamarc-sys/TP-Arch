@@ -409,7 +409,7 @@ namespace TPArch.Module.Project.Services
 
             ObjectId recordId = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
             var record = (BlockTableRecord)_tr.GetObject(recordId, OpenMode.ForRead);
-            return string.Equals(record.Name, block, StringComparison.OrdinalIgnoreCase) ? MarkupItem(markup, kind) : null;
+            return TPArch.Core.Interop.ToolBlockNames.Same(record.Name, block) ? MarkupItem(markup, kind) : null; // tên theo mã dự án (27/11)
         }
 
         /// <summary>Tâm hình của ký hiệu (mẫu của tool: điểm chèn; block tự vẽ: điểm chèn + tâm hình đã xoay / co giãn).</summary>
