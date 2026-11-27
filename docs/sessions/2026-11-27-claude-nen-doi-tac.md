@@ -22,6 +22,7 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   NOD bằng LISP, lệnh qua .scr, ảnh qua -PLOT PNG, dòng lệnh qua UI Automation / LOGFILE). Thử: P1 dò, P2 bấm góc, ⟳ không đổi gì. Sửa 4 lỗi (ghi ở spec "Ghi chú N1").
   `tools/thu-song-song.ps1` thêm `-Background` (AutoCAD thử mở thu nhỏ). Giữa chừng người dùng mở AutoCAD của họ → AI ngừng dùng COM (bám nhầm được), chỉ dùng script.
 - Chưa tự thử: bảng chiều cao (cửa sổ WPF), sửa nét đối tác rồi ⟳ (F 1094).
+- Lượt 6: người dùng thử, gửi 2 ảnh (đường bao gấp khúc / cắt vào tường → muốn thẳng, bao trọn tường ngoài) + muốn nét đứt sáng khi chọn phòng, nét sáng khi chỉ layer — đã làm (spec câu 9–11). AI thử bằng chuột / phím thật (SendInput) trên AutoCAD thử nửa phải màn hình; tìm + sửa lỗi viền văng xa do nắn cạnh xiên. 1521 test, build 2021 + 2025. F 1095–1098.
 
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1094 trên bản chép của "File doi tac test.dwg".

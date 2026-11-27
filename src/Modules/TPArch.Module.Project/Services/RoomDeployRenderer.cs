@@ -1699,9 +1699,10 @@ namespace TPArch.Module.Project.Services
             double minY = boundary.Min(p => p.Y) - reach;
             double maxY = boundary.Max(p => p.Y) + reach;
             List<Wall> allWalls = ReadWorldWalls();
+            var outlineWalls = new List<Wall>();
             if (deploy.PartnerBase)
             {
-                allWalls.AddRange(PartnerWalls(source, world)); // nền đối tác: tường ngầm suy từ biên phòng + nét đối tác (không vẽ lên nền)
+                allWalls.AddRange(PartnerWalls(source, world, outlineWalls)); // nền đối tác: tường ngầm suy từ biên phòng + nét đối tác (không vẽ lên nền)
             }
 
             // Xét cả ĐOẠN tường, không chỉ đỉnh (ảnh thử 27/11: tường bao dài chạy sát phòng nhưng đỉnh ở góc nhà bị bỏ → nét đứt cắt vào tường, mặt cắt thiếu tường).
@@ -1741,6 +1742,16 @@ namespace TPArch.Module.Project.Services
                 UpperLevelName = level is null ? string.Empty : ProjectRules.Above(_project, level)?.Name ?? string.Empty,
                 GroupBlocks = source.GroupBlocks.Keys.ToList(),
                 PartnerBase = source.Partner != null,
+                OutlineWalls = outlineWalls.Select(w =>
+                {
+                    Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(w));
+                    if (grid != null)
+                    {
+                        WallTransform.Apply(copy, source.ToModel, mirrored: false);
+                    }
+
+                    return copy;
+                }).ToList(),
                 MarkupScale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100, // = RoomDeployMarkupRenderer.MarkupScale (nét đứt mặt bằng gốc)
                 ElevItem = DrawingElevItemOrShared(deploy.Markup), // ký hiệu hướng nhìn giống mặt bằng gốc, hoặc mẫu riêng "Chỉ bản vẽ này" (24/11)
             };
@@ -1754,7 +1765,7 @@ namespace TPArch.Module.Project.Services
         /// Nền đối tác (27/11): đọc nét đối tác (layer đã chỉ) → tường ngầm mỗi cạnh biên phòng, bề dày đo từ nét song song; cao theo tầng của phòng. Ghi thiết lập + dấu
         /// nội dung vào <paramref name="source"/> (dấu vào dấu nguồn — đối tác sửa nét → bộ vẽ lại).
         /// </summary>
-        private List<Wall> PartnerWalls(RoomDeploySource source, Room world)
+        private List<Wall> PartnerWalls(RoomDeploySource source, Room world, List<Wall> outline)
         {
             PartnerBaseSettings settings = PartnerBaseStore.Read(_tr, _db);
             PartnerBaseReader scan = PartnerBaseReader.Scan(_tr, _db, settings);
@@ -1765,9 +1776,20 @@ namespace TPArch.Module.Project.Services
             BuildingLevel? level = _project.Levels.FirstOrDefault(l => l.Id == world.LevelId);
             double bottom = level?.Elevation ?? world.LevelElevation;
             double height = level is null ? 3000 : ProjectRules.WallHeight(_project, level) ?? ProjectRules.ToLevelSettings(_project, level).UpperSlabElevation - bottom;
-            // Cạnh dọc mặt cột (gờ cột) cũng là mặt tường — xét cả đường bao cột.
+            // Cạnh dọc mặt cột (gờ cột) cũng là mặt tường — xét cả đường bao cột. Bề dày tường (dim, mặt cắt) = chuỗi nét tường; đường bao = chuỗi cả nét cột (bao trọn cột — 27/11).
             List<Segment2> faces = scan.Outline.Walls.Concat(scan.Outline.Columns.SelectMany(c => Polyline2.Segments(c, true))).ToList();
             List<Wall> walls = PartnerRooms.Walls(world.Id, world.Points, faces, settings.FallbackThickness, world.LevelId ?? string.Empty);
+            foreach (Wall wall in walls)
+            {
+                var a = new Vector2(wall.Path[0].X, wall.Path[0].Y);
+                var b = new Vector2(wall.Path[1].X, wall.Path[1].Y);
+                if (PartnerRooms.Thickness(a, b, scan.Outline.Walls) is double core)
+                {
+                    wall.Thickness = core; // mặt cột nhô không làm tường dày lên
+                }
+            }
+
+            outline.AddRange(PartnerRooms.OutlineWalls(walls, faces));
             foreach (Wall wall in walls)
             {
                 wall.BaseElevation = bottom;

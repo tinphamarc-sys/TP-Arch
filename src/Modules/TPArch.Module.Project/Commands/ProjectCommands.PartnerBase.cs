@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -99,15 +99,18 @@ namespace TPArch.Module.Project.Commands
             partner.ColumnLayers.Clear();
             partner.OpeningLayers.Clear();
             ed.WriteMessage("\nTP-Arch: nền đối tác — chỉ layer một lần cho bản vẽ này (gõ N lúc bấm phòng để chỉ lại).");
-            if (!PickLayers(ed, db, "\nBấm một nét tường của đối tác (Enter = xong): ", partner.WallLayers, false) || partner.WallLayers.Count == 0)
+            using (var lit = new TransientPreview()) // nét của layer vừa chỉ sáng lên (người dùng 27/11: biết đã bắt đúng nét)
             {
-                return false;
-            }
+                if (!PickLayers(ed, db, "\nBấm một nét tường của đối tác (Enter = xong): ", partner.WallLayers, false, lit, WallLit) || partner.WallLayers.Count == 0)
+                {
+                    return false;
+                }
 
-            if (!PickLayers(ed, db, "\nBấm một nét cột (Enter = không có / xong): ", partner.ColumnLayers, false)
-                || !PickLayers(ed, db, "\nBấm một cửa đi hoặc cửa sổ (Enter = xong): ", partner.OpeningLayers, true, partner.WallLayers))
-            {
-                return false;
+                if (!PickLayers(ed, db, "\nBấm một nét cột (Enter = không có / xong): ", partner.ColumnLayers, false, lit, ColumnLit)
+                    || !PickLayers(ed, db, "\nBấm một cửa đi hoặc cửa sổ (Enter = xong): ", partner.OpeningLayers, true, lit, OpeningLit, partner.WallLayers))
+                {
+                    return false;
+                }
             }
 
             db.Run(tr => PartnerBaseStore.Write(tr, db, partner));
@@ -118,7 +121,8 @@ namespace TPArch.Module.Project.Commands
         }
 
         /// <summary>Bấm lặp tới Enter; mỗi lần thêm layer hiệu dụng. <paramref name="block"/>: lấy layer của BLOCK chứa nét (cửa). false = Esc.</summary>
-        private static bool PickLayers(Editor ed, Database db, string message, List<string> layers, bool block, List<string>? notThese = null)
+        private static bool PickLayers(Editor ed, Database db, string message, List<string> layers, bool block, TransientPreview lit, short color,
+            List<string>? notThese = null)
         {
             while (true)
             {
@@ -155,9 +159,74 @@ namespace TPArch.Module.Project.Commands
                 if (!PartnerBaseSettings.Contains(layers, layer))
                 {
                     layers.Add(layer);
+                    int count = LightLayer(db, lit, layer, block, color);
+                    ed.WriteMessage($"\nTP-Arch: layer {layer} — {count} " + (block ? "ô cửa" : "nét") + " sáng lên.");
+                    continue;
                 }
 
-                ed.WriteMessage($"\nTP-Arch: layer {layer}.");
+                ed.WriteMessage($"\nTP-Arch: layer {layer} (đã chọn).");
+            }
+        }
+
+        private const short WallLit = 2;    // vàng (nét tường file đối tác hay để xanh lơ)
+        private const short ColumnLit = 6;  // tím sáng
+        private const short OpeningLit = 3; // xanh lá
+
+        /// <summary>Làm sáng mọi nét của layer vừa chỉ (tường / cột: nét; cửa: khung ô cửa) — quét như lúc dò phòng. Trả số nét / ô.</summary>
+        private static int LightLayer(Database db, TransientPreview lit, string layer, bool block, short color)
+        {
+            var probe = new PartnerBaseSettings();
+            (block ? probe.OpeningLayers : probe.WallLayers).Add(layer);
+            PartnerOutline outline = db.Run(tr => PartnerBaseReader.Scan(tr, db, probe).Outline);
+            if (block)
+            {
+                foreach (PartnerOpening opening in outline.Openings)
+                {
+                    AddLit(db, lit, Polyline2.Segments(opening.Corners, true), color, dashed: false);
+                }
+
+                return outline.Openings.Count;
+            }
+
+            AddLit(db, lit, outline.Walls, color, dashed: false);
+            return outline.Walls.Count;
+        }
+
+        /// <summary>Nét tạm SÁNG: dày theo cỡ điểm ảnh màn hình, nét liền hoặc nét đứt (tự chia — không theo linetype của layer hiện hành).</summary>
+        private static void AddLit(Database db, TransientPreview preview, IEnumerable<Segment2> segments, short color, bool dashed)
+        {
+            double pixel = PixelSize();
+            ObjectId continuous = db.ContinuousLinetype;
+            foreach (Segment2 segment in segments)
+            {
+                IEnumerable<Segment2> pieces = dashed
+                    ? Dashes.Split(new[] { segment.Start, segment.End }, false, pixel * 14, pixel * 7)
+                    : new[] { segment };
+                foreach (Segment2 piece in pieces)
+                {
+                    var line = new Polyline();
+                    line.AddVertexAt(0, new Point2d(piece.Start.X, piece.Start.Y), 0, 0, 0);
+                    line.AddVertexAt(1, new Point2d(piece.End.X, piece.End.Y), 0, 0, 0);
+                    line.SetDatabaseDefaults(db);
+                    line.LinetypeId = continuous;
+                    line.ConstantWidth = pixel * 2;
+                    preview.Add(line, color);
+                }
+            }
+        }
+
+        /// <summary>Cỡ một điểm ảnh (đơn vị bản vẽ) của khung nhìn hiện hành.</summary>
+        private static double PixelSize()
+        {
+            try
+            {
+                double view = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), System.Globalization.CultureInfo.InvariantCulture);
+                var screen = (Point2d)AcApp.GetSystemVariable("SCREENSIZE");
+                return view / Math.Max(1, screen.Y);
+            }
+            catch (System.Exception)
+            {
+                return 10;
             }
         }
 
@@ -170,7 +239,7 @@ namespace TPArch.Module.Project.Commands
             {
                 using (var preview = new TransientPreview())
                 {
-                    preview.Add(EntityFactory.CreatePolyline(found, true), TransientPreview.TentativeColor);
+                    AddLit(ed.Document.Database, preview, Polyline2.Segments(found, true), TransientPreview.TentativeColor, dashed: true); // nét đứt sáng (người dùng 27/11)
                     var ask = new PromptKeywordOptions("\nVùng phòng (Enter = nhận)") { AllowNone = true, AppendKeywordsToMessage = true };
                     ask.Keywords.Add(KeywordAccept, "N", "Nhận (N)");
                     ask.Keywords.Add(KeywordCorners, "G", "Bấm góc (G)");
@@ -227,7 +296,7 @@ namespace TPArch.Module.Project.Commands
                     preview.Clear();
                     if (corners.Count >= 2)
                     {
-                        preview.Add(EntityFactory.CreatePolyline(corners, corners.Count >= 3), TransientPreview.TentativeColor);
+                        AddLit(ed.Document.Database, preview, Polyline2.Segments(corners, corners.Count >= 3), TransientPreview.TentativeColor, dashed: true);
                     }
                 }
             }

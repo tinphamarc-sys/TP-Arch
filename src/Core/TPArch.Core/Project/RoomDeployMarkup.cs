@@ -869,11 +869,162 @@ namespace TPArch.Core.Project
             List<Vector2> ccw = CounterClockwise(room);
             if (faces != null && !faces.IsEmpty && ccw.Count >= 3)
             {
-                return OffsetEdges(ccw, faces.Margins(ccw).Select(m => m + Math.Max(0, offset)).ToList());
+                return Straighten(OffsetEdges(ccw, faces.Margins(ccw).Select(m => m + Math.Max(0, offset)).ToList()));
             }
 
             double distance = Math.Max(0, wallMargin) + Math.Max(0, offset);
-            return distance > Tolerance.Length && ccw.Count >= 3 ? Polyline2.Offset(ccw, true, -distance, distance * 4) : ccw;
+            return distance > Tolerance.Length && ccw.Count >= 3 ? Straighten(Polyline2.Offset(ccw, true, -distance, distance * 4)) : ccw;
+        }
+
+        /// <summary>Bậc nhỏ hơn số này (mm) trên đường bao bị nắn thẳng ra ngoài (27/11).</summary>
+        public const double OutlineJog = 500;
+
+        /// <summary>Cạnh lệch khỏi phương chính không quá số này (độ) được kéo thẳng (27/11 — tường ngoài xiên nhẹ).</summary>
+        public const double OutlineSlantDegrees = 10;
+
+        /// <summary>
+        /// Nắn đường bao (người dùng 27/11, kèm ảnh: "nét bao đang bị gấp khúc… tool nên tự động dời nét bao ra thêm để bao trọn hết các tường bên ngoài"): đa giác ngược chiều kim
+        /// → (1) cạnh hơi xiên so với phương chính (≤ <see cref="OutlineSlantDegrees"/>) thành thẳng theo phương chính, đặt ở đầu XA nhất ra ngoài; (2) bậc ngắn
+        /// (&lt; <see cref="OutlineJog"/>) giữa hai cạnh song song cùng chiều → đẩy cạnh phía trong ra ngang cạnh phía ngoài. Không bao giờ thu đường bao vào trong.
+        /// </summary>
+        public static List<Vector2> Straighten(IReadOnlyList<Vector2> outline)
+        {
+            List<Vector2> pts = Components.RegionFinder.Simplify(CounterClockwise(outline));
+            if (pts.Count < 4)
+            {
+                return pts;
+            }
+
+            List<Vector2> original = pts.ToList();
+
+            double axis = MainAxis(pts);
+            double slantLimit = OutlineSlantDegrees * Math.PI / 180;
+            for (int guard = 0; guard < 200; guard++)
+            {
+                bool changed = false;
+                int n = pts.Count;
+                for (int i = 0; i < n && !changed; i++)
+                {
+                    Vector2 a = pts[i], b = pts[(i + 1) % n];
+                    Vector2 d = b - a;
+                    if (d.Length < Tolerance.Length)
+                    {
+                        continue;
+                    }
+
+                    // (1) cạnh hơi xiên → thẳng theo phương chính, ở đầu xa nhất ra ngoài.
+                    double rel = Math.Atan2(d.Y, d.X) - axis;
+                    double quarter = Math.PI / 2;
+                    double snapped = Math.Round(rel / quarter) * quarter;
+                    double dev = Math.Abs(rel - snapped);
+                    if (dev > 1e-6 && dev <= slantLimit)
+                    {
+                        var dir = new Vector2(Math.Cos(axis + snapped), Math.Sin(axis + snapped));
+                        var normal = new Vector2(dir.Y, -dir.X); // ngoài = bên phải
+                        double offset = Math.Max(a.Dot(normal), b.Dot(normal));
+                        Vector2 prev = pts[(i - 1 + n) % n], next = pts[(i + 2) % n];
+                        if (OnLine(prev, a, normal, offset) is Vector2 na && OnLine(next, b, normal, offset) is Vector2 nb)
+                        {
+                            pts[i] = na;
+                            pts[(i + 1) % n] = nb;
+                            changed = true;
+                            continue;
+                        }
+                    }
+
+                    // (2) bậc ngắn giữa hai cạnh song song cùng chiều → đẩy cạnh trong ra.
+                    if (d.Length >= OutlineJog)
+                    {
+                        continue;
+                    }
+
+                    int ip = (i - 1 + n) % n, inx = (i + 1) % n;
+                    Vector2 pa = pts[ip], pb = pts[i], na2 = pts[inx], nb2 = pts[(i + 2) % n];
+                    Vector2 up = pb - pa, un = nb2 - na2;
+                    if (up.Length < Tolerance.Length || un.Length < Tolerance.Length || up.Normalized().Dot(un.Normalized()) < 0.999)
+                    {
+                        continue;
+                    }
+
+                    Vector2 u = up.Normalized();
+                    var nrm = new Vector2(u.Y, -u.X);
+                    double op = pb.Dot(nrm), on = na2.Dot(nrm);
+                    if (Math.Abs(op - on) < Tolerance.Length)
+                    {
+                        continue;
+                    }
+
+                    if (op < on)
+                    {
+                        Vector2 shift = nrm * (on - op);
+                        pts[ip] = pa + shift;
+                        pts[i] = pb + shift;
+                    }
+                    else
+                    {
+                        Vector2 shift = nrm * (op - on);
+                        pts[inx] = na2 + shift;
+                        pts[(i + 2) % n] = nb2 + shift;
+                    }
+
+                    changed = true;
+                }
+
+                if (!changed)
+                {
+                    break;
+                }
+
+                pts = Components.RegionFinder.Simplify(Polyline2.RemoveLoops(pts));
+                if (pts.Count < 4)
+                {
+                    break;
+                }
+            }
+
+            // Chặn an toàn: nắn chỉ được đẩy ra một chút — vượt khung bao ban đầu quá một bậc → giữ đường bao chưa nắn.
+            double reach = OutlineJog + 1000;
+            bool inside(Vector2 p) => p.X >= original.Min(q => q.X) - reach && p.X <= original.Max(q => q.X) + reach
+                && p.Y >= original.Min(q => q.Y) - reach && p.Y <= original.Max(q => q.Y) + reach;
+            return pts.Count >= 3 && pts.All(inside) ? pts : original;
+        }
+
+        /// <summary>Phương chính (radian, quy về [0°, 90°)) = hướng có TỔNG chiều dài cạnh lớn nhất — một cạnh xiên dài không kéo cả đường bao theo nó.</summary>
+        private static double MainAxis(IReadOnlyList<Vector2> pts)
+        {
+            double quarter = Math.PI / 2;
+            var buckets = new List<(double Angle, double Length)>();
+            for (int i = 0; i < pts.Count; i++)
+            {
+                Vector2 d = pts[(i + 1) % pts.Count] - pts[i];
+                double angle = Math.Atan2(d.Y, d.X);
+                angle -= Math.Floor(angle / quarter) * quarter;
+                int hit = buckets.FindIndex(b => Math.Abs(b.Angle - angle) < 1e-3 || Math.Abs(Math.Abs(b.Angle - angle) - quarter) < 1e-3);
+                if (hit >= 0)
+                {
+                    buckets[hit] = (buckets[hit].Angle, buckets[hit].Length + d.Length);
+                }
+                else
+                {
+                    buckets.Add((angle, d.Length));
+                }
+            }
+
+            return buckets.Count == 0 ? 0 : buckets.OrderByDescending(b => b.Length).First().Angle;
+        }
+
+        /// <summary>Giao đường thẳng qua <paramref name="from"/>→<paramref name="at"/> với đường { p · normal = offset }; song song → null.</summary>
+        private static Vector2? OnLine(Vector2 from, Vector2 at, Vector2 normal, double offset)
+        {
+            Vector2 d = at - from;
+            double den = d.Dot(normal);
+            if (d.Length < Tolerance.Length || Math.Abs(den) < 0.5 * d.Length)
+            {
+                return null; // cạnh kề gần song song đường mới (lệch &lt; 30°) → giao điểm văng xa (thử nền đối tác 27/11: viền dài hàng chục km)
+            }
+
+            double t = (offset - from.Dot(normal)) / den;
+            return from + (d * t);
         }
 
         /// <summary>

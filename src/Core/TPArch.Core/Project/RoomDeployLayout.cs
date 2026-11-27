@@ -606,6 +606,9 @@ namespace TPArch.Core.Project
         /// <summary>Phòng trên nền đối tác (spec partner-base): mặt bằng = bản chèn block nền <see cref="GroupBlockGroups.PartnerBase"/> cắt theo đường bao, như block nhóm.</summary>
         public bool PartnerBase { get; set; }
 
+        /// <summary>Tường chỉ để tính đường bao (mặt ngoài cột nhô — <see cref="PartnerRooms.OutlineWalls"/>): không dim, không mặt cắt.</summary>
+        public List<Wall> OutlineWalls { get; set; } = new List<Wall>();
+
         /// <summary>
         /// Tỷ lệ nét đứt bao phòng trên mặt bằng gốc (tỷ lệ bản vẽ ở ⚙ Cài đặt) — viền trích đoạn theo block nhóm mang tỉ lệ nét tay của nét đứt đổi theo tỷ lệ hình (24/11);
         /// 0 = không biết (giữ nguyên số tay).
@@ -1527,7 +1530,7 @@ namespace TPArch.Core.Project
             double spacing = LayerSpacingPaper * scale;
             DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
             // Mỗi cạnh cách đều mặt ngoài ĐÚNG tường giáp cạnh đó (27/11 — trước: mọi cạnh nới bằng tường dày nhất). Đa giác cục bộ = toạ độ lưới − o.
-            var faces = new DeployWallFaces(input.Walls.Where(w => SameLevel(room, w)), p => p + o);
+            var faces = new DeployWallFaces(input.Walls.Concat(input.OutlineWalls).Where(w => SameLevel(room, w)), p => p + o); // + mặt ngoài cột (nền đối tác)
             DeployPolyline boundary = DeployMarkupRules.Boundary(analysis.Points.Select(local).ToList(), input.WallMargin, markup.OffsetPaper * scale, markup.RadiusPaper * scale, faces);
             boundary.Kind = DeployStroke.Frame;
             List<Vector2> clipPath = DeployMarkupRules.Flatten(boundary, scale * 0.05);

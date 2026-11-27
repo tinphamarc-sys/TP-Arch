@@ -332,9 +332,13 @@ namespace TPArch.Core.Project
         /// <summary>Vùng kín nhỏ nhất quanh <paramref name="seed"/> (ngược chiều kim); không có → null.</summary>
         public static List<Vector2>? FindRoom(PartnerOutline outline, Vector2 seed) => RegionFinder.Find(Lines(outline), seed);
 
+        /// <summary>Bước tối đa (mm) giữa hai nét song song liền nhau của CÙNG một tường (lớp vữa, mặt cột nhô) khi đo bề dày theo chuỗi.</summary>
+        public const double ChainStep = 150;
+
         /// <summary>
-        /// Bề dày tường ngoài cạnh phòng a→b (đa giác ngược chiều kim — ngoài phòng ở bên phải): nét tường song song GẦN NHẤT phía ngoài, cách
-        /// [<see cref="MinThickness"/>, <see cref="MaxThickness"/>], chồng lên cạnh ít nhất 100 mm (hoặc nửa cạnh ngắn); không có → null.
+        /// Bề dày tường ngoài cạnh phòng a→b (đa giác ngược chiều kim — ngoài phòng ở bên phải) đo theo CHUỖI nét song song phía ngoài (27/11 — người dùng: đường bao phải
+        /// bao trọn tường ngoài): nét đầu tiên cách ≤ <see cref="MaxThickness"/>, rồi nét kế tiếp cách nét trước ≤ <see cref="ChainStep"/> (vữa, mặt cột nhô) — mỗi nét chồng
+        /// lên cạnh ít nhất 100 mm (hoặc nửa cạnh ngắn); dày &lt; <see cref="MinThickness"/> hoặc không có → null.
         /// </summary>
         public static double? Thickness(Vector2 a, Vector2 b, IReadOnlyList<Segment2> walls)
         {
@@ -347,7 +351,7 @@ namespace TPArch.Core.Project
             Vector2 u = (b - a) / length;
             var n = new Vector2(u.Y, -u.X);
             double need = Math.Min(100, length / 2);
-            double? best = null;
+            var distances = new List<double>();
             foreach (Segment2 w in walls)
             {
                 if (w.Length < Tolerance.Length || Math.Abs(w.Direction.Cross(u)) > ParallelSine)
@@ -358,13 +362,54 @@ namespace TPArch.Core.Project
                 double d = (((w.Start + w.End) / 2) - a).Dot(n);
                 double t0 = (w.Start - a).Dot(u), t1 = (w.End - a).Dot(u);
                 double overlap = Math.Min(Math.Max(t0, t1), length) - Math.Max(Math.Min(t0, t1), 0);
-                if (d >= MinThickness && d <= MaxThickness && overlap >= need && (best is null || d < best.Value))
+                if (d > 5 && overlap >= need)
                 {
-                    best = d;
+                    distances.Add(d);
                 }
             }
 
-            return best;
+            double reach = 0;
+            foreach (double d in distances.OrderBy(x => x))
+            {
+                if (reach == 0 ? d <= MaxThickness : d - reach <= ChainStep)
+                {
+                    reach = d;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            return reach >= MinThickness ? reach : (double?)null;
+        }
+
+        /// <summary>
+        /// Tường "chỉ để tính đường bao" (27/11): cạnh có tường ngầm mà mặt ngoài thật nhô xa hơn (cột) → thêm một tường cùng cạnh dày tới mặt ngoài cùng — chỉ đưa vào
+        /// <see cref="RoomDeployInput.OutlineWalls"/> (nét đứt bao phòng / đường cắt bao trọn cột), KHÔNG vào dim / mặt cắt.
+        /// </summary>
+        public static List<Wall> OutlineWalls(IReadOnlyList<Wall> walls, IReadOnlyList<Segment2> faces)
+        {
+            var result = new List<Wall>();
+            foreach (Wall wall in walls ?? Array.Empty<Wall>())
+            {
+                if (wall.Path.Count < 2)
+                {
+                    continue;
+                }
+
+                var a = new Vector2(wall.Path[0].X, wall.Path[0].Y);
+                var b = new Vector2(wall.Path[1].X, wall.Path[1].Y);
+                if (Thickness(a, b, faces) is double outer && outer > wall.Thickness + 1)
+                {
+                    Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(wall));
+                    copy.Id = wall.Id + ":o";
+                    copy.Thickness = outer;
+                    result.Add(copy);
+                }
+            }
+
+            return result;
         }
 
         /// <summary>
