@@ -56,11 +56,23 @@ namespace TPArch.Module.Project.Commands
                     var ask = new PromptPointOptions($"\nBấm vào trong phòng ({mode})") { AllowNone = true, AppendKeywordsToMessage = true };
                     ask.Keywords.Add(DeployKeywordDialog, "B", "Bảng (B)");
                     ask.Keywords.Add(DeployKeywordSelect, "C", "Chọn (C)");
+                    ask.Keywords.Add(DeployKeywordPartner, "N", "Nền đối tác (N)");
                     PromptPointResult picked = ed.GetPoint(ask);
                     if (picked.Status == PromptStatus.Keyword && picked.StringResult == DeployKeywordDialog)
                     {
                         openDialog = !openDialog;
                         ToolState.SetFlag(DeployDialogKey, openDialog);
+                        continue;
+                    }
+
+                    if (picked.Status == PromptStatus.Keyword && picked.StringResult == DeployKeywordPartner)
+                    {
+                        PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db)); // chỉ lại layer tường / cột / cửa của đối tác
+                        if (!AskPartnerLayers(ed, db, partner))
+                        {
+                            return;
+                        }
+
                         continue;
                     }
 
@@ -90,11 +102,26 @@ namespace TPArch.Module.Project.Commands
 
                     Point3d wcs = picked.Value.TransformBy(ed.CurrentUserCoordinateSystem);
                     target = FromPoint(db, project, settings, new Vector2(wcs.X, wcs.Y), active, warnings);
+                    if (target is null && PartnerApplies(db, project, settings))
+                    {
+                        warnings.Clear(); // file đối tác (27/11): dò trên nét đối tác thay cho tường tool
+                        target = FromPartner(ed, db, service, project, settings, new Vector2(wcs.X, wcs.Y), presets, active, warnings);
+                        if (target is null && warnings.Count == 0)
+                        {
+                            return; // Esc
+                        }
+                    }
+
                     if (target is null)
                     {
                         PrintWarnings(ed, warnings); // bấm lại chỗ khác, hoặc C
                         warnings.Clear();
                     }
+                }
+
+                if (!target.Deploy.PartnerBase && !target.IsDraft && target.Frame.IsNull && IsPartnerRoom(db, project, settings, target.Room))
+                {
+                    target.Deploy.PartnerBase = true; // phòng đã khai báo trên nền đối tác, triển khai thêm bộ mới
                 }
 
                 // Đọc mô hình một lần cho xem trước (bảng không gọi AutoCAD).
@@ -108,7 +135,7 @@ namespace TPArch.Module.Project.Commands
                         read.Input.CutPoint = read.ToModel(elev); // xem trước cắt đúng chỗ ký hiệu hướng nhìn sẽ đặt (27/11)
                     }
 
-                    bool walls = target.IsDraft && !renderer.HasWallsAround(target.Room);
+                    bool walls = target.IsDraft && !target.Deploy.PartnerBase && !renderer.HasWallsAround(target.Room); // nền đối tác: không dựng tường tool đè lên nền
                     return (read, walls);
                 });
                 if (source is null)

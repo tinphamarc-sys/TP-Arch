@@ -60,8 +60,8 @@ XUẤT BẢN: Xuất bản — đáy: ⚙ Tiêu chuẩn · Trợ giúp. Nút ⟳
 Đã làm trước hướng mới (giữ nguyên, chuyển chỗ ở R1): P0–P2 tường / cửa / trim / lưới; P2c tab Công trình (tầng, lưới chung,
 mặt bằng tầng, cos, trích đoạn, mặt cắt).
 
-**Triển khai phòng trên nền đối tác** (27/11, spec `docs/specs/project/partner-base.md` — người dùng chốt 7 lựa chọn, CHỜ DUYỆT chặng rồi mới code): N1 dò phòng + mặt bằng
-nền đối tác · N2 cửa + mặt cắt · N3 trục của đối tác · N4 kiểu "Vẽ lại" + nút gạt.
+**Triển khai phòng trên nền đối tác** (27/11, spec `docs/specs/project/partner-base.md` — người dùng chốt 8 lựa chọn, đã duyệt 27/11): **N1 dò phòng + mặt bằng
+nền đối tác — đã code, chờ thử F 1088–1094** · N2 cửa + mặt cắt · N3 trục của đối tác + dầm ngầm · N4 kiểu "Vẽ lại" + nút gạt.
 
 ---
 

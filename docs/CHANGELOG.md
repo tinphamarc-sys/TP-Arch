@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng trên file CAD của đối tác (chưa có dữ liệu TP-Arch): chỉ layer tường / cột / cửa một lần, bấm vào phòng là tool tự dò; mặt bằng phòng lấy nét của đối tác theo layer chuẩn của bạn, có dim, tag, khung tên.
 - Khung tên: đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung tự xếp lại thẳng đáy, cách đều; quét chọn nhiều khung → bảng nhỏ có nút Sắp xếp và ô Khoảng cách.
 - Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.
 - Mỗi trục lưới giờ là MỘT Polyline (không còn block): kéo grip đầu / thân như cũ; sửa nét bằng lệnh AutoCAD (STRETCH, kéo đỉnh) là lưới đổi theo; bẻ gãy / kéo lệch thì nét giữ đúng hình bạn vẽ.

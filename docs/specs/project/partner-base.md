@@ -62,6 +62,26 @@ Rủi ro lớn nhất: **dò vùng kín từ nét rời nằm trong block** — 
 - đồ nội thất nét rời layer `DPG_A_Nội thất`; không có tên phòng;
 - tường dưới xiên (trục A' / A: cạnh trái 7280, cạnh phải 6950) → phòng không vuông; khu giữa thông nhau → phải bấm góc.
 
+## Ghi chú N1 (đã code 27/11, build 2021 + 2025, CHƯA thử AutoCAD — F 1088–1094)
+
+- **Thử dò trước khi code** (đọc bản chép file mẫu bằng accoreconsole): nét tường lấy trong block, bắc cầu ô cửa → tìm đúng phòng ngủ trái (24,5 m², chữ L gồm cả lối vào),
+  WC trái (7 m²), WC phải (9,6 m² — vách kính không nằm layer tường), buồng thang; khu giữa + phòng ngủ phải thông nhau → bấm góc.
+- Core `Project/PartnerBase.cs` (test `PartnerRoomsTests`): `PartnerBaseSettings` (NOD `TPA_PARTNERBASE`, `tpa.partnerbase` v1: layer tường / cột / cửa, chiều cao đã hỏi, cao
+  trần, lớp sàn, bề dày dự phòng); `PartnerRooms.Bridges` (hai đầu nét thẳng hàng trong khung ô cửa nới 250 mm, khe 300–6000, khe nằm giữa hai đầu) → `FindRoom`
+  (`RegionFinder`); `PartnerRooms.Walls` = tường NGẦM mỗi cạnh biên phòng (mã `nen:<phòng>:<cạnh>`, đường vẽ = mặt trong, thân phía ngoài, dày = nét song song gần nhất
+  50–600 mm phía ngoài, không có → 200); `PartnerHeights.Apply` (cos sàn → tầng đang vẽ, cao tầng → tầng trên / thêm "Mái"; vượt tầng kế → lỗi, không sửa).
+- Dữ liệu: `RoomDeploy.PartnerBase` (thêm trường, không tăng phiên bản); `RoomDeployInput.PartnerBase` → mặt bằng như block nhóm (B4) với nhóm `GroupBlockGroups.PartnerBase`
+  ("NEN"): bản chèn block nền `TPA_TK_NEN_DOI_TAC` (mang mã dự án) cắt theo đường bao. Tường ngầm vào `Input.Walls` → dim, nét đứt bao phòng, mặt cắt dùng như tường tool.
+- Cad (module Công trình): `Services/PartnerBaseReader` — duyệt Model + block lồng, layer hiệu dụng + ẩn / hiện như AutoCAD (nét layer "0" theo bản chèn), bỏ đối tượng
+  tool ở mọi cấp, chữ / dim / bảng, layer trục / dim (trừ layer đã chỉ); gom mặt tường / cột / khung ô cửa; dấu nội dung từng nét, dấu của bộ = nét chạm khung phòng ± 3 m;
+  chép block nền (Clone + biến đổi, layer theo vai trò: cửa / hatch → hatch tường / tường / cột / còn lại → nội thất; nét ByLayer), chỉ chép lại khi dấu cả nền đổi (dấu ghi
+  sau khi chép xong). Quét một lần mỗi giao dịch.
+- Lệnh `TPA_ROOM_DEPLOY` (`Commands/ProjectCommands.PartnerBase.cs`): bấm điểm không ra phòng theo tường tool + (đã chỉ layer HOẶC tầng chưa có tường tool) → dò trên nét
+  đối tác; từ khóa **N** = chỉ lại layer; xem trước nét tạm cam, Enter nhận / G bấm góc; bảng `Views/PartnerHeightsDialog` lần đầu (số gõ trước nhớ trên máy
+  `deploy.partner.*`); phòng biên cố định + bộ cờ nền đối tác; không dựng tường bao tool.
+- Chưa: cửa trên mặt cắt (N2), trục + dầm ngầm (N3), kiểu "Vẽ lại" (N4). Đã biết: Polyline2d / 3d cũ không chép vào nền; bảng chiều cao ghi cos tầng ngay khi Lưu (bấm
+  Hủy ở bước sau vẫn giữ cos).
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

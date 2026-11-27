@@ -211,3 +211,7 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   sửa lưới qua grip → `GridAxisEditSync.ReleaseHand`. Đổi Mã dự án → `ProjectService.Write` đổi tên block tool (`ToolBlocks.RenameAll`) + block nhóm (`GroupBlockSpaces.RenameCode`).
 - Ảnh thử 27/11 (spec room-deploy "Ghi chú ảnh thử 27/11"): đường bao / nét đứt bao phòng = `DeployMarkupRules.Boundary(…, DeployWallFaces)` — chỗ MỚI cần đường bao phòng phải truyền mặt tường,
   không dùng `WallMargin` đều; mặt cắt cắt qua `PlannedElev` (chỗ ký hiệu hướng nhìn sẽ đặt / đã dời), không còn "giữa phòng khi chưa dời".
+- Nền đối tác N1 (27/11, spec `docs/specs/project/partner-base.md`): mặt bằng CAD đối tác không BIM. `Services/PartnerBaseReader` (quét Model + block lồng, layer hiệu dụng; một lần
+  mỗi giao dịch; `EnsureBlock` chép nét vào block `TPA_TK_NEN_DOI_TAC` đổi layer chuẩn — CHỈ gọi khi đang vẽ, không trong đường đọc), `PartnerBaseStore` (NOD), lệnh
+  `Commands/ProjectCommands.PartnerBase.cs` (trong `TPA_ROOM_DEPLOY`: từ khóa N, dò + xem trước, bấm góc, bảng chiều cao). Bộ cờ `RoomDeploy.PartnerBase` → `ReadDeploySource`
+  thêm tường NGẦM (`PartnerRooms.Walls`, mã `nen:…` — không có trong bản vẽ, đừng tìm theo handle) + nhóm "NEN" cho `GroupInsert`. Không sửa / khóa nét đối tác.

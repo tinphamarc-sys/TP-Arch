@@ -1,20 +1,24 @@
-# 2026-11-27 — Claude Code — thiết kế triển khai phòng trên nền đối tác
+# 2026-11-27 — Claude Code — triển khai phòng trên nền đối tác (thiết kế + N1)
 
-Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma-du-an`, nhánh đó chưa merge)
+Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma-du-an`, nhánh đó chưa merge) — PR chưa tạo (máy chưa đăng nhập GitHub)
 
 ## Người dùng yêu cầu
-- Tư vấn + lên kế hoạch: cần bản vẽ triển khai phòng khi mặt bằng là file CAD của đối tác, chưa có dữ liệu BIM, chưa đúng chuẩn.
+- Tư vấn + lên kế hoạch: cần bản vẽ triển khai phòng khi mặt bằng là file CAD của đối tác, chưa có dữ liệu BIM, chưa đúng chuẩn. Sau đó duyệt → làm.
 
 ## Đã làm
-- Đọc code: triển khai phòng chỉ đọc dữ liệu BIM (dò phòng chỉ theo tường của tool; mặt bằng dựng từ dữ liệu); trích đoạn chép được nét thường.
-- Đọc bản sao file mẫu của đối tác bằng accoreconsole (không đụng AutoCAD của người dùng, không sửa file gốc).
-- Viết spec `docs/specs/project/partner-base.md`, ghi `docs/plan.md`, `docs/glossary.md`, `docs/HANDOFF.md`. Chưa code.
+- Đọc bản sao file mẫu của đối tác bằng accoreconsole (không đụng AutoCAD của người dùng). Thử dò phòng trên nét thật (chương trình nháp ngoài repo) trước khi code.
+- Spec `docs/specs/project/partner-base.md` (8 lựa chọn, chặng N1–N4, ghi chú N1).
+- N1: Core `Project/PartnerBase.cs` + test; `RoomDeploy.PartnerBase`, nhóm "NEN" trong `RoomDeployRules.Build`; module Công trình `Services/PartnerBaseReader.cs`,
+  `Commands/ProjectCommands.PartnerBase.cs`, `Views/PartnerHeightsDialog`, sửa `ProjectCommands.RoomDeploy.cs`, `Services/RoomDeployRenderer.cs`.
+- Soát bằng agent cad-api-reviewer (5 lỗi + rủi ro: chép hỏng giữa chừng vẫn ghi dấu, nền không chép lại khi bản chèn đã dời, đối tượng tool trong block, ẩn / hiện layer,
+  dấu quá nhạy / quá thô, quét lặp) và ui-reviewer (style ô bảng, lỗi theo ô) — đã sửa hết trừ: Polyline2d / 3d không chép, bảng chiều cao ghi cos ngay khi Lưu.
 
 ## Người dùng đã chốt (trong chat)
-- 7 lựa chọn — ghi trong spec, mục "Người dùng đã chốt". Câu 2 người dùng chọn mở thẳng file đối tác (đề xuất XREF không được chọn).
+- 8 lựa chọn — ghi trong spec mục "Người dùng đã chốt" (câu 2 chọn mở thẳng file đối tác; câu 8 khi duyệt: dầm tự thiết lập ngầm theo trục + cột).
 
 ## Kiểm tra
-- Chỉ tài liệu — không build, không test. Chưa thử dò phòng trên file mẫu.
+- Test Core 1497 xanh. Build AutoCAD 2021 + 2025 xanh. CHƯA thử trong AutoCAD (AutoCAD thử của người dùng đang mở Test_TP_Arch.dwg) — F 1088–1094.
 
 ## Còn dở / việc tiếp theo
-- Người dùng duyệt spec (chặng N1–N4, mục "AI đề xuất") → N1, bắt đầu bằng thử dò vùng kín trên file mẫu.
+- Người dùng thử F 1088–1094 trên bản chép của "File doi tac test.dwg".
+- N2 cửa theo mẫu block (hỏi một lần mỗi mẫu) + mặt cắt có cửa; N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".
