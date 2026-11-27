@@ -129,6 +129,71 @@ namespace TPArch.Core.Geometry
         }
 
         /// <summary>
+        /// Đường gấp khúc có CHẠM khung chữ nhật (đỉnh nằm trong khung HOẶC một đoạn cắt qua khung) — ảnh thử 27/11: tường bao dài 12 m chạy sát phòng nhưng bốn đỉnh ở bốn góc
+        /// nhà bị bỏ khi chỉ xét đỉnh.
+        /// </summary>
+        public static bool TouchesBox(IReadOnlyList<Vector2> points, bool closed, Vector2 min, Vector2 max)
+        {
+            if (points is null || points.Count == 0)
+            {
+                return false;
+            }
+
+            bool Inside(Vector2 p) => p.X >= min.X && p.X <= max.X && p.Y >= min.Y && p.Y <= max.Y;
+            if (points.Any(Inside))
+            {
+                return true;
+            }
+
+            int count = closed ? points.Count : points.Count - 1;
+            for (int i = 0; i < count; i++)
+            {
+                if (SegmentHitsBox(points[i], points[(i + 1) % points.Count], min, max))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Đoạn a→b cắt khung (Liang–Barsky).</summary>
+        private static bool SegmentHitsBox(Vector2 a, Vector2 b, Vector2 min, Vector2 max)
+        {
+            double t0 = 0, t1 = 1;
+            Vector2 d = b - a;
+            foreach ((double p, double q) in new[] { (-d.X, a.X - min.X), (d.X, max.X - a.X), (-d.Y, a.Y - min.Y), (d.Y, max.Y - a.Y) })
+            {
+                if (Math.Abs(p) < 1e-12)
+                {
+                    if (q < 0)
+                    {
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                double r = q / p;
+                if (p < 0)
+                {
+                    t0 = Math.Max(t0, r);
+                }
+                else
+                {
+                    t1 = Math.Min(t1, r);
+                }
+
+                if (t0 > t1)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Dời song song cả đường một khoảng <paramref name="distance"/> (&gt; 0 sang TRÁI theo chiều đi).
         /// Đỉnh nối bằng giao điểm hai đoạn dời (miter). Hai đoạn thẳng hàng, hoặc điểm giao xa đỉnh quá
         /// <paramref name="maxMiter"/> (góc quá nhọn) → dùng điểm đầu của đoạn dời phía sau.

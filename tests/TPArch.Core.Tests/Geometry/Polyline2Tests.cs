@@ -77,5 +77,15 @@ namespace TPArch.Core.Tests.Geometry
             Assert.True(inner[0].IsEqualTo(P(100, 100)));
             Assert.Equal(3800.0 * 2800.0, Polyline2.SignedArea(inner), 3);
         }
+
+        [Fact]
+        public void Touches_Box_By_Segment_Even_When_All_Vertices_Are_Outside()
+        {
+            var wall = new List<Vector2> { new Vector2(0, 5000), new Vector2(12000, 5000), new Vector2(12000, 0), new Vector2(0, 0) }; // tường bao nhà
+            Assert.True(Polyline2.TouchesBox(wall, true, new Vector2(1780, -2800), new Vector2(10960, 4930))); // khung quanh phòng P3 — đoạn dưới đi qua
+            Assert.False(Polyline2.TouchesBox(wall, true, new Vector2(2000, 1000), new Vector2(3000, 2000))); // khung lọt giữa, không đoạn nào qua
+            Assert.True(Polyline2.TouchesBox(new List<Vector2> { new Vector2(2500, 1500) }, false, new Vector2(2000, 1000), new Vector2(3000, 2000)));
+            Assert.False(Polyline2.TouchesBox(new List<Vector2> { new Vector2(0, 0), new Vector2(1000, 0) }, false, new Vector2(2000, -10), new Vector2(3000, 10)));
+        }
     }
 }

@@ -37,6 +37,8 @@ Nhánh `claude/truc-pline-ma-du-an` (từ `main` sau PR #57, bản 0.3.4).
 - Lần triển khai đầu mặt cắt không qua cửa mà đường cắt (qua ký hiệu) đi qua → gốc: chưa dời ký hiệu thì cắt giữa phòng + bộ dựng mặt cắt trước khi vẽ ký hiệu.
   `PlannedElev` tính chỗ ký hiệu trước; `CutKey` theo chỗ đã vẽ; ô xem trước bảng cũng cắt qua đó.
 - Mặt cắt C không có nét thấy tường → mặt cắt chưa từng vẽ tường KHÔNG bị cắt trong tầm nhìn; thêm hai mép đứng nét thấy.
+- Thử lại: cạnh dưới P3 vẫn dính tường → đọc file thử (Core Console, bản sao): tường bao 12 m (closed, căn trái) không vào bộ vì lọc theo ĐỈNH trong khung phòng ± 3 m.
+  Core tính đúng 215 mm khi có tường (test tạm với dữ liệu thật). Sửa: `Polyline2.TouchesBox` (đoạn cắt khung) cho gom tường + dấu dầm / sàn.
 - Test `DeployWallFacesTests` (5). Core 1475 đạt, build 2021 + 2025 đạt.
 
 ## Chưa làm / chờ người dùng

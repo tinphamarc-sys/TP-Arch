@@ -1686,7 +1686,8 @@ namespace TPArch.Module.Project.Services
             double minY = boundary.Min(p => p.Y) - reach;
             double maxY = boundary.Max(p => p.Y) + reach;
             List<Wall> allWalls = ReadWorldWalls();
-            List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && w.Points.Any(p => p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY)).ToList();
+            // Xét cả ĐOẠN tường, không chỉ đỉnh (ảnh thử 27/11: tường bao dài chạy sát phòng nhưng đỉnh ở góc nhà bị bỏ → nét đứt cắt vào tường, mặt cắt thiếu tường).
+            List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && Polyline2.TouchesBox(w.Points, w.Closed, new Vector2(minX, minY), new Vector2(maxX, maxY))).ToList();
             List<DoorType> doorTypes = ReadDoorTypes();
             List<RoomOpening> openings = RoomDeployRules.Openings(world, nearWalls, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name))
@@ -1916,7 +1917,7 @@ namespace TPArch.Module.Project.Services
 
             (double x0, double y0, double x1, double y1) = (input.Room.Points.Min(p => p.X) - 3000, input.Room.Points.Min(p => p.Y) - 3000,
                 input.Room.Points.Max(p => p.X) + 3000, input.Room.Points.Max(p => p.Y) + 3000);
-            foreach (SectionSolid solid in input.Solids.Where(s => s.Kind != SolidKinds.Wall && s.Footprint.Any(p => p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1)))
+            foreach (SectionSolid solid in input.Solids.Where(s => s.Kind != SolidKinds.Wall && Polyline2.TouchesBox(s.Footprint, true, new Vector2(x0, y0), new Vector2(x1, y1)))) // dầm / sàn dài chạy ngang phòng (27/11)
             {
                 sb.Append(solid.Kind).Append(solid.SourceId).Append(Math.Round(solid.Bottom)).Append(Math.Round(solid.Top));
                 foreach (Vector2 p in solid.Footprint)

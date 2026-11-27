@@ -921,4 +921,7 @@ thấy, phải dời trục cắt mới thấy cập nhật; mặt cắt không 
 2. **Mặt cắt luôn cắt qua tâm ký hiệu hướng nhìn**: gốc — chưa dời ký hiệu thì cắt ở giữa chiều sâu phòng, còn ký hiệu tool tự đặt cạnh tag; lần tạo đầu bộ dựng mặt cắt
    TRƯỚC khi vẽ ký hiệu. Nay tính trước chỗ ký hiệu sẽ đặt (`ViewRenderer.PlannedElev`) và cắt qua đó (cả ô xem trước của bảng); `CutKey` theo chỗ ký hiệu đã vẽ.
 3. **Nét thấy của tường không bị cắt** đứng giữa đường cắt và mặt tường đối diện (tường ngắn cạnh cửa, tường ngăn, mép tường nhô): hai mép đứng, nét thấy, từ sàn tới
-   trần. Tường đối diện chạy hết bề rộng phòng → mép nằm sau tường cắt, không vẽ. Dấu `SourceHash` `|seen2711|cut2711|edge2711` (bộ cũ vẽ lại ở ⟳). Thử F 1081–1083.
+   trần. Tường đối diện chạy hết bề rộng phòng → mép nằm sau tường cắt, không vẽ.
+4. (Ảnh thử lại 27/11 — "vẫn lỗi đường bao dính tường", phòng P3 cạnh tường bao nhà) **Gom tường của bộ xét cả ĐOẠN tường** (`Polyline2.TouchesBox`), không chỉ đỉnh:
+   tường bao dài 12 m có bốn đỉnh ở bốn góc nhà bị bỏ khỏi bộ → cạnh giáp tường bao nới 0 (nét đứt cắt vào tường), dim / mặt cắt thiếu tường đó. Dấu "có cần vẽ lại"
+   cho dầm / sàn dài chạy ngang phòng cũng xét theo đoạn. Dấu `SourceHash` `|seen2711|cut2711|edge2711` (bộ cũ vẽ lại ở ⟳). Thử F 1081–1083.
