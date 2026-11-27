@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Nét trục lưới nay là Polyline (trục cong / lưới tròn là Polyline có cung); mọi block trục đặt tại giao trục 1 × A như block lưới.
+
 ## 0.3.4 — 2026-11-26
 
 - Sửa lỗi "Lỗi khi triển khai phòng / cập nhật phòng" khi phòng chưa có cos dưới tag; cos mặt bằng dưới tag nay hiện đúng.

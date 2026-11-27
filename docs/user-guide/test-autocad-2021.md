@@ -1148,6 +1148,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1065 | Bỏ chọn "Cuối" của trục 3, kéo đầu trên trục 2 xuống 500 | Trục 3 đứng yên, các trục khác chạy theo; kéo đầu trục 3 → chỉ trục 3 đổi |
 | 1066 | Chọn lại "Cuối" của trục 3 (nay không thẳng hàng), kéo trục 1 | Trục 3 KHÔNG chạy theo (chỉ đầu đang thẳng hàng mới gióng); nét đứt không qua trục 3 |
 | 1067 | Kéo đầu trục trên block Hệ trục đang đóng (không bấm Sửa) | Trục trong block đổi ngay, không mở block tầng; trích đoạn / bộ triển khai cập nhật; Ctrl+Z một lần về như cũ |
+| 1068 | Mở bản vẽ có lưới, bấm ⟳ rồi chọn một trục, xem Properties | Loại đối tượng của nét trục trong block (BEDIT hoặc chọn trong block) là Polyline, không còn Line; lưới tròn / trục cong cũng là Polyline có cung |
+| 1069 | Sau 1068: chọn lần lượt trục 1, trục 3, trục B → xem Position X / Y trong Properties | Mọi trục (và block neo lưới) cùng một toạ độ = giao trục 1 × A; lưới xoay → Rotation của block trục = góc lưới |
+| 1070 | Sau 1069: MOVE một trục / kéo grip đầu trục / Ctrl+Z | Như trước: trục dời đúng chỗ, gióng đầu trục vẫn chạy, Ctrl+Z một lần về như cũ (đổi điểm chèn không làm hỏng sửa trục) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

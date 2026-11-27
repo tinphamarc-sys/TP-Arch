@@ -238,6 +238,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             ObjectId bubbleLayer = Layer(LayerIds.WallTag); // layer ký hiệu (A_Symbol) — vòng mảnh + vạch ByBlock
             double bubbleScale = BubbleScale(_settings);
             var oldBubbleBlocks = new HashSet<ObjectId>();
+            Vector2 node = grid.FirstNode();
             foreach (LaidOutAxis axis in layout.Axes)
             {
                 string axisBimId = GridAxisObjects.BimId(bimId, axis.Id);
@@ -255,16 +256,13 @@ namespace TPArch.Cad.AutoCAD.Grids
                 else
                 {
                     blockId = ToolBlocks.Create(_tr, _db, name, AxisComment);
-                    reference = new BlockReference(axis.Curve.Start.ToPoint3d(), blockId);
+                    reference = new BlockReference(node.ToPoint3d(), blockId);
                     reference.SetDatabaseDefaults(_db);
                     _tr.AppendTo(space, reference);
                 }
 
-                FillAxis((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), axis);
-                reference.Normal = Vector3d.ZAxis;
-                reference.Position = axis.Curve.Start.ToPoint3d();
-                reference.Rotation = 0;
-                reference.ScaleFactors = new Scale3d(1);
+                FillAxis((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), axis, node, grid.Angle);
+                PlaceAxis(reference, node, grid.Angle);
                 reference.LayerId = Layer(LayerIds.WallAxis);
                 reference.SetByLayer();
                 ToolBlocks.SetAttributes(_tr, reference, new Dictionary<string, string>()); // bản vẽ cũ: bỏ thuộc tính TEN / TEN_2 trên block trục
@@ -465,16 +463,10 @@ namespace TPArch.Cad.AutoCAD.Grids
                 double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
                 foreach (LaidOutAxis axis in layout.Axes)
                 {
-                    Curve2 curve = axis.Curve;
-                    Entity drawn = !curve.IsArc
-                        ? new Line(curve.Start.ToPoint3d(), curve.End.ToPoint3d())
-                        : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
-                            ? new Circle(curve.Center.ToPoint3d(), Vector3d.ZAxis, curve.Radius)
-                            : (Entity)new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle);
-                    Add(owner, drawn, axisLayer, ltScale);
+                    Add(owner, EntityFactory.CreateCurvePolyline(axis.Curve), axisLayer, ltScale); // nét trục = pline (người dùng 27/11)
                     foreach (Segment2 leader in axis.Leaders)
                     {
-                        Add(owner, new Line(leader.Start.ToPoint3d(), leader.End.ToPoint3d()), axisLayer, ltScale);
+                        Add(owner, EntityFactory.CreateCurvePolyline(Curve2.Line(leader)), axisLayer, ltScale);
                     }
 
                     List<string> tags = GridAxisObjects.BubbleTags(axis);
@@ -491,24 +483,38 @@ namespace TPArch.Cad.AutoCAD.Grids
             }
         }
 
-        /// <summary>Nét một trục (toạ độ cục bộ: gốc = đầu trục) + đường gãy. Bóng là block riêng (ADR-0020).</summary>
-        private void FillAxis(BlockTableRecord block, LaidOutAxis axis)
+        /// <summary>
+        /// Nét một trục + đường gãy, mỗi nét MỘT polyline (người dùng 27/11: "chuyển nét trục thành pline"; cung / lưới tròn = pline có bulge). Toạ độ cục bộ của block:
+        /// gốc = điểm đặt hệ trục <paramref name="node"/> (nút 1-A), trục X theo góc lưới <paramref name="angle"/> — khớp <see cref="PlaceAxis"/>. Bóng là block riêng (ADR-0020).
+        /// </summary>
+        private void FillAxis(BlockTableRecord block, LaidOutAxis axis, Vector2 node, double angle)
         {
             ObjectId axisLayer = Layer(LayerIds.WallAxis);
-            Vector2 origin = axis.Curve.Start;
-            Point3d Local(Vector2 p) => (p - origin).ToPoint3d();
-            Curve2 curve = axis.Curve;
-            Entity drawn = !curve.IsArc
-                ? new Line(Local(curve.Start), Local(curve.End))
-                : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
-                    ? new Circle(Local(curve.Center), Vector3d.ZAxis, curve.Radius) // cung khép kín (lưới tròn)
-                    : (Entity)new Arc(Local(curve.Center), curve.Radius, curve.StartAngle, curve.EndAngle);
+            double cos = Math.Cos(angle), sin = Math.Sin(angle);
+            Vector2 Local(Vector2 p)
+            {
+                Vector2 d = p - node;
+                return new Vector2((d.X * cos) + (d.Y * sin), (d.Y * cos) - (d.X * sin));
+            }
+
             double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
-            Add(block, drawn, axisLayer, ltScale);
+            Add(block, EntityFactory.CreateCurvePolyline(axis.Curve, Local), axisLayer, ltScale);
             foreach (Segment2 leader in axis.Leaders)
             {
-                Add(block, new Line(Local(leader.Start), Local(leader.End)), axisLayer, ltScale); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
+                Add(block, EntityFactory.CreateCurvePolyline(Curve2.Line(leader), Local), axisLayer, ltScale); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
             }
+        }
+
+        /// <summary>
+        /// Block trục đặt tại điểm đặt hệ trục (giao trục 1 × A — người dùng 27/11: "tọa độ điểm đặt lưới là giao giữa trục 1 và A"), xoay theo góc lưới: Properties của
+        /// mọi block trục cùng hiện toạ độ nút 1-A như block neo. Dời / xoay đo bằng vân tay (<c>BimPose</c>), không dựa vào điểm chèn.
+        /// </summary>
+        private static void PlaceAxis(BlockReference reference, Vector2 node, double angle)
+        {
+            reference.Normal = Vector3d.ZAxis;
+            reference.Position = node.ToPoint3d();
+            reference.Rotation = angle;
+            reference.ScaleFactors = new Scale3d(1);
         }
 
         private void Add(BlockTableRecord block, Entity entity, ObjectId layer, double? linetypeScale = null)

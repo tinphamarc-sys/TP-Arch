@@ -42,6 +42,25 @@ namespace TPArch.Cad.AutoCAD
             return polyline;
         }
 
+        /// <summary>
+        /// Một đoạn thẳng / cung / đường tròn thành MỘT polyline (người dùng 27/11: nét trục là pline) — <see cref="CurveBulges.Of"/>; <paramref name="map"/> = dời / xoay
+        /// (không lật) điểm sang toạ độ đích (bulge giữ nguyên). Nét đứt chạy liền qua đỉnh (Plinegen).
+        /// </summary>
+        public static Polyline CreateCurvePolyline(Curve2 curve, Func<Vector2, Vector2>? map = null)
+        {
+            List<BulgePoint> vertices = CurveBulges.Of(curve, out bool closed);
+            var polyline = new Polyline(vertices.Count);
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector2 at = map is null ? vertices[i].Point : map(vertices[i].Point);
+                polyline.AddVertexAt(i, at.ToPoint2d(), vertices[i].Bulge, 0, 0);
+            }
+
+            polyline.Closed = closed;
+            polyline.Plinegen = true;
+            return polyline;
+        }
+
         public static Line CreateLine(Segment2 segment) =>
             new Line(segment.Start.ToPoint3d(), segment.End.ToPoint3d());
 

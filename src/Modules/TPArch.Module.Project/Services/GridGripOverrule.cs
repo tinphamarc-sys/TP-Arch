@@ -93,7 +93,7 @@ namespace TPArch.Module.Project.Services
         public override void GetGripPoints(Entity entity, GripDataCollection grips, double curViewUnitSize, int gripSize, Vector3d curViewDir,
             GetGripPointsFlags bitFlags)
         {
-            // ADR-0012: block trục → chỉ ba grip của trục đó (khóa theo neo lưới); không grip gốc (điểm chèn trùng grip đầu trục).
+            // ADR-0012: block trục → chỉ ba grip của trục đó (khóa theo neo lưới); không grip gốc (điểm chèn = nút 1-A chung của cả lưới, 27/11 — kéo nó không có nghĩa với một trục).
             if (ReadAxis(entity) is (long anchorHandle, PlacedGrid owner, string axisId)
                 && owner.Layout(0, Tolerances()).Axes.FirstOrDefault(a => a.Id == axisId) is LaidOutAxis picked)
             {
