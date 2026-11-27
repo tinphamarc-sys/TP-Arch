@@ -153,6 +153,55 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Heights_Apply_Sets_Current_And_Above()
+        {
+            ProjectModel project = ProjectRules.FromLegacy(new TPArch.Core.Settings.LevelSettings { WallBaseElevation = 0, UpperSlabElevation = 3600, BeamDepth = 400 });
+
+            string error = PartnerHeights.Apply(project, 450, 3300);
+
+            Assert.Equal(string.Empty, error);
+            Assert.Equal(450, project.CurrentLevel!.Elevation, 6);
+            Assert.Equal(3300, ProjectRules.StoreyHeight(project, project.CurrentLevel!)!.Value, 6);
+            Assert.Equal((450, 3300), PartnerHeights.Current(project));
+        }
+
+        [Fact]
+        public void Heights_Apply_Adds_Roof_When_Top_Level()
+        {
+            var project = new ProjectModel();
+            var level = new BuildingLevel("Tầng 1", 0);
+            project.Levels.Add(level);
+            project.CurrentLevelId = level.Id;
+
+            Assert.Equal(string.Empty, PartnerHeights.Apply(project, 0, 3200));
+
+            Assert.Equal(2, project.Levels.Count);
+            Assert.Equal(ProjectRules.RoofName, project.Levels[1].Name);
+            Assert.Equal(3200, project.Levels[1].Elevation, 6);
+        }
+
+        [Fact]
+        public void Heights_Apply_Refuses_Crossing_Next_Level()
+        {
+            var project = new ProjectModel();
+            project.Levels.AddRange(new[] { new BuildingLevel("Tầng 1", 0), new BuildingLevel("Tầng 2", 3300), new BuildingLevel("Tầng 3", 6600) });
+            project.CurrentLevelId = project.Levels[0].Id;
+
+            string error = PartnerHeights.Apply(project, 0, 7000);
+
+            Assert.NotEqual(string.Empty, error);
+            Assert.Equal(3300, project.Levels[1].Elevation, 6); // không sửa gì
+        }
+
+        [Theory]
+        [InlineData(3300, 2700, 50, true)]
+        [InlineData(1500, 1200, 50, false)]
+        [InlineData(3300, 3300, 50, false)]
+        [InlineData(3300, 2700, 400, false)]
+        public void Heights_Validate(double storey, double ceiling, double finish, bool ok) =>
+            Assert.Equal(ok, PartnerHeights.Validate(storey, ceiling, finish).Length == 0);
+
+        [Fact]
         public void Settings_RoundTrip_And_Defaults()
         {
             var settings = new PartnerBaseSettings { HeightsSet = true, CeilingHeight = 2600 };

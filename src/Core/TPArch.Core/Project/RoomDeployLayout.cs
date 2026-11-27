@@ -603,6 +603,9 @@ namespace TPArch.Core.Project
         /// </summary>
         public List<string> GroupBlocks { get; set; } = new List<string>();
 
+        /// <summary>Phòng trên nền đối tác (spec partner-base): mặt bằng = bản chèn block nền <see cref="GroupBlockGroups.PartnerBase"/> cắt theo đường bao, như block nhóm.</summary>
+        public bool PartnerBase { get; set; }
+
         /// <summary>
         /// Tỷ lệ nét đứt bao phòng trên mặt bằng gốc (tỷ lệ bản vẽ ở ⚙ Cài đặt) — viền trích đoạn theo block nhóm mang tỉ lệ nét tay của nét đứt đổi theo tỷ lệ hình (24/11);
         /// 0 = không biết (giữ nguyên số tay).
@@ -1520,7 +1523,7 @@ namespace TPArch.Core.Project
 
             // Đường bao cắt = nét đứt bao phòng của mặt bằng gốc (hình phòng nới ra mặt ngoài tường + "Cách tường", bo góc — mm giấy × tỷ lệ hình). Theo block nhóm (B4):
             // XCLIP các bản chèn; vẽ nét (tầng chưa đóng): nét cắt theo đường bao (24/11 — trước: khung chữ nhật nới 150), hatch theo khung bao của nó.
-            bool grouped = input.GroupBlocks.Count > 0;
+            bool grouped = input.GroupBlocks.Count > 0 || input.PartnerBase; // nền đối tác (27/11): bản chèn block nền cắt theo đường bao, như block nhóm
             double spacing = LayerSpacingPaper * scale;
             DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
             // Mỗi cạnh cách đều mặt ngoài ĐÚNG tường giáp cạnh đó (27/11 — trước: mọi cạnh nới bằng tường dày nhất). Đa giác cục bộ = toạ độ lưới − o.
@@ -1779,6 +1782,11 @@ namespace TPArch.Core.Project
                     {
                         view.Groups.Add(group);
                     }
+                }
+
+                if (input.PartnerBase)
+                {
+                    view.Groups.Add(GroupBlockGroups.PartnerBase); // nét đối tác: tường + cửa + đồ chung một block
                 }
             }
 

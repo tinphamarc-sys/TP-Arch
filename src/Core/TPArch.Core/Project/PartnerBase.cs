@@ -90,6 +90,86 @@ namespace TPArch.Core.Project
         public static readonly EnvelopeSerializer<PartnerBaseSettings> Serializer = new EnvelopeSerializer<PartnerBaseSettings>(DataType, 1);
     }
 
+    /// <summary>Chiều cao hỏi một lần cho cả file (spec partner-base câu 5): cos sàn + cao tầng ghi vào tầng đang vẽ + tầng trên; cao trần / lớp sàn là mặc định của phòng mới.</summary>
+    public static class PartnerHeights
+    {
+        public const double DefaultStorey = 3300;
+
+        /// <summary>Số điền sẵn: cos tầng đang vẽ, cao tầng (tầng trên cùng → <see cref="DefaultStorey"/>).</summary>
+        public static (double Floor, double Storey) Current(ProjectModel project)
+        {
+            BuildingLevel? level = project?.CurrentLevel;
+            if (project is null || level is null)
+            {
+                return (0, DefaultStorey);
+            }
+
+            return (level.Elevation, ProjectRules.StoreyHeight(project, level) ?? DefaultStorey);
+        }
+
+        /// <summary>Lỗi của bộ số (rỗng = dùng được).</summary>
+        public static string Validate(double storey, double ceiling, double floorFinish)
+        {
+            if (storey < 2000 || storey > 10000)
+            {
+                return "Cao tầng từ 2000 đến 10000 mm.";
+            }
+
+            if (ceiling < 1800 || ceiling >= storey)
+            {
+                return "Cao trần từ 1800 mm và thấp hơn cao tầng.";
+            }
+
+            return floorFinish < 0 || floorFinish > 300 ? "Lớp sàn từ 0 đến 300 mm." : string.Empty;
+        }
+
+        /// <summary>
+        /// Ghi cos sàn + cao tầng vào <paramref name="project"/> (sửa tại chỗ): tầng đang vẽ (chưa có → "Tầng 1") đặt cos <paramref name="floor"/>; tầng ngay trên đặt
+        /// cos sàn + cao tầng (chưa có → thêm "Mái"). Tầng trên đó nữa không đổi — cos mới phải thấp hơn nó, không thì trả lỗi và không sửa gì.
+        /// </summary>
+        public static string Apply(ProjectModel project, double floor, double storey)
+        {
+            if (project is null)
+            {
+                throw new ArgumentNullException(nameof(project));
+            }
+
+            BuildingLevel? level = project.CurrentLevel;
+            BuildingLevel? above = level is null ? null : ProjectRules.Above(project, level);
+            BuildingLevel? next = above is null ? null : ProjectRules.Above(project, above);
+            BuildingLevel? below = level is null ? null : ProjectRules.Sorted(project.Levels).LastOrDefault(l => l.Elevation < level.Elevation - Tolerance.Length);
+            if (below != null && floor <= below.Elevation + Tolerance.Length)
+            {
+                return $"Cos sàn phải cao hơn tầng dưới ({below.Name}).";
+            }
+
+            if (next != null && floor + storey >= next.Elevation - Tolerance.Length)
+            {
+                return $"Cao tầng vượt tầng {next.Name} — sửa ở bảng Tầng & cao độ.";
+            }
+
+            if (level is null)
+            {
+                level = new BuildingLevel("Tầng 1", floor);
+                project.Levels.Add(level);
+                project.CurrentLevelId = level.Id;
+            }
+
+            level.Elevation = floor;
+            if (above is null)
+            {
+                project.Levels.Add(new BuildingLevel(ProjectRules.RoofName, floor + storey));
+            }
+            else
+            {
+                above.Elevation = floor + storey;
+            }
+
+            project.Levels = ProjectRules.Sorted(project.Levels);
+            return string.Empty;
+        }
+    }
+
     /// <summary>Ô cửa của đối tác = khung bao chữ nhật (4 góc theo thứ tự, toạ độ thật) của một block cửa.</summary>
     public sealed class PartnerOpening
     {

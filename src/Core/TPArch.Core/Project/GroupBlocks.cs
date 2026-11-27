@@ -25,6 +25,9 @@ namespace TPArch.Core.Project
 
         public static readonly IReadOnlyList<string> All = new[] { Walls, Grid, Furniture };
 
+        /// <summary>Nền đối tác (27/11, spec partner-base): bản chép nét đối tác đổi layer chuẩn — KHÔNG phải block nhóm của tầng (không nằm trong <see cref="All"/>).</summary>
+        public const string PartnerBase = "NEN";
+
         /// <summary>Hạng mục kịch bản bản vẽ (<see cref="ViewCategories"/>) của cả block nhóm — bản vẽ kịch bản chép NGUYÊN bản chèn block nhóm.</summary>
         public static string? ViewCategory(string? group) => group switch
         {
