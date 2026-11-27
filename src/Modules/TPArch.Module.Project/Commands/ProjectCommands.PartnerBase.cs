@@ -54,7 +54,7 @@ namespace TPArch.Module.Project.Commands
                 return null;
             }
 
-            List<string> errors = RoomGeometry.Validate(boundary, true, boundary.Select(_ => 0.0).ToList());
+            List<string> errors = RoomGeometry.Validate(boundary, true, boundary.Select(_ => 0.0).ToList(), PartnerRooms.MinEdge); // gờ cột / má tường 50 mm của nét đối tác là hình thật
             if (errors.Count > 0)
             {
                 warnings.Add("Vùng phòng chưa dùng được: " + string.Join(" ", errors));

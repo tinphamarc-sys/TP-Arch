@@ -138,7 +138,8 @@ namespace TPArch.Core.Interior
         /// Lỗi của polyline biên (rỗng = dùng được): chưa khép kín, ít đỉnh, diện tích quá nhỏ, cạnh quá ngắn, tự cắt. Polyline mở nhưng điểm cuối trùng điểm đầu
         /// coi như kín. <paramref name="bulges"/> (tùy chọn) = độ cong từng cạnh như polyline AutoCAD.
         /// </summary>
-        public static List<string> Validate(IReadOnlyList<Vector2> points, bool closed, IReadOnlyList<double>? bulges = null)
+        /// <param name="minEdge">Cạnh ngắn nhất cho phép (mm) — mặc định <see cref="MinEdge"/>; biên dò trên nét đối tác dùng số nhỏ (gờ cột 50 mm là hình thật — 27/11).</param>
+        public static List<string> Validate(IReadOnlyList<Vector2> points, bool closed, IReadOnlyList<double>? bulges = null, double minEdge = MinEdge)
         {
             var errors = new List<string>();
             List<Vector2> pts = (points ?? Array.Empty<Vector2>()).ToList();
@@ -164,9 +165,9 @@ namespace TPArch.Core.Interior
             {
                 double bulge = bulges != null && i < bulges.Count ? bulges[i] : 0;
                 double length = ArcFit.SegmentLength(pts[i], pts[(i + 1) % pts.Count], bulge);
-                if (length < MinEdge)
+                if (length < minEdge)
                 {
-                    errors.Add($"Cạnh {i + 1} chỉ dài {Mm(length)} mm (< {Mm(MinEdge)}) — xóa đỉnh thừa.");
+                    errors.Add($"Cạnh {i + 1} chỉ dài {Mm(length)} mm (< {Mm(minEdge)}) — xóa đỉnh thừa.");
                 }
             }
 

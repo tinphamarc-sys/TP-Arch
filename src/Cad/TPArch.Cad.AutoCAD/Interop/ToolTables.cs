@@ -102,7 +102,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             EnvelopeStore.Write(tr, table, data ?? throw new ArgumentNullException(nameof(data)));
-            Fill(db, table, spec);
+            Fill(tr, db, table, spec);
             Fingerprints.Stamp(tr, table, NewBimId(), kind);
             return id;
         }
@@ -140,7 +140,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 WriteOverride(tr, table, custom); // tiêu đề riêng trùng tiêu đề tự đặt → bỏ
             }
 
-            Fill(db, table, spec.WithTitle(custom.Title));
+            Fill(tr, db, table, spec.WithTitle(custom.Title));
             Fingerprints.Stamp(tr, table, bimId, kind);
             return table.ObjectId;
         }
@@ -371,7 +371,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// Đổ nội dung: hàng tiêu đề gộp ô (chữ 3,5 mm giấy, không viền), đầu cột + dòng (chữ 2,5 mm, căn giữa / trái theo cột), cao hàng 7 mm,
         /// rộng cột theo spec; viền mảnh 0,18, khung ngoài + dưới đầu cột + trên dòng tổng đậm 0,50 (như bảng nét cũ).
         /// </summary>
-        private static void Fill(Database db, Table table, TableSpec spec)
+        private static void Fill(Transaction tr, Database db, Table table, TableSpec spec)
         {
             int rows = spec.RowCount;
             int columns = spec.ColumnCount;
@@ -394,12 +394,13 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             List<IReadOnlyList<string>> grid = spec.Grid();
+            ObjectId textStyle = SymbolTables.ReadableTextStyle(tr, db); // file đối tác: kiểu chữ hiện hành không có chữ Việt (27/11)
             for (int r = 0; r < rows; r++)
             {
                 for (int c = 0; c < columns; c++)
                 {
                     Cell cell = table.Cells[r, c];
-                    cell.TextStyleId = db.Textstyle;
+                    cell.TextStyleId = textStyle;
                     cell.TextHeight = r == 0 ? spec.TitleHeight : spec.TextHeight;
                     cell.Alignment = r >= 2 && spec.LeftColumns.Contains(c) ? CellAlignment.MiddleLeft : CellAlignment.MiddleCenter;
                     cell.TextString = r == 0 ? (c == 0 ? spec.Title : string.Empty) : grid[r - 1][c];

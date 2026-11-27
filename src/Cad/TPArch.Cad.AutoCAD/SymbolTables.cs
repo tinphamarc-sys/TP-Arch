@@ -1,3 +1,4 @@
+using System;
 using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Core.Settings;
@@ -101,6 +102,39 @@ namespace TPArch.Cad.AutoCAD
             var app = new RegAppTableRecord { Name = name };
             apps.Add(app);
             tr.AddNewlyCreatedDBObject(app, true);
+        }
+
+        /// <summary>
+        /// Kiểu chữ hiện hành nếu hiện được tiếng Việt Unicode; không (font VNI / .Vn / TCVN3 mã cũ, SHX chỉ chữ Latin như txt / simplex / romans) → kiểu "Arial" (cùng kiểu chữ
+        /// với dim mẫu của tool). File của người dùng dùng font Unicode → không đổi gì.
+        /// </summary>
+        public static ObjectId ReadableTextStyle(Transaction tr, Database db)
+        {
+            if (!db.Textstyle.IsNull && tr.GetObject(db.Textstyle, OpenMode.ForRead) is TextStyleTableRecord current && ShowsVietnamese(current))
+            {
+                return db.Textstyle;
+            }
+
+            ObjectId arial = EnsureTextStyle(tr, db);
+            if (!arial.IsNull && tr.GetObject(arial, OpenMode.ForRead) is TextStyleTableRecord style && ShowsVietnamese(style))
+            {
+                return arial;
+            }
+
+            return EnsureTextStyle(tr, db, "TPA_Arial"); // file đối tác có kiểu "Arial" gắn font cũ → kiểu riêng của tool
+        }
+
+        /// <summary>Font của kiểu chữ hiện được tiếng Việt Unicode (Core <see cref="TextFonts"/>); đọc font lỗi → coi như được (không đổi gì).</summary>
+        private static bool ShowsVietnamese(TextStyleTableRecord style)
+        {
+            try
+            {
+                return TextFonts.ShowsVietnamese(style.Font.TypeFace, style.FileName);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return true;
+            }
         }
 
         /// <summary>Kiểu chữ (TextStyle): tạo nếu chưa có (mặc định Arial / arial.ttf, hệ số rộng <paramref name="widthFactor"/>); có rồi → dùng nguyên.</summary>

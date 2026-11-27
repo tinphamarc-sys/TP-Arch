@@ -13,6 +13,7 @@
   ./tools/thu-song-song.ps1 'D:\Thu\Test.dwg'            # đổi file thử (nhớ cho lần sau)
   ./tools/thu-song-song.ps1 -SkipTest -AcadVersion 2021
   ./tools/thu-song-song.ps1 -SkipTest -Script 'C:\Tam\thu.scr'   # AI thử tự động: chạy file script AutoCAD sau khi mở (không lưu file thử)
+  ./tools/thu-song-song.ps1 -SkipTest -Script 'C:\Tam\thu.scr' -Background   # như trên, AutoCAD thử mở thu nhỏ — không chiếm màn hình người dùng
 #>
 param(
     [Parameter(Position = 0)]
@@ -29,7 +30,10 @@ param(
 
     [switch]$SkipTest,
 
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+
+    # AI thử ngầm (người dùng 27/11: "mở cad chụp ngầm để màn hình tôi làm việc khác"): AutoCAD thử mở THU NHỎ, không chiếm màn hình — xem kết quả bằng in ra PNG / đọc dòng lệnh.
+    [switch]$Background
 )
 
 $ErrorActionPreference = 'Stop'
@@ -161,7 +165,8 @@ if ($Dwg) {
 
 $env:TPARCH_DEV_BIN = $hot
 try {
-    $started = Start-Process -FilePath $acad -ArgumentList $arguments -PassThru
+    $style = if ($Background) { 'Minimized' } else { 'Normal' }
+    $started = Start-Process -FilePath $acad -ArgumentList $arguments -WindowStyle $style -PassThru
 } finally {
     Remove-Item "Env:\$devVariable" -ErrorAction SilentlyContinue
 }

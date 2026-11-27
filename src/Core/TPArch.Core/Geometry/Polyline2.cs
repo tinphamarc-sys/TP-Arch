@@ -8,6 +8,55 @@ namespace TPArch.Core.Geometry
     public static class Polyline2
     {
         /// <summary>
+        /// Gỡ nút thắt của đa giác KÍN (chiều nào cũng được) (vd. nới cạnh ngắn — gờ cột 50 mm — ra 275 mm làm cạnh lật, đa giác tự cắt; XCLIP từ chối): hai cạnh không kề cắt nhau
+        /// → cắt đa giác tại giao điểm thành hai vòng, giữ vòng có diện tích (cùng chiều đa giác) lớn hơn; lặp tới hết.
+        /// </summary>
+        public static List<Vector2> RemoveLoops(IReadOnlyList<Vector2> polygon)
+        {
+            List<Vector2> current = RemoveDuplicates(polygon ?? Array.Empty<Vector2>(), true);
+            double sign = SignedArea(current) < 0 ? -1 : 1; // thuận chiều kim → so diện tích theo chiều của đa giác
+            for (int guard = 0; guard < 1000 && current.Count >= 4; guard++)
+            {
+                int n = current.Count;
+                bool cut = false;
+                for (int i = 0; i < n && !cut; i++)
+                {
+                    var a = new Segment2(current[i], current[(i + 1) % n]);
+                    for (int j = i + 2; j < n && !cut; j++)
+                    {
+                        if ((j + 1) % n == i)
+                        {
+                            continue; // cạnh cuối kề cạnh đầu
+                        }
+
+                        var b = new Segment2(current[j], current[(j + 1) % n]);
+                        if (!a.TryIntersectLines(b, out Vector2 hit, out double ta, out double tb) || ta < -1e-9 || ta > 1 + 1e-9 || tb < -1e-9 || tb > 1 + 1e-9)
+                        {
+                            continue;
+                        }
+
+                        var inner = new List<Vector2> { hit };
+                        inner.AddRange(current.Skip(i + 1).Take(j - i));
+                        var outer = current.Take(i + 1).ToList();
+                        outer.Add(hit);
+                        outer.AddRange(current.Skip(j + 1));
+                        inner = RemoveDuplicates(inner, true);
+                        outer = RemoveDuplicates(outer, true);
+                        current = inner.Count >= 3 && (outer.Count < 3 || sign * SignedArea(inner) > sign * SignedArea(outer)) ? inner : outer;
+                        cut = true;
+                    }
+                }
+
+                if (!cut)
+                {
+                    break;
+                }
+            }
+
+            return current;
+        }
+
+        /// <summary>
         /// Bỏ điểm trùng liên tiếp (sai số <see cref="Tolerance.Length"/>); tường kín bỏ thêm điểm cuối nếu trùng điểm đầu.
         /// </summary>
         public static List<Vector2> RemoveDuplicates(IEnumerable<Vector2> points, bool closed)

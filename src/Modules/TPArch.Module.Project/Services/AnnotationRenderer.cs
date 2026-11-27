@@ -412,6 +412,7 @@ namespace TPArch.Module.Project.Services
             {
                 entity.SetDatabaseDefaults(_db);
                 entity.LayerId = _db.LayerZero;
+                EntityFactory.ReadableText(_tr, _db, entity); // file đối tác: kiểu chữ hiện hành không có chữ Việt
                 block.AppendEntity(entity);
                 _tr.AddNewlyCreatedDBObject(entity, true);
             }

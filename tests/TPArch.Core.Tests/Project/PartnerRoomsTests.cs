@@ -147,9 +147,35 @@ namespace TPArch.Core.Tests.Project
         {
             List<Vector2> square = new List<Vector2> { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
 
-            List<Wall> walls = PartnerRooms.Walls("p", square, new List<Segment2>(), 0, string.Empty);
+            // Mặt trong vẽ đủ 4 cạnh nhưng không có mặt ngoài → bề dày dự phòng.
+            List<Wall> walls = PartnerRooms.Walls("p", square, Polyline2.Segments(square, true), 0, string.Empty);
 
+            Assert.Equal(4, walls.Count);
             Assert.All(walls, w => Assert.Equal(PartnerRooms.FallbackThickness, w.Thickness, 6));
+        }
+
+        [Fact]
+        public void OnEdge_Counts_Overlapping_Lines_Once()
+        {
+            // Hai nét trùng nhau phủ 30% cạnh: vẫn là cạnh hở.
+            var lines = new List<Segment2> { S(0, 0, 300, 0), S(0, 0, 300, 0) };
+
+            Assert.False(PartnerRooms.OnEdge(new Vector2(0, 0), new Vector2(1000, 0), lines));
+            Assert.True(PartnerRooms.OnEdge(new Vector2(0, 0), new Vector2(1000, 0), new List<Segment2> { S(0, 0, 300, 0), S(250, 0, 600, 0) }));
+        }
+
+        [Fact]
+        public void Walls_Skip_Open_Edge_Without_Wall_Line()
+        {
+            // Bấm góc qua chỗ thông (cạnh trái không có nét tường nào): không bịa tường ở cạnh đó.
+            List<Vector2> square = new List<Vector2> { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(0, 1000) };
+            var lines = new List<Segment2> { S(0, 0, 1000, 0), S(1000, 0, 1000, 1000), S(1000, 1000, 0, 1000), S(0, -200, 1000, -200) };
+
+            List<Wall> walls = PartnerRooms.Walls("p", square, lines, 150, string.Empty);
+
+            Assert.Equal(3, walls.Count);
+            Assert.Contains(walls, w => System.Math.Abs(w.Thickness - 200) < 1e-6);
+            Assert.DoesNotContain(walls, w => w.Path[0].X == 0 && w.Path[1].X == 0);
         }
 
         [Fact]
@@ -200,6 +226,35 @@ namespace TPArch.Core.Tests.Project
         [InlineData(3300, 2700, 400, false)]
         public void Heights_Validate(double storey, double ceiling, double finish, bool ok) =>
             Assert.Equal(ok, PartnerHeights.Validate(storey, ceiling, finish).Length == 0);
+
+        [Fact]
+        public void Validate_Partner_Room_Keeps_Short_Column_Jog()
+        {
+            // Phòng 4000 × 3000 có gờ cột nhô 40 mm ở góc (file mẫu: 49,9 mm) (thử file mẫu 27/11).
+            var room = new List<Vector2>
+            {
+                new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 2960), new Vector2(3960, 2960), new Vector2(3960, 3000), new Vector2(0, 3000),
+            };
+
+            Assert.NotEmpty(TPArch.Core.Interior.RoomGeometry.Validate(room, true));
+            Assert.Empty(TPArch.Core.Interior.RoomGeometry.Validate(room, true, null, PartnerRooms.MinEdge));
+        }
+
+        [Fact]
+        public void Boundary_Around_Column_Jog_Does_Not_Self_Intersect()
+        {
+            // Phòng có gờ cột 50 mm, tường ngầm dày 200 + nét đứt cách 75 (file mẫu 27/11: XCLIP báo InvalidInput vì đường bao tự cắt).
+            var room = new List<Vector2>
+            {
+                new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 2950), new Vector2(3950, 2950), new Vector2(3950, 3000), new Vector2(0, 3000),
+            };
+            var faces = new DeployWallFaces(PartnerRooms.Walls("p", room, Polyline2.Segments(room, true), 200, string.Empty));
+
+            List<Vector2> outline = DeployMarkupRules.BoundaryOutline(room, 0, 75, faces);
+
+            Assert.False(TPArch.Core.Interior.RoomGeometry.FindSelfIntersection(outline, out _));
+            Assert.All(outline, p => Assert.InRange(p.X, -275.01, 4275.01));
+        }
 
         [Fact]
         public void Settings_RoundTrip_And_Defaults()

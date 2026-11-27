@@ -348,6 +348,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 };
                 attribute.SetDatabaseDefaults(db);
                 attribute.LayerId = db.LayerZero;
+                EntityFactory.ReadableText(tr, db, attribute);
                 block.AppendEntity(attribute);
                 tr.AddNewlyCreatedDBObject(attribute, true);
             }

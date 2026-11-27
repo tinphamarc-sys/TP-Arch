@@ -232,6 +232,9 @@ namespace TPArch.Core.Project
 
         public const double MaxThickness = 600;
 
+        /// <summary>Cạnh biên phòng ngắn nhất (mm) khi dò trên nét đối tác: gờ cột / má tường 50 mm là hình thật (thử file mẫu 27/11), chỉ loại cạnh gần bằng 0.</summary>
+        public const double MinEdge = 10;
+
         private const double ParallelSine = 0.02;
 
         /// <summary>
@@ -366,7 +369,7 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Tường suy từ phòng (tường "ngầm" — không vẽ lên nền đối tác): mỗi cạnh một tường thẳng, đường vẽ = cạnh phòng (mặt trong), thân phía ngoài, bề dày đo bằng
-        /// <see cref="Thickness"/> (không đo được → <paramref name="fallback"/>), không trát, không hatch, không nối. Mã tường cố định theo phòng + số cạnh (vẽ lại ổn định).
+        /// <see cref="Thickness"/> (không đo được mà có nét tường dọc cạnh → <paramref name="fallback"/>; cạnh hở không có nét tường → không có tường), không trát, không hatch, không nối. Mã tường cố định theo phòng + số cạnh (vẽ lại ổn định).
         /// </summary>
         public static List<Wall> Walls(string roomId, IReadOnlyList<Vector2> boundary, IReadOnlyList<Segment2> walls, double fallback, string levelId)
         {
@@ -386,11 +389,17 @@ namespace TPArch.Core.Project
                     continue;
                 }
 
+                double? thickness = Thickness(a, b, walls) ?? (OnEdge(a, b, walls) ? thicknessFallback : (double?)null);
+                if (thickness is null)
+                {
+                    continue; // cạnh hở (bấm góc qua chỗ thông sang không gian khác — thử file mẫu 27/11): không bịa tường
+                }
+
                 Wall wall = new Wall
                 {
                     Id = $"nen:{roomId}:{i}",
                     Name = "NEN",
-                    Thickness = Thickness(a, b, walls) ?? thicknessFallback,
+                    Thickness = thickness.Value,
                     Justification = WallJustification.Left, // đường vẽ = mép trái = mặt trong phòng; ngược chiều kim → thân bên phải = ngoài phòng
                     Hatch = false,
                     NoJoin = true,
@@ -401,6 +410,49 @@ namespace TPArch.Core.Project
             }
 
             return result;
+        }
+
+        /// <summary>Có nét tường nằm DỌC cạnh a→b (song song, cách ≤ 30 mm, phủ ít nhất nửa cạnh) — cạnh là mặt tường dù không đo được bề dày.</summary>
+        public static bool OnEdge(Vector2 a, Vector2 b, IReadOnlyList<Segment2> walls)
+        {
+            double length = a.DistanceTo(b);
+            if (length < Tolerance.Length || walls is null)
+            {
+                return false;
+            }
+
+            Vector2 u = (b - a) / length;
+            var n = new Vector2(u.Y, -u.X);
+            var spans = new List<(double From, double To)>();
+            foreach (Segment2 w in walls)
+            {
+                if (w.Length < Tolerance.Length || Math.Abs(w.Direction.Cross(u)) > ParallelSine || Math.Abs((((w.Start + w.End) / 2) - a).Dot(n)) > 30)
+                {
+                    continue;
+                }
+
+                double t0 = (w.Start - a).Dot(u), t1 = (w.End - a).Dot(u);
+                double from = Math.Max(Math.Min(t0, t1), 0), to = Math.Min(Math.Max(t0, t1), length);
+                if (to > from)
+                {
+                    spans.Add((from, to));
+                }
+            }
+
+            // Gộp khoảng chồng: nét trùng / chồng (hay gặp ở file đối tác) không tính hai lần.
+            double covered = 0, reach = double.MinValue;
+            foreach ((double from, double to) in spans.OrderBy(s => s.From))
+            {
+                double start = Math.Max(from, reach);
+                if (to > start)
+                {
+                    covered += to - start;
+                }
+
+                reach = Math.Max(reach, to);
+            }
+
+            return covered >= length / 2;
         }
 
         /// <summary>Tường ngầm của nền đối tác (mã bắt đầu "nen:") — không phải tường tool trong bản vẽ.</summary>

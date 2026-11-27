@@ -928,7 +928,7 @@ namespace TPArch.Core.Project
                 }
             }
 
-            return Polyline2.RemoveDuplicates(result, true);
+            return Polyline2.RemoveLoops(result); // cạnh ngắn (gờ cột) nới xa bị lật → nút thắt, XCLIP từ chối (thử nền đối tác 27/11)
         }
 
         /// <summary>Đường bao bo góc (<see cref="BoundaryOutline"/> + <see cref="Rounded"/>) — toạ độ như <paramref name="room"/>.</summary>

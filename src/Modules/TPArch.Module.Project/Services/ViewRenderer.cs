@@ -332,6 +332,7 @@ namespace TPArch.Module.Project.Services
             }
 
             attribute.Position = at.ToPoint3d();
+            EntityFactory.ReadableText(_tr, _db, attribute); // file đối tác: kiểu chữ hiện hành không có chữ Việt
             block.AppendEntity(attribute);
             _tr.AddNewlyCreatedDBObject(attribute, true);
             if (centered)

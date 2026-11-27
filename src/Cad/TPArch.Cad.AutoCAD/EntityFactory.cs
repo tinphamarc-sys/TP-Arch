@@ -64,9 +64,43 @@ namespace TPArch.Cad.AutoCAD
         public static Line CreateLine(Segment2 segment) =>
             new Line(segment.Start.ToPoint3d(), segment.End.ToPoint3d());
 
+        /// <summary>
+        /// Chữ của tool (DBText / MText / thuộc tính) đang lấy kiểu chữ HIỆN HÀNH mà kiểu đó không hiện được tiếng Việt Unicode (font VNI / .Vn / TCVN3, SHX chỉ có chữ Latin —
+        /// vd. file đối tác, thử 27/11: "MẶT CẮT" ra "M?T C?T") → đổi sang kiểu chữ đọc được (<see cref="SymbolTables.ReadableTextStyle"/>). Kiểu chữ đặt riêng thì giữ.
+        /// </summary>
+        public static void ReadableText(Transaction tr, Database? db, Entity entity)
+        {
+            if (db is null || !(entity is DBText || entity is MText))
+            {
+                return; // AttributeDefinition là DBText
+            }
+
+            ObjectId style = entity is MText mtext ? mtext.TextStyleId : ((DBText)entity).TextStyleId;
+            if (!style.IsNull && style != db.Textstyle)
+            {
+                return;
+            }
+
+            ObjectId readable = SymbolTables.ReadableTextStyle(tr, db);
+            if (readable.IsNull || readable == style)
+            {
+                return;
+            }
+
+            if (entity is MText m)
+            {
+                m.TextStyleId = readable;
+            }
+            else
+            {
+                ((DBText)entity).TextStyleId = readable;
+            }
+        }
+
         /// <summary>Thêm entity vào một BlockTableRecord bất kỳ (không chỉ không gian hiện tại).</summary>
         public static ObjectId AppendTo(this Transaction tr, BlockTableRecord owner, Entity entity)
         {
+            ReadableText(tr, owner.Database, entity);
             ObjectId id = owner.AppendEntity(entity);
             tr.AddNewlyCreatedDBObject(entity, true);
             return id;

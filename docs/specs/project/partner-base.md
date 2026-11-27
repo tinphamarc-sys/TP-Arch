@@ -62,7 +62,7 @@ Rủi ro lớn nhất: **dò vùng kín từ nét rời nằm trong block** — 
 - đồ nội thất nét rời layer `DPG_A_Nội thất`; không có tên phòng;
 - tường dưới xiên (trục A' / A: cạnh trái 7280, cạnh phải 6950) → phòng không vuông; khu giữa thông nhau → phải bấm góc.
 
-## Ghi chú N1 (đã code 27/11, build 2021 + 2025, CHƯA thử AutoCAD — F 1088–1094)
+## Ghi chú N1 (đã code 27/11, build 2021 + 2025; AI đã tự thử trong AutoCAD 2021 trên bản chép file mẫu — F 1088–1094, riêng bảng chiều cao chưa thử)
 
 - **Thử dò trước khi code** (đọc bản chép file mẫu bằng accoreconsole): nét tường lấy trong block, bắc cầu ô cửa → tìm đúng phòng ngủ trái (24,5 m², chữ L gồm cả lối vào),
   WC trái (7 m²), WC phải (9,6 m² — vách kính không nằm layer tường), buồng thang; khu giữa + phòng ngủ phải thông nhau → bấm góc.
@@ -81,6 +81,14 @@ Rủi ro lớn nhất: **dò vùng kín từ nét rời nằm trong block** — 
   `deploy.partner.*`); phòng biên cố định + bộ cờ nền đối tác; không dựng tường bao tool.
 - Chưa: cửa trên mặt cắt (N2), trục + dầm ngầm (N3), kiểu "Vẽ lại" (N4). Đã biết: Polyline2d / 3d cũ không chép vào nền; bảng chiều cao ghi cos tầng ngay khi Lưu (bấm
   Hủy ở bước sau vẫn giữ cos).
+
+- **AI tự thử trong AutoCAD (27/11 tối, người dùng yêu cầu)** — AutoCAD thử riêng, thu nhỏ / nửa phải màn hình, script + in PNG: phòng ngủ trái dò đúng (chữ L 24,48 m²), mặt bằng
+  có nét đối tác + dim 4 phía + tag + khung tên, mặt cắt có tường / sàn / trần / ghi chú; khu giữa bấm góc G chạy. Sửa sau khi thử:
+  - phòng dò có cạnh 50 mm (gờ cột) bị từ chối → biên dò trên nét đối tác chỉ loại cạnh < 10 mm (`PartnerRooms.MinEdge`, `RoomGeometry.Validate(…, minEdge)`);
+  - XCLIP block nền eInvalidInput vì đường bao tự cắt ở gờ cột → `Polyline2.RemoveLoops` trong `OffsetEdges` (cũng giúp phòng thường có trụ tường);
+  - chữ tool ra "?" do kiểu chữ hiện hành của file đối tác gắn font VNI → kiểu chữ đọc được (`EntityFactory.ReadableText`, Core `TextFonts`); file dùng font Unicode giữ nguyên;
+  - cạnh bấm góc qua chỗ thông bị bịa tường 200 → cạnh không có nét tường dọc theo thì không có tường (`PartnerRooms.OnEdge`, xét cả cạnh cột).
+  Đã biết: mặt bằng lát sàn / trần (kịch bản) vẫn hiện đồ đạc của đối tác (block nền gộp chung); bảng chiều cao (cửa sổ WPF) chưa tự thử được.
 
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 

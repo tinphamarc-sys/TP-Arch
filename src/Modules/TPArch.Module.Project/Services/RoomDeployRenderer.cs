@@ -1765,7 +1765,9 @@ namespace TPArch.Module.Project.Services
             BuildingLevel? level = _project.Levels.FirstOrDefault(l => l.Id == world.LevelId);
             double bottom = level?.Elevation ?? world.LevelElevation;
             double height = level is null ? 3000 : ProjectRules.WallHeight(_project, level) ?? ProjectRules.ToLevelSettings(_project, level).UpperSlabElevation - bottom;
-            List<Wall> walls = PartnerRooms.Walls(world.Id, world.Points, scan.Outline.Walls, settings.FallbackThickness, world.LevelId ?? string.Empty);
+            // Cạnh dọc mặt cột (gờ cột) cũng là mặt tường — xét cả đường bao cột.
+            List<Segment2> faces = scan.Outline.Walls.Concat(scan.Outline.Columns.SelectMany(c => Polyline2.Segments(c, true))).ToList();
+            List<Wall> walls = PartnerRooms.Walls(world.Id, world.Points, faces, settings.FallbackThickness, world.LevelId ?? string.Empty);
             foreach (Wall wall in walls)
             {
                 wall.BaseElevation = bottom;

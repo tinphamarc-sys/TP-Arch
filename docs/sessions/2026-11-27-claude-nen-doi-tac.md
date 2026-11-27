@@ -17,7 +17,11 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
 - 8 lựa chọn — ghi trong spec mục "Người dùng đã chốt" (câu 2 chọn mở thẳng file đối tác; câu 8 khi duyệt: dầm tự thiết lập ngầm theo trục + cột).
 
 ## Kiểm tra
-- Test Core 1497 xanh. Build AutoCAD 2021 + 2025 xanh. CHƯA thử trong AutoCAD (AutoCAD thử của người dùng đang mở Test_TP_Arch.dwg) — F 1088–1094.
+- Test Core 1515 xanh. Build AutoCAD 2021 + 2025 xanh.
+- Người dùng yêu cầu "tự mở file test lên test + sửa lỗi", cho dùng nửa màn hình: AI chạy AutoCAD thử riêng trên BẢN CHÉP "File doi tac test.dwg" (thiết lập layer ghi sẵn vào
+  NOD bằng LISP, lệnh qua .scr, ảnh qua -PLOT PNG, dòng lệnh qua UI Automation / LOGFILE). Thử: P1 dò, P2 bấm góc, ⟳ không đổi gì. Sửa 4 lỗi (ghi ở spec "Ghi chú N1").
+  `tools/thu-song-song.ps1` thêm `-Background` (AutoCAD thử mở thu nhỏ). Giữa chừng người dùng mở AutoCAD của họ → AI ngừng dùng COM (bám nhầm được), chỉ dùng script.
+- Chưa tự thử: bảng chiều cao (cửa sổ WPF), sửa nét đối tác rồi ⟳ (F 1094).
 
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1094 trên bản chép của "File doi tac test.dwg".

@@ -87,5 +87,44 @@ namespace TPArch.Core.Tests.Geometry
             Assert.True(Polyline2.TouchesBox(new List<Vector2> { new Vector2(2500, 1500) }, false, new Vector2(2000, 1000), new Vector2(3000, 2000)));
             Assert.False(Polyline2.TouchesBox(new List<Vector2> { new Vector2(0, 0), new Vector2(1000, 0) }, false, new Vector2(2000, -10), new Vector2(3000, 10)));
         }
+
+        [Fact]
+        public void RemoveLoops_Cuts_Small_Flipped_Loop()
+        {
+            // Hình vuông 1000 có nút thắt nhỏ ở cạnh trên (hai đỉnh đổi chỗ — như cạnh ngắn nới xa bị lật).
+            var polygon = new List<Vector2>
+            {
+                new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(450, 1000), new Vector2(550, 1100), new Vector2(550, 1000),
+                new Vector2(450, 1100), new Vector2(0, 1000),
+            };
+
+            List<Vector2> clean = Polyline2.RemoveLoops(polygon);
+
+            Assert.False(TPArch.Core.Interior.RoomGeometry.FindSelfIntersection(clean, out _));
+            Assert.True(Polyline2.SignedArea(clean) >= 1000 * 1000 - 1);
+        }
+
+        [Fact]
+        public void RemoveLoops_Keeps_Simple_Polygon()
+        {
+            var square = new List<Vector2> { new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10) };
+
+            Assert.Equal(4, Polyline2.RemoveLoops(square).Count);
+        }
+
+        [Fact]
+        public void RemoveLoops_Clockwise_Input_Keeps_Big_Loop()
+        {
+            var polygon = new List<Vector2>
+            {
+                new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 1000), new Vector2(450, 1000), new Vector2(550, 1100), new Vector2(550, 1000),
+                new Vector2(450, 1100), new Vector2(0, 1000),
+            };
+            polygon.Reverse();
+
+            List<Vector2> clean = Polyline2.RemoveLoops(polygon);
+
+            Assert.True(System.Math.Abs(Polyline2.SignedArea(clean)) >= 1000 * 1000 - 1);
+        }
     }
 }

@@ -150,3 +150,10 @@
   (không nullable) → gán biến rồi xét `!id.IsNull`; chỉ dùng `is ObjectId x` với `ObjectId?`.
 - 2026-11-26 — `Editor.SetImpliedSelection` với đối tượng KHÔNG nằm ở không gian hiện tại (vd. trong định nghĩa block — `GroupBlockSpaces.ModelEntities` gồm cả đối tượng trong
   block nhóm) → eInvalidInput ở `SelectionSet.GetAdsName`. Tìm để CHỌN thì chỉ duyệt BlockTableRecord Model thật.
+- 2026-11-27 — XCLIP (`SpatialFilterDefinition`) báo eInvalidInput khi đa giác cắt TỰ CẮT NHAU — vd. nới từng cạnh phòng ra ngoài mà có cạnh ngắn (gờ cột 50 mm) nới 275 mm → cạnh
+  lật thành nút thắt. Gỡ nút trước khi cắt: Core `Polyline2.RemoveLoops` (đã gắn vào `DeployMarkupRules.OffsetEdges`).
+- 2026-11-27 — Chữ tool (DBText / ATTDEF) lấy kiểu chữ HIỆN HÀNH của bản vẽ: file đối tác dùng kiểu gắn font VNI / .Vn / SHX Latin → "MẶT CẮT" ra "M?T C?T". `EntityFactory.ReadableText`
+  (gọi trong `AppendTo` / `AppendToCurrentSpace`; chỗ `block.AppendEntity` trực tiếp phải tự gọi) đổi sang kiểu đọc được (`SymbolTables.ReadableTextStyle`, Core `TextFonts`).
+- 2026-11-27 — AI thử tự động: COM `Marshal.GetActiveObject("AutoCAD.Application")` bám vào AutoCAD BẤT KỲ đang chạy — người dùng mở AutoCAD của họ là lệnh có thể sang nhầm.
+  Chỉ dùng COM khi chắc chỉ có AutoCAD thử; còn lại để mọi bước trong file .scr lúc mở (in PNG bằng `-PLOT` PublishToWeb PNG.pc3, thoát `_.QUIT _Y`). Cửa sổ dòng lệnh đọc
+  được qua UI Automation (lớp `FlowDocumentScrollViewer`) khi cửa sổ không thu nhỏ; AutoCAD thu nhỏ → dùng LOGFILEON / LOGFILEOFF.
