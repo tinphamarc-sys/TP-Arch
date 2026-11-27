@@ -522,4 +522,5 @@ Người dùng: "các block đổi tên TPA thành mã kí hiệu dự án". Câ
 - Tên trên bản vẽ = `<mã>_<loại>_…` (vd. `KIMTON_TRUC_3_0D6DEECC`, `KIMTON_BONG_TRUC_…`); mã = Mã dự án (trống → rút từ tên → `DA`), `_` trong mã thành `-`.
 - Nhận block tool: tiền `TPA` hoặc mã hiện tại / mã cũ (`ProjectInfo.PastCodes`) + loại của tool. Block người dùng khác dạng đó không bị đụng.
 - Bộ quét đối tác: file đối tác mang tên cũ (`TPA_…` / mã cũ) vẫn khớp; đổi mã không thành dòng "Block" trong bảng thay đổi.
-- Chưa làm: block nhóm `{DA}-{VITRI}-{NHOM}` đổi tên khi đổi Mã dự án. Thử: F 1071–1074.
+- Block nhóm `{DA}-{VITRI}-{NHOM}` đổi tên theo mã mới khi lưu Mã dự án (đang mở sửa thì giữ). Thử: F 1071–1074, 1080.
+- Nét trục = Polyline mang dữ liệu (ADR-0024): vân tay có "Hình"; tab Thay đổi hiện nét trục sửa hình, Áp = vẽ thẳng lại.

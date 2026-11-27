@@ -525,3 +525,18 @@ Người dùng: "chuyển nét trục thành pline … tọa độ điểm đặ
 - Mọi block trục đặt tại `PlacedGrid.FirstNode()` (nút 1-A, cùng điểm với block neo), xoay theo góc lưới; nội dung block ở toạ độ lưới tính từ nút đó. Dời / xoay
   trục vẫn đo bằng vân tay (`BimPose`), không dựa vào điểm chèn → bản vẽ cũ đổi khi ⟳ / vẽ lại lưới. F 1068–1070.
 - Tên block trục / bóng / lưới theo mã dự án: ADR-0023 (người dùng chốt 27/11).
+
+## Trục = Polyline, không còn block (người dùng chốt 27/11, hỏi từng câu — thay phần "mỗi trục một block" của ADR-0012)
+
+Người dùng (ảnh BEDIT `20_TRUC_B_…`): "trục này hoàn toàn là pline không còn là block nữa".
+
+1. **Grip của tool như hiện nay**: chọn trục (Polyline) → 3 grip thân + 2 đầu, gióng đầu trục như Revit, nét đứt gióng, Khóa gióng. Người không cài TP-Arch thấy grip
+   Polyline thường; tool đọc lại khi mở file.
+2. **Bóng trục vẫn là block** có thuộc tính TEN (ADR-0020) — chỉ nét trục thành Polyline.
+3. **Sửa thành hình không phải trục** (gãy khúc, lệch hướng): nét GIỮ đúng hình người sửa (⟳ không vẽ thẳng lại) và vẫn mang dữ liệu BIM; số liệu lưới lấy theo HAI
+   ĐẦU nét (chiếu lên phương trục: dời song song → dời trục, dọc → dài / ngắn); tab Thay đổi ghi "trục có hình sửa tay", Áp = vẽ thẳng lại theo lưới.
+4. (Tự chọn) Bản vẽ cũ: block trục tự chuyển thành Polyline ở lần vẽ lại lưới đầu (⟳ / sửa lưới).
+
+Kỹ thuật (đã code 27/11, ADR-0024): Core `GridAxisPolyline` (Read / Rigid / Follow / Describe / Parse) + `GridAxisSync.ApplyEnds` (test `GridAxisPolylineTests`); Cad
+`GridAxisCarrier` (XData `TPA_TRUC`, đường gãy `TPA_TRUC_GAY` + mã lưới), `GridRenderer.RenderAxes` (Polyline giữ handle; `Hand` giữ hình, đi theo lưới khi tool đổi);
+đồng bộ `GridAxisEditSync` (`DescribeLine`, `CopyMap`, `MarkHandShapes`, `ReleaseHand`). Thử F 1075–1080.

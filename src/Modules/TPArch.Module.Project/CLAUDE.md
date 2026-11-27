@@ -206,4 +206,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   grip trục cả trên bản chèn gốc block Hệ trục (`GridGripOverrule.ReadGroupGrids`, cần dictionary đánh dấu `GroupBlockSpaces.MarkSource`); nét đứt gióng ở `GridSelectionWatcher`.
 - Lưới chồng (23/11, spec grid-v2 "Ghi chú lưới chồng"): KHÔNG tạo chỗ đặt lưới đè lên chỗ đặt có sẵn (Core `GridStacking.AnyAt`); ⟳ gộp chỗ đặt chồng (`GridSync.RemoveStacked`
   đầu `ViewUpdater.UpdateAll`, trỏ khung / bộ dim / bộ tag / block nhóm sang chỗ giữ lại). Bản chép trục đè đúng chỗ bị bỏ (Core `GridAxisSync.StackedCopiesRemoved`).
-
+- Trục = Polyline (27/11, ADR-0024, spec grid-v2 "Trục = Polyline"): mọi chỗ đọc trục PHẢI nhận cả Polyline (`GridAxisReader.TryRead` / `AnchorOf(Entity)`, lọc lớp bằng `GridAxisCarrier.Is`
+  trước khi mở dictionary); đường gãy `GridAxisCarrier.IsLeader` không phải nét CAD / nét tim. Nét `GridAxisRef.Hand` giữ hình người sửa — vẽ lại không vẽ thẳng; lệnh tool
+  sửa lưới qua grip → `GridAxisEditSync.ReleaseHand`. Đổi Mã dự án → `ProjectService.Write` đổi tên block tool (`ToolBlocks.RenameAll`) + block nhóm (`GroupBlockSpaces.RenameCode`).

@@ -321,9 +321,9 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 id = obj.OwnerId;
             }
-            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null))
+            else if (obj is Curve && (IsWallCarrier(obj) || Walls.WallEntities.RegionLoopTag(obj) != null || Grids.GridAxisCarrier.Is(obj)))
             {
-                // Nét tim tường nét rời mang dữ liệu (ADR-0021): MOVE / COPY / ERASE; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
+                // Nét tim tường nét rời mang dữ liệu (ADR-0021) / nét trục Polyline (27/11): MOVE / COPY / ERASE / STRETCH; biên / lỗ vùng gộp tường: grip / STRETCH / MOVE / ERASE / COPY (W4).
                 id = obj.ObjectId;
             }
             else

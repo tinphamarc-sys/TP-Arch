@@ -1155,6 +1155,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1072 | Vẽ sẵn vài block riêng tên CAY_TRUC_DAO, GACH_SAN_01 (không chèn), rồi ⟳ | Hai block vẫn còn, tên giữ nguyên |
 | 1073 | Đổi Mã dự án thành KT2 → Lưu | Mọi block tool đổi sang KT2_… ngay; vẽ thêm trục / cửa → block mới mang KT2_; tab Thay đổi không hiện dòng "Block" vì đổi tên |
 | 1074 | Chèn cửa block động / đồ nội thất từ thư viện, ký hiệu cos tự vẽ | Block nạp vào mang mã dự án; chèn lần hai dùng lại đúng block đó (không tạo bản thứ hai) |
+| 1075 | Mở bản vẽ đã có lưới (trục còn là block …_TRUC_…), bấm ⟳, chọn một trục → Properties | Trục là Polyline (không còn block, BEDIT không còn …_TRUC_…); bóng trục vẫn là block có chữ; lưới đúng chỗ, dim / khung giữ nguyên |
+| 1076 | Bấm chọn một trục Polyline | Hiện 3 grip của tool (thân + hai đầu) và mini panel trục; kéo grip đầu → các đầu thẳng hàng chạy theo như trước; Ctrl+Z một lần về như cũ |
+| 1077 | STRETCH đầu trên của trục 2 lên 1000 (quét khung qua đầu trục); MOVE riêng trục 3 sang phải 300 | Trục 2 dài ra, bóng theo; trục 3 dời, khoảng 2–3 / 3–4 đổi, dim tự động cập nhật |
+| 1078 | STRETCH đầu trên trục 4 lệch ngang 600 (nét thành xiên) | Nét giữ đúng hình xiên; lưới lấy trung bình hai đầu (trục 4 dời 300); tab Thay đổi (quét file đang mở) có dòng "Hình" — Áp → nét thẳng lại |
+| 1079 | Sau 1078 (chưa Áp): MOVE cả block Hệ trục / dời lưới 2000 | Nét xiên đi theo lưới, không đứng lại chỗ cũ |
+| 1080 | Bản vẽ đã đóng block tầng (vd. DA-MBT1-TRUC): tab Dự án đổi Mã dự án thành KT2 → Lưu | Block nhóm thành KT2-MBT1-TRUC / -TUONG / -VATDUNG; block tool thành KT2_…; trích đoạn / triển khai vẫn hiện đúng |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

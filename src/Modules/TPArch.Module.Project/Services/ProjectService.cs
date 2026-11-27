@@ -127,6 +127,12 @@ namespace TPArch.Module.Project.Services
             {
                 ToolBlocks.RenameAll(tr, db);
             }
+
+            string groupBefore = GroupBlockNames.ProjectCode(old);
+            if (project?.Info != null && !string.Equals(groupBefore, GroupBlockNames.ProjectCode(project.Info), StringComparison.Ordinal))
+            {
+                GroupBlockSpaces.RenameCode(tr, db, groupBefore, GroupBlockNames.ProjectCode(project.Info)); // block nhóm {DA}-{VITRI}-{NHOM} theo mã mới (27/11)
+            }
         }
 
         public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);

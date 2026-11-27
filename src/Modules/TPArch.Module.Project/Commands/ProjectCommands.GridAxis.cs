@@ -184,6 +184,13 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
+                db.Run(tr =>
+                {
+                    foreach (IGrouping<long, PendingAxisGrip> group in moves.GroupBy(m => m.Handle))
+                    {
+                        GridAxisEditSync.ReleaseHand(tr, db, group.Key, group.Select(m => m.AxisId)); // nét sửa tay được kéo grip → vẽ thẳng lại
+                    }
+                });
                 SaveSharedGrid(doc, ed, service, settings, blocks, result.System, null);
                 PrintWarnings(ed, result.Messages);
                 service.RaiseChanged();

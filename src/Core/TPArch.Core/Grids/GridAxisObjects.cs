@@ -21,6 +21,32 @@ namespace TPArch.Core.Grids
         [DataMember(Name = "bubbles", Order = 3, EmitDefaultValue = false)]
         public Dictionary<string, long> Bubbles { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// Trục là Polyline (người dùng 27/11, spec grid-v2 "Trục = Polyline"): hình nét lúc tool vẽ / lúc nhận sửa tay gần nhất — [x, y, bulge] mỗi đỉnh, toạ độ thật
+        /// (<see cref="GridAxisPolyline.Pack"/>). Đồng bộ so hình hiện tại với hình này. Block trục cũ: null. Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "shape", Order = 4, EmitDefaultValue = false)]
+        public List<double>? Shape { get; set; }
+
+        /// <summary>Hình <see cref="Shape"/> khép kín (lưới tròn).</summary>
+        [DataMember(Name = "closed", Order = 5, EmitDefaultValue = false)]
+        public bool Closed { get; set; }
+
+        /// <summary>Nét đang giữ hình người dùng sửa tay (gãy khúc / lệch hướng) — vẽ lại KHÔNG vẽ thẳng lại; lưới lấy theo hai đầu nét.</summary>
+        [DataMember(Name = "hand", Order = 6, EmitDefaultValue = false)]
+        public bool Hand { get; set; }
+
+        /// <summary>
+        /// Hình THẲNG tool tính cho trục ở lần vẽ gần nhất (cùng dạng <see cref="Shape"/>). Nét giữ hình sửa tay đi theo khi lưới dời / xoay do tool (MOVE block nhóm Hệ trục,
+        /// bảng lưới…): phép dời từ hình này sang hình mới áp lên nét.
+        /// </summary>
+        [DataMember(Name = "tool", Order = 8, EmitDefaultValue = false)]
+        public List<double>? Tool { get; set; }
+
+        /// <summary>Handle các đường gãy (bóng bị đẩy ra) — Polyline riêng, xóa / vẽ lại cùng trục.</summary>
+        [DataMember(Name = "leaders", Order = 7, EmitDefaultValue = false)]
+        public List<long>? Leaders { get; set; }
+
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {

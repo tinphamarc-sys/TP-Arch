@@ -33,6 +33,15 @@ namespace TPArch.Core.Grids
         public string? Name { get; set; }
 
         public string? EndName { get; set; }
+
+        /// <summary>
+        /// Trục Polyline bị sửa hai đầu (STRETCH, PEDIT, đối tác kéo đỉnh — spec grid-v2 "Trục = Polyline"): đầu đầu / đầu cuối mới (toạ độ bản vẽ). Lưới lấy theo hai đầu này
+        /// (chiếu lên phương trục); null = không.
+        /// </summary>
+        public (Vector2 Start, Vector2 End)? Ends { get; set; }
+
+        /// <summary>Nét giữ hình người sửa tay (gãy khúc / lệch phương) — lớp AutoCAD không vẽ thẳng lại.</summary>
+        public bool HandShaped { get; set; }
     }
 
     /// <summary>Kết quả đọc lại sửa trên các block trục của MỘT chỗ đặt lưới.</summary>
@@ -67,6 +76,9 @@ namespace TPArch.Core.Grids
 
         /// <summary>Sửa không nhận (trục đó vẽ lại như cũ) — báo dòng lệnh / tab Đối tác.</summary>
         public List<string> Errors { get; } = new List<string>();
+
+        /// <summary>Mã trục có sửa hình / dời bị từ chối (trả về như cũ) — nét Polyline của trục đó vẽ lại theo lưới, không giữ hình người sửa.</summary>
+        public HashSet<string> Refused { get; } = new HashSet<string>(StringComparer.Ordinal);
 
         public bool Changed => SystemChanged || PlacementMoved || PlacementRemoved || NewPlacements.Count > 0 || StackedCopiesRemoved > 0;
     }
@@ -233,18 +245,25 @@ namespace TPArch.Core.Grids
                     if (o.Mirrored)
                     {
                         result.Errors.Add($"{label}: không lật được — trả về như cũ");
+                        result.Refused.Add(def.Id);
                     }
                     else if (Target(result, def.Id, o.Moved, options, out Vector2 local, out string? why))
                     {
                         if (!AlreadyAt(result, def.Id, local, options))
                         {
-                            Step(result, GridAxisEdits.MoveBody(result.System, def.Id, local, options), label, "dời " + label);
+                            Step(result, GridAxisEdits.MoveBody(result.System, def.Id, local, options), label, "dời " + label, def.Id);
                         }
                     }
                     else
                     {
                         result.Errors.Add($"{label}: {why} — trả về như cũ");
+                        result.Refused.Add(def.Id);
                     }
+                }
+
+                if (o.Ends is (Vector2 start, Vector2 end) && o.Moved is null && !consumedMoves.Contains(def.Id))
+                {
+                    ApplyEnds(result, def.Id, start, end, options, label);
                 }
 
                 for (int i = 0; i < o.Copies.Count; i++)
@@ -281,6 +300,70 @@ namespace TPArch.Core.Grids
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Hai đầu mới của trục Polyline (toạ độ bản vẽ) → sửa lưới: chiếu lên phương trục — lệch ngang (trung bình hai đầu) = dời thân (đổi khoảng / góc / bán kính), dọc
+        /// phương = kéo dài / rút ngắn từng đầu. Đầu nào đã đúng chỗ thì bỏ qua.
+        /// </summary>
+        private static void ApplyEnds(GridAxisSyncResult result, string axisId, Vector2 start, Vector2 end, GridLayoutOptions options, string label)
+        {
+            Vector2 s = result.Placement.ToLocal(start), e = result.Placement.ToLocal(end);
+            LaidOutAxis? laid = GridLayout.Compute(result.System, options).Axis(axisId);
+            if (laid is null)
+            {
+                result.Errors.Add($"{label}: không còn trục này");
+                result.Refused.Add(axisId);
+                return;
+            }
+
+            Curve2 curve = laid.Curve;
+            if (!curve.IsArc)
+            {
+                Vector2 mid = (s + e) / 2;
+                Vector2 d = laid.CarrierDirection.Normalized();
+                if (Math.Abs((mid - laid.CarrierPoint).Cross(d)) > Tolerance)
+                {
+                    Step(result, GridAxisEdits.MoveBody(result.System, axisId, mid, options), label, "dời " + label, axisId);
+                }
+            }
+            else
+            {
+                double radius = ((s - curve.Center).Length + (e - curve.Center).Length) / 2;
+                if (Math.Abs(radius - curve.Radius) > Tolerance)
+                {
+                    double angle = curve.StartAngle + (curve.Sweep / 2);
+                    Vector2 to = curve.Center + (Angles.Direction(angle) * radius);
+                    Step(result, GridAxisEdits.MoveBody(result.System, axisId, to, options), label, "dời " + label, axisId);
+                }
+            }
+
+            foreach ((bool atEnd, Vector2 target) in new[] { (false, s), (true, e) })
+            {
+                LaidOutAxis? now = GridLayout.Compute(result.System, options).Axis(axisId);
+                if (now is null)
+                {
+                    return;
+                }
+
+                Vector2 current = atEnd ? now.Curve.End : now.Curve.Start;
+                if (Project(now, target).DistanceTo(current) > Tolerance)
+                {
+                    Step(result, GridAxisEdits.MoveEnd(result.System, axisId, atEnd, target, options), label, (atEnd ? "kéo đầu cuối " : "kéo đầu ") + label, axisId);
+                }
+            }
+        }
+
+        /// <summary>Hình chiếu của điểm lên đường chứa trục (cung: theo góc).</summary>
+        private static Vector2 Project(LaidOutAxis axis, Vector2 point)
+        {
+            if (axis.Curve.IsArc)
+            {
+                return axis.Curve.Center + (Angles.Direction((point - axis.Curve.Center).Angle) * axis.Curve.Radius);
+            }
+
+            Vector2 d = axis.CarrierDirection.Normalized();
+            return axis.CarrierPoint + (d * (point - axis.CarrierPoint).Dot(d));
         }
 
         /// <summary>Hai phép biến đổi trùng nhau (so ảnh của hai điểm cách 1000 mm).</summary>
@@ -361,11 +444,16 @@ namespace TPArch.Core.Grids
                 || (laid != null && !laid.Curve.IsArc && Math.Abs((local - laid.CarrierPoint).Cross(laid.CarrierDirection)) <= Tolerance);
         }
 
-        private static void Step(GridAxisSyncResult result, GridTableResult done, string label, string message)
+        private static void Step(GridAxisSyncResult result, GridTableResult done, string label, string message, string? axisId = null)
         {
             if (!done.Ok)
             {
                 result.Errors.AddRange(done.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
+                if (axisId != null)
+                {
+                    result.Refused.Add(axisId);
+                }
+
                 return;
             }
 

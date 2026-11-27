@@ -21,7 +21,16 @@ Nhánh `claude/truc-pline-ma-du-an` (từ `main` sau PR #57, bản 0.3.4).
   `FurnitureAdopter`, `DoorBlocks.BlockFile` theo tên gốc; không cảnh báo lặp; không đổi tên lúc BEDIT / REFEDIT; bỏ dò cả bảng block. Tự thấy thêm: lưu dự án lần đầu →
   mã mặc định DA thành mã cũ.
 
+## Lượt 2: trục = Polyline (người dùng chốt 3 câu, ADR-0024) + block nhóm đổi tên theo Mã dự án
+
+- Ảnh thử: block trục tên `20_TRUC_B_…` (đổi tên theo mã chạy). Người dùng: "trục này hoàn toàn là pline không còn là block nữa".
+- Câu 1 grip tool như hiện nay; câu 2 bóng giữ block; câu 3 (hỏi lại cho rõ) sửa thành hình khác → giữ hình người sửa, mang BIM, lưới theo hai đầu nét.
+- Core `GridAxisPolyline` + `GridAxisSync.ApplyEnds` / `Refused` (test), `GroupBlockNames.RenameCode`; Cad `GridAxisCarrier`, `GridRenderer` (Polyline, Hand, Follow, dọn đường gãy),
+  `Fingerprints` (Hình); module: `GridAxisEditSync`, `GridAxisPartnerApplier` (Straighten), grip / chọn / gói nhóm / trích đoạn / kịch bản / dựng lưới từ nét / gán tường / nhận nuôi.
+- Bộ soát cad-api-reviewer: 6 lỗi (xóa nhầm nét trục khi dựng lưới từ nét CAD, đường gãy thành tường / nhận nuôi, đường gãy mồ côi, nét sửa tay không theo lưới,
+  xóa nhầm Polyline sau khi dán) + rủi ro — đã sửa. Tự thấy thêm: nét sửa tay bị dời thêm một lần ngay sau khi nhận sửa (xóa mốc `Tool`).
+
 ## Chưa làm / chờ người dùng
 
-- Block nhóm `{DA}-{VITRI}-{NHOM}` chưa tự đổi tên khi đổi Mã dự án.
-- Chưa thử trong AutoCAD: F 1068–1074.
+- Chưa thử trong AutoCAD: F 1068–1080.
+- Block nhóm đang mở sửa (REFEDIT) khi đổi Mã dự án giữ tên cũ (đổi lần lưu Mã sau).

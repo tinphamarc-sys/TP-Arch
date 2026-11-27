@@ -32,6 +32,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Block trục bản COPY (đọc xong → xóa, trục mới do tool vẽ).</summary>
         public List<ObjectId> Copies { get; } = new List<ObjectId>();
 
+        /// <summary>Nét trục Polyline có sửa (27/11): mã trục → nét; cờ "giữ hình người sửa" ghi lên nét trước khi vẽ lại.</summary>
+        public Dictionary<string, ObjectId> Lines { get; } = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
+
         public AxisObservation For(string axisId)
         {
             if (!Axes.TryGetValue(axisId, out AxisObservation? o))
@@ -74,10 +77,10 @@ namespace TPArch.Module.Project.Services
                 return quick;
             }
 
-            foreach ((BlockReference axis, GridAxisRef data) in AxisRefs(tr, db))
+            foreach ((Entity axis, GridAxisRef data) in AxisRefs(tr, db))
             {
                 if (InScope(scope, axis, data) && Fingerprints.Read(tr, axis) is BimFingerprint stamped
-                    && (stamped.Handle != axis.Handle.Value || Changed(tr, axis, stamped) || BubblesChanged(tr, db, data)))
+                    && (stamped.Handle != axis.Handle.Value || Changed(tr, axis, stamped, data) || BubblesChanged(tr, db, data)))
                 {
                     return true;
                 }
@@ -127,18 +130,28 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                if (!id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)))
-                    || !(tr.GetObject(id, OpenMode.ForRead) is BlockReference reference) || !(Fingerprints.Read(tr, reference) is BimFingerprint stamped))
+                bool isLine = id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Polyline)));
+                if (!isLine && !id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference))))
                 {
                     continue;
                 }
 
-                if (GridAxisReader.TryRead(tr, reference) is GridAxisRef data)
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+                if ((isLine && !GridAxisCarrier.Is(obj)) || !(obj is Entity entity) || !(Fingerprints.Read(tr, entity) is BimFingerprint stamped))
                 {
-                    if (stamped.Handle != handle || Changed(tr, reference, stamped) || BubblesChanged(tr, db, data))
+                    continue;
+                }
+
+                if (GridAxisReader.TryRead(tr, entity) is GridAxisRef data)
+                {
+                    if (stamped.Handle != handle || Changed(tr, entity, stamped, data) || BubblesChanged(tr, db, data))
                     {
                         return true;
                     }
+                }
+                else if (!(entity is BlockReference reference))
+                {
+                    continue;
                 }
                 else if (GridAxisReader.TryReadBubble(tr, reference) != null)
                 {
@@ -158,7 +171,7 @@ namespace TPArch.Module.Project.Services
         {
             var result = new List<AxisObservationSet>();
             var renderer = new GridRenderer(tr, db, new ProjectSettings());
-            List<(BlockReference Axis, GridAxisRef Data)> axes = AxisRefs(tr, db).ToList();
+            List<(Entity Axis, GridAxisRef Data)> axes = AxisRefs(tr, db).ToList();
             List<BlockReference> bubbles = BubbleRefs(tr, db).ToList();
             foreach ((ObjectId anchorId, PlacedGrid moved) in GridReader.InModel(tr, db))
             {
@@ -184,18 +197,29 @@ namespace TPArch.Module.Project.Services
                         continue;
                     }
 
-                    var axis = (BlockReference)tr.GetObject(axisId, OpenMode.ForRead);
-                    if (!(Fingerprints.Read(tr, axis) is BimFingerprint stamped))
+                    if (!(tr.GetObject(axisId, OpenMode.ForRead) is Entity axis) || !(Fingerprints.Read(tr, axis) is BimFingerprint stamped))
                     {
                         continue;
                     }
 
                     GridAxisRef? data = GridAxisReader.TryRead(tr, axis);
                     inScope |= data != null && InScope(scope, axis, data);
-                    BimFingerprint actual = Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind);
                     AxisObservation o = set.For(entry.Key);
-                    Describe(o, stamped, actual, Names(tr, axis));
-                    touched |= inScope && (Changed(tr, axis, stamped) || (data != null && BubblesChanged(tr, db, data)));
+                    if (axis is Polyline line && data != null)
+                    {
+                        // Nét trục Polyline (27/11): đọc hình — dời nguyên nét / hai đầu mới / hình sửa tay (giữ hình, lưới theo hai đầu).
+                        DescribeLine(o, line, data, Names(tr, axis));
+                        if (Changed(tr, axis, stamped, data))
+                        {
+                            set.Lines[entry.Key] = line.ObjectId;
+                        }
+                    }
+                    else if (axis is BlockReference block)
+                    {
+                        Describe(o, stamped, Fingerprints.Capture(tr, block, stamped.BimId, stamped.Kind), Names(tr, axis));
+                    }
+
+                    touched |= inScope && (Changed(tr, axis, stamped, data) || (data != null && BubblesChanged(tr, db, data)));
                 }
 
                 // Bản COPY bóng (chép riêng bóng) → vẽ lại chỗ đặt dọn đi.
@@ -211,14 +235,21 @@ namespace TPArch.Module.Project.Services
 
                 // Bản COPY: block trục cùng chỗ đặt nhưng không phải block tool đang giữ.
                 var held = new HashSet<long>(stored.Values);
-                foreach ((BlockReference axis, GridAxisRef data) in axes.Where(a => a.Data.Grid == anchorStamp.BimId && !held.Contains(a.Axis.Handle.Value)))
+                foreach ((Entity axis, GridAxisRef data) in axes.Where(a => a.Data.Grid == anchorStamp.BimId && !held.Contains(a.Axis.Handle.Value)))
                 {
                     if (!(Fingerprints.Read(tr, axis) is BimFingerprint stamped) || placed.System.FindAxis(data.Axis) is null)
                     {
                         continue;
                     }
 
-                    Func<Vector2, Vector2> map = BimPose.Map(stamped, Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind));
+                    Func<Vector2, Vector2>? found = axis is Polyline copyLine
+                        ? CopyMap(data, copyLine)
+                        : BimPose.Map(stamped, Fingerprints.Capture(tr, (BlockReference)axis, stamped.BimId, stamped.Kind));
+                    if (!(found is Func<Vector2, Vector2> map))
+                    {
+                        continue; // nét chép rồi sửa hình — không đọc được phép chép (giữ nguyên, không thành trục)
+                    }
+
                     (string? name, string? end) = data.Bubbles.Count > 0 ? CopyNames(tr, db, data, map, bubbles) : Names(tr, axis);
                     set.For(data.Axis).Copies.Add((map, name ?? end));
                     set.Copies.Add(axis.ObjectId);
@@ -246,6 +277,89 @@ namespace TPArch.Module.Project.Services
             o.Mirrored = GridSync.Tilted(stamped, actual);
             o.Name = names.Name;
             o.EndName = names.End;
+        }
+
+        /// <summary>Kéo grip trên nét đang giữ hình sửa tay → bỏ cờ: nét vẽ thẳng lại theo lưới mới (grip đặt theo lưới, không theo nét).</summary>
+        public static void ReleaseHand(Transaction tr, Database db, long anchorHandle, IEnumerable<string> axisIds)
+        {
+            if (!db.TryGetObjectId(new Handle(anchorHandle), out ObjectId anchorId) || anchorId.IsErased || !(tr.GetObject(anchorId, OpenMode.ForRead) is BlockReference anchor))
+            {
+                return;
+            }
+
+            Dictionary<string, long> stored = new GridRenderer(tr, db, new ProjectSettings()).StoredAxisRefs(anchor);
+            foreach (string axisId in axisIds.Distinct())
+            {
+                if (stored.TryGetValue(axisId, out long handle) && db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
+                    && tr.GetObject(id, OpenMode.ForRead) is Polyline line && GridAxisReader.TryRead(tr, line) is GridAxisRef data && data.Hand)
+                {
+                    data.Hand = false;
+                    EnvelopeStore.Write(tr, tr.GetObject(id, OpenMode.ForWrite, false, true), GridAxisObjects.Serializer.Wrap(data));
+                }
+            }
+        }
+
+        /// <summary>Nét trục Polyline (27/11): so hình hiện tại với hình đã ghi (<see cref="GridAxisRef.Shape"/>) → dời / hai đầu / hình sửa tay.</summary>
+        public static void DescribeLine(AxisObservation o, Polyline line, GridAxisRef data, (string? Name, string? End) names)
+        {
+            AxisShapeReading reading = Read(line, data);
+            switch (reading.Change)
+            {
+                case AxisShapeChange.Moved:
+                    o.Moved = reading.Moved;
+                    break;
+                case AxisShapeChange.Ends:
+                    o.Ends = (reading.Start, reading.End);
+                    break;
+            }
+
+            // Hình sửa tay vẫn còn (dời nguyên nét đang sửa tay / không đổi) → giữ; nét thẳng lại đúng phương → bỏ cờ, tool vẽ lại thẳng.
+            o.HandShaped = reading.HandShaped || (data.Hand && (reading.Change == AxisShapeChange.Moved || reading.Change == AxisShapeChange.None));
+            o.Name = names.Name;
+            o.EndName = names.End;
+        }
+
+        private static AxisShapeReading Read(Polyline line, GridAxisRef data) =>
+            GridAxisPolyline.Read(GridAxisPolyline.Unpack(data.Shape), data.Closed, GridAxisCarrier.Read(line, out bool closed), closed);
+
+        /// <summary>Bản COPY nét trục → phép chép (hình gốc → hình bản chép); chép rồi sửa hình → theo hai đầu nếu còn cùng độ dài, không thì null.</summary>
+        private static Func<Vector2, Vector2>? CopyMap(GridAxisRef data, Polyline copy)
+        {
+            List<TPArch.Core.Geometry.BulgePoint> shape = GridAxisPolyline.Unpack(data.Shape);
+            List<TPArch.Core.Geometry.BulgePoint> now = GridAxisCarrier.Read(copy, out _);
+            if (shape.Count < 2 || now.Count < 2)
+            {
+                return null;
+            }
+
+            return GridAxisPolyline.Rigid(shape, now)
+                ?? GridAxisPolyline.RigidMap(shape[0].Point, shape[shape.Count - 1].Point, now[0].Point, now[now.Count - 1].Point);
+        }
+
+        /// <summary>
+        /// Ghi cờ "giữ hình người sửa" (+ hình hiện tại) lên các nét trục có sửa — trước khi vẽ lại (vẽ lại đọc cờ này). Trục có sửa bị từ chối (<paramref name="refused"/>,
+        /// "trả về như cũ") → bỏ cờ, nét vẽ lại theo lưới.
+        /// </summary>
+        private static void MarkHandShapes(Transaction tr, AxisObservationSet set, ICollection<string> refused)
+        {
+            foreach (KeyValuePair<string, ObjectId> entry in set.Lines)
+            {
+                if (entry.Value.IsErased || !set.Axes.TryGetValue(entry.Key, out AxisObservation? o)
+                    || !(tr.GetObject(entry.Value, OpenMode.ForWrite, false, true) is Polyline line) || !(GridAxisReader.TryRead(tr, line) is GridAxisRef data))
+                {
+                    continue;
+                }
+
+                data.Hand = o.HandShaped && !refused.Contains(entry.Key);
+                if (data.Hand)
+                {
+                    data.Shape = GridAxisPolyline.Pack(GridAxisCarrier.Read(line, out bool closed));
+                    data.Closed = closed;
+                    data.Tool = null; // lưới vừa đổi DO chính sửa tay này → lần vẽ lại này không dời nét theo lưới (vẽ lại ghi hình thẳng mới)
+                }
+
+                EnvelopeStore.Write(tr, line, GridAxisObjects.Serializer.Wrap(data));
+            }
         }
 
         /// <summary>
@@ -280,8 +394,10 @@ namespace TPArch.Module.Project.Services
                 outcome.Changed |= result.Changed;
                 foreach (ObjectId copy in set.Copies.Where(c => !c.IsErased))
                 {
-                    renderer.EraseAxis((BlockReference)tr.GetObject(copy, OpenMode.ForWrite, false, true));
+                    renderer.EraseAxis((Entity)tr.GetObject(copy, OpenMode.ForWrite, false, true));
                 }
+
+                MarkHandShapes(tr, set, result.Refused);
 
                 if (result.PlacementRemoved)
                 {
@@ -339,10 +455,21 @@ namespace TPArch.Module.Project.Services
             return outcome;
         }
 
-        /// <summary>Block trục có dời / lật / sửa chữ so với vân tay.</summary>
-        public static bool Changed(Transaction tr, BlockReference axis, BimFingerprint stamped)
+        /// <summary>Nét trục đổi hình so với hình đã ghi (Polyline) / block trục cũ có dời / lật / sửa chữ so với vân tay.</summary>
+        public static bool Changed(Transaction tr, Entity axis, BimFingerprint stamped, GridAxisRef? data = null)
         {
-            BimFingerprint actual = Fingerprints.Capture(tr, axis, stamped.BimId, stamped.Kind);
+            if (axis is Polyline line)
+            {
+                data ??= GridAxisReader.TryRead(tr, line);
+                return data != null && Read(line, data).Change != AxisShapeChange.None;
+            }
+
+            if (!(axis is BlockReference block))
+            {
+                return false;
+            }
+
+            BimFingerprint actual = Fingerprints.Capture(tr, block, stamped.BimId, stamped.Kind);
             return ToolBlocks.RelevantChanges(stamped, actual).Count > 0 || GridSync.Tilted(stamped, actual);
         }
 
@@ -357,10 +484,15 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                var axis = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                if (ViewUpdater.HasPendingText(tr, axis))
+                var axis = (Entity)tr.GetObject(id, OpenMode.ForRead);
+                if (axis is BlockReference block && ViewUpdater.HasPendingText(tr, block))
                 {
                     return true;
+                }
+
+                if (axis is Polyline line && Fingerprints.Read(tr, line) is BimFingerprint lineStamp && Changed(tr, line, lineStamp))
+                {
+                    return true; // nét trục đổi hình chưa đọc (file đối tác) — vẽ lại hàng loạt không được vẽ đè mất (spec grid-v2 "Trục = Polyline" câu 3)
                 }
 
                 if (GridAxisReader.TryRead(tr, axis) is GridAxisRef data
@@ -377,7 +509,7 @@ namespace TPArch.Module.Project.Services
         /// Chữ đang ghi ở bóng đầu (TEN) / bóng cuối (TEN_2); bóng không có → null. Bóng là block riêng (ADR-0020) → đọc chữ TEN của block bóng; bản vẽ cũ (bóng
         /// nằm trong block trục) → đọc thuộc tính của block trục.
         /// </summary>
-        public static (string? Name, string? End) Names(Transaction tr, BlockReference axis)
+        public static (string? Name, string? End) Names(Transaction tr, Entity axis)
         {
             string? name = null, end = null;
             if (GridAxisReader.TryRead(tr, axis) is GridAxisRef data && data.Bubbles.Count > 0)
@@ -403,7 +535,12 @@ namespace TPArch.Module.Project.Services
                 return (name, end);
             }
 
-            foreach (ObjectId id in axis.AttributeCollection)
+            if (!(axis is BlockReference legacy))
+            {
+                return (name, end);
+            }
+
+            foreach (ObjectId id in legacy.AttributeCollection)
             {
                 if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute))
                 {
@@ -478,7 +615,7 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Block trục hoặc một bóng của nó nằm trong phạm vi sửa.</summary>
-        private static bool InScope(ICollection<long>? scope, BlockReference axis, GridAxisRef data) =>
+        private static bool InScope(ICollection<long>? scope, Entity axis, GridAxisRef data) =>
             scope is null || scope.Contains(axis.Handle.Value) || data.Bubbles.Values.Any(scope.Contains);
 
         private static BlockReference? LiveBubble(Transaction tr, Database db, long handle) =>
@@ -515,21 +652,29 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        private static IEnumerable<(BlockReference Axis, GridAxisRef Data)> AxisRefs(Transaction tr, Database db)
+        /// <summary>Nét trục Polyline (27/11) + block trục cũ (ADR-0012) trong Model.</summary>
+        private static IEnumerable<(Entity Axis, GridAxisRef Data)> AxisRefs(Transaction tr, Database db)
         {
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
             Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            Autodesk.AutoCAD.Runtime.RXClass polylineClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Polyline));
             foreach (ObjectId id in model)
             {
-                if (id.IsErased || !id.ObjectClass.IsDerivedFrom(referenceClass))
+                if (id.IsErased)
                 {
                     continue;
                 }
 
-                var reference = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                if (GridAxisReader.TryRead(tr, reference) is GridAxisRef data)
+                bool isLine = id.ObjectClass.IsDerivedFrom(polylineClass);
+                if (!isLine && !id.ObjectClass.IsDerivedFrom(referenceClass))
                 {
-                    yield return (reference, data);
+                    continue;
+                }
+
+                var entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
+                if ((!isLine || GridAxisCarrier.Is(entity)) && GridAxisReader.TryRead(tr, entity) is GridAxisRef data)
+                {
+                    yield return (entity, data);
                 }
             }
         }

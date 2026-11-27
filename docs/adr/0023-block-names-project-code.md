@@ -25,6 +25,6 @@ và khoảng 80 chỗ trong code nhận block theo tiền tố tên đó (đồn
 
 ## Hệ quả
 
-- Block nhóm (`{DA}-{VITRI}-{NHOM}`) chưa tự đổi tên khi đổi Mã dự án (ngoài phạm vi lượt này).
+- Block nhóm (`{DA}-{VITRI}-{NHOM}`): đổi Mã dự án → thay đoạn mã cũ trong tên (`GroupBlockNames.RenameCode`, `GroupBlockSpaces.RenameCode`); block đang mở sửa giữ tên.
 - Kiểu dim `TPA_TK_LEADER_…`, layer, lệnh `TPA_*` không đổi (không phải block).
 - Bản tool cũ mở file mới: không nhận ra block mang mã → coi như block lạ (dữ liệu BIM trên bản chèn vẫn còn).
