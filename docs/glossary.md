@@ -8,6 +8,7 @@
 | Người dùng nói | Tên trong code | Ở đâu |
 | --- | --- | --- |
 | Dự án, thông tin dự án | `ProjectModel`, `ProjectInfo` | Core `Project/`, module `Project`, spec `project/README.md` |
+| File đối tác, nền đối tác (mặt bằng CAD chưa có dữ liệu BIM) | chưa có code | spec `project/partner-base.md` |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
 | Tầng đang vẽ | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |
