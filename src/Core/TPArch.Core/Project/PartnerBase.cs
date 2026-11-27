@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Components;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Walls;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// Thiết lập "nền đối tác" của MỘT bản vẽ (spec <c>docs/specs/project/partner-base.md</c>, người dùng chốt 27/11): layer tường / cột / cửa của đối tác (bấm một lần,
+    /// nhớ theo bản vẽ) + chiều cao hỏi một lần cho cả file. Lưu NOD <see cref="PartnerBaseStorage.Key"/>.
+    /// </summary>
+    [DataContract]
+    public sealed class PartnerBaseSettings
+    {
+        public PartnerBaseSettings()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>Layer nét tường của đối tác (mặt tường — line / polyline, kể cả nằm trong block).</summary>
+        [DataMember(Name = "wallLayers", Order = 1)]
+        public List<string> WallLayers { get; set; } = null!;
+
+        /// <summary>Layer nét cột (đường bao cột — đóng kín vùng phòng ở góc).</summary>
+        [DataMember(Name = "columnLayers", Order = 2)]
+        public List<string> ColumnLayers { get; set; } = null!;
+
+        /// <summary>Layer block cửa đi / cửa sổ — khung bao block = ô cửa (bắc cầu khe tường để vùng phòng khép kín).</summary>
+        [DataMember(Name = "openingLayers", Order = 3)]
+        public List<string> OpeningLayers { get; set; } = null!;
+
+        /// <summary>Đã hỏi chiều cao (câu 5 — một lần cho cả file).</summary>
+        [DataMember(Name = "heightsSet", Order = 4)]
+        public bool HeightsSet { get; set; }
+
+        /// <summary>Cao trần mặc định của phòng mới (mm, từ sàn hoàn thiện).</summary>
+        [DataMember(Name = "ceilingHeight", Order = 5)]
+        public double CeilingHeight { get; set; }
+
+        /// <summary>Lớp hoàn thiện sàn mặc định (mm).</summary>
+        [DataMember(Name = "floorFinish", Order = 6)]
+        public double FloorFinish { get; set; }
+
+        /// <summary>Bề dày tường khi không đo được từ nét đối tác (mm).</summary>
+        [DataMember(Name = "fallbackThickness", Order = 7)]
+        public double FallbackThickness { get; set; }
+
+        /// <summary>Đủ để dò phòng: đã chỉ ít nhất một layer tường.</summary>
+        public bool HasLayers => WallLayers.Count > 0;
+
+        public static bool Contains(IEnumerable<string> layers, string layer) =>
+            layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase));
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            WallLayers ??= new List<string>();
+            ColumnLayers ??= new List<string>();
+            OpeningLayers ??= new List<string>();
+            WallLayers.RemoveAll(string.IsNullOrWhiteSpace);
+            ColumnLayers.RemoveAll(string.IsNullOrWhiteSpace);
+            OpeningLayers.RemoveAll(string.IsNullOrWhiteSpace);
+        }
+
+        private void SetDefaults()
+        {
+            WallLayers = new List<string>();
+            ColumnLayers = new List<string>();
+            OpeningLayers = new List<string>();
+            HeightsSet = false;
+            CeilingHeight = 2700;
+            FloorFinish = 50;
+            FallbackThickness = PartnerRooms.FallbackThickness;
+        }
+    }
+
+    public static class PartnerBaseStorage
+    {
+        public const string DataType = "tpa.partnerbase";
+
+        public const string Key = "TPA_PARTNERBASE";
+
+        public static readonly EnvelopeSerializer<PartnerBaseSettings> Serializer = new EnvelopeSerializer<PartnerBaseSettings>(DataType, 1);
+    }
+
+    /// <summary>Ô cửa của đối tác = khung bao chữ nhật (4 góc theo thứ tự, toạ độ thật) của một block cửa.</summary>
+    public sealed class PartnerOpening
+    {
+        public PartnerOpening(IReadOnlyList<Vector2> corners)
+        {
+            if (corners is null || corners.Count != 4)
+            {
+                throw new ArgumentException("Ô cửa cần đúng 4 góc.", nameof(corners));
+            }
+
+            Corners = corners.ToList();
+        }
+
+        public IReadOnlyList<Vector2> Corners { get; }
+
+        /// <summary>Khung nới ra mỗi phía <paramref name="margin"/> theo hai cạnh của chính khung (khung xoay vẫn đúng).</summary>
+        public List<Vector2> Grown(double margin)
+        {
+            Vector2 p0 = Corners[0], p1 = Corners[1], p3 = Corners[3];
+            Vector2 u = (p1 - p0).Length > Tolerance.Length ? (p1 - p0).Normalized() : new Vector2(1, 0);
+            Vector2 v = (p3 - p0).Length > Tolerance.Length ? (p3 - p0).Normalized() : u.PerpendicularLeft();
+            return new List<Vector2>
+            {
+                p0 - (u * margin) - (v * margin),
+                Corners[1] + (u * margin) - (v * margin),
+                Corners[2] + (u * margin) + (v * margin),
+                p3 - (u * margin) + (v * margin),
+            };
+        }
+    }
+
+    /// <summary>Nét đối tác đã gom (toạ độ thật): mặt tường, đường bao cột, ô cửa.</summary>
+    public sealed class PartnerOutline
+    {
+        public List<Segment2> Walls { get; } = new List<Segment2>();
+
+        public List<IReadOnlyList<Vector2>> Columns { get; } = new List<IReadOnlyList<Vector2>>();
+
+        public List<PartnerOpening> Openings { get; } = new List<PartnerOpening>();
+    }
+
+    /// <summary>
+    /// Dò phòng + suy tường trên nền đối tác (spec partner-base câu 3, đã thử trên file mẫu của người dùng 27/11). Mặt tường đối tác là nét RỜI, hở ở ô cửa → bắc cầu khe
+    /// giữa hai đầu nét thẳng hàng nằm trong khung ô cửa, rồi tìm vùng kín như lệnh BOUNDARY (<see cref="RegionFinder"/>). Thuần — test <c>PartnerRoomsTests</c>.
+    /// </summary>
+    public static class PartnerRooms
+    {
+        /// <summary>Khung ô cửa nới ra (mm) để lấy đầu nét mặt trong của tường — block cửa thường chỉ phủ một phần bề dày tường (cửa sổ sát mặt ngoài).</summary>
+        public const double OpeningMargin = 250;
+
+        public const double MinBridge = 300;
+
+        public const double MaxBridge = 6000;
+
+        /// <summary>Bề dày tường khi không có nét song song nào đo được.</summary>
+        public const double FallbackThickness = 200;
+
+        /// <summary>Mặt ngoài cách mặt trong tối thiểu / tối đa (mm) mới coi là bề dày tường.</summary>
+        public const double MinThickness = 50;
+
+        public const double MaxThickness = 600;
+
+        private const double ParallelSine = 0.02;
+
+        /// <summary>
+        /// Đoạn bắc qua ô cửa: hai đầu nét tường cùng nằm trong một khung ô cửa (đã nới), đoạn nối thẳng hàng với cả hai nét, khe nằm GIỮA hai đầu (mỗi nét đi ra xa
+        /// đầu kia), mọi điểm của đoạn nằm trong khung ô cửa; mỗi đầu lấy đoạn ngắn nhất.
+        /// </summary>
+        public static List<Segment2> Bridges(IReadOnlyList<Segment2> walls, IReadOnlyList<PartnerOpening> openings)
+        {
+            var result = new List<Segment2>();
+            if (walls is null || openings is null || openings.Count == 0)
+            {
+                return result;
+            }
+
+            List<List<Vector2>> boxes = openings.Select(o => o.Grown(OpeningMargin)).ToList();
+            bool Inside(Vector2 p) => boxes.Any(b => RegionFinder.Contains(b, p));
+            var ends = new List<(Vector2 P, Vector2 Dir, Vector2 Away)>();
+            foreach (Segment2 w in walls.Where(w => w.Length > Tolerance.Length))
+            {
+                if (Inside(w.Start))
+                {
+                    ends.Add((w.Start, w.Direction, w.Direction));
+                }
+
+                if (Inside(w.End))
+                {
+                    ends.Add((w.End, w.Direction, w.Direction * -1));
+                }
+            }
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach ((Vector2 P, Vector2 Dir, Vector2 Away) a in ends)
+            {
+                Vector2? best = null;
+                double bestLength = double.MaxValue;
+                foreach ((Vector2 P, Vector2 Dir, Vector2 Away) b in ends)
+                {
+                    Vector2 d = b.P - a.P;
+                    double length = d.Length;
+                    if (length < MinBridge || length > MaxBridge || length >= bestLength)
+                    {
+                        continue;
+                    }
+
+                    Vector2 u = d / length;
+                    if (Math.Abs(u.Cross(a.Dir)) > ParallelSine || Math.Abs(u.Cross(b.Dir)) > ParallelSine || u.Dot(a.Away) > -0.9 || u.Dot(b.Away) < 0.9)
+                    {
+                        continue;
+                    }
+
+                    bool inside = true;
+                    for (int k = 1; k < 10 && inside; k++)
+                    {
+                        inside = Inside(a.P + (d * (k / 10.0)));
+                    }
+
+                    if (inside)
+                    {
+                        best = b.P;
+                        bestLength = length;
+                    }
+                }
+
+                if (best is Vector2 other)
+                {
+                    string key = Key(a.P, other);
+                    if (seen.Add(key))
+                    {
+                        result.Add(new Segment2(a.P, other));
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Mọi nét dùng để dò: mặt tường + cạnh cột + đoạn bắc qua ô cửa.</summary>
+        public static List<Segment2> Lines(PartnerOutline outline)
+        {
+            if (outline is null)
+            {
+                throw new ArgumentNullException(nameof(outline));
+            }
+
+            var lines = new List<Segment2>(outline.Walls.Where(w => w.Length > Tolerance.Length));
+            foreach (IReadOnlyList<Vector2> column in outline.Columns.Where(c => c != null && c.Count >= 3))
+            {
+                lines.AddRange(Polyline2.Segments(column, true).Where(s => s.Length > Tolerance.Length));
+            }
+
+            lines.AddRange(Bridges(outline.Walls, outline.Openings));
+            return lines;
+        }
+
+        /// <summary>Vùng kín nhỏ nhất quanh <paramref name="seed"/> (ngược chiều kim); không có → null.</summary>
+        public static List<Vector2>? FindRoom(PartnerOutline outline, Vector2 seed) => RegionFinder.Find(Lines(outline), seed);
+
+        /// <summary>
+        /// Bề dày tường ngoài cạnh phòng a→b (đa giác ngược chiều kim — ngoài phòng ở bên phải): nét tường song song GẦN NHẤT phía ngoài, cách
+        /// [<see cref="MinThickness"/>, <see cref="MaxThickness"/>], chồng lên cạnh ít nhất 100 mm (hoặc nửa cạnh ngắn); không có → null.
+        /// </summary>
+        public static double? Thickness(Vector2 a, Vector2 b, IReadOnlyList<Segment2> walls)
+        {
+            double length = a.DistanceTo(b);
+            if (length < Tolerance.Length || walls is null)
+            {
+                return null;
+            }
+
+            Vector2 u = (b - a) / length;
+            var n = new Vector2(u.Y, -u.X);
+            double need = Math.Min(100, length / 2);
+            double? best = null;
+            foreach (Segment2 w in walls)
+            {
+                if (w.Length < Tolerance.Length || Math.Abs(w.Direction.Cross(u)) > ParallelSine)
+                {
+                    continue;
+                }
+
+                double d = (((w.Start + w.End) / 2) - a).Dot(n);
+                double t0 = (w.Start - a).Dot(u), t1 = (w.End - a).Dot(u);
+                double overlap = Math.Min(Math.Max(t0, t1), length) - Math.Max(Math.Min(t0, t1), 0);
+                if (d >= MinThickness && d <= MaxThickness && overlap >= need && (best is null || d < best.Value))
+                {
+                    best = d;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// Tường suy từ phòng (tường "ngầm" — không vẽ lên nền đối tác): mỗi cạnh một tường thẳng, đường vẽ = cạnh phòng (mặt trong), thân phía ngoài, bề dày đo bằng
+        /// <see cref="Thickness"/> (không đo được → <paramref name="fallback"/>), không trát, không hatch, không nối. Mã tường cố định theo phòng + số cạnh (vẽ lại ổn định).
+        /// </summary>
+        public static List<Wall> Walls(string roomId, IReadOnlyList<Vector2> boundary, IReadOnlyList<Segment2> walls, double fallback, string levelId)
+        {
+            var result = new List<Wall>();
+            if (boundary is null || boundary.Count < 3)
+            {
+                return result;
+            }
+
+            List<Vector2> ccw = Polyline2.SignedArea(boundary) < 0 ? boundary.Reverse().ToList() : boundary.ToList();
+            double thicknessFallback = fallback > 0 ? fallback : FallbackThickness;
+            for (int i = 0; i < ccw.Count; i++)
+            {
+                Vector2 a = ccw[i], b = ccw[(i + 1) % ccw.Count];
+                if (a.DistanceTo(b) < Tolerance.Length)
+                {
+                    continue;
+                }
+
+                Wall wall = new Wall
+                {
+                    Id = $"nen:{roomId}:{i}",
+                    Name = "NEN",
+                    Thickness = Thickness(a, b, walls) ?? thicknessFallback,
+                    Justification = WallJustification.Left, // đường vẽ = mép trái = mặt trong phòng; ngược chiều kim → thân bên phải = ngoài phòng
+                    Hatch = false,
+                    NoJoin = true,
+                    LevelId = levelId ?? string.Empty,
+                    Path = new List<WallVertex> { new WallVertex(a.X, a.Y), new WallVertex(b.X, b.Y) },
+                };
+                result.Add(wall);
+            }
+
+            return result;
+        }
+
+        /// <summary>Tường ngầm của nền đối tác (mã bắt đầu "nen:") — không phải tường tool trong bản vẽ.</summary>
+        public static bool IsPartnerWall(Wall wall) => wall?.Id?.StartsWith("nen:", StringComparison.Ordinal) == true;
+
+        private static string Key(Vector2 a, Vector2 b)
+        {
+            string sa = $"{Math.Round(a.X)},{Math.Round(a.Y)}", sb = $"{Math.Round(b.X)},{Math.Round(b.Y)}";
+            return string.CompareOrdinal(sa, sb) < 0 ? sa + "|" + sb : sb + "|" + sa;
+        }
+    }
+}

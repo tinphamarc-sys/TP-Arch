@@ -1,6 +1,6 @@
 # Triển khai phòng trên NỀN ĐỐI TÁC (mặt bằng CAD chưa có dữ liệu BIM)
 
-Trạng thái: **Nháp — người dùng đã chốt 7 lựa chọn (27/11), chờ duyệt phần chặng và mục "AI đề xuất" rồi mới code.** Lệnh: `TPA_ROOM_DEPLOY` (mở rộng).
+Trạng thái: **Đã duyệt 27/11** (7 lựa chọn + chặng + đề xuất; sửa: dầm tự thiết lập ngầm — câu 8). Đang làm N1. Lệnh: `TPA_ROOM_DEPLOY` (mở rộng).
 
 ## Mục tiêu
 
@@ -21,14 +21,16 @@ mặt bằng.
 7. Kiểu "Nền đối tác": **tự đổi sang layer chuẩn** theo vai trò — tường → layer tường, cửa → layer cửa, còn lại → layer nội thất nét mảnh. Kích thước, trục, chữ của
    đối tác không chép vào bản triển khai.
 
-## AI đề xuất (chờ người dùng duyệt)
+8. (Duyệt spec 27/11) **Dầm tự thiết lập ngầm** theo hệ lưới trục + cột như nhà phố thông thường, để mặt cắt có hệ dầm cơ bản; người dùng chỉnh dầm / sàn sau bằng
+   mini panel. Như các phần khác: dữ liệu ngầm, không vẽ đè lên nền đối tác.
+
+## AI đề xuất (người dùng duyệt 27/11)
 
 - Tool **không vẽ tường / cửa của mình đè lên mặt bằng đối tác**; dữ liệu tường + cửa lưu ẩn trong bản vẽ. Trên mặt bằng gốc chỉ thêm: tag phòng, đường bao phòng nét
   đứt, ký hiệu hướng nhìn (như triển khai phòng hiện nay). Ngoại lệ so với quy tắc "mỗi cấu kiện một đối tượng" (ADR-0011) → ghi ADR khi làm.
 - Một ô cửa khai báo **một lần cho cả file** (tường chung của hai phòng dùng chung), không lưu riêng theo phòng.
 - Bề dày tường đo từ nét song song của đối tác; không đo được → hỏi một lần.
 - Cột: bấm layer cột cùng lúc với layer tường.
-- Không tự thêm dầm theo trục (khác mô hình của tool — nếu thêm sẽ vẽ đè lên nền).
 - Nét đối tác không bị sửa / khóa / xóa (AGENTS.md mục 29). Nên lưu file thành tên khác trước khi làm.
 
 ## Giới hạn đã báo trước
@@ -43,9 +45,9 @@ mặt bằng.
 | --- | --- | --- |
 | N1 | Chỉ layer tường / cột / cửa; dò phòng xuyên block + bấm góc dự phòng; bảng chiều cao lần đầu; phòng + tag; **mặt bằng phòng kiểu "Nền đối tác"** (đổi layer, dim chi tiết + tổng, tên, khung tên); mini panel phòng | Ra mặt bằng phòng in được từ file mẫu |
 | N2 | Nhận cửa theo mẫu block + bấm 2 mép; mini panel cửa; **mặt cắt** 4 phía | Ra đủ mặt cắt có cửa đúng cao / bậu |
-| N3 | Đọc trục của đối tác → dim trục + bóng trục | Bản vẽ đủ 3 hàng dim |
+| N3 | Đọc trục của đối tác → dim trục + bóng trục; **dầm ngầm theo trục + cột** (câu 8) | Bản vẽ đủ 3 hàng dim; mặt cắt có dầm |
 | N4 | Kiểu "Vẽ lại" + nút gạt hai kiểu | Gạt qua lại một phòng |
-| Sau | Mang khai báo sang bản mới của đối tác; dầm; khai báo nhiều phòng một lần; đồ nội thất trên mặt cắt | |
+| Sau | Mang khai báo sang bản mới của đối tác; khai báo nhiều phòng một lần; đồ nội thất trên mặt cắt | |
 
 Rủi ro lớn nhất: **dò vùng kín từ nét rời nằm trong block** — việc đầu tiên của N1 là thử dò trên file mẫu (đọc bản sao), dò kém thì báo người dùng trước khi làm tiếp.
 
