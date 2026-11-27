@@ -140,9 +140,69 @@ namespace TPArch.Core.Sheets
         public double Height { get; set; }
     }
 
+    /// <summary>Một khung trên bản vẽ để sắp xếp: góc trái dưới + cỡ (đơn vị bản vẽ).</summary>
+    public sealed class SheetBox
+    {
+        public SheetBox(long handle, Vector2 min, double width, double height)
+        {
+            Handle = handle;
+            Min = min;
+            Width = width;
+            Height = height;
+        }
+
+        public long Handle { get; }
+
+        public Vector2 Min { get; }
+
+        public double Width { get; }
+
+        public double Height { get; }
+    }
+
     /// <summary>Quy tắc bộ bản vẽ (thuần, có test <c>SheetRulesTests</c>).</summary>
     public static class SheetRules
     {
+        /// <summary>Khe mặc định giữa hai khung khi chưa đặt "Khoảng cách khung": 20 mm giấy × tỷ lệ lớn nhất của hàng (như lúc tạo bộ triển khai).</summary>
+        public const double DefaultGapPaper = 20;
+
+        /// <summary>
+        /// Xếp các khung thành MỘT hàng ngang (người dùng chốt 27/11, spec room-deploy "Sắp xếp khung tên thẳng hàng"): thứ tự theo chỗ hiện tại trái → phải, khung trái nhất
+        /// đứng yên làm mốc, các khung sau THẲNG ĐÁY với khung mốc, khe giữa hai khung = <paramref name="gap"/> (mm thật). Trả độ dời từng khung (khung không dời → không có).
+        /// </summary>
+        public static List<(long Handle, Vector2 Shift)> ArrangeRow(IEnumerable<SheetBox> boxes, double gap)
+        {
+            var result = new List<(long, Vector2)>();
+            List<SheetBox> row = (boxes ?? Enumerable.Empty<SheetBox>()).OrderBy(b => b.Min.X).ThenBy(b => b.Min.Y).ToList();
+            if (row.Count < 2)
+            {
+                return result;
+            }
+
+            double space = Math.Max(0, gap);
+            double bottom = row[0].Min.Y;
+            double cursor = row[0].Min.X + row[0].Width + space;
+            foreach (SheetBox box in row.Skip(1))
+            {
+                Vector2 shift = new Vector2(cursor, bottom) - box.Min;
+                if (shift.Length > Tolerance.Length)
+                {
+                    result.Add((box.Handle, shift));
+                }
+
+                cursor += box.Width + space;
+            }
+
+            return result;
+        }
+
+        /// <summary>Khe mặc định cho các khung có tỷ lệ <paramref name="scales"/> (<see cref="DefaultGapPaper"/> × tỷ lệ lớn nhất).</summary>
+        public static double DefaultGap(IEnumerable<double> scales)
+        {
+            double largest = (scales ?? Enumerable.Empty<double>()).DefaultIfEmpty(100).Max();
+            return DefaultGapPaper * (largest > 0 ? largest : 100);
+        }
+
         /// <summary>
         /// Chỗ đặt khung khi module sở hữu hình muốn khung ở <paramref name="want"/> (người dùng 24/11: "tự do move … kể cả khung tên, không được khóa hoặc tự phục hồi"; "move cả
         /// mặt bằng trích đoạn thì khung bản vẽ tự động move theo" — không muốn):

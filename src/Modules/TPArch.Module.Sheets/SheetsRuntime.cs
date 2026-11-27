@@ -24,5 +24,8 @@ namespace TPArch.Module.Sheets
 
         /// <summary>Mini panel khung bản vẽ (B6b).</summary>
         public static SheetPanelHost? Panel { get; set; }
+
+        /// <summary>Mini panel sắp xếp nhiều khung (27/11).</summary>
+        public static SheetArrangeHost? Arrange { get; set; }
     }
 }

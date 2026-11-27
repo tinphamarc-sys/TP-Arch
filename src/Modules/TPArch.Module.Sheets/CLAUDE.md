@@ -40,3 +40,9 @@ Bản vẽ đặt và in trên MODEL. Bảng như Sheet Set Manager: bấm tên 
 - Khung tên theo quy chuẩn ký hiệu (23/11): block `TPA_KHUNG_<khổ><N/D>` cỡ giấy (`SheetRules.PaperFrame`), `BlockScaling.Uniform`, bản chèn Scale = tỷ lệ (giữ dấu lật) — `SheetRenderer`.
   KHÔNG đọc kích thước khung từ block / extents — luôn từ dữ liệu (`SheetRules.Size`). Scale sửa tay = tỷ lệ mới: `SheetEditSync.ScaleEdits / HasScaleEdit` (Core
   `SheetObjects.ScaleFromInsert`), `RunSheetSync` ghi tỷ lệ mới trong `Rewrite` rồi gọi `ISheetContent.Apply` cho hình bên trong; `Rewrite` coi Scale sửa tay chưa quét là sửa chờ.
+- Sắp xếp khung (27/11, spec room-deploy "Sắp xếp khung tên thẳng hàng"): lệnh `TPA_SHEET_ARRANGE` (`Commands/SheetsCommands.Arrange.cs`: Core `SheetRules.ArrangeRow` — hàng thẳng đáy,
+  khung trái nhất làm mốc, khe = `ToolState` `sheets.arrange.gap` (0 = 20 mm giấy × tỷ lệ lớn nhất). Khung bộ triển khai → `ISheetContent.CanMoveContent / MoveContent` (module Công trình dời
+  đúng nét theo thẻ hình + neo nếu là mặt bằng, vẽ lại bộ ngay để ghim, `DeploySheetSync`); nét thường (không dictionary / XData / xref) trong khung dời theo; khung khác có đối tượng của tool
+  (mặt bằng tầng, mặt cắt, trích đoạn — toạ độ trong dữ liệu) GIỮ NGUYÊN + báo; khung xoay / lật giữ; khung dời → `PlacedX/Y` + vân tay đóng lại (không thành sửa chưa quét).
+  Quét chọn ≥ 2 khung → `SheetService.SheetsSelected` → `Services/SheetArrangeHost` (panel `Views/SheetArrangePanel`). Đổi khổ / tỷ lệ ở `TPA_SHEET_SETUP` → `ISheetContent.Row` (bộ triển khai)
+  → xếp lại cả hàng; mini panel khung tên có ô Khoảng cách + nút xếp hàng khi khung thuộc hàng.

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
 using TPArch.Core.Persistence;
@@ -393,6 +394,108 @@ namespace TPArch.Module.Project.Services
 
             DeploySheetSync.Sync(db, new[] { deployId });
             return new SheetContentResult { Message = text + (warnings.Count > 0 ? " — " + warnings[0] : string.Empty), Warning = warnings.Count > 0 };
+        }
+
+        /// <summary>Mọi khung của bộ triển khai có khung <paramref name="sheetHandle"/> (mỗi hình một khung); bộ một khung / không phải khung bộ → rỗng.</summary>
+        public IReadOnlyList<long> Row(long sheetHandle)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || sheetHandle == 0)
+            {
+                return Array.Empty<long>();
+            }
+
+            return doc.ReadOnly(tr =>
+            {
+                foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.All(tr, doc.Database).RoomDeploys)
+                {
+                    if (deploy.SheetHandles.Contains(sheetHandle))
+                    {
+                        return (IReadOnlyList<long>)deploy.SheetHandles.Where(h => h != 0).Distinct().ToList();
+                    }
+                }
+
+                return Array.Empty<long>();
+            });
+        }
+
+        public bool CanMoveContent(long sheetHandle)
+        {
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            return doc != null && sheetHandle != 0 && doc.ReadOnly(tr => Find(tr, doc.Database, sheetHandle) != null);
+        }
+
+        /// <summary>
+        /// Sắp xếp khung (27/11): dời các nét của ĐÚNG hình trong từng khung (thẻ hình — không đụng ký hiệu trên mặt bằng gốc), mặt bằng → dời cả neo; rồi vẽ lại bộ NGAY (cùng lệnh)
+        /// để bộ ghim hình ở chỗ mới (<c>ViewMoves</c>) và đặt khung theo (<see cref="DeploySheetSync"/>) — lần ⟳ sau không kéo hình / khung về.
+        /// </summary>
+        public IReadOnlyCollection<long> MoveContent(IReadOnlyList<(long Sheet, double Dx, double Dy)> moves)
+        {
+            var moved = new HashSet<long>();
+            Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null || moves is null || moves.Count == 0)
+            {
+                return moved;
+            }
+
+            Database db = doc.Database;
+            ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            var touched = new List<string>();
+            db.Run(tr =>
+            {
+                var anchors = new Dictionary<ObjectId, RoomDeploy>();
+                foreach ((long sheet, double dx, double dy) in moves)
+                {
+                    if (!(Find(tr, db, sheet) is (ObjectId anchorId, (RoomDeploy deploy, string key))))
+                    {
+                        continue;
+                    }
+
+                    if (anchors.TryGetValue(anchorId, out RoomDeploy? known))
+                    {
+                        deploy = known; // nhiều khung của cùng một bộ: một bản dữ liệu, vẽ lại một lần
+                    }
+
+                    anchors[anchorId] = deploy;
+                    Matrix3d move = Matrix3d.Displacement(new Vector3d(dx, dy, 0));
+                    foreach (long handle in deploy.Handles)
+                    {
+                        if (moved.Contains(handle) || !db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
+                            || !(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || !(DeployRepresentation.Read(entity) is DeployTag tag)
+                            || tag.View == DeployMarkupRules.ViewKey || (key.Length > 0 && !string.Equals(tag.View, key, StringComparison.Ordinal)))
+                        {
+                            continue;
+                        }
+
+                        ((Entity)tr.GetObject(id, OpenMode.ForWrite, false, true)).TransformBy(move); // layer khóa vẫn dời
+                        moved.Add(handle);
+                    }
+
+                    if (key.Length == 0 || key == PlanKey)
+                    {
+                        // Mặt bằng theo neo: dời neo (thuộc tính đi theo) — hình khác đứng yên nhờ bù chung (RoomDeploy.ViewOrigin).
+                        ((Entity)tr.GetObject(anchorId, OpenMode.ForWrite, false, true)).TransformBy(move);
+                        moved.Add(anchorId.Handle.Value);
+                    }
+                }
+
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                foreach (KeyValuePair<ObjectId, RoomDeploy> entry in anchors)
+                {
+                    if (renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(entry.Key, OpenMode.ForWrite), entry.Value))
+                    {
+                        touched.Add(entry.Value.Id);
+                    }
+                }
+            });
+
+            if (touched.Count > 0)
+            {
+                DeploySheetSync.Sync(db, touched);
+            }
+
+            return moved;
         }
 
         /// <summary>Bộ có khung <paramref name="sheetHandle"/> + hình của khung (rỗng = khung chung) + neo.</summary>

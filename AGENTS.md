@@ -156,7 +156,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      không kéo hình khác (dời mặt bằng → mặt cắt đứng yên); người dùng dời NGUYÊN một hình (mọi nét lệch cùng một vectơ so với điểm mốc lúc vẽ) → tool ghim hình ở chỗ mới và vẽ
      lại nó ở đó (vẫn cập nhật theo mô hình); xoay / phóng / sửa riêng vài nét → giữ như nét sửa tay — mẫu: `DeployTag.Ref`, Core `DeployViewShifts`, `RoomDeploy.ViewOrigin`;
    - **thay đổi người dùng làm trên MỘT đối tượng chỉ ảnh hưởng đối tượng đó** ("khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
-     lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ);
+     lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ). NGOẠI LỆ (người dùng
+     chốt 27/11): khung của MỘT bộ triển khai là một hàng — đổi khổ / tỷ lệ một khung → cả hàng xếp lại thẳng đáy, cách đều "Khoảng cách khung", kể cả khung đã dời, hình đi theo
+     khung (`SheetsCommands.Arrange`, Core `SheetRules.ArrangeRow`); quét chọn nhiều khung → mini panel nút Sắp xếp (spec room-deploy "Sắp xếp khung tên thẳng hàng");
    - không dùng khóa layer / khóa vị trí / tự hoàn tác (UNDO, đặt lại toạ độ trong sự kiện) để "bảo vệ" hình của tool. Chỗ dữ liệu tool lệch hình người dùng sửa → đọc lại
      sửa đó (ADR-0011) hoặc báo, không ghi đè im lặng;
    - mỗi tính năng mới vẽ hình phải có ca thử: MOVE / grip / Properties đối tượng của nó rồi ⟳, đồng bộ sau lệnh, đổi tỷ lệ — phải còn nguyên chỗ người dùng sửa.

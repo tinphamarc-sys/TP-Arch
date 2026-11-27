@@ -925,3 +925,19 @@ thấy, phải dời trục cắt mới thấy cập nhật; mặt cắt không 
 4. (Ảnh thử lại 27/11 — "vẫn lỗi đường bao dính tường", phòng P3 cạnh tường bao nhà) **Gom tường của bộ xét cả ĐOẠN tường** (`Polyline2.TouchesBox`), không chỉ đỉnh:
    tường bao dài 12 m có bốn đỉnh ở bốn góc nhà bị bỏ khỏi bộ → cạnh giáp tường bao nới 0 (nét đứt cắt vào tường), dim / mặt cắt thiếu tường đó. Dấu "có cần vẽ lại"
    cho dầm / sàn dài chạy ngang phòng cũng xét theo đoạn. Dấu `SourceHash` `|seen2711|cut2711|edge2711` (bộ cũ vẽ lại ở ⟳). Thử F 1081–1083.
+
+## Sắp xếp khung tên thẳng hàng (người dùng chốt 27/11, hỏi từng câu — nới AGENTS.md mục 29 cho việc này)
+
+Người dùng: "khi đổi kích thước khung tên thì tool tự động sắp xếp lại các bản vẽ bên cạnh thẳng hàng, cách đều nhau theo như thiết lập".
+
+1. Đổi khổ / tỷ lệ MỘT khung của bộ triển khai → xếp lại **cả hàng khung của bộ, kể cả khung người dùng đã tự dời** (thứ tự theo chỗ hiện tại trái → phải, khung trái
+   nhất đứng yên làm mốc).
+2. **Thẳng đáy** (đáy mọi khung cùng một đường — đáy khung mốc).
+3. **Ô "Khoảng cách khung"** — số mm THẬT, mọi khe giữa hai khung bằng đúng số đó dù khung khác tỷ lệ; nhớ trên máy (`ToolState`); có ở mini panel khung tên.
+4. Xếp tay: **quét chọn nhiều khung → mini panel có nút Sắp xếp** (+ ô Khoảng cách khung). Thêm / bớt hình không tự xếp.
+5. **Hình bên trong khung đi theo khung** (mọi thứ có tâm khung bao nằm trong khung dời cùng một vectơ, giữ vị trí trong khung). Dời tay một khung bằng MOVE vẫn như cũ
+   (hình đứng yên, mục 29).
+
+Kỹ thuật (đã code 27/11): Core `SheetRules.ArrangeRow` (test `SheetArrangeTests`), `ISheetContent.Row` (bộ triển khai = `deploy.SheetHandles`), lệnh `TPA_SHEET_ARRANGE`
+(`SheetsCommands.Arrange` — khung + nét thường dời cùng vectơ; hình bộ triển khai do module dời theo thẻ hình rồi vẽ lại bộ để ghim (`ISheetContent.MoveContent`);
+khung có mặt bằng tầng / mặt cắt / trích đoạn giữ nguyên chỗ + báo — dời chúng mà dữ liệu không theo sẽ cắt sai; `PlacedX/Y` + vân tay khung theo), `TPA_SHEET_SETUP` tự xếp hàng sau khi đổi cỡ. Thử F 1084–1087.

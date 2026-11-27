@@ -29,6 +29,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <CheckBox Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource Tpa.CheckBox}" Focusable="False" Content="Tự chọn khổ và tỷ lệ"
@@ -95,8 +96,20 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
+    <!-- Khoảng cách khung (27/11): khe giữa các khung của hàng (bộ triển khai), mm thật — đổi = hàng xếp lại thẳng đáy, cách đều; nút cạnh = xếp lại ngay. -->
+    <TextBlock Grid.Row="6" Text="Khe (mm)" Style="{StaticResource Lbl}" ToolTip="{Binding Arrange.GapTip}"
+               Visibility="{Binding ShowArrange, Converter={StaticResource BoolToVisibility}}" />
+    <DockPanel Grid.Row="6" Grid.Column="1" Style="{StaticResource Tpa.Panel.Cell}" Visibility="{Binding ShowArrange, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding Arrange.ArrangeCommand}" Focusable="False" Margin="4,0,0,0"
+              ToolTip="Sắp xếp hàng khung">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Arrange}" />
+      </Button>
+      <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Arrange.Gap, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnGapLostFocus"
+               PreviewKeyDown="OnGapKey" ToolTip="{Binding Arrange.GapTip}" />
+    </DockPanel>
+
     <!-- Hình không vừa khổ → nhắc, không tự đổi (B6c câu 5) -->
-    <DockPanel Grid.Row="6" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding ShowHint, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel Grid.Row="7" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding ShowHint, Converter={StaticResource BoolToVisibility}}">
       <Path DockPanel.Dock="Left" Width="20" Height="20" Stretch="None" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
             VerticalAlignment="Top" Margin="-4,-4,-2,-4" RenderTransformOrigin="0.5,0.5" Data="{StaticResource Tpa.Icon.Warn}" Stroke="{DynamicResource Tpa.Warn}">
         <Path.RenderTransform>

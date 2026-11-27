@@ -41,6 +41,13 @@ Nhánh `claude/truc-pline-ma-du-an` (từ `main` sau PR #57, bản 0.3.4).
   Core tính đúng 215 mm khi có tường (test tạm với dữ liệu thật). Sửa: `Polyline2.TouchesBox` (đoạn cắt khung) cho gom tường + dấu dầm / sàn.
 - Test `DeployWallFacesTests` (5). Core 1475 đạt, build 2021 + 2025 đạt.
 
+## Lượt 4: sắp xếp khung tên thẳng hàng (người dùng chốt 5 câu)
+
+- Ảnh: đổi khổ một khung của bộ triển khai → các khung khác đứng yên (đúng mục 29 cũ) nên lệch đáy, khe không đều. Người dùng chốt: cả hàng của bộ xếp lại, kể cả khung
+  đã dời; thẳng đáy; ô "Khoảng cách khung" (mm thật, nhớ trên máy); quét chọn nhiều khung → mini panel nút Sắp xếp; hình trong khung đi theo khung.
+- Core `SheetRules.ArrangeRow` / `DefaultGap` (+ test), `ISheetContent.Row`; lệnh `TPA_SHEET_ARRANGE`, `SheetArrangeHost` / panel, tự xếp trong `TPA_SHEET_SETUP`, ô Khoảng cách trên
+  mini panel khung tên. AGENTS.md mục 29 ghi ngoại lệ.
+
 ## Chưa làm / chờ người dùng
 
 - Chưa thử trong AutoCAD: F 1068–1083.

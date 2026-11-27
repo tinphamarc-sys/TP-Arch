@@ -43,6 +43,13 @@ namespace TPArch.Module.Project.Services
         public SheetContentResult? Toggle(long sheetHandle, string view, string id, bool on) => _deploy.Toggle(sheetHandle, view, id, on);
 
         public SheetContentResult? SetViewScale(long sheetHandle, string view, double scale) => _deploy.SetViewScale(sheetHandle, view, scale);
+
+        public IReadOnlyList<long> Row(long sheetHandle) => _deploy.Row(sheetHandle); // mặt bằng tầng / kịch bản: khung đứng riêng, không có hàng
+
+        /// <summary>Chỉ hình bộ triển khai dời được theo khung — mặt bằng tầng / mặt cắt / trích đoạn / kịch bản là mô hình hoặc khung nhìn có toạ độ trong dữ liệu: không dời.</summary>
+        public bool CanMoveContent(long sheetHandle) => _deploy.CanMoveContent(sheetHandle);
+
+        public IReadOnlyCollection<long> MoveContent(IReadOnlyList<(long Sheet, double Dx, double Dy)> moves) => _deploy.MoveContent(moves);
     }
 
 
