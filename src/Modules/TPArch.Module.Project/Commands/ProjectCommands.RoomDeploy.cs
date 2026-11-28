@@ -583,6 +583,19 @@ namespace TPArch.Module.Project.Commands
             RoomDeployDrawing? drawing = result.Drawing;
             double scale = drawing != null && drawing.Scale > 0 ? drawing.Scale : deploy.Scale > 0 ? deploy.Scale : RoomDeploy.DefaultScale;
             deploy.Scale = scale;
+
+            // Dựng lại từ phòng ĐÃ GHI vào bản vẽ — đúng như lúc vẽ thật. Bảng / xem trước dựng từ phòng nháp: lệch vài chục mm có thể đổi khổ giấy của một hình (A2 ↔ A1)
+            // → khung đặt theo bản xem trước còn hình vẽ theo bản thật, hình lệch khỏi khung (thử nền đối tác 27/11).
+            if (drawing != null)
+            {
+                drawing = db.Run(tr =>
+                {
+                    var renderer = new ViewRenderer(tr, db, settings, project);
+                    RoomDeploySource? source = renderer.ReadDeploySource(deploy);
+                    return source is null ? null : renderer.BuildDeploy(source, deploy.Clone());
+                }) ?? drawing;
+            }
+
             bool perView = drawing != null && drawing.Sheets.Count > 0;
             DeploySheet? fit = result.WithSheet && drawing != null && drawing.Sheet.Paper.Length > 0 ? drawing.Sheet : null;
             string paper = fit?.PlacePaper ?? string.Empty;

@@ -1179,6 +1179,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1096 | Bấm vào khu giữa (thông với phòng ngủ phải) | Vùng phòng hiện NÉT ĐỨT màu cam sáng, đậm, rõ trên nền bản vẽ (không còn nét mảnh / theo layer hiện hành) |
 | 1097 | Sau 1096: Enter → bấm chỗ đặt; xem nét đứt bao phòng trên mặt bằng gốc và viền trên mặt bằng triển khai | Nét bao thẳng, BAO TRỌN tường ngoài + cột (không cắt qua cột / tường), không còn bậc gấp khúc nhỏ; cạnh dưới thẳng ngang dưới tường xiên; quanh khối WC / buồng thang vẫn có bậc lớn (như ảnh mẫu 2) |
 | 1098 | Sau 1097: ZOOM E | Bản vẽ không có nét văng xa (khung bản vẽ của phòng có hình, không trống, không báo "lớn hơn khổ A0") |
+| 1099 | Bản chép file đối tác (đã chỉ layer): Triển khai phòng → bấm phòng ngủ trái → Enter | Ô cửa của mẫu chưa hỏi sáng xanh lá; dòng lệnh hỏi "Mẫu cửa "D1_plan" … [Cửa đi (D)/Cửa sổ (S)/Không phải cửa (K)]" → Enter; Cao <2200> Enter; Bậu <0> Enter → báo "= D1 (cửa đi …)". Mẫu cửa sổ: gõ S → Cao <1400>, Bậu <900> |
+| 1100 | Sau 1099: bấm chỗ đặt bộ | Mặt cắt tường có cửa sổ: thấy ô cửa sổ đúng rộng (theo khe tường), bậu 900, cao 1400, mã S1 + dim bậu / đỉnh; mặt cắt tường có cửa đi: cửa D1 cao 2200. Mặt bằng phòng có mã cửa |
+| 1101 | Triển khai phòng thứ hai có cùng mẫu cửa | KHÔNG hỏi lại mẫu đã trả lời (mỗi mẫu một lần cho cả file) |
+| 1102 | Sau 1100: xem cả hàng khung | Mỗi khung ôm đúng hình của nó (không còn hình tràn ra ngoài / lấn sang khung bên cạnh) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

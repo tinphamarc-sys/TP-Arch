@@ -61,6 +61,11 @@ namespace TPArch.Module.Project.Commands
                 return null;
             }
 
+            if (!AskOpeningTypes(ed, db, partner, boundary))
+            {
+                return null; // Esc khi hỏi mẫu cửa
+            }
+
             if (!partner.HeightsSet && !AskPartnerHeights(db, service, project, partner))
             {
                 return null;
@@ -166,6 +171,84 @@ namespace TPArch.Module.Project.Commands
 
                 ed.WriteMessage($"\nTP-Arch: layer {layer} (đã chọn).");
             }
+        }
+
+        private const string KeywordDoor = "Door";
+        private const string KeywordWindow = "Window";
+        private const string KeywordSkip = "Skip";
+
+        /// <summary>
+        /// Đợt 2 (câu 4): ô cửa trên biên phòng thuộc mẫu block CHƯA hỏi → mỗi mẫu hỏi MỘT lần (ô cửa của mẫu đó sáng lên): cửa đi / cửa sổ / không phải cửa, cao, bậu
+        /// (số sẵn theo loại, Enter = nhận) → nhớ theo bản vẽ. false = Esc.
+        /// </summary>
+        private static bool AskOpeningTypes(Editor ed, Database db, PartnerBaseSettings partner, IReadOnlyList<Vector2> boundary)
+        {
+            PartnerOutline outline = db.Run(tr => PartnerBaseReader.Scan(tr, db, partner).Outline);
+            List<Segment2> faces = outline.Walls.Concat(outline.Columns.SelectMany(c => Polyline2.Segments(c, true))).ToList();
+            List<TPArch.Core.Walls.Wall> walls = PartnerRooms.Walls("hoi", boundary, faces, partner.FallbackThickness, string.Empty);
+            var unknown = new List<PartnerOpening>();
+            PartnerRooms.PlaceOpenings(walls, outline, partner.OpeningTypes, unknown);
+            if (unknown.Count == 0)
+            {
+                return true;
+            }
+
+            foreach (IGrouping<string, PartnerOpening> pattern in unknown.GroupBy(o => o.Block, StringComparer.OrdinalIgnoreCase))
+            {
+                using (var lit = new TransientPreview())
+                {
+                    foreach (PartnerOpening opening in pattern)
+                    {
+                        AddLit(db, lit, Polyline2.Segments(opening.Corners, true), OpeningLit, dashed: false);
+                    }
+
+                    string guess = PartnerOpeningType.Guess(pattern.Key, pattern.First().Layer);
+                    var ask = new PromptKeywordOptions($"\nMẫu cửa \"{pattern.Key}\" ({pattern.Count()} ô sáng lên)") { AllowNone = true, AppendKeywordsToMessage = true };
+                    ask.Keywords.Add(KeywordDoor, "D", "Cửa đi (D)");
+                    ask.Keywords.Add(KeywordWindow, "S", "Cửa sổ (S)");
+                    ask.Keywords.Add(KeywordSkip, "K", "Không phải cửa (K)");
+                    ask.Keywords.Default = guess == PartnerOpeningType.Window ? KeywordWindow : KeywordDoor;
+                    PromptResult answer = ed.GetKeywords(ask);
+                    if (answer.Status != PromptStatus.OK && answer.Status != PromptStatus.None)
+                    {
+                        return false;
+                    }
+
+                    string word = answer.Status == PromptStatus.None ? ask.Keywords.Default : answer.StringResult;
+                    string kind = word == KeywordWindow ? PartnerOpeningType.Window : word == KeywordSkip ? PartnerOpeningType.Skip : PartnerOpeningType.Door;
+                    var type = new PartnerOpeningType { Block = pattern.Key, Kind = kind };
+                    if (kind != PartnerOpeningType.Skip)
+                    {
+                        (double height, double sill) = PartnerOpeningType.Defaults(kind);
+                        double? h = AskMm(ed, "\nCao ô cửa (mm)", height, zero: false);
+                        double? s = h is null ? null : AskMm(ed, "\nBậu (mm)", sill, zero: true);
+                        if (h is null || s is null)
+                        {
+                            return false;
+                        }
+
+                        type.Height = h.Value;
+                        type.Sill = s.Value;
+                        type.Code = PartnerOpeningType.NextCode(partner.OpeningTypes, kind);
+                    }
+
+                    partner.OpeningTypes.Add(type);
+                    ed.WriteMessage(kind == PartnerOpeningType.Skip
+                        ? $"\nTP-Arch: mẫu \"{pattern.Key}\" — không phải cửa."
+                        : $"\nTP-Arch: mẫu \"{pattern.Key}\" = {type.Code} ({(type.IsWindow ? "cửa sổ" : "cửa đi")} cao {type.Height:0}, bậu {type.Sill:0}).");
+                }
+            }
+
+            db.Run(tr => PartnerBaseStore.Write(tr, db, partner));
+            return true;
+        }
+
+        /// <summary>Hỏi một số mm (Enter = số sẵn). null = Esc.</summary>
+        private static double? AskMm(Editor ed, string message, double value, bool zero)
+        {
+            var ask = new PromptDoubleOptions(message) { AllowNone = true, AllowNegative = false, AllowZero = zero, DefaultValue = value, UseDefaultValue = true };
+            PromptDoubleResult result = ed.GetDouble(ask);
+            return result.Status == PromptStatus.OK ? result.Value : result.Status == PromptStatus.None ? value : (double?)null;
         }
 
         private const short WallLit = 2;    // vàng (nét tường file đối tác hay để xanh lơ)

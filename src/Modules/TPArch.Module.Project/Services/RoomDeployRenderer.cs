@@ -1772,7 +1772,8 @@ namespace TPArch.Module.Project.Services
             source.Partner = settings;
             (Vector2 lo, Vector2 hi) = (new Vector2(world.Points.Min(p => p.X) - 3000, world.Points.Min(p => p.Y) - 3000),
                 new Vector2(world.Points.Max(p => p.X) + 3000, world.Points.Max(p => p.Y) + 3000));
-            source.GroupNames[GroupBlockGroups.PartnerBase] = "nen:" + scan.HashIn(lo, hi); // chỉ nét quanh phòng: đối tác sửa phòng khác không vẽ lại bộ này
+            source.GroupNames[GroupBlockGroups.PartnerBase] = "nen:" + scan.HashIn(lo, hi) // chỉ nét quanh phòng: đối tác sửa phòng khác không vẽ lại bộ này
+                + "|" + JsonCodec.Serialize(settings.OpeningTypes); // sửa mẫu cửa → bộ vẽ lại
             BuildingLevel? level = _project.Levels.FirstOrDefault(l => l.Id == world.LevelId);
             double bottom = level?.Elevation ?? world.LevelElevation;
             double height = level is null ? 3000 : ProjectRules.WallHeight(_project, level) ?? ProjectRules.ToLevelSettings(_project, level).UpperSlabElevation - bottom;
@@ -1797,6 +1798,8 @@ namespace TPArch.Module.Project.Services
                 wall.HeightMode = WallHeightMode.Manual;
             }
 
+            // Đợt 2: ô cửa = khe tường bắc cầu trên cạnh phòng; loại / cao / bậu theo mẫu block đã hỏi (mẫu chưa hỏi → cửa đi mặc định).
+            PartnerRooms.PlaceOpenings(walls, scan.Outline, settings.OpeningTypes, new List<PartnerOpening>());
             return walls;
         }
 

@@ -49,6 +49,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "fallbackThickness", Order = 7)]
         public double FallbackThickness { get; set; }
 
+        /// <summary>Mẫu cửa đã hỏi (đợt 2, câu 4 — mỗi mẫu block hỏi MỘT lần cho cả bản vẽ): tên block → cửa đi / cửa sổ, cao, bậu, mã.</summary>
+        [DataMember(Name = "openingTypes", Order = 8, EmitDefaultValue = false)]
+        public List<PartnerOpeningType> OpeningTypes { get; set; } = null!;
+
         /// <summary>Đủ để dò phòng: đã chỉ ít nhất một layer tường.</summary>
         public bool HasLayers => WallLayers.Count > 0;
 
@@ -64,6 +68,8 @@ namespace TPArch.Core.Project
             WallLayers ??= new List<string>();
             ColumnLayers ??= new List<string>();
             OpeningLayers ??= new List<string>();
+            OpeningTypes ??= new List<PartnerOpeningType>();
+            OpeningTypes.RemoveAll(o => o is null || string.IsNullOrWhiteSpace(o.Block));
             WallLayers.RemoveAll(string.IsNullOrWhiteSpace);
             ColumnLayers.RemoveAll(string.IsNullOrWhiteSpace);
             OpeningLayers.RemoveAll(string.IsNullOrWhiteSpace);
@@ -74,6 +80,7 @@ namespace TPArch.Core.Project
             WallLayers = new List<string>();
             ColumnLayers = new List<string>();
             OpeningLayers = new List<string>();
+            OpeningTypes = new List<PartnerOpeningType>();
             HeightsSet = false;
             CeilingHeight = 2700;
             FloorFinish = 50;
@@ -170,6 +177,55 @@ namespace TPArch.Core.Project
         }
     }
 
+    /// <summary>Mẫu cửa của đối tác (theo tên block): loại, cao, bậu, mã — hỏi một lần cho cả bản vẽ.</summary>
+    [DataContract]
+    public sealed class PartnerOpeningType
+    {
+        public const string Door = "door";
+        public const string Window = "window";
+
+        /// <summary>Không phải ô cửa (block khác nằm trên layer cửa) — bỏ qua.</summary>
+        public const string Skip = "skip";
+
+        [DataMember(Name = "block", Order = 1)]
+        public string Block { get; set; } = string.Empty;
+
+        [DataMember(Name = "kind", Order = 2)]
+        public string Kind { get; set; } = Door;
+
+        /// <summary>Cao ô cửa (mm).</summary>
+        [DataMember(Name = "height", Order = 3)]
+        public double Height { get; set; } = 2200;
+
+        /// <summary>Bậu (mm, từ sàn hoàn thiện).</summary>
+        [DataMember(Name = "sill", Order = 4)]
+        public double Sill { get; set; }
+
+        /// <summary>Mã ghi trên bản vẽ (D1, S1…).</summary>
+        [DataMember(Name = "code", Order = 5)]
+        public string Code { get; set; } = string.Empty;
+
+        public bool IsWindow => string.Equals(Kind, Window, StringComparison.Ordinal);
+
+        /// <summary>Số mặc định theo loại: cửa đi cao 2200 bậu 0; cửa sổ cao 1400 bậu 900.</summary>
+        public static (double Height, double Sill) Defaults(string kind) => kind == Window ? (1400, 900) : (2200, 0);
+
+        /// <summary>Đoán loại theo tên block / layer (có "win", "sổ", "cua so", "_cs" → cửa sổ), không chắc → cửa đi.</summary>
+        public static string Guess(string? block, string? layer)
+        {
+            string text = ((block ?? string.Empty) + " " + (layer ?? string.Empty)).ToLowerInvariant();
+            return text.Contains("win") || text.Contains("sổ") || text.Contains("cua so") || text.Contains("_cs") || text.Contains("-cs") ? Window : Door;
+        }
+
+        /// <summary>Mã kế tiếp theo loại: cửa đi D1, D2…; cửa sổ S1, S2…</summary>
+        public static string NextCode(IEnumerable<PartnerOpeningType> types, string kind)
+        {
+            string prefix = kind == Window ? "S" : "D";
+            int count = (types ?? Enumerable.Empty<PartnerOpeningType>()).Count(t => t.Kind == kind);
+            return prefix + (count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
     /// <summary>Ô cửa của đối tác = khung bao chữ nhật (4 góc theo thứ tự, toạ độ thật) của một block cửa.</summary>
     public sealed class PartnerOpening
     {
@@ -184,6 +240,12 @@ namespace TPArch.Core.Project
         }
 
         public IReadOnlyList<Vector2> Corners { get; }
+
+        /// <summary>Tên mẫu block (block động → tên block gốc) — khóa hỏi loại / cao / bậu một lần.</summary>
+        public string Block { get; set; } = string.Empty;
+
+        /// <summary>Layer hiệu dụng của bản chèn (gợi ý loại cửa).</summary>
+        public string Layer { get; set; } = string.Empty;
 
         /// <summary>Khung nới ra mỗi phía <paramref name="margin"/> theo hai cạnh của chính khung (khung xoay vẫn đúng).</summary>
         public List<Vector2> Grown(double margin)
@@ -241,13 +303,19 @@ namespace TPArch.Core.Project
         /// Đoạn bắc qua ô cửa: hai đầu nét tường cùng nằm trong một khung ô cửa (đã nới), đoạn nối thẳng hàng với cả hai nét, khe nằm GIỮA hai đầu (mỗi nét đi ra xa
         /// đầu kia), mọi điểm của đoạn nằm trong khung ô cửa; mỗi đầu lấy đoạn ngắn nhất.
         /// </summary>
-        public static List<Segment2> Bridges(IReadOnlyList<Segment2> walls, IReadOnlyList<PartnerOpening> openings)
+        public static List<Segment2> Bridges(IReadOnlyList<Segment2> walls, IReadOnlyList<PartnerOpening> openings) =>
+            OpeningGaps(walls, openings).Select(g => g.Gap).ToList();
+
+        /// <summary>Như <see cref="Bridges"/>, kèm ô cửa chứa khe (khung chứa trung điểm; không có → khung gần nhất).</summary>
+        public static List<(Segment2 Gap, PartnerOpening Opening)> OpeningGaps(IReadOnlyList<Segment2> walls, IReadOnlyList<PartnerOpening> openings)
         {
-            var result = new List<Segment2>();
+            var gaps = new List<(Segment2, PartnerOpening)>();
             if (walls is null || openings is null || openings.Count == 0)
             {
-                return result;
+                return gaps;
             }
+
+            var result = new List<Segment2>();
 
             List<List<Vector2>> boxes = openings.Select(o => o.Grown(OpeningMargin)).ToList();
             bool Inside(Vector2 p) => boxes.Any(b => RegionFinder.Contains(b, p));
@@ -308,7 +376,111 @@ namespace TPArch.Core.Project
                 }
             }
 
-            return result;
+            foreach (Segment2 gap in result)
+            {
+                Vector2 mid = (gap.Start + gap.End) / 2;
+                int index = boxes.FindIndex(b => RegionFinder.Contains(b, mid));
+                if (index < 0)
+                {
+                    index = Enumerable.Range(0, openings.Count).OrderBy(i => ((openings[i].Corners[0] + openings[i].Corners[2]) / 2).DistanceTo(mid)).First();
+                }
+
+                gaps.Add((gap, openings[index]));
+            }
+
+            return gaps;
+        }
+
+        /// <summary>
+        /// Đặt ô cửa vào tường ngầm (đợt 2): mỗi khe tường bắc cầu nằm TRÊN cạnh phòng (mặt trong, cách ≤ 30 mm, trong phạm vi cạnh) → một <see cref="WallOpening"/>:
+        /// tâm = giữa khe, rộng = dài khe, loại / cao / bậu / mã theo mẫu block (<paramref name="types"/>; mẫu "bỏ qua" → không đặt). Mẫu chưa có → vẫn đặt cửa đi mặc định và
+        /// thêm ô cửa vào <paramref name="unknown"/> (lệnh hỏi người dùng). Trả số ô cửa đã đặt.
+        /// </summary>
+        public static int PlaceOpenings(IReadOnlyList<Wall> walls, PartnerOutline outline, IReadOnlyList<PartnerOpeningType> types, ICollection<PartnerOpening> unknown)
+        {
+            int placed = 0;
+            if (walls is null || outline is null)
+            {
+                return placed;
+            }
+
+            List<(Segment2 Gap, PartnerOpening Opening)> gaps = OpeningGaps(outline.Walls, outline.Openings);
+            foreach ((Segment2 gap, PartnerOpening source) in gaps)
+            {
+                // Mỗi khe vào ĐÚNG một tường: tường (cạnh phòng) chứa phần dài nhất của khe — cạnh thẳng hàng bị gờ 50 mm chia đôi không nhận cửa hai lần (thử 28/11: "D1 D1").
+                Wall? host = null;
+                double hostFrom = 0, hostTo = 0, best = 0;
+                foreach (Wall wall in walls)
+                {
+                    if (wall.Path.Count < 2)
+                    {
+                        continue;
+                    }
+
+                    var a = new Vector2(wall.Path[0].X, wall.Path[0].Y);
+                    var b = new Vector2(wall.Path[1].X, wall.Path[1].Y);
+                    double length = a.DistanceTo(b);
+                    if (length < Tolerance.Length)
+                    {
+                        continue;
+                    }
+
+                    Vector2 u = (b - a) / length;
+                    var n = new Vector2(u.Y, -u.X);
+                    if (Math.Abs(gap.Direction.Cross(u)) > ParallelSine || Math.Abs((gap.Start - a).Dot(n)) > 30 || Math.Abs((gap.End - a).Dot(n)) > 30)
+                    {
+                        continue;
+                    }
+
+                    double s0 = (gap.Start - a).Dot(u), s1 = (gap.End - a).Dot(u);
+                    double from = Math.Max(Math.Min(s0, s1), 0), to = Math.Min(Math.Max(s0, s1), length);
+                    if (to - from > best)
+                    {
+                        best = to - from;
+                        host = wall;
+                        hostFrom = from;
+                        hostTo = to;
+                    }
+                }
+
+                if (host is null || best < MinBridge - 1)
+                {
+                    continue;
+                }
+
+                PartnerOpeningType? type = (types ?? Array.Empty<PartnerOpeningType>())
+                    .FirstOrDefault(x => string.Equals(x.Block, source.Block, StringComparison.OrdinalIgnoreCase));
+                if (type is null)
+                {
+                    if (unknown != null && !unknown.Contains(source))
+                    {
+                        unknown.Add(source);
+                    }
+
+                    type = new PartnerOpeningType { Block = source.Block, Kind = PartnerOpeningType.Door };
+                }
+
+                if (type.Kind == PartnerOpeningType.Skip)
+                {
+                    continue;
+                }
+
+                bool window = type.IsWindow;
+                host.Openings.Add(new WallOpening
+                {
+                    Id = host.Id + ":" + Math.Round((hostFrom + hostTo) / 2).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    Name = type.Code,
+                    DoorTypeId = window ? "window" : string.Empty,
+                    Symbol = window ? Settings.DoorSymbol.Window : Settings.DoorSymbol.Door1,
+                    Station = (hostFrom + hostTo) / 2,
+                    Width = hostTo - hostFrom,
+                    Height = type.Height,
+                    SillHeight = type.Sill,
+                });
+                placed++;
+            }
+
+            return placed;
         }
 
         /// <summary>Mọi nét dùng để dò: mặt tường + cạnh cột + đoạn bắc qua ô cửa.</summary>

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Walls;
@@ -33,8 +34,12 @@ namespace TPArch.Core.Tests.Project
                 S(4200, 0, 8200, 0), S(8200, 0, 8200, 3000), S(8200, 3000, 4200, 3000),
                 S(-200, 1000, 0, 1000), S(-200, 2500, 0, 2500), S(4000, 1000, 4200, 1000), S(4000, 1900, 4200, 1900), // má ô
             });
-            o.Openings.Add(Box(3300, 1000, 4900, 1900)); // cửa đi: cánh quét hai bên
-            o.Openings.Add(Box(-200, 1000, -100, 2500)); // cửa sổ: chỉ phủ nửa ngoài
+            PartnerOpening door = Box(3300, 1000, 4900, 1900); // cửa đi: cánh quét hai bên
+            door.Block = "CUA_D";
+            PartnerOpening window = Box(-200, 1000, -100, 2500); // cửa sổ: chỉ phủ nửa ngoài
+            window.Block = "CUA_S";
+            o.Openings.Add(door);
+            o.Openings.Add(window);
             return o;
         }
 
@@ -254,6 +259,81 @@ namespace TPArch.Core.Tests.Project
 
             Assert.False(TPArch.Core.Interior.RoomGeometry.FindSelfIntersection(outline, out _));
             Assert.All(outline, p => Assert.InRange(p.X, -275.01, 4275.01));
+        }
+
+        [Fact]
+        public void PlaceOpenings_Puts_Door_And_Window_On_Room_Walls()
+        {
+            PartnerOutline outline = TwoRooms();
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            var types = new List<PartnerOpeningType>
+            {
+                new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Height = 2100, Sill = 0, Code = "D1" },
+                new PartnerOpeningType { Block = "cua_s", Kind = PartnerOpeningType.Window, Height = 1500, Sill = 900, Code = "S1" },
+            };
+            var unknown = new List<PartnerOpening>();
+
+            int placed = PartnerRooms.PlaceOpenings(walls, outline, types, unknown);
+
+            Assert.Equal(2, placed);
+            Assert.Empty(unknown);
+            WallOpening d = walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1");
+            Assert.Equal(900, d.Width, 6);
+            Assert.Equal(2100, d.Height, 6);
+            WallOpening s = walls.SelectMany(w => w.Openings).Single(o => o.Name == "S1");
+            Assert.Equal(1500, s.Width, 6);
+            Assert.Equal(900, s.SillHeight, 6);
+            Assert.Equal("window", s.DoorTypeId);
+            List<RoomOpening> seen = RoomDeployRules.Openings(new Room { Boundary = room.Select(p => new RoomVertex(p.X, p.Y)).ToList() }, walls);
+            Assert.Equal(2, seen.Count); // triển khai phòng thấy đủ hai ô cửa
+        }
+
+        [Fact]
+        public void PlaceOpenings_Gap_Across_Split_Edge_Placed_Once()
+        {
+            // Cạnh phải phòng chia hai đoạn thẳng hàng (đỉnh thừa ở y = 1400 — như gờ 50 mm của file mẫu), khe cửa 1000–1900 vắt qua cả hai: chỉ MỘT cửa.
+            PartnerOutline outline = TwoRooms();
+            var room = new List<Vector2> { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 1400), new Vector2(4000, 3000), new Vector2(0, 3000) };
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            var types = new List<PartnerOpeningType> { new PartnerOpeningType { Block = "CUA_D", Code = "D1" }, new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Skip } };
+
+            int placed = PartnerRooms.PlaceOpenings(walls, outline, types, new List<PartnerOpening>());
+
+            Assert.Equal(1, placed);
+            Assert.Single(walls.SelectMany(w => w.Openings));
+        }
+
+        [Fact]
+        public void PlaceOpenings_Reports_Unknown_Block_And_Skips_Skip_Type()
+        {
+            PartnerOutline outline = TwoRooms();
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            var types = new List<PartnerOpeningType> { new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Skip } };
+            var unknown = new List<PartnerOpening>();
+
+            int placed = PartnerRooms.PlaceOpenings(walls, outline, types, unknown);
+
+            Assert.Equal(1, placed); // cửa đi chưa biết mẫu → đặt mặc định; mẫu "bỏ qua" → không đặt
+            PartnerOpening missing = Assert.Single(unknown);
+            Assert.Equal("CUA_D", missing.Block);
+        }
+
+        [Theory]
+        [InlineData("WIN_01", "", PartnerOpeningType.Window)]
+        [InlineData("", "A-CUA SO", PartnerOpeningType.Window)]
+        [InlineData("D1_plan", "DPG_A_Cửa đi", PartnerOpeningType.Door)]
+        [InlineData("cửa sổ lùa", "", PartnerOpeningType.Window)]
+        public void OpeningType_Guess(string block, string layer, string expected) => Assert.Equal(expected, PartnerOpeningType.Guess(block, layer));
+
+        [Fact]
+        public void OpeningType_NextCode_Counts_By_Kind()
+        {
+            var types = new List<PartnerOpeningType> { new PartnerOpeningType { Kind = PartnerOpeningType.Door }, new PartnerOpeningType { Kind = PartnerOpeningType.Window } };
+
+            Assert.Equal("D2", PartnerOpeningType.NextCode(types, PartnerOpeningType.Door));
+            Assert.Equal("S2", PartnerOpeningType.NextCode(types, PartnerOpeningType.Window));
         }
 
         [Fact]

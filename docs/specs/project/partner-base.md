@@ -103,6 +103,18 @@ AI thử bằng chuột / phím thật trên AutoCAD thử nửa phải màn hì
 Lỗi tìm ra khi thử: nắn cạnh xiên cắt với cạnh kề gần song song → viền văng hàng chục km, khung trống + báo "lớn hơn khổ A0" — đã chặn (cạnh kề phải lệch ≥ 30°, kết quả không
 vượt khung bao ban đầu quá 1,5 m).
 
+## Ghi chú N2a (28/11 — cửa theo mẫu block + mặt cắt có cửa; AI thử trong AutoCAD)
+
+- Ô cửa = KHE tường đã bắc cầu ở bước dò phòng (chính xác hơn khung bao block — khung gồm cả cung cánh mở): tâm = giữa khe, rộng = dài khe. Mỗi khe vào ĐÚNG một tường ngầm
+  (cạnh phòng chứa phần dài nhất của khe — cạnh thẳng hàng bị gờ chia đôi không nhận hai lần). Core `PartnerRooms.OpeningGaps` / `PlaceOpenings`, test `PartnerRoomsTests`.
+- Mẫu = tên block (block động → tên block gốc, vd. `D1_plan`), lưu `PartnerBaseSettings.OpeningTypes` (`PartnerOpeningType`: loại cửa đi / cửa sổ / không phải cửa, cao, bậu,
+  mã D1, D2… / S1, S2…). Lệnh: sau khi nhận vùng phòng, mỗi mẫu CHƯA hỏi → ô cửa của mẫu sáng xanh lá + dòng lệnh `[Cửa đi (D)/Cửa sổ (S)/Không phải cửa (K)]` (đoán theo tên
+  block / layer), Cao, Bậu (số sẵn: cửa đi 2200 / 0, cửa sổ 1400 / 900; Enter = nhận). Sửa mẫu → dấu nguồn đổi → bộ vẽ lại.
+- Thử file mẫu: phòng ngủ trái hỏi 2 mẫu (D1_plan = cửa đi, D2b_acd = cửa sổ) → mặt cắt có cửa đi + cửa sổ (bậu / đỉnh trên dim), mã trên mặt bằng.
+- Lỗi tìm ra khi thử (không riêng nền đối tác): khung bản vẽ đặt theo bản XEM TRƯỚC (phòng nháp) còn hình vẽ theo bản THẬT (phòng đã ghi) — lệch vài chục mm đổi khổ giấy một
+  hình (A2 ↔ A1) → hình lệch khỏi khung. Sửa: lúc đặt bộ dựng lại từ phòng đã ghi rồi mới tính khung (`ProjectCommands.CreateDeploy`).
+- Chưa (N2b): sửa riêng từng cửa trên mini panel; bấm 2 mép cho ô không có block; đổi mẫu đã hỏi (hiện: chỉ lại layer bằng N không xóa mẫu).
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

@@ -24,6 +24,8 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
 - Chưa tự thử: bảng chiều cao (cửa sổ WPF), sửa nét đối tác rồi ⟳ (F 1094).
 - Lượt 6: người dùng thử, gửi 2 ảnh (đường bao gấp khúc / cắt vào tường → muốn thẳng, bao trọn tường ngoài) + muốn nét đứt sáng khi chọn phòng, nét sáng khi chỉ layer — đã làm (spec câu 9–11). AI thử bằng chuột / phím thật (SendInput) trên AutoCAD thử nửa phải màn hình; tìm + sửa lỗi viền văng xa do nắn cạnh xiên. 1521 test, build 2021 + 2025. F 1095–1098.
 
+- Lượt 7 (28/11, "làm tiếp bước tiếp theo"): N2a — ô cửa theo khe tường + mẫu block hỏi một lần (Core PlaceOpenings, lệnh AskOpeningTypes); AI thử bằng phím thật (Enter / S) trong AutoCAD thử; tìm + sửa lỗi khung lệch hình (bản xem trước dựng từ phòng nháp ≠ bản vẽ thật → đổi khổ). 1529 test, build 2021 + 2025. F 1099–1102.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1094 trên bản chép của "File doi tac test.dwg".
 - N2 cửa theo mẫu block (hỏi một lần mỗi mẫu) + mặt cắt có cửa; N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

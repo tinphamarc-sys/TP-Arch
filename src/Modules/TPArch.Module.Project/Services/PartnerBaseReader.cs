@@ -279,11 +279,16 @@ namespace TPArch.Module.Project.Services
             bool opening = !inOpening && PartnerBaseSettings.Contains(_settings.OpeningLayers, layer);
             if (opening && _target is null && Box(block) is (Point3d min, Point3d max))
             {
+                string pattern = DynamicName(reference);
                 Outline.Openings.Add(new PartnerOpening(new[]
                 {
                     Flat(new Point3d(min.X, min.Y, 0).TransformBy(inner)), Flat(new Point3d(max.X, min.Y, 0).TransformBy(inner)),
                     Flat(new Point3d(max.X, max.Y, 0).TransformBy(inner)), Flat(new Point3d(min.X, max.Y, 0).TransformBy(inner)),
-                }));
+                })
+                {
+                    Block = pattern.Length > 0 ? pattern : block.Name, // block động → tên block gốc (mọi bản chèn cùng mẫu chung một câu hỏi)
+                    Layer = layer,
+                });
             }
 
             foreach (ObjectId id in block)
