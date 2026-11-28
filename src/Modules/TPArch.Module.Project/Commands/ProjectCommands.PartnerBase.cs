@@ -26,6 +26,7 @@ namespace TPArch.Module.Project.Commands
     public sealed partial class ProjectCommands
     {
         private const string DeployKeywordPartner = "Partner";
+        private const string DeployKeywordOpening = "Opening";
         private const string KeywordAccept = "Accept";
         private const string KeywordCorners = "Corners";
         private const string HeightsCeilingKey = "deploy.partner.ceiling";
@@ -229,7 +230,7 @@ namespace TPArch.Module.Project.Commands
 
                         type.Height = h.Value;
                         type.Sill = s.Value;
-                        type.Code = PartnerOpeningType.NextCode(partner.OpeningTypes, kind);
+                        type.Code = PartnerOpeningType.NextCode(partner, kind);
                     }
 
                     partner.OpeningTypes.Add(type);

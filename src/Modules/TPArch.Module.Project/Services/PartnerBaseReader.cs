@@ -86,11 +86,12 @@ namespace TPArch.Module.Project.Services
         public static PartnerBaseReader Scan(Transaction tr, Database db, PartnerBaseSettings settings)
         {
             Dictionary<string, PartnerBaseReader> cache = Scans.GetOrCreateValue(tr);
-            string key = Signature(settings);
+            string key = Signature(settings) + "|" + TPArch.Core.Persistence.JsonCodec.Serialize(settings.ManualOpenings);
             if (!cache.TryGetValue(key, out PartnerBaseReader? reader))
             {
                 reader = new PartnerBaseReader(tr, db, settings);
                 reader.Run();
+                reader.Outline.Manual.AddRange(settings.ManualOpenings); // ô cửa bấm 2 mép (đợt 2b): vừa khép phòng, vừa là ô cửa
                 cache[key] = reader;
             }
 

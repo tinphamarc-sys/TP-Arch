@@ -9,6 +9,7 @@
 | --- | --- | --- |
 | Dự án, thông tin dự án | `ProjectModel`, `ProjectInfo` | Core `Project/`, module `Project`, spec `project/README.md` |
 | File đối tác, nền đối tác (mặt bằng CAD chưa có dữ liệu BIM) | `PartnerBaseSettings`, `PartnerRooms`, `RoomDeploy.PartnerBase`, block `TPA_TK_NEN_DOI_TAC` | spec `project/partner-base.md` |
+| Ô cửa tự thêm (nền đối tác, ô cửa không có block) | `PartnerManualOpening`, lệnh `TPA_PARTNER_OPENING_ADD` / từ khóa T của Triển khai phòng | spec `project/partner-base.md` "Ghi chú N2b" |
 | Hồ sơ dự án (lưu / nạp) | `ProjectPackage` | spec `project/project-package.md` |
 | Tầng | `BuildingLevel` | Core `Project/`, lệnh `TPA_LEVELS_FORM` |
 | Tầng đang vẽ | `CurrentLevel` (module), chip đầu palette | spec `project/working-level.md`, lệnh `TPA_LEVEL_UP` / `TPA_LEVEL_DOWN` |

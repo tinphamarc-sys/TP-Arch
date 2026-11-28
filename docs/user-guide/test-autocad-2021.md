@@ -1183,6 +1183,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1100 | Sau 1099: bấm chỗ đặt bộ | Mặt cắt tường có cửa sổ: thấy ô cửa sổ đúng rộng (theo khe tường), bậu 900, cao 1400, mã S1 + dim bậu / đỉnh; mặt cắt tường có cửa đi: cửa D1 cao 2200. Mặt bằng phòng có mã cửa |
 | 1101 | Triển khai phòng thứ hai có cùng mẫu cửa | KHÔNG hỏi lại mẫu đã trả lời (mỗi mẫu một lần cho cả file) |
 | 1102 | Sau 1100: xem cả hàng khung | Mỗi khung ôm đúng hình của nó (không còn hình tràn ra ngoài / lấn sang khung bên cạnh) |
+| 1103 | Bản chép file đối tác đã triển khai một phòng: bấm khung một cửa trên MẶT CẮT (không có lệnh đang chạy) | Bảng nhỏ "Cửa" hiện, góc phải ghi "Mẫu <tên block>": Loại Cửa đi / Cửa sổ / Bỏ, Cao, Bậu, Đồng bộ / Riêng, dòng mờ "Mã D1" |
+| 1104 | Sau 1103, đang Đồng bộ: đổi Cao 2400 → Enter | MỌI cửa cùng mẫu block cao 2400 ở mọi mặt cắt; bảng vẫn mở; Ctrl+Z MỘT lần lùi cả bước, bảng tự đóng |
+| 1105 | Sau 1103: bấm Riêng → đổi Cao 2400 → Enter; rồi bấm Đồng bộ | Chỉ cửa vừa bấm cao 2400, cửa khác cùng mẫu giữ nguyên; bấm Đồng bộ → cửa đó về lại số của mẫu |
+| 1106 | Bảng cửa của mẫu cửa đi: bấm Cửa sổ | Mọi cửa cùng mẫu thành cửa sổ, mã đổi D… → S… (không trùng mã đã có) |
+| 1107 | Ô cửa KHÔNG có block (phòng hở): Triển khai phòng → gõ T → bấm 2 mép ô cửa (bắt điểm cuối nét tường) → S → Enter → Enter; rồi bấm vào phòng | Báo "Đã thêm S… — bấm vào phòng"; phòng dò được kín qua ô đó; mặt cắt có cửa sổ đúng rộng / bậu 900 / cao 1400. Bấm mép chỗ không có nét tường → báo "Bấm mép trên nét tường đối tác" |
+| 1108 | Bấm cửa tự thêm trên mặt cắt | Bảng "Cửa · Ô cửa tự thêm": chỉ Cửa đi / Cửa sổ + nút thùng rác (không có Đồng bộ / Riêng); bấm thùng rác → ô cửa mất khỏi mặt cắt, dim gộp lại, bảng đóng |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

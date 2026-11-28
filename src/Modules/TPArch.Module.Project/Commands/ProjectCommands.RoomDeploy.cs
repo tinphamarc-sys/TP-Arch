@@ -57,6 +57,7 @@ namespace TPArch.Module.Project.Commands
                     ask.Keywords.Add(DeployKeywordDialog, "B", "Bảng (B)");
                     ask.Keywords.Add(DeployKeywordSelect, "C", "Chọn (C)");
                     ask.Keywords.Add(DeployKeywordPartner, "N", "Nền đối tác (N)");
+                    ask.Keywords.Add(DeployKeywordOpening, "T", "Thêm cửa (T)");
                     PromptPointResult picked = ed.GetPoint(ask);
                     if (picked.Status == PromptStatus.Keyword && picked.StringResult == DeployKeywordDialog)
                     {
@@ -73,6 +74,25 @@ namespace TPArch.Module.Project.Commands
                             return;
                         }
 
+                        continue;
+                    }
+
+                    if (picked.Status == PromptStatus.Keyword && picked.StringResult == DeployKeywordOpening)
+                    {
+                        // Nền đối tác: ô cửa không có block (phòng hở) → bấm 2 mép, rồi bấm lại vào phòng (đợt 2b).
+                        PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db));
+                        if (!partner.HasLayers && !AskPartnerLayers(ed, db, partner))
+                        {
+                            return;
+                        }
+
+                        if (!(AskManualOpening(ed, partner) is PartnerManualOpening added))
+                        {
+                            return; // Esc / bấm sai chỗ (đã báo)
+                        }
+
+                        int redrawn = SavePartnerAndRedraw(db, service, partner, out List<string> openingWarnings);
+                        ReportPartner(ed, $"Đã thêm {added.Code} — bấm vào phòng", redrawn, openingWarnings);
                         continue;
                     }
 

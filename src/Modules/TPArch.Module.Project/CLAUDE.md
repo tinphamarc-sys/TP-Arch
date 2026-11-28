@@ -215,3 +215,6 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   mỗi giao dịch; `EnsureBlock` chép nét vào block `TPA_TK_NEN_DOI_TAC` đổi layer chuẩn — CHỈ gọi khi đang vẽ, không trong đường đọc), `PartnerBaseStore` (NOD), lệnh
   `Commands/ProjectCommands.PartnerBase.cs` (trong `TPA_ROOM_DEPLOY`: từ khóa N, dò + xem trước, bấm góc, bảng chiều cao). Bộ cờ `RoomDeploy.PartnerBase` → `ReadDeploySource`
   thêm tường NGẦM (`PartnerRooms.Walls`, mã `nen:…` — không có trong bản vẽ, đừng tìm theo handle) + nhóm "NEN" cho `GroupInsert`. Không sửa / khóa nét đối tác.
+- Nền đối tác N2b (28/11): cửa nền đối tác mã `nen:o:<x;y>;<mẫu>` (`PartnerRooms.OpeningId / TryParseOpeningId`) — `RoomDeployWatcher.ShowPartnerOpeningPanel` → `Services/PartnerOpeningPanelHost`
+  → lệnh `TPA_PARTNER_OPENING` (`Commands/ProjectCommands.PartnerOpening.cs`, patch mang khóa ô cửa lúc sửa); ô tự thêm `TPA_PARTNER_OPENING_ADD` / từ khóa T của `TPA_ROOM_DEPLOY`.
+  `SelectSource` bỏ qua cửa `nen:o:` (không có cấu kiện trong bản vẽ). Ghi thiết lập + vẽ lại mọi bộ nền đối tác: `SavePartnerAndRedraw`.

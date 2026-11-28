@@ -30,7 +30,7 @@ namespace TPArch.Module.Project.Services
         private static readonly string[] SkipCommands =
         {
             "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
-            ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPick,
+            ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
         };
 
         private readonly ProjectService _service;
@@ -129,6 +129,12 @@ namespace TPArch.Module.Project.Services
             {
                 lintels.Hide();
             }
+
+            PartnerOpeningPanelHost? partnerOpenings = ProjectRuntime.PartnerOpeningPanel;
+            if (partnerOpenings?.IsEditing == true && !ReferenceEquals(partnerOpenings.Owner, e.Document))
+            {
+                partnerOpenings.Hide();
+            }
         }
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
@@ -201,10 +207,15 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
-            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel)
+            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel || name == ProjectCommandNames.PartnerOpening)
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
                 HookIdle();
+            }
+
+            if (name == "U" || name == "UNDO" || name == "REDO" || name == "MREDO")
+            {
+                ProjectRuntime.PartnerOpeningPanel?.Hide(); // số trên panel cửa nền đối tác không còn khớp bản vẽ đã lùi
             }
 
             if (SkipCommands.Contains(name))
@@ -295,6 +306,7 @@ namespace TPArch.Module.Project.Services
                     ShowNotePanel(markup);
                     ShowLevelPanel(markup);
                     ShowLintelPanel(markup);
+                    ShowPartnerOpeningPanel(markup);
                 }
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
@@ -856,6 +868,56 @@ namespace TPArch.Module.Project.Services
             panel.ShowEdit(doc, lintel.Enabled, lintel.Height, lintel.Bearing, "Mọi lanh tô của bản vẽ");
         }
 
+        /// <summary>
+        /// Bấm cửa nền đối tác trên hình triển khai (nguồn "opening", mã <see cref="PartnerRooms.OpeningIdPrefix"/>…; kể cả trong block mặt cắt) → mini panel cửa nền đối tác
+        /// (đợt 2b); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowPartnerOpeningPanel(Document doc)
+        {
+            PartnerOpeningPanelHost? panel = ProjectRuntime.PartnerOpeningPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length == 0 && panel.HoldOnEmpty && ReferenceEquals(panel.Owner, doc))
+            {
+                panel.ReleaseHold(); // vừa sửa ở panel: lệnh vẽ lại xóa nét cửa đang chọn — giữ panel MỘT lần
+                return;
+            }
+
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                return;
+            }
+
+            Database db = doc.Database;
+            (string Key, string Block, PartnerOpeningState State)? found = doc.ReadOnly(tr =>
+            {
+                if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || source.Kind != "opening"
+                    || !source.Id.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal))
+                {
+                    return ((string, string, PartnerOpeningState)?)null;
+                }
+
+                PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
+                return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block)
+                    ? (key, block, PartnerOpeningEdits.Current(partner, key, block))
+                    : ((string, string, PartnerOpeningState)?)null;
+            });
+
+            if (!(found is (string Key, string Block, PartnerOpeningState State) hit))
+            {
+                panel.Hide();
+                return;
+            }
+
+            panel.ShowEdit(doc, hit.Key, hit.Block, hit.State);
+        }
+
         private static string PickLabel(string kind) => kind switch
         {
             "opening" => "Cửa",
@@ -878,8 +940,10 @@ namespace TPArch.Module.Project.Services
                 // Lanh tô → mini panel lanh tô (ShowLintelPanel); bản chèn block nhóm / mặt cắt → cấu kiện dưới con trỏ (R5).
                 if (!(PickedSource(tr, entity) is (string Kind, string Id, DeployTag Tag) picked) || string.IsNullOrEmpty(picked.Id)
                     || picked.Kind == DeployMarkupRules.SourceKind || picked.Tag.Key.Contains("/N/") || picked.Kind == DeploySymbolKinds.Level
-                    || picked.Kind == RoomDeployRules.LintelSourceKind || picked.Kind == ViewRenderer.GroupSourceKind)
+                    || picked.Kind == RoomDeployRules.LintelSourceKind || picked.Kind == ViewRenderer.GroupSourceKind
+                    || (picked.Kind == "opening" && picked.Id.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal)))
                 {
+                    // Cửa nền đối tác (đợt 2b): không có cấu kiện trong bản vẽ — mini panel cửa nền đối tác (ShowPartnerOpeningPanel).
                     // Ghi chú vật liệu (Multileader, 25/11): để chọn bình thường — grip chấm / vai / chữ + mini panel ghi chú.
                     return (ObjectId.Null, new List<ObjectId>());
                 }

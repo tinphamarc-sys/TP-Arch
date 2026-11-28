@@ -328,12 +328,116 @@ namespace TPArch.Core.Tests.Project
         public void OpeningType_Guess(string block, string layer, string expected) => Assert.Equal(expected, PartnerOpeningType.Guess(block, layer));
 
         [Fact]
-        public void OpeningType_NextCode_Counts_By_Kind()
+        public void OpeningType_NextCode_Uses_Highest_Of_Patterns_And_Manual()
         {
-            var types = new List<PartnerOpeningType> { new PartnerOpeningType { Kind = PartnerOpeningType.Door }, new PartnerOpeningType { Kind = PartnerOpeningType.Window } };
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Kind = PartnerOpeningType.Door, Code = "D1" });
+            settings.OpeningTypes.Add(new PartnerOpeningType { Kind = PartnerOpeningType.Window, Code = "S1" });
+            var hand = new PartnerManualOpening { Kind = PartnerOpeningType.Door, Code = "D3" }; // D2 đã bỏ — không cấp lại D3
+            settings.ManualOpenings.Add(hand);
 
-            Assert.Equal("D2", PartnerOpeningType.NextCode(types, PartnerOpeningType.Door));
-            Assert.Equal("S2", PartnerOpeningType.NextCode(types, PartnerOpeningType.Window));
+            Assert.Equal("D4", PartnerOpeningType.NextCode(settings, PartnerOpeningType.Door));
+            Assert.Equal("S2", PartnerOpeningType.NextCode(settings, PartnerOpeningType.Window));
+            Assert.Equal("D2", PartnerOpeningType.NextCode(settings, PartnerOpeningType.Door, hand));
+        }
+
+        [Fact]
+        public void Manual_Opening_Kind_Change_Does_Not_Reuse_Pattern_Code()
+        {
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "B", Kind = PartnerOpeningType.Door, Code = "D1" });
+            settings.ManualOpenings.Add(new PartnerManualOpening { Kind = PartnerOpeningType.Window, Code = "S1" });
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", PartnerRooms.ManualPrefix + "0", new PartnerOpeningPatch { Kind = PartnerOpeningType.Door }));
+
+            Assert.Equal("D2", settings.ManualOpenings[0].Code);
+        }
+
+        [Fact]
+        public void Override_Changes_Only_That_Opening()
+        {
+            PartnerOutline outline = TwoRooms();
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Height = 2200, Code = "D1" });
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Window, Height = 1400, Sill = 900, Code = "S1" });
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            WallOpening door = walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1");
+            Assert.StartsWith(PartnerRooms.OpeningIdPrefix, door.Id);
+            Assert.Equal("CUA_D", door.TypeId);
+            Assert.True(PartnerRooms.TryParseOpeningId(door.Id, settings, out string key, out string block));
+            Assert.Equal("CUA_D", block);
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Own = true, Height = 2400 }));
+            Assert.Equal(2200, settings.OpeningTypes[0].Height, 6); // mẫu giữ nguyên
+            Assert.True(PartnerOpeningEdits.Current(settings, key, "CUA_D").Own);
+
+            walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.Equal(2400, walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1").Height, 6);
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Own = false }));
+            Assert.Empty(settings.OpeningOverrides);
+        }
+
+        [Fact]
+        public void Shared_Edit_Changes_Pattern_And_Code_Follows_Kind()
+        {
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "B", Kind = PartnerOpeningType.Door, Height = 2200, Code = "D1" });
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "0;0", "B", new PartnerOpeningPatch { Kind = PartnerOpeningType.Window }));
+
+            Assert.Equal(PartnerOpeningType.Window, settings.OpeningTypes[0].Kind);
+            Assert.Equal("S1", settings.OpeningTypes[0].Code);
+            Assert.False(PartnerOpeningEdits.Apply(settings, "0;0", "B", new PartnerOpeningPatch { Kind = PartnerOpeningType.Window }));
+        }
+
+        [Fact]
+        public void Manual_Opening_Closes_Room_And_Becomes_Opening()
+        {
+            PartnerOutline outline = TwoRooms();
+            outline.Openings.Clear(); // không có block cửa: phòng hở sang phòng bên
+            outline.Manual.Add(new PartnerManualOpening { Ax = 4000, Ay = 1000, Bx = 4000, By = 1900, Kind = PartnerOpeningType.Door, Height = 2100, Code = "D9" });
+            outline.Manual.Add(new PartnerManualOpening { Ax = 4200, Ay = 1000, Bx = 4200, By = 1900, Kind = PartnerOpeningType.Door, Height = 2100, Code = "D9" });
+            outline.Manual.Add(new PartnerManualOpening { Ax = 0, Ay = 1000, Bx = 0, By = 2500, Kind = PartnerOpeningType.Window, Height = 1500, Sill = 900, Code = "S9" });
+            outline.Manual.Add(new PartnerManualOpening { Ax = -200, Ay = 1000, Bx = -200, By = 2500, Kind = PartnerOpeningType.Window, Height = 1500, Sill = 900, Code = "S9" });
+
+            List<Vector2>? room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500));
+
+            Assert.NotNull(room);
+            Assert.Equal(4000 * 3000, Polyline2.SignedArea(room!), 0);
+            List<Wall> walls = PartnerRooms.Walls("p1", room!, outline.Walls, 200, string.Empty);
+            Assert.Equal(2, PartnerRooms.PlaceOpenings(walls, outline, new List<PartnerOpeningType>(), new List<PartnerOpening>()));
+        }
+
+        [Fact]
+        public void OpeningId_RoundTrips_Block_And_Manual()
+        {
+            var settings = new PartnerBaseSettings();
+            settings.ManualOpenings.Add(new PartnerManualOpening { Ax = 0, Ay = 0, Bx = 0, By = 900 });
+            string manualKey = PartnerRooms.OpeningKey(settings.ManualOpenings[0].Gap);
+
+            Assert.True(PartnerRooms.TryParseOpeningId(PartnerRooms.OpeningId("1200;-40", "CUA D"), settings, out string key, out string block));
+            Assert.Equal("1200;-40", key);
+            Assert.Equal("CUA D", block);
+            Assert.Equal(PartnerRooms.OpeningIdPrefix + manualKey, PartnerRooms.OpeningId(manualKey, PartnerRooms.ManualPrefix + "0"));
+            Assert.True(PartnerRooms.TryParseOpeningId(PartnerRooms.OpeningId(manualKey, PartnerRooms.ManualPrefix + "0"), settings, out key, out block));
+            Assert.Equal(PartnerRooms.ManualPrefix + "0", block);
+            Assert.False(PartnerRooms.TryParseOpeningId("nen:o:5;5", settings, out _, out _)); // ô tay đã xóa
+            Assert.False(PartnerRooms.TryParseOpeningId("abc", settings, out _, out _));
+        }
+
+        [Fact]
+        public void Manual_Opening_Skip_Removes_It()
+        {
+            var settings = new PartnerBaseSettings();
+            settings.ManualOpenings.Add(new PartnerManualOpening { Code = "D1" });
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", PartnerRooms.ManualPrefix + "0", new PartnerOpeningPatch { Kind = PartnerOpeningType.Skip }));
+
+            Assert.Empty(settings.ManualOpenings);
         }
 
         [Fact]

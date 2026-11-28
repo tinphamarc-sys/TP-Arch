@@ -157,3 +157,5 @@
 - 2026-11-27 — AI thử tự động: COM `Marshal.GetActiveObject("AutoCAD.Application")` bám vào AutoCAD BẤT KỲ đang chạy — người dùng mở AutoCAD của họ là lệnh có thể sang nhầm.
   Chỉ dùng COM khi chắc chỉ có AutoCAD thử; còn lại để mọi bước trong file .scr lúc mở (in PNG bằng `-PLOT` PublishToWeb PNG.pc3, thoát `_.QUIT _Y`). Cửa sổ dòng lệnh đọc
   được qua UI Automation (lớp `FlowDocumentScrollViewer`) khi cửa sổ không thu nhỏ; AutoCAD thu nhỏ → dùng LOGFILEON / LOGFILEOFF.
+- 2026-11-28 — Script .scr gõ toạ độ ("110449,110800") vẫn bị OSNAP bắt sang điểm khác (OSNAPCOORD mặc định 2 = "gõ phím thắng OSNAP, TRỪ trong script") → dòng lệnh
+  báo "Too many objects selected for INTERSECT" / điểm lệch. Script thử tự động đặt `OSNAPCOORD` = 1 ở đầu.

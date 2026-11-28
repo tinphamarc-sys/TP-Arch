@@ -115,6 +115,21 @@ vượt khung bao ban đầu quá 1,5 m).
   hình (A2 ↔ A1) → hình lệch khỏi khung. Sửa: lúc đặt bộ dựng lại từ phòng đã ghi rồi mới tính khung (`ProjectCommands.CreateDeploy`).
 - Chưa (N2b): sửa riêng từng cửa trên mini panel; bấm 2 mép cho ô không có block; đổi mẫu đã hỏi (hiện: chỉ lại layer bằng N không xóa mẫu).
 
+## Ghi chú N2b (28/11 — mini panel cửa + ô cửa tự thêm; AI thử bằng chuột trong AutoCAD 2021)
+
+- Bấm cửa trên hình triển khai nền đối tác (mặt cắt, mã cửa mặt bằng; kể cả trong block mặt cắt) → mini panel "Cửa": Loại Cửa đi | Cửa sổ | Bỏ, Cao, Bậu, **Đồng bộ | Riêng**
+  (AGENTS.md mục 31–32). Đồng bộ = sửa MẪU block (mọi ô cùng mẫu — cũng là cách đổi mẫu đã hỏi); Riêng = chỉ ô này (`PartnerBaseSettings.OpeningOverrides`, khóa = giữa khe
+  làm tròn 10 mm `PartnerRooms.OpeningKey`). Đổi ô = lệnh `TPA_PARTNER_OPENING` (một bước UNDO), vẽ lại mọi bộ nền đối tác; đổi loại → mã D… ↔ S… = số lớn nhất đang dùng + 1
+  (`PartnerOpeningType.NextCode(settings, …)` xét cả mẫu lẫn ô tự thêm). Core `PartnerOpeningEdits`, test `PartnerRoomsTests`.
+- Mã ô cửa trên hình = `nen:o:<x;y>;<mẫu block>` (tên block AutoCAD không chứa ";") — bấm cửa đọc lại khóa + mẫu (`PartnerRooms.TryParseOpeningId`).
+- **Ô cửa tự thêm** (không có block): Triển khai phòng → từ khóa **T "Thêm cửa"** (hoặc lệnh `TPA_PARTNER_OPENING_ADD`) → bấm 2 mép (phải nằm trên nét tường đối tác, ≤ 50 mm)
+  → Cửa đi / Cửa sổ → Cao → Bậu. Ô này vừa khép phòng khi dò (như khe bắc cầu), vừa thành cửa (`PartnerBaseSettings.ManualOpenings`). Mini panel của ô tự thêm: không có Bỏ /
+  Đồng bộ / Riêng, xóa = nút thùng rác (quy tắc 19).
+- Ctrl+Z / U / REDO → panel cửa đóng (số trên panel không còn khớp bản vẽ đã lùi). Đang REFEDIT / BEDIT → chỉ ghi thiết lập, báo bấm ⟳ sau.
+- AI thử (bản chép file mẫu, chuột thật): thêm cửa sổ tự thêm trên tường phải → mặt cắt B có S2 (800 × 1400, bậu 900); panel đổi cao 1600 / đổi sang cửa đi (mã S2 → D2) /
+  thùng rác (dim gộp lại); cửa D1 theo mẫu: Riêng + cao 2400 chỉ cửa đó đổi (lộ ra hai cửa D1 chồng nhau là hai ô thật trong file mẫu), Đồng bộ về lại 2200; Ctrl+Z một lần
+  lùi đúng một bước + panel đóng. Chưa thử: AutoCAD 2025, bấm cửa trong block mặt cắt đã đóng, mã cửa trên mặt bằng phòng.
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

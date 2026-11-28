@@ -26,6 +26,12 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
 
 - Lượt 7 (28/11, "làm tiếp bước tiếp theo"): N2a — ô cửa theo khe tường + mẫu block hỏi một lần (Core PlaceOpenings, lệnh AskOpeningTypes); AI thử bằng phím thật (Enter / S) trong AutoCAD thử; tìm + sửa lỗi khung lệch hình (bản xem trước dựng từ phòng nháp ≠ bản vẽ thật → đổi khổ). 1529 test, build 2021 + 2025. F 1099–1102.
 
+- Lượt 8 (28/11, "làm 2b"): N2b — mini panel cửa (Loại / Cao / Bậu, Đồng bộ = sửa mẫu | Riêng = ô này) bấm từ hình triển khai; ô cửa tự thêm bấm 2 mép (từ khóa T / lệnh
+  `TPA_PARTNER_OPENING_ADD`, mép phải nằm trên nét tường đối tác), xóa bằng thùng rác. Soát bằng cad-api-reviewer (mã cửa trùng khi đổi loại / sau khi xóa → mã = số lớn nhất + 1;
+  vẽ lại lúc REFEDIT; patch áp nhầm cửa khi bấm cửa khác; panel giữ số cũ sau U; chỉ số ô tự thêm lệch; mép bấm ngoài tường) và ui-reviewer ("Bỏ" xóa ô tay → thùng rác, chữ
+  "bấm 2 mép" khó hiểu, dòng mờ lặp) — đã sửa hết. AI thử bằng chuột thật trong AutoCAD 2021 (spec "Ghi chú N2b"); học được: trong script .scr toạ độ gõ vẫn bị OSNAP bắt
+  (OSNAPCOORD mặc định 2) → đặt OSNAPCOORD 1 đầu script. 1535 test, build 2021 + 2025. F 1103–1108.
+
 ## Còn dở / việc tiếp theo
-- Người dùng thử F 1088–1094 trên bản chép của "File doi tac test.dwg".
-- N2 cửa theo mẫu block (hỏi một lần mỗi mẫu) + mặt cắt có cửa; N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".
+- Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
+- N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".
