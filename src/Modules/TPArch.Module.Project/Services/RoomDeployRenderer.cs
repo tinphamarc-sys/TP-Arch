@@ -1501,17 +1501,14 @@ namespace TPArch.Module.Project.Services
                 curve.Plinegen = true; // mẫu nét chạy liền qua đỉnh / cung bo góc
             }
 
-            if (line.Layer.Length > 0)
+            // Layer mặc định = layer viền của bảng ⚙ Tiêu chuẩn (đã gán ở Stroke — người dùng 28/11: "lấy layer trong bảng thiết lập làm mặc định nét đứt bao phòng"). Tên cũ
+            // "TPA_TK_VIEN" (mặc định trước đây, còn nhớ trên máy) = mặc định. Layer đã chọn mà bản vẽ không có (kiểu nhớ từ bản vẽ khác) → giữ layer theo bảng, không báo.
+            if (line.Layer.Length > 0 && !string.Equals(line.Layer, DeployFrameSettings.DefaultLayer, StringComparison.OrdinalIgnoreCase))
             {
-                // Chỉ layer CÓ trong bản vẽ (kiểu chung nhớ trên máy có thể mang tên layer của bản vẽ khác) — không có → giữ layer viền, không tự tạo layer nét liền.
                 var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
                 if (layers.Has(line.Layer) && !layers[line.Layer].IsErased)
                 {
                     entity.LayerId = layers[line.Layer];
-                }
-                else
-                {
-                    Warnings.Add($"Nét đứt bao phòng: bản vẽ không có layer \"{line.Layer}\" — dùng layer viền mặc định.");
                 }
             }
 
@@ -1792,12 +1789,24 @@ namespace TPArch.Module.Project.Services
             }
 
             outline.AddRange(PartnerRooms.OutlineWalls(walls, faces));
+            // Vật liệu / hatch theo KIỂU TƯỜNG của bảng triển khai (như phòng nháp dựng tường thật — người dùng 28/11: "tận dụng những gì đã làm trước đó"); kiểu chưa có vật
+            // liệu → tường gạch dùng sẵn (PartnerRooms.Walls). Bề dày vẫn đo từ nét đối tác.
+            List<WallType> types = ReadWallTypes();
+            string typeId = TPArch.UI.State.ToolState.GetString("deploy.wallType", string.Empty);
+            WallType? type = types.FirstOrDefault(t => t.Id == typeId) ?? types.FirstOrDefault();
             foreach (Wall wall in walls)
             {
                 wall.BaseElevation = bottom;
                 wall.Height = height;
                 wall.HeightMode = WallHeightMode.Manual;
+                if (type != null && type.MaterialId.Length > 0)
+                {
+                    wall.MaterialId = type.MaterialId;
+                    wall.Hatch = type.Hatch;
+                }
             }
+
+            source.GroupNames[GroupBlockGroups.PartnerBase] += "|" + (type?.Id ?? string.Empty) + ":" + (type?.MaterialId ?? string.Empty) + ":" + (type?.Hatch ?? true);
 
             // Đợt 2: ô cửa = khe tường bắc cầu trên cạnh phòng; loại / cao / bậu theo mẫu block đã hỏi (mẫu chưa hỏi → cửa đi mặc định).
             PartnerRooms.PlaceOpenings(walls, scan.Outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
@@ -2023,7 +2032,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811"); // 28/11: nét cửa mặt cắt = polyline kín, bỏ bậu cửa sổ, tường nền đối tác hatch gạch. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811"); // 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

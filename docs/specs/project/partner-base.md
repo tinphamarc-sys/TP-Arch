@@ -161,6 +161,20 @@ vượt khung bao ban đầu quá 1,5 m).
   nhìn thấy hai bên khác chiều sâu (`RoomDeployRules.SeenEdge`); nét góc thụt của phòng chữ L (cách mép cửa 200) giữ. AI thử trên bản chép file đối tác: hết nét thừa, còn nét góc.
 - Đối tượng đang sửa bằng mini panel sáng nổi (AGENTS.md mục 32): bấm cửa nền đối tác trên mặt cắt → ô cửa + cánh + mã cửa ở mọi hình sáng cam (`GlowSource`).
 
+## Ảnh thử 28/11 lượt 2 — 8 ảnh (sửa lỗi, không hỏi)
+
+- "cửa trùng nhau + chưa khớp mặt bằng" (mặt cắt B "D1 D1"): khe tự khép 1150 vắt qua đoạn tường 250 thẳng hàng ở đầu ô cửa 900 (`Blocked` chỉ xét 3 điểm) → nay mọi nét
+  thẳng hàng phủ một đoạn trong lòng khe đều chặn; `PlaceOpenings` một chỗ trên tường một ô cửa (khe ô cửa trước, ô bấm 2 mép, rồi khe tự khép). AI thử: mặt cắt B còn một D1 900
+  đúng mặt bằng.
+- "nghiêm cấm tool tạo ra các nét trùng nhau": nét thấy mép tường bị 3–4 tường ngầm (các cạnh quanh tường lửng tủ áo) cùng vẽ chồng → `RemoveDuplicateLines`. Hai nét đứng cách
+  100 còn lại là hai mặt tường lửng 100 (tủ áo, có trên mặt bằng) nhìn từ đầu tường — đúng hình.
+- "đối tượng vẽ ra phải là polyline kín" / "thứ tự các lớp nét, hatch như đã thống nhất": mọi khối cắt là polyline kín, vữa → gạch → bê tông; tường ngầm lấy vật liệu + hatch theo KIỂU
+  TƯỜNG của bảng triển khai (`deploy.wallType`, như phòng nháp dựng tường thật), không tự đặt hatch riêng — bộ vẽ ra giống bộ của mô hình.
+- "lấy layer trong bảng thiết lập làm mặc định nét đứt bao phòng": layer mặc định = layer viền của ⚙ Tiêu chuẩn, không còn báo "không có layer TPA_TK_VIEN" (tên cũ = mặc định).
+- "dời kí hiệu cote qua trái chút để chữ căn giữa": `LevelMarkTemplates.UnderTag` căn CHỮ số cos giữa dưới tag (cả mặt bằng gốc lẫn mặt bằng triển khai); bề ngang chữ Arial
+  ước theo cao chữ hoa (`TextWidth`). AI thử: tâm chữ lệch tâm tag ≈ 1 điểm ảnh.
+- "nét sáng lên quá dày => xấu": nét sáng 2 điểm ảnh.
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

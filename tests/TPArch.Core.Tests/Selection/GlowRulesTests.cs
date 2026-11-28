@@ -8,9 +8,9 @@ namespace TPArch.Core.Tests.Selection
         [Fact]
         public void Width_Is_Pixels_Converted_To_Drawing_Units()
         {
-            // Khung nhìn cao 10 000 mm trên 1 000 điểm ảnh → 1 điểm ảnh = 10 mm; 5 điểm ảnh (mặc định) = 50 mm.
-            Assert.Equal(50, GlowRules.Width(10000, 1000), 6);
-            Assert.Equal(20, GlowRules.Width(10000, 1000, 2), 6);
+            // Khung nhìn cao 10 000 mm trên 1 000 điểm ảnh → 1 điểm ảnh = 10 mm; 2 điểm ảnh (mặc định) = 20 mm.
+            Assert.Equal(20, GlowRules.Width(10000, 1000), 6);
+            Assert.Equal(50, GlowRules.Width(10000, 1000, 5), 6);
         }
 
         [Fact]

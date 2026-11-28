@@ -1201,6 +1201,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1118 | Bấm chọn một đối tượng của tool có mini panel (tường, cửa, ký hiệu cos, khung tên…) | Mini panel hiện + đối tượng có nét CAM dày đè lên, nhìn rõ; Esc / bấm ra ngoài → panel ẩn, hết nét cam |
 | 1119 | Bấm ô cửa trên mặt cắt triển khai của file đối tác | Chỉ ô cửa đó (khung + cánh + mã cửa, ở mọi hình) sáng cam — không sáng cả bộ; đổi Cao / Loại trên panel → nét cam theo hình mới |
 | 1120 | Đang có nét cam: lăn chuột phóng / thu, rồi MOVE / grip đối tượng | Nét cam dày đều theo màn hình; lúc MOVE / grip nét cam tắt, xong lệnh hiện lại đúng chỗ mới; Ctrl+Z bình thường (nét cam không tạo bước UNDO) |
+| 1121 | File đối tác: triển khai phòng P1, xem mặt cắt B (tường có cửa D1) | Chỉ MỘT cửa D1 (900, đúng chỗ trên mặt bằng), một mã "D1" |
+| 1122 | Mặt cắt bất kỳ: bấm khối tường cắt / sàn / lớp gạch lát | Mỗi khối là MỘT polyline kín (Properties: Closed = Yes); hatch nằm dưới, nét sàn bê tông nằm trên nét tường |
+| 1123 | Mặt cắt có tường lửng / nét thấy: chọn một nét đứng rồi xem có nét khác chồng lên (Ctrl+click / SELECTIONCYCLING) | Không có nét trùng chồng lên nhau |
+| 1124 | Triển khai phòng trên file chưa có layer TPA_TK_VIEN | Không còn thông báo "không có layer TPA_TK_VIEN"; nét đứt bao phòng nằm trên layer viền của bảng ⚙ Tiêu chuẩn |
+| 1125 | Tag phòng có cos (mặt bằng gốc + mặt bằng triển khai) | Chữ ±0.000 căn giữa dưới tên phòng / diện tích, ký hiệu tròn nằm bên trái chữ |
+| 1126 | Bấm chọn đối tượng có mini panel (cửa, ký hiệu hướng nhìn, cos…) | Nét cam MẢNH (khoảng 2 điểm ảnh), không còn dày che hình |
+| 1127 | Triển khai phòng nền đối tác với kiểu tường khác nhau ở bảng triển khai (vd. T100 / T230) | Tường cắt trên mặt cắt dùng vật liệu + hatch của kiểu tường đã chọn, giống phòng mô hình |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

@@ -289,6 +289,11 @@ namespace TPArch.Core.Project
         {
             Linetype = (Linetype ?? string.Empty).Trim();
             Layer = (Layer ?? string.Empty).Trim();
+            if (string.Equals(Layer, DeployFrameSettings.DefaultLayer, StringComparison.OrdinalIgnoreCase))
+            {
+                Layer = string.Empty; // tên mặc định cũ (TPA_TK_VIEN) = "theo bảng ⚙ Tiêu chuẩn" (28/11)
+            }
+
             WidthPaper = Math.Max(0, WidthPaper);
             LinetypeScale = Math.Max(0, LinetypeScale);
             Color = Color >= 1 && Color <= 255 ? Color : ByLayer;

@@ -692,6 +692,14 @@ namespace TPArch.Core.Project
 
         public List<DeployPolyline> Polylines { get; } = new List<DeployPolyline>();
 
+        /// <summary>
+        /// Mọi nét thẳng của hình: nét rời + từng cạnh polyline thẳng (khối cắt / cửa là polyline kín từ 28/11), mang loại nét / nguồn / vai trò layer của polyline — để đo /
+        /// kiểm như nét rời. Không kể viền (<see cref="DeployStroke.Frame"/>) và polyline có cung.
+        /// </summary>
+        public IEnumerable<DeployLine> Strokes() =>
+            Lines.Concat(Polylines.Where(p => p.Kind != DeployStroke.Frame && p.Bulges.All(b => Math.Abs(b) < 1e-9))
+                .SelectMany(p => Polyline2.Segments(p.Points, p.Closed).Select(s => new DeployLine(s, p.Kind, p.Source) { Role = p.Role })));
+
         /// <summary>Vết đồ nội thất / cột — chỉ cho xem trước (bản vẽ thật chèn block).</summary>
         public List<List<Vector2>> Footprints { get; } = new List<List<Vector2>>();
 
@@ -1838,6 +1846,7 @@ namespace TPArch.Core.Project
             }
 
             AssignRoles(view);
+            RemoveDuplicateLines(view); // không nét trùng (28/11 — quy chuẩn chung)
             Measure(view, t);
             return view;
         }
@@ -2915,6 +2924,7 @@ namespace TPArch.Core.Project
             }
 
             AssignRoles(view);
+            RemoveDuplicateLines(view);
             OrderSectionLines(view);
             Measure(view, t);
             return view;
@@ -2937,6 +2947,27 @@ namespace TPArch.Core.Project
                 foreach (Segment2 piece in PolygonClip.SegmentInPolygon(line.Line, path, 0.5))
                 {
                     view.Lines.Add(line.With(piece));
+                }
+            }
+
+            // Khối cắt polyline kín (28/11) cắt theo khung viền như hatch; hình bị cắt thì cạnh đo không còn đúng → bỏ khóa đo của nó.
+            foreach (DeployPolyline shape in view.Polylines.Where(p => p.Closed && p.Kind != DeployStroke.Frame && p.Bulges.All(b => Math.Abs(b) < 1e-9)).ToList())
+            {
+                List<Vector2> clipped = PolygonClip.ToRect(shape.Points, min.X, min.Y, max.X, max.Y).ToList();
+                if (clipped.Count < 3)
+                {
+                    view.Polylines.Remove(shape);
+                    continue;
+                }
+
+                bool same = clipped.Count == shape.Points.Count && clipped.All(p => shape.Points.Any(q => q.DistanceTo(p) < 1e-6));
+                if (!same)
+                {
+                    shape.Points.Clear();
+                    shape.Points.AddRange(clipped);
+                    shape.Bulges.Clear();
+                    shape.Bulges.AddRange(clipped.Select(_ => 0.0));
+                    shape.Measures.Clear();
                 }
             }
 
@@ -3012,9 +3043,66 @@ namespace TPArch.Core.Project
         /// </summary>
         public static void OrderSectionLines(RoomViewDrawing view)
         {
-            int Rank(DeployLine l) => l.Role == DeployLayers.Slab || l.Role == DeployLayers.Beam || l.Role == DeployLayers.Column ? 2
-                : l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Thin ? 0 : 1;
-            List<DeployLine> ordered = view.Lines.Select((l, i) => (Line: l, Index: i)).OrderBy(x => Rank(x.Line)).ThenBy(x => x.Index).Select(x => x.Line).ToList();
+            int Rank(string role, DeploySource source, DeployStroke kind) => role == DeployLayers.Slab || role == DeployLayers.Beam || role == DeployLayers.Column ? 2
+                : source.Kind == SolidKinds.Wall && kind == DeployStroke.Thin ? 0 : 1;
+            List<DeployLine> ordered = view.Lines.Select((l, i) => (Line: l, Index: i)).OrderBy(x => Rank(x.Line.Role, x.Line.Source, x.Line.Kind)).ThenBy(x => x.Index)
+                .Select(x => x.Line).ToList();
+            view.Lines.Clear();
+            view.Lines.AddRange(ordered);
+
+            // Khối cắt là polyline kín (28/11) — cùng thứ tự vữa → gạch → bê tông (bản vẽ vẽ nét rời trước, polyline sau: bê tông luôn nằm trên).
+            List<DeployPolyline> shapes = view.Polylines.Select((p, i) => (Shape: p, Index: i)).OrderBy(x => Rank(x.Shape.Role, x.Shape.Source, x.Shape.Kind)).ThenBy(x => x.Index)
+                .Select(x => x.Shape).ToList();
+            view.Polylines.Clear();
+            view.Polylines.AddRange(shapes);
+        }
+
+        /// <summary>
+        /// KHÔNG vẽ nét trùng nhau (người dùng 28/11: "nghiêm cấm tool tạo ra các nét trùng nhau như vậy, lưu vào quy chuẩn" — mặt cắt có nét thấy chồng 3–4 lần do nhiều đoạn tường
+        /// cùng sinh): bỏ nét rời trùng một nét rời trước nó, hoặc nằm gọn trên một cạnh polyline (thẳng hàng, lệch ≤ 0,5 mm). Nét đo được (đọc ngược) và nét trục giữ.
+        /// Hai polyline kín kề nhau dùng chung cạnh là đúng (mỗi cấu kiện một polyline kín).
+        /// </summary>
+        public static void RemoveDuplicateLines(RoomViewDrawing view)
+        {
+            if (view is null)
+            {
+                return;
+            }
+
+            const double tol = 0.5;
+            bool Covers(Segment2 outer, Segment2 inner)
+            {
+                if (outer.Length < tol || Math.Abs(outer.Direction.Cross(inner.Direction)) > 1e-6
+                    || Math.Abs((inner.Start - outer.Start).Cross(outer.Direction)) > tol || Math.Abs((inner.End - outer.Start).Cross(outer.Direction)) > tol)
+                {
+                    return false;
+                }
+
+                Vector2 u = outer.Direction;
+                double a = (inner.Start - outer.Start).Dot(u), b = (inner.End - outer.Start).Dot(u);
+                return Math.Min(a, b) >= -tol && Math.Max(a, b) <= outer.Length + tol;
+            }
+
+            // Nét đậm hơn không bị nét mảnh "che": mặt sàn hoàn thiện (nét cắt) trùng cạnh lớp gạch lát (nét mảnh) vẫn giữ — chỉ bỏ nét bị nét bằng / đậm hơn phủ.
+            int Weight(DeployStroke kind) => kind == DeployStroke.Cut ? 3 : kind == DeployStroke.Visible || kind == DeployStroke.Outline ? 2 : 1;
+            List<(Segment2 Edge, int Weight)> edges = view.Polylines.Where(p => p.Kind != DeployStroke.Frame && p.Bulges.All(b => Math.Abs(b) < 1e-9))
+                .SelectMany(p => Polyline2.Segments(p.Points, p.Closed).Select(e => (e, Weight(p.Kind)))).ToList();
+            // Xét nét đậm trước (thứ tự vẽ giữ nguyên): nét mảnh đứng trước nét đậm trùng nó cũng được bỏ.
+            var kept = new List<DeployLine>();
+            foreach (DeployLine line in view.Lines.OrderByDescending(l => Weight(l.Kind)).ToList())
+            {
+                int weight = Weight(line.Kind);
+                bool keep = line.Kind == DeployStroke.Axis || line.Measure.Length > 0 || line.PreviewOnly
+                    || (!kept.Any(k => k.Kind != DeployStroke.Axis && !k.PreviewOnly && Weight(k.Kind) >= weight && Covers(k.Line, line.Line))
+                        && !edges.Any(e => e.Weight >= weight && Covers(e.Edge, line.Line)));
+                if (keep)
+                {
+                    kept.Add(line);
+                }
+            }
+
+            var keep2 = new HashSet<DeployLine>(kept);
+            List<DeployLine> ordered = view.Lines.Where(keep2.Contains).ToList();
             view.Lines.Clear();
             view.Lines.AddRange(ordered);
         }
@@ -3619,66 +3707,59 @@ namespace TPArch.Core.Project
         /// </summary>
         public static void AssignRoles(RoomViewDrawing view)
         {
+            string? RoleOf(DeploySource source) => source.Kind switch
+            {
+                "opening" => DeployLayers.Door,
+                SolidKinds.Column => DeployLayers.Column,
+                SolidKinds.Beam => DeployLayers.Beam,
+                _ => null,
+            };
+
             foreach (DeployLine line in view?.Lines ?? new List<DeployLine>())
             {
-                if (line.Role.Length > 0 || line.Kind == DeployStroke.Hidden || line.Kind == DeployStroke.Axis)
+                if (line.Role.Length == 0 && line.Kind != DeployStroke.Hidden && line.Kind != DeployStroke.Axis && RoleOf(line.Source) is string role)
                 {
-                    continue;
+                    line.Role = role;
                 }
+            }
 
-                switch (line.Source.Kind)
+            foreach (DeployPolyline shape in view?.Polylines ?? new List<DeployPolyline>())
+            {
+                if (shape.Role.Length == 0 && shape.Kind != DeployStroke.Hidden && shape.Kind != DeployStroke.Axis && shape.Kind != DeployStroke.Frame
+                    && RoleOf(shape.Source) is string role)
                 {
-                    case "opening":
-                        line.Role = DeployLayers.Door;
-                        break;
-                    case SolidKinds.Column:
-                        line.Role = DeployLayers.Column;
-                        break;
-                    case SolidKinds.Beam:
-                        line.Role = DeployLayers.Beam;
-                        break;
+                    shape.Role = role;
                 }
             }
         }
 
         /// <summary>Như <see cref="AddRect(RoomViewDrawing, List{Vector2}, DeployStroke, DeploySource)"/> + vai trò layer (<see cref="DeployLine.Role"/>; rỗng = theo loại nét).</summary>
-        private static void AddRectRole(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source, string role)
-        {
-            int before = view.Lines.Count;
-            AddRect(view, rect, kind, source, null);
-            for (int i = before; i < view.Lines.Count; i++)
-            {
-                view.Lines[i].Role = role ?? string.Empty;
-            }
-        }
+        private static void AddRectRole(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source, string role) =>
+            AddRect(view, rect, kind, source, null, role: role ?? string.Empty);
 
         /// <summary>
-        /// Hình chữ nhật (<see cref="Rect"/>: cạnh dưới → phải → trên → trái) thành 4 nét; <paramref name="measure"/> ≠ null → mỗi cạnh được bật là nét đo được
-        /// "&lt;measure&gt;:bottom|right|top|left@toạ độ" (B5).
+        /// Hình chữ nhật (<see cref="Rect"/>: cạnh dưới → phải → trên → trái) = MỘT polyline kín (người dùng 28/11: "đối tượng vẽ ra phải là polyline kín, chứ không phải các nét
+        /// rời này" — mỗi khối cắt tường / sàn / dầm / lanh tô / lớp sàn / lớp trần một polyline); <paramref name="measure"/> ≠ null → cạnh nào bật là cạnh đo được
+        /// "&lt;measure&gt;:bottom|right|top|left@toạ độ" (B5, đọc ngược từng cạnh). Hình dẹt (một chiều ≤ 0,5 mm) → một nét (polyline kín sẽ là hai nét chồng nhau).
         /// </summary>
         private static void AddRect(RoomViewDrawing view, List<Vector2> rect, DeployStroke kind, DeploySource source, string? measure, bool bottom = true, bool right = true,
-            bool top = true, bool left = true)
+            bool top = true, bool left = true, string role = "")
         {
-            string[] names = { SectionMeasures.Bottom, SectionMeasures.Right, SectionMeasures.Top, SectionMeasures.Left };
-            bool[] on = { bottom, right, top, left };
-            List<Segment2> edges = Polyline2.Segments(rect, true);
-            for (int i = 0; i < edges.Count; i++)
+            double w = rect.Max(p => p.X) - rect.Min(p => p.X);
+            double h = rect.Max(p => p.Y) - rect.Min(p => p.Y);
+            if (w <= 0.5 && h <= 0.5)
             {
-                Segment2 edge = edges[i];
-                if (edge.Length <= 0.5)
-                {
-                    continue;
-                }
-
-                var line = new DeployLine(edge, kind, source);
-                if (measure != null && i < 4 && on[i])
-                {
-                    bool horizontal = i == 0 || i == 2;
-                    line.Measure = SectionMeasures.Format(measure + ":" + names[i], horizontal ? edge.Start.Y : edge.Start.X);
-                }
-
-                view.Lines.Add(line);
+                return;
             }
+
+            if (w <= 0.5 || h <= 0.5)
+            {
+                Segment2 edge = w > h ? new Segment2(rect[0], rect[1]) : new Segment2(rect[1], rect[2]);
+                view.Lines.Add(new DeployLine(edge, kind, source) { Role = role });
+                return;
+            }
+
+            AddShape(view, rect, true, kind, source, role, measure, new[] { bottom, right, top, left });
         }
 
         private static List<Vector2> Rect(double x0, double y0, double x1, double y1) => new List<Vector2>

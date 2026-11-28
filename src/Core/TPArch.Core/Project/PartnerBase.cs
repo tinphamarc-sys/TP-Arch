@@ -834,10 +834,13 @@ namespace TPArch.Core.Project
                     }
                 }
 
-                // Chạy dọc trong lòng khe (nét thẳng hàng nằm giữa hai đầu).
-                foreach (double k in new[] { 0.25, 0.5, 0.75 })
+                // Chạy dọc trong lòng khe: nét thẳng hàng phủ một đoạn bên trong khe (dù ngắn — thử 28/11: khe 1150 vắt qua đoạn tường 250 ở đầu ô cửa 900 → cửa "D1 D1"
+                // chồng nhau; trước đây chỉ xét 3 điểm 1/4, 1/2, 3/4 nên lọt).
+                if (o.Length > Tolerance.Length && Math.Abs(o.Direction.Cross(gap.Direction)) < ParallelSine
+                    && Math.Abs((o.Start - gap.Start).Cross(gap.Direction)) < 1 && Math.Abs((o.End - gap.Start).Cross(gap.Direction)) < 1)
                 {
-                    if (o.DistanceTo(gap.PointAt(k)) < 1)
+                    double a = (o.Start - gap.Start).Dot(gap.Direction), b = (o.End - gap.Start).Dot(gap.Direction);
+                    if (Math.Min(length - 1, Math.Max(a, b)) - Math.Max(1, Math.Min(a, b)) > 1)
                     {
                         return true;
                     }
@@ -976,6 +979,7 @@ namespace TPArch.Core.Project
             // Khe tự khép có block vắt qua (cửa trên layer chưa chỉ — 28/11): cửa theo mẫu block đó, hỏi một lần như ô cửa thường.
             gaps.AddRange(AutoGaps(outline).Where(x => x.Block != null).Select(x => (x.Gap, x.Block!)));
 
+            var taken = new List<(Wall Host, double From, double To)>();
             foreach ((Segment2 gap, PartnerOpening source) in gaps)
             {
                 // Mỗi khe vào ĐÚNG một tường: tường (cạnh phòng) chứa phần dài nhất của khe — cạnh thẳng hàng bị gờ 50 mm chia đôi không nhận cửa hai lần (thử 28/11: "D1 D1").
@@ -1019,6 +1023,15 @@ namespace TPArch.Core.Project
                     continue;
                 }
 
+                // Một chỗ trên tường chỉ MỘT ô cửa (28/11 — "cửa trùng nhau"): khe chồng lên ô đã đặt (khe ô cửa trước, ô bấm 2 mép, rồi khe tự khép) → bỏ.
+                Wall owner = host;
+                double spanFrom = hostFrom, spanTo = hostTo;
+                if (taken.Any(x => ReferenceEquals(x.Host, owner) && Math.Min(x.To, spanTo) - Math.Max(x.From, spanFrom) > 1))
+                {
+                    continue;
+                }
+
+                taken.Add((owner, spanFrom, spanTo));
                 PartnerOpeningType? type = manual.TryGetValue(source, out PartnerManualOpening? hand)
                     ? new PartnerOpeningType { Block = source.Block, Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Code = hand.Code }
                     : (types ?? Array.Empty<PartnerOpeningType>()).FirstOrDefault(x => string.Equals(x.Block, source.Block, StringComparison.OrdinalIgnoreCase));

@@ -15,6 +15,8 @@
 - Sửa: bấm chuột vào mục trong menu cạnh con trỏ (vd. "Cửa sổ" khi hỏi mẫu cửa) không chọn được — mọi lựa chọn của tool nay hiện dạng "S Cửa sổ", bấm hay gõ chữ đều được.
 - Bấm chọn đối tượng để sửa bằng mini panel → đối tượng sáng nổi nét cam (cửa trong mặt cắt chỉ sáng đúng ô cửa đó).
 - Mặt cắt: nét cửa là polyline kín liền mạch, bỏ nét bậu cửa sổ, bỏ nét thấy bị tường che; tường cắt của file đối tác có hatch.
+- Mặt cắt: mọi khối cắt (tường, sàn, dầm, lớp sàn / trần) là polyline kín, không còn nét trùng; nền đối tác hết cửa vẽ hai lần, tường theo kiểu tường đã chọn.
+- Cos dưới tên phòng căn giữa theo chữ; nét sáng khi sửa bằng mini panel mảnh hơn; nét đứt bao phòng mặc định theo layer của bảng Tiêu chuẩn.
 - Nét đứt bao phòng bao trọn tường ngoài và cột, thẳng, không còn gấp khúc nhỏ; lúc chọn phòng vùng phòng hiện nét đứt sáng, lúc chỉ layer nét được bấm sáng lên.
 - Khung tên: đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung tự xếp lại thẳng đáy, cách đều; quét chọn nhiều khung → bảng nhỏ có nút Sắp xếp và ô Khoảng cách.
 - Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.

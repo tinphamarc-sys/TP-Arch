@@ -388,6 +388,36 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void AutoGaps_Skip_Gap_Running_Over_Short_Collinear_Wall_Piece()
+        {
+            // Thử 28/11 ("cửa trùng nhau"): nét tường bị chia ở 1000 (chỗ giao tường khác), đoạn 1000–1250 còn là tường; ô cửa thật 1250–2150. Khe 1000–2150 vắt qua đoạn
+            // tường 250 không được nhận (trước đây chỉ xét 3 điểm 1/4, 1/2, 3/4 nên lọt → hai cửa 1150 + 900 chồng nhau).
+            var outline = new PartnerOutline();
+            outline.Walls.AddRange(new[] { S(0, 0, 0, 1000), S(0, 1000, 0, 1250), S(0, 2150, 0, 3000) });
+
+            List<PartnerAutoGap> gaps = PartnerRooms.AutoGaps(outline);
+
+            PartnerAutoGap gap = Assert.Single(gaps);
+            Assert.Equal(900, gap.Gap.Length, 6);
+        }
+
+        [Fact]
+        public void PlaceOpenings_One_Opening_Per_Place_On_Wall()
+        {
+            // Ô bấm 2 mép chồng lên khe ô cửa đã có → chỉ MỘT cửa (khe ô cửa đứng trước) — không vẽ hai cửa chồng nhau trên mặt cắt (28/11).
+            PartnerOutline outline = TwoRooms();
+            outline.Manual.Add(new PartnerManualOpening { Ax = 4000, Ay = 800, Bx = 4000, By = 1900, Kind = PartnerOpeningType.Door, Height = 2100, Code = "D9" });
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            var types = new List<PartnerOpeningType> { new PartnerOpeningType { Block = "CUA_D", Code = "D1" }, new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Skip } };
+
+            PartnerRooms.PlaceOpenings(walls, outline, types, new List<PartnerOpening>());
+
+            WallOpening door = Assert.Single(walls.SelectMany(w => w.Openings));
+            Assert.Equal("D1", door.Name);
+        }
+
+        [Fact]
         public void PlaceOpenings_Gap_Across_Split_Edge_Placed_Once()
         {
             // Cạnh phải phòng chia hai đoạn thẳng hàng (đỉnh thừa ở y = 1400 — như gờ 50 mm của file mẫu), khe cửa 1000–1900 vắt qua cả hai: chỉ MỘT cửa.

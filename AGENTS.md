@@ -16,6 +16,12 @@ Các AI không đọc được cuộc trò chuyện của nhau — **repo là tr
    một lựa chọn thiết kế, kèm phương án đề xuất + lý do, tiếng Việt dễ hiểu (có thể kèm hình phác) — tới khi không còn điểm mơ hồ; ghi các lựa chọn vào spec rồi
    mới code. Sửa nhỏ / sửa lỗi theo ảnh thử thì không hỏi. Dùng từ trong `docs/glossary.md`; người dùng dùng từ mới → thêm vào đó.
 
+**Tận dụng cái đã làm trước khi làm mới** (người dùng chốt 28/11: "những gì đã làm trước đó phải tận dụng lại trước khi làm mới… các chức năng của tool phải tận dụng qua lại
+chức năng, tài nguyên, thư viện đã làm được từ trước"): chức năng mới / nhánh mới của chức năng cũ (vd. triển khai phòng trên nền đối tác) PHẢI đi qua đúng đường đã có
+(cùng bộ dựng hình Core, cùng quy chuẩn mục 29–32, cùng kiểu tường / vật liệu / layer theo bảng ⚙ Tiêu chuẩn, cùng mini panel) — chỉ thêm phần thật sự khác (vd. đọc nét
+đối tác thay dữ liệu BIM). Trước khi viết hàm mới: tìm hàm / luật / control đã có (grep tên việc, `docs/api-cheatsheet/`, CLAUDE.md của module); kết quả của nhánh mới phải
+GIỐNG nhánh cũ đã được người dùng duyệt (so ảnh / dữ liệu hình cùng loại). Không tự đặt giá trị riêng khi bảng thiết lập đã có (layer, vật liệu, hatch…).
+
 **Trước khi báo xong** (người dùng chốt 07/11, ý từ superpowers — sau khi THU-NHANH phải sửa 3 lần):
 1. **Chạy thử thật, đủ trường hợp** rồi mới báo xong: Core → `dotnet test`; script `tools/*.ps1` / `.bat` → chạy bằng `pwsh` trên Linux
    (`dotnet tool install --global PowerShell`) với thư mục giả lập (máy đã clone, tải ZIP lần đầu, lần chạy sau khi lần trước hỏng…; bước build / cài chỉ chạy được
@@ -179,7 +185,11 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    tool giữ điểm bắt (đầu chấm theo cấu kiện) nhưng không kéo chữ về (25/11, spec room-deploy câu 17). Leader như ký hiệu trích đoạn: chữ NẰM TRÊN vai, trần / sàn móc vuông góc,
    tường thấy móc thẳng. **Dim ĐỦ 4 PHÍA** cho mặt bằng phòng lẫn mặt cắt (25/11); ô cửa của mô hình = ô HOÀN THIỆN (vữa bọc nằm ngoài, dim bậu / cao cửa = số của cửa);
    thứ tự nét chồng: vữa → gạch → bê tông (vẽ sau nằm trên); tường không có dầm bên trên vẽ tới đáy sàn (chỉ hình cắt); tường thấy không vẽ lanh tô nét đứt (spec câu 18). Không ghi cos trần, không dim đáy dầm; má ô cửa sau mặt cắt = nét thấy (spec câu 20). Nét cửa trên mặt cắt = POLYLINE liền mạch (ô cửa / khung kín, cánh mở gãy một lần — 28/11:
-   "các nét cửa yêu cầu là pline liền mạch / kín"), không vẽ bậu cửa sổ; nét thấy của tường chỉ ở mép THẤY được (mặt nhìn thấy hai bên mép khác chiều sâu — `RoomDeployRules.SeenEdge`).
+   "các nét cửa yêu cầu là pline liền mạch / kín"), không vẽ bậu cửa sổ; nét thấy của tường chỉ ở mép THẤY được (mặt nhìn thấy hai bên mép khác chiều sâu — `RoomDeployRules.SeenEdge`). **Mỗi khối cắt (tường, sàn, dầm, cột,
+   lanh tô, lớp sàn, lớp trần, vữa) = MỘT polyline kín** (28/11: "đối tượng vẽ ra phải là polyline kín, chứ không phải các nét rời"; `AddRect` / `AddShape`, cạnh đo được giữ khóa
+   đo từng cạnh), xếp vữa → gạch → bê tông (`OrderSectionLines`). **KHÔNG tạo nét trùng nhau** (28/11: "nghiêm cấm tool tạo ra các nét trùng nhau"): nét rời trùng nét khác / nằm
+   trên cạnh polyline bằng hoặc đậm hơn → bỏ (`RoomDeployRules.RemoveDuplicateLines`, gọi cuối mọi hình triển khai); một chỗ trên tường một ô cửa; hai polyline kín kề nhau dùng
+   chung cạnh là đúng.
 
 31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
    chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +
@@ -204,7 +214,7 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
      đúng chỗ mới), không chỉ là chữ vẽ đè.
    - Thiết lập trên mini panel nhớ theo mục 22; mini panel không lấy focus của AutoCAD (mục 27), Esc / bấm ra ngoài là đóng.
    - **Đối tượng đang sửa bằng mini panel SÁNG NỔI** (người dùng chốt 28/11: "khi chọn các đối tượng để hiệu chỉnh với minitab thì các đối tượng đó phải hilight nổi bật
-     lên"): mini panel nào hiện thì vùng chọn có nét cam dày đè lên (hình tạm `TPArch.Cad.AutoCAD.Selection.SelectionGlow`, Host `PanelGlowWatcher` tự làm — panel mới KHÔNG
+     lên"): mini panel nào hiện thì vùng chọn có nét cam MẢNH (2 điểm ảnh — 5 điểm ảnh "quá dày => xấu") đè lên (hình tạm `TPArch.Cad.AutoCAD.Selection.SelectionGlow`, Host `PanelGlowWatcher` tự làm — panel mới KHÔNG
      cần code thêm). Thứ đang sửa nằm TRONG block (cửa / lanh tô trong block mặt cắt…) → module gọi `SelectionGlow.Focus(doc, chủ, nét)` để chỉ phần đó sáng, gỡ bằng
      `ClearFocus(doc, chủ)` khi panel ẩn (mẫu: `RoomDeployWatcher.GlowSource`).
 

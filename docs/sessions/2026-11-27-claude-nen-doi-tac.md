@@ -50,6 +50,12 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   (không đụng màn hình người dùng): mặt cắt D hết nét thừa, cửa polyline kín, hatch; bấm D1 → cam ngay (DirectTopmost + UpdateScreen + WM_NULL — 3 lỗi đo được lúc thử), Esc tắt.
   Chưa thử: sửa trên panel (WPF không nhận cú bấm ảo), AutoCAD 2025. Test 1563 xanh, build 2021 + 2025. F 1114–1120.
 
+- Lượt 12 (28/11, 8 ảnh: layer nét đứt, cos lệch, nét sáng dày, cửa trùng + chưa khớp, nét trùng, thứ tự lớp / hatch, polyline kín + "tận dụng những gì đã làm"):
+  đo trên AutoCAD thử (script + LISP ghi nét ra file, lệnh gõ ảo bằng PostMessage WM_CHAR — AutoCAD người dùng đang mở nên không COM, không bấm chuột thật). Gốc: `Blocked` chỉ xét
+  3 điểm → khe 1150 vắt qua đoạn tường 250 thành cửa thứ hai; nét thấy do 3–4 tường ngầm vẽ chồng; khối cắt vẽ 4 nét rời; tường ngầm tự đặt hatch gạch thay vì theo kiểu tường;
+  `UnderTag` căn cả ký hiệu (không căn chữ); bề ngang chữ ước theo em thay cao chữ hoa. Sửa chung (quy tắc mới AGENTS.md: tận dụng + polyline kín + không nét trùng). Test 1568
+  xanh, build 2021 + 2025. Chưa thử: AutoCAD 2025, sửa trên panel (WPF không nhận bấm ảo). F 1121–1127.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

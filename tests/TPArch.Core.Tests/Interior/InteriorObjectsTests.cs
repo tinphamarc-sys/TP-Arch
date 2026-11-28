@@ -78,7 +78,11 @@ namespace TPArch.Core.Tests.Interior
             TPArch.Core.Project.DeploySymbol mark = TPArch.Core.Project.LevelMarkTemplates.Build(TPArch.Core.Project.LevelMarkTemplates.Circle, TPArch.Core.Geometry.Vector2.Zero, "±0.000", string.Empty, false, false, 100);
             TPArch.Core.Geometry.Vector2 at = TPArch.Core.Project.LevelMarkTemplates.UnderTag(mark, new TPArch.Core.Geometry.Vector2(1000, 2000), height, 100);
             (TPArch.Core.Geometry.Vector2 min, TPArch.Core.Geometry.Vector2 max) = mark.ScaledBounds();
-            Assert.Equal(1000, at.X + ((min.X + max.X) / 2), 6);
+            // CHỮ số cos căn giữa dưới tag (28/11 — "dời kí hiệu cote qua trái chút để chữ căn giữa"): chữ trái tại x = 3 mm giấy, rộng theo Arial × 0,8.
+            TPArch.Core.Project.DeployAttribute cos = System.Linq.Enumerable.Single(mark.Attributes, a => a.Tag == TPArch.Core.Project.LevelMarkTemplates.CosTag);
+            double textWidth = TPArch.Core.Project.LevelMarkTemplates.TextWidth("±0.000", cos.Height, cos.WidthFactor);
+            Assert.Equal(1000, at.X + ((cos.Position.X + (textWidth / 2)) * 100), 6);
+            Assert.True(at.X < 1000 - (cos.Position.X * 100)); // ký hiệu tròn lệch sang trái chữ
             Assert.Equal(2000 - (height / 2) - 100, at.Y + max.Y, 6);
             TPArch.Core.Persistence.DataEnvelope envelope = RoomLevelMarkStorage.Serializer.Wrap(new RoomLevelMark { RoomId = "r1", LabelX = 5, LabelY = 6 });
             RoomLevelMark? read = RoomLevelMarkStorage.TryRead(envelope);

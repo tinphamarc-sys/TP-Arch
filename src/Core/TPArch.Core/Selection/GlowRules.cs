@@ -7,7 +7,7 @@ namespace TPArch.Core.Selection
     public static class GlowRules
     {
         /// <summary>Bề dày nét sáng (điểm ảnh màn hình).</summary>
-        public const double PixelWidth = 5;
+        public const double PixelWidth = 2; // 28/11: 5 điểm ảnh "quá dày => xấu"
 
         /// <summary>Chọn nhiều hơn số này → không sáng (AutoCAD đã tô vùng chọn; tránh dựng hàng nghìn hình tạm).</summary>
         public const int MaxEntities = 300;
