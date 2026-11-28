@@ -12,6 +12,7 @@
 - Sửa: khung bản vẽ của bộ triển khai đôi khi lệch khỏi hình (hình to hơn khổ khung đã đặt).
 - File đối tác: bấm một cửa trên mặt cắt → bảng nhỏ đổi loại / cao / bậu cho cả mẫu (Đồng bộ) hoặc riêng cửa đó (Riêng); ô cửa không có block thì gõ T lúc triển khai phòng, bấm 2 mép là thêm được.
 - File đối tác: phòng vẫn dò được khi cửa sổ / cửa đi nằm ở layer chưa chỉ hoặc ô cửa không có block — tool tự khép chỗ hở của tường và tự nhận block cửa nằm trong chỗ hở.
+- Sửa: bấm chuột vào mục trong menu cạnh con trỏ (vd. "Cửa sổ" khi hỏi mẫu cửa) không chọn được — mọi lựa chọn của tool nay hiện dạng "S Cửa sổ", bấm hay gõ chữ đều được.
 - Nét đứt bao phòng bao trọn tường ngoài và cột, thẳng, không còn gấp khúc nhỏ; lúc chọn phòng vùng phòng hiện nét đứt sáng, lúc chỉ layer nét được bấm sáng lên.
 - Khung tên: đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung tự xếp lại thẳng đáy, cách đều; quét chọn nhiều khung → bảng nhỏ có nút Sắp xếp và ô Khoảng cách.
 - Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.

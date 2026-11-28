@@ -54,10 +54,10 @@ namespace TPArch.Module.Project.Commands
                 {
                     string mode = (active != null ? $"mẫu \"{active.Name}\"" : "thiết lập lần trước") + (openDialog ? ", mở bảng" : string.Empty);
                     var ask = new PromptPointOptions($"\nBấm vào trong phòng ({mode})") { AllowNone = true, AppendKeywordsToMessage = true };
-                    ask.Keywords.Add(DeployKeywordDialog, "B", "Bảng (B)");
-                    ask.Keywords.Add(DeployKeywordSelect, "C", "Chọn (C)");
-                    ask.Keywords.Add(DeployKeywordPartner, "N", "Nền đối tác (N)");
-                    ask.Keywords.Add(DeployKeywordOpening, "T", "Thêm cửa (T)");
+                    ask.Keywords.AddKey(DeployKeywordDialog, "B", "Bảng");
+                    ask.Keywords.AddKey(DeployKeywordSelect, "C", "Chọn");
+                    ask.Keywords.AddKey(DeployKeywordPartner, "N", "Nền đối tác");
+                    ask.Keywords.AddKey(DeployKeywordOpening, "T", "Thêm cửa");
                     PromptPointResult picked = ed.GetPoint(ask);
                     if (picked.Status == PromptStatus.Keyword && picked.StringResult == DeployKeywordDialog)
                     {

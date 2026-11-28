@@ -130,20 +130,20 @@ namespace TPArch.Module.Walls.Commands
                             AllowNone = true,
                             AppendKeywordsToMessage = true,
                         };
-                        options.Keywords.Add("Close", "Dong", "Đóng");
-                        options.Keywords.Add("Undo", "Lui", "Lùi");
+                        options.Keywords.AddKey("Close", "D", "Đóng");
+                        options.Keywords.AddKey("Undo", "L", "Lùi");
                         options.Keywords.Add(KeyTempDim, KeyTempDim, KeyTempDim, false, true); // ẩn — phím Tab gửi
                         if (arcMode)
                         {
-                            options.Keywords.Add("Line", "Thang", "Thẳng");
+                            options.Keywords.AddKey("Line", "T", "Thẳng");
                             if (!needThrough && through is null)
                             {
-                                options.Keywords.Add("Through", "Qua", "Qua");
+                                options.Keywords.AddKey("Through", "Q", "Qua");
                             }
                         }
                         else
                         {
-                            options.Keywords.Add("Arc", "Cung", "Cung");
+                            options.Keywords.AddKey("Arc", "C", "Cung");
                         }
 
                         PromptPointResult next = ed.GetPoint(options);

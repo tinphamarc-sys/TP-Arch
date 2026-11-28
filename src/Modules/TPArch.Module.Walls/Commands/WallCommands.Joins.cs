@@ -35,10 +35,10 @@ namespace TPArch.Module.Walls.Commands
                     AllowNone = true,
                     AppendKeywordsToMessage = true,
                 };
-                options.Keywords.Add(TrimAll, "Tatca", "Tất cả");
-                options.Keywords.Add(TrimSelect, "Chon", "Chọn tường");
-                options.Keywords.Add(TrimOff, "Botrim", "Bỏ trim");
-                options.Keywords.Add(TrimAuto, "Tudong", "Tự động bật / tắt");
+                options.Keywords.AddKey(TrimAll, "T", "Tất cả");
+                options.Keywords.AddKey(TrimSelect, "C", "Chọn tường");
+                options.Keywords.AddKey(TrimOff, "B", "Bỏ trim");
+                options.Keywords.AddKey(TrimAuto, "D", "Tự động bật / tắt");
                 options.Keywords.Default = TrimAll;
 
                 PromptResult choice = ed.GetKeywords(options);

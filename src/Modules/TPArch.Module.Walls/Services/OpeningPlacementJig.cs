@@ -149,12 +149,12 @@ namespace TPArch.Module.Walls.Services
                     | UserInputControls.GovernedByUCSDetect,
                 AppendKeywordsToMessage = true,
             };
-            options.Keywords.Add(KeyDistance, "Khoangcach", "Khoảng cách");
-            options.Keywords.Add(KeyParams, "Thongso", "Thông số");
-            options.Keywords.Add(KeyMiddle, "Giua", "Giữa");
+            options.Keywords.AddKey(KeyDistance, "K", "Khoảng cách");
+            options.Keywords.AddKey(KeyParams, "T", "Thông số");
+            options.Keywords.AddKey(KeyMiddle, "G", "Giữa");
             if (EditMode)
             {
-                options.Keywords.Add(KeyKeep, "Nguyenvitri", "giữ Nguyên vị trí");
+                options.Keywords.AddKey(KeyKeep, "N", "Giữ nguyên vị trí");
             }
 
             PromptPointResult result = prompts.AcquirePoint(options);

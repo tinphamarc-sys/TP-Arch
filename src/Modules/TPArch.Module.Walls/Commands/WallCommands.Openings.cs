@@ -219,8 +219,8 @@ namespace TPArch.Module.Walls.Commands
                     options.AddAllowedClass(typeof(Polyline), true); // tường nét rời: nét tim / vùng gộp (ADR-0021)
                     options.AddAllowedClass(typeof(Hatch), true);
                     options.AddAllowedClass(typeof(Line), true);
-                    options.Keywords.Add("Hinge", "Banle", "Bản lề");
-                    options.Keywords.Add("Swing", "Huongmo", "Hướng mở");
+                    options.Keywords.AddKey("Hinge", "B", "Bản lề");
+                    options.Keywords.AddKey("Swing", "H", "Hướng mở");
 
                     PromptEntityResult result = ed.GetEntity(options);
                     if (result.Status == PromptStatus.Keyword)
@@ -1009,9 +1009,9 @@ namespace TPArch.Module.Walls.Commands
                 options.AddAllowedClass(typeof(Line), true);
                 if (allowPlacementKeywords)
                 {
-                    options.Keywords.Add(OpeningPlacement.Center, "Giua", "Giữa");
-                    options.Keywords.Add(OpeningPlacement.Start, "Trai", "Trái");
-                    options.Keywords.Add(OpeningPlacement.End, "Phai", "Phải");
+                    options.Keywords.AddKey(OpeningPlacement.Center, "G", "Giữa");
+                    options.Keywords.AddKey(OpeningPlacement.Start, "T", "Trái");
+                    options.Keywords.AddKey(OpeningPlacement.End, "P", "Phải");
                 }
 
                 PromptEntityResult result = ed.GetEntity(options);

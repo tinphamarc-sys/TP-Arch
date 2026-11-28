@@ -108,7 +108,7 @@ vượt khung bao ban đầu quá 1,5 m).
 - Ô cửa = KHE tường đã bắc cầu ở bước dò phòng (chính xác hơn khung bao block — khung gồm cả cung cánh mở): tâm = giữa khe, rộng = dài khe. Mỗi khe vào ĐÚNG một tường ngầm
   (cạnh phòng chứa phần dài nhất của khe — cạnh thẳng hàng bị gờ chia đôi không nhận hai lần). Core `PartnerRooms.OpeningGaps` / `PlaceOpenings`, test `PartnerRoomsTests`.
 - Mẫu = tên block (block động → tên block gốc, vd. `D1_plan`), lưu `PartnerBaseSettings.OpeningTypes` (`PartnerOpeningType`: loại cửa đi / cửa sổ / không phải cửa, cao, bậu,
-  mã D1, D2… / S1, S2…). Lệnh: sau khi nhận vùng phòng, mỗi mẫu CHƯA hỏi → ô cửa của mẫu sáng xanh lá + dòng lệnh `[Cửa đi (D)/Cửa sổ (S)/Không phải cửa (K)]` (đoán theo tên
+  mã D1, D2… / S1, S2…). Lệnh: sau khi nhận vùng phòng, mỗi mẫu CHƯA hỏi → ô cửa của mẫu sáng xanh lá + dòng lệnh `[D Cửa đi/S Cửa sổ/Không phải cửa (K)]` (đoán theo tên
   block / layer), Cao, Bậu (số sẵn: cửa đi 2200 / 0, cửa sổ 1400 / 900; Enter = nhận). Sửa mẫu → dấu nguồn đổi → bộ vẽ lại.
 - Thử file mẫu: phòng ngủ trái hỏi 2 mẫu (D1_plan = cửa đi, D2b_acd = cửa sổ) → mặt cắt có cửa đi + cửa sổ (bậu / đỉnh trên dim), mã trên mặt bằng.
 - Lỗi tìm ra khi thử (không riêng nền đối tác): khung bản vẽ đặt theo bản XEM TRƯỚC (phòng nháp) còn hình vẽ theo bản THẬT (phòng đã ghi) — lệch vài chục mm đổi khổ giấy một
@@ -143,6 +143,12 @@ vượt khung bao ban đầu quá 1,5 m).
     chữ L (20,29 thay vì 24,48 m²) → đổi thành cách này.
 - AI thử (AutoCAD 2021 riêng, bản chép, chỉ layer `DPG_A_Cửa đi`): dò ra phòng chữ L 24,48 m² như trước, cửa sổ D2b_acd (layer NH-CUA DI) vào mặt cắt. F 1109–1111.
 - Khe trống được khép (lối đi không block) KHÔNG thành ô cửa — mặt cắt vẽ tường kín ở đó; cần cửa thì gõ T thêm ô cửa.
+
+## Từ khóa bấm được ở menu (28/11 — ảnh thử: "đang không chọn vào bước này được")
+
+- Bấm "Cửa sổ (S)" trong menu cạnh con trỏ → AutoCAD gửi "C" → "Invalid option keyword", hỏi lại (đo bằng nhật ký dòng lệnh trong AutoCAD thử). Sửa CHUNG cho mọi lời nhắc
+  của tool: tên hiện "chữ tắt + tên" (`[D Cửa đi/S Cửa sổ/K Không phải cửa]`) qua `PromptKeywords.AddKey` (AGENTS.md mục 21) — 95 từ khóa / 25 file; từ khóa nhiều chữ cũ
+  (Tang, Moi, Banle…) thành một chữ (T, M, B…), gõ chữ đầu như trước vẫn được. AI thử: bấm "S Cửa sổ" → hỏi "Cao ô cửa <1400>", rồi hỏi tiếp mẫu cửa sổ tường trái D2b_acd.
 
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 

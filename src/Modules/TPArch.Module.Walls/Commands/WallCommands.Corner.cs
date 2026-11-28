@@ -475,14 +475,14 @@ namespace TPArch.Module.Walls.Commands
         }
 
         /// <summary>
-        /// Từ khóa kiểu AutoCAD: gõ đúng một chữ (<paramref name="letter"/>, như R của FILLET) là chọn. Tên hiện "Bán kính (R)" — AutoCAD tự ghép vào cuối lời nhắc
-        /// thành <c>[Bán kính (R)/Bo đặc (T)/Nhiều góc (M)]</c>: mọi từ khóa sáng, bấm chuột được (người dùng báo 28/10: viết tay trong lời nhắc thì chỉ chữ đầu sáng).
+        /// Từ khóa kiểu AutoCAD: gõ đúng một chữ (<paramref name="letter"/>, như R của FILLET) là chọn. Tên hiện "R Bán kính" — AutoCAD tự ghép vào cuối lời nhắc
+        /// thành <c>[R Bán kính/T Bo đặc/M Nhiều góc]</c>: mọi từ khóa sáng, bấm chuột được ở dòng lệnh lẫn menu cạnh con trỏ (28/11) (người dùng báo 28/10: viết tay trong lời nhắc thì chỉ chữ đầu sáng).
         /// Lời nhắc KHÔNG tự viết ngoặc / dấu ":" cuối.
         /// </summary>
         private static void AddKey(PromptOptions options, string global, string letter, string display)
         {
             options.AppendKeywordsToMessage = true;
-            options.Keywords.Add(global, letter, $"{display} ({letter})");
+            options.Keywords.AddKey(global, letter, display); // "R Bán kính" — bấm được cả ở menu cạnh con trỏ (thử 28/11)
         }
 
         /// <summary>Hỏi một khoảng (Enter = giữ số đang nhớ) rồi NHỚ cho lần sau — thiết lập riêng của lệnh (AGENTS.md mục 21).</summary>

@@ -171,8 +171,8 @@ namespace TPArch.Module.Project.Commands
             }
 
             var ask = new PromptKeywordOptions("\nLoại ô cửa") { AllowNone = true, AppendKeywordsToMessage = true };
-            ask.Keywords.Add(KeywordDoor, "D", "Cửa đi (D)");
-            ask.Keywords.Add(KeywordWindow, "S", "Cửa sổ (S)");
+            ask.Keywords.AddKey(KeywordDoor, "D", "Cửa đi");
+            ask.Keywords.AddKey(KeywordWindow, "S", "Cửa sổ");
             ask.Keywords.Default = KeywordDoor;
             PromptResult answer = ed.GetKeywords(ask);
             if (answer.Status != PromptStatus.OK && answer.Status != PromptStatus.None)

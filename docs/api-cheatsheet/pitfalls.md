@@ -160,3 +160,4 @@
 - 2026-11-28 — Script .scr gõ toạ độ ("110449,110800") vẫn bị OSNAP bắt sang điểm khác (OSNAPCOORD mặc định 2 = "gõ phím thắng OSNAP, TRỪ trong script") → dòng lệnh
   báo "Too many objects selected for INTERSECT" / điểm lệch. Script thử tự động đặt `OSNAPCOORD` = 1 ở đầu.
 - 2026-11-28 — `Segment2` / `Vector2` (Core) là `readonly struct`: `ReferenceEquals(a, b)` luôn false (đóng hộp) → bỏ phần tử khỏi danh sách theo VỊ TRÍ hoặc `Equals`, không theo tham chiếu.
+- 2026-11-28 — Bấm mục trong menu từ khóa cạnh con trỏ (Dynamic Input, phím ↓) → AutoCAD gửi PHẦN ĐẦU tên hiện như gõ tay: "Cửa sổ (S)" gửi "C" → "Invalid option keyword"; "(S) Cửa sổ" gửi "" = Enter (chọn mục mặc định!). Tên hiện phải bắt đầu bằng chữ tắt: "S Cửa sổ" → dùng `keywords.AddKey(global, "S", "Cửa sổ")` (`PromptKeywords`).

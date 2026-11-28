@@ -42,8 +42,10 @@ lời nhắc thì dòng lệnh chỉ làm sáng chữ đầu, các chữ khác k
 
 ```csharp
 var ask = new PromptPointOptions("\nBán kính 0 — chọn tường thứ nhất hoặc") { AllowNone = true, AppendKeywordsToMessage = true };
-ask.Keywords.Add("Size", "R", "Bán kính (R)");     // global, local (chữ người dùng gõ), tên hiện → "[Bán kính (R)/Nhiều góc (M)]:"
-ask.Keywords.Add("Multiple", "M", "Nhiều góc (M)");
+ask.Keywords.AddKey("Size", "R", "Bán kính");     // TPArch.Cad.AutoCAD.PromptKeywords: global, chữ tắt (người dùng gõ), tên → "[R Bán kính/M Nhiều góc]:"
+ask.Keywords.AddKey("Multiple", "M", "Nhiều góc");
+// KHÔNG dùng Keywords.Add(…, "Bán kính (R)"): bấm mục trong menu Dynamic Input, AutoCAD gửi PHẦN ĐẦU tên hiện (chữ / số ASCII liền nhau)
+// → "Bán kính (R)" gửi "B" (sai), "(R) Bán kính" gửi "" (= Enter, chọn mặc định), "R Bán kính" gửi "R" (đúng). Đo 28/11 trong AutoCAD 2021.
 // r.Status == Keyword → r.StringResult là tên GLOBAL ("Size" / "Multiple")
 ```
 

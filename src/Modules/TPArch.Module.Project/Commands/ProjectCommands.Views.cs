@@ -52,8 +52,8 @@ namespace TPArch.Module.Project.Commands
                         AllowNone = false,
                         AppendKeywordsToMessage = true,
                     };
-                    options.Keywords.Add("Level", "Tang", "chọn Tầng");
-                    options.Keywords.Add("All", "Moi", "Mọi tầng");
+                    options.Keywords.AddKey("Level", "T", "Chọn tầng");
+                    options.Keywords.AddKey("All", "M", "Mọi tầng");
                     PromptPointResult result = ed.GetPoint(options);
                     if (result.Status == PromptStatus.Keyword)
                     {
@@ -162,8 +162,8 @@ namespace TPArch.Module.Project.Commands
                         AllowNone = true,
                         AppendKeywordsToMessage = true,
                     };
-                    options.Keywords.Add("Offset", "Lech", "Lệch");
-                    options.Keywords.Add("Level", "Tang", "Tầng");
+                    options.Keywords.AddKey("Offset", "L", "Lệch");
+                    options.Keywords.AddKey("Level", "T", "Tầng");
                     PromptPointResult result = ed.GetPoint(options);
                     if (result.Status == PromptStatus.Keyword)
                     {
@@ -352,7 +352,7 @@ namespace TPArch.Module.Project.Commands
                 };
                 if (!elevation)
                 {
-                    firstOptions.Keywords.Add("Axis", "Truc", "Trục (cắt dọc một trục)"); // G7: mặt cắt "dọc trục B"
+                    firstOptions.Keywords.AddKey("Axis", "T", "Trục (cắt dọc một trục)"); // G7: mặt cắt "dọc trục B"
                 }
 
                 PromptPointResult first = ed.GetPoint(firstOptions);

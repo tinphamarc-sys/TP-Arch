@@ -78,7 +78,7 @@ namespace TPArch.Module.Components.Commands
                     while (!done)
                     {
                         var first = new PromptPointOptions("\nĐiểm đầu dầm (hút giao trục / tâm cột)") { AllowNone = true, AppendKeywordsToMessage = true };
-                        first.Keywords.Add(BeamJig.KeywordGrid, BeamJig.KeywordGrid, "Trục (mọi nhịp trong khung)");
+                        first.Keywords.AddKey(BeamJig.KeywordGrid, "T", "Trục (mọi nhịp trong khung)");
                         PromptPointResult picked = ed.GetPoint(first);
                         if (picked.Status == PromptStatus.Keyword)
                         {

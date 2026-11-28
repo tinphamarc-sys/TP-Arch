@@ -37,6 +37,11 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   block phủ bằng nhiều block; lỗi C#: `Segment2` là struct → `ReferenceEquals` luôn sai (bỏ phần tử theo vị trí). Người dùng đang mở AutoCAD thử của họ → không chạy
   THU-SONG-SONG (sẽ đóng PID đã ghi), dùng trình mở riêng `mylaunch.ps1` trong scratchpad. 1541 test, build 2021 + 2025. F 1109–1111.
 
+- Lượt 10 (28/11, ảnh: "đang không chọn vào bước này được" + "nâng cấp nhận thêm thông tin cửa"): tái hiện trong AutoCAD riêng — bấm "Cửa sổ (S)" trong menu Dynamic Input gửi
+  "C" (nhật ký dòng lệnh: "Invalid option keyword"); thử lệnh tạm 3 kiểu tên hiện → chỉ "S Cửa sổ" đúng ("(S) Cửa sổ" gửi rỗng = Enter). Sửa chung: Core `KeywordLabels` (test),
+  Cad `PromptKeywords.AddKey`, 95 từ khóa / 25 file (mọi module), AGENTS.md mục 21 + cheatsheet. Bấm thử lại: được, tool hỏi tiếp mẫu cửa sổ tường trái (D2b_acd) — cửa sổ
+  ở layer chưa chỉ đã được nhận (bản khe tự khép). Build 2021 + 2025. F 1112–1113.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

@@ -37,8 +37,8 @@ namespace TPArch.Module.Components.Commands
                     {
                         AppendKeywordsToMessage = true,
                     };
-                    options.Keywords.Add("Level", "Tang", "chỉ Tầng đang vẽ");
-                    options.Keywords.Add("All", "Moi", "Mọi tầng");
+                    options.Keywords.AddKey("Level", "T", "Tầng đang vẽ");
+                    options.Keywords.AddKey("All", "M", "Mọi tầng");
                     PromptPointResult result = ed.GetPoint(options);
                     if (result.Status == PromptStatus.Keyword)
                     {

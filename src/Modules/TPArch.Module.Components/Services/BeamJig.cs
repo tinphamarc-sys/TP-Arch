@@ -88,9 +88,9 @@ namespace TPArch.Module.Components.Services
             };
             if (!FixedEnd.HasValue)
             {
-                options.Keywords.Add(KeywordOffset, KeywordOffset, "Lệch tim");
-                options.Keywords.Add(KeywordGrid, KeywordGrid, "Trục (mọi nhịp trong khung)");
-                options.Keywords.Add(KeywordArc, KeywordArc, ArcNext ? "Cung (tắt)" : "Cung");
+                options.Keywords.AddKey(KeywordOffset, "L", "Lệch tim");
+                options.Keywords.AddKey(KeywordGrid, "T", "Trục (mọi nhịp trong khung)");
+                options.Keywords.AddKey(KeywordArc, "C", ArcNext ? "Cung (tắt)" : "Cung");
             }
 
             options.AppendKeywordsToMessage = true;

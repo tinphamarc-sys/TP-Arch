@@ -90,8 +90,8 @@ namespace TPArch.Module.Settings.Commands
                     AllowNone = true,
                     AppendKeywordsToMessage = true,
                 };
-                options.Keywords.Add("Yes", "Co", "Có");
-                options.Keywords.Add("No", "Khong", "Không");
+                options.Keywords.AddKey("Yes", "C", "Có");
+                options.Keywords.AddKey("No", "K", "Không");
                 options.Keywords.Default = "No";
                 PromptResult answer = ed.GetKeywords(options);
                 if (answer.Status != PromptStatus.OK || answer.StringResult != "Yes")

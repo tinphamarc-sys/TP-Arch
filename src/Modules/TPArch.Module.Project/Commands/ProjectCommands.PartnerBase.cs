@@ -205,9 +205,9 @@ namespace TPArch.Module.Project.Commands
 
                     string guess = PartnerOpeningType.Guess(pattern.Key, pattern.First().Layer);
                     var ask = new PromptKeywordOptions($"\nMẫu cửa \"{pattern.Key}\" ({pattern.Count()} ô sáng lên)") { AllowNone = true, AppendKeywordsToMessage = true };
-                    ask.Keywords.Add(KeywordDoor, "D", "Cửa đi (D)");
-                    ask.Keywords.Add(KeywordWindow, "S", "Cửa sổ (S)");
-                    ask.Keywords.Add(KeywordSkip, "K", "Không phải cửa (K)");
+                    ask.Keywords.AddKey(KeywordDoor, "D", "Cửa đi");
+                    ask.Keywords.AddKey(KeywordWindow, "S", "Cửa sổ");
+                    ask.Keywords.AddKey(KeywordSkip, "K", "Không phải cửa");
                     ask.Keywords.Default = guess == PartnerOpeningType.Window ? KeywordWindow : KeywordDoor;
                     PromptResult answer = ed.GetKeywords(ask);
                     if (answer.Status != PromptStatus.OK && answer.Status != PromptStatus.None)
@@ -325,8 +325,8 @@ namespace TPArch.Module.Project.Commands
                 {
                     AddLit(ed.Document.Database, preview, Polyline2.Segments(found, true), TransientPreview.TentativeColor, dashed: true); // nét đứt sáng (người dùng 27/11)
                     var ask = new PromptKeywordOptions("\nVùng phòng (Enter = nhận)") { AllowNone = true, AppendKeywordsToMessage = true };
-                    ask.Keywords.Add(KeywordAccept, "N", "Nhận (N)");
-                    ask.Keywords.Add(KeywordCorners, "G", "Bấm góc (G)");
+                    ask.Keywords.AddKey(KeywordAccept, "N", "Nhận");
+                    ask.Keywords.AddKey(KeywordCorners, "G", "Bấm góc");
                     ask.Keywords.Default = KeywordAccept;
                     PromptResult answer = ed.GetKeywords(ask);
                     if (answer.Status == PromptStatus.None || (answer.Status == PromptStatus.OK && answer.StringResult == KeywordAccept))

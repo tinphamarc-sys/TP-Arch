@@ -112,7 +112,7 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      `TPArch.Cad.AutoCAD.Shortcuts.ToolCommandMemory` (Core `CommandMemory`, khóa + mặc định khai ở đó). Không gộp hai lệnh AutoCAD khác nhau vào một lệnh tool;
      biến thể của cùng một thao tác là TÙY CHỌN có nhớ của lệnh đó, không thành lệnh riêng (vd. bo góc đặc = phím T của F1 / CHA1, như Trim mode của FILLET;
      xóa đoạn giữa = phím X của BR1); thao tác trên kết quả cũ như AutoCAD (CHA1 trên góc đã bo → bỏ cung, vát lại);
-   - cùng thứ tự hỏi như AutoCAD: chọn đối tượng thứ nhất → thứ hai → làm ngay; từ khóa một chữ, hiện dạng `[Bán kính (R)/Bo đặc (T)/Nhiều góc (M)]` do AutoCAD tự ghép (mọi từ khóa sáng, bấm chuột được — không tự viết ngoặc trong lời nhắc);
+   - cùng thứ tự hỏi như AutoCAD: chọn đối tượng thứ nhất → thứ hai → làm ngay; từ khóa một chữ, hiện dạng `[R Bán kính/T Bo đặc/M Nhiều góc]` (CHỮ TẮT ĐỨNG ĐẦU — 28/11: menu cạnh con trỏ gửi phần đầu tên mục, "Bán kính (R)" bấm ra "B" sai) do AutoCAD tự ghép (mọi từ khóa sáng, bấm chuột được ở dòng lệnh lẫn menu — không tự viết ngoặc trong lời nhắc); MỌI từ khóa hiện thêm bằng `keywords.AddKey(global, "R", "Bán kính")` (`TPArch.Cad.AutoCAD.PromptKeywords`, Core `KeywordLabels`), không `Keywords.Add(…, "Tên (X)")`;
    - rê chuột lên đối tượng → nét tim / nét đặc trưng của nó SÁNG LÊN (hình tạm cam nét đứt, mục 17) trước khi bấm; chọn xong đối tượng đầu thì xem trước kết quả
      theo con trỏ;
    - đối tượng chưa chạm nhau → tự kéo / cắt như AutoCAD (giữ phần chứa chỗ bấm); một lệnh = một bước UNDO; logic ở Core, có test;
