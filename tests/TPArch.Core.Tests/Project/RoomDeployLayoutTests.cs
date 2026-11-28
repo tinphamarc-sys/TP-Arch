@@ -178,6 +178,44 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Plan_Shows_Editable_Skirting_Polyline_Only_When_Turned_On()
+        {
+            // Spec "Len / phào tùy chỉnh" câu 2–3: mặc định ẩn; bật ở panel viền → polyline liền trên layer len, cắt ở cửa đi.
+            RoomDeployInput input = Box();
+            input.Room.SkirtingHeight = 100;
+            var deploy = new RoomDeploy { AutoScale = false };
+            RoomViewDrawing plan = RoomDeployRules.Build(input, deploy).Views[0];
+            Assert.DoesNotContain(plan.Polylines, p => p.Role == DeployLayers.Skirting);
+
+            Assert.True(deploy.SetPartHidden(RoomDeployRules.PlanViewKey, RoomDeployRules.SkirtingLinePart, true)); // có trong danh sách = đang hiện
+            Assert.True(deploy.PartShown(RoomDeployRules.PlanViewKey, RoomDeployRules.SkirtingLinePart));
+            plan = RoomDeployRules.Build(input, deploy).Views[0];
+            List<DeployPolyline> skirting = plan.Polylines.Where(p => p.Role == DeployLayers.Skirting).ToList();
+            Assert.NotEmpty(skirting);
+            Assert.All(skirting, p => Assert.Equal(DeployParts.WallFinish, p.Source.Kind));
+            Assert.DoesNotContain(plan.Polylines, p => p.Role == DeployLayers.Cornice); // phào chưa bật / cao 0
+
+            input.PartnerBase = true; // mặt bằng nền đối tác (block nền XCLIP) cũng có nét len
+            Assert.Contains(RoomDeployRules.Build(input, deploy).Views[0].Polylines, p => p.Role == DeployLayers.Skirting);
+        }
+
+        [Fact]
+        public void Section_Skirting_Follows_Room_Runs()
+        {
+            // Len chỉ còn một đoạn trên mặt tường thấy (người dùng cắt ngắn trên mặt bằng) → nét len mặt cắt chỉ ở đoạn đó; không đoạn nào → không nét len.
+            RoomDeployInput input = Box();
+            input.Room.SkirtingHeight = 100;
+            List<DeployLine> Skirting(RoomViewDrawing v) => v.Lines.Where(l => l.Role == DeployLayers.Skirting).ToList();
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            double full = Skirting(a).Sum(l => l.Line.Length);
+            Assert.True(full > 0);
+
+            input.Room.SkirtingRuns = new List<RoomRun>();
+            a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            Assert.Empty(Skirting(a));
+        }
+
+        [Fact]
         public void Section_No_Ceiling_Draws_No_Ceiling_And_Seen_Lines_Reach_Slab()
         {
             // Ảnh thử 28/11: "Không trần" → mất tấm trần / ty treo, nhưng nét thấy dừng lơ lửng ở cao trần → nay lên tới đáy sàn trên (3300 − 120).

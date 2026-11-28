@@ -67,6 +67,11 @@ namespace TPArch.Core.Settings
 
         public const string Wood = "wood";
 
+        /// <summary>Len chân tường / phào (spec deploy-components câu 5 — tool nhận nét trên layer này là len / phào).</summary>
+        public const string Skirting = "skirting";
+
+        public const string Cornice = "cornice";
+
         /// <summary>Layer mép tường cho tường dùng vật liệu <paramref name="materialId"/>: bê tông → tường BTCT (nếu bản vẽ có layer đó), còn lại → mép tường.</summary>
         public static string WallEdgeFor(ProjectSettings settings, string? materialId) =>
             string.Equals(materialId, ConstructionMaterials.Concrete, System.StringComparison.Ordinal) && settings?.FindLayer(WallStructure) != null

@@ -74,8 +74,35 @@ Sửa ở panel = sửa dữ liệu → mọi hình vẽ lại (một bước UN
 - Ảnh thử lượt 2 ("Không trần" còn 2 nét đứng lơ lửng; "bỏ trần, len, phào … làm cách nào để mở lại"): phòng không trần → nét thấy tường / cửa + dim chi tiết lên tới ĐÁY SÀN
   TRÊN (`seenTop`), không dim cao trần, không phào. Bật lại: panel VIỀN của mặt cắt (bấm nét đứt bao mặt cắt) có nút mắt Trần (của phòng — `Room.NoCeiling`, mọi hình) ·
   Ty treo · Len · Phào (riêng hình) — bấm được cả khi phần đó đang ẩn.
-- ĐANG HỎI (chức năng mới, người dùng gợi ý 28/11): len / phào tùy chỉnh theo polyline trên mặt bằng phòng (bấm viền mặt bằng → hiện nét len / phào khớp mặt cắt, sửa bằng lệnh
-  CAD — vd. cắt ngắn chỗ tủ áp tường — mặt cắt khớp theo).
+
+## Len / phào tùy chỉnh theo polyline (chặng C1d — người dùng chốt 5 câu 28/11)
+
+Gợi ý người dùng: "len / phào bị cắt ngắn một cách tùy chỉnh vì thực tế vị trí có tủ áp tường … khi chọn vào viền mặt bằng sẽ có thể mở hiện nét phào / len khớp với mặt cắt,
+người dùng có thể thao tác mặc định của CAD với polyline này để tùy chỉnh, sau đó mặt cắt sẽ điều chỉnh khớp theo mặt bằng của polyline đại diện cho phào / len".
+
+1. **Sửa trên mặt bằng phòng triển khai, lưu vào PHÒNG** (câu 1): đoạn len / phào theo từng mặt tường thành dữ liệu phòng → mọi mặt cắt, mọi bộ của phòng cùng khớp.
+2. **Polyline liền** (câu 2): len chạy liền quanh phòng, TỰ CẮT ở cửa đi; cửa sổ không cắt. Mỗi đoạn liền = một polyline mở, nằm sát mặt tường hoàn thiện, lệch vào trong
+   phòng một khoảng nhỏ (len 10 mm, phào 20 mm — để nhìn thấy, bắt điểm được).
+3. **Ẩn mặc định; bật / tắt ở panel viền của BẤT KỲ hình nào** (câu 3 + sửa câu 4): mắt "Nét len" / "Nét phào" trên panel viền của mặt bằng phòng / mặt bằng kịch bản (mặt bằng
+   trần…) — người dùng muốn bật ở hình nào cũng được; bật mãi thì in ra.
+4. **Tool đọc lại** (câu 4 — chọn cách 3): mỗi nét (polyline / line) trên layer len / phào nằm trong hình mặt bằng được CHIẾU lên mặt tường gần (≤ 50 mm): đoạn nào có nét phủ
+   thì có len. BREAK / TRIM / kéo grip để cắt ngắn, xóa nét = bỏ đoạn đó; nét người dùng TỰ VẼ trên layer đó cũng được nhận (thêm đoạn); kéo dài qua cửa đi vẫn tự cắt ở cửa.
+   Panel Hoàn thiện tường có nút "Đủ quanh phòng" (về mặc định chạy đủ).
+5. **Layer** (câu 5): 2 dòng mới trong bảng layer ⚙ Tiêu chuẩn — "Len chân tường" (A_Len, màu 30) và "Phào" (A_Phao, màu 40), sửa được như layer khác.
+- Mặt cắt: nét len / phào chỉ ở phần mặt tường THẤY có đoạn len / phào phủ (chiếu lên phương đường cắt).
+
+### Ghi chú C1d (code 28–29/11)
+
+- Dữ liệu: `Room.SkirtingRuns` / `CorniceRuns` (`RoomRun` — đoạn trên cạnh phòng, toạ độ như biên phòng; null = đủ quanh phòng). Luật Core `FinishRuns`: `Covered` (đoạn phủ − cửa đi),
+  `Polylines` (polyline liền, nối góc, lệch vào trong vữa + 10 / 20 mm), `FromLines` (chiếu nét lên cạnh gần, đầu nét gần góc bám về góc), `SeenStations` (mặt cắt), `SameCover`.
+- Mặt bằng: `RoomDeployRules.AddFinishRunLines` khi `deploy.PartShown(hình, SkirtingLinePart / CorniceLinePart)` (`HiddenParts` có khóa = ĐANG HIỆN); panel viền mặt bằng
+  chính + mặt bằng kịch bản có mắt "Nét len" / "Nét phào"; mini panel Hoàn thiện tường bấm trên mặt bằng: mắt = nét sửa được, nút "Đủ quanh phòng" (`DeployPartPatch.ResetRuns`).
+- Đọc lại: `ViewRenderer.AdoptFinishRuns` (`Services/FinishRunReader.cs`) đầu `UpdateRoomDeploy` + dò trong `NeedsDeployUpdate`: hình đã từng vẽ nét tool (kể cả nét đã xóa —
+  `HadFinishLines`; vừa bật thì chưa đọc) → mọi LINE / LWPOLYLINE trên layer len / phào trong khung hình (gốc giấy + gốc mô hình + hệ số phóng lưu ở `DeployViewShift`
+  ModelX / ModelY / Magnify; cả hình bị dời → `ViewDrift`) → khác dữ liệu → `IRoomBuilder.SaveRoom` + xóa các nét đã nhận → vẽ lại. Bộ theo dõi đánh dấu sau lệnh khi nét trên
+  layer len / phào đổi / bị xóa. `RemoveLoose` không giữ nét len / phào sửa tay (đã thành dữ liệu).
+- AI thử AutoCAD 2021 (file đối tác): bật Nét len → 2 polyline (phòng chữ L, cắt ở cửa đi); BREAK bỏ 1 m cạnh dưới → tool vẽ lại hở đúng 1 m, mặt cắt C hở theo; PLINE tự vẽ
+  600 mm trên layer A_Len vào chỗ hở → nhận thành len, mặt cắt có thêm đoạn đó.
 
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao: khe rèm / khe LED / giật cấp — kích thước mặc định, vẽ ở đâu (mặt cắt + mặt bằng trần?), mỗi phòng một bộ hay từng cạnh.

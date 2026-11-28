@@ -17,7 +17,7 @@ namespace TPArch.Core.Tests.Settings
             Assert.Equal(400, settings.Levels.BeamDepth);
             Assert.Equal(18, settings.Materials.Count); // bảng hatch vật liệu công ty (07/11)
             Assert.Equal(6, settings.DoorTypes.Count);
-            Assert.Equal(26, settings.Layers.Count); // bảng layer công ty (07/11): 12 bắt buộc + sàn / phòng / nội thất + tường BTCT, khung tên, nét thấy / khuất / mảnh + 6 layer vẽ tay
+            Assert.Equal(28, settings.Layers.Count); // bảng layer công ty (07/11): 12 bắt buộc + sàn / phòng / nội thất + tường BTCT, khung tên, nét thấy / khuất / mảnh + 6 layer vẽ tay + len / phào (28/11)
             Assert.NotNull(settings.FindLayer(LayerIds.Slab));
             Assert.NotNull(settings.FindLayer(LayerIds.Room));
             Assert.NotNull(settings.FindLayer(LayerIds.Furniture));

@@ -261,6 +261,11 @@ namespace TPArch.Core.Project
 
         public const string Room = "room";
 
+        /// <summary>Len chân tường / phào (mặt bằng: polyline sửa được; mặt cắt: nét len / phào).</summary>
+        public const string Skirting = "skirting";
+
+        public const string Cornice = "cornice";
+
         public static readonly DeployLayerStyle CutStyle = new DeployLayerStyle("TPA_TK_CAT", 7, 50, string.Empty);
 
         private static readonly Dictionary<string, DeployLayerStyle> Styles = new Dictionary<string, DeployLayerStyle>(StringComparer.Ordinal)
@@ -282,6 +287,8 @@ namespace TPArch.Core.Project
             [Column] = new DeployLayerStyle("TPA_TK_COT", 6, 50, string.Empty),
             [Door] = new DeployLayerStyle("TPA_TK_CUA", 5, 25, string.Empty),
             [Room] = new DeployLayerStyle("TPA_TK_PHONG", 56, 9, string.Empty),
+            [Skirting] = new DeployLayerStyle("A_Len", 30, 13, string.Empty), // bản vẽ chưa có dòng len trong bảng layer → vẫn đúng tên chuẩn
+            [Cornice] = new DeployLayerStyle("A_Phao", 40, 13, string.Empty),
         };
 
         /// <summary>
@@ -307,6 +314,8 @@ namespace TPArch.Core.Project
             [Column] = Settings.LayerIds.Column,
             [Door] = Settings.LayerIds.Door,
             [Room] = Settings.LayerIds.Room,
+            [Skirting] = Settings.LayerIds.Skirting,
+            [Cornice] = Settings.LayerIds.Cornice,
         };
 
         /// <summary>Id layer chuẩn cho vai trò (null = không có, dùng layer TPA_TK_*).</summary>

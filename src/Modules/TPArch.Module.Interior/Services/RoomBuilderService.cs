@@ -86,6 +86,8 @@ namespace TPArch.Module.Interior.Services
                 target.SlabThickness = room.SlabThickness;
                 target.SkirtingHeight = room.SkirtingHeight;
                 target.NoCeiling = room.NoCeiling;
+                target.SkirtingRuns = room.SkirtingRuns?.Select(r => new TPArch.Core.Project.RoomRun(r.A, r.B)).ToList(); // đoạn len / phào sửa trên mặt bằng (28/11)
+                target.CorniceRuns = room.CorniceRuns?.Select(r => new TPArch.Core.Project.RoomRun(r.A, r.B)).ToList();
                 target.CorniceHeight = room.CorniceHeight;
                 target.FloorLayers = (room.FloorLayers ?? new List<ConstructionLayer>()).Select(l => l.Clone()).ToList();
                 target.CeilingLayers = (room.CeilingLayers ?? new List<ConstructionLayer>()).Select(l => l.Clone()).ToList();

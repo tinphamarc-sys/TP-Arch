@@ -1233,6 +1233,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1150 | Mặt cắt: bấm nét len chân tường | Panel "Hoàn thiện tường": Len / Phào (mm) + nút mắt; đổi số → mọi mặt cắt của phòng; mắt → ẩn trên bộ đang bấm |
 | 1151 | Panel Trần: "Không trần" | Mặt cắt không còn nét đứng dừng ở cao trần — nét thấy tường / cửa lên tới đáy sàn trên; không dim tới cao trần, không phào |
 | 1152 | Bấm nét đứt bao mặt cắt (panel "Viền hình") | Có thêm nút mắt Trần · Ty treo · Len · Phào; bấm Trần khi đang không trần → trần hiện lại ở mọi mặt cắt của phòng; Len / Phào / Ty treo ẩn-hiện riêng hình đó |
+| 1153 | Bấm viền mặt bằng phòng → mắt "Nét len" (và "Nét phào" nếu phòng có phào) | Hiện polyline len sát mặt tường (layer A_Len), liền quanh phòng, đứt ở cửa đi, cửa sổ không đứt |
+| 1154 | BREAK / TRIM / kéo grip / xóa polyline len (vd. chỗ tủ áp tường) | Sau lệnh, len ở mọi mặt cắt của phòng ngắn lại / bỏ đúng đoạn đó; polyline vẽ lại gọn theo đoạn còn |
+| 1155 | Tự vẽ PLINE / LINE trên layer A_Len (hoặc A_Phao) sát mặt tường trong mặt bằng phòng | Tool nhận thành len / phào (thay bằng nét của tool), mặt cắt có thêm đoạn đó |
+| 1156 | Panel Hoàn thiện tường: nút "Đủ quanh phòng"; tắt mắt Nét len | Len / phào chạy đủ lại (cắt ở cửa đi); tắt mắt → nét ẩn nhưng mặt cắt vẫn giữ đoạn đã sửa |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

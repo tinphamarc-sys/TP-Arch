@@ -79,6 +79,10 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   trên), ẩn ty treo / len / phào thành phần ẩn RIÊNG HÌNH (`HiddenParts`, bỏ cờ bộ HideHangers/HideSkirting/HideCornice vừa thêm), panel viền mặt cắt có mắt Trần / Ty treo / Len /
   Phào (`DeploySheetContent.ToggleCeiling` ghi phòng). AI thử: panel viền hiện đủ 6 mắt. Len / phào theo polyline = chức năng mới → hỏi người dùng từng câu.
 
+- Lượt 18 (28–29/11, grill-me 5 câu): len / phào tùy chỉnh — Core `FinishRuns` + `Room.SkirtingRuns/CorniceRuns`, mặt bằng vẽ polyline khi bật (panel viền), đọc lại
+  `AdoptFinishRuns` (layer A_Len / A_Phao — 2 dòng mới ⚙ Tiêu chuẩn), mặt cắt theo đoạn phủ. Lỗi tìm ra khi thử: vừa bật mắt → chưa có nét → đọc thành "xóa hết len" (sửa:
+  `HadFinishLines`); nét lệch vào trong ngắn ở góc → đọc thành bị cắt (sửa: bám góc). Thử bằng UI Automation (bấm nút panel không đụng chuột thật) + LISP (BREAK / PLINE).
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

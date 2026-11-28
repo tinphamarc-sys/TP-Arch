@@ -144,6 +144,17 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "noCeiling", Order = 26, EmitDefaultValue = false)]
         public bool NoCeiling { get; set; }
 
+        /// <summary>
+        /// Đoạn có len chân tường (toạ độ như <see cref="Boundary"/>, trên cạnh phòng); null = chạy đủ quanh phòng (cắt ở cửa đi). Đọc lại từ polyline len người dùng sửa trên mặt
+        /// bằng phòng (spec deploy-components "Len / phào tùy chỉnh", <see cref="Project.FinishRuns"/>). Trường có mặc định.
+        /// </summary>
+        [DataMember(Name = "skirtingRuns", Order = 27, EmitDefaultValue = false)]
+        public List<Project.RoomRun>? SkirtingRuns { get; set; }
+
+        /// <summary>Đoạn có phào (như <see cref="SkirtingRuns"/>).</summary>
+        [DataMember(Name = "corniceRuns", Order = 28, EmitDefaultValue = false)]
+        public List<Project.RoomRun>? CorniceRuns { get; set; }
+
         [DataMember(Name = "levelMarkHandle", Order = 25, EmitDefaultValue = false)]
         public string LevelMarkHandle { get; set; } = string.Empty;
 

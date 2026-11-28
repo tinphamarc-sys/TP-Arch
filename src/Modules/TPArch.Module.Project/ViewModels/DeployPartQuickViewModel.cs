@@ -36,6 +36,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool HideCornice { get; set; }
 
+        /// <summary>Bấm trên mặt bằng: mắt len / phào = nét polyline sửa được (mặc định ẩn).</summary>
+        public bool OnPlan { get; set; }
+
         public List<(string Name, double Thickness)> FloorLayers { get; } = new List<(string Name, double Thickness)>();
 
         public List<DeployChoice> WallTypes { get; } = new List<DeployChoice>();
@@ -85,6 +88,7 @@ namespace TPArch.Module.Project.ViewModels
         private bool _hideCornice;
         private string _skirting = string.Empty;
         private string _cornice = string.Empty;
+        private bool _onPlan;
         private DeployChoice? _wallType;
         private string _good = string.Empty;
 
@@ -108,6 +112,7 @@ namespace TPArch.Module.Project.ViewModels
                 RaiseAll();
                 Raise(new DeployPartPatch { HideCornice = _hideCornice });
             });
+            ResetRunsCommand = new RelayCommand(() => Raise(new DeployPartPatch { ResetRuns = true }));
             AddLayerCommand = new RelayCommand(() =>
             {
                 // Lớp mới chèn TRÊN lớp dưới cùng (vữa lót) — vữa lót bù dày, mặt sàn kết cấu đứng yên (người dùng 28/11).
@@ -133,6 +138,9 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand ToggleCorniceCommand { get; }
 
         public ICommand AddLayerCommand { get; }
+
+        /// <summary>Len / phào về chạy đủ quanh phòng (bỏ đoạn đã cắt trên mặt bằng).</summary>
+        public ICommand ResetRunsCommand { get; }
 
         public ICommand DeleteLayerCommand { get; }
 
@@ -166,9 +174,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool ShowCornice => !_hideCornice;
 
-        public string SkirtingTip => _hideSkirting ? "Hiện len" : "Ẩn len";
+        public string SkirtingTip => _onPlan ? (_hideSkirting ? "Hiện nét len để sửa" : "Ẩn nét len") : _hideSkirting ? "Hiện len" : "Ẩn len";
 
-        public string CorniceTip => _hideCornice ? "Hiện phào" : "Ẩn phào";
+        public string CorniceTip => _onPlan ? (_hideCornice ? "Hiện nét phào để sửa" : "Ẩn nét phào") : _hideCornice ? "Hiện phào" : "Ẩn phào";
 
         public bool HasLayers => Layers.Count > 0;
 
@@ -259,6 +267,7 @@ namespace TPArch.Module.Project.ViewModels
                 _hideHangers = info.HideHangers;
                 _hideSkirting = info.HideSkirting;
                 _hideCornice = info.HideCornice;
+                _onPlan = info.OnPlan;
                 Skirting = Format(info.SkirtingHeight);
                 Cornice = Format(info.CorniceHeight);
                 Slab = Format(info.SlabThickness);

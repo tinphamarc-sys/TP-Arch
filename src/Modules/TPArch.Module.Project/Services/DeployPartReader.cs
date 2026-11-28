@@ -12,6 +12,22 @@ namespace TPArch.Module.Project.Services
     /// <summary>Đọc số đang có của một cấu kiện triển khai cho mini panel Cấu kiện (C1c) — chỉ đọc, dùng chung bộ theo dõi (lúc rảnh) và lệnh áp (nạp lại).</summary>
     internal static class DeployPartReader
     {
+        /// <summary>Hình là mặt bằng (chính / kịch bản) — không phải mặt cắt.</summary>
+        public static bool IsPlanView(RoomDeploy deploy, string view) => !deploy.Elevations.Any(e => e.Name == view);
+
+        /// <summary>
+        /// Len / phào đang ẩn ở hình <paramref name="view"/>: mặt cắt = nét len / phào (mặc định hiện); mặt bằng = nét polyline sửa được (mặc định ẩn — spec "Len / phào tùy
+        /// chỉnh").
+        /// </summary>
+        public static bool FinishHidden(RoomDeploy deploy, string view, bool skirting) => IsPlanView(deploy, view)
+            ? !deploy.PartShown(view, skirting ? RoomDeployRules.SkirtingLinePart : RoomDeployRules.CorniceLinePart)
+            : deploy.PartHidden(view, skirting ? RoomDeployRules.SkirtingPart : RoomDeployRules.CornicePart);
+
+        /// <summary>Đặt ẩn / hiện len / phào của hình (như <see cref="FinishHidden"/>); true = có đổi.</summary>
+        public static bool SetFinishHidden(RoomDeploy deploy, string view, bool skirting, bool hidden) => IsPlanView(deploy, view)
+            ? deploy.SetPartHidden(view, skirting ? RoomDeployRules.SkirtingLinePart : RoomDeployRules.CorniceLinePart, !hidden)
+            : deploy.SetPartHidden(view, skirting ? RoomDeployRules.SkirtingPart : RoomDeployRules.CornicePart, hidden);
+
         /// <summary>null = không còn phòng / bộ.</summary>
         public static DeployPartInfo? Info(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string kind, string roomId, string deployId, string view)
         {
@@ -25,7 +41,8 @@ namespace TPArch.Module.Project.Services
             var info = new DeployPartInfo
             {
                 Kind = kind, RoomId = roomId, HideHangers = found.Deploy.PartHidden(view, RoomDeployRules.HangerPart),
-                HideSkirting = found.Deploy.PartHidden(view, RoomDeployRules.SkirtingPart), HideCornice = found.Deploy.PartHidden(view, RoomDeployRules.CornicePart),
+                HideSkirting = FinishHidden(found.Deploy, view, skirting: true), HideCornice = FinishHidden(found.Deploy, view, skirting: false),
+                OnPlan = IsPlanView(found.Deploy, view),
             };
             if (kind == DeployParts.PartnerWall)
             {

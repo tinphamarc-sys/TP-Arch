@@ -196,11 +196,39 @@ namespace TPArch.Module.Project.Services
             {
                 _notesDirty.Add(notesDb);
             }
+            else if (sender is Database finishDb && e.DBObject is Curve curve && IsFinishLayer(curve))
+            {
+                _dirty.Add(finishDb); // nét len / phào trên mặt bằng (sửa / vẽ thêm) → đọc vào phòng sau lệnh (spec "Len / phào tùy chỉnh")
+            }
+        }
+
+        /// <summary>Nét trên layer len / phào (bảng ⚙ Tiêu chuẩn; chưa có dòng → A_Len / A_Phao). Chỉ đọc tên layer của đối tượng trong sự kiện.</summary>
+        private static bool IsFinishLayer(Curve curve)
+        {
+            try
+            {
+                string layer = curve.Layer;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                foreach (string role in new[] { DeployLayers.Skirting, DeployLayers.Cornice })
+                {
+                    string name = DeployLayers.SettingsLayerFor(role) is string id && settings.FindLayer(id) is LayerDefinition standard ? standard.Layer : DeployLayers.For(role).Name;
+                    if (string.Equals(layer, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch (System.Exception)
+            {
+                // Đối tượng chưa đọc được (đang tạo) → bỏ qua.
+            }
+
+            return false;
         }
 
         private void OnObjectErased(object sender, ObjectErasedEventArgs e)
         {
-            if (sender is Database db && e.DBObject is BlockReference)
+            if (sender is Database db && (e.DBObject is BlockReference || (e.DBObject is Curve curve && IsFinishLayer(curve))))
             {
                 _dirty.Add(db);
             }

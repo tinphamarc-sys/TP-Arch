@@ -115,6 +115,13 @@ namespace TPArch.Core.Project
                 changed = true;
             }
 
+            if (patch.ResetRuns == true && (room.SkirtingRuns != null || room.CorniceRuns != null))
+            {
+                room.SkirtingRuns = null; // len / phào chạy đủ quanh phòng (cắt ở cửa đi)
+                room.CorniceRuns = null;
+                changed = true;
+            }
+
             if (patch.FloorLayers != null && FloorLayersFrom(room, patch.FloorLayers) is List<ConstructionLayer> layers)
             {
                 room.FloorLayers = layers;
@@ -225,6 +232,9 @@ namespace TPArch.Core.Project
         public bool? HideSkirting { get; set; }
 
         public bool? HideCornice { get; set; }
+
+        /// <summary>true = len / phào về chạy đủ quanh phòng (bỏ đoạn đã sửa trên mặt bằng).</summary>
+        public bool? ResetRuns { get; set; }
 
         /// <summary>Danh sách lớp sàn mới (tên, dày) từ trên xuống; null = không đổi.</summary>
         public List<(string Name, double Thickness)>? FloorLayers { get; set; }

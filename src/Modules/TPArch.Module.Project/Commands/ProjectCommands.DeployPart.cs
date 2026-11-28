@@ -107,8 +107,8 @@ namespace TPArch.Module.Project.Commands
                         {
                             // Ẩn / hiện ty treo, len, phào: riêng HÌNH được bấm (bật lại được ở panel viền hình).
                             own |= hide is bool h && deploy.SetPartHidden(view, RoomDeployRules.HangerPart, h);
-                            own |= hideSkirting is bool s && deploy.SetPartHidden(view, RoomDeployRules.SkirtingPart, s);
-                            own |= hideCornice is bool c && deploy.SetPartHidden(view, RoomDeployRules.CornicePart, c);
+                            own |= hideSkirting is bool s && DeployPartReader.SetFinishHidden(deploy, view, skirting: true, s);
+                            own |= hideCornice is bool c && DeployPartReader.SetFinishHidden(deploy, view, skirting: false, c);
                         }
 
                         if (own || (roomChanged && deploy.RoomId == roomId) || (partnerChanged && deploy.PartnerBase))
@@ -180,6 +180,7 @@ namespace TPArch.Module.Project.Commands
                 : last.SkirtingHeight is double skirting ? (skirting > 0 ? $"Len cao {skirting:0}" : "Bỏ len")
                 : last.CorniceHeight is double cornice ? (cornice > 0 ? $"Phào cao {cornice:0}" : "Bỏ phào")
                 : last.FloorLayers != null ? "Đã đổi lớp sàn"
+                : last.ResetRuns == true ? "Len / phào chạy đủ quanh phòng"
                 : wallTypeCode != null ? "Tường nền: kiểu " + wallTypeCode
                 : "Đã cập nhật cấu kiện";
         }

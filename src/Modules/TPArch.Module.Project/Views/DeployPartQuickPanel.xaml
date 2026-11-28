@@ -113,6 +113,7 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" Text="Len (mm)" Style="{StaticResource Lbl}" />
@@ -154,6 +155,15 @@
         <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Cornice, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
                  ToolTip="Cao phào trần (0 = không có)" />
       </DockPanel>
+
+      <!-- Len / phào đã cắt trên mặt bằng (sửa polyline) → về chạy đủ quanh phòng -->
+      <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.Button}" Command="{Binding ResetRunsCommand}" Focusable="False" HorizontalAlignment="Left"
+              Margin="0,0,0,6" ToolTip="Len / phào chạy đủ quanh phòng (cắt ở cửa đi)">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Reset}" Margin="0,0,4,0" />
+          <TextBlock Text="Đủ quanh phòng" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
     </Grid>
 
     <!-- Tường suy từ nền đối tác: kiểu tường (vật liệu + hatch); dày đo từ nét đối tác -->

@@ -280,6 +280,12 @@ namespace TPArch.Module.Project.Services
                 return false;
             }
 
+            // Nét len / phào người dùng sửa / vẽ trên mặt bằng (spec "Len / phào tùy chỉnh") → dữ liệu phòng TRƯỚC khi dựng hình; đổi → đọc lại nguồn.
+            if (!discardEdits && AdoptFinishRuns(deploy, source, write: true) && ReadDeploySource(deploy) is RoomDeploySource fresh)
+            {
+                source = fresh;
+            }
+
             if (source.Partner != null)
             {
                 PartnerBaseReader.EnsureBlock(_tr, _db, source.Partner, _base); // nền đối tác đổi → chép lại block nền, kể cả khi bản chèn nền đã bị dời tay (giữ)
@@ -376,6 +382,7 @@ namespace TPArch.Module.Project.Services
             // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
             return source != null && (!string.Equals(SourceHash(source) + RoomDeployRules.CutKey(deploy), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy)
                 || HasUnseenSectionEdits(deploy)
+                || AdoptFinishRuns(deploy, source, write: false) // nét len / phào trên mặt bằng bị sửa / vẽ thêm
                 || NotesDisconnected(deploy)); // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
         }
 
@@ -461,7 +468,9 @@ namespace TPArch.Module.Project.Services
                     }
                 }
 
-                if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind) && edited && !kept.ContainsKey(tag.Key))
+                // Nét len / phào trên mặt bằng: sửa tay đã đọc vào dữ liệu phòng (AdoptFinishRuns) → luôn vẽ lại theo dữ liệu, không giữ (không nét trùng).
+                if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind) && edited && !kept.ContainsKey(tag.Key)
+                    && tag.SourceKind != DeployParts.WallFinish)
                 {
                     kept[tag.Key] = handle;
                     continue;
@@ -674,6 +683,9 @@ namespace TPArch.Module.Project.Services
                     entry.Drawn = true;
                     entry.DrawnX = at.X;
                     entry.DrawnY = at.Y;
+                    entry.ModelX = view.ModelOrigin.X;
+                    entry.ModelY = view.ModelOrigin.Y;
+                    entry.Magnify = view.Magnify > 0 ? view.Magnify : 1;
                     if (!ReferenceEquals(view, drawing.Views[0]))
                     {
                         // Tool chỉ tự xếp lúc hình xuất hiện lần đầu; sau đó hình ở yên chỗ đó (AGENTS.md mục 29) — đổi tỷ lệ / cỡ hình khác không kéo nó đi.
@@ -1688,6 +1700,8 @@ namespace TPArch.Module.Project.Services
             Vector2 label = source.ToModel(world.Label);
             model.LabelX = label.X;
             model.LabelY = label.Y;
+            model.SkirtingRuns = world.SkirtingRuns?.Select(r => r.Map(source.ToModel)).ToList();
+            model.CorniceRuns = world.CorniceRuns?.Select(r => r.Map(source.ToModel)).ToList();
 
             List<Vector2> boundary = world.Points.ToList();
             double reach = 3000;

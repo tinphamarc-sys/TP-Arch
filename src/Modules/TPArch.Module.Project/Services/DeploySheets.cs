@@ -156,8 +156,13 @@ namespace TPArch.Module.Project.Services
                 {
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.TagPart, "Tag phòng", !deploy.PartHidden(view, RoomDeployRules.TagPart)));
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.LevelPart, "Cos", !deploy.PartHidden(view, RoomDeployRules.LevelPart)));
+                    AddFinishLineToggles(info, deploy, view);
                     info.CanViewScale = true; // R3b: tỷ lệ hình riêng (phóng như trích đoạn)
                     info.ViewScale = deploy.DetailScale(view);
+                }
+                else if (deploy.PlanTemplateIds.Contains(view))
+                {
+                    AddFinishLineToggles(info, deploy, view); // mặt bằng kịch bản (vd. mặt bằng trần): bật nét phào / len ở đây cũng được (người dùng 28/11)
                 }
                 else if (deploy.Elevations.Any(e => e.Name == view))
                 {
@@ -179,6 +184,16 @@ namespace TPArch.Module.Project.Services
                 return info;
             });
         }
+
+        /// <summary>Nút mắt nét len / phào SỬA ĐƯỢC trên mặt bằng (mặc định ẩn — spec "Len / phào tùy chỉnh" câu 3).</summary>
+        private static void AddFinishLineToggles(SheetContentInfo info, RoomDeploy deploy, string view)
+        {
+            info.Toggles.Add(new SheetContentToggle(RoomDeployRules.SkirtingLinePart, "Nét len", deploy.PartShown(view, RoomDeployRules.SkirtingLinePart)));
+            info.Toggles.Add(new SheetContentToggle(RoomDeployRules.CorniceLinePart, "Nét phào", deploy.PartShown(view, RoomDeployRules.CorniceLinePart)));
+        }
+
+        /// <summary>Phần mặc định ẩn (có trong danh sách = đang hiện).</summary>
+        private static bool ShownPart(string id) => id == RoomDeployRules.SkirtingLinePart || id == RoomDeployRules.CorniceLinePart;
 
         /// <summary>Mã hình của viền (thẻ nguồn <see cref="RoomDeployRules.BorderSourceKind"/>, <c>tag.View</c>); không phải viền → rỗng. Chỉ đọc.</summary>
         public string BorderView(long entityHandle)
@@ -236,7 +251,7 @@ namespace TPArch.Module.Project.Services
                 owned = true;
                 RoomDeploy deploy = hit.Deploy;
                 string key = hit.View;
-                if (!deploy.SetPartHidden(key, id, !on))
+                if (!deploy.SetPartHidden(key, id, ShownPart(id) ? on : !on))
                 {
                     return;
                 }
@@ -253,7 +268,8 @@ namespace TPArch.Module.Project.Services
 
                 deployId = deploy.Id;
                 string part = id == RoomDeployRules.TagPart ? "tag phòng" : id == RoomDeployRules.NotePart ? "ghi chú"
-                    : id == RoomDeployRules.HangerPart ? "ty treo" : id == RoomDeployRules.SkirtingPart ? "len" : id == RoomDeployRules.CornicePart ? "phào" : "cos";
+                    : id == RoomDeployRules.HangerPart ? "ty treo" : id == RoomDeployRules.SkirtingPart ? "len" : id == RoomDeployRules.CornicePart ? "phào"
+                    : id == RoomDeployRules.SkirtingLinePart ? "nét len (sửa bằng lệnh CAD)" : id == RoomDeployRules.CorniceLinePart ? "nét phào (sửa bằng lệnh CAD)" : "cos";
                 text = Title(deploy, key) + ": " + (on ? "hiện " : "ẩn ") + part;
             });
 
