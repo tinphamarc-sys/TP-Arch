@@ -53,6 +53,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Tên gốc block nền (mang mã dự án như mọi block tool).</summary>
         public const string BlockName = "TPA_TK_NEN_DOI_TAC";
 
+        /// <summary>Block đồ đạc của nền đối tác (C1a — tách khỏi block tường + cửa).</summary>
+        public const string FurnitureBlockName = "TPA_TK_NEN_VATDUNG";
+
         private const int MaxDepth = 12;
 
         /// <summary>Layer trục / kích thước của đối tác — không chép (tool tự dim, vẽ trục theo chuẩn). Không áp cho layer người dùng đã chỉ.</summary>
@@ -68,6 +71,9 @@ namespace TPArch.Module.Project.Services
         private readonly List<(string Key, Vector2 Min, Vector2 Max)> _leaves = new List<(string, Vector2, Vector2)>();
         private readonly List<string> _toolApps = new List<string>();
         private BlockTableRecord? _target;
+
+        /// <summary>Khi chép: block đồ đạc (nét vai trò đồ đạc) — tách khỏi block tường + cửa (C1a).</summary>
+        private BlockTableRecord? _furnitureTarget;
 
         /// <summary>Khi chép (EnsureBlock): khóa các block cửa trên layer chưa chỉ mà khe tự khép đã nhận làm ô cửa → chép lên layer CỬA (28/11 — "sai layer cửa").</summary>
         private HashSet<string>? _autoOpenings;
@@ -128,14 +134,22 @@ namespace TPArch.Module.Project.Services
         /// Block nền (định nghĩa giữ toạ độ thật, gốc 0): chưa có hoặc nét đối tác đổi → chép lại nét đối tác vào block. Dấu chỉ ghi SAU khi chép xong (chép hỏng giữa chừng →
         /// lần sau chép lại). Trả id.
         /// </summary>
-        public static ObjectId EnsureBlock(Transaction tr, Database db, PartnerBaseSettings settings, ProjectSettings standards)
+        public static ObjectId EnsureBlock(Transaction tr, Database db, PartnerBaseSettings settings, ProjectSettings standards) =>
+            EnsureBlocks(tr, db, settings, standards).Walls;
+
+        /// <summary>
+        /// Hai block nền như block nhóm của mô hình (spec deploy-components C1a — người dùng 28/11 chọn "2 block như mô hình"): <see cref="BlockName"/> = tường + cột (hatch cột) + cửa;
+        /// <see cref="FurnitureBlockName"/> = đồ đạc + nét còn lại. Chép cùng lúc, cùng dấu (nét đối tác đổi → chép lại cả hai).
+        /// </summary>
+        public static (ObjectId Walls, ObjectId Furniture) EnsureBlocks(Transaction tr, Database db, PartnerBaseSettings settings, ProjectSettings standards)
         {
             double viewScale = standards.DrawingScale > 0 ? standards.DrawingScale : 100;
-            string stamp = "nen:" + Scan(tr, db, settings).Hash + "|cot:" + viewScale.ToString(CultureInfo.InvariantCulture);
+            string stamp = "nen:" + Scan(tr, db, settings).Hash + "|cot:" + viewScale.ToString(CultureInfo.InvariantCulture) + "|tach2";
             ObjectId id = ToolBlocks.Find(tr, db, BlockName);
-            if (!id.IsNull && string.Equals(((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Comments, stamp, StringComparison.Ordinal))
+            ObjectId furnitureId = ToolBlocks.Find(tr, db, FurnitureBlockName);
+            if (!id.IsNull && !furnitureId.IsNull && string.Equals(((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Comments, stamp, StringComparison.Ordinal))
             {
-                return id;
+                return (id, furnitureId);
             }
 
             if (id.IsNull)
@@ -143,11 +157,20 @@ namespace TPArch.Module.Project.Services
                 id = ToolBlocks.Create(tr, db, BlockName, string.Empty);
             }
 
-            var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForWrite);
-            block.Comments = string.Empty;
-            foreach (ObjectId old in block.Cast<ObjectId>().ToList())
+            if (furnitureId.IsNull)
             {
-                tr.GetObject(old, OpenMode.ForWrite, false, true).Erase();
+                furnitureId = ToolBlocks.Create(tr, db, FurnitureBlockName, string.Empty);
+            }
+
+            var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForWrite);
+            var furniture = (BlockTableRecord)tr.GetObject(furnitureId, OpenMode.ForWrite);
+            block.Comments = string.Empty;
+            foreach (BlockTableRecord record in new[] { block, furniture })
+            {
+                foreach (ObjectId old in record.Cast<ObjectId>().ToList())
+                {
+                    tr.GetObject(old, OpenMode.ForWrite, false, true).Erase();
+                }
             }
 
             var layerIds = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
@@ -157,13 +180,14 @@ namespace TPArch.Module.Project.Services
                     StringComparer.Ordinal),
                 _columnFills = Scan(tr, db, settings).Outline.Columns.Where(c => c != null && c.Count >= 3).Select(c => c.ToList()).ToList(),
                 _target = block,
+                _furnitureTarget = furniture,
                 _layerOf = role => layerIds.TryGetValue(role, out ObjectId layer) ? layer
                     : layerIds[role] = SymbolTables.EnsureLayer(tr, db, standards.GetLayer(role)),
             };
             copier.Run();
             copier.FillColumns(standards, viewScale);
             block.Comments = stamp;
-            return id;
+            return (id, furnitureId);
         }
 
         /// <summary>Layer hiệu dụng của đối tượng được bấm (nét layer "0" trong block → layer bản chèn chứa nó): đối tượng trong cùng trước, bản chèn ngoài cùng sau.</summary>
@@ -450,7 +474,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 copy.LayerId = _layerOf!(role);
-                _tr.AppendTo(_target!, copy);
+                _tr.AppendTo(role == LayerIds.Furniture && _furnitureTarget != null ? _furnitureTarget : _target!, copy);
                 copy.SetByLayer(); // nét in theo chuẩn của người dùng (câu 7)
                 if (copy is Hatch filled)
                 {

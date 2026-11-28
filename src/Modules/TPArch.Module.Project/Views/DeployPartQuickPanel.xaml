@@ -1,0 +1,123 @@
+<UserControl x:Class="TPArch.Module.Project.Views.DeployPartQuickPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Mini panel cấu kiện trên mặt cắt triển khai (spec docs/specs/project/deploy-components.md C1c): Sàn · Trần · Lớp sàn · Tường nền đối tác — mỗi lúc một phần theo cấu kiện được bấm.
+    DataContext = DeployPartQuickViewModel. Ô số áp khi Enter / rời ô (UpdateSourceTrigger=Explicit, code-behind). Khung: QuickPanelWindow (không lấy focus).
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+      <Style x:Key="Cell" TargetType="DockPanel" BasedOn="{StaticResource Tpa.Panel.Cell}" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <!-- Sàn (sàn kết cấu suy từ phòng khi mô hình chưa có sàn) -->
+    <Grid Visibility="{Binding IsSlab, Converter={StaticResource BoolToVisibility}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="Dày (mm)" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Slab, UpdateSourceTrigger=Explicit}"
+               LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="Dày sàn kết cấu của phòng" />
+    </Grid>
+
+    <!-- Trần -->
+    <Grid Visibility="{Binding IsCeiling, Converter={StaticResource BoolToVisibility}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <TextBlock Grid.Row="0" Text="Loại" Style="{StaticResource Lbl}" />
+      <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.SegmentBar}" Margin="0,0,0,6">
+        <UniformGrid Columns="2">
+          <RadioButton GroupName="deployPartCeiling" Content="Thạch cao" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsGypsum}" ToolTip="Trần thạch cao khung chìm" />
+          <RadioButton GroupName="deployPartCeiling" Content="Không trần" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsNoCeiling}" ToolTip="Không có trần" />
+        </UniformGrid>
+      </Border>
+
+      <TextBlock Grid.Row="1" Text="Cao (mm)" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding CeilingHeight, UpdateSourceTrigger=Explicit}"
+               LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="Từ sàn hoàn thiện tới mặt dưới trần" />
+
+      <TextBlock Grid.Row="2" Text="Dày tấm" Style="{StaticResource Lbl}" />
+      <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding CeilingThickness, UpdateSourceTrigger=Explicit}"
+               LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" IsEnabled="{Binding IsGypsum}" ToolTip="Dày tấm trần (mm)" />
+
+      <TextBlock Grid.Row="3" Text="Ty treo" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="3" Grid.Column="1" Style="{StaticResource Cell}" IsEnabled="{Binding IsGypsum}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleHangersCommand}" Focusable="False" ToolTip="{Binding HangersTip}">
+          <Path>
+            <Path.Style>
+              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowHangers}" Value="False">
+                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Path.Style>
+          </Path>
+        </Button>
+        <TextBlock Text="{Binding HangersState}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Grid>
+
+    <!-- Lớp sàn (từ mặt hoàn thiện đi xuống) -->
+    <StackPanel Visibility="{Binding IsFloor, Converter={StaticResource BoolToVisibility}}">
+      <ItemsControl ItemsSource="{Binding Layers}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <DockPanel Margin="0,0,0,6">
+              <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Focusable="False" ToolTip="Xóa lớp" Margin="4,0,0,0"
+                      Command="{Binding DataContext.DeleteLayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+              </Button>
+              <TextBox DockPanel.Dock="Right" Width="56" Style="{StaticResource Tpa.Panel.Num}" Margin="4,0,0,0" Text="{Binding Thickness, UpdateSourceTrigger=Explicit}"
+                       LostKeyboardFocus="OnLayerCommit" PreviewKeyDown="OnLayerKey" ToolTip="Dày (mm)" />
+              <TextBox Style="{StaticResource Tpa.TextBox}" Text="{Binding Name, UpdateSourceTrigger=Explicit}"
+                       LostKeyboardFocus="OnLayerCommit" PreviewKeyDown="OnLayerKey" ToolTip="Tên lớp" />
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="Chưa có lớp sàn" Style="{StaticResource Tpa.Text.Muted}" Margin="0,0,0,6"
+                 Visibility="{Binding NoLayers, Converter={StaticResource BoolToVisibility}}" />
+      <Button Style="{StaticResource Tpa.Button}" Command="{Binding AddLayerCommand}" Focusable="False" HorizontalAlignment="Left" ToolTip="Thêm lớp dưới cùng">
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" Margin="0,0,4,0" />
+          <TextBlock Text="Thêm lớp" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+
+    <!-- Tường suy từ nền đối tác: kiểu tường (vật liệu + hatch); dày đo từ nét đối tác -->
+    <Grid Visibility="{Binding IsWall, Converter={StaticResource BoolToVisibility}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Text="Kiểu tường" Style="{StaticResource Lbl}" />
+      <ComboBox Grid.Column="1" Style="{StaticResource Tpa.Panel.Box}" Margin="0,0,0,6" ItemsSource="{Binding WallTypes}" SelectedItem="{Binding WallType}"
+                DisplayMemberPath="Text" DropDownClosed="OnDropDownClosed" ToolTip="Vật liệu + hatch theo kiểu tường" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Text="Dày theo nét đối tác" Style="{StaticResource Tpa.Text.Muted}" Margin="0,0,0,6" />
+    </Grid>
+  </StackPanel>
+</UserControl>

@@ -39,6 +39,9 @@ namespace TPArch.Module.Project
         /// <summary>Mini panel lanh tô (R5 — bấm lanh tô trên mặt cắt triển khai).</summary>
         public static DeployLintelPanelHost? LintelPanel { get; set; }
 
+        /// <summary>Mini panel cấu kiện trên mặt cắt triển khai (sàn / trần / lớp sàn / tường nền — C1c).</summary>
+        public static DeployPartPanelHost? PartPanel { get; set; }
+
         /// <summary>Mini panel cửa nền đối tác (đợt 2b — bấm cửa trên hình triển khai nền đối tác).</summary>
         public static PartnerOpeningPanelHost? PartnerOpeningPanel { get; set; }
     }

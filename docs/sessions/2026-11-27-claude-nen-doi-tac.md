@@ -66,6 +66,11 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   cửa của block cửa sổ khe tự khép (`IsAutoOpening` + `PartnerAutoGap.Covering`), hatch cột trong block nền (`FillColumns`, bỏ tô cột đối tác), bỏ tô sáng hàng loạt trong `SelectSource`.
   AI thử AutoCAD 2021: hai cửa sổ lên layer cửa, cột có hatch bê tông trong block nền, mặt cắt B gọn. Phần tách cấu kiện = chức năng mới → hỏi người dùng từng câu (AGENTS.md "Đầu phiên" 3).
 
+- Lượt 15 (28/11, grill-me 4 câu + "duyệt C1" — spec `deploy-components.md`): C1a block nền tách 2 (`EnsureBlocks`), C1b nguồn `DeployParts` (part.slab / ceiling / floor),
+  C1c mini panel Cấu kiện + lệnh `TPA_ROOM_DEPLOY_PART` (Core `DeployParts.Apply`, `RoomDeploy.HideHangers`, `PartnerBaseSettings.WallTypeId`), đà lanh tô trên / dưới từng cửa
+  (`WallOpening.LintelTop/LintelBottom`, `LintelRules.HasTop/HasBottom`, `CutWall`, `ForWall`; nút trên panel cửa mô hình + nền đối tác). AI thử AutoCAD 2021 riêng (AutoCAD của
+  người dùng đang mở → trình mở riêng + PostMessage): bấm trần / sàn / lớp sàn / tường nền mở đúng panel; sửa trên panel chưa thử được (WPF không nhận PostMessage).
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

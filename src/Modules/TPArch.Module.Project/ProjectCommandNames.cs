@@ -31,6 +31,7 @@ namespace TPArch.Module.Project
         public const string RoomDeploySync = "TPA_ROOM_DEPLOY_SYNC"; // Vẽ lại bộ triển khai phòng có nguồn đổi / neo dời (bộ theo dõi tự gửi sau lệnh — TK6)
         public const string DeploySheetGoto = "TPA_DEPLOY_SHEET_GOTO"; // Ký hiệu trích đoạn → zoom tới khung bản vẽ ghi trên đó / về lại (phím Tab, nút trên mini panel — 10/11)
         public const string RoomDeployLintel = "TPA_ROOM_DEPLOY_LINTEL"; // Áp thay đổi từ mini panel lanh tô (bấm lanh tô trên mặt cắt triển khai — R5, 25/11)
+        public const string RoomDeployPart = "TPA_ROOM_DEPLOY_PART"; // Áp thay đổi từ mini panel cấu kiện (sàn / trần / lớp sàn / tường nền trên mặt cắt — C1c, 28/11)
         public const string PartnerOpening = "TPA_PARTNER_OPENING"; // Áp thay đổi từ mini panel cửa nền đối tác (bấm cửa trên hình triển khai — đợt 2b, 28/11)
         public const string PartnerOpeningAdd = "TPA_PARTNER_OPENING_ADD"; // Nền đối tác: thêm ô cửa không có block — bấm 2 mép (đợt 2b, 28/11)
         public const string RoomDeployPick = "TPA_ROOM_DEPLOY_PICK"; // Bấm cấu kiện trên hình triển khai mà gốc trong block tầng đã đóng → mở block, chọn sẵn (R5, 25/11)

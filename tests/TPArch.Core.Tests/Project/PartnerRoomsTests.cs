@@ -511,6 +511,29 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Lintel_Toggles_Default_By_Kind_And_Reach_Wall_Openings()
+        {
+            // Spec deploy-components câu 4: cửa sổ mặc định đà trên + dưới, cửa đi chỉ đà trên; nút trên panel cửa nền đối tác → mẫu (Đồng bộ) / ô (Riêng).
+            PartnerOutline outline = TwoRooms();
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Height = 2200, Code = "D1" });
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Window, Height = 1400, Sill = 900, Code = "S1" });
+            Assert.True(PartnerOpeningEdits.Current(settings, "k", "CUA_D").LintelTop);
+            Assert.False(PartnerOpeningEdits.Current(settings, "k", "CUA_D").LintelBottom);
+            Assert.True(PartnerOpeningEdits.Current(settings, "k", "CUA_S").LintelBottom);
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_S", new PartnerOpeningPatch { LintelBottom = false }));
+            Assert.False(PartnerOpeningEdits.Apply(settings, "k", "CUA_S", new PartnerOpeningPatch { LintelBottom = false }));
+            Assert.False(settings.OpeningTypes[1].LintelBottom);
+
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.All(walls.SelectMany(w => w.Openings).Where(o => o.Name == "S1"), o => Assert.False(o.LintelBottom));
+            Assert.All(walls.SelectMany(w => w.Openings).Where(o => o.Name == "D1"), o => Assert.Null(o.LintelTop));
+        }
+
+        [Fact]
         public void Shared_Edit_Changes_Pattern_And_Code_Follows_Kind()
         {
             var settings = new PartnerBaseSettings();

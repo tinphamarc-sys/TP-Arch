@@ -1,0 +1,59 @@
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Core.Interior;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+using TPArch.Module.Project.ViewModels;
+
+namespace TPArch.Module.Project.Services
+{
+    /// <summary>Đọc số đang có của một cấu kiện triển khai cho mini panel Cấu kiện (C1c) — chỉ đọc, dùng chung bộ theo dõi (lúc rảnh) và lệnh áp (nạp lại).</summary>
+    internal static class DeployPartReader
+    {
+        /// <summary>null = không còn phòng / bộ.</summary>
+        public static DeployPartInfo? Info(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string kind, string roomId, string deployId)
+        {
+            (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == deployId);
+            if (found.Deploy is null)
+            {
+                return null;
+            }
+
+            var renderer = new ViewRenderer(tr, db, settings, project);
+            var info = new DeployPartInfo { Kind = kind, RoomId = roomId, HideHangers = found.Deploy.HideHangers };
+            if (kind == DeployParts.PartnerWall)
+            {
+                PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
+                List<WallType> types = renderer.ReadWallTypes();
+                info.WallTypes.AddRange(types.Select(t => new DeployChoice(t.Id, t.Label)));
+                string current = partner.WallTypeId.Length > 0 && types.Any(t => t.Id == partner.WallTypeId)
+                    ? partner.WallTypeId
+                    : TPArch.UI.State.ToolState.GetString("deploy.wallType", string.Empty);
+                info.WallTypeId = types.Any(t => t.Id == current) ? current : types.FirstOrDefault()?.Id ?? string.Empty;
+                Room? owner = renderer.ReadRoom(found.Deploy.RoomId);
+                info.Title = owner is null ? "Nền đối tác" : RoomDeployRules.RoomTitle(owner, found.Deploy) + " · nền đối tác";
+                return info;
+            }
+
+            Room? room = renderer.ReadRoom(roomId);
+            if (room is null)
+            {
+                return null;
+            }
+
+            info.Title = RoomDeployRules.RoomTitle(room, found.Deploy);
+            info.SlabThickness = room.SlabThickness > 0 ? room.SlabThickness : settings.Construction?.SlabThickness > 0 ? settings.Construction.SlabThickness : 120; // như bộ dựng hình
+            info.CeilingHeight = room.CeilingHeight;
+            info.CeilingType = DeployParts.CeilingType(room);
+            info.CeilingThickness = room.CeilingLayers.Count > 0 ? room.CeilingLayers[0].Thickness : room.CeilingThickness > 0 ? room.CeilingThickness : 9;
+            info.FloorLayers.AddRange(room.FloorLayers.Select(l => (l.Name, l.Thickness)));
+            if (info.FloorLayers.Count == 0 && room.FloorFinishThickness > 0)
+            {
+                info.FloorLayers.Add(("Lớp hoàn thiện", room.FloorFinishThickness)); // một lớp chưa tách (như bộ dựng hình)
+            }
+            return info;
+        }
+    }
+}

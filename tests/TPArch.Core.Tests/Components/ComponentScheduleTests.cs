@@ -48,9 +48,34 @@ namespace TPArch.Core.Tests.Components
             wall.Openings.Add(Door(3500, 300, 600, 1500)); // ô thoáng hẹp
 
             Assert.Empty(LintelRules.ForWall(wall, new LintelSettings { Height = 150, MinOpeningWidth = 400 }));
-            Assert.Single(LintelRules.ForWall(wall, new LintelSettings { Height = 150 }));
+            Assert.Equal(2, LintelRules.ForWall(wall, new LintelSettings { Height = 150 }).Count); // ô có bậu = cửa sổ: đà trên + đà dưới (28/11 câu 4)
             Assert.Empty(LintelRules.ForWall(wall, new LintelSettings { Enabled = false }));
             Assert.NotEmpty(LintelRules.Validate(new LintelSettings { Height = 0, Bearing = -1 }));
+        }
+
+        [Fact]
+        public void Lintel_Top_And_Bottom_Follow_Opening_Toggles()
+        {
+            // Spec deploy-components câu 4: cửa sổ mặc định đà trên + dưới, cửa đi chỉ đà trên; nút từng cửa bật / tắt.
+            Wall wall = Straight(5000, 220, WallJustification.Center, 3300);
+            WallOpening window = Door(1500, 1200, 1400, 900);
+            WallOpening door = Door(3500, 900, 2200);
+            wall.Openings.Add(window);
+            wall.Openings.Add(door);
+            var settings = new LintelSettings { Height = 100 };
+
+            List<Lintel> lintels = LintelRules.ForWall(wall, settings);
+            Assert.Equal(3, lintels.Count);
+            Assert.Contains(lintels, l => l.OpeningSpan == 1200 && System.Math.Abs(l.BottomElevation - wall.BaseElevation - 800) < 1e-6); // dưới bậu 900
+            Assert.Contains(lintels, l => l.OpeningSpan == 1200 && System.Math.Abs(l.BottomElevation - wall.BaseElevation - 2300) < 1e-6);
+
+            window.LintelBottom = false;
+            door.LintelTop = false;
+            door.LintelBottom = true; // cửa đi bậu 0 — không có chỗ đà dưới
+            Assert.Single(LintelRules.ForWall(wall, settings));
+            Assert.True(LintelRules.HasTop(null));
+            Assert.False(LintelRules.HasBottom(null, false));
+            Assert.True(LintelRules.HasBottom(null, true));
         }
 
         [Fact]

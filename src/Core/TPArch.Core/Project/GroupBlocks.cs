@@ -28,6 +28,9 @@ namespace TPArch.Core.Project
         /// <summary>Nền đối tác (27/11, spec partner-base): bản chép nét đối tác đổi layer chuẩn — KHÔNG phải block nhóm của tầng (không nằm trong <see cref="All"/>).</summary>
         public const string PartnerBase = "NEN";
 
+        /// <summary>Đồ đạc của nền đối tác (spec deploy-components C1a — tách khỏi block tường + cột + cửa <see cref="PartnerBase"/>, như TUONG / VATDUNG của mô hình).</summary>
+        public const string PartnerFurniture = "NEN_VATDUNG";
+
         /// <summary>Hạng mục kịch bản bản vẽ (<see cref="ViewCategories"/>) của cả block nhóm — bản vẽ kịch bản chép NGUYÊN bản chèn block nhóm.</summary>
         public static string? ViewCategory(string? group) => group switch
         {

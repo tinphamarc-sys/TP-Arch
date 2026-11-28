@@ -1218,6 +1218,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1135 | Mặt bằng phòng file đối tác: cửa sổ trên layer chưa chỉ (2 cửa sổ liền nhau) | Cả hai cửa sổ trên layer cửa (A_Door and Window), không còn layer đồ đạc |
 | 1136 | Mặt bằng phòng có cột: bấm vào cột / mở block nền (REFEDIT hoặc BEDIT TPA_TK_NEN_DOI_TAC) | Hatch cột (bê tông) nằm TRONG block nền, không còn hatch rời bên ngoài |
 | 1137 | Bấm sàn / trần / lớp sàn trên mặt cắt | Không còn cả loạt nét cùng sáng xanh; chỉ nét đứt cam mảnh của đối tượng được chọn |
+| 1138 | Mặt bằng phòng file đối tác: REFEDIT / BEDIT block nền | Hai block: TPA_TK_NEN_DOI_TAC (tường, cột + hatch, cửa) và TPA_TK_NEN_VATDUNG (đồ đạc); cả hai cùng cắt theo đường bao |
+| 1139 | Mặt cắt phòng: bấm nét trần / ty treo | Mini panel "Trần" hiện ngay (Thạch cao / Không trần, Cao, Dày tấm, Ty treo) — không còn panel Phòng |
+| 1140 | Panel Trần: đổi Cao 2800 → 2700, Enter | Trần mọi mặt cắt của phòng hạ xuống; Ctrl+Z một lần là lùi |
+| 1141 | Panel Trần: bấm mắt Ty treo; chọn "Không trần" | Ty treo + nét khung xương ẩn (chỉ bộ đang bấm); không trần → mất tấm trần ở mọi mặt cắt của phòng |
+| 1142 | Mặt cắt: bấm sàn (khi mô hình chưa có sàn) → panel "Sàn", đổi dày | Sàn trên / dưới dày theo số mới |
+| 1143 | Mặt cắt: bấm lớp sàn → panel "Lớp sàn": sửa dày, Thêm lớp, xóa lớp | Lớp sàn mặt cắt + dày hoàn thiện đổi theo (mọi hình của phòng) |
+| 1144 | Mặt cắt file đối tác: bấm tường cắt → panel "Tường", đổi Kiểu tường | Hatch / vật liệu tường nền đổi theo kiểu, mọi bộ nền đối tác |
+| 1145 | Mặt cắt cắt qua cửa sổ (mô hình hoặc nền đối tác) | Có đà lanh tô DƯỚI bậu (bê tông, cao như lanh tô) + đà trên; cửa đi chỉ đà trên |
+| 1146 | Panel cửa (mô hình / nền đối tác): bỏ tick "Đà dưới" / "Đà trên" | Mặt cắt bỏ đà tương ứng của cửa đó; nền đối tác theo Đồng bộ (cả mẫu) / Riêng (ô này) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

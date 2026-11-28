@@ -21,6 +21,8 @@ namespace TPArch.Module.Project.ViewModels
         private bool _own;
         private bool _manual;
         private string _code = string.Empty;
+        private bool _lintelTop = true;
+        private bool _lintelBottom;
 
         public PartnerOpeningQuickViewModel()
         {
@@ -135,6 +137,32 @@ namespace TPArch.Module.Project.ViewModels
             }
         }
 
+        /// <summary>Đà lanh tô trên cửa (cao / gối chung panel Lanh tô — spec deploy-components câu 4).</summary>
+        public bool LintelTop
+        {
+            get => _lintelTop;
+            set
+            {
+                if (SetProperty(ref _lintelTop, value))
+                {
+                    Raise(new PartnerOpeningPatch { LintelTop = value });
+                }
+            }
+        }
+
+        /// <summary>Đà lanh tô dưới bậu (cửa sổ mặc định có).</summary>
+        public bool LintelBottom
+        {
+            get => _lintelBottom;
+            set
+            {
+                if (SetProperty(ref _lintelBottom, value))
+                {
+                    Raise(new PartnerOpeningPatch { LintelBottom = value });
+                }
+            }
+        }
+
         internal void Load(PartnerOpeningState state)
         {
             _loading = true;
@@ -144,6 +172,8 @@ namespace TPArch.Module.Project.ViewModels
                 _own = state.Own;
                 _manual = state.Manual;
                 _code = state.Code;
+                LintelTop = state.LintelTop;
+                LintelBottom = state.LintelBottom;
                 Height = state.Height.ToString("0.#", CultureInfo.InvariantCulture);
                 Sill = state.Sill.ToString("0.#", CultureInfo.InvariantCulture);
                 _goodHeight = _height;

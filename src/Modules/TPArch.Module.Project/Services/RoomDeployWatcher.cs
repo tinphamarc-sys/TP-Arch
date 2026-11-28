@@ -31,7 +31,7 @@ namespace TPArch.Module.Project.Services
         private static readonly string[] SkipCommands =
         {
             "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
-            ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
+            ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPart, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
         };
 
         private readonly ProjectService _service;
@@ -136,6 +136,12 @@ namespace TPArch.Module.Project.Services
             {
                 partnerOpenings.Hide();
             }
+
+            DeployPartPanelHost? parts = ProjectRuntime.PartPanel;
+            if (parts?.IsEditing == true && !ReferenceEquals(parts.Owner, e.Document))
+            {
+                parts.Hide();
+            }
         }
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
@@ -217,6 +223,7 @@ namespace TPArch.Module.Project.Services
             if (name == "U" || name == "UNDO" || name == "REDO" || name == "MREDO")
             {
                 ProjectRuntime.PartnerOpeningPanel?.Hide(); // số trên panel cửa nền đối tác không còn khớp bản vẽ đã lùi
+                ProjectRuntime.PartPanel?.Hide();
             }
 
             if (SkipCommands.Contains(name))
@@ -308,6 +315,7 @@ namespace TPArch.Module.Project.Services
                     ShowLevelPanel(markup);
                     ShowLintelPanel(markup);
                     ShowPartnerOpeningPanel(markup);
+                    ShowPartPanel(markup);
                 }
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
@@ -929,6 +937,71 @@ namespace TPArch.Module.Project.Services
 
         private const string LintelGlow = "deploy.lintel";
 
+        private const string PartGlow = "deploy.part";
+
+        /// <summary>
+        /// Bấm sàn / trần / lớp sàn (nguồn <see cref="DeployParts"/>) hoặc tường suy từ nền đối tác (nguồn "wall", mã "nen:…") trên mặt cắt triển khai (kể cả trong block mặt cắt)
+        /// → mini panel cấu kiện (C1c — hiện ngay, không qua thông báo "Sửa"); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowPartPanel(Document doc)
+        {
+            DeployPartPanelHost? panel = ProjectRuntime.PartPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length == 0 && panel.HoldOnEmpty && ReferenceEquals(panel.Owner, doc))
+            {
+                panel.ReleaseHold(); // vừa sửa ở panel: lệnh vẽ lại xóa nét đang chọn — giữ panel MỘT lần
+                return;
+            }
+
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartGlow);
+                return;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = _service.GetCurrent();
+            string glowKind = string.Empty;
+            string glowId = string.Empty;
+            (string DeployId, DeployPartInfo Info)? found = doc.ReadOnly(tr =>
+            {
+                if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || string.IsNullOrEmpty(source.Id))
+                {
+                    return ((string, DeployPartInfo)?)null;
+                }
+
+                bool partnerWall = source.Kind == SolidKinds.Wall && source.Id.StartsWith("nen:", StringComparison.Ordinal);
+                if (!DeployParts.IsPart(source.Kind) && !partnerWall)
+                {
+                    return null;
+                }
+
+                glowKind = source.Kind;
+                glowId = source.Id;
+                string kind = partnerWall ? DeployParts.PartnerWall : source.Kind;
+                DeployPartInfo? info = DeployPartReader.Info(tr, db, settings, project, kind, partnerWall ? string.Empty : source.Id, source.Tag.DeployId);
+                return info is null ? null : (source.Tag.DeployId, info);
+            });
+
+            if (!(found is (string DeployId, DeployPartInfo Info) hit))
+            {
+                panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartGlow);
+                return;
+            }
+
+            panel.ShowEdit(doc, hit.DeployId, hit.Info);
+            GlowSource(doc, PartGlow, glowKind, glowId, ids[0]); // chỉ cấu kiện được bấm (yêu cầu tối thượng 28/11)
+        }
+
         private const string PartnerOpeningGlow = "deploy.partner-opening";
 
         /// <summary>
@@ -996,8 +1069,10 @@ namespace TPArch.Module.Project.Services
                 if (!(PickedSource(tr, entity) is (string Kind, string Id, DeployTag Tag) picked) || string.IsNullOrEmpty(picked.Id)
                     || picked.Kind == DeployMarkupRules.SourceKind || picked.Tag.Key.Contains("/N/") || picked.Kind == DeploySymbolKinds.Level
                     || picked.Kind == RoomDeployRules.LintelSourceKind || picked.Kind == ViewRenderer.GroupSourceKind
-                    || (picked.Kind == "opening" && picked.Id.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal)))
+                    || (picked.Kind == "opening" && picked.Id.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal))
+                    || DeployParts.IsPart(picked.Kind) || picked.Id.StartsWith("nen:", StringComparison.Ordinal))
                 {
+                    // Sàn / trần / lớp sàn của phòng, tường / cột suy từ nền đối tác (C1c): mini panel cấu kiện (ShowPartPanel) — không có cấu kiện gốc để chọn.
                     // Cửa nền đối tác (đợt 2b): không có cấu kiện trong bản vẽ — mini panel cửa nền đối tác (ShowPartnerOpeningPanel).
                     // Ghi chú vật liệu (Multileader, 25/11): để chọn bình thường — grip chấm / vai / chữ + mini panel ghi chú.
                     return (ObjectId.Null, new List<ObjectId>());

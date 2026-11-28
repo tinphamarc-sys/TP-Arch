@@ -102,7 +102,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHeader(opening.Name.Length > 0 ? "Cửa " + opening.Name : "Cửa", $"{opening.Width:0}×{opening.Height:0}", DoorIcon);
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             bool coated = wall != null && new WallLayout(wall, useJoins: false).EndCoat > 0;
-            _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat);
+            _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat,
+                TPArch.Core.Components.LintelRules.HasTop(opening), TPArch.Core.Components.LintelRules.HasBottom(opening, TPArch.Core.Components.LintelRules.IsWindowLike(opening)));
             if (!wasEditing)
             {
                 Show(window);

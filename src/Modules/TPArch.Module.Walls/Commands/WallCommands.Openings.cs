@@ -431,6 +431,16 @@ namespace TPArch.Module.Walls.Commands
                     opening.NoJambCoat = !patch.JambCoat.Value;
                 }
 
+                if (patch.LintelTop.HasValue)
+                {
+                    opening.LintelTop = patch.LintelTop.Value; // đà lanh tô trên / dưới từng cửa (spec deploy-components câu 4)
+                }
+
+                if (patch.LintelBottom.HasValue)
+                {
+                    opening.LintelBottom = patch.LintelBottom.Value;
+                }
+
                 IReadOnlyList<string> errors = WallValidator.Validate(item.Wall);
                 if (errors.Count > 0)
                 {

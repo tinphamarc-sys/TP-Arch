@@ -50,6 +50,8 @@
 | Cửa block động | `DoorBlockMap` | Core `Walls/DynamicDoors.cs` |
 | Thiết lập lúc đặt cửa | `OpeningTemplate`, `OpeningStyle` | Core `Walls/` |
 | Lanh tô | `Lintel` | spec `components/lintels.md` |
+| Đà lanh tô trên / dưới (đà dưới bậu cửa sổ) | `WallOpening.LintelTop` / `LintelBottom`, `LintelRules.HasBottom` | spec `project/deploy-components.md` câu 4 |
+| Minitab cấu kiện (trần, sàn, lớp sàn, tường nền) | `DeployParts`, `DeployPartPanelHost` | spec `project/deploy-components.md` |
 
 ## Cấu kiện, nội thất
 

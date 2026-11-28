@@ -1,4 +1,4 @@
-# Tách cấu kiện + mini panel nâng cao trên hình triển khai (spec đang hỏi — 28/11)
+# Tách cấu kiện + mini panel nâng cao trên hình triển khai (C1 đã code — 28/11; C2, C3 chưa hỏi)
 
 Nguồn: người dùng 28/11 (4 ảnh mặt cắt / mặt bằng nền đối tác): "tách riêng từng cấu kiện này ra riêng hết, mỗi cấu kiện có minitab để điều chỉnh nâng cao".
 Theo AGENTS.md "Đầu phiên" 3 (grill-me): hỏi từng câu, ghi lựa chọn vào đây rồi mới code. Liên quan: `partner-base.md`, `room-deploy.md`, AGENTS.md mục 29–32.
@@ -20,7 +20,7 @@ Theo AGENTS.md "Đầu phiên" 3 (grill-me): hỏi từng câu, ghi lựa chọn
 4. **Đà lanh tô dưới cửa sổ dùng chung thiết lập lanh tô** (câu 4 — "Chung với lanh tô"): cùng Cao + Gối của panel Lanh tô bản vẽ; panel cửa cắt có 2 nút bật / tắt Đà trên, Đà dưới
    cho TỪNG cửa. Mặc định: cửa sổ có cả hai, cửa đi chỉ đà trên.
 
-## Chặng C1 (chờ duyệt)
+## Chặng C1 (người dùng duyệt 28/11 "duyệt C1" — đã code)
 
 **C1a — Block nền tách 2 block** (`PartnerBaseReader.EnsureBlock`): `…_NEN_TUONG` (tường, cột + hatch cột, cửa / cửa sổ) và `…_NEN_VATDUNG` (đồ đạc, nét còn lại). Mặt bằng phòng
 chèn cả hai, cùng XCLIP, như block nhóm mô hình (`GroupInsert`). Bấm trong block tường: cửa → panel cửa nền đối tác (đã có), tường → panel tường (C1c).
@@ -41,6 +41,23 @@ cửa cắt, cửa thấy, dầm — mỗi loại một nguồn (`DeploySource` 
 | Cửa thấy | panel Cửa | panel Cửa nền đối tác (đã có) |
 
 Sửa ở panel = sửa dữ liệu → mọi hình vẽ lại (một bước UNDO). Nét sáng theo yêu cầu tối thượng (AGENTS.md mục 32).
+
+## Ghi chú C1 (code 28/11)
+
+- **C1a**: `PartnerBaseReader.EnsureBlocks` → `TPA_TK_NEN_DOI_TAC` (tường + cột + hatch cột + cửa) và `TPA_TK_NEN_VATDUNG` (đồ đạc, nét còn lại); nhóm `GroupBlockGroups.PartnerBase` /
+  `PartnerFurniture`, `GroupInsert` chèn cả hai cùng XCLIP.
+- **C1b**: nguồn nét Core `DeployParts` — `part.slab` (sàn suy từ phòng khi mô hình chưa có sàn), `part.ceiling` (tấm trần, nét trần, khung xương, ty treo), `part.floor` (lớp sàn
+  + nét sàn hoàn thiện); mã = mã phòng. Len / phào vẫn nguồn "room" (panel Phòng). Dấu vẽ lại `|part2811`.
+- **C1c**: một mini panel "Cấu kiện" (`Services/DeployPartPanelHost`, `ViewModels/DeployPartQuickViewModel`, `Views/DeployPartQuickPanel`) đổi phần theo cấu kiện bấm:
+  Sàn (dày) · Trần (Thạch cao | Không trần, cao, dày tấm, nút mắt ty treo) · Lớp sàn (tên + dày, thêm / xóa) · Tường (tường suy từ nền đối tác, mã "nen:…": kiểu tường →
+  vật liệu + hatch; dày vẫn đo từ nét đối tác). Mở ngay khi bấm (`RoomDeployWatcher.ShowPartPanel`, không qua thông báo "Sửa"), nét sáng chỉ cấu kiện bấm (`GlowSource`).
+  Đổi ô = lệnh `TPA_ROOM_DEPLOY_PART`: sàn / trần / lớp sàn → dữ liệu PHÒNG (`IRoomBuilder.SaveRoom`, luật Core `DeployParts.Apply`) → vẽ lại mọi bộ của phòng; ty treo →
+  `RoomDeploy.HideHangers` của bộ được bấm; kiểu tường → `PartnerBaseSettings.WallTypeId` → vẽ lại mọi bộ nền đối tác. Một lệnh = một bước UNDO.
+- **Đà lanh tô trên / dưới** (câu 4): `WallOpening.LintelTop` / `LintelBottom` (null = mặc định: trên có; dưới = cửa sổ có), cùng trường ở mẫu / ô riêng / ô tự thêm của nền
+  đối tác. Mặt cắt (`CutWall`) vẽ đà dưới ngay dưới lớp vữa trên bậu, cùng Cao + Gối của panel Lanh tô; thống kê lanh tô (`LintelRules.ForWall`) đếm cả đà dưới. Nút
+  "Đà trên" / "Đà dưới" trên panel cửa mô hình (module Tường, `TPA_OPENING_QUICKEDIT`) và panel cửa nền đối tác (`TPA_PARTNER_OPENING`, theo Đồng bộ | Riêng).
+- Cấu kiện của MÔ HÌNH (sàn, dầm, tường, cửa thật) vẫn mở panel sẵn có của module đó (R6). Còn lại cho chặng sau: tường nền đối tác bấm trên MẶT BẰNG (nét trong block nền
+  chưa mang nguồn), vữa theo kiểu tường cho tường nền.
 
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao: khe rèm / khe LED / giật cấp — kích thước mặc định, vẽ ở đâu (mặt cắt + mặt bằng trần?), mỗi phòng một bộ hay từng cạnh.

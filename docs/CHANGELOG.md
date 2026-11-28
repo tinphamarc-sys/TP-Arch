@@ -20,6 +20,8 @@
 - Nét sáng khi sửa bằng mini panel thành nét đứt mảnh theo khung, nhẹ, không giật; Esc trong bản vẽ đóng mini panel.
 - Mặt cắt chỉ lấy phần phòng trên đường cắt (hết phần thừa sang phòng bên); cột của file đối tác có hatch bê tông.
 - File đối tác: cửa sổ đúng layer cửa, hatch cột nằm trong block nền, hết nét cột thừa trên mặt cắt; bấm sàn / trần không còn sáng cả loạt nét.
+- Mặt cắt phòng: bấm trần / sàn / lớp sàn / tường nền là hiện bảng nhỏ riêng để sửa ngay (cao trần, không trần, ẩn ty treo, dày sàn, lớp sàn, kiểu tường).
+- Cửa sổ có đà lanh tô dưới bậu; bảng nhỏ của cửa có nút bật / tắt Đà trên, Đà dưới. Nền đối tác tách 2 block: tường + cửa và đồ đạc.
 - Nét đứt bao phòng bao trọn tường ngoài và cột, thẳng, không còn gấp khúc nhỏ; lúc chọn phòng vùng phòng hiện nét đứt sáng, lúc chỉ layer nét được bấm sáng lên.
 - Khung tên: đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung tự xếp lại thẳng đáy, cách đều; quét chọn nhiều khung → bảng nhỏ có nút Sắp xếp và ô Khoảng cách.
 - Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.

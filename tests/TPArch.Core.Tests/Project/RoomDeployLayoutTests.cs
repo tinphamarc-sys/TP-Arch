@@ -157,11 +157,11 @@ namespace TPArch.Core.Tests.Project
             // Sàn kết cấu dưới: BTCT 120 từ SSL (−50) xuống.
             Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && Near(h.Outer.Max(p => p.Y), -50) && Near(h.Outer.Min(p => p.Y), -170));
             // Lớp hoàn thiện: gạch 10 (0 … −10) + vữa 40 (−10 … −50), trong lòng phòng — chỉ nét, không hatch (24/11).
-            Assert.Contains(a.Strokes(), l => l.Source.Kind == "room" && Near(l.Line.Start.Y, -10, 1e-6) && Near(l.Line.End.Y, -10, 1e-6));
-            Assert.Contains(a.Strokes(), l => l.Source.Kind == "room" && Near(l.Line.Start.Y, -50, 1e-6) && Near(l.Line.End.Y, -50, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Floor && Near(l.Line.Start.Y, -10, 1e-6) && Near(l.Line.End.Y, -10, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Floor && Near(l.Line.Start.Y, -50, 1e-6) && Near(l.Line.End.Y, -50, 1e-6));
             Assert.DoesNotContain(a.Hatches, h => h.MaterialId == ConstructionMaterials.Tile || h.MaterialId == ConstructionMaterials.Screed || h.MaterialId == ConstructionMaterials.Gypsum);
             // Trần thạch cao 9 từ 2800 lên → nét khung xương cách mặt trên tấm 30 → hatch ty treo (ANSI31 xoay 45°) tới đáy sàn trên 3300 − 120.
-            Assert.Contains(a.Strokes(), l => l.Source.Kind == "room" && Near(l.Line.Start.Y, 2809, 1e-6) && Near(l.Line.End.Y, 2809, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Ceiling && Near(l.Line.Start.Y, 2809, 1e-6) && Near(l.Line.End.Y, 2809, 1e-6));
             Assert.Contains(a.Strokes(), l => l.Kind == DeployStroke.Thin && Near(l.Line.Start.Y, 2839, 1e-6) && Near(l.Line.End.Y, 2839, 1e-6));
             DeployHatch hangers = a.Hatches.Single(h => h.MaterialId == RoomDeployRules.HangerHatchId);
             Assert.Equal("ANSI31", hangers.Pattern);
@@ -172,6 +172,22 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(a.Strokes(), l => l.Role == DeployLayers.Slab && Near(l.Line.Start.Y, 3300, 1e-6));
             Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && Near(h.Outer.Max(p => p.Y), 3300) && Near(h.Outer.Min(p => p.Y), 3180));
             Assert.Contains(a.Strokes(), l => l.Kind == DeployStroke.Cut && Near(l.Line.Start.Y, 0, 1e-6) && Near(l.Line.End.Y, 0, 1e-6) && Near(l.Line.Length, 4000));
+            // Mỗi cấu kiện một nguồn (spec deploy-components C1b): ty treo thuộc trần; sàn kết cấu chưa có trong mô hình = nguồn sàn của phòng.
+            Assert.Equal(DeployParts.Ceiling, hangers.Source.Kind);
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.Source.Kind == DeployParts.Slab && h.Source.Id == input.Room.Id);
+        }
+
+        [Fact]
+        public void Section_Hide_Hangers_Drops_Frame_Line_And_Hanger_Hatch()
+        {
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false, HideHangers = true }), "A");
+
+            Assert.DoesNotContain(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId);
+            Assert.DoesNotContain(a.Strokes(), l => Near(l.Line.Start.Y, 2839, 1e-6) && Near(l.Line.End.Y, 2839, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Ceiling && Near(l.Line.Start.Y, 2809, 1e-6)); // tấm trần vẫn vẽ
         }
 
         [Fact]
@@ -741,6 +757,19 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Partner_Plan_Inserts_Walls_And_Furniture_Blocks_Separately()
+        {
+            // C1a (spec deploy-components, người dùng chọn "2 block như mô hình"): block tường + cột + cửa và block đồ đạc riêng.
+            RoomDeployInput input = Box();
+            input.PartnerBase = true;
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            Assert.Contains(GroupBlockGroups.PartnerBase, plan.Groups);
+            Assert.Contains(GroupBlockGroups.PartnerFurniture, plan.Groups);
+        }
+
+        [Fact]
         public void Remove_Duplicate_Lines_Keeps_One_And_Heavier_Strokes()
         {
             // 28/11: "nghiêm cấm tool tạo ra các nét trùng nhau" — nét thấy chồng 3 lần → 1; nét mảnh nằm trên cạnh khối cắt → bỏ; nét cắt (đậm) trên cạnh mảnh → giữ.
@@ -819,6 +848,26 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
 
             Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Brick && h.Pattern == "ANSI31" && h.Source.Kind == SolidKinds.Wall);
+        }
+
+        [Fact]
+        public void Section_Window_Has_Bottom_Lintel_Unless_Turned_Off()
+        {
+            // Spec deploy-components câu 4: cửa sổ mặc định đà lanh tô trên + dưới (cùng cao lanh tô của bản vẽ); tắt đà dưới ở cửa → bỏ.
+            RoomDeployInput input = Box();
+            input.Walls[0].Openings[0].Station = 2100;
+            input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+            bool Lintel(DeployHatch h) => h.Source.Kind == RoomDeployRules.LintelSourceKind && h.MaterialId == ConstructionMaterials.Concrete;
+            RoomViewDrawing view = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.First(v => v.Kind == RoomViewDrawing.ElevationKind && v.Hatches.Any(Lintel));
+
+            Assert.Contains(view.Hatches, h => Lintel(h) && h.Outer.Max(p => p.Y) <= 900 + 1e-6 && h.Outer.Min(p => p.Y) > 0); // đà dưới bậu 900
+            Assert.Contains(view.Hatches, h => Lintel(h) && h.Outer.Min(p => p.Y) >= 2300 - 1e-6); // đà trên
+
+            WallOpening window = input.Walls.SelectMany(w => w.Openings).First(o => o.SillHeight > 1);
+            window.LintelBottom = false;
+            view = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.First(v => v.Kind == RoomViewDrawing.ElevationKind && v.Key == view.Key);
+            Assert.DoesNotContain(view.Hatches, h => Lintel(h) && h.Outer.Max(p => p.Y) <= 900 + 1e-6);
         }
 
         [Fact]
@@ -1045,7 +1094,7 @@ namespace TPArch.Core.Tests.Project
 
             input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
             RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
-            double slabBottom = a.Hatches.Where(h => h.Source.Kind == "room" && h.MaterialId == ConstructionMaterials.Concrete).Max(h => h.Outer.Min(p => p.Y));
+            double slabBottom = a.Hatches.Where(h => h.Source.Kind == DeployParts.Slab && h.MaterialId == ConstructionMaterials.Concrete).Max(h => h.Outer.Min(p => p.Y));
             List<DeployLine> cores = a.Strokes().Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Cut && Near(l.Line.Start.X, l.Line.End.X, 1e-6)).ToList();
             Assert.NotEmpty(cores);
             Assert.Equal(slabBottom, cores.Max(l => Math.Max(l.Line.Start.Y, l.Line.End.Y)), 6);
@@ -1325,7 +1374,7 @@ namespace TPArch.Core.Tests.Project
 
             // Sàn trên dừng ở mặt kết cấu: không chồng lên lớp vữa ngoài.
             double plasterOuter = plaster.Min(l => Math.Min(l.Line.Start.X, l.Line.End.X));
-            DeployHatch slab = view.Hatches.First(h => h.Source.Kind == "room" && Near(h.Outer.Max(p => p.Y), 3300, 1e-6));
+            DeployHatch slab = view.Hatches.First(h => h.Source.Kind == DeployParts.Slab && Near(h.Outer.Max(p => p.Y), 3300, 1e-6));
             Assert.True(slab.Outer.Min(p => p.X) > plasterOuter + 10);
         }
 

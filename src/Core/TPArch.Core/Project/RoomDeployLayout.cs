@@ -1820,7 +1820,11 @@ namespace TPArch.Core.Project
 
                 if (input.PartnerBase)
                 {
-                    view.Groups.Add(GroupBlockGroups.PartnerBase); // nét đối tác: tường + cửa + đồ chung một block
+                    view.Groups.Add(GroupBlockGroups.PartnerBase); // nét đối tác: tường + cột + cửa (C1a)
+                    if (furniture)
+                    {
+                        view.Groups.Add(GroupBlockGroups.PartnerFurniture); // đồ đạc block riêng, như VATDUNG của mô hình
+                    }
                 }
             }
 
@@ -2455,8 +2459,13 @@ namespace TPArch.Core.Project
 
             // 2. Sàn kết cấu dưới (chỉ chỗ CÓ sàn — 24/11: "mặt bằng không có sàn ngoài này, mặt cắt sàn kết cấu lại bị dư ra qua trục 1"): sàn thật của mô hình cắt theo
             // đường cắt; chưa có sàn → dưới phòng + tường bao (mặt kết cấu ngoài → mặt kết cấu ngoài). Lớp hoàn thiện (từ FFL đi xuống) không hatch.
+            // Mỗi cấu kiện của phòng một nguồn riêng (spec deploy-components C1b — "tách riêng từng cấu kiện … mỗi cấu kiện có minitab"): sàn dự phòng / trần / lớp sàn;
+            // len, phào vẫn nguồn "room" (panel Phòng).
             var roomSource = new DeploySource("room", room.Id);
-            List<(double X0, double X1, DeploySource Source)> lowerSpans = SlabSpans(input, ssl, linePoint, u, n, lo, hi, X, (coreLeft, coreRight), roomSource);
+            var slabPart = new DeploySource(DeployParts.Slab, room.Id);
+            var floorPart = new DeploySource(DeployParts.Floor, room.Id);
+            var ceilingPart = new DeploySource(DeployParts.Ceiling, room.Id);
+            List<(double X0, double X1, DeploySource Source)> lowerSpans = SlabSpans(input, ssl, linePoint, u, n, lo, hi, X, (coreLeft, coreRight), slabPart);
             var upperSpans = new List<(double X0, double X1, DeploySource Source)>();
             foreach ((double x0, double x1, DeploySource slabSource) in lowerSpans)
             {
@@ -2470,11 +2479,11 @@ namespace TPArch.Core.Project
             foreach (ConstructionLayer layer in FloorLayers(room))
             {
                 List<Vector2> rect = Rect(xr0, Y(z - layer.Thickness), xr1, Y(z));
-                AddRect(view, rect, DeployStroke.Thin, roomSource, SectionMeasures.FloorLayer(floorIndex++), left: false, right: false);
+                AddRect(view, rect, DeployStroke.Thin, floorPart, SectionMeasures.FloorLayer(floorIndex++), left: false, right: false);
                 z -= layer.Thickness;
             }
 
-            view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, 0), new Vector2(xr1, 0)), DeployStroke.Cut, roomSource));
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, 0), new Vector2(xr1, 0)), DeployStroke.Cut, floorPart));
 
             // Mặt vữa trong (25/11: trần / khung xương / ty treo chạy giữa hai mặt vữa — vữa nay lên tới đỉnh tường). Tường có lớp vữa → dim tới mặt vữa trong, không tới
             // lõi (người dùng 24/11): lớp cắt không phải lõi, bắt đầu ở mặt lõi và dày ≤ 100.
@@ -2503,13 +2512,13 @@ namespace TPArch.Core.Project
                 foreach (ConstructionLayer layer in CeilingLayers(room))
                 {
                     List<Vector2> rect = Rect(innerLeft, ceilingTop, innerRight, ceilingTop + layer.Thickness);
-                    AddRect(view, rect, DeployStroke.Cut, roomSource, SectionMeasures.CeilingLayer(ceilingIndex++), left: false, right: false); // không hatch (24/11)
+                    AddRect(view, rect, DeployStroke.Cut, ceilingPart, SectionMeasures.CeilingLayer(ceilingIndex++), left: false, right: false); // không hatch (24/11)
                     ceilingTop += layer.Thickness;
                 }
 
                 if (ceilingTop <= ceiling + 0.5)
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(innerLeft, ceiling), new Vector2(innerRight, ceiling)), DeployStroke.Cut, roomSource)
+                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(innerLeft, ceiling), new Vector2(innerRight, ceiling)), DeployStroke.Cut, ceilingPart)
                     {
                         Measure = SectionMeasures.Format(SectionMeasures.Ceiling, ceiling),
                     });
@@ -2519,7 +2528,7 @@ namespace TPArch.Core.Project
             double topCut = upper.HasValue ? Y(upper.Value) : ceilingTop + 300;
             if (upper.HasValue)
             {
-                upperSpans = SlabSpans(input, upper.Value, linePoint, u, n, lo, hi, X, (coreLeft, coreRight), roomSource);
+                upperSpans = SlabSpans(input, upper.Value, linePoint, u, n, lo, hi, X, (coreLeft, coreRight), slabPart);
                 foreach ((double x0, double x1, DeploySource slabSource) in upperSpans)
                 {
                     List<Vector2> top = Rect(x0, Y(upper.Value - slabAbove), x1, Y(upper.Value));
@@ -2646,13 +2655,13 @@ namespace TPArch.Core.Project
 
             // 4b. Trần thạch cao (24/11 — "lớp thể hiện thạch cao … dày 10, tới nét thể hiện khung xương cao 30mm, tới phần hatch để diễn họa phần ty treo trần"): trên tấm
             // trần là nét khung xương cách mặt trên tấm 30, phía trên tới đáy sàn trên = hatch ANSI31 xoay 45° (nét đứng = ty treo; 1:25 → tỉ lệ 50), chừa chỗ dầm.
-            if (e.ShowCeiling && upper.HasValue && CeilingLayers(room).Any(l => string.Equals(l.MaterialId, ConstructionMaterials.Gypsum, StringComparison.OrdinalIgnoreCase)))
+            if (e.ShowCeiling && !deploy.HideHangers && upper.HasValue && CeilingLayers(room).Any(l => string.Equals(l.MaterialId, ConstructionMaterials.Gypsum, StringComparison.OrdinalIgnoreCase)))
             {
                 double frameTop = ceilingTop + CeilingFrameDepth;
                 double slabBottom = Y(upper.Value - slabAbove);
                 if (slabBottom - frameTop > 1)
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(innerLeft, frameTop), new Vector2(innerRight, frameTop)), DeployStroke.Thin, roomSource));
+                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(innerLeft, frameTop), new Vector2(innerRight, frameTop)), DeployStroke.Thin, ceilingPart));
                     foreach ((double h0, double h1) in Subtract(innerLeft, innerRight, beamSpans))
                     {
                         if (h1 - h0 < 1)
@@ -2666,7 +2675,7 @@ namespace TPArch.Core.Project
                             Pattern = HangerPattern,
                             Angle = Math.PI / 4,
                             PaperSpacing = HangerPaperSpacing,
-                            Source = roomSource,
+                            Source = ceilingPart,
                         };
                         hangers.Loops.Add(Rect(h0, frameTop, h1, slabBottom));
                         view.Hatches.Add(hangers);
@@ -3268,6 +3277,7 @@ namespace TPArch.Core.Project
                     List<(double Lo, double Hi)> finished = hits.Select(o => (o.Bottom, o.Top)).ToList();
                     bool HasSill(double lo) => lo - wall.BaseElevation > 1;
                     List<(double Lo, double Hi)> gaps = finished.Select(g => (Lo: g.Lo - (HasSill(g.Lo) ? wrap : 0), Hi: g.Hi + wrap)).ToList();
+                    var hitOpenings = new List<(WallOpening? Opening, bool Window)>(); // đà trên / dưới theo từng cửa (spec deploy-components câu 4)
                     foreach (SolidOpening hit in hits)
                     {
                         // Loại cửa (25/11 — tường cắt qua cửa chỉ thấy khoảng trống): cửa sổ (có bậu / ký hiệu cửa sổ) → khung + kính; cửa đi → khuôn + cánh; lỗ thủng → trống.
@@ -3275,6 +3285,7 @@ namespace TPArch.Core.Project
                         WallOpening? wo = wall.Openings?.FirstOrDefault(o => string.Equals(o.Id, hit.Id, StringComparison.Ordinal));
                         string symbol = wo is null ? string.Empty : !string.IsNullOrEmpty(wo.Symbol) ? wo.Symbol : symbolOf?.Invoke(wo.DoorTypeId ?? string.Empty) ?? string.Empty;
                         bool window = symbol == DoorSymbol.Window || symbol == DoorSymbol.Glass || (symbol.Length == 0 && HasSill(hit.Bottom));
+                        hitOpenings.Add((wo, window && symbol != DoorSymbol.Hole));
                         double lo = hit.Bottom;
                         double hi = hit.Top;
                         if (hi - lo > SectionCutter.Tol)
@@ -3293,9 +3304,17 @@ namespace TPArch.Core.Project
                         for (int g = 0; g < gaps.Count; g++)
                         {
                             (double gapLo, double gapHi) = gaps[g];
-                            if (gapHi + lintel.Height <= top + 1e-6)
+                            (WallOpening? opening, bool isWindow) = hitOpenings[g];
+                            if (Components.LintelRules.HasTop(opening) && gapHi + lintel.Height <= top + 1e-6)
                             {
                                 lintels.Add((gapHi, gapHi + lintel.Height));
+                                lintelOwners.Add(hits[g].Id);
+                            }
+
+                            // Đà dưới bậu (cửa sổ mặc định có — người dùng 28/11 câu 4): cùng cao lanh tô, ngay dưới lớp vữa trên bậu.
+                            if (HasSill(finished[g].Lo) && Components.LintelRules.HasBottom(opening, isWindow) && gapLo - lintel.Height >= Math.Max(ssl, wall.BaseElevation) - 1e-6)
+                            {
+                                lintels.Add((gapLo - lintel.Height, gapLo));
                                 lintelOwners.Add(hits[g].Id);
                             }
                         }

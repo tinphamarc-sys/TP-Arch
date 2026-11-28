@@ -62,6 +62,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "manualOpenings", Order = 10, EmitDefaultValue = false)]
         public List<PartnerManualOpening> ManualOpenings { get; set; } = null!;
 
+        /// <summary>Kiểu tường cho tường suy từ nền (mini panel Tường nền — spec deploy-components C1c); rỗng = kiểu tường của bảng triển khai. Thêm trường có mặc định.</summary>
+        [DataMember(Name = "wallTypeId", Order = 11, EmitDefaultValue = false)]
+        public string WallTypeId { get; set; } = string.Empty;
+
         /// <summary>Đủ để dò phòng: đã chỉ ít nhất một layer tường.</summary>
         public bool HasLayers => WallLayers.Count > 0;
 
@@ -83,6 +87,7 @@ namespace TPArch.Core.Project
             OpeningOverrides.RemoveAll(o => o is null || string.IsNullOrWhiteSpace(o.Key));
             ManualOpenings ??= new List<PartnerManualOpening>();
             ManualOpenings.RemoveAll(o => o is null);
+            WallTypeId ??= string.Empty;
             WallLayers.RemoveAll(string.IsNullOrWhiteSpace);
             ColumnLayers.RemoveAll(string.IsNullOrWhiteSpace);
             OpeningLayers.RemoveAll(string.IsNullOrWhiteSpace);
@@ -220,6 +225,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "code", Order = 5)]
         public string Code { get; set; } = string.Empty;
 
+        /// <summary>Đà lanh tô trên / dưới (spec deploy-components câu 4); null = mặc định (trên: có; dưới: cửa sổ có).</summary>
+        [DataMember(Name = "lintelTop", Order = 6, EmitDefaultValue = false)]
+        public bool? LintelTop { get; set; }
+
+        [DataMember(Name = "lintelBottom", Order = 7, EmitDefaultValue = false)]
+        public bool? LintelBottom { get; set; }
+
         public bool IsWindow => string.Equals(Kind, Window, StringComparison.Ordinal);
 
         /// <summary>Số mặc định theo loại: cửa đi cao 2200 bậu 0; cửa sổ cao 1400 bậu 900.</summary>
@@ -270,6 +282,12 @@ namespace TPArch.Core.Project
 
         [DataMember(Name = "sill", Order = 4)]
         public double Sill { get; set; }
+
+        [DataMember(Name = "lintelTop", Order = 5, EmitDefaultValue = false)]
+        public bool? LintelTop { get; set; }
+
+        [DataMember(Name = "lintelBottom", Order = 6, EmitDefaultValue = false)]
+        public bool? LintelBottom { get; set; }
     }
 
     /// <summary>Ô cửa bấm 2 mép (toạ độ thật, trên mặt trong tường): loại / cao / bậu / mã riêng.</summary>
@@ -300,6 +318,12 @@ namespace TPArch.Core.Project
         [DataMember(Name = "code", Order = 8)]
         public string Code { get; set; } = string.Empty;
 
+        [DataMember(Name = "lintelTop", Order = 9, EmitDefaultValue = false)]
+        public bool? LintelTop { get; set; }
+
+        [DataMember(Name = "lintelBottom", Order = 10, EmitDefaultValue = false)]
+        public bool? LintelBottom { get; set; }
+
         public Segment2 Gap => new Segment2(new Vector2(Ax, Ay), new Vector2(Bx, By));
     }
 
@@ -314,6 +338,11 @@ namespace TPArch.Core.Project
 
         /// <summary>true = chuyển sang Riêng (chỉ ô này), false = về Đồng bộ (theo mẫu).</summary>
         public bool? Own { get; set; }
+
+        /// <summary>Bật / tắt đà lanh tô trên / dưới.</summary>
+        public bool? LintelTop { get; set; }
+
+        public bool? LintelBottom { get; set; }
     }
 
     /// <summary>Trạng thái một ô cửa nền đối tác cho mini panel.</summary>
@@ -332,6 +361,11 @@ namespace TPArch.Core.Project
         public bool Manual { get; set; }
 
         public string Code { get; set; } = string.Empty;
+
+        /// <summary>Đà lanh tô trên / dưới đang có (đã tính mặc định theo loại).</summary>
+        public bool LintelTop { get; set; } = true;
+
+        public bool LintelBottom { get; set; }
     }
 
     /// <summary>
@@ -344,16 +378,24 @@ namespace TPArch.Core.Project
         {
             if (Manual(settings, block) is PartnerManualOpening hand)
             {
-                return new PartnerOpeningState { Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Manual = true, Code = hand.Code };
+                return Lintels(new PartnerOpeningState { Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Manual = true, Code = hand.Code }, hand.LintelTop, hand.LintelBottom);
             }
 
             PartnerOpeningType type = Type(settings, block) ?? new PartnerOpeningType { Block = block };
             if (settings.OpeningOverrides.FirstOrDefault(o => o.Key == key) is PartnerOpeningOverride own)
             {
-                return new PartnerOpeningState { Kind = own.Kind, Height = own.Height, Sill = own.Sill, Own = true, Code = type.Code };
+                return Lintels(new PartnerOpeningState { Kind = own.Kind, Height = own.Height, Sill = own.Sill, Own = true, Code = type.Code }, own.LintelTop, own.LintelBottom);
             }
 
-            return new PartnerOpeningState { Kind = type.Kind, Height = type.Height, Sill = type.Sill, Code = type.Code };
+            return Lintels(new PartnerOpeningState { Kind = type.Kind, Height = type.Height, Sill = type.Sill, Code = type.Code }, type.LintelTop, type.LintelBottom);
+        }
+
+        /// <summary>Đà trên / dưới đang có: nút đã bấm, không thì mặc định theo loại (cửa sổ có đà dưới).</summary>
+        private static PartnerOpeningState Lintels(PartnerOpeningState state, bool? top, bool? bottom)
+        {
+            state.LintelTop = top ?? true;
+            state.LintelBottom = bottom ?? state.Kind == PartnerOpeningType.Window;
+            return state;
         }
 
         /// <summary>Áp <paramref name="patch"/>; true = có đổi.</summary>
@@ -388,7 +430,7 @@ namespace TPArch.Core.Project
             bool changed = false;
             if (patch.Own == true && own is null)
             {
-                own = new PartnerOpeningOverride { Key = key, Kind = type.Kind, Height = type.Height, Sill = type.Sill };
+                own = new PartnerOpeningOverride { Key = key, Kind = type.Kind, Height = type.Height, Sill = type.Sill, LintelTop = type.LintelTop, LintelBottom = type.LintelBottom };
                 settings.OpeningOverrides.Add(own);
                 changed = true;
             }
@@ -436,22 +478,36 @@ namespace TPArch.Core.Project
                 changed = true;
             }
 
+            if (patch.LintelTop is bool top && target.LintelTop != top)
+            {
+                target.LintelTop = top;
+                changed = true;
+            }
+
+            if (patch.LintelBottom is bool bottom && target.LintelBottom != bottom)
+            {
+                target.LintelBottom = bottom;
+                changed = true;
+            }
+
             return changed;
         }
 
         private static bool Set(PartnerOpeningType target, PartnerOpeningPatch patch)
         {
-            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill };
+            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill, LintelTop = target.LintelTop, LintelBottom = target.LintelBottom };
             bool changed = Set(temp, patch);
             target.Kind = temp.Kind;
             target.Height = temp.Height;
             target.Sill = temp.Sill;
+            target.LintelTop = temp.LintelTop;
+            target.LintelBottom = temp.LintelBottom;
             return changed;
         }
 
         private static bool Set(PartnerManualOpening target, PartnerOpeningPatch patch, PartnerBaseSettings settings)
         {
-            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill };
+            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill, LintelTop = target.LintelTop, LintelBottom = target.LintelBottom };
             bool changed = Set(temp, patch);
             if (temp.Kind != target.Kind && !Prefixed(target.Code, temp.Kind))
             {
@@ -461,6 +517,8 @@ namespace TPArch.Core.Project
             target.Kind = temp.Kind;
             target.Height = temp.Height;
             target.Sill = temp.Sill;
+            target.LintelTop = temp.LintelTop;
+            target.LintelBottom = temp.LintelBottom;
             return changed;
         }
 
@@ -1043,7 +1101,7 @@ namespace TPArch.Core.Project
 
                 taken.Add((owner, spanFrom, spanTo));
                 PartnerOpeningType? type = manual.TryGetValue(source, out PartnerManualOpening? hand)
-                    ? new PartnerOpeningType { Block = source.Block, Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Code = hand.Code }
+                    ? new PartnerOpeningType { Block = source.Block, Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Code = hand.Code, LintelTop = hand.LintelTop, LintelBottom = hand.LintelBottom }
                     : (types ?? Array.Empty<PartnerOpeningType>()).FirstOrDefault(x => string.Equals(x.Block, source.Block, StringComparison.OrdinalIgnoreCase));
                 if (type is null)
                 {
@@ -1058,11 +1116,14 @@ namespace TPArch.Core.Project
                 string key = OpeningKey(gap);
                 string kind = type.Kind;
                 double height = type.Height, sill = type.Sill;
+                bool? lintelTop = type.LintelTop, lintelBottom = type.LintelBottom;
                 if (overrides?.FirstOrDefault(o => o.Key == key) is PartnerOpeningOverride own)
                 {
                     kind = own.Kind; // sửa riêng ô này (mini panel "Riêng")
                     height = own.Height;
                     sill = own.Sill;
+                    lintelTop = own.LintelTop;
+                    lintelBottom = own.LintelBottom;
                 }
 
                 if (kind == PartnerOpeningType.Skip)
@@ -1082,6 +1143,8 @@ namespace TPArch.Core.Project
                     Width = hostTo - hostFrom,
                     Height = height,
                     SillHeight = sill,
+                    LintelTop = lintelTop,
+                    LintelBottom = lintelBottom,
                 });
                 placed++;
             }
