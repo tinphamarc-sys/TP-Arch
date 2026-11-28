@@ -1,0 +1,48 @@
+# Tách cấu kiện + mini panel nâng cao trên hình triển khai (spec đang hỏi — 28/11)
+
+Nguồn: người dùng 28/11 (4 ảnh mặt cắt / mặt bằng nền đối tác): "tách riêng từng cấu kiện này ra riêng hết, mỗi cấu kiện có minitab để điều chỉnh nâng cao".
+Theo AGENTS.md "Đầu phiên" 3 (grill-me): hỏi từng câu, ghi lựa chọn vào đây rồi mới code. Liên quan: `partner-base.md`, `room-deploy.md`, AGENTS.md mục 29–32.
+
+## Đã chốt
+
+1. **Block nền đối tác tách 2 block như mô hình** (câu 1 — chọn "2 block như mô hình"): Tường + cột + cửa | Đồ đạc — giống block nhóm của mô hình (TUONG / VATDUNG,
+   ADR-0022). Không tách mỗi cấu kiện một block (nặng).
+2. **Mọi cấu kiện trên mặt cắt phòng có mini panel riêng** (câu 2 — người dùng trả lời nguyên văn): "Tất cả đều có minitab để sửa: Sàn trên, dầm, trần (minitab có thêm chỉnh
+   sửa giúp tạo khe rèm, khe led, trần giật cấp,...), cửa thấy, phần hoàn thiện tường thấy (ốp gạch, sơn, và các loại hoàn thiện tường khác trên thị trường, phát triển thêm
+   công cụ vẽ thêm cho trường hợp hoàn thiện tường có nhiều vật liệu khác nhau và cách bố trí khác nhau, ví dụ như bên dưới ốp gạch cao lên 900, ở trên sơn nước tới trần,...
+   giúp người dùng linh hoạt có thể vẽ nét cad để tool nhận diện cho các trường hợp ốp/sơn hình dạng tự do chẳng hạn), lớp hoàn thiện sàn, tường cắt, cửa cắt (có thêm lựa
+   chọn đà lanh tô trên dưới cửa dùng minitab để tắt mở, mặc định cửa sổ sẽ có đà lanh tô trên và dưới)".
+   - Sửa ở panel = sửa DỮ LIỆU (phòng / tường / cửa / sàn của mô hình hoặc thiết lập nền đối tác) → mọi hình cùng đổi (quy tắc bất biến 5, AGENTS.md mục 32).
+   - Nét sáng khi chọn: theo yêu cầu tối thượng (AGENTS.md mục 32 — nét đứt mảnh, chỉ cấu kiện được bấm).
+
+3. **Chia 3 chặng** (câu 3 — "Theo đề xuất"): C1 tách block nền + mini panel cơ bản cho từng cấu kiện mặt cắt → C2 trần nâng cao (khe rèm, khe LED, giật cấp) → C3 hoàn thiện
+   tường theo vùng (ốp 900 + sơn, vùng tự do vẽ nét CAD). Mỗi chặng xong là dùng được.
+4. **Đà lanh tô dưới cửa sổ dùng chung thiết lập lanh tô** (câu 4 — "Chung với lanh tô"): cùng Cao + Gối của panel Lanh tô bản vẽ; panel cửa cắt có 2 nút bật / tắt Đà trên, Đà dưới
+   cho TỪNG cửa. Mặc định: cửa sổ có cả hai, cửa đi chỉ đà trên.
+
+## Chặng C1 (chờ duyệt)
+
+**C1a — Block nền tách 2 block** (`PartnerBaseReader.EnsureBlock`): `…_NEN_TUONG` (tường, cột + hatch cột, cửa / cửa sổ) và `…_NEN_VATDUNG` (đồ đạc, nét còn lại). Mặt bằng phòng
+chèn cả hai, cùng XCLIP, như block nhóm mô hình (`GroupInsert`). Bấm trong block tường: cửa → panel cửa nền đối tác (đã có), tường → panel tường (C1c).
+
+**C1b — Mặt cắt: mỗi cấu kiện một nguồn riêng** (hiện sàn dự phòng / trần / lớp sàn cùng nguồn "room" → bấm đâu cũng ra panel Phòng): sàn dưới, sàn trên, trần, lớp sàn, tường cắt,
+cửa cắt, cửa thấy, dầm — mỗi loại một nguồn (`DeploySource` kind riêng), bấm vào là panel của loại đó HIỆN NGAY (không qua thông báo "Sửa").
+
+**C1c — Mini panel** (tận dụng panel đã có khi cấu kiện là đối tượng mô hình; nền đối tác / dữ liệu phòng thì panel mới cùng kiểu `QuickPanelWindow`):
+
+| Cấu kiện | Mô hình (có đối tượng BIM) | Nền đối tác / dữ liệu phòng |
+| --- | --- | --- |
+| Sàn trên / dưới | panel Sàn (module Cấu kiện) | panel Sàn: dày sàn (mm) |
+| Dầm | panel Dầm (module Cấu kiện) | (dầm ngầm — chặng N3) |
+| Trần | — | panel Trần: cao trần, kiểu trần (thạch cao khung chìm / không trần), dày từng lớp, ẩn / hiện ty treo |
+| Lớp hoàn thiện sàn | — | panel Lớp sàn: danh sách lớp + dày, thêm / xóa lớp |
+| Tường cắt | panel Tường (module Tường) | panel Tường nền: kiểu tường (vật liệu, hatch, vữa) cho tường suy từ nền |
+| Cửa cắt | panel Cửa + 2 nút Đà trên / Đà dưới | panel Cửa nền đối tác + 2 nút Đà trên / Đà dưới |
+| Cửa thấy | panel Cửa | panel Cửa nền đối tác (đã có) |
+
+Sửa ở panel = sửa dữ liệu → mọi hình vẽ lại (một bước UNDO). Nét sáng theo yêu cầu tối thượng (AGENTS.md mục 32).
+
+## Chưa hỏi (ghi lại để hỏi ở chặng sau)
+- Trần nâng cao: khe rèm / khe LED / giật cấp — kích thước mặc định, vẽ ở đâu (mặt cắt + mặt bằng trần?), mỗi phòng một bộ hay từng cạnh.
+- Hoàn thiện tường: theo từng mặt tường (cạnh phòng) hay cả phòng; vùng ốp / sơn theo cao độ (vd. ốp 900 + sơn tới trần) và vùng tự do vẽ bằng nét CAD (tool nhận diện); thư viện vật
+  liệu hoàn thiện (⚙ Tiêu chuẩn).
