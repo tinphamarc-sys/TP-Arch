@@ -40,6 +40,7 @@ namespace TPArch.Plugin
                 host.AddPaletteHeaderItem(() => new UpdateChip(updates));
                 RibbonBuilder.ScheduleBuild(host);
                 Selection.MixedSelectionWatcher.Start(host);
+                Selection.PanelGlowWatcher.Start(host); // đối tượng đang sửa bằng mini panel sáng nổi (28/11)
                 AcApp.Idle += SyncShortcutsOnce;
 
                 WriteToCommandLine($"\nTP-Arch {host.Version} đã nạp {host.Modules.Count} module. Gõ TPA_PALETTE để mở bảng công cụ.");

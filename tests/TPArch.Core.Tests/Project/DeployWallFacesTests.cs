@@ -75,6 +75,21 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Seen_Edge_Only_Where_First_Visible_Face_Steps()
+        {
+            // Ảnh thử 28/11 ("nét này đúng không"): phòng chữ L nhìn vào góc thụt — (trạm, chiều sâu). Phần gần: mặt tường ở chiều sâu 1000 (trạm 0…2300); phần xa: 3000.
+            // Tường dọc góc thụt (trạm 2100…2300, sâu 1000…3000): mép 2300 = góc phòng (thấy); mép 2100 nằm sau mặt tường gần (không thấy).
+            var room = new List<Vector2> { new Vector2(0, -10), new Vector2(0, 1000), new Vector2(2300, 1000), new Vector2(2300, 3000), new Vector2(5000, 3000), new Vector2(5000, -10) };
+            var near = new List<Vector2> { new Vector2(0, 1000), new Vector2(2300, 1000), new Vector2(2300, 1200), new Vector2(0, 1200) };
+            var side = new List<Vector2> { new Vector2(2100, 1000), new Vector2(2300, 1000), new Vector2(2300, 3000), new Vector2(2100, 3000) };
+            var outlines = new List<IReadOnlyList<Vector2>> { room, near, side };
+
+            Assert.True(RoomDeployRules.SeenEdge(outlines, 2300));
+            Assert.False(RoomDeployRules.SeenEdge(outlines, 2100));
+            Assert.False(RoomDeployRules.SeenEdge(outlines, 1000)); // giữa mặt tường liền
+        }
+
+        [Fact]
         public void Section_Shows_Uncut_Wall_In_Front_As_Visible_Edges()
         {
             var room = new Room { Id = "r1", Number = "P1", Name = "WC", CeilingHeight = 2800 };

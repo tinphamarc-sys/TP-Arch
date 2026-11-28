@@ -91,3 +91,11 @@ ask.Keywords.AddKey("Multiple", "M", "Nhiều góc");
 
 `CommandInvoker.Send("TPA_...")` = `SendStringToExecute` (bất đồng bộ: lệnh chạy SAU khi hàm hiện tại kết thúc).
 Không dùng `SendStringToExecute` để vẽ hình — vẽ bằng API (nhanh, không phụ thuộc OSNAP / Dynamic Input).
+
+## Sáng nổi đối tượng đang sửa (28/11, AI thử trong AutoCAD 2021 — F 1118–1120)
+
+- `SelectionGlow.Refresh(doc, có panel)`: chép đối tượng (`Clone` + `TransformBy` khi nằm trong block), đoạn / cung / tròn → `Polyline` có `ConstantWidth` = VIEWSIZE / SCREENSIZE.Y × 5 điểm ảnh
+  (toạ độ OCS: `Matrix3d.WorldToPlane(normal)`), block / dim bung bằng `Explode` (block cấp ngoài bị XCLIP → khung bao), hatch bỏ; màu 30, `LinetypeId = db.ContinuousLinetype`,
+  `TransientDrawingMode.DirectTopmost` (DirectShortTerm bị hiệu ứng chọn của AutoCAD đè — nét đang chọn không thấy cam), rồi `Core.Application.UpdateScreen()`.
+- Hẹn `Application.Idle` từ TRONG lúc rảnh của bộ khác (panel vừa hiện) → Idle chỉ phát lại khi có thông điệp mới → `PostMessage(MainWindow, WM_NULL)` sau khi hẹn.
+- Khung vẽ: `doc.ViewChanged` (phóng / dời) → dựng lại cho đúng bề dày điểm ảnh; `CommandWillStart` → xóa (không vướng MOVE / grip), `CommandEnded` → hiện lại.

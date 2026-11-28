@@ -4,6 +4,7 @@ using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
+using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 using Xunit;
 
@@ -236,7 +237,8 @@ namespace TPArch.Core.Tests.Project
                 Assert.Equal(WallJustification.Left, w.Justification);
                 Assert.Equal(200, w.Thickness, 6);
                 Assert.Equal("L1", w.LevelId);
-                Assert.False(w.Hatch);
+                Assert.True(w.Hatch); // mặt cắt: tường cắt có hatch gạch (28/11 — "mất hatch")
+                Assert.Equal(ConstructionMaterials.Brick, w.MaterialId);
             });
             var faces = new DeployWallFaces(walls);
             List<Vector2> ccw = Polyline2.SignedArea(room) < 0 ? Enumerable.Reverse(room).ToList() : room;

@@ -1194,6 +1194,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1111 | Phòng có lối đi trống (không có block cửa) chỉ một nét tường hở | Tool chỉ khép đúng chỗ hở cần thiết để phòng kín; vùng sai thì vẫn bấm G để bấm góc |
 | 1112 | Triển khai phòng trên file đối tác, tới câu hỏi "Mẫu cửa …": rê chuột vào bản vẽ, bấm ↓ (hoặc bấm chuột phải) để mở menu cạnh con trỏ → bấm "S Cửa sổ" | Tool nhận ngay, hỏi "Cao ô cửa (mm) <1400>" (không còn ⚠ hỏi lại); dòng lệnh hiện `[D Cửa đi/S Cửa sổ/K Không phải cửa]` |
 | 1113 | Vài lệnh khác có từ khóa (vẽ tường: Cung / Đóng; F1 bo góc: R Bán kính; dầm: T Trục; đặt cửa: K Khoảng cách) — bấm mục trong menu cạnh con trỏ, rồi thử gõ chữ tắt | Bấm menu và gõ chữ đều chọn đúng mục |
+| 1114 | Triển khai phòng (nền đối tác hoặc mô hình) có cửa đi + cửa sổ nhìn thấy trên mặt cắt; bấm nét ô cửa | Ô cửa là MỘT polyline kín (Properties: Polyline, Closed = Yes); cánh mở là một polyline gãy nét khuất; cửa sổ KHÔNG còn nét bậu bên dưới |
+| 1115 | Mặt cắt (bộ mô hình, block mặt cắt): grip kéo cạnh phải ô cửa sổ sang 100 rồi ⟳ / Cho khớp | Tool đọc được ô cửa rộng thêm 100 (như trước khi đổi sang polyline) |
+| 1116 | File đối tác: triển khai phòng, xem mặt cắt có tường bị cắt hai bên | Tường cắt có hatch gạch (ANSI31) |
+| 1117 | File đối tác phòng chữ L (mặt cắt D ảnh 28/11): xem nét đứng cạnh cửa D1 | Không còn nét từ mép cửa D1 kéo lên trần; chỉ còn nét góc phòng (cách mép cửa 200) |
+| 1118 | Bấm chọn một đối tượng của tool có mini panel (tường, cửa, ký hiệu cos, khung tên…) | Mini panel hiện + đối tượng có nét CAM dày đè lên, nhìn rõ; Esc / bấm ra ngoài → panel ẩn, hết nét cam |
+| 1119 | Bấm ô cửa trên mặt cắt triển khai của file đối tác | Chỉ ô cửa đó (khung + cánh + mã cửa, ở mọi hình) sáng cam — không sáng cả bộ; đổi Cao / Loại trên panel → nét cam theo hình mới |
+| 1120 | Đang có nét cam: lăn chuột phóng / thu, rồi MOVE / grip đối tượng | Nét cam dày đều theo màn hình; lúc MOVE / grip nét cam tắt, xong lệnh hiện lại đúng chỗ mới; Ctrl+Z bình thường (nét cam không tạo bước UNDO) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

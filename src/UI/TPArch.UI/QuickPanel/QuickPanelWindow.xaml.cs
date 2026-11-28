@@ -48,8 +48,12 @@ namespace TPArch.UI.QuickPanel
                 }
 
                 PublishContext();
+                VisibilityChanged?.Invoke(this, EventArgs.Empty);
             };
         }
+
+        /// <summary>Một mini panel vừa hiện / ẩn (sender = bảng đó) — Host làm mới nét sáng đối tượng đang sửa (28/11).</summary>
+        public static event EventHandler? VisibilityChanged;
 
         private void OnMixChanged(object? sender, EventArgs e)
         {

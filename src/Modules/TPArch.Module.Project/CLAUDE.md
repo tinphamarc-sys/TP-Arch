@@ -220,3 +220,4 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
   `SelectSource` bỏ qua cửa `nen:o:` (không có cấu kiện trong bản vẽ). Ghi thiết lập + vẽ lại mọi bộ nền đối tác: `SavePartnerAndRedraw`.
 - Khe tự khép (28/11): `PartnerBaseReader` gom block mọi layer (trừ cột / layer bỏ qua, cỡ ≤ 4500) vào `PartnerOutline.Blocks`; Core `PartnerRooms.AutoGaps` (block phủ khe → ô cửa,
   xuyên hai mặt → khép, khe trống chỉ khi vùng còn hở — `FindRoom`). Khung block đo một lần mỗi định nghĩa (`_boxes`).
+- Mặt cắt 28/11: nét cửa = `DeployPolyline` (Role + `Measures` từng cạnh → `ReadSectionBack` đọc Polyline qua `SectionMeasures.PolylineReadings`); nét thấy lọc `RoomDeployRules.SeenEdge`. Sáng nổi đối tượng mini panel (AGENTS.md mục 32): Host `PanelGlowWatcher` tự sáng vùng chọn; thứ nằm trong block → `SelectionGlow.Focus` (mẫu `RoomDeployWatcher.GlowSource`, gỡ bằng `ClearFocus` khi panel ẩn).

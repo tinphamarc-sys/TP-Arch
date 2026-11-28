@@ -42,6 +42,14 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   Cad `PromptKeywords.AddKey`, 95 từ khóa / 25 file (mọi module), AGENTS.md mục 21 + cheatsheet. Bấm thử lại: được, tool hỏi tiếp mẫu cửa sổ tường trái (D2b_acd) — cửa sổ
   ở layer chưa chỉ đã được nhận (bản khe tự khép). Build 2021 + 2025. F 1112–1113.
 
+- Lượt 11 (28/11, ảnh mặt cắt D: "nét này đúng không", "các nét cửa yêu cầu là pline liền mạch / kín", "cửa sổ không cần nét này", "mất hatch" + "khi chọn các đối tượng để hiệu
+  chỉnh với minitab thì các đối tượng đó phải hilight nổi bật lên"): gốc — tường ngầm `Hatch = false`; `DrawOpening` vẽ 4 nét rời + hình chữ nhật bậu; nét thấy lấy mép mọi tường
+  trong tầm (không xét che khuất — mặt sau tường ngang 200 ở góc thụt phòng chữ L). Sửa: `AddShape` (polyline + `Measures` từng cạnh, `SectionMeasures.PolylineReadings`, đọc ngược
+  trong `ReadSectionBack`), bỏ bậu, `RoomDeployRules.SeenEdge`, `ConstructionMaterials.Brick`. Sáng nổi: Core `GlowRules`, Cad `SelectionGlow` (Focus / Refresh / Clear), Host
+  `PanelGlowWatcher` (QuickPanelWindow.VisibilityChanged, ViewChanged, Command*), `RoomDeployWatcher.GlowSource` (cửa nền đối tác, lanh tô). AI thử AutoCAD 2021 bằng COM + PostMessage
+  (không đụng màn hình người dùng): mặt cắt D hết nét thừa, cửa polyline kín, hatch; bấm D1 → cam ngay (DirectTopmost + UpdateScreen + WM_NULL — 3 lỗi đo được lúc thử), Esc tắt.
+  Chưa thử: sửa trên panel (WPF không nhận cú bấm ảo), AutoCAD 2025. Test 1563 xanh, build 2021 + 2025. F 1114–1120.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

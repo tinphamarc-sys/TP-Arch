@@ -62,15 +62,18 @@ namespace TPArch.Core.Tests.Project
         {
             RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy());
             return drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind)
-                .Single(v => v.Lines.Any(l => l.Measure.StartsWith(SectionMeasures.Opening(input.Openings.Single(o => o.Code == "S1").OpeningId), StringComparison.Ordinal)));
+                .Single(v => v.Polylines.Any(p => p.MeasureKey.StartsWith(SectionMeasures.Opening(input.Openings.Single(o => o.Code == "S1").OpeningId), StringComparison.Ordinal)));
         }
 
         private static List<SectionReading> Readings(RoomViewDrawing view, Func<string, double, double>? edit = null) =>
             view.Lines.Where(l => l.Measure.Length > 0).Select(l =>
             {
                 Assert.True(SectionMeasures.TryParse(l.Measure, out string target, out double value));
-                return new SectionReading(target, value, edit?.Invoke(target, value) ?? value);
-            }).ToList();
+                return (Target: target, Value: value);
+            })
+            .Concat(view.Polylines.Where(p => p.MeasureKey.Length > 0)
+                .SelectMany(p => SectionMeasures.PolylineReadings(p.MeasureKey, p.Points, p.Closed).Select(r => (r.Target, Value: r.Expected))))
+            .Select(x => new SectionReading(x.Target, x.Value, edit?.Invoke(x.Target, x.Value) ?? x.Value)).ToList();
 
         [Fact]
         public void Measure_Format_Parse_And_Split_Round_Trip()
@@ -106,6 +109,24 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2800, Readings(view).Single(r => r.Target == SectionMeasures.Ceiling).Expected, 3);
             Assert.Equal(900, Readings(view).Single(r => r.Target == window + ":bottom").Expected, 3); // Y = bậu (cos sàn hoàn thiện = 0)
             Assert.NotNull(view.Mapping);
+        }
+
+        [Fact]
+        public void Polyline_Readings_Follow_Each_Edge_And_Skip_Redrawn_Shapes()
+        {
+            // Ô cửa = polyline kín (28/11): grip đỉnh phải-trên (1000, 900) → (1100, 950): cạnh phải đọc X = 1100, cạnh trên đọc Y = 950; cạnh không đo (rỗng) bỏ qua.
+            string key = string.Join("|", SectionMeasures.Format("opening:o1:bottom", 0), SectionMeasures.Format("opening:o1:right", 1000),
+                SectionMeasures.Format("opening:o1:top", 900), string.Empty);
+            var moved = new List<Vector2> { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1100, 950), new Vector2(0, 900) };
+
+            List<SectionReading> readings = SectionMeasures.PolylineReadings(key, moved, true);
+
+            Assert.Equal(3, readings.Count);
+            Assert.Equal(0, readings.Single(r => r.Target == "opening:o1:bottom").Actual, 6);
+            Assert.Equal(1100, readings.Single(r => r.Target == "opening:o1:right").Actual, 6);
+            Assert.Equal(950, readings.Single(r => r.Target == "opening:o1:top").Actual, 6);
+            Assert.Empty(SectionMeasures.PolylineReadings(key, moved.Take(3).ToList(), true)); // đối tác vẽ lại hình (ít đỉnh hơn) → không đoán
+            Assert.Empty(SectionMeasures.PolylineReadings(string.Empty, moved, true));
         }
 
         [Fact]

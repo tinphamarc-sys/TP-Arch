@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Selection;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -842,6 +843,7 @@ namespace TPArch.Module.Project.Services
             if (ids.Length != 1)
             {
                 panel.Hide();
+                SelectionGlow.ClearFocus(doc, LintelGlow);
                 return;
             }
 
@@ -862,10 +864,12 @@ namespace TPArch.Module.Project.Services
             if (lintel is null)
             {
                 panel.Hide();
+                SelectionGlow.ClearFocus(doc, LintelGlow);
                 return;
             }
 
             panel.ShowEdit(doc, lintel.Enabled, lintel.Height, lintel.Bearing, "Mọi lanh tô của bản vẽ");
+            GlowSource(doc, LintelGlow, RoomDeployRules.LintelSourceKind, null); // panel sửa MỌI lanh tô → mọi lanh tô sáng (28/11)
         }
 
         /// <summary>
@@ -891,10 +895,12 @@ namespace TPArch.Module.Project.Services
             if (ids.Length != 1)
             {
                 panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartnerOpeningGlow);
                 return;
             }
 
             Database db = doc.Database;
+            string pickedId = string.Empty;
             (string Key, string Block, PartnerOpeningState State)? found = doc.ReadOnly(tr =>
             {
                 if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || source.Kind != "opening"
@@ -904,6 +910,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
+                pickedId = source.Id;
                 return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block)
                     ? (key, block, PartnerOpeningEdits.Current(partner, key, block))
                     : ((string, string, PartnerOpeningState)?)null;
@@ -912,10 +919,72 @@ namespace TPArch.Module.Project.Services
             if (!(found is (string Key, string Block, PartnerOpeningState State) hit))
             {
                 panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartnerOpeningGlow);
                 return;
             }
 
             panel.ShowEdit(doc, hit.Key, hit.Block, hit.State);
+            GlowSource(doc, PartnerOpeningGlow, "opening", pickedId); // đúng ô cửa đang sửa sáng nổi, không cả block mặt cắt (28/11)
+        }
+
+        private const string LintelGlow = "deploy.lintel";
+
+        private const string PartnerOpeningGlow = "deploy.partner-opening";
+
+        /// <summary>
+        /// Sáng nổi mọi nét triển khai mang nguồn (<paramref name="kind"/>, <paramref name="id"/>; id null = mọi id của loại đó) — nét rời trong Model lẫn nét trong block mặt cắt
+        /// (biến đổi theo bản chèn) — khi mini panel của nó đang hiện (người dùng 28/11). Danh sách nét nhớ lại tới khi một nét bị xóa (vẽ lại) thì quét lại; chỉ đọc.
+        /// </summary>
+        private static void GlowSource(Document doc, string owner, string kind, string? id)
+        {
+            List<(ObjectId Id, Matrix3d Transform)>? cache = null;
+            Database db = doc.Database;
+            SelectionGlow.Focus(doc, owner, tr =>
+            {
+                if (cache != null && cache.All(c => !c.Id.IsErased))
+                {
+                    return cache;
+                }
+
+                cache = new List<(ObjectId Id, Matrix3d Transform)>();
+                bool Match(DeployTag tag) => tag.SourceKind == kind && (id is null || tag.SourceId == id);
+                var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+                var blocks = new Dictionary<ObjectId, List<ObjectId>>(); // định nghĩa block mặt cắt → nét khớp (nhiều bản chèn dùng chung)
+                foreach (ObjectId entityId in model)
+                {
+                    if (!(tr.GetObject(entityId, OpenMode.ForRead) is Entity entity) || !(DeployRepresentation.Read(entity) is DeployTag tag))
+                    {
+                        continue;
+                    }
+
+                    if (Match(tag))
+                    {
+                        cache.Add((entityId, Matrix3d.Identity));
+                    }
+                    else if (tag.SourceKind == ViewRenderer.GroupSourceKind && entity is BlockReference insert)
+                    {
+                        if (!blocks.TryGetValue(insert.BlockTableRecord, out List<ObjectId>? inner))
+                        {
+                            inner = new List<ObjectId>();
+                            foreach (ObjectId childId in (BlockTableRecord)tr.GetObject(insert.BlockTableRecord, OpenMode.ForRead))
+                            {
+                                if (!childId.IsErased && tr.GetObject(childId, OpenMode.ForRead) is Entity child && DeployRepresentation.Read(child) is DeployTag childTag && Match(childTag))
+                                {
+                                    inner.Add(childId);
+                                }
+                            }
+
+                            blocks[insert.BlockTableRecord] = inner;
+                        }
+
+                        Matrix3d transform = insert.BlockTransform;
+                        cache.AddRange(inner.Select(c => (c, transform)));
+                    }
+                }
+
+                return cache;
+            });
         }
 
         private static string PickLabel(string kind) => kind switch

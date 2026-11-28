@@ -133,6 +133,21 @@ namespace TPArch.Core.Project
 
         /// <summary>Kiểu nét / tỉ lệ nét / layer / màu riêng (nét đứt bao phòng — V4b); null = theo loại nét <see cref="Kind"/>.</summary>
         public DeployLineStyle? Line { get; set; }
+
+        /// <summary>Vai trò layer riêng (như <see cref="DeployLine.Role"/> — nét cửa → <see cref="DeployLayers.Door"/>); rỗng = theo <see cref="Kind"/>.</summary>
+        public string Role { get; set; } = string.Empty;
+
+        /// <summary>Vai trò dùng để chọn layer: <see cref="Role"/> hoặc tên <see cref="Kind"/>.</summary>
+        public string LayerRole => Role.Length > 0 ? Role : Kind.ToString();
+
+        /// <summary>
+        /// Nét đo được theo từng đoạn (đoạn i = đỉnh i → i + 1, như <see cref="DeployLine.Measure"/>; rỗng = đoạn không đo) — ô cửa mặt cắt là MỘT polyline kín (28/11: "các nét
+        /// cửa yêu cầu là pline liền mạch / kín") mà grip từng cạnh vẫn đọc ngược được (<see cref="SectionMeasures.PolylineReadings"/>). Rỗng cả danh sách = không đo.
+        /// </summary>
+        public List<string> Measures { get; } = new List<string>();
+
+        /// <summary>Khóa đo gộp của <see cref="Measures"/> ("a|b|c|d"); rỗng = không đoạn nào đo.</summary>
+        public string MeasureKey => Measures.Any(m => m.Length > 0) ? string.Join(SectionMeasures.PolylineSeparator.ToString(), Measures) : string.Empty;
     }
 
     /// <summary>
@@ -2357,7 +2372,7 @@ namespace TPArch.Core.Project
                     }
                     else
                     {
-                        AddRectRole(view, shape, kind, source, DeployLayers.Door);
+                        AddShape(view, shape, true, kind, source, DeployLayers.Door); // khung / khuôn / cánh = polyline kín (28/11)
                     }
                 }
 
@@ -2374,6 +2389,15 @@ namespace TPArch.Core.Project
 
             // Tường KHÔNG bị cắt đứng trong tầm nhìn (giữa đường cắt và mặt tường đối diện: tường ngắn cạnh cửa, tường ngăn, mép tường nhô) → hai mép đứng = nét thấy
             // (ảnh thử 27/11: "mặt cắt không có nét thấy của tường"). Tường đối diện chạy hết bề rộng phòng → mép nằm sau tường cắt, không vẽ.
+            // Chỉ vẽ mép THẤY được (28/11 — ảnh thử "nét này đúng không": phòng chữ L, mặt sau tường ngang bị tường gần hơn che vẫn vẽ): mặt nhìn thấy đầu tiên hai bên mép phải
+            // khác chiều sâu (<see cref="SeenEdge"/>) — mép nằm sau mặt tường khác thì bỏ.
+            var sightLines = new List<List<Vector2>> { analysis.Points.Select(p => new Vector2((p - linePoint).Dot(u), (p - linePoint).Dot(n))).ToList() };
+            foreach (Wall wall in input.Walls.Where(w => SameLevel(room, w)))
+            {
+                sightLines.AddRange(SectionSolids.FromWallFinished(wall).Where(s => s.Footprint.Count >= 3)
+                    .Select(s => s.Footprint.Select(p => new Vector2((p - linePoint).Dot(u), (p - linePoint).Dot(n))).ToList()));
+            }
+
             foreach (Wall wall in input.Walls.Where(w => SameLevel(room, w)))
             {
                 double wy0 = Math.Max(0, Y(wall.BaseElevation));
@@ -2398,7 +2422,7 @@ namespace TPArch.Core.Project
 
                 foreach (double s in new[] { sMin, sMax })
                 {
-                    if (s > rlo + SectionCutter.Tol && s < rhi - SectionCutter.Tol)
+                    if (s > rlo + SectionCutter.Tol && s < rhi - SectionCutter.Tol && SeenEdge(sightLines, s))
                     {
                         view.Lines.Add(new DeployLine(new Segment2(new Vector2(X(s), wy0), new Vector2(X(s), wy1)), DeployStroke.Visible, new DeploySource(SolidKinds.Wall, wall.Id)));
                     }
@@ -3226,14 +3250,17 @@ namespace TPArch.Core.Project
             }
         }
 
-        /// <summary>Cửa / cửa sổ trên mặt tường nhìn thấy: ô (nét nhìn thấy), khuôn (nếu có bề rộng khuôn), cánh mở (nét khuất về phía bản lề), bậu, lanh tô.</summary>
+        /// <summary>
+        /// Cửa / cửa sổ trên mặt tường nhìn thấy: ô (nét nhìn thấy), khuôn (nếu có bề rộng khuôn), cánh mở (nét khuất về phía bản lề). Mỗi phần là MỘT polyline liền mạch — ô cửa,
+        /// khuôn cửa sổ kín; khuôn cửa đi hở đáy; cánh mở gãy một lần (người dùng 28/11: "các nét cửa yêu cầu là pline liền mạch / kín"). Không vẽ bậu cửa sổ (28/11: "cửa sổ không
+        /// cần nét này"), không lanh tô.
+        /// </summary>
         private static void DrawOpening(RoomViewDrawing view, RoomDeployInput input, RoomOpening opening, double left, double right, double bottom, double top, bool aLeft,
             double t, bool sidesTrue = true, bool topTrue = true)
         {
             var source = new DeploySource("opening", opening.OpeningId);
-            int first = view.Lines.Count;
-            AddRect(view, Rect(left, bottom, right, top), DeployStroke.Visible, source, SectionMeasures.Opening(opening.OpeningId), left: sidesTrue, right: sidesTrue,
-                top: topTrue);
+            AddShape(view, Rect(left, bottom, right, top), true, DeployStroke.Visible, source, DeployLayers.Door, SectionMeasures.Opening(opening.OpeningId),
+                new[] { true, sidesTrue, topTrue, sidesTrue });
             double f = opening.FrameWidth;
             double il = left;
             double ir = right;
@@ -3245,40 +3272,91 @@ namespace TPArch.Core.Project
                 ir = right - f;
                 it = top - f;
                 ib = opening.IsWindow ? bottom + f : bottom;
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(il, ib), new Vector2(il, it)), DeployStroke.Thin, source));
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(ir, ib), new Vector2(ir, it)), DeployStroke.Thin, source));
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(il, it), new Vector2(ir, it)), DeployStroke.Thin, source));
-                if (opening.IsWindow)
-                {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(il, ib), new Vector2(ir, ib)), DeployStroke.Thin, source));
-                }
+                AddShape(view, opening.IsWindow
+                    ? Rect(il, ib, ir, it)
+                    : new List<Vector2> { new Vector2(il, ib), new Vector2(il, it), new Vector2(ir, it), new Vector2(ir, ib) }, opening.IsWindow, DeployStroke.Thin, source,
+                    DeployLayers.Door);
             }
 
-            // Cánh mở (quy ước mặt đứng): hai nét khuất từ mép tự do (trên / dưới) về giữa mép bản lề.
+            // Cánh mở (quy ước mặt đứng): nét khuất từ mép tự do dưới → giữa mép bản lề → mép tự do trên; giữ layer nét khuất.
             bool hingeAtA = opening.Hinge != OpeningHinge.End;
             bool hingeLeft = hingeAtA == aLeft;
             double hx = hingeLeft ? il : ir;
             double fx = hingeLeft ? ir : il;
             double my = (ib + it) / 2;
-            view.Lines.Add(new DeployLine(new Segment2(new Vector2(fx, ib), new Vector2(hx, my)), DeployStroke.Hidden, source));
-            view.Lines.Add(new DeployLine(new Segment2(new Vector2(fx, it), new Vector2(hx, my)), DeployStroke.Hidden, source));
+            AddShape(view, new List<Vector2> { new Vector2(fx, ib), new Vector2(hx, my), new Vector2(fx, it) }, false, DeployStroke.Hidden, source, string.Empty);
 
-            if (opening.IsWindow)
+            // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
+        }
+
+        /// <summary>
+        /// Mép đứng ở trạm <paramref name="station"/> có THẤY được trên mặt cắt không (28/11): nhìn thẳng từ đường cắt (chiều sâu 0) vào, mặt gặp đầu tiên ngay bên trái và ngay bên
+        /// phải mép (lệch ±2 mm) phải khác chiều sâu (> 5 mm) — có bậc thật (góc phòng thụt, đầu tường ngắn). Mép nằm sau một mặt tường liền (mặt sau tường ngang bị tường gần hơn
+        /// che) → hai bên cùng gặp mặt đó → không vẽ. <paramref name="outlines"/> = biên phòng + vết tường, toạ độ (trạm, chiều sâu).
+        /// </summary>
+        public static bool SeenEdge(IReadOnlyList<IReadOnlyList<Vector2>> outlines, double station)
+        {
+            double left = FirstFace(outlines, station - 2);
+            double right = FirstFace(outlines, station + 2);
+            if (double.IsPositiveInfinity(left) && double.IsPositiveInfinity(right))
             {
-                double sill = Math.Min(50, Math.Max(20, t * 0.2));
-                AddRect(view, Rect(left - sill, bottom - sill, right + sill, bottom), DeployStroke.Thin, source);
+                return false;
             }
 
-            // Nét cửa lên layer cửa (A_Door and Window — 24/11 "Layer chưa đúng theo thiết lập"); nét khuất (cánh mở) giữ layer nét khuất.
-            for (int i = first; i < view.Lines.Count; i++)
+            return double.IsPositiveInfinity(left) || double.IsPositiveInfinity(right) || Math.Abs(left - right) > 5;
+        }
+
+        /// <summary>Chiều sâu mặt gặp đầu tiên (&gt; 1 mm) khi nhìn thẳng ở trạm <paramref name="station"/>; không gặp → +∞.</summary>
+        private static double FirstFace(IReadOnlyList<IReadOnlyList<Vector2>> outlines, double station)
+        {
+            double best = double.PositiveInfinity;
+            foreach (IReadOnlyList<Vector2> outline in outlines ?? Array.Empty<IReadOnlyList<Vector2>>())
             {
-                if (view.Lines[i].Kind != DeployStroke.Hidden)
+                for (int i = 0; i < outline.Count; i++)
                 {
-                    view.Lines[i].Role = DeployLayers.Door;
+                    Vector2 a = outline[i];
+                    Vector2 b = outline[(i + 1) % outline.Count];
+                    if ((a.X - station) * (b.X - station) > 0 || Math.Abs(b.X - a.X) < 1e-9)
+                    {
+                        continue; // cạnh không cắt đường nhìn (hoặc song song — mép của nó tính ở cạnh kề)
+                    }
+
+                    double depth = a.Y + ((b.Y - a.Y) * (station - a.X) / (b.X - a.X));
+                    if (depth > 1 && depth < best)
+                    {
+                        best = depth;
+                    }
                 }
             }
 
-            // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
+            return best;
+        }
+
+        /// <summary>
+        /// Một polyline (thẳng) liền mạch của hình: đỉnh <paramref name="points"/>, kín hay hở, vai trò layer. <paramref name="measure"/> ≠ null → hình chữ nhật đo được như
+        /// <see cref="AddRect(RoomViewDrawing, List{Vector2}, DeployStroke, DeploySource, string?, bool, bool, bool, bool)"/>: cạnh dưới → phải → trên → trái, cạnh nào bật trong
+        /// <paramref name="measured"/> mang khóa "&lt;measure&gt;:bottom|right|top|left@toạ độ" (B5).
+        /// </summary>
+        private static DeployPolyline AddShape(RoomViewDrawing view, List<Vector2> points, bool closed, DeployStroke kind, DeploySource source, string role,
+            string? measure = null, bool[]? measured = null)
+        {
+            var shape = new DeployPolyline { Closed = closed, Kind = kind, Source = source, Role = role ?? string.Empty };
+            shape.Points.AddRange(points);
+            shape.Bulges.AddRange(points.Select(_ => 0.0));
+            if (measure != null && closed && points.Count == 4)
+            {
+                string[] names = { SectionMeasures.Bottom, SectionMeasures.Right, SectionMeasures.Top, SectionMeasures.Left };
+                for (int i = 0; i < 4; i++)
+                {
+                    bool horizontal = i == 0 || i == 2;
+                    shape.Measures.Add(measured is null || (i < measured.Length && measured[i])
+                        ? SectionMeasures.Format(measure + ":" + names[i], horizontal ? points[i].Y : points[i].X)
+                        : string.Empty);
+                }
+            }
+
+            view.Polylines.Add(shape);
+            return shape;
         }
 
         private static IEnumerable<ConstructionLayer> FloorLayers(Room room) =>

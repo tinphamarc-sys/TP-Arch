@@ -290,7 +290,7 @@ namespace TPArch.Module.Project.Services
 
                 foreach (DeployPolyline polyline in view.Polylines.Where(SectionBlockRules.InBlock))
                 {
-                    Tag(Styled(Stroke(record, Poly(polyline, o), polyline.Kind, scale), polyline), polyline.Kind.ToString(), polyline.Source, string.Empty);
+                    Tag(Styled(Stroke(record, Poly(polyline, o), polyline.Kind, scale, polyline.LayerRole), polyline), polyline.Kind.ToString(), polyline.Source, polyline.MeasureKey); // nét cửa = polyline đo được (28/11)
                 }
             }
             finally
@@ -321,6 +321,25 @@ namespace TPArch.Module.Project.Services
             Vector2 origin = data.Origin;
             foreach (ObjectId id in (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead))
             {
+                if (!id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is Polyline shape && DeployRepresentation.Read(shape) is DeployTag shapeTag)
+                {
+                    // Ô cửa = polyline kín đo được từng cạnh (28/11): đỉnh (toạ độ block + gốc = toạ độ hình) → đọc theo cạnh.
+                    int m = shapeTag.Key.IndexOf("/M/", StringComparison.Ordinal);
+                    if (m >= 0)
+                    {
+                        var points = new List<Vector2>();
+                        for (int i = 0; i < shape.NumberOfVertices; i++)
+                        {
+                            Autodesk.AutoCAD.Geometry.Point2d p = shape.GetPoint2dAt(i);
+                            points.Add(new Vector2(p.X + origin.X, p.Y + origin.Y));
+                        }
+
+                        readings.AddRange(SectionMeasures.PolylineReadings(shapeTag.Key.Substring(m + 3), points, shape.Closed));
+                    }
+
+                    continue;
+                }
+
                 if (id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead) is Line line) || !(DeployRepresentation.Read(line) is DeployTag tag))
                 {
                     continue;

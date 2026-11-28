@@ -909,6 +909,13 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   gấp đôi; UNDO 1 về như cũ; ⟳ (vẽ lại tường / cấu kiện / phòng) giữ 1:100. Chưa thử: chữ sàn, đổi khi đang mở Layout (bộ đọc cột / dầm / sàn / phòng chỉ quét không gian
   hiện hành — như ⟳).
 
+## Ghi chú ảnh thử 28/11 (sửa lỗi — không hỏi)
+
+- Nét cửa trên mặt cắt = polyline liền mạch: ô cửa kín (đo được từng cạnh — `DeployPolyline.Measures`, đọc ngược `SectionMeasures.PolylineReadings`), khuôn / khung kín, cánh mở gãy một
+  lần; nét kính khi tường cắt qua cửa sổ vẫn là một nét. Không vẽ bậu cửa sổ. Polyline mang `Role` (layer cửa) như nét rời.
+- Nét thấy của tường không bị cắt: chỉ vẽ mép THẤY được (`RoomDeployRules.SeenEdge` — mặt nhìn thấy đầu tiên hai bên mép khác chiều sâu > 5 mm); mép nằm sau mặt tường khác bỏ.
+- Dấu nguồn `|pline2811` → bộ cũ vẽ lại một lần.
+
 ## Ghi chú ảnh thử 27/11 (sửa lỗi — không hỏi)
 
 Người dùng: "trích đoạn vệ sinh nét border không cách đều tường chuẩn; mặt cắt chưa chuẩn ở lần bấm triển khai phòng đầu tiên — trục cắt cắt qua cửa nhưng mặt cắt không

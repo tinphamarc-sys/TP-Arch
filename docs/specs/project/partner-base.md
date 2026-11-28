@@ -150,6 +150,17 @@ vượt khung bao ban đầu quá 1,5 m).
   của tool: tên hiện "chữ tắt + tên" (`[D Cửa đi/S Cửa sổ/K Không phải cửa]`) qua `PromptKeywords.AddKey` (AGENTS.md mục 21) — 95 từ khóa / 25 file; từ khóa nhiều chữ cũ
   (Tang, Moi, Banle…) thành một chữ (T, M, B…), gõ chữ đầu như trước vẫn được. AI thử: bấm "S Cửa sổ" → hỏi "Cao ô cửa <1400>", rồi hỏi tiếp mẫu cửa sổ tường trái D2b_acd.
 
+## Ảnh thử 28/11 — mặt cắt D (sửa lỗi, không hỏi)
+
+- "mất hatch": tường suy từ phòng (`nen:…`) nay `Hatch = true`, vật liệu `ConstructionMaterials.Brick` ("brick-fired" — tường gạch ANSI31; bản vẽ có vật liệu cùng mã ở ⚙ Tiêu
+  chuẩn thì theo bản vẽ). Mặt bằng vẫn là bản chèn nền đối tác (hatch tường chỉ xem trước).
+- "cửa sổ không cần nét này": bỏ bậu cửa sổ trên tường nhìn thấy (mọi bộ triển khai, không riêng nền đối tác).
+- "các nét cửa yêu cầu là pline liền mạch / kín": ô cửa, khung / khuôn cắt = polyline kín; khuôn cửa đi trên tường thấy = polyline hở đáy; cánh mở = polyline gãy (nét khuất).
+  Ô cửa vẫn đọc ngược được khi grip (`DeployPolyline.Measures` — mỗi cạnh một khóa, `SectionMeasures.PolylineReadings`).
+- "nét này đúng không": KHÔNG đúng — nét kéo từ mép cửa D1 lên trần là mặt sau tường ngang (tường ngầm dày 200 ra ngoài phòng) bị tường gần hơn che. Nét thấy chỉ vẽ ở mép mà mặt
+  nhìn thấy hai bên khác chiều sâu (`RoomDeployRules.SeenEdge`); nét góc thụt của phòng chữ L (cách mép cửa 200) giữ. AI thử trên bản chép file đối tác: hết nét thừa, còn nét góc.
+- Đối tượng đang sửa bằng mini panel sáng nổi (AGENTS.md mục 32): bấm cửa nền đối tác trên mặt cắt → ô cửa + cánh + mã cửa ở mọi hình sáng cam (`GlowSource`).
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

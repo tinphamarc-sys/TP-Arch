@@ -5,6 +5,7 @@ using System.Runtime.Serialization;
 using TPArch.Core.Components;
 using TPArch.Core.Geometry;
 using TPArch.Core.Persistence;
+using TPArch.Core.Settings;
 using TPArch.Core.Walls;
 
 namespace TPArch.Core.Project
@@ -1205,7 +1206,7 @@ namespace TPArch.Core.Project
 
         /// <summary>
         /// Tường suy từ phòng (tường "ngầm" — không vẽ lên nền đối tác): mỗi cạnh một tường thẳng, đường vẽ = cạnh phòng (mặt trong), thân phía ngoài, bề dày đo bằng
-        /// <see cref="Thickness"/> (không đo được mà có nét tường dọc cạnh → <paramref name="fallback"/>; cạnh hở không có nét tường → không có tường), không trát, không hatch, không nối. Mã tường cố định theo phòng + số cạnh (vẽ lại ổn định).
+        /// <see cref="Thickness"/> (không đo được mà có nét tường dọc cạnh → <paramref name="fallback"/>; cạnh hở không có nét tường → không có tường), không trát, hatch gạch (mặt cắt), không nối. Mã tường cố định theo phòng + số cạnh (vẽ lại ổn định).
         /// </summary>
         public static List<Wall> Walls(string roomId, IReadOnlyList<Vector2> boundary, IReadOnlyList<Segment2> walls, double fallback, string levelId)
         {
@@ -1237,7 +1238,9 @@ namespace TPArch.Core.Project
                     Name = "NEN",
                     Thickness = thickness.Value,
                     Justification = WallJustification.Left, // đường vẽ = mép trái = mặt trong phòng; ngược chiều kim → thân bên phải = ngoài phòng
-                    Hatch = false,
+                    // Mặt cắt: tường cắt hatch gạch (28/11 — "mất hatch"; vật liệu cùng mã ở ⚙ Tiêu chuẩn thì theo bản vẽ). Mặt bằng = bản chèn nền đối tác, hatch tường chỉ xem trước.
+                    Hatch = true,
+                    MaterialId = ConstructionMaterials.Brick,
                     NoJoin = true,
                     LevelId = levelId ?? string.Empty,
                     Path = new List<WallVertex> { new WallVertex(a.X, a.Y), new WallVertex(b.X, b.Y) },

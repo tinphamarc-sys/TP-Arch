@@ -178,7 +178,8 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
    Ghi chú vật liệu hoàn thiện trên mặt cắt = Leader (đầu chấm, layer ký hiệu) + chữ một dòng (layer chữ) như ký hiệu trích đoạn, chữ RA NGOÀI viền theo phía gần điểm chỉ (trái ngoài dim đứng, phải ngoài cos), đầu ngoài thẳng cột; người dùng dời tự do,
    tool giữ điểm bắt (đầu chấm theo cấu kiện) nhưng không kéo chữ về (25/11, spec room-deploy câu 17). Leader như ký hiệu trích đoạn: chữ NẰM TRÊN vai, trần / sàn móc vuông góc,
    tường thấy móc thẳng. **Dim ĐỦ 4 PHÍA** cho mặt bằng phòng lẫn mặt cắt (25/11); ô cửa của mô hình = ô HOÀN THIỆN (vữa bọc nằm ngoài, dim bậu / cao cửa = số của cửa);
-   thứ tự nét chồng: vữa → gạch → bê tông (vẽ sau nằm trên); tường không có dầm bên trên vẽ tới đáy sàn (chỉ hình cắt); tường thấy không vẽ lanh tô nét đứt (spec câu 18). Không ghi cos trần, không dim đáy dầm; má ô cửa sau mặt cắt = nét thấy (spec câu 20).
+   thứ tự nét chồng: vữa → gạch → bê tông (vẽ sau nằm trên); tường không có dầm bên trên vẽ tới đáy sàn (chỉ hình cắt); tường thấy không vẽ lanh tô nét đứt (spec câu 18). Không ghi cos trần, không dim đáy dầm; má ô cửa sau mặt cắt = nét thấy (spec câu 20). Nét cửa trên mặt cắt = POLYLINE liền mạch (ô cửa / khung kín, cánh mở gãy một lần — 28/11:
+   "các nét cửa yêu cầu là pline liền mạch / kín"), không vẽ bậu cửa sổ; nét thấy của tường chỉ ở mép THẤY được (mặt nhìn thấy hai bên mép khác chiều sâu — `RoomDeployRules.SeenEdge`).
 
 31. **Ký hiệu đồng bộ giữa các bản vẽ** (người dùng chốt 24/11: "kí hiệu giữa các bảng vẽ trước mắt phải được đồng bộ giống nhau trước, rồi nâng cao thì click vào kí hiệu để
    chọn kiểu / thiết lập riêng"): cùng một loại ký hiệu / tên / tag (hướng nhìn, tag phòng, bóng trục, cos, tên hình…) hiện ở bản vẽ nào cũng là CÙNG block (hoặc cùng bố cục +
@@ -202,6 +203,10 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
    - Ký hiệu điều khiển hình (đường cắt, hướng nhìn, viền trích đoạn…) là "tay cầm" của hình: dời / sửa ký hiệu → hình đi theo (vd. dời ký hiệu cắt → mặt cắt cắt lại
      đúng chỗ mới), không chỉ là chữ vẽ đè.
    - Thiết lập trên mini panel nhớ theo mục 22; mini panel không lấy focus của AutoCAD (mục 27), Esc / bấm ra ngoài là đóng.
+   - **Đối tượng đang sửa bằng mini panel SÁNG NỔI** (người dùng chốt 28/11: "khi chọn các đối tượng để hiệu chỉnh với minitab thì các đối tượng đó phải hilight nổi bật
+     lên"): mini panel nào hiện thì vùng chọn có nét cam dày đè lên (hình tạm `TPArch.Cad.AutoCAD.Selection.SelectionGlow`, Host `PanelGlowWatcher` tự làm — panel mới KHÔNG
+     cần code thêm). Thứ đang sửa nằm TRONG block (cửa / lanh tô trong block mặt cắt…) → module gọi `SelectionGlow.Focus(doc, chủ, nét)` để chỉ phần đó sáng, gỡ bằng
+     `ClearFocus(doc, chủ)` khi panel ẩn (mẫu: `RoomDeployWatcher.GlowSource`).
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
