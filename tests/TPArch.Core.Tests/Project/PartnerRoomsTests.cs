@@ -112,6 +112,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2, gaps.Count);
             Assert.All(gaps, g => Assert.NotNull(g.Block));
             Assert.All(gaps, g => Assert.True(g.Twin));
+            Assert.All(gaps, g => Assert.Equal(2, g.Covering.Count)); // cả hai cửa sổ đều là cửa khi chép nền (28/11 — "sai layer cửa")
             outline.Blocks.RemoveAt(1);
             Assert.All(PartnerRooms.AutoGaps(outline), g => Assert.Null(g.Block)); // phủ nửa khe → không phải block của khe
         }

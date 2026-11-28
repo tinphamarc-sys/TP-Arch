@@ -1214,6 +1214,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1131 | Bấm cửa / ký hiệu / tường có mini panel | Nét sáng là NÉT ĐỨT cam mảnh theo khung (block = khung bao), không dày, không sáng cánh / mã cửa |
 | 1132 | Chọn 1 đối tượng rồi lăn chuột phóng / thu, kéo dời màn hình liên tục | Không giật, nét đứt giữ mảnh đều |
 | 1133 | Quét chọn nhiều (> 30 đối tượng) khi có mini panel | Không vẽ nét sáng (AutoCAD tô vùng chọn như thường), không chậm |
+| 1134 | Mặt cắt phòng file đối tác có cột ở góc (ảnh "nét này lỗi") | Không còn nét đứng cách mặt tường ~50 chạy lên vùng ty treo / đáy sàn |
+| 1135 | Mặt bằng phòng file đối tác: cửa sổ trên layer chưa chỉ (2 cửa sổ liền nhau) | Cả hai cửa sổ trên layer cửa (A_Door and Window), không còn layer đồ đạc |
+| 1136 | Mặt bằng phòng có cột: bấm vào cột / mở block nền (REFEDIT hoặc BEDIT TPA_TK_NEN_DOI_TAC) | Hatch cột (bê tông) nằm TRONG block nền, không còn hatch rời bên ngoài |
+| 1137 | Bấm sàn / trần / lớp sàn trên mặt cắt | Không còn cả loạt nét cùng sáng xanh; chỉ nét đứt cam mảnh của đối tượng được chọn |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

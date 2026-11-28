@@ -62,6 +62,10 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   nhẹ (đường bao + `Dashes`, không bung block, không quét bản vẽ). AI thử AutoCAD 2021 (script + PostMessage): cột có hatch, mặt cắt B / D gọn, nét đứt mảnh chỉ khung cửa, Esc tắt.
   Test 1572 xanh, build 2021 + 2025. Chưa thử: file của người dùng (phòng có tường giữa), sửa trên panel rồi Esc (WPF không nhận bấm ảo), AutoCAD 2025. F 1128–1133.
 
+- Lượt 14 (28/11, 4 ảnh + "tách riêng từng cấu kiện này ra riêng hết, mỗi cấu kiện có minitab để điều chỉnh nâng cao"): sửa nét thấy cột đối tác (gây ra ở lượt 13), layer
+  cửa của block cửa sổ khe tự khép (`IsAutoOpening` + `PartnerAutoGap.Covering`), hatch cột trong block nền (`FillColumns`, bỏ tô cột đối tác), bỏ tô sáng hàng loạt trong `SelectSource`.
+  AI thử AutoCAD 2021: hai cửa sổ lên layer cửa, cột có hatch bê tông trong block nền, mặt cắt B gọn. Phần tách cấu kiện = chức năng mới → hỏi người dùng từng câu (AGENTS.md "Đầu phiên" 3).
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

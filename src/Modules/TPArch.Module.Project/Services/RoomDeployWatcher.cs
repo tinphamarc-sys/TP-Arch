@@ -1083,7 +1083,8 @@ namespace TPArch.Module.Project.Services
                 return;
             }
 
-            Highlight(doc, related);
+            // KHÔNG tô sáng mọi nét cùng nguồn (28/11 — YÊU CẦU TỐI THƯỢNG nét sáng nhẹ nhất; ảnh thử: bấm sàn trên mặt cắt sáng cả sàn, trần, lớp sàn, ghi chú). Nét đứt mảnh
+            // của cấu kiện được chọn do Host PanelGlowWatcher vẽ.
             _redirectTarget = source;
             doc.Editor.SetImpliedSelection(new[] { source });
         }

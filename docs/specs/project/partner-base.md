@@ -184,6 +184,16 @@ vượt khung bao ban đầu quá 1,5 m).
 - "điều chỉnh đối tượng xong, esc không thoát lệnh": Esc trong bản vẽ đóng mini panel (Host `PanelEscWatcher`).
 - "nét demo đổi thành nét đứt mảnh" + yêu cầu tối thượng nét sáng nhẹ nhất (AGENTS.md mục 32): nét đứt cam mảnh, khung bao / nét chính, chỉ đối tượng vừa bấm.
 
+## Ảnh thử 28/11 lượt 4 — 4 ảnh (sửa lỗi; phần "tách từng cấu kiện" đang hỏi người dùng)
+
+- "nét này lỗi" (mặt cắt: nét đứng cách mặt tường 50 chạy từ sàn lên đáy sàn trên, xuyên vùng ty treo): nét THẤY của cột nền đối tác (lượt 3 thêm cột thành khối cột, gờ cột 50
+  nhô khỏi mặt tường) → cột nền đối tác chỉ vẽ phần CẮT (`RoomDeployRules.IsPartnerColumn`).
+- "sai layer cửa": cửa sổ trên layer chưa chỉ mà khe tự khép đã nhận làm ô cửa → chép vào block nền lên layer CỬA (`PartnerBaseReader.IsAutoOpening`); khe do NHIỀU block cùng
+  phủ (hai cửa sổ liền) → mọi block đó (`PartnerAutoGap.Covering`).
+- "hatch cột lại nằm ngoài block": hatch cột vẽ TRONG block nền `TPA_TK_NEN_DOI_TAC` (`FillColumns` — vật liệu bê tông của ⚙ Tiêu chuẩn, mật độ theo tỷ lệ bản vẽ); tô cột của đối
+  tác bỏ khi chép (chép vào block nhưng không hiện sau XCLIP — đo 28/11); hatch cột của tool trên mặt bằng phòng chỉ còn xem trước. Dấu chép nền `|v2` → block nền chép lại.
+- Bấm sàn / trần trên mặt cắt sáng cả loạt nét cùng nguồn (sàn, trần, lớp sàn, ghi chú) → bỏ tô sáng hàng loạt (`SelectSource`), chỉ còn nét đứt mảnh của Host (yêu cầu tối thượng).
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

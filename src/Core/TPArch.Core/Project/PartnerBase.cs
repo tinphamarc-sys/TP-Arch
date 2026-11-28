@@ -544,12 +544,16 @@ namespace TPArch.Core.Project
     /// <summary>Khe tự khép (<see cref="PartnerRooms.AutoGaps"/>): đoạn nối hai đầu nét tường thẳng hàng.</summary>
     public sealed class PartnerAutoGap
     {
-        public PartnerAutoGap(Segment2 gap, PartnerOpening? block, bool twin)
+        public PartnerAutoGap(Segment2 gap, PartnerOpening? block, bool twin, IEnumerable<PartnerOpening>? covering = null)
         {
             Gap = gap;
             Block = block;
             Twin = twin;
+            Covering = covering?.ToList() ?? (block is null ? new List<PartnerOpening>() : new List<PartnerOpening> { block });
         }
+
+        /// <summary>MỌI block cùng phủ khe (hai cửa sổ liền nhau phủ khe 2800 — 28/11) — đều là cửa khi chép nền ("sai layer cửa").</summary>
+        public IReadOnlyList<PartnerOpening> Covering { get; }
 
         public Segment2 Gap { get; }
 
@@ -785,7 +789,11 @@ namespace TPArch.Core.Project
                 }
             }
 
-            List<PartnerAutoGap> result = gaps.Select((g, i) => new PartnerAutoGap(g, BlockOn(g, outline.Blocks), gaps.Where((h, j) => j != i).Any(h => Twins(g, h)))).ToList();
+            List<PartnerAutoGap> result = gaps.Select((g, i) =>
+            {
+                PartnerOpening? best = BlockOn(g, outline.Blocks, out List<PartnerOpening> covering);
+                return new PartnerAutoGap(g, best, gaps.Where((h, j) => j != i).Any(h => Twins(g, h)), covering);
+            }).ToList();
             outline.AutoKey = key;
             outline.AutoCache = result;
             return result;
@@ -854,8 +862,9 @@ namespace TPArch.Core.Project
         /// Block phủ kín khe: mọi điểm trên khe (cách ≤ 100 mm, cả hai đầu) nằm trong khung nới <see cref="OpeningMargin"/> của một block nào đó; trả block phủ nhiều điểm nhất
         /// (mẫu cửa của khe). Không phủ kín → null.
         /// </summary>
-        private static PartnerOpening? BlockOn(Segment2 gap, IReadOnlyList<PartnerOpening> blocks)
+        private static PartnerOpening? BlockOn(Segment2 gap, IReadOnlyList<PartnerOpening> blocks, out List<PartnerOpening> covering)
         {
+            covering = new List<PartnerOpening>();
             var near = new List<(PartnerOpening Block, List<Vector2> Grown)>();
             foreach (PartnerOpening block in blocks)
             {
@@ -904,6 +913,7 @@ namespace TPArch.Core.Project
                 }
             }
 
+            covering = near.Where((n, i) => hits[i] > 0).Select(n => n.Block).ToList();
             return near[bestIndex].Block;
         }
 

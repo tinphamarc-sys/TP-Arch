@@ -1731,7 +1731,7 @@ namespace TPArch.Core.Project
 
                     // Cột nền đối tác (28/11 — "mất hatch cột"): nền chỉ có tô của đối tác (không chắc hiện sau XCLIP / trên nền tối) → hatch bê tông của tool vẽ THẬT, chỉ cột chạm
                     // đường bao phòng (phòng chữ L: cột ở hốc ngoài phòng không vẽ).
-                    bool partnerColumn = input.PartnerBase && solid.SourceId.StartsWith("nen:col:", StringComparison.Ordinal);
+                    bool partnerColumn = input.PartnerBase && IsPartnerColumn(solid);
                     if (partnerColumn && !clipped.Any(p => PolygonClip.Contains(clipPath, p)) && !PolygonClip.Contains(clipPath, Polyline2.Centroid(clipped)))
                     {
                         continue;
@@ -1739,7 +1739,7 @@ namespace TPArch.Core.Project
 
                     var source = new DeploySource(SolidKinds.Column, solid.SourceId);
                     DeployHatch concrete = ConcreteHatch(input, clipped, source);
-                    concrete.PreviewOnly = grouped && !partnerColumn;
+                    concrete.PreviewOnly = grouped; // nền đối tác: tô cột nằm TRONG block nền (28/11 — "hatch cột lại nằm ngoài block"); hatch tool chỉ xem trước
                     view.Hatches.Add(concrete);
                     AddPolyline(solid.Footprint, true, DeployStroke.Cut, source);
                     obstacles.Add(clipped);
@@ -2560,7 +2560,12 @@ namespace TPArch.Core.Project
                     beamRects.Add((Math.Min(rect.X0, rect.X1), Math.Max(rect.X0, rect.X1), y0, y1));
                 }
 
-                foreach (Segment2 line in cut.Beyond)
+                // Cột nền đối tác (khối suy từ nét cột, nằm trong / sát tường): chỉ vẽ phần CẮT, không vẽ nét thấy — gờ cột 50 mm nhô khỏi mặt tường thành nét đứng thừa chạy
+                // từ sàn lên đáy sàn (ảnh thử 28/11 "nét này lỗi").
+                IEnumerable<Segment2> beyond = structure.Any(IsPartnerColumn)
+                    ? SectionCutter.Build(linePoint + (u * lo), linePoint + (u * hi), false, structure.Where(x => !IsPartnerColumn(x)).ToList(), cut: true, maxDepth: roomDepth + 50).Beyond
+                    : cut.Beyond;
+                foreach (Segment2 line in beyond)
                 {
                     var l = new Segment2(new Vector2(line.Start.X, Y(line.Start.Y)), new Vector2(line.End.X, Y(line.End.Y)));
                     if (PolygonClip.Segment(l, xr0, 0, xr1, topCut, 0.5) is Segment2 c)
@@ -3383,6 +3388,13 @@ namespace TPArch.Core.Project
 
             // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
         }
+
+        /// <summary>Khối cột suy từ nét cột của nền đối tác (mã "nen:col:…").</summary>
+        public static bool IsPartnerColumn(SectionSolid solid) =>
+            solid != null && solid.Kind == SolidKinds.Column && (solid.SourceId ?? string.Empty).StartsWith(PartnerColumnPrefix, StringComparison.Ordinal);
+
+        /// <summary>Tiền tố mã khối cột nền đối tác.</summary>
+        public const string PartnerColumnPrefix = "nen:col:";
 
         /// <summary>
         /// Bề ngang của mặt cắt phòng (trạm dọc đường cắt): đoạn đường cắt nằm TRONG phòng chứa điểm cắt (28/11 — ảnh thử "phần bị thừa so với trích đoạn mb": phòng chữ L, bề

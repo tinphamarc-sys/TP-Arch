@@ -722,9 +722,9 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Partner_Column_Gets_Real_Concrete_Hatch_On_Plan()
+        public void Partner_Column_Hatch_Is_Preview_Only_Fill_Lives_In_Base_Block()
         {
-            // 28/11 "mất hatch cột": cột nền đối tác = khối cột như mô hình → mặt bằng phòng có hatch bê tông THẬT (không chỉ xem trước); cột ngoài đường bao phòng không vẽ.
+            // 28/11: cột nền đối tác = khối cột (mặt cắt cắt cột); trên mặt bằng phòng tô cột nằm TRONG block nền ("hatch cột lại nằm ngoài block") → hatch tool chỉ xem trước; cột ngoài đường bao không vẽ.
             RoomDeployInput input = Box();
             input.PartnerBase = true;
             var inside = new List<Vector2> { new Vector2(-100, 2700), new Vector2(300, 2700), new Vector2(300, 3100), new Vector2(-100, 3100) };
@@ -735,7 +735,7 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
 
             DeployHatch column = Assert.Single(plan.Hatches, h => h.Source.Kind == SolidKinds.Column);
-            Assert.False(column.PreviewOnly);
+            Assert.True(column.PreviewOnly);
             Assert.Equal("nen:col:0", column.Source.Id);
             Assert.Equal(ConstructionMaterials.Concrete, column.MaterialId);
         }

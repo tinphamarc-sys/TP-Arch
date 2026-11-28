@@ -68,6 +68,12 @@ namespace TPArch.Module.Project.Services
         private readonly List<(string Key, Vector2 Min, Vector2 Max)> _leaves = new List<(string, Vector2, Vector2)>();
         private readonly List<string> _toolApps = new List<string>();
         private BlockTableRecord? _target;
+
+        /// <summary>Khi chép (EnsureBlock): khóa các block cửa trên layer chưa chỉ mà khe tự khép đã nhận làm ô cửa → chép lên layer CỬA (28/11 — "sai layer cửa").</summary>
+        private HashSet<string>? _autoOpenings;
+
+        /// <summary>Khi chép: vết cột (toạ độ thật) — tô của đối tác trong cột bỏ, tool tô bê tông riêng (28/11).</summary>
+        private List<List<Vector2>>? _columnFills;
         private Func<string, ObjectId>? _layerOf;
 
         private PartnerBaseReader(Transaction tr, Database db, PartnerBaseSettings settings)
@@ -124,7 +130,8 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         public static ObjectId EnsureBlock(Transaction tr, Database db, PartnerBaseSettings settings, ProjectSettings standards)
         {
-            string stamp = "nen:" + Scan(tr, db, settings).Hash;
+            double viewScale = standards.DrawingScale > 0 ? standards.DrawingScale : 100;
+            string stamp = "nen:" + Scan(tr, db, settings).Hash + "|cot:" + viewScale.ToString(CultureInfo.InvariantCulture);
             ObjectId id = ToolBlocks.Find(tr, db, BlockName);
             if (!id.IsNull && string.Equals(((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Comments, stamp, StringComparison.Ordinal))
             {
@@ -146,11 +153,15 @@ namespace TPArch.Module.Project.Services
             var layerIds = new Dictionary<string, ObjectId>(StringComparer.Ordinal);
             var copier = new PartnerBaseReader(tr, db, settings)
             {
+                _autoOpenings = new HashSet<string>(PartnerRooms.AutoGaps(Scan(tr, db, settings).Outline).Where(g => g.Block != null).SelectMany(g => g.Covering).Select(OpeningKey),
+                    StringComparer.Ordinal),
+                _columnFills = Scan(tr, db, settings).Outline.Columns.Where(c => c != null && c.Count >= 3).Select(c => c.ToList()).ToList(),
                 _target = block,
                 _layerOf = role => layerIds.TryGetValue(role, out ObjectId layer) ? layer
                     : layerIds[role] = SymbolTables.EnsureLayer(tr, db, standards.GetLayer(role)),
             };
             copier.Run();
+            copier.FillColumns(standards, viewScale);
             block.Comments = stamp;
             return id;
         }
@@ -175,7 +186,7 @@ namespace TPArch.Module.Project.Services
         }
 
         private static string Signature(PartnerBaseSettings settings) =>
-            string.Join(",", settings.WallLayers) + "|" + string.Join(",", settings.ColumnLayers) + "|" + string.Join(",", settings.OpeningLayers) + "|v1";
+            string.Join(",", settings.WallLayers) + "|" + string.Join(",", settings.ColumnLayers) + "|" + string.Join(",", settings.OpeningLayers) + "|v2"; // v2 (28/11): cửa khe tự khép lên layer cửa, hatch tính lại vùng tô
 
         private void Run()
         {
@@ -239,6 +250,11 @@ namespace TPArch.Module.Project.Services
             bool column = !door && !wall && PartnerBaseSettings.Contains(_settings.ColumnLayers, layer);
             if (_target != null)
             {
+                if (entity is Hatch && _columnFills != null && InsideColumn(entity, transform))
+                {
+                    return; // tô cột của đối tác (thử 28/11: chép vào block nền nhưng không hiện) — tool tô bê tông riêng (FillColumns)
+                }
+
                 string role = door ? LayerIds.Door
                     : entity is Hatch ? LayerIds.WallHatch
                     : wall ? LayerIds.WallEdge
@@ -277,7 +293,7 @@ namespace TPArch.Module.Project.Services
             }
 
             Matrix3d inner = transform * reference.BlockTransform;
-            bool opening = !inOpening && PartnerBaseSettings.Contains(_settings.OpeningLayers, layer);
+            bool opening = !inOpening && (PartnerBaseSettings.Contains(_settings.OpeningLayers, layer) || IsAutoOpening(reference, block, inner));
             bool candidate = !opening && !inOpening && _target is null && !PartnerBaseSettings.Contains(_settings.ColumnLayers, layer) && !SkipLayer.IsMatch(Plain(layer));
             if ((opening || candidate) && _target is null && Box(block) is (Point3d min, Point3d max)
                 && (opening || (Math.Max(max.X - min.X, max.Y - min.Y) * Math.Abs(reference.ScaleFactors.X) <= PartnerRooms.AutoMaxGap + (2 * PartnerRooms.OpeningMargin))))
@@ -436,6 +452,17 @@ namespace TPArch.Module.Project.Services
                 copy.LayerId = _layerOf!(role);
                 _tr.AppendTo(_target!, copy);
                 copy.SetByLayer(); // nét in theo chuẩn của người dùng (câu 7)
+                if (copy is Hatch filled)
+                {
+                    try
+                    {
+                        filled.EvaluateHatch(true); // hatch chép + biến đổi (block cột lồng, lật) phải tính lại vùng tô, không thì tô đặc không hiện (28/11 — "mất hatch cột")
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception)
+                    {
+                        // Giữ như chép.
+                    }
+                }
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
@@ -444,6 +471,71 @@ namespace TPArch.Module.Project.Services
                     copy.Dispose(); // một nét lạ không chép được → bỏ, không làm hỏng cả nền
                 }
             }
+        }
+
+        /// <summary>
+        /// Cột trong block nền = hatch BÊ TÔNG theo vật liệu bê tông của ⚙ Tiêu chuẩn (như cột mô hình — người dùng 28/11 "mất hatch cột", "hatch cột lại nằm ngoài block"),
+        /// layer hatch, mật độ theo tỷ lệ bản vẽ.
+        /// </summary>
+        private void FillColumns(ProjectSettings standards, double viewScale)
+        {
+            if (_target is null || _columnFills is null || _columnFills.Count == 0)
+            {
+                return;
+            }
+
+            MaterialDefinition? concrete = ConstructionMaterials.Find(standards.Materials, ConstructionMaterials.Concrete);
+            string pattern = string.IsNullOrWhiteSpace(concrete?.Hatch) ? "SOLID" : concrete!.Hatch;
+            double scale = HatchPatternCatalog.ScaleFor(_db, pattern, concrete?.HatchSpacing ?? 2, viewScale, concrete?.HatchScale ?? 1);
+            ObjectId layer = _layerOf!(LayerIds.WallHatch);
+            foreach (List<Vector2> column in _columnFills)
+            {
+                try
+                {
+                    Hatch fill = _tr.AppendHatch(_target, new[] { (IReadOnlyList<Vector2>)column }, pattern, scale, layer);
+                    fill.SetByLayer();
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Vết cột lỗi (tự cắt) — bỏ cột đó.
+                }
+            }
+        }
+
+        /// <summary>Hatch (toạ độ sau biến đổi) có tâm khung bao nằm trong một vết cột.</summary>
+        private bool InsideColumn(Entity hatch, Matrix3d transform)
+        {
+            try
+            {
+                Extents3d box = hatch.GeometricExtents;
+                Point3d a = box.MinPoint.TransformBy(transform);
+                Point3d b = box.MaxPoint.TransformBy(transform);
+                var center = new Vector2((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+                return _columnFills!.Any(c => PolygonClip.Contains(c, center));
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Khóa một ô cửa theo mẫu block + góc đầu khung (làm tròn 1 mm) — khớp giữa lúc dò (Outline.Blocks) và lúc chép.</summary>
+        private static string OpeningKey(PartnerOpening opening) =>
+            opening.Block + "|" + Math.Round(opening.Corners[0].X).ToString(CultureInfo.InvariantCulture) + "," + Math.Round(opening.Corners[0].Y).ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>Lúc chép: bản chèn này là block cửa mà khe tự khép đã nhận (cửa sổ trên layer chưa chỉ) → coi như cửa.</summary>
+        private bool IsAutoOpening(BlockReference reference, BlockTableRecord block, Matrix3d inner)
+        {
+            if (_autoOpenings is null || _autoOpenings.Count == 0 || !(Box(block) is (Point3d min, Point3d max)))
+            {
+                return false;
+            }
+
+            string pattern = DynamicName(reference);
+            Vector2 corner = Flat(new Point3d(min.X, min.Y, 0).TransformBy(inner));
+            string key = (pattern.Length > 0 ? pattern : block.Name) + "|" + Math.Round(corner.X).ToString(CultureInfo.InvariantCulture) + ","
+                + Math.Round(corner.Y).ToString(CultureInfo.InvariantCulture);
+            return _autoOpenings.Contains(key);
         }
 
         /// <summary>Khung bao nội dung block (toạ độ block); rỗng → null.</summary>
