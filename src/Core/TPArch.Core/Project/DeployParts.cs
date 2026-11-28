@@ -213,7 +213,7 @@ namespace TPArch.Core.Project
 
         public double? CeilingThickness { get; set; }
 
-        /// <summary>Ẩn / hiện ty treo (thiết lập của bộ triển khai).</summary>
+        /// <summary>Ẩn / hiện ty treo (riêng hình được bấm — <see cref="RoomDeployRules.HangerPart"/>).</summary>
         public bool? HideHangers { get; set; }
 
         /// <summary>Cao len chân tường / phào (mm, 0 = không có); null = không đổi.</summary>
@@ -221,7 +221,7 @@ namespace TPArch.Core.Project
 
         public double? CorniceHeight { get; set; }
 
-        /// <summary>Ẩn / hiện len, phào trên mặt cắt của bộ.</summary>
+        /// <summary>Ẩn / hiện len, phào (riêng hình được bấm).</summary>
         public bool? HideSkirting { get; set; }
 
         public bool? HideCornice { get; set; }

@@ -75,6 +75,10 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   `NoCeiling`. Vữa lót bù (`DeployParts.FloorLayersFrom`), "Không trần" = `Room.NoCeiling`, len / phào = `part.wallfinish` + `RoomDeploy.HideSkirting/HideCornice`. AI thử AutoCAD 2021:
   bấm len → panel Hoàn thiện tường; sửa trên panel vẫn chưa tự thử được (WPF).
 
+- Lượt 17 (28/11, ảnh "Không trần" + "làm cách nào mở lại trần / len / phào" + gợi ý len / phào theo polyline mặt bằng): `seenTop` (không trần → nét thấy / dim lên đáy sàn
+  trên), ẩn ty treo / len / phào thành phần ẩn RIÊNG HÌNH (`HiddenParts`, bỏ cờ bộ HideHangers/HideSkirting/HideCornice vừa thêm), panel viền mặt cắt có mắt Trần / Ty treo / Len /
+  Phào (`DeploySheetContent.ToggleCeiling` ghi phòng). AI thử: panel viền hiện đủ 6 mắt. Len / phào theo polyline = chức năng mới → hỏi người dùng từng câu.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

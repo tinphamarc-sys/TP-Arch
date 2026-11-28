@@ -21,7 +21,7 @@ namespace TPArch.Module.Project.Services
 
         private readonly ICommandSender _commands;
         private readonly DeployPartQuickViewModel _viewModel = new DeployPartQuickViewModel();
-        private readonly List<(string RoomId, string DeployId, DeployPartPatch Patch)> _pending = new List<(string, string, DeployPartPatch)>();
+        private readonly List<(string RoomId, string DeployId, string View, DeployPartPatch Patch)> _pending = new List<(string, string, string, DeployPartPatch)>();
         private QuickPanelWindow? _window;
         private bool _sent;
 
@@ -47,10 +47,13 @@ namespace TPArch.Module.Project.Services
         /// <summary>Mã bộ triển khai của hình được bấm (ẩn / hiện ty treo là thiết lập của bộ).</summary>
         public string DeployId { get; private set; } = string.Empty;
 
+        /// <summary>Hình được bấm (ẩn / hiện ty treo, len, phào là riêng hình).</summary>
+        public string View { get; private set; } = string.Empty;
+
         public void ReleaseHold() => HoldOnEmpty = false;
 
         /// <summary>Lấy hết thay đổi đang chờ, mỗi thay đổi kèm phòng / bộ lúc sửa.</summary>
-        public List<(string RoomId, string DeployId, DeployPartPatch Patch)> TakePending()
+        public List<(string RoomId, string DeployId, string View, DeployPartPatch Patch)> TakePending()
         {
             var patches = _pending.ToList();
             _pending.Clear();
@@ -58,7 +61,7 @@ namespace TPArch.Module.Project.Services
             return patches;
         }
 
-        public void ShowEdit(Document doc, string deployId, DeployPartInfo info)
+        public void ShowEdit(Document doc, string deployId, string view, DeployPartInfo info)
         {
             bool wasEditing = IsEditing && _window != null && _window.IsVisible;
             IsEditing = true;
@@ -67,6 +70,7 @@ namespace TPArch.Module.Project.Services
             Kind = info.Kind;
             RoomId = info.RoomId;
             DeployId = deployId;
+            View = view ?? string.Empty;
             QuickPanelWindow window = Window();
             window.PositionKey = "deploy.part";
             window.SetHeader(DeployParts.Title(info.Kind), info.Title, PartIcon);
@@ -171,7 +175,7 @@ namespace TPArch.Module.Project.Services
                 return;
             }
 
-            _pending.Add((RoomId, DeployId, patch));
+            _pending.Add((RoomId, DeployId, View, patch));
             HoldOnEmpty = true;
             if (!_sent)
             {
@@ -179,7 +183,7 @@ namespace TPArch.Module.Project.Services
                 _commands.Send(ProjectCommandNames.RoomDeployPart);
             }
 
-            if (patch.CeilingType != null || patch.HideHangers != null || patch.WallTypeId != null)
+            if (patch.CeilingType != null || patch.HideHangers != null || patch.HideSkirting != null || patch.HideCornice != null || patch.WallTypeId != null)
             {
                 QuickPanelWindow.FocusDrawing();
             }

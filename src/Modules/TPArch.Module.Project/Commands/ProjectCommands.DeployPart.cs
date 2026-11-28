@@ -32,7 +32,7 @@ namespace TPArch.Module.Project.Commands
             Run("sửa cấu kiện triển khai", (doc, ed, service) =>
             {
                 DeployPartPanelHost? panel = ProjectRuntime.PartPanel;
-                var patches = panel?.TakePending() ?? new List<(string RoomId, string DeployId, DeployPartPatch Patch)>();
+                var patches = panel?.TakePending() ?? new List<(string RoomId, string DeployId, string View, DeployPartPatch Patch)>();
                 if (panel is null || patches.Count == 0 || !ReferenceEquals(panel.Owner, doc))
                 {
                     return;
@@ -41,7 +41,7 @@ namespace TPArch.Module.Project.Commands
                 Database db = doc.Database;
                 ProjectModel project = service.GetCurrent();
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                (string roomId, string deployId, _) = patches[patches.Count - 1];
+                (string roomId, string deployId, string view, _) = patches[patches.Count - 1];
                 if (BlockEditState.IsEditing())
                 {
                     ed.WriteMessage("\nTP-Arch: " + BlockEditState.Message + ".");
@@ -105,24 +105,10 @@ namespace TPArch.Module.Project.Commands
                         bool own = false;
                         if (deploy.Id == deployId)
                         {
-                            // Ẩn / hiện ty treo, len, phào: thiết lập của bộ được bấm.
-                            if (hide is bool h && deploy.HideHangers != h)
-                            {
-                                deploy.HideHangers = h;
-                                own = true;
-                            }
-
-                            if (hideSkirting is bool s && deploy.HideSkirting != s)
-                            {
-                                deploy.HideSkirting = s;
-                                own = true;
-                            }
-
-                            if (hideCornice is bool c && deploy.HideCornice != c)
-                            {
-                                deploy.HideCornice = c;
-                                own = true;
-                            }
+                            // Ẩn / hiện ty treo, len, phào: riêng HÌNH được bấm (bật lại được ở panel viền hình).
+                            own |= hide is bool h && deploy.SetPartHidden(view, RoomDeployRules.HangerPart, h);
+                            own |= hideSkirting is bool s && deploy.SetPartHidden(view, RoomDeployRules.SkirtingPart, s);
+                            own |= hideCornice is bool c && deploy.SetPartHidden(view, RoomDeployRules.CornicePart, c);
                         }
 
                         if (own || (roomChanged && deploy.RoomId == roomId) || (partnerChanged && deploy.PartnerBase))
@@ -168,7 +154,7 @@ namespace TPArch.Module.Project.Commands
             }
 
             Database db = doc.Database;
-            DeployPartInfo? info = db.Run(tr => DeployPartReader.Info(tr, db, settings, project, panel.Kind, panel.RoomId, panel.DeployId));
+            DeployPartInfo? info = db.Run(tr => DeployPartReader.Info(tr, db, settings, project, panel.Kind, panel.RoomId, panel.DeployId, panel.View));
             if (info != null)
             {
                 panel.Refresh(info);

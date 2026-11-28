@@ -178,12 +178,33 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_No_Ceiling_Draws_No_Ceiling_And_Seen_Lines_Reach_Slab()
+        {
+            // Ảnh thử 28/11: "Không trần" → mất tấm trần / ty treo, nhưng nét thấy dừng lơ lửng ở cao trần → nay lên tới đáy sàn trên (3300 − 120).
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+            input.Room.CorniceHeight = 80;
+            input.Room.NoCeiling = true;
+
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+
+            Assert.DoesNotContain(a.Strokes(), l => l.Source.Kind == DeployParts.Ceiling);
+            Assert.DoesNotContain(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId);
+            Assert.DoesNotContain(a.Strokes(), l => l.Source.Kind == DeployParts.WallFinish && Near(l.Line.Start.Y, 2720, 1e-6)); // không phào
+            List<DeployLine> seen = a.Strokes().Where(l => l.Kind == DeployStroke.Visible && Near(l.Line.Start.X, l.Line.End.X, 1e-6)).ToList();
+            Assert.DoesNotContain(seen, l => Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2800, 1e-6));
+            Assert.DoesNotContain(a.Dims.Where(d => d.Vertical), d => Near(d.A.Y, 2800, 1e-6) || Near(d.B.Y, 2800, 1e-6)); // không dim tới cao trần
+        }
+
+        [Fact]
         public void Section_Hide_Hangers_Drops_Frame_Line_And_Hanger_Hatch()
         {
             RoomDeployInput input = Box();
             Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
 
-            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false, HideHangers = true }), "A");
+            var deploy = new RoomDeploy { AutoScale = false };
+            Assert.True(deploy.SetPartHidden("A", RoomDeployRules.HangerPart, true)); // ẩn riêng hình A
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, deploy), "A");
 
             Assert.DoesNotContain(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId);
             Assert.DoesNotContain(a.Strokes(), l => Near(l.Line.Start.Y, 2839, 1e-6) && Near(l.Line.End.Y, 2839, 1e-6));

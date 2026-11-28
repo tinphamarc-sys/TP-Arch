@@ -1231,6 +1231,8 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1148 | Lớp sàn Gạch lát 10 + Vữa lót 40: đổi Gạch lát → 20 | Vữa lót tự còn 30, sàn kết cấu đứng yên; đổi Vữa lót → 60 thì sàn kết cấu hạ xuống; Thêm lớp chèn trên vữa lót, vữa lót bù |
 | 1149 | Panel Trần: Không trần → Thạch cao | Không trần: mất tấm trần, ty treo, ghi chú trần ở mọi mặt cắt; bật lại: trần như cũ |
 | 1150 | Mặt cắt: bấm nét len chân tường | Panel "Hoàn thiện tường": Len / Phào (mm) + nút mắt; đổi số → mọi mặt cắt của phòng; mắt → ẩn trên bộ đang bấm |
+| 1151 | Panel Trần: "Không trần" | Mặt cắt không còn nét đứng dừng ở cao trần — nét thấy tường / cửa lên tới đáy sàn trên; không dim tới cao trần, không phào |
+| 1152 | Bấm nét đứt bao mặt cắt (panel "Viền hình") | Có thêm nút mắt Trần · Ty treo · Len · Phào; bấm Trần khi đang không trần → trần hiện lại ở mọi mặt cắt của phòng; Len / Phào / Ty treo ẩn-hiện riêng hình đó |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

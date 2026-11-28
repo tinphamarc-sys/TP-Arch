@@ -971,11 +971,11 @@ namespace TPArch.Module.Project.Services
             ProjectModel project = _service.GetCurrent();
             string glowKind = string.Empty;
             string glowId = string.Empty;
-            (string DeployId, DeployPartInfo Info)? found = doc.ReadOnly(tr =>
+            (string DeployId, string View, DeployPartInfo Info)? found = doc.ReadOnly(tr =>
             {
                 if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || string.IsNullOrEmpty(source.Id))
                 {
-                    return ((string, DeployPartInfo)?)null;
+                    return ((string, string, DeployPartInfo)?)null;
                 }
 
                 bool partnerWall = source.Kind == SolidKinds.Wall && source.Id.StartsWith("nen:", StringComparison.Ordinal);
@@ -987,18 +987,19 @@ namespace TPArch.Module.Project.Services
                 glowKind = source.Kind;
                 glowId = source.Id;
                 string kind = partnerWall ? DeployParts.PartnerWall : source.Kind;
-                DeployPartInfo? info = DeployPartReader.Info(tr, db, settings, project, kind, partnerWall ? string.Empty : source.Id, source.Tag.DeployId);
-                return info is null ? null : (source.Tag.DeployId, info);
+                string view = source.Tag.View ?? string.Empty;
+                DeployPartInfo? info = DeployPartReader.Info(tr, db, settings, project, kind, partnerWall ? string.Empty : source.Id, source.Tag.DeployId, view);
+                return info is null ? null : (source.Tag.DeployId, view, info);
             });
 
-            if (!(found is (string DeployId, DeployPartInfo Info) hit))
+            if (!(found is (string DeployId, string View, DeployPartInfo Info) hit))
             {
                 panel.Hide();
                 SelectionGlow.ClearFocus(doc, PartGlow);
                 return;
             }
 
-            panel.ShowEdit(doc, hit.DeployId, hit.Info);
+            panel.ShowEdit(doc, hit.DeployId, hit.View, hit.Info);
             GlowSource(doc, PartGlow, glowKind, glowId, ids[0]); // chỉ cấu kiện được bấm (yêu cầu tối thượng 28/11)
         }
 

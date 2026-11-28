@@ -69,7 +69,13 @@ Sửa ở panel = sửa dữ liệu → mọi hình vẽ lại (một bước UN
   nâng. Thêm lớp = chèn TRÊN lớp dưới cùng. Bù không đủ (còn < 1 mm) → giữ số người dùng (Core `DeployParts.FloorLayersFrom`).
 - **"Không trần"** = cờ phòng `Room.NoCeiling` (lớp trần giữ, bật lại là có như cũ); mặt cắt không vẽ trần / ty treo / ghi chú trần.
 - **Len chân tường** (người dùng: "thuộc vào phần hoàn thiện tường thấy, có thể hiệu chỉnh / ẩn hiện"): len + phào = nguồn `part.wallfinish` → panel "Hoàn thiện tường": Len (mm),
-  Phào (mm) — sửa phòng; nút mắt ẩn / hiện trên mặt cắt của bộ (`RoomDeploy.HideSkirting` / `HideCornice`). C3 thêm vùng ốp / sơn vào cùng panel.
+  Phào (mm) — sửa phòng; nút mắt ẩn / hiện RIÊNG HÌNH được bấm (`RoomDeploy.HiddenParts`: `RoomDeployRules.SkirtingPart` / `CornicePart`, ty treo `HangerPart`). C3 thêm vùng
+  ốp / sơn vào cùng panel.
+- Ảnh thử lượt 2 ("Không trần" còn 2 nét đứng lơ lửng; "bỏ trần, len, phào … làm cách nào để mở lại"): phòng không trần → nét thấy tường / cửa + dim chi tiết lên tới ĐÁY SÀN
+  TRÊN (`seenTop`), không dim cao trần, không phào. Bật lại: panel VIỀN của mặt cắt (bấm nét đứt bao mặt cắt) có nút mắt Trần (của phòng — `Room.NoCeiling`, mọi hình) ·
+  Ty treo · Len · Phào (riêng hình) — bấm được cả khi phần đó đang ẩn.
+- ĐANG HỎI (chức năng mới, người dùng gợi ý 28/11): len / phào tùy chỉnh theo polyline trên mặt bằng phòng (bấm viền mặt bằng → hiện nét len / phào khớp mặt cắt, sửa bằng lệnh
+  CAD — vd. cắt ngắn chỗ tủ áp tường — mặt cắt khớp theo).
 
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao: khe rèm / khe LED / giật cấp — kích thước mặc định, vẽ ở đâu (mặt cắt + mặt bằng trần?), mỗi phòng một bộ hay từng cạnh.

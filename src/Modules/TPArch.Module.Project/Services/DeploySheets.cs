@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
@@ -162,6 +163,13 @@ namespace TPArch.Module.Project.Services
                 {
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.LevelPart, "Cos", !deploy.PartHidden(view, RoomDeployRules.LevelPart)));
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.NotePart, "Ghi chú", !deploy.PartHidden(view, RoomDeployRules.NotePart)));
+                    // Ảnh thử 28/11 ("bỏ trần, len, phào … làm cách nào để mở lại"): bật / tắt ở đây luôn được, kể cả khi phần đó đang ẩn (không còn nét để bấm).
+                    Room? room = new ViewRenderer(tr, doc.Database, ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings(), ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel())
+                        .ReadRoom(deploy.RoomId);
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.CeilingPart, "Trần", room?.NoCeiling != true));
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.HangerPart, "Ty treo", !deploy.PartHidden(view, RoomDeployRules.HangerPart)));
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.SkirtingPart, "Len", !deploy.PartHidden(view, RoomDeployRules.SkirtingPart)));
+                    info.Toggles.Add(new SheetContentToggle(RoomDeployRules.CornicePart, "Phào", !deploy.PartHidden(view, RoomDeployRules.CornicePart)));
                 }
                 else
                 {
@@ -208,6 +216,11 @@ namespace TPArch.Module.Project.Services
             Database db = doc.Database;
             ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            if (id == RoomDeployRules.CeilingPart)
+            {
+                return ToggleCeiling(db, settings, project, view, on);
+            }
+
             string? deployId = null;
             bool owned = false;
             string text = string.Empty;
@@ -239,7 +252,8 @@ namespace TPArch.Module.Project.Services
                 }
 
                 deployId = deploy.Id;
-                string part = id == RoomDeployRules.TagPart ? "tag phòng" : id == RoomDeployRules.NotePart ? "ghi chú" : "cos";
+                string part = id == RoomDeployRules.TagPart ? "tag phòng" : id == RoomDeployRules.NotePart ? "ghi chú"
+                    : id == RoomDeployRules.HangerPart ? "ty treo" : id == RoomDeployRules.SkirtingPart ? "len" : id == RoomDeployRules.CornicePart ? "phào" : "cos";
                 text = Title(deploy, key) + ": " + (on ? "hiện " : "ẩn ") + part;
             });
 
@@ -254,6 +268,54 @@ namespace TPArch.Module.Project.Services
             }
 
             DeploySheetSync.Sync(db, new[] { deployId });
+            return new SheetContentResult { Message = text + (warnings.Count > 0 ? " — " + warnings[0] : string.Empty), Warning = warnings.Count > 0 };
+        }
+
+        /// <summary>
+        /// Nút mắt "Trần" của panel viền mặt cắt: trần là của PHÒNG (<see cref="Room.NoCeiling"/> — cùng nút "Không trần" của mini panel Trần) → ghi phòng qua dịch vụ phòng (ngoài
+        /// giao dịch) rồi vẽ lại mọi bộ của phòng.
+        /// </summary>
+        private static SheetContentResult? ToggleCeiling(Database db, ProjectSettings settings, ProjectModel project, string view, bool on)
+        {
+            (string DeployId, Room? Room)? found = db.Run(tr => FindView(tr, db, view) is { } hit
+                ? (hit.Deploy.Id, new ViewRenderer(tr, db, settings, project).ReadRoom(hit.Deploy.RoomId))
+                : ((string, Room?)?)null);
+            if (!(found is (string _, Room room)))
+            {
+                return null;
+            }
+
+            if (room.NoCeiling == !on)
+            {
+                return new SheetContentResult { Message = on ? "Phòng đang có trần" : "Phòng đang không trần" };
+            }
+
+            IRoomBuilder? rooms = ProjectRuntime.Host?.GetService<IRoomBuilder>();
+            if (rooms is null || !DeployParts.Apply(room, new DeployPartPatch { CeilingType = on ? DeployParts.CeilingGypsum : DeployParts.CeilingNone })
+                || !rooms.SaveRoom(room, out string error))
+            {
+                return new SheetContentResult { Message = "Chưa ghi được phòng", Warning = true };
+            }
+
+            var redrawn = new List<string>();
+            var warnings = new List<string>();
+            db.Run(tr =>
+            {
+                var renderer = new ViewRenderer(tr, db, settings, project);
+                foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys.Where(d => d.Deploy.RoomId == room.Id))
+                {
+                    if (renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy))
+                    {
+                        redrawn.Add(deploy.Id);
+                    }
+                }
+
+                warnings.AddRange(renderer.Warnings.Distinct());
+                SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
+            });
+
+            DeploySheetSync.Sync(db, redrawn);
+            string text = on ? "Đã bật lại trần" : "Đã bỏ trần";
             return new SheetContentResult { Message = text + (warnings.Count > 0 ? " — " + warnings[0] : string.Empty), Warning = warnings.Count > 0 };
         }
 

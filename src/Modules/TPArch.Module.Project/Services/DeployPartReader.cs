@@ -13,7 +13,7 @@ namespace TPArch.Module.Project.Services
     internal static class DeployPartReader
     {
         /// <summary>null = không còn phòng / bộ.</summary>
-        public static DeployPartInfo? Info(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string kind, string roomId, string deployId)
+        public static DeployPartInfo? Info(Transaction tr, Database db, ProjectSettings settings, ProjectModel project, string kind, string roomId, string deployId, string view)
         {
             (ObjectId Id, RoomDeploy Deploy) found = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == deployId);
             if (found.Deploy is null)
@@ -24,7 +24,8 @@ namespace TPArch.Module.Project.Services
             var renderer = new ViewRenderer(tr, db, settings, project);
             var info = new DeployPartInfo
             {
-                Kind = kind, RoomId = roomId, HideHangers = found.Deploy.HideHangers, HideSkirting = found.Deploy.HideSkirting, HideCornice = found.Deploy.HideCornice,
+                Kind = kind, RoomId = roomId, HideHangers = found.Deploy.PartHidden(view, RoomDeployRules.HangerPart),
+                HideSkirting = found.Deploy.PartHidden(view, RoomDeployRules.SkirtingPart), HideCornice = found.Deploy.PartHidden(view, RoomDeployRules.CornicePart),
             };
             if (kind == DeployParts.PartnerWall)
             {

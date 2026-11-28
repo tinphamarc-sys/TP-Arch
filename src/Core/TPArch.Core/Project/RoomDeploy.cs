@@ -372,16 +372,6 @@ namespace TPArch.Core.Project
         [DataMember(Name = "partnerBase", Order = 36, EmitDefaultValue = false)]
         public bool PartnerBase { get; set; }
 
-        /// <summary>Ẩn ty treo trần (nét khung xương + hatch ty treo) trên mặt cắt của bộ — mini panel Trần (spec deploy-components C1c). Thêm trường có mặc định.</summary>
-        [DataMember(Name = "hideHangers", Order = 37, EmitDefaultValue = false)]
-        public bool HideHangers { get; set; }
-
-        /// <summary>Ẩn len chân tường / phào trên mặt cắt của bộ — mini panel Hoàn thiện tường (C1, ảnh thử 28/11 "len chân tường … ẩn hiện"). Thêm trường có mặc định.</summary>
-        [DataMember(Name = "hideSkirting", Order = 38, EmitDefaultValue = false)]
-        public bool HideSkirting { get; set; }
-
-        [DataMember(Name = "hideCornice", Order = 39, EmitDefaultValue = false)]
-        public bool HideCornice { get; set; }
 
         /// <summary>Tỷ lệ riêng của hình <paramref name="view"/> (0 = theo khung).</summary>
         public double DetailScale(string view) =>
