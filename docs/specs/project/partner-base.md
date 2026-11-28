@@ -130,6 +130,20 @@ vượt khung bao ban đầu quá 1,5 m).
   thùng rác (dim gộp lại); cửa D1 theo mẫu: Riêng + cao 2400 chỉ cửa đó đổi (lộ ra hai cửa D1 chồng nhau là hai ô thật trong file mẫu), Đồng bộ về lại 2200; Ctrl+Z một lần
   lùi đúng một bước + panel đóng. Chưa thử: AutoCAD 2025, bấm cửa trong block mặt cắt đã đóng, mã cửa trên mặt bằng phòng.
 
+## Khe tự khép (28/11 — người dùng thử + 2 ảnh: "đã khai báo layer nhưng vẫn báo không thấy vùng kín, tool nên tự động đóng kín")
+
+- Gốc lỗi (đọc bản chép file mẫu): cửa đi ở layer `DPG_A_Cửa đi`, 2 cửa sổ tường trái phòng ngủ ở layer KHÁC (`NH-CUA DI`); người dùng chỉ một layer cửa → khe cửa sổ
+  không được bắc cầu → phòng hở ra ngoài.
+- Sửa (Core `PartnerRooms.AutoGaps` / `FindRoom`, test `PartnerRoomsTests`): **khe tự khép** = hai đầu nét tường thẳng hàng quay mặt vào nhau, cách 300…4000 mm, đoạn nối
+  không cắt / không chạy dọc nét tường hay cạnh cột, chưa là khe ô cửa.
+  - Khe có **block phủ kín** (mọi layer, trừ layer cột / dim / chữ…; nhiều block nối nhau cũng được — 2 cửa sổ liền phủ khe 2800) → luôn khép + thành ô cửa theo mẫu block đó
+    (hỏi một lần như cửa thường). Bộ đọc gom block ứng viên `PartnerOutline.Blocks` (cỡ ≤ 4500 mm).
+  - Khe **xuyên tường hai mặt** (mặt bên kia cũng hở đúng chỗ, cách 50…600) → luôn khép.
+  - Khe trống chỉ một nét → CHỈ dùng khi vùng còn hở, rồi bỏ bớt từng khe nếu bỏ đi vùng vẫn kín (giữ khe thật cần). Lần thử đầu khép cả lối 1100 vào tủ áo → mất nửa phòng
+    chữ L (20,29 thay vì 24,48 m²) → đổi thành cách này.
+- AI thử (AutoCAD 2021 riêng, bản chép, chỉ layer `DPG_A_Cửa đi`): dò ra phòng chữ L 24,48 m² như trước, cửa sổ D2b_acd (layer NH-CUA DI) vào mặt cắt. F 1109–1111.
+- Khe trống được khép (lối đi không block) KHÔNG thành ô cửa — mặt cắt vẽ tường kín ở đó; cần cửa thì gõ T thêm ô cửa.
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

@@ -218,3 +218,5 @@ Views/                      ProjectInfoView (Dự án), LevelsGridView (Trục &
 - Nền đối tác N2b (28/11): cửa nền đối tác mã `nen:o:<x;y>;<mẫu>` (`PartnerRooms.OpeningId / TryParseOpeningId`) — `RoomDeployWatcher.ShowPartnerOpeningPanel` → `Services/PartnerOpeningPanelHost`
   → lệnh `TPA_PARTNER_OPENING` (`Commands/ProjectCommands.PartnerOpening.cs`, patch mang khóa ô cửa lúc sửa); ô tự thêm `TPA_PARTNER_OPENING_ADD` / từ khóa T của `TPA_ROOM_DEPLOY`.
   `SelectSource` bỏ qua cửa `nen:o:` (không có cấu kiện trong bản vẽ). Ghi thiết lập + vẽ lại mọi bộ nền đối tác: `SavePartnerAndRedraw`.
+- Khe tự khép (28/11): `PartnerBaseReader` gom block mọi layer (trừ cột / layer bỏ qua, cỡ ≤ 4500) vào `PartnerOutline.Blocks`; Core `PartnerRooms.AutoGaps` (block phủ khe → ô cửa,
+  xuyên hai mặt → khép, khe trống chỉ khi vùng còn hở — `FindRoom`). Khung block đo một lần mỗi định nghĩa (`_boxes`).

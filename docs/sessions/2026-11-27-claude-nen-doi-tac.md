@@ -32,6 +32,11 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   "bấm 2 mép" khó hiểu, dòng mờ lặp) — đã sửa hết. AI thử bằng chuột thật trong AutoCAD 2021 (spec "Ghi chú N2b"); học được: trong script .scr toạ độ gõ vẫn bị OSNAP bắt
   (OSNAPCOORD mặc định 2) → đặt OSNAPCOORD 1 đầu script. 1535 test, build 2021 + 2025. F 1103–1108.
 
+- Lượt 9 (28/11, ảnh: "đã khai báo layer nhưng vẫn báo không thấy vùng kín"): tìm gốc bằng Core Console trên bản chép (block cửa sổ trong block `ta4` ở layer NH-CUA DI,
+  người dùng chỉ DPG_A_Cửa đi) → khe tự khép (spec "Khe tự khép"). Thử trong AutoCAD riêng: lần 1 mất nửa phòng chữ L (khép cả lối 1100 tủ áo) → khe trống chỉ khi cần +
+  block phủ bằng nhiều block; lỗi C#: `Segment2` là struct → `ReferenceEquals` luôn sai (bỏ phần tử theo vị trí). Người dùng đang mở AutoCAD thử của họ → không chạy
+  THU-SONG-SONG (sẽ đóng PID đã ghi), dùng trình mở riêng `mylaunch.ps1` trong scratchpad. 1541 test, build 2021 + 2025. F 1109–1111.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

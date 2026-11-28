@@ -278,10 +278,12 @@ namespace TPArch.Module.Project.Services
 
             Matrix3d inner = transform * reference.BlockTransform;
             bool opening = !inOpening && PartnerBaseSettings.Contains(_settings.OpeningLayers, layer);
-            if (opening && _target is null && Box(block) is (Point3d min, Point3d max))
+            bool candidate = !opening && !inOpening && _target is null && !PartnerBaseSettings.Contains(_settings.ColumnLayers, layer) && !SkipLayer.IsMatch(Plain(layer));
+            if ((opening || candidate) && _target is null && Box(block) is (Point3d min, Point3d max)
+                && (opening || (Math.Max(max.X - min.X, max.Y - min.Y) * Math.Abs(reference.ScaleFactors.X) <= PartnerRooms.AutoMaxGap + (2 * PartnerRooms.OpeningMargin))))
             {
                 string pattern = DynamicName(reference);
-                Outline.Openings.Add(new PartnerOpening(new[]
+                (opening ? Outline.Openings : Outline.Blocks).Add(new PartnerOpening(new[]
                 {
                     Flat(new Point3d(min.X, min.Y, 0).TransformBy(inner)), Flat(new Point3d(max.X, min.Y, 0).TransformBy(inner)),
                     Flat(new Point3d(max.X, max.Y, 0).TransformBy(inner)), Flat(new Point3d(min.X, max.Y, 0).TransformBy(inner)),
@@ -445,7 +447,21 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Khung bao nội dung block (toạ độ block); rỗng → null.</summary>
+        private readonly Dictionary<ObjectId, (Point3d Min, Point3d Max)?> _boxes = new Dictionary<ObjectId, (Point3d Min, Point3d Max)?>();
+
         private (Point3d Min, Point3d Max)? Box(BlockTableRecord block)
+        {
+            if (_boxes.TryGetValue(block.ObjectId, out (Point3d Min, Point3d Max)? known))
+            {
+                return known;
+            }
+
+            (Point3d Min, Point3d Max)? found = MeasureBox(block);
+            _boxes[block.ObjectId] = found;
+            return found;
+        }
+
+        private (Point3d Min, Point3d Max)? MeasureBox(BlockTableRecord block)
         {
             Extents3d? box = null;
             foreach (ObjectId id in block)

@@ -1189,6 +1189,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1106 | Bảng cửa của mẫu cửa đi: bấm Cửa sổ | Mọi cửa cùng mẫu thành cửa sổ, mã đổi D… → S… (không trùng mã đã có) |
 | 1107 | Ô cửa KHÔNG có block (phòng hở): Triển khai phòng → gõ T → bấm 2 mép ô cửa (bắt điểm cuối nét tường) → S → Enter → Enter; rồi bấm vào phòng | Báo "Đã thêm S… — bấm vào phòng"; phòng dò được kín qua ô đó; mặt cắt có cửa sổ đúng rộng / bậu 900 / cao 1400. Bấm mép chỗ không có nét tường → báo "Bấm mép trên nét tường đối tác" |
 | 1108 | Bấm cửa tự thêm trên mặt cắt | Bảng "Cửa · Ô cửa tự thêm": chỉ Cửa đi / Cửa sổ + nút thùng rác (không có Đồng bộ / Riêng); bấm thùng rác → ô cửa mất khỏi mặt cắt, dim gộp lại, bảng đóng |
+| 1109 | Bản chép file đối tác: Triển khai phòng → N → chỉ layer tường, cột và CHỈ MỘT layer cửa (vd. DPG_A_Cửa đi) → bấm vào phòng ngủ trái | Tool vẫn dò được phòng (không còn báo "không thấy vùng kín"): phòng chữ L 24,48 m² như trước; cửa sổ tường trái (layer NH-CUA DI) được nhận là cửa (hỏi mẫu một lần nếu chưa hỏi) |
+| 1110 | Sau 1109: Triển khai | Mặt cắt nhìn tường trái có 2 ô cửa sổ; lối vào khu tủ áo KHÔNG bị cắt ngang thành tường |
+| 1111 | Phòng có lối đi trống (không có block cửa) chỉ một nét tường hở | Tool chỉ khép đúng chỗ hở cần thiết để phòng kín; vùng sai thì vẫn bấm G để bấm góc |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

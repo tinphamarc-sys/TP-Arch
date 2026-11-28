@@ -528,6 +528,38 @@ namespace TPArch.Core.Project
 
         /// <summary>Ô cửa bấm 2 mép (từ thiết lập) — vừa là khe khép phòng, vừa là ô cửa.</summary>
         public List<PartnerManualOpening> Manual { get; } = new List<PartnerManualOpening>();
+
+        /// <summary>
+        /// Bản chèn block KHÁC (layer chưa chỉ là cửa, cỡ ≤ <see cref="PartnerRooms.AutoMaxGap"/>) — ứng viên cửa cho khe tự khép: block nằm vắt qua khe tường = cửa (người dùng
+        /// 28/11: cửa sổ đối tác để layer khác, chỉ một layer cửa thì phòng không kín).
+        /// </summary>
+        public List<PartnerOpening> Blocks { get; } = new List<PartnerOpening>();
+
+        internal string? AutoKey;
+
+        internal List<PartnerAutoGap>? AutoCache;
+    }
+
+    /// <summary>Khe tự khép (<see cref="PartnerRooms.AutoGaps"/>): đoạn nối hai đầu nét tường thẳng hàng.</summary>
+    public sealed class PartnerAutoGap
+    {
+        public PartnerAutoGap(Segment2 gap, PartnerOpening? block, bool twin)
+        {
+            Gap = gap;
+            Block = block;
+            Twin = twin;
+        }
+
+        public Segment2 Gap { get; }
+
+        /// <summary>Block (mọi layer) phủ kín khe — cửa / cửa sổ của đối tác; null = khe trống.</summary>
+        public PartnerOpening? Block { get; }
+
+        /// <summary>Mặt tường bên kia cũng hở đúng chỗ này (khe xuyên tường hai mặt) — ô cửa / lối đi chắc chắn.</summary>
+        public bool Twin { get; }
+
+        /// <summary>Luôn khép khi dò phòng: có block phủ hoặc xuyên tường hai mặt.</summary>
+        public bool Sure => Block != null || Twin;
     }
 
     /// <summary>
@@ -662,6 +694,215 @@ namespace TPArch.Core.Project
         /// <summary>Tiền tố mẫu của ô cửa bấm 2 mép ("tay:&lt;số&gt;").</summary>
         public const string ManualPrefix = "tay:";
 
+        /// <summary>Khe tự khép dài nhất (mm) — ô cửa / lối đi trong một bức tường thẳng.</summary>
+        public const double AutoMaxGap = 4000;
+
+        /// <summary>Hai đầu nét coi là thẳng hàng khi lệch ngang tối đa (mm).</summary>
+        private const double CollinearOffset = 10;
+
+        /// <summary>
+        /// Khe TỰ KHÉP (người dùng 28/11 "tool nên tự động đóng kín"): hai đầu nét tường thẳng hàng, quay mặt vào nhau, cách <see cref="MinBridge"/>…<see cref="AutoMaxGap"/>,
+        /// đoạn nối không cắt / không chạy dọc nét tường hay cạnh cột nào, chưa là khe ô cửa / ô tự thêm. Kèm block phủ kín khe (mọi layer — <see cref="PartnerOutline.Blocks"/>,
+        /// nhiều block nối nhau cũng được: thử 28/11 hai cửa sổ liền phủ khe 2800) và cờ xuyên tường hai mặt. Tính một lần mỗi bộ nét.
+        /// </summary>
+        public static List<PartnerAutoGap> AutoGaps(PartnerOutline outline)
+        {
+            if (outline is null)
+            {
+                throw new ArgumentNullException(nameof(outline));
+            }
+
+            string key = outline.Walls.Count + "|" + outline.Columns.Count + "|" + outline.Openings.Count + "|" + outline.Blocks.Count + "|" + outline.Manual.Count;
+            if (outline.AutoCache != null && outline.AutoKey == key)
+            {
+                return outline.AutoCache;
+            }
+
+            List<Segment2> walls = outline.Walls.Where(w => w.Length > Tolerance.Length).ToList();
+            List<Segment2> obstacles = walls.Concat(outline.Columns.Where(c => c != null && c.Count >= 3).SelectMany(c => Polyline2.Segments(c, true))).ToList();
+            var taken = new List<Segment2>(OpeningGaps(walls, outline.Openings).Select(g => g.Gap));
+            taken.AddRange(outline.Manual.Select(m => m.Gap));
+            bool Taken(Vector2 p) => taken.Any(g => g.Start.DistanceTo(p) < 1 || g.End.DistanceTo(p) < 1);
+
+            var ends = new List<(Vector2 P, Vector2 Dir, Vector2 Away)>();
+            foreach (Segment2 w in walls)
+            {
+                ends.Add((w.Start, w.Direction, w.Direction));
+                ends.Add((w.End, w.Direction, w.Direction * -1));
+            }
+
+            // Sắp theo X để chỉ xét cặp gần nhau (bản vẽ cả nhà có vài nghìn đầu nét).
+            ends.Sort((x, y) => x.P.X.CompareTo(y.P.X));
+            var gaps = new List<Segment2>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < ends.Count; i++)
+            {
+                (Vector2 P, Vector2 Dir, Vector2 Away) a = ends[i];
+                if (Taken(a.P))
+                {
+                    continue;
+                }
+
+                Vector2? best = null;
+                double bestLength = double.MaxValue;
+                for (int j = 0; j < ends.Count; j++)
+                {
+                    (Vector2 P, Vector2 Dir, Vector2 Away) b = ends[j];
+                    if (Math.Abs(b.P.X - a.P.X) > AutoMaxGap)
+                    {
+                        if (b.P.X > a.P.X)
+                        {
+                            break;
+                        }
+
+                        continue;
+                    }
+
+                    Vector2 d = b.P - a.P;
+                    double length = d.Length;
+                    if (length < MinBridge || length > AutoMaxGap || length >= bestLength)
+                    {
+                        continue;
+                    }
+
+                    Vector2 u = d / length;
+                    if (Math.Abs(d.Cross(a.Dir)) > CollinearOffset || Math.Abs(u.Cross(b.Dir)) > ParallelSine || u.Dot(a.Away) > -0.9 || u.Dot(b.Away) < 0.9 || Taken(b.P))
+                    {
+                        continue;
+                    }
+
+                    if (!Blocked(new Segment2(a.P, b.P), obstacles))
+                    {
+                        best = b.P;
+                        bestLength = length;
+                    }
+                }
+
+                if (best is Vector2 other && seen.Add(Key(a.P, other)))
+                {
+                    gaps.Add(new Segment2(a.P, other));
+                }
+            }
+
+            List<PartnerAutoGap> result = gaps.Select((g, i) => new PartnerAutoGap(g, BlockOn(g, outline.Blocks), gaps.Where((h, j) => j != i).Any(h => Twins(g, h)))).ToList();
+            outline.AutoKey = key;
+            outline.AutoCache = result;
+            return result;
+        }
+
+        /// <summary>Hai khe song song, cách nhau bằng một bề dày tường (<see cref="MinThickness"/>…<see cref="MaxThickness"/>), trùng nhau ≥ 80 % theo chiều dài.</summary>
+        private static bool Twins(Segment2 g, Segment2 h)
+        {
+            Vector2 u = g.Direction;
+            if (Math.Abs(u.Cross(h.Direction)) > ParallelSine)
+            {
+                return false;
+            }
+
+            double offset = Math.Abs((h.Start - g.Start).Cross(u));
+            if (offset < MinThickness - 1 || offset > MaxThickness + 1)
+            {
+                return false;
+            }
+
+            double g0 = 0, g1 = g.Length;
+            double h0 = (h.Start - g.Start).Dot(u), h1 = (h.End - g.Start).Dot(u);
+            double overlap = Math.Min(g1, Math.Max(h0, h1)) - Math.Max(g0, Math.Min(h0, h1));
+            return overlap >= 0.8 * Math.Min(g.Length, h.Length);
+        }
+
+        /// <summary>Đoạn nối bị nét khác cắt ngang / chạy dọc trong lòng (không tính chạm ở hai đầu).</summary>
+        private static bool Blocked(Segment2 gap, IReadOnlyList<Segment2> obstacles)
+        {
+            double length = gap.Length;
+            foreach (Segment2 o in obstacles)
+            {
+                // Khung bao loại nhanh.
+                if (Math.Max(o.Start.X, o.End.X) < Math.Min(gap.Start.X, gap.End.X) - 1 || Math.Min(o.Start.X, o.End.X) > Math.Max(gap.Start.X, gap.End.X) + 1
+                    || Math.Max(o.Start.Y, o.End.Y) < Math.Min(gap.Start.Y, gap.End.Y) - 1 || Math.Min(o.Start.Y, o.End.Y) > Math.Max(gap.Start.Y, gap.End.Y) + 1)
+                {
+                    continue;
+                }
+
+                if (gap.TryIntersectLines(o, out _, out double t, out double s))
+                {
+                    double margin = 1 / length;
+                    if (t > margin && t < 1 - margin && s >= -1e-6 && s <= 1 + 1e-6)
+                    {
+                        return true;
+                    }
+                }
+
+                // Chạy dọc trong lòng khe (nét thẳng hàng nằm giữa hai đầu).
+                foreach (double k in new[] { 0.25, 0.5, 0.75 })
+                {
+                    if (o.DistanceTo(gap.PointAt(k)) < 1)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Block phủ kín khe: mọi điểm trên khe (cách ≤ 100 mm, cả hai đầu) nằm trong khung nới <see cref="OpeningMargin"/> của một block nào đó; trả block phủ nhiều điểm nhất
+        /// (mẫu cửa của khe). Không phủ kín → null.
+        /// </summary>
+        private static PartnerOpening? BlockOn(Segment2 gap, IReadOnlyList<PartnerOpening> blocks)
+        {
+            var near = new List<(PartnerOpening Block, List<Vector2> Grown)>();
+            foreach (PartnerOpening block in blocks)
+            {
+                List<Vector2> grown = block.Grown(OpeningMargin);
+                if (grown.Max(p => p.X) < Math.Min(gap.Start.X, gap.End.X) || grown.Min(p => p.X) > Math.Max(gap.Start.X, gap.End.X)
+                    || grown.Max(p => p.Y) < Math.Min(gap.Start.Y, gap.End.Y) || grown.Min(p => p.Y) > Math.Max(gap.Start.Y, gap.End.Y))
+                {
+                    continue;
+                }
+
+                near.Add((block, grown));
+            }
+
+            if (near.Count == 0)
+            {
+                return null;
+            }
+
+            int steps = Math.Max(2, (int)Math.Ceiling(gap.Length / 100));
+            var hits = new int[near.Count];
+            for (int k = 0; k <= steps; k++)
+            {
+                Vector2 p = gap.PointAt(k / (double)steps);
+                bool covered = false;
+                for (int i = 0; i < near.Count; i++)
+                {
+                    if (RegionFinder.Contains(near[i].Grown, p))
+                    {
+                        hits[i]++;
+                        covered = true;
+                    }
+                }
+
+                if (!covered)
+                {
+                    return null;
+                }
+            }
+
+            int bestIndex = 0;
+            for (int i = 1; i < near.Count; i++)
+            {
+                if (hits[i] > hits[bestIndex])
+                {
+                    bestIndex = i;
+                }
+            }
+
+            return near[bestIndex].Block;
+        }
+
         /// <summary>
         /// Mã ô cửa trên hình triển khai: "nen:o:&lt;khóa&gt;;&lt;mẫu block&gt;" (tên block AutoCAD không chứa ";"); ô bấm 2 mép chỉ "nen:o:&lt;khóa&gt;". Bấm cửa → mini panel đọc
         /// lại khóa + mẫu (<see cref="TryParseOpeningId"/>).
@@ -730,6 +971,9 @@ namespace TPArch.Core.Project
                 manual[box] = outline.Manual[i];
                 gaps.Add((g, box));
             }
+
+            // Khe tự khép có block vắt qua (cửa trên layer chưa chỉ — 28/11): cửa theo mẫu block đó, hỏi một lần như ô cửa thường.
+            gaps.AddRange(AutoGaps(outline).Where(x => x.Block != null).Select(x => (x.Gap, x.Block!)));
 
             foreach ((Segment2 gap, PartnerOpening source) in gaps)
             {
@@ -821,8 +1065,8 @@ namespace TPArch.Core.Project
             return placed;
         }
 
-        /// <summary>Mọi nét dùng để dò: mặt tường + cạnh cột + đoạn bắc qua ô cửa.</summary>
-        public static List<Segment2> Lines(PartnerOutline outline)
+        /// <summary>Mọi nét dùng để dò: mặt tường + cạnh cột + đoạn bắc qua ô cửa + ô tự thêm + khe tự khép chắc chắn (<paramref name="emptyGaps"/>: cả khe trống một mặt).</summary>
+        public static List<Segment2> Lines(PartnerOutline outline, bool emptyGaps = false)
         {
             if (outline is null)
             {
@@ -837,11 +1081,47 @@ namespace TPArch.Core.Project
 
             lines.AddRange(Bridges(outline.Walls, outline.Openings));
             lines.AddRange(outline.Manual.Select(m => m.Gap).Where(g => g.Length > Tolerance.Length)); // ô cửa bấm 2 mép khép phòng như khe bắc cầu
+            lines.AddRange(AutoGaps(outline).Where(x => emptyGaps || x.Sure).Select(x => x.Gap)); // khe tự khép (28/11)
             return lines;
         }
 
         /// <summary>Vùng kín nhỏ nhất quanh <paramref name="seed"/> (ngược chiều kim); không có → null.</summary>
-        public static List<Vector2>? FindRoom(PartnerOutline outline, Vector2 seed) => RegionFinder.Find(Lines(outline), seed);
+        /// <summary>
+        /// Vùng kín quanh <paramref name="seed"/>: nét + khe ô cửa + khe tự khép chắc chắn (<see cref="PartnerAutoGap.Sure"/>). Vẫn hở → thêm các khe trống một mặt gần
+        /// đó rồi bỏ bớt từng khe nếu bỏ đi vùng vẫn kín — chỉ giữ khe THẬT CẦN (thử 28/11: khép cả lối 1100 vào tủ áo làm mất nửa phòng chữ L). null = không khép được.
+        /// </summary>
+        public static List<Vector2>? FindRoom(PartnerOutline outline, Vector2 seed)
+        {
+            List<Segment2> lines = Lines(outline);
+            List<Vector2>? room = RegionFinder.Find(lines, seed);
+            if (room != null)
+            {
+                return room;
+            }
+
+            List<Segment2> spare = AutoGaps(outline).Where(x => !x.Sure && x.Gap.DistanceTo(seed) <= SpareReach).Select(x => x.Gap).ToList();
+            room = spare.Count == 0 ? null : RegionFinder.Find(lines.Concat(spare).ToList(), seed);
+            if (room is null)
+            {
+                return null;
+            }
+
+            foreach (Segment2 gap in spare.OrderBy(g => g.Length).ToList())
+            {
+                int at = spare.IndexOf(gap);
+                List<Segment2> fewer = spare.Where((g, j) => j != at).ToList(); // Segment2 là struct — bỏ theo vị trí
+                if (RegionFinder.Find(lines.Concat(fewer).ToList(), seed) is List<Vector2> wider)
+                {
+                    spare = fewer;
+                    room = wider;
+                }
+            }
+
+            return room;
+        }
+
+        /// <summary>Khe trống xét khi vùng còn hở: cách điểm bấm tối đa (mm).</summary>
+        private const double SpareReach = 30000;
 
         /// <summary>Bước tối đa (mm) giữa hai nét song song liền nhau của CÙNG một tường (lớp vữa, mặt cột nhô) khi đo bề dày theo chuỗi.</summary>
         public const double ChainStep = 150;

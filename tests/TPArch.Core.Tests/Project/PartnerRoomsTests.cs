@@ -64,14 +64,110 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void FindRoom_Without_Openings_Leaks_Into_Neighbour()
+        public void FindRoom_Without_Opening_Blocks_Closes_By_Auto_Gaps()
         {
             PartnerOutline outline = TwoRooms();
+            outline.Blocks.AddRange(outline.Openings); // người dùng 28/11: cửa đi / cửa sổ trên layer chưa chỉ → phòng vẫn phải kín
             outline.Openings.Clear();
 
             List<Vector2>? room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500));
 
-            Assert.True(room is null || Polyline2.SignedArea(room) > 4000 * 3000 + 1);
+            Assert.NotNull(room);
+            Assert.Equal(4000 * 3000, Polyline2.SignedArea(room!), 0);
+        }
+
+        [Fact]
+        public void AutoGaps_Take_Window_Block_On_Other_Layer_As_Opening()
+        {
+            PartnerOutline outline = TwoRooms();
+            PartnerOpening window = outline.Openings[1];
+            outline.Openings.RemoveAt(1);
+            outline.Blocks.Add(window); // cửa sổ trên layer chưa chỉ
+            outline.Blocks.Add(Box(1000, 2700, 1800, 2950)); // tủ sát tường — không vắt qua khe nào
+
+            List<PartnerAutoGap> gaps = PartnerRooms.AutoGaps(outline);
+
+            Assert.Equal(2, gaps.Count); // mặt trong + mặt ngoài tường trái
+            Assert.All(gaps, g => Assert.Same(window, g.Block));
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            Assert.Equal(4000 * 3000, Polyline2.SignedArea(room), 0);
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            var types = new List<PartnerOpeningType> { new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Window, Height = 1400, Sill = 900, Code = "S1" } };
+            PartnerRooms.PlaceOpenings(walls, outline, types, new List<PartnerOpening>());
+            WallOpening placed = walls.SelectMany(w => w.Openings).Single(o => o.Name == "S1");
+            Assert.Equal(1500, placed.Width, 6);
+        }
+
+        [Fact]
+        public void AutoGaps_Cover_Gap_With_Two_Blocks_And_Mark_Twin()
+        {
+            var outline = new PartnerOutline();
+            outline.Walls.AddRange(new[] { S(0, 0, 0, 1000), S(0, 3800, 0, 5000), S(-200, 0, -200, 1000), S(-200, 3800, -200, 5000) }); // hai mặt tường, hở 2800
+            outline.Blocks.Add(Box(-200, 1000, -100, 2400)); // hai cửa sổ liền nhau (thử 28/11)
+            outline.Blocks.Add(Box(-200, 2400, -100, 3800));
+
+            List<PartnerAutoGap> gaps = PartnerRooms.AutoGaps(outline);
+
+            Assert.Equal(2, gaps.Count);
+            Assert.All(gaps, g => Assert.NotNull(g.Block));
+            Assert.All(gaps, g => Assert.True(g.Twin));
+            outline.Blocks.RemoveAt(1);
+            Assert.All(PartnerRooms.AutoGaps(outline), g => Assert.Null(g.Block)); // phủ nửa khe → không phải block của khe
+        }
+
+        [Fact]
+        public void FindRoom_Keeps_Only_Needed_Empty_Gaps()
+        {
+            var outline = new PartnerOutline();
+            outline.Walls.AddRange(new[]
+            {
+                S(0, 0, 4000, 0), S(4000, 0, 4000, 3000), S(4000, 3000, 0, 3000), S(0, 3000, 0, 2500), S(0, 2000, 0, 0), // tường trái hở 500 (một nét)
+                S(0, 1000, 1500, 1000), S(2500, 1000, 4000, 1000), // vách một nét, lối 1000 vào hốc dưới
+            });
+
+            List<Vector2>? room = PartnerRooms.FindRoom(outline, new Vector2(2000, 2000));
+
+            Assert.NotNull(room);
+            Assert.Equal(4000 * 3000, System.Math.Abs(Polyline2.SignedArea(room!)), 0); // khép chỗ hở tường trái, KHÔNG khép lối vào hốc
+        }
+
+        [Fact]
+        public void AutoGaps_Skip_Gap_Crossed_By_Wall()
+        {
+            var outline = new PartnerOutline();
+            outline.Walls.AddRange(new[] { S(0, 0, 1000, 0), S(2000, 0, 3000, 0), S(1500, -500, 1500, 500) });
+
+            Assert.Empty(PartnerRooms.AutoGaps(outline));
+        }
+
+        [Fact]
+        public void FindRoom_Keeps_Open_Plan_Whole_When_Already_Closed()
+        {
+            var outline = new PartnerOutline();
+            outline.Walls.AddRange(new[]
+            {
+                S(0, 0, 8000, 0), S(8000, 0, 8000, 3000), S(8000, 3000, 0, 3000), S(0, 3000, 0, 0),
+                S(3000, 0, 3000, 1000), S(3000, 2000, 3000, 3000), // vách lửng, lối đi 1000 không có block
+            });
+
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(1500, 1500))!;
+
+            Assert.Equal(8000 * 3000, System.Math.Abs(Polyline2.SignedArea(room)), 0); // khe trống chỉ dùng khi vùng còn hở
+        }
+
+        [Fact]
+        public void FindRoom_Uses_Empty_Gaps_Only_When_Open()
+        {
+            var outline = new PartnerOutline();
+            outline.Walls.AddRange(new[]
+            {
+                S(0, 0, 4000, 0), S(4000, 0, 4000, 3000), S(4000, 3000, 0, 3000), S(0, 3000, 0, 2000), S(0, 1000, 0, 0), // tường trái hở 1000, không có block
+            });
+
+            List<Vector2>? room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500));
+
+            Assert.NotNull(room);
+            Assert.Equal(4000 * 3000, System.Math.Abs(Polyline2.SignedArea(room!)), 0);
         }
 
         [Fact]

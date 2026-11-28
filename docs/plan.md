@@ -61,7 +61,7 @@ XUẤT BẢN: Xuất bản — đáy: ⚙ Tiêu chuẩn · Trợ giúp. Nút ⟳
 mặt bằng tầng, cos, trích đoạn, mặt cắt).
 
 **Triển khai phòng trên nền đối tác** (27/11, spec `docs/specs/project/partner-base.md` — người dùng chốt 8 lựa chọn, đã duyệt 27/11): **N1 dò phòng + mặt bằng
-nền đối tác — đã code, chờ thử F 1088–1094** · **N2a cửa theo mẫu block + mặt cắt có cửa — đã code + AI thử, chờ thử F 1099–1102** · **N2b mini panel cửa (Đồng bộ | Riêng) + ô cửa tự thêm bấm 2 mép — đã code + AI thử bằng chuột, chờ thử F 1103–1108** · N3 trục của đối tác + dầm ngầm · N4 kiểu "Vẽ lại" + nút gạt.
+nền đối tác — đã code, chờ thử F 1088–1094** · **N2a cửa theo mẫu block + mặt cắt có cửa — đã code + AI thử, chờ thử F 1099–1102** · **N2b mini panel cửa (Đồng bộ | Riêng) + ô cửa tự thêm bấm 2 mép — đã code + AI thử bằng chuột, chờ thử F 1103–1108** · **khe tự khép (phòng kín dù cửa sổ ở layer chưa chỉ) — đã code + AI thử, chờ thử F 1109–1111** · N3 trục của đối tác + dầm ngầm · N4 kiểu "Vẽ lại" + nút gạt.
 
 ---
 

@@ -159,3 +159,4 @@
   được qua UI Automation (lớp `FlowDocumentScrollViewer`) khi cửa sổ không thu nhỏ; AutoCAD thu nhỏ → dùng LOGFILEON / LOGFILEOFF.
 - 2026-11-28 — Script .scr gõ toạ độ ("110449,110800") vẫn bị OSNAP bắt sang điểm khác (OSNAPCOORD mặc định 2 = "gõ phím thắng OSNAP, TRỪ trong script") → dòng lệnh
   báo "Too many objects selected for INTERSECT" / điểm lệch. Script thử tự động đặt `OSNAPCOORD` = 1 ở đầu.
+- 2026-11-28 — `Segment2` / `Vector2` (Core) là `readonly struct`: `ReferenceEquals(a, b)` luôn false (đóng hộp) → bỏ phần tử khỏi danh sách theo VỊ TRÍ hoặc `Equals`, không theo tham chiếu.
