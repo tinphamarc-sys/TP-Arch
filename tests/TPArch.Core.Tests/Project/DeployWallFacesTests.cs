@@ -75,6 +75,21 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Span_Is_Room_Part_On_Cut_Line_Not_Whole_Room()
+        {
+            // Ảnh thử 28/11 ("phần bị thừa so với trích đoạn mb"): phòng chữ L — đường cắt y = 4500 chỉ qua nhánh trái (x 0…2000); bề ngang mặt cắt là nhánh đó, không cả phòng 4000.
+            var room = new List<Vector2> { new Vector2(0, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(2000, 3000), new Vector2(2000, 6000), new Vector2(0, 6000) };
+
+            (double lo, double hi) = RoomDeployRules.SectionSpan(room, new Vector2(1000, 4500), new Vector2(1, 0), new Vector2(0, 1));
+            Assert.Equal(-1000, lo, 6);
+            Assert.Equal(1000, hi, 6);
+
+            (double lo2, double hi2) = RoomDeployRules.SectionSpan(room, new Vector2(1000, 1500), new Vector2(1, 0), new Vector2(0, 1)); // qua cả hai nhánh → cả bề ngang
+            Assert.Equal(-1000, lo2, 6);
+            Assert.Equal(3000, hi2, 6);
+        }
+
+        [Fact]
         public void Seen_Edge_Only_Where_First_Visible_Face_Steps()
         {
             // Ảnh thử 28/11 ("nét này đúng không"): phòng chữ L nhìn vào góc thụt — (trạm, chiều sâu). Phần gần: mặt tường ở chiều sâu 1000 (trạm 0…2300); phần xa: 3000.

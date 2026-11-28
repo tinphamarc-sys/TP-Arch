@@ -56,6 +56,12 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   `UnderTag` căn cả ký hiệu (không căn chữ); bề ngang chữ ước theo em thay cao chữ hoa. Sửa chung (quy tắc mới AGENTS.md: tận dụng + polyline kín + không nét trùng). Test 1568
   xanh, build 2021 + 2025. Chưa thử: AutoCAD 2025, sửa trên panel (WPF không nhận bấm ảo). F 1121–1127.
 
+- Lượt 13 (28/11, 6 ảnh: nét sáng dày, mặt cắt chạy sang phòng bên ("lỗi" trần vắt qua tường giữa, "phần bị thừa so với trích đoạn mb"), Esc không thoát sau khi sửa lanh
+  tô, mất hatch cột + "nét demo đổi thành nét đứt mảnh" + YÊU CẦU TỐI THƯỢNG nét sáng nhẹ nhất): gốc — bề ngang mặt cắt lấy cả phòng (rlo / rhi mọi đỉnh) → `SectionSpan`; panel giữ
+  sau sửa + vùng chọn rỗng → Esc không phát sự kiện → `PanelEscWatcher`; tô cột SOLID 251 của nền không hiện → cột đối tác thành khối cột (đường cột mô hình); nét sáng viết lại
+  nhẹ (đường bao + `Dashes`, không bung block, không quét bản vẽ). AI thử AutoCAD 2021 (script + PostMessage): cột có hatch, mặt cắt B / D gọn, nét đứt mảnh chỉ khung cửa, Esc tắt.
+  Test 1572 xanh, build 2021 + 2025. Chưa thử: file của người dùng (phòng có tường giữa), sửa trên panel rồi Esc (WPF không nhận bấm ảo), AutoCAD 2025. F 1128–1133.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

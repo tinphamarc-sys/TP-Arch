@@ -175,6 +175,15 @@ vượt khung bao ban đầu quá 1,5 m).
   ước theo cao chữ hoa (`TextWidth`). AI thử: tâm chữ lệch tâm tag ≈ 1 điểm ảnh.
 - "nét sáng lên quá dày => xấu": nét sáng 2 điểm ảnh.
 
+## Ảnh thử 28/11 lượt 3 — 6 ảnh + yêu cầu tối thượng (sửa lỗi, không hỏi)
+
+- "phần bị thừa so với trích đoạn mb" (mặt cắt B / D chạy xuyên tường sang phòng bên, trần vắt qua tường giữa, thấy cửa D1 phòng bên — ảnh "lỗi"): bề ngang mặt cắt = đoạn đường
+  cắt nằm TRONG phòng chứa điểm cắt (`RoomDeployRules.SectionSpan`), không còn cả bề ngang phòng (phòng chữ L). Chung cho mọi bộ triển khai.
+- "mất hatch cột": cột đối tác (layer cột đã chỉ) = khối cột như cột mô hình (`PartnerWalls` → `SectionSolid` "nen:col:i") → mặt bằng phòng hatch bê tông THẬT (tô SOLID màu 251 của
+  nền không hiện sau XCLIP / trên nền tối), mặt cắt cắt / thấy cột. Cột ngoài đường bao phòng không vẽ.
+- "điều chỉnh đối tượng xong, esc không thoát lệnh": Esc trong bản vẽ đóng mini panel (Host `PanelEscWatcher`).
+- "nét demo đổi thành nét đứt mảnh" + yêu cầu tối thượng nét sáng nhẹ nhất (AGENTS.md mục 32): nét đứt cam mảnh, khung bao / nét chính, chỉ đối tượng vừa bấm.
+
 ## Dữ liệu / Quy tắc / Ca kiểm thử
 
 Chốt khi bắt đầu từng chặng (dữ liệu mới → `schemaVersion`, logic dò / nhận cửa ở Core có test). Ca thử trên file mẫu: phòng ngủ trái, hai phòng vệ sinh, phòng ngủ

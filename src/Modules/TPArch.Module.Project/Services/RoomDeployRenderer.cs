@@ -1697,9 +1697,10 @@ namespace TPArch.Module.Project.Services
             double maxY = boundary.Max(p => p.Y) + reach;
             List<Wall> allWalls = ReadWorldWalls();
             var outlineWalls = new List<Wall>();
+            var partnerColumns = new List<SectionSolid>();
             if (deploy.PartnerBase)
             {
-                allWalls.AddRange(PartnerWalls(source, world, outlineWalls)); // nền đối tác: tường ngầm suy từ biên phòng + nét đối tác (không vẽ lên nền)
+                allWalls.AddRange(PartnerWalls(source, world, outlineWalls, partnerColumns)); // nền đối tác: tường ngầm suy từ biên phòng + nét đối tác (không vẽ lên nền)
             }
 
             // Xét cả ĐOẠN tường, không chỉ đỉnh (ảnh thử 27/11: tường bao dài chạy sát phòng nhưng đỉnh ở góc nhà bị bỏ → nét đứt cắt vào tường, mặt cắt thiếu tường).
@@ -1724,7 +1725,8 @@ namespace TPArch.Module.Project.Services
             source.Input = new RoomDeployInput
             {
                 Room = model,
-                Solids = LocalSolids(useGrids: grid != null, out _),
+                Solids = LocalSolids(useGrids: grid != null, out _).Concat(partnerColumns.Select(c => grid is null ? c
+                    : new SectionSolid(c.Kind, c.Footprint.Select(source.ToModel).ToList(), c.Bottom, c.Top).From(c.SourceKind, c.SourceId))).ToList(),
                 Openings = openings,
                 Walls = modelWalls,
                 Furniture = ReadFurniture(source, minX, minY, maxX, maxY),
@@ -1762,7 +1764,7 @@ namespace TPArch.Module.Project.Services
         /// Nền đối tác (27/11): đọc nét đối tác (layer đã chỉ) → tường ngầm mỗi cạnh biên phòng, bề dày đo từ nét song song; cao theo tầng của phòng. Ghi thiết lập + dấu
         /// nội dung vào <paramref name="source"/> (dấu vào dấu nguồn — đối tác sửa nét → bộ vẽ lại).
         /// </summary>
-        private List<Wall> PartnerWalls(RoomDeploySource source, Room world, List<Wall> outline)
+        private List<Wall> PartnerWalls(RoomDeploySource source, Room world, List<Wall> outline, List<SectionSolid> columns)
         {
             PartnerBaseSettings settings = PartnerBaseStore.Read(_tr, _db);
             PartnerBaseReader scan = PartnerBaseReader.Scan(_tr, _db, settings);
@@ -1789,6 +1791,21 @@ namespace TPArch.Module.Project.Services
             }
 
             outline.AddRange(PartnerRooms.OutlineWalls(walls, faces));
+
+            // Cột của đối tác (layer cột đã chỉ) quanh phòng = KHỐI CỘT như cột mô hình (28/11 — "mất hatch cột"; tận dụng đường cột có sẵn): mặt bằng phòng hatch bê tông + nét cắt,
+            // mặt cắt cắt / thấy cột. Toạ độ thật; ReadDeploySource đổi sang toạ độ mô hình như khối khác.
+            double columnTop = level is null ? bottom + height : ProjectRules.Above(_project, level)?.Elevation ?? bottom + height;
+            int index = 0;
+            foreach (List<Vector2> column in scan.Outline.Columns.Where(c => c != null && c.Count >= 3))
+            {
+                if (column.All(p => p.X < lo.X || p.X > hi.X || p.Y < lo.Y || p.Y > hi.Y))
+                {
+                    continue;
+                }
+
+                columns.Add(new SectionSolid(SolidKinds.Column, column.ToList(), bottom, columnTop).From(SolidKinds.Column, "nen:col:" + (index++).ToString(CultureInfo.InvariantCulture)));
+            }
+
             // Vật liệu / hatch theo KIỂU TƯỜNG của bảng triển khai (như phòng nháp dựng tường thật — người dùng 28/11: "tận dụng những gì đã làm trước đó"); kiểu chưa có vật
             // liệu → tường gạch dùng sẵn (PartnerRooms.Walls). Bề dày vẫn đo từ nét đối tác.
             List<WallType> types = ReadWallTypes();
@@ -2032,7 +2049,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811"); // 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811"); // 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

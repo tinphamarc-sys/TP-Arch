@@ -722,6 +722,25 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Partner_Column_Gets_Real_Concrete_Hatch_On_Plan()
+        {
+            // 28/11 "mất hatch cột": cột nền đối tác = khối cột như mô hình → mặt bằng phòng có hatch bê tông THẬT (không chỉ xem trước); cột ngoài đường bao phòng không vẽ.
+            RoomDeployInput input = Box();
+            input.PartnerBase = true;
+            var inside = new List<Vector2> { new Vector2(-100, 2700), new Vector2(300, 2700), new Vector2(300, 3100), new Vector2(-100, 3100) };
+            var outside = new List<Vector2> { new Vector2(9000, 9000), new Vector2(9400, 9000), new Vector2(9400, 9400), new Vector2(9000, 9400) };
+            input.Solids.Add(new SectionSolid(SolidKinds.Column, inside, 0, 3300).From(SolidKinds.Column, "nen:col:0"));
+            input.Solids.Add(new SectionSolid(SolidKinds.Column, outside, 0, 3300).From(SolidKinds.Column, "nen:col:1"));
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            DeployHatch column = Assert.Single(plan.Hatches, h => h.Source.Kind == SolidKinds.Column);
+            Assert.False(column.PreviewOnly);
+            Assert.Equal("nen:col:0", column.Source.Id);
+            Assert.Equal(ConstructionMaterials.Concrete, column.MaterialId);
+        }
+
+        [Fact]
         public void Remove_Duplicate_Lines_Keeps_One_And_Heavier_Strokes()
         {
             // 28/11: "nghiêm cấm tool tạo ra các nét trùng nhau" — nét thấy chồng 3 lần → 1; nét mảnh nằm trên cạnh khối cắt → bỏ; nét cắt (đậm) trên cạnh mảnh → giữ.

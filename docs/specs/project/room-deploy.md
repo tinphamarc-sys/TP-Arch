@@ -919,6 +919,7 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   (`ClipToBorder`; bị cắt thì bỏ khóa đo), thứ tự vữa → gạch → bê tông cho cả polyline; bỏ nét trùng (`RemoveDuplicateLines` — nét rời trùng / nằm trên cạnh bằng hoặc đậm
   hơn; mặt sàn nét cắt trên cạnh lớp gạch mảnh vẫn giữ). `RoomViewDrawing.Strokes()` = nét rời + cạnh polyline (đo / kiểm như nét rời). Cos mặt bằng căn CHỮ giữa dưới
   tag. Dấu nguồn `|shape2811`.
+- Lượt 3 (28/11): bề ngang mặt cắt = đoạn đường cắt TRONG phòng chứa điểm cắt (`SectionSpan` — phòng chữ L không còn chạy xuyên tường sang phòng bên). Cột nền đối tác = khối cột.
 
 ## Ghi chú ảnh thử 27/11 (sửa lỗi — không hỏi)
 

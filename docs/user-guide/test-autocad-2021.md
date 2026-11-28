@@ -1208,6 +1208,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1125 | Tag phòng có cos (mặt bằng gốc + mặt bằng triển khai) | Chữ ±0.000 căn giữa dưới tên phòng / diện tích, ký hiệu tròn nằm bên trái chữ |
 | 1126 | Bấm chọn đối tượng có mini panel (cửa, ký hiệu hướng nhìn, cos…) | Nét cam MẢNH (khoảng 2 điểm ảnh), không còn dày che hình |
 | 1127 | Triển khai phòng nền đối tác với kiểu tường khác nhau ở bảng triển khai (vd. T100 / T230) | Tường cắt trên mặt cắt dùng vật liệu + hatch của kiểu tường đã chọn, giống phòng mô hình |
+| 1128 | Phòng chữ L / phòng có tường giữa (như ảnh mặt cắt B, D 28/11): xem mặt cắt | Mặt cắt chỉ gồm phần phòng trên đường cắt + tường hai đầu — không còn phần phòng bên, trần không vắt qua tường, không thấy cửa phòng bên |
+| 1129 | Mặt bằng phòng trên file đối tác có cột ở góc | Cột có hatch bê tông; mặt cắt qua cột thấy cột cắt có hatch |
+| 1130 | Bấm lanh tô → đổi Cao trên panel → bấm vào bản vẽ → Esc | Panel đóng, hết nét sáng; Esc không làm hỏng lệnh khác (thử Esc giữa lệnh vẽ tường: chỉ hủy lệnh như thường) |
+| 1131 | Bấm cửa / ký hiệu / tường có mini panel | Nét sáng là NÉT ĐỨT cam mảnh theo khung (block = khung bao), không dày, không sáng cánh / mã cửa |
+| 1132 | Chọn 1 đối tượng rồi lăn chuột phóng / thu, kéo dời màn hình liên tục | Không giật, nét đứt giữ mảnh đều |
+| 1133 | Quét chọn nhiều (> 30 đối tượng) khi có mini panel | Không vẽ nét sáng (AutoCAD tô vùng chọn như thường), không chậm |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

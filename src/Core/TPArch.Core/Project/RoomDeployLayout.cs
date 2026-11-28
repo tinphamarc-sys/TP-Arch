@@ -1729,9 +1729,17 @@ namespace TPArch.Core.Project
                         continue;
                     }
 
+                    // Cột nền đối tác (28/11 — "mất hatch cột"): nền chỉ có tô của đối tác (không chắc hiện sau XCLIP / trên nền tối) → hatch bê tông của tool vẽ THẬT, chỉ cột chạm
+                    // đường bao phòng (phòng chữ L: cột ở hốc ngoài phòng không vẽ).
+                    bool partnerColumn = input.PartnerBase && solid.SourceId.StartsWith("nen:col:", StringComparison.Ordinal);
+                    if (partnerColumn && !clipped.Any(p => PolygonClip.Contains(clipPath, p)) && !PolygonClip.Contains(clipPath, Polyline2.Centroid(clipped)))
+                    {
+                        continue;
+                    }
+
                     var source = new DeploySource(SolidKinds.Column, solid.SourceId);
                     DeployHatch concrete = ConcreteHatch(input, clipped, source);
-                    concrete.PreviewOnly = grouped;
+                    concrete.PreviewOnly = grouped && !partnerColumn;
                     view.Hatches.Add(concrete);
                     AddPolyline(solid.Footprint, true, DeployStroke.Cut, source);
                     obstacles.Add(clipped);
@@ -2326,8 +2334,7 @@ namespace TPArch.Core.Project
             double depth = InwardDepth(analysis.Points, mid, n);
             Vector2 linePoint = mid - (n * CutDepth(input.CutPoint, mid, n, depth));
             List<double> roomStations = analysis.Points.Select(p => (p - linePoint).Dot(u)).ToList();
-            double rlo = roomStations.Min();
-            double rhi = roomStations.Max();
+            (double rlo, double rhi) = SectionSpan(analysis.Points, linePoint, u, n);
             double roomDepth = analysis.Points.Max(p => (p - linePoint).Dot(n));
 
             double floor = room.FloorElevation;
@@ -3375,6 +3382,20 @@ namespace TPArch.Core.Project
             AddShape(view, new List<Vector2> { new Vector2(fx, ib), new Vector2(hx, my), new Vector2(fx, it) }, false, DeployStroke.Hidden, source, string.Empty);
 
             // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
+        }
+
+        /// <summary>
+        /// Bề ngang của mặt cắt phòng (trạm dọc đường cắt): đoạn đường cắt nằm TRONG phòng chứa điểm cắt (28/11 — ảnh thử "phần bị thừa so với trích đoạn mb": phòng chữ L, bề
+        /// ngang lấy cả phòng nên mặt cắt chạy xuyên tường sang phòng bên, trần vắt qua tường giữa, thấy cả cửa phòng bên). Đường cắt không cắt phòng → cả bề ngang phòng như cũ.
+        /// </summary>
+        public static (double Lo, double Hi) SectionSpan(IReadOnlyList<Vector2> room, Vector2 linePoint, Vector2 u, Vector2 n)
+        {
+            List<double> stations = room.Select(p => (p - linePoint).Dot(u)).ToList();
+            List<double> depths = room.Select(p => (p - linePoint).Dot(n)).ToList();
+            List<(double S0, double S1)> inside = SectionCutter.CutIntervals(room, depths, stations).Where(x => x.S1 - x.S0 > SectionCutter.Tol).ToList();
+            (double S0, double S1)? hit = inside.Where(x => x.S0 <= SectionCutter.Tol && x.S1 >= -SectionCutter.Tol).Select(x => ((double, double)?)x).FirstOrDefault()
+                ?? inside.OrderByDescending(x => x.S1 - x.S0).Select(x => ((double, double)?)x).FirstOrDefault();
+            return hit is (double lo, double hi) ? (lo, hi) : (stations.Min(), stations.Max());
         }
 
         /// <summary>

@@ -212,11 +212,16 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
      thẳng MÔ HÌNH, mọi hình cập nhật (dữ liệu là nguồn chuẩn — quy tắc bất biến 5).
    - Ký hiệu điều khiển hình (đường cắt, hướng nhìn, viền trích đoạn…) là "tay cầm" của hình: dời / sửa ký hiệu → hình đi theo (vd. dời ký hiệu cắt → mặt cắt cắt lại
      đúng chỗ mới), không chỉ là chữ vẽ đè.
-   - Thiết lập trên mini panel nhớ theo mục 22; mini panel không lấy focus của AutoCAD (mục 27), Esc / bấm ra ngoài là đóng.
+   - Thiết lập trên mini panel nhớ theo mục 22; mini panel không lấy focus của AutoCAD (mục 27), Esc / bấm ra ngoài là đóng — Esc trong BẢN VẼ cũng đóng, kể cả panel đang
+     giữ sau khi sửa (Host `PanelEscWatcher` chỉ NGHE phím, không chặn; 28/11: "điều chỉnh đối tượng xong, esc không thoát").
    - **Đối tượng đang sửa bằng mini panel SÁNG NỔI** (người dùng chốt 28/11: "khi chọn các đối tượng để hiệu chỉnh với minitab thì các đối tượng đó phải hilight nổi bật
-     lên"): mini panel nào hiện thì vùng chọn có nét cam MẢNH (2 điểm ảnh — 5 điểm ảnh "quá dày => xấu") đè lên (hình tạm `TPArch.Cad.AutoCAD.Selection.SelectionGlow`, Host `PanelGlowWatcher` tự làm — panel mới KHÔNG
-     cần code thêm). Thứ đang sửa nằm TRONG block (cửa / lanh tô trong block mặt cắt…) → module gọi `SelectionGlow.Focus(doc, chủ, nét)` để chỉ phần đó sáng, gỡ bằng
-     `ClearFocus(doc, chủ)` khi panel ẩn (mẫu: `RoomDeployWatcher.GlowSource`).
+     lên"): mini panel nào hiện thì vùng chọn có NÉT ĐỨT MẢNH màu cam (hình tạm `TPArch.Cad.AutoCAD.Selection.SelectionGlow`, luật Core `GlowRules`, chia nét `Dashes`; Host
+     `PanelGlowWatcher` tự làm — panel mới KHÔNG cần code thêm). Thứ đang sửa nằm TRONG block (cửa / lanh tô trong block mặt cắt…) → module gọi
+     `SelectionGlow.Focus(doc, chủ, nét)` CHỈ với đối tượng vừa bấm (không quét cả bản vẽ), gỡ bằng `ClearFocus(doc, chủ)` khi panel ẩn (mẫu: `RoomDeployWatcher.GlowSource`).
+   - **YÊU CẦU TỐI THƯỢNG — nét sáng nhẹ nhất, không giật lag** (người dùng chốt 28/11: "nét hight nên xử lí hiển thị nhẹ nhất, không gây giật lag làm ảnh hưởng quá trình vẽ …
+     có thể không nhất thiết phải sáng hết đối tượng, chỉ cần sáng viền bao để nhẹ, hoặc ưu tiên các đối tượng nào cần làm sáng thôi"): chỉ nét chính (đoạn / polyline thẳng)
+     hoặc KHUNG BAO (block, chữ, dim, cung) — không bung block, không chép hình, không quét bản vẽ; trần số đối tượng / số nét (`GlowRules.MaxEntities` / `MaxDashes`); cửa
+     chỉ sáng khung (không cánh, không mã). Hình tạm mới khác (xem trước, dò…) cũng theo cách này.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

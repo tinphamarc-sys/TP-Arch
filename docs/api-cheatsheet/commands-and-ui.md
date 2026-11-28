@@ -92,7 +92,10 @@ ask.Keywords.AddKey("Multiple", "M", "Nhiều góc");
 `CommandInvoker.Send("TPA_...")` = `SendStringToExecute` (bất đồng bộ: lệnh chạy SAU khi hàm hiện tại kết thúc).
 Không dùng `SendStringToExecute` để vẽ hình — vẽ bằng API (nhanh, không phụ thuộc OSNAP / Dynamic Input).
 
-## Sáng nổi đối tượng đang sửa (28/11, AI thử trong AutoCAD 2021 — F 1118–1120)
+## Sáng nổi đối tượng đang sửa (28/11, AI thử trong AutoCAD 2021 — F 1118–1120, lượt 3: F 1128–1133)
+
+- Lượt 3 (nhẹ nhất — yêu cầu tối thượng): KHÔNG còn polyline dày / bung block như các dòng dưới — mỗi đối tượng → đường bao (đoạn / polyline thẳng: chính nó; còn lại: khung bao, block
+  xoay theo khung trong định nghĩa ≤ 200 đối tượng) → `GlowRules.Dash` (8 / 5 điểm ảnh, ≤ 120 nét / đường, ≤ 1500 nét / lần) → `Line` hình tạm màu 30 `DirectTopmost`.
 
 - `SelectionGlow.Refresh(doc, có panel)`: chép đối tượng (`Clone` + `TransformBy` khi nằm trong block), đoạn / cung / tròn → `Polyline` có `ConstantWidth` = VIEWSIZE / SCREENSIZE.Y × 5 điểm ảnh
   (toạ độ OCS: `Matrix3d.WorldToPlane(normal)`), block / dim bung bằng `Explode` (block cấp ngoài bị XCLIP → khung bao), hatch bỏ; màu 30, `LinetypeId = db.ContinuousLinetype`,

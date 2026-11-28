@@ -869,7 +869,7 @@ namespace TPArch.Module.Project.Services
             }
 
             panel.ShowEdit(doc, lintel.Enabled, lintel.Height, lintel.Bearing, "Mọi lanh tô của bản vẽ");
-            GlowSource(doc, LintelGlow, RoomDeployRules.LintelSourceKind, null); // panel sửa MỌI lanh tô → mọi lanh tô sáng (28/11)
+            GlowSource(doc, LintelGlow, RoomDeployRules.LintelSourceKind, null, ids[0]); // lanh tô của hình được bấm (28/11 — nhẹ)
         }
 
         /// <summary>
@@ -924,7 +924,7 @@ namespace TPArch.Module.Project.Services
             }
 
             panel.ShowEdit(doc, hit.Key, hit.Block, hit.State);
-            GlowSource(doc, PartnerOpeningGlow, "opening", pickedId); // đúng ô cửa đang sửa sáng nổi, không cả block mặt cắt (28/11)
+            GlowSource(doc, PartnerOpeningGlow, "opening", pickedId, ids[0]); // khung ô cửa được bấm sáng nổi, không cả block mặt cắt (28/11)
         }
 
         private const string LintelGlow = "deploy.lintel";
@@ -932,58 +932,44 @@ namespace TPArch.Module.Project.Services
         private const string PartnerOpeningGlow = "deploy.partner-opening";
 
         /// <summary>
-        /// Sáng nổi mọi nét triển khai mang nguồn (<paramref name="kind"/>, <paramref name="id"/>; id null = mọi id của loại đó) — nét rời trong Model lẫn nét trong block mặt cắt
-        /// (biến đổi theo bản chèn) — khi mini panel của nó đang hiện (người dùng 28/11). Danh sách nét nhớ lại tới khi một nét bị xóa (vẽ lại) thì quét lại; chỉ đọc.
+        /// Sáng nổi phần đang sửa khi nó nằm trong hình triển khai (28/11 — YÊU CẦU TỐI THƯỢNG "nhẹ nhất, không gây giật lag … chỉ sáng đối tượng cần"): CHỈ đối tượng vừa bấm —
+        /// chính nét đó (nét rời), hoặc trong ĐÚNG bản chèn block mặt cắt được bấm: các polyline KÍN mang nguồn (<paramref name="kind"/>, <paramref name="id"/>; id null = mọi id của
+        /// loại đó) — khung cửa / khối lanh tô, không cánh / mã / hatch; không có polyline kín → mọi nét khớp. Không quét cả bản vẽ. Chỉ đọc.
         /// </summary>
-        private static void GlowSource(Document doc, string owner, string kind, string? id)
+        private static void GlowSource(Document doc, string owner, string kind, string? id, ObjectId picked)
         {
-            List<(ObjectId Id, Matrix3d Transform)>? cache = null;
-            Database db = doc.Database;
             SelectionGlow.Focus(doc, owner, tr =>
             {
-                if (cache != null && cache.All(c => !c.Id.IsErased))
+                var result = new List<(ObjectId Id, Matrix3d Transform)>();
+                if (picked.IsNull || picked.IsErased || !(tr.GetObject(picked, OpenMode.ForRead) is Entity entity))
                 {
-                    return cache;
+                    return result;
                 }
 
-                cache = new List<(ObjectId Id, Matrix3d Transform)>();
-                bool Match(DeployTag tag) => tag.SourceKind == kind && (id is null || tag.SourceId == id);
-                var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-                var model = (BlockTableRecord)tr.GetObject(table[BlockTableRecord.ModelSpace], OpenMode.ForRead);
-                var blocks = new Dictionary<ObjectId, List<ObjectId>>(); // định nghĩa block mặt cắt → nét khớp (nhiều bản chèn dùng chung)
-                foreach (ObjectId entityId in model)
+                bool Match(Entity e) => DeployRepresentation.Read(e) is DeployTag tag && tag.SourceKind == kind && (id is null || tag.SourceId == id);
+                if (entity is BlockReference insert && DeployRepresentation.Read(insert) is DeployTag own && own.SourceKind == ViewRenderer.GroupSourceKind)
                 {
-                    if (!(tr.GetObject(entityId, OpenMode.ForRead) is Entity entity) || !(DeployRepresentation.Read(entity) is DeployTag tag))
+                    var all = new List<ObjectId>();
+                    var closed = new List<ObjectId>();
+                    foreach (ObjectId childId in (BlockTableRecord)tr.GetObject(insert.BlockTableRecord, OpenMode.ForRead))
                     {
-                        continue;
-                    }
-
-                    if (Match(tag))
-                    {
-                        cache.Add((entityId, Matrix3d.Identity));
-                    }
-                    else if (tag.SourceKind == ViewRenderer.GroupSourceKind && entity is BlockReference insert)
-                    {
-                        if (!blocks.TryGetValue(insert.BlockTableRecord, out List<ObjectId>? inner))
+                        if (!childId.IsErased && tr.GetObject(childId, OpenMode.ForRead) is Entity child && !(child is Hatch) && Match(child))
                         {
-                            inner = new List<ObjectId>();
-                            foreach (ObjectId childId in (BlockTableRecord)tr.GetObject(insert.BlockTableRecord, OpenMode.ForRead))
+                            all.Add(childId);
+                            if (child is Polyline p && p.Closed)
                             {
-                                if (!childId.IsErased && tr.GetObject(childId, OpenMode.ForRead) is Entity child && DeployRepresentation.Read(child) is DeployTag childTag && Match(childTag))
-                                {
-                                    inner.Add(childId);
-                                }
+                                closed.Add(childId);
                             }
-
-                            blocks[insert.BlockTableRecord] = inner;
                         }
-
-                        Matrix3d transform = insert.BlockTransform;
-                        cache.AddRange(inner.Select(c => (c, transform)));
                     }
+
+                    Matrix3d transform = insert.BlockTransform;
+                    result.AddRange((closed.Count > 0 ? closed : all).Select(c => (c, transform)));
+                    return result;
                 }
 
-                return cache;
+                result.Add((picked, Matrix3d.Identity));
+                return result;
             });
         }
 
