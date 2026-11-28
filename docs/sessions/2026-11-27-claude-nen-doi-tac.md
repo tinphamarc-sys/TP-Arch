@@ -71,6 +71,10 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   (`WallOpening.LintelTop/LintelBottom`, `LintelRules.HasTop/HasBottom`, `CutWall`, `ForWall`; nút trên panel cửa mô hình + nền đối tác). AI thử AutoCAD 2021 riêng (AutoCAD của
   người dùng đang mở → trình mở riêng + PostMessage): bấm trần / sàn / lớp sàn / tường nền mở đúng panel; sửa trên panel chưa thử được (WPF không nhận PostMessage).
 
+- Lượt 16 (28/11, 5 ảnh thử C1): gốc "đổi số chưa được" — `RoomBuilderService.SaveRoom` (Nội thất) chỉ chép một phần phòng → chép thêm dày sàn, len, phào, lớp sàn / trần,
+  `NoCeiling`. Vữa lót bù (`DeployParts.FloorLayersFrom`), "Không trần" = `Room.NoCeiling`, len / phào = `part.wallfinish` + `RoomDeploy.HideSkirting/HideCornice`. AI thử AutoCAD 2021:
+  bấm len → panel Hoàn thiện tường; sửa trên panel vẫn chưa tự thử được (WPF).
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

@@ -54,7 +54,7 @@ namespace TPArch.Module.Project.Commands
 
                 // 1. Dữ liệu phòng (sàn / trần / lớp sàn) — dịch vụ phòng tự mở giao dịch, vẽ lại tag; trước khi vẽ lại bộ.
                 bool roomChanged = false;
-                List<DeployPartPatch> roomPatches = patches.Where(p => p.RoomId == roomId && p.Patch.HideHangers is null && p.Patch.WallTypeId is null).Select(p => p.Patch).ToList();
+                List<DeployPartPatch> roomPatches = patches.Where(p => p.RoomId == roomId && !DeployOnly(p.Patch)).Select(p => p.Patch).ToList();
                 if (roomPatches.Count > 0)
                 {
                     IRoomBuilder? rooms = ProjectRuntime.Host?.GetService<IRoomBuilder>();
@@ -80,6 +80,8 @@ namespace TPArch.Module.Project.Commands
 
                 // 2. Thiết lập bộ (ty treo) / nền đối tác (kiểu tường) + vẽ lại các bộ liên quan.
                 bool? hide = patches.Where(p => p.Patch.HideHangers != null).Select(p => p.Patch.HideHangers).LastOrDefault();
+                bool? hideSkirting = patches.Where(p => p.Patch.HideSkirting != null).Select(p => p.Patch.HideSkirting).LastOrDefault();
+                bool? hideCornice = patches.Where(p => p.Patch.HideCornice != null).Select(p => p.Patch.HideCornice).LastOrDefault();
                 string? wallType = patches.Where(p => p.Patch.WallTypeId != null).Select(p => p.Patch.WallTypeId).LastOrDefault();
                 var redrawn = new List<string>();
                 string text = string.Empty;
@@ -100,10 +102,27 @@ namespace TPArch.Module.Project.Commands
                     var renderer = new ViewRenderer(tr, db, settings, project);
                     foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
                     {
-                        bool own = deploy.Id == deployId && hide is bool h && deploy.HideHangers != h;
-                        if (own)
+                        bool own = false;
+                        if (deploy.Id == deployId)
                         {
-                            deploy.HideHangers = hide!.Value;
+                            // Ẩn / hiện ty treo, len, phào: thiết lập của bộ được bấm.
+                            if (hide is bool h && deploy.HideHangers != h)
+                            {
+                                deploy.HideHangers = h;
+                                own = true;
+                            }
+
+                            if (hideSkirting is bool s && deploy.HideSkirting != s)
+                            {
+                                deploy.HideSkirting = s;
+                                own = true;
+                            }
+
+                            if (hideCornice is bool c && deploy.HideCornice != c)
+                            {
+                                deploy.HideCornice = c;
+                                own = true;
+                            }
                         }
 
                         if (own || (roomChanged && deploy.RoomId == roomId) || (partnerChanged && deploy.PartnerBase))
@@ -156,6 +175,10 @@ namespace TPArch.Module.Project.Commands
             }
         }
 
+        /// <summary>Thay đổi chỉ thuộc bộ triển khai / nền đối tác (không ghi phòng).</summary>
+        private static bool DeployOnly(DeployPartPatch patch) =>
+            patch.HideHangers != null || patch.HideSkirting != null || patch.HideCornice != null || patch.WallTypeId != null;
+
         /// <summary>Câu báo ngắn theo thay đổi cuối.</summary>
         private static string PartText(List<DeployPartPatch> patches, string? wallTypeCode)
         {
@@ -166,7 +189,11 @@ namespace TPArch.Module.Project.Commands
                 : last.CeilingType == DeployParts.CeilingGypsum ? "Trần thạch cao"
                 : last.CeilingThickness is double thick ? $"Tấm trần dày {thick:0}"
                 : last.HideHangers is bool hide ? (hide ? "Ẩn ty treo" : "Hiện ty treo")
-                : last.FloorLayers != null ? $"Lớp sàn: {last.FloorLayers.Count} lớp, dày {last.FloorLayers.Sum(l => l.Thickness):0}"
+                : last.HideSkirting is bool hideS ? (hideS ? "Ẩn len" : "Hiện len")
+                : last.HideCornice is bool hideC ? (hideC ? "Ẩn phào" : "Hiện phào")
+                : last.SkirtingHeight is double skirting ? (skirting > 0 ? $"Len cao {skirting:0}" : "Bỏ len")
+                : last.CorniceHeight is double cornice ? (cornice > 0 ? $"Phào cao {cornice:0}" : "Bỏ phào")
+                : last.FloorLayers != null ? "Đã đổi lớp sàn"
                 : wallTypeCode != null ? "Tường nền: kiểu " + wallTypeCode
                 : "Đã cập nhật cấu kiện";
         }

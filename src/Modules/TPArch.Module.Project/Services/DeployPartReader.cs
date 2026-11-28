@@ -22,7 +22,10 @@ namespace TPArch.Module.Project.Services
             }
 
             var renderer = new ViewRenderer(tr, db, settings, project);
-            var info = new DeployPartInfo { Kind = kind, RoomId = roomId, HideHangers = found.Deploy.HideHangers };
+            var info = new DeployPartInfo
+            {
+                Kind = kind, RoomId = roomId, HideHangers = found.Deploy.HideHangers, HideSkirting = found.Deploy.HideSkirting, HideCornice = found.Deploy.HideCornice,
+            };
             if (kind == DeployParts.PartnerWall)
             {
                 PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
@@ -48,11 +51,9 @@ namespace TPArch.Module.Project.Services
             info.CeilingHeight = room.CeilingHeight;
             info.CeilingType = DeployParts.CeilingType(room);
             info.CeilingThickness = room.CeilingLayers.Count > 0 ? room.CeilingLayers[0].Thickness : room.CeilingThickness > 0 ? room.CeilingThickness : 9;
-            info.FloorLayers.AddRange(room.FloorLayers.Select(l => (l.Name, l.Thickness)));
-            if (info.FloorLayers.Count == 0 && room.FloorFinishThickness > 0)
-            {
-                info.FloorLayers.Add(("Lớp hoàn thiện", room.FloorFinishThickness)); // một lớp chưa tách (như bộ dựng hình)
-            }
+            info.FloorLayers.AddRange(DeployParts.EffectiveFloorLayers(room).Select(l => (l.Name, l.Thickness))); // một lớp chưa tách = như bộ dựng hình
+            info.SkirtingHeight = room.SkirtingHeight;
+            info.CorniceHeight = room.CorniceHeight;
             return info;
         }
     }

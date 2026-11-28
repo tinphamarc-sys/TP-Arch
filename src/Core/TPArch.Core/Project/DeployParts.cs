@@ -19,6 +19,9 @@ namespace TPArch.Core.Project
 
         public const string Floor = "part.floor";
 
+        /// <summary>Hoàn thiện tường thấy: len chân tường, phào (C3 sẽ thêm vùng ốp / sơn).</summary>
+        public const string WallFinish = "part.wallfinish";
+
         /// <summary>Tường suy từ nền đối tác (nguồn "wall", mã "nen:…") — panel Tường nền.</summary>
         public const string PartnerWall = "part.partnerwall";
 
@@ -29,7 +32,7 @@ namespace TPArch.Core.Project
         /// <summary>Tên lớp trần thạch cao mặc định (như mặc định ⚙ cấu tạo).</summary>
         public const string GypsumLayerName = "Trần thạch cao khung chìm";
 
-        public static bool IsPart(string? kind) => kind == Slab || kind == Ceiling || kind == Floor;
+        public static bool IsPart(string? kind) => kind == Slab || kind == Ceiling || kind == Floor || kind == WallFinish;
 
         /// <summary>Tên hiện trên đầu panel.</summary>
         public static string Title(string kind) => kind switch
@@ -37,13 +40,13 @@ namespace TPArch.Core.Project
             Slab => "Sàn",
             Ceiling => "Trần",
             Floor => "Lớp sàn",
+            WallFinish => "Hoàn thiện tường",
             PartnerWall => "Tường",
             _ => "Cấu kiện",
         };
 
-        /// <summary>Kiểu trần hiện tại của phòng: có lớp thạch cao → thạch cao khung chìm; không lớp → không trần.</summary>
-        public static string CeilingType(Room room) =>
-            (room?.CeilingLayers ?? new List<ConstructionLayer>()).Count > 0 || (room?.CeilingThickness ?? 0) > 0 ? CeilingGypsum : CeilingNone;
+        /// <summary>Kiểu trần hiện tại của phòng: "Không trần" (<see cref="Room.NoCeiling"/>) hoặc thạch cao khung chìm.</summary>
+        public static string CeilingType(Room room) => room?.NoCeiling == true ? CeilingNone : CeilingGypsum;
 
         /// <summary>
         /// Áp thay đổi của panel vào phòng (đổi tại chỗ): dày sàn, cao trần, kiểu + dày trần, lớp sàn (tên + dày; lớp mới vật liệu vữa). Trả true khi có đổi. Số không hợp lệ bỏ qua.
@@ -70,15 +73,19 @@ namespace TPArch.Core.Project
             }
 
             room.CeilingLayers ??= new List<ConstructionLayer>();
-            if (patch.CeilingType == CeilingNone && (room.CeilingLayers.Count > 0 || room.CeilingThickness > 0))
+            if (patch.CeilingType == CeilingNone && !room.NoCeiling)
             {
-                room.CeilingLayers.Clear();
-                room.CeilingThickness = 0;
+                room.NoCeiling = true; // lớp trần giữ — bật lại là có như cũ
                 changed = true;
             }
-            else if (patch.CeilingType == CeilingGypsum && room.CeilingLayers.Count == 0)
+            else if (patch.CeilingType == CeilingGypsum && (room.NoCeiling || (room.CeilingLayers.Count == 0 && !(room.CeilingThickness > 0))))
             {
-                room.CeilingLayers.Add(new ConstructionLayer(GypsumLayerName, ConstructionMaterials.Gypsum, room.CeilingThickness > 0 ? room.CeilingThickness : 9));
+                room.NoCeiling = false;
+                if (room.CeilingLayers.Count == 0 && !(room.CeilingThickness > 0))
+                {
+                    room.CeilingLayers.Add(new ConstructionLayer(GypsumLayerName, ConstructionMaterials.Gypsum, 9));
+                }
+
                 changed = true;
             }
 
@@ -96,33 +103,27 @@ namespace TPArch.Core.Project
                 }
             }
 
-            if (patch.FloorLayers != null)
+            if (patch.SkirtingHeight is double skirting && skirting >= 0 && Math.Abs(room.SkirtingHeight - skirting) > 1e-6)
             {
-                List<ConstructionLayer> old = room.FloorLayers ?? new List<ConstructionLayer>();
-                var layers = new List<ConstructionLayer>();
-                for (int i = 0; i < patch.FloorLayers.Count; i++)
-                {
-                    (string name, double thickness) = patch.FloorLayers[i];
-                    if (!(thickness > 0))
-                    {
-                        continue;
-                    }
+                room.SkirtingHeight = skirting;
+                changed = true;
+            }
 
-                    string material = i < old.Count ? old[i].MaterialId : ConstructionMaterials.Screed;
-                    layers.Add(new ConstructionLayer(string.IsNullOrWhiteSpace(name) ? "Lớp " + (i + 1) : name.Trim(), material, thickness));
+            if (patch.CorniceHeight is double cornice && cornice >= 0 && Math.Abs(room.CorniceHeight - cornice) > 1e-6)
+            {
+                room.CorniceHeight = cornice;
+                changed = true;
+            }
+
+            if (patch.FloorLayers != null && FloorLayersFrom(room, patch.FloorLayers) is List<ConstructionLayer> layers)
+            {
+                room.FloorLayers = layers;
+                if (layers.Count == 0)
+                {
+                    room.FloorFinishThickness = 0;
                 }
 
-                bool same = layers.Count == old.Count && layers.Zip(old, (a, b) => a.Name == b.Name && Math.Abs(a.Thickness - b.Thickness) < 1e-6).All(x => x);
-                if (!same)
-                {
-                    room.FloorLayers = layers;
-                    if (layers.Count == 0)
-                    {
-                        room.FloorFinishThickness = 0;
-                    }
-
-                    changed = true;
-                }
+                changed = true;
             }
 
             if (changed)
@@ -131,6 +132,70 @@ namespace TPArch.Core.Project
             }
 
             return changed;
+        }
+
+        /// <summary>Lớp sàn đang có (phòng chưa tách lớp mà có dày hoàn thiện → một lớp vữa, như bộ dựng hình).</summary>
+        public static List<ConstructionLayer> EffectiveFloorLayers(Room room)
+        {
+            if (room?.FloorLayers != null && room.FloorLayers.Count > 0)
+            {
+                return room.FloorLayers;
+            }
+
+            return room != null && room.FloorFinishThickness > 0
+                ? new List<ConstructionLayer> { new ConstructionLayer(DefaultFloorLayerName, ConstructionMaterials.Screed, room.FloorFinishThickness) }
+                : new List<ConstructionLayer>();
+        }
+
+        public const string DefaultFloorLayerName = "Lớp hoàn thiện";
+
+        /// <summary>
+        /// Lớp sàn mới từ panel (từ trên xuống; dày ≤ 0 bỏ). Người dùng 28/11 (ảnh thử): "khi đổi độ dày gạch lát thì vữa lót giảm lại để bù … khi nào điều chỉnh vữa lót thì mới tự
+        /// động hạ sàn kết cấu xuống" — LỚP DƯỚI CÙNG (vữa lót) bù để tổng dày hoàn thiện (mặt sàn kết cấu) giữ nguyên khi sửa / thêm / xóa lớp phía trên; chỉ khi chính lớp dưới cùng
+        /// đổi (hoặc bị xóa) thì tổng đổi → sàn kết cấu hạ / nâng (mặt sàn hoàn thiện đứng yên). Bù không đủ (lớp dưới cùng còn &lt; 1 mm) → giữ số người dùng, tổng đổi.
+        /// Vật liệu giữ theo tên lớp cũ; lớp mới = vữa. null = không đổi gì.
+        /// </summary>
+        public static List<ConstructionLayer>? FloorLayersFrom(Room room, IReadOnlyList<(string Name, double Thickness)> rows)
+        {
+            List<ConstructionLayer> old = EffectiveFloorLayers(room);
+            var used = new HashSet<ConstructionLayer>();
+            var layers = new List<ConstructionLayer>();
+            for (int i = 0; i < rows.Count; i++)
+            {
+                (string name, double thickness) = rows[i];
+                if (!(thickness > 0))
+                {
+                    continue;
+                }
+
+                string text = string.IsNullOrWhiteSpace(name) ? "Lớp " + (i + 1) : name.Trim();
+                ConstructionLayer? match = old.FirstOrDefault(l => !used.Contains(l) && l.Name == text);
+                if (match != null)
+                {
+                    used.Add(match);
+                }
+
+                layers.Add(new ConstructionLayer(text, match?.MaterialId ?? ConstructionMaterials.Screed, thickness));
+            }
+
+            // Lớp dưới cùng giữ nguyên (cùng tên + dày) → bù cho tổng cũ.
+            if (old.Count > 0 && layers.Count > 0)
+            {
+                ConstructionLayer lastOld = old[old.Count - 1];
+                ConstructionLayer last = layers[layers.Count - 1];
+                if (last.Name == lastOld.Name && Math.Abs(last.Thickness - lastOld.Thickness) < 1e-6)
+                {
+                    double total = old.Sum(l => Math.Max(0, l.Thickness));
+                    double rest = total - layers.Take(layers.Count - 1).Sum(l => l.Thickness);
+                    if (rest >= 1)
+                    {
+                        last.Thickness = Math.Round(rest, 1);
+                    }
+                }
+            }
+
+            bool same = layers.Count == old.Count && layers.Zip(old, (a, b) => a.Name == b.Name && Math.Abs(a.Thickness - b.Thickness) < 1e-6).All(x => x);
+            return same ? null : layers;
         }
     }
 
@@ -150,6 +215,16 @@ namespace TPArch.Core.Project
 
         /// <summary>Ẩn / hiện ty treo (thiết lập của bộ triển khai).</summary>
         public bool? HideHangers { get; set; }
+
+        /// <summary>Cao len chân tường / phào (mm, 0 = không có); null = không đổi.</summary>
+        public double? SkirtingHeight { get; set; }
+
+        public double? CorniceHeight { get; set; }
+
+        /// <summary>Ẩn / hiện len, phào trên mặt cắt của bộ.</summary>
+        public bool? HideSkirting { get; set; }
+
+        public bool? HideCornice { get; set; }
 
         /// <summary>Danh sách lớp sàn mới (tên, dày) từ trên xuống; null = không đổi.</summary>
         public List<(string Name, double Thickness)>? FloorLayers { get; set; }

@@ -82,6 +82,13 @@ namespace TPArch.Module.Interior.Services
                 target.FloorOffset = room.FloorOffset;
                 target.FloorFinishThickness = room.FloorFinishThickness;
                 target.CeilingThickness = room.CeilingThickness;
+                // Cấu tạo + len / phào (28/11 — ảnh thử "đổi số chưa được": trước đây không chép → mini panel Sàn / Trần / Lớp sàn và bảng triển khai đổi lớp không lưu).
+                target.SlabThickness = room.SlabThickness;
+                target.SkirtingHeight = room.SkirtingHeight;
+                target.NoCeiling = room.NoCeiling;
+                target.CorniceHeight = room.CorniceHeight;
+                target.FloorLayers = (room.FloorLayers ?? new List<ConstructionLayer>()).Select(l => l.Clone()).ToList();
+                target.CeilingLayers = (room.CeilingLayers ?? new List<ConstructionLayer>()).Select(l => l.Clone()).ToList();
                 target.FloorFinish = room.FloorFinish ?? target.FloorFinish;
                 target.WallFinish = room.WallFinish ?? target.WallFinish;
                 target.CeilingFinish = room.CeilingFinish ?? target.CeilingFinish;

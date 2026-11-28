@@ -140,6 +140,10 @@ namespace TPArch.Core.Interior
         public bool TagHideLevel { get; set; }
 
         /// <summary>Handle (hex) của ký hiệu cos mặt bằng gốc của phòng; rỗng = chưa có.</summary>
+        /// <summary>Phòng KHÔNG có trần (mini panel Trần "Không trần" — spec deploy-components C1c): mặt cắt không vẽ trần / ty treo; lớp trần giữ để bật lại. Trường có mặc định.</summary>
+        [DataMember(Name = "noCeiling", Order = 26, EmitDefaultValue = false)]
+        public bool NoCeiling { get; set; }
+
         [DataMember(Name = "levelMarkHandle", Order = 25, EmitDefaultValue = false)]
         public string LevelMarkHandle { get; set; } = string.Empty;
 

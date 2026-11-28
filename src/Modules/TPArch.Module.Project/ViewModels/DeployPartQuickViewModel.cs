@@ -28,6 +28,14 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool HideHangers { get; set; }
 
+        public double SkirtingHeight { get; set; }
+
+        public double CorniceHeight { get; set; }
+
+        public bool HideSkirting { get; set; }
+
+        public bool HideCornice { get; set; }
+
         public List<(string Name, double Thickness)> FloorLayers { get; } = new List<(string Name, double Thickness)>();
 
         public List<DeployChoice> WallTypes { get; } = new List<DeployChoice>();
@@ -73,6 +81,10 @@ namespace TPArch.Module.Project.ViewModels
         private string _ceilingThickness = string.Empty;
         private string _ceilingType = DeployParts.CeilingGypsum;
         private bool _hideHangers;
+        private bool _hideSkirting;
+        private bool _hideCornice;
+        private string _skirting = string.Empty;
+        private string _cornice = string.Empty;
         private DeployChoice? _wallType;
         private string _good = string.Empty;
 
@@ -84,9 +96,23 @@ namespace TPArch.Module.Project.ViewModels
                 RaiseAll();
                 Raise(new DeployPartPatch { HideHangers = _hideHangers });
             });
+            ToggleSkirtingCommand = new RelayCommand(() =>
+            {
+                _hideSkirting = !_hideSkirting;
+                RaiseAll();
+                Raise(new DeployPartPatch { HideSkirting = _hideSkirting });
+            });
+            ToggleCorniceCommand = new RelayCommand(() =>
+            {
+                _hideCornice = !_hideCornice;
+                RaiseAll();
+                Raise(new DeployPartPatch { HideCornice = _hideCornice });
+            });
             AddLayerCommand = new RelayCommand(() =>
             {
-                Layers.Add(new DeployPartLayerRow("Lớp " + (Layers.Count + 1), 10));
+                // Lớp mới chèn TRÊN lớp dưới cùng (vữa lót) — vữa lót bù dày, mặt sàn kết cấu đứng yên (người dùng 28/11).
+                var row = new DeployPartLayerRow("Lớp " + (Layers.Count + 1), 10);
+                Layers.Insert(Math.Max(0, Layers.Count - 1), row);
                 CommitLayers();
             });
             DeleteLayerCommand = new RelayCommand(parameter =>
@@ -101,6 +127,10 @@ namespace TPArch.Module.Project.ViewModels
         public event EventHandler<DeployPartPatch>? Changed;
 
         public ICommand ToggleHangersCommand { get; }
+
+        public ICommand ToggleSkirtingCommand { get; }
+
+        public ICommand ToggleCorniceCommand { get; }
 
         public ICommand AddLayerCommand { get; }
 
@@ -117,6 +147,28 @@ namespace TPArch.Module.Project.ViewModels
         public bool IsFloor => _kind == DeployParts.Floor;
 
         public bool IsWall => _kind == DeployParts.PartnerWall;
+
+        public bool IsWallFinish => _kind == DeployParts.WallFinish;
+
+        public string Skirting
+        {
+            get => _skirting;
+            set => Number(ref _skirting, value, nameof(Skirting), v => v >= 0, "Cao len là số ≥ 0 (mm)", v => new DeployPartPatch { SkirtingHeight = v });
+        }
+
+        public string Cornice
+        {
+            get => _cornice;
+            set => Number(ref _cornice, value, nameof(Cornice), v => v >= 0, "Cao phào là số ≥ 0 (mm)", v => new DeployPartPatch { CorniceHeight = v });
+        }
+
+        public bool ShowSkirting => !_hideSkirting;
+
+        public bool ShowCornice => !_hideCornice;
+
+        public string SkirtingTip => _hideSkirting ? "Hiện len" : "Ẩn len";
+
+        public string CorniceTip => _hideCornice ? "Hiện phào" : "Ẩn phào";
 
         public bool HasLayers => Layers.Count > 0;
 
@@ -205,6 +257,10 @@ namespace TPArch.Module.Project.ViewModels
                 _kind = info.Kind;
                 _ceilingType = info.CeilingType;
                 _hideHangers = info.HideHangers;
+                _hideSkirting = info.HideSkirting;
+                _hideCornice = info.HideCornice;
+                Skirting = Format(info.SkirtingHeight);
+                Cornice = Format(info.CorniceHeight);
                 Slab = Format(info.SlabThickness);
                 CeilingHeight = Format(info.CeilingHeight);
                 CeilingThickness = Format(info.CeilingThickness);
@@ -266,7 +322,7 @@ namespace TPArch.Module.Project.ViewModels
             foreach (string property in new[]
             {
                 nameof(IsSlab), nameof(IsCeiling), nameof(IsFloor), nameof(IsWall), nameof(IsGypsum), nameof(IsNoCeiling), nameof(ShowHangers), nameof(HangersTip),
-                nameof(HangersState), nameof(HasLayers), nameof(NoLayers),
+                nameof(HangersState), nameof(HasLayers), nameof(NoLayers), nameof(IsWallFinish), nameof(ShowSkirting), nameof(ShowCornice), nameof(SkirtingTip), nameof(CorniceTip),
             })
             {
                 OnPropertyChanged(property);

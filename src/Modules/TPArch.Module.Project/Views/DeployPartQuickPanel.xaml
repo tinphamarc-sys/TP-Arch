@@ -104,6 +104,58 @@
       </Button>
     </StackPanel>
 
+    <!-- Hoàn thiện tường thấy: len chân tường + phào (ảnh thử 28/11; C3 thêm vùng ốp / sơn). Nút mắt = ẩn / hiện trên mặt cắt của bộ -->
+    <Grid Visibility="{Binding IsWallFinish, Converter={StaticResource BoolToVisibility}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <TextBlock Grid.Row="0" Text="Len (mm)" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="0" Grid.Column="1" Style="{StaticResource Cell}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleSkirtingCommand}" Focusable="False" ToolTip="{Binding SkirtingTip}" Margin="4,0,0,0">
+          <Path>
+            <Path.Style>
+              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowSkirting}" Value="False">
+                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Path.Style>
+          </Path>
+        </Button>
+        <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Skirting, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                 ToolTip="Cao len chân tường (0 = không có)" />
+      </DockPanel>
+
+      <TextBlock Grid.Row="1" Text="Phào (mm)" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Cell}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ToggleCorniceCommand}" Focusable="False" ToolTip="{Binding CorniceTip}" Margin="4,0,0,0">
+          <Path>
+            <Path.Style>
+              <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                <Setter Property="Data" Value="{StaticResource Tpa.Icon.Eye}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowCornice}" Value="False">
+                    <Setter Property="Data" Value="{StaticResource Tpa.Icon.EyeOff}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Path.Style>
+          </Path>
+        </Button>
+        <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Cornice, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                 ToolTip="Cao phào trần (0 = không có)" />
+      </DockPanel>
+    </Grid>
+
     <!-- Tường suy từ nền đối tác: kiểu tường (vật liệu + hatch); dày đo từ nét đối tác -->
     <Grid Visibility="{Binding IsWall, Converter={StaticResource BoolToVisibility}}">
       <Grid.ColumnDefinitions>

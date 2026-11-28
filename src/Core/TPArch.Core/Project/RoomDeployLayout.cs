@@ -2465,6 +2465,7 @@ namespace TPArch.Core.Project
             var slabPart = new DeploySource(DeployParts.Slab, room.Id);
             var floorPart = new DeploySource(DeployParts.Floor, room.Id);
             var ceilingPart = new DeploySource(DeployParts.Ceiling, room.Id);
+            var wallFinishPart = new DeploySource(DeployParts.WallFinish, room.Id); // len chân tường + phào = hoàn thiện tường thấy (ảnh thử 28/11)
             List<(double X0, double X1, DeploySource Source)> lowerSpans = SlabSpans(input, ssl, linePoint, u, n, lo, hi, X, (coreLeft, coreRight), slabPart);
             var upperSpans = new List<(double X0, double X1, DeploySource Source)>();
             foreach ((double x0, double x1, DeploySource slabSource) in lowerSpans)
@@ -2506,7 +2507,8 @@ namespace TPArch.Core.Project
 
             // 3. Trần (từ mặt dưới trần đi lên) + sàn trên.
             double ceilingTop = ceiling;
-            if (e.ShowCeiling)
+            bool showCeiling = e.ShowCeiling && !room.NoCeiling; // "Không trần" của phòng (mini panel Trần)
+            if (showCeiling)
             {
                 int ceilingIndex = 0;
                 foreach (ConstructionLayer layer in CeilingLayers(room))
@@ -2655,7 +2657,7 @@ namespace TPArch.Core.Project
 
             // 4b. Trần thạch cao (24/11 — "lớp thể hiện thạch cao … dày 10, tới nét thể hiện khung xương cao 30mm, tới phần hatch để diễn họa phần ty treo trần"): trên tấm
             // trần là nét khung xương cách mặt trên tấm 30, phía trên tới đáy sàn trên = hatch ANSI31 xoay 45° (nét đứng = ty treo; 1:25 → tỉ lệ 50), chừa chỗ dầm.
-            if (e.ShowCeiling && !deploy.HideHangers && upper.HasValue && CeilingLayers(room).Any(l => string.Equals(l.MaterialId, ConstructionMaterials.Gypsum, StringComparison.OrdinalIgnoreCase)))
+            if (showCeiling && !deploy.HideHangers && upper.HasValue && CeilingLayers(room).Any(l => string.Equals(l.MaterialId, ConstructionMaterials.Gypsum, StringComparison.OrdinalIgnoreCase)))
             {
                 double frameTop = ceilingTop + CeilingFrameDepth;
                 double slabBottom = Y(upper.Value - slabAbove);
@@ -2687,7 +2689,7 @@ namespace TPArch.Core.Project
 
             var xs = new List<double> { outerLeft, innerLeft, innerRight, outerRight };
             var ys = new List<double> { Y(ssl - slabBelow), Y(ssl), 0, ceiling };
-            if (e.ShowCeiling && ceilingTop > ceiling + 0.5)
+            if (showCeiling && ceilingTop > ceiling + 0.5)
             {
                 ys.Add(ceilingTop);
             }
@@ -2767,18 +2769,18 @@ namespace TPArch.Core.Project
                 }
             }
 
-            if (room.SkirtingHeight > 0)
+            if (room.SkirtingHeight > 0 && !deploy.HideSkirting)
             {
                 foreach ((double x0, double x1) in Subtract(xr0, xr1, doorSpans))
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(x0, room.SkirtingHeight), new Vector2(x1, room.SkirtingHeight)), DeployStroke.Thin, roomSource));
+                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(x0, room.SkirtingHeight), new Vector2(x1, room.SkirtingHeight)), DeployStroke.Thin, wallFinishPart));
                 }
             }
 
-            if (room.CorniceHeight > 0 && room.CorniceHeight < ceiling)
+            if (room.CorniceHeight > 0 && room.CorniceHeight < ceiling && !deploy.HideCornice)
             {
                 double yc = ceiling - room.CorniceHeight;
-                view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, yc), new Vector2(xr1, yc)), DeployStroke.Thin, roomSource));
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(xr0, yc), new Vector2(xr1, yc)), DeployStroke.Thin, wallFinishPart));
             }
 
             // 5b. Viền (24/11 — "Viền bao chưa đúng như quy chuẩn"): CÙNG viền mặt bằng phòng = nét đứt bao phòng của mặt bằng gốc (layer, kiểu nét, màu, độ dày, bo góc,
@@ -2935,7 +2937,7 @@ namespace TPArch.Core.Project
             noteAvoidYs.AddRange(cosMarks.Select(s => s.At.Y));
             if (!deploy.PartHidden(view.Key, NotePart)) // nút mắt Ghi chú trên panel viền của hình (26/11)
             {
-                MaterialNotes(view, deploy, room, innerLeft, innerRight, ceiling, e.ShowCeiling, openingBoxes, Math.Min(edgeMin.X - (spacing * (leftRows + 1)), cosLeft - spacing),
+                MaterialNotes(view, deploy, room, innerLeft, innerRight, ceiling, showCeiling, openingBoxes, Math.Min(edgeMin.X - (spacing * (leftRows + 1)), cosLeft - spacing),
                     Math.Max(cosRight, edgeMax.X + (spacing * rightRows)) + spacing, noteAvoidYs, t);
             }
 

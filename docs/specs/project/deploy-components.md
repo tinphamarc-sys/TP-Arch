@@ -59,6 +59,18 @@ Sửa ở panel = sửa dữ liệu → mọi hình vẽ lại (một bước UN
 - Cấu kiện của MÔ HÌNH (sàn, dầm, tường, cửa thật) vẫn mở panel sẵn có của module đó (R6). Còn lại cho chặng sau: tường nền đối tác bấm trên MẶT BẰNG (nét trong block nền
   chưa mang nguồn), vữa theo kiểu tường cho tường nền.
 
+## Ảnh thử C1 (28/11, 5 ảnh)
+
+- "Đổi số chưa được" / "nút chưa khả dụng" / "kiểm tra lại toàn bộ minitab khi nhập thông số": GỐC = dịch vụ ghi phòng `IRoomBuilder.SaveRoom` (module Nội thất) chỉ chép tên,
+  số, cao trần, dày hoàn thiện… — bỏ qua dày sàn, lớp sàn, lớp trần, len / phào → lệnh chạy, vẽ lại, nhưng phòng không đổi, panel nạp lại số cũ. Nay chép đủ (kể cả lớp đổi từ
+  bảng Triển khai phòng — trước cũng không lưu).
+- **Lớp sàn: vữa lót bù** (người dùng: "khi đổi độ dày gạch lát thì vữa lót giảm lại để bù, vd gạch 20 thì vữa lót 30; khi nào điều chỉnh vữa lót thì mới tự động hạ sàn kết
+  cấu"): lớp DƯỚI CÙNG bù để tổng dày hoàn thiện giữ nguyên khi sửa / thêm / xóa lớp phía trên; sửa chính lớp dưới cùng → tổng đổi, mặt sàn hoàn thiện đứng yên, sàn kết cấu hạ /
+  nâng. Thêm lớp = chèn TRÊN lớp dưới cùng. Bù không đủ (còn < 1 mm) → giữ số người dùng (Core `DeployParts.FloorLayersFrom`).
+- **"Không trần"** = cờ phòng `Room.NoCeiling` (lớp trần giữ, bật lại là có như cũ); mặt cắt không vẽ trần / ty treo / ghi chú trần.
+- **Len chân tường** (người dùng: "thuộc vào phần hoàn thiện tường thấy, có thể hiệu chỉnh / ẩn hiện"): len + phào = nguồn `part.wallfinish` → panel "Hoàn thiện tường": Len (mm),
+  Phào (mm) — sửa phòng; nút mắt ẩn / hiện trên mặt cắt của bộ (`RoomDeploy.HideSkirting` / `HideCornice`). C3 thêm vùng ốp / sơn vào cùng panel.
+
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao: khe rèm / khe LED / giật cấp — kích thước mặc định, vẽ ở đâu (mặt cắt + mặt bằng trần?), mỗi phòng một bộ hay từng cạnh.
 - Hoàn thiện tường: theo từng mặt tường (cạnh phòng) hay cả phòng; vùng ốp / sơn theo cao độ (vd. ốp 900 + sơn tới trần) và vùng tự do vẽ bằng nét CAD (tool nhận diện); thư viện vật
