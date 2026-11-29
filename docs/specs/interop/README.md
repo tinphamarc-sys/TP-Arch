@@ -514,3 +514,13 @@ Arial 0,8 Middle ở 1/100), chọn "Bóng là block riêng, Scale = tỷ lệ".
 - Tường không còn là block (ADR-0021): nét tim mang vân tay (`Fingerprints.CaptureCarrier` — vị trí / góc / lật suy từ mốc XData) → quét như block; vùng gộp (polyline +
   hatch) không có vân tay → **nguồn thay đổi thêm** `IPartnerChangeSource` (`PartnerChangeSources`) do module vẽ đăng ký, bộ quét gọi `Scan` rồi `Resolve`. Loại mới
   `wallregion` ("Vùng tường"). Chi tiết + quyết định người dùng: spec `docs/specs/walls/wall-loose.md` "Ghi chú W4b".
+
+## Tên block theo mã dự án (người dùng chốt 27/11, ADR-0023)
+
+Người dùng: "các block đổi tên TPA thành mã kí hiệu dự án". Câu 1 → **mọi block, kể cả thư viện**; câu 2 → **tự đổi tên hết** (⟳ / lưu Mã dự án mới).
+
+- Tên trên bản vẽ = `<mã>_<loại>_…` (vd. `KIMTON_TRUC_3_0D6DEECC`, `KIMTON_BONG_TRUC_…`); mã = Mã dự án (trống → rút từ tên → `DA`), `_` trong mã thành `-`.
+- Nhận block tool: tiền `TPA` hoặc mã hiện tại / mã cũ (`ProjectInfo.PastCodes`) + loại của tool. Block người dùng khác dạng đó không bị đụng.
+- Bộ quét đối tác: file đối tác mang tên cũ (`TPA_…` / mã cũ) vẫn khớp; đổi mã không thành dòng "Block" trong bảng thay đổi.
+- Block nhóm `{DA}-{VITRI}-{NHOM}` đổi tên theo mã mới khi lưu Mã dự án (đang mở sửa thì giữ). Thử: F 1071–1074, 1080.
+- Nét trục = Polyline mang dữ liệu (ADR-0024): vân tay có "Hình"; tab Thay đổi hiện nét trục sửa hình, Áp = vẽ thẳng lại.

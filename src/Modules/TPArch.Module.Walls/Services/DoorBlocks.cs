@@ -36,7 +36,7 @@ namespace TPArch.Module.Walls.Services
                 return true;
             }
 
-            string file = store.BlockFile(blockName);
+            string file = store.BlockFile(TPArch.Core.Interop.ToolBlockNames.Canonical(blockName)); // file thư viện theo tên gốc (27/11)
             if (!File.Exists(file))
             {
                 warnings.Add($"Không thấy block {blockName} trong bản vẽ lẫn thư viện ({file}) — cửa vẽ theo tham số.");
@@ -53,11 +53,17 @@ namespace TPArch.Module.Walls.Services
                     if (!stored.IsNull)
                     {
                         // Block động (I8a) lưu NGUYÊN định nghĩa trong bảng block của file → chép định nghĩa, giữ tham số động.
-                        source.WblockCloneObjects(new ObjectIdCollection { stored }, db.BlockTableId, new IdMapping(), DuplicateRecordCloning.Ignore, false);
+                        var mapping = new IdMapping();
+                        source.WblockCloneObjects(new ObjectIdCollection { stored }, db.BlockTableId, mapping, DuplicateRecordCloning.Ignore, false);
+                        if (mapping.Contains(stored) && mapping[stored].IsCloned)
+                        {
+                            ObjectId copied = mapping[stored].Value;
+                            db.Run(tr => TPArch.Cad.AutoCAD.Interop.ToolBlocks.Normalize(tr, db, copied)); // tên theo mã dự án của bản vẽ này
+                        }
                     }
                     else
                     {
-                        db.Insert(blockName, source, true);
+                        db.Insert(db.Run(tr => TPArch.Cad.AutoCAD.Interop.ToolBlocks.Real(tr, db, blockName)), source, true);
                     }
                 }
 
@@ -82,8 +88,7 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Id định nghĩa block trong bản vẽ; Null nếu chưa có.</summary>
         public static ObjectId Find(Transaction tr, Database db, string blockName)
         {
-            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-            return table.Has(blockName) ? table[blockName] : ObjectId.Null;
+            return TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(tr, db, blockName); // tên gốc / mã dự án bất kỳ (27/11)
         }
 
         /// <summary>
@@ -96,9 +101,10 @@ namespace TPArch.Module.Walls.Services
             {
                 var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForWrite);
                 BlockTableRecord block;
-                if (table.Has(blockName))
+                ObjectId found = Find(tr, db, blockName);
+                if (!found.IsNull)
                 {
-                    block = (BlockTableRecord)tr.GetObject(table[blockName], OpenMode.ForWrite);
+                    block = (BlockTableRecord)tr.GetObject(found, OpenMode.ForWrite);
                     foreach (ObjectId old in block)
                     {
                         tr.GetObject(old, OpenMode.ForWrite).Erase();
@@ -106,7 +112,7 @@ namespace TPArch.Module.Walls.Services
                 }
                 else
                 {
-                    block = new BlockTableRecord { Name = blockName, Origin = Point3d.Origin };
+                    block = new BlockTableRecord { Name = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Real(tr, db, blockName), Origin = Point3d.Origin };
                     table.Add(block);
                     tr.AddNewlyCreatedDBObject(block, true);
                 }

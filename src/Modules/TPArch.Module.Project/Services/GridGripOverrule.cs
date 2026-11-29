@@ -54,6 +54,7 @@ namespace TPArch.Module.Project.Services
             }
 
             AddOverrule(RXObject.GetClass(typeof(BlockReference)), this, false);
+            AddOverrule(RXObject.GetClass(typeof(Polyline)), this, false); // nét trục = Polyline (27/11): grip tool thay grip đỉnh
             Overruling = true;
             _registered = true;
             DocumentCollection documents = AcApp.DocumentManager;
@@ -77,6 +78,7 @@ namespace TPArch.Module.Project.Services
             try
             {
                 RemoveOverrule(RXObject.GetClass(typeof(BlockReference)), this);
+                RemoveOverrule(RXObject.GetClass(typeof(Polyline)), this);
                 AcApp.DocumentManager.DocumentCreated -= OnDocumentCreated;
                 AcApp.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
                 foreach (Document doc in _attached.ToList())
@@ -93,7 +95,7 @@ namespace TPArch.Module.Project.Services
         public override void GetGripPoints(Entity entity, GripDataCollection grips, double curViewUnitSize, int gripSize, Vector3d curViewDir,
             GetGripPointsFlags bitFlags)
         {
-            // ADR-0012: block trục → chỉ ba grip của trục đó (khóa theo neo lưới); không grip gốc (điểm chèn trùng grip đầu trục).
+            // Nét trục Polyline (27/11) / block trục cũ (ADR-0012) → chỉ ba grip của trục đó (khóa theo neo lưới); không grip gốc (điểm chèn = nút 1-A chung của cả lưới, 27/11 — kéo nó không có nghĩa với một trục).
             if (ReadAxis(entity) is (long anchorHandle, PlacedGrid owner, string axisId)
                 && owner.Layout(0, Tolerances()).Axes.FirstOrDefault(a => a.Id == axisId) is LaidOutAxis picked)
             {
@@ -138,6 +140,12 @@ namespace TPArch.Module.Project.Services
         public override void MoveGripPointsAt(Entity entity, GripDataCollection grips, Vector3d offset, MoveGripPointsFlags bitFlags)
         {
             List<AxisGrip> ours = grips.OfType<AxisGrip>().ToList();
+            if (ours.Count == 0)
+            {
+                base.MoveGripPointsAt(entity, grips, offset, bitFlags); // Polyline / block thường: như AutoCAD, không chép lại danh sách grip
+                return;
+            }
+
             if (ours.Count < grips.Count)
             {
                 var others = new GripDataCollection();
@@ -261,13 +269,15 @@ namespace TPArch.Module.Project.Services
             }
         }
 
-        /// <summary>Block trục (ADR-0012) → (handle neo, chỗ đặt lưới của neo, mã trục); khác → null.</summary>
+        /// <summary>Nét trục Polyline (27/11) / block trục cũ (ADR-0012) → (handle neo, chỗ đặt lưới của neo, mã trục); khác → null.</summary>
         private static (long Anchor, PlacedGrid Grid, string AxisId)? ReadAxis(Entity entity)
         {
-            if (!(entity is BlockReference reference) || reference.ExtensionDictionary.IsNull || entity.Database is null || entity.ObjectId.IsNull)
+            if (!(entity is BlockReference || GridAxisCarrier.Is(entity)) || entity.ExtensionDictionary.IsNull || entity.Database is null || entity.ObjectId.IsNull)
             {
-                return null;
+                return null; // Polyline thường: chỉ đọc XData — không mở giao dịch
             }
+
+            Entity reference = entity;
 
             try
             {

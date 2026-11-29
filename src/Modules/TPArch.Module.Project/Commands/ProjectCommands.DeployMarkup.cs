@@ -317,7 +317,7 @@ namespace TPArch.Module.Project.Commands
                 var reference = (BlockReference)tr.GetObject(picked.ObjectId, OpenMode.ForRead);
                 ObjectId recordId = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
                 var record = (BlockTableRecord)tr.GetObject(recordId, OpenMode.ForRead);
-                if (record.IsAnonymous || record.IsFromExternalReference || record.IsLayout || record.Name.StartsWith("TPA_TK_", StringComparison.OrdinalIgnoreCase)
+                if (record.IsAnonymous || record.IsFromExternalReference || record.IsLayout || TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(record.Name, "TPA_TK_")
                     || GroupBlockSpaces.IsAnyGroup(tr, recordId))
                 {
                     error = "Chọn block CÓ TÊN do bạn vẽ (không chọn block ẩn danh, xref hay ký hiệu mẫu của tool).";

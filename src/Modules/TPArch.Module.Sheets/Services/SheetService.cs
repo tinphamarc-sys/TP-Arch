@@ -49,6 +49,9 @@ namespace TPArch.Module.Sheets.Services
         /// <summary>Vùng chọn chỉ có MỘT khung (mini panel khung tên — B6b); <see cref="Highlighted"/> vẫn phát khi khung lẫn đối tượng khác (palette).</summary>
         public event EventHandler<long>? SheetSelected;
 
+        /// <summary>Vùng chọn có từ HAI khung trở lên (quét chọn nhiều khung — 27/11): handle các khung → mini panel Sắp xếp.</summary>
+        public event EventHandler<IReadOnlyList<long>>? SheetsSelected;
+
         public IReadOnlyList<SheetItem> Items => _items;
 
         /// <summary>Mini panel khung tên đang mở do bấm VIỀN một hình (không phải khung) — đổi xong lệnh chọn lại khung để panel không đóng (viền cũ bị xóa khi vẽ lại).</summary>
@@ -372,6 +375,19 @@ namespace TPArch.Module.Sheets.Services
             try
             {
                 PromptSelectionResult selection = doc.Editor.SelectImplied();
+                if (selection.Status == PromptStatus.OK && selection.Value != null && selection.Value.Count > 1 && selection.Value.Count <= 20000)
+                {
+                    // Quét chọn nhiều khung (kèm hình bên trong) → mini panel Sắp xếp (người dùng chốt 27/11).
+                    var known = new HashSet<long>(_items.Select(i => i.Handle));
+                    List<long> frames = selection.Value.GetObjectIds().Select(i => i.Handle.Value).Where(known.Contains).Distinct().ToList();
+                    if (frames.Count >= 2)
+                    {
+                        _holdFrame = 0;
+                        SheetsSelected?.Invoke(this, frames);
+                        return;
+                    }
+                }
+
                 if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > 50)
                 {
                     _holdFrame = 0;

@@ -300,7 +300,7 @@ namespace TPArch.Module.Interior.Services
         public static void AdoptVisibility(Transaction tr, BlockReference reference, Room room)
         {
             var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (!block.Name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.Ordinal) || reference.AttributeCollection.Count == 0)
+            if (!TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix) || reference.AttributeCollection.Count == 0)
             {
                 return;
             }
@@ -386,10 +386,10 @@ namespace TPArch.Module.Interior.Services
             LayerDefinition definition = _settings.FindLayer(LayerIds.Room) ?? LayerIds.RoomFallback;
             string textLayer = _settings.FindLayer(LayerIds.Text)?.Layer ?? string.Empty;
             string name = InteriorObjects.RoomBlockName(h, definition.Layer + "|" + textLayer); // đổi layer chữ chuẩn → định nghĩa mới
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (table.Has(name) && !table[name].IsErased)
+            ObjectId found = ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
+            if (!found.IsNull)
             {
-                return table[name];
+                return found;
             }
 
             ObjectId blockId = ToolBlocks.Create(_tr, _db, name, "TP-Arch: tag phòng (thuộc tính TEN_PHONG… — dữ liệu BIM trên block reference)");
@@ -482,7 +482,7 @@ namespace TPArch.Module.Interior.Services
             // Tag mới (I6): block TPA_PHONG_… đặt tại điểm tag → biến đổi tính từ tư thế lúc vẽ (dời tới điểm tag). Tag cũ: block *U tại gốc.
             Matrix3d transform = reference.BlockTransform;
             var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-            if (block.Name.StartsWith(InteriorObjects.RoomPrefix, StringComparison.OrdinalIgnoreCase))
+            if (TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix))
             {
                 transform = transform * Matrix3d.Displacement(new Vector3d(-room.LabelX, -room.LabelY, 0));
             }

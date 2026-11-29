@@ -77,12 +77,13 @@ namespace TPArch.Cad.AutoCAD.Interop
                 return null;
             }
 
-            if (_blocks.TryGetValue(key, out string? kind))
+            if (_blocks.TryGetValue(key, out string? kind) || _blocks.TryGetValue(ToolBlockNames.Canonical(key), out kind))
             {
-                return kind;
+                return kind; // block thư viện mang mã dự án (27/11) → tra theo tên gốc
             }
 
-            return _prefixes.FirstOrDefault(p => key.StartsWith(p.Prefix, StringComparison.OrdinalIgnoreCase)).Kind;
+            string canonical = ToolBlockNames.Canonical(key);
+            return _prefixes.FirstOrDefault(p => canonical.StartsWith(p.Prefix, StringComparison.OrdinalIgnoreCase)).Kind;
         }
 
         public string? KindOfLayer(string? layer) =>
@@ -160,9 +161,9 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// </summary>
         public static BimFingerprint? Capture(Transaction tr, DBObject obj, AdoptionCatalog catalog)
         {
-            if (obj is null || catalog is null || !(obj is Entity entity) || IsToolObject(tr, entity))
+            if (obj is null || catalog is null || !(obj is Entity entity) || IsToolObject(tr, entity) || Grids.GridAxisCarrier.Is(entity) || Grids.GridAxisCarrier.IsLeader(entity))
             {
-                return null;
+                return null; // nét trục / đường gãy (Polyline 27/11) trên layer tim tường không phải nét tim tường để nhận nuôi
             }
 
             if (entity is BlockReference reference)

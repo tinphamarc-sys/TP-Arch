@@ -242,7 +242,7 @@ namespace TPArch.Module.Project.Services
             }
 
             ObjectId id = selection.Value.GetObjectIds()[0];
-            if (!id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(BlockReference))))
+            if (!id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(BlockReference))) && !id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Polyline))))
             {
                 return null;
             }
@@ -251,10 +251,10 @@ namespace TPArch.Module.Project.Services
             using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 DBObject picked = tr.GetObject(id, OpenMode.ForRead);
-                if (picked is BlockReference axis && GridAxisReader.AnchorOf(tr, axis) is (ObjectId, PlacedGrid, string) owner)
+                if (picked is Entity axis && (axis is BlockReference || GridAxisCarrier.Is(axis)) && GridAxisReader.AnchorOf(tr, axis) is (ObjectId, PlacedGrid, string) owner)
                 {
                     tr.Commit();
-                    return (owner.AxisId, owner.Anchor.Handle.Value, Matrix3d.Identity); // ADR-0012: mỗi trục một block → đúng trục được bấm
+                    return (owner.AxisId, owner.Anchor.Handle.Value, Matrix3d.Identity); // mỗi trục một nét (Polyline 27/11; block cũ ADR-0012) → đúng trục được bấm
                 }
 
                 if (GridReader.TryRead(tr, picked) is PlacedGrid placed)

@@ -224,7 +224,8 @@ namespace TPArch.Module.Project.Services
         internal RoomDeployDrawing BuildDeploy(RoomDeploySource source, RoomDeploy deploy)
         {
             // Chỗ ký hiệu hướng nhìn đã dời: toạ độ thật → toạ độ lưới của bộ (cùng hệ với cạnh phòng — trước 25/11 so lệch hệ → đường cắt kẹp sát mép khi lưới không ở 0,0).
-            source.Input.CutPoint = deploy.Markup.ElevPinned ? source.ToModel(deploy.Markup.Elev) : (Vector2?)null;
+            // Chưa dời → cắt qua chỗ tool SẼ đặt ký hiệu (27/11), không còn cắt giữa phòng trong khi ký hiệu nằm chỗ khác.
+            source.Input.CutPoint = PlannedElev(deploy, source) is Vector2 elev ? source.ToModel(elev) : (Vector2?)null;
             return RoomDeployRules.Build(source.Input, deploy, source.Templates, _settings.PaperTextHeightMm);
         }
 
@@ -906,7 +907,7 @@ namespace TPArch.Module.Project.Services
                     ScaleFactors = new Scale3d(symbol.Scale > 0 ? symbol.Scale : 1),
                 };
             }
-            else if (symbol.CustomBlock.Length > 0 && table.Has(symbol.CustomBlock))
+            else if (symbol.CustomBlock.Length > 0 && !TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, symbol.CustomBlock).IsNull)
             {
                 // Block người dùng tự vẽ (V4): tâm hình rơi vào chỗ đặt, co giãn theo tỷ lệ bản vẽ, xoay theo phòng.
                 double k = symbol.CustomScale > 0 ? symbol.CustomScale : 1;
@@ -914,7 +915,7 @@ namespace TPArch.Module.Project.Services
                 double s = Math.Sin(symbol.Rotation);
                 Vector2 center = symbol.CustomCenter * k;
                 Vector2 at = symbol.At + o - new Vector2((center.X * c) - (center.Y * s), (center.X * s) + (center.Y * c));
-                reference = new BlockReference(at.ToPoint3d(), table[symbol.CustomBlock]) { Rotation = symbol.Rotation, ScaleFactors = new Scale3d(k) };
+                reference = new BlockReference(at.ToPoint3d(), TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, symbol.CustomBlock)) { Rotation = symbol.Rotation, ScaleFactors = new Scale3d(k) };
             }
             else
             {
@@ -1395,13 +1396,14 @@ namespace TPArch.Module.Project.Services
         {
             const string name = "TPA_TK_CHAM";
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (table.Has(name))
+            ObjectId found = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
+            if (!found.IsNull)
             {
-                return table[name];
+                return found;
             }
 
             table.UpgradeOpen();
-            var block = new BlockTableRecord { Name = name, Comments = "TP-Arch: đầu leader chấm tròn (dùng khi bản vẽ chưa có mũi tên Dot của AutoCAD)." };
+            var block = new BlockTableRecord { Name = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Real(_tr, _db, name), Comments = "TP-Arch: đầu leader chấm tròn (dùng khi bản vẽ chưa có mũi tên Dot của AutoCAD)." };
             ObjectId id = table.Add(block);
             _tr.AddNewlyCreatedDBObject(block, true);
             var dot = new Polyline();
@@ -1684,7 +1686,8 @@ namespace TPArch.Module.Project.Services
             double minY = boundary.Min(p => p.Y) - reach;
             double maxY = boundary.Max(p => p.Y) + reach;
             List<Wall> allWalls = ReadWorldWalls();
-            List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && w.Points.Any(p => p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY)).ToList();
+            // Xét cả ĐOẠN tường, không chỉ đỉnh (ảnh thử 27/11: tường bao dài chạy sát phòng nhưng đỉnh ở góc nhà bị bỏ → nét đứt cắt vào tường, mặt cắt thiếu tường).
+            List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && Polyline2.TouchesBox(w.Points, w.Closed, new Vector2(minX, minY), new Vector2(maxX, maxY))).ToList();
             List<DoorType> doorTypes = ReadDoorTypes();
             List<RoomOpening> openings = RoomDeployRules.Openings(world, nearWalls, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name))
@@ -1914,7 +1917,7 @@ namespace TPArch.Module.Project.Services
 
             (double x0, double y0, double x1, double y1) = (input.Room.Points.Min(p => p.X) - 3000, input.Room.Points.Min(p => p.Y) - 3000,
                 input.Room.Points.Max(p => p.X) + 3000, input.Room.Points.Max(p => p.Y) + 3000);
-            foreach (SectionSolid solid in input.Solids.Where(s => s.Kind != SolidKinds.Wall && s.Footprint.Any(p => p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1)))
+            foreach (SectionSolid solid in input.Solids.Where(s => s.Kind != SolidKinds.Wall && Polyline2.TouchesBox(s.Footprint, true, new Vector2(x0, y0), new Vector2(x1, y1)))) // dầm / sàn dài chạy ngang phòng (27/11)
             {
                 sb.Append(solid.Kind).Append(solid.SourceId).Append(Math.Round(solid.Bottom)).Append(Math.Round(solid.Top));
                 foreach (Vector2 p in solid.Footprint)
@@ -1937,7 +1940,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611"); // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711"); // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

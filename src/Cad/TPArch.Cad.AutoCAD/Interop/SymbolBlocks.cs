@@ -22,13 +22,12 @@ namespace TPArch.Cad.AutoCAD.Interop
         public static ObjectId Ensure(Transaction tr, Database db, DeploySymbol symbol, ObjectId textLayer)
         {
             string name = symbol.BlockName;
-            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
             ObjectId zero = SymbolTables.EnsureLayer(tr, db, "0", 7);
             ObjectId arialStyle = SymbolTables.EnsureTextStyle(tr, db, "Arial", "arial.ttf");
-            if (table.Has(name))
+            ObjectId existing = ToolBlocks.Find(tr, db, name); // tên theo mã dự án (27/11)
+            if (!existing.IsNull)
             {
                 // Block đã bị lỗi trên mất hết nét (chỉ còn thuộc tính) → vẽ lại nét vào chính định nghĩa đó (mọi ký hiệu đang chèn tự hiện lại).
-                ObjectId existing = table[name];
                 var current = (BlockTableRecord)tr.GetObject(existing, OpenMode.ForRead);
                 bool hasGeometry = current.Cast<ObjectId>().Any(e => !e.IsErased && !(tr.GetObject(e, OpenMode.ForRead) is AttributeDefinition));
                 if (!hasGeometry && (symbol.Lines.Count > 0 || symbol.Circles.Count > 0 || symbol.Fills.Count > 0 || symbol.HatchLoops.Count > 0))

@@ -397,13 +397,14 @@ namespace TPArch.Module.Project.Services
         {
             string name = TagSymbolRules.BlockName(shape);
             var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (table.Has(name))
+            ObjectId found = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, name); // tên theo mã dự án (27/11)
+            if (!found.IsNull)
             {
-                return table[name];
+                return found;
             }
 
             table.UpgradeOpen();
-            var block = new BlockTableRecord { Name = name, Origin = Point3d.Origin, Comments = "TP-Arch: ký hiệu tag (block có thuộc tính)" };
+            var block = new BlockTableRecord { Name = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Real(_tr, _db, name), Origin = Point3d.Origin, Comments = "TP-Arch: ký hiệu tag (block có thuộc tính)" };
             ObjectId blockId = table.Add(block);
             _tr.AddNewlyCreatedDBObject(block, true);
 

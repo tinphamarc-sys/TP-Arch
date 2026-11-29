@@ -196,7 +196,8 @@ namespace TPArch.Module.Project.Commands
                 return null;
             }
 
-            ObjectId[] ids = picked.Value.GetObjectIds();
+            // Nét trục / đường gãy của tool (Polyline từ 27/11) và nét mang dữ liệu tool không phải "nét CAD": không thành trục mới, không bị "xóa nét gốc".
+            ObjectId[] ids = db.Run(tr => picked.Value.GetObjectIds().Where(id => !IsToolCurve(tr, id)).ToArray());
             var skipped = new List<string>();
             List<Curve2> curves = db.Run(tr => ReadCurves(tr, ids, skipped));
             PrintWarnings(ed, skipped);
@@ -207,6 +208,12 @@ namespace TPArch.Module.Project.Commands
             }
 
             return (ids, curves);
+        }
+
+        private static bool IsToolCurve(Transaction tr, ObjectId id)
+        {
+            DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+            return GridAxisCarrier.Is(obj) || GridAxisCarrier.IsLeader(obj) || (!obj.ExtensionDictionary.IsNull && EnvelopeStore.Read(tr, obj) != null);
         }
 
         /// <summary>Hỏi xóa các nét CAD gốc đã thành trục (mặc định Không).</summary>

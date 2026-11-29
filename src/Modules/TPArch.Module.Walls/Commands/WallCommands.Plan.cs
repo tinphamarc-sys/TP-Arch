@@ -59,11 +59,11 @@ namespace TPArch.Module.Walls.Commands
                         DBObject obj = tr.GetObject(id, OpenMode.ForRead);
                         switch (obj)
                         {
-                            case Curve curve when (curve is Line || curve is Polyline || curve is Arc || curve is Circle) && !WallSelection.IsToolEntity(tr, curve):
+                            case Curve curve when (curve is Line || curve is Polyline || curve is Arc || curve is Circle) && !WallSelection.IsToolEntity(tr, curve) && !GridAxisCarrier.Is(curve) && !GridAxisCarrier.IsLeader(curve):
                                 axes.AddRange(CurvesOf(curve));
                                 break;
 
-                            case BlockReference reference:
+                            case Entity reference when reference is BlockReference || GridAxisCarrier.Is(reference): // nét trục Polyline (27/11) = như block trục
                                 PlacedGrid? grid = GridReader.TryRead(tr, reference);
                                 ObjectId gridId = reference.ObjectId;
                                 string? only = null;

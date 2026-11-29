@@ -47,7 +47,7 @@ namespace TPArch.Module.Interior.Services
             var list = new List<string>();
             foreach (string name in changes.Where(c => !c.InOpenFile && c.Theirs != null).Select(c => c.Theirs!.Block).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (name.StartsWith(FurnitureAdoption.FilePrefix, StringComparison.OrdinalIgnoreCase) && FurnitureLibrary.FileForBlock(name) is string file)
+                if (TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(name, FurnitureAdoption.FilePrefix) && FurnitureLibrary.FileForBlock(name) is string file)
                 {
                     FurnitureLibrary.ImportFile(db, file, list);
                 }
@@ -75,7 +75,7 @@ namespace TPArch.Module.Interior.Services
                 : null;
             ObjectId blockId = source != null
                 ? (source.IsDynamicBlock ? source.DynamicBlockTableRecord : source.BlockTableRecord)
-                : table.Has(actual.Block) ? table[actual.Block] : ObjectId.Null;
+                : TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(tr, db, actual.Block); // tên theo mã dự án (27/11)
 
             (double width, double depth) = blockId.IsNull ? (0, 0) : FurnitureLibrary.Size(tr, blockId);
             Furniture? item = FurnitureAdoption.FromBlock(actual.Block, actual.Attributes, width * Math.Abs(actual.ScaleX), depth * Math.Abs(actual.ScaleY),

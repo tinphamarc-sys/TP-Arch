@@ -91,7 +91,7 @@ namespace TPArch.Module.Interior.Services
                         {
                             var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
                             if (block.IsLayout || block.IsAnonymous || block.IsFromExternalReference || block.IsDependent || GroupBlockSpaces.IsAnyGroup(tr, id)
-                                || block.Name.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase) || block.Name.StartsWith("A$", StringComparison.Ordinal)
+                                || TPArch.Core.Interop.ToolBlockNames.IsTool(block.Name) || block.Name.StartsWith("A$", StringComparison.Ordinal)
                                 || block.Name.StartsWith("_", StringComparison.Ordinal))
                             {
                                 continue;
@@ -115,11 +115,15 @@ namespace TPArch.Module.Interior.Services
         /// </summary>
         public static string? ImportFile(Database db, string fileName, List<string> warnings)
         {
-            string blockName = "TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(fileName));
-            bool exists = db.Run(tr => ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Has(blockName));
-            if (exists)
+            string canonical = "TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(fileName));
+            (string blockName, string? existing) = db.Run(tr =>
             {
-                return blockName;
+                ObjectId found = ToolBlocks.Find(tr, db, canonical);
+                return (ToolBlocks.Real(tr, db, canonical), found.IsNull ? null : ((BlockTableRecord)tr.GetObject(found, OpenMode.ForRead)).Name);
+            });
+            if (existing != null)
+            {
+                return existing;
             }
 
             string path = Path.Combine(Folder, fileName);
@@ -152,18 +156,19 @@ namespace TPArch.Module.Interior.Services
             var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
             if (item.Source != FurnitureSource.Builtin)
             {
-                return blockName != null && table.Has(blockName) ? table[blockName] : ObjectId.Null;
+                return blockName != null ? ToolBlocks.Find(tr, db, blockName) : ObjectId.Null; // tên gốc / tên theo mã dự án (27/11)
             }
 
             string name = FurnitureRules.BlockName(item.Key, item.Width, item.Depth);
-            if (table.Has(name))
+            ObjectId existing = ToolBlocks.Find(tr, db, name);
+            if (!existing.IsNull)
             {
-                EnsureAttributes(tr, db, table[name]); // block dựng sẵn vẽ trước I6: thêm thuộc tính ẩn
-                return table[name];
+                EnsureAttributes(tr, db, existing); // block dựng sẵn vẽ trước I6: thêm thuộc tính ẩn
+                return existing;
             }
 
             table.UpgradeOpen();
-            var block = new BlockTableRecord { Name = name, Origin = Point3d.Origin };
+            var block = new BlockTableRecord { Name = ToolBlocks.Real(tr, db, name), Origin = Point3d.Origin };
             ObjectId blockId = table.Add(block);
             tr.AddNewlyCreatedDBObject(block, true);
             FurnitureShape shape = FurnitureRules.Shape(item.Key, item.Width, item.Depth);
@@ -248,7 +253,7 @@ namespace TPArch.Module.Interior.Services
 
                 return Directory.GetFiles(Folder, "*.dwg")
                     .Select(Path.GetFileName)
-                    .FirstOrDefault(f => string.Equals("TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(f)), blockName, StringComparison.OrdinalIgnoreCase));
+                    .FirstOrDefault(f => string.Equals("TPA_NTF_" + Clean(Path.GetFileNameWithoutExtension(f)), TPArch.Core.Interop.ToolBlockNames.Canonical(blockName), StringComparison.OrdinalIgnoreCase));
             }
             catch (Exception)
             {

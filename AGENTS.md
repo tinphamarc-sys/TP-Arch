@@ -156,7 +156,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      không kéo hình khác (dời mặt bằng → mặt cắt đứng yên); người dùng dời NGUYÊN một hình (mọi nét lệch cùng một vectơ so với điểm mốc lúc vẽ) → tool ghim hình ở chỗ mới và vẽ
      lại nó ở đó (vẫn cập nhật theo mô hình); xoay / phóng / sửa riêng vài nét → giữ như nét sửa tay — mẫu: `DeployTag.Ref`, Core `DeployViewShifts`, `RoomDeploy.ViewOrigin`;
    - **thay đổi người dùng làm trên MỘT đối tượng chỉ ảnh hưởng đối tượng đó** ("khi tôi thay đổi khung tên tôi chọn, tôi không muốn các khung tên khác cũng tự động vẽ lại làm
-     lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ);
+     lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ). NGOẠI LỆ (người dùng
+     chốt 27/11): khung của MỘT bộ triển khai là một hàng — đổi khổ / tỷ lệ một khung → cả hàng xếp lại thẳng đáy, cách đều "Khoảng cách khung", kể cả khung đã dời, hình đi theo
+     khung (`SheetsCommands.Arrange`, Core `SheetRules.ArrangeRow`); quét chọn nhiều khung → mini panel nút Sắp xếp (spec room-deploy "Sắp xếp khung tên thẳng hàng");
    - không dùng khóa layer / khóa vị trí / tự hoàn tác (UNDO, đặt lại toạ độ trong sự kiện) để "bảo vệ" hình của tool. Chỗ dữ liệu tool lệch hình người dùng sửa → đọc lại
      sửa đó (ADR-0011) hoặc báo, không ghi đè im lặng;
    - mỗi tính năng mới vẽ hình phải có ca thử: MOVE / grip / Properties đối tượng của nó rồi ⟳, đồng bộ sau lệnh, đổi tỷ lệ — phải còn nguyên chỗ người dùng sửa.
@@ -217,12 +219,13 @@ tool đọc lại thay đổi, chuẩn hóa về BIM, liệt kê ở tab Thay đ
 4. KHÔNG ghi đè im lặng sửa của đối tác. Người dùng chọn file đối tác gửi lại → tool so 3 chiều (gốc / đối tác / file đang mở) →
    bảng thay đổi: áp từng mục / áp hết. Xung đột → cảnh báo, không áp. Mỗi mục một giao dịch, lỗi thì hoàn tác; không bao giờ để file
    hoặc đối tượng mất thông tin BIM.
-5. Tên block, layer, thuộc tính: chữ không dấu theo ⚙ Tiêu chuẩn; lời nhắc thuộc tính tiếng Việt có dấu.
+5. Tên block, layer, thuộc tính: chữ không dấu theo ⚙ Tiêu chuẩn; lời nhắc thuộc tính tiếng Việt có dấu. Tên block tool mang MÃ DỰ ÁN thay "TPA" (27/11, ADR-0023):
+   code viết tên gốc `TPA_<loại>_…`, tạo / tìm / nhận block chỉ qua `ToolBlocks.Create` / `Real` / `Find` / `Is` (loại mới → thêm vào `ToolBlockNames.Kinds`).
 6. Thư viện = DWG block (block động vẽ bằng Block Editor — .NET API không tạo được tham số động) + file ánh xạ thông số.
 7. Mọi đối tượng đang có được nâng cấp theo chuẩn này ngay (chặng I1 → I8, trước G1b). Mỗi đối tượng tool vẽ phải được **đóng vân tay**
    (`TPArch.Cad.AutoCAD.Interop.Fingerprints.Stamp`).
 
-Đang chuyển (chặng I trong `docs/plan.md`). Tag tường / cửa, cửa / cửa sổ (I3), tường (I4), cột / dầm / sàn (I5), phòng / nội thất (I6), ký hiệu cos / tên bản vẽ / khung tên (I7a), đường cắt / khung mặt cắt / trích đoạn (I7b), lưới trục (I7c; I9 — mỗi trục một block `TPA_TRUC_`, block lưới là neo, ADR-0012), bảng thống kê / danh mục (I7d — AutoCAD Table, `TPArch.Cad.AutoCAD.Interop.ToolTables`), cửa block động (I8a — bảng ánh xạ `DoorBlockMap`, `TPArch.Cad.AutoCAD.Interop.DynamicBlocks`), nhận nuôi block thư viện / nét tim tường (I8b — `TPArch.Cad.AutoCAD.Interop.Adopters`, lệnh `TPA_ADOPT`), đồ nội thất / ký hiệu cos block động (I8c — vẽ lại KHÔNG được gán lại định nghĩa gốc của block động: mất tham số) ký hiệu mặt cắt block động công ty (I8d — `SectionCutBlockMap`, lệnh `TPA_SECTION_SYMBOL`) đã theo chuẩn. Phần chung block có tên + thuộc tính:
+Đang chuyển (chặng I trong `docs/plan.md`). Tag tường / cửa, cửa / cửa sổ (I3), tường (I4), cột / dầm / sàn (I5), phòng / nội thất (I6), ký hiệu cos / tên bản vẽ / khung tên (I7a), đường cắt / khung mặt cắt / trích đoạn (I7b), lưới trục (I7c; I9 — block lưới là neo, ADR-0012; từ 27/11 mỗi trục là MỘT Polyline mang dữ liệu, ADR-0024), bảng thống kê / danh mục (I7d — AutoCAD Table, `TPArch.Cad.AutoCAD.Interop.ToolTables`), cửa block động (I8a — bảng ánh xạ `DoorBlockMap`, `TPArch.Cad.AutoCAD.Interop.DynamicBlocks`), nhận nuôi block thư viện / nét tim tường (I8b — `TPArch.Cad.AutoCAD.Interop.Adopters`, lệnh `TPA_ADOPT`), đồ nội thất / ký hiệu cos block động (I8c — vẽ lại KHÔNG được gán lại định nghĩa gốc của block động: mất tham số) ký hiệu mặt cắt block động công ty (I8d — `SectionCutBlockMap`, lệnh `TPA_SECTION_SYMBOL`) đã theo chuẩn. Phần chung block có tên + thuộc tính:
 `TPArch.Cad.AutoCAD.Interop.ToolBlocks`. Đồng bộ sau khi sửa bằng lệnh
 AutoCAD: đăng ký với `TPArch.Cad.AutoCAD.Interop.EditSync`; bộ áp file đối tác: `PartnerAppliers.Register`. Khi sửa một loại đối tượng, đọc
 spec interop trước.

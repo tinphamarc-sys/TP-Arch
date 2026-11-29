@@ -247,6 +247,21 @@ namespace TPArch.Module.Sheets.ViewModels
             }
         }
 
+        private bool _inRow;
+
+        /// <summary>Ô Khoảng cách khung + nút Sắp xếp hàng (27/11) — khung thuộc một hàng (bộ triển khai mỗi hình một khung).</summary>
+        public SheetArrangeViewModel Arrange { get; } = new SheetArrangeViewModel();
+
+        public bool ShowArrange => !_border && _inRow;
+
+        /// <param name="inRow">Khung thuộc hàng có từ hai khung.</param>
+        public void LoadRow(bool inRow, double gap, double fallback)
+        {
+            _inRow = inRow;
+            Arrange.Load(gap, fallback);
+            OnPropertyChanged(nameof(ShowArrange));
+        }
+
         /// <summary>Dòng nhắc vàng (hình không vừa khổ…); rỗng = ẩn.</summary>
         public string Hint
         {
@@ -281,6 +296,7 @@ namespace TPArch.Module.Sheets.ViewModels
                     OnPropertyChanged(nameof(ShowToggles));
                     OnPropertyChanged(nameof(ShowHint));
                     OnPropertyChanged(nameof(ShowAuto));
+                    OnPropertyChanged(nameof(ShowArrange));
                 }
             }
         }

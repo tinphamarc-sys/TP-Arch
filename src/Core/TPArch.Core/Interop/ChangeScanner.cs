@@ -520,7 +520,10 @@ namespace TPArch.Core.Interop
             }
 
             AddText(result, ChangeFields.Layer, "Layer", before.Layer, after.Layer);
-            AddText(result, ChangeFields.Block, "Block", before.Block, after.Block);
+            if (!ToolBlockNames.Same(before.Block, after.Block)) // đổi mã dự án trong tên block (27/11) không phải sửa của đối tác
+            {
+                AddText(result, ChangeFields.Block, "Block", before.Block, after.Block);
+            }
             if (!string.IsNullOrEmpty(before.Geometry) && !string.IsNullOrEmpty(after.Geometry))
             {
                 AddText(result, ChangeFields.Geometry, "Hình", before.Geometry, after.Geometry);

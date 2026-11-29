@@ -22,3 +22,5 @@ Muốn đổi một quyết định: viết ADR mới thay thế, ghi "Thay th�
 | [0019](0019-bundle-loader-thu-song-song.md) | Gói cài nạp qua cửa vào TPArch.Loader; biến TPARCH_DEV_BIN cho AutoCAD thử song song nạp bản vừa build |
 | [0020](0020-grid-bubble-blocks.md) | Bóng trục là block riêng 1:1 mm giấy (Scale = tỷ lệ, Uniform), sửa chữ bóng = đổi tên trục; block trục chỉ còn nét |
 | [0022](0022-deploy-group-blocks.md) | Mặt bằng gốc = block nhóm có tên (Tường / Hệ trục / Vật dụng mỗi tầng); trích đoạn = bản chèn của chính block đó + XCLIP; sửa bằng tool = mở block tại chỗ |
+| [0023](0023-block-names-project-code.md) | Tên block tool mang mã dự án thay "TPA" (kể cả thư viện); ⟳ / đổi Mã dự án tự đổi tên; chỉ nhận mã đã biết — không đụng block người dùng |
+| [0024](0024-grid-axis-polyline.md) | Nét trục lưới = Polyline mang dữ liệu (thay block trục); grip tool giữ nguyên; sửa thành hình khác → giữ hình, lưới theo hai đầu nét |

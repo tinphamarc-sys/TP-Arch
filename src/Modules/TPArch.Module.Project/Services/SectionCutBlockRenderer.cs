@@ -29,14 +29,13 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            if (!table.Has(map.BlockName))
+            ObjectId blockId = TPArch.Cad.AutoCAD.Interop.ToolBlocks.Find(_tr, _db, map.BlockName); // tên theo mã dự án (27/11)
+            if (blockId.IsNull)
             {
                 Warnings.Add($"Không thấy block ký hiệu mặt cắt \"{map.BlockName}\" trong bản vẽ — dùng đường cắt của tool (chèn block công ty vào bản vẽ rồi ⟳).");
                 return null;
             }
 
-            ObjectId blockId = table[map.BlockName];
             if (!((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead)).IsDynamicBlock)
             {
                 Warnings.Add($"Block \"{map.BlockName}\" không còn là block động — dùng đường cắt của tool.");
@@ -54,7 +53,7 @@ namespace TPArch.Module.Project.Services
         {
             SectionCutBlockMap map = _project.SectionCutBlock ?? new SectionCutBlockMap();
             return map.Enabled && reference.IsDynamicBlock
-                && string.Equals(Fingerprints.EffectiveName(_tr, reference), map.BlockName, StringComparison.OrdinalIgnoreCase);
+                && TPArch.Core.Interop.ToolBlockNames.Same(Fingerprints.EffectiveName(_tr, reference), map.BlockName);
         }
 
         /// <summary>

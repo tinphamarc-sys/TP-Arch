@@ -187,7 +187,7 @@ namespace TPArch.Module.Partner.Services
 
             return change.Kind == BimKinds.WallLine
                 ? CurvePath.Same(own, change.Theirs)
-                : string.Equals(own.Block, change.Theirs.Block, StringComparison.OrdinalIgnoreCase)
+                : ToolBlockNames.Same(own.Block, change.Theirs.Block) // tên khác mã dự án (27/11) vẫn là cùng block
                     && ChangeScanner.Diff(own, change.Theirs).Count == 0;
         }
 
@@ -202,7 +202,7 @@ namespace TPArch.Module.Partner.Services
                 return null; // đối tượng tool vẽ trước khi có vân tay (bản cũ) — không phải đối tác chèn thêm
             }
 
-            string name = Fingerprints.EffectiveName(tr, reference);
+            string name = ToolBlockNames.Canonical(Fingerprints.EffectiveName(tr, reference)); // tên theo mã dự án bất kỳ (27/11) → tên gốc TPA_…
             if (name.StartsWith(TagSymbolRules.BlockPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 return BimKinds.Tag;

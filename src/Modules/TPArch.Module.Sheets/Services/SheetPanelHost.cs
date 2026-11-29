@@ -94,6 +94,9 @@ namespace TPArch.Module.Sheets.Services
         private QuickPanelWindow? _window;
         private SheetSetupPatch? _pending;
 
+        /// <summary>Các khung cùng hàng với khung đang mở (bộ triển khai — <see cref="ISheetContent.Row"/>).</summary>
+        private List<long> _row = new List<long>();
+
         public SheetPanelHost(ITpaHost host, SheetService service)
         {
             _host = host ?? throw new ArgumentNullException(nameof(host));
@@ -102,6 +105,12 @@ namespace TPArch.Module.Sheets.Services
             _viewModel.Changed += OnChanged;
             _viewModel.ToggleChanged += OnToggleChanged;
             _viewModel.ViewScaleChanged += OnViewScaleChanged;
+            _viewModel.Arrange.GapChanged += (sender, gap) =>
+            {
+                TPArch.UI.State.ToolState.SetNumber(Commands.SheetsCommands.GapKey, gap); // nhớ trên máy
+                RequestRow(); // đổi khoảng → hàng xếp lại ngay
+            };
+            _viewModel.Arrange.ArrangeRequested += (sender, args) => RequestRow();
             _service.SheetSelected += OnHighlighted;
             _service.SelectionLeft += OnSelectionLeft;
             QuickPanelWindow.AnyShown += OnAnyShown;
@@ -137,6 +146,16 @@ namespace TPArch.Module.Sheets.Services
             }
 
             Load(item, reload: true);
+        }
+
+        /// <summary>Xếp lại hàng của khung đang mở — chỉ khi panel thuộc bản vẽ đang mở.</summary>
+        private void RequestRow()
+        {
+            if (Owner != null && ReferenceEquals(Owner, AcApp.DocumentManager.MdiActiveDocument))
+            {
+                SheetsRuntime.Arrange?.Request(_row);
+                QuickPanelWindow.FocusDrawing();
+            }
         }
 
         public void Hide()
@@ -221,6 +240,7 @@ namespace TPArch.Module.Sheets.Services
             {
                 ISheetContent? content = _host.GetService<ISheetContent>();
                 info = content?.Describe(item.Handle);
+                _row = content?.Row(item.Handle).ToList() ?? new List<long>();
                 viewInfo = _border && _view.Length > 0 ? content?.DescribeView(item.Handle, _view) : null; // panel VIỀN của đúng hình được bấm (26/11)
                 if (!_border && info != null && info.View.Length > 0 && Owner != null && _service.BorderIn(Owner, item.Handle, info.View).IsNull)
                 {
@@ -238,6 +258,8 @@ namespace TPArch.Module.Sheets.Services
             _viewModel.Load(item.Frame.Paper, item.Frame.Landscape, scale, info?.Auto ?? false, info?.CanAuto ?? false, info?.Hint ?? string.Empty);
             _viewModel.LoadToggles(viewInfo?.Toggles.Select(t => (t.Id, t.Label, t.On)) ?? Enumerable.Empty<(string, string, bool)>());
             _viewModel.LoadViewScale(viewInfo?.CanViewScale ?? false, viewInfo?.ViewScale ?? 0);
+            _viewModel.LoadRow(_row.Count >= 2, TPArch.UI.State.ToolState.GetNumber(Commands.SheetsCommands.GapKey, 0),
+                TPArch.Core.Sheets.SheetRules.DefaultGap(_service.Items.Where(i => _row.Contains(i.Handle)).Select(i => i.Frame.Scale)));
             // Bấm viền hình → panel VIỀN (tỷ lệ hình, ẩn / hiện phần của hình); bấm khung → panel KHUNG (khổ, hướng, tỷ lệ). Viền không có gì riêng → panel khung như cũ.
             bool border = _border && viewInfo != null && (viewInfo.CanViewScale || viewInfo.Toggles.Count > 0);
             _viewModel.ViewPartsInFrame = !_border && viewInfo != null;

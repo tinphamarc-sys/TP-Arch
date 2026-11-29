@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using TPArch.Cad.AutoCAD;
 using TPArch.Cad.AutoCAD.Grids;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Grids;
 using TPArch.Core.Interop;
+using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
 
@@ -91,6 +93,11 @@ namespace TPArch.Module.Project.Services
             if (!(GridAxisReader.FindAnchor(tr, model, gridId) is (ObjectId anchorId, PlacedGrid placed)))
             {
                 return PartnerApplyResult.Failed("Không còn lưới chứa trục này trong file của bạn.");
+            }
+
+            if (!Bubbles && change.InOpenFile && change.Field(ChangeFields.Geometry) != null && Straighten(tr, db, change, anchorId) is PartnerApplyResult straightened)
+            {
+                return straightened; // nét trục giữ hình sửa tay (27/11) → Áp = vẽ thẳng lại theo lưới
             }
 
             List<PartnerChange> group = _batch.TryGetValue(gridId, out List<PartnerChange>? batch) && batch.Contains(change) ? batch : new List<PartnerChange> { change };
@@ -188,6 +195,37 @@ namespace TPArch.Module.Project.Services
 
             string? name = Text(change, GridAxisObjects.NameTag);
             string? end = Text(change, GridAxisObjects.EndNameTag);
+            if (Shapes(change) is (List<TPArch.Core.Geometry.BulgePoint> before, bool beforeClosed, List<TPArch.Core.Geometry.BulgePoint> after, bool afterClosed))
+            {
+                // Nét trục Polyline (27/11): đọc hình từ vân tay ("Hình") — vị trí trong vân tay không đổi theo nét.
+                if (change.ChangeType == ChangeTypes.Copied)
+                {
+                    Func<TPArch.Core.Geometry.Vector2, TPArch.Core.Geometry.Vector2>? copy = GridAxisPolyline.Rigid(before, after)
+                        ?? GridAxisPolyline.RigidMap(before[0].Point, before[before.Count - 1].Point, after[0].Point, after[after.Count - 1].Point);
+                    if (copy is null)
+                    {
+                        return "Bản sao trục đã bị sửa hình — không đọc được chỗ chép.";
+                    }
+
+                    o.Copies.Add((copy, name ?? end));
+                    return null;
+                }
+
+                AxisShapeReading reading = GridAxisPolyline.Read(before, beforeClosed, after, afterClosed);
+                if (reading.Change == AxisShapeChange.Moved)
+                {
+                    o.Moved = reading.Moved;
+                }
+                else if (reading.Change == AxisShapeChange.Ends)
+                {
+                    o.Ends = (reading.Start, reading.End);
+                }
+
+                o.Name = name ?? o.Name;
+                o.EndName = end ?? o.EndName;
+                return null;
+            }
+
             if (change.ChangeType == ChangeTypes.Copied)
             {
                 if (change.Base is null || change.Theirs is null)
@@ -214,6 +252,46 @@ namespace TPArch.Module.Project.Services
             o.Name = name ?? o.Name;
             o.EndName = end ?? o.EndName;
             return null;
+        }
+
+        /// <summary>Hình nét trục Polyline gốc / của đối tác (vân tay "Hình"); block trục cũ / thiếu → null.</summary>
+        private static (List<TPArch.Core.Geometry.BulgePoint>, bool, List<TPArch.Core.Geometry.BulgePoint>, bool)? Shapes(PartnerChange change)
+        {
+            if (change.Base is null || change.Theirs is null || string.IsNullOrEmpty(change.Base.Geometry) || string.IsNullOrEmpty(change.Theirs.Geometry))
+            {
+                return null;
+            }
+
+            List<TPArch.Core.Geometry.BulgePoint> before = GridAxisPolyline.Parse(change.Base.Geometry, out bool beforeClosed);
+            List<TPArch.Core.Geometry.BulgePoint> after = GridAxisPolyline.Parse(change.Theirs.Geometry, out bool afterClosed);
+            return before.Count >= 2 && after.Count >= 2 ? (before, beforeClosed, after, afterClosed) : ((List<TPArch.Core.Geometry.BulgePoint>, bool, List<TPArch.Core.Geometry.BulgePoint>, bool)?)null;
+        }
+
+        /// <summary>
+        /// Nét trục trong file đang mở giữ hình sửa tay (<see cref="GridAxisRef.Hand"/>) → bỏ cờ, vẽ lại chỗ đặt lưới: nét thẳng lại theo lưới (spec grid-v2 "Trục = Polyline" câu 3).
+        /// Nét không giữ hình sửa tay → null (áp như sửa thường).
+        /// </summary>
+        private static PartnerApplyResult? Straighten(Transaction tr, Database db, PartnerChange change, ObjectId anchorId)
+        {
+            if (change.TheirHandle == 0 || !db.TryGetObjectId(new Handle(change.TheirHandle), out ObjectId id) || id.IsErased
+                || !(tr.GetObject(id, OpenMode.ForWrite, false, true) is Polyline line) || !(GridAxisReader.TryRead(tr, line) is GridAxisRef data) || !data.Hand)
+            {
+                return null;
+            }
+
+            data.Hand = false;
+            EnvelopeStore.Write(tr, line, GridAxisObjects.Serializer.Wrap(data));
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = ProjectRuntime.Service?.GetCurrent() ?? new ProjectModel();
+            var anchor = (BlockReference)tr.GetObject(anchorId, OpenMode.ForWrite, false, true);
+            if (GridReader.TryRead(tr, anchor) is PlacedGrid placed)
+            {
+                new GridRenderer(tr, db, settings).Update(anchor, placed.With(project.Grid));
+            }
+
+            var result = new PartnerApplyResult();
+            result.Warnings.Add("Vẽ thẳng lại nét trục theo lưới.");
+            return result;
         }
 
         /// <summary>Chữ đối tác ghi ở bóng (thuộc tính <paramref name="tag"/>); không sửa → null.</summary>

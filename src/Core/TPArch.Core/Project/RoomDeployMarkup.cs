@@ -361,8 +361,11 @@ namespace TPArch.Core.Project
         /// <summary>Biên thông thủy phòng (đa giác, chiều bất kỳ).</summary>
         public List<Vector2> Room { get; set; } = new List<Vector2>();
 
-        /// <summary>Bề dày tường lớn nhất sát phòng (mặt ngoài tường cách thông thủy).</summary>
+        /// <summary>Bề dày tường lớn nhất sát phòng (mặt ngoài tường cách thông thủy) — chỉ dùng khi không có <see cref="WallFaces"/>.</summary>
         public double WallMargin { get; set; }
+
+        /// <summary>Mặt tường quanh phòng (toạ độ tường có thể khác toạ độ thật — xem <see cref="DeployWallFaces"/>): nét đứt cách đều mặt ngoài từng tường (27/11).</summary>
+        public DeployWallFaces? WallFaces { get; set; }
 
         /// <summary>Điểm tag phòng (tab Nội thất) + các dòng chữ để ước khung tag.</summary>
         public Vector2 TagAt { get; set; }
@@ -794,7 +797,7 @@ namespace TPArch.Core.Project
             RoomViewDrawing view = result.View;
 
             // 1. Nét đứt ôm theo hình phòng, ngoài mặt tường, bo góc — số theo mm giấy × tỷ lệ (người dùng chốt 08/11).
-            List<Vector2> outline = BoundaryOutline(room, input.WallMargin, markup.OffsetPaper * scale);
+            List<Vector2> outline = BoundaryOutline(room, input.WallMargin, markup.OffsetPaper * scale, input.WallFaces);
             DeployPolyline box = Rounded(outline, markup.RadiusPaper * scale);
             List<Vector2> boxPath = Flatten(box, scale * 0.05); // leader chạm đúng nét đứt ĐÃ BO (lỗi 10/11: chấm rơi vào góc nhọn ngoài cung bo)
             if (!markup.BoxHidden)
@@ -859,16 +862,78 @@ namespace TPArch.Core.Project
         /// Đường bao ôm hình phòng (góc nhọn): biên thông thủy <paramref name="room"/> nới ra mặt ngoài tường (<paramref name="wallMargin"/>) + <paramref name="offset"/>
         /// (đơn vị bản vẽ). Dùng chung cho nét đứt mặt bằng gốc và đường bao cắt mặt bằng triển khai (ADR-0022 B4).
         /// </summary>
-        public static List<Vector2> BoundaryOutline(IReadOnlyList<Vector2> room, double wallMargin, double offset)
+        /// <param name="faces">Mặt tường quanh phòng (27/11): có → mỗi cạnh nới tới mặt ngoài hoàn thiện của ĐÚNG tường giáp cạnh đó (<see cref="DeployWallFaces"/>) rồi
+        /// + <paramref name="offset"/>; null / rỗng → mọi cạnh nới <paramref name="wallMargin"/> như trước.</param>
+        public static List<Vector2> BoundaryOutline(IReadOnlyList<Vector2> room, double wallMargin, double offset, DeployWallFaces? faces = null)
         {
             List<Vector2> ccw = CounterClockwise(room);
+            if (faces != null && !faces.IsEmpty && ccw.Count >= 3)
+            {
+                return OffsetEdges(ccw, faces.Margins(ccw).Select(m => m + Math.Max(0, offset)).ToList());
+            }
+
             double distance = Math.Max(0, wallMargin) + Math.Max(0, offset);
             return distance > Tolerance.Length && ccw.Count >= 3 ? Polyline2.Offset(ccw, true, -distance, distance * 4) : ccw;
         }
 
+        /// <summary>
+        /// Nới từng cạnh của đa giác ngược chiều kim ra ngoài một khoảng riêng <paramref name="distances"/>[i] (cạnh i = đỉnh i → i + 1); hai cạnh liền thẳng hàng khác khoảng →
+        /// bậc vuông; góc quá nhọn → vát (không mũi dài).
+        /// </summary>
+        public static List<Vector2> OffsetEdges(IReadOnlyList<Vector2> ccw, IReadOnlyList<double> distances)
+        {
+            int count = ccw.Count;
+            var result = new List<Vector2>();
+            if (count < 3 || distances.Count != count)
+            {
+                return ccw.ToList();
+            }
+
+            Vector2 Normal(int i)
+            {
+                Vector2 u = (ccw[(i + 1) % count] - ccw[i]).Normalized();
+                return new Vector2(u.Y, -u.X);
+            }
+
+            double limit = 4 * Math.Max(1, distances.Max());
+            for (int i = 0; i < count; i++)
+            {
+                int prev = (i + count - 1) % count;
+                Vector2 p = ccw[i];
+                Vector2 np = Normal(prev), ni = Normal(i);
+                Vector2 a = p + (np * distances[prev]), b = p + (ni * distances[i]);
+                Vector2 up = (ccw[i] - ccw[prev]).Normalized(), ui = (ccw[(i + 1) % count] - ccw[i]).Normalized();
+                double cross = up.Cross(ui);
+                if (Math.Abs(cross) < 1e-9)
+                {
+                    result.Add(a);
+                    if (a.DistanceTo(b) > Tolerance.Length)
+                    {
+                        result.Add(b); // cạnh thẳng hàng, tường hai bên dày khác nhau → bậc
+                    }
+
+                    continue;
+                }
+
+                double s = (b - a).Cross(ui) / cross;
+                Vector2 corner = a + (up * s);
+                if (corner.DistanceTo(p) > limit)
+                {
+                    result.Add(a);
+                    result.Add(b);
+                }
+                else
+                {
+                    result.Add(corner);
+                }
+            }
+
+            return Polyline2.RemoveDuplicates(result, true);
+        }
+
         /// <summary>Đường bao bo góc (<see cref="BoundaryOutline"/> + <see cref="Rounded"/>) — toạ độ như <paramref name="room"/>.</summary>
-        public static DeployPolyline Boundary(IReadOnlyList<Vector2> room, double wallMargin, double offset, double radius) =>
-            Rounded(BoundaryOutline(room, wallMargin, offset), Math.Max(0, radius));
+        public static DeployPolyline Boundary(IReadOnlyList<Vector2> room, double wallMargin, double offset, double radius, DeployWallFaces? faces = null) =>
+            Rounded(BoundaryOutline(room, wallMargin, offset, faces), Math.Max(0, radius));
 
         /// <summary>Polyline có cung → các điểm (cung chia dây cung lệch không quá <paramref name="sagitta"/>) — để tìm điểm gần nhất trên nét bo góc.</summary>
         public static List<Vector2> Flatten(DeployPolyline polyline, double sagitta)
@@ -929,7 +994,7 @@ namespace TPArch.Core.Project
         /// </summary>
         public static bool IsOutdatedBlock(string sourceId, string? blockName)
         {
-            string name = blockName ?? string.Empty;
+            string name = TPArch.Core.Interop.ToolBlockNames.Canonical(blockName ?? string.Empty);
             (string prefix, string[] current) = sourceId == ElevId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation), new[] { ElevBlock.Value })
                 : sourceId == CalloutId ? (DeploySymbolKinds.Prefix(DeploySymbolKinds.Callout), CalloutBlocks.Value)
                 : (string.Empty, Array.Empty<string>());

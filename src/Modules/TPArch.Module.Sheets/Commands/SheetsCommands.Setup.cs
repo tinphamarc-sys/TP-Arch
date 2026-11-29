@@ -140,6 +140,8 @@ namespace TPArch.Module.Sheets.Commands
 
                 string label = patch.Auto ? "tự chọn" : $"{patch.Paper} {(patch.Landscape ? "ngang" : "dọc")} 1:{patch.Scale.ToString("0.##", CultureInfo.InvariantCulture)}";
                 ISheetContent? content = SheetsRuntime.Host?.GetService<ISheetContent>();
+                SheetItem? before = service.Items.FirstOrDefault(i => i.Handle == patch.Handle);
+                string? sizeBefore = before is null ? null : SizeKey(before.Frame);
                 SheetContentResult? owned = content?.Apply(patch.Handle, patch.Paper, patch.Landscape, patch.Scale, patch.Auto);
                 string message;
                 bool warn;
@@ -161,7 +163,28 @@ namespace TPArch.Module.Sheets.Commands
                         : label + (adopted != null ? " — " + AdoptedEditsMessage + (adopted.Count > 0 ? " (" + string.Join("; ", adopted) + ")" : string.Empty) : string.Empty);
                 }
 
+                // Đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung của bộ xếp lại thẳng đáy, cách đều, kể cả khung đã dời (người dùng chốt 27/11). Chỉ khi cỡ khung
+                // THẬT SỰ đổi (vẽ lại bộ lỗi / khung đã đúng cỡ → không dời gì).
                 service.Refresh();
+                SheetItem? after = service.Items.FirstOrDefault(i => i.Handle == patch.Handle);
+                bool resized = after != null && sizeBefore != null && sizeBefore != SizeKey(after.Frame);
+                if (resized && (content?.Row(patch.Handle) ?? Array.Empty<long>()) is IReadOnlyList<long> row && row.Count >= 2)
+                {
+                    ArrangeOutcome arranged = Arrange(doc.Database, row.ToList(), Gap());
+                    if (arranged.Moved > 0)
+                    {
+                        message += $" — xếp lại {arranged.Moved} khung thẳng hàng";
+                    }
+
+                    if (arranged.Kept.Count > 0)
+                    {
+                        message += " — giữ nguyên chỗ: " + string.Join("; ", arranged.Kept);
+                        warn = true;
+                    }
+
+                    service.Refresh();
+                }
+
                 if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId frameId) && !frameId.IsErased)
                 {
                     ReselectBorder(doc, ed, service, patch.Handle, patch.View, frameId); // mở từ viền hình: viền vừa vẽ lại (đối tượng mới) → chọn lại để panel không đóng (24/11)
@@ -184,6 +207,9 @@ namespace TPArch.Module.Sheets.Commands
                 }
             }
         }
+
+        private static string SizeKey(SheetFrame frame) =>
+            (frame.Paper ?? string.Empty).ToUpperInvariant() + "|" + frame.Landscape + "|" + frame.Scale.ToString("0.###", CultureInfo.InvariantCulture);
 
         /// <summary>
         /// Đổi khổ / hướng / tỷ lệ (và góc trái dưới nếu có) của một khung rồi vẽ lại mọi khung + danh mục; giống hệt → không làm gì. Khung có sửa của đối tác chưa quét →

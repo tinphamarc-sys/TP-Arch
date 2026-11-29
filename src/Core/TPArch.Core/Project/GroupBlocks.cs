@@ -139,6 +139,30 @@ namespace TPArch.Core.Project
             return name.Length > 0 ? name : FallbackCode + "-" + Clean(group);
         }
 
+        /// <summary>
+        /// Tên block nhóm sau khi đổi Mã dự án (người dùng 27/11: tự đổi tên hết khi đổi Mã dự án): thay đoạn mã cũ đứng riêng (giữa đầu / cuối tên hoặc dấu <c>- _ .</c>) bằng
+        /// mã mới. Không thấy mã cũ / hai mã như nhau → null.
+        /// </summary>
+        public static string? RenameCode(string? name, string? oldCode, string? newCode)
+        {
+            string from = Clean(oldCode), to = Clean(newCode);
+            if (string.IsNullOrEmpty(name) || from.Length == 0 || to.Length == 0 || string.Equals(from, to, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            bool Edge(int i) => i < 0 || i >= name!.Length || name[i] == '-' || name[i] == '_' || name[i] == '.';
+            for (int at = name!.IndexOf(from, StringComparison.OrdinalIgnoreCase); at >= 0; at = name.IndexOf(from, at + 1, StringComparison.OrdinalIgnoreCase))
+            {
+                if (Edge(at - 1) && Edge(at + from.Length))
+                {
+                    return name.Substring(0, at) + to + name.Substring(at + from.Length);
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Bỏ dấu tiếng Việt, viết hoa, chỉ giữ chữ / số và <c>- _ .</c> (khoảng trắng và ký tự khác bị bỏ).</summary>
         public static string Clean(string? text)
         {

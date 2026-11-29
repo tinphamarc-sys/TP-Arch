@@ -66,7 +66,7 @@ namespace TPArch.Core.Project
             switch (type)
             {
                 case "tpa.grid":
-                case "tpa.gridaxis": // ADR-0012: mỗi trục một block
+                case "tpa.gridaxis": // nét trục Polyline (27/11; trước đó block trục ADR-0012)
                 case "tpa.gridbubble": // ADR-0020: mỗi bóng trục một block
                     return Grid;
                 case "tpa.wall":

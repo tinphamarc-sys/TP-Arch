@@ -215,7 +215,9 @@ namespace TPArch.Module.Project.Services
                 if (category is null)
                 {
                     // Tường nét rời (ADR-0021): lỗ / hatch / nét trát của vùng gộp không mang dữ liệu riêng — nhận qua thẻ XData.
-                    category = TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(entity) != null ? ViewCategories.Walls : EntityCategory(entity);
+                    category = TPArch.Cad.AutoCAD.Walls.WallEntities.RegionTag(entity) != null ? ViewCategories.Walls
+                        : TPArch.Cad.AutoCAD.Grids.GridAxisCarrier.IsLeader(entity) ? ViewCategories.Grid // đường gãy của nét trục Polyline (27/11)
+                        : EntityCategory(entity);
                 }
 
                 if (category.Length == 0 || !template.Includes(category))

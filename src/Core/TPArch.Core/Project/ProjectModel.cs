@@ -132,6 +132,13 @@ namespace TPArch.Core.Project
         [DataMember(Name = "code", Order = 8)]
         public string Code { get; set; } = null!;
 
+        /// <summary>
+        /// Mã dự án đã dùng trong tên block trước khi đổi (người dùng 27/11: block tool mang mã dự án — <see cref="TPArch.Core.Interop.ToolBlockNames"/>): để vẫn nhận ra block mang
+        /// mã cũ (chưa ⟳) mà không nhận nhầm block của người dùng. Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "pastCodes", Order = 9, EmitDefaultValue = false)]
+        public List<string>? PastCodes { get; set; }
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 

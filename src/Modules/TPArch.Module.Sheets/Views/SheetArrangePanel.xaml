@@ -1,0 +1,39 @@
+<UserControl x:Class="TPArch.Module.Sheets.Views.SheetArrangePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Mini panel Sắp xếp khung (người dùng chốt 27/11, spec room-deploy "Sắp xếp khung tên thẳng hàng"). DataContext = SheetArrangeViewModel.
+    Quét chọn từ hai khung → một ô Khoảng cách khung (mm thật, nhớ trên máy) + MỘT nút chính Sắp xếp: hàng thẳng đáy, khung trái nhất đứng yên, hình đi theo khung.
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="84" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0" Text="Khe (mm)" Style="{StaticResource Lbl}" ToolTip="{Binding GapTip}" />
+    <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,0,6" Text="{Binding Gap, UpdateSourceTrigger=PropertyChanged}"
+             LostKeyboardFocus="OnGapLostFocus" PreviewKeyDown="OnGapKey" ToolTip="{Binding GapTip}" />
+
+    <Button Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Tpa.Button.Primary}" Command="{Binding ArrangeCommand}" Focusable="False"
+            Margin="0,2,0,0" ToolTip="Thẳng đáy, cách đều">
+      <StackPanel Orientation="Horizontal">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Arrange}" Margin="0,0,6,0" />
+        <TextBlock Text="Sắp xếp" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+  </Grid>
+</UserControl>

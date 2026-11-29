@@ -120,7 +120,8 @@ namespace TPArch.Module.Project.Services
                     }
 
                     Add(buckets, GroupBlockGroups.Grid, axisId);
-                    foreach (long bubble in GridAxisReader.TryRead(tr, tr.GetObject(axisId, OpenMode.ForRead))?.Bubbles.Values ?? Enumerable.Empty<long>())
+                    GridAxisRef? axisData = GridAxisReader.TryRead(tr, tr.GetObject(axisId, OpenMode.ForRead));
+                    foreach (long bubble in (axisData?.Bubbles.Values ?? Enumerable.Empty<long>()).Concat(axisData?.Leaders ?? Enumerable.Empty<long>())) // bóng + đường gãy (Polyline riêng, 27/11)
                     {
                         if (InModel(tr, db, modelId, bubble) is ObjectId bubbleId)
                         {

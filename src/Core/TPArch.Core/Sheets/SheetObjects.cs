@@ -63,7 +63,8 @@ namespace TPArch.Core.Sheets
 
         /// <summary>Block khung cỡ giấy (bản chèn Scale = tỷ lệ) — false = block cỡ thật của bản vẽ trước 23/11 (tên có "_tỷ lệ").</summary>
         public static bool IsPaperBlock(string? name) =>
-            name != null && name.StartsWith(BlockPrefix, StringComparison.OrdinalIgnoreCase) && name.IndexOf('_', BlockPrefix.Length) < 0;
+            name != null && ToolBlockNames.Canonical(name) is string canonical && canonical.StartsWith(BlockPrefix, StringComparison.OrdinalIgnoreCase)
+            && canonical.IndexOf('_', BlockPrefix.Length) < 0;
 
         /// <summary>
         /// Tỷ lệ khung theo Scale X của bản chèn (người dùng sửa Scale trong Properties / lệnh SCALE = đổi tỷ lệ khung): block cỡ giấy → Scale X; block cỡ thật cũ → tỷ lệ cũ × Scale X.

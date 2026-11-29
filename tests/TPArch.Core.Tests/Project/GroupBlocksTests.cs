@@ -292,5 +292,15 @@ namespace TPArch.Core.Tests.Project
             LaidOutNode node = GridLayout.Compute(system).Nodes.Find(n => n.AxisIds.Contains(idA) && n.AxisIds.Contains(idB))!;
             return placed.ToWorld(node.Point);
         }
+
+        [Fact]
+        public void Rename_Code_Replaces_Only_Whole_Code_Segment()
+        {
+            Assert.Equal("KT2-MBT1-TRUC", GroupBlockNames.RenameCode("KIMTON-MBT1-TRUC", "Kim Tôn", "KT2"));
+            Assert.Equal("MBT1_KT2_TUONG", GroupBlockNames.RenameCode("MBT1_DA_TUONG", "DA", "KT2"));
+            Assert.Null(GroupBlockNames.RenameCode("DAKOTA-MBT1-TRUC", "DA", "KT2")); // "DA" chỉ là một phần chữ
+            Assert.Null(GroupBlockNames.RenameCode("KIMTON-MBT1-TRUC", "KIMTON", "KIMTON"));
+            Assert.Equal("KT2-MCA-P1-TUONG-2", GroupBlockNames.RenameCode("DA-MCA-P1-TUONG-2", "DA", "KT2"));
+        }
     }
 }

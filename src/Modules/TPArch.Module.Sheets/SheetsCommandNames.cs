@@ -15,5 +15,6 @@ namespace TPArch.Module.Sheets
         public const string SyncAuto = "TPA_SHEET_SYNC_AUTO"; // Như trên, chỉ khung vừa sửa trong phiên (EditSync tự gửi)
         public const string Update = TpaCommandNames.SheetUpdate; // Vẽ lại khung tên + danh mục theo thông tin dự án
         public const string Setup = "TPA_SHEET_SETUP";        // Đổi khổ / hướng / tỷ lệ khung từ mini panel khung tên (B6b)
+        public const string Arrange = "TPA_SHEET_ARRANGE";    // Xếp các khung đang chọn thành hàng thẳng đáy, cách đều (27/11)
     }
 }

@@ -273,8 +273,9 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                if (entity is BlockReference reference && EnvelopeStore.Read(_tr, reference) is DataEnvelope data
+                if (((entity is BlockReference || entity is Polyline) && !entity.ExtensionDictionary.IsNull && EnvelopeStore.Read(_tr, entity) is DataEnvelope data
                     && (ViewReader.IsFrameObject(data) || ViewCategories.ForDataType(data.Type) == ViewCategories.Grid))
+                    || TPArch.Cad.AutoCAD.Grids.GridAxisCarrier.IsLeader(entity)) // nét trục Polyline + đường gãy (27/11)
                 {
                     continue; // lưới / trục / bóng trục: trích đoạn tự vẽ trục + bóng theo tỷ lệ khung (B6c3c — trước đây chép thêm một bản bị phóng k)
                 }

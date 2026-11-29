@@ -71,7 +71,7 @@ namespace TPArch.Core.Walls
             Vector2 y = new Vector2(-Math.Sin(block.Rotation), Math.Cos(block.Rotation)) * sy;
             var origin = new Vector2(block.X, block.Y);
 
-            if (block.Block.StartsWith(OpeningObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+            if (ToolBlockNames.HasPrefix(block.Block, OpeningObjects.BlockPrefix))
             {
                 // Block cửa của tool (dán từ file khác): đặt tại neo; hình đã gồm bản lề / hướng mở → coi như bản lề đầu, mở trái theo block.
                 DoorType? type = Code(typeList, Attribute(block, OpeningAttributeTags.TypeCode));

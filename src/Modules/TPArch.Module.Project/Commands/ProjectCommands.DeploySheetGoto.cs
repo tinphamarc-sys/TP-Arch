@@ -308,7 +308,7 @@ namespace TPArch.Module.Project.Commands
             // Tâm ký hiệu: mẫu của tool = điểm chèn; block tự vẽ = tâm khung bao.
             var record = (BlockTableRecord)tr.GetObject(symbol.IsDynamicBlock ? symbol.DynamicBlockTableRecord : symbol.BlockTableRecord, OpenMode.ForRead);
             var center = new Vector2(symbol.Position.X, symbol.Position.Y);
-            if (!record.Name.StartsWith(DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation), StringComparison.OrdinalIgnoreCase) && Extents(tr, new[] { symbol.ObjectId }) is { } box)
+            if (!TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(record.Name, DeploySymbolKinds.Prefix(DeploySymbolKinds.Elevation)) && Extents(tr, new[] { symbol.ObjectId }) is { } box)
             {
                 center = (box.Min + box.Max) / 2;
             }

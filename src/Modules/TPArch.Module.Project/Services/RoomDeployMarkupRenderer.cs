@@ -232,6 +232,41 @@ namespace TPArch.Module.Project.Services
                 markup.Number = DeployMarkupRules.NextNumber(ViewReader.All(_tr, _db).RoomDeploys.Where(d => d.Deploy.Id != deploy.Id).Select(d => d.Deploy.Markup.Number));
             }
 
+            (DeployMarkupInput input, RoomDeployElevation?[] slots) = MarkupInput(deploy, source);
+            markup.LastSlots = slots.Select(e => e?.Name ?? string.Empty).ToList();
+            DeployMarkupDrawing result = DeployMarkupRules.Build(input, markup);
+            var space = (BlockTableRecord)_tr.GetObject(ownerId, OpenMode.ForWrite);
+            DrawView(space, result.View, deploy, MarkupScale, Vector2.Zero, kept, handles, source);
+            return handles;
+        }
+
+        /// <summary>
+        /// Chỗ ký hiệu hướng nhìn trên mặt bằng gốc (toạ độ thật) mà mặt cắt phải cắt qua: đã dời → chỗ đó; chưa dời → chỗ tool SẼ tự đặt (ảnh thử 27/11: lần triển khai đầu mặt
+        /// cắt cắt ở giữa phòng còn ký hiệu nằm cạnh tag — đường cắt nhìn thấy qua cửa mà mặt cắt không có cửa, phải dời ký hiệu mới đúng). Không có ký hiệu → null (giữa phòng).
+        /// </summary>
+        internal Vector2? PlannedElev(RoomDeploy deploy, RoomDeploySource source)
+        {
+            DeployMarkup? markup = deploy.Markup;
+            if (markup is null || !markup.Enabled || source.Room.Points.Count < 3)
+            {
+                return null;
+            }
+
+            if (markup.ElevPinned)
+            {
+                return markup.Elev;
+            }
+
+            (DeployMarkupInput input, _) = MarkupInput(deploy, source);
+            DeployMarkupDrawing planned = DeployMarkupRules.Build(input, markup.Clone()); // bản sao: chỉ tính chỗ, không đổi dữ liệu bộ
+            return planned.HasElev ? planned.Elev : (Vector2?)null;
+        }
+
+        /// <summary>Đầu vào dựng ký hiệu mặt bằng gốc (toạ độ thật) + ô hướng nhìn.</summary>
+        private (DeployMarkupInput Input, RoomDeployElevation?[] Slots) MarkupInput(RoomDeploy deploy, RoomDeploySource source)
+        {
+            DeployMarkup markup = deploy.Markup;
+            Room room = source.Room;
             double scale = MarkupScale;
             double axis = DeployMarkupRules.AxisOf(room.Points);
             RoomDeployElevation?[] slots = DeployMarkupRules.Slots(deploy.Elevations, source.ModelAngle, axis); // hướng nhìn toạ độ lưới → toạ độ thật
@@ -239,6 +274,7 @@ namespace TPArch.Module.Project.Services
             {
                 Room = room.Points.ToList(),
                 WallMargin = source.Input.WallMargin,
+                WallFaces = new DeployWallFaces(source.Input.Walls.Where(w => RoomDeployRules.SameLevel(source.Input.Room, w)), source.ToModel), // nét đứt cách đều mặt ngoài từng tường (27/11)
                 TagAt = room.Label,
                 TagLines = RoomRules.TagLines(room).Take(RoomAttributeTags.Visible.Count).ToList(), // tag v2: tên + diện tích
                 TextHeight = _settings.PaperTextHeightMm * scale,
@@ -255,11 +291,7 @@ namespace TPArch.Module.Project.Services
                 input.Obstacles.Add(item.Footprint.Select(source.ToWorld).ToList()); // ký hiệu hướng nhìn không đè giường / tủ (ảnh 08/11)
             }
 
-            markup.LastSlots = slots.Select(e => e?.Name ?? string.Empty).ToList();
-            DeployMarkupDrawing result = DeployMarkupRules.Build(input, markup);
-            var space = (BlockTableRecord)_tr.GetObject(ownerId, OpenMode.ForWrite);
-            DrawView(space, result.View, deploy, scale, Vector2.Zero, kept, handles, source);
-            return handles;
+            return (input, slots);
         }
 
         /// <summary>Ký hiệu mặt bằng gốc vừa vẽ của bộ (nét đứt: polyline; hướng nhìn / trích đoạn: block) — để chọn lại sau khi mini panel vẽ lại.</summary>
@@ -409,7 +441,7 @@ namespace TPArch.Module.Project.Services
 
             ObjectId recordId = reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
             var record = (BlockTableRecord)_tr.GetObject(recordId, OpenMode.ForRead);
-            return string.Equals(record.Name, block, StringComparison.OrdinalIgnoreCase) ? MarkupItem(markup, kind) : null;
+            return TPArch.Core.Interop.ToolBlockNames.Same(record.Name, block) ? MarkupItem(markup, kind) : null; // tên theo mã dự án (27/11)
         }
 
         /// <summary>Tâm hình của ký hiệu (mẫu của tool: điểm chèn; block tự vẽ: điểm chèn + tâm hình đã xoay / co giãn).</summary>

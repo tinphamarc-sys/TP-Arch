@@ -27,6 +27,43 @@ namespace TPArch.Cad.AutoCAD
         /// <summary>Block nhóm của tool bất kể loại (mặt bằng tầng / mặt cắt phòng) — để loại khỏi danh sách block người dùng chọn.</summary>
         public static bool IsAnyGroup(Transaction tr, ObjectId blockId) => ReadAny(tr, blockId) != null;
 
+        /// <summary>
+        /// Đổi Mã dự án (người dùng 27/11: tự đổi tên hết) → mọi block nhóm (mặt bằng tầng + mặt cắt phòng) thay đoạn mã cũ trong tên bằng mã mới (Core
+        /// <c>GroupBlockNames.RenameCode</c>). Block đang mở sửa (REFEDIT, có bản chụp) / tên mới đã có block khác → giữ tên. Trả số block đã đổi.
+        /// </summary>
+        public static int RenameCode(Transaction tr, Database db, string oldCode, string newCode)
+        {
+            var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            var plan = new List<(ObjectId Id, string Name)>();
+            foreach (ObjectId id in table)
+            {
+                if (id.IsErased || !(ReadAny(tr, id) is GroupBlockData data) || data.Editing)
+                {
+                    continue;
+                }
+
+                var record = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (TPArch.Core.Project.GroupBlockNames.RenameCode(record.Name, oldCode, newCode) is string target)
+                {
+                    plan.Add((id, target));
+                }
+            }
+
+            int renamed = 0;
+            foreach ((ObjectId id, string target) in plan)
+            {
+                if (table.Has(target) && !table[target].IsErased)
+                {
+                    continue;
+                }
+
+                ((BlockTableRecord)tr.GetObject(id, OpenMode.ForWrite)).Name = target;
+                renamed++;
+            }
+
+            return renamed;
+        }
+
         /// <summary>Mọi block mặt cắt phòng (B5) của bản vẽ.</summary>
         public static List<(ObjectId Id, GroupBlockData Data)> SectionDefinitions(Transaction tr, Database db)
         {

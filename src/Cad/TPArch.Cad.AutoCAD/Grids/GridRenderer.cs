@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
@@ -18,9 +19,11 @@ namespace TPArch.Cad.AutoCAD.Grids
     /// <list type="bullet">
     /// <item><b>Block neo</b> <c>TPA_LUOI_…</c> tại gốc toạ độ, KHÔNG có nét, mang dữ liệu <see cref="PlacedGrid"/> (lưới + chỗ đặt + handle các trục) và
     /// vân tay <c>grid</c>. Mọi tham chiếu <c>gridHandle</c> (khung mặt bằng, bộ dim / tag) trỏ vào neo.</item>
-    /// <item><b>Mỗi trục</b> một block reference <c>TPA_TRUC_&lt;tên&gt;_&lt;băm&gt;</c> đặt ở đầu trục: nét trục (layer tim tường) + đường gãy; MỖI BÓNG một block <c>TPA_BONG_TRUC_…</c> riêng (ADR-0020, Scale = tỷ lệ,
-    /// thuộc tính HIỆN <c>TEN</c> = tên trục, envelope <c>tpa.gridbubble</c>, vân tay <c>gridbubble</c>); block trục: envelope <c>tpa.gridaxis</c>, vân tay <c>gridaxis</c>. Đối tác bấm đúp bóng là sửa
-    /// tên đúng trục; MOVE / ERASE / COPY từng trục có nghĩa BIM (đọc lại ở module Công trình).</item>
+    /// <item><b>Mỗi trục</b> MỘT Polyline (người dùng chốt 27/11, spec grid-v2 "Trục = Polyline" — trước đây block <c>TPA_TRUC_…</c>, ADR-0012) trên layer tim tường: envelope
+    /// <c>tpa.gridaxis</c> (+ hình đã vẽ <see cref="GridAxisRef.Shape"/>), vân tay <c>gridaxis</c>, dấu XData <see cref="GridAxisCarrier.App"/>; đường gãy = Polyline riêng
+    /// (<see cref="GridAxisRef.Leaders"/>). Nét người dùng sửa thành hình khác (<see cref="GridAxisRef.Hand"/>) giữ nguyên khi vẽ lại. MỖI BÓNG một block <c>TPA_BONG_TRUC_…</c>
+    /// riêng (ADR-0020, Scale = tỷ lệ, thuộc tính HIỆN <c>TEN</c> = tên trục, envelope <c>tpa.gridbubble</c>, vân tay <c>gridbubble</c>). Đối tác bấm đúp bóng là sửa tên đúng
+    /// trục; MOVE / ERASE / COPY / STRETCH từng trục có nghĩa BIM (đọc lại ở module Công trình).</item>
     /// </list>
     /// Hình tính bằng <see cref="GridLayout"/> (trục thẳng = line, cung = arc). Gọi trong transaction của lệnh.
     /// </summary>
@@ -42,8 +45,6 @@ namespace TPArch.Cad.AutoCAD.Grids
         }
 
         private const string Comment = "TP-Arch: neo chỗ đặt lưới trục (dữ liệu BIM trên block reference; nét trục ở các block TPA_TRUC_…)";
-
-        private const string AxisComment = "TP-Arch: một trục lưới (thuộc tính TEN / TEN_2 = tên trục — dữ liệu BIM trên block reference)";
 
         /// <param name="spaceId">Không gian chèn (null = không gian hiện tại; đồng bộ / bộ áp đối tác chèn thẳng vào Model).</param>
         public ObjectId Create(PlacedGrid grid, ObjectId? spaceId = null)
@@ -86,7 +87,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             string bimId = BimIdOf(reference);
             foreach (long handle in StoredAxisRefs(reference).Values)
             {
-                if (LiveAxis(handle, bimId, null) is BlockReference axis)
+                if (LiveAxis(handle, bimId, null) is Entity axis)
                 {
                     EraseAxis(axis);
                 }
@@ -109,7 +110,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             foreach (long handle in StoredAxisRefs(reference).Values)
             {
                 if (keep.Contains(handle) || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
-                    || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference axis) || !(GridAxisReader.TryRead(_tr, axis) is GridAxisRef data))
+                    || !(_tr.GetObject(id, OpenMode.ForRead) is Entity axis) || !(GridAxisReader.TryRead(_tr, axis) is GridAxisRef data))
                 {
                     continue;
                 }
@@ -141,10 +142,11 @@ namespace TPArch.Cad.AutoCAD.Grids
             foreach (long handle in StoredAxisRefs(reference).Values)
             {
                 result.Add(handle);
-                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is BlockReference axis
+                if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is Entity axis
                     && GridAxisReader.TryRead(_tr, axis) is GridAxisRef data)
                 {
                     result.UnionWith(data.Bubbles.Values);
+                    result.UnionWith(data.Leaders ?? new List<long>());
                 }
             }
 
@@ -238,37 +240,79 @@ namespace TPArch.Cad.AutoCAD.Grids
             ObjectId bubbleLayer = Layer(LayerIds.WallTag); // layer ký hiệu (A_Symbol) — vòng mảnh + vạch ByBlock
             double bubbleScale = BubbleScale(_settings);
             var oldBubbleBlocks = new HashSet<ObjectId>();
+            ObjectId axisLayer = Layer(LayerIds.WallAxis);
+            double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
+            var keptLeaders = new HashSet<long>();
             foreach (LaidOutAxis axis in layout.Axes)
             {
                 string axisBimId = GridAxisObjects.BimId(bimId, axis.Id);
-                string name = GridAxisObjects.BlockName(axis.Name, axisBimId);
-                BlockReference? reference = stored.TryGetValue(axis.Id, out long handle) ? LiveAxis(handle, bimId, axis.Id) : null;
-                Dictionary<string, long> oldBubbles = reference != null && GridAxisReader.TryRead(_tr, reference) is GridAxisRef oldData
-                    ? oldData.Bubbles
-                    : new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                ObjectId blockId;
-                if (reference != null)
+                Entity? existing = stored.TryGetValue(axis.Id, out long handle) ? LiveAxis(handle, bimId, axis.Id) : null;
+                GridAxisRef? oldData = existing is null ? null : GridAxisReader.TryRead(_tr, existing);
+                Dictionary<string, long> oldBubbles = oldData?.Bubbles ?? new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                List<BulgePoint> tool = GridAxisPolyline.Of(axis.Curve, out bool closed);
+                bool hand = false;
+                Polyline line;
+                bool created = false;
+                if (existing is Polyline kept)
                 {
-                    reference.UpgradeOpen();
-                    blockId = ToolBlocks.Prepare(_tr, _db, reference, name, GridAxisObjects.BlockPrefix, AxisComment);
+                    line = (Polyline)_tr.GetObject(kept.ObjectId, OpenMode.ForWrite, false, true); // layer trục khóa vẫn vẽ lại được
+                    hand = oldData?.Hand == true;
+                    if (!hand)
+                    {
+                        GridAxisCarrier.Write(line, tool, closed); // giữ handle: khung nhìn / bộ dim / bản sao đối tác vẫn trỏ đúng
+                    }
+                    else if (oldData?.Tool != null && GridAxisPolyline.Follow(GridAxisPolyline.Unpack(oldData.Tool), tool) is (Vector2 pivot, double turn, Vector2 shift))
+                    {
+                        // Nét giữ hình sửa tay đi theo lưới khi tool dời / xoay / đổi khoảng (MOVE block nhóm Hệ trục, bảng lưới…) — không tách khỏi lưới.
+                        line.TransformBy(Matrix3d.Displacement(new Vector3d(shift.X, shift.Y, 0)) * Matrix3d.Rotation(turn, Vector3d.ZAxis, pivot.ToPoint3d()));
+                    }
                 }
                 else
                 {
-                    blockId = ToolBlocks.Create(_tr, _db, name, AxisComment);
-                    reference = new BlockReference(axis.Curve.Start.ToPoint3d(), blockId);
-                    reference.SetDatabaseDefaults(_db);
-                    _tr.AppendTo(space, reference);
+                    if (existing is BlockReference legacy)
+                    {
+                        EraseAxis(legacy); // block trục cũ (ADR-0012) → Polyline (27/11); bóng giữ nguyên
+                    }
+
+                    line = EntityFactory.CreateCurvePolyline(axis.Curve);
+                    line.SetDatabaseDefaults(_db);
+                    _tr.AppendTo(space, line);
+                    created = true;
                 }
 
-                FillAxis((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), axis);
-                reference.Normal = Vector3d.ZAxis;
-                reference.Position = axis.Curve.Start.ToPoint3d();
-                reference.Rotation = 0;
-                reference.ScaleFactors = new Scale3d(1);
-                reference.LayerId = Layer(LayerIds.WallAxis);
-                reference.SetByLayer();
-                ToolBlocks.SetAttributes(_tr, reference, new Dictionary<string, string>()); // bản vẽ cũ: bỏ thuộc tính TEN / TEN_2 trên block trục
-                var data = new GridAxisRef { Grid = bimId, Axis = axis.Id };
+                if (created)
+                {
+                    line.LayerId = axisLayer; // chỉ lúc tạo: người dùng đổi layer / màu nét trục thì giữ (AGENTS.md mục 29)
+                    line.SetByLayer();
+                }
+
+                if (!hand)
+                {
+                    line.LinetypeScale = ltScale > 0 ? ltScale : 1; // nét đứt theo tỷ lệ bản vẽ của lưới
+                }
+
+                GridAxisCarrier.Mark(_tr, line);
+                EraseLeaders(oldData?.Leaders);
+                var leaders = new List<long>();
+                foreach (Segment2 leader in axis.Leaders)
+                {
+                    Polyline stroke = EntityFactory.CreateCurvePolyline(Curve2.Line(leader)); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
+                    Add(space, stroke, axisLayer, ltScale);
+                    GridAxisCarrier.MarkLeader(_tr, stroke, bimId);
+                    leaders.Add(stroke.Handle.Value);
+                    keptLeaders.Add(stroke.Handle.Value);
+                }
+
+                var data = new GridAxisRef
+                {
+                    Grid = bimId,
+                    Axis = axis.Id,
+                    Shape = GridAxisPolyline.Pack(hand ? GridAxisCarrier.Read(line, out _) : tool),
+                    Closed = hand ? line.Closed : closed,
+                    Hand = hand,
+                    Tool = GridAxisPolyline.Pack(tool),
+                    Leaders = leaders.Count > 0 ? leaders : null,
+                };
 
                 // Bóng (ADR-0020): mỗi bóng một block reference riêng, Scale = tỷ lệ bản vẽ, một vạch trùng phương trục.
                 List<string> tags = GridAxisObjects.BubbleTags(axis);
@@ -300,21 +344,21 @@ namespace TPArch.Cad.AutoCAD.Grids
                     keptBubbles.Add(bubble.Handle.Value);
                 }
 
-                EnvelopeStore.Write(_tr, reference, GridAxisObjects.Serializer.Wrap(data));
-                Fingerprints.Stamp(_tr, reference, axisBimId, BimKinds.GridAxis);
-                reference.RecordGraphicsModified(true);
-                result[axis.Id] = reference.Handle.Value;
+                EnvelopeStore.Write(_tr, line, GridAxisObjects.Serializer.Wrap(data));
+                Fingerprints.Stamp(_tr, line, axisBimId, BimKinds.GridAxis, GridAxisPolyline.Describe(tool, closed)); // "Hình" = hình tool vẽ → nét sửa tay hiện ở tab Thay đổi
+                line.RecordGraphicsModified(true);
+                result[axis.Id] = line.Handle.Value;
             }
 
             foreach (KeyValuePair<string, long> old in stored)
             {
-                if (!result.ContainsKey(old.Key) && LiveAxis(old.Value, bimId, old.Key) is BlockReference gone)
+                if (!result.ContainsKey(old.Key) && LiveAxis(old.Value, bimId, old.Key) is Entity gone)
                 {
                     EraseAxis(gone); // trục đã xóa khỏi lưới chung
                 }
             }
 
-            SweepStackedAxes(space, bimId, result); // block trục thừa nằm đè đúng chỗ trục đang giữ (ảnh 23/11: 16 lớp chồng)
+            SweepStackedAxes(space, bimId, result, keptLeaders); // nét trục thừa đè đúng chỗ (ảnh 23/11) + đường gãy mồ côi
             SweepBubbles(space, bimId, keptBubbles); // bóng của trục đã xóa / bản COPY bóng / trục tắt bóng
             foreach (ObjectId old in oldBubbleBlocks)
             {
@@ -347,7 +391,7 @@ namespace TPArch.Cad.AutoCAD.Grids
             foreach (ObjectId blockId in table)
             {
                 var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-                if (block.IsLayout || block.IsAnonymous || !block.Name.StartsWith(GridBubble.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+                if (block.IsLayout || block.IsAnonymous || !TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, GridBubble.BlockPrefix))
                 {
                     continue;
                 }
@@ -373,78 +417,125 @@ namespace TPArch.Cad.AutoCAD.Grids
         }
 
         /// <summary>
-        /// Xóa block trục của chỗ đặt <paramref name="gridBimId"/> (cùng không gian) mà neo KHÔNG giữ nhưng nằm ĐÈ ĐÚNG CHỖ block trục đang giữ của cùng trục (cùng điểm
-        /// chèn, cùng góc, tỷ lệ 1) — bản thừa không có ý nghĩa (COPY không dời / trục vẽ lại mà bản cũ không dọn). Bản chép ở chỗ KHÁC giữ nguyên: đó là sửa của người
-        /// dùng chờ đồng bộ (<c>GridAxisEditSync</c>).
+        /// Dọn nét trục của chỗ đặt <paramref name="gridBimId"/> (cùng không gian) mà neo KHÔNG giữ nhưng nằm ĐÈ ĐÚNG nét đang giữ của cùng trục (cùng hình) — bản thừa không
+        /// có ý nghĩa (COPY không dời / vẽ lại mà bản cũ không dọn; ảnh 23/11). Block trục cũ (ADR-0012) không còn được giữ → bỏ luôn (lưới đã chuyển sang Polyline 27/11).
+        /// Bản chép ở chỗ KHÁC giữ nguyên: đó là sửa của người dùng chờ đồng bộ (<c>GridAxisEditSync</c>).
         /// </summary>
-        private void SweepStackedAxes(BlockTableRecord space, string gridBimId, Dictionary<string, long> held)
+        private void SweepStackedAxes(BlockTableRecord space, string gridBimId, Dictionary<string, long> held, HashSet<long> keptLeaders)
         {
-            var heldPose = new Dictionary<string, (Point3d Position, double Rotation)>(StringComparer.Ordinal);
+            var heldShape = new Dictionary<string, List<BulgePoint>>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, long> entry in held)
             {
-                if (_db.TryGetObjectId(new Handle(entry.Value), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is BlockReference kept)
+                if (_db.TryGetObjectId(new Handle(entry.Value), out ObjectId id) && !id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is Polyline kept)
                 {
-                    heldPose[entry.Key] = (kept.Position, kept.Rotation);
+                    heldShape[entry.Key] = GridAxisCarrier.Read(kept, out _);
                 }
             }
 
             var heldHandles = new HashSet<long>(held.Values);
             var gone = new List<ObjectId>();
-            var table = (BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead);
-            foreach (ObjectId blockId in table)
+            Autodesk.AutoCAD.Runtime.RXClass polylineClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Polyline));
+            Autodesk.AutoCAD.Runtime.RXClass referenceClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            foreach (ObjectId id in space)
             {
-                var block = (BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForRead);
-                if (block.IsLayout || block.IsAnonymous || !block.Name.StartsWith(GridAxisObjects.BlockPrefix, StringComparison.OrdinalIgnoreCase))
+                if (id.IsErased || heldHandles.Contains(id.Handle.Value))
                 {
                     continue;
                 }
 
-                foreach (ObjectId id in block.GetBlockReferenceIds(true, false))
+                bool isLine = id.ObjectClass.IsDerivedFrom(polylineClass);
+                if (!isLine && !id.ObjectClass.IsDerivedFrom(referenceClass))
                 {
-                    if (id.IsErased || heldHandles.Contains(id.Handle.Value) || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
-                        || reference.OwnerId != space.ObjectId || !(GridAxisReader.TryRead(_tr, reference) is GridAxisRef data) || data.Grid != gridBimId
-                        || !heldPose.TryGetValue(data.Axis, out (Point3d Position, double Rotation) pose))
+                    continue;
+                }
+
+                DBObject obj = _tr.GetObject(id, OpenMode.ForRead);
+                if (isLine && GridAxisCarrier.LeaderGrid(obj) is string leaderGrid)
+                {
+                    if (leaderGrid == gridBimId && !keptLeaders.Contains(id.Handle.Value))
                     {
-                        continue;
+                        gone.Add(id); // đường gãy của trục đã xóa / bản chép / lần vẽ trước sót lại
                     }
 
-                    bool stacked = reference.Position.DistanceTo(pose.Position) <= GridStacking.OriginTolerance
-                        && Math.Abs(Angles.Near(reference.Rotation, pose.Rotation) - pose.Rotation) <= GridStacking.AngleTolerance
-                        && Math.Abs(reference.ScaleFactors.X - 1) < 1e-9 && Math.Abs(reference.ScaleFactors.Y - 1) < 1e-9;
-                    if (stacked)
-                    {
-                        gone.Add(id);
-                    }
+                    continue;
+                }
+
+                if (isLine && !GridAxisCarrier.Is(obj))
+                {
+                    continue;
+                }
+
+                if (!(GridAxisReader.TryRead(_tr, obj) is GridAxisRef data) || data.Grid != gridBimId || !held.ContainsKey(data.Axis))
+                {
+                    continue;
+                }
+
+                // Block trục cũ (ADR-0012) không còn được giữ: bỏ nếu là bản gốc / bản thừa (vân tay đúng handle); bản COPY (vân tay handle khác) để đồng bộ đọc thành trục mới.
+                if ((obj is BlockReference legacy && Fingerprints.Read(_tr, legacy) is BimFingerprint legacyStamp && legacyStamp.Handle == legacy.Handle.Value)
+                    || (obj is Polyline line && heldShape.TryGetValue(data.Axis, out List<BulgePoint>? shape)
+                        && GridAxisPolyline.Read(shape, false, GridAxisCarrier.Read(line, out _), false).Change == AxisShapeChange.None))
+                {
+                    gone.Add(id);
                 }
             }
 
             foreach (ObjectId id in gone)
             {
-                EraseAxis((BlockReference)_tr.GetObject(id, OpenMode.ForWrite, false, true));
+                var entity = (Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true);
+                if (GridAxisCarrier.IsLeader(entity))
+                {
+                    entity.Erase();
+                    continue;
+                }
+
+                EraseAxis(entity);
             }
         }
 
-        /// <summary>Block trục còn sống, đúng chỗ đặt <paramref name="gridBimId"/> (và đúng trục, nếu có) — không thì null.</summary>
-        private BlockReference? LiveAxis(long handle, string gridBimId, string? axisId)
+        /// <summary>Nét trục (Polyline; bản vẽ cũ: block trục) còn sống, đúng chỗ đặt <paramref name="gridBimId"/> (và đúng trục, nếu có) — không thì null.</summary>
+        private Entity? LiveAxis(long handle, string gridBimId, string? axisId)
         {
             if (handle == 0 || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
-                || !(_tr.GetObject(id, OpenMode.ForRead) is BlockReference reference)
-                || !(GridAxisReader.TryRead(_tr, reference) is GridAxisRef data)
+                || !(_tr.GetObject(id, OpenMode.ForRead) is Entity entity)
+                || !(GridAxisReader.TryRead(_tr, entity) is GridAxisRef data)
                 || data.Grid != gridBimId || (axisId != null && data.Axis != axisId))
             {
                 return null;
             }
 
-            return reference;
+            return entity;
         }
 
-        /// <summary>Xóa một block trục (+ định nghĩa block nếu không còn ai dùng) — vd. bản COPY trục đã đọc xong.</summary>
-        public void EraseAxis(BlockReference axis)
+        /// <summary>Xóa một trục: Polyline + các đường gãy của nó; block trục cũ → + định nghĩa block nếu không còn ai dùng. Vd. bản COPY trục đã đọc xong.</summary>
+        public void EraseAxis(Entity axis)
         {
-            ObjectId blockId = axis.BlockTableRecord;
-            axis.UpgradeOpen();
-            axis.Erase();
-            ToolBlocks.PurgeUnused(_tr, blockId, GridAxisObjects.BlockPrefix);
+            if (GridAxisReader.TryRead(_tr, axis) is GridAxisRef data)
+            {
+                EraseLeaders(data.Leaders);
+            }
+
+            Entity target = axis.IsWriteEnabled ? axis : (Entity)_tr.GetObject(axis.ObjectId, OpenMode.ForWrite, false, true);
+            if (target is BlockReference block)
+            {
+                ObjectId blockId = block.BlockTableRecord;
+                block.Erase();
+                ToolBlocks.PurgeUnused(_tr, blockId, GridAxisObjects.BlockPrefix);
+                return;
+            }
+
+            target.Erase();
+        }
+
+        private void EraseLeaders(IEnumerable<long>? handles)
+        {
+            foreach (long handle in handles ?? Enumerable.Empty<long>())
+            {
+                if (handle != 0 && _db.TryGetObjectId(new Handle(handle), out ObjectId id) && !id.IsErased
+                    && GridAxisCarrier.IsLeader(_tr.GetObject(id, OpenMode.ForRead)))
+                {
+                    _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // chỉ đúng đường gãy (bản dán sang file khác: handle có thể trỏ nét khác)
+                }
+            }
         }
 
         /// <summary>
@@ -465,16 +556,10 @@ namespace TPArch.Cad.AutoCAD.Grids
                 double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
                 foreach (LaidOutAxis axis in layout.Axes)
                 {
-                    Curve2 curve = axis.Curve;
-                    Entity drawn = !curve.IsArc
-                        ? new Line(curve.Start.ToPoint3d(), curve.End.ToPoint3d())
-                        : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
-                            ? new Circle(curve.Center.ToPoint3d(), Vector3d.ZAxis, curve.Radius)
-                            : (Entity)new Arc(curve.Center.ToPoint3d(), curve.Radius, curve.StartAngle, curve.EndAngle);
-                    Add(owner, drawn, axisLayer, ltScale);
+                    Add(owner, EntityFactory.CreateCurvePolyline(axis.Curve), axisLayer, ltScale); // nét trục = pline (người dùng 27/11)
                     foreach (Segment2 leader in axis.Leaders)
                     {
-                        Add(owner, new Line(leader.Start.ToPoint3d(), leader.End.ToPoint3d()), axisLayer, ltScale);
+                        Add(owner, EntityFactory.CreateCurvePolyline(Curve2.Line(leader)), axisLayer, ltScale);
                     }
 
                     List<string> tags = GridAxisObjects.BubbleTags(axis);
@@ -488,26 +573,6 @@ namespace TPArch.Cad.AutoCAD.Grids
             finally
             {
                 _settings = before;
-            }
-        }
-
-        /// <summary>Nét một trục (toạ độ cục bộ: gốc = đầu trục) + đường gãy. Bóng là block riêng (ADR-0020).</summary>
-        private void FillAxis(BlockTableRecord block, LaidOutAxis axis)
-        {
-            ObjectId axisLayer = Layer(LayerIds.WallAxis);
-            Vector2 origin = axis.Curve.Start;
-            Point3d Local(Vector2 p) => (p - origin).ToPoint3d();
-            Curve2 curve = axis.Curve;
-            Entity drawn = !curve.IsArc
-                ? new Line(Local(curve.Start), Local(curve.End))
-                : Math.Abs(curve.Sweep) >= (2 * Math.PI) - 1e-9
-                    ? new Circle(Local(curve.Center), Vector3d.ZAxis, curve.Radius) // cung khép kín (lưới tròn)
-                    : (Entity)new Arc(Local(curve.Center), curve.Radius, curve.StartAngle, curve.EndAngle);
-            double ltScale = Math.Max(1, _settings.DrawingScale) / Math.Max(1e-6, _db.Ltscale);
-            Add(block, drawn, axisLayer, ltScale);
-            foreach (Segment2 leader in axis.Leaders)
-            {
-                Add(block, new Line(Local(leader.Start), Local(leader.End)), axisLayer, ltScale); // bóng bị đẩy ra (chồng nhau) — đường gãy ngắn tới đầu trục (G4)
             }
         }
 
@@ -631,14 +696,15 @@ namespace TPArch.Cad.AutoCAD.Grids
     /// </summary>
     public static class GridAxisReader
     {
+        /// <summary>Dữ liệu trục trên nét trục Polyline (27/11) hoặc block trục cũ (ADR-0012); khác → null.</summary>
         public static GridAxisRef? TryRead(Transaction tr, DBObject obj)
         {
-            if (!(obj is BlockReference reference) || reference.ExtensionDictionary.IsNull)
+            if (!(obj is BlockReference || obj is Polyline) || obj.ExtensionDictionary.IsNull)
             {
                 return null;
             }
 
-            DataEnvelope? envelope = EnvelopeStore.Read(tr, reference);
+            DataEnvelope? envelope = EnvelopeStore.Read(tr, obj);
             if (!GridAxisObjects.IsAxis(envelope))
             {
                 return null;
@@ -699,8 +765,8 @@ namespace TPArch.Cad.AutoCAD.Grids
             return null;
         }
 
-        /// <summary>Block trục / block bóng → (neo, chỗ đặt lưới, mã trục); không phải trục / bóng hoặc mất neo → null.</summary>
-        public static (ObjectId Anchor, PlacedGrid Grid, string AxisId)? AnchorOf(Transaction tr, BlockReference reference)
+        /// <summary>Nét trục (Polyline / block trục cũ) / block bóng → (neo, chỗ đặt lưới, mã trục); không phải trục / bóng hoặc mất neo → null.</summary>
+        public static (ObjectId Anchor, PlacedGrid Grid, string AxisId)? AnchorOf(Transaction tr, Entity reference)
         {
             (string Grid, string Axis)? owner = TryRead(tr, reference) is GridAxisRef data ? (data.Grid, data.Axis)
                 : TryReadBubble(tr, reference) is GridBubbleRef bubble ? (bubble.Grid, bubble.Axis)

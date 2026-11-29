@@ -119,5 +119,20 @@ namespace TPArch.Core.Abstractions
         /// <summary>Đặt tỷ lệ hình <paramref name="view"/> (R3b — phóng như trích đoạn; 0 = theo khung), vẽ lại hình. null = không phải khung của module. Gọi trong lệnh, NGOÀI
         /// transaction.</summary>
         SheetContentResult? SetViewScale(long sheetHandle, string view, double scale);
+
+        /// <summary>
+        /// Các khung CÙNG HÀNG với khung <paramref name="sheetHandle"/> (kể cả nó) — vd. mọi khung của một bộ triển khai phòng. Đổi khổ / tỷ lệ một khung → module Bộ bản vẽ xếp
+        /// lại hàng này thẳng đáy, cách đều (người dùng chốt 27/11). Rỗng = không có hàng. Chỉ đọc (gọi được trong lệnh, ngoài transaction).
+        /// </summary>
+        IReadOnlyList<long> Row(long sheetHandle);
+
+        /// <summary>Hình trong khung <paramref name="sheetHandle"/> do module này dời được (sắp xếp khung — 27/11): true = bên gọi để module dời qua <see cref="MoveContent"/>.</summary>
+        bool CanMoveContent(long sheetHandle);
+
+        /// <summary>
+        /// Dời hình của các khung (khung, độ dời X, Y — đơn vị bản vẽ) cùng khung: module dời đúng nét của hình, ghi chỗ mới vào dữ liệu (ghim hình) và đặt lại khung theo. Trả
+        /// handle các đối tượng đã dời (bên gọi không dời lại). Gọi trong lệnh, NGOÀI transaction, SAU khi đã dời khung.
+        /// </summary>
+        IReadOnlyCollection<long> MoveContent(IReadOnlyList<(long Sheet, double Dx, double Dy)> moves);
     }
 }
