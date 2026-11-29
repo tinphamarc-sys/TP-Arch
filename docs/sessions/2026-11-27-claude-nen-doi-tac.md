@@ -93,6 +93,10 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   đang dùng. AI thử AutoCAD 2021: đổi rộng khe rèm 200 → 100 giữ khe (mặt cắt A hốc hẹp lại), xóa nét LED bằng ERASE → hốc LED mất ở mặt cắt B, panel nhãn màu nhấn.
   Ý "dim ảo + Tab trên nét trần" là chức năng mới → hỏi người dùng (grill-me).
 
+- Lượt 21 (29/11, grill-me 4 câu): sửa nét trần bằng dim ảo — tách polyline thành cạnh rời, dim tới nét song song gần nhất (dùng chung bộ dim tạm của tường qua
+  `ITempDimEditor`), Tab gõ số dời cạnh, chỉ ghép + đồng bộ khi bỏ chọn; khe rèm dim = rộng khe. Thử AutoCAD 2021 (chọn bằng LISP + gọi lệnh tách; Tab / ô số qua PostMessage +
+  UI Automation): giật cấp chữ L 14 cạnh, khe LED 2 đoạn — dời cạnh, giữ qua ZOOM, Esc ghép lại đúng.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

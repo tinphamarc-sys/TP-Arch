@@ -27,6 +27,7 @@
 - Len chân tường / phào tùy chỉnh: bật "Nét len" ở viền mặt bằng phòng, cắt / xóa / vẽ thêm bằng lệnh CAD (vd. chỗ tủ áp tường) — mặt cắt tự khớp theo.
 - Trần nâng cao: panel Trần có Giật cấp (nhiều cấp, hắt LED), Khe rèm, Khe LED — sửa hình bằng lệnh CAD trên mặt bằng, mặt cắt tự khớp; mặt bằng trần ghi cao trần từng vùng.
 - Sửa: đổi rộng / sâu khe rèm trên bảng nhỏ không còn làm mất khe. Mặt cắt trần: khung xương chạy theo cả hốc / tấm đứng, có dây LED trong máng hắt, hết nét trùng dưới gờ hắt; bảng nhỏ Trần làm nổi chức năng đang dùng.
+- Bấm nét giật cấp / khe LED / khe rèm trên mặt bằng: nét tách thành từng cạnh có dim ảo tới tường và nét trần khác, nhấn Tab gõ số như sửa tường; bỏ chọn là ghép lại, mặt cắt cập nhật.
 - Nét đứt bao phòng bao trọn tường ngoài và cột, thẳng, không còn gấp khúc nhỏ; lúc chọn phòng vùng phòng hiện nét đứt sáng, lúc chỉ layer nét được bấm sáng lên.
 - Khung tên: đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung tự xếp lại thẳng đáy, cách đều; quét chọn nhiều khung → bảng nhỏ có nút Sắp xếp và ô Khoảng cách.
 - Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.

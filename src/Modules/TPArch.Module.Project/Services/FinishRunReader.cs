@@ -140,8 +140,12 @@ namespace TPArch.Module.Project.Services
                 {
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, stepLayer, source, ccwWorld);
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> loops = curves.Where(c => c.Closed && c.Points.Count >= 3).ToList();
-                    List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points));
-                    if (ToolLinesTouched(deploy, view.Key, stepLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id)) && !CeilingRules.SameZones(zones, world.CeilingZones))
+
+                    // Cạnh rời (tool tách polyline để sửa bằng dim ảo, hoặc nét người dùng vẽ) → ghép thành vòng kín (29/11 "Sửa nét trần bằng dim ảo": bỏ chọn = ghép lại).
+                    (List<List<Vector2>> joined, List<ObjectId> joinedIds) = JoinLoose(curves.Where(c => !c.Closed).ToList(), CeilingEditRules.ZoneJoinGap, closedOnly: true);
+                    List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points).Concat(joined));
+                    if (ToolLinesTouched(deploy, view.Key, stepLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id))
+                        && (joinedIds.Count > 0 || !CeilingRules.SameZones(zones, world.CeilingZones)))
                     {
                         changed = zonesDone = true;
                         if (!write)
@@ -150,7 +154,7 @@ namespace TPArch.Module.Project.Services
                         }
 
                         world.CeilingZones = zones.Count > 0 ? zones : null;
-                        consumed.AddRange(loops.Select(c => c.Id));
+                        consumed.AddRange(loops.Select(c => c.Id).Concat(joinedIds)); // cạnh rời đã ghép → xóa, bộ vẽ lại polyline kín
                     }
                 }
 
@@ -177,8 +181,12 @@ namespace TPArch.Module.Project.Services
                     // Khe LED chỉ nhận nét có đoạn nằm trong phòng (layer LED dùng cho việc khác ngoài phòng không bị lấy).
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, ledLayer, source, ccwWorld)
                         .Where(c => Polyline2.Segments(Closed(c), false).Any(s => PolygonClip.Contains(ccwWorld, s.PointAt(0.5)))).ToList();
-                    List<CeilingLine> lines = curves.Select(c => new CeilingLine(Closed(c))).ToList();
-                    if (ToolLinesTouched(deploy, view.Key, ledLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id)) && !CeilingRules.SameLines(lines, world.LedLines))
+                    // Đoạn LINE rời (khe LED tool tách để sửa bằng dim ảo) → ghép lại thành khe liền; polyline giữ nguyên từng khe.
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> pieces = curves.Where(c => IsLine(c.Id)).ToList();
+                    (List<List<Vector2>> chains, _) = JoinLoose(pieces, CeilingEditRules.LedJoinGap, closedOnly: false);
+                    List<CeilingLine> lines = curves.Where(c => !IsLine(c.Id)).Select(c => new CeilingLine(Closed(c))).Concat(chains.Select(c => new CeilingLine(c))).ToList();
+                    if (ToolLinesTouched(deploy, view.Key, ledLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id))
+                        && (pieces.Count > 0 || !CeilingRules.SameLines(lines, world.LedLines)))
                     {
                         changed = ledDone = true;
                         if (!write)
@@ -193,6 +201,41 @@ namespace TPArch.Module.Project.Services
             }
 
             return changed;
+        }
+
+        private static bool IsLine(ObjectId id) => string.Equals(id.ObjectClass.DxfName, "LINE", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Ghép các nét MỞ (cạnh rời) thành chuỗi (Core <see cref="CeilingEditRules.Join"/>): <paramref name="closedOnly"/> = chỉ lấy vòng kín (vùng giật cấp; nét lẻ không khép thì để
+        /// nguyên, không nhận); chuỗi kín của khe trả điểm đầu lặp ở cuối. Trả các chuỗi + mã nét đã dùng.
+        /// </summary>
+        private static (List<List<Vector2>> Chains, List<ObjectId> Used) JoinLoose(List<(List<Vector2> Points, bool Closed, ObjectId Id)> open, double gap, bool closedOnly)
+        {
+            var segments = new List<Segment2>();
+            var owners = new List<ObjectId>();
+            foreach ((List<Vector2> points, _, ObjectId id) in open)
+            {
+                foreach (Segment2 segment in CeilingEditRules.Explode(points, false))
+                {
+                    segments.Add(segment);
+                    owners.Add(id);
+                }
+            }
+
+            var chains = new List<List<Vector2>>();
+            var used = new List<ObjectId>();
+            foreach ((List<Vector2> points, bool closed, List<int> members) in CeilingEditRules.Join(segments, gap))
+            {
+                if (closedOnly && !closed)
+                {
+                    continue;
+                }
+
+                chains.Add(closed && !closedOnly ? points.Concat(new[] { points[0] }).ToList() : points);
+                used.AddRange(members.Select(m => owners[m]));
+            }
+
+            return (chains, used.Distinct().ToList());
         }
 
         private static List<Vector2> Closed((List<Vector2> Points, bool Closed, ObjectId Id) curve) =>
@@ -261,6 +304,43 @@ namespace TPArch.Module.Project.Services
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Khung dim ảo khi sửa nét trần trên hình mặt bằng <paramref name="viewKey"/> (spec deploy-components "Sửa nét trần bằng dim ảo"), toạ độ GIẤY: đích đo = các cạnh mặt
+        /// hoàn thiện tường + mọi nét trần (giật cấp / khe rèm / LED) của hình trừ <paramref name="exclude"/> (nét đang sửa); <c>Unit</c> = đơn vị giấy cho 1 mm thật (hệ số
+        /// phóng hình); <c>TextHeight</c> = cao chữ dim theo tỷ lệ bộ. Chỉ đọc.
+        /// </summary>
+        internal (List<Segment2> Targets, double Unit, double TextHeight)? CeilingEditFrame(RoomDeploy deploy, RoomDeploySource source, string viewKey, ICollection<ObjectId> exclude,
+            bool wallsOnly = false)
+        {
+            DeployViewShift? view = deploy.ViewShifts.FirstOrDefault(v => v.Key == viewKey && v.Drawn && v.Magnify > 0);
+            if (view is null)
+            {
+                return null;
+            }
+
+            var model = new Vector2(view.ModelX, view.ModelY);
+            Vector2 drawn = new Vector2(view.DrawnX, view.DrawnY) + ViewDrift(deploy, view.Key);
+            double k = view.Magnify;
+            Vector2 ToSheet(Vector2 m) => drawn + ((m - model) * k);
+            List<Vector2> ccwWorld = FinishRuns.CounterClockwise(source.Room.Points.ToList());
+            List<Vector2> ccwModel = ccwWorld.Select(source.ToModel).ToList();
+            List<Vector2> finish = CeilingRules.Inset(ccwModel, RoomDeployRules.FinishInsets(source.Input, ccwModel)) ?? ccwModel;
+            List<Segment2> targets = CeilingEditRules.Explode(finish.Select(ToSheet).ToList(), true);
+            foreach (string role in wallsOnly ? Array.Empty<string>() : new[] { DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed }) // khe rèm: chỉ tới mặt tường (= rộng khe)
+            {
+                foreach ((List<Vector2> points, bool closed, ObjectId id) in CurvesIn(deploy, view, FinishLayerName(role), source, ccwWorld))
+                {
+                    if (!exclude.Contains(id))
+                    {
+                        targets.AddRange(CeilingEditRules.Explode(points.Select(w => ToSheet(source.ToModel(w))).ToList(), closed));
+                    }
+                }
+            }
+
+            double scale = deploy.Scale > 0 ? deploy.Scale : _settings.DrawingScale;
+            return (targets, k, _settings.PaperTextHeightMm * (scale > 0 ? scale : 50));
         }
 
         /// <summary>Cửa của bộ theo toạ độ thật (cắt len ở cửa đi).</summary>

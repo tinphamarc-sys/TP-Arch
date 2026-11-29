@@ -32,6 +32,7 @@ namespace TPArch.Module.Project.Services
         {
             "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
             ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPart, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
+            ProjectCommandNames.RoomDeployCeilingEdit, ProjectCommandNames.RoomDeployCeilingEdge,
         };
 
         private readonly ProjectService _service;
@@ -151,6 +152,11 @@ namespace TPArch.Module.Project.Services
                 Detach(e.Document);
             }
 
+            if (e.Document != null)
+            {
+                CeilingEditSession.Forget(e.Document); // phiên sửa nét trần của bản vẽ đã đóng
+            }
+
             if (e.Document != null && Commands.ProjectCommands.PendingPick is { } pending && ReferenceEquals(pending.Doc, e.Document))
             {
                 Commands.ProjectCommands.PendingPick = null; // không giữ bản vẽ đã đóng
@@ -246,6 +252,24 @@ namespace TPArch.Module.Project.Services
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
                 HookIdle();
+            }
+
+            // Đang sửa nét trần bằng dim ảo (29/11): lệnh khác trên các cạnh (MOVE, grip, U…) KHÔNG đồng bộ ngay — bỏ chọn mới ghép (câu 3); AutoCAD bỏ chọn sau lệnh → chọn lại.
+            if (CeilingEditSession.IsFor(doc) && name != ProjectCommandNames.RoomDeployCeilingEdit && name != ProjectCommandNames.RoomDeployCeilingEdge)
+            {
+                if (name == ProjectCommandNames.RoomDeployPart || name == ProjectCommandNames.RoomDeploySync)
+                {
+                    CeilingEditSession.End(doc, sync: false); // lệnh vẽ lại đã đọc + ghép các cạnh
+                }
+                else
+                {
+                    CeilingEditSession.HoldAfterCommand = true;
+                    _dirty.Remove(doc.Database);
+                    _notesDirty.Remove(doc.Database);
+                    _pendingMarkup = doc;
+                    HookIdle();
+                    return;
+                }
             }
 
             if (name == "U" || name == "UNDO" || name == "REDO" || name == "MREDO")
@@ -981,6 +1005,11 @@ namespace TPArch.Module.Project.Services
 
             PromptSelectionResult selection = doc.Editor.SelectImplied();
             ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (KeepCeilingEdit(doc, ids))
+            {
+                return; // đang sửa nét trần: các cạnh vẫn chọn → giữ panel + dim ảo
+            }
+
             if (ids.Length == 0 && panel.HoldOnEmpty && ReferenceEquals(panel.Owner, doc))
             {
                 panel.ReleaseHold(); // vừa sửa ở panel: lệnh vẽ lại xóa nét đang chọn — giữ panel MỘT lần
@@ -1029,6 +1058,91 @@ namespace TPArch.Module.Project.Services
 
             panel.ShowEdit(doc, hit.DeployId, hit.View, hit.Info);
             GlowSource(doc, PartGlow, glowKind, glowId, ids[0]); // chỉ cấu kiện được bấm (yêu cầu tối thượng 28/11)
+            if (glowKind == DeployParts.CeilingPlan)
+            {
+                StartCeilingEdit(doc, ids[0], hit.DeployId, hit.View);
+            }
+        }
+
+        /// <summary>
+        /// Phiên sửa nét trần bằng dim ảo (spec deploy-components "Sửa nét trần bằng dim ảo"): vùng chọn = các cạnh của phiên → làm mới dim, giữ panel (true); vùng chọn rỗng ngay
+        /// sau một lệnh trong phiên → chọn lại các cạnh (true); khác (Esc, bấm ra ngoài, chọn thứ khác) → kết thúc phiên + đồng bộ (ghép cạnh → polyline, mặt cắt cập nhật).
+        /// </summary>
+        private bool KeepCeilingEdit(Document doc, ObjectId[] ids)
+        {
+            if (!CeilingEditSession.Active)
+            {
+                return false;
+            }
+
+            if (CeilingEditSession.IsFor(doc))
+            {
+                if (ids.Length > 0 && CeilingEditSession.Owns(ids))
+                {
+                    if (CeilingEditSession.Refresh(doc, _service))
+                    {
+                        return true;
+                    }
+                }
+                else if (ids.Length == 0 && CeilingEditSession.HoldAfterCommand)
+                {
+                    CeilingEditSession.HoldAfterCommand = false;
+                    List<ObjectId> live = CeilingEditSession.LiveIds(doc);
+                    if (live.Count > 0)
+                    {
+                        doc.Editor.SetImpliedSelection(live.ToArray());
+                        CeilingEditSession.Refresh(doc, _service);
+                        return true;
+                    }
+                }
+            }
+
+            Document? owner = CeilingEditSession.Doc;
+            CeilingEditSession.End(owner, sync: false);
+            if (owner != null)
+            {
+                _pendingSync = owner; // ghép cạnh rời → polyline (đọc lại khi đồng bộ), chỉ gửi khi thật cần (NeedsSync)
+                _pendingNotesOnly = false;
+                HookIdle();
+            }
+
+            return false;
+        }
+
+        /// <summary>Vừa bấm một nét trần trên mặt bằng: polyline giật cấp / khe LED → gửi lệnh tách cạnh; khe rèm → dim ảo rộng khe (không tách).</summary>
+        private void StartCeilingEdit(Document doc, ObjectId picked, string deployId, string view)
+        {
+            if (_pendingSync != null)
+            {
+                return; // phiên trước vừa kết thúc, đang chờ ghép + vẽ lại (vẽ lại thay nét đang chọn) → bấm lại sau
+            }
+
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            string? kind = doc.ReadOnly(tr =>
+            {
+                if (picked.IsErased || !(tr.GetObject(picked, OpenMode.ForRead) is Polyline polyline))
+                {
+                    return null;
+                }
+
+                string layer = polyline.Layer;
+                bool Is(string role) => string.Equals(layer, CeilingEditSession.LayerOf(role, settings), StringComparison.OrdinalIgnoreCase);
+                return Is(DeployLayers.CeilingStep) ? CeilingEditSession.Zone : Is(DeployLayers.CeilingLed) ? CeilingEditSession.Led
+                    : Is(DeployLayers.CeilingCurtain) ? CeilingEditSession.Curtain : null;
+            });
+
+            if (kind == CeilingEditSession.Curtain)
+            {
+                CeilingEditSession.Start(doc, deployId, view, kind, false, new[] { picked.Handle.Value });
+                if (ProjectRuntime.Service is ProjectService service)
+                {
+                    CeilingEditSession.Refresh(doc, service);
+                }
+            }
+            else if (kind != null)
+            {
+                EditSync.SendFollowUp(doc, ProjectCommandNames.RoomDeployCeilingEdit);
+            }
         }
 
         private const string PartnerOpeningGlow = "deploy.partner-opening";

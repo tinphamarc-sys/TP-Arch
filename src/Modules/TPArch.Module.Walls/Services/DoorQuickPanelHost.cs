@@ -124,7 +124,7 @@ namespace TPArch.Module.Walls.Services
 
         public void Hide()
         {
-            TempDimDisplay.Clear();
+            TempDimDisplay.ClearOwn(); // bộ dim của module khác (nét trần) giữ
             _mode = Mode.None;
             _typePicked = null;
             _window?.Hide();

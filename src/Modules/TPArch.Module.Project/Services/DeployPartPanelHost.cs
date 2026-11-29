@@ -168,6 +168,9 @@ namespace TPArch.Module.Project.Services
             return window;
         }
 
+        /// <summary>Áp một thay đổi như gõ trên panel (dim ảo khe rèm — gõ số = rộng khe, 29/11).</summary>
+        public void Apply(DeployPartPatch patch) => OnChanged(this, patch);
+
         private void OnChanged(object? sender, DeployPartPatch patch)
         {
             if (!IsEditing)

@@ -153,7 +153,35 @@ Suy ra từ các câu trên + quy chuẩn đã có (không hỏi lại):
   `RoomDeployRules.CeilingFrameSegments`); ty treo phía trên từng đoạn (cả hốc hẹp). Nét thấy mép xa không vẽ trùng tấm máng hắt. Dây LED trong máng hắt (20 × 10, sát gờ) trên
   layer thiết bị điện (`DeployLayers.Elec` → A_Elec ⚙ Tiêu chuẩn).
 - Panel Trần: chức năng ĐANG DÙNG nổi lên — nhãn Giật cấp / Hắt LED / Khe rèm / Khe LED màu nhấn đậm khi có, ô số của chức năng chưa dùng mờ.
-- CÒN HỎI (chức năng mới, grill-me): bấm nét trần trên mặt bằng → dim ảo khoảng cách tới tường / nét trần khác, Tab gõ số như vẽ tường; "phá polyline" + ẩn nét đứt khi sửa.
+- Dim ảo + Tab trên nét trần: người dùng chốt 4 câu → mục "Sửa nét trần bằng dim ảo" ngay dưới.
+
+## Sửa nét trần bằng dim ảo (người dùng chốt 4 câu 29/11, đã code)
+
+Ảnh thử 29/11: "khi chọn vào nét trần, thì có thêm chức năng sửa tool sẽ phá polyline ra + ẩn nét đứt demo và nét đứt khe đi. Tất cả các nét đại diện chính cho trần phải có
+dim ảo khoảng cách so với tường và nét trần khác, có thể tab vào sửa số giống như chức năng vẽ tường đã có".
+
+1. **Bấm nét giật cấp → tách thành từng cạnh rời** (người dùng chọn thay cho phương án đề xuất "giữ polyline"): mỗi cạnh một LINE cùng layer + thẻ nguồn (bấm cạnh vẫn mở panel
+   Trần), các cạnh được chọn sẵn (grip từng cạnh), ẩn nét sáng cam + nét đứt hắt LED trong lúc sửa.
+2. **Dim ảo mỗi cạnh tới nét SONG SONG gần nhất** (đề xuất): mặt hoàn thiện tường, cạnh cấp khác, nét khe rèm / LED; vùng giật cấp đo RA NGOÀI vùng, khe LED đo phía gần hơn. Tab
+   / bấm số → ô gõ số (CÙNG bộ dim tạm của tường); Enter → cạnh dời song song, hai cạnh kề kéo dài / cắt ngắn tới giao điểm (vẫn kín góc).
+3. **Ghép lại CHỈ KHI BỎ CHỌN** (người dùng chọn thay cho "sau mỗi lần sửa"): trong lúc sửa (gõ số, MOVE, grip từng cạnh) mặt cắt đứng yên; Esc / bấm ra ngoài → ghép cạnh thành
+   polyline kín (cạnh bị MOVE lệch vẫn nối tới giao điểm), nét đứt hắt hiện lại, mặt cắt cập nhật một lần.
+4. **Cả 3 loại nét trần** (đề xuất): giật cấp (như trên); khe LED tách thành đoạn rời như giật cấp, dim từ tim khe tới nét song song gần nhất; khe rèm KHÔNG tách — dim từ nét khe
+   tới mặt tường (= rộng khe), gõ số = đổi rộng khe (như ô Khe rèm trên panel).
+
+### Ghi chú code (29/11)
+
+- Core `CeilingEditRules` (`Project/CeilingEdit.cs`): `Explode`, `Join` (ghép đoạn rời thành chuỗi kín / mở, đỉnh = giao hai đường kề, bỏ đỉnh thẳng hàng; khe hở ≤
+  `ZoneJoinGap` 1000 / `LedJoinGap` 50 mm thật), `ChainPoints`, `ShiftEdge`, `EdgeDims` (dim tới nét song song gần nhất, số = mm thật), `MoveFor`.
+- Dim ảo dùng chung: Abstractions `ITempDimEditor` (module Tường đăng ký `TempDimEditorService` → `TempDimDisplay.ShowExternal`, `TempDimInput` gọi hàm của module khác khi
+  `TempDimDisplay.External`); panel tường / cửa ẩn chỉ xóa dim CỦA NÓ (`ClearOwn`).
+- Module Công trình: `Services/CeilingEditSession` (phiên: handle cạnh theo thứ tự, dim, `HoldAfterCommand`), lệnh `TPA_ROOM_DEPLOY_CEILING_EDIT` (tách — bộ theo dõi tự gửi
+  khi bấm MỘT polyline giật cấp / LED) và `TPA_ROOM_DEPLOY_CEILING_EDGE` (dời cạnh); `RoomDeployWatcher.KeepCeilingEdit` (vùng chọn = cạnh của phiên → giữ panel + làm mới dim;
+  rỗng ngay sau lệnh khác → chọn lại; khác → kết thúc + đồng bộ). Đọc lại `AdoptCeilingLines` ghép LINE rời (`JoinLoose`) → luôn nhận khi có cạnh rời (xóa cạnh, vẽ lại
+  polyline). Khung dim: `ViewRenderer.CeilingEditFrame` (toạ độ giấy, đơn vị = hệ số phóng hình).
+- AI thử AutoCAD 2021 (chọn polyline bằng LISP rồi gọi lệnh tách — bấm chuột giả lập không ăn trong phiên thử): vùng chữ L tách 14 cạnh + 14 dim; Tab → ô số 600, gõ 400 → cạnh
+  dời 200 về phía tường, cạnh kề kéo theo; ZOOM giữa chừng → vẫn giữ cạnh + dim; Esc → ghép 1 polyline kín ở chỗ mới, nét đứt hắt hiện lại, bộ vẽ lại. Khe LED: tách 2 đoạn,
+  gõ 500 → đoạn dời, Esc → 1 polyline 3 đỉnh. CHƯA thử: bấm chuột thật vào nét (bộ theo dõi tự gửi lệnh tách), dim khe rèm, MOVE / grip một cạnh rồi bỏ chọn, AutoCAD 2025.
 
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).
