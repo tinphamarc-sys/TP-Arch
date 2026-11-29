@@ -38,6 +38,10 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" Text="Loại" Style="{StaticResource Lbl}" />
@@ -73,6 +77,97 @@
           </Path>
         </Button>
         <TextBlock Text="{Binding HangersState}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <!-- Trần nâng cao (spec deploy-components "Trần nâng cao"): giật cấp (nhiều cấp, hắt LED), khe rèm, khe LED — hình dạng sửa bằng lệnh CAD trên mặt bằng trần -->
+      <TextBlock Grid.Row="4" Text="Giật cấp" Style="{StaticResource Lbl}" VerticalAlignment="Top" />
+      <StackPanel Grid.Row="4" Grid.Column="1" IsEnabled="{Binding IsGypsum}">
+        <ItemsControl ItemsSource="{Binding Zones}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="0,0,0,6">
+                <TextBlock DockPanel.Dock="Left" Width="40" Text="{Binding Name}" Style="{StaticResource Tpa.Text.Muted}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Focusable="False" ToolTip="Xóa cấp" Margin="2,0,0,0"
+                        Command="{Binding DataContext.DeleteZoneCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Focusable="False" ToolTip="Đảo cao / thấp" Margin="2,0,0,0"
+                        Command="{Binding DataContext.FlipZoneCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                  <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Focusable="False" ToolTip="{Binding CoveTip}" Margin="2,0,0,0"
+                        Command="{Binding DataContext.ToggleCoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                  <Path>
+                    <Path.Style>
+                      <Style TargetType="Path" BasedOn="{StaticResource Tpa.Icon}">
+                        <Setter Property="Data" Value="{StaticResource Tpa.Icon.Hint}" />
+                        <Setter Property="Opacity" Value="1" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Cove}" Value="False">
+                            <Setter Property="Opacity" Value="0.35" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Path.Style>
+                  </Path>
+                </Button>
+                <TextBox Style="{StaticResource Tpa.Panel.Num}" Text="{Binding Raise, UpdateSourceTrigger=Explicit}"
+                         LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey" ToolTip="Cao hơn trần phòng (mm, âm = hạ xuống)" />
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Style="{StaticResource Tpa.Button}" Command="{Binding AddZoneCommand}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,6"
+                ToolTip="Vùng giật cấp cách tường 600 (lồng trong cấp trong cùng)">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" Margin="0,0,4,0" />
+            <TextBlock Text="Giật cấp" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <TextBlock Grid.Row="5" Text="Hắt LED" Style="{StaticResource Lbl}" Visibility="{Binding HasZones, Converter={StaticResource BoolToVisibility}}" />
+      <UniformGrid Grid.Row="5" Grid.Column="1" Columns="2" Margin="0,0,0,6" Visibility="{Binding HasZones, Converter={StaticResource BoolToVisibility}}">
+        <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,2,0" Text="{Binding CoveWidth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                 ToolTip="Rộng máng hắt (mm)" />
+        <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="2,0,0,0" Text="{Binding CoveLip, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                 ToolTip="Cao gờ hắt (mm)" />
+      </UniformGrid>
+
+      <TextBlock Grid.Row="6" Text="Khe rèm" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="6" Grid.Column="1" Style="{StaticResource Cell}" IsEnabled="{Binding IsGypsum}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddCurtainCommand}" Focusable="False" Margin="2,0,0,0"
+                ToolTip="Khe rèm dọc tường có cửa sổ" Visibility="{Binding NoCurtain, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
+        </Button>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding RemoveCurtainCommand}" Focusable="False" Margin="2,0,0,0"
+                ToolTip="Bỏ khe rèm" Visibility="{Binding HasCurtain, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+        </Button>
+        <UniformGrid Columns="2">
+          <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,2,0" Text="{Binding CurtainWidth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                   ToolTip="Rộng khe rèm (mm)" />
+          <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="2,0,0,0" Text="{Binding CurtainDepth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                   ToolTip="Sâu khe rèm (mm)" />
+        </UniformGrid>
+      </DockPanel>
+
+      <TextBlock Grid.Row="7" Text="Khe LED" Style="{StaticResource Lbl}" />
+      <DockPanel Grid.Row="7" Grid.Column="1" Style="{StaticResource Cell}" IsEnabled="{Binding IsGypsum}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ClearLedCommand}" Focusable="False" Margin="2,0,0,0"
+                ToolTip="{Binding LedState}" Visibility="{Binding HasLed, Converter={StaticResource BoolToVisibility}}">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+        </Button>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DrawLedCommand}" Focusable="False" Margin="2,0,0,0"
+                ToolTip="Vẽ khe LED trên mặt bằng">
+          <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
+        </Button>
+        <UniformGrid Columns="2">
+          <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,2,0" Text="{Binding LedWidth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                   ToolTip="Rộng khe LED (mm)" />
+          <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="2,0,0,0" Text="{Binding LedDepth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
+                   ToolTip="Sâu khe LED (mm)" />
+        </UniformGrid>
       </DockPanel>
     </Grid>
 

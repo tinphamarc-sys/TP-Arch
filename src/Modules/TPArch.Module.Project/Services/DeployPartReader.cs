@@ -72,6 +72,15 @@ namespace TPArch.Module.Project.Services
             info.FloorLayers.AddRange(DeployParts.EffectiveFloorLayers(room).Select(l => (l.Name, l.Thickness))); // một lớp chưa tách = như bộ dựng hình
             info.SkirtingHeight = room.SkirtingHeight;
             info.CorniceHeight = room.CorniceHeight;
+            info.Zones.AddRange((room.CeilingZones ?? new List<CeilingZone>()).Select(z => (z.Raise, z.Cove))); // trần nâng cao (29/11)
+            info.CoveWidth = CeilingRules.CoveWidth(room);
+            info.CoveLip = CeilingRules.CoveLip(room);
+            info.CurtainWidth = CeilingRules.CurtainWidth(room);
+            info.CurtainDepth = CeilingRules.CurtainDepth(room);
+            info.LedWidth = CeilingRules.LedWidth(room);
+            info.LedDepth = CeilingRules.LedDepth(room);
+            info.HasCurtain = (room.CurtainRuns?.Count ?? 0) > 0;
+            info.LedCount = room.LedLines?.Count ?? 0;
             return info;
         }
     }

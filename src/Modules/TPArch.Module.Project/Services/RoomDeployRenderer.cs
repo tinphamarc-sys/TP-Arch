@@ -470,7 +470,7 @@ namespace TPArch.Module.Project.Services
 
                 // Nét len / phào trên mặt bằng: sửa tay đã đọc vào dữ liệu phòng (AdoptFinishRuns) → luôn vẽ lại theo dữ liệu, không giữ (không nét trùng).
                 if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind) && edited && !kept.ContainsKey(tag.Key)
-                    && tag.SourceKind != DeployParts.WallFinish)
+                    && tag.SourceKind != DeployParts.WallFinish && !(tag.SourceKind == DeployParts.CeilingPlan && entity is Curve)) // nét trần mặt bằng cũng vậy (chữ cao trần dời tay thì giữ)
                 {
                     kept[tag.Key] = handle;
                     continue;
@@ -1448,7 +1448,7 @@ namespace TPArch.Module.Project.Services
         private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale, string? role = null)
         {
             Append(space, entity, DeployLayer(role ?? kind.ToString()));
-            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3)
+            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame || role == DeployLayers.CeilingLed) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3); khe LED nét đứt theo layer
             {
                 entity.LinetypeScale = Math.Max(1, scale * 0.5);
             }
@@ -1702,6 +1702,9 @@ namespace TPArch.Module.Project.Services
             model.LabelY = label.Y;
             model.SkirtingRuns = world.SkirtingRuns?.Select(r => r.Map(source.ToModel)).ToList();
             model.CorniceRuns = world.CorniceRuns?.Select(r => r.Map(source.ToModel)).ToList();
+            model.CurtainRuns = world.CurtainRuns?.Select(r => r.Map(source.ToModel)).ToList(); // trần nâng cao (29/11): toạ độ phòng → toạ độ lưới của bộ
+            model.CeilingZones = world.CeilingZones?.Select(z => z.Map(source.ToModel)).ToList();
+            model.LedLines = world.LedLines?.Select(l => l.Map(source.ToModel)).ToList();
 
             List<Vector2> boundary = world.Points.ToList();
             double reach = 3000;
@@ -1771,6 +1774,7 @@ namespace TPArch.Module.Project.Services
 
             source.TemplateList = ViewTemplateStore.Read(_tr, _db, out _);
             source.Templates = source.TemplateList.Select(t => (t.Id, t.Name)).ToList();
+            source.Input.CeilingPlanIds = source.TemplateList.Where(t => t.Overlay == ViewOverlays.Ceiling).Select(t => t.Id).ToList(); // mặt bằng trần: nét trần luôn hiện
             return source;
         }
 
@@ -2068,7 +2072,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811"); // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911"); // 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

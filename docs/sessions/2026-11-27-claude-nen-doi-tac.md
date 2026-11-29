@@ -83,6 +83,11 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   `AdoptFinishRuns` (layer A_Len / A_Phao — 2 dòng mới ⚙ Tiêu chuẩn), mặt cắt theo đoạn phủ. Lỗi tìm ra khi thử: vừa bật mắt → chưa có nét → đọc thành "xóa hết len" (sửa:
   `HadFinishLines`); nét lệch vào trong ngắn ở góc → đọc thành bị cắt (sửa: bám góc). Thử bằng UI Automation (bấm nút panel không đụng chuột thật) + LISP (BREAK / PLINE).
 
+- Lượt 19 (29/11, grill-me 5 câu — "làm tiếp bước tiếp theo"): C2 trần nâng cao — Core `CeilingRules` + `Room.CeilingZones / CurtainRuns / LedLines`, mặt cắt theo profile
+  (tấm đứng, gờ hắt, ty treo từng cấp, nét thấy mép xa, dim cao cấp), mặt bằng polyline + chữ cao trần (mắt "Nét trần"; mặt bằng trần hiện sẵn), đọc lại 3 layer mới
+  (A_Tran_GiatCap / A_Tran_KheRem / A_Tran_LED — ⚙ Tiêu chuẩn), panel Trần thêm Giật cấp / Hắt LED / Khe rèm / Khe LED (lệnh hỏi điểm). Thử AutoCAD 2021: lần đầu gõ được
+  số vào ô panel bằng UI Automation (ValuePattern). Phiên mở lại: bấm chuột giả lập (PostMessage) không còn ăn vào AutoCAD thử — chưa rõ vì sao, các nút xóa chưa thử.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

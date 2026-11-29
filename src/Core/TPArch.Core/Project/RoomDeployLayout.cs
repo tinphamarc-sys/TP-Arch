@@ -621,6 +621,9 @@ namespace TPArch.Core.Project
         /// <summary>Phòng trên nền đối tác (spec partner-base): mặt bằng = bản chèn block nền <see cref="GroupBlockGroups.PartnerBase"/> cắt theo đường bao, như block nhóm.</summary>
         public bool PartnerBase { get; set; }
 
+        /// <summary>Mã kịch bản mặt bằng là MẶT BẰNG TRẦN (lớp phủ <see cref="ViewOverlays.Ceiling"/>) — nét trần nâng cao luôn hiện ở đó (spec "Trần nâng cao" câu 5).</summary>
+        public List<string> CeilingPlanIds { get; set; } = new List<string>();
+
         /// <summary>Tường chỉ để tính đường bao (mặt ngoài cột nhô — <see cref="PartnerRooms.OutlineWalls"/>): không dim, không mặt cắt.</summary>
         public List<Wall> OutlineWalls { get; set; } = new List<Wall>();
 
@@ -1858,6 +1861,7 @@ namespace TPArch.Core.Project
             }
 
             AddFinishRunLines(view, input, analysis, deploy, local);
+            AddCeilingLines(view, input, analysis, deploy, local, t, !main && input.CeilingPlanIds.Contains(templateId!));
             AssignRoles(view);
             RemoveDuplicateLines(view); // không nét trùng (28/11 — quy chuẩn chung)
             Measure(view, t);
@@ -1904,6 +1908,85 @@ namespace TPArch.Core.Project
                 Add(room.CorniceRuns, false, FinishRuns.CorniceOffset, DeployLayers.Cornice);
             }
         }
+
+        /// <summary>
+        /// Nét trần nâng cao trên mặt bằng (spec deploy-components "Trần nâng cao" — người dùng chốt 5 câu 29/11): mặt bằng trần LUÔN hiện, mặt bằng khác bật bằng mắt "Nét trần" ở
+        /// panel viền. Vùng giật cấp = polyline kín (layer giật cấp), gờ hắt LED = nét khuất lùi ½ rộng hắt trong mép vùng, khe rèm = polyline theo đoạn khe (lùi mặt hoàn thiện +
+        /// rộng khe, layer khe rèm), khe LED = polyline tim khe (layer LED, nét đứt theo layer), chữ cao trần giữa từng vùng + phần rìa. Người dùng sửa polyline bằng lệnh CAD →
+        /// đồng bộ đọc lại vào phòng (<see cref="CeilingRules.FromPolygons"/>, <see cref="FinishRuns.FromLines"/>).
+        /// </summary>
+        private static void AddCeilingLines(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, Func<Vector2, Vector2> local, double t,
+            bool ceilingPlan)
+        {
+            Room room = input.Room;
+            if (room.NoCeiling || !CeilingLinesShown(deploy, view.Key, ceilingPlan))
+            {
+                return;
+            }
+
+            var source = new DeploySource(DeployParts.CeilingPlan, room.Id);
+            void Add(IEnumerable<Vector2> points, bool closed, DeployStroke kind, string role)
+            {
+                var shape = new DeployPolyline { Closed = closed, Kind = kind, Source = source, Role = role };
+                shape.Points.AddRange(points.Select(local));
+                shape.Bulges.AddRange(shape.Points.Select(_ => 0.0));
+                if (shape.Points.Count >= 2)
+                {
+                    view.Polylines.Add(shape);
+                }
+            }
+
+            List<Vector2> ccw = FinishRuns.CounterClockwise(analysis.Points);
+            Func<int, double> insets = FinishInsets(input, ccw);
+            double coveWidth = CeilingRules.CoveWidth(room);
+            foreach (CeilingZone zone in room.CeilingZones ?? new List<CeilingZone>())
+            {
+                if (zone.Points.Count < 3)
+                {
+                    continue;
+                }
+
+                Add(zone.Points, true, DeployStroke.Thin, DeployLayers.CeilingStep);
+                if (zone.Cove && zone.Raise > CeilingRules.ParentRaise(room, zone) + 0.5 && CeilingRules.Inset(zone.Points, coveWidth / 2) is List<Vector2> led)
+                {
+                    Add(led, true, DeployStroke.Hidden, string.Empty); // dải LED nằm khuất trong gờ hắt — nét khuất (không đọc lại)
+                }
+            }
+
+            if (room.CurtainRuns != null && room.CurtainRuns.Count > 0)
+            {
+                foreach ((List<Vector2> points, bool closed) in FinishRuns.Polylines(ccw, FinishRuns.Covered(ccw, room.CurtainRuns, null), insets, CeilingRules.CurtainWidth(room)))
+                {
+                    Add(points, closed, DeployStroke.Thin, DeployLayers.CeilingCurtain);
+                }
+            }
+
+            foreach (CeilingLine line in room.LedLines ?? new List<CeilingLine>())
+            {
+                Add(line.Points, false, DeployStroke.Thin, DeployLayers.CeilingLed);
+            }
+
+            // Chữ cao trần (so với sàn hoàn thiện): từng vùng + phần rìa. Chỉ khi có phần trần nâng cao hoặc là mặt bằng trần.
+            if (!ceilingPlan && !CeilingRules.HasFeatures(room))
+            {
+                return;
+            }
+
+            double height = t * 0.8;
+            foreach (CeilingZone zone in (room.CeilingZones ?? new List<CeilingZone>()).Where(z => z.Points.Count >= 3))
+            {
+                view.Texts.Add(new DeployText(ProjectRules.FormatCos(room.CeilingHeight + zone.Raise), local(CeilingRules.LabelPoint(zone)), height) { Source = source });
+            }
+
+            if (CeilingRules.RimLabelPoint(room, insets, Math.Max(250, height * 3)) is Vector2 rim)
+            {
+                view.Texts.Add(new DeployText(ProjectRules.FormatCos(room.CeilingHeight), local(rim), height) { Source = source });
+            }
+        }
+
+        /// <summary>Nét trần nâng cao đang hiện ở hình: mặt bằng trần mặc định HIỆN (có khóa = đã ẩn), mặt bằng khác mặc định ẨN (có khóa = đã bật).</summary>
+        public static bool CeilingLinesShown(RoomDeploy deploy, string view, bool ceilingPlan) =>
+            ceilingPlan ? !deploy.PartHidden(view, CeilingLinePart) : deploy.PartShown(view, CeilingLinePart);
 
         /// <summary>Độ lệch mặt hoàn thiện (vữa) vào trong của từng cạnh phòng CCW — dùng chung vẽ + đọc lại nét len / phào.</summary>
         public static Func<int, double> FinishInsets(RoomDeployInput input, IReadOnlyList<Vector2> roomCcw)
@@ -2364,6 +2447,9 @@ namespace TPArch.Core.Project
 
         public const string CorniceLinePart = "cornice-line";
 
+        /// <summary>Nét trần nâng cao trên mặt bằng (giật cấp, khe rèm, khe LED + chữ cao trần) — xem <see cref="CeilingLinesShown"/>.</summary>
+        public const string CeilingLinePart = "ceiling-line";
+
         /// <summary>Trần của PHÒNG (panel viền → <see cref="Interior.Room.NoCeiling"/>, mọi hình của phòng) — không lưu ở <see cref="RoomDeploy.HiddenParts"/>.</summary>
         public const string CeilingPart = "ceiling";
 
@@ -2579,26 +2665,115 @@ namespace TPArch.Core.Project
                 }
             }
 
-            // 3. Trần (từ mặt dưới trần đi lên) + sàn trên.
+            // 3. Trần (từ mặt dưới trần đi lên) + sàn trên. Trần nâng cao (spec "Trần nâng cao" 29/11): mặt dưới trần theo từng khoảng của đường cắt (giật cấp + hốc khe rèm / LED),
+            // mép đổi cao = tấm đứng; gờ hắt LED = tấm thấp chạy vào dưới cấp cao + gờ đứng; mép nhìn thấy sau đường cắt = nét thấy. Phòng trần phẳng → một khoảng như cũ.
             double ceilingTop = ceiling;
             bool showCeiling = e.ShowCeiling && !room.NoCeiling; // "Không trần" của phòng (mini panel Trần)
+            List<ConstructionLayer> ceilingLayers = CeilingLayers(room).ToList();
+            double ceilingThick = ceilingLayers.Sum(l => Math.Max(0, l.Thickness));
+            var ceilingSpans = new List<(double X0, double X1, double Y)>();
             if (showCeiling)
             {
-                int ceilingIndex = 0;
-                foreach (ConstructionLayer layer in CeilingLayers(room))
+                double StationOf(double x) => lo + length - x;
+                Func<int, double> ceilingInsets = FinishInsets(input, FinishRuns.CounterClockwise(analysis.Points));
+                double highest = upper.HasValue ? Y(upper.Value - slabAbove) - ceilingThick - CeilingFrameDepth : double.MaxValue;
+                double Clamp(double y) => Math.Min(y, Math.Max(ceiling, highest)); // không vượt đáy sàn trên (chừa khung xương); hạ xuống thì giữ
+                foreach ((double s0, double s1, double raise) in CeilingRules.HasFeatures(room)
+                    ? CeilingRules.Profile(room, ceilingInsets, linePoint, u, StationOf(innerRight), StationOf(innerLeft))
+                    : new List<(double, double, double)>())
                 {
-                    List<Vector2> rect = Rect(innerLeft, ceilingTop, innerRight, ceilingTop + layer.Thickness);
-                    AddRect(view, rect, DeployStroke.Cut, ceilingPart, SectionMeasures.CeilingLayer(ceilingIndex++), left: false, right: false); // không hatch (24/11)
-                    ceilingTop += layer.Thickness;
+                    ceilingSpans.Add((X(s1), X(s0), Clamp(ceiling + raise)));
                 }
 
-                if (ceilingTop <= ceiling + 0.5)
+                if (ceilingSpans.Count == 0)
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(innerLeft, ceiling), new Vector2(innerRight, ceiling)), DeployStroke.Cut, ceilingPart)
-                    {
-                        Measure = SectionMeasures.Format(SectionMeasures.Ceiling, ceiling),
-                    });
+                    ceilingSpans.Add((innerLeft, innerRight, ceiling));
                 }
+
+                ceilingSpans = ceilingSpans.OrderBy(c => c.X0).ToList();
+                int measured = ceilingSpans.FindIndex(c => Math.Abs(c.Y - ceiling) < 0.5);
+                if (measured >= 0)
+                {
+                    measured = Enumerable.Range(0, ceilingSpans.Count).Where(i => Math.Abs(ceilingSpans[i].Y - ceiling) < 0.5)
+                        .OrderByDescending(i => ceilingSpans[i].X1 - ceilingSpans[i].X0).First();
+                }
+
+                List<(double S0, double S1, double Raise, double LipS)> shelves = CeilingRules.HasFeatures(room)
+                    ? CeilingRules.Shelves(room, linePoint, u, StationOf(innerRight), StationOf(innerLeft))
+                    : new List<(double, double, double, double)>();
+                for (int k = 0; k < ceilingSpans.Count; k++)
+                {
+                    (double x0, double x1, double y) = ceilingSpans[k];
+                    double zc = y;
+                    int ceilingIndex = 0;
+                    foreach (ConstructionLayer layer in ceilingLayers)
+                    {
+                        List<Vector2> rect = Rect(x0, zc, x1, zc + layer.Thickness);
+                        AddRect(view, rect, DeployStroke.Cut, ceilingPart, k == measured ? SectionMeasures.CeilingLayer(ceilingIndex) : null, left: false, right: false); // không hatch (24/11)
+                        ceilingIndex++;
+                        zc += layer.Thickness;
+                    }
+
+                    if (ceilingThick <= 0.5)
+                    {
+                        view.Lines.Add(new DeployLine(new Segment2(new Vector2(x0, y), new Vector2(x1, y)), DeployStroke.Cut, ceilingPart)
+                        {
+                            Measure = k == measured ? SectionMeasures.Format(SectionMeasures.Ceiling, ceiling) : string.Empty,
+                        });
+                    }
+
+                    // Mép đổi cao với khoảng kế: tấm đứng ở phía CAO (gờ hắt có tấm thấp chạy vào → tấm đứng bắt đầu trên tấm đó).
+                    if (k + 1 < ceilingSpans.Count && Math.Abs(ceilingSpans[k + 1].Y - y) > 0.5)
+                    {
+                        double bx = x1;
+                        bool rightHigher = ceilingSpans[k + 1].Y > y;
+                        double low = Math.Min(y, ceilingSpans[k + 1].Y);
+                        double high = Math.Max(y, ceilingSpans[k + 1].Y);
+                        bool shelf = shelves.Any(sh => Math.Abs(X(sh.S1) - bx) < 0.5 || Math.Abs(X(sh.S0) - bx) < 0.5);
+                        double from = shelf ? low + ceilingThick : low;
+                        double w = Math.Max(ceilingThick, 0.5);
+                        if (high - from > 0.5)
+                        {
+                            AddRect(view, rightHigher ? Rect(bx, from, bx + w, high) : Rect(bx - w, from, bx, high), DeployStroke.Cut, ceilingPart, null);
+                        }
+                    }
+                }
+
+                // Gờ hắt: tấm thấp (cao phần bao) + gờ đứng ở đầu trong.
+                double lip = CeilingRules.CoveLip(room);
+                foreach ((double s0, double s1, double raise, double lipS) in shelves)
+                {
+                    double a = X(s1);
+                    double b = X(s0);
+                    double y = ceiling + raise;
+                    AddRect(view, Rect(a, y, b, y + Math.Max(ceilingThick, 0.5)), DeployStroke.Cut, ceilingPart, null);
+                    if (!double.IsNaN(lipS))
+                    {
+                        double lx = X(lipS);
+                        double w = Math.Max(ceilingThick, 10);
+                        bool atRight = Math.Abs(lx - b) < Math.Abs(lx - a);
+                        AddRect(view, atRight ? Rect(lx - w, y + ceilingThick, lx, y + ceilingThick + lip) : Rect(lx, y + ceilingThick, lx + w, y + ceilingThick + lip),
+                            DeployStroke.Cut, ceilingPart, null);
+                    }
+                }
+
+                // Mép giật cấp / hốc NHÌN THẤY sau đường cắt (bỏ phần trùng mặt trần cắt cùng cao).
+                if (CeilingRules.HasFeatures(room))
+                {
+                    foreach ((double s0, double s1, double raise) in CeilingRules.SeenEdges(room, ceilingInsets, linePoint, u, n, StationOf(innerRight), StationOf(innerLeft)))
+                    {
+                        double y = Clamp(ceiling + raise);
+                        foreach ((double h0, double h1) in Subtract(X(s1), X(s0), ceilingSpans.Where(c => Math.Abs(c.Y - y) < 0.5).Select(c => (c.X0, c.X1))))
+                        {
+                            if (h1 - h0 > 1)
+                            {
+                                view.Lines.Add(new DeployLine(new Segment2(new Vector2(h0, y), new Vector2(h1, y)), DeployStroke.Visible, ceilingPart));
+                            }
+                        }
+                    }
+                }
+
+                ceilingTop = ceiling + ceilingThick;
             }
 
             double topCut = upper.HasValue ? Y(upper.Value) : ceilingTop + 300;
@@ -2733,28 +2908,31 @@ namespace TPArch.Core.Project
             // trần là nét khung xương cách mặt trên tấm 30, phía trên tới đáy sàn trên = hatch ANSI31 xoay 45° (nét đứng = ty treo; 1:25 → tỉ lệ 50), chừa chỗ dầm.
             if (showCeiling && !deploy.PartHidden(view.Key, HangerPart) && upper.HasValue && CeilingLayers(room).Any(l => string.Equals(l.MaterialId, ConstructionMaterials.Gypsum, StringComparison.OrdinalIgnoreCase)))
             {
-                double frameTop = ceilingTop + CeilingFrameDepth;
                 double slabBottom = Y(upper.Value - slabAbove);
-                if (slabBottom - frameTop > 1)
+                foreach ((double cx0, double cx1, double cy) in ceilingSpans.Where(c => c.X1 - c.X0 >= 300)) // hốc khe rèm / LED hẹp: không ty treo
                 {
-                    view.Lines.Add(new DeployLine(new Segment2(new Vector2(innerLeft, frameTop), new Vector2(innerRight, frameTop)), DeployStroke.Thin, ceilingPart));
-                    foreach ((double h0, double h1) in Subtract(innerLeft, innerRight, beamSpans))
+                    double frameTop = cy + ceilingThick + CeilingFrameDepth;
+                    if (slabBottom - frameTop > 1)
                     {
-                        if (h1 - h0 < 1)
+                        view.Lines.Add(new DeployLine(new Segment2(new Vector2(cx0, frameTop), new Vector2(cx1, frameTop)), DeployStroke.Thin, ceilingPart));
+                        foreach ((double h0, double h1) in Subtract(cx0, cx1, beamSpans))
                         {
-                            continue;
-                        }
+                            if (h1 - h0 < 1)
+                            {
+                                continue;
+                            }
 
-                        var hangers = new DeployHatch
-                        {
-                            MaterialId = HangerHatchId,
-                            Pattern = HangerPattern,
-                            Angle = Math.PI / 4,
-                            PaperSpacing = HangerPaperSpacing,
-                            Source = ceilingPart,
-                        };
-                        hangers.Loops.Add(Rect(h0, frameTop, h1, slabBottom));
-                        view.Hatches.Add(hangers);
+                            var hangers = new DeployHatch
+                            {
+                                MaterialId = HangerHatchId,
+                                Pattern = HangerPattern,
+                                Angle = Math.PI / 4,
+                                PaperSpacing = HangerPaperSpacing,
+                                Source = ceilingPart,
+                            };
+                            hangers.Loops.Add(Rect(h0, frameTop, h1, slabBottom));
+                            view.Hatches.Add(hangers);
+                        }
                     }
                 }
             }
@@ -2783,6 +2961,7 @@ namespace TPArch.Core.Project
             var openingSpans = new List<(double X0, double X1)>();
             var openingBoxes = new List<(double X0, double Y0, double X1, double Y1)>(); // ô cửa + mã cửa / lanh tô phía trên — ghi chú lớp né
             var detailYs = new List<double> { 0, seenTop };
+            detailYs.AddRange(ceilingSpans.Where(c => c.Y > ceiling + 0.5 && c.X1 - c.X0 >= 300).Select(c => c.Y).Distinct()); // cao trần từng cấp giật (hốc khe hẹp không dim)
             double middleX = (xr0 + xr1) / 2;
             detailYs.AddRange(cutOpeningYs.Where(c => c.X < middleX && c.Y > 1 && c.Y < seenTop - 1).Select(c => c.Y));
             var rightDetailYs = new List<double> { 0, seenTop };

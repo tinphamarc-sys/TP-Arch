@@ -1237,6 +1237,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1154 | BREAK / TRIM / kéo grip / xóa polyline len (vd. chỗ tủ áp tường) | Sau lệnh, len ở mọi mặt cắt của phòng ngắn lại / bỏ đúng đoạn đó; polyline vẽ lại gọn theo đoạn còn |
 | 1155 | Tự vẽ PLINE / LINE trên layer A_Len (hoặc A_Phao) sát mặt tường trong mặt bằng phòng | Tool nhận thành len / phào (thay bằng nét của tool), mặt cắt có thêm đoạn đó |
 | 1156 | Panel Hoàn thiện tường: nút "Đủ quanh phòng"; tắt mắt Nét len | Len / phào chạy đủ lại (cắt ở cửa đi); tắt mắt → nét ẩn nhưng mặt cắt vẫn giữ đoạn đã sửa |
+| 1157 | Bấm tấm trần trên mặt cắt → panel Trần: "+ Giật cấp" | Mặt cắt có phần trần giữa cao +100 (tấm đứng ở mép, gờ hắt LED rộng 150 cao 60, ty treo theo từng cấp), dim chi tiết thêm cao cấp mới; bấm lần nữa → cấp lồng trong +200 |
+| 1158 | Panel Trần: gõ số vào ô "Cấp 1" (vd. 250, hoặc -100); nút đảo / bóng đèn (hắt) / thùng rác của cấp | Mặt cắt + mặt bằng đổi theo ngay; số âm = giữa thấp hơn rìa; tắt hắt → mất gờ hắt; thùng rác → bỏ cấp |
+| 1159 | Viền mặt bằng phòng → mắt "Nét trần"; mặt bằng trần (kịch bản Mặt bằng trần) hiện sẵn | Polyline giật cấp (layer A_Tran_GiatCap), nét khuất dải hắt, chữ cao trần từng vùng (+2.900…) + phần rìa |
+| 1160 | Sửa polyline giật cấp bằng grip / STRETCH / vẽ polyline kín mới trên layer A_Tran_GiatCap; xóa polyline | Mặt cắt khớp hình mới, cao cấp giữ nguyên; polyline mới = cấp lồng +100; xóa = bỏ cấp |
+| 1161 | Panel Trần: "+" Khe rèm (phòng có cửa sổ / không có → bấm mặt tường); sửa cỡ rộng × sâu; thùng rác | Khe rèm dọc tường cửa sổ trên mặt bằng (A_Tran_KheRem), mặt cắt có hốc 200 × 150; BREAK / TRIM nét khe → khe ngắn lại theo |
+| 1162 | Panel Trần: "+" Khe LED → bấm các điểm trên mặt bằng của bộ, Enter; thùng rác xóa hết | Polyline khe LED nét đứt (A_Tran_LED); mặt cắt cắt qua có hốc 50 × 50; tự vẽ PLINE trên layer A_Tran_LED trong phòng cũng nhận |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

@@ -25,6 +25,7 @@
 - Sửa: đổi số trên bảng nhỏ Sàn / Trần / Lớp sàn nay lưu thật. Đổi gạch lát thì vữa lót tự bù (sàn kết cấu đứng yên); bấm len chân tường để sửa / ẩn len, phào.
 - Bỏ trần thì nét tường thấy lên tới đáy sàn; bấm viền mặt cắt để bật lại trần, ty treo, len, phào đã ẩn.
 - Len chân tường / phào tùy chỉnh: bật "Nét len" ở viền mặt bằng phòng, cắt / xóa / vẽ thêm bằng lệnh CAD (vd. chỗ tủ áp tường) — mặt cắt tự khớp theo.
+- Trần nâng cao: panel Trần có Giật cấp (nhiều cấp, hắt LED), Khe rèm, Khe LED — sửa hình bằng lệnh CAD trên mặt bằng, mặt cắt tự khớp; mặt bằng trần ghi cao trần từng vùng.
 - Nét đứt bao phòng bao trọn tường ngoài và cột, thẳng, không còn gấp khúc nhỏ; lúc chọn phòng vùng phòng hiện nét đứt sáng, lúc chỉ layer nét được bấm sáng lên.
 - Khung tên: đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung tự xếp lại thẳng đáy, cách đều; quét chọn nhiều khung → bảng nhỏ có nút Sắp xếp và ô Khoảng cách.
 - Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.

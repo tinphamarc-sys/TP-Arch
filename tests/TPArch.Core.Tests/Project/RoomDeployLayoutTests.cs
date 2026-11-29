@@ -216,6 +216,58 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Ceiling_Plan_Shows_Ceiling_Lines_And_Heights_By_Default_Other_Plans_Hidden()
+        {
+            // Spec "Trần nâng cao" câu 5: mặt bằng trần luôn hiện polyline giật cấp / khe + chữ cao trần; mặt bằng phòng mặc định ẩn, bật bằng mắt "Nét trần".
+            RoomDeployInput input = Box();
+            input.Room.CeilingZones = new List<CeilingZone> { CeilingRules.NewZone(input.Room)! };
+            input.Room.LedLines = new List<CeilingLine> { new CeilingLine(new[] { new Vector2(1000, 1500), new Vector2(3000, 1500) }) };
+            input.CeilingPlanIds.Add("tpl-tr");
+            var deploy = new RoomDeploy { AutoScale = false };
+            deploy.PlanTemplateIds.Add("tpl-tr");
+            var templates = new List<(string Id, string Name)> { ("tpl-tr", "Mặt bằng trần") };
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy, templates);
+            RoomViewDrawing plan = drawing.Views.Single(v => v.Key == RoomDeployRules.PlanViewKey);
+            RoomViewDrawing ceilingPlan = drawing.Views.Single(v => v.Key == "tpl-tr");
+            Assert.DoesNotContain(plan.Polylines, p => p.Source.Kind == DeployParts.CeilingPlan);
+            DeployPolyline step = Assert.Single(ceilingPlan.Polylines, p => p.Role == DeployLayers.CeilingStep);
+            Assert.True(step.Closed);
+            Assert.Contains(ceilingPlan.Polylines, p => p.Role == DeployLayers.CeilingLed && !p.Closed);
+            Assert.Contains(ceilingPlan.Polylines, p => p.Source.Kind == DeployParts.CeilingPlan && p.Kind == DeployStroke.Hidden); // dải LED trong gờ hắt
+            Assert.Contains(ceilingPlan.Texts, x => x.Text == "+2.900"); // vùng giữa cao +100
+            Assert.Contains(ceilingPlan.Texts, x => x.Text == "+2.800"); // phần rìa
+
+            Assert.True(deploy.SetPartHidden(RoomDeployRules.PlanViewKey, RoomDeployRules.CeilingLinePart, true)); // bật trên mặt bằng phòng
+            Assert.True(deploy.SetPartHidden("tpl-tr", RoomDeployRules.CeilingLinePart, true)); // ẩn trên mặt bằng trần
+            drawing = RoomDeployRules.Build(input, deploy, templates);
+            Assert.Contains(drawing.Views.Single(v => v.Key == RoomDeployRules.PlanViewKey).Polylines, p => p.Role == DeployLayers.CeilingStep);
+            Assert.DoesNotContain(drawing.Views.Single(v => v.Key == "tpl-tr").Polylines, p => p.Source.Kind == DeployParts.CeilingPlan);
+        }
+
+        [Fact]
+        public void Section_Follows_Ceiling_Steps_With_Boards_Cove_And_Detail_Dim()
+        {
+            // Giật cấp lùi 600, giữa cao +100 (2900), có hắt: mặt cắt có tấm trần ở 2800 và 2900, tấm đứng ở mép, gờ hắt; dim chi tiết tới 2900.
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+            input.Room.CeilingZones = new List<CeilingZone> { CeilingRules.NewZone(input.Room)! };
+
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+
+            List<DeployPolyline> boards = a.Polylines.Where(p => p.Source.Kind == DeployParts.Ceiling && p.Closed).ToList();
+            Assert.Contains(boards, p => Near(p.Points.Min(q => q.Y), 2800, 1e-6));
+            Assert.Contains(boards, p => Near(p.Points.Min(q => q.Y), 2900, 1e-6) && p.Points.Max(q => q.X) - p.Points.Min(q => q.X) > 2000);
+            Assert.True(boards.Count(p => p.Points.Max(q => q.Y) - p.Points.Min(q => q.Y) > 50) >= 4); // 2 tấm đứng + 2 gờ hắt
+            Assert.Contains(a.Dims.Where(d => d.Vertical), d => Near(d.A.Y, 2900, 1e-6) || Near(d.B.Y, 2900, 1e-6));
+            Assert.Contains(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId && h.Outer.Min(q => q.Y) > 2900); // ty treo trên cấp cao
+
+            input.Room.CeilingZones = null;
+            a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            Assert.DoesNotContain(a.Polylines, p => p.Source.Kind == DeployParts.Ceiling && Near(p.Points.Min(q => q.Y), 2900, 1e-6)); // trần phẳng như cũ
+        }
+
+        [Fact]
         public void Section_No_Ceiling_Draws_No_Ceiling_And_Seen_Lines_Reach_Slab()
         {
             // Ảnh thử 28/11: "Không trần" → mất tấm trần / ty treo, nhưng nét thấy dừng lơ lửng ở cao trần → nay lên tới đáy sàn trên (3300 − 120).

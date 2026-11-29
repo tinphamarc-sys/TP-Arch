@@ -52,6 +52,8 @@
 | Lanh tô | `Lintel` | spec `components/lintels.md` |
 | Đà lanh tô trên / dưới (đà dưới bậu cửa sổ) | `WallOpening.LintelTop` / `LintelBottom`, `LintelRules.HasBottom` | spec `project/deploy-components.md` câu 4 |
 | Minitab cấu kiện (trần, sàn, lớp sàn, tường nền) | `DeployParts`, `DeployPartPanelHost` | spec `project/deploy-components.md` |
+| Len chân tường / phào tùy chỉnh (cắt ngắn chỗ tủ áp tường) | `Room.SkirtingRuns` / `CorniceRuns`, `RoomRun`, `FinishRuns` | spec `project/deploy-components.md` "Len / phào tùy chỉnh" |
+| Trần giật cấp, hắt LED (gờ hắt), khe rèm, khe LED | `Room.CeilingZones` (`CeilingZone`), `CurtainRuns`, `LedLines` (`CeilingLine`), `CeilingRules` | spec `project/deploy-components.md` "Trần nâng cao" |
 
 ## Cấu kiện, nội thất
 

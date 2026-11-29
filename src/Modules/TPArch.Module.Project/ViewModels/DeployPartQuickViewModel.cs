@@ -44,6 +44,65 @@ namespace TPArch.Module.Project.ViewModels
         public List<DeployChoice> WallTypes { get; } = new List<DeployChoice>();
 
         public string WallTypeId { get; set; } = string.Empty;
+
+        /// <summary>Trần nâng cao (spec "Trần nâng cao"): vùng giật cấp (cao so với cao trần, có hắt), cỡ hắt / khe, có khe rèm, số khe LED.</summary>
+        public List<(double Raise, bool Cove)> Zones { get; } = new List<(double Raise, bool Cove)>();
+
+        public double CoveWidth { get; set; } = CeilingRules.DefaultCoveWidth;
+
+        public double CoveLip { get; set; } = CeilingRules.DefaultCoveLip;
+
+        public double CurtainWidth { get; set; } = CeilingRules.DefaultCurtainWidth;
+
+        public double CurtainDepth { get; set; } = CeilingRules.DefaultCurtainDepth;
+
+        public double LedWidth { get; set; } = CeilingRules.DefaultLedWidth;
+
+        public double LedDepth { get; set; } = CeilingRules.DefaultLedDepth;
+
+        public bool HasCurtain { get; set; }
+
+        public int LedCount { get; set; }
+    }
+
+    /// <summary>Một vùng giật cấp trên mini panel Trần: tên cấp + cao thêm (mm, âm = hạ) + hắt LED.</summary>
+    public sealed class DeployCeilingZoneRow : ObservableObject
+    {
+        private readonly Action<DeployCeilingZoneRow> _commit;
+        private string _raise;
+        private bool _cove;
+
+        public DeployCeilingZoneRow(int index, double raise, bool cove, Action<DeployCeilingZoneRow> commit)
+        {
+            Index = index;
+            _raise = raise.ToString("0.#", CultureInfo.InvariantCulture);
+            _cove = cove;
+            _commit = commit;
+        }
+
+        public int Index { get; }
+
+        public string Name => "Cấp " + (Index + 1);
+
+        public string Raise
+        {
+            get => _raise;
+            set
+            {
+                if (SetProperty(ref _raise, value ?? string.Empty))
+                {
+                    _commit(this);
+                }
+            }
+        }
+
+        public bool Cove
+        {
+            get => _cove;
+            set => SetProperty(ref _cove, value);
+        }
+
+        public string CoveTip => _cove ? "Bỏ hắt LED ở mép" : "Thêm hắt LED ở mép";
     }
 
     /// <summary>Một lớp sàn trên mini panel (tên + dày).</summary>
@@ -91,6 +150,14 @@ namespace TPArch.Module.Project.ViewModels
         private bool _onPlan;
         private DeployChoice? _wallType;
         private string _good = string.Empty;
+        private string _coveWidth = string.Empty;
+        private string _coveLip = string.Empty;
+        private string _curtainWidth = string.Empty;
+        private string _curtainDepth = string.Empty;
+        private string _ledWidth = string.Empty;
+        private string _ledDepth = string.Empty;
+        private bool _hasCurtain;
+        private int _ledCount;
 
         public DeployPartQuickViewModel()
         {
@@ -127,6 +194,117 @@ namespace TPArch.Module.Project.ViewModels
                     CommitLayers();
                 }
             });
+
+            // Trần nâng cao (spec "Trần nâng cao" câu 1–4).
+            AddZoneCommand = new RelayCommand(() => Raise(new DeployPartPatch { AddZone = true }));
+            DeleteZoneCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is DeployCeilingZoneRow row)
+                {
+                    Raise(new DeployPartPatch { ZoneIndex = row.Index, RemoveZone = true });
+                }
+            });
+            FlipZoneCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is DeployCeilingZoneRow row && TryParse(row.Raise, out double raise) && Math.Abs(raise) > 0.5)
+                {
+                    Raise(new DeployPartPatch { ZoneIndex = row.Index, ZoneRaise = -raise }); // đảo: giữa thấp hơn rìa (hoặc ngược lại)
+                }
+            });
+            ToggleCoveCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is DeployCeilingZoneRow row)
+                {
+                    row.Cove = !row.Cove;
+                    Raise(new DeployPartPatch { ZoneIndex = row.Index, ZoneCove = row.Cove });
+                }
+            });
+            AddCurtainCommand = new RelayCommand(() => Raise(new DeployPartPatch { AddCurtain = true }));
+            RemoveCurtainCommand = new RelayCommand(() => Raise(new DeployPartPatch { RemoveCurtain = true }));
+            DrawLedCommand = new RelayCommand(() => Raise(new DeployPartPatch { DrawLed = true }));
+            ClearLedCommand = new RelayCommand(() => Raise(new DeployPartPatch { ClearLed = true }));
+        }
+
+        public ICommand AddZoneCommand { get; }
+
+        public ICommand DeleteZoneCommand { get; }
+
+        public ICommand FlipZoneCommand { get; }
+
+        public ICommand ToggleCoveCommand { get; }
+
+        public ICommand AddCurtainCommand { get; }
+
+        public ICommand RemoveCurtainCommand { get; }
+
+        public ICommand DrawLedCommand { get; }
+
+        public ICommand ClearLedCommand { get; }
+
+        public ObservableCollection<DeployCeilingZoneRow> Zones { get; } = new ObservableCollection<DeployCeilingZoneRow>();
+
+        public bool HasZones => Zones.Count > 0;
+
+        public bool HasCurtain => _hasCurtain;
+
+        public bool NoCurtain => !_hasCurtain;
+
+        public bool HasLed => _ledCount > 0;
+
+        /// <summary>Chú thích nút xóa khe LED (số khe đang có).</summary>
+        public string LedState => "Xóa " + _ledCount + " khe LED";
+
+        public string CoveWidth
+        {
+            get => _coveWidth;
+            set => Number(ref _coveWidth, value, nameof(CoveWidth), v => v > 0, "Rộng hắt là số > 0 (mm)", v => new DeployPartPatch { CoveWidth = v });
+        }
+
+        public string CoveLip
+        {
+            get => _coveLip;
+            set => Number(ref _coveLip, value, nameof(CoveLip), v => v > 0, "Cao gờ hắt là số > 0 (mm)", v => new DeployPartPatch { CoveLip = v });
+        }
+
+        public string CurtainWidth
+        {
+            get => _curtainWidth;
+            set => Number(ref _curtainWidth, value, nameof(CurtainWidth), v => v > 0, "Rộng khe rèm là số > 0 (mm)", v => new DeployPartPatch { CurtainWidth = v });
+        }
+
+        public string CurtainDepth
+        {
+            get => _curtainDepth;
+            set => Number(ref _curtainDepth, value, nameof(CurtainDepth), v => v > 0, "Sâu khe rèm là số > 0 (mm)", v => new DeployPartPatch { CurtainDepth = v });
+        }
+
+        public string LedWidth
+        {
+            get => _ledWidth;
+            set => Number(ref _ledWidth, value, nameof(LedWidth), v => v > 0, "Rộng khe LED là số > 0 (mm)", v => new DeployPartPatch { LedWidth = v });
+        }
+
+        public string LedDepth
+        {
+            get => _ledDepth;
+            set => Number(ref _ledDepth, value, nameof(LedDepth), v => v > 0, "Sâu khe LED là số > 0 (mm)", v => new DeployPartPatch { LedDepth = v });
+        }
+
+        /// <summary>Ô cao của một vùng giật cấp vừa sửa (Enter / rời ô).</summary>
+        private void CommitZone(DeployCeilingZoneRow row)
+        {
+            if (_loading)
+            {
+                return;
+            }
+
+            if (TryParse(row.Raise, out double raise) && Math.Abs(raise) > 0.5)
+            {
+                Raise(new DeployPartPatch { ZoneIndex = row.Index, ZoneRaise = raise });
+                return;
+            }
+
+            TPArch.UI.Feedback.Toasts.Warning("Cao giật cấp là số khác 0 (mm; âm = hạ xuống)", "deploy.part");
         }
 
         public event EventHandler<DeployPartPatch>? Changed;
@@ -285,6 +463,21 @@ namespace TPArch.Module.Project.ViewModels
                     WallTypes.Add(choice);
                 }
 
+                Zones.Clear();
+                for (int i = 0; i < info.Zones.Count; i++)
+                {
+                    Zones.Add(new DeployCeilingZoneRow(i, info.Zones[i].Raise, info.Zones[i].Cove, CommitZone));
+                }
+
+                CoveWidth = Format(info.CoveWidth);
+                CoveLip = Format(info.CoveLip);
+                CurtainWidth = Format(info.CurtainWidth);
+                CurtainDepth = Format(info.CurtainDepth);
+                LedWidth = Format(info.LedWidth);
+                LedDepth = Format(info.LedDepth);
+                _hasCurtain = info.HasCurtain;
+                _ledCount = info.LedCount;
+
                 _wallType = WallTypes.FirstOrDefault(t => t.Id == info.WallTypeId) ?? WallTypes.FirstOrDefault();
                 OnPropertyChanged(nameof(WallType));
                 RaiseAll();
@@ -331,6 +524,7 @@ namespace TPArch.Module.Project.ViewModels
             foreach (string property in new[]
             {
                 nameof(IsSlab), nameof(IsCeiling), nameof(IsFloor), nameof(IsWall), nameof(IsGypsum), nameof(IsNoCeiling), nameof(ShowHangers), nameof(HangersTip),
+                nameof(HasZones), nameof(HasCurtain), nameof(NoCurtain), nameof(HasLed), nameof(LedState),
                 nameof(HangersState), nameof(HasLayers), nameof(NoLayers), nameof(IsWallFinish), nameof(ShowSkirting), nameof(ShowCornice), nameof(SkirtingTip), nameof(CorniceTip),
             })
             {

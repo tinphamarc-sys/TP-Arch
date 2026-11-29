@@ -89,6 +89,16 @@ namespace TPArch.Module.Interior.Services
                 target.SkirtingRuns = room.SkirtingRuns?.Select(r => new TPArch.Core.Project.RoomRun(r.A, r.B)).ToList(); // đoạn len / phào sửa trên mặt bằng (28/11)
                 target.CorniceRuns = room.CorniceRuns?.Select(r => new TPArch.Core.Project.RoomRun(r.A, r.B)).ToList();
                 target.CorniceHeight = room.CorniceHeight;
+                // Trần nâng cao (29/11 — spec deploy-components "Trần nâng cao"): giật cấp, khe rèm, khe LED + cỡ.
+                target.CeilingZones = room.CeilingZones?.Select(z => z.Map(p => p)).ToList();
+                target.CurtainRuns = room.CurtainRuns?.Select(r => new TPArch.Core.Project.RoomRun(r.A, r.B)).ToList();
+                target.LedLines = room.LedLines?.Select(l => l.Map(p => p)).ToList();
+                target.CoveWidth = room.CoveWidth;
+                target.CoveLip = room.CoveLip;
+                target.CurtainWidth = room.CurtainWidth;
+                target.CurtainDepth = room.CurtainDepth;
+                target.LedWidth = room.LedWidth;
+                target.LedDepth = room.LedDepth;
                 target.FloorLayers = (room.FloorLayers ?? new List<ConstructionLayer>()).Select(l => l.Clone()).ToList();
                 target.CeilingLayers = (room.CeilingLayers ?? new List<ConstructionLayer>()).Select(l => l.Clone()).ToList();
                 target.FloorFinish = room.FloorFinish ?? target.FloorFinish;

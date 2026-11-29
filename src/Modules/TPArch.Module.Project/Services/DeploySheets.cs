@@ -157,12 +157,14 @@ namespace TPArch.Module.Project.Services
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.TagPart, "Tag phòng", !deploy.PartHidden(view, RoomDeployRules.TagPart)));
                     info.Toggles.Add(new SheetContentToggle(RoomDeployRules.LevelPart, "Cos", !deploy.PartHidden(view, RoomDeployRules.LevelPart)));
                     AddFinishLineToggles(info, deploy, view);
+                    AddCeilingLineToggle(info, deploy, view, false);
                     info.CanViewScale = true; // R3b: tỷ lệ hình riêng (phóng như trích đoạn)
                     info.ViewScale = deploy.DetailScale(view);
                 }
                 else if (deploy.PlanTemplateIds.Contains(view))
                 {
                     AddFinishLineToggles(info, deploy, view); // mặt bằng kịch bản (vd. mặt bằng trần): bật nét phào / len ở đây cũng được (người dùng 28/11)
+                    AddCeilingLineToggle(info, deploy, view, IsCeilingPlan(tr, doc.Database, view));
                 }
                 else if (deploy.Elevations.Any(e => e.Name == view))
                 {
@@ -192,8 +194,17 @@ namespace TPArch.Module.Project.Services
             info.Toggles.Add(new SheetContentToggle(RoomDeployRules.CorniceLinePart, "Nét phào", deploy.PartShown(view, RoomDeployRules.CorniceLinePart)));
         }
 
-        /// <summary>Phần mặc định ẩn (có trong danh sách = đang hiện).</summary>
-        private static bool ShownPart(string id) => id == RoomDeployRules.SkirtingLinePart || id == RoomDeployRules.CorniceLinePart;
+        /// <summary>Nút mắt "Nét trần" (giật cấp, khe rèm, khe LED + chữ cao trần — spec "Trần nâng cao" câu 5): mặt bằng trần mặc định hiện, mặt bằng khác mặc định ẩn.</summary>
+        private static void AddCeilingLineToggle(SheetContentInfo info, RoomDeploy deploy, string view, bool ceilingPlan) =>
+            info.Toggles.Add(new SheetContentToggle(RoomDeployRules.CeilingLinePart, "Nét trần", RoomDeployRules.CeilingLinesShown(deploy, view, ceilingPlan)));
+
+        /// <summary>Hình là mặt bằng TRẦN (kịch bản lớp phủ trần). Chỉ đọc.</summary>
+        private static bool IsCeilingPlan(Transaction tr, Database db, string view) =>
+            ViewTemplateStore.Read(tr, db, out _).Any(t => t.Id == view && t.Overlay == ViewOverlays.Ceiling);
+
+        /// <summary>Phần mặc định ẩn (có trong danh sách = đang hiện). Nét trần: mặc định ẩn trừ mặt bằng trần.</summary>
+        private static bool ShownPart(string id, bool ceilingPlan = false) =>
+            id == RoomDeployRules.SkirtingLinePart || id == RoomDeployRules.CorniceLinePart || (id == RoomDeployRules.CeilingLinePart && !ceilingPlan);
 
         /// <summary>Mã hình của viền (thẻ nguồn <see cref="RoomDeployRules.BorderSourceKind"/>, <c>tag.View</c>); không phải viền → rỗng. Chỉ đọc.</summary>
         public string BorderView(long entityHandle)
@@ -251,7 +262,7 @@ namespace TPArch.Module.Project.Services
                 owned = true;
                 RoomDeploy deploy = hit.Deploy;
                 string key = hit.View;
-                if (!deploy.SetPartHidden(key, id, ShownPart(id) ? on : !on))
+                if (!deploy.SetPartHidden(key, id, ShownPart(id, id == RoomDeployRules.CeilingLinePart && IsCeilingPlan(tr, db, key)) ? on : !on))
                 {
                     return;
                 }
@@ -269,7 +280,8 @@ namespace TPArch.Module.Project.Services
                 deployId = deploy.Id;
                 string part = id == RoomDeployRules.TagPart ? "tag phòng" : id == RoomDeployRules.NotePart ? "ghi chú"
                     : id == RoomDeployRules.HangerPart ? "ty treo" : id == RoomDeployRules.SkirtingPart ? "len" : id == RoomDeployRules.CornicePart ? "phào"
-                    : id == RoomDeployRules.SkirtingLinePart ? "nét len (sửa bằng lệnh CAD)" : id == RoomDeployRules.CorniceLinePart ? "nét phào (sửa bằng lệnh CAD)" : "cos";
+                    : id == RoomDeployRules.SkirtingLinePart ? "nét len (sửa bằng lệnh CAD)" : id == RoomDeployRules.CorniceLinePart ? "nét phào (sửa bằng lệnh CAD)"
+                    : id == RoomDeployRules.CeilingLinePart ? "nét trần (sửa bằng lệnh CAD)" : "cos";
                 text = Title(deploy, key) + ": " + (on ? "hiện " : "ẩn ") + part;
             });
 

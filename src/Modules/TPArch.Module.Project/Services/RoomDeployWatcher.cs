@@ -209,7 +209,7 @@ namespace TPArch.Module.Project.Services
             {
                 string layer = curve.Layer;
                 ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                foreach (string role in new[] { DeployLayers.Skirting, DeployLayers.Cornice })
+                foreach (string role in new[] { DeployLayers.Skirting, DeployLayers.Cornice, DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed })
                 {
                     string name = DeployLayers.SettingsLayerFor(role) is string id && settings.FindLayer(id) is LayerDefinition standard ? standard.Layer : DeployLayers.For(role).Name;
                     if (string.Equals(layer, name, StringComparison.OrdinalIgnoreCase))
@@ -1014,7 +1014,7 @@ namespace TPArch.Module.Project.Services
 
                 glowKind = source.Kind;
                 glowId = source.Id;
-                string kind = partnerWall ? DeployParts.PartnerWall : source.Kind;
+                string kind = partnerWall ? DeployParts.PartnerWall : DeployParts.PanelKind(source.Kind); // nét trần mặt bằng → panel Trần
                 string view = source.Tag.View ?? string.Empty;
                 DeployPartInfo? info = DeployPartReader.Info(tr, db, settings, project, kind, partnerWall ? string.Empty : source.Id, source.Tag.DeployId, view);
                 return info is null ? null : (source.Tag.DeployId, view, info);

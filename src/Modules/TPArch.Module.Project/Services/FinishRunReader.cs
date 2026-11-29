@@ -47,7 +47,7 @@ namespace TPArch.Module.Project.Services
                 List<RoomRun>? current = skirting ? world.SkirtingRuns : world.CorniceRuns;
                 foreach (DeployViewShift view in views)
                 {
-                    if (!HadFinishLines(deploy, view.Key, layer))
+                    if (!HadFinishLines(deploy, view.Key, layer, DeployParts.WallFinish))
                     {
                         continue; // vừa bật, tool chưa vẽ nét nào → chưa có gì để đọc (không phải "đã xóa hết len")
                     }
@@ -79,6 +79,12 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            if (changed && !write)
+            {
+                return true;
+            }
+
+            changed |= AdoptCeilingLines(deploy, source, world, ccwWorld, insets, consumed, write);
             if (!changed || !write)
             {
                 return changed;
@@ -88,7 +94,7 @@ namespace TPArch.Module.Project.Services
             string error = "thiếu module Nội thất";
             if (rooms is null || !rooms.SaveRoom(world, out error))
             {
-                Warnings.Add("Chưa ghi được len / phào vào phòng: " + error);
+                Warnings.Add("Chưa ghi được len / phào / trần vào phòng: " + error);
                 return false;
             }
 
@@ -104,20 +110,123 @@ namespace TPArch.Module.Project.Services
             return true;
         }
 
-        /// <summary>Lần vẽ trước tool đã vẽ nét len / phào (layer <paramref name="layer"/>) ở hình <paramref name="view"/> — kể cả nét đã bị xóa (handle còn trong bộ).</summary>
-        private bool HadFinishLines(RoomDeploy deploy, string view, string layer)
+        /// <summary>
+        /// Nét trần nâng cao trên mặt bằng (spec deploy-components "Trần nâng cao" câu 1): hình đang hiện nét trần → polyline KÍN trên layer giật cấp = vùng giật cấp (giữ cao / hắt
+        /// của vùng cũ gần nhất), nét trên layer khe rèm = đoạn khe (chiếu lên cạnh phòng như len), nét trên layer LED = khe LED. Khác dữ liệu → đổi <paramref name="world"/> +
+        /// nhận các nét (bộ vẽ lại theo dữ liệu). Hình chưa từng vẽ nét trên layer đó mà phòng đã có dữ liệu → bỏ qua (vừa bật, không phải "đã xóa hết").
+        /// </summary>
+        private bool AdoptCeilingLines(RoomDeploy deploy, RoomDeploySource source, Room world, List<Vector2> ccwWorld, Func<int, double> insets, List<ObjectId> consumed, bool write)
+        {
+            if (world.NoCeiling)
+            {
+                return false;
+            }
+
+            bool changed = false;
+            List<DeployViewShift> views = deploy.ViewShifts.Where(v => v.Drawn && v.Magnify > 0 && DeployPartReader.IsPlanView(deploy, v.Key)
+                && RoomDeployRules.CeilingLinesShown(deploy, v.Key, source.Input.CeilingPlanIds.Contains(v.Key))).ToList();
+            string stepLayer = FinishLayerName(DeployLayers.CeilingStep);
+            string curtainLayer = FinishLayerName(DeployLayers.CeilingCurtain);
+            string ledLayer = FinishLayerName(DeployLayers.CeilingLed);
+            bool zonesDone = false, curtainDone = false, ledDone = false;
+            foreach (DeployViewShift view in views)
+            {
+                if (!zonesDone && (HadFinishLines(deploy, view.Key, stepLayer, DeployParts.CeilingPlan) || (world.CeilingZones?.Count ?? 0) == 0))
+                {
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, stepLayer, source, ccwWorld);
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> loops = curves.Where(c => c.Closed && c.Points.Count >= 3).ToList();
+                    List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points));
+                    if (!CeilingRules.SameZones(zones, world.CeilingZones))
+                    {
+                        changed = zonesDone = true;
+                        if (!write)
+                        {
+                            return true;
+                        }
+
+                        world.CeilingZones = zones.Count > 0 ? zones : null;
+                        consumed.AddRange(loops.Select(c => c.Id));
+                    }
+                }
+
+                if (!curtainDone && (HadFinishLines(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan) || (world.CurtainRuns?.Count ?? 0) == 0))
+                {
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, curtainLayer, source, ccwWorld);
+                    List<RoomRun> runs = FinishRuns.FromLines(ccwWorld, curves.Select(c => (IReadOnlyList<Vector2>)Closed(c)), insets, CeilingRules.CurtainWidth(world));
+                    if (!FinishRuns.SameCover(ccwWorld, runs, world.CurtainRuns ?? new List<RoomRun>(), null))
+                    {
+                        changed = curtainDone = true;
+                        if (!write)
+                        {
+                            return true;
+                        }
+
+                        world.CurtainRuns = runs.Count > 0 ? runs : null;
+                        consumed.AddRange(curves.Select(c => c.Id));
+                    }
+                }
+
+                if (!ledDone && (HadFinishLines(deploy, view.Key, ledLayer, DeployParts.CeilingPlan) || (world.LedLines?.Count ?? 0) == 0))
+                {
+                    // Khe LED chỉ nhận nét có đoạn nằm trong phòng (layer LED dùng cho việc khác ngoài phòng không bị lấy).
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, ledLayer, source, ccwWorld)
+                        .Where(c => Polyline2.Segments(Closed(c), false).Any(s => PolygonClip.Contains(ccwWorld, s.PointAt(0.5)))).ToList();
+                    List<CeilingLine> lines = curves.Select(c => new CeilingLine(Closed(c))).ToList();
+                    if (!CeilingRules.SameLines(lines, world.LedLines))
+                    {
+                        changed = ledDone = true;
+                        if (!write)
+                        {
+                            return true;
+                        }
+
+                        world.LedLines = lines.Count > 0 ? lines : null;
+                        consumed.AddRange(curves.Select(c => c.Id));
+                    }
+                }
+            }
+
+            return changed;
+        }
+
+        private static List<Vector2> Closed((List<Vector2> Points, bool Closed, ObjectId Id) curve) =>
+            curve.Closed && curve.Points.Count > 2 ? curve.Points.Concat(new[] { curve.Points[0] }).ToList() : curve.Points;
+
+        /// <summary>Lần vẽ trước tool đã vẽ nét nguồn <paramref name="kind"/> (layer <paramref name="layer"/>) ở hình <paramref name="view"/> — kể cả nét đã bị xóa (handle còn trong bộ).</summary>
+        private bool HadFinishLines(RoomDeploy deploy, string view, string layer, string kind)
         {
             foreach (long handle in deploy.Handles)
             {
                 if (_db.TryGetObjectId(new Handle(handle), out ObjectId id) && _tr.GetObject(id, OpenMode.ForRead, true, true) is Curve curve
                     && string.Equals(curve.Layer, layer, StringComparison.OrdinalIgnoreCase)
-                    && DeployRepresentation.Read(curve) is DeployTag tag && tag.SourceKind == DeployParts.WallFinish && tag.View == view)
+                    && DeployRepresentation.Read(curve) is DeployTag tag && tag.SourceKind == kind && tag.View == view)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Các mặt bằng đang vẽ của bộ (chính + kịch bản): khung phòng trên giấy (nới 1 m × hệ số phóng) + đổi điểm giấy → toạ độ thật (như <see cref="CurvesIn"/>) — lệnh hỏi điểm
+        /// trên mặt bằng (vẽ khe LED, bấm mặt tường đặt khe rèm).
+        /// </summary>
+        internal List<(string View, List<Vector2> Box, Func<Vector2, Vector2> ToWorld)> PlanMappings(RoomDeploy deploy, RoomDeploySource source)
+        {
+            var result = new List<(string, List<Vector2>, Func<Vector2, Vector2>)>();
+            List<Vector2> roomWorld = FinishRuns.CounterClockwise(source.Room.Points.ToList());
+            foreach (DeployViewShift view in deploy.ViewShifts.Where(v => v.Drawn && v.Magnify > 0 && DeployPartReader.IsPlanView(deploy, v.Key)))
+            {
+                var model = new Vector2(view.ModelX, view.ModelY);
+                Vector2 drawn = new Vector2(view.DrawnX, view.DrawnY) + ViewDrift(deploy, view.Key);
+                double k = view.Magnify;
+                List<Vector2> sheet = roomWorld.Select(w => drawn + ((source.ToModel(w) - model) * k)).ToList();
+                List<Vector2> box = CeilingRules.Inset(sheet, -1000 * k) ?? sheet; // nới ra ngoài (bấm mặt tường)
+                result.Add((view.Key, box, p => source.ToWorld(model + ((p - drawn) / k))));
+            }
+
+            return result;
         }
 
         /// <summary>Cửa của bộ theo toạ độ thật (cắt len ở cửa đi).</summary>
@@ -130,8 +239,15 @@ namespace TPArch.Module.Project.Services
         private (List<IReadOnlyList<Vector2>> Lines, List<ObjectId> Ids) FinishLinesIn(RoomDeploy deploy, DeployViewShift view, string layer, RoomDeploySource source,
             List<Vector2> roomWorld)
         {
-            var lines = new List<IReadOnlyList<Vector2>>();
-            var ids = new List<ObjectId>();
+            List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, layer, source, roomWorld);
+            return (curves.Select(c => (IReadOnlyList<Vector2>)Closed(c)).ToList(), curves.Select(c => c.Id).ToList());
+        }
+
+        /// <summary>Như <see cref="FinishLinesIn"/> nhưng giữ cờ kín (polyline kín: điểm đầu KHÔNG lặp ở cuối).</summary>
+        private List<(List<Vector2> Points, bool Closed, ObjectId Id)> CurvesIn(RoomDeploy deploy, DeployViewShift view, string layer, RoomDeploySource source,
+            List<Vector2> roomWorld)
+        {
+            var result = new List<(List<Vector2>, bool, ObjectId)>();
             var model = new Vector2(view.ModelX, view.ModelY);
             Vector2 drawn = new Vector2(view.DrawnX, view.DrawnY) + ViewDrift(deploy, view.Key);
             double k = view.Magnify;
@@ -159,9 +275,10 @@ namespace TPArch.Module.Project.Services
                 List<Vector2> points = curve is Polyline polyline
                     ? Enumerable.Range(0, polyline.NumberOfVertices).Select(i => polyline.GetPoint2dAt(i)).Select(p => new Vector2(p.X, p.Y)).ToList()
                     : new List<Vector2> { new Vector2(((Line)curve).StartPoint.X, ((Line)curve).StartPoint.Y), new Vector2(((Line)curve).EndPoint.X, ((Line)curve).EndPoint.Y) };
-                if (curve is Polyline closed && closed.Closed && points.Count > 2)
+                bool isClosed = curve is Polyline closed && points.Count > 2 && (closed.Closed || points[0].DistanceTo(points[points.Count - 1]) < 1e-6);
+                if (isClosed && points.Count > 3 && points[0].DistanceTo(points[points.Count - 1]) < 1e-6)
                 {
-                    points.Add(points[0]);
+                    points.RemoveAt(points.Count - 1); // kín bằng điểm cuối trùng điểm đầu
                 }
 
                 if (points.Count < 2 || points.All(p => p.X < minX || p.X > maxX || p.Y < minY || p.Y > maxY))
@@ -169,11 +286,10 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                lines.Add(points.Select(ToWorld).ToList());
-                ids.Add(id);
+                result.Add((points.Select(ToWorld).ToList(), isClosed, id));
             }
 
-            return (lines, ids);
+            return result;
         }
 
         /// <summary>

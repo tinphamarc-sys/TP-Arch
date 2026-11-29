@@ -1,4 +1,4 @@
-# Tách cấu kiện + mini panel nâng cao trên hình triển khai (C1 đã code — 28/11; C2, C3 chưa hỏi)
+# Tách cấu kiện + mini panel nâng cao trên hình triển khai (C1 đã code — 28/11; C2 trần nâng cao đã code — 29/11; C3 chưa hỏi)
 
 Nguồn: người dùng 28/11 (4 ảnh mặt cắt / mặt bằng nền đối tác): "tách riêng từng cấu kiện này ra riêng hết, mỗi cấu kiện có minitab để điều chỉnh nâng cao".
 Theo AGENTS.md "Đầu phiên" 3 (grill-me): hỏi từng câu, ghi lựa chọn vào đây rồi mới code. Liên quan: `partner-base.md`, `room-deploy.md`, AGENTS.md mục 29–32.
@@ -104,7 +104,46 @@ người dùng có thể thao tác mặc định của CAD với polyline này �
 - AI thử AutoCAD 2021 (file đối tác): bật Nét len → 2 polyline (phòng chữ L, cắt ở cửa đi); BREAK bỏ 1 m cạnh dưới → tool vẽ lại hở đúng 1 m, mặt cắt C hở theo; PLINE tự vẽ
   600 mm trên layer A_Len vào chỗ hở → nhận thành len, mặt cắt có thêm đoạn đó.
 
+## Trần nâng cao (chặng C2 — người dùng chốt 5 câu 29/11, đã code)
+
+1. **Panel tạo mặc định + sửa polyline** (câu 1 — chọn đề xuất): mini panel Trần có nút tạo Giật cấp / Khe rèm / Khe LED → tool vẽ sẵn polyline trên mặt bằng (vd. giật cấp
+   cách tường 600, khe rèm dọc tường có cửa sổ); muốn hình khác thì sửa polyline bằng lệnh CAD như len / phào (C1d) → mọi mặt cắt khớp theo.
+2. **Giữa cao, rìa thấp; nhiều cấp** (câu 2 — chọn đề xuất): rìa sát tường giữ cao trần đang có, vùng trong polyline cao thêm (mặc định 100); panel có nút đảo (giữa thấp hơn rìa);
+   vẽ thêm polyline lồng bên trong → giật 2–3 cấp, mỗi polyline một độ cao riêng.
+3. **Khe LED cả hai loại** (câu 3 — chọn đề xuất): (1) hắt sáng ở mép giật cấp — tạo giật cấp là có gờ hắt (rộng 150, gờ cao 60), panel tắt / sửa số; (2) khe LED âm trần —
+   polyline tự do trên mặt bằng (rộng 50, sâu 50), mặt cắt cắt qua thì hiện khe.
+4. **Khe rèm dọc tường có cửa sổ, 200 × 150** (câu 4 — chọn đề xuất): bấm "Khe rèm" → khe sát mọi mặt tường có cửa sổ / cửa kính, chạy hết mặt tường đó; rộng 200 (từ mặt
+   tường ra), sâu 150 lên trên trần; phòng không có cửa sổ → hỏi bấm mặt tường; sửa dài / ngắn bằng lệnh CAD như len.
+5. **Mặt bằng trần luôn hiện + ghi cao độ vùng** (câu 5 — chọn đề xuất): mặt bằng trần của bộ triển khai luôn hiện các polyline (LED nét đứt) + chữ cao trần giữa từng vùng
+   (vd. "+2.900", dời tự do — AGENTS.md mục 29); mặt bằng khác ẩn, bật bằng mắt ở panel viền như len / phào; layer mới trong ⚙ Tiêu chuẩn (giật cấp, khe rèm, LED).
+
+Suy ra từ các câu trên + quy chuẩn đã có (không hỏi lại):
+- Bấm polyline giật cấp / khe trên mặt bằng (hoặc phần trần đó trên mặt cắt) → mini panel của nó (AGENTS.md mục 32): cao thêm, đảo, hắt LED bật / tắt + rộng / gờ, khe rộng / sâu,
+  thùng rác xóa. Dữ liệu lưu ở PHÒNG (mọi bộ triển khai của phòng cùng đổi) — nền đối tác đi cùng đường (quy tắc tận dụng).
+- Mặt cắt: mép giật cấp = tấm thạch cao đứng nối hai cao độ (mỗi khối trần một polyline kín, AGENTS.md mục 30); ty treo theo từng vùng; dim chi tiết thêm cao trần từng vùng
+  cắt qua.
+
+### Ghi chú C2 (code 29/11)
+
+- Dữ liệu phòng: `Room.CeilingZones` (`CeilingZone`: đa giác + `Raise` so với cao trần phòng, `NoCove`), `CurtainRuns` (`RoomRun` như len, null / rỗng = không khe), `LedLines`
+  (`CeilingLine`), cỡ `CoveWidth / CoveLip / CurtainWidth / CurtainDepth / LedWidth / LedDepth` (0 = mặc định 150 / 60 / 200 / 150 / 50 / 50). Dịch vụ phòng `SaveRoom` chép đủ.
+- Luật Core `CeilingRules`: `NewZone` (lùi mặt hoàn thiện + 600 → 400 / 300 / 200; đã có vùng → lồng trong vùng LÁ lớn nhất, +100), `WindowRuns` / `EdgeRun`, `Pockets`
+  (dải khe rèm + khe LED), `Profile` (mặt dưới trần dọc đường cắt), `Shelves` (gờ hắt), `SeenEdges` (mép thấy sau đường cắt), `FromPolygons` (đọc lại: giữ cao / hắt
+  vùng cũ gần nhất), `SameZones` / `SameLines`. Panel: `DeployParts.Apply(room, patch, insets, openings)`.
+- Mặt bằng: `RoomDeployRules.AddCeilingLines` — nguồn riêng `DeployParts.CeilingPlan` (bấm → panel Trần; `RemoveLoose` không giữ NÉT sửa tay — đã thành dữ liệu — nhưng
+  giữ CHỮ cao trần dời tay); hiện theo `CeilingLinesShown` (mặt bằng trần = kịch bản lớp phủ trần `RoomDeployInput.CeilingPlanIds`: mặc định hiện; mặt bằng khác mặc định
+  ẩn; khóa `CeilingLinePart`); panel viền mặt bằng có mắt "Nét trần". Gờ hắt trên mặt bằng = nét khuất lùi ½ rộng hắt (không đọc lại).
+- Đọc lại: `AdoptCeilingLines` (`FinishRunReader.cs`) trong `AdoptFinishRuns` — polyline KÍN layer giật cấp → vùng; layer khe rèm → `FinishRuns.FromLines`; layer LED →
+  khe (chỉ nét có đoạn trong phòng). Hình chưa từng vẽ nét layer đó mà phòng đã có dữ liệu → bỏ qua. Bộ theo dõi đánh dấu sau lệnh khi nét 3 layer này đổi.
+- Lệnh `TPA_ROOM_DEPLOY_PART`: "Khe LED" (+) hỏi điểm trên một mặt bằng của bộ như PLINE (Enter xong, Esc hủy); "Khe rèm" khi phòng không có cửa sổ → hỏi bấm mặt tường
+  (`ViewRenderer.PlanMappings`: khung phòng trên giấy → toạ độ thật).
+- AI thử AutoCAD 2021 (file đối tác, phòng chữ L): bấm trần mặt cắt B → panel Trần có Giật cấp / Hắt LED / Khe rèm / Khe LED; "+ Giật cấp" → mặt cắt có tấm cao + tấm đứng +
+  gờ hắt + ty treo từng cấp + nét thấy mép xa, dim chi tiết; mắt "Nét trần" ở viền mặt bằng → polyline giật cấp + nét hắt + chữ +2.800 / +2.900; bấm polyline → panel; GÕ 250 vào
+  ô Cấp 1 (UI Automation) → +250 (chữ +3.050, dim 250); dời cạnh trái polyline 300 (LISP như grip) → đọc lại, vẫn +250; "Khe rèm" → khe dọc tường cửa sổ (mặt cắt A / C có hốc);
+  "Khe LED" → hỏi điểm, gõ 3 điểm → polyline LED; lưu + mở lại → dữ liệu còn. Sửa sau thử: chữ "Cấp 1" bị bẻ dọc, dòng "Chưa có" đè hàng Khe LED, nét LED chưa đứt.
+  CHƯA thử: nút xóa cấp / đảo / tắt hắt / bỏ khe rèm / xóa khe LED, khe rèm khi phòng không cửa sổ, mặt bằng trần (bộ thử không có kịch bản mặt bằng trần), AutoCAD 2025.
+
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
-- Trần nâng cao: khe rèm / khe LED / giật cấp — kích thước mặc định, vẽ ở đâu (mặt cắt + mặt bằng trần?), mỗi phòng một bộ hay từng cạnh.
+- Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).
 - Hoàn thiện tường: theo từng mặt tường (cạnh phòng) hay cả phòng; vùng ốp / sơn theo cao độ (vd. ốp 900 + sơn tới trần) và vùng tự do vẽ bằng nét CAD (tool nhận diện); thư viện vật
   liệu hoàn thiện (⚙ Tiêu chuẩn).

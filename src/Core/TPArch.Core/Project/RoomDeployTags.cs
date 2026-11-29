@@ -266,6 +266,13 @@ namespace TPArch.Core.Project
 
         public const string Cornice = "cornice";
 
+        /// <summary>Trần nâng cao (spec deploy-components "Trần nâng cao" câu 5): mép giật cấp, khe rèm, khe LED — polyline sửa được trên mặt bằng.</summary>
+        public const string CeilingStep = "ceiling-step";
+
+        public const string CeilingCurtain = "ceiling-curtain";
+
+        public const string CeilingLed = "ceiling-led";
+
         public static readonly DeployLayerStyle CutStyle = new DeployLayerStyle("TPA_TK_CAT", 7, 50, string.Empty);
 
         private static readonly Dictionary<string, DeployLayerStyle> Styles = new Dictionary<string, DeployLayerStyle>(StringComparer.Ordinal)
@@ -289,6 +296,9 @@ namespace TPArch.Core.Project
             [Room] = new DeployLayerStyle("TPA_TK_PHONG", 56, 9, string.Empty),
             [Skirting] = new DeployLayerStyle("A_Len", 30, 13, string.Empty), // bản vẽ chưa có dòng len trong bảng layer → vẫn đúng tên chuẩn
             [Cornice] = new DeployLayerStyle("A_Phao", 40, 13, string.Empty),
+            [CeilingStep] = new DeployLayerStyle("A_Tran_GiatCap", 150, 18, string.Empty),
+            [CeilingCurtain] = new DeployLayerStyle("A_Tran_KheRem", 130, 13, string.Empty),
+            [CeilingLed] = new DeployLayerStyle("A_Tran_LED", 2, 13, "DASHED"),
         };
 
         /// <summary>
@@ -316,6 +326,9 @@ namespace TPArch.Core.Project
             [Room] = Settings.LayerIds.Room,
             [Skirting] = Settings.LayerIds.Skirting,
             [Cornice] = Settings.LayerIds.Cornice,
+            [CeilingStep] = Settings.LayerIds.CeilingStep,
+            [CeilingCurtain] = Settings.LayerIds.CeilingCurtain,
+            [CeilingLed] = Settings.LayerIds.CeilingLed,
         };
 
         /// <summary>Id layer chuẩn cho vai trò (null = không có, dùng layer TPA_TK_*).</summary>

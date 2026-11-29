@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
 using TPArch.Core.Settings;
 
@@ -22,6 +23,12 @@ namespace TPArch.Core.Project
         /// <summary>Hoàn thiện tường thấy: len chân tường, phào (C3 sẽ thêm vùng ốp / sơn).</summary>
         public const string WallFinish = "part.wallfinish";
 
+        /// <summary>
+        /// Nét trần nâng cao trên MẶT BẰNG (giật cấp, khe rèm, khe LED, chữ cao trần — spec "Trần nâng cao"): bấm → panel Trần. Nguồn riêng (không "part.ceiling") để bộ vẽ lại
+        /// không giữ nét sửa tay (đã đọc vào dữ liệu phòng) mà vẫn giữ nét trần sửa tay trên mặt cắt.
+        /// </summary>
+        public const string CeilingPlan = "part.ceilingplan";
+
         /// <summary>Tường suy từ nền đối tác (nguồn "wall", mã "nen:…") — panel Tường nền.</summary>
         public const string PartnerWall = "part.partnerwall";
 
@@ -32,7 +39,10 @@ namespace TPArch.Core.Project
         /// <summary>Tên lớp trần thạch cao mặc định (như mặc định ⚙ cấu tạo).</summary>
         public const string GypsumLayerName = "Trần thạch cao khung chìm";
 
-        public static bool IsPart(string? kind) => kind == Slab || kind == Ceiling || kind == Floor || kind == WallFinish;
+        public static bool IsPart(string? kind) => kind == Slab || kind == Ceiling || kind == Floor || kind == WallFinish || kind == CeilingPlan;
+
+        /// <summary>Loại panel của nguồn nét (nét trần mặt bằng → panel Trần).</summary>
+        public static string PanelKind(string kind) => kind == CeilingPlan ? Ceiling : kind;
 
         /// <summary>Tên hiện trên đầu panel.</summary>
         public static string Title(string kind) => kind switch
@@ -52,7 +62,13 @@ namespace TPArch.Core.Project
         /// Áp thay đổi của panel vào phòng (đổi tại chỗ): dày sàn, cao trần, kiểu + dày trần, lớp sàn (tên + dày; lớp mới vật liệu vữa). Trả true khi có đổi. Số không hợp lệ bỏ qua.
         /// Lớp đổi → dày hoàn thiện sàn / dày trần = tổng (<see cref="RoomRules.SyncLayers"/>).
         /// </summary>
-        public static bool Apply(Room room, DeployPartPatch patch)
+        public static bool Apply(Room room, DeployPartPatch patch) => Apply(room, patch, null, null);
+
+        /// <summary>
+        /// Như trên + trần nâng cao (spec "Trần nâng cao"): <paramref name="insets"/> = lùi mặt hoàn thiện từng cạnh phòng (CCW, toạ độ phòng) cho vùng giật cấp mới;
+        /// <paramref name="openings"/> = cửa toạ độ phòng (khe rèm theo tường có cửa sổ).
+        /// </summary>
+        public static bool Apply(Room room, DeployPartPatch patch, Func<int, double>? insets, IEnumerable<RoomOpening>? openings)
         {
             if (room is null || patch is null)
             {
@@ -122,6 +138,8 @@ namespace TPArch.Core.Project
                 changed = true;
             }
 
+            changed |= ApplyCeilingFeatures(room, patch, insets, openings);
+
             if (patch.FloorLayers != null && FloorLayersFrom(room, patch.FloorLayers) is List<ConstructionLayer> layers)
             {
                 room.FloorLayers = layers;
@@ -136,6 +154,92 @@ namespace TPArch.Core.Project
             if (changed)
             {
                 RoomRules.SyncLayers(room);
+            }
+
+            return changed;
+        }
+
+        /// <summary>Giật cấp / hắt / khe rèm / khe LED của panel Trần (spec "Trần nâng cao").</summary>
+        private static bool ApplyCeilingFeatures(Room room, DeployPartPatch patch, Func<int, double>? insets, IEnumerable<RoomOpening>? openings)
+        {
+            bool changed = false;
+            List<CeilingZone> zones = room.CeilingZones ?? new List<CeilingZone>();
+            if (patch.AddZone == true && CeilingRules.NewZone(room, insets) is CeilingZone zone)
+            {
+                room.CeilingZones = zones.Concat(new[] { zone }).ToList();
+                zones = room.CeilingZones;
+                changed = true;
+            }
+
+            if (patch.ZoneIndex is int index && index >= 0 && index < zones.Count)
+            {
+                CeilingZone target = zones[index];
+                if (patch.ZoneRaise is double raise && Math.Abs(raise) > 0.5 && Math.Abs(target.Raise - raise) > 1e-6)
+                {
+                    target.Raise = raise;
+                    changed = true;
+                }
+
+                if (patch.ZoneCove is bool cove && target.Cove != cove)
+                {
+                    target.NoCove = !cove;
+                    changed = true;
+                }
+
+                if (patch.RemoveZone == true)
+                {
+                    zones.RemoveAt(index);
+                    room.CeilingZones = zones.Count > 0 ? zones : null;
+                    changed = true;
+                }
+            }
+
+            bool Size(double? value, Func<double> get, Action<double> set)
+            {
+                if (value is double v && v > 0 && Math.Abs(get() - v) > 1e-6)
+                {
+                    set(v);
+                    return true;
+                }
+
+                return false;
+            }
+
+            changed |= Size(patch.CoveWidth, () => CeilingRules.CoveWidth(room), v => room.CoveWidth = v);
+            changed |= Size(patch.CoveLip, () => CeilingRules.CoveLip(room), v => room.CoveLip = v);
+            changed |= Size(patch.CurtainWidth, () => CeilingRules.CurtainWidth(room), v => room.CurtainWidth = v);
+            changed |= Size(patch.CurtainDepth, () => CeilingRules.CurtainDepth(room), v => room.CurtainDepth = v);
+            changed |= Size(patch.LedWidth, () => CeilingRules.LedWidth(room), v => room.LedWidth = v);
+            changed |= Size(patch.LedDepth, () => CeilingRules.LedDepth(room), v => room.LedDepth = v);
+
+            if (patch.AddCurtain == true)
+            {
+                List<RoomRun> runs = patch.CurtainAt is Vector2 at
+                    ? (CeilingRules.EdgeRun(room.Points, at) is RoomRun run ? new List<RoomRun> { run } : new List<RoomRun>())
+                    : CeilingRules.WindowRuns(room.Points, openings);
+                if (runs.Count > 0)
+                {
+                    room.CurtainRuns = (room.CurtainRuns ?? new List<RoomRun>()).Concat(runs).ToList();
+                    changed = true;
+                }
+            }
+
+            if (patch.RemoveCurtain == true && room.CurtainRuns != null)
+            {
+                room.CurtainRuns = null;
+                changed = true;
+            }
+
+            if (patch.AddLed != null && patch.AddLed.Count >= 2)
+            {
+                room.LedLines = (room.LedLines ?? new List<CeilingLine>()).Concat(new[] { new CeilingLine(patch.AddLed) }).ToList();
+                changed = true;
+            }
+
+            if (patch.ClearLed == true && room.LedLines != null)
+            {
+                room.LedLines = null;
+                changed = true;
             }
 
             return changed;
@@ -238,6 +342,44 @@ namespace TPArch.Core.Project
 
         /// <summary>Danh sách lớp sàn mới (tên, dày) từ trên xuống; null = không đổi.</summary>
         public List<(string Name, double Thickness)>? FloorLayers { get; set; }
+
+        /// <summary>Trần nâng cao (spec "Trần nâng cao"): thêm vùng giật cấp (vùng mới lồng trong vùng trong cùng).</summary>
+        public bool? AddZone { get; set; }
+
+        /// <summary>Vùng giật cấp được sửa (thứ tự trong <see cref="Room.CeilingZones"/>) + cao mới / hắt / xóa.</summary>
+        public int? ZoneIndex { get; set; }
+
+        public double? ZoneRaise { get; set; }
+
+        public bool? ZoneCove { get; set; }
+
+        public bool? RemoveZone { get; set; }
+
+        public double? CoveWidth { get; set; }
+
+        public double? CoveLip { get; set; }
+
+        public double? CurtainWidth { get; set; }
+
+        public double? CurtainDepth { get; set; }
+
+        public double? LedWidth { get; set; }
+
+        public double? LedDepth { get; set; }
+
+        /// <summary>Thêm khe rèm: theo mặt tường có cửa sổ; <see cref="CurtainAt"/> có → mặt tường gần điểm đó (toạ độ phòng).</summary>
+        public bool? AddCurtain { get; set; }
+
+        public Vector2? CurtainAt { get; set; }
+
+        public bool? RemoveCurtain { get; set; }
+
+        /// <summary>Khe LED mới (toạ độ phòng); <see cref="DrawLed"/> = lệnh hỏi điểm trên mặt bằng rồi đặt <see cref="AddLed"/>.</summary>
+        public List<Vector2>? AddLed { get; set; }
+
+        public bool? DrawLed { get; set; }
+
+        public bool? ClearLed { get; set; }
 
         /// <summary>Kiểu tường cho tường suy từ nền đối tác; null = không đổi.</summary>
         public string? WallTypeId { get; set; }
