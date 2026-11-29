@@ -101,6 +101,8 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   gõ số sửa đỉnh polyline, cờ `Edited` — chưa sửa thì Esc không làm gì; mặt tường đọc một lần rồi lưu; nét trần khác lấy từ danh sách nét của bộ; LISP xong → xét lại mini panel.
   Giữa lượt, THU-NHANH của người dùng cất phần đang sửa vào stash + chuyển repo sang main — đã chuyển lại nhánh + lấy lại stash (cả phần người dùng sửa dở ở file thử).
 
+- Lượt 23 (29/11, PR đỏ): job release hỏng ở bước tải gói thử — "Artifact storage quota has been hit" (kho Artifacts 500 MB của gói miễn phí đầy, 152 gói giữ 90 ngày), code / test / build 3 bản đều xanh. Người dùng đồng ý → xóa 149 gói cũ hơn 3 ngày (674 MB). Sửa workflow (retention-days) KHÔNG đẩy được — token trên máy thiếu quyền workflow → người dùng đặt Settings → Actions → General → Artifact and log retention.
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".
