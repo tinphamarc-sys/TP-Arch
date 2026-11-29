@@ -6,7 +6,8 @@
 
 ## Chưa phát hành
 
-- Vẽ trần: tab Triển khai có nút Giật cấp / Khe rèm / Khe LED (vẽ bằng PLINE của AutoCAD, tool tự chọn layer) và ✓ Cập nhật để đưa vào mặt cắt.
+- Vẽ trần: tab Triển khai có nút Giật cấp / Khe rèm / Khe LED chọn sẵn layer để vẽ bằng lệnh CAD bất kỳ (REC, PLINE, CIRCLE…); nút ✓ Cập nhật sáng khi có thay đổi.
+- Cập nhật mặt cắt nhanh hơn nhiều (giữ nguyên dim không đổi); sửa nét trần không còn tự vẽ lại. Khe LED hiện đúng bề rộng, mặt cắt có dây LED; ô rộng khe rèm đổi được khung vẽ tay.
 
 - Triển khai phòng trên file CAD của đối tác (chưa có dữ liệu TP-Arch): chỉ layer tường / cột / cửa một lần, bấm vào phòng là tool tự dò; mặt bằng phòng lấy nét của đối tác theo layer chuẩn của bạn, có dim, tag, khung tên.
 - Chữ của tool (tên hình, khung tên, ghi chú) hiện đúng tiếng Việt cả trên file đang dùng font VNI / .Vn; đường bao phòng có gờ cột không còn làm mất mặt bằng phòng.

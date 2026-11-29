@@ -222,6 +222,19 @@ kín → nhắc ngay (gõ C để khép).
 - Trong phiên `RoomDeployWatcher` bỏ qua thay đổi nét 3 layer trần (`CeilingDrawSession.Holds` — so `Database` bằng `==`, không `ReferenceEquals`).
 - Dữ liệu: `Room.CurtainSlots` (khung kín). Đọc lại layer khe rèm: kín (nhỏ hơn 60% diện tích phòng) → khung; mở → đoạn theo cạnh (`CurtainRuns`). Chỉ xóa nét đã nhận.
 
+### Lượt 2 (người dùng 29/11 tối, 4 ảnh — THAY cách làm PLINE ở trên)
+
+- "Khi bấm các nút vẽ trần … người vẽ có thể dùng các lệnh vẽ mặc định của cad để vẽ cho nhiều trường hợp hình học khác nhau … ví dụ vẽ rec" → nút chỉ ĐẶT LAYER hiện hành
+  (không gọi PLINE); vẽ bằng REC / PLINE / LINE / ARC / CIRCLE / ELLIPSE / SPLINE; bấm lại nút đang vẽ = thôi (trả layer cũ); ✓ trả layer cũ. Cung / tròn đọc thành dây cung
+  (võng 0,5) rồi vẽ lại thành cung thật (`ArcFit`).
+- "Khi mặt bằng trần chưa có sự thay đổi thì nút cập nhật tối" + lag → KHÔNG còn tự vẽ lại khi nét trần đổi (cả sửa tay, grip, gõ số dim ảo): nút ✓ sáng, bấm mới cập nhật
+  (thay câu 3 mục "Sửa nét trần bằng dim ảo": bỏ chọn không tự đồng bộ).
+- Khe LED hiện trên mặt bằng ĐÚNG bề rộng (hai mép + tim = dây LED nét đứt, sửa tim); mặt cắt cắt ngang khe có dây LED (layer thiết bị điện).
+- Ô Khe rèm "không chỉnh được": khung vẽ tay hình chữ nhật đổi rộng theo ô (cạnh gần tường đứng yên), ô hiện rộng thật của khung. Khung không phải chữ nhật: sửa bằng lệnh CAD.
+
+**Lag** (đo AutoCAD 2021, bộ mặt bằng + 4 mặt cắt): ~100 dim chiếm ~635 / 800 ms mỗi lần vẽ → giữ dim không đổi (`Services/DeployDimReuse.cs`): còn ~0,2–0,4 s / bộ
+(98 / 98 dim giữ).
+
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).
 - Hoàn thiện tường: theo từng mặt tường (cạnh phòng) hay cả phòng; vùng ốp / sơn theo cao độ (vd. ốp 900 + sơn tới trần) và vùng tự do vẽ bằng nét CAD (tool nhận diện); thư viện vật

@@ -32,7 +32,7 @@ namespace TPArch.Module.Project.Commands
 
                 TempDim dim = CeilingEditSession.Dims[index];
                 Vector2 delta = CeilingEditRules.MoveFor(dim, value, CeilingEditSession.Unit);
-                bool moved = doc.Database.Run(tr =>
+                doc.Database.Run(tr =>
                 {
                     (List<Vector2> points, bool closed) = CeilingEditSession.Shape(tr, id);
                     List<Vector2> shifted = CeilingEditRules.ShiftEdge(points, closed, dim.Segment, delta);
@@ -48,11 +48,6 @@ namespace TPArch.Module.Project.Commands
 
                     return true;
                 });
-
-                if (moved)
-                {
-                    CeilingEditSession.Edited = true;
-                }
 
                 ed.SetImpliedSelection(new[] { id }); // giữ chọn → grip + dim tiếp
                 CeilingEditSession.Refresh(doc, service);

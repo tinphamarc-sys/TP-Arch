@@ -235,6 +235,73 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Led_Outline_Shows_True_Width_For_Open_And_Closed_Paths()
+        {
+            List<List<Vector2>> open = CeilingRules.LedOutline(new[] { new Vector2(0, 0), new Vector2(1000, 0) }, 50);
+            List<Vector2> box = Assert.Single(open); // một vòng bao: hai mép + hai đầu
+            Assert.Equal(4, box.Count);
+            Assert.True(Has(box, 0, 25) && Has(box, 1000, 25) && Has(box, 1000, -25) && Has(box, 0, -25));
+
+            var rect = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 600), new Vector2(0, 600), new Vector2(0, 0) };
+            List<List<Vector2>> loops = CeilingRules.LedOutline(rect, 100);
+            Assert.Equal(2, loops.Count);
+            Assert.Contains(loops, l => Has(l, 50, 50) && Has(l, 950, 550));
+            Assert.Contains(loops, l => Has(l, -50, -50) && Has(l, 1050, 650));
+        }
+
+        [Fact]
+        public void Led_Stations_Mark_Each_Crossing_With_Slot_Height()
+        {
+            Room room = MakeRoom();
+            room.LedLines = new List<CeilingLine>
+            {
+                new CeilingLine(new[] { new Vector2(1000, 500), new Vector2(3000, 500), new Vector2(3000, 2500), new Vector2(1000, 2500), new Vector2(1000, 500) }),
+            };
+
+            // Đường cắt dọc X qua giữa khung chữ nhật → cắt ngang hai cạnh đứng.
+            var stations = CeilingRules.LedStations(room, null, new Vector2(0, 1500), new Vector2(1, 0), 0, 4000);
+
+            Assert.Equal(2, stations.Count);
+            Assert.Contains(stations, s => Math.Abs(s.S - 1000) < 1e-6 && Math.Abs(s.Raise - CeilingRules.DefaultLedDepth) < 1e-6);
+            Assert.Contains(stations, s => Math.Abs(s.S - 3000) < 1e-6);
+        }
+
+        [Fact]
+        public void Curtain_Width_Resizes_Drawn_Rectangle_Keeping_Wall_Side()
+        {
+            // Khung khe 200 × 2000 sát tường trái (cách 15): đổi rộng 100 → cạnh sát tường đứng yên.
+            Room room = MakeRoom();
+            room.CurtainWidth = 100; // số trên bảng trùng số mới — khung vẫn phải đổi
+            room.CurtainSlots = new List<CeilingLine>
+            {
+                new CeilingLine(new[] { new Vector2(15, 500), new Vector2(215, 500), new Vector2(215, 2500), new Vector2(15, 2500) }),
+            };
+            Assert.Equal(200, CeilingRules.SlotWidth(room.CurtainSlots[0])!.Value, 6);
+
+            Assert.True(DeployParts.Apply(room, new DeployPartPatch { CurtainWidth = 100 }));
+
+            IReadOnlyList<Vector2> slot = room.CurtainSlots[0].Points;
+            Assert.True(Has(slot, 15, 500) && Has(slot, 115, 500) && Has(slot, 115, 2500) && Has(slot, 15, 2500));
+
+            var triangle = new CeilingLine(new[] { new Vector2(0, 0), new Vector2(500, 0), new Vector2(0, 500) });
+            Assert.Null(CeilingRules.SlotWidth(triangle));
+            Assert.False(CeilingRules.ResizeSlot(triangle, room.Points, 100));
+        }
+
+        [Fact]
+        public void Seen_Edges_Of_A_Curved_Zone_Merge_Into_One_Run()
+        {
+            // Vùng tròn (nhiều dây cung) phía sau đường cắt → nét thấy gộp thành một đoạn mỗi cao độ, không phải hàng chục đoạn vụn.
+            Room room = MakeRoom();
+            var circle = Enumerable.Range(0, 72).Select(i => new Vector2(2000 + (800 * Math.Cos(i * Math.PI / 36)), 1500 + (800 * Math.Sin(i * Math.PI / 36))));
+            room.CeilingZones = new List<CeilingZone> { new CeilingZone(circle, 100, false) };
+
+            var seen = CeilingRules.SeenEdges(room, null, new Vector2(0, 100), new Vector2(1, 0), new Vector2(0, 1), 0, 4000);
+
+            Assert.True(seen.Count <= 2, $"{seen.Count} đoạn");
+        }
+
+        [Fact]
         public void Room_Round_Trips_Ceiling_Features()
         {
             Room room = MakeRoom();

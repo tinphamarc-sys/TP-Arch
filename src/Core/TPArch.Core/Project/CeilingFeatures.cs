@@ -408,7 +408,159 @@ namespace TPArch.Core.Project
                 }
             }
 
-            return result.Distinct().ToList();
+            // Vùng vẽ bằng cung / đường tròn = nhiều dây cung ngắn → gộp các đoạn cùng cao nối nhau (không vẽ hàng loạt nét vụn chồng nhau).
+            var merged = new List<(double, double, double)>();
+            foreach (var level in result.GroupBy(r => Math.Round(r.Item3, 1)))
+            {
+                (double from, double to) = (double.NaN, double.NaN);
+                foreach ((double a, double b, double raise) in level.OrderBy(r => r.Item1))
+                {
+                    if (!double.IsNaN(from) && a <= to + 1)
+                    {
+                        to = Math.Max(to, b);
+                        continue;
+                    }
+
+                    if (!double.IsNaN(from))
+                    {
+                        merged.Add((from, to, level.Key));
+                    }
+
+                    (from, to) = (a, b);
+                }
+
+                if (!double.IsNaN(from))
+                {
+                    merged.Add((from, to, level.Key));
+                }
+            }
+
+            return merged;
+        }
+
+        /// <summary>
+        /// Khe LED trên mặt bằng đúng bề rộng (người dùng 29/11 "hiện trên mặt bằng có độ rộng đúng"): hai mép cách tim <paramref name="width"/> / 2. Đường hở → MỘT vòng kín bao
+        /// khe (hai mép + hai đầu); đường kín (điểm đầu lặp ở cuối) → hai vòng (mép ngoài, mép trong). Góc gãy nối bằng giao hai mép.
+        /// </summary>
+        public static List<List<Vector2>> LedOutline(IReadOnlyList<Vector2> path, double width)
+        {
+            var result = new List<List<Vector2>>();
+            var points = new List<Vector2>();
+            foreach (Vector2 p in path ?? Array.Empty<Vector2>())
+            {
+                if (points.Count == 0 || points[points.Count - 1].DistanceTo(p) > 1e-6)
+                {
+                    points.Add(p);
+                }
+            }
+
+            if (points.Count < 2 || !(width > 0))
+            {
+                return result;
+            }
+
+            bool closed = points.Count > 3 && points[0].DistanceTo(points[points.Count - 1]) < 1e-3;
+            List<Segment2> segments = CeilingEditRules.Explode(closed ? points.Take(points.Count - 1).ToList() : points, closed);
+            List<Vector2> Side(double offset) => CeilingEditRules.ChainPoints(
+                segments.Select(s => new Segment2(s.Start + (s.Direction.PerpendicularLeft() * offset), s.End + (s.Direction.PerpendicularLeft() * offset))).ToList(), closed);
+            List<Vector2> left = Side(width / 2);
+            List<Vector2> right = Side(-width / 2);
+            if (closed)
+            {
+                result.Add(left);
+                result.Add(right);
+            }
+            else
+            {
+                result.Add(left.Concat(Enumerable.Reverse(right)).ToList());
+            }
+
+            return result.Where(r => r.Count >= 3).ToList();
+        }
+
+        /// <summary>
+        /// Chỗ đặt dây LED trên mặt cắt (người dùng 29/11 "khe led nhưng k có led"): mỗi chỗ đường cắt đi NGANG một đoạn khe LED → trạm theo <paramref name="u"/> + cao của lòng khe
+        /// (so với cao trần phòng) tại đó. Đường cắt chạy dọc khe không đặt.
+        /// </summary>
+        public static List<(double S, double Raise)> LedStations(Room room, Func<int, double>? insets, Vector2 linePoint, Vector2 u, double s0, double s1)
+        {
+            var result = new List<(double, double)>();
+            List<(List<Vector2> Polygon, double Depth)> pockets = Pockets(room, insets);
+            foreach (CeilingLine line in room?.LedLines ?? new List<CeilingLine>())
+            {
+                IReadOnlyList<Vector2> points = line.Points;
+                for (int i = 0; i + 1 < points.Count; i++)
+                {
+                    double d0 = (points[i] - linePoint).Cross(u);
+                    double d1 = (points[i + 1] - linePoint).Cross(u);
+                    if ((d0 > 0 && d1 > 0) || (d0 <= 0 && d1 <= 0))
+                    {
+                        continue;
+                    }
+
+                    Vector2 at = points[i] + ((points[i + 1] - points[i]) * (d0 / (d0 - d1)));
+                    double s = (at - linePoint).Dot(u);
+                    if (s <= s0 || s >= s1 || result.Any(r => Math.Abs(r.Item1 - s) < LedWidth(room!)))
+                    {
+                        continue;
+                    }
+
+                    double raise = ZoneRaiseAt(room!, at) + pockets.Where(p => PolygonClip.Contains(p.Polygon, at)).Select(p => p.Depth).DefaultIfEmpty(LedDepth(room!)).Max();
+                    result.Add((s, raise));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Cạnh ngắn của khung khe vẽ tay HÌNH CHỮ NHẬT (rộng khe); null = không phải chữ nhật.</summary>
+        public static double? SlotWidth(CeilingLine slot)
+        {
+            List<Vector2> p = Polyline2.RemoveDuplicates(slot?.Points.ToList() ?? new List<Vector2>(), true);
+            if (p.Count != 4)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 a = p[(i + 1) % 4] - p[i];
+                Vector2 b = p[(i + 2) % 4] - p[(i + 1) % 4];
+                if (a.Length < 1 || b.Length < 1 || Math.Abs(a.Normalized().Dot(b.Normalized())) > 0.02)
+                {
+                    return null;
+                }
+            }
+
+            return Math.Min(p[0].DistanceTo(p[1]), p[1].DistanceTo(p[2]));
+        }
+
+        /// <summary>
+        /// Đổi rộng khung khe chữ nhật (ô Khe rèm của panel — người dùng 29/11 "không chỉnh được"): cạnh DÀI gần tường nhất đứng yên, cạnh dài đối diện dời cho đủ
+        /// <paramref name="width"/>. Không phải chữ nhật / đã đúng → false.
+        /// </summary>
+        public static bool ResizeSlot(CeilingLine slot, IReadOnlyList<Vector2> room, double width)
+        {
+            if (!(SlotWidth(slot) is double current) || !(width > 0) || Math.Abs(current - width) < 0.5)
+            {
+                return false;
+            }
+
+            List<Vector2> p = Polyline2.RemoveDuplicates(slot.Points.ToList(), true);
+            int longSide = p[0].DistanceTo(p[1]) >= p[1].DistanceTo(p[2]) ? 0 : 1; // cạnh dài: (longSide, longSide + 1) và cạnh đối (longSide + 2, longSide + 3)
+            List<Segment2> walls = Polyline2.Segments(FinishRuns.CounterClockwise(room), true);
+            double Gap(int i)
+            {
+                Vector2 mid = (p[i] + p[(i + 1) % 4]) / 2;
+                return walls.Count == 0 ? 0 : walls.Min(w => mid.DistanceTo(w.PointAt(Math.Max(0, Math.Min(1, w.ProjectParameter(mid))))));
+            }
+
+            int keep = Gap(longSide) <= Gap(longSide + 2) ? longSide : longSide + 2;
+            int a = keep % 4, b = (keep + 1) % 4, c = (keep + 2) % 4, d = (keep + 3) % 4;
+            p[c] = p[b] + ((p[c] - p[b]).Normalized() * width);
+            p[d] = p[a] + ((p[d] - p[a]).Normalized() * width);
+            slot.Vertices = p.Select(v => new RoomVertex(v.X, v.Y)).ToList();
+            return true;
         }
 
         /// <summary>Điểm đặt chữ cao trần của vùng (trong vùng, ngoài các vùng con).</summary>

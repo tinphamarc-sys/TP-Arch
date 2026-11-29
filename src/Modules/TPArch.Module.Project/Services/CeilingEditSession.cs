@@ -63,9 +63,6 @@ namespace TPArch.Module.Project.Services
         /// <summary>Lệnh khác vừa chạy trong phiên (MOVE, grip…): AutoCAD bỏ chọn sau lệnh → chọn lại polyline MỘT lần, không kết thúc phiên.</summary>
         public static bool HoldAfterCommand { get; set; }
 
-        /// <summary>Polyline đã bị sửa trong phiên (gõ số, grip, MOVE…) → bỏ chọn mới đồng bộ. Không sửa → không đồng bộ, không vẽ lại.</summary>
-        public static bool Edited { get; set; }
-
         /// <summary>Dim đang hiện (lệnh dời cạnh lấy hướng / khoảng đo từ đây).</summary>
         public static IReadOnlyList<TempDim> Dims => _dims;
 
@@ -84,7 +81,6 @@ namespace TPArch.Module.Project.Services
             Kind = kind ?? string.Empty;
             Handle = handle;
             HoldAfterCommand = false;
-            Edited = false;
             PendingEdge = null;
             _frame = null;
             SelectionGlow.Focus(doc, GlowOwner, _ => Enumerable.Empty<(ObjectId, Autodesk.AutoCAD.Geometry.Matrix3d)>()); // không nét sáng cam chồng lên grip
@@ -185,25 +181,22 @@ namespace TPArch.Module.Project.Services
             return (points, polyline.Closed);
         }
 
-        /// <summary>Kết thúc phiên: ẩn dim + trả nét sáng. Trả true khi polyline ĐÃ bị sửa (người gọi đồng bộ một lần).</summary>
-        public static bool End(Document? doc)
+        /// <summary>Kết thúc phiên: ẩn dim + trả nét sáng.</summary>
+        public static void End(Document? doc)
         {
             if (!Active || (doc != null && !IsFor(doc)))
             {
-                return false;
+                return;
             }
 
             Document owner = Doc!;
-            bool edited = Edited && Kind != Curtain; // khe rèm đổi rộng qua lệnh panel (đã vẽ lại)
             Doc = null;
             Handle = 0;
             PendingEdge = null;
             HoldAfterCommand = false;
-            Edited = false;
             _frame = null;
             ClearDims();
             SelectionGlow.ClearFocus(owner, GlowOwner);
-            return edited;
         }
 
         /// <summary>Bản vẽ đóng: bỏ phiên, không gửi gì.</summary>

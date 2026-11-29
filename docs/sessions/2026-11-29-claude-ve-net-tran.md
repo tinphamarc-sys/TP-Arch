@@ -22,6 +22,17 @@ Nút trên tab Triển khai · "lưu" = nút ✓ Cập nhật · khe rèm vẽ t
   chưa nhận". Lỗi tìm ra khi thử: so `Database` bằng `ReferenceEquals` → vẫn tự vẽ lại giữa phiên (sửa `==`).
 - Chưa kiểm: bấm nút trên tab / ribbon bằng chuột, nhắc "chưa khép kín", khe LED nằm trong phòng, AutoCAD 2025 / 2026.
 
+## Lượt 2 (4 ảnh thử)
+
+Người dùng: ô rộng khe rèm không chỉnh được; khe LED phải hiện đúng rộng trên mặt bằng, mặt cắt thiếu dây LED; vẽ được bằng mọi lệnh CAD (REC…); nút cập nhật tối khi chưa
+đổi gì; cập nhật bị lag. Hỏi 1 câu (vẽ khe LED thế nào) → "dùng lệnh vẽ mặc định, ví dụ rec" → nút chỉ đặt layer, khe LED = tim vẽ tự do, tool hiện đúng rộng.
+
+- Đo trước khi sửa: mỗi lần vẽ ~0,8 s / bộ, trong đó ~100 `RotatedDimension` ~635 ms → `DeployDimReuse` (giữ dim cùng hình): ~0,2–0,4 s / bộ.
+- Bỏ gọi PLINE; `CurvePoints` đọc thêm ARC / CIRCLE / ELLIPSE / SPLINE; bộ theo dõi không đưa nét trần vào đồng bộ tự động, đặt cờ cho nút ✓ (`CeilingUiState`).
+- Test 1620; build Release 3 bản. AI thử AutoCAD 2021: REC + CIRCLE hạ 200, không vẽ lại giữa chừng, ✓ sáng → mờ sau cập nhật, layer trả về; khe LED REC đúng rộng + dây LED
+  mặt cắt A; ERASE → ✓ sáng, 0 lần vẽ lại. CHƯA thử: đổi rộng khe rèm trên panel trong AutoCAD (có unit test), bấm nút bằng chuột, ELLIPSE / SPLINE, AutoCAD 2025 / 2026.
+- Công cụ thử: `MainWindowHandle` của AutoCAD thử đổi sang cửa sổ dòng lệnh nổi → script tìm cửa sổ theo tiêu đề; gõ toạ độ vào PLINE phải dùng biểu thức LISP.
+
 ## Còn dở / việc tiếp theo
 
-- Người dùng thử F 1174–1178. Phát hành v0.3.5 còn chờ kho Artifacts GitHub tính lại (phiên `2026-11-27-claude-nen-doi-tac.md` lượt 23).
+- Người dùng thử F 1174–1182. Phát hành v0.3.5 còn chờ kho Artifacts GitHub tính lại (phiên `2026-11-27-claude-nen-doi-tac.md` lượt 23).

@@ -54,6 +54,12 @@ namespace TPArch.Module.Project.ViewModels
             CeilingCurtainCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingCurtain));
             CeilingLedCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingLed));
             CeilingApplyCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingApply));
+            CeilingUiState.Changed += (sender, args) =>
+            {
+                OnPropertyChanged(nameof(CanApplyCeiling));
+                OnPropertyChanged(nameof(CeilingModeText));
+                OnPropertyChanged(nameof(IsDrawingCeiling));
+            };
             DeleteCommand = new RelayCommand(p => Delete(p as DeployPresetItem));
             Reload();
         }
@@ -71,6 +77,13 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand CeilingLedCommand { get; }
 
         public ICommand CeilingApplyCommand { get; }
+
+        /// <summary>Có nét trần vẽ / sửa chưa cập nhật (nút ✓ chỉ sáng khi đó).</summary>
+        public bool CanApplyCeiling => CeilingUiState.Pending;
+
+        public bool IsDrawingCeiling => CeilingUiState.Mode.Length > 0;
+
+        public string CeilingModeText => IsDrawingCeiling ? "Đang vẽ: " + CeilingUiState.Mode + " — dùng lệnh CAD. Bấm lại nút để thôi." : string.Empty;
 
         public ICommand DeleteCommand { get; }
 

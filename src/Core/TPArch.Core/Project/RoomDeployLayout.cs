@@ -1935,8 +1935,13 @@ namespace TPArch.Core.Project
             void Add(IEnumerable<Vector2> points, bool closed, DeployStroke kind, string role)
             {
                 var shape = new DeployPolyline { Closed = closed, Kind = kind, Source = source, Role = role };
-                shape.Points.AddRange(points.Select(local));
-                shape.Bulges.AddRange(shape.Points.Select(_ => 0.0));
+                // Vẽ bằng cung / đường tròn của CAD (dữ liệu lưu dây cung) → nhận lại cung thật (ArcFit) để polyline vẽ ra vẫn tròn.
+                foreach (BulgePoint vertex in ArcFit.Compress(points.Select(local).ToList(), closed))
+                {
+                    shape.Points.Add(vertex.Point);
+                    shape.Bulges.Add(vertex.Bulge);
+                }
+
                 if (shape.Points.Count >= 2)
                 {
                     view.Polylines.Add(shape);
@@ -1975,7 +1980,13 @@ namespace TPArch.Core.Project
 
             foreach (CeilingLine line in room.LedLines ?? new List<CeilingLine>())
             {
-                Add(line.Points, false, DeployStroke.Thin, DeployLayers.CeilingLed);
+                IReadOnlyList<Vector2> path = line.Points;
+                bool loop = path.Count > 3 && path[0].DistanceTo(path[path.Count - 1]) < 1e-3;
+                Add(loop ? path.Take(path.Count - 1) : path, loop, DeployStroke.Thin, DeployLayers.CeilingLed); // tim khe = dây LED (nét đứt, sửa được)
+                foreach (List<Vector2> edge in CeilingRules.LedOutline(path, CeilingRules.LedWidth(room)))
+                {
+                    Add(edge, true, DeployStroke.Thin, string.Empty); // hai mép khe đúng bề rộng (không đọc lại)
+                }
             }
 
             // Chữ cao trần (so với sàn hoàn thiện): từng vùng + phần rìa. Chỉ khi có phần trần nâng cao hoặc là mặt bằng trần.
@@ -2773,6 +2784,18 @@ namespace TPArch.Core.Project
                             double l0 = atRight ? lx - w - CoveLedGap - CoveLedWidth : lx + w + CoveLedGap;
                             AddRectRole(view, Rect(l0, y + ceilingThick, l0 + CoveLedWidth, y + ceilingThick + CoveLedHeight), DeployStroke.Thin, ceilingPart, DeployLayers.Elec);
                         }
+                    }
+                }
+
+                // Dây LED trong khe LED âm (người dùng 29/11 "khe led nhưng k có led"): sát đáy lòng khe, layer thiết bị điện.
+                if (CeilingRules.HasFeatures(room))
+                {
+                    foreach ((double station, double raise) in CeilingRules.LedStations(room, ceilingInsets, linePoint, u, StationOf(innerRight), StationOf(innerLeft)))
+                    {
+                        double top = Clamp(ceiling + raise);
+                        double center = X(station);
+                        double half = Math.Min(CoveLedWidth, Math.Max(1, CeilingRules.LedWidth(room) - (2 * CoveLedGap))) / 2;
+                        AddRectRole(view, Rect(center - half, top - CoveLedHeight, center + half, top), DeployStroke.Thin, ceilingPart, DeployLayers.Elec);
                     }
                 }
 

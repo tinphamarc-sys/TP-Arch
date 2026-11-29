@@ -325,6 +325,7 @@ namespace TPArch.Module.Project.Services
             }
 
             RememberDrawingSlots(deploy, drawing, source);
+            _reusedDims = PlanDimReuse(deploy, drawing, origin); // dim không đổi giữ nguyên (đo 29/11: tạo lại dim chiếm phần lớn thời gian cập nhật)
             Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits, discardBorder, movedViews);
             int replaced = DropReplacedEdits(drawing, kept, source);
             if (replaced > 0)
@@ -431,13 +432,17 @@ namespace TPArch.Module.Project.Services
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
 
+        /// <summary>Dim cũ dùng lại ở lần vẽ đang làm (khóa mới → handle).</summary>
+        private Dictionary<string, long> _reusedDims = new Dictionary<string, long>(StringComparer.Ordinal);
+
         /// <summary>Xóa các nét cũ của bộ; nét đã sửa tay (vân tay khác) → giữ, trả khóa → handle.</summary>
         private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits, bool discardBorder = false, IReadOnlyDictionary<string, Vector2>? movedViews = null)
         {
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
+            var reused = new HashSet<long>(_reusedDims.Values);
             foreach (long handle in deploy.Handles)
             {
-                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
+                if (reused.Contains(handle) || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
                 {
                     continue;
                 }
@@ -854,7 +859,14 @@ namespace TPArch.Module.Project.Services
                 foreach (DimLine dim in view.Dims)
                 {
                     DimLine captured = dim;
-                    Put($"{key}/D/{index++}", DeploySource.None, DeployLayers.Dim, () =>
+                    string dimKey = $"{key}/D/{index++}";
+                    if (!kept.ContainsKey(dimKey) && _reusedDims.TryGetValue(dimKey, out long old))
+                    {
+                        handles.Add(RetagDim(old, dimKey, deploy, key));
+                        continue;
+                    }
+
+                    Put(dimKey, DeploySource.None, DeployLayers.Dim, () =>
                     {
                         Vector2 a = captured.A + o;
                         Vector2 b = captured.B + o;
@@ -2073,7 +2085,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911|ceil2911b"); // 29/11 (ceil2911b): khung xương theo profile, dây LED trong máng, bỏ nét thấy trùng máng. 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911|ceil2911b|ceil2911c"); // 29/11 (ceil2911c): khe LED hiện đúng rộng + dây LED mặt cắt, vùng tròn giữ cung. 29/11 (ceil2911b): khung xương theo profile, dây LED trong máng, bỏ nét thấy trùng máng. 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
