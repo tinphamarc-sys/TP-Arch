@@ -32,7 +32,7 @@ namespace TPArch.Module.Project.Services
         {
             "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
             ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPart, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
-            ProjectCommandNames.RoomDeployCeilingEdit, ProjectCommandNames.RoomDeployCeilingEdge,
+            ProjectCommandNames.RoomDeployCeilingEdge,
         };
 
         private readonly ProjectService _service;
@@ -169,6 +169,7 @@ namespace TPArch.Module.Project.Services
             {
                 doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
                 doc.CommandEnded += OnCommandEnded;
+                doc.LispEnded += OnLispEnded;
                 doc.Editor.PointMonitor += OnPointMonitor;
                 doc.Database.ObjectModified += OnObjectChanged;
                 doc.Database.ObjectAppended += OnObjectChanged;
@@ -180,6 +181,7 @@ namespace TPArch.Module.Project.Services
         {
             doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
             doc.CommandEnded -= OnCommandEnded;
+            doc.LispEnded -= OnLispEnded;
             doc.Editor.PointMonitor -= OnPointMonitor;
             _lastPoints.Remove(doc);
             doc.Database.ObjectModified -= OnObjectChanged;
@@ -254,16 +256,22 @@ namespace TPArch.Module.Project.Services
                 HookIdle();
             }
 
-            // Đang sửa nét trần bằng dim ảo (29/11): lệnh khác trên các cạnh (MOVE, grip, U…) KHÔNG đồng bộ ngay — bỏ chọn mới ghép (câu 3); AutoCAD bỏ chọn sau lệnh → chọn lại.
-            if (CeilingEditSession.IsFor(doc) && name != ProjectCommandNames.RoomDeployCeilingEdit && name != ProjectCommandNames.RoomDeployCeilingEdge)
+            // Đang sửa nét trần bằng dim ảo (29/11): lệnh khác trên polyline (MOVE, grip, U…) KHÔNG đồng bộ ngay — bỏ chọn mới đồng bộ MỘT lần, và chỉ khi đã sửa; AutoCAD bỏ chọn
+            // sau lệnh → chọn lại.
+            if (CeilingEditSession.IsFor(doc) && name != ProjectCommandNames.RoomDeployCeilingEdge)
             {
                 if (name == ProjectCommandNames.RoomDeployPart || name == ProjectCommandNames.RoomDeploySync)
                 {
-                    CeilingEditSession.End(doc, sync: false); // lệnh vẽ lại đã đọc + ghép các cạnh
+                    CeilingEditSession.End(doc); // lệnh vẽ lại đã đọc nét đã sửa
                 }
                 else
                 {
                     CeilingEditSession.HoldAfterCommand = true;
+                    if (_dirty.Contains(doc.Database))
+                    {
+                        CeilingEditSession.Edited = true; // nét trần / mô hình bị sửa trong phiên → bỏ chọn thì đồng bộ
+                    }
+
                     _dirty.Remove(doc.Database);
                     _notesDirty.Remove(doc.Database);
                     _pendingMarkup = doc;
@@ -296,6 +304,19 @@ namespace TPArch.Module.Project.Services
             {
                 _pendingSync = doc;
                 _pendingNotesOnly = true;
+                HookIdle();
+            }
+        }
+
+        /// <summary>
+        /// LISP vừa chạy xong (công cụ chọn nhanh / <c>sssetfirst</c> của người dùng): sự kiện đổi vùng chọn rơi vào lúc LISP đang chạy nên bị bỏ qua → xét lại mini panel theo vùng
+        /// chọn lúc rảnh (chỉ đọc).
+        /// </summary>
+        private void OnLispEnded(object sender, EventArgs e)
+        {
+            if (sender is Document doc)
+            {
+                _pendingMarkup = doc;
                 HookIdle();
             }
         }
@@ -1065,8 +1086,9 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Phiên sửa nét trần bằng dim ảo (spec deploy-components "Sửa nét trần bằng dim ảo"): vùng chọn = các cạnh của phiên → làm mới dim, giữ panel (true); vùng chọn rỗng ngay
-        /// sau một lệnh trong phiên → chọn lại các cạnh (true); khác (Esc, bấm ra ngoài, chọn thứ khác) → kết thúc phiên + đồng bộ (ghép cạnh → polyline, mặt cắt cập nhật).
+        /// Phiên sửa nét trần bằng dim ảo (spec deploy-components "Sửa nét trần bằng dim ảo"): vùng chọn = polyline của phiên → làm mới dim (chỉ đọc đỉnh), giữ panel (true); vùng
+        /// chọn rỗng ngay sau một lệnh trong phiên → chọn lại (true); khác (Esc, bấm ra ngoài, chọn thứ khác) → kết thúc; CHỈ khi polyline đã bị sửa mới đồng bộ (người dùng 29/11:
+        /// "không sửa gì mà esc ra, tool vẫn tự động vẽ lại gây quá lag").
         /// </summary>
         private bool KeepCeilingEdit(Document doc, ObjectId[] ids)
         {
@@ -1087,10 +1109,9 @@ namespace TPArch.Module.Project.Services
                 else if (ids.Length == 0 && CeilingEditSession.HoldAfterCommand)
                 {
                     CeilingEditSession.HoldAfterCommand = false;
-                    List<ObjectId> live = CeilingEditSession.LiveIds(doc);
-                    if (live.Count > 0)
+                    if (CeilingEditSession.LiveId(doc) is ObjectId live)
                     {
-                        doc.Editor.SetImpliedSelection(live.ToArray());
+                        doc.Editor.SetImpliedSelection(new[] { live });
                         CeilingEditSession.Refresh(doc, _service);
                         return true;
                     }
@@ -1098,10 +1119,9 @@ namespace TPArch.Module.Project.Services
             }
 
             Document? owner = CeilingEditSession.Doc;
-            CeilingEditSession.End(owner, sync: false);
-            if (owner != null)
+            if (CeilingEditSession.End(owner) && owner != null)
             {
-                _pendingSync = owner; // ghép cạnh rời → polyline (đọc lại khi đồng bộ), chỉ gửi khi thật cần (NeedsSync)
+                _pendingSync = owner; // đã sửa nét trần → đồng bộ MỘT lần (mặt cắt theo); chưa sửa → không làm gì
                 _pendingNotesOnly = false;
                 HookIdle();
             }
@@ -1109,7 +1129,7 @@ namespace TPArch.Module.Project.Services
             return false;
         }
 
-        /// <summary>Vừa bấm một nét trần trên mặt bằng: polyline giật cấp / khe LED → gửi lệnh tách cạnh; khe rèm → dim ảo rộng khe (không tách).</summary>
+        /// <summary>Vừa bấm một polyline nét trần trên mặt bằng (giật cấp / khe LED / khe rèm) → phiên dim ảo. CHỈ ĐỌC — không ghi bản vẽ, không gửi lệnh.</summary>
         private void StartCeilingEdit(Document doc, ObjectId picked, string deployId, string view)
         {
             if (_pendingSync != null)
@@ -1131,17 +1151,10 @@ namespace TPArch.Module.Project.Services
                     : Is(DeployLayers.CeilingCurtain) ? CeilingEditSession.Curtain : null;
             });
 
-            if (kind == CeilingEditSession.Curtain)
+            if (kind != null)
             {
-                CeilingEditSession.Start(doc, deployId, view, kind, false, new[] { picked.Handle.Value });
-                if (ProjectRuntime.Service is ProjectService service)
-                {
-                    CeilingEditSession.Refresh(doc, service);
-                }
-            }
-            else if (kind != null)
-            {
-                EditSync.SendFollowUp(doc, ProjectCommandNames.RoomDeployCeilingEdit);
+                CeilingEditSession.Start(doc, deployId, view, kind, picked.Handle.Value);
+                CeilingEditSession.Refresh(doc, _service);
             }
         }
 

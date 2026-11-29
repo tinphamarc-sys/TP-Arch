@@ -97,6 +97,10 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   `ITempDimEditor`), Tab gõ số dời cạnh, chỉ ghép + đồng bộ khi bỏ chọn; khe rèm dim = rộng khe. Thử AutoCAD 2021 (chọn bằng LISP + gọi lệnh tách; Tab / ô số qua PostMessage +
   UI Automation): giật cấp chữ L 14 cạnh, khe LED 2 đoạn — dời cạnh, giữ qua ZOOM, Esc ghép lại đúng.
 
+- Lượt 22 (29/11, lỗi quan trọng "chọn trần rồi Esc vẫn vẽ lại, quá lag"): gốc = lệnh tách cạnh ghi bản vẽ khi chọn → Esc buộc ghép + vẽ lại cả bộ. Sửa: chọn chỉ đọc (không tách),
+  gõ số sửa đỉnh polyline, cờ `Edited` — chưa sửa thì Esc không làm gì; mặt tường đọc một lần rồi lưu; nét trần khác lấy từ danh sách nét của bộ; LISP xong → xét lại mini panel.
+  Giữa lượt, THU-NHANH của người dùng cất phần đang sửa vào stash + chuyển repo sang main — đã chuyển lại nhánh + lấy lại stash (cả phần người dùng sửa dở ở file thử).
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

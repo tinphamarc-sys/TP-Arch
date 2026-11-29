@@ -169,8 +169,23 @@ dim ảo khoảng cách so với tường và nét trần khác, có thể tab v
 4. **Cả 3 loại nét trần** (đề xuất): giật cấp (như trên); khe LED tách thành đoạn rời như giật cấp, dim từ tim khe tới nét song song gần nhất; khe rèm KHÔNG tách — dim từ nét khe
    tới mặt tường (= rộng khe), gõ số = đổi rộng khe (như ô Khe rèm trên panel).
 
+### Lượt 2 — bỏ tách cạnh vì gây lag (người dùng 29/11, tự do đề xuất)
+
+"Khi tôi click vào các đối tượng thuộc trần để sửa, tôi không sửa gì mà esc ra, tool vẫn tự động vẽ lại gây quá lag … giải quyết triệt để … có thể bỏ các nét hiện demo thừa".
+Gốc: bấm chọn chạy lệnh TÁCH (ghi bản vẽ) → Esc thấy cạnh rời → buộc ghép + VẼ LẠI CẢ BỘ (mặt bằng + mọi mặt cắt). Thay câu 1 bằng:
+
+- **Bấm chọn KHÔNG ghi gì vào bản vẽ**: polyline giữ nguyên (grip giữa cạnh của AutoCAD vẫn kéo từng cạnh), nét đứt hắt giữ nguyên; chỉ hiện dim ảo (hình tạm) + tắt nét
+  sáng cam.
+- **Gõ số trên dim = dời đỉnh của CHÍNH polyline** (lệnh nhẹ, không vẽ lại bộ); hai cạnh kề vẫn kéo dài / cắt ngắn giữ kín góc.
+- **Esc / bỏ chọn: chưa sửa gì → không làm gì**; đã sửa (gõ số, grip, MOVE…) → đồng bộ MỘT lần (mặt cắt theo) — câu 3 giữ.
+- Khung đo: mặt tường đọc nguồn bộ (nặng) MỘT lần rồi lưu theo bộ | hình (đọc lại khi dấu nguồn bộ / chỗ hình đổi); nét trần khác lấy từ danh sách nét của bộ (không quét Model).
+- Chọn bằng LISP (`sssetfirst`, công cụ chọn nhanh) cũng mở mini panel (bộ theo dõi xét lại vùng chọn khi LISP xong).
+
 ### Ghi chú code (29/11)
 
+- Lượt 2: `CeilingEditSession` giữ MỘT handle polyline + cờ `Edited`; bỏ lệnh tách (`TPA_ROOM_DEPLOY_CEILING_EDIT`); `TPA_ROOM_DEPLOY_CEILING_EDGE` sửa đỉnh polyline;
+  `ViewRenderer.CeilingEditWalls` (mặt tường, lưu `WallCache`) + `CeilingEditLines` (nét trần từ `deploy.Handles`); `RoomDeployWatcher.OnLispEnded`. AI thử AutoCAD 2021:
+  chọn → Esc không vẽ lại (handle polyline giữ nguyên); Tab gõ 300 → cạnh dời ngay, không vẽ lại; Esc → vẽ lại đúng một lần. Các dòng dưới là bản lượt 1 (tách cạnh — đã bỏ).
 - Core `CeilingEditRules` (`Project/CeilingEdit.cs`): `Explode`, `Join` (ghép đoạn rời thành chuỗi kín / mở, đỉnh = giao hai đường kề, bỏ đỉnh thẳng hàng; khe hở ≤
   `ZoneJoinGap` 1000 / `LedJoinGap` 50 mm thật), `ChainPoints`, `ShiftEdge`, `EdgeDims` (dim tới nét song song gần nhất, số = mm thật), `MoveFor`.
 - Dim ảo dùng chung: Abstractions `ITempDimEditor` (module Tường đăng ký `TempDimEditorService` → `TempDimDisplay.ShowExternal`, `TempDimInput` gọi hàm của module khác khi

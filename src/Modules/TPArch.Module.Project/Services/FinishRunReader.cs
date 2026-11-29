@@ -307,12 +307,10 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Khung dim ảo khi sửa nét trần trên hình mặt bằng <paramref name="viewKey"/> (spec deploy-components "Sửa nét trần bằng dim ảo"), toạ độ GIẤY: đích đo = các cạnh mặt
-        /// hoàn thiện tường + mọi nét trần (giật cấp / khe rèm / LED) của hình trừ <paramref name="exclude"/> (nét đang sửa); <c>Unit</c> = đơn vị giấy cho 1 mm thật (hệ số
-        /// phóng hình); <c>TextHeight</c> = cao chữ dim theo tỷ lệ bộ. Chỉ đọc.
+        /// Mặt hoàn thiện tường của phòng trên hình mặt bằng <paramref name="viewKey"/>, toạ độ GIẤY (đích dim ảo khi sửa nét trần — spec deploy-components "Sửa nét trần bằng
+        /// dim ảo"); <c>Unit</c> = đơn vị giấy cho 1 mm thật (hệ số phóng hình); <c>TextHeight</c> = cao chữ dim theo tỷ lệ bộ. Cần nguồn bộ (đọc nặng) → người gọi lưu lại. Chỉ đọc.
         /// </summary>
-        internal (List<Segment2> Targets, double Unit, double TextHeight)? CeilingEditFrame(RoomDeploy deploy, RoomDeploySource source, string viewKey, ICollection<ObjectId> exclude,
-            bool wallsOnly = false)
+        internal (List<Segment2> Walls, double Unit, double TextHeight)? CeilingEditWalls(RoomDeploy deploy, RoomDeploySource source, string viewKey)
         {
             DeployViewShift? view = deploy.ViewShifts.FirstOrDefault(v => v.Key == viewKey && v.Drawn && v.Magnify > 0);
             if (view is null)
@@ -323,24 +321,35 @@ namespace TPArch.Module.Project.Services
             var model = new Vector2(view.ModelX, view.ModelY);
             Vector2 drawn = new Vector2(view.DrawnX, view.DrawnY) + ViewDrift(deploy, view.Key);
             double k = view.Magnify;
-            Vector2 ToSheet(Vector2 m) => drawn + ((m - model) * k);
-            List<Vector2> ccwWorld = FinishRuns.CounterClockwise(source.Room.Points.ToList());
-            List<Vector2> ccwModel = ccwWorld.Select(source.ToModel).ToList();
+            List<Vector2> ccwModel = FinishRuns.CounterClockwise(source.Room.Points.ToList()).Select(source.ToModel).ToList();
             List<Vector2> finish = CeilingRules.Inset(ccwModel, RoomDeployRules.FinishInsets(source.Input, ccwModel)) ?? ccwModel;
-            List<Segment2> targets = CeilingEditRules.Explode(finish.Select(ToSheet).ToList(), true);
-            foreach (string role in wallsOnly ? Array.Empty<string>() : new[] { DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed }) // khe rèm: chỉ tới mặt tường (= rộng khe)
+            double scale = deploy.Scale > 0 ? deploy.Scale : _settings.DrawingScale;
+            return (CeilingEditRules.Explode(finish.Select(m => drawn + ((m - model) * k)).ToList(), true), k, _settings.PaperTextHeightMm * (scale > 0 ? scale : 50));
+        }
+
+        /// <summary>
+        /// Nét trần tool vẽ ở hình <paramref name="viewKey"/> (giật cấp / khe rèm / LED — lấy từ danh sách nét của bộ, KHÔNG quét Model; bỏ nét đứt hắt) trừ <paramref name="exclude"/>,
+        /// toạ độ giấy (chính toạ độ nét). Nhẹ — đọc mỗi lần bắt đầu sửa.
+        /// </summary>
+        internal List<Segment2> CeilingEditLines(RoomDeploy deploy, string viewKey, ObjectId exclude)
+        {
+            var layers = new HashSet<string>(new[] { DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed }.Select(FinishLayerName),
+                StringComparer.OrdinalIgnoreCase);
+            var result = new List<Segment2>();
+            foreach (long handle in deploy.Handles)
             {
-                foreach ((List<Vector2> points, bool closed, ObjectId id) in CurvesIn(deploy, view, FinishLayerName(role), source, ccwWorld))
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || id == exclude || id.ObjectClass.DxfName != "LWPOLYLINE"
+                    || !(_tr.GetObject(id, OpenMode.ForRead) is Polyline polyline) || !layers.Contains(polyline.Layer)
+                    || !(DeployRepresentation.Read(polyline) is DeployTag tag) || tag.SourceKind != DeployParts.CeilingPlan || tag.View != viewKey)
                 {
-                    if (!exclude.Contains(id))
-                    {
-                        targets.AddRange(CeilingEditRules.Explode(points.Select(w => ToSheet(source.ToModel(w))).ToList(), closed));
-                    }
+                    continue;
                 }
+
+                List<Vector2> points = Enumerable.Range(0, polyline.NumberOfVertices).Select(i => polyline.GetPoint2dAt(i)).Select(p => new Vector2(p.X, p.Y)).ToList();
+                result.AddRange(CeilingEditRules.Explode(points, polyline.Closed));
             }
 
-            double scale = deploy.Scale > 0 ? deploy.Scale : _settings.DrawingScale;
-            return (targets, k, _settings.PaperTextHeightMm * (scale > 0 ? scale : 50));
+            return result;
         }
 
         /// <summary>Cửa của bộ theo toạ độ thật (cắt len ở cửa đi).</summary>
