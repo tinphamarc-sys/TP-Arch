@@ -44,6 +44,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Tên block nhóm theo nhóm — vào dấu nguồn (đóng / trả block tầng → bộ vẽ lại).</summary>
         public SortedDictionary<string, string> GroupNames { get; } = new SortedDictionary<string, string>(StringComparer.Ordinal);
 
+        /// <summary>Nền đối tác (spec partner-base): thiết lập layer + dấu nội dung nét đối tác; null = phòng thường.</summary>
+        public PartnerBaseSettings? Partner { get; set; }
+
         public double ModelAngle => Grid?.Angle ?? 0;
 
         public Vector2 ToModel(Vector2 world) => Grid is null ? world : ViewRendererMath.ToLocal(world, Grid.Origin, Grid.Angle);
@@ -238,6 +241,11 @@ namespace TPArch.Module.Project.Services
                 return ObjectId.Null;
             }
 
+            if (source.Partner != null)
+            {
+                PartnerBaseReader.EnsureBlock(_tr, _db, source.Partner, _base); // nền đối tác đổi → chép lại block nền, kể cả khi bản chèn nền đã bị dời tay (giữ)
+            }
+
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
             Remember(deploy, drawing);
             deploy.SheetLayout = RoomDeployRules.SheetPlaces(drawing, deploy, origin); // khung tên đi theo hình (B6b)
@@ -270,6 +278,17 @@ namespace TPArch.Module.Project.Services
             if (source is null)
             {
                 return false;
+            }
+
+            // Nét len / phào người dùng sửa / vẽ trên mặt bằng (spec "Len / phào tùy chỉnh") → dữ liệu phòng TRƯỚC khi dựng hình; đổi → đọc lại nguồn.
+            if (!discardEdits && AdoptFinishRuns(deploy, source, write: true) && ReadDeploySource(deploy) is RoomDeploySource fresh)
+            {
+                source = fresh;
+            }
+
+            if (source.Partner != null)
+            {
+                PartnerBaseReader.EnsureBlock(_tr, _db, source.Partner, _base); // nền đối tác đổi → chép lại block nền, kể cả khi bản chèn nền đã bị dời tay (giữ)
             }
 
             // Ký hiệu mặt bằng gốc bị dời / sửa chữ → nhớ (chỗ, số trích đoạn, TÊN MẶT CẮT) TRƯỚC khi dựng hình, rồi vẽ lại ở chỗ mới (V3).
@@ -363,6 +382,7 @@ namespace TPArch.Module.Project.Services
             // Phòng đã xóa → không vẽ lại được → không báo cần (tránh gửi ⟳ lặp sau mỗi lệnh).
             return source != null && (!string.Equals(SourceHash(source) + RoomDeployRules.CutKey(deploy), deploy.SourceHash, StringComparison.Ordinal) || MarkupChanged(deploy)
                 || HasUnseenSectionEdits(deploy)
+                || AdoptFinishRuns(deploy, source, write: false) // nét len / phào trên mặt bằng bị sửa / vẽ thêm
                 || NotesDisconnected(deploy)); // chữ ghi chú bị dời → nối lại leader ngay sau lệnh (như ký hiệu trích đoạn)
         }
 
@@ -448,7 +468,9 @@ namespace TPArch.Module.Project.Services
                     }
                 }
 
-                if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind) && edited && !kept.ContainsKey(tag.Key))
+                // Nét len / phào trên mặt bằng: sửa tay đã đọc vào dữ liệu phòng (AdoptFinishRuns) → luôn vẽ lại theo dữ liệu, không giữ (không nét trùng).
+                if (!discardEdits && !(discardBorder && tag.SourceKind == RoomDeployRules.BorderSourceKind) && edited && !kept.ContainsKey(tag.Key)
+                    && tag.SourceKind != DeployParts.WallFinish && !(tag.SourceKind == DeployParts.CeilingPlan && entity is Curve)) // nét trần mặt bằng cũng vậy (chữ cao trần dời tay thì giữ)
                 {
                     kept[tag.Key] = handle;
                     continue;
@@ -661,6 +683,9 @@ namespace TPArch.Module.Project.Services
                     entry.Drawn = true;
                     entry.DrawnX = at.X;
                     entry.DrawnY = at.Y;
+                    entry.ModelX = view.ModelOrigin.X;
+                    entry.ModelY = view.ModelOrigin.Y;
+                    entry.Magnify = view.Magnify > 0 ? view.Magnify : 1;
                     if (!ReferenceEquals(view, drawing.Views[0]))
                     {
                         // Tool chỉ tự xếp lúc hình xuất hiện lần đầu; sau đó hình ở yên chỗ đó (AGENTS.md mục 29) — đổi tỷ lệ / cỡ hình khác không kéo nó đi.
@@ -768,7 +793,7 @@ namespace TPArch.Module.Project.Services
             {
                 DeployPolyline captured = polyline;
                 string itemKey = polyline.Source.Kind == RoomDeployRules.BorderSourceKind ? $"{key}/B" : $"{key}/P/{index++}"; // viền: khóa cố định (không theo thứ tự)
-                Put(itemKey, polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale), captured));
+                Put(itemKey, polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale, captured.LayerRole), captured));
             }
 
             if (view.Frame != null)
@@ -1423,7 +1448,7 @@ namespace TPArch.Module.Project.Services
         private Entity Stroke(BlockTableRecord space, Entity entity, DeployStroke kind, double scale, string? role = null)
         {
             Append(space, entity, DeployLayer(role ?? kind.ToString()));
-            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3)
+            if (kind == DeployStroke.Hidden || kind == DeployStroke.Axis || kind == DeployStroke.Frame || role == DeployLayers.CeilingLed) // Frame: nét đứt bao phòng trên mặt bằng gốc (V3); khe LED nét đứt theo layer
             {
                 entity.LinetypeScale = Math.Max(1, scale * 0.5);
             }
@@ -1488,17 +1513,14 @@ namespace TPArch.Module.Project.Services
                 curve.Plinegen = true; // mẫu nét chạy liền qua đỉnh / cung bo góc
             }
 
-            if (line.Layer.Length > 0)
+            // Layer mặc định = layer viền của bảng ⚙ Tiêu chuẩn (đã gán ở Stroke — người dùng 28/11: "lấy layer trong bảng thiết lập làm mặc định nét đứt bao phòng"). Tên cũ
+            // "TPA_TK_VIEN" (mặc định trước đây, còn nhớ trên máy) = mặc định. Layer đã chọn mà bản vẽ không có (kiểu nhớ từ bản vẽ khác) → giữ layer theo bảng, không báo.
+            if (line.Layer.Length > 0 && !string.Equals(line.Layer, DeployFrameSettings.DefaultLayer, StringComparison.OrdinalIgnoreCase))
             {
-                // Chỉ layer CÓ trong bản vẽ (kiểu chung nhớ trên máy có thể mang tên layer của bản vẽ khác) — không có → giữ layer viền, không tự tạo layer nét liền.
                 var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
                 if (layers.Has(line.Layer) && !layers[line.Layer].IsErased)
                 {
                     entity.LayerId = layers[line.Layer];
-                }
-                else
-                {
-                    Warnings.Add($"Nét đứt bao phòng: bản vẽ không có layer \"{line.Layer}\" — dùng layer viền mặc định.");
                 }
             }
 
@@ -1678,6 +1700,11 @@ namespace TPArch.Module.Project.Services
             Vector2 label = source.ToModel(world.Label);
             model.LabelX = label.X;
             model.LabelY = label.Y;
+            model.SkirtingRuns = world.SkirtingRuns?.Select(r => r.Map(source.ToModel)).ToList();
+            model.CorniceRuns = world.CorniceRuns?.Select(r => r.Map(source.ToModel)).ToList();
+            model.CurtainRuns = world.CurtainRuns?.Select(r => r.Map(source.ToModel)).ToList(); // trần nâng cao (29/11): toạ độ phòng → toạ độ lưới của bộ
+            model.CeilingZones = world.CeilingZones?.Select(z => z.Map(source.ToModel)).ToList();
+            model.LedLines = world.LedLines?.Select(l => l.Map(source.ToModel)).ToList();
 
             List<Vector2> boundary = world.Points.ToList();
             double reach = 3000;
@@ -1686,6 +1713,13 @@ namespace TPArch.Module.Project.Services
             double minY = boundary.Min(p => p.Y) - reach;
             double maxY = boundary.Max(p => p.Y) + reach;
             List<Wall> allWalls = ReadWorldWalls();
+            var outlineWalls = new List<Wall>();
+            var partnerColumns = new List<SectionSolid>();
+            if (deploy.PartnerBase)
+            {
+                allWalls.AddRange(PartnerWalls(source, world, outlineWalls, partnerColumns)); // nền đối tác: tường ngầm suy từ biên phòng + nét đối tác (không vẽ lên nền)
+            }
+
             // Xét cả ĐOẠN tường, không chỉ đỉnh (ảnh thử 27/11: tường bao dài chạy sát phòng nhưng đỉnh ở góc nhà bị bỏ → nét đứt cắt vào tường, mặt cắt thiếu tường).
             List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && Polyline2.TouchesBox(w.Points, w.Closed, new Vector2(minX, minY), new Vector2(maxX, maxY))).ToList();
             List<DoorType> doorTypes = ReadDoorTypes();
@@ -1708,7 +1742,8 @@ namespace TPArch.Module.Project.Services
             source.Input = new RoomDeployInput
             {
                 Room = model,
-                Solids = LocalSolids(useGrids: grid != null, out _),
+                Solids = LocalSolids(useGrids: grid != null, out _).Concat(partnerColumns.Select(c => grid is null ? c
+                    : new SectionSolid(c.Kind, c.Footprint.Select(source.ToModel).ToList(), c.Bottom, c.Top).From(c.SourceKind, c.SourceId))).ToList(),
                 Openings = openings,
                 Walls = modelWalls,
                 Furniture = ReadFurniture(source, minX, minY, maxX, maxY),
@@ -1722,13 +1757,99 @@ namespace TPArch.Module.Project.Services
                 LevelName = level?.Name ?? string.Empty,
                 UpperLevelName = level is null ? string.Empty : ProjectRules.Above(_project, level)?.Name ?? string.Empty,
                 GroupBlocks = source.GroupBlocks.Keys.ToList(),
+                PartnerBase = source.Partner != null,
+                OutlineWalls = outlineWalls.Select(w =>
+                {
+                    Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(w));
+                    if (grid != null)
+                    {
+                        WallTransform.Apply(copy, source.ToModel, mirrored: false);
+                    }
+
+                    return copy;
+                }).ToList(),
                 MarkupScale = _settings.DrawingScale > 0 ? _settings.DrawingScale : 100, // = RoomDeployMarkupRenderer.MarkupScale (nét đứt mặt bằng gốc)
                 ElevItem = DrawingElevItemOrShared(deploy.Markup), // ký hiệu hướng nhìn giống mặt bằng gốc, hoặc mẫu riêng "Chỉ bản vẽ này" (24/11)
             };
 
             source.TemplateList = ViewTemplateStore.Read(_tr, _db, out _);
             source.Templates = source.TemplateList.Select(t => (t.Id, t.Name)).ToList();
+            source.Input.CeilingPlanIds = source.TemplateList.Where(t => t.Overlay == ViewOverlays.Ceiling).Select(t => t.Id).ToList(); // mặt bằng trần: nét trần luôn hiện
             return source;
+        }
+
+        /// <summary>
+        /// Nền đối tác (27/11): đọc nét đối tác (layer đã chỉ) → tường ngầm mỗi cạnh biên phòng, bề dày đo từ nét song song; cao theo tầng của phòng. Ghi thiết lập + dấu
+        /// nội dung vào <paramref name="source"/> (dấu vào dấu nguồn — đối tác sửa nét → bộ vẽ lại).
+        /// </summary>
+        private List<Wall> PartnerWalls(RoomDeploySource source, Room world, List<Wall> outline, List<SectionSolid> columns)
+        {
+            PartnerBaseSettings settings = PartnerBaseStore.Read(_tr, _db);
+            PartnerBaseReader scan = PartnerBaseReader.Scan(_tr, _db, settings);
+            source.Partner = settings;
+            (Vector2 lo, Vector2 hi) = (new Vector2(world.Points.Min(p => p.X) - 3000, world.Points.Min(p => p.Y) - 3000),
+                new Vector2(world.Points.Max(p => p.X) + 3000, world.Points.Max(p => p.Y) + 3000));
+            source.GroupNames[GroupBlockGroups.PartnerBase] = "nen:" + scan.HashIn(lo, hi) // chỉ nét quanh phòng: đối tác sửa phòng khác không vẽ lại bộ này
+                + "|" + JsonCodec.Serialize(settings.OpeningTypes) // sửa mẫu cửa → bộ vẽ lại
+                + "|" + JsonCodec.Serialize(settings.OpeningOverrides) + "|" + JsonCodec.Serialize(settings.ManualOpenings); // sửa riêng / ô bấm 2 mép (đợt 2b)
+            BuildingLevel? level = _project.Levels.FirstOrDefault(l => l.Id == world.LevelId);
+            double bottom = level?.Elevation ?? world.LevelElevation;
+            double height = level is null ? 3000 : ProjectRules.WallHeight(_project, level) ?? ProjectRules.ToLevelSettings(_project, level).UpperSlabElevation - bottom;
+            // Cạnh dọc mặt cột (gờ cột) cũng là mặt tường — xét cả đường bao cột. Bề dày tường (dim, mặt cắt) = chuỗi nét tường; đường bao = chuỗi cả nét cột (bao trọn cột — 27/11).
+            List<Segment2> faces = scan.Outline.Walls.Concat(scan.Outline.Columns.SelectMany(c => Polyline2.Segments(c, true))).ToList();
+            List<Wall> walls = PartnerRooms.Walls(world.Id, world.Points, faces, settings.FallbackThickness, world.LevelId ?? string.Empty);
+            foreach (Wall wall in walls)
+            {
+                var a = new Vector2(wall.Path[0].X, wall.Path[0].Y);
+                var b = new Vector2(wall.Path[1].X, wall.Path[1].Y);
+                if (PartnerRooms.Thickness(a, b, scan.Outline.Walls) is double core)
+                {
+                    wall.Thickness = core; // mặt cột nhô không làm tường dày lên
+                }
+            }
+
+            outline.AddRange(PartnerRooms.OutlineWalls(walls, faces));
+
+            // Cột của đối tác (layer cột đã chỉ) quanh phòng = KHỐI CỘT như cột mô hình (28/11 — "mất hatch cột"; tận dụng đường cột có sẵn): mặt bằng phòng hatch bê tông + nét cắt,
+            // mặt cắt cắt / thấy cột. Toạ độ thật; ReadDeploySource đổi sang toạ độ mô hình như khối khác.
+            double columnTop = level is null ? bottom + height : ProjectRules.Above(_project, level)?.Elevation ?? bottom + height;
+            int index = 0;
+            foreach (List<Vector2> column in scan.Outline.Columns.Where(c => c != null && c.Count >= 3))
+            {
+                if (column.All(p => p.X < lo.X || p.X > hi.X || p.Y < lo.Y || p.Y > hi.Y))
+                {
+                    continue;
+                }
+
+                columns.Add(new SectionSolid(SolidKinds.Column, column.ToList(), bottom, columnTop).From(SolidKinds.Column, "nen:col:" + (index++).ToString(CultureInfo.InvariantCulture)));
+            }
+
+            // Vật liệu / hatch theo KIỂU TƯỜNG của bảng triển khai (như phòng nháp dựng tường thật — người dùng 28/11: "tận dụng những gì đã làm trước đó"); kiểu chưa có vật
+            // liệu → tường gạch dùng sẵn (PartnerRooms.Walls). Bề dày vẫn đo từ nét đối tác.
+            List<WallType> types = ReadWallTypes();
+            // Kiểu tường chọn ở mini panel Tường nền (C1c, lưu trong bản vẽ) → kiểu của bảng triển khai → kiểu đầu.
+            string typeId = settings.WallTypeId.Length > 0 && types.Any(t => t.Id == settings.WallTypeId)
+                ? settings.WallTypeId
+                : TPArch.UI.State.ToolState.GetString("deploy.wallType", string.Empty);
+            WallType? type = types.FirstOrDefault(t => t.Id == typeId) ?? types.FirstOrDefault();
+            foreach (Wall wall in walls)
+            {
+                wall.BaseElevation = bottom;
+                wall.Height = height;
+                wall.HeightMode = WallHeightMode.Manual;
+                if (type != null && type.MaterialId.Length > 0)
+                {
+                    wall.MaterialId = type.MaterialId;
+                    wall.Hatch = type.Hatch;
+                }
+            }
+
+            source.GroupNames[GroupBlockGroups.PartnerBase] += "|" + (type?.Id ?? string.Empty) + ":" + (type?.MaterialId ?? string.Empty) + ":" + (type?.Hatch ?? true);
+            source.GroupNames[GroupBlockGroups.PartnerFurniture] = source.GroupNames[GroupBlockGroups.PartnerBase];
+
+            // Đợt 2: ô cửa = khe tường bắc cầu trên cạnh phòng; loại / cao / bậu theo mẫu block đã hỏi (mẫu chưa hỏi → cửa đi mặc định).
+            PartnerRooms.PlaceOpenings(walls, scan.Outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            return walls;
         }
 
         /// <summary>Block nhóm của tầng phòng trên lưới <paramref name="gridHandle"/> (ADR-0022 B4); đang mở sửa → bản chụp (nếu còn).</summary>
@@ -1764,7 +1885,18 @@ namespace TPArch.Module.Project.Services
         /// </summary>
         private Entity? GroupInsert(BlockTableRecord space, RoomViewDrawing view, string group, Vector2 o, RoomDeploySource source, double scale)
         {
-            if (view.Clip is null || !source.GroupBlocks.TryGetValue(group, out ObjectId blockId) || blockId.IsErased)
+            ObjectId blockId = ObjectId.Null;
+            if ((group == GroupBlockGroups.PartnerBase || group == GroupBlockGroups.PartnerFurniture) && source.Partner != null)
+            {
+                (ObjectId walls, ObjectId furniture) = PartnerBaseReader.EnsureBlocks(_tr, _db, source.Partner, _base); // nét đối tác chép, layer chuẩn (câu 7); 2 block (C1a)
+                blockId = group == GroupBlockGroups.PartnerBase ? walls : furniture;
+            }
+            else if (source.GroupBlocks.TryGetValue(group, out ObjectId groupId))
+            {
+                blockId = groupId;
+            }
+
+            if (view.Clip is null || blockId.IsNull || blockId.IsErased)
             {
                 return null;
             }
@@ -1940,7 +2072,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711"); // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911|ceil2911b"); // 29/11 (ceil2911b): khung xương theo profile, dây LED trong máng, bỏ nét thấy trùng máng. 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
@@ -1966,6 +2098,10 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>Phòng (toạ độ thật) đã có mặt tường sát biên chưa — polyline mới chưa có tường → bảng hỏi dựng tường bao.</summary>
         internal bool HasWallsAround(Room room) => WallMargin(room, ReadWorldWalls(), out bool found) > 0 && found;
+
+        /// <summary>Tầng <paramref name="levelId"/> có tường tool nào không (rỗng = mọi tầng) — không có → bấm phòng dò trên nét đối tác (27/11).</summary>
+        internal bool AnyToolWalls(string? levelId) =>
+            ReadWorldWalls().Any(w => string.IsNullOrEmpty(levelId) || string.IsNullOrEmpty(w.LevelId) || w.LevelId == levelId);
 
         /// <summary>Bề dày tường dày nhất có mặt tường sát biên phòng (≤ 30 mm); không có → 200.</summary>
         private static double WallMargin(Room room, IEnumerable<Wall> walls) => WallMargin(room, walls, out _);

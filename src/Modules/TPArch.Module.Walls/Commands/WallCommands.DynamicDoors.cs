@@ -129,13 +129,13 @@ namespace TPArch.Module.Walls.Commands
                     AllowNone = true,
                     AppendKeywordsToMessage = true,
                 };
-                options.Keywords.Add(MapOk, "Dongy", "Đồng ý");
-                options.Keywords.Add(MapWidth, "Rong", "Rộng");
-                options.Keywords.Add(MapAngle, "Gocmo", "Góc mở");
-                options.Keywords.Add(MapHinge, "Banle", "Bản lề");
-                options.Keywords.Add(MapSwing, "Huongmo", "Hướng mở");
-                options.Keywords.Add(MapName, "Ten", "Tên");
-                options.Keywords.Add(MapSize, "Kichthuoc", "Kích thước");
+                options.Keywords.AddKey(MapOk, "D", "Đồng ý");
+                options.Keywords.AddKey(MapWidth, "R", "Rộng");
+                options.Keywords.AddKey(MapAngle, "G", "Góc mở");
+                options.Keywords.AddKey(MapHinge, "B", "Bản lề");
+                options.Keywords.AddKey(MapSwing, "H", "Hướng mở");
+                options.Keywords.AddKey(MapName, "T", "Tên");
+                options.Keywords.AddKey(MapSize, "K", "Kích thước");
                 options.Keywords.Default = MapOk;
                 PromptResult choice = ed.GetKeywords(options);
                 if (choice.Status == PromptStatus.None || (choice.Status == PromptStatus.OK && choice.StringResult == MapOk))

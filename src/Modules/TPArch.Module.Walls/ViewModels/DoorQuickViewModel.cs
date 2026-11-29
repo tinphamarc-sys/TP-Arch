@@ -54,6 +54,8 @@ namespace TPArch.Module.Walls.ViewModels
         private string _info = string.Empty;
         private bool _showJambCoat;
         private bool _jambCoat = true;
+        private bool _lintelTop = true;
+        private bool _lintelBottom;
 
         public DoorQuickViewModel()
         {
@@ -135,6 +137,32 @@ namespace TPArch.Module.Walls.ViewModels
             }
         }
 
+        /// <summary>Đà lanh tô trên cửa (cao / gối chung thiết lập lanh tô của bản vẽ).</summary>
+        public bool LintelTop
+        {
+            get => _lintelTop;
+            set
+            {
+                if (SetProperty(ref _lintelTop, value))
+                {
+                    Raise(new DoorQuickPatch { LintelTop = value });
+                }
+            }
+        }
+
+        /// <summary>Đà lanh tô dưới bậu (cửa sổ mặc định có).</summary>
+        public bool LintelBottom
+        {
+            get => _lintelBottom;
+            set
+            {
+                if (SetProperty(ref _lintelBottom, value))
+                {
+                    Raise(new DoorQuickPatch { LintelBottom = value });
+                }
+            }
+        }
+
         public ICommand FlipHingeCommand { get; }
 
         public ICommand FlipSwingCommand { get; }
@@ -145,7 +173,7 @@ namespace TPArch.Module.Walls.ViewModels
 
         public ICommand TypesCommand { get; }
 
-        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true)
+        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true, bool lintelTop = true, bool lintelBottom = false)
         {
             _loading = true;
             try
@@ -153,6 +181,8 @@ namespace TPArch.Module.Walls.ViewModels
                 IsEdit = isEdit;
                 ShowJambCoat = isEdit && showJambCoat;
                 JambCoat = jambCoat;
+                LintelTop = lintelTop;
+                LintelBottom = lintelBottom;
                 List<DoorType> list = types.ToList();
                 if (!Types.Select(t => t.Id + "|" + t.Detail).SequenceEqual(list.Select(t => t.Id + "|" + t.SizeText + (t.Description.Length > 0 ? " · " + t.Description : string.Empty)))
                     || Types.Count == 0)

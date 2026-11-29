@@ -109,6 +109,13 @@ namespace TPArch.Core.Tests.Project
 
         private static bool Near(double a, double b, double tol = 1) => Math.Abs(a - b) <= tol;
 
+        /// <summary>Nét cửa (layer cửa) của hình: nét rời + từng đoạn của polyline cửa (28/11 — ô / khung / cánh là polyline liền mạch).</summary>
+        private static List<(Segment2 Line, DeployStroke Kind)> DoorSegments(RoomViewDrawing view, string? openingId = null) =>
+            view.Lines.Where(l => l.Source.Kind == "opening" && l.Role == DeployLayers.Door && (openingId is null || l.Source.Id == openingId)).Select(l => (l.Line, l.Kind))
+                .Concat(view.Polylines.Where(p => p.Source.Kind == "opening" && p.Role == DeployLayers.Door && (openingId is null || p.Source.Id == openingId))
+                    .SelectMany(p => Polyline2.Segments(p.Points, p.Closed).Select(s => (s, p.Kind))))
+                .ToList();
+
         [Fact]
         public void Rectangle_Room_Gets_Plan_And_Four_Wall_Sections_With_New_Titles()
         {
@@ -150,21 +157,174 @@ namespace TPArch.Core.Tests.Project
             // Sàn kết cấu dưới: BTCT 120 từ SSL (−50) xuống.
             Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && Near(h.Outer.Max(p => p.Y), -50) && Near(h.Outer.Min(p => p.Y), -170));
             // Lớp hoàn thiện: gạch 10 (0 … −10) + vữa 40 (−10 … −50), trong lòng phòng — chỉ nét, không hatch (24/11).
-            Assert.Contains(a.Lines, l => l.Source.Kind == "room" && Near(l.Line.Start.Y, -10, 1e-6) && Near(l.Line.End.Y, -10, 1e-6));
-            Assert.Contains(a.Lines, l => l.Source.Kind == "room" && Near(l.Line.Start.Y, -50, 1e-6) && Near(l.Line.End.Y, -50, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Floor && Near(l.Line.Start.Y, -10, 1e-6) && Near(l.Line.End.Y, -10, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Floor && Near(l.Line.Start.Y, -50, 1e-6) && Near(l.Line.End.Y, -50, 1e-6));
             Assert.DoesNotContain(a.Hatches, h => h.MaterialId == ConstructionMaterials.Tile || h.MaterialId == ConstructionMaterials.Screed || h.MaterialId == ConstructionMaterials.Gypsum);
             // Trần thạch cao 9 từ 2800 lên → nét khung xương cách mặt trên tấm 30 → hatch ty treo (ANSI31 xoay 45°) tới đáy sàn trên 3300 − 120.
-            Assert.Contains(a.Lines, l => l.Source.Kind == "room" && Near(l.Line.Start.Y, 2809, 1e-6) && Near(l.Line.End.Y, 2809, 1e-6));
-            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Thin && Near(l.Line.Start.Y, 2839, 1e-6) && Near(l.Line.End.Y, 2839, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Ceiling && Near(l.Line.Start.Y, 2809, 1e-6) && Near(l.Line.End.Y, 2809, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Kind == DeployStroke.Thin && Near(l.Line.Start.Y, 2839, 1e-6) && Near(l.Line.End.Y, 2839, 1e-6));
             DeployHatch hangers = a.Hatches.Single(h => h.MaterialId == RoomDeployRules.HangerHatchId);
             Assert.Equal("ANSI31", hangers.Pattern);
             Assert.Equal(Math.PI / 4, hangers.Angle, 9);
             Assert.Equal(2839, hangers.Outer.Min(p => p.Y), 6);
             Assert.Equal(3180, hangers.Outer.Max(p => p.Y), 6);
             // Sàn kết cấu: nét lên layer sàn (bảng ⚙ Tiêu chuẩn).
-            Assert.Contains(a.Lines, l => l.Role == DeployLayers.Slab && Near(l.Line.Start.Y, 3300, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Role == DeployLayers.Slab && Near(l.Line.Start.Y, 3300, 1e-6));
             Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && Near(h.Outer.Max(p => p.Y), 3300) && Near(h.Outer.Min(p => p.Y), 3180));
-            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Cut && Near(l.Line.Start.Y, 0, 1e-6) && Near(l.Line.End.Y, 0, 1e-6) && Near(l.Line.Length, 4000));
+            Assert.Contains(a.Strokes(), l => l.Kind == DeployStroke.Cut && Near(l.Line.Start.Y, 0, 1e-6) && Near(l.Line.End.Y, 0, 1e-6) && Near(l.Line.Length, 4000));
+            // Mỗi cấu kiện một nguồn (spec deploy-components C1b): ty treo thuộc trần; sàn kết cấu chưa có trong mô hình = nguồn sàn của phòng.
+            Assert.Equal(DeployParts.Ceiling, hangers.Source.Kind);
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.Source.Kind == DeployParts.Slab && h.Source.Id == input.Room.Id);
+        }
+
+        [Fact]
+        public void Plan_Shows_Editable_Skirting_Polyline_Only_When_Turned_On()
+        {
+            // Spec "Len / phào tùy chỉnh" câu 2–3: mặc định ẩn; bật ở panel viền → polyline liền trên layer len, cắt ở cửa đi.
+            RoomDeployInput input = Box();
+            input.Room.SkirtingHeight = 100;
+            var deploy = new RoomDeploy { AutoScale = false };
+            RoomViewDrawing plan = RoomDeployRules.Build(input, deploy).Views[0];
+            Assert.DoesNotContain(plan.Polylines, p => p.Role == DeployLayers.Skirting);
+
+            Assert.True(deploy.SetPartHidden(RoomDeployRules.PlanViewKey, RoomDeployRules.SkirtingLinePart, true)); // có trong danh sách = đang hiện
+            Assert.True(deploy.PartShown(RoomDeployRules.PlanViewKey, RoomDeployRules.SkirtingLinePart));
+            plan = RoomDeployRules.Build(input, deploy).Views[0];
+            List<DeployPolyline> skirting = plan.Polylines.Where(p => p.Role == DeployLayers.Skirting).ToList();
+            Assert.NotEmpty(skirting);
+            Assert.All(skirting, p => Assert.Equal(DeployParts.WallFinish, p.Source.Kind));
+            Assert.DoesNotContain(plan.Polylines, p => p.Role == DeployLayers.Cornice); // phào chưa bật / cao 0
+
+            input.PartnerBase = true; // mặt bằng nền đối tác (block nền XCLIP) cũng có nét len
+            Assert.Contains(RoomDeployRules.Build(input, deploy).Views[0].Polylines, p => p.Role == DeployLayers.Skirting);
+        }
+
+        [Fact]
+        public void Section_Skirting_Follows_Room_Runs()
+        {
+            // Len chỉ còn một đoạn trên mặt tường thấy (người dùng cắt ngắn trên mặt bằng) → nét len mặt cắt chỉ ở đoạn đó; không đoạn nào → không nét len.
+            RoomDeployInput input = Box();
+            input.Room.SkirtingHeight = 100;
+            List<DeployLine> Skirting(RoomViewDrawing v) => v.Lines.Where(l => l.Role == DeployLayers.Skirting).ToList();
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            double full = Skirting(a).Sum(l => l.Line.Length);
+            Assert.True(full > 0);
+
+            input.Room.SkirtingRuns = new List<RoomRun>();
+            a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            Assert.Empty(Skirting(a));
+        }
+
+        [Fact]
+        public void Ceiling_Plan_Shows_Ceiling_Lines_And_Heights_By_Default_Other_Plans_Hidden()
+        {
+            // Spec "Trần nâng cao" câu 5: mặt bằng trần luôn hiện polyline giật cấp / khe + chữ cao trần; mặt bằng phòng mặc định ẩn, bật bằng mắt "Nét trần".
+            RoomDeployInput input = Box();
+            input.Room.CeilingZones = new List<CeilingZone> { CeilingRules.NewZone(input.Room)! };
+            input.Room.LedLines = new List<CeilingLine> { new CeilingLine(new[] { new Vector2(1000, 1500), new Vector2(3000, 1500) }) };
+            input.CeilingPlanIds.Add("tpl-tr");
+            var deploy = new RoomDeploy { AutoScale = false };
+            deploy.PlanTemplateIds.Add("tpl-tr");
+            var templates = new List<(string Id, string Name)> { ("tpl-tr", "Mặt bằng trần") };
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy, templates);
+            RoomViewDrawing plan = drawing.Views.Single(v => v.Key == RoomDeployRules.PlanViewKey);
+            RoomViewDrawing ceilingPlan = drawing.Views.Single(v => v.Key == "tpl-tr");
+            Assert.DoesNotContain(plan.Polylines, p => p.Source.Kind == DeployParts.CeilingPlan);
+            DeployPolyline step = Assert.Single(ceilingPlan.Polylines, p => p.Role == DeployLayers.CeilingStep);
+            Assert.True(step.Closed);
+            Assert.Contains(ceilingPlan.Polylines, p => p.Role == DeployLayers.CeilingLed && !p.Closed);
+            Assert.Contains(ceilingPlan.Polylines, p => p.Source.Kind == DeployParts.CeilingPlan && p.Kind == DeployStroke.Hidden); // dải LED trong gờ hắt
+            Assert.Contains(ceilingPlan.Texts, x => x.Text == "+2.900"); // vùng giữa cao +100
+            Assert.Contains(ceilingPlan.Texts, x => x.Text == "+2.800"); // phần rìa
+
+            Assert.True(deploy.SetPartHidden(RoomDeployRules.PlanViewKey, RoomDeployRules.CeilingLinePart, true)); // bật trên mặt bằng phòng
+            Assert.True(deploy.SetPartHidden("tpl-tr", RoomDeployRules.CeilingLinePart, true)); // ẩn trên mặt bằng trần
+            drawing = RoomDeployRules.Build(input, deploy, templates);
+            Assert.Contains(drawing.Views.Single(v => v.Key == RoomDeployRules.PlanViewKey).Polylines, p => p.Role == DeployLayers.CeilingStep);
+            Assert.DoesNotContain(drawing.Views.Single(v => v.Key == "tpl-tr").Polylines, p => p.Source.Kind == DeployParts.CeilingPlan);
+        }
+
+        [Fact]
+        public void Section_Follows_Ceiling_Steps_With_Boards_Cove_And_Detail_Dim()
+        {
+            // Giật cấp lùi 600, giữa cao +100 (2900), có hắt: mặt cắt có tấm trần ở 2800 và 2900, tấm đứng ở mép, gờ hắt; dim chi tiết tới 2900.
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+            input.Room.CeilingZones = new List<CeilingZone> { CeilingRules.NewZone(input.Room)! };
+
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+
+            List<DeployPolyline> boards = a.Polylines.Where(p => p.Source.Kind == DeployParts.Ceiling && p.Closed).ToList();
+            Assert.Contains(boards, p => Near(p.Points.Min(q => q.Y), 2800, 1e-6));
+            Assert.Contains(boards, p => Near(p.Points.Min(q => q.Y), 2900, 1e-6) && p.Points.Max(q => q.X) - p.Points.Min(q => q.X) > 2000);
+            Assert.True(boards.Count(p => p.Points.Max(q => q.Y) - p.Points.Min(q => q.Y) > 50) >= 4); // 2 tấm đứng + 2 gờ hắt
+            Assert.Contains(a.Dims.Where(d => d.Vertical), d => Near(d.A.Y, 2900, 1e-6) || Near(d.B.Y, 2900, 1e-6));
+            Assert.Contains(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId && h.Outer.Min(q => q.Y) > 2900); // ty treo trên cấp cao
+
+            // Ảnh thử 29/11: khung xương = MỘT polyline chạy theo cả profile (đi đứng sau tấm đứng), dây LED trong máng (layer thiết bị điện), không nét thấy trùng tấm máng.
+            DeployPolyline frame = Assert.Single(a.Polylines, p => p.Source.Kind == DeployParts.Ceiling && !p.Closed && p.Kind == DeployStroke.Thin);
+            Assert.Contains(frame.Points, q => Near(q.Y, 2800 + 9 + 30, 1e-6));
+            Assert.Contains(frame.Points, q => Near(q.Y, 2900 + 9 + 30, 1e-6));
+            Assert.Equal(2, a.Polylines.Count(p => p.Role == DeployLayers.Elec && p.Closed));
+            List<DeployPolyline> shelves = boards.Where(p => Near(p.Points.Min(q => q.Y), 2800, 1e-6) && p.Points.Max(q => q.X) - p.Points.Min(q => q.X) < 300).ToList();
+            Assert.NotEmpty(shelves);
+            Assert.DoesNotContain(a.Strokes(), l => l.Kind == DeployStroke.Visible && Near(l.Line.Start.Y, 2800, 1e-6) && Near(l.Line.End.Y, 2800, 1e-6)
+                && shelves.Any(s => Math.Max(l.Line.Start.X, l.Line.End.X) > s.Points.Min(q => q.X) + 1 && Math.Min(l.Line.Start.X, l.Line.End.X) < s.Points.Max(q => q.X) - 1));
+
+            input.Room.CeilingZones = null;
+            a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            Assert.DoesNotContain(a.Polylines, p => p.Source.Kind == DeployParts.Ceiling && Near(p.Points.Min(q => q.Y), 2900, 1e-6)); // trần phẳng như cũ
+        }
+
+        [Fact]
+        public void Ceiling_Frame_Segments_Step_Behind_Boards_Toward_Lower_Side()
+        {
+            // Hốc khe rèm (cao) sát tường trái, trần phòng giữa, vùng giật cấp cao bên phải: chỗ gãy lệch 30 về phía thấp.
+            List<(double X0, double X1, double Y)> frames = RoomDeployRules.CeilingFrameSegments(new[]
+            {
+                (0.0, 200.0, 2950.0), (200.0, 600.0, 2800.0), (600.0, 1000.0, 2800.0), (1000.0, 3000.0, 2900.0),
+            }, 39, 30);
+
+            Assert.Equal(3, frames.Count); // hai khoảng cùng cao gộp
+            Assert.Equal((0.0, 230.0, 2989.0), frames[0]);
+            Assert.Equal((230.0, 970.0, 2839.0), frames[1]);
+            Assert.Equal((970.0, 3000.0, 2939.0), frames[2]);
+            Assert.Empty(RoomDeployRules.CeilingFrameSegments(Array.Empty<(double, double, double)>(), 39, 30));
+        }
+
+        [Fact]
+        public void Section_No_Ceiling_Draws_No_Ceiling_And_Seen_Lines_Reach_Slab()
+        {
+            // Ảnh thử 28/11: "Không trần" → mất tấm trần / ty treo, nhưng nét thấy dừng lơ lửng ở cao trần → nay lên tới đáy sàn trên (3300 − 120).
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+            input.Room.CorniceHeight = 80;
+            input.Room.NoCeiling = true;
+
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+
+            Assert.DoesNotContain(a.Strokes(), l => l.Source.Kind == DeployParts.Ceiling);
+            Assert.DoesNotContain(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId);
+            Assert.DoesNotContain(a.Strokes(), l => l.Source.Kind == DeployParts.WallFinish && Near(l.Line.Start.Y, 2720, 1e-6)); // không phào
+            List<DeployLine> seen = a.Strokes().Where(l => l.Kind == DeployStroke.Visible && Near(l.Line.Start.X, l.Line.End.X, 1e-6)).ToList();
+            Assert.DoesNotContain(seen, l => Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2800, 1e-6));
+            Assert.DoesNotContain(a.Dims.Where(d => d.Vertical), d => Near(d.A.Y, 2800, 1e-6) || Near(d.B.Y, 2800, 1e-6)); // không dim tới cao trần
+        }
+
+        [Fact]
+        public void Section_Hide_Hangers_Drops_Frame_Line_And_Hanger_Hatch()
+        {
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+
+            var deploy = new RoomDeploy { AutoScale = false };
+            Assert.True(deploy.SetPartHidden("A", RoomDeployRules.HangerPart, true)); // ẩn riêng hình A
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, deploy), "A");
+
+            Assert.DoesNotContain(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId);
+            Assert.DoesNotContain(a.Strokes(), l => Near(l.Line.Start.Y, 2839, 1e-6) && Near(l.Line.End.Y, 2839, 1e-6));
+            Assert.Contains(a.Strokes(), l => l.Source.Kind == DeployParts.Ceiling && Near(l.Line.Start.Y, 2809, 1e-6)); // tấm trần vẫn vẽ
         }
 
         [Fact]
@@ -174,7 +334,7 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
 
             // Hai tường bên bị cắt: nét cắt đứng dày 200, gắn mã tường.
-            List<DeployLine> verticalCuts = a.Lines.Where(l => l.Kind == DeployStroke.Cut && Near(l.Line.Start.X, l.Line.End.X, 1e-6) && l.Source.Kind == SolidKinds.Wall).ToList();
+            List<DeployLine> verticalCuts = a.Strokes().Where(l => l.Kind == DeployStroke.Cut && Near(l.Line.Start.X, l.Line.End.X, 1e-6) && l.Source.Kind == SolidKinds.Wall).ToList();
             Assert.True(verticalCuts.Count >= 4);
             Assert.Contains(input.Walls, w => verticalCuts.Any(l => l.Source.Id == w.Id));
         }
@@ -296,7 +456,7 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(new[] { "900", "1500", "500", "700" }, holeSide.Select(d => d.Text).ToArray());
             Assert.Equal(3600, holeSide.Sum(d => System.Math.Abs(d.B.Y - d.A.Y)), 6);
             string holeId = input.Walls[1].Openings[0].Id;
-            Assert.DoesNotContain(view.Lines, l => l.Source.Kind == "opening" && l.Source.Id == holeId && l.Role == DeployLayers.Door); // không khung / cánh trong lỗ
+            Assert.Empty(DoorSegments(view, holeId)); // không khung / cánh trong lỗ
             Assert.True(view.Lines.Count(l => l.Kind == DeployStroke.Visible && Near(System.Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6)
                 && Near(System.Math.Max(l.Line.Start.Y, l.Line.End.Y), 2400, 1e-6)) >= 2); // nét má lỗ hai mặt tường
         }
@@ -313,7 +473,7 @@ namespace TPArch.Core.Tests.Project
             List<RoomViewDrawing> sections = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).ToList();
             Assert.NotEmpty(sections);
 
-            IEnumerable<DeploySource> sources = sections.SelectMany(v => v.Lines.Select(l => l.Source).Concat(v.Hatches.Select(h => h.Source))).ToList();
+            IEnumerable<DeploySource> sources = sections.SelectMany(v => v.Strokes().Select(l => l.Source).Concat(v.Hatches.Select(h => h.Source))).ToList();
             Assert.Contains(sources, s => s.Kind == SolidKinds.Beam && s.Id == "b1");
             Assert.Contains(sources, s => s.Kind == SolidKinds.Slab && (s.Id == "s1" || s.Id == "s2"));
             HashSet<string> wallIds = new HashSet<string>(input.Walls.Select(w => w.Id));
@@ -400,8 +560,14 @@ namespace TPArch.Core.Tests.Project
 
             // Tường nhìn thấy: KHÔNG vẽ lanh tô nét khuất (người dùng 25/11).
             Assert.DoesNotContain(a.Lines, l => l.Kind == DeployStroke.Hidden && Near(l.Line.Start.Y, l.Line.End.Y, 1e-6) && Near(l.Line.Length, 1600));
-            // Bậu cửa sổ.
-            Assert.Contains(a.Lines, l => l.Kind == DeployStroke.Thin && l.Source.Kind == "opening" && l.Line.Start.Y < 900 && l.Line.End.Y < 900);
+            // Không vẽ bậu cửa sổ (28/11 — "cửa sổ không cần nét này"): không nét cửa nào dưới mép dưới ô cửa sổ (900).
+            Assert.DoesNotContain(a.Lines, l => l.Source.Kind == "opening" && (l.Line.Start.Y < 899 || l.Line.End.Y < 899));
+            Assert.DoesNotContain(a.Polylines, p => p.Source.Kind == "opening" && p.Points.Any(q => q.Y < 899));
+            // Ô cửa sổ = MỘT polyline kín, layer cửa (28/11 — "các nét cửa yêu cầu là pline liền mạch / kín").
+            DeployPolyline window = Assert.Single(a.Polylines, p => p.Source.Kind == "opening" && p.Kind == DeployStroke.Visible);
+            Assert.True(window.Closed);
+            Assert.Equal(4, window.Points.Count);
+            Assert.Equal(DeployLayers.Door, window.Role);
         }
 
         [Fact]
@@ -411,9 +577,14 @@ namespace TPArch.Core.Tests.Project
 
             RoomViewDrawing c = View(drawing, "C");
             Assert.Contains(c.Symbols, y => y.Value("MA") == "D1");
-            Assert.Equal(2, c.Lines.Count(l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening" && Math.Abs(l.Line.Start.X - l.Line.End.X) > 1 && Math.Abs(l.Line.Start.Y - l.Line.End.Y) > 1)); // cánh (xiên)
+            // Cánh (xiên) = MỘT polyline hở gãy một lần ở giữa mép bản lề (28/11), giữ layer nét khuất.
+            DeployPolyline leaf = Assert.Single(c.Polylines, p => p.Kind == DeployStroke.Hidden && p.Source.Kind == "opening");
+            Assert.False(leaf.Closed);
+            Assert.Equal(3, leaf.Points.Count);
+            Assert.Equal(string.Empty, leaf.Role);
+            Assert.DoesNotContain(c.Lines, l => l.Source.Kind == "opening"); // không còn nét cửa rời
             Assert.DoesNotContain(c.Lines, l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening" && Near(l.Line.Start.Y, l.Line.End.Y, 1e-6)); // không lanh tô nét khuất (25/11)
-            Assert.Contains(c.Lines, l => l.Kind == DeployStroke.Visible && l.Source.Kind == "opening" && l.Role == DeployLayers.Door); // nét cửa → layer cửa
+            Assert.Contains(c.Polylines, p => p.Kind == DeployStroke.Visible && p.Source.Kind == "opening" && p.Role == DeployLayers.Door && p.Closed); // ô cửa kín → layer cửa
             Assert.DoesNotContain(View(drawing, "A").Symbols, y => y.Value("MA") == "D1");
             Assert.DoesNotContain(View(drawing, "B").Symbols, y => y.Value("MA") == "D1" || y.Value("MA") == "S1");
         }
@@ -433,6 +604,7 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing a = View(drawing, "A");
             Assert.Empty(a.Dims);
             Assert.DoesNotContain(a.Lines, l => l.Source.Kind == "opening");
+            Assert.DoesNotContain(a.Polylines, p => p.Source.Kind == "opening");
             Assert.DoesNotContain(a.Symbols, y => y.Kind == DeploySymbolKinds.Level);
             Assert.Null(a.TitleBlock);
             Assert.DoesNotContain(View(drawing, "B").Hatches, h => h.Source.Id == "b1");
@@ -479,7 +651,9 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2, planMark.Circles.Count);
             Assert.Equal("±0.000", planMark.Value(LevelMarkTemplates.CosTag));
             (Vector2 markMin, Vector2 markMax) = planMark.ScaledBounds();
-            Assert.Equal(tag.At.X, planMark.At.X + ((markMin.X + markMax.X) / 2), 3); // căn giữa
+            DeployAttribute cos = planMark.Attributes.Single(a => a.Tag == LevelMarkTemplates.CosTag);
+            double cosCenter = cos.Position.X + (LevelMarkTemplates.TextWidth(cos.Value, cos.Height, cos.WidthFactor) / 2);
+            Assert.Equal(tag.At.X, planMark.At.X + (cosCenter * planMark.Scale), 3); // CHỮ cos căn giữa dưới tag (28/11)
             double tagBottom = tag.At.Y + tag.Attributes.Min(x => x.Position.Y - (x.Height / 2));
             Assert.True(planMark.At.Y + markMax.Y < tagBottom); // nằm dưới dòng diện tích
             Assert.Equal("room", tag.Source.Kind);
@@ -692,12 +866,145 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(2300, lintel.Outer.Min(p => p.Y), 6);
             Assert.Equal(2400, lintel.Outer.Max(p => p.Y), 6);
             Assert.Contains(boxInput.Walls, w => (w.Openings ?? new List<WallOpening>()).Any(o => o.Id == lintel.Source.Id)); // lanh tô mang mã cửa → bấm mở mini panel lanh tô (R5)
-            Assert.Contains(view.Lines, l => l.Role == DeployLayers.Beam && l.Source.Kind == RoomDeployRules.LintelSourceKind);
+            Assert.Contains(view.Strokes(), l => l.Role == DeployLayers.Beam && l.Source.Kind == RoomDeployRules.LintelSourceKind);
             double lx0 = lintel.Outer.Min(p => p.X);
             double lx1 = lintel.Outer.Max(p => p.X);
             // Không nét lõi tường nào đi qua giữa lỗ (y = 1600) ở chỗ cắt cửa sổ.
-            Assert.DoesNotContain(view.Lines, l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Cut && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6
+            Assert.DoesNotContain(view.Strokes(), l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Cut && Math.Abs(l.Line.Start.X - l.Line.End.X) < 1e-6
                 && l.Line.Start.X >= lx0 - 1e-6 && l.Line.Start.X <= lx1 + 1e-6 && Math.Min(l.Line.Start.Y, l.Line.End.Y) < 1600 && Math.Max(l.Line.Start.Y, l.Line.End.Y) > 1600);
+        }
+
+        [Fact]
+        public void Partner_Column_Hatch_Is_Preview_Only_Fill_Lives_In_Base_Block()
+        {
+            // 28/11: cột nền đối tác = khối cột (mặt cắt cắt cột); trên mặt bằng phòng tô cột nằm TRONG block nền ("hatch cột lại nằm ngoài block") → hatch tool chỉ xem trước; cột ngoài đường bao không vẽ.
+            RoomDeployInput input = Box();
+            input.PartnerBase = true;
+            var inside = new List<Vector2> { new Vector2(-100, 2700), new Vector2(300, 2700), new Vector2(300, 3100), new Vector2(-100, 3100) };
+            var outside = new List<Vector2> { new Vector2(9000, 9000), new Vector2(9400, 9000), new Vector2(9400, 9400), new Vector2(9000, 9400) };
+            input.Solids.Add(new SectionSolid(SolidKinds.Column, inside, 0, 3300).From(SolidKinds.Column, "nen:col:0"));
+            input.Solids.Add(new SectionSolid(SolidKinds.Column, outside, 0, 3300).From(SolidKinds.Column, "nen:col:1"));
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            DeployHatch column = Assert.Single(plan.Hatches, h => h.Source.Kind == SolidKinds.Column);
+            Assert.True(column.PreviewOnly);
+            Assert.Equal("nen:col:0", column.Source.Id);
+            Assert.Equal(ConstructionMaterials.Concrete, column.MaterialId);
+        }
+
+        [Fact]
+        public void Partner_Plan_Inserts_Walls_And_Furniture_Blocks_Separately()
+        {
+            // C1a (spec deploy-components, người dùng chọn "2 block như mô hình"): block tường + cột + cửa và block đồ đạc riêng.
+            RoomDeployInput input = Box();
+            input.PartnerBase = true;
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            Assert.Contains(GroupBlockGroups.PartnerBase, plan.Groups);
+            Assert.Contains(GroupBlockGroups.PartnerFurniture, plan.Groups);
+        }
+
+        [Fact]
+        public void Remove_Duplicate_Lines_Keeps_One_And_Heavier_Strokes()
+        {
+            // 28/11: "nghiêm cấm tool tạo ra các nét trùng nhau" — nét thấy chồng 3 lần → 1; nét mảnh nằm trên cạnh khối cắt → bỏ; nét cắt (đậm) trên cạnh mảnh → giữ.
+            var view = new RoomViewDrawing();
+            for (int i = 0; i < 3; i++)
+            {
+                view.Lines.Add(new DeployLine(new Segment2(new Vector2(500, 0), new Vector2(500, 2800)), DeployStroke.Visible, new DeploySource(SolidKinds.Wall, "w" + i)));
+            }
+
+            var block = new DeployPolyline { Closed = true, Kind = DeployStroke.Cut };
+            block.Points.AddRange(new[] { new Vector2(0, 0), new Vector2(200, 0), new Vector2(200, 2800), new Vector2(0, 2800) });
+            block.Bulges.AddRange(new[] { 0.0, 0, 0, 0 });
+            view.Polylines.Add(block);
+            var thinLayer = new DeployPolyline { Closed = true, Kind = DeployStroke.Thin };
+            thinLayer.Points.AddRange(new[] { new Vector2(200, -10), new Vector2(4000, -10), new Vector2(4000, 0), new Vector2(200, 0) });
+            thinLayer.Bulges.AddRange(new[] { 0.0, 0, 0, 0 });
+            view.Polylines.Add(thinLayer);
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(200, 1000), new Vector2(200, 2000)), DeployStroke.Thin)); // nằm trên cạnh khối cắt
+            view.Lines.Add(new DeployLine(new Segment2(new Vector2(200, 0), new Vector2(4000, 0)), DeployStroke.Cut)); // mặt sàn: đậm hơn cạnh lớp gạch
+
+            RoomDeployRules.RemoveDuplicateLines(view);
+
+            Assert.Single(view.Lines, l => l.Kind == DeployStroke.Visible);
+            Assert.DoesNotContain(view.Lines, l => l.Kind == DeployStroke.Thin);
+            Assert.Single(view.Lines, l => l.Kind == DeployStroke.Cut);
+        }
+
+        [Fact]
+        public void Section_Cut_Components_Are_Closed_Polylines_Without_Duplicate_Lines()
+        {
+            // 28/11: "đối tượng vẽ ra phải là polyline kín, chứ không phải các nét rời này" — tường / sàn cắt = polyline kín, mang nguồn + layer; không nét rời nào trùng nhau.
+            RoomDeployInput input = Box();
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+
+            Assert.Contains(a.Polylines, p => p.Closed && p.Kind == DeployStroke.Cut && p.Source.Kind == SolidKinds.Wall && p.Points.Count == 4);
+            Assert.Contains(a.Polylines, p => p.Closed && p.Role == DeployLayers.Slab);
+            Assert.DoesNotContain(a.Lines, l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Cut); // không còn 4 nét rời của khối tường
+            List<DeployLine> lines = a.Lines.Where(l => l.Kind != DeployStroke.Axis).ToList();
+            for (int i = 0; i < lines.Count; i++)
+            {
+                for (int j = i + 1; j < lines.Count; j++)
+                {
+                    bool same = (lines[i].Line.Start.DistanceTo(lines[j].Line.Start) < 0.5 && lines[i].Line.End.DistanceTo(lines[j].Line.End) < 0.5)
+                        || (lines[i].Line.Start.DistanceTo(lines[j].Line.End) < 0.5 && lines[i].Line.End.DistanceTo(lines[j].Line.Start) < 0.5);
+                    Assert.False(same, $"nét trùng: {lines[i].Kind} / {lines[j].Kind}");
+                }
+            }
+
+            // Thứ tự vữa → gạch → bê tông: polyline bê tông (sàn) đứng sau polyline tường.
+            int lastWall = a.Polylines.FindLastIndex(p => p.Source.Kind == SolidKinds.Wall && p.Kind == DeployStroke.Cut);
+            int firstSlab = a.Polylines.FindIndex(p => p.Role == DeployLayers.Slab);
+            Assert.True(firstSlab > lastWall);
+        }
+
+        [Fact]
+        public void Legacy_Border_Layer_Name_Means_Standard_Layer()
+        {
+            // 28/11: "lấy layer trong bảng thiết lập làm mặc định nét đứt bao phòng" — tên cũ TPA_TK_VIEN (nhớ trên máy) = mặc định (rỗng → layer viền của ⚙ Tiêu chuẩn).
+            DeployLineStyle style = TPArch.Core.Persistence.JsonCodec.Deserialize<DeployLineStyle>("{\"layer\":\"TPA_TK_VIEN\",\"linetype\":\"HIDDEN\"}");
+            Assert.Equal(string.Empty, style.Layer);
+            Assert.Equal("A_Custom", TPArch.Core.Persistence.JsonCodec.Deserialize<DeployLineStyle>("{\"layer\":\"A_Custom\"}").Layer);
+        }
+
+        [Fact]
+        public void Cut_Brick_Wall_Without_Drawing_Material_Uses_Builtin_Hatch()
+        {
+            // Tường suy từ nền đối tác (28/11 — "mất hatch"): hatch gạch theo mã dùng sẵn khi bản vẽ chưa khai vật liệu.
+            RoomDeployInput input = Box();
+            foreach (Wall wall in input.Walls)
+            {
+                wall.Hatch = true;
+                wall.MaterialId = ConstructionMaterials.Brick;
+            }
+
+            input.Materials.Clear();
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+
+            Assert.Contains(a.Hatches, h => h.MaterialId == ConstructionMaterials.Brick && h.Pattern == "ANSI31" && h.Source.Kind == SolidKinds.Wall);
+        }
+
+        [Fact]
+        public void Section_Window_Has_Bottom_Lintel_Unless_Turned_Off()
+        {
+            // Spec deploy-components câu 4: cửa sổ mặc định đà lanh tô trên + dưới (cùng cao lanh tô của bản vẽ); tắt đà dưới ở cửa → bỏ.
+            RoomDeployInput input = Box();
+            input.Walls[0].Openings[0].Station = 2100;
+            input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+            bool Lintel(DeployHatch h) => h.Source.Kind == RoomDeployRules.LintelSourceKind && h.MaterialId == ConstructionMaterials.Concrete;
+            RoomViewDrawing view = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.First(v => v.Kind == RoomViewDrawing.ElevationKind && v.Hatches.Any(Lintel));
+
+            Assert.Contains(view.Hatches, h => Lintel(h) && h.Outer.Max(p => p.Y) <= 900 + 1e-6 && h.Outer.Min(p => p.Y) > 0); // đà dưới bậu 900
+            Assert.Contains(view.Hatches, h => Lintel(h) && h.Outer.Min(p => p.Y) >= 2300 - 1e-6); // đà trên
+
+            WallOpening window = input.Walls.SelectMany(w => w.Openings).First(o => o.SillHeight > 1);
+            window.LintelBottom = false;
+            view = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.First(v => v.Kind == RoomViewDrawing.ElevationKind && v.Key == view.Key);
+            Assert.DoesNotContain(view.Hatches, h => Lintel(h) && h.Outer.Max(p => p.Y) <= 900 + 1e-6);
         }
 
         [Fact]
@@ -713,9 +1020,10 @@ namespace TPArch.Core.Tests.Project
             RoomViewDrawing view = drawing.Views.First(v => v.Kind == RoomViewDrawing.ElevationKind
                 && v.Hatches.Any(h => h.Source.Kind == RoomDeployRules.LintelSourceKind && h.MaterialId == ConstructionMaterials.Concrete));
 
-            List<DeployLine> cut = view.Lines.Where(l => l.Source.Kind == "opening" && l.Role == DeployLayers.Door).ToList();
-            bool Vertical(DeployLine l, double y0, double y1) => Near(l.Line.Start.X, l.Line.End.X, 1e-6)
+            List<(Segment2 Line, DeployStroke Kind)> cut = DoorSegments(view);
+            bool Vertical((Segment2 Line, DeployStroke Kind) l, double y0, double y1) => Near(l.Line.Start.X, l.Line.End.X, 1e-6)
                 && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), y0, 1e-6) && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), y1, 1e-6);
+            Assert.All(view.Polylines.Where(p => p.Source.Kind == "opening" && p.Kind == DeployStroke.Cut), p => Assert.True(p.Closed)); // khung / khuôn / cánh cắt = polyline kín
             Assert.Contains(cut, l => l.Kind == DeployStroke.Thin && Vertical(l, 900, 2300)); // kính cửa sổ
             Assert.Contains(cut, l => l.Kind == DeployStroke.Cut && Vertical(l, 900, 2300)); // khung cửa sổ
             Assert.Contains(cut, l => l.Kind == DeployStroke.Cut && Vertical(l, 2150, 2200)); // khuôn trên cửa đi (cao 50)
@@ -749,7 +1057,7 @@ namespace TPArch.Core.Tests.Project
         public void Section_Seen_Beams_Are_Seen_Lines_Only_Cut_Parts_On_Structure_Layer()
         {
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(withBeam: true), new RoomDeploy { AutoScale = false });
-            List<DeployLine> lines = drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).SelectMany(v => v.Lines).ToList();
+            List<DeployLine> lines = drawing.Views.Where(v => v.Kind == RoomViewDrawing.ElevationKind).SelectMany(v => v.Strokes()).ToList();
 
             Assert.Contains(lines, l => l.Kind == DeployStroke.Cut && l.Role == DeployLayers.Beam); // dầm cắt → layer kết cấu
             Assert.DoesNotContain(lines, l => l.Kind == DeployStroke.Visible && l.Role == DeployLayers.Beam); // dầm nhìn thấy → nét thấy
@@ -923,8 +1231,8 @@ namespace TPArch.Core.Tests.Project
 
             input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
             RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
-            double slabBottom = a.Hatches.Where(h => h.Source.Kind == "room" && h.MaterialId == ConstructionMaterials.Concrete).Max(h => h.Outer.Min(p => p.Y));
-            List<DeployLine> cores = a.Lines.Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Cut && Near(l.Line.Start.X, l.Line.End.X, 1e-6)).ToList();
+            double slabBottom = a.Hatches.Where(h => h.Source.Kind == DeployParts.Slab && h.MaterialId == ConstructionMaterials.Concrete).Max(h => h.Outer.Min(p => p.Y));
+            List<DeployLine> cores = a.Strokes().Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Cut && Near(l.Line.Start.X, l.Line.End.X, 1e-6)).ToList();
             Assert.NotEmpty(cores);
             Assert.Equal(slabBottom, cores.Max(l => Math.Max(l.Line.Start.Y, l.Line.End.Y)), 6);
             Assert.Equal(2900, input.Walls[0].Height); // mô hình không đổi
@@ -1178,20 +1486,20 @@ namespace TPArch.Core.Tests.Project
             input.Solids.Add(new SectionSolid(SolidKinds.Beam, beam, 2900, 3300).From(SolidKinds.Beam, "b-top"));
 
             RoomViewDrawing view = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.First(v => v.Kind == RoomViewDrawing.ElevationKind
-                && v.Lines.Any(l => l.Source.Kind == "opening" && l.Role == DeployLayers.Door && l.Kind == DeployStroke.Cut)); // hình cắt qua cửa sổ tường trên
-            List<DeployLine> plaster = view.Lines.Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Thin).ToList();
+                && v.Polylines.Any(p => p.Source.Kind == "opening" && p.Role == DeployLayers.Door && p.Kind == DeployStroke.Cut)); // hình cắt qua cửa sổ tường trên
+            List<DeployLine> plaster = view.Strokes().Where(l => l.Source.Kind == SolidKinds.Wall && l.Kind == DeployStroke.Thin).ToList();
             bool Horizontal(DeployLine l, double y) => Near(l.Line.Start.Y, y, 1e-6) && Near(l.Line.End.Y, y, 1e-6) && Near(l.Line.Length, 200, 1e-6);
 
             // Ô cửa mô hình = ô hoàn thiện (25/11 — "900 chứ không phải 915"): vữa bọc NGOÀI ô cửa — dưới lanh tô 2300…2315, trên bậu 885…900; kính đúng 900…2300.
             Assert.Contains(plaster, l => Horizontal(l, 2315));
             Assert.Contains(plaster, l => Horizontal(l, 885));
-            Assert.Contains(view.Lines, l => l.Source.Kind == "opening" && l.Kind == DeployStroke.Thin && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6)
+            Assert.Contains(view.Strokes(), l => l.Source.Kind == "opening" && l.Kind == DeployStroke.Thin && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6)
                 && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2300, 1e-6));
             Assert.Contains(view.Dims, d => d.Vertical && d.Text == "900"); // dim bậu = 900
             Assert.Contains(view.Dims, d => d.Vertical && d.Text == "1400"); // cao ô cửa = 1400
             Assert.Contains(view.Hatches, h => h.MaterialId == ConstructionMaterials.Concrete && h.Source.Kind == RoomDeployRules.LintelSourceKind && Near(h.Outer.Min(p => p.Y), 2315, 1e-6)); // lanh tô trên vữa (nguồn lanh tô — R5)
             // Má cửa phía sau mặt cắt: nét thấy ở hai mặt tường hoàn thiện (lõi 200 + vữa 15 × 2 = 230), 900…2300 (25/11 — "thiếu nét thấy cạnh tường chỗ cửa sổ").
-            List<double> jambs = view.Lines.Where(l => l.Kind == DeployStroke.Visible && l.Role.Length == 0 && Near(l.Line.Start.X, l.Line.End.X, 1e-6)
+            List<double> jambs = view.Strokes().Where(l => l.Kind == DeployStroke.Visible && l.Role.Length == 0 && Near(l.Line.Start.X, l.Line.End.X, 1e-6)
                 && Near(Math.Min(l.Line.Start.Y, l.Line.End.Y), 900, 1e-6) && Near(Math.Max(l.Line.Start.Y, l.Line.End.Y), 2300, 1e-6)).Select(l => l.Line.Start.X).OrderBy(x => x).ToList();
             Assert.Equal(2, jambs.Count);
             Assert.Equal(230, jambs[1] - jambs[0], 6);
@@ -1203,7 +1511,7 @@ namespace TPArch.Core.Tests.Project
 
             // Sàn trên dừng ở mặt kết cấu: không chồng lên lớp vữa ngoài.
             double plasterOuter = plaster.Min(l => Math.Min(l.Line.Start.X, l.Line.End.X));
-            DeployHatch slab = view.Hatches.First(h => h.Source.Kind == "room" && Near(h.Outer.Max(p => p.Y), 3300, 1e-6));
+            DeployHatch slab = view.Hatches.First(h => h.Source.Kind == DeployParts.Slab && Near(h.Outer.Max(p => p.Y), 3300, 1e-6));
             Assert.True(slab.Outer.Min(p => p.X) > plasterOuter + 10);
         }
 

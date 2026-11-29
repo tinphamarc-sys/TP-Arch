@@ -122,8 +122,36 @@ namespace TPArch.Core.Project
         {
             (Vector2 min, Vector2 max) = markAtOrigin.ScaledBounds();
             double top = tagCenter.Y - (tagHeight / 2) - gap;
-            return new Vector2(tagCenter.X - ((min.X + max.X) / 2), top - max.Y);
+            // CHỮ số cos căn giữa dưới tag (người dùng 28/11: "tool dời kí hiệu cote qua trái chút để chữ căn giữa") — ký hiệu tròn nằm bên trái chữ; không có chữ → cả ký hiệu.
+            double centerX = (min.X + max.X) / 2;
+            if (markAtOrigin.Attributes.FirstOrDefault(a => a.Tag == CosTag && a.Value.Length > 0) is DeployAttribute cos)
+            {
+                double k = markAtOrigin.CustomBlock.Length == 0 && markAtOrigin.Scale > 0 ? markAtOrigin.Scale : 1;
+                double width = TextWidth(cos.Value, cos.Height, cos.WidthFactor);
+                double local = cos.Centered ? cos.Position.X : cos.RightAligned ? cos.Position.X - (width / 2) : cos.Position.X + (width / 2);
+                centerX = local * k;
+            }
+
+            return new Vector2(tagCenter.X - centerX, top - max.Y);
         }
+
+        /// <summary>
+        /// Bề ngang chữ Arial ước theo độ rộng từng ký tự (em): số 0,556, dấu chấm / phẩy 0,278, ± / + 0,584, − 0,333; ký tự khác 0,6. Cao chữ AutoCAD (font TrueType) = cao
+        /// chữ HOA = 0,716 em của Arial → em = cao / 0,716 (đo 28/11 trên bản vẽ thử: "±0.000" cao 62,5 hệ số 0,8 rộng ≈ 209 mm; ước 215).
+        /// </summary>
+        public static double TextWidth(string? text, double height, double widthFactor = 1)
+        {
+            double em = 0;
+            foreach (char c in text ?? string.Empty)
+            {
+                em += char.IsDigit(c) ? 0.556 : c == '.' || c == ',' || c == ' ' ? 0.278 : c == '±' || c == '+' ? 0.584 : c == '-' ? 0.333 : 0.6;
+            }
+
+            return em * Math.Max(0, height) / ArialCapHeight * (widthFactor > 0 ? widthFactor : 1);
+        }
+
+        /// <summary>Cao chữ hoa của Arial theo em (AutoCAD đặt cao chữ TrueType = cao chữ hoa).</summary>
+        private const double ArialCapHeight = 0.716;
 
         /// <summary>Bề ngang ký hiệu (mm thật) — chỗ cho cột ghi chú phía ngoài.</summary>
         public static double Width(string template, double scale) =>

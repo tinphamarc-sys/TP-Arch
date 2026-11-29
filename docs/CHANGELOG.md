@@ -6,6 +6,29 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng trên file CAD của đối tác (chưa có dữ liệu TP-Arch): chỉ layer tường / cột / cửa một lần, bấm vào phòng là tool tự dò; mặt bằng phòng lấy nét của đối tác theo layer chuẩn của bạn, có dim, tag, khung tên.
+- Chữ của tool (tên hình, khung tên, ghi chú) hiện đúng tiếng Việt cả trên file đang dùng font VNI / .Vn; đường bao phòng có gờ cột không còn làm mất mặt bằng phòng.
+- Triển khai phòng trên file đối tác: cửa đi / cửa sổ tự nhận theo block cửa của đối tác (mỗi mẫu hỏi một lần: loại, cao, bậu) — mặt cắt có cửa, mặt bằng có mã cửa.
+- Sửa: khung bản vẽ của bộ triển khai đôi khi lệch khỏi hình (hình to hơn khổ khung đã đặt).
+- File đối tác: bấm một cửa trên mặt cắt → bảng nhỏ đổi loại / cao / bậu cho cả mẫu (Đồng bộ) hoặc riêng cửa đó (Riêng); ô cửa không có block thì gõ T lúc triển khai phòng, bấm 2 mép là thêm được.
+- File đối tác: phòng vẫn dò được khi cửa sổ / cửa đi nằm ở layer chưa chỉ hoặc ô cửa không có block — tool tự khép chỗ hở của tường và tự nhận block cửa nằm trong chỗ hở.
+- Sửa: bấm chuột vào mục trong menu cạnh con trỏ (vd. "Cửa sổ" khi hỏi mẫu cửa) không chọn được — mọi lựa chọn của tool nay hiện dạng "S Cửa sổ", bấm hay gõ chữ đều được.
+- Bấm chọn đối tượng để sửa bằng mini panel → đối tượng sáng nổi nét cam (cửa trong mặt cắt chỉ sáng đúng ô cửa đó).
+- Mặt cắt: nét cửa là polyline kín liền mạch, bỏ nét bậu cửa sổ, bỏ nét thấy bị tường che; tường cắt của file đối tác có hatch.
+- Mặt cắt: mọi khối cắt (tường, sàn, dầm, lớp sàn / trần) là polyline kín, không còn nét trùng; nền đối tác hết cửa vẽ hai lần, tường theo kiểu tường đã chọn.
+- Cos dưới tên phòng căn giữa theo chữ; nét sáng khi sửa bằng mini panel mảnh hơn; nét đứt bao phòng mặc định theo layer của bảng Tiêu chuẩn.
+- Nét sáng khi sửa bằng mini panel thành nét đứt mảnh theo khung, nhẹ, không giật; Esc trong bản vẽ đóng mini panel.
+- Mặt cắt chỉ lấy phần phòng trên đường cắt (hết phần thừa sang phòng bên); cột của file đối tác có hatch bê tông.
+- File đối tác: cửa sổ đúng layer cửa, hatch cột nằm trong block nền, hết nét cột thừa trên mặt cắt; bấm sàn / trần không còn sáng cả loạt nét.
+- Mặt cắt phòng: bấm trần / sàn / lớp sàn / tường nền là hiện bảng nhỏ riêng để sửa ngay (cao trần, không trần, ẩn ty treo, dày sàn, lớp sàn, kiểu tường).
+- Cửa sổ có đà lanh tô dưới bậu; bảng nhỏ của cửa có nút bật / tắt Đà trên, Đà dưới. Nền đối tác tách 2 block: tường + cửa và đồ đạc.
+- Sửa: đổi số trên bảng nhỏ Sàn / Trần / Lớp sàn nay lưu thật. Đổi gạch lát thì vữa lót tự bù (sàn kết cấu đứng yên); bấm len chân tường để sửa / ẩn len, phào.
+- Bỏ trần thì nét tường thấy lên tới đáy sàn; bấm viền mặt cắt để bật lại trần, ty treo, len, phào đã ẩn.
+- Len chân tường / phào tùy chỉnh: bật "Nét len" ở viền mặt bằng phòng, cắt / xóa / vẽ thêm bằng lệnh CAD (vd. chỗ tủ áp tường) — mặt cắt tự khớp theo.
+- Trần nâng cao: panel Trần có Giật cấp (nhiều cấp, hắt LED), Khe rèm, Khe LED — sửa hình bằng lệnh CAD trên mặt bằng, mặt cắt tự khớp; mặt bằng trần ghi cao trần từng vùng.
+- Sửa: đổi rộng / sâu khe rèm trên bảng nhỏ không còn làm mất khe. Mặt cắt trần: khung xương chạy theo cả hốc / tấm đứng, có dây LED trong máng hắt, hết nét trùng dưới gờ hắt; bảng nhỏ Trần làm nổi chức năng đang dùng.
+- Bấm nét giật cấp / khe LED / khe rèm trên mặt bằng: dim ảo tới tường và nét trần khác, nhấn Tab gõ số như sửa tường; bấm chọn rồi Esc không còn vẽ lại (hết lag), có sửa thì mặt cắt cập nhật một lần khi bỏ chọn.
+- Nét đứt bao phòng bao trọn tường ngoài và cột, thẳng, không còn gấp khúc nhỏ; lúc chọn phòng vùng phòng hiện nét đứt sáng, lúc chỉ layer nét được bấm sáng lên.
 - Khung tên: đổi khổ / tỷ lệ một khung của bộ triển khai → cả hàng khung tự xếp lại thẳng đáy, cách đều; quét chọn nhiều khung → bảng nhỏ có nút Sắp xếp và ô Khoảng cách.
 - Triển khai phòng: nét đứt bao phòng cách đều mặt ngoài từng bức tường; mặt cắt cắt đúng qua ký hiệu hướng nhìn ngay lần triển khai đầu; mặt cắt có nét thấy của tường đứng trong tầm nhìn.
 - Mỗi trục lưới giờ là MỘT Polyline (không còn block): kéo grip đầu / thân như cũ; sửa nét bằng lệnh AutoCAD (STRETCH, kéo đỉnh) là lưới đổi theo; bẻ gãy / kéo lệch thì nét giữ đúng hình bạn vẽ.

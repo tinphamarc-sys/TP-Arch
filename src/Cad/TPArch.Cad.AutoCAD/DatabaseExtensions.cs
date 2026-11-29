@@ -94,6 +94,7 @@ namespace TPArch.Cad.AutoCAD
         public static ObjectId AppendToCurrentSpace(this Transaction tr, Database db, Entity entity)
         {
             var space = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
+            EntityFactory.ReadableText(tr, db, entity);
             ObjectId id = space.AppendEntity(entity);
             tr.AddNewlyCreatedDBObject(entity, true);
             return id;

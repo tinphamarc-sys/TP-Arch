@@ -120,8 +120,12 @@ namespace TPArch.Core.Settings
 
         public const string Gypsum = "gypsum";
 
+        /// <summary>Tường gạch (cùng mã với standards/materials.json) — tường suy từ nền đối tác cắt trên mặt cắt (28/11: "mất hatch").</summary>
+        public const string Brick = "brick-fired";
+
         public static readonly IReadOnlyList<MaterialDefinition> Builtin = new[]
         {
+            new MaterialDefinition { Id = Brick, Name = "Tường gạch", Code = "TG", Hatch = "ANSI31", HatchScale = 200, HatchSpacing = 2 },
             new MaterialDefinition { Id = Concrete, Name = "Bê tông cốt thép", Code = "BTCT", Hatch = "BT-01", HatchScale = 2, HatchSpacing = 2 },
             new MaterialDefinition { Id = Screed, Name = "Vữa xi măng", Code = "VXM", Hatch = "AR-SAND", HatchScale = 1, HatchSpacing = 1.5 },
             new MaterialDefinition { Id = Plaster, Name = "Vữa trát", Code = "VT", Hatch = "AR-SAND", HatchScale = 1, HatchSpacing = 1.5 },

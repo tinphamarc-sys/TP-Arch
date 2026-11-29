@@ -1,0 +1,84 @@
+<Window x:Class="TPArch.Module.Project.Views.PartnerHeightsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI"
+        Title="Chiều cao nền đối tác"
+        Width="340" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+        FocusManager.FocusedElement="{Binding ElementName=FloorBox}"
+        Background="{DynamicResource Tpa.Background}">
+  <!-- Nền đối tác (spec partner-base câu 5): hỏi một lần cho cả bản vẽ, lần triển khai phòng đầu tiên. DataContext = PartnerHeightsViewModel. -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/TPArch.UI;component/Themes/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Box" TargetType="TextBox" BasedOn="{StaticResource Tpa.Field.Box}">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <StackPanel Margin="16,14,16,12">
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="90" />
+        <ColumnDefinition Width="110" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <TextBlock Grid.Row="0" Text="Cos sàn" Style="{StaticResource Tpa.Field.Label}" />
+      <TextBox x:Name="FloorBox" Grid.Row="0" Grid.Column="1" Style="{StaticResource Box}" Text="{Binding Floor, UpdateSourceTrigger=PropertyChanged}"
+               c:FieldError.Message="{Binding FloorError}" ToolTip="Vd. ±0.000, +0.450" />
+      <TextBlock Grid.Row="0" Grid.Column="2" Text="m" Style="{StaticResource Tpa.Field.Unit}" />
+      <c:FieldError Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Message="{Binding FloorError}" />
+
+      <TextBlock Grid.Row="2" Text="Cao tầng" Style="{StaticResource Tpa.Field.Label}" />
+      <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Box}" Text="{Binding Storey, UpdateSourceTrigger=PropertyChanged}"
+               c:FieldError.Message="{Binding StoreyError}" ToolTip="Sàn tầng này → sàn tầng trên" />
+      <TextBlock Grid.Row="2" Grid.Column="2" Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+      <c:FieldError Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Message="{Binding StoreyError}" />
+
+      <TextBlock Grid.Row="4" Text="Cao trần" Style="{StaticResource Tpa.Field.Label}" />
+      <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Box}" Text="{Binding Ceiling, UpdateSourceTrigger=PropertyChanged}"
+               c:FieldError.Message="{Binding CeilingError}" ToolTip="Từ sàn hoàn thiện" />
+      <TextBlock Grid.Row="4" Grid.Column="2" Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+      <c:FieldError Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Message="{Binding CeilingError}" />
+
+      <TextBlock Grid.Row="6" Text="Lớp sàn" Style="{StaticResource Tpa.Field.Label}" />
+      <TextBox Grid.Row="6" Grid.Column="1" Style="{StaticResource Box}" Text="{Binding Finish, UpdateSourceTrigger=PropertyChanged}"
+               c:FieldError.Message="{Binding FinishError}" ToolTip="Dày lớp hoàn thiện, vd. 50" />
+      <TextBlock Grid.Row="6" Grid.Column="2" Text="mm" Style="{StaticResource Tpa.Field.Unit}" />
+      <c:FieldError Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Message="{Binding FinishError}" />
+    </Grid>
+
+    <!-- Chân bảng chuẩn: dòng nhắc (lỗi thay chỗ) · Hủy · một nút chính -->
+    <Border Style="{StaticResource Tpa.Dialog.Footer}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Hủy" Style="{StaticResource Tpa.Dialog.Cancel}" />
+          <Button Style="{StaticResource Tpa.Button.Primary}" IsDefault="True" Click="OnOk" MinWidth="100" ToolTip="Lưu chiều cao cho bản vẽ">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" Margin="0,0,6,0" />
+              <TextBlock Text="Lưu" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Grid VerticalAlignment="Center" Margin="0,0,10,0">
+          <TextBlock Text="{Binding Hint}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Error}" Style="{StaticResource Tpa.Text.Error}" TextWrapping="Wrap" />
+        </Grid>
+      </DockPanel>
+    </Border>
+  </StackPanel>
+</Window>

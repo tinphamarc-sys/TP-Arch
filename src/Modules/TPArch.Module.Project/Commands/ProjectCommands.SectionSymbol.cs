@@ -36,7 +36,7 @@ namespace TPArch.Module.Project.Commands
                 {
                     AppendKeywordsToMessage = true,
                 };
-                pick.Keywords.Add(CutRemove, "Bo", "Bỏ");
+                pick.Keywords.AddKey(CutRemove, "B", "Bỏ");
                 pick.SetRejectMessage("\nChỉ chọn block.");
                 pick.AddAllowedClass(typeof(BlockReference), false);
                 PromptEntityResult picked = ed.GetEntity(pick);
@@ -133,12 +133,12 @@ namespace TPArch.Module.Project.Commands
                     AppendKeywordsToMessage = true,
                 };
                 // Chữ tắt khác nhau (O / D / L / K / C / P) — gõ một chữ là chọn đúng mục.
-                options.Keywords.Add(CutOk, "Ok", "Ok (đồng ý)");
-                options.Keywords.Add(CutLength, "Dai", "Dài");
-                options.Keywords.Add(CutFlip, "Lat", "Lật");
-                options.Keywords.Add(CutName, "Kyhieu", "Ký hiệu");
-                options.Keywords.Add(CutNameEnd, "Cuoi", "Ký hiệu đầu Cuối");
-                options.Keywords.Add(CutSide, "Phianhin", "Phía nhìn");
+                options.Keywords.AddKey(CutOk, "O", "Đồng ý");
+                options.Keywords.AddKey(CutLength, "D", "Dài");
+                options.Keywords.AddKey(CutFlip, "L", "Lật");
+                options.Keywords.AddKey(CutName, "K", "Ký hiệu");
+                options.Keywords.AddKey(CutNameEnd, "C", "Ký hiệu đầu cuối");
+                options.Keywords.AddKey(CutSide, "P", "Phía nhìn");
                 options.Keywords.Default = CutOk;
                 PromptResult choice = ed.GetKeywords(options);
                 if (choice.Status == PromptStatus.None || (choice.Status == PromptStatus.OK && choice.StringResult == CutOk))

@@ -10,6 +10,7 @@ using TPArch.Module.Partner.Services;
 using TPArch.Module.Partner.ViewModels;
 using TPArch.Module.Partner.Views;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using TPArch.Cad.AutoCAD;
 
 [assembly: CommandClass(typeof(TPArch.Module.Partner.Commands.PartnerCommands))]
 
@@ -161,7 +162,7 @@ namespace TPArch.Module.Partner.Commands
                         }
 
                         var back = new PromptKeywordOptions("\nEnter để mở lại bảng thay đổi") { AllowNone = true };
-                        back.Keywords.Add("Back", "Bang", "mở lại Bảng");
+                        back.Keywords.AddKey("Back", "B", "Mở lại bảng");
                         PromptResult answer = ed.GetKeywords(back);
                         if (answer.Status == PromptStatus.Cancel)
                         {
@@ -198,8 +199,8 @@ namespace TPArch.Module.Partner.Commands
             }
 
             var scope = new PromptKeywordOptions($"\nThư mục có {siblings.Length} file DWG — quét") { AppendKeywordsToMessage = true };
-            scope.Keywords.Add("File", "File", "chỉ File này");
-            scope.Keywords.Add("Folder", "Thumuc", "cả Thư mục");
+            scope.Keywords.AddKey("File", "F", "Chỉ file này");
+            scope.Keywords.AddKey("Folder", "T", "Cả thư mục");
             scope.Keywords.Default = "File";
             PromptResult answer = ed.GetKeywords(scope);
             if (answer.Status != PromptStatus.OK)

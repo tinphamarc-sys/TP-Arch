@@ -104,6 +104,41 @@ namespace TPArch.Core.Project
             return true;
         }
 
+        /// <summary>Ngăn khóa đo các đoạn của một polyline (<see cref="DeployPolyline.MeasureKey"/>) — không có trong mã cấu kiện.</summary>
+        public const char PolylineSeparator = '|';
+
+        /// <summary>
+        /// Đọc ngược một polyline đo được (ô cửa mặt cắt — 28/11): khóa gộp <paramref name="key"/> ("đoạn 0|đoạn 1|…"), đỉnh hiện tại (toạ độ hình). Mỗi đoạn có khóa → một
+        /// lần đọc, toạ độ hiện tại = đầu đoạn lệch nhiều hơn (grip một đỉnh cũng đọc đủ, như nét rời). Số đoạn khác số khóa (đối tác vẽ lại hình) → không đọc gì.
+        /// </summary>
+        public static List<SectionReading> PolylineReadings(string? key, IReadOnlyList<Vector2> points, bool closed)
+        {
+            var result = new List<SectionReading>();
+            string[] measures = (key ?? string.Empty).Split(PolylineSeparator);
+            int count = points is null ? 0 : closed ? points.Count : points.Count - 1;
+            if (points is null || points.Count < 2 || count != measures.Length)
+            {
+                return result;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (!TryParse(measures[i], out string target, out double expected))
+                {
+                    continue;
+                }
+
+                Vector2 a = points[i];
+                Vector2 b = points[(i + 1) % points.Count];
+                bool horizontal = IsHorizontal(target);
+                double va = horizontal ? a.Y : a.X;
+                double vb = horizontal ? b.Y : b.X;
+                result.Add(new SectionReading(target, expected, Math.Abs(va - expected) >= Math.Abs(vb - expected) ? va : vb));
+            }
+
+            return result;
+        }
+
         /// <summary>Cạnh ngang (đo theo Y) hay đứng (đo theo X).</summary>
         public static bool IsHorizontal(string target) => !(target.EndsWith(":" + Left, StringComparison.Ordinal) || target.EndsWith(":" + Right, StringComparison.Ordinal));
 
@@ -172,7 +207,8 @@ namespace TPArch.Core.Project
 
             foreach (DeployPolyline polyline in view.Polylines.Where(InBlock))
             {
-                sb.Append('P').Append(polyline.Kind).Append(polyline.Closed ? 'C' : 'O');
+                sb.Append('P').Append(polyline.Kind).Append(polyline.Closed ? 'C' : 'O').Append(polyline.Source.Kind).Append(polyline.Source.Id).Append(polyline.Role)
+                    .Append(polyline.MeasureKey).Append(';');
                 foreach (Vector2 p in polyline.Points)
                 {
                     Append(sb, p - o);

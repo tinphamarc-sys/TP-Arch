@@ -365,6 +365,14 @@ namespace TPArch.Core.Project
         [DataMember(Name = "detailScales", Order = 35, EmitDefaultValue = false)]
         public List<DeployViewSheet> DetailScales { get; set; } = null!;
 
+        /// <summary>
+        /// Phòng trên NỀN ĐỐI TÁC (27/11, spec partner-base): mặt bằng = nét đối tác chép (đổi layer chuẩn) cắt theo phòng, tường = tường ngầm suy từ biên phòng
+        /// (<see cref="PartnerRooms.Walls"/>) — không có tường tool. Thêm trường có mặc định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "partnerBase", Order = 36, EmitDefaultValue = false)]
+        public bool PartnerBase { get; set; }
+
+
         /// <summary>Tỷ lệ riêng của hình <paramref name="view"/> (0 = theo khung).</summary>
         public double DetailScale(string view) =>
             DetailScales.FirstOrDefault(v => string.Equals(v.Key, view, StringComparison.Ordinal))?.Scale ?? 0;
@@ -390,6 +398,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Phần <paramref name="part"/> của hình <paramref name="view"/> đang ẩn.</summary>
         public bool PartHidden(string view, string part) => HiddenParts.Contains((view ?? string.Empty) + "/" + part);
+
+        /// <summary>Phần mặc định ẨN đang được bật hiện (vd. nét len / phào trên mặt bằng — <see cref="RoomDeployRules.SkirtingLinePart"/>).</summary>
+        public bool PartShown(string view, string part) => PartHidden(view, part);
 
         /// <summary>Ẩn / hiện phần <paramref name="part"/> của hình <paramref name="view"/>; trả true nếu đổi.</summary>
         public bool SetPartHidden(string view, string part, bool hidden)
@@ -637,6 +648,16 @@ namespace TPArch.Core.Project
         /// <summary>Người dùng đã dời nguyên hình → gốc ghim tại (X, Y).</summary>
         [DataMember(Name = "pinned", Order = 7, EmitDefaultValue = false)]
         public bool Pinned { get; set; }
+
+        /// <summary>Gốc mô hình của hình lúc vẽ (<c>RoomViewDrawing.ModelOrigin</c>) + hệ số phóng — đổi nét trên giấy ngược về mô hình (đọc lại nét len / phào, 28/11).</summary>
+        [DataMember(Name = "modelX", Order = 8, EmitDefaultValue = false)]
+        public double ModelX { get; set; }
+
+        [DataMember(Name = "modelY", Order = 9, EmitDefaultValue = false)]
+        public double ModelY { get; set; }
+
+        [DataMember(Name = "magnify", Order = 10, EmitDefaultValue = false)]
+        public double Magnify { get; set; }
 
         public DeployViewShift Clone() => (DeployViewShift)MemberwiseClone();
     }

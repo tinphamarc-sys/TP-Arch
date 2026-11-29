@@ -48,8 +48,12 @@ namespace TPArch.UI.QuickPanel
                 }
 
                 PublishContext();
+                VisibilityChanged?.Invoke(this, EventArgs.Empty);
             };
         }
+
+        /// <summary>Một mini panel vừa hiện / ẩn (sender = bảng đó) — Host làm mới nét sáng đối tượng đang sửa (28/11).</summary>
+        public static event EventHandler? VisibilityChanged;
 
         private void OnMixChanged(object? sender, EventArgs e)
         {
@@ -61,6 +65,18 @@ namespace TPArch.UI.QuickPanel
 
         /// <summary>Có mini panel nào đang hiện không (để bảng chip "chọn nhiều loại" biết có nên tự hiện).</summary>
         public static bool AnyVisible => Open.Count > 0;
+
+        /// <summary>
+        /// Đóng mọi mini panel đang hiện như người dùng bấm × / Esc trong bảng (mỗi module tự bỏ chọn + ẩn) — Host gọi khi Esc trong BẢN VẼ lúc không có lệnh (28/11: "điều chỉnh
+        /// đối tượng xong, esc không thoát" — panel giữ lại sau khi sửa, vùng chọn đã rỗng nên AutoCAD không báo đổi vùng chọn).
+        /// </summary>
+        public static void CloseAll()
+        {
+            foreach (QuickPanelWindow window in Open.ToList())
+            {
+                window.CloseRequested?.Invoke(window, EventArgs.Empty);
+            }
+        }
 
         /// <summary>Phân loại vùng chọn hiện tại (Host đặt khi vùng chọn đổi); null = không rõ / trống.</summary>
         public static SelectionMixResult? CurrentMix { get; private set; }

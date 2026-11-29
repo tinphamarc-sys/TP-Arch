@@ -43,8 +43,8 @@ namespace TPArch.Module.Project.Commands
                 if (blocks.Count > 0)
                 {
                     var ask = new PromptKeywordOptions($"\nBản vẽ đã có {blocks.Count} lưới trục — hệ trục từ nét CAD") { AllowNone = true, AppendKeywordsToMessage = true };
-                    ask.Keywords.Add("Add", "Them", "Thêm vào lưới");
-                    ask.Keywords.Add("Replace", "Thay", "Thay lưới");
+                    ask.Keywords.AddKey("Add", "T", "Thêm vào lưới");
+                    ask.Keywords.AddKey("Replace", "H", "Thay lưới");
                     ask.Keywords.Default = "Add";
                     PromptResult mode = ed.GetKeywords(ask);
                     if (mode.Status != PromptStatus.OK && mode.Status != PromptStatus.None)

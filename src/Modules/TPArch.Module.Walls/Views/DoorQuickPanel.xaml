@@ -28,6 +28,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0" Text="Kiểu" Style="{StaticResource Lbl}" />
@@ -65,8 +66,17 @@
               Visibility="{Binding ShowJambCoat, Converter={StaticResource BoolToVisibility}}"
               ToolTip="Lớp vữa quay vào má cửa. Bỏ chọn khi má cửa ốp khuôn / không trát" />
 
+    <!-- Đà lanh tô trên / dưới từng cửa (spec deploy-components câu 4): cao + gối chung thiết lập lanh tô; cửa sổ mặc định có cả hai -->
+    <TextBlock Grid.Row="4" Text="Lanh tô" Style="{StaticResource Lbl}" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}" />
+    <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Height="26" Margin="0,0,0,6" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+      <CheckBox Content="Đà trên" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LintelTop}" Focusable="False" VerticalContentAlignment="Center" Margin="0,0,12,0"
+                Click="OnPicked" ToolTip="Đà lanh tô trên cửa" />
+      <CheckBox Content="Đà dưới" Style="{StaticResource Tpa.CheckBox}" IsChecked="{Binding LintelBottom}" Focusable="False" VerticalContentAlignment="Center"
+                Click="OnPicked" ToolTip="Đà lanh tô dưới bậu" />
+    </StackPanel>
+
     <!-- Sửa nhanh: hàng icon (tên khi rê chuột) — như bảng tường (28/10) -->
-    <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel Grid.Row="5" Grid.ColumnSpan="2" Visibility="{Binding IsEdit, Converter={StaticResource BoolToVisibility}}">
       <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding DeleteCommand}" ToolTip="Xóa cửa" Focusable="False">
         <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
       </Button>

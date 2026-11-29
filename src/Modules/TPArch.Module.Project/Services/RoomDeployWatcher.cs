@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Selection;
 using TPArch.Core.Interior;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -30,7 +31,8 @@ namespace TPArch.Module.Project.Services
         private static readonly string[] SkipCommands =
         {
             "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
-            ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPick,
+            ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPart, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
+            ProjectCommandNames.RoomDeployCeilingEdge,
         };
 
         private readonly ProjectService _service;
@@ -129,6 +131,18 @@ namespace TPArch.Module.Project.Services
             {
                 lintels.Hide();
             }
+
+            PartnerOpeningPanelHost? partnerOpenings = ProjectRuntime.PartnerOpeningPanel;
+            if (partnerOpenings?.IsEditing == true && !ReferenceEquals(partnerOpenings.Owner, e.Document))
+            {
+                partnerOpenings.Hide();
+            }
+
+            DeployPartPanelHost? parts = ProjectRuntime.PartPanel;
+            if (parts?.IsEditing == true && !ReferenceEquals(parts.Owner, e.Document))
+            {
+                parts.Hide();
+            }
         }
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
@@ -136,6 +150,11 @@ namespace TPArch.Module.Project.Services
             if (e.Document != null && _attached.Remove(e.Document))
             {
                 Detach(e.Document);
+            }
+
+            if (e.Document != null)
+            {
+                CeilingEditSession.Forget(e.Document); // phiên sửa nét trần của bản vẽ đã đóng
             }
 
             if (e.Document != null && Commands.ProjectCommands.PendingPick is { } pending && ReferenceEquals(pending.Doc, e.Document))
@@ -150,6 +169,7 @@ namespace TPArch.Module.Project.Services
             {
                 doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
                 doc.CommandEnded += OnCommandEnded;
+                doc.LispEnded += OnLispEnded;
                 doc.Editor.PointMonitor += OnPointMonitor;
                 doc.Database.ObjectModified += OnObjectChanged;
                 doc.Database.ObjectAppended += OnObjectChanged;
@@ -161,6 +181,7 @@ namespace TPArch.Module.Project.Services
         {
             doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
             doc.CommandEnded -= OnCommandEnded;
+            doc.LispEnded -= OnLispEnded;
             doc.Editor.PointMonitor -= OnPointMonitor;
             _lastPoints.Remove(doc);
             doc.Database.ObjectModified -= OnObjectChanged;
@@ -183,11 +204,39 @@ namespace TPArch.Module.Project.Services
             {
                 _notesDirty.Add(notesDb);
             }
+            else if (sender is Database finishDb && e.DBObject is Curve curve && IsFinishLayer(curve))
+            {
+                _dirty.Add(finishDb); // nét len / phào trên mặt bằng (sửa / vẽ thêm) → đọc vào phòng sau lệnh (spec "Len / phào tùy chỉnh")
+            }
+        }
+
+        /// <summary>Nét trên layer len / phào (bảng ⚙ Tiêu chuẩn; chưa có dòng → A_Len / A_Phao). Chỉ đọc tên layer của đối tượng trong sự kiện.</summary>
+        private static bool IsFinishLayer(Curve curve)
+        {
+            try
+            {
+                string layer = curve.Layer;
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                foreach (string role in new[] { DeployLayers.Skirting, DeployLayers.Cornice, DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed })
+                {
+                    string name = DeployLayers.SettingsLayerFor(role) is string id && settings.FindLayer(id) is LayerDefinition standard ? standard.Layer : DeployLayers.For(role).Name;
+                    if (string.Equals(layer, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch (System.Exception)
+            {
+                // Đối tượng chưa đọc được (đang tạo) → bỏ qua.
+            }
+
+            return false;
         }
 
         private void OnObjectErased(object sender, ObjectErasedEventArgs e)
         {
-            if (sender is Database db && e.DBObject is BlockReference)
+            if (sender is Database db && (e.DBObject is BlockReference || (e.DBObject is Curve curve && IsFinishLayer(curve))))
             {
                 _dirty.Add(db);
             }
@@ -201,10 +250,40 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
-            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel)
+            if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel || name == ProjectCommandNames.PartnerOpening)
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
                 HookIdle();
+            }
+
+            // Đang sửa nét trần bằng dim ảo (29/11): lệnh khác trên polyline (MOVE, grip, U…) KHÔNG đồng bộ ngay — bỏ chọn mới đồng bộ MỘT lần, và chỉ khi đã sửa; AutoCAD bỏ chọn
+            // sau lệnh → chọn lại.
+            if (CeilingEditSession.IsFor(doc) && name != ProjectCommandNames.RoomDeployCeilingEdge)
+            {
+                if (name == ProjectCommandNames.RoomDeployPart || name == ProjectCommandNames.RoomDeploySync)
+                {
+                    CeilingEditSession.End(doc); // lệnh vẽ lại đã đọc nét đã sửa
+                }
+                else
+                {
+                    CeilingEditSession.HoldAfterCommand = true;
+                    if (_dirty.Contains(doc.Database))
+                    {
+                        CeilingEditSession.Edited = true; // nét trần / mô hình bị sửa trong phiên → bỏ chọn thì đồng bộ
+                    }
+
+                    _dirty.Remove(doc.Database);
+                    _notesDirty.Remove(doc.Database);
+                    _pendingMarkup = doc;
+                    HookIdle();
+                    return;
+                }
+            }
+
+            if (name == "U" || name == "UNDO" || name == "REDO" || name == "MREDO")
+            {
+                ProjectRuntime.PartnerOpeningPanel?.Hide(); // số trên panel cửa nền đối tác không còn khớp bản vẽ đã lùi
+                ProjectRuntime.PartPanel?.Hide();
             }
 
             if (SkipCommands.Contains(name))
@@ -225,6 +304,19 @@ namespace TPArch.Module.Project.Services
             {
                 _pendingSync = doc;
                 _pendingNotesOnly = true;
+                HookIdle();
+            }
+        }
+
+        /// <summary>
+        /// LISP vừa chạy xong (công cụ chọn nhanh / <c>sssetfirst</c> của người dùng): sự kiện đổi vùng chọn rơi vào lúc LISP đang chạy nên bị bỏ qua → xét lại mini panel theo vùng
+        /// chọn lúc rảnh (chỉ đọc).
+        /// </summary>
+        private void OnLispEnded(object sender, EventArgs e)
+        {
+            if (sender is Document doc)
+            {
+                _pendingMarkup = doc;
                 HookIdle();
             }
         }
@@ -295,6 +387,8 @@ namespace TPArch.Module.Project.Services
                     ShowNotePanel(markup);
                     ShowLevelPanel(markup);
                     ShowLintelPanel(markup);
+                    ShowPartnerOpeningPanel(markup);
+                    ShowPartPanel(markup);
                 }
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
@@ -830,6 +924,7 @@ namespace TPArch.Module.Project.Services
             if (ids.Length != 1)
             {
                 panel.Hide();
+                SelectionGlow.ClearFocus(doc, LintelGlow);
                 return;
             }
 
@@ -850,10 +945,261 @@ namespace TPArch.Module.Project.Services
             if (lintel is null)
             {
                 panel.Hide();
+                SelectionGlow.ClearFocus(doc, LintelGlow);
                 return;
             }
 
             panel.ShowEdit(doc, lintel.Enabled, lintel.Height, lintel.Bearing, "Mọi lanh tô của bản vẽ");
+            GlowSource(doc, LintelGlow, RoomDeployRules.LintelSourceKind, null, ids[0]); // lanh tô của hình được bấm (28/11 — nhẹ)
+        }
+
+        /// <summary>
+        /// Bấm cửa nền đối tác trên hình triển khai (nguồn "opening", mã <see cref="PartnerRooms.OpeningIdPrefix"/>…; kể cả trong block mặt cắt) → mini panel cửa nền đối tác
+        /// (đợt 2b); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowPartnerOpeningPanel(Document doc)
+        {
+            PartnerOpeningPanelHost? panel = ProjectRuntime.PartnerOpeningPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (ids.Length == 0 && panel.HoldOnEmpty && ReferenceEquals(panel.Owner, doc))
+            {
+                panel.ReleaseHold(); // vừa sửa ở panel: lệnh vẽ lại xóa nét cửa đang chọn — giữ panel MỘT lần
+                return;
+            }
+
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartnerOpeningGlow);
+                return;
+            }
+
+            Database db = doc.Database;
+            string pickedId = string.Empty;
+            (string Key, string Block, PartnerOpeningState State)? found = doc.ReadOnly(tr =>
+            {
+                if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || source.Kind != "opening"
+                    || !source.Id.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal))
+                {
+                    return ((string, string, PartnerOpeningState)?)null;
+                }
+
+                PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
+                pickedId = source.Id;
+                return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block)
+                    ? (key, block, PartnerOpeningEdits.Current(partner, key, block))
+                    : ((string, string, PartnerOpeningState)?)null;
+            });
+
+            if (!(found is (string Key, string Block, PartnerOpeningState State) hit))
+            {
+                panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartnerOpeningGlow);
+                return;
+            }
+
+            panel.ShowEdit(doc, hit.Key, hit.Block, hit.State);
+            GlowSource(doc, PartnerOpeningGlow, "opening", pickedId, ids[0]); // khung ô cửa được bấm sáng nổi, không cả block mặt cắt (28/11)
+        }
+
+        private const string LintelGlow = "deploy.lintel";
+
+        private const string PartGlow = "deploy.part";
+
+        /// <summary>
+        /// Bấm sàn / trần / lớp sàn (nguồn <see cref="DeployParts"/>) hoặc tường suy từ nền đối tác (nguồn "wall", mã "nen:…") trên mặt cắt triển khai (kể cả trong block mặt cắt)
+        /// → mini panel cấu kiện (C1c — hiện ngay, không qua thông báo "Sửa"); khác → ẩn. Chỉ đọc (<c>doc.ReadOnly</c>).
+        /// </summary>
+        private void ShowPartPanel(Document doc)
+        {
+            DeployPartPanelHost? panel = ProjectRuntime.PartPanel;
+            if (panel is null)
+            {
+                return;
+            }
+
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            ObjectId[] ids = selection.Status == PromptStatus.OK && selection.Value != null ? selection.Value.GetObjectIds() : Array.Empty<ObjectId>();
+            if (KeepCeilingEdit(doc, ids))
+            {
+                return; // đang sửa nét trần: các cạnh vẫn chọn → giữ panel + dim ảo
+            }
+
+            if (ids.Length == 0 && panel.HoldOnEmpty && ReferenceEquals(panel.Owner, doc))
+            {
+                panel.ReleaseHold(); // vừa sửa ở panel: lệnh vẽ lại xóa nét đang chọn — giữ panel MỘT lần
+                return;
+            }
+
+            if (ids.Length != 1)
+            {
+                panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartGlow);
+                return;
+            }
+
+            Database db = doc.Database;
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            ProjectModel project = _service.GetCurrent();
+            string glowKind = string.Empty;
+            string glowId = string.Empty;
+            (string DeployId, string View, DeployPartInfo Info)? found = doc.ReadOnly(tr =>
+            {
+                if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || string.IsNullOrEmpty(source.Id))
+                {
+                    return ((string, string, DeployPartInfo)?)null;
+                }
+
+                bool partnerWall = source.Kind == SolidKinds.Wall && source.Id.StartsWith("nen:", StringComparison.Ordinal);
+                if (!DeployParts.IsPart(source.Kind) && !partnerWall)
+                {
+                    return null;
+                }
+
+                glowKind = source.Kind;
+                glowId = source.Id;
+                string kind = partnerWall ? DeployParts.PartnerWall : DeployParts.PanelKind(source.Kind); // nét trần mặt bằng → panel Trần
+                string view = source.Tag.View ?? string.Empty;
+                DeployPartInfo? info = DeployPartReader.Info(tr, db, settings, project, kind, partnerWall ? string.Empty : source.Id, source.Tag.DeployId, view);
+                return info is null ? null : (source.Tag.DeployId, view, info);
+            });
+
+            if (!(found is (string DeployId, string View, DeployPartInfo Info) hit))
+            {
+                panel.Hide();
+                SelectionGlow.ClearFocus(doc, PartGlow);
+                return;
+            }
+
+            panel.ShowEdit(doc, hit.DeployId, hit.View, hit.Info);
+            GlowSource(doc, PartGlow, glowKind, glowId, ids[0]); // chỉ cấu kiện được bấm (yêu cầu tối thượng 28/11)
+            if (glowKind == DeployParts.CeilingPlan)
+            {
+                StartCeilingEdit(doc, ids[0], hit.DeployId, hit.View);
+            }
+        }
+
+        /// <summary>
+        /// Phiên sửa nét trần bằng dim ảo (spec deploy-components "Sửa nét trần bằng dim ảo"): vùng chọn = polyline của phiên → làm mới dim (chỉ đọc đỉnh), giữ panel (true); vùng
+        /// chọn rỗng ngay sau một lệnh trong phiên → chọn lại (true); khác (Esc, bấm ra ngoài, chọn thứ khác) → kết thúc; CHỈ khi polyline đã bị sửa mới đồng bộ (người dùng 29/11:
+        /// "không sửa gì mà esc ra, tool vẫn tự động vẽ lại gây quá lag").
+        /// </summary>
+        private bool KeepCeilingEdit(Document doc, ObjectId[] ids)
+        {
+            if (!CeilingEditSession.Active)
+            {
+                return false;
+            }
+
+            if (CeilingEditSession.IsFor(doc))
+            {
+                if (ids.Length > 0 && CeilingEditSession.Owns(ids))
+                {
+                    if (CeilingEditSession.Refresh(doc, _service))
+                    {
+                        return true;
+                    }
+                }
+                else if (ids.Length == 0 && CeilingEditSession.HoldAfterCommand)
+                {
+                    CeilingEditSession.HoldAfterCommand = false;
+                    if (CeilingEditSession.LiveId(doc) is ObjectId live)
+                    {
+                        doc.Editor.SetImpliedSelection(new[] { live });
+                        CeilingEditSession.Refresh(doc, _service);
+                        return true;
+                    }
+                }
+            }
+
+            Document? owner = CeilingEditSession.Doc;
+            if (CeilingEditSession.End(owner) && owner != null)
+            {
+                _pendingSync = owner; // đã sửa nét trần → đồng bộ MỘT lần (mặt cắt theo); chưa sửa → không làm gì
+                _pendingNotesOnly = false;
+                HookIdle();
+            }
+
+            return false;
+        }
+
+        /// <summary>Vừa bấm một polyline nét trần trên mặt bằng (giật cấp / khe LED / khe rèm) → phiên dim ảo. CHỈ ĐỌC — không ghi bản vẽ, không gửi lệnh.</summary>
+        private void StartCeilingEdit(Document doc, ObjectId picked, string deployId, string view)
+        {
+            if (_pendingSync != null)
+            {
+                return; // phiên trước vừa kết thúc, đang chờ ghép + vẽ lại (vẽ lại thay nét đang chọn) → bấm lại sau
+            }
+
+            ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+            string? kind = doc.ReadOnly(tr =>
+            {
+                if (picked.IsErased || !(tr.GetObject(picked, OpenMode.ForRead) is Polyline polyline))
+                {
+                    return null;
+                }
+
+                string layer = polyline.Layer;
+                bool Is(string role) => string.Equals(layer, CeilingEditSession.LayerOf(role, settings), StringComparison.OrdinalIgnoreCase);
+                return Is(DeployLayers.CeilingStep) ? CeilingEditSession.Zone : Is(DeployLayers.CeilingLed) ? CeilingEditSession.Led
+                    : Is(DeployLayers.CeilingCurtain) ? CeilingEditSession.Curtain : null;
+            });
+
+            if (kind != null)
+            {
+                CeilingEditSession.Start(doc, deployId, view, kind, picked.Handle.Value);
+                CeilingEditSession.Refresh(doc, _service);
+            }
+        }
+
+        private const string PartnerOpeningGlow = "deploy.partner-opening";
+
+        /// <summary>
+        /// Sáng nổi phần đang sửa khi nó nằm trong hình triển khai (28/11 — YÊU CẦU TỐI THƯỢNG "nhẹ nhất, không gây giật lag … chỉ sáng đối tượng cần"): CHỈ đối tượng vừa bấm —
+        /// chính nét đó (nét rời), hoặc trong ĐÚNG bản chèn block mặt cắt được bấm: các polyline KÍN mang nguồn (<paramref name="kind"/>, <paramref name="id"/>; id null = mọi id của
+        /// loại đó) — khung cửa / khối lanh tô, không cánh / mã / hatch; không có polyline kín → mọi nét khớp. Không quét cả bản vẽ. Chỉ đọc.
+        /// </summary>
+        private static void GlowSource(Document doc, string owner, string kind, string? id, ObjectId picked)
+        {
+            SelectionGlow.Focus(doc, owner, tr =>
+            {
+                var result = new List<(ObjectId Id, Matrix3d Transform)>();
+                if (picked.IsNull || picked.IsErased || !(tr.GetObject(picked, OpenMode.ForRead) is Entity entity))
+                {
+                    return result;
+                }
+
+                bool Match(Entity e) => DeployRepresentation.Read(e) is DeployTag tag && tag.SourceKind == kind && (id is null || tag.SourceId == id);
+                if (entity is BlockReference insert && DeployRepresentation.Read(insert) is DeployTag own && own.SourceKind == ViewRenderer.GroupSourceKind)
+                {
+                    var all = new List<ObjectId>();
+                    var closed = new List<ObjectId>();
+                    foreach (ObjectId childId in (BlockTableRecord)tr.GetObject(insert.BlockTableRecord, OpenMode.ForRead))
+                    {
+                        if (!childId.IsErased && tr.GetObject(childId, OpenMode.ForRead) is Entity child && !(child is Hatch) && Match(child))
+                        {
+                            all.Add(childId);
+                            if (child is Polyline p && p.Closed)
+                            {
+                                closed.Add(childId);
+                            }
+                        }
+                    }
+
+                    Matrix3d transform = insert.BlockTransform;
+                    result.AddRange((closed.Count > 0 ? closed : all).Select(c => (c, transform)));
+                    return result;
+                }
+
+                result.Add((picked, Matrix3d.Identity));
+                return result;
+            });
         }
 
         private static string PickLabel(string kind) => kind switch
@@ -878,8 +1224,12 @@ namespace TPArch.Module.Project.Services
                 // Lanh tô → mini panel lanh tô (ShowLintelPanel); bản chèn block nhóm / mặt cắt → cấu kiện dưới con trỏ (R5).
                 if (!(PickedSource(tr, entity) is (string Kind, string Id, DeployTag Tag) picked) || string.IsNullOrEmpty(picked.Id)
                     || picked.Kind == DeployMarkupRules.SourceKind || picked.Tag.Key.Contains("/N/") || picked.Kind == DeploySymbolKinds.Level
-                    || picked.Kind == RoomDeployRules.LintelSourceKind || picked.Kind == ViewRenderer.GroupSourceKind)
+                    || picked.Kind == RoomDeployRules.LintelSourceKind || picked.Kind == ViewRenderer.GroupSourceKind
+                    || (picked.Kind == "opening" && picked.Id.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal))
+                    || DeployParts.IsPart(picked.Kind) || picked.Id.StartsWith("nen:", StringComparison.Ordinal))
                 {
+                    // Sàn / trần / lớp sàn của phòng, tường / cột suy từ nền đối tác (C1c): mini panel cấu kiện (ShowPartPanel) — không có cấu kiện gốc để chọn.
+                    // Cửa nền đối tác (đợt 2b): không có cấu kiện trong bản vẽ — mini panel cửa nền đối tác (ShowPartnerOpeningPanel).
                     // Ghi chú vật liệu (Multileader, 25/11): để chọn bình thường — grip chấm / vai / chữ + mini panel ghi chú.
                     return (ObjectId.Null, new List<ObjectId>());
                 }
@@ -964,7 +1314,8 @@ namespace TPArch.Module.Project.Services
                 return;
             }
 
-            Highlight(doc, related);
+            // KHÔNG tô sáng mọi nét cùng nguồn (28/11 — YÊU CẦU TỐI THƯỢNG nét sáng nhẹ nhất; ảnh thử: bấm sàn trên mặt cắt sáng cả sàn, trần, lớp sàn, ghi chú). Nét đứt mảnh
+            // của cấu kiện được chọn do Host PanelGlowWatcher vẽ.
             _redirectTarget = source;
             doc.Editor.SetImpliedSelection(new[] { source });
         }

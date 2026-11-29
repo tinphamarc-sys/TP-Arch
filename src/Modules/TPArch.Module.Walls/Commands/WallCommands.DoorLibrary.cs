@@ -100,9 +100,9 @@ namespace TPArch.Module.Walls.Commands
                     options.AddAllowedClass(typeof(Polyline), true); // tường nét rời: nét tim / vùng gộp (ADR-0021)
                     options.AddAllowedClass(typeof(Hatch), true);
                     options.AddAllowedClass(typeof(Line), true);
-                    options.Keywords.Add("Size", "Kichthuoc", "Kích thước");
-                    options.Keywords.Add("Same", "Cungloai", "thay mọi cửa Cùng loại");
-                    options.Keywords.Add("Model", "Model", "đổi Model");
+                    options.Keywords.AddKey("Size", "K", "Kích thước");
+                    options.Keywords.AddKey("Same", "C", "Thay mọi cửa cùng loại");
+                    options.Keywords.AddKey("Model", "M", "Đổi model");
 
                     PromptEntityResult result = ed.GetEntity(options);
                     if (result.Status == PromptStatus.Keyword)

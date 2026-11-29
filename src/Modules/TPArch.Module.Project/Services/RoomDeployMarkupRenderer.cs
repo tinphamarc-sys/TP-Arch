@@ -274,7 +274,7 @@ namespace TPArch.Module.Project.Services
             {
                 Room = room.Points.ToList(),
                 WallMargin = source.Input.WallMargin,
-                WallFaces = new DeployWallFaces(source.Input.Walls.Where(w => RoomDeployRules.SameLevel(source.Input.Room, w)), source.ToModel), // nét đứt cách đều mặt ngoài từng tường (27/11)
+                WallFaces = new DeployWallFaces(source.Input.Walls.Concat(source.Input.OutlineWalls).Where(w => RoomDeployRules.SameLevel(source.Input.Room, w)), source.ToModel), // nét đứt cách đều mặt ngoài từng tường (27/11)
                 TagAt = room.Label,
                 TagLines = RoomRules.TagLines(room).Take(RoomAttributeTags.Visible.Count).ToList(), // tag v2: tên + diện tích
                 TextHeight = _settings.PaperTextHeightMm * scale,

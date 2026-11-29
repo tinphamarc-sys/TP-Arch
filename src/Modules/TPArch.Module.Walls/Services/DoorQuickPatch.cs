@@ -14,6 +14,11 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Vữa bọc má cửa: true bật, false tắt (<see cref="TPArch.Core.Walls.WallOpening.NoJambCoat"/>).</summary>
         public bool? JambCoat { get; set; }
 
+        /// <summary>Đà lanh tô trên / dưới của cửa (spec deploy-components câu 4 — <see cref="TPArch.Core.Walls.WallOpening.LintelTop"/> / <c>LintelBottom</c>).</summary>
+        public bool? LintelTop { get; set; }
+
+        public bool? LintelBottom { get; set; }
+
         /// <summary>Dim tạm thứ mấy (0 = nách đầu, 1 = nách cuối) được gõ số (R2f).</summary>
         public int? DimIndex { get; set; }
 

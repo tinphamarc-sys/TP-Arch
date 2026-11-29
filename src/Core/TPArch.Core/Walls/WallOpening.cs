@@ -71,6 +71,17 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "noJambCoat", Order = 13, EmitDefaultValue = false)]
         public bool NoJambCoat { get; set; }
 
+        /// <summary>
+        /// Đà lanh tô TRÊN cửa (spec deploy-components câu 4 — bật / tắt từng cửa ở mini panel); null = mặc định (có). Cao / gối dùng chung thiết lập lanh tô của bản vẽ.
+        /// Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "lintelTop", Order = 14, EmitDefaultValue = false)]
+        public bool? LintelTop { get; set; }
+
+        /// <summary>Đà lanh tô DƯỚI (dưới bậu) — null = mặc định: cửa sổ có, cửa đi không (<see cref="Components.LintelRules.HasBottom"/>).</summary>
+        [DataMember(Name = "lintelBottom", Order = 15, EmitDefaultValue = false)]
+        public bool? LintelBottom { get; set; }
+
         /// <summary>Station của mép ô cửa phía điểm đầu tường.</summary>
         public double Start => Station - (Width / 2);
 

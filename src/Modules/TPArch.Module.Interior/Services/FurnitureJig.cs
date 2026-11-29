@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Core.Geometry;
 using TPArch.Core.Interior;
+using TPArch.Cad.AutoCAD;
 
 namespace TPArch.Module.Interior.Services
 {
@@ -53,8 +54,8 @@ namespace TPArch.Module.Interior.Services
             {
                 UserInputControls = UserInputControls.Accept3dCoordinates | UserInputControls.NullResponseAccepted,
             };
-            options.Keywords.Add(KeywordRotate, KeywordRotate, "Xoay 90°");
-            options.Keywords.Add(KeywordFlip, KeywordFlip, "Lật 180°");
+            options.Keywords.AddKey(KeywordRotate, "X", "Xoay 90°");
+            options.Keywords.AddKey(KeywordFlip, "L", "Lật 180°");
             options.AppendKeywordsToMessage = true;
             PromptPointResult result = prompts.AcquirePoint(options);
             if (result.Status == PromptStatus.Cancel || result.Status == PromptStatus.Error)

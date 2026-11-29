@@ -150,3 +150,20 @@
   (không nullable) → gán biến rồi xét `!id.IsNull`; chỉ dùng `is ObjectId x` với `ObjectId?`.
 - 2026-11-26 — `Editor.SetImpliedSelection` với đối tượng KHÔNG nằm ở không gian hiện tại (vd. trong định nghĩa block — `GroupBlockSpaces.ModelEntities` gồm cả đối tượng trong
   block nhóm) → eInvalidInput ở `SelectionSet.GetAdsName`. Tìm để CHỌN thì chỉ duyệt BlockTableRecord Model thật.
+- 2026-11-27 — XCLIP (`SpatialFilterDefinition`) báo eInvalidInput khi đa giác cắt TỰ CẮT NHAU — vd. nới từng cạnh phòng ra ngoài mà có cạnh ngắn (gờ cột 50 mm) nới 275 mm → cạnh
+  lật thành nút thắt. Gỡ nút trước khi cắt: Core `Polyline2.RemoveLoops` (đã gắn vào `DeployMarkupRules.OffsetEdges`).
+- 2026-11-27 — Chữ tool (DBText / ATTDEF) lấy kiểu chữ HIỆN HÀNH của bản vẽ: file đối tác dùng kiểu gắn font VNI / .Vn / SHX Latin → "MẶT CẮT" ra "M?T C?T". `EntityFactory.ReadableText`
+  (gọi trong `AppendTo` / `AppendToCurrentSpace`; chỗ `block.AppendEntity` trực tiếp phải tự gọi) đổi sang kiểu đọc được (`SymbolTables.ReadableTextStyle`, Core `TextFonts`).
+- 2026-11-27 — AI thử tự động: COM `Marshal.GetActiveObject("AutoCAD.Application")` bám vào AutoCAD BẤT KỲ đang chạy — người dùng mở AutoCAD của họ là lệnh có thể sang nhầm.
+  Chỉ dùng COM khi chắc chỉ có AutoCAD thử; còn lại để mọi bước trong file .scr lúc mở (in PNG bằng `-PLOT` PublishToWeb PNG.pc3, thoát `_.QUIT _Y`). Cửa sổ dòng lệnh đọc
+  được qua UI Automation (lớp `FlowDocumentScrollViewer`) khi cửa sổ không thu nhỏ; AutoCAD thu nhỏ → dùng LOGFILEON / LOGFILEOFF.
+- 2026-11-28 — Script .scr gõ toạ độ ("110449,110800") vẫn bị OSNAP bắt sang điểm khác (OSNAPCOORD mặc định 2 = "gõ phím thắng OSNAP, TRỪ trong script") → dòng lệnh
+  báo "Too many objects selected for INTERSECT" / điểm lệch. Script thử tự động đặt `OSNAPCOORD` = 1 ở đầu.
+- 2026-11-28 — `Segment2` / `Vector2` (Core) là `readonly struct`: `ReferenceEquals(a, b)` luôn false (đóng hộp) → bỏ phần tử khỏi danh sách theo VỊ TRÍ hoặc `Equals`, không theo tham chiếu.
+- 2026-11-28 — Bấm mục trong menu từ khóa cạnh con trỏ (Dynamic Input, phím ↓) → AutoCAD gửi PHẦN ĐẦU tên hiện như gõ tay: "Cửa sổ (S)" gửi "C" → "Invalid option keyword"; "(S) Cửa sổ" gửi "" = Enter (chọn mục mặc định!). Tên hiện phải bắt đầu bằng chữ tắt: "S Cửa sổ" → dùng `keywords.AddKey(global, "S", "Cửa sổ")` (`PromptKeywords`).
+- 2026-11-28 — Hình tạm `TransientDrawingMode.DirectShortTerm` trùng đối tượng ĐANG CHỌN bị hiệu ứng chọn của AutoCAD đè (cam thành tím / xám) → dùng `DirectTopmost`. Thêm hình tạm lúc rảnh: khung vẽ chưa vẽ lại tới lần rê chuột sau → `Application.UpdateScreen()`.
+- 2026-11-28 — Hẹn `Application.Idle` từ trong một handler Idle khác: chỉ chạy khi có thông điệp mới (người dùng đứng yên chuột → không chạy) → `PostMessage(AcApp.MainWindow.Handle, WM_NULL)` để đánh thức.
+- 2026-11-28 — AI thử AutoCAD khi cửa sổ người dùng che: chuột / phím ảo vào khung vẽ bằng `PostMessage` (WM_MOUSEMOVE / LBUTTON / KEYDOWN tới cửa sổ con lớp `Afx:*:28:*`) — PointMonitor + bấm chọn chạy; panel WPF KHÔNG nhận cú bấm gửi kiểu này. Không chụp màn hình (CopyFromScreen) — chỉ `PrintWindow` cửa sổ AutoCAD thử.
+- 2026-11-28 — Cao chữ của DBText / thuộc tính font TrueType = cao chữ HOA (Arial ≈ 0,716 em) → ước bề ngang chữ = Σ độ rộng ký tự (em) × cao / 0,716 × hệ số rộng (`LevelMarkTemplates.TextWidth`); lấy em = cao thì hụt ~30 %.
+- 2026-11-28 — AI thử khi người dùng đang dùng máy: lệnh gõ vào AutoCAD thử bằng `PostMessage(WM_CHAR)` tới khung vẽ (`Afx:*:28:*`) chạy như gõ phím; bảng WPF modal không bấm được (SendInput rơi vào cửa sổ của người dùng — KHÔNG dùng) → tắt bảng bằng từ khóa có nhớ (vd. B của TPA_ROOM_DEPLOY) trong .scr và bật lại cuối script (`ToolState` ghi đọc-gộp-ghi theo khóa nên không đè thiết lập khác của người dùng).
+- 2026-11-28 — Panel giữ lại sau khi sửa (vùng chọn rỗng): Esc trong bản vẽ KHÔNG phát `ImpliedSelectionChanged` → panel không tự đóng. Nghe `Application.PreTranslateMessage` (WM_KEYDOWN VK_ESCAPE, không `Handled`), không lệnh đang chạy → lúc rảnh đóng panel (`QuickPanelWindow.CloseAll`).

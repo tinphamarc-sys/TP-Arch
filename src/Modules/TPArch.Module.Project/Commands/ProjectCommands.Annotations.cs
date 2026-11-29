@@ -51,10 +51,10 @@ namespace TPArch.Module.Project.Commands
                     {
                         AppendKeywordsToMessage = true,
                     };
-                    options.Keywords.Add("All", "Moi", "Mọi mặt bằng");
+                    options.Keywords.AddKey("All", "M", "Mọi mặt bằng");
                     if (dims)
                     {
-                        options.Keywords.Add("Sides", "Phia", "đổi Phía (4 phía / dưới + trái)");
+                        options.Keywords.AddKey("Sides", "P", "Đổi phía (4 phía / dưới + trái)");
                     }
 
                     PromptPointResult result = ed.GetPoint(options);

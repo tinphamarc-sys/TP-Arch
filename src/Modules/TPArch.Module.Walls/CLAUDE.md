@@ -264,3 +264,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   KHÔNG dùng `settings.DrawingScale` / `SettingsRules.TextHeight(settings)` cho đối tượng thuộc tầng (bảng thống kê không thuộc tầng thì vẫn được). Hình tạm lúc vẽ mới
   = tầng đang vẽ. Bộ "theo tỷ lệ tầng" của module (`ILevelScaleFollower`) đăng ký ở Initialize.
 - Tường: `WallLevelScaleFollower` (dựng lại vùng gộp tầng; vùng sửa chưa đồng bộ giữ), dim tạm `TempDimDisplay.DefaultTextHeight(levelId)` (null = tầng đang vẽ).
+
+- Dim tạm dùng chung (29/11): `Services/TempDimEditorService` = `ITempDimEditor` (Abstractions) cho module khác (nét trần mặt bằng triển khai) — `TempDimDisplay.ShowExternal` / `External` (gõ số gọi hàm của module đó), panel tường / cửa ẩn gọi `ClearOwn` (không xóa dim của module khác).

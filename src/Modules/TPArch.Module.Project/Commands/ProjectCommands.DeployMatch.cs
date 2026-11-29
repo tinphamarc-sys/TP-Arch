@@ -59,11 +59,11 @@ namespace TPArch.Module.Project.Commands
                     var options = new PromptKeywordOptions($"\n{m.Title}: cho khớp theo");
                     if (readable)
                     {
-                        options.Keywords.Add("C", "C", "Mặt bằng theo mặt cắt(C)");
+                        options.Keywords.AddKey("C", "C", "Mặt bằng theo mặt cắt");
                     }
 
-                    options.Keywords.Add("B", "B", "Mặt cắt theo mặt bằng(B)");
-                    options.Keywords.Add("Q", "Q", "Bỏ qua(Q)");
+                    options.Keywords.AddKey("B", "B", "Mặt cắt theo mặt bằng");
+                    options.Keywords.AddKey("Q", "Q", "Bỏ qua");
                     options.Keywords.Default = readable ? "C" : "B";
                     options.AllowNone = true;
                     PromptResult answer = ed.GetKeywords(options);

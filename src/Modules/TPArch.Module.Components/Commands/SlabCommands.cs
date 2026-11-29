@@ -48,7 +48,7 @@ namespace TPArch.Module.Components.Commands
                     while (true)
                     {
                         var options = new PromptPointOptions("\nBấm vào trong vùng tường kín (Enter xong)") { AllowNone = true, AppendKeywordsToMessage = true };
-                        options.Keywords.Add(KeywordPolyline, KeywordPolyline, "Polyline kín");
+                        options.Keywords.AddKey(KeywordPolyline, "P", "Polyline kín");
                         PromptPointResult picked = ed.GetPoint(options);
                         if (picked.Status == PromptStatus.Keyword)
                         {

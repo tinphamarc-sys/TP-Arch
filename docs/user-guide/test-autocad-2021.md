@@ -1168,6 +1168,92 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1085 | Sau 1084: MOVE một khung (kèm hoặc không kèm hình) ra chỗ khác, rồi đổi tỷ lệ một khung khác của bộ | MOVE tay vẫn giữ (hình đứng yên khi chỉ dời khung); đổi tỷ lệ → cả hàng xếp lại, khung vừa dời cũng về hàng; bấm ⟳ sau đó: khung / hình không nhảy |
 | 1086 | Quét chọn 3–4 khung (kèm hình bên trong), có cả một khung mặt bằng tầng | Hiện bảng nhỏ "Sắp xếp khung" (ô Khe, nút Sắp xếp); bấm → hàng thẳng đáy, cách đều; khung mặt bằng tầng giữ nguyên chỗ + thông báo vàng; quét chọn một khung → bảng khung tên như cũ |
 | 1087 | Gõ Khoảng cách 3000 → Enter (bảng Sắp xếp hoặc ô Khoảng cách trên bảng khung tên của bộ) | Khe giữa các khung = 3000; mở lại AutoCAD, quét chọn lại → ô vẫn 3000 |
+| 1088 | Mở bản chép của "File doi tac test.dwg" (Lưu thành tên khác trước). Tab Triển khai → Triển khai phòng → bấm vào giữa phòng ngủ bên trái | Dòng lệnh hỏi chỉ layer: bấm một nét tường (bấm được nét nằm trong block) → Enter; bấm một nét cột → Enter; bấm một cửa đi, rồi một cửa sổ → Enter. Dòng lệnh in lại các layer đã chỉ |
+| 1089 | Sau 1088 | Đường bao phòng hiện nét tạm màu cam theo mép trong tường, khép qua cửa đi và cửa sổ (không lọt sang phòng bên); Enter = nhận |
+| 1090 | Sau 1089 (lần đầu trong file) | Hiện bảng "Chiều cao nền đối tác" (Cos sàn, Cao tầng, Cao trần, Lớp sàn — có số sẵn); gõ chữ vào ô → ô đó viền đỏ + câu lỗi; Lưu → bấm chỗ đặt bộ. Triển khai phòng thứ 2: KHÔNG hỏi lại bảng này |
+| 1091 | Sau 1090: xem mặt bằng phòng của bộ | Mặt bằng = nét của đối tác cắt theo nét đứt bao phòng: tường / cửa / đồ đạc đúng chỗ, nét in theo layer chuẩn của bạn (tường, cửa, nội thất mảnh); KHÔNG có chữ / dim / trục của đối tác; có dim chi tiết + tổng, tên, tag phòng; nét đứt bao phòng cách đều mặt ngoài tường. Mặt bằng gốc của đối tác không bị đổi gì (chỉ thêm tag phòng, nét đứt, ký hiệu hướng nhìn) |
+| 1092 | Bấm vào khu giữa (thông với phòng ngủ phải, không có tường ngăn) | Nét tạm cam bao vùng lớn → gõ G → bấm lần lượt các góc phòng (nét cam theo từng góc) → Enter → triển khai theo các góc đã bấm |
+| 1093 | Sau 1091: xem mặt cắt của bộ | Có tường hai bên bị cắt + tường thấy, dày theo nét đối tác (vd. 200), sàn / trần theo bảng chiều cao. CHƯA có cửa trên mặt cắt (đợt 2) |
+| 1094 | Dùng lệnh AutoCAD dời / sửa một nét tường của đối tác trong phòng đã triển khai, rồi bấm ⟳ | Mặt bằng phòng cập nhật nét mới; bộ của phòng khác không bị vẽ lại. Gõ N khi bấm phòng → chỉ lại layer |
+| 1095 | Bản chép file đối tác: Triển khai phòng → gõ N → bấm một nét tường | Mọi nét của layer tường sáng lên màu vàng, đậm; dòng lệnh báo "layer … — N nét sáng lên". Bấm nét cột → sáng tím; bấm cửa → khung các ô cửa sáng xanh lá. Enter từng bước → hết sáng |
+| 1096 | Bấm vào khu giữa (thông với phòng ngủ phải) | Vùng phòng hiện NÉT ĐỨT màu cam sáng, đậm, rõ trên nền bản vẽ (không còn nét mảnh / theo layer hiện hành) |
+| 1097 | Sau 1096: Enter → bấm chỗ đặt; xem nét đứt bao phòng trên mặt bằng gốc và viền trên mặt bằng triển khai | Nét bao thẳng, BAO TRỌN tường ngoài + cột (không cắt qua cột / tường), không còn bậc gấp khúc nhỏ; cạnh dưới thẳng ngang dưới tường xiên; quanh khối WC / buồng thang vẫn có bậc lớn (như ảnh mẫu 2) |
+| 1098 | Sau 1097: ZOOM E | Bản vẽ không có nét văng xa (khung bản vẽ của phòng có hình, không trống, không báo "lớn hơn khổ A0") |
+| 1099 | Bản chép file đối tác (đã chỉ layer): Triển khai phòng → bấm phòng ngủ trái → Enter | Ô cửa của mẫu chưa hỏi sáng xanh lá; dòng lệnh hỏi "Mẫu cửa "D1_plan" … [Cửa đi (D)/Cửa sổ (S)/Không phải cửa (K)]" → Enter; Cao <2200> Enter; Bậu <0> Enter → báo "= D1 (cửa đi …)". Mẫu cửa sổ: gõ S → Cao <1400>, Bậu <900> |
+| 1100 | Sau 1099: bấm chỗ đặt bộ | Mặt cắt tường có cửa sổ: thấy ô cửa sổ đúng rộng (theo khe tường), bậu 900, cao 1400, mã S1 + dim bậu / đỉnh; mặt cắt tường có cửa đi: cửa D1 cao 2200. Mặt bằng phòng có mã cửa |
+| 1101 | Triển khai phòng thứ hai có cùng mẫu cửa | KHÔNG hỏi lại mẫu đã trả lời (mỗi mẫu một lần cho cả file) |
+| 1102 | Sau 1100: xem cả hàng khung | Mỗi khung ôm đúng hình của nó (không còn hình tràn ra ngoài / lấn sang khung bên cạnh) |
+| 1103 | Bản chép file đối tác đã triển khai một phòng: bấm khung một cửa trên MẶT CẮT (không có lệnh đang chạy) | Bảng nhỏ "Cửa" hiện, góc phải ghi "Mẫu <tên block>": Loại Cửa đi / Cửa sổ / Bỏ, Cao, Bậu, Đồng bộ / Riêng, dòng mờ "Mã D1" |
+| 1104 | Sau 1103, đang Đồng bộ: đổi Cao 2400 → Enter | MỌI cửa cùng mẫu block cao 2400 ở mọi mặt cắt; bảng vẫn mở; Ctrl+Z MỘT lần lùi cả bước, bảng tự đóng |
+| 1105 | Sau 1103: bấm Riêng → đổi Cao 2400 → Enter; rồi bấm Đồng bộ | Chỉ cửa vừa bấm cao 2400, cửa khác cùng mẫu giữ nguyên; bấm Đồng bộ → cửa đó về lại số của mẫu |
+| 1106 | Bảng cửa của mẫu cửa đi: bấm Cửa sổ | Mọi cửa cùng mẫu thành cửa sổ, mã đổi D… → S… (không trùng mã đã có) |
+| 1107 | Ô cửa KHÔNG có block (phòng hở): Triển khai phòng → gõ T → bấm 2 mép ô cửa (bắt điểm cuối nét tường) → S → Enter → Enter; rồi bấm vào phòng | Báo "Đã thêm S… — bấm vào phòng"; phòng dò được kín qua ô đó; mặt cắt có cửa sổ đúng rộng / bậu 900 / cao 1400. Bấm mép chỗ không có nét tường → báo "Bấm mép trên nét tường đối tác" |
+| 1108 | Bấm cửa tự thêm trên mặt cắt | Bảng "Cửa · Ô cửa tự thêm": chỉ Cửa đi / Cửa sổ + nút thùng rác (không có Đồng bộ / Riêng); bấm thùng rác → ô cửa mất khỏi mặt cắt, dim gộp lại, bảng đóng |
+| 1109 | Bản chép file đối tác: Triển khai phòng → N → chỉ layer tường, cột và CHỈ MỘT layer cửa (vd. DPG_A_Cửa đi) → bấm vào phòng ngủ trái | Tool vẫn dò được phòng (không còn báo "không thấy vùng kín"): phòng chữ L 24,48 m² như trước; cửa sổ tường trái (layer NH-CUA DI) được nhận là cửa (hỏi mẫu một lần nếu chưa hỏi) |
+| 1110 | Sau 1109: Triển khai | Mặt cắt nhìn tường trái có 2 ô cửa sổ; lối vào khu tủ áo KHÔNG bị cắt ngang thành tường |
+| 1111 | Phòng có lối đi trống (không có block cửa) chỉ một nét tường hở | Tool chỉ khép đúng chỗ hở cần thiết để phòng kín; vùng sai thì vẫn bấm G để bấm góc |
+| 1112 | Triển khai phòng trên file đối tác, tới câu hỏi "Mẫu cửa …": rê chuột vào bản vẽ, bấm ↓ (hoặc bấm chuột phải) để mở menu cạnh con trỏ → bấm "S Cửa sổ" | Tool nhận ngay, hỏi "Cao ô cửa (mm) <1400>" (không còn ⚠ hỏi lại); dòng lệnh hiện `[D Cửa đi/S Cửa sổ/K Không phải cửa]` |
+| 1113 | Vài lệnh khác có từ khóa (vẽ tường: Cung / Đóng; F1 bo góc: R Bán kính; dầm: T Trục; đặt cửa: K Khoảng cách) — bấm mục trong menu cạnh con trỏ, rồi thử gõ chữ tắt | Bấm menu và gõ chữ đều chọn đúng mục |
+| 1114 | Triển khai phòng (nền đối tác hoặc mô hình) có cửa đi + cửa sổ nhìn thấy trên mặt cắt; bấm nét ô cửa | Ô cửa là MỘT polyline kín (Properties: Polyline, Closed = Yes); cánh mở là một polyline gãy nét khuất; cửa sổ KHÔNG còn nét bậu bên dưới |
+| 1115 | Mặt cắt (bộ mô hình, block mặt cắt): grip kéo cạnh phải ô cửa sổ sang 100 rồi ⟳ / Cho khớp | Tool đọc được ô cửa rộng thêm 100 (như trước khi đổi sang polyline) |
+| 1116 | File đối tác: triển khai phòng, xem mặt cắt có tường bị cắt hai bên | Tường cắt có hatch gạch (ANSI31) |
+| 1117 | File đối tác phòng chữ L (mặt cắt D ảnh 28/11): xem nét đứng cạnh cửa D1 | Không còn nét từ mép cửa D1 kéo lên trần; chỉ còn nét góc phòng (cách mép cửa 200) |
+| 1118 | Bấm chọn một đối tượng của tool có mini panel (tường, cửa, ký hiệu cos, khung tên…) | Mini panel hiện + đối tượng có nét CAM dày đè lên, nhìn rõ; Esc / bấm ra ngoài → panel ẩn, hết nét cam |
+| 1119 | Bấm ô cửa trên mặt cắt triển khai của file đối tác | Chỉ ô cửa đó (khung + cánh + mã cửa, ở mọi hình) sáng cam — không sáng cả bộ; đổi Cao / Loại trên panel → nét cam theo hình mới |
+| 1120 | Đang có nét cam: lăn chuột phóng / thu, rồi MOVE / grip đối tượng | Nét cam dày đều theo màn hình; lúc MOVE / grip nét cam tắt, xong lệnh hiện lại đúng chỗ mới; Ctrl+Z bình thường (nét cam không tạo bước UNDO) |
+| 1121 | File đối tác: triển khai phòng P1, xem mặt cắt B (tường có cửa D1) | Chỉ MỘT cửa D1 (900, đúng chỗ trên mặt bằng), một mã "D1" |
+| 1122 | Mặt cắt bất kỳ: bấm khối tường cắt / sàn / lớp gạch lát | Mỗi khối là MỘT polyline kín (Properties: Closed = Yes); hatch nằm dưới, nét sàn bê tông nằm trên nét tường |
+| 1123 | Mặt cắt có tường lửng / nét thấy: chọn một nét đứng rồi xem có nét khác chồng lên (Ctrl+click / SELECTIONCYCLING) | Không có nét trùng chồng lên nhau |
+| 1124 | Triển khai phòng trên file chưa có layer TPA_TK_VIEN | Không còn thông báo "không có layer TPA_TK_VIEN"; nét đứt bao phòng nằm trên layer viền của bảng ⚙ Tiêu chuẩn |
+| 1125 | Tag phòng có cos (mặt bằng gốc + mặt bằng triển khai) | Chữ ±0.000 căn giữa dưới tên phòng / diện tích, ký hiệu tròn nằm bên trái chữ |
+| 1126 | Bấm chọn đối tượng có mini panel (cửa, ký hiệu hướng nhìn, cos…) | Nét cam MẢNH (khoảng 2 điểm ảnh), không còn dày che hình |
+| 1127 | Triển khai phòng nền đối tác với kiểu tường khác nhau ở bảng triển khai (vd. T100 / T230) | Tường cắt trên mặt cắt dùng vật liệu + hatch của kiểu tường đã chọn, giống phòng mô hình |
+| 1128 | Phòng chữ L / phòng có tường giữa (như ảnh mặt cắt B, D 28/11): xem mặt cắt | Mặt cắt chỉ gồm phần phòng trên đường cắt + tường hai đầu — không còn phần phòng bên, trần không vắt qua tường, không thấy cửa phòng bên |
+| 1129 | Mặt bằng phòng trên file đối tác có cột ở góc | Cột có hatch bê tông; mặt cắt qua cột thấy cột cắt có hatch |
+| 1130 | Bấm lanh tô → đổi Cao trên panel → bấm vào bản vẽ → Esc | Panel đóng, hết nét sáng; Esc không làm hỏng lệnh khác (thử Esc giữa lệnh vẽ tường: chỉ hủy lệnh như thường) |
+| 1131 | Bấm cửa / ký hiệu / tường có mini panel | Nét sáng là NÉT ĐỨT cam mảnh theo khung (block = khung bao), không dày, không sáng cánh / mã cửa |
+| 1132 | Chọn 1 đối tượng rồi lăn chuột phóng / thu, kéo dời màn hình liên tục | Không giật, nét đứt giữ mảnh đều |
+| 1133 | Quét chọn nhiều (> 30 đối tượng) khi có mini panel | Không vẽ nét sáng (AutoCAD tô vùng chọn như thường), không chậm |
+| 1134 | Mặt cắt phòng file đối tác có cột ở góc (ảnh "nét này lỗi") | Không còn nét đứng cách mặt tường ~50 chạy lên vùng ty treo / đáy sàn |
+| 1135 | Mặt bằng phòng file đối tác: cửa sổ trên layer chưa chỉ (2 cửa sổ liền nhau) | Cả hai cửa sổ trên layer cửa (A_Door and Window), không còn layer đồ đạc |
+| 1136 | Mặt bằng phòng có cột: bấm vào cột / mở block nền (REFEDIT hoặc BEDIT TPA_TK_NEN_DOI_TAC) | Hatch cột (bê tông) nằm TRONG block nền, không còn hatch rời bên ngoài |
+| 1137 | Bấm sàn / trần / lớp sàn trên mặt cắt | Không còn cả loạt nét cùng sáng xanh; chỉ nét đứt cam mảnh của đối tượng được chọn |
+| 1138 | Mặt bằng phòng file đối tác: REFEDIT / BEDIT block nền | Hai block: TPA_TK_NEN_DOI_TAC (tường, cột + hatch, cửa) và TPA_TK_NEN_VATDUNG (đồ đạc); cả hai cùng cắt theo đường bao |
+| 1139 | Mặt cắt phòng: bấm nét trần / ty treo | Mini panel "Trần" hiện ngay (Thạch cao / Không trần, Cao, Dày tấm, Ty treo) — không còn panel Phòng |
+| 1140 | Panel Trần: đổi Cao 2800 → 2700, Enter | Trần mọi mặt cắt của phòng hạ xuống; Ctrl+Z một lần là lùi |
+| 1141 | Panel Trần: bấm mắt Ty treo; chọn "Không trần" | Ty treo + nét khung xương ẩn (chỉ bộ đang bấm); không trần → mất tấm trần ở mọi mặt cắt của phòng |
+| 1142 | Mặt cắt: bấm sàn (khi mô hình chưa có sàn) → panel "Sàn", đổi dày | Sàn trên / dưới dày theo số mới |
+| 1143 | Mặt cắt: bấm lớp sàn → panel "Lớp sàn": sửa dày, Thêm lớp, xóa lớp | Lớp sàn mặt cắt + dày hoàn thiện đổi theo (mọi hình của phòng) |
+| 1144 | Mặt cắt file đối tác: bấm tường cắt → panel "Tường", đổi Kiểu tường | Hatch / vật liệu tường nền đổi theo kiểu, mọi bộ nền đối tác |
+| 1145 | Mặt cắt cắt qua cửa sổ (mô hình hoặc nền đối tác) | Có đà lanh tô DƯỚI bậu (bê tông, cao như lanh tô) + đà trên; cửa đi chỉ đà trên |
+| 1146 | Panel cửa (mô hình / nền đối tác): bỏ tick "Đà dưới" / "Đà trên" | Mặt cắt bỏ đà tương ứng của cửa đó; nền đối tác theo Đồng bộ (cả mẫu) / Riêng (ô này) |
+| 1147 | Panel Sàn / Trần (Cao, Dày tấm, Không trần) / Lớp sàn: đổi số rồi Enter, bấm lại cấu kiện | Hình đổi theo VÀ panel giữ số mới (trước: báo đã đổi nhưng số quay về cũ) |
+| 1148 | Lớp sàn Gạch lát 10 + Vữa lót 40: đổi Gạch lát → 20 | Vữa lót tự còn 30, sàn kết cấu đứng yên; đổi Vữa lót → 60 thì sàn kết cấu hạ xuống; Thêm lớp chèn trên vữa lót, vữa lót bù |
+| 1149 | Panel Trần: Không trần → Thạch cao | Không trần: mất tấm trần, ty treo, ghi chú trần ở mọi mặt cắt; bật lại: trần như cũ |
+| 1150 | Mặt cắt: bấm nét len chân tường | Panel "Hoàn thiện tường": Len / Phào (mm) + nút mắt; đổi số → mọi mặt cắt của phòng; mắt → ẩn trên bộ đang bấm |
+| 1151 | Panel Trần: "Không trần" | Mặt cắt không còn nét đứng dừng ở cao trần — nét thấy tường / cửa lên tới đáy sàn trên; không dim tới cao trần, không phào |
+| 1152 | Bấm nét đứt bao mặt cắt (panel "Viền hình") | Có thêm nút mắt Trần · Ty treo · Len · Phào; bấm Trần khi đang không trần → trần hiện lại ở mọi mặt cắt của phòng; Len / Phào / Ty treo ẩn-hiện riêng hình đó |
+| 1153 | Bấm viền mặt bằng phòng → mắt "Nét len" (và "Nét phào" nếu phòng có phào) | Hiện polyline len sát mặt tường (layer A_Len), liền quanh phòng, đứt ở cửa đi, cửa sổ không đứt |
+| 1154 | BREAK / TRIM / kéo grip / xóa polyline len (vd. chỗ tủ áp tường) | Sau lệnh, len ở mọi mặt cắt của phòng ngắn lại / bỏ đúng đoạn đó; polyline vẽ lại gọn theo đoạn còn |
+| 1155 | Tự vẽ PLINE / LINE trên layer A_Len (hoặc A_Phao) sát mặt tường trong mặt bằng phòng | Tool nhận thành len / phào (thay bằng nét của tool), mặt cắt có thêm đoạn đó |
+| 1156 | Panel Hoàn thiện tường: nút "Đủ quanh phòng"; tắt mắt Nét len | Len / phào chạy đủ lại (cắt ở cửa đi); tắt mắt → nét ẩn nhưng mặt cắt vẫn giữ đoạn đã sửa |
+| 1157 | Bấm tấm trần trên mặt cắt → panel Trần: "+ Giật cấp" | Mặt cắt có phần trần giữa cao +100 (tấm đứng ở mép, gờ hắt LED rộng 150 cao 60, ty treo theo từng cấp), dim chi tiết thêm cao cấp mới; bấm lần nữa → cấp lồng trong +200 |
+| 1158 | Panel Trần: gõ số vào ô "Cấp 1" (vd. 250, hoặc -100); nút đảo / bóng đèn (hắt) / thùng rác của cấp | Mặt cắt + mặt bằng đổi theo ngay; số âm = giữa thấp hơn rìa; tắt hắt → mất gờ hắt; thùng rác → bỏ cấp |
+| 1159 | Viền mặt bằng phòng → mắt "Nét trần"; mặt bằng trần (kịch bản Mặt bằng trần) hiện sẵn | Polyline giật cấp (layer A_Tran_GiatCap), nét khuất dải hắt, chữ cao trần từng vùng (+2.900…) + phần rìa |
+| 1160 | Sửa polyline giật cấp bằng grip / STRETCH / vẽ polyline kín mới trên layer A_Tran_GiatCap; xóa polyline | Mặt cắt khớp hình mới, cao cấp giữ nguyên; polyline mới = cấp lồng +100; xóa = bỏ cấp |
+| 1161 | Panel Trần: "+" Khe rèm (phòng có cửa sổ / không có → bấm mặt tường); sửa cỡ rộng × sâu; thùng rác | Khe rèm dọc tường cửa sổ trên mặt bằng (A_Tran_KheRem), mặt cắt có hốc 200 × 150; BREAK / TRIM nét khe → khe ngắn lại theo |
+| 1162 | Panel Trần: "+" Khe LED → bấm các điểm trên mặt bằng của bộ, Enter; thùng rác xóa hết | Polyline khe LED nét đứt (A_Tran_LED); mặt cắt cắt qua có hốc 50 × 50; tự vẽ PLINE trên layer A_Tran_LED trong phòng cũng nhận |
+| 1163 | Panel Trần có khe rèm: gõ rộng khe nhỏ hơn (vd. 200 → 100), rồi lớn hơn (300); đổi sâu | Khe rèm vẫn còn, nét khe trên mặt bằng dời theo rộng mới, hốc trên mặt cắt hẹp / rộng theo; panel vẫn hiện thùng rác của khe rèm |
+| 1164 | Bật mắt "Nét len" / "Nét trần" rồi đổi số trên panel (cao giật cấp, rộng hắt, rộng khe LED, nút "Len / phào chạy đủ quanh phòng") | Số mới giữ đúng sau khi vẽ lại (nét cũ trên mặt bằng không đè lại); sửa / xóa nét bằng lệnh CAD vẫn được đọc lại như trước |
+| 1165 | Xem mặt cắt có giật cấp + khe rèm (phóng to chỗ hốc khe rèm, tấm đứng, gờ hắt) | Nét khung xương mảnh chạy liền theo cả hốc khe rèm và đi đứng sau tấm đứng giật cấp; ty treo phía trên mọi đoạn; dưới gờ hắt không còn nét trùng |
+| 1166 | Mặt cắt cắt qua gờ hắt LED | Có dây LED nhỏ (20 × 10) nằm trên máng sát gờ, layer thiết bị điện (A_Elec, theo ⚙ Tiêu chuẩn) |
+| 1167 | Bấm trần → panel Trần khi phòng có giật cấp / hắt / khe rèm / khe LED; bản vẽ MỚI: layer khe rèm | Nhãn chức năng đang dùng màu cam đậm, ô số chức năng chưa dùng mờ; layer A_Tran_KheRem màu 161 (bản vẽ cũ giữ màu đã có — đổi ở ⚙ Tiêu chuẩn) |
+| 1168 | Bấm MỘT nét giật cấp trên mặt bằng (nét trần đang hiện) | Hiện ngay, không giật: panel Trần + mỗi cạnh một dim ảo cam tới nét song song gần nhất (tường / cấp khác / khe); polyline giữ nguyên (grip giữa cạnh kéo từng cạnh), không nét sáng cam |
+| 1169 | Đang sửa: Tab (hoặc bấm số dim) → gõ số → Enter; Tab trong ô sang dim kế | Cạnh dời song song đúng số, hai cạnh kề kéo dài / cắt ngắn (vẫn kín góc); dim cập nhật; mặt cắt CHƯA đổi |
+| 1170 | Đang sửa: kéo grip giữa một cạnh / MOVE; rồi Esc (hoặc bấm ra ngoài) | Sau lệnh nét vẫn được chọn + dim mới; Esc → mặt cắt cập nhật MỘT lần, nét đứt hắt về chỗ mới; Ctrl+Z lùi được |
+| 1171 | Bấm nét khe LED trên mặt bằng → Tab gõ số → Esc | Khe tách thành đoạn rời có dim tới nét song song gần nhất; gõ số dời đoạn; Esc → ghép lại một khe liền, mặt cắt theo |
+| 1172 | Bấm nét khe rèm trên mặt bằng → Tab → gõ rộng mới | Dim từ nét khe tới mặt tường = rộng khe; gõ số → rộng khe rèm đổi (như ô Khe rèm của panel), mặt cắt hốc theo |
+| 1173 | Bấm nét giật cấp / khe LED / khe rèm rồi Esc NGAY (không sửa gì); lặp vài lần | Không vẽ lại gì (dòng lệnh không có "đã vẽ lại…"), không giật lag; panel + dim tắt |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

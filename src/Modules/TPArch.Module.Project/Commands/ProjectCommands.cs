@@ -213,8 +213,8 @@ namespace TPArch.Module.Project.Commands
                 AllowNone = true,
                 AppendKeywordsToMessage = true,
             };
-            options.Keywords.Add("Follow", "Doi", "Dời theo");
-            options.Keywords.Add("Skip", "Boqua", "Bỏ qua lần này");
+            options.Keywords.AddKey("Follow", "D", "Dời theo");
+            options.Keywords.AddKey("Skip", "B", "Bỏ qua lần này");
             options.Keywords.Default = "Follow";
             PromptResult answer = ed.GetKeywords(options);
             bool yes = answer.Status == PromptStatus.None || (answer.Status == PromptStatus.OK && answer.StringResult == "Follow");

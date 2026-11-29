@@ -412,6 +412,7 @@ namespace TPArch.Module.Project.Services
             {
                 entity.SetDatabaseDefaults(_db);
                 entity.LayerId = _db.LayerZero;
+                EntityFactory.ReadableText(_tr, _db, entity); // file đối tác: kiểu chữ hiện hành không có chữ Việt
                 block.AppendEntity(entity);
                 _tr.AddNewlyCreatedDBObject(entity, true);
             }
@@ -563,7 +564,7 @@ namespace TPArch.Module.Project.Services
             return GridReader.TryRead(_tr, _tr.GetObject(id, OpenMode.ForRead));
         }
 
-        private List<WallType> ReadWallTypes()
+        internal List<WallType> ReadWallTypes()
         {
             DataEnvelope? envelope = EnvelopeStore.ReadNamed(_tr, _db, WallTypeStorage.Key);
             if (envelope != null && string.Equals(envelope.Type, WallTypeStorage.DataType, StringComparison.Ordinal))

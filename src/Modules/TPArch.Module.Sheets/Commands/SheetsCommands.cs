@@ -171,8 +171,8 @@ namespace TPArch.Module.Sheets.Commands
                 if (direction == 0)
                 {
                     var options = new PromptKeywordOptions("\nDời khung") { AllowNone = false };
-                    options.Keywords.Add("Up", "Len", "Lên");
-                    options.Keywords.Add("Down", "Xuong", "Xuống");
+                    options.Keywords.AddKey("Up", "L", "Lên");
+                    options.Keywords.AddKey("Down", "X", "Xuống");
                     PromptResult answer = ed.GetKeywords(options);
                     if (answer.Status != PromptStatus.OK)
                     {

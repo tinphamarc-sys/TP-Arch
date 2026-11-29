@@ -308,8 +308,8 @@ namespace TPArch.Module.Project.Commands
         private static bool? AskYesNo(Editor ed, string message, bool defaultYes = true)
         {
             var options = new PromptKeywordOptions(message) { AllowNone = true, AppendKeywordsToMessage = true };
-            options.Keywords.Add("Yes", "Co", "Có");
-            options.Keywords.Add("No", "Khong", "Không");
+            options.Keywords.AddKey("Yes", "C", "Có");
+            options.Keywords.AddKey("No", "K", "Không");
             options.Keywords.Default = defaultYes ? "Yes" : "No";
             PromptResult result = ed.GetKeywords(options);
             if (result.Status == PromptStatus.None)

@@ -140,6 +140,52 @@ namespace TPArch.Core.Interior
         public bool TagHideLevel { get; set; }
 
         /// <summary>Handle (hex) của ký hiệu cos mặt bằng gốc của phòng; rỗng = chưa có.</summary>
+        /// <summary>Phòng KHÔNG có trần (mini panel Trần "Không trần" — spec deploy-components C1c): mặt cắt không vẽ trần / ty treo; lớp trần giữ để bật lại. Trường có mặc định.</summary>
+        [DataMember(Name = "noCeiling", Order = 26, EmitDefaultValue = false)]
+        public bool NoCeiling { get; set; }
+
+        /// <summary>
+        /// Đoạn có len chân tường (toạ độ như <see cref="Boundary"/>, trên cạnh phòng); null = chạy đủ quanh phòng (cắt ở cửa đi). Đọc lại từ polyline len người dùng sửa trên mặt
+        /// bằng phòng (spec deploy-components "Len / phào tùy chỉnh", <see cref="Project.FinishRuns"/>). Trường có mặc định.
+        /// </summary>
+        [DataMember(Name = "skirtingRuns", Order = 27, EmitDefaultValue = false)]
+        public List<Project.RoomRun>? SkirtingRuns { get; set; }
+
+        /// <summary>Đoạn có phào (như <see cref="SkirtingRuns"/>).</summary>
+        [DataMember(Name = "corniceRuns", Order = 28, EmitDefaultValue = false)]
+        public List<Project.RoomRun>? CorniceRuns { get; set; }
+
+        /// <summary>Vùng trần giật cấp (spec deploy-components "Trần nâng cao", 29/11); null / rỗng = trần phẳng.</summary>
+        [DataMember(Name = "ceilingZones", Order = 29, EmitDefaultValue = false)]
+        public List<Project.CeilingZone>? CeilingZones { get; set; }
+
+        /// <summary>Đoạn khe rèm trên cạnh phòng (như <see cref="SkirtingRuns"/>, nhưng null / rỗng = KHÔNG có khe).</summary>
+        [DataMember(Name = "curtainRuns", Order = 30, EmitDefaultValue = false)]
+        public List<Project.RoomRun>? CurtainRuns { get; set; }
+
+        /// <summary>Khe LED âm trần (polyline tự do).</summary>
+        [DataMember(Name = "ledLines", Order = 31, EmitDefaultValue = false)]
+        public List<Project.CeilingLine>? LedLines { get; set; }
+
+        /// <summary>Rộng / cao gờ hắt LED, rộng / sâu khe rèm, khe LED (mm); 0 = mặc định (<see cref="Project.CeilingRules"/>).</summary>
+        [DataMember(Name = "coveWidth", Order = 32, EmitDefaultValue = false)]
+        public double CoveWidth { get; set; }
+
+        [DataMember(Name = "coveLip", Order = 33, EmitDefaultValue = false)]
+        public double CoveLip { get; set; }
+
+        [DataMember(Name = "curtainWidth", Order = 34, EmitDefaultValue = false)]
+        public double CurtainWidth { get; set; }
+
+        [DataMember(Name = "curtainDepth", Order = 35, EmitDefaultValue = false)]
+        public double CurtainDepth { get; set; }
+
+        [DataMember(Name = "ledWidth", Order = 36, EmitDefaultValue = false)]
+        public double LedWidth { get; set; }
+
+        [DataMember(Name = "ledDepth", Order = 37, EmitDefaultValue = false)]
+        public double LedDepth { get; set; }
+
         [DataMember(Name = "levelMarkHandle", Order = 25, EmitDefaultValue = false)]
         public string LevelMarkHandle { get; set; } = string.Empty;
 

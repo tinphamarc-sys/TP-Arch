@@ -32,12 +32,40 @@ namespace TPArch.Module.Walls.Services
 
         public static double TextHeight => _textHeight;
 
+        /// <summary>Bộ dim đang hiện là của module khác (<see cref="TempDimEditorService"/>): gõ số → hàm này thay cho panel tường / cửa.</summary>
+        public static Action<int, double>? External { get; private set; }
+
         public static void Show(IReadOnlyList<TempDim> dims, double textHeight)
         {
             Clear();
             _dims = dims?.ToList() ?? new List<TempDim>();
             _textHeight = textHeight > 0 ? textHeight : 250;
             Draw(Preview, _dims, _textHeight, _active);
+        }
+
+        /// <summary>Bộ dim của module khác (nét trần…) — gõ số gọi <paramref name="commit"/>.</summary>
+        public static void ShowExternal(IReadOnlyList<TempDim> dims, double textHeight, Action<int, double> commit)
+        {
+            Show(dims, textHeight);
+            External = commit;
+        }
+
+        /// <summary>Panel tường / cửa ẩn: xóa bộ dim CỦA NÓ — bộ dim của module khác giữ nguyên.</summary>
+        public static void ClearOwn()
+        {
+            if (External is null)
+            {
+                Clear();
+            }
+        }
+
+        /// <summary>Module khác ẩn bộ dim của nó (bộ dim tường / cửa giữ nguyên).</summary>
+        public static void ClearExternal()
+        {
+            if (External != null)
+            {
+                Clear();
+            }
         }
 
         /// <summary>Tô nổi dim <paramref name="index"/> (nét liền cam) trong lúc gõ số; -1 = bỏ tô.</summary>
@@ -53,6 +81,7 @@ namespace TPArch.Module.Walls.Services
             Preview.Clear();
             _dims = new List<TempDim>();
             _active = -1;
+            External = null;
         }
 
         /// <summary>Vẽ một bộ dim vào <paramref name="preview"/> (dùng chung cho hình xem trước lúc kéo grip).</summary>

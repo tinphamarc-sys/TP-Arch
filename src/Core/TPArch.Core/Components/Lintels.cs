@@ -110,13 +110,28 @@ namespace TPArch.Core.Components
                 }
 
                 double top = opening.SillHeight + opening.Height;
-                if (wall.Height > 0 && top + settings.Height > wall.Height + 1e-6)
-                {
-                    continue; // đỉnh lỗ sát dầm / sàn
-                }
-
                 double start = Math.Max(0, opening.Start - settings.Bearing);
                 double end = wallLength > 0 ? Math.Min(wallLength, opening.End + settings.Bearing) : opening.End + settings.Bearing;
+                if (HasBottom(opening, IsWindowLike(opening)) && opening.SillHeight >= settings.Height - 1e-6)
+                {
+                    result.Add(new Lintel // đà dưới bậu (spec deploy-components câu 4)
+                    {
+                        WallName = wall.Name,
+                        OpeningName = opening.Name,
+                        Length = Math.Max(opening.Width, end - start),
+                        Width = wall.Thickness,
+                        Height = settings.Height,
+                        BottomElevation = wall.BaseElevation + opening.SillHeight - settings.Height,
+                        LevelId = wall.LevelId,
+                        OpeningSpan = opening.Width,
+                    });
+                }
+
+                if (!HasTop(opening) || (wall.Height > 0 && top + settings.Height > wall.Height + 1e-6))
+                {
+                    continue; // tắt đà trên / đỉnh lỗ sát dầm / sàn
+                }
+
                 result.Add(new Lintel
                 {
                     WallName = wall.Name,
@@ -132,6 +147,16 @@ namespace TPArch.Core.Components
 
             return result;
         }
+
+        /// <summary>Cửa có đà lanh tô TRÊN không: theo nút của cửa, mặc định có.</summary>
+        public static bool HasTop(WallOpening? opening) => opening?.LintelTop ?? true;
+
+        /// <summary>Cửa có đà lanh tô DƯỚI (dưới bậu) không: theo nút của cửa, mặc định cửa sổ có, cửa đi không (người dùng 28/11 — câu 4).</summary>
+        public static bool HasBottom(WallOpening? opening, bool window) => opening?.LintelBottom ?? window;
+
+        /// <summary>Đoán cửa sổ khi không có bảng kiểu cửa: ký hiệu cửa sổ / kính, hoặc có bậu (như mặt cắt triển khai).</summary>
+        public static bool IsWindowLike(WallOpening opening) =>
+            opening.Symbol == Settings.DoorSymbol.Window || opening.Symbol == Settings.DoorSymbol.Glass || (opening.Symbol.Length == 0 && opening.SillHeight > 1);
 
         /// <summary>
         /// Áp một thay đổi từ mini panel lanh tô (R5 — bấm lanh tô trên mặt cắt triển khai): bật / tắt, cao, gối (mm). Số không hợp lệ (cao ≤ 0, gối &lt; 0) → bỏ qua ô đó.

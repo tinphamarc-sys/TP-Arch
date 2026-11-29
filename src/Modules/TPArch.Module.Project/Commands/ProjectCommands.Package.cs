@@ -100,8 +100,8 @@ namespace TPArch.Module.Project.Commands
                 {
                     AllowNone = true, AppendKeywordsToMessage = true,
                 };
-                ask.Keywords.Add("Load", "Nap", "Nạp");
-                ask.Keywords.Add("Cancel", "Huy", "Hủy");
+                ask.Keywords.AddKey("Load", "N", "Nạp");
+                ask.Keywords.AddKey("Cancel", "H", "Hủy");
                 ask.Keywords.Default = "Load";
                 PromptResult answer = ed.GetKeywords(ask);
                 if ((answer.Status != PromptStatus.OK && answer.Status != PromptStatus.None) || answer.StringResult == "Cancel")
@@ -113,9 +113,9 @@ namespace TPArch.Module.Project.Commands
                 if (package.Files.Count > 0)
                 {
                     var files = new PromptKeywordOptions($"\nThư viện cá nhân ({package.Files.Count} file)") { AllowNone = true, AppendKeywordsToMessage = true };
-                    files.Keywords.Add("Merge", "Them", "Thêm mới");
-                    files.Keywords.Add("Overwrite", "Ghide", "Ghi đè");
-                    files.Keywords.Add("Skip", "Boqua", "Bỏ qua");
+                    files.Keywords.AddKey("Merge", "T", "Thêm mới");
+                    files.Keywords.AddKey("Overwrite", "G", "Ghi đè");
+                    files.Keywords.AddKey("Skip", "B", "Bỏ qua");
                     files.Keywords.Default = "Merge";
                     PromptResult choice = ed.GetKeywords(files);
                     if (choice.Status != PromptStatus.OK && choice.Status != PromptStatus.None)

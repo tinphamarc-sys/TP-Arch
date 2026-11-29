@@ -70,8 +70,8 @@ namespace TPArch.Module.Components.Services
             {
                 UserInputControls = UserInputControls.Accept3dCoordinates | UserInputControls.NullResponseAccepted,
             };
-            options.Keywords.Add(KeywordRotate, KeywordRotate, "Xoay 90°");
-            options.Keywords.Add(KeywordGrid, KeywordGrid, "Trục (mọi giao trục trong khung)");
+            options.Keywords.AddKey(KeywordRotate, "X", "Xoay 90°");
+            options.Keywords.AddKey(KeywordGrid, "T", "Trục (mọi giao trục trong khung)");
             options.AppendKeywordsToMessage = true;
 
             PromptPointResult result = prompts.AcquirePoint(options);

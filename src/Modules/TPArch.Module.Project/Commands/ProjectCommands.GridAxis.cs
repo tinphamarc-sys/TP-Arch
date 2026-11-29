@@ -48,11 +48,11 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 var ask = new PromptKeywordOptions("\nVẽ trục") { AllowNone = true, AppendKeywordsToMessage = true };
-                ask.Keywords.Add(ModeOffset, "Songsong", "Song song cách");
-                ask.Keywords.Add(ModePerpendicular, "Vuonggoc", "Vuông góc");
-                ask.Keywords.Add(ModePivot, "Xoay", "Xoay quanh nút");
-                ask.Keywords.Add(ModeLine, "Duong", "Đường");
-                ask.Keywords.Add(ModeArc, "Cung", "Cung");
+                ask.Keywords.AddKey(ModeOffset, "S", "Song song cách");
+                ask.Keywords.AddKey(ModePerpendicular, "V", "Vuông góc");
+                ask.Keywords.AddKey(ModePivot, "X", "Xoay quanh nút");
+                ask.Keywords.AddKey(ModeLine, "D", "Đường");
+                ask.Keywords.AddKey(ModeArc, "C", "Cung");
                 ask.Keywords.Default = ModeOffset;
                 PromptResult mode = ed.GetKeywords(ask);
                 if (mode.Status != PromptStatus.OK && mode.Status != PromptStatus.None)

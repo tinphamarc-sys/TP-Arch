@@ -73,7 +73,7 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        private static bool Editing() => WallsRuntime.Panel?.IsEditing == true || WallsRuntime.DoorPanel?.IsEditing == true;
+        private static bool Editing() => TempDimDisplay.External != null || WallsRuntime.Panel?.IsEditing == true || WallsRuntime.DoorPanel?.IsEditing == true;
 
         private void OnPreTranslateMessage(object sender, PreTranslateMessageEventArgs e)
         {
@@ -164,6 +164,7 @@ namespace TPArch.Module.Walls.Services
             }
 
             TempDimDisplay.SetActive(index);
+            Action<int, double>? external = TempDimDisplay.External;
             bool wall = WallsRuntime.Panel?.IsEditing == true;
             DimInputBox.Show(
                 owner,
@@ -172,7 +173,11 @@ namespace TPArch.Module.Walls.Services
                 dim.Text,
                 value =>
                 {
-                    if (wall)
+                    if (external != null)
+                    {
+                        external(index, value); // bộ dim của module khác (nét trần — ITempDimEditor)
+                    }
+                    else if (wall)
                     {
                         WallsRuntime.Panel?.CommitDim(index, value);
                     }
