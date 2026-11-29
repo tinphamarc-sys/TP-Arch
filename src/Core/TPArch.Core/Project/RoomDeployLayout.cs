@@ -858,6 +858,13 @@ namespace TPArch.Core.Project
         /// <summary>Khung xương trần thạch cao: nét cách mặt trên tấm trần (mm thật) — người dùng 24/11 "nét thể hiện khung xương cao 30mm".</summary>
         public const double CeilingFrameDepth = 30;
 
+        /// <summary>Dây LED trong máng hắt trên mặt cắt (mm thật): rộng × cao, cách mặt trong gờ.</summary>
+        public const double CoveLedWidth = 20;
+
+        public const double CoveLedHeight = 10;
+
+        public const double CoveLedGap = 5;
+
         /// <summary>Hatch ty treo trần: ANSI31 xoay 45° (nét đứng), khoảng nét in 6,35 mm (= tỉ lệ 50 ở 1:25 như ảnh mẫu của người dùng 24/11).</summary>
         public const string HangerPattern = "ANSI31";
 
@@ -2754,6 +2761,13 @@ namespace TPArch.Core.Project
                         bool atRight = Math.Abs(lx - b) < Math.Abs(lx - a);
                         AddRect(view, atRight ? Rect(lx - w, y + ceilingThick, lx, y + ceilingThick + lip) : Rect(lx, y + ceilingThick, lx + w, y + ceilingThick + lip),
                             DeployStroke.Cut, ceilingPart, null);
+
+                        // Dây LED nằm trên máng sát gờ (người dùng 29/11 "thêm model led trần, dùng layer thiết bị điện theo tiêu chuẩn").
+                        if (b - a >= w + CoveLedGap + CoveLedWidth + Math.Max(ceilingThick, 0.5))
+                        {
+                            double l0 = atRight ? lx - w - CoveLedGap - CoveLedWidth : lx + w + CoveLedGap;
+                            AddRectRole(view, Rect(l0, y + ceilingThick, l0 + CoveLedWidth, y + ceilingThick + CoveLedHeight), DeployStroke.Thin, ceilingPart, DeployLayers.Elec);
+                        }
                     }
                 }
 
@@ -2763,7 +2777,10 @@ namespace TPArch.Core.Project
                     foreach ((double s0, double s1, double raise) in CeilingRules.SeenEdges(room, ceilingInsets, linePoint, u, n, StationOf(innerRight), StationOf(innerLeft)))
                     {
                         double y = Clamp(ceiling + raise);
-                        foreach ((double h0, double h1) in Subtract(X(s1), X(s0), ceilingSpans.Where(c => Math.Abs(c.Y - y) < 0.5).Select(c => (c.X0, c.X1))))
+                        // Bỏ cả phần trùng tấm máng hắt cùng cao (người dùng 29/11 "trùng nét" dưới gờ hắt).
+                        IEnumerable<(double X0, double X1)> covered = ceilingSpans.Where(c => Math.Abs(c.Y - y) < 0.5).Select(c => (c.X0, c.X1))
+                            .Concat(shelves.Where(sh => Math.Abs(ceiling + sh.Raise - y) < 0.5).Select(sh => (Math.Min(X(sh.S0), X(sh.S1)), Math.Max(X(sh.S0), X(sh.S1)))));
+                        foreach ((double h0, double h1) in Subtract(X(s1), X(s0), covered))
                         {
                             if (h1 - h0 > 1)
                             {
@@ -2909,13 +2926,29 @@ namespace TPArch.Core.Project
             if (showCeiling && !deploy.PartHidden(view.Key, HangerPart) && upper.HasValue && CeilingLayers(room).Any(l => string.Equals(l.MaterialId, ConstructionMaterials.Gypsum, StringComparison.OrdinalIgnoreCase)))
             {
                 double slabBottom = Y(upper.Value - slabAbove);
-                foreach ((double cx0, double cx1, double cy) in ceilingSpans.Where(c => c.X1 - c.X0 >= 300)) // hốc khe rèm / LED hẹp: không ty treo
+
+                // Khung xương = MỘT polyline chạy theo mặt sau cả profile trần (người dùng 29/11 "thiếu nét khung thạch cao" ở hốc khe rèm / tấm đứng giật cấp): trên mỗi
+                // khoảng cách mặt trên tấm 30, ở mép đổi cao đi đứng sau tấm đứng (lệch 30 về phía thấp); ty treo phía trên từng đoạn.
+                List<(double X0, double X1, double Y)> frames = CeilingFrameSegments(ceilingSpans, ceilingThick + CeilingFrameDepth, CeilingFrameDepth);
+                var frameLine = new DeployPolyline { Kind = DeployStroke.Thin, Source = ceilingPart };
+                foreach ((double fx0, double fx1, double fy) in frames)
                 {
-                    double frameTop = cy + ceilingThick + CeilingFrameDepth;
-                    if (slabBottom - frameTop > 1)
+                    foreach (Vector2 p in new[] { new Vector2(fx0, fy), new Vector2(fx1, fy) })
                     {
-                        view.Lines.Add(new DeployLine(new Segment2(new Vector2(cx0, frameTop), new Vector2(cx1, frameTop)), DeployStroke.Thin, ceilingPart));
-                        foreach ((double h0, double h1) in Subtract(cx0, cx1, beamSpans))
+                        if (frameLine.Points.Count == 0 || frameLine.Points[frameLine.Points.Count - 1].DistanceTo(p) > 0.5)
+                        {
+                            frameLine.Points.Add(p);
+                            frameLine.Bulges.Add(0);
+                        }
+                    }
+                }
+
+                if (frameLine.Points.Count >= 2 && frames.Any(f => slabBottom - f.Y > 1))
+                {
+                    view.Polylines.Add(frameLine);
+                    foreach ((double fx0, double fx1, double fy) in frames)
+                    {
+                        foreach ((double h0, double h1) in slabBottom - fy > 1 ? Subtract(fx0, fx1, beamSpans) : new List<(double, double)>())
                         {
                             if (h1 - h0 < 1)
                             {
@@ -2930,7 +2963,7 @@ namespace TPArch.Core.Project
                                 PaperSpacing = HangerPaperSpacing,
                                 Source = ceilingPart,
                             };
-                            hangers.Loops.Add(Rect(h0, frameTop, h1, slabBottom));
+                            hangers.Loops.Add(Rect(h0, fy, h1, slabBottom));
                             view.Hatches.Add(hangers);
                         }
                     }
@@ -4601,6 +4634,41 @@ namespace TPArch.Core.Project
             double y0 = points.Min(p => p.Y);
             double y1 = points.Max(p => p.Y);
             return Rect(x0, y0, x1, y1);
+        }
+
+        /// <summary>
+        /// Đoạn nét khung xương trần trên mặt cắt (người dùng 29/11 — khung chạy theo cả profile giật cấp / hốc khe): mỗi khoảng trần (mặt dưới <c>Y</c>) → đoạn ở
+        /// <c>Y + lift</c>; mép đổi cao → chỗ gãy lệch <paramref name="back"/> về phía THẤP (khung đi sau tấm đứng nằm ở phía cao). Khoảng cùng cao liền nhau gộp một đoạn.
+        /// </summary>
+        public static List<(double X0, double X1, double Y)> CeilingFrameSegments(IEnumerable<(double X0, double X1, double Y)> spans, double lift, double back)
+        {
+            List<(double X0, double X1, double Y)> sorted = (spans ?? Enumerable.Empty<(double, double, double)>()).OrderBy(s => s.X0).ToList();
+            var result = new List<(double, double, double)>();
+            if (sorted.Count == 0)
+            {
+                return result;
+            }
+
+            double end = sorted[sorted.Count - 1].X1;
+            double start = sorted[0].X0;
+            double y = sorted[0].Y;
+            for (int k = 0; k + 1 < sorted.Count; k++)
+            {
+                double next = sorted[k + 1].Y;
+                if (Math.Abs(next - y) <= 0.5)
+                {
+                    continue;
+                }
+
+                double bx = sorted[k].X1;
+                double at = Math.Min(end, Math.Max(start, next > y ? bx - back : bx + back));
+                result.Add((start, at, y + lift));
+                start = at;
+                y = next;
+            }
+
+            result.Add((start, end, y + lift));
+            return result;
         }
 
         private static List<(double Lo, double Hi)> Subtract(double lo, double hi, IEnumerable<(double X0, double X1)> holes) =>

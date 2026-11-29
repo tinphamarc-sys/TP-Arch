@@ -262,9 +262,35 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(a.Dims.Where(d => d.Vertical), d => Near(d.A.Y, 2900, 1e-6) || Near(d.B.Y, 2900, 1e-6));
             Assert.Contains(a.Hatches, h => h.MaterialId == RoomDeployRules.HangerHatchId && h.Outer.Min(q => q.Y) > 2900); // ty treo trên cấp cao
 
+            // Ảnh thử 29/11: khung xương = MỘT polyline chạy theo cả profile (đi đứng sau tấm đứng), dây LED trong máng (layer thiết bị điện), không nét thấy trùng tấm máng.
+            DeployPolyline frame = Assert.Single(a.Polylines, p => p.Source.Kind == DeployParts.Ceiling && !p.Closed && p.Kind == DeployStroke.Thin);
+            Assert.Contains(frame.Points, q => Near(q.Y, 2800 + 9 + 30, 1e-6));
+            Assert.Contains(frame.Points, q => Near(q.Y, 2900 + 9 + 30, 1e-6));
+            Assert.Equal(2, a.Polylines.Count(p => p.Role == DeployLayers.Elec && p.Closed));
+            List<DeployPolyline> shelves = boards.Where(p => Near(p.Points.Min(q => q.Y), 2800, 1e-6) && p.Points.Max(q => q.X) - p.Points.Min(q => q.X) < 300).ToList();
+            Assert.NotEmpty(shelves);
+            Assert.DoesNotContain(a.Strokes(), l => l.Kind == DeployStroke.Visible && Near(l.Line.Start.Y, 2800, 1e-6) && Near(l.Line.End.Y, 2800, 1e-6)
+                && shelves.Any(s => Math.Max(l.Line.Start.X, l.Line.End.X) > s.Points.Min(q => q.X) + 1 && Math.Min(l.Line.Start.X, l.Line.End.X) < s.Points.Max(q => q.X) - 1));
+
             input.Room.CeilingZones = null;
             a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
             Assert.DoesNotContain(a.Polylines, p => p.Source.Kind == DeployParts.Ceiling && Near(p.Points.Min(q => q.Y), 2900, 1e-6)); // trần phẳng như cũ
+        }
+
+        [Fact]
+        public void Ceiling_Frame_Segments_Step_Behind_Boards_Toward_Lower_Side()
+        {
+            // Hốc khe rèm (cao) sát tường trái, trần phòng giữa, vùng giật cấp cao bên phải: chỗ gãy lệch 30 về phía thấp.
+            List<(double X0, double X1, double Y)> frames = RoomDeployRules.CeilingFrameSegments(new[]
+            {
+                (0.0, 200.0, 2950.0), (200.0, 600.0, 2800.0), (600.0, 1000.0, 2800.0), (1000.0, 3000.0, 2900.0),
+            }, 39, 30);
+
+            Assert.Equal(3, frames.Count); // hai khoảng cùng cao gộp
+            Assert.Equal((0.0, 230.0, 2989.0), frames[0]);
+            Assert.Equal((230.0, 970.0, 2839.0), frames[1]);
+            Assert.Equal((970.0, 3000.0, 2939.0), frames[2]);
+            Assert.Empty(RoomDeployRules.CeilingFrameSegments(Array.Empty<(double, double, double)>(), 39, 30));
         }
 
         [Fact]

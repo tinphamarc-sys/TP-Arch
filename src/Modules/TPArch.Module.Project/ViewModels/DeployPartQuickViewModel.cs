@@ -251,6 +251,9 @@ namespace TPArch.Module.Project.ViewModels
 
         public bool HasLed => _ledCount > 0;
 
+        /// <summary>Có cấp giật nào bật hắt LED (hàng Hắt LED nổi lên như chức năng đang dùng).</summary>
+        public bool HasCove => Zones.Any(z => z.Cove);
+
         /// <summary>Chú thích nút xóa khe LED (số khe đang có).</summary>
         public string LedState => "Xóa " + _ledCount + " khe LED";
 
@@ -524,7 +527,7 @@ namespace TPArch.Module.Project.ViewModels
             foreach (string property in new[]
             {
                 nameof(IsSlab), nameof(IsCeiling), nameof(IsFloor), nameof(IsWall), nameof(IsGypsum), nameof(IsNoCeiling), nameof(ShowHangers), nameof(HangersTip),
-                nameof(HasZones), nameof(HasCurtain), nameof(NoCurtain), nameof(HasLed), nameof(LedState),
+                nameof(HasZones), nameof(HasCurtain), nameof(NoCurtain), nameof(HasLed), nameof(LedState), nameof(HasCove),
                 nameof(HangersState), nameof(HasLayers), nameof(NoLayers), nameof(IsWallFinish), nameof(ShowSkirting), nameof(ShowCornice), nameof(SkirtingTip), nameof(CorniceTip),
             })
             {

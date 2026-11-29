@@ -31,7 +31,7 @@
     { "id": "skirting", "name": "Len chân tường", "layer": "A_Len", "color": 30, "lineweight": 13 },
     { "id": "cornice", "name": "Phào", "layer": "A_Phao", "color": 40, "lineweight": 13 },
     { "id": "ceiling-step", "name": "Trần giật cấp", "layer": "A_Tran_GiatCap", "color": 150, "lineweight": 18 },
-    { "id": "ceiling-curtain", "name": "Khe rèm", "layer": "A_Tran_KheRem", "color": 130, "lineweight": 13 },
+    { "id": "ceiling-curtain", "name": "Khe rèm", "layer": "A_Tran_KheRem", "color": 161, "lineweight": 13 },
     { "id": "ceiling-led", "name": "Khe LED", "layer": "A_Tran_LED", "color": 2, "linetype": "DASHED", "lineweight": 13 }
   ]
 }

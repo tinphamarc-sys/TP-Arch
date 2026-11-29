@@ -88,6 +88,11 @@ Nhánh / PR: `claude/trien-khai-nen-doi-tac` (đặt trên `claude/truc-pline-ma
   (A_Tran_GiatCap / A_Tran_KheRem / A_Tran_LED — ⚙ Tiêu chuẩn), panel Trần thêm Giật cấp / Hắt LED / Khe rèm / Khe LED (lệnh hỏi điểm). Thử AutoCAD 2021: lần đầu gõ được
   số vào ô panel bằng UI Automation (ValuePattern). Phiên mở lại: bấm chuột giả lập (PostMessage) không còn ăn vào AutoCAD thử — chưa rõ vì sao, các nút xóa chưa thử.
 
+- Lượt 20 (29/11, 5 ảnh thử C2): đổi số khe rèm làm mất khe — gốc là đọc lại nét mặt bằng cả khi người dùng chưa đụng (nét cũ đè số mới) → `ToolLinesTouched` cho mọi
+  loại nét đọc lại (len / phào / trần). Khung xương theo profile (polyline), dây LED trong máng (layer A_Elec), bỏ nét thấy trùng máng, màu khe rèm 161, panel nổi chức năng
+  đang dùng. AI thử AutoCAD 2021: đổi rộng khe rèm 200 → 100 giữ khe (mặt cắt A hốc hẹp lại), xóa nét LED bằng ERASE → hốc LED mất ở mặt cắt B, panel nhãn màu nhấn.
+  Ý "dim ảo + Tab trên nét trần" là chức năng mới → hỏi người dùng (grill-me).
+
 ## Còn dở / việc tiếp theo
 - Người dùng thử F 1088–1108 trên bản chép của "File doi tac test.dwg".
 - N3 trục đối tác + dầm ngầm; N4 kiểu "Vẽ lại".

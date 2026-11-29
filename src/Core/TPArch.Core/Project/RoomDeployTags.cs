@@ -273,6 +273,9 @@ namespace TPArch.Core.Project
 
         public const string CeilingLed = "ceiling-led";
 
+        /// <summary>Thiết bị điện (dây LED trong gờ hắt trên mặt cắt — người dùng 29/11 "dùng layer thiết bị điện theo tiêu chuẩn").</summary>
+        public const string Elec = "elec";
+
         public static readonly DeployLayerStyle CutStyle = new DeployLayerStyle("TPA_TK_CAT", 7, 50, string.Empty);
 
         private static readonly Dictionary<string, DeployLayerStyle> Styles = new Dictionary<string, DeployLayerStyle>(StringComparer.Ordinal)
@@ -297,8 +300,9 @@ namespace TPArch.Core.Project
             [Skirting] = new DeployLayerStyle("A_Len", 30, 13, string.Empty), // bản vẽ chưa có dòng len trong bảng layer → vẫn đúng tên chuẩn
             [Cornice] = new DeployLayerStyle("A_Phao", 40, 13, string.Empty),
             [CeilingStep] = new DeployLayerStyle("A_Tran_GiatCap", 150, 18, string.Empty),
-            [CeilingCurtain] = new DeployLayerStyle("A_Tran_KheRem", 130, 13, string.Empty),
+            [CeilingCurtain] = new DeployLayerStyle("A_Tran_KheRem", 161, 13, string.Empty), // cùng tông xanh giật cấp, khác lục lam tường (29/11)
             [CeilingLed] = new DeployLayerStyle("A_Tran_LED", 2, 13, "DASHED"),
+            [Elec] = new DeployLayerStyle("A_Elec", 13, 15, string.Empty),
         };
 
         /// <summary>
@@ -329,6 +333,7 @@ namespace TPArch.Core.Project
             [CeilingStep] = Settings.LayerIds.CeilingStep,
             [CeilingCurtain] = Settings.LayerIds.CeilingCurtain,
             [CeilingLed] = Settings.LayerIds.CeilingLed,
+            [Elec] = Settings.LayerIds.Elec,
         };
 
         /// <summary>Id layer chuẩn cho vai trò (null = không có, dùng layer TPA_TK_*).</summary>

@@ -143,6 +143,18 @@ Suy ra từ các câu trên + quy chuẩn đã có (không hỏi lại):
   "Khe LED" → hỏi điểm, gõ 3 điểm → polyline LED; lưu + mở lại → dữ liệu còn. Sửa sau thử: chữ "Cấp 1" bị bẻ dọc, dòng "Chưa có" đè hàng Khe LED, nét LED chưa đứt.
   CHƯA thử: nút xóa cấp / đảo / tắt hắt / bỏ khe rèm / xóa khe LED, khe rèm khi phòng không cửa sổ, mặt bằng trần (bộ thử không có kịch bản mặt bằng trần), AutoCAD 2025.
 
+### Ghi chú ảnh thử C2 (29/11, 5 ảnh)
+
+- "Thay đổi thông số khe rèm đang bị lỗi" — gốc: mỗi lần vẽ lại, nét trần / len / phào trên mặt bằng được ĐỌC LẠI trước (`AdoptFinishRuns`), kể cả khi người dùng chưa đụng
+  tới → nét cũ (rộng cũ) đè số vừa đổi ở panel (rộng nhỏ hơn → nét cũ ngoài tầm đọc → mất khe). Sửa một lần cho mọi loại (len, phào, giật cấp, khe rèm, khe LED):
+  `ToolLinesTouched` — chỉ đọc lại khi nét tool bị xóa / sửa (vân tay khác) hoặc có nét người dùng vẽ thêm; còn nguyên → dữ liệu phòng là nguồn chuẩn.
+- Màu layer khe rèm mặc định 130 → 161 (cùng tông xanh giật cấp 150, khác lục lam tường). Bản vẽ đã có dòng khe rèm giữ màu cũ — đổi ở ⚙ Tiêu chuẩn.
+- Mặt cắt: khung xương = MỘT polyline chạy theo cả profile trần (hốc khe rèm, tấm đứng giật cấp — đi sau tấm đứng, lệch 30 về phía thấp; Core
+  `RoomDeployRules.CeilingFrameSegments`); ty treo phía trên từng đoạn (cả hốc hẹp). Nét thấy mép xa không vẽ trùng tấm máng hắt. Dây LED trong máng hắt (20 × 10, sát gờ) trên
+  layer thiết bị điện (`DeployLayers.Elec` → A_Elec ⚙ Tiêu chuẩn).
+- Panel Trần: chức năng ĐANG DÙNG nổi lên — nhãn Giật cấp / Hắt LED / Khe rèm / Khe LED màu nhấn đậm khi có, ô số của chức năng chưa dùng mờ.
+- CÒN HỎI (chức năng mới, grill-me): bấm nét trần trên mặt bằng → dim ảo khoảng cách tới tường / nét trần khác, Tab gõ số như vẽ tường; "phá polyline" + ẩn nét đứt khi sửa.
+
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).
 - Hoàn thiện tường: theo từng mặt tường (cạnh phòng) hay cả phòng; vùng ốp / sơn theo cao độ (vd. ốp 900 + sơn tới trần) và vùng tự do vẽ bằng nét CAD (tool nhận diện); thư viện vật

@@ -12,6 +12,23 @@
       </ResourceDictionary.MergedDictionaries>
       <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Tpa.Panel.Label}" />
       <Style x:Key="Cell" TargetType="DockPanel" BasedOn="{StaticResource Tpa.Panel.Cell}" />
+      <!-- Chức năng trần nâng cao ĐANG DÙNG (người dùng 29/11: "các chức năng đang được sử dụng nên làm nổi bật lên"): nhãn màu nhấn đậm (Tag = True); chưa dùng → ô số mờ -->
+      <Style x:Key="Feat" TargetType="TextBlock" BasedOn="{StaticResource Lbl}">
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+            <Setter Property="Foreground" Value="{DynamicResource Tpa.Accent}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+      <Style x:Key="FeatNums" TargetType="UniformGrid">
+        <Setter Property="Opacity" Value="0.5" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+            <Setter Property="Opacity" Value="1" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
 
@@ -80,7 +97,7 @@
       </DockPanel>
 
       <!-- Trần nâng cao (spec deploy-components "Trần nâng cao"): giật cấp (nhiều cấp, hắt LED), khe rèm, khe LED — hình dạng sửa bằng lệnh CAD trên mặt bằng trần -->
-      <TextBlock Grid.Row="4" Text="Giật cấp" Style="{StaticResource Lbl}" VerticalAlignment="Top" />
+      <TextBlock Grid.Row="4" Text="Giật cấp" Style="{StaticResource Feat}" Tag="{Binding HasZones}" VerticalAlignment="Top" />
       <StackPanel Grid.Row="4" Grid.Column="1" IsEnabled="{Binding IsGypsum}">
         <ItemsControl ItemsSource="{Binding Zones}">
           <ItemsControl.ItemTemplate>
@@ -126,15 +143,15 @@
         </Button>
       </StackPanel>
 
-      <TextBlock Grid.Row="5" Text="Hắt LED" Style="{StaticResource Lbl}" Visibility="{Binding HasZones, Converter={StaticResource BoolToVisibility}}" />
-      <UniformGrid Grid.Row="5" Grid.Column="1" Columns="2" Margin="0,0,0,6" Visibility="{Binding HasZones, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock Grid.Row="5" Text="Hắt LED" Style="{StaticResource Feat}" Tag="{Binding HasCove}" Visibility="{Binding HasZones, Converter={StaticResource BoolToVisibility}}" />
+      <UniformGrid Grid.Row="5" Grid.Column="1" Columns="2" Style="{StaticResource FeatNums}" Tag="{Binding HasCove}" Margin="0,0,0,6" Visibility="{Binding HasZones, Converter={StaticResource BoolToVisibility}}">
         <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,2,0" Text="{Binding CoveWidth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
                  ToolTip="Rộng máng hắt (mm)" />
         <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="2,0,0,0" Text="{Binding CoveLip, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
                  ToolTip="Cao gờ hắt (mm)" />
       </UniformGrid>
 
-      <TextBlock Grid.Row="6" Text="Khe rèm" Style="{StaticResource Lbl}" />
+      <TextBlock Grid.Row="6" Text="Khe rèm" Style="{StaticResource Feat}" Tag="{Binding HasCurtain}" />
       <DockPanel Grid.Row="6" Grid.Column="1" Style="{StaticResource Cell}" IsEnabled="{Binding IsGypsum}">
         <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding AddCurtainCommand}" Focusable="False" Margin="2,0,0,0"
                 ToolTip="Khe rèm dọc tường có cửa sổ" Visibility="{Binding NoCurtain, Converter={StaticResource BoolToVisibility}}">
@@ -144,7 +161,7 @@
                 ToolTip="Bỏ khe rèm" Visibility="{Binding HasCurtain, Converter={StaticResource BoolToVisibility}}">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
         </Button>
-        <UniformGrid Columns="2">
+        <UniformGrid Columns="2" Style="{StaticResource FeatNums}" Tag="{Binding HasCurtain}">
           <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,2,0" Text="{Binding CurtainWidth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
                    ToolTip="Rộng khe rèm (mm)" />
           <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="2,0,0,0" Text="{Binding CurtainDepth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
@@ -152,7 +169,7 @@
         </UniformGrid>
       </DockPanel>
 
-      <TextBlock Grid.Row="7" Text="Khe LED" Style="{StaticResource Lbl}" />
+      <TextBlock Grid.Row="7" Text="Khe LED" Style="{StaticResource Feat}" Tag="{Binding HasLed}" />
       <DockPanel Grid.Row="7" Grid.Column="1" Style="{StaticResource Cell}" IsEnabled="{Binding IsGypsum}">
         <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding ClearLedCommand}" Focusable="False" Margin="2,0,0,0"
                 ToolTip="{Binding LedState}" Visibility="{Binding HasLed, Converter={StaticResource BoolToVisibility}}">
@@ -162,7 +179,7 @@
                 ToolTip="Vẽ khe LED trên mặt bằng">
           <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Add}" />
         </Button>
-        <UniformGrid Columns="2">
+        <UniformGrid Columns="2" Style="{StaticResource FeatNums}" Tag="{Binding HasLed}">
           <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,2,0" Text="{Binding LedWidth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
                    ToolTip="Rộng khe LED (mm)" />
           <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="2,0,0,0" Text="{Binding LedDepth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"

@@ -53,6 +53,11 @@ namespace TPArch.Module.Project.Services
                     }
 
                     (List<IReadOnlyList<Vector2>> lines, List<ObjectId> ids) = FinishLinesIn(deploy, view, layer, source, ccwWorld);
+                    if (!ToolLinesTouched(deploy, view.Key, layer, DeployParts.WallFinish, ids))
+                    {
+                        continue; // nét tool còn nguyên → dữ liệu phòng là nguồn (vừa đổi ở mini panel thì không bị nét cũ đè lại)
+                    }
+
                     List<RoomRun> runs = FinishRuns.FromLines(ccwWorld, lines, insets, offset);
                     if (FinishRuns.SameCover(ccwWorld, runs, current, skirting ? WorldOpenings(source) : null))
                     {
@@ -136,7 +141,7 @@ namespace TPArch.Module.Project.Services
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, stepLayer, source, ccwWorld);
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> loops = curves.Where(c => c.Closed && c.Points.Count >= 3).ToList();
                     List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points));
-                    if (!CeilingRules.SameZones(zones, world.CeilingZones))
+                    if (ToolLinesTouched(deploy, view.Key, stepLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id)) && !CeilingRules.SameZones(zones, world.CeilingZones))
                     {
                         changed = zonesDone = true;
                         if (!write)
@@ -153,7 +158,8 @@ namespace TPArch.Module.Project.Services
                 {
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, curtainLayer, source, ccwWorld);
                     List<RoomRun> runs = FinishRuns.FromLines(ccwWorld, curves.Select(c => (IReadOnlyList<Vector2>)Closed(c)), insets, CeilingRules.CurtainWidth(world));
-                    if (!FinishRuns.SameCover(ccwWorld, runs, world.CurtainRuns ?? new List<RoomRun>(), null))
+                    if (ToolLinesTouched(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id)) // 29/11 đổi rộng khe rèm: nét cũ không đọc đè
+                        && !FinishRuns.SameCover(ccwWorld, runs, world.CurtainRuns ?? new List<RoomRun>(), null))
                     {
                         changed = curtainDone = true;
                         if (!write)
@@ -172,7 +178,7 @@ namespace TPArch.Module.Project.Services
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, ledLayer, source, ccwWorld)
                         .Where(c => Polyline2.Segments(Closed(c), false).Any(s => PolygonClip.Contains(ccwWorld, s.PointAt(0.5)))).ToList();
                     List<CeilingLine> lines = curves.Select(c => new CeilingLine(Closed(c))).ToList();
-                    if (!CeilingRules.SameLines(lines, world.LedLines))
+                    if (ToolLinesTouched(deploy, view.Key, ledLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id)) && !CeilingRules.SameLines(lines, world.LedLines))
                     {
                         changed = ledDone = true;
                         if (!write)
@@ -191,6 +197,34 @@ namespace TPArch.Module.Project.Services
 
         private static List<Vector2> Closed((List<Vector2> Points, bool Closed, ObjectId Id) curve) =>
             curve.Closed && curve.Points.Count > 2 ? curve.Points.Concat(new[] { curve.Points[0] }).ToList() : curve.Points;
+
+        /// <summary>
+        /// Người dùng đã đụng tới nét của layer <paramref name="layer"/> ở hình <paramref name="view"/>: nét tool (nguồn <paramref name="kind"/>) bị xóa / sửa (vân tay khác), hoặc
+        /// có nét KHÔNG phải tool vẽ (<paramref name="found"/> — người dùng vẽ / chép thêm). Không đụng → dữ liệu phòng là nguồn chuẩn, không đọc lại (29/11: đổi rộng khe rèm ở
+        /// mini panel bị nét cũ đọc đè → mất khe).
+        /// </summary>
+        private bool ToolLinesTouched(RoomDeploy deploy, string view, string layer, string kind, IEnumerable<ObjectId> found)
+        {
+            var tool = new HashSet<long>();
+            foreach (long handle in deploy.Handles)
+            {
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || !(_tr.GetObject(id, OpenMode.ForRead, true, true) is Curve curve)
+                    || !string.Equals(curve.Layer, layer, StringComparison.OrdinalIgnoreCase)
+                    || !(DeployRepresentation.Read(curve) is DeployTag tag) || tag.SourceKind != kind || tag.View != view)
+                {
+                    continue;
+                }
+
+                if (id.IsErased || curve.IsErased || tag.Fingerprint != DeployRepresentation.Fingerprint(curve))
+                {
+                    return true;
+                }
+
+                tool.Add(handle);
+            }
+
+            return found.Any(id => !tool.Contains(id.Handle.Value));
+        }
 
         /// <summary>Lần vẽ trước tool đã vẽ nét nguồn <paramref name="kind"/> (layer <paramref name="layer"/>) ở hình <paramref name="view"/> — kể cả nét đã bị xóa (handle còn trong bộ).</summary>
         private bool HadFinishLines(RoomDeploy deploy, string view, string layer, string kind)
