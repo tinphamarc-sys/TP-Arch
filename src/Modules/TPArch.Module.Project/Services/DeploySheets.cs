@@ -199,7 +199,7 @@ namespace TPArch.Module.Project.Services
             info.Toggles.Add(new SheetContentToggle(RoomDeployRules.CeilingLinePart, "Nét trần", RoomDeployRules.CeilingLinesShown(deploy, view, ceilingPlan)));
 
         /// <summary>Hình là mặt bằng TRẦN (kịch bản lớp phủ trần). Chỉ đọc.</summary>
-        private static bool IsCeilingPlan(Transaction tr, Database db, string view) =>
+        internal static bool IsCeilingPlan(Transaction tr, Database db, string view) =>
             ViewTemplateStore.Read(tr, db, out _).Any(t => t.Id == view && t.Overlay == ViewOverlays.Ceiling);
 
         /// <summary>Phần mặc định ẩn (có trong danh sách = đang hiện). Nét trần: mặc định ẩn trừ mặt bằng trần.</summary>

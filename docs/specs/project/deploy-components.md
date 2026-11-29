@@ -198,6 +198,30 @@ Gốc: bấm chọn chạy lệnh TÁCH (ghi bản vẽ) → Esc thấy cạnh r
   dời 200 về phía tường, cạnh kề kéo theo; ZOOM giữa chừng → vẫn giữ cạnh + dim; Esc → ghép 1 polyline kín ở chỗ mới, nét đứt hắt hiện lại, bộ vẽ lại. Khe LED: tách 2 đoạn,
   gõ 500 → đoạn dời, Esc → 1 polyline 3 đỉnh. CHƯA thử: bấm chuột thật vào nét (bộ theo dõi tự gửi lệnh tách), dim khe rèm, MOVE / grip một cạnh rồi bỏ chọn, AutoCAD 2025.
 
+## Vẽ nét trần bằng PLINE của AutoCAD (người dùng chốt 5 câu 29/11)
+
+"đưa ra giải pháp công cụ giúp người dùng vẽ được các nét kiểu trần trên mặt bằng với các nút tinh gọn … bằng các công cụ mặc định của cad với polyline, và tool tự chọn đúng vào
+layer của từng kiểu trần, sau khi vẽ xong người dùng lưu lại thì tool tự cập nhật vào các mặt cắt."
+
+1. Nút nằm trên **tab Triển khai** (nhóm "Vẽ trần") + ribbon: Giật cấp · Khe rèm · Khe LED · ✓ Cập nhật. Bấm nút đầu → tool hỏi bấm vào mặt bằng phòng (bản vẽ chỉ có một bộ
+   thì không hỏi); các nút sau dùng lại phòng đó tới khi ✓ Cập nhật.
+2. "Lưu lại" = nút **✓ Cập nhật**: trong lúc vẽ tool không vẽ lại gì (không lag); ✓ đọc hết nét một lần, mặt cắt cập nhật, một bước UNDO. Ctrl+S chỉ là lưu file.
+3. Khe rèm **vẽ tự do như giật cấp**.
+4. Nét khe rèm = **khung kín quanh vùng khe** (hình rộng bao nhiêu thì khe rộng bấy nhiêu, đặt đâu cũng được); sâu khe lấy từ ô Khe rèm của panel. Khe rèm "+" của panel (dọc tường
+   cửa sổ, nét mở) giữ như cũ.
+5. Giật cấp: **hỏi cao ngay lúc bấm** ("Cao giật cấp <+100>:", Enter = số cũ, số âm = hạ), nhớ số cho lần sau; vẫn sửa được ở panel Trần.
+
+Cách làm: mỗi nút bật hiện nét trần của mặt bằng đó (nếu đang ẩn), đặt layer hiện hành đúng kiểu, gọi PLINE gốc của AutoCAD, xong thì trả layer cũ. Giật cấp / khe rèm chưa khép
+kín → nhắc ngay (gõ C để khép).
+
+### Ghi chú code (29/11)
+
+- Lệnh `TPA_CEILING_STEP / _CURTAIN / _LED` (`Commands/ProjectCommands.CeilingDraw.cs`): phiên `CeilingDrawSession` (bộ + mặt bằng + cao theo handle), bật `CeilingLinePart`
+  (phòng đã có phần trần thì vẽ lại một lần để thấy nét cũ), đặt `CLAYER`, `SendStringToExecute("_.PLINE ")`, PLINE xong / hủy trả `CLAYER`. `TPA_CEILING_APPLY` vẽ lại bộ đang
+  vẽ trước rồi mọi bộ của phòng, báo số nét chưa nhận (`UnreadCeilingLines`).
+- Trong phiên `RoomDeployWatcher` bỏ qua thay đổi nét 3 layer trần (`CeilingDrawSession.Holds` — so `Database` bằng `==`, không `ReferenceEquals`).
+- Dữ liệu: `Room.CurtainSlots` (khung kín). Đọc lại layer khe rèm: kín (nhỏ hơn 60% diện tích phòng) → khung; mở → đoạn theo cạnh (`CurtainRuns`). Chỉ xóa nét đã nhận.
+
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).
 - Hoàn thiện tường: theo từng mặt tường (cạnh phòng) hay cả phòng; vùng ốp / sơn theo cao độ (vd. ốp 900 + sơn tới trần) và vùng tự do vẽ bằng nét CAD (tool nhận diện); thư viện vật

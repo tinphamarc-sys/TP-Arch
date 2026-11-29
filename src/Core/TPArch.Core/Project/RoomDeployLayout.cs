@@ -1968,6 +1968,11 @@ namespace TPArch.Core.Project
                 }
             }
 
+            foreach (CeilingLine slot in room.CurtainSlots ?? new List<CeilingLine>())
+            {
+                Add(slot.Points, true, DeployStroke.Thin, DeployLayers.CeilingCurtain); // khe rèm vẽ tay: khung kín
+            }
+
             foreach (CeilingLine line in room.LedLines ?? new List<CeilingLine>())
             {
                 Add(line.Points, false, DeployStroke.Thin, DeployLayers.CeilingLed);

@@ -159,6 +159,14 @@ namespace TPArch.Module.Project
                 "Công trình", "Triển khai phòng", ProjectCommandNames.RoomDeploy,
                 "Chọn tag phòng / polyline kín → bảng có xem trước: mặt bằng phòng + 4 mặt đứng nội thất (+ mặt bằng kịch bản, khung bản vẽ), ⟳ vẽ lại"));
             host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Giật cấp", ProjectCommandNames.CeilingStep, "Vẽ vùng giật cấp bằng PLINE trên mặt bằng phòng"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Khe rèm", ProjectCommandNames.CeilingCurtain, "Vẽ khung khe rèm bằng PLINE"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Khe LED", ProjectCommandNames.CeilingLed, "Vẽ đường tim khe LED bằng PLINE"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Cập nhật trần", ProjectCommandNames.CeilingApply, "Đưa nét trần vừa vẽ vào mặt cắt"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Đóng block tầng", ProjectCommandNames.GroupPack,
                 "Bấm vào mặt bằng → tường / trục / vật dụng thành 3 block có tên"));
             host.AddRibbonButton(new RibbonButtonRegistration(

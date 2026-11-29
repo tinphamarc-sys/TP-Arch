@@ -1254,6 +1254,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1171 | Bấm nét khe LED trên mặt bằng → Tab gõ số → Esc | Khe tách thành đoạn rời có dim tới nét song song gần nhất; gõ số dời đoạn; Esc → ghép lại một khe liền, mặt cắt theo |
 | 1172 | Bấm nét khe rèm trên mặt bằng → Tab → gõ rộng mới | Dim từ nét khe tới mặt tường = rộng khe; gõ số → rộng khe rèm đổi (như ô Khe rèm của panel), mặt cắt hốc theo |
 | 1173 | Bấm nét giật cấp / khe LED / khe rèm rồi Esc NGAY (không sửa gì); lặp vài lần | Không vẽ lại gì (dòng lệnh không có "đã vẽ lại…"), không giật lag; panel + dim tắt |
+| 1174 | Tab Triển khai → nhóm "Vẽ trần" → Giật cấp: bấm vào mặt bằng phòng (nhiều mặt bằng), gõ cao (vd. -150, Enter = số cũ), vẽ vùng bằng PLINE, gõ C | Lệnh PLINE của AutoCAD trên layer A_Tran_GiatCap (nét xanh), bắt điểm / F8 như thường; xong layer hiện hành trở về như cũ; chưa vẽ lại gì, không lag |
+| 1175 | Tiếp: Khe rèm (vẽ khung kín quanh vùng khe), Khe LED (đường tim, Enter) rồi ✓ Cập nhật trần | Không hỏi lại mặt bằng; ✓ → mặt cắt có đúng vùng giật cấp (cao đã gõ), hốc khe rèm theo khung, hốc LED; Ctrl+Z một lần lùi cả bước cập nhật |
+| 1176 | Vẽ vùng giật cấp KHÔNG gõ C (để hở) | Hiện ngay nhắc "Nét chưa khép kín"; ✓ → báo số nét chưa nhận, nét hở còn trên mặt bằng |
+| 1177 | Mặt bằng đang ẩn nét trần → bấm Giật cấp | Tool tự bật hiện nét trần của mặt bằng đó (nét cũ hiện ra) rồi mới vẽ |
+| 1178 | Esc giữa lúc PLINE; đóng không bấm ✓ rồi ⟳ | Esc: layer hiện hành vẫn trở về như cũ; ⟳ đọc nét đã vẽ vào mặt cắt (không mất) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

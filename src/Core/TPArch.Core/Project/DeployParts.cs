@@ -224,9 +224,10 @@ namespace TPArch.Core.Project
                 }
             }
 
-            if (patch.RemoveCurtain == true && room.CurtainRuns != null)
+            if (patch.RemoveCurtain == true && (room.CurtainRuns != null || room.CurtainSlots != null))
             {
                 room.CurtainRuns = null;
+                room.CurtainSlots = null; // cả khe vẽ tay
                 changed = true;
             }
 

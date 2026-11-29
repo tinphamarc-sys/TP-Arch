@@ -115,7 +115,7 @@ namespace TPArch.Core.Project
 
         /// <summary>Phòng có phần trần nâng cao nào không.</summary>
         public static bool HasFeatures(Room room) =>
-            room != null && ((room.CeilingZones?.Count ?? 0) > 0 || (room.CurtainRuns?.Count ?? 0) > 0 || (room.LedLines?.Count ?? 0) > 0);
+            room != null && ((room.CeilingZones?.Count ?? 0) > 0 || (room.CurtainRuns?.Count ?? 0) > 0 || (room.CurtainSlots?.Count ?? 0) > 0 || (room.LedLines?.Count ?? 0) > 0);
 
         /// <summary>
         /// Đa giác lùi vào trong: cạnh i (đa giác CCW) dời sang trái <paramref name="distance"/>(i), đỉnh = giao hai cạnh dời kề. null = co lại hết / lật cạnh (vùng quá hẹp).
@@ -250,6 +250,14 @@ namespace TPArch.Core.Project
                     Vector2 a = e.PointAt(t0);
                     Vector2 b = e.PointAt(t1);
                     result.Add((new List<Vector2> { a, b, b + normal, a + normal }, depth));
+                }
+            }
+
+            foreach (CeilingLine slot in room.CurtainSlots ?? new List<CeilingLine>())
+            {
+                if (slot.Points.Count >= 3)
+                {
+                    result.Add((slot.Points.ToList(), CurtainDepth(room)));
                 }
             }
 
@@ -427,15 +435,24 @@ namespace TPArch.Core.Project
         /// Đọc lại vùng giật cấp từ polyline KÍN người dùng sửa (grip / vẽ mới): giữ cao + hắt của vùng cũ gần nhất (tâm vùng mới nằm trong vùng cũ, hoặc tâm gần nhất trong 1 m);
         /// vùng mới không khớp → lồng trong vùng chứa nó + 100 (không có → +100).
         /// </summary>
-        public static List<CeilingZone> FromPolygons(IReadOnlyList<CeilingZone>? old, IEnumerable<IReadOnlyList<Vector2>> polygons)
+        public static List<CeilingZone> FromPolygons(IReadOnlyList<CeilingZone>? old, IEnumerable<IReadOnlyList<Vector2>> polygons, IReadOnlyList<double?>? raises = null)
         {
             List<CeilingZone> previous = (old ?? new List<CeilingZone>()).ToList();
             var used = new HashSet<CeilingZone>();
-            var fresh = polygons.Where(p => p != null && p.Count >= 3 && Math.Abs(Polyline2.SignedArea(p)) > 1).Select(p => FinishRuns.CounterClockwise(p)).ToList();
+            // raises[i]: cao người dùng gõ lúc vẽ polygon i (spec "Vẽ nét trần bằng PLINE" câu 5) — vùng đó là vùng MỚI với đúng số, không ghép vùng cũ gần nhất.
+            var fresh = polygons.Select((p, i) => (Points: p, Raise: raises != null && i < raises.Count ? raises[i] : null))
+                .Where(p => p.Points != null && p.Points.Count >= 3 && Math.Abs(Polyline2.SignedArea(p.Points)) > 1)
+                .Select(p => (Points: FinishRuns.CounterClockwise(p.Points), p.Raise)).ToList();
             var result = new List<CeilingZone>();
             var pending = new List<List<Vector2>>();
-            foreach (List<Vector2> polygon in fresh.OrderByDescending(p => Math.Abs(Polyline2.SignedArea(p))))
+            foreach ((List<Vector2> polygon, double? asked) in fresh.OrderByDescending(p => Math.Abs(Polyline2.SignedArea(p.Points))))
             {
+                if (asked is double value)
+                {
+                    result.Add(new CeilingZone(polygon, value));
+                    continue;
+                }
+
                 Vector2 center = Polyline2.Centroid(polygon);
                 CeilingZone? match = previous.Where(z => !used.Contains(z) && z.Points.Count >= 3)
                     .Select(z => (Zone: z, Inside: PolygonClip.Contains(z.Points, center), Gap: Polyline2.Centroid(z.Points).DistanceTo(center),

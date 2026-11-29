@@ -3,6 +3,9 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (29/11, tối):** PR #60 (nền đối tác + trần) đã merge. Nhánh `claude/ve-net-tran`: **"Vẽ trần" bằng PLINE** (nút tab Triển khai: Giật cấp / Khe rèm / Khe LED / ✓ Cập
+nhật; người dùng chốt 5 câu) — code + AI thử, chờ thử F 1174–1178. Phát hành v0.3.5 còn chờ kho Artifacts GitHub tính lại (người dùng bấm Run workflow sáng 30/11).
+
 **Mới nhất (27/11, lượt 5):** **triển khai phòng trên nền đối tác** — người dùng chốt 8 lựa chọn + duyệt chặng, spec `docs/specs/project/partner-base.md` (nhánh
 `claude/trien-khai-nen-doi-tac`, đặt trên `claude/truc-pline-ma-du-an` CHƯA merge). **N1 đã code** (dò phòng trên nét đối tác, bảng chiều cao, mặt bằng = block nền cắt theo
 phòng, tường ngầm) — build 2021 + 2025, 1515 test; AI đã TỰ THỬ trong AutoCAD 2021 trên bản chép file mẫu (script + in PNG, AutoCAD thử thu nhỏ / nửa phải màn hình —

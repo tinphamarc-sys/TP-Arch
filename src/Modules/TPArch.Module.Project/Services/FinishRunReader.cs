@@ -17,6 +17,24 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal sealed partial class ViewRenderer
     {
+        /// <summary>Layer của vai trò nét trần (tạo nếu chưa có) — nút "Vẽ trần" đặt làm layer hiện hành.</summary>
+        internal ObjectId CeilingLayer(string role) => DeployLayer(role);
+
+        /// <summary>Nét người dùng vẽ còn lại trên 3 layer trần trong hình <paramref name="view"/> sau khi cập nhật (không có thẻ nguồn = tool chưa nhận). Chỉ đọc.</summary>
+        internal int UnreadCeilingLines(RoomDeploy deploy, RoomDeploySource source, string view)
+        {
+            DeployViewShift? shift = deploy.ViewShifts.FirstOrDefault(v => v.Key == view && v.Drawn && v.Magnify > 0);
+            if (shift is null)
+            {
+                return 0;
+            }
+
+            List<Vector2> room = FinishRuns.CounterClockwise(source.Room.Points.ToList());
+            return new[] { DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed }
+                .SelectMany(role => CurvesIn(deploy, shift, FinishLayerName(role), source, room))
+                .Count(c => DeployRepresentation.Read((Entity)_tr.GetObject(c.Id, OpenMode.ForRead)) is null);
+        }
+
         /// <summary>Tên layer của vai trò len / phào (bảng ⚙ Tiêu chuẩn; chưa có dòng → A_Len / A_Phao).</summary>
         private string FinishLayerName(string role) =>
             DeployLayers.SettingsLayerFor(role) is string id && _settings.FindLayer(id) is LayerDefinition standard ? standard.Layer : DeployLayers.For(role).Name;
@@ -143,7 +161,8 @@ namespace TPArch.Module.Project.Services
 
                     // Cạnh rời (tool tách polyline để sửa bằng dim ảo, hoặc nét người dùng vẽ) → ghép thành vòng kín (29/11 "Sửa nét trần bằng dim ảo": bỏ chọn = ghép lại).
                     (List<List<Vector2>> joined, List<ObjectId> joinedIds) = JoinLoose(curves.Where(c => !c.Closed).ToList(), CeilingEditRules.ZoneJoinGap, closedOnly: true);
-                    List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points).Concat(joined));
+                    List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points).Concat(joined),
+                        loops.Select(c => CeilingDrawSession.RaiseOf(c.Id)).ToList()); // cao gõ lúc vẽ bằng nút Giật cấp
                     if (ToolLinesTouched(deploy, view.Key, stepLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id))
                         && (joinedIds.Count > 0 || !CeilingRules.SameZones(zones, world.CeilingZones)))
                     {
@@ -158,12 +177,19 @@ namespace TPArch.Module.Project.Services
                     }
                 }
 
-                if (!curtainDone && (HadFinishLines(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan) || (world.CurtainRuns?.Count ?? 0) == 0))
+                if (!curtainDone && (HadFinishLines(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan) || ((world.CurtainRuns?.Count ?? 0) == 0 && (world.CurtainSlots?.Count ?? 0) == 0)))
                 {
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, curtainLayer, source, ccwWorld);
-                    List<RoomRun> runs = FinishRuns.FromLines(ccwWorld, curves.Select(c => (IReadOnlyList<Vector2>)Closed(c)), insets, CeilingRules.CurtainWidth(world));
+
+                    // Khung KÍN = khe rèm vẽ tay (spec "Vẽ nét trần bằng PLINE" câu 4); nét mở = đoạn khe theo cạnh tường (nút "+" của panel). Khung chiếm gần hết phòng
+                    // là vòng khe theo cạnh khi mọi tường có khe → coi như nét theo cạnh.
+                    double roomArea = Math.Abs(Polyline2.SignedArea(ccwWorld));
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> boxes = curves.Where(c => c.Closed && c.Points.Count >= 3 && Math.Abs(Polyline2.SignedArea(c.Points)) < roomArea * 0.6).ToList();
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> edgeLines = curves.Where(c => !boxes.Any(b => b.Id == c.Id)).ToList();
+                    List<CeilingLine> slots = boxes.Select(c => new CeilingLine(c.Points)).ToList();
+                    List<RoomRun> runs = FinishRuns.FromLines(ccwWorld, edgeLines.Select(c => (IReadOnlyList<Vector2>)Closed(c)), insets, CeilingRules.CurtainWidth(world));
                     if (ToolLinesTouched(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id)) // 29/11 đổi rộng khe rèm: nét cũ không đọc đè
-                        && !FinishRuns.SameCover(ccwWorld, runs, world.CurtainRuns ?? new List<RoomRun>(), null))
+                        && (!FinishRuns.SameCover(ccwWorld, runs, world.CurtainRuns ?? new List<RoomRun>(), null) || !CeilingRules.SameLines(slots, world.CurtainSlots)))
                     {
                         changed = curtainDone = true;
                         if (!write)
@@ -172,7 +198,9 @@ namespace TPArch.Module.Project.Services
                         }
 
                         world.CurtainRuns = runs.Count > 0 ? runs : null;
-                        consumed.AddRange(curves.Select(c => c.Id));
+                        world.CurtainSlots = slots.Count > 0 ? slots : null;
+                        // Chỉ xóa nét đã nhận (khung kín + nét sát tường); nét mở xa tường giữ lại để người dùng thấy và được báo.
+                        consumed.AddRange(boxes.Select(c => c.Id).Concat(edgeLines.Where(c => FinishRuns.FromLines(ccwWorld, new[] { (IReadOnlyList<Vector2>)Closed(c) }, insets, CeilingRules.CurtainWidth(world)).Count > 0).Select(c => c.Id)));
                     }
                 }
 

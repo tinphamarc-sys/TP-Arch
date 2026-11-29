@@ -32,7 +32,7 @@ namespace TPArch.Module.Project.Services
         {
             "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
             ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPart, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
-            ProjectCommandNames.RoomDeployCeilingEdge,
+            ProjectCommandNames.RoomDeployCeilingEdge, ProjectCommandNames.CeilingStep, ProjectCommandNames.CeilingCurtain, ProjectCommandNames.CeilingLed, ProjectCommandNames.CeilingApply,
         };
 
         private readonly ProjectService _service;
@@ -155,6 +155,7 @@ namespace TPArch.Module.Project.Services
             if (e.Document != null)
             {
                 CeilingEditSession.Forget(e.Document); // phiên sửa nét trần của bản vẽ đã đóng
+                CeilingDrawSession.Forget(e.Document);
             }
 
             if (e.Document != null && Commands.ProjectCommands.PendingPick is { } pending && ReferenceEquals(pending.Doc, e.Document))
@@ -204,7 +205,7 @@ namespace TPArch.Module.Project.Services
             {
                 _notesDirty.Add(notesDb);
             }
-            else if (sender is Database finishDb && e.DBObject is Curve curve && IsFinishLayer(curve))
+            else if (sender is Database finishDb && e.DBObject is Curve curve && IsFinishLayer(curve) && !CeilingDrawSession.Holds(finishDb)) // đang "Vẽ trần": chờ ✓ Cập nhật (câu 2)
             {
                 _dirty.Add(finishDb); // nét len / phào trên mặt bằng (sửa / vẽ thêm) → đọc vào phòng sau lệnh (spec "Len / phào tùy chỉnh")
             }
@@ -236,7 +237,7 @@ namespace TPArch.Module.Project.Services
 
         private void OnObjectErased(object sender, ObjectErasedEventArgs e)
         {
-            if (sender is Database db && (e.DBObject is BlockReference || (e.DBObject is Curve curve && IsFinishLayer(curve))))
+            if (sender is Database db && (e.DBObject is BlockReference || (e.DBObject is Curve curve && IsFinishLayer(curve) && !CeilingDrawSession.Holds(db))))
             {
                 _dirty.Add(db);
             }
@@ -1148,7 +1149,7 @@ namespace TPArch.Module.Project.Services
                 string layer = polyline.Layer;
                 bool Is(string role) => string.Equals(layer, CeilingEditSession.LayerOf(role, settings), StringComparison.OrdinalIgnoreCase);
                 return Is(DeployLayers.CeilingStep) ? CeilingEditSession.Zone : Is(DeployLayers.CeilingLed) ? CeilingEditSession.Led
-                    : Is(DeployLayers.CeilingCurtain) ? CeilingEditSession.Curtain : null;
+                    : Is(DeployLayers.CeilingCurtain) ? (polyline.Closed ? CeilingEditSession.Zone : CeilingEditSession.Curtain) : null;
             });
 
             if (kind != null)

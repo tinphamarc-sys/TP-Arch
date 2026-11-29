@@ -1704,6 +1704,7 @@ namespace TPArch.Module.Project.Services
             model.CorniceRuns = world.CorniceRuns?.Select(r => r.Map(source.ToModel)).ToList();
             model.CurtainRuns = world.CurtainRuns?.Select(r => r.Map(source.ToModel)).ToList(); // trần nâng cao (29/11): toạ độ phòng → toạ độ lưới của bộ
             model.CeilingZones = world.CeilingZones?.Select(z => z.Map(source.ToModel)).ToList();
+            model.CurtainSlots = world.CurtainSlots?.Select(s => s.Map(source.ToModel)).ToList();
             model.LedLines = world.LedLines?.Select(l => l.Map(source.ToModel)).ToList();
 
             List<Vector2> boundary = world.Points.ToList();

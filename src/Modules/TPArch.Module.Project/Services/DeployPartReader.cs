@@ -79,7 +79,7 @@ namespace TPArch.Module.Project.Services
             info.CurtainDepth = CeilingRules.CurtainDepth(room);
             info.LedWidth = CeilingRules.LedWidth(room);
             info.LedDepth = CeilingRules.LedDepth(room);
-            info.HasCurtain = (room.CurtainRuns?.Count ?? 0) > 0;
+            info.HasCurtain = (room.CurtainRuns?.Count ?? 0) > 0 || (room.CurtainSlots?.Count ?? 0) > 0;
             info.LedCount = room.LedLines?.Count ?? 0;
             return info;
         }

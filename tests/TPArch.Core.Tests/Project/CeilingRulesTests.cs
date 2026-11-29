@@ -195,6 +195,46 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Drawn_Polygon_Takes_The_Height_Typed_While_Drawing()
+        {
+            // Cao gõ lúc vẽ bằng nút Giật cấp (spec "Vẽ nét trần bằng PLINE" câu 5): vùng mới đúng số, vùng cũ giữ nguyên.
+            Room room = MakeRoom();
+            var old = new List<CeilingZone> { CeilingRules.NewZone(room)! };
+            var polygons = new List<IReadOnlyList<Vector2>>
+            {
+                old[0].Points,
+                new List<Vector2> { new Vector2(1000, 1000), new Vector2(2000, 1000), new Vector2(2000, 1800), new Vector2(1000, 1800) },
+            };
+
+            List<CeilingZone> zones = CeilingRules.FromPolygons(old, polygons, new double?[] { null, -150 });
+
+            Assert.Equal(2, zones.Count);
+            Assert.Contains(zones, z => z.Raise == CeilingRules.DefaultRaise);
+            Assert.Contains(zones, z => z.Raise == -150);
+        }
+
+        [Fact]
+        public void Hand_Drawn_Curtain_Box_Counts_As_Feature_And_Cuts_The_Profile()
+        {
+            Room room = MakeRoom();
+            room.CurtainSlots = new List<CeilingLine>
+            {
+                new CeilingLine(new[] { new Vector2(1000, 1000), new Vector2(3000, 1000), new Vector2(3000, 1250), new Vector2(1000, 1250) }),
+            };
+
+            Assert.True(CeilingRules.HasFeatures(room));
+            Assert.Equal(CeilingRules.DefaultCurtainDepth, Assert.Single(CeilingRules.Pockets(room)).Depth);
+
+            // Đường cắt dọc X qua giữa khe: từ 1000 tới 3000 cao lên bằng chiều sâu khe.
+            var profile = CeilingRules.Profile(room, null, new Vector2(0, 1100), new Vector2(1, 0), 0, 4000);
+            Assert.Contains(profile, p => Math.Abs(p.S0 - 1000) < 1e-6 && Math.Abs(p.S1 - 3000) < 1e-6 && Math.Abs(p.Raise - CeilingRules.DefaultCurtainDepth) < 1e-6);
+
+            Assert.True(CeilingRules.SameLines(room.CurtainSlots, room.Clone().CurtainSlots));
+            Assert.True(DeployParts.Apply(room, new DeployPartPatch { RemoveCurtain = true }));
+            Assert.Null(room.CurtainSlots);
+        }
+
+        [Fact]
         public void Room_Round_Trips_Ceiling_Features()
         {
             Room room = MakeRoom();

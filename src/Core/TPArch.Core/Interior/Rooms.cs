@@ -163,6 +163,10 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "curtainRuns", Order = 30, EmitDefaultValue = false)]
         public List<Project.RoomRun>? CurtainRuns { get; set; }
 
+        /// <summary>Khe rèm vẽ tay: khung KÍN quanh vùng khe (đỉnh đầu không lặp ở cuối) — spec "Vẽ nét trần bằng PLINE" câu 4; <see cref="CurtainRuns"/> = khe theo cạnh tường.</summary>
+        [DataMember(Name = "curtainSlots", Order = 38, EmitDefaultValue = false)]
+        public List<Project.CeilingLine>? CurtainSlots { get; set; }
+
         /// <summary>Khe LED âm trần (polyline tự do).</summary>
         [DataMember(Name = "ledLines", Order = 31, EmitDefaultValue = false)]
         public List<Project.CeilingLine>? LedLines { get; set; }

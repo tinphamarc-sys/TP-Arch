@@ -50,6 +50,10 @@ namespace TPArch.Module.Project.ViewModels
             DeployCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.RoomDeploy));
             UpdateCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.ViewUpdate));
             ReloadCommand = new RelayCommand(Reload);
+            CeilingStepCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingStep));
+            CeilingCurtainCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingCurtain));
+            CeilingLedCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingLed));
+            CeilingApplyCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingApply));
             DeleteCommand = new RelayCommand(p => Delete(p as DeployPresetItem));
             Reload();
         }
@@ -59,6 +63,14 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand UpdateCommand { get; }
 
         public ICommand ReloadCommand { get; }
+
+        public ICommand CeilingStepCommand { get; }
+
+        public ICommand CeilingCurtainCommand { get; }
+
+        public ICommand CeilingLedCommand { get; }
+
+        public ICommand CeilingApplyCommand { get; }
 
         public ICommand DeleteCommand { get; }
 
