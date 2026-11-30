@@ -546,6 +546,45 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Same_Block_With_Different_Widths_Gets_Separate_Codes()
+        {
+            // Người dùng 30/11: "cùng quét 1 mẫu cửa đi nhưng trên mặt bằng 2 cửa này có 2 kích thước khác nhau vd 800 và 900 thì phải tách 2 mã khác nhau d1 và d2".
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Code = "D1" });
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Window, Code = "S1" });
+            var widths = new List<(string Block, double Width)> { ("CUA_D", 900), ("CUA_D", 899.63), ("CUA_D", 800), ("CUA_S", 1200) };
+
+            Assert.True(PartnerOpeningCodes.Assign(settings, widths));
+            Assert.False(PartnerOpeningCodes.Assign(settings, widths)); // mã đã cấp giữ nguyên
+
+            PartnerOpeningType door = settings.OpeningTypes[0];
+            Assert.Equal("D1", door.CodeFor(900)); // cỡ nhiều ô nhất giữ mã của mẫu
+            Assert.Equal("D1", door.CodeFor(899.63));
+            Assert.Equal("D2", door.CodeFor(800));
+            Assert.Equal("S1", settings.OpeningTypes[1].CodeFor(1200));
+            Assert.True(PartnerOpeningCodes.Assign(settings, widths.Concat(new[] { ("CUA_D", 1150.0) })));
+            Assert.Equal("D3", door.CodeFor(1150));
+            Assert.Equal("D1", PartnerOpeningEdits.Current(settings, "k", "CUA_D").Code);
+            Assert.Equal("D2", PartnerOpeningEdits.Current(settings, "k", "CUA_D", 800).Code);
+        }
+
+        [Fact]
+        public void Opening_Id_Carries_The_Width_And_Still_Parses_Old_Ids()
+        {
+            string id = PartnerRooms.OpeningId("100;200", "CUA_D", 799.6);
+
+            Assert.True(PartnerRooms.TryParseOpeningId(id, null, out string key, out string block, out double width));
+            Assert.Equal("100;200", key);
+            Assert.Equal("CUA_D", block);
+            Assert.Equal(800, width, 6);
+            Assert.True(PartnerRooms.TryParseOpeningId(id, null, out key, out block)); // cách đọc cũ bỏ qua bề rộng
+            Assert.Equal("CUA_D", block);
+            Assert.True(PartnerRooms.TryParseOpeningId(PartnerRooms.OpeningId("100;200", "CUA_D"), null, out _, out block, out width));
+            Assert.Equal(0, width);
+            Assert.Equal("100;200", PartnerRooms.CanonicalKey(new[] { new Segment2(new Vector2(100, 100), new Vector2(100, 300)), new Segment2(new Vector2(300, 100), new Vector2(300, 300)) }));
+        }
+
+        [Fact]
         public void Lintel_Toggles_Default_By_Kind_And_Reach_Wall_Openings()
         {
             // Spec deploy-components câu 4: cửa sổ mặc định đà trên + dưới, cửa đi chỉ đà trên; nút trên panel cửa nền đối tác → mẫu (Đồng bộ) / ô (Riêng).

@@ -231,6 +231,48 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Stretch_Keeps_Every_Narrow_Frame_Member_Including_The_Middle_Mullion()
+        {
+            // Ảnh 30/11: cửa sổ 2 cánh, khuôn 80 hai bên + khung giữa 80 — giãn 2080 → 2600 thì khung giữa vẫn 80 (trước: 100), hai ô kính chia phần giãn.
+            var shapes = new List<DoorSampleShape> { Rect(0, 0, 2080, 1400), Rect(80, 80, 1000, 1320), Rect(1080, 80, 2000, 1320) };
+            DoorSample sample = DoorSamples.Normalize(DoorViewKind.Elevation, shapes)!;
+
+            List<DoorSampleShape> fitted = DoorSamples.Fit(sample, 2600, 1400);
+
+            List<BulgePoint> left = fitted[1].Points()[0];
+            List<BulgePoint> right = fitted[2].Points()[0];
+            Assert.Equal(80, left[0].Point.X, 6); // khuôn trái 80
+            Assert.Equal(80, right[0].Point.X - left[1].Point.X, 6); // khung giữa 80
+            Assert.Equal(2600 - 80, right[1].Point.X, 6); // khuôn phải 80
+            Assert.Equal(left[1].Point.X - left[0].Point.X, right[1].Point.X - right[0].Point.X, 6); // hai ô kính bằng nhau
+            Assert.Equal(new List<double> { 0, 80, 1000, 1080, 2000, 2080 }, sample.XCuts);
+        }
+
+        [Fact]
+        public void Slice_Stretch_Falls_Back_To_Uniform_When_Everything_Is_Narrow()
+        {
+            Assert.Equal(150, DoorSamples.SliceStretch(100, new[] { 0.0, 100, 200 }, 200, 300), 6);
+            Assert.Equal(1080, DoorSamples.SliceStretch(1080, new[] { 0.0, 80, 1000, 1080, 2000, 2080 }, 2080, 2080), 6);
+        }
+
+        [Fact]
+        public void Hatch_Keeps_Its_Angle_And_Scale_In_The_Sample_Frame()
+        {
+            // Hatch kính 45° tỉ lệ 20 (ảnh 30/11): mặt đứng giữ nguyên; mặt bằng vẽ trên tường đứng (xoay 90°) → góc theo hệ mẫu.
+            DoorSampleShape glass = DoorSampleShape.Hatch("GOST_GLASS", new[] { new[] { P(100, 100), P(300, 100), P(300, 900), P(100, 900) } }, Math.PI / 4, 20);
+            DoorSample elevation = DoorSamples.Normalize(DoorViewKind.Elevation, new List<DoorSampleShape> { Rect(0, 0, 900, 2100), glass })!;
+            DoorSampleShape kept = elevation.Shapes.Single(s => s.IsHatch);
+            Assert.Equal(Math.PI / 4, kept.Angle, 9);
+            Assert.Equal(20, kept.Scale, 9);
+            Assert.Equal(20, DoorSamples.Fit(elevation, 800, 2200).Single(s => s.IsHatch).Scale, 9);
+
+            List<DoorSampleShape> rotated = Map(Plan(), p => new Vector2(-p.Y, p.X), false); // xoay 90°: hệ mẫu X = +Y bản vẽ
+            rotated.Add(DoorSampleShape.Hatch("ANSI31", new[] { new[] { P(0, 0), P(-50, 0), P(-50, 50) } }, Math.PI / 2));
+            DoorSample plan = DoorSamples.Normalize(DoorViewKind.Plan, rotated, new Vector2(0, 0))!;
+            Assert.Equal(0, plan.Shapes.Single(s => s.IsHatch).Angle, 9); // 90° bản vẽ = dọc ô cửa trong hệ mẫu
+        }
+
+        [Fact]
         public void Mirror_X_Flips_Points_And_Arc_Direction()
         {
             List<DoorSampleShape> mirrored = DoorSamples.MirrorX(new[] { DoorSampleShape.Curve(new[] { P(100, 0, Quarter), P(0, 100) }, false) }, 900);

@@ -60,3 +60,9 @@ Người dùng "lam tiep". Core `DoorPlanFrame` / `PlanFrame` / `PlanShapes`, `O
 ô mẫu + `TPA_OPENING_SAMPLE`; tách `DoorSamplePicker` (Cad), `DoorBlockDefinitions`, `DoorSamplePreview` sang TPArch.UI. Test 1653, build Release 3 bản. AI thử 2021: mẫu mặt
 bằng ra đúng trên mặt bằng phòng; lỗi bắt được: nét đối tác lệch 0,37 mm sinh block thừa → làm tròn rộng 10 mm khi lệch ≤ 2 mm. Script thử: cắt đầu script tại `(entmake`
 trúng `(entmakex` → lỗi ngoặc LISP. CHƯA thử cửa tool vẽ trong AutoCAD.
+
+## Lượt sau: ảnh thử mẫu cửa
+
+Người dùng gửi 3 ảnh + 3 ý (khung giữa 80 → 100, hatch kính dày / sai góc, khác cỡ phải khác mã, không bấm được cửa trên mặt bằng, bỏ nét sáng cam vì lag). Gốc + cách sửa ở
+spec door-views "Ghi chú ảnh thử 30/11". Test 1658, build Release 3 bản. AI thử 2021: D1/D2/D3_MB tách theo cỡ, 86 nét cửa trong block nền có mã, hatch kính giữ mẫu.
+Đã sửa AGENTS.md mục 32 (bỏ sáng nổi). Còn: thư viện, DV4; bấm cửa trên mặt bằng chưa thử bằng chuột.

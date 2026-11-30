@@ -104,6 +104,26 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
   đúng chỗ / bản lề / hướng mở; 4 ô D1 trong file → 3 block (900, 1150, 800 — ô 899,63 gộp với 900). Vẽ lại 508 + 179 ms.
 - CHƯA thử: cửa tool vẽ (panel + lệnh `TPA_OPENING_SAMPLE`, ký hiệu mặt bằng tầng) — chỉ test Core; bấm ô trên panel bằng chuột. Còn: Lưu / chọn thư viện, DV4.
 
+## Ghi chú ảnh thử 30/11 (người dùng review 3 ảnh + 3 ý)
+
+1. **Ô xem trước trống dù đã có mẫu** — gốc: `Tpa.Button` căn nội dung GIỮA, ô xem trước không báo cỡ → 0 × 0. `DoorSamplePreview.MeasureOverride` lấp đầy chỗ được cho.
+2. **"Kéo dài viền cửa chiều ngang, cửa mẫu chỉ có 80 nhưng tool tạo ra 100"** — gốc: STRETCH chỉ giữ 4 dải mép ngoài, khung giữa nằm trong phần giãn (80 × 2600 / 2080 ≈ 100).
+   Nay giãn NHIỀU LÁT: `DoorSample.XCuts / YCuts` = vị trí mọi nét đứng / ngang của mẫu; lát hẹp ≤ 150 (khuôn, khung giữa, đố) giữ bề dày, lát rộng (kính, pano) chia phần giãn
+   (`DoorSamples.SliceStretch`). Mẫu cũ không có lát → 4 dải mép như trước. **Thay câu 2** (vẫn kiểu STRETCH, nhưng mọi khung giữ dày).
+3. **"Điều chỉnh hatch kính góc 45 độ và độ dày nét theo quy chuẩn"** — gốc: hatch kính GOST_GLASS bị tự khớp vật liệu "BT lót" (cùng mẫu GOST_GLASS) → mật độ BT lót, dày đặc; góc
+   mẫu không lưu. Nay hatch GIỮ ĐÚNG mẫu / góc / tỉ lệ như mẫu vẽ (`DoorSampleShape.Angle / Scale`, `DeployHatch.FixedScale`), layer hatch theo ⚙ (nét mảnh). Bỏ hỏi vật liệu cho
+   hatch lạ. **Thay câu 4** (phần vật liệu): chỉ layer + nét theo quy chuẩn, hình hatch theo mẫu người dùng.
+4. **"Cửa cùng model nhưng khác kích thước thì phải phân biệt mã ra … 800 và 900 … d1 và d2"** — `PartnerOpeningType.Sizes` (`PartnerSizeCode`), Core `PartnerOpeningCodes.Assign`:
+   bề rộng nhiều ô nhất giữ mã mẫu, bề rộng khác lấy mã kế (D2, D3…); mã đã cấp giữ. Tính lại như nhau mỗi lần vẽ (`PartnerWalls`), lưu khi ghi thiết lập nền
+   (`PartnerBaseStore.Write`). Mã ô cửa mang bề rộng `nen:o:<khóa>;<mẫu>|<rộng>` → mini panel hiện đúng mã. Block mẫu theo mã: `<Mã>_CUA_D2_MB`… Bề rộng làm tròn 10 mm khi lệch ≤ 2
+   (`DoorSamples.RoundWidth`) cả mặt đứng.
+5. **"Không thể bấm vào cửa trên mặt bằng (trích đoạn trong block)"** — nét cửa trong BẢN CHÉP block nền (và block mẫu mặt bằng) mang thẻ nguồn "opening" + mã ô cửa
+   (`PartnerBaseReader.TagDoor`) → bấm cửa trên mặt bằng phòng mở mini panel cửa (đường bấm trong block có sẵn — `RoomDeployWatcher.NestedPick`). Khóa ô cửa CHUNG cho mọi khe của
+   một bản chèn (`PartnerRooms.CanonicalKey` — hai mặt tường) → mặt bằng và mặt cắt cùng mã; sửa Riêng cũ theo khóa khe khác vẫn nhận.
+6. **"Nét đứt mờ màu cam khi chọn làm lag — bỏ hết ở toàn bộ tool"** — `SelectionGlow.Enabled = false`, Host không khởi động `PanelGlowWatcher` (AGENTS.md mục 32 đã sửa).
+- AI thử AutoCAD 2021 (bản chép file đối tác): mẫu mặt bằng → block `D1_MB`, `D2_MB`, `D3_MB` (900 / 800 / 1150); 86 nét cửa trong block nền mang mã ô cửa; mẫu mặt đứng có kính
+  GOST_GLASS 45° tỉ lệ 10 → mặt cắt B giữ đúng mẫu hatch. CHƯA thử bằng chuột: bấm cửa trên mặt bằng phòng → panel; ô xem trước trên panel.
+
 ## Chưa chốt / để sau
 
 - Nút "Mẫu phía kia" (câu 6).

@@ -1552,7 +1552,8 @@ namespace TPArch.Module.Project.Services
             try
             {
                 // Tỉ lệ tự tính theo mật độ trên giấy + tỷ lệ RIÊNG của khung nhìn (1:20 / 1:50…) — ADR-0018.
-                double hatchScale = HatchPatternCatalog.ScaleFor(_db, hatch.Pattern, hatch.PaperSpacing, viewScale, hatch.Scale > 0 ? hatch.Scale : 1);
+                double hatchScale = hatch.FixedScale && hatch.Scale > 0 ? hatch.Scale // mẫu cửa: mật độ như mẫu vẽ
+                    : HatchPatternCatalog.ScaleFor(_db, hatch.Pattern, hatch.PaperSpacing, viewScale, hatch.Scale > 0 ? hatch.Scale : 1);
                 Hatch h = _tr.AppendHatch(space, loops, hatch.Pattern, hatchScale, DeployLayer(DeployLayers.Hatch), hatch.Angle); // góc: hatch ty treo trần xoay 45° (24/11)
                 _capture?.Add(h);
                 return h;
@@ -1874,6 +1875,7 @@ namespace TPArch.Module.Project.Services
         {
             PartnerBaseSettings settings = PartnerBaseStore.Read(_tr, _db);
             PartnerBaseReader scan = PartnerBaseReader.Scan(_tr, _db, settings);
+            PartnerOpeningCodes.Assign(settings, PartnerRooms.OpeningWidths(scan.Outline)); // mã theo bề rộng (30/11) — tính lại như nhau mỗi lần, lưu ở lần ghi thiết lập sau
             source.Partner = settings;
             (Vector2 lo, Vector2 hi) = (new Vector2(world.Points.Min(p => p.X) - 3000, world.Points.Min(p => p.Y) - 3000),
                 new Vector2(world.Points.Max(p => p.X) + 3000, world.Points.Max(p => p.Y) + 3000));

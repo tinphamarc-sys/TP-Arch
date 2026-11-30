@@ -23,6 +23,12 @@ namespace TPArch.UI.Controls
             set => SetValue(SampleProperty, value);
         }
 
+        /// <summary>
+        /// Lấp đầy chỗ được cho (ảnh 30/11: nằm trong nút <c>Tpa.Button</c> căn nội dung GIỮA → không báo cỡ thì bị co 0 × 0, ô trống dù đã có mẫu). Chỗ vô hạn → 56 × 48.
+        /// </summary>
+        protected override Size MeasureOverride(Size availableSize) =>
+            new Size(double.IsInfinity(availableSize.Width) ? 56 : availableSize.Width, double.IsInfinity(availableSize.Height) ? 48 : availableSize.Height);
+
         protected override void OnRender(DrawingContext dc)
         {
             base.OnRender(dc);

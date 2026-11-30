@@ -107,6 +107,9 @@ namespace TPArch.Core.Project
         /// <summary>Tô đặc (mũi tên ký hiệu).</summary>
         public bool Solid { get; set; }
 
+        /// <summary>Dùng đúng <see cref="Scale"/> (không tính theo mật độ giấy) — hatch của mẫu cửa giữ mật độ như mẫu vẽ (ảnh 30/11).</summary>
+        public bool FixedScale { get; set; }
+
         public DeploySource Source { get; set; }
 
         /// <summary>Chỉ vẽ ở ô xem trước (mặt bằng theo block nhóm — hatch tường nằm trong block, ADR-0022 B4).</summary>
@@ -3114,7 +3117,7 @@ namespace TPArch.Core.Project
                         double hingeX = opening.Hinge == OpeningHinge.End ? xb : xa;
                         double otherX = opening.Hinge == OpeningHinge.End ? xa : xb;
                         bool flip = hingeX > otherX;
-                        view.DoorBlocks.Add(DoorBlock(input, opening.Code, DoorViewKind.Elevation, seenSample, right - left, top - bottom,
+                        view.DoorBlocks.Add(DoorBlock(input, opening.Code, DoorViewKind.Elevation, seenSample, DoorSamples.RoundWidth(right - left), top - bottom, // nét đối tác lệch vài phần mm → cùng block
                             new Vector2(flip ? right : left, bottom), flip, new DeploySource("opening", opening.OpeningId), cut: false));
                     }
                     else
@@ -3813,18 +3816,14 @@ namespace TPArch.Core.Project
                 List<List<BulgePoint>> loops = shape.Points().Where(l => l.Count >= 2).ToList();
                 if (shape.IsHatch)
                 {
-                    MaterialDefinition? material = shape.Material.Length > 0 ? Material(input, shape.Material) : null;
-                    if (material != null && !material.HasHatch)
-                    {
-                        continue;
-                    }
-
+                    // Hatch giữ ĐÚNG mẫu / góc / mật độ như mẫu vẽ (ảnh 30/11: kính GOST_GLASS bị nhận nhầm vật liệu "BT lót" → dày đặc, mất góc 45°); layer hatch theo ⚙.
                     var hatch = new DeployHatch
                     {
-                        MaterialId = material?.Id ?? string.Empty,
-                        Pattern = material?.Hatch ?? shape.Pattern,
-                        Scale = material?.HatchScale ?? 1,
-                        PaperSpacing = material?.HatchSpacing ?? Hatching.HatchDensity.DefaultPaperSpacing,
+                        Pattern = shape.Pattern,
+                        Angle = shape.Angle,
+                        Scale = shape.Scale > 0 ? shape.Scale : 1,
+                        FixedScale = shape.Scale > 0,
+                        PaperSpacing = Hatching.HatchDensity.DefaultPaperSpacing,
                         Source = source,
                     };
                     hatch.Loops.AddRange(loops.Select(l => DoorSamples.Flatten(l, true)).Where(l => l.Count >= 3));

@@ -18,8 +18,6 @@ namespace TPArch.Module.Walls.Commands
     /// </summary>
     public sealed partial class WallCommands
     {
-        /// <summary>Khóa nhớ vật liệu của mẫu hatch lạ — chung với cửa nền đối tác (module Công trình).</summary>
-        private const string HatchMaterialKey = "project.doorSample.hatchMaterials";
 
         [CommandMethod(WallCommandNames.OpeningSample, CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void OpeningSampleCommand()
@@ -40,13 +38,7 @@ namespace TPArch.Module.Walls.Commands
                 bool pick = !request.Clear && request.Placement is null && request.View.Length > 0;
                 if (pick)
                 {
-                    Dictionary<string, string> remembered = ToolState.GetObject<Dictionary<string, string>>(HatchMaterialKey) ?? new Dictionary<string, string>();
-                    sample = DoorSamplePicker.Pick(ed, request.View, settings.Materials, remembered, out bool learned);
-                    if (learned)
-                    {
-                        ToolState.SetObject(HatchMaterialKey, remembered);
-                    }
-
+                    sample = DoorSamplePicker.Pick(ed, request.View);
                     if (sample is null)
                     {
                         return;

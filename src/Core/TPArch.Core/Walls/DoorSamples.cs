@@ -66,11 +66,19 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "material", Order = 6, EmitDefaultValue = false)]
         public string Material { get; set; } = null!;
 
+        /// <summary>Góc mẫu hatch (radian, trong hệ của mẫu) — giữ như mẫu người dùng vẽ (ảnh 30/11: kính 45°).</summary>
+        [DataMember(Name = "angle", Order = 7, EmitDefaultValue = false)]
+        public double Angle { get; set; }
+
+        /// <summary>Tỉ lệ mẫu hatch như mẫu vẽ (mật độ giữ nguyên khi giãn cửa); 0 = không rõ.</summary>
+        [DataMember(Name = "scale", Order = 8, EmitDefaultValue = false)]
+        public double Scale { get; set; }
+
         public static DoorSampleShape Curve(IEnumerable<BulgePoint> points, bool closed, bool hidden = false) =>
             new DoorSampleShape { Loops = new List<List<double>> { GridAxisPolyline.Pack(points) }, Closed = closed, Hidden = hidden };
 
-        public static DoorSampleShape Hatch(string pattern, IEnumerable<IEnumerable<BulgePoint>> loops) =>
-            new DoorSampleShape { Loops = loops.Select(GridAxisPolyline.Pack).ToList(), Closed = true, IsHatch = true, Pattern = pattern ?? string.Empty };
+        public static DoorSampleShape Hatch(string pattern, IEnumerable<IEnumerable<BulgePoint>> loops, double angle = 0, double scale = 0) =>
+            new DoorSampleShape { Loops = loops.Select(GridAxisPolyline.Pack).ToList(), Closed = true, IsHatch = true, Pattern = pattern ?? string.Empty, Angle = angle, Scale = scale };
 
         /// <summary>Các vòng dưới dạng đỉnh có bulge.</summary>
         public List<List<BulgePoint>> Points() => (Loops ?? new List<List<double>>()).Select(l => GridAxisPolyline.Unpack(l)).ToList();
@@ -84,6 +92,8 @@ namespace TPArch.Core.Walls
             IsHatch = IsHatch,
             Pattern = Pattern,
             Material = Material,
+            Angle = Angle,
+            Scale = Scale,
         };
 
         [OnDeserializing]
@@ -187,6 +197,16 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "shapes", Order = 9)]
         public List<DoorSampleShape> Shapes { get; set; } = null!;
 
+        /// <summary>
+        /// Vị trí các nét đứng (X) / nét ngang (Y) của mẫu, gồm 0 và cạnh mẫu — chia mẫu thành lát: lát hẹp (khuôn, khung giữa, đố ≤ <see cref="DoorSamples.MaxBand"/>) giữ bề dày,
+        /// lát rộng (kính, pano) chia nhau phần giãn (ảnh 30/11: khung giữa 80 thành 100). Rỗng = mẫu cũ, dùng 4 dải mép.
+        /// </summary>
+        [DataMember(Name = "xs", Order = 12, EmitDefaultValue = false)]
+        public List<double>? XCuts { get; set; }
+
+        [DataMember(Name = "ys", Order = 13, EmitDefaultValue = false)]
+        public List<double>? YCuts { get; set; }
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -258,8 +278,14 @@ namespace TPArch.Core.Walls
             }
 
             bool flip = ex.Cross(ey) < 0;
-            List<DoorSampleShape> local = items.Select(s => s.With(s.Points().Select(l => l.Select(p =>
-                new BulgePoint(new Vector2((p.Point - origin).Dot(ex), (p.Point - origin).Dot(ey)), flip ? -p.Bulge : p.Bulge))))).ToList();
+            List<DoorSampleShape> local = items.Select(s =>
+            {
+                DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p =>
+                    new BulgePoint(new Vector2((p.Point - origin).Dot(ex), (p.Point - origin).Dot(ey)), flip ? -p.Bulge : p.Bulge))));
+                var dir = new Vector2(Math.Cos(s.Angle), Math.Sin(s.Angle));
+                moved.Angle = s.IsHatch ? Math.Atan2(dir.Dot(ey), dir.Dot(ex)) : 0; // góc hatch theo hệ mẫu (mặt bằng xoay / lật)
+                return moved;
+            }).ToList();
             (Vector2 lmin, Vector2 lmax) = Bounds(local);
             var sample = new DoorSample { View = view, Shapes = local };
             if (view == DoorViewKind.Plan)
@@ -328,6 +354,55 @@ namespace TPArch.Core.Walls
             sample.Right = section ? 0 : Band(vertical.Select(x => w - x), limitX);
             sample.Bottom = plan ? 0 : Band(horizontal.Select(y => y), limitY);
             sample.Top = plan ? 0 : Band(horizontal.Select(y => h - y), limitY);
+            sample.XCuts = section ? null : Cuts(vertical, w);
+            sample.YCuts = plan ? null : Cuts(horizontal, h);
+        }
+
+        /// <summary>Các vị trí nét (làm tròn 0,1 mm) trong [0, <paramref name="size"/>], thêm hai mép, tăng dần, bỏ trùng.</summary>
+        private static List<double> Cuts(IEnumerable<double> positions, double size) =>
+            positions.Select(v => Math.Round(v, 1)).Where(v => v > Tol && v < size - Tol).Concat(new[] { 0.0, size }).Distinct().OrderBy(v => v).ToList();
+
+        /// <summary>
+        /// Giãn nhiều lát (ảnh 30/11): lát giữa hai nét liền nhau hẹp ≤ <see cref="MaxBand"/> (khuôn, khung giữa, đố) giữ bề dày; lát rộng chia phần giãn theo tỉ lệ bề rộng. Không có
+        /// lát rộng / co quá mức → phóng đều.
+        /// </summary>
+        public static double SliceStretch(double value, IReadOnlyList<double> cuts, double size, double target)
+        {
+            if (size <= Tol || Math.Abs(target - size) < 1e-9)
+            {
+                return value;
+            }
+
+            List<double> list = (cuts ?? Array.Empty<double>()).Where(c => c >= -Tol && c <= size + Tol).Concat(new[] { 0.0, size }).Distinct().OrderBy(c => c).ToList();
+            double wide = 0;
+            for (int i = 0; i + 1 < list.Count; i++)
+            {
+                double span = list[i + 1] - list[i];
+                wide += span > MaxBand ? span : 0;
+            }
+
+            double extra = target - size;
+            if (wide < 1 || wide + extra < 1)
+            {
+                return value * target / size;
+            }
+
+            double k = (wide + extra) / wide;
+            double mapped = 0;
+            for (int i = 0; i + 1 < list.Count; i++)
+            {
+                double a = list[i];
+                double span = list[i + 1] - a;
+                double scale = span > MaxBand ? k : 1;
+                if (value <= list[i + 1] || i + 2 == list.Count)
+                {
+                    return mapped + ((value - a) * scale);
+                }
+
+                mapped += span * scale;
+            }
+
+            return mapped;
         }
 
         /// <summary>
@@ -342,8 +417,10 @@ namespace TPArch.Core.Walls
             bool section = sample.View == DoorViewKind.Section;
             double targetW = section ? w : width;
             double targetH = plan ? h : height;
-            Func<double, double> mapX = x => Stretch(x, w, sample.Left, sample.Right, targetW);
-            Func<double, double> mapY = y => Stretch(y, h, sample.Bottom, sample.Top, targetH);
+            List<double> xs = sample.XCuts is List<double> cx && cx.Count > 0 ? cx : new List<double> { 0, sample.Left, w - sample.Right, w };
+            List<double> ys = sample.YCuts is List<double> cy && cy.Count > 0 ? cy : new List<double> { 0, sample.Bottom, h - sample.Top, h };
+            Func<double, double> mapX = x => SliceStretch(x, xs, w, targetW);
+            Func<double, double> mapY = y => SliceStretch(y, ys, h, targetH);
             var result = new List<DoorSampleShape>();
             foreach (DoorSampleShape shape in sample.Shapes)
             {
@@ -352,12 +429,13 @@ namespace TPArch.Core.Walls
                 {
                     // Phần ra phía cửa mở: phóng đều quanh bản lề (trái hoặc phải) — cung cánh mở vẫn là cung tròn đúng bán kính cánh mới.
                     double inner = w - sample.Left - sample.Right;
-                    double k = inner > 1 && targetW - sample.Left - sample.Right > 1 ? (targetW - sample.Left - sample.Right) / inner : targetW / Math.Max(1, w);
+                    double newInner = mapX(w - sample.Right) - mapX(sample.Left);
+                    double k = inner > 1 && newInner > 1 ? newInner / inner : targetW / Math.Max(1, w);
                     var leftHinge = new Vector2(sample.Left, 0);
                     var rightHinge = new Vector2(w - sample.Right, 0);
                     bool useLeft = PivotIsLeft(loops, leftHinge, rightHinge);
                     Vector2 from = useLeft ? leftHinge : rightHinge;
-                    Vector2 to = useLeft ? leftHinge : new Vector2(targetW - sample.Right, 0);
+                    Vector2 to = new Vector2(mapX(from.X), 0);
                     result.Add(shape.With(loops.Select(l => l.Select(p => new BulgePoint(to + ((p.Point - from) * k), p.Bulge)))));
                     continue;
                 }
@@ -453,9 +531,14 @@ namespace TPArch.Core.Walls
             }
 
             double thickness = back is Segment2 b2 ? Math.Abs((((b2.Start + b2.End) / 2) - hinge).Dot(y)) : 0;
-            // Nét đối tác hay lệch vài phần mm (thử 30/11: 899,63 / 799,57) → làm tròn 10 mm khi lệch ≤ 2 mm: cửa cùng cỡ dùng chung một block.
-            double width = Math.Abs(face.Length - (Math.Round(face.Length / 10) * 10)) <= 2 ? Math.Round(face.Length / 10) * 10 : Math.Round(face.Length);
-            return new DoorPlanFrame(hinge, x, y, width, thickness);
+            return new DoorPlanFrame(hinge, x, y, RoundWidth(face.Length), thickness);
+        }
+
+        /// <summary>Bề rộng ô cửa đo từ nét đối tác: lệch ≤ 2 mm so với bội 10 → làm tròn 10 (thử 30/11: 899,63 / 799,57), còn lại tròn 1 mm.</summary>
+        public static double RoundWidth(double length)
+        {
+            double ten = Math.Round(length / 10) * 10;
+            return Math.Abs(length - ten) <= 2 ? ten : Math.Round(length);
         }
 
         /// <summary>

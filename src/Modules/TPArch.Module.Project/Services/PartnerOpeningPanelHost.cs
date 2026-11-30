@@ -68,8 +68,12 @@ namespace TPArch.Module.Project.Services
             return request;
         }
 
-        public void ShowEdit(Document doc, string key, string block, PartnerOpeningState state)
+        /// <summary>Bề rộng ô cửa đang sửa (mã theo cỡ D1 / D2 — 30/11); 0 = không rõ.</summary>
+        public double Width { get; private set; }
+
+        public void ShowEdit(Document doc, string key, string block, PartnerOpeningState state, double width = 0)
         {
+            Width = width;
             bool wasEditing = IsEditing && _window != null && _window.IsVisible;
             IsEditing = true;
             HoldOnEmpty = false;

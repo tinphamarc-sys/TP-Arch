@@ -24,8 +24,9 @@ namespace TPArch.Module.Project.Commands
     /// </summary>
     public sealed partial class ProjectCommands
     {
-        /// <summary>Khóa nhớ vật liệu của một mẫu hatch lạ (mục 22: lựa chọn người dùng nhớ trên máy).</summary>
-        private const string HatchMaterialKey = "project.doorSample.hatchMaterials";
+
+        /// <summary>Bề rộng ô cửa bấm khi gõ lệnh trực tiếp (mã theo cỡ — 30/11).</summary>
+        private static double _typedWidth;
 
         [CommandMethod(ProjectCommandNames.DoorSample)]
         public void DoorSampleCommand()
@@ -34,20 +35,14 @@ namespace TPArch.Module.Project.Commands
             {
                 PartnerOpeningPanelHost? panel = ProjectRuntime.PartnerOpeningPanel;
                 (string Key, string Block, string View)? asked = panel != null && ReferenceEquals(panel.Owner, doc) ? panel.TakeSampleRequest() : null;
+                _typedWidth = 0;
                 if (!((asked ?? AskDoorAndView(ed)) is (string Key, string Block, string View) request))
                 {
                     return; // gõ lệnh trực tiếp: chưa bấm cửa / Esc
                 }
 
                 string label = DoorSamplePicker.Label(request.View);
-                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                Dictionary<string, string> remembered = ToolState.GetObject<Dictionary<string, string>>(HatchMaterialKey) ?? new Dictionary<string, string>();
-                DoorSample? sample = DoorSamplePicker.Pick(ed, request.View, settings.Materials, remembered, out bool learned);
-                if (learned)
-                {
-                    ToolState.SetObject(HatchMaterialKey, remembered); // hatch lạ đã chọn vật liệu (câu 4) — lần sau không hỏi lại
-                }
-
+                DoorSample? sample = DoorSamplePicker.Pick(ed, request.View);
                 if (sample is null)
                 {
                     return;
@@ -62,7 +57,8 @@ namespace TPArch.Module.Project.Commands
                     return; // ô tự thêm đã bị xóa
                 }
 
-                PartnerOpeningState before = PartnerOpeningEdits.Current(partner, request.Key, block);
+                double width = panel != null && asked != null ? panel.Width : _typedWidth;
+                PartnerOpeningState before = PartnerOpeningEdits.Current(partner, request.Key, block, width);
                 sample.ForHeight = request.View == DoorViewKind.Plan ? 0 : before.Height; // cửa cùng cao lúc gán → block gốc <Mã>_CUA_<mã>_<mặt>
                 PartnerOpeningEdits.Apply(partner, request.Key, block, new PartnerOpeningPatch { SampleView = request.View, Sample = sample });
                 int redrawn = SavePartnerAndRedraw(db, service, partner, out List<string> warnings);
@@ -71,7 +67,7 @@ namespace TPArch.Module.Project.Commands
                     Reload(panel, doc, partner, request.Key, block);
                 }
 
-                PartnerOpeningState state = PartnerOpeningEdits.Current(partner, request.Key, block);
+                PartnerOpeningState state = PartnerOpeningEdits.Current(partner, request.Key, block, width);
                 string scope = state.Manual ? string.Empty : state.Own ? " (riêng ô này)" : " (mọi ô cùng mẫu)";
                 ReportPartner(ed, $"{state.Code}: mẫu {label} {sample.Width:0} × {(request.View == DoorViewKind.Plan ? sample.Depth : sample.Height):0}{scope}", redrawn, warnings);
             });
@@ -105,7 +101,7 @@ namespace TPArch.Module.Project.Commands
                     return null;
                 });
                 PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db));
-                if (id is null || !PartnerRooms.TryParseOpeningId(id, partner, out string key, out string block))
+                if (id is null || !PartnerRooms.TryParseOpeningId(id, partner, out string key, out string block, out _typedWidth))
                 {
                     ed.WriteMessage("\nTP-Arch: đó không phải cửa nền đối tác trên hình triển khai — bấm lại (Esc thoát).");
                     continue;

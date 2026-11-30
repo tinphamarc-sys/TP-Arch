@@ -194,7 +194,10 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             if (loops.Count > 0)
             {
-                result.Add(DoorSampleShape.Hatch(hatch.PatternName ?? string.Empty, loops));
+                // Góc hatch qua biến đổi (block lồng xoay / lật), tỉ lệ nhân hệ số phóng của block.
+                Vector3d direction = new Vector3d(Math.Cos(hatch.PatternAngle), Math.Sin(hatch.PatternAngle), 0).TransformBy(xf);
+                double factor = direction.Length > 1e-9 ? direction.Length : 1;
+                result.Add(DoorSampleShape.Hatch(hatch.PatternName ?? string.Empty, loops, Math.Atan2(direction.Y, direction.X), hatch.PatternScale * factor));
             }
         }
 

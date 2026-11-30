@@ -1135,6 +1135,7 @@ namespace TPArch.Module.Project.Services
 
             Database db = doc.Database;
             string pickedId = string.Empty;
+            double width = 0;
             (string Key, string Block, PartnerOpeningState State)? found = doc.ReadOnly(tr =>
             {
                 if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || source.Kind != "opening"
@@ -1145,8 +1146,8 @@ namespace TPArch.Module.Project.Services
 
                 PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
                 pickedId = source.Id;
-                return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block)
-                    ? (key, block, PartnerOpeningEdits.Current(partner, key, block))
+                return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block, out width)
+                    ? (key, block, PartnerOpeningEdits.Current(partner, key, block, width))
                     : ((string, string, PartnerOpeningState)?)null;
             });
 
@@ -1157,7 +1158,7 @@ namespace TPArch.Module.Project.Services
                 return;
             }
 
-            panel.ShowEdit(doc, hit.Key, hit.Block, hit.State);
+            panel.ShowEdit(doc, hit.Key, hit.Block, hit.State, width);
             GlowSource(doc, PartnerOpeningGlow, "opening", pickedId, ids[0]); // khung ô cửa được bấm sáng nổi, không cả block mặt cắt (28/11)
         }
 

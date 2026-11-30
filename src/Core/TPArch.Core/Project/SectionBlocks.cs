@@ -251,7 +251,7 @@ namespace TPArch.Core.Project
 
             foreach (DeployHatch hatch in door.Hatches)
             {
-                sb.Append('H').Append(hatch.Pattern).Append(hatch.MaterialId).Append(Round(hatch.PaperSpacing)).Append(Round(hatch.Scale));
+                sb.Append('H').Append(hatch.Pattern).Append(hatch.MaterialId).Append(Round(hatch.PaperSpacing)).Append(Round(hatch.Scale)).Append(Round(hatch.Angle)).Append(hatch.FixedScale ? 'F' : 'D');
                 foreach (List<Vector2> loop in hatch.Loops)
                 {
                     foreach (Vector2 p in loop)
