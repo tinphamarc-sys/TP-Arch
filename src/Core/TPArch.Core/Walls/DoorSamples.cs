@@ -1,0 +1,514 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Grids;
+using TPArch.Core.Settings;
+
+namespace TPArch.Core.Walls
+{
+    /// <summary>Ba mặt của cửa (spec walls/door-views.md): mặt bằng, mặt đứng, mặt cắt — cũng là hậu tố tên block <c>&lt;Mã&gt;_CUA_&lt;mã cửa&gt;_MB/MD/MC</c>.</summary>
+    public static class DoorViewKind
+    {
+        public const string Plan = "mb";
+        public const string Elevation = "md";
+        public const string Section = "mc";
+
+        public static readonly IReadOnlyList<string> All = new[] { Plan, Elevation, Section };
+
+        /// <summary>Hậu tố tên block (câu 9).</summary>
+        public static string Suffix(string view) => (view ?? string.Empty).ToUpperInvariant();
+    }
+
+    /// <summary>Vị trí mẫu trong bề dày tường (câu 5): sát mặt tường phía cửa mở (mặc định) / giữa / sát mặt kia.</summary>
+    public static class DoorDepthPlacement
+    {
+        public const string Open = "open";
+        public const string Center = "center";
+        public const string Other = "other";
+
+        public static string Normalize(string? value) => value == Center || value == Other ? value : Open;
+    }
+
+    /// <summary>
+    /// Một nét / một vùng hatch của mẫu cửa, toạ độ trong hệ của mẫu (<see cref="DoorSample"/>). Mỗi vòng = [x, y, bulge] từng đỉnh (<see cref="GridAxisPolyline.Pack"/>);
+    /// nét có một vòng, hatch có một hoặc nhiều vòng (vòng ngoài + lỗ).
+    /// </summary>
+    [DataContract]
+    public sealed class DoorSampleShape
+    {
+        public DoorSampleShape()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "loops", Order = 1)]
+        public List<List<double>> Loops { get; set; } = null!;
+
+        /// <summary>Nét khép kín (hatch luôn kín).</summary>
+        [DataMember(Name = "closed", Order = 2)]
+        public bool Closed { get; set; }
+
+        /// <summary>Nét đứt trong mẫu → nét khuất (câu 4).</summary>
+        [DataMember(Name = "hidden", Order = 3, EmitDefaultValue = false)]
+        public bool Hidden { get; set; }
+
+        /// <summary>Vùng hatch (người dùng: "nhận hatch đưa về quy chuẩn").</summary>
+        [DataMember(Name = "hatch", Order = 4, EmitDefaultValue = false)]
+        public bool IsHatch { get; set; }
+
+        /// <summary>Tên mẫu hatch gốc trong mẫu cửa (để nhận vật liệu / hỏi lại).</summary>
+        [DataMember(Name = "pattern", Order = 5, EmitDefaultValue = false)]
+        public string Pattern { get; set; } = null!;
+
+        /// <summary>Id vật liệu ⚙ Tiêu chuẩn của hatch; rỗng = hatch lạ, chờ người dùng chọn.</summary>
+        [DataMember(Name = "material", Order = 6, EmitDefaultValue = false)]
+        public string Material { get; set; } = null!;
+
+        public static DoorSampleShape Curve(IEnumerable<BulgePoint> points, bool closed, bool hidden = false) =>
+            new DoorSampleShape { Loops = new List<List<double>> { GridAxisPolyline.Pack(points) }, Closed = closed, Hidden = hidden };
+
+        public static DoorSampleShape Hatch(string pattern, IEnumerable<IEnumerable<BulgePoint>> loops) =>
+            new DoorSampleShape { Loops = loops.Select(GridAxisPolyline.Pack).ToList(), Closed = true, IsHatch = true, Pattern = pattern ?? string.Empty };
+
+        /// <summary>Các vòng dưới dạng đỉnh có bulge.</summary>
+        public List<List<BulgePoint>> Points() => (Loops ?? new List<List<double>>()).Select(l => GridAxisPolyline.Unpack(l)).ToList();
+
+        /// <summary>Bản chép với các vòng mới (giữ kiểu nét / hatch / vật liệu).</summary>
+        public DoorSampleShape With(IEnumerable<IEnumerable<BulgePoint>> loops) => new DoorSampleShape
+        {
+            Loops = loops.Select(GridAxisPolyline.Pack).ToList(),
+            Closed = Closed,
+            Hidden = Hidden,
+            IsHatch = IsHatch,
+            Pattern = Pattern,
+            Material = Material,
+        };
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Loops ??= new List<List<double>>();
+            Pattern ??= string.Empty;
+            Material ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Loops = new List<List<double>>();
+            Pattern = string.Empty;
+            Material = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Mẫu một mặt của cửa, đã chuẩn hóa (spec door-views.md câu 2–6). Hệ toạ độ:
+    /// mặt đứng / mặt cắt — gốc = góc dưới trái khung bao, X ngang, Y lên; mặt cắt: X = chiều sâu qua bề dày tường (KHÔNG giãn).
+    /// Mặt bằng — gốc = góc bản lề trên mặt tường phía cửa mở, X dọc ô cửa về má kia, Y ra phía cửa mở (Y &lt; 0 = trong bề dày tường).
+    /// </summary>
+    [DataContract]
+    public sealed class DoorSample
+    {
+        public DoorSample()
+        {
+            SetDefaults();
+        }
+
+        [DataMember(Name = "view", Order = 1)]
+        public string View { get; set; } = null!;
+
+        /// <summary>Bề rộng mẫu (mm): ô cửa (mặt bằng / mặt đứng); chiều sâu qua tường (mặt cắt).</summary>
+        [DataMember(Name = "width", Order = 2)]
+        public double Width { get; set; }
+
+        /// <summary>Cao mẫu (mặt đứng / mặt cắt); mặt bằng: phần ra phía cửa mở.</summary>
+        [DataMember(Name = "height", Order = 3)]
+        public double Height { get; set; }
+
+        /// <summary>Mặt bằng: chiều sâu phần nằm trong tường (từ mặt tường phía mở vào).</summary>
+        [DataMember(Name = "depth", Order = 4, EmitDefaultValue = false)]
+        public double Depth { get; set; }
+
+        /// <summary>Dải mép giữ nguyên khi giãn (câu 2), đo từ mép tương ứng.</summary>
+        [DataMember(Name = "left", Order = 5, EmitDefaultValue = false)]
+        public double Left { get; set; }
+
+        [DataMember(Name = "right", Order = 6, EmitDefaultValue = false)]
+        public double Right { get; set; }
+
+        [DataMember(Name = "bottom", Order = 7, EmitDefaultValue = false)]
+        public double Bottom { get; set; }
+
+        [DataMember(Name = "top", Order = 8, EmitDefaultValue = false)]
+        public double Top { get; set; }
+
+        [DataMember(Name = "shapes", Order = 9)]
+        public List<DoorSampleShape> Shapes { get; set; } = null!;
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            View ??= DoorViewKind.Elevation;
+            Shapes ??= new List<DoorSampleShape>();
+        }
+
+        private void SetDefaults()
+        {
+            View = DoorViewKind.Elevation;
+            Shapes = new List<DoorSampleShape>();
+        }
+    }
+
+    /// <summary>
+    /// Luật mẫu cửa 3 mặt (spec walls/door-views.md): chuẩn hóa nét người dùng quét (khung bao, mặt bằng thêm điểm bản lề), đo dải mép, giãn kiểu STRETCH, lật gương,
+    /// đặt trong bề dày tường, nhận vật liệu cho hatch.
+    /// </summary>
+    public static class DoorSamples
+    {
+        /// <summary>Dải mép tự đo tối đa (mm) — khuôn + nẹp; không quá ¼ cạnh.</summary>
+        public const double MaxBand = 150;
+
+        private const double Tol = 0.5;
+
+        /// <summary>
+        /// Nét người dùng quét (toạ độ bản vẽ; Cad đã bỏ chữ / dim) → mẫu chuẩn hóa. Mặt đứng / mặt cắt: khung bao = ô cửa (câu 3). Mặt bằng: <paramref name="hinge"/> = điểm
+        /// bấm gần góc bản lề phía cửa mở → bám đỉnh gần nhất; má bản lề = cạnh khung bao chứa điểm, mặt tường = đường qua điểm dọc ô cửa, phía mở = phía rộng hơn của khung.
+        /// Không có nét / thiếu điểm bản lề cho mặt bằng → null.
+        /// </summary>
+        public static DoorSample? Normalize(string view, IEnumerable<DoorSampleShape> shapes, Vector2? hinge = null)
+        {
+            List<DoorSampleShape> items = (shapes ?? Enumerable.Empty<DoorSampleShape>()).Where(s => s.Points().Any(l => l.Count >= 2)).ToList();
+            if (items.Count == 0)
+            {
+                return null;
+            }
+
+            (Vector2 min, Vector2 max) = Bounds(items);
+            Vector2 origin = min, ex = Vector2.UnitX, ey = Vector2.UnitY;
+            if (view == DoorViewKind.Plan)
+            {
+                if (!(hinge is Vector2 pick))
+                {
+                    return null;
+                }
+
+                Vector2 at = items.Where(s => !s.IsHatch).SelectMany(s => s.Points().SelectMany(l => l)).Select(p => p.Point)
+                    .DefaultIfEmpty(pick).OrderBy(p => p.DistanceTo(pick)).First();
+                double onX = Math.Min(Math.Abs(at.X - min.X), Math.Abs(at.X - max.X));
+                double onY = Math.Min(Math.Abs(at.Y - min.Y), Math.Abs(at.Y - max.Y));
+                if (onX <= onY)
+                {
+                    bool left = Math.Abs(at.X - min.X) <= Math.Abs(at.X - max.X);
+                    origin = new Vector2(left ? min.X : max.X, at.Y);
+                    ex = left ? Vector2.UnitX : -Vector2.UnitX;
+                    ey = max.Y - at.Y >= at.Y - min.Y ? Vector2.UnitY : -Vector2.UnitY;
+                }
+                else
+                {
+                    bool bottom = Math.Abs(at.Y - min.Y) <= Math.Abs(at.Y - max.Y);
+                    origin = new Vector2(at.X, bottom ? min.Y : max.Y);
+                    ex = bottom ? Vector2.UnitY : -Vector2.UnitY;
+                    ey = max.X - at.X >= at.X - min.X ? Vector2.UnitX : -Vector2.UnitX;
+                }
+            }
+
+            bool flip = ex.Cross(ey) < 0;
+            List<DoorSampleShape> local = items.Select(s => s.With(s.Points().Select(l => l.Select(p =>
+                new BulgePoint(new Vector2((p.Point - origin).Dot(ex), (p.Point - origin).Dot(ey)), flip ? -p.Bulge : p.Bulge))))).ToList();
+            (Vector2 lmin, Vector2 lmax) = Bounds(local);
+            var sample = new DoorSample { View = view, Shapes = local };
+            if (view == DoorViewKind.Plan)
+            {
+                sample.Width = lmax.X - lmin.X;
+                sample.Height = Math.Max(0, lmax.Y);
+                sample.Depth = Math.Max(0, -lmin.Y);
+            }
+            else
+            {
+                sample.Width = lmax.X - lmin.X;
+                sample.Height = lmax.Y - lmin.Y;
+            }
+
+            MeasureBands(sample);
+            return sample;
+        }
+
+        /// <summary>
+        /// Dải mép (câu 2 — "bề rộng dải mép tool tự đo từ mẫu"): nét đứng / ngang thẳng xa mép nhất mà vẫn trong <see cref="MaxBand"/> và ¼ cạnh. Mặt bằng chỉ đo trái / phải
+        /// trong phần nằm trong tường; mặt cắt chỉ đo dưới / trên (chiều sâu không giãn).
+        /// </summary>
+        public static void MeasureBands(DoorSample sample)
+        {
+            bool plan = sample.View == DoorViewKind.Plan;
+            var vertical = new List<double>();
+            var horizontal = new List<double>();
+            foreach (DoorSampleShape shape in sample.Shapes.Where(s => !s.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count;
+                    int count = shape.Closed ? n : n - 1;
+                    for (int i = 0; i < count; i++)
+                    {
+                        BulgePoint a = loop[i];
+                        Vector2 b = loop[(i + 1) % n].Point;
+                        if (Math.Abs(a.Bulge) > 1e-9 || a.Point.DistanceTo(b) < 1)
+                        {
+                            continue;
+                        }
+
+                        if (plan && Math.Max(a.Point.Y, b.Y) > Tol)
+                        {
+                            continue;
+                        }
+
+                        if (Math.Abs(a.Point.X - b.X) < Tol)
+                        {
+                            vertical.Add(a.Point.X);
+                        }
+                        else if (Math.Abs(a.Point.Y - b.Y) < Tol)
+                        {
+                            horizontal.Add(a.Point.Y);
+                        }
+                    }
+                }
+            }
+
+            double w = sample.Width;
+            double h = sample.Height;
+            double limitX = Math.Min(MaxBand, w / 4);
+            double limitY = Math.Min(MaxBand, h / 4);
+            bool section = sample.View == DoorViewKind.Section;
+            sample.Left = section ? 0 : Band(vertical.Select(x => x), limitX);
+            sample.Right = section ? 0 : Band(vertical.Select(x => w - x), limitX);
+            sample.Bottom = plan ? 0 : Band(horizontal.Select(y => y), limitY);
+            sample.Top = plan ? 0 : Band(horizontal.Select(y => h - y), limitY);
+        }
+
+        /// <summary>
+        /// Hình mẫu ở kích thước cửa (câu 2): mặt đứng giãn cả hai chiều; mặt cắt chỉ giãn cao; mặt bằng giãn ngang phần trong tường, phần ra phía cửa mở (cánh, cung) phóng
+        /// đều quanh bản lề gần nó để cung vẫn tròn. Trong dải mép → giữ khoảng tới mép đó; giữa → giãn tuyến tính.
+        /// </summary>
+        public static List<DoorSampleShape> Fit(DoorSample sample, double width, double height)
+        {
+            double w = sample.Width;
+            double h = sample.Height;
+            bool plan = sample.View == DoorViewKind.Plan;
+            bool section = sample.View == DoorViewKind.Section;
+            double targetW = section ? w : width;
+            double targetH = plan ? h : height;
+            Func<double, double> mapX = x => Stretch(x, w, sample.Left, sample.Right, targetW);
+            Func<double, double> mapY = y => Stretch(y, h, sample.Bottom, sample.Top, targetH);
+            var result = new List<DoorSampleShape>();
+            foreach (DoorSampleShape shape in sample.Shapes)
+            {
+                List<List<BulgePoint>> loops = shape.Points();
+                if (plan && loops.Any(l => l.Any(p => p.Point.Y > Tol)))
+                {
+                    // Phần ra phía cửa mở: phóng đều quanh bản lề (trái hoặc phải) — cung cánh mở vẫn là cung tròn đúng bán kính cánh mới.
+                    double inner = w - sample.Left - sample.Right;
+                    double k = inner > 1 && targetW - sample.Left - sample.Right > 1 ? (targetW - sample.Left - sample.Right) / inner : targetW / Math.Max(1, w);
+                    var leftHinge = new Vector2(sample.Left, 0);
+                    var rightHinge = new Vector2(w - sample.Right, 0);
+                    bool useLeft = PivotIsLeft(loops, leftHinge, rightHinge);
+                    Vector2 from = useLeft ? leftHinge : rightHinge;
+                    Vector2 to = useLeft ? leftHinge : new Vector2(targetW - sample.Right, 0);
+                    result.Add(shape.With(loops.Select(l => l.Select(p => new BulgePoint(to + ((p.Point - from) * k), p.Bulge)))));
+                    continue;
+                }
+
+                result.Add(shape.With(loops.Select(l => l.Select(p => new BulgePoint(new Vector2(mapX(p.Point.X), plan ? p.Point.Y : mapY(p.Point.Y)), p.Bulge)))));
+            }
+
+            return result;
+        }
+
+        /// <summary>Lật gương quanh giữa bề rộng (mặt đứng nhìn từ phía kia — câu 6; bản lề phía kia trên mặt bằng).</summary>
+        public static List<DoorSampleShape> MirrorX(IEnumerable<DoorSampleShape> shapes, double width) =>
+            shapes.Select(s => s.With(s.Points().Select(l => l.Select(p => new BulgePoint(new Vector2(width - p.Point.X, p.Point.Y), -p.Bulge))))).ToList();
+
+        /// <summary>Lật quanh trục X (cửa mở về phía kia trên mặt bằng).</summary>
+        public static List<DoorSampleShape> MirrorY(IEnumerable<DoorSampleShape> shapes) =>
+            shapes.Select(s => s.With(s.Points().Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, -p.Point.Y), -p.Bulge))))).ToList();
+
+        /// <summary>
+        /// Khoảng từ mặt tường phía cửa mở tới mặt mẫu gần nó (câu 5): sát phía mở = 0, giữa = (dày − sâu) / 2, phía kia = dày − sâu. Mẫu sâu hơn tường → 0 (lấn ra phía kia).
+        /// </summary>
+        public static double DepthOffset(string? placement, double wallThickness, double sampleDepth)
+        {
+            double spare = Math.Max(0, wallThickness - sampleDepth);
+            switch (DoorDepthPlacement.Normalize(placement))
+            {
+                case DoorDepthPlacement.Center:
+                    return spare / 2;
+                case DoorDepthPlacement.Other:
+                    return spare;
+                default:
+                    return 0;
+            }
+        }
+
+        /// <summary>
+        /// Vật liệu ⚙ Tiêu chuẩn cho một mẫu hatch (câu 4): lựa chọn người dùng đã nhớ trước; không có → vật liệu đầu tiên dùng đúng mẫu hatch đó; không có → rỗng (hatch lạ).
+        /// </summary>
+        public static string MaterialFor(string? pattern, IEnumerable<MaterialDefinition>? materials, IReadOnlyDictionary<string, string>? remembered = null)
+        {
+            string key = (pattern ?? string.Empty).Trim();
+            if (key.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            List<MaterialDefinition> list = (materials ?? Enumerable.Empty<MaterialDefinition>()).Where(m => m != null).ToList();
+            if (remembered != null)
+            {
+                foreach (KeyValuePair<string, string> pair in remembered)
+                {
+                    if (string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase) && list.Any(m => m.Id == pair.Value))
+                    {
+                        return pair.Value;
+                    }
+                }
+            }
+
+            return list.FirstOrDefault(m => m.HasHatch && string.Equals(m.Hatch.Trim(), key, StringComparison.OrdinalIgnoreCase))?.Id ?? string.Empty;
+        }
+
+        /// <summary>Gán vật liệu cho mọi hatch của mẫu theo <see cref="MaterialFor"/>; trả về các mẫu hatch còn lạ (panel liệt kê để người dùng chọn).</summary>
+        public static List<string> AssignMaterials(DoorSample sample, IEnumerable<MaterialDefinition>? materials, IReadOnlyDictionary<string, string>? remembered = null)
+        {
+            List<MaterialDefinition> list = (materials ?? Enumerable.Empty<MaterialDefinition>()).ToList();
+            foreach (DoorSampleShape shape in sample.Shapes.Where(s => s.IsHatch))
+            {
+                string found = MaterialFor(shape.Pattern, list, remembered);
+                if (found.Length > 0 || list.All(m => m.Id != shape.Material))
+                {
+                    shape.Material = found;
+                }
+            }
+
+            return UnknownPatterns(sample);
+        }
+
+        /// <summary>Mẫu hatch chưa có vật liệu (không trùng lặp, giữ thứ tự gặp).</summary>
+        public static List<string> UnknownPatterns(DoorSample sample) =>
+            sample.Shapes.Where(s => s.IsHatch && string.IsNullOrEmpty(s.Material)).Select(s => s.Pattern).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        /// <summary>Người dùng chọn vật liệu cho một mẫu hatch lạ → gán cho mọi hatch cùng mẫu.</summary>
+        public static void SetMaterial(DoorSample sample, string pattern, string materialId)
+        {
+            foreach (DoorSampleShape shape in sample.Shapes.Where(s => s.IsHatch && string.Equals(s.Pattern, pattern, StringComparison.OrdinalIgnoreCase)))
+            {
+                shape.Material = materialId ?? string.Empty;
+            }
+        }
+
+        /// <summary>Khung bao (gồm phần cong của cung).</summary>
+        public static (Vector2 Min, Vector2 Max) Bounds(IEnumerable<DoorSampleShape> shapes)
+        {
+            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+            void Add(Vector2 p)
+            {
+                minX = Math.Min(minX, p.X);
+                minY = Math.Min(minY, p.Y);
+                maxX = Math.Max(maxX, p.X);
+                maxY = Math.Max(maxY, p.Y);
+            }
+
+            foreach (DoorSampleShape shape in shapes)
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count;
+                    for (int i = 0; i < n; i++)
+                    {
+                        Add(loop[i].Point);
+                        bool hasNext = i + 1 < n || shape.Closed;
+                        if (hasNext && Math.Abs(loop[i].Bulge) > 1e-9 && ArcOf(loop[i].Point, loop[(i + 1) % n].Point, loop[i].Bulge) is Curve2 arc)
+                        {
+                            (Vector2 a, Vector2 b) = arc.Bounds();
+                            Add(a);
+                            Add(b);
+                        }
+                    }
+                }
+            }
+
+            return minX > maxX ? (Vector2.Zero, Vector2.Zero) : (new Vector2(minX, minY), new Vector2(maxX, maxY));
+        }
+
+        /// <summary>Cung của một cạnh đa tuyến có bulge (bulge &gt; 0 = ngược chiều kim đồng hồ); dây quá ngắn → null.</summary>
+        public static Curve2? ArcOf(Vector2 start, Vector2 end, double bulge)
+        {
+            double chord = start.DistanceTo(end);
+            if (chord < Tolerance.Length || Math.Abs(bulge) < 1e-9)
+            {
+                return null;
+            }
+
+            double sweep = 4 * Math.Atan(Math.Abs(bulge));
+            double radius = chord / (2 * Math.Sin(sweep / 2));
+            Vector2 a = bulge > 0 ? start : end;
+            Vector2 b = bulge > 0 ? end : start;
+            Vector2 mid = (a + b) / 2;
+            Vector2 left = (b - a).Normalized().PerpendicularLeft();
+            double sagittaSide = radius * Math.Cos(sweep / 2); // tâm nằm bên trái dây a→b khi cung nhỏ hơn nửa vòng
+            Vector2 center = mid + (left * sagittaSide);
+            return Curve2.Arc(center, radius, (a - center).Angle, sweep);
+        }
+
+        /// <summary>Giãn một toạ độ kiểu STRETCH: dải đầu giữ, dải cuối dời theo mép, giữa giãn tuyến tính; dải không hợp lệ → phóng đều.</summary>
+        public static double Stretch(double value, double size, double lo, double hi, double target)
+        {
+            if (size <= Tol || Math.Abs(target - size) < 1e-9)
+            {
+                return value;
+            }
+
+            if (lo < 0 || hi < 0 || lo + hi >= size - Tol || lo + hi >= target - Tol)
+            {
+                return value * target / size;
+            }
+
+            if (value <= lo)
+            {
+                return value;
+            }
+
+            if (value >= size - hi)
+            {
+                return value + (target - size);
+            }
+
+            return lo + ((value - lo) * (target - lo - hi) / (size - lo - hi));
+        }
+
+        private static double Band(IEnumerable<double> distances, double limit) =>
+            distances.Where(d => d > Tol && d <= limit + Tol).DefaultIfEmpty(0).Max();
+
+        /// <summary>Phần cánh / cung xoay quanh bản lề nào: cung → bản lề gần tâm cung; không cung → bản lề gần đỉnh của nét nhất.</summary>
+        private static bool PivotIsLeft(List<List<BulgePoint>> loops, Vector2 left, Vector2 right)
+        {
+            foreach (List<BulgePoint> loop in loops)
+            {
+                for (int i = 0; i + 1 < loop.Count; i++)
+                {
+                    if (ArcOf(loop[i].Point, loop[i + 1].Point, loop[i].Bulge) is Curve2 arc)
+                    {
+                        return arc.Center.DistanceTo(left) <= arc.Center.DistanceTo(right);
+                    }
+                }
+            }
+
+            List<Vector2> points = loops.SelectMany(l => l).Select(p => p.Point).ToList();
+            return points.Count == 0 || points.Min(p => p.DistanceTo(left)) <= points.Min(p => p.DistanceTo(right));
+        }
+    }
+}

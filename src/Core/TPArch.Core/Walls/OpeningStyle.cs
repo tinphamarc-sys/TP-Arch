@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.Serialization;
+using TPArch.Core.Persistence;
 
 namespace TPArch.Core.Walls
 {
@@ -58,6 +61,41 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "dynamic", Order = 9, EmitDefaultValue = false)]
         public DoorBlockMap Dynamic { get; set; } = null!;
 
+        /// <summary>Mẫu 3 mặt người dùng chọn trên bản vẽ (spec door-views.md); thiếu mặt nào → mặt đó vẽ hình mặc định.</summary>
+        public List<DoorSample> Samples { get; set; } = null!;
+
+        /// <summary>Vị trí mẫu trong bề dày tường (<see cref="DoorDepthPlacement"/>, câu 5).</summary>
+        public string DepthPlacement { get; set; } = null!;
+
+        // Chỉ ghi khi có mẫu / khác mặc định — JSON của cửa không dùng mẫu giữ y như trước (dấu dữ liệu, vân tay không đổi).
+        [DataMember(Name = "samples", Order = 10, EmitDefaultValue = false)]
+        private List<DoorSample>? SamplesData
+        {
+            get => Samples == null || Samples.Count == 0 ? null : Samples;
+            set => Samples = value ?? new List<DoorSample>();
+        }
+
+        [DataMember(Name = "depthPlacement", Order = 11, EmitDefaultValue = false)]
+        private string? DepthPlacementData
+        {
+            get => DoorDepthPlacement.Normalize(DepthPlacement) == DoorDepthPlacement.Open ? null : DepthPlacement;
+            set => DepthPlacement = DoorDepthPlacement.Normalize(value);
+        }
+
+        /// <summary>Mẫu của một mặt (<see cref="DoorViewKind"/>); chưa chọn → null.</summary>
+        public DoorSample? Sample(string view) => (Samples ?? new List<DoorSample>()).FirstOrDefault(x => x.View == view);
+
+        /// <summary>Đặt / bỏ (null) mẫu của một mặt.</summary>
+        public void SetSample(string view, DoorSample? sample)
+        {
+            Samples = (Samples ?? new List<DoorSample>()).Where(x => x.View != view).ToList();
+            if (sample != null)
+            {
+                sample.View = view;
+                Samples.Add(sample);
+            }
+        }
+
         public bool HasBlock => BlockName.Length > 0 && BlockBaseWidth > 0;
 
         /// <summary>Cửa vẽ bằng block động (có block + bảng ánh xạ bật).</summary>
@@ -69,6 +107,7 @@ namespace TPArch.Core.Walls
         {
             var copy = (OpeningStyle)MemberwiseClone();
             copy.Dynamic = (Dynamic ?? new DoorBlockMap()).Clone();
+            copy.Samples = (Samples ?? new List<DoorSample>()).Select(x => JsonCodec.Deserialize<DoorSample>(JsonCodec.Serialize(x))).ToList();
             return copy;
         }
 
@@ -79,6 +118,8 @@ namespace TPArch.Core.Walls
             ModelName ??= string.Empty;
             BlockName ??= string.Empty;
             Dynamic = (Dynamic ?? new DoorBlockMap()).Normalize();
+            Samples = (Samples ?? new List<DoorSample>()).Where(x => x != null && DoorViewKind.All.Contains(x.View)).GroupBy(x => x.View).Select(g => g.Last()).ToList();
+            DepthPlacement = DoorDepthPlacement.Normalize(DepthPlacement);
             FrameWidth = Clean(FrameWidth, 0, 1000, 0);
             LeafThickness = Clean(LeafThickness, 0, 500, 0);
             SwingAngle = Clean(SwingAngle, MinSwingAngle, MaxSwingAngle, 90);
@@ -101,7 +142,9 @@ namespace TPArch.Core.Walls
             && Math.Abs(LeafRatio - other.LeafRatio) < 1e-6
             && string.Equals(BlockName, other.BlockName, StringComparison.Ordinal)
             && Math.Abs(BlockBaseWidth - other.BlockBaseWidth) < 1e-6
-            && (Dynamic ?? new DoorBlockMap()).SameAs(other.Dynamic);
+            && (Dynamic ?? new DoorBlockMap()).SameAs(other.Dynamic)
+            && DoorDepthPlacement.Normalize(DepthPlacement) == DoorDepthPlacement.Normalize(other.DepthPlacement)
+            && JsonCodec.Serialize(Samples ?? new List<DoorSample>()) == JsonCodec.Serialize(other.Samples ?? new List<DoorSample>());
 
         private static double Clean(double value, double min, double max, double fallback)
         {
@@ -130,6 +173,8 @@ namespace TPArch.Core.Walls
             BlockName = string.Empty;
             BlockBaseWidth = 0;
             Dynamic = new DoorBlockMap();
+            Samples = new List<DoorSample>();
+            DepthPlacement = DoorDepthPlacement.Open;
         }
     }
 }

@@ -1,4 +1,4 @@
-# Cửa 3 mặt + chọn mẫu trên bản vẽ — spec (grill-me 30/11, CHỜ DUYỆT)
+# Cửa 3 mặt + chọn mẫu trên bản vẽ — spec (grill-me 30/11, người dùng DUYỆT 30/11)
 
 Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `DoorLibrary`, `%AppData%\TPArch\DoorLibrary`), KHÔNG làm thư viện mới.
 
@@ -49,10 +49,24 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 
 | Chặng | Nội dung | Kiểm |
 | --- | --- | --- |
-| DV1 | Core: dữ liệu mẫu 3 mặt; chuẩn hóa (khung bao, bỏ chữ / dim, phân nét / hatch); giãn kiểu STRETCH (dải mép); lật gương; đặt trong bề dày tường (Phía mở / Giữa / Phía kia); hình mặc định; migration | xUnit |
+| DV1 ✓ | Core: dữ liệu mẫu 3 mặt; chuẩn hóa (khung bao, bỏ chữ / dim, phân nét / hatch); giãn kiểu STRETCH (dải mép); lật gương; đặt trong bề dày tường (Phía mở / Giữa / Phía kia); hình mặc định; migration | xUnit |
 | DV2 | Block `<Mã>_CUA_<mã>_MB/MD/MC` + chèn vào mặt bằng phòng / mặt cắt / mặt đứng triển khai (cửa tool vẽ + cửa nền đối tác) | AI thử AutoCAD 2021 |
 | DV3 | Mini panel: 3 ảnh xem trước, nút Chọn mẫu (quét nét; MB thêm 1 điểm), danh sách hatch lạ → vật liệu, dải mép, Vị trí trong tường, Đồng bộ \| Riêng, Mẫu thư viện, Lưu vào thư viện | AI thử bằng chuột |
 | DV4 | Mẫu là block động (đổi tham số Rộng / Cao); đối tác sửa block bằng BEDIT → đọc lại | AI thử |
+
+## Ghi chú DV1 (30/11 — Core, xong)
+
+- Core `Walls/DoorSamples.cs`: `DoorViewKind` (mb / md / mc + hậu tố block), `DoorDepthPlacement`, `DoorSampleShape` (vòng [x, y, bulge] như `GridAxisPolyline.Pack`; nét / nét khuất /
+  hatch + mẫu hatch + vật liệu), `DoorSample` (hệ mẫu, rộng / cao / sâu, 4 dải mép), `DoorSamples`: `Normalize` (khung bao; mặt bằng: điểm bản lề bám đỉnh gần nhất → má bản lề =
+  cạnh khung chứa điểm, mặt tường = đường qua điểm, phía mở = phía rộng hơn; vẽ xoay / lật đều ra cùng mẫu), `MeasureBands` (nét đứng / ngang thẳng xa mép nhất ≤ 150 và ≤ ¼
+  cạnh), `Fit` (STRETCH; mặt bằng: phần trong tường giãn ngang, phần ra phía mở phóng đều quanh bản lề gần — cung → bản lề gần tâm cung), `MirrorX / MirrorY`, `DepthOffset`,
+  `MaterialFor / AssignMaterials / UnknownPatterns / SetMaterial`. Test `DoorSamplesTests` (18).
+- Lưu: `OpeningStyle.Samples` + `DepthPlacement` (dùng chung cho `WallOpening.Style`, `DoorType.Style`, `DoorModel.Style`). Trường THÊM, chỉ ghi khi có mẫu / khác mặc định →
+  JSON cửa cũ không đổi (dấu dữ liệu, vân tay giữ nguyên); JSON cũ đọc ra không mẫu — không cần tăng schemaVersion.
+- Hình mặc định khi chưa có mẫu: DÙNG LẠI đường vẽ hiện có (mặt bằng = ký hiệu tham số `OpeningSymbolGeometry`, mặt đứng = biên dạng ô cửa, mặt cắt = `CutOpeningShapes`) —
+  DV2 đưa chúng vào block MB / MD / MC.
+- Mặt cắt: mẫu giữ đúng chiều trái / phải như vẽ; DV2 đặt mép trái mẫu về phía cửa mở (chưa hỏi — nếu thử thấy ngược thì thêm nút lật).
+- Cửa nền đối tác (`PartnerOpeningType`) chưa có chỗ lưu mẫu — thêm ở DV2.
 
 ## Chưa chốt / để sau
 

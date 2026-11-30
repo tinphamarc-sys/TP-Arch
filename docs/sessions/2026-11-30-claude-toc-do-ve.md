@@ -40,3 +40,8 @@ Người dùng mô tả quy trình cửa (mỗi kiểu cửa có hình mặt b�
 tool chuẩn hóa + stretch, Lưu thư viện). Hỏi 9 câu, chọn: 1 mọi cửa cùng kiểu + Đồng bộ | Riêng; 2 giãn như STRETCH; 3 khung bao (MB thêm 1 điểm), NHẬN hatch đưa về
 quy chuẩn; 4 theo vật liệu ⚙ Tiêu chuẩn; 5 giữ chiều sâu mẫu, sát mặt phía mở; 6 một mẫu mặt đứng, phía kia lật gương; 7 cửa đối tác: tool quét tạo block mới; 8 không
 đụng mặt bằng gốc đối tác; 9 tên `<Mã>_CUA_D1_MB/MD/MC`. Spec `docs/specs/walls/door-views.md` (chặng DV1–DV4), chờ duyệt.
+
+## Lượt sau: DV1 (Core mẫu cửa 3 mặt)
+
+Người dùng "duyet" spec. Core `Walls/DoorSamples.cs` + `OpeningStyle.Samples / DepthPlacement` (chỉ ghi khi có — JSON cửa cũ không đổi). Test 1646 xanh (+18).
+Chưa có phần AutoCAD (DV2 block + chèn, DV3 mini panel) → chưa có gì để người dùng thử.
