@@ -52,10 +52,15 @@ jobs:
         shell: pwsh
         run: ./tools/pack-release.ps1 -Version ${{ steps.ver.outputs.version }}
 
+      # Gói thử của pull request (bản phát hành nằm ở Releases, không cần Artifacts). Kho Artifacts của GitHub có hạn mức: 30/11 hết hạn mức → bước này lỗi
+      # ("Artifact storage quota has been hit") làm CHẶN CẢ PHÁT HÀNH. Chỉ chạy cho pull request, giữ 3 ngày, lỗi thì chỉ cảnh báo.
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
         with:
           name: TPArch-${{ steps.ver.outputs.version }}
           path: artifacts/release/TPArch-${{ steps.ver.outputs.version }}.zip
+          retention-days: 3
 
       - name: Ghi chú có gì mới
         if: github.event_name != 'pull_request'
