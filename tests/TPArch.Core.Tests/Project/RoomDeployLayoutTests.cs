@@ -1096,6 +1096,83 @@ namespace TPArch.Core.Tests.Project
             Assert.Contains(dimYs, y => Near(y, 2300, 1e-6));
         }
 
+        private static DoorSample SampleOf(string view, params (double X0, double Y0, double X1, double Y1)[] rects) =>
+            DoorSamples.Normalize(view, rects.Select(r => DoorSampleShape.Curve(new[]
+            {
+                new BulgePoint(new Vector2(r.X0, r.Y0), 0), new BulgePoint(new Vector2(r.X1, r.Y0), 0), new BulgePoint(new Vector2(r.X1, r.Y1), 0), new BulgePoint(new Vector2(r.X0, r.Y1), 0),
+            }, true)))!;
+
+        [Fact]
+        public void Door_With_Elevation_Sample_Is_Its_Named_Block_Stretched_To_The_Opening()
+        {
+            // spec door-views.md (DV2): cửa có mẫu mặt đứng → block TPA_CUA_<mã>_MD thay biên dạng mặc định; mẫu 1000 × 2100 khuôn 50 giãn về 900 × 2200, khuôn vẫn 50.
+            RoomDeployInput input = Box();
+            WallOpening door = input.Walls[0].Openings[0];
+            DoorSample sample = SampleOf(DoorViewKind.Elevation, (0, 0, 1000, 2100), (50, 0, 950, 2050));
+            sample.ForWidth = 900;
+            sample.ForHeight = 2200;
+            door.Style.SetSample(DoorViewKind.Elevation, sample);
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+
+            RoomViewDrawing c = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "C");
+
+            Assert.DoesNotContain(c.Polylines, p => p.Source.Kind == "opening");
+            DeployDoorBlock block = Assert.Single(c.DoorBlocks);
+            Assert.Equal("TPA_CUA_D1_MD", block.Name);
+            Assert.Equal(door.Id, block.Source.Id);
+            Assert.Equal(2, block.Polylines.Count);
+            Assert.All(block.Polylines, p => Assert.Equal(DeployStroke.Visible, p.Kind));
+            Assert.Equal(900, block.Polylines[0].Points.Max(p => p.X) - block.Polylines[0].Points.Min(p => p.X), 6);
+            Assert.Equal(2200, block.Polylines[0].Points.Max(p => p.Y), 6);
+            Assert.Equal(850, block.Polylines[1].Points.Max(p => p.X), 6); // khuôn phải vẫn 50
+            Assert.Equal(0, block.Position.Y, 6); // đáy mẫu trên sàn
+
+            door.Width = 1000; // cửa khác cỡ lúc gán mẫu → block riêng có hậu tố cỡ
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+            Assert.Equal("TPA_CUA_D1_MD_1000x2200", Assert.Single(View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "C").DoorBlocks).Name);
+        }
+
+        [Fact]
+        public void Door_Elevation_Sample_Is_Mirrored_When_The_Hinge_Shows_On_The_Right()
+        {
+            RoomDeployInput input = Box();
+            WallOpening door = input.Walls[0].Openings[0];
+            door.Style.SetSample(DoorViewKind.Elevation, SampleOf(DoorViewKind.Elevation, (0, 0, 900, 2200)));
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+            DeployDoorBlock first = Assert.Single(View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "C").DoorBlocks);
+
+            door.Hinge = door.Hinge == OpeningHinge.End ? OpeningHinge.Start : OpeningHinge.End;
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+            DeployDoorBlock flipped = Assert.Single(View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "C").DoorBlocks);
+
+            Assert.NotEqual(first.Mirror, flipped.Mirror);
+            Assert.Equal(900, Math.Abs(flipped.Position.X - first.Position.X), 6); // gốc chèn sang mép kia của ô cửa
+        }
+
+        [Fact]
+        public void Section_Through_A_Door_With_Section_Sample_Inserts_Its_Block_At_The_Swing_Face()
+        {
+            // Mẫu mặt cắt sâu 60 (khuôn) giữ chiều sâu, áp sát mặt tường phía cửa mở (câu 5); không còn khuôn / cánh mặc định của cửa đó.
+            RoomDeployInput input = Box();
+            WallOpening door = input.Walls[0].Openings[0];
+            door.Station = 2100;
+            door.Style.SetSample(DoorViewKind.Section, SampleOf(DoorViewKind.Section, (0, 0, 60, 2100), (0, 2050, 60, 2100)));
+            input.Solids = input.Walls.SelectMany(SectionSolids.FromWall).ToList();
+            input.Openings = RoomDeployRules.Openings(input.Room, input.Walls);
+            RoomViewDrawing view = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views
+                .First(v => v.Kind == RoomViewDrawing.ElevationKind && v.DoorBlocks.Any(b => b.Name == "TPA_CUA_D1_MC"));
+
+            DeployDoorBlock block = view.DoorBlocks.Single(b => b.Name == "TPA_CUA_D1_MC");
+            Assert.All(block.Polylines, p => Assert.Equal(DeployStroke.Cut, p.Kind));
+            Assert.Equal(2200, block.Polylines.Max(p => p.Points.Max(q => q.Y)), 6); // giãn theo cao cửa 2200
+            Assert.Equal(60, block.Polylines[0].Points.Max(q => q.X) - block.Polylines[0].Points.Min(q => q.X), 6); // chiều sâu giữ 60
+            Assert.DoesNotContain(view.Polylines, p => p.Source.Kind == "opening" && p.Source.Id == door.Id); // không khuôn / cánh mặc định (lanh tô vẫn có)
+
+            door.Style.DepthPlacement = DoorDepthPlacement.Other; // sát mặt kia: tường 200 − mẫu 60 = lùi 140
+            RoomViewDrawing other = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views.First(v => v.Key == view.Key);
+            Assert.Equal(140, Math.Abs(other.DoorBlocks.Single(b => b.Name == "TPA_CUA_D1_MC").Position.X - block.Position.X), 6);
+        }
+
         [Fact]
         public void Cut_Opening_Shapes_Window_Frame_Glass_Door_Head_Leaf()
         {

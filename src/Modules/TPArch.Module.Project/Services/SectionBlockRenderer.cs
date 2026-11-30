@@ -292,6 +292,11 @@ namespace TPArch.Module.Project.Services
                 {
                     Tag(Styled(Stroke(record, Poly(polyline, o), polyline.Kind, scale, polyline.LayerRole), polyline), polyline.Kind.ToString(), polyline.Source, polyline.MeasureKey); // nét cửa = polyline đo được (28/11)
                 }
+
+                foreach (DeployDoorBlock door in view.DoorBlocks)
+                {
+                    Tag(DoorInsert(record, door, o, scale), DeployLayers.Door, door.Source, string.Empty); // cửa theo mẫu (door-views.md DV2)
+                }
             }
             finally
             {

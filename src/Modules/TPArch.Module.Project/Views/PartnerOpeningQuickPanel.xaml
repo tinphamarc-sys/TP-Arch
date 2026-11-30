@@ -1,6 +1,7 @@
 <UserControl x:Class="TPArch.Module.Project.Views.PartnerOpeningQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:TPArch.Module.Project.Views">
   <!--
     Mini panel cửa nền đối tác (đợt 2b, spec docs/specs/project/partner-base.md): bấm cửa trên hình triển khai → loại, cao, bậu, Đồng bộ (mọi ô cùng mẫu block) | Riêng (ô này).
     DataContext = PartnerOpeningQuickViewModel. Ô số áp khi Enter / rời ô (UpdateSourceTrigger=Explicit, code-behind). Khung: QuickPanelWindow (không lấy focus).
@@ -68,5 +69,75 @@
       </UniformGrid>
     </Border>
     <TextBlock Text="{Binding Scope}" Style="{StaticResource Tpa.Text.Muted}" Margin="84,4,0,0" Visibility="{Binding HasCode, Converter={StaticResource BoolToVisibility}}" />
+
+    <!-- Mẫu cửa 3 mặt (spec walls/door-views.md): bấm ô → quét nét mẫu trên bản vẽ; tool chuẩn hóa + giãn theo cỡ cửa. Đồng bộ / Riêng như các ô trên. -->
+    <TextBlock Text="Mẫu cửa" Style="{StaticResource Lbl}" Margin="0,10,0,4" />
+    <UniformGrid Columns="3">
+      <StackPanel Margin="0,0,4,0">
+        <Grid Height="64">
+          <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mb" ToolTip="Quét nét mẫu mặt bằng, rồi bấm góc bản lề phía cửa mở"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Grid>
+              <v:DoorSamplePreview Sample="{Binding PlanSample}" />
+              <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Visibility="{Binding NoPlanSample, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ClearSampleCommand}" CommandParameter="mb" Focusable="False" ToolTip="Bỏ mẫu"
+                  HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding HasPlanSample, Converter={StaticResource BoolToVisibility}}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+          </Button>
+        </Grid>
+        <TextBlock Text="Mặt bằng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+      </StackPanel>
+      <StackPanel Margin="0,0,4,0">
+        <Grid Height="64">
+          <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="md" ToolTip="Quét nét mẫu mặt đứng (nhìn từ phía cửa mở, bản lề bên trái)"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Grid>
+              <v:DoorSamplePreview Sample="{Binding ElevationSample}" />
+              <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Visibility="{Binding NoElevationSample, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ClearSampleCommand}" CommandParameter="md" Focusable="False" ToolTip="Bỏ mẫu"
+                  HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding HasElevationSample, Converter={StaticResource BoolToVisibility}}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+          </Button>
+        </Grid>
+        <TextBlock Text="Mặt đứng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+      </StackPanel>
+      <StackPanel Margin="0">
+        <Grid Height="64">
+          <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mc" ToolTip="Quét nét mẫu mặt cắt (bên trái = phía cửa mở)"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Grid>
+              <v:DoorSamplePreview Sample="{Binding SectionSample}" />
+              <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Visibility="{Binding NoSectionSample, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding ClearSampleCommand}" CommandParameter="mc" Focusable="False" ToolTip="Bỏ mẫu"
+                  HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding HasSectionSample, Converter={StaticResource BoolToVisibility}}">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Delete}" />
+          </Button>
+        </Grid>
+        <TextBlock Text="Mặt cắt" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+      </StackPanel>
+    </UniformGrid>
+    <Grid Margin="0,6,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="84" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="Trong tường" Style="{StaticResource Lbl}" />
+      <Border Grid.Column="1" Style="{StaticResource Tpa.SegmentBar}">
+        <UniformGrid Columns="3">
+          <RadioButton GroupName="partnerOpeningPlace" Content="Phía mở" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding PlaceOpen}" ToolTip="Mẫu sát mặt tường phía cửa mở" />
+          <RadioButton GroupName="partnerOpeningPlace" Content="Giữa" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding PlaceCenter}" ToolTip="Mẫu giữa bề dày tường" />
+          <RadioButton GroupName="partnerOpeningPlace" Content="Phía kia" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding PlaceOther}" ToolTip="Mẫu sát mặt tường bên kia" />
+        </UniformGrid>
+      </Border>
+    </Grid>
   </StackPanel>
 </UserControl>

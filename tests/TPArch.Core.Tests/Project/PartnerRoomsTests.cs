@@ -511,6 +511,41 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Door_Sample_Goes_To_The_Type_Or_Only_That_Opening_And_Reaches_Wall_Openings()
+        {
+            // spec walls/door-views.md câu 1: chọn mẫu → mọi ô cùng mẫu block (Đồng bộ) hoặc chỉ ô đó (Riêng); ô cửa trên tường ngầm mang mẫu để mặt cắt vẽ block.
+            PartnerOutline outline = TwoRooms();
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Height = 2200, Code = "D1" });
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.True(PartnerRooms.TryParseOpeningId(walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1").Id, settings, out string key, out _));
+            var sample = new DoorSample { View = DoorViewKind.Elevation, Width = 900, Height = 2200 };
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = sample }));
+            Assert.False(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = sample }));
+            Assert.NotNull(settings.OpeningTypes[0].Style!.Sample(DoorViewKind.Elevation));
+            Assert.NotNull(PartnerOpeningEdits.Current(settings, key, "CUA_D").Style.Sample(DoorViewKind.Elevation));
+            walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.NotNull(walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1").Style.Sample(DoorViewKind.Elevation));
+
+            // Riêng: ô này đổi vị trí trong tường + bỏ mẫu mặt đứng, kiểu giữ nguyên.
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Own = true, DepthPlacement = DoorDepthPlacement.Center }));
+            Assert.Equal(DoorDepthPlacement.Center, settings.OpeningOverrides[0].Style!.DepthPlacement);
+            Assert.Equal(DoorDepthPlacement.Open, settings.OpeningTypes[0].Style!.DepthPlacement);
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = null }));
+            Assert.Null(settings.OpeningOverrides[0].Style!.Sample(DoorViewKind.Elevation));
+            Assert.NotNull(settings.OpeningTypes[0].Style!.Sample(DoorViewKind.Elevation));
+
+            // Về Đồng bộ rồi bỏ mẫu của kiểu → kiểu không còn mẫu (JSON gọn, null).
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Own = false }));
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = null }));
+            Assert.Null(settings.OpeningTypes[0].Style);
+        }
+
+        [Fact]
         public void Lintel_Toggles_Default_By_Kind_And_Reach_Wall_Openings()
         {
             // Spec deploy-components câu 4: cửa sổ mặc định đà trên + dưới, cửa đi chỉ đà trên; nút trên panel cửa nền đối tác → mẫu (Đồng bộ) / ô (Riêng).

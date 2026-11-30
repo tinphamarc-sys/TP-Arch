@@ -1274,6 +1274,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1191 | Khe LED chỉ vẽ MỘT đường (PLINE song song tường, hoặc chữ L quanh góc) → ✓ | Phần hở = từ đường vẽ tới tường; máng như F 1190 |
 | 1192 | REC khe LED nằm giữa phòng (không chạm tường); đổi "Rộng máng LED" / "Cao khe LED" ở panel Trần | Máng chạy đủ bốn phía; mặt cắt đổi theo số; mặt bằng có dải LED nét khuất quanh khe |
 | 1193 | Bản vẽ có khe LED vẽ theo kiểu cũ (đường tim) | Xóa nét cũ, vẽ lại theo F 1190; nét cũ nằm trên mặt tường không làm đổi trần |
+| 1194 | Vẽ sẵn nét mẫu mặt đứng một cửa (PLINE / REC, có thể thêm hatch) ở chỗ trống. Bấm cửa nền đối tác trên mặt cắt → mini panel Cửa → ô **Mặt đứng** → quét nét mẫu | Cửa trên mọi mặt cắt nhìn thấy nó đổi thành hình mẫu, giãn đúng rộng × cao cửa; ảnh nhỏ trong ô hiện hình mẫu |
+| 1195 | Như F 1194 nhưng mẫu có hatch mẫu lạ (vd. ANSI32) | Dòng lệnh hỏi vật liệu cho hatch → chọn (vd. DA) → hatch vẽ theo vật liệu; lần sau cùng mẫu hatch không hỏi lại |
+| 1196 | Ô **Mặt cắt** → quét mẫu mặt cắt (bên trái nét mẫu = phía cửa mở); đổi **Trong tường** Phía mở / Giữa / Phía kia | Mặt cắt qua cửa hiện mẫu, giữ chiều sâu mẫu, sát mặt tường phía mở rồi dời theo lựa chọn; lanh tô vẫn còn |
+| 1197 | Panel cửa gạt **Riêng** rồi chọn mẫu khác / bấm thùng rác ở một ô mẫu | Chỉ ô cửa đó đổi; gạt Đồng bộ lại → theo mẫu chung. Thùng rác → mặt đó về hình mặc định |
+| 1198 | Gõ `TPA_DOOR_SAMPLE` → bấm cửa trên hình triển khai → B / D / C → quét nét | Như bấm ô trên panel |
+| 1199 | Mở BEDIT block `<Mã>_CUA_D1_MD`, sửa nét, đóng lưu → ⟳ | Mọi cửa D1 hiện hình đã sửa; tool không vẽ đè (tới khi chọn mẫu khác) |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

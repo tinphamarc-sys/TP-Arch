@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows.Input;
 using TPArch.Core.Project;
+using TPArch.Core.Walls;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Project.ViewModels
@@ -23,13 +24,74 @@ namespace TPArch.Module.Project.ViewModels
         private string _code = string.Empty;
         private bool _lintelTop = true;
         private bool _lintelBottom;
+        private OpeningStyle _style = new OpeningStyle();
 
         public PartnerOpeningQuickViewModel()
         {
             DeleteCommand = new RelayCommand(() => Raise(new PartnerOpeningPatch { Kind = PartnerOpeningType.Skip }));
+            PickSampleCommand = new RelayCommand((object? arg) =>
+            {
+                if (!_loading && arg is string view)
+                {
+                    SampleRequested?.Invoke(this, view);
+                }
+            });
+            ClearSampleCommand = new RelayCommand((object? arg) =>
+            {
+                if (arg is string view)
+                {
+                    Raise(new PartnerOpeningPatch { SampleView = view, Sample = null });
+                }
+            });
         }
 
         public event EventHandler<PartnerOpeningPatch>? Changed;
+
+        /// <summary>Bấm ô mẫu một mặt (<see cref="DoorViewKind"/>) → lệnh quét nét mẫu trên bản vẽ (spec walls/door-views.md).</summary>
+        public event EventHandler<string>? SampleRequested;
+
+        /// <summary>Tham số = mặt cửa ("mb" / "md" / "mc").</summary>
+        public ICommand PickSampleCommand { get; }
+
+        public ICommand ClearSampleCommand { get; }
+
+        public DoorSample? PlanSample => _style.Sample(DoorViewKind.Plan);
+
+        public DoorSample? ElevationSample => _style.Sample(DoorViewKind.Elevation);
+
+        public DoorSample? SectionSample => _style.Sample(DoorViewKind.Section);
+
+        public bool HasPlanSample => PlanSample != null;
+
+        public bool HasElevationSample => ElevationSample != null;
+
+        public bool HasSectionSample => SectionSample != null;
+
+        /// <summary>Ô chưa có mẫu → chữ "Chọn mẫu".</summary>
+        public bool NoPlanSample => PlanSample is null;
+
+        public bool NoElevationSample => ElevationSample is null;
+
+        public bool NoSectionSample => SectionSample is null;
+
+        /// <summary>Vị trí mẫu trong bề dày tường (câu 5): sát mặt phía mở / giữa / sát mặt kia.</summary>
+        public bool PlaceOpen
+        {
+            get => DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
+            set => SetPlacement(value, DoorDepthPlacement.Open);
+        }
+
+        public bool PlaceCenter
+        {
+            get => _style.DepthPlacement == DoorDepthPlacement.Center;
+            set => SetPlacement(value, DoorDepthPlacement.Center);
+        }
+
+        public bool PlaceOther
+        {
+            get => _style.DepthPlacement == DoorDepthPlacement.Other;
+            set => SetPlacement(value, DoorDepthPlacement.Other);
+        }
 
         /// <summary>Xóa ô cửa tự thêm (thùng rác).</summary>
         public ICommand DeleteCommand { get; }
@@ -178,6 +240,7 @@ namespace TPArch.Module.Project.ViewModels
                 Sill = state.Sill.ToString("0.#", CultureInfo.InvariantCulture);
                 _goodHeight = _height;
                 _goodSill = _sill;
+                _style = state.Style ?? new OpeningStyle();
                 RaiseAll();
             }
             finally
@@ -198,6 +261,18 @@ namespace TPArch.Module.Project.ViewModels
             Raise(new PartnerOpeningPatch { Kind = kind });
         }
 
+        private void SetPlacement(bool on, string placement)
+        {
+            if (!on || DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement)
+            {
+                return;
+            }
+
+            _style.DepthPlacement = placement;
+            RaiseAll();
+            Raise(new PartnerOpeningPatch { DepthPlacement = placement });
+        }
+
         private void SetOwn(bool own)
         {
             _own = own;
@@ -207,7 +282,9 @@ namespace TPArch.Module.Project.ViewModels
 
         private void RaiseAll()
         {
-            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope), nameof(IsManual), nameof(KindColumns), nameof(HasCode) })
+            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope), nameof(IsManual), nameof(KindColumns), nameof(HasCode),
+                nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample), nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample),
+                nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther) })
             {
                 OnPropertyChanged(property);
             }

@@ -10,6 +10,7 @@
 - Cập nhật mặt cắt nhanh hơn nhiều (giữ nguyên dim không đổi); sửa nét trần không còn tự vẽ lại. Ô rộng khe rèm đổi được khung vẽ tay.
 - Sửa lag nặng: ✓ Cập nhật trần từ khoảng 14 giây còn dưới 1 giây; vẽ lại chỉ đụng chỗ thay đổi; vẽ / dời nhiều nét không còn bị tool làm khựng.
 - Mặt cắt: hết nét chạy ngang trong trần; dim phía trên theo mép trần; cửa nhìn thấy chỉ còn khung ô, mã cửa mặc định tắt; layer khe rèm / khe LED cùng màu giật cấp.
+- Cửa nền đối tác: mini panel cửa có 3 ô mẫu (mặt bằng / mặt đứng / mặt cắt) — bấm ô rồi quét nét mẫu trên bản vẽ, tool giãn đúng cỡ và vẽ thành block `<Mã>_CUA_<mã>_MD / MC` trên mặt cắt. Gõ `TPA_DOOR_SAMPLE` cũng được.
 - Khe LED mới: vẽ phần hở từ mép gờ tới tường (chữ nhật, hoặc chỉ một nét mép gờ); mặt cắt ra máng hắt có gờ và dây LED. Khe LED vẽ theo kiểu cũ cần vẽ lại.
 
 - Triển khai phòng trên file CAD của đối tác (chưa có dữ liệu TP-Arch): chỉ layer tường / cột / cửa một lần, bấm vào phòng là tool tự dò; mặt bằng phòng lấy nét của đối tác theo layer chuẩn của bạn, có dim, tag, khung tên.

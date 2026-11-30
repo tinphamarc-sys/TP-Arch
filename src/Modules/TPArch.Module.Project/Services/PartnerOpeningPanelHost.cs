@@ -29,6 +29,7 @@ namespace TPArch.Module.Project.Services
         {
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
+            _viewModel.SampleRequested += OnSampleRequested;
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 
@@ -55,6 +56,16 @@ namespace TPArch.Module.Project.Services
             _pending.Clear();
             _sent = false;
             return patches;
+        }
+
+        /// <summary>Ô mẫu vừa bấm (spec walls/door-views.md) — lệnh <c>TPA_DOOR_SAMPLE</c> lấy một lần.</summary>
+        private (string Key, string Block, string View)? _sampleRequest;
+
+        public (string Key, string Block, string View)? TakeSampleRequest()
+        {
+            (string Key, string Block, string View)? request = _sampleRequest;
+            _sampleRequest = null;
+            return request;
         }
 
         public void ShowEdit(Document doc, string key, string block, PartnerOpeningState state)
@@ -160,6 +171,19 @@ namespace TPArch.Module.Project.Services
             };
             _window = window;
             return window;
+        }
+
+        private void OnSampleRequested(object? sender, string view)
+        {
+            if (!IsEditing)
+            {
+                return;
+            }
+
+            _sampleRequest = (Key, Block, view);
+            HoldOnEmpty = true;
+            QuickPanelWindow.FocusDrawing(); // con trỏ về bản vẽ để quét chọn ngay
+            _commands.Send(ProjectCommandNames.DoorSample);
         }
 
         private void OnChanged(object? sender, PartnerOpeningPatch patch)

@@ -849,6 +849,16 @@ namespace TPArch.Module.Project.Services
                 Put(itemKey, polyline.Source, polyline.Kind.ToString(), captured, () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale, captured.LayerRole), captured));
             }
 
+            if (!sectionBlock)
+            {
+                index = 0;
+                foreach (DeployDoorBlock door in view.DoorBlocks)
+                {
+                    DeployDoorBlock captured = door; // cửa theo mẫu (spec door-views.md): block <Mã>_CUA_<mã>_MD / _MC
+                    Put($"{key}/DB/{index++}", door.Source, DeployLayers.Door, new { captured, scale }, () => DoorInsert(space, captured, o, scale));
+                }
+            }
+
             if (view.Frame != null)
             {
                 DeployPolyline frame = view.Frame;
@@ -1829,6 +1839,7 @@ namespace TPArch.Module.Project.Services
                 Lintel = ReadLintel(),
                 Grid = grid?.System,
                 SymbolOf = id => _settings.FindDoorType(id)?.Symbol ?? DoorSymbol.Guess(id),
+                CodeOf = o => DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name),
                 UpperLevelElevation = above,
                 WallMargin = WallMargin(world, allWalls),
                 LevelName = level?.Name ?? string.Empty,

@@ -146,6 +146,13 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "top", Order = 8, EmitDefaultValue = false)]
         public double Top { get; set; }
 
+        /// <summary>Cỡ cửa (rộng × cao) lúc gán mẫu — cửa cùng cỡ dùng block gốc `…_CUA_<mã>_<mặt>`, cỡ khác thêm hậu tố cỡ. 0 = không rõ.</summary>
+        [DataMember(Name = "forWidth", Order = 10, EmitDefaultValue = false)]
+        public double ForWidth { get; set; }
+
+        [DataMember(Name = "forHeight", Order = 11, EmitDefaultValue = false)]
+        public double ForHeight { get; set; }
+
         [DataMember(Name = "shapes", Order = 9)]
         public List<DoorSampleShape> Shapes { get; set; } = null!;
 
@@ -325,6 +332,41 @@ namespace TPArch.Core.Walls
                 }
 
                 result.Add(shape.With(loops.Select(l => l.Select(p => new BulgePoint(new Vector2(mapX(p.Point.X), plan ? p.Point.Y : mapY(p.Point.Y)), p.Bulge)))));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Tên gốc block một mặt của cửa (câu 9): <c>TPA_CUA_<mã>_<MB|MD|MC></c> (mã dự án thay TPA khi tạo — <c>ToolBlocks</c>); cửa khác cỡ lúc gán mẫu (<see cref="DoorSample.ForWidth"/>)
+        /// → thêm <c>_<rộng>x<cao></c> (block riêng, không phóng block chung). Mã chỉ giữ chữ không dấu / số / gạch.
+        /// </summary>
+        public static string BlockName(string? code, string view, DoorSample sample, double width, double height)
+        {
+            string clean = new string((code ?? string.Empty).ToUpperInvariant().Where(c => (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-').ToArray());
+            string name = OpeningObjects.BlockPrefix + (clean.Length > 0 ? clean : "CUA") + "_" + DoorViewKind.Suffix(view);
+            bool wide = view != DoorViewKind.Section && sample.ForWidth > 0 && Math.Abs(width - sample.ForWidth) > Tol;
+            bool tall = view != DoorViewKind.Plan && sample.ForHeight > 0 && Math.Abs(height - sample.ForHeight) > Tol;
+            return wide || tall
+                ? name + "_" + Math.Round(width).ToString(System.Globalization.CultureInfo.InvariantCulture) + "x" + Math.Round(height).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : name;
+        }
+
+        /// <summary>Vòng có cung → điểm (cung chia dây, võng ≤ <paramref name="maxSagitta"/>) — biên hatch.</summary>
+        public static List<Vector2> Flatten(IReadOnlyList<BulgePoint> loop, bool closed, double maxSagitta = 1)
+        {
+            var result = new List<Vector2>();
+            int n = loop?.Count ?? 0;
+            for (int i = 0; i < n; i++)
+            {
+                result.Add(loop![i].Point);
+                bool hasNext = i + 1 < n || closed;
+                if (hasNext && ArcOf(loop[i].Point, loop[(i + 1) % n].Point, loop[i].Bulge) is Curve2 arc)
+                {
+                    IReadOnlyList<Vector2> points = arc.Tessellate(maxSagitta);
+                    IEnumerable<Vector2> inner = points.Skip(1).Take(Math.Max(0, points.Count - 2));
+                    result.AddRange(loop[i].Bulge > 0 ? inner : inner.Reverse());
+                }
             }
 
             return result;

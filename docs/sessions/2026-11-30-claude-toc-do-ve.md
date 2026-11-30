@@ -45,3 +45,11 @@ quy chuẩn; 4 theo vật liệu ⚙ Tiêu chuẩn; 5 giữ chiều sâu mẫu, 
 
 Người dùng "duyet" spec. Core `Walls/DoorSamples.cs` + `OpeningStyle.Samples / DepthPlacement` (chỉ ghi khi có — JSON cửa cũ không đổi). Test 1646 xanh (+18).
 Chưa có phần AutoCAD (DV2 block + chèn, DV3 mini panel) → chưa có gì để người dùng thử.
+
+## Lượt sau: DV2 + DV3 (cửa nền đối tác)
+
+Người dùng "tiep". Mặt đứng / mặt cắt chèn block mẫu (`DeployDoorBlock`, `DoorSampleBlocks`), mẫu lưu ở kiểu cửa đối tác / ô Riêng, mini panel 3 ô mẫu + Trong tường,
+lệnh `TPA_DOOR_SAMPLE` (panel hoặc gõ lệnh), đọc nét `DoorSampleReader`. Test 1650, build Release 3 bản. AI thử AutoCAD 2021: mẫu ghi sẵn → block DA_CUA_D1_MD; gõ lệnh
+→ quét chữ nhật + hatch lạ → hỏi vật liệu → cửa ra mẫu. Lỗi bắt được: chữ tắt từ khóa vật liệu > 3 chữ (BTCT) → lấy 3 chữ đầu. Script thử: file đối tác có sẵn
+TPA_PARTNERBASE → phải dictremove trước dictadd; chữ B của TPA_ROOM_DEPLOY đổi `deploy.quick.dialog` → trả state.json sau thử.
+CHƯA: mặt bằng, cửa tool vẽ, thư viện, DV4; panel chưa thử bằng chuột.

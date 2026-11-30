@@ -50,8 +50,8 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 | Chặng | Nội dung | Kiểm |
 | --- | --- | --- |
 | DV1 ✓ | Core: dữ liệu mẫu 3 mặt; chuẩn hóa (khung bao, bỏ chữ / dim, phân nét / hatch); giãn kiểu STRETCH (dải mép); lật gương; đặt trong bề dày tường (Phía mở / Giữa / Phía kia); hình mặc định; migration | xUnit |
-| DV2 | Block `<Mã>_CUA_<mã>_MB/MD/MC` + chèn vào mặt bằng phòng / mặt cắt / mặt đứng triển khai (cửa tool vẽ + cửa nền đối tác) | AI thử AutoCAD 2021 |
-| DV3 | Mini panel: 3 ảnh xem trước, nút Chọn mẫu (quét nét; MB thêm 1 điểm), danh sách hatch lạ → vật liệu, dải mép, Vị trí trong tường, Đồng bộ \| Riêng, Mẫu thư viện, Lưu vào thư viện | AI thử bằng chuột |
+| DV2 ◐ | Block `<Mã>_CUA_<mã>_MB/MD/MC` + chèn vào mặt bằng phòng / mặt cắt / mặt đứng triển khai (cửa tool vẽ + cửa nền đối tác) | AI thử AutoCAD 2021 |
+| DV3 ◐ | Mini panel: 3 ảnh xem trước, nút Chọn mẫu (quét nét; MB thêm 1 điểm), danh sách hatch lạ → vật liệu, dải mép, Vị trí trong tường, Đồng bộ \| Riêng, Mẫu thư viện, Lưu vào thư viện | AI thử bằng chuột |
 | DV4 | Mẫu là block động (đổi tham số Rộng / Cao); đối tác sửa block bằng BEDIT → đọc lại | AI thử |
 
 ## Ghi chú DV1 (30/11 — Core, xong)
@@ -67,6 +67,26 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
   DV2 đưa chúng vào block MB / MD / MC.
 - Mặt cắt: mẫu giữ đúng chiều trái / phải như vẽ; DV2 đặt mép trái mẫu về phía cửa mở (chưa hỏi — nếu thử thấy ngược thì thêm nút lật).
 - Cửa nền đối tác (`PartnerOpeningType`) chưa có chỗ lưu mẫu — thêm ở DV2.
+
+## Ghi chú DV2 + DV3 (30/11 — mặt đứng / mặt cắt + chọn mẫu cho CỬA NỀN ĐỐI TÁC; AI thử AutoCAD 2021)
+
+- Core: `RoomOpening.Style`, `RoomDeployInput.CodeOf`, `RoomViewDrawing.DoorBlocks` (`DeployDoorBlock`: tên gốc, chỗ chèn, lật, nội dung đã giãn). Mặt đứng (tường nhìn thấy): có mẫu MD
+  và ô cửa không bị cắt bởi lòng phòng / trần → block thay biên dạng; mẫu = mặt nhìn từ phía mở, **bản lề bên TRÁI** — bản lề hiện bên phải trên hình → lật. Mặt cắt (tường bị
+  cắt): có mẫu MC → block thay khuôn / cánh mặc định, mép trái mẫu = phía cửa mở, áp sát mặt hoàn thiện phía mở ± `DepthPlacement` (lanh tô vẫn vẽ). Tên
+  `DoorSamples.BlockName` (`TPA_CUA_<mã>_MD`, cỡ khác `ForWidth/ForHeight` → `_<rộng>x<cao>`). `SectionBlockRules.GeneratedHash` gồm cửa theo mẫu.
+- Module Project `Services/DoorSampleBlocks.cs`: định nghĩa block tạo / vẽ lại chỉ khi dấu nội dung (Comments `#…`) đổi — sửa BEDIT của đối tác được giữ tới khi mẫu đổi;
+  cùng tên mà lần vẽ đã dựng nội dung khác → `_2`, `_3`… Chèn ở cả mặt cắt thường (`Put` khóa `{hình}/DB/i`) lẫn block mặt cắt (`FillSection`).
+- Nền đối tác: `PartnerOpeningType.Style` (Đồng bộ), `PartnerOpeningOverride.Style` (Riêng; null → theo kiểu), `PartnerManualOpening.Style`; `PartnerOpeningPatch.SampleView / Sample /
+  DepthPlacement`; `PartnerOpeningState.Style` cho ảnh xem trước. Kiểu không còn mẫu + vị trí mặc định → `Style = null` (JSON gọn).
+- Mini panel cửa nền đối tác: hàng **Mẫu cửa** 3 ô (Mặt bằng / Mặt đứng / Mặt cắt — ảnh `Views/DoorSamplePreview` vẽ từ dữ liệu, thùng rác bỏ mẫu) + **Trong tường: Phía mở | Giữa | Phía kia**.
+- Lệnh `TPA_DOOR_SAMPLE` (`Commands/ProjectCommands.DoorSample.cs`): từ ô mẫu trên panel, HOẶC gõ lệnh → bấm cửa trên hình triển khai (GetNestedEntity, cả trong block mẫu / mặt
+  cắt) → [B Mặt bằng / D Mặt đứng / C Mặt cắt] → quét nét → (mặt bằng: bấm góc bản lề phía mở) → hatch lạ hỏi vật liệu (chữ tắt ≤ 3 chữ từ mã vật liệu, nhớ
+  `project.doorSample.hatchMaterials`) → áp theo Đồng bộ | Riêng → vẽ lại mọi bộ nền đối tác. Cad `Interop/DoorSampleReader` đọc nét (đường, polyline giữ cung, cung, tròn,
+  đường cong khác chia điểm, hatch, bung block lồng; nét có kiểu nét gạch → nét khuất; chữ / dim bỏ).
+- AI thử AutoCAD 2021 (bản chép file đối tác): (1) mẫu ghi sẵn vào kiểu D1 → block `DA_CUA_D1_MD` ở 2 mặt cắt, giãn 900 × 2200, hatch + nét khuất đúng layer; (2) gõ
+  `TPA_DOOR_SAMPLE` → bấm D1 trên Mặt cắt B → D → quét 3 chữ nhật + hatch ANSI32 → hỏi vật liệu → DA → D1 ra mẫu, ô pano hatch đá; vẽ lại 2 bộ 499 + 178 ms.
+- CHƯA làm: mẫu **MẶT BẰNG** chưa vẽ vào mặt bằng phòng (mới lưu + ảnh xem trước); cửa do TOOL vẽ (mini panel cửa module Tường) chưa có ô mẫu; **Lưu vào thư viện / chọn mẫu
+  thư viện**; DV4 (block động, đọc lại BEDIT). CHƯA thử bằng chuột: bấm ô mẫu trên panel, thùng rác, Trong tường, Riêng.
 
 ## Chưa chốt / để sau
 
