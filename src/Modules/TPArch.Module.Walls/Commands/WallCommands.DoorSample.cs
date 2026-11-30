@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Walls;
+using TPArch.Module.Walls.Services;
+using TPArch.UI.State;
+
+namespace TPArch.Module.Walls.Commands
+{
+    /// <summary>
+    /// <c>TPA_OPENING_SAMPLE</c> — mẫu 3 mặt của cửa TOOL VẼ (spec <c>docs/specs/walls/door-views.md</c>) từ ô mẫu trên mini panel cửa: quét nét mẫu một mặt / bỏ mẫu một mặt /
+    /// đổi vị trí trong tường. Cửa theo KIỂU → ghi vào kiểu + mọi cửa cùng kiểu trong bản vẽ (câu 1: Đồng bộ); cửa thông số riêng → chỉ cửa này. Một lệnh = một bước UNDO.
+    /// Mặt bằng: ký hiệu cửa vẽ theo mẫu (<c>OpeningSymbolGeometry</c>); mặt đứng / mặt cắt: bộ triển khai tự vẽ lại theo mô hình.
+    /// </summary>
+    public sealed partial class WallCommands
+    {
+        /// <summary>Khóa nhớ vật liệu của mẫu hatch lạ — chung với cửa nền đối tác (module Công trình).</summary>
+        private const string HatchMaterialKey = "project.doorSample.hatchMaterials";
+
+        [CommandMethod(WallCommandNames.OpeningSample, CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void OpeningSampleCommand()
+        {
+            Run("mẫu cửa", (doc, ed, settings) =>
+            {
+                DoorSampleRequest? request = WallsRuntime.PendingDoorSample;
+                WallsRuntime.PendingDoorSample = null;
+                WallEditSession session = WallsRuntime.Session;
+                if (request is null || !session.IsEditingOpening || !ReferenceEquals(session.OpeningOwner, doc))
+                {
+                    return;
+                }
+
+                long wallHandle = session.OpeningWallHandle;
+                string openingId = session.OpeningId ?? string.Empty;
+                DoorSample? sample = null;
+                bool pick = !request.Clear && request.Placement is null && request.View.Length > 0;
+                if (pick)
+                {
+                    Dictionary<string, string> remembered = ToolState.GetObject<Dictionary<string, string>>(HatchMaterialKey) ?? new Dictionary<string, string>();
+                    sample = DoorSamplePicker.Pick(ed, request.View, settings.Materials, remembered, out bool learned);
+                    if (learned)
+                    {
+                        ToolState.SetObject(HatchMaterialKey, remembered);
+                    }
+
+                    if (sample is null)
+                    {
+                        return;
+                    }
+                }
+
+                Database db = doc.Database;
+                var warnings = new List<string>();
+                int updated = 0;
+                string scope = string.Empty;
+                Wall? owner = null;
+                WallOpening? target = null;
+                var renderer = Render(db, settings, r =>
+                {
+                    Transaction tr = db.TransactionManager.TopTransaction;
+                    List<WallItem> walls = WallSelection.All(tr, db, warnings).ToList();
+                    WallItem? item = walls.FirstOrDefault(i => i.Id.Handle.Value == wallHandle);
+                    WallOpening? opening = item?.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
+                    if (item is null || opening is null)
+                    {
+                        return;
+                    }
+
+                    List<DoorType> types = DoorTypeStore.Read(tr, db, settings, out _);
+                    DoorType? type = opening.TypeId.Length > 0 ? DoorTypeRules.Find(types, opening.TypeId) : null;
+                    if (sample != null)
+                    {
+                        sample.ForWidth = type?.Width ?? opening.Width; // cửa cùng cỡ kiểu → block gốc <Mã>_CUA_<mã>_<mặt>; cỡ khác → hậu tố cỡ
+                        sample.ForHeight = type?.Height ?? opening.Height;
+                    }
+
+                    void Apply(OpeningStyle style)
+                    {
+                        if (request.Placement != null)
+                        {
+                            style.DepthPlacement = DoorDepthPlacement.Normalize(request.Placement);
+                        }
+                        else
+                        {
+                            style.SetSample(request.View, request.Clear ? null : sample);
+                        }
+
+                        style.Normalize();
+                    }
+
+                    if (type != null)
+                    {
+                        Apply(type.Style);
+                        DoorTypeStore.Write(tr, db, types);
+                        scope = $" (mọi cửa {type.Code})";
+                    }
+                    else
+                    {
+                        scope = " (chỉ cửa này — không theo kiểu)";
+                    }
+
+                    foreach (WallItem each in walls)
+                    {
+                        int count = 0;
+                        foreach (WallOpening o in each.Wall.Openings.Where(o => type != null ? o.TypeId == type.Id : each == item && o.Id == opening.Id))
+                        {
+                            o.Style ??= new OpeningStyle();
+                            Apply(o.Style);
+                            count++;
+                        }
+
+                        if (count == 0)
+                        {
+                            continue;
+                        }
+
+                        r.Update((Entity)tr.GetObject(each.Id, OpenMode.ForWrite, false, true), each.Wall);
+                        updated += count;
+                        if (each == item)
+                        {
+                            owner = each.Wall;
+                            target = each.Wall.Openings.FirstOrDefault(o => o.Id == openingId);
+                        }
+                    }
+                });
+
+                if (owner is null || target is null)
+                {
+                    session.EndOpeningEdit();
+                    WallsRuntime.DoorPanel?.Hide();
+                    ed.WriteMessage("\nTP-Arch: cửa đang chọn không còn trong bản vẽ.");
+                    return;
+                }
+
+                WallsRuntime.DoorTypes?.Refresh();
+                string what = request.Placement != null ? "vị trí mẫu trong tường"
+                    : request.Clear ? "bỏ mẫu " + DoorSamplePicker.Label(request.View)
+                    : $"mẫu {DoorSamplePicker.Label(request.View)} {sample!.Width:0} × {(request.View == DoorViewKind.Plan ? sample.Depth : sample.Height):0}";
+                ed.WriteMessage($"\nTP-Arch: {what}{scope} — vẽ lại {updated} cửa.");
+                TPArch.UI.Feedback.Toasts.Success(what + scope, "door.sample");
+                PrintWarnings(ed, warnings.Concat(renderer.Warnings));
+                ReselectDoor(ed, db, owner, openingId);
+                WallsRuntime.DoorPanel?.ShowEdit(target, owner);
+            });
+        }
+    }
+}

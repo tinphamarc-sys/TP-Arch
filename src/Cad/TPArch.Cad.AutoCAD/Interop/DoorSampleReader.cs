@@ -30,6 +30,18 @@ namespace TPArch.Cad.AutoCAD.Interop
             return result;
         }
 
+        /// <summary>Nét của MỘT đối tượng đặt qua biến đổi <paramref name="transform"/> (bản chèn lồng trong block khác — ký hiệu cửa của đối tác).</summary>
+        public static List<DoorSampleShape> Read(Transaction tr, Entity entity, Matrix3d transform)
+        {
+            var result = new List<DoorSampleShape>();
+            if (entity != null)
+            {
+                Collect(tr, entity, transform, ObjectId.Null, result, 0);
+            }
+
+            return result;
+        }
+
         private static void Collect(Transaction tr, Entity entity, Matrix3d xf, ObjectId blockLinetype, List<DoorSampleShape> result, int depth)
         {
             if (!entity.Visible)

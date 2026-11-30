@@ -100,6 +100,9 @@ namespace TPArch.Module.Walls
         /// <summary>Thay đổi trên mini panel cửa, chờ lệnh TPA_OPENING_QUICKEDIT.</summary>
         public static DoorQuickPatch? PendingDoorPatch { get; set; }
 
+        /// <summary>Ô mẫu cửa vừa bấm trên mini panel cửa (lệnh <c>TPA_OPENING_SAMPLE</c> lấy một lần).</summary>
+        public static DoorSampleRequest? PendingDoorSample { get; set; }
+
         /// <summary>Nút "Dời cửa" trên mini panel: cửa cần dời (handle tường, id cửa) — TPA_OPENING_EDIT không hỏi bấm chọn nữa.</summary>
         public static (long WallHandle, string OpeningId)? PendingDoorMove { get; set; }
 

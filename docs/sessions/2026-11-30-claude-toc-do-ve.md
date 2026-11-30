@@ -53,3 +53,10 @@ lệnh `TPA_DOOR_SAMPLE` (panel hoặc gõ lệnh), đọc nét `DoorSampleReade
 → quét chữ nhật + hatch lạ → hỏi vật liệu → cửa ra mẫu. Lỗi bắt được: chữ tắt từ khóa vật liệu > 3 chữ (BTCT) → lấy 3 chữ đầu. Script thử: file đối tác có sẵn
 TPA_PARTNERBASE → phải dictremove trước dictadd; chữ B của TPA_ROOM_DEPLOY đổi `deploy.quick.dialog` → trả state.json sau thử.
 CHƯA: mặt bằng, cửa tool vẽ, thư viện, DV4; panel chưa thử bằng chuột.
+
+## Lượt sau: mẫu mặt bằng + cửa tool vẽ
+
+Người dùng "lam tiep". Core `DoorPlanFrame` / `PlanFrame` / `PlanShapes`, `OpeningSymbolGeometry` dùng mẫu mặt bằng; nền đối tác thay cửa trong bản chép block nền; module Tường
+ô mẫu + `TPA_OPENING_SAMPLE`; tách `DoorSamplePicker` (Cad), `DoorBlockDefinitions`, `DoorSamplePreview` sang TPArch.UI. Test 1653, build Release 3 bản. AI thử 2021: mẫu mặt
+bằng ra đúng trên mặt bằng phòng; lỗi bắt được: nét đối tác lệch 0,37 mm sinh block thừa → làm tròn rộng 10 mm khi lệch ≤ 2 mm. Script thử: cắt đầu script tại `(entmake`
+trúng `(entmakex` → lỗi ngoặc LISP. CHƯA thử cửa tool vẽ trong AutoCAD.

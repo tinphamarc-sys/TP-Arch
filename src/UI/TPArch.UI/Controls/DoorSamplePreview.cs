@@ -6,7 +6,7 @@ using System.Windows.Media;
 using TPArch.Core.Geometry;
 using TPArch.Core.Walls;
 
-namespace TPArch.Module.Project.Views
+namespace TPArch.UI.Controls
 {
     /// <summary>
     /// Ảnh xem trước một mặt của mẫu cửa (spec walls/door-views.md — "hình chụp cad review 3 mặt"): vẽ thẳng từ dữ liệu mẫu (nét, cung chia dây, vùng hatch mờ), vừa ô.

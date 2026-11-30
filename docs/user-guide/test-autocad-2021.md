@@ -1280,6 +1280,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1197 | Panel cửa gạt **Riêng** rồi chọn mẫu khác / bấm thùng rác ở một ô mẫu | Chỉ ô cửa đó đổi; gạt Đồng bộ lại → theo mẫu chung. Thùng rác → mặt đó về hình mặc định |
 | 1198 | Gõ `TPA_DOOR_SAMPLE` → bấm cửa trên hình triển khai → B / D / C → quét nét | Như bấm ô trên panel |
 | 1199 | Mở BEDIT block `<Mã>_CUA_D1_MD`, sửa nét, đóng lưu → ⟳ | Mọi cửa D1 hiện hình đã sửa; tool không vẽ đè (tới khi chọn mẫu khác) |
+| 1200 | Bấm cửa nền đối tác → ô **Mặt bằng** → quét nét mẫu mặt bằng (khuôn, cánh, cung) → bấm gần góc bản lề phía cửa mở | Mặt bằng phòng triển khai: mọi ô cùng mẫu block vẽ cửa theo mẫu, đúng bản lề / hướng mở / rộng ô; mặt bằng GỐC của đối tác không đổi |
+| 1201 | Bấm một cửa do tool vẽ (mặt bằng tầng) → mini panel Cửa có hàng Mẫu cửa → ô Mặt bằng → quét mẫu + bấm góc bản lề | Ký hiệu mọi cửa cùng kiểu trên mặt bằng tầng đổi theo mẫu (giãn đúng rộng từng cửa, lật theo bản lề / hướng mở) |
+| 1202 | Như F 1201 với ô Mặt đứng / Mặt cắt, rồi xem mặt cắt triển khai phòng có cửa đó | Mặt cắt hiện block mẫu như cửa nền đối tác (F 1194, F 1196) |
+| 1203 | Cửa tool vẽ: bấm thùng rác ở ô mẫu; đổi Trong tường Phía mở / Giữa / Phía kia | Mặt đó về hình mặc định; mẫu mặt bằng / mặt cắt dời trong bề dày tường |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

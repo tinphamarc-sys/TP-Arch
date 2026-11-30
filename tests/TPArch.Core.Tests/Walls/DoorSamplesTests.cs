@@ -161,6 +161,76 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Plan_Frame_Takes_Hinge_And_Swing_From_The_Partner_Arc()
+        {
+            // Khe hai mặt tường dày 200 (y = 0 và y = −200), cửa đối tác: bản lề (50, 0), cung mở lên phía y > 0.
+            var gaps = new[] { new Segment2(new Vector2(0, 0), new Vector2(900, 0)), new Segment2(new Vector2(0, -200), new Vector2(900, -200)) };
+            var symbol = new[] { Line(50, 0, 50, 800), DoorSampleShape.Curve(new[] { P(850, 0, Quarter), P(50, 800) }, false) };
+
+            DoorPlanFrame frame = DoorSamples.PlanFrame(gaps, symbol)!;
+
+            Assert.True(frame.Origin.IsEqualTo(new Vector2(0, 0), 1e-6));
+            Assert.True(frame.X.IsEqualTo(Vector2.UnitX, 1e-9));
+            Assert.True(frame.Y.IsEqualTo(Vector2.UnitY, 1e-9));
+            Assert.Equal(900, frame.Width, 6);
+            Assert.Equal(200, frame.Thickness, 6);
+            Assert.False(frame.Mirrored);
+
+            // Cửa mở xuống, bản lề phải trên mặt y = −200.
+            var down = new[] { DoorSampleShape.Curve(new[] { P(50, -200, Quarter), P(850, -1000) }, false) };
+            DoorPlanFrame other = DoorSamples.PlanFrame(gaps, down)!;
+            Assert.True(other.Origin.IsEqualTo(new Vector2(900, -200), 1e-6));
+            Assert.True(other.X.IsEqualTo(-Vector2.UnitX, 1e-9));
+            Assert.True(other.Y.IsEqualTo(-Vector2.UnitY, 1e-9));
+            Assert.True(other.Map(new Vector2(100, 50)).IsEqualTo(new Vector2(800, -250), 1e-6));
+
+            // Không có cung: khe đầu, phía mở = phía xa mặt tường kia; không có khe → null.
+            DoorPlanFrame plain = DoorSamples.PlanFrame(gaps, null)!;
+            Assert.True(plain.Y.IsEqualTo(Vector2.UnitY, 1e-9));
+            Assert.Null(DoorSamples.PlanFrame(Array.Empty<Segment2>(), symbol));
+            Assert.Equal(900, DoorSamples.PlanFrame(new[] { new Segment2(new Vector2(0, 0), new Vector2(899.63, 0)) }, null)!.Width, 6); // nét lệch vài phần mm → tròn 10
+        }
+
+        [Fact]
+        public void Plan_Shapes_Fit_The_Gap_And_Move_The_Wall_Part_By_Placement()
+        {
+            DoorSample sample = DoorSamples.Normalize(DoorViewKind.Plan, Plan(), new Vector2(0, 0))!; // sâu 100 trong tường
+            var frame = new DoorPlanFrame(Vector2.Zero, Vector2.UnitX, Vector2.UnitY, 800, 200);
+
+            List<DoorSampleShape> open = DoorSamples.PlanShapes(sample, frame, DoorDepthPlacement.Open);
+            List<DoorSampleShape> other = DoorSamples.PlanShapes(sample, frame, DoorDepthPlacement.Other);
+
+            Assert.Equal(750, open[1].Points()[0][0].Point.X, 6); // má phải theo rộng 800
+            Assert.Equal(-100, open[1].Points()[0][0].Point.Y, 6);
+            Assert.Equal(-200, other[1].Points()[0][0].Point.Y, 6); // lùi 100 = 200 − 100 → sát mặt kia
+            Assert.Equal(700, other[2].Points()[0][1].Point.Y, 6); // cánh giữ ở mặt phía mở
+        }
+
+        [Fact]
+        public void Model_Door_Plan_Symbol_Uses_The_Plan_Sample_Fitted_To_The_Opening()
+        {
+            // Cửa tool vẽ có mẫu mặt bằng: ký hiệu = nét mẫu (khung đặt như block tự vẽ), ô 800 → cánh 700, bản lề ở má đầu + khuôn 50 trên mặt tường phía mở (trái, y = 100).
+            var frame = new WallPathFrame(new List<Vector2> { new Vector2(0, 0), new Vector2(4000, 0) }, false);
+            WallOpening door = WallOpening.CreateNew();
+            door.Width = 800;
+            door.Hinge = OpeningHinge.Start;
+            door.Swing = OpeningSwing.Left;
+            door.Style.SetSample(DoorViewKind.Plan, DoorSamples.Normalize(DoorViewKind.Plan, Plan(), new Vector2(0, 0)));
+
+            OpeningSymbol symbol = OpeningSymbolGeometry.Build(frame, 0, 600, 1400, 100, -100, door, DoorSymbol.Door1);
+
+            ArcData arc = Assert.Single(symbol.Arcs);
+            Assert.Equal(700, arc.Radius, 6);
+            Assert.True(arc.Center.IsEqualTo(new Vector2(650, 100), 1e-6));
+            Assert.Contains(symbol.Lines, l => l.Start.IsEqualTo(new Vector2(650, 100), 1e-6) && l.End.IsEqualTo(new Vector2(650, 800), 1e-6)); // cánh mở
+            Assert.Contains(symbol.Lines, l => l.Start.IsEqualTo(new Vector2(1350, 0), 1e-6) || l.End.IsEqualTo(new Vector2(1350, 0), 1e-6)); // khuôn má kia, sâu 100 trong tường
+            Assert.Null(symbol.Block);
+
+            door.Hinge = OpeningHinge.End; // bản lề má cuối → cung quanh (750 + 600, 100)
+            Assert.True(Assert.Single(OpeningSymbolGeometry.Build(frame, 0, 600, 1400, 100, -100, door, DoorSymbol.Door1).Arcs).Center.IsEqualTo(new Vector2(1350, 100), 1e-6));
+        }
+
+        [Fact]
         public void Mirror_X_Flips_Points_And_Arc_Direction()
         {
             List<DoorSampleShape> mirrored = DoorSamples.MirrorX(new[] { DoorSampleShape.Curve(new[] { P(100, 0, Quarter), P(0, 100) }, false) }, 900);

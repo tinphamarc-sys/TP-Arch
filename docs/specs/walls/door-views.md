@@ -88,6 +88,22 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 - CHƯA làm: mẫu **MẶT BẰNG** chưa vẽ vào mặt bằng phòng (mới lưu + ảnh xem trước); cửa do TOOL vẽ (mini panel cửa module Tường) chưa có ô mẫu; **Lưu vào thư viện / chọn mẫu
   thư viện**; DV4 (block động, đọc lại BEDIT). CHƯA thử bằng chuột: bấm ô mẫu trên panel, thùng rác, Trong tường, Riêng.
 
+## Ghi chú mặt bằng + cửa tool vẽ (30/11, lượt sau; AI thử AutoCAD 2021 phần nền đối tác)
+
+- Core: `DoorPlanFrame` (gốc = góc bản lề trên mặt phía mở, X dọc ô cửa, Y ra phía mở, rộng, dày tường), `DoorSamples.PlanFrame(khe, nét cửa đối tác)` (cung cánh lớn nhất →
+  tâm = bản lề, khe gần bản lề = mặt phía mở, phía có cung = phía mở; không cung → khe đầu, phía xa khe kia; rộng làm tròn 10 mm khi lệch ≤ 2 mm — nét đối tác lệch vài phần mm),
+  `DoorSamples.PlanShapes` (giãn + phần trong tường dời theo vị trí trong tường; cánh / cung giữ ở mặt phía mở).
+- Nền đối tác: `PartnerBaseReader.EnsureBlocks` khi chép block nền — bản chèn cửa có kiểu (hoặc ô Riêng) mang mẫu MẶT BẰNG → chèn block `<Mã>_CUA_<mã>_MB` vào khe (khe từ
+  `PartnerRooms.OpeningGaps` + khe tự khép có block phủ, khớp theo khóa bản chèn), KHÔNG chép nét cửa đối tác vào bản chép; nét gốc đối tác giữ nguyên (câu 8). Dấu block nền
+  thêm `|mb:<băm mẫu>` chỉ khi có mẫu mặt bằng. Định nghĩa block dùng chung `Services/DoorBlockDefinitions` (cả mặt cắt / mặt đứng — dấu nội dung ở Comments, tên phụ _2…).
+- Cửa tool vẽ: `OpeningSymbolGeometry.Build` — có mẫu mặt bằng → ký hiệu = nét mẫu (khung như block tự vẽ `PlaceBlock`, cung → `ArcData`), thay ký hiệu tham số / block tự vẽ;
+  mặt bằng tầng, hình xem trước, mặt bằng triển khai (block nhóm) tự theo. Mini panel cửa module Tường: hàng **Mẫu cửa** 3 ô + **Trong tường**; lệnh `TPA_OPENING_SAMPLE`
+  (`Commands/WallCommands.DoorSample.cs`): cửa theo kiểu → ghi kiểu + mọi cửa cùng kiểu (Đồng bộ), cửa thông số riêng → chỉ cửa đó; `ForWidth / ForHeight` = cỡ kiểu.
+- Dùng chung: Cad `Interop/DoorSamplePicker` (quét + điểm bản lề + chuẩn hóa + hỏi vật liệu hatch lạ), ảnh xem trước `TPArch.UI.Controls.DoorSamplePreview`.
+- AI thử AutoCAD 2021 (bản chép file đối tác): gõ `TPA_DOOR_SAMPLE` → D1 → B (mặt bằng) → quét 2 má khuôn + cánh + cung → bấm góc bản lề → mặt bằng phòng triển khai ra cửa mẫu
+  đúng chỗ / bản lề / hướng mở; 4 ô D1 trong file → 3 block (900, 1150, 800 — ô 899,63 gộp với 900). Vẽ lại 508 + 179 ms.
+- CHƯA thử: cửa tool vẽ (panel + lệnh `TPA_OPENING_SAMPLE`, ký hiệu mặt bằng tầng) — chỉ test Core; bấm ô trên panel bằng chuột. Còn: Lưu / chọn thư viện, DV4.
+
 ## Chưa chốt / để sau
 
 - Nút "Mẫu phía kia" (câu 6).

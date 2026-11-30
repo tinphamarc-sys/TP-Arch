@@ -33,6 +33,17 @@ namespace TPArch.Module.Walls.Services
             _viewModel.Changed += OnChanged;
             QuickPanelWindow.AnyShown += OnAnyShown; // bảng nhỏ khác (vd. cột) hiện → ẩn bảng này
             _viewModel.TypesRequested += (sender, args) => _commands.Send(WallCommandNames.DoorTypes);
+            _viewModel.SampleRequested += (sender, request) =>
+            {
+                if (_mode != Mode.Edit)
+                {
+                    return;
+                }
+
+                WallsRuntime.PendingDoorSample = request;
+                QuickPanelWindow.FocusDrawing(); // con trỏ về bản vẽ để quét nét mẫu ngay
+                _commands.Send(WallCommandNames.OpeningSample);
+            };
             _viewModel.MoveRequested += (sender, args) =>
             {
                 WallEditSession session = WallsRuntime.Session;
@@ -103,7 +114,8 @@ namespace TPArch.Module.Walls.Services
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             bool coated = wall != null && new WallLayout(wall, useJoins: false).EndCoat > 0;
             _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat,
-                TPArch.Core.Components.LintelRules.HasTop(opening), TPArch.Core.Components.LintelRules.HasBottom(opening, TPArch.Core.Components.LintelRules.IsWindowLike(opening)));
+                TPArch.Core.Components.LintelRules.HasTop(opening), TPArch.Core.Components.LintelRules.HasBottom(opening, TPArch.Core.Components.LintelRules.IsWindowLike(opening)),
+                opening.Style);
             if (!wasEditing)
             {
                 Show(window);

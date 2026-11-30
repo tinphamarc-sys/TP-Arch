@@ -106,6 +106,37 @@ namespace TPArch.Core.Walls
     }
 
     /// <summary>
+    /// Khung đặt mẫu mặt bằng vào một ô cửa trên bản vẽ (toạ độ bản vẽ): <see cref="Origin"/> = góc bản lề trên mặt tường phía cửa mở, <see cref="X"/> dọc ô cửa về má kia,
+    /// <see cref="Y"/> ra phía cửa mở; <see cref="Width"/> = rộng ô cửa, <see cref="Thickness"/> = bề dày tường (0 = không rõ).
+    /// </summary>
+    public sealed class DoorPlanFrame
+    {
+        public DoorPlanFrame(Vector2 origin, Vector2 x, Vector2 y, double width, double thickness)
+        {
+            Origin = origin;
+            X = x;
+            Y = y;
+            Width = width;
+            Thickness = thickness;
+        }
+
+        public Vector2 Origin { get; }
+
+        public Vector2 X { get; }
+
+        public Vector2 Y { get; }
+
+        public double Width { get; }
+
+        public double Thickness { get; }
+
+        /// <summary>Hệ X / Y ngược chiều (cửa lật) — cung đổi chiều khi đưa hình vào.</summary>
+        public bool Mirrored => X.Cross(Y) < 0;
+
+        public Vector2 Map(Vector2 local) => Origin + (X * local.X) + (Y * local.Y);
+    }
+
+    /// <summary>
     /// Mẫu một mặt của cửa, đã chuẩn hóa (spec door-views.md câu 2–6). Hệ toạ độ:
     /// mặt đứng / mặt cắt — gốc = góc dưới trái khung bao, X ngang, Y lên; mặt cắt: X = chiều sâu qua bề dày tường (KHÔNG giãn).
     /// Mặt bằng — gốc = góc bản lề trên mặt tường phía cửa mở, X dọc ô cửa về má kia, Y ra phía cửa mở (Y &lt; 0 = trong bề dày tường).
@@ -370,6 +401,76 @@ namespace TPArch.Core.Walls
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Khung đặt mẫu mặt bằng vào một ô cửa của nền đối tác: <paramref name="gaps"/> = khe ô cửa trên MỘT hoặc HAI mặt tường (đoạn nối hai đầu nét tường), <paramref name="symbol"/> =
+        /// nét ký hiệu cửa của đối tác (toạ độ bản vẽ). Cung cánh mở lớn nhất → tâm = bản lề: mặt tường phía mở = khe gần bản lề, đầu khe gần bản lề = gốc, phía mở = phía có cung.
+        /// Không có cung → khe đầu tiên, gốc = đầu khe, phía mở = phía xa khe kia. Không có khe → null.
+        /// </summary>
+        public static DoorPlanFrame? PlanFrame(IReadOnlyList<Segment2> gaps, IEnumerable<DoorSampleShape>? symbol)
+        {
+            List<Segment2> faces = (gaps ?? Array.Empty<Segment2>()).Where(g => g.Length > 1).ToList();
+            if (faces.Count == 0)
+            {
+                return null;
+            }
+
+            Curve2? swing = null;
+            foreach (DoorSampleShape shape in (symbol ?? Enumerable.Empty<DoorSampleShape>()).Where(s => !s.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count;
+                    for (int i = 0; i < n; i++)
+                    {
+                        if ((i + 1 < n || shape.Closed) && ArcOf(loop[i].Point, loop[(i + 1) % n].Point, loop[i].Bulge) is Curve2 arc
+                            && arc.Sweep < Math.PI * 1.01 && (swing is null || arc.Radius > swing.Radius))
+                        {
+                            swing = arc;
+                        }
+                    }
+                }
+            }
+
+            Segment2 face = swing is null ? faces[0] : faces.OrderBy(g => g.DistanceTo(swing.Center)).First();
+            Vector2 hinge = swing is null || face.Start.DistanceTo(swing.Center) <= face.End.DistanceTo(swing.Center) ? face.Start : face.End;
+            Vector2 other = hinge == face.Start ? face.End : face.Start;
+            Vector2 x = (other - hinge).Normalized();
+            Vector2 y = x.PerpendicularLeft();
+            Segment2? back = faces.Where(g => !ReferenceEquals(g, face) && !(g.Start == face.Start && g.End == face.End)).Select(g => (Segment2?)g).FirstOrDefault();
+            if (swing != null)
+            {
+                Vector2 mid = swing.PointAt(0.5);
+                if ((mid - hinge).Dot(y) < 0)
+                {
+                    y = y * -1;
+                }
+            }
+            else if (back is Segment2 behind && (((behind.Start + behind.End) / 2) - hinge).Dot(y) > 0)
+            {
+                y = y * -1; // phía mở = phía xa mặt tường kia
+            }
+
+            double thickness = back is Segment2 b2 ? Math.Abs((((b2.Start + b2.End) / 2) - hinge).Dot(y)) : 0;
+            // Nét đối tác hay lệch vài phần mm (thử 30/11: 899,63 / 799,57) → làm tròn 10 mm khi lệch ≤ 2 mm: cửa cùng cỡ dùng chung một block.
+            double width = Math.Abs(face.Length - (Math.Round(face.Length / 10) * 10)) <= 2 ? Math.Round(face.Length / 10) * 10 : Math.Round(face.Length);
+            return new DoorPlanFrame(hinge, x, y, width, thickness);
+        }
+
+        /// <summary>
+        /// Hình mẫu mặt bằng đặt vào ô cửa (toạ độ mẫu, đã giãn theo <see cref="DoorPlanFrame.Width"/>): phần trong tường dời theo vị trí trong tường (câu 5) — sát phía mở = giữ,
+        /// giữa / phía kia = lùi vào tường; phần ra phía mở (cánh, cung) giữ ở mặt tường phía mở.
+        /// </summary>
+        public static List<DoorSampleShape> PlanShapes(DoorSample sample, DoorPlanFrame frame, string? placement)
+        {
+            double shift = DepthOffset(placement, frame.Thickness, sample.Depth);
+            return Fit(sample, frame.Width, 0).Select(shape =>
+            {
+                List<List<BulgePoint>> loops = shape.Points();
+                bool wallPart = loops.All(l => l.All(p => p.Point.Y <= Tol));
+                return shift <= 0 || !wallPart ? shape : shape.With(loops.Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y - shift), p.Bulge))));
+            }).ToList();
         }
 
         /// <summary>Lật gương quanh giữa bề rộng (mặt đứng nhìn từ phía kia — câu 6; bản lề phía kia trên mặt bằng).</summary>

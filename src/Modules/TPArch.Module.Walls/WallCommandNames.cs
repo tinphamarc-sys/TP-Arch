@@ -22,6 +22,7 @@ namespace TPArch.Module.Walls
         public const string OpeningDelete = "TPA_OPENING_DELETE"; // Xóa cửa (P2)
         public const string OpeningFlip = "TPA_OPENING_FLIP";   // Lật cửa: bản lề / hướng mở (P2)
         public const string OpeningReplace = "TPA_OPENING_REPLACE"; // Thay cửa theo model trong thư viện (P2)
+        public const string OpeningSample = "TPA_OPENING_SAMPLE"; // Mẫu 3 mặt của cửa từ mini panel cửa: quét nét mẫu / bỏ mẫu / vị trí trong tường (spec walls/door-views.md, 30/11)
         public const string OpeningQuickEdit = "TPA_OPENING_QUICKEDIT"; // Áp một thay đổi từ mini panel cho cửa đang chọn (R2c)
         public const string DoorTypes = "TPA_DOORTYPES";        // Bảng kiểu cửa D1, S1…: sửa kiểu → cửa cùng kiểu đổi theo (R2c)
         public const string DoorLibrary = "TPA_DOORLIB";        // Thư viện model cửa của người dùng (P2)

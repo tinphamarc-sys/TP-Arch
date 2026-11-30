@@ -39,54 +39,21 @@ namespace TPArch.Module.Project.Commands
                     return; // gõ lệnh trực tiếp: chưa bấm cửa / Esc
                 }
 
-                string label = request.View == DoorViewKind.Plan ? "mặt bằng" : request.View == DoorViewKind.Section ? "mặt cắt" : "mặt đứng";
-                var options = new PromptSelectionOptions
+                string label = DoorSamplePicker.Label(request.View);
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                Dictionary<string, string> remembered = ToolState.GetObject<Dictionary<string, string>>(HatchMaterialKey) ?? new Dictionary<string, string>();
+                DoorSample? sample = DoorSamplePicker.Pick(ed, request.View, settings.Materials, remembered, out bool learned);
+                if (learned)
                 {
-                    MessageForAdding = $"\nQuét chọn nét mẫu {label} của cửa (chữ, dim bỏ qua)",
-                };
-                PromptSelectionResult picked = ed.GetSelection(options);
-                if (picked.Status != PromptStatus.OK || picked.Value.Count == 0)
-                {
-                    return;
+                    ToolState.SetObject(HatchMaterialKey, remembered); // hatch lạ đã chọn vật liệu (câu 4) — lần sau không hỏi lại
                 }
 
-                Vector2? hinge = null;
-                if (request.View == DoorViewKind.Plan)
+                if (sample is null)
                 {
-                    PromptPointResult point = ed.GetPoint(new PromptPointOptions("\nBấm gần góc bản lề, phía cửa mở"));
-                    if (point.Status != PromptStatus.OK)
-                    {
-                        return;
-                    }
-
-                    Point3d p = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
-                    hinge = new Vector2(p.X, p.Y);
+                    return;
                 }
 
                 Database db = doc.Database;
-                List<DoorSampleShape> shapes = db.Run(tr => DoorSampleReader.Read(tr, picked.Value.GetObjectIds()));
-                DoorSample? sample = DoorSamples.Normalize(request.View, shapes, hinge);
-                if (sample is null || sample.Width < 1 || (request.View != DoorViewKind.Plan && sample.Height < 1))
-                {
-                    ed.WriteMessage("\nTP-Arch: không đọc được nét mẫu (cần đường / polyline / cung / hatch).");
-                    TPArch.UI.Feedback.Toasts.Warning("Không có nét mẫu đọc được", "partner.opening");
-                    return;
-                }
-
-                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                List<MaterialDefinition> materials = settings.Materials?.ToList() ?? new List<MaterialDefinition>();
-                Dictionary<string, string> remembered = ToolState.GetObject<Dictionary<string, string>>(HatchMaterialKey) ?? new Dictionary<string, string>();
-                foreach (string pattern in DoorSamples.AssignMaterials(sample, materials, remembered))
-                {
-                    // Hatch lạ (câu 4): chọn vật liệu ⚙ Tiêu chuẩn một lần, nhớ cho lần sau; Enter = giữ mẫu hatch gốc.
-                    if (AskHatchMaterial(ed, pattern, materials) is string chosen)
-                    {
-                        DoorSamples.SetMaterial(sample, pattern, chosen);
-                        remembered[pattern] = chosen;
-                        ToolState.SetObject(HatchMaterialKey, remembered);
-                    }
-                }
-
                 PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db));
                 string block = request.Block;
                 if (block.StartsWith(PartnerRooms.ManualPrefix, StringComparison.Ordinal)
@@ -158,46 +125,6 @@ namespace TPArch.Module.Project.Commands
                 string view = answer.StringResult == "Plan" ? DoorViewKind.Plan : answer.StringResult == "Section" ? DoorViewKind.Section : DoorViewKind.Elevation;
                 return (key, block, view);
             }
-        }
-
-        /// <summary>Hỏi vật liệu cho một mẫu hatch lạ: từ khóa = mã vật liệu ⚙ Tiêu chuẩn có hatch; Enter / Esc = giữ mẫu gốc (null).</summary>
-        private static string? AskHatchMaterial(Editor ed, string pattern, List<MaterialDefinition> materials)
-        {
-            // Chữ tắt từ khóa 1–3 chữ / số ASCII (KeywordLabels): 3 chữ đầu của mã vật liệu (BTCT → BTC), trùng thì thay chữ cuối bằng số.
-            var choices = new List<(string Letter, MaterialDefinition Material)>();
-            foreach (MaterialDefinition material in materials.Where(m => m.HasHatch))
-            {
-                string code = new string((material.Code ?? string.Empty).ToUpperInvariant().Where(c => (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')).ToArray());
-                if (code.Length == 0 || !char.IsLetter(code[0]))
-                {
-                    continue;
-                }
-
-                string letter = code.Length > 3 ? code.Substring(0, 3) : code;
-                for (int k = 2; choices.Any(c => c.Letter == letter) && k < 10; k++)
-                {
-                    letter = (letter.Length >= 3 ? letter.Substring(0, 2) : letter) + k.ToString(CultureInfo.InvariantCulture);
-                }
-
-                if (choices.All(c => c.Letter != letter) && choices.Count < 20)
-                {
-                    choices.Add((letter, material));
-                }
-            }
-
-            if (choices.Count == 0)
-            {
-                return null;
-            }
-
-            var ask = new PromptKeywordOptions($"\nHatch \"{pattern}\" chưa có vật liệu — chọn vật liệu (Enter = giữ mẫu gốc)") { AllowNone = true, AppendKeywordsToMessage = true };
-            foreach ((string letter, MaterialDefinition material) in choices)
-            {
-                ask.Keywords.AddKey(letter, letter, material.Name);
-            }
-
-            PromptResult answer = ed.GetKeywords(ask);
-            return answer.Status == PromptStatus.OK ? choices.FirstOrDefault(c => c.Letter == answer.StringResult).Material?.Id : null;
         }
     }
 }

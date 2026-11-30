@@ -1,7 +1,7 @@
 <UserControl x:Class="TPArch.Module.Project.Views.PartnerOpeningQuickPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:v="clr-namespace:TPArch.Module.Project.Views">
+             xmlns:c="clr-namespace:TPArch.UI.Controls;assembly=TPArch.UI">
   <!--
     Mini panel cửa nền đối tác (đợt 2b, spec docs/specs/project/partner-base.md): bấm cửa trên hình triển khai → loại, cao, bậu, Đồng bộ (mọi ô cùng mẫu block) | Riêng (ô này).
     DataContext = PartnerOpeningQuickViewModel. Ô số áp khi Enter / rời ô (UpdateSourceTrigger=Explicit, code-behind). Khung: QuickPanelWindow (không lấy focus).
@@ -78,7 +78,7 @@
           <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mb" ToolTip="Quét nét mẫu mặt bằng, rồi bấm góc bản lề phía cửa mở"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
             <Grid>
-              <v:DoorSamplePreview Sample="{Binding PlanSample}" />
+              <c:DoorSamplePreview Sample="{Binding PlanSample}" />
               <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                          Visibility="{Binding NoPlanSample, Converter={StaticResource BoolToVisibility}}" />
             </Grid>
@@ -95,7 +95,7 @@
           <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="md" ToolTip="Quét nét mẫu mặt đứng (nhìn từ phía cửa mở, bản lề bên trái)"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
             <Grid>
-              <v:DoorSamplePreview Sample="{Binding ElevationSample}" />
+              <c:DoorSamplePreview Sample="{Binding ElevationSample}" />
               <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                          Visibility="{Binding NoElevationSample, Converter={StaticResource BoolToVisibility}}" />
             </Grid>
@@ -112,7 +112,7 @@
           <Button Style="{StaticResource Tpa.Button}" Padding="2" Focusable="False" Command="{Binding PickSampleCommand}" CommandParameter="mc" ToolTip="Quét nét mẫu mặt cắt (bên trái = phía cửa mở)"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
             <Grid>
-              <v:DoorSamplePreview Sample="{Binding SectionSample}" />
+              <c:DoorSamplePreview Sample="{Binding SectionSample}" />
               <TextBlock Text="Chọn mẫu" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
                          Visibility="{Binding NoSectionSample, Converter={StaticResource BoolToVisibility}}" />
             </Grid>
