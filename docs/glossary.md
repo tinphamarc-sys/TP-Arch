@@ -54,6 +54,7 @@
 | Minitab cấu kiện (trần, sàn, lớp sàn, tường nền) | `DeployParts`, `DeployPartPanelHost` | spec `project/deploy-components.md` |
 | Len chân tường / phào tùy chỉnh (cắt ngắn chỗ tủ áp tường) | `Room.SkirtingRuns` / `CorniceRuns`, `RoomRun`, `FinishRuns` | spec `project/deploy-components.md` "Len / phào tùy chỉnh" |
 | Vẽ trần (nút Giật cấp / Khe rèm / Khe LED / ✓ Cập nhật) | `TPA_CEILING_*`, `CeilingDrawSession`, `Room.CurtainSlots` | spec `project/deploy-components.md` "Vẽ nét trần bằng PLINE" |
+| Cửa 3 mặt / mẫu cửa (MB, MD, MC) / Chọn mẫu / dải mép (giãn kiểu STRETCH) | block `<Mã>_CUA_<mã cửa>_MB/MD/MC` (tên gốc `TPA_CUA_…`) | spec `walls/door-views.md` |
 | Mép gờ (C) / phần hở khe LED (từ mép gờ tới tường) / máng | `LedCove.Opening` / `Outer`, `CeilingRules.LedCoves` | spec `project/deploy-components.md` "Khe LED = máng hắt" |
 | Trần giật cấp, hắt LED (gờ hắt), khe rèm, khe LED | `Room.CeilingZones` (`CeilingZone`), `CurtainRuns`, `LedLines` (`CeilingLine`), `CeilingRules` | spec `project/deploy-components.md` "Trần nâng cao" |
 

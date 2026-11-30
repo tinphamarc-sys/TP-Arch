@@ -245,7 +245,7 @@ kín → nhắc ngay (gõ C để khép).
 - Cửa trên mặt đứng (chưa gán model): chỉ biên dạng ô cửa; mã cửa mặc định tắt (bật ở bảng Triển khai).
 - Layer trần cùng màu giật cấp (ACI 150), vẫn tách layer; màu mặc định cũ 161 / 2 tự đổi.
 - Hình Khe LED: đã chốt, xem mục dưới.
-- CHƯA làm: **Chọn block cửa trên bản vẽ để gán
+- Chọn mẫu cửa trên bản vẽ: grill-me xong 30/11 → spec `walls/door-views.md` (chờ duyệt). Ghi cũ: **Chọn block cửa trên bản vẽ để gán
   cho ô cửa + thư viện cửa JSON** — chức năng mới, hỏi từng câu (grill-me) trước.
 
 ### Khe LED = máng hắt (người dùng 30/11: "đường vẽ là tự do, giống các công cụ kia, ví dụ trên mb sẽ là rectange từ C tới tường"; C = mép gờ)

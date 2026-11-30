@@ -4,6 +4,8 @@ Lệnh: `TPA_DOORLIB` (Thư viện cửa), `TPA_DOORLIB_BLOCK` (tạo model từ
 Code: Core `OpeningStyle`, `DoorModel`, `DoorLibrary`, `DoorModelApplier`, `OpeningSymbolGeometry` (có test `DoorLibraryTests`);
 module `DoorLibraryStore`, `DoorBlocks`, `DoorLibraryViewModel` / `DoorLibraryWindow`, `WallCommands.DoorLibrary.cs`.
 
+> Mở rộng 30/11: hình 3 mặt (mặt bằng / mặt đứng / mặt cắt) + chọn mẫu trên bản vẽ — spec `door-views.md`.
+
 ## Model = cửa gốc của tool + chi tiết
 
 | Trường | Ý nghĩa |

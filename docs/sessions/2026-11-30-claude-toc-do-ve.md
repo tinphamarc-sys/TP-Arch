@@ -33,3 +33,10 @@ Hỏi "đường vẽ nằm ở đâu" (A tấm đứng / B giữa máng / C mé
 Lỗi bắt được khi thử trên file người dùng: nét khe LED cũ nằm trên mặt tường từng nâng trần CẢ phòng (chọn nhầm phía lớn) — đã sửa + test; khe hẹp giữa hai tấm đứng
 in ra vệt ty treo đặc — đã bỏ hatch hẹp < 100. Sửa lại trên máy: OSNAPCOORD (1 → 2) và LOGFILEPATH của AutoCAD 2021 bị script thử các phiên trước để lại.
 CHƯA thử: nút "+" khe LED của panel Trần, nét hở / chữ L trong AutoCAD (mới có test Core), AutoCAD 2025 / 2026.
+
+## Lượt sau: grill-me cửa 3 mặt
+
+Người dùng mô tả quy trình cửa (mỗi kiểu cửa có hình mặt bằng / mặt đứng / mặt cắt, mặc định polyline kín, mini panel 3 ảnh + nút chọn mẫu quét trên màn hình,
+tool chuẩn hóa + stretch, Lưu thư viện). Hỏi 9 câu, chọn: 1 mọi cửa cùng kiểu + Đồng bộ | Riêng; 2 giãn như STRETCH; 3 khung bao (MB thêm 1 điểm), NHẬN hatch đưa về
+quy chuẩn; 4 theo vật liệu ⚙ Tiêu chuẩn; 5 giữ chiều sâu mẫu, sát mặt phía mở; 6 một mẫu mặt đứng, phía kia lật gương; 7 cửa đối tác: tool quét tạo block mới; 8 không
+đụng mặt bằng gốc đối tác; 9 tên `<Mã>_CUA_D1_MB/MD/MC`. Spec `docs/specs/walls/door-views.md` (chặng DV1–DV4), chờ duyệt.
