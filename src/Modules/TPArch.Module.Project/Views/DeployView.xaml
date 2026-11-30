@@ -56,6 +56,28 @@
         </StackPanel>
       </Expander>
 
+      <Expander Style="{StaticResource Tpa.Section}" Header="Vẽ trần" b:ExpanderMemory.Key="deploy.ceiling" IsExpanded="True">
+        <StackPanel>
+          <UniformGrid Columns="3">
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding CeilingStepCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Đặt layer giật cấp, vẽ hình kín">
+              <TextBlock Text="Giật cấp" />
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding CeilingCurtainCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Đặt layer khe rèm, vẽ hình kín">
+              <TextBlock Text="Khe rèm" />
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding CeilingLedCommand}" Focusable="False" ToolTip="Vẽ từ mép gờ tới tường">
+              <TextBlock Text="Khe LED" />
+            </Button>
+          </UniformGrid>
+          <TextBlock Text="{Binding CeilingModeText}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,6,2,0"
+                     Visibility="{Binding IsDrawingCeiling, Converter={StaticResource BoolToVisibility}}" />
+          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding CeilingApplyCommand}" HorizontalAlignment="Stretch" Focusable="False" Margin="0,6,0,0"
+                  IsEnabled="{Binding CanApplyCeiling}" ToolTip="Đưa nét trần đã đổi vào mặt cắt">
+            <TextBlock Text="✓ Cập nhật trần" />
+          </Button>
+        </StackPanel>
+      </Expander>
+
       <Expander Style="{StaticResource Tpa.Section}" Header="Mẫu" b:ExpanderMemory.Key="deploy.presets" IsExpanded="True">
         <StackPanel>
           <DockPanel Margin="0,0,0,4">

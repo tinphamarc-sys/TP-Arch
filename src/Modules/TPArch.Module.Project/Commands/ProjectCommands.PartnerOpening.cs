@@ -76,7 +76,7 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 bool manual = block.StartsWith(PartnerRooms.ManualPrefix, StringComparison.Ordinal);
-                PartnerOpeningState state = removed ? new PartnerOpeningState() : PartnerOpeningEdits.Current(partner, key, block);
+                PartnerOpeningState state = removed ? new PartnerOpeningState() : PartnerOpeningEdits.Current(partner, key, block, panel.Width);
                 int redrawn = SavePartnerAndRedraw(db, service, partner, out List<string> warnings);
                 string text = removed ? "Đã xóa ô cửa"
                     : state.Kind == PartnerOpeningType.Skip ? (state.Own ? "Ô này không phải cửa" : $"Mẫu \"{block}\" không phải cửa")
@@ -125,7 +125,7 @@ namespace TPArch.Module.Project.Commands
         {
             if (panel.IsEditing && ReferenceEquals(panel.Owner, doc) && panel.Key == key)
             {
-                panel.Refresh(PartnerOpeningEdits.Current(partner, key, block));
+                panel.Refresh(PartnerOpeningEdits.Current(partner, key, block, panel.Width));
             }
         }
 

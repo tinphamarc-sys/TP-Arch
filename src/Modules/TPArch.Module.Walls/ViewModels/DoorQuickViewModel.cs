@@ -56,6 +56,7 @@ namespace TPArch.Module.Walls.ViewModels
         private bool _jambCoat = true;
         private bool _lintelTop = true;
         private bool _lintelBottom;
+        private OpeningStyle _style = new OpeningStyle();
 
         public DoorQuickViewModel()
         {
@@ -64,6 +65,28 @@ namespace TPArch.Module.Walls.ViewModels
             DeleteCommand = new RelayCommand(() => Raise(new DoorQuickPatch { Delete = true }), () => _isEdit);
             MoveCommand = new RelayCommand(() => MoveRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
             TypesCommand = new RelayCommand(() => TypesRequested?.Invoke(this, EventArgs.Empty), () => _isEdit);
+            PickSampleCommand = new RelayCommand((object? arg) =>
+            {
+                if (!_loading && arg is string view)
+                {
+                    SampleRequested?.Invoke(this, new DoorSampleRequest { View = view });
+                }
+            });
+            TransformSampleCommand = new RelayCommand((object? arg) =>
+            {
+                if (!_loading && arg is string text && text.Split('|') is string[] parts && parts.Length == 2)
+                {
+                    SampleRequested?.Invoke(this, new DoorSampleRequest { View = parts[0], Transform = parts[1] });
+                }
+            });
+            SaveToLibraryCommand = new RelayCommand(() => SaveRequested?.Invoke(this, EventArgs.Empty), () => CanSaveSample);
+            ClearSampleCommand = new RelayCommand((object? arg) =>
+            {
+                if (!_loading && arg is string view)
+                {
+                    SampleRequested?.Invoke(this, new DoorSampleRequest { View = view, Clear = true });
+                }
+            });
             WallsRuntime.SnapStepChanged += (sender, args) => OnPropertyChanged(nameof(Step));
         }
 
@@ -72,6 +95,107 @@ namespace TPArch.Module.Walls.ViewModels
         public event EventHandler? TypesRequested;
 
         public event EventHandler? MoveRequested;
+
+        /// <summary>Ô mẫu cửa (spec walls/door-views.md): quét mẫu / bỏ mẫu / vị trí trong tường → lệnh TPA_OPENING_SAMPLE.</summary>
+        public event EventHandler<DoorSampleRequest>? SampleRequested;
+
+        /// <summary>Tham số = mặt cửa ("mb" / "md" / "mc").</summary>
+        public ICommand PickSampleCommand { get; }
+
+        public ICommand ClearSampleCommand { get; }
+
+        /// <summary>Mẫu đã lưu trong thư viện cá nhân (có mẫu 3 mặt) — chọn = áp cả 3 mặt cho cửa này (theo Đồng bộ / Riêng).</summary>
+        public System.Collections.ObjectModel.ObservableCollection<TPArch.Core.Abstractions.DoorLibraryEntry> LibraryModels { get; } =
+            new System.Collections.ObjectModel.ObservableCollection<TPArch.Core.Abstractions.DoorLibraryEntry>();
+
+        private TPArch.Core.Abstractions.DoorLibraryEntry? _libraryModel;
+
+        public TPArch.Core.Abstractions.DoorLibraryEntry? SelectedLibraryModel
+        {
+            get => _libraryModel;
+            set
+            {
+                if (SetProperty(ref _libraryModel, value) && value != null && !_loading)
+                {
+                    LibraryPicked?.Invoke(this, value.Id);
+                }
+            }
+        }
+
+        public bool HasLibrary => LibraryModels.Count > 0;
+
+        /// <summary>Có ít nhất một mặt mẫu → lưu được vào thư viện.</summary>
+        public bool CanSaveSample => _style.Samples.Count > 0;
+
+        public event EventHandler<string>? LibraryPicked;
+
+        public event EventHandler? SaveRequested;
+
+        /// <summary>Lưu mẫu 3 mặt của cửa này vào thư viện cá nhân (dùng lại cho bản vẽ khác).</summary>
+        public ICommand SaveToLibraryCommand { get; }
+
+        /// <summary>Chi tiết vẽ đang hiện (bản chép) — lưu thư viện.</summary>
+        internal OpeningStyle CurrentStyle => _style.Clone();
+
+        internal void SetLibrary(IEnumerable<TPArch.Core.Abstractions.DoorLibraryEntry> models)
+        {
+            _loading = true;
+            try
+            {
+                LibraryModels.Clear();
+                foreach (TPArch.Core.Abstractions.DoorLibraryEntry model in models ?? Enumerable.Empty<TPArch.Core.Abstractions.DoorLibraryEntry>())
+                {
+                    LibraryModels.Add(model);
+                }
+
+                SelectedLibraryModel = null;
+                OnPropertyChanged(nameof(HasLibrary));
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        /// <summary>Tham số "mặt|phép" (<c>DoorSampleTransform</c>) — xoay / lật mẫu đang có.</summary>
+        public ICommand TransformSampleCommand { get; }
+
+        public DoorSample? PlanSample => _style.Sample(DoorViewKind.Plan);
+
+        public DoorSample? ElevationSample => _style.Sample(DoorViewKind.Elevation);
+
+        public DoorSample? SectionSample => _style.Sample(DoorViewKind.Section);
+
+        public bool HasPlanSample => PlanSample != null;
+
+        public bool HasElevationSample => ElevationSample != null;
+
+        public bool HasSectionSample => SectionSample != null;
+
+        public bool NoPlanSample => PlanSample is null;
+
+        public bool NoElevationSample => ElevationSample is null;
+
+        public bool NoSectionSample => SectionSample is null;
+
+        /// <summary>Vị trí mẫu trong bề dày tường (câu 5).</summary>
+        public bool PlaceOpen
+        {
+            get => DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
+            set => SetPlacement(value, DoorDepthPlacement.Open);
+        }
+
+        public bool PlaceCenter
+        {
+            get => _style.DepthPlacement == DoorDepthPlacement.Center;
+            set => SetPlacement(value, DoorDepthPlacement.Center);
+        }
+
+        public bool PlaceOther
+        {
+            get => _style.DepthPlacement == DoorDepthPlacement.Other;
+            set => SetPlacement(value, DoorDepthPlacement.Other);
+        }
 
         public ObservableCollection<DoorTypeItem> Types { get; } = new ObservableCollection<DoorTypeItem>();
 
@@ -173,11 +297,19 @@ namespace TPArch.Module.Walls.ViewModels
 
         public ICommand TypesCommand { get; }
 
-        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true, bool lintelTop = true, bool lintelBottom = false)
+        internal void Load(bool isEdit, IEnumerable<DoorType> types, string typeId, string info, bool showJambCoat = false, bool jambCoat = true, bool lintelTop = true, bool lintelBottom = false,
+            OpeningStyle? style = null)
         {
             _loading = true;
             try
             {
+                _style = style?.Clone() ?? new OpeningStyle();
+                foreach (string property in new[] { nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample),
+                    nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample), nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
+                {
+                    OnPropertyChanged(property);
+                }
+
                 IsEdit = isEdit;
                 ShowJambCoat = isEdit && showJambCoat;
                 JambCoat = jambCoat;
@@ -202,6 +334,20 @@ namespace TPArch.Module.Walls.ViewModels
             {
                 _loading = false;
             }
+        }
+
+        private void SetPlacement(bool on, string placement)
+        {
+            if (!on || _loading || DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement)
+            {
+                return;
+            }
+
+            _style.DepthPlacement = placement;
+            OnPropertyChanged(nameof(PlaceOpen));
+            OnPropertyChanged(nameof(PlaceCenter));
+            OnPropertyChanged(nameof(PlaceOther));
+            SampleRequested?.Invoke(this, new DoorSampleRequest { Placement = placement });
         }
 
         private void Raise(DoorQuickPatch patch)

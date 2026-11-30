@@ -220,7 +220,60 @@ namespace TPArch.Core.Project
                 }
             }
 
+            foreach (DeployDoorBlock door in view.DoorBlocks)
+            {
+                // Cửa theo mẫu: tên + chỗ + lật + nội dung (đổi mẫu → định nghĩa block đổi → dựng lại).
+                sb.Append('D').Append(door.Name).Append(door.Mirror ? 'm' : 'n').Append(door.Source.Id).Append(DoorContentHash(door)).Append(';');
+                Append(sb, door.Position - o);
+            }
+
             sb.Append('S').Append(Round(view.Scale));
+            return DeployFingerprint.Hash(sb.ToString());
+        }
+
+        /// <summary>Băm nội dung định nghĩa block cửa theo mẫu (so với định nghĩa đang có trong bản vẽ — giống thì dùng lại, khác thì vẽ lại).</summary>
+        public static string DoorContentHash(DeployDoorBlock door)
+        {
+            var sb = new StringBuilder();
+            sb.Append("dv4;"); // DV4: định nghĩa block cửa vẽ trước đó dựng lại MỘT lần để ghi thông tin đọc ngược BEDIT
+            if (door.Dynamic is TPArch.Core.Walls.DoorSampleDynamic dynamic)
+            {
+                // Block động (DV4): block + tư thế + tham số đã đặt — đổi cỡ cửa / tham số → dựng lại.
+                sb.Append('Y').Append(dynamic.Block).Append(Round(dynamic.Rotation)).Append(Round(dynamic.ScaleX)).Append(Round(dynamic.ScaleY)).Append(';');
+                foreach (TPArch.Core.Walls.DoorDynamicValue value in dynamic.Values)
+                {
+                    sb.Append(value.Name).Append('=').Append(value.Value).Append(';');
+                }
+            }
+
+            foreach (DeployPolyline polyline in door.Polylines)
+            {
+                sb.Append('P').Append(polyline.Kind).Append(polyline.Closed ? 'C' : 'O').Append(polyline.Role).Append(';');
+                foreach (Vector2 p in polyline.Points)
+                {
+                    Append(sb, p);
+                }
+
+                foreach (double bulge in polyline.Bulges)
+                {
+                    sb.Append(Round(bulge)).Append(',');
+                }
+            }
+
+            foreach (DeployHatch hatch in door.Hatches)
+            {
+                sb.Append('H').Append(hatch.Pattern).Append(hatch.MaterialId).Append(Round(hatch.PaperSpacing)).Append(Round(hatch.Scale)).Append(Round(hatch.Angle)).Append(hatch.FixedScale ? 'F' : 'D');
+                foreach (List<Vector2> loop in hatch.Loops)
+                {
+                    foreach (Vector2 p in loop)
+                    {
+                        Append(sb, p);
+                    }
+
+                    sb.Append('|');
+                }
+            }
+
             return DeployFingerprint.Hash(sb.ToString());
         }
 

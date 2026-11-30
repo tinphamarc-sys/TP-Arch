@@ -576,6 +576,7 @@ namespace TPArch.Module.Walls.Services
             {
                 hatch.PatternScale = scale > 0 ? scale : 1;
                 hatch.SetHatchPattern(HatchPatternCatalog.TypeOf(material.Hatch), material.Hatch);
+                hatch.PatternAngle = material.HatchAngleRadians; // SAU SetHatchPattern (đặt trước = mất hatch — pitfalls 25/11)
                 hatch.Associative = true; // đối tác kéo grip polyline → hatch chạy theo (người dùng chốt 10/11)
                 for (int i = 0; i < loopIds.Count; i++)
                 {

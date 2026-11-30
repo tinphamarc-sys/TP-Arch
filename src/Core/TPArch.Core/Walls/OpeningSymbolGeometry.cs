@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TPArch.Core.Geometry;
 using TPArch.Core.Settings;
 
@@ -101,6 +102,13 @@ namespace TPArch.Core.Walls
             Vector2 P(double t, double offset) => frame.PointAt(segment, t, offset);
             void Line(double ta, double oa, double tb, double ob) => result.Lines.Add(new Segment2(P(ta, oa), P(tb, ob)));
 
+            // Mẫu MẶT BẰNG người dùng chọn (spec walls/door-views.md): thay ký hiệu tham số + block tự vẽ; giãn theo ô cửa, khung đặt như block tự vẽ (PlaceBlock).
+            if (symbol != DoorSymbol.Hole && style.Sample(DoorViewKind.Plan) is DoorSample sample && sample.Width > 1)
+            {
+                AddSample(result, frame, segment, t0, t1, leftFace, rightFace, opening, style, sample);
+                return result;
+            }
+
             // Khuôn cửa ở hai má (bỏ qua nếu khuôn chiếm quá 40% ô cửa hoặc là lỗ thủng).
             double fw = symbol == DoorSymbol.Hole || style.FrameWidth * 2 > (t1 - t0) * 0.8 ? 0 : style.FrameWidth;
             if (fw > 0)
@@ -171,6 +179,42 @@ namespace TPArch.Core.Walls
             }
 
             return result;
+        }
+
+        /// <summary>Nét mẫu mặt bằng (đã giãn, vị trí trong tường theo mẫu) đưa về toạ độ bản vẽ: đoạn thẳng → Lines, cạnh cong → Arcs (ngược chiều kim đồng hồ). Hatch không vẽ ở ký hiệu.</summary>
+        private static void AddSample(OpeningSymbol result, WallPathFrame frame, int segment, double t0, double t1, double leftFace, double rightFace, WallOpening opening,
+            OpeningStyle style, DoorSample sample)
+        {
+            bool hingeAtStart = opening.Hinge != OpeningHinge.End;
+            bool toLeft = opening.Swing != OpeningSwing.Right;
+            var place = new DoorPlanFrame(frame.PointAt(segment, hingeAtStart ? t0 : t1, toLeft ? leftFace : rightFace), frame.Direction(segment) * (hingeAtStart ? 1 : -1),
+                frame.Normal(segment) * (toLeft ? 1 : -1), t1 - t0, leftFace - rightFace);
+            double flip = place.Mirrored ? -1 : 1;
+            foreach (DoorSampleShape shape in DoorSamples.PlanShapes(sample, place, style.DepthPlacement).Where(x => !x.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count;
+                    for (int i = 0; i + 1 < n || (shape.Closed && i < n && n > 2); i++)
+                    {
+                        Vector2 a = place.Map(loop[i].Point);
+                        Vector2 b = place.Map(loop[(i + 1) % n].Point);
+                        if (a.DistanceTo(b) < Tolerance.Length)
+                        {
+                            continue;
+                        }
+
+                        if (DoorSamples.ArcOf(a, b, loop[i].Bulge * flip) is Curve2 arc)
+                        {
+                            result.Arcs.Add(new ArcData(arc.Center, arc.Radius, arc.StartAngle, arc.StartAngle + arc.Sweep));
+                        }
+                        else
+                        {
+                            result.Lines.Add(new Segment2(a, b));
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>Vị trí chèn block theo quy ước (xem <see cref="BlockPlacement"/>).</summary>

@@ -45,6 +45,13 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "hatchSpacing", Order = 6)]
         public double HatchSpacing { get; set; } = Hatching.HatchDensity.DefaultPaperSpacing;
 
+        /// <summary>Góc xoay mẫu hatch (độ) — vd. kính / gương AR-RROOF xoay 45° (người dùng 30/11). 0 = như mẫu.</summary>
+        [DataMember(Name = "hatchAngle", Order = 7, EmitDefaultValue = false)]
+        public double HatchAngle { get; set; }
+
+        /// <summary>Góc hatch theo radian (vẽ AutoCAD).</summary>
+        public double HatchAngleRadians => HatchAngle * System.Math.PI / 180;
+
         public bool HasHatch => !string.IsNullOrWhiteSpace(Hatch);
 
         [OnDeserializing]

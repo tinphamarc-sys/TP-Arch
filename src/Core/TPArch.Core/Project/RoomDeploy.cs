@@ -246,7 +246,8 @@ namespace TPArch.Core.Project
         [DataMember(Name = "showTitles", Order = 10)]
         public bool ShowTitles { get; set; }
 
-        [DataMember(Name = "showOpeningCodes", Order = 11)]
+        /// <summary>Mã cửa trên mặt cắt. Mặc định TẮT (người dùng 30/11: cửa chưa gán đúng model) — tên trường đổi từ "showOpeningCodes" để bộ cũ cũng tắt.</summary>
+        [DataMember(Name = "doorCodes", Order = 11)]
         public bool ShowOpeningCodes { get; set; }
 
         /// <summary>Kịch bản bản vẽ (TK4) — mỗi kịch bản thêm một mặt bằng phòng.</summary>
@@ -563,7 +564,6 @@ namespace TPArch.Core.Project
             ShowDims = true;
             ShowLevels = true;
             ShowTitles = true;
-            ShowOpeningCodes = true;
             PlanTemplateIds = new List<string>();
             SheetHandle = 0;
             Preset = string.Empty;

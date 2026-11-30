@@ -232,6 +232,24 @@ namespace TPArch.Core.Project
         [DataMember(Name = "lintelBottom", Order = 7, EmitDefaultValue = false)]
         public bool? LintelBottom { get; set; }
 
+        /// <summary>Mẫu 3 mặt của cửa (spec walls/door-views.md); null = chưa chọn mẫu (hình mặc định).</summary>
+        [DataMember(Name = "style", Order = 8, EmitDefaultValue = false)]
+        public Walls.OpeningStyle? Style { get; set; }
+
+        /// <summary>
+        /// Mã theo bề rộng (người dùng 30/11: "cửa cùng model nhưng khác kích thước thì phải phân biệt mã ra … 800 và 900 thì phải tách 2 mã khác nhau d1 và d2"): cùng mẫu block,
+        /// mỗi bề rộng (làm tròn — <see cref="TPArch.Core.Walls.DoorSamples.RoundWidth"/>) một mã. Rỗng = mọi ô dùng <see cref="Code"/>.
+        /// </summary>
+        [DataMember(Name = "sizes", Order = 9, EmitDefaultValue = false)]
+        public List<PartnerSizeCode>? Sizes { get; set; }
+
+        /// <summary>Mã của ô rộng <paramref name="width"/>; chưa có mã theo cỡ → <see cref="Code"/>.</summary>
+        public string CodeFor(double width)
+        {
+            double w = TPArch.Core.Walls.DoorSamples.RoundWidth(width);
+            return (Sizes ?? new List<PartnerSizeCode>()).FirstOrDefault(s => Math.Abs(s.Width - w) < 0.5)?.Code ?? Code;
+        }
+
         public bool IsWindow => string.Equals(Kind, Window, StringComparison.Ordinal);
 
         /// <summary>Số mặc định theo loại: cửa đi cao 2200 bậu 0; cửa sổ cao 1400 bậu 900.</summary>
@@ -264,7 +282,68 @@ namespace TPArch.Core.Project
         /// <summary>Mã kế tiếp xét MỌI mã của bản vẽ: mẫu block + ô cửa tự thêm, trừ <paramref name="except"/> (chính ô đang đổi loại).</summary>
         public static string NextCode(PartnerBaseSettings settings, string kind, object? except = null) =>
             NextCode(settings.OpeningTypes.Where(t => !ReferenceEquals(t, except)).Select(t => t.Code)
+                .Concat(settings.OpeningTypes.SelectMany(t => t.Sizes ?? new List<PartnerSizeCode>()).Select(s => s.Code))
                 .Concat(settings.ManualOpenings.Where(m => !ReferenceEquals(m, except)).Select(m => m.Code)), kind);
+    }
+
+    /// <summary>Một bề rộng của mẫu cửa đối tác và mã của nó (D1, D2…).</summary>
+    [DataContract]
+    public sealed class PartnerSizeCode
+    {
+        [DataMember(Name = "width", Order = 1)]
+        public double Width { get; set; }
+
+        [DataMember(Name = "code", Order = 2)]
+        public string Code { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Tách mã cửa đối tác theo bề rộng (người dùng 30/11): mẫu block có ô nhiều bề rộng → bề rộng nhiều ô nhất (bằng nhau → nhỏ hơn) giữ mã của mẫu, bề rộng khác lấy mã kế tiếp
+    /// (D2, D3… / S2…). Mã đã cấp giữ nguyên; chỉ cấp cho bề rộng mới. Thuần — test <c>PartnerRoomsTests</c>.
+    /// </summary>
+    public static class PartnerOpeningCodes
+    {
+        /// <summary>Cấp mã cho bề rộng chưa có mã; true = có thêm.</summary>
+        public static bool Assign(PartnerBaseSettings settings, IEnumerable<(string Block, double Width)> openings)
+        {
+            if (settings is null)
+            {
+                return false;
+            }
+
+            bool changed = false;
+            List<(string Block, double Width)> list = (openings ?? Enumerable.Empty<(string, double)>()).Where(o => o.Width > 1)
+                .Select(o => (o.Block, TPArch.Core.Walls.DoorSamples.RoundWidth(o.Width))).ToList();
+            foreach (PartnerOpeningType type in settings.OpeningTypes.Where(t => t.Kind != PartnerOpeningType.Skip && t.Code.Length > 0))
+            {
+                List<(double Width, int Count)> widths = list.Where(o => string.Equals(o.Block, type.Block, StringComparison.OrdinalIgnoreCase))
+                    .GroupBy(o => o.Width).Select(g => (g.Key, g.Count())).OrderByDescending(g => g.Item2).ThenBy(g => g.Key).ToList();
+                if (widths.Count == 0)
+                {
+                    continue;
+                }
+
+                type.Sizes ??= new List<PartnerSizeCode>();
+                if (type.Sizes.Count == 0)
+                {
+                    type.Sizes.Add(new PartnerSizeCode { Width = widths[0].Width, Code = type.Code });
+                    changed = true;
+                }
+
+                foreach ((double width, int _) in widths.OrderBy(w => w.Width))
+                {
+                    if (type.Sizes.Any(s => Math.Abs(s.Width - width) < 0.5))
+                    {
+                        continue;
+                    }
+
+                    type.Sizes.Add(new PartnerSizeCode { Width = width, Code = PartnerOpeningType.NextCode(settings, type.Kind) });
+                    changed = true;
+                }
+            }
+
+            return changed;
+        }
     }
 
     /// <summary>Sửa riêng MỘT ô cửa (mini panel "Riêng"): khóa = vị trí giữa khe (toạ độ thật, làm tròn 10 mm — <see cref="PartnerRooms.OpeningKey"/>).</summary>
@@ -288,6 +367,10 @@ namespace TPArch.Core.Project
 
         [DataMember(Name = "lintelBottom", Order = 6, EmitDefaultValue = false)]
         public bool? LintelBottom { get; set; }
+
+        /// <summary>Mẫu 3 mặt của cửa (spec walls/door-views.md); null = chưa chọn mẫu (hình mặc định).</summary>
+        [DataMember(Name = "style", Order = 7, EmitDefaultValue = false)]
+        public Walls.OpeningStyle? Style { get; set; }
     }
 
     /// <summary>Ô cửa bấm 2 mép (toạ độ thật, trên mặt trong tường): loại / cao / bậu / mã riêng.</summary>
@@ -324,6 +407,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "lintelBottom", Order = 10, EmitDefaultValue = false)]
         public bool? LintelBottom { get; set; }
 
+        /// <summary>Mẫu 3 mặt của cửa (spec walls/door-views.md); null = chưa chọn mẫu (hình mặc định).</summary>
+        [DataMember(Name = "style", Order = 11, EmitDefaultValue = false)]
+        public Walls.OpeningStyle? Style { get; set; }
+
         public Segment2 Gap => new Segment2(new Vector2(Ax, Ay), new Vector2(Bx, By));
     }
 
@@ -343,6 +430,20 @@ namespace TPArch.Core.Project
         public bool? LintelTop { get; set; }
 
         public bool? LintelBottom { get; set; }
+
+        /// <summary>Mặt cửa (<see cref="Walls.DoorViewKind"/>) đặt mẫu <see cref="Sample"/> (null = bỏ mẫu mặt đó).</summary>
+        public string? SampleView { get; set; }
+
+        public Walls.DoorSample? Sample { get; set; }
+
+        /// <summary>Mẫu thư viện chọn trên panel: thay mọi mặt mẫu + vị trí trong tường bằng của mẫu này.</summary>
+        public Walls.OpeningStyle? LibraryStyle { get; set; }
+
+        /// <summary>Xoay / lật mẫu đang có của mặt <see cref="SampleView"/> (<see cref="Walls.DoorSampleTransform"/>) thay cho <see cref="Sample"/>.</summary>
+        public string? SampleTransform { get; set; }
+
+        /// <summary>Vị trí mẫu trong bề dày tường (<see cref="Walls.DoorDepthPlacement"/>).</summary>
+        public string? DepthPlacement { get; set; }
     }
 
     /// <summary>Trạng thái một ô cửa nền đối tác cho mini panel.</summary>
@@ -366,6 +467,9 @@ namespace TPArch.Core.Project
         public bool LintelTop { get; set; } = true;
 
         public bool LintelBottom { get; set; }
+
+        /// <summary>Mẫu 3 mặt đang dùng (bản chép) — ảnh xem trước trên panel.</summary>
+        public Walls.OpeningStyle Style { get; set; } = new Walls.OpeningStyle();
     }
 
     /// <summary>
@@ -374,20 +478,65 @@ namespace TPArch.Core.Project
     /// </summary>
     public static class PartnerOpeningEdits
     {
-        public static PartnerOpeningState Current(PartnerBaseSettings settings, string key, string block)
+        public static PartnerOpeningState Current(PartnerBaseSettings settings, string key, string block, double width = 0)
         {
             if (Manual(settings, block) is PartnerManualOpening hand)
             {
-                return Lintels(new PartnerOpeningState { Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Manual = true, Code = hand.Code }, hand.LintelTop, hand.LintelBottom);
+                return Lintels(new PartnerOpeningState { Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Manual = true, Code = hand.Code, Style = Copy(hand.Style) }, hand.LintelTop, hand.LintelBottom);
             }
 
             PartnerOpeningType type = Type(settings, block) ?? new PartnerOpeningType { Block = block };
             if (settings.OpeningOverrides.FirstOrDefault(o => o.Key == key) is PartnerOpeningOverride own)
             {
-                return Lintels(new PartnerOpeningState { Kind = own.Kind, Height = own.Height, Sill = own.Sill, Own = true, Code = type.Code }, own.LintelTop, own.LintelBottom);
+                return Lintels(new PartnerOpeningState { Kind = own.Kind, Height = own.Height, Sill = own.Sill, Own = true, Code = type.CodeFor(width), Style = Copy(own.Style ?? type.Style) }, own.LintelTop, own.LintelBottom);
             }
 
-            return Lintels(new PartnerOpeningState { Kind = type.Kind, Height = type.Height, Sill = type.Sill, Code = type.Code }, type.LintelTop, type.LintelBottom);
+            return Lintels(new PartnerOpeningState { Kind = type.Kind, Height = type.Height, Sill = type.Sill, Code = type.CodeFor(width), Style = Copy(type.Style) }, type.LintelTop, type.LintelBottom);
+        }
+
+        private static Walls.OpeningStyle Copy(Walls.OpeningStyle? style) => style?.Clone() ?? new Walls.OpeningStyle();
+
+        /// <summary>Đặt / bỏ mẫu một mặt + vị trí trong tường (spec door-views.md); kiểu không còn mẫu và vị trí mặc định → null (JSON gọn). true = có đổi.</summary>
+        private static bool SetStyle(Walls.OpeningStyle? current, PartnerOpeningPatch patch, out Walls.OpeningStyle? result)
+        {
+            result = current;
+            if (patch.SampleView is null && patch.DepthPlacement is null && patch.LibraryStyle is null)
+            {
+                return false;
+            }
+
+            Walls.OpeningStyle style = current?.Clone() ?? new Walls.OpeningStyle();
+            string before = Persistence.JsonCodec.Serialize(style);
+            if (patch.LibraryStyle != null)
+            {
+                style.Samples = patch.LibraryStyle.Clone().Samples; // mẫu thư viện: đủ 3 mặt + vị trí trong tường
+                style.DepthPlacement = patch.LibraryStyle.DepthPlacement;
+            }
+            else if (patch.SampleView != null && patch.SampleTransform != null)
+            {
+                if (style.Sample(patch.SampleView) is Walls.DoorSample existing)
+                {
+                    style.SetSample(patch.SampleView, TPArch.Core.Walls.DoorSamples.Transformed(existing, patch.SampleTransform));
+                }
+            }
+            else if (patch.SampleView != null)
+            {
+                style.SetSample(patch.SampleView, patch.Sample);
+            }
+
+            if (patch.DepthPlacement != null)
+            {
+                style.DepthPlacement = Walls.DoorDepthPlacement.Normalize(patch.DepthPlacement);
+            }
+
+            style.Normalize();
+            if (Persistence.JsonCodec.Serialize(style) == before)
+            {
+                return false;
+            }
+
+            result = style.Samples.Count == 0 && style.DepthPlacement == Walls.DoorDepthPlacement.Open ? null : style;
+            return true;
         }
 
         /// <summary>Đà trên / dưới đang có: nút đã bấm, không thì mặc định theo loại (cửa sổ có đà dưới).</summary>
@@ -430,7 +579,7 @@ namespace TPArch.Core.Project
             bool changed = false;
             if (patch.Own == true && own is null)
             {
-                own = new PartnerOpeningOverride { Key = key, Kind = type.Kind, Height = type.Height, Sill = type.Sill, LintelTop = type.LintelTop, LintelBottom = type.LintelBottom };
+                own = new PartnerOpeningOverride { Key = key, Kind = type.Kind, Height = type.Height, Sill = type.Sill, LintelTop = type.LintelTop, LintelBottom = type.LintelBottom, Style = type.Style?.Clone() };
                 settings.OpeningOverrides.Add(own);
                 changed = true;
             }
@@ -490,25 +639,33 @@ namespace TPArch.Core.Project
                 changed = true;
             }
 
+            if (SetStyle(target.Style, patch, out Walls.OpeningStyle? style))
+            {
+                target.Style = style;
+                changed = true;
+            }
+
             return changed;
         }
 
         private static bool Set(PartnerOpeningType target, PartnerOpeningPatch patch)
         {
-            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill, LintelTop = target.LintelTop, LintelBottom = target.LintelBottom };
+            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill, LintelTop = target.LintelTop, LintelBottom = target.LintelBottom, Style = target.Style };
             bool changed = Set(temp, patch);
             target.Kind = temp.Kind;
             target.Height = temp.Height;
             target.Sill = temp.Sill;
             target.LintelTop = temp.LintelTop;
             target.LintelBottom = temp.LintelBottom;
+            target.Style = temp.Style;
             return changed;
         }
 
         private static bool Set(PartnerManualOpening target, PartnerOpeningPatch patch, PartnerBaseSettings settings)
         {
-            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill, LintelTop = target.LintelTop, LintelBottom = target.LintelBottom };
+            var temp = new PartnerOpeningOverride { Kind = target.Kind, Height = target.Height, Sill = target.Sill, LintelTop = target.LintelTop, LintelBottom = target.LintelBottom, Style = target.Style };
             bool changed = Set(temp, patch);
+            target.Style = temp.Style;
             if (temp.Kind != target.Kind && !Prefixed(target.Code, temp.Kind))
             {
                 target.Code = PartnerOpeningType.NextCode(settings, temp.Kind, target);
@@ -742,6 +899,35 @@ namespace TPArch.Core.Project
 
             return gaps;
         }
+
+        /// <summary>
+        /// Bề rộng từng ô cửa theo mẫu block trên cả nền (một số cho mỗi bản chèn — khe dài nhất của nó; khe tự khép chỉ khi một block phủ) — để tách mã theo cỡ
+        /// (<see cref="PartnerOpeningCodes.Assign"/>).
+        /// </summary>
+        public static List<(string Block, double Width)> OpeningWidths(PartnerOutline outline)
+        {
+            var result = new List<(string Block, double Width)>();
+            if (outline is null)
+            {
+                return result;
+            }
+
+            foreach (IGrouping<PartnerOpening, (Segment2 Gap, PartnerOpening Opening)> group in OpeningGaps(outline.Walls, outline.Openings).GroupBy(g => g.Opening))
+            {
+                result.Add((group.Key.Block, group.Max(g => g.Gap.Length)));
+            }
+
+            foreach (PartnerAutoGap auto in AutoGaps(outline).Where(g => g.Block != null && g.Covering.Count <= 1))
+            {
+                result.Add((auto.Block!.Block, auto.Gap.Length));
+            }
+
+            return result;
+        }
+
+        /// <summary>Khóa CHUNG của một bản chèn cửa (nhiều khe — hai mặt tường): khóa nhỏ nhất theo thứ tự chữ.</summary>
+        public static string CanonicalKey(IEnumerable<Segment2> gaps) =>
+            (gaps ?? Enumerable.Empty<Segment2>()).Select(OpeningKey).OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault() ?? string.Empty;
 
         /// <summary>Khóa vị trí một ô cửa: giữa khe, toạ độ thật làm tròn 10 mm ("x;y") — dùng cho sửa riêng (<see cref="PartnerOpeningOverride"/>) và mã ô cửa.</summary>
         public static string OpeningKey(Segment2 gap)
@@ -979,8 +1165,27 @@ namespace TPArch.Core.Project
         /// Mã ô cửa trên hình triển khai: "nen:o:&lt;khóa&gt;;&lt;mẫu block&gt;" (tên block AutoCAD không chứa ";"); ô bấm 2 mép chỉ "nen:o:&lt;khóa&gt;". Bấm cửa → mini panel đọc
         /// lại khóa + mẫu (<see cref="TryParseOpeningId"/>).
         /// </summary>
-        public static string OpeningId(string key, string? block) =>
-            OpeningIdPrefix + key + (string.IsNullOrEmpty(block) || block!.StartsWith(ManualPrefix, StringComparison.Ordinal) ? string.Empty : ";" + block);
+        public static string OpeningId(string key, string? block, double width = 0) =>
+            OpeningIdPrefix + key + (string.IsNullOrEmpty(block) || block!.StartsWith(ManualPrefix, StringComparison.Ordinal) ? string.Empty : ";" + block)
+            + (width > 1 ? WidthMark + Math.Round(TPArch.Core.Walls.DoorSamples.RoundWidth(width)).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
+
+        /// <summary>Dấu bề rộng cuối mã ô cửa ("|900" — tên block AutoCAD không chứa "|"): panel biết mã theo cỡ (D1 / D2).</summary>
+        public const string WidthMark = "|";
+
+        /// <summary>Như <see cref="TryParseOpeningId(string?, PartnerBaseSettings?, out string, out string)"/>, kèm bề rộng (0 = mã cũ không có).</summary>
+        public static bool TryParseOpeningId(string? id, PartnerBaseSettings? settings, out string key, out string block, out double width)
+        {
+            width = 0;
+            string? plain = id;
+            int mark = id?.LastIndexOf(WidthMark, StringComparison.Ordinal) ?? -1;
+            if (id != null && mark > 0 && double.TryParse(id.Substring(mark + 1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double w))
+            {
+                width = w;
+                plain = id.Substring(0, mark);
+            }
+
+            return TryParseOpeningId(plain, settings, out key, out block);
+        }
 
         /// <summary>Tách mã ô cửa nền đối tác → khóa vị trí + mẫu block (ô bấm 2 mép → mẫu "tay:&lt;số&gt;" theo khóa trong <paramref name="settings"/>). Sai dạng → false.</summary>
         public static bool TryParseOpeningId(string? id, PartnerBaseSettings? settings, out string key, out string block)
@@ -992,7 +1197,8 @@ namespace TPArch.Core.Project
                 return false;
             }
 
-            string rest = id.Substring(OpeningIdPrefix.Length);
+            int widthMark = id.LastIndexOf(WidthMark, StringComparison.Ordinal);
+            string rest = id.Substring(OpeningIdPrefix.Length, (widthMark > 0 ? widthMark : id.Length) - OpeningIdPrefix.Length);
             string[] parts = rest.Split(new[] { ';' }, 3);
             if (parts.Length < 2 || parts[0].Length == 0 || parts[1].Length == 0)
             {
@@ -1047,6 +1253,9 @@ namespace TPArch.Core.Project
             // Khe tự khép có block vắt qua (cửa trên layer chưa chỉ — 28/11): cửa theo mẫu block đó, hỏi một lần như ô cửa thường.
             gaps.AddRange(AutoGaps(outline).Where(x => x.Block != null).Select(x => (x.Gap, x.Block!)));
 
+            // Khóa ô cửa CHUNG cho mọi khe của một bản chèn (hai mặt tường): mặt bằng phòng (bấm cửa trong block nền) và mặt cắt dùng cùng mã (30/11).
+            Dictionary<PartnerOpening, List<string>> keysOf = gaps.GroupBy(x => x.Opening)
+                .ToDictionary(g => g.Key, g => g.Select(x => OpeningKey(x.Gap)).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList());
             var taken = new List<(Wall Host, double From, double To)>();
             foreach ((Segment2 gap, PartnerOpening source) in gaps)
             {
@@ -1101,7 +1310,7 @@ namespace TPArch.Core.Project
 
                 taken.Add((owner, spanFrom, spanTo));
                 PartnerOpeningType? type = manual.TryGetValue(source, out PartnerManualOpening? hand)
-                    ? new PartnerOpeningType { Block = source.Block, Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Code = hand.Code, LintelTop = hand.LintelTop, LintelBottom = hand.LintelBottom }
+                    ? new PartnerOpeningType { Block = source.Block, Kind = hand.Kind, Height = hand.Height, Sill = hand.Sill, Code = hand.Code, LintelTop = hand.LintelTop, LintelBottom = hand.LintelBottom, Style = hand.Style }
                     : (types ?? Array.Empty<PartnerOpeningType>()).FirstOrDefault(x => string.Equals(x.Block, source.Block, StringComparison.OrdinalIgnoreCase));
                 if (type is null)
                 {
@@ -1113,17 +1322,20 @@ namespace TPArch.Core.Project
                     type = new PartnerOpeningType { Block = source.Block, Kind = PartnerOpeningType.Door };
                 }
 
-                string key = OpeningKey(gap);
+                List<string> siblings = keysOf.TryGetValue(source, out List<string>? all) ? all : new List<string> { OpeningKey(gap) };
+                string key = siblings[0];
                 string kind = type.Kind;
                 double height = type.Height, sill = type.Sill;
                 bool? lintelTop = type.LintelTop, lintelBottom = type.LintelBottom;
-                if (overrides?.FirstOrDefault(o => o.Key == key) is PartnerOpeningOverride own)
+                Walls.OpeningStyle? style = type.Style;
+                if ((overrides?.FirstOrDefault(o => o.Key == key) ?? overrides?.FirstOrDefault(o => siblings.Contains(o.Key))) is PartnerOpeningOverride own)
                 {
                     kind = own.Kind; // sửa riêng ô này (mini panel "Riêng")
                     height = own.Height;
                     sill = own.Sill;
                     lintelTop = own.LintelTop;
                     lintelBottom = own.LintelBottom;
+                    style = own.Style ?? type.Style; // ô Riêng tạo trước khi có mẫu → theo mẫu của kiểu
                 }
 
                 if (kind == PartnerOpeningType.Skip)
@@ -1134,9 +1346,9 @@ namespace TPArch.Core.Project
                 bool window = kind == PartnerOpeningType.Window;
                 host.Openings.Add(new WallOpening
                 {
-                    Id = OpeningId(key, source.Block),
+                    Id = OpeningId(key, source.Block, hostTo - hostFrom),
                     TypeId = source.Block, // mẫu — mini panel cửa đọc lại (Đồng bộ = sửa mẫu)
-                    Name = type.Code,
+                    Name = type.CodeFor(hostTo - hostFrom), // khác bề rộng → khác mã (30/11)
                     DoorTypeId = window ? "window" : string.Empty,
                     Symbol = window ? Settings.DoorSymbol.Window : Settings.DoorSymbol.Door1,
                     Station = (hostFrom + hostTo) / 2,
@@ -1145,6 +1357,7 @@ namespace TPArch.Core.Project
                     SillHeight = sill,
                     LintelTop = lintelTop,
                     LintelBottom = lintelBottom,
+                    Style = style?.Clone() ?? new Walls.OpeningStyle(), // mẫu 3 mặt (door-views.md) — mặt cắt / mặt đứng vẽ block mẫu
                 });
                 placed++;
             }

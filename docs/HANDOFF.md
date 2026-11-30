@@ -3,6 +3,14 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (30/11, sáng):** nhánh `claude/ve-net-tran`, 4 ảnh + yêu cầu tốc độ (AGENTS.md mục 33 mới): sửa lag gốc (✓ 14,5 s → 0,75 s), chỉ vẽ lại chỗ đổi, lỗi nét trong trần,
+dim trên theo trần, cửa mặt đứng chỉ biên dạng, layer trần cùng màu — code + AI thử, chờ thử F 1183–1189. **Khe LED = máng hắt** (người dùng chốt: vẽ chữ nhật từ mép gờ tới tường; nét hở = mép gờ) — code + AI thử, chờ thử F 1190–1193.
+**Cửa 3 mặt + chọn mẫu trên bản vẽ**: grill-me xong 9 câu (30/11) → spec `docs/specs/walls/door-views.md` (người dùng duyệt). **DV1 Core xong**; **DV2 + DV3 cho cửa NỀN ĐỐI TÁC (mặt đứng / mặt cắt)** — code + AI thử, chờ thử F 1194–1199. **Mẫu mặt bằng** (nền đối tác: thay cửa trong bản chép block nền; cửa tool vẽ: ký hiệu theo mẫu) + **ô mẫu cho cửa tool vẽ** (`TPA_OPENING_SAMPLE`) — code, AI thử phần nền đối tác, chờ thử F 1200–1203. **Ảnh thử 30/11** (ô xem trước, giữ khung giữa, hatch giữ mẫu, mã theo cỡ D1 / D2, bấm cửa trên mặt bằng, BỎ nét sáng cam toàn tool) — code + AI thử, chờ thử F 1204–1209. **Lượt tối 30/11**: vật liệu Kính / gương (AR-RROOF 45°), tiêu đề panel = mã cam, xoay / lật mẫu, sửa mặt bằng cửa sổ, chữ nhắc theo con trỏ, **thư viện mẫu cửa** (Lưu / chọn trên panel) — code, chờ thử F 1210–1216. **DV4** (mẫu là block động — đổi tham số theo cỡ; sửa block cửa bằng BEDIT → đóng là tool đọc lại thành mẫu) — code + AI thử nền đối tác mặt đứng, chờ thử F 1217–1221; ảnh thử: mặc định quét nét thường, từ khóa "D Block động"; chữ nhắc con trỏ hết "?" và không bị ô nhắc AutoCAD che — chờ thử F 1222–1224. Còn: block động cho mặt bằng, ô sửa góc hatch ở ⚙.
+
+**29/11, tối:** PR #60 (nền đối tác + trần) đã merge. Nhánh `claude/ve-net-tran`: **"Vẽ trần" bằng PLINE** (nút tab Triển khai: Giật cấp / Khe rèm / Khe LED / ✓ Cập
+nhật; người dùng chốt 5 câu). Lượt 2 (4 ảnh): nút chỉ đặt layer (vẽ bằng lệnh CAD bất kỳ), không tự vẽ lại nét trần — ✓ sáng khi có đổi, giữ dim không đổi (hết lag), khe LED
+đúng rộng + dây LED, rộng khe rèm đổi khung vẽ tay — code + AI thử, chờ thử F 1174–1182. Phát hành v0.3.5 còn chờ kho Artifacts GitHub tính lại (người dùng bấm Run workflow sáng 30/11).
+
 **Mới nhất (27/11, lượt 5):** **triển khai phòng trên nền đối tác** — người dùng chốt 8 lựa chọn + duyệt chặng, spec `docs/specs/project/partner-base.md` (nhánh
 `claude/trien-khai-nen-doi-tac`, đặt trên `claude/truc-pline-ma-du-an` CHƯA merge). **N1 đã code** (dò phòng trên nét đối tác, bảng chiều cao, mặt bằng = block nền cắt theo
 phòng, tường ngầm) — build 2021 + 2025, 1515 test; AI đã TỰ THỬ trong AutoCAD 2021 trên bản chép file mẫu (script + in PNG, AutoCAD thử thu nhỏ / nửa phải màn hình —

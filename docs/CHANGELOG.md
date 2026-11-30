@@ -6,6 +6,17 @@
 
 ## Chưa phát hành
 
+- Mẫu cửa là block động (gõ D lúc quét mẫu): tool dùng chính block đó và đổi tham số Rộng / Cao theo từng cửa; mặc định vẫn quét nét như trước. Sửa block cửa bằng BEDIT rồi đóng → mọi cửa cùng mã đổi theo.
+- Vẽ trần: tab Triển khai có nút Giật cấp / Khe rèm / Khe LED chọn sẵn layer để vẽ bằng lệnh CAD bất kỳ (REC, PLINE, CIRCLE…); nút ✓ Cập nhật sáng khi có thay đổi.
+- Cập nhật mặt cắt nhanh hơn nhiều (giữ nguyên dim không đổi); sửa nét trần không còn tự vẽ lại. Ô rộng khe rèm đổi được khung vẽ tay.
+- Sửa lag nặng: ✓ Cập nhật trần từ khoảng 14 giây còn dưới 1 giây; vẽ lại chỉ đụng chỗ thay đổi; vẽ / dời nhiều nét không còn bị tool làm khựng.
+- Mặt cắt: hết nét chạy ngang trong trần; dim phía trên theo mép trần; cửa nhìn thấy chỉ còn khung ô, mã cửa mặc định tắt; layer khe rèm / khe LED cùng màu giật cấp.
+- Vật liệu mới Kính / gương (hatch AR-RROOF xoay 45°). Mini panel cửa: tiêu đề là mã cửa (chữ cam), nút xoay / lật từng mặt mẫu, lưu mẫu vào thư viện và chọn lại cho cửa khác; mẫu mặt bằng cửa sổ không còn bị phóng to / lệch; chữ nhắc hiện ngay cạnh con trỏ khi chọn mẫu.
+- Bỏ nét đứt cam khi chọn đối tượng (đỡ lag). Mẫu cửa: khung giữa / đố giữ đúng bề dày khi giãn, hatch giữ đúng mẫu + góc như bạn vẽ, cửa cùng mẫu khác bề rộng tách mã (D1, D2…), bấm cửa trên mặt bằng phòng mở mini panel cửa.
+- Mẫu mặt bằng của cửa: mặt bằng phòng triển khai vẽ cửa theo mẫu (nền đối tác — file gốc đối tác không đổi); cửa do tool vẽ cũng có 3 ô mẫu trên mini panel cửa, ký hiệu mặt bằng theo mẫu.
+- Cửa nền đối tác: mini panel cửa có 3 ô mẫu (mặt bằng / mặt đứng / mặt cắt) — bấm ô rồi quét nét mẫu trên bản vẽ, tool giãn đúng cỡ và vẽ thành block `<Mã>_CUA_<mã>_MD / MC` trên mặt cắt. Gõ `TPA_DOOR_SAMPLE` cũng được.
+- Khe LED mới: vẽ phần hở từ mép gờ tới tường (chữ nhật, hoặc chỉ một nét mép gờ); mặt cắt ra máng hắt có gờ và dây LED. Khe LED vẽ theo kiểu cũ cần vẽ lại.
+
 - Triển khai phòng trên file CAD của đối tác (chưa có dữ liệu TP-Arch): chỉ layer tường / cột / cửa một lần, bấm vào phòng là tool tự dò; mặt bằng phòng lấy nét của đối tác theo layer chuẩn của bạn, có dim, tag, khung tên.
 - Chữ của tool (tên hình, khung tên, ghi chú) hiện đúng tiếng Việt cả trên file đang dùng font VNI / .Vn; đường bao phòng có gờ cột không còn làm mất mặt bằng phòng.
 - Triển khai phòng trên file đối tác: cửa đi / cửa sổ tự nhận theo block cửa của đối tác (mỗi mẫu hỏi một lần: loại, cao, bậu) — mặt cắt có cửa, mặt bằng có mã cửa.

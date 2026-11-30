@@ -22,6 +22,12 @@ namespace TPArch.Cad.AutoCAD.Selection
     /// </summary>
     public static class SelectionGlow
     {
+        /// <summary>
+        /// TẮT (người dùng 30/11: "khi chọn vào các đối tượng do tool vẽ có nét đứt mờ màu cam làm cho tool bị lag, nên tôi muốn bỏ đi hết ở toàn bộ tool"): Focus / Refresh không làm
+        /// gì — module gọi vẫn an toàn, không đọc bản vẽ, không vẽ hình tạm. Host không khởi động PanelGlowWatcher.
+        /// </summary>
+        public static bool Enabled { get; } = false;
+
         private static readonly List<Entity> Items = new List<Entity>();
 
         private static Document? _focusDoc;
@@ -40,6 +46,11 @@ namespace TPArch.Cad.AutoCAD.Selection
         /// </summary>
         public static void Focus(Document doc, string owner, Func<Transaction, IEnumerable<(ObjectId Id, Matrix3d Transform)>> shapes)
         {
+            if (!Enabled)
+            {
+                return;
+            }
+
             _focusDoc = doc;
             _focusOwner = owner ?? string.Empty;
             _focus = shapes;
@@ -76,6 +87,11 @@ namespace TPArch.Cad.AutoCAD.Selection
         public static void Refresh(Document? doc, bool active)
         {
             Clear();
+            if (!Enabled)
+            {
+                return;
+            }
+
             if (doc is null || !active || !string.IsNullOrEmpty(doc.CommandInProgress))
             {
                 return;

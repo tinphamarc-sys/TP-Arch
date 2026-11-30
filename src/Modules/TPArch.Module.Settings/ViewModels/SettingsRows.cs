@@ -51,6 +51,7 @@ namespace TPArch.Module.Settings.ViewModels
             _hatch = source.Hatch;
             _hatchScale = source.HatchScale; // giữ nguyên làm dự phòng, không hiện
             _hatchSpacing = source.HatchSpacing;
+            _hatchAngle = source.HatchAngle; // giữ góc hatch (kính / gương 45°) khi sửa dòng khác
             _hatchMissing = !string.IsNullOrEmpty(_hatch) && !hatchPicker.IsAvailable(_hatch);
 
             // Bấm MỘT LẦN vào ô Hatch → bảng chọn mẫu có ảnh xem trước.
@@ -114,7 +115,9 @@ namespace TPArch.Module.Settings.ViewModels
             set => Set(ref _hatchSpacing, value);
         }
 
-        public MaterialDefinition ToModel() => new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing };
+        public MaterialDefinition ToModel() => new MaterialDefinition(Id, Name.Trim(), Code, Hatch, _hatchScale) { HatchSpacing = _hatchSpacing, HatchAngle = _hatchAngle };
+
+        private readonly double _hatchAngle;
     }
 
     /// <summary>Một dòng bảng "Danh sách loại cửa" (Tên | Ký hiệu | Kiểu ký hiệu vẽ).</summary>

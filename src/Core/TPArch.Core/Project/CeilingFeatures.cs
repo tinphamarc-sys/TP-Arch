@@ -47,7 +47,10 @@ namespace TPArch.Core.Project
         private void OnDeserializing(StreamingContext context) => Boundary = new List<RoomVertex>();
     }
 
-    /// <summary>Một khe LED âm trần (câu 3 loại 2): polyline tự do trên mặt bằng (đường tim khe), toạ độ như biên phòng.</summary>
+    /// <summary>
+    /// Một nét người dùng vẽ trên mặt bằng trần, toạ độ như biên phòng. Khe LED: hình kín (điểm đầu lặp ở cuối) = phần hở, nét hở = mép gờ (<see cref="CeilingRules.LedCoves"/>);
+    /// khe rèm vẽ tay: khung kín.
+    /// </summary>
     [DataContract]
     public sealed class CeilingLine
     {
@@ -74,10 +77,10 @@ namespace TPArch.Core.Project
 
     /// <summary>
     /// Luật trần nâng cao (spec deploy-components "Trần nâng cao" — người dùng chốt 5 câu 29/11): giật cấp (vùng đa giác, giữa cao rìa thấp, nhiều cấp lồng nhau, gờ hắt LED ở mép),
-    /// khe rèm (đoạn dọc mặt tường có cửa sổ, rộng 200 sâu 150), khe LED âm (polyline tự do, rộng 50 sâu 50). Dữ liệu lưu ở PHÒNG; mặt bằng vẽ polyline sửa được bằng lệnh CAD,
+    /// khe rèm (đoạn dọc mặt tường có cửa sổ, rộng 200 sâu 150), khe LED (phần hở vẽ tự do, máng 150 cao 200 — <see cref="LedCoves"/>). Dữ liệu lưu ở PHÒNG; mặt bằng vẽ polyline sửa được bằng lệnh CAD,
     /// mặt cắt cắt qua → profile mặt dưới trần (<see cref="Profile"/>). Thuần — test <c>CeilingRulesTests</c>.
     /// </summary>
-    public static class CeilingRules
+    public static partial class CeilingRules
     {
         public const double ZoneOffset = 600;
 
@@ -94,9 +97,10 @@ namespace TPArch.Core.Project
 
         public const double DefaultCurtainDepth = 150;
 
-        public const double DefaultLedWidth = 50;
+        /// <summary>Rộng máng khe LED (mép gờ → tấm đứng) và cao trần trong khe so với trần thấp.</summary>
+        public const double DefaultLedWidth = 150;
 
-        public const double DefaultLedDepth = 50;
+        public const double DefaultLedDepth = 200;
 
         /// <summary>Cửa sổ cách cạnh phòng tối đa (mm — trong bề dày tường) để khe rèm theo cạnh đó.</summary>
         public const double WindowReach = 600;
@@ -115,7 +119,7 @@ namespace TPArch.Core.Project
 
         /// <summary>Phòng có phần trần nâng cao nào không.</summary>
         public static bool HasFeatures(Room room) =>
-            room != null && ((room.CeilingZones?.Count ?? 0) > 0 || (room.CurtainRuns?.Count ?? 0) > 0 || (room.LedLines?.Count ?? 0) > 0);
+            room != null && ((room.CeilingZones?.Count ?? 0) > 0 || (room.CurtainRuns?.Count ?? 0) > 0 || (room.CurtainSlots?.Count ?? 0) > 0 || (room.LedLines?.Count ?? 0) > 0);
 
         /// <summary>
         /// Đa giác lùi vào trong: cạnh i (đa giác CCW) dời sang trái <paramref name="distance"/>(i), đỉnh = giao hai cạnh dời kề. null = co lại hết / lật cạnh (vùng quá hẹp).
@@ -226,8 +230,8 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Hốc trần (khe rèm + khe LED): đa giác + độ sâu lên trên mặt trần chỗ đó. Khe rèm = dải từ cạnh phòng vào trong mặt hoàn thiện + rộng khe; khe LED = dải rộng khe hai bên
-        /// đường tim.
+        /// Hốc trần khe rèm: đa giác + độ sâu lên trên mặt trần chỗ đó (dải từ cạnh phòng vào trong mặt hoàn thiện + rộng khe, hoặc khung vẽ tay). Khe LED tính riêng
+        /// (<see cref="LedCoves"/>).
         /// </summary>
         public static List<(List<Vector2> Polygon, double Depth)> Pockets(Room room, Func<int, double>? insets = null)
         {
@@ -253,23 +257,11 @@ namespace TPArch.Core.Project
                 }
             }
 
-            double half = LedWidth(room) / 2;
-            foreach (CeilingLine line in room.LedLines ?? new List<CeilingLine>())
+            foreach (CeilingLine slot in room.CurtainSlots ?? new List<CeilingLine>())
             {
-                IReadOnlyList<Vector2> points = line.Points;
-                for (int i = 0; i + 1 < points.Count; i++)
+                if (slot.Points.Count >= 3)
                 {
-                    var segment = new Segment2(points[i], points[i + 1]);
-                    if (segment.Length < 1)
-                    {
-                        continue;
-                    }
-
-                    Vector2 side = segment.Direction.PerpendicularLeft() * half;
-                    Vector2 along = segment.Direction * half; // nối liền ở điểm gãy
-                    Vector2 a = segment.Start - (i > 0 ? along : Vector2.Zero);
-                    Vector2 b = segment.End + (i + 2 < points.Count ? along : Vector2.Zero);
-                    result.Add((new List<Vector2> { a - side, b - side, b + side, a + side }, LedDepth(room)));
+                    result.Add((slot.Points.ToList(), CurtainDepth(room)));
                 }
             }
 
@@ -283,9 +275,25 @@ namespace TPArch.Core.Project
             return zone?.Raise ?? 0;
         }
 
+        /// <summary>Cao mặt dưới trần tại điểm: giật cấp + khe rèm; trong khe LED lấy cao của khe nếu cao hơn.</summary>
+        private static double RaiseAt(Room room, List<(List<Vector2> Polygon, double Depth)> pockets, List<LedCove> coves, Vector2 point)
+        {
+            double raise = ZoneRaiseAt(room, point) + pockets.Where(p => PolygonClip.Contains(p.Polygon, point)).Select(p => p.Depth).DefaultIfEmpty(0).Max();
+            double depth = LedDepth(room);
+            foreach (LedCove cove in coves)
+            {
+                if (PolygonClip.Contains(cove.Outer, point))
+                {
+                    raise = Math.Max(raise, cove.Base + depth);
+                }
+            }
+
+            return raise;
+        }
+
         /// <summary>
         /// Mặt dưới trần dọc một đường cắt (trạm s theo <paramref name="u"/> từ <paramref name="linePoint"/>, trong khoảng <paramref name="s0"/>…<paramref name="s1"/>): từng khoảng
-        /// liên tục cùng độ cao (so với cao trần phòng) = giật cấp tại đó + hốc khe rèm / LED sâu nhất. Phòng không có phần trần nâng cao → một khoảng 0.
+        /// liên tục cùng độ cao (so với cao trần phòng) = giật cấp tại đó + hốc khe rèm / khe LED. Phòng không có phần trần nâng cao → một khoảng 0.
         /// </summary>
         public static List<(double S0, double S1, double Raise)> Profile(Room room, Func<int, double>? insets, Vector2 linePoint, Vector2 u, double s0, double s1)
         {
@@ -296,7 +304,9 @@ namespace TPArch.Core.Project
             }
 
             List<(List<Vector2> Polygon, double Depth)> pockets = Pockets(room, insets);
-            var polygons = (room.CeilingZones ?? new List<CeilingZone>()).Select(z => z.Points.ToList()).Concat(pockets.Select(p => p.Polygon)).ToList();
+            List<LedCove> coves = LedCoves(room, insets);
+            var polygons = (room.CeilingZones ?? new List<CeilingZone>()).Select(z => z.Points.ToList())
+                .Concat(pockets.Select(p => p.Polygon)).Concat(coves.Select(c => c.Outer)).ToList();
             List<double> stations = Breaks(polygons, linePoint, u, s0, s1);
             for (int i = 0; i + 1 < stations.Count; i++)
             {
@@ -308,7 +318,7 @@ namespace TPArch.Core.Project
                 }
 
                 Vector2 mid = linePoint + (u * ((a + b) / 2));
-                double raise = ZoneRaiseAt(room, mid) + pockets.Where(p => PolygonClip.Contains(p.Polygon, mid)).Select(p => p.Depth).DefaultIfEmpty(0).Max();
+                double raise = RaiseAt(room, pockets, coves, mid);
                 if (result.Count > 0 && Math.Abs(result[result.Count - 1].Raise - raise) < 0.5 && Math.Abs(result[result.Count - 1].S1 - a) < 1e-6)
                 {
                     result[result.Count - 1] = (result[result.Count - 1].S0, b, result[result.Count - 1].Raise);
@@ -323,23 +333,32 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Gờ hắt LED trên đường cắt (câu 3 loại 1): vùng giật cấp CAO hơn phần bao nó + bật hắt → dải trong mép vùng rộng <see cref="CoveWidth"/> có tấm trần thấp (cao phần bao)
-        /// chạy vào dưới cấp cao, gờ đứng ở đầu trong. <c>LipS</c> = trạm đầu có gờ (NaN = đường cắt chỉ lướt dọc dải, không gờ).
+        /// Máng hắt LED trên đường cắt: dải có tấm trần thấp chạy vào dưới phần trần cao, gờ đứng ở đầu trong. Gồm (a) vùng giật cấp CAO hơn phần bao nó + bật hắt → dải trong mép
+        /// vùng rộng <see cref="CoveWidth"/> (câu 3 loại 1); (b) khe LED → dải giữa tấm đứng và mép gờ (<see cref="LedCoves"/>). <c>LipS</c> = trạm đầu có gờ (NaN = đường cắt chỉ
+        /// lướt dọc dải, không gờ).
         /// </summary>
-        public static List<(double S0, double S1, double Raise, double LipS)> Shelves(Room room, Vector2 linePoint, Vector2 u, double s0, double s1)
+        public static List<(double S0, double S1, double Raise, double LipS)> Shelves(Room room, Vector2 linePoint, Vector2 u, double s0, double s1, Func<int, double>? insets = null)
         {
             var result = new List<(double, double, double, double)>();
-            double width = CoveWidth(room);
-            foreach (CeilingZone zone in room?.CeilingZones ?? new List<CeilingZone>())
+            if (room is null)
             {
-                double parent = ParentRaise(room!, zone);
-                if (!zone.Cove || !(zone.Raise > parent + 0.5) || zone.Points.Count < 3)
-                {
-                    continue;
-                }
+                return result;
+            }
 
-                List<Vector2> outer = zone.Points.ToList();
-                List<Vector2>? inner = Inset(outer, width);
+            double width = CoveWidth(room);
+            var strips = new List<(List<Vector2> Outer, List<Vector2>? Inner, double Level)>();
+            foreach (CeilingZone zone in room.CeilingZones ?? new List<CeilingZone>())
+            {
+                double parent = ParentRaise(room, zone);
+                if (zone.Cove && zone.Raise > parent + 0.5 && zone.Points.Count >= 3)
+                {
+                    strips.Add((zone.Points.ToList(), Inset(zone.Points, width), parent));
+                }
+            }
+
+            strips.AddRange(LedCoves(room, insets).Select(c => (c.Outer, (List<Vector2>?)c.Opening, c.Base)));
+            foreach ((List<Vector2> outer, List<Vector2>? inner, double level) in strips)
+            {
                 List<(double, double)> outside = Spans(outer, linePoint, u, s0, s1);
                 List<(double, double)> core = inner is null ? new List<(double, double)>() : Spans(inner, linePoint, u, s0, s1);
                 foreach ((double a, double b) in Minus(outside, core))
@@ -350,7 +369,7 @@ namespace TPArch.Core.Project
                     }
 
                     double lip = core.Any(c => Math.Abs(c.Item1 - b) < 0.5) ? b : core.Any(c => Math.Abs(c.Item2 - a) < 0.5) ? a : double.NaN;
-                    result.Add((a, b, parent, lip));
+                    result.Add((a, b, level, lip));
                 }
             }
 
@@ -365,8 +384,9 @@ namespace TPArch.Core.Project
         {
             var result = new List<(double, double, double)>();
             List<(List<Vector2> Polygon, double Depth)> pockets = Pockets(room, insets);
-            double RaiseAt(Vector2 p) => ZoneRaiseAt(room, p) + pockets.Where(k => PolygonClip.Contains(k.Polygon, p)).Select(k => k.Depth).DefaultIfEmpty(0).Max();
-            var polygons = (room?.CeilingZones ?? new List<CeilingZone>()).Select(z => z.Points.ToList()).Concat(pockets.Select(p => p.Polygon));
+            List<LedCove> coves = LedCoves(room, insets);
+            double Level(Vector2 p) => RaiseAt(room!, pockets, coves, p);
+            var polygons = (room?.CeilingZones ?? new List<CeilingZone>()).Select(z => z.Points.ToList()).Concat(pockets.Select(p => p.Polygon)).Concat(coves.Select(c => c.Outer));
             foreach (List<Vector2> polygon in polygons)
             {
                 foreach (Segment2 edge in Polyline2.Segments(polygon, true))
@@ -385,22 +405,99 @@ namespace TPArch.Core.Project
 
                     Vector2 mid = edge.PointAt(0.5);
                     Vector2 side = edge.Direction.PerpendicularLeft() * 3;
-                    double one = RaiseAt(mid + side);
-                    double two = RaiseAt(mid - side);
+                    double one = Level(mid + side);
+                    double two = Level(mid - side);
                     if (Math.Abs(one - two) < 0.5)
                     {
                         continue;
                     }
 
                     result.Add((a, b, Math.Min(one, two)));
-                    if (RaiseAt(mid - (n * 3)) > RaiseAt(mid + (n * 3)) + 0.5)
+                    if (Level(mid - (n * 3)) > Level(mid + (n * 3)) + 0.5)
                     {
                         result.Add((a, b, Math.Max(one, two))); // mặt đứng quay về người nhìn: thấy cả mép trên
                     }
                 }
             }
 
-            return result.Distinct().ToList();
+            // Vùng vẽ bằng cung / đường tròn = nhiều dây cung ngắn → gộp các đoạn cùng cao nối nhau (không vẽ hàng loạt nét vụn chồng nhau).
+            var merged = new List<(double, double, double)>();
+            foreach (var level in result.GroupBy(r => Math.Round(r.Item3, 1)))
+            {
+                (double from, double to) = (double.NaN, double.NaN);
+                foreach ((double a, double b, double raise) in level.OrderBy(r => r.Item1))
+                {
+                    if (!double.IsNaN(from) && a <= to + 1)
+                    {
+                        to = Math.Max(to, b);
+                        continue;
+                    }
+
+                    if (!double.IsNaN(from))
+                    {
+                        merged.Add((from, to, level.Key));
+                    }
+
+                    (from, to) = (a, b);
+                }
+
+                if (!double.IsNaN(from))
+                {
+                    merged.Add((from, to, level.Key));
+                }
+            }
+
+            return merged;
+        }
+
+        /// <summary>Cạnh ngắn của khung khe vẽ tay HÌNH CHỮ NHẬT (rộng khe); null = không phải chữ nhật.</summary>
+        public static double? SlotWidth(CeilingLine slot)
+        {
+            List<Vector2> p = Polyline2.RemoveDuplicates(slot?.Points.ToList() ?? new List<Vector2>(), true);
+            if (p.Count != 4)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 a = p[(i + 1) % 4] - p[i];
+                Vector2 b = p[(i + 2) % 4] - p[(i + 1) % 4];
+                if (a.Length < 1 || b.Length < 1 || Math.Abs(a.Normalized().Dot(b.Normalized())) > 0.02)
+                {
+                    return null;
+                }
+            }
+
+            return Math.Min(p[0].DistanceTo(p[1]), p[1].DistanceTo(p[2]));
+        }
+
+        /// <summary>
+        /// Đổi rộng khung khe chữ nhật (ô Khe rèm của panel — người dùng 29/11 "không chỉnh được"): cạnh DÀI gần tường nhất đứng yên, cạnh dài đối diện dời cho đủ
+        /// <paramref name="width"/>. Không phải chữ nhật / đã đúng → false.
+        /// </summary>
+        public static bool ResizeSlot(CeilingLine slot, IReadOnlyList<Vector2> room, double width)
+        {
+            if (!(SlotWidth(slot) is double current) || !(width > 0) || Math.Abs(current - width) < 0.5)
+            {
+                return false;
+            }
+
+            List<Vector2> p = Polyline2.RemoveDuplicates(slot.Points.ToList(), true);
+            int longSide = p[0].DistanceTo(p[1]) >= p[1].DistanceTo(p[2]) ? 0 : 1; // cạnh dài: (longSide, longSide + 1) và cạnh đối (longSide + 2, longSide + 3)
+            List<Segment2> walls = Polyline2.Segments(FinishRuns.CounterClockwise(room), true);
+            double Gap(int i)
+            {
+                Vector2 mid = (p[i] + p[(i + 1) % 4]) / 2;
+                return walls.Count == 0 ? 0 : walls.Min(w => mid.DistanceTo(w.PointAt(Math.Max(0, Math.Min(1, w.ProjectParameter(mid))))));
+            }
+
+            int keep = Gap(longSide) <= Gap(longSide + 2) ? longSide : longSide + 2;
+            int a = keep % 4, b = (keep + 1) % 4, c = (keep + 2) % 4, d = (keep + 3) % 4;
+            p[c] = p[b] + ((p[c] - p[b]).Normalized() * width);
+            p[d] = p[a] + ((p[d] - p[a]).Normalized() * width);
+            slot.Vertices = p.Select(v => new RoomVertex(v.X, v.Y)).ToList();
+            return true;
         }
 
         /// <summary>Điểm đặt chữ cao trần của vùng (trong vùng, ngoài các vùng con).</summary>
@@ -411,10 +508,11 @@ namespace TPArch.Core.Project
         {
             List<Vector2> ccw = FinishRuns.CounterClockwise(room.Points);
             List<Segment2> edges = Polyline2.Segments(ccw, true);
+            List<LedCove> coves = LedCoves(room, insets);
             foreach (int i in Enumerable.Range(0, edges.Count).OrderByDescending(i => edges[i].Length))
             {
                 Vector2 at = edges[i].PointAt(0.5) + (edges[i].Direction.PerpendicularLeft() * ((insets?.Invoke(i) ?? 0) + inward));
-                if (PolygonClip.Contains(ccw, at) && InnermostAt(room, at) is null)
+                if (PolygonClip.Contains(ccw, at) && InnermostAt(room, at) is null && !coves.Any(c => PolygonClip.Contains(c.Outer, at)))
                 {
                     return at;
                 }
@@ -427,15 +525,24 @@ namespace TPArch.Core.Project
         /// Đọc lại vùng giật cấp từ polyline KÍN người dùng sửa (grip / vẽ mới): giữ cao + hắt của vùng cũ gần nhất (tâm vùng mới nằm trong vùng cũ, hoặc tâm gần nhất trong 1 m);
         /// vùng mới không khớp → lồng trong vùng chứa nó + 100 (không có → +100).
         /// </summary>
-        public static List<CeilingZone> FromPolygons(IReadOnlyList<CeilingZone>? old, IEnumerable<IReadOnlyList<Vector2>> polygons)
+        public static List<CeilingZone> FromPolygons(IReadOnlyList<CeilingZone>? old, IEnumerable<IReadOnlyList<Vector2>> polygons, IReadOnlyList<double?>? raises = null)
         {
             List<CeilingZone> previous = (old ?? new List<CeilingZone>()).ToList();
             var used = new HashSet<CeilingZone>();
-            var fresh = polygons.Where(p => p != null && p.Count >= 3 && Math.Abs(Polyline2.SignedArea(p)) > 1).Select(p => FinishRuns.CounterClockwise(p)).ToList();
+            // raises[i]: cao người dùng gõ lúc vẽ polygon i (spec "Vẽ nét trần bằng PLINE" câu 5) — vùng đó là vùng MỚI với đúng số, không ghép vùng cũ gần nhất.
+            var fresh = polygons.Select((p, i) => (Points: p, Raise: raises != null && i < raises.Count ? raises[i] : null))
+                .Where(p => p.Points != null && p.Points.Count >= 3 && Math.Abs(Polyline2.SignedArea(p.Points)) > 1)
+                .Select(p => (Points: FinishRuns.CounterClockwise(p.Points), p.Raise)).ToList();
             var result = new List<CeilingZone>();
             var pending = new List<List<Vector2>>();
-            foreach (List<Vector2> polygon in fresh.OrderByDescending(p => Math.Abs(Polyline2.SignedArea(p))))
+            foreach ((List<Vector2> polygon, double? asked) in fresh.OrderByDescending(p => Math.Abs(Polyline2.SignedArea(p.Points))))
             {
+                if (asked is double value)
+                {
+                    result.Add(new CeilingZone(polygon, value));
+                    continue;
+                }
+
                 Vector2 center = Polyline2.Centroid(polygon);
                 CeilingZone? match = previous.Where(z => !used.Contains(z) && z.Points.Count >= 3)
                     .Select(z => (Zone: z, Inside: PolygonClip.Contains(z.Points, center), Gap: Polyline2.Centroid(z.Points).DistanceTo(center),

@@ -208,6 +208,13 @@ namespace TPArch.Core.Project
             changed |= Size(patch.CoveWidth, () => CeilingRules.CoveWidth(room), v => room.CoveWidth = v);
             changed |= Size(patch.CoveLip, () => CeilingRules.CoveLip(room), v => room.CoveLip = v);
             changed |= Size(patch.CurtainWidth, () => CeilingRules.CurtainWidth(room), v => room.CurtainWidth = v);
+            if (patch.CurtainWidth is double curtainWidth)
+            {
+                foreach (CeilingLine slot in room.CurtainSlots ?? new List<CeilingLine>()) // khung khe vẽ tay (chữ nhật) đổi rộng theo
+                {
+                    changed |= CeilingRules.ResizeSlot(slot, room.Points, curtainWidth);
+                }
+            }
             changed |= Size(patch.CurtainDepth, () => CeilingRules.CurtainDepth(room), v => room.CurtainDepth = v);
             changed |= Size(patch.LedWidth, () => CeilingRules.LedWidth(room), v => room.LedWidth = v);
             changed |= Size(patch.LedDepth, () => CeilingRules.LedDepth(room), v => room.LedDepth = v);
@@ -224,9 +231,10 @@ namespace TPArch.Core.Project
                 }
             }
 
-            if (patch.RemoveCurtain == true && room.CurtainRuns != null)
+            if (patch.RemoveCurtain == true && (room.CurtainRuns != null || room.CurtainSlots != null))
             {
                 room.CurtainRuns = null;
+                room.CurtainSlots = null; // cả khe vẽ tay
                 changed = true;
             }
 

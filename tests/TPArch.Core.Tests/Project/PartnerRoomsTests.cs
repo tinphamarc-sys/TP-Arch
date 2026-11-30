@@ -511,6 +511,101 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Door_Sample_Goes_To_The_Type_Or_Only_That_Opening_And_Reaches_Wall_Openings()
+        {
+            // spec walls/door-views.md câu 1: chọn mẫu → mọi ô cùng mẫu block (Đồng bộ) hoặc chỉ ô đó (Riêng); ô cửa trên tường ngầm mang mẫu để mặt cắt vẽ block.
+            PartnerOutline outline = TwoRooms();
+            List<Vector2> room = PartnerRooms.FindRoom(outline, new Vector2(2000, 1500))!;
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Height = 2200, Code = "D1" });
+            List<Wall> walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.True(PartnerRooms.TryParseOpeningId(walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1").Id, settings, out string key, out _));
+            var sample = new DoorSample { View = DoorViewKind.Elevation, Width = 900, Height = 2200 };
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = sample }));
+            Assert.False(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = sample }));
+            Assert.NotNull(settings.OpeningTypes[0].Style!.Sample(DoorViewKind.Elevation));
+            Assert.NotNull(PartnerOpeningEdits.Current(settings, key, "CUA_D").Style.Sample(DoorViewKind.Elevation));
+            walls = PartnerRooms.Walls("p1", room, outline.Walls, 200, string.Empty);
+            PartnerRooms.PlaceOpenings(walls, outline, settings.OpeningTypes, new List<PartnerOpening>(), settings.OpeningOverrides);
+            Assert.NotNull(walls.SelectMany(w => w.Openings).Single(o => o.Name == "D1").Style.Sample(DoorViewKind.Elevation));
+
+            // Riêng: ô này đổi vị trí trong tường + bỏ mẫu mặt đứng, kiểu giữ nguyên.
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Own = true, DepthPlacement = DoorDepthPlacement.Center }));
+            Assert.Equal(DoorDepthPlacement.Center, settings.OpeningOverrides[0].Style!.DepthPlacement);
+            Assert.Equal(DoorDepthPlacement.Open, settings.OpeningTypes[0].Style!.DepthPlacement);
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = null }));
+            Assert.Null(settings.OpeningOverrides[0].Style!.Sample(DoorViewKind.Elevation));
+            Assert.NotNull(settings.OpeningTypes[0].Style!.Sample(DoorViewKind.Elevation));
+
+            // Về Đồng bộ rồi bỏ mẫu của kiểu → kiểu không còn mẫu (JSON gọn, null).
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { Own = false }));
+            Assert.True(PartnerOpeningEdits.Apply(settings, key, "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, Sample = null }));
+            Assert.Null(settings.OpeningTypes[0].Style);
+        }
+
+        [Fact]
+        public void Same_Block_With_Different_Widths_Gets_Separate_Codes()
+        {
+            // Người dùng 30/11: "cùng quét 1 mẫu cửa đi nhưng trên mặt bằng 2 cửa này có 2 kích thước khác nhau vd 800 và 900 thì phải tách 2 mã khác nhau d1 và d2".
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Code = "D1" });
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_S", Kind = PartnerOpeningType.Window, Code = "S1" });
+            var widths = new List<(string Block, double Width)> { ("CUA_D", 900), ("CUA_D", 899.63), ("CUA_D", 800), ("CUA_S", 1200) };
+
+            Assert.True(PartnerOpeningCodes.Assign(settings, widths));
+            Assert.False(PartnerOpeningCodes.Assign(settings, widths)); // mã đã cấp giữ nguyên
+
+            PartnerOpeningType door = settings.OpeningTypes[0];
+            Assert.Equal("D1", door.CodeFor(900)); // cỡ nhiều ô nhất giữ mã của mẫu
+            Assert.Equal("D1", door.CodeFor(899.63));
+            Assert.Equal("D2", door.CodeFor(800));
+            Assert.Equal("S1", settings.OpeningTypes[1].CodeFor(1200));
+            Assert.True(PartnerOpeningCodes.Assign(settings, widths.Concat(new[] { ("CUA_D", 1150.0) })));
+            Assert.Equal("D3", door.CodeFor(1150));
+            Assert.Equal("D1", PartnerOpeningEdits.Current(settings, "k", "CUA_D").Code);
+            Assert.Equal("D2", PartnerOpeningEdits.Current(settings, "k", "CUA_D", 800).Code);
+        }
+
+        [Fact]
+        public void Library_Style_Replaces_All_Samples_And_Placement_Then_Transform_Flips_One()
+        {
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Code = "D1" });
+            var library = new OpeningStyle { DepthPlacement = DoorDepthPlacement.Center };
+            library.SetSample(DoorViewKind.Elevation, new DoorSample { View = DoorViewKind.Elevation, Width = 900, Height = 2100, Shapes = new List<DoorSampleShape>
+            {
+                DoorSampleShape.Curve(new[] { new BulgePoint(new Vector2(0, 0), 0), new BulgePoint(new Vector2(100, 0), 0), new BulgePoint(new Vector2(100, 2100), 0) }, true),
+            } });
+            library.SetSample(DoorViewKind.Section, new DoorSample { View = DoorViewKind.Section, Width = 60, Height = 2100 });
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_D", new PartnerOpeningPatch { LibraryStyle = library }));
+            OpeningStyle style = settings.OpeningTypes[0].Style!;
+            Assert.Equal(2, style.Samples.Count);
+            Assert.Equal(DoorDepthPlacement.Center, style.DepthPlacement);
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, SampleTransform = DoorSampleTransform.FlipX }));
+            Assert.Equal(800, settings.OpeningTypes[0].Style!.Sample(DoorViewKind.Elevation)!.Shapes[0].Points()[0].Min(p => p.Point.X), 6);
+        }
+
+        [Fact]
+        public void Opening_Id_Carries_The_Width_And_Still_Parses_Old_Ids()
+        {
+            string id = PartnerRooms.OpeningId("100;200", "CUA_D", 799.6);
+
+            Assert.True(PartnerRooms.TryParseOpeningId(id, null, out string key, out string block, out double width));
+            Assert.Equal("100;200", key);
+            Assert.Equal("CUA_D", block);
+            Assert.Equal(800, width, 6);
+            Assert.True(PartnerRooms.TryParseOpeningId(id, null, out key, out block)); // cách đọc cũ bỏ qua bề rộng
+            Assert.Equal("CUA_D", block);
+            Assert.True(PartnerRooms.TryParseOpeningId(PartnerRooms.OpeningId("100;200", "CUA_D"), null, out _, out block, out width));
+            Assert.Equal(0, width);
+            Assert.Equal("100;200", PartnerRooms.CanonicalKey(new[] { new Segment2(new Vector2(100, 100), new Vector2(100, 300)), new Segment2(new Vector2(300, 100), new Vector2(300, 300)) }));
+        }
+
+        [Fact]
         public void Lintel_Toggles_Default_By_Kind_And_Reach_Wall_Openings()
         {
             // Spec deploy-components câu 4: cửa sổ mặc định đà trên + dưới, cửa đi chỉ đà trên; nút trên panel cửa nền đối tác → mẫu (Đồng bộ) / ô (Riêng).

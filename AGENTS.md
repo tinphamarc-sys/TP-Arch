@@ -214,14 +214,23 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
      đúng chỗ mới), không chỉ là chữ vẽ đè.
    - Thiết lập trên mini panel nhớ theo mục 22; mini panel không lấy focus của AutoCAD (mục 27), Esc / bấm ra ngoài là đóng — Esc trong BẢN VẼ cũng đóng, kể cả panel đang
      giữ sau khi sửa (Host `PanelEscWatcher` chỉ NGHE phím, không chặn; 28/11: "điều chỉnh đối tượng xong, esc không thoát").
-   - **Đối tượng đang sửa bằng mini panel SÁNG NỔI** (người dùng chốt 28/11: "khi chọn các đối tượng để hiệu chỉnh với minitab thì các đối tượng đó phải hilight nổi bật
-     lên"): mini panel nào hiện thì vùng chọn có NÉT ĐỨT MẢNH màu cam (hình tạm `TPArch.Cad.AutoCAD.Selection.SelectionGlow`, luật Core `GlowRules`, chia nét `Dashes`; Host
-     `PanelGlowWatcher` tự làm — panel mới KHÔNG cần code thêm). Thứ đang sửa nằm TRONG block (cửa / lanh tô trong block mặt cắt…) → module gọi
-     `SelectionGlow.Focus(doc, chủ, nét)` CHỈ với đối tượng vừa bấm (không quét cả bản vẽ), gỡ bằng `ClearFocus(doc, chủ)` khi panel ẩn (mẫu: `RoomDeployWatcher.GlowSource`).
-   - **YÊU CẦU TỐI THƯỢNG — nét sáng nhẹ nhất, không giật lag** (người dùng chốt 28/11: "nét hight nên xử lí hiển thị nhẹ nhất, không gây giật lag làm ảnh hưởng quá trình vẽ …
-     có thể không nhất thiết phải sáng hết đối tượng, chỉ cần sáng viền bao để nhẹ, hoặc ưu tiên các đối tượng nào cần làm sáng thôi"): chỉ nét chính (đoạn / polyline thẳng)
-     hoặc KHUNG BAO (block, chữ, dim, cung) — không bung block, không chép hình, không quét bản vẽ; trần số đối tượng / số nét (`GlowRules.MaxEntities` / `MaxDashes`); cửa
-     chỉ sáng khung (không cánh, không mã). Hình tạm mới khác (xem trước, dò…) cũng theo cách này.
+   - **KHÔNG làm sáng đối tượng được chọn** (người dùng 30/11, thay quy định 28/11: "khi chọn vào các đối tượng do tool vẽ có nét đứt mờ màu cam làm cho tool bị lag,
+     nên tôi muốn bỏ đi hết ở toàn bộ tool"): KHÔNG vẽ nét đứt cam / khung sáng quanh vùng chọn hay thứ đang sửa bằng mini panel. `SelectionGlow.Enabled = false` (Focus /
+     Refresh không làm gì), Host không khởi động `PanelGlowWatcher`. Tính năng mới KHÔNG thêm lại kiểu sáng nổi này; hình tạm trong lúc vẽ (xem trước, dò) vẫn giữ nhẹ nhất (nét
+     chính hoặc khung bao, không bung block, có trần số nét).
+
+**Tốc độ là yêu cầu bắt buộc** (người dùng chốt 30/11: "phải tối ưu hóa được việc vẽ của tool … chỉ thay đổi những chỗ nào mới vẽ lại, còn lại không thay đổi thì đừng vẽ
+lại hết … có thể ẩn các hiển thị, hoặc động tác thừa đi miễn sao tool xử lí nhanh nhất, không có hiện tượng giật lag"). Áp cho MỌI tính năng mới và khi sửa tính năng cũ:
+
+33. **Vẽ / cập nhật nhanh nhất có thể, không giật lag:**
+   - **Chỉ vẽ lại chỗ đổi**: đối tượng không đổi và chưa bị sửa tay thì GIỮ NGUYÊN — không xóa, không tạo lại, không mở ghi (mẫu: `TPArch.Module.Project` `Services/DeployReuse`
+     + Core `DeployItemSignature`). Hình mới sinh theo dữ liệu đi qua đường này hoặc làm tương tự;
+   - **sự kiện AutoCAD chỉ GHI NHỚ** (ObjectAppended / Modified / Erased, PointMonitor, grip…): lưu mã đối tượng / layer rồi thôi — KHÔNG mở transaction, KHÔNG đọc thiết lập /
+     dữ liệu, KHÔNG duyệt bản vẽ; xử lý MỘT lần khi lệnh xong. Sự kiện chạy cho mọi đối tượng, kể cả lúc người dùng dán hàng nghìn nét;
+   - dữ liệu (thiết lập, tường, phòng…) đọc một lần cho cả lệnh, không đọc trong vòng lặp từng đối tượng;
+   - chọn / xem không bao giờ vẽ lại; việc không cần ngay thì chờ người dùng bấm cập nhật; được bỏ hiển thị phụ, thao tác thừa để đổi lấy tốc độ;
+   - **đo trước khi báo xong**: ghi thời gian từng bước vào log (`Services/RedrawTimer`), đo CẢ LỆNH kể cả bước ghi giao dịch (commit) chứ không chỉ phần code của mình;
+     mục tiêu một lần cập nhật dưới 1 giây trên bản vẽ thử — vượt thì tìm nguyên nhân trước khi giao.
 
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 

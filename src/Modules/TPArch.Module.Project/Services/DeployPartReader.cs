@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -75,11 +76,13 @@ namespace TPArch.Module.Project.Services
             info.Zones.AddRange((room.CeilingZones ?? new List<CeilingZone>()).Select(z => (z.Raise, z.Cove))); // trần nâng cao (29/11)
             info.CoveWidth = CeilingRules.CoveWidth(room);
             info.CoveLip = CeilingRules.CoveLip(room);
-            info.CurtainWidth = CeilingRules.CurtainWidth(room);
+            // Chỉ có khe vẽ tay (khung chữ nhật) → ô Rộng hiện đúng rộng khung đó.
+            info.CurtainWidth = (room.CurtainRuns?.Count ?? 0) == 0 && room.CurtainSlots?.Select(CeilingRules.SlotWidth).FirstOrDefault(w => w != null) is double drawn
+                ? Math.Round(drawn) : CeilingRules.CurtainWidth(room);
             info.CurtainDepth = CeilingRules.CurtainDepth(room);
             info.LedWidth = CeilingRules.LedWidth(room);
             info.LedDepth = CeilingRules.LedDepth(room);
-            info.HasCurtain = (room.CurtainRuns?.Count ?? 0) > 0;
+            info.HasCurtain = (room.CurtainRuns?.Count ?? 0) > 0 || (room.CurtainSlots?.Count ?? 0) > 0;
             info.LedCount = room.LedLines?.Count ?? 0;
             return info;
         }

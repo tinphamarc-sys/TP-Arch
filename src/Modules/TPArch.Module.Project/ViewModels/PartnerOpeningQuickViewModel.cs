@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Input;
 using TPArch.Core.Project;
+using TPArch.Core.Walls;
 using TPArch.UI.Mvvm;
 
 namespace TPArch.Module.Project.ViewModels
@@ -23,13 +26,139 @@ namespace TPArch.Module.Project.ViewModels
         private string _code = string.Empty;
         private bool _lintelTop = true;
         private bool _lintelBottom;
+        private OpeningStyle _style = new OpeningStyle();
 
         public PartnerOpeningQuickViewModel()
         {
             DeleteCommand = new RelayCommand(() => Raise(new PartnerOpeningPatch { Kind = PartnerOpeningType.Skip }));
+            PickSampleCommand = new RelayCommand((object? arg) =>
+            {
+                if (!_loading && arg is string view)
+                {
+                    SampleRequested?.Invoke(this, view);
+                }
+            });
+            TransformSampleCommand = new RelayCommand((object? arg) =>
+            {
+                // Tham số "mặt|phép" (vd. "md|flipx") — xoay / lật mẫu đang có, không phải chọn lại (người dùng 30/11).
+                if (arg is string text && text.Split('|') is string[] parts && parts.Length == 2)
+                {
+                    Raise(new PartnerOpeningPatch { SampleView = parts[0], SampleTransform = parts[1] });
+                }
+            });
+            SaveToLibraryCommand = new RelayCommand(() => SaveRequested?.Invoke(this, EventArgs.Empty), () => CanSaveSample);
+            ClearSampleCommand = new RelayCommand((object? arg) =>
+            {
+                if (arg is string view)
+                {
+                    Raise(new PartnerOpeningPatch { SampleView = view, Sample = null });
+                }
+            });
         }
 
         public event EventHandler<PartnerOpeningPatch>? Changed;
+
+        /// <summary>Bấm ô mẫu một mặt (<see cref="DoorViewKind"/>) → lệnh quét nét mẫu trên bản vẽ (spec walls/door-views.md).</summary>
+        public event EventHandler<string>? SampleRequested;
+
+        /// <summary>Tham số = mặt cửa ("mb" / "md" / "mc").</summary>
+        public ICommand PickSampleCommand { get; }
+
+        public ICommand ClearSampleCommand { get; }
+
+        /// <summary>Mẫu đã lưu trong thư viện cá nhân (có mẫu 3 mặt) — chọn = áp cả 3 mặt cho cửa này (theo Đồng bộ / Riêng).</summary>
+        public System.Collections.ObjectModel.ObservableCollection<TPArch.Core.Abstractions.DoorLibraryEntry> LibraryModels { get; } =
+            new System.Collections.ObjectModel.ObservableCollection<TPArch.Core.Abstractions.DoorLibraryEntry>();
+
+        private TPArch.Core.Abstractions.DoorLibraryEntry? _libraryModel;
+
+        public TPArch.Core.Abstractions.DoorLibraryEntry? SelectedLibraryModel
+        {
+            get => _libraryModel;
+            set
+            {
+                if (SetProperty(ref _libraryModel, value) && value != null && !_loading)
+                {
+                    LibraryPicked?.Invoke(this, value.Id);
+                }
+            }
+        }
+
+        public bool HasLibrary => LibraryModels.Count > 0;
+
+        /// <summary>Có ít nhất một mặt mẫu → lưu được vào thư viện.</summary>
+        public bool CanSaveSample => _style.Samples.Count > 0;
+
+        public event EventHandler<string>? LibraryPicked;
+
+        public event EventHandler? SaveRequested;
+
+        /// <summary>Lưu mẫu 3 mặt của cửa này vào thư viện cá nhân (dùng lại cho bản vẽ khác).</summary>
+        public ICommand SaveToLibraryCommand { get; }
+
+        /// <summary>Chi tiết vẽ đang hiện (bản chép) — lưu thư viện.</summary>
+        internal OpeningStyle CurrentStyle => _style.Clone();
+
+        internal void SetLibrary(IEnumerable<TPArch.Core.Abstractions.DoorLibraryEntry> models)
+        {
+            _loading = true;
+            try
+            {
+                LibraryModels.Clear();
+                foreach (TPArch.Core.Abstractions.DoorLibraryEntry model in models ?? Enumerable.Empty<TPArch.Core.Abstractions.DoorLibraryEntry>())
+                {
+                    LibraryModels.Add(model);
+                }
+
+                SelectedLibraryModel = null;
+                OnPropertyChanged(nameof(HasLibrary));
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        /// <summary>Tham số "mặt|phép" (<see cref="DoorSampleTransform"/>).</summary>
+        public ICommand TransformSampleCommand { get; }
+
+        public DoorSample? PlanSample => _style.Sample(DoorViewKind.Plan);
+
+        public DoorSample? ElevationSample => _style.Sample(DoorViewKind.Elevation);
+
+        public DoorSample? SectionSample => _style.Sample(DoorViewKind.Section);
+
+        public bool HasPlanSample => PlanSample != null;
+
+        public bool HasElevationSample => ElevationSample != null;
+
+        public bool HasSectionSample => SectionSample != null;
+
+        /// <summary>Ô chưa có mẫu → chữ "Chọn mẫu".</summary>
+        public bool NoPlanSample => PlanSample is null;
+
+        public bool NoElevationSample => ElevationSample is null;
+
+        public bool NoSectionSample => SectionSample is null;
+
+        /// <summary>Vị trí mẫu trong bề dày tường (câu 5): sát mặt phía mở / giữa / sát mặt kia.</summary>
+        public bool PlaceOpen
+        {
+            get => DoorDepthPlacement.Normalize(_style.DepthPlacement) == DoorDepthPlacement.Open;
+            set => SetPlacement(value, DoorDepthPlacement.Open);
+        }
+
+        public bool PlaceCenter
+        {
+            get => _style.DepthPlacement == DoorDepthPlacement.Center;
+            set => SetPlacement(value, DoorDepthPlacement.Center);
+        }
+
+        public bool PlaceOther
+        {
+            get => _style.DepthPlacement == DoorDepthPlacement.Other;
+            set => SetPlacement(value, DoorDepthPlacement.Other);
+        }
 
         /// <summary>Xóa ô cửa tự thêm (thùng rác).</summary>
         public ICommand DeleteCommand { get; }
@@ -90,6 +219,11 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Dòng mờ: mã ô cửa (hiện trên mặt bằng / mặt cắt).</summary>
         public string Scope => "Mã " + _code;
+
+        /// <summary>Mã ô cửa (D1…) + cao — tên gợi ý khi lưu thư viện.</summary>
+        internal string Code => _code;
+
+        internal string HeightText => _height;
 
         public string Height
         {
@@ -178,6 +312,7 @@ namespace TPArch.Module.Project.ViewModels
                 Sill = state.Sill.ToString("0.#", CultureInfo.InvariantCulture);
                 _goodHeight = _height;
                 _goodSill = _sill;
+                _style = state.Style ?? new OpeningStyle();
                 RaiseAll();
             }
             finally
@@ -198,6 +333,18 @@ namespace TPArch.Module.Project.ViewModels
             Raise(new PartnerOpeningPatch { Kind = kind });
         }
 
+        private void SetPlacement(bool on, string placement)
+        {
+            if (!on || DoorDepthPlacement.Normalize(_style.DepthPlacement) == placement)
+            {
+                return;
+            }
+
+            _style.DepthPlacement = placement;
+            RaiseAll();
+            Raise(new PartnerOpeningPatch { DepthPlacement = placement });
+        }
+
         private void SetOwn(bool own)
         {
             _own = own;
@@ -207,7 +354,9 @@ namespace TPArch.Module.Project.ViewModels
 
         private void RaiseAll()
         {
-            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope), nameof(IsManual), nameof(KindColumns), nameof(HasCode) })
+            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope), nameof(IsManual), nameof(KindColumns), nameof(HasCode),
+                nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample), nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample),
+                nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
             {
                 OnPropertyChanged(property);
             }

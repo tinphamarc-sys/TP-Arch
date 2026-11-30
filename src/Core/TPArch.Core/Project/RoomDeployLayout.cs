@@ -107,6 +107,9 @@ namespace TPArch.Core.Project
         /// <summary>Tô đặc (mũi tên ký hiệu).</summary>
         public bool Solid { get; set; }
 
+        /// <summary>Dùng đúng <see cref="Scale"/> (không tính theo mật độ giấy) — hatch của mẫu cửa giữ mật độ như mẫu vẽ (ảnh 30/11).</summary>
+        public bool FixedScale { get; set; }
+
         public DeploySource Source { get; set; }
 
         /// <summary>Chỉ vẽ ở ô xem trước (mặt bằng theo block nhóm — hatch tường nằm trong block, ADR-0022 B4).</summary>
@@ -478,6 +481,36 @@ namespace TPArch.Core.Project
         public double ScaleY { get; set; } = 1;
     }
 
+    /// <summary>
+    /// Cửa vẽ theo MẪU người dùng chọn (spec walls/door-views.md): block <c>TPA_CUA_&lt;mã&gt;_&lt;MD|MC&gt;</c> chèn tại <see cref="Position"/> (gốc mẫu, toạ độ hình), lật X khi
+    /// <see cref="Mirror"/>. <see cref="Polylines"/> / <see cref="Hatches"/> = nội dung định nghĩa block (toạ độ block, đã giãn đúng cỡ cửa).
+    /// </summary>
+    public sealed class DeployDoorBlock
+    {
+        public DeploySource Source { get; set; }
+
+        /// <summary>Tên gốc (<see cref="DoorSamples.BlockName"/>).</summary>
+        public string Name { get; set; } = string.Empty;
+
+        public Vector2 Position { get; set; }
+
+        public bool Mirror { get; set; }
+
+        /// <summary>Mặt (<see cref="DoorViewKind"/>) + cỡ nội dung (rộng × cao trong hệ mẫu) — ghi vào định nghĩa block để đọc ngược sửa BEDIT (DV4).</summary>
+        public string View { get; set; } = DoorViewKind.Elevation;
+
+        public double Width { get; set; }
+
+        public double Height { get; set; }
+
+        /// <summary>Mẫu là block động (DV4): block + tham số ĐÃ đặt theo cỡ cửa; null = chỉ nét. Bản vẽ không có block đó → lớp Cad vẽ <see cref="Polylines"/> / <see cref="Hatches"/>.</summary>
+        public DoorSampleDynamic? Dynamic { get; set; }
+
+        public List<DeployPolyline> Polylines { get; } = new List<DeployPolyline>();
+
+        public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
+    }
+
     /// <summary>Tên hình: chữ đậm + tỷ lệ bên dưới, không gạch chân (TK10).</summary>
     public sealed class DeployTitle
     {
@@ -525,6 +558,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Bề rộng khuôn cửa (mm); 0 = chưa có dữ liệu → không vẽ khuôn.</summary>
         public double FrameWidth { get; set; }
+
+        /// <summary>Chi tiết vẽ của cửa (mẫu 3 mặt — spec door-views.md); null = cửa thường.</summary>
+        public OpeningStyle? Style { get; set; }
 
         public bool IsWindow => Sill > 1;
 
@@ -597,6 +633,9 @@ namespace TPArch.Core.Project
 
         /// <summary>Lưới trục (toạ độ mô hình) — trục trên mặt bằng / mặt cắt; null = không có.</summary>
         public GridSystem? Grid { get; set; }
+
+        /// <summary>Mã cửa (D1…) của một lỗ mở — tên block mẫu cửa; null = tên lỗ mở.</summary>
+        public Func<WallOpening, string>? CodeOf { get; set; }
 
         /// <summary>Kiểu ký hiệu cửa theo loại cửa (như mặt bằng tầng); null = không vẽ ký hiệu cửa.</summary>
         public Func<string, string>? SymbolOf { get; set; }
@@ -716,6 +755,9 @@ namespace TPArch.Core.Project
         public List<DeploySymbol> Symbols { get; } = new List<DeploySymbol>();
 
         public List<DeployBlock> Blocks { get; } = new List<DeployBlock>();
+
+        /// <summary>Cửa theo mẫu (block <c>TPA_CUA_&lt;mã&gt;_&lt;mặt&gt;</c>) thay hình mặc định của ô cửa.</summary>
+        public List<DeployDoorBlock> DoorBlocks { get; } = new List<DeployDoorBlock>();
 
         /// <summary>Cạnh phòng trên mặt bằng (chỉ số cạnh → đoạn cục bộ) — tô sáng khi chọn mặt cắt (TK12).</summary>
         public Dictionary<int, Segment2> EdgeSegments { get; } = new Dictionary<int, Segment2>();
@@ -1028,6 +1070,7 @@ namespace TPArch.Core.Project
                         Thickness = wall.Thickness,
                         Hinge = opening.Hinge,
                         FrameWidth = opening.Style?.FrameWidth ?? 0,
+                        Style = opening.Style,
                     });
                 }
             }
@@ -1671,7 +1714,8 @@ namespace TPArch.Core.Project
                     {
                         var hatch = new DeployHatch
                         {
-                            MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source, PreviewOnly = grouped,
+                            MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Angle = material.HatchAngleRadians,
+                            Source = source, PreviewOnly = grouped,
                         };
                         foreach (IReadOnlyList<Vector2> loop in region)
                         {
@@ -1919,7 +1963,7 @@ namespace TPArch.Core.Project
         /// <summary>
         /// Nét trần nâng cao trên mặt bằng (spec deploy-components "Trần nâng cao" — người dùng chốt 5 câu 29/11): mặt bằng trần LUÔN hiện, mặt bằng khác bật bằng mắt "Nét trần" ở
         /// panel viền. Vùng giật cấp = polyline kín (layer giật cấp), gờ hắt LED = nét khuất lùi ½ rộng hắt trong mép vùng, khe rèm = polyline theo đoạn khe (lùi mặt hoàn thiện +
-        /// rộng khe, layer khe rèm), khe LED = polyline tim khe (layer LED, nét đứt theo layer), chữ cao trần giữa từng vùng + phần rìa. Người dùng sửa polyline bằng lệnh CAD →
+        /// rộng khe, layer khe rèm), khe LED = nét người dùng vẽ (mép gờ, layer LED) + dải LED nét khuất phía trong máng, chữ cao trần giữa từng vùng + phần rìa. Người dùng sửa polyline bằng lệnh CAD →
         /// đồng bộ đọc lại vào phòng (<see cref="CeilingRules.FromPolygons"/>, <see cref="FinishRuns.FromLines"/>).
         /// </summary>
         private static void AddCeilingLines(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, Func<Vector2, Vector2> local, double t,
@@ -1935,8 +1979,13 @@ namespace TPArch.Core.Project
             void Add(IEnumerable<Vector2> points, bool closed, DeployStroke kind, string role)
             {
                 var shape = new DeployPolyline { Closed = closed, Kind = kind, Source = source, Role = role };
-                shape.Points.AddRange(points.Select(local));
-                shape.Bulges.AddRange(shape.Points.Select(_ => 0.0));
+                // Vẽ bằng cung / đường tròn của CAD (dữ liệu lưu dây cung) → nhận lại cung thật (ArcFit) để polyline vẽ ra vẫn tròn.
+                foreach (BulgePoint vertex in ArcFit.Compress(points.Select(local).ToList(), closed))
+                {
+                    shape.Points.Add(vertex.Point);
+                    shape.Bulges.Add(vertex.Bulge);
+                }
+
                 if (shape.Points.Count >= 2)
                 {
                     view.Polylines.Add(shape);
@@ -1968,9 +2017,24 @@ namespace TPArch.Core.Project
                 }
             }
 
+            foreach (CeilingLine slot in room.CurtainSlots ?? new List<CeilingLine>())
+            {
+                Add(slot.Points, true, DeployStroke.Thin, DeployLayers.CeilingCurtain); // khe rèm vẽ tay: khung kín
+            }
+
             foreach (CeilingLine line in room.LedLines ?? new List<CeilingLine>())
             {
-                Add(line.Points, false, DeployStroke.Thin, DeployLayers.CeilingLed);
+                IReadOnlyList<Vector2> path = line.Points;
+                bool loop = path.Count > 3 && path[0].DistanceTo(path[path.Count - 1]) < 1e-3;
+                Add(loop ? path.Take(path.Count - 1) : path, loop, DeployStroke.Thin, DeployLayers.CeilingLed); // nét người dùng vẽ = mép gờ (sửa được)
+            }
+
+            foreach (LedCove cove in CeilingRules.LedCoves(room, insets))
+            {
+                foreach ((List<Vector2> points, bool closed) in CeilingRules.LedStrips(cove, CeilingRules.LedWidth(room) / 2))
+                {
+                    Add(points, closed, DeployStroke.Hidden, string.Empty); // dải LED khuất trong máng, như gờ hắt (không đọc lại)
+                }
             }
 
             // Chữ cao trần (so với sàn hoàn thiện): từng vùng + phần rìa. Chỉ khi có phần trần nâng cao hoặc là mặt bằng trần.
@@ -2548,8 +2612,22 @@ namespace TPArch.Core.Project
                 var source = new DeploySource("opening", cut.OpeningId);
                 double y0 = Y(cut.Bottom);
                 double y1 = Y(cut.Top);
-                IEnumerable<(List<Vector2> Rect, DeployStroke Kind)> shapes = cut.Hole
-                    ? Enumerable.Empty<(List<Vector2>, DeployStroke)>() // lỗ thủng: trống, không khung / cánh
+                DoorSample? cutSample = cut.Hole ? null : cut.Opening?.Style?.Sample(DoorViewKind.Section);
+                bool sampled = cutSample != null && cutSample.Width > 1 && y1 - y0 > 1;
+                if (sampled)
+                {
+                    // Mẫu mặt cắt (spec door-views.md câu 5): giữ chiều sâu mẫu, mép trái mẫu = phía cửa mở, áp sát mặt tường phía mở (± vị trí trong tường).
+                    double swingX = X(cut.SwingAtFace0 ? cut.Face0 : cut.Face1);
+                    double otherX = X(cut.SwingAtFace0 ? cut.Face1 : cut.Face0);
+                    double gap = DoorSamples.DepthOffset(cut.Opening!.Style.DepthPlacement, Math.Abs(otherX - swingX), cutSample!.Width);
+                    bool flip = swingX > otherX;
+                    string code = input.CodeOf?.Invoke(cut.Opening) ?? cut.Opening.Name ?? string.Empty;
+                    view.DoorBlocks.Add(DoorBlock(input, code, DoorViewKind.Section, cutSample, cutSample.Width, y1 - y0,
+                        new Vector2(flip ? swingX - gap : swingX + gap, y0), flip, source, cut: true));
+                }
+
+                IEnumerable<(List<Vector2> Rect, DeployStroke Kind)> shapes = cut.Hole || sampled
+                    ? Enumerable.Empty<(List<Vector2>, DeployStroke)>() // lỗ thủng: trống, không khung / cánh; có mẫu: block mẫu thay hình mặc định
                     : CutOpeningShapes(X(cut.S1), X(cut.S0), y0, y1, cut.Window);
                 foreach ((List<Vector2> shape, DeployStroke kind) in shapes)
                 {
@@ -2706,7 +2784,7 @@ namespace TPArch.Core.Project
                 }
 
                 List<(double S0, double S1, double Raise, double LipS)> shelves = CeilingRules.HasFeatures(room)
-                    ? CeilingRules.Shelves(room, linePoint, u, StationOf(innerRight), StationOf(innerLeft))
+                    ? CeilingRules.Shelves(room, linePoint, u, StationOf(innerRight), StationOf(innerLeft), ceilingInsets)
                     : new List<(double, double, double, double)>();
                 for (int k = 0; k < ceilingSpans.Count; k++)
                 {
@@ -2777,8 +2855,9 @@ namespace TPArch.Core.Project
                     foreach ((double s0, double s1, double raise) in CeilingRules.SeenEdges(room, ceilingInsets, linePoint, u, n, StationOf(innerRight), StationOf(innerLeft)))
                     {
                         double y = Clamp(ceiling + raise);
-                        // Bỏ cả phần trùng tấm máng hắt cùng cao (người dùng 29/11 "trùng nét" dưới gờ hắt).
-                        IEnumerable<(double X0, double X1)> covered = ceilingSpans.Where(c => Math.Abs(c.Y - y) < 0.5).Select(c => (c.X0, c.X1))
+                        // Mép ở cao hơn trần đang cắt là mép SAU mặt trần, không nhìn thấy (người dùng 30/11 "lỗi nét" chạy ngang trong trần); trùng mặt cắt / tấm máng hắt
+                        // cùng cao cũng bỏ (29/11 "trùng nét").
+                        IEnumerable<(double X0, double X1)> covered = ceilingSpans.Where(c => c.Y <= y + 0.5).Select(c => (c.X0, c.X1))
                             .Concat(shelves.Where(sh => Math.Abs(ceiling + sh.Raise - y) < 0.5).Select(sh => (Math.Min(X(sh.S0), X(sh.S1)), Math.Max(X(sh.S0), X(sh.S1)))));
                         foreach ((double h0, double h1) in Subtract(X(s1), X(s0), covered))
                         {
@@ -2950,9 +3029,9 @@ namespace TPArch.Core.Project
                     {
                         foreach ((double h0, double h1) in slabBottom - fy > 1 ? Subtract(fx0, fx1, beamSpans) : new List<(double, double)>())
                         {
-                            if (h1 - h0 < 1)
+                            if (h1 - h0 < 100)
                             {
-                                continue;
+                                continue; // khe hẹp giữa hai tấm đứng: hatch một vệt vài chục mm in ra thành mảng đặc (thử 30/11, khe LED sát cấp trần)
                             }
 
                             var hangers = new DeployHatch
@@ -3042,7 +3121,20 @@ namespace TPArch.Core.Project
                     bool leftTrue = Math.Abs(left - Math.Min(xa, xb)) < 0.5;
                     bool rightTrue = Math.Abs(right - Math.Max(xa, xb)) < 0.5;
                     bool topTrue = Math.Abs(top - Y(opening.Top)) < 0.5;
-                    DrawOpening(view, input, opening, left, right, bottom, top, xa <= xb, t, leftTrue && rightTrue, topTrue);
+                    DoorSample? seenSample = opening.Style?.Sample(DoorViewKind.Elevation);
+                    if (seenSample != null && leftTrue && rightTrue && topTrue && right - left > 1 && top - bottom > 1)
+                    {
+                        // Mẫu mặt đứng (câu 6): mẫu = mặt nhìn từ phía cửa mở, bản lề bên TRÁI; bản lề hiện bên phải trên hình (cửa lật / nhìn từ phía kia) → lật gương.
+                        double hingeX = opening.Hinge == OpeningHinge.End ? xb : xa;
+                        double otherX = opening.Hinge == OpeningHinge.End ? xa : xb;
+                        bool flip = hingeX > otherX;
+                        view.DoorBlocks.Add(DoorBlock(input, opening.Code, DoorViewKind.Elevation, seenSample, DoorSamples.RoundWidth(right - left), top - bottom, // nét đối tác lệch vài phần mm → cùng block
+                            new Vector2(flip ? right : left, bottom), flip, new DeploySource("opening", opening.OpeningId), cut: false));
+                    }
+                    else
+                    {
+                        DrawOpening(view, opening, left, right, bottom, top, leftTrue && rightTrue, topTrue);
+                    }
                 }
 
                 if (deploy.ShowOpeningCodes && opening.Code.Length > 0)
@@ -3153,14 +3245,19 @@ namespace TPArch.Core.Project
 
                 bottomRows = rowsX.Count;
 
-                // Phía trên (25/11 — "dim đủ 4 hướng"): cùng các hàng phía dưới, lật lên trên viền.
-                for (int i = 0; i < rowsX.Count; i++)
+                // Phía trên (25/11 — "dim đủ 4 hướng"). Người dùng 30/11 "dim chuẩn theo trần": hàng chi tiết trên = tường + các mép đổi cao của trần (giật cấp, khe rèm, khe LED);
+                // không vẽ trần → như phía dưới.
+                List<List<double>> rowsTop = ceilingSpans.Count == 0
+                    ? rowsX
+                    : DimRows(structureX.Concat(ceilingSpans.Zip(ceilingSpans.Skip(1), (c, next) => (c, next)).Where(p => Math.Abs(p.c.Y - p.next.Y) > 0.5).Select(p => p.c.X1)).ToList(),
+                        structureX, axisXs);
+                for (int i = 0; i < rowsTop.Count; i++)
                 {
                     double y = edgeMax.Y + (spacing * (i + 1));
-                    Chain(view, rowsX[i], x => new Vector2(x, y), new Vector2(0, 1), t, 0, total: false, foot: spacing);
+                    Chain(view, rowsTop[i], x => new Vector2(x, y), new Vector2(0, 1), t, 0, total: false, foot: spacing);
                 }
 
-                topRows = rowsX.Count;
+                topRows = rowsTop.Count;
 
                 var overall = room.NoCeiling ? new List<double> { 0 } : new List<double> { 0, ceiling }; // đáy dầm KHÔNG dim (người dùng 25/11: "không cần dim dầm")
 
@@ -3510,6 +3607,12 @@ namespace TPArch.Core.Project
             public double Face0 { get; }
 
             public double Face1 { get; }
+
+            /// <summary>Lỗ mở của mô hình (mẫu mặt cắt, mã cửa); null = khối mở không tìm thấy lỗ mở.</summary>
+            public WallOpening? Opening { get; set; }
+
+            /// <summary>Mặt <see cref="Face0"/> nằm phía cửa mở (mẫu mặt cắt áp sát mặt này — câu 5).</summary>
+            public bool SwingAtFace0 { get; set; } = true;
         }
 
         /// <summary>
@@ -3609,7 +3712,15 @@ namespace TPArch.Core.Project
                             // Lỗ thủng cũng vào (26/11 — người dùng: "kiểm tra nét, dim khi cắt qua lỗ trống"): trước đó bỏ hẳn → mặt cắt qua lỗ không dim bậu / đỉnh, không nét má.
                             double face0 = s0 - faces.Where(x => x.Sign < 0).Select(x => x.Finish.Thickness).DefaultIfEmpty(0).Max();
                             double face1 = s1 + faces.Where(x => x.Sign > 0).Select(x => x.Finish.Thickness).DefaultIfEmpty(0).Max();
-                            openingCuts.Add(new OpeningCut(s0, s1, lo, hi, window && symbol != DoorSymbol.Hole, wo?.Id ?? hit.Id, face0, face1) { Hole = symbol == DoorSymbol.Hole });
+                            // Phía cửa mở (mẫu mặt cắt áp sát mặt đó): mặt trước s0 nằm bên trái / phải đường tường — cùng cách xét lớp trát ở trên.
+                            Vector2 probe0 = linePoint + (u * (s0 - 1));
+                            string side0 = dir.Cross(probe0 - rightStart) > 0 ? OpeningSwing.Left : OpeningSwing.Right;
+                            openingCuts.Add(new OpeningCut(s0, s1, lo, hi, window && symbol != DoorSymbol.Hole, wo?.Id ?? hit.Id, face0, face1)
+                            {
+                                Hole = symbol == DoorSymbol.Hole,
+                                Opening = wo,
+                                SwingAtFace0 = string.Equals(wo?.Swing ?? OpeningSwing.Left, side0, StringComparison.OrdinalIgnoreCase),
+                            });
                         }
                     }
 
@@ -3686,42 +3797,80 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Cửa / cửa sổ trên mặt tường nhìn thấy: ô (nét nhìn thấy), khuôn (nếu có bề rộng khuôn), cánh mở (nét khuất về phía bản lề). Mỗi phần là MỘT polyline liền mạch — ô cửa,
-        /// khuôn cửa sổ kín; khuôn cửa đi hở đáy; cánh mở gãy một lần (người dùng 28/11: "các nét cửa yêu cầu là pline liền mạch / kín"). Không vẽ bậu cửa sổ (28/11: "cửa sổ không
-        /// cần nét này"), không lanh tô.
+        /// Cửa / cửa sổ trên mặt tường nhìn thấy: CHỈ biên dạng ô cửa đúng kích thước, một polyline kín (người dùng 30/11: cửa chưa gán đúng model thì không vẽ khuôn, cánh mở, mã).
+        /// Không bậu, không lanh tô.
         /// </summary>
-        private static void DrawOpening(RoomViewDrawing view, RoomDeployInput input, RoomOpening opening, double left, double right, double bottom, double top, bool aLeft,
-            double t, bool sidesTrue = true, bool topTrue = true)
+        private static void DrawOpening(RoomViewDrawing view, RoomOpening opening, double left, double right, double bottom, double top, bool sidesTrue = true, bool topTrue = true)
         {
             var source = new DeploySource("opening", opening.OpeningId);
             AddShape(view, Rect(left, bottom, right, top), true, DeployStroke.Visible, source, DeployLayers.Door, SectionMeasures.Opening(opening.OpeningId),
                 new[] { true, sidesTrue, topTrue, sidesTrue });
-            double f = opening.FrameWidth;
-            double il = left;
-            double ir = right;
-            double ib = bottom;
-            double it = top;
-            if (f > 0 && right - left > 2 * f && top - bottom > 2 * f)
+            // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
+        }
+
+        /// <summary>
+        /// Block cửa theo mẫu (spec door-views.md): giãn mẫu đúng cỡ (<see cref="DoorSamples.Fit"/>), nét → polyline layer cửa (nét cắt trên mặt cắt, nét thấy trên mặt đứng, nét đứt
+        /// → nét khuất), hatch → vật liệu ⚙ Tiêu chuẩn (câu 4; vật liệu không hatch → bỏ, hatch lạ giữ mẫu gốc).
+        /// </summary>
+        private static DeployDoorBlock DoorBlock(RoomDeployInput input, string code, string viewKind, DoorSample sample, double width, double height, Vector2 at, bool mirror,
+            DeploySource source, bool cut)
+        {
+            var block = new DeployDoorBlock
             {
-                il = left + f;
-                ir = right - f;
-                it = top - f;
-                ib = opening.IsWindow ? bottom + f : bottom;
-                AddShape(view, opening.IsWindow
-                    ? Rect(il, ib, ir, it)
-                    : new List<Vector2> { new Vector2(il, ib), new Vector2(il, it), new Vector2(ir, it), new Vector2(ir, ib) }, opening.IsWindow, DeployStroke.Thin, source,
-                    DeployLayers.Door);
+                Source = source,
+                Name = DoorSamples.BlockName(code, viewKind, sample, width, height),
+                Position = at,
+                Mirror = mirror,
+                View = viewKind,
+                Width = viewKind == DoorViewKind.Section ? sample.Width : width,
+                Height = height,
+            };
+            if (sample.Dynamic is DoorSampleDynamic dynamic && dynamic.Block.Length > 0)
+            {
+                block.Dynamic = dynamic.Clone();
+                block.Dynamic.Values = DoorSamples.DynamicValues(sample, width, height);
             }
 
-            // Cánh mở (quy ước mặt đứng): nét khuất từ mép tự do dưới → giữa mép bản lề → mép tự do trên; giữ layer nét khuất.
-            bool hingeAtA = opening.Hinge != OpeningHinge.End;
-            bool hingeLeft = hingeAtA == aLeft;
-            double hx = hingeLeft ? il : ir;
-            double fx = hingeLeft ? ir : il;
-            double my = (ib + it) / 2;
-            AddShape(view, new List<Vector2> { new Vector2(fx, ib), new Vector2(hx, my), new Vector2(fx, it) }, false, DeployStroke.Hidden, source, string.Empty);
+            foreach (DoorSampleShape shape in DoorSamples.Fit(sample, width, height))
+            {
+                List<List<BulgePoint>> loops = shape.Points().Where(l => l.Count >= 2).ToList();
+                if (shape.IsHatch)
+                {
+                    // Hatch giữ ĐÚNG mẫu / góc / mật độ như mẫu vẽ (ảnh 30/11: kính GOST_GLASS bị nhận nhầm vật liệu "BT lót" → dày đặc, mất góc 45°); layer hatch theo ⚙.
+                    var hatch = new DeployHatch
+                    {
+                        Pattern = shape.Pattern,
+                        Angle = shape.Angle,
+                        Scale = shape.Scale > 0 ? shape.Scale : 1,
+                        FixedScale = shape.Scale > 0,
+                        PaperSpacing = Hatching.HatchDensity.DefaultPaperSpacing,
+                        Source = source,
+                    };
+                    hatch.Loops.AddRange(loops.Select(l => DoorSamples.Flatten(l, true)).Where(l => l.Count >= 3));
+                    if (hatch.Loops.Count > 0)
+                    {
+                        block.Hatches.Add(hatch);
+                    }
 
-            // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
+                    continue;
+                }
+
+                foreach (List<BulgePoint> loop in loops)
+                {
+                    var polyline = new DeployPolyline
+                    {
+                        Closed = shape.Closed,
+                        Kind = shape.Hidden ? DeployStroke.Hidden : cut ? DeployStroke.Cut : DeployStroke.Visible,
+                        Source = source,
+                        Role = shape.Hidden ? string.Empty : DeployLayers.Door,
+                    };
+                    polyline.Points.AddRange(loop.Select(p => p.Point));
+                    polyline.Bulges.AddRange(loop.Select(p => p.Bulge));
+                    block.Polylines.Add(polyline);
+                }
+            }
+
+            return block;
         }
 
         /// <summary>Khối cột suy từ nét cột của nền đối tác (mã "nen:col:…").</summary>
@@ -4063,7 +4212,7 @@ namespace TPArch.Core.Project
                 return;
             }
 
-            var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source };
+            var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Angle = material.HatchAngleRadians, Source = source };
             hatch.Loops.Add(loop);
             view.Hatches.Add(hatch);
         }

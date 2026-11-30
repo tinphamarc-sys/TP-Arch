@@ -17,6 +17,27 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal sealed partial class ViewRenderer
     {
+        /// <summary>Layer của vai trò nét trần (tạo nếu chưa có) — nút "Vẽ trần" đặt làm layer hiện hành.</summary>
+        internal ObjectId CeilingLayer(string role) => DeployLayer(role);
+
+        /// <summary>Nét người dùng vẽ còn lại trên 3 layer trần ở các mặt bằng đang hiện nét trần của bộ, sau khi cập nhật (không có thẻ nguồn = tool chưa nhận). Chỉ đọc.</summary>
+        internal HashSet<ObjectId> UnreadCeilingLines(RoomDeploy deploy, RoomDeploySource source)
+        {
+            var result = new HashSet<ObjectId>();
+            List<Vector2> room = FinishRuns.CounterClockwise(source.Room.Points.ToList());
+            foreach (DeployViewShift view in deploy.ViewShifts.Where(v => v.Drawn && v.Magnify > 0 && DeployPartReader.IsPlanView(deploy, v.Key)
+                && RoomDeployRules.CeilingLinesShown(deploy, v.Key, source.Input.CeilingPlanIds.Contains(v.Key))))
+            {
+                foreach (string role in new[] { DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed })
+                {
+                    result.UnionWith(CurvesIn(deploy, view, FinishLayerName(role), source, room)
+                        .Where(c => DeployRepresentation.Read((Entity)_tr.GetObject(c.Id, OpenMode.ForRead)) is null).Select(c => c.Id));
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>Tên layer của vai trò len / phào (bảng ⚙ Tiêu chuẩn; chưa có dòng → A_Len / A_Phao).</summary>
         private string FinishLayerName(string role) =>
             DeployLayers.SettingsLayerFor(role) is string id && _settings.FindLayer(id) is LayerDefinition standard ? standard.Layer : DeployLayers.For(role).Name;
@@ -142,8 +163,9 @@ namespace TPArch.Module.Project.Services
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> loops = curves.Where(c => c.Closed && c.Points.Count >= 3).ToList();
 
                     // Cạnh rời (tool tách polyline để sửa bằng dim ảo, hoặc nét người dùng vẽ) → ghép thành vòng kín (29/11 "Sửa nét trần bằng dim ảo": bỏ chọn = ghép lại).
-                    (List<List<Vector2>> joined, List<ObjectId> joinedIds) = JoinLoose(curves.Where(c => !c.Closed).ToList(), CeilingEditRules.ZoneJoinGap, closedOnly: true);
-                    List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points).Concat(joined));
+                    (List<List<Vector2>> joined, List<ObjectId> joinedIds) = JoinLoose(curves.Where(c => !c.Closed).ToList(), CeilingEditRules.LedJoinGap, closedOnly: true);
+                    List<CeilingZone> zones = CeilingRules.FromPolygons(world.CeilingZones, loops.Select(c => (IReadOnlyList<Vector2>)c.Points).Concat(joined),
+                        loops.Select(c => CeilingDrawSession.RaiseOf(c.Id)).ToList()); // cao gõ lúc vẽ bằng nút Giật cấp
                     if (ToolLinesTouched(deploy, view.Key, stepLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id))
                         && (joinedIds.Count > 0 || !CeilingRules.SameZones(zones, world.CeilingZones)))
                     {
@@ -158,12 +180,19 @@ namespace TPArch.Module.Project.Services
                     }
                 }
 
-                if (!curtainDone && (HadFinishLines(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan) || (world.CurtainRuns?.Count ?? 0) == 0))
+                if (!curtainDone && (HadFinishLines(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan) || ((world.CurtainRuns?.Count ?? 0) == 0 && (world.CurtainSlots?.Count ?? 0) == 0)))
                 {
                     List<(List<Vector2> Points, bool Closed, ObjectId Id)> curves = CurvesIn(deploy, view, curtainLayer, source, ccwWorld);
-                    List<RoomRun> runs = FinishRuns.FromLines(ccwWorld, curves.Select(c => (IReadOnlyList<Vector2>)Closed(c)), insets, CeilingRules.CurtainWidth(world));
+
+                    // Khung KÍN = khe rèm vẽ tay (spec "Vẽ nét trần bằng PLINE" câu 4); nét mở = đoạn khe theo cạnh tường (nút "+" của panel). Khung chiếm gần hết phòng
+                    // là vòng khe theo cạnh khi mọi tường có khe → coi như nét theo cạnh.
+                    double roomArea = Math.Abs(Polyline2.SignedArea(ccwWorld));
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> boxes = curves.Where(c => c.Closed && c.Points.Count >= 3 && Math.Abs(Polyline2.SignedArea(c.Points)) < roomArea * 0.6).ToList();
+                    List<(List<Vector2> Points, bool Closed, ObjectId Id)> edgeLines = curves.Where(c => !boxes.Any(b => b.Id == c.Id)).ToList();
+                    List<CeilingLine> slots = boxes.Select(c => new CeilingLine(c.Points)).ToList();
+                    List<RoomRun> runs = FinishRuns.FromLines(ccwWorld, edgeLines.Select(c => (IReadOnlyList<Vector2>)Closed(c)), insets, CeilingRules.CurtainWidth(world));
                     if (ToolLinesTouched(deploy, view.Key, curtainLayer, DeployParts.CeilingPlan, curves.Select(c => c.Id)) // 29/11 đổi rộng khe rèm: nét cũ không đọc đè
-                        && !FinishRuns.SameCover(ccwWorld, runs, world.CurtainRuns ?? new List<RoomRun>(), null))
+                        && (!FinishRuns.SameCover(ccwWorld, runs, world.CurtainRuns ?? new List<RoomRun>(), null) || !CeilingRules.SameLines(slots, world.CurtainSlots)))
                     {
                         changed = curtainDone = true;
                         if (!write)
@@ -172,7 +201,9 @@ namespace TPArch.Module.Project.Services
                         }
 
                         world.CurtainRuns = runs.Count > 0 ? runs : null;
-                        consumed.AddRange(curves.Select(c => c.Id));
+                        world.CurtainSlots = slots.Count > 0 ? slots : null;
+                        // Chỉ xóa nét đã nhận (khung kín + nét sát tường); nét mở xa tường giữ lại để người dùng thấy và được báo.
+                        consumed.AddRange(boxes.Select(c => c.Id).Concat(edgeLines.Where(c => FinishRuns.FromLines(ccwWorld, new[] { (IReadOnlyList<Vector2>)Closed(c) }, insets, CeilingRules.CurtainWidth(world)).Count > 0).Select(c => c.Id)));
                     }
                 }
 
@@ -203,7 +234,7 @@ namespace TPArch.Module.Project.Services
             return changed;
         }
 
-        private static bool IsLine(ObjectId id) => string.Equals(id.ObjectClass.DxfName, "LINE", StringComparison.OrdinalIgnoreCase);
+        private static bool IsLine(ObjectId id) => id.ObjectClass.DxfName == "LINE" || id.ObjectClass.DxfName == "ARC"; // nét rời cần ghép
 
         /// <summary>
         /// Ghép các nét MỞ (cạnh rời) thành chuỗi (Core <see cref="CeilingEditRules.Join"/>): <paramref name="closedOnly"/> = chỉ lấy vòng kín (vùng giật cấp; nét lẻ không khép thì để
@@ -366,6 +397,78 @@ namespace TPArch.Module.Project.Services
             return (curves.Select(c => (IReadOnlyList<Vector2>)Closed(c)).ToList(), curves.Select(c => c.Id).ToList());
         }
 
+        /// <summary>Loại nét đọc được trên layer nét trần / len / phào — người dùng vẽ bằng lệnh CAD bất kỳ (REC, PLINE, LINE, ARC, CIRCLE, ELLIPSE, SPLINE).</summary>
+        private static readonly HashSet<string> ReadableCurves = new HashSet<string>(StringComparer.Ordinal) { "LWPOLYLINE", "LINE", "ARC", "CIRCLE", "ELLIPSE", "SPLINE", "POLYLINE" };
+
+        /// <summary>Điểm của nét (cung chia dây cung võng ≤ 0,5 — vẽ lại nhận ra cung thật bằng <see cref="ArcFit"/>) + kín hay không (kín: không lặp điểm đầu ở cuối).</summary>
+        private static (List<Vector2> Points, bool Closed) CurvePoints(Curve curve)
+        {
+            var points = new List<Vector2>();
+            bool closed = false;
+            void Add(IEnumerable<Vector2> more)
+            {
+                foreach (Vector2 p in more)
+                {
+                    if (points.Count == 0 || points[points.Count - 1].DistanceTo(p) > 1e-6)
+                    {
+                        points.Add(p);
+                    }
+                }
+            }
+
+            static Vector2 P(Autodesk.AutoCAD.Geometry.Point3d p) => new Vector2(p.X, p.Y);
+
+            switch (curve)
+            {
+                case Polyline polyline:
+                {
+                    int n = polyline.NumberOfVertices;
+                    int segments = polyline.Closed ? n : n - 1;
+                    for (int i = 0; i < segments; i++)
+                    {
+                        Autodesk.AutoCAD.Geometry.Point2d a = polyline.GetPoint2dAt(i);
+                        Autodesk.AutoCAD.Geometry.Point2d b = polyline.GetPoint2dAt((i + 1) % n);
+                        Add(ArcFit.Densify(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), polyline.GetBulgeAt(i)));
+                    }
+
+                    closed = polyline.Closed;
+                    break;
+                }
+
+                case Circle circle:
+                {
+                    Vector2 center = P(circle.Center);
+                    var east = new Vector2(circle.Radius, 0);
+                    Add(ArcFit.Densify(center + east, center - east, 1));
+                    Add(ArcFit.Densify(center - east, center + east, 1));
+                    closed = true;
+                    break;
+                }
+
+                case Line line:
+                    Add(new[] { P(line.StartPoint), P(line.EndPoint) });
+                    break;
+
+                default:
+                {
+                    // ARC, ELLIPSE, SPLINE, polyline cũ: lấy điểm dọc chiều dài (mỗi ≤ 20 mm).
+                    double length = curve.GetDistanceAtParameter(curve.EndParam);
+                    int count = Math.Max(8, Math.Min(2000, (int)Math.Ceiling(length / 20)));
+                    Add(Enumerable.Range(0, count + 1).Select(i => P(curve.GetPointAtDist(Math.Min(length, length * i / count)))));
+                    closed = curve.Closed;
+                    break;
+                }
+            }
+
+            if (points.Count > 3 && points[0].DistanceTo(points[points.Count - 1]) < 1e-3)
+            {
+                points.RemoveAt(points.Count - 1); // kín bằng điểm cuối trùng điểm đầu
+                closed = true;
+            }
+
+            return (points, closed && points.Count > 2);
+        }
+
         /// <summary>Như <see cref="FinishLinesIn"/> nhưng giữ cờ kín (polyline kín: điểm đầu KHÔNG lặp ở cuối).</summary>
         private List<(List<Vector2> Points, bool Closed, ObjectId Id)> CurvesIn(RoomDeploy deploy, DeployViewShift view, string layer, RoomDeploySource source,
             List<Vector2> roomWorld)
@@ -383,7 +486,7 @@ namespace TPArch.Module.Project.Services
             var modelSpace = (BlockTableRecord)_tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(_db), OpenMode.ForRead);
             foreach (ObjectId id in modelSpace)
             {
-                if (id.IsErased || !(id.ObjectClass.DxfName == "LWPOLYLINE" || id.ObjectClass.DxfName == "LINE")
+                if (id.IsErased || !ReadableCurves.Contains(id.ObjectClass.DxfName)
                     || !(_tr.GetObject(id, OpenMode.ForRead) is Curve curve) || !string.Equals(curve.Layer, layer, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -395,14 +498,7 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                List<Vector2> points = curve is Polyline polyline
-                    ? Enumerable.Range(0, polyline.NumberOfVertices).Select(i => polyline.GetPoint2dAt(i)).Select(p => new Vector2(p.X, p.Y)).ToList()
-                    : new List<Vector2> { new Vector2(((Line)curve).StartPoint.X, ((Line)curve).StartPoint.Y), new Vector2(((Line)curve).EndPoint.X, ((Line)curve).EndPoint.Y) };
-                bool isClosed = curve is Polyline closed && points.Count > 2 && (closed.Closed || points[0].DistanceTo(points[points.Count - 1]) < 1e-6);
-                if (isClosed && points.Count > 3 && points[0].DistanceTo(points[points.Count - 1]) < 1e-6)
-                {
-                    points.RemoveAt(points.Count - 1); // kín bằng điểm cuối trùng điểm đầu
-                }
+                (List<Vector2> points, bool isClosed) = CurvePoints(curve);
 
                 if (points.Count < 2 || points.All(p => p.X < minX || p.X > maxX || p.Y < minY || p.Y > maxY))
                 {

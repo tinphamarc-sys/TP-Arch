@@ -93,6 +93,7 @@ namespace TPArch.Module.Interior.Services
                 target.CeilingZones = room.CeilingZones?.Select(z => z.Map(p => p)).ToList();
                 target.CurtainRuns = room.CurtainRuns?.Select(r => new TPArch.Core.Project.RoomRun(r.A, r.B)).ToList();
                 target.LedLines = room.LedLines?.Select(l => l.Map(p => p)).ToList();
+                target.CurtainSlots = room.CurtainSlots?.Select(s => s.Map(p => p)).ToList();
                 target.CoveWidth = room.CoveWidth;
                 target.CoveLip = room.CoveLip;
                 target.CurtainWidth = room.CurtainWidth;

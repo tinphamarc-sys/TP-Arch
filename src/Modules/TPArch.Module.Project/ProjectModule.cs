@@ -159,6 +159,14 @@ namespace TPArch.Module.Project
                 "Công trình", "Triển khai phòng", ProjectCommandNames.RoomDeploy,
                 "Chọn tag phòng / polyline kín → bảng có xem trước: mặt bằng phòng + 4 mặt đứng nội thất (+ mặt bằng kịch bản, khung bản vẽ), ⟳ vẽ lại"));
             host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Giật cấp", ProjectCommandNames.CeilingStep, "Vẽ vùng giật cấp bằng PLINE trên mặt bằng phòng"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Khe rèm", ProjectCommandNames.CeilingCurtain, "Vẽ khung khe rèm bằng PLINE"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Khe LED", ProjectCommandNames.CeilingLed, "Vẽ khe LED: từ mép gờ tới tường"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
+                "Công trình", "Cập nhật trần", ProjectCommandNames.CeilingApply, "Đưa nét trần vừa vẽ vào mặt cắt"));
+            host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Đóng block tầng", ProjectCommandNames.GroupPack,
                 "Bấm vào mặt bằng → tường / trục / vật dụng thành 3 block có tên"));
             host.AddRibbonButton(new RibbonButtonRegistration(
@@ -174,6 +182,7 @@ namespace TPArch.Module.Project
             host.RegisterService<ISheetContent>(new ProjectSheetContent()); // B6b / B6c: mini panel khung tên — bộ triển khai, mặt bằng tầng
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.RoomDeploySync);
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewUpdate);
+            TPArch.Cad.AutoCAD.Interop.EditSync.AfterBlockEdit(ProjectCommandNames.DoorBlockSync); // DV4: đóng BEDIT block cửa theo mẫu → đọc lại thành mẫu
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Cho khớp mặt cắt", ProjectCommandNames.DeployMatch,
                 "Mặt cắt phòng đã sửa tay lệch mặt bằng → sửa theo một bên"));

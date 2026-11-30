@@ -32,7 +32,7 @@ namespace TPArch.Module.Project.Services
         {
             "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeployMarkup, ProjectCommandNames.RoomDeployNote, ProjectCommandNames.RoomDeployLevel,
             ProjectCommandNames.RoomDeployLintel, ProjectCommandNames.RoomDeployPart, ProjectCommandNames.RoomDeployPick, ProjectCommandNames.PartnerOpening, ProjectCommandNames.PartnerOpeningAdd,
-            ProjectCommandNames.RoomDeployCeilingEdge,
+            ProjectCommandNames.RoomDeployCeilingEdge, ProjectCommandNames.CeilingStep, ProjectCommandNames.CeilingCurtain, ProjectCommandNames.CeilingLed, ProjectCommandNames.CeilingApply,
         };
 
         private readonly ProjectService _service;
@@ -49,6 +49,17 @@ namespace TPArch.Module.Project.Services
         private (ObjectId Entity, Point3d At, (string Kind, string Id)? Result)? _nestedMemo;
 
         private bool _pendingNotesOnly;
+
+        /// <summary>Nét trần đổi trong lệnh đang chạy / bản vẽ có nét trần chờ ✓ Cập nhật / bản vẽ chờ quét lúc mở.</summary>
+        private readonly HashSet<Database> _ceilingTouched = new HashSet<Database>();
+
+        /// <summary>
+        /// Layer của các nét vừa vẽ / sửa / xóa. Sự kiện CHỈ ghi lại mã layer (AGENTS.md mục 33): đọc thiết lập trong sự kiện từng làm ✓ Cập nhật treo 14 giây
+        /// (mỗi nét đọc cả bảng thiết lập 2 lần). Phân loại một lần khi lệnh xong (<see cref="ClassifyCurveLayers"/>).
+        /// </summary>
+        private readonly Dictionary<Database, HashSet<ObjectId>> _curveLayers = new Dictionary<Database, HashSet<ObjectId>>();
+        private readonly HashSet<Document> _ceilingPending = new HashSet<Document>();
+        private readonly List<Document> _ceilingScan = new List<Document>();
         private readonly List<ObjectId> _highlighted = new List<ObjectId>();
         private Document? _pendingSelect;
         private ObjectId _pendingEntity;
@@ -108,6 +119,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Đổi bản vẽ → đóng mini panel ký hiệu của bản vẽ cũ (handle bộ chỉ đúng trong bản vẽ đó).</summary>
         private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
         {
+            RefreshCeilingButton();
             DeployMarkupPanelHost? panel = ProjectRuntime.MarkupPanel;
             if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
             {
@@ -155,6 +167,7 @@ namespace TPArch.Module.Project.Services
             if (e.Document != null)
             {
                 CeilingEditSession.Forget(e.Document); // phiên sửa nét trần của bản vẽ đã đóng
+                CeilingDrawSession.Forget(e.Document);
             }
 
             if (e.Document != null && Commands.ProjectCommands.PendingPick is { } pending && ReferenceEquals(pending.Doc, e.Document))
@@ -170,6 +183,10 @@ namespace TPArch.Module.Project.Services
                 doc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
                 doc.CommandEnded += OnCommandEnded;
                 doc.LispEnded += OnLispEnded;
+                doc.CommandCancelled += OnCommandStopped;
+                doc.CommandFailed += OnCommandStopped;
+                _ceilingScan.Add(doc);
+                HookIdle();
                 doc.Editor.PointMonitor += OnPointMonitor;
                 doc.Database.ObjectModified += OnObjectChanged;
                 doc.Database.ObjectAppended += OnObjectChanged;
@@ -182,12 +199,17 @@ namespace TPArch.Module.Project.Services
             doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
             doc.CommandEnded -= OnCommandEnded;
             doc.LispEnded -= OnLispEnded;
+            doc.CommandCancelled -= OnCommandStopped;
+            doc.CommandFailed -= OnCommandStopped;
+            _ceilingPending.Remove(doc);
+            _ceilingScan.Remove(doc);
             doc.Editor.PointMonitor -= OnPointMonitor;
             _lastPoints.Remove(doc);
             doc.Database.ObjectModified -= OnObjectChanged;
             doc.Database.ObjectAppended -= OnObjectChanged;
             doc.Database.ObjectErased -= OnObjectErased;
             _dirty.Remove(doc.Database);
+            _curveLayers.Remove(doc.Database);
         }
 
         // ---------- Đổi mô hình → vẽ lại ----------
@@ -204,41 +226,156 @@ namespace TPArch.Module.Project.Services
             {
                 _notesDirty.Add(notesDb);
             }
-            else if (sender is Database finishDb && e.DBObject is Curve curve && IsFinishLayer(curve))
+            else if (sender is Database curveDb && e.DBObject is Curve curve)
             {
-                _dirty.Add(finishDb); // nét len / phào trên mặt bằng (sửa / vẽ thêm) → đọc vào phòng sau lệnh (spec "Len / phào tùy chỉnh")
+                NoteCurve(curveDb, curve);
             }
         }
 
-        /// <summary>Nét trên layer len / phào (bảng ⚙ Tiêu chuẩn; chưa có dòng → A_Len / A_Phao). Chỉ đọc tên layer của đối tượng trong sự kiện.</summary>
-        private static bool IsFinishLayer(Curve curve)
+        /// <summary>Chạy cho MỌI nét (kể cả dán hàng nghìn nét): không mở transaction, không đọc thiết lập.</summary>
+        private void NoteCurve(Database db, Curve curve)
         {
             try
             {
-                string layer = curve.Layer;
-                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
-                foreach (string role in new[] { DeployLayers.Skirting, DeployLayers.Cornice, DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed })
+                ObjectId layer = curve.LayerId;
+                if (!_curveLayers.TryGetValue(db, out HashSet<ObjectId>? layers))
                 {
-                    string name = DeployLayers.SettingsLayerFor(role) is string id && settings.FindLayer(id) is LayerDefinition standard ? standard.Layer : DeployLayers.For(role).Name;
-                    if (string.Equals(layer, name, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return true;
-                    }
+                    _curveLayers[db] = layers = new HashSet<ObjectId>();
+                }
+
+                layers.Add(layer);
+                if (CeilingDrawSession.Holds(db) && CeilingDrawSession.Kind == CeilingEditSession.Zone && layer == CeilingDrawSession.LayerId && !curve.ObjectId.IsNull)
+                {
+                    CeilingDrawSession.Remember(curve.ObjectId); // cao đã gõ ở nút Giật cấp cho nét vừa vẽ (kể cả TRIM / FILLET tạo nét mới)
                 }
             }
             catch (System.Exception)
             {
                 // Đối tượng chưa đọc được (đang tạo) → bỏ qua.
             }
+        }
 
-            return false;
+        /// <summary>Tên layer theo vai trò (bảng ⚙ Tiêu chuẩn; chưa có dòng → tên chuẩn của tool).</summary>
+        private static HashSet<string> LayerNames(ProjectSettings settings, params string[] roles) =>
+            new HashSet<string>(roles.Select(role => DeployLayers.SettingsLayerFor(role) is string id && settings.FindLayer(id) is LayerDefinition standard
+                ? standard.Layer
+                : DeployLayers.For(role).Name), StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Sau lệnh: layer nét vừa đổi là len / phào (→ đọc vào phòng) hay trần (→ nút ✓ sáng; KHÔNG tự vẽ lại, 29/11). Đọc thiết lập + tên layer MỘT lần, chỉ đọc.
+        /// </summary>
+        private void ClassifyCurveLayers(Document doc)
+        {
+            Database db = doc.Database;
+            if (!_curveLayers.TryGetValue(db, out HashSet<ObjectId>? layers))
+            {
+                return;
+            }
+
+            _curveLayers.Remove(db);
+            try
+            {
+                List<string> names = doc.ReadOnly(tr => layers.Where(id => !id.IsNull && !id.IsErased)
+                    .Select(id => tr.GetObject(id, OpenMode.ForRead) is LayerTableRecord record ? record.Name : string.Empty).ToList());
+                ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
+                if (names.Any(LayerNames(settings, DeployLayers.Skirting, DeployLayers.Cornice).Contains))
+                {
+                    _dirty.Add(db); // nét len / phào trên mặt bằng (sửa / vẽ thêm) → đọc vào phòng sau lệnh (spec "Len / phào tùy chỉnh")
+                }
+
+                if (names.Any(LayerNames(settings, DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed).Contains))
+                {
+                    _ceilingTouched.Add(db);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                ProjectRuntime.Logger?.Error("Lỗi khi đọc layer nét vừa đổi.", ex);
+            }
         }
 
         private void OnObjectErased(object sender, ObjectErasedEventArgs e)
         {
-            if (sender is Database db && (e.DBObject is BlockReference || (e.DBObject is Curve curve && IsFinishLayer(curve))))
+            if (sender is Database db && e.DBObject is BlockReference)
             {
                 _dirty.Add(db);
+            }
+            else if (sender is Database curveDb && e.DBObject is Curve curve)
+            {
+                NoteCurve(curveDb, curve);
+            }
+        }
+
+        // ---------- Nét trần: chờ ✓ Cập nhật ----------
+
+        /// <summary>Lệnh vẽ lại đọc hết nét trần vào phòng → không còn gì chờ cập nhật.</summary>
+        private static readonly string[] CeilingReadCommands =
+        {
+            ProjectCommandNames.RoomDeploy, ProjectCommandNames.RoomDeploySync, ProjectCommandNames.RoomDeployPart, ProjectCommandNames.CeilingApply, ProjectCommandNames.ViewUpdate,
+        };
+
+        /// <summary>Sau mỗi lệnh / LISP: nét trần vừa đổi bởi NGƯỜI DÙNG (lệnh CAD, dim ảo) → bản vẽ có thay đổi chờ cập nhật; lệnh vẽ lại → hết.</summary>
+        private void CeilingAfterCommand(Document doc, string name)
+        {
+            ClassifyCurveLayers(doc);
+            bool touched = _ceilingTouched.Remove(doc.Database);
+            if (CeilingReadCommands.Contains(name))
+            {
+                _ceilingPending.Remove(doc);
+            }
+            else if (touched && (!name.StartsWith("TPA_", StringComparison.Ordinal) || name == ProjectCommandNames.RoomDeployCeilingEdge))
+            {
+                _ceilingPending.Add(doc);
+            }
+
+            RefreshCeilingButton();
+        }
+
+        private void RefreshCeilingButton()
+        {
+            Document? active = AcApp.DocumentManager.MdiActiveDocument;
+            CeilingUiState.SetPending(active != null && _ceilingPending.Contains(active));
+        }
+
+        private void OnCommandStopped(object sender, CommandEventArgs e)
+        {
+            if (sender is Document doc)
+            {
+                CeilingAfterCommand(doc, (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant()); // Esc giữa PLINE vẫn để lại nét
+            }
+        }
+
+        /// <summary>
+        /// Lúc mở bản vẽ: còn nét người dùng vẽ trên layer trần chưa vào dữ liệu (đóng trước khi bấm ✓) → nút sáng. Chỉ xét tên layer rồi mới mở nét. Chỉ đọc.
+        /// </summary>
+        private void ScanCeilingLines(Document doc)
+        {
+            Database db = doc.Database;
+            bool found = doc.ReadOnly(tr =>
+            {
+                var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+                if (ViewReader.All(tr, db).RoomDeploys.Count == 0)
+                {
+                    return false;
+                }
+
+                HashSet<string> names = LayerNames(ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings(), DeployLayers.CeilingStep, DeployLayers.CeilingCurtain, DeployLayers.CeilingLed);
+                foreach (ObjectId id in model)
+                {
+                    if (!id.IsErased && (id.ObjectClass.DxfName == "LWPOLYLINE" || id.ObjectClass.DxfName == "LINE" || id.ObjectClass.DxfName == "ARC" || id.ObjectClass.DxfName == "CIRCLE")
+                        && tr.GetObject(id, OpenMode.ForRead) is Entity entity && names.Contains(entity.Layer) && DeployRepresentation.Read(entity) is null)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+
+            if (found)
+            {
+                _ceilingPending.Add(doc);
+                RefreshCeilingButton();
             }
         }
 
@@ -250,6 +387,7 @@ namespace TPArch.Module.Project.Services
             }
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
+            CeilingAfterCommand(doc, name);
             if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel || name == ProjectCommandNames.PartnerOpening)
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
@@ -267,11 +405,6 @@ namespace TPArch.Module.Project.Services
                 else
                 {
                     CeilingEditSession.HoldAfterCommand = true;
-                    if (_dirty.Contains(doc.Database))
-                    {
-                        CeilingEditSession.Edited = true; // nét trần / mô hình bị sửa trong phiên → bỏ chọn thì đồng bộ
-                    }
-
                     _dirty.Remove(doc.Database);
                     _notesDirty.Remove(doc.Database);
                     _pendingMarkup = doc;
@@ -316,6 +449,7 @@ namespace TPArch.Module.Project.Services
         {
             if (sender is Document doc)
             {
+                CeilingAfterCommand(doc, "LISP");
                 _pendingMarkup = doc;
                 HookIdle();
             }
@@ -375,12 +509,27 @@ namespace TPArch.Module.Project.Services
             ObjectId entity = _pendingEntity;
             Document? sync = _pendingSync;
             Document? markup = _pendingMarkup;
+            Document? scan = _ceilingScan.Count > 0 ? _ceilingScan[0] : null;
+            if (scan != null)
+            {
+                _ceilingScan.RemoveAt(0);
+            }
+
             _pendingSelect = null;
             _pendingEntity = ObjectId.Null;
             _pendingSync = null;
             _pendingMarkup = null;
             try
             {
+                if (scan != null && !scan.IsDisposed)
+                {
+                    ScanCeilingLines(scan);
+                    if (_ceilingScan.Count > 0)
+                    {
+                        HookIdle();
+                    }
+                }
+
                 if (markup != null && ReferenceEquals(markup, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(markup.CommandInProgress))
                 {
                     ShowMarkupPanel(markup);
@@ -687,7 +836,8 @@ namespace TPArch.Module.Project.Services
             ProjectSettings settings = ProjectRuntime.Settings?.GetCurrent() ?? new ProjectSettings();
             ProjectModel project = _service.GetCurrent();
             Database db = doc.Database;
-            return doc.ReadOnly(tr =>
+            var timer = new RedrawTimer();
+            bool needed = doc.ReadOnly(tr =>
             {
                 List<(ObjectId Id, RoomDeploy Deploy)> deploys = ViewReader.All(tr, db).RoomDeploys;
                 if (deploys.Count == 0)
@@ -700,6 +850,9 @@ namespace TPArch.Module.Project.Services
                     ? deploys.Any(d => renderer.NotesDisconnected(d.Deploy)) // chỉ chữ / leader đổi: chữ ghi chú bị dời → nối lại leader
                     : deploys.Any(d => tr.GetObject(d.Id, OpenMode.ForRead) is BlockReference reference && renderer.NeedsDeployUpdate(reference, d.Deploy));
             });
+            timer.Step("xet");
+            timer.Log("Sau lệnh: xét bộ triển khai cần vẽ lại = " + needed);
+            return needed;
         }
 
         /// <summary>Loại cấu kiện mở được từ hình triển khai khi gốc nằm trong block tầng (R5): cửa trước, rồi tường / cột / dầm / sàn.</summary>
@@ -982,6 +1135,7 @@ namespace TPArch.Module.Project.Services
 
             Database db = doc.Database;
             string pickedId = string.Empty;
+            double width = 0;
             (string Key, string Block, PartnerOpeningState State)? found = doc.ReadOnly(tr =>
             {
                 if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || source.Kind != "opening"
@@ -992,8 +1146,8 @@ namespace TPArch.Module.Project.Services
 
                 PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
                 pickedId = source.Id;
-                return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block)
-                    ? (key, block, PartnerOpeningEdits.Current(partner, key, block))
+                return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block, out width)
+                    ? (key, block, PartnerOpeningEdits.Current(partner, key, block, width))
                     : ((string, string, PartnerOpeningState)?)null;
             });
 
@@ -1004,7 +1158,7 @@ namespace TPArch.Module.Project.Services
                 return;
             }
 
-            panel.ShowEdit(doc, hit.Key, hit.Block, hit.State);
+            panel.ShowEdit(doc, hit.Key, hit.Block, hit.State, width);
             GlowSource(doc, PartnerOpeningGlow, "opening", pickedId, ids[0]); // khung ô cửa được bấm sáng nổi, không cả block mặt cắt (28/11)
         }
 
@@ -1118,14 +1272,7 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
-            Document? owner = CeilingEditSession.Doc;
-            if (CeilingEditSession.End(owner) && owner != null)
-            {
-                _pendingSync = owner; // đã sửa nét trần → đồng bộ MỘT lần (mặt cắt theo); chưa sửa → không làm gì
-                _pendingNotesOnly = false;
-                HookIdle();
-            }
-
+            CeilingEditSession.End(CeilingEditSession.Doc); // không tự đồng bộ: đã sửa thì nút ✓ Cập nhật đang sáng
             return false;
         }
 
@@ -1148,7 +1295,7 @@ namespace TPArch.Module.Project.Services
                 string layer = polyline.Layer;
                 bool Is(string role) => string.Equals(layer, CeilingEditSession.LayerOf(role, settings), StringComparison.OrdinalIgnoreCase);
                 return Is(DeployLayers.CeilingStep) ? CeilingEditSession.Zone : Is(DeployLayers.CeilingLed) ? CeilingEditSession.Led
-                    : Is(DeployLayers.CeilingCurtain) ? CeilingEditSession.Curtain : null;
+                    : Is(DeployLayers.CeilingCurtain) ? (polyline.Closed ? CeilingEditSession.Zone : CeilingEditSession.Curtain) : null;
             });
 
             if (kind != null)

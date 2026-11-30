@@ -111,7 +111,7 @@ người dùng có thể thao tác mặc định của CAD với polyline này �
 2. **Giữa cao, rìa thấp; nhiều cấp** (câu 2 — chọn đề xuất): rìa sát tường giữ cao trần đang có, vùng trong polyline cao thêm (mặc định 100); panel có nút đảo (giữa thấp hơn rìa);
    vẽ thêm polyline lồng bên trong → giật 2–3 cấp, mỗi polyline một độ cao riêng.
 3. **Khe LED cả hai loại** (câu 3 — chọn đề xuất): (1) hắt sáng ở mép giật cấp — tạo giật cấp là có gờ hắt (rộng 150, gờ cao 60), panel tắt / sửa số; (2) khe LED âm trần —
-   polyline tự do trên mặt bằng (rộng 50, sâu 50), mặt cắt cắt qua thì hiện khe.
+   polyline tự do trên mặt bằng (rộng 50, sâu 50), mặt cắt cắt qua thì hiện khe. **THAY 30/11** — xem "Khe LED = máng hắt".
 4. **Khe rèm dọc tường có cửa sổ, 200 × 150** (câu 4 — chọn đề xuất): bấm "Khe rèm" → khe sát mọi mặt tường có cửa sổ / cửa kính, chạy hết mặt tường đó; rộng 200 (từ mặt
    tường ra), sâu 150 lên trên trần; phòng không có cửa sổ → hỏi bấm mặt tường; sửa dài / ngắn bằng lệnh CAD như len.
 5. **Mặt bằng trần luôn hiện + ghi cao độ vùng** (câu 5 — chọn đề xuất): mặt bằng trần của bộ triển khai luôn hiện các polyline (LED nét đứt) + chữ cao trần giữa từng vùng
@@ -197,6 +197,68 @@ Gốc: bấm chọn chạy lệnh TÁCH (ghi bản vẽ) → Esc thấy cạnh r
 - AI thử AutoCAD 2021 (chọn polyline bằng LISP rồi gọi lệnh tách — bấm chuột giả lập không ăn trong phiên thử): vùng chữ L tách 14 cạnh + 14 dim; Tab → ô số 600, gõ 400 → cạnh
   dời 200 về phía tường, cạnh kề kéo theo; ZOOM giữa chừng → vẫn giữ cạnh + dim; Esc → ghép 1 polyline kín ở chỗ mới, nét đứt hắt hiện lại, bộ vẽ lại. Khe LED: tách 2 đoạn,
   gõ 500 → đoạn dời, Esc → 1 polyline 3 đỉnh. CHƯA thử: bấm chuột thật vào nét (bộ theo dõi tự gửi lệnh tách), dim khe rèm, MOVE / grip một cạnh rồi bỏ chọn, AutoCAD 2025.
+
+## Vẽ nét trần bằng PLINE của AutoCAD (người dùng chốt 5 câu 29/11)
+
+"đưa ra giải pháp công cụ giúp người dùng vẽ được các nét kiểu trần trên mặt bằng với các nút tinh gọn … bằng các công cụ mặc định của cad với polyline, và tool tự chọn đúng vào
+layer của từng kiểu trần, sau khi vẽ xong người dùng lưu lại thì tool tự cập nhật vào các mặt cắt."
+
+1. Nút nằm trên **tab Triển khai** (nhóm "Vẽ trần") + ribbon: Giật cấp · Khe rèm · Khe LED · ✓ Cập nhật. Bấm nút đầu → tool hỏi bấm vào mặt bằng phòng (bản vẽ chỉ có một bộ
+   thì không hỏi); các nút sau dùng lại phòng đó tới khi ✓ Cập nhật.
+2. "Lưu lại" = nút **✓ Cập nhật**: trong lúc vẽ tool không vẽ lại gì (không lag); ✓ đọc hết nét một lần, mặt cắt cập nhật, một bước UNDO. Ctrl+S chỉ là lưu file.
+3. Khe rèm **vẽ tự do như giật cấp**.
+4. Nét khe rèm = **khung kín quanh vùng khe** (hình rộng bao nhiêu thì khe rộng bấy nhiêu, đặt đâu cũng được); sâu khe lấy từ ô Khe rèm của panel. Khe rèm "+" của panel (dọc tường
+   cửa sổ, nét mở) giữ như cũ.
+5. Giật cấp: **hỏi cao ngay lúc bấm** ("Cao giật cấp <+100>:", Enter = số cũ, số âm = hạ), nhớ số cho lần sau; vẫn sửa được ở panel Trần.
+
+Cách làm: mỗi nút bật hiện nét trần của mặt bằng đó (nếu đang ẩn), đặt layer hiện hành đúng kiểu, gọi PLINE gốc của AutoCAD, xong thì trả layer cũ. Giật cấp / khe rèm chưa khép
+kín → nhắc ngay (gõ C để khép).
+
+### Ghi chú code (29/11)
+
+- Lệnh `TPA_CEILING_STEP / _CURTAIN / _LED` (`Commands/ProjectCommands.CeilingDraw.cs`): phiên `CeilingDrawSession` (bộ + mặt bằng + cao theo handle), bật `CeilingLinePart`
+  (phòng đã có phần trần thì vẽ lại một lần để thấy nét cũ), đặt `CLAYER`, `SendStringToExecute("_.PLINE ")`, PLINE xong / hủy trả `CLAYER`. `TPA_CEILING_APPLY` vẽ lại bộ đang
+  vẽ trước rồi mọi bộ của phòng, báo số nét chưa nhận (`UnreadCeilingLines`).
+- Trong phiên `RoomDeployWatcher` bỏ qua thay đổi nét 3 layer trần (`CeilingDrawSession.Holds` — so `Database` bằng `==`, không `ReferenceEquals`).
+- Dữ liệu: `Room.CurtainSlots` (khung kín). Đọc lại layer khe rèm: kín (nhỏ hơn 60% diện tích phòng) → khung; mở → đoạn theo cạnh (`CurtainRuns`). Chỉ xóa nét đã nhận.
+
+### Lượt 2 (người dùng 29/11 tối, 4 ảnh — THAY cách làm PLINE ở trên)
+
+- "Khi bấm các nút vẽ trần … người vẽ có thể dùng các lệnh vẽ mặc định của cad để vẽ cho nhiều trường hợp hình học khác nhau … ví dụ vẽ rec" → nút chỉ ĐẶT LAYER hiện hành
+  (không gọi PLINE); vẽ bằng REC / PLINE / LINE / ARC / CIRCLE / ELLIPSE / SPLINE; bấm lại nút đang vẽ = thôi (trả layer cũ); ✓ trả layer cũ. Cung / tròn đọc thành dây cung
+  (võng 0,5) rồi vẽ lại thành cung thật (`ArcFit`).
+- "Khi mặt bằng trần chưa có sự thay đổi thì nút cập nhật tối" + lag → KHÔNG còn tự vẽ lại khi nét trần đổi (cả sửa tay, grip, gõ số dim ảo): nút ✓ sáng, bấm mới cập nhật
+  (thay câu 3 mục "Sửa nét trần bằng dim ảo": bỏ chọn không tự đồng bộ).
+- ~~Khe LED hiện trên mặt bằng đúng bề rộng (hai mép + tim)~~ — thay 30/11, xem "Khe LED = máng hắt".
+- Ô Khe rèm "không chỉnh được": khung vẽ tay hình chữ nhật đổi rộng theo ô (cạnh gần tường đứng yên), ô hiện rộng thật của khung. Khung không phải chữ nhật: sửa bằng lệnh CAD.
+
+**Lag** (đo AutoCAD 2021, bộ mặt bằng + 4 mặt cắt): ~100 dim chiếm ~635 / 800 ms mỗi lần vẽ → giữ dim không đổi (`Services/DeployDimReuse.cs`): còn ~0,2–0,4 s / bộ
+(98 / 98 dim giữ).
+
+### Lượt 3 (người dùng 30/11, 4 ảnh)
+
+- **Tốc độ = quy chuẩn** (AGENTS.md mục 33). Gốc lag: bộ theo dõi đọc cả bảng thiết lập 2 lần cho MỖI nét trong sự kiện → ✓ mất 14,5 s (13,7 s nằm ở Commit). Sửa: sự kiện
+  chỉ ghi layer, phân loại một lần sau lệnh. Thêm: chỉ vẽ lại chỗ đổi (`Services/DeployReuse`, chữ ký `DeployItemSignature` trong thẻ `TPA_REPR`; chữ ký gồm bản build nên
+  bản tool mới vẽ lại một lần). Đo AutoCAD 2021: ✓ 0,75 s, giữ nguyên ~310 / 327 đối tượng mỗi bộ; log ghi thời gian từng bước.
+- Mép giật cấp phía sau đường cắt chỉ vẽ ở chỗ trần đang cắt CAO hơn mép ("lỗi nét" chạy ngang trong trần).
+- Dim phía trên mặt cắt = tường + các mép đổi cao của trần ("dim chuẩn theo trần"); phía dưới giữ theo cửa. Chưa dim bề rộng máng hắt.
+- Cửa trên mặt đứng (chưa gán model): chỉ biên dạng ô cửa; mã cửa mặc định tắt (bật ở bảng Triển khai).
+- Layer trần cùng màu giật cấp (ACI 150), vẫn tách layer; màu mặc định cũ 161 / 2 tự đổi.
+- Hình Khe LED: đã chốt, xem mục dưới.
+- Chọn mẫu cửa trên bản vẽ: grill-me xong 30/11 → spec `walls/door-views.md` (chờ duyệt). Ghi cũ: **Chọn block cửa trên bản vẽ để gán
+  cho ô cửa + thư viện cửa JSON** — chức năng mới, hỏi từng câu (grill-me) trước.
+
+### Khe LED = máng hắt (người dùng 30/11: "đường vẽ là tự do, giống các công cụ kia, ví dụ trên mb sẽ là rectange từ C tới tường"; C = mép gờ)
+
+- Nét vẽ (lệnh CAD bất kỳ, layer khe LED): **hình kín = phần hở** nhìn thấy từ dưới; **nét hở = mép gờ**, phần hở là dải từ nét tới tường gần (hai đầu nối vào tường,
+  đi men tường phía cho diện tích nhỏ). Mép cách mặt hoàn thiện ≤ 30 hoặc lấn vào / qua tường = sát tường (đặt đúng lên mặt vữa).
+- Máng nằm NGOÀI phần hở, dọc mọi mép không sát tường: rộng 150 (mép gờ → tấm đứng sau), trần trong khe cao hơn trần thấp 200, gờ cao 60 (chung với gờ hắt), dây LED
+  trên máng sát gờ — cùng hình với gờ hắt của giật cấp. Panel Trần: ô "Rộng máng LED" / "Cao khe LED".
+- Mặt bằng: nét người dùng vẽ giữ nguyên + dải LED nét khuất cách mép gờ 75 phía trong máng (không đọc lại).
+- Nét nằm ngay trên mặt tường (phần hở < 30) → không có khe. Trường cỡ đổi tên (`ledCoveWidth` / `ledCoveDepth`) nên số 50 × 50 / số gõ cũ bỏ qua; nét khe LED cũ
+  (đường tim) được đọc theo nghĩa mới → vẽ lại.
+- Code: Core `CeilingRules.LedCoves / LedStrips` (`CeilingLedCoves.cs`), `Shelves` dùng chung cho gờ hắt và khe LED. Bỏ `LedOutline`, `LedStations`.
+- Chưa dim mép gờ trên mặt cắt (hàng dim trên tới tấm đứng sau máng).
 
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).

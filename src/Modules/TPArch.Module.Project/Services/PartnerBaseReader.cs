@@ -14,6 +14,7 @@ using TPArch.Core.Interop;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Core.Settings;
+using TPArch.Core.Walls;
 
 namespace TPArch.Module.Project.Services
 {
@@ -38,8 +39,15 @@ namespace TPArch.Module.Project.Services
             return new PartnerBaseSettings();
         }
 
-        public static void Write(Transaction tr, Database db, PartnerBaseSettings settings) =>
+        public static void Write(Transaction tr, Database db, PartnerBaseSettings settings)
+        {
+            if (settings.HasLayers)
+            {
+                PartnerOpeningCodes.Assign(settings, PartnerRooms.OpeningWidths(PartnerBaseReader.Scan(tr, db, settings).Outline)); // mã theo bề rộng (30/11) — lưu cùng thiết lập
+            }
+
             EnvelopeStore.WriteNamed(tr, db, PartnerBaseStorage.Key, PartnerBaseStorage.Serializer.Wrap(settings));
+        }
     }
 
     /// <summary>
@@ -81,6 +89,13 @@ namespace TPArch.Module.Project.Services
         /// <summary>Khi chép: vết cột (toạ độ thật) — tô của đối tác trong cột bỏ, tool tô bê tông riêng (28/11).</summary>
         private List<List<Vector2>>? _columnFills;
         private Func<string, ObjectId>? _layerOf;
+
+        /// <summary>Khi chép: khe ô cửa (một / hai mặt tường) theo khóa bản chèn cửa — chỉ có khi có mẫu MẶT BẰNG (spec walls/door-views.md).</summary>
+        private Dictionary<string, List<Segment2>>? _planGaps;
+
+        private readonly Dictionary<string, string> _doorClaims = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private ProjectSettings? _standards;
+        private double _viewScale = 100;
 
         private PartnerBaseReader(Transaction tr, Database db, PartnerBaseSettings settings)
         {
@@ -144,7 +159,8 @@ namespace TPArch.Module.Project.Services
         public static (ObjectId Walls, ObjectId Furniture) EnsureBlocks(Transaction tr, Database db, PartnerBaseSettings settings, ProjectSettings standards)
         {
             double viewScale = standards.DrawingScale > 0 ? standards.DrawingScale : 100;
-            string stamp = "nen:" + Scan(tr, db, settings).Hash + "|cot:" + viewScale.ToString(CultureInfo.InvariantCulture) + "|tach2";
+            string stamp = "nen:" + Scan(tr, db, settings).Hash + "|cot:" + viewScale.ToString(CultureInfo.InvariantCulture) + "|tach2|chon1|dv4" + PlanSampleStamp(settings)
+                + "|" + JsonCodec.Serialize(settings.OpeningTypes.Select(t => t.Sizes)); // chon1: nét cửa trong bản chép mang mã ô cửa (bấm chọn trên mặt bằng — 30/11); dv4: block MB ghi thông tin đọc ngược BEDIT
             ObjectId id = ToolBlocks.Find(tr, db, BlockName);
             ObjectId furnitureId = ToolBlocks.Find(tr, db, FurnitureBlockName);
             if (!id.IsNull && !furnitureId.IsNull && string.Equals(((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Comments, stamp, StringComparison.Ordinal))
@@ -183,11 +199,180 @@ namespace TPArch.Module.Project.Services
                 _furnitureTarget = furniture,
                 _layerOf = role => layerIds.TryGetValue(role, out ObjectId layer) ? layer
                     : layerIds[role] = SymbolTables.EnsureLayer(tr, db, standards.GetLayer(role)),
+                _planGaps = DoorGaps(Scan(tr, db, settings).Outline),
+                _standards = standards,
+                _viewScale = viewScale,
             };
+            SymbolTables.EnsureRegApp(tr, db, DeployTag.App); // thẻ mã ô cửa trên nét cửa của bản chép
             copier.Run();
             copier.FillColumns(standards, viewScale);
             block.Comments = stamp;
             return (id, furnitureId);
+        }
+
+        /// <summary>Dấu mẫu MẶT BẰNG của các kiểu / ô cửa (đổi mẫu → chép lại block nền); không có mẫu → rỗng (dấu như cũ).</summary>
+        private static string PlanSampleStamp(PartnerBaseSettings settings)
+        {
+            var styles = settings.OpeningTypes.Select(t => (t.Block, t.Code, t.Style)).Where(x => x.Style?.Sample(DoorViewKind.Plan) != null).Select(x => x.Block + "|" + x.Code + "|" + JsonCodec.Serialize(x.Style))
+                .Concat(settings.OpeningOverrides.Where(o => o.Style?.Sample(DoorViewKind.Plan) != null).Select(o => o.Key + "|" + JsonCodec.Serialize(o.Style))).ToList();
+            return styles.Count == 0 ? string.Empty : "|mb:" + DeployFingerprint.Hash(string.Join(";", styles));
+        }
+
+        /// <summary>Khe ô cửa theo khóa bản chèn cửa (cả khe tự khép có block phủ) — mã ô cửa cho nét cửa trong bản chép + chỗ đặt mẫu mặt bằng.</summary>
+        private static Dictionary<string, List<Segment2>> DoorGaps(PartnerOutline outline)
+        {
+            var result = new Dictionary<string, List<Segment2>>(StringComparer.Ordinal);
+            void Add(PartnerOpening opening, Segment2 gap)
+            {
+                string key = OpeningKey(opening);
+                if (!result.TryGetValue(key, out List<Segment2>? list))
+                {
+                    result[key] = list = new List<Segment2>();
+                }
+
+                list.Add(gap);
+            }
+
+            foreach ((Segment2 gap, PartnerOpening opening) in PartnerRooms.OpeningGaps(outline.Walls, outline.Openings))
+            {
+                Add(opening, gap);
+            }
+
+            foreach (PartnerAutoGap auto in PartnerRooms.AutoGaps(outline).Where(g => g.Block != null))
+            {
+                foreach (PartnerOpening covering in auto.Covering)
+                {
+                    Add(covering, auto.Gap);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Lúc chép: bản chèn cửa của đối tác có kiểu (hoặc ô Riêng) mang mẫu MẶT BẰNG → chèn block <c>&lt;Mã&gt;_CUA_&lt;mã&gt;_MB</c> vào khe ô cửa (bản lề / hướng mở theo cung cửa
+        /// đối tác) THAY nét cửa đối tác; true = đã thay. Nét gốc của đối tác KHÔNG đổi (câu 8: chỉ bản chép trong block nền).
+        /// </summary>
+        private bool PlanDoor(BlockReference reference, BlockTableRecord block, Matrix3d inner, Matrix3d outer)
+        {
+            if (_target is null || !(DoorGapsOf(reference, block, inner) is (string pattern, List<Segment2> gaps)))
+            {
+                return false;
+            }
+
+            PartnerOpeningType? type = _settings.OpeningTypes.FirstOrDefault(t => string.Equals(t.Block, pattern, StringComparison.OrdinalIgnoreCase));
+            if (type is null || type.Kind == PartnerOpeningType.Skip)
+            {
+                return false;
+            }
+
+            OpeningStyle? style = _settings.OpeningOverrides.FirstOrDefault(o => gaps.Any(g => PartnerRooms.OpeningKey(g) == o.Key))?.Style ?? type.Style;
+            if (!(style?.Sample(DoorViewKind.Plan) is DoorSample sample)
+                || !(DoorSamples.PlanFrame(gaps, DoorSampleReader.Read(_tr, reference, outer)) is DoorPlanFrame frame))
+            {
+                return false;
+            }
+
+            List<DoorSampleShape> shapes = DoorSamples.PlanShapes(sample, frame, style.DepthPlacement);
+            string marker = DeployFingerprint.Hash(JsonCodec.Serialize(shapes)) + "-" + Math.Round(_viewScale).ToString(CultureInfo.InvariantCulture);
+            try
+            {
+                var info = new DoorBlockInfo
+                {
+                    View = DoorViewKind.Plan,
+                    OpeningId = PartnerRooms.OpeningId(PartnerRooms.CanonicalKey(gaps), pattern, gaps.Max(g => g.Length)),
+                    Width = frame.Width,
+                    Shift = DoorSamples.DepthOffset(style.DepthPlacement, frame.Thickness, sample.Depth),
+                };
+                ObjectId id = DoorBlockDefinitions.Ensure(_tr, _db, DoorSamples.BlockName(type.CodeFor(frame.Width), DoorViewKind.Plan, sample, frame.Width, 0), marker, _doorClaims,
+                    info, record => FillPlanDoor(record, shapes));
+                var insert = new BlockReference(new Point3d(frame.Origin.X, frame.Origin.Y, 0), id)
+                {
+                    Rotation = frame.X.Angle,
+                    ScaleFactors = new Scale3d(1, frame.Mirrored ? -1 : 1, 1),
+                };
+                insert.LayerId = _layerOf!(LayerIds.Door);
+                _tr.AppendTo(_target, insert);
+                insert.SetByLayer();
+                TagDoor(insert, pattern, gaps);
+                return true;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                return false; // không dựng được block mẫu → chép nét cửa đối tác như cũ
+            }
+        }
+
+        /// <summary>Mẫu block + khe ô cửa của một bản chèn cửa trong lúc chép (khớp theo khóa bản chèn như lúc dò); không phải ô cửa đã nhận → null.</summary>
+        private (string Pattern, List<Segment2> Gaps)? DoorGapsOf(BlockReference reference, BlockTableRecord block, Matrix3d inner)
+        {
+            if (_planGaps is null || !(Box(block) is (Point3d min, Point3d _)))
+            {
+                return null;
+            }
+
+            string dynamic = DynamicName(reference);
+            string pattern = dynamic.Length > 0 ? dynamic : block.Name;
+            Vector2 corner = Flat(new Point3d(min.X, min.Y, 0).TransformBy(inner));
+            string key = pattern + "|" + Math.Round(corner.X).ToString(CultureInfo.InvariantCulture) + "," + Math.Round(corner.Y).ToString(CultureInfo.InvariantCulture);
+            return _planGaps.TryGetValue(key, out List<Segment2>? gaps) && gaps.Count > 0 ? (pattern, gaps) : ((string, List<Segment2>)?)null;
+        }
+
+        /// <summary>
+        /// Thẻ mã ô cửa (nguồn "opening", mã <see cref="PartnerRooms.OpeningId"/> theo khóa CHUNG + bề rộng) trên nét cửa của bản chép — bấm cửa trên mặt bằng phòng mở mini panel cửa
+        /// (người dùng 30/11: "trích đoạn mặt bằng đang trong block tôi không thể bấm vào cửa").
+        /// </summary>
+        private static void TagDoor(Entity entity, string pattern, List<Segment2> gaps) =>
+            DeployRepresentation.Write(entity, new DeployTag
+            {
+                Role = DeployLayers.Door,
+                SourceKind = "opening",
+                SourceId = PartnerRooms.OpeningId(PartnerRooms.CanonicalKey(gaps), pattern, gaps.Max(g => g.Length)),
+            });
+
+        /// <summary>Nội dung block mẫu mặt bằng: polyline (giữ cung) layer cửa / nét khuất, hatch theo vật liệu ⚙ Tiêu chuẩn (mật độ theo tỷ lệ bản vẽ).</summary>
+        private void FillPlanDoor(BlockTableRecord record, List<DoorSampleShape> shapes)
+        {
+            foreach (DoorSampleShape shape in shapes.Where(x => x.IsHatch))
+            {
+                string pattern = shape.Pattern; // giữ mẫu / góc / mật độ như mẫu vẽ (ảnh 30/11), layer hatch theo ⚙
+                if (string.IsNullOrWhiteSpace(pattern))
+                {
+                    continue;
+                }
+
+                List<IReadOnlyList<Vector2>> loops = shape.Points().Select(l => (IReadOnlyList<Vector2>)DoorSamples.Flatten(l, true)).Where(l => l.Count >= 3).ToList();
+                try
+                {
+                    double scale = shape.Scale > 0 ? shape.Scale : HatchPatternCatalog.ScaleFor(_db, pattern, TPArch.Core.Hatching.HatchDensity.DefaultPaperSpacing, _viewScale, 1);
+                    _tr.AppendHatch(record, loops, pattern, scale, _layerOf!(LayerIds.WallHatch), shape.Angle).SetByLayer();
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Mẫu hatch không có trên máy — chỉ nét.
+                }
+            }
+
+            foreach (DoorSampleShape shape in shapes.Where(x => !x.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points().Where(l => l.Count >= 2))
+                {
+                    var polyline = new Polyline();
+                    for (int i = 0; i < loop.Count; i++)
+                    {
+                        polyline.AddVertexAt(i, new Point2d(loop[i].Point.X, loop[i].Point.Y), loop[i].Bulge, 0, 0);
+                    }
+
+                    polyline.Closed = shape.Closed;
+                    polyline.LayerId = _layerOf!(shape.Hidden ? LayerIds.Hidden : LayerIds.Door);
+                    _tr.AppendTo(record, polyline);
+                    polyline.SetByLayer();
+                    if (shape.Hidden)
+                    {
+                        polyline.LinetypeScale = Math.Max(1, _viewScale * 0.5);
+                    }
+                }
+            }
         }
 
         /// <summary>Layer hiệu dụng của đối tượng được bấm (nét layer "0" trong block → layer bản chèn chứa nó): đối tượng trong cùng trước, bản chèn ngoài cùng sau.</summary>
@@ -318,6 +503,18 @@ namespace TPArch.Module.Project.Services
 
             Matrix3d inner = transform * reference.BlockTransform;
             bool opening = !inOpening && (PartnerBaseSettings.Contains(_settings.OpeningLayers, layer) || IsAutoOpening(reference, block, inner));
+            if (opening && _target != null && PlanDoor(reference, block, inner, transform))
+            {
+                return; // mẫu mặt bằng thay nét cửa đối tác trong bản chép (spec walls/door-views.md)
+            }
+
+            (string Pattern, List<Segment2> Gaps)? door = opening && _target != null ? DoorGapsOf(reference, block, inner) : null;
+            (string, List<Segment2>)? outer = _door;
+            if (door != null)
+            {
+                _door = door; // nét con của bản chèn cửa mang mã ô cửa
+            }
+
             bool candidate = !opening && !inOpening && _target is null && !PartnerBaseSettings.Contains(_settings.ColumnLayers, layer) && !SkipLayer.IsMatch(Plain(layer));
             if ((opening || candidate) && _target is null && Box(block) is (Point3d min, Point3d max)
                 && (opening || (Math.Max(max.X - min.X, max.Y - min.Y) * Math.Abs(reference.ScaleFactors.X) <= PartnerRooms.AutoMaxGap + (2 * PartnerRooms.OpeningMargin))))
@@ -341,7 +538,12 @@ namespace TPArch.Module.Project.Services
                     Visit(child, inner, layer, off, frozen, inOpening || opening, depth + 1);
                 }
             }
+
+            _door = outer;
         }
+
+        /// <summary>Khi chép: bản chèn cửa đang duyệt (mẫu + khe) — nét con chép ra mang mã ô cửa (<see cref="TagDoor"/>).</summary>
+        private (string Pattern, List<Segment2> Gaps)? _door;
 
         private string DynamicName(BlockReference reference)
         {
@@ -476,6 +678,10 @@ namespace TPArch.Module.Project.Services
                 copy.LayerId = _layerOf!(role);
                 _tr.AppendTo(role == LayerIds.Furniture && _furnitureTarget != null ? _furnitureTarget : _target!, copy);
                 copy.SetByLayer(); // nét in theo chuẩn của người dùng (câu 7)
+                if (_door is (string pattern, List<Segment2> gaps) && role == LayerIds.Door)
+                {
+                    TagDoor(copy, pattern, gaps); // bấm nét cửa trên mặt bằng phòng → mini panel cửa (30/11)
+                }
                 if (copy is Hatch filled)
                 {
                     try
