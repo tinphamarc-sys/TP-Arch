@@ -111,7 +111,7 @@ người dùng có thể thao tác mặc định của CAD với polyline này �
 2. **Giữa cao, rìa thấp; nhiều cấp** (câu 2 — chọn đề xuất): rìa sát tường giữ cao trần đang có, vùng trong polyline cao thêm (mặc định 100); panel có nút đảo (giữa thấp hơn rìa);
    vẽ thêm polyline lồng bên trong → giật 2–3 cấp, mỗi polyline một độ cao riêng.
 3. **Khe LED cả hai loại** (câu 3 — chọn đề xuất): (1) hắt sáng ở mép giật cấp — tạo giật cấp là có gờ hắt (rộng 150, gờ cao 60), panel tắt / sửa số; (2) khe LED âm trần —
-   polyline tự do trên mặt bằng (rộng 50, sâu 50), mặt cắt cắt qua thì hiện khe.
+   polyline tự do trên mặt bằng (rộng 50, sâu 50), mặt cắt cắt qua thì hiện khe. **THAY 30/11** — xem "Khe LED = máng hắt".
 4. **Khe rèm dọc tường có cửa sổ, 200 × 150** (câu 4 — chọn đề xuất): bấm "Khe rèm" → khe sát mọi mặt tường có cửa sổ / cửa kính, chạy hết mặt tường đó; rộng 200 (từ mặt
    tường ra), sâu 150 lên trên trần; phòng không có cửa sổ → hỏi bấm mặt tường; sửa dài / ngắn bằng lệnh CAD như len.
 5. **Mặt bằng trần luôn hiện + ghi cao độ vùng** (câu 5 — chọn đề xuất): mặt bằng trần của bộ triển khai luôn hiện các polyline (LED nét đứt) + chữ cao trần giữa từng vùng
@@ -229,7 +229,7 @@ kín → nhắc ngay (gõ C để khép).
   (võng 0,5) rồi vẽ lại thành cung thật (`ArcFit`).
 - "Khi mặt bằng trần chưa có sự thay đổi thì nút cập nhật tối" + lag → KHÔNG còn tự vẽ lại khi nét trần đổi (cả sửa tay, grip, gõ số dim ảo): nút ✓ sáng, bấm mới cập nhật
   (thay câu 3 mục "Sửa nét trần bằng dim ảo": bỏ chọn không tự đồng bộ).
-- Khe LED hiện trên mặt bằng ĐÚNG bề rộng (hai mép + tim = dây LED nét đứt, sửa tim); mặt cắt cắt ngang khe có dây LED (layer thiết bị điện).
+- ~~Khe LED hiện trên mặt bằng đúng bề rộng (hai mép + tim)~~ — thay 30/11, xem "Khe LED = máng hắt".
 - Ô Khe rèm "không chỉnh được": khung vẽ tay hình chữ nhật đổi rộng theo ô (cạnh gần tường đứng yên), ô hiện rộng thật của khung. Khung không phải chữ nhật: sửa bằng lệnh CAD.
 
 **Lag** (đo AutoCAD 2021, bộ mặt bằng + 4 mặt cắt): ~100 dim chiếm ~635 / 800 ms mỗi lần vẽ → giữ dim không đổi (`Services/DeployDimReuse.cs`): còn ~0,2–0,4 s / bộ
@@ -244,8 +244,21 @@ kín → nhắc ngay (gõ C để khép).
 - Dim phía trên mặt cắt = tường + các mép đổi cao của trần ("dim chuẩn theo trần"); phía dưới giữ theo cửa. Chưa dim bề rộng máng hắt.
 - Cửa trên mặt đứng (chưa gán model): chỉ biên dạng ô cửa; mã cửa mặc định tắt (bật ở bảng Triển khai).
 - Layer trần cùng màu giật cấp (ACI 150), vẫn tách layer; màu mặc định cũ 161 / 2 tự đổi.
-- CHƯA làm, chờ chốt: **hình mặt cắt của Khe LED** thành dạng máng hắt có gờ như ảnh (cần biết nét vẽ tay ứng với phần nào của máng). **Chọn block cửa trên bản vẽ để gán
+- Hình Khe LED: đã chốt, xem mục dưới.
+- CHƯA làm: **Chọn block cửa trên bản vẽ để gán
   cho ô cửa + thư viện cửa JSON** — chức năng mới, hỏi từng câu (grill-me) trước.
+
+### Khe LED = máng hắt (người dùng 30/11: "đường vẽ là tự do, giống các công cụ kia, ví dụ trên mb sẽ là rectange từ C tới tường"; C = mép gờ)
+
+- Nét vẽ (lệnh CAD bất kỳ, layer khe LED): **hình kín = phần hở** nhìn thấy từ dưới; **nét hở = mép gờ**, phần hở là dải từ nét tới tường gần (hai đầu nối vào tường,
+  đi men tường phía cho diện tích nhỏ). Mép cách mặt hoàn thiện ≤ 30 hoặc lấn vào / qua tường = sát tường (đặt đúng lên mặt vữa).
+- Máng nằm NGOÀI phần hở, dọc mọi mép không sát tường: rộng 150 (mép gờ → tấm đứng sau), trần trong khe cao hơn trần thấp 200, gờ cao 60 (chung với gờ hắt), dây LED
+  trên máng sát gờ — cùng hình với gờ hắt của giật cấp. Panel Trần: ô "Rộng máng LED" / "Cao khe LED".
+- Mặt bằng: nét người dùng vẽ giữ nguyên + dải LED nét khuất cách mép gờ 75 phía trong máng (không đọc lại).
+- Nét nằm ngay trên mặt tường (phần hở < 30) → không có khe. Trường cỡ đổi tên (`ledCoveWidth` / `ledCoveDepth`) nên số 50 × 50 / số gõ cũ bỏ qua; nét khe LED cũ
+  (đường tim) được đọc theo nghĩa mới → vẽ lại.
+- Code: Core `CeilingRules.LedCoves / LedStrips` (`CeilingLedCoves.cs`), `Shelves` dùng chung cho gờ hắt và khe LED. Bỏ `LedOutline`, `LedStations`.
+- Chưa dim mép gờ trên mặt cắt (hàng dim trên tới tấm đứng sau máng).
 
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).

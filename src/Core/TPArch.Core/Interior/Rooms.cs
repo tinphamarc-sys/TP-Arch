@@ -167,11 +167,11 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "curtainSlots", Order = 38, EmitDefaultValue = false)]
         public List<Project.CeilingLine>? CurtainSlots { get; set; }
 
-        /// <summary>Khe LED âm trần (polyline tự do).</summary>
+        /// <summary>Khe LED: nét người dùng vẽ (hình kín = phần hở, nét hở = mép gờ).</summary>
         [DataMember(Name = "ledLines", Order = 31, EmitDefaultValue = false)]
         public List<Project.CeilingLine>? LedLines { get; set; }
 
-        /// <summary>Rộng / cao gờ hắt LED, rộng / sâu khe rèm, khe LED (mm); 0 = mặc định (<see cref="Project.CeilingRules"/>).</summary>
+        /// <summary>Rộng / cao gờ hắt LED, rộng / sâu khe rèm, máng khe LED (mm); 0 = mặc định (<see cref="Project.CeilingRules"/>).</summary>
         [DataMember(Name = "coveWidth", Order = 32, EmitDefaultValue = false)]
         public double CoveWidth { get; set; }
 
@@ -184,10 +184,11 @@ namespace TPArch.Core.Interior
         [DataMember(Name = "curtainDepth", Order = 35, EmitDefaultValue = false)]
         public double CurtainDepth { get; set; }
 
-        [DataMember(Name = "ledWidth", Order = 36, EmitDefaultValue = false)]
+        // Tên trường mới 30/11: khe LED đổi nghĩa (máng hắt, không còn khe 50 × 50) → số cũ bỏ qua.
+        [DataMember(Name = "ledCoveWidth", Order = 36, EmitDefaultValue = false)]
         public double LedWidth { get; set; }
 
-        [DataMember(Name = "ledDepth", Order = 37, EmitDefaultValue = false)]
+        [DataMember(Name = "ledCoveDepth", Order = 37, EmitDefaultValue = false)]
         public double LedDepth { get; set; }
 
         [DataMember(Name = "levelMarkHandle", Order = 25, EmitDefaultValue = false)]

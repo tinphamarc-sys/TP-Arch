@@ -34,7 +34,7 @@ namespace TPArch.Module.Project
         public const string RoomDeployPart = "TPA_ROOM_DEPLOY_PART"; // Áp thay đổi từ mini panel cấu kiện (sàn / trần / lớp sàn / tường nền trên mặt cắt — C1c, 28/11)
         public const string CeilingStep = "TPA_CEILING_STEP"; // Vẽ vùng giật cấp bằng PLINE của AutoCAD (29/11 — spec "Vẽ nét trần bằng PLINE")
         public const string CeilingCurtain = "TPA_CEILING_CURTAIN"; // Vẽ khung khe rèm
-        public const string CeilingLed = "TPA_CEILING_LED"; // Vẽ đường tim khe LED
+        public const string CeilingLed = "TPA_CEILING_LED"; // Vẽ phần hở khe LED
         public const string CeilingApply = "TPA_CEILING_APPLY"; // ✓ Cập nhật nét trần vào mặt cắt
         public const string RoomDeployCeilingEdge = "TPA_ROOM_DEPLOY_CEILING_EDGE"; // Dời một cạnh nét trần theo số gõ trên dim ảo (29/11)
         public const string PartnerOpening = "TPA_PARTNER_OPENING"; // Áp thay đổi từ mini panel cửa nền đối tác (bấm cửa trên hình triển khai — đợt 2b, 28/11)

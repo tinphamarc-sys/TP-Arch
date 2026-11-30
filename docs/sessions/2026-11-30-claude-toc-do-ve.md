@@ -23,5 +23,13 @@
 
 ## Còn dở / việc tiếp theo
 
-- Hỏi hình mặt cắt Khe LED; grill-me gán block cửa + thư viện cửa JSON.
+- Grill-me gán block cửa + thư viện cửa JSON.
 - Còn tối ưu được: `RoomDeployRules.Build` ~95 ms / bộ (phần tính hình), đọc nguồn lặp 3 lần trong ✓.
+
+## Lượt sau: Khe LED = máng hắt
+
+Hỏi "đường vẽ nằm ở đâu" (A tấm đứng / B giữa máng / C mép gờ) → "đường vẽ là tự do … trên mb sẽ là rectange từ C tới tường". Làm theo spec deploy-components
+"Khe LED = máng hắt". Test 1628, build Release 3 bản. AI thử AutoCAD 2021: vẽ chữ nhật sát tường phải → mặt cắt A ra máng + gờ + dây LED, ✓ 0,99 s (file có 2 bộ).
+Lỗi bắt được khi thử trên file người dùng: nét khe LED cũ nằm trên mặt tường từng nâng trần CẢ phòng (chọn nhầm phía lớn) — đã sửa + test; khe hẹp giữa hai tấm đứng
+in ra vệt ty treo đặc — đã bỏ hatch hẹp < 100. Sửa lại trên máy: OSNAPCOORD (1 → 2) và LOGFILEPATH của AutoCAD 2021 bị script thử các phiên trước để lại.
+CHƯA thử: nút "+" khe LED của panel Trần, nét hở / chữ L trong AutoCAD (mới có test Core), AutoCAD 2025 / 2026.

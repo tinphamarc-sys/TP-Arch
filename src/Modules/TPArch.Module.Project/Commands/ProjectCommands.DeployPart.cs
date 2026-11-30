@@ -232,10 +232,10 @@ namespace TPArch.Module.Project.Commands
             return null;
         }
 
-        /// <summary>Vẽ khe LED: bấm từng điểm trên MỘT mặt bằng của bộ (như PLINE), Enter / Space = xong, Esc = hủy. Trả toạ độ thật; null = hủy / chưa đủ 2 điểm.</summary>
+        /// <summary>Vẽ khe LED (mép gờ, hoặc vòng quanh phần hở): bấm từng điểm trên MỘT mặt bằng của bộ (như PLINE), Enter / Space = xong, Esc = hủy. Trả toạ độ thật; null = hủy / chưa đủ 2 điểm.</summary>
         private static List<Vector2>? DrawLed(Editor ed, CeilingContext context)
         {
-            PromptPointResult first = ed.GetPoint(new PromptPointOptions("\nĐiểm đầu khe LED (trên mặt bằng của bộ): "));
+            PromptPointResult first = ed.GetPoint(new PromptPointOptions("\nĐiểm đầu mép gờ khe LED (trên mặt bằng của bộ): "));
             if (first.Status != PromptStatus.OK)
             {
                 return null;

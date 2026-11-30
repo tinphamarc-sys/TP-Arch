@@ -65,7 +65,7 @@
             <Button Style="{StaticResource Tpa.Button}" Command="{Binding CeilingCurtainCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Đặt layer khe rèm, vẽ hình kín">
               <TextBlock Text="Khe rèm" />
             </Button>
-            <Button Style="{StaticResource Tpa.Button}" Command="{Binding CeilingLedCommand}" Focusable="False" ToolTip="Đặt layer khe LED, vẽ tim khe">
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding CeilingLedCommand}" Focusable="False" ToolTip="Vẽ từ mép gờ tới tường">
               <TextBlock Text="Khe LED" />
             </Button>
           </UniformGrid>

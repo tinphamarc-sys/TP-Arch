@@ -181,9 +181,9 @@
         </Button>
         <UniformGrid Columns="2" Style="{StaticResource FeatNums}" Tag="{Binding HasLed}">
           <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="0,0,2,0" Text="{Binding LedWidth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
-                   ToolTip="Rộng khe LED (mm)" />
+                   ToolTip="Rộng máng LED (mm)" />
           <TextBox Style="{StaticResource Tpa.Panel.Num}" Margin="2,0,0,0" Text="{Binding LedDepth, UpdateSourceTrigger=Explicit}" LostKeyboardFocus="OnCommit" PreviewKeyDown="OnKey"
-                   ToolTip="Sâu khe LED (mm)" />
+                   ToolTip="Cao khe LED (mm)" />
         </UniformGrid>
       </DockPanel>
     </Grid>

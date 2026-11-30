@@ -163,7 +163,7 @@ namespace TPArch.Module.Project
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Khe rèm", ProjectCommandNames.CeilingCurtain, "Vẽ khung khe rèm bằng PLINE"));
             host.AddRibbonButton(new RibbonButtonRegistration(
-                "Công trình", "Khe LED", ProjectCommandNames.CeilingLed, "Vẽ đường tim khe LED bằng PLINE"));
+                "Công trình", "Khe LED", ProjectCommandNames.CeilingLed, "Vẽ khe LED: từ mép gờ tới tường"));
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Cập nhật trần", ProjectCommandNames.CeilingApply, "Đưa nét trần vừa vẽ vào mặt cắt"));
             host.AddRibbonButton(new RibbonButtonRegistration(

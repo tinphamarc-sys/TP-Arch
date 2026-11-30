@@ -155,17 +155,6 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Pockets_Include_Led_Strip_Around_Center_Line()
-        {
-            Room room = MakeRoom();
-            room.LedLines = new List<CeilingLine> { new CeilingLine(new[] { new Vector2(1000, 1500), new Vector2(3000, 1500) }) };
-            (List<Vector2> polygon, double depth) = Assert.Single(CeilingRules.Pockets(room));
-            Assert.Equal(CeilingRules.DefaultLedDepth, depth);
-            Assert.True(PolygonClip.Contains(polygon, new Vector2(2000, 1520)));
-            Assert.False(PolygonClip.Contains(polygon, new Vector2(2000, 1530)));
-        }
-
-        [Fact]
         public void Apply_Panel_Patches_Edit_Ceiling_Features()
         {
             Room room = MakeRoom();
@@ -235,38 +224,6 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Led_Outline_Shows_True_Width_For_Open_And_Closed_Paths()
-        {
-            List<List<Vector2>> open = CeilingRules.LedOutline(new[] { new Vector2(0, 0), new Vector2(1000, 0) }, 50);
-            List<Vector2> box = Assert.Single(open); // một vòng bao: hai mép + hai đầu
-            Assert.Equal(4, box.Count);
-            Assert.True(Has(box, 0, 25) && Has(box, 1000, 25) && Has(box, 1000, -25) && Has(box, 0, -25));
-
-            var rect = new[] { new Vector2(0, 0), new Vector2(1000, 0), new Vector2(1000, 600), new Vector2(0, 600), new Vector2(0, 0) };
-            List<List<Vector2>> loops = CeilingRules.LedOutline(rect, 100);
-            Assert.Equal(2, loops.Count);
-            Assert.Contains(loops, l => Has(l, 50, 50) && Has(l, 950, 550));
-            Assert.Contains(loops, l => Has(l, -50, -50) && Has(l, 1050, 650));
-        }
-
-        [Fact]
-        public void Led_Stations_Mark_Each_Crossing_With_Slot_Height()
-        {
-            Room room = MakeRoom();
-            room.LedLines = new List<CeilingLine>
-            {
-                new CeilingLine(new[] { new Vector2(1000, 500), new Vector2(3000, 500), new Vector2(3000, 2500), new Vector2(1000, 2500), new Vector2(1000, 500) }),
-            };
-
-            // Đường cắt dọc X qua giữa khung chữ nhật → cắt ngang hai cạnh đứng.
-            var stations = CeilingRules.LedStations(room, null, new Vector2(0, 1500), new Vector2(1, 0), 0, 4000);
-
-            Assert.Equal(2, stations.Count);
-            Assert.Contains(stations, s => Math.Abs(s.S - 1000) < 1e-6 && Math.Abs(s.Raise - CeilingRules.DefaultLedDepth) < 1e-6);
-            Assert.Contains(stations, s => Math.Abs(s.S - 3000) < 1e-6);
-        }
-
-        [Fact]
         public void Curtain_Width_Resizes_Drawn_Rectangle_Keeping_Wall_Side()
         {
             // Khung khe 200 × 2000 sát tường trái (cách 15): đổi rộng 100 → cạnh sát tường đứng yên.
@@ -299,6 +256,88 @@ namespace TPArch.Core.Tests.Project
             var seen = CeilingRules.SeenEdges(room, null, new Vector2(0, 100), new Vector2(1, 0), new Vector2(0, 1), 0, 4000);
 
             Assert.True(seen.Count <= 2, $"{seen.Count} đoạn");
+        }
+
+        private static CeilingLine Loop(params Vector2[] p) => new CeilingLine(p.Concat(new[] { p[0] }));
+
+        [Fact]
+        public void Led_Rectangle_Is_The_Opening_With_The_Trough_Outside_Free_Edges()
+        {
+            // Người dùng 30/11: vẽ chữ nhật từ mép gờ (x = 3900) tới tường phải; máng 150 nằm ngoài phần hở, trần trong khe cao hơn 200.
+            Room room = MakeRoom();
+            room.LedLines = new List<CeilingLine> { Loop(new Vector2(3900, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(3900, 3000)) };
+
+            LedCove cove = Assert.Single(CeilingRules.LedCoves(room));
+            Assert.Equal(3, cove.OnWall.Count(w => w));
+            Assert.True(Has(cove.Outer, 3750, 0) && Has(cove.Outer, 4000, 3000) && Has(cove.Outer, 3750, 3000));
+
+            var profile = CeilingRules.Profile(room, null, new Vector2(0, 1500), new Vector2(1, 0), 0, 4000);
+            Assert.Equal(2, profile.Count);
+            Assert.Equal((3750.0, 4000.0, 200.0), (Math.Round(profile[1].S0), Math.Round(profile[1].S1), profile[1].Raise));
+
+            (double s0, double s1, double raise, double lip) = Assert.Single(CeilingRules.Shelves(room, new Vector2(0, 1500), new Vector2(1, 0), 0, 4000));
+            Assert.Equal((3750.0, 3900.0, 0.0, 3900.0), (Math.Round(s0), Math.Round(s1), raise, Math.Round(lip)));
+
+            (List<Vector2> strip, bool closed) = Assert.Single(CeilingRules.LedStrips(cove, 75));
+            Assert.False(closed);
+            Assert.True(strip.Count == 2 && strip.All(p => Math.Abs(p.X - 3825) < 1e-6));
+        }
+
+        [Fact]
+        public void Led_Open_Line_Opens_Toward_The_Nearest_Wall()
+        {
+            // Chỉ vẽ một nét mép gờ song song tường trên → phần hở là dải từ nét tới tường đó; vẽ tới mặt hoàn thiện cách lõi 15 vẫn là sát tường.
+            Room room = MakeRoom();
+            room.LedLines = new List<CeilingLine> { new CeilingLine(new[] { new Vector2(15, 2900), new Vector2(3985, 2900) }) };
+
+            LedCove cove = Assert.Single(CeilingRules.LedCoves(room, i => 15));
+            Assert.Equal(1, cove.OnWall.Count(w => !w));
+            Assert.True(Has(cove.Opening, 15, 2900) && Has(cove.Opening, 3985, 2985));
+
+            // Vẽ hụt / lấn mặt tường vài mm vẫn đặt đúng lên mặt hoàn thiện.
+            room.LedLines = new List<CeilingLine> { Loop(new Vector2(25, 2900), new Vector2(4000, 2900), new Vector2(4000, 3600), new Vector2(25, 3600)) }; // mép trên vẽ lố qua tường 615
+            LedCove snapped = Assert.Single(CeilingRules.LedCoves(room, i => 15));
+            Assert.True(Has(snapped.Opening, 15, 2900) && Has(snapped.Opening, 3985, 2985));
+            Assert.Equal(1, snapped.OnWall.Count(w => !w));
+            Assert.True(Has(cove.Outer, 15, 2750) && Has(cove.Outer, 3985, 2750));
+
+            // Nét chữ L bao góc phòng → đi men tường qua góc.
+            room.LedLines = new List<CeilingLine> { new CeilingLine(new[] { new Vector2(3900, 0), new Vector2(3900, 2900), new Vector2(0, 2900) }) };
+            cove = Assert.Single(CeilingRules.LedCoves(room));
+            Assert.True(Has(cove.Opening, 4000, 3000) && cove.Opening.Count == 6);
+            Assert.Equal(2, cove.OnWall.Count(w => !w));
+        }
+
+        [Fact]
+        public void Led_Line_Lying_On_A_Wall_Makes_No_Cove_Instead_Of_Raising_The_Whole_Room()
+        {
+            // Thử trên file người dùng 30/11: nét khe LED cũ nằm trên mặt lõi tường (ngoài mặt vữa 15) từng nâng trần CẢ PHÒNG.
+            Room room = MakeRoom();
+            foreach (double x in new double[] { 4000, 3985, 3970 })
+            {
+                room.LedLines = new List<CeilingLine> { new CeilingLine(new[] { new Vector2(x, 3000), new Vector2(x, 0) }) };
+                Assert.Empty(CeilingRules.LedCoves(room, i => 15));
+                Assert.Single(CeilingRules.Profile(room, i => 15, new Vector2(0, 1500), new Vector2(1, 0), 0, 4000));
+            }
+
+            room.LedLines = new List<CeilingLine> { Loop(new Vector2(3985, 0), new Vector2(4000, 0), new Vector2(4000, 3000), new Vector2(3985, 3000)) };
+            Assert.Empty(CeilingRules.LedCoves(room, i => 15));
+        }
+
+        [Fact]
+        public void Led_Rectangle_Away_From_Walls_Has_A_Trough_All_Round_On_A_Stepped_Ceiling()
+        {
+            Room room = MakeRoom();
+            room.CeilingZones = new List<CeilingZone> { new CeilingZone(new[] { new Vector2(200, 200), new Vector2(3800, 200), new Vector2(3800, 2800), new Vector2(200, 2800) }, -100, false) };
+            room.LedLines = new List<CeilingLine> { Loop(new Vector2(1000, 1000), new Vector2(3000, 1000), new Vector2(3000, 2000), new Vector2(1000, 2000)) };
+
+            LedCove cove = Assert.Single(CeilingRules.LedCoves(room));
+            Assert.Equal(-100, cove.Base);
+            Assert.DoesNotContain(true, cove.OnWall);
+            Assert.True(Has(cove.Outer, 850, 850) && Has(cove.Outer, 3150, 2150));
+            Assert.True(CeilingRules.LedStrips(cove, 75).Single().Closed);
+            Assert.Equal(2, CeilingRules.Shelves(room, new Vector2(0, 1500), new Vector2(1, 0), 0, 4000).Count);
+            Assert.Contains(CeilingRules.Profile(room, null, new Vector2(0, 1500), new Vector2(1, 0), 0, 4000), p => Math.Abs(p.Raise - 100) < 1e-6);
         }
 
         [Fact]

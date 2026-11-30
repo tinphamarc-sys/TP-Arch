@@ -284,13 +284,13 @@ namespace TPArch.Module.Project.ViewModels
         public string LedWidth
         {
             get => _ledWidth;
-            set => Number(ref _ledWidth, value, nameof(LedWidth), v => v > 0, "Rộng khe LED là số > 0 (mm)", v => new DeployPartPatch { LedWidth = v });
+            set => Number(ref _ledWidth, value, nameof(LedWidth), v => v > 0, "Rộng máng LED là số > 0 (mm)", v => new DeployPartPatch { LedWidth = v });
         }
 
         public string LedDepth
         {
             get => _ledDepth;
-            set => Number(ref _ledDepth, value, nameof(LedDepth), v => v > 0, "Sâu khe LED là số > 0 (mm)", v => new DeployPartPatch { LedDepth = v });
+            set => Number(ref _ledDepth, value, nameof(LedDepth), v => v > 0, "Cao khe LED là số > 0 (mm)", v => new DeployPartPatch { LedDepth = v });
         }
 
         /// <summary>Ô cao của một vùng giật cấp vừa sửa (Enter / rời ô).</summary>

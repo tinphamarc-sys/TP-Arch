@@ -4,8 +4,8 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 **Mới nhất (30/11, sáng):** nhánh `claude/ve-net-tran`, 4 ảnh + yêu cầu tốc độ (AGENTS.md mục 33 mới): sửa lag gốc (✓ 14,5 s → 0,75 s), chỉ vẽ lại chỗ đổi, lỗi nét trong trần,
-dim trên theo trần, cửa mặt đứng chỉ biên dạng, layer trần cùng màu — code + AI thử, chờ thử F 1183–1189. **Còn chờ người dùng trả lời:** (1) hình mặt cắt Khe LED dạng máng
-hắt; (2) sau đó grill-me "chọn block cửa trên bản vẽ + thư viện cửa JSON".
+dim trên theo trần, cửa mặt đứng chỉ biên dạng, layer trần cùng màu — code + AI thử, chờ thử F 1183–1189. **Khe LED = máng hắt** (người dùng chốt: vẽ chữ nhật từ mép gờ tới tường; nét hở = mép gờ) — code + AI thử, chờ thử F 1190–1193.
+**Việc tiếp theo:** grill-me "chọn block cửa trên bản vẽ + thư viện cửa JSON".
 
 **29/11, tối:** PR #60 (nền đối tác + trần) đã merge. Nhánh `claude/ve-net-tran`: **"Vẽ trần" bằng PLINE** (nút tab Triển khai: Giật cấp / Khe rèm / Khe LED / ✓ Cập
 nhật; người dùng chốt 5 câu). Lượt 2 (4 ảnh): nút chỉ đặt layer (vẽ bằng lệnh CAD bất kỳ), không tự vẽ lại nét trần — ✓ sáng khi có đổi, giữ dim không đổi (hết lag), khe LED

@@ -1242,7 +1242,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1159 | Viền mặt bằng phòng → mắt "Nét trần"; mặt bằng trần (kịch bản Mặt bằng trần) hiện sẵn | Polyline giật cấp (layer A_Tran_GiatCap), nét khuất dải hắt, chữ cao trần từng vùng (+2.900…) + phần rìa |
 | 1160 | Sửa polyline giật cấp bằng grip / STRETCH / vẽ polyline kín mới trên layer A_Tran_GiatCap; xóa polyline | Mặt cắt khớp hình mới, cao cấp giữ nguyên; polyline mới = cấp lồng +100; xóa = bỏ cấp |
 | 1161 | Panel Trần: "+" Khe rèm (phòng có cửa sổ / không có → bấm mặt tường); sửa cỡ rộng × sâu; thùng rác | Khe rèm dọc tường cửa sổ trên mặt bằng (A_Tran_KheRem), mặt cắt có hốc 200 × 150; BREAK / TRIM nét khe → khe ngắn lại theo |
-| 1162 | Panel Trần: "+" Khe LED → bấm các điểm trên mặt bằng của bộ, Enter; thùng rác xóa hết | Polyline khe LED nét đứt (A_Tran_LED); mặt cắt cắt qua có hốc 50 × 50; tự vẽ PLINE trên layer A_Tran_LED trong phòng cũng nhận |
+| 1162 | Panel Trần: "+" Khe LED → bấm các điểm trên mặt bằng của bộ, Enter; thùng rác xóa hết | Polyline khe LED (A_Tran_LED) = mép gờ; mặt cắt ra máng hắt (F 1190); tự vẽ PLINE trên layer A_Tran_LED trong phòng cũng nhận |
 | 1163 | Panel Trần có khe rèm: gõ rộng khe nhỏ hơn (vd. 200 → 100), rồi lớn hơn (300); đổi sâu | Khe rèm vẫn còn, nét khe trên mặt bằng dời theo rộng mới, hốc trên mặt cắt hẹp / rộng theo; panel vẫn hiện thùng rác của khe rèm |
 | 1164 | Bật mắt "Nét len" / "Nét trần" rồi đổi số trên panel (cao giật cấp, rộng hắt, rộng khe LED, nút "Len / phào chạy đủ quanh phòng") | Số mới giữ đúng sau khi vẽ lại (nét cũ trên mặt bằng không đè lại); sửa / xóa nét bằng lệnh CAD vẫn được đọc lại như trước |
 | 1165 | Xem mặt cắt có giật cấp + khe rèm (phóng to chỗ hốc khe rèm, tấm đứng, gờ hắt) | Nét khung xương mảnh chạy liền theo cả hốc khe rèm và đi đứng sau tấm đứng giật cấp; ty treo phía trên mọi đoạn; dưới gờ hắt không còn nét trùng |
@@ -1255,13 +1255,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1172 | Bấm nét khe rèm trên mặt bằng → Tab → gõ rộng mới | Dim từ nét khe tới mặt tường = rộng khe; gõ số → rộng khe rèm đổi (như ô Khe rèm của panel), mặt cắt hốc theo |
 | 1173 | Bấm nét giật cấp / khe LED / khe rèm rồi Esc NGAY (không sửa gì); lặp vài lần | Không vẽ lại gì (dòng lệnh không có "đã vẽ lại…"), không giật lag; panel + dim tắt |
 | 1174 | Tab Triển khai → "Vẽ trần" → Giật cấp: bấm vào mặt bằng (nhiều mặt bằng), gõ cao; rồi vẽ bằng REC / PLINE / CIRCLE bất kỳ | Layer hiện hành = A_Tran_GiatCap, vẽ như AutoCAD thường (nhiều hình liên tiếp được); không vẽ lại gì giữa chừng; tab hiện "Đang vẽ: Giật cấp …", nút ✓ sáng |
-| 1175 | Khe rèm (vẽ REC quanh vùng khe), Khe LED (vẽ REC / PLINE làm tim) → ✓ Cập nhật trần | Mặt cắt có đúng vùng giật cấp (cao đã gõ), hốc khe rèm theo khung, hốc LED có dây LED; layer hiện hành trả về như cũ; nút ✓ mờ lại; vòng tròn vẫn tròn |
+| 1175 | Khe rèm (vẽ REC quanh vùng khe), Khe LED (vẽ REC từ mép gờ tới tường) → ✓ Cập nhật trần | Mặt cắt có đúng vùng giật cấp (cao đã gõ), hốc khe rèm theo khung, khe LED ra máng có dây LED; layer hiện hành trả về như cũ; nút ✓ mờ lại; vòng tròn vẫn tròn |
 | 1176 | Vẽ vùng giật cấp để HỞ (PLINE không khép) rồi ✓ | Báo số nét chưa nhận; nét hở còn trên mặt bằng |
 | 1177 | Mặt bằng đang ẩn nét trần → bấm Giật cấp | Tool tự bật hiện nét trần (nét cũ hiện ra) rồi mới đặt layer |
 | 1178 | Đang vẽ: bấm lại đúng nút đang vẽ | Thôi vẽ, layer hiện hành trả về; nét đã vẽ còn đó, nút ✓ vẫn sáng |
 | 1179 | Sửa nét trần bằng grip / MOVE / ERASE / TRIM, hoặc gõ số trên dim ảo | Không tự vẽ lại (không giật); nút ✓ sáng; bấm ✓ mặt cắt mới đổi |
 | 1180 | Mở lại bản vẽ còn nét trần vẽ tay chưa cập nhật | Nút ✓ sáng sẵn; bản vẽ không có gì chờ → nút ✓ mờ |
-| 1181 | Khe LED trên mặt bằng; đổi ô rộng Khe LED trên panel Trần; xem mặt cắt cắt ngang khe | Mặt bằng hiện 2 mép đúng rộng + dây LED nét đứt ở giữa, mép đổi theo số; mặt cắt có dây LED trong khe |
+| 1181 | (Đã thay bằng F 1190–1192) | — |
 | 1182 | Khe rèm vẽ tay (REC): panel Trần hiện ô rộng = rộng khung; gõ số khác | Khung đổi rộng theo, cạnh sát tường đứng yên, mặt cắt theo; bấm cập nhật thấy nhanh hơn trước |
 | 1183 | Bản vẽ triển khai thật của bạn: vẽ một nét trần → ✓ Cập nhật trần (hai lần liên tiếp) | Lần đầu sau khi cài bản mới vẽ lại cả bộ; các lần sau nhanh (khoảng 1 giây), hình không chớp lại toàn bộ |
 | 1184 | Đang có TP-Arch: chọn nhiều nét (hàng trăm / nghìn) → MOVE, COPY, dán | Mượt như AutoCAD thường, không khựng |
@@ -1270,6 +1270,10 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1187 | Mặt cắt có trần giật cấp: xem hàng dim phía trên | Dim tới các mép đổi cao của trần (không lặp dim cửa của phía dưới) |
 | 1188 | Cửa đi / cửa sổ nhìn thấy trên mặt cắt; bảng Triển khai phòng tick "Mã cửa" → vẽ lại | Chỉ khung ô cửa đúng kích thước, không nét cánh / khuôn / mã; tick thì mã hiện lại |
 | 1189 | Bản vẽ cũ có layer A_Tran_KheRem / A_Tran_LED: bấm nút Khe rèm hoặc ✓ | Hai layer đổi sang cùng màu A_Tran_GiatCap (vẫn là layer riêng); màu bạn tự đổi thì giữ |
+| 1190 | Mặt bằng trần: bấm nút Khe LED, REC từ chỗ muốn đặt mép gờ tới tường (vẽ lố vào tường cũng được) → ✓ Cập nhật trần | Mặt cắt cắt ngang: trần trong khe cao hơn 200, tấm máng chạy vào 150, gờ cao 60 ở mép bạn vẽ, một dây LED sát gờ |
+| 1191 | Khe LED chỉ vẽ MỘT đường (PLINE song song tường, hoặc chữ L quanh góc) → ✓ | Phần hở = từ đường vẽ tới tường; máng như F 1190 |
+| 1192 | REC khe LED nằm giữa phòng (không chạm tường); đổi "Rộng máng LED" / "Cao khe LED" ở panel Trần | Máng chạy đủ bốn phía; mặt cắt đổi theo số; mặt bằng có dải LED nét khuất quanh khe |
+| 1193 | Bản vẽ có khe LED vẽ theo kiểu cũ (đường tim) | Xóa nét cũ, vẽ lại theo F 1190; nét cũ nằm trên mặt tường không làm đổi trần |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

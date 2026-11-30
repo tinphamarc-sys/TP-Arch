@@ -233,7 +233,7 @@ namespace TPArch.Module.Project.Commands
                 }
 
                 ed.WriteMessage(kind == CeilingEditSession.Led
-                    ? "\nTP-Arch: đang vẽ KHE LED — dùng lệnh vẽ bất kỳ (REC, PL, L, A, C…) làm tim khe, xong bấm ✓ Cập nhật."
+                    ? "\nTP-Arch: đang vẽ KHE LED — vẽ phần hở từ mép gờ tới tường (REC, PL…) hoặc chỉ một nét mép gờ, xong bấm ✓ Cập nhật."
                     : $"\nTP-Arch: đang vẽ {(kind == CeilingEditSession.Zone ? "GIẬT CẤP" : "KHE RÈM")} — dùng lệnh vẽ bất kỳ (REC, PL, C…) thành hình khép kín, xong bấm ✓ Cập nhật.");
             });
         }

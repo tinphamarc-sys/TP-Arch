@@ -278,6 +278,38 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Draws_Led_Cove_With_Shelf_Lip_And_Strip_Next_To_The_Wall()
+        {
+            // 30/11 (ảnh "KHE LED"): trần cao 3000 sát tường, tấm máng 2800 chạy vào, gờ 60 đứng ở mép hở, một dây LED trên máng.
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+            double xMax = input.Room.Points.Max(p => p.X);
+            double yMin = input.Room.Points.Min(p => p.Y);
+            double yMax = input.Room.Points.Max(p => p.Y);
+            input.Room.LedLines = new List<CeilingLine>
+            {
+                new CeilingLine(new[] { new Vector2(xMax - 100, yMin), new Vector2(xMax, yMin), new Vector2(xMax, yMax), new Vector2(xMax - 100, yMax), new Vector2(xMax - 100, yMin) }),
+            };
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
+
+            RoomViewDrawing a = drawing.Views.First(v => v.Polylines.Count(p => p.Role == DeployLayers.Elec && p.Closed) == 1);
+            List<DeployPolyline> boards = a.Polylines.Where(p => p.Source.Kind == DeployParts.Ceiling && p.Closed).ToList();
+            Assert.Contains(boards, p => Near(p.Points.Min(q => q.Y), 3000, 1e-6));
+            Assert.Contains(boards, p => Near(p.Points.Min(q => q.Y), 2800, 1e-6) && Near(p.Points.Max(q => q.X) - p.Points.Min(q => q.X), 150, 1e-6)); // tấm máng
+            Assert.Contains(boards, p => Near(p.Points.Min(q => q.Y), 2809, 1e-6) && Near(p.Points.Max(q => q.Y), 2869, 1e-6)); // gờ 60
+
+            // Cấp trần dừng cách tấm đứng sau máng 80 → không có mảng ty treo hẹp (in ra thành vệt đặc).
+            input.Room.CeilingZones = new List<CeilingZone>
+            {
+                new CeilingZone(new[] { new Vector2(600, yMin + 600), new Vector2(xMax - 330, yMin + 600), new Vector2(xMax - 330, yMax - 600), new Vector2(600, yMax - 600) }, 200, false),
+            };
+            drawing = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false });
+            Assert.All(drawing.Views.SelectMany(v => v.Hatches).Where(h => h.MaterialId == RoomDeployRules.HangerHatchId),
+                h => Assert.True(h.Loops[0].Max(q => q.X) - h.Loops[0].Min(q => q.X) >= 100));
+        }
+
+        [Fact]
         public void Section_Hides_Edges_Above_The_Cut_Ceiling_And_Dims_The_Ceiling_On_Top()
         {
             // 30/11: mép vùng giật cấp phía sau không được chạy ngang trong trần ở chỗ trần cắt thấp hơn; hàng dim chi tiết phía trên theo mép trần.

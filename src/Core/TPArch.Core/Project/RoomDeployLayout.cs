@@ -1919,7 +1919,7 @@ namespace TPArch.Core.Project
         /// <summary>
         /// Nét trần nâng cao trên mặt bằng (spec deploy-components "Trần nâng cao" — người dùng chốt 5 câu 29/11): mặt bằng trần LUÔN hiện, mặt bằng khác bật bằng mắt "Nét trần" ở
         /// panel viền. Vùng giật cấp = polyline kín (layer giật cấp), gờ hắt LED = nét khuất lùi ½ rộng hắt trong mép vùng, khe rèm = polyline theo đoạn khe (lùi mặt hoàn thiện +
-        /// rộng khe, layer khe rèm), khe LED = polyline tim khe (layer LED, nét đứt theo layer), chữ cao trần giữa từng vùng + phần rìa. Người dùng sửa polyline bằng lệnh CAD →
+        /// rộng khe, layer khe rèm), khe LED = nét người dùng vẽ (mép gờ, layer LED) + dải LED nét khuất phía trong máng, chữ cao trần giữa từng vùng + phần rìa. Người dùng sửa polyline bằng lệnh CAD →
         /// đồng bộ đọc lại vào phòng (<see cref="CeilingRules.FromPolygons"/>, <see cref="FinishRuns.FromLines"/>).
         /// </summary>
         private static void AddCeilingLines(RoomViewDrawing view, RoomDeployInput input, RoomAnalysis analysis, RoomDeploy deploy, Func<Vector2, Vector2> local, double t,
@@ -1982,10 +1982,14 @@ namespace TPArch.Core.Project
             {
                 IReadOnlyList<Vector2> path = line.Points;
                 bool loop = path.Count > 3 && path[0].DistanceTo(path[path.Count - 1]) < 1e-3;
-                Add(loop ? path.Take(path.Count - 1) : path, loop, DeployStroke.Thin, DeployLayers.CeilingLed); // tim khe = dây LED (nét đứt, sửa được)
-                foreach (List<Vector2> edge in CeilingRules.LedOutline(path, CeilingRules.LedWidth(room)))
+                Add(loop ? path.Take(path.Count - 1) : path, loop, DeployStroke.Thin, DeployLayers.CeilingLed); // nét người dùng vẽ = mép gờ (sửa được)
+            }
+
+            foreach (LedCove cove in CeilingRules.LedCoves(room, insets))
+            {
+                foreach ((List<Vector2> points, bool closed) in CeilingRules.LedStrips(cove, CeilingRules.LedWidth(room) / 2))
                 {
-                    Add(edge, true, DeployStroke.Thin, string.Empty); // hai mép khe đúng bề rộng (không đọc lại)
+                    Add(points, closed, DeployStroke.Hidden, string.Empty); // dải LED khuất trong máng, như gờ hắt (không đọc lại)
                 }
             }
 
@@ -2722,7 +2726,7 @@ namespace TPArch.Core.Project
                 }
 
                 List<(double S0, double S1, double Raise, double LipS)> shelves = CeilingRules.HasFeatures(room)
-                    ? CeilingRules.Shelves(room, linePoint, u, StationOf(innerRight), StationOf(innerLeft))
+                    ? CeilingRules.Shelves(room, linePoint, u, StationOf(innerRight), StationOf(innerLeft), ceilingInsets)
                     : new List<(double, double, double, double)>();
                 for (int k = 0; k < ceilingSpans.Count; k++)
                 {
@@ -2784,18 +2788,6 @@ namespace TPArch.Core.Project
                             double l0 = atRight ? lx - w - CoveLedGap - CoveLedWidth : lx + w + CoveLedGap;
                             AddRectRole(view, Rect(l0, y + ceilingThick, l0 + CoveLedWidth, y + ceilingThick + CoveLedHeight), DeployStroke.Thin, ceilingPart, DeployLayers.Elec);
                         }
-                    }
-                }
-
-                // Dây LED trong khe LED âm (người dùng 29/11 "khe led nhưng k có led"): sát đáy lòng khe, layer thiết bị điện.
-                if (CeilingRules.HasFeatures(room))
-                {
-                    foreach ((double station, double raise) in CeilingRules.LedStations(room, ceilingInsets, linePoint, u, StationOf(innerRight), StationOf(innerLeft)))
-                    {
-                        double top = Clamp(ceiling + raise);
-                        double center = X(station);
-                        double half = Math.Min(CoveLedWidth, Math.Max(1, CeilingRules.LedWidth(room) - (2 * CoveLedGap))) / 2;
-                        AddRectRole(view, Rect(center - half, top - CoveLedHeight, center + half, top), DeployStroke.Thin, ceilingPart, DeployLayers.Elec);
                     }
                 }
 
@@ -2979,9 +2971,9 @@ namespace TPArch.Core.Project
                     {
                         foreach ((double h0, double h1) in slabBottom - fy > 1 ? Subtract(fx0, fx1, beamSpans) : new List<(double, double)>())
                         {
-                            if (h1 - h0 < 1)
+                            if (h1 - h0 < 100)
                             {
-                                continue;
+                                continue; // khe hẹp giữa hai tấm đứng: hatch một vệt vài chục mm in ra thành mảng đặc (thử 30/11, khe LED sát cấp trần)
                             }
 
                             var hangers = new DeployHatch
