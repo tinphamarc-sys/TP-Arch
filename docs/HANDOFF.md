@@ -3,7 +3,10 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (30/11, sáng):** nhánh `claude/ve-net-tran`, 4 ảnh + yêu cầu tốc độ (AGENTS.md mục 33 mới): sửa lag gốc (✓ 14,5 s → 0,75 s), chỉ vẽ lại chỗ đổi, lỗi nét trong trần,
+**Mới nhất (30/11, tối): CHUẨN HÓA MẶT BẰNG XREF** — grill-me xong 11 câu → spec `docs/specs/project/xref-normalize.md` (nhánh `claude/chuan-hoa-xref`), **CHỜ NGƯỜI DÙNG DUYỆT**
++ gửi file xref mẫu + file tổng mẫu. Chưa code. Chặng X1–X6; rủi ro: dò tường kín từ nét rời (X2), triển khai đọc xuyên xref (X5).
+
+**30/11, sáng:** nhánh `claude/ve-net-tran`, 4 ảnh + yêu cầu tốc độ (AGENTS.md mục 33 mới): sửa lag gốc (✓ 14,5 s → 0,75 s), chỉ vẽ lại chỗ đổi, lỗi nét trong trần,
 dim trên theo trần, cửa mặt đứng chỉ biên dạng, layer trần cùng màu — code + AI thử, chờ thử F 1183–1189. **Khe LED = máng hắt** (người dùng chốt: vẽ chữ nhật từ mép gờ tới tường; nét hở = mép gờ) — code + AI thử, chờ thử F 1190–1193.
 **Phát hành (30/11)**: `release` đỏ từ 28/11 do kho Artifacts của GitHub hết hạn mức (không phải lỗi code) → bước lưu gói thử chỉ chạy cho PR, giữ 3 ngày, lỗi không chặn. Sau khi merge nhánh `claude/sua-release-kho-day`, người dùng tự Run workflow `0.3.5`.
 
