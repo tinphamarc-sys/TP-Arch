@@ -1,7 +1,6 @@
 # Hướng dẫn test TP-Arch trên AutoCAD 2021 (P1)
 
 Làm lần lượt từ A đến G. Bước nào ra kết quả khác với "Kết quả đúng" → dừng lại, gửi Claude kết quả / lỗi (mục G).
-
 ## A. Chuẩn bị (một lần)
 
 1. Cài phần mềm (PowerShell):
