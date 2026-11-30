@@ -78,3 +78,8 @@ mẫu cửa chạy lại đủ. Lỗi bắt được bằng test: lật mẫu d�
 Người dùng: "làm tiếp" → DV4. AI tự quyết: block động chỉ mặt đứng / mặt cắt, đo tham số rộng / cao bằng thử tăng rồi hủy giao dịch; đọc lại BEDIT qua vân tay nội dung ghi
 trong định nghĩa + lệnh tự gửi sau BCLOSE / REFCLOSE. AI thử 2021: block động D1a_elevation → D2 / D3 đúng cỡ; BEDIT thêm nét → lệnh tự chạy, mọi cửa cùng mã đổi. Lỗi bắt được khi
 thử: block MC / MB cũ không được dựng lại nên không có thông tin → thêm dấu "dv4" dựng lại một lần. Test 1668, build Release 3 bản. CHƯA thử: cửa tool vẽ, Ctrl+Z.
+
+## Ảnh thử DV4
+
+Chữ nhắc con trỏ "?ng" = kiểu chữ SHX của file đối tác + nằm dưới ô nhắc Dynamic Input → kiểu chữ đọc được tiếng Việt, đặt phía trên con trỏ. Người dùng: mặc định quét nét
+thường, block động chọn bằng từ khóa dưới command → "D Block động". Chưa chạy lại AutoCAD thử (AutoCAD của người dùng đang mở).

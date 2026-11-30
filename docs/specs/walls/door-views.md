@@ -143,7 +143,9 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 ## Ghi chú DV4 (30/11 — block động + đọc lại BEDIT; AI thử AutoCAD 2021)
 
 AI tự quyết theo câu 2 ("mẫu là block động có tham số Rộng / Cao → đổi tham số") + "Hệ quả" ("đối tác sửa block bằng BEDIT → tool đọc lại"):
-- **Mẫu là block động** (chỉ mặt đứng / mặt cắt): quét mẫu mà vùng chọn chỉ có MỘT bản chèn block động → tool THỬ tăng từng tham số khoảng cách (giao dịch bị hủy, block người dùng
+- **Mẫu là block động** (chỉ mặt đứng / mặt cắt) — **người dùng chốt 30/11 (ảnh thử): MẶC ĐỊNH quét nét thường như trước** (block, kể cả block động, bung thành nét); muốn lấy block
+  động thì gõ / bấm từ khóa **D Block động** ngay ở lời nhắc quét (bấm lại = về nét thường; không nhớ sang lần sau — mặc định luôn là nét thường theo lời người dùng). Chế độ block
+  động + vùng chọn chỉ có MỘT bản chèn block động → tool THỬ tăng từng tham số khoảng cách (giao dịch bị hủy, block người dùng
   không đổi), tham số làm khung bao rộng thêm = tham số rộng, cao thêm = tham số cao (không đoán theo tên) — Cad `Interop/DoorDynamicSamples.Measure`, dữ liệu Core
   `DoorSample.Dynamic` (`DoorSampleDynamic`: block, xoay, tỷ lệ ±, mọi tham số lúc chọn, tham số + tỉ lệ rộng / cao). Khi vẽ: block `…_CUA_<mã>_MD/MC` chứa CHÍNH block động đó,
   tham số = giá trị lúc chọn + (cỡ cửa − cỡ mẫu) / tỉ lệ (`DoorSamples.DynamicValues`), dời để góc dưới trái khung bao về gốc. Bản vẽ không có block động (thư viện sang bản vẽ
@@ -160,6 +162,12 @@ AI tự quyết theo câu 2 ("mẫu là block động có tham số Rộng / Cao
 - AI thử AutoCAD 2021 (bản chép file đối tác): quét block động `D1a_elevation` của đối tác cho D3 → "rộng = Distance, cao = Distance1"; block `DA_CUA_D3_MD` (900) và
   `DA_CUA_D2_MD` (800) chứa bản chèn block động đúng cỡ (hình: khuôn, cánh, bản lề, tay nắm). BEDIT `DA_CUA_D3_MD` thêm một nét → BCLOSE → lệnh tự chạy "đọc lại block cửa sửa tay:
   D3 mặt đứng — vẽ lại 2 bộ"; mặt đứng D3 có nét mới. CHƯA thử: cửa tool vẽ (module Tường), mặt cắt / mặt bằng sửa BEDIT, Ctrl+Z sau BCLOSE.
+
+## Ghi chú ảnh thử DV4 (30/11)
+
+- **Chữ nhắc theo con trỏ ra "?ng, Enter xong"** — gốc: chữ tạm dùng kiểu chữ hiện hành của file đối tác (font SHX không có chữ tiếng Việt → "?"), và nằm dưới phải con trỏ, đúng chỗ ô nhắc
+  Dynamic Input của AutoCAD → bị che nửa đầu. Nay `CursorHint` dùng `SymbolTables.ReadableTextStyle` (kiểu hiện được tiếng Việt, thiếu thì tạo TPA_Arial) và đặt PHÍA TRÊN phải con trỏ.
+- **"Muốn mặc định quét block thường như trước, khi nào muốn lấy block động thì thay đổi lựa chọn dưới command"** — từ khóa `D Block động` ở lời nhắc quét (mặt đứng / mặt cắt).
 
 ## Chưa chốt / để sau
 

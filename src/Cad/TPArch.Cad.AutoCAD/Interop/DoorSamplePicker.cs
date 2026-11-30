@@ -23,9 +23,27 @@ namespace TPArch.Cad.AutoCAD.Interop
         {
             PromptSelectionResult picked;
             Vector2? hinge = null;
-            using (CursorHint hint = CursorHint.Show(ed, $"Quét chọn nét mẫu {Label(view)}, Enter xong")) // chữ nhắc theo con trỏ (30/11)
+            bool dynamicMode = false; // mặc định quét nét thường (người dùng 30/11); D trên dòng lệnh = lấy block động
+            string plainHint = $"Quét chọn nét mẫu {Label(view)}, Enter xong";
+            using (CursorHint hint = CursorHint.Show(ed, plainHint)) // chữ nhắc theo con trỏ (30/11)
             {
-                picked = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa (chữ, dim bỏ qua)" });
+                var options = new PromptSelectionOptions();
+                if (view != DoorViewKind.Plan)
+                {
+                    options.Keywords.AddKey("Dynamic", "D", "Block động");
+                    options.KeywordInput += (sender, e) =>
+                    {
+                        dynamicMode = !dynamicMode;
+                        hint.Set(dynamicMode ? "Chọn MỘT block động, Enter xong" : plainHint);
+                        ed.WriteMessage(dynamicMode
+                            ? "\nTP-Arch: lấy BLOCK ĐỘNG — tool đổi tham số Rộng / Cao theo từng cửa (D lần nữa = quét nét thường)."
+                            : "\nTP-Arch: quét nét thường (D = lấy block động).");
+                    };
+                }
+
+                options.MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa (chữ, dim bỏ qua)"
+                    + (view != DoorViewKind.Plan ? " " + options.Keywords.GetDisplayString(true) : string.Empty);
+                picked = ed.GetSelection(options);
                 if (picked.Status != PromptStatus.OK || picked.Value.Count == 0)
                 {
                     return null;
@@ -55,13 +73,22 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             // Hatch giữ đúng mẫu / góc / mật độ như mẫu vẽ, chỉ đưa layer + nét về ⚙ (ảnh 30/11 — tự khớp vật liệu theo tên mẫu đã gán nhầm kính GOST_GLASS thành "BT lót").
-            if (view != DoorViewKind.Plan && SingleDynamic(db, picked.Value.GetObjectIds()) is ObjectId one && DoorDynamicSamples.Measure(db, one) is DoorSampleDynamic dynamic)
+            if (!dynamicMode)
+            {
+                return sample; // nét thường: block (kể cả block động) bung thành nét như trước DV4
+            }
+
+            if (SingleDynamic(db, picked.Value.GetObjectIds()) is ObjectId one && DoorDynamicSamples.Measure(db, one) is DoorSampleDynamic dynamic)
             {
                 // DV4: mẫu là MỘT block động → vẽ bằng chính block đó, đổi tham số theo cỡ cửa (nét đã bung vẫn giữ cho ảnh xem trước / bản vẽ không có block).
                 sample.Dynamic = dynamic;
                 string size = (dynamic.WidthParam.Length > 0 ? "rộng = " + dynamic.WidthParam : "rộng: không có tham số")
                     + ", " + (dynamic.HeightParam.Length > 0 ? "cao = " + dynamic.HeightParam : "cao: không có tham số");
                 ed.WriteMessage($"\nTP-Arch: mẫu là block động {dynamic.Block} ({size}).");
+            }
+            else
+            {
+                ed.WriteMessage("\nTP-Arch: vùng chọn không phải MỘT block động — dùng nét đã quét như mẫu thường.");
             }
 
             return sample;

@@ -1302,6 +1302,9 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1219 | BEDIT block `<Mã>_CUA_D1_MD` (hoặc _MC) → thêm / sửa nét → đóng Block Editor, Lưu | Tool tự báo "đọc lại block cửa sửa tay: D1 …", mọi cửa D1 (và D2, D3 cùng kiểu) đổi theo |
 | 1220 | Ngay sau 1219 bấm Ctrl+Z một lần | Lùi cả lần sửa block lẫn lần tool đọc lại |
 | 1221 | Cửa do tool vẽ (module Tường) có mẫu mặt đứng → BEDIT block mặt đứng của nó trên bộ triển khai → đóng | Kiểu cửa đó nhận mẫu mới, mọi cửa cùng kiểu đổi |
+| 1222 | File đối tác (kiểu chữ SHX) → bấm ô mẫu, rê chuột | Chữ nhắc cam đọc đủ tiếng Việt, nằm PHÍA TRÊN con trỏ, không bị ô nhắc của AutoCAD che |
+| 1223 | Ô Mặt đứng → quét một block động như thường (không gõ gì) | Mẫu bung thành nét như trước, KHÔNG báo "mẫu là block động" |
+| 1224 | Ô Mặt đứng → gõ D (hoặc bấm "D Block động" ở dòng lệnh) → chọn block động → Enter | Báo "mẫu là block động … (rộng = …, cao = …)", cửa dùng chính block đó; gõ D lần nữa trước khi chọn = về nét thường |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

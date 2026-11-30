@@ -17,12 +17,24 @@ namespace TPArch.Cad.AutoCAD
     {
         private readonly Editor _editor;
         private readonly TransientPreview _preview = new TransientPreview();
+        private readonly ObjectId _style;
         private string _text;
 
         private CursorHint(Editor editor, string text)
         {
             _editor = editor;
             _text = text ?? string.Empty;
+            try
+            {
+                // Kiểu chữ hiện được tiếng Việt (ảnh 30/11: kiểu chữ SHX của file đối tác → "?ng, Enter xong"). Gọi trong lệnh — tạo kiểu TPA_Arial nếu cần.
+                Database db = editor.Document.Database;
+                _style = db.Run(tr => SymbolTables.ReadableTextStyle(tr, db));
+            }
+            catch (System.Exception)
+            {
+                _style = ObjectId.Null;
+            }
+
             _editor.PointMonitor += OnPointMonitor;
         }
 
@@ -50,12 +62,17 @@ namespace TPArch.Cad.AutoCAD
                 double size = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), CultureInfo.InvariantCulture); // cao khung nhìn (đơn vị bản vẽ)
                 double height = size / 55;
                 Point3d at = e.Context.RawPoint;
+                // PHÍA TRÊN con trỏ: ô nhắc Dynamic Input của AutoCAD nằm dưới phải con trỏ — cùng chỗ thì bị che (ảnh 30/11).
                 var text = new DBText
                 {
                     TextString = _text,
                     Height = height,
-                    Position = new Point3d(at.X + (height * 1.2), at.Y - (height * 2.2), at.Z),
+                    Position = new Point3d(at.X + (height * 1.2), at.Y + (height * 1.2), at.Z),
                 };
+                if (!_style.IsNull)
+                {
+                    text.TextStyleId = _style;
+                }
                 _preview.Add(text, TransientPreview.TentativeColor);
             }
             catch (System.Exception)
