@@ -496,6 +496,16 @@ namespace TPArch.Core.Project
 
         public bool Mirror { get; set; }
 
+        /// <summary>Mặt (<see cref="DoorViewKind"/>) + cỡ nội dung (rộng × cao trong hệ mẫu) — ghi vào định nghĩa block để đọc ngược sửa BEDIT (DV4).</summary>
+        public string View { get; set; } = DoorViewKind.Elevation;
+
+        public double Width { get; set; }
+
+        public double Height { get; set; }
+
+        /// <summary>Mẫu là block động (DV4): block + tham số ĐÃ đặt theo cỡ cửa; null = chỉ nét. Bản vẽ không có block đó → lớp Cad vẽ <see cref="Polylines"/> / <see cref="Hatches"/>.</summary>
+        public DoorSampleDynamic? Dynamic { get; set; }
+
         public List<DeployPolyline> Polylines { get; } = new List<DeployPolyline>();
 
         public List<DeployHatch> Hatches { get; } = new List<DeployHatch>();
@@ -3811,7 +3821,16 @@ namespace TPArch.Core.Project
                 Name = DoorSamples.BlockName(code, viewKind, sample, width, height),
                 Position = at,
                 Mirror = mirror,
+                View = viewKind,
+                Width = viewKind == DoorViewKind.Section ? sample.Width : width,
+                Height = height,
             };
+            if (sample.Dynamic is DoorSampleDynamic dynamic && dynamic.Block.Length > 0)
+            {
+                block.Dynamic = dynamic.Clone();
+                block.Dynamic.Values = DoorSamples.DynamicValues(sample, width, height);
+            }
+
             foreach (DoorSampleShape shape in DoorSamples.Fit(sample, width, height))
             {
                 List<List<BulgePoint>> loops = shape.Points().Where(l => l.Count >= 2).ToList();

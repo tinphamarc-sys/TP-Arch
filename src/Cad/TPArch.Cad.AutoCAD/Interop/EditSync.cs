@@ -45,6 +45,12 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>Phạm vi của đăng ký bị hoãn lúc đang sửa block — gộp lại vào <see cref="Pending"/> khi đóng.</summary>
         private static readonly Dictionary<Database, HashSet<long>> Deferred = new Dictionary<Database, HashSet<long>>();
+
+        /// <summary>Lệnh tool gửi sau khi đóng Block Editor / REFEDIT (đọc ngược block bị sửa — DV4 block cửa theo mẫu).</summary>
+        private static readonly HashSet<string> AfterBlockEditCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Bản vẽ vừa đóng Block Editor / REFEDIT (BCLOSE / REFCLOSE xong) — lúc rảnh gửi <see cref="AfterBlockEditCommands"/>.</summary>
+        private static readonly HashSet<Database> BlockEditClosed = new HashSet<Database>();
         private static HashSet<string>? _toolCommands;
         private static HashSet<string>? _noUndoCommands;
         private static bool _running;
@@ -74,6 +80,19 @@ namespace TPArch.Cad.AutoCAD.Interop
             if (!string.IsNullOrEmpty(commandName))
             {
                 BlockEditDeferred.Add(commandName);
+            }
+        }
+
+        /// <summary>
+        /// Khai báo lệnh tool gửi (theo sau, Ctrl+Z một lần lùi cả hai) mỗi khi người dùng đóng Block Editor (BCLOSE) / REFEDIT (REFCLOSE) — lệnh tự kiểm có block của mình bị
+        /// sửa không (rẻ: chỉ đọc định nghĩa có dữ liệu tool). Sự kiện chỉ ghi nhớ bản vẽ, không đọc gì (AGENTS.md mục 33).
+        /// </summary>
+        public static void AfterBlockEdit(string commandName)
+        {
+            if (!string.IsNullOrEmpty(commandName))
+            {
+                AfterBlockEditCommands.Add(commandName);
+                Start();
             }
         }
 
@@ -198,6 +217,8 @@ namespace TPArch.Cad.AutoCAD.Interop
             {
                 return;
             }
+
+            BlockEditClosed.Remove(doc.Database);
 
             doc.Database.ObjectModified -= OnObjectChanged;
             doc.Database.ObjectAppended -= OnObjectChanged;
@@ -444,6 +465,11 @@ namespace TPArch.Cad.AutoCAD.Interop
                 if (UndoCommands.Contains(name))
                 {
                     Pending.Remove(doc.Database);
+                }
+
+                if ((name == "BCLOSE" || name == "REFCLOSE") && AfterBlockEditCommands.Count > 0)
+                {
+                    BlockEditClosed.Add(doc.Database);
                 }
 
                 if (Attached.TryGetValue(doc.Database, out DocState? state))
@@ -726,6 +752,17 @@ namespace TPArch.Cad.AutoCAD.Interop
         private static void CheckPending()
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc != null && BlockEditClosed.Contains(doc.Database) && string.IsNullOrEmpty(doc.CommandInProgress) && !BlockEditState.IsEditing())
+            {
+                BlockEditClosed.Remove(doc.Database);
+                foreach (string command in AfterBlockEditCommands.ToList())
+                {
+                    SendFollowUp(doc, command);
+                }
+
+                return; // lượt rảnh sau mới xét phần còn lại
+            }
+
             bool editing = BlockEditDeferred.Count > 0 && doc != null && BlockEditState.IsEditing();
             if (doc != null && !editing && Deferred.TryGetValue(doc.Database, out HashSet<long>? later))
             {

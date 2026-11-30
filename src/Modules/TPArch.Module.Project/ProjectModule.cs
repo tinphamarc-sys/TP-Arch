@@ -182,6 +182,7 @@ namespace TPArch.Module.Project
             host.RegisterService<ISheetContent>(new ProjectSheetContent()); // B6b / B6c: mini panel khung tên — bộ triển khai, mặt bằng tầng
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.RoomDeploySync);
             TPArch.Cad.AutoCAD.Interop.EditSync.DeferDuringBlockEdit(ProjectCommandNames.ViewUpdate);
+            TPArch.Cad.AutoCAD.Interop.EditSync.AfterBlockEdit(ProjectCommandNames.DoorBlockSync); // DV4: đóng BEDIT block cửa theo mẫu → đọc lại thành mẫu
             host.AddRibbonButton(new RibbonButtonRegistration(
                 "Công trình", "Cho khớp mặt cắt", ProjectCommandNames.DeployMatch,
                 "Mặt cắt phòng đã sửa tay lệch mặt bằng → sửa theo một bên"));

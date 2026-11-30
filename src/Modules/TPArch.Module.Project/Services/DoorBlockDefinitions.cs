@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Autodesk.AutoCAD.DatabaseServices;
 using TPArch.Cad.AutoCAD.Interop;
+using TPArch.Core.Walls;
 
 namespace TPArch.Module.Project.Services
 {
@@ -12,11 +13,12 @@ namespace TPArch.Module.Project.Services
     /// </summary>
     internal static class DoorBlockDefinitions
     {
-        public const string Comment = "TP-Arch: cửa theo mẫu — sửa bằng BEDIT; đổi mẫu trên mini panel cửa thì tool vẽ lại.";
+        public const string Comment = "TP-Arch: cửa theo mẫu — sửa bằng BEDIT, đóng lại thì tool đọc thành mẫu mới cho mọi cửa cùng mã.";
 
         /// <param name="claimed">Tên thật → dấu nội dung đã dựng trong lần vẽ này (giữ qua cả lần vẽ của người gọi).</param>
+        /// <param name="info">Mặt / cửa nguồn / cỡ — ghi kèm vân tay nội dung để đọc ngược sửa BEDIT (DV4, <see cref="DoorBlockRecords"/>).</param>
         /// <param name="fill">Vẽ nội dung vào định nghĩa (đang mở ghi, đã trống).</param>
-        public static ObjectId Ensure(Transaction tr, Database db, string name, string marker, Dictionary<string, string> claimed, Action<BlockTableRecord> fill)
+        public static ObjectId Ensure(Transaction tr, Database db, string name, string marker, Dictionary<string, string> claimed, DoorBlockInfo info, Action<BlockTableRecord> fill)
         {
             string chosen = name;
             for (int k = 2; k < 50; k++)
@@ -43,6 +45,13 @@ namespace TPArch.Module.Project.Services
                 record = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
                 if ((record.Comments ?? string.Empty).EndsWith(tag, StringComparison.Ordinal))
                 {
+                    if (DoorBlockRecords.Read(tr, record) is null)
+                    {
+                        // Block vẽ trước DV4: ghi thông tin + vân tay một lần (từ giờ BEDIT đọc lại được). Sửa tay có từ trước được coi là nội dung gốc.
+                        record.UpgradeOpen();
+                        DoorBlockRecords.Write(tr, record, info);
+                    }
+
                     claimed[real] = marker;
                     return id;
                 }
@@ -64,6 +73,7 @@ namespace TPArch.Module.Project.Services
 
             fill(record);
             record.Comments = Comment + " " + tag;
+            DoorBlockRecords.Write(tr, record, info); // vân tay nội dung VỪA vẽ — khác sau này = có người sửa block
             claimed[real] = marker;
             return id;
         }

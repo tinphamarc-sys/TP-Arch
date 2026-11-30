@@ -158,7 +158,7 @@ namespace TPArch.Cad.AutoCAD.Interop
         }
 
         /// <summary>Loại tham số: khoảng cách / góc theo đơn vị; số nguyên hai trạng thái = lật (Flip).</summary>
-        private static DynamicParameterKind KindOf(DynamicBlockReferenceProperty property)
+        internal static DynamicParameterKind KindOf(DynamicBlockReferenceProperty property)
         {
             switch (property.UnitsType)
             {
@@ -181,7 +181,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             return DynamicParameterKind.Other;
         }
 
-        private static object? Convert(object? current, double value)
+        internal static object? Convert(object? current, double value)
         {
             switch (current)
             {
@@ -200,7 +200,7 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        private static double Number(object? value)
+        internal static double Number(object? value)
         {
             switch (value)
             {

@@ -52,7 +52,7 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 | DV1 ✓ | Core: dữ liệu mẫu 3 mặt; chuẩn hóa (khung bao, bỏ chữ / dim, phân nét / hatch); giãn kiểu STRETCH (dải mép); lật gương; đặt trong bề dày tường (Phía mở / Giữa / Phía kia); hình mặc định; migration | xUnit |
 | DV2 ◐ | Block `<Mã>_CUA_<mã>_MB/MD/MC` + chèn vào mặt bằng phòng / mặt cắt / mặt đứng triển khai (cửa tool vẽ + cửa nền đối tác) | AI thử AutoCAD 2021 |
 | DV3 ◐ | Mini panel: 3 ảnh xem trước, nút Chọn mẫu (quét nét; MB thêm 1 điểm), danh sách hatch lạ → vật liệu, dải mép, Vị trí trong tường, Đồng bộ \| Riêng, Mẫu thư viện, Lưu vào thư viện | AI thử bằng chuột |
-| DV4 | Mẫu là block động (đổi tham số Rộng / Cao); đối tác sửa block bằng BEDIT → đọc lại | AI thử |
+| DV4 ◐ | Mẫu là block động (đổi tham số Rộng / Cao); đối tác sửa block bằng BEDIT → đọc lại | AI thử AutoCAD 2021 (nền đối tác, mặt đứng) |
 
 ## Ghi chú DV1 (30/11 — Core, xong)
 
@@ -139,6 +139,27 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
   `DoorModel.Style`); dịch vụ chung `IDoorLibraryService` (Abstractions, module Tường đăng ký `Services/DoorLibraryService`). Lưu: tên = mã + cỡ (trùng → "(2)"). Chọn mẫu thư viện →
   thay mọi mặt mẫu + vị trí trong tường của cửa (nền đối tác: patch `LibraryStyle`; cửa tool vẽ: `DoorSampleRequest.LibraryModelId`), theo Đồng bộ / Riêng như ô khác.
 - CHƯA thử bằng chuột: nút xoay / lật, ô thư viện + nút Lưu, tiêu đề mã cam, chữ nhắc con trỏ (script không thấy). Còn: DV4 (block động, đọc lại BEDIT), ô sửa góc hatch ở ⚙.
+
+## Ghi chú DV4 (30/11 — block động + đọc lại BEDIT; AI thử AutoCAD 2021)
+
+AI tự quyết theo câu 2 ("mẫu là block động có tham số Rộng / Cao → đổi tham số") + "Hệ quả" ("đối tác sửa block bằng BEDIT → tool đọc lại"):
+- **Mẫu là block động** (chỉ mặt đứng / mặt cắt): quét mẫu mà vùng chọn chỉ có MỘT bản chèn block động → tool THỬ tăng từng tham số khoảng cách (giao dịch bị hủy, block người dùng
+  không đổi), tham số làm khung bao rộng thêm = tham số rộng, cao thêm = tham số cao (không đoán theo tên) — Cad `Interop/DoorDynamicSamples.Measure`, dữ liệu Core
+  `DoorSample.Dynamic` (`DoorSampleDynamic`: block, xoay, tỷ lệ ±, mọi tham số lúc chọn, tham số + tỉ lệ rộng / cao). Khi vẽ: block `…_CUA_<mã>_MD/MC` chứa CHÍNH block động đó,
+  tham số = giá trị lúc chọn + (cỡ cửa − cỡ mẫu) / tỉ lệ (`DoorSamples.DynamicValues`), dời để góc dưới trái khung bao về gốc. Bản vẽ không có block động (thư viện sang bản vẽ
+  khác) → vẽ nét đã bung + giãn như mẫu thường. Xoay / lật trên panel đổi tư thế block (xoay 90° đổi vai rộng ↔ cao). Mặt bằng chưa dùng block động (khung bản lề / vị trí trong
+  tường) — vẫn giãn nét.
+- **Đọc lại BEDIT**: mỗi lần tool vẽ nội dung block cửa theo mẫu → ghi `DoorBlockInfo` (mặt, mã cửa nguồn, cỡ, độ dời phần trong tường, vân tay nội dung) vào Extension Dictionary
+  của định nghĩa (Cad `Interop/DoorBlockRecords`, khóa `TPA_DOORBLOCK`). Đóng Block Editor / REFEDIT (BCLOSE / REFCLOSE) → `EditSync.AfterBlockEdit` gửi lệnh
+  `TPA_DOOR_BLOCK_SYNC` (theo sau, Ctrl+Z một lần) → block có vân tay khác → nét trong block (toạ độ block = hệ mẫu, đã đúng cỡ) thành mẫu mới cho mặt đó (Core
+  `DoorSamples.FromBlock`; mặt bằng dời trả phần trong tường) → nền đối tác: kiểu / ô Riêng như ô mẫu trên panel; cửa tool vẽ: module Tường ghi qua `DoorSampleWriters`
+  (`Services/OpeningSampleWriter`) → vẽ lại bộ triển khai (cửa cùng mã khác cỡ giãn từ mẫu mới). File đối tác gửi lại (đã sửa block ngoài phiên) → gõ `TPA_DOOR_BLOCK_SYNC`.
+  Chữ / dim trong block bỏ qua như khi quét. Sửa trong block có block động lồng → đọc thành nét (mất liên kết block động). Đối tác sửa CHÍNH block động → AutoCAD tự cập nhật, tool
+  không đọc lại (vân tay chỉ tính tên + tư thế bản chèn lồng).
+- Block vẽ trước DV4: dấu nội dung thêm "dv4" → dựng lại MỘT lần để có thông tin (mặt bằng: dấu block nền `|dv4`).
+- AI thử AutoCAD 2021 (bản chép file đối tác): quét block động `D1a_elevation` của đối tác cho D3 → "rộng = Distance, cao = Distance1"; block `DA_CUA_D3_MD` (900) và
+  `DA_CUA_D2_MD` (800) chứa bản chèn block động đúng cỡ (hình: khuôn, cánh, bản lề, tay nắm). BEDIT `DA_CUA_D3_MD` thêm một nét → BCLOSE → lệnh tự chạy "đọc lại block cửa sửa tay:
+  D3 mặt đứng — vẽ lại 2 bộ"; mặt đứng D3 có nét mới. CHƯA thử: cửa tool vẽ (module Tường), mặt cắt / mặt bằng sửa BEDIT, Ctrl+Z sau BCLOSE.
 
 ## Chưa chốt / để sau
 

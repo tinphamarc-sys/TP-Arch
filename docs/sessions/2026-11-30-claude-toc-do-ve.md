@@ -72,3 +72,9 @@ spec door-views "Ghi chú ảnh thử 30/11". Test 1658, build Release 3 bản. 
 Người dùng: thêm vật liệu kính AR-RROOF 45°, tiêu đề panel = mã cam, icon xoay / mirror từng mặt, sửa mặt bằng cửa sổ phóng to / lệch, chữ nhắc theo con trỏ, rồi làm bước
 tiếp (thư viện). Gốc lỗi cửa sổ: phía mở = phía nhiều nét → thân bị coi là cánh. Test 1662, build Release 3 bản. AI thử 2021: mẫu không cung nằm gọn trong tường; lệnh
 mẫu cửa chạy lại đủ. Lỗi bắt được bằng test: lật mẫu dời theo khung bao (nét không phủ hết bề rộng) → lật giữ khung mẫu. CHƯA thử bằng chuột: panel (xoay / lật, thư viện).
+
+## Lượt sau: DV4 (block động + đọc lại BEDIT)
+
+Người dùng: "làm tiếp" → DV4. AI tự quyết: block động chỉ mặt đứng / mặt cắt, đo tham số rộng / cao bằng thử tăng rồi hủy giao dịch; đọc lại BEDIT qua vân tay nội dung ghi
+trong định nghĩa + lệnh tự gửi sau BCLOSE / REFCLOSE. AI thử 2021: block động D1a_elevation → D2 / D3 đúng cỡ; BEDIT thêm nét → lệnh tự chạy, mọi cửa cùng mã đổi. Lỗi bắt được khi
+thử: block MC / MB cũ không được dựng lại nên không có thông tin → thêm dấu "dv4" dựng lại một lần. Test 1668, build Release 3 bản. CHƯA thử: cửa tool vẽ, Ctrl+Z.

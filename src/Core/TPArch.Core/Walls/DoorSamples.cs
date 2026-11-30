@@ -128,6 +128,156 @@ namespace TPArch.Core.Walls
         }
     }
 
+    /// <summary>Một giá trị tham số động lúc chọn mẫu (số ghi dạng bất biến; chữ = trạng thái hiện / danh sách).</summary>
+    [DataContract]
+    public sealed class DoorDynamicValue
+    {
+        public DoorDynamicValue()
+        {
+            Name = string.Empty;
+            Value = string.Empty;
+        }
+
+        public DoorDynamicValue(string name, string value, bool number)
+        {
+            Name = name ?? string.Empty;
+            Value = value ?? string.Empty;
+            Number = number;
+        }
+
+        [DataMember(Name = "name", Order = 1)]
+        public string Name { get; set; }
+
+        [DataMember(Name = "value", Order = 2)]
+        public string Value { get; set; }
+
+        [DataMember(Name = "number", Order = 3, EmitDefaultValue = false)]
+        public bool Number { get; set; }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Name ??= string.Empty;
+            Value ??= string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Mẫu mặt đứng / mặt cắt là BLOCK ĐỘNG (spec door-views.md câu 2, chặng DV4): khi vẽ, tool chèn chính block đó (lồng trong block <c>…_CUA_&lt;mã&gt;_MD/MC</c>) với tham số đã đặt
+    /// theo cỡ cửa thay vì giãn nét. Tham số rộng / cao do tool ĐO lúc chọn mẫu (thử tăng từng tham số khoảng cách, xem khung bao đổi chiều nào) — <see cref="WidthRate"/> = khung bao
+    /// rộng thêm bao nhiêu khi tham số tăng 1. Tư thế trong hệ mẫu: xoay <see cref="Rotation"/> + tỷ lệ <see cref="ScaleX"/> / <see cref="ScaleY"/> (âm = lật); chỗ đặt = khung bao về gốc mẫu.
+    /// Bản vẽ không có block đó (thư viện sang bản vẽ khác, đối tác purge) → vẽ nét đã giãn như mẫu thường.
+    /// </summary>
+    [DataContract]
+    public sealed class DoorSampleDynamic
+    {
+        public DoorSampleDynamic()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>Tên block động (tên định nghĩa gốc, không phải *U).</summary>
+        [DataMember(Name = "block", Order = 1)]
+        public string Block { get; set; } = null!;
+
+        [DataMember(Name = "rotation", Order = 2, EmitDefaultValue = false)]
+        public double Rotation { get; set; }
+
+        [DataMember(Name = "sx", Order = 3)]
+        public double ScaleX { get; set; }
+
+        [DataMember(Name = "sy", Order = 4)]
+        public double ScaleY { get; set; }
+
+        /// <summary>Mọi tham số lúc chọn (giữ trạng thái hiện, lật… như mẫu).</summary>
+        [DataMember(Name = "values", Order = 5)]
+        public List<DoorDynamicValue> Values { get; set; } = null!;
+
+        [DataMember(Name = "widthParam", Order = 6, EmitDefaultValue = false)]
+        public string WidthParam { get; set; } = null!;
+
+        [DataMember(Name = "widthRate", Order = 7, EmitDefaultValue = false)]
+        public double WidthRate { get; set; }
+
+        [DataMember(Name = "heightParam", Order = 8, EmitDefaultValue = false)]
+        public string HeightParam { get; set; } = null!;
+
+        [DataMember(Name = "heightRate", Order = 9, EmitDefaultValue = false)]
+        public double HeightRate { get; set; }
+
+        public DoorSampleDynamic Clone()
+        {
+            var copy = (DoorSampleDynamic)MemberwiseClone();
+            copy.Values = Values.Select(v => new DoorDynamicValue(v.Name, v.Value, v.Number)).ToList();
+            return copy;
+        }
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Block ??= string.Empty;
+            Values ??= new List<DoorDynamicValue>();
+            WidthParam ??= string.Empty;
+            HeightParam ??= string.Empty;
+        }
+
+        private void SetDefaults()
+        {
+            Block = string.Empty;
+            ScaleX = 1;
+            ScaleY = 1;
+            Values = new List<DoorDynamicValue>();
+            WidthParam = string.Empty;
+            HeightParam = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Thông tin tool ghi vào định nghĩa block cửa theo mẫu <c>…_CUA_&lt;mã&gt;_MB/MD/MC</c> (DV4 — đọc ngược sửa BEDIT): mặt, cửa nguồn (mã ô cửa / mã cửa tool vẽ), cỡ nội dung,
+    /// độ dời phần trong tường (mặt bằng) và vân tay nội dung LÚC TOOL VẼ — vân tay hiện tại khác = có người sửa block.
+    /// </summary>
+    [DataContract]
+    public sealed class DoorBlockInfo
+    {
+        public const string Type = "DoorBlock";
+
+        public DoorBlockInfo()
+        {
+            View = DoorViewKind.Elevation;
+            OpeningId = string.Empty;
+            Print = string.Empty;
+        }
+
+        [DataMember(Name = "view", Order = 1)]
+        public string View { get; set; }
+
+        [DataMember(Name = "opening", Order = 2)]
+        public string OpeningId { get; set; }
+
+        [DataMember(Name = "width", Order = 3)]
+        public double Width { get; set; }
+
+        [DataMember(Name = "height", Order = 4, EmitDefaultValue = false)]
+        public double Height { get; set; }
+
+        [DataMember(Name = "shift", Order = 5, EmitDefaultValue = false)]
+        public double Shift { get; set; }
+
+        [DataMember(Name = "print", Order = 6)]
+        public string Print { get; set; }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            View ??= DoorViewKind.Elevation;
+            OpeningId ??= string.Empty;
+            Print ??= string.Empty;
+        }
+    }
+
     /// <summary>
     /// Khung đặt mẫu mặt bằng vào một ô cửa trên bản vẽ (toạ độ bản vẽ): <see cref="Origin"/> = góc bản lề trên mặt tường phía cửa mở, <see cref="X"/> dọc ô cửa về má kia,
     /// <see cref="Y"/> ra phía cửa mở; <see cref="Width"/> = rộng ô cửa, <see cref="Thickness"/> = bề dày tường (0 = không rõ).
@@ -219,6 +369,10 @@ namespace TPArch.Core.Walls
 
         [DataMember(Name = "ys", Order = 13, EmitDefaultValue = false)]
         public List<double>? YCuts { get; set; }
+
+        /// <summary>Mẫu là block động (DV4) — chỉ mặt đứng / mặt cắt; null = mẫu nét thường. <see cref="Shapes"/> vẫn giữ nét đã bung (ảnh xem trước, bản vẽ không có block).</summary>
+        [DataMember(Name = "dynamic", Order = 14, EmitDefaultValue = false)]
+        public DoorSampleDynamic? Dynamic { get; set; }
 
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
@@ -655,9 +809,126 @@ namespace TPArch.Core.Walls
                 Depth = plan && op == DoorSampleTransform.FlipY ? sample.Height : sample.Depth,
                 ForWidth = sample.ForWidth,
                 ForHeight = sample.ForHeight,
+                Dynamic = plan ? null : TransformedDynamic(sample.Dynamic, op),
             };
             MeasureBands(result);
             return result;
+        }
+
+        /// <summary>
+        /// Tư thế block động sau xoay / lật trong hệ mẫu (chỗ đặt do khung bao quyết): lật ngang M_y·R(r)·S = R(−r)·S(−sx, sy); lật dọc = R(−r)·S(sx, −sy); xoay 90° = R(r + 90°) và tham số
+        /// rộng ↔ cao đổi vai.
+        /// </summary>
+        private static DoorSampleDynamic? TransformedDynamic(DoorSampleDynamic? dynamic, string op)
+        {
+            if (dynamic is null)
+            {
+                return null;
+            }
+
+            DoorSampleDynamic copy = dynamic.Clone();
+            switch (op)
+            {
+                case DoorSampleTransform.FlipX:
+                    copy.Rotation = -dynamic.Rotation;
+                    copy.ScaleX = -dynamic.ScaleX;
+                    break;
+                case DoorSampleTransform.FlipY:
+                    copy.Rotation = -dynamic.Rotation;
+                    copy.ScaleY = -dynamic.ScaleY;
+                    break;
+                case DoorSampleTransform.Rotate:
+                    copy.Rotation = dynamic.Rotation + (Math.PI / 2);
+                    copy.WidthParam = dynamic.HeightParam;
+                    copy.WidthRate = dynamic.HeightRate;
+                    copy.HeightParam = dynamic.WidthParam;
+                    copy.HeightRate = dynamic.WidthRate;
+                    break;
+            }
+
+            return copy;
+        }
+
+        /// <summary>
+        /// Giá trị tham số block động để khung bao mẫu thành <paramref name="width"/> × <paramref name="height"/> (DV4): tham số rộng = giá trị lúc chọn + (rộng mới − rộng mẫu) / tỉ lệ đo được;
+        /// tương tự cao. Mặt cắt không giãn chiều sâu. Các tham số khác giữ như lúc chọn. Không có block động → rỗng.
+        /// </summary>
+        public static List<DoorDynamicValue> DynamicValues(DoorSample sample, double width, double height)
+        {
+            var result = new List<DoorDynamicValue>();
+            if (sample?.Dynamic is null)
+            {
+                return result;
+            }
+
+            DoorSampleDynamic dynamic = sample.Dynamic;
+            double targetW = sample.View == DoorViewKind.Section ? sample.Width : width;
+            foreach (DoorDynamicValue value in dynamic.Values)
+            {
+                string text = value.Value;
+                if (value.Number && double.TryParse(value.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number))
+                {
+                    if (Same(value.Name, dynamic.WidthParam) && Math.Abs(dynamic.WidthRate) > 1e-6)
+                    {
+                        number += (targetW - sample.Width) / dynamic.WidthRate;
+                    }
+                    else if (Same(value.Name, dynamic.HeightParam) && Math.Abs(dynamic.HeightRate) > 1e-6)
+                    {
+                        number += (height - sample.Height) / dynamic.HeightRate;
+                    }
+
+                    text = Math.Round(number, 3).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                result.Add(new DoorDynamicValue(value.Name, text, value.Number));
+            }
+
+            return result;
+        }
+
+        private static bool Same(string a, string b) => a.Length > 0 && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Đọc ngược block cửa đã bị sửa bằng BEDIT (DV4, spec "đối tác sửa block bằng BEDIT → đọc lại"): nét trong block (toạ độ block = hệ mẫu, đã giãn đúng cỡ
+        /// <paramref name="width"/> × <paramref name="height"/>) → mẫu mới cho mặt đó, cỡ gán = cỡ block (cửa khác cỡ giãn từ đây). Mặt bằng: phần trong tường đã bị dời
+        /// <paramref name="shift"/> theo vị trí trong tường → dời trả. Không còn nét → null.
+        /// </summary>
+        public static DoorSample? FromBlock(string view, IEnumerable<DoorSampleShape> shapes, double width, double height, double shift = 0)
+        {
+            bool plan = view == DoorViewKind.Plan;
+            List<DoorSampleShape> items = (shapes ?? Enumerable.Empty<DoorSampleShape>()).Where(s => s.Points().Any(l => l.Count >= 2)).ToList();
+            if (items.Count == 0 || width <= Tol)
+            {
+                return null;
+            }
+
+            if (plan && shift > Tol)
+            {
+                items = items.Select(s =>
+                {
+                    List<List<BulgePoint>> loops = s.Points();
+                    return loops.All(l => l.All(p => p.Point.Y <= Tol)) ? s.With(loops.Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y + shift), p.Bulge)))) : s;
+                }).ToList();
+            }
+
+            (Vector2 min, Vector2 max) = Bounds(items);
+            var sample = new DoorSample
+            {
+                View = DoorViewKind.All.Contains(view) ? view : DoorViewKind.Elevation,
+                Shapes = items,
+                Width = width,
+                Height = plan ? Math.Max(0, max.Y) : height,
+                Depth = plan ? Math.Max(0, -min.Y) : 0,
+                ForWidth = view == DoorViewKind.Section ? 0 : width,
+                ForHeight = plan ? 0 : height,
+            };
+            if (!plan && sample.Height <= Tol)
+            {
+                return null;
+            }
+
+            MeasureBands(sample);
+            return sample;
         }
 
         /// <summary>Lật gương quanh giữa bề rộng (mặt đứng nhìn từ phía kia — câu 6; bản lề phía kia trên mặt bằng).</summary>

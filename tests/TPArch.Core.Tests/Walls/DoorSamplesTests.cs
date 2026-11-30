@@ -396,6 +396,115 @@ namespace TPArch.Core.Tests.Walls
             Assert.Null(again.FindMaterial(ConstructionMaterials.Glass)); // đã xóa → không thêm lại
         }
 
+        private static DoorSample DynamicSample(string view = DoorViewKind.Elevation) => new DoorSample
+        {
+            View = view,
+            Width = 1000,
+            Height = 2300,
+            Shapes = Elevation(),
+            Dynamic = new DoorSampleDynamic
+            {
+                Block = "CUA_DONG",
+                WidthParam = "RONG",
+                WidthRate = 1,
+                HeightParam = "CAO",
+                HeightRate = 2,
+                Values = new List<DoorDynamicValue>
+                {
+                    new DoorDynamicValue("RONG", "900", true),
+                    new DoorDynamicValue("CAO", "1100", true),
+                    new DoorDynamicValue("Kieu", "Pano", false),
+                },
+            },
+        };
+
+        [Fact]
+        public void Dynamic_Values_Move_Width_And_Height_Parameters_By_The_Measured_Rate()
+        {
+            List<DoorDynamicValue> values = DoorSamples.DynamicValues(DynamicSample(), 800, 2500);
+
+            Assert.Equal("700", values.Single(v => v.Name == "RONG").Value); // 900 + (800 − 1000) / 1
+            Assert.Equal("1200", values.Single(v => v.Name == "CAO").Value); // 1100 + (2500 − 2300) / 2
+            Assert.Equal("Pano", values.Single(v => v.Name == "Kieu").Value);
+        }
+
+        [Fact]
+        public void Dynamic_Section_Keeps_Its_Depth_And_Only_Changes_Height()
+        {
+            List<DoorDynamicValue> values = DoorSamples.DynamicValues(DynamicSample(DoorViewKind.Section), 60, 2300);
+
+            Assert.Equal("900", values.Single(v => v.Name == "RONG").Value);
+            Assert.Equal("1100", values.Single(v => v.Name == "CAO").Value);
+            Assert.Empty(DoorSamples.DynamicValues(new DoorSample { Width = 900, Height = 2100 }, 900, 2100));
+        }
+
+        [Fact]
+        public void Transformed_Dynamic_Sample_Flips_The_Scale_And_Rotation_Swaps_Width_And_Height()
+        {
+            DoorSampleDynamic flipped = DoorSamples.Transformed(DynamicSample(), DoorSampleTransform.FlipX).Dynamic!;
+            Assert.Equal(-1, flipped.ScaleX);
+            Assert.Equal(1, flipped.ScaleY);
+
+            DoorSampleDynamic upside = DoorSamples.Transformed(DynamicSample(), DoorSampleTransform.FlipY).Dynamic!;
+            Assert.Equal(-1, upside.ScaleY);
+
+            DoorSampleDynamic turned = DoorSamples.Transformed(DynamicSample(), DoorSampleTransform.Rotate).Dynamic!;
+            Assert.Equal(Math.PI / 2, turned.Rotation, 6);
+            Assert.Equal("CAO", turned.WidthParam);
+            Assert.Equal(2, turned.WidthRate);
+            Assert.Equal("RONG", turned.HeightParam);
+            Assert.Equal("CUA_DONG", turned.Block);
+        }
+
+        [Fact]
+        public void Dynamic_Sample_Survives_Json_And_Plan_Transform_Drops_It()
+        {
+            var style = new OpeningStyle();
+            style.SetSample(DoorViewKind.Elevation, DynamicSample());
+            DoorSample copy = JsonCodec.Deserialize<OpeningStyle>(JsonCodec.Serialize(style)).Sample(DoorViewKind.Elevation)!;
+            Assert.Equal("CUA_DONG", copy.Dynamic!.Block);
+            Assert.Equal(3, copy.Dynamic.Values.Count);
+            Assert.True(copy.Dynamic.Values[0].Number);
+
+            Assert.Null(new DoorSample { View = DoorViewKind.Elevation, Width = 900, Height = 2100 }.Dynamic);
+            Assert.Null(DoorSamples.Transformed(DynamicSample(DoorViewKind.Plan), DoorSampleTransform.FlipX).Dynamic);
+        }
+
+        [Fact]
+        public void From_Block_Reads_An_Edited_Elevation_Block_As_The_New_Sample_At_The_Block_Size()
+        {
+            var shapes = new List<DoorSampleShape> { Rect(0, 0, 900, 2200), Rect(60, 60, 840, 2140), Line(450, 60, 450, 2140) };
+
+            DoorSample sample = DoorSamples.FromBlock(DoorViewKind.Elevation, shapes, 900, 2200)!;
+
+            Assert.Equal(900, sample.Width);
+            Assert.Equal(2200, sample.Height);
+            Assert.Equal(900, sample.ForWidth);
+            Assert.Equal(2200, sample.ForHeight);
+            Assert.Contains(450, sample.XCuts!);
+            List<DoorSampleShape> wider = DoorSamples.Fit(sample, 1000, 2200);
+            Assert.Equal(1000, DoorSamples.Bounds(wider).Max.X, 3);
+            Assert.Null(DoorSamples.FromBlock(DoorViewKind.Elevation, new List<DoorSampleShape>(), 900, 2200));
+        }
+
+        [Fact]
+        public void From_Block_Moves_The_Plan_Wall_Part_Back_By_The_Placement_Shift()
+        {
+            var shapes = new List<DoorSampleShape>
+            {
+                Rect(0, -100, 900, -50), // phần trong tường đã lùi 30 (giữa tường)
+                DoorSampleShape.Curve(new[] { P(900, 0), P(0, 900, Quarter) }, false), // cung cánh ra phía mở
+            };
+
+            DoorSample sample = DoorSamples.FromBlock(DoorViewKind.Plan, shapes, 900, 0, shift: 30)!;
+
+            Assert.Equal(DoorViewKind.Plan, sample.View);
+            Assert.Equal(70, sample.Depth, 6);
+            Assert.Equal(900, sample.Height, 6);
+            Assert.Equal(0, sample.ForHeight);
+            Assert.Equal(-20, sample.Shapes[0].Points()[0].Max(p => p.Point.Y), 6);
+        }
+
         [Fact]
         public void Opening_Style_Keeps_Samples_Through_Json_And_Old_Json_Has_None()
         {

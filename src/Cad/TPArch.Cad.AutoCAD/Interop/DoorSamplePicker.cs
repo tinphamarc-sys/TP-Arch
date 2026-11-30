@@ -55,7 +55,31 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             // Hatch giữ đúng mẫu / góc / mật độ như mẫu vẽ, chỉ đưa layer + nét về ⚙ (ảnh 30/11 — tự khớp vật liệu theo tên mẫu đã gán nhầm kính GOST_GLASS thành "BT lót").
+            if (view != DoorViewKind.Plan && SingleDynamic(db, picked.Value.GetObjectIds()) is ObjectId one && DoorDynamicSamples.Measure(db, one) is DoorSampleDynamic dynamic)
+            {
+                // DV4: mẫu là MỘT block động → vẽ bằng chính block đó, đổi tham số theo cỡ cửa (nét đã bung vẫn giữ cho ảnh xem trước / bản vẽ không có block).
+                sample.Dynamic = dynamic;
+                string size = (dynamic.WidthParam.Length > 0 ? "rộng = " + dynamic.WidthParam : "rộng: không có tham số")
+                    + ", " + (dynamic.HeightParam.Length > 0 ? "cao = " + dynamic.HeightParam : "cao: không có tham số");
+                ed.WriteMessage($"\nTP-Arch: mẫu là block động {dynamic.Block} ({size}).");
+            }
+
             return sample;
         }
+
+        /// <summary>Vùng chọn chỉ có MỘT nét / hatch / bản chèn và đó là bản chèn block động → mã của nó; khác → null.</summary>
+        private static ObjectId? SingleDynamic(Database db, IEnumerable<ObjectId> ids) => db.Run(tr =>
+        {
+            var drawn = new List<Entity>();
+            foreach (ObjectId id in ids)
+            {
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity entity && (entity is Curve || entity is Hatch || entity is BlockReference))
+                {
+                    drawn.Add(entity);
+                }
+            }
+
+            return drawn.Count == 1 && drawn[0] is BlockReference reference && reference.IsDynamicBlock ? reference.ObjectId : (ObjectId?)null;
+        });
     }
 }

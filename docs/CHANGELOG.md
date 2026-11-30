@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Mẫu cửa là block động: tool dùng chính block đó và đổi tham số Rộng / Cao theo từng cửa. Sửa block cửa bằng BEDIT rồi đóng → mọi cửa cùng mã đổi theo.
 - Vẽ trần: tab Triển khai có nút Giật cấp / Khe rèm / Khe LED chọn sẵn layer để vẽ bằng lệnh CAD bất kỳ (REC, PLINE, CIRCLE…); nút ✓ Cập nhật sáng khi có thay đổi.
 - Cập nhật mặt cắt nhanh hơn nhiều (giữ nguyên dim không đổi); sửa nét trần không còn tự vẽ lại. Ô rộng khe rèm đổi được khung vẽ tay.
 - Sửa lag nặng: ✓ Cập nhật trần từ khoảng 14 giây còn dưới 1 giây; vẽ lại chỉ đụng chỗ thay đổi; vẽ / dời nhiều nét không còn bị tool làm khựng.

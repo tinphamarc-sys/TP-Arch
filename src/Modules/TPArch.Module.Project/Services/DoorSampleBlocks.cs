@@ -4,8 +4,10 @@ using System.Globalization;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Geometry;
 using TPArch.Core.Project;
+using TPArch.Core.Walls;
 
 namespace TPArch.Module.Project.Services
 {
@@ -36,13 +38,21 @@ namespace TPArch.Module.Project.Services
 
         private ObjectId EnsureDoorBlock(DeployDoorBlock door, double scale)
         {
-            string marker = SectionBlockRules.DoorContentHash(door) + "-" + Math.Round(scale).ToString(CultureInfo.InvariantCulture);
+            bool dynamic = door.Dynamic != null && ((BlockTable)_tr.GetObject(_db.BlockTableId, OpenMode.ForRead)).Has(door.Dynamic.Block);
+            string marker = SectionBlockRules.DoorContentHash(door) + "-" + Math.Round(scale).ToString(CultureInfo.InvariantCulture) + (dynamic ? "-y" : string.Empty);
+            var info = new DoorBlockInfo { View = door.View, OpeningId = door.Source.Id ?? string.Empty, Width = door.Width, Height = door.Height };
             List<Entity>? capture = _capture;
             _capture = null; // nét trong định nghĩa block không phải nét rời của bộ
             try
             {
-                return DoorBlockDefinitions.Ensure(_tr, _db, door.Name, marker, _doorBlocks, record =>
+                return DoorBlockDefinitions.Ensure(_tr, _db, door.Name, marker, _doorBlocks, info, record =>
                 {
+                    // Mẫu block động (DV4): chèn chính block đó, tham số theo cỡ cửa; bản vẽ không có block → nét đã giãn.
+                    if (dynamic && DoorDynamicSamples.Insert(_tr, _db, record, door.Dynamic!, DeployLayer(DeployLayers.Door), Warnings))
+                    {
+                        return;
+                    }
+
                     foreach (DeployHatch hatch in door.Hatches)
                     {
                         Fill(record, hatch, Vector2.Zero, scale); // hatch trước → nằm dưới nét

@@ -169,4 +169,5 @@
 - 2026-11-30 — Đọc thiết lập (`doc.ReadOnly` + giải mã JSON) trong `ObjectAppended` / `ObjectModified`: sự kiện chạy cho TỪNG đối tượng, cả lúc đóng đối tượng khi Commit →
   lệnh vẽ ~600 nét treo 14 giây ở bước Commit (code lệnh chỉ 0,7 s nên đo bên trong lệnh không thấy). Sự kiện chỉ ghi `curve.LayerId`; đọc tên layer + thiết lập MỘT lần
   ở `CommandEnded`. Đo bằng Stopwatch bao cả `db.Run` (gồm Commit).
+- 2026-11-30 — Block động LỒNG trong định nghĩa block khác (không phải Model): đặt `DynamicBlockReferenceProperty.Value` và đọc `GeometricExtents` của bản chèn đó vẫn được (AI thử 2021, DV4). Đo tham số nào đổi khung bao: đặt thử trong giao dịch rồi `Abort` — block của người dùng nguyên vẹn. `-BEDIT` tên chưa có = TẠO block mới (script thử phải dùng đúng tên).
 - 2026-11-28 — Panel giữ lại sau khi sửa (vùng chọn rỗng): Esc trong bản vẽ KHÔNG phát `ImpliedSelectionChanged` → panel không tự đóng. Nghe `Application.PreTranslateMessage` (WM_KEYDOWN VK_ESCAPE, không `Handled`), không lệnh đang chạy → lúc rảnh đóng panel (`QuickPanelWindow.CloseAll`).

@@ -1297,6 +1297,11 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1214 | Bấm ô mẫu → quét nét / bấm góc bản lề | Dòng chữ nhắc màu cam chạy ngay cạnh con trỏ (cả khi tắt F12) |
 | 1215 | Panel cửa có mẫu → bấm nút Lưu (đĩa) cạnh "Mẫu cửa" | Báo "Đã lưu vào thư viện: D1 900×2200"; ô chọn bên cạnh có mẫu đó |
 | 1216 | Bấm cửa KHÁC (cùng hoặc khác bản vẽ) → ô thư viện → chọn mẫu đã lưu | Cửa đó nhận đủ 3 mặt mẫu + vị trí trong tường (Đồng bộ: mọi cửa cùng kiểu) |
+| 1217 | Ô Mặt đứng → quét MỘT block động cửa (vd. block mặt đứng cửa có tham số rộng / cao) | Dòng lệnh báo "mẫu là block động … (rộng = …, cao = …)"; mặt đứng mọi cửa cùng kiểu dùng chính block đó, đúng rộng / cao từng cửa |
+| 1218 | Như 1217 nhưng cửa khác cỡ (D1 / D2) | Mỗi cỡ một block, khuôn / cánh / bản lề kéo theo tham số của block (không méo nét) |
+| 1219 | BEDIT block `<Mã>_CUA_D1_MD` (hoặc _MC) → thêm / sửa nét → đóng Block Editor, Lưu | Tool tự báo "đọc lại block cửa sửa tay: D1 …", mọi cửa D1 (và D2, D3 cùng kiểu) đổi theo |
+| 1220 | Ngay sau 1219 bấm Ctrl+Z một lần | Lùi cả lần sửa block lẫn lần tool đọc lại |
+| 1221 | Cửa do tool vẽ (module Tường) có mẫu mặt đứng → BEDIT block mặt đứng của nó trên bộ triển khai → đóng | Kiểu cửa đó nhận mẫu mới, mọi cửa cùng kiểu đổi |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

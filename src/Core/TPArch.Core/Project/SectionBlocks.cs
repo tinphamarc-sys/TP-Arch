@@ -235,6 +235,17 @@ namespace TPArch.Core.Project
         public static string DoorContentHash(DeployDoorBlock door)
         {
             var sb = new StringBuilder();
+            sb.Append("dv4;"); // DV4: định nghĩa block cửa vẽ trước đó dựng lại MỘT lần để ghi thông tin đọc ngược BEDIT
+            if (door.Dynamic is TPArch.Core.Walls.DoorSampleDynamic dynamic)
+            {
+                // Block động (DV4): block + tư thế + tham số đã đặt — đổi cỡ cửa / tham số → dựng lại.
+                sb.Append('Y').Append(dynamic.Block).Append(Round(dynamic.Rotation)).Append(Round(dynamic.ScaleX)).Append(Round(dynamic.ScaleY)).Append(';');
+                foreach (TPArch.Core.Walls.DoorDynamicValue value in dynamic.Values)
+                {
+                    sb.Append(value.Name).Append('=').Append(value.Value).Append(';');
+                }
+            }
+
             foreach (DeployPolyline polyline in door.Polylines)
             {
                 sb.Append('P').Append(polyline.Kind).Append(polyline.Closed ? 'C' : 'O').Append(polyline.Role).Append(';');

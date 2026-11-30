@@ -159,8 +159,8 @@ namespace TPArch.Module.Project.Services
         public static (ObjectId Walls, ObjectId Furniture) EnsureBlocks(Transaction tr, Database db, PartnerBaseSettings settings, ProjectSettings standards)
         {
             double viewScale = standards.DrawingScale > 0 ? standards.DrawingScale : 100;
-            string stamp = "nen:" + Scan(tr, db, settings).Hash + "|cot:" + viewScale.ToString(CultureInfo.InvariantCulture) + "|tach2|chon1" + PlanSampleStamp(settings)
-                + "|" + JsonCodec.Serialize(settings.OpeningTypes.Select(t => t.Sizes)); // chon1: nét cửa trong bản chép mang mã ô cửa (bấm chọn trên mặt bằng — 30/11)
+            string stamp = "nen:" + Scan(tr, db, settings).Hash + "|cot:" + viewScale.ToString(CultureInfo.InvariantCulture) + "|tach2|chon1|dv4" + PlanSampleStamp(settings)
+                + "|" + JsonCodec.Serialize(settings.OpeningTypes.Select(t => t.Sizes)); // chon1: nét cửa trong bản chép mang mã ô cửa (bấm chọn trên mặt bằng — 30/11); dv4: block MB ghi thông tin đọc ngược BEDIT
             ObjectId id = ToolBlocks.Find(tr, db, BlockName);
             ObjectId furnitureId = ToolBlocks.Find(tr, db, FurnitureBlockName);
             if (!id.IsNull && !furnitureId.IsNull && string.Equals(((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Comments, stamp, StringComparison.Ordinal))
@@ -277,8 +277,15 @@ namespace TPArch.Module.Project.Services
             string marker = DeployFingerprint.Hash(JsonCodec.Serialize(shapes)) + "-" + Math.Round(_viewScale).ToString(CultureInfo.InvariantCulture);
             try
             {
+                var info = new DoorBlockInfo
+                {
+                    View = DoorViewKind.Plan,
+                    OpeningId = PartnerRooms.OpeningId(PartnerRooms.CanonicalKey(gaps), pattern, gaps.Max(g => g.Length)),
+                    Width = frame.Width,
+                    Shift = DoorSamples.DepthOffset(style.DepthPlacement, frame.Thickness, sample.Depth),
+                };
                 ObjectId id = DoorBlockDefinitions.Ensure(_tr, _db, DoorSamples.BlockName(type.CodeFor(frame.Width), DoorViewKind.Plan, sample, frame.Width, 0), marker, _doorClaims,
-                    record => FillPlanDoor(record, shapes));
+                    info, record => FillPlanDoor(record, shapes));
                 var insert = new BlockReference(new Point3d(frame.Origin.X, frame.Origin.Y, 0), id)
                 {
                     Rotation = frame.X.Angle,
