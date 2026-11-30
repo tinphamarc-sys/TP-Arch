@@ -506,7 +506,7 @@ namespace TPArch.Module.Project.Commands
             ShowDims = ToolState.GetFlag("deploy.showDims", true),
             ShowLevels = ToolState.GetFlag("deploy.showLevels", true),
             ShowTitles = ToolState.GetFlag("deploy.showTitles", true),
-            ShowOpeningCodes = ToolState.GetFlag("deploy.showCodes", true),
+            ShowOpeningCodes = ToolState.GetFlag("deploy.doorCodes", false),
             PlanTemplateIds = ToolState.GetObject<List<string>>("deploy.templates") ?? new List<string>(),
             Paper = SheetPapers.Normalize(ToolState.GetString("deploy.paper", string.Empty)),
             Landscape = ToolState.GetFlag("deploy.landscape", true),
@@ -524,7 +524,7 @@ namespace TPArch.Module.Project.Commands
             ToolState.SetFlag("deploy.showDims", d.ShowDims);
             ToolState.SetFlag("deploy.showLevels", d.ShowLevels);
             ToolState.SetFlag("deploy.showTitles", d.ShowTitles);
-            ToolState.SetFlag("deploy.showCodes", d.ShowOpeningCodes);
+            ToolState.SetFlag("deploy.doorCodes", d.ShowOpeningCodes);
             ToolState.SetObject("deploy.templates", d.PlanTemplateIds.ToList());
             ToolState.SetFlag("deploy.withSheet", result.WithSheet);
             ToolState.SetString("deploy.paper", d.Paper);

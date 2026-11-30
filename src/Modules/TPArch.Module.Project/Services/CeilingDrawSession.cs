@@ -24,6 +24,9 @@ namespace TPArch.Module.Project.Services
 
         public static double Raise { get; private set; }
 
+        /// <summary>Layer đang đặt — để sự kiện nhận ra nét vừa vẽ mà không phải đọc bản vẽ.</summary>
+        public static ObjectId LayerId { get; private set; }
+
         /// <summary>Layer hiện hành trước khi vào chế độ vẽ.</summary>
         public static string PreviousLayer { get; private set; } = string.Empty;
 
@@ -31,7 +34,7 @@ namespace TPArch.Module.Project.Services
 
         public static bool Holds(Database? db) => db != null && Doc != null && db == Doc.Database; // so BẢN VẼ (mỗi lần đọc Database có thể là một đối tượng bọc khác)
 
-        public static void Start(Document doc, string deployId, string view, string kind, double raise, string previousLayer)
+        public static void Start(Document doc, string deployId, string view, string kind, double raise, string previousLayer, ObjectId layerId)
         {
             if (!IsFor(doc))
             {
@@ -48,6 +51,7 @@ namespace TPArch.Module.Project.Services
             View = view ?? string.Empty;
             Kind = kind ?? string.Empty;
             Raise = raise;
+            LayerId = layerId;
             CeilingUiState.SetMode(Kind == CeilingEditSession.Zone ? $"Giật cấp {raise:+0.#;-0.#;0}" : Kind == CeilingEditSession.Curtain ? "Khe rèm" : "Khe LED");
         }
 

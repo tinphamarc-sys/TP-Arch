@@ -223,6 +223,19 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
      hoặc KHUNG BAO (block, chữ, dim, cung) — không bung block, không chép hình, không quét bản vẽ; trần số đối tượng / số nét (`GlowRules.MaxEntities` / `MaxDashes`); cửa
      chỉ sáng khung (không cánh, không mã). Hình tạm mới khác (xem trước, dò…) cũng theo cách này.
 
+**Tốc độ là yêu cầu bắt buộc** (người dùng chốt 30/11: "phải tối ưu hóa được việc vẽ của tool … chỉ thay đổi những chỗ nào mới vẽ lại, còn lại không thay đổi thì đừng vẽ
+lại hết … có thể ẩn các hiển thị, hoặc động tác thừa đi miễn sao tool xử lí nhanh nhất, không có hiện tượng giật lag"). Áp cho MỌI tính năng mới và khi sửa tính năng cũ:
+
+33. **Vẽ / cập nhật nhanh nhất có thể, không giật lag:**
+   - **Chỉ vẽ lại chỗ đổi**: đối tượng không đổi và chưa bị sửa tay thì GIỮ NGUYÊN — không xóa, không tạo lại, không mở ghi (mẫu: `TPArch.Module.Project` `Services/DeployReuse`
+     + Core `DeployItemSignature`). Hình mới sinh theo dữ liệu đi qua đường này hoặc làm tương tự;
+   - **sự kiện AutoCAD chỉ GHI NHỚ** (ObjectAppended / Modified / Erased, PointMonitor, grip…): lưu mã đối tượng / layer rồi thôi — KHÔNG mở transaction, KHÔNG đọc thiết lập /
+     dữ liệu, KHÔNG duyệt bản vẽ; xử lý MỘT lần khi lệnh xong. Sự kiện chạy cho mọi đối tượng, kể cả lúc người dùng dán hàng nghìn nét;
+   - dữ liệu (thiết lập, tường, phòng…) đọc một lần cho cả lệnh, không đọc trong vòng lặp từng đối tượng;
+   - chọn / xem không bao giờ vẽ lại; việc không cần ngay thì chờ người dùng bấm cập nhật; được bỏ hiển thị phụ, thao tác thừa để đổi lấy tốc độ;
+   - **đo trước khi báo xong**: ghi thời gian từng bước vào log (`Services/RedrawTimer`), đo CẢ LỆNH kể cả bước ghi giao dịch (commit) chứ không chỉ phần code của mình;
+     mục tiêu một lần cập nhật dưới 1 giây trên bản vẽ thử — vượt thì tìm nguyên nhân trước khi giao.
+
 ## Nguyên tắc cốt lõi: tương thích đối tác (người dùng chốt 25/10 — ADR-0011, spec `docs/specs/interop/README.md`)
 
 Đối tác KHÔNG cài TP-Arch dùng AutoCAD thường vẫn quản lý, chỉnh được dễ dàng MỌI thứ tool tạo ra. Người có TP-Arch nhận lại file thì

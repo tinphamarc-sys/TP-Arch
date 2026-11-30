@@ -235,6 +235,18 @@ kín → nhắc ngay (gõ C để khép).
 **Lag** (đo AutoCAD 2021, bộ mặt bằng + 4 mặt cắt): ~100 dim chiếm ~635 / 800 ms mỗi lần vẽ → giữ dim không đổi (`Services/DeployDimReuse.cs`): còn ~0,2–0,4 s / bộ
 (98 / 98 dim giữ).
 
+### Lượt 3 (người dùng 30/11, 4 ảnh)
+
+- **Tốc độ = quy chuẩn** (AGENTS.md mục 33). Gốc lag: bộ theo dõi đọc cả bảng thiết lập 2 lần cho MỖI nét trong sự kiện → ✓ mất 14,5 s (13,7 s nằm ở Commit). Sửa: sự kiện
+  chỉ ghi layer, phân loại một lần sau lệnh. Thêm: chỉ vẽ lại chỗ đổi (`Services/DeployReuse`, chữ ký `DeployItemSignature` trong thẻ `TPA_REPR`; chữ ký gồm bản build nên
+  bản tool mới vẽ lại một lần). Đo AutoCAD 2021: ✓ 0,75 s, giữ nguyên ~310 / 327 đối tượng mỗi bộ; log ghi thời gian từng bước.
+- Mép giật cấp phía sau đường cắt chỉ vẽ ở chỗ trần đang cắt CAO hơn mép ("lỗi nét" chạy ngang trong trần).
+- Dim phía trên mặt cắt = tường + các mép đổi cao của trần ("dim chuẩn theo trần"); phía dưới giữ theo cửa. Chưa dim bề rộng máng hắt.
+- Cửa trên mặt đứng (chưa gán model): chỉ biên dạng ô cửa; mã cửa mặc định tắt (bật ở bảng Triển khai).
+- Layer trần cùng màu giật cấp (ACI 150), vẫn tách layer; màu mặc định cũ 161 / 2 tự đổi.
+- CHƯA làm, chờ chốt: **hình mặt cắt của Khe LED** thành dạng máng hắt có gờ như ảnh (cần biết nét vẽ tay ứng với phần nào của máng). **Chọn block cửa trên bản vẽ để gán
+  cho ô cửa + thư viện cửa JSON** — chức năng mới, hỏi từng câu (grill-me) trước.
+
 ## Chưa hỏi (ghi lại để hỏi ở chặng sau)
 - Trần nâng cao sau C2: khe rèm / LED / hắt cỡ riêng từng đoạn (nay cỡ chung của phòng); chữ cao trần dời tay không tự cập nhật số khi đổi cao (giữ như mọi chữ sửa tay).
 - Hoàn thiện tường: theo từng mặt tường (cạnh phòng) hay cả phòng; vùng ốp / sơn theo cao độ (vd. ốp 900 + sơn tới trần) và vùng tự do vẽ bằng nét CAD (tool nhận diện); thư viện vật

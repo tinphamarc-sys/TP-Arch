@@ -50,6 +50,7 @@ namespace TPArch.Module.Project.Commands
                 var warnings = new List<string>();
                 var redrawn = new List<string>();
                 int unread = 0;
+                var timer = new RedrawTimer();
                 db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
@@ -65,6 +66,7 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
+                    timer.Step("timPhong");
                     foreach ((ObjectId id, RoomDeploy deploy) in all.Where(d => rooms.Contains(d.Deploy.RoomId)).OrderBy(d => d.Deploy.Id == drawing ? 0 : 1))
                     {
                         if (renderer.UpdateRoomDeploy((BlockReference)tr.GetObject(id, OpenMode.ForWrite), deploy))
@@ -73,6 +75,7 @@ namespace TPArch.Module.Project.Commands
                         }
                     }
 
+                    timer.Step("veLai");
                     var left = new HashSet<ObjectId>();
                     foreach ((ObjectId _, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys.Where(d => redrawn.Contains(d.Deploy.Id)))
                     {
@@ -83,11 +86,15 @@ namespace TPArch.Module.Project.Commands
                     }
 
                     unread = left.Count;
+                    timer.Step("netConLai");
                     warnings.AddRange(renderer.Warnings.Distinct());
                     SectionMatchNotice.Show(renderer.SectionMismatches, warnings);
                 });
 
+                timer.Step("ghi");
                 DeploySheetSync.Sync(db, redrawn);
+                timer.Step("khungTen");
+                timer.Log("Cập nhật trần");
                 CeilingDrawSession.End();
                 CeilingUiState.SetPending(false);
                 if (unread > 0)
@@ -162,14 +169,14 @@ namespace TPArch.Module.Project.Commands
                 var redrawn = new List<string>();
                 var warnings = new List<string>();
                 string role = kind == CeilingEditSession.Zone ? DeployLayers.CeilingStep : kind == CeilingEditSession.Curtain ? DeployLayers.CeilingCurtain : DeployLayers.CeilingLed;
-                (string Layer, bool Shown)? ready = db.Run(tr =>
+                (string Layer, bool Shown, ObjectId Id)? ready = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
                     (ObjectId id, RoomDeploy deploy) = ViewReader.All(tr, db).RoomDeploys.FirstOrDefault(d => d.Deploy.Id == deployId);
                     Room? room = deploy is null ? null : renderer.ReadRoom(deploy.RoomId);
                     if (deploy is null || room is null)
                     {
-                        return ((string, bool)?)null;
+                        return ((string, bool, ObjectId)?)null;
                     }
 
                     if (room.NoCeiling)
@@ -196,11 +203,11 @@ namespace TPArch.Module.Project.Commands
 
                     ObjectId layerId = renderer.CeilingLayer(role);
                     var layer = (LayerTableRecord)tr.GetObject(layerId, OpenMode.ForRead);
-                    return (layer.Name, !layer.IsOff && !layer.IsFrozen);
+                    return (layer.Name, !layer.IsOff && !layer.IsFrozen, layerId);
                 });
 
                 DeploySheetSync.Sync(db, redrawn);
-                if (!(ready is (string layerName, bool visible)))
+                if (!(ready is (string layerName, bool visible, ObjectId drawLayer)))
                 {
                     string reason = warnings.Count > 0 ? warnings[0] : "Không đọc được bộ triển khai / phòng";
                     ed.WriteMessage("\nTP-Arch: " + reason + ".");
@@ -219,7 +226,7 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                CeilingDrawSession.Start(doc, deployId, view, kind, raise, current);
+                CeilingDrawSession.Start(doc, deployId, view, kind, raise, current, drawLayer);
                 if (!visible)
                 {
                     Toasts.Warning($"Layer {layerName} đang tắt — bật lên để thấy nét", "deploy.ceiling");

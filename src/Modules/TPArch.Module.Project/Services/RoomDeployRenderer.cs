@@ -274,11 +274,14 @@ namespace TPArch.Module.Project.Services
         /// <param name="discardBorder">Người dùng vừa đổi chính viền (kiểu nét đứt, tỷ lệ khung) → viền dời / sửa tay vẽ lại theo cái mới; nét sửa tay khác vẫn giữ.</param>
         public bool UpdateRoomDeploy(BlockReference reference, RoomDeploy deploy, bool discardEdits = false, bool discardBorder = false)
         {
+            var timer = new RedrawTimer();
             RoomDeploySource? source = ReadDeploySource(deploy);
             if (source is null)
             {
                 return false;
             }
+
+            timer.Step("doc");
 
             // Nét len / phào người dùng sửa / vẽ trên mặt bằng (spec "Len / phào tùy chỉnh") → dữ liệu phòng TRƯỚC khi dựng hình; đổi → đọc lại nguồn.
             if (!discardEdits && AdoptFinishRuns(deploy, source, write: true) && ReadDeploySource(deploy) is RoomDeploySource fresh)
@@ -298,7 +301,9 @@ namespace TPArch.Module.Project.Services
                 AdoptDrawingElevMove(deploy, source); // dời ký hiệu hướng nhìn trên MẶT BẰNG TRIỂN KHAI → mặt cắt cắt lại, ký hiệu mặt bằng gốc cùng về chỗ đó (R4)
             }
 
+            timer.Step("docNet");
             RoomDeployDrawing drawing = BuildDeploy(source, deploy);
+            timer.Step("dung");
             Remember(deploy, drawing);
             Vector2 anchorLocal = AnchorLocal(drawing);
             var anchorAt = new Vector2(reference.Position.X, reference.Position.Y);
@@ -325,8 +330,11 @@ namespace TPArch.Module.Project.Services
             }
 
             RememberDrawingSlots(deploy, drawing, source);
-            _reusedDims = PlanDimReuse(deploy, drawing, origin); // dim không đổi giữ nguyên (đo 29/11: tạo lại dim chiếm phần lớn thời gian cập nhật)
+            _pool.Clear();
+            _reusedCount = 0;
+            timer.Step("doi");
             Dictionary<string, long> kept = RemoveLoose(deploy, discardEdits, discardBorder, movedViews);
+            timer.Step("xoa");
             int replaced = DropReplacedEdits(drawing, kept, source);
             if (replaced > 0)
             {
@@ -355,17 +363,24 @@ namespace TPArch.Module.Project.Services
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values, moved);
+            timer.Step("neo");
             List<long> handles = DrawLoose(drawing, deploy, origin, reference.OwnerId, kept, source);
+            timer.Step("ve");
             RefreshKeptNoteTexts(kept);
             RefreshKeptDrawingElev(deploy, kept);
             RefreshKeptRoomTags(source.Input.Room, deploy, kept);
             MarkUnhandledSections(deploy);
+            timer.Step("sauVe");
+            EraseUnused(); // đối tượng cũ không còn món nào trùng
             handles.AddRange(DrawMarkup(deploy, source, reference.OwnerId, kept));
+            timer.Step("kyHieu");
             handles.AddRange(kept.Values);
             deploy.Handles = handles;
             Stamp(deploy, anchorAt, source);
             EnvelopeStore.Write(_tr, reference, RoomDeployStorage.Serializer.Wrap(deploy));
             reference.RecordGraphicsModified(true);
+            timer.Step("luu");
+            timer.Log($"Vẽ lại bộ \"{deploy.Title}\" ({handles.Count} đối tượng, giữ nguyên {_reusedCount})");
             return true;
         }
 
@@ -432,17 +447,13 @@ namespace TPArch.Module.Project.Services
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
 
-        /// <summary>Dim cũ dùng lại ở lần vẽ đang làm (khóa mới → handle).</summary>
-        private Dictionary<string, long> _reusedDims = new Dictionary<string, long>(StringComparer.Ordinal);
-
         /// <summary>Xóa các nét cũ của bộ; nét đã sửa tay (vân tay khác) → giữ, trả khóa → handle.</summary>
         private Dictionary<string, long> RemoveLoose(RoomDeploy deploy, bool discardEdits, bool discardBorder = false, IReadOnlyDictionary<string, Vector2>? movedViews = null)
         {
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
-            var reused = new HashSet<long>(_reusedDims.Values);
             foreach (long handle in deploy.Handles)
             {
-                if (reused.Contains(handle) || !_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
+                if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased || !(_tr.GetObject(id, OpenMode.ForRead, false, true) is Entity entity))
                 {
                     continue;
                 }
@@ -479,6 +490,11 @@ namespace TPArch.Module.Project.Services
                 {
                     kept[tag.Key] = handle;
                     continue;
+                }
+
+                if (tag.Fingerprint == fingerprint && Pool(handle, tag))
+                {
+                    continue; // chưa ai sửa: chờ xem món mới có y hệt không (EraseUnused xóa phần thừa)
                 }
 
                 _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // cả nét trên layer khóa (V4b: nét đứt có thể ở layer người dùng chọn)
@@ -628,7 +644,7 @@ namespace TPArch.Module.Project.Services
             string fingerprint = DeployRepresentation.Fingerprint(mark);
             if (fingerprint != tag.Fingerprint)
             {
-                DeployRepresentation.Write((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true), tag.WithFingerprint(fingerprint));
+                DeployRepresentation.Write((Entity)_tr.GetObject(id, OpenMode.ForWrite, false, true), tag.WithFingerprint(fingerprint).WithSig(string.Empty)); // bỏ chữ ký: lần sau vẽ mới
             }
 
             return true;
@@ -714,10 +730,37 @@ namespace TPArch.Module.Project.Services
             RoomDeploySource source)
         {
             string key = view.Key;
-            void Put(string itemKey, DeploySource src, string role, Func<Entity?> make, string note = "")
+            string stamp = ViewStamp(view, scale, o);
+            var ordered = new List<ObjectId>(); // mọi đối tượng của hình theo thứ tự chồng
+            int reusedHere = 0;
+            int madeHere = 0;
+            void Put(string itemKey, DeploySource src, string role, object? input, Func<Entity?> make, string note = "")
             {
                 if (kept.ContainsKey(itemKey))
                 {
+                    return;
+                }
+
+                // input = null: không dùng lại được (bản chép nội dung block tầng / nền — nội dung đổi mà đầu vào không đổi).
+                string signature = input is null ? string.Empty : DeployItemSignature.Of(stamp, role, input);
+                if (signature.Length > 0 && Take(signature, itemKey) is List<Reusable> same)
+                {
+                    for (int i = 0; i < same.Count; i++)
+                    {
+                        var again = new DeployTag
+                        {
+                            DeployId = deploy.Id,
+                            View = key,
+                            Role = role,
+                            SourceKind = src.Kind,
+                            SourceId = src.Id,
+                            Key = same.Count == 1 ? itemKey : itemKey + "." + i.ToString(CultureInfo.InvariantCulture),
+                        };
+                        ordered.Add(Retag(same[i], again.WithNote(note)));
+                        handles.Add(same[i].Handle);
+                        reusedHere++;
+                    }
+
                     return;
                 }
 
@@ -751,8 +794,12 @@ namespace TPArch.Module.Project.Services
                         SourceId = src.Id,
                         Key = entities.Count == 1 ? itemKey : itemKey + "." + i.ToString(CultureInfo.InvariantCulture),
                     };
-                    DeployRepresentation.Write(entity, tag.WithFingerprint(DeployRepresentation.Fingerprint(entity)).WithRef(RefPoint(entity)).WithNote(note)); // điểm mốc: nhận ra dời nguyên hình (24/11); ghi chú: chỗ chấm + chữ tool đặt (25/11)
+                    string sig = signature.Length == 0 ? string.Empty
+                        : signature + "/" + i.ToString(CultureInfo.InvariantCulture) + "/" + entities.Count.ToString(CultureInfo.InvariantCulture);
+                    DeployRepresentation.Write(entity, tag.WithFingerprint(DeployRepresentation.Fingerprint(entity)).WithRef(RefPoint(entity)).WithNote(note).WithSig(sig)); // điểm mốc: nhận ra dời nguyên hình (24/11); ghi chú: chỗ chấm + chữ tool đặt (25/11)
                     handles.Add(entity.Handle.Value);
+                    ordered.Add(entity.ObjectId);
+                    madeHere++;
                 }
             }
 
@@ -760,7 +807,7 @@ namespace TPArch.Module.Project.Services
             foreach (string group in view.Groups)
             {
                 string captured = group;
-                Put($"{key}/G/{group}", new DeploySource(GroupSourceKind, group), GroupSourceKind, () => GroupInsert(space, view, captured, o, source, scale));
+                Put($"{key}/G/{group}", new DeploySource(GroupSourceKind, group), GroupSourceKind, null, () => GroupInsert(space, view, captured, o, source, scale));
             }
 
             // Mặt cắt phòng theo block nhóm (B5): nét cắt / nhìn + hatch nằm trong block, ở đây chỉ chú thích.
@@ -769,28 +816,29 @@ namespace TPArch.Module.Project.Services
             {
                 // Định nghĩa cập nhật MỖI lần (kể cả khi bản chèn bị dời tay → Put giữ, không chèn lại).
                 (ObjectId sectionId, Vector2 sectionOrigin) = PrepareSectionBlock(view, deploy, source, scale);
-                Put($"{key}/G/section", new DeploySource(GroupSourceKind, "section"), GroupSourceKind, () => SectionInsert(space, sectionId, sectionOrigin, o));
+                Put($"{key}/G/section", new DeploySource(GroupSourceKind, "section"), GroupSourceKind, new { Block = sectionId.Handle.Value, sectionOrigin },
+                    () => SectionInsert(space, sectionId, sectionOrigin, o));
             }
 
             int index = 0;
             foreach (DeployLine line in view.Lines.Where(l => !l.PreviewOnly && !(sectionBlock && SectionBlockRules.InBlock(l))))
             {
                 DeployLine captured = line;
-                Put($"{key}/L/{index++}", line.Source, line.Kind.ToString(), () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale, captured.LayerRole));
+                Put($"{key}/L/{index++}", line.Source, line.Kind.ToString(), captured, () => Stroke(space, EntityFactory.CreateLine(Shift(captured.Line, o)), captured.Kind, scale, captured.LayerRole));
             }
 
             index = 0;
             foreach (DeployLeader leader in view.Leaders.Where(l => l.Points.Count >= 2))
             {
                 DeployLeader captured = leader;
-                Put($"{key}/LD/{index++}", leader.Source, DeployLayers.Symbol, () => LeaderEntity(space, captured, o, scale));
+                Put($"{key}/LD/{index++}", leader.Source, DeployLayers.Symbol, captured, () => LeaderEntity(space, captured, o, scale));
             }
 
             index = 0;
             foreach (DeployHatch hatch in view.Hatches.Where(h => !h.PreviewOnly && !(sectionBlock && SectionBlockRules.InBlock(h))))
             {
                 DeployHatch captured = hatch;
-                Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, () => Fill(space, captured, o, scale));
+                Put($"{key}/H/{index++}", hatch.Source, DeployLayers.Hatch, captured, () => Fill(space, captured, o, scale));
             }
 
             index = 0;
@@ -798,13 +846,13 @@ namespace TPArch.Module.Project.Services
             {
                 DeployPolyline captured = polyline;
                 string itemKey = polyline.Source.Kind == RoomDeployRules.BorderSourceKind ? $"{key}/B" : $"{key}/P/{index++}"; // viền: khóa cố định (không theo thứ tự)
-                Put(itemKey, polyline.Source, polyline.Kind.ToString(), () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale, captured.LayerRole), captured));
+                Put(itemKey, polyline.Source, polyline.Kind.ToString(), captured, () => Styled(Stroke(space, Poly(captured, o), captured.Kind, scale, captured.LayerRole), captured));
             }
 
             if (view.Frame != null)
             {
                 DeployPolyline frame = view.Frame;
-                Put($"{key}/F", DeploySource.None, nameof(DeployStroke.Frame), () => FrameEntity(space, frame, o, deploy.Frame, scale));
+                Put($"{key}/F", DeploySource.None, nameof(DeployStroke.Frame), new { frame, deploy.Frame }, () => FrameEntity(space, frame, o, deploy.Frame, scale));
             }
 
             index = 0;
@@ -812,14 +860,14 @@ namespace TPArch.Module.Project.Services
             {
                 Vector2 c = center;
                 double r = radius;
-                Put($"{key}/C/{index++}", DeploySource.None, DeployLayers.Text, () => Append(space, new Circle((c + o).ToPoint3d(), Vector3d.ZAxis, r), DeployLayer(DeployLayers.Text)));
+                Put($"{key}/C/{index++}", DeploySource.None, DeployLayers.Text, new { c, r }, () => Append(space, new Circle((c + o).ToPoint3d(), Vector3d.ZAxis, r), DeployLayer(DeployLayers.Text)));
             }
 
             index = 0;
             foreach (DeployText label in view.Texts)
             {
                 DeployText captured = label;
-                Put($"{key}/T/{index++}", label.Source, DeployLayers.Text, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation, captured.LeftAligned));
+                Put($"{key}/T/{index++}", label.Source, DeployLayers.Text, captured, () => Text(space, captured.Text, captured.At + o, captured.Height, captured.Rotation, captured.LeftAligned));
             }
 
             // Ghi chú vật liệu = Leader + chữ như ký hiệu trích đoạn (25/11): chữ người dùng đã dời / sửa → giữ chỗ, leader nối lại tới chữ; leader đã sửa → chấm đi theo cấu kiện
@@ -836,7 +884,7 @@ namespace TPArch.Module.Project.Services
                 else
                 {
                     Vector2 placedEnd = end;
-                    Put(baseKey + "/T", note.Source, DeployLayers.Text, () => NoteText(space, captured, placedEnd, scale), DeployNoteRules.Memory(placedEnd, note.Text));
+                    Put(baseKey + "/T", note.Source, DeployLayers.Text, new { captured, placedEnd }, () => NoteText(space, captured, placedEnd, scale), DeployNoteRules.Memory(placedEnd, note.Text));
                 }
 
                 Vector2 shoulder = end;
@@ -847,7 +895,7 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    Put(baseKey + "/L", note.Source, DeployLayers.Symbol, () => NoteLeader(space, captured, o, shoulder, elbow, scale),
+                    Put(baseKey + "/L", note.Source, DeployLayers.Symbol, new { captured, shoulder, elbow }, () => NoteLeader(space, captured, o, shoulder, elbow, scale),
                         DeployNoteRules.Memory(note.Anchor + o, note.Text));
                 }
             }
@@ -860,13 +908,7 @@ namespace TPArch.Module.Project.Services
                 {
                     DimLine captured = dim;
                     string dimKey = $"{key}/D/{index++}";
-                    if (!kept.ContainsKey(dimKey) && _reusedDims.TryGetValue(dimKey, out long old))
-                    {
-                        handles.Add(RetagDim(old, dimKey, deploy, key));
-                        continue;
-                    }
-
-                    Put(dimKey, DeploySource.None, DeployLayers.Dim, () =>
+                    Put(dimKey, DeploySource.None, DeployLayers.Dim, new { captured, Style = style.Handle.Value }, () =>
                     {
                         Vector2 a = captured.A + o;
                         Vector2 b = captured.B + o;
@@ -891,7 +933,7 @@ namespace TPArch.Module.Project.Services
             {
                 DeploySymbol captured = symbol;
                 string symbolKey = symbol.Kind == DeploySymbolKinds.Elevation ? $"{key}/S/elev" : $"{key}/S/{index++}"; // khóa cố định (giữ tay không trùng ký hiệu khác)
-                Put(symbolKey, symbol.Source, DeployLayers.Text, () => InsertSymbol(space, captured, o));
+                Put(symbolKey, symbol.Source, DeployLayers.Text, captured, () => InsertSymbol(space, captured, o));
             }
 
             index = 0;
@@ -903,7 +945,7 @@ namespace TPArch.Module.Project.Services
                     continue;
                 }
 
-                Put($"{key}/B/{index++}", block.Source, nameof(DeployStroke.Furniture), () =>
+                Put($"{key}/B/{index++}", block.Source, nameof(DeployStroke.Furniture), new { captured, Block = blockId.Handle.Value }, () =>
                 {
                     var reference = new BlockReference((captured.Position + o).ToPoint3d(), blockId)
                     {
@@ -917,11 +959,16 @@ namespace TPArch.Module.Project.Services
             // Tên hình (trừ mặt bằng chính — tên mặt bằng nằm trong neo).
             if (view.TitleBlock is DeployTitle title && view.Kind != RoomViewDrawing.PlanKind)
             {
-                Put($"{key}/TT", DeploySource.None, DeployLayers.Text, () => Text(space, title.Text, title.Center + o, title.Height, 0));
+                Put($"{key}/TT", DeploySource.None, DeployLayers.Text, new { title.Text, title.Center, title.Height }, () => Text(space, title.Text, title.Center + o, title.Height, 0));
                 if (title.ScaleText.Length > 0)
                 {
-                    Put($"{key}/TS", DeploySource.None, DeployLayers.Text, () => Text(space, title.ScaleText, title.ScaleCenter + o, title.ScaleHeight, 0));
+                    Put($"{key}/TS", DeploySource.None, DeployLayers.Text, new { title.ScaleText, title.ScaleCenter, title.ScaleHeight }, () => Text(space, title.ScaleText, title.ScaleCenter + o, title.ScaleHeight, 0));
                 }
+            }
+
+            if (reusedHere > 0 && madeHere > 0)
+            {
+                RestoreDrawOrder(space, ordered);
             }
         }
 
@@ -1294,7 +1341,7 @@ namespace TPArch.Module.Project.Services
                 }
 
                 DeployTag next = textTag.WithNote(DeployNoteRules.Memory(NoteEnd(label), text));
-                DeployRepresentation.Write(label, untouched ? next.WithFingerprint(DeployRepresentation.Fingerprint(label)) : next);
+                DeployRepresentation.Write(label, untouched ? next.WithFingerprint(DeployRepresentation.Fingerprint(label)).WithSig(string.Empty) : next);
             }
 
             if ((arrow == null && shape == null) || leaderId.IsNull || leaderId.IsErased || !(_tr.GetObject(leaderId, OpenMode.ForWrite, false, true) is Leader leader)
@@ -1340,7 +1387,7 @@ namespace TPArch.Module.Project.Services
 
             if (fresh)
             {
-                DeployRepresentation.Write(leader, tag.WithFingerprint(DeployRepresentation.Fingerprint(leader)));
+                DeployRepresentation.Write(leader, tag.WithFingerprint(DeployRepresentation.Fingerprint(leader)).WithSig(string.Empty));
             }
         }
 
@@ -1619,23 +1666,24 @@ namespace TPArch.Module.Project.Services
         private ObjectId DeployLayer(string role)
         {
             // Bảng layer công ty (07/11): bản vẽ có layer chuẩn cho vai trò này → dùng nó (đủ màu / nét / độ dày); chưa có → TPA_TK_* như cũ.
+            DeployLayerStyle style = DeployLayers.For(role);
             if (DeployLayers.SettingsLayerFor(role) is string settingsId && _settings.FindLayer(settingsId) is LayerDefinition standard)
             {
-                return SymbolTables.EnsureLayer(_tr, _db, standard);
+                ObjectId standardId = SymbolTables.EnsureLayer(_tr, _db, standard);
+                if (role == DeployLayers.CeilingCurtain || role == DeployLayers.CeilingLed)
+                {
+                    UpgradeDefaultColor(standardId, style); // bản vẽ đã có layer / bảng layer lưu màu mặc định cũ
+                }
+
+                return standardId;
             }
 
-            DeployLayerStyle style = DeployLayers.For(role);
             var layers = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
             bool existed = layers.Has(style.Name);
             ObjectId id = SymbolTables.EnsureLayer(_tr, _db, style.Name, style.Color);
-            if (existed && style.PreviousColor > 0)
+            if (existed)
             {
-                var current = (LayerTableRecord)_tr.GetObject(id, OpenMode.ForRead);
-                if (current.Color.IsByAci && current.Color.ColorIndex == style.PreviousColor)
-                {
-                    current.UpgradeOpen();
-                    current.Color = Color.FromColorIndex(ColorMethod.ByAci, style.Color); // màu mặc định cũ → mới (TK13); người dùng đã đổi thì giữ
-                }
+                UpgradeDefaultColor(id, style);
             }
 
             if (!existed)
@@ -1649,6 +1697,22 @@ namespace TPArch.Module.Project.Services
             }
 
             return id;
+        }
+
+        /// <summary>Layer còn màu mặc định CŨ → màu mặc định mới (TK13, 30/11); người dùng đã đổi màu khác thì giữ.</summary>
+        private void UpgradeDefaultColor(ObjectId id, DeployLayerStyle style)
+        {
+            if (style.PreviousColor <= 0)
+            {
+                return;
+            }
+
+            var current = (LayerTableRecord)_tr.GetObject(id, OpenMode.ForRead);
+            if (current.Color.IsByAci && current.Color.ColorIndex == style.PreviousColor)
+            {
+                current.UpgradeOpen();
+                current.Color = Color.FromColorIndex(ColorMethod.ByAci, style.Color);
+            }
         }
 
         private ObjectId? EnsureLinetype(string name)
@@ -2085,7 +2149,7 @@ namespace TPArch.Module.Project.Services
             }
 
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
-            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911|ceil2911b|ceil2911c"); // 29/11 (ceil2911c): khe LED hiện đúng rộng + dây LED mặt cắt, vùng tròn giữ cung. 29/11 (ceil2911b): khung xương theo profile, dây LED trong máng, bỏ nét thấy trùng máng. 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
+            sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911|ceil2911b|ceil2911c|ceil3011"); // 30/11 (ceil3011): mép sau mặt trần không vẽ, dim trên theo trần, cửa mặt đứng chỉ biên dạng. // 29/11 (ceil2911c): khe LED hiện đúng rộng + dây LED mặt cắt, vùng tròn giữ cung. 29/11 (ceil2911b): khung xương theo profile, dây LED trong máng, bỏ nét thấy trùng máng. 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {

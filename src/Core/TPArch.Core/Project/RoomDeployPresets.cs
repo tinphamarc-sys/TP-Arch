@@ -41,7 +41,7 @@ namespace TPArch.Core.Project
         [DataMember(Name = "showTitles", Order = 7)]
         public bool ShowTitles { get; set; }
 
-        [DataMember(Name = "showOpeningCodes", Order = 8)]
+        [DataMember(Name = "doorCodes", Order = 8)]
         public bool ShowOpeningCodes { get; set; }
 
         /// <summary>Tên kịch bản (không theo mã — mã kịch bản khác nhau giữa các bản vẽ).</summary>
@@ -139,7 +139,6 @@ namespace TPArch.Core.Project
             ShowDims = true;
             ShowLevels = true;
             ShowTitles = true;
-            ShowOpeningCodes = true;
             PlanTemplates = new List<string>();
             WithSheet = false;
             CeilingHeight = 0;

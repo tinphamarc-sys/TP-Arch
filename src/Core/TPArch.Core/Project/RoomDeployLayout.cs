@@ -2805,8 +2805,9 @@ namespace TPArch.Core.Project
                     foreach ((double s0, double s1, double raise) in CeilingRules.SeenEdges(room, ceilingInsets, linePoint, u, n, StationOf(innerRight), StationOf(innerLeft)))
                     {
                         double y = Clamp(ceiling + raise);
-                        // Bỏ cả phần trùng tấm máng hắt cùng cao (người dùng 29/11 "trùng nét" dưới gờ hắt).
-                        IEnumerable<(double X0, double X1)> covered = ceilingSpans.Where(c => Math.Abs(c.Y - y) < 0.5).Select(c => (c.X0, c.X1))
+                        // Mép ở cao hơn trần đang cắt là mép SAU mặt trần, không nhìn thấy (người dùng 30/11 "lỗi nét" chạy ngang trong trần); trùng mặt cắt / tấm máng hắt
+                        // cùng cao cũng bỏ (29/11 "trùng nét").
+                        IEnumerable<(double X0, double X1)> covered = ceilingSpans.Where(c => c.Y <= y + 0.5).Select(c => (c.X0, c.X1))
                             .Concat(shelves.Where(sh => Math.Abs(ceiling + sh.Raise - y) < 0.5).Select(sh => (Math.Min(X(sh.S0), X(sh.S1)), Math.Max(X(sh.S0), X(sh.S1)))));
                         foreach ((double h0, double h1) in Subtract(X(s1), X(s0), covered))
                         {
@@ -3070,7 +3071,7 @@ namespace TPArch.Core.Project
                     bool leftTrue = Math.Abs(left - Math.Min(xa, xb)) < 0.5;
                     bool rightTrue = Math.Abs(right - Math.Max(xa, xb)) < 0.5;
                     bool topTrue = Math.Abs(top - Y(opening.Top)) < 0.5;
-                    DrawOpening(view, input, opening, left, right, bottom, top, xa <= xb, t, leftTrue && rightTrue, topTrue);
+                    DrawOpening(view, opening, left, right, bottom, top, leftTrue && rightTrue, topTrue);
                 }
 
                 if (deploy.ShowOpeningCodes && opening.Code.Length > 0)
@@ -3181,14 +3182,19 @@ namespace TPArch.Core.Project
 
                 bottomRows = rowsX.Count;
 
-                // Phía trên (25/11 — "dim đủ 4 hướng"): cùng các hàng phía dưới, lật lên trên viền.
-                for (int i = 0; i < rowsX.Count; i++)
+                // Phía trên (25/11 — "dim đủ 4 hướng"). Người dùng 30/11 "dim chuẩn theo trần": hàng chi tiết trên = tường + các mép đổi cao của trần (giật cấp, khe rèm, khe LED);
+                // không vẽ trần → như phía dưới.
+                List<List<double>> rowsTop = ceilingSpans.Count == 0
+                    ? rowsX
+                    : DimRows(structureX.Concat(ceilingSpans.Zip(ceilingSpans.Skip(1), (c, next) => (c, next)).Where(p => Math.Abs(p.c.Y - p.next.Y) > 0.5).Select(p => p.c.X1)).ToList(),
+                        structureX, axisXs);
+                for (int i = 0; i < rowsTop.Count; i++)
                 {
                     double y = edgeMax.Y + (spacing * (i + 1));
-                    Chain(view, rowsX[i], x => new Vector2(x, y), new Vector2(0, 1), t, 0, total: false, foot: spacing);
+                    Chain(view, rowsTop[i], x => new Vector2(x, y), new Vector2(0, 1), t, 0, total: false, foot: spacing);
                 }
 
-                topRows = rowsX.Count;
+                topRows = rowsTop.Count;
 
                 var overall = room.NoCeiling ? new List<double> { 0 } : new List<double> { 0, ceiling }; // đáy dầm KHÔNG dim (người dùng 25/11: "không cần dim dầm")
 
@@ -3714,41 +3720,14 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Cửa / cửa sổ trên mặt tường nhìn thấy: ô (nét nhìn thấy), khuôn (nếu có bề rộng khuôn), cánh mở (nét khuất về phía bản lề). Mỗi phần là MỘT polyline liền mạch — ô cửa,
-        /// khuôn cửa sổ kín; khuôn cửa đi hở đáy; cánh mở gãy một lần (người dùng 28/11: "các nét cửa yêu cầu là pline liền mạch / kín"). Không vẽ bậu cửa sổ (28/11: "cửa sổ không
-        /// cần nét này"), không lanh tô.
+        /// Cửa / cửa sổ trên mặt tường nhìn thấy: CHỈ biên dạng ô cửa đúng kích thước, một polyline kín (người dùng 30/11: cửa chưa gán đúng model thì không vẽ khuôn, cánh mở, mã).
+        /// Không bậu, không lanh tô.
         /// </summary>
-        private static void DrawOpening(RoomViewDrawing view, RoomDeployInput input, RoomOpening opening, double left, double right, double bottom, double top, bool aLeft,
-            double t, bool sidesTrue = true, bool topTrue = true)
+        private static void DrawOpening(RoomViewDrawing view, RoomOpening opening, double left, double right, double bottom, double top, bool sidesTrue = true, bool topTrue = true)
         {
             var source = new DeploySource("opening", opening.OpeningId);
             AddShape(view, Rect(left, bottom, right, top), true, DeployStroke.Visible, source, DeployLayers.Door, SectionMeasures.Opening(opening.OpeningId),
                 new[] { true, sidesTrue, topTrue, sidesTrue });
-            double f = opening.FrameWidth;
-            double il = left;
-            double ir = right;
-            double ib = bottom;
-            double it = top;
-            if (f > 0 && right - left > 2 * f && top - bottom > 2 * f)
-            {
-                il = left + f;
-                ir = right - f;
-                it = top - f;
-                ib = opening.IsWindow ? bottom + f : bottom;
-                AddShape(view, opening.IsWindow
-                    ? Rect(il, ib, ir, it)
-                    : new List<Vector2> { new Vector2(il, ib), new Vector2(il, it), new Vector2(ir, it), new Vector2(ir, ib) }, opening.IsWindow, DeployStroke.Thin, source,
-                    DeployLayers.Door);
-            }
-
-            // Cánh mở (quy ước mặt đứng): nét khuất từ mép tự do dưới → giữa mép bản lề → mép tự do trên; giữ layer nét khuất.
-            bool hingeAtA = opening.Hinge != OpeningHinge.End;
-            bool hingeLeft = hingeAtA == aLeft;
-            double hx = hingeLeft ? il : ir;
-            double fx = hingeLeft ? ir : il;
-            double my = (ib + it) / 2;
-            AddShape(view, new List<Vector2> { new Vector2(fx, ib), new Vector2(hx, my), new Vector2(fx, it) }, false, DeployStroke.Hidden, source, string.Empty);
-
             // Lanh tô nét khuất trên tường nhìn thấy: KHÔNG vẽ (người dùng 25/11 — "không cần vẽ lanh tô cửa nét đứt của diện tường thấy"); lanh tô chỉ hiện ở tường bị cắt.
         }
 

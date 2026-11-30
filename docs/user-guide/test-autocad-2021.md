@@ -1263,6 +1263,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1180 | Mở lại bản vẽ còn nét trần vẽ tay chưa cập nhật | Nút ✓ sáng sẵn; bản vẽ không có gì chờ → nút ✓ mờ |
 | 1181 | Khe LED trên mặt bằng; đổi ô rộng Khe LED trên panel Trần; xem mặt cắt cắt ngang khe | Mặt bằng hiện 2 mép đúng rộng + dây LED nét đứt ở giữa, mép đổi theo số; mặt cắt có dây LED trong khe |
 | 1182 | Khe rèm vẽ tay (REC): panel Trần hiện ô rộng = rộng khung; gõ số khác | Khung đổi rộng theo, cạnh sát tường đứng yên, mặt cắt theo; bấm cập nhật thấy nhanh hơn trước |
+| 1183 | Bản vẽ triển khai thật của bạn: vẽ một nét trần → ✓ Cập nhật trần (hai lần liên tiếp) | Lần đầu sau khi cài bản mới vẽ lại cả bộ; các lần sau nhanh (khoảng 1 giây), hình không chớp lại toàn bộ |
+| 1184 | Đang có TP-Arch: chọn nhiều nét (hàng trăm / nghìn) → MOVE, COPY, dán | Mượt như AutoCAD thường, không khựng |
+| 1185 | MOVE một nét của mặt cắt → ✓ Cập nhật trần hoặc cập nhật khung | Nét giữ chỗ mới, không mọc thêm nét trùng |
+| 1186 | Mặt cắt phòng có giật cấp / khe rèm phía sau đường cắt | Không còn nét chạy ngang trong khoảng trần ngoài hốc |
+| 1187 | Mặt cắt có trần giật cấp: xem hàng dim phía trên | Dim tới các mép đổi cao của trần (không lặp dim cửa của phía dưới) |
+| 1188 | Cửa đi / cửa sổ nhìn thấy trên mặt cắt; bảng Triển khai phòng tick "Mã cửa" → vẽ lại | Chỉ khung ô cửa đúng kích thước, không nét cánh / khuôn / mã; tick thì mã hiện lại |
+| 1189 | Bản vẽ cũ có layer A_Tran_KheRem / A_Tran_LED: bấm nút Khe rèm hoặc ✓ | Hai layer đổi sang cùng màu A_Tran_GiatCap (vẫn là layer riêng); màu bạn tự đổi thì giữ |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

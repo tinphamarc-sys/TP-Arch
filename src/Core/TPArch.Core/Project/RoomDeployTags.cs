@@ -45,18 +45,29 @@ namespace TPArch.Core.Project
         /// </summary>
         public string Note { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Chữ ký đầu vào lúc vẽ (<see cref="DeployItemSignature"/> + "/thứ tự/số đối tượng") — lần vẽ sau trùng và đối tượng chưa sửa → giữ nguyên. Rỗng = bộ cũ.
+        /// Giá trị XData thứ 11.
+        /// </summary>
+        public string Sig { get; set; } = string.Empty;
+
         /// <summary>Giá trị chuỗi để ghi XData (sau tên ứng dụng).</summary>
         public IReadOnlyList<string> ToValues()
         {
             var values = new List<string> { Version, DeployId, View, Role, SourceKind, SourceId, Key, Fingerprint };
-            if (Ref.HasValue || Note.Length > 0)
+            if (Ref.HasValue || Note.Length > 0 || Sig.Length > 0)
             {
                 values.Add(Ref is Vector2 r ? r.X.ToString("R", CultureInfo.InvariantCulture) + ";" + r.Y.ToString("R", CultureInfo.InvariantCulture) : string.Empty);
             }
 
-            if (Note.Length > 0)
+            if (Note.Length > 0 || Sig.Length > 0)
             {
                 values.Add(Note);
+            }
+
+            if (Sig.Length > 0)
+            {
+                values.Add(Sig);
             }
 
             return values;
@@ -81,6 +92,7 @@ namespace TPArch.Core.Project
                 Fingerprint = values[7],
                 Ref = values.Count > 8 ? ParseRef(values[8]) : null,
                 Note = values.Count > 9 ? values[9] ?? string.Empty : string.Empty,
+                Sig = values.Count > 10 ? values[10] ?? string.Empty : string.Empty,
             };
         }
 
@@ -105,6 +117,13 @@ namespace TPArch.Core.Project
         {
             var copy = (DeployTag)MemberwiseClone();
             copy.Note = note ?? string.Empty;
+            return copy;
+        }
+
+        public DeployTag WithSig(string? signature)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.Sig = signature ?? string.Empty;
             return copy;
         }
 
@@ -300,8 +319,9 @@ namespace TPArch.Core.Project
             [Skirting] = new DeployLayerStyle("A_Len", 30, 13, string.Empty), // bản vẽ chưa có dòng len trong bảng layer → vẫn đúng tên chuẩn
             [Cornice] = new DeployLayerStyle("A_Phao", 40, 13, string.Empty),
             [CeilingStep] = new DeployLayerStyle("A_Tran_GiatCap", 150, 18, string.Empty),
-            [CeilingCurtain] = new DeployLayerStyle("A_Tran_KheRem", 161, 13, string.Empty), // cùng tông xanh giật cấp, khác lục lam tường (29/11)
-            [CeilingLed] = new DeployLayerStyle("A_Tran_LED", 2, 13, "DASHED"),
+            // 30/11 (người dùng): mọi layer trần CÙNG MÀU giật cấp (vẫn tách layer); màu mặc định cũ 161 / 2 tự đổi sang.
+            [CeilingCurtain] = new DeployLayerStyle("A_Tran_KheRem", 150, 13, string.Empty, previousColor: 161),
+            [CeilingLed] = new DeployLayerStyle("A_Tran_LED", 150, 13, "DASHED", previousColor: 2),
             [Elec] = new DeployLayerStyle("A_Elec", 13, 15, string.Empty),
         };
 

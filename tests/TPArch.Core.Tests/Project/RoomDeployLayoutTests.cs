@@ -278,6 +278,35 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Section_Hides_Edges_Above_The_Cut_Ceiling_And_Dims_The_Ceiling_On_Top()
+        {
+            // 30/11: mép vùng giật cấp phía sau không được chạy ngang trong trần ở chỗ trần cắt thấp hơn; hàng dim chi tiết phía trên theo mép trần.
+            RoomDeployInput input = Box();
+            Assert.True(RoomRules.FillConstruction(input.Room, new ConstructionSettings()));
+            input.Room.CeilingZones = new List<CeilingZone> { CeilingRules.NewZone(input.Room)! };
+
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+
+            List<DeployPolyline> boards = a.Polylines.Where(p => p.Source.Kind == DeployParts.Ceiling && p.Closed
+                && p.Points.Max(q => q.Y) - p.Points.Min(q => q.Y) < 20 && p.Points.Max(q => q.X) - p.Points.Min(q => q.X) > 300).ToList();
+            foreach (DeployLine seen in a.Lines.Where(l => l.Kind == DeployStroke.Visible && l.Source.Kind == DeployParts.Ceiling))
+            {
+                double y = seen.Line.Start.Y;
+                Assert.DoesNotContain(boards, b => b.Points.Min(q => q.Y) <= y + 0.5
+                    && Math.Min(seen.Line.Start.X, seen.Line.End.X) < b.Points.Max(q => q.X) - 1 && Math.Max(seen.Line.Start.X, seen.Line.End.X) > b.Points.Min(q => q.X) + 1);
+            }
+
+            // Mép giữa tấm thấp và tấm cao (2900) có trong dim phía trên.
+            double top = a.Dims.Where(d => !d.Vertical).Max(d => d.A.Y);
+            List<double> topXs = a.Dims.Where(d => !d.Vertical && d.A.Y > 0 && d.A.Y > top - 2000).SelectMany(d => new[] { d.A.X, d.B.X }).ToList();
+            foreach (DeployPolyline high in boards.Where(b => Near(b.Points.Min(q => q.Y), 2900, 1e-6)))
+            {
+                Assert.Contains(topXs, x => Math.Abs(x - high.Points.Min(q => q.X)) < 1);
+                Assert.Contains(topXs, x => Math.Abs(x - high.Points.Max(q => q.X)) < 1);
+            }
+        }
+
+        [Fact]
         public void Ceiling_Frame_Segments_Step_Behind_Boards_Toward_Lower_Side()
         {
             // Hốc khe rèm (cao) sát tường trái, trần phòng giữa, vùng giật cấp cao bên phải: chỗ gãy lệch 30 về phía thấp.
@@ -537,12 +566,14 @@ namespace TPArch.Core.Tests.Project
         {
             RoomDeployInput input = Box();
             input.Lintel = new LintelSettings();
-            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }), "A");
+            RoomViewDrawing a = View(RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false, ShowOpeningCodes = true }), "A");
 
             Assert.Contains(a.Symbols, y => y.Kind == DeploySymbolKinds.Code && y.Value("MA") == "S1" && y.Source.Kind == "opening");
             List<string> dims = a.Dims.Select(d => d.Text).ToList();
             Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y < a.BodyMin.Y)); // phía dưới
-            Assert.Equal(2, a.Dims.Count(d => !d.Vertical && d.Text == "1400" && d.A.Y > a.BodyMax.Y)); // phía trên (dim đủ 4 phía — 25/11)
+            // Phía trên (dim đủ 4 phía — 25/11) theo TRẦN từ 30/11: trần phẳng → tường + lòng phòng, không lặp dim cửa của hàng dưới.
+            Assert.DoesNotContain(a.Dims, d => !d.Vertical && d.Text == "1400" && d.A.Y > a.BodyMax.Y);
+            Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "200" && d.A.Y > a.BodyMax.Y);
             Assert.Contains(a.Dims, d => d.Vertical && d.A.X > a.BodyMax.X); // phía phải
             Assert.Contains("1200", dims);
             Assert.Contains(a.Dims, d => !d.Vertical && d.Text == "200"); // dày tường bên
@@ -571,20 +602,19 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Door_With_Leaf_Lines_Appears_Only_On_Its_Own_Section()
+        public void Door_Is_Outline_Only_And_Appears_Only_On_Its_Own_Section()
         {
+            // 30/11: cửa chưa gán model → mặt đứng chỉ biên dạng ô cửa; mã cửa mặc định tắt, bật được.
             RoomDeployDrawing drawing = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false });
 
             RoomViewDrawing c = View(drawing, "C");
-            Assert.Contains(c.Symbols, y => y.Value("MA") == "D1");
-            // Cánh (xiên) = MỘT polyline hở gãy một lần ở giữa mép bản lề (28/11), giữ layer nét khuất.
-            DeployPolyline leaf = Assert.Single(c.Polylines, p => p.Kind == DeployStroke.Hidden && p.Source.Kind == "opening");
-            Assert.False(leaf.Closed);
-            Assert.Equal(3, leaf.Points.Count);
-            Assert.Equal(string.Empty, leaf.Role);
-            Assert.DoesNotContain(c.Lines, l => l.Source.Kind == "opening"); // không còn nét cửa rời
-            Assert.DoesNotContain(c.Lines, l => l.Kind == DeployStroke.Hidden && l.Source.Kind == "opening" && Near(l.Line.Start.Y, l.Line.End.Y, 1e-6)); // không lanh tô nét khuất (25/11)
-            Assert.Contains(c.Polylines, p => p.Kind == DeployStroke.Visible && p.Source.Kind == "opening" && p.Role == DeployLayers.Door && p.Closed); // ô cửa kín → layer cửa
+            Assert.DoesNotContain(c.Symbols, y => y.Value("MA") == "D1");
+            DeployPolyline outline = Assert.Single(c.Polylines, p => p.Source.Kind == "opening"); // không khuôn, không cánh mở
+            Assert.True(outline.Closed && outline.Kind == DeployStroke.Visible && outline.Role == DeployLayers.Door);
+            Assert.DoesNotContain(c.Lines, l => l.Source.Kind == "opening");
+
+            drawing = RoomDeployRules.Build(Box(), new RoomDeploy { AutoScale = false, ShowOpeningCodes = true });
+            Assert.Contains(View(drawing, "C").Symbols, y => y.Value("MA") == "D1");
             Assert.DoesNotContain(View(drawing, "A").Symbols, y => y.Value("MA") == "D1");
             Assert.DoesNotContain(View(drawing, "B").Symbols, y => y.Value("MA") == "D1" || y.Value("MA") == "S1");
         }
@@ -2085,7 +2115,7 @@ namespace TPArch.Core.Tests.Project
             RoomDeploy empty = JsonCodec.Deserialize<RoomDeploy>("{}");
             Assert.Equal(50, empty.Scale);
             Assert.Equal(RoomDeployLayouts.Around, empty.Layout);
-            Assert.True(empty.ShowDims && empty.ShowLevels && empty.ShowTitles && empty.ShowOpeningCodes);
+            Assert.True(empty.ShowDims && empty.ShowLevels && empty.ShowTitles && !empty.ShowOpeningCodes);
             Assert.Equal(string.Empty, empty.Paper);
             Assert.True(empty.Landscape);
             Assert.False(empty.Frame.Enabled);

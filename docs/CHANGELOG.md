@@ -8,6 +8,8 @@
 
 - Vẽ trần: tab Triển khai có nút Giật cấp / Khe rèm / Khe LED chọn sẵn layer để vẽ bằng lệnh CAD bất kỳ (REC, PLINE, CIRCLE…); nút ✓ Cập nhật sáng khi có thay đổi.
 - Cập nhật mặt cắt nhanh hơn nhiều (giữ nguyên dim không đổi); sửa nét trần không còn tự vẽ lại. Khe LED hiện đúng bề rộng, mặt cắt có dây LED; ô rộng khe rèm đổi được khung vẽ tay.
+- Sửa lag nặng: ✓ Cập nhật trần từ khoảng 14 giây còn dưới 1 giây; vẽ lại chỉ đụng chỗ thay đổi; vẽ / dời nhiều nét không còn bị tool làm khựng.
+- Mặt cắt: hết nét chạy ngang trong trần; dim phía trên theo mép trần; cửa nhìn thấy chỉ còn khung ô, mã cửa mặc định tắt; layer khe rèm / khe LED cùng màu giật cấp.
 
 - Triển khai phòng trên file CAD của đối tác (chưa có dữ liệu TP-Arch): chỉ layer tường / cột / cửa một lần, bấm vào phòng là tool tự dò; mặt bằng phòng lấy nét của đối tác theo layer chuẩn của bạn, có dim, tag, khung tên.
 - Chữ của tool (tên hình, khung tên, ghi chú) hiện đúng tiếng Việt cả trên file đang dùng font VNI / .Vn; đường bao phòng có gờ cột không còn làm mất mặt bằng phòng.
