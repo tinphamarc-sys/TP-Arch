@@ -4,7 +4,7 @@
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
 **Mới nhất (30/11, tối): CHUẨN HÓA MẶT BẰNG XREF** — grill-me xong 11 câu → spec `docs/specs/project/xref-normalize.md` (nhánh `claude/chuan-hoa-xref`), người dùng DUYỆT + gửi file mẫu (`Test chuan xrefABC_MB_T1_XREF.dwg`, `ABC_HOUSE.dwg`).
-Câu 12 (tường vát) → **tường vùng tự do**. **X2 Core xong** (`Walls/WallTrace`, thử trên toạ độ thật: đủ tường 100 / 200 / 201, mặt tiền vát = vùng tự do). Tiếp: X1 (tab xref) + X2 Cad + loại tường vùng tự do.
+Câu 12 (tường vát) → **tường vùng tự do**. **X2 Core xong** (`Walls/WallTrace`, thử trên toạ độ thật: đủ tường 100 / 200 / 201, mặt tiền vát = vùng tự do). **X1 + X2 AutoCAD đã code + AI thử trọn vòng** (tab Triển khai › Mặt bằng xref: Chuẩn hóa xref → Tường → Xong) — chờ thử F 1225–1230. Tiếp: tường vùng tự do, X3 cửa (khoét ô — hiện tường chạy qua cửa).
 
 **30/11, sáng:** nhánh `claude/ve-net-tran`, 4 ảnh + yêu cầu tốc độ (AGENTS.md mục 33 mới): sửa lag gốc (✓ 14,5 s → 0,75 s), chỉ vẽ lại chỗ đổi, lỗi nét trong trần,
 dim trên theo trần, cửa mặt đứng chỉ biên dạng, layer trần cùng màu — code + AI thử, chờ thử F 1183–1189. **Khe LED = máng hắt** (người dùng chốt: vẽ chữ nhật từ mép gờ tới tường; nét hở = mép gờ) — code + AI thử, chờ thử F 1190–1193.

@@ -1,6 +1,6 @@
 # Chuẩn hóa mặt bằng XREF → cấu kiện chuẩn của tool — spec
 
-Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12). Đang làm X2 (Core dò tường xong, thử trên file thật).
+Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12). X1 + X2 (tường dày đều) đã code + AI thử AutoCAD 2021 trọn vòng trên bản chép file mẫu; tiếp: tường vùng tự do, X3 cửa.
 
 ## Lời người dùng (30/11)
 
@@ -62,6 +62,21 @@ cột = 10 polyline kín trong block `CL-C.T4`, trục = polyline layer `…A.GR
   không phải tường (khoảng rỗng hộp kỹ thuật cách 300 / 400) và cho ra **vùng tự do** = hatch trừ các dải (giữ lỗ của vùng gộp) — tường mặt tiền vát (câu 12). Test
   `WallTraceTests` (9, có dữ liệu thật). Nét không thuộc tường nào (vd. nét gãy zigzag) báo, GIỮ.
 - Còn: Cad (pick layer nhiều lần, đọc nét + hatch + block cửa, hình tạm, vẽ tường tool + tường vùng tự do, xóa nét gốc đã nhận); loại tường vùng tự do trong mô hình / mặt cắt / khối lượng.
+
+## Ghi chú X1 + X2 AutoCAD (01/12 — AI thử AutoCAD 2021 trọn vòng trên bản chép ABC_HOUSE + ABC_MB_T1_XREF)
+
+- Tab Triển khai › nhóm **Mặt bằng xref**: Chuẩn hóa xref | Tường · Xong · Hủy. Lệnh (Project): `TPA_XREF_NORMALIZE` (Session): bấm xref (block xref, không phải block thường) →
+  đường dẫn thật (tương đối tính từ file tổng — Core `XrefNormalize.Resolve`) → file đang bị AutoCAD khác giữ → báo, không ghi → tầng (nhớ theo tên block xref trong NOD
+  `TPA_XREF_NORMALIZE` của file tổng; chưa có → danh sách tầng, Enter = tầng đang vẽ) → sao lưu lần đầu `Documents\TPArch\Ban goc xref\<tên>_<ngày giờ>.dwg` → mở xref thành tab,
+  chép `XrefNormalize.CopiedKeys` (⚙, khung công trình, bộ kiểu) từ file tổng → đặt tầng đang vẽ. `TPA_XREF_DONE`: đọc `ReturnedKeys` (kiểu tường / cửa / cột) trong tab →
+  `CloseAndSave` (giữ tên) → về file tổng, ghi kiểu + ngày chuẩn hóa → `ReloadXrefs`. `TPA_XREF_CANCEL`: đóng không lưu.
+- `TPA_XREF_WALLS` (module Tường, chạy được ở bản vẽ bất kỳ): bấm nét / hatch tường mẫu (nhiều layer, L = làm lại, Enter = dùng layer đã nhớ trên máy `xref.walls.*`) → đọc
+  Model (đường, cạnh polyline thẳng; vòng hatch; điểm chèn mọi block = điểm cửa) → `WallTrace` → hình tạm cam (vùng tự do màu đỏ) → [V Vẽ / H Hủy] → tường tim, kiểu
+  `WallTypeRules.ForThickness` (kiểu có bề dày tổng đúng, ưu tiên không trát; chưa có → kiểu `T<dày>` KHÔNG trát), tự nối góc; xóa nét gốc nằm trọn trong tường mới
+  (`WallTrace.Covered`), xóa hatch tường trừ hatch sinh ra vùng tự do (`WallTraceResult.RegionAreas`). Cạnh polyline có cung: chưa nhận, giữ.
+- AI thử trên bản chép: mở tab đúng, sao lưu, tầng hỏi đúng (2 tầng mặc định); 31 tường, 4 kiểu mới, xóa 67 nét / hatch gốc, giữ 8 (mặt tiền vát + nét lạ); Xong → file xref lưu,
+  file tổng tải lại xref thấy tường chuẩn. CHƯA làm: tường vùng tự do (mặt tiền vát còn nét gốc), **tường vẫn chạy QUA chỗ cửa** cho tới X3 (cửa khoét ô), mini panel riêng
+  cho phiên chuẩn hóa (đang dùng nhóm nút trên tab Triển khai), nhớ layer theo file tổng (đang nhớ trên máy).
 
 ## Giới hạn báo trước
 

@@ -54,6 +54,10 @@ namespace TPArch.Module.Project.ViewModels
             CeilingCurtainCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingCurtain));
             CeilingLedCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingLed));
             CeilingApplyCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingApply));
+            XrefOpenCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalize));
+            XrefWallsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefWalls));
+            XrefDoneCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeDone));
+            XrefCancelCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeCancel));
             CeilingUiState.Changed += (sender, args) =>
             {
                 OnPropertyChanged(nameof(CanApplyCeiling));
@@ -77,6 +81,15 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand CeilingLedCommand { get; }
 
         public ICommand CeilingApplyCommand { get; }
+
+        /// <summary>Mặt bằng xref (spec project/xref-normalize.md): mở xref thành tab / tường từ nét / Xong / Hủy.</summary>
+        public ICommand XrefOpenCommand { get; }
+
+        public ICommand XrefWallsCommand { get; }
+
+        public ICommand XrefDoneCommand { get; }
+
+        public ICommand XrefCancelCommand { get; }
 
         /// <summary>Có nét trần vẽ / sửa chưa cập nhật (nút ✓ chỉ sáng khi đó).</summary>
         public bool CanApplyCeiling => CeilingUiState.Pending;

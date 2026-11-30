@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Chuẩn hóa mặt bằng XREF (tab Triển khai › Mặt bằng xref): bấm xref → tool mở file xref thành tab (tự sao lưu bản gốc), bấm nét + hatch tường mẫu → tool vẽ lại tường chuẩn đúng bề dày, xóa nét cũ → Xong là lưu và tải lại xref.
 ## 0.3.5 — 2026-11-30
 
 - Mẫu cửa là block động (gõ D lúc quét mẫu): tool dùng chính block đó và đổi tham số Rộng / Cao theo từng cửa; mặc định vẫn quét nét như trước. Sửa block cửa bằng BEDIT rồi đóng → mọi cửa cùng mã đổi theo.

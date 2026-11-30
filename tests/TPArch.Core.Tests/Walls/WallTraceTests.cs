@@ -138,6 +138,8 @@ namespace TPArch.Core.Tests.Walls
             Assert.Contains(result.Walls, w => Math.Abs(w.Thickness - 200) < 0.01 && Math.Abs(w.Start.Y - 114899.749) < 0.01 && w.Length > 4000);
             // Tường mặt tiền vát (mặt ngoài xiên 107719.749 → 108049.716) = tường vùng tự do, bám đúng nét.
             Assert.Contains(result.Regions, r => r.Min(p => p.Y) < 107720 && Math.Abs(Polyline2.SignedArea(r)) > 2000000);
+            int facade = result.Regions.FindIndex(r => r.Min(p => p.Y) < 107720);
+            Assert.NotEmpty(result.RegionAreas[facade]); // biết hatch nào sinh ra vùng → giữ hatch đó
             // Vách dày 100 x 115249.24..115349.24 từ y 112099.907 lên tường sau.
             Assert.Contains(result.Walls, w => Math.Abs(w.Thickness - 100) < 0.01 && Math.Abs(w.Start.X - 115299.24) < 0.01);
         }

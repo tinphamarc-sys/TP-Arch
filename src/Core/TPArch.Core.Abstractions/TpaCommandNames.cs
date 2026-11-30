@@ -51,5 +51,8 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Polyline kín → tường bao phía ngoài (module Tường) — tab Triển khai gửi (TK3).</summary>
         public const string WallAround = "TPA_WALL_AROUND";
+
+        /// <summary>Tường chuẩn từ nét rời mặt bằng đối tác / xref (module Tường) — tab Triển khai › Mặt bằng xref gửi (spec project/xref-normalize.md X2).</summary>
+        public const string XrefWalls = "TPA_XREF_WALLS";
     }
 }

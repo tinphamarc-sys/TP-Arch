@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using TPArch.Cad.AutoCAD;
+using TPArch.Core.Geometry;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+using TPArch.Module.Walls.Services;
+using TPArch.UI.State;
+
+namespace TPArch.Module.Walls.Commands
+{
+    /// <summary>
+    /// <c>TPA_XREF_WALLS</c> — tường chuẩn từ NÉT RỜI của mặt bằng đối tác (spec <c>docs/specs/project/xref-normalize.md</c>, chặng X2; chạy trong tab file xref, hoặc bản vẽ bất kỳ):
+    /// bấm từng nét mẫu (nét tường / hatch tường — nhiều layer được, câu 4) → Enter → tool dò mọi tường trên các layer đó (Core <see cref="WallTrace"/>), hiện hình tạm → Vẽ: tường tool
+    /// theo tim, bề dày đúng nét (kiểu <c>T&lt;dày&gt;</c> tự tạo — câu 5), tự nối góc, XÓA nét gốc đã thành tường (câu 2). Phần không thành tường dày đều (tường vát = vùng tự do,
+    /// câu 12 — chưa vẽ) và nét lạ: GIỮ nguyên nét + hatch gốc, báo. Một lệnh = một bước UNDO. Layer mẫu nhớ trên máy (mục 22).
+    /// </summary>
+    public sealed partial class WallCommands
+    {
+        private const string WallLayersKey = "xref.walls.layers";
+        private const string WallHatchLayersKey = "xref.walls.hatchLayers";
+
+        [CommandMethod(WallCommandNames.FromPartnerLines)]
+        public void FromPartnerLines()
+        {
+            Run("dựng tường từ nét đối tác", (doc, ed, settings) =>
+            {
+                Database db = doc.Database;
+                List<string> lineLayers = Split(ToolState.GetString(WallLayersKey));
+                List<string> hatchLayers = Split(ToolState.GetString(WallHatchLayersKey));
+                if (!AskSampleLayers(ed, db, lineLayers, hatchLayers))
+                {
+                    return;
+                }
+
+                ToolState.SetString(WallLayersKey, string.Join("|", lineLayers));
+                ToolState.SetString(WallHatchLayersKey, string.Join("|", hatchLayers));
+
+                PartnerWallInput input = db.Run(tr => ReadPartnerWalls(tr, db, lineLayers, hatchLayers));
+                WallTraceResult traced = WallTrace.Trace(input.Faces.Where(f => !f.Arc).Select(f => f.Segment), input.Openings, input.Areas.Select(a => (IReadOnlyList<Vector2>)a.Loop));
+                if (traced.Walls.Count == 0)
+                {
+                    ed.WriteMessage("\nTP-Arch: không dò được tường nào (cần cặp nét song song cách 50–450 mm trên layer đã chọn).");
+                    return;
+                }
+
+                string thicknesses = string.Join(", ", traced.Walls.Select(w => w.Thickness).GroupBy(t => Math.Round(t, 1)).OrderBy(g => g.Key)
+                    .Select(g => g.Key.ToString("0.#", CultureInfo.InvariantCulture) + " × " + g.Count().ToString(CultureInfo.InvariantCulture)));
+                bool draw;
+                using (var preview = new TransientPreview())
+                {
+                    foreach (TracedWall wall in traced.Walls)
+                    {
+                        preview.Add(Outline(wall), TransientPreview.TentativeColor);
+                    }
+
+                    foreach (List<Vector2> region in traced.Regions)
+                    {
+                        preview.Add(Loop(region), 1);
+                    }
+
+                    var ask = new PromptKeywordOptions($"\nTìm được {traced.Walls.Count} tường (dày {thicknesses})"
+                        + (traced.Regions.Count > 0 ? $", {traced.Regions.Count} vùng tường hình đặc biệt (đỏ — giữ nét gốc)" : string.Empty)) { AllowNone = true };
+                    ask.Keywords.AddKey("Draw", "V", "Vẽ");
+                    ask.Keywords.AddKey("Cancel", "H", "Hủy");
+                    ask.Keywords.Default = "Draw";
+                    PromptResult answer = ed.GetKeywords(ask);
+                    draw = (answer.Status == PromptStatus.OK && answer.StringResult == "Draw") || answer.Status == PromptStatus.None;
+                }
+
+                if (!draw)
+                {
+                    return;
+                }
+
+                int createdTypes = 0, erased = 0, kept = 0;
+                WallRenderer renderer = Render(db, settings, r =>
+                {
+                    Transaction tr = db.TransactionManager.TopTransaction;
+                    List<WallType> types = WallTypeStore.Read(tr, db, settings, out _);
+                    foreach (TracedWall wall in traced.Walls)
+                    {
+                        WallType type = WallTypeRules.ForThickness(types, wall.Thickness, out bool created);
+                        createdTypes += created ? 1 : 0;
+                        WallTemplate template = WallTemplate.FromSettings(settings);
+                        WallTypeRules.ApplyTo(type, template);
+                        template.Justification = WallJustification.Center;
+                        template.AxisOffset = 0;
+                        r.Create(template.CreateWall(new[] { wall.Start, wall.End }, false, settings));
+                    }
+
+                    if (createdTypes > 0)
+                    {
+                        WallTypeStore.Write(tr, db, types);
+                    }
+
+                    // Nét gốc: đã nằm trọn trong tường mới → xóa (câu 2); nét lạ / phần vùng tự do → giữ. Hatch: sinh ra vùng tự do → giữ, còn lại đã thành hatch tường của tool → xóa.
+                    var keepAreas = new HashSet<int>(traced.RegionAreas.SelectMany(a => a));
+                    foreach (IGrouping<ObjectId, PartnerFace> entity in input.Faces.GroupBy(f => f.Id))
+                    {
+                        if (entity.All(f => WallTrace.Covered(traced.Walls, f.Segment)) && !entity.Any(f => f.Arc))
+                        {
+                            tr.GetObject(entity.Key, OpenMode.ForWrite).Erase();
+                            erased++;
+                        }
+                        else
+                        {
+                            kept++;
+                        }
+                    }
+
+                    foreach (IGrouping<ObjectId, (ObjectId Id, int Index)> hatch in input.Areas.Select((a, i) => (a.Id, Index: i)).GroupBy(a => a.Id))
+                    {
+                        if (hatch.Any(a => keepAreas.Contains(a.Index)))
+                        {
+                            kept++;
+                            continue;
+                        }
+
+                        tr.GetObject(hatch.Key, OpenMode.ForWrite).Erase();
+                        erased++;
+                    }
+                });
+
+                WallsRuntime.Types?.Refresh();
+                AutoJoin(ed, db, settings);
+                string text = $"đã dựng {traced.Walls.Count} tường từ nét đối tác"
+                    + (createdTypes > 0 ? $", tạo {createdTypes} kiểu tường mới" : string.Empty)
+                    + $"; xóa {erased} nét / hatch gốc, giữ {kept}"
+                    + (traced.Regions.Count > 0 ? $" ({traced.Regions.Count} vùng tường hình đặc biệt chờ chặng tường vùng tự do)" : string.Empty);
+                ed.WriteMessage("\nTP-Arch: " + text + ".");
+                TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.walls");
+                PrintWarnings(ed, renderer.Warnings);
+            });
+        }
+
+        /// <summary>Bấm nét / hatch mẫu tới khi Enter; L = làm lại từ đầu (bỏ layer đã nhớ). Có sẵn layer nhớ từ lần trước → Enter ngay là dùng luôn. false = Esc.</summary>
+        private static bool AskSampleLayers(Editor ed, Database db, List<string> lineLayers, List<string> hatchLayers)
+        {
+            while (true)
+            {
+                string known = lineLayers.Count == 0 ? "chưa có layer" : "nét: " + string.Join(", ", lineLayers)
+                    + (hatchLayers.Count > 0 ? "; hatch: " + string.Join(", ", hatchLayers) : string.Empty);
+                var options = new PromptEntityOptions($"\nBấm nét tường / hatch tường mẫu ({known}), Enter xong") { AllowNone = true };
+                options.Keywords.AddKey("Reset", "L", "Làm lại");
+                PromptEntityResult picked = ed.GetEntity(options);
+                if (picked.Status == PromptStatus.Keyword)
+                {
+                    lineLayers.Clear();
+                    hatchLayers.Clear();
+                    continue;
+                }
+
+                if (picked.Status == PromptStatus.None)
+                {
+                    if (lineLayers.Count > 0)
+                    {
+                        return true;
+                    }
+
+                    ed.WriteMessage("\nTP-Arch: bấm ít nhất một nét tường mẫu.");
+                    continue;
+                }
+
+                if (picked.Status != PromptStatus.OK)
+                {
+                    return false;
+                }
+
+                (string layer, bool hatch) = db.Run(tr => tr.GetObject(picked.ObjectId, OpenMode.ForRead) is Entity e ? (e.Layer, e is Hatch) : (string.Empty, false));
+                List<string> target = hatch ? hatchLayers : lineLayers;
+                if (layer.Length > 0 && !target.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)))
+                {
+                    target.Add(layer);
+                }
+            }
+        }
+
+        private static List<string> Split(string text) => (text ?? string.Empty).Split('|').Where(s => s.Trim().Length > 0).ToList();
+
+        /// <summary>Một đoạn mặt tường của một đối tượng gốc (cạnh polyline có cung → <see cref="Arc"/>: chưa nhận, giữ đối tượng).</summary>
+        private sealed class PartnerFace
+        {
+            public PartnerFace(ObjectId id, Segment2 segment, bool arc)
+            {
+                Id = id;
+                Segment = segment;
+                Arc = arc;
+            }
+
+            public ObjectId Id { get; }
+
+            public Segment2 Segment { get; }
+
+            public bool Arc { get; }
+        }
+
+        private sealed class PartnerWallInput
+        {
+            public List<PartnerFace> Faces { get; } = new List<PartnerFace>();
+
+            public List<(ObjectId Id, List<Vector2> Loop)> Areas { get; } = new List<(ObjectId, List<Vector2>)>();
+
+            public List<Vector2> Openings { get; } = new List<Vector2>();
+        }
+
+        /// <summary>Đọc Model: nét trên layer tường (đường, cạnh polyline), vòng hatch trên layer hatch tường, điểm chèn block (cửa — nối tường qua khe). Bỏ đối tượng của tool.</summary>
+        private static PartnerWallInput ReadPartnerWalls(Transaction tr, Database db, List<string> lineLayers, List<string> hatchLayers)
+        {
+            var input = new PartnerWallInput();
+            bool On(List<string> layers, string layer) => layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase));
+            var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            foreach (ObjectId id in model)
+            {
+                if (!(tr.GetObject(id, OpenMode.ForRead) is Entity entity) || WallSelection.IsToolEntity(tr, entity))
+                {
+                    continue;
+                }
+
+                if (entity is BlockReference reference)
+                {
+                    input.Openings.Add(reference.Position.ToVector2());
+                    continue;
+                }
+
+                if (entity is Hatch hatch && On(hatchLayers, hatch.Layer))
+                {
+                    for (int i = 0; i < hatch.NumberOfLoops; i++)
+                    {
+                        List<Vector2> loop = HatchLoop(hatch.GetLoopAt(i));
+                        if (loop.Count >= 3)
+                        {
+                            input.Areas.Add((id, loop));
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (!On(lineLayers, entity.Layer))
+                {
+                    continue;
+                }
+
+                if (entity is Line line)
+                {
+                    input.Faces.Add(new PartnerFace(id, new Segment2(line.StartPoint.ToVector2(), line.EndPoint.ToVector2()), false));
+                }
+                else if (entity is Polyline polyline)
+                {
+                    int count = polyline.Closed ? polyline.NumberOfVertices : polyline.NumberOfVertices - 1;
+                    for (int i = 0; i < count; i++)
+                    {
+                        Point2d a = polyline.GetPoint2dAt(i), b = polyline.GetPoint2dAt((i + 1) % polyline.NumberOfVertices);
+                        input.Faces.Add(new PartnerFace(id, new Segment2(a.ToVector2(), b.ToVector2()), Math.Abs(polyline.GetBulgeAt(i)) > 1e-9));
+                    }
+                }
+            }
+
+            return input;
+        }
+
+        /// <summary>Vòng hatch → đỉnh (cạnh cung lấy dây cung — đủ để lọc / tìm vùng).</summary>
+        private static List<Vector2> HatchLoop(HatchLoop loop)
+        {
+            var points = new List<Vector2>();
+            if (loop.IsPolyline)
+            {
+                foreach (BulgeVertex vertex in loop.Polyline)
+                {
+                    points.Add(vertex.Vertex.ToVector2());
+                }
+            }
+            else
+            {
+                foreach (Curve2d curve in loop.Curves)
+                {
+                    points.Add(curve.StartPoint.ToVector2());
+                }
+            }
+
+            if (points.Count > 1 && points[0].IsEqualTo(points[points.Count - 1], 0.01))
+            {
+                points.RemoveAt(points.Count - 1);
+            }
+
+            return points;
+        }
+
+        private static Polyline Outline(TracedWall wall)
+        {
+            Vector2 u = (wall.End - wall.Start) / Math.Max(wall.Length, TPArch.Core.Geometry.Tolerance.Length);
+            Vector2 n = new Vector2(-u.Y, u.X) * (wall.Thickness / 2);
+            return Loop(new List<Vector2> { wall.Start - n, wall.End - n, wall.End + n, wall.Start + n });
+        }
+
+        private static Polyline Loop(IReadOnlyList<Vector2> points)
+        {
+            var polyline = new Polyline();
+            for (int i = 0; i < points.Count; i++)
+            {
+                polyline.AddVertexAt(i, new Point2d(points[i].X, points[i].Y), 0, 0, 0);
+            }
+
+            polyline.Closed = true;
+            return polyline;
+        }
+    }
+}

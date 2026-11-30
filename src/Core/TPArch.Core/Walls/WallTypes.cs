@@ -156,6 +156,38 @@ namespace TPArch.Core.Walls
             }
         }
 
+        /// <summary>
+        /// Kiểu cho tường dò từ nét đối tác (spec project/xref-normalize.md câu 5 — "tự tạo kiểu T&lt;dày&gt;, không hỏi"): kiểu có bề dày TỔNG đúng <paramref name="thickness"/> (±0,5 mm)
+        /// thì dùng; chưa có → kiểu mới KHÔNG trát (nét đối tác là mặt hoàn thiện — dày đúng nét), vật liệu + hatch như kiểu không trát đầu tiên (hoặc kiểu đầu), mã "T&lt;dày&gt;" (số
+        /// lẻ giữ một chữ số), thêm vào <paramref name="types"/>. <paramref name="created"/> = vừa tạo.
+        /// </summary>
+        public static WallType ForThickness(List<WallType> types, double thickness, out bool created)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            created = false;
+            WallType? hit = types.FirstOrDefault(t => Math.Abs(TotalThickness(t) - thickness) <= 0.5 && Coat(t.Finishes?.Left) + Coat(t.Finishes?.Right) <= 0)
+                ?? types.FirstOrDefault(t => Math.Abs(TotalThickness(t) - thickness) <= 0.5);
+            if (hit != null)
+            {
+                return hit;
+            }
+
+            WallType basis = types.FirstOrDefault(t => Coat(t.Finishes?.Left) + Coat(t.Finishes?.Right) <= 0) ?? types.FirstOrDefault() ?? new WallType();
+            WallType type = basis.Clone();
+            type.Id = Guid.NewGuid().ToString("D");
+            type.Thickness = Math.Round(thickness, 3);
+            type.Finishes = new WallFinishes();
+            type.Code = NextCode(types, type.Thickness);
+            type.Description = "Tường " + type.Thickness.ToString("0.#", CultureInfo.InvariantCulture) + " (chuẩn hóa xref)";
+            types.Add(type);
+            created = true;
+            return type;
+        }
+
         /// <summary>Kiểu mới (Id mới) chép từ <paramref name="source"/> với mã chưa trùng.</summary>
         public static WallType Duplicate(IEnumerable<WallType> types, WallType source)
         {

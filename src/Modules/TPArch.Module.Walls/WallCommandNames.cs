@@ -10,6 +10,7 @@ namespace TPArch.Module.Walls
     {
         public const string FromCurve = "TPA_WALL_FROMCURVE";   // Line/pline → Tường (P1)
         public const string Around = TPArch.Core.Abstractions.TpaCommandNames.WallAround;         // Polyline kín (mặt trong phòng) → tường bao PHÍA NGOÀI (Triển khai phòng TK1)
+        public const string FromPartnerLines = TPArch.Core.Abstractions.TpaCommandNames.XrefWalls; // Tường chuẩn từ nét rời của mặt bằng đối tác / xref (pick nét + hatch mẫu — spec project/xref-normalize.md X2)
         public const string Draw = "TPA_WALL_DRAW";             // Vẽ tường (P1)
         public const string Edit = "TPA_WALL_EDIT";             // Chọn tường sửa (P1)
         public const string Update = "TPA_WALL_UPDATE";         // Cập nhật tường (lưu) (P1)

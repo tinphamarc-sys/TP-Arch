@@ -38,6 +38,9 @@ namespace TPArch.Core.Walls
         /// mặt tiền mặt trong thẳng, mặt ngoài xiên). Đường bao kín, toạ độ thật — tool vẽ thành tường vùng tự do.
         /// </summary>
         public List<List<Vector2>> Regions { get; } = new List<List<Vector2>>();
+
+        /// <summary>Vùng hatch tường (chỉ số trong danh sách đưa vào) mà mỗi vùng tự do lấy ra — hatch đó GIỮ tới khi tool vẽ tường vùng tự do; hatch khác đã thành tường, xóa được.</summary>
+        public List<HashSet<int>> RegionAreas { get; } = new List<HashSet<int>>();
     }
 
     /// <summary>
@@ -99,7 +102,11 @@ namespace TPArch.Core.Walls
                 result.Walls.Add(new TracedWall(strip.Point(strip.A), strip.Point(strip.B), Math.Round(strip.T, 3)));
             }
 
-            result.Regions.AddRange(FreeRegions(areas, strips));
+            foreach ((List<Vector2> region, HashSet<int> from) in FreeRegions(areas, strips))
+            {
+                result.Regions.Add(region);
+                result.RegionAreas.Add(from);
+            }
 
             foreach (Line line in lines.Where(l => l.B - l.A > MaxThickness && l.Used < (l.B - l.A) / 2))
             {
@@ -107,6 +114,38 @@ namespace TPArch.Core.Walls
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Nét gốc <paramref name="face"/> nằm trọn trong một tường dò được (thân tường nới nửa bề dày ở hai đầu — gồm nét đầu tường, góc) → đã chuẩn hóa, xóa được (câu 2). Nét
+        /// nằm ngoài (vùng tự do, nét lạ) → giữ.
+        /// </summary>
+        public static bool Covered(IEnumerable<TracedWall> walls, Segment2 face, double tolerance = 2)
+        {
+            foreach (TracedWall wall in walls ?? Enumerable.Empty<TracedWall>())
+            {
+                double length = wall.Length;
+                if (length < Tolerance.Length)
+                {
+                    continue;
+                }
+
+                Vector2 u = (wall.End - wall.Start) / length;
+                var n = new Vector2(-u.Y, u.X);
+                double half = (wall.Thickness / 2) + tolerance;
+                bool Inside(Vector2 p)
+                {
+                    double along = (p - wall.Start).Dot(u), across = (p - wall.Start).Dot(n);
+                    return along >= -half && along <= length + half && Math.Abs(across) <= half;
+                }
+
+                if (Inside(face.Start) && Inside(face.End))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Đường thẳng vô hạn hướng <see cref="U"/> (chuẩn hóa: góc trong [0, π)), vị trí ngang <see cref="C"/> = p·N, khoảng dọc [<see cref="A"/>, <see cref="B"/>] = p·U.</summary>
@@ -244,14 +283,14 @@ namespace TPArch.Core.Walls
         public const double MinRegionArea = 50000;
 
         /// <summary>Vùng hatch tường trừ đi hình chữ nhật mọi dải tường → phần còn lại đủ lớn và đủ dày = tường vùng tự do.</summary>
-        private static IEnumerable<List<Vector2>> FreeRegions(List<IReadOnlyList<Vector2>> areas, List<Strip> strips)
+        private static IEnumerable<(List<Vector2> Region, HashSet<int> From)> FreeRegions(List<IReadOnlyList<Vector2>> areas, List<Strip> strips)
         {
             if (areas.Count == 0)
             {
                 yield break;
             }
 
-            var subject = areas.Select(a => new SourcedLoop(a.ToList(), "vung")).ToList();
+            var subject = areas.Select((a, i) => new SourcedLoop(a.ToList(), "a" + i.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
             var cutters = strips.Select(s => new SourcedLoop(new List<Vector2>
             {
                 s.Point(s.A) - (s.N * ((s.T / 2) + Snap)) - (s.U * Snap),
@@ -273,7 +312,9 @@ namespace TPArch.Core.Walls
                 double perimeter = Polyline2.Length(region.Outer.Points, true);
                 if (area >= MinRegionArea && perimeter > 0 && 2 * area / perimeter >= 15)
                 {
-                    yield return region.Outer.Points.ToList();
+                    var from = new HashSet<int>(region.Outer.Sources.Concat(region.Holes.SelectMany(h => h.Sources))
+                        .Where(x => x.Length > 1 && x[0] == 'a' && int.TryParse(x.Substring(1), out _)).Select(x => int.Parse(x.Substring(1), System.Globalization.CultureInfo.InvariantCulture)));
+                    yield return (region.Outer.Points.ToList(), from);
                 }
             }
         }
