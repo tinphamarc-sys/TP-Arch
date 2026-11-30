@@ -569,6 +569,27 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Library_Style_Replaces_All_Samples_And_Placement_Then_Transform_Flips_One()
+        {
+            var settings = new PartnerBaseSettings();
+            settings.OpeningTypes.Add(new PartnerOpeningType { Block = "CUA_D", Kind = PartnerOpeningType.Door, Code = "D1" });
+            var library = new OpeningStyle { DepthPlacement = DoorDepthPlacement.Center };
+            library.SetSample(DoorViewKind.Elevation, new DoorSample { View = DoorViewKind.Elevation, Width = 900, Height = 2100, Shapes = new List<DoorSampleShape>
+            {
+                DoorSampleShape.Curve(new[] { new BulgePoint(new Vector2(0, 0), 0), new BulgePoint(new Vector2(100, 0), 0), new BulgePoint(new Vector2(100, 2100), 0) }, true),
+            } });
+            library.SetSample(DoorViewKind.Section, new DoorSample { View = DoorViewKind.Section, Width = 60, Height = 2100 });
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_D", new PartnerOpeningPatch { LibraryStyle = library }));
+            OpeningStyle style = settings.OpeningTypes[0].Style!;
+            Assert.Equal(2, style.Samples.Count);
+            Assert.Equal(DoorDepthPlacement.Center, style.DepthPlacement);
+
+            Assert.True(PartnerOpeningEdits.Apply(settings, "k", "CUA_D", new PartnerOpeningPatch { SampleView = DoorViewKind.Elevation, SampleTransform = DoorSampleTransform.FlipX }));
+            Assert.Equal(800, settings.OpeningTypes[0].Style!.Sample(DoorViewKind.Elevation)!.Shapes[0].Points()[0].Min(p => p.Point.X), 6);
+        }
+
+        [Fact]
         public void Opening_Id_Carries_The_Width_And_Still_Parses_Old_Ids()
         {
             string id = PartnerRooms.OpeningId("100;200", "CUA_D", 799.6);

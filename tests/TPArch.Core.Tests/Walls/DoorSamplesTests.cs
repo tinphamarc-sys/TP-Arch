@@ -273,6 +273,43 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Window_Plan_Without_Swing_Arc_Stays_Inside_The_Wall_And_Is_Not_Scaled_Up()
+        {
+            // Ảnh 30/11: mẫu mặt bằng cửa sổ (không cung) bị coi cả thân là cánh mở → phóng to + nằm ngoài tường. Bấm góc ở mặt tường y = 0, thân cửa sổ sâu 120 về phía y > 0.
+            var window = new List<DoorSampleShape> { Rect(0, 0, 1000, 120), Rect(0, 0, 50, 120), Rect(950, 0, 1000, 120), Line(50, 60, 950, 60) };
+
+            DoorSample sample = DoorSamples.Normalize(DoorViewKind.Plan, window, new Vector2(2, 3))!;
+            List<DoorSampleShape> fitted = DoorSamples.Fit(sample, 2800, 0);
+
+            Assert.Equal(120, sample.Depth, 6); // cả thân trong tường
+            Assert.Equal(0, sample.Height, 6);
+            (Vector2 min, Vector2 max) = DoorSamples.Bounds(fitted);
+            Assert.Equal(2800, max.X - min.X, 6);
+            Assert.Equal(-120, min.Y, 6); // chiều sâu giữ 120, không phóng
+            Assert.Equal(0, max.Y, 6);
+        }
+
+        [Fact]
+        public void Transformed_Flips_And_Rotates_The_Sample_And_Remeasures()
+        {
+            DoorSample elevation = DoorSamples.Normalize(DoorViewKind.Elevation, new List<DoorSampleShape> { Rect(0, 0, 900, 2100), Rect(0, 0, 100, 2100) })!;
+
+            DoorSample flipped = DoorSamples.Transformed(elevation, DoorSampleTransform.FlipX);
+            Assert.Equal(800, flipped.Shapes[1].Points()[0].Min(p => p.Point.X), 6); // khung trái sang phải
+            DoorSample rotated = DoorSamples.Transformed(elevation, DoorSampleTransform.Rotate);
+            Assert.Equal(2100, rotated.Width, 6);
+            Assert.Equal(900, rotated.Height, 6);
+            Assert.Equal(0, DoorSamples.Bounds(rotated.Shapes).Min.X, 6);
+
+            // Mặt bằng: lật dọc đổi phần trong tường ↔ phần ra phía mở (cửa sổ bị nhận nhầm phía).
+            DoorSample plan = DoorSamples.Normalize(DoorViewKind.Plan, Plan(), new Vector2(0, 0))!;
+            DoorSample other = DoorSamples.Transformed(plan, DoorSampleTransform.FlipY);
+            Assert.Equal(100, other.Height, 6);
+            Assert.Equal(800, other.Depth, 6);
+            Assert.Same(plan, DoorSamples.Transformed(plan, DoorSampleTransform.Rotate)); // mặt bằng không xoay
+        }
+
+        [Fact]
         public void Mirror_X_Flips_Points_And_Arc_Direction()
         {
             List<DoorSampleShape> mirrored = DoorSamples.MirrorX(new[] { DoorSampleShape.Curve(new[] { P(100, 0, Quarter), P(0, 100) }, false) }, 900);
@@ -342,6 +379,21 @@ namespace TPArch.Core.Tests.Walls
             Assert.True(cw.Center.IsEqualTo(Vector2.Zero, 1e-6));
             Assert.Equal(100, ccw.Radius, 6);
             Assert.Null(DoorSamples.ArcOf(Vector2.Zero, new Vector2(10, 0), 0));
+        }
+
+        [Fact]
+        public void Old_Material_Table_Gets_Glass_Once_And_Not_Again_After_Deleting_It()
+        {
+            // Người dùng 30/11: thêm vật liệu kính (AR-RROOF xoay 45°) vào mẫu của tool.
+            ProjectSettings old = JsonCodec.Deserialize<ProjectSettings>("{\"materials\":[{\"id\":\"brick-fired\",\"name\":\"Tường gạch\",\"code\":\"TG\",\"hatch\":\"ANSI31\",\"hatchScale\":200}]}");
+            MaterialDefinition glass = old.FindMaterial(ConstructionMaterials.Glass)!;
+            Assert.Equal("AR-RROOF", glass.Hatch);
+            Assert.Equal(45, glass.HatchAngle, 6);
+            Assert.Equal(Math.PI / 4, glass.HatchAngleRadians, 9);
+
+            old.Materials.RemoveAll(m => m.Id == ConstructionMaterials.Glass);
+            ProjectSettings again = JsonCodec.Deserialize<ProjectSettings>(JsonCodec.Serialize(old));
+            Assert.Null(again.FindMaterial(ConstructionMaterials.Glass)); // đã xóa → không thêm lại
         }
 
         [Fact]

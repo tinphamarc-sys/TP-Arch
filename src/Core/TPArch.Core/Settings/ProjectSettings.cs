@@ -19,6 +19,7 @@ namespace TPArch.Core.Settings
         public ProjectSettings()
         {
             SetDefaults();
+            SeenMaterials = AddedMaterials.ToList(); // bảng tạo mới đã có đủ vật liệu mặc định (chỉ bảng CŨ đọc từ bản vẽ mới được thêm)
         }
 
         /// <summary>Mẫu số tỷ lệ bản vẽ: 50 nghĩa là 1:50.</summary>
@@ -67,6 +68,15 @@ namespace TPArch.Core.Settings
         [DataMember(Name = "construction", Order = 13)]
         public ConstructionSettings Construction { get; set; } = null!;
 
+        /// <summary>
+        /// Vật liệu mặc định MỚI của tool đã từng thêm vào bảng của bản vẽ (vd. "glass" — 30/11): thêm MỘT lần cho bảng cũ; người dùng xóa đi thì không thêm lại.
+        /// </summary>
+        [DataMember(Name = "seenMaterials", Order = 14, EmitDefaultValue = false)]
+        public List<string>? SeenMaterials { get; set; }
+
+        /// <summary>Vật liệu mặc định thêm sau (theo thứ tự) — bảng vật liệu cũ tự có thêm một lần.</summary>
+        public static readonly IReadOnlyList<string> AddedMaterials = new[] { ConstructionMaterials.Glass };
+
         public MaterialDefinition? FindMaterial(string? id) =>
             id is null ? null : Materials.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
@@ -102,8 +112,32 @@ namespace TPArch.Core.Settings
             TitleBlock ??= new TitleBlockSettings();
             Construction ??= new ConstructionSettings();
             Materials.RemoveAll(m => m is null);
+            AddNewDefaultMaterials();
             DoorTypes.RemoveAll(d => d is null);
             Layers.RemoveAll(l => l is null);
+        }
+
+        /// <summary>Bảng vật liệu của bản vẽ chưa từng có vật liệu mặc định mới (<see cref="AddedMaterials"/>) → thêm bản dùng sẵn, ghi đã thêm.</summary>
+        public void AddNewDefaultMaterials()
+        {
+            SeenMaterials ??= new List<string>();
+            foreach (string id in AddedMaterials)
+            {
+                if (SeenMaterials.Contains(id))
+                {
+                    continue;
+                }
+
+                SeenMaterials.Add(id);
+                if (FindMaterial(id) is null && ConstructionMaterials.Find(null, id) is MaterialDefinition builtin)
+                {
+                    Materials.Add(new MaterialDefinition(builtin.Id, builtin.Name, builtin.Code, builtin.Hatch, builtin.HatchScale)
+                    {
+                        HatchSpacing = builtin.HatchSpacing,
+                        HatchAngle = builtin.HatchAngle,
+                    });
+                }
+            }
         }
 
         private void SetDefaults()

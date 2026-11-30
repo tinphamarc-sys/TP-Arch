@@ -123,6 +123,9 @@ namespace TPArch.Core.Settings
         /// <summary>Tường gạch (cùng mã với standards/materials.json) — tường suy từ nền đối tác cắt trên mặt cắt (28/11: "mất hatch").</summary>
         public const string Brick = "brick-fired";
 
+        /// <summary>Kính / gương (người dùng 30/11: hatch AR-RROOF xoay 45°) — có trong mọi bản vẽ kể cả bảng vật liệu cũ chưa có.</summary>
+        public const string Glass = "glass";
+
         public static readonly IReadOnlyList<MaterialDefinition> Builtin = new[]
         {
             new MaterialDefinition { Id = Brick, Name = "Tường gạch", Code = "TG", Hatch = "ANSI31", HatchScale = 200, HatchSpacing = 2 },
@@ -131,6 +134,7 @@ namespace TPArch.Core.Settings
             new MaterialDefinition { Id = Plaster, Name = "Vữa trát", Code = "VT", Hatch = "AR-SAND", HatchScale = 1, HatchSpacing = 1.5 },
             new MaterialDefinition { Id = Tile, Name = "Gạch lát / ốp", Code = "G", Hatch = "ANSI37", HatchScale = 5, HatchSpacing = 2 },
             new MaterialDefinition { Id = Gypsum, Name = "Tấm thạch cao", Code = "TC", Hatch = "ANSI31", HatchScale = 3, HatchSpacing = 2 },
+            new MaterialDefinition { Id = Glass, Name = "Kính / gương", Code = "KINH", Hatch = "AR-RROOF", HatchScale = 1, HatchSpacing = 3, HatchAngle = 45 },
         };
 
         /// <summary>Vật liệu theo mã: danh sách của bản vẽ trước, rồi vật liệu dùng sẵn.</summary>

@@ -21,23 +21,28 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         public static DoorSample? Pick(Editor ed, string view)
         {
-            PromptSelectionResult picked = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa (chữ, dim bỏ qua)" });
-            if (picked.Status != PromptStatus.OK || picked.Value.Count == 0)
-            {
-                return null;
-            }
-
+            PromptSelectionResult picked;
             Vector2? hinge = null;
-            if (view == DoorViewKind.Plan)
+            using (CursorHint hint = CursorHint.Show(ed, $"Quét chọn nét mẫu {Label(view)}, Enter xong")) // chữ nhắc theo con trỏ (30/11)
             {
-                PromptPointResult point = ed.GetPoint(new PromptPointOptions("\nBấm gần góc bản lề, phía cửa mở"));
-                if (point.Status != PromptStatus.OK)
+                picked = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = $"\nQuét chọn nét mẫu {Label(view)} của cửa (chữ, dim bỏ qua)" });
+                if (picked.Status != PromptStatus.OK || picked.Value.Count == 0)
                 {
                     return null;
                 }
 
-                Point3d p = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
-                hinge = new Vector2(p.X, p.Y);
+                if (view == DoorViewKind.Plan)
+                {
+                    hint.Set("Bấm góc bản lề, phía cửa mở");
+                    PromptPointResult point = ed.GetPoint(new PromptPointOptions("\nBấm gần góc bản lề, phía cửa mở"));
+                    if (point.Status != PromptStatus.OK)
+                    {
+                        return null;
+                    }
+
+                    Point3d p = point.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+                    hinge = new Vector2(p.X, p.Y);
+                }
             }
 
             Database db = ed.Document.Database;

@@ -21,6 +21,19 @@ namespace TPArch.Core.Walls
         public static string Suffix(string view) => (view ?? string.Empty).ToUpperInvariant();
     }
 
+    /// <summary>Xoay / lật mẫu đã chọn trên mini panel (người dùng 30/11: "chọn nhầm hướng người dùng không phải pick chọn lại").</summary>
+    public static class DoorSampleTransform
+    {
+        /// <summary>Lật trái ↔ phải.</summary>
+        public const string FlipX = "flipx";
+
+        /// <summary>Lật trên ↔ dưới (mặt bằng: đổi phía mặt tường).</summary>
+        public const string FlipY = "flipy";
+
+        /// <summary>Xoay 90° ngược chiều kim đồng hồ (mặt đứng / mặt cắt).</summary>
+        public const string Rotate = "rotate";
+    }
+
     /// <summary>Vị trí mẫu trong bề dày tường (câu 5): sát mặt tường phía cửa mở (mặc định) / giữa / sát mặt kia.</summary>
     public static class DoorDepthPlacement
     {
@@ -266,14 +279,14 @@ namespace TPArch.Core.Walls
                     bool left = Math.Abs(at.X - min.X) <= Math.Abs(at.X - max.X);
                     origin = new Vector2(left ? min.X : max.X, at.Y);
                     ex = left ? Vector2.UnitX : -Vector2.UnitX;
-                    ey = max.Y - at.Y >= at.Y - min.Y ? Vector2.UnitY : -Vector2.UnitY;
+                    ey = SwingSide(items, at, Vector2.UnitY, max.Y - at.Y, at.Y - min.Y);
                 }
                 else
                 {
                     bool bottom = Math.Abs(at.Y - min.Y) <= Math.Abs(at.Y - max.Y);
                     origin = new Vector2(at.X, bottom ? min.Y : max.Y);
                     ex = bottom ? Vector2.UnitY : -Vector2.UnitY;
-                    ey = max.X - at.X >= at.X - min.X ? Vector2.UnitX : -Vector2.UnitX;
+                    ey = SwingSide(items, at, Vector2.UnitX, max.X - at.X, at.X - min.X);
                 }
             }
 
@@ -302,6 +315,37 @@ namespace TPArch.Core.Walls
 
             MeasureBands(sample);
             return sample;
+        }
+
+        /// <summary>
+        /// Phía cửa mở của mẫu mặt bằng: có cung cánh mở → phía chứa giữa cung lớn nhất; không cung (cửa sổ, cửa trượt — ảnh 30/11: mẫu cửa sổ bị phóng to, lệch ra ngoài tường)
+        /// → phía ÍT nét hơn, để thân mẫu nằm trong bề dày tường.
+        /// </summary>
+        private static Vector2 SwingSide(List<DoorSampleShape> items, Vector2 at, Vector2 normal, double extentPlus, double extentMinus)
+        {
+            Curve2? swing = null;
+            foreach (DoorSampleShape shape in items.Where(s => !s.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count;
+                    for (int i = 0; i < n; i++)
+                    {
+                        if ((i + 1 < n || shape.Closed) && ArcOf(loop[i].Point, loop[(i + 1) % n].Point, loop[i].Bulge) is Curve2 arc
+                            && arc.Sweep < Math.PI * 1.01 && (swing is null || arc.Radius > swing.Radius))
+                        {
+                            swing = arc;
+                        }
+                    }
+                }
+            }
+
+            if (swing != null)
+            {
+                return (swing.PointAt(0.5) - at).Dot(normal) >= 0 ? normal : normal * -1;
+            }
+
+            return extentPlus <= extentMinus ? normal : normal * -1;
         }
 
         /// <summary>
@@ -554,6 +598,66 @@ namespace TPArch.Core.Walls
                 bool wallPart = loops.All(l => l.All(p => p.Point.Y <= Tol));
                 return shift <= 0 || !wallPart ? shape : shape.With(loops.Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y - shift), p.Bulge))));
             }).ToList();
+        }
+
+        /// <summary>
+        /// Xoay / lật mẫu (<see cref="DoorSampleTransform"/>) rồi đặt lại về hệ của mẫu + đo lại dải mép / lát: lật ngang = quanh giữa bề rộng; lật dọc = mặt đứng / mặt cắt quanh giữa
+        /// chiều cao, mặt bằng quanh mặt tường (đổi phần trong tường ↔ phần ra phía mở — mẫu cửa sổ bị nhận nhầm phía); xoay 90° chỉ mặt đứng / mặt cắt. Trả bản mới (mẫu cũ giữ).
+        /// </summary>
+        public static DoorSample Transformed(DoorSample sample, string op)
+        {
+            bool plan = sample.View == DoorViewKind.Plan;
+            Func<Vector2, Vector2> map;
+            bool mirror;
+            Func<double, double> angle;
+            switch (op)
+            {
+                case DoorSampleTransform.FlipX:
+                    map = p => new Vector2(sample.Width - p.X, p.Y);
+                    mirror = true;
+                    angle = a => Math.PI - a;
+                    break;
+                case DoorSampleTransform.FlipY:
+                    map = p => new Vector2(p.X, plan ? -p.Y : sample.Height - p.Y);
+                    mirror = true;
+                    angle = a => -a;
+                    break;
+                case DoorSampleTransform.Rotate when !plan:
+                    map = p => new Vector2(-p.Y, p.X);
+                    mirror = false;
+                    angle = a => a + (Math.PI / 2);
+                    break;
+                default:
+                    return sample;
+            }
+
+            List<DoorSampleShape> shapes = sample.Shapes.Select(s =>
+            {
+                DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p => new BulgePoint(map(p.Point), mirror ? -p.Bulge : p.Bulge))));
+                moved.Angle = s.IsHatch ? angle(s.Angle) : 0;
+                return moved;
+            }).ToList();
+            (Vector2 min, Vector2 max) = Bounds(shapes);
+            bool rotate = op == DoorSampleTransform.Rotate;
+            Vector2 shift = rotate ? min : Vector2.Zero; // lật: giữ khung mẫu (nét có thể không phủ hết bề rộng); xoay: gốc về góc khung bao mới
+            shapes = shapes.Select(s =>
+            {
+                DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p => new BulgePoint(p.Point - shift, p.Bulge))));
+                moved.Angle = s.Angle;
+                return moved;
+            }).ToList();
+            var result = new DoorSample
+            {
+                View = sample.View,
+                Shapes = shapes,
+                Width = rotate ? max.X - min.X : sample.Width,
+                Height = rotate ? max.Y - min.Y : plan && op == DoorSampleTransform.FlipY ? sample.Depth : sample.Height,
+                Depth = plan && op == DoorSampleTransform.FlipY ? sample.Height : sample.Depth,
+                ForWidth = sample.ForWidth,
+                ForHeight = sample.ForHeight,
+            };
+            MeasureBands(result);
+            return result;
         }
 
         /// <summary>Lật gương quanh giữa bề rộng (mặt đứng nhìn từ phía kia — câu 6; bản lề phía kia trên mặt bằng).</summary>

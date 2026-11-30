@@ -272,7 +272,7 @@ namespace TPArch.Module.Components.Services
             {
                 try
                 {
-                    _tr.AppendHatch(block, new[] { (IReadOnlyList<Vector2>)outline }, material.Hatch, scale, Layer(LayerIds.WallHatch));
+                    _tr.AppendHatch(block, new[] { (IReadOnlyList<Vector2>)outline }, material.Hatch, scale, Layer(LayerIds.WallHatch), material.HatchAngleRadians);
                 }
                 catch (Autodesk.AutoCAD.Runtime.Exception ex)
                 {

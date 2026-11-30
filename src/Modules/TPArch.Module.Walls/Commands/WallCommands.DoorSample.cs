@@ -35,7 +35,13 @@ namespace TPArch.Module.Walls.Commands
                 long wallHandle = session.OpeningWallHandle;
                 string openingId = session.OpeningId ?? string.Empty;
                 DoorSample? sample = null;
-                bool pick = !request.Clear && request.Placement is null && request.View.Length > 0;
+                bool pick = !request.Clear && request.Placement is null && request.Transform is null && request.LibraryModelId is null && request.View.Length > 0;
+                OpeningStyle? library = request.LibraryModelId is string modelId ? WallsRuntime.Library.Load().Find(modelId)?.Style?.Clone() : null;
+                if (request.LibraryModelId != null && library is null)
+                {
+                    ed.WriteMessage("\nTP-Arch: mẫu thư viện không còn.");
+                    return;
+                }
                 if (pick)
                 {
                     sample = DoorSamplePicker.Pick(ed, request.View);
@@ -72,9 +78,21 @@ namespace TPArch.Module.Walls.Commands
 
                     void Apply(OpeningStyle style)
                     {
-                        if (request.Placement != null)
+                        if (library != null)
+                        {
+                            style.Samples = library.Clone().Samples; // mẫu thư viện: đủ 3 mặt + vị trí trong tường
+                            style.DepthPlacement = library.DepthPlacement;
+                        }
+                        else if (request.Placement != null)
                         {
                             style.DepthPlacement = DoorDepthPlacement.Normalize(request.Placement);
+                        }
+                        else if (request.Transform != null)
+                        {
+                            if (style.Sample(request.View) is DoorSample existing)
+                            {
+                                style.SetSample(request.View, DoorSamples.Transformed(existing, request.Transform)); // xoay / lật, không chọn lại (30/11)
+                            }
                         }
                         else
                         {
@@ -129,7 +147,9 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 WallsRuntime.DoorTypes?.Refresh();
-                string what = request.Placement != null ? "vị trí mẫu trong tường"
+                string what = library != null ? "mẫu thư viện"
+                    : request.Placement != null ? "vị trí mẫu trong tường"
+                    : request.Transform != null ? "xoay / lật mẫu " + DoorSamplePicker.Label(request.View)
                     : request.Clear ? "bỏ mẫu " + DoorSamplePicker.Label(request.View)
                     : $"mẫu {DoorSamplePicker.Label(request.View)} {sample!.Width:0} × {(request.View == DoorViewKind.Plan ? sample.Depth : sample.Height):0}";
                 ed.WriteMessage($"\nTP-Arch: {what}{scope} — vẽ lại {updated} cửa.");

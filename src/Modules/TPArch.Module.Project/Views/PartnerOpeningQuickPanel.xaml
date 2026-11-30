@@ -71,7 +71,14 @@
     <TextBlock Text="{Binding Scope}" Style="{StaticResource Tpa.Text.Muted}" Margin="84,4,0,0" Visibility="{Binding HasCode, Converter={StaticResource BoolToVisibility}}" />
 
     <!-- Mẫu cửa 3 mặt (spec walls/door-views.md): bấm ô → quét nét mẫu trên bản vẽ; tool chuẩn hóa + giãn theo cỡ cửa. Đồng bộ / Riêng như các ô trên. -->
-    <TextBlock Text="Mẫu cửa" Style="{StaticResource Lbl}" Margin="0,10,0,4" />
+    <DockPanel Margin="0,10,0,4">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Tpa.IconButton}" Command="{Binding SaveToLibraryCommand}" Focusable="False" ToolTip="Lưu vào thư viện" Margin="4,0,0,0">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Save}" />
+      </Button>
+      <TextBlock Text="Mẫu cửa" Style="{StaticResource Lbl}" Width="84" />
+      <ComboBox Style="{StaticResource Tpa.ComboBox}" ItemsSource="{Binding LibraryModels}" SelectedItem="{Binding SelectedLibraryModel}" DisplayMemberPath="Name"
+                IsEnabled="{Binding HasLibrary}" Focusable="False" ToolTip="Chọn mẫu đã lưu trong thư viện" />
+    </DockPanel>
     <UniformGrid Columns="3">
       <StackPanel Margin="0,0,4,0">
         <Grid Height="64">
@@ -89,6 +96,15 @@
           </Button>
         </Grid>
         <TextBlock Text="Mặt bằng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+        <!-- Xoay / lật mẫu đang có (30/11): chọn nhầm hướng không phải chọn lại -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Visibility="{Binding HasPlanSample, Converter={StaticResource BoolToVisibility}}">
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="mb|flipx" Focusable="False" ToolTip="Lật trái phải">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="mb|flipy" Focusable="False" ToolTip="Đổi phía mặt tường">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
+          </Button>
+        </StackPanel>
       </StackPanel>
       <StackPanel Margin="0,0,4,0">
         <Grid Height="64">
@@ -106,6 +122,18 @@
           </Button>
         </Grid>
         <TextBlock Text="Mặt đứng" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+        <!-- Xoay / lật mẫu đang có (30/11): chọn nhầm hướng không phải chọn lại -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Visibility="{Binding HasElevationSample, Converter={StaticResource BoolToVisibility}}">
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="md|flipx" Focusable="False" ToolTip="Lật trái phải">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="md|flipy" Focusable="False" ToolTip="Lật trên dưới">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="md|rotate" Focusable="False" ToolTip="Xoay 90°">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+          </Button>
+        </StackPanel>
       </StackPanel>
       <StackPanel Margin="0">
         <Grid Height="64">
@@ -123,6 +151,18 @@
           </Button>
         </Grid>
         <TextBlock Text="Mặt cắt" Style="{StaticResource Tpa.Text.Muted}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+        <!-- Xoay / lật mẫu đang có (30/11): chọn nhầm hướng không phải chọn lại -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Visibility="{Binding HasSectionSample, Converter={StaticResource BoolToVisibility}}">
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|flipx" Focusable="False" ToolTip="Lật trái phải">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Flip}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|flipy" Focusable="False" ToolTip="Lật trên dưới">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Swing}" />
+          </Button>
+          <Button Style="{StaticResource Tpa.IconButton}" Command="{Binding TransformSampleCommand}" CommandParameter="mc|rotate" Focusable="False" ToolTip="Xoay 90°">
+            <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Rotate}" />
+          </Button>
+        </StackPanel>
       </StackPanel>
     </UniformGrid>
     <Grid Margin="0,6,0,0">

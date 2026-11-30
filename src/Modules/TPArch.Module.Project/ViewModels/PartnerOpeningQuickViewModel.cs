@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Input;
 using TPArch.Core.Project;
 using TPArch.Core.Walls;
@@ -36,6 +38,15 @@ namespace TPArch.Module.Project.ViewModels
                     SampleRequested?.Invoke(this, view);
                 }
             });
+            TransformSampleCommand = new RelayCommand((object? arg) =>
+            {
+                // Tham số "mặt|phép" (vd. "md|flipx") — xoay / lật mẫu đang có, không phải chọn lại (người dùng 30/11).
+                if (arg is string text && text.Split('|') is string[] parts && parts.Length == 2)
+                {
+                    Raise(new PartnerOpeningPatch { SampleView = parts[0], SampleTransform = parts[1] });
+                }
+            });
+            SaveToLibraryCommand = new RelayCommand(() => SaveRequested?.Invoke(this, EventArgs.Empty), () => CanSaveSample);
             ClearSampleCommand = new RelayCommand((object? arg) =>
             {
                 if (arg is string view)
@@ -54,6 +65,62 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand PickSampleCommand { get; }
 
         public ICommand ClearSampleCommand { get; }
+
+        /// <summary>Mẫu đã lưu trong thư viện cá nhân (có mẫu 3 mặt) — chọn = áp cả 3 mặt cho cửa này (theo Đồng bộ / Riêng).</summary>
+        public System.Collections.ObjectModel.ObservableCollection<TPArch.Core.Abstractions.DoorLibraryEntry> LibraryModels { get; } =
+            new System.Collections.ObjectModel.ObservableCollection<TPArch.Core.Abstractions.DoorLibraryEntry>();
+
+        private TPArch.Core.Abstractions.DoorLibraryEntry? _libraryModel;
+
+        public TPArch.Core.Abstractions.DoorLibraryEntry? SelectedLibraryModel
+        {
+            get => _libraryModel;
+            set
+            {
+                if (SetProperty(ref _libraryModel, value) && value != null && !_loading)
+                {
+                    LibraryPicked?.Invoke(this, value.Id);
+                }
+            }
+        }
+
+        public bool HasLibrary => LibraryModels.Count > 0;
+
+        /// <summary>Có ít nhất một mặt mẫu → lưu được vào thư viện.</summary>
+        public bool CanSaveSample => _style.Samples.Count > 0;
+
+        public event EventHandler<string>? LibraryPicked;
+
+        public event EventHandler? SaveRequested;
+
+        /// <summary>Lưu mẫu 3 mặt của cửa này vào thư viện cá nhân (dùng lại cho bản vẽ khác).</summary>
+        public ICommand SaveToLibraryCommand { get; }
+
+        /// <summary>Chi tiết vẽ đang hiện (bản chép) — lưu thư viện.</summary>
+        internal OpeningStyle CurrentStyle => _style.Clone();
+
+        internal void SetLibrary(IEnumerable<TPArch.Core.Abstractions.DoorLibraryEntry> models)
+        {
+            _loading = true;
+            try
+            {
+                LibraryModels.Clear();
+                foreach (TPArch.Core.Abstractions.DoorLibraryEntry model in models ?? Enumerable.Empty<TPArch.Core.Abstractions.DoorLibraryEntry>())
+                {
+                    LibraryModels.Add(model);
+                }
+
+                SelectedLibraryModel = null;
+                OnPropertyChanged(nameof(HasLibrary));
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        /// <summary>Tham số "mặt|phép" (<see cref="DoorSampleTransform"/>).</summary>
+        public ICommand TransformSampleCommand { get; }
 
         public DoorSample? PlanSample => _style.Sample(DoorViewKind.Plan);
 
@@ -152,6 +219,11 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Dòng mờ: mã ô cửa (hiện trên mặt bằng / mặt cắt).</summary>
         public string Scope => "Mã " + _code;
+
+        /// <summary>Mã ô cửa (D1…) + cao — tên gợi ý khi lưu thư viện.</summary>
+        internal string Code => _code;
+
+        internal string HeightText => _height;
 
         public string Height
         {
@@ -284,7 +356,7 @@ namespace TPArch.Module.Project.ViewModels
         {
             foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope), nameof(IsManual), nameof(KindColumns), nameof(HasCode),
                 nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample), nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample),
-                nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther) })
+                nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
             {
                 OnPropertyChanged(property);
             }

@@ -66,3 +66,9 @@ trúng `(entmakex` → lỗi ngoặc LISP. CHƯA thử cửa tool vẽ trong Aut
 Người dùng gửi 3 ảnh + 3 ý (khung giữa 80 → 100, hatch kính dày / sai góc, khác cỡ phải khác mã, không bấm được cửa trên mặt bằng, bỏ nét sáng cam vì lag). Gốc + cách sửa ở
 spec door-views "Ghi chú ảnh thử 30/11". Test 1658, build Release 3 bản. AI thử 2021: D1/D2/D3_MB tách theo cỡ, 86 nét cửa trong block nền có mã, hatch kính giữ mẫu.
 Đã sửa AGENTS.md mục 32 (bỏ sáng nổi). Còn: thư viện, DV4; bấm cửa trên mặt bằng chưa thử bằng chuột.
+
+## Lượt sau: kính, xoay / lật, thư viện
+
+Người dùng: thêm vật liệu kính AR-RROOF 45°, tiêu đề panel = mã cam, icon xoay / mirror từng mặt, sửa mặt bằng cửa sổ phóng to / lệch, chữ nhắc theo con trỏ, rồi làm bước
+tiếp (thư viện). Gốc lỗi cửa sổ: phía mở = phía nhiều nét → thân bị coi là cánh. Test 1662, build Release 3 bản. AI thử 2021: mẫu không cung nằm gọn trong tường; lệnh
+mẫu cửa chạy lại đủ. Lỗi bắt được bằng test: lật mẫu dời theo khung bao (nét không phủ hết bề rộng) → lật giữ khung mẫu. CHƯA thử bằng chuột: panel (xoay / lật, thư viện).

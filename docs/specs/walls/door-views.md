@@ -124,6 +124,22 @@ Mở rộng thư viện cửa có sẵn (`door-library.md` — `DoorModel`, `Doo
 - AI thử AutoCAD 2021 (bản chép file đối tác): mẫu mặt bằng → block `D1_MB`, `D2_MB`, `D3_MB` (900 / 800 / 1150); 86 nét cửa trong block nền mang mã ô cửa; mẫu mặt đứng có kính
   GOST_GLASS 45° tỉ lệ 10 → mặt cắt B giữ đúng mẫu hatch. CHƯA thử bằng chuột: bấm cửa trên mặt bằng phòng → panel; ô xem trước trên panel.
 
+## Ghi chú lượt 30/11 (tối): kính, mã cam, xoay / lật, cửa sổ mặt bằng, chữ nhắc theo con trỏ, thư viện
+
+- **Vật liệu Kính / gương** (người dùng: "thêm vật liệu kính vào mẫu của tool dùng hatch AR-RROOF, xoay 45 độ"): `MaterialDefinition.HatchAngle` (độ, `hatchAngle`), vật liệu `glass`
+  (`ConstructionMaterials.Glass`, `standards/materials.json`). Bảng vật liệu CŨ của bản vẽ tự có thêm MỘT lần (`ProjectSettings.SeenMaterials` / `AddNewDefaultMaterials`); xóa đi thì không
+  thêm lại. Góc hatch áp ở tường (`WallRenderer`), cột, hatch vật liệu của bộ triển khai; ⚙ Tiêu chuẩn giữ góc khi sửa dòng (chưa có ô sửa góc).
+- **Tiêu đề mini panel cửa** = MÃ cửa đang chọn, chữ cam đậm (`QuickPanelWindow.SetHeader(…, accent: true)`) — thay "Mẫu D1_plan".
+- **Xoay / lật mẫu** (người dùng: "bổ sung icon xoay / mirror cho các mặt của cửa, chọn nhầm hướng không phải pick lại"): dưới mỗi ô mẫu có ↔ Lật trái phải, ↕ Lật trên dưới
+  (mặt bằng: Đổi phía mặt tường), ⟲ Xoay 90° (mặt đứng / mặt cắt) — Core `DoorSamples.Transformed` (`DoorSampleTransform`), patch `SampleTransform` / `DoorSampleRequest.Transform`.
+- **Mặt bằng cửa sổ phóng to / lệch so với mặt cắt** — gốc: mẫu không có cung bị lấy "phía mở" = phía nhiều nét (chính thân cửa sổ) → thân bị coi là cánh, phóng đều + nằm ngoài
+  tường. Nay `DoorSamples.SwingSide`: có cung → phía chứa cung; không cung → phía ÍT nét (thân mẫu trong bề dày tường). AI thử: mẫu không cung → nằm gọn trong tường, đúng 900.
+- **Chữ nhắc theo con trỏ** khi quét mẫu / bấm góc bản lề (`TPArch.Cad.AutoCAD.CursorHint` — hình tạm cam, không cần Dynamic Input F12).
+- **Thư viện (bước tiếp theo)**: hàng "Mẫu cửa" trên cả 2 mini panel có ô chọn mẫu đã lưu + nút Lưu. Dùng CHÍNH thư viện model cửa có sẵn (`DoorLibraryStore`, mẫu nằm trong
+  `DoorModel.Style`); dịch vụ chung `IDoorLibraryService` (Abstractions, module Tường đăng ký `Services/DoorLibraryService`). Lưu: tên = mã + cỡ (trùng → "(2)"). Chọn mẫu thư viện →
+  thay mọi mặt mẫu + vị trí trong tường của cửa (nền đối tác: patch `LibraryStyle`; cửa tool vẽ: `DoorSampleRequest.LibraryModelId`), theo Đồng bộ / Riêng như ô khác.
+- CHƯA thử bằng chuột: nút xoay / lật, ô thư viện + nút Lưu, tiêu đề mã cam, chữ nhắc con trỏ (script không thấy). Còn: DV4 (block động, đọc lại BEDIT), ô sửa góc hatch ở ⚙.
+
 ## Chưa chốt / để sau
 
 - Nút "Mẫu phía kia" (câu 6).

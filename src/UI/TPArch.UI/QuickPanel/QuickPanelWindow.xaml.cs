@@ -105,10 +105,14 @@ namespace TPArch.UI.QuickPanel
         /// <summary>Loại bảng (vd. "wall.draw") — giữ để module cũ đặt, vị trí nay dùng chung mọi bảng.</summary>
         public string PositionKey { get; set; } = "default";
 
-        public void SetHeader(string title, string subtitle, string iconData)
+        /// <param name="accent">Dòng phụ là MÃ đối tượng đang chọn (vd. mã cửa D1) → chữ màu nhấn, đậm (người dùng 30/11: "Mã đúng của cửa đang được chọn, chữ màu cam").</param>
+        public void SetHeader(string title, string subtitle, string iconData, bool accent = false)
         {
             TitleText.Text = title ?? string.Empty;
             SubtitleText.Text = subtitle ?? string.Empty;
+            SubtitleText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, accent ? "Tpa.Accent" : "Tpa.TextMuted");
+            SubtitleText.FontWeight = accent ? FontWeights.SemiBold : FontWeights.Normal;
+            SubtitleText.FontSize = accent ? 13 : 11;
             SubtitleText.ToolTip = string.IsNullOrEmpty(subtitle) ? null : subtitle; // dài quá 90 px bị "…"
             PublishContext();
             try

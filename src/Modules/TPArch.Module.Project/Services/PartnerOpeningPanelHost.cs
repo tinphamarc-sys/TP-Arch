@@ -30,6 +30,8 @@ namespace TPArch.Module.Project.Services
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
             _viewModel.SampleRequested += OnSampleRequested;
+            _viewModel.LibraryPicked += OnLibraryPicked;
+            _viewModel.SaveRequested += OnSaveRequested;
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 
@@ -82,9 +84,10 @@ namespace TPArch.Module.Project.Services
             Block = block;
             QuickPanelWindow window = Window();
             window.PositionKey = "partner.opening";
-            window.SetHeader("Cửa", state.Manual ? "Ô cửa tự thêm" : $"Mẫu {block}", DoorIcon);
+            window.SetHeader("Cửa", state.Code.Length > 0 ? state.Code : state.Manual ? "Ô cửa tự thêm" : string.Empty, DoorIcon, accent: state.Code.Length > 0); // mã cửa đang chọn, chữ cam (30/11)
             window.SetHints(new[] { ("Esc", "Bỏ chọn") });
             _viewModel.Load(state);
+            _viewModel.SetLibrary(Library?.SampleModels() ?? Array.Empty<DoorLibraryEntry>());
             if (!wasEditing)
             {
                 (int x, int y) = QuickPanelWindow.CursorPosition();
@@ -107,6 +110,7 @@ namespace TPArch.Module.Project.Services
         {
             if (IsEditing)
             {
+                _window?.SetHeader("Cửa", state.Code.Length > 0 ? state.Code : state.Manual ? "Ô cửa tự thêm" : string.Empty, DoorIcon, accent: state.Code.Length > 0); // mã có thể đổi (D → S, cỡ)
                 _viewModel.Load(state);
             }
         }
@@ -157,7 +161,7 @@ namespace TPArch.Module.Project.Services
                 return _window;
             }
 
-            var window = new QuickPanelWindow { PanelWidth = 268 };
+            var window = new QuickPanelWindow { PanelWidth = 292 }; // đủ chỗ 3 ô mẫu cửa + nút xoay / lật (30/11)
             window.SetBody(new PartnerOpeningQuickPanel(_viewModel));
             window.CloseRequested += (sender, args) =>
             {
@@ -175,6 +179,38 @@ namespace TPArch.Module.Project.Services
             };
             _window = window;
             return window;
+        }
+
+        /// <summary>Thư viện cửa cá nhân (module Tường đăng ký); chưa có → null.</summary>
+        private static IDoorLibraryService? Library => ProjectRuntime.Host?.GetService<IDoorLibraryService>();
+
+        private void OnLibraryPicked(object? sender, string modelId)
+        {
+            if (IsEditing && Library?.StyleOf(modelId) is TPArch.Core.Walls.OpeningStyle style)
+            {
+                OnChanged(this, new PartnerOpeningPatch { LibraryStyle = style }); // áp cả 3 mặt (Đồng bộ / Riêng như ô khác)
+            }
+        }
+
+        private void OnSaveRequested(object? sender, EventArgs e)
+        {
+            if (!IsEditing || !(Library is IDoorLibraryService library))
+            {
+                return;
+            }
+
+            try
+            {
+                double.TryParse(_viewModel.HeightText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double height);
+                string name = (_viewModel.Code + (Width > 1 ? $" {Width:0}×{height:0}" : string.Empty)).Trim();
+                string saved = library.Save(name, _viewModel.CurrentStyle, Width, height, 0, _viewModel.IsWindow);
+                _viewModel.SetLibrary(library.SampleModels());
+                TPArch.UI.Feedback.Toasts.Success("Đã lưu vào thư viện: " + saved, "partner.opening");
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                TPArch.UI.Feedback.Toasts.Error("Chưa lưu được thư viện cửa: " + ex.Message, "partner.opening");
+            }
         }
 
         private void OnSampleRequested(object? sender, string view)

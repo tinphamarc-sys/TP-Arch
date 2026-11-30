@@ -436,6 +436,12 @@ namespace TPArch.Core.Project
 
         public Walls.DoorSample? Sample { get; set; }
 
+        /// <summary>Mẫu thư viện chọn trên panel: thay mọi mặt mẫu + vị trí trong tường bằng của mẫu này.</summary>
+        public Walls.OpeningStyle? LibraryStyle { get; set; }
+
+        /// <summary>Xoay / lật mẫu đang có của mặt <see cref="SampleView"/> (<see cref="Walls.DoorSampleTransform"/>) thay cho <see cref="Sample"/>.</summary>
+        public string? SampleTransform { get; set; }
+
         /// <summary>Vị trí mẫu trong bề dày tường (<see cref="Walls.DoorDepthPlacement"/>).</summary>
         public string? DepthPlacement { get; set; }
     }
@@ -494,14 +500,26 @@ namespace TPArch.Core.Project
         private static bool SetStyle(Walls.OpeningStyle? current, PartnerOpeningPatch patch, out Walls.OpeningStyle? result)
         {
             result = current;
-            if (patch.SampleView is null && patch.DepthPlacement is null)
+            if (patch.SampleView is null && patch.DepthPlacement is null && patch.LibraryStyle is null)
             {
                 return false;
             }
 
             Walls.OpeningStyle style = current?.Clone() ?? new Walls.OpeningStyle();
             string before = Persistence.JsonCodec.Serialize(style);
-            if (patch.SampleView != null)
+            if (patch.LibraryStyle != null)
+            {
+                style.Samples = patch.LibraryStyle.Clone().Samples; // mẫu thư viện: đủ 3 mặt + vị trí trong tường
+                style.DepthPlacement = patch.LibraryStyle.DepthPlacement;
+            }
+            else if (patch.SampleView != null && patch.SampleTransform != null)
+            {
+                if (style.Sample(patch.SampleView) is Walls.DoorSample existing)
+                {
+                    style.SetSample(patch.SampleView, TPArch.Core.Walls.DoorSamples.Transformed(existing, patch.SampleTransform));
+                }
+            }
+            else if (patch.SampleView != null)
             {
                 style.SetSample(patch.SampleView, patch.Sample);
             }

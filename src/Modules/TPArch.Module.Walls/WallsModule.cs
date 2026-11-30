@@ -149,6 +149,7 @@ namespace TPArch.Module.Walls
             Adopters.Register(new DoorAdopter()); // I8b: nhận nuôi block cửa thư viện / nét tim tường
             Adopters.Register(new WallLineAdopter());
             host.RegisterService<IWallBuilder>(new Commands.WallBuilderService()); // TK3: bảng Triển khai phòng dựng tường bao / sửa cửa
+            host.RegisterService<IDoorLibraryService>(new DoorLibraryService(WallsRuntime.Library)); // mẫu cửa 3 mặt: Lưu / chọn thư viện trên mini panel cửa (30/11)
             host.RegisterService<ITempDimEditor>(new TempDimEditorService()); // 29/11: dim ảo + Tab dùng chung (nét trần mặt bằng triển khai)
             TPArch.Cad.AutoCAD.Grids.GridFollowers.Register(new Commands.WallGridFollower()); // G6: tường đã gắn nhịp đi theo lưới
             TPArch.Cad.AutoCAD.Interop.WallCutters.Register(new WallColumnRefresher()); // 07/11: cột đặt / dời / xóa → tường chạm cột vẽ lại (dừng ở mặt cột)

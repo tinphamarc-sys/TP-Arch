@@ -33,6 +33,15 @@ namespace TPArch.Module.Walls.Services
             _viewModel.Changed += OnChanged;
             QuickPanelWindow.AnyShown += OnAnyShown; // bảng nhỏ khác (vd. cột) hiện → ẩn bảng này
             _viewModel.TypesRequested += (sender, args) => _commands.Send(WallCommandNames.DoorTypes);
+            _viewModel.LibraryPicked += (sender, id) =>
+            {
+                if (_mode == Mode.Edit)
+                {
+                    WallsRuntime.PendingDoorSample = new DoorSampleRequest { LibraryModelId = id };
+                    _commands.Send(WallCommandNames.OpeningSample);
+                }
+            };
+            _viewModel.SaveRequested += (sender, args) => SaveToLibrary();
             _viewModel.SampleRequested += (sender, request) =>
             {
                 if (_mode != Mode.Edit)
@@ -110,12 +119,16 @@ namespace TPArch.Module.Walls.Services
             _mode = Mode.Edit;
             QuickPanelWindow window = Window();
             window.PositionKey = "door.edit";
-            window.SetHeader(opening.Name.Length > 0 ? "Cửa " + opening.Name : "Cửa", $"{opening.Width:0}×{opening.Height:0}", DoorIcon);
+            DoorType? kind = DoorTypeRules.Find(Types, opening.TypeId);
+            string code = kind?.Code ?? opening.Name; // mã đúng của cửa đang chọn, chữ cam (30/11)
+            window.SetHeader("Cửa", code.Length > 0 ? code : $"{opening.Width:0}×{opening.Height:0}", DoorIcon, accent: code.Length > 0);
             window.SetHints(new[] { ("Tab", "Sửa kích thước"), ("Esc", "Bỏ chọn") });
             bool coated = wall != null && new WallLayout(wall, useJoins: false).EndCoat > 0;
             _viewModel.Load(true, Types, opening.TypeId, Describe(OpeningTemplate.FromOpening(opening)), coated, !opening.NoJambCoat,
                 TPArch.Core.Components.LintelRules.HasTop(opening), TPArch.Core.Components.LintelRules.HasBottom(opening, TPArch.Core.Components.LintelRules.IsWindowLike(opening)),
                 opening.Style);
+            _editing = opening;
+            _viewModel.SetLibrary(new DoorLibraryService(WallsRuntime.Library).SampleModels());
             if (!wasEditing)
             {
                 Show(window);
@@ -132,6 +145,31 @@ namespace TPArch.Module.Walls.Services
 
             WallsRuntime.PendingDoorPatch = new DoorQuickPatch { DimIndex = index, DimValue = value };
             _commands.Send(WallCommandNames.OpeningQuickEdit);
+        }
+
+        /// <summary>Cửa đang sửa (để lưu thư viện): mã, cỡ, cửa sổ hay không.</summary>
+        private WallOpening? _editing;
+
+        private void SaveToLibrary()
+        {
+            if (_mode != Mode.Edit || !(_editing is WallOpening opening))
+            {
+                return;
+            }
+
+            try
+            {
+                DoorType? type = DoorTypeRules.Find(Types, opening.TypeId);
+                string name = ((type?.Code ?? opening.Name) + $" {opening.Width:0}×{opening.Height:0}").Trim();
+                string saved = new DoorLibraryService(WallsRuntime.Library).Save(name, _viewModel.CurrentStyle, opening.Width, opening.Height, opening.SillHeight,
+                    TPArch.Core.Components.LintelRules.IsWindowLike(opening));
+                _viewModel.SetLibrary(new DoorLibraryService(WallsRuntime.Library).SampleModels());
+                TPArch.UI.Feedback.Toasts.Success("Đã lưu vào thư viện: " + saved, "door.sample");
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                TPArch.UI.Feedback.Toasts.Error("Chưa lưu được thư viện cửa: " + ex.Message, "door.sample");
+            }
         }
 
         public void Hide()
@@ -197,7 +235,7 @@ namespace TPArch.Module.Walls.Services
                 return _window;
             }
 
-            var window = new QuickPanelWindow { PanelWidth = 268 };
+            var window = new QuickPanelWindow { PanelWidth = 292 }; // đủ chỗ 3 ô mẫu cửa + nút xoay / lật (30/11)
             _body = new DoorQuickPanel(_viewModel);
             window.SetBody(_body);
             window.CloseRequested += (sender, args) =>

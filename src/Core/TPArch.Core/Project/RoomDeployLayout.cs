@@ -1704,7 +1704,8 @@ namespace TPArch.Core.Project
                     {
                         var hatch = new DeployHatch
                         {
-                            MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source, PreviewOnly = grouped,
+                            MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Angle = material.HatchAngleRadians,
+                            Source = source, PreviewOnly = grouped,
                         };
                         foreach (IReadOnlyList<Vector2> loop in region)
                         {
@@ -4192,7 +4193,7 @@ namespace TPArch.Core.Project
                 return;
             }
 
-            var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Source = source };
+            var hatch = new DeployHatch { MaterialId = material.Id, Pattern = material.Hatch, Scale = material.HatchScale, PaperSpacing = material.HatchSpacing, Angle = material.HatchAngleRadians, Source = source };
             hatch.Loops.Add(loop);
             view.Hatches.Add(hatch);
         }

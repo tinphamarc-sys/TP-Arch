@@ -19,6 +19,7 @@
     { "id": "screed", "name": "Vữa xi măng", "code": "VXM", "hatch": "AR-SAND", "hatchScale": 1, "hatchSpacing": 1.5 },
     { "id": "plaster", "name": "Vữa trát", "code": "VT", "hatch": "AR-SAND", "hatchScale": 1, "hatchSpacing": 1.5 },
     { "id": "tile", "name": "Gạch lát / ốp", "code": "G", "hatch": "ANSI37", "hatchScale": 5, "hatchSpacing": 2 },
-    { "id": "gypsum", "name": "Tấm thạch cao", "code": "TC", "hatch": "ANSI31", "hatchScale": 3, "hatchSpacing": 2 }
+    { "id": "gypsum", "name": "Tấm thạch cao", "code": "TC", "hatch": "ANSI31", "hatchScale": 3, "hatchSpacing": 2 },
+    { "id": "glass", "name": "Kính / gương", "code": "KINH", "hatch": "AR-RROOF", "hatchScale": 1, "hatchSpacing": 3, "hatchAngle": 45 }
   ]
 }
