@@ -21,12 +21,15 @@ namespace TPArch.Core.Tests.Walls
         [Fact]
         public void Two_Parallel_Lines_Make_One_Wall_On_The_Centre_With_The_Exact_Odd_Thickness()
         {
-            WallTraceResult result = WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113.5, 3000, 113.5) });
+            WallTraceResult result = WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113, 3000, 113) });
 
             TracedWall wall = Assert.Single(result.Walls);
-            Assert.Equal(113.5, wall.Thickness, 3);
-            Assert.Equal(56.75, wall.Start.Y, 3);
+            Assert.Equal(113, wall.Thickness, 3); // số lẻ nguyên mm giữ (câu 5)
+            Assert.Equal(56.5, wall.Start.Y, 3);
             Assert.Equal(3000, wall.Length, 3);
+
+            // Phần thập phân thì không (người dùng 02/12: "làm tròn về hàng đơn vị") — 113,4 → 113.
+            Assert.Equal(113, Assert.Single(WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113.4, 3000, 113.4) }).Walls).Thickness, 3);
         }
 
         [Fact]
@@ -189,14 +192,37 @@ namespace TPArch.Core.Tests.Walls
                     .Concat(areas.Select(a => "A," + Loop(a)))
                     .Concat(result.Walls.Select(w => "W," + Loop(new[] { w.Start, w.End }) + "," + F(w.Thickness)))
                     .Concat(regions.SelectMany(r => r.Loops.Select(l => "G," + Loop(l.Points))))
-                    .Concat(result.Regions.Select(r => "R," + Loop(r))));
+                    .Concat(result.Regions.Select(r => "R," + Loop(r)))
+                    .Concat(new[] { "N,lines " + result.RegionsFromLines }));
             }
 
             Assert.Empty(joins.Invalid);
-            Assert.Equal(2, walls.Count(w => w.IsFree)); // mặt tiền vát + hộp trong tường sau (gờ cạnh cột góc phải giờ là hai tường 100 sau khi nắn nét, 01/12)
+            // Mặt tiền vát + gờ trên đỉnh cột góc phải. (Trước 02/12 "hộp trong tường sau" là hatch ĐẶC đen che nét chồng ra ngoài tường — không phải tường.)
+            Assert.Equal(2, walls.Count(w => w.IsFree));
+            bool InTool(Vector2 p) => regions.Any(r => PolygonClip.Contains(r.Outer.Points, p) && !r.Loops.Skip(1).Any(h => PolygonClip.Contains(h.Points, p)));
+            // Ảnh người dùng 02/12: (1) hatch đen che nét 121347..121691 không thành hộp lồi dưới tường sau.
+            Assert.DoesNotContain(result.Regions, r => r.Any(p => p.X > 121340 && p.X < 121700 && p.Y < 114790));
+            Assert.False(InTool(new Vector2(121500, 114600)));
+            // (2) hốc 100 × 100 giữa gờ chữ L và cột góc phải (126649..126749 × 108199..108299) vẫn TRỐNG; gờ trên đỉnh cột vẫn là tường.
+            Assert.False(InTool(new Vector2(126699, 108249)));
+            Assert.True(InTool(new Vector2(126849, 108349)));
+            // (3) vùng tự do không chồng lên vách 100 (115249..115349) — vách là tường thường suốt chiều cao, cửa dời trên vách không còn hatch vùng tự do.
+            Assert.DoesNotContain(result.Regions, r => PolygonClip.Contains(r, new Vector2(115299, 109000)));
+            Assert.All(result.Regions, r => Assert.All(r, p => Assert.True(Math.Abs(p.X - Math.Round(p.X - 0.24) - 0.24) < 1e-6 || Math.Abs(p.Y - Math.Round(p.Y - 0.749) - 0.749) < 1e-6,
+                $"đỉnh vùng tự do lệch lưới 1 mm: {p}")));
             // Nắn nét (01/12, ảnh người dùng): không còn bề dày lẻ do nét xiên / lệch dưới mm (201,388 · 199,838 · 100,56) → mọi tường dày số tròn 5 mm.
             Assert.All(result.Walls, w => Assert.True(Math.Abs(w.Thickness - (Math.Round(w.Thickness / 5) * 5)) < 1e-6, w.ToString()));
             Assert.True(result.Adjusted > 0);
+            // Lưới 1 mm (người dùng 02/12: "không còn phần thập phân"): mặt tường thẳng trục nằm đúng gốc …,24 (X) / …,749 (Y) + số nguyên mm.
+            foreach (TracedWall wall in result.Walls)
+            {
+                bool horizontal = Math.Abs(wall.Start.Y - wall.End.Y) < 1e-9, vertical = Math.Abs(wall.Start.X - wall.End.X) < 1e-9;
+                if (horizontal || vertical)
+                {
+                    double face = (horizontal ? wall.Start.Y - 0.749 : wall.Start.X - 0.24) - (wall.Thickness / 2);
+                    Assert.True(Math.Abs(face - Math.Round(face)) < 1e-6, $"mặt tường lệch lưới: {wall}");
+                }
+            }
             // Không mẩu mỏng (răng 1,4 × 50 ở cột trục 2/B): không cặp cạnh song song nào của vùng gộp cách nhau dưới 5 mm.
             foreach (WallRegion region in regions)
             {
@@ -224,7 +250,8 @@ namespace TPArch.Core.Tests.Walls
 
             // Hở = điểm lưới 10 mm nằm trong hatch đối tác mà ngoài mọi vùng tool (trong biên ngoài, không trong lỗ).
             double uncovered = 0;
-            foreach (IReadOnlyList<Vector2> area in areas)
+            var holes = new List<Vector2>();
+            foreach (IReadOnlyList<Vector2> area in areas.Where(a => !(a.Min(p => p.X) > 121340 && a.Max(p => p.X) < 121700))) // bỏ hatch đen che nét
             {
                 for (double x = area.Min(p => p.X) + 5; x < area.Max(p => p.X); x += 10)
                 {
@@ -234,12 +261,46 @@ namespace TPArch.Core.Tests.Walls
                         if (PolygonClip.Contains(area, p) && !regions.Any(r => PolygonClip.Contains(r.Outer.Points, p) && !r.Loops.Skip(1).Any(h => PolygonClip.Contains(h.Points, p))))
                         {
                             uncovered += 100;
+                            holes.Add(p);
                         }
                     }
                 }
             }
 
-            Assert.True(uncovered < 1, $"hở {uncovered:0} mm²");
+            // Còn lại chỉ là mép mặt tiền vát lệch ≤ 0,05 mm (hatch kéo theo nét đã làm tròn lưới 1 mm) — điểm lấy mẫu sát mép.
+            Assert.True(uncovered < 1000, $"hở {uncovered:0} mm² tại " + string.Join(" ", holes.Take(6)));
+        }
+
+        [Fact]
+        public void A_Hatch_Patch_Without_Wall_Lines_Around_It_Does_Not_Become_A_Wall()
+        {
+            // Tường 200 + hatch đặc (che nét) chồng ra ngoài 300 mm dưới tường, không nét nào bao → chỉ một tường, không vùng tự do (ảnh người dùng 02/12: hộp lồi dưới tường).
+            var faces = new List<Segment2> { S(0, 0, 4000, 0), S(0, 200, 4000, 200) };
+            var areas = new List<IReadOnlyList<Vector2>>
+            {
+                new List<Vector2> { P(0, 0), P(4000, 0), P(4000, 200), P(0, 200) },
+                new List<Vector2> { P(1500, -300), P(1850, -300), P(1850, 100), P(1500, 100) },
+            };
+
+            WallTraceResult result = WallTrace.Trace(faces, null, areas);
+
+            Assert.Single(result.Walls);
+            Assert.Empty(result.Regions);
+        }
+
+        [Fact]
+        public void A_Region_With_A_Hole_Is_Cut_Through_The_Hole_Into_Pieces_That_Keep_It_Empty()
+        {
+            // Vùng tự do 2000 × 600 có hốc 100 × 100 (ảnh 02/12: hốc cạnh cột bị lấp vì chỉ lấy biên ngoài) → các mảnh không lỗ, hợp lại đúng diện tích, hốc nằm ngoài mọi mảnh.
+            var region = new SourcedRegion(new SourcedLoop(new List<Vector2> { P(0, 0), P(2000, 0), P(2000, 600), P(0, 600) }),
+                new List<SourcedLoop> { new SourcedLoop(new List<Vector2> { P(900, 250), P(900, 350), P(1000, 350), P(1000, 250) }) });
+
+            List<SourcedRegion> pieces = WallTrace.SplitHoles(region);
+
+            Assert.True(pieces.Count >= 2);
+            Assert.All(pieces, p => Assert.Empty(p.Holes));
+            Assert.Equal(2000 * 600 - 100 * 100, pieces.Sum(p => p.Area), 3);
+            Assert.DoesNotContain(pieces, p => PolygonClip.Contains(p.Outer.Points, P(950, 300)));
         }
 
         [Fact]

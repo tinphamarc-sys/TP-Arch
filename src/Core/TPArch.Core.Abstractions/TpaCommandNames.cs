@@ -60,5 +60,11 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — pick mẫu + pick thêm; module Tường) — tab Triển khai › Mặt bằng xref gửi (chốt 01/12).</summary>
         public const string XrefSeen = "TPA_XREF_SEEN";
+
+        /// <summary>Cột tool từ hình kín của mặt bằng đối tác (module Cấu kiện) — tab Triển khai › Mặt bằng xref gửi (spec project/xref-normalize.md X4).</summary>
+        public const string XrefColumns = "TPA_XREF_COLUMNS";
+
+        /// <summary>Lưới trục tool từ nét trục + bóng trục của đối tác (module Công trình) — tab Triển khai › Mặt bằng xref gửi (spec project/xref-normalize.md X4).</summary>
+        public const string XrefGrid = "TPA_XREF_GRID";
     }
 }

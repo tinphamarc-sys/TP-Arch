@@ -6,6 +6,11 @@
 
 ## Chưa phát hành
 
+- Chuẩn hóa xref: mặt bằng có tường xiên — cửa sổ trên tường xiên vẽ gãy / côn nhẹ chuẩn hóa được, tường xiên không còn bị cắt ngang ở chỗ vách chạm vào; góc tường đổi bề dày (200 → 100) không còn hở; cửa có khuôn sát mặt kia của tường không còn lệch ra ngoài tường.
+- Chuẩn hóa xref: nút Phạm vi — khoanh mặt bằng cần chuẩn hóa, xóa mọi thứ nằm ngoài (layer rác ở xa không làm lỗi tường). Sửa: hatch che nét không còn thành tường lồi, hốc trống cạnh cột giữ trống, vách mỏng hợp khối với tường bên cạnh, dời cửa thì ô cửa đi theo, cửa sổ đổi được Phía mở / Giữa / Phía kia.
+- Chuẩn hóa xref: thêm nút Cột (bấm nét cột mẫu, kể cả nét nằm trong block → cột tool đúng tiết diện, tường tự dừng ở mặt cột) và Trục (bấm nét trục + bóng trục mẫu → lưới trục tool đúng tên trục của đối tác; bấm Xong thì thành lưới chung dự án).
+- Chuẩn hóa xref: nét, tường, cửa, nét thấy tự về số chẵn mm (dim tạm 2600 thay 2599,9, cửa 382 thay 382,2); sửa tường chỗ gãy khúc bị hỏng sau bước Cửa; cửa sổ giữ nét mặt tường qua ô cửa (thành nét thấy).
+- Nét tim tường luôn ẩn kể cả khi bật layer; bấm vào tường nào mới thấy tim nét đứt cam của tường đó.
 ## 0.3.6 — 2026-12-01
 
 - Chuẩn hóa xref: nét đối tác hở / lệch / xiên vài mm được tự nắn lại trước khi dựng tường (hết mẩu tường mỏng, tường dày đúng số tròn, chỗ tường gãy khúc liền kín); thêm nút Nét thấy: bấm nét mẫu (P pick thêm) → bệ cửa sổ, lan can… thành polyline nét thấy chuẩn, bấm vào đổi được nét thấy / khuất / mảnh.

@@ -3,7 +3,25 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (01/12, lượt 2): NẮN NÉT ĐỐI TÁC + NÉT THẤY + 5 việc chung của tường** (nhánh `claude/chuan-hoa-xref`, PR #63). Người dùng gửi 2 ảnh lỗi tường (răng mỏng ở cột 2/B,
+**Mới nhất (02/12): chuẩn hóa xref lượt 5 — 7 ảnh thử file có TƯỜNG XIÊN** (cùng nhánh `claude/xref-pham-vi`, PR #66). `WallTrace`: tường dày kéo qua chỗ giao khi
+đổi bề dày ở đó (`ThroughJunction`), chỗ giao xiên tính theo góc (`Slant`), hai mặt gần song song (≤ 0,7°) thành một tường (`Skewed`); `DoorSamples.OpenFace` (khuôn sát mặt kia), `Skew` (nắn block lệch ≤ 2°);
+`XrefDoors`: nối khe lệch hướng ≤ 1,1° + khe phải trống + kéo tới vùng tự do, `FitsSegment`, kiểu riêng theo bề sâu mẫu. Code + AI thử AutoCAD 2021 (21 / 21 cửa); chờ thử F 1277–1283.
+
+**02/12: chuẩn hóa xref lượt 4 — PHẠM VI + 5 ảnh thử X4** (nhánh `claude/xref-pham-vi`, làm tiếp trên `claude/xref-x4-cot-truc` / PR #65 chưa merge).
+Nút Phạm vi (`TPA_XREF_SCOPE`, Core `XrefScope` — khung / đa giác, xóa vật nằm trọn ngoài); `WallTrace`: vùng hatch không nét bao bỏ, ô nét ≥ 90 % hatch, trừ dải tường khỏi vùng
+theo nét, vùng có lỗ cắt qua lỗ (`SplitHoles`), đỉnh đúng lưới; cửa sổ đối tác: mẫu sát mặt + vị trí trong tường (`FromPlanFrame(…, out placement)`). Code + AI thử AutoCAD 2021;
+chờ thử F 1270–1276. Tiếp: X5.
+
+**02/12: chuẩn hóa xref X4 — CỘT + TRỤC** (nhánh `claude/xref-x4-cot-truc`, làm tiếp trên `claude/xref-luoi-1mm` / PR #64 chưa merge). Nút Cột
+(`TPA_XREF_COLUMNS`, Core `XrefColumns` — nét trong block được) + Trục (`TPA_XREF_GRID`, Core `XrefGrid` — tên theo bóng, nhóm kéo tới trục xiên); Xong → lưới chung
+file tổng. Code + AI thử AutoCAD 2021; chờ thử F 1263–1269. Tiếp: X5 triển khai trên file tổng đọc xuyên xref; còn: cột hình lạ, gộp lưới khác (X6), cửa / sửa hình tường vùng tự do.
+
+**02/12: chuẩn hóa xref lượt 3** (nhánh `claude/xref-luoi-1mm`, sau bản 0.3.6). 4 ảnh thử: tường gãy khúc hỏng sau bước Cửa (BridgeGap lấy nhầm tường xa → giờ tường
+gần nhất), cửa sổ thiếu nét (nét mặt tường qua ô cửa bị xóa → giờ thành nét thấy), dim 2599,9 / 382,2 → lưới 1 mm (Core `UnitGrid`, `LineSnap` bước 2b, `XrefDoors.RoundToGrid`),
+nét tim luôn ẩn (`Visible = false`, ADR-0021 bổ sung 02/12). Code + AI thử AutoCAD 2021; chờ thử F 1257–1262. Còn: cửa / sửa hình tường vùng tự do, cửa sổ nét rời không block,
+X4 cột + trục.
+
+**01/12, lượt 2: NẮN NÉT ĐỐI TÁC + NÉT THẤY + 5 việc chung của tường** (nhánh `claude/chuan-hoa-xref`, PR #63). Người dùng gửi 2 ảnh lỗi tường (răng mỏng ở cột 2/B,
 chỗ gãy khúc góc phải) + yêu cầu nắn nét lệch / hở dưới 1 mm, nét tường làm gốc, hatch theo nét, chuẩn hóa nét thấy (hỏi 2 câu → polyline chuẩn + pick mẫu / P pick thêm) + 5 việc
 chung: dim ảo tới mặt vữa, chỉ vẽ lại tường đổi, nhớ vữa đầu khi vẽ, bảng kiểu nhảy đúng kiểu, tường draworder back. Đã code (Core `LineSnap`, `LineFaces`, `SeenLineRules`,
 `WallJoiner` nối thẳng chỉ khi thẳng hàng + góc L theo cặp gần nhất; `WallRenderer.TryKeep` / `SendBack`; lệnh `TPA_XREF_SEEN` / `TPA_SEEN_EDIT` + mini panel Loại nét) +

@@ -66,22 +66,42 @@
             </StackPanel>
           </Button>
           <UniformGrid Columns="3" Margin="0,6,0,0">
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefScopeCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Khoanh mặt bằng, xóa phần ngoài">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Trim}" />
+                <TextBlock Text="Phạm vi" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
             <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefWallsCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick nét, hatch tường mẫu">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Wall}" />
                 <TextBlock Text="Tường" Margin="4,0,0,0" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefDoorsCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick block cửa mẫu">
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefDoorsCommand}" Focusable="False" ToolTip="Pick block cửa mẫu">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" />
                 <TextBlock Text="Cửa" Margin="4,0,0,0" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefSeenCommand}" Focusable="False" ToolTip="Pick nét thấy mẫu (bệ cửa sổ, lan can…)">
+          </UniformGrid>
+          <UniformGrid Columns="3" Margin="0,6,0,0">
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefSeenCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick nét thấy mẫu (bệ cửa sổ, lan can…)">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Eye}" />
                 <TextBlock Text="Nét thấy" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefColumnsCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick nét cột mẫu">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Column}" />
+                <TextBlock Text="Cột" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefGridCommand}" Focusable="False" ToolTip="Pick nét trục + bóng trục mẫu">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Grid}" />
+                <TextBlock Text="Trục" Margin="4,0,0,0" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
           </UniformGrid>

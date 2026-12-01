@@ -9,6 +9,7 @@ namespace TPArch.Module.Components
         public const string ColumnGrid = "TPA_COLUMN_GRID";           // Quét khung → cột tại mọi giao trục trong khung
         public const string ColumnTypes = "TPA_COLUMN_TYPES";         // Bảng kiểu cột
         public const string ColumnQuickEdit = "TPA_COLUMN_QUICKEDIT"; // Mini panel sửa cột (một bước UNDO)
+        public const string FromPartner = TpaCommandNames.XrefColumns;  // Cột tool từ hình kín của mặt bằng đối tác / xref (chuẩn hóa xref X4)
         public const string BeamDraw = "TPA_BEAM_DRAW";               // Vẽ dầm theo điểm (hút giao trục / tâm cột), nối tiếp tới Enter
         public const string BeamGrid = "TPA_BEAM_GRID";               // Quét khung → dầm trên mọi nhịp trục trong khung
         public const string BeamTypes = "TPA_BEAM_TYPES";             // Bảng kiểu dầm

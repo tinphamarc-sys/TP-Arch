@@ -55,9 +55,12 @@ namespace TPArch.Module.Project.ViewModels
             CeilingLedCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingLed));
             CeilingApplyCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingApply));
             XrefOpenCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalize));
+            XrefScopeCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefScope));
             XrefWallsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefWalls));
             XrefDoorsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefDoors));
             XrefSeenCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefSeen));
+            XrefColumnsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefColumns));
+            XrefGridCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefGrid));
             XrefDoneCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeDone));
             XrefCancelCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeCancel));
             CeilingUiState.Changed += (sender, args) =>
@@ -87,12 +90,21 @@ namespace TPArch.Module.Project.ViewModels
         /// <summary>Mặt bằng xref (spec project/xref-normalize.md): mở xref thành tab / tường từ nét / Xong / Hủy.</summary>
         public ICommand XrefOpenCommand { get; }
 
+        /// <summary>Phạm vi chuẩn hóa: khung / đa giác, xóa đối tượng nằm trọn ngoài (02/12).</summary>
+        public ICommand XrefScopeCommand { get; }
+
         public ICommand XrefWallsCommand { get; }
 
         public ICommand XrefDoorsCommand { get; }
 
         /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — chốt 01/12).</summary>
         public ICommand XrefSeenCommand { get; }
+
+        /// <summary>Cột tool từ hình kín của đối tác (X4).</summary>
+        public ICommand XrefColumnsCommand { get; }
+
+        /// <summary>Lưới trục tool từ nét + bóng trục đối tác (X4).</summary>
+        public ICommand XrefGridCommand { get; }
 
         public ICommand XrefDoneCommand { get; }
 

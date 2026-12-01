@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
 using TPArch.Module.Project.Services;
@@ -188,6 +189,8 @@ namespace TPArch.Module.Project.Commands
             {
                 var returned = new Dictionary<string, DataEnvelope>();
                 List<XrefDoorMap>? doors = null;
+                GridSystem? xrefGrid = null;
+                string gridNote = string.Empty;
                 if (save)
                 {
                     Database xdb = tab.Xref.Database;
@@ -201,6 +204,11 @@ namespace TPArch.Module.Project.Commands
                                 {
                                     returned[key] = envelope;
                                 }
+                            }
+
+                            if (EnvelopeStore.ReadNamed(tr, xdb, ProjectStorage.Key) is DataEnvelope project)
+                            {
+                                xrefGrid = ProjectStorage.Serializer.Unwrap(project).Grid; // lưới dựng trong tab (X4) → lưới chung nếu file tổng chưa có (câu 8)
                             }
 
                             if (EnvelopeStore.ReadNamed(tr, xdb, XrefNormalize.Key) is DataEnvelope map)
@@ -231,6 +239,16 @@ namespace TPArch.Module.Project.Commands
                         }
 
                         XrefNormalizeSettings normalize = ReadNormalize(tr, db);
+                        if (save && EnvelopeStore.ReadNamed(tr, db, ProjectStorage.Key) is DataEnvelope masterEnvelope)
+                        {
+                            ProjectModel masterProject = ProjectStorage.Serializer.Unwrap(masterEnvelope);
+                            if (XrefGrid.SharedAfter(masterProject.Grid, xrefGrid, out gridNote) is GridSystem sharedGrid)
+                            {
+                                masterProject.Grid = sharedGrid;
+                                EnvelopeStore.WriteNamed(tr, db, ProjectStorage.Key, ProjectStorage.Serializer.Wrap(masterProject));
+                            }
+                        }
+
                         if (save)
                         {
                             if (XrefNormalize.Find(normalize, tab.Block) is XrefNormalizeEntry entry)
@@ -255,7 +273,8 @@ namespace TPArch.Module.Project.Commands
                     }
                 }
 
-                string text = save ? $"đã lưu {System.IO.Path.GetFileName(tab.Path)} và tải lại xref {tab.Block}" : $"đã đóng {System.IO.Path.GetFileName(tab.Path)} không lưu";
+                string text = (save ? $"đã lưu {System.IO.Path.GetFileName(tab.Path)} và tải lại xref {tab.Block}" : $"đã đóng {System.IO.Path.GetFileName(tab.Path)} không lưu")
+                    + (gridNote.Length > 0 ? "; " + gridNote : string.Empty);
                 tab.Master.Editor.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.normalize");
                 ProjectRuntime.Service?.RaiseChanged();

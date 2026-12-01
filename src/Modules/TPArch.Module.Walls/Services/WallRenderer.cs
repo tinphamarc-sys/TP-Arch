@@ -274,6 +274,13 @@ namespace TPArch.Module.Walls.Services
 
         private void WriteCarrier(Entity carrier, Wall wall, WallShape shape)
         {
+            // Nét tim LUÔN ẩn (người dùng 02/12: "nét tim tường luôn ẩn, tool tự lưu ngầm, chỉ khi chọn tường nào thì tường đó mới hiện" — bật layer cũng không hiện): đối tượng
+            // không hiển thị (Visible = false), vẫn mang dữ liệu; chọn tường → WallAxisGlow vẽ tim nét đứt cam của đúng tường đó.
+            if (carrier.Visible)
+            {
+                carrier.Visible = false;
+            }
+
             EnvelopeStore.Write(_tr, carrier, WallStorage.Serializer.Wrap(wall));
             Fingerprints.Stamp(_tr, carrier, WallObjects.BimId(wall), BimKinds.Wall);
             WallEntities.Mark(_tr, carrier, shape.Axis.Count > 0 ? shape.Axis[0] : Vector2.Zero);
@@ -418,6 +425,16 @@ namespace TPArch.Module.Walls.Services
                     if (WallEntities.TryRead(_tr, obj, out Wall wall) && (wall.LevelId ?? string.Empty) == level)
                     {
                         (obj is BlockReference ? oldBlocks : walls).Add((id, wall));
+                        if (obj is Polyline carrier && carrier.Visible)
+                        {
+                            // Bản vẽ cũ (nét tim còn hiện, kể cả khi bật layer A_Wall_Center) → ẩn hẳn (02/12).
+                            if (!carrier.IsWriteEnabled)
+                            {
+                                carrier.UpgradeOpen();
+                            }
+
+                            carrier.Visible = false;
+                        }
                     }
                 }
                 catch (System.IO.InvalidDataException)

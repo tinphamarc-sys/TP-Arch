@@ -50,7 +50,10 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                List<List<Vector2>> chains = SeenLineRules.Normalize(input.Straight.SelectMany(s => s.Segments), input.WallFaces, out int adjusted);
+                // Cùng lưới 1 mm với tường đã chuẩn hóa (02/12: không còn phần thập phân).
+                List<Wall> toolWalls = db.Run(tr => WallSelection.All(tr, db, new List<string>()).Select(w => w.Wall).ToList());
+                (double X, double Y)? grid = toolWalls.Count > 0 ? TPArch.Core.Project.XrefDoors.GridOrigin(toolWalls) : ((double, double)?)null;
+                List<List<Vector2>> chains = SeenLineRules.Normalize(input.Straight.SelectMany(s => s.Segments), input.WallFaces, out int adjusted, LineSnap.Tolerance, grid);
                 bool draw;
                 using (var preview = new TransientPreview())
                 {

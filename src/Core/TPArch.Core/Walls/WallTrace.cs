@@ -76,6 +76,12 @@ namespace TPArch.Core.Walls
         /// <summary>Lệch hướng cho phép giữa hai nét "song song" (sin góc).</summary>
         private const double Parallel = 0.003;
 
+        /// <summary>Hai mặt tường lệch hướng tối đa (sin góc, ~0,7°) mà vẫn ghép thành một dải — đối tác vẽ tường xiên không song song (ảnh 02/12, lượt 5).</summary>
+        private const double MaxSkew = 0.012;
+
+        /// <summary>Bề dày hai đầu đoạn chung chênh tối đa (mm) khi ghép hai mặt gần song song.</summary>
+        private const double MaxTaper = 12;
+
         /// <summary>Sai số vị trí khi gộp nét trùng / dải cùng tim (mm).</summary>
         private const double Snap = 1.0;
 
@@ -131,10 +137,15 @@ namespace TPArch.Core.Walls
                 result.RegionsFromLines++;
             }
 
-            foreach ((List<Vector2> region, HashSet<int> from) in FreeRegions(areas, strips, result.Regions.ToList()))
+            foreach ((List<Vector2> region, HashSet<int> from) in FreeRegions(areas, strips, result.Regions.ToList(), snapped))
             {
                 result.Regions.Add(region);
                 result.RegionAreas.Add(from);
+            }
+
+            for (int i = 0; i < result.Regions.Count; i++)
+            {
+                result.Regions[i] = OnGrid(result.Regions[i], snap.OriginX, snap.OriginY);
             }
 
             foreach (Line line in lines.Where(l => l.B - l.A > MaxThickness && l.Used < (l.B - l.A) / 2))
@@ -289,7 +300,7 @@ namespace TPArch.Core.Walls
         private static IEnumerable<Strip> StripsFrom(Line line, List<Line> lines, int side)
         {
             var open = new List<(double A, double B)> { (line.A, line.B) };
-            var others = lines.Where(o => !ReferenceEquals(o, line) && SameDirection(o.U, line.U))
+            var others = lines.Where(o => !ReferenceEquals(o, line) && Math.Abs(o.U.Cross(line.U)) <= MaxSkew)
                 .Select(o => (Line: o, D: side * (Cross(o, line) - line.C)))
                 .Where(x => x.D > Snap && x.D <= MaxThickness + Snap)
                 .OrderBy(x => x.D)
@@ -299,16 +310,23 @@ namespace TPArch.Core.Walls
                 double oa = Math.Min(Along(other, line, other.A), Along(other, line, other.B));
                 double ob = Math.Max(Along(other, line, other.A), Along(other, line, other.B));
                 var next = new List<(double A, double B)>();
+                bool skew = !SameDirection(other.U, line.U);
                 foreach ((double a, double b) in open)
                 {
                     double from = Math.Max(a, oa), to = Math.Min(b, ob);
-                    if (to - from < MinPiece)
+                    if (to - from < MinPiece || (skew && (d < MinThickness - Snap || Math.Abs(line.U.Cross(other.U)) * (to - from) > MaxTaper)))
                     {
-                        next.Add((a, b));
+                        next.Add((a, b)); // nét lệch hướng quá / quá gần: không ghép, không che
                         continue;
                     }
 
-                    if (d >= MinThickness - Snap)
+                    if (skew)
+                    {
+                        yield return Skewed(line, other, from, to, oa, ob);
+                        line.Used += to - from;
+                        other.Used += to - from;
+                    }
+                    else if (d >= MinThickness - Snap)
                     {
                         // Bề dày lệch ≤ 2 mm so với số tròn 5 mm (hai mặt nét cùng hơi xiên — 199,838) → làm tròn, giữ tim (người dùng 01/12: "làm tròn bắt nét lại").
                         yield return new Strip
@@ -339,11 +357,30 @@ namespace TPArch.Core.Walls
             }
         }
 
+        /// <summary>
+        /// Dải từ hai nét mặt GẦN song song (đối tác vẽ tường xiên từng đoạn, hai mặt lệch nhau 0,3–0,7° — ảnh 02/12, lượt 5: ba cửa sổ trên tường xiên không chuẩn hóa được vì đoạn tường
+        /// giữa chúng thành vùng tự do): tim theo phân giác hai nét, qua trung điểm đoạn chung, bề dày đo ở giữa (làm tròn như dải thường). Tường tool thẳng đều — mặt lệch nét
+        /// gốc tối đa nửa độ côn (≤ <see cref="MaxTaper"/> / 2).
+        /// </summary>
+        private static Strip Skewed(Line line, Line other, double from, double to, double oa, double ob)
+        {
+            Vector2 p1 = line.Point((from + to) / 2);
+            Vector2 o0 = other.Point(other.A);
+            Vector2 p2 = o0 + (other.U * (p1 - o0).Dot(other.U));
+            (Vector2 u, Vector2 n) = Frame(line.U + (other.U.Dot(line.U) < 0 ? other.U * -1 : other.U));
+            double a = line.Point(from).Dot(u), b = line.Point(to).Dot(u);
+            double la = line.Point(Math.Min(line.A, oa)).Dot(u), lb = line.Point(Math.Max(line.B, ob)).Dot(u);
+            return new Strip
+            {
+                U = u, N = n, C = ((p1 + p2) / 2).Dot(n), T = LineSnap.Round(p1.DistanceTo(p2)), A = Math.Min(a, b), B = Math.Max(a, b), LineA = Math.Min(la, lb), LineB = Math.Max(la, lb),
+            };
+        }
+
         /// <summary>Vùng tự do nhỏ hơn thì bỏ (mm²) — góc vuông còn hở ở chỗ hai tường gặp nhau, mẩu nét lệch.</summary>
         public const double MinRegionArea = 10000;
 
         /// <summary>
-        /// Tường vùng tự do THEO NÉT: chia mặt phẳng bằng nét đã nắn (<see cref="LineFaces"/>) → ô nằm trong hatch tường (≥ 60 % điểm thử) mà không thuộc dải tường dày đều (dưới 50 %)
+        /// Tường vùng tự do THEO NÉT: chia mặt phẳng bằng nét đã nắn (<see cref="LineFaces"/>) → ô nằm trong hatch tường (≥ 90 % điểm thử) mà không thuộc dải tường dày đều (dưới 50 %)
         /// → gộp ô kề nhau theo cạnh chung → đường bao. Ô có đảo nét bên trong / vùng gộp có lỗ → bỏ (đường hatch lo).
         /// </summary>
         private static IEnumerable<(List<Vector2> Region, HashSet<int> From)> LineRegions(List<Segment2> faces, List<IReadOnlyList<Vector2>> areas, List<Strip> strips)
@@ -387,7 +424,9 @@ namespace TPArch.Core.Walls
                     inStrip += strips.Any(s => InStrip(s, p)) ? 1 : 0;
                 }
 
-                if (inHatch >= 0.6 * samples.Count && inStrip < 0.5 * samples.Count)
+                // Ô gần như kín hatch mới dựng theo nét. Ô chỉ khép nhờ nét KHÔNG phải tường (cột trong block — ảnh người dùng 02/12: ô "gờ chữ L + hốc 100 × 100 + đỉnh cột"
+                // 63 % hatch bị đắp kín cả hốc) → để đường hatch dựng đúng phần có hatch.
+                if (inHatch >= 0.9 * samples.Count && inStrip < 0.5 * samples.Count)
                 {
                     picked.Add(face);
                     sources[face.Index] = from;
@@ -421,8 +460,132 @@ namespace TPArch.Core.Walls
                     from.UnionWith(sources[face.Index]);
                 }
 
-                yield return (outer, from);
+                // Ô nét thông sang dải tường dày đều (vách 100 hở đáy nhập vào ô mặt tiền — ảnh người dùng 02/12: vùng tự do chồng lên vách → vách không hợp khối, dời cửa trên vách
+                // còn hatch vùng tự do) → trừ dải tường; vùng chỉ còn phần không thuộc tường nào, chạm tường theo mặt.
+                if (!PolygonBoolean.TryDifference(new[] { PolygonBoolean.Oriented(new SourcedLoop(outer, "net"), true) }, StripCutters(strips), out List<SourcedRegion> rest))
+                {
+                    yield return (outer, from);
+                    continue;
+                }
+
+                foreach (SourcedRegion piece in rest.SelectMany(r => SplitHoles(r)))
+                {
+                    if (Thick(piece.Outer.Points))
+                    {
+                        yield return (Polyline2.RemoveDuplicates(SnapToStrips(piece.Outer.Points, strips), true), from);
+                    }
+                }
             }
+        }
+
+        /// <summary>
+        /// Cạnh gần thẳng trục (lệch ≤ 0,5 mm suốt cạnh) của vùng tự do → đúng lưới 1 mm như mặt tường (người dùng 02/12: không còn phần thập phân — đỉnh 108299,91 lẻ ra do hatch
+        /// lệch 0,16 mm). Cạnh xiên giữ; đỉnh chung với cạnh xiên dời ≤ 0,5 mm.
+        /// </summary>
+        private static List<Vector2> OnGrid(List<Vector2> loop, double originX, double originY)
+        {
+            var points = loop.ToList();
+            int n = points.Count;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = points[i], b = points[(i + 1) % n];
+                double dx = Math.Abs(b.X - a.X), dy = Math.Abs(b.Y - a.Y);
+                if (dy <= 0.5 && dx > 10 * dy)
+                {
+                    double y = UnitGrid.Round((a.Y + b.Y) / 2, originY);
+                    points[i] = new Vector2(a.X, y);
+                    points[(i + 1) % n] = new Vector2(b.X, y);
+                }
+                else if (dx <= 0.5 && dy > 10 * dx)
+                {
+                    double x = UnitGrid.Round((a.X + b.X) / 2, originX);
+                    points[i] = new Vector2(x, a.Y);
+                    points[(i + 1) % n] = new Vector2(x, b.Y);
+                }
+            }
+
+            return Polyline2.RemoveDuplicates(points, true);
+        }
+
+        /// <summary>Đủ lớn (≥ <see cref="MinRegionArea"/>) và đủ dày (2 × diện tích / chu vi ≥ 15 mm) để là tường — không phải mẩu thừa ở mép dải.</summary>
+        private static bool Thick(IReadOnlyList<Vector2> loop)
+        {
+            double area = Math.Abs(Polyline2.SignedArea(loop));
+            double perimeter = Polyline2.Length(loop, true);
+            return area >= MinRegionArea && perimeter > 0 && 2 * area / perimeter >= 15;
+        }
+
+        /// <summary>Dao cắt = hình chữ nhật mỗi dải tường nới <see cref="Snap"/> (chừa sai số; đỉnh vùng sau đó kéo về đúng cạnh dải — <see cref="SnapToStrips"/>).</summary>
+        private static List<SourcedLoop> StripCutters(List<Strip> strips) => strips.Select(s => new SourcedLoop(new List<Vector2>
+        {
+            s.Point(s.A) - (s.N * ((s.T / 2) + Snap)) - (s.U * Snap),
+            s.Point(s.B) - (s.N * ((s.T / 2) + Snap)) + (s.U * Snap),
+            s.Point(s.B) + (s.N * ((s.T / 2) + Snap)) + (s.U * Snap),
+            s.Point(s.A) + (s.N * ((s.T / 2) + Snap)) - (s.U * Snap),
+        }, "dai")).ToList();
+
+        /// <summary>
+        /// Vùng có lỗ → các mảnh KHÔNG lỗ, cắt thẳng qua giữa lỗ (cắt đứng khi vùng bè ngang, cắt ngang khi vùng cao): tường vùng tự do chỉ là MỘT đường bao, vùng gộp của tool
+        /// ghép các mảnh lại nên lỗ vẫn trống (ảnh người dùng 02/12: hốc 100 × 100 cạnh cột góc phải bị lấp vì trước chỉ lấy biên ngoài). Thuần.
+        /// </summary>
+        internal static List<SourcedRegion> SplitHoles(SourcedRegion region, int depth = 0)
+        {
+            if (region.Holes.Count == 0 || depth > 8)
+            {
+                return new List<SourcedRegion> { region };
+            }
+
+            List<Vector2> outer = region.Outer.Points, hole = region.Holes[0].Points;
+            double x0 = outer.Min(p => p.X) - 10, x1 = outer.Max(p => p.X) + 10, y0 = outer.Min(p => p.Y) - 10, y1 = outer.Max(p => p.Y) + 10;
+            double cx = (hole.Min(p => p.X) + hole.Max(p => p.X)) / 2, cy = (hole.Min(p => p.Y) + hole.Max(p => p.Y)) / 2;
+            bool vertical = (y1 - y0) <= (x1 - x0);
+            List<SourcedLoop> Box(double a0, double b0, double a1, double b1) => new List<SourcedLoop>
+            {
+                new SourcedLoop(new List<Vector2> { new Vector2(a0, b0), new Vector2(a1, b0), new Vector2(a1, b1), new Vector2(a0, b1) }, "cat"),
+            };
+            List<SourcedLoop> subject = new[] { PolygonBoolean.Oriented(region.Outer, true) }.Concat(region.Holes.Select(h => PolygonBoolean.Oriented(h, false))).ToList();
+            var pieces = new List<SourcedRegion>();
+            foreach (List<SourcedLoop> cutter in vertical
+                ? new[] { Box(cx, y0, x1, y1), Box(x0, y0, cx, y1) }
+                : new[] { Box(x0, cy, x1, y1), Box(x0, y0, x1, cy) })
+            {
+                if (!PolygonBoolean.TryDifference(subject, cutter, out List<SourcedRegion> part))
+                {
+                    return new List<SourcedRegion> { region };
+                }
+
+                pieces.AddRange(part);
+            }
+
+            return pieces.SelectMany(p => SplitHoles(p, depth + 1)).ToList();
+        }
+
+        /// <summary>
+        /// Vùng dựng theo HATCH phải có nét tường đối tác bao quanh: phần biên không nằm trên cạnh dải tường / vùng đã dựng (chỗ vùng chạm tường) thì ≥ 40 % phải nằm trên nét
+        /// mặt tường (≤ 2 mm) — phần còn lại cho chỗ giáp cột (gờ trên đỉnh cột: một nửa biên là đỉnh cột) (nét cột nằm trong block, chưa phải nét tường). Hatch đặc che nét (hatch đen chồng ra ngoài tường — ảnh người dùng 02/12: tool đắp thành hộp lồi dưới tường) không có nét bao → bỏ.
+        /// </summary>
+        private static bool LinedBoundary(IReadOnlyList<Vector2> loop, List<Segment2> faces, List<Segment2> inner)
+        {
+            const double near = 2, step = 20;
+            double free = 0, lined = 0;
+            foreach (Segment2 edge in Polyline2.Segments(loop.ToList(), true))
+            {
+                int n = Math.Max(1, (int)Math.Ceiling(edge.Length / step));
+                double piece = edge.Length / n;
+                for (int k = 0; k < n; k++)
+                {
+                    Vector2 p = edge.Start + (edge.Vector * ((k + 0.5) / n));
+                    if (inner.Any(e => e.DistanceTo(p) <= near))
+                    {
+                        continue;
+                    }
+
+                    free += piece;
+                    lined += faces.Any(f => f.DistanceTo(p) <= near) ? piece : 0;
+                }
+            }
+
+            return free < 1 || lined >= 0.4 * free;
         }
 
         /// <summary>Điểm thử trong đa giác: lưới 16 × 16 trên khung bao, giữ điểm nằm trong.</summary>
@@ -454,7 +617,7 @@ namespace TPArch.Core.Walls
 
         /// <summary>Vùng hatch tường trừ đi hình chữ nhật mọi dải tường (và vùng tự do đã dựng theo nét) → phần còn lại đủ lớn và đủ dày = tường vùng tự do.</summary>
         private static IEnumerable<(List<Vector2> Region, HashSet<int> From)> FreeRegions(List<IReadOnlyList<Vector2>> areas, List<Strip> strips,
-            List<List<Vector2>> done)
+            List<List<Vector2>> done, List<Segment2> faces)
         {
             if (areas.Count == 0)
             {
@@ -462,13 +625,7 @@ namespace TPArch.Core.Walls
             }
 
             var subject = areas.Select((a, i) => new SourcedLoop(a.ToList(), "a" + i.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
-            var cutters = strips.Select(s => new SourcedLoop(new List<Vector2>
-            {
-                s.Point(s.A) - (s.N * ((s.T / 2) + Snap)) - (s.U * Snap),
-                s.Point(s.B) - (s.N * ((s.T / 2) + Snap)) + (s.U * Snap),
-                s.Point(s.B) + (s.N * ((s.T / 2) + Snap)) + (s.U * Snap),
-                s.Point(s.A) + (s.N * ((s.T / 2) + Snap)) - (s.U * Snap),
-            }, "dai")).Concat(done.Select(r => new SourcedLoop(Grow(r, Snap), "net"))).ToList();
+            List<SourcedLoop> cutters = StripCutters(strips).Concat(done.Select(r => new SourcedLoop(Grow(r, Snap), "net"))).ToList();
             // Giữ LỖ của vùng gộp (tường chữ U + tường sau = một vùng có lỗ — lấy mỗi vòng ngoài thì lòng chữ U thành "tường", thử file thật).
             IEnumerable<SourcedLoop> merged = PolygonBoolean.Union(subject)
                 .SelectMany(r => new[] { PolygonBoolean.Oriented(r.Outer, true) }.Concat(r.Holes.Select(h => PolygonBoolean.Oriented(h, false))));
@@ -477,15 +634,23 @@ namespace TPArch.Core.Walls
                 yield break;
             }
 
+            // Cạnh chỗ vùng chạm tường / vùng đã dựng (không cần nét đối tác ở đó).
+            List<Segment2> inner = cutters.SelectMany(c => Polyline2.Segments(c.Points, true)).ToList();
             foreach (SourcedRegion region in rest)
             {
-                double area = region.Area;
-                double perimeter = Polyline2.Length(region.Outer.Points, true);
-                if (area >= MinRegionArea && perimeter > 0 && 2 * area / perimeter >= 15)
+                var from = new HashSet<int>(region.Outer.Sources.Concat(region.Holes.SelectMany(h => h.Sources))
+                    .Where(x => x.Length > 1 && x[0] == 'a' && int.TryParse(x.Substring(1), out _)).Select(x => int.Parse(x.Substring(1), System.Globalization.CultureInfo.InvariantCulture)));
+                if (!LinedBoundary(region.Outer.Points, faces, inner))
                 {
-                    var from = new HashSet<int>(region.Outer.Sources.Concat(region.Holes.SelectMany(h => h.Sources))
-                        .Where(x => x.Length > 1 && x[0] == 'a' && int.TryParse(x.Substring(1), out _)).Select(x => int.Parse(x.Substring(1), System.Globalization.CultureInfo.InvariantCulture)));
-                    yield return (SnapToStrips(region.Outer.Points, strips), from);
+                    continue;
+                }
+
+                foreach (SourcedRegion piece in SplitHoles(region))
+                {
+                    if (Thick(piece.Outer.Points))
+                    {
+                        yield return (Polyline2.RemoveDuplicates(SnapToStrips(piece.Outer.Points, strips), true), from);
+                    }
                 }
             }
         }
@@ -493,7 +658,8 @@ namespace TPArch.Core.Walls
         /// <summary>Nới đa giác (ngược chiều kim) ra ngoài <paramref name="distance"/> — dao cắt vùng đã dựng theo nét, chừa sai số như dải tường.</summary>
         private static List<Vector2> Grow(List<Vector2> polygon, double distance)
         {
-            List<Vector2> ccw = Polyline2.SignedArea(polygon) >= 0 ? polygon : Enumerable.Reverse(polygon).ToList();
+            List<Vector2> clean = Polyline2.RemoveDuplicates(polygon, true);
+            List<Vector2> ccw = Polyline2.SignedArea(clean) >= 0 ? clean : Enumerable.Reverse(clean).ToList();
             return Polyline2.Offset(ccw, true, -distance, 2 * distance);
         }
 
@@ -695,6 +861,54 @@ namespace TPArch.Core.Walls
             return false;
         }
 
+        /// <summary>sin / cos góc giữa hai dải (|sin| dưới 0,5 — gần song song — tính như vuông góc: chỗ giao xa, không kéo).</summary>
+        private static (double Sin, double Cos) Slant(Strip a, Strip b)
+        {
+            double sin = Math.Abs(a.U.Cross(b.U));
+            return sin < 0.5 ? (1, 0) : (sin, Math.Abs(a.U.Dot(b.U)));
+        }
+
+        /// <summary>
+        /// Tường ĐỔI BỀ DÀY ngay chỗ giao (ảnh 02/12, lượt 5 — tường 200 phía trên, 100 phía dưới, phẳng mặt ngoài, tường ngang chạm vào đúng chỗ đổi): bên kia dải <paramref name=across/>
+        /// có dải CÙNG HƯỚNG chồng ngang bắt đầu đúng ở mặt xa của nó. Dải này dày hơn → kéo QUA chỗ giao tới đầu dải kia (hai tường nối tiếp, tường ngang đâm vào tường dày); mỏng
+        /// hơn → đứng yên (dải dày lo chỗ giao). Trước: cả hai cùng kéo về tim → bộ nối góc nối hai tường đổi dày ở giữa, hở một góc 100 × 25. Không có → (null, false).
+        /// </summary>
+        private static (double? Through, bool Stay) ThroughJunction(Strip strip, bool atB, Strip across, double to, List<Strip> strips)
+        {
+            double end = atB ? strip.B : strip.A;
+            double sign = atB ? 1 : -1;
+            (double sin, double cos) = Slant(strip, across);
+            double farFace = to + (sign * (across.T / 2) / sin);
+            foreach (Strip other in strips)
+            {
+                if (ReferenceEquals(other, strip) || !SameDirection(other.U, strip.U) || Math.Abs(CenterIn(other, strip) - strip.C) >= ((strip.T + other.T) / 2) - Snap)
+                {
+                    continue;
+                }
+
+                double a = Math.Min(AlongIn(other, strip, other.A), AlongIn(other, strip, other.B));
+                double b = Math.Max(AlongIn(other, strip, other.A), AlongIn(other, strip, other.B));
+                double near = atB ? a : b;
+                double tolerance = (2 * Snap) + ((Math.Max(strip.T, other.T) / 2) * cos / sin);
+                if ((near - end) * sign <= Snap || Math.Abs(near - farFace) > tolerance)
+                {
+                    continue;
+                }
+
+                if (strip.T > other.T + Snap)
+                {
+                    return (near, false);
+                }
+
+                if (strip.T < other.T - Snap)
+                {
+                    return (null, true);
+                }
+            }
+
+            return (null, false);
+        }
+
         private static void ExtendToJunctions(List<Strip> strips)
         {
             var moves = new List<(Strip Strip, bool AtB, double To)>();
@@ -711,6 +925,7 @@ namespace TPArch.Core.Walls
                     double lineEnd = atB ? strip.LineB : strip.LineA; // nét mặt chạy tới đây
                     double best = double.MaxValue;
                     double? target = null;
+                    Strip? across = null;
                     bool bestOnLine = false;
                     foreach (Strip other in strips)
                     {
@@ -728,9 +943,13 @@ namespace TPArch.Core.Walls
 
                         double along = x.Dot(strip.U);
                         double outward = atB ? along - end : end - along;
-                        double reach = (other.T / 2) + Snap;
+                        // Hai dải chéo nhau (tường xiên gặp tường thẳng — ảnh 02/12, lượt 5: tường xiên bị cắt đôi ở chỗ vách chạm vào): tim dải kia cách mặt nó (T/2)/sin, mặt xiên
+                        // cắt ngang bề dày dải này lệch thêm (T/2)·cos/sin — trước chỉ tính vuông góc → hụt 2–7 mm, hai đoạn tường xiên không nối, khe thành vùng tự do.
+                        (double sin, double cos) = Slant(strip, other);
+                        double skewSlack = cos > 0.01 ? Math.Max(Snap, 0.1 * Math.Min(strip.T, other.T)) : 0; // mặt xiên đối tác vẽ côn vài mm (thử 02/12, lượt 5)
+                        double reach = (((other.T / 2) + ((strip.T / 2) * cos)) / sin) + Snap + skewSlack;
                         double alongOther = x.Dot(other.U);
-                        double slack = (strip.T / 2) + Snap;
+                        double slack = (((strip.T / 2) + ((other.T / 2) * cos)) / sin) + Snap + skewSlack;
                         if (outward < -reach || outward > reach || alongOther < other.A - slack || alongOther > other.B + slack)
                         {
                             continue;
@@ -743,13 +962,18 @@ namespace TPArch.Core.Walls
                         {
                             best = Math.Abs(outward);
                             target = along;
+                            across = other;
                             bestOnLine = onLine;
                         }
                     }
 
                     if (target is double to && best > Snap / 10)
                     {
-                        moves.Add((strip, atB, to));
+                        (double? through, bool stay) = ThroughJunction(strip, atB, across!, to, strips);
+                        if (!stay)
+                        {
+                            moves.Add((strip, atB, through ?? to));
+                        }
                     }
                 }
             }
