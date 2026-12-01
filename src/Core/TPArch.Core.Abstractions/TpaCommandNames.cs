@@ -57,5 +57,8 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Cửa tool từ block cửa đối tác trên tường đã chuẩn hóa (module Tường) — tab Triển khai › Mặt bằng xref gửi (spec project/xref-normalize.md X3).</summary>
         public const string XrefDoors = "TPA_XREF_DOORS";
+
+        /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — pick mẫu + pick thêm; module Tường) — tab Triển khai › Mặt bằng xref gửi (chốt 01/12).</summary>
+        public const string XrefSeen = "TPA_XREF_SEEN";
     }
 }

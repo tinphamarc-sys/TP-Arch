@@ -254,6 +254,12 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `WallRegionBatch.Decide`; không hiểu → `WallRenderer.Keep` (giữ hình). ERASE / COPY vùng → `TouchLevel`.
 - W4b: `Services/WallRegionPartner.cs` — `WallRegionPartnerSource` (`IPartnerChangeSource`: dòng tường có `Payload` = `WallRegionPatch`, dòng `BimKinds.WallRegion`),
   `WallRegionPartnerApplier`; `WallPartnerApplier.ApplyRegionPatch` (Merge → vẽ lại → `WallCommands.JoinChanges` tự trim cùng không gian).
+- Vẽ lại vùng (01/12 lượt 2, ADR-0021 bổ sung 2): `RebuildRegions` GIỮ vùng cũ trùng dữ liệu + hình + layer + hatch (`TryKeep`), chỉ xóa / vẽ vùng đổi; vùng mới
+  `SendBack` xuống dưới cùng (hatch → trát → biên). Đừng thêm MoveToBottom lẻ từng hatch.
+- Nét thấy chuẩn hóa (01/12): `Services/SeenLines` (XData `TPA_NET_THAY` = loại), `SeenPanelHost` (mini panel Loại nét, `TPA_SEEN_EDIT`), lệnh `TPA_XREF_SEEN`
+  (`WallCommands.FromPartnerSeen`); `WallSelection.IsToolEntity` coi nét thấy là của tool. Watcher: chọn toàn nét thấy → panel.
+- Vẽ tường nhớ "Vữa đầu" (`WallDrawState.StartCoat / EndCoat`, khóa `walls.draw.startCoat / endCoat`) — sửa vữa đầu một tường cũng ghi vào đây (`RememberEnds`).
+  Nút Kiểu trên mini panel tường / cửa → `PendingSelect` = kiểu đang chọn (bảng mở đúng kiểu).
 - Nét tim ẩn (01/12, ADR-0021 bổ sung): carrier trên layer `LayerIds.WallCenter` (`A_Wall_Center`, `WallRenderer.CenterLayer` — tạo lần đầu thì tắt + chuyển nét tim
   cũ khỏi A_Grid). Chọn tường → `WallAxisGlow` (tim nét đứt cam, hình tạm; xóa khi bỏ chọn / bắt đầu lệnh). Bấm MỘT vùng + ERASE → `WallSelectionWatcher` nhớ tường lúc
   ERASE bắt đầu (`TakePendingErase`) → đầu `Sync` xóa nét tim đó (so Database bằng `UnmanagedObject` — ReferenceEquals trên wrapper AutoCAD KHÔNG tin được).

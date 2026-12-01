@@ -57,6 +57,7 @@ namespace TPArch.Module.Project.ViewModels
             XrefOpenCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalize));
             XrefWallsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefWalls));
             XrefDoorsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefDoors));
+            XrefSeenCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefSeen));
             XrefDoneCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeDone));
             XrefCancelCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeCancel));
             CeilingUiState.Changed += (sender, args) =>
@@ -89,6 +90,9 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand XrefWallsCommand { get; }
 
         public ICommand XrefDoorsCommand { get; }
+
+        /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — chốt 01/12).</summary>
+        public ICommand XrefSeenCommand { get; }
 
         public ICommand XrefDoneCommand { get; }
 

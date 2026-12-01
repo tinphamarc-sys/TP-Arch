@@ -10,7 +10,7 @@ namespace TPArch.Core.Tests.Walls
     public class WallDrawDimsTests
     {
         private static Wall Line(double x0, double y0, double x1, double y1, double thickness = 200, string justification = WallJustification.Center) =>
-            new WallTemplate { Thickness = thickness, Justification = justification }
+            new WallTemplate { Thickness = thickness, Justification = justification, Finishes = new WallFinishes { Left = WallFinish.None(), Right = WallFinish.None(), Top = WallFinish.None(), Bottom = WallFinish.None() } }
                 .CreateWall(new[] { P(x0, y0), P(x1, y1) }, false, NewSettings());
 
         private static WallVertex V(double x, double y) => new WallVertex(x, y);

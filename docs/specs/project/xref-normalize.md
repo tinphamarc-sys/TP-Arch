@@ -1,7 +1,7 @@
 # Chuẩn hóa mặt bằng XREF → cấu kiện chuẩn của tool — spec
 
-Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12). X1 + X2 (tường) + X3 (cửa) + **tường vùng tự do** (01/12, sửa theo ảnh thử của người dùng) đã code + AI thử AutoCAD 2021
-trọn vòng trên bản chép file mẫu; tiếp: X4 cột + trục.
+Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12; câu 13–14 nét thấy chốt 01/12). X1 + X2 (tường) + X3 (cửa) + **tường vùng tự do** + **nắn nét đối tác** + **nét thấy**
+(01/12, sửa theo ảnh thử của người dùng) đã code + AI thử AutoCAD 2021 trọn vòng trên bản chép file mẫu; tiếp: X4 cột + trục.
 
 ## Lời người dùng (30/11)
 
@@ -28,6 +28,8 @@ Khác "Nền đối tác" (`partner-base.md`, câu 2: mở thẳng file đối t
 | 9 | Phòng / tag phòng / ký hiệu triển khai ở đâu? | **TẤT CẢ ở file tổng**: xref chỉ có tường / cửa / cột / trục. Phòng, tag phòng, nét đứt bao phòng, hướng nhìn, bộ triển khai, mặt cắt, khung tên ở file tổng; phòng dò từ tường TRONG xref |
 | 10 | Giữ bản gốc xref? | **Tự sao lưu trước khi ghi lần đầu**, vào **thư mục cá nhân trên máy** (không cạnh file xref): `Documents\TPArch\Ban goc xref\<tên file>_<ngày giờ>.dwg` |
 | 12 | (hỏi khi thử file thật 30/11) Tường hình đặc biệt — mặt tiền mặt trong thẳng, mặt ngoài XIÊN (dày ~20 → ~350)? | **Tường vùng tự do**: loại tường mới, hình = ĐÚNG đường bao nét gốc (polyline kín + hatch vật liệu tool), có dữ liệu tường (vật liệu, cao, tầng) + mini panel; mặt cắt cắt đúng bề dày tại chỗ cắt, khối lượng theo diện tích thật; tường khác nối vào bình thường |
+| 13 | (01/12) Nét thấy của đối tác (bệ cửa sổ, lan can, bậc…) chuẩn hóa thành gì? | **Polyline chuẩn**: nét nối liền thành polyline, layer Nét thấy theo ⚙ Tiêu chuẩn (A_Seen), đầu nét hở / lệch nhỏ bắt dính vào mặt tường đã chuẩn hóa, đóng vân tay; bấm vào có mini panel đổi loại nét (thấy / khuất / mảnh); đối tác vẫn sửa như nét thường |
+| 14 | (01/12) Chọn nét thấy thế nào? | **Pick mẫu + pick thêm** (như bước Tường): bấm một nét mẫu → mọi nét cùng layer (nhiều layer được); P = quét / bấm thêm từng nét ở layer khác; hình tạm cam → Enter vẽ; lần sau nhớ layer |
 | 11 | Đối tác gửi bản mới (lại nét rời)? | **Nhớ cách đã chọn, chuẩn hóa lại 1 chạm**: file tổng nhớ layer từng loại, block cửa → kiểu + loại / cao / bậu, xref ↔ tầng; chỉ hỏi cái MỚI (layer lạ, block cửa mới, bề dày mới); mã cửa giữ; trục khác lưới chung → hỏi như câu 8; bộ triển khai ở file tổng cập nhật theo |
 
 ## AI đề xuất (theo các câu trên + quy chuẩn — người dùng duyệt cùng spec)
@@ -130,6 +132,32 @@ so hatch đối tác) rồi sửa GỐC:
 - AI thử AutoCAD 2021 (bản chép ABC_MB_T1_XREF): 29 tường + 3 tường vùng tự do (mặt tiền vát, hộp trong tường sau, gờ góc phải), xóa 74 nét / hatch gốc, còn 1 nét lạ (nét
   gãy cầu thang); 9 cửa (D3–D5, S2, S3 — gồm cửa sổ góc trên phải + 2 cửa sổ D2b_acd), xóa 3 nét khung cửa rời; layer tim tắt, 32 nét tim trên đó; bấm vùng tường + ERASE →
   "đã xóa tường", còn 31. Còn hở 2 mẩu 50 × 100 ở chỗ tường đối tác vẽ GÃY KHÚC (tường 200 lệch 100 ngay chỗ vách 100 chạm vào) — nối thẳng hai đoạn lệch tâm.
+
+## Lượt sửa 2 — 01/12 (nắn nét đối tác, nét thấy)
+
+Người dùng gửi 2 ảnh (mẩu răng mỏng ở cột trục 2/B; chỗ tường gãy khúc góc phải hở / có nét chia) + "nét tường / cửa / cột đối tác chưa giao nét hoặc bị hở, lệch, xê dịch
+dưới 1 mm thì tool tự động tính toán làm tròn bắt nét lại … tool phải ưu tiên lấy nét tường tham chiếu làm gốc để chuẩn hóa nét tường, hatch chỉ được vẽ lại theo nét tường đã
+chuẩn hóa, thêm chuẩn hóa nét thấy cho trường hợp bệ cửa sổ, hoặc các nét thấy do người dùng pick". Gốc (đo trên dữ liệu file mẫu): mặt trong tường sau xiên 2,8 mm / 6,6 m →
+tường dày 201,388 lệch 1,388 với đoạn bên → răng 1,4 × 50; hai mặt tường dưới chỗ gãy khúc lệch 0,08–0,2 mm → dày 199,838, tim xiên; bộ nối góc nối thẳng hai đoạn 200
+lệch tim 100 → hở hai mẩu 50 × 100 + nét chia.
+
+- **Nắn nét** (Core `Walls/LineSnap`, chạy TRƯỚC khi dò): (1) nét gần song song một hướng chính (lệch ≤ 0,06°, đầu nét lệch ≤ 5 mm) → nắn đúng hướng (trục X / Y nếu nhóm
+  có nét thẳng trục), xoay quanh đầu đang nối với nét khác, hai đầu như nhau thì đầu cách một nét thẳng song song đúng số tròn 5 mm (nét tham chiếu làm gốc); (2) nét cùng hướng
+  gần nhau, lệch ngang ≤ **2 mm** → về đường có nhiều nét thẳng nhất; (3) đầu nét hở / thừa ≤ 2 mm → bắt giao điểm (góc, chữ T), thẳng hàng hở → nối liền. Dung sai 2 mm (người
+  dùng nói "dưới 1 mm", file thật có chỗ lệch 1,4–1,7 mm). Bề dày lệch số tròn 5 mm ≤ 1 mm → làm tròn (199,838 → 200); số lẻ cố ý (113,5) giữ (câu 5). Hatch đối tác đổi
+  đỉnh theo nét đã nắn (`LineSnapResult.Map`) — hatch chỉ là "ô nào là tường". Nét gốc xét "đã chuẩn hóa → xóa" trên nét ĐÃ NẮN.
+- **Tường vùng tự do theo NÉT** (Core `Geometry/LineFaces`): chia mặt phẳng bằng nét đã nắn → ô kín nằm trong hatch tường (≥ 60 %) mà không thuộc dải tường dày đều → gộp ô
+  theo cạnh chung → đường bao. Phần hatch nét không khép kín → dựng theo hatch như trước.
+- Dò tường: nét mặt chạy QUA chỗ giao và dừng đúng ở mặt xa tường kia (vách chạm tường gãy khúc) → dải kéo tới tim tường đó; đầu dải có tường cùng hướng nối tiếp (tường
+  200 → 100 phẳng mặt ngoài) → không kéo sang tường vuông góc. Bộ nối góc (mọi tường của tool): nối thẳng chỉ khi thẳng hàng hoặc phẳng một mặt; góc L xét theo cặp đầu
+  GẦN NHẤT trên toàn bản vẽ (không theo thứ tự tường).
+- **Nét thấy** (câu 13–14): nút **Nét thấy** (nhóm Mặt bằng xref, cạnh Tường / Cửa) → `TPA_XREF_SEEN` (module Tường): bấm nét mẫu (nhiều layer, L làm lại), P quét / bấm
+  thêm nét layer khác, Enter → Core `SeenLineRules` (nắn như nét tường, đầu nét sát mặt tường / mặt lớp trát ≤ 2 mm bắt lên mặt đó, nối đoạn liền thành polyline, đỉnh 3 nhánh
+  = điểm cắt) → hình tạm cam → [V Vẽ / H Hủy] → polyline trên layer Nét thấy (⚙, A_Seen), thẻ XData `TPA_NET_THAY` + vân tay `seenline`, xóa nét gốc; nét cung giữ hình,
+  chỉ chuyển layer. Layer mẫu nhớ trên máy (`xref.seen.layers`). Bấm chọn nét thấy → mini panel **Loại nét** (Nét thấy / Nét khuất / Nét mảnh — layer theo ⚙) → `TPA_SEEN_EDIT`.
+- AI thử AutoCAD 2021 (bản chép ABC_MB_T1_XREF): 28 tường + 2 tường vùng tự do, nắn 121 nét, xóa 74 nét / hatch gốc, giữ 1 (nét gãy cầu thang); hatch đối tác phủ kín 100 %
+  (test Core — trước hở ~2,5 m²); chỗ gãy khúc liền, không mẩu hở / nét chia; mọi tường dày 100 / 150 / 200; nét thấy: 13 polyline từ 14 nét gốc (bệ cửa sổ trục 1 chạm đúng
+  mặt tường, lan can / bậc bên phải).
 
 ## Giới hạn báo trước
 

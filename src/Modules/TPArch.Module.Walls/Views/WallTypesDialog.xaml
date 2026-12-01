@@ -41,7 +41,7 @@
         <TextBlock Text="{Binding RemoveHint}" Style="{StaticResource Tpa.Text.Muted}" TextWrapping="Wrap" Margin="2,4,0,0" />
       </StackPanel>
       <Border Background="{DynamicResource Tpa.Surface}" CornerRadius="8" Padding="4">
-        <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource TypeItem}"
+        <ListBox x:Name="TypeList" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" Loaded="OnListLoaded" ItemContainerStyle="{StaticResource TypeItem}"
                  Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
             <DataTemplate>

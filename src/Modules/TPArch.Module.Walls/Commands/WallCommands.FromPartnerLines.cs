@@ -135,7 +135,7 @@ namespace TPArch.Module.Walls.Commands
                     // xóa hết (đã thành tường / tường vùng tự do), trừ hatch của vùng không dựng được.
                     foreach (IGrouping<ObjectId, PartnerFace> entity in input.Faces.GroupBy(f => f.Id))
                     {
-                        if (entity.All(f => WallTrace.Covered(traced.Walls, drawnRegions, f.Segment)) && !entity.Any(f => f.Arc))
+                        if (entity.All(f => WallTrace.Covered(traced.Walls, drawnRegions, traced.Snapped(f.Segment))) && !entity.Any(f => f.Arc))
                         {
                             tr.GetObject(entity.Key, OpenMode.ForWrite).Erase();
                             erased++;
@@ -164,6 +164,7 @@ namespace TPArch.Module.Walls.Commands
                 string text = $"đã dựng {traced.Walls.Count} tường"
                     + (freeWalls > 0 ? $" + {freeWalls} tường vùng tự do" : string.Empty)
                     + " từ nét đối tác"
+                    + (traced.Adjusted > 0 ? $" (nắn {traced.Adjusted} nét hở / lệch / xiên dưới 2 mm)" : string.Empty)
                     + (createdTypes > 0 ? $", tạo {createdTypes} kiểu tường mới" : string.Empty)
                     + $"; xóa {erased} nét / hatch gốc" + (kept > 0 ? $", giữ {kept} nét lạ" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");

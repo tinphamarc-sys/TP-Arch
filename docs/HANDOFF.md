@@ -3,7 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (01/12): sửa chuẩn hóa xref theo ảnh thử + NÉT TIM ẨN** (nhánh `claude/chuan-hoa-xref`, PR #63). Người dùng gửi 5 ảnh (tường lạ chưa chuẩn hóa, cửa sót,
+**Mới nhất (01/12, lượt 2): NẮN NÉT ĐỐI TÁC + NÉT THẤY + 5 việc chung của tường** (nhánh `claude/chuan-hoa-xref`, PR #63). Người dùng gửi 2 ảnh lỗi tường (răng mỏng ở cột 2/B,
+chỗ gãy khúc góc phải) + yêu cầu nắn nét lệch / hở dưới 1 mm, nét tường làm gốc, hatch theo nét, chuẩn hóa nét thấy (hỏi 2 câu → polyline chuẩn + pick mẫu / P pick thêm) + 5 việc
+chung: dim ảo tới mặt vữa, chỉ vẽ lại tường đổi, nhớ vữa đầu khi vẽ, bảng kiểu nhảy đúng kiểu, tường draworder back. Đã code (Core `LineSnap`, `LineFaces`, `SeenLineRules`,
+`WallJoiner` nối thẳng chỉ khi thẳng hàng + góc L theo cặp gần nhất; `WallRenderer.TryKeep` / `SendBack`; lệnh `TPA_XREF_SEEN` / `TPA_SEEN_EDIT` + mini panel Loại nét) +
+AI thử AutoCAD 2021. Chờ thử F 1245–1256. Còn: cửa / sửa hình tường vùng tự do, cửa sổ vẽ nét rời không block, X4 cột + trục.
+
+**01/12 (lượt 1): sửa chuẩn hóa xref theo ảnh thử + NÉT TIM ẨN** (nhánh `claude/chuan-hoa-xref`, PR #63). Người dùng gửi 5 ảnh (tường lạ chưa chuẩn hóa, cửa sót,
 hatch cũ còn) + "xóa nét tim tường ra khỏi tool, chỉ hiện nét mảnh cam đứt khi chọn tường" (hỏi 1 câu → ẩn + bấm vùng). Đã code + AI thử AutoCAD 2021 trên bản chép:
 **tường vùng tự do** (Core `WallFree`, `Wall.Outline` — tường vát / hộp / gờ đúng hình nét gốc), dọn hết hatch + nét gốc (phủ theo hợp các tường), sửa bộ nối góc (tường ngắn,
 chữ T sát đầu tường), cửa sổ giữa hai tường khác dày, xóa nét khung cửa rời; nét tim sang layer `A_Wall_Center` tắt sẵn, chọn tường → tim nét đứt cam, bấm tường + Delete = xóa

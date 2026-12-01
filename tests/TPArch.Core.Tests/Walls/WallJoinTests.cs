@@ -534,5 +534,32 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(EndJoinKind.Stem, stem.Joins.Start!.Kind);
             Assert.Equal(0, Range(edge, 100).From, 6);
         }
+
+        [Theory]
+        [InlineData("a", "b", "c")]
+        [InlineData("c", "b", "a")]
+        public void Jogged_Wall_At_A_Partition_Is_Corner_Plus_Tee_With_No_Gap(string upperId, string partitionId, string lowerId)
+        {
+            // Ảnh 01/12: tường 200 đối tác vẽ GÃY KHÚC lệch 100 ngay chỗ vách 100 chạm vào. Trên: x 100..300 từ tim vách (y 50) lên; vách y 0..100 từ trái tới tim tường
+            // trên (x 200); dưới: x 0..200 tới tim vách. Trước: hai đoạn 200 "nối thẳng" lệch tim → hở hai mẩu 50 × 100. Giờ: trên + vách = góc L, dưới = chân chữ T vào vách.
+            Wall upper = Line(upperId, 200, 50, 200, 1400, 200);
+            Wall partition = Line(partitionId, -3000, 50, 200, 50, 100);
+            Wall lower = Line(lowerId, 100, -800, 100, 50, 200);
+
+            WallJoinResult result = Join(upper, partition, lower);
+
+            Assert.Equal(0, result.Butts);
+            Assert.Equal(1, result.Corners);
+            List<WallRegion> regions = WallRegions.Build(new[] { upper, partition, lower }.Select(w => WallRegions.PieceOf(w, WallGeometry.Compute(w))));
+            WallRegion region = Assert.Single(regions);
+            Assert.Single(region.Loops); // không lỗ (hai thân chồng nhau)
+            // Phủ kín hình đối tác: vách y 0..100 tới x 300, tường trên x 100..300 từ y 0, tường dưới x 0..200 tới y 0.
+            foreach (Vector2 p in new[] { P(150, 75), P(250, 25), P(250, 75), P(50, -10), P(150, -10), P(-100, 50) })
+            {
+                Assert.True(PolygonClip.Contains(region.Outer.Points, p), $"hở tại {p}");
+            }
+
+            Assert.Equal((3300 * 100) + (200 * 1300) + (200 * 800), Math.Abs(Polyline2.SignedArea(region.Outer.Points)), 0);
+        }
     }
 }

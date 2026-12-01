@@ -12,6 +12,8 @@ namespace TPArch.Module.Walls
         public const string Around = TPArch.Core.Abstractions.TpaCommandNames.WallAround;         // Polyline kín (mặt trong phòng) → tường bao PHÍA NGOÀI (Triển khai phòng TK1)
         public const string FromPartnerLines = TPArch.Core.Abstractions.TpaCommandNames.XrefWalls; // Tường chuẩn từ nét rời của mặt bằng đối tác / xref (pick nét + hatch mẫu — spec project/xref-normalize.md X2)
         public const string FromPartnerDoors = TPArch.Core.Abstractions.TpaCommandNames.XrefDoors; // Cửa tool từ block cửa đối tác (pick block mẫu — spec project/xref-normalize.md X3)
+        public const string FromPartnerSeen = TPArch.Core.Abstractions.TpaCommandNames.XrefSeen; // Nét thấy chuẩn từ nét đối tác (pick mẫu + P pick thêm — chốt 01/12)
+        public const string SeenEdit = "TPA_SEEN_EDIT";         // Mini panel nét thấy: đổi loại nét của nét đang chọn (chốt 01/12)
         public const string Draw = "TPA_WALL_DRAW";             // Vẽ tường (P1)
         public const string Edit = "TPA_WALL_EDIT";             // Chọn tường sửa (P1)
         public const string Update = "TPA_WALL_UPDATE";         // Cập nhật tường (lưu) (P1)

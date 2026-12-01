@@ -71,7 +71,9 @@ namespace TPArch.Module.Walls.Commands
                             List<WallVertex> tentative = WithNext(path, cursor, through, straight: !arcMode);
                             if (tentative.Count >= 2)
                             {
-                                DrawTentative(e.Context.DrawContext, template.CreateWall(tentative, false, settings));
+                                Wall preview = template.CreateWall(tentative, false, settings);
+                                WallsRuntime.Draw.ApplyEnds(preview); // hình tạm đúng vữa đầu đã chọn
+                                DrawTentative(e.Context.DrawContext, preview);
                             }
 
                             // Dim tạm của đoạn đang vẽ (tới tường bên cạnh + dài) chạy theo con trỏ — Tab gõ số vào đó (góp ý 29/10, như Revit).
@@ -251,6 +253,7 @@ namespace TPArch.Module.Walls.Commands
                 }
 
                 Wall wall = template.CreateWall(path, closed, settings);
+                WallsRuntime.Draw.ApplyEnds(wall); // vữa đầu / cuối như lần trước (nhớ trên máy, 01/12)
                 var renderer = Render(doc.Database, settings, r => r.Create(wall));
                 WallQuantities q = WallQuantities.Compute(wall);
                 ed.WriteMessage(

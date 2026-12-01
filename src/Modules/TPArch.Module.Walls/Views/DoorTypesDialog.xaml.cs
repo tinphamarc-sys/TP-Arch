@@ -17,6 +17,15 @@ namespace TPArch.Module.Walls.Views
             DataContext = viewModel;
         }
 
+        /// <summary>Kiểu đang chọn (kiểu của đối tượng vừa bấm trên mini panel) luôn hiện trong danh sách, không phải cuộn tìm.</summary>
+        private void OnListLoaded(object sender, RoutedEventArgs e)
+        {
+            if (TypeList.SelectedItem != null)
+            {
+                TypeList.ScrollIntoView(TypeList.SelectedItem);
+            }
+        }
+
         public List<DoorType>? Result { get; private set; }
 
         /// <summary>Mở bảng "Thông tin cửa" (dùng lại của lúc đặt cửa) cho kiểu đang chọn.</summary>

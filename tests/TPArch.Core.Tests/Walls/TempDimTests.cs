@@ -10,8 +10,11 @@ namespace TPArch.Core.Tests.Walls
     public class TempDimTests
     {
         private static Wall Line(double x0, double y0, double x1, double y1, double thickness = 200) =>
-            new WallTemplate { Thickness = thickness, Justification = WallJustification.Center }
+            new WallTemplate { Thickness = thickness, Justification = WallJustification.Center, Finishes = Bare() }
                 .CreateWall(new[] { P(x0, y0), P(x1, y1) }, false, NewSettings());
+
+        /// <summary>Không trát: các test dưới đo giữa MẶT LÕI (có trát → mặt lớp vữa, test riêng).</summary>
+        private static WallFinishes Bare() => new WallFinishes { Left = WallFinish.None(), Right = WallFinish.None(), Top = WallFinish.None(), Bottom = WallFinish.None() };
 
         [Fact]
         public void WallDims_Nearest_Parallel_Each_Side()
@@ -32,6 +35,33 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(2800, dims[1].Value, 6);
             Assert.Equal(3100, dims[0].From.Y, 6);
             Assert.Equal(6900, dims[0].To.Y, 6);
+        }
+
+        [Fact]
+        public void WallDims_Measure_Between_Plaster_Faces_When_Walls_Have_Plaster()
+        {
+            // Người dùng 01/12: "dim ảo giữa các tường … khoảng cách giữa các lớp vữa nếu là tường có lớp vữa". Tường chọn trát hai mặt 15, tường dưới vẽ NGƯỢC chiều
+            // (mặt trên của nó là mặt PHẢI theo chiều vẽ) trát phải 20, trái không trát; tường trên không trát.
+            Wall selected = Line(0, 3000, 6000, 3000);
+            selected.Finishes.Left = new WallFinish(FinishType.Inner, 15, true, 0);
+            selected.Finishes.Right = new WallFinish(FinishType.Inner, 15, true, 0);
+            Wall below = Line(6000, 0, 0, 0);
+            below.Finishes.Right = new WallFinish(FinishType.Inner, 20, true, 0);
+            below.Finishes.Left = WallFinish.None();
+            Wall above = Line(0, 7000, 6000, 7000);
+            above.Finishes.Left = WallFinish.None();
+            above.Finishes.Right = WallFinish.None();
+
+            List<TempDim> dims = TempDimRules.WallDims(selected, new[] { below, above });
+
+            Assert.Equal(2, dims.Count);
+            Assert.Equal(3785, dims[0].Value, 6); // trên: 4000 − 100 − 15 (vữa tường chọn) − 100 (tường trên không trát)
+            Assert.Equal(2765, dims[1].Value, 6); // dưới: 3000 − 100 − 15 − 100 − 20 (vữa mặt trên tường dưới)
+            Assert.Equal(3115, dims[0].From.Y, 6);
+            Assert.Equal(120, dims[1].To.Y, 6);
+
+            Vector2 delta = TempDimRules.WallMoveFor(dims[1], 2865); // gõ số trên dim mặt vữa → dời đúng 100
+            Assert.Equal(100, delta.Y, 6);
         }
 
         [Fact]
@@ -144,7 +174,7 @@ namespace TPArch.Core.Tests.Walls
         public void WallDims_Closed_Room_No_Duplicates_And_No_Touching_Text()
         {
             // Ảnh 07/11 "dính chữ": phòng kín 3800 × 2800 thông thủy — dim đứng và dim ngang cùng ở tâm phòng, số chồng lên nhau; mỗi khoảng còn hiện hai lần.
-            Wall room = new WallTemplate { Thickness = 100, Justification = WallJustification.Center }
+            Wall room = new WallTemplate { Thickness = 100, Justification = WallJustification.Center, Finishes = Bare() }
                 .CreateWall(new[] { P(0, 0), P(3900, 0), P(3900, 2900), P(0, 2900) }, true, NewSettings());
 
             List<TempDim> dims = TempDimRules.WallDims(room, new List<Wall>(), H);
@@ -160,7 +190,7 @@ namespace TPArch.Core.Tests.Walls
         {
             // Chữ U mở lên: cánh trái x = 0 (y 4000 → 0, giữa y = 2000), đáy y = 0, cánh phải x = 6000 NGẮN (y 0 → 2400, giữa y = 1200) + tường ngoài song song
             // từng cánh. Không ưu tiên thẳng hàng thì dim cánh phải nằm ở y = 1200, lệch dim cánh trái.
-            Wall u = new WallTemplate { Thickness = 100, Justification = WallJustification.Center }
+            Wall u = new WallTemplate { Thickness = 100, Justification = WallJustification.Center, Finishes = Bare() }
                 .CreateWall(new[] { P(0, 4000), P(0, 0), P(6000, 0), P(6000, 2400) }, false, NewSettings());
             var others = new List<Wall> { Line(-2000, 0, -2000, 6000, 100), Line(8000, -2000, 8000, 3000, 100) };
 
@@ -188,7 +218,7 @@ namespace TPArch.Core.Tests.Walls
         public void WallDims_Bent_Wall_Has_Dims_Per_Segment_And_Moves_One_Segment()
         {
             // Ảnh 29/10: tường gấp khúc chọn vào không có dim. Chữ L: đoạn dọc x = 0 (y 6000 → 2000), đoạn ngang y = 2000 (x 0 → 5000).
-            Wall bent = new WallTemplate { Thickness = 200, Justification = WallJustification.Center }
+            Wall bent = new WallTemplate { Thickness = 200, Justification = WallJustification.Center, Finishes = Bare() }
                 .CreateWall(new[] { P(0, 6000), P(0, 2000), P(5000, 2000) }, false, NewSettings());
             var others = new List<Wall> { Line(-3000, 0, -3000, 8000), Line(-4000, 0, 6000, 0) };
 

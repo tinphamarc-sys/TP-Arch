@@ -193,7 +193,35 @@ namespace TPArch.Core.Tests.Walls
             }
 
             Assert.Empty(joins.Invalid);
-            Assert.Equal(3, walls.Count(w => w.IsFree)); // mặt tiền vát + hộp trong tường sau + gờ 200 × 100 cạnh cột góc phải
+            Assert.Equal(2, walls.Count(w => w.IsFree)); // mặt tiền vát + hộp trong tường sau (gờ cạnh cột góc phải giờ là hai tường 100 sau khi nắn nét, 01/12)
+            // Nắn nét (01/12, ảnh người dùng): không còn bề dày lẻ do nét xiên / lệch dưới mm (201,388 · 199,838 · 100,56) → mọi tường dày số tròn 5 mm.
+            Assert.All(result.Walls, w => Assert.True(Math.Abs(w.Thickness - (Math.Round(w.Thickness / 5) * 5)) < 1e-6, w.ToString()));
+            Assert.True(result.Adjusted > 0);
+            // Không mẩu mỏng (răng 1,4 × 50 ở cột trục 2/B): không cặp cạnh song song nào của vùng gộp cách nhau dưới 5 mm.
+            foreach (WallRegion region in regions)
+            {
+                foreach (WallRegionLoop loop in region.Loops)
+                {
+                    List<Segment2> edges = Polyline2.Segments(loop.Points, true).Where(e => e.Length > 1).ToList();
+                    for (int i = 0; i < edges.Count; i++)
+                    {
+                        for (int j = i + 1; j < edges.Count; j++)
+                        {
+                            if (Math.Abs(edges[i].Direction.Cross(edges[j].Direction)) > 0.01)
+                            {
+                                continue;
+                            }
+
+                            double gap = Math.Abs((edges[j].Start - edges[i].Start).Dot(edges[i].LeftNormal));
+                            double a = edges[j].Start.Dot(edges[i].Direction) - edges[i].Start.Dot(edges[i].Direction);
+                            double b = edges[j].End.Dot(edges[i].Direction) - edges[i].Start.Dot(edges[i].Direction);
+                            double overlap = Math.Min(edges[i].Length, Math.Max(a, b)) - Math.Max(0, Math.Min(a, b));
+                            Assert.False(gap > 1e-3 && gap < 5 && overlap > 1, $"mẩu mỏng {gap:0.###} × {overlap:0} ở {edges[i].Start}");
+                        }
+                    }
+                }
+            }
+
             // Hở = điểm lưới 10 mm nằm trong hatch đối tác mà ngoài mọi vùng tool (trong biên ngoài, không trong lỗ).
             double uncovered = 0;
             foreach (IReadOnlyList<Vector2> area in areas)
@@ -211,7 +239,7 @@ namespace TPArch.Core.Tests.Walls
                 }
             }
 
-            Assert.True(uncovered < 25000, $"hở {uncovered:0} mm²"); // 2 mẩu 50 × 100 chỗ tường gãy khúc + mẩu hộp kỹ thuật
+            Assert.True(uncovered < 1, $"hở {uncovered:0} mm²");
         }
 
         [Fact]
@@ -234,6 +262,20 @@ namespace TPArch.Core.Tests.Walls
             WallTraceResult result = WallTrace.Trace(faces);
 
             Assert.Single(result.Walls);
+        }
+
+        [Fact]
+        public void A_Skewed_Partner_Face_Is_Erased_Because_It_Was_Snapped_Onto_The_Wall()
+        {
+            // Thử AutoCAD 01/12: mặt trong tường sau xiên 2,8 mm / 6,6 m — tường tool dày đúng 200 nhưng nét gốc còn lại (đầu xa lệch quá dung sai so với tường đã nắn).
+            var faces = new List<Segment2> { S(0, 200, 6600, 200), S(0, 0, 6600, -2.776), S(0, 0, 0, 200), S(6600, -2.776, 6600, 200) };
+
+            WallTraceResult result = WallTrace.Trace(faces);
+
+            TracedWall wall = Assert.Single(result.Walls);
+            Assert.Equal(200, wall.Thickness, 6);
+            Assert.False(WallTrace.Covered(result.Walls, faces[1]));
+            Assert.True(WallTrace.Covered(result.Walls, result.Snapped(faces[1])));
         }
 
         [Fact]

@@ -182,6 +182,17 @@ namespace TPArch.Module.Walls.Services
                         WallsRuntime.Panel.Hide();
                     }
 
+                    // Nét thấy chuẩn hóa từ đối tác (01/12): chọn toàn nét thấy → mini panel Loại nét.
+                    List<long> seen = SelectedSeen(doc, out string seenKind);
+                    if (seen.Count > 0)
+                    {
+                        WallsRuntime.SeenPanel?.ShowEdit(doc, seen, seenKind);
+                    }
+                    else if (WallsRuntime.SeenPanel?.IsEditing == true)
+                    {
+                        WallsRuntime.SeenPanel.Hide();
+                    }
+
                     return;
                 }
 
@@ -311,6 +322,41 @@ namespace TPArch.Module.Walls.Services
         /// chỉ lấy tường. Bấm vùng gộp / hatch / nét trát (tường nét rời, ADR-0021) → tường gần con trỏ <paramref name="cursor"/> nhất; handle = nét tim. Chọn đúng MỘT đối tượng
         /// vùng → <paramref name="regionPick"/> = handle của nó (Delete lúc này xóa tường đó).
         /// </summary>
+        /// <summary>Mọi đối tượng đang chọn là nét thấy tool (<see cref="SeenLines"/>) → handle + loại của nét đầu; không thì rỗng.</summary>
+        private static List<long> SelectedSeen(Document doc, out string kind)
+        {
+            kind = SeenLineKinds.Seen;
+            var result = new List<long>();
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > MaxObjects)
+            {
+                return result;
+            }
+
+            RXClass curveClass = RXObject.GetClass(typeof(Curve));
+            using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (ObjectId id in selection.Value.GetObjectIds())
+                {
+                    string? one = id.ObjectClass.IsDerivedFrom(curveClass) ? SeenLines.KindOf(tr.GetObject(id, OpenMode.ForRead)) : null;
+                    if (one is null)
+                    {
+                        result.Clear();
+                        return result;
+                    }
+
+                    if (result.Count == 0)
+                    {
+                        kind = one;
+                    }
+
+                    result.Add(id.Handle.Value);
+                }
+            }
+
+            return result;
+        }
+
         private static List<(long Handle, Wall Wall)> SelectedWalls(Document doc, Point3d? cursor, out string? openingId, out HashSet<long>? regionPick)
         {
             openingId = null;

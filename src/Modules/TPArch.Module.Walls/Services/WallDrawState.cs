@@ -13,11 +13,15 @@ namespace TPArch.Module.Walls.Services
         private const string AxisOffsetKey = "walls.draw.axisOffset";
         private const string ManualHeightKey = "walls.draw.manualHeight";
         private const string HeightValueKey = "walls.draw.heightValue";
+        private const string StartCoatKey = "walls.draw.startCoat";
+        private const string EndCoatKey = "walls.draw.endCoat";
 
         private string _justification = Normalize(ToolState.GetString(JustificationKey, WallJustification.Left));
         private double _axisOffset = ToolState.GetNumber(AxisOffsetKey, 0);
         private bool _manualHeight = ToolState.GetFlag(ManualHeightKey, false);
         private double _manualHeightValue = ToolState.GetNumber(HeightValueKey, 3200);
+        private bool _startCoat = ToolState.GetFlag(StartCoatKey, true);
+        private bool _endCoat = ToolState.GetFlag(EndCoatKey, true);
 
         public string Justification
         {
@@ -57,6 +61,76 @@ namespace TPArch.Module.Walls.Services
             {
                 _manualHeightValue = value;
                 ToolState.SetNumber(HeightValueKey, value);
+            }
+        }
+
+        /// <summary>
+        /// Vữa bọc đầu tường ở điểm ĐẦU / CUỐI đường vẽ của tường sắp vẽ — nhớ trên máy (người dùng 01/12: "tắt vữa đầu tường thì vẽ tường khác vẫn tắt"). Đổi trên mini
+        /// panel lúc vẽ hoặc lúc sửa một tường (bước trước) đều ghi vào đây.
+        /// </summary>
+        public bool StartCoat
+        {
+            get => _startCoat;
+            set
+            {
+                _startCoat = value;
+                ToolState.SetFlag(StartCoatKey, value);
+            }
+        }
+
+        public bool EndCoat
+        {
+            get => _endCoat;
+            set
+            {
+                _endCoat = value;
+                ToolState.SetFlag(EndCoatKey, value);
+            }
+        }
+
+        /// <summary>Đưa lựa chọn vữa đầu vào tường vừa tạo (tường kín không có đầu).</summary>
+        public void ApplyEnds(Wall wall)
+        {
+            if (wall is null || wall.Closed)
+            {
+                return;
+            }
+
+            wall.NoStartCoat = !StartCoat;
+            wall.NoEndCoat = !EndCoat;
+        }
+
+        /// <summary>Sửa vữa đầu của một tường trên mini panel (đầu thấp / cao theo màn hình) → nhớ theo đầu / cuối đường vẽ của tường đó cho lần vẽ sau.</summary>
+        public void RememberEnds(Wall wall, bool? low, bool? high)
+        {
+            if (wall is null || wall.Closed)
+            {
+                return;
+            }
+
+            bool startIsLow = WallEnds.StartIsLow(wall);
+            if (low.HasValue)
+            {
+                if (startIsLow)
+                {
+                    StartCoat = low.Value;
+                }
+                else
+                {
+                    EndCoat = low.Value;
+                }
+            }
+
+            if (high.HasValue)
+            {
+                if (startIsLow)
+                {
+                    EndCoat = high.Value;
+                }
+                else
+                {
+                    StartCoat = high.Value;
+                }
             }
         }
 
