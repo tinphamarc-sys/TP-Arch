@@ -188,6 +188,23 @@ namespace TPArch.Core.Walls
             return type;
         }
 
+        /// <summary>
+        /// Kiểu cho tường vùng tự do (bề dày thay đổi — <see cref="WallFree"/>): kiểu KHÔNG trát có sẵn gần bề dày trung bình nhất (không tạo kiểu lẻ cho từng tường vát); bảng kiểu
+        /// trống → tạo theo bề dày làm tròn 10 mm.
+        /// </summary>
+        public static WallType ForFree(List<WallType> types, double meanThickness, out bool created)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            created = false;
+            WallType? near = types.Where(t => Coat(t.Finishes?.Left) + Coat(t.Finishes?.Right) <= 0).OrderBy(t => Math.Abs(TotalThickness(t) - meanThickness)).FirstOrDefault()
+                ?? types.OrderBy(t => Math.Abs(TotalThickness(t) - meanThickness)).FirstOrDefault();
+            return near ?? ForThickness(types, Math.Max(10, Math.Round(meanThickness / 10) * 10), out created);
+        }
+
         /// <summary>Kiểu mới (Id mới) chép từ <paramref name="source"/> với mã chưa trùng.</summary>
         public static WallType Duplicate(IEnumerable<WallType> types, WallType source)
         {

@@ -254,6 +254,11 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `WallRegionBatch.Decide`; không hiểu → `WallRenderer.Keep` (giữ hình). ERASE / COPY vùng → `TouchLevel`.
 - W4b: `Services/WallRegionPartner.cs` — `WallRegionPartnerSource` (`IPartnerChangeSource`: dòng tường có `Payload` = `WallRegionPatch`, dòng `BimKinds.WallRegion`),
   `WallRegionPartnerApplier`; `WallPartnerApplier.ApplyRegionPatch` (Merge → vẽ lại → `WallCommands.JoinChanges` tự trim cùng không gian).
+- Nét tim ẩn (01/12, ADR-0021 bổ sung): carrier trên layer `LayerIds.WallCenter` (`A_Wall_Center`, `WallRenderer.CenterLayer` — tạo lần đầu thì tắt + chuyển nét tim
+  cũ khỏi A_Grid). Chọn tường → `WallAxisGlow` (tim nét đứt cam, hình tạm; xóa khi bỏ chọn / bắt đầu lệnh). Bấm MỘT vùng + ERASE → `WallSelectionWatcher` nhớ tường lúc
+  ERASE bắt đầu (`TakePendingErase`) → đầu `Sync` xóa nét tim đó (so Database bằng `UnmanagedObject` — ReferenceEquals trên wrapper AutoCAD KHÔNG tin được).
+- Tường vùng tự do (`Wall.IsFree`, Core `WallFree`): renderer vẽ như tường thường (WallGeometry nhánh riêng); không phải ứng viên đặt cửa (`WallCandidate.Collect` bỏ qua);
+  lệnh theo đường vẽ báo `WallFree.NotEditable`.
 - W5a: sửa đỉnh nét tim (grip / PEDIT) → `OpeningRefScanner.AxisEdit` (Cad `WallEntities.VertexEdit`, Core `WallAxisEdits`), bước 0b của TPA_OPENING_SYNC; dòng nét tim ở
   `WallRegionPartnerSource`. W5b: lớp trát = vùng kín không hatch — `WallRenderer.RebuildRegions` vẽ `WallRegions.BuildFinishes` (Core `PolygonBoolean`) trước lõi; đọc lại
   `WallRegionApply.ApplyFinish`; đồng bộ / quét đối tác hai lượt (lõi rồi trát).

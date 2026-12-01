@@ -11,6 +11,8 @@ namespace TPArch.Core.Tests.Walls
 {
     public class WallTraceTests
     {
+        private static Vector2 P(double x, double y) => new Vector2(x, y);
+
         private static Segment2 S(double x0, double y0, double x1, double y1) => new Segment2(new Vector2(x0, y0), new Vector2(x1, y1));
 
         private static List<Segment2> Rect(double x0, double y0, double x1, double y1) =>
@@ -142,6 +144,106 @@ namespace TPArch.Core.Tests.Walls
             Assert.NotEmpty(result.RegionAreas[facade]); // biết hatch nào sinh ra vùng → giữ hatch đó
             // Vách dày 100 x 115249.24..115349.24 từ y 112099.907 lên tường sau.
             Assert.Contains(result.Walls, w => Math.Abs(w.Thickness - 100) < 0.01 && Math.Abs(w.Start.X - 115299.24) < 0.01);
+        }
+
+        [Fact]
+        public void Real_Partner_Plan_Becomes_Tool_Walls_That_Cover_The_Partner_Hatch()
+        {
+            // Cả đường X2 như lệnh (dò → tường + tường vùng tự do → nối góc → vùng gộp) trên file thật: vùng tool phủ hatch tường đối tác, chỉ hở vài mẩu ở chỗ tường
+            // đối tác vẽ gãy khúc (thử 01/12: trước đó mặt tiền vát + góc L tường ngắn + đầu tường biên bị cụt bỏ trống ~3,6 m²). TPA_TRACE_PIPE = file → ghi ra để vẽ xem.
+            List<Segment2> faces = SampleFaces.Select(f => S(f[0], f[1], f[2], f[3])).ToList();
+            List<Vector2> doors = SampleDoors.Select(d => new Vector2(d[0], d[1])).ToList();
+            List<IReadOnlyList<Vector2>> areas = SampleAreas.Select(a => (IReadOnlyList<Vector2>)Enumerable.Range(0, a.Length / 2).Select(i => new Vector2(a[2 * i], a[(2 * i) + 1])).ToList()).ToList();
+            WallTraceResult result = WallTrace.Trace(faces, doors, areas);
+            WallTemplate Template(double thickness) => new WallTemplate
+            {
+                Thickness = thickness, Justification = WallJustification.Center, ManualHeight = true, ManualHeightValue = 3200, Finishes = new WallFinishes(),
+            };
+            List<Wall> walls = result.Walls.Select(w => Template(w.Thickness).CreateWall(new[] { w.Start, w.End }, false, WallTestData.NewSettings())).ToList();
+            foreach (List<Vector2> region in result.Regions)
+            {
+                Wall free = Template(200).CreateWall(new[] { region[0], region[1] }, false, WallTestData.NewSettings());
+                WallFree.Apply(free, region);
+                walls.Add(free);
+            }
+
+            string? order = Environment.GetEnvironmentVariable("TPA_TRACE_SEED");
+            for (int i = 0; i < walls.Count; i++)
+            {
+                walls[i].Id = (order == "rev" ? walls.Count - i : i).ToString("000", CultureInfo.InvariantCulture); // mã cố định: tường cùng dày chọn tường chính theo mã
+            }
+
+            WallJoinResult joins = WallJoiner.Compute(walls);
+            foreach (Wall wall in walls)
+            {
+                wall.Joins = joins.Joins.TryGetValue(wall.Id, out WallJoins? j) ? j : new WallJoins();
+            }
+
+            List<WallRegion> regions = WallRegions.Build(walls.Select(w => WallRegions.PieceOf(w, WallGeometry.Compute(w))));
+            string? dump = Environment.GetEnvironmentVariable("TPA_TRACE_PIPE");
+            if (!string.IsNullOrEmpty(dump))
+            {
+                string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+                string Loop(IEnumerable<Vector2> points) => string.Join(";", points.Select(p => F(p.X) + " " + F(p.Y)));
+                File.WriteAllLines(dump!, faces.Select(f => "F," + Loop(new[] { f.Start, f.End }))
+                    .Concat(areas.Select(a => "A," + Loop(a)))
+                    .Concat(result.Walls.Select(w => "W," + Loop(new[] { w.Start, w.End }) + "," + F(w.Thickness)))
+                    .Concat(regions.SelectMany(r => r.Loops.Select(l => "G," + Loop(l.Points))))
+                    .Concat(result.Regions.Select(r => "R," + Loop(r))));
+            }
+
+            Assert.Empty(joins.Invalid);
+            Assert.Equal(3, walls.Count(w => w.IsFree)); // mặt tiền vát + hộp trong tường sau + gờ 200 × 100 cạnh cột góc phải
+            // Hở = điểm lưới 10 mm nằm trong hatch đối tác mà ngoài mọi vùng tool (trong biên ngoài, không trong lỗ).
+            double uncovered = 0;
+            foreach (IReadOnlyList<Vector2> area in areas)
+            {
+                for (double x = area.Min(p => p.X) + 5; x < area.Max(p => p.X); x += 10)
+                {
+                    for (double y = area.Min(p => p.Y) + 5; y < area.Max(p => p.Y); y += 10)
+                    {
+                        var p = new Vector2(x, y);
+                        if (PolygonClip.Contains(area, p) && !regions.Any(r => PolygonClip.Contains(r.Outer.Points, p) && !r.Loops.Skip(1).Any(h => PolygonClip.Contains(h.Points, p))))
+                        {
+                            uncovered += 100;
+                        }
+                    }
+                }
+            }
+
+            Assert.True(uncovered < 25000, $"hở {uncovered:0} mm²"); // 2 mẩu 50 × 100 chỗ tường gãy khúc + mẩu hộp kỹ thuật
+        }
+
+        [Fact]
+        public void A_Long_Face_Running_Along_Several_Walls_Counts_As_Covered()
+        {
+            var walls = new List<TracedWall> { new TracedWall(P(0, 100), P(3000, 100), 200), new TracedWall(P(3000, 150), P(6000, 150), 100) };
+            var region = new List<Vector2> { P(6000, 0), P(8000, 0), P(8000, 200), P(6000, 200) };
+
+            Assert.True(WallTrace.Covered(walls, S(0, 200, 6000, 200))); // mặt ngoài liền hai tường
+            Assert.False(WallTrace.Covered(walls, S(0, 200, 7000, 200))); // chạy ra ngoài
+            Assert.True(WallTrace.Covered(walls, new[] { region }, S(0, 200, 8000, 200), 2)); // tiếp qua vùng tự do
+        }
+
+        [Fact]
+        public void Slightly_Skewed_Face_Lines_Give_One_Wall_Not_Two_Stacked()
+        {
+            // Mặt trong xiên 1,1 mm trên 5100 mm (file thật): hai dải đo ở hai trung điểm lệch bề dày 1,2 mm → trước ra hai tường chồng nhau.
+            var faces = new List<Segment2> { S(0, 0, 5100, 0), S(0, 100, 5100, 101.12), S(0, 0, 0, 100), S(5100, 0, 5100, 101.12) };
+
+            WallTraceResult result = WallTrace.Trace(faces);
+
+            Assert.Single(result.Walls);
+        }
+
+        [Fact]
+        public void A_Strip_Half_Outside_The_Wall_Hatch_Is_Not_A_Wall()
+        {
+            // Nét mặt tường y = 0 ghép với nét gờ y = 200 nhưng hatch tường chỉ phủ y 100..200 (file thật 01/12: gờ bên cạnh tường).
+            var faces = new List<Segment2> { S(0, 0, 1000, 0), S(0, 200, 1000, 200) };
+            var area = new List<Vector2> { P(0, 100), P(1000, 100), P(1000, 200), P(0, 200) };
+
+            Assert.Empty(WallTrace.Trace(faces, null, new[] { area }).Walls);
         }
 
         // Dữ liệu thật: file ABC_MB_T1_XREF.dwg (người dùng 30/11), layer tường DPG_A_TƯỜNG — LINE + cạnh polyline.

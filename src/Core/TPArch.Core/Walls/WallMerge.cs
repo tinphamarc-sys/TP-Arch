@@ -61,6 +61,11 @@ namespace TPArch.Core.Walls
                 return WallEditResult.Fail("Tường kín không gộp được — tách ra trước (✂ Tách tường).");
             }
 
+            if (first.IsFree || second.IsFree)
+            {
+                return WallEditResult.Fail(WallFree.NotEditable);
+            }
+
             if (first.Id == second.Id)
             {
                 return WallEditResult.Fail("Hai lần chọn cùng một tường.");

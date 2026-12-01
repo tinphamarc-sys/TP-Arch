@@ -573,6 +573,13 @@ namespace TPArch.Core.Project
                 return result;
             }
 
+            if (wall.IsFree)
+            {
+                // Tường vùng tự do: một khối đáy = đường bao → mặt cắt cắt đúng bề dày tại chỗ cắt (spec xref-normalize câu 12).
+                result.Add(new SectionSolid(SolidKinds.Wall, WallFree.Points(wall), wall.BaseElevation, wall.BaseElevation + wall.Height).From(SolidKinds.Wall, wall.Id));
+                return result;
+            }
+
             List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
             if (path.Count < 2)
             {

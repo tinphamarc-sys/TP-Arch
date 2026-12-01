@@ -62,9 +62,12 @@ namespace TPArch.Module.Walls.Commands
                     if (XrefDoors.Locate(wallData, door.Shapes) is null && XrefDoors.BridgeGap(wallData, door.Shapes) is (int kept, int removed, Wall merged))
                     {
                         wallData[kept] = merged;
-                        wallData[removed] = new Wall();
-                        removedWalls.Add(removed);
                         changedWalls.Add(kept);
+                        if (removed >= 0)
+                        {
+                            wallData[removed] = new Wall();
+                            removedWalls.Add(removed); // cùng kiểu → gộp; khác bề dày → chỉ kéo tường chứa cửa (Removed = −1)
+                        }
                     }
                 }
 
@@ -129,7 +132,7 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                int createdTypes = 0;
+                int createdTypes = 0, loose = 0;
                 var codes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
                 WallRenderer renderer = Render(db, settings, r =>
                 {
@@ -163,6 +166,33 @@ namespace TPArch.Module.Walls.Commands
                         r.Update((Entity)tr.GetObject(item.Id, OpenMode.ForWrite, false, true), item.Wall);
                     }
 
+                    // Nét rời trên layer cửa của đối tác (khung / kính cửa sổ ngoài block) nằm trọn trong ô cửa vừa đặt → xóa (đã thành cửa tool).
+                    var doorLayers = new HashSet<string>(placed.Select(p => ((Entity)tr.GetObject(p.Door.Id, OpenMode.ForRead, true)).Layer), StringComparer.OrdinalIgnoreCase);
+                    var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+                    var frames = new List<ObjectId>();
+                    foreach (ObjectId id in model)
+                    {
+                        if (!(tr.GetObject(id, OpenMode.ForRead) is Curve curve) || !(curve is Line || curve is Polyline) || !doorLayers.Contains(curve.Layer)
+                            || WallSelection.IsToolEntity(tr, curve))
+                        {
+                            continue;
+                        }
+
+                        List<Vector2> points = curve is Line line
+                            ? new List<Vector2> { line.StartPoint.ToVector2(), line.EndPoint.ToVector2() }
+                            : Enumerable.Range(0, ((Polyline)curve).NumberOfVertices).Select(i => ((Polyline)curve).GetPoint2dAt(i).ToVector2()).ToList();
+                        if (placed.Any(p => XrefDoors.InsideOpening(wallData[p.Place.Wall], p.Place, points)))
+                        {
+                            frames.Add(id);
+                        }
+                    }
+
+                    foreach (ObjectId id in frames)
+                    {
+                        tr.GetObject(id, OpenMode.ForWrite).Erase();
+                        loose++;
+                    }
+
                     DoorTypeStore.Write(tr, db, types);
                     EnvelopeStore.WriteNamed(tr, db, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(normalize));
                 });
@@ -180,6 +210,7 @@ namespace TPArch.Module.Walls.Commands
                 string text = $"đã đặt {placed.Count} cửa ({string.Join(", ", codes)})"
                     + (createdTypes > 0 ? $", tạo {createdTypes} kiểu cửa mới" : string.Empty)
                     + (removedWalls.Count > 0 ? $", nối {removedWalls.Count} khe tường" : string.Empty)
+                    + (loose > 0 ? $", xóa {loose} nét khung cửa rời" : string.Empty)
                     + (missed.Count > 0 ? $"; {missed.Count} block không nằm trên tường — giữ" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.doors");

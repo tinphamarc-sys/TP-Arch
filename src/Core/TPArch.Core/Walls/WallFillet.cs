@@ -107,6 +107,11 @@ namespace TPArch.Core.Walls
                 throw new ArgumentNullException(nameof(b));
             }
 
+            if (a.IsFree || b.IsFree)
+            {
+                return WallFilletResult.Fail(WallFree.NotEditable);
+            }
+
             if (size < 0)
             {
                 return WallFilletResult.Fail(chamfer ? "Khoảng vát không được âm." : "Bán kính không được âm.");
@@ -330,6 +335,11 @@ namespace TPArch.Core.Walls
         /// </summary>
         public static WallFilletResult Fill(Wall a, Vector2 pickA, Wall b, Vector2 pickB, double size, bool chamfer)
         {
+            if (a.IsFree || b.IsFree)
+            {
+                return WallFilletResult.Fail(WallFree.NotEditable);
+            }
+
             if (!(LocateFill(a, pickA, b, pickB) is FillCorner at))
             {
                 return WallFilletResult.Fail("Hai tường chưa nối chữ T / L với nhau.");

@@ -83,6 +83,12 @@ namespace TPArch.Core.Walls
             }
 
             var result = new WallAxisEditResult();
+            if (wall.IsFree)
+            {
+                result.Reason = WallFree.NotEditable;
+                return result;
+            }
+
             List<BulgePoint> now = Clean(current, closed);
             if (now.Count < 2)
             {

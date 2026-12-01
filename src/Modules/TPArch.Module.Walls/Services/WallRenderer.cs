@@ -87,7 +87,7 @@ namespace TPArch.Module.Walls.Services
             var space = (BlockTableRecord)_tr.GetObject(owner, OpenMode.ForWrite);
             Polyline carrier = EntityFactory.CreateArcPolyline(shape.Axis, wall.Closed);
             carrier.SetDatabaseDefaults(_db);
-            carrier.LayerId = Layer(LayerIds.WallAxis);
+            carrier.LayerId = CenterLayer();
             ObjectId id = _tr.AppendTo(space, carrier);
             carrier.SetByLayer();
             wall.OpeningRefs.Clear();
@@ -132,7 +132,7 @@ namespace TPArch.Module.Walls.Services
             }
             WallShape shape = Compute(wall, polyline.OwnerId);
             SetGeometry(polyline, shape.Axis, wall.Closed);
-            polyline.LayerId = Layer(LayerIds.WallAxis);
+            polyline.LayerId = CenterLayer();
             EraseOpenings(polyline.Handle.Value, wall);
             RenderOpenings(polyline.OwnerId, polyline.Handle.Value, wall, shape);
             WriteCarrier(polyline, wall, shape);
@@ -870,6 +870,43 @@ namespace TPArch.Module.Walls.Services
         }
 
         private List<DoorType> DoorTypes() => _doorTypes ??= DoorTypeStore.Read(_tr, _db, _settings, out _);
+
+        /// <summary>
+        /// Layer nét tim (vật mang dữ liệu, <see cref="LayerIds.WallCenter"/>): tạo lần đầu thì TẮT sẵn (không hiện / không in — tim chỉ hiện nét cam đứt khi chọn tường, người
+        /// dùng chốt 01/12) và chuyển mọi nét tim cũ của bản vẽ (trên layer lưới trục) sang — một lần. Người dùng / đối tác tự bật layer thì tool giữ (không tắt lại).
+        /// </summary>
+        private ObjectId CenterLayer()
+        {
+            if (_layers.TryGetValue(LayerIds.WallCenter, out ObjectId layerId))
+            {
+                return layerId;
+            }
+
+            LayerDefinition definition = _settings.FindLayer(LayerIds.WallCenter) ?? LayerIds.WallCenterFallback;
+            var table = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
+            bool existed = table.Has(definition.Layer);
+            layerId = SymbolTables.EnsureLayer(_tr, _db, definition);
+            _layers[LayerIds.WallCenter] = layerId;
+            if (!existed)
+            {
+                var layer = (LayerTableRecord)_tr.GetObject(layerId, OpenMode.ForWrite);
+                layer.IsOff = true;
+                foreach (WallItem item in WallSelection.All(_tr, _db, new List<string>()))
+                {
+                    if (_tr.GetObject(item.Id, OpenMode.ForRead) is Polyline old && old.LayerId != layerId)
+                    {
+                        if (!old.IsWriteEnabled)
+                        {
+                            old.UpgradeOpen(); // nét tim đang vẽ lại đã mở ghi sẵn
+                        }
+
+                        old.LayerId = layerId;
+                    }
+                }
+            }
+
+            return layerId;
+        }
 
         private ObjectId Layer(string id)
         {

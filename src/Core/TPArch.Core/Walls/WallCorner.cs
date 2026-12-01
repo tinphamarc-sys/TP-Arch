@@ -50,6 +50,11 @@ namespace TPArch.Core.Walls
                 throw new ArgumentNullException(nameof(wall));
             }
 
+            if (wall.IsFree)
+            {
+                return WallEditResult.Fail(WallFree.NotEditable);
+            }
+
             if (size < 0 || (chamfer && size <= Tolerance.Length))
             {
                 return WallEditResult.Fail(chamfer ? "Khoảng vát phải lớn hơn 0." : "Bán kính không được âm.");

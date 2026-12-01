@@ -159,9 +159,9 @@ namespace TPArch.Core.Project
             {
                 Wall wall = walls[w];
                 List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
-                if (path.Count < 2 || wall.Thickness <= 0)
+                if (path.Count < 2 || wall.Thickness <= 0 || wall.IsFree)
                 {
-                    continue;
+                    continue; // tường vùng tự do: chưa đặt cửa (ghi plan)
                 }
 
                 var frame = new WallPathFrame(path, wall.Closed);
@@ -249,9 +249,10 @@ namespace TPArch.Core.Project
         }
 
         /// <summary>
-        /// Block cửa nằm trong KHE giữa hai tường thẳng hàng (bước Tường không nối qua khe — vd. điểm chèn block cách xa hình cửa): hai tường thẳng, cùng kiểu / dày / tầng, cùng tim
-        /// (lệch ≤ 2 mm), khe 200–3500 chứa ≥ 2 điểm nét cửa trong bề dày → kéo đầu tường thứ nhất tới tường kia rồi gộp (<see cref="WallMerge.Merge"/> — giữ cửa đã có). Trả chỉ số
-        /// tường giữ (mang tường đã gộp) + tường bị gộp (xóa); không có → null.
+        /// Block cửa nằm trong KHE giữa hai tường thẳng hàng (bước Tường không nối qua khe — vd. điểm chèn block cách xa hình cửa): hai tường thẳng song song, khe 200–3500 chứa ≥ 2
+        /// điểm nét cửa trong bề dày tường thứ nhất. Cùng kiểu / dày / tầng, cùng tim (lệch ≤ 2 mm) → kéo đầu tường thứ nhất tới tường kia rồi gộp (<see cref="WallMerge.Merge"/> —
+        /// giữ cửa đã có); khác bề dày / tim nhưng hai dải chồng nhau (tường 200 dưới cửa sổ, hai vách 100 trên — thử file thật 01/12) → chỉ kéo tường thứ nhất tới đầu tường kia,
+        /// <c>Removed</c> = −1. Trả chỉ số tường giữ (mang tường mới) + tường bị gộp (xóa); không có → null. Tường vùng tự do không nối.
         /// </summary>
         public static (int Kept, int Removed, Wall Merged)? BridgeGap(IReadOnlyList<Wall> walls, IReadOnlyList<DoorSampleShape> shapes)
         {
@@ -283,8 +284,17 @@ namespace TPArch.Core.Project
                     Wall b = walls[j];
                     Vector2 ub = (q1 - q0).Normalized();
                     Vector2 nb = ub.PerpendicularLeft();
-                    if (Math.Abs(u.Cross(ub)) > 0.003 || Math.Abs(a.Thickness - b.Thickness) > 0.5
-                        || Math.Abs((q0 + (nb * b.CenterOffset)).Dot(n) - center) > 2 || Math.Abs((q1 + (nb * b.CenterOffset)).Dot(n) - center) > 2)
+                    if (Math.Abs(u.Cross(ub)) > 0.003)
+                    {
+                        continue;
+                    }
+
+                    // Cùng tim + cùng bề dày → gộp hai tường; khác (tường 200 dưới cửa, hai vách 100 trên cửa — thử file thật 01/12) nhưng hai dải tường chồng nhau → chỉ kéo
+                    // tường chứa cửa tới đầu tường kia.
+                    double bCenter = (q0 + (nb * b.CenterOffset)).Dot(n);
+                    bool same = Math.Abs(a.Thickness - b.Thickness) <= 0.5 && Math.Abs(bCenter - center) <= 2
+                        && Math.Abs((q1 + (nb * b.CenterOffset)).Dot(n) - center) <= 2;
+                    if (!same && Math.Abs(bCenter - center) >= ((a.Thickness + b.Thickness) / 2) - BandSlack)
                     {
                         continue;
                     }
@@ -307,6 +317,12 @@ namespace TPArch.Core.Project
                     int k = p1.Dot(u) >= p0.Dot(u) ? 1 : 0;
                     Vector2 moved = (k == 1 ? p1 : p0) + (u * (gapTo - aHi));
                     extended.Path[k] = new WallVertex(moved.X, moved.Y, extended.Path[k].Bulge);
+                    if (!same)
+                    {
+                        extended.Joins = new WallJoins();
+                        return (i, -1, extended);
+                    }
+
                     if (WallMerge.Merge(extended, b).Wall is Wall merged)
                     {
                         return (i, j, merged);
@@ -320,7 +336,7 @@ namespace TPArch.Core.Project
         /// <summary>Tường hở hai đỉnh, không cung → hai đầu; khác → null.</summary>
         private static (Vector2 Start, Vector2 End)? Straight(Wall? wall)
         {
-            if (wall is null || wall.Closed || wall.Path is null || wall.Path.Count != 2 || Math.Abs(wall.Path[0].Bulge) > 1e-9 || wall.Thickness <= 0)
+            if (wall is null || wall.Closed || wall.IsFree || wall.Path is null || wall.Path.Count != 2 || Math.Abs(wall.Path[0].Bulge) > 1e-9 || wall.Thickness <= 0)
             {
                 return null;
             }
@@ -328,6 +344,33 @@ namespace TPArch.Core.Project
             var start = new Vector2(wall.Path[0].X, wall.Path[0].Y);
             var end = new Vector2(wall.Path[1].X, wall.Path[1].Y);
             return start.DistanceTo(end) > Tol ? (start, end) : ((Vector2, Vector2)?)null;
+        }
+
+        /// <summary>
+        /// Nét rời của đối tác (khung / kính cửa sổ vẽ bằng line, polyline trên layer cửa — ngoài block) nằm trọn trong ô cửa vừa đặt (dọc: ô cửa nới <paramref name="slack"/>;
+        /// ngang: bề dày tường nới <paramref name="slack"/>) → đã thành cửa tool, xóa (thử file thật 01/12: còn nét khung cửa sổ đè lên cửa tool).
+        /// </summary>
+        public static bool InsideOpening(Wall wall, XrefDoorPlacement place, IEnumerable<Vector2> points, double slack = 20)
+        {
+            List<Vector2> list = (points ?? Enumerable.Empty<Vector2>()).ToList();
+            if (wall is null || place is null || list.Count == 0)
+            {
+                return false;
+            }
+
+            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            if (path.Count < 2)
+            {
+                return false;
+            }
+
+            var frame = new WallPathFrame(path, wall.Closed);
+            double left = wall.LeftFaceOffset, right = left - wall.Thickness;
+            return list.All(p =>
+            {
+                double station = frame.Project(p, out double side);
+                return station >= place.Start - slack && station <= place.End + slack && side <= left + slack && side >= right - slack;
+            });
         }
 
         /// <summary>Hai ô cửa trên cùng tường chồng nhau (chạy lại lệnh: cửa đã đặt → bỏ qua bản chèn đó).</summary>

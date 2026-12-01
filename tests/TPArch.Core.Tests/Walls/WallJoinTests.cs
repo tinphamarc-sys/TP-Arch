@@ -500,5 +500,39 @@ namespace TPArch.Core.Tests.Walls
             Assert.Contains("off", result.Off);
             Assert.True(result.Invalid.ContainsKey("bad"));
         }
+
+        [Theory]
+        [InlineData("a", "b")]
+        [InlineData("b", "a")]
+        public void Short_Wall_Corner_Joins_Its_Near_End_Only(string shortId, string longId)
+        {
+            // Thử file thật 01/12: tường ngắn 300 dày 200 góc L với tường dài — đầu XA (cách 300 < tổng bề dày 400) bị nối góc trước → mất một nhánh.
+            Wall bar = Line(shortId, 0, 1100, 300, 1100, 200);
+            Wall post = Line(longId, 300, 0, 300, 1100, 200);
+
+            WallJoinResult result = Join(bar, post);
+
+            Assert.Equal(1, result.Corners);
+            Assert.Null(bar.Joins.Start);
+            Assert.NotNull(bar.Joins.End);
+            Assert.NotNull(post.Joins.End);
+            Assert.Null(post.Joins.Start);
+            Assert.True(WallGeometry.Compute(bar).PlanArea > 200 * 199);
+        }
+
+        [Fact]
+        public void Stem_Close_To_The_End_Of_A_Long_Wall_Is_A_Tee_Not_A_Corner()
+        {
+            // File thật 01/12: vách hộp kỹ thuật chạm tim tường biên cách đầu tường 250 (< tổng bề dày 300) → trước bị ghép góc L, tường biên cụt mất 250.
+            Wall edge = Line("a", 0, 0, 0, 5000, 200);
+            Wall stem = Line("b", 0, 250, 3000, 250, 100);
+
+            WallJoinResult result = Join(edge, stem);
+
+            Assert.Equal(0, result.Corners);
+            Assert.Null(edge.Joins.Start);
+            Assert.Equal(EndJoinKind.Stem, stem.Joins.Start!.Kind);
+            Assert.Equal(0, Range(edge, 100).From, 6);
+        }
     }
 }

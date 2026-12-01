@@ -91,6 +91,14 @@ namespace TPArch.Core.Walls
         {
             WallShape shape = WallGeometry.Compute(wall);
             List<double> segments = Polyline2.Segments(shape.Axis, shape.Closed).Select(s => s.Length).ToList();
+            if (wall.IsFree)
+            {
+                // Tường vùng tự do: khối lượng theo DIỆN TÍCH THẬT của đường bao (bề dày tương đương = diện tích ÷ dài trục), không trát.
+                double length = segments.Sum();
+                double equivalent = length > Tolerance.Length ? shape.PlanArea / length : wall.Thickness;
+                return new WallQuantities(length, 0, segments, equivalent, wall.Height, new WallFinishes(), wall.Openings);
+            }
+
             if (!WallPath.HasArcs(wall))
             {
                 return new WallQuantities(JoinedLength(wall, segments.Sum()), 0, segments, wall.Thickness, wall.Height, wall.Finishes, wall.Openings);

@@ -208,11 +208,30 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
-        public void Gap_Without_Door_Lines_Or_Other_Thickness_Is_Not_Bridged()
+        public void Door_Between_Walls_Of_Different_Thickness_Extends_The_Wall_Holding_It()
+        {
+            // Thử file thật 01/12: cửa sổ giữa tường 200 (dưới) và vách 100 lệch về một phía (trên) — không gộp được, kéo tường 200 qua khe tới đầu vách, cửa đặt trên đó.
+            List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, 0));
+            Wall thick = Straight(0, 50, 1000, 50, 200);
+            Wall thin = Straight(1800, 0, 5000, 0, 100);
+            var walls = new List<Wall> { thick, thin };
+
+            (int kept, int removed, Wall extended) = XrefDoors.BridgeGap(walls, door)!.Value;
+            walls[kept] = extended;
+
+            Assert.Equal(0, kept);
+            Assert.Equal(-1, removed);
+            Assert.Equal(thick.Id, extended.Id);
+            Assert.Equal(1800, extended.Path[1].X, 3);
+            Assert.Equal(1400, XrefDoors.Locate(walls, door)!.Station, 3);
+            Assert.Null(XrefDoors.BridgeGap(new List<Wall> { thick, Straight(1800, 400, 5000, 400, 100) }, door)); // hai dải không chồng nhau → không nối
+        }
+
+        [Fact]
+        public void Gap_Without_Door_Lines_Is_Not_Bridged()
         {
             List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, 0));
 
-            Assert.Null(XrefDoors.BridgeGap(new List<Wall> { Straight(0, 50, 1000, 50, 100), Straight(1800, 50, 5000, 50, 200) }, door));
             Assert.Null(XrefDoors.BridgeGap(new List<Wall> { Straight(0, 50, 1000, 50, 100), Straight(1800, 50, 5000, 50, 100) }, D1Plan(p => p + new Vector2(1000, 2000))));
             Assert.Null(XrefDoors.BridgeGap(new List<Wall> { Straight(0, 50, 1000, 50, 100), Straight(4800, 50, 8000, 50, 100) }, door)); // khe 3800 > 3500
         }
@@ -236,6 +255,19 @@ namespace TPArch.Core.Tests.Project
             Assert.Empty(back.Doors);
             Assert.Equal(XrefDoorKind.Window, XrefDoorKind.Guess("CUA SO 1", "A-WIN"));
             Assert.Equal("L", XrefDoorKind.Prefix(XrefDoorKind.Hole));
+        }
+
+        [Fact]
+        public void Loose_Frame_Lines_Inside_A_Placed_Opening_Are_Recognised()
+        {
+            // Nét khung cửa sổ của đối tác vẽ rời (ngoài block) trong ô cửa vừa đặt → xóa; nét chạy ra ngoài ô cửa / ngoài bề dày tường → giữ.
+            Wall wall = Straight(0, 50, 5000, 50, 100);
+            var place = new XrefDoorPlacement(0, 1400, 800, OpeningHinge.Start, OpeningSwing.Left, new DoorPlanFrame(new Vector2(1000, 100), new Vector2(1, 0), new Vector2(0, 1), 800, 100));
+
+            Assert.True(XrefDoors.InsideOpening(wall, place, new[] { new Vector2(1000, 0), new Vector2(1000, 100) }));
+            Assert.True(XrefDoors.InsideOpening(wall, place, new[] { new Vector2(1010, 50), new Vector2(1790, 50) }));
+            Assert.False(XrefDoors.InsideOpening(wall, place, new[] { new Vector2(1000, 50), new Vector2(2500, 50) }));
+            Assert.False(XrefDoors.InsideOpening(wall, place, new[] { new Vector2(1200, 50), new Vector2(1200, 400) }));
         }
     }
 }

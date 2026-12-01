@@ -375,6 +375,8 @@ namespace TPArch.Core.Walls
                 WallVertex v = wall.Path[i];
                 wall.Path[i] = new WallVertex(v.X + delta.X, v.Y + delta.Y, v.Bulge);
             }
+
+            WallFree.Transform(wall, p => p + delta);
         }
 
         /// <summary>

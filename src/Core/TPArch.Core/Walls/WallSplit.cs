@@ -38,6 +38,11 @@ namespace TPArch.Core.Walls
         /// <summary>Tách tại <paramref name="first"/> (và <paramref name="second"/> nếu có) — điểm chiếu lên đường vẽ.</summary>
         public static WallSplitResult AtPoints(Wall wall, Vector2 first, Vector2? second)
         {
+            if (wall.IsFree)
+            {
+                return new WallSplitResult { Error = WallFree.NotEditable };
+            }
+
             List<WallVertex> path = Path(wall);
             var cuts = new List<double> { Locate(path, wall.Closed, first, out _) };
             if (second.HasValue)
@@ -51,6 +56,11 @@ namespace TPArch.Core.Walls
         /// <summary>Tách riêng CẠNH (đoạn gốc giữa hai đỉnh) gần <paramref name="near"/> nhất.</summary>
         public static WallSplitResult Edge(Wall wall, Vector2 near)
         {
+            if (wall.IsFree)
+            {
+                return new WallSplitResult { Error = WallFree.NotEditable };
+            }
+
             List<WallVertex> path = Path(wall);
             int segment = (int)Math.Floor(Locate(path, wall.Closed, near, out _));
             int count = SegmentCount(path, wall.Closed);
@@ -69,6 +79,11 @@ namespace TPArch.Core.Walls
         /// </summary>
         public static WallSplitResult Explode(Wall wall)
         {
+            if (wall.IsFree)
+            {
+                return new WallSplitResult { Error = WallFree.NotEditable };
+            }
+
             List<WallVertex> path = Path(wall);
             int count = SegmentCount(path, wall.Closed);
             if (count <= 1)

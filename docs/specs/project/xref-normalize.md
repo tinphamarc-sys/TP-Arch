@@ -1,6 +1,7 @@
 # Chuẩn hóa mặt bằng XREF → cấu kiện chuẩn của tool — spec
 
-Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12). X1 + X2 (tường dày đều) + X3 (cửa) đã code + AI thử AutoCAD 2021 trọn vòng trên bản chép file mẫu; tiếp: tường vùng tự do, X4 cột + trục.
+Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12). X1 + X2 (tường) + X3 (cửa) + **tường vùng tự do** (01/12, sửa theo ảnh thử của người dùng) đã code + AI thử AutoCAD 2021
+trọn vòng trên bản chép file mẫu; tiếp: X4 cột + trục.
 
 ## Lời người dùng (30/11)
 
@@ -97,8 +98,38 @@ cột = 10 polyline kín trong block `CL-C.T4`, trục = polyline layer `…A.GR
 - AI thử (ABC_MB_T1_XREF bản chép, sau bước Tường): 3 mẫu (D1_plan cửa đi, Vach kinh_sec cửa sổ, 2C ACTION) → 6 cửa (D3, D4, D5, S2), nối 1 khe tường (2C ACTION), 1
   vách kính nằm ngoài tường giữ lại; hình cửa trên mặt bằng = hình block đối tác, tường khoét đúng ô; chạy lại lệnh → không đặt chồng. Trong tab: Xong → file tổng có sổ mẫu
   (D1_plan 800 / 900, Vach kinh_sec 900, 2C ACTION 1900) + kiểu D3–D5, S2.
-- CHƯA làm: cửa trên tường vùng tự do (mặt tiền vát — chờ loại tường vùng tự do), mặt đứng / mặt cắt cửa (chọn mẫu sau bằng mini panel cửa như cửa tool), block cửa nằm
-  trong block khác (chỉ đọc bản chèn ở Model).
+- CHƯA làm: cửa trên tường vùng tự do, mặt đứng / mặt cắt cửa (chọn mẫu sau bằng mini panel cửa như cửa tool), block cửa nằm trong block khác (chỉ đọc bản chèn ở Model),
+  cửa sổ vẽ bằng nét rời không có block (vd. 3 nét đỏ giữa hai tường ở góc phải — không có block để nhận).
+
+## Lượt sửa 01/12 — theo ảnh thử của người dùng (tường lạ, cửa sót, hatch cũ còn, bỏ nét tim)
+
+Người dùng gửi 5 ảnh: "kiểm tra các lỗi tường khi chuẩn hóa, tường biên dạng lạ chưa chuẩn hóa được, có cửa chưa chuẩn hóa được, hatch tường cũ vẫn chưa dọn sạch" + "Từ giờ
+xóa nét tim tường ra khỏi tool, tim tường chỉ hiện nét mảnh cam đứt khi chọn tường". AI dựng lại đúng lỗi trên bản chép + mô phỏng cả đường Core (dò → nối góc → vùng gộp, vẽ PNG
+so hatch đối tác) rồi sửa GỐC:
+
+- **Tường vùng tự do** (câu 12, Core `Walls/WallFree`, test `WallFreeTests`): `Wall.Outline` (đường bao kín, thêm trường có mặc định — không tăng version) là hình thật;
+  `Path` = trục dài theo khung bao nhỏ nhất, `Thickness` = diện tích ÷ dài; không nối góc, không trát. Vẽ = vùng hatch đúng đường bao, gộp vùng với tường thường cùng vật
+  liệu (đỉnh vùng tự do kéo về đúng cạnh dải tường ≤ 1,5 mm — `WallTrace.SnapToStrips`, nên mặt tiền + vách chạm vào thành một vùng liền). Mặt cắt: một khối đáy = đường bao
+  (cắt đúng bề dày tại chỗ cắt); khối lượng theo diện tích thật (đổi kiểu trên mini panel không làm sai). Dời / xoay / lật / chép / ARRAY: đường bao đi cùng
+  (`WallTransform`, `TempDimRules.Translate`). Lệnh sửa theo đường vẽ (tách, bo, vát, cắt, kéo, offset, gộp, sửa đỉnh tim, kéo cạnh vùng) → báo
+  `WallFree.NotEditable`, không làm hỏng. Kiểu = kiểu không trát có sẵn gần bề dày trung bình nhất (`WallTypeRules.ForFree`, không tạo kiểu lẻ cho từng tường vát).
+  Chưa đặt cửa lên tường vùng tự do (không là ứng viên đặt cửa).
+- `TPA_XREF_WALLS` vẽ luôn tường vùng tự do (vùng ≥ 0,01 m², trước 0,05) → xóa HẾT hatch tường đối tác (trừ vùng không dựng được) và mọi nét gốc nằm trong HỢP các tường
+  + vùng tự do (`WallTrace.Covered` mới — trước chỉ xét từng tường nên nét mặt ngoài liền cả dãy tường còn đè lên tường tool).
+- Dò tường: hai nét hơi xiên (lệch 1 mm / 5 m) ra hai tường chồng nhau → gộp dải TRÙNG lệch bề dày ≤ 2,5 %; dải nửa trong nửa ngoài hatch (ghép nhầm mặt tường với nét gờ)
+  → loại (cần ≥ 4 / 6 điểm thử trong hatch).
+- Nối góc (`WallJoiner`, sửa cho MỌI tường của tool): tường ngắn hơn tổng bề dày (300 × 200) bị ghép góc ở đầu XA → mất một nhánh; vách chạm GIỮA tường cách đầu tường 250 bị
+  ghép thành góc L → tường biên cụt 250; đầu tường đã chạy qua tim tường kia bị coi là chân chữ T. Giờ: chỉ nối đầu gần, góc L cần giao điểm hai tim cách mỗi đầu ≤ bề dày,
+  chân chữ T không được vượt tim tường kia.
+- Cửa: cửa sổ trong khe giữa tường 200 (dưới) và vách 100 lệch một phía (trên) → `XrefDoors.BridgeGap` kéo tường chứa cửa tới đầu vách (không gộp khác bề dày); nét khung /
+  kính cửa sổ vẽ rời trên layer cửa nằm trong ô cửa vừa đặt → xóa (`XrefDoors.InsideOpening`).
+- **Nét tim ẩn** (người dùng chốt 01/12, hỏi 1 câu → "Ẩn + bấm vùng"): nét tim (vật mang dữ liệu, ADR-0021) sang layer riêng `A_Wall_Center` (id `wall-center`), tạo lần
+  đầu thì TẮT sẵn + chuyển mọi nét tim cũ của bản vẽ (trước dùng chung layer lưới trục A_Grid); người dùng / đối tác bật layer thì giữ. Bấm vào tường (vùng) → tim hiện nét đứt
+  cam mảnh (`WallAxisGlow`, hình tạm) + mini panel. **Bấm tường rồi Delete → xóa đúng tường đó** (nét tim + cửa), vùng dựng lại; quét chọn nhiều thì như cũ (vùng vẽ lại +
+  nhắc). Chép tường: CO1.
+- AI thử AutoCAD 2021 (bản chép ABC_MB_T1_XREF): 29 tường + 3 tường vùng tự do (mặt tiền vát, hộp trong tường sau, gờ góc phải), xóa 74 nét / hatch gốc, còn 1 nét lạ (nét
+  gãy cầu thang); 9 cửa (D3–D5, S2, S3 — gồm cửa sổ góc trên phải + 2 cửa sổ D2b_acd), xóa 3 nét khung cửa rời; layer tim tắt, 32 nét tim trên đó; bấm vùng tường + ERASE →
+  "đã xóa tường", còn 31. Còn hở 2 mẩu 50 × 100 ở chỗ tường đối tác vẽ GÃY KHÚC (tường 200 lệch 100 ngay chỗ vách 100 chạm vào) — nối thẳng hai đoạn lệch tâm.
 
 ## Giới hạn báo trước
 

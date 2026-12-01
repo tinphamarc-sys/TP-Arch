@@ -31,6 +31,8 @@ namespace TPArch.Core.Walls
                 vertex.Y = moved.Y;
             }
 
+            WallFree.Transform(wall, map); // tường vùng tự do: đường bao đi cùng
+
             WallJoins joins = wall.Joins ?? new WallJoins();
             foreach (EndJoin? join in new[] { joins.Start, joins.End })
             {

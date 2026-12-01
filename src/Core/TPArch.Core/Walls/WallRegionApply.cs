@@ -121,6 +121,12 @@ namespace TPArch.Core.Walls
                     return result;
                 }
 
+                if (wall.IsFree)
+                {
+                    result.Reason = WallFree.NotEditable; // kéo cạnh tường vùng tự do: chưa hiểu → giữ hình người dùng sửa + báo
+                    return result;
+                }
+
                 switch (shift.Role)
                 {
                     case WallRegionRoles.Left:

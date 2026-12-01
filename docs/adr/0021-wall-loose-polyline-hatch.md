@@ -33,3 +33,10 @@ panel, grip, lệnh F1 / TR1… như cũ); tường block cũ tự chuyển ở 
   `tpa.wall` từ nét tim), thống kê. Vùng gộp vẽ lại khi bất kỳ tường trong vùng đổi (vùng nhiều tường → mỗi lần sửa vẽ lại vài vùng, không phải cả tầng).
 - Mất: đối tác không đổi được mã kiểu / cao bằng EATTEDIT (người dùng chấp nhận — câu 5).
 - Dữ liệu tường giữ nguyên `tpa.wall` (không đổi schema) — chỉ đổi đối tượng mang nó; vùng gộp có envelope mới `tpa.wallregion` (bảng cạnh, mã tường, vân tay hình).
+
+## Bổ sung 01/12 — nét tim ẩn (người dùng chốt)
+
+"Từ giờ xóa nét tim tường ra khỏi tool, tim tường chỉ hiện nét mảnh cam đứt khi chọn tường" — hỏi 1 câu, người dùng chọn **ẩn + bấm vùng**: nét tim VẪN là vật mang dữ liệu
+(mục 3 không đổi) nhưng nằm trên layer riêng `A_Wall_Center` (`LayerIds.WallCenter`), tạo lần đầu thì TẮT sẵn và chuyển nét tim cũ (trước chung layer lưới trục A_Grid).
+Bấm vào tường (vùng gộp) → tim hiện nét đứt cam mảnh (hình tạm) + mini panel; bấm tường rồi Delete → xóa đúng tường đó (vùng dựng lại); dời vùng = dời tường (W4 như cũ);
+chép tường bằng CO1. Đối tác bật layer lên thì sửa bằng nét tim như cũ (mục 3).

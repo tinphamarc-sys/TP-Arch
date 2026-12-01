@@ -3,6 +3,7 @@
   "note": "Bảng layer tiêu chuẩn công ty (người dùng chốt 07/11). color = ACI 1–255 (có trueColor 'R,G,B' thì color là màu ACI gần nhất); linetype rỗng = Continuous; lineweight = 1/100 mm (-3 = Default); transparency 0–90 %. Nhiều loại đối tượng có thể chung một layer. Người dùng đổi tên / màu ở tab Tiêu chuẩn.",
   "layers": [
     { "id": "wall-axis", "name": "Trục / tim tường", "layer": "A_Grid", "color": 251, "linetype": "ACAD_ISO04W100", "lineweight": 5 },
+    { "id": "wall-center", "name": "Tim tường (ẩn)", "layer": "A_Wall_Center", "color": 30, "linetype": "ACAD_ISO04W100", "lineweight": 5 },
     { "id": "wall-edge", "name": "Tường", "layer": "A_Wall", "color": 4, "lineweight": 35 },
     { "id": "wall-structure", "name": "Tường BTCT", "layer": "A_Structure slab", "color": 6, "lineweight": 35 },
     { "id": "finish-inner", "name": "Trát trong", "layer": "A_Illustrator", "color": 149, "lineweight": 5 },

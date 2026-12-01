@@ -19,8 +19,9 @@ namespace TPArch.Module.Walls.Commands
     /// <summary>
     /// <c>TPA_XREF_WALLS</c> — tường chuẩn từ NÉT RỜI của mặt bằng đối tác (spec <c>docs/specs/project/xref-normalize.md</c>, chặng X2; chạy trong tab file xref, hoặc bản vẽ bất kỳ):
     /// bấm từng nét mẫu (nét tường / hatch tường — nhiều layer được, câu 4) → Enter → tool dò mọi tường trên các layer đó (Core <see cref="WallTrace"/>), hiện hình tạm → Vẽ: tường tool
-    /// theo tim, bề dày đúng nét (kiểu <c>T&lt;dày&gt;</c> tự tạo — câu 5), tự nối góc, XÓA nét gốc đã thành tường (câu 2). Phần không thành tường dày đều (tường vát = vùng tự do,
-    /// câu 12 — chưa vẽ) và nét lạ: GIỮ nguyên nét + hatch gốc, báo. Một lệnh = một bước UNDO. Layer mẫu nhớ trên máy (mục 22).
+    /// theo tim, bề dày đúng nét (kiểu <c>T&lt;dày&gt;</c> tự tạo — câu 5), tự nối góc; phần hatch tường không thành dải dày đều (tường vát, hộp, gờ) = TƯỜNG VÙNG TỰ DO hình đúng
+    /// nét gốc (câu 12, <see cref="WallFree"/>). XÓA nét gốc nằm trong phần đã chuẩn hóa (hợp các tường + vùng tự do) và hatch tường (câu 2); nét lạ: GIỮ, báo. Một lệnh = một
+    /// bước UNDO. Layer mẫu nhớ trên máy (mục 22).
     /// </summary>
     public sealed partial class WallCommands
     {
@@ -45,7 +46,7 @@ namespace TPArch.Module.Walls.Commands
 
                 PartnerWallInput input = db.Run(tr => ReadPartnerWalls(tr, db, lineLayers, hatchLayers));
                 WallTraceResult traced = WallTrace.Trace(input.Faces.Where(f => !f.Arc).Select(f => f.Segment), input.Openings, input.Areas.Select(a => (IReadOnlyList<Vector2>)a.Loop));
-                if (traced.Walls.Count == 0)
+                if (traced.Walls.Count == 0 && traced.Regions.Count == 0)
                 {
                     ed.WriteMessage("\nTP-Arch: không dò được tường nào (cần cặp nét song song cách 50–450 mm trên layer đã chọn).");
                     return;
@@ -63,11 +64,11 @@ namespace TPArch.Module.Walls.Commands
 
                     foreach (List<Vector2> region in traced.Regions)
                     {
-                        preview.Add(Loop(region), 1);
+                        preview.Add(Loop(region), TransientPreview.TentativeColor);
                     }
 
                     var ask = new PromptKeywordOptions($"\nTìm được {traced.Walls.Count} tường (dày {thicknesses})"
-                        + (traced.Regions.Count > 0 ? $", {traced.Regions.Count} vùng tường hình đặc biệt (đỏ — giữ nét gốc)" : string.Empty)) { AllowNone = true };
+                        + (traced.Regions.Count > 0 ? $", {traced.Regions.Count} tường vùng tự do (vát / hình đặc biệt)" : string.Empty)) { AllowNone = true };
                     ask.Keywords.AddKey("Draw", "V", "Vẽ");
                     ask.Keywords.AddKey("Cancel", "H", "Hủy");
                     ask.Keywords.Default = "Draw";
@@ -80,20 +81,49 @@ namespace TPArch.Module.Walls.Commands
                     return;
                 }
 
-                int createdTypes = 0, erased = 0, kept = 0;
+                int createdTypes = 0, erased = 0, kept = 0, freeWalls = 0;
+                var drawnRegions = new List<IReadOnlyList<Vector2>>();
+                var keepAreas = new HashSet<int>();
                 WallRenderer renderer = Render(db, settings, r =>
                 {
                     Transaction tr = db.TransactionManager.TopTransaction;
                     List<WallType> types = WallTypeStore.Read(tr, db, settings, out _);
-                    foreach (TracedWall wall in traced.Walls)
+                    WallTemplate TemplateFor(WallType type)
                     {
-                        WallType type = WallTypeRules.ForThickness(types, wall.Thickness, out bool created);
-                        createdTypes += created ? 1 : 0;
                         WallTemplate template = WallTemplate.FromSettings(settings);
                         WallTypeRules.ApplyTo(type, template);
                         template.Justification = WallJustification.Center;
                         template.AxisOffset = 0;
-                        r.Create(template.CreateWall(new[] { wall.Start, wall.End }, false, settings));
+                        return template;
+                    }
+
+                    foreach (TracedWall wall in traced.Walls)
+                    {
+                        WallType type = WallTypeRules.ForThickness(types, wall.Thickness, out bool created);
+                        createdTypes += created ? 1 : 0;
+                        r.Create(TemplateFor(type).CreateWall(new[] { wall.Start, wall.End }, false, settings));
+                    }
+
+                    // Tường vùng tự do (câu 12): hình = đường bao phần hatch tường không thành dải dày đều; kiểu = kiểu không trát gần bề dày trung bình nhất.
+                    for (int i = 0; i < traced.Regions.Count; i++)
+                    {
+                        List<Vector2> region = traced.Regions[i];
+                        try
+                        {
+                            (Vector2 start, Vector2 end, double mean) = WallFree.Axis(WallFree.Clean(region));
+                            WallType type = WallTypeRules.ForFree(types, mean, out bool created);
+                            createdTypes += created ? 1 : 0;
+                            Wall free = TemplateFor(type).CreateWall(new[] { start, end }, false, settings);
+                            WallFree.Apply(free, region);
+                            r.Create(free);
+                            drawnRegions.Add(region);
+                            freeWalls++;
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            keepAreas.UnionWith(traced.RegionAreas[i]); // vùng hỏng (đường bao suy biến) → giữ hatch gốc ở đó
+                            WallsRuntime.Logger?.Error("Không dựng được tường vùng tự do.", ex);
+                        }
                     }
 
                     if (createdTypes > 0)
@@ -101,11 +131,11 @@ namespace TPArch.Module.Walls.Commands
                         WallTypeStore.Write(tr, db, types);
                     }
 
-                    // Nét gốc: đã nằm trọn trong tường mới → xóa (câu 2); nét lạ / phần vùng tự do → giữ. Hatch: sinh ra vùng tự do → giữ, còn lại đã thành hatch tường của tool → xóa.
-                    var keepAreas = new HashSet<int>(traced.RegionAreas.SelectMany(a => a));
+                    // Nét gốc: nằm trong phần đã chuẩn hóa (hợp các tường + tường vùng tự do — nét mặt ngoài liền cả dãy tường cũng tính) → xóa (câu 2); nét lạ → giữ. Hatch tường:
+                    // xóa hết (đã thành tường / tường vùng tự do), trừ hatch của vùng không dựng được.
                     foreach (IGrouping<ObjectId, PartnerFace> entity in input.Faces.GroupBy(f => f.Id))
                     {
-                        if (entity.All(f => WallTrace.Covered(traced.Walls, f.Segment)) && !entity.Any(f => f.Arc))
+                        if (entity.All(f => WallTrace.Covered(traced.Walls, drawnRegions, f.Segment)) && !entity.Any(f => f.Arc))
                         {
                             tr.GetObject(entity.Key, OpenMode.ForWrite).Erase();
                             erased++;
@@ -131,10 +161,11 @@ namespace TPArch.Module.Walls.Commands
 
                 WallsRuntime.Types?.Refresh();
                 AutoJoin(ed, db, settings);
-                string text = $"đã dựng {traced.Walls.Count} tường từ nét đối tác"
+                string text = $"đã dựng {traced.Walls.Count} tường"
+                    + (freeWalls > 0 ? $" + {freeWalls} tường vùng tự do" : string.Empty)
+                    + " từ nét đối tác"
                     + (createdTypes > 0 ? $", tạo {createdTypes} kiểu tường mới" : string.Empty)
-                    + $"; xóa {erased} nét / hatch gốc, giữ {kept}"
-                    + (traced.Regions.Count > 0 ? $" ({traced.Regions.Count} vùng tường hình đặc biệt chờ chặng tường vùng tự do)" : string.Empty);
+                    + $"; xóa {erased} nét / hatch gốc" + (kept > 0 ? $", giữ {kept} nét lạ" : string.Empty);
                 ed.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.walls");
                 PrintWarnings(ed, renderer.Warnings);
