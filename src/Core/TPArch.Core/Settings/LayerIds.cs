@@ -39,6 +39,18 @@ namespace TPArch.Core.Settings
 
         // Layer theo tiêu chuẩn công ty (07/11). Không nằm trong All: bản vẽ cũ chưa có → dùng layer cũ tương ứng (xem chú thích từng id).
 
+        /// <summary>
+        /// Nét tim tường — vật mang dữ liệu tường nét rời (ADR-0021) — trên layer RIÊNG, TẮT sẵn (người dùng chốt 01/12: "xóa nét tim tường ra khỏi tool, tim tường chỉ hiện nét
+        /// mảnh cam đứt khi chọn tường"). Trước dùng chung <see cref="WallAxis"/> (layer lưới trục). Thiếu trong thiết lập bản vẽ → <see cref="WallCenterFallback"/>.
+        /// </summary>
+        public const string WallCenter = "wall-center";
+
+        public static readonly LayerDefinition WallCenterFallback = new LayerDefinition(WallCenter, "Tim tường (ẩn)", "A_Wall_Center", 30)
+        {
+            Linetype = "ACAD_ISO04W100",
+            LineWeight = 5,
+        };
+
         /// <summary>Tường BTCT (vật liệu bê tông) — thiếu → mép tường.</summary>
         public const string WallStructure = "wall-structure";
 

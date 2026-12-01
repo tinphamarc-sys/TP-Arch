@@ -1,0 +1,181 @@
+# Chuẩn hóa mặt bằng XREF → cấu kiện chuẩn của tool — spec
+
+Trạng thái: **người dùng DUYỆT 30/11** (11 câu + câu 12; câu 13–14 nét thấy chốt 01/12). X1 + X2 (tường) + X3 (cửa) + **tường vùng tự do** + **nắn nét đối tác** + **nét thấy**
+(01/12, sửa theo ảnh thử của người dùng) đã code + AI thử AutoCAD 2021 trọn vòng trên bản chép file mẫu; tiếp: X4 cột + trục.
+
+## Lời người dùng (30/11)
+
+> "Tôi có 1 file mặt bằng xref, bên trong có tường, các loại cửa khác nhau, cột, trục cột, bóng trục, nhưng chưa đúng quy chuẩn của tool, nét rời rạc không có thông tin, tôi sẽ
+> load xref mặt bằng đó vào file tổng triển khai (file cad làm việc), tôi muốn tool có chức năng chọn vào xref đó, người dùng sẽ pick chọn các nét quy chuẩn tường, cửa, cột,
+> trục cột,... tool sẽ tự vẽ chuẩn hóa lại các cấu kiện đó đúng theo quy chuẩn của tool, để tool đọc được, tạm thời điểm đặt và tên xref giữ theo file xref được load vào, để bên
+> khác nhận file xref đó không bị nhảy xref, tôi muốn tận dụng trước các chức năng tool đã có để áp dụng vào cho nhanh, sau khi chuẩn hóa được mb xref đó rồi thì chỉ cần bấm
+> triển khai => chọn vùng trích đoạn (đã làm) là ra được các bản vẽ khai triển, với mặt bằng là file xref vừa được tool xử lí."
+
+Khác "Nền đối tác" (`partner-base.md`, câu 2: mở thẳng file đối tác, không XREF, dữ liệu NGẦM): ở đây mặt bằng là XREF trong file tổng và tool vẽ CẤU KIỆN THẬT. Hai cách cùng tồn tại.
+
+## Các lựa chọn đã chốt (từng câu, người dùng chọn 30/11)
+
+| # | Câu hỏi | Chốt |
+| --- | --- | --- |
+| 1 | Cấu kiện chuẩn vẽ vào đâu? | **Ghi thẳng vào FILE XREF** (giữ tên file + điểm đặt xref trong file tổng → bên khác nhận không bị nhảy xref) |
+| 2 | Nét gốc rời của đối tác (tường / cửa / cột / trục) sau chuẩn hóa? | **Xóa nét gốc đã chuẩn hóa**; nét chưa nhận ra được thì giữ |
+| 3 | Pick / vẽ ở đâu? | **Tool mở file xref thành TAB riêng** (người dùng hỏi REFEDIT tại chỗ → AI giải thích không tận dụng được lệnh tool: dữ liệu bản vẽ nằm lại file tổng, liên kết tường ↔ cửa đứt khi REFCLOSE, tool đang hoãn / chặn lệnh trong REFEDIT). Trên file tổng: nút Chuẩn hóa → bấm xref → tab xref (chép sẵn ⚙ Tiêu chuẩn, kiểu tường / cửa, mã dự án, tầng, lưới chung) → pick, vẽ, sửa bằng mini panel → **Xong**: lưu xref, đóng tab, về file tổng, tự tải lại xref. File xref đang bị người khác mở → báo, không ghi |
+| 4 | Pick nét quy chuẩn thế nào? | **Mỗi loại pick MẪU, tool tìm hết các nét giống** (tường: cùng layer, mọi cặp nét song song; cửa: mọi block cùng tên; cột: mọi hình kín cùng layer; trục: mọi nét trục + tên trong bóng), hình tạm cam những gì tìm được, Enter là vẽ. **Được pick NHIỀU layer cho cùng một loại** (người dùng: "bản vẽ đó có 2 hoặc nhiều layer tường khác nhau do vẽ layer chưa chuẩn") |
+| 5 | Kiểu tường? | **Tự tạo kiểu `T<dày>`** khi chưa có (gạch, vữa theo ⚙), có rồi thì dùng, không hỏi. Người dùng thêm: tường tool vẽ ra **BẮT BUỘC đúng chuẩn tool, kín**; tường hình đặc biệt **bám đúng nét gốc**, **số lẻ giữ nguyên** theo kích thước nét tham chiếu; triển khai / mặt cắt **không được lỗi** (vd. cắt mặt cắt làm mất tường); **hatch vật liệu tự về chuẩn tool** |
+| 6 | Cửa? | **Mỗi mẫu block cửa = một KIỂU CỬA tool**, tách mã theo bề rộng (D1, D2…), cửa cắt ô trên tường chuẩn, mỗi mẫu hỏi một lần cửa đi / cửa sổ / ô trống, cao, bậu; **hình mặt bằng = chính hình block đối tác** (tự lấy làm mẫu mặt bằng — ô "Mặt bằng" trên mini panel cửa, `door-views.md`), mặt đứng / mặt cắt chọn mẫu sau. Người dùng thêm: **mã cửa nhớ ở FILE TỔNG, dùng chung mọi tầng** — thêm mặt bằng tầng khác chuẩn hóa sau vẫn **cùng mã nếu cùng loại cùng kích thước**, **không bao giờ trùng mã khác kiểu** (thống kê cửa đúng) |
+| 7 | Tầng + cao độ của mỗi xref? | **Hỏi tầng khi bấm Chuẩn hóa** (danh sách tầng của file tổng hoặc thêm tầng mới với cos). Tầng, cao độ, cao trần / sàn lưu ở file tổng (chung), chép sang xref; tool nhớ xref ↔ tầng, lần sau không hỏi |
+| 8 | Trục? | **Một lưới chung dự án** (file tổng): xref đầu tiên → lưới chung (lệnh "lưới từ nét CAD" đã có); xref sau trùng vị trí + tên → dùng chung; trục thêm / lệch → báo, hỏi gộp vào lưới chung hay bỏ qua. Mỗi file xref vẽ lưới chuẩn của tool (trục + bóng) đúng chỗ nét trục cũ |
+| 9 | Phòng / tag phòng / ký hiệu triển khai ở đâu? | **TẤT CẢ ở file tổng**: xref chỉ có tường / cửa / cột / trục. Phòng, tag phòng, nét đứt bao phòng, hướng nhìn, bộ triển khai, mặt cắt, khung tên ở file tổng; phòng dò từ tường TRONG xref |
+| 10 | Giữ bản gốc xref? | **Tự sao lưu trước khi ghi lần đầu**, vào **thư mục cá nhân trên máy** (không cạnh file xref): `Documents\TPArch\Ban goc xref\<tên file>_<ngày giờ>.dwg` |
+| 12 | (hỏi khi thử file thật 30/11) Tường hình đặc biệt — mặt tiền mặt trong thẳng, mặt ngoài XIÊN (dày ~20 → ~350)? | **Tường vùng tự do**: loại tường mới, hình = ĐÚNG đường bao nét gốc (polyline kín + hatch vật liệu tool), có dữ liệu tường (vật liệu, cao, tầng) + mini panel; mặt cắt cắt đúng bề dày tại chỗ cắt, khối lượng theo diện tích thật; tường khác nối vào bình thường |
+| 13 | (01/12) Nét thấy của đối tác (bệ cửa sổ, lan can, bậc…) chuẩn hóa thành gì? | **Polyline chuẩn**: nét nối liền thành polyline, layer Nét thấy theo ⚙ Tiêu chuẩn (A_Seen), đầu nét hở / lệch nhỏ bắt dính vào mặt tường đã chuẩn hóa, đóng vân tay; bấm vào có mini panel đổi loại nét (thấy / khuất / mảnh); đối tác vẫn sửa như nét thường |
+| 14 | (01/12) Chọn nét thấy thế nào? | **Pick mẫu + pick thêm** (như bước Tường): bấm một nét mẫu → mọi nét cùng layer (nhiều layer được); P = quét / bấm thêm từng nét ở layer khác; hình tạm cam → Enter vẽ; lần sau nhớ layer |
+| 11 | Đối tác gửi bản mới (lại nét rời)? | **Nhớ cách đã chọn, chuẩn hóa lại 1 chạm**: file tổng nhớ layer từng loại, block cửa → kiểu + loại / cao / bậu, xref ↔ tầng; chỉ hỏi cái MỚI (layer lạ, block cửa mới, bề dày mới); mã cửa giữ; trục khác lưới chung → hỏi như câu 8; bộ triển khai ở file tổng cập nhật theo |
+
+## AI đề xuất (theo các câu trên + quy chuẩn — người dùng duyệt cùng spec)
+
+- **Nút + lệnh**: một nút "Chuẩn hóa xref" (tab Triển khai, cạnh Triển khai phòng) + lệnh `TPA_XREF_NORMALIZE`. Trong tab xref: mini panel **Chuẩn hóa** cố định có 4 hàng Tường /
+  Cửa / Cột / Trục (mỗi hàng: nút pick mẫu, danh sách layer / block đã chọn, số tìm được, nút bỏ) + **Xong** (một nút chính) + Hủy. Làm loại nào trước cũng được, bỏ qua loại nào
+  cũng được, làm lại một loại được. Mỗi lần Enter = một bước UNDO.
+- **Dò TƯỜNG**: dùng lại bộ dò cặp nét song song của Nền đối tác (Core `PartnerRooms`, khe cửa `OpeningGaps` / `AutoGaps`) nhưng cho CẢ mặt bằng (không theo phòng). Đoạn thẳng →
+  tường tool theo tim, bề dày = khoảng cách hai nét (giữ số lẻ); góc L / T / X nối bằng bộ trim giao đã có (`WallJoiner`); cung → tường cong (G5a); hình đặc biệt không thành cặp
+  rõ → vùng tường kín bám đúng nét (tường nét rời / vùng gộp, ADR-0021). Kiểm cuối: mọi tường kín, có hatch theo vật liệu của kiểu; chỗ không hiểu → hình tạm đỏ + báo, nét gốc
+  ở đó GIỮ (câu 2).
+- **CỬA**: block cửa (kể cả block động lồng, mọi tỷ lệ / lật) → khe trên tường → lỗ mở tool đúng vị trí, bề rộng, bản lề, hướng mở theo cung (`DoorSamples.PlanFrame` đã có); mẫu
+  mặt bằng = nét block (như "Mẫu mặt bằng" đã làm). Sổ mã cửa của dự án = bộ kiểu cửa của FILE TỔNG (NOD `TPA_DOORTYPES`): mở tab → chép sang xref; Xong → kiểu mới chép ngược
+  về file tổng. Khóa "cùng kiểu" = mẫu block + loại + rộng + cao (+ bậu cửa sổ).
+- **CỘT**: hình kín trên layer cột → cột tool (module Cấu kiện): chữ nhật → cột b × h đúng góc xoay; hình khác → cột theo đường bao; vật liệu BTCT, cao theo tầng.
+- **TRỤC**: nét trục (line / polyline, kể cả nét đứt) + chữ trong bóng gần đầu trục → `GridCurves.Import` / `Merge` (G2a, G8) → lưới chung; vẽ lưới tool (trục Polyline +
+  bóng, ADR-0020 / 0024) trong xref.
+- **Nhớ**: file tổng lưu (NOD `TPA_XREF_NORMALIZE`, theo đường dẫn xref): tầng, layer từng loại, block cửa → kiểu + loại / cao / bậu, layer cột / trục, lần chuẩn hóa cuối.
+- **An toàn**: đơn vị xref phải là mm (khác → báo, không làm); file xref chỉ đọc / đang có người mở (.dwl) → báo; sao lưu trước lần ghi đầu (câu 10); Hủy trong tab = đóng không lưu.
+- **Triển khai trên file tổng** (câu 9 + lời người dùng "bấm triển khai → chọn vùng trích đoạn là ra"): bộ đọc mô hình của triển khai phòng đọc thêm tường / cửa / cột / lưới
+  TRONG xref đã chuẩn hóa (toạ độ qua biến đổi bản chèn xref — điểm đặt, xoay, tỷ lệ); mặt bằng phòng = bản chèn xref cắt theo vùng (như block nhóm B4 — xref đổi thì hình đổi);
+  phòng + tag phòng + mọi ký hiệu ở file tổng. Sửa cấu kiện từ bản triển khai (mini panel, mục 32) → mở lại tab xref (vì dữ liệu nằm trong xref).
+
+## Ghi chú X2 — Core dò tường (30/11, thử trên file thật của người dùng)
+
+File mẫu: `Test chuan xrefABC_MB_T1_XREF.dwg` (xref) + `ABC_HOUSE.dwg` (file tổng, gắn xref tại gốc, đường dẫn tương đối). Xref: tường = 36 LINE + 27 polyline rời trên
+`DPG_A_TƯỜNG`, hatch tường ANSI31 trên `ERAS-HATCH` (bao đúng hình tường, kể cả tường vát), cửa = block động (`D1_plan`, `D2b_acd`, `2C ACTION`, `Vach kinh_sec`) trên 2 layer cửa,
+cột = 10 polyline kín trong block `CL-C.T4`, trục = polyline layer `…A.GRID` + bóng `DPG_KI HIEU TRUC` (thuộc tính tên). INSUNITS = mm.
+
+- Core `Walls/WallTrace`: nét mặt tường (gộp nét trùng) → cặp nét song song gần nhất mỗi phía (cả hai phía — nét lệch vài mm có thể chuẩn hóa ngược chiều), cách 50–450 → dải
+  tường (tim giữa, bề dày = khoảng cách, GIỮ số lẻ — tường sau lệch 2,8 mm ra 201); gộp dải cùng tim + dày; bỏ dải "bè" chồng lên dải khác (hình chữ nhật nhỏ sinh hai dải);
+  nối qua khe có điểm block cửa; kéo đầu dải tới tim dải kia ở góc L / T / chữ thập. **Vùng hatch tường** (người dùng pick layer hatch tường cùng lúc với layer nét — câu 4) lọc dải
+  không phải tường (khoảng rỗng hộp kỹ thuật cách 300 / 400) và cho ra **vùng tự do** = hatch trừ các dải (giữ lỗ của vùng gộp) — tường mặt tiền vát (câu 12). Test
+  `WallTraceTests` (9, có dữ liệu thật). Nét không thuộc tường nào (vd. nét gãy zigzag) báo, GIỮ.
+- Còn: Cad (pick layer nhiều lần, đọc nét + hatch + block cửa, hình tạm, vẽ tường tool + tường vùng tự do, xóa nét gốc đã nhận); loại tường vùng tự do trong mô hình / mặt cắt / khối lượng.
+
+## Ghi chú X1 + X2 AutoCAD (01/12 — AI thử AutoCAD 2021 trọn vòng trên bản chép ABC_HOUSE + ABC_MB_T1_XREF)
+
+- Tab Triển khai › nhóm **Mặt bằng xref**: Chuẩn hóa xref | Tường · Xong · Hủy. Lệnh (Project): `TPA_XREF_NORMALIZE` (Session): bấm xref (block xref, không phải block thường) →
+  đường dẫn thật (tương đối tính từ file tổng — Core `XrefNormalize.Resolve`) → file đang bị AutoCAD khác giữ → báo, không ghi → tầng (nhớ theo tên block xref trong NOD
+  `TPA_XREF_NORMALIZE` của file tổng; chưa có → danh sách tầng, Enter = tầng đang vẽ) → sao lưu lần đầu `Documents\TPArch\Ban goc xref\<tên>_<ngày giờ>.dwg` → mở xref thành tab,
+  chép `XrefNormalize.CopiedKeys` (⚙, khung công trình, bộ kiểu) từ file tổng → đặt tầng đang vẽ. `TPA_XREF_DONE`: đọc `ReturnedKeys` (kiểu tường / cửa / cột) trong tab →
+  `CloseAndSave` (giữ tên) → về file tổng, ghi kiểu + ngày chuẩn hóa → `ReloadXrefs`. `TPA_XREF_CANCEL`: đóng không lưu.
+- `TPA_XREF_WALLS` (module Tường, chạy được ở bản vẽ bất kỳ): bấm nét / hatch tường mẫu (nhiều layer, L = làm lại, Enter = dùng layer đã nhớ trên máy `xref.walls.*`) → đọc
+  Model (đường, cạnh polyline thẳng; vòng hatch; điểm chèn mọi block = điểm cửa) → `WallTrace` → hình tạm cam (vùng tự do màu đỏ) → [V Vẽ / H Hủy] → tường tim, kiểu
+  `WallTypeRules.ForThickness` (kiểu có bề dày tổng đúng, ưu tiên không trát; chưa có → kiểu `T<dày>` KHÔNG trát), tự nối góc; xóa nét gốc nằm trọn trong tường mới
+  (`WallTrace.Covered`), xóa hatch tường trừ hatch sinh ra vùng tự do (`WallTraceResult.RegionAreas`). Cạnh polyline có cung: chưa nhận, giữ.
+- AI thử trên bản chép: mở tab đúng, sao lưu, tầng hỏi đúng (2 tầng mặc định); 31 tường, 4 kiểu mới, xóa 67 nét / hatch gốc, giữ 8 (mặt tiền vát + nét lạ); Xong → file xref lưu,
+  file tổng tải lại xref thấy tường chuẩn. CHƯA làm: tường vùng tự do (mặt tiền vát còn nét gốc), **tường vẫn chạy QUA chỗ cửa** cho tới X3 (cửa khoét ô), mini panel riêng
+  cho phiên chuẩn hóa (đang dùng nhóm nút trên tab Triển khai), nhớ layer theo file tổng (đang nhớ trên máy).
+
+## Ghi chú X3 — cửa (01/12, AI thử AutoCAD 2021 trên bản chép file mẫu, cả trong tab xref → Xong)
+
+- Nút **Cửa** (nhóm Mặt bằng xref, cạnh Tường) → `TPA_XREF_DOORS` (module Tường, chạy được ở bản vẽ bất kỳ đã có tường tool): bấm từng block cửa mẫu — block động lấy tên
+  block gốc; bấm trúng tường tool / nét đè (cửa sổ nằm trọn trong tường) → tool lấy block đối tác nhỏ nhất bao chỗ bấm. Mẫu MỚI hỏi một lần
+  `[D Cửa đi / S Cửa sổ / L Ô trống / B Bỏ qua]` (đoán theo tên block / layer) → Cao ô cửa → Cao bậu (cửa sổ); bấm lại mẫu đã chọn = hỏi lại (sửa chọn nhầm — đổi loại /
+  cỡ thì mẫu đó cấp kiểu MỚI, mã mới, mã cũ không đổi nghĩa). Enter khi chưa bấm gì = mọi mẫu đã nhớ (câu 11).
+- Dò (Core `Project/XrefDoors`, test `XrefDoorsTests`): mọi bản chèn cùng block ở Model → tường tool có NHIỀU điểm nét cửa nằm trong bề dày nhất (nới 15 mm) → ô cửa = khoảng
+  nét trong tường chiếu lên tường (kẹp trong tường, `DoorSamples.RoundWidth`: lệch ≤ 2 mm so với bội 10 → tròn 10, còn lại giữ 1 mm), bản lề / phía mở theo cung cánh lớn
+  nhất (`DoorSamples.PlanFrame`), cửa sổ không cung → gốc đầu ô. Block nằm trong KHE giữa hai tường thẳng hàng (bước Tường không nối qua — vd. điểm chèn block 2C ACTION
+  cách hình cửa ~2 m) → `XrefDoors.BridgeGap`: cùng kiểu / dày / tầng / tim, khe 200–3500 có nét cửa → kéo đầu tường + `WallMerge.Merge` (giữ cửa đã có), rồi đặt.
+  Ô trùng cửa đã có → bỏ qua (chạy lại lệnh không đặt chồng). Hình tạm cam = ô cửa, đỏ = block không nằm trên tường (giữ, báo) → `[V Vẽ / H Hủy]`.
+- Kiểu cửa (câu 6): sổ mẫu `XrefNormalizeSettings.Doors` (block → loại / cao / bậu + bề rộng → id kiểu) trong NOD `TPA_XREF_NORMALIZE`; cùng block + cùng bề rộng = cùng kiểu
+  (cùng mã); mới → `XrefDoors.TypeFor`: mã = số LỚN NHẤT cùng tiền tố trong bộ kiểu + 1 (D cửa đi, S cửa sổ, L ô trống — không bao giờ trùng mã kiểu khác, kể cả mã đã
+  xóa), ký hiệu theo số cung (1 = 1 cánh, ≥ 2 = 2 cánh, 0 = trượt), **mẫu mặt bằng = chính hình block** (`DoorSamples.FromPlanFrame` — khung = ô cửa đã dò, không cần bấm
+  bản lề; ô trống không mẫu). Block gốc đã thành cửa → XÓA (câu 2).
+- File tổng ↔ tab: Chuẩn hóa xref chép sổ mẫu cửa (chỉ phần cửa) sang tab; Xong chép sổ mẫu + bộ kiểu cửa về file tổng → xref tầng khác dùng đúng mã cũ.
+- AI thử (ABC_MB_T1_XREF bản chép, sau bước Tường): 3 mẫu (D1_plan cửa đi, Vach kinh_sec cửa sổ, 2C ACTION) → 6 cửa (D3, D4, D5, S2), nối 1 khe tường (2C ACTION), 1
+  vách kính nằm ngoài tường giữ lại; hình cửa trên mặt bằng = hình block đối tác, tường khoét đúng ô; chạy lại lệnh → không đặt chồng. Trong tab: Xong → file tổng có sổ mẫu
+  (D1_plan 800 / 900, Vach kinh_sec 900, 2C ACTION 1900) + kiểu D3–D5, S2.
+- CHƯA làm: cửa trên tường vùng tự do, mặt đứng / mặt cắt cửa (chọn mẫu sau bằng mini panel cửa như cửa tool), block cửa nằm trong block khác (chỉ đọc bản chèn ở Model),
+  cửa sổ vẽ bằng nét rời không có block (vd. 3 nét đỏ giữa hai tường ở góc phải — không có block để nhận).
+
+## Lượt sửa 01/12 — theo ảnh thử của người dùng (tường lạ, cửa sót, hatch cũ còn, bỏ nét tim)
+
+Người dùng gửi 5 ảnh: "kiểm tra các lỗi tường khi chuẩn hóa, tường biên dạng lạ chưa chuẩn hóa được, có cửa chưa chuẩn hóa được, hatch tường cũ vẫn chưa dọn sạch" + "Từ giờ
+xóa nét tim tường ra khỏi tool, tim tường chỉ hiện nét mảnh cam đứt khi chọn tường". AI dựng lại đúng lỗi trên bản chép + mô phỏng cả đường Core (dò → nối góc → vùng gộp, vẽ PNG
+so hatch đối tác) rồi sửa GỐC:
+
+- **Tường vùng tự do** (câu 12, Core `Walls/WallFree`, test `WallFreeTests`): `Wall.Outline` (đường bao kín, thêm trường có mặc định — không tăng version) là hình thật;
+  `Path` = trục dài theo khung bao nhỏ nhất, `Thickness` = diện tích ÷ dài; không nối góc, không trát. Vẽ = vùng hatch đúng đường bao, gộp vùng với tường thường cùng vật
+  liệu (đỉnh vùng tự do kéo về đúng cạnh dải tường ≤ 1,5 mm — `WallTrace.SnapToStrips`, nên mặt tiền + vách chạm vào thành một vùng liền). Mặt cắt: một khối đáy = đường bao
+  (cắt đúng bề dày tại chỗ cắt); khối lượng theo diện tích thật (đổi kiểu trên mini panel không làm sai). Dời / xoay / lật / chép / ARRAY: đường bao đi cùng
+  (`WallTransform`, `TempDimRules.Translate`). Lệnh sửa theo đường vẽ (tách, bo, vát, cắt, kéo, offset, gộp, sửa đỉnh tim, kéo cạnh vùng) → báo
+  `WallFree.NotEditable`, không làm hỏng. Kiểu = kiểu không trát có sẵn gần bề dày trung bình nhất (`WallTypeRules.ForFree`, không tạo kiểu lẻ cho từng tường vát).
+  Chưa đặt cửa lên tường vùng tự do (không là ứng viên đặt cửa).
+- `TPA_XREF_WALLS` vẽ luôn tường vùng tự do (vùng ≥ 0,01 m², trước 0,05) → xóa HẾT hatch tường đối tác (trừ vùng không dựng được) và mọi nét gốc nằm trong HỢP các tường
+  + vùng tự do (`WallTrace.Covered` mới — trước chỉ xét từng tường nên nét mặt ngoài liền cả dãy tường còn đè lên tường tool).
+- Dò tường: hai nét hơi xiên (lệch 1 mm / 5 m) ra hai tường chồng nhau → gộp dải TRÙNG lệch bề dày ≤ 2,5 %; dải nửa trong nửa ngoài hatch (ghép nhầm mặt tường với nét gờ)
+  → loại (cần ≥ 4 / 6 điểm thử trong hatch).
+- Nối góc (`WallJoiner`, sửa cho MỌI tường của tool): tường ngắn hơn tổng bề dày (300 × 200) bị ghép góc ở đầu XA → mất một nhánh; vách chạm GIỮA tường cách đầu tường 250 bị
+  ghép thành góc L → tường biên cụt 250; đầu tường đã chạy qua tim tường kia bị coi là chân chữ T. Giờ: chỉ nối đầu gần, góc L cần giao điểm hai tim cách mỗi đầu ≤ bề dày,
+  chân chữ T không được vượt tim tường kia.
+- Cửa: cửa sổ trong khe giữa tường 200 (dưới) và vách 100 lệch một phía (trên) → `XrefDoors.BridgeGap` kéo tường chứa cửa tới đầu vách (không gộp khác bề dày); nét khung /
+  kính cửa sổ vẽ rời trên layer cửa nằm trong ô cửa vừa đặt → xóa (`XrefDoors.InsideOpening`).
+- **Nét tim ẩn** (người dùng chốt 01/12, hỏi 1 câu → "Ẩn + bấm vùng"): nét tim (vật mang dữ liệu, ADR-0021) sang layer riêng `A_Wall_Center` (id `wall-center`), tạo lần
+  đầu thì TẮT sẵn + chuyển mọi nét tim cũ của bản vẽ (trước dùng chung layer lưới trục A_Grid); người dùng / đối tác bật layer thì giữ. Bấm vào tường (vùng) → tim hiện nét đứt
+  cam mảnh (`WallAxisGlow`, hình tạm) + mini panel. **Bấm tường rồi Delete → xóa đúng tường đó** (nét tim + cửa), vùng dựng lại; quét chọn nhiều thì như cũ (vùng vẽ lại +
+  nhắc). Chép tường: CO1.
+- AI thử AutoCAD 2021 (bản chép ABC_MB_T1_XREF): 29 tường + 3 tường vùng tự do (mặt tiền vát, hộp trong tường sau, gờ góc phải), xóa 74 nét / hatch gốc, còn 1 nét lạ (nét
+  gãy cầu thang); 9 cửa (D3–D5, S2, S3 — gồm cửa sổ góc trên phải + 2 cửa sổ D2b_acd), xóa 3 nét khung cửa rời; layer tim tắt, 32 nét tim trên đó; bấm vùng tường + ERASE →
+  "đã xóa tường", còn 31. Còn hở 2 mẩu 50 × 100 ở chỗ tường đối tác vẽ GÃY KHÚC (tường 200 lệch 100 ngay chỗ vách 100 chạm vào) — nối thẳng hai đoạn lệch tâm.
+
+## Lượt sửa 2 — 01/12 (nắn nét đối tác, nét thấy)
+
+Người dùng gửi 2 ảnh (mẩu răng mỏng ở cột trục 2/B; chỗ tường gãy khúc góc phải hở / có nét chia) + "nét tường / cửa / cột đối tác chưa giao nét hoặc bị hở, lệch, xê dịch
+dưới 1 mm thì tool tự động tính toán làm tròn bắt nét lại … tool phải ưu tiên lấy nét tường tham chiếu làm gốc để chuẩn hóa nét tường, hatch chỉ được vẽ lại theo nét tường đã
+chuẩn hóa, thêm chuẩn hóa nét thấy cho trường hợp bệ cửa sổ, hoặc các nét thấy do người dùng pick". Gốc (đo trên dữ liệu file mẫu): mặt trong tường sau xiên 2,8 mm / 6,6 m →
+tường dày 201,388 lệch 1,388 với đoạn bên → răng 1,4 × 50; hai mặt tường dưới chỗ gãy khúc lệch 0,08–0,2 mm → dày 199,838, tim xiên; bộ nối góc nối thẳng hai đoạn 200
+lệch tim 100 → hở hai mẩu 50 × 100 + nét chia.
+
+- **Nắn nét** (Core `Walls/LineSnap`, chạy TRƯỚC khi dò): (1) nét gần song song một hướng chính (lệch ≤ 0,06°, đầu nét lệch ≤ 5 mm) → nắn đúng hướng (trục X / Y nếu nhóm
+  có nét thẳng trục), xoay quanh đầu đang nối với nét khác, hai đầu như nhau thì đầu cách một nét thẳng song song đúng số tròn 5 mm (nét tham chiếu làm gốc); (2) nét cùng hướng
+  gần nhau, lệch ngang ≤ **2 mm** → về đường có nhiều nét thẳng nhất; (3) đầu nét hở / thừa ≤ 2 mm → bắt giao điểm (góc, chữ T), thẳng hàng hở → nối liền. Dung sai 2 mm (người
+  dùng nói "dưới 1 mm", file thật có chỗ lệch 1,4–1,7 mm). Bề dày lệch số tròn 5 mm ≤ 1 mm → làm tròn (199,838 → 200); số lẻ cố ý (113,5) giữ (câu 5). Hatch đối tác đổi
+  đỉnh theo nét đã nắn (`LineSnapResult.Map`) — hatch chỉ là "ô nào là tường". Nét gốc xét "đã chuẩn hóa → xóa" trên nét ĐÃ NẮN.
+- **Tường vùng tự do theo NÉT** (Core `Geometry/LineFaces`): chia mặt phẳng bằng nét đã nắn → ô kín nằm trong hatch tường (≥ 60 %) mà không thuộc dải tường dày đều → gộp ô
+  theo cạnh chung → đường bao. Phần hatch nét không khép kín → dựng theo hatch như trước.
+- Dò tường: nét mặt chạy QUA chỗ giao và dừng đúng ở mặt xa tường kia (vách chạm tường gãy khúc) → dải kéo tới tim tường đó; đầu dải có tường cùng hướng nối tiếp (tường
+  200 → 100 phẳng mặt ngoài) → không kéo sang tường vuông góc. Bộ nối góc (mọi tường của tool): nối thẳng chỉ khi thẳng hàng hoặc phẳng một mặt; góc L xét theo cặp đầu
+  GẦN NHẤT trên toàn bản vẽ (không theo thứ tự tường).
+- **Nét thấy** (câu 13–14): nút **Nét thấy** (nhóm Mặt bằng xref, cạnh Tường / Cửa) → `TPA_XREF_SEEN` (module Tường): bấm nét mẫu (nhiều layer, L làm lại), P quét / bấm
+  thêm nét layer khác, Enter → Core `SeenLineRules` (nắn như nét tường, đầu nét sát mặt tường / mặt lớp trát ≤ 2 mm bắt lên mặt đó, nối đoạn liền thành polyline, đỉnh 3 nhánh
+  = điểm cắt) → hình tạm cam → [V Vẽ / H Hủy] → polyline trên layer Nét thấy (⚙, A_Seen), thẻ XData `TPA_NET_THAY` + vân tay `seenline`, xóa nét gốc; nét cung giữ hình,
+  chỉ chuyển layer. Layer mẫu nhớ trên máy (`xref.seen.layers`). Bấm chọn nét thấy → mini panel **Loại nét** (Nét thấy / Nét khuất / Nét mảnh — layer theo ⚙) → `TPA_SEEN_EDIT`.
+- AI thử AutoCAD 2021 (bản chép ABC_MB_T1_XREF): 28 tường + 2 tường vùng tự do, nắn 121 nét, xóa 74 nét / hatch gốc, giữ 1 (nét gãy cầu thang); hatch đối tác phủ kín 100 %
+  (test Core — trước hở ~2,5 m²); chỗ gãy khúc liền, không mẩu hở / nét chia; mọi tường dày 100 / 150 / 200; nét thấy: 13 polyline từ 14 nét gốc (bệ cửa sổ trục 1 chạm đúng
+  mặt tường, lan can / bậc bên phải).
+
+## Giới hạn báo trước
+
+- Đồ đạc, chữ, dim, hatch trang trí của đối tác giữ nguyên trong xref (không chuẩn hóa).
+- Sửa cấu kiện luôn qua tab xref (không sửa thẳng trên file tổng) — vì dữ liệu nằm trong file xref (câu 1).
+- Xref lồng xref (xref bên trong xref) chưa làm.
+- Hai người cùng chuẩn hóa một file xref cùng lúc: người thứ hai bị báo file đang mở.
+
+## Chặng
+
+| Chặng | Nội dung | Người dùng thử được |
+| --- | --- | --- |
+| X1 | Nút Chuẩn hóa → bấm xref → hỏi tầng → sao lưu bản gốc → mở tab xref, chép thiết lập dự án → mini panel Chuẩn hóa (khung) → Xong / Hủy (lưu, đóng, tải lại xref, chép kiểu về file tổng) | Mở / đóng tab, bản sao lưu, xref tải lại đúng chỗ |
+| X2 | **Tường**: pick nhiều layer → dò cặp nét → hình tạm → tường tool kín (kiểu `T<dày>` tự tạo, hatch chuẩn, hình đặc biệt bám nét, số lẻ giữ) → xóa nét gốc đã nhận | Mặt bằng xref có tường chuẩn, bấm tường ra mini panel |
+| X3 ✅ code | **Cửa**: pick block mẫu → kiểu cửa theo sổ mã file tổng (D1, D2… theo cỡ), hỏi loại / cao / bậu mỗi mẫu → lỗ mở trên tường + mẫu mặt bằng từ block | Cửa đúng chỗ / bản lề / mã, thống kê không trùng mã |
+| X4 | **Cột + trục**: cột tool từ hình kín; trục + bóng → lưới chung dự án + lưới tool trong xref | Cột có hatch, lưới đúng tên trục |
+| X5 | **Triển khai trên file tổng đọc xuyên xref**: dò phòng từ tường trong xref, mặt bằng phòng = xref cắt vùng, mặt cắt có tường / cửa / cột / dầm theo trục | Bấm triển khai → ra bộ bản vẽ (mặt bằng + mặt cắt) không mất tường |
+| X6 | **Chuẩn hóa lại 1 chạm** bản mới của đối tác (nhớ cách chọn, chỉ hỏi cái mới); xref tầng thứ hai dùng chung mã cửa + lưới | Thay xref bằng bản mới → bấm một lần |
+
+Rủi ro lớn nhất (làm thử TRƯỚC khi code nhiều): **X2 — dò tường kín từ nét rời** trên file mẫu thật của người dùng (cặp nét không song song, tường gặp cột, tường cong, đoạn hở
+ở cửa), và **X5 — bộ triển khai đọc cấu kiện trong xref** (hiện chỉ đọc Model + block nhóm). Cần: một file mặt bằng xref mẫu + một file tổng mẫu của người dùng.

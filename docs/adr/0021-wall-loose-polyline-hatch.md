@@ -33,3 +33,17 @@ panel, grip, lệnh F1 / TR1… như cũ); tường block cũ tự chuyển ở 
   `tpa.wall` từ nét tim), thống kê. Vùng gộp vẽ lại khi bất kỳ tường trong vùng đổi (vùng nhiều tường → mỗi lần sửa vẽ lại vài vùng, không phải cả tầng).
 - Mất: đối tác không đổi được mã kiểu / cao bằng EATTEDIT (người dùng chấp nhận — câu 5).
 - Dữ liệu tường giữ nguyên `tpa.wall` (không đổi schema) — chỉ đổi đối tượng mang nó; vùng gộp có envelope mới `tpa.wallregion` (bảng cạnh, mã tường, vân tay hình).
+
+## Bổ sung 01/12 — nét tim ẩn (người dùng chốt)
+
+"Từ giờ xóa nét tim tường ra khỏi tool, tim tường chỉ hiện nét mảnh cam đứt khi chọn tường" — hỏi 1 câu, người dùng chọn **ẩn + bấm vùng**: nét tim VẪN là vật mang dữ liệu
+(mục 3 không đổi) nhưng nằm trên layer riêng `A_Wall_Center` (`LayerIds.WallCenter`), tạo lần đầu thì TẮT sẵn và chuyển nét tim cũ (trước chung layer lưới trục A_Grid).
+Bấm vào tường (vùng gộp) → tim hiện nét đứt cam mảnh (hình tạm) + mini panel; bấm tường rồi Delete → xóa đúng tường đó (vùng dựng lại); dời vùng = dời tường (W4 như cũ);
+chép tường bằng CO1. Đối tác bật layer lên thì sửa bằng nét tim như cũ (mục 3).
+
+## Bổ sung 01/12 (lượt 2) — chỉ vẽ lại vùng đổi, tường nằm dưới cùng (người dùng chốt)
+
+- "Tường nào vẽ lại / cập nhật mới tác động, còn tường không ảnh hưởng giữ nguyên" (cùng mục 33 AGENTS): dựng lại tầng KHÔNG còn xóa cả tầng — vùng gộp cũ cùng dữ liệu vùng
+  (`tpa.wallregion`), cùng đỉnh / cung, cùng layer và hatch (mẫu, tỷ lệ, góc) → GIỮ nguyên đối tượng (cùng handle); chỉ vùng đổi bị xóa + vẽ mới (`WallRenderer.TryKeep`).
+- "Tường vẽ ra mặc định có draworder → back": vùng vừa vẽ đưa xuống dưới mọi đối tượng của không gian (hatch dưới cùng → lớp trát → biên lõi) — cột, cửa, đồ, chữ nằm trên.
+  Nét đối tác còn lại (vd. block cột) cũng nằm trên tường.

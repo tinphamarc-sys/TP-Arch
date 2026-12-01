@@ -1,0 +1,495 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.Serialization;
+using TPArch.Core.Geometry;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>Loại của một mẫu block cửa đối tác khi chuẩn hóa xref (câu 6): cửa đi / cửa sổ / ô trống / không phải cửa.</summary>
+    public static class XrefDoorKind
+    {
+        public const string Door = "door";
+        public const string Window = "window";
+        public const string Hole = "hole";
+
+        /// <summary>Block không phải cửa (bấm nhầm) — bỏ qua, nhớ để lần sau không hỏi.</summary>
+        public const string Skip = "skip";
+
+        public static string Normalize(string? kind) => kind == Window || kind == Hole || kind == Skip ? kind! : Door;
+
+        /// <summary>Tiền tố mã: cửa đi D, cửa sổ S, ô trống L.</summary>
+        public static string Prefix(string? kind) => kind == Window ? "S" : kind == Hole ? "L" : "D";
+
+        /// <summary>Số mặc định: cửa đi cao 2200 bậu 0; cửa sổ cao 1400 bậu 900; ô trống cao 2200 bậu 0.</summary>
+        public static (double Height, double Sill) Defaults(string? kind) => kind == Window ? (1400, 900) : (2200, 0);
+
+        /// <summary>Đoán theo tên block / layer (như nền đối tác — <see cref="PartnerOpeningType.Guess"/>).</summary>
+        public static string Guess(string? block, string? layer) => PartnerOpeningType.Guess(block, layer) == PartnerOpeningType.Window ? Window : Door;
+    }
+
+    /// <summary>Một bề rộng của mẫu block cửa và kiểu cửa tool của nó (mã D1, D2… — câu 6: cùng mẫu cùng cỡ = cùng mã).</summary>
+    [DataContract]
+    public sealed class XrefDoorSize
+    {
+        [DataMember(Name = "width", Order = 1)]
+        public double Width { get; set; }
+
+        /// <summary>Id kiểu cửa trong bộ kiểu cửa của file tổng (NOD <c>TPA_DOORTYPES</c>).</summary>
+        [DataMember(Name = "typeId", Order = 2)]
+        public string TypeId { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Mẫu block cửa đối tác → loại / cao / bậu (hỏi MỘT lần) + kiểu cửa tool theo từng bề rộng. Nhớ ở FILE TỔNG, dùng chung mọi tầng (câu 6, 11): xref tầng khác có cùng block
+    /// cùng bề rộng → cùng kiểu (cùng mã); mã không bao giờ trùng giữa hai kiểu khác nhau.
+    /// </summary>
+    [DataContract]
+    public sealed class XrefDoorMap
+    {
+        public XrefDoorMap()
+        {
+            SetDefaults();
+        }
+
+        /// <summary>Tên block (block động → tên block gốc).</summary>
+        [DataMember(Name = "block", Order = 1)]
+        public string Block { get; set; } = null!;
+
+        /// <summary><see cref="XrefDoorKind"/>.</summary>
+        [DataMember(Name = "kind", Order = 2)]
+        public string Kind { get; set; } = null!;
+
+        [DataMember(Name = "height", Order = 3)]
+        public double Height { get; set; }
+
+        [DataMember(Name = "sill", Order = 4)]
+        public double Sill { get; set; }
+
+        [DataMember(Name = "sizes", Order = 5)]
+        public List<XrefDoorSize> Sizes { get; set; } = null!;
+
+        [OnDeserializing]
+        private void OnDeserializing(StreamingContext context) => SetDefaults();
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            Block ??= string.Empty;
+            Kind = XrefDoorKind.Normalize(Kind);
+            Sizes ??= new List<XrefDoorSize>();
+            Sizes.RemoveAll(s => s is null);
+        }
+
+        private void SetDefaults()
+        {
+            Block = string.Empty;
+            Kind = XrefDoorKind.Door;
+            Height = 2200;
+            Sill = 0;
+            Sizes = new List<XrefDoorSize>();
+        }
+    }
+
+    /// <summary>Chỗ một bản chèn cửa đối tác nằm trên tường tool: tường (chỉ số trong danh sách đưa vào), ô cửa (station tâm, rộng), bản lề / hướng mở, khung đặt mẫu mặt bằng.</summary>
+    public sealed class XrefDoorPlacement
+    {
+        public XrefDoorPlacement(int wall, double station, double width, string hinge, string swing, DoorPlanFrame frame)
+        {
+            Wall = wall;
+            Station = station;
+            Width = width;
+            Hinge = hinge;
+            Swing = swing;
+            Frame = frame;
+        }
+
+        public int Wall { get; }
+
+        public double Station { get; }
+
+        public double Width { get; }
+
+        /// <summary><see cref="OpeningHinge"/>.</summary>
+        public string Hinge { get; }
+
+        /// <summary><see cref="OpeningSwing"/>.</summary>
+        public string Swing { get; }
+
+        public DoorPlanFrame Frame { get; }
+
+        public double Start => Station - (Width / 2);
+
+        public double End => Station + (Width / 2);
+    }
+
+    /// <summary>
+    /// Cửa từ block đối tác khi chuẩn hóa xref (chặng X3, spec <c>docs/specs/project/xref-normalize.md</c> câu 6) — thuần, test <c>XrefDoorsTests</c>:
+    /// tìm tường tool chứa block (phần nét nằm TRONG bề dày tường) → ô cửa = khoảng nét trong tường chiếu lên tường (giữ số lẻ, tròn 10 khi lệch ≤ 2 — <see cref="DoorSamples.RoundWidth"/>),
+    /// bản lề / phía mở theo cung cánh lớn nhất (<see cref="DoorSamples.PlanFrame"/>); kiểu cửa theo mẫu block + bề rộng (mã chung dự án).
+    /// </summary>
+    public static class XrefDoors
+    {
+        /// <summary>Nét nằm trong bề dày tường nới thêm (mm) — khuôn cửa đối tác thường bằng / nhỉnh hơn tường vài mm.</summary>
+        public const double BandSlack = 15;
+
+        /// <summary>Ô cửa hẹp hơn (mm) → không phải cửa.</summary>
+        public const double MinWidth = 200;
+
+        private const double Tol = 1;
+
+        /// <summary>
+        /// Ô cửa của một bản chèn cửa (nét đã đưa về toạ độ bản vẽ): tường có NHIỀU điểm nét nằm trong bề dày nhất (≥ 2 điểm, ô ≥ <see cref="MinWidth"/>) thắng; ô cửa vượt quá đầu tường
+        /// → kẹp vào tường. Không nằm trên tường nào → null (giữ block, báo).
+        /// </summary>
+        public static XrefDoorPlacement? Locate(IReadOnlyList<Wall> walls, IReadOnlyList<DoorSampleShape> shapes)
+        {
+            List<Vector2> points = Points(shapes);
+            if (walls is null || points.Count == 0)
+            {
+                return null;
+            }
+
+            XrefDoorPlacement? best = null;
+            int bestCount = 1;
+            for (int w = 0; w < walls.Count; w++)
+            {
+                Wall wall = walls[w];
+                List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+                if (path.Count < 2 || wall.Thickness <= 0 || wall.IsFree)
+                {
+                    continue; // tường vùng tự do: chưa đặt cửa (ghi plan)
+                }
+
+                var frame = new WallPathFrame(path, wall.Closed);
+                double left = wall.LeftFaceOffset;
+                double right = left - wall.Thickness;
+                double lo = double.MaxValue, hi = double.MinValue;
+                int count = 0;
+                foreach (Vector2 p in points)
+                {
+                    double station = frame.Project(p, out double side);
+                    if (side > left + BandSlack || side < right - BandSlack || !frame.Locate(station, out int segment, out double t))
+                    {
+                        continue;
+                    }
+
+                    Vector2 foot = frame.PointAt(segment, t, 0);
+                    if (Math.Abs((p - foot).Dot(frame.Direction(segment))) > Tol)
+                    {
+                        continue; // ngoài đầu tường
+                    }
+
+                    count++;
+                    lo = Math.Min(lo, station);
+                    hi = Math.Max(hi, station);
+                }
+
+                lo = Math.Max(0, lo);
+                hi = Math.Min(frame.Total, hi);
+                if (count <= bestCount || hi - lo < MinWidth)
+                {
+                    continue;
+                }
+
+                XrefDoorPlacement? placement = Place(w, frame, left, right, lo, hi, shapes);
+                if (placement != null)
+                {
+                    best = placement;
+                    bestCount = count;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Ô cửa [lo, hi] trên tường → khung đặt mẫu (khe hai mặt tường + cung cánh) → bản lề / phía mở theo chiều vẽ của tường.</summary>
+        private static XrefDoorPlacement? Place(int wall, WallPathFrame frame, double left, double right, double lo, double hi, IReadOnlyList<DoorSampleShape> shapes)
+        {
+            if (!frame.Locate(lo, out int s0, out double t0) || !frame.Locate(hi, out int s1, out double t1))
+            {
+                return null;
+            }
+
+            var gaps = new List<Segment2>
+            {
+                new Segment2(frame.PointAt(s0, t0, left), frame.PointAt(s1, t1, left)),
+                new Segment2(frame.PointAt(s0, t0, right), frame.PointAt(s1, t1, right)),
+            };
+            if (!(DoorSamples.PlanFrame(gaps, shapes) is DoorPlanFrame plan))
+            {
+                return null;
+            }
+
+            double width = DoorSamples.RoundWidth(hi - lo);
+            double center = (lo + hi) / 2;
+            int segment = s0;
+            bool hingeAtStart = plan.X.Dot(frame.Direction(segment)) >= 0;
+            bool toLeft = plan.Y.Dot(frame.Normal(segment)) >= 0;
+            var placed = new DoorPlanFrame(plan.Origin, plan.X, plan.Y, width, Math.Abs(left - right));
+            return new XrefDoorPlacement(wall, center, width, hingeAtStart ? OpeningHinge.Start : OpeningHinge.End, toLeft ? OpeningSwing.Left : OpeningSwing.Right, placed);
+        }
+
+        /// <summary>Điểm của nét (cung chia dây) — để đo phần nằm trong tường.</summary>
+        private static List<Vector2> Points(IEnumerable<DoorSampleShape>? shapes)
+        {
+            var result = new List<Vector2>();
+            foreach (DoorSampleShape shape in (shapes ?? Enumerable.Empty<DoorSampleShape>()).Where(s => !s.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    result.AddRange(DoorSamples.Flatten(loop, shape.Closed, 5));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Block cửa nằm trong KHE giữa hai tường thẳng hàng (bước Tường không nối qua khe — vd. điểm chèn block cách xa hình cửa): hai tường thẳng song song, khe 200–3500 chứa ≥ 2
+        /// điểm nét cửa trong bề dày tường thứ nhất. Cùng kiểu / dày / tầng, cùng tim (lệch ≤ 2 mm) → kéo đầu tường thứ nhất tới tường kia rồi gộp (<see cref="WallMerge.Merge"/> —
+        /// giữ cửa đã có); khác bề dày / tim nhưng hai dải chồng nhau (tường 200 dưới cửa sổ, hai vách 100 trên — thử file thật 01/12) → chỉ kéo tường thứ nhất tới đầu tường kia,
+        /// <c>Removed</c> = −1. Trả chỉ số tường giữ (mang tường mới) + tường bị gộp (xóa); không có → null. Tường vùng tự do không nối.
+        /// </summary>
+        public static (int Kept, int Removed, Wall Merged)? BridgeGap(IReadOnlyList<Wall> walls, IReadOnlyList<DoorSampleShape> shapes)
+        {
+            List<Vector2> points = Points(shapes);
+            if (walls is null || points.Count == 0)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < walls.Count; i++)
+            {
+                if (!(Straight(walls[i]) is (Vector2 p0, Vector2 p1)))
+                {
+                    continue;
+                }
+
+                Wall a = walls[i];
+                Vector2 u = (p1 - p0).Normalized();
+                Vector2 n = u.PerpendicularLeft();
+                double center = p0.Dot(n) + a.CenterOffset;
+                double aHi = Math.Max(p0.Dot(u), p1.Dot(u));
+                for (int j = 0; j < walls.Count; j++)
+                {
+                    if (j == i || !(Straight(walls[j]) is (Vector2 q0, Vector2 q1)))
+                    {
+                        continue;
+                    }
+
+                    Wall b = walls[j];
+                    Vector2 ub = (q1 - q0).Normalized();
+                    Vector2 nb = ub.PerpendicularLeft();
+                    if (Math.Abs(u.Cross(ub)) > 0.003)
+                    {
+                        continue;
+                    }
+
+                    // Cùng tim + cùng bề dày → gộp hai tường; khác (tường 200 dưới cửa, hai vách 100 trên cửa — thử file thật 01/12) nhưng hai dải tường chồng nhau → chỉ kéo
+                    // tường chứa cửa tới đầu tường kia.
+                    double bCenter = (q0 + (nb * b.CenterOffset)).Dot(n);
+                    bool same = Math.Abs(a.Thickness - b.Thickness) <= 0.5 && Math.Abs(bCenter - center) <= 2
+                        && Math.Abs((q1 + (nb * b.CenterOffset)).Dot(n) - center) <= 2;
+                    if (!same && Math.Abs(bCenter - center) >= ((a.Thickness + b.Thickness) / 2) - BandSlack)
+                    {
+                        continue;
+                    }
+
+                    Vector2 near = q0.Dot(u) <= q1.Dot(u) ? q0 : q1;
+                    double gapTo = near.Dot(u);
+                    if (gapTo - aHi < MinWidth || gapTo - aHi > WallTrace.MaxOpening)
+                    {
+                        continue;
+                    }
+
+                    double half = (a.Thickness / 2) + BandSlack;
+                    int inside = points.Count(p => Math.Abs(p.Dot(n) - center) <= half && p.Dot(u) >= aHi - BandSlack && p.Dot(u) <= gapTo + BandSlack);
+                    if (inside < 2)
+                    {
+                        continue;
+                    }
+
+                    Wall extended = WallStorage.Clone(a);
+                    int k = p1.Dot(u) >= p0.Dot(u) ? 1 : 0;
+                    Vector2 moved = (k == 1 ? p1 : p0) + (u * (gapTo - aHi));
+                    extended.Path[k] = new WallVertex(moved.X, moved.Y, extended.Path[k].Bulge);
+                    if (!same)
+                    {
+                        extended.Joins = new WallJoins();
+                        return (i, -1, extended);
+                    }
+
+                    if (WallMerge.Merge(extended, b).Wall is Wall merged)
+                    {
+                        return (i, j, merged);
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Tường hở hai đỉnh, không cung → hai đầu; khác → null.</summary>
+        private static (Vector2 Start, Vector2 End)? Straight(Wall? wall)
+        {
+            if (wall is null || wall.Closed || wall.IsFree || wall.Path is null || wall.Path.Count != 2 || Math.Abs(wall.Path[0].Bulge) > 1e-9 || wall.Thickness <= 0)
+            {
+                return null;
+            }
+
+            var start = new Vector2(wall.Path[0].X, wall.Path[0].Y);
+            var end = new Vector2(wall.Path[1].X, wall.Path[1].Y);
+            return start.DistanceTo(end) > Tol ? (start, end) : ((Vector2, Vector2)?)null;
+        }
+
+        /// <summary>
+        /// Nét rời của đối tác (khung / kính cửa sổ vẽ bằng line, polyline trên layer cửa — ngoài block) nằm trọn trong ô cửa vừa đặt (dọc: ô cửa nới <paramref name="slack"/>;
+        /// ngang: bề dày tường nới <paramref name="slack"/>) → đã thành cửa tool, xóa (thử file thật 01/12: còn nét khung cửa sổ đè lên cửa tool).
+        /// </summary>
+        public static bool InsideOpening(Wall wall, XrefDoorPlacement place, IEnumerable<Vector2> points, double slack = 20)
+        {
+            List<Vector2> list = (points ?? Enumerable.Empty<Vector2>()).ToList();
+            if (wall is null || place is null || list.Count == 0)
+            {
+                return false;
+            }
+
+            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            if (path.Count < 2)
+            {
+                return false;
+            }
+
+            var frame = new WallPathFrame(path, wall.Closed);
+            double left = wall.LeftFaceOffset, right = left - wall.Thickness;
+            return list.All(p =>
+            {
+                double station = frame.Project(p, out double side);
+                return station >= place.Start - slack && station <= place.End + slack && side <= left + slack && side >= right - slack;
+            });
+        }
+
+        /// <summary>Hai ô cửa trên cùng tường chồng nhau (chạy lại lệnh: cửa đã đặt → bỏ qua bản chèn đó).</summary>
+        public static bool Overlaps(Wall wall, double start, double end) =>
+            (wall?.Openings ?? new List<WallOpening>()).Any(o => o.Start < end - Tol && o.End > start + Tol);
+
+        /// <summary>Kiểu ký hiệu theo loại + số cung cánh của mẫu mặt bằng: cửa đi 1 cung = 1 cánh, ≥ 2 = 2 cánh, không cung = cửa trượt; cửa sổ / ô trống theo loại.</summary>
+        public static string SymbolFor(string kind, DoorSample? plan)
+        {
+            if (kind == XrefDoorKind.Window)
+            {
+                return DoorSymbol.Window;
+            }
+
+            if (kind == XrefDoorKind.Hole)
+            {
+                return DoorSymbol.Hole;
+            }
+
+            int arcs = 0;
+            foreach (DoorSampleShape shape in (plan?.Shapes ?? new List<DoorSampleShape>()).Where(s => !s.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count;
+                    for (int i = 0; i < n; i++)
+                    {
+                        if ((i + 1 < n || shape.Closed) && DoorSamples.ArcOf(loop[i].Point, loop[(i + 1) % n].Point, loop[i].Bulge) is Curve2 arc
+                            && arc.Sweep < Math.PI * 1.01 && arc.Radius > 200)
+                        {
+                            arcs++;
+                        }
+                    }
+                }
+            }
+
+            return arcs >= 2 ? DoorSymbol.Door2 : arcs == 1 ? DoorSymbol.Door1 : DoorSymbol.Sliding;
+        }
+
+        /// <summary>Mã kế tiếp cùng tiền tố (<see cref="XrefDoorKind.Prefix"/>) = số LỚN NHẤT đang dùng trong bộ kiểu + 1 — không bao giờ trùng mã kiểu khác.</summary>
+        public static string NextCode(IEnumerable<DoorType>? types, string kind)
+        {
+            string prefix = XrefDoorKind.Prefix(kind);
+            int max = 0;
+            foreach (DoorType type in types ?? Enumerable.Empty<DoorType>())
+            {
+                string code = type?.Code ?? string.Empty;
+                if (code.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(code.Substring(prefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
+                {
+                    max = Math.Max(max, n);
+                }
+            }
+
+            return prefix + (max + 1).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Mục của mẫu block (không phân biệt hoa thường); null = chưa hỏi.</summary>
+        public static XrefDoorMap? Find(IEnumerable<XrefDoorMap>? maps, string? block) =>
+            maps?.FirstOrDefault(m => string.Equals(m.Block, block, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// Kiểu cửa tool cho ô rộng <paramref name="width"/> của mẫu <paramref name="map"/>: đã có (cùng mẫu, cùng bề rộng, kiểu còn trong bộ) → dùng lại; chưa → tạo kiểu mới
+        /// (mã kế tiếp theo loại, cao / bậu của mẫu, mẫu mặt bằng = hình block) thêm vào <paramref name="types"/> và nhớ vào <paramref name="map"/>.
+        /// </summary>
+        public static DoorType TypeFor(XrefDoorMap map, List<DoorType> types, double width, DoorSample? plan, ProjectSettings? project, out bool created)
+        {
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            created = false;
+            double w = DoorSamples.RoundWidth(width);
+            XrefDoorSize? size = map.Sizes.FirstOrDefault(s => Math.Abs(s.Width - w) < 0.5);
+            if (size != null && DoorTypeRules.Find(types, size.TypeId) is DoorType known)
+            {
+                return known;
+            }
+
+            string kind = XrefDoorKind.Normalize(map.Kind);
+            string symbol = SymbolFor(kind, plan);
+            var style = new OpeningStyle();
+            if (plan != null && kind != XrefDoorKind.Hole)
+            {
+                plan.ForWidth = w;
+                plan.ForHeight = map.Height;
+                style.SetSample(DoorViewKind.Plan, plan);
+            }
+
+            var type = new DoorType
+            {
+                Id = Guid.NewGuid().ToString("D"),
+                Code = NextCode(types, kind),
+                Description = map.Block + " " + w.ToString("0.#", CultureInfo.InvariantCulture),
+                DoorTypeId = DoorTypeRules.CategoryFor(project, symbol),
+                Symbol = symbol,
+                Width = w,
+                Height = map.Height,
+                SillHeight = map.Sill,
+                Style = style.Normalize(),
+            };
+            types.Add(type);
+            if (size is null)
+            {
+                map.Sizes.Add(new XrefDoorSize { Width = w, TypeId = type.Id });
+            }
+            else
+            {
+                size.TypeId = type.Id; // kiểu cũ đã bị xóa khỏi bộ → kiểu mới, mã mới
+            }
+
+            created = true;
+            return type;
+        }
+    }
+}

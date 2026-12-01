@@ -143,6 +143,9 @@ namespace TPArch.Core.Interop
         /// <summary>Nét CAD thường (line / polyline) trên layer tường — đề xuất chuyển thành tường (nhận nuôi, I8b). Không có vân tay.</summary>
         public const string WallLine = "wallline";
 
+        /// <summary>Nét thấy / khuất / mảnh tool chuẩn hóa từ nét đối tác (polyline, layer theo loại — chuẩn hóa xref 01/12).</summary>
+        public const string SeenLine = "seenline";
+
         /// <summary>
         /// Vùng gộp tường nét rời (ADR-0021) bị sửa kiểu tool chưa hiểu / bị xóa / bị chép — dòng riêng của bảng thay đổi (W4b); vùng sửa hiểu được thành dòng
         /// của từng tường. Không có vân tay (dữ liệu vùng nằm trên polyline biên ngoài).

@@ -25,6 +25,28 @@ namespace TPArch.Module.Walls.Services
         private readonly WallEditSession _session;
         private static Point3d? _lastPoint;
 
+        /// <summary>
+        /// Bấm MỘT vùng gộp / hatch tường → tường gần chỗ bấm (handle nét tim) + handle đối tượng vùng đã bấm. Nét tim ẩn (người dùng chốt 01/12) → Delete lúc này = xóa đúng
+        /// tường đó (<see cref="TakePendingErase"/>), không phải cả vùng.
+        /// </summary>
+        private static (Database Db, HashSet<long> Regions, long Wall)? _regionPick;
+
+        private static (Database Db, HashSet<long> Regions, long Wall)? _pendingErase;
+
+        /// <summary>
+        /// ERASE vừa chạy khi đang chọn tường bằng cách bấm vùng của nó → (handle vùng đã bấm, handle nét tim tường cần xóa). Lấy một lần (lệnh đồng bộ sau ERASE gọi).
+        /// </summary>
+        public static (HashSet<long> Regions, long Wall)? TakePendingErase(Database db)
+        {
+            if (_pendingErase is (Database owner, HashSet<long> regions, long wall) && db != null && owner.UnmanagedObject == db.UnmanagedObject)
+            {
+                _pendingErase = null;
+                return (regions, wall);
+            }
+
+            return null;
+        }
+
         /// <summary>Vị trí con trỏ (WCS) lần cuối trên vùng vẽ — dò bấm trúng số dim tạm (R2f).</summary>
         public static Point3d? LastPoint => _lastPoint;
         private readonly HashSet<Document> _attached = new HashSet<Document>();
@@ -107,8 +129,23 @@ namespace TPArch.Module.Walls.Services
             }
         }
 
-        /// <summary>Lệnh bắt đầu → dim tạm cũ không còn đúng: xóa (vẽ lại khi lệnh xong).</summary>
-        private void OnCommandWillStart(object sender, CommandEventArgs e) => TempDimDisplay.Clear();
+        /// <summary>Lệnh bắt đầu → dim tạm / tim sáng cũ không còn đúng: xóa (vẽ lại khi lệnh xong). ERASE khi đang chọn tường qua vùng → nhớ tường cần xóa.</summary>
+        private void OnCommandWillStart(object sender, CommandEventArgs e)
+        {
+            TempDimDisplay.Clear();
+            WallAxisGlow.Clear();
+            if (!string.Equals(e.GlobalCommandName, "ERASE", StringComparison.OrdinalIgnoreCase) && !e.GlobalCommandName.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
+            {
+                // Lệnh người dùng kế tiếp (không phải lệnh đồng bộ TPA_… tự gửi sau ERASE): ERASE trước không dẫn tới đồng bộ → bỏ, không để tường đó bị xóa nhầm về sau.
+                _pendingErase = null;
+            }
+
+            if (sender is Document doc && string.Equals(e.GlobalCommandName, "ERASE", StringComparison.OrdinalIgnoreCase)
+                && _regionPick is (Database picked, HashSet<long> regions, long wall) && picked.UnmanagedObject == doc.Database.UnmanagedObject)
+            {
+                _pendingErase = (doc.Database, regions, wall);
+            }
+        }
 
         private void OnCommandEnded(object sender, CommandEventArgs e)
         {
@@ -129,9 +166,11 @@ namespace TPArch.Module.Walls.Services
 
             try
             {
-                List<(long Handle, Wall Wall)> walls = SelectedWalls(doc, _lastPoint, out string? pickedOpening);
+                List<(long Handle, Wall Wall)> walls = SelectedWalls(doc, _lastPoint, out string? pickedOpening, out HashSet<long>? regionPick);
+                _regionPick = regionPick != null && walls.Count == 1 ? (doc.Database, regionPick, walls[0].Handle) : ((Database, HashSet<long>, long)?)null;
                 if (walls.Count == 0)
                 {
+                    WallAxisGlow.Clear();
                     if (_session.IsEditing && ReferenceEquals(_session.Owner, doc))
                     {
                         _session.EndEdit();
@@ -141,6 +180,17 @@ namespace TPArch.Module.Walls.Services
                     if (WallsRuntime.Panel?.IsEditing == true)
                     {
                         WallsRuntime.Panel.Hide();
+                    }
+
+                    // Nét thấy chuẩn hóa từ đối tác (01/12): chọn toàn nét thấy → mini panel Loại nét.
+                    List<long> seen = SelectedSeen(doc, out string seenKind);
+                    if (seen.Count > 0)
+                    {
+                        WallsRuntime.SeenPanel?.ShowEdit(doc, seen, seenKind);
+                    }
+                    else if (WallsRuntime.SeenPanel?.IsEditing == true)
+                    {
+                        WallsRuntime.SeenPanel.Hide();
                     }
 
                     return;
@@ -153,6 +203,7 @@ namespace TPArch.Module.Walls.Services
                     : _lastPoint.HasValue ? OpeningAt(walls[0].Wall, _lastPoint.Value) : null;
                 if (door != null)
                 {
+                    WallAxisGlow.Clear();
                     if (_session.IsEditing)
                     {
                         _session.EndEdit();
@@ -180,6 +231,7 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 WallsRuntime.Panel?.ShowEdit(walls.Select(w => w.Wall).ToList());
+                WallAxisGlow.Show(walls.Select(w => w.Wall)); // tim tường chỉ hiện lúc chọn (nét tim thật trên layer tắt — 01/12)
                 ShowWallDims(doc, walls.Count == 1 ? walls[0].Handle : 0);
             }
             catch (System.Exception ex)
@@ -267,11 +319,48 @@ namespace TPArch.Module.Walls.Services
 
         /// <summary>
         /// Tường đang chọn. Chọn MỘT block cửa (không kèm tường nào) → tường chứa cửa đó + <paramref name="openingId"/>; chọn lẫn tường và cửa →
-        /// chỉ lấy tường. Bấm vùng gộp / hatch / nét trát (tường nét rời, ADR-0021) → tường gần con trỏ <paramref name="cursor"/> nhất; handle = nét tim.
+        /// chỉ lấy tường. Bấm vùng gộp / hatch / nét trát (tường nét rời, ADR-0021) → tường gần con trỏ <paramref name="cursor"/> nhất; handle = nét tim. Chọn đúng MỘT đối tượng
+        /// vùng → <paramref name="regionPick"/> = handle của nó (Delete lúc này xóa tường đó).
         /// </summary>
-        private static List<(long Handle, Wall Wall)> SelectedWalls(Document doc, Point3d? cursor, out string? openingId)
+        /// <summary>Mọi đối tượng đang chọn là nét thấy tool (<see cref="SeenLines"/>) → handle + loại của nét đầu; không thì rỗng.</summary>
+        private static List<long> SelectedSeen(Document doc, out string kind)
+        {
+            kind = SeenLineKinds.Seen;
+            var result = new List<long>();
+            PromptSelectionResult selection = doc.Editor.SelectImplied();
+            if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0 || selection.Value.Count > MaxObjects)
+            {
+                return result;
+            }
+
+            RXClass curveClass = RXObject.GetClass(typeof(Curve));
+            using (Transaction tr = doc.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (ObjectId id in selection.Value.GetObjectIds())
+                {
+                    string? one = id.ObjectClass.IsDerivedFrom(curveClass) ? SeenLines.KindOf(tr.GetObject(id, OpenMode.ForRead)) : null;
+                    if (one is null)
+                    {
+                        result.Clear();
+                        return result;
+                    }
+
+                    if (result.Count == 0)
+                    {
+                        kind = one;
+                    }
+
+                    result.Add(id.Handle.Value);
+                }
+            }
+
+            return result;
+        }
+
+        private static List<(long Handle, Wall Wall)> SelectedWalls(Document doc, Point3d? cursor, out string? openingId, out HashSet<long>? regionPick)
         {
             openingId = null;
+            regionPick = null;
             var result = new List<(long, Wall)>();
             PromptSelectionResult selection = doc.Editor.SelectImplied();
             if (selection.Status != PromptStatus.OK || selection.Value is null || selection.Value.Count == 0
@@ -300,6 +389,10 @@ namespace TPArch.Module.Walls.Services
                     if (item is null && !id.ObjectClass.IsDerivedFrom(referenceClass))
                     {
                         item = WallSelection.RegionWalls(tr, id, warnings, at).FirstOrDefault(); // vùng gộp / hatch / nét trát → tường gần con trỏ
+                        if (item != null && selection.Value.Count == 1)
+                        {
+                            regionPick = new HashSet<long> { id.Handle.Value };
+                        }
                     }
 
                     if (item != null)

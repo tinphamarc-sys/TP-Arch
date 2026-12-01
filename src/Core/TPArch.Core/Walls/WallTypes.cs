@@ -156,6 +156,55 @@ namespace TPArch.Core.Walls
             }
         }
 
+        /// <summary>
+        /// Kiểu cho tường dò từ nét đối tác (spec project/xref-normalize.md câu 5 — "tự tạo kiểu T&lt;dày&gt;, không hỏi"): kiểu có bề dày TỔNG đúng <paramref name="thickness"/> (±0,5 mm)
+        /// thì dùng; chưa có → kiểu mới KHÔNG trát (nét đối tác là mặt hoàn thiện — dày đúng nét), vật liệu + hatch như kiểu không trát đầu tiên (hoặc kiểu đầu), mã "T&lt;dày&gt;" (số
+        /// lẻ giữ một chữ số), thêm vào <paramref name="types"/>. <paramref name="created"/> = vừa tạo.
+        /// </summary>
+        public static WallType ForThickness(List<WallType> types, double thickness, out bool created)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            created = false;
+            WallType? hit = types.FirstOrDefault(t => Math.Abs(TotalThickness(t) - thickness) <= 0.5 && Coat(t.Finishes?.Left) + Coat(t.Finishes?.Right) <= 0)
+                ?? types.FirstOrDefault(t => Math.Abs(TotalThickness(t) - thickness) <= 0.5);
+            if (hit != null)
+            {
+                return hit;
+            }
+
+            WallType basis = types.FirstOrDefault(t => Coat(t.Finishes?.Left) + Coat(t.Finishes?.Right) <= 0) ?? types.FirstOrDefault() ?? new WallType();
+            WallType type = basis.Clone();
+            type.Id = Guid.NewGuid().ToString("D");
+            type.Thickness = Math.Round(thickness, 3);
+            type.Finishes = new WallFinishes();
+            type.Code = NextCode(types, type.Thickness);
+            type.Description = "Tường " + type.Thickness.ToString("0.#", CultureInfo.InvariantCulture) + " (chuẩn hóa xref)";
+            types.Add(type);
+            created = true;
+            return type;
+        }
+
+        /// <summary>
+        /// Kiểu cho tường vùng tự do (bề dày thay đổi — <see cref="WallFree"/>): kiểu KHÔNG trát có sẵn gần bề dày trung bình nhất (không tạo kiểu lẻ cho từng tường vát); bảng kiểu
+        /// trống → tạo theo bề dày làm tròn 10 mm.
+        /// </summary>
+        public static WallType ForFree(List<WallType> types, double meanThickness, out bool created)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            created = false;
+            WallType? near = types.Where(t => Coat(t.Finishes?.Left) + Coat(t.Finishes?.Right) <= 0).OrderBy(t => Math.Abs(TotalThickness(t) - meanThickness)).FirstOrDefault()
+                ?? types.OrderBy(t => Math.Abs(TotalThickness(t) - meanThickness)).FirstOrDefault();
+            return near ?? ForThickness(types, Math.Max(10, Math.Round(meanThickness / 10) * 10), out created);
+        }
+
         /// <summary>Kiểu mới (Id mới) chép từ <paramref name="source"/> với mã chưa trùng.</summary>
         public static WallType Duplicate(IEnumerable<WallType> types, WallType source)
         {

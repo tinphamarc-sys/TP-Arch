@@ -87,7 +87,7 @@ namespace TPArch.Module.Walls.Services
             var space = (BlockTableRecord)_tr.GetObject(owner, OpenMode.ForWrite);
             Polyline carrier = EntityFactory.CreateArcPolyline(shape.Axis, wall.Closed);
             carrier.SetDatabaseDefaults(_db);
-            carrier.LayerId = Layer(LayerIds.WallAxis);
+            carrier.LayerId = CenterLayer();
             ObjectId id = _tr.AppendTo(space, carrier);
             carrier.SetByLayer();
             wall.OpeningRefs.Clear();
@@ -132,7 +132,7 @@ namespace TPArch.Module.Walls.Services
             }
             WallShape shape = Compute(wall, polyline.OwnerId);
             SetGeometry(polyline, shape.Axis, wall.Closed);
-            polyline.LayerId = Layer(LayerIds.WallAxis);
+            polyline.LayerId = CenterLayer();
             EraseOpenings(polyline.Handle.Value, wall);
             RenderOpenings(polyline.OwnerId, polyline.Handle.Value, wall, shape);
             WriteCarrier(polyline, wall, shape);
@@ -433,11 +433,13 @@ namespace TPArch.Module.Walls.Services
                 walls.Add((carrier, wall));
             }
 
-            foreach (ObjectId id in stale.OrderBy(i => i.ObjectClass.IsDerivedFrom(HatchClass) ? 0 : 1)) // hatch liên kết trước, biên sau
-            {
-                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // layer khóa vẫn xóa được
-            }
-
+            // Chỉ vẽ lại vùng ĐỔI (người dùng 01/12: "tường nào vẽ lại / cập nhật mới tác động, còn tường không ảnh hưởng giữ nguyên"; mục 33): vùng cũ cùng dữ liệu, cùng
+            // hình, cùng layer + hatch → GIỮ nguyên đối tượng (không xóa / tạo lại); còn lại xóa SAU khi dựng xong vùng mới.
+            Dictionary<long, OldRegion> old = OldRegions(stale);
+            var erase = new HashSet<ObjectId>(stale);
+            _newCore.Clear();
+            _newFinish.Clear();
+            _newHatch.Clear();
             if (!space.IsWriteEnabled)
             {
                 space.UpgradeOpen();
@@ -489,18 +491,226 @@ namespace TPArch.Module.Walls.Services
 
             foreach (WallRegion region in finishes)
             {
-                DrawLoops(space, region, Layer(WallRegions.FinishTypeOf(region.Key) == FinishType.Outer ? LayerIds.FinishOuter : LayerIds.FinishInner), level);
+                ObjectId layerId = Layer(WallRegions.FinishTypeOf(region.Key) == FinishType.Outer ? LayerIds.FinishOuter : LayerIds.FinishInner);
+                if (!TryKeep(old, region, level, layerId, null, erase))
+                {
+                    _newFinish.AddRange(DrawLoops(space, region, layerId, level));
+                }
             }
 
             foreach (WallRegion region in WallRegions.Build(pieces))
             {
-                if (sample.TryGetValue(region.Key, out Wall? wall))
+                if (sample.TryGetValue(region.Key, out Wall? wall)
+                    && !TryKeep(old, region, level, Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId)), ExpectedHatch(wall, level), erase))
                 {
                     DrawRegion(space, region, wall, level);
                 }
             }
 
+            foreach (ObjectId id in erase.Where(i => !i.IsErased).OrderBy(i => i.ObjectClass.IsDerivedFrom(HatchClass) ? 0 : 1)) // hatch liên kết trước, biên sau
+            {
+                _tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); // layer khóa vẫn xóa được
+            }
+
+            SendBack(space);
             _dirty.Remove((spaceId, level)); // tường cũ vừa chuyển đã đánh dấu lại tầng này — đã dựng xong
+        }
+
+        /// <summary>Đối tượng vùng vừa vẽ trong lần dựng tầng này — đưa xuống DƯỚI CÙNG (<see cref="SendBack"/>).</summary>
+        private readonly List<ObjectId> _newCore = new List<ObjectId>();
+
+        private readonly List<ObjectId> _newFinish = new List<ObjectId>();
+
+        private readonly List<ObjectId> _newHatch = new List<ObjectId>();
+
+        /// <summary>
+        /// Tường vẽ ra mặc định DRAWORDER = Back (người dùng chốt 01/12): vùng vừa vẽ xuống dưới mọi đối tượng khác của không gian (cửa, đồ, cột, chữ nằm trên); trong tường:
+        /// hatch dưới cùng → lớp trát → biên lõi (nét lõi nằm trên chỗ trùng, như W5b). Vùng giữ nguyên không đụng tới.
+        /// </summary>
+        private void SendBack(BlockTableRecord space)
+        {
+            if (_newCore.Count + _newFinish.Count + _newHatch.Count == 0)
+            {
+                return;
+            }
+
+            var order = (DrawOrderTable)_tr.GetObject(space.DrawOrderTableId, OpenMode.ForWrite);
+            foreach (List<ObjectId> ids in new[] { _newCore, _newFinish, _newHatch })
+            {
+                ObjectId[] live = ids.Where(i => !i.IsErased).ToArray();
+                if (live.Length > 0)
+                {
+                    order.MoveToBottom(new ObjectIdCollection(live)); // lần sau xuống dưới lần trước → hatch dưới cùng
+                }
+            }
+        }
+
+        /// <summary>Một vùng gộp đang có trên bản vẽ: các vòng (số thứ tự → polyline), hatch liên kết, dữ liệu vùng (JSON) trên biên ngoài.</summary>
+        private sealed class OldRegion
+        {
+            public Dictionary<int, ObjectId> Loops { get; } = new Dictionary<int, ObjectId>();
+
+            public ObjectId Hatch { get; set; } = ObjectId.Null;
+
+            public bool Broken { get; set; }
+
+            public bool Used { get; set; }
+
+            public IEnumerable<ObjectId> Ids => Hatch.IsNull ? Loops.Values : Loops.Values.Concat(new[] { Hatch });
+        }
+
+        /// <summary>Gom vùng cũ theo handle biên ngoài (thẻ vòng W4). Bản COPY (handle trong thẻ khác handle thật), nét trát rời, vòng lạ → không gom (xóa, vẽ lại như cũ).</summary>
+        private Dictionary<long, OldRegion> OldRegions(IEnumerable<ObjectId> stale)
+        {
+            var groups = new Dictionary<long, OldRegion>();
+            var hatches = new List<Hatch>();
+            foreach (ObjectId id in stale)
+            {
+                DBObject obj = _tr.GetObject(id, OpenMode.ForRead);
+                if (obj is Hatch hatch)
+                {
+                    hatches.Add(hatch);
+                    continue;
+                }
+
+                if (obj is Polyline && WallEntities.RegionLoopTag(obj) is { } loop && loop.Self == obj.Handle.Value && loop.Index >= 0)
+                {
+                    if (!groups.TryGetValue(loop.Outer, out OldRegion? group))
+                    {
+                        group = new OldRegion();
+                        groups[loop.Outer] = group;
+                    }
+
+                    if (group.Loops.ContainsKey(loop.Index))
+                    {
+                        group.Broken = true;
+                    }
+
+                    group.Loops[loop.Index] = id;
+                }
+            }
+
+            foreach (Hatch hatch in hatches)
+            {
+                OldRegion? owner = null;
+                foreach (ObjectId loopId in hatch.GetAssociatedObjectIds().Cast<ObjectId>())
+                {
+                    owner = groups.Values.FirstOrDefault(g => g.Loops.ContainsValue(loopId));
+                    if (owner != null)
+                    {
+                        break;
+                    }
+                }
+
+                if (owner is null)
+                {
+                    continue; // hatch mồ côi → xóa
+                }
+
+                if (!owner.Hatch.IsNull)
+                {
+                    owner.Broken = true;
+                }
+
+                owner.Hatch = hatch.ObjectId;
+            }
+
+            return groups;
+        }
+
+        /// <summary>Hatch tường sẽ vẽ cho vùng của <paramref name="wall"/> (mẫu, tỷ lệ, góc); null = không hatch (như <see cref="DrawRegion"/>).</summary>
+        private (string Pattern, double Scale, double Angle)? ExpectedHatch(Wall wall, string level)
+        {
+            MaterialDefinition? material = wall.Hatch ? _settings.FindMaterial(wall.MaterialId) : null;
+            if (material is null || !material.HasHatch || !_hatchPatterns.Contains(material.Hatch))
+            {
+                return null;
+            }
+
+            double scale = HatchPatternCatalog.ScaleFor(_db, material.Hatch, material.HatchSpacing, _scales.Scale(_settings, level), material.HatchScale);
+            return (material.Hatch, scale > 0 ? scale : 1, material.HatchAngleRadians);
+        }
+
+        /// <summary>
+        /// Vùng mới <paramref name="region"/> trùng một vùng cũ chưa dùng (cùng dữ liệu vùng, cùng số vòng, mỗi vòng cùng đỉnh / cung và layer, hatch đúng mẫu / tỷ lệ / góc hoặc
+        /// cùng không hatch) → giữ vùng cũ (bỏ khỏi danh sách xóa), trả true.
+        /// </summary>
+        private bool TryKeep(Dictionary<long, OldRegion> old, WallRegion region, string level, ObjectId layerId, (string Pattern, double Scale, double Angle)? hatch,
+            HashSet<ObjectId> erase)
+        {
+            if (old.Count == 0)
+            {
+                return false;
+            }
+
+            string json = JsonCodec.Serialize(WallRegionData.From(region, level));
+            foreach (OldRegion group in old.Values)
+            {
+                if (group.Used || group.Broken || group.Loops.Count != region.Loops.Count || !group.Loops.TryGetValue(0, out ObjectId outerId))
+                {
+                    continue;
+                }
+
+                WallRegionData? data = WallEntities.ReadRegion(_tr, _tr.GetObject(outerId, OpenMode.ForRead));
+                if (data is null || !string.Equals(JsonCodec.Serialize(data), json, StringComparison.Ordinal) || !SameLoops(group, region, layerId) || !SameHatch(group, hatch))
+                {
+                    continue;
+                }
+
+                group.Used = true;
+                erase.ExceptWith(group.Ids);
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool SameLoops(OldRegion group, WallRegion region, ObjectId layerId)
+        {
+            for (int index = 0; index < region.Loops.Count; index++)
+            {
+                if (!group.Loops.TryGetValue(index, out ObjectId id) || !(_tr.GetObject(id, OpenMode.ForRead) is Polyline polyline) || polyline.LayerId != layerId
+                    || !polyline.Closed)
+                {
+                    return false;
+                }
+
+                using (Polyline fresh = EntityFactory.CreateArcPolyline(region.Loops[index].Points, true))
+                {
+                    if (fresh.NumberOfVertices != polyline.NumberOfVertices)
+                    {
+                        return false;
+                    }
+
+                    for (int i = 0; i < fresh.NumberOfVertices; i++)
+                    {
+                        if (fresh.GetPoint2dAt(i).GetDistanceTo(polyline.GetPoint2dAt(i)) > 1e-6 || Math.Abs(fresh.GetBulgeAt(i) - polyline.GetBulgeAt(i)) > 1e-9)
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private bool SameHatch(OldRegion group, (string Pattern, double Scale, double Angle)? expected)
+        {
+            if (expected is null)
+            {
+                return group.Hatch.IsNull;
+            }
+
+            if (group.Hatch.IsNull || !(_tr.GetObject(group.Hatch, OpenMode.ForRead) is Hatch hatch))
+            {
+                return false;
+            }
+
+            (string pattern, double scale, double angle) = expected.Value;
+            return hatch.LayerId == Layer(LayerIds.WallHatch) && hatch.Associative && hatch.NumberOfLoops == group.Loops.Count
+                && string.Equals(hatch.PatternName, pattern, StringComparison.OrdinalIgnoreCase)
+                && Math.Abs(hatch.PatternScale - scale) <= 1e-9 * Math.Max(1, scale) && Math.Abs(hatch.PatternAngle - angle) <= 1e-9;
         }
 
         private static readonly Autodesk.AutoCAD.Runtime.RXClass CurveClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(Curve));
@@ -542,6 +752,7 @@ namespace TPArch.Module.Walls.Services
         private void DrawRegion(BlockTableRecord space, WallRegion region, Wall wall, string level)
         {
             List<ObjectId> loopIds = DrawLoops(space, region, Layer(LayerIds.WallEdgeFor(_settings, wall.MaterialId)), level);
+            _newCore.AddRange(loopIds);
             if (!wall.Hatch)
             {
                 return;
@@ -585,8 +796,7 @@ namespace TPArch.Module.Walls.Services
 
                 hatch.EvaluateHatch(true);
                 WallEntities.TagRegion(_tr, hatch, level, region.Key, WallEntities.RoleHatch);
-                var order = (DrawOrderTable)_tr.GetObject(space.DrawOrderTableId, OpenMode.ForWrite);
-                order.MoveToBottom(new ObjectIdCollection { hatchId }); // hatch dưới nét
+                _newHatch.Add(hatchId); // dưới nét — SendBack cuối lần dựng tầng
             }
             catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
@@ -602,7 +812,7 @@ namespace TPArch.Module.Walls.Services
             {
                 entity.SetDatabaseDefaults(_db);
                 entity.LayerId = Layer(layerId);
-                _tr.AppendTo(space, entity);
+                _newFinish.Add(_tr.AppendTo(space, entity));
                 entity.SetByLayer();
                 WallEntities.TagRegion(_tr, entity, level, WallRegions.KeyOf(wall), WallEntities.RoleFinish, wall.Id);
             }
@@ -870,6 +1080,43 @@ namespace TPArch.Module.Walls.Services
         }
 
         private List<DoorType> DoorTypes() => _doorTypes ??= DoorTypeStore.Read(_tr, _db, _settings, out _);
+
+        /// <summary>
+        /// Layer nét tim (vật mang dữ liệu, <see cref="LayerIds.WallCenter"/>): tạo lần đầu thì TẮT sẵn (không hiện / không in — tim chỉ hiện nét cam đứt khi chọn tường, người
+        /// dùng chốt 01/12) và chuyển mọi nét tim cũ của bản vẽ (trên layer lưới trục) sang — một lần. Người dùng / đối tác tự bật layer thì tool giữ (không tắt lại).
+        /// </summary>
+        private ObjectId CenterLayer()
+        {
+            if (_layers.TryGetValue(LayerIds.WallCenter, out ObjectId layerId))
+            {
+                return layerId;
+            }
+
+            LayerDefinition definition = _settings.FindLayer(LayerIds.WallCenter) ?? LayerIds.WallCenterFallback;
+            var table = (LayerTable)_tr.GetObject(_db.LayerTableId, OpenMode.ForRead);
+            bool existed = table.Has(definition.Layer);
+            layerId = SymbolTables.EnsureLayer(_tr, _db, definition);
+            _layers[LayerIds.WallCenter] = layerId;
+            if (!existed)
+            {
+                var layer = (LayerTableRecord)_tr.GetObject(layerId, OpenMode.ForWrite);
+                layer.IsOff = true;
+                foreach (WallItem item in WallSelection.All(_tr, _db, new List<string>()))
+                {
+                    if (_tr.GetObject(item.Id, OpenMode.ForRead) is Polyline old && old.LayerId != layerId)
+                    {
+                        if (!old.IsWriteEnabled)
+                        {
+                            old.UpgradeOpen(); // nét tim đang vẽ lại đã mở ghi sẵn
+                        }
+
+                        old.LayerId = layerId;
+                    }
+                }
+            }
+
+            return layerId;
+        }
 
         private ObjectId Layer(string id)
         {

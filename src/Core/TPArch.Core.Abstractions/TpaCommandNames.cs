@@ -51,5 +51,14 @@ namespace TPArch.Core.Abstractions
 
         /// <summary>Polyline kín → tường bao phía ngoài (module Tường) — tab Triển khai gửi (TK3).</summary>
         public const string WallAround = "TPA_WALL_AROUND";
+
+        /// <summary>Tường chuẩn từ nét rời mặt bằng đối tác / xref (module Tường) — tab Triển khai › Mặt bằng xref gửi (spec project/xref-normalize.md X2).</summary>
+        public const string XrefWalls = "TPA_XREF_WALLS";
+
+        /// <summary>Cửa tool từ block cửa đối tác trên tường đã chuẩn hóa (module Tường) — tab Triển khai › Mặt bằng xref gửi (spec project/xref-normalize.md X3).</summary>
+        public const string XrefDoors = "TPA_XREF_DOORS";
+
+        /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — pick mẫu + pick thêm; module Tường) — tab Triển khai › Mặt bằng xref gửi (chốt 01/12).</summary>
+        public const string XrefSeen = "TPA_XREF_SEEN";
     }
 }

@@ -122,6 +122,17 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "cornerFills", Order = 24, EmitDefaultValue = false)]
         public List<CornerFill>? CornerFills { get; set; }
 
+        /// <summary>
+        /// TƯỜNG VÙNG TỰ DO (spec xref-normalize câu 12 — người dùng chốt 30/11: tường vát / hình đặc biệt "bám theo nét gốc"): đường bao kín (toạ độ bản vẽ, ≥ 3 đỉnh) là
+        /// hình thật của tường; <see cref="Path"/> chỉ là trục dài (2 đỉnh, để chọn / đặt tên / mặt cắt) và <see cref="Thickness"/> = bề dày trung bình (diện tích ÷ dài).
+        /// Không nối góc (<see cref="NoJoin"/>), không trát. Null = tường thường. Thêm trường có mặc định → không tăng version.
+        /// </summary>
+        [DataMember(Name = "outline", Order = 25, EmitDefaultValue = false)]
+        public List<WallVertex>? Outline { get; set; }
+
+        /// <summary>Tường vùng tự do (<see cref="Outline"/>).</summary>
+        public bool IsFree => Outline != null && Outline.Count >= 3;
+
         /// <summary>Bo góc đặc ở đầu <paramref name="atStart"/>, mặt <paramref name="left"/>; null nếu không có.</summary>
         public CornerFill? FillAt(bool atStart, bool left)
         {
@@ -193,6 +204,12 @@ namespace TPArch.Core.Walls
                 CornerFills = null;
             }
 
+            Outline?.RemoveAll(v => v is null);
+            if (Outline != null && Outline.Count < 3)
+            {
+                Outline = null;
+            }
+
             Path.RemoveAll(v => v is null);
             Openings.RemoveAll(o => o is null);
         }
@@ -222,6 +239,7 @@ namespace TPArch.Core.Walls
             NoStartCoat = false;
             NoEndCoat = false;
             CornerFills = null;
+            Outline = null;
         }
     }
 

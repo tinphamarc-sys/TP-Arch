@@ -56,6 +56,46 @@
         </StackPanel>
       </Expander>
 
+      <Expander Style="{StaticResource Tpa.Section}" Header="Mặt bằng xref" b:ExpanderMemory.Key="deploy.xref" IsExpanded="True">
+        <StackPanel>
+          <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefOpenCommand}" HorizontalAlignment="Stretch" Focusable="False"
+                  ToolTip="Bấm xref, mở thành tab để chuẩn hóa">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
+              <TextBlock Text="Chuẩn hóa xref" Margin="6,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <UniformGrid Columns="3" Margin="0,6,0,0">
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefWallsCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick nét, hatch tường mẫu">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Wall}" />
+                <TextBlock Text="Tường" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefDoorsCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick block cửa mẫu">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Door}" />
+                <TextBlock Text="Cửa" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefSeenCommand}" Focusable="False" ToolTip="Pick nét thấy mẫu (bệ cửa sổ, lan can…)">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Eye}" />
+                <TextBlock Text="Nét thấy" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </UniformGrid>
+          <UniformGrid Columns="2" Margin="0,6,0,0">
+            <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding XrefDoneCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Lưu xref, về file tổng">
+              <TextBlock Text="Xong" />
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefCancelCommand}" Focusable="False" ToolTip="Đóng xref không lưu">
+              <TextBlock Text="Hủy" />
+            </Button>
+          </UniformGrid>
+        </StackPanel>
+      </Expander>
+
       <Expander Style="{StaticResource Tpa.Section}" Header="Vẽ trần" b:ExpanderMemory.Key="deploy.ceiling" IsExpanded="True">
         <StackPanel>
           <UniformGrid Columns="3">

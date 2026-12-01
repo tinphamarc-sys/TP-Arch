@@ -22,6 +22,7 @@ namespace TPArch.Module.Walls
         private WallQuickPanelHost? _panel;
         private DoorTypeStore? _doorTypes;
         private DoorQuickPanelHost? _doorPanel;
+        private SeenPanelHost? _seenPanel;
         private WallGripOverrule? _grips;
         private TempDimInput? _dimInput;
         private WallScheduleWatcher? _scheduleWatcher;
@@ -60,6 +61,8 @@ namespace TPArch.Module.Walls
             WallsRuntime.Panel = _panel;
             _doorPanel = new DoorQuickPanelHost(host.Commands);
             WallsRuntime.DoorPanel = _doorPanel;
+            _seenPanel = new SeenPanelHost(host.Commands);
+            WallsRuntime.SeenPanel = _seenPanel;
 
             // Kiểu tường của bản vẽ (R2a): NOD TPA_WALLTYPES, chưa lưu → bộ mặc định.
             _types = new WallTypeStore(WallsRuntime.Settings, host.Logger);
@@ -178,6 +181,9 @@ namespace TPArch.Module.Walls
             _doorTypes = null;
             _doorPanel?.Dispose();
             _doorPanel = null;
+            _seenPanel?.Dispose();
+            _seenPanel = null;
+            WallsRuntime.SeenPanel = null;
             WallsRuntime.DoorPanel = null;
 
             if (!_listening)

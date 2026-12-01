@@ -30,6 +30,7 @@ namespace TPArch.Module.Walls.Services
         private WallQuickPanel? _body;
         private Mode _mode;
         private Action? _drawChanged;
+        private IReadOnlyList<Wall> _editing = Array.Empty<Wall>();
 
         public WallQuickPanelHost(ICommandSender commands)
         {
@@ -40,6 +41,12 @@ namespace TPArch.Module.Walls.Services
             {
                 if (_mode == Mode.Edit)
                 {
+                    // Bảng kiểu mở ĐÚNG kiểu của tường đang chọn (người dùng 01/12: "minitab tường T100 => bảng kiểu tường nhảy đúng qua loại T100").
+                    if (WallsRuntime.Types != null)
+                    {
+                        WallsRuntime.Types.PendingSelect = _viewModel.SelectedType?.Id ?? string.Empty;
+                    }
+
                     _commands.Send(WallCommandNames.Types);
                 }
             };
@@ -101,7 +108,11 @@ namespace TPArch.Module.Walls.Services
             IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
             _viewModel.Load(false, types, settings.Materials, WallsRuntime.Types?.Current?.Id ?? string.Empty, draw.Justification, draw.AxisOffset,
                 draw.ManualHeight, draw.ManualHeight ? draw.ManualHeightValue : auto, "theo tầng: " + N(auto), false);
-            _viewModel.LoadEndCoat(false, "Trái", "Phải", true, true);
+            // Vữa đầu lúc vẽ (01/12): Đầu / Cuối theo chiều vẽ, nhớ lần trước; chỉ khi kiểu đang vẽ có trát mặt đứng.
+            WallType? current = WallsRuntime.Types?.Current;
+            bool coated = current != null && ((current.Finishes.Left.IsApplied && current.Finishes.Left.Thickness > 0)
+                || (current.Finishes.Right.IsApplied && current.Finishes.Right.Thickness > 0));
+            _viewModel.LoadEndCoat(coated, "Đầu", "Cuối", draw.StartCoat, draw.EndCoat);
             _viewModel.LoadFill(false, false, 0);
         }
 
@@ -118,6 +129,7 @@ namespace TPArch.Module.Walls.Services
             _viewModel.Tips = WallCommandTips.Build();
             bool wasEditing = _mode == Mode.Edit && _window != null && _window.IsVisible;
             _mode = Mode.Edit;
+            _editing = walls;
             Wall first = walls[0];
             IReadOnlyList<WallType> types = WallsRuntime.Types?.Types ?? (IReadOnlyList<WallType>)Array.Empty<WallType>();
             WallType? type = WallTypeRules.Find(types, first.TypeId);
@@ -274,6 +286,16 @@ namespace TPArch.Module.Walls.Services
                     draw.Flip();
                 }
 
+                if (patch.EndCoatLow.HasValue)
+                {
+                    draw.StartCoat = patch.EndCoatLow.Value; // lúc vẽ: ô thứ nhất = đầu đường vẽ, ô thứ hai = cuối
+                }
+
+                if (patch.EndCoatHigh.HasValue)
+                {
+                    draw.EndCoat = patch.EndCoatHigh.Value;
+                }
+
                 RefreshDraw();
                 QuickPanelWindow.FocusDrawing(); // phím F / Tab trở lại bản vẽ ngay; hình tạm vẽ lại khi con trỏ về bản vẽ
                 _drawChanged?.Invoke();
@@ -282,6 +304,11 @@ namespace TPArch.Module.Walls.Services
 
             if (_mode == Mode.Edit)
             {
+                if ((patch.EndCoatLow.HasValue || patch.EndCoatHigh.HasValue) && _editing.Count > 0)
+                {
+                    WallsRuntime.Draw.RememberEnds(_editing[0], patch.EndCoatLow, patch.EndCoatHigh); // bước trước nhớ cho tường vẽ sau (01/12)
+                }
+
                 WallsRuntime.PendingPatch = patch;
                 _commands.Send(WallCommandNames.QuickEdit);
                 QuickPanelWindow.FocusDrawing(); // gõ xong một ô → phím trở lại bản vẽ

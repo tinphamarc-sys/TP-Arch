@@ -58,7 +58,7 @@ namespace TPArch.Module.Walls.Services
             return Frame.Locate(station, out int segment, out double t) ? point.DistanceTo(Frame.PointAt(segment, t, 0)) : double.MaxValue;
         }
 
-        /// <summary>Mọi tường TP-Arch trong không gian hiện tại (Model hoặc Layout đang mở).</summary>
+        /// <summary>Mọi tường TP-Arch trong không gian hiện tại (Model hoặc Layout đang mở) — trừ tường vùng tự do (chưa đặt cửa lên được, ghi plan).</summary>
         public static List<WallCandidate> Collect(Transaction tr, Database db, List<string> warnings)
         {
             var result = new List<WallCandidate>();
@@ -73,7 +73,7 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 WallItem? item = WallSelection.TryRead(tr, id, warnings);
-                if (item is null)
+                if (item is null || item.Wall.IsFree)
                 {
                     continue;
                 }

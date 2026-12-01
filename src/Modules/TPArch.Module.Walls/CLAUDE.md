@@ -254,6 +254,17 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   `WallRegionBatch.Decide`; không hiểu → `WallRenderer.Keep` (giữ hình). ERASE / COPY vùng → `TouchLevel`.
 - W4b: `Services/WallRegionPartner.cs` — `WallRegionPartnerSource` (`IPartnerChangeSource`: dòng tường có `Payload` = `WallRegionPatch`, dòng `BimKinds.WallRegion`),
   `WallRegionPartnerApplier`; `WallPartnerApplier.ApplyRegionPatch` (Merge → vẽ lại → `WallCommands.JoinChanges` tự trim cùng không gian).
+- Vẽ lại vùng (01/12 lượt 2, ADR-0021 bổ sung 2): `RebuildRegions` GIỮ vùng cũ trùng dữ liệu + hình + layer + hatch (`TryKeep`), chỉ xóa / vẽ vùng đổi; vùng mới
+  `SendBack` xuống dưới cùng (hatch → trát → biên). Đừng thêm MoveToBottom lẻ từng hatch.
+- Nét thấy chuẩn hóa (01/12): `Services/SeenLines` (XData `TPA_NET_THAY` = loại), `SeenPanelHost` (mini panel Loại nét, `TPA_SEEN_EDIT`), lệnh `TPA_XREF_SEEN`
+  (`WallCommands.FromPartnerSeen`); `WallSelection.IsToolEntity` coi nét thấy là của tool. Watcher: chọn toàn nét thấy → panel.
+- Vẽ tường nhớ "Vữa đầu" (`WallDrawState.StartCoat / EndCoat`, khóa `walls.draw.startCoat / endCoat`) — sửa vữa đầu một tường cũng ghi vào đây (`RememberEnds`).
+  Nút Kiểu trên mini panel tường / cửa → `PendingSelect` = kiểu đang chọn (bảng mở đúng kiểu).
+- Nét tim ẩn (01/12, ADR-0021 bổ sung): carrier trên layer `LayerIds.WallCenter` (`A_Wall_Center`, `WallRenderer.CenterLayer` — tạo lần đầu thì tắt + chuyển nét tim
+  cũ khỏi A_Grid). Chọn tường → `WallAxisGlow` (tim nét đứt cam, hình tạm; xóa khi bỏ chọn / bắt đầu lệnh). Bấm MỘT vùng + ERASE → `WallSelectionWatcher` nhớ tường lúc
+  ERASE bắt đầu (`TakePendingErase`) → đầu `Sync` xóa nét tim đó (so Database bằng `UnmanagedObject` — ReferenceEquals trên wrapper AutoCAD KHÔNG tin được).
+- Tường vùng tự do (`Wall.IsFree`, Core `WallFree`): renderer vẽ như tường thường (WallGeometry nhánh riêng); không phải ứng viên đặt cửa (`WallCandidate.Collect` bỏ qua);
+  lệnh theo đường vẽ báo `WallFree.NotEditable`.
 - W5a: sửa đỉnh nét tim (grip / PEDIT) → `OpeningRefScanner.AxisEdit` (Cad `WallEntities.VertexEdit`, Core `WallAxisEdits`), bước 0b của TPA_OPENING_SYNC; dòng nét tim ở
   `WallRegionPartnerSource`. W5b: lớp trát = vùng kín không hatch — `WallRenderer.RebuildRegions` vẽ `WallRegions.BuildFinishes` (Core `PolygonBoolean`) trước lõi; đọc lại
   `WallRegionApply.ApplyFinish`; đồng bộ / quét đối tác hai lượt (lõi rồi trát).
@@ -269,3 +280,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - Mẫu cửa 3 mặt (30/11, spec `docs/specs/walls/door-views.md`): `OpeningStyle.Samples` / `DepthPlacement`; ký hiệu mặt bằng theo mẫu ở Core `OpeningSymbolGeometry` (`AddSample`); mini panel cửa hàng Mẫu cửa + Trong tường → `DoorSampleRequest` → lệnh `TPA_OPENING_SAMPLE` (`Commands/WallCommands.DoorSample.cs`: theo kiểu → kiểu + mọi cửa cùng kiểu; thông số riêng → chỉ cửa đó). Hỏi mẫu: Cad `DoorSamplePicker`.
 - Thư viện mẫu cửa (30/11): `Services/DoorLibraryService` = `IDoorLibraryService` (đăng ký ở `WallsModule`, dùng `WallsRuntime.Library`) — mini panel cửa nền đối tác (module Công trình) dùng chung; panel cửa tool vẽ: Lưu ngay ở host (file), chọn mẫu → `DoorSampleRequest.LibraryModelId` → `TPA_OPENING_SAMPLE`; xoay / lật → `DoorSampleRequest.Transform`.
 - DV4 (30/11): `Services/OpeningSampleWriter` (đăng ký `DoorSampleWriters` ở `WallsModule`) — module Công trình đọc lại block cửa sửa BEDIT, ghi mẫu cho cửa tool vẽ theo mã cửa (cùng luật `TPA_OPENING_SAMPLE`).
+- Chuẩn hóa xref X2 (01/12): `Commands/WallCommands.FromPartnerLines.cs` `TPA_XREF_WALLS` — nét + hatch mẫu → Core `WallTrace` → tường tim, kiểu `WallTypeRules.ForThickness`; xóa nét gốc đã thành tường (`WallTrace.Covered`), giữ phần vùng tự do.
+- Chuẩn hóa xref X3 (01/12): `Commands/WallCommands.FromPartnerDoors.cs` `TPA_XREF_DOORS` — block cửa mẫu (block động → tên gốc; bấm trúng tường → block nhỏ nhất bao chỗ bấm) → Core `Project/XrefDoors` (Locate / BridgeGap / TypeFor) → ô cửa trên tường, kiểu theo sổ mẫu NOD `TPA_XREF_NORMALIZE.doors`, mẫu mặt bằng `DoorSamples.FromPlanFrame`; xóa block gốc.

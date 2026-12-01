@@ -31,6 +31,11 @@ namespace TPArch.Core.Walls
                 throw new ArgumentException(string.Join(" ", errors), nameof(wall));
             }
 
+            if (wall.IsFree)
+            {
+                return WallFree.Shape(wall); // tường vùng tự do: hình = đường bao (không nối góc, không trát)
+            }
+
             var layout = new WallLayout(wall);
             WallPathFrame frame = layout.Frame;
             double leftOffset = layout.LeftFace;

@@ -142,6 +142,14 @@
 - **Cos** = cao độ (±0.000, +3.300), KHÔNG phải mặt đứng. Mặt đứng = elevation view; trong code `LevelMark` là ký hiệu cos.
 - **Trục** = một đường trục (A, B, 1, 2…); **lưới** = cả bộ trục. Đừng gọi một trục là "lưới".
 - **Kiểu** = type có tên như Revit (T110, D1, C1…), thông số chung; thông số riêng từng đối tượng chỉ sửa ở mini panel.
+- **Chuẩn hóa xref** = biến nét rời của mặt bằng XREF (tường / cửa / cột / trục) thành cấu kiện chuẩn của tool, GHI VÀO file xref (spec `project/xref-normalize.md`); **file tổng** = file
+  làm việc chứa xref + bộ triển khai. Khác **Nền đối tác** (mở thẳng file đối tác, dữ liệu ngầm — `project/partner-base.md`).
+- **Tường vùng tự do** (câu 12 chuẩn hóa xref, 01/12) = tường có hình = đường bao nét gốc (tường vát, hộp, gờ) — `Wall.Outline`, Core `WallFree`; khối lượng theo diện
+  tích thật, mặt cắt cắt đúng bề dày; chưa đặt cửa, chưa sửa được bằng lệnh theo đường vẽ.
+- **Tim tường (ẩn)** = nét tim mang dữ liệu tường, layer `A_Wall_Center` TẮT sẵn (01/12); chọn tường mới hiện tim nét đứt cam.
+- **Nắn nét** (người dùng: "làm tròn bắt nét lại") = trước khi chuẩn hóa, nét đối tác hở / lệch / xiên ≤ 2 mm được kéo về đúng nét tham chiếu (Core `LineSnap`, 01/12).
+- **Nét thấy (chuẩn hóa)** = polyline nét thấy / khuất / mảnh tool vẽ từ nét đối tác (bệ cửa sổ, lan can…), layer theo ⚙; mini panel Loại nét (`TPA_XREF_SEEN`, 01/12).
+- **Sổ mẫu cửa** (chuẩn hóa xref X3) = block cửa đối tác → loại / cao / bậu + kiểu theo bề rộng (`XrefNormalizeSettings.Doors`), nhớ ở file tổng, dùng chung mọi tầng.
 - **Loại cửa** (nhóm: cửa đi / cửa sổ / vách) ≠ **kiểu cửa** (D1, D2…).
 - **Triển khai** = bộ bản vẽ chi tiết MỘT phòng (tab Triển khai), không phải "triển khai" phần mềm. Phát hành phần mềm = "phát hành".
 - **Tiêu chuẩn** (⚙) = hồ sơ theo ISO lưu trong bản vẽ (layer, vật liệu, chữ…); thiết lập của một công cụ đặt cạnh công cụ đó, không vào Tiêu chuẩn.

@@ -8,7 +8,7 @@ namespace TPArch.Core.Walls
 {
     public enum TempDimKind
     {
-        /// <summary>Mặt lõi tường chọn → mặt lõi đối diện của tường song song gần nhất (một phía, thông thủy).</summary>
+        /// <summary>Mặt tường chọn → mặt đối diện của tường song song gần nhất (một phía, thông thủy — mặt LỚP VỮA nếu tường có trát, người dùng 01/12).</summary>
         WallSide,
 
         /// <summary>Nách / vật cản phía điểm đầu tường → mép cửa.</summary>
@@ -111,8 +111,9 @@ namespace TPArch.Core.Walls
         public const double DefaultTextHeight = 100;
 
         /// <summary>
-        /// Dim tạm của tường: mỗi ĐOẠN thẳng, mỗi phía (trái / phải) một dim THÔNG THỦY giữa mặt lõi đoạn đó và mặt lõi đối diện của tường SONG SONG gần nhất
-        /// có phần chồng theo chiều dài (không tính lớp trát) — kể cả đoạn khác của chính tường (phòng kín, chữ U). Tường có cung: không có dim.
+        /// Dim tạm của tường: mỗi ĐOẠN thẳng, mỗi phía (trái / phải) một dim THÔNG THỦY giữa mặt đoạn đó và mặt đối diện của tường SONG SONG gần nhất
+        /// có phần chồng theo chiều dài — kể cả đoạn khác của chính tường (phòng kín, chữ U). Tường có cung: không có dim. Mặt = MẶT LỚP VỮA khi phía đó có trát
+        /// (người dùng chốt 01/12: "dim ảo giữa các tường sẽ chỉnh thành khoảng cách giữa các lớp vữa nếu là tường có lớp vữa" — cùng ý quy chuẩn dim mục 30), không trát = mặt lõi.
         /// Vị trí dim TỰ XẾP (07/11, ảnh "dim đè tường", "dính chữ"): không cắt thân tường nào (chừa 1,5 × cao chữ), số không chạm số / nét dim khác, ưu tiên
         /// THẲNG HÀNG với dim cùng phương đã đặt, rồi giữa đoạn; hai dim của một đoạn chung một đường (29/10). Dim trùng của tường kín (đoạn k → j và j → k) chỉ giữ một.
         /// Thứ tự: theo đoạn, trong đoạn trái trước phải sau (cố định — lệnh dời dùng chỉ số này).
@@ -135,10 +136,10 @@ namespace TPArch.Core.Walls
                     continue;
                 }
 
-                obstacles.AddRange(AxisSegments(other).Select(s => new Obstacle(s, other.Name, other.Thickness, -1)));
+                obstacles.AddRange(AxisSegments(other).Select(s => new Obstacle(s, other.Name, other.Thickness, -1, FinishOn(other, true), FinishOn(other, false))));
             }
 
-            obstacles.AddRange(own.Select((s, i) => new Obstacle(s, selected.Name, selected.Thickness, i)));
+            obstacles.AddRange(own.Select((s, i) => new Obstacle(s, selected.Name, selected.Thickness, i, FinishOn(selected, true), FinishOn(selected, false))));
             var candidates = new List<DimCandidate>();
             for (int k = 0; k < own.Count; k++)
             {
@@ -160,13 +161,24 @@ namespace TPArch.Core.Walls
         /// <summary>Thân một đoạn tường (tim + bề dày) — vật cản / đích của dim tạm.</summary>
         private sealed class Obstacle
         {
-            public Obstacle(Segment2 axis, string name, double thickness, int ownIndex)
+            public Obstacle(Segment2 axis, string name, double thickness, int ownIndex, double leftFinish = 0, double rightFinish = 0)
             {
                 Axis = axis;
                 Name = name ?? string.Empty;
                 Thickness = thickness;
                 OwnIndex = ownIndex;
+                LeftFinish = leftFinish;
+                RightFinish = rightFinish;
             }
+
+            /// <summary>Dày lớp vữa mặt trái / phải (theo chiều vẽ của tường) — 0 khi không trát.</summary>
+            public double LeftFinish { get; }
+
+            public double RightFinish { get; }
+
+            /// <summary>Khoảng từ tim tới mặt ngoài cùng (lõi + vữa) ở phía có điểm <paramref name="toward"/>.</summary>
+            public double FaceToward(Vector2 toward) =>
+                (Thickness / 2) + ((toward - Axis.Start).Dot(Axis.LeftNormal) >= 0 ? LeftFinish : RightFinish);
 
             public Segment2 Axis { get; }
 
@@ -184,8 +196,9 @@ namespace TPArch.Core.Walls
             Vector2 dir = axis.Direction;
             Vector2 normal = axis.LeftNormal;
             double length = axis.Length;
-            (double Dist, double Lo, double Hi, Obstacle Target)? left = null;
-            (double Dist, double Lo, double Hi, Obstacle Target)? right = null;
+            (double Dist, double Lo, double Hi, Obstacle Target, double Face)? left = null;
+            (double Dist, double Lo, double Hi, Obstacle Target, double Face)? right = null;
+            double ownLeft = (selected.Thickness / 2) + FinishOn(selected, true), ownRight = (selected.Thickness / 2) + FinishOn(selected, false);
             int count = own.Count;
             foreach (Obstacle other in obstacles)
             {
@@ -217,13 +230,14 @@ namespace TPArch.Core.Walls
                     continue;
                 }
 
-                // Khoảng thông thủy giữa hai mặt lõi đối diện (không tính lớp trát) phải > 0.
-                if (Math.Abs(dist) - (selected.Thickness / 2) - (other.Thickness / 2) <= 0.5)
+                // Khoảng thông thủy giữa hai mặt đối diện (mặt lớp vữa nếu có trát) phải > 0.
+                double face = other.FaceToward(axis.Start + (dir * ((lo + hi) / 2)));
+                if (Math.Abs(dist) - (dist > 0 ? ownLeft : ownRight) - face <= 0.5)
                 {
                     continue;
                 }
 
-                var hit = (Dist: dist, Lo: lo, Hi: hi, Target: other);
+                var hit = (Dist: dist, Lo: lo, Hi: hi, Target: other, Face: face);
                 if (dist > 0 && (left is null || dist < left.Value.Dist))
                 {
                     left = hit;
@@ -241,10 +255,10 @@ namespace TPArch.Core.Walls
                     continue;
                 }
 
-                // Dim giữa hai MẶT LÕI đối diện (góp ý 20/10): từ mặt tường chọn tới mặt tường kia, không phải tim — tim.
+                // Dim giữa hai MẶT đối diện (góp ý 20/10): từ mặt tường chọn tới mặt tường kia, không phải tim — tim; mặt lớp vữa khi có trát (01/12).
                 double sign = Math.Sign(side.Value.Dist);
-                double fromOffset = sign * selected.Thickness / 2;
-                double toOffset = side.Value.Dist - (sign * side.Value.Target.Thickness / 2);
+                double fromOffset = sign * (sign > 0 ? ownLeft : ownRight);
+                double toOffset = side.Value.Dist - (sign * side.Value.Face);
                 List<(double A, double B)> free = FreeStations(axis, side.Value.Lo, side.Value.Hi, fromOffset, toOffset, obstacles, k, side.Value.Target, clearance);
                 yield return new DimCandidate(k, axis, fromOffset, toOffset, side.Value.Target.Name, side.Value.Target.OwnIndex,
                     side.Value.Lo, side.Value.Hi, free);
@@ -375,6 +389,8 @@ namespace TPArch.Core.Walls
                 WallVertex v = wall.Path[i];
                 wall.Path[i] = new WallVertex(v.X + delta.X, v.Y + delta.Y, v.Bulge);
             }
+
+            WallFree.Transform(wall, p => p + delta);
         }
 
         /// <summary>
@@ -496,6 +512,13 @@ namespace TPArch.Core.Walls
             }
 
             return changed;
+        }
+
+        /// <summary>Dày lớp vữa mặt trái / phải (theo chiều vẽ) của tường — 0 khi phía đó không trát.</summary>
+        private static double FinishOn(Wall wall, bool left)
+        {
+            WallFinish? finish = left ? wall.Finishes?.Left : wall.Finishes?.Right;
+            return finish != null && finish.IsApplied && finish.Thickness > 0 ? finish.Thickness : 0;
         }
 
         private static IEnumerable<Segment2> AxisSegments(Wall wall)

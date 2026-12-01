@@ -1305,6 +1305,38 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1222 | File đối tác (kiểu chữ SHX) → bấm ô mẫu, rê chuột | Chữ nhắc cam đọc đủ tiếng Việt, nằm PHÍA TRÊN con trỏ, không bị ô nhắc của AutoCAD che |
 | 1223 | Ô Mặt đứng → quét một block động như thường (không gõ gì) | Mẫu bung thành nét như trước, KHÔNG báo "mẫu là block động" |
 | 1224 | Ô Mặt đứng → gõ D (hoặc bấm "D Block động" ở dòng lệnh) → chọn block động → Enter | Báo "mẫu là block động … (rộng = …, cao = …)", cửa dùng chính block đó; gõ D lần nữa trước khi chọn = về nét thường |
+| 1225 | File tổng có xref mặt bằng → tab Triển khai › Mặt bằng xref › Chuẩn hóa xref → bấm vào xref | Hỏi tầng (Enter = tầng đang vẽ), báo đã sao lưu vào Documents\TPArch\Ban goc xref, file xref mở thành tab mới |
+| 1226 | Bấm block thường (không phải xref) / xref đang mở ở máy khác | Báo rõ, không mở, không ghi |
+| 1227 | Trong tab xref → Tường → bấm 1 nét tường + 1 hatch tường (thêm layer tường khác nếu có) → Enter | Hình tạm cam đúng các tường, đỏ ở chỗ tường hình đặc biệt; dòng lệnh báo số tường + bề dày |
+| 1228 | Bấm V (Vẽ) | Tường chuẩn đúng bề dày (cả số lẻ), góc nối kín, hatch theo vật liệu tool; nét + hatch gốc đã chuyển thành tường bị xóa; chỗ tường vát giữ nguyên nét gốc |
+| 1229 | Bấm Xong | Tab xref đóng (đã lưu, giữ tên file), về file tổng, xref tự tải lại thấy tường mới; mở lại Chuẩn hóa xref không hỏi tầng nữa, không sao lưu lần hai |
+| 1230 | Chuẩn hóa xref → Hủy | Tab đóng, file xref không đổi |
+| 1231 | Trong tab xref (đã bấm Tường) → Cửa → bấm một block cửa đi | Hỏi "Block … là [D Cửa đi / S Cửa sổ / L Ô trống / B Bỏ qua]" → Enter → hỏi Cao ô cửa → Enter |
+| 1232 | Bấm tiếp một cửa sổ (kể cả cửa sổ nằm trọn trong tường) → S → Enter → Enter → Enter (xong) | Hình tạm cam đúng các ô cửa, đỏ ở block không nằm trên tường; dòng lệnh báo số cửa |
+| 1233 | Bấm V (Vẽ) | Tường khoét đúng ô cửa, hình cửa trên mặt bằng giống hình block cũ, block cũ bị xóa; cửa cùng mẫu cùng bề rộng cùng mã (D…, S…), khác bề rộng khác mã |
+| 1234 | Bấm vào một cửa vừa đặt | Mini panel cửa hiện mã, kích thước, loại; đổi bề rộng / lật bản lề chạy như cửa tool vẽ |
+| 1235 | Bấm Cửa lần nữa → Enter (không bấm gì) → V | Dùng các mẫu đã nhớ; không đặt chồng cửa đã có |
+| 1236 | Bấm Xong → trên file tổng mở bảng kiểu cửa | Có các mã cửa mới (D…, S…); chuẩn hóa xref tầng khác có cùng block cùng cỡ → ra đúng mã cũ, không trùng mã khác kiểu |
+| 1237 | File xref mẫu (ABC_MB_T1_XREF) → Chuẩn hóa xref → Tường → Enter → V | Tường mặt tiền vát + hộp trong tường sau + gờ góc phải thành tường tool đúng hình nét gốc (hatch tool); KHÔNG còn hatch / nét tường đối tác (trừ nét gãy cầu thang) |
+| 1238 | Soi các góc: góc phải dưới (tường ngắn chữ L), góc trái dưới (tường biên + hộp kỹ thuật), mặt tiền chạm các vách | Đủ hai nhánh chữ L, tường biên chạy tới mặt tiền, vách và mặt tiền liền một vùng (không nét chia) |
+| 1239 | Bấm tường mặt tiền vát | Mini panel tường hiện; tim nét đứt cam mảnh dọc tường; mặt cắt qua mặt tiền (Triển khai) cắt đúng bề dày tại chỗ cắt |
+| 1240 | Gõ TR1 / F1 / BR1 lên tường mặt tiền vát | Báo "Tường vùng tự do … chưa sửa được bằng lệnh này", tường không đổi; MOVE / COPY vùng tường vẫn được |
+| 1241 | Cửa → bấm D1_plan, Vach kinh_sec (S), 2C ACTION, D2b_acd (S) → Enter → V | Đặt đủ cửa kể cả cửa sổ góc trên phải (giữa tường 200 và vách 100) và 2 cửa sổ tường trái; nét khung cửa sổ rời bị xóa |
+| 1242 | Nhìn bản vẽ sau khi vẽ tường (bản vẽ mới hoặc bản vẽ cũ có tường) | KHÔNG thấy nét tim tường; layer A_Wall_Center tắt; lưới trục A_Grid vẫn hiện bình thường |
+| 1243 | Bấm vào một tường → Delete | Chỉ tường đó bị xóa (cùng cửa của nó), các tường cùng vùng còn nguyên, vùng hatch vẽ lại liền; Ctrl+Z một lần → tường trở lại |
+| 1244 | Bật layer A_Wall_Center | Nét tim hiện lại (đối tác sửa bằng nét tim như trước); tool không tự tắt lại |
+| 1245 | File xref mẫu (bản gốc) → Chuẩn hóa xref → Tường → Enter → V; soi cột trục 2/B (chỗ ảnh 2 có mẩu răng) | Không còn mẩu tường mỏng; dòng lệnh báo "nắn … nét hở / lệch / xiên dưới 2 mm"; nét mặt trong tường sau (xiên) bị xóa |
+| 1246 | Soi chỗ tường gãy khúc góc phải (ảnh 1) | Vách 100 chạy tới mặt ngoài tường trên, tường dưới chạm vách: hatch liền kín, không mẩu hở, không nét chia ngang qua tường |
+| 1247 | Bấm vài tường bất kỳ → xem mini panel | Bề dày đúng số tròn (100 / 150 / 200), không còn 199,8 / 201,4 / 100,6 |
+| 1248 | Nét thấy → bấm gờ bệ cửa sổ ngoài tường trục 1 → P → bấm thêm một nét ở layer khác → Enter → Enter → V | Hình tạm cam trước khi vẽ; nét thấy thành polyline liền trên layer A_Seen, hai đầu chạm đúng mặt tường; nét gốc bị xóa |
+| 1249 | Bấm vào một nét thấy vừa vẽ | Mini panel "Nét thấy" hiện ô Loại nét; đổi sang Nét khuất → nét sang layer A_Hidden Line (nét đứt) ngay; Ctrl+Z một lần → về như cũ |
+| 1250 | Bấm Nét thấy lần nữa → Enter (không bấm gì) | Dùng layer đã nhớ, không hỏi lại |
+| 1251 | Chọn một tường có trát cạnh tường khác có trát | Dim ảo đo từ mặt lớp vữa tới mặt lớp vữa (nhỏ hơn trước 2 × 15); gõ số trên dim → khoảng thông thủy giữa hai lớp vữa đúng số gõ |
+| 1252 | Vẽ tường (kiểu có trát) → trên mini panel bỏ tích "Đầu" ở hàng Vữa đầu → vẽ xong → vẽ tường khác | Tường thứ hai vẫn không có vữa bọc đầu (ô Đầu vẫn bỏ tích); đóng / mở AutoCAD vẫn nhớ |
+| 1253 | Bấm một tường T100 → nút Kiểu trên mini panel | Bảng kiểu tường mở, chọn sẵn đúng T100 (danh sách cuộn tới T100); tương tự cửa D1 → bảng kiểu cửa chọn sẵn D1 |
+| 1254 | Vẽ một tường cắt qua cột / đặt cạnh đồ nội thất | Tường (hatch + nét) nằm DƯỚI cột, cửa, đồ, chữ (không che) |
+| 1255 | Bản vẽ có nhiều nhóm tường rời nhau → sửa / xóa một tường của một nhóm | Chỉ vùng tường của nhóm đó vẽ lại; các nhóm khác giữ nguyên (chọn thử: handle / hatch không đổi, không nháy) |
+| 1256 | Sau 1245–1255: U / Ctrl+Z từng bước, Esc, Space | Mỗi lệnh lùi một lần đúng như trước, không lỗi |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

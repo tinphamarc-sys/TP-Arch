@@ -43,6 +43,11 @@ namespace TPArch.Core.Walls
                 throw new ArgumentNullException(nameof(wall));
             }
 
+            if (wall.IsFree)
+            {
+                return WallEditsResult.Fail(WallFree.NotEditable);
+            }
+
             if (wall.Closed)
             {
                 return WallEditsResult.Fail("Tường kín: tách tường trước (✂) rồi cắt.");
@@ -112,6 +117,11 @@ namespace TPArch.Core.Walls
                 throw new ArgumentNullException(nameof(wall));
             }
 
+            if (wall.IsFree)
+            {
+                return WallEditsResult.Fail(WallFree.NotEditable);
+            }
+
             if (wall.Closed)
             {
                 return WallEditsResult.Fail("Tường kín không có đầu để kéo dài.");
@@ -167,6 +177,11 @@ namespace TPArch.Core.Walls
             if (wall is null)
             {
                 throw new ArgumentNullException(nameof(wall));
+            }
+
+            if (wall.IsFree)
+            {
+                return WallEditsResult.Fail(WallFree.NotEditable);
             }
 
             if (!(distance > Tolerance.Length))

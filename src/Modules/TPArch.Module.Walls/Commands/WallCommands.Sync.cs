@@ -73,6 +73,20 @@ namespace TPArch.Module.Walls.Commands
         /// <summary>Thân lệnh đồng bộ (trong MỘT transaction); trả số tường đã vẽ lại.</summary>
         private static int Sync(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<DoorType> types, List<string> messages)
         {
+            // Nét tim ẩn (người dùng chốt 01/12): bấm vào tường (vùng gộp) rồi Delete → AutoCAD xóa VÙNG; tool xóa đúng tường đã bấm (nét tim + cửa của nó), vùng dựng lại.
+            bool wallErased = false;
+            if (WallSelectionWatcher.TakePendingErase(db) is (HashSet<long> pickedRegions, long pickedWall)
+                && pickedRegions.Any(h => db.TryGetObjectId(new Handle(h), out ObjectId region) && region.IsErased)
+                && db.TryGetObjectId(new Handle(pickedWall), out ObjectId carrierId) && !carrierId.IsErased)
+            {
+                DBObject carrier = tr.GetObject(carrierId, OpenMode.ForWrite);
+                string name = TPArch.Cad.AutoCAD.Walls.WallEntities.TryRead(tr, carrier, out Wall gone) ? gone.Name : string.Empty;
+                carrier.Erase();
+                scope?.Add(pickedWall);
+                wallErased = true;
+                messages.Add(name.Length > 0 ? $"đã xóa tường {name}" : "đã xóa tường");
+            }
+
             List<WallItem> walls = WallSelection.All(tr, db, messages);
             Dictionary<long, WallItem> byHandle = walls.ToDictionary(w => w.Id.Handle.Value);
 
@@ -82,7 +96,7 @@ namespace TPArch.Module.Walls.Commands
             List<WallType>? wallTypes = null;
 
             // 0. Vùng gộp tường bị kéo grip / STRETCH / MOVE / ROTATE / ERASE / COPY bằng lệnh AutoCAD (W4, ADR-0021).
-            SyncRegions(tr, db, renderer, scope, walls, dirty, messages, ref wallTypes);
+            SyncRegions(tr, db, renderer, scope, walls, dirty, messages, ref wallTypes, wallErased);
 
             // 0b. Nét tim bị sửa đỉnh bằng grip / PEDIT / Properties (W5a — người dùng chốt 11/11: nét tim mới = đường vẽ, cửa giữ chỗ). Sau vùng gộp: STRETCH bắt cả
             // vùng lẫn nét tim → vùng áp trước, nét tim còn khác mới áp tiếp. Không áp được → vẽ lại đưa nét tim về như cũ + báo.
@@ -315,7 +329,7 @@ namespace TPArch.Module.Walls.Commands
         /// chốt 10/11); ERASE / COPY vùng → vẽ lại vùng từ tường (tường không đổi). Nét tim dời cùng lúc → theo nét tim (vùng vẽ lại).
         /// </summary>
         private static void SyncRegions(Transaction tr, Database db, WallRenderer renderer, ICollection<long>? scope, List<WallItem> walls,
-            HashSet<long> dirty, List<string> messages, ref List<WallType>? wallTypes)
+            HashSet<long> dirty, List<string> messages, ref List<WallType>? wallTypes, bool wallErased = false)
         {
             List<RegionState> regions = WallRegionScanner.Find(tr, db, scope);
             if (regions.Count == 0)
@@ -334,9 +348,14 @@ namespace TPArch.Module.Walls.Commands
             foreach (RegionState region in regions.Where(r => r.Change != RegionChange.Edited))
             {
                 renderer.TouchLevel(region.Space, region.Level);
+                if (region.Change == RegionChange.Erased && wallErased)
+                {
+                    continue; // Delete khi đang chọn một tường: tường đó đã xóa, vùng dựng lại từ các tường còn lại
+                }
+
                 messages.Add(region.Change == RegionChange.Erased
-                    ? "vùng tường bị xóa — đã vẽ lại (muốn xóa tường thì xóa nét tim)"
-                    : "bỏ bản sao vùng tường (muốn chép tường thì COPY nét tim)");
+                    ? "vùng tường bị xóa — đã vẽ lại (muốn xóa tường: bấm vào tường rồi Delete)"
+                    : "bỏ bản sao vùng tường (muốn chép tường: lệnh CO1)");
             }
 
             // Lượt 1: vùng LÕI. Lượt 2: vùng TRÁT (W5b — kéo mặt trát = đổi bề dày trát), chỉ cho tường lõi không đổi (STRETCH bắt cả lõi lẫn trát ở đầu tường → lõi

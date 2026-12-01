@@ -5,8 +5,9 @@ số xác định vị trí; ô bước nhảy (5 / 10 / 15…) để kéo chu�
 
 ## Hiển thị
 
-- Chọn MỘT tường thẳng (một đoạn) → dim tạm mỗi phía: khoảng THÔNG THỦY giữa mặt lõi tường chọn và mặt lõi đối diện của tường SONG SONG
-  gần nhất (có phần chồng theo chiều dài; không tính lớp trát) — góp ý 20/10 (trước đó đo tim – tim).
+- Chọn MỘT tường thẳng (một đoạn) → dim tạm mỗi phía: khoảng THÔNG THỦY giữa mặt tường chọn và mặt đối diện của tường SONG SONG gần nhất (có phần chồng theo chiều
+  dài) — góp ý 20/10 (trước đó đo tim – tim). **Mặt = mặt LỚP VỮA khi phía đó có trát** (người dùng chốt 01/12: "dim ảo giữa các tường sẽ chỉnh thành khoảng cách giữa các
+  lớp vữa nếu là tường có lớp vữa"), không trát = mặt lõi; cả lúc vẽ (dim tạm đoạn đang vẽ). Gõ số = thông thủy giữa hai mặt vữa.
   Tường gấp khúc / kín (29/10, ảnh "chọn vào tường không hiện dim ảo"): mỗi ĐOẠN thẳng có dim riêng hai phía (kể cả tới đoạn khác của chính tường — phòng kín,
   chữ U); gõ số → chỉ đoạn đó dời song song, hai đỉnh của nó trượt dọc đoạn kề (giữ hướng đoạn kề), đầu tường hở dời thẳng; đầu tường khác nối vào đoạn đó kéo
   theo (`TempDim.Segment`, `TempDimRules.MoveWall(…, segment)`). Tường có cung: chưa có dim.

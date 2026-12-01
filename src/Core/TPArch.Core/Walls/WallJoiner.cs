@@ -91,13 +91,7 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            foreach (Info w in infos)
-            {
-                foreach (bool atStart in w.OpenEnds)
-                {
-                    TryCorner(w, atStart, context);
-                }
-            }
+            CornerPass(infos, context);
 
             foreach (Info w in infos)
             {
@@ -152,8 +146,13 @@ namespace TPArch.Core.Walls
 
                     Vector2 oOut = o.Outward(oStart);
                     double distance = p.DistanceTo(o.EndPoint(oStart));
+                    if (w.FartherEnd(atStart, o.EndPoint(oStart), distance))
+                    {
+                        continue;
+                    }
+
                     if (Math.Abs(outward.Cross(oOut)) < ParallelSine && outward.Dot(oOut) < 0
-                        && distance <= Math.Max(w.Thickness, o.Thickness) && distance < bestDistance)
+                        && distance <= Math.Max(w.Thickness, o.Thickness) && distance < bestDistance && InLine(w, p, outward, o, o.EndPoint(oStart)))
                     {
                         best = o;
                         bestStart = oStart;
@@ -187,23 +186,59 @@ namespace TPArch.Core.Walls
             c.Result.Butts++;
         }
 
-        private static void TryCorner(Info w, bool atStart, Context c)
+        /// <summary>
+        /// Nối thẳng chỉ khi hai tường THẲNG HÀNG (tim trùng) hoặc PHẲNG MỘT MẶT (lệch tim đúng nửa hiệu bề dày) — hai tường cùng dày lệch tim 100 (đối tác vẽ gãy khúc ngay
+        /// chỗ vách chạm vào, thử file thật 01/12) không nối thẳng: góc L với vách + chân chữ T, vùng gộp kín không mẩu hở.
+        /// </summary>
+        private static bool InLine(Info w, Vector2 p, Vector2 outward, Info o, Vector2 q)
+        {
+            double lateral = Math.Abs((q - p).Cross(outward));
+            return lateral <= 1 || Math.Abs(lateral - (Math.Abs(w.Thickness - o.Thickness) / 2)) <= 1;
+        }
+
+        /// <summary>
+        /// Lượt góc L: mọi cặp đầu tường hợp lệ xét theo khoảng cách TĂNG DẦN trên toàn bản vẽ (không theo thứ tự tường) — đầu tường đi với đầu GẦN NHẤT của nó (chỗ gãy khúc:
+        /// vách trùng đúng đầu tường trên → góc L với tường trên, tường dưới thành chân chữ T; trước đây tường nào duyệt trước lấy mất).
+        /// </summary>
+        private static void CornerPass(List<Info> infos, Context c)
+        {
+            var pairs = new List<(double Distance, Info W, bool WStart, Info O, bool OStart)>();
+            foreach (Info w in infos)
+            {
+                foreach (bool atStart in w.OpenEnds)
+                {
+                    foreach ((Info o, bool oStart, double distance) in CornerCandidates(w, atStart, c))
+                    {
+                        pairs.Add((distance, w, atStart, o, oStart));
+                    }
+                }
+            }
+
+            foreach (var pair in pairs.OrderBy(x => x.Distance).ThenBy(x => x.W.Wall.Id, StringComparer.Ordinal).ThenBy(x => x.WStart).ThenBy(x => x.O.Wall.Id, StringComparer.Ordinal))
+            {
+                if (c.Used.Contains((pair.W, pair.WStart)) || c.Used.Contains((pair.O, pair.OStart)))
+                {
+                    continue;
+                }
+
+                TryCorner(pair.W, pair.WStart, pair.O, pair.OStart, c);
+            }
+        }
+
+        private static IEnumerable<(Info O, bool OStart, double Distance)> CornerCandidates(Info w, bool atStart, Context c)
         {
             if (c.Used.Contains((w, atStart)))
             {
-                return;
+                yield break;
             }
 
             Vector2 p = w.EndPoint(atStart);
             if (c.ButtNodes.Any(n => n.DistanceTo(p) <= 2 * w.Thickness))
             {
-                return; // đầu chạm vào cặp nối thẳng → chữ T
+                yield break; // đầu chạm vào cặp nối thẳng → chữ T
             }
 
             Vector2 outward = w.Outward(atStart);
-            Info? best = null;
-            bool bestStart = false;
-            double bestDistance = double.MaxValue;
             foreach (Info o in c.Near(w, p))
             {
                 foreach (bool oStart in o.OpenEnds)
@@ -214,21 +249,26 @@ namespace TPArch.Core.Walls
                     }
 
                     double distance = p.DistanceTo(o.EndPoint(oStart));
-                    if (Math.Abs(outward.Cross(o.Outward(oStart))) >= ParallelSine
-                        && distance <= w.Thickness + o.Thickness && distance < bestDistance)
+                    if (w.FartherEnd(atStart, o.EndPoint(oStart), distance) || o.FartherEnd(oStart, p, distance))
                     {
-                        best = o;
-                        bestStart = oStart;
-                        bestDistance = distance;
+                        continue; // tường ngắn (dài < tổng bề dày): đầu XA cũng lọt tầm — chỉ nối đầu gần (thử file thật 01/12: góc L mất một nhánh)
+                    }
+
+                    if (!MeetAtCorner(w, atStart, o, oStart))
+                    {
+                        continue; // đầu kia chạm GIỮA thân tường này (chữ T sát đầu tường) — không phải góc L (thử file thật 01/12: tường biên bị cụt 250)
+                    }
+
+                    if (Math.Abs(outward.Cross(o.Outward(oStart))) >= ParallelSine && distance <= w.Thickness + o.Thickness)
+                    {
+                        yield return (o, oStart, distance);
                     }
                 }
             }
+        }
 
-            if (best is null)
-            {
-                return;
-            }
-
+        private static void TryCorner(Info w, bool atStart, Info best, bool bestStart, Context c)
+        {
             bool wPrimary = w.Thickness > best.Thickness + Tolerance.Length
                 || (Math.Abs(w.Thickness - best.Thickness) <= Tolerance.Length && string.CompareOrdinal(w.Wall.Id, best.Wall.Id) < 0);
             Info a = wPrimary ? w : best;
@@ -241,6 +281,21 @@ namespace TPArch.Core.Walls
                 c.Used.Add((b, bStart));
                 c.Result.Corners++;
             }
+        }
+
+        /// <summary>Góc L thật: giao điểm hai tim (đoạn đầu / cuối) cách mỗi đầu không quá bề dày lớn hơn của hai tường.</summary>
+        private static bool MeetAtCorner(Info w, bool wStart, Info o, bool oStart)
+        {
+            Vector2 p = w.EndPoint(wStart), q = o.EndPoint(oStart);
+            var a = new Segment2(p, p + w.Outward(wStart));
+            var b = new Segment2(q, q + o.Outward(oStart));
+            if (!a.TryIntersectLines(b, out Vector2 x, out _, out _))
+            {
+                return true;
+            }
+
+            double reach = Math.Max(w.Thickness, o.Thickness) + Tolerance.Length;
+            return x.DistanceTo(p) <= reach && x.DistanceTo(q) <= reach;
         }
 
         private static void TryTee(Info w, bool atStart, Context c)
@@ -279,6 +334,20 @@ namespace TPArch.Core.Walls
                     }
 
                     double distance = Math.Abs(h - o.Layout.Center);
+                    double toAxis = Math.Abs(outward.Cross(u)) > Tolerance.Unit ? (h - o.Layout.Center) / -u.Cross(outward) : 0;
+                    if (toAxis < -((o.Thickness / 2) + Tolerance.Length))
+                    {
+                        continue; // thân tường này đã chạy QUA tim tường kia (đầu tường nằm bên kia) — không phải chân chữ T (thử file thật 01/12)
+                    }
+
+                    Vector2 other = w.EndPoint(!atStart);
+                    double otherT = (other - s.Start).Dot(u);
+                    if (!w.Wall.Closed && otherT >= -Tolerance.Length && otherT <= s.Length + Tolerance.Length
+                        && Math.Abs(u.Cross(other - s.Start) - o.Layout.Center) < distance - Tolerance.Length)
+                    {
+                        continue; // đầu kia của tường (ngắn) gần thân tường này hơn → đầu kia mới là chân chữ T
+                    }
+
                     if (distance < teeDistance - Tolerance.Length)
                     {
                         tee = o;
@@ -713,6 +782,10 @@ namespace TPArch.Core.Walls
             public int EndSegment(bool atStart) => atStart ? 0 : Frame.Segments.Count - 1;
 
             public Vector2 EndPoint(bool atStart) => atStart ? Layout.Path[0] : Layout.Path[Layout.Path.Count - 1];
+
+            /// <summary>Đầu kia của tường (hở) gần <paramref name="point"/> hơn khoảng <paramref name="distance"/> đang xét → không phải đầu nối.</summary>
+            public bool FartherEnd(bool atStart, Vector2 point, double distance) =>
+                !Wall.Closed && EndPoint(!atStart).DistanceTo(point) < distance - Tolerance.Length;
 
             /// <summary>Hướng đi ra ngoài tường ở đầu này.</summary>
             public Vector2 Outward(bool atStart) => atStart ? Frame.Direction(0) * -1 : Frame.Direction(Frame.Segments.Count - 1);

@@ -32,7 +32,16 @@ namespace TPArch.Module.Walls.Services
             _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _viewModel.Changed += OnChanged;
             QuickPanelWindow.AnyShown += OnAnyShown; // bảng nhỏ khác (vd. cột) hiện → ẩn bảng này
-            _viewModel.TypesRequested += (sender, args) => _commands.Send(WallCommandNames.DoorTypes);
+            _viewModel.TypesRequested += (sender, args) =>
+            {
+                // Bảng kiểu cửa mở đúng kiểu của cửa đang chọn (như bảng kiểu tường — người dùng 01/12).
+                if (WallsRuntime.DoorTypes != null)
+                {
+                    WallsRuntime.DoorTypes.PendingSelect = _viewModel.SelectedType?.Id ?? string.Empty;
+                }
+
+                _commands.Send(WallCommandNames.DoorTypes);
+            };
             _viewModel.LibraryPicked += (sender, id) =>
             {
                 if (_mode == Mode.Edit)
