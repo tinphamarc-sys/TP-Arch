@@ -33,9 +33,11 @@ namespace TPArch.Core.Walls
         /// <param name="lines">Đoạn thẳng của nét thấy (đường, cạnh polyline thẳng).</param>
         /// <param name="wallFaces">Cạnh vùng tường tool (mặt tường đã chuẩn hóa) — không đổi.</param>
         /// <param name="adjusted">Số đoạn đã nắn / bắt vào tường.</param>
-        public static List<List<Vector2>> Normalize(IEnumerable<Segment2> lines, IEnumerable<Segment2>? wallFaces, out int adjusted, double tolerance = LineSnap.Tolerance)
+        /// <param name="origin">Gốc lưới 1 mm của các tường đã chuẩn hóa (nét thấy làm tròn cùng lưới — 02/12); null = theo chính các nét.</param>
+        public static List<List<Vector2>> Normalize(IEnumerable<Segment2> lines, IEnumerable<Segment2>? wallFaces, out int adjusted, double tolerance = LineSnap.Tolerance,
+            (double X, double Y)? origin = null)
         {
-            LineSnapResult snap = LineSnap.Snap(lines ?? Enumerable.Empty<Segment2>(), tolerance);
+            LineSnapResult snap = LineSnap.Snap(lines ?? Enumerable.Empty<Segment2>(), tolerance, LineSnap.MaxSkew, origin);
             List<Segment2> faces = (wallFaces ?? Enumerable.Empty<Segment2>()).Where(f => !f.IsDegenerate).ToList();
             adjusted = snap.Adjusted;
             var result = new List<Segment2>();

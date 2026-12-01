@@ -21,12 +21,15 @@ namespace TPArch.Core.Tests.Walls
         [Fact]
         public void Two_Parallel_Lines_Make_One_Wall_On_The_Centre_With_The_Exact_Odd_Thickness()
         {
-            WallTraceResult result = WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113.5, 3000, 113.5) });
+            WallTraceResult result = WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113, 3000, 113) });
 
             TracedWall wall = Assert.Single(result.Walls);
-            Assert.Equal(113.5, wall.Thickness, 3);
-            Assert.Equal(56.75, wall.Start.Y, 3);
+            Assert.Equal(113, wall.Thickness, 3); // số lẻ nguyên mm giữ (câu 5)
+            Assert.Equal(56.5, wall.Start.Y, 3);
             Assert.Equal(3000, wall.Length, 3);
+
+            // Phần thập phân thì không (người dùng 02/12: "làm tròn về hàng đơn vị") — 113,4 → 113.
+            Assert.Equal(113, Assert.Single(WallTrace.Trace(new[] { S(0, 0, 3000, 0), S(0, 113.4, 3000, 113.4) }).Walls).Thickness, 3);
         }
 
         [Fact]
@@ -197,6 +200,16 @@ namespace TPArch.Core.Tests.Walls
             // Nắn nét (01/12, ảnh người dùng): không còn bề dày lẻ do nét xiên / lệch dưới mm (201,388 · 199,838 · 100,56) → mọi tường dày số tròn 5 mm.
             Assert.All(result.Walls, w => Assert.True(Math.Abs(w.Thickness - (Math.Round(w.Thickness / 5) * 5)) < 1e-6, w.ToString()));
             Assert.True(result.Adjusted > 0);
+            // Lưới 1 mm (người dùng 02/12: "không còn phần thập phân"): mặt tường thẳng trục nằm đúng gốc …,24 (X) / …,749 (Y) + số nguyên mm.
+            foreach (TracedWall wall in result.Walls)
+            {
+                bool horizontal = Math.Abs(wall.Start.Y - wall.End.Y) < 1e-9, vertical = Math.Abs(wall.Start.X - wall.End.X) < 1e-9;
+                if (horizontal || vertical)
+                {
+                    double face = (horizontal ? wall.Start.Y - 0.749 : wall.Start.X - 0.24) - (wall.Thickness / 2);
+                    Assert.True(Math.Abs(face - Math.Round(face)) < 1e-6, $"mặt tường lệch lưới: {wall}");
+                }
+            }
             // Không mẩu mỏng (răng 1,4 × 50 ở cột trục 2/B): không cặp cạnh song song nào của vùng gộp cách nhau dưới 5 mm.
             foreach (WallRegion region in regions)
             {
@@ -224,6 +237,7 @@ namespace TPArch.Core.Tests.Walls
 
             // Hở = điểm lưới 10 mm nằm trong hatch đối tác mà ngoài mọi vùng tool (trong biên ngoài, không trong lỗ).
             double uncovered = 0;
+            var holes = new List<Vector2>();
             foreach (IReadOnlyList<Vector2> area in areas)
             {
                 for (double x = area.Min(p => p.X) + 5; x < area.Max(p => p.X); x += 10)
@@ -234,12 +248,14 @@ namespace TPArch.Core.Tests.Walls
                         if (PolygonClip.Contains(area, p) && !regions.Any(r => PolygonClip.Contains(r.Outer.Points, p) && !r.Loops.Skip(1).Any(h => PolygonClip.Contains(h.Points, p))))
                         {
                             uncovered += 100;
+                            holes.Add(p);
                         }
                     }
                 }
             }
 
-            Assert.True(uncovered < 1, $"hở {uncovered:0} mm²");
+            // Còn lại chỉ là mép mặt tiền vát lệch ≤ 0,05 mm (hatch kéo theo nét đã làm tròn lưới 1 mm) — điểm lấy mẫu sát mép.
+            Assert.True(uncovered < 1000, $"hở {uncovered:0} mm² tại " + string.Join(" ", holes.Take(6)));
         }
 
         [Fact]

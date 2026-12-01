@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (01/12, lượt 2): NẮN NÉT ĐỐI TÁC + NÉT THẤY + 5 việc chung của tường** (nhánh `claude/chuan-hoa-xref`, PR #63). Người dùng gửi 2 ảnh lỗi tường (răng mỏng ở cột 2/B,
+**Mới nhất (02/12): chuẩn hóa xref lượt 3** (nhánh `claude/xref-luoi-1mm`, sau bản 0.3.6). 4 ảnh thử: tường gãy khúc hỏng sau bước Cửa (BridgeGap lấy nhầm tường xa → giờ tường
+gần nhất), cửa sổ thiếu nét (nét mặt tường qua ô cửa bị xóa → giờ thành nét thấy), dim 2599,9 / 382,2 → lưới 1 mm (Core `UnitGrid`, `LineSnap` bước 2b, `XrefDoors.RoundToGrid`),
+nét tim luôn ẩn (`Visible = false`, ADR-0021 bổ sung 02/12). Code + AI thử AutoCAD 2021; chờ thử F 1257–1262. Còn: cửa / sửa hình tường vùng tự do, cửa sổ nét rời không block,
+X4 cột + trục.
+
+**01/12, lượt 2: NẮN NÉT ĐỐI TÁC + NÉT THẤY + 5 việc chung của tường** (nhánh `claude/chuan-hoa-xref`, PR #63). Người dùng gửi 2 ảnh lỗi tường (răng mỏng ở cột 2/B,
 chỗ gãy khúc góc phải) + yêu cầu nắn nét lệch / hở dưới 1 mm, nét tường làm gốc, hatch theo nét, chuẩn hóa nét thấy (hỏi 2 câu → polyline chuẩn + pick mẫu / P pick thêm) + 5 việc
 chung: dim ảo tới mặt vữa, chỉ vẽ lại tường đổi, nhớ vữa đầu khi vẽ, bảng kiểu nhảy đúng kiểu, tường draworder back. Đã code (Core `LineSnap`, `LineFaces`, `SeenLineRules`,
 `WallJoiner` nối thẳng chỉ khi thẳng hàng + góc L theo cặp gần nhất; `WallRenderer.TryKeep` / `SendBack`; lệnh `TPA_XREF_SEEN` / `TPA_SEEN_EDIT` + mini panel Loại nét) +

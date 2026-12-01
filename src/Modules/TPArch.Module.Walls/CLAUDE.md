@@ -260,6 +260,8 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   (`WallCommands.FromPartnerSeen`); `WallSelection.IsToolEntity` coi nét thấy là của tool. Watcher: chọn toàn nét thấy → panel.
 - Vẽ tường nhớ "Vữa đầu" (`WallDrawState.StartCoat / EndCoat`, khóa `walls.draw.startCoat / endCoat`) — sửa vữa đầu một tường cũng ghi vào đây (`RememberEnds`).
   Nút Kiểu trên mini panel tường / cửa → `PendingSelect` = kiểu đang chọn (bảng mở đúng kiểu).
+- Nét tim LUÔN ẩn (02/12, ADR-0021 bổ sung 02/12): `WriteCarrier` đặt `Visible = false` (bật layer cũng không hiện); `RebuildRegions` ẩn nét tim cũ của tầng.
+  Chuẩn hóa xref lưới 1 mm: `XrefDoors.GridOrigin` / `RoundToGrid` (bước Cửa), nét mặt tường qua ô cửa → nét thấy (`XrefDoors.OnFace`).
 - Nét tim ẩn (01/12, ADR-0021 bổ sung): carrier trên layer `LayerIds.WallCenter` (`A_Wall_Center`, `WallRenderer.CenterLayer` — tạo lần đầu thì tắt + chuyển nét tim
   cũ khỏi A_Grid). Chọn tường → `WallAxisGlow` (tim nét đứt cam, hình tạm; xóa khi bỏ chọn / bắt đầu lệnh). Bấm MỘT vùng + ERASE → `WallSelectionWatcher` nhớ tường lúc
   ERASE bắt đầu (`TakePendingErase`) → đầu `Sync` xóa nét tim đó (so Database bằng `UnmanagedObject` — ReferenceEquals trên wrapper AutoCAD KHÔNG tin được).

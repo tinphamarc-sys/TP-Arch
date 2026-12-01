@@ -44,11 +44,11 @@ namespace TPArch.Core.Tests.Walls
         [Fact]
         public void Lines_Far_Apart_Along_The_Same_Coordinate_Do_Not_Pull_Each_Other()
         {
-            var faces = new List<Segment2> { S(0, 0, 3000, 0), S(10000, 0.5, 13000, 0.5) };
+            var faces = new List<Segment2> { S(0, 0, 3000, 0), S(10000, 1, 13000, 1) };
 
             List<Segment2> snapped = LineSnap.Normalize(faces);
 
-            Assert.Equal(0.5, snapped[1].Start.Y, 6);
+            Assert.Equal(1, snapped[1].Start.Y, 6);
         }
 
         [Fact]
@@ -90,6 +90,23 @@ namespace TPArch.Core.Tests.Walls
             Assert.Equal(0, snap.Map(P(9000, 1.2)).Y, 6);     // đầu nét → đầu nét đã nắn
             Assert.Equal(0, snap.Map(P(6000, 1.2)).Y, 6);     // trên thân
             Assert.Equal(500, snap.Map(P(6000, 500)).Y, 6);   // xa nét → giữ
+        }
+
+        [Fact]
+        public void Axis_Lines_Land_On_A_One_Millimetre_Grid_Of_The_Partner_Offset()
+        {
+            // Người dùng 02/12: dim 2599,9 → 2600. Bản vẽ đối tác dời cả khối (toạ độ lẻ …,749): gốc lưới = phần lẻ chung; nét lệch 0,138 về đúng lưới.
+            var faces = new List<Segment2>
+            {
+                S(0, 114799.749, 5000, 114799.749), S(0, 114999.749, 5000, 114999.749), S(0, 112199.887, 5000, 112199.887), S(6000, 108049.716, 9000, 108049.716),
+            };
+
+            LineSnapResult snap = LineSnap.Snap(faces);
+
+            Assert.Equal(0.749, snap.OriginY, 6);
+            Assert.Equal(112199.749, snap.Segments[2].Start.Y, 6);
+            Assert.Equal(2600, snap.Segments[0].Start.Y - snap.Segments[2].Start.Y, 6);
+            Assert.Equal(108049.749, snap.Segments[3].Start.Y, 6);
         }
 
         [Fact]

@@ -218,7 +218,7 @@ cách có thể điều chỉnh, thiết lập thông số… trực quan tất 
      nên tôi muốn bỏ đi hết ở toàn bộ tool"): KHÔNG vẽ nét đứt cam / khung sáng quanh vùng chọn hay thứ đang sửa bằng mini panel. `SelectionGlow.Enabled = false` (Focus /
      Refresh không làm gì), Host không khởi động `PanelGlowWatcher`. Tính năng mới KHÔNG thêm lại kiểu sáng nổi này; hình tạm trong lúc vẽ (xem trước, dò) vẫn giữ nhẹ nhất (nét
      chính hoặc khung bao, không bung block, có trần số nét). NGOẠI LỆ DUY NHẤT (người dùng chốt 01/12): tường đang chọn hiện TIM nét đứt cam mảnh (`WallAxisGlow`) — nét tim
-     thật nằm trên layer tắt sẵn `A_Wall_Center` (ADR-0021 bổ sung 01/12).
+     thật nằm trên layer tắt sẵn `A_Wall_Center` và là đối tượng KHÔNG HIỂN THỊ (02/12: bật layer cũng không hiện — ADR-0021 bổ sung 02/12).
 
 **Tốc độ là yêu cầu bắt buộc** (người dùng chốt 30/11: "phải tối ưu hóa được việc vẽ của tool … chỉ thay đổi những chỗ nào mới vẽ lại, còn lại không thay đổi thì đừng vẽ
 lại hết … có thể ẩn các hiển thị, hoặc động tác thừa đi miễn sao tool xử lí nhanh nhất, không có hiện tượng giật lag"). Áp cho MỌI tính năng mới và khi sửa tính năng cũ:

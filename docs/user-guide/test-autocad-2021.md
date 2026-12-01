@@ -1337,6 +1337,12 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1254 | Vẽ một tường cắt qua cột / đặt cạnh đồ nội thất | Tường (hatch + nét) nằm DƯỚI cột, cửa, đồ, chữ (không che) |
 | 1255 | Bản vẽ có nhiều nhóm tường rời nhau → sửa / xóa một tường của một nhóm | Chỉ vùng tường của nhóm đó vẽ lại; các nhóm khác giữ nguyên (chọn thử: handle / hatch không đổi, không nháy) |
 | 1256 | Sau 1245–1255: U / Ctrl+Z từng bước, Esc, Space | Mỗi lệnh lùi một lần đúng như trước, không lỗi |
+| 1257 | File xref gốc → Tường → V → Cửa (đủ mẫu) → V; soi chỗ tường gãy khúc góc phải (ảnh 1 ngày 02/12) | Tường vẫn liền như sau bước Tường: không vùng thủng, không hai tường chồng; dòng lệnh báo "nối 1 khe tường" |
+| 1258 | Soi cửa sổ góc phải (Vach kinh_sec, ảnh 2) | Có nét mặt trong tường chạy qua ô cửa (layer A_Seen); bấm vào nét → mini panel Loại nét |
+| 1259 | Bấm một tường → xem dim tạm tới tường bên cạnh | Số dim là số nguyên (vd. 2600, không còn 2599,9) |
+| 1260 | Bấm một cửa vừa chuẩn hóa → dim tạm tới nách | Số nguyên (vd. 382, không còn 382,2) |
+| 1261 | Lệnh LAYON (hoặc bật layer A_Wall_Center) | Nét tim tường KHÔNG hiện; bấm một tường → chỉ tim của tường đó hiện nét đứt cam; bỏ chọn → mất |
+| 1262 | Mở bản vẽ cũ có nét tim đang hiện → sửa / vẽ một tường | Nét tim cả tầng đó ẩn; tường vẫn bấm, sửa, xóa (Delete), CO1 chép như trước |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

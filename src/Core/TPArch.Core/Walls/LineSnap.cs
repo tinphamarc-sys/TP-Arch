@@ -12,13 +12,20 @@ namespace TPArch.Core.Walls
         private readonly List<Segment2> _snapped;
         private readonly double _tolerance;
 
-        internal LineSnapResult(List<Segment2> source, List<Segment2> snapped, int adjusted, double tolerance)
+        internal LineSnapResult(List<Segment2> source, List<Segment2> snapped, int adjusted, double tolerance, double originX, double originY)
         {
             _source = source;
             _snapped = snapped;
             Adjusted = adjusted;
             _tolerance = tolerance;
+            OriginX = originX;
+            OriginY = originY;
         }
+
+        /// <summary>Gốc lưới 1 mm theo X / Y (<see cref="UnitGrid"/>) mà nét thẳng trục đã được làm tròn theo — bước Cửa / Nét thấy dùng cùng gốc.</summary>
+        public double OriginX { get; }
+
+        public double OriginY { get; }
 
         /// <summary>Nét đã nắn (bỏ nét co lại dưới 0,5 mm).</summary>
         public List<Segment2> Segments => _snapped.Where(s => s.Length >= 0.5).ToList();
@@ -111,8 +118,18 @@ namespace TPArch.Core.Walls
         public static List<Segment2> Normalize(IEnumerable<Segment2> faces, double tolerance = Tolerance, double maxSkew = MaxSkew) =>
             Snap(faces, tolerance, maxSkew).Segments;
 
-        /// <summary>Bề dày lệch số tròn tối đa thì làm tròn (mm) — đúng lời người dùng "dưới 1 mm"; số lẻ cố ý (113,5) giữ nguyên (câu 5 spec).</summary>
-        public const double ThicknessTolerance = 1;
+        /// <summary>Gốc lưới 1 mm của các nét: X từ nét đứng, Y từ nét ngang (theo độ dài) — <see cref="UnitGrid.Origin"/>.</summary>
+        public static (double X, double Y) GridOrigin(IEnumerable<Segment2> faces)
+        {
+            List<Segment2> list = (faces ?? Enumerable.Empty<Segment2>()).Where(f => !f.IsDegenerate).ToList();
+            double x = UnitGrid.Origin(list.Where(f => Math.Abs(f.Direction.X) <= 1e-9).Select(f => (f.Start.X, f.Length)));
+            double y = UnitGrid.Origin(list.Where(f => Math.Abs(f.Direction.Y) <= 1e-9).Select(f => (f.Start.Y, f.Length)));
+            return (x, y);
+        }
+
+        /// <summary>Bề dày lệch số tròn 5 mm tối đa thì làm tròn về số tròn (mm) — đúng lời người dùng "dưới 1 mm"; số lẻ nguyên mm (113) giữ (câu 5 spec), phần thập phân không còn
+        /// từ khi nét nằm trên lưới 1 mm (02/12).</summary>
+        public const double ThicknessTolerance = 0.75;
 
         /// <summary>Số tròn <see cref="RoundStep"/> gần <paramref name="value"/> nếu lệch ≤ <paramref name="tolerance"/>, không thì giữ (bề dày tường đo từ nét).</summary>
         public static double Round(double value, double tolerance = ThicknessTolerance)
@@ -121,7 +138,8 @@ namespace TPArch.Core.Walls
             return Math.Abs(value - round) <= tolerance ? round : value;
         }
 
-        public static LineSnapResult Snap(IEnumerable<Segment2> faces, double tolerance = Tolerance, double maxSkew = MaxSkew)
+        /// <param name="origin">Gốc lưới 1 mm cho nét thẳng trục (người dùng 02/12: hết phần thập phân); null = tự tính từ chính các nét (<see cref="GridOrigin"/>).</param>
+        public static LineSnapResult Snap(IEnumerable<Segment2> faces, double tolerance = Tolerance, double maxSkew = MaxSkew, (double X, double Y)? origin = null)
         {
             List<Segment2> source = (faces ?? Enumerable.Empty<Segment2>()).Where(f => f.Length >= MinLength).ToList();
             int n = source.Count;
@@ -240,6 +258,28 @@ namespace TPArch.Core.Walls
                 }
             }
 
+            // 2b. Số nguyên mm (người dùng 02/12): nét thẳng trục X / Y → toạ độ đúng lưới 1 mm (gốc = phần lẻ chung của bản vẽ đối tác) — khoảng cách giữa các nét, bề dày
+            // tường, dim tạm ra số nguyên (2599,9 → 2600). Dời ≤ 0,5 mm. Giao điểm ở bước 3 cũng nằm trên lưới.
+            (double ox, double oy) = origin ?? GridOrigin(Enumerable.Range(0, n).Where(Straight).Select(i => new Segment2(start[i], end[i])));
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 dir = directions[cluster[i]];
+                if (dir == Vector2.UnitX)
+                {
+                    double y = (start[i].Y + end[i].Y) / 2;
+                    var shift = new Vector2(0, UnitGrid.Round(y, oy) - y);
+                    start[i] += shift;
+                    end[i] += shift;
+                }
+                else if (dir == Vector2.UnitY)
+                {
+                    double x = (start[i].X + end[i].X) / 2;
+                    var shift = new Vector2(UnitGrid.Round(x, ox) - x, 0);
+                    start[i] += shift;
+                    end[i] += shift;
+                }
+            }
+
             // 3a. Thẳng hàng hở ≤ dung sai → gặp nhau ở giữa.
             for (int i = 0; i < n; i++)
             {
@@ -317,7 +357,7 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            return new LineSnapResult(source, snapped, adjusted, tolerance);
+            return new LineSnapResult(source, snapped, adjusted, tolerance, ox, oy);
         }
 
         private static void Set(Vector2[] start, Vector2[] end, int i, bool atStart, Vector2 point)

@@ -41,6 +41,12 @@ panel, grip, lệnh F1 / TR1… như cũ); tường block cũ tự chuyển ở 
 Bấm vào tường (vùng gộp) → tim hiện nét đứt cam mảnh (hình tạm) + mini panel; bấm tường rồi Delete → xóa đúng tường đó (vùng dựng lại); dời vùng = dời tường (W4 như cũ);
 chép tường bằng CO1. Đối tác bật layer lên thì sửa bằng nét tim như cũ (mục 3).
 
+## Bổ sung 02/12 — nét tim LUÔN ẩn (người dùng chốt)
+
+"Nét tim tường luôn ẩn, tool tự lưu ngầm, chỉ khi chọn tường nào thì tường đó mới hiện, hiện tại khi người dùng LAYON thì nét đó lại hiện hết ra": nét tim (vật mang dữ liệu, mục 3)
+là đối tượng KHÔNG HIỂN THỊ (`Entity.Visible = false`, ghi mỗi lần vẽ / vẽ lại; bản vẽ cũ ẩn khi tầng dựng lại vùng). Bật layer `A_Wall_Center` cũng không hiện; người dùng /
+đối tác sửa tường qua vùng gộp (W4) và mini panel; chọn tường → `WallAxisGlow` (tim nét đứt cam). Bỏ cách "đối tác bật layer sửa bằng nét tim" của bổ sung 01/12.
+
 ## Bổ sung 01/12 (lượt 2) — chỉ vẽ lại vùng đổi, tường nằm dưới cùng (người dùng chốt)
 
 - "Tường nào vẽ lại / cập nhật mới tác động, còn tường không ảnh hưởng giữ nguyên" (cùng mục 33 AGENTS): dựng lại tầng KHÔNG còn xóa cả tầng — vùng gộp cũ cùng dữ liệu vùng

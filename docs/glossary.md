@@ -147,6 +147,7 @@
 - **Tường vùng tự do** (câu 12 chuẩn hóa xref, 01/12) = tường có hình = đường bao nét gốc (tường vát, hộp, gờ) — `Wall.Outline`, Core `WallFree`; khối lượng theo diện
   tích thật, mặt cắt cắt đúng bề dày; chưa đặt cửa, chưa sửa được bằng lệnh theo đường vẽ.
 - **Tim tường (ẩn)** = nét tim mang dữ liệu tường, layer `A_Wall_Center` TẮT sẵn (01/12); chọn tường mới hiện tim nét đứt cam.
+- **Lưới 1 mm** (người dùng: "làm tròn về hàng đơn vị, không còn phần thập phân") = nét / tường / cửa chuẩn hóa nằm trên gốc lẻ chung của bản vẽ đối tác + số nguyên mm (Core `UnitGrid`, 02/12).
 - **Nắn nét** (người dùng: "làm tròn bắt nét lại") = trước khi chuẩn hóa, nét đối tác hở / lệch / xiên ≤ 2 mm được kéo về đúng nét tham chiếu (Core `LineSnap`, 01/12).
 - **Nét thấy (chuẩn hóa)** = polyline nét thấy / khuất / mảnh tool vẽ từ nét đối tác (bệ cửa sổ, lan can…), layer theo ⚙; mini panel Loại nét (`TPA_XREF_SEEN`, 01/12).
 - **Sổ mẫu cửa** (chuẩn hóa xref X3) = block cửa đối tác → loại / cao / bậu + kiểu theo bề rộng (`XrefNormalizeSettings.Doors`), nhớ ở file tổng, dùng chung mọi tầng.

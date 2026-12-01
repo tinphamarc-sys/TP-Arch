@@ -274,6 +274,9 @@ namespace TPArch.Core.Project
                 Vector2 n = u.PerpendicularLeft();
                 double center = p0.Dot(n) + a.CenterOffset;
                 double aHi = Math.Max(p0.Dot(u), p1.Dot(u));
+                // Mọi tường bên kia khe hợp lệ → lấy tường GẦN NHẤT (khe ngắn nhất), cùng khe thì ưu tiên tường cùng tim (gộp). Trước lấy tường đầu tiên duyệt tới → kéo tường
+                // dưới qua cả đoạn tường gãy khúc tới tường trên lệch tim 100 (thử file thật 02/12: hai nét tim chồng nhau, vùng thủng).
+                (int J, double Gap, bool Same)? best = null;
                 for (int j = 0; j < walls.Count; j++)
                 {
                     if (j == i || !(Straight(walls[j]) is (Vector2 q0, Vector2 q1)))
@@ -313,21 +316,29 @@ namespace TPArch.Core.Project
                         continue;
                     }
 
-                    Wall extended = WallStorage.Clone(a);
-                    int k = p1.Dot(u) >= p0.Dot(u) ? 1 : 0;
-                    Vector2 moved = (k == 1 ? p1 : p0) + (u * (gapTo - aHi));
-                    extended.Path[k] = new WallVertex(moved.X, moved.Y, extended.Path[k].Bulge);
-                    if (!same)
+                    double gap = gapTo - aHi;
+                    if (best is null || gap < best.Value.Gap - Tol || (Math.Abs(gap - best.Value.Gap) <= Tol && same && !best.Value.Same))
                     {
-                        extended.Joins = new WallJoins();
-                        return (i, -1, extended);
-                    }
-
-                    if (WallMerge.Merge(extended, b).Wall is Wall merged)
-                    {
-                        return (i, j, merged);
+                        best = (j, gap, same);
                     }
                 }
+
+                if (!(best is (int bj, double bGap, bool bSame)))
+                {
+                    continue;
+                }
+
+                Wall extended = WallStorage.Clone(a);
+                int k = p1.Dot(u) >= p0.Dot(u) ? 1 : 0;
+                Vector2 moved = (k == 1 ? p1 : p0) + (u * bGap);
+                extended.Path[k] = new WallVertex(moved.X, moved.Y, extended.Path[k].Bulge);
+                if (bSame && WallMerge.Merge(extended, walls[bj]).Wall is Wall merged)
+                {
+                    return (i, bj, merged);
+                }
+
+                extended.Joins = new WallJoins();
+                return (i, -1, extended); // khác bề dày / tim (hoặc không gộp được) → chỉ kéo tường chứa cửa tới đầu tường kia
             }
 
             return null;
@@ -371,6 +382,96 @@ namespace TPArch.Core.Project
                 double station = frame.Project(p, out double side);
                 return station >= place.Start - slack && station <= place.End + slack && side <= left + slack && side >= right - slack;
             });
+        }
+
+        /// <summary>
+        /// Nét rời nằm ĐÚNG trên một mặt tường (mọi điểm cách mặt trái hoặc mặt phải ≤ <paramref name="tolerance"/>, cùng một mặt) — nét mặt tường / bệ đối tác kẻ qua ô cửa
+        /// (cửa sổ 100 đặt ở nửa ngoài tường 200: nét mặt trong chạy qua ô — ảnh thử 02/12 "chuẩn cửa sổ xong thiếu nét"). Không phải khung cửa: giữ lại thành NÉT THẤY.
+        /// </summary>
+        public static bool OnFace(Wall wall, IEnumerable<Vector2> points, double tolerance = 2)
+        {
+            List<Vector2> list = (points ?? Enumerable.Empty<Vector2>()).ToList();
+            if (wall is null || list.Count < 2)
+            {
+                return false;
+            }
+
+            List<Vector2> path = Polyline2.RemoveDuplicates(wall.Points, wall.Closed);
+            if (path.Count < 2)
+            {
+                return false;
+            }
+
+            var frame = new WallPathFrame(path, wall.Closed);
+            double left = wall.LeftFaceOffset, right = left - wall.Thickness;
+            var sides = list.Select(p => { frame.Project(p, out double side); return side; }).ToList();
+            return sides.All(s => Math.Abs(s - left) <= tolerance) || sides.All(s => Math.Abs(s - right) <= tolerance);
+        }
+
+        /// <summary>Gốc lưới 1 mm (<see cref="UnitGrid"/>) theo mặt các tường thẳng trục đã chuẩn hóa (tường ngang → Y, tường đứng → X; trọng số = dài tường).</summary>
+        public static (double X, double Y) GridOrigin(IEnumerable<Wall> walls)
+        {
+            var xs = new List<(double, double)>();
+            var ys = new List<(double, double)>();
+            foreach (Wall wall in walls ?? Enumerable.Empty<Wall>())
+            {
+                if (!(Straight(wall) is (Vector2 p0, Vector2 p1)))
+                {
+                    continue;
+                }
+
+                Vector2 u = (p1 - p0).Normalized();
+                Vector2 n = u.PerpendicularLeft();
+                double length = p0.DistanceTo(p1);
+                double left = wall.LeftFaceOffset, right = left - wall.Thickness;
+                if (Math.Abs(u.Y) <= 1e-9)
+                {
+                    ys.Add((p0.Y + (n.Y * left), length));
+                    ys.Add((p0.Y + (n.Y * right), length));
+                }
+                else if (Math.Abs(u.X) <= 1e-9)
+                {
+                    xs.Add((p0.X + (n.X * left), length));
+                    xs.Add((p0.X + (n.X * right), length));
+                }
+            }
+
+            return (UnitGrid.Origin(xs), UnitGrid.Origin(ys));
+        }
+
+        /// <summary>
+        /// Ô cửa trên tường thẳng trục X / Y → dời (≤ 0,5 mm) cho hai mép ô nằm đúng lưới 1 mm của các nét đã chuẩn hóa (<see cref="UnitGrid"/>, gốc
+        /// <paramref name="originX"/> / <paramref name="originY"/>) — dim tạm tới mép cửa ra số nguyên (người dùng 02/12: "move cửa về thành 382"). Tường xiên / cong: giữ.
+        /// </summary>
+        public static XrefDoorPlacement RoundToGrid(Wall wall, XrefDoorPlacement place, double originX, double originY)
+        {
+            if (wall is null || place is null || !(Straight(wall) is (Vector2 p0, Vector2 p1)))
+            {
+                return place!;
+            }
+
+            Vector2 u = (p1 - p0).Normalized();
+            double coordinate, origin, sign;
+            if (Math.Abs(u.Y) <= 1e-9)
+            {
+                coordinate = p0.X + (u.X * place.Start);
+                origin = originX;
+                sign = Math.Sign(u.X);
+            }
+            else if (Math.Abs(u.X) <= 1e-9)
+            {
+                coordinate = p0.Y + (u.Y * place.Start);
+                origin = originY;
+                sign = Math.Sign(u.Y);
+            }
+            else
+            {
+                return place;
+            }
+
+            double shift = (UnitGrid.Round(coordinate, origin) - coordinate) * sign;
+            double width = Math.Round(place.Width, MidpointRounding.AwayFromZero);
+            return new XrefDoorPlacement(place.Wall, place.Start + shift + (width / 2), width, place.Hinge, place.Swing, place.Frame);
         }
 
         /// <summary>Hai ô cửa trên cùng tường chồng nhau (chạy lại lệnh: cửa đã đặt → bỏ qua bản chèn đó).</summary>

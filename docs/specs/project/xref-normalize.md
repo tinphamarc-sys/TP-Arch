@@ -159,6 +159,26 @@ lệch tim 100 → hở hai mẩu 50 × 100 + nét chia.
   (test Core — trước hở ~2,5 m²); chỗ gãy khúc liền, không mẩu hở / nét chia; mọi tường dày 100 / 150 / 200; nét thấy: 13 polyline từ 14 nét gốc (bệ cửa sổ trục 1 chạm đúng
   mặt tường, lan can / bậc bên phải).
 
+## Lượt sửa 3 — 02/12 (lưới 1 mm, tường hỏng sau bước Cửa, cửa sổ thiếu nét, tim luôn ẩn)
+
+Người dùng gửi 4 ảnh: (1) chuẩn cửa xong thì tường chỗ gãy khúc lỗi (trước bước Cửa không lỗi); (2) chuẩn cửa sổ xong thiếu nét; (3) dim tạm 2599,9 → muốn 2600;
+(4) dim cửa 382,2 → muốn 382 — "tool tự động điều chỉnh nét làm tròn về hàng đơn vị, không còn phần thập phân"; + "nét tim tường luôn ẩn, tool tự lưu ngầm, chỉ khi chọn tường
+nào thì tường đó mới hiện" (bật layer lên vẫn không hiện).
+
+- **Lưới 1 mm** (Core `Geometry/UnitGrid`): bản vẽ đối tác bị dời cả khối nên toạ độ có phần lẻ chung (…,24 theo X, …,749 theo Y) — gốc lưới = phần lẻ có tổng độ dài nét lớn nhất.
+  Bước Tường: nét thẳng trục X / Y làm tròn về gốc + số nguyên mm (`LineSnap` bước 2b, dời ≤ 0,5 mm) → mặt tường, bề dày, khoảng cách, dim tạm ra số nguyên. Bước Cửa: hai
+  mép ô cửa về cùng lưới (`XrefDoors.GridOrigin` từ mặt tường tool + `RoundToGrid`, bề rộng làm tròn 1 mm). Nét thấy làm tròn cùng lưới của tường. Bề dày lệch bội 5 ≤ 0,75 mm
+  vẫn về bội 5; số lẻ nguyên mm (113) giữ, phần thập phân (113,4) không còn.
+- **Tường hỏng sau bước Cửa** (ảnh 1): cửa 2C ACTION trong khe giữa tường dưới và đoạn tường gãy khúc — `XrefDoors.BridgeGap` lấy tường ĐẦU TIÊN duyệt tới (tường trên lệch
+  tim 100, khe 2700) thay vì đoạn ngay sau khe (khe 1900) → kéo dài tường dưới chồng đoạn gãy khúc (hai nét tim chồng, vùng thủng). Giờ: lấy tường GẦN NHẤT bên kia khe, cùng
+  khe thì ưu tiên tường cùng tim (gộp).
+- **Cửa sổ thiếu nét** (ảnh 2): cửa sổ 100 ở nửa ngoài tường 200, đối tác kẻ nét mặt trong qua ô cửa — trước bị coi là nét khung cửa và xóa. Giờ: nét rời trong ô cửa nằm ĐÚNG
+  một mặt tường (`XrefDoors.OnFace`, ≤ 2 mm) → giữ, thành nét thấy (layer Nét thấy, mini panel Loại nét); nét khung / kính giữa tường vẫn xóa.
+- **Nét tim luôn ẩn** (ADR-0021 bổ sung 3): nét tim là đối tượng KHÔNG HIỂN THỊ (`Visible = false`) — bật layer `A_Wall_Center` cũng không hiện; bấm tường → tim nét đứt
+  cam của đúng tường đó. Bản vẽ cũ: tầng nào dựng lại vùng thì nét tim tầng đó ẩn luôn.
+- AI thử AutoCAD 2021 (bản chép ABC_MB_T1_XREF, Tường → Cửa): chỗ gãy khúc liền sau bước Cửa (gộp đúng đoạn sau khe, không nét tim chồng); 9 cửa, tâm cửa đúng lưới
+  (…,24 / …,749 + số nguyên); 3 nét mặt tường qua ô cửa giữ thành nét thấy (gồm nét mặt trong cửa sổ góc phải); 29 / 29 nét tim ẩn, bật layer vẫn ẩn.
+
 ## Giới hạn báo trước
 
 - Đồ đạc, chữ, dim, hatch trang trí của đối tác giữ nguyên trong xref (không chuẩn hóa).

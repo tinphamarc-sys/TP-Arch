@@ -269,5 +269,54 @@ namespace TPArch.Core.Tests.Project
             Assert.False(XrefDoors.InsideOpening(wall, place, new[] { new Vector2(1000, 50), new Vector2(2500, 50) }));
             Assert.False(XrefDoors.InsideOpening(wall, place, new[] { new Vector2(1200, 50), new Vector2(1200, 400) }));
         }
+
+        [Fact]
+        public void Bridge_Takes_The_Nearest_Wall_Across_The_Gap_Not_A_Farther_Offset_One()
+        {
+            // Ảnh thử 02/12: cửa 2C ACTION trong khe giữa tường dưới (x 0..1000) và đoạn tường gãy khúc (1800..2600, CÙNG tim); tường trên lệch tim 100 bắt đầu ở 2600.
+            // Trước: duyệt gặp tường trên trước → kéo tường dưới tới 2600 chồng lên đoạn gãy khúc (hai nét tim chồng nhau).
+            List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, 0));
+            Wall lower = Straight(0, 50, 1000, 50, 100);
+            Wall upper = Straight(2600, 150, 5000, 150, 100);
+            Wall jog = Straight(1800, 50.063, 2600, 50.063, 100);
+            var walls = new List<Wall> { lower, upper, jog };
+
+            (int kept, int removed, Wall merged) = XrefDoors.BridgeGap(walls, door)!.Value;
+
+            Assert.Equal(0, kept);
+            Assert.Equal(2, removed); // gộp với đoạn ngay sau khe
+            Assert.Equal(2600, merged.Path[merged.Path.Count - 1].X, 3);
+        }
+
+        [Fact]
+        public void Face_Lines_Across_An_Opening_Are_Seen_Lines_Not_Frame()
+        {
+            // Ảnh thử 02/12: cửa sổ 100 ở nửa ngoài tường 200 (y 0..200); đối tác kẻ nét mặt trong (y = 200) qua ô cửa → giữ thành nét thấy, không xóa.
+            Wall wall = Straight(0, 100, 5000, 100, 200);
+
+            Assert.True(XrefDoors.OnFace(wall, new[] { new Vector2(1000, 200), new Vector2(1800, 200) }));
+            Assert.True(XrefDoors.OnFace(wall, new[] { new Vector2(1000, 0.5), new Vector2(1800, 0.5) }));
+            Assert.False(XrefDoors.OnFace(wall, new[] { new Vector2(1000, 100), new Vector2(1800, 100) })); // kính giữa tường
+            Assert.False(XrefDoors.OnFace(wall, new[] { new Vector2(1000, 0), new Vector2(1000, 200) }));  // nét ngang qua bề dày
+        }
+
+        [Fact]
+        public void Opening_Edges_Land_On_The_Whole_Millimetre_Grid_Of_The_Walls()
+        {
+            // Người dùng 02/12: dim tạm cửa 382,2 → 382. Tường mặt trên / dưới ở …,749 → gốc Y 0,749; tường đứng mặt ở …,24 → gốc X 0,24.
+            Wall wall = Straight(110249.24, 100.749, 115249.24, 100.749, 200);
+            Wall post = Straight(110349.24, 0.749, 110349.24, 3000.749, 200);
+            (double gx, double gy) = XrefDoors.GridOrigin(new[] { wall, post });
+            Assert.Equal(0.24, gx, 6);
+            Assert.Equal(0.749, gy, 6);
+
+            var place = new XrefDoorPlacement(0, 1382.4, 800.2, OpeningHinge.Start, OpeningSwing.Left, new DoorPlanFrame(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), 800, 200));
+            XrefDoorPlacement rounded = XrefDoors.RoundToGrid(wall, place, gx, gy);
+
+            Assert.Equal(800, rounded.Width, 6);
+            double edge = 110249.24 + rounded.Start;
+            Assert.Equal(Math.Round(edge - 0.24), edge - 0.24, 6);
+            Assert.True(Math.Abs(rounded.Start - place.Start) <= 0.5 + 1e-9);
+        }
     }
 }

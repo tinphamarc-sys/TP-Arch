@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Chuẩn hóa xref: nét, tường, cửa, nét thấy tự về số chẵn mm (dim tạm 2600 thay 2599,9, cửa 382 thay 382,2); sửa tường chỗ gãy khúc bị hỏng sau bước Cửa; cửa sổ giữ nét mặt tường qua ô cửa (thành nét thấy).
+- Nét tim tường luôn ẩn kể cả khi bật layer; bấm vào tường nào mới thấy tim nét đứt cam của tường đó.
 ## 0.3.6 — 2026-12-01
 
 - Chuẩn hóa xref: nét đối tác hở / lệch / xiên vài mm được tự nắn lại trước khi dựng tường (hết mẩu tường mỏng, tường dày đúng số tròn, chỗ tường gãy khúc liền kín); thêm nút Nét thấy: bấm nét mẫu (P pick thêm) → bệ cửa sổ, lan can… thành polyline nét thấy chuẩn, bấm vào đổi được nét thấy / khuất / mảnh.
