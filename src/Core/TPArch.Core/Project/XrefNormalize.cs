@@ -123,7 +123,13 @@ namespace TPArch.Core.Project
 
         /// <summary>Tên bản sao lưu: <c>&lt;tên file&gt;_yyyy-MM-dd_HHmm.dwg</c>.</summary>
         public static string BackupName(string xrefPath, DateTime at) =>
-            System.IO.Path.GetFileNameWithoutExtension(xrefPath ?? "xref") + "_" + at.ToString("yyyy-MM-dd_HHmm", CultureInfo.InvariantCulture) + ".dwg";
+            System.IO.Path.GetFileNameWithoutExtension(Native(xrefPath ?? "xref")) + "_" + at.ToString("yyyy-MM-dd_HHmm", CultureInfo.InvariantCulture) + ".dwg";
+
+        /// <summary>
+        /// Dấu ngăn thư mục của đường dẫn lưu trong DWG (kiểu Windows <c>\</c>) → dấu của hệ đang chạy: AutoCAD là Windows (không đổi gì), test Core trên GitHub chạy Linux.
+        /// </summary>
+        private static string Native(string path) =>
+            path.Replace('\\', System.IO.Path.DirectorySeparatorChar).Replace('/', System.IO.Path.DirectorySeparatorChar);
 
         /// <summary>
         /// Đường dẫn thật của xref: tuyệt đối giữ nguyên; tương đối (".\a.dwg", "..\x\a.dwg", "a.dwg") tính từ thư mục file tổng. Rỗng → rỗng.
@@ -136,13 +142,14 @@ namespace TPArch.Core.Project
                 return string.Empty;
             }
 
-            if (System.IO.Path.IsPathRooted(path) && !path.StartsWith(".", StringComparison.Ordinal))
+            bool drive = path.Length > 1 && path[1] == ':'; // "D:\…" — Linux không coi là đường dẫn tuyệt đối
+            if (drive || (System.IO.Path.IsPathRooted(path) && !path.StartsWith(".", StringComparison.Ordinal)))
             {
                 return path;
             }
 
             string folder = System.IO.Path.GetDirectoryName(hostPath ?? string.Empty) ?? string.Empty;
-            return System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, path));
+            return System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, Native(path)));
         }
 
         public static XrefNormalizeEntry? Find(XrefNormalizeSettings? settings, string? block) =>

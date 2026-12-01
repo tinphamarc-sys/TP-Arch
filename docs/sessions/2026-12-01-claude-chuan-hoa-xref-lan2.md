@@ -18,3 +18,5 @@ AI thử AutoCAD 2021 (AutoCAD thử riêng, bản chép, AutoCAD của người
 liền; vùng tường nằm dưới cùng (thứ tự vẽ 0–16, đối tượng khác từ 17); xóa một tường → chỉ 1 / 6 hatch vẽ lại; nét thấy 13 polyline từ 14 nét. Lỗi gặp khi thử: nét gốc xiên bị
 giữ (xét phủ trên nét gốc) → xét trên nét đã nắn; bấm mẫu ở zoom toàn bản vẽ trúng nét layer cửa (chỉ là cách thử). Chưa kiểm (UI): mini panel Loại nét, vữa đầu lúc vẽ, bảng
 kiểu chọn sẵn — F 1245–1256.
+
+Sửa thêm sau khi đẩy: kiểm tra `core-tests` (chạy Linux) của PR đỏ TỪ X1 do `XrefNormalize.Resolve` / `BackupName` tách đường dẫn theo hệ đang chạy (2 test) — đã sửa; lượt trước chỉ nhìn mục `release`, từ nay xem đủ mọi mục kiểm tra.
