@@ -179,6 +179,26 @@ nào thì tường đó mới hiện" (bật layer lên vẫn không hiện).
 - AI thử AutoCAD 2021 (bản chép ABC_MB_T1_XREF, Tường → Cửa): chỗ gãy khúc liền sau bước Cửa (gộp đúng đoạn sau khe, không nét tim chồng); 9 cửa, tâm cửa đúng lưới
   (…,24 / …,749 + số nguyên); 3 nét mặt tường qua ô cửa giữ thành nét thấy (gồm nét mặt trong cửa sổ góc phải); 29 / 29 nét tim ẩn, bật layer vẫn ẩn.
 
+## Ghi chú X4 — cột + trục (02/12, AI thử AutoCAD 2021 trên bản chép file mẫu)
+
+- Nhóm **Mặt bằng xref** thêm hàng nút **Cột · Trục** (dưới Tường · Cửa · Nét thấy).
+- **Cột** → `TPA_XREF_COLUMNS` (module Cấu kiện): bấm nét cột mẫu — được bấm vào nét NẰM TRONG block (file mẫu để 10 cột + 10 hatch trong block `CL-C.T4`); nhiều layer,
+  L làm lại, Enter = layer đã nhớ (`xref.columns.layers`). Đọc polyline kín / hình tròn trên các layer đó ở Model và trong block đặt ở Model (toạ độ thật) → Core
+  `Components/XrefColumns`: chữ nhật (4 góc vuông, bỏ đỉnh thẳng hàng) → cột b × h đúng góc (cạnh gần trục X làm "rộng"; lệch ≤ 0,06° coi như thẳng trục), tròn → cột tròn;
+  cạnh 100–2000 mm; tiết diện số nguyên mm (lệch bội 5 ≤ 0,75 → bội 5); mặt cột đúng lưới 1 mm của tường (`XrefDoors.GridOrigin`). Hình khác → giữ nét gốc, báo. Kiểu cột:
+  kiểu có sẵn cùng tiết diện (xoay 90° cũng nhận — cột xoay thêm 90°), chưa có → kiểu mới `C<b>x<h>` / `D<d>` chép hatch / bê tông của kiểu cùng dạng. Cột ở tầng đang
+  vẽ, cao theo tầng; tường tự dừng ở mặt cột (như đặt cột thường). Xóa nét gốc đã thành cột + hatch nằm trong cột; block chỉ chứa cột / hatch cột → xóa cả block, còn thứ khác
+  → giữ, báo. Chỗ đã có cột → bỏ (chạy lại không đặt chồng).
+- **Trục** → `TPA_XREF_GRID` (module Công trình): bấm nét trục mẫu (→ layer) và bóng trục mẫu (block → tên trục = chữ thuộc tính trong bóng); L làm lại, Enter = đã nhớ
+  (`xref.grid.layers` / `.bubbles`). Bản vẽ đã có lưới tool → báo, dùng bảng lưới. Nét trục thẳng trục về lưới 1 mm của tường (Core `Grids/XrefGrid.Snap` — trục 4 lệch
+  3599,9 → 3600), gợi ý nhóm như "Nét CAD → trục" (`GridCurves.Import`), nhóm trục kéo tới trục lẻ (trục A xiên, B một mình — `XrefGrid.ReachLoneAxes`: mã trục lẻ trong
+  `GridGroup.Crosses`; `GridLayout` nhận mã trục trong Crosses), tên theo bóng nằm trên đường kéo dài của trục gần đầu trục (`XrefGrid.ApplyNames`, tên trùng / thiếu → giữ
+  tên tool tự đặt) → hình tạm cam → [V Vẽ / H Hủy] → lưới chung của bản vẽ + lưới tool đúng chỗ (`SaveSharedGrid`), xóa nét trục + bóng cũ.
+- **Xong** trong tab xref: file tổng chưa có lưới thật (rỗng hoặc lưới mặc định 3 × 3) → lưới của xref thành lưới chung dự án (`XrefGrid.SharedAfter`, câu 8); giống hệt →
+  giữ; khác → giữ lưới chung, báo (gộp hai lưới — X6).
+- AI thử (Tường → Cột → Trục): 10 cột (2 kiểu mới), xóa 20 nét / hatch cột cũ, block `CL-C.T4` xóa; 7 trục đủ tên 1–5, A, B lấy từ bóng, trục A xiên đúng chỗ, bóng 1–5
+  ngoài nhà; xóa 16 nét / bóng trục cũ. CHƯA: cột hình khác chữ nhật / tròn (giữ nét gốc), gộp lưới khi file tổng đã có lưới khác (X6), trục cung.
+
 ## Giới hạn báo trước
 
 - Đồ đạc, chữ, dim, hatch trang trí của đối tác giữ nguyên trong xref (không chuẩn hóa).
@@ -193,7 +213,7 @@ nào thì tường đó mới hiện" (bật layer lên vẫn không hiện).
 | X1 | Nút Chuẩn hóa → bấm xref → hỏi tầng → sao lưu bản gốc → mở tab xref, chép thiết lập dự án → mini panel Chuẩn hóa (khung) → Xong / Hủy (lưu, đóng, tải lại xref, chép kiểu về file tổng) | Mở / đóng tab, bản sao lưu, xref tải lại đúng chỗ |
 | X2 | **Tường**: pick nhiều layer → dò cặp nét → hình tạm → tường tool kín (kiểu `T<dày>` tự tạo, hatch chuẩn, hình đặc biệt bám nét, số lẻ giữ) → xóa nét gốc đã nhận | Mặt bằng xref có tường chuẩn, bấm tường ra mini panel |
 | X3 ✅ code | **Cửa**: pick block mẫu → kiểu cửa theo sổ mã file tổng (D1, D2… theo cỡ), hỏi loại / cao / bậu mỗi mẫu → lỗ mở trên tường + mẫu mặt bằng từ block | Cửa đúng chỗ / bản lề / mã, thống kê không trùng mã |
-| X4 | **Cột + trục**: cột tool từ hình kín; trục + bóng → lưới chung dự án + lưới tool trong xref | Cột có hatch, lưới đúng tên trục |
+| X4 ✅ code | **Cột + trục**: cột tool từ hình kín; trục + bóng → lưới chung dự án + lưới tool trong xref | Cột có hatch, lưới đúng tên trục |
 | X5 | **Triển khai trên file tổng đọc xuyên xref**: dò phòng từ tường trong xref, mặt bằng phòng = xref cắt vùng, mặt cắt có tường / cửa / cột / dầm theo trục | Bấm triển khai → ra bộ bản vẽ (mặt bằng + mặt cắt) không mất tường |
 | X6 | **Chuẩn hóa lại 1 chạm** bản mới của đối tác (nhớ cách chọn, chỉ hỏi cái mới); xref tầng thứ hai dùng chung mã cửa + lưới | Thay xref bằng bản mới → bấm một lần |
 

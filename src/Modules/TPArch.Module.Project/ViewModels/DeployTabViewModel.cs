@@ -58,6 +58,8 @@ namespace TPArch.Module.Project.ViewModels
             XrefWallsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefWalls));
             XrefDoorsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefDoors));
             XrefSeenCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefSeen));
+            XrefColumnsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefColumns));
+            XrefGridCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefGrid));
             XrefDoneCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeDone));
             XrefCancelCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeCancel));
             CeilingUiState.Changed += (sender, args) =>
@@ -93,6 +95,12 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Nét thấy chuẩn từ nét đối tác (bệ cửa sổ, lan can… — chốt 01/12).</summary>
         public ICommand XrefSeenCommand { get; }
+
+        /// <summary>Cột tool từ hình kín của đối tác (X4).</summary>
+        public ICommand XrefColumnsCommand { get; }
+
+        /// <summary>Lưới trục tool từ nét + bóng trục đối tác (X4).</summary>
+        public ICommand XrefGridCommand { get; }
 
         public ICommand XrefDoneCommand { get; }
 

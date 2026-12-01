@@ -1343,6 +1343,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1260 | Bấm một cửa vừa chuẩn hóa → dim tạm tới nách | Số nguyên (vd. 382, không còn 382,2) |
 | 1261 | Lệnh LAYON (hoặc bật layer A_Wall_Center) | Nét tim tường KHÔNG hiện; bấm một tường → chỉ tim của tường đó hiện nét đứt cam; bỏ chọn → mất |
 | 1262 | Mở bản vẽ cũ có nét tim đang hiện → sửa / vẽ một tường | Nét tim cả tầng đó ẩn; tường vẫn bấm, sửa, xóa (Delete), CO1 chép như trước |
+| 1263 | File xref gốc → Chuẩn hóa xref → Tường → V → Cột → bấm một nét cột (nằm trong block cột) → Enter → V | 10 cột tool đúng chỗ, đúng tiết diện; tường dừng ở mặt cột; hatch + nét cột cũ (cả block) biến mất |
+| 1264 | Bấm một cột vừa tạo | Mini panel cột: kiểu C… đúng tiết diện, tầng đang vẽ, cao theo tầng; đổi kiểu áp ngay |
+| 1265 | Bấm Cột lần nữa → Enter → V | Báo không có cột mới (chỗ đã có cột), không đặt chồng |
+| 1266 | Trục → bấm một nét trục → bấm một bóng trục → Enter → V | Lưới tool 7 trục tên 1–5, A, B đúng như bóng cũ; trục A xiên đúng chỗ; bóng trục 1–5 nằm ngoài nhà; nét trục + bóng cũ biến mất |
+| 1267 | Bấm một trục → mini panel trục | Tên, khoảng cách tới trục trước là số nguyên (vd. 3600, không 3599,9) |
+| 1268 | Bấm Xong → trên file tổng mở bảng lưới (Lưới trục) | Lưới chung dự án là lưới vừa dựng trong xref (cùng tên trục) |
+| 1269 | Sau 1263–1268: U / Ctrl+Z từng lệnh | Mỗi lệnh lùi một lần, cột / lưới / nét cũ trở lại đúng |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

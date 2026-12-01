@@ -40,6 +40,7 @@ namespace TPArch.Module.Project
         public const string DoorSample = "TPA_DOOR_SAMPLE"; // Quét nét mẫu một mặt cửa từ ô mẫu của mini panel cửa (spec walls/door-views.md, 30/11)
         public const string XrefNormalize = "TPA_XREF_NORMALIZE"; // Chuẩn hóa mặt bằng xref: bấm xref → mở thành tab (spec project/xref-normalize.md X1)
         public const string XrefNormalizeDone = "TPA_XREF_DONE"; // Trong tab xref: lưu, đóng, về file tổng, tải lại xref
+        public const string XrefGrid = TPArch.Core.Abstractions.TpaCommandNames.XrefGrid; // Trong tab xref: lưới trục từ nét + bóng trục đối tác (X4)
         public const string XrefNormalizeCancel = "TPA_XREF_CANCEL"; // Trong tab xref: đóng không lưu
         public const string DoorBlockSync = "TPA_DOOR_BLOCK_SYNC"; // Đọc lại block cửa theo mẫu bị sửa bằng BEDIT / REFEDIT thành mẫu mới (DV4 — tự gửi sau BCLOSE / REFCLOSE)
         public const string PartnerOpening = "TPA_PARTNER_OPENING"; // Áp thay đổi từ mini panel cửa nền đối tác (bấm cửa trên hình triển khai — đợt 2b, 28/11)

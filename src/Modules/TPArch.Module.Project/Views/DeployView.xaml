@@ -85,6 +85,20 @@
               </StackPanel>
             </Button>
           </UniformGrid>
+          <UniformGrid Columns="3" Margin="0,6,0,0">
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefColumnsCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick nét cột mẫu">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Column}" />
+                <TextBlock Text="Cột" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefGridCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Pick nét trục + bóng trục mẫu">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Grid}" />
+                <TextBlock Text="Trục" Margin="4,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </UniformGrid>
           <UniformGrid Columns="2" Margin="0,6,0,0">
             <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding XrefDoneCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Lưu xref, về file tổng">
               <TextBlock Text="Xong" />

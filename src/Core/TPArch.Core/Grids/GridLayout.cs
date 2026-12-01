@@ -659,9 +659,12 @@ namespace TPArch.Core.Grids
                 if (axis.Group != null)
                 {
                     GridGroup? group = _system.FindGroup(axis.Group);
+                    // + trục lẻ khai báo trong Crosses (mã trục, không phải mã nhóm): lưới chuẩn hóa xref có trục xiên / trục đơn (file đối tác 02/12: trục A xiên,
+                    // B một mình) — nhóm trục dọc kéo tới A / B thay vì dài mặc định 6000.
                     return group is null
                         ? Enumerable.Empty<string>()
-                        : Siblings(group).SelectMany(h => _system.AxesOf(h.Id)).Select(a => a.Id);
+                        : Siblings(group).SelectMany(h => _system.AxesOf(h.Id)).Select(a => a.Id)
+                            .Concat(group.Crosses.Where(id => _system.FindAxis(id) is GridAxisDef a && a.Group is null));
                 }
 
                 if (axis.Ref != null && depth < 16)

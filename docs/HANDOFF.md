@@ -3,7 +3,11 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12): chuẩn hóa xref lượt 3** (nhánh `claude/xref-luoi-1mm`, sau bản 0.3.6). 4 ảnh thử: tường gãy khúc hỏng sau bước Cửa (BridgeGap lấy nhầm tường xa → giờ tường
+**Mới nhất (02/12): chuẩn hóa xref X4 — CỘT + TRỤC** (nhánh `claude/xref-x4-cot-truc`, làm tiếp trên `claude/xref-luoi-1mm` / PR #64 chưa merge). Nút Cột
+(`TPA_XREF_COLUMNS`, Core `XrefColumns` — nét trong block được) + Trục (`TPA_XREF_GRID`, Core `XrefGrid` — tên theo bóng, nhóm kéo tới trục xiên); Xong → lưới chung
+file tổng. Code + AI thử AutoCAD 2021; chờ thử F 1263–1269. Tiếp: X5 triển khai trên file tổng đọc xuyên xref; còn: cột hình lạ, gộp lưới khác (X6), cửa / sửa hình tường vùng tự do.
+
+**02/12: chuẩn hóa xref lượt 3** (nhánh `claude/xref-luoi-1mm`, sau bản 0.3.6). 4 ảnh thử: tường gãy khúc hỏng sau bước Cửa (BridgeGap lấy nhầm tường xa → giờ tường
 gần nhất), cửa sổ thiếu nét (nét mặt tường qua ô cửa bị xóa → giờ thành nét thấy), dim 2599,9 / 382,2 → lưới 1 mm (Core `UnitGrid`, `LineSnap` bước 2b, `XrefDoors.RoundToGrid`),
 nét tim luôn ẩn (`Visible = false`, ADR-0021 bổ sung 02/12). Code + AI thử AutoCAD 2021; chờ thử F 1257–1262. Còn: cửa / sửa hình tường vùng tự do, cửa sổ nét rời không block,
 X4 cột + trục.
