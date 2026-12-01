@@ -3,7 +3,11 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12): chuẩn hóa xref lượt 4 — PHẠM VI + 5 ảnh thử X4** (nhánh `claude/xref-pham-vi`, làm tiếp trên `claude/xref-x4-cot-truc` / PR #65 chưa merge).
+**Mới nhất (02/12): chuẩn hóa xref lượt 5 — 7 ảnh thử file có TƯỜNG XIÊN** (cùng nhánh `claude/xref-pham-vi`, PR #66). `WallTrace`: tường dày kéo qua chỗ giao khi
+đổi bề dày ở đó (`ThroughJunction`), chỗ giao xiên tính theo góc (`Slant`), hai mặt gần song song (≤ 0,7°) thành một tường (`Skewed`); `DoorSamples.OpenFace` (khuôn sát mặt kia), `Skew` (nắn block lệch ≤ 2°);
+`XrefDoors`: nối khe lệch hướng ≤ 1,1° + khe phải trống + kéo tới vùng tự do, `FitsSegment`, kiểu riêng theo bề sâu mẫu. Code + AI thử AutoCAD 2021 (21 / 21 cửa); chờ thử F 1277–1283.
+
+**02/12: chuẩn hóa xref lượt 4 — PHẠM VI + 5 ảnh thử X4** (nhánh `claude/xref-pham-vi`, làm tiếp trên `claude/xref-x4-cot-truc` / PR #65 chưa merge).
 Nút Phạm vi (`TPA_XREF_SCOPE`, Core `XrefScope` — khung / đa giác, xóa vật nằm trọn ngoài); `WallTrace`: vùng hatch không nét bao bỏ, ô nét ≥ 90 % hatch, trừ dải tường khỏi vùng
 theo nét, vùng có lỗ cắt qua lỗ (`SplitHoles`), đỉnh đúng lưới; cửa sổ đối tác: mẫu sát mặt + vị trí trong tường (`FromPlanFrame(…, out placement)`). Code + AI thử AutoCAD 2021;
 chờ thử F 1270–1276. Tiếp: X5.

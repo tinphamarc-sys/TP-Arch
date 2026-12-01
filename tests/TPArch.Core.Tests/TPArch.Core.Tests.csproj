@@ -16,4 +16,8 @@
     <ProjectReference Include="..\..\src\Core\TPArch.Core\TPArch.Core.csproj" />
     <ProjectReference Include="..\..\src\Core\TPArch.Core.Abstractions\TPArch.Core.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Dữ liệu nét / hatch thật của file đối tác (test đường dò tường). -->
+    <EmbeddedResource Include="Walls/Data/*.txt" />
+  </ItemGroup>
 </Project>

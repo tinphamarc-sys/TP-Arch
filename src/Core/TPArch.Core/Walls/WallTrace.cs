@@ -76,6 +76,12 @@ namespace TPArch.Core.Walls
         /// <summary>Lệch hướng cho phép giữa hai nét "song song" (sin góc).</summary>
         private const double Parallel = 0.003;
 
+        /// <summary>Hai mặt tường lệch hướng tối đa (sin góc, ~0,7°) mà vẫn ghép thành một dải — đối tác vẽ tường xiên không song song (ảnh 02/12, lượt 5).</summary>
+        private const double MaxSkew = 0.012;
+
+        /// <summary>Bề dày hai đầu đoạn chung chênh tối đa (mm) khi ghép hai mặt gần song song.</summary>
+        private const double MaxTaper = 12;
+
         /// <summary>Sai số vị trí khi gộp nét trùng / dải cùng tim (mm).</summary>
         private const double Snap = 1.0;
 
@@ -294,7 +300,7 @@ namespace TPArch.Core.Walls
         private static IEnumerable<Strip> StripsFrom(Line line, List<Line> lines, int side)
         {
             var open = new List<(double A, double B)> { (line.A, line.B) };
-            var others = lines.Where(o => !ReferenceEquals(o, line) && SameDirection(o.U, line.U))
+            var others = lines.Where(o => !ReferenceEquals(o, line) && Math.Abs(o.U.Cross(line.U)) <= MaxSkew)
                 .Select(o => (Line: o, D: side * (Cross(o, line) - line.C)))
                 .Where(x => x.D > Snap && x.D <= MaxThickness + Snap)
                 .OrderBy(x => x.D)
@@ -304,16 +310,23 @@ namespace TPArch.Core.Walls
                 double oa = Math.Min(Along(other, line, other.A), Along(other, line, other.B));
                 double ob = Math.Max(Along(other, line, other.A), Along(other, line, other.B));
                 var next = new List<(double A, double B)>();
+                bool skew = !SameDirection(other.U, line.U);
                 foreach ((double a, double b) in open)
                 {
                     double from = Math.Max(a, oa), to = Math.Min(b, ob);
-                    if (to - from < MinPiece)
+                    if (to - from < MinPiece || (skew && (d < MinThickness - Snap || Math.Abs(line.U.Cross(other.U)) * (to - from) > MaxTaper)))
                     {
-                        next.Add((a, b));
+                        next.Add((a, b)); // nét lệch hướng quá / quá gần: không ghép, không che
                         continue;
                     }
 
-                    if (d >= MinThickness - Snap)
+                    if (skew)
+                    {
+                        yield return Skewed(line, other, from, to, oa, ob);
+                        line.Used += to - from;
+                        other.Used += to - from;
+                    }
+                    else if (d >= MinThickness - Snap)
                     {
                         // Bề dày lệch ≤ 2 mm so với số tròn 5 mm (hai mặt nét cùng hơi xiên — 199,838) → làm tròn, giữ tim (người dùng 01/12: "làm tròn bắt nét lại").
                         yield return new Strip
@@ -342,6 +355,25 @@ namespace TPArch.Core.Walls
                     yield break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Dải từ hai nét mặt GẦN song song (đối tác vẽ tường xiên từng đoạn, hai mặt lệch nhau 0,3–0,7° — ảnh 02/12, lượt 5: ba cửa sổ trên tường xiên không chuẩn hóa được vì đoạn tường
+        /// giữa chúng thành vùng tự do): tim theo phân giác hai nét, qua trung điểm đoạn chung, bề dày đo ở giữa (làm tròn như dải thường). Tường tool thẳng đều — mặt lệch nét
+        /// gốc tối đa nửa độ côn (≤ <see cref="MaxTaper"/> / 2).
+        /// </summary>
+        private static Strip Skewed(Line line, Line other, double from, double to, double oa, double ob)
+        {
+            Vector2 p1 = line.Point((from + to) / 2);
+            Vector2 o0 = other.Point(other.A);
+            Vector2 p2 = o0 + (other.U * (p1 - o0).Dot(other.U));
+            (Vector2 u, Vector2 n) = Frame(line.U + (other.U.Dot(line.U) < 0 ? other.U * -1 : other.U));
+            double a = line.Point(from).Dot(u), b = line.Point(to).Dot(u);
+            double la = line.Point(Math.Min(line.A, oa)).Dot(u), lb = line.Point(Math.Max(line.B, ob)).Dot(u);
+            return new Strip
+            {
+                U = u, N = n, C = ((p1 + p2) / 2).Dot(n), T = LineSnap.Round(p1.DistanceTo(p2)), A = Math.Min(a, b), B = Math.Max(a, b), LineA = Math.Min(la, lb), LineB = Math.Max(la, lb),
+            };
         }
 
         /// <summary>Vùng tự do nhỏ hơn thì bỏ (mm²) — góc vuông còn hở ở chỗ hai tường gặp nhau, mẩu nét lệch.</summary>
@@ -829,6 +861,54 @@ namespace TPArch.Core.Walls
             return false;
         }
 
+        /// <summary>sin / cos góc giữa hai dải (|sin| dưới 0,5 — gần song song — tính như vuông góc: chỗ giao xa, không kéo).</summary>
+        private static (double Sin, double Cos) Slant(Strip a, Strip b)
+        {
+            double sin = Math.Abs(a.U.Cross(b.U));
+            return sin < 0.5 ? (1, 0) : (sin, Math.Abs(a.U.Dot(b.U)));
+        }
+
+        /// <summary>
+        /// Tường ĐỔI BỀ DÀY ngay chỗ giao (ảnh 02/12, lượt 5 — tường 200 phía trên, 100 phía dưới, phẳng mặt ngoài, tường ngang chạm vào đúng chỗ đổi): bên kia dải <paramref name=across/>
+        /// có dải CÙNG HƯỚNG chồng ngang bắt đầu đúng ở mặt xa của nó. Dải này dày hơn → kéo QUA chỗ giao tới đầu dải kia (hai tường nối tiếp, tường ngang đâm vào tường dày); mỏng
+        /// hơn → đứng yên (dải dày lo chỗ giao). Trước: cả hai cùng kéo về tim → bộ nối góc nối hai tường đổi dày ở giữa, hở một góc 100 × 25. Không có → (null, false).
+        /// </summary>
+        private static (double? Through, bool Stay) ThroughJunction(Strip strip, bool atB, Strip across, double to, List<Strip> strips)
+        {
+            double end = atB ? strip.B : strip.A;
+            double sign = atB ? 1 : -1;
+            (double sin, double cos) = Slant(strip, across);
+            double farFace = to + (sign * (across.T / 2) / sin);
+            foreach (Strip other in strips)
+            {
+                if (ReferenceEquals(other, strip) || !SameDirection(other.U, strip.U) || Math.Abs(CenterIn(other, strip) - strip.C) >= ((strip.T + other.T) / 2) - Snap)
+                {
+                    continue;
+                }
+
+                double a = Math.Min(AlongIn(other, strip, other.A), AlongIn(other, strip, other.B));
+                double b = Math.Max(AlongIn(other, strip, other.A), AlongIn(other, strip, other.B));
+                double near = atB ? a : b;
+                double tolerance = (2 * Snap) + ((Math.Max(strip.T, other.T) / 2) * cos / sin);
+                if ((near - end) * sign <= Snap || Math.Abs(near - farFace) > tolerance)
+                {
+                    continue;
+                }
+
+                if (strip.T > other.T + Snap)
+                {
+                    return (near, false);
+                }
+
+                if (strip.T < other.T - Snap)
+                {
+                    return (null, true);
+                }
+            }
+
+            return (null, false);
+        }
+
         private static void ExtendToJunctions(List<Strip> strips)
         {
             var moves = new List<(Strip Strip, bool AtB, double To)>();
@@ -845,6 +925,7 @@ namespace TPArch.Core.Walls
                     double lineEnd = atB ? strip.LineB : strip.LineA; // nét mặt chạy tới đây
                     double best = double.MaxValue;
                     double? target = null;
+                    Strip? across = null;
                     bool bestOnLine = false;
                     foreach (Strip other in strips)
                     {
@@ -862,9 +943,13 @@ namespace TPArch.Core.Walls
 
                         double along = x.Dot(strip.U);
                         double outward = atB ? along - end : end - along;
-                        double reach = (other.T / 2) + Snap;
+                        // Hai dải chéo nhau (tường xiên gặp tường thẳng — ảnh 02/12, lượt 5: tường xiên bị cắt đôi ở chỗ vách chạm vào): tim dải kia cách mặt nó (T/2)/sin, mặt xiên
+                        // cắt ngang bề dày dải này lệch thêm (T/2)·cos/sin — trước chỉ tính vuông góc → hụt 2–7 mm, hai đoạn tường xiên không nối, khe thành vùng tự do.
+                        (double sin, double cos) = Slant(strip, other);
+                        double skewSlack = cos > 0.01 ? Math.Max(Snap, 0.1 * Math.Min(strip.T, other.T)) : 0; // mặt xiên đối tác vẽ côn vài mm (thử 02/12, lượt 5)
+                        double reach = (((other.T / 2) + ((strip.T / 2) * cos)) / sin) + Snap + skewSlack;
                         double alongOther = x.Dot(other.U);
-                        double slack = (strip.T / 2) + Snap;
+                        double slack = (((strip.T / 2) + ((other.T / 2) * cos)) / sin) + Snap + skewSlack;
                         if (outward < -reach || outward > reach || alongOther < other.A - slack || alongOther > other.B + slack)
                         {
                             continue;
@@ -877,13 +962,18 @@ namespace TPArch.Core.Walls
                         {
                             best = Math.Abs(outward);
                             target = along;
+                            across = other;
                             bestOnLine = onLine;
                         }
                     }
 
                     if (target is double to && best > Snap / 10)
                     {
-                        moves.Add((strip, atB, to));
+                        (double? through, bool stay) = ThroughJunction(strip, atB, across!, to, strips);
+                        if (!stay)
+                        {
+                            moves.Add((strip, atB, through ?? to));
+                        }
                     }
                 }
             }

@@ -493,15 +493,33 @@ namespace TPArch.Core.Walls
             }
 
             bool flip = frame.Mirrored;
+            // Block đối tác lệch hướng tường đã chuẩn hóa vài phần độ (tường xiên vẽ côn → tường tool theo phân giác — thử AutoCAD 02/12, lượt 5: khung cửa sổ nhô 8 mm khỏi mặt
+            // tường) → xoay hình về đúng hướng tường quanh góc bản lề.
+            double skew = Skew(items, frame.X);
+            double cos = Math.Cos(-skew), sin = Math.Sin(-skew);
+            Vector2 Turn(Vector2 p)
+            {
+                Vector2 d = p - frame.Origin;
+                return frame.Origin + new Vector2((d.X * cos) - (d.Y * sin), (d.X * sin) + (d.Y * cos));
+            }
+
             List<DoorSampleShape> local = items.Select(s =>
             {
                 DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p =>
-                    new BulgePoint(new Vector2((p.Point - frame.Origin).Dot(frame.X), (p.Point - frame.Origin).Dot(frame.Y)), flip ? -p.Bulge : p.Bulge))));
-                var dir = new Vector2(Math.Cos(s.Angle), Math.Sin(s.Angle));
+                    new BulgePoint(new Vector2((Turn(p.Point) - frame.Origin).Dot(frame.X), (Turn(p.Point) - frame.Origin).Dot(frame.Y)), flip ? -p.Bulge : p.Bulge))));
+                var dir = new Vector2(Math.Cos(s.Angle - skew), Math.Sin(s.Angle - skew));
                 moved.Angle = s.IsHatch ? Math.Atan2(dir.Dot(frame.Y), dir.Dot(frame.X)) : 0;
                 return moved;
             }).ToList();
             (Vector2 min, Vector2 max) = Bounds(local);
+            if (max.Y > Tol && max.Y <= 3)
+            {
+                // Cửa sổ (không cánh) nhô 1–3 mm khỏi mặt tường đã chuẩn hóa (tường xiên vẽ côn → mặt tường tool là trung bình) → đặt sát mặt tường.
+                double lift = max.Y;
+                local = local.Select(s => s.With(s.Points().Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y - lift), p.Bulge))))).ToList();
+                (min, max) = Bounds(local);
+            }
+
             if (max.Y < -1 && frame.Thickness > 0)
             {
                 double gap = -max.Y, spare = Math.Max(0, frame.Thickness - (max.Y - min.Y));
@@ -521,6 +539,39 @@ namespace TPArch.Core.Walls
             };
             MeasureBands(sample);
             return sample;
+        }
+
+        /// <summary>
+        /// Góc lệch (radian, ≤ 2°) giữa nét thẳng DÀI NHẤT của hình cửa (kính, khung, cánh — luôn song song / vuông góc ô cửa) và hướng ô cửa <paramref name="x"/>, quy về ±45°;
+        /// lệch quá 2° (cửa đặt chéo cố ý) hoặc gần như 0 → 0.
+        /// </summary>
+        private static double Skew(List<DoorSampleShape> items, Vector2 x)
+        {
+            Vector2 best = Vector2.Zero;
+            foreach (DoorSampleShape shape in items.Where(s => !s.IsHatch))
+            {
+                foreach (List<BulgePoint> loop in shape.Points())
+                {
+                    int n = loop.Count, count = shape.Closed ? n : n - 1;
+                    for (int i = 0; i < count; i++)
+                    {
+                        Vector2 d = loop[(i + 1) % n].Point - loop[i].Point;
+                        if (Math.Abs(loop[i].Bulge) <= 1e-9 && d.Length > best.Length)
+                        {
+                            best = d;
+                        }
+                    }
+                }
+            }
+
+            if (best.Length < 100)
+            {
+                return 0;
+            }
+
+            double angle = Math.Atan2(x.Cross(best), x.Dot(best));
+            angle -= Math.Round(angle / (Math.PI / 2)) * (Math.PI / 2);
+            return Math.Abs(angle) > 1e-4 && Math.Abs(angle) <= 2 * Math.PI / 180 ? angle : 0;
         }
 
         /// <summary>
@@ -761,7 +812,7 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            Segment2 face = swing is null ? faces[0] : faces.OrderBy(g => g.DistanceTo(swing.Center)).First();
+            Segment2 face = swing is null ? faces[0] : OpenFace(faces, swing);
             Vector2 hinge = swing is null || face.Start.DistanceTo(swing.Center) <= face.End.DistanceTo(swing.Center) ? face.Start : face.End;
             Vector2 other = hinge == face.Start ? face.End : face.Start;
             Vector2 x = (other - hinge).Normalized();
@@ -782,6 +833,22 @@ namespace TPArch.Core.Walls
 
             double thickness = back is Segment2 b2 ? Math.Abs((((b2.Start + b2.End) / 2) - hinge).Dot(y)) : 0;
             return new DoorPlanFrame(hinge, x, y, RoundWidth(face.Length), thickness);
+        }
+
+        /// <summary>
+        /// Mặt tường phía cửa mở = khe nằm XA NHẤT về phía cung so với bản lề (tâm cung). Trước lấy khe gần tâm cung nhất — khuôn cửa đối tác đặt sát mặt KIA (bản lề giữa bề dày
+        /// tường 200, cách đều hai mặt — ảnh 02/12, lượt 5) → chọn nhầm mặt kia, cả cửa lệch ra ngoài tường một bề dày.
+        /// </summary>
+        private static Segment2 OpenFace(List<Segment2> faces, Curve2 swing)
+        {
+            Vector2 toward = swing.PointAt(0.5) - swing.Center;
+            double Side(Segment2 g)
+            {
+                Vector2 n = g.Direction.PerpendicularLeft();
+                return Math.Abs((((g.Start + g.End) / 2) - swing.Center).Dot(n)) * Math.Sign((((g.Start + g.End) / 2) - swing.Center).Dot(n) * toward.Dot(n));
+            }
+
+            return faces.OrderByDescending(g => Math.Round(Side(g), 1)).ThenBy(g => g.DistanceTo(swing.Center)).First();
         }
 
         /// <summary>Bề rộng ô cửa đo từ nét đối tác: lệch ≤ 2 mm so với bội 10 → làm tròn 10 (thử 30/11: 899,63 / 799,57), còn lại tròn 1 mm.</summary>

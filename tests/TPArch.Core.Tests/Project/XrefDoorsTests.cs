@@ -252,6 +252,94 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Window_Between_Two_Slightly_Kinked_Slanted_Walls_Extends_The_Wall_Holding_It()
+        {
+            // Ảnh 7 (02/12, lượt 5): đối tác vẽ tường xiên từng đoạn lệch nhau ~0,6°, cửa sổ ở khe giữa hai đoạn → trước không nối (đòi thẳng hàng tuyệt đối), cửa sổ bị bỏ.
+            List<DoorSampleShape> door = D1Plan(p => p + new Vector2(2050, -100));
+            Wall first = Straight(0, 0, 2000, 0, 200);
+            Wall second = Straight(2900, 10, 5900, 40, 200);
+            var walls = new List<Wall> { first, second };
+
+            (int kept, int removed, Wall extended) = XrefDoors.BridgeGap(walls, door)!.Value;
+            walls[kept] = extended;
+
+            Assert.Equal(0, kept);
+            Assert.Equal(-1, removed); // kéo thẳng tường chứa cửa tới đầu tường kia — ô cửa nằm gọn một đoạn thẳng
+            Assert.Equal(2, extended.Path.Count);
+            Assert.Equal(2900, extended.Path[1].X, 3);
+            Assert.Equal(0, extended.Path[1].Y, 3);
+            Assert.Equal(2450, XrefDoors.Locate(walls, door)!.Station, 3);
+        }
+
+        [Fact]
+        public void Opening_Across_A_Bend_Of_The_Wall_Does_Not_Fit()
+        {
+            // Thử AutoCAD 02/12 (lượt 5): ô cửa chạm đỉnh gãy của tường gãy khúc → WallValidator chặn cả lệnh Cửa. Giờ: không vừa → giữ block, báo.
+            Wall bent = Straight(0, 0, 2000, 0, 200);
+            bent.Path.Add(new WallVertex(2000, 3000));
+            var frame = new DoorPlanFrame(Vector2.Zero, Vector2.UnitX, Vector2.UnitY, 800, 200);
+
+            Assert.True(XrefDoors.FitsSegment(bent, new XrefDoorPlacement(0, 1000, 800, OpeningHinge.Start, OpeningSwing.Left, frame)));
+            Assert.False(XrefDoors.FitsSegment(bent, new XrefDoorPlacement(0, 1900, 800, OpeningHinge.Start, OpeningSwing.Left, frame)));
+        }
+
+        [Fact]
+        public void Same_Block_And_Width_With_A_Different_Plan_Depth_Gets_Its_Own_Type()
+        {
+            // Thử AutoCAD 02/12 (lượt 5): cửa 920 khuôn sát mặt kia tường 200 (mẫu sâu 200) và cửa 920 khuôn đầy tường 100 (sâu 100) cùng block → trước chung kiểu D5, cửa sau
+            // lấy mẫu của cửa trước → khuôn lệch ra ngoài tường.
+            var map = new XrefDoorMap { Block = "D1_plan", Kind = XrefDoorKind.Door, Height = 2200 };
+            var types = new List<DoorType>();
+            DoorSample Plan(double depth) => new DoorSample { View = DoorViewKind.Plan, Width = 920, Height = 800, Depth = depth, Shapes = new List<DoorSampleShape>() };
+
+            DoorType deep = XrefDoors.TypeFor(map, types, 920, Plan(200), null, out bool createdDeep);
+            DoorType flush = XrefDoors.TypeFor(map, types, 920, Plan(100.4), null, out bool createdFlush);
+            DoorType again = XrefDoors.TypeFor(map, types, 920, Plan(100.1), null, out bool createdAgain);
+
+            Assert.True(createdDeep && createdFlush && !createdAgain);
+            Assert.NotEqual(deep.Id, flush.Id);
+            Assert.NotEqual(deep.Code, flush.Code);
+            Assert.Equal(flush.Id, again.Id);
+            Assert.Equal(2, map.Sizes.Count);
+        }
+
+        [Fact]
+        public void Gap_With_Another_Wall_Inside_Is_Not_Bridged_Over()
+        {
+            // Thử file 02/12 (lượt 5): trước kéo tường xiên qua cả mấy đoạn tường lệch hướng tới tường thẳng hàng cách 3,4 m.
+            List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, -100));
+            var walls = new List<Wall> { Straight(0, 0, 1000, 0, 200), Straight(2000, -400, 2150, 400, 100), Straight(4000, 0, 7000, 0, 200) };
+
+            Assert.Null(XrefDoors.BridgeGap(walls, door));
+        }
+
+        [Fact]
+        public void Window_Between_A_Wall_End_And_A_Free_Wall_Extends_The_Wall_Over_It()
+        {
+            // Ảnh 7: cửa sổ trên cùng nằm giữa đầu tường xiên và đoạn tường vẽ côn sát cột (tường vùng tự do) → kéo tường tới hết cửa sổ.
+            List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, -100));
+            Wall free = Straight(1800, 0, 2600, 0, 200);
+            WallFree.Apply(free, new[] { new Vector2(1800, -100), new Vector2(2600, -100), new Vector2(2600, 100), new Vector2(1800, 100) });
+            var walls = new List<Wall> { Straight(0, 0, 1000, 0, 200), free };
+
+            (int kept, int removed, Wall extended) = XrefDoors.BridgeGap(walls, door)!.Value;
+
+            Assert.Equal(0, kept);
+            Assert.Equal(-1, removed);
+            Assert.Equal(1800, extended.Path[1].X, 3);
+            walls[kept] = extended;
+            Assert.Equal(1400, XrefDoors.Locate(walls, door)!.Station, 3);
+
+            // Cửa sổ lẻ (rộng 797,6 → làm tròn 798, nhô quá đầu tường 0,4 mm — thử AutoCAD 02/12): ô dịch vào trong, vừa đoạn tường.
+            List<DoorSampleShape> odd = D1Plan(p => new Vector2(1000 + (p.X * 0.997), p.Y - 100));
+            var walls2 = new List<Wall> { Straight(0, 0, 1000, 0, 200), free };
+            (int k2, int _, Wall longer) = XrefDoors.BridgeGap(walls2, odd)!.Value;
+            walls2[k2] = longer;
+            XrefDoorPlacement place = XrefDoors.Locate(walls2, odd)!;
+            Assert.True(XrefDoors.FitsSegment(longer, place), $"{place.Start} … {place.End} / {longer.Path[1].X}");
+        }
+
+        [Fact]
         public void Gap_Without_Door_Lines_Is_Not_Bridged()
         {
             List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, 0));

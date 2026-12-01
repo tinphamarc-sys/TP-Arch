@@ -222,6 +222,28 @@ xóa". Hỏi 1 câu → chọn **nút riêng "Phạm vi"** (không bắt buộc,
   tường, không còn chỗ dời). Sửa (`DoorSamples.FromPlanFrame(…, out placement)`): mẫu nằm trọn trong tường mà cách mặt tường → dời sát mặt, bề sâu = thân mẫu, vị trí = gần nhất
   (sát phía mở / giữa / phía kia) ghi vào kiểu (`XrefDoors.TypeFor(…, placement)`) — hình y như block gốc, nút dời được. Cửa sổ đã chuẩn hóa trước bản này: chạy lại trên file gốc.
 
+## Lượt sửa 5 — 02/12 (7 ảnh thử trên file mặt bằng có tường xiên)
+
+Người dùng: "Xem và sửa hoàn toàn hết các lỗi chuẩn hóa trên ảnh" (file đối tác mới: mặt bằng tầng 3, mặt tiền xiên có cửa sổ). Tìm gốc bằng dữ liệu nét / hatch thật
+(test `WallTraceSlantTests.Real_Partner_Plan_With_A_Slanted_Facade…`, dữ liệu `tests/…/Walls/Data/partner-slanted-plan.txt`):
+
+- Ảnh 1–2 / 3–4 (góc hở dưới tường + cửa lệch ra ngoài tường): (a) tường 200 phía trên đổi thành 100 phía dưới (phẳng mặt ngoài) ĐÚNG chỗ tường ngang chạm vào → hai tường dọc
+  nối nhau ở giữa, tường ngang dừng ở mặt tường 200 → hở góc 100 × 25. Sửa (`WallTrace.ThroughJunction`): bên kia tường ngang có tường cùng hướng bắt đầu đúng ở mặt xa → tường
+  DÀY kéo qua chỗ giao tới đầu tường mỏng, tường mỏng đứng yên, tường ngang đâm vào tường dày. (b) Cửa đối tác có khuôn sát mặt KIA, bản lề giữa bề dày tường → khung đặt mẫu
+  chọn khe "gần tâm cung" bị hòa → nhầm mặt tường, cả cửa lệch một bề dày. Sửa (`DoorSamples.OpenFace`): mặt phía mở = khe nằm xa nhất về phía cung. (c) Cùng block + cùng rộng mà
+  bề sâu mẫu khác (khuôn sát mặt kia tường 200 / khuôn đầy tường 100) → kiểu cửa riêng (`XrefDoors.TypeFor` so bề sâu ±5 mm) — trước chung kiểu, cửa sau lấy mẫu cửa trước.
+- Ảnh 5–6 (tường xiên bị cắt ngang): vách 100 chạm mặt trong tường xiên 3,8° — sai số chỗ giao tính như vuông góc → hụt 2–7 mm, hai đoạn tường xiên không nối, khe thành vùng tự
+  do chéo qua tường. Sửa (`WallTrace.ExtendToJunctions`, `Slant`): tầm với / độ nới theo góc giao ((T/2 + T'/2·cos)/sin) + 10 % bề dày cho mặt xiên vẽ côn.
+- Ảnh 7 (3 cửa sổ trên tường xiên không chuẩn hóa): đối tác vẽ tường xiên TỪNG ĐOẠN, hai mặt mỗi đoạn lệch nhau 0,3–0,6° (dày 190 → 200 dọc đoạn), các đoạn lệch hướng nhau
+  ~0,3° → (a) đoạn có hai mặt không song song thành vùng tự do (cửa sổ không đặt được trên vùng tự do). Sửa (`WallTrace.Skewed`): hai mặt lệch ≤ ~0,7° (sin 0,012) và chênh dày ≤
+  12 mm dọc đoạn chung → MỘT tường thẳng theo phân giác, dày đo ở giữa. (b) Khe cửa sổ giữa hai đoạn lệch hướng không nối (bước Cửa đòi thẳng hàng tuyệt đối). Sửa
+  (`XrefDoors.BridgeGap`): cho lệch hướng ≤ ~1,1°, khe phải TRỐNG (không tường nào khác nằm trong khe — trước có lúc kéo tường qua cả mấy đoạn tới tường thẳng hàng cách 3,4 m);
+  không có tường bên kia mà đầu kia cửa chạm vùng tự do → kéo tường tới hết cửa. Ô cửa không vừa một đoạn tường (vượt nách) → giữ block, báo đỏ, không làm hỏng cả lệnh
+  (`XrefDoors.FitsSegment`); ô rộng làm tròn nhô quá đầu tường → dịch vào trong. (c) Block cửa sổ lệch hướng tường tool 0,5° (tường xiên vẽ côn) → khung nhô 8 mm khỏi
+  mặt tường. Sửa (`DoorSamples.Skew`): nét thẳng dài nhất của block lệch ô cửa ≤ 2° → xoay hình về đúng hướng tường; cửa sổ còn nhô ≤ 3 mm → đặt sát mặt tường.
+- AI thử AutoCAD 2021 trên bản chép file gốc: Tường 68 + 3 vùng tự do, Cửa đặt đủ 21 / 21 block (trước 17, có 4 cửa sổ xiên bỏ sót), góc tường kín, tường xiên liền một dải qua chỗ
+  vách cửa D4 chạm. Cửa đã chuẩn hóa trước bản này: chạy lại trên file gốc (sổ mẫu cũ giữ mẫu lệch).
+
 ## Giới hạn báo trước
 
 - Đồ đạc, chữ, dim, hatch trang trí của đối tác giữ nguyên trong xref (không chuẩn hóa).

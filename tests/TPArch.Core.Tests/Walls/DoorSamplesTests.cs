@@ -192,6 +192,54 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
+        public void Window_Block_Slightly_Askew_To_The_Normalized_Wall_Is_Turned_Into_Line()
+        {
+            // Thử AutoCAD 02/12 (lượt 5): cửa sổ đối tác trên tường xiên vẽ côn lệch tường tool 0,5° → khung nhô 8 mm khỏi mặt tường. Giờ xoay về hướng tường: sâu đúng 100.
+            double a = 0.5 * Math.PI / 180;
+            Vector2 R(double x, double y) => new Vector2((x * Math.Cos(a)) - (y * Math.Sin(a)), (x * Math.Sin(a)) + (y * Math.Cos(a)));
+            DoorSampleShape Rect(double x0, double y0, double x1, double y1) => DoorSampleShape.Curve(new[] { R(x0, y0), R(x1, y0), R(x1, y1), R(x0, y1) }.Select(p => new BulgePoint(p, 0)), true);
+            var window = new[] { Rect(0, -100, 900, 0), Rect(50, -60, 850, -40) };
+            var frame = new DoorPlanFrame(Vector2.Zero, Vector2.UnitX, Vector2.UnitY, 900, 200);
+
+            DoorSample sample = DoorSamples.FromPlanFrame(window, frame)!;
+
+            Assert.Equal(100, sample.Depth, 3);
+            Assert.Equal(0, sample.Height, 3);
+            Assert.All(sample.Shapes.SelectMany(s => s.Points()[0]), p => Assert.True(Math.Abs(p.Point.Y - Math.Round(p.Point.Y)) < 1e-3, p.Point.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+
+            // Nhô 2 mm khỏi mặt tường (mặt tường tool là trung bình hai mặt côn) → sát mặt tường.
+            DoorSample proud = DoorSamples.FromPlanFrame(new[] { Rect(0, -98, 900, 2) }, frame)!;
+            Assert.Equal(0, proud.Height, 3);
+            Assert.Equal(100, proud.Depth, 3);
+
+            // Cửa đặt chéo hẳn (5°) — giữ nguyên.
+            a = 5 * Math.PI / 180;
+            Assert.True(DoorSamples.FromPlanFrame(new[] { Rect(0, -100, 900, 0) }, frame)!.Height > 50);
+        }
+
+        [Fact]
+        public void Plan_Frame_Of_A_Door_Hinged_In_The_Middle_Of_The_Wall_Is_On_The_Open_Side_Face()
+        {
+            // Ảnh 1–4 (02/12, lượt 5): khuôn cửa đối tác sát mặt KIA của tường 200, bản lề giữa bề dày (cách đều hai mặt), cánh mở xuống. Trước: lấy khe gần tâm cung nhất → trùng
+            // khoảng cách, chọn nhầm mặt trên → cả cửa lệch ra ngoài tường một bề dày.
+            var gaps = new[] { new Segment2(new Vector2(0, 0), new Vector2(900, 0)), new Segment2(new Vector2(0, -200), new Vector2(900, -200)) };
+            var symbol = new[]
+            {
+                Line(0, 0, 0, -100), Line(900, 0, 900, -100),
+                DoorSampleShape.Curve(new[] { P(850, -100, -Quarter), P(50, -900) }, false),
+            };
+
+            DoorPlanFrame frame = DoorSamples.PlanFrame(gaps, symbol)!;
+            DoorSample sample = DoorSamples.FromPlanFrame(symbol, frame)!;
+
+            Assert.Equal(-200, frame.Origin.Y, 6);
+            Assert.True(frame.Y.IsEqualTo(-Vector2.UnitY, 1e-9));
+            Assert.Equal(200, frame.Thickness, 6);
+            Assert.Equal(200, sample.Depth, 6); // khuôn nằm trong tường, sát mặt kia — như block gốc
+            Assert.Equal(700, sample.Height, 6);
+        }
+
+        [Fact]
         public void Plan_Shapes_Fit_The_Gap_And_Move_The_Wall_Part_By_Placement()
         {
             DoorSample sample = DoorSamples.Normalize(DoorViewKind.Plan, Plan(), new Vector2(0, 0))!; // sâu 100 trong tường

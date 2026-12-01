@@ -98,6 +98,9 @@ namespace TPArch.Module.Walls.Commands
                 // Hai mép ô cửa về lưới 1 mm của tường đã chuẩn hóa (người dùng 02/12: dim tạm cửa 382,2 → 382).
                 (double gridX, double gridY) = XrefDoors.GridOrigin(wallData);
                 placed = placed.Select(p => (p.Door, XrefDoors.RoundToGrid(wallData[p.Place.Wall], p.Place, gridX, gridY))).ToList();
+                // Ô cửa vượt nách tường (tường gãy khúc, sát góc) → giữ block, báo đỏ — không để một ô hỏng chặn cả lệnh.
+                missed.AddRange(placed.Where(p => !XrefDoors.FitsSegment(wallData[p.Place.Wall], p.Place)).Select(p => p.Door));
+                placed = placed.Where(p => XrefDoors.FitsSegment(wallData[p.Place.Wall], p.Place)).ToList();
 
                 if (placed.Count == 0)
                 {
