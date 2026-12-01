@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Chuẩn hóa xref › Cửa: bấm block cửa mẫu (hỏi một lần cửa đi / cửa sổ, cao, bậu) → tool đặt cửa tool đúng chỗ, khoét tường, hình cửa giữ đúng hình block; mã cửa (D3, S2…) dùng chung mọi tầng, cùng mẫu cùng cỡ = cùng mã.
 - Chuẩn hóa mặt bằng XREF (tab Triển khai › Mặt bằng xref): bấm xref → tool mở file xref thành tab (tự sao lưu bản gốc), bấm nét + hatch tường mẫu → tool vẽ lại tường chuẩn đúng bề dày, xóa nét cũ → Xong là lưu và tải lại xref.
 ## 0.3.5 — 2026-11-30
 

@@ -78,13 +78,23 @@ namespace TPArch.Core.Project
         public XrefNormalizeSettings()
         {
             Entries = new List<XrefNormalizeEntry>();
+            Doors = new List<XrefDoorMap>();
         }
 
         [DataMember(Name = "entries", Order = 1)]
         public List<XrefNormalizeEntry> Entries { get; set; }
 
+        /// <summary>Mẫu block cửa → loại / cao / bậu + kiểu theo bề rộng (X3, câu 6) — CHUNG mọi xref của file tổng (mã cửa chung dự án). Chép sang tab xref, Xong chép về.</summary>
+        [DataMember(Name = "doors", Order = 2, EmitDefaultValue = false)]
+        public List<XrefDoorMap> Doors { get; set; }
+
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Entries ??= new List<XrefNormalizeEntry>();
+        private void OnDeserialized(StreamingContext context)
+        {
+            Entries ??= new List<XrefNormalizeEntry>();
+            Doors ??= new List<XrefDoorMap>();
+            Doors.RemoveAll(d => d is null);
+        }
     }
 
     /// <summary>Luật chuẩn hóa xref (thuần): nơi sao lưu, dữ liệu bản vẽ chép sang / chép về, tìm / ghi mục theo tên block.</summary>

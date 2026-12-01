@@ -472,6 +472,41 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
+        /// Mẫu mặt bằng từ nét block cửa đã nằm đúng trên tường (chuẩn hóa xref X3 — spec project/xref-normalize.md câu 6: "hình mặt bằng = chính hình block đối tác"): khung đặt
+        /// <paramref name="frame"/> = ô cửa đã dò (gốc = góc bản lề trên mặt tường phía mở, X dọc ô cửa, Y ra phía mở) nên không cần bấm điểm bản lề; bề rộng mẫu = bề rộng ô cửa.
+        /// Không có nét → null.
+        /// </summary>
+        public static DoorSample? FromPlanFrame(IEnumerable<DoorSampleShape> shapes, DoorPlanFrame frame)
+        {
+            List<DoorSampleShape> items = (shapes ?? Enumerable.Empty<DoorSampleShape>()).Where(s => s.Points().Any(l => l.Count >= 2)).ToList();
+            if (items.Count == 0 || frame is null || frame.Width < 1)
+            {
+                return null;
+            }
+
+            bool flip = frame.Mirrored;
+            List<DoorSampleShape> local = items.Select(s =>
+            {
+                DoorSampleShape moved = s.With(s.Points().Select(l => l.Select(p =>
+                    new BulgePoint(new Vector2((p.Point - frame.Origin).Dot(frame.X), (p.Point - frame.Origin).Dot(frame.Y)), flip ? -p.Bulge : p.Bulge))));
+                var dir = new Vector2(Math.Cos(s.Angle), Math.Sin(s.Angle));
+                moved.Angle = s.IsHatch ? Math.Atan2(dir.Dot(frame.Y), dir.Dot(frame.X)) : 0;
+                return moved;
+            }).ToList();
+            (Vector2 min, Vector2 max) = Bounds(local);
+            var sample = new DoorSample
+            {
+                View = DoorViewKind.Plan,
+                Shapes = local,
+                Width = frame.Width,
+                Height = Math.Max(0, max.Y),
+                Depth = Math.Max(0, -min.Y),
+            };
+            MeasureBands(sample);
+            return sample;
+        }
+
+        /// <summary>
         /// Phía cửa mở của mẫu mặt bằng: có cung cánh mở → phía chứa giữa cung lớn nhất; không cung (cửa sổ, cửa trượt — ảnh 30/11: mẫu cửa sổ bị phóng to, lệch ra ngoài tường)
         /// → phía ÍT nét hơn, để thân mẫu nằm trong bề dày tường.
         /// </summary>

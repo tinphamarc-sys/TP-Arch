@@ -56,6 +56,7 @@ namespace TPArch.Module.Project.ViewModels
             CeilingApplyCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingApply));
             XrefOpenCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalize));
             XrefWallsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefWalls));
+            XrefDoorsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefDoors));
             XrefDoneCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeDone));
             XrefCancelCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeCancel));
             CeilingUiState.Changed += (sender, args) =>
@@ -86,6 +87,8 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand XrefOpenCommand { get; }
 
         public ICommand XrefWallsCommand { get; }
+
+        public ICommand XrefDoorsCommand { get; }
 
         public ICommand XrefDoneCommand { get; }
 

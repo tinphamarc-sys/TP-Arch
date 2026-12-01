@@ -16,3 +16,11 @@ Câu 12 hỏi khi thử: tường vát → tường vùng tự do. Test 9 bài.
 Lệnh TPA_XREF_NORMALIZE / _DONE / _CANCEL (Session, Project) + TPA_XREF_WALLS (Walls), nhóm nút trên tab Triển khai. AI thử AutoCAD 2021 trọn vòng trên bản chép:
 mở tab, sao lưu, hỏi tầng, 31 tường + 4 kiểu, xóa 67 nét gốc, Xong → lưu + tải lại xref (ảnh: tường chuẩn trong file tổng). Bản sao lưu thử đã xóa khỏi Documents.
 Test 1682, build Release 3 bản. Chưa: vùng tự do, X3 cửa (tường còn chạy qua cửa).
+
+## X3 cửa (01/12)
+
+Đầu phiên: THU-NHANH.bat lỗi "branch already used by worktree" — bản làm việc tạm của AI giữ nhánh → nhả (worktree AI luôn detached từ nay).
+Core `Project/XrefDoors` (dò ô cửa từ nét block trên tường tool, nối khe giữa hai tường thẳng hàng, kiểu cửa theo mẫu + bề rộng, mã max + 1) + `DoorSamples.FromPlanFrame`
+(mẫu mặt bằng từ hình block). Lệnh `TPA_XREF_DOORS` (Walls) + nút Cửa; sổ mẫu cửa chép file tổng ↔ tab xref. AI thử AutoCAD 2021: 6 cửa (D3–D5, S2), nối 1 khe,
+chạy lại không đặt chồng, Xong → file tổng nhận sổ mẫu + kiểu. Bấm cửa sổ nằm trong tường trúng tường tool → tìm block bao chỗ bấm (sửa sau lần thử đầu).
+Test 1693, build Release 3 bản. Chưa: cửa trên tường vùng tự do, block cửa lồng trong block.

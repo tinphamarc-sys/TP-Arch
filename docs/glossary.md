@@ -144,6 +144,7 @@
 - **Kiểu** = type có tên như Revit (T110, D1, C1…), thông số chung; thông số riêng từng đối tượng chỉ sửa ở mini panel.
 - **Chuẩn hóa xref** = biến nét rời của mặt bằng XREF (tường / cửa / cột / trục) thành cấu kiện chuẩn của tool, GHI VÀO file xref (spec `project/xref-normalize.md`); **file tổng** = file
   làm việc chứa xref + bộ triển khai. Khác **Nền đối tác** (mở thẳng file đối tác, dữ liệu ngầm — `project/partner-base.md`).
+- **Sổ mẫu cửa** (chuẩn hóa xref X3) = block cửa đối tác → loại / cao / bậu + kiểu theo bề rộng (`XrefNormalizeSettings.Doors`), nhớ ở file tổng, dùng chung mọi tầng.
 - **Loại cửa** (nhóm: cửa đi / cửa sổ / vách) ≠ **kiểu cửa** (D1, D2…).
 - **Triển khai** = bộ bản vẽ chi tiết MỘT phòng (tab Triển khai), không phải "triển khai" phần mềm. Phát hành phần mềm = "phát hành".
 - **Tiêu chuẩn** (⚙) = hồ sơ theo ISO lưu trong bản vẽ (layer, vật liệu, chữ…); thiết lập của một công cụ đặt cạnh công cụ đó, không vào Tiêu chuẩn.

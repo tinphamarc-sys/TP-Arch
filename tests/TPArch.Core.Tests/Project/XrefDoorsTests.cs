@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Project;
+using TPArch.Core.Settings;
+using TPArch.Core.Walls;
+using Xunit;
+
+namespace TPArch.Core.Tests.Project
+{
+    /// <summary>Chặng X3 chuẩn hóa xref: block cửa đối tác → ô cửa trên tường tool + kiểu cửa (mã chung dự án). Hình block = block D1_plan trong file mẫu của người dùng.</summary>
+    public class XrefDoorsTests
+    {
+        private static readonly double QuarterBulge = Math.Tan(Math.PI / 8);
+
+        /// <summary>Block D1_plan (file ABC_MB_T1_XREF): khuôn 0..800 trong tường dày 100 (y 0..100), cánh mở + cung tâm (40, 100) bán kính 720 ra phía +y.</summary>
+        private static List<DoorSampleShape> D1Plan(Func<Vector2, Vector2> map, bool mirrored = false)
+        {
+            DoorSampleShape Poly(bool closed, params double[] xy)
+            {
+                var points = new List<BulgePoint>();
+                for (int i = 0; i + 1 < xy.Length; i += 2)
+                {
+                    points.Add(new BulgePoint(map(new Vector2(xy[i], xy[i + 1])), 0));
+                }
+
+                return DoorSampleShape.Curve(points, closed);
+            }
+
+            double bulge = mirrored ? -QuarterBulge : QuarterBulge;
+            return new List<DoorSampleShape>
+            {
+                Poly(true, 50, 65, 40, 65, 40, 100, 0, 100, 0, 0, 50, 0),
+                Poly(true, 800, 100, 760, 100, 760, 65, 750, 65, 750, 0, 800, 0),
+                Poly(true, 40, 820, 40, 720, 52.5, 720, 52.5, 730, 62.5, 730, 62.5, 720, 75, 720, 75, 820),
+                Poly(false, 40, 720, 40, 200),
+                Poly(false, 75, 200, 75, 720),
+                Poly(false, 40, 100, 760, 100),
+                DoorSampleShape.Curve(new[] { new BulgePoint(map(new Vector2(760, 100)), bulge), new BulgePoint(map(new Vector2(40, 820)), 0) }, false),
+            };
+        }
+
+        private static Wall Straight(double x0, double y0, double x1, double y1, double thickness)
+        {
+            Wall wall = Wall.CreateNew();
+            wall.Thickness = thickness;
+            wall.Justification = WallJustification.Center;
+            wall.Path = new List<WallVertex> { new WallVertex(x0, y0), new WallVertex(x1, y1) };
+            return wall;
+        }
+
+        [Fact]
+        public void Door_Block_On_A_Wall_Gives_The_Opening_Hinge_And_Swing()
+        {
+            var walls = new List<Wall> { Straight(0, 2000, 5000, 2000, 200), Straight(0, 50, 5000, 50, 100) };
+
+            XrefDoorPlacement? placed = XrefDoors.Locate(walls, D1Plan(p => p + new Vector2(1000, 0)));
+
+            Assert.NotNull(placed);
+            Assert.Equal(1, placed!.Wall);
+            Assert.Equal(800, placed.Width, 3);
+            Assert.Equal(1400, placed.Station, 3);
+            Assert.Equal(OpeningHinge.Start, placed.Hinge);
+            Assert.Equal(OpeningSwing.Left, placed.Swing);
+            Assert.True(placed.Frame.Origin.DistanceTo(new Vector2(1000, 100)) < 1e-6);
+        }
+
+        [Fact]
+        public void Reversed_Wall_Flips_Hinge_And_Swing_But_Not_The_Place()
+        {
+            var walls = new List<Wall> { Straight(5000, 50, 0, 50, 100) };
+
+            XrefDoorPlacement placed = XrefDoors.Locate(walls, D1Plan(p => p + new Vector2(1000, 0)))!;
+
+            Assert.Equal(3600, placed.Station, 3);
+            Assert.Equal(OpeningHinge.End, placed.Hinge);
+            Assert.Equal(OpeningSwing.Right, placed.Swing);
+        }
+
+        [Fact]
+        public void Rotated_And_Mirrored_Block_On_A_Vertical_Wall()
+        {
+            // Xoay 90°: (x, y) → (−y, x), chèn tại (3000, 0) → khuôn x 2900..3000, ô cửa y 0..800, phía mở −x. Lật thêm (sx = −1): ô cửa y −800..0.
+            var walls = new List<Wall> { Straight(2950, -2000, 2950, 3000, 100) };
+
+            XrefDoorPlacement rotated = XrefDoors.Locate(walls, D1Plan(p => new Vector2(3000 - p.Y, p.X)))!;
+            XrefDoorPlacement mirrored = XrefDoors.Locate(walls, D1Plan(p => new Vector2(3000 - p.Y, -p.X), mirrored: true))!;
+
+            Assert.Equal(2400, rotated.Station, 3);
+            Assert.Equal(OpeningHinge.Start, rotated.Hinge);
+            Assert.Equal(OpeningSwing.Left, rotated.Swing);
+            Assert.Equal(1600, mirrored.Station, 3);
+            Assert.Equal(OpeningHinge.End, mirrored.Hinge);
+            Assert.Equal(OpeningSwing.Left, mirrored.Swing);
+            Assert.True(mirrored.Frame.Mirrored != rotated.Frame.Mirrored);
+        }
+
+        [Fact]
+        public void Block_Away_From_Walls_Or_Too_Narrow_Is_Not_A_Door()
+        {
+            var walls = new List<Wall> { Straight(0, 50, 5000, 50, 100) };
+
+            Assert.Null(XrefDoors.Locate(walls, D1Plan(p => p + new Vector2(1000, 3000))));
+            Assert.Null(XrefDoors.Locate(walls, new List<DoorSampleShape>
+            {
+                DoorSampleShape.Curve(new[] { new BulgePoint(new Vector2(100, 0), 0), new BulgePoint(new Vector2(150, 100), 0) }, false),
+            }));
+        }
+
+        [Fact]
+        public void Block_Shape_Becomes_The_Plan_Sample_In_The_Opening_Frame()
+        {
+            var walls = new List<Wall> { Straight(0, 50, 5000, 50, 100) };
+            List<DoorSampleShape> shapes = D1Plan(p => new Vector2(4000 - p.X, 100 - p.Y)); // xoay 180°: phía mở −y
+            XrefDoorPlacement placed = XrefDoors.Locate(walls, shapes)!;
+
+            DoorSample sample = DoorSamples.FromPlanFrame(shapes, placed.Frame)!;
+
+            Assert.Equal(OpeningSwing.Right, placed.Swing);
+            Assert.Equal(DoorViewKind.Plan, sample.View);
+            Assert.Equal(800, sample.Width, 3);
+            Assert.Equal(100, sample.Depth, 3);
+            Assert.Equal(720, sample.Height, 3);
+            (Vector2 min, Vector2 max) = DoorSamples.Bounds(sample.Shapes);
+            Assert.Equal(0, min.X, 3);
+            Assert.Equal(800, max.X, 3);
+            Assert.Equal(DoorSymbol.Door1, XrefDoors.SymbolFor(XrefDoorKind.Door, sample));
+        }
+
+        [Fact]
+        public void Same_Block_Same_Width_Reuses_The_Code_Other_Sizes_And_Blocks_Get_New_Codes()
+        {
+            List<DoorType> types = DoorTypeRules.Defaults(null); // D1, D2, DT, S1, L1
+            var settings = new XrefNormalizeSettings();
+            var d1 = new XrefDoorMap { Block = "D1_plan", Kind = XrefDoorKind.Door, Height = 2200 };
+            var win = new XrefDoorMap { Block = "D2b_acd", Kind = XrefDoorKind.Window, Height = 1400, Sill = 900 };
+            settings.Doors.Add(d1);
+            settings.Doors.Add(win);
+
+            DoorType a = XrefDoors.TypeFor(d1, types, 799.6, null, null, out bool createdA);
+            DoorType again = XrefDoors.TypeFor(d1, types, 800, null, null, out bool createdAgain);
+            DoorType wider = XrefDoors.TypeFor(d1, types, 900, null, null, out _);
+            DoorType window = XrefDoors.TypeFor(win, types, 1600, null, null, out _);
+
+            Assert.True(createdA);
+            Assert.False(createdAgain);
+            Assert.Same(a, again);
+            Assert.Equal("D3", a.Code);
+            Assert.Equal("D4", wider.Code);
+            Assert.Equal("S2", window.Code);
+            Assert.Equal(900, window.SillHeight);
+            Assert.Equal(1400, window.Height);
+            Assert.Equal(DoorSymbol.Window, window.Symbol);
+            Assert.Empty(DoorTypeRules.Validate(types));
+
+            // File tổng nhớ mẫu → tầng khác (bộ kiểu chép về) dùng lại đúng mã; JSON giữ nguyên.
+            var json = JsonCodec.Serialize(settings);
+            XrefNormalizeSettings back = JsonCodec.Deserialize<XrefNormalizeSettings>(json);
+            XrefDoorMap again2 = XrefDoors.Find(back.Doors, "d1_PLAN")!;
+            Assert.Equal(a.Id, XrefDoors.TypeFor(again2, types, 800, null, null, out bool createdOther).Id);
+            Assert.False(createdOther);
+        }
+
+        [Fact]
+        public void Deleted_Type_Gets_A_New_Code_Never_A_Used_One()
+        {
+            var types = new List<DoorType>();
+            var map = new XrefDoorMap { Block = "X", Kind = XrefDoorKind.Door };
+            DoorType first = XrefDoors.TypeFor(map, types, 800, null, null, out _);
+            types.Add(new DoorType { Id = "other", Code = "D7" });
+            types.Remove(first);
+
+            DoorType second = XrefDoors.TypeFor(map, types, 800, null, null, out bool created);
+
+            Assert.True(created);
+            Assert.Equal("D8", second.Code);
+            Assert.Single(map.Sizes);
+            Assert.Equal(second.Id, map.Sizes[0].TypeId);
+        }
+
+        [Fact]
+        public void Door_In_The_Gap_Between_Two_Walls_Joins_Them_Then_Sits_On_The_Joined_Wall()
+        {
+            // Bước Tường không nối qua khe (điểm chèn block 2C ACTION cách hình cửa ~2 m): tường 0..1000 và 1800..5000 (vẽ ngược), cửa khe 1000..1800.
+            Wall left = Straight(0, 50, 1000, 50, 100);
+            Wall right = Straight(5000, 50, 1800, 50, 100);
+            right.Openings.Add(new WallOpening { Id = "o", Station = 1000, Width = 900 }); // cửa có sẵn ở x = 4000
+            var walls = new List<Wall> { Straight(0, 3000, 5000, 3000, 200), left, right };
+            List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, 0));
+            Assert.Null(XrefDoors.Locate(walls, door));
+
+            (int kept, int removed, Wall merged) = XrefDoors.BridgeGap(walls, door)!.Value;
+            walls[kept] = merged;
+            walls[removed] = new Wall();
+            XrefDoorPlacement placed = XrefDoors.Locate(walls, door)!;
+
+            Assert.Equal(1, kept);
+            Assert.Equal(2, removed);
+            Assert.Equal(left.Id, merged.Id);
+            Assert.Equal(2, merged.Path.Count);
+            Assert.Equal(5000, merged.Path[1].X, 3);
+            Assert.Equal(4000, merged.Openings.Single().Station, 3);
+            Assert.Equal(1, placed.Wall);
+            Assert.Equal(1400, placed.Station, 3);
+            Assert.Equal(800, placed.Width, 3);
+        }
+
+        [Fact]
+        public void Gap_Without_Door_Lines_Or_Other_Thickness_Is_Not_Bridged()
+        {
+            List<DoorSampleShape> door = D1Plan(p => p + new Vector2(1000, 0));
+
+            Assert.Null(XrefDoors.BridgeGap(new List<Wall> { Straight(0, 50, 1000, 50, 100), Straight(1800, 50, 5000, 50, 200) }, door));
+            Assert.Null(XrefDoors.BridgeGap(new List<Wall> { Straight(0, 50, 1000, 50, 100), Straight(1800, 50, 5000, 50, 100) }, D1Plan(p => p + new Vector2(1000, 2000))));
+            Assert.Null(XrefDoors.BridgeGap(new List<Wall> { Straight(0, 50, 1000, 50, 100), Straight(4800, 50, 8000, 50, 100) }, door)); // khe 3800 > 3500
+        }
+
+        [Fact]
+        public void Existing_Opening_Blocks_A_Second_Door_At_The_Same_Place()
+        {
+            Wall wall = Straight(0, 50, 5000, 50, 100);
+            wall.Openings.Add(new WallOpening { Id = "o", Station = 1400, Width = 800 });
+
+            Assert.True(XrefDoors.Overlaps(wall, 1000, 1800));
+            Assert.False(XrefDoors.Overlaps(wall, 1800, 2600));
+        }
+
+        [Fact]
+        public void Old_Settings_Without_Doors_Still_Load()
+        {
+            XrefNormalizeSettings back = JsonCodec.Deserialize<XrefNormalizeSettings>("{\"entries\":[]}");
+
+            Assert.NotNull(back.Doors);
+            Assert.Empty(back.Doors);
+            Assert.Equal(XrefDoorKind.Window, XrefDoorKind.Guess("CUA SO 1", "A-WIN"));
+            Assert.Equal("L", XrefDoorKind.Prefix(XrefDoorKind.Hole));
+        }
+    }
+}

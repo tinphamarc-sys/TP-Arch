@@ -146,6 +146,9 @@ namespace TPArch.Module.Project.Commands
                         {
                             EnvelopeStore.WriteNamed(tr, xref.Database, pair.Key, pair.Value); // file tổng là nguồn chuẩn của dự án (câu 6–8)
                         }
+
+                        // Sổ mẫu block cửa → kiểu (mã cửa chung dự án, X3 câu 6): chỉ phần cửa, không chép mục xref của file tổng.
+                        EnvelopeStore.WriteNamed(tr, xref.Database, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(new XrefNormalizeSettings { Doors = normalize.Doors }));
                     });
                 }
 
@@ -153,8 +156,8 @@ namespace TPArch.Module.Project.Commands
                 ProjectRuntime.Settings?.RaiseChanged();
                 _xrefTab = new XrefTab { Master = master, Xref = xref, Path = path, Block = block, Level = levelId };
                 string level = project.Levels.FirstOrDefault(l => l.Id == levelId)?.Name ?? string.Empty;
-                xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {block} ({level}). Tab Triển khai › Mặt bằng xref: Tường → pick nét / hatch tường mẫu; xong bấm Xong (lưu, tải lại xref) hoặc Hủy.");
-                TPArch.UI.Feedback.Toasts.Info($"Chuẩn hóa {block} ({level}) — Tường, rồi Xong", "xref.normalize");
+                xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {block} ({level}). Tab Triển khai › Mặt bằng xref: Tường (pick nét / hatch tường mẫu) → Cửa (pick block cửa mẫu); xong bấm Xong (lưu, tải lại xref) hoặc Hủy.");
+                TPArch.UI.Feedback.Toasts.Info($"Chuẩn hóa {block} ({level}) — Tường, Cửa rồi Xong", "xref.normalize");
             }
             catch (System.Exception ex)
             {
@@ -184,6 +187,7 @@ namespace TPArch.Module.Project.Commands
             try
             {
                 var returned = new Dictionary<string, DataEnvelope>();
+                List<XrefDoorMap>? doors = null;
                 if (save)
                 {
                     Database xdb = tab.Xref.Database;
@@ -197,6 +201,11 @@ namespace TPArch.Module.Project.Commands
                                 {
                                     returned[key] = envelope;
                                 }
+                            }
+
+                            if (EnvelopeStore.ReadNamed(tr, xdb, XrefNormalize.Key) is DataEnvelope map)
+                            {
+                                doors = XrefNormalize.Serializer.Unwrap(map).Doors; // tab bắt đầu bằng bản chép của file tổng → tập lớn hơn
                             }
                         });
                     }
@@ -222,9 +231,18 @@ namespace TPArch.Module.Project.Commands
                         }
 
                         XrefNormalizeSettings normalize = ReadNormalize(tr, db);
-                        if (save && XrefNormalize.Find(normalize, tab.Block) is XrefNormalizeEntry entry)
+                        if (save)
                         {
-                            entry.Last = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                            if (XrefNormalize.Find(normalize, tab.Block) is XrefNormalizeEntry entry)
+                            {
+                                entry.Last = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                            }
+
+                            if (doors != null)
+                            {
+                                normalize.Doors = doors;
+                            }
+
                             EnvelopeStore.WriteNamed(tr, db, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(normalize));
                         }
 
