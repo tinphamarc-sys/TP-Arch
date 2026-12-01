@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.3.6 — 2026-12-01
+
 - Chuẩn hóa xref: nét đối tác hở / lệch / xiên vài mm được tự nắn lại trước khi dựng tường (hết mẩu tường mỏng, tường dày đúng số tròn, chỗ tường gãy khúc liền kín); thêm nút Nét thấy: bấm nét mẫu (P pick thêm) → bệ cửa sổ, lan can… thành polyline nét thấy chuẩn, bấm vào đổi được nét thấy / khuất / mảnh.
 - Tường: dim tạm đo tới mặt lớp vữa; "Vữa đầu" khi vẽ nhớ lần trước; nút bảng kiểu trên mini panel mở đúng kiểu đang chọn (cả cửa); tường vẽ ra nằm dưới cùng; sửa một tường không vẽ lại các vùng tường khác.
 - Chuẩn hóa xref: tường vát / hình lạ thành tường đúng hình nét gốc (tính khối lượng, mặt cắt đúng); dọn sạch hatch và nét tường cũ; sửa góc tường ngắn bị mất, tường biên bị cụt, tường đôi chồng nhau; đặt được cửa sổ nằm giữa hai tường khác bề dày, xóa nét khung cửa rời.
