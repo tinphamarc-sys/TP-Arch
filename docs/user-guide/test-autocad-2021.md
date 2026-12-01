@@ -1350,6 +1350,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1267 | Bấm một trục → mini panel trục | Tên, khoảng cách tới trục trước là số nguyên (vd. 3600, không 3599,9) |
 | 1268 | Bấm Xong → trên file tổng mở bảng lưới (Lưới trục) | Lưới chung dự án là lưới vừa dựng trong xref (cùng tên trục) |
 | 1269 | Sau 1263–1268: U / Ctrl+Z từng lệnh | Mỗi lệnh lùi một lần, cột / lưới / nét cũ trở lại đúng |
+| 1270 | File xref có nét / layer rác ở xa → Chuẩn hóa xref → Phạm vi → kéo khung quanh mặt bằng → V | Hình tạm cam khung phạm vi + khung các vật ngoài; dòng nhắc kể số + layer; V xóa hết phần nằm trọn ngoài, vật vắt qua ranh còn; U lấy lại |
+| 1271 | Phạm vi → gõ D → bấm 4–6 điểm quanh mặt bằng lệch → Enter → V; bấm Phạm vi lần nữa | Xóa theo đa giác; lần sau mở thẳng kiểu đa giác (K về khung) |
+| 1272 | Phạm vi → Tường → V (file mẫu, chỗ hộp gen + cột trên tường sau) | Không còn hộp lồi dưới tường cạnh hộp gen |
+| 1273 | Chỗ gờ chữ L cạnh cột góc phải dưới (sau Tường + Cột) | Hốc nhỏ giữa gờ và cột vẫn TRỐNG; gờ trên đỉnh cột có hatch |
+| 1274 | Vách mỏng có gờ nhỏ bên trái + chân vách chạm mặt tiền | Vách, gờ, mặt tiền liền một khối (không nét chia ở chỗ giáp) |
+| 1275 | Cửa D4 trên vách mỏng: MOVE / grip dời cửa dọc vách | Ô cửa trên tường đi theo cửa; không còn hatch đè lên cửa / khe hở ở chỗ cũ |
+| 1276 | Cửa sổ S2 (cửa sổ đối tác đặt giữa tường): bấm → mini panel → Trong tường: Phía mở / Giữa / Phía kia | Mặc định "Giữa" đúng như hình gốc; bấm Phía mở / Phía kia → cửa sổ dời sát mặt tường tương ứng |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

@@ -130,6 +130,30 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Window_Set_In_The_Middle_Of_The_Wall_Gets_A_Tight_Sample_And_The_Center_Placement()
+        {
+            // Ảnh người dùng 02/12: cửa sổ đối tác nằm giữa tường 200 → bấm Phía mở / Giữa / Phía kia không đổi (khoảng trống mặt tường → khung bị tính vào bề sâu mẫu).
+            var walls = new List<Wall> { Straight(0, 100, 5000, 100, 200) };
+            DoorSampleShape Box(double x0, double y0, double x1, double y1) => DoorSampleShape.Curve(new[]
+            {
+                new BulgePoint(new Vector2(x0, y0), 0), new BulgePoint(new Vector2(x1, y0), 0), new BulgePoint(new Vector2(x1, y1), 0), new BulgePoint(new Vector2(x0, y1), 0),
+            }, true);
+            var shapes = new List<DoorSampleShape> { Box(1000, 80, 1900, 120), Box(1000, 95, 1900, 105) };
+            XrefDoorPlacement placed = XrefDoors.Locate(walls, shapes)!;
+
+            DoorSample sample = DoorSamples.FromPlanFrame(shapes, placed.Frame, out string placement)!;
+
+            Assert.Equal(DoorDepthPlacement.Center, placement);
+            Assert.Equal(40, sample.Depth, 3);
+            // Giữa = đúng chỗ block gốc; Phía kia = sát mặt bên kia (dời được).
+            (Vector2 min, Vector2 max) = DoorSamples.Bounds(DoorSamples.PlanShapes(sample, placed.Frame, placement));
+            Assert.Equal(-120, min.Y, 3);
+            Assert.Equal(-80, max.Y, 3);
+            (Vector2 otherMin, _) = DoorSamples.Bounds(DoorSamples.PlanShapes(sample, placed.Frame, DoorDepthPlacement.Other));
+            Assert.Equal(-200, otherMin.Y, 3);
+        }
+
+        [Fact]
         public void Same_Block_Same_Width_Reuses_The_Code_Other_Sizes_And_Blocks_Get_New_Codes()
         {
             List<DoorType> types = DoorTypeRules.Defaults(null); // D1, D2, DT, S1, L1

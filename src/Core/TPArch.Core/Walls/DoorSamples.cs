@@ -476,8 +476,16 @@ namespace TPArch.Core.Walls
         /// <paramref name="frame"/> = ô cửa đã dò (gốc = góc bản lề trên mặt tường phía mở, X dọc ô cửa, Y ra phía mở) nên không cần bấm điểm bản lề; bề rộng mẫu = bề rộng ô cửa.
         /// Không có nét → null.
         /// </summary>
-        public static DoorSample? FromPlanFrame(IEnumerable<DoorSampleShape> shapes, DoorPlanFrame frame)
+        public static DoorSample? FromPlanFrame(IEnumerable<DoorSampleShape> shapes, DoorPlanFrame frame) => FromPlanFrame(shapes, frame, out _);
+
+        /// <summary>
+        /// Như trên, thêm: mẫu nằm trọn TRONG tường mà cách mặt tường phía mở (cửa sổ đặt giữa / sát mặt kia — ảnh người dùng 02/12: bấm Phía mở / Giữa / Phía kia không đổi vì
+        /// khoảng trống đó bị tính vào bề sâu mẫu) → dời mẫu sát mặt tường, bề sâu = đúng thân mẫu, <paramref name="placement"/> = vị trí gần nhất (sát phía mở / giữa / phía kia)
+        /// để hình vẫn như block gốc mà nút vị trí trong tường dời được.
+        /// </summary>
+        public static DoorSample? FromPlanFrame(IEnumerable<DoorSampleShape> shapes, DoorPlanFrame frame, out string placement)
         {
+            placement = DoorDepthPlacement.Open;
             List<DoorSampleShape> items = (shapes ?? Enumerable.Empty<DoorSampleShape>()).Where(s => s.Points().Any(l => l.Count >= 2)).ToList();
             if (items.Count == 0 || frame is null || frame.Width < 1)
             {
@@ -494,6 +502,15 @@ namespace TPArch.Core.Walls
                 return moved;
             }).ToList();
             (Vector2 min, Vector2 max) = Bounds(local);
+            if (max.Y < -1 && frame.Thickness > 0)
+            {
+                double gap = -max.Y, spare = Math.Max(0, frame.Thickness - (max.Y - min.Y));
+                local = local.Select(s => s.With(s.Points().Select(l => l.Select(p => new BulgePoint(new Vector2(p.Point.X, p.Point.Y + gap), p.Bulge))))).ToList();
+                placement = new[] { (DoorDepthPlacement.Open, 0.0), (DoorDepthPlacement.Center, spare / 2), (DoorDepthPlacement.Other, spare) }
+                    .OrderBy(c => Math.Abs(c.Item2 - gap)).First().Item1;
+                (min, max) = Bounds(local);
+            }
+
             var sample = new DoorSample
             {
                 View = DoorViewKind.Plan,

@@ -284,3 +284,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
 - DV4 (30/11): `Services/OpeningSampleWriter` (đăng ký `DoorSampleWriters` ở `WallsModule`) — module Công trình đọc lại block cửa sửa BEDIT, ghi mẫu cho cửa tool vẽ theo mã cửa (cùng luật `TPA_OPENING_SAMPLE`).
 - Chuẩn hóa xref X2 (01/12): `Commands/WallCommands.FromPartnerLines.cs` `TPA_XREF_WALLS` — nét + hatch mẫu → Core `WallTrace` → tường tim, kiểu `WallTypeRules.ForThickness`; xóa nét gốc đã thành tường (`WallTrace.Covered`), giữ phần vùng tự do.
 - Chuẩn hóa xref X3 (01/12): `Commands/WallCommands.FromPartnerDoors.cs` `TPA_XREF_DOORS` — block cửa mẫu (block động → tên gốc; bấm trúng tường → block nhỏ nhất bao chỗ bấm) → Core `Project/XrefDoors` (Locate / BridgeGap / TypeFor) → ô cửa trên tường, kiểu theo sổ mẫu NOD `TPA_XREF_NORMALIZE.doors`, mẫu mặt bằng `DoorSamples.FromPlanFrame`; xóa block gốc.
+  Lượt 4 (02/12): mẫu nằm trọn trong tường mà cách mặt → dời sát mặt + `placement` (sát phía mở / giữa / phía kia) ghi vào kiểu (`TypeFor(…, placement)`) để nút Trong tường dời được.
+  `WallTrace`: vùng tự do theo hatch phải có nét bao (`LinedBoundary`), ô nét ≥ 90 % hatch, trừ dải tường khỏi vùng theo nét, vùng có lỗ cắt qua lỗ (`SplitHoles`). Phạm vi xóa rác trước:
+  lệnh `TPA_XREF_SCOPE` ở module Công trình.

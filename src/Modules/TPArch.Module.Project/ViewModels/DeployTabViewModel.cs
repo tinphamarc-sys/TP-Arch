@@ -55,6 +55,7 @@ namespace TPArch.Module.Project.ViewModels
             CeilingLedCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingLed));
             CeilingApplyCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.CeilingApply));
             XrefOpenCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalize));
+            XrefScopeCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefScope));
             XrefWallsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefWalls));
             XrefDoorsCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefDoors));
             XrefSeenCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefSeen));
@@ -88,6 +89,9 @@ namespace TPArch.Module.Project.ViewModels
 
         /// <summary>Mặt bằng xref (spec project/xref-normalize.md): mở xref thành tab / tường từ nét / Xong / Hủy.</summary>
         public ICommand XrefOpenCommand { get; }
+
+        /// <summary>Phạm vi chuẩn hóa: khung / đa giác, xóa đối tượng nằm trọn ngoài (02/12).</summary>
+        public ICommand XrefScopeCommand { get; }
 
         public ICommand XrefWallsCommand { get; }
 

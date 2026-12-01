@@ -154,8 +154,9 @@ namespace TPArch.Module.Walls.Commands
                         foreach ((PartnerDoor door, XrefDoorPlacement place) in placed.Where(p => p.Place.Wall == index))
                         {
                             XrefDoorMap map = XrefDoors.Find(normalize.Doors, door.Block)!;
-                            DoorSample? plan = map.Kind == XrefDoorKind.Hole ? null : DoorSamples.FromPlanFrame(door.Shapes, place.Frame);
-                            DoorType type = XrefDoors.TypeFor(map, types, place.Width, plan, settings, out bool created);
+                            string? depth = null;
+                            DoorSample? plan = map.Kind == XrefDoorKind.Hole ? null : DoorSamples.FromPlanFrame(door.Shapes, place.Frame, out depth);
+                            DoorType type = XrefDoors.TypeFor(map, types, place.Width, plan, settings, depth, out bool created);
                             createdTypes += created ? 1 : 0;
                             codes.Add(type.Code);
                             WallOpening opening = WallOpening.CreateNew();

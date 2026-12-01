@@ -537,7 +537,11 @@ namespace TPArch.Core.Project
         /// Kiểu cửa tool cho ô rộng <paramref name="width"/> của mẫu <paramref name="map"/>: đã có (cùng mẫu, cùng bề rộng, kiểu còn trong bộ) → dùng lại; chưa → tạo kiểu mới
         /// (mã kế tiếp theo loại, cao / bậu của mẫu, mẫu mặt bằng = hình block) thêm vào <paramref name="types"/> và nhớ vào <paramref name="map"/>.
         /// </summary>
-        public static DoorType TypeFor(XrefDoorMap map, List<DoorType> types, double width, DoorSample? plan, ProjectSettings? project, out bool created)
+        public static DoorType TypeFor(XrefDoorMap map, List<DoorType> types, double width, DoorSample? plan, ProjectSettings? project, out bool created) =>
+            TypeFor(map, types, width, plan, project, null, out created);
+
+        /// <summary>Như trên; <paramref name="placement"/> = vị trí mẫu trong tường đo từ block gốc (<see cref="DoorSamples.FromPlanFrame(IEnumerable{DoorSampleShape}, DoorPlanFrame, out string)"/>).</summary>
+        public static DoorType TypeFor(XrefDoorMap map, List<DoorType> types, double width, DoorSample? plan, ProjectSettings? project, string? placement, out bool created)
         {
             if (map is null)
             {
@@ -565,6 +569,10 @@ namespace TPArch.Core.Project
                 plan.ForWidth = w;
                 plan.ForHeight = map.Height;
                 style.SetSample(DoorViewKind.Plan, plan);
+                if (placement != null)
+                {
+                    style.DepthPlacement = DoorDepthPlacement.Normalize(placement);
+                }
             }
 
             var type = new DoorType

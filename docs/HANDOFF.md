@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12): chuẩn hóa xref X4 — CỘT + TRỤC** (nhánh `claude/xref-x4-cot-truc`, làm tiếp trên `claude/xref-luoi-1mm` / PR #64 chưa merge). Nút Cột
+**Mới nhất (02/12): chuẩn hóa xref lượt 4 — PHẠM VI + 5 ảnh thử X4** (nhánh `claude/xref-pham-vi`, làm tiếp trên `claude/xref-x4-cot-truc` / PR #65 chưa merge).
+Nút Phạm vi (`TPA_XREF_SCOPE`, Core `XrefScope` — khung / đa giác, xóa vật nằm trọn ngoài); `WallTrace`: vùng hatch không nét bao bỏ, ô nét ≥ 90 % hatch, trừ dải tường khỏi vùng
+theo nét, vùng có lỗ cắt qua lỗ (`SplitHoles`), đỉnh đúng lưới; cửa sổ đối tác: mẫu sát mặt + vị trí trong tường (`FromPlanFrame(…, out placement)`). Code + AI thử AutoCAD 2021;
+chờ thử F 1270–1276. Tiếp: X5.
+
+**02/12: chuẩn hóa xref X4 — CỘT + TRỤC** (nhánh `claude/xref-x4-cot-truc`, làm tiếp trên `claude/xref-luoi-1mm` / PR #64 chưa merge). Nút Cột
 (`TPA_XREF_COLUMNS`, Core `XrefColumns` — nét trong block được) + Trục (`TPA_XREF_GRID`, Core `XrefGrid` — tên theo bóng, nhóm kéo tới trục xiên); Xong → lưới chung
 file tổng. Code + AI thử AutoCAD 2021; chờ thử F 1263–1269. Tiếp: X5 triển khai trên file tổng đọc xuyên xref; còn: cột hình lạ, gộp lưới khác (X6), cửa / sửa hình tường vùng tự do.
 

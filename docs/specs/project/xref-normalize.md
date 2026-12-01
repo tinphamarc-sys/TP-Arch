@@ -199,6 +199,29 @@ nào thì tường đó mới hiện" (bật layer lên vẫn không hiện).
 - AI thử (Tường → Cột → Trục): 10 cột (2 kiểu mới), xóa 20 nét / hatch cột cũ, block `CL-C.T4` xóa; 7 trục đủ tên 1–5, A, B lấy từ bóng, trục A xiên đúng chỗ, bóng 1–5
   ngoài nhà; xóa 16 nét / bóng trục cũ. CHƯA: cột hình khác chữ nhật / tròn (giữ nét gốc), gộp lưới khi file tổng đã có lưới khác (X6), trục cung.
 
+## Lượt sửa 4 — 02/12 (phạm vi chuẩn hóa + 5 ảnh thử X4)
+
+Người dùng: "xử lí trường hợp file xref trước khi đồng bộ nếu có layer rác không thuộc mặt bằng … tool chỉ chuẩn hóa trong phạm vi người dùng quét qua, ngoài phạm vi sẽ bị
+xóa". Hỏi 1 câu → chọn **nút riêng "Phạm vi"** (không bắt buộc, đứng trước Tường).
+
+- **Phạm vi** → `TPA_XREF_SCOPE` (module Công trình): kéo khung hai góc quanh mặt bằng (D = khoanh đa giác, U lùi đỉnh, Enter khép; K về khung; nhớ cách lần trước
+  `xref.scope.mode`) → đối tượng Model có khung bao nằm TRỌN ngoài vùng (Core `Project/XrefScope.Outside`) → hình tạm cam (khung phạm vi + khung bao vật sẽ xóa, tối đa 400) →
+  [V Xóa / H Hủy], dòng nhắc kể số + layer nhiều nhất → xóa một lần (một bước UNDO; layer khóa vẫn xóa — bản gốc đã sao lưu, câu 10). Vắt qua ranh → giữ; đối tượng tool (dữ liệu /
+  vân tay / XData TPA*) → giữ. Hàng nút: Phạm vi · Tường · Cửa / Nét thấy · Cột · Trục.
+- Ảnh "tường lỗi do tool tạo" (hộp lồi dưới tường sau, cạnh hộp gen): đối tác có **hatch đặc màu đen che nét** cùng layer hatch tường, chồng ra ngoài tường 288 mm, không nét
+  nào bao → trước thành tường vùng tự do. Sửa (`WallTrace.FreeRegions`): vùng dựng theo hatch phải có nét tường đối tác bao — phần biên không nằm trên cạnh dải tường / vùng đã dựng
+  thì ≥ 40 % nằm trên nét mặt tường (≤ 2 mm) (`LinedBoundary`).
+- Ảnh "gốc / lỗi do tool" (gờ chữ L cạnh cột góc phải): hốc 100 × 100 giữa gờ và cột bị lấp. Gốc: ô nét chỉ khép nhờ nét CỘT (nằm trong block, không phải nét tường) → ô "gờ + hốc
+  + đỉnh cột" 63 % có hatch bị nhận cả. Sửa: ô nét nhận làm vùng tự do khi ≥ **90 %** có hatch (trước 60 %); ô nửa vời → dựng theo đúng hình hatch. Vùng có lỗ → cắt thẳng qua giữa
+  lỗ thành các mảnh không lỗ (`WallTrace.SplitHoles`) — vùng gộp ghép lại, lỗ vẫn trống (trước chỉ lấy biên ngoài).
+- Ảnh "nét tường không hợp khối" (vách 100 + gờ, chân vách) và "trước / sau khi dời cửa": ô nét của vách 100 hở đáy thông vào ô mặt tiền → vùng tự do mặt tiền ôm luôn đoạn dưới
+  vách, CHỒNG lên tường thường → vách không hợp khối, dời cửa trên vách còn hatch vùng tự do đè cửa. Sửa (`LineRegions`): trừ các dải tường dày đều khỏi vùng dựng theo nét. AI thử:
+  vách liền một khối với gờ + mặt tiền; MOVE cửa 250 + đồng bộ → ô cửa đi theo, không còn hatch đè.
+- Đỉnh vùng tự do có cạnh thẳng trục → đúng lưới 1 mm (`OnGrid`, đỉnh 108299,91 lẻ do hatch lệch 0,16 mm).
+- Ảnh "cửa không đổi" (cửa sổ S2 bấm Phía mở / Giữa / Phía kia không đổi): mẫu mặt bằng lấy từ block đối tác tính cả khoảng trống mặt tường → khung vào bề sâu mẫu (sâu = dày
+  tường, không còn chỗ dời). Sửa (`DoorSamples.FromPlanFrame(…, out placement)`): mẫu nằm trọn trong tường mà cách mặt tường → dời sát mặt, bề sâu = thân mẫu, vị trí = gần nhất
+  (sát phía mở / giữa / phía kia) ghi vào kiểu (`XrefDoors.TypeFor(…, placement)`) — hình y như block gốc, nút dời được. Cửa sổ đã chuẩn hóa trước bản này: chạy lại trên file gốc.
+
 ## Giới hạn báo trước
 
 - Đồ đạc, chữ, dim, hatch trang trí của đối tác giữ nguyên trong xref (không chuẩn hóa).
