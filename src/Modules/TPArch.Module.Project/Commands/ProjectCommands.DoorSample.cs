@@ -48,6 +48,12 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
+                if (XrefDoorEdits.IsKey(request.Key))
+                {
+                    ApplyXrefDoors(doc, ed, service, panel, new[] { (request.Key, new PartnerOpeningPatch { SampleView = request.View, Sample = sample }) }); // cửa trong xref (02/12)
+                    return;
+                }
+
                 Database db = doc.Database;
                 PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db));
                 string block = request.Block;
@@ -101,9 +107,15 @@ namespace TPArch.Module.Project.Commands
                     return null;
                 });
                 PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db));
-                if (id is null || !PartnerRooms.TryParseOpeningId(id, partner, out string key, out string block, out _typedWidth))
+                string block = string.Empty;
+                string key = string.Empty;
+                if (id != null && db.Run(tr => XrefDoorState(tr, db, id)) != null)
                 {
-                    ed.WriteMessage("\nTP-Arch: đó không phải cửa nền đối tác trên hình triển khai — bấm lại (Esc thoát).");
+                    key = XrefDoorEdits.Key(id); // cửa trong xref (02/12)
+                }
+                else if (id is null || !PartnerRooms.TryParseOpeningId(id, partner, out key, out block, out _typedWidth))
+                {
+                    ed.WriteMessage("\nTP-Arch: đó không phải cửa nền đối tác / cửa xref trên hình triển khai — bấm lại (Esc thoát).");
                     continue;
                 }
 

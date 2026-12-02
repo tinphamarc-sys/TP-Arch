@@ -163,6 +163,15 @@ namespace TPArch.Module.Walls.Services
 
         private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
         {
+            if (e.Document != null && ReferenceEquals(e.Document, AcApp.DocumentManager.MdiActiveDocument))
+            {
+                // Đóng bản vẽ khi còn chọn tường / cửa (vd. tab xref › Xong): xóa hình tạm TRƯỚC khi cơ sở dữ liệu của nó bị hủy — xóa sau làm AutoCAD thoát đột ngột (thử 02/12).
+                TempDimDisplay.ClearOwn();
+                WallAxisGlow.Clear();
+                WallsRuntime.Panel?.Hide();
+                WallsRuntime.DoorPanel?.Hide();
+            }
+
             if (e.Document != null && _attached.Remove(e.Document))
             {
                 e.Document.ImpliedSelectionChanged -= OnImpliedSelectionChanged;

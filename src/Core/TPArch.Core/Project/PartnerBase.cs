@@ -461,6 +461,9 @@ namespace TPArch.Core.Project
         /// <summary>Ô cửa bấm 2 mép (không có mẫu — Đồng bộ / Riêng không áp).</summary>
         public bool Manual { get; set; }
 
+        /// <summary>Cửa tool nằm trong xref đã chuẩn hóa: "Bỏ" là Ô trống, có nút mở tab xref (<see cref="XrefDoorEdits"/>).</summary>
+        public bool Xref { get; set; }
+
         public string Code { get; set; } = string.Empty;
 
         /// <summary>Đà lanh tô trên / dưới đang có (đã tính mặc định theo loại).</summary>
@@ -500,12 +503,24 @@ namespace TPArch.Core.Project
         private static bool SetStyle(Walls.OpeningStyle? current, PartnerOpeningPatch patch, out Walls.OpeningStyle? result)
         {
             result = current;
+            if (!ChangeStyle(current, patch, out Walls.OpeningStyle style))
+            {
+                return false;
+            }
+
+            result = style.Samples.Count == 0 && style.DepthPlacement == Walls.DoorDepthPlacement.Open ? null : style;
+            return true;
+        }
+
+        /// <summary>Bản chép chi tiết vẽ đã áp phần mẫu 3 mặt / vị trí trong tường của <paramref name="patch"/>; false = không đổi (dùng chung cửa nền đối tác + cửa xref).</summary>
+        internal static bool ChangeStyle(Walls.OpeningStyle? current, PartnerOpeningPatch patch, out Walls.OpeningStyle style)
+        {
+            style = current?.Clone() ?? new Walls.OpeningStyle();
             if (patch.SampleView is null && patch.DepthPlacement is null && patch.LibraryStyle is null)
             {
                 return false;
             }
 
-            Walls.OpeningStyle style = current?.Clone() ?? new Walls.OpeningStyle();
             string before = Persistence.JsonCodec.Serialize(style);
             if (patch.LibraryStyle != null)
             {
@@ -530,13 +545,7 @@ namespace TPArch.Core.Project
             }
 
             style.Normalize();
-            if (Persistence.JsonCodec.Serialize(style) == before)
-            {
-                return false;
-            }
-
-            result = style.Samples.Count == 0 && style.DepthPlacement == Walls.DoorDepthPlacement.Open ? null : style;
-            return true;
+            return Persistence.JsonCodec.Serialize(style) != before;
         }
 
         /// <summary>Đà trên / dưới đang có: nút đã bấm, không thì mặc định theo loại (cửa sổ có đà dưới).</summary>

@@ -91,6 +91,11 @@ namespace TPArch.Module.Sheets.Commands
                 return;
             }
 
+            if (frameId.IsNull)
+            {
+                return; // viền ngoài mọi khung
+            }
+
             service.HoldBorder(frame);
             ed.SetImpliedSelection(new[] { frameId });
         }
@@ -114,7 +119,11 @@ namespace TPArch.Module.Sheets.Commands
                     }
 
                     service.Refresh();
-                    if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId toggledFrame) && !toggledFrame.IsErased)
+                    if (patch.Handle == SheetService.NoFrame)
+                    {
+                        ReselectBorder(doc, ed, service, patch.Handle, patch.View, ObjectId.Null);
+                    }
+                    else if (service.PickedBorder && doc.Database.TryGetObjectId(new Autodesk.AutoCAD.DatabaseServices.Handle(patch.Handle), out ObjectId toggledFrame) && !toggledFrame.IsErased)
                     {
                         ReselectBorder(doc, ed, service, patch.Handle, patch.View, toggledFrame); // viền mới vẽ (không có → khung, vẫn panel VIỀN)
                     }
@@ -132,7 +141,7 @@ namespace TPArch.Module.Sheets.Commands
                         }
                     }
 
-                    if (!patch.SizeChanged)
+                    if (!patch.SizeChanged || patch.Handle == SheetService.NoFrame)
                     {
                         return;
                     }

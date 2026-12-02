@@ -3,7 +3,23 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12): SỬA TỰ DO — tool không hoàn tác thao tác của người dùng** (nhánh `claude/sua-tu-do`, làm tiếp trên X5 / PR #67 chưa merge; AGENTS mục 29 "Tự do tuyệt đối", spec walls/wall-loose
+**Mới nhất (02/12, Codex): SỬA LỖI BUILD TRÊN PR #69.** Check `release` báo CS1503 do hàm flush còn gọi overload `Database` đã bị xóa trong lần sửa trước. Đã khôi phục helper dùng dưới `Document.LockDocument`; chưa chạy lại build / test / AutoCAD, chờ CI trên commit mới.
+
+**02/12: SỬA LỖI eLockViolation KHI CẬP NHẬT XREF** (PR #69, nhánh `claude/xref-mini-panel`). Ảnh người dùng cho thấy cách ghi trực tiếp bằng `XrefFileLock` thất bại (`eLockViolation`), AutoCAD tiếp tục báo `eInvalidInput`. Đã đổi sang lấy `GetXrefDatabase(false).Filename`, mở đúng file nguồn thành document, ghi / lưu / đóng theo luồng cũ rồi tải lại xref. Người dùng tự thử F 1305–1316 sau khi CI xanh.
+
+**02/12 (lượt trước, nay đã sửa tiếp):** xử lý đường dẫn Temp bằng `GetXrefDatabase(false).Filename`, nhưng khóa ghi trực tiếp xref bằng `XrefFileLock` gây `eLockViolation` khi người dùng thử; xem nhật ký phiên kế tiếp. Cách ghi trực tiếp này đã bỏ.
+
+**Mới nhất (02/12, lượt 2): MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
+THẲNG bản chèn xref + XCLIP (bỏ block bọc `TK_XREF_`; `XrefModels` bỏ qua bản chèn có thẻ `TPA_REPR`). COPY / dán cụm có viền → bộ RIÊNG: Core `DeployCopies`, `RoomDeploy.Views` / `AnchorHidden`,
+Project `DeployCopyReader` (nhận sau lệnh, qua `TPA_ROOM_DEPLOY_SYNC`); neo chép trùng mã không còn giành nét; panel Viền mở cả khi viền ngoài khung tên (`SheetService.NoFrame`).
+Test Core 1809, build 2021 + 2025. Người dùng nói TỰ THỬ — AI chưa chạy AutoCAD; chờ thử F 1317–1325. Chưa làm: bản chép xoay / lật = nét tự do (không có panel viền); xref chèn hai lần.
+
+**02/12: MINI PANEL CHO CẤU KIỆN XREF trên hình triển khai + nút Cập nhật xref** (nhánh `claude/xref-mini-panel`; người dùng: "tận dụng hết các chức năng triển khai phòng đã làm
+trước đó vào mặt bằng chuẩn hóa", chốt 1 câu — spec xref-normalize "Sửa cửa xref từ hình triển khai"). Core `XrefDoorEdits` (sửa cửa chờ ghi, nhớ ở file tổng `XrefNormalizeEntry.DoorEdits`, áp khi đọc xref;
+dò cửa / tường dưới con trỏ), Project `ProjectCommands.XrefDoors` (`TPA_XREF_UPDATE`, `TPA_XREF_PICK`), dùng chung `PartnerOpeningPanelHost`; Walls `WallModelEditor`. Hình trần / lát sàn trên xref vẽ từ dữ liệu.
+AI thử AutoCAD 2021 (bấm cửa mặt cắt + mặt bằng, đổi loại, Cập nhật xref, Sửa trong xref cửa + tường, Xong). Chờ thử F 1305–1316. Còn: tường / cột sửa phải qua tab xref; X6.
+
+**02/12: SỬA TỰ DO — tool không hoàn tác thao tác của người dùng** (nhánh `claude/sua-tu-do`, làm tiếp trên X5 / PR #67 chưa merge; AGENTS mục 29 "Tự do tuyệt đối", spec walls/wall-loose
 "Sửa tự do"). Core `WallRegionFree` (hình bất kỳ → tường tự do / tường chuẩn + kiểu tự tạo; xóa, chép vùng), `WallFree.Reshape` (cửa, vữa), `WallFreeCut`, `WallRegions.FinishLines` (vữa một nét
 liền), `WallTypeRules.ForEdited`; Walls `SyncRegions / SyncTouched / Rehost`, `WallRenderer.KeepDoor / HandEdited`; Components `ComponentShapes` (cột theo hình block động / SCALE). Gốc ảnh "block động thành
 block thường": `ColumnRenderer.Update` gán lại block tiết diện. Người dùng nói TỰ THỬ — AI chưa thử AutoCAD; chờ thử F 1291–1304. Còn trả về như cũ: lưới trục (MIRROR, tên trống), chữ ký hiệu

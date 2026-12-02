@@ -57,6 +57,16 @@ namespace TPArch.Module.Project.Commands
                         partnerChanged = true;
                         read.Add($"{PartnerOpeningEdits.Current(partner, key, block, width).Code} {what}");
                     }
+                    else if (db.Run(tr => XrefDoorState(tr, db, info.OpeningId)) is (PartnerOpeningState State, double _) xrefDoor)
+                    {
+                        // Cửa trong xref (02/12): mẫu mới nhớ ở file tổng, chờ Cập nhật xref.
+                        if (WriteXrefDoors(db, new[] { (XrefDoorEdits.Key(info.OpeningId), new PartnerOpeningPatch { SampleView = info.View, Sample = sample }) }, out _))
+                        {
+                            toolChanged = true;
+                        }
+
+                        read.Add($"{xrefDoor.State.Code} {what}");
+                    }
                     else if (DoorSampleWriters.Write(db, info.OpeningId, info.View, sample) is string label)
                     {
                         toolChanged = true;

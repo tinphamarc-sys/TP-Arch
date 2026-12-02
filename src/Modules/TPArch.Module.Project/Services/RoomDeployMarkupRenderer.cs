@@ -191,7 +191,7 @@ namespace TPArch.Module.Project.Services
 
             changed |= AdoptDrawingElevMove(probe, null); // dời ký hiệu trên mặt bằng triển khai → cắt lại ngay sau lệnh MOVE
 
-            if (!deploy.Markup.Enabled)
+            if (!deploy.Markup.Enabled || deploy.IsCopy)
             {
                 return changed;
             }
@@ -222,7 +222,7 @@ namespace TPArch.Module.Project.Services
             var handles = new List<long>();
             DeployMarkup markup = deploy.Markup;
             Room room = source.Room;
-            if (!markup.Enabled || room.Points.Count < 3)
+            if (!markup.Enabled || deploy.IsCopy || room.Points.Count < 3) // cụm chép: mặt bằng gốc đã có ký hiệu của bộ gốc
             {
                 return handles;
             }

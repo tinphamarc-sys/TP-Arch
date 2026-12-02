@@ -1609,7 +1609,10 @@ namespace TPArch.Core.Project
             // Đường bao cắt = nét đứt bao phòng của mặt bằng gốc (hình phòng nới ra mặt ngoài tường + "Cách tường", bo góc — mm giấy × tỷ lệ hình). Theo block nhóm (B4):
             // XCLIP các bản chèn; vẽ nét (tầng chưa đóng): nét cắt theo đường bao (24/11 — trước: khung chữ nhật nới 150), hatch theo khung bao của nó.
             bool groupedFurniture = input.GroupBlocks.Count > 0 || input.PartnerBase; // đồ đạc nằm trong block (VATDUNG / NEN_VATDUNG) — xref không chứa đồ của file tổng (X5)
-            bool grouped = groupedFurniture || input.Xrefs.Count > 0; // nền đối tác (27/11), xref (X5): bản chèn cắt theo đường bao, như block nhóm
+            // Hình không có đồ (lát sàn, trần): xref chứa cả đồ + chữ + dim của đối tác, không tắt riêng được → vẽ nét từ dữ liệu tường / cửa / cột như phòng tool vẽ (02/12).
+            bool furniture = main || !((templateName ?? string.Empty).ToLowerInvariant() is string lower && (lower.Contains("lát") || lower.Contains("trần")));
+            bool xrefs = input.Xrefs.Count > 0 && furniture;
+            bool grouped = groupedFurniture || xrefs; // nền đối tác (27/11), xref (X5): bản chèn cắt theo đường bao, như block nhóm
             double spacing = LayerSpacingPaper * scale;
             DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
             // Mỗi cạnh cách đều mặt ngoài ĐÚNG tường giáp cạnh đó (27/11 — trước: mọi cạnh nới bằng tường dày nhất). Đa giác cục bộ = toạ độ lưới − o.
@@ -1662,15 +1665,8 @@ namespace TPArch.Core.Project
                 }
             }
 
-            string? category = templateId is null ? null : templateName;
             bool walls = true;
-            bool furniture = true;
             bool columns = true;
-            if (!main)
-            {
-                string name = (category ?? string.Empty).ToLowerInvariant();
-                furniture = !(name.Contains("lát") || name.Contains("trần"));
-            }
 
             // Tường: hai mép (nét cắt), trát (mảnh), hatch theo vật liệu, ký hiệu cửa.
             var obstacles = new List<IReadOnlyList<Vector2>>();
@@ -1879,7 +1875,7 @@ namespace TPArch.Core.Project
                     }
                 }
 
-                foreach (string xref in input.Xrefs.Distinct(StringComparer.OrdinalIgnoreCase))
+                foreach (string xref in xrefs ? input.Xrefs.Distinct(StringComparer.OrdinalIgnoreCase) : Enumerable.Empty<string>())
                 {
                     view.Groups.Add(GroupBlockGroups.Xref(xref)); // X5: tường / cửa / cột / trục trong xref đã chuẩn hóa
                 }

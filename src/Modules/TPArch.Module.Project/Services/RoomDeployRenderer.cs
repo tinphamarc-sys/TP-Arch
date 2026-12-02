@@ -254,7 +254,7 @@ namespace TPArch.Module.Project.Services
             deploy.SheetLayout = RoomDeployRules.SheetPlaces(drawing, deploy, origin); // khung tên đi theo hình (B6b)
             Vector2 anchorLocal = AnchorLocal(drawing);
             ObjectId blockId = ToolBlocks.Create(_tr, _db, SymbolObjects.BlockName(RoomDeployStorage.BlockPrefix, deploy.Id), DeployComment);
-            Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing);
+            Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing, deploy);
             Vector2 at = origin + anchorLocal;
             var reference = new BlockReference(at.ToPoint3d(), blockId);
             reference.SetDatabaseDefaults(_db);
@@ -277,6 +277,12 @@ namespace TPArch.Module.Project.Services
         /// <param name="discardBorder">Người dùng vừa đổi chính viền (kiểu nét đứt, tỷ lệ khung) → viền dời / sửa tay vẽ lại theo cái mới; nét sửa tay khác vẫn giữ.</param>
         public bool UpdateRoomDeploy(BlockReference reference, RoomDeploy deploy, bool discardEdits = false, bool discardBorder = false)
         {
+            if (IsEmptyCopy(deploy))
+            {
+                reference.Erase();
+                return false;
+            }
+
             var timer = new RedrawTimer();
             RoomDeploySource? source = ReadDeploySource(deploy);
             if (source is null)
@@ -362,7 +368,7 @@ namespace TPArch.Module.Project.Services
 
             ObjectId blockId = ToolBlocks.Prepare(_tr, _db, reference, SymbolObjects.BlockName(RoomDeployStorage.BlockPrefix, deploy.Id),
                 RoomDeployStorage.BlockPrefix, DeployComment, ignoreNestedCopies: true);
-            Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing);
+            Dictionary<string, string> values = FillAnchor((BlockTableRecord)_tr.GetObject(blockId, OpenMode.ForWrite), drawing, deploy);
             reference.Rotation = 0;
             reference.ScaleFactors = new Scale3d(1);
             ToolBlocks.SetAttributes(_tr, reference, values, moved);
@@ -390,7 +396,7 @@ namespace TPArch.Module.Project.Services
         /// <summary>Bộ này cần vẽ lại chưa: neo bị dời hoặc dữ liệu nguồn (phòng, tường, cửa, dầm…) đổi so với lúc vẽ. Chỉ đọc.</summary>
         internal bool NeedsDeployUpdate(BlockReference reference, RoomDeploy deploy)
         {
-            if (Math.Abs(reference.Position.X - deploy.AnchorX) > 0.5 || Math.Abs(reference.Position.Y - deploy.AnchorY) > 0.5)
+            if (Math.Abs(reference.Position.X - deploy.AnchorX) > 0.5 || Math.Abs(reference.Position.Y - deploy.AnchorY) > 0.5 || IsEmptyCopy(deploy))
             {
                 return true;
             }
@@ -431,8 +437,14 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>Neo: tên mặt bằng (thuộc tính TEN_BAN_VE / TY_LE — đối tác sửa được) đặt tại gốc block; tắt tên → vòng tròn nhỏ.</summary>
-        private Dictionary<string, string> FillAnchor(BlockTableRecord block, RoomDeployDrawing drawing)
+        private Dictionary<string, string> FillAnchor(BlockTableRecord block, RoomDeployDrawing drawing, RoomDeploy deploy)
         {
+            if (deploy.AnchorHidden)
+            {
+                FillHiddenAnchor(block, drawing.Scale);
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            }
+
             ObjectId layer = DeployLayer(DeployLayers.Text);
             RoomViewDrawing plan = drawing.Views[0];
             if (plan.TitleBlock is DeployTitle title)
@@ -698,7 +710,7 @@ namespace TPArch.Module.Project.Services
             double? saved = _textHeightOverride;
             try
             {
-                foreach (RoomViewDrawing view in drawing.Views)
+                foreach (RoomViewDrawing view in drawing.Views.Where(v => deploy.Draws(v.Key))) // cụm chép: chỉ hình người dùng đã chép
                 {
                     double scale = view.Scale > 0 ? view.Scale : drawing.Scale; // mỗi hình một khung: tỷ lệ riêng (TK13)
                     _textHeightOverride = _settings.PaperTextHeightMm * scale;
@@ -810,7 +822,10 @@ namespace TPArch.Module.Project.Services
             foreach (string group in view.Groups)
             {
                 string captured = group;
-                Put($"{key}/G/{group}", new DeploySource(GroupSourceKind, group), GroupSourceKind, null, () => GroupInsert(space, view, captured, o, source, scale));
+                object? input = GroupBlockGroups.XrefName(group) is string name && source.Xrefs.TryGetValue(name, out XrefModel? direct)
+                    ? new { Block = direct.BlockId.Handle.Value, Transform = direct.Transform.ToArray(), view.Clip, view.ModelOrigin, source.ModelAngle } // xref đổi nội dung thì bản chèn tự đổi → giữ nguyên
+                    : null;
+                Put($"{key}/G/{group}", new DeploySource(GroupSourceKind, group), GroupSourceKind, input, () => GroupInsert(space, view, captured, o, source, scale));
             }
 
             // Mặt cắt phòng theo block nhóm (B5): nét cắt / nhìn + hatch nằm trong block, ở đây chỉ chú thích.
@@ -1988,7 +2003,7 @@ namespace TPArch.Module.Project.Services
 
         /// <summary>
         /// Bản chèn block nhóm vào mặt bằng triển khai (ADR-0022 B4): cùng biến đổi với nét của hình (thật → mô hình theo lưới → cục bộ → chỗ đặt), XCLIP theo đường bao.
-        /// Người không có tool sửa trong block (REFEDIT / BEDIT) → hình này đổi theo.
+        /// Người không có tool sửa trong block (REFEDIT / BEDIT) → hình này đổi theo. Nhóm xref: chèn THẲNG xref (02/12 — "mặt bằng trích đoạn phải chính là xref đó luôn").
         /// </summary>
         private Entity? GroupInsert(BlockTableRecord space, RoomViewDrawing view, string group, Vector2 o, RoomDeploySource source, double scale)
         {
@@ -2003,9 +2018,10 @@ namespace TPArch.Module.Project.Services
                 blockId = groupId;
             }
 
-            if (GroupBlockGroups.XrefName(group) is string xrefName && source.Xrefs.TryGetValue(xrefName, out XrefModel? xref))
+            XrefModel? xref = null;
+            if (GroupBlockGroups.XrefName(group) is string xrefName && source.Xrefs.TryGetValue(xrefName, out xref))
             {
-                blockId = XrefModels.Wrapper(_tr, _db, xref); // X5: block bọc bản chèn xref (toạ độ file tổng) — chèn + cắt như block nhóm
+                blockId = xref.BlockId;
             }
 
             if (view.Clip is null || blockId.IsNull || blockId.IsErased)
@@ -2019,6 +2035,14 @@ namespace TPArch.Module.Project.Services
             Vector2 at = o + ((baseModel - view.ModelOrigin) * k);
             var reference = new BlockReference(at.ToPoint3d(), blockId) { Rotation = -source.ModelAngle, ScaleFactors = new Scale3d(k) };
             reference.SetDatabaseDefaults(_db);
+            if (xref != null)
+            {
+                // Toạ độ xref → file tổng (bản chèn gốc) → giấy (gốc file tổng đặt tại zero, xoay ngược lưới, × hệ số phóng).
+                Vector2 zero = o + ((source.ToModel(Vector2.Zero) - view.ModelOrigin) * k);
+                reference.BlockTransform = Matrix3d.Displacement(zero.ToPoint3d().GetAsVector()) * Matrix3d.Rotation(-source.ModelAngle, Vector3d.ZAxis, Point3d.Origin)
+                    * Matrix3d.Scaling(k, Point3d.Origin) * xref.Transform;
+            }
+
             reference.LayerId = _db.LayerZero;
             _tr.AppendTo(space, reference); // không qua Add → không vào _capture (bản này bị thay bằng bản chép bên dưới)
             reference.SetByLayer();
@@ -2030,7 +2054,13 @@ namespace TPArch.Module.Project.Services
                     Point3d q = (p + o).ToPoint3d().TransformBy(toBlock);
                     return new Vector2(q.X, q.Y);
                 }).ToList());
-                return CloneClipped(space, reference);
+                Entity clipped = CloneClipped(space, reference);
+                if (xref != null)
+                {
+                    XrefModels.DropWrapper(_tr, _db, xref.Name); // bộ vẽ bằng bản trước 02/12 (lượt 2)
+                }
+
+                return clipped;
             }
             catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
@@ -2187,6 +2217,11 @@ namespace TPArch.Module.Project.Services
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
             sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911|ceil2911b|ceil2911c|ceil3011|led3011"); // 30/11 (ceil3011): mép sau mặt trần không vẽ, dim trên theo trần, cửa mặt đứng chỉ biên dạng. // 29/11 (ceil2911c): khe LED hiện đúng rộng + dây LED mặt cắt, vùng tròn giữ cung. 29/11 (ceil2911b): khung xương theo profile, dây LED trong máng, bỏ nét thấy trùng máng. 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
+            if (source.Xrefs.Count > 0)
+            {
+                sb.Append("|xref0212b"); // hình không có đồ (trần, lát sàn) vẽ từ dữ liệu thay bản chèn xref (02/12) — bộ trên xref cũ vẽ lại một lần
+            }
+
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
                 sb.Append("|g:").Append(group.Key).Append('=').Append(group.Value); // đóng / trả block tầng → vẽ lại theo cách mới (B4)

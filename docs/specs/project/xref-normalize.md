@@ -254,13 +254,13 @@ Theo đúng "AI đề xuất" mục Triển khai trên file tổng (đã duyệt
   dò phòng (Đặt phòng / Triển khai phòng bấm điểm), triển khai phòng (tường quanh phòng, ô cửa, khối cắt), mặt cắt / mặt đứng công trình, mô hình 3D.
 - **Mặt bằng phòng = bản chèn xref cắt theo đường bao** (nhóm `XREF:<tên>`, như block nhóm B4 / nền đối tác): nét tường / cửa / cột của tool chỉ để xem trước, hình thật là
   xref (xref đổi → hình đổi). Đồ nội thất của FILE TỔNG vẫn chèn như phòng thường (không nằm trong xref — câu 9). Bản chèn xref được bọc trong block tool `<mã>_TK_XREF_<tên xref>`
-  (gốc 0,0, bên trong là bản chèn xref đúng chỗ) rồi XCLIP như block nhóm. (Đính chính 02/12: lỗi InvalidInput lúc thử là do HAI ĐỈNH TRÙNG liền kề của đường bao — đã bỏ đỉnh trùng; chưa thử XCLIP thẳng lên bản chèn xref không bọc.)
+  (gốc 0,0, bên trong là bản chèn xref đúng chỗ) rồi XCLIP như block nhóm. **Thay 02/12 lượt 2: chèn thẳng xref — mục "Mặt bằng trích đoạn là chính xref".** (Đính chính 02/12: lỗi InvalidInput lúc thử là do HAI ĐỈNH TRÙNG liền kề của đường bao — đã bỏ đỉnh trùng; chưa thử XCLIP thẳng lên bản chèn xref không bọc.)
 - **Mặt cắt phòng** dựng từ dữ liệu tường / cửa / cột trong xref (vẽ nét như phòng thường): tường cắt có hatch, cửa, sàn, trần, dim, cos, ghi chú.
 - **Dò phòng**: tường chuẩn hóa từ nét đối tác DỪNG ở mặt cột (cột còn là nét đối tác, hoặc cột tool X4) → (a) mặt cột tool trong xref là biên phòng; (b) khe ≤ 1200 giữa hai mặt
   tường THẲNG HÀNG quay đầu vào nhau, đoạn nối không cắt ngang mặt tường khác → tự khép (Core `RoomRules.CloseGaps`, như "khe tự khép" của nền đối tác — áp cho mọi lần dò
   phòng; cửa của tool nằm trong tường nên không ảnh hưởng). Phòng có biên là hộp kỹ thuật / cột đối tác CHƯA chuẩn hóa → vẫn báo "không thấy vùng kín" (chạy Chuẩn hóa → Cột,
   hoặc gõ C chọn polyline kín).
-- **Bấm bản chèn xref trên hình triển khai** → giữ chọn như block thường (không chọn xuyên vào cấu kiện trong xref; sửa cấu kiện qua tab xref — "Giới hạn báo trước").
+- **Bấm bản chèn xref trên hình triển khai** → chỗ trống: chọn như block thường; trúng cửa / tường / cột: mục "Sửa cửa xref từ hình triển khai" (02/12).
 - Sửa kèm (gặp khi thử): đường bao cắt có hai đỉnh trùng liền kề (góc bo gặp góc lõm — phòng có hốc cột) → `SpatialFilter.Definition` báo InvalidInput, mặt bằng mất bản chèn
   (cả block nhóm B4) → bỏ đỉnh trùng trước khi cắt.
 - AI thử AutoCAD 2021 (bản chép ABC_HOUSE + bản KIMTON đã chuẩn hóa tường / cửa / cột, gắn xref lệch (100000, 50000) xoay 30°): bấm vào phòng trong xref → dò được phòng, bộ
@@ -268,10 +268,37 @@ Theo đúng "AI đề xuất" mục Triển khai trên file tổng (đã duyệt
   CHƯA: phòng có biên là phần đối tác chưa chuẩn hóa (hộp kỹ thuật), mặt bằng phòng xoay theo bản chèn xref khi phòng nằm ngoài lưới của file tổng (như phòng tool ngoài lưới),
   mini panel cấu kiện trên hình triển khai mở tab xref.
 
+## Mặt bằng trích đoạn là chính xref (02/12, lượt 2)
+
+Người dùng: "Khi bấm vào triển khai phòng từ mặt bằng xref, mặt bằng trích đoạn phải chính là xref đó luôn." Thay cho block bọc `TK_XREF_` ở ghi chú X5:
+
+- Bản chèn trên hình = bản chèn XREF thật (cùng định nghĩa với xref ở file tổng), đặt bằng phép dời / xoay / phóng của hình nhân phép chèn gốc, XCLIP theo đường bao. REFEDIT, XOPEN, XCLIP, layer xref dùng
+  như xref thường. Không đổi thì lần vẽ lại giữ nguyên bản chèn (kể cả XCLIP người dùng sửa).
+- Bản chèn này mang thẻ `TPA_REPR` → bộ đọc mô hình (`XrefModels`) bỏ qua, không thành tường / cột thứ hai. Bấm cửa / tường / cột trên nó: đổi ngược về toạ độ xref rồi dò như cũ.
+- Bộ vẽ bằng bản cũ: ⟳ / sau lệnh kế tiếp tự chuyển sang bản chèn thẳng, block bọc hết dùng thì xóa.
+- Biết trước: xref chèn HAI lần ở Model → bấm trên hình dò theo bản chèn đầu; xref lật (MIRROR) chưa thử.
+
+## Sửa cửa xref từ hình triển khai (02/12)
+
+Người dùng (kèm ảnh cửa trên mặt cắt phòng xref, bấm vào không ra gì): "tận dụng hết các chức năng triển khai phòng đã làm trước đó vào đối với mặt bằng chuẩn hóa". Hỏi 1 câu "sửa cửa ghi vào đâu" (file tổng
+rồi ghi xref sau / ghi thẳng xref / chỉ mở tab) → **"Theo 1 nhưng thêm nút sáng nếu xref cần cập nhật, người dùng muốn cập nhật lúc nào thì click"**.
+
+- **Bấm cửa** trên mặt cắt, mặt đứng, mặt bằng triển khai (bản chèn xref — tìm theo dữ liệu, kể cả phần cánh mở) hoặc trên xref gốc ở file tổng → **mini panel cửa nền đối tác dùng lại nguyên** (loại Cửa đi /
+  Cửa sổ / Ô trống, cao, bậu, lanh tô, Đồng bộ | Riêng, 3 mẫu, thư viện, Trong tường) + nút **Sửa trong xref**. `TPA_DOOR_SAMPLE` gõ tay và BEDIT block cửa mẫu cũng nhận cửa xref.
+- **Đồng bộ** = mọi cửa cùng kiểu ở MỌI xref của file tổng (+ cửa cùng kiểu vẽ thẳng ở file tổng) và kiểu trong bộ kiểu của file tổng. **Riêng** = chỉ cửa này (cửa rời kiểu, giữ mã); về Đồng bộ = về số của kiểu.
+- **Nhớ ở file tổng** (`XrefNormalizeEntry.DoorEdits`, trường thêm, chỉ ghi trường đã đổi): bộ đọc xref áp khi đọc → mặt cắt / mặt đứng đổi ngay, một bước U. Cửa cao hơn tường… → báo, không đổi.
+- **Nút Cập nhật xref** (tab Triển khai, sáng + số sửa khi có; `TPA_XREF_UPDATE`): lấy đường dẫn thật từ database xref đang được bản vẽ tổng nạp (`GetXrefDatabase().Filename`), rồi mở đúng DWG thành tab bản vẽ để chép bộ kiểu, vẽ lại đúng tường đổi, lưu / đóng và tải lại xref. Không ghép đường dẫn từ tên tương đối cũ trong bản vẽ tổng (có thể trỏ thư mục Temp), cũng không khóa ghi trực tiếp database xref đang nạp (AutoCAD có thể báo `eLockViolation`). File xref chưa nạp, đang mở ở tab / máy khác, hoặc không truy cập được → báo, sửa vẫn chờ. Sao lưu lần đầu như câu 10. Mở tab Chuẩn hóa / Sửa trong xref: sửa đang chờ vào tab trước; Xong → hết chờ, Hủy → vẫn chờ.
+- **Tường, cột, dầm, sàn** (và rộng / vị trí cửa): thông báo "Sửa trong xref" / nút trên panel → `TPA_XREF_PICK` mở tab, zoom, chọn sẵn cấu kiện với mini panel gốc; Xong → về file tổng, bộ triển khai tự vẽ lại.
+- **Hình không có đồ (trần, lát sàn)**: vẽ nét từ dữ liệu tường / cửa / cột như phòng tool vẽ (xref kéo theo đồ, chữ, dim của đối tác, không tắt riêng được); mặt bằng chính vẫn là xref cắt.
+- Mẫu MẶT BẰNG đổi trên panel chỉ thấy trên mặt bằng sau khi Cập nhật xref (mặt bằng là xref).
+- AI thử AutoCAD 2021 (02/12, bản chép KIMTON): bấm cửa mặt cắt + mặt bằng ra panel; đổi sang cửa sổ → vẽ lại 175 ms, nút sáng (1); Cập nhật xref → file xref đổi, hết chờ; Sửa trong xref (cửa, tường) → tab mở,
+  chọn sẵn + panel + dim; Xong → về file tổng. Lỗi gặp khi thử: đóng tab lúc còn hình tạm (dim ảo) → AutoCAD thoát đột ngột → xóa hình tạm khi bản vẽ sắp hủy (`WallSelectionWatcher`).
+  CHƯA thử: quét mẫu, thư viện, BEDIT block cửa xref, cột, bấm thẳng xref gốc, file nhiều xref, xref lật.
+
 ## Giới hạn báo trước
 
 - Đồ đạc, chữ, dim, hatch trang trí của đối tác giữ nguyên trong xref (không chuẩn hóa).
-- Sửa cấu kiện luôn qua tab xref (không sửa thẳng trên file tổng) — vì dữ liệu nằm trong file xref (câu 1).
+- Sửa tường / cột, đổi rộng / vị trí cửa qua tab xref (dữ liệu nằm trong file xref — câu 1); cửa: loại, cao, bậu, lanh tô, mẫu 3 mặt sửa ngay trên hình triển khai (02/12).
 - Xref lồng xref (xref bên trong xref) chưa làm.
 - Hai người cùng chuẩn hóa một file xref cùng lúc: người thứ hai bị báo file đang mở.
 
@@ -284,6 +311,7 @@ Theo đúng "AI đề xuất" mục Triển khai trên file tổng (đã duyệt
 | X3 ✅ code | **Cửa**: pick block mẫu → kiểu cửa theo sổ mã file tổng (D1, D2… theo cỡ), hỏi loại / cao / bậu mỗi mẫu → lỗ mở trên tường + mẫu mặt bằng từ block | Cửa đúng chỗ / bản lề / mã, thống kê không trùng mã |
 | X4 ✅ code | **Cột + trục**: cột tool từ hình kín; trục + bóng → lưới chung dự án + lưới tool trong xref | Cột có hatch, lưới đúng tên trục |
 | X5 ✅ code | **Triển khai trên file tổng đọc xuyên xref**: dò phòng từ tường trong xref, mặt bằng phòng = xref cắt vùng, mặt cắt có tường / cửa / cột / dầm theo trục | Bấm triển khai → ra bộ bản vẽ (mặt bằng + mặt cắt) không mất tường |
+| X5b ✅ code | **Mini panel cấu kiện xref trên hình triển khai + nút Cập nhật xref** (02/12) | Bấm cửa trên mặt cắt ra panel, sửa, bấm nút sáng |
 | X6 | **Chuẩn hóa lại 1 chạm** bản mới của đối tác (nhớ cách chọn, chỉ hỏi cái mới); xref tầng thứ hai dùng chung mã cửa + lưới | Thay xref bằng bản mới → bấm một lần |
 
 Rủi ro lớn nhất (làm thử TRƯỚC khi code nhiều): **X2 — dò tường kín từ nét rời** trên file mẫu thật của người dùng (cặp nét không song song, tường gặp cột, tường cong, đoạn hở

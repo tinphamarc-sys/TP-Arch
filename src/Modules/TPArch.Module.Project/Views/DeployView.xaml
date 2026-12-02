@@ -65,6 +65,11 @@
               <TextBlock Text="Chuẩn hóa xref" Margin="6,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <!-- Sáng khi có sửa cửa trên hình triển khai chờ ghi vào file xref (người dùng 02/12) -->
+          <Button Style="{StaticResource Tpa.Button.Primary}" Command="{Binding XrefUpdateCommand}" HorizontalAlignment="Stretch" Focusable="False" Margin="0,6,0,0"
+                  IsEnabled="{Binding CanUpdateXref}" ToolTip="Ghi sửa cửa vào file xref">
+            <TextBlock Text="{Binding XrefUpdateText}" />
+          </Button>
           <UniformGrid Columns="3" Margin="0,6,0,0">
             <Button Style="{StaticResource Tpa.Button}" Command="{Binding XrefScopeCommand}" Focusable="False" Margin="0,0,3,0" ToolTip="Khoanh mặt bằng, xóa phần ngoài">
               <StackPanel Orientation="Horizontal">
