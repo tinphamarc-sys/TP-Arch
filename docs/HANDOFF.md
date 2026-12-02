@@ -1,6 +1,6 @@
 # Bàn giao — trạng thái hiện tại
 
-**Mới nhất (02/12): Triển khai phòng nhanh không tự tạo bản vẽ lát sàn.** Nhánh `codex/room-deploy-hide-floor-plan`; lọc kịch bản có lớp phủ lát sàn khỏi danh sách dùng trong luồng không mở bảng. Bảng thiết lập vẫn hiện đầy đủ để người dùng chọn. Chưa chạy test / build và chưa thử AutoCAD theo yêu cầu người dùng; chờ người dùng thử sau khi CI release xanh.
+**Mới nhất (02/12): Triển khai phòng nhanh không tự tạo bản vẽ lát sàn.** Nhánh `codex/room-deploy-hide-floor-plan`, [PR #70](https://github.com/tinphamarc-sys/TP-Arch/pull/70); lọc kịch bản có lớp phủ lát sàn khỏi danh sách dùng trong luồng không mở bảng. Bảng thiết lập vẫn hiện đầy đủ để người dùng chọn. Chưa chạy test / build và chưa thử AutoCAD theo yêu cầu người dùng; chờ người dùng thử sau khi CI release xanh.
 
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.

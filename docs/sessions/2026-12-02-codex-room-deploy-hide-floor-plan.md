@@ -1,6 +1,6 @@
-# 2026-12-02 — Codex — Ẩn bản vẽ lát sàn khi triển khai nhanh
+﻿# 2026-12-02 — Codex — Ẩn bản vẽ lát sàn khi triển khai nhanh
 
-Nhánh / PR: `codex/room-deploy-hide-floor-plan`, PR chưa tạo.
+Nhánh / PR: `codex/room-deploy-hide-floor-plan`, https://github.com/tinaphamarc-sys/TP-Arch/pull/70
 
 ## Người dùng yêu cầu
 - Khi bấm Triển khai phòng, không tự xuất hiện bản vẽ mặt bằng lát sàn.
@@ -17,3 +17,4 @@ Nhánh / PR: `codex/room-deploy-hide-floor-plan`, PR chưa tạo.
 
 ## Còn dở / việc tiếp theo
 - Tạo PR, đợi release CI, rồi gửi người dùng nhánh để tự thử AutoCAD.
+
