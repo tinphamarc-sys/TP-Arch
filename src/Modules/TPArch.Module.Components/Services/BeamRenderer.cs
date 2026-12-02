@@ -77,7 +77,32 @@ namespace TPArch.Module.Components.Services
                 beam.Id = ComponentObjects.NewId();
             }
 
+            TakeType(beam);
             string code = TypeCode(beam);
+            if (reference.IsDynamicBlock)
+            {
+                // Người dùng tự đổi block dầm thành block động → giữ block, chỉ ghi dữ liệu (02/12).
+                bool mirrored = reference.ScaleFactors.X < 0;
+                double sx = Math.Max(1e-9, Math.Abs(reference.ScaleFactors.X)), sy = Math.Max(1e-9, Math.Abs(reference.ScaleFactors.Y));
+                reference.TransformBy(Matrix3d.Displacement(new Point3d(beam.X, beam.Y, 0) - reference.Position)); // đi theo lưới
+                if (reference.Normal.Z > 0)
+                {
+                    reference.TransformBy(Matrix3d.Rotation(beam.Angle - (mirrored ? Math.PI : 0) - reference.Rotation, Vector3d.ZAxis, reference.Position));
+                }
+
+                ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.BeamValues(beam, code));
+
+                // Bản chèn giữ tỷ lệ / lật → dữ liệu ghi theo toạ độ block (bộ đọc nhân lại, không cộng dồn).
+                Beam local = TPArch.Core.Persistence.JsonCodec.Deserialize<Beam>(TPArch.Core.Persistence.JsonCodec.Serialize(beam));
+                local.Length = beam.Length / sx;
+                local.Width = beam.Width / sy;
+                local.Offset = (mirrored ? -beam.Offset : beam.Offset) / sy;
+                local.Bulge = mirrored ? -beam.Bulge : beam.Bulge;
+                EnvelopeStore.Write(_tr, reference, BeamStorage.Serializer.Wrap(local));
+                Fingerprints.Stamp(_tr, reference, beam.Id, BimKinds.Beam);
+                return;
+            }
+
             ObjectId blockId = ComponentBlocks.Prepare(_tr, _db, reference, ComponentObjects.BlockName(ComponentObjects.BeamPrefix, code, beam.Id),
                 ComponentObjects.BeamPrefix, BlockComment);
             Fill(blockId, beam, visible);
@@ -180,6 +205,31 @@ namespace TPArch.Module.Components.Services
             a.MinX <= b.MaxX + 1 && b.MinX <= a.MaxX + 1 && a.MinY <= b.MaxY + 1 && b.MinY <= a.MaxY + 1;
 
         private const string BlockComment = "TP-Arch: dầm (block có thuộc tính — dữ liệu BIM trên block reference)";
+
+        /// <summary>Bề rộng dầm đổi theo SCALE (kiểu cũ đã bỏ) → kiểu đúng tiết diện có sẵn, chưa có thì tự tạo.</summary>
+        private void TakeType(Beam beam)
+        {
+            if (!string.IsNullOrEmpty(beam.TypeId))
+            {
+                return;
+            }
+
+            _types ??= BeamTypeStore.Read(_tr, _db, out _);
+            BeamType? type = _types.FirstOrDefault(t => Math.Abs(t.Width - beam.Width) <= 0.5 && Math.Abs(t.Depth - beam.Depth) <= 0.5);
+            if (type is null && _types.Count > 0)
+            {
+                type = _types[0].Clone();
+                type.Id = Guid.NewGuid().ToString("D");
+                type.Width = beam.Width;
+                type.Depth = beam.Depth;
+                type.Code = BeamRules.NextCode(_types, beam.Width, beam.Depth);
+                type.Description = "Dầm " + beam.Width.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "×" + beam.Depth.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                _types.Add(type);
+                BeamTypeStore.Write(_tr, _db, _types);
+            }
+
+            beam.TypeId = type?.Id ?? string.Empty;
+        }
 
         private string TypeCode(Beam beam) => BeamRules.Find(_types ??= BeamTypeStore.Read(_tr, _db, out _), beam.TypeId)?.Code ?? string.Empty;
 
@@ -317,6 +367,20 @@ namespace TPArch.Module.Components.Services
             }
 
             beam.Angle = ColumnRules.NormalizeAngle(rotation);
+
+            // SCALE (02/12 — sửa tự do): dài theo trục X, rộng theo trục Y của dầm.
+            double sx = Math.Abs(reference.ScaleFactors.X), sy = Math.Abs(reference.ScaleFactors.Y);
+            if (Math.Abs(sx - 1) > 1e-6 || Math.Abs(sy - 1) > 1e-6)
+            {
+                beam.Length *= sx;
+                beam.Offset *= sy;
+                beam.Width = Math.Round(beam.Width * sy, 1);
+                if (Math.Abs(sy - 1) > 1e-6)
+                {
+                    beam.TypeId = string.Empty;
+                }
+            }
+
             return beam;
         }
 

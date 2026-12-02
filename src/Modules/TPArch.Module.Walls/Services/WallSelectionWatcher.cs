@@ -47,6 +47,70 @@ namespace TPArch.Module.Walls.Services
             return null;
         }
 
+        /// <summary>Đối tượng vừa chọn (handle → các điểm bấm) và đối tượng chọn bằng khung — để lệnh xóa biết người dùng bấm tường nào. Sự kiện chỉ ghi nhớ.</summary>
+        private static readonly Dictionary<long, List<Vector2>> Picks = new Dictionary<long, List<Vector2>>();
+
+        private static readonly HashSet<long> Windowed = new HashSet<long>();
+
+        private static (Database Db, Dictionary<long, List<Vector2>> Picks, HashSet<long> Windowed)? _eraseSelection;
+
+        /// <summary>
+        /// Vùng chọn của lệnh ERASE / CUTCLIP vừa chạy: điểm bấm trên từng đối tượng, đối tượng chọn bằng khung. null = lệnh vừa rồi không phải xóa (EXPLODE, JOIN… cũng làm mất
+        /// polyline) → không được xóa tường. Lấy một lần.
+        /// </summary>
+        public static (Dictionary<long, List<Vector2>> Picks, HashSet<long> Windowed)? TakeErase(Database db)
+        {
+            if (_eraseSelection is (Database owner, Dictionary<long, List<Vector2>> picks, HashSet<long> windowed) && db != null && owner.UnmanagedObject == db.UnmanagedObject)
+            {
+                _eraseSelection = null;
+                return (picks, windowed);
+            }
+
+            return null;
+        }
+
+        private static bool IsErase(string command) =>
+            new[] { "ERASE", "CUTCLIP", "CUTBASE" }.Any(c => string.Equals(command, c, StringComparison.OrdinalIgnoreCase));
+
+        private void OnSelectionAdded(object sender, SelectionAddedEventArgs e)
+        {
+            try
+            {
+                foreach (SelectedObject selected in e.AddedObjects)
+                {
+                    if (selected is null)
+                    {
+                        continue;
+                    }
+
+                    long handle = selected.ObjectId.Handle.Value;
+                    if (selected is PickPointSelectedObject pick)
+                    {
+                        if (!Picks.TryGetValue(handle, out List<Vector2>? points))
+                        {
+                            Picks[handle] = points = new List<Vector2>();
+                        }
+
+                        points.Add(new Vector2(pick.PickPoint.PointOnLine.X, pick.PickPoint.PointOnLine.Y));
+                    }
+                    else
+                    {
+                        Windowed.Add(handle);
+                    }
+                }
+            }
+            catch (System.Exception)
+            {
+                // Không đọc được vùng chọn: lệnh xóa sau đó chỉ vẽ lại vùng, không xóa tường.
+            }
+        }
+
+        private static void ForgetPicks()
+        {
+            Picks.Clear();
+            Windowed.Clear();
+        }
+
         /// <summary>Vị trí con trỏ (WCS) lần cuối trên vùng vẽ — dò bấm trúng số dim tạm (R2f).</summary>
         public static Point3d? LastPoint => _lastPoint;
         private readonly HashSet<Document> _attached = new HashSet<Document>();
@@ -84,6 +148,7 @@ namespace TPArch.Module.Walls.Services
                     doc.CommandCancelled -= OnCommandEnded;
                     doc.CommandWillStart -= OnCommandWillStart;
                     doc.Editor.PointMonitor -= OnPointMonitor;
+                    doc.Editor.SelectionAdded -= OnSelectionAdded;
                 }
             }
             catch (System.Exception)
@@ -105,6 +170,7 @@ namespace TPArch.Module.Walls.Services
                 e.Document.CommandCancelled -= OnCommandEnded;
                 e.Document.CommandWillStart -= OnCommandWillStart;
                 e.Document.Editor.PointMonitor -= OnPointMonitor;
+                e.Document.Editor.SelectionAdded -= OnSelectionAdded;
             }
         }
 
@@ -117,6 +183,7 @@ namespace TPArch.Module.Walls.Services
                 doc.CommandCancelled += OnCommandEnded;
                 doc.CommandWillStart += OnCommandWillStart;
                 doc.Editor.PointMonitor += OnPointMonitor;
+                doc.Editor.SelectionAdded += OnSelectionAdded;
             }
         }
 
@@ -134,13 +201,19 @@ namespace TPArch.Module.Walls.Services
         {
             TempDimDisplay.Clear();
             WallAxisGlow.Clear();
-            if (!string.Equals(e.GlobalCommandName, "ERASE", StringComparison.OrdinalIgnoreCase) && !e.GlobalCommandName.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
+            bool tool = e.GlobalCommandName.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase);
+            if (!tool)
+            {
+                _eraseSelection = null;
+            }
+
+            if (!IsErase(e.GlobalCommandName) && !tool)
             {
                 // Lệnh người dùng kế tiếp (không phải lệnh đồng bộ TPA_… tự gửi sau ERASE): ERASE trước không dẫn tới đồng bộ → bỏ, không để tường đó bị xóa nhầm về sau.
                 _pendingErase = null;
             }
 
-            if (sender is Document doc && string.Equals(e.GlobalCommandName, "ERASE", StringComparison.OrdinalIgnoreCase)
+            if (sender is Document doc && IsErase(e.GlobalCommandName)
                 && _regionPick is (Database picked, HashSet<long> regions, long wall) && picked.UnmanagedObject == doc.Database.UnmanagedObject)
             {
                 _pendingErase = (doc.Database, regions, wall);
@@ -153,6 +226,16 @@ namespace TPArch.Module.Walls.Services
             // Mọi lệnh (kể cả sửa nhanh / grip): đọc lại lựa chọn → bảng + dim tạm theo dữ liệu mới.
             if (sender is Document doc)
             {
+                if (IsErase(e.GlobalCommandName))
+                {
+                    _eraseSelection = (doc.Database, Picks.ToDictionary(p => p.Key, p => p.Value.ToList()), new HashSet<long>(Windowed));
+                }
+
+                if (!e.GlobalCommandName.StartsWith("TPA_", StringComparison.OrdinalIgnoreCase))
+                {
+                    ForgetPicks();
+                }
+
                 Evaluate(doc);
             }
         }
@@ -162,6 +245,11 @@ namespace TPArch.Module.Walls.Services
             if (!ReferenceEquals(doc, AcApp.DocumentManager.MdiActiveDocument))
             {
                 return;
+            }
+
+            if (string.IsNullOrEmpty(doc.CommandInProgress) && (Picks.Count > 0 || Windowed.Count > 0) && doc.Editor.SelectImplied().Status != PromptStatus.OK)
+            {
+                ForgetPicks(); // đã bỏ chọn
             }
 
             try

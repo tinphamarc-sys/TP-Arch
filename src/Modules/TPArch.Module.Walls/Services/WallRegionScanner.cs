@@ -60,6 +60,21 @@ namespace TPArch.Module.Walls.Services
                 && !WallRegionEdits.InterpretDrawn(loop.ToLoop(), Current[i]!).Unchanged).Any(changed => changed));
     }
 
+    /// <summary>Bản chép / vùng bị xóa bằng lệnh AutoCAD (02/12 — sửa tường tự do): đọc riêng từng cái.</summary>
+    internal sealed class TouchedRegions
+    {
+        /// <summary>Bản chép biên ngoài vùng lõi: id, không gian, tầng, dữ liệu vùng gốc, đỉnh hiện tại.</summary>
+        public List<(ObjectId Id, ObjectId Space, string Level, WallRegionData Data, IReadOnlyList<BulgePoint> Vertices)> Copies { get; } =
+            new List<(ObjectId, ObjectId, string, WallRegionData, IReadOnlyList<BulgePoint>)>();
+
+        /// <summary>Bản chép nét trát / lỗ / biên không đọc được dữ liệu.</summary>
+        public List<(ObjectId Id, ObjectId Space, string Level)> OtherCopies { get; } = new List<(ObjectId, ObjectId, string)>();
+
+        /// <summary>Nét bị xóa: handle, không gian, tầng, đỉnh lúc xóa (hatch: rỗng), là nét trát, là biên ngoài.</summary>
+        public List<(long Handle, ObjectId Space, string Level, IReadOnlyList<BulgePoint> Vertices, bool Finish, bool Outer)> Erased { get; } =
+            new List<(long, ObjectId, string, IReadOnlyList<BulgePoint>, bool, bool)>();
+    }
+
     /// <summary>
     /// Tìm vùng gộp tường (ADR-0021) bị sửa bằng lệnh AutoCAD: polyline biên ngoài / lỗ có thẻ vòng (<see cref="WallEntities.RegionLoopTag"/>). Phạm vi = handle EditSync nhớ;
     /// null = cả bản vẽ (gõ TPA_OPENING_SYNC). Chỉ đọc.
@@ -172,6 +187,52 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 result.Add(state);
+            }
+
+            return result;
+        }
+
+        /// <summary>Nét vùng bị chép / bị xóa trong phạm vi <paramref name="scope"/> (null = chỉ bản chép của cả bản vẽ).</summary>
+        public static TouchedRegions Touched(Transaction tr, Database db, ICollection<long>? scope)
+        {
+            var result = new TouchedRegions();
+            foreach ((ObjectId id, bool erased) in scope is null ? AllLoops(tr, db) : ScopeLoops(db, scope))
+            {
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead, true);
+                if (!(obj is Curve) || !(WallEntities.RegionLoopTag(obj) is { } loop) || !(WallEntities.RegionTag(obj) is { } tag) || !IsLayout(tr, obj.OwnerId))
+                {
+                    continue;
+                }
+
+                if (erased)
+                {
+                    if (loop.Self == obj.Handle.Value && Vertices(obj) is { } gone)
+                    {
+                        result.Erased.Add((obj.Handle.Value, obj.OwnerId, tag.Level, gone, WallRegions.IsFinishKey(tag.Key), loop.Index == 0));
+                    }
+                }
+                else if (loop.Self != obj.Handle.Value)
+                {
+                    WallRegionData? data = loop.Index == 0 && !WallRegions.IsFinishKey(tag.Key) ? WallEntities.ReadRegion(tr, obj) : null;
+                    if (data != null && data.Loops.Count > 0 && Vertices(obj) is { } vertices)
+                    {
+                        result.Copies.Add((id, obj.OwnerId, tag.Level, data, vertices));
+                    }
+                    else
+                    {
+                        result.OtherCopies.Add((id, obj.OwnerId, tag.Level));
+                    }
+                }
+            }
+
+            // Hatch / nét trát rời của vùng bị xóa (không có thẻ vòng): chỉ cần biết chỗ để tìm tường đã bấm.
+            foreach (long handle in scope ?? System.Array.Empty<long>())
+            {
+                if (db.TryGetObjectId(new Handle(handle), out ObjectId id) && id.IsErased && result.Erased.All(e => e.Handle != handle)
+                    && tr.GetObject(id, OpenMode.ForRead, true) is Entity entity && WallEntities.RegionTag(entity) is { } tag && IsLayout(tr, entity.OwnerId))
+                {
+                    result.Erased.Add((handle, entity.OwnerId, tag.Level, System.Array.Empty<BulgePoint>(), false, false));
+                }
             }
 
             return result;

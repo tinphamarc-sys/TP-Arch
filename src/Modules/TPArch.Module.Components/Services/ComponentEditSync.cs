@@ -61,15 +61,16 @@ namespace TPArch.Module.Components.Services
                 }
 
                 List<FieldChange> edits = fields.Where(f => f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (ChangeScanner.Diff(stored, actual).Any(f => f.Field == ChangeFields.Scale))
-                {
-                    messages.Add("bỏ qua co giãn (SCALE) cấu kiện — sửa kích thước bằng thuộc tính");
-                }
 
                 if (ColumnReader.TryRead(tr, id) is ColumnItem column)
                 {
                     ComponentSyncResult result = ComponentSync.ApplyColumn(column.Column, edits, columnTypes ??= ColumnTypeStore.Read(tr, db, out _));
                     Report(messages, result, "cột", column.Column.Mark, edits.Count > 0);
+                    if (!result.Ok && fields.Count == edits.Count)
+                    {
+                        continue; // thuộc tính không đọc được → giữ chữ người dùng gõ
+                    }
+
                     columns.Update((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), column.Column);
                     retrim = true;
                 }
@@ -77,7 +78,12 @@ namespace TPArch.Module.Components.Services
                 {
                     ComponentSyncResult result = ComponentSync.ApplyBeam(beam.Beam, edits, beamTypes ??= BeamTypeStore.Read(tr, db, out _));
                     Report(messages, result, "dầm", beam.Beam.Mark, edits.Count > 0);
-                    changedBeams[beam.Handle] = beam.Beam; // lỗi → dữ liệu không đổi, vẽ lại đưa thuộc tính về như cũ
+                    if (!result.Ok && fields.Count == edits.Count)
+                    {
+                        continue;
+                    }
+
+                    changedBeams[beam.Handle] = beam.Beam;
 
                     retrim = true;
                 }
@@ -86,6 +92,11 @@ namespace TPArch.Module.Components.Services
                     slabTypes ??= SlabTypeStore.Read(tr, db, out _);
                     ComponentSyncResult result = ComponentSync.ApplySlab(slab.Slab, edits, slabTypes);
                     Report(messages, result, "sàn", slab.Slab.Mark, edits.Count > 0);
+                    if (!result.Ok && fields.Count == edits.Count)
+                    {
+                        continue;
+                    }
+
                     slabs ??= new SlabRenderer(tr, db, settings, slabTypes);
                     slabs.Update((BlockReference)tr.GetObject(id, OpenMode.ForWrite, false, true), slab.Slab);
                 }
@@ -101,13 +112,18 @@ namespace TPArch.Module.Components.Services
             }
 
             messages.AddRange(columns.Warnings);
+            TypesChanged = columns.TypesChanged;
             return messages;
         }
 
-        /// <summary>Trường đáng đồng bộ: dời, xoay, lật, thuộc tính (bỏ qua layer / màu).</summary>
+        /// <summary>Lần đồng bộ vừa rồi đã tự tạo kiểu cột mới (tab Cấu kiện nạp lại danh sách).</summary>
+        public static bool TypesChanged { get; private set; }
+
+        /// <summary>Trường đáng đồng bộ: dời, xoay, lật, co giãn, tham số block động, thuộc tính (bỏ qua layer / màu).</summary>
         public static List<FieldChange> Relevant(BimFingerprint stored, BimFingerprint actual) =>
             ChangeScanner.Diff(stored, actual)
-                .Where(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror
+                .Where(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror || f.Field == ChangeFields.Scale
+                    || f.Field == ChangeFields.Block || f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)
                     || f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
@@ -116,7 +132,7 @@ namespace TPArch.Module.Components.Services
             string label = mark.Length > 0 ? $"{noun} {mark}" : noun;
             if (!result.Ok)
             {
-                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
+                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — giữ chữ bạn gõ, chưa áp"));
             }
             else if (edited)
             {

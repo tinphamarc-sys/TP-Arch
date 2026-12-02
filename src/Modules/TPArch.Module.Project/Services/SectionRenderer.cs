@@ -407,6 +407,13 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            // X5: cấu kiện trong xref đã chuẩn hóa (toạ độ file tổng) — mặt cắt / mặt đứng / bộ triển khai trên file tổng thấy tường, cửa, cột, dầm, sàn của xref.
+            foreach (XrefModel xref in XrefModels.Read(_tr, _db))
+            {
+                result.AddRange(xref.Walls.Select(w => SectionSolids.FromWall(w)));
+                result.AddRange(xref.Solids);
+            }
+
             return result;
         }
 

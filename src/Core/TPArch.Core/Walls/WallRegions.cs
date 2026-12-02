@@ -61,11 +61,12 @@ namespace TPArch.Core.Walls
     /// <summary>Một vòng của vùng gộp: đỉnh + nguồn từng cạnh (cạnh i nối đỉnh i → i+1, vòng kín).</summary>
     public sealed class WallRegionLoop
     {
-        public WallRegionLoop(List<Vector2> points, List<string> sources, bool isHole)
+        public WallRegionLoop(List<Vector2> points, List<string> sources, bool isHole, bool open = false)
         {
             Points = points;
             Sources = sources;
             IsHole = isHole;
+            Open = open;
         }
 
         public List<Vector2> Points { get; }
@@ -75,6 +76,12 @@ namespace TPArch.Core.Walls
 
         /// <summary>Lỗ (đi cùng chiều kim đồng hồ); biên ngoài ngược chiều kim đồng hồ.</summary>
         public bool IsHole { get; }
+
+        /// <summary>Nét HỞ (lớp trát một nét liền — người dùng 02/12): đỉnh cuối không nối về đỉnh đầu; nguồn cạnh cuối để trống.</summary>
+        public bool Open { get; }
+
+        /// <summary>Số cạnh: vòng kín = số đỉnh, nét hở = số đỉnh − 1.</summary>
+        public int EdgeCount => Open ? Math.Max(0, Points.Count - 1) : Points.Count;
     }
 
     /// <summary>Vùng gộp: biên ngoài + các lỗ, mã các tường góp vào.</summary>
@@ -132,10 +139,10 @@ namespace TPArch.Core.Walls
         private static readonly string CoreSource = WallRegionRoles.Source(string.Empty, WallRegionRoles.End);
 
         /// <summary>
-        /// Vùng trát của các tường MỘT tầng trong MỘT không gian (W5b — người dùng chốt 11/11: trát = vùng kín, không hatch): mỗi loại trát = hợp nửa vỏ trát
-        /// (<see cref="WallShape.LeftFinishShell"/>) các tường − mọi lõi tường (cả tường không trát, mọi vật liệu) − cột (<see cref="PolygonBoolean"/>) → đúng ở góc / chữ T /
-        /// chữ X, vữa bọc đầu tường / má cửa. Cạnh trên nét trát của tường → vai trò mặt (trái / phải) = mặt trát; cạnh khác → "đầu" (lõi / cột: không mã tường). Tường
-        /// bo góc đặc có trát (<see cref="WallShape.FinishRegionsUnsupported"/>) không góp vỏ (vẽ nét rời).
+        /// NÉT TRÁT của các tường MỘT tầng trong MỘT không gian (người dùng 02/12 thay W5b 11/11 "vùng kín": trát = MỘT NÉT LIỀN theo mặt ngoài lớp vữa, không vẽ lại mặt lõi):
+        /// hợp nửa vỏ trát (<see cref="WallShape.LeftFinishShell"/>) mọi tường − mọi lõi tường (cả tường không trát, mọi vật liệu) − cột (<see cref="PolygonBoolean"/>) → đúng ở
+        /// góc / chữ T / chữ X, vữa bọc đầu tường / má cửa; bỏ cạnh trùng lõi / cột (<see cref="FinishLines"/>). Cạnh trên nét trát của tường → vai trò mặt (trái / phải), cạnh khác →
+        /// "đầu". Tường bo góc đặc có trát (<see cref="WallShape.FinishRegionsUnsupported"/>) không góp vỏ (vẽ nét rời).
         /// </summary>
         public static List<WallRegion> BuildFinishes(IEnumerable<(Wall Wall, WallShape Shape)> walls, IEnumerable<IReadOnlyList<Vector2>>? columns = null,
             double tolerance = SnapTolerance) => BuildFinishes(walls, columns, null, tolerance);
@@ -166,8 +173,11 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            var shells = new Dictionary<string, (Wall Sample, List<SourcedLoop> Loops)>(StringComparer.Ordinal);
-            var owners = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            // Vỏ trát MỌI loại gộp chung (người dùng 02/12: "sửa thành 1 nét liền" — trước đây hai loại trát là hai vùng, gặp nhau ở giữa đầu tường).
+            Wall? sample = null;
+            var loops = new List<SourcedLoop>();
+            var types = new Dictionary<string, string>(StringComparer.Ordinal); // mặt trát → loại trát
+            var owners = new HashSet<string>(StringComparer.Ordinal);
             double limit = (tolerance > 0 ? tolerance : SnapTolerance) * 2;
             foreach ((Wall wall, WallShape shape) in list.Where(w => !w.Shape.FinishRegionsUnsupported))
             {
@@ -180,15 +190,18 @@ namespace TPArch.Core.Walls
                         continue;
                     }
 
-                    string type = left ? wall.Finishes.Left.Type : wall.Finishes.Right.Type;
-                    if (!shells.TryGetValue(type, out var entry))
-                    {
-                        shells[type] = entry = (wall, new List<SourcedLoop>());
-                    }
-
-                    (owners.TryGetValue(type, out HashSet<string>? ids) ? ids : owners[type] = new HashSet<string>(StringComparer.Ordinal)).Add(wall.Id);
-
+                    sample ??= wall;
+                    owners.Add(wall.Id);
                     string face = WallRegionRoles.Source(wall.Id, left ? WallRegionRoles.Left : WallRegionRoles.Right);
+                    types[face] = left ? wall.Finishes.Left.Type : wall.Finishes.Right.Type;
+
+                    // Tường tự do: một vỏ chung cho cả hai mặt → cạnh nằm trên nét trát mặt kia nhận vai trò mặt kia.
+                    IReadOnlyList<Vector2>? other = wall.IsFree ? (left ? shape.RightFinish : shape.LeftFinish) : null;
+                    string otherFace = WallRegionRoles.Source(wall.Id, left ? WallRegionRoles.Right : WallRegionRoles.Left);
+                    if (other != null)
+                    {
+                        types[otherFace] = left ? wall.Finishes.Right.Type : wall.Finishes.Left.Type;
+                    }
                     string end = WallRegionRoles.Source(wall.Id, WallRegionRoles.End);
                     foreach (IReadOnlyList<IReadOnlyList<Vector2>> region in shell)
                     {
@@ -199,41 +212,97 @@ namespace TPArch.Core.Walls
                             for (int i = 0; i < points.Count; i++)
                             {
                                 Vector2 a = points[i], b = points[(i + 1) % points.Count];
-                                bool onFace = OnPolyline(line, wall.Closed, a, limit) && OnPolyline(line, wall.Closed, b, limit) && OnPolyline(line, wall.Closed, (a + b) / 2, limit);
-                                sources.Add(onFace ? face : end);
+                                bool On(IReadOnlyList<Vector2> target) =>
+                                    OnPolyline(target, wall.Closed, a, limit) && OnPolyline(target, wall.Closed, b, limit) && OnPolyline(target, wall.Closed, (a + b) / 2, limit);
+                                sources.Add(On(line) ? face : other != null && On(other) ? otherFace : end);
                             }
 
-                            entry.Loops.Add(PolygonBoolean.Oriented(new SourcedLoop(points, sources), outer: r == 0));
+                            loops.Add(PolygonBoolean.Oriented(new SourcedLoop(points, sources), outer: r == 0));
                         }
                     }
                 }
             }
 
             var result = new List<WallRegion>();
-            foreach (KeyValuePair<string, (Wall Sample, List<SourcedLoop> Loops)> shell in shells)
+            if (sample is null)
             {
-                // Chỉ lõi / cột chạm khung bao của vỏ loại trát này (nhanh hơn — dựng lại mỗi lần sửa tường).
-                (double X0, double Y0, double X1, double Y1) box = Bounds(shell.Value.Loops.SelectMany(l => l.Points), limit);
-                List<SourcedLoop> near = cutters.Where(c => Overlaps(box, Bounds(c.Points, 0))).ToList();
-                if (!PolygonBoolean.TryDifference(shell.Value.Loops, near, out List<SourcedRegion> built, tolerance))
-                {
-                    foreach (string id in owners[shell.Key])
-                    {
-                        fallback?.Add(id);
-                    }
+                return result;
+            }
 
-                    continue;
+            (double X0, double Y0, double X1, double Y1) box = Bounds(loops.SelectMany(l => l.Points), limit);
+            List<SourcedLoop> near = cutters.Where(c => Overlaps(box, Bounds(c.Points, 0))).ToList();
+            if (!PolygonBoolean.TryDifference(loops, near, out List<SourcedRegion> built, tolerance))
+            {
+                foreach (string id in owners)
+                {
+                    fallback?.Add(id);
                 }
 
-                foreach (SourcedRegion region in built)
+                return result;
+            }
+
+            foreach (SourcedLoop loop in built.SelectMany(r => new[] { r.Outer }.Concat(r.Holes)))
+            {
+                foreach (WallRegionLoop line in FinishLines(loop))
                 {
-                    var loops = new List<WallRegionLoop> { new WallRegionLoop(region.Outer.Points, region.Outer.Sources, isHole: false) };
-                    loops.AddRange(region.Holes.Select(h => new WallRegionLoop(h.Points, h.Sources, isHole: true)));
-                    result.Add(new WallRegion(FinishKeyOf(shell.Value.Sample, shell.Key), loops));
+                    result.Add(new WallRegion(FinishKeyOf(sample, MainType(line, types)), new List<WallRegionLoop> { line }));
                 }
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Nét trát của một vòng vùng trát: bỏ cạnh trùng mặt lõi / cột (đã có nét tường), phần còn lại = MỘT nét liền mỗi đoạn (vòng không chạm lõi = nét kín). Chiều nét giữ như
+        /// vòng (ngoài lớp trát ở bên phải) để đọc lại khoảng kéo mặt trát.
+        /// </summary>
+        private static IEnumerable<WallRegionLoop> FinishLines(SourcedLoop loop)
+        {
+            int n = loop.Points.Count;
+            bool[] drop = Enumerable.Range(0, n).Select(i => string.Equals(loop.Sources[i], CoreSource, StringComparison.Ordinal)).ToArray();
+            if (!drop.Any(d => d))
+            {
+                yield return new WallRegionLoop(loop.Points.ToList(), loop.Sources.ToList(), isHole: false);
+                yield break;
+            }
+
+            for (int start = 0; start < n; start++)
+            {
+                if (drop[start] || !drop[(start + n - 1) % n])
+                {
+                    continue; // không phải cạnh đầu của một đoạn liền
+                }
+
+                var points = new List<Vector2> { loop.Points[start] };
+                var sources = new List<string>();
+                for (int k = 0; k < n && !drop[(start + k) % n]; k++)
+                {
+                    points.Add(loop.Points[(start + k + 1) % n]);
+                    sources.Add(loop.Sources[(start + k) % n]);
+                }
+
+                sources.Add(string.Empty);
+                if (Polyline2.Length(points, false) > SnapTolerance * 2)
+                {
+                    yield return new WallRegionLoop(points, sources, isHole: false, open: true);
+                }
+            }
+        }
+
+        /// <summary>Loại trát chiếm nhiều chiều dài nhất của nét (→ layer trát).</summary>
+        private static string MainType(WallRegionLoop line, IReadOnlyDictionary<string, string> types)
+        {
+            var lengths = new Dictionary<string, double>(StringComparer.Ordinal);
+            for (int i = 0; i < line.EdgeCount; i++)
+            {
+                if (types.TryGetValue(line.Sources[i], out string? type))
+                {
+                    lengths.TryGetValue(type, out double sum);
+                    lengths[type] = sum + line.Points[i].DistanceTo(line.Points[(i + 1) % line.Points.Count]);
+                }
+            }
+
+            return lengths.Count > 0 ? lengths.OrderByDescending(l => l.Value).First().Key : types.Values.FirstOrDefault() ?? string.Empty;
         }
 
         private static (double X0, double Y0, double X1, double Y1) Bounds(IEnumerable<Vector2> points, double grow)

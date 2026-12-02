@@ -54,15 +54,16 @@ namespace TPArch.Module.Project.Services
             string label = BimKinds.DisplayName(kind).ToLowerInvariant();
             if (stored.Handle != reference.Handle.Value && ToolBlocks.IsCopy(tr, db, reference, o => KindOf(tr, o) == kind))
             {
-                reference.Erase(); // hai bản cùng mã sẽ chồng nhau ở ⟳
-                messages.Add($"bỏ bản sao {label} — mặt cắt / trích đoạn mới tạo bằng tool (Khung nhìn)");
+                EnvelopeStore.StripData(tr, reference); // hai bản cùng mã sẽ chồng nhau ở ⟳ → bản chép thành block thường, không xóa của người dùng (02/12)
+                messages.Add($"bản sao {label} để thành block thường — mặt cắt / trích đoạn mới tạo bằng tool (Khung nhìn)");
                 return;
             }
 
             bool tilted = IsTilted(tr, reference);
             if (tilted)
             {
-                messages.Add($"{label} luôn thẳng, tỷ lệ 1 — bỏ xoay / lật / co giãn (đổi tỷ lệ: sửa TY_LE)");
+                messages.Add($"giữ {label} bạn xoay / lật / co giãn — khung này không tự cập nhật nữa (xoay thẳng lại để cập nhật tiếp; đổi tỷ lệ: sửa TY_LE)");
+                return; // 02/12: không dựng thẳng lại hình người dùng xoay
             }
 
             DataEnvelope envelope = EnvelopeStore.Read(tr, reference)!;
@@ -200,6 +201,12 @@ namespace TPArch.Module.Project.Services
             if (ViewUpdater.HasPendingText(tr, frame))
             {
                 messages.Add("khung đi kèm có chữ sửa chưa quét — chưa vẽ lại (tab Đối tác › Quét file đang mở rồi áp)");
+                return;
+            }
+
+            if (IsTilted(tr, frame))
+            {
+                messages.Add("khung đi kèm bạn đã xoay / lật / co giãn — giữ nguyên, không vẽ lại");
                 return;
             }
 

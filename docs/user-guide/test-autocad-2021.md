@@ -1364,6 +1364,27 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1281 | Cửa cạnh tường dọc 200 → vách 100 (ảnh 3–4, cửa phải) | Không còn hở góc dưới khuôn cửa |
 | 1282 | Bấm tường xiên có cửa sổ → kéo grip / MOVE cửa sổ dọc tường | Ô cửa đi theo, tường xiên không gãy thêm |
 | 1283 | Sau 1277–1282: U / Ctrl+Z từng lệnh | Mỗi lệnh lùi một lần, nét / block đối tác trở lại |
+| 1284 | File tổng có xref đã chuẩn hóa (Tường + Cửa + Cột, bấm Xong) → Triển khai phòng → bấm vào trong một phòng của xref | Dò được phòng (không hỏi "Nền đối tác"), ra bộ: mặt bằng + mặt cắt + khung như phòng thường |
+| 1285 | Mặt bằng phòng của bộ ở 1284 | Là xref cắt theo nét đứt bao phòng: tường + hatch, cửa, cột đúng chỗ, không có nét tường vẽ chồng; dim + tên phòng như cũ |
+| 1286 | Mặt cắt của bộ ở 1284 | Tường cắt có hatch, cửa đi / cửa sổ đúng chỗ, sàn / trần / cos / ghi chú như phòng thường |
+| 1287 | Phòng có cột ở giữa cạnh tường (tường đối tác dừng hai bên cột) | Vẫn dò được phòng kín (khe cột tự khép) |
+| 1288 | Mở tab xref (Chuẩn hóa xref) → dời / xóa một vách → Xong → về file tổng → ⟳ bộ ở 1284 | Mặt bằng + mặt cắt đổi theo vách mới |
+| 1289 | File tổng có đồ nội thất trong phòng (không nằm trong xref) → triển khai | Đồ vẫn hiện trên mặt bằng phòng như phòng thường |
+| 1290 | Bấm vào hình xref trên mặt bằng triển khai | Chọn như block thường (MOVE / grip được), không lỗi; U lùi bộ triển khai một lần |
+| 1291 | Bấm nét tường → kéo một GÓC (grip đỉnh) lệch ra | Tường thành đúng hình đó (tường tự do), tường nối bên cạnh giữ nguyên; không bị trả về; U một lần về như cũ |
+| 1292 | Tường T200: kéo grip GIỮA cạnh cho dày 300 | Tường chuẩn dày 300, có kiểu mới tên đúng (vd. T300, có vữa thì cộng vữa) trong danh sách kiểu; kéo tường khác cùng dày → dùng lại kiểu đó |
+| 1293 | Tường gấp khúc / tường kín: kéo một cạnh | Chỉ đoạn đó đổi; các đoạn khác giữ |
+| 1294 | Thêm đỉnh vào cạnh tường rồi kéo (PEDIT / Ctrl trên grip) | Tường theo hình mới |
+| 1295 | Tường tự do có cửa: kéo tiếp, rồi dời cửa | Cửa vẫn cắt thân tường, vữa bám theo hình |
+| 1296 | MOVE, ROTATE, MIRROR (xóa gốc và giữ gốc) vùng tường; COPY, ARRAY; Ctrl+X rồi Ctrl+V | Tường đi theo / có tường mới thật (bấm vào hiện mini panel), cửa đi kèm; không báo "bỏ bản sao" |
+| 1297 | Bấm nét tường rồi Delete; gõ E rồi bấm nét tường; quét khung rồi Delete | Bấm: mất đúng tường đó. Quét khung: mất mọi tường của các nét nằm trong vùng chọn |
+| 1298 | EXPLODE nét tường | Tường không mất (vùng vẽ lại) |
+| 1299 | Đầu tường có vữa hai loại (trong / ngoài) | Vữa là MỘT nét liền, không còn nét chia đôi ở giữa; không vẽ lại nét lõi |
+| 1300 | Kéo cửa ra hẳn ngoài tường; kéo cửa sang tường khác; SCALE cửa | Ngoài tường: ô cửa khép, cửa thành block thường đúng chỗ đặt. Tường khác: thành cửa của tường đó. SCALE: đổi bề rộng |
+| 1301 | Cột tool: BEDIT thêm tham số Stretch (block động) → kéo tay nắm → ⟳ Cập nhật tất cả | Vẫn là block động, kích thước giữ, kiểu cột mới đúng cỡ; tường quanh cột theo |
+| 1302 | SCALE cột, SCALE dầm, SCALE sàn | Kích thước nhận theo, không bị trả về |
+| 1303 | COPY tên bản vẽ / khung mặt cắt; ROTATE khung trích đoạn | Bản chép còn nguyên (block thường); khung xoay giữ nguyên |
+| 1304 | Bấm ⟳ khi không sửa gì | Cửa, cột, vùng tường, block khác không đổi; U về một lần |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

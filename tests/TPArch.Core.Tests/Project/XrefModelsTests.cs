@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TPArch.Core.Geometry;
+using TPArch.Core.Interior;
+using TPArch.Core.Project;
+using TPArch.Core.Walls;
+using Xunit;
+
+namespace TPArch.Core.Tests.Project
+{
+    /// <summary>X5 — triển khai trên file tổng đọc xuyên xref (spec xref-normalize).</summary>
+    public class XrefModelsTests
+    {
+        private static Wall MakeWall(double x0, double y0, double x1, double y1, string level = "L1")
+        {
+            Wall wall = Wall.CreateNew();
+            wall.Path = new List<WallVertex> { new WallVertex(x0, y0), new WallVertex(x1, y1) };
+            wall.Thickness = 200;
+            wall.Justification = WallJustification.Center;
+            wall.Height = 3300;
+            wall.LevelId = level;
+            return wall;
+        }
+
+        /// <summary>Bản chèn xref: xoay 90°, đặt tại (10000, 5000).</summary>
+        private static Vector2 Insert(Vector2 p) => new Vector2(10000 - p.Y, 5000 + p.X);
+
+        [Fact]
+        public void Wall_In_Xref_Is_Placed_By_The_Xref_Insert_And_Takes_The_Remembered_Level()
+        {
+            Wall wall = MakeWall(0, 0, 4000, 0, level: "xref-level");
+            WallOpening door = WallOpening.CreateNew();
+            door.Station = 1000;
+            door.Width = 900;
+            wall.Openings.Add(door);
+
+            Wall placed = XrefModelRules.Place(wall, Insert, mirrored: false, levelId: "L1", suffix: string.Empty);
+
+            Assert.Equal(new Vector2(10000, 5000), placed.Points[0]);
+            Assert.Equal(new Vector2(10000, 9000), placed.Points[1]);
+            Assert.Equal("L1", placed.LevelId);
+            Assert.Equal(wall.Id, placed.Id);
+            Assert.Equal(1000, Assert.Single(placed.Openings).Station, 6);
+            // Dữ liệu trong xref không đổi (chỉ đọc).
+            Assert.Equal(new Vector2(4000, 0), wall.Points[1]);
+            Assert.Equal("xref-level", wall.LevelId);
+        }
+
+        [Fact]
+        public void No_Remembered_Level_Keeps_The_Xref_Level_And_Second_Insert_Gets_Distinct_Ids()
+        {
+            Wall wall = MakeWall(0, 0, 4000, 0, level: "L2");
+            WallOpening door = WallOpening.CreateNew();
+            wall.Openings.Add(door);
+
+            Wall first = XrefModelRules.Place(wall, p => p, false, string.Empty, XrefModelRules.Suffix(0, 0x2A));
+            Wall second = XrefModelRules.Place(wall, p => p + new Vector2(20000, 0), false, null, XrefModelRules.Suffix(1, 0x2A));
+
+            Assert.Equal("L2", first.LevelId);
+            Assert.Equal(wall.Id, first.Id);
+            Assert.Equal(wall.Id + "@2A", second.Id);
+            Assert.Equal(door.Id + "@2A", second.Openings[0].Id);
+        }
+
+        [Fact]
+        public void Mirrored_Xref_Keeps_The_Left_Face_On_The_Correct_Side()
+        {
+            Wall wall = MakeWall(0, 0, 4000, 0);
+            wall.Justification = WallJustification.Left;
+            List<Segment2> before = RoomRules.FaceLines(wall).ToList();
+
+            Wall placed = XrefModelRules.Place(wall, p => new Vector2(-p.X, p.Y), mirrored: true, levelId: null, suffix: null);
+
+            // Mặt tường lật theo trục Y: bộ mặt tường là ảnh gương của bộ cũ (không lệch sang phía kia của tim).
+            List<Segment2> after = RoomRules.FaceLines(placed).ToList();
+            double beforeY = before.SelectMany(s => new[] { s.Start.Y, s.End.Y }).Max();
+            double afterY = after.SelectMany(s => new[] { s.Start.Y, s.End.Y }).Max();
+            Assert.Equal(beforeY, afterY, 6);
+            Assert.Equal(-4000, after.SelectMany(s => new[] { s.Start.X, s.End.X }).Min(), 6);
+        }
+
+        [Fact]
+        public void Column_Solid_From_Xref_Is_Placed_With_Suffix()
+        {
+            var footprint = new List<Vector2> { new Vector2(0, 0), new Vector2(300, 0), new Vector2(300, 300), new Vector2(0, 300) };
+            SectionSolid column = new SectionSolid(SolidKinds.Column, footprint, 0, 3300).From(SolidKinds.Column, "c1");
+
+            SectionSolid placed = XrefModelRules.Place(column, Insert, "@7");
+
+            Assert.Equal("c1@7", placed.SourceId);
+            Assert.Equal(new Vector2(10000, 5000), placed.Footprint[0]);
+            Assert.Equal(new Vector2(9700, 5300), placed.Footprint[2]);
+            Assert.Equal(3300, placed.Top);
+        }
+
+        [Theory]
+        [InlineData(1, 1, true)]
+        [InlineData(-1, 1, true)]
+        [InlineData(1000, 1000, false)]
+        [InlineData(0.001, 0.001, false)]
+        public void Only_Unit_Scale_Inserts_Are_Read(double sx, double sy, bool readable) =>
+            Assert.Equal(readable, XrefModelRules.Readable(sx, sy));
+
+        [Fact]
+        public void Xref_Serves_A_Room_Only_With_Walls_On_The_Same_Level_Near_The_Room()
+        {
+            var walls = new List<Wall> { MakeWall(0, 0, 4000, 0, level: "L1") };
+            var min = new Vector2(-3000, -3000);
+            var max = new Vector2(7000, 6000);
+
+            Assert.True(XrefModelRules.Serves(walls, "L1", min, max));
+            Assert.False(XrefModelRules.Serves(walls, "L2", min, max)); // xref tầng khác
+            Assert.False(XrefModelRules.Serves(walls, "L1", new Vector2(50000, 50000), new Vector2(60000, 60000))); // phòng ở chỗ khác
+            Assert.True(XrefModelRules.Serves(walls, string.Empty, min, max));
+        }
+
+        [Fact]
+        public void Group_Key_Of_An_Xref_Round_Trips_And_Plain_Groups_Are_Not_Xrefs()
+        {
+            Assert.Equal("MB_T1", GroupBlockGroups.XrefName(GroupBlockGroups.Xref("MB_T1")));
+            Assert.Null(GroupBlockGroups.XrefName(GroupBlockGroups.Walls));
+            Assert.Null(GroupBlockGroups.XrefName(GroupBlockGroups.PartnerBase));
+            Assert.Null(GroupBlockGroups.XrefName(GroupBlockGroups.XrefPrefix));
+            Assert.Null(GroupBlockGroups.XrefName(null));
+        }
+    }
+}

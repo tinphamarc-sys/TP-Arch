@@ -189,6 +189,49 @@ namespace TPArch.Core.Walls
         }
 
         /// <summary>
+        /// Kiểu cho tường người dùng kéo dày / mỏng đi bằng tay (02/12 — "kéo tường 200 → 300 thì tool tự tạo loại tường mới và nhận ngầm, đặt tên đúng"): cùng lõi, vật liệu, hai lớp
+        /// trát (đảo mặt cũng được) thì dùng kiểu có sẵn; chưa có → kiểu mới mã "T&lt;dày tổng&gt;" chép vật liệu, hatch, lớp trát của chính tường, thêm vào <paramref name="types"/>.
+        /// </summary>
+        public static WallType ForEdited(List<WallType> types, Wall wall, out bool created)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            bool Same(WallFinish? a, WallFinish b) => a is null ? !b.IsApplied
+                : a.IsApplied == b.IsApplied && (!b.IsApplied || (string.Equals(a.Type, b.Type, StringComparison.Ordinal) && Math.Abs(a.Thickness - b.Thickness) <= Tolerance.Length));
+            created = false;
+            WallType? hit = types.FirstOrDefault(t => Math.Abs(t.Thickness - wall.Thickness) <= 0.5 && string.Equals(t.MaterialId, wall.MaterialId, StringComparison.Ordinal)
+                && ((Same(t.Finishes?.Left, wall.Finishes.Left) && Same(t.Finishes?.Right, wall.Finishes.Right))
+                    || (Same(t.Finishes?.Left, wall.Finishes.Right) && Same(t.Finishes?.Right, wall.Finishes.Left))));
+            if (hit != null)
+            {
+                return hit;
+            }
+
+            var type = new WallType
+            {
+                Id = Guid.NewGuid().ToString("D"),
+                MaterialId = wall.MaterialId,
+                Thickness = Math.Round(wall.Thickness, 1),
+                Hatch = wall.Hatch,
+                Finishes = CloneFinishes(wall.Finishes),
+            };
+            double total = Math.Round(TotalThickness(type), 1);
+            type.Code = NextCode(types, total);
+            type.Description = "Tường " + total.ToString("0.#", CultureInfo.InvariantCulture);
+            types.Add(type);
+            created = true;
+            return type;
+        }
+
+        /// <summary>
         /// Kiểu cho tường vùng tự do (bề dày thay đổi — <see cref="WallFree"/>): kiểu KHÔNG trát có sẵn gần bề dày trung bình nhất (không tạo kiểu lẻ cho từng tường vát); bảng kiểu
         /// trống → tạo theo bề dày làm tròn 10 mm.
         /// </summary>

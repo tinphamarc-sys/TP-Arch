@@ -956,6 +956,27 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Plan_On_The_Master_File_Inserts_The_Normalized_Xref_Clipped_And_Keeps_Furniture_Of_The_Master_File()
+        {
+            // X5 (spec xref-normalize "Triển khai trên file tổng"): tường / cửa / cột nằm trong xref → mặt bằng = bản chèn xref cắt theo đường bao; đồ nội thất ở file tổng
+            // (không nằm trong xref — câu 9) vẫn chèn lại như phòng thường.
+            RoomDeployInput input = Box();
+            input.Xrefs = new List<string> { "MB_T1", "mb_t1" };
+            var bed = new DeployFurniture { Id = "f1", Name = "Giường" };
+            bed.Footprint.AddRange(new[] { new Vector2(1000, 500), new Vector2(3000, 500), new Vector2(3000, 2500), new Vector2(1000, 2500) });
+            bed.Position = new Vector2(2000, 1500);
+            input.Furniture.Add(bed);
+
+            RoomViewDrawing plan = RoomDeployRules.Build(input, new RoomDeploy { AutoScale = false }).Views[0];
+
+            Assert.Equal(new[] { GroupBlockGroups.Xref("MB_T1") }, plan.Groups);
+            Assert.NotNull(plan.Clip);
+            Assert.All(plan.Lines.Where(l => l.Source.Kind == SolidKinds.Wall || l.Source.Kind == "opening"), l => Assert.True(l.PreviewOnly));
+            Assert.All(plan.Hatches.Where(h => h.Source.Kind == SolidKinds.Wall), h => Assert.True(h.PreviewOnly));
+            Assert.Equal("f1", Assert.Single(plan.Blocks).Source.Id);
+        }
+
+        [Fact]
         public void Partner_Plan_Inserts_Walls_And_Furniture_Blocks_Separately()
         {
             // C1a (spec deploy-components, người dùng chọn "2 block như mô hình"): block tường + cột + cửa và block đồ đạc riêng.

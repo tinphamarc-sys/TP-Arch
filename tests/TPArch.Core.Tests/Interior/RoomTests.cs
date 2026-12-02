@@ -45,6 +45,55 @@ namespace TPArch.Core.Tests.Interior
         }
 
         [Fact]
+        public void Walls_Stopping_At_A_Partner_Column_Still_Close_The_Room()
+        {
+            // X5 (02/12, file KIMTON chuẩn hóa): tường đối tác dừng ở mặt cột (cột còn là nét đối tác) → khe 400 giữa hai tường thẳng hàng; phòng vẫn phải kín.
+            List<Segment2> faces = new[]
+            {
+                WallAlong(0, 0, 1800, 0, 220), WallAlong(2200, 0, 7000, 0, 220), WallAlong(7000, 0, 7000, 4000, 220), WallAlong(7000, 4000, 0, 4000, 220),
+                WallAlong(0, 4000, 0, 0, 220),
+            }.SelectMany(RoomRules.FaceLines).ToList();
+
+            List<Vector2>? room = RoomRules.FindBoundary(faces, 220, new Vector2(2000, 2000));
+
+            Assert.NotNull(room);
+            Assert.Equal((7000 - 220) * (4000 - 220.0), Polyline2.SignedArea(room!), 0);
+        }
+
+        [Fact]
+        public void Column_Outline_Closes_A_Corner_Where_Walls_Stop_At_The_Column()
+        {
+            // Tường ngang dừng ở mặt trái cột 400 × 400 tại góc (7000, 4000), tường dọc bắt đầu dưới cột → góc chỉ kín khi có mặt cột (cột tool trong xref).
+            List<Segment2> faces = new[]
+            {
+                WallAlong(0, 0, 7000, 0, 220), WallAlong(7000, 0, 7000, 3800, 220), WallAlong(6800, 4000, 0, 4000, 220), WallAlong(0, 4000, 0, 0, 220),
+            }.SelectMany(RoomRules.FaceLines).ToList();
+            var column = new List<Vector2> { new Vector2(6800, 3800), new Vector2(7200, 3800), new Vector2(7200, 4200), new Vector2(6800, 4200) };
+
+            Assert.Null(RoomRules.FindBoundary(faces, 0, new Vector2(2000, 2000)));
+            List<Vector2>? room = RoomRules.FindBoundary(faces.Concat(Polyline2.Segments(column, true)).ToList(), 0, new Vector2(2000, 2000));
+
+            Assert.NotNull(room);
+            Assert.Contains(room!, p => p.DistanceTo(new Vector2(6800, 3800)) < 1); // góc phòng đi vòng qua mặt cột
+        }
+
+        [Fact]
+        public void Gap_Is_Not_Closed_Across_Another_Wall_Or_When_Too_Wide()
+        {
+            // Hai tường thẳng hàng hai bên một tường ngang (nút chữ thập hở): đoạn nối sẽ cắt ngang tường kia → không nối. Khe 1500 (lối đi) → không nối.
+            var a = new Segment2(new Vector2(0, 0), new Vector2(1000, 0));
+            var b = new Segment2(new Vector2(1300, 0), new Vector2(3000, 0));
+            var cross = new Segment2(new Vector2(1150, -500), new Vector2(1150, 500));
+            var far = new Segment2(new Vector2(4500, 0), new Vector2(6000, 0));
+
+            Assert.Equal(3, RoomRules.CloseGaps(new[] { a, b, cross }).Count);
+            Assert.Equal(2, RoomRules.CloseGaps(new[] { b, far }).Count);
+            Segment2 merged = Assert.Single(RoomRules.CloseGaps(new[] { a, b })); // khe 1000 → 1300 khép: một mặt liền 0 → 3000
+            Assert.Equal(0, Math.Min(merged.Start.X, merged.End.X), 6);
+            Assert.Equal(3000, Math.Max(merged.Start.X, merged.End.X), 6);
+        }
+
+        [Fact]
         public void Seed_Inside_Wall_Body_Gives_Thin_Region_Or_Outside_Null()
         {
             Assert.Null(RoomRules.FindBoundary(House(), 220, new Vector2(-1000, 2000)));

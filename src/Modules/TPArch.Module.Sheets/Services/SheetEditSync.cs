@@ -65,7 +65,7 @@ namespace TPArch.Module.Sheets.Services
             }
 
             SheetFrame frame = SheetStorage.Sheets.Unwrap(envelope);
-            string blockName = ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Name;
+            string blockName = ((BlockTableRecord)tr.GetObject(TPArch.Cad.AutoCAD.Interop.ToolBlocks.DefinitionOf(reference), OpenMode.ForRead)).Name;
             double scale = SheetObjects.ScaleFromInsert(blockName, frame.Scale, reference.ScaleFactors.X);
             return scale > 0 && Math.Abs(scale - frame.Scale) > 1e-6 ? (frame.Id, frame.Paper, frame.Landscape, scale) : ((string, string, bool, double)?)null;
         }

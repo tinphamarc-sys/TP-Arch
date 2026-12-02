@@ -86,7 +86,7 @@ namespace TPArch.Module.Interior.Services
             Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // dòng tên / diện tích người dùng đã kéo grip → giữ (AGENTS.md mục 29)
             ObjectId blockId = EnsureBlock(room.LevelId);
             ObjectId oldId = reference.BlockTableRecord;
-            if (oldId != blockId)
+            if (ToolBlocks.DefinitionOf(reference) != blockId) // người dùng đổi block tag thành block động → giữ (02/12)
             {
                 reference.BlockTableRecord = blockId;
                 ToolBlocks.PurgeUnused(_tr, oldId, InteriorObjects.RoomPrefix);
@@ -163,7 +163,7 @@ namespace TPArch.Module.Interior.Services
 
                 values[LevelMarkTemplates.CosTag] = RoomLevelMarkRules.CosText(AttributeText(mark, LevelMarkTemplates.CosTag), last, autoCos);
                 Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, mark);
-                if (mark.BlockTableRecord != blockId)
+                if (ToolBlocks.DefinitionOf(mark) != blockId)
                 {
                     mark.BlockTableRecord = blockId;
                 }
@@ -299,7 +299,7 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Ẩn / hiện thật trên bản chèn → cờ của phòng (chỉ block tag có tên TPA_PHONG_…; tag *U rất cũ bỏ qua).</summary>
         public static void AdoptVisibility(Transaction tr, BlockReference reference, Room room)
         {
-            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            var block = (BlockTableRecord)tr.GetObject(TPArch.Cad.AutoCAD.Interop.ToolBlocks.DefinitionOf(reference), OpenMode.ForRead);
             if (!TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix) || reference.AttributeCollection.Count == 0)
             {
                 return;
@@ -339,7 +339,7 @@ namespace TPArch.Module.Interior.Services
             var lines = new List<Segment2>();
             double extend = 0;
             // Tường nét rời (nét tim, ADR-0021) + block tường cũ — phép dời / xoay đã gộp vào đường vẽ khi đọc.
-            foreach ((ObjectId _, Wall wall) in TPArch.Cad.AutoCAD.Walls.WallEntities.InSpace(tr, db.CurrentSpaceId))
+            foreach (Wall wall in SpaceWalls(tr, db))
             {
                 if (wall.LevelId.Length > 0 && levelId.Length > 0 && wall.LevelId != levelId)
                 {
@@ -350,6 +350,18 @@ namespace TPArch.Module.Interior.Services
                 extend = Math.Max(extend, wall.Thickness);
             }
 
+            // X5: tường chuẩn hóa từ mặt bằng đối tác (trong xref) DỪNG ở mặt cột → mặt cột tool của xref cũng là biên phòng.
+            if (db.CurrentSpaceId == SymbolUtilityServices.GetBlockModelSpaceId(db))
+            {
+                foreach (XrefModel xref in XrefModels.Read(tr, db).Where(x => x.OnLevel(levelId)))
+                {
+                    foreach (IReadOnlyList<Vector2> column in xref.ColumnOutlines)
+                    {
+                        lines.AddRange(Polyline2.Segments(column, true));
+                    }
+                }
+            }
+
             return (lines, extend);
         }
 
@@ -357,12 +369,18 @@ namespace TPArch.Module.Interior.Services
         public static List<Wall> AllWalls(Transaction tr, Database db)
         {
             var result = new List<Wall>();
-            foreach ((ObjectId _, Wall wall) in TPArch.Cad.AutoCAD.Walls.WallEntities.InSpace(tr, db.CurrentSpaceId))
-            {
-                result.Add(wall); // nét tim mới + block cũ (ADR-0021)
-            }
-
+            result.AddRange(SpaceWalls(tr, db)); // nét tim mới + block cũ (ADR-0021) + tường trong xref (X5)
             return result;
+        }
+
+        /// <summary>
+        /// Tường của không gian đang vẽ + (đang ở Model) tường trong các xref đã chuẩn hóa — toạ độ file tổng, tầng theo xref (X5: đặt phòng / triển khai phòng trên file tổng
+        /// dò phòng từ tường trong xref).
+        /// </summary>
+        private static IEnumerable<Wall> SpaceWalls(Transaction tr, Database db)
+        {
+            IEnumerable<Wall> own = TPArch.Cad.AutoCAD.Walls.WallEntities.InSpace(tr, db.CurrentSpaceId).Select(w => w.Wall);
+            return db.CurrentSpaceId == SymbolUtilityServices.GetBlockModelSpaceId(db) ? own.Concat(XrefModels.Walls(tr, db)) : own;
         }
 
         internal static Vector2 Apply(Vector2 p, Matrix3d transform)
@@ -481,7 +499,7 @@ namespace TPArch.Module.Interior.Services
 
             // Tag mới (I6): block TPA_PHONG_… đặt tại điểm tag → biến đổi tính từ tư thế lúc vẽ (dời tới điểm tag). Tag cũ: block *U tại gốc.
             Matrix3d transform = reference.BlockTransform;
-            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            var block = (BlockTableRecord)tr.GetObject(TPArch.Cad.AutoCAD.Interop.ToolBlocks.DefinitionOf(reference), OpenMode.ForRead);
             if (TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix))
             {
                 transform = transform * Matrix3d.Displacement(new Vector3d(-room.LabelX, -room.LabelY, 0));

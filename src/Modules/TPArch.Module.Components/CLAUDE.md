@@ -101,3 +101,5 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I5".
   KHÔNG dùng `settings.DrawingScale` / `SettingsRules.TextHeight(settings)` cho đối tượng thuộc tầng (bảng thống kê không thuộc tầng thì vẫn được). Hình tạm lúc vẽ mới
   = tầng đang vẽ. Bộ "theo tỷ lệ tầng" của module (`ILevelScaleFollower`) đăng ký ở Initialize.
 - Cấu kiện: `ComponentLevelScaleFollower` (cột / dầm `RetrimAll(null, level)` / sàn; cột dời chưa đồng bộ `HasUnsyncedMove` → bỏ qua), chữ jig `ComponentsRuntime.Working(settings)`.
+- Sửa tự do (02/12): `Services/ComponentShapes` đọc hình thật trong block (block động, BEDIT, SCALE) → `ColumnReader` nhận kích thước, bỏ kiểu; `ColumnRenderer.TakeType` tự tìm / tạo kiểu; `IsUserBlock` → giữ block
+  người dùng. Dầm / sàn block động: dữ liệu ghi theo toạ độ block (bộ đọc nhân lại biến đổi — đừng ghi số đã nhân).

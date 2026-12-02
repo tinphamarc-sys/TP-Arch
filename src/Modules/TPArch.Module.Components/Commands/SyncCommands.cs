@@ -34,6 +34,11 @@ namespace TPArch.Module.Components.Commands
             {
                 Database db = doc.Database;
                 List<string> messages = db.Run(tr => ComponentEditSync.Sync(tr, db, settings, scope));
+                if (ComponentEditSync.TypesChanged)
+                {
+                    ComponentsRuntime.ColumnTypes?.Refresh();
+                }
+
                 foreach (string message in messages.Distinct())
                 {
                     ed.WriteMessage("\nTP-Arch: " + message.TrimEnd('.') + ".");

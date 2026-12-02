@@ -244,6 +244,30 @@ Người dùng: "Xem và sửa hoàn toàn hết các lỗi chuẩn hóa trên �
 - AI thử AutoCAD 2021 trên bản chép file gốc: Tường 68 + 3 vùng tự do, Cửa đặt đủ 21 / 21 block (trước 17, có 4 cửa sổ xiên bỏ sót), góc tường kín, tường xiên liền một dải qua chỗ
   vách cửa D4 chạm. Cửa đã chuẩn hóa trước bản này: chạy lại trên file gốc (sổ mẫu cũ giữ mẫu lệch).
 
+## Ghi chú X5 — triển khai trên file tổng đọc xuyên xref (02/12, người dùng: "làm tiếp kế hoạch")
+
+Theo đúng "AI đề xuất" mục Triển khai trên file tổng (đã duyệt cùng spec) — không hỏi thêm. Đi qua ĐƯỜNG CŨ của triển khai phòng, chỉ thêm phần đọc xref:
+
+- **Đọc cấu kiện trong xref** (Cad `Interop/XrefModels`, Core `XrefModelRules`): mọi bản chèn xref đã tải ở Model của file tổng → mở database xref CHỈ ĐỌC, lấy tường (nét tim + block
+  cũ + block nhóm), cột / dầm / sàn → đổi toạ độ theo bản chèn (điểm đặt, xoay, lật; tỷ lệ phải = 1 — khác thì bỏ qua), tầng = tầng đã nhớ của xref (NOD `TPA_XREF_NORMALIZE`,
+  câu 7; chưa nhớ → giữ tầng ghi trong xref). Cùng một xref chèn hai lần → mã cấu kiện bản sau thêm hậu tố. Đọc một lần mỗi giao dịch. Mọi bộ đọc mô hình dùng chung:
+  dò phòng (Đặt phòng / Triển khai phòng bấm điểm), triển khai phòng (tường quanh phòng, ô cửa, khối cắt), mặt cắt / mặt đứng công trình, mô hình 3D.
+- **Mặt bằng phòng = bản chèn xref cắt theo đường bao** (nhóm `XREF:<tên>`, như block nhóm B4 / nền đối tác): nét tường / cửa / cột của tool chỉ để xem trước, hình thật là
+  xref (xref đổi → hình đổi). Đồ nội thất của FILE TỔNG vẫn chèn như phòng thường (không nằm trong xref — câu 9). Bản chèn xref được bọc trong block tool `<mã>_TK_XREF_<tên xref>`
+  (gốc 0,0, bên trong là bản chèn xref đúng chỗ) rồi XCLIP như block nhóm. (Đính chính 02/12: lỗi InvalidInput lúc thử là do HAI ĐỈNH TRÙNG liền kề của đường bao — đã bỏ đỉnh trùng; chưa thử XCLIP thẳng lên bản chèn xref không bọc.)
+- **Mặt cắt phòng** dựng từ dữ liệu tường / cửa / cột trong xref (vẽ nét như phòng thường): tường cắt có hatch, cửa, sàn, trần, dim, cos, ghi chú.
+- **Dò phòng**: tường chuẩn hóa từ nét đối tác DỪNG ở mặt cột (cột còn là nét đối tác, hoặc cột tool X4) → (a) mặt cột tool trong xref là biên phòng; (b) khe ≤ 1200 giữa hai mặt
+  tường THẲNG HÀNG quay đầu vào nhau, đoạn nối không cắt ngang mặt tường khác → tự khép (Core `RoomRules.CloseGaps`, như "khe tự khép" của nền đối tác — áp cho mọi lần dò
+  phòng; cửa của tool nằm trong tường nên không ảnh hưởng). Phòng có biên là hộp kỹ thuật / cột đối tác CHƯA chuẩn hóa → vẫn báo "không thấy vùng kín" (chạy Chuẩn hóa → Cột,
+  hoặc gõ C chọn polyline kín).
+- **Bấm bản chèn xref trên hình triển khai** → giữ chọn như block thường (không chọn xuyên vào cấu kiện trong xref; sửa cấu kiện qua tab xref — "Giới hạn báo trước").
+- Sửa kèm (gặp khi thử): đường bao cắt có hai đỉnh trùng liền kề (góc bo gặp góc lõm — phòng có hốc cột) → `SpatialFilter.Definition` báo InvalidInput, mặt bằng mất bản chèn
+  (cả block nhóm B4) → bỏ đỉnh trùng trước khi cắt.
+- AI thử AutoCAD 2021 (bản chép ABC_HOUSE + bản KIMTON đã chuẩn hóa tường / cửa / cột, gắn xref lệch (100000, 50000) xoay 30°): bấm vào phòng trong xref → dò được phòng, bộ
+  P1 = mặt bằng (xref cắt theo đường bao, dim, tag) + 4 mặt cắt (tường cắt hatch, cửa, sàn, trần) + 1 mặt bằng kịch bản, 6 khung, 1:25; ⟳ (đồng bộ) giữ nguyên 251 đối tượng.
+  CHƯA: phòng có biên là phần đối tác chưa chuẩn hóa (hộp kỹ thuật), mặt bằng phòng xoay theo bản chèn xref khi phòng nằm ngoài lưới của file tổng (như phòng tool ngoài lưới),
+  mini panel cấu kiện trên hình triển khai mở tab xref.
+
 ## Giới hạn báo trước
 
 - Đồ đạc, chữ, dim, hatch trang trí của đối tác giữ nguyên trong xref (không chuẩn hóa).
@@ -259,7 +283,7 @@ Người dùng: "Xem và sửa hoàn toàn hết các lỗi chuẩn hóa trên �
 | X2 | **Tường**: pick nhiều layer → dò cặp nét → hình tạm → tường tool kín (kiểu `T<dày>` tự tạo, hatch chuẩn, hình đặc biệt bám nét, số lẻ giữ) → xóa nét gốc đã nhận | Mặt bằng xref có tường chuẩn, bấm tường ra mini panel |
 | X3 ✅ code | **Cửa**: pick block mẫu → kiểu cửa theo sổ mã file tổng (D1, D2… theo cỡ), hỏi loại / cao / bậu mỗi mẫu → lỗ mở trên tường + mẫu mặt bằng từ block | Cửa đúng chỗ / bản lề / mã, thống kê không trùng mã |
 | X4 ✅ code | **Cột + trục**: cột tool từ hình kín; trục + bóng → lưới chung dự án + lưới tool trong xref | Cột có hatch, lưới đúng tên trục |
-| X5 | **Triển khai trên file tổng đọc xuyên xref**: dò phòng từ tường trong xref, mặt bằng phòng = xref cắt vùng, mặt cắt có tường / cửa / cột / dầm theo trục | Bấm triển khai → ra bộ bản vẽ (mặt bằng + mặt cắt) không mất tường |
+| X5 ✅ code | **Triển khai trên file tổng đọc xuyên xref**: dò phòng từ tường trong xref, mặt bằng phòng = xref cắt vùng, mặt cắt có tường / cửa / cột / dầm theo trục | Bấm triển khai → ra bộ bản vẽ (mặt bằng + mặt cắt) không mất tường |
 | X6 | **Chuẩn hóa lại 1 chạm** bản mới của đối tác (nhớ cách chọn, chỉ hỏi cái mới); xref tầng thứ hai dùng chung mã cửa + lưới | Thay xref bằng bản mới → bấm một lần |
 
 Rủi ro lớn nhất (làm thử TRƯỚC khi code nhiều): **X2 — dò tường kín từ nét rời** trên file mẫu thật của người dùng (cặp nét không song song, tường gặp cột, tường cong, đoạn hở

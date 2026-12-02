@@ -68,9 +68,25 @@ namespace TPArch.Module.Components.Services
             }
 
             string code = TypeCode(slab);
+            if (reference.IsDynamicBlock)
+            {
+                // Người dùng tự đổi block sàn thành block động → giữ block, chỉ ghi dữ liệu (02/12).
+                ComponentBlocks.SetAttributes(_tr, reference, ComponentObjects.SlabValues(slab, code));
+
+                // Bản chèn giữ nguyên biến đổi → dữ liệu ghi theo toạ độ block (bộ đọc nhân lại biến đổi, không cộng dồn).
+                Slab local = JsonCodec.Deserialize<Slab>(JsonCodec.Serialize(slab));
+                Matrix3d inverse = reference.BlockTransform.Inverse();
+                local.Boundary = Transform(slab.Points, inverse).Select(p => new SlabVertex(p.X, p.Y)).ToList();
+                local.Label = Transform(new[] { slab.Label }, inverse)[0];
+                EnvelopeStore.Write(_tr, reference, SlabStorage.Serializer.Wrap(local));
+                Fingerprints.Stamp(_tr, reference, slab.Id, BimKinds.Slab);
+                return;
+            }
+
             ObjectId blockId = ComponentBlocks.Prepare(_tr, _db, reference, ComponentObjects.BlockName(ComponentObjects.SlabPrefix, code, slab.Id),
                 ComponentObjects.SlabPrefix, BlockComment);
             Fill(blockId, slab);
+            ComponentShapes.Forget(_tr, blockId);
             ComponentBlocks.AddAttributeDefinitions(_tr, _db, blockId, ComponentAttributeTags.Slab, slab.Label.ToPoint3d());
             reference.Normal = Vector3d.ZAxis;
             reference.Position = Point3d.Origin;
@@ -250,6 +266,13 @@ namespace TPArch.Module.Components.Services
                 return null;
             }
 
+            // Biên sàn người dùng sửa thẳng trong block (BEDIT / REFEDIT) → theo hình đó (02/12).
+            List<Vector2> drawn = ComponentShapes.Read(tr, reference.BlockTableRecord).Outline;
+            if (!reference.IsDynamicBlock && drawn.Count >= 3 && !SameShape(drawn, slab.Points))
+            {
+                slab.Boundary = (Polyline2.SignedArea(drawn) < 0 ? Enumerable.Reverse(drawn) : drawn).Select(p => new SlabVertex(p.X, p.Y)).ToList();
+            }
+
             Matrix3d transform = reference.BlockTransform;
             if (!transform.IsEqualTo(Matrix3d.Identity))
             {
@@ -265,6 +288,11 @@ namespace TPArch.Module.Components.Services
 
             return slab;
         }
+
+        /// <summary>Cùng hình: diện tích bằng nhau và mọi đỉnh của hình này nằm trên biên hình kia (cung chia dây cung khác nhau vẫn bằng).</summary>
+        private static bool SameShape(IReadOnlyList<Vector2> a, IReadOnlyList<Vector2> b) =>
+            Math.Abs(Math.Abs(Polyline2.SignedArea(a)) - Math.Abs(Polyline2.SignedArea(b))) <= Math.Max(1000, Math.Abs(Polyline2.SignedArea(b)) * 1e-4)
+            && a.All(p => Polyline2.Segments(b, true).Any(s => s.DistanceTo(p) <= 2));
 
         public static SlabItem? TryRead(Transaction tr, ObjectId id)
         {

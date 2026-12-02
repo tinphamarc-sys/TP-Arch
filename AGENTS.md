@@ -165,6 +165,9 @@ bên trái, thứ tự icon = thứ tự quy trình (spec `docs/specs/ui/README.
      lệch khung"): đổi khổ / tỷ lệ một khung → các hình / khung khác giữ nguyên khổ, tỷ lệ, chỗ (`RoomDeploy.KeepOtherSheets`; hình đã vẽ được ghim chỗ). NGOẠI LỆ (người dùng
      chốt 27/11): khung của MỘT bộ triển khai là một hàng — đổi khổ / tỷ lệ một khung → cả hàng xếp lại thẳng đáy, cách đều "Khoảng cách khung", kể cả khung đã dời, hình đi theo
      khung (`SheetsCommands.Arrange`, Core `SheetRules.ArrangeRow`); quét chọn nhiều khung → mini panel nút Sắp xếp (spec room-deploy "Sắp xếp khung tên thẳng hàng");
+   - **Tự do tuyệt đối** (người dùng chốt 02/12: "các đối tượng do tool vẽ ra người dùng có thể điều chỉnh tự do tuỳ ý … tool không được chặn, tự động undo"): MOVE / ROTATE / MIRROR / SCALE / COPY / STRETCH / grip /
+     BEDIT / xóa — tool NHẬN LẠI đúng đối tượng vừa đổi (hình chuẩn → tự tạo kiểu + tên, hình xô lệch → thông tin tự do, không cần tên); không nhận được → GIỮ nguyên hình / chữ, báo ngắn — không trả về như cũ,
+     không xóa bản chép. ⟳ chỉ đụng đối tượng đổi; block người dùng sửa (kể cả thành block động) không bị thay (mẫu: `WallRegionFree`, `WallRenderer.HandEdited` / `KeepDoor`, `ComponentShapes`);
    - không dùng khóa layer / khóa vị trí / tự hoàn tác (UNDO, đặt lại toạ độ trong sự kiện) để "bảo vệ" hình của tool. Chỗ dữ liệu tool lệch hình người dùng sửa → đọc lại
      sửa đó (ADR-0011) hoặc báo, không ghi đè im lặng;
    - mỗi tính năng mới vẽ hình phải có ca thử: MOVE / grip / Properties đối tượng của nó rồi ⟳, đồng bộ sau lệnh, đổi tỷ lệ — phải còn nguyên chỗ người dùng sửa.

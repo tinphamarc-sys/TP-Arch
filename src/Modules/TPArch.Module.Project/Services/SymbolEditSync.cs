@@ -82,7 +82,7 @@ namespace TPArch.Module.Project.Services
                     Report(messages, result, "ký hiệu cos", edits.Count > 0);
                     if (!result.Ok)
                     {
-                        mark = ViewReader.TryReadMark(tr, reference) ?? mark; // về như cũ
+                        continue; // chữ không đọc được → giữ chữ người dùng gõ, không vẽ đè (02/12)
                     }
 
                     renderer.UpdateMark(reference, mark);
@@ -91,8 +91,8 @@ namespace TPArch.Module.Project.Services
                 {
                     if (stored.Handle != reference.Handle.Value && ToolBlocks.IsCopy(tr, db, reference, o => ViewReader.TryReadPlan(tr, o) != null))
                     {
-                        reference.Erase(); // hai khung cùng mã sẽ chồng nhau ở ⟳
-                        messages.Add("bỏ bản sao tên bản vẽ — khung mặt bằng mới tạo bằng tool (Khung nhìn › Mặt bằng tầng)");
+                        EnvelopeStore.StripData(tr, reference); // hai khung cùng mã sẽ chồng nhau ở ⟳ → bản chép thành block thường, không xóa của người dùng (02/12)
+                        messages.Add("bản sao tên bản vẽ để thành block thường — khung mặt bằng mới tạo bằng tool (Khung nhìn › Mặt bằng tầng)");
                         continue;
                     }
 
@@ -101,9 +101,10 @@ namespace TPArch.Module.Project.Services
                     Report(messages, result, "tên bản vẽ", edits.Count > 0);
                     if (!result.Ok)
                     {
-                        view = ViewReader.TryReadPlan(tr, reference) ?? view;
+                        continue; // giữ chữ người dùng gõ
                     }
-                    else if (GridSync.AdoptPlanScale(tr, db, project, settings, view, scaleBefore))
+
+                    if (GridSync.AdoptPlanScale(tr, db, project, settings, view, scaleBefore))
                     {
                         scaledLevels.Add(view.LevelId); // sửa TY_LE = đổi tỷ lệ tầng (B6c)
                         messages.Add($"tỷ lệ tầng → 1:{view.Scale.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
@@ -149,7 +150,7 @@ namespace TPArch.Module.Project.Services
         {
             if (!result.Ok)
             {
-                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
+                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — giữ chữ bạn gõ, chưa áp"));
             }
             else if (edited)
             {

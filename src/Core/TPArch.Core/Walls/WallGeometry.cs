@@ -33,7 +33,14 @@ namespace TPArch.Core.Walls
 
             if (wall.IsFree)
             {
-                return WallFree.Shape(wall); // tường vùng tự do: hình = đường bao (không nối góc, không trát)
+                WallShape free = WallFree.Shape(wall); // tường vùng tự do: hình = đường bao (không nối góc)
+                if (wall.Openings.Count > 0)
+                {
+                    var freeLayout = new WallLayout(wall);
+                    AddOpenings(free, freeLayout, wall.Openings.OrderBy(o => o.Start), symbolOf, jambCoats: false);
+                }
+
+                return free;
             }
 
             var layout = new WallLayout(wall);
@@ -142,6 +149,16 @@ namespace TPArch.Core.Walls
             AddCaps(shape, layout);
             AddFinishRegions(shape, layout, openings);
 
+            AddOpenings(shape, layout, openings, symbolOf, jambCoats: true);
+            return shape;
+        }
+
+        /// <summary>Má cửa, vữa bọc má và ký hiệu từng ô cửa.</summary>
+        private static void AddOpenings(WallShape shape, WallLayout layout, IEnumerable<WallOpening> openings, Func<string, string>? symbolOf, bool jambCoats)
+        {
+            WallPathFrame frame = layout.Frame;
+            double leftOffset = layout.LeftFace;
+            double rightOffset = -layout.RightFace;
             foreach (WallOpening opening in openings)
             {
                 frame.Locate(opening.Station, out int segment, out double center);
@@ -150,7 +167,7 @@ namespace TPArch.Core.Walls
                 double jc = layout.JambCoat(opening);
                 shape.Jambs.Add(Jamb(frame, segment, t0 - jc, leftOffset, -rightOffset));
                 shape.Jambs.Add(Jamb(frame, segment, t1 + jc, leftOffset, -rightOffset));
-                if (jc > Tolerance.Length)
+                if (jambCoats && jc > Tolerance.Length)
                 {
                     AddJambCoat(shape, layout, frame, segment, t0, -jc);
                     AddJambCoat(shape, layout, frame, segment, t1, jc);
@@ -162,8 +179,6 @@ namespace TPArch.Core.Walls
                     shape.Symbols.Add(Symbol(frame, segment, t0, t1, leftOffset, -rightOffset, opening, symbol));
                 }
             }
-
-            return shape;
         }
 
         /// <summary>

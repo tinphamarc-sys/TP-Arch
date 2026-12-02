@@ -59,6 +59,9 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Tường block cũ đã chuyển sang nét tim trong lệnh này: handle cũ → handle nét tim (lệnh / phiên sửa đổi theo).</summary>
         public Dictionary<long, long> Replaced { get; } = new Dictionary<long, long>();
 
+        /// <summary>Vẽ đè cả hình người dùng đã sửa (chỉ khi người dùng chủ động chọn: tab Thay đổi › Áp "vẽ lại vùng theo tường").</summary>
+        public bool OverwriteEdits { get; set; }
+
         /// <summary>Handle hiện tại của tường (đã chuyển → nét tim mới).</summary>
         public long Current(long handle) => Replaced.TryGetValue(handle, out long fresh) ? fresh : handle;
 
@@ -133,11 +136,25 @@ namespace TPArch.Module.Walls.Services
             WallShape shape = Compute(wall, polyline.OwnerId);
             SetGeometry(polyline, shape.Axis, wall.Closed);
             polyline.LayerId = CenterLayer();
-            EraseOpenings(polyline.Handle.Value, wall);
-            RenderOpenings(polyline.OwnerId, polyline.Handle.Value, wall, shape);
+            Dictionary<string, BlockReference> doors = TakeOpenings(polyline.Handle.Value, wall);
+            RenderOpenings(polyline.OwnerId, polyline.Handle.Value, wall, shape, doors);
+            EraseDoors(doors.Values);
             WriteCarrier(polyline, wall, shape);
             polyline.RecordGraphicsModified(true);
             return polyline.ObjectId;
+        }
+
+        /// <summary>Tường vừa bị xóa (mã tường → dữ liệu) — Ctrl+X rồi Ctrl+V dán lại thành tường. Nhớ trong phiên AutoCAD, có giới hạn.</summary>
+        public static readonly Dictionary<string, Wall> Gone = new Dictionary<string, Wall>(StringComparer.Ordinal);
+
+        public static void Remember(Wall wall)
+        {
+            if (Gone.Count > 500)
+            {
+                Gone.Clear();
+            }
+
+            Gone[wall.Id] = WallStorage.Clone(wall);
         }
 
         /// <summary>Xóa tường (nét tim / block cũ mở ForWrite) + block cửa của nó; vùng gộp dựng lại ở <see cref="FlushRegions"/>.</summary>
@@ -147,6 +164,7 @@ namespace TPArch.Module.Walls.Services
             {
                 if (WallEntities.TryRead(_tr, carrier, out Wall wall))
                 {
+                    Remember(wall);
                     EraseOpenings(carrier.Handle.Value, wall);
                     WallChanged(carrier.OwnerId, wall.LevelId);
                 }
@@ -198,8 +216,8 @@ namespace TPArch.Module.Walls.Services
                 foreach (((ObjectId, string) key, string reason) in _keptReasons)
                 {
                     Warnings.Add(_changed.Contains(key)
-                        ? $"{reason} — tầng này vừa phải vẽ lại nên vùng đã về theo tường."
-                        : $"{reason} — giữ hình đã sửa tới lần tường tầng này được vẽ lại.");
+                        ? $"{reason} — giữ hình bạn sửa (trừ chỗ tường vừa đổi trong cùng lệnh)."
+                        : $"{reason} — giữ hình bạn sửa.");
                 }
 
                 _keptReasons.Clear();
@@ -378,6 +396,24 @@ namespace TPArch.Module.Walls.Services
             return shape;
         }
 
+        /// <summary>
+        /// Hình tường đúng như đang vẽ: nối góc, dừng ở mặt cột, dừng ở mặt tường tự do <paramref name="free"/> cùng tầng (<see cref="WallFreeCut"/>).
+        /// </summary>
+        public WallShape Shape(Wall wall, ObjectId spaceId, IEnumerable<Wall> free)
+        {
+            WallShape shape = Compute(wall, spaceId);
+            if (!wall.IsFree)
+            {
+                WallFreeCut.Apply(shape, free.Where(f => f.IsFree && f.Id != wall.Id).Select(f => (IReadOnlyList<Vector2>)WallFree.Points(f)));
+            }
+
+            return shape;
+        }
+
+        /// <summary>Mặt bằng cột cùng tầng (cắt nét trát).</summary>
+        public IEnumerable<IReadOnlyList<Vector2>> ColumnOutlines(ObjectId spaceId, string level) =>
+            ColumnsIn(spaceId).Where(c => WallColumnCut.SameLevel(level, c.LevelId)).Select(c => c.Outline);
+
         private IReadOnlyList<ColumnCutter> ColumnsIn(ObjectId spaceId)
         {
             if (!_columns.TryGetValue(spaceId, out IReadOnlyList<ColumnCutter>? columns))
@@ -464,6 +500,7 @@ namespace TPArch.Module.Walls.Services
             var pieces = new List<WallRegionPiece>();
             var sample = new Dictionary<string, Wall>(StringComparer.Ordinal);
             var computed = new List<(Wall Wall, WallShape Shape)>();
+            List<IReadOnlyList<Vector2>> freeOutlines = walls.Where(w => w.Wall.IsFree).Select(w => (IReadOnlyList<Vector2>)WallFree.Points(w.Wall)).ToList();
             foreach ((ObjectId carrierId, Wall wall) in walls)
             {
                 WallShape shape;
@@ -475,6 +512,11 @@ namespace TPArch.Module.Walls.Services
                 {
                     Warnings.Add($"Tường {wall.Name}: {ex.Message}");
                     continue;
+                }
+
+                if (!wall.IsFree && freeOutlines.Count > 0)
+                {
+                    WallFreeCut.Apply(shape, freeOutlines); // dừng ở mặt tường tự do (không nối góc)
                 }
 
                 WallRegionPiece piece = WallRegions.PieceOf(wall, shape);
@@ -491,7 +533,7 @@ namespace TPArch.Module.Walls.Services
                 }
             }
 
-            // Lớp trát = vùng kín không hatch (W5b, người dùng chốt 11/11): vỏ trát − lõi − cột; vẽ TRƯỚC lõi để nét lõi nằm trên chỗ trùng.
+            // Lớp trát = một nét liền theo mặt ngoài vữa (người dùng 02/12): vỏ trát − lõi − cột, bỏ cạnh trùng lõi.
             IEnumerable<IReadOnlyList<Vector2>> columns = ColumnsIn(spaceId).Where(c => WallColumnCut.SameLevel(level, c.LevelId)).Select(c => c.Outline);
             var fallback = new HashSet<string>(StringComparer.Ordinal);
             List<WallRegion> finishes = WallRegions.BuildFinishes(computed, columns, fallback);
@@ -669,7 +711,8 @@ namespace TPArch.Module.Walls.Services
                 }
 
                 WallRegionData? data = WallEntities.ReadRegion(_tr, _tr.GetObject(outerId, OpenMode.ForRead));
-                if (data is null || !string.Equals(JsonCodec.Serialize(data), json, StringComparison.Ordinal) || !SameLoops(group, region, layerId) || !SameHatch(group, hatch))
+                if (data is null || !string.Equals(JsonCodec.Serialize(data), json, StringComparison.Ordinal)
+                    || !(HandEdited(group, data) || (SameLoops(group, region, layerId) && SameHatch(group, hatch))))
                 {
                     continue;
                 }
@@ -682,17 +725,51 @@ namespace TPArch.Module.Walls.Services
             return false;
         }
 
+        /// <summary>
+        /// Người dùng đã sửa hình nét này (khác lúc tool vẽ) mà tường của nó không đổi → GIỮ hình người dùng, không vẽ đè (02/12: "không được tự động undo của người dùng"; chỉ vẽ lại khi
+        /// chính tường đó đổi).
+        /// </summary>
+        private bool HandEdited(OldRegion group, WallRegionData data)
+        {
+            if (OverwriteEdits)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < data.Loops.Count; index++)
+            {
+                if (!group.Loops.TryGetValue(index, out ObjectId id) || !(_tr.GetObject(id, OpenMode.ForRead) is Polyline polyline))
+                {
+                    return false;
+                }
+
+                var vertices = new List<BulgePoint>();
+                for (int i = 0; i < polyline.NumberOfVertices; i++)
+                {
+                    Point3d point = polyline.GetPoint3dAt(i);
+                    vertices.Add(new BulgePoint(new Vector2(point.X, point.Y), polyline.GetBulgeAt(i)));
+                }
+
+                if (!WallRegionEdits.InterpretDrawn(data.Loops[index].ToLoop(), vertices).Unchanged)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private bool SameLoops(OldRegion group, WallRegion region, ObjectId layerId)
         {
             for (int index = 0; index < region.Loops.Count; index++)
             {
                 if (!group.Loops.TryGetValue(index, out ObjectId id) || !(_tr.GetObject(id, OpenMode.ForRead) is Polyline polyline) || polyline.LayerId != layerId
-                    || !polyline.Closed)
+                    || polyline.Closed == region.Loops[index].Open)
                 {
                     return false;
                 }
 
-                using (Polyline fresh = EntityFactory.CreateArcPolyline(region.Loops[index].Points, true))
+                using (Polyline fresh = EntityFactory.CreateArcPolyline(region.Loops[index].Points, !region.Loops[index].Open))
                 {
                     if (fresh.NumberOfVertices != polyline.NumberOfVertices)
                     {
@@ -744,7 +821,7 @@ namespace TPArch.Module.Walls.Services
             for (int index = 0; index < region.Loops.Count; index++)
             {
                 WallRegionLoop loop = region.Loops[index];
-                Polyline polyline = EntityFactory.CreateArcPolyline(loop.Points, true);
+                Polyline polyline = EntityFactory.CreateArcPolyline(loop.Points, !loop.Open); // nét trát một mặt = nét hở (02/12)
                 polyline.SetDatabaseDefaults(_db);
                 polyline.LayerId = layerId;
                 loopIds.Add(_tr.AppendTo(space, polyline));
@@ -859,8 +936,25 @@ namespace TPArch.Module.Walls.Services
         /// Xóa các block cửa lần vẽ trước của tường này: chỉ đối tượng còn mang dữ liệu cửa ghi đúng handle tường này (bản COPY của tường
         /// có handle khác → không đụng cửa của tường gốc).
         /// </summary>
-        private void EraseOpenings(long owner, Wall wall)
+        private void EraseOpenings(long owner, Wall wall) => EraseDoors(TakeOpenings(owner, wall).Values);
+
+        private static void EraseDoors(IEnumerable<BlockReference> doors)
         {
+            foreach (BlockReference door in doors.Where(d => !d.IsErased))
+            {
+                Writable(door).Erase();
+            }
+        }
+
+        /// <summary>Mở ghi cả khi layer bị khóa.</summary>
+        private static BlockReference Writable(BlockReference door) => door.IsWriteEnabled
+            ? door
+            : (BlockReference)door.Database.TransactionManager.TopTransaction.GetObject(door.ObjectId, OpenMode.ForWrite, false, true);
+
+        /// <summary>Block cửa đang có của tường (mã lỗ mở → block) — vẽ lại giữ cái không đổi, xóa cái còn lại (02/12: chỉ vẽ lại thứ thay đổi, giữ block người dùng đã sửa).</summary>
+        private Dictionary<string, BlockReference> TakeOpenings(long owner, Wall wall)
+        {
+            var taken = new Dictionary<string, BlockReference>(StringComparer.Ordinal);
             foreach (long handle in wall.OpeningRefs.Values)
             {
                 if (!_db.TryGetObjectId(new Handle(handle), out ObjectId id) || id.IsErased
@@ -894,22 +988,80 @@ namespace TPArch.Module.Walls.Services
                     _keptDynamic[link.OpeningId] = Fingerprints.Capture(_tr, door).Dynamic;
                 }
 
-                if (!door.IsWriteEnabled)
+                if (taken.ContainsKey(link.OpeningId))
                 {
-                    door.UpgradeOpen();
+                    EraseDoors(new[] { door }); // hai block cùng một lỗ mở: chỉ giữ một
                 }
-
-                door.Erase();
+                else
+                {
+                    taken[link.OpeningId] = door;
+                }
             }
 
             wall.OpeningRefs.Clear();
+            return taken;
+        }
+
+        /// <summary>
+        /// Block cửa cũ dùng lại được: đúng định nghĩa, chỗ, góc, layer, thuộc tính → không đụng tới. Người dùng tự sửa block cửa thành BLOCK ĐỘNG → giữ block đó, chỉ đặt lại chỗ theo
+        /// tường (người dùng 02/12: cập nhật không được biến block động thành block thường).
+        /// </summary>
+        private bool KeepDoor(BlockReference door, ObjectId definitionId, Vector2 anchor, double angle, Dictionary<string, string> values)
+        {
+            var at = new Point3d(anchor.X, anchor.Y, 0);
+            bool placed = door.Position.DistanceTo(at) <= 1e-6 && Math.Abs(Math.IEEERemainder(door.Rotation - angle, 2 * Math.PI)) <= 1e-9;
+            if (door.IsDynamicBlock)
+            {
+                // Định nghĩa gốc đúng là ký hiệu cửa hiện tại (đổi rộng / kiểu / bản lề bằng tool → định nghĩa khác → vẽ lại).
+                if (door.DynamicBlockTableRecord != definitionId)
+                {
+                    return false;
+                }
+
+                if (!placed)
+                {
+                    BlockReference moved = Writable(door);
+                    moved.TransformBy(Matrix3d.Displacement(at - moved.Position));
+                    if (moved.ScaleFactors.X > 0 && moved.ScaleFactors.Y > 0 && moved.Normal.Z > 0)
+                    {
+                        moved.TransformBy(Matrix3d.Rotation(angle - moved.Rotation, Vector3d.ZAxis, at)); // đã lật (MIRROR): giữ góc người dùng đặt
+                    }
+                }
+
+                foreach (ObjectId id in door.AttributeCollection)
+                {
+                    if (!id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is AttributeReference text && values.TryGetValue(text.Tag, out string? fresh)
+                        && !string.Equals(text.TextString, fresh, StringComparison.Ordinal))
+                    {
+                        ((AttributeReference)_tr.GetObject(id, OpenMode.ForWrite, false, true)).TextString = fresh;
+                    }
+                }
+
+                return true;
+            }
+
+            if (!placed || door.BlockTableRecord != definitionId || door.LayerId != Layer(LayerIds.Door) || !door.ScaleFactors.IsEqualTo(new Scale3d(1)) || door.Normal.Z < 0)
+            {
+                return false;
+            }
+
+            foreach (ObjectId id in door.AttributeCollection)
+            {
+                if (!id.IsErased && _tr.GetObject(id, OpenMode.ForRead) is AttributeReference attribute && values.TryGetValue(attribute.Tag, out string? value)
+                    && !string.Equals(attribute.TextString, value, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>
         /// Mỗi cửa = một block reference riêng trong cùng không gian với tường: block <c>TPA_CUA_&lt;mã&gt;_&lt;băm&gt;</c> (hình cục bộ, nét trên
         /// layer 0 + thuộc tính ẩn), chèn tại điểm neo, xoay theo tường, layer cửa; mang dữ liệu <see cref="OpeningRef"/> + vân tay.
         /// </summary>
-        private void RenderOpenings(ObjectId spaceId, long owner, Wall wall, WallShape shape)
+        private void RenderOpenings(ObjectId spaceId, long owner, Wall wall, WallShape shape, Dictionary<string, BlockReference>? existing = null)
         {
             var space = (BlockTableRecord)_tr.GetObject(spaceId, OpenMode.ForWrite);
             foreach (OpeningSymbol symbol in shape.Symbols)
@@ -936,6 +1088,14 @@ namespace TPArch.Module.Walls.Services
 
                 OpeningLocalSymbol local = OpeningObjects.ToLocal(symbol, anchor.Value.Point, anchor.Value.Angle);
                 ObjectId definitionId = EnsureOpeningBlock(OpeningObjects.BlockName(code, local), local, wall);
+                if (existing != null && existing.TryGetValue(opening.Id, out BlockReference? old)
+                    && KeepDoor(old, definitionId, anchor.Value.Point, anchor.Value.Angle, OpeningObjects.AttributeValues(opening, code)))
+                {
+                    existing.Remove(opening.Id);
+                    Fingerprints.Stamp(_tr, Writable(old), OpeningObjects.BimId(opening), BimKinds.Door);
+                    wall.OpeningRefs[opening.Id] = old.Handle.Value;
+                    continue;
+                }
 
                 var door = new BlockReference(anchor.Value.Point.ToPoint3d(), definitionId) { Rotation = anchor.Value.Angle };
                 door.SetDatabaseDefaults(_db);

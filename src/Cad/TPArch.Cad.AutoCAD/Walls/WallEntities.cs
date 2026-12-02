@@ -321,6 +321,22 @@ namespace TPArch.Cad.AutoCAD.Walls
             }
         }
 
+        /// <summary>Gỡ thẻ vùng + dữ liệu tool: nét người dùng chép / sửa riêng thành nét AutoCAD thường (02/12 — không xóa bản chép của người dùng).</summary>
+        public static void Untag(Transaction tr, Entity entity)
+        {
+            if (!entity.IsWriteEnabled)
+            {
+                entity.UpgradeOpen();
+            }
+
+            using (var buffer = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, RegionApp)))
+            {
+                entity.XData = buffer; // chỉ tên ứng dụng = gỡ XData của ứng dụng đó
+            }
+
+            EnvelopeStore.StripData(tr, entity);
+        }
+
         /// <summary>Vòng vùng gộp: (handle lúc vẽ, handle biên ngoài, số thứ tự vòng); null nếu không phải / vẽ trước W4.</summary>
         public static (long Self, long Outer, int Index)? RegionLoopTag(DBObject obj)
         {

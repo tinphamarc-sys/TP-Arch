@@ -358,7 +358,7 @@ namespace TPArch.Module.Walls.Services
                 return PartnerApplyResult.Failed("Không đọc được tầng của vùng tường này.");
             }
 
-            var renderer = new WallRenderer(tr, db, WallsRuntime.Settings.GetCurrent());
+            var renderer = new WallRenderer(tr, db, WallsRuntime.Settings.GetCurrent()) { OverwriteEdits = true }; // người dùng chọn Áp = bỏ hình đã sửa
             renderer.TouchLevel(obj.OwnerId, level);
             renderer.FlushRegions();
             var result = new PartnerApplyResult();

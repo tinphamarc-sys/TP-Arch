@@ -196,3 +196,30 @@ Chia hai phần (phần trát lớn — dựng dải trát cho mọi trường h
 - An toàn: phép trừ không dựng trọn (vòng hở / lỗ lạc) → loại trát đó vẽ nét rời + cảnh báo (không vẽ hình sai); STRETCH bắt đầu tường A + mặt trát tường B → A theo
   lõi, mặt trát B vẫn áp (`ApplyFinish(ignore)`); quét file đang mở báo cả vùng trát bị xóa (theo mặt). Tốc độ: 840 tường ≈ 0,3 s.
 - Chưa: trát của tường bo góc đặc (vẫn nét rời); kéo trát một đoạn của mặt bị cửa / tường khác chia (giữ hình — muốn đổi thì sửa bằng tool).
+
+## Sửa tự do (người dùng chốt 02/12)
+
+> "Yêu cầu từ bây giờ các đối tượng do tool vẽ ra người dùng có thể điều chỉnh tự do tuỳ ý … move, xoay, mirror, chỉnh các cạnh tường … tool không được chặn, tự động undo … tường sửa thành hình tự do
+> thì tool tự nhận lại đúng tường vừa đổi với thông tin tường tự do là được, với tường chuẩn song song do người dùng kéo 200-300 thì tool tự tạo thành loại tường mới và nhận ngầm đặt tên đúng, loại nào bị
+> xô lệch không chuẩn thì không cần đặt tên."
+
+Thay bảng "Hiểu lại" ở trên (các dòng "giữ hình / vẽ lại / bỏ bản sao"):
+
+| Người dùng làm | Tool |
+| --- | --- |
+| Kéo mặt song song / kéo đầu | Như cũ; bề dày mới chưa có kiểu → tự tạo kiểu `T<dày tổng>` cùng vật liệu + lớp vữa của tường (`WallTypeRules.ForEdited`) |
+| MOVE / ROTATE / MIRROR vùng | Mọi tường của vùng theo (MIRROR: `WallRegionEdit.Mirrored`) |
+| Kéo xiên góc, thêm / bớt đỉnh, kéo một đoạn mặt, mảnh cạnh cửa… | `WallRegionFree.Convert`: ĐÚNG tường bị sửa → tường tự do (`Wall.Outline`, không gắn kiểu), tường khác giữ; tường gấp khúc tách từng đoạn trước; hình mới là chữ nhật → tường chuẩn |
+| Sửa tường tự do về chữ nhật | Thành tường chuẩn lại (nối góc lại) |
+| COPY / ARRAY / MIRROR giữ gốc / Ctrl+X Ctrl+V vùng | Tường mới đúng chỗ (đủ mọi mảnh → kèm cửa; một mảnh cạnh cửa → chỉ mảnh đó) |
+| Xóa: bấm nét rồi Delete, E rồi bấm, quét khung, Ctrl+X | Bấm → xóa tường gần chỗ bấm; quét khung → mọi tường của vùng trong khung. EXPLODE / JOIN… làm mất polyline → vẽ lại vùng (không xóa tường) |
+| Nét trát: xóa hết nét của một mặt / chép / sửa lạ | Mặt đó thôi trát / nét thường / giữ hình |
+| Cửa: kéo ra khỏi tường, xoay lệch, SCALE | Tường khác trúng chỗ → cửa của tường đó; không → block thường, ô cửa khép; SCALE = đổi bề rộng; chữ sai → giữ chữ, chưa áp |
+
+- Tường tự do: có cửa thì giữ đường vẽ + bề dày danh nghĩa (cửa đứng yên), thân cắt ngang ở ô cửa; lớp vữa = đường bao nới từng cạnh; tường thường dừng ở mặt tường tự do (`WallFreeCut`).
+- `WallRenderer.HandEdited`: nét người dùng sửa mà tường của nó không đổi → không vẽ đè (kể cả ⟳). Bỏ hình sửa: tab Thay đổi › Áp dòng "Vùng tường".
+- **Nét trát = MỘT nét liền** (thay "vùng kín" W5b): vỏ trát mọi loại hợp chung − lõi − cột, bỏ cạnh trùng lõi; trát hai mặt = nét kín quanh tường, một mặt = nét hở; layer theo loại trát dài hơn.
+- ⟳: cột / cửa không đổi không bị đụng tới (`ColumnRenderer.Unchanged`, `WallRenderer.KeepDoor`); block cột / cửa / dầm / sàn / tag / khung người dùng sửa thành block ĐỘNG được giữ; dọn block đếm cả bản chèn
+  đã kéo của block động (`ToolBlocks.CountLiveReferences`).
+- Cột: kích thước theo hình thật (`ComponentShapes.Adopt`: block động, BEDIT, SCALE) → kiểu tự tạo. Dầm SCALE: dài × trục X, rộng × trục Y. Sàn: SCALE, sửa biên trong block.
+- Giới hạn: tường tự do chưa có lệnh tách / bo / offset (báo); tường cong sửa cung → tường tự do nhiều đỉnh; lưới trục MIRROR / tên trống và chữ đường cắt sai vẫn trả về; xóa riêng hatch → có lại khi tường đó vẽ lại.

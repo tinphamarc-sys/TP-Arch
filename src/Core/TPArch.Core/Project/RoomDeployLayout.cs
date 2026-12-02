@@ -660,6 +660,12 @@ namespace TPArch.Core.Project
         /// <summary>Phòng trên nền đối tác (spec partner-base): mặt bằng = bản chèn block nền <see cref="GroupBlockGroups.PartnerBase"/> cắt theo đường bao, như block nhóm.</summary>
         public bool PartnerBase { get; set; }
 
+        /// <summary>
+        /// Xref đã chuẩn hóa có tường quanh phòng (X5 — tên block xref): mặt bằng = bản chèn xref cắt theo đường bao (<see cref="GroupBlockGroups.Xref"/>), nét tường / cửa / cột
+        /// chỉ để xem trước. Đồ nội thất của file tổng vẫn chèn như cũ (đồ không nằm trong xref — câu 9).
+        /// </summary>
+        public List<string> Xrefs { get; set; } = new List<string>();
+
         /// <summary>Mã kịch bản mặt bằng là MẶT BẰNG TRẦN (lớp phủ <see cref="ViewOverlays.Ceiling"/>) — nét trần nâng cao luôn hiện ở đó (spec "Trần nâng cao" câu 5).</summary>
         public List<string> CeilingPlanIds { get; set; } = new List<string>();
 
@@ -1602,7 +1608,8 @@ namespace TPArch.Core.Project
 
             // Đường bao cắt = nét đứt bao phòng của mặt bằng gốc (hình phòng nới ra mặt ngoài tường + "Cách tường", bo góc — mm giấy × tỷ lệ hình). Theo block nhóm (B4):
             // XCLIP các bản chèn; vẽ nét (tầng chưa đóng): nét cắt theo đường bao (24/11 — trước: khung chữ nhật nới 150), hatch theo khung bao của nó.
-            bool grouped = input.GroupBlocks.Count > 0 || input.PartnerBase; // nền đối tác (27/11): bản chèn block nền cắt theo đường bao, như block nhóm
+            bool groupedFurniture = input.GroupBlocks.Count > 0 || input.PartnerBase; // đồ đạc nằm trong block (VATDUNG / NEN_VATDUNG) — xref không chứa đồ của file tổng (X5)
+            bool grouped = groupedFurniture || input.Xrefs.Count > 0; // nền đối tác (27/11), xref (X5): bản chèn cắt theo đường bao, như block nhóm
             double spacing = LayerSpacingPaper * scale;
             DeployMarkup markup = deploy.Markup ?? new DeployMarkup();
             // Mỗi cạnh cách đều mặt ngoài ĐÚNG tường giáp cạnh đó (27/11 — trước: mọi cạnh nới bằng tường dày nhất). Đa giác cục bộ = toạ độ lưới − o.
@@ -1818,7 +1825,7 @@ namespace TPArch.Core.Project
                         continue; // tâm ngoài đường bao (phòng chữ L, góc bo) — không chèn
                     }
 
-                    if (!grouped)
+                    if (!groupedFurniture)
                     {
                         view.Blocks.Add(new DeployBlock
                         {
@@ -1870,6 +1877,11 @@ namespace TPArch.Core.Project
                     {
                         view.Groups.Add(group);
                     }
+                }
+
+                foreach (string xref in input.Xrefs.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    view.Groups.Add(GroupBlockGroups.Xref(xref)); // X5: tường / cửa / cột / trục trong xref đã chuẩn hóa
                 }
 
                 if (input.PartnerBase)

@@ -157,3 +157,4 @@
 - **Tiêu chuẩn** (⚙) = hồ sơ theo ISO lưu trong bản vẽ (layer, vật liệu, chữ…); thiết lập của một công cụ đặt cạnh công cụ đó, không vào Tiêu chuẩn.
 - **Cập nhật** (tool) = tải bản mới; **⟳ vẽ lại** = sinh lại hình từ dữ liệu trong bản vẽ.
 - **Mật độ hatch** (người dùng chỉnh) ≠ **tỉ lệ hatch** (số AutoCAD dùng, tool tự tính từ mật độ + tỷ lệ bản vẽ).
+- **Tường tự do** (`Wall.Outline`, `WallFree`) = tường có hình bất kỳ (người dùng kéo xiên, thêm đỉnh / nét đối tác vát), không gắn kiểu; ≠ tường chuẩn (hai mặt song song, có kiểu T…).
