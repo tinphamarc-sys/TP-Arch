@@ -44,6 +44,9 @@ namespace TPArch.Module.Project.Services
         /// <summary>Tên block nhóm theo nhóm — vào dấu nguồn (đóng / trả block tầng → bộ vẽ lại).</summary>
         public SortedDictionary<string, string> GroupNames { get; } = new SortedDictionary<string, string>(StringComparer.Ordinal);
 
+        /// <summary>Xref đã chuẩn hóa có tường quanh phòng (X5): tên block xref → bản chèn + cấu kiện (toạ độ file tổng). Mặt bằng = bản chèn xref cắt theo đường bao.</summary>
+        public Dictionary<string, XrefModel> Xrefs { get; } = new Dictionary<string, XrefModel>(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>Nền đối tác (spec partner-base): thiết lập layer + dấu nội dung nét đối tác; null = phòng thường.</summary>
         public PartnerBaseSettings? Partner { get; set; }
 
@@ -1810,6 +1813,19 @@ namespace TPArch.Module.Project.Services
 
             // Xét cả ĐOẠN tường, không chỉ đỉnh (ảnh thử 27/11: tường bao dài chạy sát phòng nhưng đỉnh ở góc nhà bị bỏ → nét đứt cắt vào tường, mặt cắt thiếu tường).
             List<Wall> nearWalls = allWalls.Where(w => RoomDeployRules.SameLevel(world, w) && Polyline2.TouchesBox(w.Points, w.Closed, new Vector2(minX, minY), new Vector2(maxX, maxY))).ToList();
+            if (!deploy.PartnerBase)
+            {
+                // X5: xref đã chuẩn hóa có tường quanh phòng → mặt bằng = bản chèn xref cắt theo đường bao (xref đổi → hình đổi); biến đổi bản chèn vào dấu nguồn.
+                foreach (XrefModel xref in XrefModels.Read(_tr, _db).Where(x => XrefModelRules.Serves(x.Walls, world.LevelId, new Vector2(minX, minY), new Vector2(maxX, maxY))))
+                {
+                    if (!source.Xrefs.ContainsKey(xref.Name))
+                    {
+                        source.Xrefs[xref.Name] = xref;
+                        source.GroupNames[GroupBlockGroups.Xref(xref.Name)] = string.Join(",", xref.Transform.ToArray().Select(v => Math.Round(v, 4).ToString(CultureInfo.InvariantCulture)));
+                    }
+                }
+            }
+
             List<DoorType> doorTypes = ReadDoorTypes();
             List<RoomOpening> openings = RoomDeployRules.Openings(world, nearWalls, o =>
                     DoorTypeRules.Find(doorTypes, o.TypeId)?.Code ?? (string.IsNullOrWhiteSpace(o.Name) ? string.Empty : o.Name))
@@ -1847,6 +1863,7 @@ namespace TPArch.Module.Project.Services
                 UpperLevelName = level is null ? string.Empty : ProjectRules.Above(_project, level)?.Name ?? string.Empty,
                 GroupBlocks = source.GroupBlocks.Keys.ToList(),
                 PartnerBase = source.Partner != null,
+                Xrefs = source.Xrefs.Keys.ToList(),
                 OutlineWalls = outlineWalls.Select(w =>
                 {
                     Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(w));
@@ -1986,6 +2003,11 @@ namespace TPArch.Module.Project.Services
                 blockId = groupId;
             }
 
+            if (GroupBlockGroups.XrefName(group) is string xrefName && source.Xrefs.TryGetValue(xrefName, out XrefModel? xref))
+            {
+                blockId = XrefModels.Wrapper(_tr, _db, xref); // X5: block bọc bản chèn xref (toạ độ file tổng) — chèn + cắt như block nhóm
+            }
+
             if (view.Clip is null || blockId.IsNull || blockId.IsErased)
             {
                 return null;
@@ -2018,7 +2040,8 @@ namespace TPArch.Module.Project.Services
                     reference.Erase();
                 }
 
-                Warnings.Add($"Chưa chèn được block {group} vào mặt bằng triển khai ({ex.ErrorStatus}).");
+                string name = GroupBlockGroups.XrefName(group) is string xrefBlock ? "xref " + xrefBlock : "block " + group;
+                Warnings.Add($"Chưa chèn được {name} vào mặt bằng triển khai ({ex.ErrorStatus}).");
                 return null;
             }
         }
@@ -2250,6 +2273,7 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            walls.AddRange(XrefModels.Walls(_tr, _db)); // X5: tường trong xref đã chuẩn hóa (toạ độ file tổng, tầng theo xref)
             return walls;
         }
     }

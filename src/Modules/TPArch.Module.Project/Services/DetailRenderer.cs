@@ -362,7 +362,16 @@ namespace TPArch.Module.Project.Services
             var points = new Point2dCollection();
             foreach (Vector2 p in polygon)
             {
-                points.Add(new Point2d(p.X, p.Y));
+                // Đỉnh trùng liền kề (góc bo của đường bao gặp góc lõm — phòng có hốc cột, thử X5 02/12) → SpatialFilter.Definition báo InvalidInput: bỏ.
+                if (points.Count == 0 || points[points.Count - 1].GetDistanceTo(new Point2d(p.X, p.Y)) > 1e-3)
+                {
+                    points.Add(new Point2d(p.X, p.Y));
+                }
+            }
+
+            while (points.Count > 3 && points[0].GetDistanceTo(points[points.Count - 1]) <= 1e-3)
+            {
+                points.RemoveAt(points.Count - 1);
             }
 
             var definition = new SpatialFilterDefinition(points, Vector3d.ZAxis, 0.0, 0.0, 0.0, true);

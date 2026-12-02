@@ -299,9 +299,123 @@ namespace TPArch.Core.Interior
             return result;
         }
 
-        /// <summary>Biên phòng quanh <paramref name="seed"/> từ nét mặt tường (kéo dài = bề dày lớn nhất); không có vùng kín → null.</summary>
+        /// <summary>
+        /// Biên phòng quanh <paramref name="seed"/> từ nét mặt tường (kéo dài = bề dày lớn nhất; khe nhỏ giữa hai tường thẳng hàng tự khép — <see cref="CloseGaps"/>); không
+        /// có vùng kín → null.
+        /// </summary>
         public static List<Vector2>? FindBoundary(IReadOnlyList<Segment2> faceLines, double extend, Vector2 seed) =>
-            RegionFinder.Find(faceLines, seed, RegionFinder.DefaultGap, extend);
+            RegionFinder.Find(CloseGaps(faceLines ?? throw new ArgumentNullException(nameof(faceLines))), seed, RegionFinder.DefaultGap, extend);
+
+        /// <summary>Khe tự khép tối đa (mm) giữa hai mặt tường thẳng hàng — chỗ cột đối tác (tường chuẩn hóa từ xref dừng ở mặt cột, X5).</summary>
+        public const double MaxClosedGap = 1200;
+
+        /// <summary>Hai đầu mặt tường coi là thẳng hàng khi lệch ngang tối đa (mm) — tường đối tác lệch vài độ lẻ.</summary>
+        private const double GapOffset = 10;
+
+        /// <summary>
+        /// Khép khe giữa hai mặt tường THẲNG HÀNG quay đầu vào nhau, cách nhau ≤ <see cref="MaxClosedGap"/>, đoạn nối không cắt ngang mặt tường nào khác (X5, 02/12:
+        /// tường chuẩn hóa từ mặt bằng đối tác dừng ở mặt cột còn là nét đối tác → khe bằng bề rộng cột, phòng không kín; như "khe tự khép" của nền đối tác): các mặt nối
+        /// nhau GỘP thành một đoạn liền (đoạn thẳng hàng chồng nhau không tạo đỉnh chung trong <see cref="RegionFinder"/>). Cửa của tool nằm trong tường (mặt tường liền
+        /// qua cửa) nên không bị ảnh hưởng.
+        /// </summary>
+        public static List<Segment2> CloseGaps(IReadOnlyList<Segment2> faceLines)
+        {
+            if (faceLines is null)
+            {
+                throw new ArgumentNullException(nameof(faceLines));
+            }
+
+            List<Segment2> lines = faceLines.Where(l => l.Length > Tolerance.Length).ToList();
+            int[] group = Enumerable.Range(0, lines.Count).ToArray();
+            int Root(int k)
+            {
+                while (group[k] != k)
+                {
+                    group[k] = group[group[k]];
+                    k = group[k];
+                }
+
+                return k;
+            }
+
+            for (int i = 0; i < lines.Count; i++)
+            {
+                for (int end = 0; end < 2; end++)
+                {
+                    Vector2 tip = end == 0 ? lines[i].Start : lines[i].End;
+                    Vector2 ahead = end == 0 ? -lines[i].Direction : lines[i].Direction; // hướng ra khỏi nét
+                    int best = -1;
+                    int bestEnd = 0;
+                    double bestDistance = double.MaxValue;
+                    for (int j = 0; j < lines.Count; j++)
+                    {
+                        if (j == i || Math.Abs(lines[j].Direction.Cross(ahead)) > 0.02)
+                        {
+                            continue; // không song song (≤ ~1°)
+                        }
+
+                        for (int otherEnd = 0; otherEnd < 2; otherEnd++)
+                        {
+                            Vector2 other = otherEnd == 0 ? lines[j].Start : lines[j].End;
+                            Vector2 otherAhead = otherEnd == 0 ? -lines[j].Direction : lines[j].Direction;
+                            Vector2 d = other - tip;
+                            double along = d.Dot(ahead);
+                            if (otherAhead.Dot(ahead) > -0.99 || along <= RegionFinder.DefaultGap || along > MaxClosedGap || Math.Abs(d.Cross(ahead)) > GapOffset
+                                || along >= bestDistance)
+                            {
+                                continue; // phải quay đầu vào nhau, ở phía trước, thẳng hàng
+                            }
+
+                            best = j;
+                            bestEnd = otherEnd;
+                            bestDistance = along;
+                        }
+                    }
+
+                    if (best < 0 || Root(i) == Root(best))
+                    {
+                        continue;
+                    }
+
+                    var bridge = new Segment2(tip, bestEnd == 0 ? lines[best].Start : lines[best].End);
+                    if (!lines.Any(l => Crosses(bridge, l)))
+                    {
+                        group[Root(best)] = Root(i);
+                    }
+                }
+            }
+
+            // Mỗi nhóm nối nhau → một đoạn từ đầu xa nhất tới đầu xa nhất (trên đường của nét dài nhất nhóm).
+            var result = new List<Segment2>();
+            foreach (IGrouping<int, int> members in Enumerable.Range(0, lines.Count).GroupBy(Root))
+            {
+                if (members.Count() == 1)
+                {
+                    result.Add(lines[members.First()]);
+                    continue;
+                }
+
+                Segment2 main = members.Select(k => lines[k]).OrderByDescending(l => l.Length).First();
+                Vector2 u = main.Direction;
+                IEnumerable<double> stations = members.SelectMany(k => new[] { lines[k].Start, lines[k].End }).Select(p => (p - main.Start).Dot(u)).ToList();
+                result.Add(new Segment2(main.Start + (u * stations.Min()), main.Start + (u * stations.Max())));
+            }
+
+            return result;
+        }
+
+        /// <summary>Hai đoạn cắt nhau ở phần TRONG của cả hai (chạm đầu mút không tính).</summary>
+        private static bool Crosses(Segment2 a, Segment2 b)
+        {
+            if (!a.TryIntersectLines(b, out Vector2 _, out double ta, out double tb))
+            {
+                return false;
+            }
+
+            double ea = RegionFinder.DefaultGap / Math.Max(a.Length, Tolerance.Length);
+            double eb = RegionFinder.DefaultGap / Math.Max(b.Length, Tolerance.Length);
+            return ta > ea && ta < 1 - ea && tb > eb && tb < 1 - eb;
+        }
 
         public static Room Create(IReadOnlyList<Vector2> boundary, Vector2 seed, string number, string name)
         {

@@ -884,7 +884,8 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            if (tag.SourceKind == ViewRenderer.GroupSourceKind && picked is BlockReference insert && _lastPoints.TryGetValue(AcApp.DocumentManager.MdiActiveDocument, out Point3d at))
+            // Bản chèn xref (X5): cấu kiện nằm trong file xref — không chọn xuyên vào (sửa cấu kiện qua tab xref: Chuẩn hóa xref), giữ chọn bản chèn như block thường.
+            if (tag.SourceKind == ViewRenderer.GroupSourceKind && GroupBlockGroups.XrefName(tag.SourceId) is null && picked is BlockReference insert && _lastPoints.TryGetValue(AcApp.DocumentManager.MdiActiveDocument, out Point3d at))
             {
                 (string Kind, string Id)? result;
                 if (_nestedMemo.HasValue && _nestedMemo.Value.Entity == entity && _nestedMemo.Value.At.IsEqualTo(at))

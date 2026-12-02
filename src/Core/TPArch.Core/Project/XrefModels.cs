@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using TPArch.Core.Geometry;
+using TPArch.Core.Persistence;
+using TPArch.Core.Walls;
+
+namespace TPArch.Core.Project
+{
+    /// <summary>
+    /// X5 (spec <c>docs/specs/project/xref-normalize.md</c> — "Triển khai trên file tổng"): cấu kiện tool nằm TRONG xref đã chuẩn hóa được đọc như cấu kiện của file tổng —
+    /// toạ độ qua bản chèn xref (điểm đặt, xoay, lật), tầng theo tầng đã nhớ của xref (câu 7). Dữ liệu gốc trong xref không bao giờ bị ghi.
+    /// </summary>
+    public static class XrefModelRules
+    {
+        /// <summary>Sai số tỷ lệ bản chèn: xref phải chèn tỷ lệ 1 (đơn vị mm — mục "An toàn" của spec); khác → không đọc (bề dày tường không co giãn).</summary>
+        public const double ScaleTolerance = 1e-6;
+
+        /// <summary>Bản chèn xref có đọc được cấu kiện không: tỷ lệ đều = 1 (lật được).</summary>
+        public static bool Readable(double scaleX, double scaleY) =>
+            Math.Abs(Math.Abs(scaleX) - 1) <= ScaleTolerance && Math.Abs(Math.Abs(scaleY) - 1) <= ScaleTolerance;
+
+        /// <summary>
+        /// Hậu tố mã cấu kiện cho bản chèn thứ <paramref name="index"/> (0 = bản đầu) của CÙNG một xref — hai bản chèn không trùng mã tường / cửa. Bản đầu giữ nguyên mã.
+        /// </summary>
+        public static string Suffix(int index, long handle) =>
+            index <= 0 ? string.Empty : "@" + handle.ToString("X", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Bản chép tường của xref đặt vào file tổng: đường vẽ theo <paramref name="map"/> (xref → file tổng), tầng = <paramref name="levelId"/> (rỗng = giữ tầng trong xref), mã
+        /// tường + mã ô cửa thêm <paramref name="suffix"/>. Tường gốc không đổi.
+        /// </summary>
+        public static Wall Place(Wall wall, Func<Vector2, Vector2> map, bool mirrored, string? levelId, string? suffix)
+        {
+            if (wall is null)
+            {
+                throw new ArgumentNullException(nameof(wall));
+            }
+
+            Wall copy = JsonCodec.Deserialize<Wall>(JsonCodec.Serialize(wall));
+            WallTransform.Apply(copy, map, mirrored);
+            if (!string.IsNullOrEmpty(levelId))
+            {
+                copy.LevelId = levelId!;
+            }
+
+            if (!string.IsNullOrEmpty(suffix))
+            {
+                copy.Id += suffix;
+                foreach (WallOpening opening in copy.Openings)
+                {
+                    opening.Id += suffix;
+                }
+            }
+
+            return copy;
+        }
+
+        /// <summary>Khối cột / dầm / sàn của xref đặt vào file tổng (mã nguồn thêm <paramref name="suffix"/>).</summary>
+        public static SectionSolid Place(SectionSolid solid, Func<Vector2, Vector2> map, string? suffix)
+        {
+            if (solid is null)
+            {
+                throw new ArgumentNullException(nameof(solid));
+            }
+
+            SectionSolid placed = solid.Map(map);
+            if (!string.IsNullOrEmpty(suffix) && placed.SourceId.Length > 0)
+            {
+                placed.SourceId += suffix;
+            }
+
+            return placed;
+        }
+
+        /// <summary>
+        /// Xref có cấu kiện cho phòng: tường cùng tầng với phòng chạm vùng quanh phòng (<paramref name="min"/>–<paramref name="max"/>). Dùng chọn bản chèn xref nào vào mặt
+        /// bằng triển khai.
+        /// </summary>
+        public static bool Serves(IEnumerable<Wall> walls, string? roomLevelId, Vector2 min, Vector2 max) =>
+            (walls ?? Enumerable.Empty<Wall>()).Any(w => (string.IsNullOrEmpty(roomLevelId) || string.IsNullOrEmpty(w.LevelId) || w.LevelId == roomLevelId)
+                && Polyline2.TouchesBox(w.Points, w.Closed, min, max));
+    }
+}

@@ -31,6 +31,19 @@ namespace TPArch.Core.Project
         /// <summary>Đồ đạc của nền đối tác (spec deploy-components C1a — tách khỏi block tường + cột + cửa <see cref="PartnerBase"/>, như TUONG / VATDUNG của mô hình).</summary>
         public const string PartnerFurniture = "NEN_VATDUNG";
 
+        /// <summary>
+        /// Bản chèn XREF đã chuẩn hóa (X5, spec xref-normalize "Triển khai trên file tổng"): mặt bằng triển khai trên file tổng = bản chèn xref cắt theo đường bao, như block
+        /// nhóm. Mã nhóm = tiền tố + tên block xref (mỗi xref một bản chèn).
+        /// </summary>
+        public const string XrefPrefix = "XREF:";
+
+        /// <summary>Mã nhóm của xref <paramref name="block"/>.</summary>
+        public static string Xref(string block) => XrefPrefix + (block ?? string.Empty);
+
+        /// <summary>Tên block xref của mã nhóm; không phải nhóm xref → null.</summary>
+        public static string? XrefName(string? group) =>
+            group != null && group.StartsWith(XrefPrefix, StringComparison.Ordinal) && group.Length > XrefPrefix.Length ? group.Substring(XrefPrefix.Length) : null;
+
         /// <summary>Hạng mục kịch bản bản vẽ (<see cref="ViewCategories"/>) của cả block nhóm — bản vẽ kịch bản chép NGUYÊN bản chèn block nhóm.</summary>
         public static string? ViewCategory(string? group) => group switch
         {

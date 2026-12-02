@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng trên file tổng có XREF đã chuẩn hóa: bấm vào phòng trong xref → dò được phòng, mặt bằng phòng là xref cắt theo đường bao (xref đổi thì hình đổi), mặt cắt có tường / cửa / cột của xref. Dò phòng tự khép khe nhỏ chỗ tường dừng ở mặt cột.
 - Chuẩn hóa xref: mặt bằng có tường xiên — cửa sổ trên tường xiên vẽ gãy / côn nhẹ chuẩn hóa được, tường xiên không còn bị cắt ngang ở chỗ vách chạm vào; góc tường đổi bề dày (200 → 100) không còn hở; cửa có khuôn sát mặt kia của tường không còn lệch ra ngoài tường.
 - Chuẩn hóa xref: nút Phạm vi — khoanh mặt bằng cần chuẩn hóa, xóa mọi thứ nằm ngoài (layer rác ở xa không làm lỗi tường). Sửa: hatch che nét không còn thành tường lồi, hốc trống cạnh cột giữ trống, vách mỏng hợp khối với tường bên cạnh, dời cửa thì ô cửa đi theo, cửa sổ đổi được Phía mở / Giữa / Phía kia.
 - Chuẩn hóa xref: thêm nút Cột (bấm nét cột mẫu, kể cả nét nằm trong block → cột tool đúng tiết diện, tường tự dừng ở mặt cột) và Trục (bấm nét trục + bóng trục mẫu → lưới trục tool đúng tên trục của đối tác; bấm Xong thì thành lưới chung dự án).

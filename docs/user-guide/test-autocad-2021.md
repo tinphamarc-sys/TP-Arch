@@ -1364,6 +1364,13 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1281 | Cửa cạnh tường dọc 200 → vách 100 (ảnh 3–4, cửa phải) | Không còn hở góc dưới khuôn cửa |
 | 1282 | Bấm tường xiên có cửa sổ → kéo grip / MOVE cửa sổ dọc tường | Ô cửa đi theo, tường xiên không gãy thêm |
 | 1283 | Sau 1277–1282: U / Ctrl+Z từng lệnh | Mỗi lệnh lùi một lần, nét / block đối tác trở lại |
+| 1284 | File tổng có xref đã chuẩn hóa (Tường + Cửa + Cột, bấm Xong) → Triển khai phòng → bấm vào trong một phòng của xref | Dò được phòng (không hỏi "Nền đối tác"), ra bộ: mặt bằng + mặt cắt + khung như phòng thường |
+| 1285 | Mặt bằng phòng của bộ ở 1284 | Là xref cắt theo nét đứt bao phòng: tường + hatch, cửa, cột đúng chỗ, không có nét tường vẽ chồng; dim + tên phòng như cũ |
+| 1286 | Mặt cắt của bộ ở 1284 | Tường cắt có hatch, cửa đi / cửa sổ đúng chỗ, sàn / trần / cos / ghi chú như phòng thường |
+| 1287 | Phòng có cột ở giữa cạnh tường (tường đối tác dừng hai bên cột) | Vẫn dò được phòng kín (khe cột tự khép) |
+| 1288 | Mở tab xref (Chuẩn hóa xref) → dời / xóa một vách → Xong → về file tổng → ⟳ bộ ở 1284 | Mặt bằng + mặt cắt đổi theo vách mới |
+| 1289 | File tổng có đồ nội thất trong phòng (không nằm trong xref) → triển khai | Đồ vẫn hiện trên mặt bằng phòng như phòng thường |
+| 1290 | Bấm vào hình xref trên mặt bằng triển khai | Chọn như block thường (MOVE / grip được), không lỗi; U lùi bộ triển khai một lần |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
