@@ -3,7 +3,9 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12, Codex): SỬA LỖI eLockViolation KHI CẬP NHẬT XREF** (PR #69, nhánh `claude/xref-mini-panel`). Ảnh người dùng cho thấy cách ghi trực tiếp bằng `XrefFileLock` thất bại (`eLockViolation`), AutoCAD tiếp tục báo `eInvalidInput`. Đã đổi sang lấy `GetXrefDatabase(false).Filename`, mở đúng file nguồn thành document, ghi / lưu / đóng theo luồng cũ rồi tải lại xref. **Chưa build / test / thử AutoCAD**; chờ người dùng thử lại F 1305–1316.
+**Mới nhất (02/12, Codex): SỬA LỖI BUILD TRÊN PR #69.** Check `release` báo CS1503 do hàm flush còn gọi overload `Database` đã bị xóa trong lần sửa trước. Đã khôi phục helper dùng dưới `Document.LockDocument`; chưa chạy lại build / test / AutoCAD, chờ CI trên commit mới.
+
+**02/12: SỬA LỖI eLockViolation KHI CẬP NHẬT XREF** (PR #69, nhánh `claude/xref-mini-panel`). Ảnh người dùng cho thấy cách ghi trực tiếp bằng `XrefFileLock` thất bại (`eLockViolation`), AutoCAD tiếp tục báo `eInvalidInput`. Đã đổi sang lấy `GetXrefDatabase(false).Filename`, mở đúng file nguồn thành document, ghi / lưu / đóng theo luồng cũ rồi tải lại xref. Người dùng tự thử F 1305–1316 sau khi CI xanh.
 
 **02/12 (lượt trước, nay đã sửa tiếp):** xử lý đường dẫn Temp bằng `GetXrefDatabase(false).Filename`, nhưng khóa ghi trực tiếp xref bằng `XrefFileLock` gây `eLockViolation` khi người dùng thử; xem nhật ký phiên kế tiếp. Cách ghi trực tiếp này đã bỏ.
 

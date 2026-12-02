@@ -267,6 +267,27 @@ namespace TPArch.Module.Project.Commands
             }
         }
 
+        /// <summary>Ghi sửa vào database khi document chứa nó đã được khóa.</summary>
+        private static void FlushDoorEdits(Database xdb, IReadOnlyCollection<XrefDoorEdit> edits, List<string> warnings)
+        {
+            if (edits.Count == 0)
+            {
+                return;
+            }
+
+            xdb.Run(tr =>
+            {
+                if (ReadStoredDoorTypes(tr, xdb) is List<DoorType> types && XrefDoorEdits.ApplyTypes(edits, types))
+                {
+                    EnvelopeStore.WriteNamed(tr, xdb, DoorTypeStorage.Key, DoorTypeStorage.Serializer.Wrap(new DoorTypeSet { Types = types }));
+                }
+            });
+            if (WallModelEditors.Apply(xdb, w => XrefDoorEdits.Apply(edits, w), warnings) < 0)
+            {
+                throw new InvalidOperationException("module Tường chưa nạp.");
+            }
+        }
+
         [CommandMethod(ProjectCommandNames.XrefUpdate, CommandFlags.Session)]
         public void XrefUpdateCommand()
         {
