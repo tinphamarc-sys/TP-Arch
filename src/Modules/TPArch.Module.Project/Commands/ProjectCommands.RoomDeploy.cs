@@ -166,10 +166,18 @@ namespace TPArch.Module.Project.Commands
 
                 IWallBuilder? walls = ProjectRuntime.Host?.GetService<IWallBuilder>();
                 bool showDialog = openDialog || needsWalls;
+                // Bấm triển khai nhanh không tự tạo thêm tờ lát sàn theo lựa chọn/mẫu đã nhớ.
+                // Khi mở bảng thiết lập, vẫn đưa đầy đủ kịch bản để người dùng tự chọn.
+                var deployTemplates = showDialog
+                    ? source.Templates
+                    : source.TemplateList
+                        .Where(t => t.Overlay != ViewOverlays.Floor)
+                        .Select(t => (t.Id, t.Name))
+                        .ToList();
 
                 // Không bảng + phòng có sẵn: mẫu chỉ áp phần thiết lập bộ, KHÔNG đổi cao trần / lớp sàn / trần của phòng mà người dùng không thấy (không ghi đè im lặng).
                 var model = new RoomDeployDialogViewModel(source.Input, target.Deploy, target.Room, settings.PaperTextHeightMm, target.Frame.IsNull, needsWalls,
-                    source.Templates, walls?.WallTypes() ?? new List<WallType>(), ToolState.GetString("deploy.wallType", walls?.CurrentWallTypeId ?? string.Empty),
+                    deployTemplates, walls?.WallTypes() ?? new List<WallType>(), ToolState.GetString("deploy.wallType", walls?.CurrentWallTypeId ?? string.Empty),
                     target.Frame.IsNull ? ToolState.GetFlag("deploy.withSheet", false) : false, FileRoomDeployPresetStore.Default, new RoomDeployFiles(),
                     settings.Construction, presetToRoom: showDialog || target.IsDraft);
                 RoomDeployDialogResult result;

@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Bấm triển khai phòng nhanh không tự tạo thêm bản vẽ mặt bằng lát sàn; có thể bật lại trong bảng thiết lập.
+
 ## 0.3.7 — 2026-12-02
 
 - Sửa tường tự do bằng lệnh AutoCAD: kéo góc, cạnh, thêm đỉnh, MOVE / ROTATE / MIRROR / COPY / xóa — tool nhận lại, không trả về như cũ. Kéo song song (200 → 300) → tự có kiểu T300; hình xô lệch → tường tự do (giữ cửa, lớp vữa).

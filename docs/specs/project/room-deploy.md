@@ -101,6 +101,7 @@ quả sẽ tạo) → chỉnh → **Triển khai** → mặt bằng phòng + 4 m
 - Nhóm "Mặt bằng thêm": mỗi kịch bản bản vẽ của file (`ViewTemplateStore` — kiến trúc, nội thất, lát sàn, trần…) được chọn → một mặt bằng phòng nữa trong khung:
   chép theo hạng mục của kịch bản (`ViewCategories` / `EntityCategory`) + lớp phủ hatch sàn / trần (`AddRoomOverlay`) của kịch bản, cắt theo biên nới như mặt
   bằng phòng, tên "<TÊN KỊCH BẢN> <số> <TÊN PHÒNG>". Kịch bản đã xóa → bỏ hình + cảnh báo.
+- Luồng bấm triển khai nhanh không tạo thêm bản vẽ lát sàn; mở bảng thiết lập để chủ động chọn kịch bản này.
 - "Đặt vào khung bản vẽ" (chỉ khi tạo mới): khổ vừa đủ ở tỷ lệ của bộ (`SheetFit.Choose`), điểm bấm = góc trái dưới khung, bộ nằm giữa vùng vẽ; khung tạo qua
   `ISheetPlacer` NGOÀI transaction, nhóm "Triển khai phòng", handle ghi vào bộ.
 
