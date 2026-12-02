@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+## 0.3.7 — 2026-12-02
+
 - Sửa tường tự do bằng lệnh AutoCAD: kéo góc, cạnh, thêm đỉnh, MOVE / ROTATE / MIRROR / COPY / xóa — tool nhận lại, không trả về như cũ. Kéo song song (200 → 300) → tự có kiểu T300; hình xô lệch → tường tự do (giữ cửa, lớp vữa).
 - Lớp vữa tường vẽ thành một nét liền. Cột / cửa bạn sửa thành block động không còn bị ⟳ biến thành block thường; SCALE, kéo block động cột → tool nhận kích thước mới, tự tạo kiểu.
 - Cửa kéo ra khỏi tường, bản chép tên bản vẽ / mặt cắt / trích đoạn, khung bạn xoay: giữ nguyên như bạn làm, không bị xóa hay trả về.
