@@ -74,10 +74,10 @@ namespace TPArch.Module.Walls.Services
             return result;
         }
 
-        /// <summary>Trường đổi đáng đồng bộ: dời, xoay, lật, thuộc tính (bỏ qua layer / màu / tỷ lệ).</summary>
+        /// <summary>Trường đổi đáng đồng bộ: dời, xoay, lật, co giãn (SCALE = đổi bề rộng — 02/12), thuộc tính (bỏ qua layer / màu).</summary>
         public static List<FieldChange> RelevantChanges(BimFingerprint stored, BimFingerprint actual) =>
             ChangeScanner.Diff(stored, actual)
-                .Where(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror
+                .Where(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror || f.Field == ChangeFields.Scale
                     || f.Field.StartsWith(ChangeFields.AttributePrefix, StringComparison.OrdinalIgnoreCase)
                     || f.Field.StartsWith(ChangeFields.DynamicPrefix, StringComparison.OrdinalIgnoreCase)) // cửa block động (I8a)
                 .ToList();

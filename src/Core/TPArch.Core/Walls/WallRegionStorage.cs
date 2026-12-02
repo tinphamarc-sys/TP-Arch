@@ -19,11 +19,16 @@ namespace TPArch.Core.Walls
         [DataMember(Name = "hole", Order = 3)]
         public bool IsHole { get; set; }
 
+        /// <summary>Nét hở (<see cref="WallRegionLoop.Open"/>). Thêm trường có mặc định → không tăng version.</summary>
+        [DataMember(Name = "open", Order = 4, EmitDefaultValue = false)]
+        public bool Open { get; set; }
+
         public static WallRegionLoopData From(WallRegionLoop loop) => new WallRegionLoopData
         {
             Coordinates = loop.Points.SelectMany(p => new[] { p.X, p.Y }).ToList(),
             Sources = loop.Sources.ToList(),
             IsHole = loop.IsHole,
+            Open = loop.Open,
         };
 
         public WallRegionLoop ToLoop()
@@ -34,7 +39,7 @@ namespace TPArch.Core.Walls
                 points.Add(new Vector2(Coordinates![i], Coordinates[i + 1]));
             }
 
-            return new WallRegionLoop(points, (Sources ?? new List<string>()).ToList(), IsHole);
+            return new WallRegionLoop(points, (Sources ?? new List<string>()).ToList(), IsHole, Open);
         }
     }
 

@@ -43,6 +43,9 @@ namespace TPArch.Core.Walls
 
         public Vector2 Pivot { get; set; }
 
+        /// <summary>Phép dời có LẬT (MIRROR — 02/12): lật trục y quanh <see cref="Pivot"/> trước khi xoay.</summary>
+        public bool Mirrored { get; set; }
+
         public List<WallRegionShift> Shifts { get; } = new List<WallRegionShift>();
 
         /// <summary>Không hiểu được (thêm / bớt đỉnh, cạnh xiên, một mặt dời không đều) → giữ hình đối tác, báo.</summary>
@@ -51,7 +54,8 @@ namespace TPArch.Core.Walls
         public string Reason { get; set; } = string.Empty;
 
         /// <summary>Phép dời / xoay của vòng (chỉ có nghĩa khi <see cref="Moved"/>).</summary>
-        public Vector2 Map(Vector2 point) => Pivot + Translation + WallRegionEdits.Rotate(point - Pivot, Rotation);
+        public Vector2 Map(Vector2 point) =>
+            Pivot + Translation + WallRegionEdits.Rotate(Mirrored ? WallRegionEdits.Flip(point - Pivot) : point - Pivot, Rotation);
     }
 
     /// <summary>
@@ -74,7 +78,7 @@ namespace TPArch.Core.Walls
         /// </summary>
         public static WallRegionLoop Drawn(WallRegionLoop original, out List<double> bulges)
         {
-            List<BulgePoint> compressed = ArcFit.Compress(original.Points, true);
+            List<BulgePoint> compressed = ArcFit.Compress(original.Points, !original.Open);
             var points = new List<Vector2>();
             var sources = new List<string>();
             bulges = new List<double>();
@@ -101,7 +105,7 @@ namespace TPArch.Core.Walls
                 bulges.Add(vertex.Bulge);
             }
 
-            return new WallRegionLoop(points, sources, original.IsHole);
+            return new WallRegionLoop(points, sources, original.IsHole, original.Open);
         }
 
         /// <summary>So polyline vòng hiện tại (đỉnh + bulge) với vòng lúc vẽ. Có cung → chỉ hiểu dời / xoay cả vòng.</summary>
@@ -109,7 +113,7 @@ namespace TPArch.Core.Walls
         {
             WallRegionLoop drawn = Drawn(original, out List<double> bulges);
             List<BulgePoint> now = (current ?? Array.Empty<BulgePoint>()).ToList();
-            if (now.Count > 1 && now[0].Point.DistanceTo(now[now.Count - 1].Point) <= Tolerance)
+            if (!original.Open && now.Count > 1 && now[0].Point.DistanceTo(now[now.Count - 1].Point) <= Tolerance)
             {
                 now.RemoveAt(now.Count - 1); // polyline kín vẽ lặp đỉnh đầu
             }
@@ -127,13 +131,15 @@ namespace TPArch.Core.Walls
                 return edit;
             }
 
-            if (Enumerable.Range(0, now.Count).Any(i => Math.Abs(now[i].Bulge - bulges[i]) > 1e-4))
+            if (Enumerable.Range(0, now.Count).Any(i => Math.Abs(now[i].Bulge - bulges[i]) > 1e-4)
+                && Enumerable.Range(0, now.Count).Any(i => Math.Abs(now[i].Bulge + bulges[i]) > 1e-4)) // lật (MIRROR): mọi cung đổi dấu
             {
                 edit.Reason = "Vùng có đoạn cong bị sửa — chỉ hiểu dời / xoay cả vùng.";
                 return edit;
             }
 
-            if (!Rigid(drawn.Points, now.Select(v => v.Point).ToList(), edit))
+            bool flipped = Enumerable.Range(0, now.Count).Any(i => Math.Abs(now[i].Bulge - bulges[i]) > 1e-4);
+            if (!Rigid(drawn.Points, now.Select(v => v.Point).ToList(), edit) || edit.Mirrored != flipped)
             {
                 edit.Reason = "Vùng có đoạn cong bị sửa — chỉ hiểu dời / xoay cả vùng.";
             }
@@ -144,7 +150,7 @@ namespace TPArch.Core.Walls
         public static WallRegionEdit Interpret(WallRegionLoop original, IReadOnlyList<Vector2> current)
         {
             var edit = new WallRegionEdit();
-            List<Vector2> now = Polyline2.RemoveDuplicates(current ?? Array.Empty<Vector2>(), true);
+            List<Vector2> now = Polyline2.RemoveDuplicates(current ?? Array.Empty<Vector2>(), !original.Open);
             List<Vector2> was = original.Points;
             if (now.Count != was.Count)
             {
@@ -161,8 +167,9 @@ namespace TPArch.Core.Walls
             // Mặt tường: MỌI cạnh cùng nguồn (kể cả cạnh không dời = 0) phải dời bằng nhau — mặt bị chữ T / cột chia đôi mà chỉ kéo một đoạn → không hiểu;
             // đầu tường / má cửa: từng cạnh riêng.
             int n = was.Count;
+            int edges = original.EdgeCount;
             var shifts = new Dictionary<string, (string Source, Segment2 Edge, List<double> Distances)>(StringComparer.Ordinal);
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < edges; i++)
             {
                 var before = new Segment2(was[i], was[(i + 1) % n]);
                 var after = new Segment2(now[i], now[(i + 1) % n]);
@@ -232,6 +239,34 @@ namespace TPArch.Core.Walls
         public static Vector2 Rotate(Vector2 v, double angle) =>
             new Vector2((v.X * Math.Cos(angle)) - (v.Y * Math.Sin(angle)), (v.X * Math.Sin(angle)) + (v.Y * Math.Cos(angle)));
 
+        /// <summary>Mọi đỉnh theo cùng một phép LẬT (MIRROR: lật trục y quanh đỉnh đầu rồi xoay) → <see cref="WallRegionEdit.Mirrored"/> (02/12 — sửa tường tự do).</summary>
+        private static bool Mirrored(IReadOnlyList<Vector2> was, IReadOnlyList<Vector2> now, int longest, WallRegionEdit edit)
+        {
+            int n = was.Count;
+            Vector2 pivot = was[0];
+            Vector2 before = Flip(was[(longest + 1) % n] - was[longest]);
+            Vector2 after = now[(longest + 1) % n] - now[longest];
+            double rotation = before.Length > Tolerance && after.Length > Tolerance ? Math.Atan2(before.Cross(after), before.Dot(after)) : 0;
+            Vector2 translation = now[0] - was[0];
+            for (int i = 0; i < n; i++)
+            {
+                if ((pivot + translation + Rotate(Flip(was[i] - pivot), rotation)).DistanceTo(now[i]) > Tolerance)
+                {
+                    return false;
+                }
+            }
+
+            edit.Moved = true;
+            edit.Mirrored = true;
+            edit.Translation = translation;
+            edit.Rotation = rotation;
+            edit.Pivot = pivot;
+            return true;
+        }
+
+        /// <summary>Lật qua trục x.</summary>
+        internal static Vector2 Flip(Vector2 v) => new Vector2(v.X, -v.Y);
+
         /// <summary>Mọi đỉnh theo cùng một phép dời / xoay (không lật) → ghi vào <paramref name="edit"/> (Unchanged / Moved).</summary>
         private static bool Rigid(IReadOnlyList<Vector2> was, IReadOnlyList<Vector2> now, WallRegionEdit edit)
         {
@@ -260,7 +295,7 @@ namespace TPArch.Core.Walls
                 Vector2 mapped = pivot + translation + Rotate(was[i] - pivot, rotation);
                 if (mapped.DistanceTo(now[i]) > Tolerance)
                 {
-                    return false;
+                    return Mirrored(was, now, longest, edit);
                 }
             }
 

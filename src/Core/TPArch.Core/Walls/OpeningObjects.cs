@@ -367,7 +367,18 @@ namespace TPArch.Core.Walls
                 }
             }
 
-            foreach (FieldChange f in list.Where(f => f.Field == ChangeFields.Scale || f.Field == ChangeFields.Layer || f.Field == ChangeFields.Block))
+            // SCALE block cửa (02/12 — sửa tự do): bề rộng theo tỷ lệ trục X của cửa; cao giữ nguyên.
+            if (list.Any(f => f.Field == ChangeFields.Scale) && Math.Abs(before.ScaleX) > 1e-9)
+            {
+                double ratio = Math.Abs(after.ScaleX / before.ScaleX);
+                if (Math.Abs(ratio - 1) > 1e-6)
+                {
+                    work.Width = Math.Round(work.Width * ratio, 1);
+                    result.Notes.Add($"rộng cửa → {work.Width.ToString("0.#", CultureInfo.InvariantCulture)}");
+                }
+            }
+
+            foreach (FieldChange f in list.Where(f => f.Field == ChangeFields.Layer || f.Field == ChangeFields.Block))
             {
                 result.Notes.Add($"Bỏ qua {f.Label} (cửa luôn theo tỷ lệ / layer / block chuẩn của tool).");
             }

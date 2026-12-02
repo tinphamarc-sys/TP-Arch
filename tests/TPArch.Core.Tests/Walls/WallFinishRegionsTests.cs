@@ -8,7 +8,7 @@ using static TPArch.Core.Tests.Walls.WallTestData;
 
 namespace TPArch.Core.Tests.Walls
 {
-    /// <summary>W5b: lớp trát thành vùng kín (không hatch) — dải giữa mặt lõi và mặt trát + vữa bọc đầu / má cửa, gộp theo loại trát.</summary>
+    /// <summary>Lớp trát = MỘT NÉT LIỀN theo mặt ngoài vữa (người dùng 02/12, thay vùng kín W5b) + vữa bọc đầu / má cửa.</summary>
     public class WallFinishRegionsTests
     {
         private static Wall Line(string id, double x0, double y0, double x1, double y1, string left = FinishType.Outer, string right = FinishType.Outer, double coat = 15)
@@ -46,50 +46,51 @@ namespace TPArch.Core.Tests.Walls
             return WallRegions.BuildFinishes(walls.Select(w => (w, WallGeometry.Compute(w))));
         }
 
-        private static double Area(WallRegion region) =>
-            Math.Abs(Polyline2.SignedArea(region.Outer.Points)) - region.Loops.Skip(1).Sum(l => Math.Abs(Polyline2.SignedArea(l.Points)));
+        private static double Length(WallRegion region) => Polyline2.Length(region.Outer.Points, !region.Outer.Open);
 
         [Fact]
-        public void Free_Wall_Plastered_Both_Sides_Is_A_Ring_Around_The_Core()
+        public void Free_Wall_Plastered_Both_Sides_Is_One_Closed_Line_Around_The_Core()
         {
-            WallRegion ring = Finishes(Line("a", 0, 0, 6000, 0)).Single();
+            WallRegion line = Finishes(Line("a", 0, 0, 6000, 0)).Single();
 
-            Assert.Equal(2, ring.Loops.Count); // biên ngoài trát + lỗ = lõi
-            Assert.Equal((6030 * 230) - (6000 * 200), Area(ring), 0);
-            Assert.True(WallRegions.IsFinishKey(ring.Key));
-            Assert.Equal(FinishType.Outer, WallRegions.FinishTypeOf(ring.Key));
+            WallRegionLoop loop = Assert.Single(line.Loops); // chỉ nét ngoài lớp vữa, không vẽ lại mặt lõi
+            Assert.False(loop.Open);
+            Assert.Equal(4, loop.Points.Count);
+            Assert.Equal(2 * (6030 + 230), Length(line), 0);
+            Assert.True(WallRegions.IsFinishKey(line.Key));
+            Assert.Equal(FinishType.Outer, WallRegions.FinishTypeOf(line.Key));
         }
 
         [Fact]
-        public void Finish_Face_Edges_Have_The_Face_Role_And_Core_Edges_Are_Ends()
+        public void Finish_Face_Edges_Have_The_Face_Role()
         {
-            WallRegion ring = Finishes(Line("a", 0, 0, 6000, 0)).Single();
+            WallRegion line = Finishes(Line("a", 0, 0, 6000, 0)).Single();
 
-            List<string> outer = ring.Outer.Sources;
-            Assert.Contains(WallRegionRoles.Source("a", WallRegionRoles.Left), outer);
-            Assert.Contains(WallRegionRoles.Source("a", WallRegionRoles.Right), outer);
-            Assert.All(ring.Loops[1].Sources, s => Assert.Equal(WallRegionRoles.Source(string.Empty, WallRegionRoles.End), s)); // lỗ = mặt lõi (không mã tường)
-            Assert.Equal(new[] { "a" }, ring.WallIds);
+            Assert.Contains(WallRegionRoles.Source("a", WallRegionRoles.Left), line.Outer.Sources);
+            Assert.Contains(WallRegionRoles.Source("a", WallRegionRoles.Right), line.Outer.Sources);
+            Assert.DoesNotContain(WallRegionRoles.Source(string.Empty, WallRegionRoles.End), line.Outer.Sources); // không có cạnh lõi
+            Assert.Equal(new[] { "a" }, line.WallIds);
         }
 
         [Fact]
-        public void Inner_And_Outer_Plaster_Are_Separate_Regions()
+        public void Inner_And_Outer_Plaster_Are_One_Line_Around_The_End()
         {
-            List<WallRegion> regions = Finishes(Line("a", 0, 0, 6000, 0, FinishType.Outer, FinishType.Inner));
+            // Người dùng 02/12 (ảnh): lớp vữa hai loại gặp nhau ở giữa đầu tường → MỘT nét liền.
+            WallRegion line = Assert.Single(Finishes(Line("a", 0, 0, 6000, 0, FinishType.Outer, FinishType.Inner)));
 
-            Assert.Equal(2, regions.Count);
-            Assert.Contains(regions, r => WallRegions.FinishTypeOf(r.Key) == FinishType.Outer);
-            Assert.Contains(regions, r => WallRegions.FinishTypeOf(r.Key) == FinishType.Inner);
-            Assert.Equal((6030 * 230) - (6000 * 200), regions.Sum(Area), 0);
+            Assert.Equal(4, Assert.Single(line.Loops).Points.Count);
+            Assert.Equal(2 * (6030 + 230), Length(line), 0);
         }
 
         [Fact]
-        public void One_Plastered_Side_Takes_The_Whole_End_Coat()
+        public void One_Plastered_Side_Is_One_Open_Line_Ending_On_The_Core()
         {
-            WallRegion band = Finishes(Line("a", 0, 0, 6000, 0, FinishType.Outer, FinishType.None)).Single();
+            WallRegion line = Finishes(Line("a", 0, 0, 6000, 0, FinishType.Outer, FinishType.None)).Single();
 
-            Assert.Single(band.Loops);
-            Assert.Equal((15 * 6030) + (2 * 15 * 200), Area(band), 0);
+            WallRegionLoop loop = Assert.Single(line.Loops);
+            Assert.True(loop.Open);
+            Assert.Equal(6030 + (2 * 215) + (2 * 15), Length(line), 0); // mặt + hai đầu bọc, quay về mặt không trát
+            Assert.Equal(loop.Points.Count, loop.Sources.Count);
         }
 
         [Fact]
@@ -101,30 +102,25 @@ namespace TPArch.Core.Tests.Walls
             List<WallRegion> regions = Finishes(wall);
 
             Assert.Equal(2, regions.Count);
-            // Trái cửa: vỏ trát [-15, 2550] bọc lõi [0, 2535]; phải cửa đối xứng.
-            Assert.All(regions, r => Assert.Equal((2565 * 230) - (2535 * 200), Area(r), 0));
+            Assert.All(regions, r => Assert.Equal(2 * (2565 + 230), Length(r), 0)); // trái cửa: vỏ trát [-15, 2550]
         }
 
         [Fact]
-        public void Corner_Of_Two_Plastered_Walls_Merges_Into_One_Ring()
+        public void Corner_Of_Two_Plastered_Walls_Is_One_Line()
         {
-            List<WallRegion> regions = Finishes(Line("a", 0, 0, 6000, 0), Line("b", 6000, 0, 6000, 4000));
+            WallRegion line = Assert.Single(Finishes(Line("a", 0, 0, 6000, 0), Line("b", 6000, 0, 6000, 4000)));
 
-            WallRegion ring = Assert.Single(regions);
-            Assert.Equal(2, ring.Loops.Count);
-            Assert.Equal(new[] { "a", "b" }, ring.WallIds.OrderBy(id => id));
+            Assert.False(Assert.Single(line.Loops).Open);
+            Assert.Equal(new[] { "a", "b" }, line.WallIds.OrderBy(id => id));
         }
 
         [Fact]
         public void Tee_Plaster_Wraps_The_Stem_And_The_Through_Wall()
         {
-            List<WallRegion> regions = Finishes(Line("a", 0, 0, 6000, 0), Line("b", 3000, 0, 3000, 4000));
+            WallRegion line = Assert.Single(Finishes(Line("a", 0, 0, 6000, 0), Line("b", 3000, 0, 3000, 4000)));
 
-            WallRegion ring = Assert.Single(regions);
-            Assert.Single(ring.Loops.Skip(1)); // một lỗ = lõi chữ T
-            double envelope = (6030 * 230) + (230 * 3900);
-            double core = (6000 * 200) + (200 * 3900);
-            Assert.Equal(envelope - core, Area(ring), 0);
+            Assert.Single(line.Loops);
+            Assert.Equal((6030 * 230) + (230 * 3900), Math.Abs(Polyline2.SignedArea(line.Outer.Points)), 0);
         }
 
         [Fact]
@@ -220,7 +216,7 @@ namespace TPArch.Core.Tests.Walls
         }
 
         [Fact]
-        public void Moving_The_Plaster_Alone_Or_Dragging_Its_Core_Side_Is_Unknown()
+        public void Moving_The_Plaster_Alone_Is_Unknown()
         {
             Wall wall = Line("a", 0, 0, 6000, 0);
             WallRegion ring = Finishes(wall).Single();
@@ -228,10 +224,27 @@ namespace TPArch.Core.Tests.Walls
             var walls = new Dictionary<string, Wall> { ["a"] = wall };
 
             Assert.True(WallRegionApply.ApplyFinish(moved.Data, moved.Current, walls, null).Unknown);
+        }
 
-            // Kéo mép lõi (lỗ của vòng trát) lên 5: không phải mặt trát.
-            var core = Drawn(ring, p => Math.Abs(p.Y - 100) < 0.1 ? new Vector2(p.X, p.Y + 5) : p);
-            Assert.True(WallRegionApply.ApplyFinish(core.Data, core.Current, walls, null).Unknown);
+        [Fact]
+        public void Dragging_The_End_Coat_Is_Unknown()
+        {
+            Wall wall = Line("a", 0, 0, 6000, 0);
+            var end = Drawn(Finishes(wall).Single(), p => p.X > 6000 ? new Vector2(p.X + 40, p.Y) : p);
+
+            Assert.True(WallRegionApply.ApplyFinish(end.Data, end.Current, new Dictionary<string, Wall> { ["a"] = wall }, null).Unknown);
+        }
+
+        [Fact]
+        public void Dragging_An_Open_Plaster_Line_Changes_Its_Thickness()
+        {
+            Wall wall = Line("a", 0, 0, 6000, 0, FinishType.Outer, FinishType.None);
+            var drawn = Drawn(Finishes(wall).Single(), p => p.Y > 114 ? new Vector2(p.X, p.Y + 10) : p);
+
+            WallRegionApplyResult result = WallRegionApply.ApplyFinish(drawn.Data, drawn.Current, new Dictionary<string, Wall> { ["a"] = wall }, null);
+
+            Assert.False(result.Unknown, result.Reason);
+            Assert.Equal(25, result.Updated["a"].Finishes.Left.Thickness, 3);
         }
 
         [Fact]

@@ -61,6 +61,11 @@ namespace TPArch.Module.Interior.Services
                 {
                     InteriorSyncResult result = InteriorSync.ApplyRoom(room, edits);
                     Report(messages, result, "phòng " + room.Name, edits.Count > 0);
+                    if (!result.Ok && fields.Count == edits.Count && !copy)
+                    {
+                        continue; // chữ không đọc được → giữ chữ người dùng gõ, không vẽ đè
+                    }
+
                     if (fields.Any(f => f.Field == ChangeFields.Position || f.Field == ChangeFields.Rotation || f.Field == ChangeFields.Mirror))
                     {
                         RefreshBoundary(tr, db, room, messages);
@@ -76,6 +81,11 @@ namespace TPArch.Module.Interior.Services
                     item.Id = id;
                     InteriorSyncResult result = InteriorSync.ApplyFurniture(item, edits);
                     Report(messages, result, "đồ " + item.Name, edits.Count > 0);
+                    if (!result.Ok && !copy && fields.Count == edits.Count && dynamic.Count == 0)
+                    {
+                        continue; // giữ chữ người dùng gõ
+                    }
+
                     if (result.Ok && result.Resized)
                     {
                         writable.BlockTableRecord = FurnitureLibrary.EnsureBlock(tr, db, item, null);
@@ -119,7 +129,7 @@ namespace TPArch.Module.Interior.Services
         {
             if (!result.Ok)
             {
-                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — trả về như cũ"));
+                messages.AddRange(result.Errors.Select(e => $"{label}: {e} — giữ chữ bạn gõ, chưa áp"));
             }
             else if (edited)
             {

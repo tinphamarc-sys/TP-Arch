@@ -75,7 +75,7 @@ namespace TPArch.Module.Sheets.Services
             {
                 if (change.InOpenFile)
                 {
-                    string blockName = ((BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead)).Name;
+                    string blockName = ((BlockTableRecord)tr.GetObject(TPArch.Cad.AutoCAD.Interop.ToolBlocks.DefinitionOf(reference), OpenMode.ForRead)).Name;
                     partnerScale = SheetObjects.ScaleFromInsert(blockName, mine.Scale, reference.ScaleFactors.X);
                     result.Warnings.Add($"Khung nhận tỷ lệ 1:{partnerScale.Value:0.##} theo Scale X — hình bên trong chưa vẽ lại: chọn khung, chọn lại tỷ lệ ở bảng nhỏ.");
                 }

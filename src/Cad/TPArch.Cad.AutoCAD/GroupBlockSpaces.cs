@@ -484,38 +484,7 @@ namespace TPArch.Cad.AutoCAD
         /// Bỏ dữ liệu tool (mục <c>TPA*</c> trong extension dictionary) của một bản sao chỉ để nhìn; giữ mục của AutoCAD (block động, XCLIP). Dictionary hết mục → gỡ (gỡ khi
         /// còn mục → eContainerNotEmpty).
         /// </summary>
-        private static void StripData(Transaction tr, Entity clone)
-        {
-            try
-            {
-                ObjectId dictionaryId = clone.ExtensionDictionary;
-                var dictionary = (DBDictionary)tr.GetObject(dictionaryId, OpenMode.ForWrite);
-                var entries = new List<(string Key, ObjectId Value)>();
-                foreach (DBDictionaryEntry entry in dictionary)
-                {
-                    entries.Add((entry.Key, entry.Value));
-                }
-
-                foreach ((string key, ObjectId value) in entries.Where(e => e.Key.StartsWith("TPA", System.StringComparison.OrdinalIgnoreCase)))
-                {
-                    if (!value.IsErased)
-                    {
-                        tr.GetObject(value, OpenMode.ForWrite).Erase();
-                    }
-
-                    dictionary.Remove(key);
-                }
-
-                if (dictionary.Count == 0)
-                {
-                    clone.ReleaseExtensionDictionary();
-                }
-            }
-            catch (Autodesk.AutoCAD.Runtime.Exception)
-            {
-                // Không gỡ được: bản chụp vẫn đúng hình; nằm trong block thường nên bộ đọc mô hình không đọc tới.
-            }
-        }
+        private static void StripData(Transaction tr, Entity clone) => EnvelopeStore.StripData(tr, clone);
 
         /// <summary>Chuyển chủ (giữ handle); đối tượng trên layer khóa → mở khóa tạm, khóa lại sau.</summary>
         private static void Move(Transaction tr, BlockTableRecord target, ObjectIdCollection ids)

@@ -254,7 +254,7 @@ Theo đúng "AI đề xuất" mục Triển khai trên file tổng (đã duyệt
   dò phòng (Đặt phòng / Triển khai phòng bấm điểm), triển khai phòng (tường quanh phòng, ô cửa, khối cắt), mặt cắt / mặt đứng công trình, mô hình 3D.
 - **Mặt bằng phòng = bản chèn xref cắt theo đường bao** (nhóm `XREF:<tên>`, như block nhóm B4 / nền đối tác): nét tường / cửa / cột của tool chỉ để xem trước, hình thật là
   xref (xref đổi → hình đổi). Đồ nội thất của FILE TỔNG vẫn chèn như phòng thường (không nằm trong xref — câu 9). Bản chèn xref được bọc trong block tool `<mã>_TK_XREF_<tên xref>`
-  (gốc 0,0, bên trong là bản chèn xref đúng chỗ) rồi XCLIP như block nhóm.
+  (gốc 0,0, bên trong là bản chèn xref đúng chỗ) rồi XCLIP như block nhóm. (Đính chính 02/12: lỗi InvalidInput lúc thử là do HAI ĐỈNH TRÙNG liền kề của đường bao — đã bỏ đỉnh trùng; chưa thử XCLIP thẳng lên bản chèn xref không bọc.)
 - **Mặt cắt phòng** dựng từ dữ liệu tường / cửa / cột trong xref (vẽ nét như phòng thường): tường cắt có hatch, cửa, sàn, trần, dim, cos, ghi chú.
 - **Dò phòng**: tường chuẩn hóa từ nét đối tác DỪNG ở mặt cột (cột còn là nét đối tác, hoặc cột tool X4) → (a) mặt cột tool trong xref là biên phòng; (b) khe ≤ 1200 giữa hai mặt
   tường THẲNG HÀNG quay đầu vào nhau, đoạn nối không cắt ngang mặt tường khác → tự khép (Core `RoomRules.CloseGaps`, như "khe tự khép" của nền đối tác — áp cho mọi lần dò

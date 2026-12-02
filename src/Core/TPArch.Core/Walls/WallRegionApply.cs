@@ -22,6 +22,15 @@ namespace TPArch.Core.Walls
         /// <summary>Tường đã đổi (bản sao đã sửa — người gọi chép đè vào dữ liệu thật), theo mã tường.</summary>
         public Dictionary<string, Wall> Updated { get; } = new Dictionary<string, Wall>(StringComparer.Ordinal);
 
+        /// <summary>Tường mới (mảnh tách ra / đoạn của tường gấp khúc — <see cref="WallRegionFree"/>).</summary>
+        public List<Wall> Added { get; } = new List<Wall>();
+
+        /// <summary>Mã tường không còn thân (hình đã gộp vào tường khác).</summary>
+        public List<string> Removed { get; } = new List<string>();
+
+        /// <summary>Đã thêm kiểu tường mới vào bộ kiểu — người gọi phải lưu bộ kiểu.</summary>
+        public bool TypesChanged { get; set; }
+
         public List<string> Notes { get; } = new List<string>();
     }
 
@@ -37,8 +46,9 @@ namespace TPArch.Core.Walls
         /// <param name="current">Polyline hiện tại từng vòng, cùng thứ tự <see cref="WallRegionData.Loops"/>; null = không đọc được (coi như không đổi).</param>
         /// <param name="walls">Tường hiện tại theo mã (không bị sửa — kết quả là bản sao).</param>
         /// <param name="shared">Tường còn mảnh ở vùng KHÔNG bị sửa (cửa / cột chia tường thành nhiều vùng): dời / đổi mặt tường đó → không hiểu (giữ hình); kéo đầu thì được.</param>
+        /// <param name="create">Bộ kiểu được thêm kiểu mới khi bề dày kéo ra chưa có kiểu nào (người dùng 02/12); null = không tạo (tường thành thông số riêng).</param>
         public static WallRegionApplyResult Apply(WallRegionData data, IReadOnlyList<IReadOnlyList<BulgePoint>?> current, IReadOnlyDictionary<string, Wall> walls,
-            IReadOnlyList<WallType>? types, IReadOnlyCollection<string>? shared = null)
+            IReadOnlyList<WallType>? types, IReadOnlyCollection<string>? shared = null, List<WallType>? create = null)
         {
             if (data is null)
             {
@@ -104,7 +114,7 @@ namespace TPArch.Core.Walls
                 {
                     if (Copy(id) is Wall wall)
                     {
-                        WallTransform.Apply(wall, outer.Map, false);
+                        WallTransform.Apply(wall, outer.Map, outer.Mirrored);
                     }
                 }
 
@@ -179,11 +189,7 @@ namespace TPArch.Core.Walls
                 wall.Thickness = thickness;
                 if (thicker)
                 {
-                    WallType? match = WallTypeRules.Match(types ?? Array.Empty<WallType>(), wall);
-                    wall.TypeId = match?.Id ?? string.Empty;
-                    result.Notes.Add(match is null
-                        ? $"tường {wall.Name}: chưa có kiểu dày {thickness:0.#} — tường thành thông số riêng"
-                        : $"tường {wall.Name}: dày {thickness:0.#} → kiểu {match.Code}");
+                    TakeType(wall, types, create, result);
                 }
             }
 
@@ -316,6 +322,25 @@ namespace TPArch.Core.Walls
             }
 
             return Finish(result, copies);
+        }
+
+        /// <summary>Bề dày tường vừa đổi → kiểu khớp; chưa có thì tự tạo (<paramref name="create"/>), không cho tạo → thông số riêng.</summary>
+        internal static void TakeType(Wall wall, IReadOnlyList<WallType>? types, List<WallType>? create, WallRegionApplyResult result)
+        {
+            if (create != null)
+            {
+                WallType type = WallTypeRules.ForEdited(create, wall, out bool created);
+                wall.TypeId = type.Id;
+                result.TypesChanged |= created;
+                result.Notes.Add($"tường {wall.Name}: dày {wall.Thickness:0.#} → kiểu {type.Code}" + (created ? " (mới)" : string.Empty));
+                return;
+            }
+
+            WallType? match = WallTypeRules.Match(types ?? Array.Empty<WallType>(), wall);
+            wall.TypeId = match?.Id ?? string.Empty;
+            result.Notes.Add(match is null
+                ? $"tường {wall.Name}: chưa có kiểu dày {wall.Thickness:0.#} — tường thành thông số riêng"
+                : $"tường {wall.Name}: dày {wall.Thickness:0.#} → kiểu {match.Code}");
         }
 
         private static bool SameFinish(WallFinish? a, WallFinish b) =>

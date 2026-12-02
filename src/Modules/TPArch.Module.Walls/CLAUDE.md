@@ -287,3 +287,6 @@ Spec `docs/specs/interop/README.md` mục "Ghi chú I3".
   Lượt 4 (02/12): mẫu nằm trọn trong tường mà cách mặt → dời sát mặt + `placement` (sát phía mở / giữa / phía kia) ghi vào kiểu (`TypeFor(…, placement)`) để nút Trong tường dời được.
   `WallTrace`: vùng tự do theo hatch phải có nét bao (`LinedBoundary`), ô nét ≥ 90 % hatch, trừ dải tường khỏi vùng theo nét, vùng có lỗ cắt qua lỗ (`SplitHoles`). Phạm vi xóa rác trước:
   lệnh `TPA_XREF_SCOPE` ở module Công trình.
+- SỬA TỰ DO (02/12, spec wall-loose "Sửa tự do"): `WallCommands.Sync.cs` — vùng không đọc theo cạnh → Core `WallRegionFree.Convert`; `SyncTouched` = chép / xóa vùng (điểm bấm của lệnh xóa:
+  `WallSelectionWatcher.TakeErase`, chỉ ERASE / CUTCLIP / CUTBASE mới được xóa tường); `Rehost` / `Orphan` = cửa rời tường. Renderer: `HandEdited` (không vẽ đè nét người dùng sửa; `OverwriteEdits` để bỏ),
+  `TakeOpenings` + `KeepDoor` (không vẽ lại cửa không đổi, giữ block động). Nét trát một nét liền (`WallRegions.FinishLines`, `WallRegionLoop.Open`).

@@ -186,7 +186,7 @@ namespace TPArch.Module.Walls.Services
         /// <summary>Nét của chính tool tường (nét tim, vùng gộp, hatch, nét trát — ADR-0021): lệnh "nét CAD → tường" phải bỏ qua, không tạo tường chồng tường.</summary>
         public static bool IsToolEntity(Transaction tr, DBObject obj) => WallEntities.IsWall(tr, obj) || WallEntities.RegionTag(obj) != null || SeenLines.IsSeen(obj);
 
-        private static double Distance(Wall wall, Vector2 point)
+        internal static double Distance(Wall wall, Vector2 point)
         {
             IReadOnlyList<Vector2> points = wall.Points;
             double best = double.MaxValue;

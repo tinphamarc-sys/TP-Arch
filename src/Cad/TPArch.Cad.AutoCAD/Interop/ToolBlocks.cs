@@ -185,8 +185,37 @@ namespace TPArch.Cad.AutoCAD.Interop
             return renamed;
         }
 
-        public static int CountLiveReferences(BlockTableRecord block) =>
-            block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
+        /// <summary>
+        /// Số bản chèn còn sống. BLOCK ĐỘNG: bản chèn đã kéo tay nắm trỏ sang block ẩn danh <c>*U</c> — phải đếm cả các block đó (lỗi 02/12: block động của người dùng bị coi là mồ côi,
+        /// xóa định nghĩa → mọi bản chèn thành block thường).
+        /// </summary>
+        public static int CountLiveReferences(BlockTableRecord block)
+        {
+            int count = block.GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
+            if (count == 0 && block.IsDynamicBlock)
+            {
+                Transaction? tr = block.Database.TransactionManager.TopTransaction;
+                foreach (ObjectId anonymous in block.GetAnonymousBlockIds())
+                {
+                    if (anonymous.IsErased)
+                    {
+                        continue;
+                    }
+
+                    if (tr is null)
+                    {
+                        return 1; // không mở đọc được → coi như còn dùng (không bao giờ xóa nhầm)
+                    }
+
+                    count += ((BlockTableRecord)tr.GetObject(anonymous, OpenMode.ForRead)).GetBlockReferenceIds(true, false).Cast<ObjectId>().Count(id => !id.IsErased);
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>Định nghĩa thật của bản chèn (block động → định nghĩa gốc, không phải block ẩn danh <c>*U</c>).</summary>
+        public static ObjectId DefinitionOf(BlockReference reference) => reference.IsDynamicBlock ? reference.DynamicBlockTableRecord : reference.BlockTableRecord;
 
         /// <summary>
         /// Số tham chiếu còn sống đặt THẲNG trong Model / layout (bỏ qua bản chép lồng trong khung trích đoạn / bản vẽ kịch bản — chúng được chép
@@ -277,10 +306,24 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
 
             var block = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForRead);
-            if (!CreatedIn(tr, blockId) && (block.IsAnonymous || Is(block.Name, prefix)) && CountLiveReferences(block) == 0)
+            if (!CreatedIn(tr, blockId) && !IsDynamicInstance(block) && (block.IsAnonymous || Is(block.Name, prefix)) && CountLiveReferences(block) == 0)
             {
                 block.UpgradeOpen();
                 block.Erase();
+            }
+        }
+
+        /// <summary>Block ẩn danh là trạng thái của một block ĐỘNG (AutoCAD tự quản lý) — tool không xóa.</summary>
+        private static bool IsDynamicInstance(BlockTableRecord block)
+        {
+            if (!block.IsAnonymous)
+            {
+                return false;
+            }
+
+            using (ResultBuffer? data = block.GetXDataForApplication("AcDbBlockRepBTag"))
+            {
+                return data != null;
             }
         }
 

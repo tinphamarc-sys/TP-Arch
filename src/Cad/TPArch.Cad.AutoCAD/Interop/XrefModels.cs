@@ -61,8 +61,8 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>
         /// Block bọc bản chèn xref (X5): định nghĩa gốc (0, 0) chứa MỘT bản chèn xref đúng chỗ của nó ở file tổng → toạ độ định nghĩa = toạ độ file tổng, chèn + XCLIP như block
-        /// nhóm (ADR-0022 B4). Đã thử AutoCAD 2021 (02/12): XCLIP thẳng lên bản chèn xref tạo bằng code → <c>SpatialFilter.Definition</c> báo InvalidInput; bọc trong block thì
-        /// cắt được. Xref tải lại / đối tác gửi bản mới → hình trong block tự đổi theo; dời bản chèn xref ở file tổng → bản chèn trong block đặt lại khi vẽ lại bộ.
+        /// nhóm (ADR-0022 B4). Lỗi InvalidInput khi thử AutoCAD 2021 (02/12) là do hai đỉnh trùng liền kề của đường bao
+        /// (đã bỏ ở <c>DetailRenderer.Clip</c>); chưa thử XCLIP thẳng lên bản chèn xref không bọc. Xref tải lại / đối tác gửi bản mới → hình trong block tự đổi theo; dời bản chèn xref ở file tổng → bản chèn trong block đặt lại khi vẽ lại bộ.
         /// </summary>
         public static ObjectId Wrapper(Transaction tr, Database db, XrefModel xref)
         {

@@ -53,3 +53,8 @@ là đối tượng KHÔNG HIỂN THỊ (`Entity.Visible = false`, ghi mỗi l�
   (`tpa.wallregion`), cùng đỉnh / cung, cùng layer và hatch (mẫu, tỷ lệ, góc) → GIỮ nguyên đối tượng (cùng handle); chỉ vùng đổi bị xóa + vẽ mới (`WallRenderer.TryKeep`).
 - "Tường vẽ ra mặc định có draworder → back": vùng vừa vẽ đưa xuống dưới mọi đối tượng của không gian (hatch dưới cùng → lớp trát → biên lõi) — cột, cửa, đồ, chữ nằm trên.
   Nét đối tác còn lại (vd. block cột) cũng nằm trên tường.
+
+## Bổ sung 02/12 (lượt 2) — sửa tự do, vữa một nét liền (người dùng chốt)
+
+Câu "không hiểu → giữ hình tới lần vẽ lại" và "ERASE / COPY vùng → vẽ lại / bỏ" (quyết định 10/11) được THAY: mọi sửa tay được nhận lại (tường tự do / tường chuẩn + kiểu tự tạo / tường mới / xóa tường), phần
+không nhận được thì giữ nguyên hình, không vẽ đè. Lớp trát là một nét liền thay vùng kín W5b. Chi tiết: spec walls/wall-loose.md "Sửa tự do".

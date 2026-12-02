@@ -3,7 +3,13 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12): X5 — TRIỂN KHAI TRÊN FILE TỔNG ĐỌC XUYÊN XREF** (nhánh `claude/xref-x5-trien-khai`, làm tiếp trên `claude/xref-pham-vi` / PR #66 chưa merge). Cad
+**Mới nhất (02/12): SỬA TỰ DO — tool không hoàn tác thao tác của người dùng** (nhánh `claude/sua-tu-do`, làm tiếp trên X5 / PR #67 chưa merge; AGENTS mục 29 "Tự do tuyệt đối", spec walls/wall-loose
+"Sửa tự do"). Core `WallRegionFree` (hình bất kỳ → tường tự do / tường chuẩn + kiểu tự tạo; xóa, chép vùng), `WallFree.Reshape` (cửa, vữa), `WallFreeCut`, `WallRegions.FinishLines` (vữa một nét
+liền), `WallTypeRules.ForEdited`; Walls `SyncRegions / SyncTouched / Rehost`, `WallRenderer.KeepDoor / HandEdited`; Components `ComponentShapes` (cột theo hình block động / SCALE). Gốc ảnh "block động thành
+block thường": `ColumnRenderer.Update` gán lại block tiết diện. Người dùng nói TỰ THỬ — AI chưa thử AutoCAD; chờ thử F 1291–1304. Còn trả về như cũ: lưới trục (MIRROR, tên trống), chữ ký hiệu
+đường cắt sai, xóa riêng hatch tường (vẽ lại khi tường đó đổi).
+
+**02/12: X5 — TRIỂN KHAI TRÊN FILE TỔNG ĐỌC XUYÊN XREF** (nhánh `claude/xref-x5-trien-khai`, làm tiếp trên `claude/xref-pham-vi` / PR #66 chưa merge). Cad
 `Interop/XrefModels` (tường / cột / dầm / sàn trong xref → toạ độ file tổng, tầng theo xref) dùng cho dò phòng, triển khai phòng, mặt cắt, 3D; mặt bằng phòng = xref bọc block
 `TK_XREF_` + XCLIP (nhóm `XREF:`); dò phòng: mặt cột xref + khe thẳng hàng ≤ 1200 tự khép (`RoomRules.CloseGaps`); XCLIP bỏ đỉnh trùng. Code + AI thử AutoCAD 2021; chờ thử
 F 1284–1290. Tiếp: X6 (chuẩn hóa lại 1 chạm), mini panel cấu kiện trên hình triển khai → mở tab xref.

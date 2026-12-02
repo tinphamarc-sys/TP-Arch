@@ -86,7 +86,7 @@ namespace TPArch.Module.Interior.Services
             Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, reference); // dòng tên / diện tích người dùng đã kéo grip → giữ (AGENTS.md mục 29)
             ObjectId blockId = EnsureBlock(room.LevelId);
             ObjectId oldId = reference.BlockTableRecord;
-            if (oldId != blockId)
+            if (ToolBlocks.DefinitionOf(reference) != blockId) // người dùng đổi block tag thành block động → giữ (02/12)
             {
                 reference.BlockTableRecord = blockId;
                 ToolBlocks.PurgeUnused(_tr, oldId, InteriorObjects.RoomPrefix);
@@ -163,7 +163,7 @@ namespace TPArch.Module.Interior.Services
 
                 values[LevelMarkTemplates.CosTag] = RoomLevelMarkRules.CosText(AttributeText(mark, LevelMarkTemplates.CosTag), last, autoCos);
                 Dictionary<string, Vector3d> moved = ToolBlocks.MovedAttributes(_tr, mark);
-                if (mark.BlockTableRecord != blockId)
+                if (ToolBlocks.DefinitionOf(mark) != blockId)
                 {
                     mark.BlockTableRecord = blockId;
                 }
@@ -299,7 +299,7 @@ namespace TPArch.Module.Interior.Services
         /// <summary>Ẩn / hiện thật trên bản chèn → cờ của phòng (chỉ block tag có tên TPA_PHONG_…; tag *U rất cũ bỏ qua).</summary>
         public static void AdoptVisibility(Transaction tr, BlockReference reference, Room room)
         {
-            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            var block = (BlockTableRecord)tr.GetObject(TPArch.Cad.AutoCAD.Interop.ToolBlocks.DefinitionOf(reference), OpenMode.ForRead);
             if (!TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix) || reference.AttributeCollection.Count == 0)
             {
                 return;
@@ -499,7 +499,7 @@ namespace TPArch.Module.Interior.Services
 
             // Tag mới (I6): block TPA_PHONG_… đặt tại điểm tag → biến đổi tính từ tư thế lúc vẽ (dời tới điểm tag). Tag cũ: block *U tại gốc.
             Matrix3d transform = reference.BlockTransform;
-            var block = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
+            var block = (BlockTableRecord)tr.GetObject(TPArch.Cad.AutoCAD.Interop.ToolBlocks.DefinitionOf(reference), OpenMode.ForRead);
             if (TPArch.Cad.AutoCAD.Interop.ToolBlocks.Is(block.Name, InteriorObjects.RoomPrefix))
             {
                 transform = transform * Matrix3d.Displacement(new Vector3d(-room.LabelX, -room.LabelY, 0));

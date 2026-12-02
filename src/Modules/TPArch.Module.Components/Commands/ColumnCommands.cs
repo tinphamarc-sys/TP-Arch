@@ -220,6 +220,7 @@ namespace TPArch.Module.Components.Commands
                 int count = 0;
                 int beams = 0;
                 int slabs = 0;
+                bool newTypes = false;
                 db.Run(tr =>
                 {
                     List<ColumnType> types = ColumnTypeStore.Read(tr, db, out _);
@@ -241,6 +242,7 @@ namespace TPArch.Module.Components.Commands
                     }
 
                     warnings.AddRange(renderer.Warnings);
+                    newTypes = renderer.TypesChanged;
 
                     // Dầm: áp kiểu + đỉnh theo tầng, rồi trim lại theo cột / dầm mới.
                     List<BeamType> beamTypes = BeamTypeStore.Read(tr, db, out _);
@@ -263,6 +265,11 @@ namespace TPArch.Module.Components.Commands
                     beams = new BeamRenderer(tr, db, settings).RetrimAll(changed);
                     slabs = RegenSlabs(tr, db, settings, levels);
                 });
+
+                if (newTypes)
+                {
+                    ComponentsRuntime.ColumnTypes?.Refresh();
+                }
 
                 if (count + beams + slabs > 0)
                 {

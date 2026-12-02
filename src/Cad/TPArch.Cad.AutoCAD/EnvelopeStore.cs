@@ -53,6 +53,56 @@ namespace TPArch.Cad.AutoCAD
             return ReadRecord(tr, dictionary, key);
         }
 
+        /// <summary>
+        /// Bỏ dữ liệu tool (mục <c>TPA*</c> trong extension dictionary) của một đối tượng → thành đối tượng AutoCAD thường; giữ mục của AutoCAD (block động, XCLIP). Dictionary hết mục →
+        /// gỡ (gỡ khi còn mục → eContainerNotEmpty). Lỗi → giữ nguyên.
+        /// </summary>
+        public static void StripData(Transaction tr, DBObject owner)
+        {
+            try
+            {
+                if (owner.ExtensionDictionary.IsNull)
+                {
+                    return;
+                }
+
+                var dictionary = (DBDictionary)tr.GetObject(owner.ExtensionDictionary, OpenMode.ForWrite);
+                var entries = new List<(string Key, ObjectId Value)>();
+                foreach (DBDictionaryEntry entry in dictionary)
+                {
+                    entries.Add((entry.Key, entry.Value));
+                }
+
+                foreach ((string key, ObjectId value) in entries)
+                {
+                    if (!key.StartsWith("TPA", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    dictionary.Remove(key); // gỡ mục trước, xóa bản ghi sau
+                    if (!value.IsErased)
+                    {
+                        tr.GetObject(value, OpenMode.ForWrite).Erase();
+                    }
+                }
+
+                if (dictionary.Count == 0)
+                {
+                    if (!owner.IsWriteEnabled)
+                    {
+                        owner.UpgradeOpen();
+                    }
+
+                    owner.ReleaseExtensionDictionary();
+                }
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception)
+            {
+                // Không gỡ được: giữ nguyên.
+            }
+        }
+
         /// <summary>Ghi dữ liệu cấp bản vẽ vào Named Objects Dictionary.</summary>
         public static void WriteNamed(Transaction tr, Database db, string key, DataEnvelope envelope)
         {
