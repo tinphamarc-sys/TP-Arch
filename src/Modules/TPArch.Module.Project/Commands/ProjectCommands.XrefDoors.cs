@@ -23,7 +23,7 @@ namespace TPArch.Module.Project.Commands
     /// Sửa cấu kiện của XREF từ hình triển khai trên file tổng (người dùng chốt 02/12, spec xref-normalize "Sửa cửa xref từ hình triển khai"):
     /// <list type="bullet">
     /// <item>cửa: mini panel cửa (dùng chung cửa nền đối tác) → số sửa nhớ ở file tổng, mặt cắt / mặt đứng đổi ngay, Ctrl+Z được (<see cref="ApplyXrefDoors"/>);</item>
-    /// <item><c>TPA_XREF_UPDATE</c>: ghi các sửa đang chờ vào file xref (mở, vẽ lại cửa, lưu, đóng, tải lại xref) — khi người dùng bấm nút sáng;</item>
+    /// <item><c>TPA_XREF_UPDATE</c>: ghi các sửa đang chờ vào database của xref đã nạp (vẽ lại cửa, tải lại xref) — khi người dùng bấm nút sáng;</item>
     /// <item><c>TPA_XREF_PICK</c>: mở tab xref, chọn sẵn cấu kiện (đổi rộng / vị trí cửa, sửa tường, cột) → mini panel gốc của nó.</item>
     /// </list>
     /// </summary>
@@ -258,22 +258,33 @@ namespace TPArch.Module.Project.Commands
                 HostApplicationServices.WorkingDatabase = xdb;
                 using (xref.LockDocument())
                 {
-                    xdb.Run(tr =>
-                    {
-                        if (ReadStoredDoorTypes(tr, xdb) is List<DoorType> types && XrefDoorEdits.ApplyTypes(edits, types))
-                        {
-                            EnvelopeStore.WriteNamed(tr, xdb, DoorTypeStorage.Key, DoorTypeStorage.Serializer.Wrap(new DoorTypeSet { Types = types }));
-                        }
-                    });
-                    if (WallModelEditors.Apply(xdb, w => XrefDoorEdits.Apply(edits, w), warnings) < 0)
-                    {
-                        throw new InvalidOperationException("module Tường chưa nạp.");
-                    }
+                    FlushDoorEdits(xdb, edits, warnings);
                 }
             }
             finally
             {
                 HostApplicationServices.WorkingDatabase = previous;
+            }
+        }
+
+        /// <summary>Ghi sửa vào database đã được khóa bằng Document hoặc XrefFileLock.</summary>
+        private static void FlushDoorEdits(Database xdb, IReadOnlyCollection<XrefDoorEdit> edits, List<string> warnings)
+        {
+            if (edits.Count == 0)
+            {
+                return;
+            }
+
+            xdb.Run(tr =>
+            {
+                if (ReadStoredDoorTypes(tr, xdb) is List<DoorType> types && XrefDoorEdits.ApplyTypes(edits, types))
+                {
+                    EnvelopeStore.WriteNamed(tr, xdb, DoorTypeStorage.Key, DoorTypeStorage.Serializer.Wrap(new DoorTypeSet { Types = types }));
+                }
+            });
+            if (WallModelEditors.Apply(xdb, w => XrefDoorEdits.Apply(edits, w), warnings) < 0)
+            {
+                throw new InvalidOperationException("module Tường chưa nạp.");
             }
         }
 
@@ -322,7 +333,7 @@ namespace TPArch.Module.Project.Commands
                 {
                     try
                     {
-                        string? problem = WriteXrefFile(master, docs, entry, envelopes, warnings);
+                        string? problem = WriteLoadedXref(master, docs, entry, envelopes, warnings);
                         if (problem is null)
                         {
                             done.Add(entry);
@@ -404,17 +415,33 @@ namespace TPArch.Module.Project.Commands
             }
         }
 
-        /// <summary>Mở file xref, ghi sửa cửa đang chờ, lưu, đóng. null = xong; khác = lý do chưa ghi (sửa vẫn chờ).</summary>
-        private static string? WriteXrefFile(Document master, DocumentCollection docs, XrefNormalizeEntry entry, Dictionary<string, DataEnvelope> envelopes, List<string> warnings)
+        /// <summary>Ghi vào database xref đang được bản vẽ tổng nạp; không tự dựng đường dẫn từ tên tương đối cũ. null = xong.</summary>
+        private static string? WriteLoadedXref(Document master, DocumentCollection docs, XrefNormalizeEntry entry, Dictionary<string, DataEnvelope> envelopes, List<string> warnings)
         {
             Database db = master.Database;
-            string? stored = master.ReadOnly(tr => XrefPath(tr, db, entry.Block));
-            if (stored is null)
+            Database? xdb = master.ReadOnly(tr =>
             {
-                return $"{entry.Block}: xref không còn trong file tổng";
+                var table = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                if (!table.Has(entry.Block) || !(tr.GetObject(table[entry.Block], OpenMode.ForRead) is BlockTableRecord record) || !record.IsFromExternalReference)
+                {
+                    return null;
+                }
+
+                return record.GetXrefDatabase(false);
+            });
+            if (xdb is null)
+            {
+                return $"{entry.Block}: xref chưa được nạp trong bản vẽ tổng";
             }
 
-            string path = XrefNormalize.Resolve(stored, db.Filename);
+            // PathName có thể là đường dẫn tương đối đã cũ (ví dụ file tổng được giải nén vào Temp).
+            // Filename của database do AutoCAD đang dùng là nguồn hiện hành cho xref đã nạp.
+            string path = xdb.Filename;
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return $"{entry.Block}: AutoCAD không trả đường dẫn file xref đang nạp";
+            }
+
             if (!File.Exists(path))
             {
                 return $"{entry.Block}: không thấy file \"{path}\"";
@@ -435,23 +462,37 @@ namespace TPArch.Module.Project.Commands
                 BackUp(path);
             }
 
-            Document xref = docs.Open(path, false);
-            bool closed = false;
+            Database previous = HostApplicationServices.WorkingDatabase;
             try
             {
-                docs.MdiActiveDocument = xref;
-                WriteCopiedData(xref, envelopes);
-                FlushDoorEdits(xref, entry.DoorEdits, warnings);
-                xref.CloseAndSave(path);
-                closed = true;
+                using (XrefFileLock.LockFile(xdb.XrefBlockId))
+                {
+                    xdb.RestoreOriginalXrefSymbols();
+                    try
+                    {
+                        HostApplicationServices.WorkingDatabase = xdb;
+                        xdb.Run(tr =>
+                        {
+                            foreach (KeyValuePair<string, DataEnvelope> pair in envelopes)
+                            {
+                                EnvelopeStore.WriteNamed(tr, xdb, pair.Key, pair.Value);
+                            }
+                        });
+                        FlushDoorEdits(xdb, entry.DoorEdits, warnings);
+                    }
+                    finally
+                    {
+                        HostApplicationServices.WorkingDatabase = previous;
+                        xdb.RestoreForwardingXrefSymbols();
+                    }
+                }
+
                 return null;
             }
-            finally
+            catch
             {
-                if (!closed && IsOpen(xref))
-                {
-                    xref.CloseAndDiscard(); // lỗi giữa chừng: file xref giữ nguyên, sửa vẫn chờ
-                }
+                HostApplicationServices.WorkingDatabase = previous;
+                throw;
             }
         }
 

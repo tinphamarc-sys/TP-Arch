@@ -3,6 +3,8 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
+**Mới nhất (02/12, Codex): SỬA CẬP NHẬT CỬA XREF DÙNG NHẦM ĐƯỜNG DẪN TEMP** (PR #69, nhánh `claude/xref-mini-panel`). Gốc lỗi: `TPA_XREF_UPDATE` ghép `PathName` tương đối với thư mục file tổng; file tổng mở từ Temp làm đường dẫn cũ trỏ tới DWG không còn. Chuyển sang database xref AutoCAD đang nạp (`GetXrefDatabase(false)` + `XrefFileLock`), ghi bộ kiểu và cửa trực tiếp, tải lại xref. Đã cập nhật spec / changelog / plan. **Không chạy test hoặc AutoCAD theo yêu cầu người dùng**; cần người dùng thử F 1305–1316 sau khi lấy bản cập nhật.
+
 **Mới nhất (02/12, lượt 2): MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
 THẲNG bản chèn xref + XCLIP (bỏ block bọc `TK_XREF_`; `XrefModels` bỏ qua bản chèn có thẻ `TPA_REPR`). COPY / dán cụm có viền → bộ RIÊNG: Core `DeployCopies`, `RoomDeploy.Views` / `AnchorHidden`,
 Project `DeployCopyReader` (nhận sau lệnh, qua `TPA_ROOM_DEPLOY_SYNC`); neo chép trùng mã không còn giành nét; panel Viền mở cả khi viền ngoài khung tên (`SheetService.NoFrame`).
