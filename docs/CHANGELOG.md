@@ -6,6 +6,8 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng trên XREF: mặt bằng trích đoạn là chính xref cắt theo đường bao (không bọc block) — REFEDIT, XOPEN, XCLIP như xref thường.
+- COPY / dán cụm hình triển khai (hình + dim + viền): bản chép làm việc độc lập — cập nhật theo mô hình, bấm viền ra mini panel riêng, tắt / mở không kéo theo hình gốc (trước đây chép cả tên hình làm mất nét hình gốc).
 - Triển khai phòng trên XREF đã chuẩn hóa: bấm cửa trên mặt cắt / mặt bằng là ra mini panel cửa (cao, bậu, loại, lanh tô, 3 mẫu, thư viện, Đồng bộ | Riêng) — hình đổi ngay, Ctrl+Z được. Nút Cập nhật xref sáng khi có sửa chờ ghi vào file xref, bấm lúc nào cũng được.
 - Bấm tường / cột trên hình triển khai của xref (hoặc nút Sửa trong xref): mở tab xref, chọn sẵn đúng cấu kiện; bấm Xong thì hình triển khai tự đổi theo. Mặt bằng trần / lát sàn trên xref không còn đồ, chữ, dim của đối tác.
 - Sửa lỗi AutoCAD thoát đột ngột khi đóng bản vẽ lúc đang chọn tường / cửa.

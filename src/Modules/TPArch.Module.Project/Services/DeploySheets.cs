@@ -220,6 +220,7 @@ namespace TPArch.Module.Project.Services
                 db.TryGetObjectId(new Handle(entityHandle), out ObjectId id) && !id.IsErased
                 && tr.GetObject(id, OpenMode.ForRead) is Curve curve
                 && DeployRepresentation.Read(curve) is DeployTag tag && tag.SourceKind == RoomDeployRules.BorderSourceKind
+                && ViewReader.All(tr, db).RoomDeploys.Any(d => d.Deploy.Id == tag.DeployId && d.Deploy.Handles.Contains(entityHandle)) // viền chép rời (xoay, lật…): không điều khiển hình gốc
                     ? ViewId(tag.DeployId, tag.View ?? string.Empty)
                     : string.Empty);
         }

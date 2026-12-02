@@ -263,9 +263,17 @@ namespace TPArch.Module.Project.Commands
                 var warnings = new List<string>();
                 ViewUpdater.Prepare(db, project, warnings);
                 var redrawn = new List<string>();
+                (Autodesk.AutoCAD.ApplicationServices.Document Doc, List<ObjectId> Ids)? copied = PendingDeployCopies;
+                PendingDeployCopies = null;
+                int adopted = 0;
                 int updated = db.Run(tr =>
                 {
                     var renderer = new ViewRenderer(tr, db, settings, project);
+                    if (copied.HasValue && ReferenceEquals(copied.Value.Doc, doc))
+                    {
+                        adopted = renderer.AdoptDeployCopies(copied.Value.Ids);
+                    }
+
                     int count = 0;
                     foreach ((ObjectId id, RoomDeploy deploy) in ViewReader.All(tr, db).RoomDeploys)
                     {
@@ -293,9 +301,17 @@ namespace TPArch.Module.Project.Commands
                     ed.WriteMessage($"\nTP-Arch: đã vẽ lại {updated} bộ triển khai phòng theo mô hình.");
                 }
 
+                if (adopted > 0)
+                {
+                    TPArch.UI.Feedback.Toasts.Info("Hình vừa chép: độc lập với hình gốc", "deploy.copy");
+                }
+
                 PrintWarnings(ed, warnings);
             });
         }
+
+        /// <summary>Nét triển khai người dùng vừa COPY / dán, chờ thành bộ riêng (bộ theo dõi đặt, lệnh đồng bộ lấy).</summary>
+        internal static (Autodesk.AutoCAD.ApplicationServices.Document Doc, List<ObjectId> Ids)? PendingDeployCopies { get; set; }
 
         /// <summary>Ghi bộ sau khi đặt khung bản vẽ + vẽ lại ký hiệu mặt bằng gốc để ký hiệu trích đoạn có số hiệu khung vừa đặt (V3).</summary>
         private static void SaveWithSheets(Database db, ProjectModel project, ProjectSettings settings, ObjectId id, RoomDeploy deploy, List<string> warnings)

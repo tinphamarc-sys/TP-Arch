@@ -66,6 +66,11 @@ namespace TPArch.Module.Project.Services
         private Document? _pendingSync;
         private ObjectId _redirectTarget;
         private Document? _pendingMarkup;
+
+        /// <summary>Đối tượng vừa thêm trong lệnh đang chạy (sự kiện chỉ ghi mã) — COPY / dán cụm hình triển khai (02/12).</summary>
+        private readonly Dictionary<Database, List<ObjectId>> _appended = new Dictionary<Database, List<ObjectId>>();
+
+        private (Document Doc, List<ObjectId> Ids)? _pendingCopies;
         private bool _idleHooked;
         private bool _disposed;
 
@@ -203,6 +208,7 @@ namespace TPArch.Module.Project.Services
                 doc.Editor.PointMonitor += OnPointMonitor;
                 doc.Database.ObjectModified += OnObjectChanged;
                 doc.Database.ObjectAppended += OnObjectChanged;
+                doc.Database.ObjectAppended += OnObjectAppended;
                 doc.Database.ObjectErased += OnObjectErased;
             }
         }
@@ -220,7 +226,14 @@ namespace TPArch.Module.Project.Services
             _lastPoints.Remove(doc);
             doc.Database.ObjectModified -= OnObjectChanged;
             doc.Database.ObjectAppended -= OnObjectChanged;
+            doc.Database.ObjectAppended -= OnObjectAppended;
             doc.Database.ObjectErased -= OnObjectErased;
+            _appended.Remove(doc.Database);
+            if (_pendingCopies.HasValue && ReferenceEquals(_pendingCopies.Value.Doc, doc))
+            {
+                _pendingCopies = null;
+            }
+
             _dirty.Remove(doc.Database);
             _curveLayers.Remove(doc.Database);
         }
@@ -243,6 +256,69 @@ namespace TPArch.Module.Project.Services
             {
                 NoteCurve(curveDb, curve);
             }
+        }
+
+        private void OnObjectAppended(object sender, ObjectEventArgs e)
+        {
+            if (!(sender is Database db) || !(e.DBObject is Entity) || e.DBObject.ObjectId.IsNull)
+            {
+                return;
+            }
+
+            if (!_appended.TryGetValue(db, out List<ObjectId>? ids))
+            {
+                _appended[db] = ids = new List<ObjectId>();
+            }
+
+            ids.Add(e.DBObject.ObjectId);
+        }
+
+        /// <summary>Lệnh / LISP xong (COPY kết thúc bằng Esc cũng tính): đối tượng vừa thêm → xét lúc rảnh; lệnh tool tự vẽ, lùi / làm lại → bỏ.</summary>
+        private void NoteCopies(Document doc, string name)
+        {
+            if (!_appended.TryGetValue(doc.Database, out List<ObjectId>? ids))
+            {
+                return;
+            }
+
+            _appended.Remove(doc.Database);
+            if (SkipCommands.Contains(name))
+            {
+                return;
+            }
+
+            if (_pendingCopies.HasValue && ReferenceEquals(_pendingCopies.Value.Doc, doc))
+            {
+                _pendingCopies.Value.Ids.AddRange(ids);
+            }
+            else
+            {
+                _pendingCopies = (doc, ids);
+            }
+
+            HookIdle();
+        }
+
+        /// <summary>Có cụm hình triển khai vừa chép → lệnh đồng bộ nhận thành bộ riêng (một bước UNDO với COPY). true = đã gửi lệnh.</summary>
+        private bool SendCopies()
+        {
+            if (!_pendingCopies.HasValue || !ReferenceEquals(_pendingCopies.Value.Doc, AcApp.DocumentManager.MdiActiveDocument)
+                || !string.IsNullOrEmpty(_pendingCopies.Value.Doc.CommandInProgress) || BlockEditState.IsEditing())
+            {
+                return false;
+            }
+
+            (Document doc, List<ObjectId> ids) = _pendingCopies.Value;
+            _pendingCopies = null;
+            List<ObjectId> found = doc.ReadOnly(tr => ViewRenderer.FindDeployCopies(tr, doc.Database, ids));
+            if (found.Count == 0)
+            {
+                return false;
+            }
+
+            Commands.ProjectCommands.PendingDeployCopies = (doc, found);
+            EditSync.SendFollowUp(doc, ProjectCommandNames.RoomDeploySync);
+            return true;
         }
 
         /// <summary>Chạy cho MỌI nét (kể cả dán hàng nghìn nét): không mở transaction, không đọc thiết lập.</summary>
@@ -354,7 +430,9 @@ namespace TPArch.Module.Project.Services
         {
             if (sender is Document doc)
             {
-                CeilingAfterCommand(doc, (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant()); // Esc giữa PLINE vẫn để lại nét
+                string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
+                CeilingAfterCommand(doc, name); // Esc giữa PLINE vẫn để lại nét
+                NoteCopies(doc, name);
             }
         }
 
@@ -401,6 +479,7 @@ namespace TPArch.Module.Project.Services
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
             CeilingAfterCommand(doc, name);
+            NoteCopies(doc, name);
             if (XrefEditCommands.Contains(name))
             {
                 _pendingXref = doc;
@@ -469,6 +548,7 @@ namespace TPArch.Module.Project.Services
             if (sender is Document doc)
             {
                 CeilingAfterCommand(doc, "LISP");
+                NoteCopies(doc, "LISP");
                 _pendingMarkup = doc;
                 HookIdle();
             }
@@ -564,6 +644,11 @@ namespace TPArch.Module.Project.Services
                     ShowLintelPanel(markup);
                     ShowPartnerOpeningPanel(markup);
                     ShowPartPanel(markup);
+                }
+
+                if (SendCopies())
+                {
+                    return; // lệnh đồng bộ cũng vẽ lại các bộ cần vẽ
                 }
 
                 if (sync != null && ReferenceEquals(sync, AcApp.DocumentManager.MdiActiveDocument) && string.IsNullOrEmpty(sync.CommandInProgress) && NeedsSync(sync, _pendingNotesOnly))
@@ -910,7 +995,7 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            // Bản chèn xref (X5): cấu kiện nằm trong file xref → tìm theo DỮ LIỆU cấu kiện của xref (toạ độ định nghĩa block bọc = toạ độ file tổng), không chọn xuyên vào xref.
+            // Bản chèn xref (X5): cấu kiện nằm trong file xref → tìm theo DỮ LIỆU cấu kiện của xref, không chọn xuyên vào xref.
             if (tag.SourceKind == ViewRenderer.GroupSourceKind && picked is BlockReference insert && _lastPoints.TryGetValue(AcApp.DocumentManager.MdiActiveDocument, out Point3d at))
             {
                 string? xrefName = GroupBlockGroups.XrefName(tag.SourceId);
@@ -921,7 +1006,8 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    result = xrefName is null ? NestedPick(tr, insert, at) : XrefHit(tr, picked.Database, xrefName, at.TransformBy(insert.BlockTransform.Inverse()), insert.ScaleFactors.X);
+                    bool direct = tr.GetObject(insert.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record && record.IsFromExternalReference; // bộ cũ: block bọc (toạ độ file tổng)
+                    result = xrefName is null ? NestedPick(tr, insert, at) : XrefHit(tr, picked.Database, xrefName, at.TransformBy(insert.BlockTransform.Inverse()), insert.ScaleFactors.X, direct);
                     _nestedMemo = (entity, at, result);
                 }
 
@@ -935,9 +1021,10 @@ namespace TPArch.Module.Project.Services
         }
 
         /// <summary>
-        /// Cấu kiện của xref <paramref name="name"/> dưới điểm <paramref name="at"/> (toạ độ file tổng): cột, cửa, tường — theo dữ liệu (<see cref="XrefDoorEdits.Hit"/>). Chỉ đọc.
+        /// Cấu kiện của xref <paramref name="name"/> dưới điểm <paramref name="at"/> (toạ độ file tổng; <paramref name="inXref"/> = toạ độ trong file xref): cột, cửa, tường — theo
+        /// dữ liệu (<see cref="XrefDoorEdits.Hit"/>). Chỉ đọc.
         /// </summary>
-        private static (string Kind, string Id)? XrefHit(Transaction tr, Database db, string name, Point3d at, double scale)
+        private static (string Kind, string Id)? XrefHit(Transaction tr, Database db, string name, Point3d at, double scale, bool inXref = false)
         {
             List<XrefModel> models = XrefModels.Read(tr, db).Where(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
             if (models.Count == 0)
@@ -953,6 +1040,12 @@ namespace TPArch.Module.Project.Services
             catch (System.Exception)
             {
                 // Không đọc được khung nhìn: sai số mặc định.
+            }
+
+            if (inXref)
+            {
+                models = models.Take(1).ToList(); // mặt bằng triển khai = bản chèn đầu của xref đó
+                at = at.TransformBy(models[0].Transform);
             }
 
             var q = new TPArch.Core.Geometry.Vector2(at.X, at.Y);

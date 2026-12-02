@@ -1397,6 +1397,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1314 | Bấm tường / cột trên mặt cắt hoặc mặt bằng triển khai → thông báo Sửa trong xref | Mở tab xref, chọn sẵn tường / cột, mini panel của nó; sửa → Xong → hình đổi theo |
 | 1315 | Có sửa chờ → bấm Chuẩn hóa xref (hoặc Sửa trong xref) → Hủy; rồi lại mở → Xong | Hủy: file xref không đổi, nút vẫn sáng. Xong: đã ghi, nút tối |
 | 1316 | Bộ triển khai có mặt bằng trần / lát sàn trên xref | Không còn đồ, chữ, dim của đối tác: chỉ tường / cửa / cột / trần vẽ theo dữ liệu. Mặt bằng chính vẫn là xref cắt |
+| 1317 | File tổng có xref đã chuẩn hóa, bản vẽ có bộ triển khai CŨ: mở, sửa gì đó hoặc bấm ⟳ | Mặt bằng trích đoạn nhìn như cũ (đúng chỗ, cắt đúng đường bao); bấm vào → Properties ghi External Reference đúng tên xref, không còn block TK_XREF_ |
+| 1318 | Triển khai phòng MỚI trên xref (cả xref dời / xoay) | Mặt bằng trích đoạn là chính xref, đúng vị trí so với dim / viền; mặt cắt, dò phòng không đổi (không thành hai lớp tường) |
+| 1319 | Bấm cửa trên mặt bằng trích đoạn đó; bấm tường / cột | Cửa: panel Cửa đúng mã; tường / cột: thông báo Sửa trong xref |
+| 1320 | Quét chọn cả cụm mặt bằng (hình + dim + viền, KHÔNG tên) → COPY ra chỗ trống | Chép được, hình gốc còn nguyên; báo "Hình vừa chép: độc lập với hình gốc"; Ctrl+Z một lần mất cả cụm chép |
+| 1321 | COPY cả cụm kèm tên mặt bằng; COPY nhiều bản một lệnh (kết thúc bằng Enter và bằng Esc) | Như 1320, mỗi bản độc lập, hình gốc không mất nét |
+| 1322 | Bấm VIỀN cụm chép (ngoài khung tên): tắt / mở Tag phòng, Cos, Nét len, đổi Tỷ lệ hình | Panel Viền hình hiện; chỉ cụm chép đổi, hình gốc đứng yên. Bấm viền hình gốc: chỉ hình gốc đổi |
+| 1323 | Trên cụm chép: bấm cửa, dim, ký hiệu hướng nhìn; MOVE cả cụm, MOVE riêng một dim rồi ⟳ | Panel như hình gốc; chỗ đã dời giữ nguyên |
+| 1324 | Đổi cao cửa trên mặt cắt (hoặc sửa xref → Xong) | Cả hình gốc lẫn cụm chép đổi theo |
+| 1325 | Xóa cụm chép rồi ⟳; CẮT (Ctrl+X) cụm gốc → dán chỗ khác rồi ⟳; COPY riêng vài dim | Cụm xóa không hiện lại; cụm dán vẫn điều khiển được; dim chép là dim thường, không bị xóa |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

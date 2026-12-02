@@ -909,6 +909,19 @@ Chặng con (mỗi chặng một PR, thử được riêng):
   gấp đôi; UNDO 1 về như cũ; ⟳ (vẽ lại tường / cấu kiện / phòng) giữ 1:100. Chưa thử: chữ sàn, đổi khi đang mở Layout (bộ đọc cột / dầm / sàn / phòng chỉ quét không gian
   hiện hành — như ⟳).
 
+## COPY cụm hình triển khai (người dùng 02/12)
+
+"Khi tôi quét chọn hết nguyên mặt bằng trích đoạn … sau đó dùng lệnh copy … tool không được cấm tôi … và nó vẫn có thể tương tác y hệt"; "các tắt mở với viền hình này sẽ độc lập".
+
+- Cụm chép có VIỀN của hình (COPY, COPY nhiều bản, dán, kéo chuột phải, LISP) → một bộ triển khai RIÊNG cùng phòng: cập nhật theo mô hình, dời tự do, mini panel dim / tag / cos / cửa / viền như hình gốc.
+  Chỉ vẽ các hình đã chép (`RoomDeploy.Views`); không khung tên, không thêm ký hiệu ở mặt bằng gốc; tỷ lệ giữ đúng lúc chép.
+- Không chép tên mặt bằng → không tự thêm tên (neo ẩn). Không chép dim / tag / cos / ghi chú → phần đó tắt ở bản chép. Xóa hết nét bản chép → hết, không vẽ lại.
+- Nét đã sửa tay ở hình gốc thì bản chép cũng giữ. Một lần Ctrl+Z lùi cả COPY lẫn bước nhận.
+- Panel Viền mở cả khi viền nằm ngoài mọi khung tên. Tắt / mở, tỷ lệ hình chỉ áp cho cụm có viền được bấm.
+- Cắt + dán: nối lại vào bộ cũ (như dời). Chép lẻ vài nét, chép xoay / lật / phóng, chép đè đúng chỗ cũ → nét tự do, để nguyên; viền đó không điều khiển hình gốc.
+- "Trần" ở panel viền mặt cắt là của PHÒNG → vẫn đổi mọi bộ của phòng (như trước). Sửa nét len / phào / trần trên bản chép cũng là sửa phòng.
+- Gốc lỗi cũ: neo chép mang cùng mã bộ + danh sách nét → lần vẽ lại của neo chép xóa / lấy nét của hình gốc.
+
 ## Ghi chú ảnh thử 28/11 (sửa lỗi — không hỏi)
 
 - Nét cửa trên mặt cắt = polyline liền mạch: ô cửa kín (đo được từng cạnh — `DeployPolyline.Measures`, đọc ngược `SectionMeasures.PolylineReadings`), khuôn / khung kín, cánh mở gãy một

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using TPArch.Core.Abstractions;
+using TPArch.Core.Geometry;
+using TPArch.Core.Sheets;
 using TPArch.Module.Sheets.ViewModels;
 using TPArch.Module.Sheets.Views;
 using TPArch.UI.QuickPanel;
@@ -138,7 +140,7 @@ namespace TPArch.Module.Sheets.Services
                 return;
             }
 
-            SheetItem? item = _service.Items.FirstOrDefault(i => i.Handle == Handle);
+            SheetItem? item = Find(Handle);
             if (item is null)
             {
                 Hide();
@@ -147,6 +149,10 @@ namespace TPArch.Module.Sheets.Services
 
             Load(item, reload: true);
         }
+
+        /// <summary>Khung theo handle; viền ngoài mọi khung → khung rỗng (panel viền không dùng khổ / tỷ lệ khung).</summary>
+        private SheetItem? Find(long handle) =>
+            handle == SheetService.NoFrame ? new SheetItem(handle, new SheetFrame(), Vector2.Zero, Vector2.Zero) : _service.Items.FirstOrDefault(i => i.Handle == handle);
 
         /// <summary>Xếp lại hàng của khung đang mở — chỉ khi panel thuộc bản vẽ đang mở.</summary>
         private void RequestRow()
@@ -194,13 +200,19 @@ namespace TPArch.Module.Sheets.Services
         private void OnHighlighted(object? sender, long handle)
         {
             Document? doc = AcApp.DocumentManager.MdiActiveDocument;
-            SheetItem? item = _service.Items.FirstOrDefault(i => i.Handle == handle);
+            SheetItem? item = Find(handle);
             if (doc is null || item is null)
             {
                 return;
             }
 
             bool border = _service.PickedBorder;
+            if (handle == SheetService.NoFrame && !HasViewParts(_service.PickedView))
+            {
+                Hide(); // viền ngoài khung mà hình không có gì riêng: không có gì để hiện
+                return;
+            }
+
             bool shown = _window?.IsVisible == true && Handle == handle && ReferenceEquals(Owner, doc) && _border == border && (!border || _view == _service.PickedView);
             if (_window?.IsVisible == true && !shown)
             {
@@ -231,6 +243,19 @@ namespace TPArch.Module.Sheets.Services
             Window().ShowNear(owner, x, y);
         }
 
+        private bool HasViewParts(string view)
+        {
+            try
+            {
+                return view.Length > 0 && _host.GetService<ISheetContent>()?.DescribeView(SheetService.NoFrame, view) is SheetContentInfo info && (info.CanViewScale || info.Toggles.Count > 0);
+            }
+            catch (System.Exception ex)
+            {
+                SheetsRuntime.Logger?.Error("Đọc hình của viền.", ex);
+                return false;
+            }
+        }
+
         /// <param name="reload">Nạp lại sau lệnh: panel viền mà hình không còn gì riêng → ẩn (không tự đổi sang panel khung tại chỗ — lẫn chỗ nhớ của hai panel).</param>
         private void Load(SheetItem item, bool reload = false)
         {
@@ -239,8 +264,9 @@ namespace TPArch.Module.Sheets.Services
             try
             {
                 ISheetContent? content = _host.GetService<ISheetContent>();
-                info = content?.Describe(item.Handle);
-                _row = content?.Row(item.Handle).ToList() ?? new List<long>();
+                bool framed = item.Handle != SheetService.NoFrame;
+                info = framed ? content?.Describe(item.Handle) : null;
+                _row = framed ? content?.Row(item.Handle).ToList() ?? new List<long>() : new List<long>();
                 viewInfo = _border && _view.Length > 0 ? content?.DescribeView(item.Handle, _view) : null; // panel VIỀN của đúng hình được bấm (26/11)
                 if (!_border && info != null && info.View.Length > 0 && Owner != null && _service.BorderIn(Owner, item.Handle, info.View).IsNull)
                 {
@@ -272,7 +298,7 @@ namespace TPArch.Module.Sheets.Services
             _viewModel.IsBorder = border;
             QuickPanelWindow window = Window();
             window.PositionKey = border ? "sheet.border" : "sheet.setup";
-            string title = info != null && info.Title.Length > 0 ? info.Title : item.Frame.Name;
+            string title = border && viewInfo != null && viewInfo.Title.Length > 0 ? viewInfo.Title : info != null && info.Title.Length > 0 ? info.Title : item.Frame.Name;
             if (border)
             {
                 window.SetHeader("Viền hình", title, BorderIcon); // dòng dưới = tên hình (vd. MẶT BẰNG PHÒNG P1)

@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12): MINI PANEL CHO CẤU KIỆN XREF trên hình triển khai + nút Cập nhật xref** (nhánh `claude/xref-mini-panel`; người dùng: "tận dụng hết các chức năng triển khai phòng đã làm
+**Mới nhất (02/12, lượt 2): MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
+THẲNG bản chèn xref + XCLIP (bỏ block bọc `TK_XREF_`; `XrefModels` bỏ qua bản chèn có thẻ `TPA_REPR`). COPY / dán cụm có viền → bộ RIÊNG: Core `DeployCopies`, `RoomDeploy.Views` / `AnchorHidden`,
+Project `DeployCopyReader` (nhận sau lệnh, qua `TPA_ROOM_DEPLOY_SYNC`); neo chép trùng mã không còn giành nét; panel Viền mở cả khi viền ngoài khung tên (`SheetService.NoFrame`).
+Test Core 1809, build 2021 + 2025. Người dùng nói TỰ THỬ — AI chưa chạy AutoCAD; chờ thử F 1317–1325. Chưa làm: bản chép xoay / lật = nét tự do (không có panel viền); xref chèn hai lần.
+
+**02/12: MINI PANEL CHO CẤU KIỆN XREF trên hình triển khai + nút Cập nhật xref** (nhánh `claude/xref-mini-panel`; người dùng: "tận dụng hết các chức năng triển khai phòng đã làm
 trước đó vào mặt bằng chuẩn hóa", chốt 1 câu — spec xref-normalize "Sửa cửa xref từ hình triển khai"). Core `XrefDoorEdits` (sửa cửa chờ ghi, nhớ ở file tổng `XrefNormalizeEntry.DoorEdits`, áp khi đọc xref;
 dò cửa / tường dưới con trỏ), Project `ProjectCommands.XrefDoors` (`TPA_XREF_UPDATE`, `TPA_XREF_PICK`), dùng chung `PartnerOpeningPanelHost`; Walls `WallModelEditor`. Hình trần / lát sàn trên xref vẽ từ dữ liệu.
 AI thử AutoCAD 2021 (bấm cửa mặt cắt + mặt bằng, đổi loại, Cập nhật xref, Sửa trong xref cửa + tường, Xong). Chờ thử F 1305–1316. Còn: tường / cột sửa phải qua tab xref; X6.

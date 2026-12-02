@@ -106,6 +106,13 @@ namespace TPArch.Core.Project
                 : (Vector2?)null;
         }
 
+        public DeployTag WithDeploy(string deployId)
+        {
+            var copy = (DeployTag)MemberwiseClone();
+            copy.DeployId = deployId ?? string.Empty;
+            return copy;
+        }
+
         public DeployTag WithRef(Vector2? point)
         {
             var copy = (DeployTag)MemberwiseClone();

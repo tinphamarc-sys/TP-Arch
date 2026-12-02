@@ -373,6 +373,22 @@ namespace TPArch.Core.Project
         [DataMember(Name = "partnerBase", Order = 36, EmitDefaultValue = false)]
         public bool PartnerBase { get; set; }
 
+        /// <summary>
+        /// Bộ của cụm hình người dùng COPY (02/12, <see cref="DeployCopies"/>): chỉ vẽ các hình này, không vẽ ký hiệu mặt bằng gốc. Rỗng = bộ thường (mọi hình). Thêm trường có mặc
+        /// định → không tăng phiên bản.
+        /// </summary>
+        [DataMember(Name = "views", Order = 37, EmitDefaultValue = false)]
+        public List<string> Views { get; set; } = null!;
+
+        /// <summary>Cụm chép không kèm tên mặt bằng → neo ẩn, không hiện tên.</summary>
+        [DataMember(Name = "anchorHidden", Order = 38, EmitDefaultValue = false)]
+        public bool AnchorHidden { get; set; }
+
+        /// <summary>Bộ của cụm hình chép (không phải bộ lúc triển khai).</summary>
+        public bool IsCopy => Views.Count > 0;
+
+        /// <summary>Bộ có vẽ hình <paramref name="view"/>.</summary>
+        public bool Draws(string view) => Views.Count == 0 || Views.Contains(view, StringComparer.Ordinal);
 
         /// <summary>Tỷ lệ riêng của hình <paramref name="view"/> (0 = theo khung).</summary>
         public double DetailScale(string view) =>
@@ -515,6 +531,7 @@ namespace TPArch.Core.Project
             copy.LevelMarks = LevelMarks.Select(n => n.Clone()).ToList();
             copy.HiddenParts = HiddenParts.ToList();
             copy.DetailScales = DetailScales.Select(v => v.Clone()).ToList();
+            copy.Views = Views.ToList();
             return copy;
         }
 
@@ -546,6 +563,7 @@ namespace TPArch.Core.Project
             LevelMarks = (LevelMarks ?? new List<DeployLevelMarkSetting>()).Where(n => n != null && !string.IsNullOrEmpty(n.Key)).ToList();
             HiddenParts = (HiddenParts ?? new List<string>()).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
             DetailScales = (DetailScales ?? new List<DeployViewSheet>()).Where(v => v != null && !string.IsNullOrEmpty(v.Key) && v.Scale > 0).ToList();
+            Views = (Views ?? new List<string>()).Where(v => !string.IsNullOrEmpty(v)).ToList();
             if (!(Scale > 0))
             {
                 Scale = DefaultScale;
@@ -585,6 +603,7 @@ namespace TPArch.Core.Project
             LevelMarks = new List<DeployLevelMarkSetting>();
             HiddenParts = new List<string>();
             DetailScales = new List<DeployViewSheet>();
+            Views = new List<string>();
         }
     }
 

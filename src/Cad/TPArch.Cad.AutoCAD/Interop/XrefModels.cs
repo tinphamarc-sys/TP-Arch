@@ -59,48 +59,27 @@ namespace TPArch.Cad.AutoCAD.Interop
         /// <summary>Tường của mọi xref (toạ độ file tổng).</summary>
         public static IEnumerable<Wall> Walls(Transaction tr, Database db) => Read(tr, db).SelectMany(x => x.Walls);
 
-        /// <summary>Tiền tố tên gốc block bọc xref (<see cref="Wrapper"/>).</summary>
+        /// <summary>Tiền tố tên gốc block bọc xref của bộ triển khai trước 02/12 (lượt 2) — nay mặt bằng là bản chèn xref thật, chỉ còn dọn (<see cref="DropWrapper"/>).</summary>
         public const string WrapperPrefix = "TPA_TK_XREF_";
 
-        /// <summary>
-        /// Block bọc bản chèn xref (X5): định nghĩa gốc (0, 0) chứa MỘT bản chèn xref đúng chỗ của nó ở file tổng → toạ độ định nghĩa = toạ độ file tổng, chèn + XCLIP như block
-        /// nhóm (ADR-0022 B4). Lỗi InvalidInput khi thử AutoCAD 2021 (02/12) là do hai đỉnh trùng liền kề của đường bao
-        /// (đã bỏ ở <c>DetailRenderer.Clip</c>); chưa thử XCLIP thẳng lên bản chèn xref không bọc. Xref tải lại / đối tác gửi bản mới → hình trong block tự đổi theo; dời bản chèn xref ở file tổng → bản chèn trong block đặt lại khi vẽ lại bộ.
-        /// </summary>
-        public static ObjectId Wrapper(Transaction tr, Database db, XrefModel xref)
+        /// <summary>Block bọc của bản cũ không còn bản chèn nào → xóa.</summary>
+        public static void DropWrapper(Transaction tr, Database db, string xrefName)
         {
-            if (xref is null)
+            ObjectId id = ToolBlocks.Find(tr, db, WrapperPrefix + xrefName);
+            if (!id.IsNull && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord block && ToolBlocks.CountLiveReferences(block) == 0)
             {
-                throw new ArgumentNullException(nameof(xref));
+                block.UpgradeOpen();
+                block.Erase();
             }
+        }
 
-            string stamp = "xref:" + string.Join(",", xref.Transform.ToArray().Select(v => Math.Round(v, 6).ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            string name = WrapperPrefix + xref.Name;
-            ObjectId id = ToolBlocks.Find(tr, db, name);
-            if (!id.IsNull && string.Equals(((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Comments, stamp, StringComparison.Ordinal))
+        /// <summary>Bản chèn xref là mặt bằng của một bộ triển khai (thẻ nguồn) — không phải mô hình: không đọc tường / cột ở đó.</summary>
+        private static bool IsDeployPlan(BlockReference reference)
+        {
+            using (ResultBuffer? tag = reference.GetXDataForApplication(DeployTag.App))
             {
-                return id;
+                return tag != null;
             }
-
-            if (id.IsNull)
-            {
-                id = ToolBlocks.Create(tr, db, name, string.Empty);
-            }
-
-            var block = (BlockTableRecord)tr.GetObject(id, OpenMode.ForWrite);
-            foreach (ObjectId old in block.Cast<ObjectId>().ToList())
-            {
-                tr.GetObject(old, OpenMode.ForWrite, false, true).Erase();
-            }
-
-            var inner = new BlockReference(Point3d.Origin, xref.BlockId);
-            inner.SetDatabaseDefaults(db);
-            inner.BlockTransform = xref.Transform;
-            inner.LayerId = db.LayerZero;
-            block.AppendEntity(inner);
-            tr.AddNewlyCreatedDBObject(inner, true);
-            block.Comments = stamp;
-            return id;
         }
 
         /// <summary>Bản vẽ có xref đã tải nào không (bảng block — không duyệt Model).</summary>
@@ -162,7 +141,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 }
 
                 var record = (BlockTableRecord)tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead);
-                if (!record.IsFromExternalReference || !record.IsResolved)
+                if (!record.IsFromExternalReference || !record.IsResolved || IsDeployPlan(reference))
                 {
                     continue;
                 }

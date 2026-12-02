@@ -576,6 +576,16 @@ namespace TPArch.Module.Project.Services
                 }
             }
 
+            // Neo chép (COPY cả tên mặt bằng) mang cùng mã bộ: chỉ neo gốc (handle nhỏ nhất) là bộ — không thì lần vẽ lại của neo chép lấy mất nét của hình gốc (02/12).
+            foreach (IGrouping<string, (ObjectId Id, RoomDeploy Deploy)> same in set.RoomDeploys.GroupBy(d => d.Deploy.Id, StringComparer.Ordinal).Where(g => g.Count() > 1).ToList())
+            {
+                foreach ((ObjectId Id, RoomDeploy Deploy) copied in same.OrderBy(d => d.Id.Handle.Value).Skip(1).ToList())
+                {
+                    set.RoomDeploys.Remove(copied);
+                    set.CopiedAnchors.Add(copied);
+                }
+            }
+
             return set;
         }
 
@@ -627,6 +637,9 @@ namespace TPArch.Module.Project.Services
         public List<(ObjectId Id, AnnotationSet Set)> TagSets { get; } = new List<(ObjectId Id, AnnotationSet Set)>();
 
         public List<(ObjectId Id, RoomDeploy Deploy)> RoomDeploys { get; } = new List<(ObjectId Id, RoomDeploy Deploy)>();
+
+        /// <summary>Neo chép chưa thành bộ riêng (trùng mã với bộ trong <see cref="RoomDeploys"/>).</summary>
+        public List<(ObjectId Id, RoomDeploy Deploy)> CopiedAnchors { get; } = new List<(ObjectId Id, RoomDeploy Deploy)>();
     }
 
     /// <summary>Cập nhật mọi khung mặt bằng + ký hiệu cos theo khung công trình (sau Lưu tầng / lưới / ký hiệu, nút Cập nhật).</summary>

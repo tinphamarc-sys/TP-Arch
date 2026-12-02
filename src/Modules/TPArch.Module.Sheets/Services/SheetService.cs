@@ -65,6 +65,9 @@ namespace TPArch.Module.Sheets.Services
         /// </summary>
         public void HoldBorder(long frame) => _holdFrame = PickedBorder ? frame : 0;
 
+        /// <summary>Viền hình không nằm trong khung bản vẽ nào (vd. cụm mặt bằng người dùng COPY ra chỗ trống — 02/12): vẫn mở panel viền, "khung" mang số này.</summary>
+        public const long NoFrame = -1;
+
         /// <summary>Khung đang giữ chế độ viền (0 = không) — chỉ áp khi vùng chọn đúng là MỘT khung này; vùng chọn đổi sang thứ khác thì bỏ.</summary>
         private long _holdFrame;
 
@@ -78,7 +81,7 @@ namespace TPArch.Module.Sheets.Services
         public ObjectId BorderIn(Document doc, long frame, string view)
         {
             SheetItem? item = _items.FirstOrDefault(i => i.Handle == frame);
-            if (item is null || !(SheetsRuntime.Host?.GetService<ISheetContent>() is ISheetContent content))
+            if ((item is null && frame != NoFrame) || !(SheetsRuntime.Host?.GetService<ISheetContent>() is ISheetContent content))
             {
                 return ObjectId.Null;
             }
@@ -106,7 +109,7 @@ namespace TPArch.Module.Sheets.Services
                     try
                     {
                         Extents3d box = polyline.GeometricExtents;
-                        if (item.Contains(new Vector2((box.MinPoint.X + box.MaxPoint.X) / 2, (box.MinPoint.Y + box.MaxPoint.Y) / 2)))
+                        if (item is null || item.Contains(new Vector2((box.MinPoint.X + box.MaxPoint.X) / 2, (box.MinPoint.Y + box.MaxPoint.Y) / 2)))
                         {
                             found.Add(id);
                         }
@@ -342,10 +345,10 @@ namespace TPArch.Module.Sheets.Services
             }
         }
 
-        /// <summary>Đối tượng là viền hình của module khác (<see cref="ISheetContent.IsViewBorder"/>) nằm trong một khung → handle khung; không → null. Chỉ đọc.</summary>
+        /// <summary>Đối tượng là viền hình của module khác (<see cref="ISheetContent.IsViewBorder"/>) → handle khung chứa nó (<see cref="NoFrame"/> = ngoài mọi khung); không → null. Chỉ đọc.</summary>
         private long? BorderFrame(Document doc, ObjectId id)
         {
-            string view = _items.Count == 0 || id.IsErased || !(SheetsRuntime.Host?.GetService<ISheetContent>() is ISheetContent content) ? string.Empty : content.BorderView(id.Handle.Value);
+            string view = id.IsErased || !(SheetsRuntime.Host?.GetService<ISheetContent>() is ISheetContent content) ? string.Empty : content.BorderView(id.Handle.Value);
             if (view.Length == 0)
             {
                 return null;
@@ -362,7 +365,7 @@ namespace TPArch.Module.Sheets.Services
 
                 return new Vector2((box.MinPoint.X + box.MaxPoint.X) / 2, (box.MinPoint.Y + box.MaxPoint.Y) / 2);
             });
-            return center is Vector2 c ? _items.FirstOrDefault(i => i.Contains(c))?.Handle : null;
+            return center is Vector2 c ? _items.FirstOrDefault(i => i.Contains(c))?.Handle ?? NoFrame : (long?)null;
         }
 
         private void Evaluate(Document doc)
