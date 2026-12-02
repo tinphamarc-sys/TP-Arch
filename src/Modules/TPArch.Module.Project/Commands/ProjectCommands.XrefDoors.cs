@@ -267,27 +267,6 @@ namespace TPArch.Module.Project.Commands
             }
         }
 
-        /// <summary>Ghi sửa vào database đã được khóa bằng Document hoặc XrefFileLock.</summary>
-        private static void FlushDoorEdits(Database xdb, IReadOnlyCollection<XrefDoorEdit> edits, List<string> warnings)
-        {
-            if (edits.Count == 0)
-            {
-                return;
-            }
-
-            xdb.Run(tr =>
-            {
-                if (ReadStoredDoorTypes(tr, xdb) is List<DoorType> types && XrefDoorEdits.ApplyTypes(edits, types))
-                {
-                    EnvelopeStore.WriteNamed(tr, xdb, DoorTypeStorage.Key, DoorTypeStorage.Serializer.Wrap(new DoorTypeSet { Types = types }));
-                }
-            });
-            if (WallModelEditors.Apply(xdb, w => XrefDoorEdits.Apply(edits, w), warnings) < 0)
-            {
-                throw new InvalidOperationException("module Tường chưa nạp.");
-            }
-        }
-
         [CommandMethod(ProjectCommandNames.XrefUpdate, CommandFlags.Session)]
         public void XrefUpdateCommand()
         {
@@ -415,7 +394,7 @@ namespace TPArch.Module.Project.Commands
             }
         }
 
-        /// <summary>Ghi vào database xref đang được bản vẽ tổng nạp; không tự dựng đường dẫn từ tên tương đối cũ. null = xong.</summary>
+        /// <summary>Lấy đường dẫn file từ database xref đang nạp, mở đúng file đó thành document để ghi an toàn rồi lưu / đóng. null = xong.</summary>
         private static string? WriteLoadedXref(Document master, DocumentCollection docs, XrefNormalizeEntry entry, Dictionary<string, DataEnvelope> envelopes, List<string> warnings)
         {
             Database db = master.Database;
@@ -435,7 +414,7 @@ namespace TPArch.Module.Project.Commands
             }
 
             // PathName có thể là đường dẫn tương đối đã cũ (ví dụ file tổng được giải nén vào Temp).
-            // Filename của database do AutoCAD đang dùng là nguồn hiện hành cho xref đã nạp.
+            // Filename của database do AutoCAD đang dùng là đường dẫn AutoCAD thực sự đã nạp.
             string path = xdb.Filename;
             if (string.IsNullOrWhiteSpace(path))
             {
@@ -462,37 +441,23 @@ namespace TPArch.Module.Project.Commands
                 BackUp(path);
             }
 
-            Database previous = HostApplicationServices.WorkingDatabase;
+            Document xref = docs.Open(path, false);
+            bool closed = false;
             try
             {
-                using (XrefFileLock.LockFile(xdb.XrefBlockId))
-                {
-                    xdb.RestoreOriginalXrefSymbols();
-                    try
-                    {
-                        HostApplicationServices.WorkingDatabase = xdb;
-                        xdb.Run(tr =>
-                        {
-                            foreach (KeyValuePair<string, DataEnvelope> pair in envelopes)
-                            {
-                                EnvelopeStore.WriteNamed(tr, xdb, pair.Key, pair.Value);
-                            }
-                        });
-                        FlushDoorEdits(xdb, entry.DoorEdits, warnings);
-                    }
-                    finally
-                    {
-                        HostApplicationServices.WorkingDatabase = previous;
-                        xdb.RestoreForwardingXrefSymbols();
-                    }
-                }
-
+                docs.MdiActiveDocument = xref;
+                WriteCopiedData(xref, envelopes);
+                FlushDoorEdits(xref, entry.DoorEdits, warnings);
+                xref.CloseAndSave(path);
+                closed = true;
                 return null;
             }
-            catch
+            finally
             {
-                HostApplicationServices.WorkingDatabase = previous;
-                throw;
+                if (!closed && IsOpen(xref))
+                {
+                    xref.CloseAndDiscard(); // lỗi giữa chừng: file xref giữ nguyên, sửa vẫn chờ
+                }
             }
         }
 
