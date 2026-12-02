@@ -977,6 +977,24 @@ namespace TPArch.Core.Tests.Project
         }
 
         [Fact]
+        public void Ceiling_Plan_On_An_Xref_Is_Drawn_From_Data_Without_The_Partner_Furniture()
+        {
+            // 02/12: xref chứa cả đồ / chữ / dim của đối tác, không tắt riêng được → hình không có đồ vẽ nét từ dữ liệu như phòng tool vẽ; mặt bằng chính vẫn là xref cắt.
+            RoomDeployInput input = Box();
+            input.Xrefs = new List<string> { "MB_T1" };
+            var deploy = new RoomDeploy { AutoScale = false };
+            deploy.PlanTemplateIds.Add("t1");
+
+            RoomDeployDrawing drawing = RoomDeployRules.Build(input, deploy, new[] { ("t1", "Mặt bằng trần") });
+
+            Assert.Equal(new[] { GroupBlockGroups.Xref("MB_T1") }, drawing.Views[0].Groups);
+            RoomViewDrawing ceiling = drawing.Views.Single(v => v.Kind == RoomViewDrawing.ScenarioKind);
+            Assert.Empty(ceiling.Groups);
+            Assert.Null(ceiling.Clip);
+            Assert.Contains(ceiling.Lines, l => l.Source.Kind == SolidKinds.Wall && !l.PreviewOnly);
+        }
+
+        [Fact]
         public void Partner_Plan_Inserts_Walls_And_Furniture_Blocks_Separately()
         {
             // C1a (spec deploy-components, người dùng chọn "2 block như mô hình"): block tường + cột + cửa và block đồ đạc riêng.

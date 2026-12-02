@@ -63,6 +63,12 @@ namespace TPArch.Module.Project.ViewModels
             XrefGridCommand = new RelayCommand(() => _commands.Send(TPArch.Core.Abstractions.TpaCommandNames.XrefGrid));
             XrefDoneCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeDone));
             XrefCancelCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefNormalizeCancel));
+            XrefUpdateCommand = new RelayCommand(() => _commands.Send(ProjectCommandNames.XrefUpdate));
+            XrefUiState.Changed += (sender, args) =>
+            {
+                OnPropertyChanged(nameof(CanUpdateXref));
+                OnPropertyChanged(nameof(XrefUpdateText));
+            };
             CeilingUiState.Changed += (sender, args) =>
             {
                 OnPropertyChanged(nameof(CanApplyCeiling));
@@ -109,6 +115,14 @@ namespace TPArch.Module.Project.ViewModels
         public ICommand XrefDoneCommand { get; }
 
         public ICommand XrefCancelCommand { get; }
+
+        /// <summary>Ghi sửa cửa làm trên hình triển khai vào file xref (02/12).</summary>
+        public ICommand XrefUpdateCommand { get; }
+
+        /// <summary>Có sửa chờ ghi vào xref (nút chỉ sáng khi đó).</summary>
+        public bool CanUpdateXref => XrefUiState.Pending > 0;
+
+        public string XrefUpdateText => CanUpdateXref ? $"Cập nhật xref ({XrefUiState.Pending})" : "Cập nhật xref";
 
         /// <summary>Có nét trần vẽ / sửa chưa cập nhật (nút ✓ chỉ sáng khi đó).</summary>
         public bool CanApplyCeiling => CeilingUiState.Pending;

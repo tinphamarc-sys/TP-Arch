@@ -39,7 +39,7 @@
           <UniformGrid Columns="{Binding KindColumns}">
             <RadioButton GroupName="partnerOpeningKind" Content="Cửa đi" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsDoor}" ToolTip="Khuôn + cánh trên mặt cắt" />
             <RadioButton GroupName="partnerOpeningKind" Content="Cửa sổ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsWindow}" ToolTip="Khung + kính trên mặt cắt" />
-            <RadioButton GroupName="partnerOpeningKind" Content="Bỏ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsSkip}" ToolTip="Không phải cửa"
+            <RadioButton GroupName="partnerOpeningKind" Content="{Binding SkipText}" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsSkip}" ToolTip="{Binding SkipTip}"
                          Visibility="{Binding HasScope, Converter={StaticResource BoolToVisibility}}" />
           </UniformGrid>
         </Border>
@@ -64,8 +64,8 @@
     <!-- Đồng bộ = mọi ô cùng mẫu block (cũng là cách đổi mẫu đã hỏi); Riêng = chỉ ô này (người dùng 28/11 "làm 2b") -->
     <Border Style="{StaticResource Tpa.SegmentBar}" Margin="84,0,0,0" Visibility="{Binding HasScope, Converter={StaticResource BoolToVisibility}}">
       <UniformGrid Columns="2">
-        <RadioButton GroupName="partnerOpeningScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}" ToolTip="Mọi ô cùng mẫu" />
-        <RadioButton GroupName="partnerOpeningScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}" ToolTip="Chỉ ô này" />
+        <RadioButton GroupName="partnerOpeningScope" Content="Đồng bộ" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsShared}" ToolTip="{Binding SharedTip}" />
+        <RadioButton GroupName="partnerOpeningScope" Content="Riêng" Style="{StaticResource Tpa.Segment}" IsChecked="{Binding IsOwn}" ToolTip="{Binding OwnTip}" />
       </UniformGrid>
     </Border>
     <TextBlock Text="{Binding Scope}" Style="{StaticResource Tpa.Text.Muted}" Margin="84,4,0,0" Visibility="{Binding HasCode, Converter={StaticResource BoolToVisibility}}" />
@@ -179,5 +179,13 @@
         </UniformGrid>
       </Border>
     </Grid>
+    <!-- Cửa trong xref (02/12): rộng, vị trí, bản lề sửa trong tab xref -->
+    <Button Style="{StaticResource Tpa.Button}" Command="{Binding OpenSourceCommand}" Focusable="False" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+            Visibility="{Binding IsXref, Converter={StaticResource BoolToVisibility}}" ToolTip="Mở tab xref, sửa rộng / vị trí">
+      <StackPanel Orientation="Horizontal">
+        <Path Style="{StaticResource Tpa.Icon}" Data="{StaticResource Tpa.Icon.Import}" />
+        <TextBlock Text="Sửa trong xref" Margin="6,0,0,0" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
   </StackPanel>
 </UserControl>

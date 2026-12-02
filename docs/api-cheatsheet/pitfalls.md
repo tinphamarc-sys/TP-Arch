@@ -171,3 +171,5 @@
   ở `CommandEnded`. Đo bằng Stopwatch bao cả `db.Run` (gồm Commit).
 - 2026-11-30 — Block động LỒNG trong định nghĩa block khác (không phải Model): đặt `DynamicBlockReferenceProperty.Value` và đọc `GeometricExtents` của bản chèn đó vẫn được (AI thử 2021, DV4). Đo tham số nào đổi khung bao: đặt thử trong giao dịch rồi `Abort` — block của người dùng nguyên vẹn. `-BEDIT` tên chưa có = TẠO block mới (script thử phải dùng đúng tên).
 - 2026-11-28 — Panel giữ lại sau khi sửa (vùng chọn rỗng): Esc trong bản vẽ KHÔNG phát `ImpliedSelectionChanged` → panel không tự đóng. Nghe `Application.PreTranslateMessage` (WM_KEYDOWN VK_ESCAPE, không `Handled`), không lệnh đang chạy → lúc rảnh đóng panel (`QuickPanelWindow.CloseAll`).
+- 2026-12-02 — Hình tạm (`TransientManager`, nhất là MText gắn kiểu chữ của bản vẽ) còn sống khi bản vẽ của nó đóng → AutoCAD thoát đột ngột (heap corruption c0000374). Xóa hình tạm trong `DocumentToBeDestroyed`
+  (cơ sở dữ liệu còn sống); lệnh Session đóng bản vẽ KHÁC bản vẽ chạy lệnh không phát `CommandWillStart` ở bản vẽ bị đóng nên không dựa vào sự kiện đó.

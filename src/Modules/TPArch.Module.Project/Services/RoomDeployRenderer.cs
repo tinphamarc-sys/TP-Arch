@@ -2187,6 +2187,11 @@ namespace TPArch.Module.Project.Services
             sb.Append(input.Lintel is null ? "-" : JsonCodec.Serialize(input.Lintel));
             sb.Append("|matcat2511h|tagv3|lintel2511|slab2611|hole2611|seen2711|cut2711|edge2711|pline2811|shape2811|span2811|part2811|ceil2911|ceil2911b|ceil2911c|ceil3011|led3011"); // 30/11 (ceil3011): mép sau mặt trần không vẽ, dim trên theo trần, cửa mặt đứng chỉ biên dạng. // 29/11 (ceil2911c): khe LED hiện đúng rộng + dây LED mặt cắt, vùng tròn giữ cung. 29/11 (ceil2911b): khung xương theo profile, dây LED trong máng, bỏ nét thấy trùng máng. 29/11 (ceil): trần nâng cao — mặt bằng trần có nét giật cấp / khe + chữ cao trần. // 28/11 (part): sàn / trần / lớp sàn mặt cắt mỗi loại một nguồn (mini panel riêng). 28/11: nét cửa + khối cắt = polyline kín, bỏ bậu cửa sổ, bỏ nét trùng, tường nền đối tác theo kiểu tường. // 26/11: sàn mặt cắt mang mã sàn gốc (R6); mặt cắt qua lỗ thủng có dim bậu / đỉnh + nét má. Mặt cắt theo quy chuẩn chung (24/11: viền = nét đứt bao phòng, dim → bóng block chung, ghi chú căn trái, layer theo bảng, sàn đúng chỗ, cửa + lanh tô, trục cao độ, trần thạch cao; 25/11: hatch hiện lại, khung / kính / cánh ở tường cắt qua cửa, dầm nhìn thấy = nét thấy, vữa bọc cửa / mặt dầm, sàn dừng ở mặt kết cấu, lanh tô 100) — bộ cũ vẽ lại một lần
             sb.Append("|vien2411b:").Append(input.MarkupScale.ToString(CultureInfo.InvariantCulture)); // viền = nét đứt tại đường bao (24/11) — bộ cũ vẽ lại một lần; tỷ lệ nét đứt gốc
+            if (source.Xrefs.Count > 0)
+            {
+                sb.Append("|xref0212"); // hình không có đồ (trần, lát sàn) vẽ từ dữ liệu thay bản chèn xref (02/12) — bộ trên xref cũ vẽ lại một lần
+            }
+
             foreach (KeyValuePair<string, string> group in source.GroupNames)
             {
                 sb.Append("|g:").Append(group.Key).Append('=').Append(group.Value); // đóng / trả block tầng → vẽ lại theo cách mới (B4)

@@ -69,6 +69,16 @@ namespace TPArch.Module.Project.Services
         private bool _idleHooked;
         private bool _disposed;
 
+        /// <summary>Bản vẽ cần đọc lại số sửa cửa chờ ghi vào xref (nút Cập nhật xref — 02/12).</summary>
+        private Document? _pendingXref;
+
+        /// <summary>Lệnh có thể đổi số sửa cửa chờ ghi vào xref.</summary>
+        private static readonly HashSet<string> XrefEditCommands = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "U", "UNDO", "REDO", "MREDO", "OOPS", ProjectCommandNames.PartnerOpening, ProjectCommandNames.DoorSample, ProjectCommandNames.DoorBlockSync, ProjectCommandNames.XrefUpdate,
+            ProjectCommandNames.XrefNormalizeDone, ProjectCommandNames.XrefNormalizeCancel,
+        };
+
         public RoomDeployWatcher(ProjectService service)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
@@ -120,6 +130,8 @@ namespace TPArch.Module.Project.Services
         private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
         {
             RefreshCeilingButton();
+            _pendingXref = e.Document;
+            HookIdle();
             DeployMarkupPanelHost? panel = ProjectRuntime.MarkupPanel;
             if (panel?.IsEditing == true && !ReferenceEquals(panel.Owner, e.Document))
             {
@@ -186,6 +198,7 @@ namespace TPArch.Module.Project.Services
                 doc.CommandCancelled += OnCommandStopped;
                 doc.CommandFailed += OnCommandStopped;
                 _ceilingScan.Add(doc);
+                _pendingXref = AcApp.DocumentManager.MdiActiveDocument;
                 HookIdle();
                 doc.Editor.PointMonitor += OnPointMonitor;
                 doc.Database.ObjectModified += OnObjectChanged;
@@ -388,6 +401,12 @@ namespace TPArch.Module.Project.Services
 
             string name = (e.GlobalCommandName ?? string.Empty).TrimStart('_', '.', '-').ToUpperInvariant();
             CeilingAfterCommand(doc, name);
+            if (XrefEditCommands.Contains(name))
+            {
+                _pendingXref = doc;
+                HookIdle();
+            }
+
             if (name == ProjectCommandNames.RoomDeployMarkup || name == ProjectCommandNames.RoomDeployNote || name == ProjectCommandNames.RoomDeployLevel || name == ProjectCommandNames.PartnerOpening)
             {
                 _pendingMarkup = doc; // lệnh vừa vẽ lại + chọn lại ký hiệu → nạp lại mini panel
@@ -515,12 +534,19 @@ namespace TPArch.Module.Project.Services
                 _ceilingScan.RemoveAt(0);
             }
 
+            Document? xref = _pendingXref;
             _pendingSelect = null;
             _pendingEntity = ObjectId.Null;
             _pendingSync = null;
             _pendingMarkup = null;
+            _pendingXref = null;
             try
             {
+                if (xref != null && !xref.IsDisposed && ReferenceEquals(xref, AcApp.DocumentManager.MdiActiveDocument))
+                {
+                    XrefUiState.Set(xref.ReadOnly(tr => Commands.ProjectCommands.PendingXrefEdits(tr, xref.Database)));
+                }
+
                 if (scan != null && !scan.IsDisposed)
                 {
                     ScanCeilingLines(scan);
@@ -884,9 +910,10 @@ namespace TPArch.Module.Project.Services
                 return null;
             }
 
-            // Bản chèn xref (X5): cấu kiện nằm trong file xref — không chọn xuyên vào (sửa cấu kiện qua tab xref: Chuẩn hóa xref), giữ chọn bản chèn như block thường.
-            if (tag.SourceKind == ViewRenderer.GroupSourceKind && GroupBlockGroups.XrefName(tag.SourceId) is null && picked is BlockReference insert && _lastPoints.TryGetValue(AcApp.DocumentManager.MdiActiveDocument, out Point3d at))
+            // Bản chèn xref (X5): cấu kiện nằm trong file xref → tìm theo DỮ LIỆU cấu kiện của xref (toạ độ định nghĩa block bọc = toạ độ file tổng), không chọn xuyên vào xref.
+            if (tag.SourceKind == ViewRenderer.GroupSourceKind && picked is BlockReference insert && _lastPoints.TryGetValue(AcApp.DocumentManager.MdiActiveDocument, out Point3d at))
             {
+                string? xrefName = GroupBlockGroups.XrefName(tag.SourceId);
                 (string Kind, string Id)? result;
                 if (_nestedMemo.HasValue && _nestedMemo.Value.Entity == entity && _nestedMemo.Value.At.IsEqualTo(at))
                 {
@@ -894,7 +921,7 @@ namespace TPArch.Module.Project.Services
                 }
                 else
                 {
-                    result = NestedPick(tr, insert, at);
+                    result = xrefName is null ? NestedPick(tr, insert, at) : XrefHit(tr, picked.Database, xrefName, at.TransformBy(insert.BlockTransform.Inverse()), insert.ScaleFactors.X);
                     _nestedMemo = (entity, at, result);
                 }
 
@@ -905,6 +932,39 @@ namespace TPArch.Module.Project.Services
             }
 
             return (tag.SourceKind, tag.SourceId, tag);
+        }
+
+        /// <summary>
+        /// Cấu kiện của xref <paramref name="name"/> dưới điểm <paramref name="at"/> (toạ độ file tổng): cột, cửa, tường — theo dữ liệu (<see cref="XrefDoorEdits.Hit"/>). Chỉ đọc.
+        /// </summary>
+        private static (string Kind, string Id)? XrefHit(Transaction tr, Database db, string name, Point3d at, double scale)
+        {
+            List<XrefModel> models = XrefModels.Read(tr, db).Where(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (models.Count == 0)
+            {
+                return null;
+            }
+
+            double reach = 20;
+            try
+            {
+                reach = Convert.ToDouble(AcApp.GetSystemVariable("VIEWSIZE"), System.Globalization.CultureInfo.InvariantCulture) / 200 / Math.Max(1e-9, Math.Abs(scale));
+            }
+            catch (System.Exception)
+            {
+                // Không đọc được khung nhìn: sai số mặc định.
+            }
+
+            var q = new TPArch.Core.Geometry.Vector2(at.X, at.Y);
+            (string Kind, string Id)? hit = XrefDoorEdits.Hit(models.SelectMany(m => m.Walls), q, reach);
+            if (hit?.Kind == "opening")
+            {
+                return hit;
+            }
+
+            SectionSolid? column = models.SelectMany(m => m.Solids).SelectMany(g => g)
+                .FirstOrDefault(s => s.Kind == SolidKinds.Column && s.SourceId.Length > 0 && s.Footprint.Count >= 3 && TPArch.Core.Geometry.PolygonClip.Contains(s.Footprint, q));
+            return column != null ? (SolidKinds.Column, column.SourceId) : hit;
         }
 
         /// <summary>
@@ -1139,15 +1199,29 @@ namespace TPArch.Module.Project.Services
             double width = 0;
             (string Key, string Block, PartnerOpeningState State)? found = doc.ReadOnly(tr =>
             {
-                if (!(PickedSource(tr, ids[0]) is (string Kind, string Id, DeployTag Tag) source) || source.Kind != "opening"
-                    || !source.Id.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal))
+                if (!(PickedOpening(tr, ids[0]) is string openingId) || openingId.Length == 0)
                 {
                     return ((string, string, PartnerOpeningState)?)null;
                 }
 
+                if (!openingId.StartsWith(PartnerRooms.OpeningIdPrefix, StringComparison.Ordinal))
+                {
+                    // Cửa tool trong xref đã chuẩn hóa (02/12) — cùng panel, sửa nhớ ở file tổng. Cửa tool vẽ thẳng ở file tổng → mini panel cửa module Tường.
+                    if (Commands.ProjectCommands.XrefDoorState(tr, db, openingId) is (PartnerOpeningState State, double Width) xref)
+                    {
+                        pickedId = openingId;
+                        width = xref.Width;
+                        return (XrefDoorEdits.Key(openingId), string.Empty, xref.State);
+                    }
+
+                    return null;
+                }
+
+                string sourceId = openingId;
+
                 PartnerBaseSettings partner = PartnerBaseStore.Read(tr, db);
-                pickedId = source.Id;
-                return PartnerRooms.TryParseOpeningId(source.Id, partner, out string key, out string block, out width)
+                pickedId = sourceId;
+                return PartnerRooms.TryParseOpeningId(sourceId, partner, out string key, out string block, out width)
                     ? (key, block, PartnerOpeningEdits.Current(partner, key, block, width))
                     : ((string, string, PartnerOpeningState)?)null;
             });
@@ -1161,6 +1235,26 @@ namespace TPArch.Module.Project.Services
 
             panel.ShowEdit(doc, hit.Key, hit.Block, hit.State, width);
             GlowSource(doc, PartnerOpeningGlow, "opening", pickedId, ids[0]); // khung ô cửa được bấm sáng nổi, không cả block mặt cắt (28/11)
+        }
+
+        /// <summary>
+        /// Mã cửa được bấm: nét nguồn "opening" trên hình triển khai (kể cả trong block mặt cắt, mặt bằng xref), hoặc cửa dưới con trỏ khi bấm thẳng bản chèn xref ở Model (02/12).
+        /// </summary>
+        private string? PickedOpening(Transaction tr, ObjectId entity)
+        {
+            if (PickedSource(tr, entity) is (string Kind, string Id, DeployTag Tag) source)
+            {
+                return source.Kind == "opening" ? source.Id : null;
+            }
+
+            if (entity.IsErased || !(tr.GetObject(entity, OpenMode.ForRead) is BlockReference reference) || !_lastPoints.TryGetValue(AcApp.DocumentManager.MdiActiveDocument, out Point3d at)
+                || !(tr.GetObject(reference.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord record) || !record.IsFromExternalReference)
+            {
+                return null;
+            }
+
+            (string Kind, string Id)? hit = XrefHit(tr, reference.Database, record.Name, at, 1);
+            return hit?.Kind == "opening" ? hit.Value.Id : null;
         }
 
         private const string LintelGlow = "deploy.lintel";
@@ -1366,6 +1460,7 @@ namespace TPArch.Module.Project.Services
             Database db = doc.Database;
             string pickKind = string.Empty;
             string pickId = string.Empty;
+            bool inXref = false;
             (ObjectId source, List<ObjectId> related) = doc.ReadOnly(tr =>
             {
                 // Ký hiệu mặt bằng gốc (nét đứt / hướng nhìn / trích đoạn — V3) không có cấu kiện gốc: để chọn bình thường (MOVE, grip, EATTEDIT).
@@ -1384,6 +1479,15 @@ namespace TPArch.Module.Project.Services
 
                 string srcKind = picked.Kind;
                 string srcId = picked.Id;
+                if (PickableKinds.Contains(srcKind) && XrefModels.FindOwner(XrefModels.Read(tr, db), srcId) != null)
+                {
+                    // Cấu kiện trong xref (02/12): cửa → mini panel (ShowPartnerOpeningPanel); tường / cột / dầm / sàn → nút Sửa mở tab xref chọn sẵn.
+                    pickKind = srcKind == "opening" ? string.Empty : srcKind;
+                    pickId = srcId;
+                    inXref = true;
+                    return (ObjectId.Null, new List<ObjectId>());
+                }
+
                 if (PickableKinds.Contains(srcKind))
                 {
                     pickKind = srcKind;
@@ -1456,7 +1560,8 @@ namespace TPArch.Module.Project.Services
                 if (pickKind.Length > 0 && pickId.Length > 0)
                 {
                     Commands.ProjectCommands.PendingPick = (doc, pickKind, pickId);
-                    TPArch.UI.Feedback.Toasts.Show(TPArch.Core.Feedback.NoticeKind.Info, PickLabel(pickKind) + " trên hình triển khai", "deploy.pick", "Sửa", ProjectCommandNames.RoomDeployPick);
+                    TPArch.UI.Feedback.Toasts.Show(TPArch.Core.Feedback.NoticeKind.Info, PickLabel(pickKind) + (inXref ? " trong xref" : " trên hình triển khai"), "deploy.pick",
+                        inXref ? "Sửa trong xref" : "Sửa", inXref ? ProjectCommandNames.XrefPick : ProjectCommandNames.RoomDeployPick);
                 }
 
                 return;

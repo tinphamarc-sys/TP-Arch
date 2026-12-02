@@ -23,6 +23,7 @@ namespace TPArch.Module.Project.ViewModels
         private string _goodSill = string.Empty;
         private bool _own;
         private bool _manual;
+        private bool _xref;
         private string _code = string.Empty;
         private bool _lintelTop = true;
         private bool _lintelBottom;
@@ -46,6 +47,7 @@ namespace TPArch.Module.Project.ViewModels
                     Raise(new PartnerOpeningPatch { SampleView = parts[0], SampleTransform = parts[1] });
                 }
             });
+            OpenSourceCommand = new RelayCommand(() => SourceRequested?.Invoke(this, EventArgs.Empty));
             SaveToLibraryCommand = new RelayCommand(() => SaveRequested?.Invoke(this, EventArgs.Empty), () => CanSaveSample);
             ClearSampleCommand = new RelayCommand((object? arg) =>
             {
@@ -92,6 +94,23 @@ namespace TPArch.Module.Project.ViewModels
         public event EventHandler<string>? LibraryPicked;
 
         public event EventHandler? SaveRequested;
+
+        /// <summary>Cửa trong xref: mở tab xref sửa rộng / vị trí.</summary>
+        public event EventHandler? SourceRequested;
+
+        public ICommand OpenSourceCommand { get; }
+
+        /// <summary>Cửa tool nằm trong xref đã chuẩn hóa (<see cref="XrefDoorEdits"/>).</summary>
+        public bool IsXref => _xref;
+
+        /// <summary>Lựa chọn thứ ba: nền đối tác "Bỏ" (không phải cửa), xref "Ô trống".</summary>
+        public string SkipText => _xref ? "Ô trống" : "Bỏ";
+
+        public string SkipTip => _xref ? "Ô trống, không cánh" : "Không phải cửa";
+
+        public string SharedTip => _xref ? "Mọi cửa cùng mã" : "Mọi ô cùng mẫu";
+
+        public string OwnTip => _xref ? "Chỉ cửa này" : "Chỉ ô này";
 
         /// <summary>Lưu mẫu 3 mặt của cửa này vào thư viện cá nhân (dùng lại cho bản vẽ khác).</summary>
         public ICommand SaveToLibraryCommand { get; }
@@ -188,7 +207,7 @@ namespace TPArch.Module.Project.ViewModels
             set => SetKind(value, PartnerOpeningType.Skip);
         }
 
-        public bool HasSize => _kind != PartnerOpeningType.Skip;
+        public bool HasSize => _xref || _kind != PartnerOpeningType.Skip;
 
         /// <summary>Đồng bộ | Riêng chỉ có ở ô cửa theo mẫu block.</summary>
         public bool HasScope => !_manual;
@@ -305,6 +324,7 @@ namespace TPArch.Module.Project.ViewModels
                 _kind = state.Kind;
                 _own = state.Own;
                 _manual = state.Manual;
+                _xref = state.Xref;
                 _code = state.Code;
                 LintelTop = state.LintelTop;
                 LintelBottom = state.LintelBottom;
@@ -354,7 +374,8 @@ namespace TPArch.Module.Project.ViewModels
 
         private void RaiseAll()
         {
-            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope), nameof(IsManual), nameof(KindColumns), nameof(HasCode),
+            foreach (string property in new[] { nameof(IsDoor), nameof(IsWindow), nameof(IsSkip), nameof(HasSize), nameof(HasScope), nameof(IsShared), nameof(IsOwn), nameof(Scope),
+                nameof(IsXref), nameof(SkipText), nameof(SkipTip), nameof(SharedTip), nameof(OwnTip), nameof(IsManual), nameof(KindColumns), nameof(HasCode),
                 nameof(PlanSample), nameof(ElevationSample), nameof(SectionSample), nameof(HasPlanSample), nameof(HasElevationSample), nameof(HasSectionSample), nameof(NoPlanSample), nameof(NoElevationSample), nameof(NoSectionSample),
                 nameof(PlaceOpen), nameof(PlaceCenter), nameof(PlaceOther), nameof(CanSaveSample) })
             {

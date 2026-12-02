@@ -42,7 +42,10 @@ namespace TPArch.Cad.AutoCAD.Interop
             var result = new List<XrefModel>();
             try
             {
-                Collect(tr, db, result);
+                if (HasXref(tr, db))
+                {
+                    Collect(tr, db, result);
+                }
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
@@ -100,6 +103,41 @@ namespace TPArch.Cad.AutoCAD.Interop
             return id;
         }
 
+        /// <summary>Bản vẽ có xref đã tải nào không (bảng block — không duyệt Model).</summary>
+        public static bool HasXref(Transaction tr, Database db)
+        {
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                var record = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (record.IsFromExternalReference && record.IsResolved)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Xref chứa cửa <paramref name="openingId"/> (mã ở file tổng) + cửa đó (bản chép, mã như trong xref); null = không có.</summary>
+        public static (XrefModel Model, WallOpening Opening)? FindOpening(IEnumerable<XrefModel> models, string openingId)
+        {
+            foreach (XrefModel model in models)
+            {
+                if (model.Walls.SelectMany(w => w.Openings).FirstOrDefault(o => o.Id == openingId) is WallOpening placed)
+                {
+                    WallOpening opening = placed.Clone();
+                    opening.Id = model.RawId(placed.Id);
+                    return (model, opening);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Xref chứa cấu kiện (tường / cửa / cột / dầm / sàn) mã <paramref name="id"/> ở file tổng; null = không phải cấu kiện xref.</summary>
+        public static XrefModel? FindOwner(IEnumerable<XrefModel> models, string id) =>
+            string.IsNullOrEmpty(id) ? null : models.FirstOrDefault(m => m.Walls.Any(w => w.Id == id || w.Openings.Any(o => o.Id == id)) || m.Solids.Any(g => g.Any(s => s.SourceId == id)));
+
         private static void Collect(Transaction tr, Database db, List<XrefModel> result)
         {
             XrefNormalizeSettings? memory = null;
@@ -152,7 +190,13 @@ namespace TPArch.Cad.AutoCAD.Interop
                 string suffix = XrefModelRules.Suffix(index, reference.Handle.Value);
                 bool mirrored = cs.Xaxis.CrossProduct(cs.Yaxis).DotProduct(Vector3d.ZAxis) < 0;
                 Vector2 Map(Vector2 p) => new Point3d(p.X, p.Y, 0).TransformBy(transform).ToVector2();
-                string levelId = XrefNormalize.Find(memory, record.Name)?.LevelId ?? string.Empty;
+                XrefNormalizeEntry? entry = XrefNormalize.Find(memory, record.Name);
+                string levelId = entry?.LevelId ?? string.Empty;
+                if (index == 0)
+                {
+                    content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(entry?.DoorEdits, w)); // cửa sửa trên file tổng, chờ ghi vào xref (02/12)
+                }
+
                 result.Add(new XrefModel(
                     record.Name,
                     levelId,
@@ -160,7 +204,11 @@ namespace TPArch.Cad.AutoCAD.Interop
                     reference.ObjectId,
                     transform,
                     content.Value.Walls.Select(w => XrefModelRules.Place(w, Map, mirrored, levelId, suffix)).ToList(),
-                    content.Value.Solids.Select(g => g.Select(s => XrefModelRules.Place(s, Map, suffix)).ToList()).ToList()));
+                    content.Value.Solids.Select(g => g.Select(s => XrefModelRules.Place(s, Map, suffix)).ToList()).ToList())
+                {
+                    Suffix = suffix,
+                    Path = record.PathName ?? string.Empty,
+                });
             }
         }
 
@@ -245,6 +293,15 @@ namespace TPArch.Cad.AutoCAD.Interop
 
         /// <summary>Tên block xref trong file tổng.</summary>
         public string Name { get; }
+
+        /// <summary>Đường dẫn xref như lưu trong file tổng.</summary>
+        public string Path { get; set; } = string.Empty;
+
+        /// <summary>Hậu tố mã cấu kiện của bản chèn này (<see cref="XrefModelRules.Suffix"/>).</summary>
+        public string Suffix { get; set; } = string.Empty;
+
+        /// <summary>Mã cấu kiện như trong file xref.</summary>
+        public string RawId(string id) => Suffix.Length > 0 && id.EndsWith(Suffix, StringComparison.Ordinal) ? id.Substring(0, id.Length - Suffix.Length) : id;
 
         /// <summary>Tầng đã nhớ của xref (câu 7); rỗng = chưa nhớ (cấu kiện giữ tầng ghi trong xref).</summary>
         public string LevelId { get; }

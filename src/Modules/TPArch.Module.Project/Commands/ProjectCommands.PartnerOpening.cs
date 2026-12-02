@@ -36,6 +36,13 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
+                ApplyXrefDoors(doc, ed, service, panel, patches.Where(p => XrefDoorEdits.IsKey(p.Key)).Select(p => (p.Key, p.Patch)).ToList()); // cửa trong xref (02/12)
+                patches.RemoveAll(p => XrefDoorEdits.IsKey(p.Key));
+                if (patches.Count == 0)
+                {
+                    return;
+                }
+
                 Database db = doc.Database;
                 PartnerBaseSettings partner = db.Run(tr => PartnerBaseStore.Read(tr, db));
                 string key = patches[patches.Count - 1].Key;

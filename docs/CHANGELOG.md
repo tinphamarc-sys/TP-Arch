@@ -6,6 +6,10 @@
 
 ## Chưa phát hành
 
+- Triển khai phòng trên XREF đã chuẩn hóa: bấm cửa trên mặt cắt / mặt bằng là ra mini panel cửa (cao, bậu, loại, lanh tô, 3 mẫu, thư viện, Đồng bộ | Riêng) — hình đổi ngay, Ctrl+Z được. Nút Cập nhật xref sáng khi có sửa chờ ghi vào file xref, bấm lúc nào cũng được.
+- Bấm tường / cột trên hình triển khai của xref (hoặc nút Sửa trong xref): mở tab xref, chọn sẵn đúng cấu kiện; bấm Xong thì hình triển khai tự đổi theo. Mặt bằng trần / lát sàn trên xref không còn đồ, chữ, dim của đối tác.
+- Sửa lỗi AutoCAD thoát đột ngột khi đóng bản vẽ lúc đang chọn tường / cửa.
+
 ## 0.3.7 — 2026-12-02
 
 - Sửa tường tự do bằng lệnh AutoCAD: kéo góc, cạnh, thêm đỉnh, MOVE / ROTATE / MIRROR / COPY / xóa — tool nhận lại, không trả về như cũ. Kéo song song (200 → 300) → tự có kiểu T300; hình xô lệch → tường tự do (giữ cửa, lớp vữa).

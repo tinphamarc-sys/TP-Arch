@@ -3,7 +3,12 @@
 > AI nào mở phiên mới: đọc `AGENTS.md` rồi file này. Cuối phiên: cập nhật file này (ghi đè, giữ ngắn ~1 trang) +
 > viết nhật ký trong `docs/sessions/`. Lịch sử chi tiết ở `docs/sessions/`, kế hoạch đầy đủ ở `docs/plan.md`.
 
-**Mới nhất (02/12): SỬA TỰ DO — tool không hoàn tác thao tác của người dùng** (nhánh `claude/sua-tu-do`, làm tiếp trên X5 / PR #67 chưa merge; AGENTS mục 29 "Tự do tuyệt đối", spec walls/wall-loose
+**Mới nhất (02/12): MINI PANEL CHO CẤU KIỆN XREF trên hình triển khai + nút Cập nhật xref** (nhánh `claude/xref-mini-panel`; người dùng: "tận dụng hết các chức năng triển khai phòng đã làm
+trước đó vào mặt bằng chuẩn hóa", chốt 1 câu — spec xref-normalize "Sửa cửa xref từ hình triển khai"). Core `XrefDoorEdits` (sửa cửa chờ ghi, nhớ ở file tổng `XrefNormalizeEntry.DoorEdits`, áp khi đọc xref;
+dò cửa / tường dưới con trỏ), Project `ProjectCommands.XrefDoors` (`TPA_XREF_UPDATE`, `TPA_XREF_PICK`), dùng chung `PartnerOpeningPanelHost`; Walls `WallModelEditor`. Hình trần / lát sàn trên xref vẽ từ dữ liệu.
+AI thử AutoCAD 2021 (bấm cửa mặt cắt + mặt bằng, đổi loại, Cập nhật xref, Sửa trong xref cửa + tường, Xong). Chờ thử F 1305–1316. Còn: tường / cột sửa phải qua tab xref; X6.
+
+**02/12: SỬA TỰ DO — tool không hoàn tác thao tác của người dùng** (nhánh `claude/sua-tu-do`, làm tiếp trên X5 / PR #67 chưa merge; AGENTS mục 29 "Tự do tuyệt đối", spec walls/wall-loose
 "Sửa tự do"). Core `WallRegionFree` (hình bất kỳ → tường tự do / tường chuẩn + kiểu tự tạo; xóa, chép vùng), `WallFree.Reshape` (cửa, vữa), `WallFreeCut`, `WallRegions.FinishLines` (vữa một nét
 liền), `WallTypeRules.ForEdited`; Walls `SyncRegions / SyncTouched / Rehost`, `WallRenderer.KeepDoor / HandEdited`; Components `ComponentShapes` (cột theo hình block động / SCALE). Gốc ảnh "block động thành
 block thường": `ColumnRenderer.Update` gán lại block tiết diện. Người dùng nói TỰ THỬ — AI chưa thử AutoCAD; chờ thử F 1291–1304. Còn trả về như cũ: lưới trục (MIRROR, tên trống), chữ ký hiệu

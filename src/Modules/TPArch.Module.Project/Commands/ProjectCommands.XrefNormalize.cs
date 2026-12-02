@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using TPArch.Cad.AutoCAD;
+using TPArch.Cad.AutoCAD.Interop;
 using TPArch.Core.Grids;
 using TPArch.Core.Persistence;
 using TPArch.Core.Project;
@@ -36,6 +37,9 @@ namespace TPArch.Module.Project.Commands
             public string Path = string.Empty;
             public string Block = string.Empty;
             public string Level = string.Empty;
+
+            /// <summary>Sửa cửa của file tổng đã ghi vào tab lúc mở (<see cref="XrefDoorEdits"/>).</summary>
+            public List<XrefDoorEdit> Written = new List<XrefDoorEdit>();
         }
 
         private static XrefTab? _xrefTab;
@@ -84,87 +88,148 @@ namespace TPArch.Module.Project.Commands
                     return;
                 }
 
-                string path = XrefNormalize.Resolve(stored, db.Filename);
-                if (!File.Exists(path))
-                {
-                    ed.WriteMessage($"\nTP-Arch: không thấy file xref \"{path}\" — tải lại xref (XREF › Reload) rồi chạy lại.");
-                    return;
-                }
-
-                Document? open = docs.Cast<Document>().FirstOrDefault(d => string.Equals(SafeFull(d.Name), SafeFull(path), StringComparison.OrdinalIgnoreCase));
-                if (open is null && IsLocked(path))
-                {
-                    ed.WriteMessage($"\nTP-Arch: file {System.IO.Path.GetFileName(path)} đang được mở ở máy / AutoCAD khác — đóng ở đó rồi chạy lại (không ghi đè).");
-                    return;
-                }
-
-                XrefNormalizeSettings normalize = db.Run(tr => ReadNormalize(tr, db));
-                XrefNormalizeEntry? entry = XrefNormalize.Find(normalize, block);
-                ProjectModel project = service.GetCurrent();
-                string? levelId = entry != null && project.Levels.Any(l => l.Id == entry.LevelId) ? entry.LevelId : AskLevel(ed, project);
-                if (levelId is null)
-                {
-                    return;
-                }
-
-                bool backedUp = entry?.BackedUp == true;
-                if (!backedUp)
-                {
-                    string folder = XrefNormalize.BackupFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-                    Directory.CreateDirectory(folder);
-                    string copy = System.IO.Path.Combine(folder, XrefNormalize.BackupName(path, DateTime.Now));
-                    File.Copy(path, copy, true);
-                    ed.WriteMessage($"\nTP-Arch: đã sao lưu bản gốc: {copy}");
-                }
-
-                var envelopes = new Dictionary<string, DataEnvelope>();
-                using (master.LockDocument())
-                {
-                    db.Run(tr =>
-                    {
-                        foreach (string key in XrefNormalize.CopiedKeys)
-                        {
-                            if (EnvelopeStore.ReadNamed(tr, db, key) is DataEnvelope envelope)
-                            {
-                                envelopes[key] = envelope;
-                            }
-                        }
-
-                        XrefNormalizeEntry saved = XrefNormalize.Ensure(normalize, block, stored);
-                        saved.LevelId = levelId;
-                        saved.BackedUp = true;
-                        EnvelopeStore.WriteNamed(tr, db, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(normalize));
-                    });
-                }
-
-                Document xref = open ?? docs.Open(path, false);
-                docs.MdiActiveDocument = xref;
-                using (xref.LockDocument())
-                {
-                    xref.Database.Run(tr =>
-                    {
-                        foreach (KeyValuePair<string, DataEnvelope> pair in envelopes)
-                        {
-                            EnvelopeStore.WriteNamed(tr, xref.Database, pair.Key, pair.Value); // file tổng là nguồn chuẩn của dự án (câu 6–8)
-                        }
-
-                        // Sổ mẫu block cửa → kiểu (mã cửa chung dự án, X3 câu 6): chỉ phần cửa, không chép mục xref của file tổng.
-                        EnvelopeStore.WriteNamed(tr, xref.Database, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(new XrefNormalizeSettings { Doors = normalize.Doors }));
-                    });
-                }
-
-                service.SetWorkingLevel(levelId);
-                ProjectRuntime.Settings?.RaiseChanged();
-                _xrefTab = new XrefTab { Master = master, Xref = xref, Path = path, Block = block, Level = levelId };
-                string level = project.Levels.FirstOrDefault(l => l.Id == levelId)?.Name ?? string.Empty;
-                xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {block} ({level}). Tab Triển khai › Mặt bằng xref: Tường (pick nét / hatch tường mẫu) → Cửa (pick block cửa mẫu); xong bấm Xong (lưu, tải lại xref) hoặc Hủy.");
-                TPArch.UI.Feedback.Toasts.Info($"Chuẩn hóa {block} ({level}) — Tường, Cửa rồi Xong", "xref.normalize");
+                OpenXrefTab(master, service, block, stored);
             }
             catch (System.Exception ex)
             {
                 ProjectRuntime.Logger?.Error("Lỗi khi mở xref để chuẩn hóa.", ex);
                 ed.WriteMessage($"\nTP-Arch: lỗi khi mở xref — {ex.Message} (chi tiết trong file log).");
                 TPArch.UI.Feedback.Toasts.Error("Lỗi khi mở xref — gõ TPA_DIAG, gửi file log");
+            }
+        }
+
+        /// <summary>
+        /// Mở file xref <paramref name="block"/> thành tab chuẩn hóa: tầng (nhớ / hỏi), sao lưu lần đầu, chép dữ liệu dự án, ghi sửa cửa đang chờ của file tổng. null = không mở
+        /// được (đã báo). Đang có tab: cùng xref → về tab đó, xref khác → báo.
+        /// </summary>
+        private static Document? OpenXrefTab(Document master, ProjectService service, string block, string stored)
+        {
+            DocumentCollection docs = AcApp.DocumentManager;
+            Editor ed = master.Editor;
+            if (_xrefTab != null && IsOpen(_xrefTab.Xref))
+            {
+                if (!string.Equals(_xrefTab.Block, block, StringComparison.OrdinalIgnoreCase))
+                {
+                    ed.WriteMessage($"\nTP-Arch: đang mở tab {_xrefTab.Block} — bấm Xong hoặc Hủy ở tab đó trước.");
+                    TPArch.UI.Feedback.Toasts.Warning($"Đang mở tab {_xrefTab.Block} — Xong / Hủy trước", "xref.normalize");
+                    return null;
+                }
+
+                docs.MdiActiveDocument = _xrefTab.Xref;
+                return _xrefTab.Xref;
+            }
+
+            _xrefTab = null;
+            Database db = master.Database;
+            string path = XrefNormalize.Resolve(stored, db.Filename);
+            if (!File.Exists(path))
+            {
+                ed.WriteMessage($"\nTP-Arch: không thấy file xref \"{path}\" — tải lại xref (XREF › Reload) rồi chạy lại.");
+                TPArch.UI.Feedback.Toasts.Warning("Không thấy file xref", "xref.normalize");
+                return null;
+            }
+
+            Document? open = docs.Cast<Document>().FirstOrDefault(d => string.Equals(SafeFull(d.Name), SafeFull(path), StringComparison.OrdinalIgnoreCase));
+            if (open is null && IsLocked(path))
+            {
+                ed.WriteMessage($"\nTP-Arch: file {System.IO.Path.GetFileName(path)} đang được mở ở máy / AutoCAD khác — đóng ở đó rồi chạy lại (không ghi đè).");
+                TPArch.UI.Feedback.Toasts.Warning("File xref đang được mở ở máy khác", "xref.normalize");
+                return null;
+            }
+
+            XrefNormalizeSettings normalize = db.Run(tr => ReadNormalize(tr, db));
+            XrefNormalizeEntry? entry = XrefNormalize.Find(normalize, block);
+            ProjectModel project = service.GetCurrent();
+            string? levelId = entry != null && project.Levels.Any(l => l.Id == entry.LevelId) ? entry.LevelId : AskLevel(ed, project);
+            if (levelId is null)
+            {
+                return null;
+            }
+
+            bool backedUp = entry?.BackedUp == true;
+            if (!backedUp)
+            {
+                ed.WriteMessage($"\nTP-Arch: đã sao lưu bản gốc: {BackUp(path)}");
+            }
+
+            var envelopes = new Dictionary<string, DataEnvelope>();
+            var waiting = new List<XrefDoorEdit>();
+            using (master.LockDocument())
+            {
+                db.Run(tr =>
+                {
+                    envelopes = CopiedData(tr, db);
+                    XrefNormalizeEntry saved = XrefNormalize.Ensure(normalize, block, stored);
+                    saved.LevelId = levelId;
+                    saved.BackedUp = true;
+                    waiting = saved.DoorEdits.ToList();
+                    EnvelopeStore.WriteNamed(tr, db, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(normalize));
+                });
+            }
+
+            Document xref = open ?? docs.Open(path, false);
+            docs.MdiActiveDocument = xref;
+            WriteCopiedData(xref, envelopes);
+            using (xref.LockDocument())
+            {
+                // Sổ mẫu block cửa → kiểu (mã cửa chung dự án, X3 câu 6): chỉ phần cửa, không chép mục xref của file tổng.
+                xref.Database.Run(tr => EnvelopeStore.WriteNamed(tr, xref.Database, XrefNormalize.Key, XrefNormalize.Serializer.Wrap(new XrefNormalizeSettings { Doors = normalize.Doors })));
+            }
+
+            service.SetWorkingLevel(levelId);
+            ProjectRuntime.Settings?.RaiseChanged();
+            _xrefTab = new XrefTab { Master = master, Xref = xref, Path = path, Block = block, Level = levelId };
+            if (waiting.Count > 0)
+            {
+                // Sửa cửa làm trên hình triển khai: vào tab trước, để sửa tiếp trong tab không bị bản chờ ghi đè lúc Xong.
+                var flushed = new List<string>();
+                FlushDoorEdits(xref, waiting, flushed);
+                _xrefTab.Written = waiting;
+                flushed.Distinct().Take(5).ToList().ForEach(w => xref.Editor.WriteMessage("\n  - " + w));
+            }
+
+            string level = project.Levels.FirstOrDefault(l => l.Id == levelId)?.Name ?? string.Empty;
+            xref.Editor.WriteMessage($"\nTP-Arch: đang chuẩn hóa {block} ({level}). Tab Triển khai › Mặt bằng xref: Tường (pick nét / hatch tường mẫu) → Cửa (pick block cửa mẫu); xong bấm Xong (lưu, tải lại xref) hoặc Hủy.");
+            TPArch.UI.Feedback.Toasts.Info($"Chuẩn hóa {block} ({level}) — Tường, Cửa rồi Xong", "xref.normalize");
+            return xref;
+        }
+
+        /// <summary>Sao lưu file xref vào thư mục cá nhân (câu 10); trả đường dẫn bản sao.</summary>
+        private static string BackUp(string path)
+        {
+            string folder = XrefNormalize.BackupFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            Directory.CreateDirectory(folder);
+            string copy = System.IO.Path.Combine(folder, XrefNormalize.BackupName(path, DateTime.Now));
+            File.Copy(path, copy, true);
+            return copy;
+        }
+
+        /// <summary>Dữ liệu dự án chép từ file tổng sang xref (<see cref="XrefNormalize.CopiedKeys"/>).</summary>
+        private static Dictionary<string, DataEnvelope> CopiedData(Transaction tr, Database db)
+        {
+            var result = new Dictionary<string, DataEnvelope>();
+            foreach (string key in XrefNormalize.CopiedKeys)
+            {
+                if (EnvelopeStore.ReadNamed(tr, db, key) is DataEnvelope envelope)
+                {
+                    result[key] = envelope;
+                }
+            }
+
+            return result;
+        }
+
+        private static void WriteCopiedData(Document xref, Dictionary<string, DataEnvelope> envelopes)
+        {
+            using (xref.LockDocument())
+            {
+                xref.Database.Run(tr =>
+                {
+                    foreach (KeyValuePair<string, DataEnvelope> pair in envelopes)
+                    {
+                        EnvelopeStore.WriteNamed(tr, xref.Database, pair.Key, pair.Value); // file tổng là nguồn chuẩn của dự án (câu 6–8)
+                    }
+                });
             }
         }
 
@@ -191,8 +256,20 @@ namespace TPArch.Module.Project.Commands
                 List<XrefDoorMap>? doors = null;
                 GridSystem? xrefGrid = null;
                 string gridNote = string.Empty;
+                var written = new List<XrefDoorEdit>(tab.Written);
                 if (save)
                 {
+                    // Sửa cửa trên file tổng sau lúc mở tab: ghi nốt trước khi lưu (bộ kiểu cửa chép ngược về file tổng không mất sửa đó).
+                    List<XrefDoorEdit> now = tab.Master.ReadOnly(tr => XrefNormalize.Find(ReadNormalize(tr, tab.Master.Database), tab.Block)?.DoorEdits ?? new List<XrefDoorEdit>());
+                    var before = new HashSet<string>(tab.Written.Select(e => JsonCodec.Serialize(e)), StringComparer.Ordinal);
+                    List<XrefDoorEdit> later = now.Where(e => !before.Contains(JsonCodec.Serialize(e))).ToList();
+                    if (later.Count > 0)
+                    {
+                        AcApp.DocumentManager.MdiActiveDocument = tab.Xref;
+                        FlushDoorEdits(tab.Xref, later, new List<string>());
+                        written.AddRange(later);
+                    }
+
                     Database xdb = tab.Xref.Database;
                     using (tab.Xref.LockDocument())
                     {
@@ -254,6 +331,7 @@ namespace TPArch.Module.Project.Commands
                             if (XrefNormalize.Find(normalize, tab.Block) is XrefNormalizeEntry entry)
                             {
                                 entry.Last = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                                XrefDoorEdits.Clear(entry, written);
                             }
 
                             if (doors != null)
@@ -278,6 +356,11 @@ namespace TPArch.Module.Project.Commands
                 tab.Master.Editor.WriteMessage("\nTP-Arch: " + text + ".");
                 TPArch.UI.Feedback.Toasts.Success(char.ToUpper(text[0], CultureInfo.CurrentCulture) + text.Substring(1), "xref.normalize");
                 ProjectRuntime.Service?.RaiseChanged();
+                XrefUiState.Set(tab.Master.ReadOnly(tr => XrefDoorEdits.Pending(ReadNormalize(tr, db))));
+                if (save)
+                {
+                    EditSync.SendFollowUp(tab.Master, ProjectCommandNames.RoomDeploySync); // hình triển khai theo xref vừa sửa (02/12)
+                }
             }
             catch (System.Exception ex)
             {

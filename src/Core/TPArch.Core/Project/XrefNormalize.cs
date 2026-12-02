@@ -46,6 +46,10 @@ namespace TPArch.Core.Project
         [DataMember(Name = "last", Order = 7, EmitDefaultValue = false)]
         public string Last { get; set; } = null!;
 
+        /// <summary>Sửa cửa làm trên file tổng, chờ ghi vào file xref (nút Cập nhật xref — <see cref="XrefDoorEdits"/>).</summary>
+        [DataMember(Name = "doorEdits", Order = 8, EmitDefaultValue = false)]
+        public List<XrefDoorEdit> DoorEdits { get; set; } = null!;
+
         [OnDeserializing]
         private void OnDeserializing(StreamingContext context) => SetDefaults();
 
@@ -58,6 +62,8 @@ namespace TPArch.Core.Project
             WallLayers ??= new List<string>();
             WallHatchLayers ??= new List<string>();
             Last ??= string.Empty;
+            DoorEdits ??= new List<XrefDoorEdit>();
+            DoorEdits.RemoveAll(e => e is null);
         }
 
         private void SetDefaults()
@@ -68,6 +74,7 @@ namespace TPArch.Core.Project
             WallLayers = new List<string>();
             WallHatchLayers = new List<string>();
             Last = string.Empty;
+            DoorEdits = new List<XrefDoorEdit>();
         }
     }
 

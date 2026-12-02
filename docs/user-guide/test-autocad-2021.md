@@ -1370,7 +1370,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1287 | Phòng có cột ở giữa cạnh tường (tường đối tác dừng hai bên cột) | Vẫn dò được phòng kín (khe cột tự khép) |
 | 1288 | Mở tab xref (Chuẩn hóa xref) → dời / xóa một vách → Xong → về file tổng → ⟳ bộ ở 1284 | Mặt bằng + mặt cắt đổi theo vách mới |
 | 1289 | File tổng có đồ nội thất trong phòng (không nằm trong xref) → triển khai | Đồ vẫn hiện trên mặt bằng phòng như phòng thường |
-| 1290 | Bấm vào hình xref trên mặt bằng triển khai | Chọn như block thường (MOVE / grip được), không lỗi; U lùi bộ triển khai một lần |
+| 1290 | Bấm vào chỗ trống của hình xref trên mặt bằng triển khai | Chọn như block thường (MOVE / grip được), không lỗi; U lùi bộ triển khai một lần |
 | 1291 | Bấm nét tường → kéo một GÓC (grip đỉnh) lệch ra | Tường thành đúng hình đó (tường tự do), tường nối bên cạnh giữ nguyên; không bị trả về; U một lần về như cũ |
 | 1292 | Tường T200: kéo grip GIỮA cạnh cho dày 300 | Tường chuẩn dày 300, có kiểu mới tên đúng (vd. T300, có vữa thì cộng vữa) trong danh sách kiểu; kéo tường khác cùng dày → dùng lại kiểu đó |
 | 1293 | Tường gấp khúc / tường kín: kéo một cạnh | Chỉ đoạn đó đổi; các đoạn khác giữ |
@@ -1385,6 +1385,18 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1302 | SCALE cột, SCALE dầm, SCALE sàn | Kích thước nhận theo, không bị trả về |
 | 1303 | COPY tên bản vẽ / khung mặt cắt; ROTATE khung trích đoạn | Bản chép còn nguyên (block thường); khung xoay giữ nguyên |
 | 1304 | Bấm ⟳ khi không sửa gì | Cửa, cột, vùng tường, block khác không đổi; U về một lần |
+| 1305 | File tổng có xref đã chuẩn hóa + bộ triển khai: bấm cửa trên MẶT CẮT (như ảnh 02/12) | Hiện mini panel Cửa (mã, Cửa đi / Cửa sổ / Ô trống, cao, bậu, lanh tô, 3 mẫu, thư viện, Trong tường, nút Sửa trong xref) |
+| 1306 | Trên panel: đổi cao 2050 | Mọi cửa cùng mã trên mặt cắt / mặt đứng đổi ngay; nút Cập nhật xref (tab Triển khai) sáng, có số; U một lần → về như cũ, nút tối |
+| 1307 | Bấm Riêng rồi đổi bậu; sau đó bấm Đồng bộ | Riêng: chỉ cửa đó đổi. Đồng bộ: về số của kiểu |
+| 1308 | Đổi Cửa đi → Cửa sổ | Mặt cắt ra khung + kính, mã D… thành S… (mọi cửa cùng mã) |
+| 1309 | Bấm ô Mặt cắt / Mặt đứng → quét nét mẫu; bấm mẫu thư viện; Trong tường Giữa / Phía kia | Cửa trên hình theo mẫu như cửa nền đối tác |
+| 1310 | Bấm cửa trên MẶT BẰNG triển khai (hình xref), và bấm cửa trên xref gốc ở file tổng | Cùng panel Cửa, đúng mã cửa dưới con trỏ |
+| 1311 | Bấm nút Cập nhật xref khi sáng | File xref tự mở, ghi, lưu, đóng, tải lại; nút tối; mở xref ra xem: cửa đúng số vừa sửa; hình triển khai giữ nguyên |
+| 1312 | Đang mở file xref ở tab khác (tự mở) rồi bấm Cập nhật xref | Báo file đang mở, không ghi, nút vẫn sáng |
+| 1313 | Panel cửa → Sửa trong xref | Mở tab xref, zoom tới và chọn sẵn đúng cửa, hiện mini panel cửa gốc + dim; đổi rộng / dời; Xong → về file tổng, hình triển khai đổi theo |
+| 1314 | Bấm tường / cột trên mặt cắt hoặc mặt bằng triển khai → thông báo Sửa trong xref | Mở tab xref, chọn sẵn tường / cột, mini panel của nó; sửa → Xong → hình đổi theo |
+| 1315 | Có sửa chờ → bấm Chuẩn hóa xref (hoặc Sửa trong xref) → Hủy; rồi lại mở → Xong | Hủy: file xref không đổi, nút vẫn sáng. Xong: đã ghi, nút tối |
+| 1316 | Bộ triển khai có mặt bằng trần / lát sàn trên xref | Không còn đồ, chữ, dim của đối tác: chỉ tường / cửa / cột / trần vẽ theo dữ liệu. Mặt bằng chính vẫn là xref cắt |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

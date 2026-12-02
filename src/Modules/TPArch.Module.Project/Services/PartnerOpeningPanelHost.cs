@@ -32,6 +32,14 @@ namespace TPArch.Module.Project.Services
             _viewModel.SampleRequested += OnSampleRequested;
             _viewModel.LibraryPicked += OnLibraryPicked;
             _viewModel.SaveRequested += OnSaveRequested;
+            _viewModel.SourceRequested += (sender, args) =>
+            {
+                if (IsEditing && Owner is Document owner && XrefDoorEdits.IsKey(Key))
+                {
+                    Commands.ProjectCommands.PendingPick = (owner, "opening", XrefDoorEdits.OpeningId(Key)); // mở tab xref, chọn sẵn cửa (đổi rộng / vị trí — 02/12)
+                    _commands.Send(ProjectCommandNames.XrefPick);
+                }
+            };
             QuickPanelWindow.AnyShown += OnAnyShown;
         }
 
