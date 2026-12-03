@@ -891,6 +891,16 @@ namespace TPArch.Module.Project.ViewModels
         }
 
         /// <summary>Kết quả khi bấm Triển khai (null = còn lỗi).</summary>
+        /// <summary>Bỏ chọn các mặt bằng kịch bản <paramref name="ids"/> (vẫn hiện trong bảng, người dùng tích lại được).</summary>
+        public void UncheckTemplates(IEnumerable<string> ids)
+        {
+            var drop = new HashSet<string>(ids ?? Enumerable.Empty<string>());
+            foreach (DeployTemplateRow row in PlanTemplates.Where(r => r.IsChecked && drop.Contains(r.Id)))
+            {
+                row.IsChecked = false;
+            }
+        }
+
         public RoomDeployDialogResult? TryBuild()
         {
             Refresh();

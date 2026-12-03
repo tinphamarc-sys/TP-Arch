@@ -1418,6 +1418,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1336 | Đóng hết; mở RIÊNG MB (file tổng không mở) sau khi đã sửa + lưu file tổng | MB vẫn báo thay đổi của file tổng (tool đọc file tổng trên ổ đĩa, không mở tab) |
 | 1337 | Chuẩn hóa xref (mở tab) trên xref ĐÃ có lưới / tầng riêng | Lưới / tầng của xref giữ nguyên (không bị file tổng đè); chỉ mục xref chưa có được điền; khác nhau → icon báo |
 | 1338 | Mở các file trên bằng AutoCAD KHÔNG cài tool (hoặc DWG TrueView); AUDIT; Save As 2013 rồi mở lại bằng tool | Không thông báo proxy / lỗi; AUDIT 0 lỗi; mở lại vẫn cùng bộ |
+| 1339 | Triển khai phòng (bấm nhanh, mẫu có chọn "Mặt bằng lát sàn") vào một phòng mới; rồi chạy lại, gõ B mở bảng | Bấm nhanh: bộ KHÔNG có tờ lát sàn. Bảng: dòng lát sàn hiện nhưng bỏ chọn sẵn; tích → bộ có tờ lát sàn; ⟳ bộ đó vẫn giữ tờ lát sàn |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |
