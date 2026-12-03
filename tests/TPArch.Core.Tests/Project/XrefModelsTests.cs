@@ -124,5 +124,26 @@ namespace TPArch.Core.Tests.Project
             Assert.Null(GroupBlockGroups.XrefName(GroupBlockGroups.XrefPrefix));
             Assert.Null(GroupBlockGroups.XrefName(null));
         }
+
+        [Fact]
+        public void Xref_Level_Not_Remembered_Maps_To_The_Master_Level_By_Id_Name_Or_Elevation()
+        {
+            BuildingLevel L(string id, string name, double elevation) => new BuildingLevel(name, elevation) { Id = id };
+            var xref = new[] { L("x1", "Tầng 1", 0), L("x2", "Tầng  2", 3600), L("x3", "Mái", 7000), L("x4", "Lửng", 1800) };
+            var master = new[] { L("m1", "tầng 1", 0), L("m2", "Tầng 2", 3300), L("m3", "Sân thượng", 7000) };
+            Func<string, string> map = XrefModelRules.LevelMap(xref, master);
+
+            Assert.Equal("m1", map("x1")); // tên, bỏ hoa thường
+            Assert.Equal("m2", map("x2")); // tên, bỏ khoảng trắng thừa (cao độ khác)
+            Assert.Equal("m3", map("x3")); // cao độ
+            Assert.Equal(string.Empty, map("x4")); // không khớp → mọi tầng
+            Assert.Equal(string.Empty, map("lạ"));
+            Assert.Equal("m2", map("m2")); // xref chép dữ liệu từ chính file tổng: cùng mã
+            Assert.Equal(string.Empty, map(string.Empty));
+
+            Assert.Equal("m1", XrefModelRules.LevelMap(xref, new[] { L("m1", "T1", 500) })("x4")); // file tổng một tầng
+            Assert.Equal("x4", XrefModelRules.LevelMap(xref, null)("x4")); // file tổng chưa có tầng: giữ
+            Assert.Equal(string.Empty, XrefModelRules.LevelMap(null, master)("x1"));
+        }
     }
 }

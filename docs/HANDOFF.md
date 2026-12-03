@@ -9,7 +9,12 @@
 
 **02/12 (lượt trước, nay đã sửa tiếp):** xử lý đường dẫn Temp bằng `GetXrefDatabase(false).Filename`, nhưng khóa ghi trực tiếp xref bằng `XrefFileLock` gây `eLockViolation` khi người dùng thử; xem nhật ký phiên kế tiếp. Cách ghi trực tiếp này đã bỏ.
 
-**Mới nhất (02/12, lượt 2): MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
+**Mới nhất (03/12): file tổng MỚI không nhận xref khi triển khai phòng** (nhánh `claude/xref-tang-moi`, sửa lỗi theo người dùng). Gốc: xref chưa nhớ tầng ở file tổng →
+tường xref giữ mã tầng của dự án trong xref, khác mã tầng file tổng → dò phòng / triển khai lọc theo tầng bỏ hết (mở tab xref chọn tầng thì mới khớp). Sửa: Core
+`XrefModelRules.LevelMap` (cùng mã → cùng tên → cùng cao độ → file tổng một tầng; không khớp = mọi tầng), `XrefModels` đọc tầng dự án của xref + file tổng. Test 1810, build 2021 + 2025;
+AI không chạy AutoCAD (người dùng tự thử F 1326).
+
+**02/12, lượt 2: MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn
 THẲNG bản chèn xref + XCLIP (bỏ block bọc `TK_XREF_`; `XrefModels` bỏ qua bản chèn có thẻ `TPA_REPR`). COPY / dán cụm có viền → bộ RIÊNG: Core `DeployCopies`, `RoomDeploy.Views` / `AnchorHidden`,
 Project `DeployCopyReader` (nhận sau lệnh, qua `TPA_ROOM_DEPLOY_SYNC`); neo chép trùng mã không còn giành nét; panel Viền mở cả khi viền ngoài khung tên (`SheetService.NoFrame`).
 Test Core 1809, build 2021 + 2025. Người dùng nói TỰ THỬ — AI chưa chạy AutoCAD; chờ thử F 1317–1325. Chưa làm: bản chép xoay / lật = nét tự do (không có panel viền); xref chèn hai lần.

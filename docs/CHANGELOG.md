@@ -6,6 +6,7 @@
 
 ## Chưa phát hành
 
+- Sửa: file tổng MỚI có xref đã chuẩn hóa — Triển khai phòng nhận xref ngay (trước đây phải mở tab xref chọn tầng rồi đóng lại mới nhận).
 - Triển khai phòng trên XREF: mặt bằng trích đoạn là chính xref cắt theo đường bao (không bọc block) — REFEDIT, XOPEN, XCLIP như xref thường.
 - COPY / dán cụm hình triển khai (hình + dim + viền): bản chép làm việc độc lập — cập nhật theo mô hình, bấm viền ra mini panel riêng, tắt / mở không kéo theo hình gốc (trước đây chép cả tên hình làm mất nét hình gốc).
 - Triển khai phòng trên XREF đã chuẩn hóa: bấm cửa trên mặt cắt / mặt bằng là ra mini panel cửa (cao, bậu, loại, lanh tô, 3 mẫu, thư viện, Đồng bộ | Riêng) — hình đổi ngay, Ctrl+Z được. Nút Cập nhật xref mở đúng file đang nạp, không tìm nhầm đường dẫn Temp.

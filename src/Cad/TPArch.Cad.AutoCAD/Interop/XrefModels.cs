@@ -129,8 +129,9 @@ namespace TPArch.Cad.AutoCAD.Interop
                 memory = null; // dữ liệu nhớ hỏng: tầng giữ như trong xref
             }
 
+            List<BuildingLevel> masterLevels = ReadLevels(tr, db);
             var model = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-            var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids)?>();
+            var contents = new Dictionary<ObjectId, (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels)?>();
             var count = new Dictionary<ObjectId, int>();
             foreach (ObjectId id in model)
             {
@@ -176,13 +177,23 @@ namespace TPArch.Cad.AutoCAD.Interop
                     content.Value.Walls.ForEach(w => XrefDoorEdits.Apply(entry?.DoorEdits, w)); // cửa sửa trên file tổng, chờ ghi vào xref (02/12)
                 }
 
+                List<Wall> walls = content.Value.Walls.Select(w => XrefModelRules.Place(w, Map, mirrored, levelId, suffix)).ToList();
+                if (levelId.Length == 0)
+                {
+                    // Chưa nhớ tầng (file tổng mới, chưa mở tab xref — 03/12): mã tầng trong xref → tầng file tổng, như vậy dò / triển khai phòng nhận xref ngay.
+                    Func<string, string> level = XrefModelRules.LevelMap(content.Value.Levels, masterLevels);
+                    walls.ForEach(w => w.LevelId = level(w.LevelId));
+                    List<string> used = walls.Select(w => w.LevelId).Distinct().ToList();
+                    levelId = used.Count == 1 ? used[0] : string.Empty;
+                }
+
                 result.Add(new XrefModel(
                     record.Name,
                     levelId,
                     record.ObjectId,
                     reference.ObjectId,
                     transform,
-                    content.Value.Walls.Select(w => XrefModelRules.Place(w, Map, mirrored, levelId, suffix)).ToList(),
+                    walls,
                     content.Value.Solids.Select(g => g.Select(s => XrefModelRules.Place(s, Map, suffix)).ToList()).ToList())
                 {
                     Suffix = suffix,
@@ -191,8 +202,21 @@ namespace TPArch.Cad.AutoCAD.Interop
             }
         }
 
-        /// <summary>Cấu kiện tool ở Model của database xref (toạ độ xref); không đọc được → null.</summary>
-        private static (List<Wall> Walls, List<List<SectionSolid>> Solids)? ReadXref(BlockTableRecord record)
+        /// <summary>Tầng của dự án trong bản vẽ <paramref name="db"/> (rỗng = chưa có / hỏng).</summary>
+        private static List<BuildingLevel> ReadLevels(Transaction tr, Database db)
+        {
+            try
+            {
+                return EnvelopeStore.ReadNamed(tr, db, ProjectStorage.Key) is DataEnvelope envelope ? ProjectStorage.Serializer.Unwrap(envelope).Levels : new List<BuildingLevel>();
+            }
+            catch (System.Exception)
+            {
+                return new List<BuildingLevel>();
+            }
+        }
+
+        /// <summary>Cấu kiện tool ở Model của database xref (toạ độ xref) + tầng của dự án trong xref; không đọc được → null.</summary>
+        private static (List<Wall> Walls, List<List<SectionSolid>> Solids, List<BuildingLevel> Levels)? ReadXref(BlockTableRecord record)
         {
             Database? xdb;
             try
@@ -211,8 +235,10 @@ namespace TPArch.Cad.AutoCAD.Interop
 
             var walls = new List<Wall>();
             var solids = new List<List<SectionSolid>>();
+            List<BuildingLevel> levels;
             using (Transaction xtr = xdb.TransactionManager.StartOpenCloseTransaction())
             {
+                levels = ReadLevels(xtr, xdb);
                 ObjectId modelId = SymbolUtilityServices.GetBlockModelSpaceId(xdb);
                 walls.AddRange(WallEntities.InSpace(xtr, modelId).Select(w => w.Wall)); // nét tim + block cũ + block nhóm (đường vẽ đã gộp phép dời)
                 foreach (ObjectId id in GroupBlockSpaces.SpaceEntities(xtr, xdb, modelId))
@@ -252,7 +278,7 @@ namespace TPArch.Cad.AutoCAD.Interop
                 xtr.Commit();
             }
 
-            return (walls, solids);
+            return (walls, solids, levels);
         }
     }
 

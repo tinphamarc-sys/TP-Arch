@@ -278,6 +278,12 @@ Người dùng: "Khi bấm vào triển khai phòng từ mặt bằng xref, mặ
 - Bộ vẽ bằng bản cũ: ⟳ / sau lệnh kế tiếp tự chuyển sang bản chèn thẳng, block bọc hết dùng thì xóa.
 - Biết trước: xref chèn HAI lần ở Model → bấm trên hình dò theo bản chèn đầu; xref lật (MIRROR) chưa thử.
 
+## Xref chưa nhớ tầng (03/12, sửa lỗi)
+
+Người dùng: file tổng mới, bấm Triển khai phòng thì tool chưa nhận xref; phải mở tab xref (hỏi tầng) rồi đóng mới nhận. Gốc: tầng của xref chỉ có sau khi mở tab (câu 7); trước đó tường xref mang
+mã tầng của dự án TRONG xref, khác mã tầng file tổng → mọi bộ đọc lọc theo tầng bỏ qua. Nay xref chưa nhớ tầng → tầng tự suy (Core `XrefModelRules.LevelMap`): cùng mã → cùng tên tầng → cùng cao độ
+(±1 mm) → file tổng chỉ một tầng thì tầng đó; không khớp → cấu kiện xref coi như mọi tầng. Chỉ đọc, không ghi nhớ — mở tab xref chọn tầng vẫn là cách đặt chắc chắn.
+
 ## Sửa cửa xref từ hình triển khai (02/12)
 
 Người dùng (kèm ảnh cửa trên mặt cắt phòng xref, bấm vào không ra gì): "tận dụng hết các chức năng triển khai phòng đã làm trước đó vào đối với mặt bằng chuẩn hóa". Hỏi 1 câu "sửa cửa ghi vào đâu" (file tổng
