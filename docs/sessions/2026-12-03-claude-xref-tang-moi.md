@@ -6,3 +6,5 @@ Gốc: `XrefModels` chỉ đổi tầng cấu kiện xref sang tầng file tổn
 (`RoomRenderer`), `AnyToolWalls`, `XrefModelRules.Serves` lọc bỏ.
 
 Sửa: Core `XrefModelRules.LevelMap` + test; Cad `XrefModels` đọc tầng dự án ở xref và file tổng. Kiểm: test Core 1810, build 2021 + 2025. Không chạy AutoCAD — chờ F 1326.
+
+Lượt 2 (người dùng: vẫn lỗi ở file KIMTON_T3, "xử lí triệt để"): đọc bản chép file tổng + xref bằng accoreconsole (LISP). File tổng KHÔNG có TPA_PROJECT (tầng tạm legacy-level-1), không có TPA_XREF_NORMALIZE; tường xref mang mã tầng 0b003098… — không có trong dự án của xref (legacy-level-1/2), tức mã của file tổng lúc chuẩn hóa. Lượt 1 giữ mã khi file tổng chưa lưu tầng → vẫn lệch. Sửa: mã tầng không đáng tin → mọi tầng. Test 1810, build 2021 + 2025; chờ F 1326–1327.

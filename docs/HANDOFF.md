@@ -11,7 +11,7 @@
 
 **Mới nhất (03/12): file tổng MỚI không nhận xref khi triển khai phòng** (nhánh `claude/xref-tang-moi`, sửa lỗi theo người dùng). Gốc: xref chưa nhớ tầng ở file tổng →
 tường xref giữ mã tầng của dự án trong xref, khác mã tầng file tổng → dò phòng / triển khai lọc theo tầng bỏ hết (mở tab xref chọn tầng thì mới khớp). Sửa: Core
-`XrefModelRules.LevelMap` (cùng mã → cùng tên → cùng cao độ → file tổng một tầng; không khớp = mọi tầng), `XrefModels` đọc tầng dự án của xref + file tổng. Test 1810, build 2021 + 2025;
+`XrefModelRules.LevelMap` (cùng mã → cùng tên → cùng cao độ → file tổng một tầng; không khớp / file tổng chưa lưu tầng / mã tầng lạ = mọi tầng — lượt 2 sau file thử KIMTON_T3), `XrefModels` đọc tầng dự án của xref + file tổng. Test 1810, build 2021 + 2025;
 AI không chạy AutoCAD (người dùng tự thử F 1326).
 
 **02/12, lượt 2: MẶT BẰNG TRÍCH ĐOẠN = CHÍNH XREF + COPY CỤM HÌNH TRIỂN KHAI** (cùng nhánh `claude/xref-mini-panel`, PR #69; 3 yêu cầu của người dùng). Nhóm `XREF:` chèn

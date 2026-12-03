@@ -1407,6 +1407,7 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1324 | Đổi cao cửa trên mặt cắt (hoặc sửa xref → Xong) | Cả hình gốc lẫn cụm chép đổi theo |
 | 1325 | Xóa cụm chép rồi ⟳; CẮT (Ctrl+X) cụm gốc → dán chỗ khác rồi ⟳; COPY riêng vài dim | Cụm xóa không hiện lại; cụm dán vẫn điều khiển được; dim chép là dim thường, không bị xóa |
 | 1326 | File tổng MỚI (chưa từng mở tab xref): XATTACH mặt bằng xref đã chuẩn hóa → Triển khai phòng, bấm vào một phòng trong xref | Dò được phòng ngay, bộ triển khai có mặt bằng xref + mặt cắt tường / cửa — không cần mở tab xref trước |
+| 1327 | File KIMTON_T3 (file tổng chưa lưu dự án, bộ triển khai P1 đã có): bấm ⟳ Cập nhật, rồi Triển khai phòng thêm một phòng khác trong xref | Mặt bằng phòng P1 hiện xref cắt theo đường bao + dim tường; mặt cắt có tường / cửa của xref; phòng mới cũng vậy |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

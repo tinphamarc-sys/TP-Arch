@@ -142,8 +142,9 @@ namespace TPArch.Core.Tests.Project
             Assert.Equal(string.Empty, map(string.Empty));
 
             Assert.Equal("m1", XrefModelRules.LevelMap(xref, new[] { L("m1", "T1", 500) })("x4")); // file tổng một tầng
-            Assert.Equal("x4", XrefModelRules.LevelMap(xref, null)("x4")); // file tổng chưa có tầng: giữ
+            Assert.Equal(string.Empty, XrefModelRules.LevelMap(xref, null)("x4")); // file tổng chưa lưu tầng: mọi tầng
             Assert.Equal(string.Empty, XrefModelRules.LevelMap(null, master)("x1"));
+            Assert.Equal(string.Empty, XrefModelRules.LevelMap(xref, master)("0b003098")); // mã tầng của file tổng cũ, không có trong dự án của xref
         }
     }
 }

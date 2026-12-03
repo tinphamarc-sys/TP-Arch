@@ -77,7 +77,8 @@ namespace TPArch.Core.Project
         /// <summary>
         /// Tầng ở file tổng cho cấu kiện của xref CHƯA nhớ tầng (03/12 — file tổng mới: mã tầng trong xref khác mã tầng của file tổng → không dò được phòng, phải mở tab xref mới
         /// nhận). Mã tầng trong xref → tầng file tổng: cùng mã → cùng tên (bỏ hoa thường, khoảng trắng) → cùng cao độ (±1 mm); file tổng chỉ có MỘT tầng → tầng đó. Không khớp
-        /// → rỗng (cấu kiện coi như mọi tầng). File tổng chưa có tầng nào → giữ mã cũ.
+        /// → rỗng (cấu kiện coi như mọi tầng). File tổng chưa lưu tầng nào (dùng tầng tạm "Tầng 1") hoặc tường mang mã tầng không có trong dự án của xref (xref chuẩn hóa từ
+        /// file tổng khác — file thử KIMTON 03/12) → cũng rỗng: mã tầng không đáng tin thì không lọc.
         /// </summary>
         public static Func<string, string> LevelMap(IEnumerable<BuildingLevel>? xrefLevels, IEnumerable<BuildingLevel>? masterLevels)
         {
@@ -88,7 +89,7 @@ namespace TPArch.Core.Project
             {
                 if (master.Count == 0)
                 {
-                    return levelId ?? string.Empty;
+                    return string.Empty;
                 }
 
                 if (string.IsNullOrEmpty(levelId) || master.Any(l => l.Id == levelId))

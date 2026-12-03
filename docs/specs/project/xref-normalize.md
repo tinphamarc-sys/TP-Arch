@@ -282,7 +282,7 @@ Người dùng: "Khi bấm vào triển khai phòng từ mặt bằng xref, mặ
 
 Người dùng: file tổng mới, bấm Triển khai phòng thì tool chưa nhận xref; phải mở tab xref (hỏi tầng) rồi đóng mới nhận. Gốc: tầng của xref chỉ có sau khi mở tab (câu 7); trước đó tường xref mang
 mã tầng của dự án TRONG xref, khác mã tầng file tổng → mọi bộ đọc lọc theo tầng bỏ qua. Nay xref chưa nhớ tầng → tầng tự suy (Core `XrefModelRules.LevelMap`): cùng mã → cùng tên tầng → cùng cao độ
-(±1 mm) → file tổng chỉ một tầng thì tầng đó; không khớp → cấu kiện xref coi như mọi tầng. Chỉ đọc, không ghi nhớ — mở tab xref chọn tầng vẫn là cách đặt chắc chắn.
+(±1 mm) → file tổng chỉ một tầng thì tầng đó; không khớp → cấu kiện xref coi như mọi tầng. File tổng chưa lưu tầng nào, hoặc tường mang mã tầng không có trong dự án của xref (xref chuẩn hóa từ một file tổng khác — gặp ở file KIMTON_T3 03/12, lần sửa đầu chưa đủ) → cũng coi như mọi tầng. Chỉ đọc, không ghi nhớ — mở tab xref chọn tầng vẫn là cách đặt chắc chắn.
 
 ## Sửa cửa xref từ hình triển khai (02/12)
 
