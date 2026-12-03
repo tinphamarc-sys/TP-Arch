@@ -1406,6 +1406,15 @@ Dùng một bản vẽ mới (`NEW`, mẫu acadiso.dwt, đơn vị mm).
 | 1323 | Trên cụm chép: bấm cửa, dim, ký hiệu hướng nhìn; MOVE cả cụm, MOVE riêng một dim rồi ⟳ | Panel như hình gốc; chỗ đã dời giữ nguyên |
 | 1324 | Đổi cao cửa trên mặt cắt (hoặc sửa xref → Xong) | Cả hình gốc lẫn cụm chép đổi theo |
 | 1325 | Xóa cụm chép rồi ⟳; CẮT (Ctrl+X) cụm gốc → dán chỗ khác rồi ⟳; COPY riêng vài dim | Cụm xóa không hiện lại; cụm dán vẫn điều khiển được; dim chép là dim thường, không bị xóa |
+| 1330 | Mở file tổng (chưa có bộ), bấm icon Đồng bộ (hai mũi tên vòng, cạnh ô tầng đầu palette) → Lập bộ mới từ file này | Báo đã lập bộ; rê chuột icon: "Bộ dữ liệu dự án: <tên file tổng>" — Đã đồng bộ |
+| 1331 | Mở thêm một xref (OPEN) ở tab bên cạnh | Ở tab xref icon SÁNG; bấm → danh sách "Nhận bộ của <file tổng>" (các file cùng bộ gộp một dòng) → chọn → xref có tầng, lưới, ⚙, kiểu như file tổng; Ctrl+Z một lần lùi cả |
+| 1332 | Ở file tổng đổi cos một tầng (Thiết lập tầng) rồi chuyển sang tab xref | Icon xref sáng; rê chuột: tên file tổng + "Tầng 2: cos 3600 → 3900"; bản vẽ xref CHƯA đổi; bấm icon → cập nhật, tường / cos vẽ lại; không bấm → vẫn sáng |
+| 1333 | Ở file tổng đổi màu layer / vật liệu (⚙ Tiêu chuẩn) hoặc thông tin dự án, chuyển sang tab xref | Thông báo nhỏ "Đã đồng bộ ⚙ Tiêu chuẩn…", icon không sáng; tab ⚙ của xref hiện giống file tổng; nét đã vẽ giữ nguyên |
+| 1334 | Ở xref sửa kiểu tường T200 (dày 220) đang dùng → chuyển về file tổng | File tổng sáng "Kiểu tường T200: đổi (đang dùng)"; bấm → tường T200 vẽ lại 220 |
+| 1335 | Đóng hết; mở RIÊNG file xref (file tổng không mở) sau khi đã sửa file tổng và lưu | Xref vẫn biết thay đổi (icon sáng, chú thích đúng) — tool đọc file tổng trên ổ đĩa, không mở tab |
+| 1336 | Copy cả thư mục dự án (file tổng + xref) sang máy / ổ khác, mở | Icon không báo lỗi, mọi file có đủ thiết lập; đổi ở file tổng → xref vẫn nhận ra |
+| 1337 | Chuẩn hóa xref trên file tổng chưa có bộ | File tổng tự có bộ; tab xref có sẵn tầng, lưới, kiểu của file tổng; Xong như cũ |
+| 1338 | Mở các file trên bằng AutoCAD KHÔNG cài tool (hoặc DWG TrueView); AUDIT; Save As 2013 rồi mở lại bằng tool | Không thông báo proxy / lỗi; AUDIT 0 lỗi; mở lại vẫn cùng bộ |
 | 1052 | Panel "Viền hình" (bấm viền nét đứt mặt bằng triển khai) / panel "Khung bản vẽ" (bấm khung tên): kéo mỗi panel tới một chỗ, bấm qua lại | Mỗi panel hiện ở chỗ riêng đã kéo; tiêu đề "Viền hình" + tên hình; ô Khổ cách đều các ô dưới |
 | 878 | Không có tool: INSERT block …-MBT1-TUONG tỷ lệ 1 vào chỗ trống | Hình đúng cỡ thật (không bị phóng 25,4 lần) — block đóng trước bản này: Mở block tầng → Lưu một lần trước |
 | 856 | Bản vẽ có bộ triển khai phòng / bộ dim tự động cũ: bấm ⟳ Cập nhật | Dim chuyển sang kiểu M-Dim_1.<tỷ lệ> (chữ Arial vàng 2,5 mm, gạch ArchTick, đường xám); danh sách kiểu dim (DIMSTYLE) không còn TPA_DIM_… / TPA_TK_DIM_… |

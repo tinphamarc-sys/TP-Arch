@@ -2,7 +2,7 @@
 
 > Người dùng 03/12: "File làm việc tổng và các file xref sẽ luôn có 1 bộ dữ liệu chung … hệ quy chiếu, hệ thông tin chung … mở xref lên để chuẩn hóa thì có sẵn các thiết lập về cao
 > độ cũng như trục cột … khi tôi mang file tổng và các file xref qua máy khác, chỉ cần mở lên là có đầy đủ các thiết lập thông tin dự án chung."
-> Đã hỏi từng câu (grill-me) 03/12 — 6 câu dưới. CHƯA CODE — chờ người dùng duyệt spec.
+> Đã hỏi từng câu (grill-me) 03/12 — 6 câu dưới. Người dùng duyệt, yêu cầu làm cả 6 chặng (03/12) — ĐÃ CODE DS1–DS6, người dùng tự thử (F 1330–1338).
 
 ## Đã có (dùng lại, không làm mới)
 
@@ -55,6 +55,17 @@ Thuộc loại (a) → dòng chờ trên icon. Mô tả từng dòng bằng ch�
 **Khi nào xét**: mở / kích hoạt bản vẽ, sau lệnh Lưu thiết lập, sau Xong chuẩn hóa xref, sau tải lại xref — đọc nhẹ (dấu từng mục), không đọc trong sự kiện từng đối tượng (mục 33).
 
 **Chuẩn hóa xref**: mở tab = xref nhận bộ của file tổng (nếu chưa có) → có sẵn tầng, lưới, kiểu; Xong không còn chép riêng — đi qua bộ chung.
+
+## Ghi chú khi code (03/12)
+
+- Core `Project/ProjectShare.cs`: `ProjectShare` (`TPA_SHARE`), `ProjectShareRules` (tách mục, dấu, so bộ `Plan`, ghép `Merge`, đóng dấu `Stamp`, lập / nhận bộ `Create` / `Join`, mô tả dòng thay đổi,
+  đường dẫn tương đối) — test `ProjectShareTests`. Giờ của thay đổi chưa đóng dấu: bản vẽ đang xem có sửa chưa lưu → bây giờ; còn lại → giờ lưu file.
+- Project `Services/ProjectShareStore` (đọc tab / xref đang gắn / file trên ổ đĩa — chỉ đọc, file đám mây chưa tải về bỏ qua, nhớ theo giờ sửa file; ghi trong lệnh), `ProjectShareWatcher`
+  (đổi bản vẽ, sau lệnh TPA_ / lưu / xref → so lúc rảnh), `ShareUiState`, icon `Views/ShareChip`; lệnh `TPA_SHARE_ASSIGN`, `TPA_SHARE_APPLY`, `TPA_SHARE_SYNC` (ngầm).
+- Vẽ lại sau khi bấm: kiểu tường / cửa → `TPA_WALL_TYPES_SYNC` (Walls, mới — như bảng kiểu áp khi OK); tầng, lưới, mã dự án, kiểu cột / dầm / sàn → chuỗi ⟳ Cập nhật tất cả. Gửi nối tiếp
+  (`EditSync.SendFollowUp`).
+- Chuẩn hóa xref (DS6): mở tab → file tổng chưa có bộ thì lập, xref chưa có bộ thì nhận bộ của file tổng (`ProjectShareStore.JoinXref`); chép một chiều cũ vẫn giữ.
+- Chưa kiểm (người dùng tự thử): toàn bộ phần AutoCAD; accoreconsole AUDIT / Save As 2013 của mục BẮT BUỘC chưa chạy (bản ghi là XRecord chữ như `TPA_PROJECT`).
 
 ## Chặng
 

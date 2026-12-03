@@ -2,3 +2,7 @@
 
 Người dùng muốn file tổng và mọi xref luôn cùng một bộ thông tin dự án (tầng, lưới, thiết lập), mang qua máy khác mở là đủ. Hỏi 6 câu (grill-me), ghi spec
 `docs/specs/project/project-share.md` + chặng DS1–DS6 trong plan. Chưa code — chờ duyệt.
+
+Lượt 2 (người dùng: "Làm hết cả 6 chặng… bạn không cần test"; thêm mục BẮT BUỘC file CAD bình thường): code DS1–DS6 — Core `ProjectShare`, Project `ProjectShareStore`,
+`ProjectShareWatcher`, icon `ShareChip`, lệnh `TPA_SHARE_ASSIGN / _APPLY / _SYNC`, Walls `TPA_WALL_TYPES_SYNC`, chuẩn hóa xref gán bộ. Test Core 1817, build 2021 + 2025. Không chạy AutoCAD — chờ F 1330–1338.
+Gặp: ổ C còn ~1 GB → xóa thư mục thử cũ của AI trong scratchpad (acadtest, nugetfresh).

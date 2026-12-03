@@ -170,6 +170,7 @@ namespace TPArch.Module.Project.Commands
             Document xref = open ?? docs.Open(path, false);
             docs.MdiActiveDocument = xref;
             WriteCopiedData(xref, envelopes);
+            ProjectShareStore.JoinXref(master, xref); // DS6: xref nhận bộ dữ liệu chung của file tổng (spec project-share)
             using (xref.LockDocument())
             {
                 // Sổ mẫu block cửa → kiểu (mã cửa chung dự án, X3 câu 6): chỉ phần cửa, không chép mục xref của file tổng.

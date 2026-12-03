@@ -34,6 +34,9 @@ namespace TPArch.Core.Abstractions
         /// <summary>Kiểm tra / tải bản mới của TP-Arch (Host, ADR-0014; nút ⬆ đầu khung, tab Trợ giúp).</summary>
         public const string Update = "TPA_UPDATE";
 
+        /// <summary>Áp lại kiểu tường / kiểu cửa đã lưu cho mọi tường / cửa đang dùng kiểu đó (module Walls; bộ dữ liệu chung gửi sau khi nhận kiểu mới — spec project-share).</summary>
+        public const string WallTypesSync = "TPA_WALL_TYPES_SYNC";
+
         /// <summary>
         /// "Cập nhật tất cả" — thứ tự vẽ lại: mô hình trước (tường → cấu kiện → phòng), khung nhìn sau (trích đoạn / kịch bản / triển khai chép lại từ mô hình đã cập nhật),
         /// khung bản vẽ cuối. Dùng cho nút ⟳ đầu khung và sau khi lưu ⚙ Tiêu chuẩn.
